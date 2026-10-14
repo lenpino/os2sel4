@@ -9,11 +9,13 @@ escribe `archivo:clave: motivo` en la salida de error y termina con código 1.
 """
 
 import argparse
+import shutil
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import gen_c  # noqa: E402
 import modelo  # noqa: E402
 
 
@@ -24,11 +26,33 @@ def main(argv=None):
     ap.add_argument("--out", help="directorio de salida (out/gen/); sin él solo valida")
     args = ap.parse_args(argv)
     try:
-        modelo.cargar(args.idl, args.api)
+        m = modelo.cargar(args.idl, args.api)
     except modelo.ErrorEsquema as e:
         print(e, file=sys.stderr)
         return 1
+    if args.out:
+        escribir(Path(args.out), generar(m))
     return 0
+
+
+def generar(m):
+    """Devuelve {ruta relativa: texto} con todo el código generado."""
+    salida = {}
+    salida.update(gen_c.interfaces(m))
+    salida.update(gen_c.despacho(m))
+    salida.update(gen_c.servicios(m))
+    return salida
+
+
+def escribir(out, archivos):
+    """Reemplaza el contenido de `out` por `archivos`, en orden fijo (R8)."""
+    if out.exists():
+        shutil.rmtree(out)
+    for ruta in sorted(archivos):
+        destino = out / ruta
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with open(destino, "w", encoding="utf-8", newline="\n") as f:
+            f.write(archivos[ruta])
 
 
 if __name__ == "__main__":
