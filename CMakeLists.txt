@@ -47,5 +47,16 @@ set(CMAKE_C_LINK_EXECUTABLE
     "<CMAKE_C_COMPILER> <FLAGS> <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> ${OS2SEL4_CRT_BEGIN} <OBJECTS> -o <TARGET> <LINK_LIBRARIES> ${libgcc} ${OS2SEL4_CRT_END}"
 )
 
+# Los blancos de os2sel4 usan los encabezados freestanding de GCC (stddef.h,
+# stdint.h): -nostdinc los oculta y el código generado los incluye.
+execute_process(
+    COMMAND ${CMAKE_C_COMPILER} -print-file-name=include
+    OUTPUT_VARIABLE OS2SEL4_GCC_INCLUDE
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+function(os2sel4_freestanding target)
+    target_compile_options(${target} PRIVATE -ffreestanding -isystem ${OS2SEL4_GCC_INCLUDE})
+endfunction()
+
 include(rootserver)
 add_subdirectory(roottask)

@@ -21,7 +21,8 @@ DEMUX := test_demux.c falso_transporte.c $(wildcard $(GEN)/servers/*/gen_*_demux
 	$(wildcard $(GEN)/client/gen_*_client.c)
 
 .PHONY: all run
-all: $(OUT)/test_dispatch $(OUT)/test_demux $(OUT)/test_constantes $(OUT)/test_ejemplo $(OUT)/test_cspace
+all: $(OUT)/test_dispatch $(OUT)/test_demux $(OUT)/test_constantes $(OUT)/test_ejemplo $(OUT)/test_cspace \
+	$(OUT)/test_cpio_elf $(OUT)/elf_minimo
 
 $(OUT)/test_dispatch: $(DISPATCH) *.h
 	@mkdir -p $(OUT)
@@ -40,6 +41,16 @@ $(OUT)/test_cspace: test_cspace.c $(GEN)/roottask/gen_boot_table.c *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/roottask -o $@ test_cspace.c $(GEN)/roottask/gen_boot_table.c
 
+# Spec S3, R3: parser CPIO y cálculo de segmentos ELF de la root task, más un
+# ELF estático real sin libc enlazado en 0x400000.
+$(OUT)/test_cpio_elf: test_cpio_elf.c $(RAIZ)/roottask/cpio.c $(RAIZ)/roottask/elf.c $(RAIZ)/roottask/*.h *.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(RAIZ)/roottask -o $@ test_cpio_elf.c $(RAIZ)/roottask/cpio.c $(RAIZ)/roottask/elf.c
+
+$(OUT)/elf_minimo: elf_minimo.c
+	@mkdir -p $(OUT)
+	$(CC) -O1 -static -no-pie -nostdlib -Wl,-z,max-page-size=0x1000 -o $@ elf_minimo.c
+
 # Mapa de ejemplo (R6): se genera aparte, con la IDL real y ejemplo/api.
 $(OUT)/test_ejemplo: test_ejemplo.c falso_transporte.c falso_guest.c ejemplo/api/*.toml *.h
 	@mkdir -p $(OUT)
@@ -54,3 +65,4 @@ run: all
 	$(OUT)/test_constantes
 	$(OUT)/test_ejemplo
 	$(OUT)/test_cspace
+	$(OUT)/test_cpio_elf $(OUT)/elf_minimo
