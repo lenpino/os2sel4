@@ -1,0 +1,9 @@
+[submodule "kernel/seL4"]
+	path = kernel/seL4
+	url = https://github.com/seL4/seL4.git
+[submodule "kernel/seL4_tools"]
+	path = kernel/seL4_tools
+	url = https://github.com/seL4/seL4_tools.git
+[submodule "kernel/sel4runtime"]
+	path = kernel/sel4runtime
+	url = https://github.com/seL4/sel4runtime.git
