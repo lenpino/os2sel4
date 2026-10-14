@@ -1,0 +1,14 @@
+# hello.exe: importaciones (MÓDULO.ordinal), volcadas con wdump -f -p
+# páginas: Valid=4
+# compresión: ninguna
+DOSCALLS.224
+DOSCALLS.234
+DOSCALLS.254
+DOSCALLS.256
+DOSCALLS.257
+DOSCALLS.282
+DOSCALLS.291
+DOSCALLS.299
+DOSCALLS.304
+DOSCALLS.348
+NLS.6
