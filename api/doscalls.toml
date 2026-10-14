@@ -1,0 +1,134 @@
+# Mapa de DOSCALLS (Spec S2, D-47): las 10 importaciones de hello.exe, todas
+# remotas en el MVP. Firmas según el Control Program API; ordinales y nombres
+# según las filas «Nombres de las 11 importaciones» y «Firmas de las 11 APIs»
+# de docs/fuentes.md. D-51: todas usan on_bad_pointer = "error".
+
+[dll]
+name = "DOSCALLS"
+id = 1
+
+[[export]]
+ordinal = 224
+name = "DosQueryHType"
+kind = "remote"
+op = "handle.query_type"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 95–96; «Nombres de las 11 importaciones»"
+params = [
+  { name = "hFile", type = "u32", to = "h" },
+  { name = "pType", type = "ptr", dir = "out", size = 4, from = "type" },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "attr" },
+]
+
+[[export]]
+ordinal = 234
+name = "DosExit"
+kind = "remote"
+op = "process.exit"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 277–278; «Nombres de las 11 importaciones»"
+params = [
+  { name = "action", type = "u32", to = "action" },
+  { name = "result", type = "u32", to = "result" },
+]
+
+[[export]]
+ordinal = 254
+name = "DosResetBuffer"
+kind = "remote"
+op = "handle.reset"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 153–154; «Nombres de las 11 importaciones»"
+params = [
+  { name = "hFile", type = "u32", to = "h" },
+]
+
+[[export]]
+ordinal = 256
+name = "DosSetFilePtr"
+kind = "remote"
+op = "handle.seek"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 84–85; «Nombres de las 11 importaciones»"
+params = [
+  { name = "hFile",    type = "u32", to = "h" },
+  { name = "ib",       type = "i32", to = "offset" },
+  { name = "method",   type = "u32", to = "method" },
+  { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "actual" },
+]
+
+[[export]]
+ordinal = 257
+name = "DosClose"
+kind = "remote"
+op = "handle.close"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, p. 64; «Nombres de las 11 importaciones»"
+params = [
+  { name = "hFile", type = "u32", to = "h" },
+]
+
+[[export]]
+ordinal = 282
+name = "DosWrite"
+kind = "remote"
+op = "handle.write"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–91; «Nombres de las 11 importaciones»"
+params = [
+  { name = "hFile",     type = "u32", to = "h" },
+  { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },
+  { name = "cbWrite",   type = "u32" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written" },
+]
+
+[[export]]
+ordinal = 291
+name = "DosQueryCp"
+kind = "remote"
+op = "sysinfo.query_cp"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 205–206; «Nombres de las 11 importaciones»"
+params = [
+  { name = "cb",   type = "u32" },
+  { name = "arCP", type = "ptr", dir = "out", size = "cb", from = "cps" },
+  { name = "pcCP", type = "ptr", dir = "out", size = 4, from = "len" },
+]
+
+[[export]]
+ordinal = 299
+name = "DosAllocMem"
+kind = "remote"
+op = "mem.alloc"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 162–164; «Nombres de las 11 importaciones»"
+params = [
+  { name = "ppb",  type = "ptr", dir = "out", size = 4, from = "addr" },
+  { name = "cb",   type = "u32", to = "size" },
+  { name = "flag", type = "u32", to = "flags" },
+]
+
+[[export]]
+ordinal = 304
+name = "DosFreeMem"
+kind = "remote"
+op = "mem.free"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, p. 165; «Nombres de las 11 importaciones»"
+params = [
+  { name = "pb", type = "addr", to = "addr" },
+]
+
+[[export]]
+ordinal = 348
+name = "DosQuerySysInfo"
+kind = "remote"
+op = "sysinfo.query_sysinfo"
+on_bad_pointer = "error"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 109–110; «Nombres de las 11 importaciones»"
+params = [
+  { name = "iStart", type = "u32", to = "first" },
+  { name = "iLast",  type = "u32", to = "last" },
+  { name = "pBuf",   type = "ptr", dir = "out", size = "cbBuf", from = "buf" },
+  { name = "cbBuf",  type = "u32" },
+]

@@ -1,0 +1,18 @@
+# Mapa de NLS (Spec S2; D-46, D-47). DosQueryDBCSEnv es local: se resuelve en
+# la NLS.DLL del invitado (S6b), sin VMCALL.
+
+[dll]
+name = "NLS"
+id = 2
+
+[[export]]
+ordinal = 6
+name = "DosQueryDBCSEnv"
+kind = "local"
+impl = "nls_query_dbcs_env"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 211–212; «Nombres de las 11 importaciones»"
+params = [
+  { name = "cb",   type = "u32" },
+  { name = "pcc",  type = "ptr", dir = "in",  size = 8 },
+  { name = "pBuf", type = "ptr", dir = "out", size = "cb" },
+]

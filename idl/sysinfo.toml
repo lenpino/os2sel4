@@ -1,0 +1,27 @@
+# Información del sistema que responde el servidor OS/2. Sin semántica OS/2 (D-30).
+
+[service]
+name = "sysinfo"
+id = 2
+server = "os2"
+
+[[op]]
+name = "query_cp"
+id = 1
+reply = true
+out = [
+  { name = "cps", type = "bytes", max = 64 },
+  { name = "len", type = "u32" },
+]
+
+[[op]]
+name = "query_sysinfo"
+id = 2
+reply = true
+in = [
+  { name = "first", type = "u32" },
+  { name = "last",  type = "u32" },
+]
+out = [
+  { name = "buf", type = "bytes", max = 256 },
+]

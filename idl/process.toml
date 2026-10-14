@@ -1,0 +1,15 @@
+# Ciclo de vida del proceso en el servidor OS/2. Sin semántica OS/2 (D-30).
+
+[service]
+name = "process"
+id = 3
+server = "os2"
+
+[[op]]
+name = "exit"
+id = 1
+reply = false
+in = [
+  { name = "action", type = "u32" },
+  { name = "result", type = "u32" },
+]
