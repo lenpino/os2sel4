@@ -3,6 +3,9 @@
 file(STRINGS "${KERNEL_PATH}/VERSION" OS2SEL4_KERNEL_VERSION LIMIT_COUNT 1)
 
 add_executable(roottask main.c runtime.c)
+if(KernelVTX)
+    target_sources(roottask PRIVATE vtx_probe.c)
+endif()
 target_compile_options(roottask PRIVATE -Wall -Wextra -Werror)
 target_compile_definitions(
     roottask
