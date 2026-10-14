@@ -5,3 +5,5 @@ rea-output/
 *.rea
 # macOS
 .DS_Store
+# Caché de Python (stubgen y lxdump)
+__pycache__/

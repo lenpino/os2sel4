@@ -1,0 +1,507 @@
+"""Carga y validación de las entradas de stubgen (Spec S2, R1).
+
+Lee la IDL de servicios internos (`idl/*.toml`, D-30), el mapa de la API OS/2
+(`api/<dll>.toml`) y los errores (`api/errors.toml`). Ante la primera entrada
+inválida lanza `ErrorEsquema` con el mensaje `archivo:clave: motivo`.
+"""
+
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+SERVIDORES = ("os2", "memory", "console")
+TIPOS_IDL = ("u32", "i32", "bytes")
+TIPOS_PARAM = ("u32", "i32", "addr", "ptr")
+DIRECCIONES = ("in", "out", "inout")
+CLASES = ("remote", "local", "const")
+ACCIONES = ("error", "exception")
+
+# Errores que emite el código generado (sección "Validación generada").
+ERRORES_USADOS = ("ERROR_INVALID_FUNCTION", "ERROR_INVALID_PARAMETER", "ERROR_INVALID_ADDRESS")
+
+# Límites del mensaje de transporte (D-52): palabras de 32 bits y segmentos.
+MAX_PALABRAS = 8
+MAX_SEGMENTOS = 2
+
+U32_MAX = 0xFFFFFFFF
+RE_NOMBRE_IDL = re.compile(r"[a-z][a-z0-9_]*\Z")
+RE_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
+RE_DLL = re.compile(r"[A-Z][A-Z0-9_]*\Z")
+ARCHIVO_ERRORES = "errors.toml"
+
+
+class ErrorEsquema(Exception):
+    """Entrada inválida; el texto es `archivo:clave: motivo`."""
+
+    def __init__(self, archivo, clave, motivo):
+        super().__init__(f"{archivo}:{clave}: {motivo}")
+
+
+@dataclass
+class Campo:
+    """Entrada `in` u `out` de una operación de la IDL."""
+
+    nombre: str
+    tipo: str
+    max: int | None = None
+
+
+@dataclass
+class Operacion:
+    nombre: str
+    id: int
+    reply: bool
+    suma: str | None  # campo `out` que suma la fragmentación, o None
+    entradas: list[Campo]
+    salidas: list[Campo]
+    servicio: "Servicio" = field(repr=False, default=None)
+
+    @property
+    def etiqueta(self):
+        """Etiqueta del mensaje: (id_servicio << 8) | id_op."""
+        return (self.servicio.id << 8) | self.id
+
+    @property
+    def nombre_completo(self):
+        return f"{self.servicio.nombre}.{self.nombre}"
+
+    def campo_in(self, nombre):
+        return next((c for c in self.entradas if c.nombre == nombre), None)
+
+    def campo_out(self, nombre):
+        return next((c for c in self.salidas if c.nombre == nombre), None)
+
+
+@dataclass
+class Servicio:
+    nombre: str
+    id: int
+    servidor: str
+    operaciones: list[Operacion]
+    archivo: str
+
+
+@dataclass
+class Parametro:
+    """Parámetro de una API del mapa, en el orden de la pila."""
+
+    nombre: str
+    tipo: str
+    dir: str | None = None
+    size: int | str | None = None  # entero fijo o nombre de un parámetro u32
+    to: str | None = None
+    desde: str | None = None  # clave `from` del TOML
+
+
+@dataclass
+class Export:
+    ordinal: int
+    nombre: str
+    clase: str
+    source: str
+    op: Operacion | None = None
+    on_bad_pointer: str | None = None
+    params: list[Parametro] = field(default_factory=list)
+    impl: str | None = None
+    valor: int | None = None
+
+
+@dataclass
+class Dll:
+    nombre: str
+    id: int
+    exports: list[Export]
+    archivo: str
+
+
+@dataclass
+class Error:
+    nombre: str
+    valor: int
+    source: str
+
+
+@dataclass
+class Modelo:
+    servicios: list[Servicio]
+    dlls: list[Dll]
+    errores: list[Error]
+
+
+# --- Utilidades de validación ----------------------------------------------
+
+
+def _leer_toml(ruta, archivo):
+    try:
+        with open(ruta, "rb") as f:
+            return tomllib.load(f)
+    except tomllib.TOMLDecodeError as e:
+        raise ErrorEsquema(archivo, "-", f"TOML inválido: {e}") from None
+
+
+def _claves(tabla, archivo, clave, obligatorias, opcionales=()):
+    """Comprueba que `tabla` sea una tabla con las claves permitidas."""
+    if not isinstance(tabla, dict):
+        raise ErrorEsquema(archivo, clave, "se esperaba una tabla")
+    for k in obligatorias:
+        if k not in tabla:
+            raise ErrorEsquema(archivo, f"{clave}.{k}", "falta la clave obligatoria")
+    for k in sorted(tabla):
+        if k not in obligatorias and k not in opcionales:
+            raise ErrorEsquema(archivo, f"{clave}.{k}", "clave desconocida")
+
+
+def _entero(valor, archivo, clave, minimo, maximo):
+    if not isinstance(valor, int) or isinstance(valor, bool):
+        raise ErrorEsquema(archivo, clave, "se esperaba un entero")
+    if not minimo <= valor <= maximo:
+        raise ErrorEsquema(archivo, clave, f"{valor} fuera del rango {minimo}..{maximo}")
+    return valor
+
+
+def _texto(valor, archivo, clave, patron=None):
+    if not isinstance(valor, str) or not valor:
+        raise ErrorEsquema(archivo, clave, "se esperaba un texto no vacío")
+    if patron is not None and not patron.match(valor):
+        raise ErrorEsquema(archivo, clave, f"«{valor}» no cumple {patron.pattern}")
+    return valor
+
+
+def _opcion(valor, archivo, clave, opciones):
+    if valor not in opciones:
+        raise ErrorEsquema(archivo, clave, f"«{valor}» no es uno de {', '.join(opciones)}")
+    return valor
+
+
+def _lista(valor, archivo, clave):
+    if not isinstance(valor, list):
+        raise ErrorEsquema(archivo, clave, "se esperaba una lista")
+    return valor
+
+
+# --- IDL --------------------------------------------------------------------
+
+
+def _cargar_campo(t, archivo, clave):
+    _claves(t, archivo, clave, ("name", "type"), ("max",))
+    nombre = _texto(t["name"], archivo, f"{clave}.name", RE_NOMBRE_IDL)
+    clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
+    tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_IDL)
+    maximo = None
+    if tipo == "bytes":
+        if "max" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.max", "bytes sin max")
+        maximo = _entero(t["max"], archivo, f"{clave}.max", 1, U32_MAX)
+    elif "max" in t:
+        raise ErrorEsquema(archivo, f"{clave}.max", f"max solo se admite en bytes, no en {tipo}")
+    return Campo(nombre, tipo, maximo)
+
+
+def _cargar_operacion(t, archivo, clave):
+    _claves(t, archivo, clave, ("name", "id", "reply"), ("fragment", "in", "out"))
+    nombre = _texto(t["name"], archivo, f"{clave}.name", RE_NOMBRE_IDL)
+    clave = f"op[{nombre}]"
+    ident = _entero(t["id"], archivo, f"{clave}.id", 1, 255)
+    reply = t["reply"]
+    if not isinstance(reply, bool):
+        raise ErrorEsquema(archivo, f"{clave}.reply", "se esperaba true o false")
+
+    campos = {}
+    listas = {}
+    for lado in ("in", "out"):
+        listas[lado] = []
+        for i, c in enumerate(_lista(t.get(lado, []), archivo, f"{clave}.{lado}")):
+            campo = _cargar_campo(c, archivo, f"{clave}.{lado}[{i}]")
+            if campo.nombre in campos:
+                raise ErrorEsquema(
+                    archivo, f"{clave}.{lado}[{campo.nombre}]", f"nombre «{campo.nombre}» duplicado"
+                )
+            campos[campo.nombre] = campo
+            listas[lado].append(campo)
+    entradas, salidas = listas["in"], listas["out"]
+
+    if not reply and salidas:
+        raise ErrorEsquema(archivo, f"{clave}.out", "una operación sin respuesta no tiene salidas")
+    palabras_in = sum(c.tipo != "bytes" for c in entradas)
+    palabras_out = sum(c.tipo != "bytes" for c in salidas) + (1 if reply else 0)
+    segmentos = sum(c.tipo == "bytes" for c in entradas + salidas)
+    if palabras_in > MAX_PALABRAS:
+        raise ErrorEsquema(archivo, f"{clave}.in", f"más de {MAX_PALABRAS} palabras en la petición")
+    if palabras_out > MAX_PALABRAS:
+        raise ErrorEsquema(
+            archivo, f"{clave}.out", f"más de {MAX_PALABRAS} palabras en la respuesta (incluido el estado)"
+        )
+    if segmentos > MAX_SEGMENTOS:
+        raise ErrorEsquema(archivo, clave, f"más de {MAX_SEGMENTOS} segmentos de bytes")
+
+    suma = None
+    if "fragment" in t:
+        _claves(t["fragment"], archivo, f"{clave}.fragment", ("sum",))
+        suma = _texto(t["fragment"]["sum"], archivo, f"{clave}.fragment.sum")
+        destino = next((c for c in salidas if c.nombre == suma), None)
+        if destino is None or destino.tipo != "u32":
+            raise ErrorEsquema(archivo, f"{clave}.fragment.sum", f"«{suma}» no es una salida u32")
+        if sum(c.tipo == "bytes" for c in entradas) != 1:
+            raise ErrorEsquema(
+                archivo, f"{clave}.fragment", "una operación fragmentable lleva exactamente un bytes de entrada"
+            )
+        if any(c.tipo == "bytes" for c in salidas):
+            raise ErrorEsquema(archivo, f"{clave}.fragment", "una operación fragmentable no lleva bytes de salida")
+    return Operacion(nombre, ident, reply, suma, entradas, salidas)
+
+
+def _cargar_idl(dir_idl):
+    servicios = []
+    por_nombre, por_id = {}, {}
+    for ruta in sorted(Path(dir_idl).glob("*.toml")):
+        archivo = str(ruta)
+        doc = _leer_toml(ruta, archivo)
+        _claves(doc, archivo, "(raíz)", ("service",), ("op",))
+        s = doc["service"]
+        _claves(s, archivo, "service", ("name", "id", "server"))
+        nombre = _texto(s["name"], archivo, "service.name", RE_NOMBRE_IDL)
+        ident = _entero(s["id"], archivo, "service.id", 1, 255)
+        servidor = _opcion(s["server"], archivo, "service.server", SERVIDORES)
+        if nombre in por_nombre:
+            raise ErrorEsquema(archivo, "service.name", f"nombre «{nombre}» duplicado (ya en {por_nombre[nombre]})")
+        if ident in por_id:
+            raise ErrorEsquema(archivo, "service.id", f"id {ident} duplicado (ya en {por_id[ident]})")
+        por_nombre[nombre] = por_id[ident] = archivo
+
+        servicio = Servicio(nombre, ident, servidor, [], archivo)
+        nombres_op, ids_op = set(), set()
+        for i, t in enumerate(_lista(doc.get("op", []), archivo, "op")):
+            op = _cargar_operacion(t, archivo, f"op[{i}]")
+            if op.nombre in nombres_op:
+                raise ErrorEsquema(archivo, f"op[{op.nombre}].name", f"nombre «{op.nombre}» duplicado")
+            if op.id in ids_op:
+                raise ErrorEsquema(archivo, f"op[{op.nombre}].id", f"id {op.id} duplicado")
+            nombres_op.add(op.nombre)
+            ids_op.add(op.id)
+            op.servicio = servicio
+            servicio.operaciones.append(op)
+        servicios.append(servicio)
+    return servicios
+
+
+# --- Mapa ---------------------------------------------------------------------
+
+
+def _tipo_enlazado(p):
+    """Tipo de la IDL al que debe enlazarse el parámetro `p`."""
+    if p.tipo in ("u32", "addr"):
+        return "u32"
+    if p.tipo == "i32":
+        return "i32"
+    return "u32" if p.size == 4 else "bytes"
+
+
+def _cargar_param(t, archivo, clave, local):
+    _claves(t, archivo, clave, ("name", "type"), ("dir", "size", "to", "from"))
+    nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
+    clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
+    tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
+    p = Parametro(nombre, tipo)
+    if tipo == "ptr":
+        if "dir" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.dir", "ptr sin dir")
+        if "size" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.size", "ptr sin size")
+        p.dir = _opcion(t["dir"], archivo, f"{clave}.dir", DIRECCIONES)
+        if isinstance(t["size"], str):
+            p.size = _texto(t["size"], archivo, f"{clave}.size", RE_IDENT)
+        else:
+            p.size = _entero(t["size"], archivo, f"{clave}.size", 1, U32_MAX)
+    else:
+        for k in ("dir", "size"):
+            if k in t:
+                raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
+    for k in ("to", "from"):
+        if k in t:
+            if local:
+                raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
+            setattr(p, "to" if k == "to" else "desde", _texto(t[k], archivo, f"{clave}.{k}", RE_NOMBRE_IDL))
+    return p, clave
+
+
+def _enlazar(exp, op, claves, archivo, clave):
+    """Valida `to`/`from` de una API remota contra su operación."""
+    enlaces_in, enlaces_out = {}, {}
+    for p in exp.params:
+        cp = claves[p.nombre]
+        esperado = _tipo_enlazado(p)
+        lee = p.tipo != "ptr" or p.dir in ("in", "inout")
+        escribe = p.tipo == "ptr" and p.dir in ("out", "inout")
+        if p.to is not None:
+            if not lee:
+                raise ErrorEsquema(archivo, f"{cp}.to", "un ptr de salida no lleva to")
+            campo = op.campo_in(p.to)
+            if campo is None:
+                raise ErrorEsquema(archivo, f"{cp}.to", f"«{p.to}» no existe en {op.nombre_completo}.in")
+            if campo.tipo != esperado:
+                raise ErrorEsquema(
+                    archivo, f"{cp}.to", f"«{p.to}» es {campo.tipo} y el parámetro requiere {esperado}"
+                )
+            if p.to in enlaces_in:
+                raise ErrorEsquema(archivo, f"{cp}.to", f"«{p.to}» ya está enlazado con {enlaces_in[p.to]}")
+            enlaces_in[p.to] = p.nombre
+        elif p.tipo == "ptr" and lee:
+            raise ErrorEsquema(archivo, f"{cp}.to", "un ptr de entrada necesita to")
+        if p.desde is not None:
+            if not escribe:
+                raise ErrorEsquema(archivo, f"{cp}.from", "from solo se admite en un ptr de salida")
+            campo = op.campo_out(p.desde)
+            if campo is None:
+                raise ErrorEsquema(archivo, f"{cp}.from", f"«{p.desde}» no existe en {op.nombre_completo}.out")
+            if campo.tipo != esperado:
+                raise ErrorEsquema(
+                    archivo, f"{cp}.from", f"«{p.desde}» es {campo.tipo} y el parámetro requiere {esperado}"
+                )
+            if p.desde in enlaces_out:
+                raise ErrorEsquema(
+                    archivo, f"{cp}.from", f"«{p.desde}» ya está enlazado con {enlaces_out[p.desde]}"
+                )
+            enlaces_out[p.desde] = p.nombre
+        elif escribe:
+            raise ErrorEsquema(archivo, f"{cp}.from", "un ptr de salida necesita from")
+    for campo in op.entradas:
+        if campo.nombre not in enlaces_in:
+            raise ErrorEsquema(
+                archivo, f"{clave}.params", f"la entrada «{campo.nombre}» de {op.nombre_completo} no está enlazada"
+            )
+
+
+def _cargar_export(t, archivo, ops):
+    if not isinstance(t, dict):
+        raise ErrorEsquema(archivo, "export", "se esperaba una tabla")
+    ordinal = _entero(t.get("ordinal"), archivo, "export.ordinal", 1, 0xFFFF)
+    clave = f"export[{ordinal}]"
+    if "source" not in t:
+        raise ErrorEsquema(archivo, f"{clave}.source", "entrada sin source")
+    clase = _opcion(t.get("kind"), archivo, f"{clave}.kind", CLASES)
+    comunes = ("ordinal", "name", "kind", "source")
+    if clase == "remote":
+        _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"), ("params",))
+    elif clase == "local":
+        _claves(t, archivo, clave, comunes + ("impl",), ("params",))
+    else:
+        _claves(t, archivo, clave, comunes + ("value",))
+    exp = Export(
+        ordinal,
+        _texto(t["name"], archivo, f"{clave}.name", RE_IDENT),
+        clase,
+        _texto(t["source"], archivo, f"{clave}.source"),
+    )
+    if clase == "const":
+        exp.valor = _entero(t["value"], archivo, f"{clave}.value", 0, U32_MAX)
+        return exp
+    if clase == "local":
+        exp.impl = _texto(t["impl"], archivo, f"{clave}.impl", RE_IDENT)
+
+    claves = {}
+    for i, pt in enumerate(_lista(t.get("params", []), archivo, f"{clave}.params")):
+        p, cp = _cargar_param(pt, archivo, f"{clave}.params[{i}]", clase == "local")
+        if p.nombre in claves:
+            raise ErrorEsquema(archivo, cp, f"nombre «{p.nombre}» duplicado")
+        claves[p.nombre] = cp
+        exp.params.append(p)
+    por_nombre = {p.nombre: p for p in exp.params}
+    for p in exp.params:
+        if isinstance(p.size, str):
+            otro = por_nombre.get(p.size)
+            if otro is None:
+                raise ErrorEsquema(archivo, f"{claves[p.nombre]}.size", f"«{p.size}» no es un parámetro de la API")
+            if otro.tipo != "u32":
+                raise ErrorEsquema(
+                    archivo, f"{claves[p.nombre]}.size", f"«{p.size}» es {otro.tipo}, no u32"
+                )
+
+    if clase == "remote":
+        nombre_op = _texto(t["op"], archivo, f"{clave}.op")
+        op = ops.get(nombre_op)
+        if op is None:
+            raise ErrorEsquema(archivo, f"{clave}.op", f"op «{nombre_op}» no existe")
+        exp.op = op
+        exp.on_bad_pointer = _opcion(t["on_bad_pointer"], archivo, f"{clave}.on_bad_pointer", ACCIONES)
+        _enlazar(exp, op, claves, archivo, clave)
+    return exp
+
+
+def _cargar_mapa(dir_api, ops):
+    dlls = []
+    por_nombre, por_id = {}, {}
+    for ruta in sorted(Path(dir_api).glob("*.toml")):
+        if ruta.name == ARCHIVO_ERRORES:
+            continue
+        archivo = str(ruta)
+        doc = _leer_toml(ruta, archivo)
+        _claves(doc, archivo, "(raíz)", ("dll",), ("export",))
+        d = doc["dll"]
+        _claves(d, archivo, "dll", ("name", "id"))
+        nombre = _texto(d["name"], archivo, "dll.name", RE_DLL)
+        ident = _entero(d["id"], archivo, "dll.id", 1, 0xFFFF)
+        if nombre in por_nombre:
+            raise ErrorEsquema(archivo, "dll.name", f"nombre «{nombre}» duplicado (ya en {por_nombre[nombre]})")
+        if ident in por_id:
+            raise ErrorEsquema(archivo, "dll.id", f"id {ident} duplicado (ya en {por_id[ident]})")
+        por_nombre[nombre] = por_id[ident] = archivo
+
+        dll = Dll(nombre, ident, [], archivo)
+        ordinales, nombres = set(), set()
+        for t in _lista(doc.get("export", []), archivo, "export"):
+            exp = _cargar_export(t, archivo, ops)
+            if exp.ordinal in ordinales:
+                raise ErrorEsquema(archivo, f"export[{exp.ordinal}].ordinal", f"ordinal {exp.ordinal} duplicado")
+            if exp.nombre in nombres:
+                raise ErrorEsquema(archivo, f"export[{exp.ordinal}].name", f"nombre «{exp.nombre}» duplicado")
+            ordinales.add(exp.ordinal)
+            nombres.add(exp.nombre)
+            dll.exports.append(exp)
+        dll.exports.sort(key=lambda e: e.ordinal)
+        dlls.append(dll)
+    return dlls
+
+
+# --- Errores ------------------------------------------------------------------
+
+
+def _cargar_errores(dir_api):
+    ruta = Path(dir_api) / ARCHIVO_ERRORES
+    archivo = str(ruta)
+    if not ruta.is_file():
+        raise ErrorEsquema(archivo, "-", "no existe")
+    doc = _leer_toml(ruta, archivo)
+    _claves(doc, archivo, "(raíz)", (), ("error",))
+    errores, nombres = [], set()
+    for i, t in enumerate(_lista(doc.get("error", []), archivo, "error")):
+        _claves(t, archivo, f"error[{i}]", ("name",), ("value", "source"))
+        nombre = _texto(t["name"], archivo, f"error[{i}].name", RE_IDENT)
+        clave = f"error[{nombre}]"
+        if "source" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.source", "entrada sin source")
+        if "value" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.value", "falta la clave obligatoria")
+        if nombre in nombres:
+            raise ErrorEsquema(archivo, f"{clave}.name", f"nombre «{nombre}» duplicado")
+        nombres.add(nombre)
+        errores.append(
+            Error(
+                nombre,
+                _entero(t["value"], archivo, f"{clave}.value", 0, U32_MAX),
+                _texto(t["source"], archivo, f"{clave}.source"),
+            )
+        )
+    for usado in ERRORES_USADOS:
+        if usado not in nombres:
+            raise ErrorEsquema(archivo, "error", f"falta «{usado}», que usa el código generado")
+    return errores
+
+
+def cargar(dir_idl, dir_api):
+    """Carga y valida las tres entradas; devuelve un `Modelo`."""
+    servicios = _cargar_idl(dir_idl)
+    ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
+    errores = _cargar_errores(dir_api)
+    dlls = _cargar_mapa(dir_api, ops)
+    return Modelo(servicios, dlls, errores)
