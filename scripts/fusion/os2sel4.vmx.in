@@ -1,0 +1,36 @@
+.encoding = "UTF-8"
+config.version = "8"
+virtualHW.version = "22"
+displayName = "os2sel4-B"
+guestOS = "other-64"
+firmware = "bios"
+bios.bootOrder = "cdrom"
+memsize = "1024"
+numvcpus = "1"
+
+# VT-x anidado (Spec S1, configuración B). La IOMMU virtual queda desactivada.
+vhv.enable = "TRUE"
+vvtd.enable = "FALSE"
+
+# ISO de arranque generada por scripts/build.sh B.
+ide1:0.present = "TRUE"
+ide1:0.deviceType = "cdrom-image"
+ide1:0.fileName = "@ISO@"
+ide1:0.startConnected = "TRUE"
+
+# Consola: puerto serie a un archivo.
+serial0.present = "TRUE"
+serial0.fileType = "file"
+serial0.fileName = "@SERIAL_LOG@"
+
+# Stub de gdb de 64 bits, accesible desde el contenedor (puerto 8864).
+debugStub.listen.guest64 = "TRUE"
+debugStub.listen.guest64.remote = "TRUE"
+
+# Sin dispositivos que no hacen falta y sin preguntas al arrancar sin interfaz.
+ethernet0.present = "FALSE"
+sound.present = "FALSE"
+usb.present = "FALSE"
+floppy0.present = "FALSE"
+uuid.action = "create"
+msg.autoAnswer = "TRUE"
