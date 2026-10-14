@@ -1,11 +1,16 @@
 # Fase 0 del plan de incógnitas: REA frente a LX
 
-Fecha: 14 de octubre de 2026. Resultado: **B**. Ningún camino leyó el LX; el
-riesgo del Capítulo 1 (REA no lee LX) queda **materializado**. Se propone
-`wdump` como sustituto para las tablas del LX.
+Fecha: 14 de octubre de 2026.
 
-La salida de Ghidra (proyecto y logs) está en `~/os2lab/fase0/` y no se
-versiona (propuesta de D-34).
+## Resultado: B
+
+El riesgo del Capítulo 1 se **materializó**. `ghidra-lx-loader` (v12.0.1 sobre
+Ghidra 12.1.4) reconoce el formato LX pero no carga sus páginas. REA, que
+depende de Ghidra para leer binarios, hereda el problema. El criterio de S1
+"REA abre `hello.exe` y lista las mismas importaciones" no se cumple.
+
+La salida de Ghidra (proyecto, logs y la copia del fuente del cargador) está en
+`~/os2lab/fase0/` y no se versiona (propuesta de D-34).
 
 ## Versiones
 
@@ -17,11 +22,8 @@ versiona (propuesta de D-34).
 | Ghidra | 12.1.4, en `~/Library/Application Support/ghidra-manager/ghidra/12.1.4` |
 | Cargador LX | `ghidra-lx-loader`, tag v12.0.1, commit `d64fca5e`, compilado para Ghidra 12.1.4 |
 | Plugin GhidraMCP | No instalado (`ghidra-manager doctor`: "MCP plugin is not installed") |
-| REA | No disponible en la sesión: no había skill ni herramientas `binary_session`/`open_binary` |
 
-## Paso 2: cargador de Ghidra sin REA
-
-Comando:
+## Prueba del cargador
 
 ```sh
 "$GHIDRA/support/analyzeHeadless" ~/os2lab/fase0/ghidra-proj fase0 \
@@ -29,31 +31,42 @@ Comando:
     -log ~/os2lab/fase0/logs/headless-app.log
 ```
 
-Resultado:
+- ¿Elige el cargador LX? **Sí**: `Using Loader: Linear Executable (LX-Style OS/2)`.
+- ¿Lee las cabeceras? **Sí**: MZ y LX.
+- ¿Carga el programa? **No**. Falla con `java.io.IOException: Invalid index:
+  -3536` en `LinearLoader.createObjectBlock` y termina con `No memory blocks
+  were defined` e `Import failed`.
 
-- ¿Eligió el cargador LX? **Sí**: `Using Loader: Linear Executable (LX-Style OS/2)`.
-- ¿Importó el programa? **No**. Lee las cabeceras MZ y LX, pero al crear los
-  bloques de memoria del primer objeto lanza `java.io.IOException: Invalid
-  index: -3536` (`LinearLoader.createObjectBlock`). Ghidra termina con
-  `No memory blocks were defined` e `Import failed`.
+## Causa
 
-Hipótesis, sin verificar: -3536 = 0x230 − 0x1000. En `hello.exe`, 0x230 es el
-offset de las páginas de datos y 0x1000 el tamaño de página; la primera página
-del objeto 1 tiene valor de mapa 0. El cargador parece tratar esa entrada como
-número de página base 1 (estilo LE) y no como desplazamiento (estilo LX). Si es
-así, el fallo afecta a cualquier LX enlazado con wlink.
+Las cuatro fallas están en la lectura de páginas de `createObjectBlock`, en
+`yetmorecode/ghidra/lx/LinearLoader.java` (líneas 300–316 del fuente incluido
+en la extensión). Aquí solo se describen; no se reproduce código del cargador.
 
-## Pasos 3 a 6: REA y GhidraMCP
+1. **Desplazamiento de página al estilo LE.** Trata la entrada de la tabla de
+   páginas como un número de página base 1 y lo multiplica por el tamaño de
+   página. En LX esa entrada es un desplazamiento dentro de la zona de páginas
+   de datos. En `hello.exe` la primera página vale 0, y el cálculo da
+   0x230 − 0x1000 = −3536: es la excepción observada (línea 306).
+2. **Ignora el desplazamiento de página (*page offset shift*).** Lee ese campo
+   de la cabecera LX como si fuera el tamaño de la última página, como en LE, y
+   lo usa como tal en la última página del último objeto (línea 314).
+3. **Ignora el tamaño de cada página.** Lee siempre una página completa, sin
+   usar el tamaño que da la tabla de páginas. Las páginas parciales de
+   `hello.exe` (0x75B y 0x476 bytes) arrastrarían bytes de la página siguiente
+   o pasarían el fin del archivo (línea 316).
+4. **Ignora el tipo de página.** No distingue páginas iteradas (EXEPACK:1),
+   comprimidas (EXEPACK:2), llenas de ceros ni inválidas, y no descomprime
+   ninguna. Aunque se corrigieran las tres fallas anteriores, no cargaría los
+   LX empaquetados que exige D-44.
 
-No se ejecutaron. REA no estaba disponible en la sesión y GhidraMCP requiere
-instalar antes su plugin. En ambos casos el binario pasa por el mismo cargador
-de Ghidra, que falla en el paso 2.
+## Sustituto
 
-## Comparación de importaciones
+`wdump` de Open Watcom para las tablas del LX, mediante `scripts/dump-imports.sh`
+y `tools/lxdump/`. Ya obtuvo las 11 importaciones de `hello.exe`, además de los
+tipos de página y la compresión.
 
-Lista esperada: `test/fixtures/hello.imports.txt` (11 entradas, de `wdump -f -p`).
-
-| MÓDULO.ordinal | wdump | REA / GhidraMCP |
+| MÓDULO.ordinal | wdump | REA / Ghidra |
 | --- | --- | --- |
 | DOSCALLS.224 | sí | no leído |
 | DOSCALLS.234 | sí | no leído |
@@ -67,13 +80,18 @@ Lista esperada: `test/fixtures/hello.imports.txt` (11 entradas, de `wdump -f -p`
 | DOSCALLS.348 | sí | no leído |
 | NLS.6 | sí | no leído |
 
-## Consecuencias y propuesta
+## Pendiente, sin fecha
 
-- **Riesgo del Capítulo 1 materializado:** REA no puede abrir `hello.exe`, así
-  que el criterio de S1 "REA abre `hello.exe` y lista las mismas importaciones"
-  no se cumple.
-- **Sustituto para tablas:** `wdump` de Open Watcom (`scripts/dump-imports.sh`,
-  `tools/lxdump/`), que ya produce las 11 importaciones, los tipos de página y
-  la compresión.
-- **Pendiente fuera del repositorio:** decidir si se diagnostica el cargador
-  (y se reporta a su autor) para recuperar REA sobre LX.
+Parchear el cargador en una copia propia dentro de `~/os2lab`, con la
+descompresión EXEPACK implementada desde la especificación LX, y reportar el
+problema al autor. Solo vale la pena si la incógnita 7 lo justifica. El
+cargador es una herramienta y no código de OS/2, así que modificarlo no
+infringe la sala limpia (D-04).
+
+## Aparte: entorno de la sesión
+
+- REA no está registrado como servidor MCP en Claude Code, aunque el plan lo da
+  por instalado: `claude mcp list` no lo muestra y no había skill ni
+  herramientas `binary_session`/`open_binary`.
+- `ghidra-manager` no está en el `PATH` de la sesión; se usó por su ruta
+  completa, `~/.local/bin/ghidra-manager`.
