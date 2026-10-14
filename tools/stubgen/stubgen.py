@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Generador de stubs de os2sel4 (Spec S2; D-30, D-31, D-32).
 
-Uso: stubgen.py --idl DIR --api DIR [--out DIR]
+Uso: stubgen.py --idl DIR [--idl DIR ...] --api DIR [--servers ARCHIVO] [--out DIR]
 
-Valida la IDL (`--idl`), el mapa y los errores (`--api`). Con `--out` genera
+Valida los servidores (`--servers`, por omisión `idl/servers.toml`), la IDL
+(una o varias `--idl`, que se combinan), el mapa y los errores (`--api`; enmienda
+S3, E6). Con `--out` genera
 además el código de frontera en ese directorio. Ante una entrada inválida
 escribe `archivo:clave: motivo` en la salida de error y termina con código 1.
 """
@@ -22,12 +24,13 @@ import modelo  # noqa: E402
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Generador de stubs de os2sel4 (S2)")
-    ap.add_argument("--idl", required=True, help="directorio de la IDL (idl/)")
+    ap.add_argument("--idl", required=True, action="append", help="directorio de la IDL (idl/); se repite")
     ap.add_argument("--api", required=True, help="directorio del mapa y errors.toml (api/)")
+    ap.add_argument("--servers", default="idl/servers.toml", help="servidores (por omisión idl/servers.toml)")
     ap.add_argument("--out", help="directorio de salida (out/gen/); sin él solo valida")
     args = ap.parse_args(argv)
     try:
-        m = modelo.cargar(args.idl, args.api)
+        m = modelo.cargar(args.idl, args.api, args.servers)
     except modelo.ErrorEsquema as e:
         print(e, file=sys.stderr)
         return 1
@@ -43,6 +46,8 @@ def generar(m):
     salida.update(gen_c.despacho(m))
     salida.update(gen_c.servicios(m))
     salida.update(gen_c.constantes(m))
+    salida.update(gen_c.cspace(m))
+    salida.update(gen_c.tabla_arranque(m))
     salida.update(gen_guest.invitado(m))
     return salida
 

@@ -1,4 +1,5 @@
-"""Pruebas de R1: stubgen rechaza cada entrada inválida con `archivo:clave: motivo`."""
+"""Pruebas de R1 y de E2 (enmienda S3): stubgen rechaza cada entrada inválida con
+`archivo:clave: motivo`."""
 
 import subprocess
 import sys
@@ -73,6 +74,50 @@ params = [
 ]
 """
 
+SERVERS = """\
+[root]
+id = 4
+clients = ["server"]
+
+[limits]
+max_tasks = 64
+max_threads = 16
+task_untyped_bits = 22
+
+[[server]]
+name = "memory"
+id = 2
+elf = "memory"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50
+
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x3F8, 0x3FF]]
+
+[[server]]
+name = "os2"
+id = 1
+elf = "os2"
+boot_order = 3
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true
+bootfs = true
+
+[[boot_task]]
+name = "s3test"
+elf = "s3test"
+priority = 100
+"""
+
 ERRORS = """\
 [[error]]
 name = "ERROR_INVALID_FUNCTION"
@@ -94,9 +139,10 @@ source = "prueba"
 class Esquema(unittest.TestCase):
     """Cada prueba parte de entradas válidas y cambia una sola cosa."""
 
-    def correr(self, cambios=None, extra=None):
+    def correr(self, cambios=None, extra=None, args=("--idl", "idl", "--api", "api")):
         """Escribe las entradas con `cambios` {archivo: (viejo, nuevo)} y ejecuta stubgen."""
         archivos = {
+            "idl/servers.toml": SERVERS,
             "idl/svc.toml": IDL_SVC,
             "idl/otro.toml": IDL_OTRO,
             "api/dll.toml": API_DLL,
@@ -112,7 +158,7 @@ class Esquema(unittest.TestCase):
                 ruta.parent.mkdir(parents=True, exist_ok=True)
                 ruta.write_text(texto)
             r = subprocess.run(
-                [sys.executable, str(STUBGEN), "--idl", "idl", "--api", "api"],
+                [sys.executable, str(STUBGEN), *args],
                 cwd=tmp,
                 capture_output=True,
                 text=True,
@@ -242,6 +288,118 @@ class Esquema(unittest.TestCase):
             "api/errors.toml:error: falta «ERROR_INVALID_ADDRESS», que usa el código generado",
             {"api/errors.toml": ('[[error]]\nname = "ERROR_INVALID_ADDRESS"\nvalue = 487\nsource = "prueba"\n', "")},
         )
+
+
+class EsquemaServidores(unittest.TestCase):
+    """Casos de E2 (enmienda S3 de S2): servers.toml y service.server."""
+
+    correr = Esquema.correr
+    rechaza = Esquema.rechaza
+
+    def test_id_de_servidor_duplicado(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].id: id 2 duplicado (ya en server[memory])",
+            {"idl/servers.toml": ('name = "console"\nid = 3', 'name = "console"\nid = 2')},
+        )
+
+    def test_nombre_de_servidor_duplicado(self):
+        self.rechaza(
+            "idl/servers.toml:server[memory].name: nombre «memory» duplicado",
+            {"idl/servers.toml": ('name = "console"', 'name = "memory"')},
+        )
+
+    def test_id_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].id: 16 fuera del rango 1..15",
+            {"idl/servers.toml": ('name = "console"\nid = 3', 'name = "console"\nid = 16')},
+        )
+
+    def test_id_igual_a_root(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].id: id 4 es el de root",
+            {"idl/servers.toml": ('name = "console"\nid = 3', 'name = "console"\nid = 4')},
+        )
+
+    def test_boot_order_duplicado(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].boot_order: boot_order 1 duplicado (ya en server[memory])",
+            {"idl/servers.toml": ("boot_order = 2", "boot_order = 1")},
+        )
+
+    def test_boot_order_con_huecos(self):
+        self.rechaza(
+            "idl/servers.toml:server.boot_order: falta boot_order 3 (sin huecos desde 1)",
+            {"idl/servers.toml": ("boot_order = 3", "boot_order = 4")},
+        )
+
+    def test_cliente_desconocido(self):
+        self.rechaza(
+            "idl/servers.toml:server[memory].clients: «otro» no es uno de os2, native, server",
+            {"idl/servers.toml": ('clients = ["os2", "native", "server"]', 'clients = ["os2", "otro"]')},
+        )
+
+    def test_pool_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:server[memory].untyped_pool_percent: 91 fuera del rango 1..90",
+            {"idl/servers.toml": ("untyped_pool_percent = 50", "untyped_pool_percent = 91")},
+        )
+
+    def test_pool_en_dos_servidores(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].untyped_pool_percent: untyped_pool_percent ya está en server[memory]",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF]]\nuntyped_pool_percent = 10")},
+        )
+
+    def test_personality_en_dos_servidores(self):
+        self.rechaza(
+            "idl/servers.toml:server[os2].personality: personality ya está en server[console]",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF]]\npersonality = true")},
+        )
+
+    def test_service_server_desconocido(self):
+        self.rechaza(
+            "idl/otro.toml:service.server: «disco» no es uno de os2, memory, console, root",
+            {"idl/otro.toml": ('server = "memory"', 'server = "disco"')},
+        )
+
+    def test_service_server_root_valido(self):
+        self.assertEqual(self.correr({"idl/otro.toml": ('server = "memory"', 'server = "root"')}), (0, ""))
+
+    def test_max_tasks_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:limits.max_tasks: 257 fuera del rango 2..256",
+            {"idl/servers.toml": ("max_tasks = 64", "max_tasks = 257")},
+        )
+
+    def test_max_threads_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:limits.max_threads: 17 fuera del rango 2..16",
+            {"idl/servers.toml": ("max_threads = 16", "max_threads = 17")},
+        )
+
+    def test_task_untyped_bits_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:limits.task_untyped_bits: 15 fuera del rango 16..28",
+            {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 15")},
+        )
+
+    def test_servers_por_argumento(self):
+        # --servers apunta a otro archivo; el de idl/ no se usa.
+        args = ("--idl", "idl", "--api", "api", "--servers", "otro/servers.toml")
+        self.assertEqual(
+            self.correr(cambios={"idl/servers.toml": ("max_tasks = 64", "max_tasks = 999")},
+                        extra={"otro/servers.toml": SERVERS}, args=args),
+            (0, ""),
+        )
+
+    def test_varias_idl_se_combinan(self):
+        args = ("--idl", "idl", "--idl", "idl2", "--api", "api")
+        extra = {"idl2/eco.toml": '[service]\nname = "eco"\nid = 250\nserver = "memory"\n'}
+        self.assertEqual(self.correr(extra=extra, args=args), (0, ""))
+        # Un id repetido entre carpetas se detecta igual que dentro de una.
+        extra = {"idl2/eco.toml": '[service]\nname = "eco"\nid = 2\nserver = "memory"\n'}
+        codigo, err = self.correr(extra=extra, args=args)
+        self.assertEqual((codigo, err), (1, "idl2/eco.toml:service.id: id 2 duplicado (ya en idl/otro.toml)"))
 
 
 if __name__ == "__main__":

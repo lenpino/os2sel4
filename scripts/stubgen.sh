@@ -13,7 +13,8 @@ container_exec "$0" "$@"
 GEN="$ROOT/out/gen"
 DLL_DIR="$ROOT/out/test-dll"
 
-python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" --out "$GEN"
+python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+    --servers "$ROOT/idl/servers.toml" --out "$GEN"
 
 rm -rf "$DLL_DIR"
 mkdir -p "$DLL_DIR"

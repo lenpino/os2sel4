@@ -1,8 +1,9 @@
-"""Carga y validación de las entradas de stubgen (Spec S2, R1).
+"""Carga y validación de las entradas de stubgen (Spec S2, R1 y enmienda S3).
 
-Lee la IDL de servicios internos (`idl/*.toml`, D-30), el mapa de la API OS/2
-(`api/<dll>.toml`) y los errores (`api/errors.toml`). Ante la primera entrada
-inválida lanza `ErrorEsquema` con el mensaje `archivo:clave: motivo`.
+Lee los servidores (`idl/servers.toml`, D-57), la IDL de servicios internos
+(`idl/*.toml`, D-30), el mapa de la API OS/2 (`api/<dll>.toml`) y los errores
+(`api/errors.toml`). Ante la primera entrada inválida lanza `ErrorEsquema` con
+el mensaje `archivo:clave: motivo`.
 """
 
 import re
@@ -10,7 +11,11 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SERVIDORES = ("os2", "memory", "console")
+# Tipos de llamador (D-55, enmienda S3 E3): nombre en servers.toml y valor de
+# GEN_KIND_*. El tipo 4 (fallo) no es un cliente válido.
+CLIENTES = {"os2": 1, "native": 2, "server": 3}
+SERVIDOR_ROOT = "root"
+ARCHIVO_SERVIDORES = "servers.toml"
 TIPOS_IDL = ("u32", "i32", "bytes")
 TIPOS_PARAM = ("u32", "i32", "addr", "ptr")
 DIRECCIONES = ("in", "out", "inout")
@@ -123,10 +128,52 @@ class Error:
 
 
 @dataclass
+class Servidor:
+    """Servidor de `servers.toml` (D-57). La root task es el de nombre «root»."""
+
+    nombre: str
+    id: int
+    clientes: list[str]
+    elf: str | None = None
+    boot_order: int | None = None
+    prioridad: int | None = None
+    pool_percent: int | None = None
+    ioports: list[tuple[int, int]] = field(default_factory=list)
+    personality: bool = False
+    bootfs: bool = False
+
+
+@dataclass
+class BootTask:
+    nombre: str
+    elf: str
+    prioridad: int
+
+
+@dataclass
+class Servidores:
+    root: Servidor
+    servidores: list[Servidor]  # ordenados por boot_order
+    boot_tasks: list[BootTask]
+    max_tasks: int
+    max_threads: int
+    task_untyped_bits: int
+    archivo: str
+
+    def todos(self):
+        """Servidores y root task, ordenados por id."""
+        return sorted(self.servidores + [self.root], key=lambda s: s.id)
+
+    def por_nombre(self, nombre):
+        return next((s for s in self.todos() if s.nombre == nombre), None)
+
+
+@dataclass
 class Modelo:
     servicios: list[Servicio]
     dlls: list[Dll]
     errores: list[Error]
+    servidores: Servidores = None
 
 
 # --- Utilidades de validación ----------------------------------------------
@@ -251,10 +298,12 @@ def _cargar_operacion(t, archivo, clave):
     return Operacion(nombre, ident, reply, suma, entradas, salidas)
 
 
-def _cargar_idl(dir_idl):
+def _cargar_idl(dirs_idl, servidores):
     servicios = []
     por_nombre, por_id = {}, {}
-    for ruta in sorted(Path(dir_idl).glob("*.toml")):
+    nombres_srv = tuple(s.nombre for s in servidores.todos())
+    rutas = [r for d in dirs_idl for r in sorted(Path(d).glob("*.toml")) if r.name != ARCHIVO_SERVIDORES]
+    for ruta in rutas:
         archivo = str(ruta)
         doc = _leer_toml(ruta, archivo)
         _claves(doc, archivo, "(raíz)", ("service",), ("op",))
@@ -262,7 +311,7 @@ def _cargar_idl(dir_idl):
         _claves(s, archivo, "service", ("name", "id", "server"))
         nombre = _texto(s["name"], archivo, "service.name", RE_NOMBRE_IDL)
         ident = _entero(s["id"], archivo, "service.id", 1, 255)
-        servidor = _opcion(s["server"], archivo, "service.server", SERVIDORES)
+        servidor = _opcion(s["server"], archivo, "service.server", nombres_srv)
         if nombre in por_nombre:
             raise ErrorEsquema(archivo, "service.name", f"nombre «{nombre}» duplicado (ya en {por_nombre[nombre]})")
         if ident in por_id:
@@ -463,6 +512,181 @@ def _cargar_mapa(dir_api, ops):
     return dlls
 
 
+# --- Servidores (enmienda S3, E1 y E2) -------------------------------------------
+
+# Rangos de los límites (E2).
+RANGO_MAX_TASKS = (2, 256)
+RANGO_MAX_THREADS = (2, 16)
+RANGO_UNTYPED_BITS = (16, 28)
+RANGO_ID_SERVIDOR = (1, 15)
+RANGO_PRIORIDAD = (1, 254)
+RANGO_POOL = (1, 90)
+
+
+def _clientes(valor, archivo, clave):
+    lista = _lista(valor, archivo, clave)
+    vistos = []
+    for c in lista:
+        _opcion(c, archivo, clave, tuple(CLIENTES))
+        if c in vistos:
+            raise ErrorEsquema(archivo, clave, f"«{c}» repetido")
+        vistos.append(c)
+    return vistos
+
+
+def _ioports(valor, archivo, clave):
+    rangos = _lista(valor, archivo, clave)
+    # E4 reserva una sola ranura para la cap de puertos E/S.
+    if len(rangos) != 1:
+        raise ErrorEsquema(archivo, clave, "se admite exactamente un rango (una ranura en E4)")
+    r = rangos[0]
+    if not isinstance(r, list) or len(r) != 2:
+        raise ErrorEsquema(archivo, clave, "cada rango es [primero, último]")
+    primero = _entero(r[0], archivo, clave, 0, 0xFFFF)
+    ultimo = _entero(r[1], archivo, clave, 0, 0xFFFF)
+    if primero > ultimo:
+        raise ErrorEsquema(archivo, clave, f"rango {primero:#x}..{ultimo:#x} invertido")
+    return [(primero, ultimo)]
+
+
+def _bool(valor, archivo, clave):
+    if not isinstance(valor, bool):
+        raise ErrorEsquema(archivo, clave, "se esperaba true o false")
+    return valor
+
+
+def _cargar_servidores(ruta):
+    ruta = Path(ruta)
+    archivo = str(ruta)
+    if not ruta.is_file():
+        raise ErrorEsquema(archivo, "-", "no existe")
+    doc = _leer_toml(ruta, archivo)
+    _claves(doc, archivo, "(raíz)", ("root", "limits", "server"), ("boot_task",))
+
+    r = doc["root"]
+    _claves(r, archivo, "root", ("id", "clients"))
+    root = Servidor(
+        SERVIDOR_ROOT,
+        _entero(r["id"], archivo, "root.id", *RANGO_ID_SERVIDOR),
+        _clientes(r["clients"], archivo, "root.clients"),
+    )
+
+    lim = doc["limits"]
+    _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"))
+    max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
+    max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
+    bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
+
+    servidores = []
+    por_nombre, por_id, por_orden = {}, {}, {}
+    con_pool = con_personalidad = None
+    for i, t in enumerate(_lista(doc["server"], archivo, "server")):
+        _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
+                ("untyped_pool_percent", "ioports", "personality", "bootfs"))
+        nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
+        clave = f"server[{nombre}]"
+        if nombre in por_nombre or nombre == SERVIDOR_ROOT:
+            raise ErrorEsquema(archivo, f"{clave}.name", f"nombre «{nombre}» duplicado")
+        ident = _entero(t["id"], archivo, f"{clave}.id", *RANGO_ID_SERVIDOR)
+        if ident == root.id:
+            raise ErrorEsquema(archivo, f"{clave}.id", f"id {ident} es el de root")
+        if ident in por_id:
+            raise ErrorEsquema(archivo, f"{clave}.id", f"id {ident} duplicado (ya en server[{por_id[ident]}])")
+        orden = _entero(t["boot_order"], archivo, f"{clave}.boot_order", 1, 0xFFFF)
+        if orden in por_orden:
+            raise ErrorEsquema(
+                archivo, f"{clave}.boot_order", f"boot_order {orden} duplicado (ya en server[{por_orden[orden]}])"
+            )
+        s = Servidor(
+            nombre,
+            ident,
+            _clientes(t["clients"], archivo, f"{clave}.clients"),
+            elf=_texto(t["elf"], archivo, f"{clave}.elf"),
+            boot_order=orden,
+            prioridad=_entero(t["priority"], archivo, f"{clave}.priority", *RANGO_PRIORIDAD),
+        )
+        if "untyped_pool_percent" in t:
+            s.pool_percent = _entero(t["untyped_pool_percent"], archivo, f"{clave}.untyped_pool_percent", *RANGO_POOL)
+            if con_pool is not None:
+                raise ErrorEsquema(
+                    archivo, f"{clave}.untyped_pool_percent", f"untyped_pool_percent ya está en server[{con_pool}]"
+                )
+            con_pool = nombre
+        if "ioports" in t:
+            s.ioports = _ioports(t["ioports"], archivo, f"{clave}.ioports")
+        if "personality" in t:
+            s.personality = _bool(t["personality"], archivo, f"{clave}.personality")
+            if s.personality:
+                if con_personalidad is not None:
+                    raise ErrorEsquema(
+                        archivo, f"{clave}.personality", f"personality ya está en server[{con_personalidad}]"
+                    )
+                con_personalidad = nombre
+        if "bootfs" in t:
+            s.bootfs = _bool(t["bootfs"], archivo, f"{clave}.bootfs")
+        por_nombre[nombre] = por_id[ident] = por_orden[orden] = nombre
+        servidores.append(s)
+
+    for n in range(1, len(servidores) + 1):
+        if n not in por_orden:
+            raise ErrorEsquema(archivo, "server.boot_order", f"falta boot_order {n} (sin huecos desde 1)")
+    servidores.sort(key=lambda s: s.boot_order)
+
+    boot_tasks, nombres_bt = [], set()
+    for i, t in enumerate(_lista(doc.get("boot_task", []), archivo, "boot_task")):
+        _claves(t, archivo, f"boot_task[{i}]", ("name", "elf", "priority"))
+        nombre = _texto(t["name"], archivo, f"boot_task[{i}].name", RE_NOMBRE_IDL)
+        clave = f"boot_task[{nombre}]"
+        if nombre in nombres_bt:
+            raise ErrorEsquema(archivo, f"{clave}.name", f"nombre «{nombre}» duplicado")
+        nombres_bt.add(nombre)
+        boot_tasks.append(
+            BootTask(
+                nombre,
+                _texto(t["elf"], archivo, f"{clave}.elf"),
+                _entero(t["priority"], archivo, f"{clave}.priority", *RANGO_PRIORIDAD),
+            )
+        )
+
+    srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo)
+    _verificar_cspace(srv)
+    return srv
+
+
+# Disposición del CSpace (E4): CNode de 2^12 ranuras.
+CNODE_BITS = 12
+POOL_MAX = 1024
+
+
+def regiones_cspace(srv):
+    """Regiones de ranuras de E4 como (nombre, primera, última), con los límites de `srv`."""
+    t, p = srv.max_threads, srv.max_tasks
+    return [
+        ("CNODE", 1, 1),
+        ("VSPACE", 2, 2),
+        ("BOOT", 3, 3),
+        ("ENDPOINT", 4, 4),
+        ("IOPORT", 5, 5),
+        ("RESERVED", 6, 7),
+        ("FAULT", 8, 8 + t - 1),
+        ("SERVER", 64, 64 + (t - 1) * 16 + 15),
+        ("NOTIFY", 512, 512 + t - 1),
+        ("PROC", 1024, 1024 + p * 2 - 1),
+        ("POOL", 2048, 2048 + POOL_MAX - 1),
+    ]
+
+
+def _verificar_cspace(srv):
+    """Comprueba que ninguna región de E4 se solape ni se salga del CNode."""
+    regiones = sorted(regiones_cspace(srv), key=lambda r: r[1])
+    for (n1, _, u1), (n2, p2, _) in zip(regiones, regiones[1:]):
+        if p2 <= u1:
+            raise ErrorEsquema(srv.archivo, "limits", f"las regiones {n1} y {n2} del CSpace se solapan")
+    nombre, _, ultima = regiones[-1]
+    if ultima >= 1 << CNODE_BITS:
+        raise ErrorEsquema(srv.archivo, "limits", f"la región {nombre} del CSpace no cabe en {1 << CNODE_BITS} ranuras")
+
+
 # --- Errores ------------------------------------------------------------------
 
 
@@ -498,10 +722,19 @@ def _cargar_errores(dir_api):
     return errores
 
 
-def cargar(dir_idl, dir_api):
-    """Carga y valida las tres entradas; devuelve un `Modelo`."""
-    servicios = _cargar_idl(dir_idl)
+def cargar(dirs_idl, dir_api, archivo_servidores=None):
+    """Carga y valida las entradas; devuelve un `Modelo`.
+
+    `dirs_idl` es una carpeta o una lista de carpetas que se combinan (E6). Sin
+    `archivo_servidores` se usa `servers.toml` de la primera carpeta.
+    """
+    if isinstance(dirs_idl, (str, Path)):
+        dirs_idl = [dirs_idl]
+    if archivo_servidores is None:
+        archivo_servidores = Path(dirs_idl[0]) / ARCHIVO_SERVIDORES
+    servidores = _cargar_servidores(archivo_servidores)
+    servicios = _cargar_idl(dirs_idl, servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     errores = _cargar_errores(dir_api)
     dlls = _cargar_mapa(dir_api, ops)
-    return Modelo(servicios, dlls, errores)
+    return Modelo(servicios, dlls, errores, servidores)

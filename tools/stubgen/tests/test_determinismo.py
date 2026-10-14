@@ -25,6 +25,7 @@ class Determinismo(unittest.TestCase):
                     [sys.executable, str(STUBGEN), "--idl", str(RAIZ / "idl"), "--api", str(RAIZ / "api"),
                      "--out", str(out)],
                     check=True,
+                    cwd=RAIZ,
                 )
             a, b = archivos(salidas[0]), archivos(salidas[1])
             self.assertTrue(a)
@@ -39,7 +40,8 @@ class Determinismo(unittest.TestCase):
             subprocess.run([sys.executable, str(STUBGEN), "--idl", "idl", "--api", "api", "--out", str(uno)],
                            check=True, cwd=RAIZ)
             subprocess.run([sys.executable, str(STUBGEN), "--idl", str(RAIZ / "idl"), "--api",
-                            str(RAIZ / "api"), "--out", str(dos)], check=True, cwd=tmp)
+                            str(RAIZ / "api"), "--servers", str(RAIZ / "idl" / "servers.toml"),
+                            "--out", str(dos)], check=True, cwd=tmp)
             nombres = archivos(uno)
             _, distintos, errores = filecmp.cmpfiles(uno, dos, nombres, shallow=False)
             self.assertEqual((distintos, errores), ([], []))

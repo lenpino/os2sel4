@@ -25,7 +25,7 @@ int prueba_checks;
 #define DOSCALLS 1u
 #define NLS 2u
 
-static const struct gen_caller llamador = { 7, 3 };
+static const struct gen_caller llamador = { GEN_KIND_OS2, 7, 3 };
 
 /* Ganchos que implementa S4; aquí registran sus llamadas. */
 static int n_desconocidas, n_tardias, n_excepciones;

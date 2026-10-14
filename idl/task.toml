@@ -1,0 +1,89 @@
+# Servicio task de la root task (Spec S3; D-12, D-56, D-58). Todas las
+# operaciones responden; el estado va en w[0].
+
+[service]
+name = "task"
+id = 5
+server = "root"
+
+# Marca listo al servidor que llama; solo durante el arranque.
+[[op]]
+name = "ready"
+id = 1
+reply = true
+
+# Crea una tarea (kind 1: OS/2, 2: nativa) con el ELF image del CPIO.
+[[op]]
+name = "create"
+id = 2
+reply = true
+in = [
+  { name = "kind",  type = "u32" },
+  { name = "image", type = "bytes", max = 32 },
+]
+out = [
+  { name = "pid", type = "u32" },
+]
+
+[[op]]
+name = "create_thread"
+id = 3
+reply = true
+in = [
+  { name = "pid",  type = "u32" },
+  { name = "tid",  type = "u32" },
+  { name = "prio", type = "u32" },
+]
+
+[[op]]
+name = "start_thread"
+id = 4
+reply = true
+in = [
+  { name = "pid", type = "u32" },
+  { name = "tid", type = "u32" },
+]
+
+# Suspende los TCB y cancela los envíos pendientes con los badges de la tarea.
+[[op]]
+name = "quiesce"
+id = 5
+reply = true
+in = [
+  { name = "pid", type = "u32" },
+]
+
+# Exige quiesce previo; revoca el Untyped propio y libera el PID.
+[[op]]
+name = "destroy"
+id = 6
+reply = true
+in = [
+  { name = "pid", type = "u32" },
+]
+
+# Saca el fallo pendiente más antiguo; sin pendientes, pid = 0.
+[[op]]
+name = "fault_info"
+id = 7
+reply = true
+out = [
+  { name = "pid",     type = "u32" },
+  { name = "tid",     type = "u32" },
+  { name = "type",    type = "u32" },
+  { name = "ip_lo",   type = "u32" },
+  { name = "ip_hi",   type = "u32" },
+  { name = "addr_lo", type = "u32" },
+  { name = "addr_hi", type = "u32" },
+]
+
+# Bytes libres en el Untyped de la root task y tareas vivas.
+[[op]]
+name = "stats"
+id = 8
+reply = true
+out = [
+  { name = "free_lo", type = "u32" },
+  { name = "free_hi", type = "u32" },
+  { name = "tasks",   type = "u32" },
+]

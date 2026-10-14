@@ -1,0 +1,107 @@
+/*
+ * Pruebas de gen_cspace.h y gen_boot_table.c (Spec S2, enmienda S3, E3 a E5):
+ * ranuras de la tabla E4 con los límites por omisión de idl/servers.toml y
+ * contenido de la tabla de arranque.
+ */
+
+#include <string.h>
+
+#include "gen_boot_table.h"
+#include "gen_cspace.h"
+#include "gen_transport.h"
+#include "prueba.h"
+
+int prueba_fallas;
+int prueba_checks;
+
+static void limites(void)
+{
+    CHECK_EQ(GEN_CNODE_BITS, 12);
+    CHECK_EQ(GEN_CNODE_SLOTS, 4096);
+    CHECK_EQ(GEN_MAX_TASKS, 64);
+    CHECK_EQ(GEN_MAX_THREADS, 16);
+    CHECK_EQ(GEN_TASK_UNTYPED_BITS, 22);
+    CHECK_EQ(GEN_POOL_MAX, 1024);
+}
+
+static void ranuras_fijas(void)
+{
+    CHECK_EQ(GEN_SLOT_CNODE, 1);
+    CHECK_EQ(GEN_SLOT_VSPACE, 2);
+    CHECK_EQ(GEN_SLOT_BOOT, 3);
+    CHECK_EQ(GEN_SLOT_ENDPOINT, 4);
+    CHECK_EQ(GEN_SLOT_IOPORT, 5);
+}
+
+static void ranuras_por_hilo(void)
+{
+    CHECK_EQ(GEN_SLOT_FAULT(0), 8);
+    CHECK_EQ(GEN_SLOT_FAULT(GEN_MAX_THREADS - 1), 23);
+    CHECK_EQ(GEN_SLOT_SERVER(0, GEN_SERVER_OS2), 65);
+    CHECK_EQ(GEN_SLOT_SERVER(0, GEN_SERVER_ROOT), 68);
+    CHECK_EQ(GEN_SLOT_SERVER(1, GEN_SERVER_MEMORY), 82);
+    CHECK_EQ(GEN_SLOT_SERVER(GEN_MAX_THREADS - 1, 15), 319);
+    CHECK_EQ(GEN_SLOT_NOTIFY(0), 512);
+    CHECK_EQ(GEN_SLOT_NOTIFY(GEN_MAX_THREADS - 1), 527);
+}
+
+static void ranuras_de_memoria(void)
+{
+    CHECK_EQ(GEN_SLOT_EPT(1), 1026);
+    CHECK_EQ(GEN_SLOT_PROC_VSPACE(1), 1027);
+    CHECK_EQ(GEN_SLOT_PROC_VSPACE(GEN_MAX_TASKS - 1), 1151);
+    CHECK_EQ(GEN_SLOT_POOL(0), 2048);
+    CHECK_EQ(GEN_SLOT_POOL(GEN_POOL_MAX - 1), 3071);
+    CHECK(GEN_SLOT_POOL(GEN_POOL_MAX - 1) < GEN_CNODE_SLOTS);
+}
+
+static void servidores_y_tipos(void)
+{
+    struct gen_caller c = { GEN_KIND_NATIVE, 1, 2 };
+
+    CHECK_EQ(GEN_SERVER_OS2, 1);
+    CHECK_EQ(GEN_SERVER_MEMORY, 2);
+    CHECK_EQ(GEN_SERVER_CONSOLE, 3);
+    CHECK_EQ(GEN_SERVER_ROOT, 4);
+    CHECK_EQ(GEN_KIND_OS2, 1);
+    CHECK_EQ(GEN_KIND_NATIVE, 2);
+    CHECK_EQ(GEN_KIND_SERVER, 3);
+    CHECK_EQ(GEN_KIND_FAULT, 4);
+    CHECK_EQ(c.kind, 2);
+}
+
+static void tabla_de_arranque(void)
+{
+    const struct gen_boot_server *s = gen_boot_servers;
+    const uint32_t todos = GEN_CLIENT(GEN_KIND_OS2) | GEN_CLIENT(GEN_KIND_NATIVE) | GEN_CLIENT(GEN_KIND_SERVER);
+
+    CHECK_EQ(GEN_ROOT_ID, GEN_SERVER_ROOT);
+    CHECK_EQ(GEN_ROOT_CLIENTS, GEN_CLIENT(GEN_KIND_SERVER));
+    CHECK_EQ(GEN_BOOT_NSERVERS, 3);
+    CHECK(strcmp(s[0].name, "memory") == 0);
+    CHECK_EQ(s[0].id, GEN_SERVER_MEMORY);
+    CHECK_EQ(s[0].boot_order, 1);
+    CHECK_EQ(s[0].pool_percent, 50);
+    CHECK_EQ(s[0].clients, todos);
+    CHECK(strcmp(s[1].name, "console") == 0);
+    CHECK_EQ(s[1].has_ioports, 1);
+    CHECK_EQ(s[1].ioport_first, 0x3F8);
+    CHECK_EQ(s[1].ioport_last, 0x3FF);
+    CHECK(strcmp(s[2].name, "os2") == 0);
+    CHECK_EQ(s[2].priority, 190);
+    CHECK_EQ(s[2].personality, 1);
+    CHECK_EQ(s[2].bootfs, 1);
+    CHECK_EQ(GEN_BOOT_NTASKS, 0);
+    CHECK(gen_boot_tasks[0].name == 0);
+}
+
+int main(void)
+{
+    PRUEBA(limites);
+    PRUEBA(ranuras_fijas);
+    PRUEBA(ranuras_por_hilo);
+    PRUEBA(ranuras_de_memoria);
+    PRUEBA(servidores_y_tipos);
+    PRUEBA(tabla_de_arranque);
+    return PRUEBA_FIN();
+}

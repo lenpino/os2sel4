@@ -1,7 +1,8 @@
 /*
  * Pruebas de los demultiplexores y los stubs cliente generados (Spec S2, R5
  * y R7). El transporte falso entrega cada mensaje del stub cliente al
- * demultiplexor de su servicio, con el llamador que daría el badge (D-13).
+ * demultiplexor de su servicio, con el llamador que daría el badge (D-13),
+ * incluido su tipo (enmienda S3, E3).
  */
 
 #include <string.h>
@@ -16,12 +17,14 @@
 #include "gen_process_demux.h"
 #include "gen_sysinfo_client.h"
 #include "gen_sysinfo_demux.h"
+#include "gen_task_client.h"
+#include "gen_task_demux.h"
 #include "prueba.h"
 
 int prueba_fallas;
 int prueba_checks;
 
-static const struct gen_caller badge = { 7, 3 };
+static const struct gen_caller badge = { GEN_KIND_OS2, 7, 3 };
 
 /* --- Registro de la última operación que llamó un demultiplexor ------------- */
 
@@ -139,10 +142,81 @@ uint32_t mem_free(const struct gen_caller *caller, uint32_t addr)
     return 0;
 }
 
+uint32_t task_ready(const struct gen_caller *caller)
+{
+    registrar("task.ready", caller);
+    return 0;
+}
+
+uint32_t task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
+                     uint32_t *pid)
+{
+    registrar("task.create", caller);
+    ult.a[0] = kind;
+    ult.len = image_len;
+    memcpy(ult.bytes, image, image_len < sizeof ult.bytes ? image_len : sizeof ult.bytes);
+    *pid = 12;
+    return 0;
+}
+
+uint32_t task_create_thread(const struct gen_caller *caller, uint32_t pid, uint32_t tid, uint32_t prio)
+{
+    registrar("task.create_thread", caller);
+    ult.a[0] = pid;
+    ult.a[1] = tid;
+    ult.a[2] = prio;
+    return 0;
+}
+
+uint32_t task_start_thread(const struct gen_caller *caller, uint32_t pid, uint32_t tid)
+{
+    registrar("task.start_thread", caller);
+    ult.a[0] = pid;
+    ult.a[1] = tid;
+    return 0;
+}
+
+uint32_t task_quiesce(const struct gen_caller *caller, uint32_t pid)
+{
+    registrar("task.quiesce", caller);
+    ult.a[0] = pid;
+    return 0;
+}
+
+uint32_t task_destroy(const struct gen_caller *caller, uint32_t pid)
+{
+    registrar("task.destroy", caller);
+    ult.a[0] = pid;
+    return 87;
+}
+
+uint32_t task_fault_info(const struct gen_caller *caller, uint32_t *pid, uint32_t *tid, uint32_t *type,
+                         uint32_t *ip_lo, uint32_t *ip_hi, uint32_t *addr_lo, uint32_t *addr_hi)
+{
+    registrar("task.fault_info", caller);
+    *pid = 12;
+    *tid = 1;
+    *type = 5;
+    *ip_lo = 0x00401234u;
+    *ip_hi = 0;
+    *addr_lo = 0;
+    *addr_hi = 0x10u;
+    return 0;
+}
+
+uint32_t task_stats(const struct gen_caller *caller, uint32_t *free_lo, uint32_t *free_hi, uint32_t *tasks)
+{
+    registrar("task.stats", caller);
+    *free_lo = 0x89ABCDEFu;
+    *free_hi = 1;
+    *tasks = 4;
+    return 0;
+}
+
 /* --- Transporte en lazo ----------------------------------------------------------- */
 
-static enum gen_server servidor_esperado[5] = {
-    0, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_MEMORY,
+static enum gen_server servidor_esperado[6] = {
+    0, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_MEMORY, GEN_SERVER_ROOT,
 };
 static int ultimo_demux;  /* valor devuelto por el demultiplexor */
 static int servidor_ok;
@@ -154,13 +228,14 @@ static int demux(const struct gen_msg *req, struct gen_msg *rep)
     case 2: return gen_sysinfo_demux(&badge, req, rep);
     case 3: return gen_process_demux(&badge, req, rep);
     case 4: return gen_mem_demux(&badge, req, rep);
+    case 5: return gen_task_demux(&badge, req, rep);
     }
     return -1;
 }
 
 static void en_lazo(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
-    servidor_ok = (req->label >> 8) < 5 && s == servidor_esperado[req->label >> 8];
+    servidor_ok = (req->label >> 8) < 6 && s == servidor_esperado[req->label >> 8];
     ultimo_demux = demux(req, rep);
 }
 
@@ -168,7 +243,7 @@ static void en_lazo_envio(enum gen_server s, const struct gen_msg *msg)
 {
     struct gen_msg rep;
 
-    servidor_ok = (msg->label >> 8) < 5 && s == servidor_esperado[msg->label >> 8];
+    servidor_ok = (msg->label >> 8) < 6 && s == servidor_esperado[msg->label >> 8];
     ultimo_demux = demux(msg, &rep);
 }
 
@@ -187,6 +262,7 @@ static void verificar_llamada(const char *op)
 {
     CHECK_EQ(ult.n, 1);
     CHECK(ult.op && strcmp(ult.op, op) == 0);
+    CHECK_EQ(ult.caller.kind, GEN_KIND_OS2);  /* enmienda S3, E3 */
     CHECK_EQ(ult.caller.pid, 7);
     CHECK_EQ(ult.caller.tid, 3);
     CHECK(servidor_ok);
@@ -313,6 +389,63 @@ static void mem_free_ok(void)
     CHECK_EQ(ult.a[0], 0x00300000u);
 }
 
+/* Servicio task de la root task (enmienda S3): server = "root". */
+static void task_ok(void)
+{
+    uint32_t pid = 0, tid = 0, tipo = 0, ip_lo = 0, ip_hi = 9, dir_lo = 9, dir_hi = 0, libres_lo = 0,
+             libres_hi = 0, tareas = 0;
+
+    preparar();
+    CHECK_EQ(gen_task_ready(), 0);
+    verificar_llamada("task.ready");
+
+    preparar();
+    CHECK_EQ(gen_task_create(2, "s3child", 7, &pid), 0);
+    verificar_llamada("task.create");
+    CHECK_EQ(ult.a[0], 2);
+    CHECK_EQ(ult.len, 7);
+    CHECK(memcmp(ult.bytes, "s3child", 7) == 0);
+    CHECK_EQ(pid, 12);
+
+    preparar();
+    CHECK_EQ(gen_task_create_thread(12, 2, 150), 0);
+    verificar_llamada("task.create_thread");
+    CHECK_EQ(ult.a[0], 12);
+    CHECK_EQ(ult.a[1], 2);
+    CHECK_EQ(ult.a[2], 150);
+
+    preparar();
+    CHECK_EQ(gen_task_start_thread(12, 1), 0);
+    verificar_llamada("task.start_thread");
+    CHECK_EQ(ult.a[1], 1);
+
+    preparar();
+    CHECK_EQ(gen_task_quiesce(12), 0);
+    verificar_llamada("task.quiesce");
+
+    preparar();
+    CHECK_EQ(gen_task_destroy(12), 87);
+    verificar_llamada("task.destroy");
+
+    preparar();
+    CHECK_EQ(gen_task_fault_info(&pid, &tid, &tipo, &ip_lo, &ip_hi, &dir_lo, &dir_hi), 0);
+    verificar_llamada("task.fault_info");
+    CHECK_EQ(pid, 12);
+    CHECK_EQ(tid, 1);
+    CHECK_EQ(tipo, 5);
+    CHECK_EQ(ip_lo, 0x00401234u);
+    CHECK_EQ(ip_hi, 0);
+    CHECK_EQ(dir_lo, 0);
+    CHECK_EQ(dir_hi, 0x10u);
+
+    preparar();
+    CHECK_EQ(gen_task_stats(&libres_lo, &libres_hi, &tareas), 0);
+    verificar_llamada("task.stats");
+    CHECK_EQ(libres_lo, 0x89ABCDEFu);
+    CHECK_EQ(libres_hi, 1);
+    CHECK_EQ(tareas, 4);
+}
+
 static void etiqueta_desconocida(void)
 {
     struct gen_msg req, rep;
@@ -359,6 +492,7 @@ int main(void)
     PRUEBA(process_exit_ok);
     PRUEBA(mem_alloc_ok);
     PRUEBA(mem_free_ok);
+    PRUEBA(task_ok);
     PRUEBA(etiqueta_desconocida);
     PRUEBA(mensaje_mal_formado);
     PRUEBA(cliente_bytes_demasiado_grandes);

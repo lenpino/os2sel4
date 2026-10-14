@@ -5,9 +5,9 @@ demultiplexores de los servidores (`servers/`) y los stubs cliente
 (`client/`). Cada función devuelve un dict {ruta relativa: texto}.
 """
 
-from modelo import SERVIDORES
+from modelo import CLIENTES, CNODE_BITS, POOL_MAX, regiones_cspace
 
-CABECERA = "/* Generado por stubgen a partir de idl/ y api/. No editar. */\n"
+CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
 
 def _guarda(nombre):
@@ -44,7 +44,8 @@ def _palabras_out(op):
 
 
 def interfaces(m):
-    servidores = ",\n".join(f"    {_servidor_c(s)} = {i}" for i, s in enumerate(SERVIDORES, 1))
+    servidores = ",\n".join(f"    {_servidor_c(s.nombre)} = {s.id}" for s in m.servidores.todos())
+    tipos = "\n".join(f"#define GEN_KIND_{n.upper()} {v}" for n, v in CLIENTES.items())
     transporte = f"""\
 /*
  * Interfaz de transporte (Spec S2, "Interfaces"; D-24, D-52). S4 la implementa
@@ -58,13 +59,18 @@ def interfaces(m):
 #define GEN_DEMUX_NO_REPLY 0
 #define GEN_DEMUX_REPLY 1
 
+/* Servidores (servers.toml, D-57); el valor es el id del servidor. */
 enum gen_server {{
 {servidores}
 }};
 
-/* Llamador, según el badge del endpoint (D-13). */
+/* Tipo de llamador, bits 56-63 del badge (D-55). */
+{tipos}
+#define GEN_KIND_FAULT 4
+
+/* Llamador, según el badge del endpoint (D-13, D-55). */
 struct gen_caller {{
-    uint32_t pid, tid;
+    uint32_t kind, pid, tid;
 }};
 
 /*
@@ -655,6 +661,125 @@ def servicios(m):
         salida.update(_demux(s))
         salida.update(_cliente(s))
     return salida
+
+
+# --- Disposición del CSpace (enmienda S3, E4) -----------------------------------------
+
+
+def cspace(m):
+    srv = m.servidores
+    reg = {n: (p, u) for n, p, u in regiones_cspace(srv)}
+    h = f"""\
+/*
+ * Disposición del CSpace de cada tarea y servidor (Spec S2, enmienda S3, E4;
+ * D-55, D-56, D-57). CNode de 2^{CNODE_BITS} ranuras. Los servidores usan tid = 0.
+ */
+
+#define GEN_CNODE_BITS {CNODE_BITS}
+#define GEN_CNODE_SLOTS {1 << CNODE_BITS}
+
+/* Límites (servers.toml). */
+#define GEN_MAX_TASKS {srv.max_tasks}
+#define GEN_MAX_THREADS {srv.max_threads}
+#define GEN_TASK_UNTYPED_BITS {srv.task_untyped_bits}
+#define GEN_POOL_MAX {POOL_MAX}
+
+/* Ranuras fijas. */
+#define GEN_SLOT_CNODE {reg["CNODE"][0]}
+#define GEN_SLOT_VSPACE {reg["VSPACE"][0]}
+#define GEN_SLOT_BOOT {reg["BOOT"][0]}
+#define GEN_SLOT_ENDPOINT {reg["ENDPOINT"][0]}
+#define GEN_SLOT_IOPORT {reg["IOPORT"][0]}
+
+/* Ranuras por hilo, por servidor y, en memoria, por proceso y del pool. */
+#define GEN_SLOT_FAULT(tid) ({reg["FAULT"][0]} + (tid))
+#define GEN_SLOT_SERVER(tid, id) ({reg["SERVER"][0]} + (tid) * 16 + (id))
+#define GEN_SLOT_NOTIFY(tid) ({reg["NOTIFY"][0]} + (tid))
+#define GEN_SLOT_EPT(pid) ({reg["PROC"][0]} + (pid) * 2)
+#define GEN_SLOT_PROC_VSPACE(pid) ({reg["PROC"][0] + 1} + (pid) * 2)
+#define GEN_SLOT_POOL(i) ({reg["POOL"][0]} + (i))
+"""
+    return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
+
+
+# --- Tabla de arranque de la root task (enmienda S3, E5) ------------------------------
+
+
+def _mascara(clientes):
+    return " | ".join(f"GEN_CLIENT(GEN_KIND_{c.upper()})" for c in clientes) or "0"
+
+
+def tabla_arranque(m):
+    srv = m.servidores
+    h = """\
+/*
+ * Tabla de arranque de la root task (Spec S2, enmienda S3, E5; D-53, D-57).
+ * Servidores en orden de arranque, procesos de arranque y límites. La root
+ * task la recorre sin conocer los servidores por nombre.
+ */
+
+/* Bit de un tipo de llamador en la máscara de clientes. */
+#define GEN_CLIENT(kind) (1u << (kind))
+
+struct gen_boot_server {
+    const char *name;
+    uint32_t id;
+    const char *elf;           /* entrada del CPIO */
+    uint32_t boot_order;
+    uint32_t priority;
+    uint32_t clients;          /* máscara de GEN_CLIENT(GEN_KIND_*) */
+    uint32_t pool_percent;     /* 0 si no recibe el pool de Untyped */
+    uint32_t has_ioports;
+    uint32_t ioport_first, ioport_last;
+    uint32_t personality;
+    uint32_t bootfs;
+};
+
+struct gen_boot_task {
+    const char *name;
+    const char *elf;
+    uint32_t priority;
+};
+
+/* Root task como servidor de la IDL «root». */
+#define GEN_ROOT_ID @ROOT_ID@u
+#define GEN_ROOT_CLIENTS (@ROOT_CLIENTS@)
+
+#define GEN_BOOT_NSERVERS @NSRV@u
+#define GEN_BOOT_NTASKS @NTAREAS@u
+
+extern const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS];
+extern const struct gen_boot_task gen_boot_tasks[];
+"""
+    for clave, valor in (("@ROOT_ID@", srv.root.id), ("@ROOT_CLIENTS@", _mascara(srv.root.clientes)),
+                         ("@NSRV@", len(srv.servidores)), ("@NTAREAS@", len(srv.boot_tasks))):
+        h = h.replace(clave, str(valor))
+    c = [CABECERA, '#include "gen_boot_table.h"', "", "const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS] = {"]
+    for s in srv.servidores:
+        primero, ultimo = s.ioports[0] if s.ioports else (0, 0)
+        c += [
+            "    {",
+            f'        .name = "{s.nombre}",',
+            f"        .id = {s.id},",
+            f'        .elf = "{s.elf}",',
+            f"        .boot_order = {s.boot_order},",
+            f"        .priority = {s.prioridad},",
+            f"        .clients = {_mascara(s.clientes)},",
+            f"        .pool_percent = {s.pool_percent or 0},",
+            f"        .has_ioports = {1 if s.ioports else 0},",
+            f"        .ioport_first = 0x{primero:X},",
+            f"        .ioport_last = 0x{ultimo:X},",
+            f"        .personality = {int(s.personality)},",
+            f"        .bootfs = {int(s.bootfs)},",
+            "    },",
+        ]
+    c += ["};", "", "/* Termina con name = 0. */", "const struct gen_boot_task gen_boot_tasks[] = {"]
+    c += [f'    {{ "{t.nombre}", "{t.elf}", {t.prioridad} }},' for t in srv.boot_tasks]
+    c += ["    { 0, 0, 0 },", "};"]
+    return {
+        "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_transport.h"')),
+        "roottask/gen_boot_table.c": "\n".join(c) + "\n",
+    }
 
 
 # --- Tabla de constantes (R6) -------------------------------------------------------

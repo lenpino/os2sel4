@@ -42,8 +42,21 @@ class Contenido(unittest.TestCase):
                 "sysinfo": (2, "os2", ["query_cp", "query_sysinfo"]),
                 "process": (3, "os2", ["exit"]),
                 "mem": (4, "memory", ["alloc", "free"]),
+                "task": (5, "root", ["ready", "create", "create_thread", "start_thread", "quiesce",
+                                     "destroy", "fault_info", "stats"]),
             },
         )
+
+    def test_servidores_e1(self):
+        # Ids, orden de arranque y recursos de la enmienda S3 (E1).
+        srv = self.m.servidores
+        self.assertEqual((srv.root.id, srv.root.clientes), (4, ["server"]))
+        self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits), (64, 16, 22))
+        self.assertEqual([(s.nombre, s.id) for s in srv.servidores], [("memory", 2), ("console", 3), ("os2", 1)])
+        self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
+        self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports}, {"console": [(0x3F8, 0x3FF)]})
+        self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
+        self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
 
 
 if __name__ == "__main__":
