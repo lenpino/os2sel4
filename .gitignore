@@ -1,0 +1,7 @@
+# Salidas de build, imágenes y código generado (S1, D-32)
+out/
+# Salida de REA: no se versiona (propuesta de D-34)
+rea-output/
+*.rea
+# macOS
+.DS_Store
