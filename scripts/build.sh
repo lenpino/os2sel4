@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Compila seL4 y la root task para una configuración (Spec S1, R3).
+# Compila seL4 y la root task para una configuración (Spec S1, R3). Antes
+# ejecuta stubgen (Spec S2, R8).
 # Uso: scripts/build.sh A|B
 # Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
 # Deja las imágenes en out/<config>/ (B incluye además os2sel4.iso).
@@ -16,6 +17,9 @@ OUT_DIR="$ROOT/out/$CONFIG"
 
 rm -rf "$BUILD_DIR" "$OUT_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
+
+# Código generado desde idl/ y api/ (S2, R8), antes de compilar.
+"$ROOT/scripts/stubgen.sh"
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/kernel/seL4/gcc.cmake" \

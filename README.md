@@ -30,6 +30,17 @@ scripts/dump-imports.sh       # actualiza test/fixtures/hello.{exe,imports.txt}
 Depuración: `scripts/run-qemu.sh --gdb` + `scripts/gdb-A.sh` (puerto 1234) y
 `scripts/run-fusion.sh --gdb` + `scripts/gdb-B.sh` (puerto 8864).
 
+## Generador de stubs (Spec S2)
+
+```sh
+scripts/stubgen.sh            # genera out/gen/ y enlaza out/test-dll/DOSCALLS.DLL
+scripts/test-host.sh          # pruebas de Python y de C; código 0 si todas pasan
+```
+
+`scripts/build.sh` ejecuta `scripts/stubgen.sh` antes de compilar. Las
+entradas son `idl/` (servicios internos) y `api/` (mapa de la API OS/2 y
+`errors.toml`); la salida en `out/gen/` no se versiona.
+
 ### Reproducibilidad (R10)
 
 Dos builds de A y B desde clones limpios (14 de octubre de 2026) dieron

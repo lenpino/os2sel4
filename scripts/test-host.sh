@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Pruebas en el host de S2 (R8): stubgen y DLL de prueba, pruebas de Python y
+# pruebas en C del código generado. Termina con código 0 si todas pasan.
+# Uso: scripts/test-host.sh
+# Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
+
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+container_exec "$0" "$@"
+
+echo "== stubgen y DOSCALLS.DLL de prueba"
+"$ROOT/scripts/stubgen.sh"
+
+echo "== pruebas de Python (tools/stubgen/tests)"
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tools/stubgen/tests"
+
+echo "== pruebas en C (test/host)"
+make -s -C "$ROOT/test/host" run
+
+echo "test-host: todas las pruebas pasaron"
