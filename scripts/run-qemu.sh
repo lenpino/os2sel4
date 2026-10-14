@@ -6,7 +6,8 @@
 #   --tcg           en el contenedor, sin aceleración; límite de 120 s.
 #                   Desde macOS se reejecuta allí automáticamente.
 #   --gdb           añade -s -S (stub en el puerto 1234) y no aplica límite;
-#                   se conecta con scripts/gdb-A.sh.
+#                   se conecta con scripts/gdb-A.sh. En macOS usa TCG con el
+#                   mismo QEMU_X86: con hvf, QEMU 9.2.3 no admite el stub.
 #
 # En macOS el QEMU se toma de QEMU_X86 (por omisión,
 # $(brew --prefix qemu)/bin/qemu-system-x86_64). Nunca se usa el del PATH.
@@ -25,19 +26,25 @@ for arg in "$@"; do
     esac
 done
 
+# CPU para TCG: modelo con nombre y «enforce» para que no cambie en silencio.
+# Con Nehalem el kernel se detiene tras «Mapping kernel window is done»;
+# Haswell-noTSX arranca. TCG no implementa PCID, INVPCID ni tsc-deadline.
+TCG_CPU=(-cpu "Haswell-noTSX,-vme,+pdpe1gb,-pcid,-invpcid,-tsc-deadline,+syscall,+lm,enforce")
+
 if [ "$TCG" = 1 ]; then
     container_exec "$0" "$@"
     QEMU=qemu-system-x86_64
     TIMEOUT=120
-    # Modelo con nombre y «enforce» para que la CPU no cambie en silencio.
-    # Con Nehalem el kernel se detiene tras «Mapping kernel window is done»;
-    # Haswell-noTSX arranca. TCG no implementa PCID, INVPCID ni tsc-deadline.
-    ACCEL=(-cpu "Haswell-noTSX,-vme,+pdpe1gb,-pcid,-invpcid,-tsc-deadline,+syscall,+lm,enforce")
+    ACCEL=("${TCG_CPU[@]}")
 else
     in_container && die "la variante hvf corre en macOS; dentro del contenedor use --tcg"
     QEMU=${QEMU_X86:-$(brew --prefix qemu)/bin/qemu-system-x86_64}
     TIMEOUT=20
-    ACCEL=(-accel hvf -cpu host)
+    if [ "$GDB" = 1 ]; then
+        ACCEL=("${TCG_CPU[@]}")
+    else
+        ACCEL=(-accel hvf -cpu host)
+    fi
 fi
 [ -x "$QEMU" ] || command -v "$QEMU" >/dev/null || die "no existe QEMU en «$QEMU»"
 

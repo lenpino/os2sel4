@@ -20,13 +20,16 @@ list(
 find_package(seL4 REQUIRED)
 sel4_configure_platform_settings()
 
+# Debe fijarse antes de enable_language, que crea la entrada vacía en la caché.
+# Debug compila el espacio de usuario con -g para gdb (R8).
+set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Tipo de build del espacio de usuario")
+
 enable_language(C)
 enable_language(ASM)
 
 sel4_import_kernel()
 include(${KERNEL_HELPERS_PATH})
 
-set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Tipo de build del espacio de usuario")
 include(environment_flags)
 add_default_compilation_options()
 
