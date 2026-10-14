@@ -24,6 +24,7 @@ observado. Las fuentes de terceros son evidencia secundaria (enmienda a D-04).
 | División cliente/servidor de la personalidad OS/2 | Holland, "What is the OS/2 Personality?", *OS/2 Technical Update '94*, pp. 1028–1032 | D-43 |
 | EXEPACK:2 introducido por el nuevo linker; el loader acepta ambos métodos | *OS/2 Technical Update '94*, pp. 971–972 (sesión OS06) | D-44 |
 | `DosAllocThreadLocalMemory`; `DosQuerySysInfo` índice 26 = número de procesadores | *OS/2 Technical Update '94*, p. 986 | D-45, S2 |
+| Nombres de las 11 importaciones de `hello.exe`: DOSCALLS 224 `DosQueryHType`, 234 `DosExit`, 254 `DosResetBuffer`, 256 `DosSetFilePtr`, 257 `DosClose`, 282 `DosWrite`, 291 `DosQueryCp`, 299 `DosAllocMem`, 304 `DosFreeMem`, 348 `DosQuerySysInfo`; NLS 6 `DosQueryDBCSEnv` | [osFree doscalls.def](https://github.com/osfree-project/osfree/blob/81e2f166d00d83bcc56514e431c5edd074fd43a8/OS2/Shared/libs/os2386/doscalls.def); kLIBC [dos.imp](https://github.com/bitwiseworks/libc/blob/master/src/emx/src/libos2/dos.imp) y [nls.imp](https://github.com/bitwiseworks/libc/blob/master/src/emx/src/libos2/nls.imp) (dos secundarias independientes que coinciden; falta fuente observada, fase 2) | D-46, D-47, S2 |
 | La GPL de seL4 se detiene en la frontera kernel/usuario | [Modelo de licencias de seL4](https://sel4.systems/Legal/license.html) | D-33 (abierta) |
 
 Notas:
