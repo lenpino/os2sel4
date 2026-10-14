@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gen_c  # noqa: E402
+import gen_guest  # noqa: E402
 import modelo  # noqa: E402
 
 
@@ -42,6 +43,7 @@ def generar(m):
     salida.update(gen_c.despacho(m))
     salida.update(gen_c.servicios(m))
     salida.update(gen_c.constantes(m))
+    salida.update(gen_guest.invitado(m))
     return salida
 
 

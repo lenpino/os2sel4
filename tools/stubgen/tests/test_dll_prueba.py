@@ -1,0 +1,32 @@
+"""Prueba de R3: wdump del DOSCALLS.DLL de prueba lista exactamente los 10
+ordinales remotos de DOSCALLS. La DLL la enlaza scripts/stubgen.sh."""
+
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[3]
+DLL = RAIZ / "out" / "test-dll" / "DOSCALLS.DLL"
+sys.path.insert(0, str(RAIZ / "tools" / "stubgen"))
+
+import modelo  # noqa: E402
+
+RE_ENTRADA = re.compile(r"ordinal = ([0-9A-F]+)\s+flags = \w+\s+offset = \w+\s+EXPORTED")
+
+
+class DllDePrueba(unittest.TestCase):
+    def test_wdump_lista_los_ordinales_remotos(self):
+        self.assertTrue(DLL.is_file(), f"falta {DLL}; ejecute scripts/stubgen.sh")
+        salida = subprocess.run(["wdump", "-q", str(DLL)], check=True, capture_output=True, text=True).stdout
+        exportados = sorted(int(o, 16) for o in RE_ENTRADA.findall(salida))
+        m = modelo.cargar(RAIZ / "idl", RAIZ / "api")
+        doscalls = next(d for d in m.dlls if d.nombre == "DOSCALLS")
+        remotos = sorted(e.ordinal for e in doscalls.exports if e.clase == "remote")
+        self.assertEqual(len(remotos), 10)
+        self.assertEqual(exportados, remotos)
+
+
+if __name__ == "__main__":
+    unittest.main()
