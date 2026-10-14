@@ -1,7 +1,7 @@
 # Registro de decisiones
 
 Fuente de verdad del diseño. Una decisión cerrada solo cambia mediante otra
-decisión que la modifique explícitamente. Actualizado: 14 de octubre de 2026.
+decisión que la modifique explícitamente. Actualizado: 14 de octubre de 2026 (D-46 a D-48).
 
 ## Capítulo 0 y 1: base de ejecución
 
@@ -63,3 +63,7 @@ decisión que la modifique explícitamente. Actualizado: 14 de octubre de 2026.
 | D-43 | Cada API del mapa de S2 se clasifica como local (DOSCALLS en el invitado) o remota (VMCALL) según la división de IBM para la personalidad OS/2 de Workplace OS. | Cerrada |
 | D-44 | S6a acepta páginas LX sin comprimir, EXEPACK:1 (iterativo) y EXEPACK:2, con fixtures de prueba para los tres formatos. | Cerrada |
 | D-45 | `tibprobe.exe` mide también la dirección de un bloque de `DosAllocThreadLocalMemory` respecto del TIB y su comportamiento entre hilos. La ubicación de la memoria local de hilo se decide con ese dato. | Cerrada |
+| D-43 (enmienda) | "Local" significa resuelta en cualquier DLL del invitado (DOSCALLS, NLS u otra), sin VMCALL; "remota" significa VMCALL al servidor. | Cerrada |
+| D-46 | El MVP incluye NLS.DLL como segunda DLL del invitado (`guest/nls/`). `DosQueryDBCSEnv` es local: con página de códigos 0 (la actual, 437), 437 o 850 escribe solo el terminador `0,0` (sin rangos DBCS) y retorna `NO_ERROR`; con otra página de códigos retorna el error que documenta el *Control Program API*, con el valor confirmado por S0. La correspondencia `NLS.6` = `DosQueryDBCSEnv` requiere fuente en `fuentes.md` (fase 2 del plan de incógnitas). | Cerrada |
+| D-47 | El mapa mínimo de S2 son las 11 importaciones de `hello.exe` (`test/fixtures/hello.imports.txt`), todas remotas en el MVP salvo `DosQueryDBCSEnv` (D-46). La clasificación se revisa con D-43 cuando la fase 2 confirme los nombres de los ordinales 224, 254, 256, 257, 291, 299 y 304. | Cerrada |
+| D-48 | S6a interpreta el valor de página 05h como EXEPACK:2 (especificación LX §2.5; *OS/2 Technical Update '94*, pp. 971–972). Se confirma o corrige con los fixtures EXEPACK de S0. | Cerrada provisional (pendiente S0) |
