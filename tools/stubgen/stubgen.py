@@ -41,6 +41,7 @@ def generar(m):
     salida.update(gen_c.interfaces(m))
     salida.update(gen_c.despacho(m))
     salida.update(gen_c.servicios(m))
+    salida.update(gen_c.constantes(m))
     return salida
 
 

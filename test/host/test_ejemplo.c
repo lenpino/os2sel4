@@ -1,0 +1,78 @@
+/*
+ * Pruebas con el mapa de ejemplo de test/host/ejemplo/ (Spec S2, R6 y R7):
+ * tabla de constantes y on_bad_pointer = "exception".
+ */
+
+#include <string.h>
+
+#include "falso_guest.h"
+#include "falso_transporte.h"
+#include "gen_constants.h"
+#include "gen_dispatch.h"
+#include "gen_errors.h"
+#include "prueba.h"
+
+int prueba_fallas;
+int prueba_checks;
+
+#define EJEMPLO 9u
+#define ARGS 0x00100000u
+#define SALIDA 0x00200000u
+
+static int n_excepciones;
+static uint32_t dir_excepcion;
+
+void gen_log_unknown(uint32_t id_dll, uint32_t ordinal)
+{
+    (void)id_dll;
+    (void)ordinal;
+}
+
+void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
+{
+    (void)id_dll;
+    (void)ordinal;
+}
+
+uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
+{
+    if (id_dll == EJEMPLO && ordinal == 2)
+        n_excepciones++;
+    dir_excepcion = addr;
+    return 0xDEADu;
+}
+
+static void constante(void)
+{
+    uint32_t v = 0;
+
+    CHECK_EQ(gen_dll_id("EJEMPLO", 7), EJEMPLO);
+    CHECK_EQ(gen_dll_id("EJEMPL", 6), 0);
+    CHECK_EQ(gen_constant_lookup(EJEMPLO, 1, &v), 1);
+    CHECK_EQ(v, 0x12345678u);
+    /* Una remota no está en la tabla. */
+    CHECK_EQ(gen_constant_lookup(EJEMPLO, 2, &v), 0);
+}
+
+static void excepcion(void)
+{
+    const uint32_t args[3] = { 5, 0, SALIDA };
+
+    fg_reiniciar();
+    ft_reiniciar();
+    fg_mapear(ARGS, 0x1000, 0);
+    fg_mapear(SALIDA, 0x1000, 1);
+    memcpy(fg_ptr(ARGS), args, sizeof args);
+    n_excepciones = 0;
+    CHECK_EQ(gen_dispatch(NULL, (EJEMPLO << 16) | 2, ARGS), 0xDEADu);
+    CHECK_EQ(n_excepciones, 1);
+    CHECK_EQ(dir_excepcion, 0);
+    CHECK_EQ(ft_n, 0);
+}
+
+int main(void)
+{
+    PRUEBA(constante);
+    PRUEBA(excepcion);
+    return PRUEBA_FIN();
+}

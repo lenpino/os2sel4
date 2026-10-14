@@ -1,0 +1,27 @@
+# Mapa de ejemplo para las pruebas en el host (Spec S2, R6). No es parte de
+# api/ ni describe una DLL de OS/2: los valores son inventados.
+
+[dll]
+name = "EJEMPLO"
+id = 9
+
+[[export]]
+ordinal = 1
+name = "EjemploConstante"
+kind = "const"
+value = 0x12345678
+source = "prueba en el host; valor inventado"
+
+# Remota con on_bad_pointer = "exception", para probar ese camino (D-51).
+[[export]]
+ordinal = 2
+name = "EjemploExcepcion"
+kind = "remote"
+op = "handle.query_type"
+on_bad_pointer = "exception"
+source = "prueba en el host"
+params = [
+  { name = "h",     type = "u32", to = "h" },
+  { name = "pType", type = "ptr", dir = "out", size = 4, from = "type" },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "attr" },
+]

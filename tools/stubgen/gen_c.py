@@ -655,3 +655,85 @@ def servicios(m):
         salida.update(_demux(s))
         salida.update(_cliente(s))
     return salida
+
+
+# --- Tabla de constantes (R6) -------------------------------------------------------
+
+
+def constantes(m):
+    h = """\
+/*
+ * Constantes absolutas de las DLL del invitado (Spec S2, R6; D-42). El loader
+ * (S6a) las usa para resolver importaciones absolutas.
+ */
+
+struct gen_constant {
+    uint16_t dll;      /* id de DLL (D-22); 0 termina la tabla */
+    uint16_t ordinal;
+    uint32_t value;
+};
+
+extern const struct gen_constant gen_constants[];
+
+/* Busca (id_dll, ordinal). Devuelve 1 y deja el valor en *value, o 0. */
+int gen_constant_lookup(uint32_t id_dll, uint32_t ordinal, uint32_t *value);
+
+/*
+ * id de la DLL de nombre name (len bytes, sin terminador, como en la tabla de
+ * módulos importados del LX), o 0 si no está en el mapa.
+ */
+uint32_t gen_dll_id(const char *name, uint32_t len);
+"""
+    filas = [f"    {{ {d.id}, {e.ordinal}, 0x{e.valor:08X}u }}, /* {d.nombre}.{e.ordinal} {e.nombre} */"
+             for d in m.dlls for e in d.exports if e.clase == "const"]
+    dlls = [f'    {{ {d.id}, {len(d.nombre)}, "{d.nombre}" }},' for d in m.dlls]
+    c = [
+        CABECERA,
+        '#include "gen_constants.h"',
+        "",
+        "const struct gen_constant gen_constants[] = {",
+        *filas,
+        "    { 0, 0, 0 },",
+        "};",
+        "",
+        "static const struct {",
+        "    uint32_t id, len;",
+        "    const char *name;",
+        "} dlls[] = {",
+        *dlls,
+        "    { 0, 0, 0 },",
+        "};",
+        "",
+        "int gen_constant_lookup(uint32_t id_dll, uint32_t ordinal, uint32_t *value)",
+        "{",
+        "    const struct gen_constant *c;",
+        "",
+        "    for (c = gen_constants; c->dll != 0; c++) {",
+        "        if (c->dll == id_dll && c->ordinal == ordinal) {",
+        "            *value = c->value;",
+        "            return 1;",
+        "        }",
+        "    }",
+        "    return 0;",
+        "}",
+        "",
+        "uint32_t gen_dll_id(const char *name, uint32_t len)",
+        "{",
+        "    unsigned i;",
+        "    uint32_t k;",
+        "",
+        "    for (i = 0; dlls[i].id != 0; i++) {",
+        "        if (dlls[i].len != len)",
+        "            continue;",
+        "        for (k = 0; k < len && dlls[i].name[k] == name[k]; k++)",
+        "            ;",
+        "        if (k == len)",
+        "            return dlls[i].id;",
+        "    }",
+        "    return 0;",
+        "}",
+    ]
+    return {
+        "loader/gen_constants.h": _h("gen_constants.h", h, ("<stdint.h>",)),
+        "loader/gen_constants.c": "\n".join(c) + "\n",
+    }

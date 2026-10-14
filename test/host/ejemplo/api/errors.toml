@@ -1,0 +1,17 @@
+# Errores que usa el código generado (Spec S2). Valores según el
+# Control Program API (fila «Valores de error» de docs/fuentes.md).
+
+[[error]]
+name = "ERROR_INVALID_FUNCTION"
+value = 1
+source = "fuentes.md, «Valores de error»: Control Program API, p. 85"
+
+[[error]]
+name = "ERROR_INVALID_PARAMETER"
+value = 87
+source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
+
+[[error]]
+name = "ERROR_INVALID_ADDRESS"
+value = 487
+source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
