@@ -1,6 +1,6 @@
 # Arquitectura (estado al 14 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-48. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-58. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Ejecución del MVP
@@ -34,6 +34,20 @@ Vista resumida de las decisiones D-01 a D-48. La fuente de verdad sigue siendo
 Excepción: las APIs locales se resuelven en la DLL del invitado sin `VMCALL`,
 como `DosQueryDBCSEnv` en `NLS.DLL` (D-43 enmendada, D-46).
 
+## Root task (S3)
+
+![Root task, servidores y proceso OS/2](arquitectura/root-task-s3.svg)
+
+- Los servidores y los archivos del invitado viajan en un CPIO incrustado en
+  la root task; se lanzan en orden memoria, consola, OS/2 (D-53).
+- La root task conserva el Untyped de los objetos de control; memoria recibe
+  un *pool* para los frames del invitado y la EPT (D-54).
+- La root task crea los endpoints y acuña badges `tipo | PID | TID` por hilo
+  (D-55); expone el servicio `task` al servidor OS/2, sin pasar caps por IPC
+  (D-56); la tabla de servidores la genera `stubgen` (D-57).
+- Los fallos llegan a la root task, que avisa a la personalidad dueña; la
+  terminación revoca el Untyped propio de cada tarea (D-58).
+
 ## Generación de código en build (S2)
 
 ![Generación de código con stubgen](arquitectura/generacion-stubs.svg)
@@ -48,5 +62,6 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Componente | Estado |
 | --- | --- |
 | Entorno de build, seL4 en Fusion y QEMU, root task de humo con sonda VT-x, `hello.exe` | Implementado (S1) |
-| `stubgen`, DOSCALLS, NLS | Spec S2 pendiente |
-| Root task completa, monitor, memoria, servidor OS/2, consola | Specs S3 a S7 pendientes |
+| `stubgen`, DOSCALLS de prueba | Implementado (S2); enmienda S3 pendiente |
+| Root task completa con servidores de eco | Spec S3 lista |
+| Monitor, memoria, servidor OS/2, consola | Specs S4 a S7 pendientes |
