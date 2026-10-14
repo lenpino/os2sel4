@@ -22,14 +22,24 @@ git clone --recurse-submodules <repo> os2sel4 && cd os2sel4
 scripts/build.sh A            # imágenes en out/A/
 scripts/run-qemu.sh           # macOS, QEMU_X86 con hvf; espera «S1 OK A»
 scripts/run-qemu.sh --tcg     # contenedor, sin aceleración
+scripts/build.sh B            # imágenes y os2sel4.iso en out/B/
+scripts/run-fusion.sh         # macOS, VMware Fusion; espera «S1 OK B» y la sonda VT-x
 scripts/dump-imports.sh       # actualiza test/fixtures/hello.{exe,imports.txt}
 ```
 
+Depuración: `scripts/run-qemu.sh --gdb` + `scripts/gdb-A.sh` (puerto 1234) y
+`scripts/run-fusion.sh --gdb` + `scripts/gdb-B.sh` (puerto 8864).
+
 ### Reproducibilidad (R10)
 
-Dos builds desde clones limpios (14 de octubre de 2026) dieron archivos
-idénticos byte a byte: `out/A/kernel.elf`, `kernel.elf32`, `roottask.elf` y
-`hello.exe`; `scripts/dump-imports.sh --check` coincide con los fixtures. No
-hay marcas de tiempo que documentar. La condición es que el repositorio se
-monte siempre en `/os2sel4` dentro del contenedor (lo hace `scripts/common.sh`),
-porque las rutas absolutas entran en la información de depuración.
+Dos builds de A y B desde clones limpios (14 de octubre de 2026) dieron
+archivos idénticos byte a byte: `kernel.elf`, `kernel.elf32` y `roottask.elf`
+de `out/A/` y `out/B/`, `out/B/os2sel4.iso` y `hello.exe`; además,
+`scripts/dump-imports.sh --check` coincide con los fixtures. No queda ninguna
+marca de tiempo que documentar:
+
+- El ISO fija sus fechas (archivos, volumen y UUID) en la del último commit;
+  ver `scripts/build.sh`.
+- El repositorio se monta siempre en `/os2sel4` dentro del contenedor (lo hace
+  `scripts/common.sh`), porque las rutas absolutas entran en la información de
+  depuración.

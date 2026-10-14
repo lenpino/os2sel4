@@ -31,8 +31,9 @@ cp "$BUILD_DIR/kernel/kernel.elf" "$OUT_DIR/kernel.elf"
 # B arranca en Fusion con firmware BIOS: ISO con GRUB que carga las mismas
 # imágenes por multiboot. El kernel ELF32 de B deja un hueco entre .boot.bss y
 # .text; sin --quirk-modules-after-kernel GRUB pone ahí la root task y seL4
-# falla con «mods_end_paddr > boot_state.ki_p_reg.end». SOURCE_DATE_EPOCH fija las fechas del ISO en la del
-# último commit, para que dos builds del mismo commit den el mismo archivo.
+# falla con «mods_end_paddr > boot_state.ki_p_reg.end». SOURCE_DATE_EPOCH fija
+# las fechas del ISO en la del último commit, para que dos builds del mismo
+# commit den el mismo archivo.
 if [ "$CONFIG" = B ]; then
     ISO_ROOT="$BUILD_DIR/iso"
     mkdir -p "$ISO_ROOT/boot/grub"
@@ -47,7 +48,15 @@ menuentry "os2sel4 B" {
 GRUB
     SOURCE_DATE_EPOCH=$(git -c safe.directory="$ROOT" -C "$ROOT" log -1 --format=%ct)
     export SOURCE_DATE_EPOCH
-    grub-mkrescue -d /usr/lib/grub/i386-pc -o "$OUT_DIR/os2sel4.iso" "$ISO_ROOT" 2>&1 \
+    # Por sí solo, SOURCE_DATE_EPOCH no fija las fechas que xorriso recibe de
+    # grub-mkrescue: se pasan explícitas las de los archivos, las del volumen
+    # y el UUID (que se deriva de una fecha).
+    ISO_UUID=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)
+    grub-mkrescue -d /usr/lib/grub/i386-pc -o "$OUT_DIR/os2sel4.iso" "$ISO_ROOT" -- \
+        -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" \
+        -volume_date c "=$SOURCE_DATE_EPOCH" \
+        -volume_date m "=$SOURCE_DATE_EPOCH" \
+        -volume_date uuid "$ISO_UUID" 2>&1 \
         | grep -v '^xorriso : UPDATE' || true
     [ -f "$OUT_DIR/os2sel4.iso" ] || die "grub-mkrescue no produjo out/B/os2sel4.iso"
 fi
