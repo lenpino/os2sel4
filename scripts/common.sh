@@ -14,7 +14,7 @@ container_exec() {
     docker build -q -t "$IMAGE" "$ROOT/build" >/dev/null
     local tty=()
     [ -t 0 ] && [ -t 1 ] && tty=(-it)
-    exec docker run --rm "${tty[@]}" \
+    exec docker run --rm ${tty[@]+"${tty[@]}"} \
         -v "$ROOT:/os2sel4" -w /os2sel4 \
         "$IMAGE" "scripts/$(basename "$script")" "$@"
 }
