@@ -1,0 +1,48 @@
+# Proyecto CMake de os2sel4 (Spec S1, R3).
+#
+# Se configura con un archivo de caché de configs/ (-C configs/A.cmake) y la
+# cadena de herramientas del kernel (kernel/seL4/gcc.cmake). Usa libsel4 y
+# sel4runtime, sin libc (D-09); la imagen final se arma con DeclareRootserver
+# de seL4_tools.
+
+cmake_minimum_required(VERSION 3.16.0)
+project(os2sel4 NONE)
+
+set(OS2SEL4_KERNEL_DIR "${CMAKE_CURRENT_LIST_DIR}/kernel")
+list(
+    APPEND
+        CMAKE_MODULE_PATH
+        "${OS2SEL4_KERNEL_DIR}/seL4"
+        "${OS2SEL4_KERNEL_DIR}/sel4runtime"
+        "${OS2SEL4_KERNEL_DIR}/seL4_tools/cmake-tool/helpers"
+)
+
+find_package(seL4 REQUIRED)
+sel4_configure_platform_settings()
+
+enable_language(C)
+enable_language(ASM)
+
+sel4_import_kernel()
+include(${KERNEL_HELPERS_PATH})
+
+set(CMAKE_BUILD_TYPE "Debug" CACHE STRING "Tipo de build del espacio de usuario")
+include(environment_flags)
+add_default_compilation_options()
+
+sel4_import_libsel4()
+find_package(sel4runtime REQUIRED)
+sel4runtime_import_project()
+
+# Sin libc no hay quien ordene los objetos de arranque: crti.o y crtbegin.o van
+# antes de los objetos del programa, crtend.o y crtn.o al final, para que las
+# secciones .init y .fini queden completas. sel4runtime deja los crt en lib/.
+find_libgcc_files()
+set(OS2SEL4_CRT_BEGIN "${CMAKE_BINARY_DIR}/lib/crt0.o ${CMAKE_BINARY_DIR}/lib/crti.o ${CRTBeginFile}")
+set(OS2SEL4_CRT_END "${CRTEndFile} ${CMAKE_BINARY_DIR}/lib/crtn.o")
+set(CMAKE_C_LINK_EXECUTABLE
+    "<CMAKE_C_COMPILER> <FLAGS> <CMAKE_C_LINK_FLAGS> <LINK_FLAGS> ${OS2SEL4_CRT_BEGIN} <OBJECTS> -o <TARGET> <LINK_LIBRARIES> ${libgcc} ${OS2SEL4_CRT_END}"
+)
+
+include(rootserver)
+add_subdirectory(roottask)
