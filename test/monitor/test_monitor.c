@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "gdt.h"
+#include "salidas.h"
 #include "vmcs.h"
 #include "prueba.h"
 
@@ -90,10 +91,86 @@ static void vmcs_de_d87(void)
     }
 }
 
+/* --- Clasificación de salidas (D-89) ------------------------------------------------ */
+
+static struct salida_res clasificar(uint32_t razon, uint64_t calif, uint32_t largo, uint64_t fisica, uint32_t info,
+                                    uint32_t err)
+{
+    struct salida s = { razon, calif, largo, fisica, info, err };
+    struct salida_res r;
+
+    memset(&r, 0x55, sizeof r);
+    salida_clasificar(&s, &r);
+    return r;
+}
+
+static void salidas(void)
+{
+    struct salida_res r;
+
+    r = clasificar(18, 0, 3, 0, 0, 0);
+    CHECK_EQ(r.accion, ACCION_VMCALL);
+    /* VMCALL de otro largo: salida no prevista, kind 4 con la razón y el largo. */
+    r = clasificar(18, 0, 4, 0, 0, 0);
+    CHECK_EQ(r.accion, ACCION_EXCEPCION);
+    CHECK_EQ(r.kind, 4);
+    CHECK_EQ(r.vector, 18);
+    CHECK_EQ(r.error, 4);
+    CHECK_EQ(clasificar(10, 0, 2, 0, 0, 0).accion, ACCION_CPUID);
+    CHECK_EQ(clasificar(1, 0, 0, 0, 0, 0).accion, ACCION_REENTRAR);
+    /* #UD: vector 6, sin código de error (información 0x80000306). */
+    r = clasificar(0, 0, 0, 0, 0x80000306u, 0x1234);
+    CHECK_EQ(r.accion, ACCION_EXCEPCION);
+    CHECK_EQ(r.kind, 1);
+    CHECK_EQ(r.vector, 6);
+    CHECK_EQ(r.error, 0);
+    CHECK_EQ(r.selector, 0);
+    /* #GP con código 0x0C (selector 0x0F de la LDT): se registra el selector. */
+    r = clasificar(0, 0, 0, 0, 0x80000B0Du, 0x0C);
+    CHECK_EQ(r.kind, 1);
+    CHECK_EQ(r.vector, 13);
+    CHECK_EQ(r.error, 0x0C);
+    CHECK_EQ(r.selector, 1);
+    /* #GP con código 0 (límite de FS): sin registro de selector. */
+    r = clasificar(0, 0, 0, 0, 0x80000B0Du, 0);
+    CHECK_EQ(r.vector, 13);
+    CHECK_EQ(r.error, 0);
+    CHECK_EQ(r.selector, 0);
+    /* Violación de EPT: addr = física, error = calificación. */
+    r = clasificar(48, 0x182, 0, 0x10000, 0, 0);
+    CHECK_EQ(r.kind, 2);
+    CHECK_EQ(r.addr, 0x10000);
+    CHECK_EQ(r.error, 0x182);
+    CHECK_EQ(r.vector, 0);
+    r = clasificar(2, 0, 0, 0, 0, 0);
+    CHECK_EQ(r.kind, 3);
+    CHECK_EQ(r.vector, 2);
+    /* EPT errónea y cualquier otra razón: kind 4 con la razón en vector. */
+    r = clasificar(49, 0, 0, 0, 0, 0);
+    CHECK_EQ(r.kind, 4);
+    CHECK_EQ(r.vector, 49);
+    r = clasificar(12, 0, 1, 0, 0, 0);   /* HLT */
+    CHECK_EQ(r.accion, ACCION_EXCEPCION);
+    CHECK_EQ(r.kind, 4);
+    CHECK_EQ(r.vector, 12);
+    CHECK(salida_es_excepcion(0));
+    CHECK(!salida_es_excepcion(48));
+}
+
+static void cpuid_filtrado(void)
+{
+    CHECK_EQ(cpuid_ecx(1, 0xFFFFFFFFu), 0x7FFFFFDFu);
+    CHECK_EQ(cpuid_ecx(1, 0x80000020u), 0);
+    CHECK_EQ(cpuid_ecx(0, 0xFFFFFFFFu), 0xFFFFFFFFu);
+    CHECK_EQ(cpuid_ecx(7, 0x80000020u), 0x80000020u);
+}
+
 int main(void)
 {
     PRUEBA(descriptores);
     PRUEBA(gdt_del_hilo);
     PRUEBA(vmcs_de_d87);
+    PRUEBA(salidas);
+    PRUEBA(cpuid_filtrado);
     return PRUEBA_FIN();
 }

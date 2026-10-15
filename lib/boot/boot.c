@@ -66,10 +66,15 @@ __asm__(".section .text\n"
 void os2sel4_thread_start(uint32_t tid) __attribute__((noreturn));
 void os2sel4_thread_start(uint32_t tid)
 {
+    unsigned vueltas = 0;
     void *tls;
 
-    while (!runtime_listo)
+    /* D-93: salvaguarda; en el flujo de D-27 no gira. Más de 1000 vueltas se registran. */
+    while (!runtime_listo) {
+        if (++vueltas == 1000)
+            os2sel4_puts("boot: un hilo esperó más de 1000 vueltas a sel4runtime\n");
         seL4_Yield();
+    }
     tls = __builtin_alloca(sel4runtime_get_tls_size());
 
     sel4runtime_set_tls_base(sel4runtime_write_tls_image(tls));
