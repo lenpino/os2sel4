@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="520" viewBox="0 0 680 520" role="img"><title>Espacio lineal del invitado y ventanas (S5)</title><desc>Mapa de los 4 GB del invitado sin paginación: arenas privada y compartida en la región tiled, memoria alta posterior al MVP y región de sistema con GDT por hilo y LDT. Debajo, la ventana host del monitor y la ventana de carga del servidor OS/2, que mapean los mismos frames.</desc><style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:500}.ts{font-size:12px}
+.g rect{fill:#F1EFE8;stroke:#5F5E5A}.g .th{fill:#2C2C2A}.g .ts{fill:#5F5E5A}
+.p rect{fill:#EEEDFE;stroke:#534AB7}.p .th{fill:#3C3489}.p .ts{fill:#534AB7}
+.t rect{fill:#E1F5EE;stroke:#0F6E56}.t .th{fill:#085041}.t .ts{fill:#0F6E56}
+.l{fill:#5F5E5A}
+</style>
+<text class="th l" x="40" y="24">Dirección lineal = física del invitado (PG = 0, D-75)</text>
+<g class="g"><rect x="40" y="40" width="290" height="34" rx="4" stroke-width="0.5"/><text class="ts" x="52" y="57" dominant-baseline="central">0x0000_0000  sin mapear (64 KB)</text></g>
+<g class="t"><rect x="40" y="74" width="290" height="56" rx="4" stroke-width="0.5"/><text class="th" x="52" y="92" dominant-baseline="central">Arena privada, crece hacia arriba</text><text class="ts" x="52" y="114" dominant-baseline="central">desde 0x0001_0000</text></g>
+<g class="g"><rect x="40" y="130" width="290" height="30" rx="4" stroke-width="0.5"/><text class="ts" x="52" y="145" dominant-baseline="central">hueco libre (frontera móvil)</text></g>
+<g class="t"><rect x="40" y="160" width="290" height="56" rx="4" stroke-width="0.5"/><text class="th" x="52" y="178" dominant-baseline="central">Arena compartida, crece hacia abajo</text><text class="ts" x="52" y="200" dominant-baseline="central">hasta 0x1FFF_FFFF (fin región tiled)</text></g>
+<g class="g"><rect x="40" y="216" width="290" height="34" rx="4" stroke-width="0.5" stroke-dasharray="4 3"/><text class="ts" x="52" y="233" dominant-baseline="central">memoria alta, OBJ_ANY (post-MVP)</text></g>
+<g class="g"><rect x="40" y="250" width="290" height="34" rx="4" stroke-width="0.5"/><text class="ts" x="52" y="267" dominant-baseline="central">sin uso</text></g>
+<g class="p"><rect x="40" y="284" width="290" height="40" rx="4" stroke-width="0.5"/><text class="th" x="52" y="304" dominant-baseline="central">GDT del hilo, 0xF000_0000 + tid × 0x2000</text></g>
+<g class="p"><rect x="40" y="324" width="290" height="40" rx="4" stroke-width="0.5"/><text class="th" x="52" y="344" dominant-baseline="central">LDT, 0xFFFF_0000 (64 KB)</text></g>
+<text class="ts l" x="350" y="102" dominant-baseline="central">mem.alloc · memctl.map (EXE, TIB, pila)</text>
+<text class="ts l" x="350" y="188" dominant-baseline="central">memctl.map (DLL, D-70)</text>
+<text class="ts l" x="350" y="304" dominant-baseline="central">memctl.proc_create · EPT solo lectura</text>
+<text class="ts l" x="350" y="344" dominant-baseline="central">reservada; LDTR nulo en el MVP</text>
+<g class="p"><rect x="40" y="400" width="290" height="70" rx="8" stroke-width="0.5"/><text class="th" x="185" y="424" text-anchor="middle" dominant-baseline="central">Ventana host (tarea OS/2)</text><text class="ts" x="185" y="446" text-anchor="middle" dominant-baseline="central">0x10_0000_0000 + dir · RW · monitor</text></g>
+<g class="t"><rect x="350" y="400" width="290" height="70" rx="8" stroke-width="0.5"/><text class="th" x="495" y="424" text-anchor="middle" dominant-baseline="central">Ventana de carga (servidor OS/2)</text><text class="ts" x="495" y="446" text-anchor="middle" dominant-baseline="central">0x20_0000_0000 + off · RW · transitoria</text></g>
+<text class="ts l" x="40" y="496">Las tres vistas (EPT, ventana host y ventana de carga) mapean los mismos frames del pool de memoria.</text>
+</svg>
