@@ -331,8 +331,9 @@ Tomadas durante la implementación de S6a-1 y aceptadas el 15 de octubre de
 Pendientes que pasan a otras specs:
 
 - **S6b:** sin el indicador 10h, el cargador aplica siempre los fixups
-  internos, aunque el módulo quede en su base de enlace (decisión 6). Los
-  traduce a APIRET con fuente (D-72).
+  internos, aunque el módulo quede en su base de enlace (decisión 6).
+- **S6b:** el servidor OS/2 traduce los errores del parser (`enum lx_err`) a
+  APIRET, cada uno con su fuente (D-72).
 - **S6b:** NLS.DLL se enlaza con una base propia que no se solape con
   DOSCALLS (0x1C000000), con `internalrelocs` y `togglerelocs`.
 - **S0:** mayúsculas en la resolución por nombre y tipos de entrada de las
