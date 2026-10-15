@@ -1,0 +1,247 @@
+# Spec S6a: parser LX en el host
+
+- Estado: aprobada (15 de octubre de 2026). S6a-1 completa; S6a-2 en esbozo.
+- Depende de: S1 (fixture `hello.exe`), S2 (build del invitado). Desbloquea:
+  S6b (loader, `DosExecPgm`, trampolín y terminación).
+- Decisiones aplicables: D-02, D-04, D-14, D-19, D-35, D-42, D-44, D-48,
+  D-52, D-53, D-67 a D-74.
+
+S6a construye en `lib/lx/` el parser de módulos LX que usará el loader del
+servidor OS/2 (D-14). Se prueba entero en el host. No ubica módulos ni
+resuelve importaciones entre ellos: eso es de S6b.
+
+## Objetivo y alcance
+
+- **S6a-1 (esta spec):** validación del encabezado y las tablas; objetos y
+  páginas 00h, 01h, 02h y 03h; fixups de D-69; tabla de entradas, nombres e
+  importaciones; `lxdump`; nuevo enlace de las DLL del invitado (D-70);
+  fixtures sintéticos EXEPACK:1; pruebas de mutación.
+- **S6a-2 (esbozo al final):** páginas 05h (EXEPACK:2) con los fixtures de S0.
+- **Excluye:** ubicación de módulos, resolución entre módulos, *forwarders*,
+  traducción a APIRET y carga real (S6b); recursos, directivas, *checksums*
+  por página e información de depuración (LX §2.6, §2.9, §2.10, §2.18), que se
+  ignoran.
+
+## Dónde corre cada pieza
+
+| Pieza | Dónde |
+| --- | --- |
+| `lib/lx/`, `lxdump` y sus pruebas, con GCC y `-fsanitize=address,undefined` | Contenedor Docker |
+| `wdump` y Open Watcom (fixtures de DLL y nuevo enlace) | Contenedor Docker |
+
+## Datos de partida
+
+Medidos sobre los fixtures actuales el 15 de octubre de 2026:
+
+| Fixture | Datos |
+| --- | --- |
+| `test/fixtures/hello.exe` | LX en 0x80; 2 objetos (0x10000 código, 0x20000 datos y pila); 4 páginas, todas 00h, desplazamiento de página 0; 16 fixups, todos origen 07h hacia importación por ordinal; sin fixups internos |
+| `out/test-dll/DOSCALLS.DLL` | Módulo DLL con el indicador 10h (fixups internos aplicados); un objeto en 0x10000, la misma base que el EXE; sin fixups |
+
+## Modelo
+
+### Interfaz (D-67, D-68)
+
+`lib/lx/lx.h`. Solo usa `<stdint.h>` y `<stddef.h>`. Se compila con
+`-ffreestanding` y no llama a la biblioteca de C: copia y relleno propios.
+Ninguna función asigna memoria ni guarda estado global.
+
+```c
+struct lx_module;   /* definida en lx.h; la reserva quien llama */
+
+int lx_open(struct lx_module *m, const void *img, size_t len);
+
+uint32_t lx_kind(const struct lx_module *m);           /* LX_EXE o LX_DLL */
+uint32_t lx_object_count(const struct lx_module *m);
+int lx_object(const struct lx_module *m, uint32_t obj, struct lx_object *o);
+int lx_start(const struct lx_module *m, struct lx_ref *eip, struct lx_ref *esp);
+
+int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page,
+            uint8_t dst[4096]);
+
+int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page,
+              const struct lx_reloc *r, uint8_t dst[4096]);
+
+int lx_entry(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e);
+int lx_export_by_name(const struct lx_module *m, const char *name, size_t len,
+                      uint32_t *ordinal);
+int lx_module_name(const struct lx_module *m, const char **name, size_t *len);
+uint32_t lx_import_count(const struct lx_module *m);
+int lx_import_module(const struct lx_module *m, uint32_t idx,
+                     const char **name, size_t *len);
+```
+
+- `struct lx_object`: tamaño virtual, base de enlace, indicadores de LX §2.4,
+  primera página y cantidad de páginas.
+- `struct lx_ref`: objeto (1..n) y offset.
+- `obj` y `page` se numeran desde 1, como en LX; `page` es relativa al objeto.
+- `struct lx_reloc`: base real de cada objeto del módulo (arreglo de quien
+  llama) y una función de resolución:
+  `int (*resolve)(void *arg, uint32_t mod, const char *name, size_t nlen,
+  uint32_t ordinal, uint32_t *value)`. Con `name` nulo se importa por ordinal.
+  `value` es la dirección final o la constante absoluta de D-42; el parser no
+  las distingue.
+- Los nombres devueltos apuntan dentro de `img` (cadenas con longitud, sin
+  terminador): `img` debe seguir vivo mientras se use `m`.
+
+### Validación (D-72; LX §2.2)
+
+`lx_open` comprueba antes de exponer nada:
+
+- `MZ` opcional con `e_lfanew` en 0x3C dentro del búfer; firma `LX`.
+- Orden de bytes y de palabras 00h; nivel de formato 0; CPU 02h o 03h; OS 01h.
+- Tipo de módulo (máscara 00038000h): 00000000h EXE u 00008000h DLL. Se
+  rechazan PDD, VDD y DLD. Se rechaza el indicador 00002000h ("no cargable").
+- Tamaño de página 4096.
+- Cada tabla que usan las funciones (objetos, páginas, fixups, importaciones,
+  entradas, nombres) cabe en el búfer, y sus índices cruzados están en rango:
+  páginas de cada objeto dentro de la tabla de páginas y objetos de EIP y ESP
+  existentes. EIP y ESP se exigen solo en EXE.
+- Ninguna operación aritmética de offsets desborda: se comprueba antes de
+  sumar.
+
+Errores (`enum lx_err`, sin valores OS/2): `LX_OK`, `LX_E_TRUNC` (lectura
+fuera del búfer), `LX_E_MAGIC`, `LX_E_UNSUPPORTED` (valor válido en LX pero
+fuera del alcance: CPU, OS, tipo de módulo, página o fixup no admitidos),
+`LX_E_CORRUPT` (inconsistencia interna), `LX_E_RANGE` (índice pedido fuera
+de rango), `LX_E_RESOLVE` (la función de resolución falló; su código se
+conserva en el campo `resolve_err` de `struct lx_module`).
+
+### Páginas (D-71; LX §2.5 y §2.17)
+
+| Tipo | `lx_page` |
+| --- | --- |
+| 00h | Copia `data_size` bytes desde *Data Pages* + (offset << desplazamiento) y rellena con ceros hasta 4096 |
+| 01h | Expande los registros iterados desde *Iterated Pages*; error `LX_E_CORRUPT` si la expansión supera 4096 o un registro sale de `data_size`; rellena con ceros el resto |
+| 02h | `LX_E_CORRUPT` (página inválida) |
+| 03h | Página en ceros |
+| 04h | `LX_E_UNSUPPORTED` (sin uso según LX) |
+| 05h | `LX_E_UNSUPPORTED` en S6a-1; S6a-2 la implementa |
+
+Registro iterado (LX §2.17, figura 3-26): `#ITERATIONS` (DW), `DATA LENGTH`
+(DW, como máximo la mitad del tamaño de página) y `DATA` (`DATA LENGTH`
+bytes), que se replica `#ITERATIONS` veces. Los registros empiezan en
+*Object Iter Pages Off* + (offset << desplazamiento) y ocupan `data_size`
+bytes. Un `DATA LENGTH` mayor que 2048 es `LX_E_CORRUPT`.
+
+### Fixups (D-69; LX §2.11 y §2.12)
+
+`lx_fixups` recorre los registros de la página (desde la tabla de páginas de
+fixups) y escribe en `dst`, que ya contiene la página expandida:
+
+- Origen 07h: `valor + aditivo`, 32 bits. Origen 08h: `valor + aditivo −
+  (base real del objeto + offset de la página + offset de origen + 4)`.
+- Destino 00h: base real del objeto destino + offset (16 o 32 bits según el
+  indicador 10h). Destino 01h y 02h: `resolve`. Destino 03h: entrada de la
+  tabla de entradas del propio módulo (debe ser de 32 bits) y luego como 00h.
+- Indicadores 04h y 20h (aditivo de 16 o 32 bits), 40h (número de objeto o
+  módulo de 16 bits) y 80h (ordinal de 8 bits) se respetan. 08h (encadenado)
+  → `LX_E_UNSUPPORTED`. Lista de orígenes (indicador 20h de origen): se aplica
+  a cada offset. Alias (10h de origen) → `LX_E_UNSUPPORTED`.
+- Orígenes 02h, 03h, 05h y 06h → `LX_E_UNSUPPORTED` (D-02).
+- El offset de origen es relativo al inicio de la página (LX §2.12). Un fixup
+  que cruza el límite de página figura también en la página siguiente con
+  offset negativo (el ejemplo de LX usa −3), de modo que el campo se
+  interpreta como entero con signo de 16 bits. `lx_fixups` escribe solo los
+  bytes que caen dentro de `dst`. La prueba 2 incluye un fixup que cruza
+  páginas.
+
+### Tabla de entradas y nombres (D-73; LX §2.7, §2.8, §2.13, §2.14)
+
+- `lx_entry` recorre los *bundles*. 00h: no existe (`LX_E_RANGE`). 03h:
+  objeto y offset. 04h: *forwarder* (módulo y ordinal o nombre, sin
+  resolver). 01h y 02h: `LX_E_UNSUPPORTED`. El indicador 80h de información
+  de parámetros se acepta y se ignora.
+- `lx_export_by_name` busca en los nombres residentes y luego en los no
+  residentes. El primer nombre residente es el del módulo y no es un export.
+  En S6a-1 la comparación es byte a byte, y por lo tanto distingue
+  mayúsculas. Ver la pregunta abierta sobre mayúsculas.
+
+### DLL del invitado (D-70)
+
+- `guest/doscalls` (y `guest/nls` cuando exista) se enlazan con una base
+  propia, distinta de la del EXE y sin solaparse entre sí, y conservan sus
+  fixups internos: sin el indicador 10h. Las bases se documentan en el README
+  de cada DLL. No son datos de compatibilidad.
+- `test/lx/reloc/`: DLL de prueba en C con referencias internas absolutas y
+  relativas (tabla de punteros a datos y a funciones, llamadas entre objetos),
+  enlazada dos veces con bases B1 y B2.
+
+## Pruebas (`test/lx/`)
+
+1. **`hello.exe`:** `lxdump` produce `test/fixtures/hello.lxdump.txt`
+   (versionado). La prueba lo compara con un resumen normalizado de `wdump`
+   (objetos, páginas, EIP, ESP, módulos importados) y con
+   `hello.imports.txt`. `lx_fixups` sobre cada página, con una función de
+   resolución que devuelve `0xD0000000 | (mod << 16) | ordinal`, deja esos
+   valores en los 16 sitios.
+2. **Reubicación:** `reloc` (con al menos un fixup que cruza páginas) enlazada en B1 y abierta con bases reales B2
+   produce páginas idénticas, byte a byte, a `reloc` enlazada en B2. Lo mismo
+   con DOSCALLS tras el nuevo enlace.
+3. **EXEPACK:1 sintético:** un script de prueba en Python (no se distribuye)
+   reescribe `hello.exe` con sus páginas como iteradas según LX §2.17: una con
+   un solo registro, una con varios y otra con un registro repetido. Las
+   páginas expandidas son idénticas a las originales.
+4. **Rechazos:** variantes de `hello.exe` con CPU 01h, OS 02h, orden de bytes
+   01h, nivel 1, tipo PDD, indicador "no cargable", página de 8192, página
+   04h, página 05h, fixup de origen 05h y fixup encadenado. Cada una devuelve
+   el error esperado.
+5. **Mutación:** con semilla fija, 10 000 mutaciones de `hello.exe` y de
+   `reloc` (bytes invertidos, campos de offset y conteo al azar) y
+   truncamientos cada 64 bytes. Bajo ASan y UBSan, ninguna se cae ni lee fuera
+   del búfer; todas terminan en `LX_OK` o en un error.
+6. **Autonomía:** `lib/lx` compila con `-ffreestanding -nostdlib` y sin
+   símbolos externos (`nm -u` vacío).
+
+## Requisitos
+
+1. **R1. Interfaz y validación.** `lib/lx/lx.h` y `lx_open` según
+   "Interfaz" y "Validación".
+2. **R2. Páginas.** Según "Páginas".
+3. **R3. Fixups.** Según "Fixups".
+4. **R4. Entradas y nombres.** Según "Tabla de entradas y nombres".
+5. **R5. Nuevo enlace.** DLL del invitado y `test/lx/reloc/` según "DLL del
+   invitado". Las pruebas de S2 siguen pasando.
+6. **R6. `lxdump` y pruebas.** `tools/lxdump/` (C, usa `lib/lx`) y todo
+   `test/lx/`, integrados en `scripts/test-host.sh`.
+7. **R7. Documentación.** `lib/lx/README.md` describe la interfaz y cita
+   D-67 a D-74 y las secciones de LX.
+
+## Criterios de aceptación
+
+- [ ] `scripts/test-host.sh` pasa con las pruebas 1 a 6.
+- [ ] `nm -u` del objeto de `lib/lx` compilado *freestanding* está vacío.
+- [ ] DOSCALLS enlazada sin el indicador 10h y con base distinta de 0x10000.
+- [ ] Las pruebas de S2, S3 y S7 en el host siguen pasando.
+
+## Precondiciones
+
+- Cumplida (15 de octubre de 2026): formato del registro iterado (§2.17), signo
+  del offset de origen y fixups que cruzan páginas (§2.12) confirmados en el
+  PDF del Toolkit; fila agregada en `docs/fuentes.md`.
+
+## Riesgos y preguntas abiertas
+
+- **Enlace de Open Watcom:** si `wlink` no puede conservar los fixups
+  internos de una DLL de un solo objeto, Claude Code se detiene y pregunta.
+- **`wdump` y el resumen normalizado:** si `wdump` no muestra algún campo,
+  ese campo se compara solo contra los datos de partida de esta spec.
+
+- **Mayúsculas en los nombres de export:** no hay fuente sobre si OS/2
+  distingue mayúsculas al resolver importaciones por nombre. S6a-1 compara
+  byte a byte. Se confirma con S0, importando por nombre con otra combinación
+  de mayúsculas en ArcaOS, antes de que S6b resuelva por nombre. Si OS/2 no
+  distingue, se agrega una variante de comparación a `lx_export_by_name` sin
+  cambiar las demás funciones.
+
+## S6a-2 (esbozo): EXEPACK:2
+
+- Página 05h desde *Preload Pages* (LX §2.5), con el formato de EXEPACK:2.
+- Oráculo: los fixtures de S0 (el mismo programa sin comprimir, con
+  EXEPACK:1 y con EXEPACK:2, generados con `lxLite` en ArcaOS). Las páginas
+  expandidas de las tres variantes deben coincidir.
+- Fuente del algoritmo: si no hay documento IBM, se usa código de terceros
+  como evidencia secundaria (enmienda de D-04), que se lee y no se copia,
+  corroborado por el oráculo observado.
+- Confirma o corrige D-48. Se redacta completa cuando S0 entregue los
+  fixtures.

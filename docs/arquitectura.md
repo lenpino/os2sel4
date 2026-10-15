@@ -1,6 +1,6 @@
-# Arquitectura (estado al 14 de octubre de 2026)
+# Arquitectura (estado al 15 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-58. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-74. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Ejecución del MVP
@@ -64,4 +64,6 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Entorno de build, seL4 en Fusion y QEMU, root task de humo con sonda VT-x, `hello.exe` | Implementado (S1) |
 | `stubgen`, DOSCALLS de prueba | Implementado (S2, con la enmienda S3) |
 | Root task completa, transporte básico y bucle de servidor, probados con servidores de eco | Implementado (S3) |
-| Monitor, memoria, servidor OS/2, consola | Specs S4 a S7 pendientes |
+| Consola sobre COM1; kernel y depuración en COM2 (D-59 a D-66) | Spec S7 redactada |
+| Parser LX en el host (D-67 a D-74) | Spec S6a-1 redactada; S6a-2 en esbozo |
+| Monitor, memoria, servidor OS/2 | Specs S4, S5 y S6b pendientes |
