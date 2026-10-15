@@ -1,0 +1,1 @@
+Prueba de la imagen S5 (Spec S5, "Pruebas"): `servers.toml` con memoria y consola reales y `s5test` como personalidad; `s5probe` es la tarea OS/2 que `s5test` crea en cada vuelta (solo en B) y que comprueba `mem` por la ventana host.
