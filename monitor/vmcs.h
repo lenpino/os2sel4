@@ -1,0 +1,68 @@
+/*
+ * Estado inicial del vCPU de cada hilo (Spec S4, "Estado inicial del vCPU";
+ * D-75, D-87). C autónomo, sin seL4: produce la lista de campos y valores que
+ * el monitor escribe con seL4_X86_VCPU_WriteVMCS. Codificación de los campos:
+ * Intel SDM, vol. 3D, apéndice B; derechos de acceso: vol. 3C, sección
+ * 24.4.1; control secundario: sección 24.6.2.
+ */
+
+#pragma once
+
+#include <stdint.h>
+
+/* Campos de control y de datos de salida. */
+#define VMCS_PRIMARY_CONTROLS 0x4002u
+#define VMCS_EXCEPTION_BITMAP 0x4004u
+#define VMCS_SECONDARY_CONTROLS 0x401Eu
+#define VMCS_INSTRUCTION_ERROR 0x4400u
+#define VMCS_EXIT_INTERRUPT_INFO 0x4404u
+#define VMCS_EXIT_INTERRUPT_ERROR 0x4406u
+#define VMCS_EXIT_INSTRUCTION_LENGTH 0x440Cu
+#define VMCS_GUEST_PHYSICAL 0x2400u
+#define VMCS_EXIT_QUALIFICATION 0x6400u
+
+/* Estado del invitado: selector, límite, derechos y base por segmento. */
+#define VMCS_ES_SELECTOR 0x0800u
+#define VMCS_CS_SELECTOR 0x0802u
+#define VMCS_SS_SELECTOR 0x0804u
+#define VMCS_DS_SELECTOR 0x0806u
+#define VMCS_FS_SELECTOR 0x0808u
+#define VMCS_GS_SELECTOR 0x080Au
+#define VMCS_LDTR_SELECTOR 0x080Cu
+#define VMCS_TR_SELECTOR 0x080Eu
+#define VMCS_ES_LIMIT 0x4800u       /* + 2 por segmento, en el mismo orden */
+#define VMCS_GDTR_LIMIT 0x4810u
+#define VMCS_IDTR_LIMIT 0x4812u
+#define VMCS_ES_ACCESS 0x4814u      /* + 2 por segmento */
+#define VMCS_INTERRUPTIBILITY 0x4824u
+#define VMCS_ACTIVITY 0x4826u
+#define VMCS_EFER 0x2806u
+#define VMCS_CR0 0x6800u
+#define VMCS_CR4 0x6804u
+#define VMCS_ES_BASE 0x6806u        /* + 2 por segmento */
+#define VMCS_GDTR_BASE 0x6816u
+#define VMCS_IDTR_BASE 0x6818u
+#define VMCS_RSP 0x681Cu
+#define VMCS_RIP 0x681Eu
+#define VMCS_RFLAGS 0x6820u
+
+/* Orden de los segmentos en la codificación. */
+enum vmcs_segmento { SEG_ES, SEG_CS, SEG_SS, SEG_DS, SEG_FS, SEG_GS, SEG_LDTR, SEG_TR, SEG_N };
+
+#define VMCS_SECONDARY_UNRESTRICTED (1u << 7)
+#define VMCS_CR0_PE 0x1u
+#define VMCS_CR0_ET 0x10u
+#define VMCS_ACCESO_INUTILIZABLE 0x10000u
+
+struct vmcs_campo {
+    uint32_t campo;
+    uint64_t valor;
+};
+
+#define VMCS_NCAMPOS 48
+
+/*
+ * Llena c con los campos de D-87 para el hilo tid, con EIP, ESP y la
+ * dirección del bloque TIB de process.thread_start. Devuelve cuántos.
+ */
+unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, struct vmcs_campo c[VMCS_NCAMPOS]);

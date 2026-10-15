@@ -31,4 +31,7 @@ make -s -C "$ROOT/test/memory" run
 echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/guestmem" run
 
+echo "== monitor (test/monitor, Spec S4): GDT, VMCS y salidas con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/monitor" run
+
 echo "test-host: todas las pruebas pasaron"
