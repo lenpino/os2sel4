@@ -56,6 +56,7 @@ server = "personality"
 name = "put"
 id = 1
 reply = true
+errors = ["ERROR_INVALID_PARAMETER"]
 in = [
   { name = "h",   type = "u32" },
   { name = "buf", type = "bytes", max = 64 },
@@ -68,6 +69,7 @@ out = [
 name = "get"
 id = 2
 reply = true
+errors = []
 in = [
   { name = "h", type = "u32" },
 ]
@@ -655,10 +657,34 @@ class EsquemaS8(unittest.TestCase):
             {"idl/core/otro.toml": ("errors = []", 'errors = ["OK"]')},
         )
 
-    def test_errors_en_os2(self):
+    # errors en os2/: APIRET de errors.toml (precisión de D-128, enmienda de R1).
+
+    def test_os2_sin_errors(self):
         self.rechaza(
-            "idl/os2/svc.toml:op[1].errors: clave desconocida",
-            {"idl/os2/svc.toml": ('name = "get"\nid = 2\nreply = true', 'name = "get"\nid = 2\nreply = true\nerrors = []')},
+            "idl/os2/svc.toml:op[get].errors: una operación de os2/ con respuesta declara sus APIRET",
+            {"idl/os2/svc.toml": ('reply = true\nerrors = []\nin = [\n  { name = "h", type = "u32" },\n]\n',
+                                  'reply = true\nin = [\n  { name = "h", type = "u32" },\n]\n')},
+        )
+
+    def test_os2_errors_desconocido(self):
+        self.rechaza(
+            "idl/os2/svc.toml:op[get].errors: «ERROR_X» no es uno de ERROR_INVALID_ADDRESS, ERROR_INVALID_FUNCTION, "
+            "ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER",
+            {"idl/os2/svc.toml": ("errors = []", 'errors = ["ERROR_X"]')},
+        )
+
+    def test_os2_errors_con_un_estado_neutro(self):
+        self.rechaza(
+            "idl/os2/svc.toml:op[get].errors: «INVALID_HANDLE» no es uno de ERROR_INVALID_ADDRESS, "
+            "ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER",
+            {"idl/os2/svc.toml": ("errors = []", 'errors = ["INVALID_HANDLE"]')},
+        )
+
+    def test_core_errors_con_un_apiret(self):
+        self.rechaza(
+            "idl/core/otro.toml:op[nada].errors: «ERROR_INVALID_HANDLE» no es uno de OK, NO_MEMORY, "
+            "INVALID_ARGUMENT, QUOTA_EXCEEDED, NOT_SUPPORTED, INTERNAL, INVALID_HANDLE",
+            {"idl/core/otro.toml": ("errors = []", 'errors = ["ERROR_INVALID_HANDLE"]')},
         )
 
     # Completitud de la traducción (D-128).
@@ -678,11 +704,17 @@ class EsquemaS8(unittest.TestCase):
         self.assertEqual(self.correr(cambios), (0, ""))
 
     def test_implicito_sin_traduccion(self):
-        # INVALID_ARGUMENT (mensaje mal formado) es alcanzable aunque no se declare.
-        self.rechaza(
-            "api/dll.toml:export[12].status_map: falta la traducción de «INVALID_ARGUMENT» (io.write)",
-            {"api/errors.toml": ('[[status_map]]\nstatus = "INVALID_ARGUMENT"\napiret = "ERROR_INVALID_PARAMETER"\nsource = "prueba"\n', "")},
-        )
+        # INVALID_ARGUMENT y NOT_SUPPORTED sin declarar no se traducen: para el
+        # cliente son un error interno (enmienda de R1).
+        quita = ('[[status_map]]\nstatus = "INVALID_ARGUMENT"\napiret = "ERROR_INVALID_PARAMETER"\nsource = "prueba"\n\n'
+                 '[[status_map]]\nstatus = "NOT_SUPPORTED"\napiret = "ERROR_INVALID_FUNCTION"\nsource = "prueba"\n', "")
+        self.assertEqual(self.correr({"api/errors.toml": quita}), (0, ""))
+        # Declarado, en cambio, sí exige traducción.
+        cambios = {"api/errors.toml": quita,
+                   "idl/core/io.toml": ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "NOT_SUPPORTED"]')}
+        codigo, err = self.correr(cambios)
+        self.assertEqual((codigo, err), (1, "api/dll.toml:export[12].status_map: falta la traducción de "
+                                            "«NOT_SUPPORTED» (io.write)"))
 
     def test_internal_no_requiere_traduccion(self):
         cambio = ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "INTERNAL"]')
@@ -692,6 +724,12 @@ class EsquemaS8(unittest.TestCase):
         self.rechaza(
             "api/dll.toml:export[12].status_map.INTERNAL: INTERNAL no se traduce a APIRET (D-128)",
             {"api/dll.toml": ('op = "io.write"', 'op = "io.write"\nstatus_map = { INTERNAL = "ERROR_INVALID_PARAMETER" }')},
+        )
+
+    def test_status_map_de_estado_implicito(self):
+        self.rechaza(
+            "api/dll.toml:export[12].status_map: «INVALID_ARGUMENT» no es un estado que pueda recibir io.write",
+            {"api/dll.toml": ('op = "io.write"', 'op = "io.write"\nstatus_map = { INVALID_ARGUMENT = "ERROR_INVALID_PARAMETER" }')},
         )
 
     def test_status_map_de_estado_inalcanzable(self):
@@ -784,6 +822,26 @@ class EsquemaS8(unittest.TestCase):
                               '{ name = "h",  type = "i32", to = "h" },\n  { name = "p",  type = "ptr", dir = "in", size = "cb", to = "buf" },\n  { name = "cb", type = "u32" },\n  { name = "pn", type = "ptr", dir = "out", size = 4, from = "n", range_error')},
         )
 
+    def _cerrar(self, errores, capa="core", servidor="memory"):
+        extra = {f"idl/{capa}/c.toml": f'[service]\nname = "c"\nid = 32\nserver = "{servidor}"\n\n[[op]]\n'
+                                       f'name = "close"\nid = 1\nreply = true\nerrors = {errores}\n'
+                                       'in = [ { name = "h", type = "handle" } ]\n',
+                 "api/c.toml": '[dll]\nname = "CDLL"\nid = 3\n\n[[export]]\nordinal = 1\nname = "C"\n'
+                               'kind = "remote"\nop = "c.close"\non_bad_pointer = "error"\nsource = "prueba"\n'
+                               'params = [ { name = "hFile", type = "u32", to = "h" } ]\n'}
+        return extra
+
+    def test_handle_por_cache_sin_invalid_handle(self):
+        self.rechaza("api/c.toml:export[1].params[hFile].to: completar «h» con la caché exige que c.close "
+                     "declare INVALID_HANDLE", extra=self._cerrar("[]"))
+
+    def test_handle_por_cache_con_invalid_handle(self):
+        self.assertEqual(self.correr(extra=self._cerrar('["INVALID_HANDLE"]')), (0, ""))
+
+    def test_handle_por_cache_en_os2(self):
+        self.rechaza("api/c.toml:export[1].params[hFile].to: un handle se completa con la caché solo en una "
+                     "operación de core/", extra=self._cerrar("[]", "os2", "personality"))
+
     def test_invalidates_de_una_entrada_que_no_es_handle(self):
         self.rechaza(
             "idl/core/io.toml:op[write].invalidates: «buf» no es una entrada handle",
@@ -838,10 +896,15 @@ class EsquemaS8(unittest.TestCase):
                               'size = 4, from = "n", range_error = "ERROR_INVALID_PARAMETER" },\n]\n\n[[export]]\nordinal = 11')},
         )
 
+    def test_range_error_internal(self):
+        # INTERNAL: la salida fuera de rango contradice el contrato (enmienda de R1).
+        cambio = ('range_error = "ERROR_INVALID_PARAMETER"', 'range_error = "INTERNAL"')
+        self.assertEqual(self.correr({"api/dll.toml": cambio}), (0, ""))
+
     def test_range_error_desconocido(self):
         self.rechaza(
             "api/dll.toml:export[12].params[pn].range_error: «ERROR_X» no es uno de ERROR_INVALID_ADDRESS, "
-            "ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER",
+            "ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER, INTERNAL",
             {"api/dll.toml": ('range_error = "ERROR_INVALID_PARAMETER"', 'range_error = "ERROR_X"')},
         )
 
@@ -901,6 +964,17 @@ class EsquemaS8(unittest.TestCase):
         extra = self._tabla('{ name = "v", type = "u32", to = "w", bits = { tabla = [[32, 1]], else = "ERROR_INVALID_PARAMETER", source = "x" } }, '
                             '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
         self.rechaza("api/s.toml:export[1].params[v].bits.tabla[0]: 32 fuera del rango 0..31", extra=extra)
+
+    def test_else_internal_en_una_entrada(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1]], else = "INTERNAL", source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].values.else: INTERNAL solo se admite en una salida: una "
+                     "entrada la elige el invitado", extra=extra)
+
+    def test_else_internal_en_una_salida(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w" }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c", values = { tabla = [[0, 1]], else = "INTERNAL", source = "x" } }')
+        self.assertEqual(self.correr(extra=extra), (0, ""))
 
     def test_tablas_validas(self):
         extra = self._tabla('{ name = "v", type = "u32", to = "w", bits = { tabla = [[0, 1], [3, 2]], else = "ERROR_INVALID_PARAMETER", source = "x" } }, '

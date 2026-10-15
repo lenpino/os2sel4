@@ -1,4 +1,5 @@
-# Fachada de ejemplo (Spec S8, R1): responde APIRET, sin errors.
+# Fachada de ejemplo (Spec S8, R1): responde APIRET y declara los que puede
+# devolver (enmienda de R1).
 
 [service]
 name = "os2proc"
@@ -18,3 +19,4 @@ in = [
 name = "flush_all"
 id = 4
 reply = true
+errors = []

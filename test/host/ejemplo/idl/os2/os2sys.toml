@@ -9,6 +9,7 @@ server = "personality"
 name = "query_cp"
 id = 1
 reply = true
+errors = ["ERROR_INVALID_PARAMETER"]
 out = [
   { name = "cps", type = "bytes", max = 64 },
   { name = "len", type = "u32" },

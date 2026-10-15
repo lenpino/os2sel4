@@ -7,8 +7,8 @@ servidores (`servers/`), los stubs cliente y la llamada enrutada (`client/`).
 Cada función devuelve un dict {ruta relativa: texto}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, MAX_BYTES, MSG_MAX_MRS, CABECERA_MRS, POOL_MAX, TIPOS_SEMANTICOS,
-                    claves_tipo, estados_de_export, regiones_cspace)
+from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MSG_MAX_MRS, CABECERA_MRS, POOL_MAX,
+                    TIPOS_SEMANTICOS, claves_tipo, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
@@ -285,7 +285,8 @@ uint8_t *gen_seg_buf(unsigned i);
 #ifdef GEN_CHECK_STATUS
 /*
  * Pruebas (D-128): el demultiplexor llama a esta función cuando una operación
- * de core/ devuelve un estado que no declara en errors.
+ * devuelve un estado (core/) o un APIRET (os2/) distinto de 0 que no declara
+ * en errors.
  */
 void gen_status_undeclared(uint32_t label, uint32_t status);
 #endif
@@ -403,30 +404,30 @@ class _Api:
     # Traducción de estados (D-128).
 
     def traducir(self, op, sangria):
-        """Sentencias que dejan en `ret` el APIRET de rep (de `op`) o salen."""
+        """Sentencias que dejan en `ret` el APIRET de rep (de `op`) o salen.
+
+        Solo cuenta lo que la operación declara: una respuesta mal formada, un
+        estado o APIRET no declarado e INTERNAL van a gen_internal_error, en
+        core/ y en os2/ (D-92, D-128; enmienda de R1).
+        """
         s = " " * sangria
         self.e(f"{s}if (rep.nwords == 0)")
-        if op.neutra:
-            self.e(f"{s}    {self.interno('OS_INTERNAL')}")
-        else:
-            self.e(f"{s}    return ERROR_INVALID_PARAMETER;")
-            self.e(f"{s}ret = (uint32_t)rep.w[0];")
-            return
+        self.e(f"{s}    {self.interno('OS_INTERNAL')}")
         self.e(f"{s}switch (rep.w[0]) {{")
-        self.e(f"{s}case OS_OK: ret = 0; break;")
-        for estado in op.estados() + [x for x in self._extra(op) if x not in op.estados()]:
-            if estado == "INTERNAL":
-                continue
-            apiret = self.exp.status_map.get(estado, self.omision.get(estado))
-            self.e(f"{s}case {_estado_c(estado)}: ret = {apiret}; break;")
+        if op.neutra:
+            self.e(f"{s}case OS_OK: ret = 0; break;")
+            for estado in op.estados():
+                if estado == "INTERNAL":
+                    continue
+                apiret = self.exp.status_map.get(estado, self.omision.get(estado))
+                self.e(f"{s}case {_estado_c(estado)}: ret = {apiret}; break;")
+        else:
+            casos = " ".join(f"case {e}:" for e in op.estados())
+            self.e(f"{s}case 0: {casos}".rstrip())
+            self.e(f"{s}    ret = (uint32_t)rep.w[0];")
+            self.e(f"{s}    break;")
         self.e(f"{s}default: {self.interno('rep.w[0]')}")
         self.e(f"{s}}}")
-
-    def _extra(self, op):
-        """Estados que agrega completar un handle con la caché (D-123)."""
-        if op is self.op and "INVALID_HANDLE" in estados_de_export(self.exp):
-            return ["INVALID_HANDLE"]
-        return []
 
     def emitir_especial(self, esp):
         op = esp.op
@@ -478,7 +479,10 @@ class _Api:
             self.e(f"    switch ({valor}) {{")
             for os2, nucleo in p.values.pares:
                 self.e(f"    case 0x{nucleo:X}u: o_{p.nombre} = 0x{os2:X}u; break;")
-            self.e(f"    default: o_{p.nombre} = 0; if (ret == 0) ret = {p.values.otro}; break;")
+            if p.values.otro == INTERNO:
+                self.e(f"    default: {self.interno('OS_INTERNAL')}")
+            else:
+                self.e(f"    default: o_{p.nombre} = 0; if (ret == 0) ret = {p.values.otro}; break;")
             self.e("    }")
         elif p.bits:
             self.e(f"    o_{p.nombre} = 0;  /* bits ({p.bits.source}) */")
@@ -491,9 +495,12 @@ class _Api:
                 self.e(f"    if ((int64_t){valor} < 0 || (int64_t){valor} > (int64_t){limite}) {{")
             else:
                 self.e(f"    if ({valor} > {limite}) {{")
-            self.e(f"        o_{p.nombre} = 0;")
-            self.e(f"        if (ret == 0)")
-            self.e(f"            ret = {p.range_error};")
+            if p.range_error == INTERNO:
+                self.e(f"        {self.interno('OS_INTERNAL')}")
+            else:
+                self.e(f"        o_{p.nombre} = 0;")
+                self.e("        if (ret == 0)")
+                self.e(f"            ret = {p.range_error};")
             self.e("    } else {")
             self.e(f"        o_{p.nombre} = (uint32_t){valor};")
             self.e("    }")
@@ -718,9 +725,11 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal);
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
 
 /*
- * Estado INTERNAL, estado no declarado o respuesta mal formada de una
- * operación de core/ (D-128): el monitor lo informa con os2proc.exception
- * (kind = 5) sin volver al invitado. Su valor se devuelve como APIRET.
+ * Error interno (D-92, D-128): estado INTERNAL, estado o APIRET que la
+ * operación no declara, respuesta mal formada, o salida fuera de la tabla o
+ * del rango con range_error / else = "INTERNAL". El monitor lo informa con
+ * os2proc.exception (kind = 5) sin volver al invitado. Su valor se devuelve
+ * como APIRET.
  */
 uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
 """
@@ -843,11 +852,11 @@ def _prototipo_cliente(op):
 
 
 def _declarados(s):
-    """Función que dice si un estado está declarado por la operación de la etiqueta."""
+    """Función que dice si un estado (core) o APIRET (os2) lo declara la operación de la etiqueta."""
     c = ["#ifdef GEN_CHECK_STATUS",
          "static int declarado(uint32_t label, uint32_t st)",
          "{",
-         "    if (st == OS_OK)",
+         "    if (st == 0)",
          "        return 1;",
          "    switch (label) {"]
     for op in s.operaciones:
@@ -855,7 +864,8 @@ def _declarados(s):
             continue
         c.append(f"    case 0x{op.etiqueta:04X}u:")
         if op.errores:
-            c.append("        return " + " || ".join(f"st == {_estado_c(e)}" for e in op.errores) + ";")
+            nombre = _estado_c if op.neutra else (lambda e: e)
+            c.append("        return " + " || ".join(f"st == {nombre(e)}" for e in op.errores) + ";")
         else:
             c.append("        return 0;")
     c += ["    }", "    return 0;", "}", "#endif", ""]
@@ -901,8 +911,7 @@ def _demux(s, servidor):
         "}",
         "",
     ]
-    if s.capa == "core":
-        c += _declarados(s)
+    c += _declarados(s)
     c += [
         f"int gen_{s.nombre}_demux(const struct gen_caller *caller, const struct gen_msg *req, struct gen_msg *rep)",
         "{",
@@ -970,11 +979,10 @@ def _demux(s, servidor):
             c.append("    }")
             continue
         c.append(f"        st = {llamada};")
-        if op.neutra:
-            c.append("#ifdef GEN_CHECK_STATUS")
-            c.append("        if (!declarado(req->label, (uint32_t)st))")
-            c.append("            gen_status_undeclared(req->label, (uint32_t)st);")
-            c.append("#endif")
+        c.append("#ifdef GEN_CHECK_STATUS")
+        c.append("        if (!declarado(req->label, (uint32_t)st))")
+        c.append("            gen_status_undeclared(req->label, (uint32_t)st);")
+        c.append("#endif")
         for x in op.salidas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]

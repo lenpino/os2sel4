@@ -57,6 +57,7 @@ static struct {
 } ult;
 
 static enum os_status estado_forzado;  /* OK salvo que la prueba lo cambie */
+static uint32_t apiret_alloc;           /* APIRET de os2mem.alloc */
 
 static void registrar(const char *op, const struct gen_caller *c)
 {
@@ -209,7 +210,7 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
     ult.a[0] = size;
     ult.a[1] = flags;
     *addr = 0x00300000u;
-    return 8;  /* un APIRET pasa tal cual */
+    return apiret_alloc;  /* un APIRET pasa tal cual */
 }
 
 uint32_t os2sys_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t cps_cap, uint32_t *cps_len,
@@ -269,6 +270,7 @@ static void preparar(void)
     ultimo_demux = -2;
     ultimo_servidor = 0;
     estado_forzado = OS_OK;
+    apiret_alloc = 8;
     n_no_declarados = 0;
     fo_instalar(1, GEN_SERVER_CONSOLE, 1);
 }
@@ -584,9 +586,17 @@ static void os2_servicios(void)
     preparar();
     CHECK_EQ(gen_os2mem_alloc(4096, 0x13, &addr), 8);
     verificar_llamada("os2mem.alloc", GEN_SERVER_PERS);
+    CHECK_EQ(n_no_declarados, 0);  /* 8 está declarado */
     CHECK_EQ(ult.a[0], 4096);
     CHECK_EQ(ult.a[1], 0x13);
     CHECK_EQ(addr, 0x00300000u);
+
+    /* Un APIRET no declarado es un error de la prueba (enmienda de R1). */
+    preparar();
+    apiret_alloc = 5;
+    CHECK_EQ(gen_os2mem_alloc(4096, 0x13, &addr), 5);
+    CHECK_EQ(n_no_declarados, 1);
+    CHECK_EQ(ultimo_no_declarado, 0x0B01u << 16 | 5);
 
     preparar();
     CHECK_EQ(gen_os2sys_query_cp(cps, sizeof cps, &n, &len), 0);

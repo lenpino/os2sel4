@@ -37,9 +37,9 @@ ERRORES_USADOS = ("ERROR_INVALID_FUNCTION", "ERROR_INVALID_PARAMETER", "ERROR_IN
 # Estados que usa el código generado (D-128): respuesta mal formada, etiqueta
 # desconocida, error interno y handle inválido de la caché de rutas (D-123).
 ESTADOS_USADOS = ("OK", "INVALID_ARGUMENT", "NOT_SUPPORTED", "INTERNAL", "INVALID_HANDLE")
-# Estados que todo demultiplexor del núcleo puede responder sin que la
-# operación los declare: mensaje mal formado y operación desconocida.
-ESTADOS_IMPLICITOS = ("INVALID_ARGUMENT", "NOT_SUPPORTED")
+# Valor de range_error y de else de una tabla de salida que no se traduce a
+# APIRET: el despacho llama a gen_internal_error (enmienda de R1).
+INTERNO = "INTERNAL"
 
 # Límites del mensaje de transporte (D-52, D-127): palabras de 64 bits y segmentos.
 MAX_PALABRAS = 8
@@ -87,7 +87,7 @@ class Operacion:
     entradas: list[Campo]
     salidas: list[Campo]
     servicio: "Servicio" = field(repr=False, default=None)
-    errores: list[str] | None = None  # estados declarados (solo core); None en os2
+    errores: list[str] | None = None  # estados (core) o APIRET (os2) que declara
     route: str | None = None  # entrada handle por la que se enruta (D-123)
     invalida: str | None = None  # entrada handle que se borra de la caché tras OK
 
@@ -112,12 +112,13 @@ class Operacion:
         return next((c for c in self.salidas if c.nombre == nombre), None)
 
     def estados(self):
-        """Estados distintos de OK que puede recibir un cliente de la operación."""
-        todos = list(self.errores or [])
-        for e in ESTADOS_IMPLICITOS + (("INVALID_HANDLE",) if self.route else ()):
-            if e not in todos:
-                todos.append(e)
-        return todos
+        """Estados (core) o APIRET (os2) distintos de 0 que declara la operación.
+
+        Los estados que el demultiplexor responde sin declararlos (mensaje mal
+        formado, etiqueta desconocida) no cuentan: para el cliente son un
+        error interno (enmienda de R1).
+        """
+        return list(self.errores or [])
 
 
 @dataclass
@@ -392,9 +393,9 @@ def _cargar_campo(t, archivo, clave):
     return Campo(nombre, tipo, maximo)
 
 
-def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado):
-    opcionales = ("fragment", "in", "out", "invalidates")
-    opcionales += ("errors", "route") if capa == "core" else ()
+def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombres_error):
+    opcionales = ("fragment", "in", "out", "invalidates", "errors")
+    opcionales += ("route",) if capa == "core" else ()
     _claves(t, archivo, clave, ("name", "id", "reply"), opcionales)
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_NOMBRE_IDL)
     clave = f"op[{nombre}]"
@@ -454,20 +455,24 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado):
 
     op = Operacion(nombre, ident, reply, suma, entradas, salidas)
 
-    if capa == "core":
-        if "errors" not in t:
+    # core/ declara estados neutros; os2/, los APIRET de errors.toml que puede
+    # devolver hoy (D-128; precisión de la enmienda de R1).
+    if "errors" not in t:
+        if capa == "core":
             raise ErrorEsquema(archivo, f"{clave}.errors", "una operación de core/ declara sus estados")
-        errores = []
-        for e in _lista(t["errors"], archivo, f"{clave}.errors"):
-            _opcion(e, archivo, f"{clave}.errors", nombres_estado)
-            if e == "OK":
-                raise ErrorEsquema(archivo, f"{clave}.errors", "OK no es un error")
-            if e in errores:
-                raise ErrorEsquema(archivo, f"{clave}.errors", f"«{e}» repetido")
-            errores.append(e)
-        if not reply and errores:
-            raise ErrorEsquema(archivo, f"{clave}.errors", "una operación sin respuesta no devuelve estados")
-        op.errores = errores
+        if reply:
+            raise ErrorEsquema(archivo, f"{clave}.errors", "una operación de os2/ con respuesta declara sus APIRET")
+    errores = []
+    for e in _lista(t.get("errors", []), archivo, f"{clave}.errors"):
+        _opcion(e, archivo, f"{clave}.errors", nombres_estado if capa == "core" else nombres_error)
+        if e == "OK":
+            raise ErrorEsquema(archivo, f"{clave}.errors", "OK no es un error")
+        if e in errores:
+            raise ErrorEsquema(archivo, f"{clave}.errors", f"«{e}» repetido")
+        errores.append(e)
+    if not reply and errores:
+        raise ErrorEsquema(archivo, f"{clave}.errors", "una operación sin respuesta no devuelve estados")
+    op.errores = errores
 
     for k, attr in (("route", "route"), ("invalidates", "invalida")):
         if k not in t:
@@ -505,7 +510,7 @@ def _rutas_idl(dirs_idl):
     return estados, servicios
 
 
-def _cargar_idl(dirs_idl, servidores, nombres_estado, rutas):
+def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
     servicios = []
     por_nombre, por_id = {}, {}
     nombres_srv = tuple(s.nombre for s in servidores.todos())
@@ -550,7 +555,7 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, rutas):
         servicio = Servicio(nombre, ident, servidor, [], archivo, capa, protocolo)
         nombres_op, ids_op = set(), set()
         for i, t in enumerate(_lista(doc.get("op", []), archivo, "op")):
-            op = _cargar_operacion(t, archivo, f"op[{i}]", capa, protocolo, nombres_estado)
+            op = _cargar_operacion(t, archivo, f"op[{i}]", capa, protocolo, nombres_estado, nombres_error)
             if op.nombre in nombres_op:
                 raise ErrorEsquema(archivo, f"op[{op.nombre}].name", f"nombre «{op.nombre}» duplicado")
             if op.id in ids_op:
@@ -612,7 +617,7 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
                           _entero(par[1], archivo, f"{clave}.tabla[{i}]", 0, 63)))
     otro = None
     if "else" in t:
-        otro = _opcion(t["else"], archivo, f"{clave}.else", nombres_error)
+        otro = _opcion(t["else"], archivo, f"{clave}.else", nombres_error + (INTERNO,))
     return Tabla(clase, pares, otro, _texto(t["source"], archivo, f"{clave}.source"))
 
 
@@ -648,7 +653,7 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         if k in t:
             setattr(p, k, _cargar_tabla(t[k], archivo, f"{clave}.{k}", k, nombres_error))
     if "range_error" in t:
-        p.range_error = _opcion(t["range_error"], archivo, f"{clave}.range_error", nombres_error)
+        p.range_error = _opcion(t["range_error"], archivo, f"{clave}.range_error", nombres_error + (INTERNO,))
     return p, clave
 
 
@@ -657,7 +662,7 @@ def _es_escalar_4(p):
     return p.tipo != "ptr" or p.size == 4
 
 
-def _validar_entrada(p, campo, cp, archivo):
+def _validar_entrada(p, campo, cp, archivo, op):
     """Conversión de un parámetro de entrada hacia `campo` (D-129)."""
     clave = f"{cp}.to"
     es_bytes = not _es_escalar_4(p)
@@ -676,6 +681,9 @@ def _validar_entrada(p, campo, cp, archivo):
         if p.tabla.otro is None:
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}.else",
                                "una tabla de entrada declara el APIRET de los valores sin fila")
+        if p.tabla.otro == INTERNO:
+            raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}.else",
+                               "INTERNAL solo se admite en una salida: una entrada la elige el invitado")
         if p.bits and campo.tipo == "u32" and any(b > 31 for _, b in p.bits.pares):
             raise ErrorEsquema(archivo, f"{cp}.bits", "bit del núcleo fuera de u32")
         if p.values and campo.tipo == "u32" and any(v > U32_MAX for _, v in p.values.pares):
@@ -686,6 +694,12 @@ def _validar_entrada(p, campo, cp, archivo):
         raise ErrorEsquema(archivo, clave, f"«{p.to}» es {campo.tipo} y el parámetro {origen} no se convierte a él")
     if campo.tipo == "handle" and p.tipo == "ptr":
         raise ErrorEsquema(archivo, clave, "un handle se completa desde un parámetro u32, no desde un ptr")
+    if campo.tipo == "handle":
+        if not op.neutra:
+            raise ErrorEsquema(archivo, clave, "un handle se completa con la caché solo en una operación de core/")
+        if "INVALID_HANDLE" not in op.errores:
+            raise ErrorEsquema(archivo, clave,
+                               f"completar «{p.to}» con la caché exige que {op.nombre_completo} declare INVALID_HANDLE")
 
 
 def _validar_salida(p, campo, cp, archivo):
@@ -749,7 +763,7 @@ def _enlazar(exp, op, claves, archivo, clave):
             campo = op.campo_in(p.to)
             if campo is None:
                 raise ErrorEsquema(archivo, f"{cp}.to", f"«{p.to}» no existe en {op.nombre_completo}.in")
-            _validar_entrada(p, campo, cp, archivo)
+            _validar_entrada(p, campo, cp, archivo, op)
             if p.to in enlaces_in:
                 raise ErrorEsquema(archivo, f"{cp}.to", f"«{p.to}» ya está enlazado con {enlaces_in[p.to]}")
             enlaces_in[p.to] = p.nombre
@@ -882,7 +896,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
 
 
 def estados_de_export(exp):
-    """Estados que el despacho de `exp` puede recibir, por operación llamada."""
+    """Estados neutros declarados por las operaciones que llama el despacho de `exp`."""
     ops = [exp.op] + [e.op for e in exp.especiales]
     todos = []
     for op in ops:
@@ -891,15 +905,11 @@ def estados_de_export(exp):
         for e in op.estados():
             if e not in todos:
                 todos.append(e)
-    # Completar un handle con la caché puede devolver INVALID_HANDLE (D-123).
-    if exp.op.neutra and any(claves_tipo(exp, c.nombre) == "u32" and c.tipo == "handle" for c in exp.op.entradas):
-        if "INVALID_HANDLE" not in todos:
-            todos.append("INVALID_HANDLE")
     return todos
 
 
 def _verificar_traduccion(exp, archivo, por_omision):
-    """Completitud (D-128): todo estado alcanzable salvo INTERNAL tiene APIRET."""
+    """Completitud (D-128): todo estado declarado salvo INTERNAL tiene APIRET."""
     clave = f"export[{exp.ordinal}].status_map"
     estados = estados_de_export(exp)
     for e in exp.status_map:
@@ -1215,10 +1225,10 @@ def cargar(dirs_idl, dir_api, archivo_servidores=None):
     rutas_estados, rutas_servicios = _rutas_idl(dirs_idl)
     estados = _cargar_estados(rutas_estados)
     nombres_estado = tuple(e.nombre for e in estados)
-    servicios = _cargar_idl(dirs_idl, servidores, nombres_estado, rutas_servicios)
-    ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     errores, traducciones = _cargar_errores(dir_api, nombres_estado)
     nombres_error = tuple(sorted(e.nombre for e in errores))
+    servicios = _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas_servicios)
+    ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
     dlls = _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision)
     return Modelo(servicios, dlls, errores, servidores, estados, traducciones)

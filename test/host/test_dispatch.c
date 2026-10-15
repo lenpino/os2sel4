@@ -242,11 +242,14 @@ static void write_indice_sin_entrada(void)
 
 static void write_suma_fuera_de_rango(void)
 {
-    /* written de 64 bits que no cabe en ULONG: range_error. */
+    /* written que no cabe en ULONG contradice io.write: range_error = INTERNAL. */
     preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
     RESPUESTA(OS_OK, 0x100000000ull);
-    CHECK_EQ(LLAMAR(10, 1, DATOS, 5, SALIDA), ERROR_INVALID_PARAMETER);
-    CHECK_EQ(fg_leer32(SALIDA), 0);
+    CHECK_EQ(LLAMAR(10, 1, DATOS, 5, SALIDA), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+    CHECK_EQ(ultimo_estado, OS_INTERNAL);
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* sin salida */
 }
 
 static void close_completa_e_invalida(void)
@@ -341,10 +344,33 @@ static void interno(void)
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), 0xBEEFu);
     CHECK_EQ(ultimo_estado, OS_INTERNAL);
 
-    /* En una operación de os2/, ERROR_INVALID_PARAMETER como en S2. */
+    /* En una operación de os2/, también (D-92; enmienda de R1). */
     preparar();
     ft_responder = responder_roto;
-    CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+    CHECK_EQ(ultimo_estado, OS_INTERNAL);
+}
+
+static void implicitos_no_declarados(void)
+{
+    /*
+     * El demultiplexor puede responder INVALID_ARGUMENT y NOT_SUPPORTED sin
+     * declararlos, pero io.flush no los declara: para el despacho son un
+     * error interno (enmienda de R1).
+     */
+    preparar();
+    RESPUESTA(OS_NOT_SUPPORTED);
+    CHECK_EQ(LLAMAR(12, 1), 0xBEEFu);
+    CHECK_EQ(ultimo_estado, OS_NOT_SUPPORTED);
+    preparar();
+    RESPUESTA(OS_INVALID_ARGUMENT);
+    CHECK_EQ(LLAMAR(12, 1), 0xBEEFu);
+    CHECK_EQ(ultimo_estado, OS_INVALID_ARGUMENT);
+    /* io.seek sí declara los dos: se traducen. */
+    preparar();
+    RESPUESTA(OS_INVALID_ARGUMENT, 0);
+    CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), ERROR_NEGATIVE_SEEK);
     CHECK_EQ(n_internos, 0);
 }
 
@@ -358,10 +384,11 @@ static void flush_especial(void)
     CHECK_EQ(ft_n_call, 1);
     verificar_msg(0, 0, GEN_SERVER_PERS, 0x0304, 0, NULL, 0);  /* sin palabras */
     CHECK_EQ(fo_consultas, 0);  /* sin enrutar */
-    /* La operación de os2/ responde un APIRET, sin traducción. */
+    /* flush_all no declara APIRET: uno distinto de 0 es un error interno. */
     preparar();
     RESPUESTA(6);
-    CHECK_EQ(LLAMAR(12, 0xFFFF), 6);
+    CHECK_EQ(LLAMAR(12, 0xFFFF), 0xBEEFu);
+    CHECK_EQ(ultimo_estado, 6);
 
     /* Otro valor: io.flush enrutado. */
     preparar();
@@ -380,10 +407,16 @@ static void query_type_tablas(void)
     CHECK_EQ(fg_leer32(SALIDA), 1);            /* class 2 -> 1 */
     CHECK_EQ(fg_leer32(SALIDA + 4), 0x8001u);  /* bits 1 y 2 -> 0 y 15; el 0 se descarta */
 
-    /* class sin fila: el else de la tabla. */
+    /* class sin fila contradice io.query: else = INTERNAL. */
     preparar();
     RESPUESTA(OS_OK, 9, 0);
-    CHECK_EQ(LLAMAR(14, 1, SALIDA, SALIDA + 4), ERROR_INVALID_HANDLE);
+    CHECK_EQ(LLAMAR(14, 1, SALIDA, SALIDA + 4), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+
+    /* Con un APIRET de else, la salida queda en 0 y se devuelve el else. */
+    preparar();
+    RESPUESTA(OS_OK, 9, 0);
+    CHECK_EQ(LLAMAR(2, 1, SALIDA, SALIDA + 4), ERROR_INVALID_HANDLE);
     CHECK_EQ(fg_leer32(SALIDA), 0);
 }
 
@@ -438,10 +471,16 @@ static void alloc_os2(void)
     CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 0);
     MSG(0, 0, GEN_SERVER_PERS, 0x0B01, 0, 4096, 0x13);
     CHECK_EQ(fg_leer32(SALIDA), 0x00300000u);
-    /* El APIRET de la fachada pasa sin traducción. */
+    /* Un APIRET declarado de la fachada pasa sin traducción. */
     preparar();
     RESPUESTA(8, 0);
     CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 8);
+    CHECK_EQ(n_internos, 0);
+    /* Uno no declarado es un error interno (precisión de D-128). */
+    preparar();
+    RESPUESTA(5, 0);
+    CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 0xBEEFu);
+    CHECK_EQ(ultimo_estado, 5);
 }
 
 static void exit_send(void)
@@ -641,6 +680,7 @@ int main(void)
     PRUEBA(seek_tabla_de_valores);
     PRUEBA(seek_rango);
     PRUEBA(interno);
+    PRUEBA(implicitos_no_declarados);
     PRUEBA(flush_especial);
     PRUEBA(query_type_tablas);
     PRUEBA(reserve_conversiones);

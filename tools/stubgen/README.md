@@ -23,6 +23,9 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
 
 Mensajes (D-127): palabras `gen_word_t` de 64 bits (`seL4_Word`), 8 palabras
 y 2 segmentos; `GEN_MAX_BYTES` = (120 - 10) x 8 / 2 = 440 bytes por segmento.
-Un `bytes` sin `fragment` no puede superar ese valor. Un demultiplexor
-compilado con `GEN_CHECK_STATUS` llama a `gen_status_undeclared` si una
-operación de `core/` devuelve un estado que no declara.
+Un `bytes` sin `fragment` no puede superar ese valor. Cada operación
+declara en `errors` lo que puede devolver: estados neutros en `core/` y APIRET
+de `api/errors.toml` en `os2/`. En el despacho, lo no declarado, una
+respuesta mal formada y `range_error` o `else` = `"INTERNAL"` van a
+`gen_internal_error`; un demultiplexor compilado con `GEN_CHECK_STATUS` llama
+a `gen_status_undeclared` si la operación devuelve algo que no declara.
