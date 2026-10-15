@@ -15,6 +15,8 @@
 #include "gen_handle_demux.h"
 #include "gen_mem_client.h"
 #include "gen_mem_demux.h"
+#include "gen_memctl_client.h"
+#include "gen_memctl_demux.h"
 #include "gen_process_client.h"
 #include "gen_process_demux.h"
 #include "gen_sysinfo_client.h"
@@ -144,6 +146,57 @@ uint32_t mem_free(const struct gen_caller *caller, uint32_t addr)
     return 0;
 }
 
+/* Servicio memctl (Spec S5, R2). */
+uint32_t memctl_proc_create(const struct gen_caller *caller, uint32_t pid)
+{
+    registrar("memctl.proc_create", caller);
+    ult.a[0] = pid;
+    return 0;
+}
+
+uint32_t memctl_proc_destroy(const struct gen_caller *caller, uint32_t pid)
+{
+    registrar("memctl.proc_destroy", caller);
+    ult.a[0] = pid;
+    return 87;
+}
+
+uint32_t memctl_map(const struct gen_caller *caller, uint32_t pid, uint32_t addr, uint32_t size, uint32_t flags)
+{
+    registrar("memctl.map", caller);
+    ult.a[0] = pid;
+    ult.a[1] = addr;
+    ult.a[2] = size;
+    ult.i = (int32_t)flags;
+    return 0;
+}
+
+uint32_t memctl_load_map(const struct gen_caller *caller, uint32_t pid, uint32_t addr, uint32_t size, uint32_t *off)
+{
+    registrar("memctl.load_map", caller);
+    ult.a[0] = pid;
+    ult.a[1] = addr;
+    ult.a[2] = size;
+    *off = 0x5000u;
+    return 0;
+}
+
+uint32_t memctl_load_unmap(const struct gen_caller *caller, uint32_t pid)
+{
+    registrar("memctl.load_unmap", caller);
+    ult.a[0] = pid;
+    return 0;
+}
+
+uint32_t memctl_stats(const struct gen_caller *caller, uint32_t *free_frames, uint32_t *used_frames, uint32_t *procs)
+{
+    registrar("memctl.stats", caller);
+    *free_frames = 1000;
+    *used_frames = 33;
+    *procs = 1;
+    return 0;
+}
+
 uint32_t task_ready(const struct gen_caller *caller)
 {
     registrar("task.ready", caller);
@@ -234,8 +287,9 @@ uint32_t console_query(const struct gen_caller *caller, uint32_t *flags)
 
 /* --- Transporte en lazo ----------------------------------------------------------- */
 
-static enum gen_server servidor_esperado[7] = {
+static enum gen_server servidor_esperado[8] = {
     0, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_MEMORY, GEN_SERVER_ROOT, GEN_SERVER_CONSOLE,
+    GEN_SERVER_MEMORY,
 };
 static int ultimo_demux;  /* valor devuelto por el demultiplexor */
 static int servidor_ok;
@@ -249,13 +303,14 @@ static int demux(const struct gen_msg *req, struct gen_msg *rep)
     case 4: return gen_mem_demux(&badge, req, rep);
     case 5: return gen_task_demux(&badge, req, rep);
     case 6: return gen_console_demux(&badge, req, rep);
+    case 7: return gen_memctl_demux(&badge, req, rep);
     }
     return -1;
 }
 
 static void en_lazo(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
-    servidor_ok = (req->label >> 8) < 7 && s == servidor_esperado[req->label >> 8];
+    servidor_ok = (req->label >> 8) < 8 && s == servidor_esperado[req->label >> 8];
     ultimo_demux = demux(req, rep);
 }
 
@@ -263,7 +318,7 @@ static void en_lazo_envio(enum gen_server s, const struct gen_msg *msg)
 {
     struct gen_msg rep;
 
-    servidor_ok = (msg->label >> 8) < 7 && s == servidor_esperado[msg->label >> 8];
+    servidor_ok = (msg->label >> 8) < 8 && s == servidor_esperado[msg->label >> 8];
     ultimo_demux = demux(msg, &rep);
 }
 
@@ -407,6 +462,48 @@ static void mem_free_ok(void)
     CHECK_EQ(gen_mem_free(0x00300000u), 0);
     verificar_llamada("mem.free");
     CHECK_EQ(ult.a[0], 0x00300000u);
+}
+
+/* Servicio memctl (Spec S5, R2): server = "memory", id 7. */
+static void memctl_ok(void)
+{
+    uint32_t off = 0, libres = 0, usados = 0, procs = 0;
+
+    preparar();
+    CHECK_EQ(gen_memctl_proc_create(5), 0);
+    verificar_llamada("memctl.proc_create");
+    CHECK_EQ(ult.a[0], 5);
+
+    preparar();
+    CHECK_EQ(gen_memctl_proc_destroy(5), 87);
+    verificar_llamada("memctl.proc_destroy");
+    CHECK_EQ(ult.a[0], 5);
+
+    preparar();
+    CHECK_EQ(gen_memctl_map(5, 0x10000u, 0x3000u, 0x13u), 0);
+    verificar_llamada("memctl.map");
+    CHECK_EQ(ult.a[0], 5);
+    CHECK_EQ(ult.a[1], 0x10000u);
+    CHECK_EQ(ult.a[2], 0x3000u);
+    CHECK_EQ(ult.i, 0x13);
+
+    preparar();
+    CHECK_EQ(gen_memctl_load_map(5, 0x10000u, 0x3000u, &off), 0);
+    verificar_llamada("memctl.load_map");
+    CHECK_EQ(ult.a[2], 0x3000u);
+    CHECK_EQ(off, 0x5000u);
+
+    preparar();
+    CHECK_EQ(gen_memctl_load_unmap(5), 0);
+    verificar_llamada("memctl.load_unmap");
+    CHECK_EQ(ult.a[0], 5);
+
+    preparar();
+    CHECK_EQ(gen_memctl_stats(&libres, &usados, &procs), 0);
+    verificar_llamada("memctl.stats");
+    CHECK_EQ(libres, 1000);
+    CHECK_EQ(usados, 33);
+    CHECK_EQ(procs, 1);
 }
 
 /* Servicio task de la root task (enmienda S3): server = "root". */
@@ -577,6 +674,7 @@ int main(void)
     PRUEBA(process_exit_ok);
     PRUEBA(mem_alloc_ok);
     PRUEBA(mem_free_ok);
+    PRUEBA(memctl_ok);
     PRUEBA(task_ok);
     PRUEBA(console_ok);
     PRUEBA(console_mal_formado);

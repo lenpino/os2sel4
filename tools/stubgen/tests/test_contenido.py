@@ -45,8 +45,37 @@ class Contenido(unittest.TestCase):
                 "task": (5, "root", ["ready", "create", "create_thread", "start_thread", "quiesce",
                                      "destroy", "fault_info", "stats"]),
                 "console": (6, "console", ["write", "query"]),
+                "memctl": (7, "memory", ["proc_create", "proc_destroy", "map", "load_map", "load_unmap", "stats"]),
             },
         )
+
+    def test_mem_y_memctl_s5(self):
+        # Spec S5, R2 (D-79): mem sin cambios de forma; memctl con las
+        # entradas y salidas de la tabla del servicio; todas responden.
+        svc = {s.nombre: {op.nombre: op for op in s.operaciones} for s in self.m.servicios}
+
+        def forma(op):
+            return ([(c.nombre, c.tipo) for c in op.entradas], [(c.nombre, c.tipo) for c in op.salidas])
+
+        self.assertEqual(
+            {n: (op.id, *forma(op)) for n, op in svc["mem"].items()},
+            {
+                "alloc": (1, [("size", "u32"), ("flags", "u32")], [("addr", "u32")]),
+                "free": (2, [("addr", "u32")], []),
+            },
+        )
+        self.assertEqual(
+            {n: (op.id, *forma(op)) for n, op in svc["memctl"].items()},
+            {
+                "proc_create": (1, [("pid", "u32")], []),
+                "proc_destroy": (2, [("pid", "u32")], []),
+                "map": (3, [("pid", "u32"), ("addr", "u32"), ("size", "u32"), ("flags", "u32")], []),
+                "load_map": (4, [("pid", "u32"), ("addr", "u32"), ("size", "u32")], [("off", "u32")]),
+                "load_unmap": (5, [("pid", "u32")], []),
+                "stats": (6, [], [("free_frames", "u32"), ("used_frames", "u32"), ("procs", "u32")]),
+            },
+        )
+        self.assertTrue(all(op.reply for ops in (svc["mem"], svc["memctl"]) for op in ops.values()))
 
     def test_console_s7(self):
         # Spec S7, R1 (D-62): write de hasta 440 bytes sin fragment y query
