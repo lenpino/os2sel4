@@ -30,13 +30,19 @@ add_library(os2sel4_srvloop STATIC srvloop/srvloop.c)
 target_include_directories(os2sel4_srvloop PUBLIC srvloop)
 target_link_libraries(os2sel4_srvloop PUBLIC os2sel4_call)
 
+# UART 16550 por puertos E/S: servidor de consola y eco de consola (S7; D-63,
+# D-65).
+add_library(os2sel4_uart STATIC uart/uart.c)
+target_include_directories(os2sel4_uart PUBLIC uart)
+target_link_libraries(os2sel4_uart PUBLIC sel4 sel4_autoconf)
+
 # Stubs cliente generados.
 file(GLOB OS2SEL4_GEN_CLIENTS ${OS2SEL4_GEN}/client/*.c)
 add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
 target_include_directories(os2sel4_clients PUBLIC ${OS2SEL4_GEN}/client ${OS2SEL4_GEN}/include)
 target_link_libraries(os2sel4_clients PUBLIC os2sel4_call)
 
-foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_clients)
+foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
 endforeach()

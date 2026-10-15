@@ -9,9 +9,9 @@
 #            límite de 120 s.
 #
 # Requiere la imagen de scripts/build.sh <config> s3. Termina con código 0 si
-# el registro serie contiene, en este orden: «S3 servidor memory listo»,
-# «S3 COM1 OK», «S3 permiso OK», «S3 servidor console listo»,
-# «S3 servidor os2 listo» y «S3 OK <config>».
+# serial.log (COM2) contiene, en este orden: «S3 servidor memory listo»,
+# «S3 permiso OK», «S3 servidor console listo», «S3 servidor os2 listo» y
+# «S3 OK <config>», y com1.log (COM1) contiene «S3 COM1 OK» (Spec S7, R7).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -27,21 +27,23 @@ esac
 
 ESPERADO=(
     "S3 servidor memory listo"
-    "S3 COM1 OK"
     "S3 permiso OK"
     "S3 servidor console listo"
     "S3 servidor os2 listo"
     "S3 OK $CONFIG"
 )
 
-# Verdadero si el registro contiene las líneas esperadas en orden.
+# Verdadero si serial.log contiene las líneas esperadas en orden y com1.log
+# contiene «S3 COM1 OK». En com1.log se busca como subcadena: en A, SeaBIOS
+# deja en COM1 «Booting from ROM..» sin salto de línea.
 en_orden() {
-    local log=$1 previa=0 linea n
+    local log=$1 com1=$2 previa=0 linea n
     for linea in "${ESPERADO[@]}"; do
         n=$(tr -d '\r' < "$log" | grep -anxF -m1 "$linea" | cut -d: -f1) || return 1
         [ -n "$n" ] && [ "$n" -gt "$previa" ] || return 1
         previa=$n
     done
+    grep -aqF "S3 COM1 OK" "$com1"
 }
 
 # Línea de fallo que termina la prueba antes del límite.
@@ -50,9 +52,9 @@ fallo() {
 }
 
 esperar() {
-    local log=$1 timeout=$2 pid=${3:-} start=$SECONDS f
+    local log=$1 com1=$2 timeout=$3 pid=${4:-} start=$SECONDS f
     while [ $((SECONDS - start)) -lt "$timeout" ]; do
-        if en_orden "$log"; then
+        if en_orden "$log" "$com1"; then
             sleep 1
             echo "test-s3: «S3 OK ${CONFIG}» y las líneas previas en orden, en $((SECONDS - start)) s"
             return 0
@@ -91,16 +93,18 @@ if [ "$CONFIG" = A ]; then
     [ -f "$IMG/kernel.elf32" ] && [ -f "$IMG/roottask.elf" ] \
         || die "faltan imágenes en out/A-s3; ejecute scripts/build.sh A s3"
     LOG="$IMG/serial.log"
+    COM1_LOG="$IMG/com1.log"
     : > "$LOG"
+    : > "$COM1_LOG"
     echo "QEMU: $QEMU ($("$QEMU" --version | head -1))"
     "$QEMU" "${ACCEL[@]}" -m 1G -nographic -no-reboot \
-        -kernel "$IMG/kernel.elf32" -initrd "$IMG/roottask.elf" \
-        -serial "file:$LOG" -monitor none </dev/null >/dev/null 2>&1 &
+        -kernel "$IMG/kernel.elf32" -append "$KERNEL_CMDLINE" -initrd "$IMG/roottask.elf" \
+        -serial "file:$COM1_LOG" -serial "file:$LOG" -monitor none </dev/null >/dev/null 2>&1 &
     QEMU_PID=$!
     tail -n +1 -f "$LOG" &
     TAIL_PID=$!
     trap 'kill "$QEMU_PID" "$TAIL_PID" 2>/dev/null || true; wait "$QEMU_PID" "$TAIL_PID" 2>/dev/null || true' EXIT
-    esperar "$LOG" "$TIMEOUT" "$QEMU_PID"
+    esperar "$LOG" "$COM1_LOG" "$TIMEOUT" "$QEMU_PID"
     exit $?
 fi
 
@@ -113,18 +117,22 @@ ISO="$ROOT/out/B-s3/os2sel4.iso"
 VM_DIR="$ROOT/out/B-s3/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B-s3/serial.log"
+COM1_LOG="$ROOT/out/B-s3/com1.log"
 if "$VMRUN" -T fusion list | grep -qF "$VMX"; then
     "$VMRUN" -T fusion stop "$VMX" hard
 fi
 rm -rf "$VM_DIR"
 mkdir -p "$VM_DIR"
-rm -f "$LOG"
-sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" "$ROOT/scripts/fusion/os2sel4.vmx.in" > "$VMX"
+rm -f "$LOG" "$COM1_LOG"
+sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" -e "s|@COM1_LOG@|$COM1_LOG|" \
+    "$ROOT/scripts/fusion/os2sel4.vmx.in" > "$VMX"
 echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"
 "$VMRUN" -T fusion start "$VMX" nogui
 trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true' EXIT
-touch "$LOG"
+touch "$LOG" "$COM1_LOG"
 rc=0
-esperar "$LOG" 120 || rc=$?
+esperar "$LOG" "$COM1_LOG" 120 || rc=$?
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
+echo "--- com1.log"
+tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
 exit $rc

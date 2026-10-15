@@ -12,6 +12,9 @@
 # En macOS el QEMU se toma de QEMU_X86 (por omisión,
 # $(brew --prefix qemu)/bin/qemu-system-x86_64). Nunca se usa el del PATH.
 # Termina con código 0 si aparece «S1 OK A» antes del límite.
+#
+# Puertos serie (Spec S7, D-61): COM1 va a out/A/com1.log y COM2 (kernel y
+# depuración) a out/A/serial.log; con --gdb, COM2 va a la terminal.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -53,18 +56,20 @@ IMG="$ROOT/out/A"
     || die "faltan imágenes en out/A; ejecute scripts/build.sh A"
 
 LOG="$IMG/serial.log"
+COM1_LOG="$IMG/com1.log"
 : > "$LOG"
+: > "$COM1_LOG"
 
 QEMU_ARGS=("${ACCEL[@]}" -m 512 -nographic -no-reboot
-    -kernel "$IMG/kernel.elf32" -initrd "$IMG/roottask.elf")
+    -kernel "$IMG/kernel.elf32" -append "$KERNEL_CMDLINE" -initrd "$IMG/roottask.elf")
 
 if [ "$GDB" = 1 ]; then
     echo "QEMU espera a gdb en el puerto 1234 (scripts/gdb-A.sh). Salir: Ctrl-A x"
-    exec "$QEMU" "${QEMU_ARGS[@]}" -s -S
+    exec "$QEMU" "${QEMU_ARGS[@]}" -serial "file:$COM1_LOG" -serial mon:stdio -s -S
 fi
 
 echo "QEMU: $QEMU ($("$QEMU" --version | head -1))"
-"$QEMU" "${QEMU_ARGS[@]}" -serial "file:$LOG" -monitor none \
+"$QEMU" "${QEMU_ARGS[@]}" -serial "file:$COM1_LOG" -serial "file:$LOG" -monitor none \
     </dev/null >/dev/null 2>&1 &
 QEMU_PID=$!
 tail -n +1 -f "$LOG" &

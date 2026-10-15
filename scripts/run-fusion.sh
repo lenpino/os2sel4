@@ -12,6 +12,7 @@
 #
 # Corre en macOS. vmrun se toma de VMRUN (por omisión, el de Fusion).
 # Termina con código 0 si aparecen «S1 OK B» y la línea de la sonda.
+# serial.log es COM2 (kernel y depuración); COM1 va a com1.log (Spec S7, D-61).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -34,6 +35,7 @@ ISO="$ROOT/out/B/os2sel4.iso"
 VM_DIR="$ROOT/out/B/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B/serial.log"
+COM1_LOG="$ROOT/out/B/com1.log"
 TIMEOUT=60
 
 if "$VMRUN" -T fusion list | grep -qF "$VMX"; then
@@ -41,8 +43,8 @@ if "$VMRUN" -T fusion list | grep -qF "$VMX"; then
 fi
 rm -rf "$VM_DIR"
 mkdir -p "$VM_DIR"
-rm -f "$LOG"
-sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" \
+rm -f "$LOG" "$COM1_LOG"
+sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" -e "s|@COM1_LOG@|$COM1_LOG|" \
     "$ROOT/scripts/fusion/os2sel4.vmx.in" > "$VMX"
 
 echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"

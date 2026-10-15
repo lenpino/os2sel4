@@ -58,11 +58,11 @@ if [ "$CONFIG" = B ]; then
     ISO_ROOT="$BUILD_DIR/iso"
     mkdir -p "$ISO_ROOT/boot/grub"
     cp "$OUT_DIR/kernel.elf32" "$OUT_DIR/roottask.elf" "$ISO_ROOT/boot/"
-    cat > "$ISO_ROOT/boot/grub/grub.cfg" <<'GRUB'
+    cat > "$ISO_ROOT/boot/grub/grub.cfg" <<GRUB
 set timeout=0
 set default=0
 menuentry "os2sel4 B" {
-    multiboot --quirk-modules-after-kernel /boot/kernel.elf32
+    multiboot --quirk-modules-after-kernel /boot/kernel.elf32 $KERNEL_CMDLINE
     module /boot/roottask.elf
 }
 GRUB

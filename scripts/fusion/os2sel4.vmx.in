@@ -18,10 +18,14 @@ ide1:0.deviceType = "cdrom-image"
 ide1:0.fileName = "@ISO@"
 ide1:0.startConnected = "TRUE"
 
-# Consola: puerto serie a un archivo.
+# Puertos serie a archivo (Spec S7, D-61): COM1 para el servidor de consola,
+# COM2 para el kernel y la depuración.
 serial0.present = "TRUE"
 serial0.fileType = "file"
-serial0.fileName = "@SERIAL_LOG@"
+serial0.fileName = "@COM1_LOG@"
+serial1.present = "TRUE"
+serial1.fileType = "file"
+serial1.fileName = "@SERIAL_LOG@"
 
 # Stub de gdb de 64 bits, accesible desde el contenedor (puerto 8864).
 debugStub.listen.guest64 = "TRUE"
