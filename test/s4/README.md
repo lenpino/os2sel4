@@ -1,0 +1,1 @@
+Prueba de la imagen S4 (Spec S4, "Pruebas"; solo B): `servers.toml` con memoria y consola reales y `s4test` como personalidad, que crea tareas OS/2 con el `monitor`, les carga código invitado mínimo y comprueba la `process.exception` de cada caso.
