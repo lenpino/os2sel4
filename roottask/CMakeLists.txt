@@ -23,8 +23,8 @@ target_compile_definitions(
     roottask
     PRIVATE OS2SEL4_CONFIG="${OS2SEL4_CONFIG}" OS2SEL4_KERNEL_VERSION="${OS2SEL4_KERNEL_VERSION}"
 )
-# Las imágenes S5 y S7 arrancan igual que la S3, con otro CPIO.
-if(OS2SEL4_IMAGE STREQUAL "s3" OR OS2SEL4_IMAGE STREQUAL "s5" OR OS2SEL4_IMAGE STREQUAL "s7")
+# Las imágenes S4, S5 y S7 arrancan igual que la S3, con otro CPIO.
+if(OS2SEL4_IMAGE MATCHES "^s[3457]$")
     target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
     set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
     target_sources(roottask PRIVATE ${OS2SEL4_CPIO_OBJECT})
