@@ -1,6 +1,6 @@
 # Arquitectura (estado al 15 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-74. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-85. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Ejecución del MVP
@@ -48,6 +48,23 @@ como `DosQueryDBCSEnv` en `NLS.DLL` (D-43 enmendada, D-46).
 - Los fallos llegan a la root task, que avisa a la personalidad dueña; la
   terminación revoca el Untyped propio de cada tarea (D-58).
 
+## Memoria del invitado (S5)
+
+![Espacio lineal del invitado y ventanas](arquitectura/memoria-invitado-s5.svg)
+
+- El invitado corre sin paginación: la dirección lineal es la física del
+  invitado y la EPT da toda la protección (D-75). Arena privada desde
+  `0x10000` hacia arriba y compartida desde `0x2000_0000` hacia abajo, en
+  reservas de 64 KB; GDT por hilo en solo lectura en `0xF000_0000 + tid ×
+  0x2000` (D-76, D-80, D-81).
+- El servidor de memoria crea y mapea cada frame en la EPT del proceso y en
+  la ventana host de su tarea (`0x10_0000_0000`); la personalidad escribe el
+  contenido inicial por la ventana de carga (`0x20_0000_0000`) y el monitor
+  escribe la GDT por la ventana host (D-77, D-82, D-83).
+- Servicios `mem` (hilos OS/2) y `memctl` (personalidad); `proc_destroy` va
+  entre `task.quiesce` y `task.destroy` (D-79, D-84). Ver
+  `servers/memory/README.md`.
+
 ## Generación de código en build (S2)
 
 ![Generación de código con stubgen](arquitectura/generacion-stubs.svg)
@@ -66,4 +83,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Root task completa, transporte básico y bucle de servidor, probados con servidores de eco | Implementado (S3) |
 | Consola sobre COM1; kernel y depuración en COM2 (D-59 a D-66), probada con procesos nativos | Implementado (S7) |
 | Parser LX en el host (`lib/lx`, `lxdump`; D-67 a D-74) | Implementado (S6a-1); S6a-2 (EXEPACK:2) en esbozo |
-| Monitor, memoria, servidor OS/2 | Specs S4, S5 y S6b pendientes |
+| Memoria del invitado: servidor de memoria con EPT, ventana host y ventana de carga (D-75 a D-85), probado con una personalidad de prueba | Implementado (S5) |
+| Monitor, servidor OS/2 | Specs S4 y S6b pendientes |
