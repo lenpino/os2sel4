@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Compila seL4 y la root task para una configuración (Spec S1, R3). Antes
 # ejecuta stubgen (Spec S2, R8).
-# Uso: scripts/build.sh A|B [s3|s7]
+# Uso: scripts/build.sh A|B [s3|s5|s7]
 #   sin imagen  humo de S1; código generado en out/gen/; imágenes en out/<config>/
 #   s3          root task de S3 con los servidores de eco de test/s3/ (Spec S3,
 #               R9); código generado en out/gen-s3/; imágenes en out/<config>-s3/
 #   s7          consola real con los procesos de test/s7/ (Spec S7, R6); código
 #               generado en out/gen-s7/; imágenes en out/<config>-s7/
+#   s5          memoria y consola reales con la personalidad de test/s5/ (Spec
+#               S5, R6); código generado en out/gen-s5/; imágenes en
+#               out/<config>-s5/
 # Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
 # B incluye además os2sel4.iso.
 
@@ -21,7 +24,8 @@ case "$IMAGE" in
     s1) SUFFIX=""; GEN="$ROOT/out/gen" ;;
     s3) SUFFIX="-s3"; GEN="$ROOT/out/gen-s3" ;;
     s7) SUFFIX="-s7"; GEN="$ROOT/out/gen-s7" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s7 u omítala)" ;;
+    s5) SUFFIX="-s5"; GEN="$ROOT/out/gen-s5" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s5, s7 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -40,6 +44,10 @@ elif [ "$IMAGE" = s7 ]; then
     # La imagen S7 usa los ecos de memoria y OS/2 de S3 (S7, R5).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s3/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s7/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = s5 ]; then
+    # La imagen S5 usa la IDL de producción con test/s5/servers.toml (S5, R6).
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/s5/servers.toml" --out "$GEN"
 fi
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \

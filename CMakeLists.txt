@@ -58,9 +58,10 @@ function(os2sel4_freestanding target)
     target_compile_options(${target} PRIVATE -ffreestanding -isystem ${OS2SEL4_GCC_INCLUDE})
 endfunction()
 
-# Imagen: s1 (humo de S1), s3 (root task con los servidores de eco de S3) o
-# s7 (consola real con los ecos de memoria y OS/2 de S3).
-set(OS2SEL4_IMAGE "s1" CACHE STRING "Imagen de os2sel4: s1, s3 o s7")
+# Imagen: s1 (humo de S1), s3 (root task con los servidores de eco de S3),
+# s7 (consola real con los ecos de memoria y OS/2 de S3) o s5 (memoria y
+# consola reales con la personalidad de prueba de S5).
+set(OS2SEL4_IMAGE "s1" CACHE STRING "Imagen de os2sel4: s1, s3, s5 o s7")
 # Código generado por stubgen (scripts/build.sh lo genera antes de cmake).
 set(OS2SEL4_GEN "${CMAKE_CURRENT_LIST_DIR}/out/gen" CACHE PATH "Directorio de stubgen")
 
@@ -71,5 +72,9 @@ if(OS2SEL4_IMAGE STREQUAL "s3")
 elseif(OS2SEL4_IMAGE STREQUAL "s7")
     add_subdirectory(servers/console)
     add_subdirectory(test/s7)
+elseif(OS2SEL4_IMAGE STREQUAL "s5")
+    add_subdirectory(servers/memory)
+    add_subdirectory(servers/console)
+    add_subdirectory(test/s5)
 endif()
 add_subdirectory(roottask)
