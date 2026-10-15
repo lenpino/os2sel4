@@ -15,3 +15,15 @@ source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
 name = "ERROR_INVALID_ADDRESS"
 value = 487
 source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
+
+# Errores del servicio task de la root task (Spec S3, R6).
+
+[[error]]
+name = "ERROR_ACCESS_DENIED"
+value = 5
+source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 64"
+
+[[error]]
+name = "ERROR_NOT_ENOUGH_MEMORY"
+value = 8
+source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 186"
