@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pruebas en el host de S2 (R8): stubgen y DLL de prueba, pruebas de Python y
-# pruebas en C del código generado. Termina con código 0 si todas pasan.
+# pruebas en C del código generado; desde S6a, también el parser LX. Termina con código 0 si todas pasan.
 # Uso: scripts/test-host.sh
 # Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
 
@@ -19,5 +19,8 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/test/host" -p '
 
 echo "== pruebas en C (test/host)"
 make -s -C "$ROOT/test/host" run
+
+echo "== parser LX (test/lx, Spec S6a): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/lx" run
 
 echo "test-host: todas las pruebas pasaron"
