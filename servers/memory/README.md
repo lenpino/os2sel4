@@ -14,7 +14,7 @@ la EPT se ejercita con el monitor de S4 (hito 3).
 | `arena.c` | Tabla de reservas por PID (128 como máximo), primer hueco, 64 KB y compromiso por páginas (D-80). C autónomo, probado en el host (`test/memory/`). |
 | `flags.c` | Validación de flags de `alloc` y `map` (D-81). C autónomo, probado en el host. |
 | `objetos.c` | Pool de Untyped (D-54), ranuras, listas libres por tipo, conteo de referencias de frames y puesta en cero (D-83). |
-| `mapeo.c` | EPT, ventana host y ventana de carga de cada PID (D-18, D-77, D-82, D-84). |
+| `mapeo.c` | EPT, ventana host, ventana de carga y mapa de páginas de cada PID (D-18, D-77, D-82, D-84, D-86). |
 | `memory.c` | Estado por PID, permisos (D-79) y operaciones de `mem` y `memctl`. |
 
 ## Servicios
@@ -69,6 +69,20 @@ la EPT se ejercita con el monitor de S4 (hito 3).
   transitoria sobrevive al frame aunque falte `load_unmap`.
 - Conteo de referencias por frame: siempre 1 en el MVP (compartir llega con
   S6b).
+
+## Mapa de páginas (D-86, enmienda S4)
+
+- Por PID, 2 bits por página del invitado (bit 0 comprometida, bit 1
+  escribible por el invitado): 256 KB en 64 frames, creados en `proc_create`
+  y devueltos en `proc_destroy`. La página `p` está en el byte `p / 4`, bits
+  `(p % 4) × 2` (`OS2SEL4_PAGE_BITS` en `os2sel4_boot.h`).
+- Cada frame tiene dos caps: una mapeada en lectura y escritura en
+  `0x40_0000_0000 + pid × 256 KB` del VSpace de memoria (el PD y las PT de
+  ese lado se crean al arrancar, para que el consumo no dependa del PID) y
+  otra en solo lectura en `0x11_0000_0000` de la tarea.
+- Se actualiza al mapear y desmapear cada página (`map`, `alloc`, `free`); la
+  GDT figura comprometida y no escribible. `lib/guestmem/` lo consulta en el
+  monitor.
 
 ## Desviaciones conocidas del MVP
 

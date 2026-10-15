@@ -1,6 +1,6 @@
 # Arquitectura (estado al 15 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-85. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-95. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Ejecución del MVP
@@ -65,6 +65,21 @@ como `DosQueryDBCSEnv` en `NLS.DLL` (D-43 enmendada, D-46).
   entre `task.quiesce` y `task.destroy` (D-79, D-84). Ver
   `servers/memory/README.md`.
 
+## Monitor VT-x (S4)
+
+![Bucle de salidas del monitor](arquitectura/monitor-s4.svg)
+
+- Cada hilo OS/2 pide a la personalidad su estado inicial
+  (`process.thread_start`), escribe su GDT por la ventana host y el VMCS con
+  la cap de su vCPU, y entra al invitado sin paginación con *unrestricted
+  guest* (D-75, D-87, D-88, D-90, D-95).
+- `VMCALL` se despacha con la tabla generada; `CPUID` se atiende en el
+  monitor; las excepciones y las violaciones de EPT llegan a la personalidad
+  con `process.exception` y el hilo no vuelve al invitado (D-89 a D-91).
+- Los argumentos se validan con el mapa de páginas que mantiene memoria y se
+  leen por la ventana host, sin copia entre tareas (D-86, D-94). Ver
+  `monitor/README.md`.
+
 ## Generación de código en build (S2)
 
 ![Generación de código con stubgen](arquitectura/generacion-stubs.svg)
@@ -84,4 +99,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Consola sobre COM1; kernel y depuración en COM2 (D-59 a D-66), probada con procesos nativos | Implementado (S7) |
 | Parser LX en el host (`lib/lx`, `lxdump`; D-67 a D-74) | Implementado (S6a-1); S6a-2 (EXEPACK:2) en esbozo |
 | Memoria del invitado: servidor de memoria con EPT, ventana host y ventana de carga (D-75 a D-85), probado con una personalidad de prueba | Implementado (S5) |
-| Monitor, servidor OS/2 | Specs S4 y S6b pendientes |
+| Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
+| Servidor OS/2 | Spec S6b pendiente |
