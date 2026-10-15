@@ -1,6 +1,6 @@
 # Spec S6a: parser LX en el host
 
-- Estado: aprobada (15 de octubre de 2026). S6a-1 completa; S6a-2 en esbozo.
+- Estado: S6a-1 implementada (15 de octubre de 2026; commits eb87514 a 868fecf). S6a-2 en esbozo.
 - Depende de: S1 (fixture `hello.exe`), S2 (build del invitado). Desbloquea:
   S6b (loader, `DosExecPgm`, trampolín y terminación).
 - Decisiones aplicables: D-02, D-04, D-14, D-19, D-35, D-42, D-44, D-48,
@@ -35,7 +35,7 @@ Medidos sobre los fixtures actuales el 15 de octubre de 2026:
 
 | Fixture | Datos |
 | --- | --- |
-| `test/fixtures/hello.exe` | LX en 0x80; 2 objetos (0x10000 código, 0x20000 datos y pila); 4 páginas, todas 00h, desplazamiento de página 0; 16 fixups, todos origen 07h hacia importación por ordinal; sin fixups internos |
+| `test/fixtures/hello.exe` | LX en 0x80; 2 objetos (0x10000 código, 0x20000 datos y pila); 4 páginas, todas 00h, desplazamiento de página 0; 16 fixups, todos origen 08h (relativo de 32 bits; corregido en la implementación, decisión 5) hacia importación por ordinal; sin fixups internos |
 | `out/test-dll/DOSCALLS.DLL` | Módulo DLL con el indicador 10h (fixups internos aplicados); un objeto en 0x10000, la misma base que el EXE; sin fixups |
 
 ## Modelo
@@ -215,10 +215,10 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
 
 ## Criterios de aceptación
 
-- [ ] `scripts/test-host.sh` pasa con las pruebas 1 a 6.
-- [ ] `nm -u` del objeto de `lib/lx` compilado *freestanding* está vacío.
-- [ ] DOSCALLS enlazada sin el indicador 10h y con base distinta de 0x10000.
-- [ ] Las pruebas de S2, S3 y S7 en el host siguen pasando.
+- [x] `scripts/test-host.sh` pasa con las pruebas 1 a 6.
+- [x] `nm -u` del objeto de `lib/lx` compilado *freestanding* está vacío.
+- [x] DOSCALLS enlazada sin el indicador 10h y con base distinta de 0x10000.
+- [x] Las pruebas de S2, S3 y S7 en el host siguen pasando.
 
 ## Precondiciones
 
@@ -240,8 +240,10 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
   Antes de cargar DLL que no compilemos nosotros, se revisa con `wdump` qué
   tipos usan las DLL de ArcaOS (S0) y se decide si 01h se admite cuando el
   objeto es de 32 bits.
-- **Mayúsculas en los nombres de export:** no hay fuente sobre si OS/2
-  distingue mayúsculas al resolver importaciones por nombre. S6a-1 compara
+- **Mayúsculas en los nombres de export:** LX §2.7 dice que las cadenas de
+  las tablas de nombres son *case sensitive*, lo que respalda la comparación
+  byte a byte en el formato. Falta saber si el cargador de OS/2 distingue
+  mayúsculas al resolver importaciones por nombre. S6a-1 compara
   byte a byte. Se confirma con S0, importando por nombre con otra combinación
   de mayúsculas en ArcaOS, antes de que S6b resuelva por nombre. Si OS/2 no
   distingue, se agrega una variante de comparación a `lx_export_by_name` sin
@@ -259,9 +261,18 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
 - Confirma o corrige D-48. Se redacta completa cuando S0 entregue los
   fixtures.
 
-## Decisiones de implementación
+## Resultado
 
-Tomadas durante la implementación de S6a-1:
+Todos los criterios de aceptación de S6a-1 se cumplen. `test_lx` hace 469
+comprobaciones sin fallas bajo ASan y UBSan. La prueba 5 recorre 30 463
+variantes sin caídas ni lecturas fuera del búfer. `nm -u` de `lib/lx` queda
+vacío con -O0, -O2 y -Os. DOSCALLS queda en la base 0x1C000000 sin el
+indicador 10h. Las pruebas de S2, S3 y S7 en el host siguen pasando.
+
+## Decisiones de implementación aceptadas
+
+Tomadas durante la implementación de S6a-1 y aceptadas el 15 de octubre de
+2026:
 
 1. **MZ (LX §2.1, p. 3):** con cabecera MZ, `lx_open` exige que la palabra en
    18h valga 40h antes de leer el offset en 3Ch; si no, devuelve
@@ -316,3 +327,14 @@ Tomadas durante la implementación de S6a-1:
     `lx_import_proc(m, off, &name, &len, &overload)`, que devuelve el nombre
     del procedimiento importado en el offset `off` de su tabla, sin el bit, e
     informa el bit en `overload`. No cambia ninguna otra función.
+
+Pendientes que pasan a otras specs:
+
+- **S6b:** sin el indicador 10h, el cargador aplica siempre los fixups
+  internos, aunque el módulo quede en su base de enlace (decisión 6). Los
+  traduce a APIRET con fuente (D-72).
+- **S6b:** NLS.DLL se enlaza con una base propia que no se solape con
+  DOSCALLS (0x1C000000), con `internalrelocs` y `togglerelocs`.
+- **S0:** mayúsculas en la resolución por nombre y tipos de entrada de las
+  DLL de ArcaOS (ver "Riesgos y preguntas abiertas"); fixtures EXEPACK para
+  S6a-2.
