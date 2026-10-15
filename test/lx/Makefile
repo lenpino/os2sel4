@@ -31,5 +31,10 @@ autonomia:
 		echo "autonomía ($$o): nm -u vacío"; \
 	done
 
-run: all autonomia
-	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL
+# Prueba 3: hello.exe con sus páginas iteradas (LX §2.17).
+$(OUT)/hello_iter.exe: iterar.py $(RAIZ)/test/fixtures/hello.exe
+	@mkdir -p $(OUT)
+	python3 iterar.py $(RAIZ)/test/fixtures/hello.exe $@
+
+run: all autonomia $(OUT)/hello_iter.exe
+	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe

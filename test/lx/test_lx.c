@@ -13,8 +13,8 @@
 int prueba_fallas;
 int prueba_checks;
 
-static uint8_t *hello, *doscalls;
-static size_t hello_len, doscalls_len;
+static uint8_t *hello, *doscalls, *hello_iter;
+static size_t hello_len, doscalls_len, hello_iter_len;
 
 #define HDR 0x80u  /* encabezado LX de hello.exe (Datos de partida) */
 
@@ -148,17 +148,145 @@ static void rechazos_encabezado(void)
     free(b);
 }
 
+/* --- R2: páginas ------------------------------------------------------------ */
+
+#define DATA_PAGES 0x230u    /* DATA PAGES OFFSET de hello.exe */
+#define PAGE_TBL (HDR + 0xF4u)  /* OBJECT PAGE TABLE OFF, relativo al encabezado */
+
+static int es_cero(const uint8_t *p, size_t n)
+{
+    size_t i;
+
+    for (i = 0; i < n; i++)
+        if (p[i] != 0)
+            return 0;
+    return 1;
+}
+
+static void paginas_hello(void)
+{
+    static const struct { uint32_t obj, page, off, tam; } esperadas[] = {
+        { 1, 1, 0x0000, 0x1000 }, { 1, 2, 0x1000, 0x1000 }, { 1, 3, 0x2000, 0x75B }, { 2, 1, 0x275B, 0x476 },
+    };
+    struct lx_module m;
+    uint8_t pag[LX_PAGE_SIZE];
+    uint32_t i, p;
+
+    CHECK_EQ(lx_open(&m, hello, hello_len), LX_OK);
+    for (i = 0; i < 4; i++) {
+        memset(pag, 0xEE, sizeof pag);
+        CHECK_EQ(lx_page(&m, esperadas[i].obj, esperadas[i].page, pag), LX_OK);
+        CHECK(memcmp(pag, hello + DATA_PAGES + esperadas[i].off, esperadas[i].tam) == 0);
+        CHECK(es_cero(pag + esperadas[i].tam, LX_PAGE_SIZE - esperadas[i].tam));
+    }
+    /* Objeto 2: 0x106A0 bytes, una entrada; páginas 2 a 17 implícitas en
+     * ceros (LX §2.4) y la 18 fuera del tamaño virtual. */
+    for (p = 2; p <= 17; p++) {
+        memset(pag, 0xEE, sizeof pag);
+        CHECK_EQ(lx_page(&m, 2, p, pag), LX_OK);
+        CHECK(es_cero(pag, sizeof pag));
+    }
+    CHECK_EQ(lx_page(&m, 2, 18, pag), LX_E_RANGE);
+    CHECK_EQ(lx_page(&m, 1, 4, pag), LX_E_RANGE);  /* 0x275B bytes: 3 páginas */
+    CHECK_EQ(lx_page(&m, 1, 0, pag), LX_E_RANGE);
+    CHECK_EQ(lx_page(&m, 0, 1, pag), LX_E_RANGE);
+    CHECK_EQ(lx_page(&m, 3, 1, pag), LX_E_RANGE);
+}
+
+/* Prueba 3: hello.exe con sus páginas iteradas (test/lx/iterar.py) da las
+ * mismas páginas expandidas. */
+static void paginas_iteradas(void)
+{
+    struct lx_module a, b;
+    uint8_t pa[LX_PAGE_SIZE], pb[LX_PAGE_SIZE];
+    uint32_t obj, p;
+
+    CHECK_EQ(lx_open(&a, hello, hello_len), LX_OK);
+    CHECK_EQ(lx_open(&b, hello_iter, hello_iter_len), LX_OK);
+    for (obj = 1; obj <= 2; obj++)
+        for (p = 1; p <= (obj == 1 ? 3u : 17u); p++) {
+            memset(pa, 0x11, sizeof pa);
+            memset(pb, 0x22, sizeof pb);
+            CHECK_EQ(lx_page(&a, obj, p, pa), LX_OK);
+            CHECK_EQ(lx_page(&b, obj, p, pb), LX_OK);
+            CHECK(memcmp(pa, pb, sizeof pa) == 0);
+        }
+}
+
+/* lx_page de una variante: entrada de página i (1..4) cambiada. */
+static int pagina_variante(const uint8_t *base, size_t len, uint32_t i, uint32_t off, uint32_t tam, uint32_t tipo,
+                           uint32_t obj, uint32_t page)
+{
+    struct lx_module m;
+    uint8_t *b = malloc(len), pag[LX_PAGE_SIZE];
+    int e;
+
+    memcpy(b, base, len);
+    pon32(b, PAGE_TBL + (i - 1) * 8, off);
+    pon16(b, PAGE_TBL + (i - 1) * 8 + 4, tam);
+    pon16(b, PAGE_TBL + (i - 1) * 8 + 6, tipo);
+    e = lx_open(&m, b, len);
+    if (e == LX_OK)
+        e = lx_page(&m, obj, page, pag);
+    free(b);
+    return e;
+}
+
+/* Prueba 4, parte de R2: tipos de página rechazados y datos inconsistentes. */
+static void rechazos_pagina(void)
+{
+    struct lx_module m;
+    uint8_t *b, pag[LX_PAGE_SIZE];
+    uint32_t primero;
+
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x04, 1, 1), LX_E_UNSUPPORTED);  /* 04h */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x05, 1, 1), LX_E_UNSUPPORTED);  /* 05h */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x02, 1, 1), LX_E_CORRUPT);      /* inválida */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x06, 1, 1), LX_E_CORRUPT);      /* sin definir */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1001, 0x00, 1, 1), LX_E_CORRUPT);      /* más de 4096 */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0x3000, 0x1000, 0x00, 1, 1), LX_E_TRUNC);   /* fuera del archivo */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0, 0x03, 1, 1), LX_OK);                  /* 03h en ceros */
+    /* Última entrada del objeto 2 inválida: las páginas implícitas también. */
+    CHECK_EQ(pagina_variante(hello, hello_len, 4, 0, 0, 0x02, 2, 2), LX_E_CORRUPT);
+    CHECK_EQ(pagina_variante(hello, hello_len, 4, 0, 0, 0x03, 2, 2), LX_OK);
+
+    /* Registros iterados (LX §2.17), sobre la variante iterada. */
+    primero = lee32(hello_iter, PAGE_TBL);
+    b = malloc(hello_iter_len);
+    memcpy(b, hello_iter, hello_iter_len);
+    pon16(b, DATA_PAGES + primero + 2, 2049);  /* DATA LENGTH > mitad de página */
+    CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
+    CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
+    memcpy(b, hello_iter, hello_iter_len);
+    pon16(b, DATA_PAGES + primero, 0xFFFF);    /* expansión de más de 4096 */
+    CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
+    CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
+    memcpy(b, hello_iter, hello_iter_len);
+    pon16(b, PAGE_TBL + 4, 3);                 /* data_size corta un registro */
+    CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
+    CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
+    memcpy(b, hello_iter, hello_iter_len);
+    pon32(b, HDR + 0x4C, 0);                   /* sin OBJECT ITER PAGES OFF */
+    CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
+    CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
+    free(b);
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 3) {
-        printf("uso: test_lx hello.exe DOSCALLS.DLL\n");
+    if (argc != 4) {
+        printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe\n");
         return 2;
     }
     hello = cargar(argv[1], &hello_len);
     doscalls = cargar(argv[2], &doscalls_len);
+    hello_iter = cargar(argv[3], &hello_iter_len);
 
     PRUEBA(abre_hello);
     PRUEBA(abre_doscalls);
     PRUEBA(rechazos_encabezado);
+    PRUEBA(paginas_hello);
+    PRUEBA(paginas_iteradas);
+    PRUEBA(rechazos_pagina);
     return PRUEBA_FIN();
 }

@@ -423,3 +423,152 @@ int lx_start(const struct lx_module *m, struct lx_ref *eip, struct lx_ref *esp)
     }
     return LX_OK;
 }
+
+/* --- Páginas (LX §2.4, §2.5, §2.17) --------------------------------------- */
+
+/* Tipos de página (LX §2.5, FLAGS de la entrada). */
+#define P_LEGAL 0x00u
+#define P_ITER 0x01u
+#define P_INVALID 0x02u
+#define P_ZERO 0x03u
+#define P_UNUSED 0x04u
+#define P_COMPRESSED 0x05u
+
+/* Registro iterado (LX §2.17, figura 3-26). */
+#define ITER_HDR 4u
+#define ITER_MAX_DATA (LX_PAGE_SIZE / 2)
+
+static void rellenar(uint8_t *dst, size_t desde)
+{
+    size_t i;
+
+    for (i = desde; i < LX_PAGE_SIZE; i++)
+        dst[i] = 0;
+}
+
+static void copiar(uint8_t *dst, const uint8_t *src, size_t n)
+{
+    size_t i;
+
+    for (i = 0; i < n; i++)
+        dst[i] = src[i];
+}
+
+/* Entrada de la tabla de páginas del objeto para page, o la última del
+ * objeto si page está después de sus entradas. *implicita indica el segundo
+ * caso; *existe = 0 si el objeto no tiene entradas. */
+struct pagina {
+    uint32_t off, tam, tipo;
+    uint32_t logica;    /* índice en la tabla de páginas */
+    int implicita;
+    int existe;
+};
+
+static int buscar_pagina(const struct lx_module *m, uint32_t obj, uint32_t page, struct pagina *p)
+{
+    struct lx_object o;
+    uint64_t vpaginas;
+    size_t e;
+
+    if (lx_object(m, obj, &o) != LX_OK || page == 0)
+        return LX_E_RANGE;
+    vpaginas = ((uint64_t)o.vsize + LX_PAGE_SIZE - 1) / LX_PAGE_SIZE;
+    if (page > vpaginas)
+        return LX_E_RANGE;
+    p->implicita = page > o.npages;
+    p->existe = o.npages != 0;
+    if (!p->existe)
+        return LX_OK;
+    p->logica = o.first_page + (p->implicita ? o.npages : page) - 1;
+    e = m->page_tbl + (size_t)(p->logica - 1) * PAGE_ENTRY_SIZE;
+    p->off = rd32(m, e);
+    p->tam = rd16(m, e + 4);
+    p->tipo = rd16(m, e + 6);
+    return LX_OK;
+}
+
+/* Inicio de los datos de una página: base + (offset << desplazamiento)
+ * (LX §2.5), con tam bytes dentro del búfer. base es relativo al archivo. */
+static int datos_pagina(const struct lx_module *m, size_t base, uint32_t off, uint32_t tam, size_t *inicio)
+{
+    uint64_t d = (uint64_t)off << m->shift;
+
+    if (base > m->len || d > m->len - base || !cabe(m, base + (size_t)d, tam))
+        return LX_E_TRUNC;
+    *inicio = base + (size_t)d;
+    return LX_OK;
+}
+
+/* Expande los registros iterados de [p, p + tam) en dst (LX §2.17). */
+static int expandir(const struct lx_module *m, size_t p, uint32_t tam, uint8_t *dst)
+{
+    size_t fin = p + tam, pos = 0;
+
+    while (p < fin) {
+        uint32_t veces, largo, i;
+
+        if (fin - p < ITER_HDR)
+            return LX_E_CORRUPT;
+        veces = rd16(m, p);
+        largo = rd16(m, p + 2);
+        p += ITER_HDR;
+        if (largo > ITER_MAX_DATA || fin - p < largo)
+            return LX_E_CORRUPT;
+        if ((uint64_t)veces * largo > LX_PAGE_SIZE - pos)
+            return LX_E_CORRUPT;
+        for (i = 0; i < veces; i++) {
+            copiar(dst + pos, m->img + p, largo);
+            pos += largo;
+        }
+        p += largo;
+    }
+    rellenar(dst, pos);
+    return LX_OK;
+}
+
+int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page, uint8_t dst[LX_PAGE_SIZE])
+{
+    struct pagina p;
+    size_t inicio;
+    int e;
+
+    if ((e = buscar_pagina(m, obj, page, &p)) != LX_OK)
+        return e;
+    if (!p.existe) {
+        rellenar(dst, 0);
+        return LX_OK;
+    }
+    if (p.implicita) {
+        /* Después de las entradas del objeto: en ceros, o inválida si la
+         * última entrada lo es (LX §2.4). */
+        if (p.tipo == P_INVALID)
+            return LX_E_CORRUPT;
+        rellenar(dst, 0);
+        return LX_OK;
+    }
+    switch (p.tipo) {
+    case P_LEGAL:
+        if (p.tam > LX_PAGE_SIZE)
+            return LX_E_CORRUPT;
+        if ((e = datos_pagina(m, m->data_pages, p.off, p.tam, &inicio)) != LX_OK)
+            return e;
+        copiar(dst, m->img + inicio, p.tam);
+        rellenar(dst, p.tam);
+        return LX_OK;
+    case P_ITER:
+        if (m->iter_pages == 0)
+            return LX_E_CORRUPT;
+        if ((e = datos_pagina(m, m->iter_pages, p.off, p.tam, &inicio)) != LX_OK)
+            return e;
+        return expandir(m, inicio, p.tam, dst);
+    case P_INVALID:
+        return LX_E_CORRUPT;
+    case P_ZERO:
+        rellenar(dst, 0);
+        return LX_OK;
+    case P_UNUSED:
+    case P_COMPRESSED:  /* EXEPACK:2, S6a-2 */
+        return LX_E_UNSUPPORTED;
+    }
+    return LX_E_CORRUPT;
+}

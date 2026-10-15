@@ -275,3 +275,8 @@ Tomadas durante la implementación de S6a-1:
    `LEN` completo (0–255). Una variante de las pruebas tiene un procedimiento
    importado con el bit 7 activo. Indicado por el usuario el 15 de octubre de
    2026.
+3. **Página iterada sin sección (LX §2.2, nota de la figura 3-7):** OBJECT
+   ITER PAGES OFF vale 0 o lo mismo que DATA PAGES OFFSET. Un 0 indica que la
+   tabla no existe (nota de §2.2), así que una página 01h con ese campo en 0
+   da `LX_E_CORRUPT`. El script de la prueba 3 (`test/lx/iterar.py`) deja los
+   registros en la sección de datos e iguala ambos campos.
