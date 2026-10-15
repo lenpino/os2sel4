@@ -1,7 +1,24 @@
 # Arquitectura (estado al 15 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-95. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-121. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
+
+## Visión y contratos (capítulo 4)
+
+![Capas y contratos](arquitectura/capas-contratos.svg)
+
+- El producto es un sistema operativo de 64 bits con compatibilidad OS/2,
+  con servicios internos nativos y subsistemas encima, como en NT (D-96, D-97).
+- Dos contratos sobre los mismos servicios: el OS Native ABI, una biblioteca
+  estable para ELF64 en x86-64 y ARM64 (D-98), y el ABI de compatibilidad
+  OS/2, definido por comportamiento observable (D-99,
+  `docs/contratos/ejecucion-os2.md`). El IPC generado es interno.
+- VT-x queda confinado a la capa de ejecución; AMD y ARM64 son limitaciones
+  conocidas para OS/2 (D-100, D-120).
+- Servicios internos: tipos semánticos de 64 bits, estados neutros, handles
+  híbridos, servidor de procesos, memoria en cuatro partes y nombres
+  jerárquicos (D-109 a D-121, `docs/contratos/servicios-internos.md`).
+- Lo implementado en S4 y S5 sigue vigente hasta la revisión de la IDL.
 
 ## Ejecución del MVP
 
@@ -100,4 +117,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Parser LX en el host (`lib/lx`, `lxdump`; D-67 a D-74) | Implementado (S6a-1); S6a-2 (EXEPACK:2) en esbozo |
 | Memoria del invitado: servidor de memoria con EPT, ventana host y ventana de carga (D-75 a D-85), probado con una personalidad de prueba | Implementado (S5) |
 | Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
+| Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; revisión de la IDL pendiente |
 | Servidor OS/2 | Spec S6b pendiente |
