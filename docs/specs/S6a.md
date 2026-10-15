@@ -60,7 +60,7 @@ int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page,
             uint8_t dst[4096]);
 
 int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page,
-              const struct lx_reloc *r, uint8_t dst[4096]);
+              const struct lx_reloc *r, uint8_t dst[4096], int *resolve_err);
 
 int lx_entry(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e);
 int lx_export_by_name(const struct lx_module *m, const char *name, size_t len,
@@ -105,7 +105,9 @@ fuera del búfer), `LX_E_MAGIC`, `LX_E_UNSUPPORTED` (valor válido en LX pero
 fuera del alcance: CPU, OS, tipo de módulo, página o fixup no admitidos),
 `LX_E_CORRUPT` (inconsistencia interna), `LX_E_RANGE` (índice pedido fuera
 de rango), `LX_E_RESOLVE` (la función de resolución falló; su código se
-conserva en el campo `resolve_err` de `struct lx_module`).
+devuelve en `*resolve_err`, que `lx_fixups` deja en 0 si no hubo falla).
+`struct lx_module` y `struct lx_reloc` no cambian después de `lx_open`: se
+pueden compartir entre llamadas y entre hilos.
 
 ### Páginas (D-71; LX §2.5 y §2.17)
 
@@ -117,6 +119,7 @@ conserva en el campo `resolve_err` de `struct lx_module`).
 | 03h | Página en ceros |
 | 04h | `LX_E_UNSUPPORTED` (sin uso según LX) |
 | 05h | `LX_E_UNSUPPORTED` en S6a-1; S6a-2 la implementa |
+| Sin entrada (página del objeto posterior a sus entradas, dentro del tamaño virtual; LX §2.4) | Como la última entrada del objeto: si es 02h, `LX_E_CORRUPT`; en otro caso, incluido un objeto sin entradas, página en ceros. Sin fixups. Más allá del tamaño virtual: `LX_E_RANGE` |
 
 Registro iterado (LX §2.17, figura 3-26): `#ITERATIONS` (DW), `DATA LENGTH`
 (DW, como máximo la mitad del tamaño de página) y `DATA` (`DATA LENGTH`
@@ -149,7 +152,10 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
 ### Tabla de entradas y nombres (D-73; LX §2.7, §2.8, §2.13, §2.14)
 
 - `lx_entry` recorre los *bundles*. 00h: no existe (`LX_E_RANGE`). 03h:
-  objeto y offset. 04h: *forwarder* (módulo y ordinal o nombre, sin
+  objeto y offset; con objeto 0, el offset es un valor absoluto y `lx_entry`
+  informa objeto 0 (LX §2.8.4). Así llegan las constantes de D-42. Un fixup
+  de destino 03h hacia una entrada absoluta usa offset + aditivo, sin base de
+  objeto. 04h: *forwarder* (módulo y ordinal o nombre, sin
   resolver). 01h y 02h: `LX_E_UNSUPPORTED`. El indicador 80h de información
   de parámetros se acepta y se ignora.
 - `lx_export_by_name` busca en los nombres residentes y luego en los no
@@ -227,6 +233,13 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
 - **`wdump` y el resumen normalizado:** si `wdump` no muestra algún campo,
   ese campo se compara solo contra los datos de partida de esta spec.
 
+- **Entradas de 16 bits (tipo 01h):** LX §2.8.4 dice que el linker emite el
+  tipo 03h solo cuando el offset no cabe en 16 bits, de modo que una DLL de
+  32 bits podría usar entradas 01h. `wlink` emite 03h (la DOSCALLS de prueba
+  tiene 10 entradas 03h y ninguna 01h), así que S6a-1 mantiene el rechazo.
+  Antes de cargar DLL que no compilemos nosotros, se revisa con `wdump` qué
+  tipos usan las DLL de ArcaOS (S0) y se decide si 01h se admite cuando el
+  objeto es de 32 bits.
 - **Mayúsculas en los nombres de export:** no hay fuente sobre si OS/2
   distingue mayúsculas al resolver importaciones por nombre. S6a-1 compara
   byte a byte. Se confirma con S0, importando por nombre con otra combinación
