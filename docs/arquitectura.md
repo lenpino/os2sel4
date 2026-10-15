@@ -1,6 +1,6 @@
 # Arquitectura (estado al 15 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-121. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-134. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Visión y contratos (capítulo 4)
@@ -18,7 +18,26 @@ Vista resumida de las decisiones D-01 a D-121. La fuente de verdad sigue siendo
 - Servicios internos: tipos semánticos de 64 bits, estados neutros, handles
   híbridos, servidor de procesos, memoria en cuatro partes y nombres
   jerárquicos (D-109 a D-121, `docs/contratos/servicios-internos.md`).
-- Lo implementado en S4 y S5 sigue vigente hasta la revisión de la IDL.
+- IDL revisada en el punto 4 (D-122 a D-134); S8 la implementa antes de S6b.
+  Hasta entonces, lo implementado en S4 y S5 sigue vigente.
+
+## Servicios núcleo v1 (S8)
+
+![Servicios núcleo v1 y fachada OS/2](arquitectura/servicios-s8.svg)
+
+- IDL dividida en `idl/core/` e `idl/os2/`; palabras de mensaje de 64 bits,
+  tipos semánticos distintos y estados neutros traducidos a APIRET en el mapa
+  (D-127 a D-130).
+- Servicio `objects`: tablas de handles por proceso. Cada referencia se
+  registra en su servidor dueño con `objref`, que la valida sin consultar a
+  `objects` en cada operación; el cliente enruta con una caché (D-122 a
+  D-124).
+- `io` es un protocolo que implementan los dueños; la consola es el primero.
+  `DosWrite` va del monitor a la consola en una sola IPC (D-125, D-126).
+- Memoria neutra (`vm`, `vmctl`); arenas, regla de 64 KB, `PAG_*` y GDT en la
+  fachada. `DosAllocMem` pasa por el servidor OS/2 (D-131).
+- `procid` con generación; terminación orquestada por la personalidad hasta
+  el servidor de procesos (D-132, D-133).
 
 ## Ejecución del MVP
 
@@ -45,7 +64,9 @@ Vista resumida de las decisiones D-01 a D-121. La fuente de verdad sigue siendo
 1. `hello.exe` llama a `DosWrite` en `DOSCALLS.DLL`.
 2. El stub ejecuta `VMCALL` con EAX = (id de DLL << 16) | ordinal y EDX con el
    puntero a los argumentos (D-22).
-3. El monitor lee los argumentos sin copias y envía IPC al servidor de consola.
+3. El monitor lee los argumentos sin copias, obtiene el dueño del handle de
+   su caché de rutas y envía `io.write` por IPC al servidor de consola, que
+   valida la referencia (D-122, D-123; desde S8).
 4. La respuesta vuelve en EAX.
 
 Excepción: las APIs locales se resuelven en la DLL del invitado sin `VMCALL`,
@@ -117,5 +138,6 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Parser LX en el host (`lib/lx`, `lxdump`; D-67 a D-74) | Implementado (S6a-1); S6a-2 (EXEPACK:2) en esbozo |
 | Memoria del invitado: servidor de memoria con EPT, ventana host y ventana de carga (D-75 a D-85), probado con una personalidad de prueba | Implementado (S5) |
 | Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
-| Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; revisión de la IDL pendiente |
+| Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; IDL revisada (D-122 a D-134) |
+| Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra (D-122 a D-134) | Spec S8 aprobada; pendiente de implementación |
 | Servidor OS/2 | Spec S6b pendiente |
