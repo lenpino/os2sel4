@@ -11,6 +11,21 @@ function(os2sel4_link_rt target)
     target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/lib/boot)
 endfunction()
 
+# Enlace común de todo ELF de tarea (servidores, ecos y procesos de prueba;
+# Spec S7, R2; D-66): páginas de 4 KB y código separado, de modo que cada
+# PT_LOAD empieza en una página propia y el cargador de S3 nunca ve dos
+# segmentos en la misma página. Tras enlazar, segmentos.cmake lo comprueba.
+find_program(OS2SEL4_READELF NAMES ${CROSS_COMPILER_PREFIX}readelf readelf REQUIRED)
+function(os2sel4_task_link target)
+    target_link_options(${target} PRIVATE
+        -Wl,-z,max-page-size=0x1000 -Wl,-z,common-page-size=0x1000 -Wl,-z,separate-code)
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -DREADELF=${OS2SEL4_READELF} -DELF=$<TARGET_FILE:${target}>
+            -P ${CMAKE_SOURCE_DIR}/lib/boot/segmentos.cmake
+        VERBATIM
+    )
+endfunction()
+
 # Página de arranque, TID y entrada de hilos: solo tareas.
 add_library(os2sel4_boot STATIC boot/boot.c)
 target_include_directories(os2sel4_boot PUBLIC boot ${OS2SEL4_GEN}/include)

@@ -1,1 +1,1 @@
-Página de arranque, espacio de direcciones de las tareas, arranque de hilos y soporte sin libc (S3; D-09, D-18, D-25, D-55).
+Página de arranque, espacio de direcciones de las tareas, arranque de hilos y soporte sin libc (S3; D-09, D-18, D-25, D-55). Enlace de los ELF de tarea sin páginas compartidas entre PT_LOAD: os2sel4_task_link en lib/CMakeLists.txt y la comprobación segmentos.cmake (S7, R2; D-66).
