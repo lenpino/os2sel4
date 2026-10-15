@@ -64,6 +64,6 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Entorno de build, seL4 en Fusion y QEMU, root task de humo con sonda VT-x, `hello.exe` | Implementado (S1) |
 | `stubgen`, DOSCALLS de prueba | Implementado (S2, con la enmienda S3) |
 | Root task completa, transporte básico y bucle de servidor, probados con servidores de eco | Implementado (S3) |
-| Consola sobre COM1; kernel y depuración en COM2 (D-59 a D-66) | Spec S7 redactada |
+| Consola sobre COM1; kernel y depuración en COM2 (D-59 a D-66), probada con procesos nativos | Implementado (S7) |
 | Parser LX en el host (D-67 a D-74) | Spec S6a-1 redactada; S6a-2 en esbozo |
 | Monitor, memoria, servidor OS/2 | Specs S4, S5 y S6b pendientes |

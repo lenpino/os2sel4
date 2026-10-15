@@ -55,7 +55,23 @@ La imagen S3 incrusta en la root task un CPIO con los servidores de eco y los
 procesos de `test/s3/` (IDL en `test/s3/idl/`, servidores en
 `test/s3/servers.toml`). Ver `roottask/README.md`.
 
-### Reproducibilidad (R10)
+## Consola (Spec S7)
+
+```sh
+scripts/build.sh A s7         # imagen S7 en out/A-s7/ (código generado en out/gen-s7/)
+scripts/test-s7.sh A --tcg    # QEMU con TCG en el contenedor; código 0 con «S7 OK A»
+scripts/test-s7.sh A          # QEMU con hvf en macOS
+scripts/build.sh B s7         # imagen S7 en out/B-s7/
+scripts/test-s7.sh B          # VMware Fusion; código 0 con «S7 OK B»
+```
+
+Todas las imágenes usan dos puertos serie: COM1 (`com1.log`) es del servidor
+de consola y COM2 (`serial.log`) del kernel y la depuración (D-61). La imagen
+S7 lleva el servidor real de `servers/console/`, los ecos de memoria y OS/2
+de S3 y los procesos de `test/s7/`; `scripts/com1_lineas.py` comprueba que
+cada línea de `com1.log` llegó completa.
+
+### Reproducibilidad (S3, R10)
 
 Dos builds de A y B desde clones limpios (14 de octubre de 2026) dieron
 archivos idénticos byte a byte: `kernel.elf`, `kernel.elf32` y `roottask.elf`

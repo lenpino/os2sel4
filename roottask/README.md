@@ -3,7 +3,8 @@
 Gestor de tareas neutral y dueño del Untyped (D-09, D-12). La imagen de S1
 (`scripts/build.sh A|B`) solo imprime la línea de humo y, en B, corre la
 sonda VT-x. La imagen S3 (`scripts/build.sh A|B s3`) además arranca los
-servidores y atiende el servicio `task` (Spec S3).
+servidores y atiende el servicio `task` (Spec S3). La imagen S7 arranca igual,
+con la consola real en el CPIO (Spec S7).
 
 ## Módulos
 
