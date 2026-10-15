@@ -290,3 +290,24 @@ Tomadas durante la implementación de S6a-1:
    objetos de código (08h) y un puntero en los offsets 0FFEh a 1001h del
    objeto de datos, cuyo fixup aparece en dos páginas (la segunda con offset
    FFFEh, −2). Bases de prueba: B1 = 0x1D000000 y B2 = 0x2D350000.
+5. **Datos de partida de `hello.exe`:** sus 16 fixups son de origen **08h**
+   (relativo de 32 bits, según `wdump`), no 07h. La prueba 1 comprueba en
+   cada sitio `0xD0000000 | (mod << 16) | ordinal − (dirección del sitio + 4)`.
+6. **Relativos internos de `wlink` (prueba 2):** `wlink` aplica de antemano
+   los fixups internos absolutos (07h), pero deja en cero el campo de los
+   relativos entre objetos (08h). La prueba 2 compara `reloc` B1 reubicada a
+   B2 con `reloc` B2 reubicada a B2, ambas con `lx_fixups`; la página cruda de
+   B2 solo difiere en ese sitio. Para S6b: sin el indicador 10h, el cargador
+   aplica siempre los fixups internos, aunque el módulo quede en su base.
+7. **Aditivo en destino interno 00h (LX §2.12):** la figura 3-18 no muestra el
+   campo, pero el indicador 04h se define en general; se respeta con el mismo
+   orden que en los demás destinos: campos del destino, aditivo (16 o 32 bits
+   según 20h) y lista de orígenes. Lo cubre el registro `R_LISTA` del módulo
+   sintético (`test/lx/sintetico.py`). Indicado por el usuario el 15 de
+   octubre de 2026.
+8. **Aditivo de 16 bits:** LX §2.12 lo define como *Word value*; se extiende
+   con ceros, sin signo.
+9. **Otros orígenes:** además de 02h, 03h, 05h y 06h (D-02), cualquier tipo de
+   origen distinto de 07h y 08h da `LX_E_UNSUPPORTED`; un bit de SRC sin
+   definir (40h, 80h) da `LX_E_CORRUPT`, igual que un sitio que no toca la
+   página (offset ≤ −4 o ≥ 4096).

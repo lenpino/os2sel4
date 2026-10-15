@@ -18,9 +18,14 @@ LX_FREESTANDING := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-
 .PHONY: all run autonomia
 all: $(OUT)/test_lx
 
-$(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h
+$(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -o $@ test_lx.c $(LX)/lx.c
+	$(CC) $(CFLAGS) -I$(OUT) -o $@ test_lx.c $(LX)/lx.c
+
+# Módulo sintético con los casos de LX §2.8 y §2.12 que no cubren los demás.
+$(OUT)/sintetico.dll $(OUT)/sintetico.h: sintetico.py
+	@mkdir -p $(OUT)
+	python3 sintetico.py $(OUT)/sintetico.dll $(OUT)/sintetico.h
 
 autonomia:
 	@mkdir -p $(OUT)
@@ -59,7 +64,7 @@ $(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o
 	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
 	wlink @$@.lnk
 
-DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll
+DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll
 
 run: all autonomia $(OUT)/hello_iter.exe $(DLLS)
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \

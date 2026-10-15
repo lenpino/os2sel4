@@ -9,12 +9,13 @@
 
 #include "lx.h"
 #include "prueba.h"
+#include "sintetico.h"
 
 int prueba_fallas;
 int prueba_checks;
 
-static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2;
-static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len;
+static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint;
+static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len;
 
 #define B1 0x1D000000u  /* bases de prueba de test/lx/Makefile */
 #define B2 0x2D350000u
@@ -326,10 +327,274 @@ static void enlace_dll(void)
     }
 }
 
+/* --- R3: fixups ------------------------------------------------------------- */
+
+/* Resolución de prueba: 0xD0000000 + (mod << 16) + ordinal, o
+ * 0xE0000000 + (mod << 16) + largo para un nombre, que se registra. */
+struct registro_resolve {
+    int llamadas;
+    int fallar;
+    char nombre[64];
+    size_t largo;
+};
+
+static int resolver(void *arg, uint32_t mod, const char *name, size_t nlen, uint32_t ordinal, uint32_t *value)
+{
+    struct registro_resolve *r = arg;
+
+    r->llamadas++;
+    if (r->fallar)
+        return r->fallar;
+    if (name != NULL) {
+        r->largo = nlen < sizeof r->nombre ? nlen : sizeof r->nombre;
+        memcpy(r->nombre, name, r->largo);
+        *value = 0xE0000000u + (mod << 16) + (uint32_t)nlen;
+    } else {
+        *value = 0xD0000000u + (mod << 16) + ordinal;
+    }
+    return 0;
+}
+
+/* Página expandida con sus fixups aplicados. */
+static int pagina_fija(const struct lx_module *m, const struct lx_reloc *r, uint32_t obj, uint32_t page,
+                       uint8_t *dst, int *err)
+{
+    int e = lx_page(m, obj, page, dst);
+
+    return e != LX_OK ? e : lx_fixups(m, obj, page, r, dst, err);
+}
+
+/* Prueba 1: los 16 fixups de hello.exe (origen 08h, importación por
+ * ordinal; listado de wdump en los Datos de partida). En cada sitio queda el
+ * valor resuelto menos la dirección siguiente al campo. */
+static void fixups_hello(void)
+{
+    static const struct { uint32_t page, off, mod, ord; } sitios[16] = {
+        { 1, 0x015C, 1, 0x011A }, { 1, 0x0177, 1, 0x011A }, { 1, 0x03B5, 1, 0x015C }, { 1, 0x041D, 1, 0xEA },
+        { 2, 0x0C7B, 1, 0x0100 }, { 2, 0x0CA5, 1, 0xFE },   { 2, 0x0CFE, 1, 0x0100 }, { 2, 0x0D12, 1, 0x011A },
+        { 2, 0x0F90, 1, 0x012B }, { 3, 0x0089, 1, 0x012B }, { 3, 0x00AD, 1, 0x0130 }, { 3, 0x02C8, 1, 0x0101 },
+        { 3, 0x0411, 1, 0xE0 },   { 3, 0x0536, 2, 0x06 },   { 3, 0x0562, 1, 0x0123 }, { 3, 0x0634, 1, 0x0130 },
+    };
+    static const uint32_t bases[2] = { 0x10000, 0x20000 };
+    struct registro_resolve reg = { 0 };
+    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_module m;
+    uint8_t crudo[LX_PAGE_SIZE], fijo[LX_PAGE_SIZE];
+    uint32_t page, i, cambiados = 0;
+    int err = -1;
+
+    CHECK_EQ(lx_open(&m, hello, hello_len), LX_OK);
+    for (page = 1; page <= 3; page++) {
+        CHECK_EQ(lx_page(&m, 1, page, crudo), LX_OK);
+        CHECK_EQ(pagina_fija(&m, &r, 1, page, fijo, &err), LX_OK);
+        CHECK_EQ(err, 0);
+        for (i = 0; i < 16; i++) {
+            uint32_t v;
+
+            if (sitios[i].page != page)
+                continue;
+            v = 0xD0000000u | sitios[i].mod << 16 | sitios[i].ord;
+            v -= 0x10000 + (page - 1) * LX_PAGE_SIZE + sitios[i].off + 4;
+            CHECK_EQ(lee32(fijo, sitios[i].off), v);
+            memcpy(crudo + sitios[i].off, fijo + sitios[i].off, 4);
+            cambiados++;
+        }
+        CHECK(memcmp(crudo, fijo, sizeof crudo) == 0);  /* nada más cambió */
+    }
+    CHECK_EQ(cambiados, 16);
+    CHECK_EQ(reg.llamadas, 16);
+    /* El objeto 2 y sus páginas implícitas no tienen fixups. */
+    CHECK_EQ(pagina_fija(&m, &r, 2, 1, fijo, &err), LX_OK);
+    CHECK_EQ(pagina_fija(&m, &r, 2, 5, fijo, &err), LX_OK);
+    CHECK_EQ(reg.llamadas, 16);
+}
+
+/* Prueba 2: un módulo enlazado en B1 y abierto con las bases de B2 da las
+ * mismas páginas que el enlazado en B2, ambos con sus fixups aplicados.
+ * wlink deja en cero el campo de los relativos internos (08h) y solo aplica
+ * de antemano los absolutos, de modo que la página cruda de B2 coincide
+ * salvo en esos sitios (decisión de implementación 6). */
+/* Bytes en que difieren dos páginas. */
+static uint32_t diferencias(const uint8_t *a, const uint8_t *b)
+{
+    uint32_t i, n = 0;
+
+    for (i = 0; i < LX_PAGE_SIZE; i++)
+        n += a[i] != b[i];
+    return n;
+}
+
+static uint32_t reubica(const uint8_t *b1, size_t l1, const uint8_t *b2, size_t l2)
+{
+    uint32_t relativos = 0;
+    struct registro_resolve reg = { 0 };
+    struct lx_module m1, m2;
+    struct lx_object o;
+    uint32_t bases2[8], obj, page;
+    uint8_t p1[LX_PAGE_SIZE], p2[LX_PAGE_SIZE], p2f[LX_PAGE_SIZE];
+    struct lx_reloc r = { bases2, resolver, &reg };
+    int err;
+
+    CHECK_EQ(lx_open(&m1, b1, l1), LX_OK);
+    CHECK_EQ(lx_open(&m2, b2, l2), LX_OK);
+    CHECK_EQ(lx_object_count(&m1), lx_object_count(&m2));
+    for (obj = 1; obj <= lx_object_count(&m2) && obj <= 8; obj++) {
+        CHECK_EQ(lx_object(&m2, obj, &o), LX_OK);
+        bases2[obj - 1] = o.base;
+    }
+    for (obj = 1; obj <= lx_object_count(&m2) && obj <= 8; obj++) {
+        CHECK_EQ(lx_object(&m2, obj, &o), LX_OK);
+        for (page = 1; page <= (o.vsize + LX_PAGE_SIZE - 1) / LX_PAGE_SIZE; page++) {
+            CHECK_EQ(pagina_fija(&m1, &r, obj, page, p1, &err), LX_OK);
+            CHECK_EQ(lx_page(&m2, obj, page, p2), LX_OK);
+            CHECK_EQ(pagina_fija(&m2, &r, obj, page, p2f, &err), LX_OK);
+            CHECK(memcmp(p1, p2f, sizeof p1) == 0);
+            relativos += diferencias(p2, p2f);
+        }
+    }
+    CHECK_EQ(reg.llamadas, 0);  /* sin importaciones */
+    return relativos;
+}
+
+static void reubicacion(void)
+{
+    struct registro_resolve reg = { 0 };
+    struct lx_module m;
+    uint8_t p1[LX_PAGE_SIZE], p2[LX_PAGE_SIZE];
+    uint32_t bases[3] = { B1, B1 + 0x10000, B1 + 0x20000 };
+    struct lx_reloc r = { bases, resolver, &reg };
+    int err;
+
+    /* En reloc solo difiere de la página cruda el relativo 08h entre
+     * objetos (offset 18h del objeto 1), que wlink deja en cero. */
+    CHECK(reubica(reloc_b1, reloc_b1_len, reloc_b2, reloc_b2_len) <= 4);
+    CHECK(reubica(reloc_b2, reloc_b2_len, reloc_b1, reloc_b1_len) <= 4);
+    CHECK_EQ(reubica(doscalls, doscalls_len, doscalls_b2, doscalls_b2_len), 0);
+    CHECK_EQ(lx_open(&m, reloc_b1, reloc_b1_len), LX_OK);
+    CHECK_EQ(lx_page(&m, 1, 1, p1), LX_OK);
+    CHECK_EQ(lee32(p1, 0x18), 0);
+    CHECK_EQ(pagina_fija(&m, &r, 1, 1, p2, &err), LX_OK);
+    CHECK_EQ(lee32(p2, 0x18), 0x20000u - (0x18 + 4));
+    memcpy(p1 + 0x18, p2 + 0x18, 4);
+    CHECK(memcmp(p1, p2, sizeof p1) == 0);
+}
+
+/* Módulo sintético: cada tipo de registro de LX §2.12. */
+#define SB1 0x00500000u
+#define SB2 0x00700000u
+
+static void fixups_sintetico(void)
+{
+    static const uint32_t bases[2] = { SB1, SB2 };
+    struct registro_resolve reg = { 0 };
+    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_module m;
+    uint8_t pag[LX_PAGE_SIZE];
+    int err = -1, i;
+
+    CHECK_EQ(lx_open(&m, sint, sint_len), LX_OK);
+    CHECK_EQ(pagina_fija(&m, &r, 1, 1, pag, &err), LX_OK);
+    CHECK_EQ(err, 0);
+    /* Interno con aditivo de 16 bits y lista de tres orígenes. */
+    CHECK_EQ(lee32(pag, 0x10), SB2 + 0x20 + 5);
+    CHECK_EQ(lee32(pag, 0x20), SB2 + 0x20 + 5);
+    CHECK_EQ(lee32(pag, 0x30), SB2 + 0x20 + 5);
+    /* 03h hacia la entrada absoluta 2, con aditivo de 32 bits. */
+    CHECK_EQ(lee32(pag, 0x40), 0xCAFE0000u + 0x10);
+    /* 03h relativo hacia la entrada 1 (objeto 1, 100h). */
+    CHECK_EQ(lee32(pag, 0x50), 0x100u - (0x50 + 4));
+    /* Ordinal de 8 bits; nombre con el bit 7 de LEN (sin el bit); ordinal de
+     * 32 bits con módulo de 16 bits. */
+    CHECK_EQ(lee32(pag, 0x60), 0xD0000000u + (1u << 16) + 0x2A);
+    CHECK_EQ(lee32(pag, 0x70), 0xE0000000u + (2u << 16) + 6);
+    CHECK_EQ(reg.largo, 6);
+    CHECK(memcmp(reg.nombre, "Nombre", 6) == 0);
+    CHECK_EQ(lee32(pag, 0x80), 0xD0000000u + (1u << 16) + 0x12345);
+    /* Relativo interno con objeto, offset y aditivo de 32 bits. */
+    CHECK_EQ(lee32(pag, 0x90), 0x1800u - 0x10 - (0x90 + 4));
+    /* Cruce de página: dos bytes en cada página. */
+    CHECK_EQ(pag[0xFFE], (SB2 + 0x100) & 0xFF);
+    CHECK_EQ(pag[0xFFF], ((SB2 + 0x100) >> 8) & 0xFF);
+    for (i = 0; i < 0x10; i++)
+        CHECK_EQ(pag[i], 0x10);  /* el resto, sin tocar */
+    CHECK_EQ(pagina_fija(&m, &r, 1, 2, pag, &err), LX_OK);
+    CHECK_EQ(pag[0], ((SB2 + 0x100) >> 16) & 0xFF);
+    CHECK_EQ(pag[1], (SB2 + 0x100) >> 24);
+    CHECK_EQ(pag[2], 0x20);
+    CHECK_EQ(pagina_fija(&m, &r, 2, 1, pag, &err), LX_OK);
+    CHECK_EQ(lee32(pag, 4), SB1 + 0x200 - (SB2 + 4 + 4));
+    CHECK_EQ(reg.llamadas, 3);
+}
+
+/* Variante del sintético con un byte cambiado; devuelve lx_fixups de la
+ * página 1 del objeto 1. */
+static int fixup_variante(size_t off, uint8_t valor, int fallar, int *err)
+{
+    static const uint32_t bases[2] = { SB1, SB2 };
+    struct registro_resolve reg = { 0 };
+    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_module m;
+    uint8_t *b = malloc(sint_len), pag[LX_PAGE_SIZE];
+    int e;
+
+    memcpy(b, sint, sint_len);
+    b[off] = valor;
+    reg.fallar = fallar;
+    e = lx_open(&m, b, sint_len);
+    if (e == LX_OK)
+        e = pagina_fija(&m, &r, 1, 1, pag, err);
+    free(b);
+    return e;
+}
+
+/* Prueba 4, parte de R3: fixups rechazados. */
+static void rechazos_fixup(void)
+{
+    struct lx_module m;
+    static const uint32_t bases[2] = { 0x10000, 0x20000 };
+    struct registro_resolve reg = { 0 };
+    struct lx_reloc r = { bases, resolver, &reg };
+    uint8_t *b = copia_hello(), pag[LX_PAGE_SIZE];
+    size_t primero = HDR + 0x136;  /* FIXUP RECORD TABLE OFF de hello.exe */
+    int err;
+
+    /* Sobre hello.exe: origen 05h y fixup encadenado. */
+    b[primero] = 0x05;
+    CHECK_EQ(lx_open(&m, b, hello_len), LX_OK);
+    CHECK_EQ(pagina_fija(&m, &r, 1, 1, pag, &err), LX_E_UNSUPPORTED);
+    memcpy(b, hello, hello_len);
+    b[primero + 1] |= 0x08;
+    CHECK_EQ(lx_open(&m, b, hello_len), LX_OK);
+    CHECK_EQ(pagina_fija(&m, &r, 1, 1, pag, &err), LX_E_UNSUPPORTED);
+    free(b);
+
+    /* Sobre el sintético. */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x02, 0, &err), LX_E_UNSUPPORTED);         /* selector */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x03, 0, &err), LX_E_UNSUPPORTED);         /* 16:16 */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x06, 0, &err), LX_E_UNSUPPORTED);         /* 16:32 */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x07 | 0x10, 0, &err), LX_E_UNSUPPORTED);  /* alias */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x47, 0, &err), LX_E_CORRUPT);             /* bit sin definir */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 3, 0, &err), LX_E_UNSUPPORTED);          /* 03h a entrada 16 bits */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 4, 0, &err), LX_E_UNSUPPORTED);          /* 03h a forwarder */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 5, 0, &err), LX_E_CORRUPT);              /* 03h a entrada sin uso */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 99, 0, &err), LX_E_CORRUPT);             /* 03h fuera de la tabla */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA + 3, 3, 0, &err), LX_E_CORRUPT);            /* objeto inexistente */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 4, 3, 0, &err), LX_E_CORRUPT);             /* módulo inexistente */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 4, 0, 0, &err), LX_E_CORRUPT);             /* módulo 0 */
+    CHECK_EQ(fixup_variante(SIN_R_NOMBRE + 5, 0x40, 0, &err), LX_E_CORRUPT);        /* nombre fuera de la tabla */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 2, 0x00, 0, &err), LX_OK);                 /* origen 0 */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 2, 0xFC, 0, &err), LX_OK);                 /* -4 + 1 byte de alto: */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 3, 0x10, 0, &err), LX_E_CORRUPT);          /* 10FCh: fuera de la página */
+    err = 0;
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x27, 42, &err), LX_E_RESOLVE);            /* resolve falla */
+    CHECK_EQ(err, 42);
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 7) {
-        printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe reloc_b1.dll reloc_b2.dll doscalls_b2.dll\n");
+    if (argc != 8) {
+        printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe reloc_b1.dll reloc_b2.dll doscalls_b2.dll "
+               "sintetico.dll\n");
         return 2;
     }
     hello = cargar(argv[1], &hello_len);
@@ -338,6 +603,7 @@ int main(int argc, char **argv)
     reloc_b1 = cargar(argv[4], &reloc_b1_len);
     reloc_b2 = cargar(argv[5], &reloc_b2_len);
     doscalls_b2 = cargar(argv[6], &doscalls_b2_len);
+    sint = cargar(argv[7], &sint_len);
 
     PRUEBA(abre_hello);
     PRUEBA(abre_doscalls);
@@ -346,5 +612,9 @@ int main(int argc, char **argv)
     PRUEBA(paginas_iteradas);
     PRUEBA(rechazos_pagina);
     PRUEBA(enlace_dll);
+    PRUEBA(fixups_hello);
+    PRUEBA(reubicacion);
+    PRUEBA(fixups_sintetico);
+    PRUEBA(rechazos_fixup);
     return PRUEBA_FIN();
 }

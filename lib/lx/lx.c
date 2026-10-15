@@ -572,3 +572,247 @@ int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page, uint8_t dst[
     }
     return LX_E_CORRUPT;
 }
+
+/* --- Entradas (LX §2.8) ---------------------------------------------------- */
+
+/* Busca la entrada ordinal recorriendo los bundles ya validados. */
+static int buscar_entrada(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e)
+{
+    size_t p = m->entry_tbl;
+    uint32_t primero = 1;
+
+    if (ordinal == 0 || m->entry_tbl == 0)
+        return LX_E_RANGE;
+    while (p < m->entry_end) {
+        uint32_t n = rd8(m, p), tipo, i;
+        size_t q;
+
+        if (n == 0)
+            break;
+        tipo = rd8(m, p + 1) & (uint32_t)~B_PARAM_INFO;
+        if (ordinal >= primero + n) {
+            primero += n;
+            p += tam_bundle(tipo, n);
+            continue;
+        }
+        i = ordinal - primero;
+        switch (tipo) {
+        case B_UNUSED:
+            return LX_E_RANGE;
+        case B_32:
+            q = p + 4 + (size_t)5 * i;
+            e->type = LX_ENTRY_32;
+            e->obj = rd16(m, p + 2);
+            e->flags = rd8(m, q);
+            e->off = rd32(m, q + 1);
+            e->mod = e->value = 0;
+            return LX_OK;
+        case B_FWD:
+            q = p + 4 + (size_t)7 * i;
+            e->type = LX_ENTRY_FWD;
+            e->flags = rd8(m, q);
+            e->mod = rd16(m, q + 1);
+            e->value = rd32(m, q + 3);
+            e->obj = e->off = 0;
+            return LX_OK;
+        }
+        return LX_E_UNSUPPORTED;  /* 16 bits y call gate (S6a-1) */
+    }
+    return LX_E_RANGE;
+}
+
+/* --- Fixups (LX §2.11, §2.12) ---------------------------------------------- */
+
+/* SRC (LX §2.12). */
+#define S_TYPE_MASK 0x0Fu
+#define S_OFF32 0x07u
+#define S_REL32 0x08u
+#define S_ALIAS 0x10u
+#define S_LIST 0x20u
+/* FLAGS de destino (LX §2.12). */
+#define T_TYPE_MASK 0x03u
+#define T_INTERNAL 0x00u
+#define T_ORDINAL 0x01u
+#define T_NAME 0x02u
+#define T_ENTRY 0x03u
+#define T_ADDITIVE 0x04u
+#define T_CHAINED 0x08u
+#define T_OFF32 0x10u
+#define T_ADD32 0x20u
+#define T_OBJ16 0x40u
+#define T_ORD8 0x80u
+#define NAME_LEN_MASK 0x7Fu  /* bit 7 de LEN: Overload bit (LX §2.14) */
+
+/* Cursor de lectura dentro de los registros de una página. */
+struct cursor {
+    const struct lx_module *m;
+    size_t p, fin;
+};
+
+static int leer(struct cursor *c, unsigned bytes, uint32_t *v)
+{
+    if (c->fin - c->p < bytes)
+        return LX_E_CORRUPT;
+    *v = bytes == 1 ? rd8(c->m, c->p) : bytes == 2 ? rd16(c->m, c->p) : rd32(c->m, c->p);
+    c->p += bytes;
+    return LX_OK;
+}
+
+/* Escribe v en el sitio off (con signo, relativo a la página): solo los
+ * bytes que caen dentro de dst (LX §2.12, fixups que cruzan páginas). */
+static int escribir(uint8_t *dst, int32_t off, uint32_t v)
+{
+    int i;
+
+    if (off <= -4 || off >= (int32_t)LX_PAGE_SIZE)
+        return LX_E_CORRUPT;
+    for (i = 0; i < 4; i++) {
+        int32_t d = off + i;
+
+        if (d >= 0 && d < (int32_t)LX_PAGE_SIZE)
+            dst[d] = (uint8_t)(v >> (8 * i));
+    }
+    return LX_OK;
+}
+
+/* Nombre de la tabla de procedimientos importados en off (LX §2.14). */
+static int nombre_importado(const struct lx_module *m, uint32_t off, const char **nombre, size_t *largo)
+{
+    size_t p, l;
+
+    if (m->impproc == 0 || off >= m->impproc_end - m->impproc)
+        return LX_E_CORRUPT;
+    p = m->impproc + off;
+    l = rd8(m, p) & NAME_LEN_MASK;
+    if (m->impproc_end - p - 1 < l)
+        return LX_E_CORRUPT;
+    *nombre = (const char *)m->img + p + 1;
+    *largo = l;
+    return LX_OK;
+}
+
+/* Valor de destino de un registro (sin el aditivo). */
+static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, uint32_t *valor, int *resolve_err)
+{
+    const struct lx_module *m = c->m;
+    unsigned ancho_obj = flags & T_OBJ16 ? 2 : 1, ancho_off = flags & T_OFF32 ? 4 : 2;
+    uint32_t obj, off, mod, ord;
+    const char *nombre;
+    size_t largo;
+    struct lx_entry ent;
+    int e, err;
+
+    switch (flags & T_TYPE_MASK) {
+    case T_INTERNAL:
+        if ((e = leer(c, ancho_obj, &obj)) != LX_OK || (e = leer(c, ancho_off, &off)) != LX_OK)
+            return e;
+        if (obj == 0 || obj > m->nobjs)
+            return LX_E_CORRUPT;
+        *valor = r->bases[obj - 1] + off;
+        return LX_OK;
+    case T_ORDINAL:
+        if ((e = leer(c, ancho_obj, &mod)) != LX_OK ||
+            (e = leer(c, flags & T_ORD8 ? 1 : ancho_off, &ord)) != LX_OK)
+            return e;
+        if (mod == 0 || mod > m->nimports)
+            return LX_E_CORRUPT;
+        err = r->resolve(r->arg, mod, 0, 0, ord, valor);
+        break;
+    case T_NAME:
+        if ((e = leer(c, ancho_obj, &mod)) != LX_OK || (e = leer(c, ancho_off, &off)) != LX_OK)
+            return e;
+        if (mod == 0 || mod > m->nimports)
+            return LX_E_CORRUPT;
+        if ((e = nombre_importado(m, off, &nombre, &largo)) != LX_OK)
+            return e;
+        err = r->resolve(r->arg, mod, nombre, largo, 0, valor);
+        break;
+    default: /* T_ENTRY */
+        if ((e = leer(c, ancho_obj, &ord)) != LX_OK)
+            return e;
+        e = buscar_entrada(m, ord, &ent);
+        if (e == LX_E_RANGE)
+            return LX_E_CORRUPT;
+        if (e != LX_OK)
+            return e;
+        if (ent.type != LX_ENTRY_32)
+            return LX_E_UNSUPPORTED;  /* forwarder: S6b */
+        /* Objeto 0: valor absoluto (LX §2.8.4). */
+        *valor = ent.obj == 0 ? ent.off : r->bases[ent.obj - 1] + ent.off;
+        return LX_OK;
+    }
+    if (err != 0) {
+        *resolve_err = err;
+        return LX_E_RESOLVE;
+    }
+    return LX_OK;
+}
+
+int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const struct lx_reloc *r,
+              uint8_t dst[LX_PAGE_SIZE], int *resolve_err)
+{
+    struct pagina pg;
+    struct cursor c;
+    uint32_t base_pagina;
+    size_t ent;
+    int e;
+
+    *resolve_err = 0;
+    if ((e = buscar_pagina(m, obj, page, &pg)) != LX_OK)
+        return e;
+    if (!pg.existe || pg.implicita || m->fixpage_tbl == 0)
+        return LX_OK;
+    ent = m->fixpage_tbl + (size_t)(pg.logica - 1) * 4;
+    c.m = m;
+    c.p = m->fixrec_tbl + rd32(m, ent);
+    c.fin = m->fixrec_tbl + rd32(m, ent + 4);
+    /* Dirección real del inicio de la página, para los relativos. */
+    base_pagina = r->bases[obj - 1] + (page - 1) * LX_PAGE_SIZE;
+
+    while (c.p < c.fin) {
+        uint32_t src, flags, n, off = 0, valor = 0, aditivo = 0, i;
+        size_t lista = 0;
+
+        if ((e = leer(&c, 1, &src)) != LX_OK || (e = leer(&c, 1, &flags)) != LX_OK)
+            return e;
+        if ((src & (uint32_t)~(S_TYPE_MASK | S_ALIAS | S_LIST)) != 0)
+            return LX_E_CORRUPT;
+        if ((src & S_TYPE_MASK) != S_OFF32 && (src & S_TYPE_MASK) != S_REL32)
+            return LX_E_UNSUPPORTED;  /* 16 bits y 16:16/16:32 (D-02) */
+        if ((src & S_ALIAS) != 0 || (flags & T_CHAINED) != 0)
+            return LX_E_UNSUPPORTED;
+        if (src & S_LIST) {
+            if ((e = leer(&c, 1, &n)) != LX_OK)
+                return e;
+        } else {
+            n = 1;
+            if ((e = leer(&c, 2, &off)) != LX_OK)
+                return e;
+        }
+        if ((e = destino(&c, flags, r, &valor, resolve_err)) != LX_OK)
+            return e;
+        if ((flags & T_ADDITIVE) && (e = leer(&c, flags & T_ADD32 ? 4 : 2, &aditivo)) != LX_OK)
+            return e;
+        if (src & S_LIST) {
+            lista = c.p;
+            if (c.fin - c.p < (size_t)2 * n)
+                return LX_E_CORRUPT;
+            c.p += (size_t)2 * n;
+        }
+        valor += aditivo;
+        for (i = 0; i < n; i++) {
+            int32_t sitio;
+            uint32_t v = valor;
+
+            if (src & S_LIST)
+                off = rd16(m, lista + (size_t)2 * i);
+            /* Con signo de 16 bits (LX §2.12). */
+            sitio = off >= 0x8000u ? (int32_t)off - 0x10000 : (int32_t)off;
+            if ((src & S_TYPE_MASK) == S_REL32)
+                v -= base_pagina + (uint32_t)sitio + 4;
+            if ((e = escribir(dst, sitio, v)) != LX_OK)
+                return e;
+        }
+    }
+    return LX_OK;
+}
