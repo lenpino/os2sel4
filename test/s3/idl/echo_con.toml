@@ -1,0 +1,20 @@
+# Servicio de eco del servidor de consola (Spec S3, "Servidores de eco").
+
+[service]
+name = "echo_con"
+id = 251
+server = "console"
+
+[[op]]
+name = "ping"
+id = 1
+reply = true
+in = [
+  { name = "x", type = "u32" },
+]
+out = [
+  { name = "echo", type = "u32" },
+  { name = "kind", type = "u32" },
+  { name = "pid",  type = "u32" },
+  { name = "tid",  type = "u32" },
+]

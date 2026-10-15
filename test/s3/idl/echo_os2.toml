@@ -1,0 +1,36 @@
+# Servicio de eco del servidor OS/2 (Spec S3, "Servidores de eco").
+
+[service]
+name = "echo_os2"
+id = 252
+server = "os2"
+
+[[op]]
+name = "ping"
+id = 1
+reply = true
+in = [
+  { name = "x", type = "u32" },
+]
+out = [
+  { name = "echo", type = "u32" },
+  { name = "kind", type = "u32" },
+  { name = "pid",  type = "u32" },
+  { name = "tid",  type = "u32" },
+]
+
+# Repite n veces el ciclo de vida de una tarea de tipo kind (ver la spec).
+[[op]]
+name = "cycle"
+id = 2
+reply = true
+in = [
+  { name = "n",    type = "u32" },
+  { name = "kind", type = "u32" },
+]
+out = [
+  { name = "done",        type = "u32" },
+  { name = "first_error", type = "u32" },
+  { name = "leak_lo",     type = "u32" },
+  { name = "leak_hi",     type = "u32" },
+]

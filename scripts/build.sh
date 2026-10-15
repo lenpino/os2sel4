@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Compila seL4 y la root task para una configuración (Spec S1, R3). Antes
 # ejecuta stubgen (Spec S2, R8).
-# Uso: scripts/build.sh A|B
+# Uso: scripts/build.sh A|B [s3]
+#   sin imagen  humo de S1; código generado en out/gen/; imágenes en out/<config>/
+#   s3          root task de S3 con los servidores de eco de test/s3/ (Spec S3,
+#               R9); código generado en out/gen-s3/; imágenes en out/<config>-s3/
 # Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
-# Deja las imágenes en out/<config>/ (B incluye además os2sel4.iso).
+# B incluye además os2sel4.iso.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -11,19 +14,32 @@ container_exec "$0" "$@"
 
 CONFIG=${1:-}
 check_config "$CONFIG"
+IMAGE=${2:-s1}
+case "$IMAGE" in
+    s1) SUFFIX=""; GEN="$ROOT/out/gen" ;;
+    s3) SUFFIX="-s3"; GEN="$ROOT/out/gen-s3" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3 u omítala)" ;;
+esac
 
-BUILD_DIR="$ROOT/out/build-$CONFIG"
-OUT_DIR="$ROOT/out/$CONFIG"
+BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
+OUT_DIR="$ROOT/out/$CONFIG$SUFFIX"
 
 rm -rf "$BUILD_DIR" "$OUT_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
-# Código generado desde idl/ y api/ (S2, R8), antes de compilar.
+# Código generado desde idl/ y api/ (S2, R8), antes de compilar. La imagen S3
+# agrega la IDL de los servicios de eco y usa test/s3/servers.toml (S3, R9).
 "$ROOT/scripts/stubgen.sh"
+if [ "$IMAGE" = s3 ]; then
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s3/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/s3/servers.toml" --out "$GEN"
+fi
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \
     -DCMAKE_TOOLCHAIN_FILE="$ROOT/kernel/seL4/gcc.cmake" \
     -DCROSS_COMPILER_PREFIX= \
+    -DOS2SEL4_IMAGE="$IMAGE" \
+    -DOS2SEL4_GEN="$GEN" \
     -C "$ROOT/configs/$CONFIG.cmake"
 ninja -C "$BUILD_DIR"
 
@@ -65,5 +81,5 @@ GRUB
     [ -f "$OUT_DIR/os2sel4.iso" ] || die "grub-mkrescue no produjo out/B/os2sel4.iso"
 fi
 
-echo "Imágenes de $CONFIG en out/$CONFIG/:"
+echo "Imágenes de $CONFIG ($IMAGE) en out/$CONFIG$SUFFIX/:"
 ls -l "$OUT_DIR"

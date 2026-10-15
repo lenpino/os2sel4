@@ -1,0 +1,60 @@
+# Servicio de eco del servidor de memoria (Spec S3, "Servidores de eco").
+# La salida de ping se llama echo porque la IDL no admite nombres repetidos
+# entre in y out.
+
+[service]
+name = "echo_mem"
+id = 250
+server = "memory"
+
+# Devuelve x y el llamador según el badge; registra su kind por (pid, tid).
+[[op]]
+name = "ping"
+id = 1
+reply = true
+in = [
+  { name = "x", type = "u32" },
+]
+out = [
+  { name = "echo", type = "u32" },
+  { name = "kind", type = "u32" },
+  { name = "pid",  type = "u32" },
+  { name = "tid",  type = "u32" },
+]
+
+# Pool de Untyped recibido según la página de arranque.
+[[op]]
+name = "pool"
+id = 2
+reply = true
+out = [
+  { name = "count",    type = "u32" },
+  { name = "bytes_lo", type = "u32" },
+  { name = "bytes_hi", type = "u32" },
+]
+
+# Último kind registrado por ping para (pid, tid); 0 si no hubo ping.
+[[op]]
+name = "seen"
+id = 3
+reply = true
+in = [
+  { name = "pid", type = "u32" },
+  { name = "tid", type = "u32" },
+]
+out = [
+  { name = "kind", type = "u32" },
+]
+
+# 1 si la ranura de la EPT o de la VSpace del proceso tiene una cap.
+[[op]]
+name = "task_caps"
+id = 4
+reply = true
+in = [
+  { name = "pid", type = "u32" },
+]
+out = [
+  { name = "ept",    type = "u32" },
+  { name = "vspace", type = "u32" },
+]
