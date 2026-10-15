@@ -311,3 +311,8 @@ Tomadas durante la implementación de S6a-1:
    origen distinto de 07h y 08h da `LX_E_UNSUPPORTED`; un bit de SRC sin
    definir (40h, 80h) da `LX_E_CORRUPT`, igual que un sitio que no toca la
    página (offset ≤ −4 o ≥ 4096).
+10. **`lx_import_proc` (agregada a la interfaz):** para que `lxdump` muestre
+    aparte el bit 7 de `LEN` (decisión 2), `lx.h` agrega
+    `lx_import_proc(m, off, &name, &len, &overload)`, que devuelve el nombre
+    del procedimiento importado en el offset `off` de su tabla, sin el bit, e
+    informa el bit en `overload`. No cambia ninguna otra función.

@@ -816,3 +816,82 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
     }
     return LX_OK;
 }
+
+/* --- Entradas, nombres e importaciones (LX §2.7, §2.8, §2.13, §2.14) ------- */
+
+int lx_entry(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e)
+{
+    return buscar_entrada(m, ordinal, e);
+}
+
+/* Busca name en una tabla de nombres (LX §2.7) ya validada; con saltar, se
+ * omite la primera entrada (el nombre del módulo). */
+static int buscar_nombre(const struct lx_module *m, size_t p, size_t fin, int saltar, const char *name, size_t len,
+                         uint32_t *ordinal)
+{
+    while (p < fin) {
+        size_t l = rd8(m, p), i;
+
+        if (l == 0)
+            break;
+        if (!saltar && l == len) {
+            for (i = 0; i < l && m->img[p + 1 + i] == (uint8_t)name[i]; i++)
+                ;
+            if (i == l) {  /* byte a byte: distingue mayúsculas (LX §2.7) */
+                *ordinal = rd16(m, p + 1 + l);
+                return LX_OK;
+            }
+        }
+        saltar = 0;
+        p += 1 + l + 2;
+    }
+    return LX_E_RANGE;
+}
+
+int lx_export_by_name(const struct lx_module *m, const char *name, size_t len, uint32_t *ordinal)
+{
+    if (m->resname != 0 && buscar_nombre(m, m->resname, m->resname_end, 1, name, len, ordinal) == LX_OK)
+        return LX_OK;
+    if (m->nonres != 0 && buscar_nombre(m, m->nonres, m->nonres_end, 0, name, len, ordinal) == LX_OK)
+        return LX_OK;
+    return LX_E_RANGE;
+}
+
+int lx_module_name(const struct lx_module *m, const char **name, size_t *len)
+{
+    if (m->resname == 0 || rd8(m, m->resname) == 0)
+        return LX_E_RANGE;
+    *len = rd8(m, m->resname);
+    *name = (const char *)m->img + m->resname + 1;
+    return LX_OK;
+}
+
+uint32_t lx_import_count(const struct lx_module *m)
+{
+    return m->nimports;
+}
+
+int lx_import_module(const struct lx_module *m, uint32_t idx, const char **name, size_t *len)
+{
+    size_t p = m->impmod;
+    uint32_t i;
+
+    if (idx == 0 || idx > m->nimports)
+        return LX_E_RANGE;
+    for (i = 1; i < idx; i++)
+        p += (size_t)1 + rd8(m, p);
+    *len = rd8(m, p);  /* LEN completo (LX §2.13) */
+    *name = (const char *)m->img + p + 1;
+    return LX_OK;
+}
+
+int lx_import_proc(const struct lx_module *m, uint32_t off, const char **name, size_t *len, int *overload)
+{
+    int e = nombre_importado(m, off, name, len);
+
+    if (e == LX_E_CORRUPT)
+        return LX_E_RANGE;
+    if (e == LX_OK)
+        *overload = (rd8(m, m->impproc + off) & ~NAME_LEN_MASK) != 0;
+    return e;
+}

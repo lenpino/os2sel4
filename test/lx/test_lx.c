@@ -590,6 +590,133 @@ static void rechazos_fixup(void)
     CHECK_EQ(err, 42);
 }
 
+/* --- R4: entradas, nombres e importaciones ------------------------------------ */
+
+/* Verdadero si (p, n) es la cadena s. */
+static int es(const char *p, size_t n, const char *s)
+{
+    return n == strlen(s) && memcmp(p, s, n) == 0;
+}
+
+static void nombres_hello(void)
+{
+    struct lx_module m;
+    struct lx_entry e;
+    const char *n;
+    size_t l;
+    uint32_t ord;
+
+    CHECK_EQ(lx_open(&m, hello, hello_len), LX_OK);
+    CHECK_EQ(lx_module_name(&m, &n, &l), LX_OK);
+    CHECK(es(n, l, "HELLO.EXE"));
+    CHECK_EQ(lx_import_count(&m), 2);
+    CHECK_EQ(lx_import_module(&m, 1, &n, &l), LX_OK);
+    CHECK(es(n, l, "DOSCALLS"));
+    CHECK_EQ(lx_import_module(&m, 2, &n, &l), LX_OK);
+    CHECK(es(n, l, "NLS"));
+    CHECK_EQ(lx_import_module(&m, 0, &n, &l), LX_E_RANGE);
+    CHECK_EQ(lx_import_module(&m, 3, &n, &l), LX_E_RANGE);
+    CHECK_EQ(lx_entry(&m, 1, &e), LX_E_RANGE);  /* tabla de entradas vacía */
+    CHECK_EQ(lx_export_by_name(&m, "HELLO.EXE", 9, &ord), LX_E_RANGE);
+}
+
+/* DOSCALLS de prueba: diez entradas de 32 bits en el objeto 1, separadas por
+ * bundles sin uso (listado de wdump). */
+static void entradas_doscalls(void)
+{
+    static const struct { uint32_t ord, off; } esperadas[] = {
+        { 0xE0, 0x00 }, { 0xEA, 0x0D }, { 0xFE, 0x1A }, { 0x100, 0x27 }, { 0x101, 0x34 },
+        { 0x11A, 0x41 }, { 0x123, 0x4E }, { 0x12B, 0x5B }, { 0x130, 0x68 },
+    };
+    struct lx_module m;
+    struct lx_entry e;
+    const char *n;
+    size_t l;
+    uint32_t i, ord, total = 0;
+
+    CHECK_EQ(lx_open(&m, doscalls, doscalls_len), LX_OK);
+    CHECK_EQ(lx_module_name(&m, &n, &l), LX_OK);
+    CHECK(es(n, l, "DOSCALLS.DLL"));
+    CHECK_EQ(lx_import_count(&m), 0);
+    for (i = 0; i < sizeof esperadas / sizeof esperadas[0]; i++) {
+        CHECK_EQ(lx_entry(&m, esperadas[i].ord, &e), LX_OK);
+        CHECK_EQ(e.type, LX_ENTRY_32);
+        CHECK_EQ(e.obj, 1);
+        CHECK_EQ(e.off, esperadas[i].off);
+        CHECK_EQ(e.flags & 0x01, 0x01);  /* exportada (LX §2.8.4) */
+    }
+    for (ord = 1; ord < 0x400; ord++)
+        total += lx_entry(&m, ord, &e) == LX_OK;
+    CHECK_EQ(total, 10);
+    CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
+    CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
+    CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);
+}
+
+static void entradas_sintetico(void)
+{
+    struct lx_module m;
+    struct lx_entry e;
+    const char *n;
+    size_t l;
+    uint32_t ord = 0;
+    int sobrecarga = -1;
+    uint8_t *b;
+
+    CHECK_EQ(lx_open(&m, sint, sint_len), LX_OK);
+    CHECK_EQ(lx_module_name(&m, &n, &l), LX_OK);
+    CHECK(es(n, l, "SINTETICO"));
+
+    CHECK_EQ(lx_entry(&m, 1, &e), LX_OK);
+    CHECK(e.type == LX_ENTRY_32 && e.obj == 1 && e.off == 0x100 && e.flags == 0x01);
+    CHECK_EQ(lx_entry(&m, 2, &e), LX_OK);  /* absoluta (LX §2.8.4) */
+    CHECK(e.type == LX_ENTRY_32 && e.obj == 0 && e.off == 0xCAFE0000u);
+    CHECK_EQ(lx_entry(&m, 3, &e), LX_E_UNSUPPORTED);  /* 16 bits */
+    CHECK_EQ(lx_entry(&m, 4, &e), LX_OK);
+    CHECK(e.type == LX_ENTRY_FWD && e.flags == LX_FWD_BY_ORDINAL && e.mod == 1 && e.value == 77);
+    CHECK_EQ(lx_entry(&m, 5, &e), LX_E_RANGE);  /* sin uso */
+    CHECK_EQ(lx_entry(&m, 6, &e), LX_OK);       /* bundle con 80h */
+    CHECK(e.type == LX_ENTRY_32 && e.obj == 2 && e.off == 0x10);
+    CHECK_EQ(lx_entry(&m, 7, &e), LX_OK);
+    CHECK(e.type == LX_ENTRY_FWD && e.flags == 0 && e.mod == 2 && e.value == 1);
+    CHECK_EQ(lx_entry(&m, 8, &e), LX_E_RANGE);
+
+    /* Residentes (salvo el primero) y luego no residentes; byte a byte. */
+    CHECK_EQ(lx_export_by_name(&m, "Exportada", 9, &ord), LX_OK);
+    CHECK_EQ(ord, 1);
+    CHECK_EQ(lx_export_by_name(&m, "Absoluta", 8, &ord), LX_OK);
+    CHECK_EQ(ord, 2);
+    CHECK_EQ(lx_export_by_name(&m, "NoResidente", 11, &ord), LX_OK);
+    CHECK_EQ(ord, 6);
+    CHECK_EQ(lx_export_by_name(&m, "exportada", 9, &ord), LX_OK);
+    CHECK_EQ(ord, 7);
+    CHECK_EQ(lx_export_by_name(&m, "EXPORTADA", 9, &ord), LX_E_RANGE);
+    CHECK_EQ(lx_export_by_name(&m, "Exportad", 8, &ord), LX_E_RANGE);
+    CHECK_EQ(lx_export_by_name(&m, "SINTETICO", 9, &ord), LX_E_RANGE);
+
+    CHECK_EQ(lx_import_count(&m), 2);
+    CHECK_EQ(lx_import_module(&m, 2, &n, &l), LX_OK);
+    CHECK(es(n, l, "MODB"));
+    CHECK_EQ(lx_import_proc(&m, 1, &n, &l, &sobrecarga), LX_OK);
+    CHECK(es(n, l, "Nombre"));
+    CHECK_EQ(sobrecarga, 1);
+    CHECK_EQ(lx_import_proc(&m, 0, &n, &l, &sobrecarga), LX_OK);  /* entrada nula */
+    CHECK_EQ(l, 0);
+    CHECK_EQ(sobrecarga, 0);
+    CHECK_EQ(lx_import_proc(&m, 100, &n, &l, &sobrecarga), LX_E_RANGE);
+
+    /* Prueba 4, parte de R4: tipo de bundle inexistente y objeto fuera de
+     * rango en un bundle de 32 bits. */
+    b = malloc(sint_len);
+    memcpy(b, sint, sint_len);
+    b[SIN_O_ENT + 1] = 0x05;
+    CHECK_EQ(lx_open(&m, b, sint_len), LX_E_CORRUPT);
+    memcpy(b, sint, sint_len);
+    b[SIN_O_ENT + 2] = 3;
+    CHECK_EQ(lx_open(&m, b, sint_len), LX_E_CORRUPT);
+    free(b);
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 8) {
@@ -616,5 +743,8 @@ int main(int argc, char **argv)
     PRUEBA(reubicacion);
     PRUEBA(fixups_sintetico);
     PRUEBA(rechazos_fixup);
+    PRUEBA(nombres_hello);
+    PRUEBA(entradas_doscalls);
+    PRUEBA(entradas_sintetico);
     return PRUEBA_FIN();
 }

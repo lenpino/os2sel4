@@ -136,4 +136,9 @@ uint32_t lx_import_count(const struct lx_module *m);
 int lx_import_module(const struct lx_module *m, uint32_t idx,
                      const char **name, size_t *len);
 
+/* Nombre de procedimiento importado en el offset off de su tabla (LX §2.14),
+ * sin el bit 7 de LEN; *overload informa ese bit, cuya información de tipos
+ * no se interpreta. Para lxdump (S6a, decisión de implementación 10). */
+int lx_import_proc(const struct lx_module *m, uint32_t off, const char **name, size_t *len, int *overload);
+
 #endif
