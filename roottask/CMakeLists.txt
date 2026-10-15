@@ -1,16 +1,34 @@
-# Root task de humo de S1 (R4, R5). Se completa en S3 (D-12).
+# Root task (D-09, D-12): humo de S1 y gestor de tareas de S3.
 
 file(STRINGS "${KERNEL_PATH}/VERSION" OS2SEL4_KERNEL_VERSION LIMIT_COUNT 1)
 
-add_executable(roottask main.c runtime.c cpio.c elf.c)
+add_executable(
+    roottask
+    main.c
+    alloc.c
+    cpio.c
+    elf.c
+    servicio.c
+    tareas.c
+    ${OS2SEL4_GEN}/roottask/gen_boot_table.c
+    ${OS2SEL4_GEN}/servers/root/gen_task_demux.c
+)
 if(KernelVTX)
     target_sources(roottask PRIVATE vtx_probe.c)
 endif()
+target_include_directories(roottask PRIVATE ${OS2SEL4_GEN}/include ${OS2SEL4_GEN}/roottask ${OS2SEL4_GEN}/servers/root)
 target_compile_options(roottask PRIVATE -Wall -Wextra -Werror)
 os2sel4_freestanding(roottask)
 target_compile_definitions(
     roottask
     PRIVATE OS2SEL4_CONFIG="${OS2SEL4_CONFIG}" OS2SEL4_KERNEL_VERSION="${OS2SEL4_KERNEL_VERSION}"
 )
-target_link_libraries(roottask sel4runtime sel4 sel4_autoconf)
+if(OS2SEL4_IMAGE STREQUAL "s3")
+    target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
+    set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
+    target_sources(roottask PRIVATE ${OS2SEL4_CPIO_OBJECT})
+    add_dependencies(roottask s3_archive)
+endif()
+target_link_libraries(roottask os2sel4_transport sel4runtime sel4 sel4_autoconf)
+os2sel4_link_rt(roottask)
 DeclareRootserver(roottask)

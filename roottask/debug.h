@@ -1,10 +1,10 @@
 /*
- * Salida de depuración por seL4_DebugPutChar, sin libc.
+ * Salida de depuración de la root task (lib/boot/rt.c, seL4_DebugPutChar).
  */
 
 #pragma once
 
-#include <sel4/sel4.h>
+#include "os2sel4_boot.h"
 
-void put_str(const char *s);
-void put_dec(seL4_Word n);
+#define put_str os2sel4_puts
+#define put_dec os2sel4_put_dec
