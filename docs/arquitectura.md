@@ -62,6 +62,6 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Componente | Estado |
 | --- | --- |
 | Entorno de build, seL4 en Fusion y QEMU, root task de humo con sonda VT-x, `hello.exe` | Implementado (S1) |
-| `stubgen`, DOSCALLS de prueba | Implementado (S2); enmienda S3 pendiente |
-| Root task completa con servidores de eco | Spec S3 lista |
+| `stubgen`, DOSCALLS de prueba | Implementado (S2, con la enmienda S3) |
+| Root task completa, transporte básico y bucle de servidor, probados con servidores de eco | Implementado (S3) |
 | Monitor, memoria, servidor OS/2, consola | Specs S4 a S7 pendientes |
