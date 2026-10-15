@@ -1,7 +1,7 @@
 /*
- * Pruebas de gen_cspace.h y gen_boot_table.c (Spec S2, enmienda S3, E3 a E5):
- * ranuras de la tabla E4 con los límites por omisión de idl/servers.toml y
- * contenido de la tabla de arranque.
+ * Pruebas de gen_cspace.h y gen_boot_table.c (Spec S2, enmienda S3, E3 a E5;
+ * enmienda S5): ranuras de la tabla E4 con los límites por omisión de
+ * idl/servers.toml y contenido de la tabla de arranque.
  */
 
 #include <string.h>
@@ -55,6 +55,23 @@ static void ranuras_de_memoria(void)
     CHECK(GEN_SLOT_POOL(GEN_POOL_MAX - 1) < GEN_CNODE_SLOTS);
 }
 
+/* Enmienda S5 (D-82, D-83). */
+static void enmienda_s5(void)
+{
+    CHECK_EQ(GEN_CNODE_BITS_MEMORY, 18);
+    CHECK_EQ(GEN_CNODE_BITS_CONSOLE, 12);
+    CHECK_EQ(GEN_CNODE_BITS_OS2, 12);
+    CHECK_EQ(GEN_LOAD_WINDOW_BITS, 28);
+    CHECK_EQ(GEN_SLOT_PERSONALITY_VSPACE, 6);
+    CHECK_EQ(GEN_SERVER_PERSONALITY, GEN_SERVER_OS2);
+    CHECK_EQ(gen_boot_servers[0].cnode_bits, 18);
+    CHECK_EQ(gen_boot_servers[0].untyped_bits, 24);
+    CHECK_EQ(gen_boot_servers[1].cnode_bits, 12);
+    CHECK_EQ(gen_boot_servers[1].untyped_bits, GEN_TASK_UNTYPED_BITS);
+    CHECK_EQ(gen_boot_servers[2].cnode_bits, 12);
+    CHECK_EQ(gen_boot_servers[2].untyped_bits, GEN_TASK_UNTYPED_BITS);
+}
+
 static void servidores_y_tipos(void)
 {
     struct gen_caller c = { GEN_KIND_NATIVE, 1, 2 };
@@ -101,6 +118,7 @@ int main(void)
     PRUEBA(ranuras_fijas);
     PRUEBA(ranuras_por_hilo);
     PRUEBA(ranuras_de_memoria);
+    PRUEBA(enmienda_s5);
     PRUEBA(servidores_y_tipos);
     PRUEBA(tabla_de_arranque);
     return PRUEBA_FIN();

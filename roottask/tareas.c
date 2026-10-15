@@ -230,6 +230,16 @@ struct servidor *servidor_por_id(uint32_t id)
     return NULL;
 }
 
+seL4_Error copiar_vspace_personalidad(void)
+{
+    struct servidor *mem = servidor_pool(), *p = servidor_personalidad();
+
+    if (mem == NULL || p == NULL || !mem->t.viva || !p->t.viva)
+        return seL4_NoError;
+    return seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_PERSONALITY_VSPACE, mem->t.cnode_bits, seL4_CapInitThreadCNode,
+                           p->t.vspace, ROOT_DEPTH, seL4_AllRights);
+}
+
 /* Id que va en el badge de la tarea: el PID, o el id del servidor (D-55). */
 static uint32_t id_badge(const struct tarea *t)
 {
@@ -245,7 +255,7 @@ static void liberar(struct tarea *t)
 
     if (t->ut != 0) {
         seL4_CNode_Revoke(seL4_CapInitThreadCNode, t->ut, ROOT_DEPTH);
-        task_ut_put(t->ut);
+        task_ut_put(t->ut, t->ut_bits);
     }
     slot_free(t->cnode);
     slot_free(t->vspace);
@@ -291,7 +301,7 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     b->guest_window = t->kind == GEN_KIND_OS2 ? OS2SEL4_GUEST_WINDOW : 0;
     ventana_cerrar(f);
     /* La tarea recibe en la ranura 3 una copia sin mapear. */
-    err = seL4_CNode_Copy(t->cnode, GEN_SLOT_BOOT, GEN_CNODE_BITS, seL4_CapInitThreadCNode, f, ROOT_DEPTH, RIGHTS_RO);
+    err = seL4_CNode_Copy(t->cnode, GEN_SLOT_BOOT, t->cnode_bits, seL4_CapInitThreadCNode, f, ROOT_DEPTH, RIGHTS_RO);
     if (err == seL4_NoError)
         err = mapear(t, t->vspace, f, OS2SEL4_BOOT_PAGE, RIGHTS_RO);
     if (err != seL4_NoError) {
@@ -360,11 +370,13 @@ uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len)
     if (!elf_symbol(e.data, e.size, "os2sel4_thread_entry", &t->thread_entry))
         t->thread_entry = 0;
 
-    t->ut = task_ut_get();
+    t->cnode_bits = t->srv != NULL ? t->srv->cnode_bits : GEN_CNODE_BITS;
+    t->ut_bits = t->srv != NULL ? t->srv->untyped_bits : GEN_TASK_UNTYPED_BITS;
+    t->ut = task_ut_get(t->ut_bits);
     if (t->ut == 0)
         return 8;
     t->viva = 1;
-    if ((err = obj(t, seL4_CapTableObject, GEN_CNODE_BITS, &t->cnode)) != seL4_NoError ||
+    if ((err = obj(t, seL4_CapTableObject, t->cnode_bits, &t->cnode)) != seL4_NoError ||
         (err = obj(t, seL4_X64_PML4Object, 0, &t->vspace)) != seL4_NoError ||
         (err = obj(t, seL4_CapTableObject, SCRATCH_BITS, &t->scratch)) != seL4_NoError ||
         (err = seL4_X86_ASIDPool_Assign(seL4_CapInitThreadASIDPool, t->vspace)) != seL4_NoError)
@@ -377,10 +389,10 @@ uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len)
     }
 #endif
     /* Ranura 1: el CNode con la guarda que lo resuelve con CPtr de 64 bits. */
-    err = seL4_CNode_Mint(t->cnode, GEN_SLOT_CNODE, GEN_CNODE_BITS, seL4_CapInitThreadCNode, t->cnode, ROOT_DEPTH,
-                          seL4_AllRights, seL4_CNode_CapData_new(0, seL4_WordBits - GEN_CNODE_BITS).words[0]);
+    err = seL4_CNode_Mint(t->cnode, GEN_SLOT_CNODE, t->cnode_bits, seL4_CapInitThreadCNode, t->cnode, ROOT_DEPTH,
+                          seL4_AllRights, seL4_CNode_CapData_new(0, seL4_WordBits - t->cnode_bits).words[0]);
     if (err == seL4_NoError)
-        err = seL4_CNode_Copy(t->cnode, GEN_SLOT_VSPACE, GEN_CNODE_BITS, seL4_CapInitThreadCNode, t->vspace,
+        err = seL4_CNode_Copy(t->cnode, GEN_SLOT_VSPACE, t->cnode_bits, seL4_CapInitThreadCNode, t->vspace,
                               ROOT_DEPTH, seL4_AllRights);
     if (err == seL4_NoError)
         err = escribir_pagina_arranque(t);
@@ -414,10 +426,10 @@ uint32_t proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_
     if (st != 0)
         return st;
     if (mem != NULL) {
-        err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_PROC_VSPACE(nuevo), GEN_CNODE_BITS, seL4_CapInitThreadCNode,
+        err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_PROC_VSPACE(nuevo), mem->t.cnode_bits, seL4_CapInitThreadCNode,
                               t->vspace, ROOT_DEPTH, seL4_AllRights);
         if (err == seL4_NoError && t->ept != 0)
-            err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_EPT(nuevo), GEN_CNODE_BITS, seL4_CapInitThreadCNode,
+            err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_EPT(nuevo), mem->t.cnode_bits, seL4_CapInitThreadCNode,
                                   t->ept, ROOT_DEPTH, seL4_AllRights);
     }
     if (err != seL4_NoError) {
@@ -531,12 +543,12 @@ static seL4_Error acunar_endpoints(struct tarea *t, uint32_t tid)
     seL4_Error err;
     unsigned i;
 
-    err = seL4_CNode_Mint(t->cnode, GEN_SLOT_FAULT(tid), GEN_CNODE_BITS, seL4_CapInitThreadCNode, root_ep, ROOT_DEPTH,
+    err = seL4_CNode_Mint(t->cnode, GEN_SLOT_FAULT(tid), t->cnode_bits, seL4_CapInitThreadCNode, root_ep, ROOT_DEPTH,
                           RIGHTS_CLIENTE, OS2SEL4_BADGE(GEN_KIND_FAULT, id, tid));
     if (err != seL4_NoError)
         return err;
     if (GEN_ROOT_CLIENTS & GEN_CLIENT(t->kind)) {
-        err = seL4_CNode_Mint(t->cnode, GEN_SLOT_SERVER(tid, GEN_ROOT_ID), GEN_CNODE_BITS, seL4_CapInitThreadCNode,
+        err = seL4_CNode_Mint(t->cnode, GEN_SLOT_SERVER(tid, GEN_ROOT_ID), t->cnode_bits, seL4_CapInitThreadCNode,
                               root_ep, ROOT_DEPTH, RIGHTS_CLIENTE, OS2SEL4_BADGE(t->kind, id, tid));
         if (err != seL4_NoError)
             return err;
@@ -544,7 +556,7 @@ static seL4_Error acunar_endpoints(struct tarea *t, uint32_t tid)
     for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
         if (!(gen_boot_servers[i].clients & GEN_CLIENT(t->kind)))
             continue;
-        err = seL4_CNode_Mint(t->cnode, GEN_SLOT_SERVER(tid, gen_boot_servers[i].id), GEN_CNODE_BITS,
+        err = seL4_CNode_Mint(t->cnode, GEN_SLOT_SERVER(tid, gen_boot_servers[i].id), t->cnode_bits,
                               seL4_CapInitThreadCNode, servidores[i].ep, ROOT_DEPTH, RIGHTS_CLIENTE,
                               OS2SEL4_BADGE(t->kind, id, tid));
         if (err != seL4_NoError)
@@ -563,7 +575,7 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
         n = servidor_por_id(t->srv->id)->ntfn;
         err = seL4_TCB_BindNotification(tcb, n);
         if (err == seL4_NoError)
-            err = seL4_CNode_Copy(t->cnode, GEN_SLOT_NOTIFY(tid), GEN_CNODE_BITS, seL4_CapInitThreadCNode, n,
+            err = seL4_CNode_Copy(t->cnode, GEN_SLOT_NOTIFY(tid), t->cnode_bits, seL4_CapInitThreadCNode, n,
                                   ROOT_DEPTH, seL4_AllRights);
         return err;
     }
@@ -571,7 +583,7 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
         return err;
     err = seL4_TCB_BindNotification(tcb, n);
     if (err == seL4_NoError)
-        err = seL4_CNode_Move(t->cnode, GEN_SLOT_NOTIFY(tid), GEN_CNODE_BITS, seL4_CapInitThreadCNode, n, ROOT_DEPTH);
+        err = seL4_CNode_Move(t->cnode, GEN_SLOT_NOTIFY(tid), t->cnode_bits, seL4_CapInitThreadCNode, n, ROOT_DEPTH);
     if (err == seL4_NoError)
         slot_free(n);
     else
@@ -604,7 +616,7 @@ uint32_t hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
         err = acunar_endpoints(t, tid);
     if (err == seL4_NoError)
         err = seL4_TCB_Configure(tcb, GEN_SLOT_FAULT(tid), t->cnode,
-                                 seL4_CNode_CapData_new(0, seL4_WordBits - GEN_CNODE_BITS).words[0], t->vspace, 0,
+                                 seL4_CNode_CapData_new(0, seL4_WordBits - t->cnode_bits).words[0], t->vspace, 0,
                                  OS2SEL4_IPC_BUFFER(tid), ipc);
     if (err == seL4_NoError)
         err = seL4_TCB_SetPriority(tcb, seL4_CapInitThreadTCB, prio);

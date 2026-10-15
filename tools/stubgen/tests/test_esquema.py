@@ -383,6 +383,37 @@ class EsquemaServidores(unittest.TestCase):
             {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 15")},
         )
 
+    # Enmienda S5 (D-82, D-83): cnode_bits, untyped_bits y load_window_bits.
+
+    def test_cnode_bits_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:server[memory].cnode_bits: 11 fuera del rango 12..20",
+            {"idl/servers.toml": ("untyped_pool_percent = 50", "untyped_pool_percent = 50\ncnode_bits = 11")},
+        )
+
+    def test_untyped_bits_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:server[memory].untyped_bits: 29 fuera del rango 16..28",
+            {"idl/servers.toml": ("untyped_pool_percent = 50", "untyped_pool_percent = 50\nuntyped_bits = 29")},
+        )
+
+    def test_cnode_que_no_cabe_en_el_untyped(self):
+        # 2^18 ranuras de 32 bytes son 8 MB: no caben en el Untyped por omisión (4 MB).
+        self.rechaza(
+            "idl/servers.toml:server[memory].cnode_bits: un CNode de 2^18 ranuras no cabe en un Untyped de 2^22 bytes",
+            {"idl/servers.toml": ("untyped_pool_percent = 50", "untyped_pool_percent = 50\ncnode_bits = 18")},
+        )
+
+    def test_cnode_y_untyped_de_memoria_validos(self):
+        cambio = ("untyped_pool_percent = 50", "untyped_pool_percent = 50\ncnode_bits = 18\nuntyped_bits = 24")
+        self.assertEqual(self.correr({"idl/servers.toml": cambio}), (0, ""))
+
+    def test_load_window_bits_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:limits.load_window_bits: 31 fuera del rango 16..30",
+            {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 22\nload_window_bits = 31")},
+        )
+
     def test_servers_por_argumento(self):
         # --servers apunta a otro archivo; el de idl/ no se usa.
         args = ("--idl", "idl", "--api", "api", "--servers", "otro/servers.toml")

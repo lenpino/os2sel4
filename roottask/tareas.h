@@ -26,6 +26,8 @@ struct tarea {
     int quieta;          /* pasó por quiesce */
     int con_fallo;       /* ya se registró su primer fallo */
     seL4_CPtr ut, cnode, vspace, scratch, ept;
+    unsigned cnode_bits;     /* radix del CNode (enmienda S5: por servidor) */
+    unsigned ut_bits;        /* tamaño del Untyped propio */
     seL4_Word scratch_next;
     uint64_t entry;          /* punto de entrada del ELF */
     uint64_t thread_entry;   /* os2sel4_thread_entry, o 0 */
@@ -66,6 +68,8 @@ uint32_t pid_alloc(void);
 /*
  * Crea la tarea t (kind, pid, srv ya fijados) con el ELF image del CPIO:
  * Untyped propio, CNode, VSpace, página de arranque y segmentos. Sin hilos.
+ * Un servidor usa el radix de CNode y el Untyped de su entrada en la tabla de
+ * arranque (enmienda S5); un proceso, GEN_CNODE_BITS y GEN_TASK_UNTYPED_BITS.
  */
 uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len);
 
@@ -102,3 +106,10 @@ uint32_t tareas_vivas(void);
 struct servidor *servidor_personalidad(void);
 struct servidor *servidor_pool(void);
 struct servidor *servidor_por_id(uint32_t id);
+
+/*
+ * Copia el VSpace de la personalidad en la ranura 6 del servidor de memoria
+ * (enmienda S5, D-82) si ambos ya existen. Devuelve seL4_NoError si no hay
+ * nada que copiar.
+ */
+seL4_Error copiar_vspace_personalidad(void);

@@ -150,24 +150,24 @@ uint64_t ut_free_bytes(void)
     return libres;
 }
 
-seL4_CPtr task_ut_get(void)
+seL4_CPtr task_ut_get(unsigned bits)
 {
     seL4_CPtr s;
 
-    if (n_task_uts > 0)
+    if (bits == GEN_TASK_UNTYPED_BITS && n_task_uts > 0)
         return task_uts[--n_task_uts];
     s = slot_alloc();
     if (s == 0)
         return 0;
-    if (ut_retype(seL4_UntypedObject, GEN_TASK_UNTYPED_BITS, GEN_TASK_UNTYPED_BITS, s) != seL4_NoError) {
+    if (ut_retype(seL4_UntypedObject, bits, bits, s) != seL4_NoError) {
         slot_free(s);
         return 0;
     }
     return s;
 }
 
-void task_ut_put(seL4_CPtr ut)
+void task_ut_put(seL4_CPtr ut, unsigned bits)
 {
-    if (n_task_uts < sizeof task_uts / sizeof task_uts[0])
+    if (bits == GEN_TASK_UNTYPED_BITS && n_task_uts < sizeof task_uts / sizeof task_uts[0])
         task_uts[n_task_uts++] = ut;
 }

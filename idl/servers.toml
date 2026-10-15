@@ -1,6 +1,6 @@
-# Servidores del sistema (Spec S2, enmienda S3, E1; D-53 a D-57). Fuente única:
-# stubgen genera el enum de servidores, la disposición del CSpace y la tabla
-# de arranque de la root task.
+# Servidores del sistema (Spec S2, enmienda S3, E1; D-53 a D-57; enmienda S5,
+# D-82 y D-83). Fuente única: stubgen genera el enum de servidores, la
+# disposición del CSpace y la tabla de arranque de la root task.
 
 [root]
 id = 4                       # fijo; servidor de la IDL "root"
@@ -10,6 +10,7 @@ clients = ["server"]         # tipos de llamador que reciben su endpoint
 max_tasks = 64               # PID válidos: 1 .. max_tasks - 1
 max_threads = 16             # TID válidos: 1 .. max_threads - 1 (0 = hilo de servidor)
 task_untyped_bits = 22       # Untyped propio de cada tarea (D-54)
+load_window_bits = 28        # ventana de carga de la personalidad, 256 MB (D-82)
 
 [[server]]
 name = "memory"
@@ -19,6 +20,8 @@ boot_order = 1
 priority = 200
 clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # pool de Untyped (D-54)
+cnode_bits = 18              # ranuras para frames y tablas (D-83)
+untyped_bits = 24            # Untyped propio, con espacio para el CNode (D-83)
 
 [[server]]
 name = "console"

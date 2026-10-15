@@ -85,22 +85,25 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
         os2sel4_puts(srv->elf);
         detener(": no se pudo crear el servidor");
     }
-    if (seL4_CNode_Copy(t->cnode, GEN_SLOT_ENDPOINT, GEN_CNODE_BITS, seL4_CapInitThreadCNode, servidores[i].ep,
+    if (seL4_CNode_Copy(t->cnode, GEN_SLOT_ENDPOINT, t->cnode_bits, seL4_CapInitThreadCNode, servidores[i].ep,
                         ROOT_DEPTH, seL4_AllRights) != seL4_NoError)
         detener("endpoint del servidor");
     if (srv->has_ioports &&
         seL4_X86_IOPortControl_Issue(seL4_CapIOPortControl, srv->ioport_first, srv->ioport_last, t->cnode,
-                                     GEN_SLOT_IOPORT, GEN_CNODE_BITS) != seL4_NoError)
+                                     GEN_SLOT_IOPORT, t->cnode_bits) != seL4_NoError)
         detener("puertos E/S");
     if (srv->pool_percent != 0) {
         for (k = 0; k < alloc_pool_count(); k++) {
-            if (seL4_CNode_Move(t->cnode, GEN_SLOT_POOL(k), GEN_CNODE_BITS, seL4_CapInitThreadCNode,
+            if (seL4_CNode_Move(t->cnode, GEN_SLOT_POOL(k), t->cnode_bits, seL4_CapInitThreadCNode,
                                 alloc_pool_cap(k), ROOT_DEPTH) != seL4_NoError)
                 detener("pool de Untyped");
         }
     }
     if (srv->bootfs)
         mapear_bootfs(bi, t);
+    /* Ranura 6 de memoria: VSpace de la personalidad (enmienda S5, D-82). */
+    if ((srv->pool_percent != 0 || srv->personality) && copiar_vspace_personalidad() != seL4_NoError)
+        detener("VSpace de la personalidad en memoria");
     if (hilo_crear(t, 0, srv->priority) != 0 || hilo_arrancar(t, 0) != 0)
         detener("hilo del servidor");
     servir(srv->id);

@@ -40,9 +40,11 @@ seL4_Error ut_retype(seL4_Word type, seL4_Word size_bits, unsigned bits, seL4_CP
 uint64_t ut_free_bytes(void);
 
 /*
- * Untyped propio de una tarea, de 2^GEN_TASK_UNTYPED_BITS bytes: reutiliza uno
- * liberado o crea otro. Devuelve la ranura o 0 si no hay memoria.
+ * Untyped propio de una tarea, de 2^bits bytes. Con bits =
+ * GEN_TASK_UNTYPED_BITS reutiliza uno liberado o crea otro; con otro tamaño
+ * (servidores, enmienda S5) siempre crea uno. Devuelve la ranura o 0 si no
+ * hay memoria.
  */
-seL4_CPtr task_ut_get(void);
-/* Devuelve un Untyped de tarea ya revocado para reutilizarlo. */
-void task_ut_put(seL4_CPtr ut);
+seL4_CPtr task_ut_get(unsigned bits);
+/* Devuelve un Untyped de tarea ya revocado; solo se reutilizan los de GEN_TASK_UNTYPED_BITS. */
+void task_ut_put(seL4_CPtr ut, unsigned bits);

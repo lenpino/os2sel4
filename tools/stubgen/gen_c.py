@@ -669,10 +669,13 @@ def servicios(m):
 def cspace(m):
     srv = m.servidores
     reg = {n: (p, u) for n, p, u in regiones_cspace(srv)}
+    pers = srv.personalidad()
+    bits = "\n".join(f"#define GEN_CNODE_BITS_{s.nombre.upper()} {s.cnode_bits}" for s in srv.servidores)
     h = f"""\
 /*
  * Disposición del CSpace de cada tarea y servidor (Spec S2, enmienda S3, E4;
- * D-55, D-56, D-57). CNode de 2^{CNODE_BITS} ranuras. Los servidores usan tid = 0.
+ * D-55, D-56, D-57). CNode de 2^{CNODE_BITS} ranuras en las tareas; un servidor
+ * puede tener más (GEN_CNODE_BITS_<SERVIDOR>). Los servidores usan tid = 0.
  */
 
 #define GEN_CNODE_BITS {CNODE_BITS}
@@ -698,6 +701,15 @@ def cspace(m):
 #define GEN_SLOT_EPT(pid) ({reg["PROC"][0]} + (pid) * 2)
 #define GEN_SLOT_PROC_VSPACE(pid) ({reg["PROC"][0] + 1} + (pid) * 2)
 #define GEN_SLOT_POOL(i) ({reg["POOL"][0]} + (i))
+
+/*
+ * Enmienda S5 (D-82, D-83): radix del CNode de cada servidor, ventana de carga
+ * y ranura 6 de memoria con el VSpace de la personalidad.
+ */
+{bits}
+#define GEN_LOAD_WINDOW_BITS {srv.load_window_bits}
+#define GEN_SLOT_PERSONALITY_VSPACE {reg["PERSONALITY_VSPACE"][0]}
+#define GEN_SERVER_PERSONALITY {pers.id if pers else 0}
 """
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
 
@@ -733,6 +745,8 @@ struct gen_boot_server {
     uint32_t ioport_first, ioport_last;
     uint32_t personality;
     uint32_t bootfs;
+    uint32_t cnode_bits;       /* radix de su CNode (enmienda S5) */
+    uint32_t untyped_bits;     /* tamaño de su Untyped propio (enmienda S5) */
 };
 
 struct gen_boot_task {
@@ -771,6 +785,8 @@ extern const struct gen_boot_task gen_boot_tasks[];
             f"        .ioport_last = 0x{ultimo:X},",
             f"        .personality = {int(s.personality)},",
             f"        .bootfs = {int(s.bootfs)},",
+            f"        .cnode_bits = {s.cnode_bits},",
+            f"        .untyped_bits = {s.untyped_bits},",
             "    },",
         ]
     c += ["};", "", "/* Termina con name = 0. */", "const struct gen_boot_task gen_boot_tasks[] = {"]

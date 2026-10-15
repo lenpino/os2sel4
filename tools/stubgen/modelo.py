@@ -141,6 +141,8 @@ class Servidor:
     ioports: list[tuple[int, int]] = field(default_factory=list)
     personality: bool = False
     bootfs: bool = False
+    cnode_bits: int = 12        # enmienda S5: radix del CNode del servidor
+    untyped_bits: int | None = None  # enmienda S5: Untyped propio del servidor
 
 
 @dataclass
@@ -159,6 +161,7 @@ class Servidores:
     max_threads: int
     task_untyped_bits: int
     archivo: str
+    load_window_bits: int = 28  # enmienda S5: ventana de carga (D-82)
 
     def todos(self):
         """Servidores y root task, ordenados por id."""
@@ -166,6 +169,10 @@ class Servidores:
 
     def por_nombre(self, nombre):
         return next((s for s in self.todos() if s.nombre == nombre), None)
+
+    def personalidad(self):
+        """Servidor con `personality`, o None."""
+        return next((s for s in self.servidores if s.personality), None)
 
 
 @dataclass
@@ -521,6 +528,12 @@ RANGO_UNTYPED_BITS = (16, 28)
 RANGO_ID_SERVIDOR = (1, 15)
 RANGO_PRIORIDAD = (1, 254)
 RANGO_POOL = (1, 90)
+# Enmienda S5 (D-82, D-83). El CNode de un servidor tiene al menos las 2^12
+# ranuras de E4; la ventana de carga cabe en un PD (1 GB) de la personalidad.
+CNODE_BITS = 12  # E4; por omisión de cnode_bits
+RANGO_CNODE_BITS = (CNODE_BITS, 20)
+RANGO_LOAD_WINDOW_BITS = (16, 30)
+SLOT_BITS = 5  # seL4_SlotBits en x86_64: 32 bytes por ranura
 
 
 def _clientes(valor, archivo, clave):
@@ -572,17 +585,18 @@ def _cargar_servidores(ruta):
     )
 
     lim = doc["limits"]
-    _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"))
+    _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"), ("load_window_bits",))
     max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
     max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
     bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
+    ventana = _entero(lim.get("load_window_bits", 28), archivo, "limits.load_window_bits", *RANGO_LOAD_WINDOW_BITS)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
     con_pool = con_personalidad = None
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
-                ("untyped_pool_percent", "ioports", "personality", "bootfs"))
+                ("untyped_pool_percent", "ioports", "personality", "bootfs", "cnode_bits", "untyped_bits"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre == SERVIDOR_ROOT:
@@ -624,6 +638,13 @@ def _cargar_servidores(ruta):
                 con_personalidad = nombre
         if "bootfs" in t:
             s.bootfs = _bool(t["bootfs"], archivo, f"{clave}.bootfs")
+        s.cnode_bits = _entero(t.get("cnode_bits", CNODE_BITS), archivo, f"{clave}.cnode_bits", *RANGO_CNODE_BITS)
+        s.untyped_bits = _entero(t.get("untyped_bits", bits), archivo, f"{clave}.untyped_bits", *RANGO_UNTYPED_BITS)
+        if s.cnode_bits + SLOT_BITS >= s.untyped_bits:
+            raise ErrorEsquema(
+                archivo, f"{clave}.cnode_bits",
+                f"un CNode de 2^{s.cnode_bits} ranuras no cabe en un Untyped de 2^{s.untyped_bits} bytes",
+            )
         por_nombre[nombre] = por_id[ident] = por_orden[orden] = nombre
         servidores.append(s)
 
@@ -648,13 +669,12 @@ def _cargar_servidores(ruta):
             )
         )
 
-    srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo)
+    srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana)
     _verificar_cspace(srv)
     return srv
 
 
-# Disposición del CSpace (E4): CNode de 2^12 ranuras.
-CNODE_BITS = 12
+# Disposición del CSpace (E4): CNode de 2^CNODE_BITS ranuras (al menos; enmienda S5).
 POOL_MAX = 1024
 
 
@@ -667,7 +687,8 @@ def regiones_cspace(srv):
         ("BOOT", 3, 3),
         ("ENDPOINT", 4, 4),
         ("IOPORT", 5, 5),
-        ("RESERVED", 6, 7),
+        ("PERSONALITY_VSPACE", 6, 6),  # solo memoria (enmienda S5, D-82)
+        ("RESERVED", 7, 7),
         ("FAULT", 8, 8 + t - 1),
         ("SERVER", 64, 64 + (t - 1) * 16 + 15),
         ("NOTIFY", 512, 512 + t - 1),

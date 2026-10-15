@@ -74,6 +74,16 @@ class Contenido(unittest.TestCase):
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
 
+    def test_servidores_enmienda_s5(self):
+        # Enmienda S5 (D-82, D-83): memoria con CNode de 2^18 y Untyped de
+        # 2^24; los demás con los valores por omisión; ventana de 2^28.
+        srv = self.m.servidores
+        self.assertEqual(
+            {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
+            {"memory": (18, 24), "console": (12, 22), "os2": (12, 22)},
+        )
+        self.assertEqual(srv.load_window_bits, 28)
+
 
 if __name__ == "__main__":
     unittest.main()
