@@ -51,6 +51,10 @@ add_library(os2sel4_uart STATIC uart/uart.c)
 target_include_directories(os2sel4_uart PUBLIC uart)
 target_link_libraries(os2sel4_uart PUBLIC sel4 sel4_autoconf)
 
+# Acceso validado a la memoria del invitado: monitor (Spec S4, R2; D-86).
+add_library(os2sel4_guestmem STATIC guestmem/guestmem.c)
+target_include_directories(os2sel4_guestmem PUBLIC guestmem boot ${OS2SEL4_GEN}/include)
+
 # Stubs cliente generados.
 file(GLOB OS2SEL4_GEN_CLIENTS ${OS2SEL4_GEN}/client/*.c)
 add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
@@ -104,7 +108,8 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients)
+foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
+        os2sel4_guestmem)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
 endforeach()

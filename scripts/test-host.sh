@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pruebas en el host de S2 (R8): stubgen y DLL de prueba, pruebas de Python y
-# pruebas en C del código generado; desde S6a, también el parser LX, y desde S5
-# las arenas y flags de memoria. Termina con código 0 si todas pasan.
+# pruebas en C del código generado; desde S6a, también el parser LX; desde S5,
+# las arenas y flags de memoria, y desde S4, lib/guestmem y el monitor.
+# Termina con código 0 si todas pasan.
 # Uso: scripts/test-host.sh
 # Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
 
@@ -26,5 +27,8 @@ make -s -C "$ROOT/test/lx" run
 
 echo "== arenas y flags de memoria (test/memory, Spec S5): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/memory" run
+
+echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/guestmem" run
 
 echo "test-host: todas las pruebas pasaron"

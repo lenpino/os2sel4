@@ -1,0 +1,1 @@
+Acceso validado a la memoria del invitado para el monitor (Spec S4, R2; D-86, D-94): `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas, C autónomo probado en el host (`test/guestmem/`).
