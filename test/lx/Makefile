@@ -15,7 +15,7 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LX) -I$(RAIZ)/test/ho
 LX_FREESTANDING := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns
 
-.PHONY: all run autonomia
+.PHONY: all run autonomia comparar mutacion fixture
 all: $(OUT)/test_lx
 
 $(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h
@@ -66,6 +66,27 @@ $(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o
 
 DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll
 
-run: all autonomia $(OUT)/hello_iter.exe $(DLLS)
+# R6: lxdump con lib/lx (también bajo ASan y UBSan) y prueba 5 de mutación.
+$(OUT)/lxdump: $(RAIZ)/tools/lxdump/lxdump.c $(LX)/lx.c $(LX)/lx.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ $(RAIZ)/tools/lxdump/lxdump.c $(LX)/lx.c
+
+$(OUT)/test_mutacion: test_mutacion.c $(LX)/lx.c $(LX)/lx.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ test_mutacion.c $(LX)/lx.c
+
+# Regenera el volcado versionado de hello.exe (revisar el diff antes de
+# versionarlo).
+fixture: $(OUT)/lxdump
+	$(OUT)/lxdump $(RAIZ)/test/fixtures/hello.exe > $(RAIZ)/test/fixtures/hello.lxdump.txt
+
+comparar: $(OUT)/lxdump $(DLLS)
+	./comparar.sh $(OUT)/lxdump $(RAIZ) $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL \
+		$(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll
+
+mutacion: $(OUT)/test_mutacion $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
+	$(OUT)/test_mutacion $(RAIZ)/test/fixtures/hello.exe $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
+
+run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
 		$(DLLS)

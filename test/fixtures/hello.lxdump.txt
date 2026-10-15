@@ -1,0 +1,40 @@
+# lxdump (S6a): hello.exe
+modulo HELLO.EXE
+tipo EXE
+eip 1:000000A8
+esp 2:000106A0
+objeto 1 base=00010000 tamano=0000275B flags=00002005 paginas=1+3
+objeto 2 base=00020000 tamano=000106A0 flags=00002003 paginas=4+1
+importa 1 DOSCALLS
+importa 2 NLS
+pagina 1:1 fnv=7B81BD49
+pagina 1:2 fnv=B51D1223
+pagina 1:3 fnv=9634507D
+pagina 2:1 fnv=867CF5AE
+pagina 2:2 fnv=76EFDDC5
+pagina 2:3 fnv=76EFDDC5
+pagina 2:4 fnv=76EFDDC5
+pagina 2:5 fnv=76EFDDC5
+pagina 2:6 fnv=76EFDDC5
+pagina 2:7 fnv=76EFDDC5
+pagina 2:8 fnv=76EFDDC5
+pagina 2:9 fnv=76EFDDC5
+pagina 2:10 fnv=76EFDDC5
+pagina 2:11 fnv=76EFDDC5
+pagina 2:12 fnv=76EFDDC5
+pagina 2:13 fnv=76EFDDC5
+pagina 2:14 fnv=76EFDDC5
+pagina 2:15 fnv=76EFDDC5
+pagina 2:16 fnv=76EFDDC5
+pagina 2:17 fnv=76EFDDC5
+import DOSCALLS.224
+import DOSCALLS.234
+import DOSCALLS.254
+import DOSCALLS.256
+import DOSCALLS.257
+import DOSCALLS.282
+import DOSCALLS.291
+import DOSCALLS.299
+import DOSCALLS.304
+import DOSCALLS.348
+import NLS.6
