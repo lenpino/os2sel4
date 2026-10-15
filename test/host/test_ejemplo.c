@@ -1,11 +1,12 @@
 /*
- * Pruebas con el mapa de ejemplo de test/host/ejemplo/ (Spec S2, R6 y R7):
- * tabla de constantes y on_bad_pointer = "exception".
+ * Pruebas con el mapa de ejemplo de test/host/ejemplo/ (Spec S2, R6 y R7;
+ * enmienda S8): tabla de constantes y on_bad_pointer = "exception".
  */
 
 #include <string.h>
 
 #include "falso_guest.h"
+#include "falso_objclient.h"
 #include "falso_transporte.h"
 #include "gen_constants.h"
 #include "gen_dispatch.h"
@@ -42,6 +43,14 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
     return 0xDEADu;
 }
 
+uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
+{
+    (void)id_dll;
+    (void)ordinal;
+    (void)status;
+    return 0xBEEFu;
+}
+
 static void constante(void)
 {
     uint32_t v = 0;
@@ -60,6 +69,8 @@ static void excepcion(void)
 
     fg_reiniciar();
     ft_reiniciar();
+    fo_reiniciar();
+    fo_instalar(5, GEN_SERVER_CONSOLE, 1);
     fg_mapear(ARGS, 0x1000, 0);
     fg_mapear(SALIDA, 0x1000, 1);
     memcpy(fg_ptr(ARGS), args, sizeof args);

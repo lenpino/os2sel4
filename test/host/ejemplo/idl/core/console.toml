@@ -1,0 +1,18 @@
+# Servicio de consola de ejemplo (Spec S8, R1): bytes sin fragment de 440.
+
+[service]
+name = "console"
+id = 6
+server = "console"
+
+[[op]]
+name = "write"
+id = 1
+reply = true
+errors = []
+in = [
+  { name = "buf", type = "bytes", max = 440 },
+]
+out = [
+  { name = "written", type = "size" },
+]

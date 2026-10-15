@@ -1,0 +1,59 @@
+# Servidores de la IDL de ejemplo de las pruebas en el host (Spec S8, R1). No
+# describe una imagen: ids, nombres y protocolos sirven solo para probar el
+# código generado. «disco» es un segundo implementador de io y objref.
+
+[root]
+id = 4
+clients = ["server"]
+
+[limits]
+max_tasks = 64
+max_threads = 16
+task_untyped_bits = 22
+max_handles = 32
+
+[[server]]
+name = "memory"
+id = 2
+elf = "memory"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50
+
+[[server]]
+name = "objects"
+id = 5
+elf = "objects"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 3
+priority = 200
+clients = ["native", "server"]
+ioports = [[0x3F8, 0x3FF]]
+implements = ["io", "objref"]
+
+[[server]]
+name = "disco"
+id = 6
+elf = "disco"
+boot_order = 4
+priority = 200
+clients = ["native", "server"]
+implements = ["io", "objref"]
+
+[[server]]
+name = "pers"
+id = 1
+elf = "pers"
+boot_order = 5
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true
+bootfs = true

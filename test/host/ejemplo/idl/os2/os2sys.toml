@@ -1,0 +1,15 @@
+# Fachada de información del sistema de ejemplo (Spec S8, R1).
+
+[service]
+name = "os2sys"
+id = 2
+server = "personality"
+
+[[op]]
+name = "query_cp"
+id = 1
+reply = true
+out = [
+  { name = "cps", type = "bytes", max = 64 },
+  { name = "len", type = "u32" },
+]

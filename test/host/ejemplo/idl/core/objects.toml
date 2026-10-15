@@ -1,0 +1,31 @@
+# Servicio de objetos de ejemplo (Spec S8, R1): query y close con invalidates.
+
+[service]
+name = "objects"
+id = 8
+server = "objects"
+
+[[op]]
+name = "query"
+id = 2
+reply = true
+errors = ["INVALID_HANDLE"]
+in = [
+  { name = "index", type = "u32" },
+]
+out = [
+  { name = "h",      type = "handle" },
+  { name = "owner",  type = "u32" },
+  { name = "rights", type = "u32" },
+]
+
+# Tras OK, el cliente borra el índice de su caché (D-123).
+[[op]]
+name = "close"
+id = 3
+reply = true
+invalidates = "h"
+errors = ["INVALID_HANDLE"]
+in = [
+  { name = "h", type = "handle" },
+]

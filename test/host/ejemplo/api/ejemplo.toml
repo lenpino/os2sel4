@@ -1,5 +1,5 @@
-# Mapa de ejemplo para las pruebas en el host (Spec S2, R6). No es parte de
-# api/ ni describe una DLL de OS/2: los valores son inventados.
+# Mapa de ejemplo para las pruebas en el host (Spec S2, R6; enmienda S8). No
+# es parte de api/ ni describe una DLL de OS/2: los valores son inventados.
 
 [dll]
 name = "EJEMPLO"
@@ -17,11 +17,151 @@ source = "prueba en el host; valor inventado"
 ordinal = 2
 name = "EjemploExcepcion"
 kind = "remote"
-op = "handle.query_type"
+op = "io.query"
 on_bad_pointer = "exception"
 source = "prueba en el host"
 params = [
   { name = "h",     type = "u32", to = "h" },
-  { name = "pType", type = "ptr", dir = "out", size = 4, from = "type" },
-  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "attr" },
+  { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "ERROR_INVALID_HANDLE", source = "prueba" } },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", bits = { tabla = [], source = "prueba: sin bits conocidos" } },
+]
+
+# io.write: enrutada, fragmentada y con suma de 64 bits reducida a 32.
+[[export]]
+ordinal = 10
+name = "EjWrite"
+kind = "remote"
+op = "io.write"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "hFile",     type = "u32", to = "h" },
+  { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },
+  { name = "cbWrite",   type = "u32" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "ERROR_INVALID_PARAMETER" },
+]
+
+# io.seek: i32 con signo a offset, tabla de valores y traducción propia.
+[[export]]
+ordinal = 11
+name = "EjSeek"
+kind = "remote"
+op = "io.seek"
+on_bad_pointer = "error"
+source = "prueba en el host"
+status_map = { NOT_SUPPORTED = "ERROR_SEEK_ON_DEVICE", INVALID_ARGUMENT = "ERROR_NEGATIVE_SEEK" }
+params = [
+  { name = "hFile",    type = "u32", to = "h" },
+  { name = "ib",       type = "i32", to = "off" },
+  { name = "method",   type = "u32", to = "whence", values = { tabla = [[0, 0], [1, 1], [2, 2]], else = "ERROR_INVALID_FUNCTION", source = "prueba" } },
+  { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "pos", range_error = "ERROR_INVALID_PARAMETER" },
+]
+
+# io.flush con valor especial: 0xFFFF va a os2proc.flush_all (D-129).
+[[export]]
+ordinal = 12
+name = "EjFlush"
+kind = "remote"
+op = "io.flush"
+on_bad_pointer = "error"
+source = "prueba en el host"
+special = [{ param = "hFile", value = 0xFFFF, op = "os2proc.flush_all" }]
+params = [
+  { name = "hFile", type = "u32", to = "h" },
+]
+
+# objects.close: handle completado con la caché e invalidates.
+[[export]]
+ordinal = 13
+name = "EjClose"
+kind = "remote"
+op = "objects.close"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "hFile", type = "u32", to = "h" },
+]
+
+# io.query con tablas de salida de valores y de bits.
+[[export]]
+ordinal = 14
+name = "EjQueryType"
+kind = "remote"
+op = "io.query"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "hFile", type = "u32", to = "h" },
+  { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "ERROR_INVALID_HANDLE", source = "prueba" } },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", bits = { tabla = [[0, 1], [15, 2]], source = "prueba" } },
+]
+
+# Operación de os2/: el APIRET pasa sin traducción.
+[[export]]
+ordinal = 15
+name = "EjAlloc"
+kind = "remote"
+op = "os2mem.alloc"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "ppb",  type = "ptr", dir = "out", size = 4, from = "addr" },
+  { name = "cb",   type = "u32", to = "size" },
+  { name = "flag", type = "u32", to = "flags" },
+]
+
+# almacen.reserve: extensión con ceros, tabla de bits de entrada, reducción
+# con range_error y un estado sin traducción por omisión.
+[[export]]
+ordinal = 16
+name = "EjReserve"
+kind = "remote"
+op = "almacen.reserve"
+on_bad_pointer = "error"
+source = "prueba en el host"
+status_map = { QUOTA_EXCEEDED = "ERROR_NOT_ENOUGH_MEMORY", ALREADY_EXISTS = "ERROR_ACCESS_DENIED" }
+params = [
+  { name = "ppb",  type = "ptr", dir = "out", size = 4, from = "base", range_error = "ERROR_INVALID_ADDRESS" },
+  { name = "base", type = "u32", to = "addr" },
+  { name = "cb",   type = "u32", to = "size" },
+  { name = "flag", type = "u32", to = "prot", bits = { tabla = [[0, 0], [1, 1], [2, 2]], else = "ERROR_INVALID_PARAMETER", source = "prueba" } },
+]
+
+# addr → vaddr con extensión con ceros, sin validar el puntero.
+[[export]]
+ordinal = 17
+name = "EjRelease"
+kind = "remote"
+op = "almacen.release"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "pb", type = "addr", to = "addr" },
+]
+
+# Sin respuesta (gen_send).
+[[export]]
+ordinal = 18
+name = "EjExit"
+kind = "remote"
+op = "os2proc.exit"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "action", type = "u32", to = "action" },
+  { name = "result", type = "u32", to = "result" },
+]
+
+# Salida bytes de una operación de os2/.
+[[export]]
+ordinal = 19
+name = "EjQueryCp"
+kind = "remote"
+op = "os2sys.query_cp"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "cb",   type = "u32" },
+  { name = "arCP", type = "ptr", dir = "out", size = "cb", from = "cps" },
+  { name = "pcCP", type = "ptr", dir = "out", size = 4, from = "len" },
 ]

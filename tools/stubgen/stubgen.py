@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Generador de stubs de os2sel4 (Spec S2; D-30, D-31, D-32).
+"""Generador de stubs de os2sel4 (Spec S2; enmienda S8; D-30, D-31, D-32, D-130).
 
 Uso: stubgen.py --idl DIR [--idl DIR ...] --api DIR [--servers ARCHIVO] [--out DIR]
 
-Valida los servidores (`--servers`, por omisión `idl/servers.toml`), la IDL
-(una o varias `--idl`, que se combinan), el mapa y los errores (`--api`; enmienda
-S3, E6). Con `--out` genera
-además el código de frontera en ese directorio. Ante una entrada inválida
-escribe `archivo:clave: motivo` en la salida de error y termina con código 1.
+Valida los servidores (`--servers`, por omisión `servers.toml` de la primera `--idl`), la IDL
+(una o varias `--idl`, que se combinan; de cada una se leen `core/` y `os2/`),
+el mapa y los errores (`--api`; enmienda S3, E6). Con `--out` genera además el
+código de frontera en ese directorio. Ante una entrada inválida escribe
+`archivo:clave: motivo` en la salida de error y termina con código 1.
 """
 
 import argparse
@@ -24,9 +24,9 @@ import modelo  # noqa: E402
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Generador de stubs de os2sel4 (S2)")
-    ap.add_argument("--idl", required=True, action="append", help="directorio de la IDL (idl/); se repite")
+    ap.add_argument("--idl", required=True, action="append", help="directorio de la IDL (idl/, con core/ y os2/); se repite")
     ap.add_argument("--api", required=True, help="directorio del mapa y errors.toml (api/)")
-    ap.add_argument("--servers", default="idl/servers.toml", help="servidores (por omisión idl/servers.toml)")
+    ap.add_argument("--servers", help="servidores (por omisión servers.toml de la primera --idl)")
     ap.add_argument("--out", help="directorio de salida (out/gen/); sin él solo valida")
     args = ap.parse_args(argv)
     try:
@@ -42,6 +42,7 @@ def main(argv=None):
 def generar(m):
     """Devuelve {ruta relativa: texto} con todo el código generado."""
     salida = {}
+    salida.update(gen_c.tipos(m))
     salida.update(gen_c.interfaces(m))
     salida.update(gen_c.despacho(m))
     salida.update(gen_c.servicios(m))

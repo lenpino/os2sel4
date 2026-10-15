@@ -4,7 +4,6 @@
  */
 
 #include "gen_cspace.h"
-#include "gen_errors.h"
 #include "os2sel4_boot.h"
 #include "transport_sel4.h"
 
@@ -14,9 +13,13 @@ void gen_call(enum gen_server server, const struct gen_msg *req, struct gen_msg 
 
     info = seL4_Call(GEN_SLOT_SERVER(os2sel4_tid(), server), info);
     if (transport_decode(info, rep) != 0) {
-        /* Respuesta mal formada: el llamador ve ERROR_INVALID_PARAMETER. */
-        rep->nwords = 1;
-        rep->w[0] = ERROR_INVALID_PARAMETER;
+        /*
+         * Respuesta mal formada: nwords = 0, sin estado (enmienda S8). El
+         * código generado la trata como INTERNAL (core/) o como
+         * ERROR_INVALID_PARAMETER (os2/).
+         */
+        rep->nwords = 0;
+        rep->nsegs = 0;
     }
 }
 

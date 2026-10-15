@@ -1,0 +1,18 @@
+# Fachada de memoria de ejemplo (Spec S8, R1).
+
+[service]
+name = "os2mem"
+id = 11
+server = "personality"
+
+[[op]]
+name = "alloc"
+id = 1
+reply = true
+in = [
+  { name = "size",  type = "u32" },
+  { name = "flags", type = "u32" },
+]
+out = [
+  { name = "addr", type = "u32" },
+]

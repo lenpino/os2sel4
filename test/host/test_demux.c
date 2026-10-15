@@ -1,34 +1,49 @@
 /*
  * Pruebas de los demultiplexores y los stubs cliente generados (Spec S2, R5
- * y R7). El transporte falso entrega cada mensaje del stub cliente al
- * demultiplexor de su servicio, con el llamador que daría el badge (D-13),
- * incluido su tipo (enmienda S3, E3).
+ * y R7; enmienda S8, R1) con la IDL de test/host/ejemplo/. El transporte
+ * falso entrega cada mensaje del stub cliente al demultiplexor de su
+ * servicio, con el llamador que daría el badge (D-13). Se compila con
+ * GEN_CHECK_STATUS: un estado no declarado cuenta como falla (D-128).
  */
 
 #include <string.h>
 
+#include "falso_objclient.h"
 #include "falso_transporte.h"
+#include "gen_almacen_client.h"
+#include "gen_almacen_demux.h"
 #include "gen_console_client.h"
 #include "gen_console_demux.h"
 #include "gen_errors.h"
-#include "gen_handle_client.h"
-#include "gen_handle_demux.h"
-#include "gen_mem_client.h"
-#include "gen_mem_demux.h"
-#include "gen_memctl_client.h"
-#include "gen_memctl_demux.h"
-#include "gen_process_client.h"
-#include "gen_process_demux.h"
-#include "gen_sysinfo_client.h"
-#include "gen_sysinfo_demux.h"
-#include "gen_task_client.h"
-#include "gen_task_demux.h"
+#include "gen_io_client.h"
+#include "gen_io_demux.h"
+#include "gen_objects_client.h"
+#include "gen_objects_demux.h"
+#include "gen_objref_client.h"
+#include "gen_objref_demux.h"
+#include "gen_os2mem_client.h"
+#include "gen_os2mem_demux.h"
+#include "gen_os2proc_client.h"
+#include "gen_os2proc_demux.h"
+#include "gen_os2sys_client.h"
+#include "gen_os2sys_demux.h"
 #include "prueba.h"
 
 int prueba_fallas;
 int prueba_checks;
 
-static const struct gen_caller badge = { GEN_KIND_OS2, 7, 3 };
+static const struct gen_caller badge = { GEN_KIND_NATIVE, 7, 3 };
+
+/* --- Estados no declarados (GEN_CHECK_STATUS) --------------------------------- */
+
+static int n_no_declarados;
+static uint32_t ultimo_no_declarado;
+
+void gen_status_undeclared(uint32_t label, uint32_t status)
+{
+    n_no_declarados++;
+    ultimo_no_declarado = label << 16 | status;
+}
 
 /* --- Registro de la última operación que llamó un demultiplexor ------------- */
 
@@ -36,11 +51,12 @@ static struct {
     int n;                      /* llamadas a operaciones */
     const char *op;
     struct gen_caller caller;
-    uint32_t a[3];
-    int32_t i;
+    uint64_t a[8];
     uint8_t bytes[512];
     uint32_t len, cap;
 } ult;
+
+static enum os_status estado_forzado;  /* OK salvo que la prueba lo cambie */
 
 static void registrar(const char *op, const struct gen_caller *c)
 {
@@ -49,57 +65,159 @@ static void registrar(const char *op, const struct gen_caller *c)
     ult.caller = *c;
 }
 
-uint32_t handle_write(const struct gen_caller *caller, uint32_t h, const uint8_t *buf, uint32_t buf_len,
-                      uint32_t *written)
+enum os_status almacen_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, uint32_t prot,
+                               os_vaddr_t *base)
 {
-    registrar("handle.write", caller);
-    ult.a[0] = h;
+    registrar("almacen.reserve", caller);
+    ult.a[0] = os_vaddr_v(addr);
+    ult.a[1] = os_size_v(size);
+    ult.a[2] = prot;
+    *base = os_vaddr(0x5000000000ull);
+    return estado_forzado;
+}
+
+enum os_status almacen_release(const struct gen_caller *caller, os_vaddr_t addr)
+{
+    registrar("almacen.release", caller);
+    ult.a[0] = os_vaddr_v(addr);
+    return estado_forzado;
+}
+
+enum os_status almacen_echo(const struct gen_caller *caller, os_procid_t p, os_objid_t o, uint64_t u, os_offset_t d,
+                            os_instant_t t, os_duration_t l, int32_t i, enum os_status s, os_procid_t *p2,
+                            os_objid_t *o2, uint64_t *u2, os_offset_t *d2, os_instant_t *t2, os_duration_t *l2,
+                            int32_t *i2)
+{
+    registrar("almacen.echo", caller);
+    ult.a[0] = (uint64_t)s;
+    *p2 = p;
+    *o2 = o;
+    *u2 = u;
+    *d2 = d;
+    *t2 = t;
+    *l2 = l;
+    *i2 = i;
+    return estado_forzado;
+}
+
+void almacen_touch(const struct gen_caller *caller, os_vaddr_t addr)
+{
+    registrar("almacen.touch", caller);
+    ult.a[0] = os_vaddr_v(addr);
+}
+
+enum os_status objects_query(const struct gen_caller *caller, uint32_t index, os_handle_t *h, uint32_t *owner,
+                             uint32_t *rights)
+{
+    registrar("objects.query", caller);
+    ult.a[0] = index;
+    *h = os_handle_make(index, 5);
+    *owner = GEN_SERVER_CONSOLE;
+    *rights = 0xA;
+    return estado_forzado;
+}
+
+enum os_status objects_close(const struct gen_caller *caller, os_handle_t h)
+{
+    registrar("objects.close", caller);
+    ult.a[0] = os_handle_v(h);
+    return estado_forzado;
+}
+
+enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
+                        os_size_t *written)
+{
+    registrar("io.write", caller);
+    ult.a[0] = os_handle_v(h);
     ult.len = buf_len;
     memcpy(ult.bytes, buf, buf_len < sizeof ult.bytes ? buf_len : sizeof ult.bytes);
-    *written = buf_len - 1;
+    *written = os_size(buf_len);
+    return estado_forzado;
+}
+
+enum os_status io_flush(const struct gen_caller *caller, os_handle_t h)
+{
+    registrar("io.flush", caller);
+    ult.a[0] = os_handle_v(h);
+    return estado_forzado;
+}
+
+enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
+                       os_offset_t *pos)
+{
+    registrar("io.seek", caller);
+    ult.a[0] = os_handle_v(h);
+    ult.a[1] = (uint64_t)os_offset_v(off);
+    ult.a[2] = whence;
+    *pos = os_offset(os_offset_v(off) - 1);
+    return estado_forzado;
+}
+
+enum os_status io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
+{
+    registrar("io.query", caller);
+    ult.a[0] = os_handle_v(h);
+    *class = 2;
+    *flags = 0x3;
+    return estado_forzado;
+}
+
+enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
+                          uint32_t rights)
+{
+    registrar("objref.add", caller);
+    ult.a[0] = os_procid_v(proc);
+    ult.a[1] = os_handle_v(h);
+    ult.a[2] = os_objid_v(obj);
+    ult.a[3] = rights;
+    return estado_forzado;
+}
+
+enum os_status objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
+{
+    registrar("objref.drop_all", caller);
+    ult.a[0] = os_procid_v(proc);
+    return estado_forzado;
+}
+
+enum os_status console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
+                             os_size_t *written)
+{
+    registrar("console.write", caller);
+    ult.len = buf_len;
+    memcpy(ult.bytes, buf, buf_len < sizeof ult.bytes ? buf_len : sizeof ult.bytes);
+    *written = os_size(buf_len);
+    return estado_forzado;
+}
+
+void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t result)
+{
+    registrar("os2proc.exit", caller);
+    ult.a[0] = action;
+    ult.a[1] = result;
+}
+
+uint32_t os2proc_flush_all(const struct gen_caller *caller)
+{
+    registrar("os2proc.flush_all", caller);
     return 0;
 }
 
-uint32_t handle_close(const struct gen_caller *caller, uint32_t h)
+uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
 {
-    registrar("handle.close", caller);
-    ult.a[0] = h;
-    return 6;
+    registrar("os2mem.alloc", caller);
+    ult.a[0] = size;
+    ult.a[1] = flags;
+    *addr = 0x00300000u;
+    return 8;  /* un APIRET pasa tal cual */
 }
 
-uint32_t handle_reset(const struct gen_caller *caller, uint32_t h)
-{
-    registrar("handle.reset", caller);
-    ult.a[0] = h;
-    return 0;
-}
-
-uint32_t handle_seek(const struct gen_caller *caller, uint32_t h, int32_t offset, uint32_t method,
-                     uint32_t *actual)
-{
-    registrar("handle.seek", caller);
-    ult.a[0] = h;
-    ult.i = offset;
-    ult.a[1] = method;
-    *actual = 100;
-    return 0;
-}
-
-uint32_t handle_query_type(const struct gen_caller *caller, uint32_t h, uint32_t *type, uint32_t *attr)
-{
-    registrar("handle.query_type", caller);
-    ult.a[0] = h;
-    *type = 1;
-    *attr = 2;
-    return 0;
-}
-
-uint32_t sysinfo_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t cps_cap, uint32_t *cps_len,
-                          uint32_t *len)
+uint32_t os2sys_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t cps_cap, uint32_t *cps_len,
+                         uint32_t *len)
 {
     static const uint32_t valores[2] = { 437, 850 };
 
-    registrar("sysinfo.query_cp", caller);
+    registrar("os2sys.query_cp", caller);
     ult.cap = cps_cap;
     memcpy(cps, valores, 8);
     *cps_len = 8;
@@ -107,231 +225,29 @@ uint32_t sysinfo_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_
     return 0;
 }
 
-uint32_t sysinfo_query_sysinfo(const struct gen_caller *caller, uint32_t first, uint32_t last, uint8_t *buf,
-                               uint32_t buf_cap, uint32_t *buf_len)
-{
-    uint32_t i;
-
-    registrar("sysinfo.query_sysinfo", caller);
-    ult.a[0] = first;
-    ult.a[1] = last;
-    ult.cap = buf_cap;
-    /* Devuelve más de lo que cabe: el demultiplexor acota a la capacidad. */
-    for (i = 0; i < buf_cap; i++)
-        buf[i] = (uint8_t)(first + i);
-    *buf_len = buf_cap + 100;
-    return 0;
-}
-
-void process_exit(const struct gen_caller *caller, uint32_t action, uint32_t result)
-{
-    registrar("process.exit", caller);
-    ult.a[0] = action;
-    ult.a[1] = result;
-}
-
-uint32_t mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
-{
-    registrar("mem.alloc", caller);
-    ult.a[0] = size;
-    ult.a[1] = flags;
-    *addr = 0x00300000u;
-    return 0;
-}
-
-uint32_t mem_free(const struct gen_caller *caller, uint32_t addr)
-{
-    registrar("mem.free", caller);
-    ult.a[0] = addr;
-    return 0;
-}
-
-/* Operaciones de process de S4 (D-90). */
-uint32_t process_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib)
-{
-    registrar("process.thread_start", caller);
-    *eip = 0x10000u;
-    *esp = 0x40000u;
-    *tib = 0x20000u;
-    return 0;
-}
-
-uint32_t process_exception(const struct gen_caller *caller, uint32_t kind, uint32_t vector, uint32_t error,
-                           uint32_t eip, uint32_t addr, uint32_t eax, uint32_t ebx, uint32_t esp)
-{
-    registrar("process.exception", caller);
-    ult.a[0] = kind;
-    ult.a[1] = vector;
-    ult.a[2] = error;
-    ult.i = (int32_t)(eip ^ addr ^ eax ^ ebx ^ esp);
-    return 0;
-}
-
-/* Servicio memctl (Spec S5, R2). */
-uint32_t memctl_proc_create(const struct gen_caller *caller, uint32_t pid)
-{
-    registrar("memctl.proc_create", caller);
-    ult.a[0] = pid;
-    return 0;
-}
-
-uint32_t memctl_proc_destroy(const struct gen_caller *caller, uint32_t pid)
-{
-    registrar("memctl.proc_destroy", caller);
-    ult.a[0] = pid;
-    return 87;
-}
-
-uint32_t memctl_map(const struct gen_caller *caller, uint32_t pid, uint32_t addr, uint32_t size, uint32_t flags)
-{
-    registrar("memctl.map", caller);
-    ult.a[0] = pid;
-    ult.a[1] = addr;
-    ult.a[2] = size;
-    ult.i = (int32_t)flags;
-    return 0;
-}
-
-uint32_t memctl_load_map(const struct gen_caller *caller, uint32_t pid, uint32_t addr, uint32_t size, uint32_t *off)
-{
-    registrar("memctl.load_map", caller);
-    ult.a[0] = pid;
-    ult.a[1] = addr;
-    ult.a[2] = size;
-    *off = 0x5000u;
-    return 0;
-}
-
-uint32_t memctl_load_unmap(const struct gen_caller *caller, uint32_t pid)
-{
-    registrar("memctl.load_unmap", caller);
-    ult.a[0] = pid;
-    return 0;
-}
-
-uint32_t memctl_stats(const struct gen_caller *caller, uint32_t *free_frames, uint32_t *used_frames, uint32_t *procs)
-{
-    registrar("memctl.stats", caller);
-    *free_frames = 1000;
-    *used_frames = 33;
-    *procs = 1;
-    return 0;
-}
-
-uint32_t task_ready(const struct gen_caller *caller)
-{
-    registrar("task.ready", caller);
-    return 0;
-}
-
-uint32_t task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
-                     uint32_t *pid)
-{
-    registrar("task.create", caller);
-    ult.a[0] = kind;
-    ult.len = image_len;
-    memcpy(ult.bytes, image, image_len < sizeof ult.bytes ? image_len : sizeof ult.bytes);
-    *pid = 12;
-    return 0;
-}
-
-uint32_t task_create_thread(const struct gen_caller *caller, uint32_t pid, uint32_t tid, uint32_t prio)
-{
-    registrar("task.create_thread", caller);
-    ult.a[0] = pid;
-    ult.a[1] = tid;
-    ult.a[2] = prio;
-    return 0;
-}
-
-uint32_t task_start_thread(const struct gen_caller *caller, uint32_t pid, uint32_t tid)
-{
-    registrar("task.start_thread", caller);
-    ult.a[0] = pid;
-    ult.a[1] = tid;
-    return 0;
-}
-
-uint32_t task_quiesce(const struct gen_caller *caller, uint32_t pid)
-{
-    registrar("task.quiesce", caller);
-    ult.a[0] = pid;
-    return 0;
-}
-
-uint32_t task_destroy(const struct gen_caller *caller, uint32_t pid)
-{
-    registrar("task.destroy", caller);
-    ult.a[0] = pid;
-    return 87;
-}
-
-uint32_t task_fault_info(const struct gen_caller *caller, uint32_t *pid, uint32_t *tid, uint32_t *type,
-                         uint32_t *ip_lo, uint32_t *ip_hi, uint32_t *addr_lo, uint32_t *addr_hi)
-{
-    registrar("task.fault_info", caller);
-    *pid = 12;
-    *tid = 1;
-    *type = 5;
-    *ip_lo = 0x00401234u;
-    *ip_hi = 0;
-    *addr_lo = 0;
-    *addr_hi = 0x10u;
-    return 0;
-}
-
-uint32_t task_stats(const struct gen_caller *caller, uint32_t *free_lo, uint32_t *free_hi, uint32_t *tasks)
-{
-    registrar("task.stats", caller);
-    *free_lo = 0x89ABCDEFu;
-    *free_hi = 1;
-    *tasks = 4;
-    return 0;
-}
-
-/* Servicio console (Spec S7, R1). */
-uint32_t console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len, uint32_t *written)
-{
-    registrar("console.write", caller);
-    ult.len = buf_len;
-    memcpy(ult.bytes, buf, buf_len < sizeof ult.bytes ? buf_len : sizeof ult.bytes);
-    *written = buf_len;
-    return 0;
-}
-
-uint32_t console_query(const struct gen_caller *caller, uint32_t *flags)
-{
-    registrar("console.query", caller);
-    *flags = 0x3;
-    return 0;
-}
-
 /* --- Transporte en lazo ----------------------------------------------------------- */
 
-static enum gen_server servidor_esperado[8] = {
-    0, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_MEMORY, GEN_SERVER_ROOT, GEN_SERVER_CONSOLE,
-    GEN_SERVER_MEMORY,
-};
+static enum gen_server ultimo_servidor;
 static int ultimo_demux;  /* valor devuelto por el demultiplexor */
-static int servidor_ok;
 
 static int demux(const struct gen_msg *req, struct gen_msg *rep)
 {
     switch (req->label >> 8) {
-    case 1: return gen_handle_demux(&badge, req, rep);
-    case 2: return gen_sysinfo_demux(&badge, req, rep);
-    case 3: return gen_process_demux(&badge, req, rep);
-    case 4: return gen_mem_demux(&badge, req, rep);
-    case 5: return gen_task_demux(&badge, req, rep);
+    case 2: return gen_os2sys_demux(&badge, req, rep);
+    case 3: return gen_os2proc_demux(&badge, req, rep);
+    case 4: return gen_almacen_demux(&badge, req, rep);
     case 6: return gen_console_demux(&badge, req, rep);
-    case 7: return gen_memctl_demux(&badge, req, rep);
+    case 8: return gen_objects_demux(&badge, req, rep);
+    case 9: return gen_io_demux(&badge, req, rep);
+    case 10: return gen_objref_demux(&badge, req, rep);
+    case 11: return gen_os2mem_demux(&badge, req, rep);
     }
     return -1;
 }
 
 static void en_lazo(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
-    servidor_ok = (req->label >> 8) < 8 && s == servidor_esperado[req->label >> 8];
+    ultimo_servidor = s;
     ultimo_demux = demux(req, rep);
 }
 
@@ -339,392 +255,374 @@ static void en_lazo_envio(enum gen_server s, const struct gen_msg *msg)
 {
     struct gen_msg rep;
 
-    servidor_ok = (msg->label >> 8) < 8 && s == servidor_esperado[msg->label >> 8];
+    ultimo_servidor = s;
     ultimo_demux = demux(msg, &rep);
 }
 
 static void preparar(void)
 {
     ft_reiniciar();
+    fo_reiniciar();
     ft_responder = en_lazo;
     ft_al_enviar = en_lazo_envio;
     memset(&ult, 0, sizeof ult);
     ultimo_demux = -2;
-    servidor_ok = 0;
+    ultimo_servidor = 0;
+    estado_forzado = OS_OK;
+    n_no_declarados = 0;
+    fo_instalar(1, GEN_SERVER_CONSOLE, 1);
 }
 
-/* La operación op se llamó una vez, con el llamador del badge. */
-static void verificar_llamada(const char *op)
+/* La operación op se llamó una vez en srv, con el llamador del badge. */
+static void verificar_llamada(const char *op, enum gen_server srv)
 {
     CHECK_EQ(ult.n, 1);
     CHECK(ult.op && strcmp(ult.op, op) == 0);
-    CHECK_EQ(ult.caller.kind, GEN_KIND_OS2);  /* enmienda S3, E3 */
+    CHECK_EQ(ult.caller.kind, GEN_KIND_NATIVE);
     CHECK_EQ(ult.caller.pid, 7);
     CHECK_EQ(ult.caller.tid, 3);
-    CHECK(servidor_ok);
+    CHECK_EQ(ultimo_servidor, srv);
 }
 
-/* --- Pruebas ------------------------------------------------------------------------ */
+/* --- Tipos y palabras de 64 bits (D-127) -------------------------------------- */
 
-static void handle_write_ok(void)
+static void echo_todos_los_tipos(void)
 {
-    uint32_t escritos = 0;
+    os_procid_t p2;
+    os_objid_t o2;
+    uint64_t u2;
+    os_offset_t d2;
+    os_instant_t t2;
+    os_duration_t l2;
+    int32_t i2;
 
     preparar();
-    CHECK_EQ(gen_handle_write(1, "abc", 3, &escritos), 0);
-    verificar_llamada("handle.write");
-    CHECK_EQ(ult.a[0], 1);
+    CHECK_EQ(gen_almacen_echo(os_procid_make(0xABCDEF, 0x87654321u), os_objid(0xFEDCBA9876543210ull),
+                              0x123456789ABCDEF0ull, os_offset(-5), os_instant(0x0102030405060708ull),
+                              os_duration(0xFFFFFFFFFFFFFFFFull), -10, OS_BUSY, &p2, &o2, &u2, &d2, &t2, &l2, &i2),
+             OS_OK);
+    verificar_llamada("almacen.echo", GEN_SERVER_MEMORY);
+    /* Una palabra de 64 bits por campo, sin pares lo/hi. */
+    CHECK_EQ(ft_registros[0].msg.nwords, 8);
+    CHECK_EQ(ft_registros[0].msg.w[0], 0x8765432100ABCDEFull);
+    CHECK_EQ(ft_registros[0].msg.w[2], 0x123456789ABCDEF0ull);
+    CHECK_EQ(ft_registros[0].msg.w[3], 0xFFFFFFFFFFFFFFFBull);   /* offset -5 */
+    CHECK_EQ(ft_registros[0].msg.w[6], 0xFFFFFFF6ull);           /* i32 -10 en 32 bits */
+    CHECK_EQ(ult.a[0], OS_BUSY);
+    CHECK_EQ(os_procid_index(p2), 0xABCDEF);
+    CHECK_EQ(os_procid_gen(p2), 0x87654321u);
+    CHECK_EQ(os_objid_v(o2), 0xFEDCBA9876543210ull);
+    CHECK_EQ(u2, 0x123456789ABCDEF0ull);
+    CHECK_EQ(os_offset_v(d2), -5);
+    CHECK_EQ(os_instant_v(t2), 0x0102030405060708ull);
+    CHECK_EQ(os_duration_v(l2), 0xFFFFFFFFFFFFFFFFull);
+    CHECK_EQ(i2, -10);
+}
+
+static void reserve_vaddr(void)
+{
+    os_vaddr_t base = os_vaddr(0);
+
+    preparar();
+    CHECK_EQ(gen_almacen_reserve(os_vaddr(0x5000000000ull), os_size(0x3000), 0x3, &base), OS_OK);
+    verificar_llamada("almacen.reserve", GEN_SERVER_MEMORY);
+    CHECK_EQ(ult.a[0], 0x5000000000ull);
+    CHECK_EQ(ult.a[1], 0x3000);
+    CHECK_EQ(ult.a[2], 0x3);
+    CHECK_EQ(os_vaddr_v(base), 0x5000000000ull);
+
+    /* Un estado declarado vuelve tal cual al cliente. */
+    preparar();
+    estado_forzado = OS_ALREADY_EXISTS;
+    CHECK_EQ(gen_almacen_reserve(os_vaddr(0), os_size(0x1000), 0, &base), OS_ALREADY_EXISTS);
+    CHECK_EQ(n_no_declarados, 0);
+}
+
+static void touch_sin_respuesta(void)
+{
+    preparar();
+    gen_almacen_touch(os_vaddr(0x7000));
+    verificar_llamada("almacen.touch", GEN_SERVER_MEMORY);
+    CHECK_EQ(ult.a[0], 0x7000);
+    CHECK_EQ(ft_n_call, 0);
+    CHECK_EQ(ultimo_demux, GEN_DEMUX_NO_REPLY);
+}
+
+/* --- Estados (D-128) ------------------------------------------------------------ */
+
+static void estado_no_declarado(void)
+{
+    /* release declara solo INVALID_ADDRESS: NO_MEMORY es un error de la prueba. */
+    preparar();
+    estado_forzado = OS_NO_MEMORY;
+    CHECK_EQ(gen_almacen_release(os_vaddr(0x1000)), OS_NO_MEMORY);
+    CHECK_EQ(n_no_declarados, 1);
+    CHECK_EQ(ultimo_no_declarado, 0x0402u << 16 | OS_NO_MEMORY);
+
+    preparar();
+    estado_forzado = OS_INVALID_ADDRESS;
+    CHECK_EQ(gen_almacen_release(os_vaddr(0x1000)), OS_INVALID_ADDRESS);
+    CHECK_EQ(n_no_declarados, 0);
+
+    /* INTERNAL tampoco está declarado: la operación no debe devolverlo. */
+    preparar();
+    estado_forzado = OS_INTERNAL;
+    CHECK_EQ(gen_almacen_release(os_vaddr(0x1000)), OS_INTERNAL);
+    CHECK_EQ(n_no_declarados, 1);
+}
+
+static void mensaje_mal_formado_core(void)
+{
+    struct gen_msg req, rep;
+
+    preparar();
+    memset(&req, 0, sizeof req);
+    req.label = 0x0402;  /* almacen.release espera una palabra */
+    CHECK_EQ(gen_almacen_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    CHECK_EQ(rep.nwords, 1);
+    CHECK_EQ(ult.n, 0);
+
+    /* Un u32 con bits altos no es un u32: mal formado. */
+    memset(&req, 0, sizeof req);
+    req.label = 0x0401;
+    req.nwords = 3;
+    req.w[2] = 0x100000000ull;
+    CHECK_EQ(gen_almacen_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    CHECK_EQ(ult.n, 0);
+
+    /* Igual un status mayor que 0x7FFFFFFF. */
+    memset(&req, 0, sizeof req);
+    req.label = 0x0403;
+    req.nwords = 8;
+    req.w[7] = 0x80000000ull;
+    CHECK_EQ(gen_almacen_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    CHECK_EQ(ult.n, 0);
+
+    /* Etiqueta desconocida: NOT_SUPPORTED. */
+    memset(&req, 0, sizeof req);
+    req.label = 0x0463;
+    CHECK_EQ(gen_almacen_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_NOT_SUPPORTED);
+}
+
+static void mensaje_mal_formado_os2(void)
+{
+    struct gen_msg req, rep;
+
+    /* Los servicios de os2/ responden APIRET, como en S2. */
+    preparar();
+    memset(&req, 0, sizeof req);
+    req.label = 0x0B01;
+    CHECK_EQ(gen_os2mem_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], ERROR_INVALID_PARAMETER);
+    memset(&req, 0, sizeof req);
+    req.label = 0x0B63;
+    CHECK_EQ(gen_os2mem_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], ERROR_INVALID_FUNCTION);
+    CHECK_EQ(ult.n, 0);
+}
+
+/* Respuestas mal formadas que debe rechazar el cliente. */
+static int modo_roto;
+
+static void responder_roto(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    en_lazo(s, req, rep);
+    switch (modo_roto) {
+    case 0: rep->nwords = 0; break;                     /* el transporte no la entregó */
+    case 1: rep->nwords = 1; break;                     /* OK sin salidas */
+    case 2: rep->w[2] = 0x100000000ull; break;          /* u32 con bits altos */
+    case 3: rep->w[0] = 0x80000000ull; break;           /* estado fuera de rango */
+    }
+}
+
+static void respuesta_mal_formada(void)
+{
+    os_handle_t h;
+    uint32_t owner = 0, rights = 0, addr = 0;
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        preparar();
+        modo_roto = i;
+        ft_responder = responder_roto;
+        CHECK_EQ(gen_objects_query(3, &h, &owner, &rights), OS_INTERNAL);
+    }
+    preparar();
+    modo_roto = 0;
+    ft_responder = responder_roto;
+    CHECK_EQ(gen_os2mem_alloc(4096, 0, &addr), ERROR_INVALID_PARAMETER);
+}
+
+/* --- Protocolos y enrutamiento (D-123, D-125) ------------------------------------ */
+
+static void io_enrutado(void)
+{
+    os_size_t escritos = os_size(0);
+    os_offset_t pos;
+    uint32_t clase = 0, flags = 0;
+
+    preparar();
+    CHECK_EQ(gen_io_write(1, "abc", 3, &escritos), OS_OK);
+    verificar_llamada("io.write", GEN_SERVER_CONSOLE);
+    CHECK_EQ(ult.a[0], 0x100000001ull);  /* handle completo de la caché */
     CHECK_EQ(ult.len, 3);
-    CHECK(memcmp(ult.bytes, "abc", 3) == 0);
-    CHECK_EQ(escritos, 2);
-    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
-}
+    CHECK_EQ(os_size_v(escritos), 3);
 
-static void handle_close_ok(void)
-{
+    /* Otro dueño en la caché: el mismo stub llama a disco. */
     preparar();
-    CHECK_EQ(gen_handle_close(9), 6);
-    verificar_llamada("handle.close");
-    CHECK_EQ(ult.a[0], 9);
-}
-
-static void handle_reset_ok(void)
-{
-    preparar();
-    CHECK_EQ(gen_handle_reset(4), 0);
-    verificar_llamada("handle.reset");
-    CHECK_EQ(ult.a[0], 4);
-}
-
-static void handle_seek_ok(void)
-{
-    uint32_t actual = 0;
+    fo_instalar(4, GEN_SERVER_DISCO, 9);
+    CHECK_EQ(gen_io_seek(4, os_offset(-7), 2, &pos), OS_OK);
+    verificar_llamada("io.seek", GEN_SERVER_DISCO);
+    CHECK_EQ(ult.a[0], 0x900000004ull);
+    CHECK_EQ(ult.a[1], (uint64_t)-7);
+    CHECK_EQ(ult.a[2], 2);
+    CHECK_EQ(os_offset_v(pos), -8);
 
     preparar();
-    CHECK_EQ(gen_handle_seek(2, -10, 1, &actual), 0);
-    verificar_llamada("handle.seek");
-    CHECK_EQ(ult.a[0], 2);
-    CHECK_EQ(ult.i, -10);
-    CHECK_EQ(ult.a[1], 1);
-    CHECK_EQ(actual, 100);
+    CHECK_EQ(gen_io_query(1, &clase, &flags), OS_OK);
+    CHECK_EQ(clase, 2);
+    CHECK_EQ(flags, 0x3);
+
+    /* Índice sin entrada: INVALID_HANDLE sin transporte. */
+    preparar();
+    CHECK_EQ(gen_io_flush(7), OS_INVALID_HANDLE);
+    CHECK_EQ(ft_n, 0);
 }
 
-static void handle_query_type_ok(void)
+static void io_reintento(void)
 {
-    uint32_t tipo = 0, attr = 0;
-
     preparar();
-    CHECK_EQ(gen_handle_query_type(5, &tipo, &attr), 0);
-    verificar_llamada("handle.query_type");
-    CHECK_EQ(ult.a[0], 5);
-    CHECK_EQ(tipo, 1);
-    CHECK_EQ(attr, 2);
+    estado_forzado = OS_INVALID_HANDLE;
+    CHECK_EQ(gen_io_flush(1), OS_INVALID_HANDLE);
+    CHECK_EQ(ft_n_call, 2);
+    CHECK_EQ(fo_olvidos, 2);
+    CHECK_EQ(fo_consultas, 2);
 }
 
-static void sysinfo_query_cp_ok(void)
+static void objref_con_servidor(void)
 {
-    uint32_t cps[4] = { 0, 0, 0xEEEEEEEEu, 0xEEEEEEEEu }, n = 0, len = 0;
+    preparar();
+    CHECK_EQ(gen_objref_add(GEN_SERVER_DISCO, os_procid_make(3, 2), os_handle_make(1, 1), os_objid(1), 0xA),
+             OS_OK);
+    verificar_llamada("objref.add", GEN_SERVER_DISCO);
+    CHECK_EQ(ult.a[0], 0x200000003ull);
+    CHECK_EQ(ult.a[1], 0x100000001ull);
+    CHECK_EQ(ult.a[2], 1);
+    CHECK_EQ(ult.a[3], 0xA);
+    CHECK_EQ(fo_consultas, 0);  /* sin route: no usa la caché */
 
     preparar();
-    CHECK_EQ(gen_sysinfo_query_cp(cps, sizeof cps, &n, &len), 0);
-    verificar_llamada("sysinfo.query_cp");
+    estado_forzado = OS_QUOTA_EXCEEDED;
+    CHECK_EQ(gen_objref_add(GEN_SERVER_CONSOLE, os_procid_make(3, 2), os_handle_make(1, 1), os_objid(1), 0),
+             OS_QUOTA_EXCEEDED);
+    CHECK_EQ(ultimo_servidor, GEN_SERVER_CONSOLE);
+}
+
+static void objects_close_invalida(void)
+{
+    os_handle_t h;
+    uint32_t owner = 0, rights = 0;
+
+    preparar();
+    CHECK_EQ(gen_objects_query(3, &h, &owner, &rights), OS_OK);
+    verificar_llamada("objects.query", GEN_SERVER_OBJECTS);
+    CHECK_EQ(os_handle_v(h), 0x500000003ull);
+    CHECK_EQ(owner, GEN_SERVER_CONSOLE);
+    CHECK_EQ(rights, 0xA);
+
+    preparar();
+    CHECK_EQ(gen_objects_close(os_handle_make(3, 5)), OS_OK);
+    verificar_llamada("objects.close", GEN_SERVER_OBJECTS);
+    CHECK_EQ(fo_olvidos, 1);
+    CHECK_EQ(fo_ultimo_olvido, 3);
+
+    preparar();
+    estado_forzado = OS_INVALID_HANDLE;
+    CHECK_EQ(gen_objects_close(os_handle_make(3, 5)), OS_INVALID_HANDLE);
+    CHECK_EQ(fo_olvidos, 0);
+}
+
+static void implementadores(void)
+{
+    CHECK_EQ(GEN_IMPLEMENTS_IO, (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_DISCO));
+    CHECK_EQ(GEN_IMPLEMENTS_OBJREF, (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_DISCO));
+    CHECK_EQ(GEN_IMPLEMENTS_IO & (1u << GEN_SERVER_MEMORY), 0);
+}
+
+/* --- Bytes sin fragmentar (D-62) ----------------------------------------------------- */
+
+static void console_440(void)
+{
+    static uint8_t linea[441];
+    os_size_t escritos = os_size(99);
+
+    memset(linea, 'x', sizeof linea);
+    preparar();
+    ft_max_bytes = GEN_MAX_BYTES;
+    CHECK_EQ(gen_console_write(linea, 440, &escritos), OS_OK);
+    verificar_llamada("console.write", GEN_SERVER_CONSOLE);
+    CHECK_EQ(ult.len, 440);
+    CHECK_EQ(os_size_v(escritos), 440);
+    CHECK_EQ(ft_n, 1);
+
+    preparar();
+    ft_max_bytes = GEN_MAX_BYTES;
+    CHECK_EQ(gen_console_write(linea, 441, &escritos), OS_INVALID_ARGUMENT);
+    CHECK_EQ(ft_n, 0);
+}
+
+/* --- Servicios de os2/ ----------------------------------------------------------- */
+
+static void os2_servicios(void)
+{
+    uint32_t addr = 0, cps[4] = { 0, 0, 0xEEEEEEEEu, 0xEEEEEEEEu }, n = 0, len = 0;
+
+    preparar();
+    CHECK_EQ(gen_os2mem_alloc(4096, 0x13, &addr), 8);
+    verificar_llamada("os2mem.alloc", GEN_SERVER_PERS);
+    CHECK_EQ(ult.a[0], 4096);
+    CHECK_EQ(ult.a[1], 0x13);
+    CHECK_EQ(addr, 0x00300000u);
+
+    preparar();
+    CHECK_EQ(gen_os2sys_query_cp(cps, sizeof cps, &n, &len), 0);
+    verificar_llamada("os2sys.query_cp", GEN_SERVER_PERS);
     CHECK_EQ(ult.cap, 16);
     CHECK_EQ(cps[0], 437);
     CHECK_EQ(cps[1], 850);
     CHECK_EQ(cps[2], 0xEEEEEEEEu);
     CHECK_EQ(n, 8);
-    CHECK_EQ(len, 8);
-}
-
-static void sysinfo_query_sysinfo_ok(void)
-{
-    uint8_t buf[300];
-    uint32_t n = 0;
 
     preparar();
-    memset(buf, 0xEE, sizeof buf);
-    CHECK_EQ(gen_sysinfo_query_sysinfo(26, 27, buf, sizeof buf, &n), 0);
-    verificar_llamada("sysinfo.query_sysinfo");
-    CHECK_EQ(ult.a[0], 26);
-    CHECK_EQ(ult.a[1], 27);
-    CHECK_EQ(ult.cap, 256);   /* max de la IDL */
-    CHECK_EQ(n, 256);         /* acotado a la capacidad */
-    CHECK_EQ(buf[0], 26);
-    CHECK_EQ(buf[255], (uint8_t)(26 + 255));
-    CHECK_EQ(buf[256], 0xEE);
-}
-
-static void process_exit_ok(void)
-{
-    preparar();
-    gen_process_exit(1, 42);
-    verificar_llamada("process.exit");
-    CHECK_EQ(ult.a[0], 1);
+    gen_os2proc_exit(1, 42);
+    verificar_llamada("os2proc.exit", GEN_SERVER_PERS);
     CHECK_EQ(ult.a[1], 42);
     CHECK_EQ(ft_n_call, 0);
-    CHECK_EQ(ultimo_demux, GEN_DEMUX_NO_REPLY);
-}
-
-static void mem_alloc_ok(void)
-{
-    uint32_t dir = 0;
 
     preparar();
-    CHECK_EQ(gen_mem_alloc(4096, 0x13, &dir), 0);
-    verificar_llamada("mem.alloc");
-    CHECK_EQ(ult.a[0], 4096);
-    CHECK_EQ(ult.a[1], 0x13);
-    CHECK_EQ(dir, 0x00300000u);
-}
-
-static void mem_free_ok(void)
-{
-    preparar();
-    CHECK_EQ(gen_mem_free(0x00300000u), 0);
-    verificar_llamada("mem.free");
-    CHECK_EQ(ult.a[0], 0x00300000u);
-}
-
-/* process.thread_start y process.exception (Spec S4, R1; D-90). */
-static void process_s4_ok(void)
-{
-    uint32_t eip = 0, esp = 0, tib = 0;
-
-    preparar();
-    CHECK_EQ(gen_process_thread_start(&eip, &esp, &tib), 0);
-    verificar_llamada("process.thread_start");
-    CHECK_EQ(eip, 0x10000u);
-    CHECK_EQ(esp, 0x40000u);
-    CHECK_EQ(tib, 0x20000u);
-    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
-
-    preparar();
-    CHECK_EQ(gen_process_exception(1, 6, 0, 0x10008u, 0x11u, 0x22u, 0x44u, 0x88u), 0);
-    verificar_llamada("process.exception");
-    CHECK_EQ(ult.a[0], 1);
-    CHECK_EQ(ult.a[1], 6);
-    CHECK_EQ(ult.a[2], 0);
-    CHECK_EQ((uint32_t)ult.i, 0x10008u ^ 0x11u ^ 0x22u ^ 0x44u ^ 0x88u);
-    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
-}
-
-/* Servicio memctl (Spec S5, R2): server = "memory", id 7. */
-static void memctl_ok(void)
-{
-    uint32_t off = 0, libres = 0, usados = 0, procs = 0;
-
-    preparar();
-    CHECK_EQ(gen_memctl_proc_create(5), 0);
-    verificar_llamada("memctl.proc_create");
-    CHECK_EQ(ult.a[0], 5);
-
-    preparar();
-    CHECK_EQ(gen_memctl_proc_destroy(5), 87);
-    verificar_llamada("memctl.proc_destroy");
-    CHECK_EQ(ult.a[0], 5);
-
-    preparar();
-    CHECK_EQ(gen_memctl_map(5, 0x10000u, 0x3000u, 0x13u), 0);
-    verificar_llamada("memctl.map");
-    CHECK_EQ(ult.a[0], 5);
-    CHECK_EQ(ult.a[1], 0x10000u);
-    CHECK_EQ(ult.a[2], 0x3000u);
-    CHECK_EQ(ult.i, 0x13);
-
-    preparar();
-    CHECK_EQ(gen_memctl_load_map(5, 0x10000u, 0x3000u, &off), 0);
-    verificar_llamada("memctl.load_map");
-    CHECK_EQ(ult.a[2], 0x3000u);
-    CHECK_EQ(off, 0x5000u);
-
-    preparar();
-    CHECK_EQ(gen_memctl_load_unmap(5), 0);
-    verificar_llamada("memctl.load_unmap");
-    CHECK_EQ(ult.a[0], 5);
-
-    preparar();
-    CHECK_EQ(gen_memctl_stats(&libres, &usados, &procs), 0);
-    verificar_llamada("memctl.stats");
-    CHECK_EQ(libres, 1000);
-    CHECK_EQ(usados, 33);
-    CHECK_EQ(procs, 1);
-}
-
-/* Servicio task de la root task (enmienda S3): server = "root". */
-static void task_ok(void)
-{
-    uint32_t pid = 0, tid = 0, tipo = 0, ip_lo = 0, ip_hi = 9, dir_lo = 9, dir_hi = 0, libres_lo = 0,
-             libres_hi = 0, tareas = 0;
-
-    preparar();
-    CHECK_EQ(gen_task_ready(), 0);
-    verificar_llamada("task.ready");
-
-    preparar();
-    CHECK_EQ(gen_task_create(2, "s3child", 7, &pid), 0);
-    verificar_llamada("task.create");
-    CHECK_EQ(ult.a[0], 2);
-    CHECK_EQ(ult.len, 7);
-    CHECK(memcmp(ult.bytes, "s3child", 7) == 0);
-    CHECK_EQ(pid, 12);
-
-    preparar();
-    CHECK_EQ(gen_task_create_thread(12, 2, 150), 0);
-    verificar_llamada("task.create_thread");
-    CHECK_EQ(ult.a[0], 12);
-    CHECK_EQ(ult.a[1], 2);
-    CHECK_EQ(ult.a[2], 150);
-
-    preparar();
-    CHECK_EQ(gen_task_start_thread(12, 1), 0);
-    verificar_llamada("task.start_thread");
-    CHECK_EQ(ult.a[1], 1);
-
-    preparar();
-    CHECK_EQ(gen_task_quiesce(12), 0);
-    verificar_llamada("task.quiesce");
-
-    preparar();
-    CHECK_EQ(gen_task_destroy(12), 87);
-    verificar_llamada("task.destroy");
-
-    preparar();
-    CHECK_EQ(gen_task_fault_info(&pid, &tid, &tipo, &ip_lo, &ip_hi, &dir_lo, &dir_hi), 0);
-    verificar_llamada("task.fault_info");
-    CHECK_EQ(pid, 12);
-    CHECK_EQ(tid, 1);
-    CHECK_EQ(tipo, 5);
-    CHECK_EQ(ip_lo, 0x00401234u);
-    CHECK_EQ(ip_hi, 0);
-    CHECK_EQ(dir_lo, 0);
-    CHECK_EQ(dir_hi, 0x10u);
-
-    preparar();
-    CHECK_EQ(gen_task_stats(&libres_lo, &libres_hi, &tareas), 0);
-    verificar_llamada("task.stats");
-    CHECK_EQ(libres_lo, 0x89ABCDEFu);
-    CHECK_EQ(libres_hi, 1);
-    CHECK_EQ(tareas, 4);
-}
-
-/* Servicio console (Spec S7, R1): write hasta 440 bytes sin fragmentar. */
-static void console_ok(void)
-{
-    static uint8_t linea[441];
-    uint32_t escritos = 99, flags = 0;
-
-    preparar();
-    CHECK_EQ(gen_console_query(&flags), 0);
-    verificar_llamada("console.query");
-    CHECK_EQ(flags, 0x3);
-
-    preparar();
-    CHECK_EQ(gen_console_write("S7 hola\r\n", 9, &escritos), 0);
-    verificar_llamada("console.write");
-    CHECK_EQ(ult.len, 9);
-    CHECK(memcmp(ult.bytes, "S7 hola\r\n", 9) == 0);
-    CHECK_EQ(escritos, 9);
-    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
-
-    preparar();
-    escritos = 99;
-    CHECK_EQ(gen_console_write("", 0, &escritos), 0);
-    verificar_llamada("console.write");
-    CHECK_EQ(ult.len, 0);
-    CHECK_EQ(escritos, 0);
-
-    /* Con el límite del transporte de seL4 (gen_max_bytes() = 440). */
-    memset(linea, 'x', sizeof linea);
-    preparar();
-    ft_max_bytes = 440;
-    CHECK_EQ(gen_console_write(linea, 440, &escritos), 0);
-    verificar_llamada("console.write");
-    CHECK_EQ(ult.len, 440);
-    CHECK_EQ(ft_n, 1);  /* una sola llamada: sin fragment */
-
-    preparar();
-    ft_max_bytes = 440;
-    CHECK_EQ(gen_console_write(linea, 441, &escritos), ERROR_INVALID_PARAMETER);
-    CHECK_EQ(ft_n, 0);
-    CHECK_EQ(ult.n, 0);
-}
-
-/* Un segmento de más de 440 bytes que llega al servidor se rechaza con 87. */
-static void console_mal_formado(void)
-{
-    static uint8_t datos[441];
-    struct gen_msg req, rep;
-
-    preparar();
-    memset(&req, 0, sizeof req);
-    req.label = 0x0601;
-    req.nsegs = 1;
-    req.seg[0] = datos;
-    req.seg_len[0] = sizeof datos;
-    CHECK_EQ(gen_console_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
-    CHECK_EQ(rep.w[0], ERROR_INVALID_PARAMETER);
-    CHECK_EQ(ult.n, 0);
-
-    memset(&req, 0, sizeof req);
-    req.label = 0x0603;  /* id 3 reservado para la lectura (D-64) */
-    CHECK_EQ(gen_console_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
-    CHECK_EQ(rep.w[0], ERROR_INVALID_FUNCTION);
-    CHECK_EQ(ult.n, 0);
-}
-
-static void etiqueta_desconocida(void)
-{
-    struct gen_msg req, rep;
-
-    preparar();
-    memset(&req, 0, sizeof req);
-    req.label = 0x0163;
-    CHECK_EQ(gen_handle_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
-    CHECK_EQ(rep.w[0], ERROR_INVALID_FUNCTION);
-    CHECK_EQ(ult.n, 0);
-}
-
-static void mensaje_mal_formado(void)
-{
-    struct gen_msg req, rep;
-
-    preparar();
-    memset(&req, 0, sizeof req);
-    req.label = 0x0102;  /* handle.close espera una palabra */
-    CHECK_EQ(gen_handle_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
-    CHECK_EQ(rep.w[0], ERROR_INVALID_PARAMETER);
-    CHECK_EQ(ult.n, 0);
-}
-
-static void cliente_bytes_demasiado_grandes(void)
-{
-    static uint8_t grande[65537];
-    uint32_t escritos = 0;
-
-    preparar();
-    CHECK_EQ(gen_handle_write(1, grande, sizeof grande, &escritos), ERROR_INVALID_PARAMETER);
-    CHECK_EQ(ft_n, 0);
+    CHECK_EQ(gen_os2proc_flush_all(), 0);
+    verificar_llamada("os2proc.flush_all", GEN_SERVER_PERS);
 }
 
 int main(void)
 {
-    PRUEBA(handle_write_ok);
-    PRUEBA(handle_close_ok);
-    PRUEBA(handle_reset_ok);
-    PRUEBA(handle_seek_ok);
-    PRUEBA(handle_query_type_ok);
-    PRUEBA(sysinfo_query_cp_ok);
-    PRUEBA(sysinfo_query_sysinfo_ok);
-    PRUEBA(process_exit_ok);
-    PRUEBA(process_s4_ok);
-    PRUEBA(mem_alloc_ok);
-    PRUEBA(mem_free_ok);
-    PRUEBA(memctl_ok);
-    PRUEBA(task_ok);
-    PRUEBA(console_ok);
-    PRUEBA(console_mal_formado);
-    PRUEBA(etiqueta_desconocida);
-    PRUEBA(mensaje_mal_formado);
-    PRUEBA(cliente_bytes_demasiado_grandes);
+    PRUEBA(echo_todos_los_tipos);
+    PRUEBA(reserve_vaddr);
+    PRUEBA(touch_sin_respuesta);
+    PRUEBA(estado_no_declarado);
+    PRUEBA(mensaje_mal_formado_core);
+    PRUEBA(mensaje_mal_formado_os2);
+    PRUEBA(respuesta_mal_formada);
+    PRUEBA(io_enrutado);
+    PRUEBA(io_reintento);
+    PRUEBA(objref_con_servidor);
+    PRUEBA(objects_close_invalida);
+    PRUEBA(implementadores);
+    PRUEBA(console_440);
+    PRUEBA(os2_servicios);
     return PRUEBA_FIN();
 }

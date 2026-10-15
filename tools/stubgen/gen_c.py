@@ -1,13 +1,19 @@
-"""Generación del código C de frontera (Spec S2, R4 y R5; D-23, D-24, D-32, D-52).
+"""Generación del código C de frontera (Spec S2, R4 y R5; enmienda S8; D-23, D-24,
+D-32, D-52, D-122 a D-129).
 
-Produce las interfaces (`include/`), el despacho del monitor (`monitor/`), los
-demultiplexores de los servidores (`servers/`) y los stubs cliente
-(`client/`). Cada función devuelve un dict {ruta relativa: texto}.
+Produce los tipos y estados (`include/os_tipos.h`), las interfaces
+(`include/`), el despacho del monitor (`monitor/`), los demultiplexores de los
+servidores (`servers/`), los stubs cliente y la llamada enrutada (`client/`).
+Cada función devuelve un dict {ruta relativa: texto}.
 """
 
-from modelo import CLIENTES, CNODE_BITS, POOL_MAX, regiones_cspace
+from modelo import (CLIENTES, CNODE_BITS, MAX_BYTES, MSG_MAX_MRS, CABECERA_MRS, POOL_MAX, TIPOS_SEMANTICOS,
+                    claves_tipo, estados_de_export, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
+
+# Servidor que indica a gen_call_route que use el dueño de la caché (D-123).
+RUTA_DUENO = "GEN_ROUTE_OWNER"
 
 
 def _guarda(nombre):
@@ -34,10 +40,155 @@ def _segmentos(op):
     return {c.nombre: i for i, c in enumerate(campos)}
 
 
+def _palabras_in(op):
+    """Índice de palabra de petición de cada entrada escalar."""
+    escalares = [c for c in op.entradas if c.tipo != "bytes"]
+    return {c.nombre: i for i, c in enumerate(escalares)}
+
+
 def _palabras_out(op):
     """Índice de palabra de respuesta de cada salida escalar; la palabra 0 es el estado."""
     escalares = [c for c in op.salidas if c.tipo != "bytes"]
     return {c.nombre: 1 + i for i, c in enumerate(escalares)}
+
+
+# --- Tipos en C y conversión a palabras de mensaje (D-127) ---------------------------
+
+
+def _ctipo(tipo):
+    if tipo in TIPOS_SEMANTICOS:
+        return f"os_{tipo}_t"
+    return {"u32": "uint32_t", "i32": "int32_t", "u64": "uint64_t", "status": "enum os_status"}[tipo]
+
+
+def _a_palabra(tipo, expr):
+    """Expresión gen_word_t con el valor `expr` del tipo IDL `tipo`."""
+    if tipo in TIPOS_SEMANTICOS:
+        return f"(gen_word_t)os_{tipo}_v({expr})"
+    if tipo == "i32":
+        return f"(gen_word_t)(uint32_t){expr}"
+    return f"(gen_word_t){expr}"
+
+
+def _de_palabra(tipo, w):
+    """Valor del tipo IDL `tipo` a partir de la palabra `w`."""
+    if tipo == "offset":
+        return f"os_offset((int64_t){w})"
+    if tipo in TIPOS_SEMANTICOS:
+        return f"os_{tipo}({w})"
+    return {"u32": f"(uint32_t){w}", "i32": f"(int32_t)(uint32_t){w}", "u64": f"(uint64_t){w}",
+            "status": f"(enum os_status){w}"}[tipo]
+
+
+def _fuera(tipo, w):
+    """Condición C que es cierta si la palabra `w` no es un valor válido de `tipo`, o None."""
+    if tipo in ("u32", "i32"):
+        return f"{w} > 0xFFFFFFFFu"
+    if tipo == "status":
+        return f"{w} > 0x7FFFFFFFu"
+    return None
+
+
+def _estado_c(nombre):
+    return f"OS_{nombre}"
+
+
+def _st(op, nombre):
+    """Constante de estado de `op`: estado neutro en core/ y APIRET en os2/."""
+    if op.neutra:
+        return _estado_c(nombre)
+    return {"INVALID_ARGUMENT": "ERROR_INVALID_PARAMETER", "NOT_SUPPORTED": "ERROR_INVALID_FUNCTION",
+            "INTERNAL": "ERROR_INVALID_PARAMETER"}[nombre]
+
+
+def _tipo_ret(op):
+    if not op.reply:
+        return "void"
+    return "enum os_status" if op.neutra else "uint32_t"
+
+
+def _servicio_impl(m, s):
+    """Servidores con el demultiplexor del servicio."""
+    return s.servidores()
+
+
+# --- Tipos y estados ------------------------------------------------------------------
+
+
+def tipos(m):
+    filas = []
+    ancho = max(len(e.nombre) for e in m.estados)
+    for e in m.estados:
+        filas.append(f"    {_estado_c(e.nombre):<{ancho + 3}} = {e.valor}, /* {e.descripcion} */")
+    estados = "\n".join(filas)
+    sem = []
+    for t in TIPOS_SEMANTICOS:
+        base = "int64_t" if t == "offset" else "uint64_t"
+        sem.append(f"""\
+typedef struct {{ {base} v; }} os_{t}_t;
+
+static inline os_{t}_t os_{t}({base} v)
+{{
+    os_{t}_t r;
+
+    r.v = v;
+    return r;
+}}
+
+static inline {base} os_{t}_v(os_{t}_t x)
+{{
+    return x.v;
+}}
+""")
+    cuerpo = f"""\
+/*
+ * Tipos de la IDL (D-109, D-127) y estados neutros (D-110, D-128). Cada tipo
+ * semántico es una estructura de un campo distinta de las demás: el
+ * compilador rechaza mezclarlos. Se construyen con os_<tipo>(v) y se leen con
+ * os_<tipo>_v(x).
+ */
+
+/* Estados de idl/core/status.toml. */
+enum os_status {{
+{estados}
+}};
+
+{chr(10).join(sem)}
+/* handle (D-124): índice en los bits 0-31 y generación en los 32-63. */
+static inline os_handle_t os_handle_make(uint32_t index, uint32_t gen)
+{{
+    return os_handle((uint64_t)gen << 32 | index);
+}}
+
+static inline uint32_t os_handle_index(os_handle_t h)
+{{
+    return (uint32_t)h.v;
+}}
+
+static inline uint32_t os_handle_gen(os_handle_t h)
+{{
+    return (uint32_t)(h.v >> 32);
+}}
+
+/* procid (D-132): índice del PID en los bits 0-23 y generación en los 32-63. */
+#define OS_PROCID_INDEX_MASK 0xFFFFFFu
+
+static inline os_procid_t os_procid_make(uint32_t index, uint32_t gen)
+{{
+    return os_procid((uint64_t)gen << 32 | (index & OS_PROCID_INDEX_MASK));
+}}
+
+static inline uint32_t os_procid_index(os_procid_t p)
+{{
+    return (uint32_t)p.v & OS_PROCID_INDEX_MASK;
+}}
+
+static inline uint32_t os_procid_gen(os_procid_t p)
+{{
+    return (uint32_t)(p.v >> 32);
+}}
+"""
+    return {"include/os_tipos.h": _h("os_tipos.h", cuerpo, ("<stdint.h>",))}
 
 
 # --- Interfaces -------------------------------------------------------------------
@@ -45,15 +196,35 @@ def _palabras_out(op):
 
 def interfaces(m):
     servidores = ",\n".join(f"    {_servidor_c(s.nombre)} = {s.id}" for s in m.servidores.todos())
-    tipos = "\n".join(f"#define GEN_KIND_{n.upper()} {v}" for n, v in CLIENTES.items())
+    tipos_llamador = "\n".join(f"#define GEN_KIND_{n.upper()} {v}" for n, v in CLIENTES.items())
+    implementan = "\n".join(
+        f"#define GEN_IMPLEMENTS_{p.nombre.upper()} ("
+        + " | ".join(f"(1u << {_servidor_c(n)})" for n in p.implementadores) + ")"
+        for p in m.protocolos()
+    ) or "/* (sin protocolos) */"
     transporte = f"""\
 /*
- * Interfaz de transporte (Spec S2, "Interfaces"; D-24, D-52). S4 la implementa
- * sobre seL4; test/host/ la implementa en falso.
+ * Interfaz de transporte (Spec S2, "Interfaces"; enmienda S8; D-24, D-52,
+ * D-127). lib/transport-sel4/ la implementa sobre seL4; test/host/ la
+ * implementa en falso.
  */
 
 #define GEN_MSG_WORDS 8
 #define GEN_MSG_SEGS 2
+
+/*
+ * Palabra de mensaje: seL4_Word, de 64 bits en x86-64 y AArch64 (D-127). El
+ * transporte de seL4 comprueba que coincidan los tamaños.
+ */
+typedef uint64_t gen_word_t;
+
+/*
+ * Bytes por segmento con el transporte de seL4: ({MSG_MAX_MRS} registros de
+ * mensaje menos {CABECERA_MRS} de cabecera) x 8 bytes / 2 segmentos. stubgen
+ * rechaza un bytes sin fragment cuyo max lo supere; gen_max_bytes() puede
+ * devolver otro valor en el transporte falso de las pruebas.
+ */
+#define GEN_MAX_BYTES {MAX_BYTES}u
 
 /* Valor de retorno de los demultiplexores. */
 #define GEN_DEMUX_NO_REPLY 0
@@ -64,8 +235,11 @@ enum gen_server {{
 {servidores}
 }};
 
+/* Servidores que implementan cada protocolo (D-125): máscara de bits por id. */
+{implementan}
+
 /* Tipo de llamador, bits 56-63 del badge (D-55). */
-{tipos}
+{tipos_llamador}
 #define GEN_KIND_FAULT 4
 
 /* Llamador, según el badge del endpoint (D-13, D-55). */
@@ -78,12 +252,14 @@ struct gen_caller {{
  * segmentos de bytes. Los segmentos son los búferes de gen_seg_buf(i). En la
  * petición, seg_len es la longitud de un bytes de entrada o la capacidad de
  * uno de salida; en la respuesta, la longitud real de cada bytes de salida.
- * En la respuesta, w[0] es el estado (APIRET) y siguen las salidas escalares.
+ * En la respuesta, w[0] es el estado (neutro en core/, APIRET en os2/) y
+ * siguen las salidas escalares; nwords = 0 indica que el transporte no pudo
+ * entregar una respuesta válida.
  */
 struct gen_msg {{
     uint32_t label;
     uint32_t nwords;
-    uint32_t w[GEN_MSG_WORDS];
+    gen_word_t w[GEN_MSG_WORDS];
     uint32_t nsegs;
     uint8_t *seg[GEN_MSG_SEGS];
     uint32_t seg_len[GEN_MSG_SEGS];
@@ -105,6 +281,14 @@ uint32_t gen_max_bytes(void);
  * mismo búfer.
  */
 uint8_t *gen_seg_buf(unsigned i);
+
+#ifdef GEN_CHECK_STATUS
+/*
+ * Pruebas (D-128): el demultiplexor llama a esta función cuando una operación
+ * de core/ devuelve un estado que no declara en errors.
+ */
+void gen_status_undeclared(uint32_t label, uint32_t status);
+#endif
 """
     guest = """\
 /*
@@ -119,25 +303,83 @@ int gen_guest_check(uint32_t addr, uint32_t n, int write);
 """
     errores = "/* Códigos de error que usa el código generado (api/errors.toml). */\n\n"
     errores += "\n".join(f"#define {e.nombre} {e.valor}u" for e in m.errores) + "\n"
+    ruta = f"""\
+/*
+ * Enrutamiento por handle (D-123). lib/objclient/ implementa la caché; la
+ * llamada enrutada es código generado (client/gen_route.c).
+ */
+
+/*
+ * Servidor dueño (id de servers.toml) y handle completo del índice, de la
+ * caché o de objects.query. Devuelve OS_OK o el estado que impide enrutar.
+ */
+enum os_status objclient_route(uint32_t index, uint32_t *server, os_handle_t *h);
+
+/* Borra de la caché la entrada del índice. */
+void objclient_forget(uint32_t index);
+
+/* gen_call_route con el servidor dueño de la caché. */
+#define {RUTA_DUENO} 0u
+
+/*
+ * Completa la palabra req->w[word] con el handle del índice y llama a server
+ * (o al dueño, con {RUTA_DUENO}). Ante INVALID_HANDLE del servidor borra la
+ * entrada, consulta de nuevo y reintenta una sola vez. Si no puede enrutar,
+ * deja en rep un estado de una palabra.
+ */
+void gen_call_route(uint32_t index, unsigned word, uint32_t server, struct gen_msg *req, struct gen_msg *rep);
+"""
+    ruta_c = f"""\
+{CABECERA}#include "gen_route.h"
+
+void gen_call_route(uint32_t index, unsigned word, uint32_t server, struct gen_msg *req, struct gen_msg *rep)
+{{
+    unsigned intento;
+
+    for (intento = 0; intento < 2; intento++) {{
+        uint32_t dueno = 0;
+        os_handle_t h;
+        enum os_status st = objclient_route(index, &dueno, &h);
+
+        if (st != OS_OK) {{
+            rep->label = req->label;
+            rep->nwords = 1;
+            rep->nsegs = 0;
+            rep->w[0] = (gen_word_t)st;
+            return;
+        }}
+        req->w[word] = (gen_word_t)os_handle_v(h);
+        gen_call((enum gen_server)(server == {RUTA_DUENO} ? dueno : server), req, rep);
+        if (rep->nwords == 0 || rep->w[0] != (gen_word_t)OS_INVALID_HANDLE)
+            return;
+        objclient_forget(index);
+    }}
+}}
+"""
     return {
-        "include/gen_transport.h": _h("gen_transport.h", transporte, ("<stdint.h>",)),
+        "include/gen_transport.h": _h("gen_transport.h", transporte, ("<stdint.h>", '"os_tipos.h"')),
         "include/gen_guest.h": _h("gen_guest.h", guest, ("<stdint.h>",)),
         "include/gen_errors.h": _h("gen_errors.h", errores),
+        "include/gen_route.h": _h("gen_route.h", ruta, ('"gen_transport.h"',)),
+        "client/gen_route.c": ruta_c,
     }
 
 
-# --- Despacho del monitor (R4) ------------------------------------------------------
+# --- Despacho del monitor (R4; enmienda S8) ------------------------------------------
 
 
 class _Api:
     """Emite la función de despacho de una API remota."""
 
-    def __init__(self, dll, exp):
+    def __init__(self, m, dll, exp):
+        self.m = m
         self.dll, self.exp, self.op = dll, exp, exp.op
         self.fn = f"api_{dll.nombre.lower()}_{exp.ordinal}"
         self.idx = {p.nombre: i for i, p in enumerate(exp.params)}
         self.segs = _segmentos(self.op)
+        self.win = _palabras_in(self.op)
         self.wout = _palabras_out(self.op)
+        self.omision = {t.estado: t.apiret for t in m.traducciones}
         self.l = []
 
     def arg(self, nombre):
@@ -152,8 +394,127 @@ class _Api:
             return "return ERROR_INVALID_ADDRESS;"
         return f"return gen_raise_exception({self.dll.id}u, {self.exp.ordinal}u, {direccion});"
 
+    def interno(self, estado):
+        return f"return gen_internal_error({self.dll.id}u, {self.exp.ordinal}u, (uint32_t)({estado}));"
+
     def e(self, texto=""):
         self.l.append(texto)
+
+    # Traducción de estados (D-128).
+
+    def traducir(self, op, sangria):
+        """Sentencias que dejan en `ret` el APIRET de rep (de `op`) o salen."""
+        s = " " * sangria
+        self.e(f"{s}if (rep.nwords == 0)")
+        if op.neutra:
+            self.e(f"{s}    {self.interno('OS_INTERNAL')}")
+        else:
+            self.e(f"{s}    return ERROR_INVALID_PARAMETER;")
+            self.e(f"{s}ret = (uint32_t)rep.w[0];")
+            return
+        self.e(f"{s}switch (rep.w[0]) {{")
+        self.e(f"{s}case OS_OK: ret = 0; break;")
+        for estado in op.estados() + [x for x in self._extra(op) if x not in op.estados()]:
+            if estado == "INTERNAL":
+                continue
+            apiret = self.exp.status_map.get(estado, self.omision.get(estado))
+            self.e(f"{s}case {_estado_c(estado)}: ret = {apiret}; break;")
+        self.e(f"{s}default: {self.interno('rep.w[0]')}")
+        self.e(f"{s}}}")
+
+    def _extra(self, op):
+        """Estados que agrega completar un handle con la caché (D-123)."""
+        if op is self.op and "INVALID_HANDLE" in estados_de_export(self.exp):
+            return ["INVALID_HANDLE"]
+        return []
+
+    def emitir_especial(self, esp):
+        op = esp.op
+        self.e(f"    /* special: {esp.param} = 0x{esp.valor:X} -> {op.nombre_completo} (D-129) */")
+        self.e(f"    if ({self.arg(esp.param)} == 0x{esp.valor:X}u) {{")
+        self.e(f"        gen_msg_init(&req, 0x{op.etiqueta:04X}u);")
+        self.e(f"        gen_call({_servidor_c(op.servicio.servidor)}, &req, &rep);")
+        self.traducir(op, 8)
+        self.e("        return ret;")
+        self.e("    }")
+
+    def entrada(self, c):
+        """Emite la conversión del parámetro hacia la entrada escalar `c`; devuelve la expresión."""
+        p = next(q for q in self.exp.params if q.to == c.nombre)
+        fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
+        if p.values:
+            self.e(f"    /* {p.nombre}: values ({p.values.source}) */")
+            self.e(f"    switch ({fuente}) {{")
+            for os2, nucleo in p.values.pares:
+                self.e(f"    case 0x{os2:X}u: w_{c.nombre} = 0x{nucleo:X}u; break;")
+            self.e(f"    default: return {p.values.otro};")
+            self.e("    }")
+            return f"w_{c.nombre}"
+        if p.bits:
+            mascara = 0
+            for b, _ in p.bits.pares:
+                mascara |= 1 << b
+            self.e(f"    /* {p.nombre}: bits ({p.bits.source}) */")
+            self.e(f"    if (({fuente} & ~0x{mascara:X}u) != 0)")
+            self.e(f"        return {p.bits.otro};")
+            self.e(f"    w_{c.nombre} = 0;")
+            for b, n in p.bits.pares:
+                self.e(f"    if ({fuente} & (1u << {b}))")
+                self.e(f"        w_{c.nombre} |= (gen_word_t)1 << {n};")
+            return f"w_{c.nombre}"
+        if c.tipo == "offset":
+            return f"(gen_word_t)(int64_t)(int32_t){fuente}"
+        if c.tipo == "i32":
+            return f"(gen_word_t){fuente}"
+        if c.tipo == "handle":
+            return "0 /* lo completa gen_call_route */"
+        return f"(gen_word_t){fuente}"
+
+    def salida(self, p, campo, valor):
+        """Emite la escritura de la salida escalar `campo` (palabra `valor`) en el ptr `p`."""
+        dirp = self.arg(p.nombre)
+        self.e(f"    /* {p.nombre} <- {campo.nombre} ({campo.tipo}) */")
+        if p.values:
+            self.e(f"    switch ({valor}) {{")
+            for os2, nucleo in p.values.pares:
+                self.e(f"    case 0x{nucleo:X}u: o_{p.nombre} = 0x{os2:X}u; break;")
+            self.e(f"    default: o_{p.nombre} = 0; if (ret == 0) ret = {p.values.otro}; break;")
+            self.e("    }")
+        elif p.bits:
+            self.e(f"    o_{p.nombre} = 0;  /* bits ({p.bits.source}) */")
+            for os2, nucleo in p.bits.pares:
+                self.e(f"    if (({valor} >> {nucleo}) & 1u)")
+                self.e(f"        o_{p.nombre} |= 1u << {os2};")
+        elif p.range_error:
+            limite = "0xFFFFFFFFu"
+            if campo.tipo == "offset":
+                self.e(f"    if ((int64_t){valor} < 0 || (int64_t){valor} > (int64_t){limite}) {{")
+            else:
+                self.e(f"    if ({valor} > {limite}) {{")
+            self.e(f"        o_{p.nombre} = 0;")
+            self.e(f"        if (ret == 0)")
+            self.e(f"            ret = {p.range_error};")
+            self.e("    } else {")
+            self.e(f"        o_{p.nombre} = (uint32_t){valor};")
+            self.e("    }")
+        else:
+            self.e(f"    o_{p.nombre} = (uint32_t){valor};")
+        self.e(f"    if (gen_guest_write({dirp}, &o_{p.nombre}, 4) != 0) {{")
+        self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
+        self.e(f"        {self.mala(dirp)}")
+        self.e("    }")
+
+    def llamada(self, sangria=4):
+        """Sentencia que envía req y recibe rep, enrutada si hace falta (D-123)."""
+        s = " " * sangria
+        op = self.op
+        h = next((c for c in op.entradas if c.tipo == "handle" and claves_tipo(self.exp, c.nombre) == "u32"), None)
+        if h is None:
+            self.e(f"{s}gen_call({_servidor_c(op.servicio.servidor)}, &req, &rep);")
+            return
+        p = next(q for q in self.exp.params if q.to == h.nombre)
+        servidor = RUTA_DUENO if op.route == h.nombre else _servidor_c(op.servicio.servidor)
+        self.e(f"{s}gen_call_route({self.arg(p.nombre)}, {self.win[h.nombre]}, {servidor}, &req, &rep);")
 
     def emitir(self):
         exp, op = self.exp, self.op
@@ -165,6 +526,9 @@ class _Api:
         cap = {p.nombre: f"cap_{p.nombre}" for p in escribe if op.campo_out(p.desde).tipo == "bytes"}
         tam = {p.nombre: f"len_{p.nombre}" for p in lee if op.campo_in(p.to).tipo == "bytes"}
         val = {p.nombre: f"v_{p.nombre}" for p in lee if op.campo_in(p.to).tipo != "bytes"}
+        escalares_out = [p for p in escribe if p.nombre not in cap]
+        tablas_in = [c for c in op.entradas
+                     if c.tipo != "bytes" and next(q for q in exp.params if q.to == c.nombre).tabla]
 
         self.e(f"/* {self.dll.nombre}.{exp.ordinal} {exp.nombre} -> {op.nombre_completo} */")
         self.e(f"static uint32_t {self.fn}(uint32_t args)")
@@ -173,7 +537,17 @@ class _Api:
         self.e(f"    uint32_t a[{max(n, 1)}];")
         for v in list(tam.values()) + list(cap.values()) + list(val.values()):
             self.e(f"    uint32_t {v};")
-        self.e("    struct gen_msg req, rep;" if op.reply else "    struct gen_msg req;")
+        for p in escalares_out:
+            self.e(f"    uint32_t o_{p.nombre};")
+        for c in tablas_in:
+            self.e(f"    gen_word_t w_{c.nombre};")
+        if frag:
+            self.e("    uint64_t suma;")
+        if op.reply or exp.especiales:
+            self.e("    uint32_t ret;")
+            self.e("    struct gen_msg req, rep;")
+        else:
+            self.e("    struct gen_msg req;")
         self.e()
         if n:
             self.e("    if (gen_guest_read(args, a, sizeof a) != 0)")
@@ -181,6 +555,8 @@ class _Api:
         else:
             self.e("    (void)args;")
             self.e("    a[0] = 0;")
+        for esp in exp.especiales:
+            self.emitir_especial(esp)
 
         # Reglas 1 a 4 de "Validación generada", por ptr en el orden de la pila.
         for p in ptrs:
@@ -221,19 +597,19 @@ class _Api:
             self.e(f"    if (gen_guest_check({dirp}, {cap.get(p.nombre, self.size(p))}, 1) != 0)")
             self.e(f"        {self.mala(dirp)}")
 
-        # Petición.
+        # Conversiones de entrada (D-129) y petición.
+        expr = {c.nombre: self.entrada(c) for c in op.entradas if c.tipo != "bytes"}
         self.e()
         self.e(f"    gen_msg_init(&req, 0x{op.etiqueta:04X}u);")
         for c in op.entradas:
-            p = next(q for q in exp.params if q.to == c.nombre)
             if c.tipo == "bytes":
+                p = next(q for q in exp.params if q.to == c.nombre)
                 s = self.segs[c.nombre]
                 self.e(f"    req.seg[{s}] = gen_seg_buf({s});")
                 self.e(f"    req.seg_len[{s}] = {tam[p.nombre]};")
                 self.e(f"    req.nsegs = {s + 1};")
             else:
-                fuente = val.get(p.nombre, self.arg(p.nombre))
-                self.e(f"    req.w[req.nwords++] = {fuente};")
+                self.e(f"    req.w[req.nwords++] = {expr[c.nombre]};")
         for c in op.salidas:
             if c.tipo == "bytes":
                 s = self.segs[c.nombre]
@@ -251,9 +627,14 @@ class _Api:
         if frag:
             self.emitir_fragmentos(lee, tam)
         else:
-            self.e(f"    gen_call({_servidor_c(op.servicio.servidor)}, &req, &rep);")
+            self.llamada()
+        self.traducir(op, 4)
+        if op.invalida:
+            p = next(q for q in exp.params if q.to == op.invalida)
+            self.e("    if (ret == 0)")
+            self.e(f"        objclient_forget({self.arg(p.nombre)});  /* D-123 */")
 
-        # Salidas: solo con respuesta del servidor, sea cual sea el APIRET.
+        # Salidas: solo con respuesta del servidor, sea cual sea el estado.
         for p in escribe:
             dirp = self.arg(p.nombre)
             campo = op.campo_out(p.desde)
@@ -262,14 +643,14 @@ class _Api:
                 self.e(f"    if (rep.seg_len[{s}] < {cap[p.nombre]})")
                 self.e(f"        {cap[p.nombre]} = rep.seg_len[{s}];")
                 self.e(f"    if (gen_guest_write({dirp}, gen_seg_buf({s}), {cap[p.nombre]}) != 0) {{")
+                self.e(f"        gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
+                self.e(f"        {self.mala(dirp)}")
+                self.e("    }")
             elif frag and campo.nombre == op.suma:
-                self.e(f"    if (gen_guest_write({dirp}, &suma, 4) != 0) {{")
+                self.salida(p, campo, "suma")
             else:
-                self.e(f"    if (gen_guest_write({dirp}, &rep.w[{self.wout[campo.nombre]}], 4) != 0) {{")
-            self.e(f"        gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
-            self.e(f"        {self.mala(dirp)}")
-            self.e("    }")
-        self.e("    return rep.w[0];")
+                self.salida(p, campo, f"rep.w[{self.wout[campo.nombre]}]")
+        self.e("    return ret;")
         self.e("}")
         return "\n".join(self.l)
 
@@ -280,10 +661,11 @@ class _Api:
         s = self.segs[p.to]
         total = tam[p.nombre]
         palabra = self.wout[op.suma]
-        srv = _servidor_c(op.servicio.servidor)
         self.e("    {")
-        self.e("        uint32_t trozo = gen_min(" f"{op.campo_in(p.to).max}u, gen_max_bytes());")
-        self.e("        uint32_t hecho = 0, parte, n;")
+        self.e(f"        uint32_t trozo = gen_min({op.campo_in(p.to).max}u, gen_max_bytes());")
+        self.e("        uint32_t hecho = 0, n;")
+        self.e("        uint64_t parte;")
+        self.e("")
         self.e("        suma = 0;")
         self.e("        do {")
         self.e(f"            n = {total} - hecho < trozo ? {total} - hecho : trozo;")
@@ -294,24 +676,21 @@ class _Api:
         self.e(f"                {self.mala(self.arg(p.nombre) + ' + hecho')}")
         self.e("            }")
         self.e(f"            req.seg_len[{s}] = n;")
-        self.e(f"            gen_call({srv}, &req, &rep);")
-        self.e(f"            parte = rep.w[{palabra}];")
+        self.llamada(12)
+        self.e(f"            parte = rep.nwords > {palabra} ? rep.w[{palabra}] : 0;")
         self.e("            suma += parte;")
         self.e("            hecho += n;")
-        self.e("        } while (rep.w[0] == 0 && parte >= n && hecho < " f"{total});")
+        self.e(f"        }} while (rep.nwords > {palabra} && rep.w[0] == 0 && parte >= n && hecho < {total});")
         self.e("    }")
-        # `suma` se declara al inicio de la función.
-        i = self.l.index("    struct gen_msg req, rep;")  # noqa: SIM
-        self.l.insert(i, "    uint32_t suma;")
 
 
 def despacho(m):
     remotas = [(d, e) for d in m.dlls for e in d.exports if e.clase == "remote"]
     h = """\
 /*
- * Despacho del monitor (Spec S2, R4; D-22, D-23, D-32, D-51). Recibe EAX =
- * (id de DLL << 16) | ordinal y EDX = bloque de argumentos del invitado, y
- * devuelve el APIRET.
+ * Despacho del monitor (Spec S2, R4; enmienda S8; D-22, D-23, D-32, D-51,
+ * D-123, D-128, D-129). Recibe EAX = (id de DLL << 16) | ordinal y EDX =
+ * bloque de argumentos del invitado, y devuelve el APIRET.
  */
 
 #define GEN_GUEST_LIMIT_DEFAULT 0x40000000u
@@ -327,7 +706,7 @@ uint32_t gen_dispatch(const struct gen_caller *caller, uint32_t eax, uint32_t ed
  */
 int gen_dispatch_known(uint32_t eax);
 
-/* Ganchos que implementa S4. */
+/* Ganchos que implementa el monitor. */
 
 /* Ordinal ausente del mapa (D-23). */
 void gen_log_unknown(uint32_t id_dll, uint32_t ordinal);
@@ -337,12 +716,20 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal);
 
 /* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
+
+/*
+ * Estado INTERNAL, estado no declarado o respuesta mal formada de una
+ * operación de core/ (D-128): el monitor lo informa con os2proc.exception
+ * (kind = 5) sin volver al invitado. Su valor se devuelve como APIRET.
+ */
+uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
 """
     c = [
         CABECERA,
         '#include "gen_dispatch.h"',
         '#include "gen_errors.h"',
         '#include "gen_guest.h"',
+        '#include "gen_route.h"',
         "",
         "static uint32_t gen_guest_limit = GEN_GUEST_LIMIT_DEFAULT;",
         "",
@@ -384,7 +771,7 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
     ]
     casos = []
     for d, e in remotas:
-        api = _Api(d, e)
+        api = _Api(m, d, e)
         c.append(api.emitir())
         c.append("")
         casos.append(f"    case 0x{(d.id << 16) | e.ordinal:08X}u: return {api.fn}(edx);")
@@ -416,11 +803,7 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
     }
 
 
-# --- Demultiplexores y stubs cliente (R5) -----------------------------------------------
-
-
-def _ctipo(c):
-    return "int32_t" if c.tipo == "i32" else "uint32_t"
+# --- Demultiplexores y stubs cliente (R5; enmienda S8) ------------------------------------
 
 
 def _prototipo_impl(op):
@@ -430,38 +813,63 @@ def _prototipo_impl(op):
         if c.tipo == "bytes":
             args += [f"const uint8_t *{c.nombre}", f"uint32_t {c.nombre}_len"]
         else:
-            args.append(f"{_ctipo(c)} {c.nombre}")
+            args.append(f"{_ctipo(c.tipo)} {c.nombre}")
     for c in op.salidas:
         if c.tipo == "bytes":
             args += [f"uint8_t *{c.nombre}", f"uint32_t {c.nombre}_cap", f"uint32_t *{c.nombre}_len"]
         else:
-            args.append(f"uint32_t *{c.nombre}")
-    ret = "uint32_t" if op.reply else "void"
-    return f"{ret} {op.servicio.nombre}_{op.nombre}({', '.join(args)})"
+            args.append(f"{_ctipo(c.tipo)} *{c.nombre}")
+    return f"{_tipo_ret(op)} {op.servicio.nombre}_{op.nombre}({', '.join(args)})"
 
 
 def _prototipo_cliente(op):
+    s = op.servicio
     args = []
+    if s.protocolo and not op.route:
+        args.append("uint32_t server")
     for c in op.entradas:
         if c.tipo == "bytes":
             args += [f"const void *{c.nombre}", f"uint32_t {c.nombre}_len"]
+        elif c.nombre == op.route:
+            args.append(f"uint32_t {c.nombre}")  # índice; el handle sale de la caché (D-123)
         else:
-            args.append(f"{_ctipo(c)} {c.nombre}")
+            args.append(f"{_ctipo(c.tipo)} {c.nombre}")
     for c in op.salidas:
         if c.tipo == "bytes":
             args += [f"void *{c.nombre}", f"uint32_t {c.nombre}_cap", f"uint32_t *{c.nombre}_len"]
         else:
-            args.append(f"uint32_t *{c.nombre}")
-    ret = "uint32_t" if op.reply else "void"
-    return f"{ret} gen_{op.servicio.nombre}_{op.nombre}({', '.join(args) or 'void'})"
+            args.append(f"{_ctipo(c.tipo)} *{c.nombre}")
+    return f"{_tipo_ret(op)} gen_{s.nombre}_{op.nombre}({', '.join(args) or 'void'})"
 
 
-def _demux(s):
+def _declarados(s):
+    """Función que dice si un estado está declarado por la operación de la etiqueta."""
+    c = ["#ifdef GEN_CHECK_STATUS",
+         "static int declarado(uint32_t label, uint32_t st)",
+         "{",
+         "    if (st == OS_OK)",
+         "        return 1;",
+         "    switch (label) {"]
+    for op in s.operaciones:
+        if not op.reply:
+            continue
+        c.append(f"    case 0x{op.etiqueta:04X}u:")
+        if op.errores:
+            c.append("        return " + " || ".join(f"st == {_estado_c(e)}" for e in op.errores) + ";")
+        else:
+            c.append("        return 0;")
+    c += ["    }", "    return 0;", "}", "#endif", ""]
+    return c
+
+
+def _demux(s, servidor):
     nombre_h = f"gen_{s.nombre}_demux.h"
-    h = [f"/*\n * Servicio {s.nombre} (id {s.id}) del servidor {s.servidor} (Spec S2, R5).\n"
+    tipo = "protocolo" if s.protocolo else "servicio"
+    h = [f"/*\n * {tipo.capitalize()} {s.nombre} (id {s.id}) en el servidor {servidor} (Spec S2, R5; enmienda S8).\n"
          " * El servidor implementa estas funciones; el demultiplexor las llama con\n"
          " * el llamador del badge (D-13). Los bytes apuntan a los búferes de\n"
-         " * segmento del mensaje.\n */", ""]
+         " * segmento del mensaje." + (" Devuelven un estado neutro (D-128)." if s.capa == "core"
+                                         else " Devuelven un APIRET (idl/os2/).") + "\n */", ""]
     for op in s.operaciones:
         h.append(f"{_prototipo_impl(op)};")
     h += [
@@ -472,6 +880,8 @@ def _demux(s):
         " */",
         f"int gen_{s.nombre}_demux(const struct gen_caller *caller, const struct gen_msg *req, struct gen_msg *rep);",
     ]
+    mal = "OS_INVALID_ARGUMENT" if s.capa == "core" else "ERROR_INVALID_PARAMETER"
+    desconocida = "OS_NOT_SUPPORTED" if s.capa == "core" else "ERROR_INVALID_FUNCTION"
     c = [
         CABECERA,
         f'#include "{nombre_h}"',
@@ -483,13 +893,17 @@ def _demux(s):
         "",
         "    rep->label = req->label;",
         "    rep->nwords = nwords;",
-        "    rep->w[0] = st;",
+        "    rep->w[0] = (gen_word_t)st;",
         "    rep->nsegs = req->nsegs;",
         "    for (i = 0; i < GEN_MSG_SEGS; i++)",
         "        rep->seg[i] = req->seg[i];",
         "    return GEN_DEMUX_REPLY;",
         "}",
         "",
+    ]
+    if s.capa == "core":
+        c += _declarados(s)
+    c += [
         f"int gen_{s.nombre}_demux(const struct gen_caller *caller, const struct gen_msg *req, struct gen_msg *rep)",
         "{",
         "    unsigned i;",
@@ -508,18 +922,28 @@ def _demux(s):
             if x.tipo == "bytes":
                 c.append(f"        uint32_t {x.nombre}_len = 0;")
                 c.append(f"        uint32_t {x.nombre}_cap;")
+            elif x.tipo in TIPOS_SEMANTICOS:
+                c.append(f"        {_ctipo(x.tipo)} {x.nombre} = {{ 0 }};")
+            elif x.tipo == "status":
+                c.append(f"        enum os_status {x.nombre} = OS_OK;")
             else:
-                c.append(f"        uint32_t {x.nombre} = 0;")
+                c.append(f"        {_ctipo(x.tipo)} {x.nombre} = 0;")
         if op.reply:
-            c.append("        uint32_t st;")
+            c.append(f"        {_tipo_ret(op)} st;")
         c.append("")
         cond = [f"req->nwords != {nin}", f"req->nsegs != {nsegs}"]
+        k = 0
         for x in op.entradas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]
                 cond.append(f"req->seg_len[{i}] > {x.max}u || req->seg_len[{i}] > gen_max_bytes()")
+            else:
+                fuera = _fuera(x.tipo, f"req->w[{k}]")
+                if fuera:
+                    cond.append(fuera)
+                k += 1
         c.append(f"        if ({' || '.join(cond)})")
-        c.append("            " + ("return responder(req, rep, ERROR_INVALID_PARAMETER, 1);"
+        c.append("            " + (f"return responder(req, rep, {mal}, 1);"
                                    if op.reply else "return GEN_DEMUX_NO_REPLY;"))
         args = ["caller"]
         k = 0
@@ -528,7 +952,7 @@ def _demux(s):
                 i = segs[x.nombre]
                 args += [f"req->seg[{i}]", f"req->seg_len[{i}]"]
             else:
-                args.append(f"(int32_t)req->w[{k}]" if x.tipo == "i32" else f"req->w[{k}]")
+                args.append(_de_palabra(x.tipo, f"req->w[{k}]"))
                 k += 1
         for x in op.salidas:
             if x.tipo == "bytes":
@@ -546,24 +970,29 @@ def _demux(s):
             c.append("    }")
             continue
         c.append(f"        st = {llamada};")
+        if op.neutra:
+            c.append("#ifdef GEN_CHECK_STATUS")
+            c.append("        if (!declarado(req->label, (uint32_t)st))")
+            c.append("            gen_status_undeclared(req->label, (uint32_t)st);")
+            c.append("#endif")
         for x in op.salidas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]
                 c.append(f"        rep->seg_len[{i}] = {x.nombre}_len < {x.nombre}_cap ? {x.nombre}_len : {x.nombre}_cap;")
             else:
-                c.append(f"        rep->w[{wout[x.nombre]}] = {x.nombre};")
+                c.append(f"        rep->w[{wout[x.nombre]}] = {_a_palabra(x.tipo, x.nombre)};")
         for x in op.entradas:
             if x.tipo == "bytes":
                 c.append(f"        rep->seg_len[{segs[x.nombre]}] = 0;")
-        c.append(f"        return responder(req, rep, st, {1 + len(wout)});")
+        c.append(f"        return responder(req, rep, (uint32_t)st, {1 + len(wout)});")
         c.append("    }")
     c += [
         "    default:",
-        "        return responder(req, rep, ERROR_INVALID_FUNCTION, 1);",
+        f"        return responder(req, rep, {desconocida}, 1);",
         "    }",
         "}",
     ]
-    base = f"servers/{s.servidor}/gen_{s.nombre}_demux"
+    base = f"servers/{servidor}/gen_{s.nombre}_demux"
     return {
         f"{base}.h": _h(nombre_h, "\n".join(h), ('"gen_transport.h"',)),
         f"{base}.c": "\n".join(c) + "\n",
@@ -572,26 +1001,44 @@ def _demux(s):
 
 def _cliente(s):
     nombre_h = f"gen_{s.nombre}_client.h"
-    h = [f"/*\n * Stubs cliente del servicio {s.nombre} (Spec S2, R5): llamadas desde otros\n"
-         " * servidores o procesos nativos. Devuelven el estado de la operación, o\n"
-         " * ERROR_INVALID_PARAMETER si un bytes no cabe en un mensaje.\n */", ""]
+    usa_ruta = any(op.route or op.invalida for op in s.operaciones)
+    if s.protocolo:
+        quien = ("Las operaciones con route reciben el índice del handle y llaman al\n"
+                 " * dueño que da la caché (D-123); las demás reciben el servidor.")
+    else:
+        quien = f"Llaman al servidor {s.servidor}."
+    h = [f"/*\n * Stubs cliente del {'protocolo' if s.protocolo else 'servicio'} {s.nombre} (Spec S2, R5;"
+         " enmienda S8).\n"
+         f" * {quien}\n"
+         " * Devuelven el estado de la operación ("
+         + ("neutro, D-128" if s.capa == "core" else "APIRET") + "); si un bytes no cabe\n"
+         " * en un mensaje o la respuesta llega mal formada, "
+         + ("OS_INVALID_ARGUMENT u OS_INTERNAL" if s.capa == "core" else "ERROR_INVALID_PARAMETER") + ".\n */", ""]
     h += [f"{_prototipo_cliente(op)};" for op in s.operaciones]
     c = [
         CABECERA,
         f'#include "{nombre_h}"',
         '#include "gen_errors.h"',
-        "",
-        "static inline void copiar(void *dst, const void *src, uint32_t n)",
-        "{",
-        "    uint8_t *d = dst;",
-        "    const uint8_t *s = src;",
-        "",
-        "    if (d == s)",
-        "        return;",
-        "    while (n--)",
-        "        *d++ = *s++;",
-        "}",
-        "",
+    ]
+    if usa_ruta:
+        c.append('#include "gen_route.h"')
+    con_bytes = any(x.tipo == "bytes" for op in s.operaciones for x in op.entradas + op.salidas)
+    c.append("")
+    if con_bytes:
+        c += [
+            "static inline void copiar(void *dst, const void *src, uint32_t n)",
+            "{",
+            "    uint8_t *d = dst;",
+            "    const uint8_t *s = src;",
+            "",
+            "    if (d == s)",
+            "        return;",
+            "    while (n--)",
+            "        *d++ = *s++;",
+            "}",
+            "",
+        ]
+    c += [
         "static void iniciar(struct gen_msg *m, uint32_t label)",
         "{",
         "    unsigned i;",
@@ -607,16 +1054,21 @@ def _cliente(s):
         "    }",
         "}",
         "",
-        "static inline uint32_t menor(uint32_t a, uint32_t b)",
-        "{",
-        "    return a < b ? a : b;",
-        "}",
-        "",
     ]
+    if con_bytes:
+        c += [
+            "static inline uint32_t menor(uint32_t a, uint32_t b)",
+            "{",
+            "    return a < b ? a : b;",
+            "}",
+            "",
+        ]
     for op in s.operaciones:
         segs = _segmentos(op)
+        win = _palabras_in(op)
         wout = _palabras_out(op)
-        srv = _servidor_c(s.servidor)
+        mal = _st(op, "INVALID_ARGUMENT")
+        roto = _st(op, "INTERNAL")
         c.append(_prototipo_cliente(op))
         c.append("{")
         c.append("    struct gen_msg req" + (", rep;" if op.reply else ";"))
@@ -627,7 +1079,7 @@ def _cliente(s):
         for x in op.entradas:
             if x.tipo == "bytes":
                 c.append(f"    if ({x.nombre}_len > menor({x.max}u, gen_max_bytes()))")
-                c.append("        return" + (" ERROR_INVALID_PARAMETER;" if op.reply else ";"))
+                c.append("        return" + (f" {mal};" if op.reply else ";"))
         c.append(f"    iniciar(&req, 0x{op.etiqueta:04X}u);")
         for x in op.entradas:
             if x.tipo == "bytes":
@@ -635,8 +1087,10 @@ def _cliente(s):
                 c.append(f"    req.seg[{i}] = gen_seg_buf({i});")
                 c.append(f"    copiar(req.seg[{i}], {x.nombre}, {x.nombre}_len);")
                 c.append(f"    req.seg_len[{i}] = {x.nombre}_len;")
+            elif x.nombre == op.route:
+                c.append(f"    req.w[req.nwords++] = 0;  /* handle de {x.nombre}: lo completa gen_call_route */")
             else:
-                c.append(f"    req.w[req.nwords++] = (uint32_t){x.nombre};")
+                c.append(f"    req.w[req.nwords++] = {_a_palabra(x.tipo, x.nombre)};")
         for x in op.salidas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]
@@ -644,12 +1098,35 @@ def _cliente(s):
                 c.append(f"    req.seg_len[{i}] = cap_{x.nombre};")
         if segs:
             c.append(f"    req.nsegs = {len(segs)};")
+        if s.protocolo and not op.route:
+            destino = "(enum gen_server)server"
+        elif s.protocolo:
+            destino = None
+        else:
+            destino = _servidor_c(s.servidor)
         if not op.reply:
-            c.append(f"    gen_send({srv}, &req);")
+            c.append(f"    gen_send({destino}, &req);")
             c.append("}")
             c.append("")
             continue
-        c.append(f"    gen_call({srv}, &req, &rep);")
+        if destino is None:
+            c.append(f"    gen_call_route({op.route}, {win[op.route]}, {RUTA_DUENO}, &req, &rep);")
+        else:
+            c.append(f"    gen_call({destino}, &req, &rep);")
+        # Respuesta mal formada: sin estado o, con OK, sin todas las salidas.
+        cond = ["rep.nwords == 0"]
+        cond.append(f"(rep.w[0] == 0 && rep.nwords < {1 + len(wout)})")
+        for x in op.salidas:
+            if x.tipo != "bytes":
+                fuera = _fuera(x.tipo, f"rep.w[{wout[x.nombre]}]")
+                if fuera:
+                    cond.append(f"(rep.nwords > {wout[x.nombre]} && {fuera})")
+        if op.neutra:
+            cond.append("rep.w[0] > 0x7FFFFFFFu")
+        else:
+            cond.append("rep.w[0] > 0xFFFFFFFFu")
+        c.append(f"    if ({' || '.join(cond)})")
+        c.append(f"        return {roto};")
         for x in op.salidas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]
@@ -660,8 +1137,11 @@ def _cliente(s):
                 c.append(f"        *{x.nombre}_len = cap_{x.nombre};")
             else:
                 c.append(f"    if ({x.nombre})")
-                c.append(f"        *{x.nombre} = rep.w[{wout[x.nombre]}];")
-        c.append("    return rep.w[0];")
+                c.append(f"        *{x.nombre} = {_de_palabra(x.tipo, f'rep.w[{wout[x.nombre]}]')};")
+        if op.invalida:
+            c.append("    if (rep.w[0] == 0)")
+            c.append(f"        objclient_forget(os_handle_index({op.invalida}));  /* D-123 */")
+        c.append(f"    return ({_tipo_ret(op)})rep.w[0];")
         c.append("}")
         c.append("")
     base = f"client/gen_{s.nombre}_client"
@@ -674,7 +1154,8 @@ def _cliente(s):
 def servicios(m):
     salida = {}
     for s in m.servicios:
-        salida.update(_demux(s))
+        for servidor in _servicio_impl(m, s):
+            salida.update(_demux(s, servidor))
         salida.update(_cliente(s))
     return salida
 
@@ -702,6 +1183,7 @@ def cspace(m):
 #define GEN_MAX_THREADS {srv.max_threads}
 #define GEN_TASK_UNTYPED_BITS {srv.task_untyped_bits}
 #define GEN_POOL_MAX {POOL_MAX}
+#define GEN_MAX_HANDLES {srv.max_handles}  /* enmienda S8: índices 0 .. GEN_MAX_HANDLES - 1 (D-124) */
 
 /* Ranuras fijas. */
 #define GEN_SLOT_CNODE {reg["CNODE"][0]}

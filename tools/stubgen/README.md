@@ -1,15 +1,28 @@
-Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; D-31, D-32).
+Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmienda S8; D-31, D-32).
 
-- `stubgen.py --idl idl [--idl dir ...] --api api [--servers idl/servers.toml]
-  [--out out/gen]`: valida las entradas y, con `--out`, genera el código. Varias
-  `--idl` se combinan (enmienda S3, E6). Ante un error escribe
-  `archivo:clave: motivo` y termina con código 1.
-- `gen_c.py`: interfaces, despacho, demultiplexores, stubs cliente y constantes
-  (R4–R6); disposición del CSpace (`include/gen_cspace.h`) y tabla de arranque
-  de la root task (`roottask/gen_boot_table.c/.h`) (enmienda S3, E3 a E5).
+- `stubgen.py --idl idl [--idl dir ...] --api api [--servers archivo]
+  [--out out/gen]`: valida las entradas y, con `--out`, genera el código. De
+  cada `--idl` se leen `core/` y `os2/` (D-130); varias se combinan (enmienda
+  S3, E6). Sin `--servers` se usa el `servers.toml` de la primera. Ante un
+  error escribe `archivo:clave: motivo` y termina con código 1.
+- `gen_c.py`: tipos y estados (`include/os_tipos.h`, D-127 y D-128),
+  interfaces, despacho con traducción declarativa (D-129), demultiplexores
+  (uno por implementador en los protocolos, D-125), stubs cliente, llamada
+  enrutada (`client/gen_route.c`, D-123) y constantes; disposición del
+  CSpace (`include/gen_cspace.h`) y tabla de arranque de la root task
+  (`roottask/gen_boot_table.c/.h`) (enmienda S3, E3 a E5).
 - `gen_guest.py`: stubs del invitado y exportaciones de wlink (R3).
-- `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, el mapa y
-  `api/errors.toml` (R1 y E2).
+- `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
+  el mapa y `api/errors.toml` (R1, E2 y enmienda S8).
 - `tests/`: pruebas en Python (`python3 -m unittest discover -s tools/stubgen/tests`).
+  `test_esquema.py`, `test_tipos.py` y `test_determinismo.py` usan entradas
+  propias o la IDL de ejemplo de `test/host/ejemplo/`; `test_contenido.py` y
+  `test_dll_prueba.py`, la IDL y el mapa reales.
 - `scripts/stubgen.sh` genera `out/gen/` y enlaza el `DOSCALLS.DLL` de prueba en
   `out/test-dll/` (no se versiona ni se usa fuera de la prueba).
+
+Mensajes (D-127): palabras `gen_word_t` de 64 bits (`seL4_Word`), 8 palabras
+y 2 segmentos; `GEN_MAX_BYTES` = (120 - 10) x 8 / 2 = 440 bytes por segmento.
+Un `bytes` sin `fragment` no puede superar ese valor. Un demultiplexor
+compilado con `GEN_CHECK_STATUS` llama a `gen_status_undeclared` si una
+operación de `core/` devuelve un estado que no declara.

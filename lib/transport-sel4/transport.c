@@ -87,7 +87,7 @@ int transport_decode(seL4_MessageInfo_t info, struct gen_msg *m)
     if (len < TRANSPORT_HDR_MRS + (total + 7) / 8)
         return mal_formado(m);
     for (i = 0; i < m->nwords; i++)
-        m->w[i] = (uint32_t)seL4_GetMR(i);
+        m->w[i] = seL4_GetMR(i);
     total = 0;
     for (i = 0; i < GEN_MSG_SEGS; i++) {
         for (k = 0; k < m->seg_len[i]; k++)

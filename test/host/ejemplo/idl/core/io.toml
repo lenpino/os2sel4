@@ -1,0 +1,60 @@
+# Protocolo io de ejemplo (Spec S8, R1): todas las operaciones se enrutan por h.
+
+[service]
+name = "io"
+id = 9
+protocol = true
+
+[[op]]
+name = "write"
+id = 1
+reply = true
+route = "h"
+fragment = { sum = "written" }
+errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+in = [
+  { name = "h",   type = "handle" },
+  { name = "buf", type = "bytes", max = 65536 },
+]
+out = [
+  { name = "written", type = "size" },
+]
+
+[[op]]
+name = "flush"
+id = 2
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+in = [
+  { name = "h", type = "handle" },
+]
+
+[[op]]
+name = "seek"
+id = 3
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "INVALID_ARGUMENT"]
+in = [
+  { name = "h",      type = "handle" },
+  { name = "off",    type = "offset" },
+  { name = "whence", type = "u32" },
+]
+out = [
+  { name = "pos", type = "offset" },
+]
+
+[[op]]
+name = "query"
+id = 4
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+in = [
+  { name = "h", type = "handle" },
+]
+out = [
+  { name = "class", type = "u32" },
+  { name = "flags", type = "u32" },
+]

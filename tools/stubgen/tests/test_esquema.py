@@ -1,5 +1,5 @@
-"""Pruebas de R1 y de E2 (enmienda S3): stubgen rechaza cada entrada inválida con
-`archivo:clave: motivo`."""
+"""Pruebas de R1 (S2), de E2 (enmienda S3) y de R1 (enmienda S8): stubgen
+rechaza cada entrada inválida con `archivo:clave: motivo`."""
 
 import subprocess
 import sys
@@ -9,11 +9,48 @@ from pathlib import Path
 
 STUBGEN = Path(__file__).resolve().parents[1] / "stubgen.py"
 
+STATUS = """\
+[[status]]
+name = "OK"
+value = 0
+description = "sin error"
+
+[[status]]
+name = "NO_MEMORY"
+value = 1
+description = "sin memoria"
+
+[[status]]
+name = "INVALID_ARGUMENT"
+value = 2
+description = "argumento inválido"
+
+[[status]]
+name = "QUOTA_EXCEEDED"
+value = 7
+description = "límite agotado"
+
+[[status]]
+name = "NOT_SUPPORTED"
+value = 10
+description = "no admitida"
+
+[[status]]
+name = "INTERNAL"
+value = 11
+description = "error interno"
+
+[[status]]
+name = "INVALID_HANDLE"
+value = 12
+description = "handle inválido"
+"""
+
 IDL_SVC = """\
 [service]
 name = "svc"
-id = 1
-server = "os2"
+id = 3
+server = "personality"
 
 [[op]]
 name = "put"
@@ -41,6 +78,33 @@ IDL_OTRO = """\
 name = "otro"
 id = 2
 server = "memory"
+
+[[op]]
+name = "nada"
+id = 1
+reply = true
+errors = []
+"""
+
+IDL_IO = """\
+[service]
+name = "io"
+id = 9
+protocol = true
+
+[[op]]
+name = "write"
+id = 1
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE"]
+in = [
+  { name = "h",   type = "handle" },
+  { name = "buf", type = "bytes", max = 64 },
+]
+out = [
+  { name = "n", type = "size" },
+]
 """
 
 API_DLL = """\
@@ -72,6 +136,20 @@ source = "prueba"
 params = [
   { name = "h", type = "u32", to = "h" },
 ]
+
+[[export]]
+ordinal = 12
+name = "TestIo"
+kind = "remote"
+op = "io.write"
+on_bad_pointer = "error"
+source = "prueba"
+params = [
+  { name = "h",  type = "u32", to = "h" },
+  { name = "p",  type = "ptr", dir = "in", size = "cb", to = "buf" },
+  { name = "cb", type = "u32" },
+  { name = "pn", type = "ptr", dir = "out", size = 4, from = "n", range_error = "ERROR_INVALID_PARAMETER" },
+]
 """
 
 SERVERS = """\
@@ -99,8 +177,9 @@ id = 3
 elf = "console"
 boot_order = 2
 priority = 200
-clients = ["os2", "native", "server"]
+clients = ["native", "server"]
 ioports = [[0x3F8, 0x3FF]]
+implements = ["io"]
 
 [[server]]
 name = "os2"
@@ -125,6 +204,11 @@ value = 1
 source = "prueba"
 
 [[error]]
+name = "ERROR_INVALID_HANDLE"
+value = 6
+source = "prueba"
+
+[[error]]
 name = "ERROR_INVALID_PARAMETER"
 value = 87
 source = "prueba"
@@ -133,18 +217,35 @@ source = "prueba"
 name = "ERROR_INVALID_ADDRESS"
 value = 487
 source = "prueba"
+
+[[status_map]]
+status = "INVALID_ARGUMENT"
+apiret = "ERROR_INVALID_PARAMETER"
+source = "prueba"
+
+[[status_map]]
+status = "NOT_SUPPORTED"
+apiret = "ERROR_INVALID_FUNCTION"
+source = "prueba"
+
+[[status_map]]
+status = "INVALID_HANDLE"
+apiret = "ERROR_INVALID_HANDLE"
+source = "prueba"
 """
 
 
 class Esquema(unittest.TestCase):
     """Cada prueba parte de entradas válidas y cambia una sola cosa."""
 
-    def correr(self, cambios=None, extra=None, args=("--idl", "idl", "--api", "api")):
+    def correr(self, cambios=None, extra=None, args=("--idl", "idl", "--api", "api"), quitar=()):
         """Escribe las entradas con `cambios` {archivo: (viejo, nuevo)} y ejecuta stubgen."""
         archivos = {
             "idl/servers.toml": SERVERS,
-            "idl/svc.toml": IDL_SVC,
-            "idl/otro.toml": IDL_OTRO,
+            "idl/core/status.toml": STATUS,
+            "idl/os2/svc.toml": IDL_SVC,
+            "idl/core/otro.toml": IDL_OTRO,
+            "idl/core/io.toml": IDL_IO,
             "api/dll.toml": API_DLL,
             "api/errors.toml": ERRORS,
         }
@@ -152,6 +253,8 @@ class Esquema(unittest.TestCase):
             self.assertIn(viejo, archivos[nombre], "el cambio no se aplica")
             archivos[nombre] = archivos[nombre].replace(viejo, nuevo, 1)
         archivos.update(extra or {})
+        for nombre in quitar:
+            del archivos[nombre]
         with tempfile.TemporaryDirectory() as tmp:
             for nombre, texto in archivos.items():
                 ruta = Path(tmp, nombre)
@@ -165,8 +268,8 @@ class Esquema(unittest.TestCase):
             )
         return r.returncode, r.stderr.strip()
 
-    def rechaza(self, mensaje, cambios=None, extra=None):
-        codigo, err = self.correr(cambios, extra)
+    def rechaza(self, mensaje, cambios=None, extra=None, quitar=()):
+        codigo, err = self.correr(cambios, extra, quitar=quitar)
         self.assertNotEqual(codigo, 0)
         self.assertEqual(err, mensaje)
 
@@ -175,14 +278,14 @@ class Esquema(unittest.TestCase):
 
     def test_id_de_servicio_duplicado(self):
         self.rechaza(
-            "idl/svc.toml:service.id: id 2 duplicado (ya en idl/otro.toml)",
-            {"idl/svc.toml": ("id = 1\nserver", "id = 2\nserver")},
+            "idl/os2/svc.toml:service.id: id 2 duplicado (ya en idl/core/otro.toml)",
+            {"idl/os2/svc.toml": ("id = 3\nserver", "id = 2\nserver")},
         )
 
     def test_id_de_operacion_duplicado(self):
         self.rechaza(
-            "idl/svc.toml:op[get].id: id 1 duplicado",
-            {"idl/svc.toml": ('name = "get"\nid = 2', 'name = "get"\nid = 1')},
+            "idl/os2/svc.toml:op[get].id: id 1 duplicado",
+            {"idl/os2/svc.toml": ('name = "get"\nid = 2', 'name = "get"\nid = 1')},
         )
 
     def test_id_de_dll_duplicado(self):
@@ -193,14 +296,14 @@ class Esquema(unittest.TestCase):
 
     def test_nombre_de_servicio_duplicado(self):
         self.rechaza(
-            "idl/svc.toml:service.name: nombre «otro» duplicado (ya en idl/otro.toml)",
-            {"idl/svc.toml": ('name = "svc"', 'name = "otro"')},
+            "idl/os2/svc.toml:service.name: nombre «otro» duplicado (ya en idl/core/otro.toml)",
+            {"idl/os2/svc.toml": ('name = "svc"', 'name = "otro"')},
         )
 
     def test_nombre_de_operacion_duplicado(self):
         self.rechaza(
-            "idl/svc.toml:op[put].name: nombre «put» duplicado",
-            {"idl/svc.toml": ('name = "get"', 'name = "put"')},
+            "idl/os2/svc.toml:op[put].name: nombre «put» duplicado",
+            {"idl/os2/svc.toml": ('name = "get"', 'name = "put"')},
         )
 
     def test_nombre_de_export_duplicado(self):
@@ -236,14 +339,15 @@ class Esquema(unittest.TestCase):
     def test_from_inexistente(self):
         self.rechaza(
             "api/dll.toml:export[10].params[pn].from: «nada» no existe en svc.put.out",
-            {"api/dll.toml": ('from = "n"', 'from = "nada"')},
+            {"api/dll.toml": ('from = "n" },\n]\n\n[[export]]\nordinal = 11', 'from = "nada" },\n]\n\n[[export]]\nordinal = 11')},
         )
 
     def test_from_de_otro_tipo(self):
         # Un ptr de salida de tamaño variable se enlaza con bytes, no con u32.
         self.rechaza(
             "api/dll.toml:export[10].params[pn].from: «n» es u32 y el parámetro requiere bytes",
-            {"api/dll.toml": ('size = 4, from = "n"', 'size = "cb", from = "n"')},
+            {"api/dll.toml": ('size = 4, from = "n" },\n]\n\n[[export]]\nordinal = 11',
+                              'size = "cb", from = "n" },\n]\n\n[[export]]\nordinal = 11')},
         )
 
     def test_ptr_sin_dir(self):
@@ -266,15 +370,15 @@ class Esquema(unittest.TestCase):
 
     def test_bytes_sin_max(self):
         self.rechaza(
-            "idl/svc.toml:op[put].in[buf].max: bytes sin max",
-            {"idl/svc.toml": (', max = 64 }', " }")},
+            "idl/os2/svc.toml:op[put].in[buf].max: bytes sin max",
+            {"idl/os2/svc.toml": (', max = 64 }', " }")},
         )
 
     def test_export_sin_source(self):
         self.rechaza(
             "api/dll.toml:export[11].source: entrada sin source",
-            {"api/dll.toml": ('on_bad_pointer = "error"\nsource = "prueba"\nparams = [\n  { name = "h", type',
-                              'on_bad_pointer = "error"\nparams = [\n  { name = "h", type')},
+            {"api/dll.toml": ('on_bad_pointer = "error"\nsource = "prueba"\nparams = [\n  { name = "h", type = "u32", to = "h" },\n]\n\n[[export]]\nordinal = 12',
+                              'on_bad_pointer = "error"\nparams = [\n  { name = "h", type = "u32", to = "h" },\n]\n\n[[export]]\nordinal = 12')},
         )
 
     def test_error_sin_source(self):
@@ -304,8 +408,14 @@ class EsquemaServidores(unittest.TestCase):
 
     def test_nombre_de_servidor_duplicado(self):
         self.rechaza(
-            "idl/servers.toml:server[memory].name: nombre «memory» duplicado",
+            "idl/servers.toml:server[memory].name: nombre «memory» duplicado o reservado",
             {"idl/servers.toml": ('name = "console"', 'name = "memory"')},
+        )
+
+    def test_nombre_personality_reservado(self):
+        self.rechaza(
+            "idl/servers.toml:server[personality].name: nombre «personality» duplicado o reservado",
+            {"idl/servers.toml": ('name = "console"', 'name = "personality"')},
         )
 
     def test_id_fuera_de_rango(self):
@@ -358,12 +468,12 @@ class EsquemaServidores(unittest.TestCase):
 
     def test_service_server_desconocido(self):
         self.rechaza(
-            "idl/otro.toml:service.server: «disco» no es uno de os2, memory, console, root",
-            {"idl/otro.toml": ('server = "memory"', 'server = "disco"')},
+            "idl/core/otro.toml:service.server: «disco» no es uno de os2, memory, console, root",
+            {"idl/core/otro.toml": ('server = "memory"', 'server = "disco"')},
         )
 
     def test_service_server_root_valido(self):
-        self.assertEqual(self.correr({"idl/otro.toml": ('server = "memory"', 'server = "root"')}), (0, ""))
+        self.assertEqual(self.correr({"idl/core/otro.toml": ('server = "memory"', 'server = "root"')}), (0, ""))
 
     def test_max_tasks_fuera_de_rango(self):
         self.rechaza(
@@ -425,12 +535,401 @@ class EsquemaServidores(unittest.TestCase):
 
     def test_varias_idl_se_combinan(self):
         args = ("--idl", "idl", "--idl", "idl2", "--api", "api")
-        extra = {"idl2/eco.toml": '[service]\nname = "eco"\nid = 250\nserver = "memory"\n'}
+        extra = {"idl2/core/eco.toml": '[service]\nname = "eco"\nid = 250\nserver = "memory"\n'}
         self.assertEqual(self.correr(extra=extra, args=args), (0, ""))
         # Un id repetido entre carpetas se detecta igual que dentro de una.
-        extra = {"idl2/eco.toml": '[service]\nname = "eco"\nid = 2\nserver = "memory"\n'}
+        extra = {"idl2/core/eco.toml": '[service]\nname = "eco"\nid = 2\nserver = "memory"\n'}
         codigo, err = self.correr(extra=extra, args=args)
-        self.assertEqual((codigo, err), (1, "idl2/eco.toml:service.id: id 2 duplicado (ya en idl/otro.toml)"))
+        self.assertEqual((codigo, err), (1, "idl2/core/eco.toml:service.id: id 2 duplicado (ya en idl/core/otro.toml)"))
+
+    # Enmienda S8 (D-124, D-125): max_handles e implements.
+
+    def test_max_handles_fuera_de_rango(self):
+        self.rechaza(
+            "idl/servers.toml:limits.max_handles: 2 fuera del rango 3..65536",
+            {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 22\nmax_handles = 2")},
+        )
+
+    def test_implements_de_un_protocolo_inexistente(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].implements: «disco» no es un protocolo de la IDL",
+            {"idl/servers.toml": ('implements = ["io"]', 'implements = ["io", "disco"]')},
+        )
+
+    def test_implements_de_un_servicio_que_no_es_protocolo(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].implements: «otro» no es un protocolo de la IDL",
+            {"idl/servers.toml": ('implements = ["io"]', 'implements = ["io", "otro"]')},
+        )
+
+
+class EsquemaS8(unittest.TestCase):
+    """Casos de R1 de la enmienda S8 que deben fallar (D-125, D-126, D-128 a D-130)."""
+
+    correr = Esquema.correr
+    rechaza = Esquema.rechaza
+
+    # División core/os2 (D-130).
+
+    def test_id_1_retirado(self):
+        self.rechaza(
+            "idl/core/otro.toml:service.id: id 1 retirado (era «handle», D-126)",
+            {"idl/core/otro.toml": ("id = 2\nserver", "id = 1\nserver")},
+        )
+
+    def test_servicio_fuera_de_core_y_os2(self):
+        self.rechaza(
+            "idl/viejo.toml:-: servicio fuera de core/ y os2/ (D-130)",
+            extra={"idl/viejo.toml": '[service]\nname = "viejo"\nid = 20\nserver = "memory"\n'},
+        )
+
+    def test_core_en_la_personalidad(self):
+        self.rechaza(
+            "idl/core/otro.toml:service.server: un servicio de core/ no va en la personalidad «os2» (D-130)",
+            {"idl/core/otro.toml": ('server = "memory"', 'server = "os2"')},
+        )
+
+    def test_os2_en_otro_servidor(self):
+        self.rechaza(
+            'idl/os2/svc.toml:service.server: un servicio de os2/ usa server = "personality" (D-130)',
+            {"idl/os2/svc.toml": ('server = "personality"', 'server = "memory"')},
+        )
+
+    def test_os2_sin_personalidad(self):
+        self.rechaza(
+            "idl/os2/svc.toml:service.server: ningún servidor tiene personality",
+            {"idl/servers.toml": ("personality = true\n", "")},
+        )
+
+    def test_personality_en_core(self):
+        self.rechaza(
+            "idl/core/otro.toml:service.server: «personality» no es uno de os2, memory, console, root",
+            {"idl/core/otro.toml": ('server = "memory"', 'server = "personality"')},
+        )
+
+    def test_status_en_os2(self):
+        self.rechaza(
+            "idl/os2/status.toml:-: status.toml va en core/",
+            extra={"idl/os2/status.toml": STATUS},
+        )
+
+    # Estados (D-128).
+
+    def test_sin_status(self):
+        self.rechaza("core/status.toml:-: no existe", quitar=("idl/core/status.toml",))
+
+    def test_status_sin_estado_usado(self):
+        self.rechaza(
+            "idl/core/status.toml:status: falta «INTERNAL», que usa el código generado",
+            {"idl/core/status.toml": ('[[status]]\nname = "INTERNAL"\nvalue = 11\ndescription = "error interno"\n', "")},
+        )
+
+    def test_ok_distinto_de_cero(self):
+        self.rechaza(
+            "idl/core/status.toml:status[OK].value: OK debe valer 0",
+            {"idl/core/status.toml": ('name = "OK"\nvalue = 0', 'name = "OK"\nvalue = 99')},
+        )
+
+    def test_valor_de_estado_duplicado(self):
+        self.rechaza(
+            "idl/core/status.toml:status[NO_MEMORY].value: valor 0 duplicado (ya en status[OK])",
+            {"idl/core/status.toml": ('name = "NO_MEMORY"\nvalue = 1', 'name = "NO_MEMORY"\nvalue = 0')},
+        )
+
+    def test_core_sin_errors(self):
+        self.rechaza(
+            "idl/core/otro.toml:op[nada].errors: una operación de core/ declara sus estados",
+            {"idl/core/otro.toml": ("errors = []\n", "")},
+        )
+
+    def test_errors_desconocido(self):
+        self.rechaza(
+            "idl/core/otro.toml:op[nada].errors: «ROTO» no es uno de OK, NO_MEMORY, INVALID_ARGUMENT, "
+            "QUOTA_EXCEEDED, NOT_SUPPORTED, INTERNAL, INVALID_HANDLE",
+            {"idl/core/otro.toml": ("errors = []", 'errors = ["ROTO"]')},
+        )
+
+    def test_errors_con_ok(self):
+        self.rechaza(
+            "idl/core/otro.toml:op[nada].errors: OK no es un error",
+            {"idl/core/otro.toml": ("errors = []", 'errors = ["OK"]')},
+        )
+
+    def test_errors_en_os2(self):
+        self.rechaza(
+            "idl/os2/svc.toml:op[1].errors: clave desconocida",
+            {"idl/os2/svc.toml": ('name = "get"\nid = 2\nreply = true', 'name = "get"\nid = 2\nreply = true\nerrors = []')},
+        )
+
+    # Completitud de la traducción (D-128).
+
+    def test_estado_sin_traduccion(self):
+        # QUOTA_EXCEEDED no tiene traducción por omisión: la API debe declararla.
+        self.rechaza(
+            "api/dll.toml:export[12].status_map: falta la traducción de «QUOTA_EXCEEDED» (io.write)",
+            {"idl/core/io.toml": ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "QUOTA_EXCEEDED"]')},
+        )
+
+    def test_estado_traducido_por_la_api(self):
+        cambios = {
+            "idl/core/io.toml": ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "QUOTA_EXCEEDED"]'),
+            "api/dll.toml": ('op = "io.write"', 'op = "io.write"\nstatus_map = { QUOTA_EXCEEDED = "ERROR_INVALID_PARAMETER" }'),
+        }
+        self.assertEqual(self.correr(cambios), (0, ""))
+
+    def test_implicito_sin_traduccion(self):
+        # INVALID_ARGUMENT (mensaje mal formado) es alcanzable aunque no se declare.
+        self.rechaza(
+            "api/dll.toml:export[12].status_map: falta la traducción de «INVALID_ARGUMENT» (io.write)",
+            {"api/errors.toml": ('[[status_map]]\nstatus = "INVALID_ARGUMENT"\napiret = "ERROR_INVALID_PARAMETER"\nsource = "prueba"\n', "")},
+        )
+
+    def test_internal_no_requiere_traduccion(self):
+        cambio = ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "INTERNAL"]')
+        self.assertEqual(self.correr({"idl/core/io.toml": cambio}), (0, ""))
+
+    def test_status_map_de_internal(self):
+        self.rechaza(
+            "api/dll.toml:export[12].status_map.INTERNAL: INTERNAL no se traduce a APIRET (D-128)",
+            {"api/dll.toml": ('op = "io.write"', 'op = "io.write"\nstatus_map = { INTERNAL = "ERROR_INVALID_PARAMETER" }')},
+        )
+
+    def test_status_map_de_estado_inalcanzable(self):
+        self.rechaza(
+            "api/dll.toml:export[12].status_map: «NO_MEMORY» no es un estado que pueda recibir io.write",
+            {"api/dll.toml": ('op = "io.write"', 'op = "io.write"\nstatus_map = { NO_MEMORY = "ERROR_INVALID_PARAMETER" }')},
+        )
+
+    def test_status_map_en_os2(self):
+        self.rechaza(
+            "api/dll.toml:export[11].status_map: status_map solo se admite con una operación de core/",
+            {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nstatus_map = { INVALID_HANDLE = "ERROR_INVALID_HANDLE" }')},
+        )
+
+    def test_status_map_por_omision_de_internal(self):
+        self.rechaza(
+            "api/errors.toml:status_map[INTERNAL].status: INTERNAL no se traduce a APIRET (D-128)",
+            {"api/errors.toml": ('status = "NOT_SUPPORTED"', 'status = "INTERNAL"')},
+        )
+
+    def test_status_map_con_apiret_desconocido(self):
+        self.rechaza(
+            "api/errors.toml:status_map[NOT_SUPPORTED].apiret: «ERROR_X» no es uno de ERROR_INVALID_ADDRESS, "
+            "ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER",
+            {"api/errors.toml": ('apiret = "ERROR_INVALID_FUNCTION"', 'apiret = "ERROR_X"')},
+        )
+
+    def test_status_map_sin_source(self):
+        self.rechaza(
+            "api/errors.toml:status_map[INVALID_HANDLE].source: entrada sin source",
+            {"api/errors.toml": ('apiret = "ERROR_INVALID_HANDLE"\nsource = "prueba"', 'apiret = "ERROR_INVALID_HANDLE"')},
+        )
+
+    # Protocolos, implements y route (D-123, D-125).
+
+    def test_protocolo_sin_implementadores(self):
+        self.rechaza(
+            "idl/core/io.toml:service.protocol: el protocolo «io» no tiene implementadores",
+            {"idl/servers.toml": ('implements = ["io"]\n', "")},
+        )
+
+    def test_protocolo_con_server(self):
+        self.rechaza(
+            "idl/core/io.toml:service: lleva server o protocol = true, uno de los dos",
+            {"idl/core/io.toml": ("protocol = true", 'protocol = true\nserver = "console"')},
+        )
+
+    def test_servicio_sin_server_ni_protocolo(self):
+        self.rechaza(
+            "idl/core/otro.toml:service: lleva server o protocol = true, uno de los dos",
+            {"idl/core/otro.toml": ('server = "memory"\n', "")},
+        )
+
+    def test_protocolo_en_os2(self):
+        self.rechaza(
+            "idl/os2/p.toml:service.protocol: un protocolo va en core/",
+            extra={"idl/os2/p.toml": '[service]\nname = "p"\nid = 30\nprotocol = true\n'},
+        )
+
+    def test_route_fuera_de_un_protocolo(self):
+        extra = {"idl/core/r.toml": '[service]\nname = "r"\nid = 30\nserver = "memory"\n\n[[op]]\nname = "x"\n'
+                                    'id = 1\nreply = true\nroute = "h"\nerrors = ["INVALID_HANDLE"]\n'
+                                    'in = [ { name = "h", type = "handle" } ]\n'}
+        self.rechaza("idl/core/r.toml:op[x].route: route solo se admite en un servicio con protocol = true",
+                     extra=extra)
+
+    def test_route_a_una_entrada_que_no_es_handle(self):
+        self.rechaza(
+            "idl/core/io.toml:op[write].route: «buf» no es una entrada handle",
+            {"idl/core/io.toml": ('route = "h"', 'route = "buf"')},
+        )
+
+    def test_route_sin_invalid_handle(self):
+        self.rechaza(
+            "idl/core/io.toml:op[write].errors: una operación con route declara INVALID_HANDLE (D-123)",
+            {"idl/core/io.toml": ('errors = ["INVALID_HANDLE"]', "errors = []")},
+        )
+
+    def test_handle_de_route_desde_un_ptr(self):
+        self.rechaza(
+            "api/dll.toml:export[12].params[h].to: un handle se completa desde un parámetro u32, no desde un ptr",
+            {"api/dll.toml": ('{ name = "h",  type = "u32", to = "h" },\n  { name = "p",  type = "ptr", dir = "in", size = "cb", to = "buf" },\n  { name = "cb", type = "u32" },\n  { name = "pn", type = "ptr", dir = "out", size = 4, from = "n", range_error',
+                              '{ name = "h",  type = "ptr", dir = "in", size = 4, to = "h" },\n  { name = "p",  type = "ptr", dir = "in", size = "cb", to = "buf" },\n  { name = "cb", type = "u32" },\n  { name = "pn", type = "ptr", dir = "out", size = 4, from = "n", range_error')},
+        )
+
+    def test_handle_desde_i32(self):
+        self.rechaza(
+            "api/dll.toml:export[12].params[h].to: «h» es handle y el parámetro i32 no se convierte a él",
+            {"api/dll.toml": ('{ name = "h",  type = "u32", to = "h" },\n  { name = "p",  type = "ptr", dir = "in", size = "cb", to = "buf" },\n  { name = "cb", type = "u32" },\n  { name = "pn", type = "ptr", dir = "out", size = 4, from = "n", range_error',
+                              '{ name = "h",  type = "i32", to = "h" },\n  { name = "p",  type = "ptr", dir = "in", size = "cb", to = "buf" },\n  { name = "cb", type = "u32" },\n  { name = "pn", type = "ptr", dir = "out", size = 4, from = "n", range_error')},
+        )
+
+    def test_invalidates_de_una_entrada_que_no_es_handle(self):
+        self.rechaza(
+            "idl/core/io.toml:op[write].invalidates: «buf» no es una entrada handle",
+            {"idl/core/io.toml": ('route = "h"', 'route = "h"\ninvalidates = "buf"')},
+        )
+
+    # Transporte y tipos (D-127).
+
+    def test_bytes_sin_fragment_mayor_que_gen_max_bytes(self):
+        self.rechaza(
+            "idl/os2/svc.toml:op[put].in[buf].max: 441 supera gen_max_bytes() = 440 y la operación no lleva fragment",
+            {"idl/os2/svc.toml": ("max = 64", "max = 441")},
+        )
+
+    def test_bytes_con_fragment_puede_superar_gen_max_bytes(self):
+        cambio = ('max = 64 },\n]\nout = [\n  { name = "n", type = "size" }',
+                  'max = 65536 },\n]\nout = [\n  { name = "n", type = "size" }')
+        cambio2 = ('route = "h"', 'route = "h"\nfragment = { sum = "n" }')
+        self.assertEqual(self.correr({"idl/core/io.toml": cambio}), (1, "idl/core/io.toml:op[write].in[buf].max: "
+                                                                      "65536 supera gen_max_bytes() = 440 y la "
+                                                                      "operación no lleva fragment"))
+        texto = IDL_IO.replace(*cambio).replace(*cambio2)
+        self.assertEqual(self.correr(extra={"idl/core/io.toml": texto}), (0, ""))
+
+    def test_fragment_sum_de_tipo_u64(self):
+        texto = IDL_IO.replace('route = "h"', 'route = "h"\nfragment = { sum = "n" }').replace(
+            '{ name = "n", type = "size" }', '{ name = "n", type = "u64" }')
+        self.rechaza(
+            "idl/core/io.toml:op[write].fragment.sum: «n» no es una salida u32 o size",
+            extra={"idl/core/io.toml": texto},
+        )
+
+    def test_tipo_desconocido(self):
+        self.rechaza(
+            "idl/core/io.toml:op[write].out[n].type: «u16» no es uno de u32, i32, u64, vaddr, size, offset, objid, "
+            "handle, procid, instant, duration, status, bytes",
+            {"idl/core/io.toml": ('{ name = "n", type = "size" }', '{ name = "n", type = "u16" }')},
+        )
+
+    # Conversiones de ancho (D-129).
+
+    def test_reduccion_sin_range_error(self):
+        self.rechaza(
+            "api/dll.toml:export[12].params[pn].range_error: «n» es size: reducir a 32 bits requiere range_error",
+            {"api/dll.toml": (', range_error = "ERROR_INVALID_PARAMETER"', "")},
+        )
+
+    def test_range_error_sin_reduccion(self):
+        self.rechaza(
+            "api/dll.toml:export[10].params[pn].range_error: «n» es u32: no hay reducción",
+            {"api/dll.toml": ('size = 4, from = "n" },\n]\n\n[[export]]\nordinal = 11',
+                              'size = 4, from = "n", range_error = "ERROR_INVALID_PARAMETER" },\n]\n\n[[export]]\nordinal = 11')},
+        )
+
+    def test_range_error_desconocido(self):
+        self.rechaza(
+            "api/dll.toml:export[12].params[pn].range_error: «ERROR_X» no es uno de ERROR_INVALID_ADDRESS, "
+            "ERROR_INVALID_FUNCTION, ERROR_INVALID_HANDLE, ERROR_INVALID_PARAMETER",
+            {"api/dll.toml": ('range_error = "ERROR_INVALID_PARAMETER"', 'range_error = "ERROR_X"')},
+        )
+
+    def test_u32_a_offset_no_se_convierte(self):
+        extra = {"idl/core/s.toml": '[service]\nname = "s"\nid = 31\nserver = "memory"\n\n[[op]]\nname = "x"\n'
+                                    'id = 1\nreply = true\nerrors = []\nin = [ { name = "o", type = "offset" } ]\n',
+                 "api/s.toml": '[dll]\nname = "SDLL"\nid = 2\n\n[[export]]\nordinal = 1\nname = "S"\n'
+                               'kind = "remote"\nop = "s.x"\non_bad_pointer = "error"\nsource = "prueba"\n'
+                               'params = [ { name = "v", type = "u32", to = "o" } ]\n'}
+        self.rechaza("api/s.toml:export[1].params[v].to: «o» es offset y el parámetro u32 no se convierte a él",
+                     extra=extra)
+
+    # Tablas de valores y de bits (D-129).
+
+    def _tabla(self, param):
+        extra = {"idl/core/s.toml": '[service]\nname = "s"\nid = 31\nserver = "memory"\n\n[[op]]\nname = "x"\n'
+                                    'id = 1\nreply = true\nerrors = []\nin = [ { name = "w", type = "u32" } ]\n'
+                                    'out = [ { name = "c", type = "u32" } ]\n',
+                 "api/s.toml": '[dll]\nname = "SDLL"\nid = 2\n\n[[export]]\nordinal = 1\nname = "S"\n'
+                               'kind = "remote"\nop = "s.x"\non_bad_pointer = "error"\nsource = "prueba"\n'
+                               f'params = [ {param} ]\n'}
+        return extra
+
+    def test_values_sin_else(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1]], source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].values.else: falta la clave obligatoria", extra=extra)
+
+    def test_values_sin_source(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1]], else = "ERROR_INVALID_PARAMETER" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].values.source: falta la clave obligatoria", extra=extra)
+
+    def test_values_con_fila_repetida(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1], [0, 2]], else = "ERROR_INVALID_PARAMETER", source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].values.tabla: 0 repetido", extra=extra)
+
+    def test_values_y_bits_a_la_vez(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [], else = "ERROR_INVALID_PARAMETER", source = "x" }, bits = { tabla = [], else = "ERROR_INVALID_PARAMETER", source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].bits: un parámetro lleva values o bits, no los dos", extra=extra)
+
+    def test_bits_de_entrada_sin_else(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", bits = { tabla = [[0, 1]], source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].bits.else: una tabla de entrada declara el APIRET de los "
+                     "valores sin fila", extra=extra)
+
+    def test_bits_de_salida_con_else(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w" }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c", bits = { tabla = [], else = "ERROR_INVALID_PARAMETER", source = "x" } }')
+        self.rechaza("api/s.toml:export[1].params[p].bits.else: una tabla de bits de salida descarta los bits sin "
+                     "fila y no lleva else", extra=extra)
+
+    def test_bit_fuera_de_rango(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", bits = { tabla = [[32, 1]], else = "ERROR_INVALID_PARAMETER", source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].bits.tabla[0]: 32 fuera del rango 0..31", extra=extra)
+
+    def test_tablas_validas(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", bits = { tabla = [[0, 1], [3, 2]], else = "ERROR_INVALID_PARAMETER", source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c", values = { tabla = [[0, 1]], else = "ERROR_INVALID_PARAMETER", source = "x" } }')
+        self.assertEqual(self.correr(extra=extra), (0, ""))
+
+    # Regla de valor especial (D-129).
+
+    def test_special_valido(self):
+        cambios = {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nspecial = [{ param = "h", value = 0xFFFF, op = "otro.nada" }]')}
+        self.assertEqual(self.correr(cambios), (0, ""))
+
+    def test_special_con_op_con_entradas(self):
+        self.rechaza(
+            "api/dll.toml:export[11].special[0].op: «svc.get» debe responder y no tener entradas ni salidas",
+            {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nspecial = [{ param = "h", value = 0xFFFF, op = "svc.get" }]')},
+        )
+
+    def test_special_de_un_parametro_inexistente(self):
+        self.rechaza(
+            "api/dll.toml:export[11].special[0].param: «x» no es un parámetro u32 de la API",
+            {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nspecial = [{ param = "x", value = 1, op = "otro.nada" }]')},
+        )
+
+    def test_special_de_op_inexistente(self):
+        self.rechaza(
+            "api/dll.toml:export[11].special[0].op: op «otro.nunca» no existe",
+            {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nspecial = [{ param = "h", value = 1, op = "otro.nunca" }]')},
+        )
 
 
 if __name__ == "__main__":

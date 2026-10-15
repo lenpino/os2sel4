@@ -1,17 +1,94 @@
-# Errores que usa el código generado (Spec S2). Valores según el
-# Control Program API (fila «Valores de error» de docs/fuentes.md).
+# Errores de la IDL de ejemplo (Spec S2; enmienda S8). Los valores coinciden
+# con los del Control Program API, pero aquí solo sirven a las pruebas.
 
 [[error]]
 name = "ERROR_INVALID_FUNCTION"
 value = 1
-source = "fuentes.md, «Valores de error»: Control Program API, p. 85"
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_FILE_NOT_FOUND"
+value = 2
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_ACCESS_DENIED"
+value = 5
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_INVALID_HANDLE"
+value = 6
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_NOT_ENOUGH_MEMORY"
+value = 8
+source = "prueba en el host"
 
 [[error]]
 name = "ERROR_INVALID_PARAMETER"
 value = 87
-source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_INTERRUPT"
+value = 95
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_NEGATIVE_SEEK"
+value = 131
+source = "prueba en el host"
+
+[[error]]
+name = "ERROR_SEEK_ON_DEVICE"
+value = 132
+source = "prueba en el host"
 
 [[error]]
 name = "ERROR_INVALID_ADDRESS"
 value = 487
-source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
+source = "prueba en el host"
+
+# Traducción por omisión (D-128): la tabla de la Spec S8.
+
+[[status_map]]
+status = "NO_MEMORY"
+apiret = "ERROR_NOT_ENOUGH_MEMORY"
+source = "prueba en el host"
+
+[[status_map]]
+status = "INVALID_ARGUMENT"
+apiret = "ERROR_INVALID_PARAMETER"
+source = "prueba en el host"
+
+[[status_map]]
+status = "INVALID_ADDRESS"
+apiret = "ERROR_INVALID_ADDRESS"
+source = "prueba en el host"
+
+[[status_map]]
+status = "ACCESS_DENIED"
+apiret = "ERROR_ACCESS_DENIED"
+source = "prueba en el host"
+
+[[status_map]]
+status = "INVALID_HANDLE"
+apiret = "ERROR_INVALID_HANDLE"
+source = "prueba en el host"
+
+[[status_map]]
+status = "NOT_FOUND"
+apiret = "ERROR_FILE_NOT_FOUND"
+source = "prueba en el host"
+
+[[status_map]]
+status = "NOT_SUPPORTED"
+apiret = "ERROR_INVALID_FUNCTION"
+source = "prueba en el host"
+
+[[status_map]]
+status = "INTERRUPTED"
+apiret = "ERROR_INTERRUPT"
+source = "prueba en el host"

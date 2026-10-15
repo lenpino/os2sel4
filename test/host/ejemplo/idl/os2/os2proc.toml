@@ -1,0 +1,20 @@
+# Fachada de ejemplo (Spec S8, R1): responde APIRET, sin errors.
+
+[service]
+name = "os2proc"
+id = 3
+server = "personality"
+
+[[op]]
+name = "exit"
+id = 1
+reply = false
+in = [
+  { name = "action", type = "u32" },
+  { name = "result", type = "u32" },
+]
+
+[[op]]
+name = "flush_all"
+id = 4
+reply = true

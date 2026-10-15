@@ -1,0 +1,27 @@
+# Protocolo objref de ejemplo (Spec S8, R1): sin route; el cliente indica el servidor.
+
+[service]
+name = "objref"
+id = 10
+protocol = true
+
+[[op]]
+name = "add"
+id = 1
+reply = true
+errors = ["NOT_FOUND", "ACCESS_DENIED", "QUOTA_EXCEEDED"]
+in = [
+  { name = "proc",   type = "procid" },
+  { name = "h",      type = "handle" },
+  { name = "obj",    type = "objid" },
+  { name = "rights", type = "u32" },
+]
+
+[[op]]
+name = "drop_all"
+id = 3
+reply = true
+errors = []
+in = [
+  { name = "proc", type = "procid" },
+]

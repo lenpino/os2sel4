@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Pruebas en el host de S2 (R8): stubgen y DLL de prueba, pruebas de Python y
 # pruebas en C del código generado; desde S6a, también el parser LX; desde S5,
-# las arenas y flags de memoria, y desde S4, lib/guestmem y el monitor.
+# las arenas y flags de memoria, y desde S4, lib/guestmem y el monitor. Desde
+# S8 (R1), las pruebas en C del código generado usan la IDL de ejemplo de
+# test/host/ejemplo/ además de idl/ y api/.
 # Termina con código 0 si todas pasan.
 # Uso: scripts/test-host.sh
 # Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
@@ -19,7 +21,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tools/stubgen/t
 echo "== pruebas de Python (test/host): recorte de COM1 de S7"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/test/host" -p 'test_*.py'
 
-echo "== pruebas en C (test/host)"
+echo "== pruebas en C (test/host): IDL de ejemplo y código generado de idl/ y api/"
 make -s -C "$ROOT/test/host" run
 
 echo "== parser LX (test/lx, Spec S6a): ASan, UBSan y autonomía"

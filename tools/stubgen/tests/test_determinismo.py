@@ -1,5 +1,6 @@
-"""Prueba de R8: dos ejecuciones de stubgen sobre las mismas entradas producen
-salidas idénticas byte a byte."""
+"""Prueba de R8 (S2): dos ejecuciones de stubgen sobre las mismas entradas producen
+salidas idénticas byte a byte. Usa la IDL de ejemplo de test/host/ejemplo/
+(enmienda S8), que no depende de idl/ ni de api/."""
 
 import filecmp
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[3]
 STUBGEN = RAIZ / "tools" / "stubgen" / "stubgen.py"
+EJEMPLO = RAIZ / "test" / "host" / "ejemplo"
 
 
 def archivos(raiz):
@@ -22,7 +24,7 @@ class Determinismo(unittest.TestCase):
             salidas = [Path(tmp, "a"), Path(tmp, "b")]
             for out in salidas:
                 subprocess.run(
-                    [sys.executable, str(STUBGEN), "--idl", str(RAIZ / "idl"), "--api", str(RAIZ / "api"),
+                    [sys.executable, str(STUBGEN), "--idl", str(EJEMPLO / "idl"), "--api", str(EJEMPLO / "api"),
                      "--out", str(out)],
                     check=True,
                     cwd=RAIZ,
@@ -38,9 +40,9 @@ class Determinismo(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             uno, dos = Path(tmp, "uno"), Path(tmp, "dos")
             subprocess.run([sys.executable, str(STUBGEN), "--idl", "idl", "--api", "api", "--out", str(uno)],
-                           check=True, cwd=RAIZ)
-            subprocess.run([sys.executable, str(STUBGEN), "--idl", str(RAIZ / "idl"), "--api",
-                            str(RAIZ / "api"), "--servers", str(RAIZ / "idl" / "servers.toml"),
+                           check=True, cwd=EJEMPLO)
+            subprocess.run([sys.executable, str(STUBGEN), "--idl", str(EJEMPLO / "idl"), "--api",
+                            str(EJEMPLO / "api"), "--servers", str(EJEMPLO / "idl" / "servers.toml"),
                             "--out", str(dos)], check=True, cwd=tmp)
             nombres = archivos(uno)
             _, distintos, errores = filecmp.cmpfiles(uno, dos, nombres, shallow=False)

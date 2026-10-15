@@ -1,0 +1,66 @@
+# Servicio de ejemplo con tipos de 64 bits (Spec S8, R1). No es la IDL real.
+
+[service]
+name = "almacen"
+id = 4
+server = "memory"
+
+# addr es la cota inferior; devuelve la base reservada.
+[[op]]
+name = "reserve"
+id = 1
+reply = true
+errors = ["NO_MEMORY", "INVALID_ADDRESS", "ALREADY_EXISTS", "QUOTA_EXCEEDED"]
+in = [
+  { name = "addr", type = "vaddr" },
+  { name = "size", type = "size" },
+  { name = "prot", type = "u32" },
+]
+out = [
+  { name = "base", type = "vaddr" },
+]
+
+[[op]]
+name = "release"
+id = 2
+reply = true
+errors = ["INVALID_ADDRESS"]
+in = [
+  { name = "addr", type = "vaddr" },
+]
+
+# Un campo de cada tipo, ida y vuelta.
+[[op]]
+name = "echo"
+id = 3
+reply = true
+errors = []
+in = [
+  { name = "p", type = "procid" },
+  { name = "o", type = "objid" },
+  { name = "u", type = "u64" },
+  { name = "d", type = "offset" },
+  { name = "t", type = "instant" },
+  { name = "l", type = "duration" },
+  { name = "i", type = "i32" },
+  { name = "s", type = "status" },
+]
+out = [
+  { name = "p2", type = "procid" },
+  { name = "o2", type = "objid" },
+  { name = "u2", type = "u64" },
+  { name = "d2", type = "offset" },
+  { name = "t2", type = "instant" },
+  { name = "l2", type = "duration" },
+  { name = "i2", type = "i32" },
+]
+
+# Sin respuesta.
+[[op]]
+name = "touch"
+id = 4
+reply = false
+errors = []
+in = [
+  { name = "addr", type = "vaddr" },
+]
