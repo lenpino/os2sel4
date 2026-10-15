@@ -34,3 +34,14 @@ check_config() {
 # queda para el servidor de consola. QEMU la recibe con -append y B en la
 # línea multiboot de grub.cfg.
 KERNEL_CMDLINE="console_port=0x2f8 debug_port=0x2f8"
+
+# Ejecuta un comando en el contenedor (o directamente si ya se está en él),
+# sin reemplazar el script actual. Las rutas deben ser relativas a la raíz.
+container_run() {
+    if in_container; then
+        (cd "$ROOT" && "$@")
+        return
+    fi
+    docker build -q -t "$IMAGE" "$ROOT/build" >/dev/null
+    docker run --rm -v "$ROOT:/os2sel4" -w /os2sel4 "$IMAGE" "$@"
+}

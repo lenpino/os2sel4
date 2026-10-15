@@ -14,6 +14,9 @@ echo "== stubgen y DOSCALLS.DLL de prueba"
 echo "== pruebas de Python (tools/stubgen/tests)"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tools/stubgen/tests"
 
+echo "== pruebas de Python (test/host): recorte de COM1 de S7"
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/test/host" -p 'test_*.py'
+
 echo "== pruebas en C (test/host)"
 make -s -C "$ROOT/test/host" run
 

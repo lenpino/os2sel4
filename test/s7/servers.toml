@@ -1,0 +1,50 @@
+# Servidores de la imagen S7 (Spec S7, "Procesos de prueba"): igual que
+# idl/servers.toml salvo por los ecos de memoria y OS/2 de S3 y los procesos
+# de arranque. La consola es el ELF real.
+
+[root]
+id = 4                       # fijo; servidor de la IDL "root"
+clients = ["server"]         # tipos de llamador que reciben su endpoint
+
+[limits]
+max_tasks = 64               # PID válidos: 1 .. max_tasks - 1
+max_threads = 16             # TID válidos: 1 .. max_threads - 1 (0 = hilo de servidor)
+task_untyped_bits = 22       # Untyped propio de cada tarea (D-54)
+
+[[server]]
+name = "memory"
+id = 2
+elf = "s3echo_mem"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50    # pool de Untyped (D-54)
+
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x3F8, 0x3FF]]   # COM1
+
+[[server]]
+name = "os2"
+id = 1
+elf = "s3echo_os2"
+boot_order = 3
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true           # puede usar task.create y siguientes
+bootfs = true                # recibe el CPIO en solo lectura (D-53)
+
+[[boot_task]]
+name = "s7test"
+elf = "s7test"
+priority = 100
+
+[[boot_task]]
+name = "s7peer"
+elf = "s7peer"
+priority = 100
