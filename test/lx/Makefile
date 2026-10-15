@@ -36,5 +36,31 @@ $(OUT)/hello_iter.exe: iterar.py $(RAIZ)/test/fixtures/hello.exe
 	@mkdir -p $(OUT)
 	python3 iterar.py $(RAIZ)/test/fixtures/hello.exe $@
 
-run: all autonomia $(OUT)/hello_iter.exe
-	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe
+# Prueba 2 (R5; D-70): la DLL de reloc/ y DOSCALLS, enlazadas en dos bases
+# con los fixups internos conservados y sin el indicador 10h. Las bases de
+# prueba no son datos de compatibilidad.
+B1 := 0x1D000000
+B2 := 0x2D350000
+DLL_OPTS := system os2v2_dll\noption quiet\noption internalrelocs\noption togglerelocs
+
+$(OUT)/reloc.o: reloc/reloc.c
+	@mkdir -p $(OUT)
+	wcc386 -q -bt=os2 -zl -s -ox -fo=$@ $<
+
+$(OUT)/otra.o: reloc/otra.c
+	@mkdir -p $(OUT)
+	wcc386 -q -bt=os2 -zl -s -ox -nt=OTRO_TEXT -nc=OTRO_CODE -fo=$@ $<
+
+$(OUT)/reloc_b%.dll: $(OUT)/reloc.o $(OUT)/otra.o
+	printf '$(DLL_OPTS)\noption offset=$(B$*)\nname $@\nfile $(OUT)/reloc.o\nfile $(OUT)/otra.o\n' > $@.lnk
+	wlink @$@.lnk
+
+$(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o
+	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
+	wlink @$@.lnk
+
+DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll
+
+run: all autonomia $(OUT)/hello_iter.exe $(DLLS)
+	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
+		$(DLLS)

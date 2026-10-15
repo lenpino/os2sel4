@@ -280,3 +280,13 @@ Tomadas durante la implementación de S6a-1:
    tabla no existe (nota de §2.2), así que una página 01h con ese campo en 0
    da `LX_E_CORRUPT`. El script de la prueba 3 (`test/lx/iterar.py`) deja los
    registros en la sección de datos e iguala ambos campos.
+4. **Enlace de las DLL (R5):** `wlink` conserva los fixups internos de una
+   DLL `os2v2_dll`, pero activa el indicador 10h; `option togglerelocs` lo
+   quita (con `option internalrelocs`, explícita). `option offset` fija la
+   base. DOSCALLS: 0x1C000000 (`guest/doscalls/README.md`); sus stubs no
+   tienen referencias internas, de modo que no lleva fixups. `test/lx/reloc/`
+   tiene tres objetos (código, datos y un segundo objeto de código, clase
+   `OTRO_CODE`), punteros a datos y a funciones (07h), una llamada entre
+   objetos de código (08h) y un puntero en los offsets 0FFEh a 1001h del
+   objeto de datos, cuyo fixup aparece en dos páginas (la segunda con offset
+   FFFEh, −2). Bases de prueba: B1 = 0x1D000000 y B2 = 0x2D350000.

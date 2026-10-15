@@ -13,8 +13,13 @@
 int prueba_fallas;
 int prueba_checks;
 
-static uint8_t *hello, *doscalls, *hello_iter;
-static size_t hello_len, doscalls_len, hello_iter_len;
+static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2;
+static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len;
+
+#define B1 0x1D000000u  /* bases de prueba de test/lx/Makefile */
+#define B2 0x2D350000u
+#define DOSCALLS_BASE 0x1C000000u  /* guest/doscalls/README.md */
+#define MF_INTERNAL_FIXUPS_APPLIED 0x10u  /* LX §2.2 */
 
 #define HDR 0x80u  /* encabezado LX de hello.exe (Datos de partida) */
 
@@ -272,15 +277,67 @@ static void rechazos_pagina(void)
     free(b);
 }
 
+/* --- R5: nuevo enlace de las DLL (D-70) -------------------------------------- */
+
+static void enlace_dll(void)
+{
+    struct lx_module m;
+    struct lx_object o1, o2;
+    uint32_t i;
+
+    /* DOSCALLS: base propia, distinta de la del EXE, sin el indicador 10h. */
+    CHECK_EQ(lx_open(&m, doscalls, doscalls_len), LX_OK);
+    CHECK_EQ(m.flags & MF_INTERNAL_FIXUPS_APPLIED, 0);
+    CHECK_EQ(lx_object(&m, 1, &o1), LX_OK);
+    CHECK_EQ(o1.base, DOSCALLS_BASE);
+    CHECK(o1.base != 0x10000);
+    CHECK_EQ(lx_open(&m, doscalls_b2, doscalls_b2_len), LX_OK);
+    CHECK_EQ(lx_object(&m, 1, &o1), LX_OK);
+    CHECK_EQ(o1.base, B2);
+
+    /* reloc: tres objetos (código, datos y el segundo objeto de código),
+     * enlazados en B1 y B2, sin el indicador 10h. */
+    for (i = 0; i < 2; i++) {
+        CHECK_EQ(lx_open(&m, i == 0 ? reloc_b1 : reloc_b2, i == 0 ? reloc_b1_len : reloc_b2_len), LX_OK);
+        CHECK_EQ(lx_kind(&m), LX_DLL);
+        CHECK_EQ(m.flags & MF_INTERNAL_FIXUPS_APPLIED, 0);
+        CHECK_EQ(lx_object_count(&m), 3);
+        CHECK_EQ(lx_object(&m, 1, &o1), LX_OK);
+        CHECK_EQ(lx_object(&m, 3, &o2), LX_OK);
+        CHECK_EQ(o1.base, i == 0 ? B1 : B2);
+        CHECK(o1.flags & 0x0004u);  /* ejecutable (LX §2.4) */
+        CHECK(o2.flags & 0x0004u);
+    }
+    /* El puntero de cruce (offsets 0FFEh a 1001h del objeto de datos) apunta
+     * a dato_b (offset 1006h). Las bases están alineadas a 64 KB: los dos
+     * bytes bajos coinciden y los altos, en la página siguiente, difieren. */
+    {
+        struct lx_module a, b;
+        uint8_t pa[LX_PAGE_SIZE], pb[LX_PAGE_SIZE];
+
+        CHECK_EQ(lx_open(&a, reloc_b1, reloc_b1_len), LX_OK);
+        CHECK_EQ(lx_open(&b, reloc_b2, reloc_b2_len), LX_OK);
+        CHECK_EQ(lx_page(&a, 2, 1, pa), LX_OK);
+        CHECK_EQ(lx_page(&b, 2, 1, pb), LX_OK);
+        CHECK(pa[0xFFE] == 0x06 && pa[0xFFF] == 0x10 && memcmp(pa + 0xFFE, pb + 0xFFE, 2) == 0);
+        CHECK_EQ(lx_page(&a, 2, 2, pa), LX_OK);
+        CHECK_EQ(lx_page(&b, 2, 2, pb), LX_OK);
+        CHECK(memcmp(pa, pb, 2) != 0);
+    }
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 4) {
-        printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe\n");
+    if (argc != 7) {
+        printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe reloc_b1.dll reloc_b2.dll doscalls_b2.dll\n");
         return 2;
     }
     hello = cargar(argv[1], &hello_len);
     doscalls = cargar(argv[2], &doscalls_len);
     hello_iter = cargar(argv[3], &hello_iter_len);
+    reloc_b1 = cargar(argv[4], &reloc_b1_len);
+    reloc_b2 = cargar(argv[5], &reloc_b2_len);
+    doscalls_b2 = cargar(argv[6], &doscalls_b2_len);
 
     PRUEBA(abre_hello);
     PRUEBA(abre_doscalls);
@@ -288,5 +345,6 @@ int main(int argc, char **argv)
     PRUEBA(paginas_hello);
     PRUEBA(paginas_iteradas);
     PRUEBA(rechazos_pagina);
+    PRUEBA(enlace_dll);
     return PRUEBA_FIN();
 }
