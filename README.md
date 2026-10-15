@@ -41,6 +41,20 @@ scripts/test-host.sh          # pruebas de Python y de C; código 0 si todas pas
 entradas son `idl/` (servicios internos) y `api/` (mapa de la API OS/2 y
 `errors.toml`); la salida en `out/gen/` no se versiona.
 
+## Root task y servidores de eco (Spec S3)
+
+```sh
+scripts/build.sh A s3         # imagen S3 en out/A-s3/ (código generado en out/gen-s3/)
+scripts/test-s3.sh A --tcg    # QEMU con TCG en el contenedor; código 0 con «S3 OK A»
+scripts/test-s3.sh A          # QEMU con hvf en macOS
+scripts/build.sh B s3         # imagen S3 en out/B-s3/
+scripts/test-s3.sh B          # VMware Fusion; código 0 con «S3 OK B»
+```
+
+La imagen S3 incrusta en la root task un CPIO con los servidores de eco y los
+procesos de `test/s3/` (IDL en `test/s3/idl/`, servidores en
+`test/s3/servers.toml`). Ver `roottask/README.md`.
+
 ### Reproducibilidad (R10)
 
 Dos builds de A y B desde clones limpios (14 de octubre de 2026) dieron
