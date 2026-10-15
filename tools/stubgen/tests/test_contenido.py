@@ -44,8 +44,24 @@ class Contenido(unittest.TestCase):
                 "mem": (4, "memory", ["alloc", "free"]),
                 "task": (5, "root", ["ready", "create", "create_thread", "start_thread", "quiesce",
                                      "destroy", "fault_info", "stats"]),
+                "console": (6, "console", ["write", "query"]),
             },
         )
+
+    def test_console_s7(self):
+        # Spec S7, R1 (D-62): write de hasta 440 bytes sin fragment y query
+        # con flags; ambas responden; el id 3 queda sin declarar (D-64).
+        (con,) = [s for s in self.m.servicios if s.nombre == "console"]
+        ops = {op.nombre: op for op in con.operaciones}
+        self.assertEqual({op.id for op in ops.values()}, {1, 2})
+        self.assertTrue(all(op.reply for op in ops.values()))
+        w = ops["write"]
+        self.assertIsNone(w.suma)
+        self.assertEqual([(c.nombre, c.tipo, c.max) for c in w.entradas], [("buf", "bytes", 440)])
+        self.assertEqual([(c.nombre, c.tipo) for c in w.salidas], [("written", "u32")])
+        q = ops["query"]
+        self.assertEqual(q.entradas, [])
+        self.assertEqual([(c.nombre, c.tipo) for c in q.salidas], [("flags", "u32")])
 
     def test_servidores_e1(self):
         # Ids, orden de arranque y recursos de la enmienda S3 (E1).

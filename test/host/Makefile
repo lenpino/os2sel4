@@ -12,7 +12,7 @@ GEN_EJEMPLO := $(OUT)/gen-ejemplo
 
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g \
 	-I$(GEN)/include -I$(GEN)/monitor -I$(GEN)/servers/os2 \
-	-I$(GEN)/servers/memory -I$(GEN)/servers/root -I$(GEN)/client -I.
+	-I$(GEN)/servers/memory -I$(GEN)/servers/console -I$(GEN)/servers/root -I$(GEN)/client -I.
 CFLAGS_EJEMPLO := -std=c11 -Wall -Wextra -Werror -O1 -g -I. \
 	-I$(GEN_EJEMPLO)/include -I$(GEN_EJEMPLO)/monitor -I$(GEN_EJEMPLO)/loader
 

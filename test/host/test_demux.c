@@ -8,6 +8,8 @@
 #include <string.h>
 
 #include "falso_transporte.h"
+#include "gen_console_client.h"
+#include "gen_console_demux.h"
 #include "gen_errors.h"
 #include "gen_handle_client.h"
 #include "gen_handle_demux.h"
@@ -34,7 +36,7 @@ static struct {
     struct gen_caller caller;
     uint32_t a[3];
     int32_t i;
-    uint8_t bytes[256];
+    uint8_t bytes[512];
     uint32_t len, cap;
 } ult;
 
@@ -213,10 +215,27 @@ uint32_t task_stats(const struct gen_caller *caller, uint32_t *free_lo, uint32_t
     return 0;
 }
 
+/* Servicio console (Spec S7, R1). */
+uint32_t console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len, uint32_t *written)
+{
+    registrar("console.write", caller);
+    ult.len = buf_len;
+    memcpy(ult.bytes, buf, buf_len < sizeof ult.bytes ? buf_len : sizeof ult.bytes);
+    *written = buf_len;
+    return 0;
+}
+
+uint32_t console_query(const struct gen_caller *caller, uint32_t *flags)
+{
+    registrar("console.query", caller);
+    *flags = 0x3;
+    return 0;
+}
+
 /* --- Transporte en lazo ----------------------------------------------------------- */
 
-static enum gen_server servidor_esperado[6] = {
-    0, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_MEMORY, GEN_SERVER_ROOT,
+static enum gen_server servidor_esperado[7] = {
+    0, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_OS2, GEN_SERVER_MEMORY, GEN_SERVER_ROOT, GEN_SERVER_CONSOLE,
 };
 static int ultimo_demux;  /* valor devuelto por el demultiplexor */
 static int servidor_ok;
@@ -229,13 +248,14 @@ static int demux(const struct gen_msg *req, struct gen_msg *rep)
     case 3: return gen_process_demux(&badge, req, rep);
     case 4: return gen_mem_demux(&badge, req, rep);
     case 5: return gen_task_demux(&badge, req, rep);
+    case 6: return gen_console_demux(&badge, req, rep);
     }
     return -1;
 }
 
 static void en_lazo(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
-    servidor_ok = (req->label >> 8) < 6 && s == servidor_esperado[req->label >> 8];
+    servidor_ok = (req->label >> 8) < 7 && s == servidor_esperado[req->label >> 8];
     ultimo_demux = demux(req, rep);
 }
 
@@ -243,7 +263,7 @@ static void en_lazo_envio(enum gen_server s, const struct gen_msg *msg)
 {
     struct gen_msg rep;
 
-    servidor_ok = (msg->label >> 8) < 6 && s == servidor_esperado[msg->label >> 8];
+    servidor_ok = (msg->label >> 8) < 7 && s == servidor_esperado[msg->label >> 8];
     ultimo_demux = demux(msg, &rep);
 }
 
@@ -446,6 +466,71 @@ static void task_ok(void)
     CHECK_EQ(tareas, 4);
 }
 
+/* Servicio console (Spec S7, R1): write hasta 440 bytes sin fragmentar. */
+static void console_ok(void)
+{
+    static uint8_t linea[441];
+    uint32_t escritos = 99, flags = 0;
+
+    preparar();
+    CHECK_EQ(gen_console_query(&flags), 0);
+    verificar_llamada("console.query");
+    CHECK_EQ(flags, 0x3);
+
+    preparar();
+    CHECK_EQ(gen_console_write("S7 hola\r\n", 9, &escritos), 0);
+    verificar_llamada("console.write");
+    CHECK_EQ(ult.len, 9);
+    CHECK(memcmp(ult.bytes, "S7 hola\r\n", 9) == 0);
+    CHECK_EQ(escritos, 9);
+    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
+
+    preparar();
+    escritos = 99;
+    CHECK_EQ(gen_console_write("", 0, &escritos), 0);
+    verificar_llamada("console.write");
+    CHECK_EQ(ult.len, 0);
+    CHECK_EQ(escritos, 0);
+
+    /* Con el límite del transporte de seL4 (gen_max_bytes() = 440). */
+    memset(linea, 'x', sizeof linea);
+    preparar();
+    ft_max_bytes = 440;
+    CHECK_EQ(gen_console_write(linea, 440, &escritos), 0);
+    verificar_llamada("console.write");
+    CHECK_EQ(ult.len, 440);
+    CHECK_EQ(ft_n, 1);  /* una sola llamada: sin fragment */
+
+    preparar();
+    ft_max_bytes = 440;
+    CHECK_EQ(gen_console_write(linea, 441, &escritos), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(ft_n, 0);
+    CHECK_EQ(ult.n, 0);
+}
+
+/* Un segmento de más de 440 bytes que llega al servidor se rechaza con 87. */
+static void console_mal_formado(void)
+{
+    static uint8_t datos[441];
+    struct gen_msg req, rep;
+
+    preparar();
+    memset(&req, 0, sizeof req);
+    req.label = 0x0601;
+    req.nsegs = 1;
+    req.seg[0] = datos;
+    req.seg_len[0] = sizeof datos;
+    CHECK_EQ(gen_console_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], ERROR_INVALID_PARAMETER);
+    CHECK_EQ(ult.n, 0);
+
+    memset(&req, 0, sizeof req);
+    req.label = 0x0603;  /* id 3 reservado para la lectura (D-64) */
+    CHECK_EQ(gen_console_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], ERROR_INVALID_FUNCTION);
+    CHECK_EQ(ult.n, 0);
+}
+
 static void etiqueta_desconocida(void)
 {
     struct gen_msg req, rep;
@@ -493,6 +578,8 @@ int main(void)
     PRUEBA(mem_alloc_ok);
     PRUEBA(mem_free_ok);
     PRUEBA(task_ok);
+    PRUEBA(console_ok);
+    PRUEBA(console_mal_formado);
     PRUEBA(etiqueta_desconocida);
     PRUEBA(mensaje_mal_formado);
     PRUEBA(cliente_bytes_demasiado_grandes);
