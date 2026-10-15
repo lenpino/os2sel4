@@ -57,6 +57,53 @@ add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
 target_include_directories(os2sel4_clients PUBLIC ${OS2SEL4_GEN}/client ${OS2SEL4_GEN}/include)
 target_link_libraries(os2sel4_clients PUBLIC os2sel4_call)
 
+# os2sel4_task(nombre [SERVER servidor] FUENTES...): ELF de tarea nativa
+# (servidor, eco o proceso de prueba) con el enlace común. Con SERVER se le
+# agregan los encabezados generados de ese servidor y el bucle de servidor.
+function(os2sel4_task name)
+    cmake_parse_arguments(PARSE_ARGV 1 T "" "SERVER" "")
+    add_executable(${name} ${T_UNPARSED_ARGUMENTS})
+    target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
+    target_compile_definitions(${name} PRIVATE OS2SEL4_CONFIG="${OS2SEL4_CONFIG}")
+    os2sel4_freestanding(${name})
+    target_link_libraries(${name} os2sel4_clients os2sel4_call os2sel4_boot sel4runtime sel4)
+    os2sel4_link_rt(${name})
+    os2sel4_task_link(${name})
+    if(T_SERVER)
+        target_include_directories(${name} PRIVATE ${OS2SEL4_GEN}/servers/${T_SERVER})
+        target_link_libraries(${name} os2sel4_srvloop)
+    endif()
+endfunction()
+
+# os2sel4_cpio(TAREAS...): CPIO que se incrusta en la root task (D-53), con
+# cada ELF sin información de depuración y con el nombre de su blanco. Define
+# el blanco os2sel4_archive y OS2SEL4_CPIO_OBJECT en el ámbito de quien llama.
+function(os2sel4_cpio)
+    set(dir ${CMAKE_CURRENT_BINARY_DIR}/cpio)
+    set(archivos "")
+    foreach(t IN LISTS ARGN)
+        add_custom_command(
+            OUTPUT ${dir}/${t}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${dir}
+            COMMAND ${CMAKE_OBJCOPY} --strip-debug $<TARGET_FILE:${t}> ${dir}/${t}
+            DEPENDS ${t}
+            VERBATIM
+        )
+        list(APPEND archivos ${dir}/${t})
+    endforeach()
+    # MakeCPIO no alinea su sección; se alinea a 4 KB después.
+    include(cpio)
+    MakeCPIO(archive.o "${archivos}")
+    add_custom_command(
+        OUTPUT archive_4k.o
+        COMMAND ${CMAKE_OBJCOPY} --set-section-alignment ._archive_cpio=4096 archive.o archive_4k.o
+        DEPENDS archive.o
+        VERBATIM
+    )
+    add_custom_target(os2sel4_archive DEPENDS archive_4k.o)
+    set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
+endfunction()
+
 foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
