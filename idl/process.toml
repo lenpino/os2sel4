@@ -13,3 +13,33 @@ in = [
   { name = "action", type = "u32" },
   { name = "result", type = "u32" },
 ]
+
+# Estado inicial del hilo que llama (D-78, D-90): EIP, ESP y dirección del
+# bloque TIB. Solo hilos OS/2; lo llama el monitor al arrancar cada hilo.
+[[op]]
+name = "thread_start"
+id = 2
+reply = true
+out = [
+  { name = "eip", type = "u32" },
+  { name = "esp", type = "u32" },
+  { name = "tib", type = "u32" },
+]
+
+# Excepción o salida no prevista del invitado (D-89, D-90). kind: 1 excepción,
+# 2 violación de EPT, 3 triple falta, 4 otra salida, 5 error interno (D-92).
+# Solo hilos OS/2; después el hilo no vuelve al invitado.
+[[op]]
+name = "exception"
+id = 3
+reply = true
+in = [
+  { name = "kind",   type = "u32" },
+  { name = "vector", type = "u32" },
+  { name = "error",  type = "u32" },
+  { name = "eip",    type = "u32" },
+  { name = "addr",   type = "u32" },
+  { name = "eax",    type = "u32" },
+  { name = "ebx",    type = "u32" },
+  { name = "esp",    type = "u32" },
+]

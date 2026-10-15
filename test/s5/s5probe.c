@@ -1,9 +1,10 @@
 /*
  * Tarea OS/2 de prueba de la imagen S5 (Spec S5, "Pruebas"; solo en B). No
  * ejecuta seL4_VMEnter: su hilo 1 comprueba la memoria del invitado por la
- * ventana host (D-18) y el servicio mem con su badge de hilo OS/2. Imprime
- * «S5 probe OK» o «S5 probe FALLA <paso>» en COM2 y lee la dirección 0 de la
- * ventana host (sin mapear), lo que provoca el fallo que espera s5test.
+ * ventana host (D-18), el servicio mem con su badge de hilo OS/2 y, desde la
+ * enmienda S4, el mapa de páginas (D-86). Imprime «S5 probe OK» o «S5 probe
+ * FALLA <paso>» en COM2 y lee la dirección 0 de la ventana host (sin mapear),
+ * lo que provoca el fallo que espera s5test.
  */
 
 #include "flags.h"
@@ -31,6 +32,12 @@ static int en_cero(uint32_t dir, uint32_t n)
             return 0;
     }
     return 1;
+}
+
+/* Bits de la página de dir en el mapa de páginas de la tarea (D-86). */
+static uint32_t mapa(uint32_t dir)
+{
+    return OS2SEL4_PAGE_BITS((const volatile uint8_t *)OS2SEL4_PAGE_MAP, dir / 0x1000u);
 }
 
 static void llenar(uint32_t dir, uint32_t n)
@@ -78,6 +85,17 @@ static int probar(void)
     /* 8. memctl solo para la personalidad (D-79). */
     if (gen_memctl_stats(&libres, &usados, &procs) != ERROR_ACCESS_DENIED)
         return 8;
+    /* 10. Mapa de páginas (D-86, enmienda S4): comprometida y escribible según map y alloc. */
+    for (i = 0; i < S5_OBJ_SIZE; i += 0x1000) {
+        if (mapa(S5_OBJ_DIR + i) != (OS2SEL4_PAGE_COMMITTED | OS2SEL4_PAGE_WRITABLE))
+            return 10;
+    }
+    if (mapa(S5_OBJ_DIR + S5_OBJ_SIZE) != 0 || mapa(0) != 0 ||
+        mapa(0xF0000000u + os2sel4_tid() * 0x2000u) != OS2SEL4_PAGE_COMMITTED ||
+        mapa(0xF0000000u + os2sel4_tid() * 0x2000u + 0x1000u) != OS2SEL4_PAGE_COMMITTED ||
+        mapa(addr3) != (OS2SEL4_PAGE_COMMITTED | OS2SEL4_PAGE_WRITABLE) || mapa(addr + 0x1000) != 0 ||
+        mapa(addr + 0x10000) != 0 || mapa(addr2) != 0)
+        return 10;
     return 0;
 }
 

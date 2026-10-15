@@ -36,6 +36,16 @@ struct os2sel4_boot {
 #define OS2SEL4_BOOTFS_BASE 0x0000000100000000ull
 #define OS2SEL4_GUEST_WINDOW 0x0000001000000000ull   /* 4 GB, solo tareas OS/2 (D-18) */
 #define OS2SEL4_LOAD_WINDOW 0x0000002000000000ull    /* 2^GEN_LOAD_WINDOW_BITS, solo la personalidad (D-82) */
+#define OS2SEL4_PAGE_MAP 0x0000001100000000ull       /* 256 KB en solo lectura, solo tareas OS/2 (D-86) */
+
+/*
+ * Mapa de páginas del invitado (D-86): 2 bits por página de 4 KB, la página p
+ * en el byte p / 4, bits (p % 4) × 2 y siguiente. Lo escribe memoria.
+ */
+#define OS2SEL4_PAGE_MAP_SIZE 0x40000u
+#define OS2SEL4_PAGE_COMMITTED 1u   /* bit 0: comprometida */
+#define OS2SEL4_PAGE_WRITABLE 2u    /* bit 1: escribible por el invitado */
+#define OS2SEL4_PAGE_BITS(map, page) (((map)[(page) >> 2] >> (((page) & 3u) * 2u)) & 3u)
 
 #define OS2SEL4_STACK(tid) (OS2SEL4_STACK_BASE + (uint64_t)(tid) * OS2SEL4_STACK_STRIDE)
 #define OS2SEL4_STACK_TOP(tid) (OS2SEL4_STACK(tid) + OS2SEL4_STACK_SIZE)

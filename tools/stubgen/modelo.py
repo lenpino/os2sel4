@@ -692,6 +692,7 @@ def regiones_cspace(srv):
         ("FAULT", 8, 8 + t - 1),
         ("SERVER", 64, 64 + (t - 1) * 16 + 15),
         ("NOTIFY", 512, 512 + t - 1),
+        ("VCPU", 512 + t, 512 + 2 * t - 1),  # solo tareas OS/2 (D-95, enmienda S4)
         ("PROC", 1024, 1024 + p * 2 - 1),
         ("POOL", 2048, 2048 + POOL_MAX - 1),
     ]

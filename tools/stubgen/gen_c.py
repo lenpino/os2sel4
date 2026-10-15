@@ -321,6 +321,12 @@ void gen_set_guest_limit(uint32_t limit);
 
 uint32_t gen_dispatch(const struct gen_caller *caller, uint32_t eax, uint32_t edx);
 
+/*
+ * 1 si gen_dispatch despacha eax a una API remota del mapa, 0 si lo trata
+ * como ordinal desconocido (enmienda S4; D-23).
+ */
+int gen_dispatch_known(uint32_t eax);
+
 /* Ganchos que implementa S4. */
 
 /* Ordinal ausente del mapa (D-23). */
@@ -391,6 +397,16 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
         "    default:",
         "        gen_log_unknown(eax >> 16, eax & 0xFFFFu);",
         "        return ERROR_INVALID_FUNCTION;",
+        "    }",
+        "}",
+        "",
+        "int gen_dispatch_known(uint32_t eax)",
+        "{",
+        "    switch (eax) {",
+        *[f"    case 0x{(d.id << 16) | e.ordinal:08X}u:" for d, e in remotas],
+        *(["        return 1;"] if remotas else []),
+        "    default:",
+        "        return 0;",
         "    }",
         "}",
     ]
@@ -698,6 +714,7 @@ def cspace(m):
 #define GEN_SLOT_FAULT(tid) ({reg["FAULT"][0]} + (tid))
 #define GEN_SLOT_SERVER(tid, id) ({reg["SERVER"][0]} + (tid) * 16 + (id))
 #define GEN_SLOT_NOTIFY(tid) ({reg["NOTIFY"][0]} + (tid))
+#define GEN_SLOT_VCPU(tid) ({reg["VCPU"][0]} + (tid))  /* solo tareas OS/2 (D-95) */
 #define GEN_SLOT_EPT(pid) ({reg["PROC"][0]} + (pid) * 2)
 #define GEN_SLOT_PROC_VSPACE(pid) ({reg["PROC"][0] + 1} + (pid) * 2)
 #define GEN_SLOT_POOL(i) ({reg["POOL"][0]} + (i))

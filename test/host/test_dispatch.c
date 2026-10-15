@@ -399,6 +399,20 @@ static void ordinal_desconocido(void)
     CHECK_EQ(ultimo_ordinal, 6);
 }
 
+/* gen_dispatch_known (enmienda S4; D-23): coincide con lo que despacha gen_dispatch. */
+static void dispatch_known(void)
+{
+    static const uint32_t remotas[] = { 224, 234, 254, 256, 257, 282, 291, 299, 304, 348 };
+    unsigned i;
+
+    for (i = 0; i < sizeof remotas / sizeof remotas[0]; i++)
+        CHECK_EQ(gen_dispatch_known((DOSCALLS << 16) | remotas[i]), 1);
+    CHECK_EQ(gen_dispatch_known((DOSCALLS << 16) | 999), 0);
+    CHECK_EQ(gen_dispatch_known((NLS << 16) | 6), 0);   /* local */
+    CHECK_EQ(gen_dispatch_known(0xFFFF0001u), 0);       /* caso 1 de S4 */
+    CHECK_EQ(gen_dispatch_known(0), 0);
+}
+
 /* --- Fragmentación (D-24) ------------------------------------------------------------ */
 
 #define GRANDE (200u * 1024u)
@@ -497,6 +511,7 @@ int main(void)
     PRUEBA(salida_no_escribible);
     PRUEBA(falla_tardia);
     PRUEBA(ordinal_desconocido);
+    PRUEBA(dispatch_known);
     PRUEBA(dos_write_200k);
     PRUEBA(dos_write_200k_parcial);
     PRUEBA(dos_write_200k_error);

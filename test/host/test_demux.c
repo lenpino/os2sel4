@@ -146,6 +146,27 @@ uint32_t mem_free(const struct gen_caller *caller, uint32_t addr)
     return 0;
 }
 
+/* Operaciones de process de S4 (D-90). */
+uint32_t process_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib)
+{
+    registrar("process.thread_start", caller);
+    *eip = 0x10000u;
+    *esp = 0x40000u;
+    *tib = 0x20000u;
+    return 0;
+}
+
+uint32_t process_exception(const struct gen_caller *caller, uint32_t kind, uint32_t vector, uint32_t error,
+                           uint32_t eip, uint32_t addr, uint32_t eax, uint32_t ebx, uint32_t esp)
+{
+    registrar("process.exception", caller);
+    ult.a[0] = kind;
+    ult.a[1] = vector;
+    ult.a[2] = error;
+    ult.i = (int32_t)(eip ^ addr ^ eax ^ ebx ^ esp);
+    return 0;
+}
+
 /* Servicio memctl (Spec S5, R2). */
 uint32_t memctl_proc_create(const struct gen_caller *caller, uint32_t pid)
 {
@@ -464,6 +485,29 @@ static void mem_free_ok(void)
     CHECK_EQ(ult.a[0], 0x00300000u);
 }
 
+/* process.thread_start y process.exception (Spec S4, R1; D-90). */
+static void process_s4_ok(void)
+{
+    uint32_t eip = 0, esp = 0, tib = 0;
+
+    preparar();
+    CHECK_EQ(gen_process_thread_start(&eip, &esp, &tib), 0);
+    verificar_llamada("process.thread_start");
+    CHECK_EQ(eip, 0x10000u);
+    CHECK_EQ(esp, 0x40000u);
+    CHECK_EQ(tib, 0x20000u);
+    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
+
+    preparar();
+    CHECK_EQ(gen_process_exception(1, 6, 0, 0x10008u, 0x11u, 0x22u, 0x44u, 0x88u), 0);
+    verificar_llamada("process.exception");
+    CHECK_EQ(ult.a[0], 1);
+    CHECK_EQ(ult.a[1], 6);
+    CHECK_EQ(ult.a[2], 0);
+    CHECK_EQ((uint32_t)ult.i, 0x10008u ^ 0x11u ^ 0x22u ^ 0x44u ^ 0x88u);
+    CHECK_EQ(ultimo_demux, GEN_DEMUX_REPLY);
+}
+
 /* Servicio memctl (Spec S5, R2): server = "memory", id 7. */
 static void memctl_ok(void)
 {
@@ -672,6 +716,7 @@ int main(void)
     PRUEBA(sysinfo_query_cp_ok);
     PRUEBA(sysinfo_query_sysinfo_ok);
     PRUEBA(process_exit_ok);
+    PRUEBA(process_s4_ok);
     PRUEBA(mem_alloc_ok);
     PRUEBA(mem_free_ok);
     PRUEBA(memctl_ok);

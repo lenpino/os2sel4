@@ -40,7 +40,7 @@ class Contenido(unittest.TestCase):
             {
                 "handle": (1, "os2", ["write", "close", "reset", "seek", "query_type"]),
                 "sysinfo": (2, "os2", ["query_cp", "query_sysinfo"]),
-                "process": (3, "os2", ["exit"]),
+                "process": (3, "os2", ["exit", "thread_start", "exception"]),
                 "mem": (4, "memory", ["alloc", "free"]),
                 "task": (5, "root", ["ready", "create", "create_thread", "start_thread", "quiesce",
                                      "destroy", "fault_info", "stats"]),
@@ -48,6 +48,25 @@ class Contenido(unittest.TestCase):
                 "memctl": (7, "memory", ["proc_create", "proc_destroy", "map", "load_map", "load_unmap", "stats"]),
             },
         )
+
+    def test_process_s4(self):
+        # Spec S4, R1 (D-90): thread_start y exception, con respuesta.
+        (proc,) = [s for s in self.m.servicios if s.nombre == "process"]
+        ops = {op.nombre: op for op in proc.operaciones}
+        ts, ex = ops["thread_start"], ops["exception"]
+        self.assertEqual((ts.id, ts.reply, ts.entradas), (2, True, []))
+        self.assertEqual([(c.nombre, c.tipo) for c in ts.salidas], [("eip", "u32"), ("esp", "u32"), ("tib", "u32")])
+        self.assertEqual((ex.id, ex.reply, ex.salidas), (3, True, []))
+        self.assertEqual(
+            [c.nombre for c in ex.entradas], ["kind", "vector", "error", "eip", "addr", "eax", "ebx", "esp"]
+        )
+        self.assertTrue(all(c.tipo == "u32" for c in ex.entradas))
+
+    def test_region_vcpu_d95(self):
+        # D-95 (enmienda S4): 512 + max_threads + tid, dentro de la verificación de solapes.
+        reg = {n: (p, u) for n, p, u in modelo.regiones_cspace(self.m.servidores)}
+        self.assertEqual(reg["VCPU"], (528, 543))
+        self.assertEqual(reg["NOTIFY"], (512, 527))
 
     def test_mem_y_memctl_s5(self):
         # Spec S5, R2 (D-79): mem sin cambios de forma; memctl con las

@@ -629,6 +629,10 @@ uint32_t hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
             err = seL4_X86_VCPU_SetTCB(vcpu, tcb);
             if (err == seL4_NoError)
                 err = seL4_TCB_SetEPTRoot(tcb, t->ept);
+            /* Copia para el monitor (D-95); la original queda en el CNode auxiliar. */
+            if (err == seL4_NoError)
+                err = seL4_CNode_Copy(t->cnode, GEN_SLOT_VCPU(tid), t->cnode_bits, seL4_CapInitThreadCNode, vcpu,
+                                      ROOT_DEPTH, seL4_AllRights);
             if (err == seL4_NoError)
                 err = guardar(t, vcpu);
             else

@@ -4,7 +4,8 @@
  * (la personalidad, D-79, D-82, D-84). Un solo hilo y un mensaje a la vez.
  *
  * Módulos: arena.c (reservas por PID), flags.c (D-81), objetos.c (pool,
- * ranuras y listas libres) y mapeo.c (EPT, ventana host y ventana de carga).
+ * ranuras y listas libres) y mapeo.c (EPT, ventana host, ventana de carga y
+ * mapa de páginas de D-86).
  * Los errores inesperados de seL4 se registran en COM2 con «memoria: ».
  */
 
@@ -144,8 +145,7 @@ uint32_t memctl_proc_create(const struct gen_caller *caller, uint32_t pid)
     if (pid == 0 || pid >= GEN_MAX_TASKS || procs[pid].vivo)
         return ERROR_INVALID_PARAMETER;
     p = &procs[pid];
-    if ((st = mapeo_crear(&p->m, pid)) != 0)
-        return st;
+    st = mapeo_crear(&p->m, pid);
     /* GDT de cada hilo, en solo lectura en la EPT (D-76); el monitor la escribe por la ventana host. */
     for (tid = 1; tid < GEN_MAX_THREADS && st == 0; tid++) {
         st = mapeo_pagina(&p->m, pid, GDT_BASE + tid * GDT_PASO, 0);
@@ -236,8 +236,11 @@ int main(void)
 {
     uint32_t st = obj_init();
 
+    if (st == 0)
+        st = mapeo_init();
+
     if (st != 0) {
-        os2sel4_puts("memoria: no se pudo preparar el pool, APIRET ");
+        os2sel4_puts("memoria: no se pudieron crear las tablas permanentes, APIRET ");
         os2sel4_put_dec(st);
         os2sel4_puts("\n");
     }

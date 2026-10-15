@@ -43,6 +43,11 @@ static void ranuras_por_hilo(void)
     CHECK_EQ(GEN_SLOT_SERVER(GEN_MAX_THREADS - 1, 15), 319);
     CHECK_EQ(GEN_SLOT_NOTIFY(0), 512);
     CHECK_EQ(GEN_SLOT_NOTIFY(GEN_MAX_THREADS - 1), 527);
+    /* D-95 (enmienda S4): 512 + max_threads + tid. */
+    CHECK_EQ(GEN_SLOT_VCPU(0), 512 + GEN_MAX_THREADS);
+    CHECK_EQ(GEN_SLOT_VCPU(1), 529);
+    CHECK_EQ(GEN_SLOT_VCPU(GEN_MAX_THREADS - 1), 543);
+    CHECK(GEN_SLOT_VCPU(GEN_MAX_THREADS - 1) < GEN_SLOT_EPT(0));
 }
 
 static void ranuras_de_memoria(void)
