@@ -245,3 +245,20 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
   corroborado por el oráculo observado.
 - Confirma o corrige D-48. Se redacta completa cuando S0 entregue los
   fixtures.
+
+## Decisiones de implementación
+
+Tomadas durante la implementación de S6a-1:
+
+1. **MZ (LX §2.1, p. 3):** con cabecera MZ, `lx_open` exige que la palabra en
+   18h valga 40h antes de leer el offset en 3Ch; si no, devuelve
+   `LX_E_MAGIC`. La prueba 4 incluye la variante MZ con 18h ≠ 40h. Indicado
+   por el usuario el 15 de octubre de 2026.
+2. **Bit 7 de `LEN` (LX §2.14, p. 28):** la sección repite el límite de 255
+   caracteres y a la vez define el bit 7 como *Overload bit*. Solo en la tabla
+   de procedimientos importados, la longitud es `LEN & 7Fh`: el nombre que
+   recibe `resolve` no incluye el bit, `lxdump` lo muestra aparte y la
+   información de tipos no se interpreta. En las tablas de §2.7 y §2.13 se usa
+   `LEN` completo (0–255). Una variante de las pruebas tiene un procedimiento
+   importado con el bit 7 activo. Indicado por el usuario el 15 de octubre de
+   2026.
