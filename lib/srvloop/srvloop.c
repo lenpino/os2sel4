@@ -1,0 +1,74 @@
+/*
+ * Bucle genérico de un servidor (Spec S3, R2). Ver srvloop.h.
+ */
+
+#include <sel4/sel4.h>
+
+#include "gen_cspace.h"
+#include "gen_errors.h"
+#include "os2sel4_boot.h"
+#include "srvloop.h"
+#include "transport_sel4.h"
+
+/* Por omisión, un servidor sin notificaciones las ignora. */
+void __attribute__((weak)) srv_notify(uint64_t bits)
+{
+    (void)bits;
+}
+
+static void registrar(const char *motivo, seL4_Word badge)
+{
+    os2sel4_puts("srvloop: ");
+    os2sel4_puts(motivo);
+    os2sel4_puts(" badge=");
+    os2sel4_put_hex(badge);
+    os2sel4_puts("\n");
+}
+
+static int despachar(const struct srv_service *services, unsigned n, const struct gen_caller *caller,
+                     const struct gen_msg *req, struct gen_msg *rep)
+{
+    unsigned i;
+
+    for (i = 0; i < n; i++) {
+        if (services[i].id == req->label >> 8)
+            return services[i].demux(caller, req, rep);
+    }
+    rep->label = req->label;
+    rep->nwords = 1;
+    rep->w[0] = ERROR_INVALID_FUNCTION;
+    rep->nsegs = 0;
+    return GEN_DEMUX_REPLY;
+}
+
+void srv_loop(const struct srv_service *services, unsigned n)
+{
+    seL4_Word badge;
+    seL4_MessageInfo_t info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
+
+    for (;;) {
+        uint32_t kind = OS2SEL4_BADGE_KIND(badge);
+        struct gen_caller caller;
+        struct gen_msg req, rep;
+
+        if (kind == 0 && badge != 0) {
+            /* Sin tipo: la despertó la notificación ligada (D-25). */
+            srv_notify(badge);
+            info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
+            continue;
+        }
+        if (badge == 0 || kind == GEN_KIND_FAULT) {
+            registrar(badge == 0 ? "mensaje sin badge ignorado" : "badge de fallo ignorado", badge);
+            info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
+            continue;
+        }
+        caller.kind = kind;
+        caller.pid = OS2SEL4_BADGE_PID(badge);
+        caller.tid = OS2SEL4_BADGE_TID(badge);
+        transport_decode(info, &req);
+        if (despachar(services, n, &caller, &req, &rep) == GEN_DEMUX_REPLY)
+            info = seL4_ReplyRecv(GEN_SLOT_ENDPOINT, transport_encode(&rep), &badge);
+        else
+            info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
+    }
+}
