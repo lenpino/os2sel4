@@ -7,13 +7,13 @@ id = 6
 server = "console"
 
 # Escribe buf en COM1 sin traducir bytes; written = bytes enviados (D-63). max
-# coincide con gen_max_bytes(); sin fragment (D-62). INTERNAL si el UART falla
-# a mitad (decisión 7 de S7).
+# coincide con gen_max_bytes(); sin fragment (D-62). IO_ERROR si el UART falla
+# a mitad (decisión 7 de S7; decisión 22 de S8).
 [[op]]
 name = "write"
 id = 1
 reply = true
-errors = ["INTERNAL"]
+errors = ["IO_ERROR"]
 in = [
   { name = "buf", type = "bytes", max = 440 },
 ]

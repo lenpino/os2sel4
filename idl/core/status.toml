@@ -66,3 +66,10 @@ description = "error interno"
 name = "INVALID_HANDLE"
 value = 12
 description = "handle inválido"
+
+# Precisión de D-128 (Spec S8, decisión 22): falla del dispositivo al
+# escribir o vaciar, como la del UART de la consola.
+[[status]]
+name = "IO_ERROR"
+value = 13
+description = "error de entrada/salida del dispositivo"

@@ -9,13 +9,14 @@ id = 9
 protocol = true
 
 # Derecho WRITE. Sin traducción de bytes (D-63); fragmenta por mensaje (D-134).
+# IO_ERROR: falla del dispositivo (decisión 22).
 [[op]]
 name = "write"
 id = 1
 reply = true
 route = "h"
 fragment = { sum = "written" }
-errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR"]
 in = [
   { name = "h",   type = "handle" },
   { name = "buf", type = "bytes", max = 65536 },
@@ -24,13 +25,13 @@ out = [
   { name = "written", type = "size" },
 ]
 
-# Derecho WRITE.
+# Derecho WRITE. IO_ERROR: falla del dispositivo (decisión 22).
 [[op]]
 name = "flush"
 id = 2
 reply = true
 route = "h"
-errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR"]
 in = [
   { name = "h", type = "handle" },
 ]

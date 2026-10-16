@@ -63,8 +63,13 @@ class Contenido(unittest.TestCase):
         self.assertEqual([(e.nombre, e.valor) for e in self.m.estados], [
             ("OK", 0), ("NO_MEMORY", 1), ("INVALID_ARGUMENT", 2), ("INVALID_ADDRESS", 3), ("ACCESS_DENIED", 4),
             ("NOT_FOUND", 5), ("ALREADY_EXISTS", 6), ("QUOTA_EXCEEDED", 7), ("BUSY", 8), ("INTERRUPTED", 9),
-            ("NOT_SUPPORTED", 10), ("INTERNAL", 11), ("INVALID_HANDLE", 12),
+            ("NOT_SUPPORTED", 10), ("INTERNAL", 11), ("INVALID_HANDLE", 12), ("IO_ERROR", 13),
         ])
+        # IO_ERROR (decisión 22): falla del dispositivo al escribir o vaciar.
+        self.assertIn("IO_ERROR", self.ops["console"]["write"].errores)
+        self.assertIn("IO_ERROR", self.ops["io"]["write"].errores)
+        self.assertIn("IO_ERROR", self.ops["io"]["flush"].errores)
+        self.assertNotIn("INTERNAL", self.ops["console"]["write"].errores)
 
     def test_task(self):
         # Enmienda de S3: procid y palabras de 64 bits, sin pares lo/hi.
@@ -210,6 +215,7 @@ class Contenido(unittest.TestCase):
             "NOT_FOUND": ("ERROR_FILE_NOT_FOUND", 2),
             "NOT_SUPPORTED": ("ERROR_INVALID_FUNCTION", 1),
             "INTERRUPTED": ("ERROR_INTERRUPT", 95),
+            "IO_ERROR": ("ERROR_WRITE_FAULT", 29),
         })
         self.assertTrue(all(t.source for t in self.m.traducciones))
         self.assertEqual(valores["ERROR_SEEK_ON_DEVICE"], 132)

@@ -131,6 +131,12 @@ static void dos_write(void)
     CHECK_EQ(LLAMAR(282, 7, DATOS, 9, SALIDA), ERROR_INVALID_HANDLE);
     CHECK_EQ(ft_n, 0);
 
+    /* Falla del dispositivo: IO_ERROR -> 29 (decisión 22). */
+    preparar();
+    RESPUESTA(OS_IO_ERROR, 0);
+    CHECK_EQ(LLAMAR(282, 1, DATOS, 9, SALIDA), ERROR_WRITE_FAULT);
+    CHECK_EQ(ERROR_WRITE_FAULT, 29);
+
     /* written > cbWrite contradice io.write (decisión 18). */
     preparar();
     RESPUESTA(OS_OK, 0x100000000ull);
@@ -216,6 +222,9 @@ static void dos_reset_buffer(void)
     RESPUESTA(OS_OK);
     CHECK_EQ(LLAMAR(254, 1), 0);
     CHECK_EQ(ft_registros[0].msg.label, 0x0902);
+    preparar();
+    RESPUESTA(OS_IO_ERROR);
+    CHECK_EQ(LLAMAR(254, 1), ERROR_WRITE_FAULT);
 }
 
 /* Casos 8, 9 y 16: DosAllocMem y DosFreeMem por os2mem. */

@@ -42,7 +42,7 @@ Espacio propio, sin valores APIRET, en `idl/core/status.toml` (D-128):
 | 3 | `INVALID_ADDRESS` | 10 | `NOT_SUPPORTED` |
 | 4 | `ACCESS_DENIED` | 11 | `INTERNAL` |
 | 5 | `NOT_FOUND` | 12 | `INVALID_HANDLE` |
-| 6 | `ALREADY_EXISTS` | | |
+| 6 | `ALREADY_EXISTS` | 13 | `IO_ERROR` (precisión de D-128, S8) |
 
 - Cada operación declara los estados que puede devolver.
 - La fachada traduce a APIRET por API, con fuente (`api/errors.toml` por
