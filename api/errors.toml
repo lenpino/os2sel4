@@ -1,5 +1,5 @@
-# Errores que usa el código generado (Spec S2). Valores según el
-# Control Program API (fila «Valores de error» de docs/fuentes.md).
+# Errores de la fachada OS/2 (Spec S2; enmiendas S3 y S8). Valores según el
+# Control Program API, con su fila en docs/fuentes.md.
 
 [[error]]
 name = "ERROR_INVALID_FUNCTION"
@@ -7,16 +7,9 @@ value = 1
 source = "fuentes.md, «Valores de error»: Control Program API, p. 85"
 
 [[error]]
-name = "ERROR_INVALID_PARAMETER"
-value = 87
-source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
-
-[[error]]
-name = "ERROR_INVALID_ADDRESS"
-value = 487
-source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
-
-# Errores del servicio task de la root task (Spec S3, R6).
+name = "ERROR_FILE_NOT_FOUND"
+value = 2
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, p. 64 (DosClose)"
 
 [[error]]
 name = "ERROR_ACCESS_DENIED"
@@ -24,6 +17,90 @@ value = 5
 source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 64"
 
 [[error]]
+name = "ERROR_INVALID_HANDLE"
+value = 6
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 64, 84-85, 90, 96 y 154"
+
+[[error]]
 name = "ERROR_NOT_ENOUGH_MEMORY"
 value = 8
 source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 186"
+
+[[error]]
+name = "ERROR_INVALID_PARAMETER"
+value = 87
+source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
+
+[[error]]
+name = "ERROR_INTERRUPT"
+value = 95
+source = "fuentes.md, «DosAllocMem y DosFreeMem»: Control Program API, pp. 163-164 y 165-166"
+
+[[error]]
+name = "ERROR_BUFFER_OVERFLOW"
+value = 111
+source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Program API, p. 109"
+
+[[error]]
+name = "ERROR_NEGATIVE_SEEK"
+value = 131
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 84-85 (DosSetFilePtr)"
+
+[[error]]
+name = "ERROR_SEEK_ON_DEVICE"
+value = 132
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 84-85 (DosSetFilePtr)"
+
+[[error]]
+name = "ERROR_CPLIST_TOO_SMALL"
+value = 473
+source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Program API, p. 206"
+
+[[error]]
+name = "ERROR_INVALID_ADDRESS"
+value = 487
+source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
+
+# Traducción por omisión de los estados neutros (D-128; Spec S8, «Estados y
+# traducción»). ALREADY_EXISTS, QUOTA_EXCEEDED y BUSY no tienen: la API que
+# pueda recibirlos la declara. INTERNAL no se traduce.
+
+[[status_map]]
+status = "NO_MEMORY"
+apiret = "ERROR_NOT_ENOUGH_MEMORY"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»"
+
+[[status_map]]
+status = "INVALID_ARGUMENT"
+apiret = "ERROR_INVALID_PARAMETER"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error»"
+
+[[status_map]]
+status = "INVALID_ADDRESS"
+apiret = "ERROR_INVALID_ADDRESS"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error»"
+
+[[status_map]]
+status = "ACCESS_DENIED"
+apiret = "ERROR_ACCESS_DENIED"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»"
+
+[[status_map]]
+status = "INVALID_HANDLE"
+apiret = "ERROR_INVALID_HANDLE"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Errores de las APIs de handles»"
+
+[[status_map]]
+status = "NOT_FOUND"
+apiret = "ERROR_FILE_NOT_FOUND"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Errores de las APIs de handles» (DosClose, p. 64)"
+
+[[status_map]]
+status = "NOT_SUPPORTED"
+apiret = "ERROR_INVALID_FUNCTION"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error»"
+
+[[status_map]]
+status = "INTERRUPTED"
+apiret = "ERROR_INTERRUPT"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «DosAllocMem y DosFreeMem» (DosAllocMem, p. 164)"

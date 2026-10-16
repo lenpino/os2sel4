@@ -1,6 +1,7 @@
 # Servidores del sistema (Spec S2, enmienda S3, E1; D-53 a D-57; enmienda S5,
-# D-82 y D-83). Fuente única: stubgen genera el enum de servidores, la
-# disposición del CSpace y la tabla de arranque de la root task.
+# D-82 y D-83; enmienda S8, D-124 y D-125). Fuente única: stubgen genera el
+# enum de servidores, la disposición del CSpace y la tabla de arranque de la
+# root task. Orden de arranque: memoria, objetos, consola, personalidad.
 
 [root]
 id = 4                       # fijo; servidor de la IDL "root"
@@ -11,6 +12,7 @@ max_tasks = 64               # PID válidos: 1 .. max_tasks - 1
 max_threads = 16             # TID válidos: 1 .. max_threads - 1 (0 = hilo de servidor)
 task_untyped_bits = 22       # Untyped propio de cada tarea (D-54)
 load_window_bits = 28        # ventana de carga de la personalidad, 256 MB (D-82)
+max_handles = 256            # índices de handle por proceso: 0 .. 255 (D-124)
 
 [[server]]
 name = "memory"
@@ -23,20 +25,33 @@ untyped_pool_percent = 50    # pool de Untyped (D-54)
 cnode_bits = 18              # ranuras para frames y tablas (D-83)
 untyped_bits = 24            # Untyped propio, con espacio para el CNode (D-83)
 
+# Tabla de handles por proceso (D-124). Los hilos OS/2 la usan por el monitor
+# (query y close), los nativos directamente y la personalidad para install.
+[[server]]
+name = "objects"
+id = 5
+elf = "objects"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+
+# Dueño del objeto consola (D-125): los hilos OS/2 llegan por io; console.write
+# queda para servidores y procesos nativos.
 [[server]]
 name = "console"
 id = 3
 elf = "console"
-boot_order = 2
+boot_order = 3
 priority = 200
-clients = ["os2", "native", "server"]
+clients = ["native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
+implements = ["io", "objref"]
 
 [[server]]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 3
+boot_order = 4
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # puede usar task.create y siguientes

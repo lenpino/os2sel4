@@ -1,0 +1,68 @@
+# Protocolo io (Spec S8; D-122, D-123, D-125). Lo implementan los servidores
+# dueños (servers.toml, implements); el cliente enruta por h con la caché de
+# rutas. El dueño valida la referencia: sin ella, INVALID_HANDLE; sin el
+# derecho (WRITE, SEEK o QUERY), ACCESS_DENIED.
+
+[service]
+name = "io"
+id = 9
+protocol = true
+
+# Derecho WRITE. Sin traducción de bytes (D-63); fragmenta por mensaje (D-134).
+[[op]]
+name = "write"
+id = 1
+reply = true
+route = "h"
+fragment = { sum = "written" }
+errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+in = [
+  { name = "h",   type = "handle" },
+  { name = "buf", type = "bytes", max = 65536 },
+]
+out = [
+  { name = "written", type = "size" },
+]
+
+# Derecho WRITE.
+[[op]]
+name = "flush"
+id = 2
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+in = [
+  { name = "h", type = "handle" },
+]
+
+# Derecho SEEK. whence: 0 inicio, 1 actual, 2 final.
+[[op]]
+name = "seek"
+id = 3
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "INVALID_ARGUMENT"]
+in = [
+  { name = "h",      type = "handle" },
+  { name = "off",    type = "offset" },
+  { name = "whence", type = "u32" },
+]
+out = [
+  { name = "pos", type = "offset" },
+]
+
+# Derecho QUERY. class: 1 archivo, 2 dispositivo de caracteres, 3 pipe (a
+# propósito distintos de OS/2, D-129). flags: propiedades neutras de D-60.
+[[op]]
+name = "query"
+id = 4
+reply = true
+route = "h"
+errors = ["INVALID_HANDLE", "ACCESS_DENIED"]
+in = [
+  { name = "h", type = "handle" },
+]
+out = [
+  { name = "class", type = "u32" },
+  { name = "flags", type = "u32" },
+]

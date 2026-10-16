@@ -75,6 +75,8 @@ static void enmienda_s5(void)
     CHECK_EQ(gen_boot_servers[1].untyped_bits, GEN_TASK_UNTYPED_BITS);
     CHECK_EQ(gen_boot_servers[2].cnode_bits, 12);
     CHECK_EQ(gen_boot_servers[2].untyped_bits, GEN_TASK_UNTYPED_BITS);
+    CHECK_EQ(gen_boot_servers[3].cnode_bits, 12);
+    CHECK_EQ(gen_boot_servers[3].untyped_bits, GEN_TASK_UNTYPED_BITS);
 }
 
 static void servidores_y_tipos(void)
@@ -85,6 +87,7 @@ static void servidores_y_tipos(void)
     CHECK_EQ(GEN_SERVER_MEMORY, 2);
     CHECK_EQ(GEN_SERVER_CONSOLE, 3);
     CHECK_EQ(GEN_SERVER_ROOT, 4);
+    CHECK_EQ(GEN_SERVER_OBJECTS, 5);  /* enmienda S8 (D-124) */
     CHECK_EQ(GEN_KIND_OS2, 1);
     CHECK_EQ(GEN_KIND_NATIVE, 2);
     CHECK_EQ(GEN_KIND_SERVER, 3);
@@ -99,20 +102,31 @@ static void tabla_de_arranque(void)
 
     CHECK_EQ(GEN_ROOT_ID, GEN_SERVER_ROOT);
     CHECK_EQ(GEN_ROOT_CLIENTS, GEN_CLIENT(GEN_KIND_SERVER));
-    CHECK_EQ(GEN_BOOT_NSERVERS, 3);
+    /* Enmienda S8: memoria, objetos, consola, personalidad (D-124, D-125). */
+    CHECK_EQ(GEN_BOOT_NSERVERS, 4);
     CHECK(strcmp(s[0].name, "memory") == 0);
     CHECK_EQ(s[0].id, GEN_SERVER_MEMORY);
     CHECK_EQ(s[0].boot_order, 1);
     CHECK_EQ(s[0].pool_percent, 50);
     CHECK_EQ(s[0].clients, todos);
-    CHECK(strcmp(s[1].name, "console") == 0);
-    CHECK_EQ(s[1].has_ioports, 1);
-    CHECK_EQ(s[1].ioport_first, 0x3F8);
-    CHECK_EQ(s[1].ioport_last, 0x3FF);
-    CHECK(strcmp(s[2].name, "os2") == 0);
-    CHECK_EQ(s[2].priority, 190);
-    CHECK_EQ(s[2].personality, 1);
-    CHECK_EQ(s[2].bootfs, 1);
+    CHECK(strcmp(s[1].name, "objects") == 0);
+    CHECK_EQ(s[1].id, GEN_SERVER_OBJECTS);
+    CHECK_EQ(s[1].boot_order, 2);
+    CHECK_EQ(s[1].clients, todos);
+    CHECK(strcmp(s[2].name, "console") == 0);
+    CHECK_EQ(s[2].boot_order, 3);
+    CHECK_EQ(s[2].has_ioports, 1);
+    CHECK_EQ(s[2].ioport_first, 0x3F8);
+    CHECK_EQ(s[2].ioport_last, 0x3FF);
+    CHECK_EQ(s[2].clients, GEN_CLIENT(GEN_KIND_NATIVE) | GEN_CLIENT(GEN_KIND_SERVER));
+    CHECK(strcmp(s[3].name, "os2") == 0);
+    CHECK_EQ(s[3].boot_order, 4);
+    CHECK_EQ(s[3].priority, 190);
+    CHECK_EQ(s[3].personality, 1);
+    CHECK_EQ(s[3].bootfs, 1);
+    CHECK_EQ(GEN_MAX_HANDLES, 256);
+    CHECK_EQ(GEN_IMPLEMENTS_IO, 1u << GEN_SERVER_CONSOLE);
+    CHECK_EQ(GEN_IMPLEMENTS_OBJREF, 1u << GEN_SERVER_CONSOLE);
     CHECK_EQ(GEN_BOOT_NTASKS, 0);
     CHECK(gen_boot_tasks[0].name == 0);
 }

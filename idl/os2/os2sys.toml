@@ -1,14 +1,16 @@
-# Información del sistema que responde el servidor OS/2. Sin semántica OS/2 (D-30).
+# Información del sistema en la fachada OS/2 (antes sysinfo; D-130). Responde
+# APIRET; errors declara los que puede devolver hoy (decisión 19).
 
 [service]
-name = "sysinfo"
+name = "os2sys"
 id = 2
-server = "os2"
+server = "personality"
 
 [[op]]
 name = "query_cp"
 id = 1
 reply = true
+errors = ["ERROR_CPLIST_TOO_SMALL"]
 out = [
   { name = "cps", type = "bytes", max = 64 },
   { name = "len", type = "u32" },
@@ -18,6 +20,7 @@ out = [
 name = "query_sysinfo"
 id = 2
 reply = true
+errors = ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]
 in = [
   { name = "first", type = "u32" },
   { name = "last",  type = "u32" },

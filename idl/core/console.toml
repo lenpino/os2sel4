@@ -1,0 +1,45 @@
+# Servicio de consola (Spec S7, R1; enmienda S8; D-62 a D-64, D-125). Para
+# servidores y procesos nativos; los hilos OS/2 usan io. Sin semántica OS/2.
+
+[service]
+name = "console"
+id = 6
+server = "console"
+
+# Escribe buf en COM1 sin traducir bytes; written = bytes enviados (D-63). max
+# coincide con gen_max_bytes(); sin fragment (D-62). INTERNAL si el UART falla
+# a mitad (decisión 7 de S7).
+[[op]]
+name = "write"
+id = 1
+reply = true
+errors = ["INTERNAL"]
+in = [
+  { name = "buf", type = "bytes", max = 440 },
+]
+out = [
+  { name = "written", type = "u32" },
+]
+
+# Propiedades neutras del dispositivo: bit 0 = caracteres, bit 1 = salida,
+# bit 2 = entrada; los demás, reservados en 0 (D-60).
+[[op]]
+name = "query"
+id = 2
+reply = true
+errors = []
+out = [
+  { name = "flags", type = "u32" },
+]
+
+# id 3: reservado para la lectura (D-64); no se declara.
+
+# Referencias registradas por objref, para las pruebas de fugas.
+[[op]]
+name = "stats"
+id = 4
+reply = true
+errors = []
+out = [
+  { name = "refs", type = "u32" },
+]

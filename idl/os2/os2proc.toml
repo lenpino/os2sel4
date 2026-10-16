@@ -1,9 +1,10 @@
-# Ciclo de vida del proceso en el servidor OS/2. Sin semántica OS/2 (D-30).
+# Ciclo de vida del proceso en la fachada OS/2 (antes process; D-97, D-130).
+# Responde APIRET; errors declara los que puede devolver hoy (decisión 19).
 
 [service]
-name = "process"
+name = "os2proc"
 id = 3
-server = "os2"
+server = "personality"
 
 [[op]]
 name = "exit"
@@ -20,6 +21,7 @@ in = [
 name = "thread_start"
 id = 2
 reply = true
+errors = []
 out = [
   { name = "eip", type = "u32" },
   { name = "esp", type = "u32" },
@@ -33,6 +35,7 @@ out = [
 name = "exception"
 id = 3
 reply = true
+errors = []
 in = [
   { name = "kind",   type = "u32" },
   { name = "vector", type = "u32" },
@@ -43,3 +46,11 @@ in = [
   { name = "ebx",    type = "u32" },
   { name = "esp",    type = "u32" },
 ]
+
+# DosResetBuffer(0xFFFF): vacía los búferes de todos los archivos del proceso
+# (Control Program API, p. 153; D-129).
+[[op]]
+name = "flush_all"
+id = 4
+reply = true
+errors = []

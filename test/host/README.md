@@ -13,6 +13,8 @@ transporte, memoria del invitado y caché de rutas falsos (D-52, D-123).
 - `test_demux.c`: stubs cliente y demultiplexores de la IDL de ejemplo, en
   lazo por el transporte falso, con `GEN_CHECK_STATUS`.
 - `test_ejemplo.c`: tabla de constantes y on_bad_pointer = "exception".
+- `test_doscalls.c`: despacho del mapa real de DOSCALLS (las APIs de los
+  casos 8 a 16 de S4).
 - `test_constantes.c`, `test_cspace.c`: constantes, CSpace y tabla de arranque
   de `idl/` y `api/` reales; `test_cpio_elf.c`: parser CPIO y ELF de la root task.
 - `falso_transporte.c`, `falso_guest.c`, `falso_objclient.c`: implementaciones

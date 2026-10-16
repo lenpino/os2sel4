@@ -1,0 +1,40 @@
+# Protocolo objref (Spec S8; D-122, D-125). Solo lo llama objects, de forma
+# síncrona; ningún implementador llama a objects al atenderlo (D-119).
+
+[service]
+name = "objref"
+id = 10
+protocol = true
+
+# El dueño registra la referencia o la rechaza: NOT_FOUND si obj no existe,
+# ACCESS_DENIED si no admite esos derechos, QUOTA_EXCEEDED sin espacio.
+[[op]]
+name = "add"
+id = 1
+reply = true
+errors = ["NOT_FOUND", "ACCESS_DENIED", "QUOTA_EXCEEDED"]
+in = [
+  { name = "proc",   type = "procid" },
+  { name = "h",      type = "handle" },
+  { name = "obj",    type = "objid" },
+  { name = "rights", type = "u32" },
+]
+
+[[op]]
+name = "drop"
+id = 2
+reply = true
+errors = []
+in = [
+  { name = "proc", type = "procid" },
+  { name = "h",    type = "handle" },
+]
+
+[[op]]
+name = "drop_all"
+id = 3
+reply = true
+errors = []
+in = [
+  { name = "proc", type = "procid" },
+]

@@ -1,4 +1,5 @@
-"""Pruebas de R2: la IDL y el mapa iniciales cubren exactamente hello.exe."""
+"""Pruebas de R2 (S2) y de R2 (enmienda S8): la IDL y el mapa reales cubren
+exactamente hello.exe y siguen las tablas de la Spec S8 (D-122 a D-134)."""
 
 import sys
 import unittest
@@ -15,9 +16,17 @@ def importaciones_de_hello():
     return {l.strip() for l in texto.splitlines() if l.strip() and not l.startswith("#")}
 
 
+def forma(op):
+    return ([(c.nombre, c.tipo) for c in op.entradas], [(c.nombre, c.tipo) for c in op.salidas])
+
+
 class Contenido(unittest.TestCase):
     def setUp(self):
         self.m = modelo.cargar(RAIZ / "idl", RAIZ / "api")
+        self.svc = {s.nombre: s for s in self.m.servicios}
+        self.ops = {s.nombre: {op.nombre: op for op in s.operaciones} for s in self.m.servicios}
+        doscalls = next(d for d in self.m.dlls if d.nombre == "DOSCALLS")
+        self.dos = {e.ordinal: e for e in doscalls.exports}
 
     def test_mapa_cubre_exactamente_hello_imports(self):
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports}
@@ -31,36 +40,182 @@ class Contenido(unittest.TestCase):
         self.assertEqual(clases.pop("NLS.6"), "local")
         self.assertEqual(set(clases.values()), {"remote"})
 
-    def test_servicios_iniciales(self):
-        servicios = {
-            s.nombre: (s.id, s.servidor, [op.nombre for op in s.operaciones]) for s in self.m.servicios
-        }
-        self.assertEqual(
-            servicios,
-            {
-                "handle": (1, "os2", ["write", "close", "reset", "seek", "query_type"]),
-                "sysinfo": (2, "os2", ["query_cp", "query_sysinfo"]),
-                "process": (3, "os2", ["exit", "thread_start", "exception"]),
-                "mem": (4, "memory", ["alloc", "free"]),
-                "task": (5, "root", ["ready", "create", "create_thread", "start_thread", "quiesce",
-                                     "destroy", "fault_info", "stats"]),
-                "console": (6, "console", ["write", "query"]),
-                "memctl": (7, "memory", ["proc_create", "proc_destroy", "map", "load_map", "load_unmap", "stats"]),
-            },
-        )
+    def test_division_de_la_idl(self):
+        # Spec S8, «División de la IDL» (D-130).
+        tabla = {s.nombre: (s.id, s.capa, s.servidor, s.protocolo) for s in self.m.servicios}
+        self.assertEqual(tabla, {
+            "os2sys": (2, "os2", "os2", False),
+            "os2proc": (3, "os2", "os2", False),
+            "vm": (4, "core", "memory", False),
+            "task": (5, "core", "root", False),
+            "console": (6, "core", "console", False),
+            "vmctl": (7, "core", "memory", False),
+            "objects": (8, "core", "objects", False),
+            "io": (9, "core", None, True),
+            "objref": (10, "core", None, True),
+            "os2mem": (11, "os2", "os2", False),
+        })
+        self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
+        for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
+            self.assertFalse((RAIZ / "idl" / f"{viejo}.toml").exists(), viejo)
 
-    def test_process_s4(self):
-        # Spec S4, R1 (D-90): thread_start y exception, con respuesta.
-        (proc,) = [s for s in self.m.servicios if s.nombre == "process"]
-        ops = {op.nombre: op for op in proc.operaciones}
-        ts, ex = ops["thread_start"], ops["exception"]
-        self.assertEqual((ts.id, ts.reply, ts.entradas), (2, True, []))
-        self.assertEqual([(c.nombre, c.tipo) for c in ts.salidas], [("eip", "u32"), ("esp", "u32"), ("tib", "u32")])
-        self.assertEqual((ex.id, ex.reply, ex.salidas), (3, True, []))
-        self.assertEqual(
-            [c.nombre for c in ex.entradas], ["kind", "vector", "error", "eip", "addr", "eax", "ebx", "esp"]
-        )
-        self.assertTrue(all(c.tipo == "u32" for c in ex.entradas))
+    def test_estados_d128(self):
+        self.assertEqual([(e.nombre, e.valor) for e in self.m.estados], [
+            ("OK", 0), ("NO_MEMORY", 1), ("INVALID_ARGUMENT", 2), ("INVALID_ADDRESS", 3), ("ACCESS_DENIED", 4),
+            ("NOT_FOUND", 5), ("ALREADY_EXISTS", 6), ("QUOTA_EXCEEDED", 7), ("BUSY", 8), ("INTERRUPTED", 9),
+            ("NOT_SUPPORTED", 10), ("INTERNAL", 11), ("INVALID_HANDLE", 12),
+        ])
+
+    def test_task(self):
+        # Enmienda de S3: procid y palabras de 64 bits, sin pares lo/hi.
+        t = self.ops["task"]
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in t.items()}, {
+            "ready": (1, [], []),
+            "create": (2, [("kind", "u32"), ("image", "bytes")], [("proc", "procid")]),
+            "create_thread": (3, [("proc", "procid"), ("tid", "u32"), ("prio", "u32")], []),
+            "start_thread": (4, [("proc", "procid"), ("tid", "u32")], []),
+            "quiesce": (5, [("proc", "procid")], []),
+            "destroy": (6, [("proc", "procid")], []),
+            "fault_info": (7, [], [("proc", "procid"), ("tid", "u32"), ("type", "u32"), ("ip", "u64"),
+                                   ("addr", "vaddr")]),
+            "stats": (8, [], [("free", "size"), ("tasks", "u32")]),
+        })
+        for op in t.values():
+            self.assertTrue(op.reply)
+            self.assertIn("ACCESS_DENIED", op.errores)
+
+    def test_vm_y_vmctl(self):
+        # Spec S8, «Memoria» (D-131).
+        reserva = ([("addr", "vaddr"), ("size", "size"), ("align", "size"), ("prot", "u32"), ("flags", "u32")],
+                   [("base", "vaddr")])
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["vm"].items()}, {
+            "reserve": (1, *reserva),
+            "commit": (2, [("addr", "vaddr"), ("size", "size"), ("prot", "u32")], []),
+            "release": (3, [("addr", "vaddr")], []),
+        })
+        p = [("proc", "procid")]
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["vmctl"].items()}, {
+            "space_create": (1, p + [("kind", "u32")], []),
+            "space_destroy": (2, p, []),
+            "reserve": (3, p + reserva[0], reserva[1]),
+            "commit": (4, p + [("addr", "vaddr"), ("size", "size"), ("prot", "u32")], []),
+            "release": (5, p + [("addr", "vaddr")], []),
+            "load_map": (6, p + [("addr", "vaddr"), ("size", "size")], [("off", "size")]),
+            "load_unmap": (7, p, []),
+            "stats": (8, [], [("free_frames", "u64"), ("used_frames", "u64"), ("spaces", "u32")]),
+        })
+        for op in list(self.ops["vm"].values()) + list(self.ops["vmctl"].values()):
+            if op.nombre != "stats":
+                self.assertTrue(set(op.errores) >= {"ACCESS_DENIED", "NOT_FOUND"}, op.nombre_completo)
+
+    def test_objects(self):
+        # Spec S8, «Servicio objects» (D-122, D-124).
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["objects"].items()}, {
+            "install": (1, [("proc", "procid"), ("index", "u32"), ("owner", "u32"), ("obj", "objid"),
+                            ("rights", "u32")], [("h", "handle")]),
+            "query": (2, [("index", "u32")], [("h", "handle"), ("owner", "u32"), ("rights", "u32")]),
+            "close": (3, [("h", "handle")], []),
+            "proc_exit": (4, [("proc", "procid")], []),
+            "stats": (5, [], [("used", "u32"), ("procs", "u32")]),
+        })
+        self.assertEqual(self.ops["objects"]["close"].invalida, "h")
+        self.assertEqual(set(self.ops["objects"]["install"].errores),
+                         {"ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND"})
+
+    def test_protocolos(self):
+        # Spec S8, «Protocolos io y objref» (D-122, D-125).
+        io = self.ops["io"]
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in io.items()}, {
+            "write": (1, [("h", "handle"), ("buf", "bytes")], [("written", "size")]),
+            "flush": (2, [("h", "handle")], []),
+            "seek": (3, [("h", "handle"), ("off", "offset"), ("whence", "u32")], [("pos", "offset")]),
+            "query": (4, [("h", "handle")], [("class", "u32"), ("flags", "u32")]),
+        })
+        self.assertTrue(all(op.route == "h" for op in io.values()))
+        self.assertEqual(io["write"].suma, "written")
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["objref"].items()}, {
+            "add": (1, [("proc", "procid"), ("h", "handle"), ("obj", "objid"), ("rights", "u32")], []),
+            "drop": (2, [("proc", "procid"), ("h", "handle")], []),
+            "drop_all": (3, [("proc", "procid")], []),
+        })
+        self.assertEqual(self.svc["io"].implementadores, ["console"])
+        self.assertEqual(self.svc["objref"].implementadores, ["console"])
+
+    def test_console(self):
+        # Spec S7, R1 (D-62) y enmienda S8: stats nuevo; el id 3 sigue reservado (D-64).
+        con = self.ops["console"]
+        self.assertEqual({n: (op.id, *forma(op)) for n, op in con.items()}, {
+            "write": (1, [("buf", "bytes")], [("written", "u32")]),
+            "query": (2, [], [("flags", "u32")]),
+            "stats": (4, [], [("refs", "u32")]),
+        })
+        self.assertEqual(con["write"].entradas[0].max, 440)
+        self.assertIsNone(con["write"].suma)
+
+    def test_fachada_os2(self):
+        # Spec S8, «Servicios de la fachada» y decisión 19 (errors declarados).
+        ops = {f"{s}.{n}": op for s in ("os2proc", "os2sys", "os2mem") for n, op in self.ops[s].items()}
+        self.assertEqual({n: (op.id, op.reply, op.errores) for n, op in ops.items()}, {
+            "os2proc.exit": (1, False, []),
+            "os2proc.thread_start": (2, True, []),
+            "os2proc.exception": (3, True, []),
+            "os2proc.flush_all": (4, True, []),
+            "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL"]),
+            "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
+            "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
+            "os2mem.free": (2, True, ["ERROR_INVALID_ADDRESS"]),
+        })
+        self.assertEqual(forma(ops["os2mem.alloc"]), ([("size", "u32"), ("flags", "u32")], [("addr", "u32")]))
+        self.assertEqual(forma(ops["os2mem.free"]), ([("addr", "u32")], []))
+        self.assertEqual(forma(ops["os2proc.flush_all"]), ([], []))
+
+    def test_mapa_de_doscalls(self):
+        # Spec S8, «Mapa de DOSCALLS» (D-126).
+        self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items()}, {
+            224: "io.query", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
+            282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
+            348: "os2sys.query_sysinfo",
+        })
+
+    def test_traducciones_declarativas(self):
+        # DosQueryHType: class -> byte bajo; pAttr = 0 (tabla de bits vacía).
+        p = {x.nombre: x for x in self.dos[224].params}
+        self.assertEqual(p["pType"].values.pares, [(0, 1), (1, 2), (2, 3)])
+        self.assertEqual(p["pType"].values.otro, "INTERNAL")
+        self.assertEqual(p["pAttr"].bits.pares, [])
+        # DosResetBuffer(0xFFFF) -> os2proc.flush_all.
+        (esp,) = self.dos[254].especiales
+        self.assertEqual((esp.param, esp.valor, esp.op.nombre_completo), ("hFile", 0xFFFF, "os2proc.flush_all"))
+        # DosSetFilePtr: method -> whence, 132 y 131, rango 87.
+        e = self.dos[256]
+        p = {x.nombre: x for x in e.params}
+        self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_SEEK_ON_DEVICE",
+                                        "INVALID_ARGUMENT": "ERROR_NEGATIVE_SEEK"})
+        self.assertEqual(p["method"].values.pares, [(0, 0), (1, 1), (2, 2)])
+        self.assertEqual(p["method"].values.otro, "ERROR_INVALID_FUNCTION")
+        self.assertEqual(p["ibActual"].range_error, "ERROR_INVALID_PARAMETER")
+        self.assertEqual((p["ib"].tipo, p["ib"].to), ("i32", "off"))
+        # DosWrite: written <= cbWrite por contrato (decisión 18).
+        p = {x.nombre: x for x in self.dos[282].params}
+        self.assertEqual(p["pcbActual"].range_error, "INTERNAL")
+
+    def test_traduccion_por_omision(self):
+        valores = {e.nombre: e.valor for e in self.m.errores}
+        self.assertEqual({t.estado: (t.apiret, valores[t.apiret]) for t in self.m.traducciones}, {
+            "NO_MEMORY": ("ERROR_NOT_ENOUGH_MEMORY", 8),
+            "INVALID_ARGUMENT": ("ERROR_INVALID_PARAMETER", 87),
+            "INVALID_ADDRESS": ("ERROR_INVALID_ADDRESS", 487),
+            "ACCESS_DENIED": ("ERROR_ACCESS_DENIED", 5),
+            "INVALID_HANDLE": ("ERROR_INVALID_HANDLE", 6),
+            "NOT_FOUND": ("ERROR_FILE_NOT_FOUND", 2),
+            "NOT_SUPPORTED": ("ERROR_INVALID_FUNCTION", 1),
+            "INTERRUPTED": ("ERROR_INTERRUPT", 95),
+        })
+        self.assertTrue(all(t.source for t in self.m.traducciones))
+        self.assertEqual(valores["ERROR_SEEK_ON_DEVICE"], 132)
+        self.assertEqual(valores["ERROR_NEGATIVE_SEEK"], 131)
+        self.assertEqual(valores["ERROR_CPLIST_TOO_SMALL"], 473)
+        self.assertEqual(valores["ERROR_BUFFER_OVERFLOW"], 111)
 
     def test_region_vcpu_d95(self):
         # D-95 (enmienda S4): 512 + max_threads + tid, dentro de la verificación de solapes.
@@ -68,67 +223,24 @@ class Contenido(unittest.TestCase):
         self.assertEqual(reg["VCPU"], (528, 543))
         self.assertEqual(reg["NOTIFY"], (512, 527))
 
-    def test_mem_y_memctl_s5(self):
-        # Spec S5, R2 (D-79): mem sin cambios de forma; memctl con las
-        # entradas y salidas de la tabla del servicio; todas responden.
-        svc = {s.nombre: {op.nombre: op for op in s.operaciones} for s in self.m.servicios}
-
-        def forma(op):
-            return ([(c.nombre, c.tipo) for c in op.entradas], [(c.nombre, c.tipo) for c in op.salidas])
-
-        self.assertEqual(
-            {n: (op.id, *forma(op)) for n, op in svc["mem"].items()},
-            {
-                "alloc": (1, [("size", "u32"), ("flags", "u32")], [("addr", "u32")]),
-                "free": (2, [("addr", "u32")], []),
-            },
-        )
-        self.assertEqual(
-            {n: (op.id, *forma(op)) for n, op in svc["memctl"].items()},
-            {
-                "proc_create": (1, [("pid", "u32")], []),
-                "proc_destroy": (2, [("pid", "u32")], []),
-                "map": (3, [("pid", "u32"), ("addr", "u32"), ("size", "u32"), ("flags", "u32")], []),
-                "load_map": (4, [("pid", "u32"), ("addr", "u32"), ("size", "u32")], [("off", "u32")]),
-                "load_unmap": (5, [("pid", "u32")], []),
-                "stats": (6, [], [("free_frames", "u32"), ("used_frames", "u32"), ("procs", "u32")]),
-            },
-        )
-        self.assertTrue(all(op.reply for ops in (svc["mem"], svc["memctl"]) for op in ops.values()))
-
-    def test_console_s7(self):
-        # Spec S7, R1 (D-62): write de hasta 440 bytes sin fragment y query
-        # con flags; ambas responden; el id 3 queda sin declarar (D-64).
-        (con,) = [s for s in self.m.servicios if s.nombre == "console"]
-        ops = {op.nombre: op for op in con.operaciones}
-        self.assertEqual({op.id for op in ops.values()}, {1, 2})
-        self.assertTrue(all(op.reply for op in ops.values()))
-        w = ops["write"]
-        self.assertIsNone(w.suma)
-        self.assertEqual([(c.nombre, c.tipo, c.max) for c in w.entradas], [("buf", "bytes", 440)])
-        self.assertEqual([(c.nombre, c.tipo) for c in w.salidas], [("written", "u32")])
-        q = ops["query"]
-        self.assertEqual(q.entradas, [])
-        self.assertEqual([(c.nombre, c.tipo) for c in q.salidas], [("flags", "u32")])
-
-    def test_servidores_e1(self):
-        # Ids, orden de arranque y recursos de la enmienda S3 (E1).
+    def test_servidores(self):
+        # E1 (enmienda S3), enmienda S5 y enmienda S8 (D-124, D-125).
         srv = self.m.servidores
         self.assertEqual((srv.root.id, srv.root.clientes), (4, ["server"]))
-        self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits), (64, 16, 22))
-        self.assertEqual([(s.nombre, s.id) for s in srv.servidores], [("memory", 2), ("console", 3), ("os2", 1)])
+        self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits, srv.max_handles), (64, 16, 22, 256))
+        self.assertEqual([(s.nombre, s.id, s.boot_order) for s in srv.servidores],
+                         [("memory", 2, 1), ("objects", 5, 2), ("console", 3, 3), ("os2", 1, 4)])
         self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
         self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports}, {"console": [(0x3F8, 0x3FF)]})
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
-
-    def test_servidores_enmienda_s5(self):
-        # Enmienda S5 (D-82, D-83): memoria con CNode de 2^18 y Untyped de
-        # 2^24; los demás con los valores por omisión; ventana de 2^28.
-        srv = self.m.servidores
+        self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
+                         {"console": ["io", "objref"]})
+        # os2 sale de los clients de la consola (D-125).
+        self.assertEqual(srv.por_nombre("console").clientes, ["native", "server"])
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
-            {"memory": (18, 24), "console": (12, 22), "os2": (12, 22)},
+            {"memory": (18, 24), "objects": (12, 22), "console": (12, 22), "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)
 

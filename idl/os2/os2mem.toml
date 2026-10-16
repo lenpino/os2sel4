@@ -1,0 +1,30 @@
+# Memoria OS/2 en la fachada (Spec S8; D-80, D-81, D-131): arenas, regla de
+# 64 KB y PAG_* con lib/os2mem/. Responde APIRET (Control Program API,
+# pp. 163-166); errors declara los que puede devolver hoy (decisión 19).
+
+[service]
+name = "os2mem"
+id = 11
+server = "personality"
+
+[[op]]
+name = "alloc"
+id = 1
+reply = true
+errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]
+in = [
+  { name = "size",  type = "u32" },
+  { name = "flags", type = "u32" },
+]
+out = [
+  { name = "addr", type = "u32" },
+]
+
+[[op]]
+name = "free"
+id = 2
+reply = true
+errors = ["ERROR_INVALID_ADDRESS"]
+in = [
+  { name = "addr", type = "u32" },
+]

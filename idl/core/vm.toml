@@ -1,0 +1,48 @@
+# Memoria propia de un proceso nativo (Spec S8; D-109, D-131). Sin política de
+# ninguna personalidad. prot: bit 0 R, bit 1 W, bit 2 X. flags: bit 0 EXACT,
+# bit 1 COMMIT. Solo procesos nativos, sobre su propio espacio.
+
+[service]
+name = "vm"
+id = 4
+server = "memory"
+
+# Reserva [addr, addr + size) con EXACT, o el primer hueco desde addr alineado
+# a align. La salida se llama base porque la IDL no admite el mismo nombre en
+# in y out.
+[[op]]
+name = "reserve"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+in = [
+  { name = "addr",  type = "vaddr" },
+  { name = "size",  type = "size" },
+  { name = "align", type = "size" },
+  { name = "prot",  type = "u32" },
+  { name = "flags", type = "u32" },
+]
+out = [
+  { name = "base", type = "vaddr" },
+]
+
+[[op]]
+name = "commit"
+id = 2
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+in = [
+  { name = "addr", type = "vaddr" },
+  { name = "size", type = "size" },
+  { name = "prot", type = "u32" },
+]
+
+# addr es la base de una reserva del mismo espacio.
+[[op]]
+name = "release"
+id = 3
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ADDRESS"]
+in = [
+  { name = "addr", type = "vaddr" },
+]

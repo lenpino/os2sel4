@@ -1,0 +1,75 @@
+# Servicio de objetos (Spec S8; D-111, D-113, D-122 a D-124). Tabla de handles
+# por proceso; handle = índice (bits 0-31) y generación (bits 32-63). Derechos
+# neutros: bit 0 READ, bit 1 WRITE, bit 2 SEEK, bit 3 QUERY; los demás en 0.
+
+[service]
+name = "objects"
+id = 8
+server = "objects"
+
+# Solo la personalidad. index = 0xFFFFFFFF: el menor libre. Llama a
+# objref.add en owner y publica la entrada si el dueño acepta; devuelve
+# también los estados de objref.add.
+[[op]]
+name = "install"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND"]
+in = [
+  { name = "proc",   type = "procid" },
+  { name = "index",  type = "u32" },
+  { name = "owner",  type = "u32" },
+  { name = "obj",    type = "objid" },
+  { name = "rights", type = "u32" },
+]
+out = [
+  { name = "h", type = "handle" },
+]
+
+# Entrada del proceso que llama (badge).
+[[op]]
+name = "query"
+id = 2
+reply = true
+errors = ["INVALID_HANDLE", "INVALID_ARGUMENT", "NOT_FOUND"]
+in = [
+  { name = "index", type = "u32" },
+]
+out = [
+  { name = "h",      type = "handle" },
+  { name = "owner",  type = "u32" },
+  { name = "rights", type = "u32" },
+]
+
+# Del proceso que llama (badge): objref.drop en el dueño y libera la entrada.
+# Tras OK, el cliente borra el índice de su caché (D-123).
+[[op]]
+name = "close"
+id = 3
+reply = true
+invalidates = "h"
+errors = ["INVALID_HANDLE", "NOT_FOUND"]
+in = [
+  { name = "h", type = "handle" },
+]
+
+# Solo la personalidad: objref.drop_all en cada dueño y borra la tabla (D-133).
+[[op]]
+name = "proc_exit"
+id = 4
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+]
+
+# Contadores para las pruebas de fugas; solo la personalidad.
+[[op]]
+name = "stats"
+id = 5
+reply = true
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "used",  type = "u32" },
+  { name = "procs", type = "u32" },
+]

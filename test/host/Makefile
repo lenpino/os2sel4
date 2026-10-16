@@ -2,8 +2,9 @@
 # Uso: make -C test/host [GEN=out/gen] [OUT=out/test-host] [ejemplo|real|run]
 #   ejemplo  código generado con la IDL y el mapa de ejemplo/ (no dependen de
 #            idl/ ni de api/): despacho, demultiplexores, stubs y constantes
-#   real     código generado con idl/ y api/ (out/gen/): constantes, CSpace y
-#            tabla de arranque, más el parser CPIO y ELF de la root task
+#   real     código generado con idl/ y api/ (out/gen/): despacho de DOSCALLS,
+#            constantes, CSpace y tabla de arranque, más el parser CPIO y ELF
+#            de la root task
 #   run      las dos
 # Las rutas relativas se toman desde la raíz del repositorio.
 
@@ -65,6 +66,12 @@ ejemplo: ejemplo-bin
 
 # --- Con idl/ y api/ ------------------------------------------------------------
 
+# Enmienda S8, R2: despacho del mapa real de DOSCALLS.
+$(OUT)/test_doscalls: test_doscalls.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c *.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(GEN)/monitor -o $@ test_doscalls.c $(FALSOS) \
+		$(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c
+
 $(OUT)/test_constantes: test_constantes.c $(GEN)/loader/gen_constants.c *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/loader -o $@ test_constantes.c $(GEN)/loader/gen_constants.c
@@ -84,9 +91,10 @@ $(OUT)/elf_minimo: elf_minimo.c
 	@mkdir -p $(OUT)
 	$(CC) -O1 -static -no-pie -nostdlib -Wl,-z,max-page-size=0x1000 -o $@ elf_minimo.c
 
-real-bin: $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo
+real-bin: $(OUT)/test_doscalls $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo
 
 real: real-bin
+	$(OUT)/test_doscalls
 	$(OUT)/test_constantes
 	$(OUT)/test_cspace
 	$(OUT)/test_cpio_elf $(OUT)/elf_minimo

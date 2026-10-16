@@ -1,7 +1,9 @@
-# Mapa de DOSCALLS (Spec S2, D-47): las 10 importaciones de hello.exe, todas
-# remotas en el MVP. Firmas según el Control Program API; ordinales y nombres
-# según las filas «Nombres de las 11 importaciones» y «Firmas de las 11 APIs»
-# de docs/fuentes.md. D-51: todas usan on_bad_pointer = "error".
+# Mapa de DOSCALLS (Spec S2, D-47; enmienda S8, D-126 a D-129): las 10
+# importaciones de hello.exe, todas remotas en el MVP. Firmas según el Control
+# Program API; ordinales y nombres según las filas «Nombres de las 11
+# importaciones» y «Firmas de las 11 APIs» de docs/fuentes.md. D-51: todas
+# usan on_bad_pointer = "error". Las APIs de handles van a io (enrutadas por
+# hFile, que es el índice del handle, D-123) y DosClose a objects.close.
 
 [dll]
 name = "DOSCALLS"
@@ -11,20 +13,23 @@ id = 1
 ordinal = 224
 name = "DosQueryHType"
 kind = "remote"
-op = "handle.query_type"
+op = "io.query"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 95–96; «Nombres de las 11 importaciones»"
+# class neutro (1 archivo, 2 dispositivo, 3 pipe) al byte bajo de OS/2; otro
+# valor contradice el contrato de io.query (decisión 18). pAttr = 0 hasta
+# tener fuente de la palabra de atributos (S6b o S0): tabla de bits vacía.
 params = [
   { name = "hFile", type = "u32", to = "h" },
-  { name = "pType", type = "ptr", dir = "out", size = 4, from = "type" },
-  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "attr" },
+  { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "INTERNAL", source = "fuentes.md, «DosQueryHType»: Control Program API, p. 96" } },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", bits = { tabla = [], source = "provisional: sin fuente de la palabra de atributos (fuentes.md, «DosQueryHType»); se completa en S6b o S0" } },
 ]
 
 [[export]]
 ordinal = 234
 name = "DosExit"
 kind = "remote"
-op = "process.exit"
+op = "os2proc.exit"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 277–278; «Nombres de las 11 importaciones»"
 params = [
@@ -36,9 +41,11 @@ params = [
 ordinal = 254
 name = "DosResetBuffer"
 kind = "remote"
-op = "handle.reset"
+op = "io.flush"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 153–154; «Nombres de las 11 importaciones»"
+# hFile = 0xFFFF: todos los archivos del proceso (fuentes.md, «DosResetBuffer con 0xFFFF», p. 153).
+special = [{ param = "hFile", value = 0xFFFF, op = "os2proc.flush_all" }]
 params = [
   { name = "hFile", type = "u32", to = "h" },
 ]
@@ -47,21 +54,26 @@ params = [
 ordinal = 256
 name = "DosSetFilePtr"
 kind = "remote"
-op = "handle.seek"
+op = "io.seek"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 84–85; «Nombres de las 11 importaciones»"
+# NOT_SUPPORTED (dispositivo) -> 132 y INVALID_ARGUMENT (posición negativa) ->
+# 131 (fuentes.md, «Errores de las APIs de handles», pp. 84–85). Provisional,
+# sin fuente de OS/2 (se confirma en S0): method inválido -> 1 y posición
+# mayor que 0xFFFFFFFF -> 87.
+status_map = { NOT_SUPPORTED = "ERROR_SEEK_ON_DEVICE", INVALID_ARGUMENT = "ERROR_NEGATIVE_SEEK" }
 params = [
   { name = "hFile",    type = "u32", to = "h" },
-  { name = "ib",       type = "i32", to = "offset" },
-  { name = "method",   type = "u32", to = "method" },
-  { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "actual" },
+  { name = "ib",       type = "i32", to = "off" },
+  { name = "method",   type = "u32", to = "whence", values = { tabla = [[0, 0], [1, 1], [2, 2]], else = "ERROR_INVALID_FUNCTION", source = "fuentes.md, «Errores de las APIs de handles»: ulMoveType 0, 1, 2 (pp. 84–85); else provisional, se confirma en S0" } },
+  { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "pos", range_error = "ERROR_INVALID_PARAMETER" },
 ]
 
 [[export]]
 ordinal = 257
 name = "DosClose"
 kind = "remote"
-op = "handle.close"
+op = "objects.close"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, p. 64; «Nombres de las 11 importaciones»"
 params = [
@@ -72,21 +84,22 @@ params = [
 ordinal = 282
 name = "DosWrite"
 kind = "remote"
-op = "handle.write"
+op = "io.write"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–91; «Nombres de las 11 importaciones»"
+# written <= cbWrite por contrato de io.write: fuera de rango es INTERNAL (decisión 18).
 params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },
   { name = "cbWrite",   type = "u32" },
-  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "INTERNAL" },
 ]
 
 [[export]]
 ordinal = 291
 name = "DosQueryCp"
 kind = "remote"
-op = "sysinfo.query_cp"
+op = "os2sys.query_cp"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 205–206; «Nombres de las 11 importaciones»"
 params = [
@@ -99,7 +112,7 @@ params = [
 ordinal = 299
 name = "DosAllocMem"
 kind = "remote"
-op = "mem.alloc"
+op = "os2mem.alloc"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 162–164; «Nombres de las 11 importaciones»"
 params = [
@@ -112,7 +125,7 @@ params = [
 ordinal = 304
 name = "DosFreeMem"
 kind = "remote"
-op = "mem.free"
+op = "os2mem.free"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, p. 165; «Nombres de las 11 importaciones»"
 params = [
@@ -123,7 +136,7 @@ params = [
 ordinal = 348
 name = "DosQuerySysInfo"
 kind = "remote"
-op = "sysinfo.query_sysinfo"
+op = "os2sys.query_sysinfo"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 109–110; «Nombres de las 11 importaciones»"
 params = [
