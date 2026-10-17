@@ -64,6 +64,10 @@ static os_procid_t proc_actual;
 static unsigned caso_actual;
 static struct arena arena_actual;   /* OS/2 reservations of the current process */
 static int flush_all_visto;         /* os2proc.flush_all received (case 15) */
+static int centinela_visto;         /* case 17: os2proc.thread_start of thread 2 */
+static int esperando_centinela;     /* case 17: thread 1 must not report again */
+
+#define CASO_INTERNO 17u
 
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
@@ -95,6 +99,11 @@ static int es_actual(const struct gen_caller *c)
 /* os2proc declares no APIRET (decision 19): an unknown caller is a test bug. */
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib)
 {
+    /* Case 17: thread 2 is the sentinel; the error keeps it out of the guest. */
+    if (esperando_centinela && es_actual(caller) && caller->tid == 2) {
+        centinela_visto = 1;
+        return ERROR_INVALID_FUNCTION;
+    }
     if (!es_actual(caller) || caller->tid != 1)
         falla("os2proc.thread_start de otro llamador", caller->pid);
     *eip = DIR_CODIGO;
@@ -108,6 +117,8 @@ uint32_t os2proc_exception(const struct gen_caller *caller, uint32_t kind, uint3
 {
     if (!es_actual(caller))
         falla("os2proc.exception de otro llamador", caller->pid);
+    if (esperando_centinela)
+        falla("el hilo volvió al invitado tras el error interno", kind);
     exc = (struct excepcion){ 1, *caller, kind, vector, error, eip, addr, eax, ebx, esp };
     return 0;
 }
@@ -156,6 +167,9 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
 {
     if (!es_actual(caller))
         return ERROR_INVALID_PARAMETER;
+    /* Case 17: an APIRET that os2mem.alloc does not declare (8 and 87 only). */
+    if (caso_actual == CASO_INTERNO)
+        return ERROR_INVALID_HANDLE;
     return os2mem_dos_alloc(&arena_actual, &vm, size, flags, addr);
 }
 
@@ -170,10 +184,20 @@ uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
  * Atiende el endpoint hasta que llega una process.exception. Un aviso de fallo
  * de la root task (el monitor falló en el host) termina la prueba.
  */
-static void esperar_excepcion(void)
+static int excepcion_vista(void)
 {
-    exc.vista = 0;
-    while (!exc.vista) {
+    return exc.vista;
+}
+
+static int centinela(void)
+{
+    return centinela_visto;
+}
+
+/* Serves the endpoint until listo() is true. */
+static void atender(int (*listo)(void))
+{
+    while (!listo()) {
         seL4_Word badge;
         seL4_MessageInfo_t info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
         uint32_t kind = OS2SEL4_BADGE_KIND(badge);
@@ -210,6 +234,12 @@ static void esperar_excepcion(void)
             falla("servicio inesperado", req.label);
         }
     }
+}
+
+static void esperar_excepcion(void)
+{
+    exc.vista = 0;
+    atender(excepcion_vista);
 }
 
 /* --- Casos -------------------------------------------------------------------------- */
@@ -444,6 +474,28 @@ static void verificar_16(void)
         falla("la reserva sigue en la arena", exc.ebx);
 }
 
+/*
+ * Case 17: DosAllocMem answered with an APIRET that os2mem.alloc does not
+ * declare (6). The monitor reports kind 5 (D-92, D-128) with the status in
+ * vector and (dll << 16) | ordinal in error, and the thread does not resume:
+ * a thread 2 of the same priority is started afterwards and its
+ * thread_start must arrive before anything else from thread 1 (the ud2).
+ */
+static const uint8_t codigo_17[] = { LLAMADA(DOS_ALLOC_MEM, 0), UD2 };
+
+static void verificar_17(void)
+{
+    excepcion(5, ERROR_INVALID_HANDLE);
+    if (exc.error != (1u << 16 | DOS_ALLOC_MEM) || exc.caller.tid != 1)
+        falla("error del kind 5", exc.error);
+    esperando_centinela = 1;
+    centinela_visto = 0;
+    exigir("task.create_thread centinela", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
+    exigir("task.start_thread centinela", gen_task_start_thread(proc_actual, 2), OS_OK);
+    atender(centinela);
+    esperando_centinela = 0;
+}
+
 #define CASO(n) { codigo_##n, sizeof codigo_##n, verificar_##n, 0, 0 }
 #define CASO_ARGS(n, a) { codigo_##n, sizeof codigo_##n, verificar_##n, a, sizeof a }
 
@@ -452,7 +504,7 @@ static const struct caso casos[] = {
     { codigo_8, sizeof codigo_8, verificar_8, args_8, sizeof args_8 },
     CASO(9),
     CASO_ARGS(10, args_10), CASO_ARGS(11, args_11), CASO_ARGS(12, args_12), CASO_ARGS(13, args_13),
-    CASO_ARGS(14, args_14), CASO_ARGS(15, args_15), CASO_ARGS(16, args_8),
+    CASO_ARGS(14, args_14), CASO_ARGS(15, args_15), CASO_ARGS(16, args_8), CASO_ARGS(17, args_8),
 };
 
 #define NCASOS (sizeof casos / sizeof casos[0])
