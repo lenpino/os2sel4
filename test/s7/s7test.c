@@ -9,7 +9,6 @@
 #include "gen_cspace.h"
 #include "gen_console_client.h"
 #include "gen_echo_mem_client.h"
-#include "gen_errors.h"
 #include "os2sel4_boot.h"
 
 #define LINEAS 20
@@ -76,7 +75,7 @@ int main(void)
 
     /* 5. 441 bytes: el stub lo rechaza sin llamar (S2, decisión 6). */
     st = gen_console_write(buf, LARGO_MAX + 1, &escritos);
-    if (st != ERROR_INVALID_PARAMETER)
+    if (st != OS_INVALID_ARGUMENT)
         falla("write 441", st);
 
     /* 6. 20 líneas «S7 A ». */

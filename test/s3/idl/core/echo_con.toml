@@ -1,4 +1,5 @@
-# Servicio de eco del servidor de consola (Spec S3, "Servidores de eco").
+# Servicio de eco del servidor de consola (Spec S3, "Servidores de eco";
+# enmienda S8: core/, con errors).
 
 [service]
 name = "echo_con"
@@ -9,6 +10,7 @@ server = "console"
 name = "ping"
 id = 1
 reply = true
+errors = []
 in = [
   { name = "x", type = "u32" },
 ]

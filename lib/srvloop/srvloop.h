@@ -18,8 +18,8 @@ struct srv_service {
 
 /*
  * Atiende peticiones para siempre. services tiene n entradas. Un servicio
- * desconocido recibe ERROR_INVALID_FUNCTION; un badge 0 o de tipo fallo se
- * ignora y se registra.
+ * desconocido recibe una respuesta sin estado (nwords = 0; enmienda S8); un
+ * badge 0 o de tipo fallo se ignora y se registra.
  */
 void srv_loop(const struct srv_service *services, unsigned n) __attribute__((noreturn));
 

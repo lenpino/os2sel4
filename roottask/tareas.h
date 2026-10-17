@@ -54,7 +54,7 @@ extern seL4_CPtr root_ep;
 extern const uint8_t *cpio_base;
 extern uint64_t cpio_len;
 
-/* Valores de retorno: 0, o el APIRET de task (87, 8). */
+/* Valores de retorno: estados neutros de task (D-128). */
 
 /* Prepara la ventana de la root task para escribir en frames. */
 int tareas_init(void);
@@ -71,7 +71,7 @@ uint32_t pid_alloc(void);
  * Un servidor usa el radix de CNode y el Untyped de su entrada en la tabla de
  * arranque (enmienda S5); un proceso, GEN_CNODE_BITS y GEN_TASK_UNTYPED_BITS.
  */
-uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len);
+enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_len);
 
 /*
  * Crea un proceso (kind GEN_KIND_OS2 o GEN_KIND_NATIVE) con un PID nuevo y lo
@@ -79,16 +79,16 @@ uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len);
  * de memoria (D-56). duena_root: la root task es la dueña (procesos de
  * arranque).
  */
-uint32_t proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid);
+enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid);
 
 /* Mapea en la tarea, en solo lectura, una copia del frame de la root task. */
-uint32_t tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr);
+enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr);
 
 /* Crea el hilo tid con prioridad prio (sin arrancarlo). */
-uint32_t hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio);
+enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio);
 
 /* Reanuda el TCB del hilo tid. */
-uint32_t hilo_arrancar(struct tarea *t, uint32_t tid);
+enum os_status hilo_arrancar(struct tarea *t, uint32_t tid);
 
 /* Suspende todos los TCB de la tarea. */
 void tarea_suspender(struct tarea *t);
@@ -96,8 +96,14 @@ void tarea_suspender(struct tarea *t);
 /* Suspende y cancela los envíos pendientes con los badges de la tarea. */
 void tarea_quiesce(struct tarea *t);
 
-/* Revoca el Untyped propio y libera la tarea (exige quiesce). */
+/* Revoca el Untyped propio, libera la tarea e incrementa su generación (exige quiesce). */
 void tarea_destruir(struct tarea *t);
+
+/*
+ * Generación del índice de PID (D-132): crece cada vez que se destruye la
+ * tarea de ese índice. procid = os_procid_make(pid, generación).
+ */
+uint32_t tarea_generacion(uint32_t pid);
 
 /* Número de procesos vivos. */
 uint32_t tareas_vivas(void);

@@ -88,6 +88,9 @@ class Contenido(unittest.TestCase):
         for op in t.values():
             self.assertTrue(op.reply)
             self.assertIn("ACCESS_DENIED", op.errores)
+        # Error de seL4 que no es de memoria: INTERNAL (decisión 28).
+        self.assertIn("INTERNAL", t["create"].errores)
+        self.assertIn("INTERNAL", t["create_thread"].errores)
 
     def test_vm_y_vmctl(self):
         # Spec S8, «Memoria» (D-131).

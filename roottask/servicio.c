@@ -1,13 +1,13 @@
 /*
- * Servicio task (Spec S3, R6) y fallos (R7) de la root task. Las operaciones
- * las llama el demultiplexor generado (servers/root/gen_task_demux.c); este
- * archivo no conoce el formato de los mensajes.
+ * Servicio task (Spec S3, R6; enmienda S8: estados neutros y procid, D-128 y
+ * D-132) y fallos (R7) de la root task. Las operaciones las llama el
+ * demultiplexor generado (servers/root/gen_task_demux.c); este archivo no
+ * conoce el formato de los mensajes.
  */
 
 #include <sel4/sel4.h>
 
 #include "alloc.h"
-#include "gen_errors.h"
 #include "gen_task_demux.h"
 #include "os2sel4_boot.h"
 #include "servicio.h"
@@ -55,77 +55,108 @@ static int es_personalidad(const struct gen_caller *c)
     return es_servidor(c) && p != NULL && p->id == c->pid;
 }
 
-/* Proceso de la personalidad (no uno de arranque). */
-static struct tarea *proceso(uint32_t pid)
+/*
+ * Proceso de la personalidad (no uno de arranque) con el índice y la
+ * generación de proc (D-132), o NULL: NOT_FOUND.
+ */
+static struct tarea *proceso(os_procid_t proc)
 {
+    uint32_t pid = os_procid_index(proc);
     struct tarea *t = tarea_de_pid(pid);
 
-    return t != NULL && !t->duena_root ? t : NULL;
+    if (t == NULL || t->duena_root || os_procid_gen(proc) != tarea_generacion(pid) ||
+        (os_procid_v(proc) >> 24 & 0xFFu) != 0)
+        return NULL;
+    return t;
 }
 
 /* --- Operaciones ------------------------------------------------------------------ */
 
-uint32_t task_ready(const struct gen_caller *caller)
+#ifdef GEN_CHECK_STATUS
+/*
+ * El demultiplexor de task la llama si una operación devuelve un estado que
+ * no declara en idl/core/task.toml (D-128; decisión 21 de S8). Los scripts
+ * de prueba tratan «S3 FALLA» como fallo.
+ */
+void gen_status_undeclared(uint32_t label, uint32_t status)
+{
+    os2sel4_puts("S3 FALLA task: estado no declarado etiqueta=");
+    os2sel4_put_hex(label);
+    os2sel4_puts(" estado=");
+    os2sel4_put_dec(status);
+    os2sel4_puts("\n");
+}
+#endif
+
+enum os_status task_ready(const struct gen_caller *caller)
 {
     if (!es_servidor(caller))
-        return ERROR_ACCESS_DENIED;
+        return OS_ACCESS_DENIED;
     if (esperando == 0 || caller->pid != esperando || listo)
-        return ERROR_INVALID_PARAMETER;
+        return OS_INVALID_ARGUMENT;
     listo = 1;
-    return 0;
+    return OS_OK;
 }
 
-uint32_t task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
-                     uint32_t *pid)
+enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
+                           os_procid_t *proc)
 {
+    uint32_t pid = 0;
+    enum os_status st;
+
     if (!es_personalidad(caller))
-        return ERROR_ACCESS_DENIED;
+        return OS_ACCESS_DENIED;
     if (kind != GEN_KIND_OS2 && kind != GEN_KIND_NATIVE)
-        return ERROR_INVALID_PARAMETER;
+        return OS_INVALID_ARGUMENT;
 #ifndef CONFIG_VTX
     if (kind == GEN_KIND_OS2)
-        return ERROR_INVALID_PARAMETER;   /* configuración A: sin VT-x */
+        return OS_NOT_SUPPORTED;   /* configuración A: sin VT-x */
 #endif
-    return proceso_crear(kind, 0, (const char *)image, image_len, pid);
+    st = proceso_crear(kind, 0, (const char *)image, image_len, &pid);
+    if (st == OS_OK)
+        *proc = os_procid_make(pid, tarea_generacion(pid));
+    return st;
 }
 
-uint32_t task_create_thread(const struct gen_caller *caller, uint32_t pid, uint32_t tid, uint32_t prio)
+enum os_status task_create_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid, uint32_t prio)
 {
     struct tarea *t;
 
     if (!es_personalidad(caller))
-        return ERROR_ACCESS_DENIED;
-    t = proceso(pid);
-    if (t == NULL || tid == 0 || tid >= GEN_MAX_THREADS || t->hilos[tid].creado)
-        return ERROR_INVALID_PARAMETER;
-    if (prio == 0 || prio > personalidad()->priority)
-        return ERROR_INVALID_PARAMETER;
+        return OS_ACCESS_DENIED;
+    t = proceso(proc);
+    if (t == NULL)
+        return OS_NOT_FOUND;
+    if (tid == 0 || prio == 0 || prio > personalidad()->priority)
+        return OS_INVALID_ARGUMENT;
     return hilo_crear(t, tid, prio);
 }
 
-uint32_t task_start_thread(const struct gen_caller *caller, uint32_t pid, uint32_t tid)
+enum os_status task_start_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     struct tarea *t;
 
     if (!es_personalidad(caller))
-        return ERROR_ACCESS_DENIED;
-    t = proceso(pid);
-    if (t == NULL || tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->quieta)
-        return ERROR_INVALID_PARAMETER;
+        return OS_ACCESS_DENIED;
+    t = proceso(proc);
+    if (t == NULL)
+        return OS_NOT_FOUND;
+    if (tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->quieta)
+        return OS_INVALID_ARGUMENT;
     return hilo_arrancar(t, tid);
 }
 
-uint32_t task_quiesce(const struct gen_caller *caller, uint32_t pid)
+enum os_status task_quiesce(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;
 
     if (!es_personalidad(caller))
-        return ERROR_ACCESS_DENIED;
-    t = proceso(pid);
+        return OS_ACCESS_DENIED;
+    t = proceso(proc);
     if (t == NULL)
-        return ERROR_INVALID_PARAMETER;
+        return OS_NOT_FOUND;
     tarea_quiesce(t);
-    return 0;
+    return OS_OK;
 }
 
 /* Quita de la cola el fallo pendiente de pid, si lo hay. */
@@ -143,55 +174,51 @@ static void cola_quitar(uint32_t pid)
     }
 }
 
-uint32_t task_destroy(const struct gen_caller *caller, uint32_t pid)
+enum os_status task_destroy(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;
 
     if (!es_personalidad(caller))
-        return ERROR_ACCESS_DENIED;
-    t = proceso(pid);
-    if (t == NULL || !t->quieta)
-        return ERROR_INVALID_PARAMETER;
-    cola_quitar(pid);
+        return OS_ACCESS_DENIED;
+    t = proceso(proc);
+    if (t == NULL)
+        return OS_NOT_FOUND;
+    if (!t->quieta)
+        return OS_INVALID_ARGUMENT;
+    cola_quitar(t->pid);
     tarea_destruir(t);
-    return 0;
+    return OS_OK;
 }
 
-uint32_t task_fault_info(const struct gen_caller *caller, uint32_t *pid, uint32_t *tid, uint32_t *type,
-                         uint32_t *ip_lo, uint32_t *ip_hi, uint32_t *addr_lo, uint32_t *addr_hi)
+enum os_status task_fault_info(const struct gen_caller *caller, os_procid_t *proc, uint32_t *tid, uint32_t *type,
+                               uint64_t *ip, os_vaddr_t *addr)
 {
     struct fallo *f;
 
     if (!es_personalidad(caller))
-        return ERROR_ACCESS_DENIED;
+        return OS_ACCESS_DENIED;
     if (cola_n == 0) {
-        *pid = 0;
-        return 0;
+        *proc = os_procid(0);
+        return OS_OK;
     }
     f = &cola[cola_ini];
     cola_ini = (cola_ini + 1) % GEN_MAX_TASKS;
     cola_n--;
-    *pid = f->pid;
+    *proc = os_procid_make(f->pid, tarea_generacion(f->pid));
     *tid = f->tid;
     *type = f->tipo;
-    *ip_lo = (uint32_t)f->ip;
-    *ip_hi = (uint32_t)(f->ip >> 32);
-    *addr_lo = (uint32_t)f->dir;
-    *addr_hi = (uint32_t)(f->dir >> 32);
-    return 0;
+    *ip = f->ip;
+    *addr = os_vaddr(f->dir);
+    return OS_OK;
 }
 
-uint32_t task_stats(const struct gen_caller *caller, uint32_t *free_lo, uint32_t *free_hi, uint32_t *tasks)
+enum os_status task_stats(const struct gen_caller *caller, os_size_t *free, uint32_t *tasks)
 {
-    uint64_t libres;
-
     if (!es_servidor(caller))
-        return ERROR_ACCESS_DENIED;
-    libres = ut_free_bytes();
-    *free_lo = (uint32_t)libres;
-    *free_hi = (uint32_t)(libres >> 32);
+        return OS_ACCESS_DENIED;
+    *free = os_size(ut_free_bytes());
     *tasks = tareas_vivas();
-    return 0;
+    return OS_OK;
 }
 
 /* --- Fallos (R7) -------------------------------------------------------------------- */

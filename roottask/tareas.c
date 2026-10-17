@@ -40,12 +40,18 @@ const uint8_t *cpio_base;
 uint64_t cpio_len;
 
 static struct tarea procesos[GEN_MAX_TASKS];
+static uint32_t generaciones[GEN_MAX_TASKS];   /* por índice de PID (D-132) */
 static uint32_t ultimo_pid;
 static seL4_CPtr tmp;   /* ranura temporal de la root task */
 
-static uint32_t error_de(seL4_Error e)
+/*
+ * Estado neutro de un error de seL4 (D-128): sin memoria, o INTERNAL para
+ * cualquier otro, que no depende de los argumentos de quien llama (D-92;
+ * decisión 28 de S8).
+ */
+static enum os_status error_de(seL4_Error e)
 {
-    return e == seL4_NotEnoughMemory ? 8u : 87u;
+    return e == seL4_NotEnoughMemory ? OS_NO_MEMORY : OS_INTERNAL;
 }
 
 /* --- Ranuras y objetos ------------------------------------------------------- */
@@ -186,6 +192,11 @@ uint32_t pid_alloc(void)
         }
     }
     return 0;
+}
+
+uint32_t tarea_generacion(uint32_t pid)
+{
+    return pid < GEN_MAX_TASKS ? generaciones[pid] : 0;
 }
 
 uint32_t tareas_vivas(void)
@@ -350,16 +361,16 @@ static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)
     return seL4_NoError;
 }
 
-uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len)
+enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_len)
 {
     struct cpio_entry e;
     struct elf_info info;
     seL4_Error err;
 
     if (cpio_find(cpio_base, cpio_len, image, image_len, &e) != 1)
-        return 87;
+        return OS_NOT_FOUND;            /* sin esa entrada en el CPIO */
     if (elf_plan(e.data, e.size, OS2SEL4_ELF_BASE, OS2SEL4_ELF_END, &info) != ELF_OK)
-        return 87;
+        return OS_INVALID_ARGUMENT;     /* ELF inválido */
     t->elf = e.data;
     t->elf_len = e.size;
     t->nombre = e.name;
@@ -374,7 +385,7 @@ uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len)
     t->ut_bits = t->srv != NULL ? t->srv->untyped_bits : GEN_TASK_UNTYPED_BITS;
     t->ut = task_ut_get(t->ut_bits);
     if (t->ut == 0)
-        return 8;
+        return OS_NO_MEMORY;
     t->viva = 1;
     if ((err = obj(t, seL4_CapTableObject, t->cnode_bits, &t->cnode)) != seL4_NoError ||
         (err = obj(t, seL4_X64_PML4Object, 0, &t->vspace)) != seL4_NoError ||
@@ -400,7 +411,7 @@ uint32_t tarea_crear(struct tarea *t, const char *image, uint32_t image_len)
         err = cargar_segmentos(t, &info);
     if (err != seL4_NoError)
         goto fallo;
-    return 0;
+    return OS_OK;
 
 fallo:
     os2sel4_puts("S3 crear: error de seL4 ");
@@ -410,15 +421,16 @@ fallo:
     return error_de(err);
 }
 
-uint32_t proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid)
+enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid)
 {
     struct servidor *mem = servidor_pool();
-    uint32_t nuevo = pid_alloc(), st;
+    uint32_t nuevo = pid_alloc();
+    enum os_status st;
     struct tarea *t;
     seL4_Error err = seL4_NoError;
 
     if (nuevo == 0)
-        return 8;
+        return OS_QUOTA_EXCEEDED;       /* sin PID libre */
     t = &procesos[nuevo];
     t->kind = kind;
     t->duena_root = duena_root;
@@ -437,16 +449,16 @@ uint32_t proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_
         return error_de(err);
     }
     *pid = nuevo;
-    return 0;
+    return OS_OK;
 }
 
-uint32_t tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr)
+enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr)
 {
     seL4_CPtr c = slot_alloc();
     seL4_Error err;
 
     if (c == 0)
-        return 8;
+        return OS_NO_MEMORY;
     err = seL4_CNode_Copy(seL4_CapInitThreadCNode, c, ROOT_DEPTH, seL4_CapInitThreadCNode, frame, ROOT_DEPTH,
                           RIGHTS_RO);
     if (err != seL4_NoError) {
@@ -457,7 +469,7 @@ uint32_t tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr)
         soltar(c);
         return error_de(err);
     }
-    return guardar(t, c) == seL4_NoError ? 0 : 8;
+    return guardar(t, c) == seL4_NoError ? OS_OK : OS_NO_MEMORY;
 }
 
 /* --- Hilos ------------------------------------------------------------------------ */
@@ -591,7 +603,7 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
     return err;
 }
 
-uint32_t hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
+enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
 {
     seL4_UserContext regs;
     seL4_CPtr tcb, ipc;
@@ -599,8 +611,10 @@ uint32_t hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
     seL4_Error err;
     unsigned i;
 
-    if (tid >= GEN_MAX_THREADS || t->hilos[tid].creado || (tid > 1 && t->thread_entry == 0))
-        return 87;
+    if (tid >= GEN_MAX_THREADS || (tid > 1 && t->thread_entry == 0))
+        return OS_INVALID_ARGUMENT;
+    if (t->hilos[tid].creado)
+        return OS_ALREADY_EXISTS;
     if ((err = obj(t, seL4_TCBObject, 0, &tcb)) != seL4_NoError)
         return error_de(err);
     if ((err = frame_nuevo(t, &ipc)) != seL4_NoError) {
@@ -663,14 +677,14 @@ uint32_t hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
     }
     t->hilos[tid].creado = 1;
     t->hilos[tid].tcb = tcb;
-    return 0;
+    return OS_OK;
 }
 
-uint32_t hilo_arrancar(struct tarea *t, uint32_t tid)
+enum os_status hilo_arrancar(struct tarea *t, uint32_t tid)
 {
     if (tid >= GEN_MAX_THREADS || !t->hilos[tid].creado)
-        return 87;
-    return seL4_TCB_Resume(t->hilos[tid].tcb) == seL4_NoError ? 0 : 87;
+        return OS_INVALID_ARGUMENT;
+    return seL4_TCB_Resume(t->hilos[tid].tcb) == seL4_NoError ? OS_OK : OS_INVALID_ARGUMENT;
 }
 
 /* --- Terminación ------------------------------------------------------------------- */
@@ -717,5 +731,8 @@ void tarea_quiesce(struct tarea *t)
 
 void tarea_destruir(struct tarea *t)
 {
+    /* Un procid de esta tarea deja de valer: la generación crece (D-132). */
+    if (t->srv == NULL && t->pid != 0 && t->pid < GEN_MAX_TASKS)
+        generaciones[t->pid]++;
     liberar(t);
 }

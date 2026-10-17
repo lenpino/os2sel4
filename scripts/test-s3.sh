@@ -10,6 +10,7 @@
 #
 # Requiere la imagen de scripts/build.sh <config> s3. Termina con código 0 si
 # serial.log (COM2) contiene, en este orden: «S3 servidor memory listo»,
+# «S3 servidor objects listo» (marcador de la Spec S8, decisión 26),
 # «S3 permiso OK», «S3 servidor console listo», «S3 servidor os2 listo» y
 # «S3 OK <config>», y com1.log (COM1) contiene «S3 COM1 OK» (Spec S7, R7).
 
@@ -27,6 +28,7 @@ esac
 
 ESPERADO=(
     "S3 servidor memory listo"
+    "S3 servidor objects listo"
     "S3 permiso OK"
     "S3 servidor console listo"
     "S3 servidor os2 listo"

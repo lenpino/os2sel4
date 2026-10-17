@@ -22,6 +22,8 @@ os2sel4_freestanding(roottask)
 target_compile_definitions(
     roottask
     PRIVATE OS2SEL4_CONFIG="${OS2SEL4_CONFIG}" OS2SEL4_KERNEL_VERSION="${OS2SEL4_KERNEL_VERSION}"
+            # Un estado no declarado por task es un fallo de la prueba (decisión 21 de S8).
+            GEN_CHECK_STATUS
 )
 # Las imágenes S4, S5 y S7 arrancan igual que la S3, con otro CPIO.
 if(OS2SEL4_IMAGE MATCHES "^s[3457]$")

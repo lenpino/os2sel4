@@ -5,7 +5,6 @@
 #include <sel4/sel4.h>
 
 #include "gen_cspace.h"
-#include "gen_errors.h"
 #include "os2sel4_boot.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
@@ -34,9 +33,13 @@ static int despachar(const struct srv_service *services, unsigned n, const struc
         if (services[i].id == req->label >> 8)
             return services[i].demux(caller, req, rep);
     }
+    /*
+     * Servicio que este servidor no atiende: respuesta sin estado (nwords =
+     * 0), que el cliente generado trata como mal formada (enmienda S8). Un
+     * valor en w[0] se leería distinto en core/ (estado) y en os2/ (APIRET).
+     */
     rep->label = req->label;
-    rep->nwords = 1;
-    rep->w[0] = ERROR_INVALID_FUNCTION;
+    rep->nwords = 0;
     rep->nsegs = 0;
     return GEN_DEMUX_REPLY;
 }

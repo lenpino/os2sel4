@@ -14,11 +14,12 @@
 
 #define PRIO_HIJOS 100
 
-/* Códigos de first_error para comprobaciones que no son un APIRET. */
+/* Códigos de first_error para comprobaciones que no son un estado neutro. */
 #define E_CAPS 0x1001u        /* task_caps tras create */
 #define E_FALLO 0x1002u       /* fault_info no coincide */
 #define E_SEEN 0x1003u        /* seen no coincide */
 #define E_CAPS_FIN 0x1004u    /* task_caps tras destroy */
+#define E_GENERACION 0x1005u  /* el procid destruido no da NOT_FOUND */
 
 uint32_t echo_os2_ping(const struct gen_caller *caller, uint32_t x, uint32_t *echo, uint32_t *kind, uint32_t *pid,
                        uint32_t *tid)
@@ -32,10 +33,11 @@ uint32_t echo_os2_ping(const struct gen_caller *caller, uint32_t x, uint32_t *ec
 
 static uint64_t libres(void)
 {
-    uint32_t lo = 0, hi = 0, n = 0;
+    os_size_t libre = os_size(0);
+    uint32_t n = 0;
 
-    gen_task_stats(&lo, &hi, &n);
-    return (uint64_t)hi << 32 | lo;
+    gen_task_stats(&libre, &n);
+    return os_size_v(libre);
 }
 
 /* Espera el aviso de fallo de la root task (bit 0 de la notificación ligada). */
@@ -52,27 +54,30 @@ static uint32_t vuelta(uint32_t kind)
 {
     const char *imagen = kind == GEN_KIND_OS2 ? "s3mon" : "s3child";
     uint32_t hilos = kind == GEN_KIND_OS2 ? 2 : 1;
-    uint32_t pid = 0, ept = 0, vs = 0, st, tid;
-    uint32_t fpid = 0, ftid = 0, ftipo = 0, ip_lo, ip_hi, dir_lo = 1, dir_hi = 1;
+    os_procid_t proc = os_procid(0), fproc = os_procid(0);
+    os_vaddr_t dir = os_vaddr(1);
+    uint64_t ip = 0;
+    uint32_t pid, ept = 0, vs = 0, st, tid, ftid = 0, ftipo = 0;
 
-    if ((st = gen_task_create(kind, imagen, kind == GEN_KIND_OS2 ? 5 : 7, &pid)) != 0)
+    if ((st = gen_task_create(kind, imagen, kind == GEN_KIND_OS2 ? 5 : 7, &proc)) != OS_OK)
         return st;
+    pid = os_procid_index(proc);
     if ((st = gen_echo_mem_task_caps(pid, &ept, &vs)) != 0)
         return st;
     if (vs != 1 || ept != (kind == GEN_KIND_OS2))
         return E_CAPS;
     for (tid = 1; tid <= hilos; tid++) {
-        if ((st = gen_task_create_thread(pid, tid, PRIO_HIJOS)) != 0)
+        if ((st = gen_task_create_thread(proc, tid, PRIO_HIJOS)) != OS_OK)
             return st;
     }
     for (tid = 1; tid <= hilos; tid++) {
-        if ((st = gen_task_start_thread(pid, tid)) != 0)
+        if ((st = gen_task_start_thread(proc, tid)) != OS_OK)
             return st;
     }
     esperar_fallo();
-    if ((st = gen_task_fault_info(&fpid, &ftid, &ftipo, &ip_lo, &ip_hi, &dir_lo, &dir_hi)) != 0)
+    if ((st = gen_task_fault_info(&fproc, &ftid, &ftipo, &ip, &dir)) != OS_OK)
         return st;
-    if (fpid != pid || ftipo != seL4_Fault_VMFault || dir_lo != 0 || dir_hi != 0)
+    if (os_procid_v(fproc) != os_procid_v(proc) || ftipo != seL4_Fault_VMFault || os_vaddr_v(dir) != 0)
         return E_FALLO;
     for (tid = 1; tid <= hilos; tid++) {
         uint32_t k = 0;
@@ -82,8 +87,11 @@ static uint32_t vuelta(uint32_t kind)
         if (k != kind)
             return E_SEEN;
     }
-    if ((st = gen_task_quiesce(pid)) != 0 || (st = gen_task_destroy(pid)) != 0)
+    if ((st = gen_task_quiesce(proc)) != OS_OK || (st = gen_task_destroy(proc)) != OS_OK)
         return st;
+    /* El procid destruido deja de valer (D-132). */
+    if ((st = gen_task_quiesce(proc)) != OS_NOT_FOUND)
+        return E_GENERACION;
     if ((st = gen_echo_mem_task_caps(pid, &ept, &vs)) != 0)
         return st;
     if (ept != 0 || vs != 0)
@@ -92,7 +100,7 @@ static uint32_t vuelta(uint32_t kind)
 }
 
 uint32_t echo_os2_cycle(const struct gen_caller *caller, uint32_t n, uint32_t kind, uint32_t *done,
-                        uint32_t *first_error, uint32_t *leak_lo, uint32_t *leak_hi)
+                        uint32_t *first_error, os_size_t *leak)
 {
     uint64_t primera = 0, fuga = 0;
     uint32_t i;
@@ -113,8 +121,7 @@ uint32_t echo_os2_cycle(const struct gen_caller *caller, uint32_t n, uint32_t ki
     }
     if (*done > 0)
         fuga = primera - libres();
-    *leak_lo = (uint32_t)fuga;
-    *leak_hi = (uint32_t)(fuga >> 32);
+    *leak = os_size(fuga);
     return 0;
 }
 

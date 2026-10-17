@@ -19,20 +19,32 @@ priority = 200
 clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # pool de Untyped (D-54)
 
+# Marcador de objects hasta R6 (Spec S8, decisión 26): no atiende servicios.
+[[server]]
+name = "objects"
+id = 5
+elf = "s3objects"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+
 [[server]]
 name = "console"
 id = 3
 elf = "s3echo_con"
-boot_order = 2
+boot_order = 3
 priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
+# Enmienda S8: todo protocolo necesita un implementador (D-125). El eco no
+# atiende io ni objref; sus demultiplexores se generan pero no se compilan.
+implements = ["io", "objref"]
 
 [[server]]
 name = "os2"
 id = 1
 elf = "s3echo_os2"
-boot_order = 3
+boot_order = 4
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # puede usar task.create y siguientes

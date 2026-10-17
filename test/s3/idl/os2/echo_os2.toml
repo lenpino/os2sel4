@@ -1,14 +1,16 @@
-# Servicio de eco del servidor OS/2 (Spec S3, "Servidores de eco").
+# Servicio de eco de la personalidad (Spec S3, "Servidores de eco"; enmienda
+# S8: os2/, responde APIRET 0 y declara errors vacíos).
 
 [service]
 name = "echo_os2"
 id = 252
-server = "os2"
+server = "personality"
 
 [[op]]
 name = "ping"
 id = 1
 reply = true
+errors = []
 in = [
   { name = "x", type = "u32" },
 ]
@@ -20,10 +22,12 @@ out = [
 ]
 
 # Repite n veces el ciclo de vida de una tarea de tipo kind (ver la spec).
+# first_error: estado neutro de task o de echo_mem, o un código 0x10xx.
 [[op]]
 name = "cycle"
 id = 2
 reply = true
+errors = []
 in = [
   { name = "n",    type = "u32" },
   { name = "kind", type = "u32" },
@@ -31,6 +35,5 @@ in = [
 out = [
   { name = "done",        type = "u32" },
   { name = "first_error", type = "u32" },
-  { name = "leak_lo",     type = "u32" },
-  { name = "leak_hi",     type = "u32" },
+  { name = "leak",        type = "size" },
 ]

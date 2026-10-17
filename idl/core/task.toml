@@ -14,11 +14,12 @@ reply = true
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT"]
 
 # Crea una tarea (kind 1: OS/2, 2: nativa) con el ELF image del CPIO.
+# INTERNAL: error de seL4 que no es de memoria (decisión 28 de S8).
 [[op]]
 name = "create"
 id = 2
 reply = true
-errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_SUPPORTED", "NOT_FOUND", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_SUPPORTED", "NOT_FOUND", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "kind",  type = "u32" },
   { name = "image", type = "bytes", max = 32 },
@@ -27,11 +28,12 @@ out = [
   { name = "proc", type = "procid" },
 ]
 
+# INTERNAL: error de seL4 que no es de memoria (decisión 28 de S8).
 [[op]]
 name = "create_thread"
 id = 3
 reply = true
-errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "ALREADY_EXISTS", "NO_MEMORY"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "ALREADY_EXISTS", "NO_MEMORY", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },
   { name = "tid",  type = "u32" },

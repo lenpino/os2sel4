@@ -10,7 +10,6 @@
 
 #include "gen_console_demux.h"
 #include "gen_cspace.h"
-#include "gen_errors.h"
 #include "gen_task_client.h"
 #include "os2sel4_boot.h"
 #include "srvloop.h"
@@ -45,7 +44,8 @@ static void registrar_error(const char *donde, seL4_Error err)
     os2sel4_puts("\n");
 }
 
-uint32_t console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len, uint32_t *written)
+enum os_status console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
+                             uint32_t *written)
 {
     seL4_Error err;
 
@@ -53,16 +53,24 @@ uint32_t console_write(const struct gen_caller *caller, const uint8_t *buf, uint
     *written = escribir(buf, buf_len, &err);
     if (err != seL4_NoError) {
         registrar_error("console.write", err);
-        return ERROR_INVALID_FUNCTION;
+        return OS_IO_ERROR;   /* falla del UART (decisión 22 de S8) */
     }
-    return 0;
+    return OS_OK;
 }
 
-uint32_t console_query(const struct gen_caller *caller, uint32_t *flags)
+enum os_status console_query(const struct gen_caller *caller, uint32_t *flags)
 {
     (void)caller;
     *flags = FLAG_CARACTERES | FLAG_SALIDA;
-    return 0;
+    return OS_OK;
+}
+
+/* Referencias de objref; R5 las registra. Hasta entonces, ninguna. */
+enum os_status console_stats(const struct gen_caller *caller, uint32_t *refs)
+{
+    (void)caller;
+    *refs = 0;
+    return OS_OK;
 }
 
 static const struct srv_service servicios[] = {
