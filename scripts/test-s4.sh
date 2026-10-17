@@ -7,10 +7,12 @@
 #
 # Requiere la imagen de scripts/build.sh B s4. Termina con código 0 si
 # serial.log (COM2) contiene, en este orden, «S3 servidor memory listo»,
-# «S3 servidor console listo», «S3 servidor os2 listo», «S4 caso 1 OK» a
-# «S4 caso 9 OK» tres veces y «S4 OK B»; además, exactamente una línea
-# «monitor: VMCALL desconocido» y una «monitor: selector» por vuelta, y
-# ninguna línea que empiece por «memoria: ».
+# «S3 servidor objects listo», «S3 servidor console listo», «S3 servidor os2
+# listo», «S4 caso 1 OK» a «S4 caso 16 OK» tres veces y «S4 OK B»; además,
+# exactamente una línea «monitor: VMCALL desconocido» y una «monitor:
+# selector» por vuelta, ninguna línea que empiece por «memoria: »,
+# «objetos: » ni «consola: » (Spec S8, R8), y com1.log (COM1) tiene tres
+# líneas «S4 hola» (caso 10).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -18,9 +20,10 @@ source "$(dirname "$0")/common.sh"
 CONFIG=${1:-}
 [ "$CONFIG" = B ] || die "la prueba S4 solo existe en B (use: scripts/test-s4.sh B)"
 VUELTAS=3
-CASOS=9
+CASOS=16
 
-ESPERADO=("S3 servidor memory listo" "S3 servidor console listo" "S3 servidor os2 listo")
+ESPERADO=("S3 servidor memory listo" "S3 servidor objects listo" "S3 servidor console listo"
+    "S3 servidor os2 listo")
 for ((v = 0; v < VUELTAS; v++)); do
     for ((n = 1; n <= CASOS; n++)); do
         ESPERADO+=("S4 caso $n OK")
@@ -40,11 +43,12 @@ completo() {
     done
     [ "$(printf '%s\n' "$lineas" | grep -ac '^monitor: VMCALL desconocido ' || true)" -eq "$VUELTAS" ] || return 1
     [ "$(printf '%s\n' "$lineas" | grep -ac '^monitor: selector ' || true)" -eq "$VUELTAS" ] || return 1
-    ! printf '%s\n' "$lineas" | grep -aq '^memoria: '
+    [ "$(tr -d '\r' < "$COM1_LOG" | grep -acxF "S4 hola" || true)" -eq "$VUELTAS" ] || return 1
+    ! printf '%s\n' "$lineas" | grep -aqE '^(memoria|objetos|consola): '
 }
 
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S4 FALLA|monitor: VM entry|monitor: error|memoria: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
+    tr -d '\r' < "$1" | grep -aE -m1 '^(S4 FALLA|monitor: VM entry|monitor: error|memoria: |objetos: |consola: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
 }
 
 esperar() {
