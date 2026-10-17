@@ -1,7 +1,7 @@
 /*
- * Pruebas en el host de servers/memory/arena.c y flags.c (Spec S5, R3;
- * D-80, D-81): primer hueco, alineación de 64 KB, encuentro de las arenas,
- * solapes, liberación y reutilización, y flags.
+ * Pruebas en el host de lib/os2mem/arena.c y flags.c (Spec S5, R3, trasladadas
+ * por la Spec S8, R4; D-80, D-81): primer hueco, alineación de 64 KB,
+ * encuentro de las arenas, solapes, liberación y reutilización, y flags.
  */
 
 #include <string.h>
@@ -155,7 +155,7 @@ static void tabla_llena(void)
     CHECK_EQ(b, 0x10000 + 5 * 0x10000);
 }
 
-/* memctl.map: dirección dada, alineación, límites y solapes. */
+/* Reserva en dirección dada (objetos de la fachada): alineación, límites y solapes. */
 static void reserva_en_direccion(void)
 {
     uint32_t b = 0;

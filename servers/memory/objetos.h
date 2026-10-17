@@ -1,7 +1,7 @@
 /*
  * Objetos del servidor de memoria (Spec S5, "Frames, caps y tablas"; D-54,
- * D-83): frames del invitado y tablas de la EPT, de la ventana host y de la
- * ventana de carga, creados a demanda desde el pool de Untyped y reutilizados
+ * D-83; enmienda S8): frames de los espacios y tablas de la EPT, de la
+ * ventana host, de los VSpace nativos y de la ventana de carga, creados a demanda desde el pool de Untyped y reutilizados
  * mediante una lista libre por tipo.
  *
  * Todos los objetos miden 4 KB. El objeto k (1 .. OBJ_MAX - 1) ocupa dos
@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "gen_cspace.h"
+#include "os_tipos.h"
 
 /* Disposición de las ranuras desde 4096 (Spec S5). */
 #define RANURAS_MEMORIA (1u << GEN_CNODE_BITS_MEMORY)
@@ -32,23 +33,24 @@ enum obj_tipo {
     OBJ_EPT_PDPT,
     OBJ_EPT_PD,
     OBJ_EPT_PT,
-    OBJ_PD,          /* ventana host y ventana de carga */
+    OBJ_PD,          /* ventana host, VSpace nativo y ventana de carga */
     OBJ_PT,
     OBJ_NTIPOS,
 };
 
 /*
  * Lee el pool de la página de arranque y prepara el mapeo temporal con que se
- * ponen en cero los frames reutilizados. Devuelve 0 o un APIRET.
+ * ponen en cero los frames reutilizados. Devuelve un estado neutro.
  */
-uint32_t obj_init(void);
+enum os_status obj_init(void);
 
 /*
  * Objeto nuevo de tipo t en *k: de la lista libre o creado desde el pool. Un
- * frame se entrega en cero, con sus dos caps y con referencia 1. Devuelve 0 o
- * ERROR_NOT_ENOUGH_MEMORY.
+ * frame se entrega en cero, con sus dos caps y con referencia 1. Devuelve
+ * OS_OK, OS_NO_MEMORY (pool agotado), OS_QUOTA_EXCEEDED (ranuras agotadas)
+ * u OS_INTERNAL.
  */
-uint32_t obj_nuevo(enum obj_tipo t, uint32_t *k);
+enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k);
 
 /*
  * Devuelve el objeto k a la lista libre de su tipo. Un frame pierde antes una
@@ -68,12 +70,12 @@ static inline seL4_CPtr obj_cap_host(uint32_t k)
     return RANURA_OBJETOS + 2 * (seL4_CPtr)k + 1;
 }
 
-/* Contadores de memctl.stats. */
-uint32_t obj_frames_libres(void);
-uint32_t obj_frames_usados(void);
+/* Contadores de vmctl.stats. */
+uint64_t obj_frames_libres(void);
+uint64_t obj_frames_usados(void);
 
 /* Registra en COM2 un error inesperado de seL4 («memoria: ...»). */
 void memoria_error(const char *donde, seL4_Error err);
 
-/* APIRET de un error de seL4: 8 si falta memoria, 87 en otro caso. */
-uint32_t apiret_de(seL4_Error err);
+/* Estado de un error de seL4: OS_NO_MEMORY si falta memoria, OS_INTERNAL en otro caso. */
+enum os_status estado_de(seL4_Error err);

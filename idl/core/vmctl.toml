@@ -1,6 +1,7 @@
 # Control de la memoria de un proceso (Spec S8; D-82, D-84, D-86, D-109,
 # D-131, D-132). Solo la personalidad dueña del proceso. prot y flags como en
-# vm.toml. kind: 1 invitado con EPT, 2 nativo con VSpace.
+# vm.toml. kind: 1 invitado con EPT, 2 nativo con VSpace. space_create de kind
+# 1 sin VT-x: NOT_SUPPORTED. INTERNAL: error de seL4 que no es de memoria.
 
 [service]
 name = "vmctl"
@@ -11,7 +12,7 @@ server = "memory"
 name = "space_create"
 id = 1
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "NO_MEMORY", "QUOTA_EXCEEDED", "NOT_SUPPORTED", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },
   { name = "kind", type = "u32" },
@@ -31,7 +32,7 @@ in = [
 name = "reserve"
 id = 3
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "proc",  type = "procid" },
   { name = "addr",  type = "vaddr" },
@@ -48,7 +49,7 @@ out = [
 name = "commit"
 id = 4
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },
   { name = "addr", type = "vaddr" },
@@ -71,7 +72,7 @@ in = [
 name = "load_map"
 id = 6
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },
   { name = "addr", type = "vaddr" },

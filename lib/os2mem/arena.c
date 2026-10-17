@@ -1,5 +1,5 @@
 /*
- * Arenas del espacio lineal del invitado (Spec S5; D-80). Ver arena.h.
+ * Arenas del espacio lineal del invitado (Spec S5; D-80; Spec S8, D-131). Ver arena.h.
  */
 
 #include "arena.h"

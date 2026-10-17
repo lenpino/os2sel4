@@ -1,5 +1,5 @@
 /*
- * Flags de mem.alloc y memctl.map (Spec S5; D-81). Ver flags.h.
+ * Flags PAG_* (Spec S5; D-81; Spec S8, D-131). Ver flags.h.
  *
  * En la EPT toda página es legible y ejecutable (seL4 16.0.0 fija R y X):
  * PAG_READ y PAG_EXECUTE no cambian el mapeo, y PAG_WRITE lo hace escribible.

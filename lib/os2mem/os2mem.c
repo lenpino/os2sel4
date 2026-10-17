@@ -1,0 +1,84 @@
+/*
+ * DosAllocMem y DosFreeMem en la fachada OS/2 (Spec S8, R4; D-80, D-81,
+ * D-131). Ver os2mem.h.
+ */
+
+#include "flags.h"
+#include "gen_errors.h"
+#include "os2mem.h"
+
+uint32_t os2mem_prot(uint32_t flags)
+{
+    return OS2MEM_PROT_R | OS2MEM_PROT_X | ((flags & PAG_WRITE) ? OS2MEM_PROT_W : 0);
+}
+
+/* APIRET de un estado de vmctl: falta de memoria o de cuota es 8; otro, interno. */
+static uint32_t apiret(enum os_status st)
+{
+    switch (st) {
+    case OS_OK:
+        return 0;
+    case OS_NO_MEMORY:
+    case OS_QUOTA_EXCEEDED:
+        return ERROR_NOT_ENOUGH_MEMORY;
+    default:
+        return OS2MEM_INTERNO;
+    }
+}
+
+/* Reserva y compromete en vmctl la reserva i de la arena; si falla, la quita. */
+static uint32_t materializar(struct arena *a, const struct os2mem_vm *vm, int i)
+{
+    const struct arena_reserva r = a->r[i];
+    uint32_t prot = os2mem_prot(r.flags), st;
+
+    st = apiret(vm->reserve(vm->ctx, r.base, r.size, prot));
+    if (st == 0 && r.committed != 0) {
+        st = apiret(vm->commit(vm->ctx, r.base, r.committed, prot));
+        if (st != 0)
+            vm->release(vm->ctx, r.base);
+    }
+    if (st != 0)
+        arena_quitar(a, i);
+    return st;
+}
+
+uint32_t os2mem_dos_alloc(struct arena *a, const struct os2mem_vm *vm, uint32_t size, uint32_t flags, uint32_t *addr)
+{
+    struct flags_mem f;
+    uint32_t base = 0, st;
+
+    if ((st = flags_alloc(flags, &f)) != 0)
+        return st;
+    st = arena_reservar(a, ARENA_PRIVADA, size, f.compromiso ? size : 0, flags, ARENA_ORIGEN_ALLOC, &base);
+    if (st == 0)
+        st = materializar(a, vm, arena_buscar(a, base));
+    if (st == 0)
+        *addr = base;
+    return st;
+}
+
+uint32_t os2mem_dos_free(struct arena *a, const struct os2mem_vm *vm, uint32_t addr)
+{
+    int i = arena_buscar(a, addr);
+    uint32_t st;
+
+    if (i < 0 || a->r[i].origen != ARENA_ORIGEN_ALLOC)
+        return ERROR_INVALID_ADDRESS;
+    st = apiret(vm->release(vm->ctx, addr));
+    if (st == 0)
+        arena_quitar(a, i);
+    return st == 0 ? 0 : OS2MEM_INTERNO;
+}
+
+uint32_t os2mem_objeto(struct arena *a, const struct os2mem_vm *vm, uint32_t addr, uint32_t size, uint32_t flags)
+{
+    struct flags_mem f;
+    uint32_t st;
+
+    if ((st = flags_map(flags, &f)) != 0)
+        return st;
+    if ((st = arena_reservar_en(a, addr, size, size, flags, ARENA_ORIGEN_MAP)) != 0)
+        return st;
+    return materializar(a, vm, arena_buscar(a, addr));
+}

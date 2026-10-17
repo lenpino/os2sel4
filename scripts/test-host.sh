@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Pruebas en el host de S2 (R8): stubgen y DLL de prueba, pruebas de Python y
 # pruebas en C del código generado; desde S6a, también el parser LX; desde S5,
-# las arenas y flags de memoria, y desde S4, lib/guestmem y el monitor. Desde
+# las arenas y flags de memoria (desde S8, en lib/os2mem/, y las reservas del
+# servidor de memoria), y desde S4, lib/guestmem y el monitor. Desde
 # S8 (R1), las pruebas en C del código generado usan la IDL de ejemplo de
 # test/host/ejemplo/ además de idl/ y api/.
 # Termina con código 0 si todas pasan.
@@ -27,8 +28,11 @@ make -s -C "$ROOT/test/host" run
 echo "== parser LX (test/lx, Spec S6a): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/lx" run
 
-echo "== arenas y flags de memoria (test/memory, Spec S5): ASan, UBSan y autonomía"
+echo "== reservas del servidor de memoria (test/memory, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/memory" run
+
+echo "== política de memoria OS/2 (test/os2mem, Specs S5 y S8): arenas, flags y DosAllocMem con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2mem" run
 
 echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/guestmem" run

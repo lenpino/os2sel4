@@ -1,0 +1,22 @@
+Política de memoria OS/2 de la fachada (Spec S8, R4; D-80, D-81, D-131), en C autónomo y probada en el host (`test/os2mem/`).
+
+- `arena.c`: arenas privada y compartida, primer hueco, 64 KB y tabla de reservas OS/2 del proceso (trasladado desde `servers/memory/`).
+- `flags.c`: validación de `PAG_*` y `OBJ_*` (D-81).
+- `os2mem.c`: `DosAllocMem`, `DosFreeMem` y objetos de la fachada en dirección dada, sobre `vmctl` (las operaciones las aporta quien llama en `struct os2mem_vm`). Un estado de `vmctl` sin traducción devuelve `OS2MEM_INTERNO`.
+
+La usan la personalidad de prueba de S5 (`test/s5/s5test.c`), la de S4 y, en S6b, el servidor OS/2.
+
+## Desviaciones conocidas del MVP
+
+Respecto de `DosAllocMem` y `DosFreeMem` (*Control Program API*, pp.
+162–166; `docs/fuentes.md`), heredadas de S5:
+
+- `PAG_GUARD` se rechaza con 87; en OS/2 marca la primera página como guarda
+  (p. 164).
+- El compromiso es inmediato y no por demanda (p. 165): no hay diferencia
+  observable salvo el consumo de frames.
+- `ERROR_INTERRUPT` (95) no se devuelve hasta D-25.
+- `OBJ_ANY` se acepta y se ignora (D-80); la memoria alta llega después del
+  MVP.
+- La frontera entre las arenas la da su encuentro; no se impone el máximo de
+  448 MB de memoria privada (p. 162).

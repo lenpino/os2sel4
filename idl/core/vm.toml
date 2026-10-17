@@ -1,6 +1,7 @@
 # Memoria propia de un proceso nativo (Spec S8; D-109, D-131). Sin política de
 # ninguna personalidad. prot: bit 0 R, bit 1 W, bit 2 X. flags: bit 0 EXACT,
-# bit 1 COMMIT. Solo procesos nativos, sobre su propio espacio.
+# bit 1 COMMIT. Solo procesos nativos, sobre su propio espacio. INTERNAL:
+# error de seL4 que no es de memoria.
 
 [service]
 name = "vm"
@@ -14,7 +15,7 @@ server = "memory"
 name = "reserve"
 id = 1
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "addr",  type = "vaddr" },
   { name = "size",  type = "size" },
@@ -30,7 +31,7 @@ out = [
 name = "commit"
 id = 2
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "addr", type = "vaddr" },
   { name = "size", type = "size" },

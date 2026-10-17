@@ -10,7 +10,6 @@
 
 #include <sel4/sel4.h>
 
-#include "gen_errors.h"
 #include "objetos.h"
 #include "os2sel4_boot.h"
 
@@ -42,9 +41,9 @@ void memoria_error(const char *donde, seL4_Error err)
     os2sel4_puts("\n");
 }
 
-uint32_t apiret_de(seL4_Error err)
+enum os_status estado_de(seL4_Error err)
 {
-    return err == seL4_NotEnoughMemory ? ERROR_NOT_ENOUGH_MEMORY : ERROR_INVALID_PARAMETER;
+    return err == seL4_NotEnoughMemory ? OS_NO_MEMORY : OS_INTERNAL;
 }
 
 static seL4_Word tipo_sel4(enum obj_tipo t)
@@ -96,7 +95,7 @@ static seL4_Error poner_en_cero(uint32_t k)
     return seL4_X86_Page_Unmap(obj_cap(k));
 }
 
-uint32_t obj_nuevo(enum obj_tipo t, uint32_t *k)
+enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k)
 {
     seL4_Error err;
     uint32_t nuevo;
@@ -105,13 +104,13 @@ uint32_t obj_nuevo(enum obj_tipo t, uint32_t *k)
         nuevo = libres[t];
         if (t == OBJ_FRAME && (err = poner_en_cero(nuevo)) != seL4_NoError) {
             memoria_error("poner en cero", err);
-            return apiret_de(err);
+            return estado_de(err);
         }
         libres[t] = siguiente[nuevo];
         n_libres[t]--;
     } else {
         if (creados == OBJ_MAX)
-            return ERROR_NOT_ENOUGH_MEMORY;
+            return OS_QUOTA_EXCEEDED;   /* ranuras agotadas (límite fijo) */
         nuevo = creados;
         err = crear(t, obj_cap(nuevo));
         if (err == seL4_NoError && t == OBJ_FRAME)
@@ -122,7 +121,7 @@ uint32_t obj_nuevo(enum obj_tipo t, uint32_t *k)
             seL4_CNode_Delete(GEN_SLOT_CNODE, obj_cap(nuevo), seL4_WordBits);
             if (err != seL4_NotEnoughMemory)
                 memoria_error("crear objeto", err);
-            return apiret_de(err);
+            return estado_de(err);
         }
         creados++;
         tipo_de[nuevo] = (uint8_t)t;
@@ -133,7 +132,7 @@ uint32_t obj_nuevo(enum obj_tipo t, uint32_t *k)
         frames_usados++;
     }
     *k = nuevo;
-    return 0;
+    return OS_OK;
 }
 
 void obj_soltar(uint32_t k)
@@ -153,38 +152,39 @@ void obj_soltar(uint32_t k)
     n_libres[t]++;
 }
 
-uint32_t obj_frames_libres(void)
+uint64_t obj_frames_libres(void)
 {
     /* Frames en la lista libre más los que aún se pueden crear (pool y ranuras). */
     uint64_t restantes = pool.bytes / PAGINA - (creados - 1);
     uint64_t ranuras = OBJ_MAX - creados;
 
-    return n_libres[OBJ_FRAME] + (uint32_t)(restantes < ranuras ? restantes : ranuras);
+    return n_libres[OBJ_FRAME] + (restantes < ranuras ? restantes : ranuras);
 }
 
-uint32_t obj_frames_usados(void)
+uint64_t obj_frames_usados(void)
 {
     return frames_usados;
 }
 
-uint32_t obj_init(void)
+enum os_status obj_init(void)
 {
     const struct os2sel4_boot *b = os2sel4_boot();
-    uint32_t pd, pt, st;
+    enum os_status st;
+    uint32_t pd, pt;
     seL4_Error err;
 
     pool.primera = b->pool_first_slot;
     pool.n = (uint32_t)b->pool_count;
     pool.bytes = b->pool_bytes;
     /* Tablas permanentes del mapeo temporal en el VSpace de memoria. */
-    if ((st = obj_nuevo(OBJ_PD, &pd)) != 0 || (st = obj_nuevo(OBJ_PT, &pt)) != 0)
+    if ((st = obj_nuevo(OBJ_PD, &pd)) != OS_OK || (st = obj_nuevo(OBJ_PT, &pt)) != OS_OK)
         return st;
     err = seL4_X86_PageDirectory_Map(obj_cap(pd), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_X86_Default_VMAttributes);
     if (err == seL4_NoError)
         err = seL4_X86_PageTable_Map(obj_cap(pt), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_X86_Default_VMAttributes);
     if (err != seL4_NoError) {
         memoria_error("mapeo temporal", err);
-        return apiret_de(err);
+        return estado_de(err);
     }
-    return 0;
+    return OS_OK;
 }

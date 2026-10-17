@@ -55,6 +55,11 @@ target_link_libraries(os2sel4_uart PUBLIC sel4 sel4_autoconf)
 add_library(os2sel4_guestmem STATIC guestmem/guestmem.c)
 target_include_directories(os2sel4_guestmem PUBLIC guestmem boot ${OS2SEL4_GEN}/include)
 
+# Política de memoria OS/2 de la fachada (Spec S8, R4; D-131): personalidades
+# de prueba y, en S6b, el servidor OS/2.
+add_library(os2sel4_os2mem STATIC os2mem/arena.c os2mem/flags.c os2mem/os2mem.c)
+target_include_directories(os2sel4_os2mem PUBLIC os2mem ${OS2SEL4_GEN}/include)
+
 # Stubs cliente generados.
 file(GLOB OS2SEL4_GEN_CLIENTS ${OS2SEL4_GEN}/client/*.c)
 add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
@@ -109,7 +114,7 @@ function(os2sel4_cpio)
 endfunction()
 
 foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
-        os2sel4_guestmem)
+        os2sel4_guestmem os2sel4_os2mem)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
 endforeach()

@@ -1,7 +1,8 @@
 /*
- * Flags de mem.alloc y memctl.map (Spec S5; D-80, D-81). C autónomo, sin
- * seL4: se prueba en el host. Valores: *Control Program API*, pp. 163–164
- * (DosAllocMem), y Garfinkle para OBJ_ANY (docs/fuentes.md).
+ * Flags PAG_* de DosAllocMem y de los objetos de la fachada (Spec S5; D-80,
+ * D-81; trasladado desde servers/memory/ por la Spec S8, D-131). C autónomo,
+ * sin seL4: se prueba en el host. Valores: *Control Program API*, pp.
+ * 163–164 (DosAllocMem), y Garfinkle para OBJ_ANY (docs/fuentes.md).
  */
 
 #pragma once
@@ -18,16 +19,16 @@
 
 /* Efecto de unas flags válidas. */
 struct flags_mem {
-    int escritura;    /* la EPT permite escribir (PAG_WRITE) */
+    int escritura;    /* el invitado puede escribir (PAG_WRITE) */
     int compromiso;   /* se crean frames al reservar */
 };
 
 /*
- * mem.alloc: al menos uno de PAG_READ, PAG_WRITE o PAG_EXECUTE; PAG_GUARD y
- * todo bit desconocido se rechazan (D-81). Devuelve 0 o
+ * DosAllocMem: al menos uno de PAG_READ, PAG_WRITE o PAG_EXECUTE; PAG_GUARD
+ * y todo bit desconocido se rechazan (D-81). Devuelve 0 o
  * ERROR_INVALID_PARAMETER.
  */
 uint32_t flags_alloc(uint32_t flags, struct flags_mem *f);
 
-/* memctl.map: las mismas reglas, con PAG_COMMIT implícito. */
+/* Objetos de la fachada: las mismas reglas, con PAG_COMMIT implícito. */
 uint32_t flags_map(uint32_t flags, struct flags_mem *f);

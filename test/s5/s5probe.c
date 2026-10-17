@@ -1,16 +1,17 @@
 /*
  * Tarea OS/2 de prueba de la imagen S5 (Spec S5, "Pruebas"; solo en B). No
  * ejecuta seL4_VMEnter: su hilo 1 comprueba la memoria del invitado por la
- * ventana host (D-18), el servicio mem con su badge de hilo OS/2 y, desde la
- * enmienda S4, el mapa de páginas (D-86). Imprime «S5 probe OK» o «S5 probe
+ * ventana host (D-18), DosAllocMem y DosFreeMem por os2mem con su badge de
+ * hilo OS/2 (desde la enmienda S8 los atiende la fachada, s5test, con
+ * lib/os2mem/) y, desde la enmienda S4, el mapa de páginas (D-86). Imprime «S5 probe OK» o «S5 probe
  * FALLA <paso>» en COM2 y lee la dirección 0 de la ventana host (sin mapear),
  * lo que provoca el fallo que espera s5test.
  */
 
 #include "flags.h"
 #include "gen_errors.h"
-#include "gen_mem_client.h"
-#include "gen_memctl_client.h"
+#include "gen_os2mem_client.h"
+#include "gen_vmctl_client.h"
 #include "os2sel4_boot.h"
 #include "s5.h"
 
@@ -53,39 +54,40 @@ static void llenar(uint32_t dir, uint32_t n)
 static int probar(void)
 {
     volatile uint32_t *obj = invitado(S5_OBJ_DIR);
-    uint32_t i, addr = 0, addr2 = 0, addr3 = 0, a = 0, libres, usados, procs;
+    uint32_t i, addr = 0, addr2 = 0, addr3 = 0, a = 0, espacios;
+    uint64_t libres, usados;
 
     /* 1. El patrón que escribió s5test por la ventana de carga. */
     for (i = 0; i < S5_OBJ_SIZE / 4; i++) {
         if (obj[i] != S5_PATRON(i))
             return 1;
     }
-    /* 2. La GDT del hilo, en cero (S4 la escribirá; D-76). */
+    /* 2. La GDT del hilo, reservada por la fachada y en cero (S4 la escribirá; D-76, D-131). */
     if (!en_cero(0xF0000000u + os2sel4_tid() * 0x2000u, 0x2000))
         return 2;
     /* 3. Reserva comprometida: 64 KB alineada, sobre el objeto de map, en cero. */
-    if (gen_mem_alloc(0x11000, RW | PAG_COMMIT, &addr) != 0 || addr % 0x10000 != 0 || addr < 0x20000 ||
+    if (gen_os2mem_alloc(0x11000, RW | PAG_COMMIT, &addr) != 0 || addr % 0x10000 != 0 || addr < 0x20000 ||
         !en_cero(addr, 0x11000))
         return 3;
     llenar(addr, 0x11000);
     /* 4. Sin compromiso: la siguiente reserva de 64 KB (la anterior ocupa 128 KB). */
-    if (gen_mem_alloc(0x10000, RW, &addr2) != 0 || addr2 != addr + 0x20000)
+    if (gen_os2mem_alloc(0x10000, RW, &addr2) != 0 || addr2 != addr + 0x20000)
         return 4;
     /* 5. Tamaño 0, sin acceso y PAG_GUARD (D-81). */
-    if (gen_mem_alloc(0, RW, &a) != ERROR_INVALID_PARAMETER || gen_mem_alloc(0x1000, 0, &a) != ERROR_INVALID_PARAMETER ||
-        gen_mem_alloc(0x1000, PAG_READ | PAG_GUARD, &a) != ERROR_INVALID_PARAMETER)
+    if (gen_os2mem_alloc(0, RW, &a) != ERROR_INVALID_PARAMETER || gen_os2mem_alloc(0x1000, 0, &a) != ERROR_INVALID_PARAMETER ||
+        gen_os2mem_alloc(0x1000, PAG_READ | PAG_GUARD, &a) != ERROR_INVALID_PARAMETER)
         return 5;
     /* 6. free solo de la base de una reserva de alloc. */
-    if (gen_mem_free(addr + 0x1000) != ERROR_INVALID_ADDRESS || gen_mem_free(addr) != 0 ||
-        gen_mem_free(addr) != ERROR_INVALID_ADDRESS || gen_mem_free(S5_OBJ_DIR) != ERROR_INVALID_ADDRESS)
+    if (gen_os2mem_free(addr + 0x1000) != ERROR_INVALID_ADDRESS || gen_os2mem_free(addr) != 0 ||
+        gen_os2mem_free(addr) != ERROR_INVALID_ADDRESS || gen_os2mem_free(S5_OBJ_DIR) != ERROR_INVALID_ADDRESS)
         return 6;
     /* 7. Reutilización: la misma dirección, con un frame en cero. */
-    if (gen_mem_alloc(0x1000, RW | PAG_COMMIT, &addr3) != 0 || addr3 != addr || !en_cero(addr3, 0x1000))
+    if (gen_os2mem_alloc(0x1000, RW | PAG_COMMIT, &addr3) != 0 || addr3 != addr || !en_cero(addr3, 0x1000))
         return 7;
-    /* 8. memctl solo para la personalidad (D-79). */
-    if (gen_memctl_stats(&libres, &usados, &procs) != ERROR_ACCESS_DENIED)
+    /* 8. vmctl solo para la personalidad (D-131). */
+    if (gen_vmctl_stats(&libres, &usados, &espacios) != OS_ACCESS_DENIED)
         return 8;
-    /* 10. Mapa de páginas (D-86, enmienda S4): comprometida y escribible según map y alloc. */
+    /* 10. Mapa de páginas (D-86, enmienda S4): comprometida y escribible según el objeto y alloc. */
     for (i = 0; i < S5_OBJ_SIZE; i += 0x1000) {
         if (mapa(S5_OBJ_DIR + i) != (OS2SEL4_PAGE_COMMITTED | OS2SEL4_PAGE_WRITABLE))
             return 10;

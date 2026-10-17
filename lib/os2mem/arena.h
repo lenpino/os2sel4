@@ -1,6 +1,8 @@
 /*
  * Arenas del espacio lineal del invitado (Spec S5, "Espacio lineal del
- * invitado"; D-16, D-80). C autónomo, sin seL4: se prueba en el host.
+ * invitado"; D-16, D-80; trasladado desde servers/memory/ por la Spec S8,
+ * D-131). Política de la fachada OS/2: lleva la tabla de reservas OS/2 de un
+ * proceso. C autónomo, sin seL4: se prueba en el host.
  *
  * Cada PID tiene una tabla de reservas ordenada por base, con límite fijo.
  * La arena privada crece desde ARENA_BASE hacia arriba y la compartida desde
@@ -26,8 +28,8 @@ enum arena_lado {
 };
 
 enum arena_origen {
-    ARENA_ORIGEN_ALLOC = 1,  /* mem.alloc */
-    ARENA_ORIGEN_MAP = 2,    /* memctl.map */
+    ARENA_ORIGEN_ALLOC = 1,  /* DosAllocMem (os2mem.alloc) */
+    ARENA_ORIGEN_MAP = 2,    /* objetos que reserva la fachada (loader, pila, TIB) */
 };
 
 struct arena_reserva {

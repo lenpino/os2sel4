@@ -1,9 +1,10 @@
-# Servidor de memoria (S5)
+# Servidor de memoria (S5; enmienda S8)
 
-Servidor nativo dueño de todos los frames del invitado (Spec S5; D-16,
-D-18, D-19, D-54, D-75 a D-85). Atiende `mem` (`idl/mem.toml`, id 4) y
-`memctl` (`idl/memctl.toml`, id 7) con un solo hilo. No entra al invitado:
-la EPT se ejercita con el monitor de S4 (hito 3).
+Servidor nativo dueño de todos los frames de los espacios (Spec S5 y S8;
+D-18, D-54, D-75, D-77, D-81 a D-86, D-131, D-132). Atiende `vmctl`
+(`idl/core/vmctl.toml`, id 7) y `vm` (`idl/core/vm.toml`, id 4) con un solo
+hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
+`DosAllocMem`, región de la GDT) está en `lib/os2mem/` y en la fachada.
 
 ![Espacio lineal del invitado y ventanas](../../docs/arquitectura/memoria-invitado-s5.svg)
 
@@ -11,98 +12,92 @@ la EPT se ejercita con el monitor de S4 (hito 3).
 
 | Archivo | Contenido |
 | --- | --- |
-| `arena.c` | Tabla de reservas por PID (128 como máximo), primer hueco, 64 KB y compromiso por páginas (D-80). C autónomo, probado en el host (`test/memory/`). |
-| `flags.c` | Validación de flags de `alloc` y `map` (D-81). C autónomo, probado en el host. |
+| `reservas.c` | Reservas de un espacio: rangos de 64 bits alineados a página, dirección exacta o primer hueco desde una cota con una alineación, 128 por espacio. C autónomo, probado en el host (`test/memory/`). |
 | `objetos.c` | Pool de Untyped (D-54), ranuras, listas libres por tipo, conteo de referencias de frames y puesta en cero (D-83). |
-| `mapeo.c` | EPT, ventana host, ventana de carga y mapa de páginas de cada PID (D-18, D-77, D-82, D-84, D-86). |
-| `memory.c` | Estado por PID, permisos (D-79) y operaciones de `mem` y `memctl`. |
+| `mapeo.c` | Backends: EPT y ventana host (invitado) o VSpace de la tarea (nativo); ventana de carga y mapa de páginas de cada invitado (D-18, D-77, D-82, D-84, D-86). |
+| `memory.c` | Espacios por `procid`, permisos y operaciones de `vm` y `vmctl`. |
 
 ## Servicios
 
-- **Permisos (D-79):** `mem` solo para hilos OS/2 (badge de tipo 1) cuyo PID
-  tiene estado (`proc_create`); el PID sale del badge. `memctl` solo para el
-  servidor con `personality` (badge de servidor con su id y tid 0). Otro
-  llamador recibe `ERROR_ACCESS_DENIED` (5).
-- **`mem.alloc(size, flags) → addr` (D-80, D-81):** reserva `size`
-  redondeado a 64 KB en el primer hueco de la arena privada desde `0x10000`;
-  con `PAG_COMMIT` crea y mapea `size` redondeado a 4 KB. Si no hay hueco,
-  frames, ranuras o regiones, devuelve 8 y deshace lo hecho.
-- **`mem.free(addr)`:** solo la base de una reserva de `alloc` del mismo PID;
-  otra dirección (incluida una reserva de `map`) da `ERROR_INVALID_ADDRESS`
-  (487).
-- **`memctl.proc_create(pid)`:** crea el PDPT de la EPT en la ranura
-  `1024 + pid × 2` y mapea las dos páginas de GDT de los hilos 1 a 15 en
-  `0xF000_0000 + tid × 0x2000`, en solo lectura en la EPT y en lectura y
-  escritura en la ventana host (D-76, D-77). Sin EPT utilizable (en A no hay
-  VT-x), o con estado previo, da 87.
-- **`memctl.map(pid, addr, size, flags)`:** reserva en `addr` (alineada a
-  64 KB, dentro de `[0x10000, 0x2000_0000)` y sin solapes) y compromete
-  `size` redondeado a 4 KB; `PAG_COMMIT` es implícito.
-- **`memctl.load_map(pid, addr, size) → off` y `load_unmap(pid)` (D-82):**
-  rango alineado a página y comprometido dentro de una sola reserva; se mapea
-  en páginas contiguas (primer hueco) de la ventana de carga,
-  `OS2SEL4_LOAD_WINDOW + off` en el VSpace de la personalidad. Sin hueco, 8.
-- **`memctl.proc_destroy(pid)` (D-84):** retira la ventana de carga del PID,
+- **Permisos:** `vmctl` solo para el servidor con `personality` (badge de
+  servidor con su id y tid 0); `vm` solo para procesos nativos, sobre el
+  espacio de su índice de PID (badge). Otro llamador recibe `ACCESS_DENIED`.
+- **Espacios (D-131, D-132):** `vmctl.space_create(proc, kind)` crea el
+  espacio del índice de `proc` y guarda su generación. `kind` 1 (invitado):
+  rango `[0x1000, 0x1_0000_0000)`, PDPT de la EPT en la ranura
+  `1024 + pid × 2` y mapa de páginas; sin VT-x, `NOT_SUPPORTED`. `kind` 2
+  (nativo): rango `[0x50_0000_0000, 0x51_0000_0000)` en la VSpace de la
+  tarea (ranura `1025 + pid × 2`, D-56). Repetido, `ALREADY_EXISTS`; un
+  `procid` sin espacio o de otra generación, `NOT_FOUND`.
+- **`reserve(addr, size, align, prot, flags) → base`:** `prot` bit 0 R, bit 1
+  W, bit 2 X (al menos uno); `flags` bit 0 `EXACT`, bit 1 `COMMIT`. Con
+  `EXACT`, en `addr` (alineada a `align`); si no, primer hueco desde `addr`
+  alineado a `align` (potencia de 2, al menos 4 KB). Fuera del rango del
+  backend, `INVALID_ADDRESS`; ocupado con `EXACT`, `ALREADY_EXISTS`; sin
+  hueco, `NO_MEMORY`; tabla llena, `QUOTA_EXCEEDED`. Con `COMMIT`
+  compromete todo el rango; si falla, deshace la reserva.
+- **`commit(addr, size, prot)`:** compromete las páginas de un rango que cae
+  en una sola reserva (si no, `INVALID_ADDRESS`); las ya comprometidas
+  quedan como están. En la EPT, R y X van siempre (D-81) y W según `prot`;
+  en el nativo, X sin NX se acepta.
+- **`release(addr)`:** solo la base de una reserva del mismo espacio
+  (`INVALID_ADDRESS` si no); desmapea y devuelve sus frames.
+- **`vmctl.load_map(proc, addr, size) → off` y `load_unmap(proc)` (D-82):**
+  solo invitado; rango alineado a página, en una sola reserva y comprometido
+  (`INVALID_ADDRESS` si una página no lo está); se mapea en páginas contiguas
+  (primer hueco) de la ventana de carga, `OS2SEL4_LOAD_WINDOW + off` en el
+  VSpace de la personalidad. Sin hueco, `QUOTA_EXCEEDED`.
+- **`vmctl.space_destroy(proc)` (D-84, D-133):** retira la ventana de carga,
   desmapea frames y tablas (frames primero, luego PT, PD y PDPT), los
-  devuelve a sus listas y borra el estado. Va entre `task.quiesce` y
-  `task.destroy`: después de `task.destroy` el PDPT de la ventana host ya no
-  existe.
-- **`memctl.stats() → free_frames, used_frames, procs`:** frames en la lista
+  devuelve a sus listas y borra el espacio. Va entre `task.quiesce` y
+  `task.destroy`.
+- **`vmctl.stats() → free_frames, used_frames, spaces`:** frames en la lista
   libre más los que aún caben en el pool y en las ranuras; frames entregados;
-  PID con estado.
+  espacios vivos.
+- Un error de seL4 que no es de memoria da `INTERNAL`. El demultiplexor se
+  compila con `GEN_CHECK_STATUS`: un estado no declarado se registra con
+  «memoria: » (D-128).
 
 ## Frames, tablas y ranuras (D-83)
 
 - Todos los objetos miden 4 KB y salen del pool a demanda: frames y tablas de
   la EPT (PDPT, PD, PT), de la ventana host (PD y PT dentro del PDPT que creó
-  la root task) y de la ventana de carga (un PD y sus PT, permanentes). Nunca
-  se destruyen; los devueltos esperan en la lista libre de su tipo.
+  la root task), de la VSpace nativa (PD y PT dentro del PDPT de la tarea) y
+  de la ventana de carga (un PD y sus PT, permanentes). Nunca se destruyen;
+  los devueltos esperan en la lista libre de su tipo.
 - CNode de 2^18 ranuras (`cnode_bits = 18`, Untyped de 2^24 bytes para que
   quepa). Desde la 4096: una ranura por página de la ventana de carga (2^16
-  con `load_window_bits = 28`) y después dos por objeto (cap de la EPT o de la
-  tabla, y copia para la ventana host). Con esos valores caben 96 255 objetos
-  (unos 376 MB); más allá, 8.
+  con `load_window_bits = 28`) y después dos por objeto (cap de la EPT, de la
+  VSpace nativa o de la tabla, y copia para la ventana host). Con esos valores
+  caben 96 255 objetos (unos 376 MB); más allá, `QUOTA_EXCEEDED`.
 - Un frame reutilizado se pone en cero mapeándolo un momento en
   `0x30_0000_0000` del VSpace de memoria; los nuevos ya vienen en cero.
 - Las copias de la ventana de carga se derivan de la cap de la ventana host.
   Al devolver un frame se revoca esa cap, de modo que ninguna copia
   transitoria sobrevive al frame aunque falte `load_unmap`.
-- Conteo de referencias por frame: siempre 1 en el MVP (compartir llega con
-  S6b).
+- Conteo de referencias por frame: siempre 1 hasta los objetos de memoria
+  compartidos (D-114).
+- Límite fijo de 512 regiones de 2 MB en todo el sistema; al agotarse,
+  `QUOTA_EXCEEDED`.
 
 ## Mapa de páginas (D-86, enmienda S4)
 
-- Por PID, 2 bits por página del invitado (bit 0 comprometida, bit 1
-  escribible por el invitado): 256 KB en 64 frames, creados en `proc_create`
-  y devueltos en `proc_destroy`. La página `p` está en el byte `p / 4`, bits
+- Por invitado, 2 bits por página (bit 0 comprometida, bit 1 escribible por
+  el invitado): 256 KB en 64 frames, creados en `space_create` y devueltos
+  en `space_destroy`. La página `p` está en el byte `p / 4`, bits
   `(p % 4) × 2` (`OS2SEL4_PAGE_BITS` en `os2sel4_boot.h`).
 - Cada frame tiene dos caps: una mapeada en lectura y escritura en
   `0x40_0000_0000 + pid × 256 KB` del VSpace de memoria (el PD y las PT de
   ese lado se crean al arrancar, para que el consumo no dependa del PID) y
   otra en solo lectura en `0x11_0000_0000` de la tarea.
-- Se actualiza al mapear y desmapear cada página (`map`, `alloc`, `free`); la
-  GDT figura comprometida y no escribible. `lib/guestmem/` lo consulta en el
-  monitor.
-
-## Desviaciones conocidas del MVP
-
-Respecto de `DosAllocMem` y `DosFreeMem` (*Control Program API*, pp.
-162–166; `docs/fuentes.md`):
-
-- `PAG_GUARD` se rechaza con 87; en OS/2 marca la primera página como guarda
-  (p. 164).
-- El compromiso es inmediato y no por demanda (p. 165): no hay diferencia
-  observable salvo el consumo de frames.
-- `ERROR_INTERRUPT` (95) no se devuelve hasta D-25.
-- `OBJ_ANY` se acepta y se ignora (D-80); la memoria alta llega después del
-  MVP.
-- La frontera entre las arenas la da su encuentro; no se impone el máximo de
-  448 MB de memoria privada (p. 162).
+- Se actualiza al comprometer y liberar cada página; una página comprometida
+  sin W figura comprometida y no escribible. `lib/guestmem/` lo consulta en
+  el monitor.
 
 ## Pruebas
 
-- `test/memory/` (en `scripts/test-host.sh`): arenas y flags con ASan y
-  UBSan, y autonomía de `arena.c` y `flags.c` (`nm -u` vacío).
+- `test/memory/` (en `scripts/test-host.sh`): reservas con ASan y UBSan y
+  autonomía de `reservas.c` (`nm -u` vacío).
 - Imagen S5 (`scripts/build.sh A|B s5`, `scripts/test-s5.sh A [--tcg] | B`):
-  ver `test/s5/`. En B, diez vueltas completas sin fugas tardan unos 4 s en
-  total, incluida la puesta en cero de los frames reutilizados.
+  ver `test/s5/`. En A, la parte nativa; en B, además, la fachada OS/2 de
+  `s5test` con `s5probe`.
