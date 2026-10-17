@@ -1,8 +1,8 @@
 /*
- * Root task de os2sel4 (D-09, D-12). Imprime la línea de humo de S1 (y, en B,
- * corre la sonda VT-x). En la imagen S3 (OS2SEL4_IMAGE_S3) arranca los
- * servidores y los procesos de arranque del CPIO y atiende task y fallos
- * (Spec S3, R5).
+ * os2sel4 root task (D-09, D-12). Prints the S1 smoke line (and, in B, runs
+ * the VT-x probe). In the S3 image (OS2SEL4_IMAGE_S3) it starts the servers
+ * and the boot processes of the CPIO and serves task and faults (Spec S3,
+ * R5).
  */
 
 #include <sel4/sel4.h>
@@ -52,7 +52,7 @@ static uint32_t porcentaje_pool(void)
     return 0;
 }
 
-/* Mapea el CPIO en solo lectura en el servidor con bootfs (D-53). */
+/* Maps the CPIO read-only in the server with bootfs (D-53). */
 static void mapear_bootfs(seL4_BootInfo *bi, struct tarea *t)
 {
     uint64_t off;
@@ -65,7 +65,7 @@ static void mapear_bootfs(seL4_BootInfo *bi, struct tarea *t)
     }
 }
 
-/* Crea, configura y arranca el servidor i; vuelve cuando llama a task.ready. */
+/* Creates, configures and starts server i; returns when it calls task.ready. */
 static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
 {
     const struct gen_boot_server *srv = &gen_boot_servers[i];
@@ -101,7 +101,7 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
     }
     if (srv->bootfs)
         mapear_bootfs(bi, t);
-    /* Ranura 6 de memoria: VSpace de la personalidad (enmienda S5, D-82). */
+    /* Memory slot 6: VSpace of the personality (amendment S5, D-82). */
     if ((srv->pool_percent != 0 || srv->personality) && copiar_vspace_personalidad() != seL4_NoError)
         detener("VSpace de la personalidad en memoria");
     if (hilo_crear(t, 0, srv->priority) != 0 || hilo_arrancar(t, 0) != 0)
@@ -134,7 +134,7 @@ static void arranque_s3(seL4_BootInfo *bi)
     if (tareas_init() != 0)
         detener("sin ranuras");
 
-    /* Endpoint de la root task, y endpoint y notificación de cada servidor. */
+    /* Endpoint of the root task, and endpoint and notification of every server. */
     root_ep = slot_alloc();
     if (root_ep == 0 || ut_retype(seL4_EndpointObject, 0, seL4_EndpointBits, root_ep) != seL4_NoError)
         detener("endpoint de la root task");

@@ -1,4 +1,4 @@
-# Servicio de objetos de ejemplo (Spec S8, R1): query y close con invalidates.
+# Example object service (Spec S8, R1): query and close with invalidates.
 
 [service]
 name = "objects"
@@ -19,7 +19,7 @@ out = [
   { name = "rights", type = "u32" },
 ]
 
-# Tras OK, el cliente borra el índice de su caché (D-123).
+# After OK, the client drops the index from its cache (D-123).
 [[op]]
 name = "close"
 id = 3

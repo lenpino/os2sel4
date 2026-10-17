@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Prueba de integración de la imagen S7 (Spec S7, R6).
+# Integration test of the S7 image (Spec S7, R6).
 #
-# Uso: scripts/test-s7.sh A [--tcg] | B
-#   A        macOS, QEMU de Homebrew (QEMU_X86) con -accel hvf; límite de 60 s.
-#   A --tcg  en el contenedor, sin aceleración; límite de 120 s. Desde macOS
-#            se reejecuta allí automáticamente.
-#   B        macOS, VMware Fusion con el mecanismo de S1; límite de 60 s.
+# Usage: scripts/test-s7.sh A [--tcg] | B
+#   A        macOS, Homebrew QEMU (QEMU_X86) with -accel hvf; 60 s limit.
+#   A --tcg  in the container, without acceleration; 120 s limit. From macOS
+#            it re-runs itself there automatically.
+#   B        macOS, VMware Fusion with the S1 mechanism; 60 s limit.
 #
-# Requiere la imagen de scripts/build.sh <config> s7. Termina con código 0 si
-# serial.log (COM2) contiene, en este orden, «S3 servidor memory listo»,
-# «S3 servidor objects listo» (desde la Spec S8),
-# «S3 servidor console listo», «S3 servidor os2 listo» y «S7 OK <config>», y
-# com1.log (COM1) cumple scripts/com1_lineas.py (líneas completas desde
-# «S7 consola»; sin líneas «S3 »). El recorte corre en el contenedor.
+# Requires the image of scripts/build.sh <config> s7. Exits with code 0 if
+# serial.log (COM2) contains, in this order, «S3 servidor memory listo»,
+# «S3 servidor objects listo» (since Spec S8),
+# «S3 servidor console listo», «S3 servidor os2 listo» and «S7 OK <config>»,
+# and com1.log (COM1) satisfies scripts/com1_lineas.py (complete lines from
+# «S7 consola»; no «S3 » lines). The trimming runs in the container.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -34,7 +34,7 @@ ESPERADO=(
     "S7 OK $CONFIG"
 )
 
-# Verdadero si serial.log contiene las líneas esperadas en orden.
+# True if serial.log contains the expected lines in order.
 en_orden() {
     local log=$1 previa=0 linea n
     for linea in "${ESPERADO[@]}"; do
@@ -44,12 +44,12 @@ en_orden() {
     done
 }
 
-# Línea de fallo que termina la prueba antes del límite.
+# Failure line that ends the test before the limit.
 fallo() {
     tr -d '\r' < "$1" | grep -aE -m1 '^(S3 (FALLA|FALLO SERVIDOR|arranque detenido)|S7 FALLA)|^consola: ' || true
 }
 
-# Recorte de com1.log en el contenedor; ruta relativa a la raíz.
+# Trimming of com1.log in the container; path relative to the root.
 com1_ok() {
     container_run python3 scripts/com1_lineas.py "${1#"$ROOT"/}"
 }
@@ -112,7 +112,7 @@ if [ "$CONFIG" = A ]; then
     exit $?
 fi
 
-# B: VMware Fusion, como scripts/run-fusion.sh.
+# B: VMware Fusion, like scripts/run-fusion.sh.
 in_container && die "la configuración B corre en macOS"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
 [ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"

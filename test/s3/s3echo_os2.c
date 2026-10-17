@@ -1,6 +1,6 @@
 /*
- * Servidor de eco OS/2 (Spec S3, R8): ping y cycle, que recorre el ciclo de
- * vida completo de una tarea con el servicio task de la root task.
+ * OS/2 echo server (Spec S3, R8): ping and cycle, which walks the whole life
+ * cycle of a task with the task service of the root task.
  */
 
 #include <sel4/sel4.h>
@@ -14,12 +14,12 @@
 
 #define PRIO_HIJOS 100
 
-/* Códigos de first_error para comprobaciones que no son un estado neutro. */
-#define E_CAPS 0x1001u        /* task_caps tras create */
-#define E_FALLO 0x1002u       /* fault_info no coincide */
-#define E_SEEN 0x1003u        /* seen no coincide */
-#define E_CAPS_FIN 0x1004u    /* task_caps tras destroy */
-#define E_GENERACION 0x1005u  /* el procid destruido no da NOT_FOUND */
+/* first_error codes for checks that are not a neutral status. */
+#define E_CAPS 0x1001u        /* task_caps after create */
+#define E_FALLO 0x1002u       /* fault_info does not match */
+#define E_SEEN 0x1003u        /* seen does not match */
+#define E_CAPS_FIN 0x1004u    /* task_caps after destroy */
+#define E_GENERACION 0x1005u  /* the destroyed procid does not give NOT_FOUND */
 
 uint32_t echo_os2_ping(const struct gen_caller *caller, uint32_t x, uint32_t *echo, uint32_t *kind, uint32_t *pid,
                        uint32_t *tid)
@@ -40,7 +40,7 @@ static uint64_t libres(void)
     return os_size_v(libre);
 }
 
-/* Espera el aviso de fallo de la root task (bit 0 de la notificación ligada). */
+/* Waits for the fault notice of the root task (bit 0 of the bound notification). */
 static void esperar_fallo(void)
 {
     seL4_Word bits = 0;
@@ -49,7 +49,7 @@ static void esperar_fallo(void)
         seL4_Wait(GEN_SLOT_NOTIFY(0), &bits);
 }
 
-/* Una vuelta del ciclo. Devuelve 0 o el primer error. */
+/* One round of the cycle. Returns 0 or the first error. */
 static uint32_t vuelta(uint32_t kind)
 {
     const char *imagen = kind == GEN_KIND_OS2 ? "s3mon" : "s3child";
@@ -89,7 +89,7 @@ static uint32_t vuelta(uint32_t kind)
     }
     if ((st = gen_task_quiesce(proc)) != OS_OK || (st = gen_task_destroy(proc)) != OS_OK)
         return st;
-    /* El procid destruido deja de valer (D-132). */
+    /* The destroyed procid stops being valid (D-132). */
     if ((st = gen_task_quiesce(proc)) != OS_NOT_FOUND)
         return E_GENERACION;
     if ((st = gen_echo_mem_task_caps(pid, &ept, &vs)) != 0)
@@ -134,7 +134,7 @@ int main(void)
     const struct os2sel4_boot *b = os2sel4_boot();
     const uint8_t *fs = (const uint8_t *)b->bootfs_base;
 
-    /* El bootfs es el CPIO: empieza con la magia de newc. */
+    /* The bootfs is the CPIO: it starts with the newc magic. */
     if (b->bootfs_size < 6 || fs[0] != '0' || fs[1] != '7' || fs[2] != '0' || fs[3] != '7' || fs[4] != '0' ||
         fs[5] != '1')
         os2sel4_puts("S3 FALLA bootfs\n");

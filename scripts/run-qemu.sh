@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Arranca la configuración A en QEMU y espera la línea de humo (Spec S1, R6).
+# Boots configuration A in QEMU and waits for the smoke line (Spec S1, R6).
 #
-# Uso: scripts/run-qemu.sh [--tcg] [--gdb]
-#   (sin opciones)  macOS, QEMU de Homebrew con -accel hvf; límite de 20 s.
-#   --tcg           en el contenedor, sin aceleración; límite de 120 s.
-#                   Desde macOS se reejecuta allí automáticamente.
-#   --gdb           añade -s -S (stub en el puerto 1234) y no aplica límite;
-#                   se conecta con scripts/gdb-A.sh. En macOS usa TCG con el
-#                   mismo QEMU_X86: con hvf, QEMU 9.2.3 no admite el stub.
+# Usage: scripts/run-qemu.sh [--tcg] [--gdb]
+#   (no options)    macOS, Homebrew QEMU with -accel hvf; 20 s limit.
+#   --tcg           in the container, without acceleration; 120 s limit.
+#                   From macOS it re-runs itself there automatically.
+#   --gdb           adds -s -S (stub on port 1234) and applies no limit;
+#                   attach with scripts/gdb-A.sh. On macOS it uses TCG with the
+#                   same QEMU_X86: with hvf, QEMU 9.2.3 does not support the stub.
 #
-# En macOS el QEMU se toma de QEMU_X86 (por omisión,
-# $(brew --prefix qemu)/bin/qemu-system-x86_64). Nunca se usa el del PATH.
-# Termina con código 0 si aparece «S1 OK A» antes del límite.
+# On macOS QEMU is taken from QEMU_X86 (by default,
+# $(brew --prefix qemu)/bin/qemu-system-x86_64). The one in PATH is never used.
+# Exits with code 0 if «S1 OK A» appears before the limit.
 #
-# Puertos serie (Spec S7, D-61): COM1 va a out/A/com1.log y COM2 (kernel y
-# depuración) a out/A/serial.log; con --gdb, COM2 va a la terminal.
+# Serial ports (Spec S7, D-61): COM1 goes to out/A/com1.log and COM2 (kernel
+# and debugging) to out/A/serial.log; with --gdb, COM2 goes to the terminal.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -29,9 +29,9 @@ for arg in "$@"; do
     esac
 done
 
-# CPU para TCG: modelo con nombre y «enforce» para que no cambie en silencio.
-# Con Nehalem el kernel se detiene tras «Mapping kernel window is done»;
-# Haswell-noTSX arranca. TCG no implementa PCID, INVPCID ni tsc-deadline.
+# CPU for TCG: a named model and «enforce» so that it does not change silently.
+# With Nehalem the kernel stops after «Mapping kernel window is done»;
+# Haswell-noTSX boots. TCG implements neither PCID, INVPCID nor tsc-deadline.
 TCG_CPU=(-cpu "Haswell-noTSX,-vme,+pdpe1gb,-pcid,-invpcid,-tsc-deadline,+syscall,+lm,enforce")
 
 if [ "$TCG" = 1 ]; then

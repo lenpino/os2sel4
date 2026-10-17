@@ -1,9 +1,8 @@
 /*
- * Reservas de un espacio de direcciones (Spec S8, R4; D-109, D-131). Rangos
- * de 64 bits alineados a página dentro de [ini, fin), sin política de
- * ninguna personalidad: la dirección exacta o el primer hueco desde una cota,
- * con una alineación. C autónomo, sin seL4: se prueba en el host
- * (test/memory/).
+ * Reservations of an address space (Spec S8, R4; D-109, D-131). 64-bit
+ * page-aligned ranges inside [ini, fin), without any personality policy: the
+ * exact address or the first hole from a lower bound, with an alignment.
+ * Standalone C, without seL4: tested in the host (test/memory/).
  */
 
 #pragma once
@@ -12,42 +11,42 @@
 
 #include "os_tipos.h"
 
-#define RESERVAS_MAX 128           /* por espacio (límite fijo de S5) */
+#define RESERVAS_MAX 128           /* per space (fixed limit of S5) */
 #define RESERVAS_PAGINA 0x1000ull
 
 struct reserva {
     uint64_t base;
-    uint64_t size;   /* múltiplo de RESERVAS_PAGINA */
+    uint64_t size;   /* multiple of RESERVAS_PAGINA */
 };
 
 struct reservas {
-    uint64_t ini, fin;                 /* rango válido del espacio */
+    uint64_t ini, fin;                 /* valid range of the space */
     uint32_t n;
-    struct reserva r[RESERVAS_MAX];    /* ordenadas por base */
+    struct reserva r[RESERVAS_MAX];    /* sorted by base */
 };
 
 void reservas_init(struct reservas *rs, uint64_t ini, uint64_t fin);
 
 /*
- * Reserva size (redondeado a página). Con exacta, en addr; si no, en el
- * primer hueco desde addr alineado a align (potencia de 2, al menos una
- * página); una cota menor que ini se eleva a ini. Deja la base en *base.
- * Devuelve OS_OK, OS_INVALID_ARGUMENT (size 0, align inválida o addr exacta
- * no alineada a align), OS_INVALID_ADDRESS (addr exacta o el rango fuera de
- * [ini, fin), o cota mayor o igual que fin), OS_ALREADY_EXISTS (exacta sobre un
- * rango ocupado), OS_NO_MEMORY (sin hueco) u OS_QUOTA_EXCEEDED (tabla llena).
+ * Reserves size (rounded to a page). With exacta, at addr; otherwise, in the
+ * first hole from addr aligned to align (power of 2, at least one page); a
+ * bound lower than ini is raised to ini. Leaves the base in *base. Returns
+ * OS_OK, OS_INVALID_ARGUMENT (size 0, invalid align or exact addr not aligned
+ * to align), OS_INVALID_ADDRESS (exact addr or the range outside [ini, fin),
+ * or a bound greater than or equal to fin), OS_ALREADY_EXISTS (exact over an
+ * occupied range), OS_NO_MEMORY (no hole) or OS_QUOTA_EXCEEDED (table full).
  */
 enum os_status reservas_reservar(struct reservas *rs, uint64_t addr, uint64_t size, uint64_t align, int exacta,
                                  uint64_t *base);
 
-/* Índice de la reserva con esa base exacta, o -1. */
+/* Index of the reservation with exactly that base, or -1. */
 int reservas_buscar(const struct reservas *rs, uint64_t base);
 
-/* Índice de la reserva que contiene [addr, addr + size), o -1 (size 0: -1). */
+/* Index of the reservation containing [addr, addr + size), or -1 (size 0: -1). */
 int reservas_contiene(const struct reservas *rs, uint64_t addr, uint64_t size);
 
-/* Quita la reserva i. */
+/* Removes reservation i. */
 void reservas_quitar(struct reservas *rs, int i);
 
-/* size redondeado a página, o 0 si no cabe en 64 bits. */
+/* size rounded to a page, or 0 if it does not fit in 64 bits. */
 uint64_t reservas_redondear(uint64_t size);

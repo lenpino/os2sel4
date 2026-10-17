@@ -1,7 +1,7 @@
 /*
- * Segundo objeto de código de la DLL de prueba (Spec S6a, R5): se compila
- * con la clase OTRO_CODE, que wlink pone en un objeto ejecutable propio, de
- * modo que la llamada desde reloc.c es un fixup relativo entre objetos.
+ * Second code object of the test DLL (Spec S6a, R5): compiled with class
+ * OTRO_CODE, which wlink puts in its own executable object, so that the call
+ * from reloc.c is an inter-object relative fixup.
  */
 
 extern int dato_b;

@@ -1,7 +1,7 @@
 /*
- * Pruebas en el host del parser CPIO y del cálculo de segmentos ELF de la
- * root task (Spec S3, R3). La CPIO se arma en la prueba; los ELF inválidos se
- * derivan de uno sintético válido; out/test-host/elf_minimo es un ELF real.
+ * Host tests of the CPIO parser and of the ELF segment computation of the
+ * root task (Spec S3, R3). The CPIO is built in the test; the invalid ELFs
+ * derive from a valid synthetic one; out/test-host/elf_minimo is a real ELF.
  */
 
 #include <stdio.h>
@@ -83,19 +83,19 @@ static void cpio_mal_formado(void)
     size_t pos = 0;
 
     cpio_armar();
-    cpio[1] = 'X';  /* magia */
+    cpio[1] = 'X';  /* magic */
     CHECK_EQ(cpio_next(cpio, cpio_len, &pos, &e), -1);
     cpio_armar();
-    CHECK_EQ(cpio_find(cpio, 50, "memory", 6, &e), -1);  /* truncado en la cabecera */
+    CHECK_EQ(cpio_find(cpio, 50, "memory", 6, &e), -1);  /* truncated in the header */
     cpio_armar();
-    memcpy(cpio + 6 + 8 * 6, "0000FFFF", 8);           /* filesize más allá del final */
+    memcpy(cpio + 6 + 8 * 6, "0000FFFF", 8);           /* filesize beyond the end */
     CHECK_EQ(cpio_find(cpio, cpio_len, "memory", 6, &e), -1);
     cpio_armar();
-    memcpy(cpio + 6 + 8 * 6, "0000000G", 8);           /* dígito no hexadecimal */
+    memcpy(cpio + 6 + 8 * 6, "0000000G", 8);           /* non-hex digit */
     CHECK_EQ(cpio_find(cpio, cpio_len, "memory", 6, &e), -1);
 }
 
-/* --- ELF sintético ------------------------------------------------------------ */
+/* --- Synthetic ELF -------------------------------------------------------------- */
 
 static uint8_t img[0x3000];
 
@@ -107,7 +107,7 @@ static void poner(uint8_t *p, uint64_t v, unsigned n)
         p[i] = (uint8_t)(v >> (8 * i));
 }
 
-/* Programa i: tipo, permisos, desplazamiento, dirección, tamaños. */
+/* Program i: type, permissions, offset, address, sizes. */
 static void phdr(unsigned i, uint32_t tipo, uint32_t flags, uint64_t off, uint64_t vaddr, uint64_t filesz,
                  uint64_t memsz)
 {
@@ -124,8 +124,8 @@ static void phdr(unsigned i, uint32_t tipo, uint32_t flags, uint64_t off, uint64
 }
 
 /*
- * ELF válido: texto (R-X) en 0x401000 con 0x100 bytes, datos (RW-) en
- * 0x402800 con 0x80 bytes en archivo y 0x2000 en memoria, y un PT_NOTE.
+ * Valid ELF: text (R-X) at 0x401000 with 0x100 bytes, data (RW-) at
+ * 0x402800 with 0x80 bytes in the file and 0x2000 in memory, and a PT_NOTE.
  */
 static void elf_armar(void)
 {
@@ -135,14 +135,14 @@ static void elf_armar(void)
     poner(img + 16, 2, 2);         /* ET_EXEC */
     poner(img + 18, 62, 2);        /* EM_X86_64 */
     poner(img + 20, 1, 4);
-    poner(img + 24, 0x401010, 8);  /* entrada */
+    poner(img + 24, 0x401010, 8);  /* entry */
     poner(img + 32, 64, 8);        /* phoff */
     poner(img + 52, 64, 2);
     poner(img + 54, 56, 2);
     poner(img + 56, 3, 2);         /* phnum */
     poner(img + 58, 64, 2);
     phdr(0, 1, ELF_PF_R | ELF_PF_X, 0x1000, 0x401000, 0x100, 0x100);
-    phdr(1, 4, ELF_PF_R, 0x200, 0, 0x20, 0x20);  /* PT_NOTE: no se carga */
+    phdr(1, 4, ELF_PF_R, 0x200, 0, 0x20, 0x20);  /* PT_NOTE: not loaded */
     phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, 0x402800, 0x80, 0x2000);
 }
 
@@ -169,12 +169,12 @@ static void elf_valido(void)
     CHECK_EQ(elf_seg_pages(&info.seg[1]), 3);  /* 0x402800 .. 0x404800 */
     CHECK_EQ(info.frames, 4);
 
-    /* Página 0x402000: 0x80 bytes del archivo en 0x800. */
+    /* Page 0x402000: 0x80 bytes of the file at 0x800. */
     elf_page_fill(&info.seg[1], 0x402000, &f);
     CHECK_EQ(f.dst, 0x800);
     CHECK_EQ(f.src, 0x2800);
     CHECK_EQ(f.n, 0x80);
-    /* Página 0x403000: solo bss. */
+    /* Page 0x403000: bss only. */
     elf_page_fill(&info.seg[1], 0x403000, &f);
     CHECK_EQ(f.n, 0);
 }
@@ -216,29 +216,29 @@ static void elf_invalidos(void)
     poner(img + 54, 32, 2);  /* phentsize */
     CHECK_EQ(planear(&info), ELF_ERR_PHDR);
     elf_armar();
-    poner(img + 56, 300, 2);  /* tabla más allá del final */
+    poner(img + 56, 300, 2);  /* table beyond the end */
     CHECK_EQ(planear(&info), ELF_ERR_PHDR);
     elf_armar();
-    phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, 0x402800, 0x3000, 0x3000);  /* fuera del archivo */
+    phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, 0x402800, 0x3000, 0x3000);  /* outside the file */
     CHECK_EQ(planear(&info), ELF_ERR_SEGMENT);
     elf_armar();
     phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, 0x402800, 0x80, 0x40);  /* filesz > memsz */
     CHECK_EQ(planear(&info), ELF_ERR_SEGMENT);
     elf_armar();
-    phdr(0, 1, ELF_PF_R | ELF_PF_X, 0x1000, 0x3FF000, 0x100, 0x100);  /* debajo de la región */
+    phdr(0, 1, ELF_PF_R | ELF_PF_X, 0x1000, 0x3FF000, 0x100, 0x100);  /* below the region */
     CHECK_EQ(planear(&info), ELF_ERR_REGION);
     elf_armar();
-    phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, REGION_HI - 0x1000, 0x80, 0x2000);  /* cruza el tope */
+    phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, REGION_HI - 0x1000, 0x80, 0x2000);  /* crosses the top */
     CHECK_EQ(planear(&info), ELF_ERR_REGION);
     elf_armar();
-    phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, 0x401800, 0x80, 0x100);  /* comparte página con el texto */
+    phdr(2, 1, ELF_PF_R | ELF_PF_W, 0x2800, 0x401800, 0x80, 0x100);  /* shares a page with the text */
     CHECK_EQ(planear(&info), ELF_ERR_OVERLAP);
     elf_armar();
-    poner(img + 24, 0x402900, 8);  /* entrada en datos */
+    poner(img + 24, 0x402900, 8);  /* entry in data */
     CHECK_EQ(planear(&info), ELF_ERR_ENTRY);
 }
 
-/* --- ELF real ----------------------------------------------------------------- */
+/* --- Real ELF ------------------------------------------------------------------- */
 
 static uint8_t *leer_archivo(const char *ruta, size_t *n)
 {
@@ -278,7 +278,7 @@ static void elf_enlazado(void)
     CHECK(valor >= REGION_LO && valor < REGION_HI);
     CHECK_EQ(elf_symbol(real, n, "os2sel4_thread_entr", &valor), 0);
     CHECK_EQ(elf_symbol(real, n, "no_existe", &valor), 0);
-    /* Con una región que no lo contiene, se rechaza. */
+    /* With a region that does not contain it, it is rejected. */
     CHECK_EQ(elf_plan(real, n, 0x10000000u, REGION_HI, &info), ELF_ERR_REGION);
     free(real);
 }

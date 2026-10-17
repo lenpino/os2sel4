@@ -1,7 +1,7 @@
-# Control de la memoria de un proceso (Spec S8; D-82, D-84, D-86, D-109,
-# D-131, D-132). Solo la personalidad dueña del proceso. prot y flags como en
-# vm.toml. kind: 1 invitado con EPT, 2 nativo con VSpace. space_create de kind
-# 1 sin VT-x: NOT_SUPPORTED. INTERNAL: error de seL4 que no es de memoria.
+# Memory control of a process (Spec S8; D-82, D-84, D-86, D-109, D-131, D-132).
+# Only the personality that owns the process. prot and flags as in vm.toml.
+# kind: 1 guest with EPT, 2 native with VSpace. space_create of kind 1 without
+# VT-x: NOT_SUPPORTED. INTERNAL: seL4 error other than lack of memory.
 
 [service]
 name = "vmctl"
@@ -18,7 +18,7 @@ in = [
   { name = "kind", type = "u32" },
 ]
 
-# Desmapea todo, devuelve frames y tablas y borra el espacio (D-84).
+# Unmaps everything, returns frames and tables and deletes the space (D-84).
 [[op]]
 name = "space_destroy"
 id = 2
@@ -67,7 +67,7 @@ in = [
   { name = "addr", type = "vaddr" },
 ]
 
-# Mapea un rango comprometido en la ventana de carga; devuelve su offset (D-82).
+# Maps a committed range into the load window; returns its offset (D-82).
 [[op]]
 name = "load_map"
 id = 6
@@ -82,7 +82,7 @@ out = [
   { name = "off", type = "size" },
 ]
 
-# Retira de la ventana de carga todos los mapeos del proceso.
+# Removes all the mappings of the process from the load window.
 [[op]]
 name = "load_unmap"
 id = 7
@@ -92,7 +92,7 @@ in = [
   { name = "proc", type = "procid" },
 ]
 
-# Contadores del servidor.
+# Server counters.
 [[op]]
 name = "stats"
 id = 8

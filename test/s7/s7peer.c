@@ -1,7 +1,7 @@
 /*
- * Segundo proceso de la imagen S7 (Spec S7, "Procesos de prueba"): escribe
- * 20 líneas «S7 B » en la consola, concurrentes con las de s7test, y al
- * terminar hace ping a memoria para que s7test lo sepa.
+ * Second process of the S7 image (Spec S7, "Procesos de prueba"): writes 20
+ * «S7 B » lines to the console, concurrent with those of s7test, and at the
+ * end pings memory so that s7test knows.
  */
 
 #include "gen_console_client.h"

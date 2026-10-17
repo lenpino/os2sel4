@@ -1,7 +1,7 @@
 /*
- * Transporte básico sobre IPC de seL4 (Spec S3, R2): cifrado de gen_msg y
- * búferes de segmento por hilo. Ver transport_sel4.h. Lo usan las tareas y la
- * root task; gen_call y gen_send están en call.c.
+ * Basic transport over seL4 IPC (Spec S3, R2): gen_msg encoding and per-thread
+ * segment buffers. See transport_sel4.h. Used by the tasks and the root task;
+ * gen_call and gen_send are in call.c.
  */
 
 #include "transport_sel4.h"
@@ -23,7 +23,7 @@ uint8_t *gen_seg_buf(unsigned i)
     return seg_buf[i < GEN_MSG_SEGS ? i : 0];
 }
 
-/* Bytes del registro de mensaje i (MR10 en adelante) como arreglo de bytes. */
+/* Bytes of message register i (MR10 onwards) as a byte array. */
 static uint8_t *bytes_ipc(void)
 {
     return (uint8_t *)&seL4_GetIPCBuffer()->msg[TRANSPORT_HDR_MRS];

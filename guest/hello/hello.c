@@ -1,6 +1,6 @@
 /*
- * Programa de prueba de S1 (R9, D-39): imprime una línea con printf y
- * retorna 0. Se compila con Open Watcom como LX de 32 bits para OS/2.
+ * S1 test program (R9, D-39): prints a line with printf and returns 0.
+ * Built with Open Watcom as a 32-bit LX for OS/2.
  */
 
 #include <stdio.h>

@@ -1,6 +1,6 @@
 /*
- * ELF estático mínimo para test_cpio_elf (Spec S3, R3): se enlaza sin libc en
- * la dirección por omisión de ld (0x400000), como las tareas de os2sel4.
+ * Minimal static ELF for test_cpio_elf (Spec S3, R3): linked without libc at
+ * the default ld address (0x400000), like the os2sel4 tasks.
  */
 
 volatile unsigned long datos_iniciales = 0x1234;

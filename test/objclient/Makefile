@@ -1,7 +1,7 @@
-# Pruebas en el host de lib/objclient/ (Spec S8, R7): caché de rutas con la
-# llamada enrutada generada (IDL de ejemplo de test/host/ejemplo/) y el
-# transporte falso, con ASan y UBSan; y prueba de autonomía de objclient.c.
-# Uso: make -C test/objclient [OUT=out/test-objclient] run
+# Host tests of lib/objclient/ (Spec S8, R7): route cache with the generated
+# routed call (example IDL of test/host/ejemplo/) and the fake transport, with
+# ASan and UBSan; and the autonomy test of objclient.c.
+# Usage: make -C test/objclient [OUT=out/test-objclient] run
 
 RAIZ := $(abspath ../..)
 OUT ?= $(RAIZ)/out/test-objclient

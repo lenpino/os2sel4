@@ -1,20 +1,20 @@
-# Servicio task de la root task (Spec S3; enmienda S8; D-12, D-56, D-58,
-# D-127, D-128, D-132). Todas las operaciones responden un estado neutro.
+# Root task service task (Spec S3; amendment S8; D-12, D-56, D-58, D-127,
+# D-128, D-132). Every operation replies with a neutral status.
 
 [service]
 name = "task"
 id = 5
 server = "root"
 
-# Marca listo al servidor que llama; solo durante el arranque.
+# Marks the calling server as ready; only during boot.
 [[op]]
 name = "ready"
 id = 1
 reply = true
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT"]
 
-# Crea una tarea (kind 1: OS/2, 2: nativa) con el ELF image del CPIO.
-# INTERNAL: error de seL4 que no es de memoria (decisión 28 de S8).
+# Creates a task (kind 1: OS/2, 2: native) from the ELF image in the CPIO.
+# INTERNAL: seL4 error other than lack of memory (S8 decision 28).
 [[op]]
 name = "create"
 id = 2
@@ -28,7 +28,7 @@ out = [
   { name = "proc", type = "procid" },
 ]
 
-# INTERNAL: error de seL4 que no es de memoria (decisión 28 de S8).
+# INTERNAL: seL4 error other than lack of memory (S8 decision 28).
 [[op]]
 name = "create_thread"
 id = 3
@@ -50,7 +50,7 @@ in = [
   { name = "tid",  type = "u32" },
 ]
 
-# Suspende los TCB y cancela los envíos pendientes con los badges de la tarea.
+# Suspends the TCBs and cancels the pending sends with the task badges.
 [[op]]
 name = "quiesce"
 id = 5
@@ -60,8 +60,8 @@ in = [
   { name = "proc", type = "procid" },
 ]
 
-# Exige quiesce previo; revoca el Untyped propio, libera el PID e incrementa
-# la generación de su índice (D-132).
+# Requires a previous quiesce; revokes the own Untyped, frees the PID and bumps
+# the generation of its index (D-132).
 [[op]]
 name = "destroy"
 id = 6
@@ -71,7 +71,7 @@ in = [
   { name = "proc", type = "procid" },
 ]
 
-# Saca el fallo pendiente más antiguo; sin pendientes, proc = 0.
+# Pops the oldest pending fault; with none pending, proc = 0.
 [[op]]
 name = "fault_info"
 id = 7
@@ -85,7 +85,7 @@ out = [
   { name = "addr", type = "vaddr" },
 ]
 
-# Bytes libres en el Untyped de la root task y tareas vivas.
+# Free bytes in the root task Untyped and live tasks.
 [[op]]
 name = "stats"
 id = 8

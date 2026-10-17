@@ -1,9 +1,9 @@
 /*
- * Pruebas de los demultiplexores y los stubs cliente generados (Spec S2, R5
- * y R7; enmienda S8, R1) con la IDL de test/host/ejemplo/. El transporte
- * falso entrega cada mensaje del stub cliente al demultiplexor de su
- * servicio, con el llamador que daría el badge (D-13). Se compila con
- * GEN_CHECK_STATUS: un estado no declarado cuenta como falla (D-128).
+ * Tests of the generated demultiplexers and client stubs (Spec S2, R5 and R7;
+ * amendment S8, R1) with the IDL of test/host/ejemplo/. The fake transport
+ * hands every message of the client stub to the demultiplexer of its service,
+ * with the caller the badge would give (D-13). Compiled with
+ * GEN_CHECK_STATUS: an undeclared status counts as a failure (D-128).
  */
 
 #include <string.h>
@@ -34,7 +34,7 @@ int prueba_checks;
 
 static const struct gen_caller badge = { GEN_KIND_NATIVE, 7, 3 };
 
-/* --- Estados no declarados (GEN_CHECK_STATUS) --------------------------------- */
+/* --- Undeclared statuses (GEN_CHECK_STATUS) ------------------------------------ */
 
 static int n_no_declarados;
 static uint32_t ultimo_no_declarado;
@@ -45,10 +45,10 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
     ultimo_no_declarado = label << 16 | status;
 }
 
-/* --- Registro de la última operación que llamó un demultiplexor ------------- */
+/* --- Record of the last operation a demultiplexer called -------------------- */
 
 static struct {
-    int n;                      /* llamadas a operaciones */
+    int n;                      /* calls to operations */
     const char *op;
     struct gen_caller caller;
     uint64_t a[8];
@@ -56,8 +56,8 @@ static struct {
     uint32_t len, cap;
 } ult;
 
-static enum os_status estado_forzado;  /* OK salvo que la prueba lo cambie */
-static uint32_t apiret_alloc;           /* APIRET de os2mem.alloc */
+static enum os_status estado_forzado;  /* OK unless the test changes it */
+static uint32_t apiret_alloc;           /* APIRET of os2mem.alloc */
 
 static void registrar(const char *op, const struct gen_caller *c)
 {
@@ -210,7 +210,7 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
     ult.a[0] = size;
     ult.a[1] = flags;
     *addr = 0x00300000u;
-    return apiret_alloc;  /* un APIRET pasa tal cual */
+    return apiret_alloc;  /* an APIRET passes through unchanged */
 }
 
 uint32_t os2sys_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t cps_cap, uint32_t *cps_len,
@@ -226,10 +226,10 @@ uint32_t os2sys_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t
     return 0;
 }
 
-/* --- Transporte en lazo ----------------------------------------------------------- */
+/* --- Loopback transport ------------------------------------------------------------ */
 
 static enum gen_server ultimo_servidor;
-static int ultimo_demux;  /* valor devuelto por el demultiplexor */
+static int ultimo_demux;  /* value returned by the demultiplexer */
 
 static int demux(const struct gen_msg *req, struct gen_msg *rep)
 {
@@ -275,7 +275,7 @@ static void preparar(void)
     fo_instalar(1, GEN_SERVER_CONSOLE, 1);
 }
 
-/* La operación op se llamó una vez en srv, con el llamador del badge. */
+/* Operation op was called once in srv, with the caller of the badge. */
 static void verificar_llamada(const char *op, enum gen_server srv)
 {
     CHECK_EQ(ult.n, 1);
@@ -286,7 +286,7 @@ static void verificar_llamada(const char *op, enum gen_server srv)
     CHECK_EQ(ultimo_servidor, srv);
 }
 
-/* --- Tipos y palabras de 64 bits (D-127) -------------------------------------- */
+/* --- Types and 64-bit words (D-127) ------------------------------------------- */
 
 static void echo_todos_los_tipos(void)
 {
@@ -304,12 +304,12 @@ static void echo_todos_los_tipos(void)
                               os_duration(0xFFFFFFFFFFFFFFFFull), -10, OS_BUSY, &p2, &o2, &u2, &d2, &t2, &l2, &i2),
              OS_OK);
     verificar_llamada("almacen.echo", GEN_SERVER_MEMORY);
-    /* Una palabra de 64 bits por campo, sin pares lo/hi. */
+    /* One 64-bit word per field, without lo/hi pairs. */
     CHECK_EQ(ft_registros[0].msg.nwords, 8);
     CHECK_EQ(ft_registros[0].msg.w[0], 0x8765432100ABCDEFull);
     CHECK_EQ(ft_registros[0].msg.w[2], 0x123456789ABCDEF0ull);
     CHECK_EQ(ft_registros[0].msg.w[3], 0xFFFFFFFFFFFFFFFBull);   /* offset -5 */
-    CHECK_EQ(ft_registros[0].msg.w[6], 0xFFFFFFF6ull);           /* i32 -10 en 32 bits */
+    CHECK_EQ(ft_registros[0].msg.w[6], 0xFFFFFFF6ull);           /* i32 -10 in 32 bits */
     CHECK_EQ(ult.a[0], OS_BUSY);
     CHECK_EQ(os_procid_index(p2), 0xABCDEF);
     CHECK_EQ(os_procid_gen(p2), 0x87654321u);
@@ -333,7 +333,7 @@ static void reserve_vaddr(void)
     CHECK_EQ(ult.a[2], 0x3);
     CHECK_EQ(os_vaddr_v(base), 0x5000000000ull);
 
-    /* Un estado declarado vuelve tal cual al cliente. */
+    /* A declared status goes back to the client unchanged. */
     preparar();
     estado_forzado = OS_ALREADY_EXISTS;
     CHECK_EQ(gen_almacen_reserve(os_vaddr(0), os_size(0x1000), 0, &base), OS_ALREADY_EXISTS);
@@ -350,11 +350,11 @@ static void touch_sin_respuesta(void)
     CHECK_EQ(ultimo_demux, GEN_DEMUX_NO_REPLY);
 }
 
-/* --- Estados (D-128) ------------------------------------------------------------ */
+/* --- Statuses (D-128) ----------------------------------------------------------- */
 
 static void estado_no_declarado(void)
 {
-    /* release declara solo INVALID_ADDRESS: NO_MEMORY es un error de la prueba. */
+    /* release only declares INVALID_ADDRESS: NO_MEMORY is a test error. */
     preparar();
     estado_forzado = OS_NO_MEMORY;
     CHECK_EQ(gen_almacen_release(os_vaddr(0x1000)), OS_NO_MEMORY);
@@ -366,7 +366,7 @@ static void estado_no_declarado(void)
     CHECK_EQ(gen_almacen_release(os_vaddr(0x1000)), OS_INVALID_ADDRESS);
     CHECK_EQ(n_no_declarados, 0);
 
-    /* INTERNAL tampoco está declarado: la operación no debe devolverlo. */
+    /* INTERNAL is not declared either: the operation must not return it. */
     preparar();
     estado_forzado = OS_INTERNAL;
     CHECK_EQ(gen_almacen_release(os_vaddr(0x1000)), OS_INTERNAL);
@@ -379,13 +379,13 @@ static void mensaje_mal_formado_core(void)
 
     preparar();
     memset(&req, 0, sizeof req);
-    req.label = 0x0402;  /* almacen.release espera una palabra */
+    req.label = 0x0402;  /* almacen.release expects one word */
     CHECK_EQ(gen_almacen_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
     CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
     CHECK_EQ(rep.nwords, 1);
     CHECK_EQ(ult.n, 0);
 
-    /* Un u32 con bits altos no es un u32: mal formado. */
+    /* A u32 with high bits is not a u32: malformed. */
     memset(&req, 0, sizeof req);
     req.label = 0x0401;
     req.nwords = 3;
@@ -394,7 +394,7 @@ static void mensaje_mal_formado_core(void)
     CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
     CHECK_EQ(ult.n, 0);
 
-    /* Igual un status mayor que 0x7FFFFFFF. */
+    /* Likewise a status above 0x7FFFFFFF. */
     memset(&req, 0, sizeof req);
     req.label = 0x0403;
     req.nwords = 8;
@@ -403,7 +403,7 @@ static void mensaje_mal_formado_core(void)
     CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
     CHECK_EQ(ult.n, 0);
 
-    /* Etiqueta desconocida: NOT_SUPPORTED. */
+    /* Unknown label: NOT_SUPPORTED. */
     memset(&req, 0, sizeof req);
     req.label = 0x0463;
     CHECK_EQ(gen_almacen_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
@@ -414,7 +414,7 @@ static void mensaje_mal_formado_os2(void)
 {
     struct gen_msg req, rep;
 
-    /* Los servicios de os2/ responden APIRET, como en S2. */
+    /* The os2/ services answer APIRETs, as in S2. */
     preparar();
     memset(&req, 0, sizeof req);
     req.label = 0x0B01;
@@ -427,17 +427,17 @@ static void mensaje_mal_formado_os2(void)
     CHECK_EQ(ult.n, 0);
 }
 
-/* Respuestas mal formadas que debe rechazar el cliente. */
+/* Malformed replies the client must reject. */
 static int modo_roto;
 
 static void responder_roto(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     en_lazo(s, req, rep);
     switch (modo_roto) {
-    case 0: rep->nwords = 0; break;                     /* el transporte no la entregó */
-    case 1: rep->nwords = 1; break;                     /* OK sin salidas */
-    case 2: rep->w[2] = 0x100000000ull; break;          /* u32 con bits altos */
-    case 3: rep->w[0] = 0x80000000ull; break;           /* estado fuera de rango */
+    case 0: rep->nwords = 0; break;                     /* the transport did not deliver it */
+    case 1: rep->nwords = 1; break;                     /* OK without outputs */
+    case 2: rep->w[2] = 0x100000000ull; break;          /* u32 with high bits */
+    case 3: rep->w[0] = 0x80000000ull; break;           /* status out of range */
     }
 }
 
@@ -459,7 +459,7 @@ static void respuesta_mal_formada(void)
     CHECK_EQ(gen_os2mem_alloc(4096, 0, &addr), ERROR_INVALID_PARAMETER);
 }
 
-/* --- Protocolos y enrutamiento (D-123, D-125) ------------------------------------ */
+/* --- Protocols and routing (D-123, D-125) -------------------------------------- */
 
 static void io_enrutado(void)
 {
@@ -470,11 +470,11 @@ static void io_enrutado(void)
     preparar();
     CHECK_EQ(gen_io_write(1, "abc", 3, &escritos), OS_OK);
     verificar_llamada("io.write", GEN_SERVER_CONSOLE);
-    CHECK_EQ(ult.a[0], 0x100000001ull);  /* handle completo de la caché */
+    CHECK_EQ(ult.a[0], 0x100000001ull);  /* full handle from the cache */
     CHECK_EQ(ult.len, 3);
     CHECK_EQ(os_size_v(escritos), 3);
 
-    /* Otro dueño en la caché: el mismo stub llama a disco. */
+    /* Another owner in the cache: the same stub calls disk. */
     preparar();
     fo_instalar(4, GEN_SERVER_DISCO, 9);
     CHECK_EQ(gen_io_seek(4, os_offset(-7), 2, &pos), OS_OK);
@@ -489,7 +489,7 @@ static void io_enrutado(void)
     CHECK_EQ(clase, 2);
     CHECK_EQ(flags, 0x3);
 
-    /* Índice sin entrada: INVALID_HANDLE sin transporte. */
+    /* Index without entry: INVALID_HANDLE without transport. */
     preparar();
     CHECK_EQ(gen_io_flush(7), OS_INVALID_HANDLE);
     CHECK_EQ(ft_n, 0);
@@ -515,7 +515,7 @@ static void objref_con_servidor(void)
     CHECK_EQ(ult.a[1], 0x100000001ull);
     CHECK_EQ(ult.a[2], 1);
     CHECK_EQ(ult.a[3], 0xA);
-    CHECK_EQ(fo_consultas, 0);  /* sin route: no usa la caché */
+    CHECK_EQ(fo_consultas, 0);  /* no route: the cache is not used */
 
     preparar();
     estado_forzado = OS_QUOTA_EXCEEDED;
@@ -555,7 +555,7 @@ static void implementadores(void)
     CHECK_EQ(GEN_IMPLEMENTS_IO & (1u << GEN_SERVER_MEMORY), 0);
 }
 
-/* --- Bytes sin fragmentar (D-62) ----------------------------------------------------- */
+/* --- Unfragmented bytes (D-62) ------------------------------------------------------- */
 
 static void console_440(void)
 {
@@ -577,7 +577,7 @@ static void console_440(void)
     CHECK_EQ(ft_n, 0);
 }
 
-/* --- Servicios de os2/ ----------------------------------------------------------- */
+/* --- os2/ services --------------------------------------------------------------- */
 
 static void os2_servicios(void)
 {
@@ -586,12 +586,12 @@ static void os2_servicios(void)
     preparar();
     CHECK_EQ(gen_os2mem_alloc(4096, 0x13, &addr), 8);
     verificar_llamada("os2mem.alloc", GEN_SERVER_PERS);
-    CHECK_EQ(n_no_declarados, 0);  /* 8 está declarado */
+    CHECK_EQ(n_no_declarados, 0);  /* 8 is declared */
     CHECK_EQ(ult.a[0], 4096);
     CHECK_EQ(ult.a[1], 0x13);
     CHECK_EQ(addr, 0x00300000u);
 
-    /* Un APIRET no declarado es un error de la prueba (enmienda de R1). */
+    /* An undeclared APIRET is a test error (R1 amendment). */
     preparar();
     apiret_alloc = 5;
     CHECK_EQ(gen_os2mem_alloc(4096, 0x13, &addr), 5);

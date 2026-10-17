@@ -1,4 +1,4 @@
-# Protocolo objref de ejemplo (Spec S8, R1): sin route; el cliente indica el servidor.
+# Example objref protocol (Spec S8, R1): no route; the client names the server.
 
 [service]
 name = "objref"

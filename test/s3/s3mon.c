@@ -1,8 +1,7 @@
 /*
- * Tarea OS/2 de prueba, solo en B (Spec S3, R8). Los hilos tienen vCPU, pero
- * no ejecutan seL4_VMEnter. El hilo 2 hace ping a memoria y se bloquea; el
- * hilo 1 hace ping, espera a que memoria haya visto al hilo 2 y escribe en la
- * dirección 0.
+ * OS/2 test task, B only (Spec S3, R8). The threads have a vCPU, but they do
+ * not run seL4_VMEnter. Thread 2 pings memory and blocks; thread 1 pings,
+ * waits until memory has seen thread 2 and writes to address 0.
  */
 
 #include <sel4/sel4.h>

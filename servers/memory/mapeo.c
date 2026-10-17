@@ -1,18 +1,17 @@
 /*
- * Mapeos de los espacios de memoria (Spec S5; D-18, D-81, D-82, D-84;
- * enmienda S4, D-86; enmienda S8, D-131). Ver mapeo.h.
+ * Mappings of the memory spaces (Spec S5; D-18, D-81, D-82, D-84; amendment
+ * S4, D-86; amendment S8, D-131). See mapeo.h.
  *
- * Una región de 2 MB de un espacio tiene una PT de la EPT (solo invitado),
- * una PT de la ventana host o del VSpace nativo y el objeto de cada uno de
- * sus 512 frames. Las regiones se toman de
- * una tabla fija con lista libre. Al desmapear, primero van los frames y
- * después las tablas, de abajo hacia arriba; el kernel limpia cada tabla al
- * desmapearla, de modo que se reutiliza vacía.
+ * A 2 MB region of a space has one EPT PT (guest only), one PT of the host
+ * window or of the native VSpace and the object of each of its 512 frames.
+ * Regions are taken from a fixed table with a free list. When unmapping,
+ * frames go first and then the tables, from the bottom up; the kernel clears
+ * every table when unmapping it, so it is reused empty.
  *
- * El mapa de páginas de cada PID (D-86) son 64 frames que memoria mapea en
- * lectura y escritura en MAPA_MEMORIA + pid × 256 KB de su propio VSpace
- * (tablas permanentes, creadas al arrancar para que el consumo no dependa del
- * PID) y en solo lectura en OS2SEL4_PAGE_MAP de la tarea.
+ * The page map of every PID (D-86) is 64 frames that memory maps read-write
+ * at MAPA_MEMORIA + pid × 256 KB of its own VSpace (permanent tables, created
+ * at startup so that the consumption does not depend on the PID) and
+ * read-only at OS2SEL4_PAGE_MAP of the task.
  */
 
 #include <sel4/sel4.h>
@@ -33,20 +32,20 @@
 
 static struct region {
     uint32_t ept_pt, host_pt;
-    uint32_t n;                   /* frames mapeados */
+    uint32_t n;                   /* mapped frames */
     uint32_t frame[512];
 } regiones[MAX_REGIONES];
 static uint16_t regiones_libres[MAX_REGIONES];
 static uint32_t n_regiones_libres, regiones_usadas;
 
-/* Mapa de páginas en el VSpace de memoria (D-86): un bloque de 256 KB por PID. */
+/* Page map in the memory VSpace (D-86): one 256 KB block per PID. */
 #define MAPA_MEMORIA 0x0000004000000000ull
 static uint32_t mapa_pd;
 static uint32_t mapa_pt[(GEN_MAX_TASKS * OS2SEL4_PAGE_MAP_SIZE + PT_BYTES - 1) / PT_BYTES];
 
 _Static_assert(MAPEO_MAPA_FRAMES * PAGINA == OS2SEL4_PAGE_MAP_SIZE, "mapa de 2 bits por página de 4 GB");
 
-/* Ventana de carga: PID dueño de cada página (0 = libre) y sus tablas. */
+/* Load window: owner PID of every page (0 = free) and its tables. */
 static uint8_t ventana_pid[VENTANA_PAGINAS];
 static uint32_t ventana_pd;
 static uint32_t ventana_pt[(VENTANA_PAGINAS + 511) / 512];
@@ -54,9 +53,9 @@ static uint32_t ventana_pt[(VENTANA_PAGINAS + 511) / 512];
 _Static_assert(GEN_MAX_TASKS <= 256, "ventana_pid guarda el PID en un byte");
 _Static_assert(GEN_LOAD_WINDOW_BITS <= 30, "la ventana de carga cabe en un PD");
 
-/* --- Regiones ------------------------------------------------------------------- */
+/* --- Regions -------------------------------------------------------------------- */
 
-/* Desplazamiento de vaddr desde el comienzo del espacio de m. */
+/* Offset of vaddr from the start of the space of m. */
 static uint64_t desplazamiento(const struct mapeo_proc *m, uint64_t vaddr)
 {
     return m->kind == MAPEO_NATIVO ? vaddr - MAPEO_NATIVO_BASE : vaddr;
@@ -81,9 +80,9 @@ static int region_tomar(uint16_t *indice)
     return 1;
 }
 
-/* --- Tablas ---------------------------------------------------------------------- */
+/* --- Tables ---------------------------------------------------------------------- */
 
-/* Las tablas y frames de la EPT solo existen con VT-x (configuración B). */
+/* EPT tables and frames only exist with VT-x (configuration B). */
 static seL4_Error mapear_tabla(enum obj_tipo t, uint32_t k, seL4_CPtr raiz, seL4_Word dir)
 {
     switch (t) {
@@ -147,8 +146,8 @@ static seL4_Error mapear_frame_ept(uint32_t k, uint32_t pid, uint32_t gpa, int e
 }
 
 /*
- * Garantiza la tabla *k de tipo t mapeada en raiz/dir. Un error de seL4 que
- * no es falta de memoria se registra.
+ * Ensures table *k of type t is mapped in raiz/dir. A seL4 error other than
+ * lack of memory is logged.
  */
 static enum os_status tabla(uint32_t *k, enum obj_tipo t, seL4_CPtr raiz, seL4_Word dir, const char *donde)
 {
@@ -171,14 +170,14 @@ static enum os_status tabla(uint32_t *k, enum obj_tipo t, seL4_CPtr raiz, seL4_W
     return OS_OK;
 }
 
-/* --- Proceso ------------------------------------------------------------------------ */
+/* --- Process ------------------------------------------------------------------------ */
 
 static volatile uint8_t *mapa_de(uint32_t pid)
 {
     return (volatile uint8_t *)(MAPA_MEMORIA + (uint64_t)pid * OS2SEL4_PAGE_MAP_SIZE);
 }
 
-/* Fija los 2 bits de la página de gpa en el mapa del PID (solo invitado). */
+/* Sets the 2 bits of the page of gpa in the PID map (guest only). */
 static void mapa_poner(const struct mapeo_proc *m, uint64_t gpa, uint32_t bits)
 {
     volatile uint8_t *b = &mapa_de(m->pid)[gpa / PAGINA / 4];
@@ -204,7 +203,7 @@ enum os_status mapeo_init(void)
     return OS_OK;
 }
 
-/* Crea los 64 frames del mapa y los mapea en memoria y en la tarea. */
+/* Creates the 64 frames of the map and maps them in memory and in the task. */
 static enum os_status crear_mapa(struct mapeo_proc *m, uint32_t pid)
 {
     uint64_t mem = MAPA_MEMORIA + (uint64_t)pid * OS2SEL4_PAGE_MAP_SIZE;
@@ -226,7 +225,7 @@ static enum os_status crear_mapa(struct mapeo_proc *m, uint32_t pid)
         if (err == seL4_NoError)
             err = seL4_X86_Page_Map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP + i * PAGINA,
                                     seL4_CanRead, HOST_ATTR);
-        m->mapa[i] = k;   /* mapeo_destruir lo devuelve aunque el mapeo haya fallado */
+        m->mapa[i] = k;   /* mapeo_destruir returns it even if the mapping failed */
         if (err != seL4_NoError) {
             memoria_error("mapa de páginas", err);
             return estado_de(err);
@@ -244,13 +243,13 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
     m->pid = pid;
     m->kind = kind;
     if (kind == MAPEO_NATIVO)
-        return OS_OK;   /* las tablas del VSpace se crean al primer uso */
+        return OS_OK;   /* the VSpace tables are created on first use */
 #ifndef CONFIG_VTX
-    return OS_INTERNAL;   /* configuración A: sin EPT (memory.c responde NOT_SUPPORTED antes) */
+    return OS_INTERNAL;   /* configuration A: no EPT (memory.c answers NOT_SUPPORTED earlier) */
 #endif
     if ((st = obj_nuevo(OBJ_EPT_PDPT, &k)) != OS_OK)
         return st;
-    /* Una ranura vacía o que no es una EPT asignada da un error distinto de falta de memoria. */
+    /* An empty slot or one that is not an assigned EPT gives an error other than lack of memory. */
     err = mapear_tabla(OBJ_EPT_PDPT, k, GEN_SLOT_EPT(pid), 0);
     if (err != seL4_NoError) {
         obj_soltar(k);
@@ -261,7 +260,7 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
     return crear_mapa(m, pid);
 }
 
-/* Mapea el frame k en vaddr: EPT y ventana host (invitado) o VSpace de la tarea (nativo). */
+/* Maps frame k at vaddr: EPT and host window (guest) or VSpace of the task (native). */
 static seL4_Error mapear_frame(const struct mapeo_proc *m, uint32_t k, uint64_t vaddr, int escritura)
 {
     seL4_Error err;
@@ -289,7 +288,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
     seL4_Error err;
 
     if (m->kind == MAPEO_NATIVO) {
-        /* PD y PT en el VSpace de la tarea, en la dirección del proceso. */
+        /* PD and PT in the VSpace of the task, at the process address. */
         if ((st = tabla(&m->host_pd[g], OBJ_PD, GEN_SLOT_PROC_VSPACE(pid), vaddr & ~(uint64_t)(PD_BYTES - 1),
                         "PD del VSpace nativo")) != OS_OK)
             return st;
@@ -317,7 +316,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
         return st;
     }
     if (reg->frame[(vaddr / PAGINA) % 512] != 0)
-        return OS_INTERNAL;   /* quien llama nunca mapea dos veces la misma página */
+        return OS_INTERNAL;   /* the caller never maps the same page twice */
     if ((st = obj_nuevo(OBJ_FRAME, &k)) != OS_OK)
         return st;
     err = mapear_frame(m, k, vaddr, escritura);
@@ -339,7 +338,7 @@ uint32_t mapeo_frame(const struct mapeo_proc *m, uint64_t vaddr)
     return reg != NULL ? reg->frame[(vaddr / PAGINA) % 512] : 0;
 }
 
-/* Desmapea y devuelve el frame k; Revoke borra sus copias de la ventana de carga. */
+/* Unmaps and returns frame k; Revoke deletes its copies in the load window. */
 static void soltar_frame(uint32_t k)
 {
     seL4_X86_Page_Unmap(obj_cap(k));
@@ -390,7 +389,7 @@ void mapeo_destruir(struct mapeo_proc *m)
     }
     desmapear_tabla(OBJ_EPT_PDPT, m->ept_pdpt);
     m->ept_pdpt = 0;
-    /* Mapa de páginas: frames (que vuelven a usarse en cero) y tablas de la tarea. */
+    /* Page map: frames (reused zeroed) and tables of the task. */
     for (i = 0; i < MAPEO_MAPA_FRAMES; i++) {
         if (m->mapa[i] != 0)
             soltar_frame(m->mapa[i]);
@@ -401,9 +400,9 @@ void mapeo_destruir(struct mapeo_proc *m)
     m->mapa_pt = m->mapa_pd = 0;
 }
 
-/* --- Ventana de carga --------------------------------------------------------------- */
+/* --- Load window -------------------------------------------------------------------- */
 
-/* Desmapea y borra la copia de la página p de la ventana. */
+/* Unmaps and deletes the copy of page p in the window. */
 static void ventana_soltar(uint32_t p)
 {
     seL4_X86_Page_Unmap(RANURA_VENTANA + p);
@@ -417,7 +416,7 @@ enum os_status ventana_mapear(const struct mapeo_proc *m, uint64_t addr, uint64_
     enum os_status st;
     seL4_Error err;
 
-    /* Primer hueco de n páginas contiguas. */
+    /* First hole of n contiguous pages. */
     for (p = 0; p < VENTANA_PAGINAS && libres < n; p++) {
         if (ventana_pid[p] != 0) {
             libres = 0;

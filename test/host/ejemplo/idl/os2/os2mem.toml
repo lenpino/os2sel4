@@ -1,4 +1,4 @@
-# Fachada de memoria de ejemplo (Spec S8, R1).
+# Example memory facade (Spec S8, R1).
 
 [service]
 name = "os2mem"

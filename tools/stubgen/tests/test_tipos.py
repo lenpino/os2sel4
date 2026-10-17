@@ -1,6 +1,6 @@
-"""Pruebas de R1 (enmienda S8; D-127, D-128): tipos distintos, palabras de 64
-bits, estados y límite de bytes, sobre el código que genera la IDL de ejemplo
-de test/host/ejemplo/. Compila con el `cc` del host (GCC en el contenedor)."""
+"""Tests of R1 (amendment S8; D-127, D-128): distinct types, 64-bit words,
+statuses and the byte limit, on the code generated from the example IDL of
+test/host/ejemplo/. Compiles with the host `cc` (GCC in the container)."""
 
 import os
 import shutil
@@ -33,7 +33,7 @@ class Tipos(unittest.TestCase):
         shutil.rmtree(cls.tmp)
 
     def compilar(self, cuerpo):
-        """Compila `cuerpo` con os_tipos.h y gen_transport.h; devuelve (código, errores)."""
+        """Compiles `cuerpo` with os_tipos.h and gen_transport.h; returns (code, errors)."""
         fuente = Path(self.tmp, "prueba.c")
         fuente.write_text('#include "gen_transport.h"\n\n' + cuerpo + "\n")
         r = subprocess.run([CC, "-std=c11", "-Wall", "-Wextra", "-Werror", "-fsyntax-only",
@@ -47,7 +47,7 @@ class Tipos(unittest.TestCase):
         self.assertEqual(codigo, 0, err)
 
     def test_vaddr_y_size_no_se_mezclan(self):
-        # Un programa que mezcla os_vaddr_t y os_size_t no compila (D-127).
+        # A program mixing os_vaddr_t and os_size_t does not compile (D-127).
         codigo, err = self.compilar(
             "os_size_t f(void)\n{\n    os_vaddr_t a = os_vaddr(0x10000);\n    os_size_t s = a;\n\n    return s;\n}")
         self.assertNotEqual(codigo, 0)
@@ -80,7 +80,7 @@ class Tipos(unittest.TestCase):
         self.assertEqual(codigo, 0, err)
 
     def test_max_de_bytes_sin_fragment(self):
-        # Ningún bytes sin fragment de la IDL de ejemplo supera gen_max_bytes().
+        # No bytes without fragment of the example IDL exceeds gen_max_bytes().
         m = modelo.cargar(EJEMPLO / "idl", EJEMPLO / "api")
         for s in m.servicios:
             for op in s.operaciones:

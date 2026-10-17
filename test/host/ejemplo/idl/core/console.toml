@@ -1,4 +1,4 @@
-# Servicio de consola de ejemplo (Spec S8, R1): bytes sin fragment de 440.
+# Example console service (Spec S8, R1): bytes without fragment, 440.
 
 [service]
 name = "console"

@@ -1,22 +1,21 @@
-# Protocolo io (Spec S8; D-122, D-123, D-125). Lo implementan los servidores
-# dueños (servers.toml, implements); el cliente enruta por h con la caché de
-# rutas.
+# io protocol (Spec S8; D-122, D-123, D-125). Implemented by the owner servers
+# (servers.toml, implements); the client routes by h with the route cache.
 #
-# Orden de validación, para todo dueño (D-119; decisión 48 de S8):
-#   1. Referencia: (índice del PID del badge, índice de h), generación del
-#      proceso y de h. Si no hay referencia válida, INVALID_HANDLE.
-#   2. Operación: si el objeto no admite la operación (seek en un
-#      dispositivo de caracteres), NOT_SUPPORTED, falte o no el derecho.
-#   3. Derecho (WRITE, SEEK o QUERY): si falta, ACCESS_DENIED.
-# Solo después se ejecuta la operación (IO_ERROR si falla el dispositivo).
+# Validation order, for every owner (D-119; S8 decision 48):
+#   1. Reference: (PID index of the badge, index of h), generation of the
+#      process and of h. Without a valid reference, INVALID_HANDLE.
+#   2. Operation: if the object does not support the operation (seek on a
+#      character device), NOT_SUPPORTED, whether or not the right is held.
+#   3. Right (WRITE, SEEK or QUERY): if missing, ACCESS_DENIED.
+# Only then is the operation performed (IO_ERROR if the device fails).
 
 [service]
 name = "io"
 id = 9
 protocol = true
 
-# Derecho WRITE. Sin traducción de bytes (D-63); fragmenta por mensaje (D-134).
-# IO_ERROR: falla del dispositivo (decisión 22).
+# Right WRITE. No byte translation (D-63); fragments per message (D-134).
+# IO_ERROR: device failure (decision 22).
 [[op]]
 name = "write"
 id = 1
@@ -32,7 +31,7 @@ out = [
   { name = "written", type = "size" },
 ]
 
-# Derecho WRITE. IO_ERROR: falla del dispositivo (decisión 22).
+# Right WRITE. IO_ERROR: device failure (decision 22).
 [[op]]
 name = "flush"
 id = 2
@@ -43,7 +42,7 @@ in = [
   { name = "h", type = "handle" },
 ]
 
-# Derecho SEEK. whence: 0 inicio, 1 actual, 2 final.
+# Right SEEK. whence: 0 start, 1 current, 2 end.
 [[op]]
 name = "seek"
 id = 3
@@ -59,8 +58,8 @@ out = [
   { name = "pos", type = "offset" },
 ]
 
-# Derecho QUERY. class: 1 archivo, 2 dispositivo de caracteres, 3 pipe (a
-# propósito distintos de OS/2, D-129). flags: propiedades neutras de D-60.
+# Right QUERY. class: 1 file, 2 character device, 3 pipe (deliberately different
+# from OS/2, D-129). flags: neutral properties of D-60.
 [[op]]
 name = "query"
 id = 4

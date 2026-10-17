@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Módulo LX sintético para las pruebas de S6a (no se distribuye).
+"""Synthetic LX module for the S6a tests (not distributed).
 
-Construye desde cero una DLL LX con los casos que hello.exe y reloc no
-cubren: fixup interno con aditivo y lista de orígenes, entrada absoluta y
-fixup 03h hacia ella, importación por nombre con el bit 7 de LEN activo,
-ordinales de 8 y de 32 bits, módulo de 16 bits, relativos entre objetos,
-fixup que cruza página, bundles 01h, 04h, 00h y 03h con el bit 80h, y
-nombres residentes y no residentes. Todos los valores de formato salen de la
-especificación LX citada en docs/fuentes.md (§2.2, §2.4, §2.5, §2.7, §2.8,
-§2.11 a §2.14).
+Builds from scratch an LX DLL with the cases that hello.exe and reloc do not
+cover: internal fixup with additive and source list, absolute entry and an
+03h fixup towards it, import by name with bit 7 of LEN set, 8- and 32-bit
+ordinals, 16-bit module, inter-object relatives, a fixup crossing a page,
+bundles 01h, 04h, 00h and 03h with bit 80h, and resident and non-resident
+names. Every format value comes from the LX specification cited in
+docs/fuentes.md (§2.2, §2.4, §2.5, §2.7, §2.8, §2.11 to §2.14).
 
-Uso: sintetico.py <salida.dll> <salida.h>. El .h define los offsets de cada
-registro y tabla, para que test_lx.c construya variantes.
+Usage: sintetico.py <output.dll> <output.h>. The .h defines the offsets of
+every record and table, so that test_lx.c builds variants.
 """
 
 import struct
@@ -20,14 +19,14 @@ import sys
 PAGINA = 4096
 H_SIZE = 0xB0
 
-# SRC y FLAGS de los fixups (LX §2.12).
+# SRC and FLAGS of the fixups (LX §2.12).
 S_OFF32, S_REL32, S_LIST = 0x07, 0x08, 0x20
 T_INTERNAL, T_ORDINAL, T_NAME, T_ENTRY = 0x00, 0x01, 0x02, 0x03
 T_ADD, T_OFF32, T_ADD32, T_OBJ16, T_ORD8 = 0x04, 0x10, 0x20, 0x40, 0x80
 
 
 def nombre(n: str, ordinal: int) -> bytes:
-    """Entrada de nombres residentes o no residentes (LX §2.7)."""
+    """Entry of the resident or non-resident names (LX §2.7)."""
     return bytes([len(n)]) + n.encode() + struct.pack("<H", ordinal)
 
 
@@ -36,7 +35,7 @@ def main() -> int:
     mapa = {}
 
     objetos = [
-        # vsize, base, flags (LX §2.4), primera página, páginas
+        # vsize, base, flags (LX §2.4), first page, pages
         (0x2000, 0x10000, 0x2005, 1, 2),
         (0x1000, 0x20000, 0x2003, 3, 1),
     ]
@@ -45,19 +44,19 @@ def main() -> int:
     residentes = nombre("SINTETICO", 0) + nombre("Exportada", 1) + nombre("Absoluta", 2) + b"\0"
     no_residentes = nombre("NoResidente", 6) + nombre("exportada", 7) + b"\0"
 
-    # Tabla de entradas (LX §2.8): un bundle por ordinal.
+    # Entry table (LX §2.8): one bundle per ordinal.
     entradas = b"".join([
-        struct.pack("<BBH", 1, 0x03, 1) + struct.pack("<BI", 0x01, 0x100),        # 1: objeto 1
-        struct.pack("<BBH", 1, 0x03, 0) + struct.pack("<BI", 0x01, 0xCAFE0000),   # 2: absoluta
+        struct.pack("<BBH", 1, 0x03, 1) + struct.pack("<BI", 0x01, 0x100),        # 1: object 1
+        struct.pack("<BBH", 1, 0x03, 0) + struct.pack("<BI", 0x01, 0xCAFE0000),   # 2: absolute
         struct.pack("<BBH", 1, 0x01, 1) + struct.pack("<BH", 0x01, 0x0123),       # 3: 16 bits
-        struct.pack("<BBH", 1, 0x04, 0) + struct.pack("<BHI", 0x01, 1, 77),       # 4: forwarder por ordinal
-        struct.pack("<BB", 1, 0x00),                                              # 5: sin uso
-        struct.pack("<BBH", 1, 0x83, 2) + struct.pack("<BI", 0x00, 0x10),         # 6: 32 bits con 80h
-        struct.pack("<BBH", 1, 0x04, 0) + struct.pack("<BHI", 0x00, 2, 1),        # 7: forwarder por nombre
+        struct.pack("<BBH", 1, 0x04, 0) + struct.pack("<BHI", 0x01, 1, 77),       # 4: forwarder by ordinal
+        struct.pack("<BB", 1, 0x00),                                              # 5: unused
+        struct.pack("<BBH", 1, 0x83, 2) + struct.pack("<BI", 0x00, 0x10),         # 6: 32 bits with 80h
+        struct.pack("<BBH", 1, 0x04, 0) + struct.pack("<BHI", 0x00, 2, 1),        # 7: forwarder by name
         b"\0",
     ])
 
-    # Fixups por página lógica (LX §2.12). Cada registro se anota en el mapa.
+    # Fixups per logical page (LX §2.12). Every record is noted in the map.
     paginas = [[], [], []]
 
     def reg(pagina, clave, datos):
@@ -77,11 +76,10 @@ def main() -> int:
     reg(2, "R_REL_OBJ", struct.pack("<BBHBH", S_REL32, T_INTERNAL, 0x0004, 1, 0x0200))
 
     mod_imp = b"".join(bytes([len(n)]) + n for n in (b"MODA", b"MODB"))
-    proc_imp = b"\0" + bytes([0x80 | 6]) + b"Nombre"  # primera entrada nula; bit 7 activo
+    proc_imp = b"\0" + bytes([0x80 | 6]) + b"Nombre"  # first entry null; bit 7 set
 
-    # Disposición: encabezado, sección del cargador, sección de fixups,
-    # nombres no residentes y páginas de datos. Offsets relativos al
-    # encabezado, que está en 0 (sin MZ).
+    # Layout: header, loader section, fixup section, non-resident names and
+    # data pages. Offsets relative to the header, which is at 0 (no MZ).
     off = H_SIZE
     o_obj = off; off += len(tabla_obj)
     o_pag = off; off += 8 * 3
@@ -110,10 +108,10 @@ def main() -> int:
 
     h = bytearray(H_SIZE)
     h[0:2] = b"LX"
-    struct.pack_into("<HHI", h, 0x08, 0x02, 0x01, 0)        # CPU 386, OS/2, versión
+    struct.pack_into("<HHI", h, 0x08, 0x02, 0x01, 0)        # CPU 386, OS/2, version
     struct.pack_into("<I", h, 0x10, 0x00008000)             # DLL
-    struct.pack_into("<I", h, 0x14, 3)                      # páginas
-    struct.pack_into("<II", h, 0x28, PAGINA, 0)             # tamaño de página, desplazamiento
+    struct.pack_into("<I", h, 0x14, 3)                      # pages
+    struct.pack_into("<II", h, 0x28, PAGINA, 0)             # page size, offset
     struct.pack_into("<II", h, 0x30, tam_fixups, 0)
     struct.pack_into("<II", h, 0x38, loader, 0)
     struct.pack_into("<II", h, 0x40, o_obj, len(objetos))

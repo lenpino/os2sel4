@@ -1,7 +1,7 @@
-# Pruebas en el host del monitor (Spec S4, R3 y R4): GDT, valores del VMCS y
-# clasificación de salidas, con ASan y UBSan, y autonomía de esos módulos.
-# Uso: make -C test/monitor [OUT=out/test-monitor] run
-# Las rutas relativas se toman desde la raíz del repositorio.
+# Host tests of the monitor (Spec S4, R3 and R4): GDT, VMCS values and exit
+# classification, with ASan and UBSan, and autonomy of those modules.
+# Usage: make -C test/monitor [OUT=out/test-monitor] run
+# Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
 OUT ?= $(RAIZ)/out/test-monitor

@@ -1,18 +1,18 @@
 /*
- * Parser de módulos LX (Spec S6a; D-67 a D-74). Ver lx.h. Toda lectura se
- * comprueba contra el búfer antes de hacerse y ninguna suma de offsets
- * desborda (D-72). Los valores de formato son los de la especificación LX de
- * IBM, con la sección citada junto a cada uno (docs/fuentes.md).
+ * LX module parser (Spec S6a; D-67 to D-74). See lx.h. Every read is checked
+ * against the buffer before it happens and no sum of offsets overflows
+ * (D-72). Format values are those of the IBM LX specification, with the
+ * section cited next to each one (docs/fuentes.md).
  */
 
 #include "lx.h"
 
-/* Encabezado DOS (LX §2.1). */
-#define MZ_RELOC_OFF 0x18u   /* word: 40h si hay encabezado nuevo */
+/* DOS header (LX §2.1). */
+#define MZ_RELOC_OFF 0x18u   /* word: 40h if there is a new header */
 #define MZ_RELOC_NEW 0x40u
-#define MZ_LFANEW 0x3Cu      /* dword: offset del encabezado LX */
+#define MZ_LFANEW 0x3Cu      /* dword: offset of the LX header */
 
-/* Encabezado LX (LX §2.2, figura 3-7). */
+/* LX header (LX §2.2, figure 3-7). */
 #define H_BORD 0x02u
 #define H_WORD 0x03u
 #define H_LEVEL 0x04u
@@ -41,7 +41,7 @@
 #define H_DATA_PAGES 0x80u
 #define H_NONRES 0x88u
 #define H_NONRES_LEN 0x8Cu
-#define H_SIZE 0xB0u         /* hasta STACKSIZE (A8h + 8) */
+#define H_SIZE 0xB0u         /* up to STACKSIZE (A8h + 8) */
 
 #define CPU_386 0x02u
 #define CPU_486 0x03u
@@ -49,7 +49,7 @@
 #define MF_NOT_LOADABLE 0x00002000u
 #define MF_TYPE_MASK 0x00038000u
 
-/* Objetos (LX §2.4, figura 3-8) y páginas (LX §2.5, figura 3-9). */
+/* Objects (LX §2.4, figure 3-8) and pages (LX §2.5, figure 3-9). */
 #define OBJ_SIZE 24u
 #define O_VSIZE 0x00u
 #define O_BASE 0x04u
@@ -58,17 +58,17 @@
 #define O_NPAGES 0x10u
 #define PAGE_ENTRY_SIZE 8u
 
-/* Tabla de entradas (LX §2.8). */
+/* Entry table (LX §2.8). */
 #define B_UNUSED 0x00u
 #define B_16 0x01u
 #define B_GATE 0x02u
 #define B_32 0x03u
 #define B_FWD 0x04u
-#define B_PARAM_INFO 0x80u   /* se acepta y se ignora */
+#define B_PARAM_INFO 0x80u   /* accepted and ignored */
 
-/* --- Lectura acotada ------------------------------------------------------- */
+/* --- Bounded reads --------------------------------------------------------- */
 
-/* Verdadero si [off, off + n) cae dentro del búfer. */
+/* True if [off, off + n) lies inside the buffer. */
 static int cabe(const struct lx_module *m, size_t off, size_t n)
 {
     return n <= m->len && off <= m->len - n;
@@ -89,8 +89,8 @@ static uint32_t rd32(const struct lx_module *m, size_t off)
     return rd16(m, off) | rd16(m, off + 2) << 16;
 }
 
-/* Offset relativo al encabezado LX convertido en absoluto, si cae en el
- * búfer. */
+/* Offset relative to the LX header turned absolute, if it lies in the
+ * buffer. */
 static int desde_hdr(const struct lx_module *m, uint32_t rel, size_t *abs)
 {
     if (rel > m->len - m->hdr)
@@ -99,8 +99,8 @@ static int desde_hdr(const struct lx_module *m, uint32_t rel, size_t *abs)
     return LX_OK;
 }
 
-/* Tamaño en bytes de un bundle de la tabla de entradas con n entradas
- * (LX §2.8.1 a §2.8.5), o 0 si el tipo no existe. */
+/* Size in bytes of an entry table bundle with n entries (LX §2.8.1 to
+ * §2.8.5), or 0 if the type does not exist. */
 static size_t tam_bundle(uint32_t tipo, uint32_t n)
 {
     switch (tipo) {
@@ -113,11 +113,11 @@ static size_t tam_bundle(uint32_t tipo, uint32_t n)
     return 0;
 }
 
-/* --- Validación (D-72) ----------------------------------------------------- */
+/* --- Validation (D-72) ----------------------------------------------------- */
 
-/* Tabla de nombres (LX §2.7): LEN DB, cadena, ORDINAL DW; LEN 0 termina. Si
- * fin es 0, la tabla se acota al búfer y debe terminar en LEN 0; si no, puede
- * acabar en fin. Deja en *salida el offset siguiente al final. */
+/* Name table (LX §2.7): LEN DB, string, ORDINAL DW; LEN 0 ends it. If fin is
+ * 0, the table is bounded by the buffer and must end with LEN 0; otherwise it
+ * may end at fin. Leaves in *salida the offset right after the end. */
 static int validar_nombres(const struct lx_module *m, size_t p, size_t fin, size_t *salida)
 {
     size_t limite = fin != 0 ? fin : m->len;
@@ -142,7 +142,7 @@ static int validar_nombres(const struct lx_module *m, size_t p, size_t fin, size
     return LX_OK;
 }
 
-/* Tabla de entradas (LX §2.8): bundles hasta CNT = 0. */
+/* Entry table (LX §2.8): bundles until CNT = 0. */
 static int validar_entradas(const struct lx_module *m, size_t p, size_t *salida)
 {
     for (;;) {
@@ -163,7 +163,7 @@ static int validar_entradas(const struct lx_module *m, size_t p, size_t *salida)
         if (!cabe(m, p, tam))
             return LX_E_TRUNC;
         if (tipo == B_32 && rd16(m, p + 2) > m->nobjs)
-            return LX_E_CORRUPT;  /* objeto 0 = absoluto (LX §2.8.4) */
+            return LX_E_CORRUPT;  /* object 0 = absolute (LX §2.8.4) */
         p += tam;
     }
     *salida = p + 1;
@@ -178,15 +178,15 @@ static int validar_objetos(const struct lx_module *m)
         size_t o = m->obj_tbl + (size_t)i * OBJ_SIZE;
         uint32_t primera = rd32(m, o + O_PAGE_IDX), n = rd32(m, o + O_NPAGES);
 
-        /* Páginas del objeto dentro de la tabla de páginas (LX §2.4). */
+        /* Pages of the object inside the page table (LX §2.4). */
         if (n != 0 && (primera == 0 || primera > m->npages || n > m->npages - primera + 1))
             return LX_E_CORRUPT;
     }
     return LX_OK;
 }
 
-/* Tabla de páginas de fixups (LX §2.11): npages + 1 offsets crecientes en la
- * tabla de registros. */
+/* Fixup page table (LX §2.11): npages + 1 increasing offsets into the record
+ * table. */
 static int validar_fixups(const struct lx_module *m)
 {
     size_t n = (size_t)m->npages + 1;
@@ -206,7 +206,7 @@ static int validar_fixups(const struct lx_module *m)
     return LX_OK;
 }
 
-/* Tablas de importación (LX §2.13 y §2.14). */
+/* Import tables (LX §2.13 and §2.14). */
 static int validar_importaciones(const struct lx_module *m)
 {
     size_t p = m->impmod;
@@ -222,8 +222,8 @@ static int validar_importaciones(const struct lx_module *m)
     return LX_OK;
 }
 
-/* Deja m en cero campo a campo: una copia de estructura podría compilarse
- * como llamada a memset, y lib/lx no llama a la biblioteca de C. */
+/* Zeroes m field by field: a structure copy could compile into a memset
+ * call, and lib/lx does not call the C library. */
 static void limpiar(struct lx_module *m)
 {
     m->img = 0;
@@ -246,7 +246,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
     m->img = img;
     m->len = len;
 
-    /* Encabezado DOS opcional (LX §2.1). */
+    /* Optional DOS header (LX §2.1). */
     if (len >= 2 && m->img[0] == 'M' && m->img[1] == 'Z') {
         if (!cabe(m, 0, MZ_LFANEW + 4))
             return LX_E_TRUNC;
@@ -259,7 +259,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
     if (m->img[m->hdr] != 'L' || m->img[m->hdr + 1] != 'X')
         return LX_E_MAGIC;
 
-    /* Campos fijos (LX §2.2). */
+    /* Fixed fields (LX §2.2). */
     if (rd8(m, m->hdr + H_BORD) != 0 || rd8(m, m->hdr + H_WORD) != 0 ||
         rd32(m, m->hdr + H_LEVEL) != 0)
         return LX_E_UNSUPPORTED;
@@ -287,7 +287,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
     m->data_pages = rd32(m, m->hdr + H_DATA_PAGES);
     m->iter_pages = rd32(m, m->hdr + H_ITER_PAGES);
 
-    /* Objetos y páginas. */
+    /* Objects and pages. */
     if ((e = desde_hdr(m, rd32(m, m->hdr + H_OBJ_TBL), &m->obj_tbl)) != LX_OK)
         return e;
     if (m->nobjs > m->len / OBJ_SIZE || !cabe(m, m->obj_tbl, (size_t)m->nobjs * OBJ_SIZE))
@@ -300,7 +300,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
     if ((e = validar_objetos(m)) != LX_OK)
         return e;
 
-    /* EIP y ESP (solo se exigen en un EXE). */
+    /* EIP and ESP (only required in an EXE). */
     if (tipo == LX_EXE) {
         if (m->eip_obj == 0 || m->eip_obj > m->nobjs || m->esp_obj == 0 || m->esp_obj > m->nobjs)
             return LX_E_CORRUPT;
@@ -318,8 +318,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
             return e;
     }
 
-    /* Procedimientos importados (LX §2.14): hasta el final de la sección de
-     * fixups. */
+    /* Imported procedures (LX §2.14): up to the end of the fixup section. */
     v = rd32(m, m->hdr + H_IMPPROC);
     if (v != 0) {
         uint32_t fixpage = rd32(m, m->hdr + H_FIXPAGE), tam = rd32(m, m->hdr + H_FIXUP_SIZE);
@@ -337,8 +336,8 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
         }
     }
 
-    /* Módulos importados (LX §2.13): acaban donde empieza la tabla de
-     * procedimientos. */
+    /* Imported modules (LX §2.13): they end where the procedure table
+     * starts. */
     nimp = rd32(m, m->hdr + H_NIMPMOD);
     if (nimp != 0) {
         v = rd32(m, m->hdr + H_IMPMOD);
@@ -354,8 +353,8 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
             return e;
     }
 
-    /* Nombres residentes (relativos al encabezado) y no residentes
-     * (relativos al archivo, con longitud) (LX §2.2, §2.7). */
+    /* Resident names (relative to the header) and non-resident ones
+     * (relative to the file, with length) (LX §2.2, §2.7). */
     v = rd32(m, m->hdr + H_RESNAME);
     if (v != 0) {
         if ((e = desde_hdr(m, v, &m->resname)) != LX_OK ||
@@ -373,7 +372,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
             return e;
     }
 
-    /* Entradas (LX §2.8). */
+    /* Entries (LX §2.8). */
     v = rd32(m, m->hdr + H_ENTRY);
     if (v != 0) {
         if ((e = desde_hdr(m, v, &m->entry_tbl)) != LX_OK ||
@@ -383,7 +382,7 @@ int lx_open(struct lx_module *m, const void *img, size_t len)
     return LX_OK;
 }
 
-/* --- Módulo y objetos ------------------------------------------------------ */
+/* --- Module and objects ---------------------------------------------------- */
 
 uint32_t lx_kind(const struct lx_module *m)
 {
@@ -424,9 +423,9 @@ int lx_start(const struct lx_module *m, struct lx_ref *eip, struct lx_ref *esp)
     return LX_OK;
 }
 
-/* --- Páginas (LX §2.4, §2.5, §2.17) --------------------------------------- */
+/* --- Pages (LX §2.4, §2.5, §2.17) ----------------------------------------- */
 
-/* Tipos de página (LX §2.5, FLAGS de la entrada). */
+/* Page types (LX §2.5, FLAGS of the entry). */
 #define P_LEGAL 0x00u
 #define P_ITER 0x01u
 #define P_INVALID 0x02u
@@ -434,7 +433,7 @@ int lx_start(const struct lx_module *m, struct lx_ref *eip, struct lx_ref *esp)
 #define P_UNUSED 0x04u
 #define P_COMPRESSED 0x05u
 
-/* Registro iterado (LX §2.17, figura 3-26). */
+/* Iterated record (LX §2.17, figure 3-26). */
 #define ITER_HDR 4u
 #define ITER_MAX_DATA (LX_PAGE_SIZE / 2)
 
@@ -454,12 +453,12 @@ static void copiar(uint8_t *dst, const uint8_t *src, size_t n)
         dst[i] = src[i];
 }
 
-/* Entrada de la tabla de páginas del objeto para page, o la última del
- * objeto si page está después de sus entradas. *implicita indica el segundo
- * caso; *existe = 0 si el objeto no tiene entradas. */
+/* Entry of the object page table for page, or the last one of the object if
+ * page lies after its entries. *implicita flags the second case; *existe = 0
+ * if the object has no entries. */
 struct pagina {
     uint32_t off, tam, tipo;
-    uint32_t logica;    /* índice en la tabla de páginas */
+    uint32_t logica;    /* index in the page table */
     int implicita;
     int existe;
 };
@@ -487,8 +486,8 @@ static int buscar_pagina(const struct lx_module *m, uint32_t obj, uint32_t page,
     return LX_OK;
 }
 
-/* Inicio de los datos de una página: base + (offset << desplazamiento)
- * (LX §2.5), con tam bytes dentro del búfer. base es relativo al archivo. */
+/* Start of the data of a page: base + (offset << shift) (LX §2.5), with tam
+ * bytes inside the buffer. base is relative to the file. */
 static int datos_pagina(const struct lx_module *m, size_t base, uint32_t off, uint32_t tam, size_t *inicio)
 {
     uint64_t d = (uint64_t)off << m->shift;
@@ -499,7 +498,7 @@ static int datos_pagina(const struct lx_module *m, size_t base, uint32_t off, ui
     return LX_OK;
 }
 
-/* Expande los registros iterados de [p, p + tam) en dst (LX §2.17). */
+/* Expands the iterated records of [p, p + tam) into dst (LX §2.17). */
 static int expandir(const struct lx_module *m, size_t p, uint32_t tam, uint8_t *dst)
 {
     size_t fin = p + tam, pos = 0;
@@ -539,8 +538,8 @@ int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page, uint8_t dst[
         return LX_OK;
     }
     if (p.implicita) {
-        /* Después de las entradas del objeto: en ceros, o inválida si la
-         * última entrada lo es (LX §2.4). */
+        /* After the entries of the object: zero-filled, or invalid if the
+         * last entry is (LX §2.4). */
         if (p.tipo == P_INVALID)
             return LX_E_CORRUPT;
         rellenar(dst, 0);
@@ -573,9 +572,9 @@ int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page, uint8_t dst[
     return LX_E_CORRUPT;
 }
 
-/* --- Entradas (LX §2.8) ---------------------------------------------------- */
+/* --- Entries (LX §2.8) ----------------------------------------------------- */
 
-/* Busca la entrada ordinal recorriendo los bundles ya validados. */
+/* Looks up the ordinal entry walking the already validated bundles. */
 static int buscar_entrada(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e)
 {
     size_t p = m->entry_tbl;
@@ -616,7 +615,7 @@ static int buscar_entrada(const struct lx_module *m, uint32_t ordinal, struct lx
             e->obj = e->off = 0;
             return LX_OK;
         }
-        return LX_E_UNSUPPORTED;  /* 16 bits y call gate (S6a-1) */
+        return LX_E_UNSUPPORTED;  /* 16 bits and call gate (S6a-1) */
     }
     return LX_E_RANGE;
 }
@@ -629,7 +628,7 @@ static int buscar_entrada(const struct lx_module *m, uint32_t ordinal, struct lx
 #define S_REL32 0x08u
 #define S_ALIAS 0x10u
 #define S_LIST 0x20u
-/* FLAGS de destino (LX §2.12). */
+/* Target FLAGS (LX §2.12). */
 #define T_TYPE_MASK 0x03u
 #define T_INTERNAL 0x00u
 #define T_ORDINAL 0x01u
@@ -641,9 +640,9 @@ static int buscar_entrada(const struct lx_module *m, uint32_t ordinal, struct lx
 #define T_ADD32 0x20u
 #define T_OBJ16 0x40u
 #define T_ORD8 0x80u
-#define NAME_LEN_MASK 0x7Fu  /* bit 7 de LEN: Overload bit (LX §2.14) */
+#define NAME_LEN_MASK 0x7Fu  /* bit 7 of LEN: Overload bit (LX §2.14) */
 
-/* Cursor de lectura dentro de los registros de una página. */
+/* Read cursor inside the records of a page. */
 struct cursor {
     const struct lx_module *m;
     size_t p, fin;
@@ -658,8 +657,8 @@ static int leer(struct cursor *c, unsigned bytes, uint32_t *v)
     return LX_OK;
 }
 
-/* Escribe v en el sitio off (con signo, relativo a la página): solo los
- * bytes que caen dentro de dst (LX §2.12, fixups que cruzan páginas). */
+/* Writes v at site off (signed, relative to the page): only the bytes that
+ * fall inside dst (LX §2.12, fixups crossing pages). */
 static int escribir(uint8_t *dst, int32_t off, uint32_t v)
 {
     int i;
@@ -675,7 +674,7 @@ static int escribir(uint8_t *dst, int32_t off, uint32_t v)
     return LX_OK;
 }
 
-/* Nombre de la tabla de procedimientos importados en off (LX §2.14). */
+/* Name of the imported procedure table at off (LX §2.14). */
 static int nombre_importado(const struct lx_module *m, uint32_t off, const char **nombre, size_t *largo)
 {
     size_t p, l;
@@ -691,7 +690,7 @@ static int nombre_importado(const struct lx_module *m, uint32_t off, const char 
     return LX_OK;
 }
 
-/* Valor de destino de un registro (sin el aditivo). */
+/* Target value of a record (without the additive). */
 static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, uint32_t *valor, int *resolve_err)
 {
     const struct lx_module *m = c->m;
@@ -737,7 +736,7 @@ static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, u
             return e;
         if (ent.type != LX_ENTRY_32)
             return LX_E_UNSUPPORTED;  /* forwarder: S6b */
-        /* Objeto 0: valor absoluto (LX §2.8.4). */
+        /* Object 0: absolute value (LX §2.8.4). */
         *valor = ent.obj == 0 ? ent.off : r->bases[ent.obj - 1] + ent.off;
         return LX_OK;
     }
@@ -766,7 +765,7 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
     c.m = m;
     c.p = m->fixrec_tbl + rd32(m, ent);
     c.fin = m->fixrec_tbl + rd32(m, ent + 4);
-    /* Dirección real del inicio de la página, para los relativos. */
+    /* Real address of the start of the page, for the relative ones. */
     base_pagina = r->bases[obj - 1] + (page - 1) * LX_PAGE_SIZE;
 
     while (c.p < c.fin) {
@@ -778,7 +777,7 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
         if ((src & (uint32_t)~(S_TYPE_MASK | S_ALIAS | S_LIST)) != 0)
             return LX_E_CORRUPT;
         if ((src & S_TYPE_MASK) != S_OFF32 && (src & S_TYPE_MASK) != S_REL32)
-            return LX_E_UNSUPPORTED;  /* 16 bits y 16:16/16:32 (D-02) */
+            return LX_E_UNSUPPORTED;  /* 16 bits and 16:16/16:32 (D-02) */
         if ((src & S_ALIAS) != 0 || (flags & T_CHAINED) != 0)
             return LX_E_UNSUPPORTED;
         if (src & S_LIST) {
@@ -806,7 +805,7 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
 
             if (src & S_LIST)
                 off = rd16(m, lista + (size_t)2 * i);
-            /* Con signo de 16 bits (LX §2.12). */
+            /* Signed 16 bits (LX §2.12). */
             sitio = off >= 0x8000u ? (int32_t)off - 0x10000 : (int32_t)off;
             if ((src & S_TYPE_MASK) == S_REL32)
                 v -= base_pagina + (uint32_t)sitio + 4;
@@ -817,15 +816,15 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
     return LX_OK;
 }
 
-/* --- Entradas, nombres e importaciones (LX §2.7, §2.8, §2.13, §2.14) ------- */
+/* --- Entries, names and imports (LX §2.7, §2.8, §2.13, §2.14) ------------- */
 
 int lx_entry(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e)
 {
     return buscar_entrada(m, ordinal, e);
 }
 
-/* Busca name en una tabla de nombres (LX §2.7) ya validada; con saltar, se
- * omite la primera entrada (el nombre del módulo). */
+/* Looks up name in an already validated name table (LX §2.7); with saltar,
+ * the first entry (the module name) is skipped. */
 static int buscar_nombre(const struct lx_module *m, size_t p, size_t fin, int saltar, const char *name, size_t len,
                          uint32_t *ordinal)
 {
@@ -837,7 +836,7 @@ static int buscar_nombre(const struct lx_module *m, size_t p, size_t fin, int sa
         if (!saltar && l == len) {
             for (i = 0; i < l && m->img[p + 1 + i] == (uint8_t)name[i]; i++)
                 ;
-            if (i == l) {  /* byte a byte: distingue mayúsculas (LX §2.7) */
+            if (i == l) {  /* byte by byte: case sensitive (LX §2.7) */
                 *ordinal = rd16(m, p + 1 + l);
                 return LX_OK;
             }
@@ -880,7 +879,7 @@ int lx_import_module(const struct lx_module *m, uint32_t idx, const char **name,
         return LX_E_RANGE;
     for (i = 1; i < idx; i++)
         p += (size_t)1 + rd8(m, p);
-    *len = rd8(m, p);  /* LEN completo (LX §2.13) */
+    *len = rd8(m, p);  /* full LEN (LX §2.13) */
     *name = (const char *)m->img + p + 1;
     return LX_OK;
 }

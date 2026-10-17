@@ -1,5 +1,5 @@
-# Fachada de ejemplo (Spec S8, R1): responde APIRET y declara los que puede
-# devolver (enmienda de R1).
+# Example facade (Spec S8, R1): replies with APIRETs and declares the ones it
+# can return (R1 amendment).
 
 [service]
 name = "os2proc"

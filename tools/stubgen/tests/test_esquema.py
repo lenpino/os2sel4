@@ -1,5 +1,5 @@
-"""Pruebas de R1 (S2), de E2 (enmienda S3) y de R1 (enmienda S8): stubgen
-rechaza cada entrada inválida con `archivo:clave: motivo`."""
+"""Tests of R1 (S2), E2 (amendment S3) and R1 (amendment S8): stubgen rejects
+every invalid input with `file:key: reason`."""
 
 import subprocess
 import sys
@@ -238,10 +238,10 @@ source = "prueba"
 
 
 class Esquema(unittest.TestCase):
-    """Cada prueba parte de entradas válidas y cambia una sola cosa."""
+    """Each test starts from valid inputs and changes a single thing."""
 
     def correr(self, cambios=None, extra=None, args=("--idl", "idl", "--api", "api"), quitar=()):
-        """Escribe las entradas con `cambios` {archivo: (viejo, nuevo)} y ejecuta stubgen."""
+        """Writes the inputs with `cambios` {file: (old, new)} and runs stubgen."""
         archivos = {
             "idl/servers.toml": SERVERS,
             "idl/core/status.toml": STATUS,
@@ -345,7 +345,7 @@ class Esquema(unittest.TestCase):
         )
 
     def test_from_de_otro_tipo(self):
-        # Un ptr de salida de tamaño variable se enlaza con bytes, no con u32.
+        # A variable-size output ptr binds to bytes, not to u32.
         self.rechaza(
             "api/dll.toml:export[10].params[pn].from: «n» es u32 y el parámetro requiere bytes",
             {"api/dll.toml": ('size = 4, from = "n" },\n]\n\n[[export]]\nordinal = 11',
@@ -397,7 +397,7 @@ class Esquema(unittest.TestCase):
 
 
 class EsquemaServidores(unittest.TestCase):
-    """Casos de E2 (enmienda S3 de S2): servers.toml y service.server."""
+    """E2 cases (amendment S3 of S2): servers.toml and service.server."""
 
     correr = Esquema.correr
     rechaza = Esquema.rechaza
@@ -495,7 +495,7 @@ class EsquemaServidores(unittest.TestCase):
             {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 15")},
         )
 
-    # Enmienda S5 (D-82, D-83): cnode_bits, untyped_bits y load_window_bits.
+    # Amendment S5 (D-82, D-83): cnode_bits, untyped_bits and load_window_bits.
 
     def test_cnode_bits_fuera_de_rango(self):
         self.rechaza(
@@ -510,7 +510,7 @@ class EsquemaServidores(unittest.TestCase):
         )
 
     def test_cnode_que_no_cabe_en_el_untyped(self):
-        # 2^18 ranuras de 32 bytes son 8 MB: no caben en el Untyped por omisión (4 MB).
+        # 2^18 slots of 32 bytes are 8 MB: they do not fit in the default Untyped (4 MB).
         self.rechaza(
             "idl/servers.toml:server[memory].cnode_bits: un CNode de 2^18 ranuras no cabe en un Untyped de 2^22 bytes",
             {"idl/servers.toml": ("untyped_pool_percent = 50", "untyped_pool_percent = 50\ncnode_bits = 18")},
@@ -527,7 +527,7 @@ class EsquemaServidores(unittest.TestCase):
         )
 
     def test_servers_por_argumento(self):
-        # --servers apunta a otro archivo; el de idl/ no se usa.
+        # --servers points to another file; the one in idl/ is not used.
         args = ("--idl", "idl", "--api", "api", "--servers", "otro/servers.toml")
         self.assertEqual(
             self.correr(cambios={"idl/servers.toml": ("max_tasks = 64", "max_tasks = 999")},
@@ -539,12 +539,12 @@ class EsquemaServidores(unittest.TestCase):
         args = ("--idl", "idl", "--idl", "idl2", "--api", "api")
         extra = {"idl2/core/eco.toml": '[service]\nname = "eco"\nid = 250\nserver = "memory"\n'}
         self.assertEqual(self.correr(extra=extra, args=args), (0, ""))
-        # Un id repetido entre carpetas se detecta igual que dentro de una.
+        # A repeated id across directories is detected just like within one.
         extra = {"idl2/core/eco.toml": '[service]\nname = "eco"\nid = 2\nserver = "memory"\n'}
         codigo, err = self.correr(extra=extra, args=args)
         self.assertEqual((codigo, err), (1, "idl2/core/eco.toml:service.id: id 2 duplicado (ya en idl/core/otro.toml)"))
 
-    # Enmienda S8 (D-124, D-125): max_handles e implements.
+    # Amendment S8 (D-124, D-125): max_handles and implements.
 
     def test_max_handles_fuera_de_rango(self):
         self.rechaza(
@@ -566,12 +566,12 @@ class EsquemaServidores(unittest.TestCase):
 
 
 class EsquemaS8(unittest.TestCase):
-    """Casos de R1 de la enmienda S8 que deben fallar (D-125, D-126, D-128 a D-130)."""
+    """Cases of R1 of amendment S8 that must fail (D-125, D-126, D-128 to D-130)."""
 
     correr = Esquema.correr
     rechaza = Esquema.rechaza
 
-    # División core/os2 (D-130).
+    # core/os2 split (D-130).
 
     def test_id_1_retirado(self):
         self.rechaza(
@@ -615,7 +615,7 @@ class EsquemaS8(unittest.TestCase):
             extra={"idl/os2/status.toml": STATUS},
         )
 
-    # Estados (D-128).
+    # Statuses (D-128).
 
     def test_sin_status(self):
         self.rechaza("core/status.toml:-: no existe", quitar=("idl/core/status.toml",))
@@ -657,7 +657,7 @@ class EsquemaS8(unittest.TestCase):
             {"idl/core/otro.toml": ("errors = []", 'errors = ["OK"]')},
         )
 
-    # errors en os2/: APIRET de errors.toml (precisión de D-128, enmienda de R1).
+    # errors in os2/: APIRETs of errors.toml (refinement of D-128, R1 amendment).
 
     def test_os2_sin_errors(self):
         self.rechaza(
@@ -687,10 +687,10 @@ class EsquemaS8(unittest.TestCase):
             {"idl/core/otro.toml": ("errors = []", 'errors = ["ERROR_INVALID_HANDLE"]')},
         )
 
-    # Completitud de la traducción (D-128).
+    # Completeness of the translation (D-128).
 
     def test_estado_sin_traduccion(self):
-        # QUOTA_EXCEEDED no tiene traducción por omisión: la API debe declararla.
+        # QUOTA_EXCEEDED has no default translation: the API must declare it.
         self.rechaza(
             "api/dll.toml:export[12].status_map: falta la traducción de «QUOTA_EXCEEDED» (io.write)",
             {"idl/core/io.toml": ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "QUOTA_EXCEEDED"]')},
@@ -704,12 +704,12 @@ class EsquemaS8(unittest.TestCase):
         self.assertEqual(self.correr(cambios), (0, ""))
 
     def test_implicito_sin_traduccion(self):
-        # INVALID_ARGUMENT y NOT_SUPPORTED sin declarar no se traducen: para el
-        # cliente son un error interno (enmienda de R1).
+        # Undeclared INVALID_ARGUMENT and NOT_SUPPORTED are not translated: for
+        # the client they are an internal error (R1 amendment).
         quita = ('[[status_map]]\nstatus = "INVALID_ARGUMENT"\napiret = "ERROR_INVALID_PARAMETER"\nsource = "prueba"\n\n'
                  '[[status_map]]\nstatus = "NOT_SUPPORTED"\napiret = "ERROR_INVALID_FUNCTION"\nsource = "prueba"\n', "")
         self.assertEqual(self.correr({"api/errors.toml": quita}), (0, ""))
-        # Declarado, en cambio, sí exige traducción.
+        # Declared, on the other hand, it does require a translation.
         cambios = {"api/errors.toml": quita,
                    "idl/core/io.toml": ('errors = ["INVALID_HANDLE"]', 'errors = ["INVALID_HANDLE", "NOT_SUPPORTED"]')}
         codigo, err = self.correr(cambios)
@@ -763,7 +763,7 @@ class EsquemaS8(unittest.TestCase):
             {"api/errors.toml": ('apiret = "ERROR_INVALID_HANDLE"\nsource = "prueba"', 'apiret = "ERROR_INVALID_HANDLE"')},
         )
 
-    # Protocolos, implements y route (D-123, D-125).
+    # Protocols, implements and route (D-123, D-125).
 
     def test_protocolo_sin_implementadores(self):
         self.rechaza(
@@ -848,7 +848,7 @@ class EsquemaS8(unittest.TestCase):
             {"idl/core/io.toml": ('route = "h"', 'route = "h"\ninvalidates = "buf"')},
         )
 
-    # Transporte y tipos (D-127).
+    # Transport and types (D-127).
 
     def test_bytes_sin_fragment_mayor_que_gen_max_bytes(self):
         self.rechaza(
@@ -881,7 +881,7 @@ class EsquemaS8(unittest.TestCase):
             {"idl/core/io.toml": ('{ name = "n", type = "size" }', '{ name = "n", type = "u16" }')},
         )
 
-    # Conversiones de ancho (D-129).
+    # Width conversions (D-129).
 
     def test_reduccion_sin_range_error(self):
         self.rechaza(
@@ -897,7 +897,7 @@ class EsquemaS8(unittest.TestCase):
         )
 
     def test_range_error_internal(self):
-        # INTERNAL: la salida fuera de rango contradice el contrato (enmienda de R1).
+        # INTERNAL: the output out of range breaks the contract (R1 amendment).
         cambio = ('range_error = "ERROR_INVALID_PARAMETER"', 'range_error = "INTERNAL"')
         self.assertEqual(self.correr({"api/dll.toml": cambio}), (0, ""))
 
@@ -917,7 +917,7 @@ class EsquemaS8(unittest.TestCase):
         self.rechaza("api/s.toml:export[1].params[v].to: «o» es offset y el parámetro u32 no se convierte a él",
                      extra=extra)
 
-    # Tablas de valores y de bits (D-129).
+    # Value and bit tables (D-129).
 
     def _tabla(self, param):
         extra = {"idl/core/s.toml": '[service]\nname = "s"\nid = 31\nserver = "memory"\n\n[[op]]\nname = "x"\n'
@@ -981,7 +981,7 @@ class EsquemaS8(unittest.TestCase):
                             '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c", values = { tabla = [[0, 1]], else = "ERROR_INVALID_PARAMETER", source = "x" } }')
         self.assertEqual(self.correr(extra=extra), (0, ""))
 
-    # Regla de valor especial (D-129).
+    # Special value rule (D-129).
 
     def test_special_valido(self):
         cambios = {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nspecial = [{ param = "h", value = 0xFFFF, op = "otro.nada" }]')}

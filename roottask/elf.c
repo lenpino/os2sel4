@@ -1,12 +1,12 @@
 /*
- * Validación de ELF64 y cálculo de segmentos (Spec S3, R3; D-53). Estructuras
- * según la especificación System V ABI / ELF-64; se leen campo a campo, sin
- * suponer alineación del archivo.
+ * ELF64 validation and segment computation (Spec S3, R3; D-53). Structures
+ * per the System V ABI / ELF-64 specification; read field by field, without
+ * assuming file alignment.
  */
 
 #include "elf.h"
 
-/* Desplazamientos en la cabecera ELF64. */
+/* Offsets in the ELF64 header. */
 #define EH_CLASS 4
 #define EH_DATA 5
 #define EH_VERSION 6
@@ -21,7 +21,7 @@
 #define EH_SHNUM 60
 #define EH_SIZE 64
 
-/* Desplazamientos en una entrada de la tabla de programa. */
+/* Offsets in a program table entry. */
 #define PH_TYPE 0
 #define PH_FLAGS 4
 #define PH_OFFSET 8
@@ -30,7 +30,7 @@
 #define PH_MEMSZ 40
 #define PH_SIZE 56
 
-/* Desplazamientos en una cabecera de sección y en un símbolo. */
+/* Offsets in a section header and in a symbol. */
 #define SH_TYPE 4
 #define SH_OFFSET 24
 #define SH_SIZE 32

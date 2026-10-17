@@ -1,12 +1,12 @@
-# Pruebas en C del código generado, sin seL4 (Spec S2, R7; enmienda S8, R1).
-# Uso: make -C test/host [GEN=out/gen] [OUT=out/test-host] [ejemplo|real|run]
-#   ejemplo  código generado con la IDL y el mapa de ejemplo/ (no dependen de
-#            idl/ ni de api/): despacho, demultiplexores, stubs y constantes
-#   real     código generado con idl/ y api/ (out/gen/): despacho de DOSCALLS,
-#            constantes, CSpace y tabla de arranque, más el parser CPIO y ELF
-#            de la root task
-#   run      las dos
-# Las rutas relativas se toman desde la raíz del repositorio.
+# C tests of the generated code, without seL4 (Spec S2, R7; amendment S8, R1).
+# Usage: make -C test/host [GEN=out/gen] [OUT=out/test-host] [ejemplo|real|run]
+#   ejemplo  code generated from the example IDL and map in ejemplo/ (they do
+#            not depend on idl/ nor api/): dispatch, demultiplexers, stubs, constants
+#   real     code generated from idl/ and api/ (out/gen/): DOSCALLS dispatch,
+#            constants, CSpace and boot table, plus the CPIO and ELF parser of
+#            the root task
+#   run      both
+# Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
 GEN ?= $(RAIZ)/out/gen
@@ -20,7 +20,7 @@ SELLO_EJEMPLO := $(GEN_EJEMPLO)/.generado
 FUENTES_EJEMPLO := $(shell find ejemplo -name '*.toml') $(wildcard $(RAIZ)/tools/stubgen/*.py)
 
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g -I$(GEN)/include -I.
-# GEN_CHECK_STATUS: un estado no declarado por la operación es una falla (D-128).
+# GEN_CHECK_STATUS: a status the operation does not declare is a failure (D-128).
 CFLAGS_EJEMPLO := -std=c11 -Wall -Wextra -Werror -O1 -g -DGEN_CHECK_STATUS -I. \
 	-I$(GEN_EJEMPLO)/include -I$(GEN_EJEMPLO)/monitor -I$(GEN_EJEMPLO)/loader -I$(GEN_EJEMPLO)/client \
 	-I$(GEN_EJEMPLO)/servers/console -I$(GEN_EJEMPLO)/servers/memory -I$(GEN_EJEMPLO)/servers/objects \
@@ -31,7 +31,7 @@ FALSOS := falso_transporte.c falso_guest.c falso_objclient.c
 .PHONY: all run ejemplo real
 all: ejemplo-bin real-bin
 
-# --- Con la IDL de ejemplo ----------------------------------------------------
+# --- With the example IDL ------------------------------------------------------
 
 $(SELLO_EJEMPLO): $(FUENTES_EJEMPLO)
 	$(PYTHON) $(STUBGEN) --idl ejemplo/idl --api ejemplo/api --out $(GEN_EJEMPLO)
@@ -41,8 +41,8 @@ $(OUT)/test_dispatch: $(SELLO_EJEMPLO) test_dispatch.c $(FALSOS) *.h
 	$(CC) $(CFLAGS_EJEMPLO) -o $@ test_dispatch.c $(FALSOS) \
 		$(GEN_EJEMPLO)/monitor/gen_dispatch.c $(GEN_EJEMPLO)/client/gen_route.c
 
-# El demultiplexor de un protocolo se genera por implementador (D-125): se
-# enlazan los de console; los de disco solo se compilan.
+# The demultiplexer of a protocol is generated per implementer (D-125): the
+# console ones are linked; the disco ones are only compiled.
 $(OUT)/test_demux: $(SELLO_EJEMPLO) test_demux.c $(FALSOS) *.h
 	$(CC) $(CFLAGS_EJEMPLO) -o $@ test_demux.c falso_transporte.c falso_objclient.c \
 		$(GEN_EJEMPLO)/servers/console/*.c $(GEN_EJEMPLO)/servers/memory/*.c \
@@ -64,9 +64,9 @@ ejemplo: ejemplo-bin
 	$(OUT)/test_demux
 	$(OUT)/test_ejemplo
 
-# --- Con idl/ y api/ ------------------------------------------------------------
+# --- With idl/ and api/ ----------------------------------------------------------
 
-# Enmienda S8, R2: despacho del mapa real de DOSCALLS.
+# Amendment S8, R2: dispatch of the real DOSCALLS map.
 $(OUT)/test_doscalls: test_doscalls.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/monitor -o $@ test_doscalls.c $(FALSOS) \
@@ -76,13 +76,13 @@ $(OUT)/test_constantes: test_constantes.c $(GEN)/loader/gen_constants.c *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/loader -o $@ test_constantes.c $(GEN)/loader/gen_constants.c
 
-# Enmienda S3 (E3 a E5): disposición del CSpace y tabla de arranque.
+# Amendment S3 (E3 to E5): CSpace layout and boot table.
 $(OUT)/test_cspace: test_cspace.c $(GEN)/roottask/gen_boot_table.c *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/roottask -o $@ test_cspace.c $(GEN)/roottask/gen_boot_table.c
 
-# Spec S3, R3: parser CPIO y cálculo de segmentos ELF de la root task, más un
-# ELF estático real sin libc enlazado en 0x400000.
+# Spec S3, R3: CPIO parser and ELF segment planning of the root task, plus a
+# real static ELF without libc linked at 0x400000.
 $(OUT)/test_cpio_elf: test_cpio_elf.c $(RAIZ)/roottask/cpio.c $(RAIZ)/roottask/elf.c $(RAIZ)/roottask/*.h *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(RAIZ)/roottask -o $@ test_cpio_elf.c $(RAIZ)/roottask/cpio.c $(RAIZ)/roottask/elf.c

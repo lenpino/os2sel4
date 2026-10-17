@@ -1,10 +1,10 @@
-"""Carga y validación de las entradas de stubgen (Spec S2, R1; enmiendas S3 y S8).
+"""Loading and validation of the stubgen inputs (Spec S2, R1; amendments S3 and S8).
 
-Lee los servidores (`idl/servers.toml`, D-57), la IDL dividida en `core/` y
-`os2/` (D-130), los estados neutros (`core/status.toml`, D-128), el mapa de la
-API OS/2 (`api/<dll>.toml`) y los errores con su traducción por omisión
-(`api/errors.toml`). Ante la primera entrada inválida lanza `ErrorEsquema` con
-el mensaje `archivo:clave: motivo`.
+Reads the servers (`idl/servers.toml`, D-57), the IDL split into `core/` and
+`os2/` (D-130), the neutral statuses (`core/status.toml`, D-128), the OS/2 API
+map (`api/<dll>.toml`) and the errors with their default translation
+(`api/errors.toml`). On the first invalid input it raises `ErrorEsquema` with
+the message `file:key: reason`.
 """
 
 import re
@@ -12,17 +12,17 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# Tipos de llamador (D-55, enmienda S3 E3): nombre en servers.toml y valor de
-# GEN_KIND_*. El tipo 4 (fallo) no es un cliente válido.
+# Caller kinds (D-55, amendment S3 E3): name in servers.toml and value of
+# GEN_KIND_*. Kind 4 (fault) is not a valid client.
 CLIENTES = {"os2": 1, "native": 2, "server": 3}
 SERVIDOR_ROOT = "root"
-SERVIDOR_PERSONALIDAD = "personality"  # nombre simbólico de idl/os2/ (D-130)
+SERVIDOR_PERSONALIDAD = "personality"  # symbolic name of idl/os2/ (D-130)
 ARCHIVO_SERVIDORES = "servers.toml"
 ARCHIVO_ESTADOS = "status.toml"
 CAPAS = ("core", "os2")
 
-# Tipos de la IDL (D-127). Los semánticos se generan como estructuras de un
-# campo; `offset` es el único con signo.
+# IDL types (D-127). The semantic ones are generated as one-field structures;
+# `offset` is the only signed one.
 TIPOS_SEMANTICOS = ("vaddr", "size", "offset", "objid", "handle", "procid", "instant", "duration")
 TIPOS_IDL = ("u32", "i32", "u64", *TIPOS_SEMANTICOS, "status", "bytes")
 TIPOS_64 = ("u64", *TIPOS_SEMANTICOS)
@@ -31,26 +31,26 @@ DIRECCIONES = ("in", "out", "inout")
 CLASES = ("remote", "local", "const")
 ACCIONES = ("error", "exception")
 
-# Errores que emite el código generado (sección "Validación generada").
+# Errors emitted by the generated code (section "Validación generada").
 ERRORES_USADOS = ("ERROR_INVALID_FUNCTION", "ERROR_INVALID_PARAMETER", "ERROR_INVALID_ADDRESS")
 
-# Estados que usa el código generado (D-128): respuesta mal formada, etiqueta
-# desconocida, error interno y handle inválido de la caché de rutas (D-123).
+# Statuses used by the generated code (D-128): malformed reply, unknown label,
+# internal error and invalid handle of the route cache (D-123).
 ESTADOS_USADOS = ("OK", "INVALID_ARGUMENT", "NOT_SUPPORTED", "INTERNAL", "INVALID_HANDLE")
-# Valor de range_error y de else de una tabla de salida que no se traduce a
-# APIRET: el despacho llama a gen_internal_error (enmienda de R1).
+# Value of range_error and of else of an output table that is not translated
+# to an APIRET: the dispatch calls gen_internal_error (R1 amendment).
 INTERNO = "INTERNAL"
 
-# Límites del mensaje de transporte (D-52, D-127): palabras de 64 bits y segmentos.
+# Limits of the transport message (D-52, D-127): 64-bit words and segments.
 MAX_PALABRAS = 8
 MAX_SEGMENTOS = 2
-# Bytes por segmento con el transporte de seL4 (S3, R2): 120 registros de
-# mensaje (seL4_MsgMaxLength) menos 10 de cabecera, de 8 bytes, entre 2.
+# Bytes per segment with the seL4 transport (S3, R2): 120 message registers
+# (seL4_MsgMaxLength) minus 10 of header, 8 bytes each, divided by 2.
 MSG_MAX_MRS = 120
 CABECERA_MRS = MAX_PALABRAS + MAX_SEGMENTOS
 MAX_BYTES = (MSG_MAX_MRS - CABECERA_MRS) * 8 // MAX_SEGMENTOS
 
-# Ids de servicio retirados (D-126: el 1 era `handle`).
+# Retired service ids (D-126: 1 was `handle`).
 IDS_RETIRADOS = {1: "handle"}
 
 U32_MAX = 0xFFFFFFFF
@@ -63,7 +63,7 @@ ARCHIVO_ERRORES = "errors.toml"
 
 
 class ErrorEsquema(Exception):
-    """Entrada inválida; el texto es `archivo:clave: motivo`."""
+    """Invalid input; the text is `file:key: reason`."""
 
     def __init__(self, archivo, clave, motivo):
         super().__init__(f"{archivo}:{clave}: {motivo}")
@@ -71,7 +71,7 @@ class ErrorEsquema(Exception):
 
 @dataclass
 class Campo:
-    """Entrada `in` u `out` de una operación de la IDL."""
+    """`in` or `out` entry of an IDL operation."""
 
     nombre: str
     tipo: str
@@ -83,17 +83,17 @@ class Operacion:
     nombre: str
     id: int
     reply: bool
-    suma: str | None  # campo `out` que suma la fragmentación, o None
+    suma: str | None  # `out` field that adds up the fragmentation, or None
     entradas: list[Campo]
     salidas: list[Campo]
     servicio: "Servicio" = field(repr=False, default=None)
-    errores: list[str] | None = None  # estados (core) o APIRET (os2) que declara
-    route: str | None = None  # entrada handle por la que se enruta (D-123)
-    invalida: str | None = None  # entrada handle que se borra de la caché tras OK
+    errores: list[str] | None = None  # statuses (core) or APIRETs (os2) it declares
+    route: str | None = None  # handle input it is routed by (D-123)
+    invalida: str | None = None  # handle input removed from the cache after OK
 
     @property
     def etiqueta(self):
-        """Etiqueta del mensaje: (id_servicio << 8) | id_op."""
+        """Message label: (service_id << 8) | op_id."""
         return (self.servicio.id << 8) | self.id
 
     @property
@@ -102,7 +102,7 @@ class Operacion:
 
     @property
     def neutra(self):
-        """True si responde un estado neutro (core) y no un APIRET (os2)."""
+        """True if it replies with a neutral status (core) and not an APIRET (os2)."""
         return self.servicio.capa == "core"
 
     def campo_in(self, nombre):
@@ -112,11 +112,11 @@ class Operacion:
         return next((c for c in self.salidas if c.nombre == nombre), None)
 
     def estados(self):
-        """Estados (core) o APIRET (os2) distintos de 0 que declara la operación.
+        """Statuses (core) or APIRETs (os2) other than 0 that the operation declares.
 
-        Los estados que el demultiplexor responde sin declararlos (mensaje mal
-        formado, etiqueta desconocida) no cuentan: para el cliente son un
-        error interno (enmienda de R1).
+        The statuses that the demultiplexer answers without declaring them
+        (malformed message, unknown label) do not count: for the client they
+        are an internal error (R1 amendment).
         """
         return list(self.errores or [])
 
@@ -125,7 +125,7 @@ class Operacion:
 class Servicio:
     nombre: str
     id: int
-    servidor: str | None  # nombre resuelto; None en un protocolo
+    servidor: str | None  # resolved name; None in a protocol
     operaciones: list[Operacion]
     archivo: str
     capa: str = "core"
@@ -133,30 +133,30 @@ class Servicio:
     implementadores: list[str] = field(default_factory=list)
 
     def servidores(self):
-        """Servidores que atienden el servicio (el fijo o los implementadores)."""
+        """Servers that serve the service (the fixed one or the implementers)."""
         return self.implementadores if self.protocolo else [self.servidor]
 
 
 @dataclass
 class Tabla:
-    """Tabla declarativa `values` o `bits` de un parámetro del mapa (D-129)."""
+    """Declarative `values` or `bits` table of a map parameter (D-129)."""
 
-    clase: str  # "values" o "bits"
-    pares: list[tuple[int, int]]  # (os2, núcleo)
-    otro: str | None  # APIRET de `else`
+    clase: str  # "values" or "bits"
+    pares: list[tuple[int, int]]  # (os2, core)
+    otro: str | None  # APIRET of `else`
     source: str
 
 
 @dataclass
 class Parametro:
-    """Parámetro de una API del mapa, en el orden de la pila."""
+    """Parameter of a map API, in stack order."""
 
     nombre: str
     tipo: str
     dir: str | None = None
-    size: int | str | None = None  # entero fijo o nombre de un parámetro u32
+    size: int | str | None = None  # fixed integer or name of a u32 parameter
     to: str | None = None
-    desde: str | None = None  # clave `from` del TOML
+    desde: str | None = None  # `from` key of the TOML
     values: Tabla | None = None
     bits: Tabla | None = None
     range_error: str | None = None
@@ -168,7 +168,7 @@ class Parametro:
 
 @dataclass
 class Especial:
-    """Regla de valor especial (D-129): si `param` vale `valor`, se llama a `op`."""
+    """Special value rule (D-129): if `param` equals `valor`, `op` is called."""
 
     param: str
     valor: int
@@ -214,7 +214,7 @@ class Estado:
 
 @dataclass
 class Traduccion:
-    """Traducción por omisión de un estado a APIRET (`[[status_map]]`)."""
+    """Default translation of a status to an APIRET (`[[status_map]]`)."""
 
     estado: str
     apiret: str
@@ -223,7 +223,7 @@ class Traduccion:
 
 @dataclass
 class Servidor:
-    """Servidor de `servers.toml` (D-57). La root task es el de nombre «root»."""
+    """Server of `servers.toml` (D-57). The root task is the one named «root»."""
 
     nombre: str
     id: int
@@ -235,9 +235,9 @@ class Servidor:
     ioports: list[tuple[int, int]] = field(default_factory=list)
     personality: bool = False
     bootfs: bool = False
-    cnode_bits: int = 12        # enmienda S5: radix del CNode del servidor
-    untyped_bits: int | None = None  # enmienda S5: Untyped propio del servidor
-    implements: list[str] = field(default_factory=list)  # enmienda S8: protocolos (D-125)
+    cnode_bits: int = 12        # amendment S5: CNode radix of the server
+    untyped_bits: int | None = None  # amendment S5: own Untyped of the server
+    implements: list[str] = field(default_factory=list)  # amendment S8: protocols (D-125)
 
 
 @dataclass
@@ -250,24 +250,24 @@ class BootTask:
 @dataclass
 class Servidores:
     root: Servidor
-    servidores: list[Servidor]  # ordenados por boot_order
+    servidores: list[Servidor]  # sorted by boot_order
     boot_tasks: list[BootTask]
     max_tasks: int
     max_threads: int
     task_untyped_bits: int
     archivo: str
-    load_window_bits: int = 28  # enmienda S5: ventana de carga (D-82)
-    max_handles: int = 256  # enmienda S8: índices 0 .. max_handles - 1 (D-124)
+    load_window_bits: int = 28  # amendment S5: load window (D-82)
+    max_handles: int = 256  # amendment S8: indices 0 .. max_handles - 1 (D-124)
 
     def todos(self):
-        """Servidores y root task, ordenados por id."""
+        """Servers and root task, sorted by id."""
         return sorted(self.servidores + [self.root], key=lambda s: s.id)
 
     def por_nombre(self, nombre):
         return next((s for s in self.todos() if s.nombre == nombre), None)
 
     def personalidad(self):
-        """Servidor con `personality`, o None."""
+        """Server with `personality`, or None."""
         return next((s for s in self.servidores if s.personality), None)
 
 
@@ -284,7 +284,7 @@ class Modelo:
         return [s for s in self.servicios if s.protocolo]
 
 
-# --- Utilidades de validación ----------------------------------------------
+# --- Validation helpers ------------------------------------------------------
 
 
 def _leer_toml(ruta, archivo):
@@ -296,7 +296,7 @@ def _leer_toml(ruta, archivo):
 
 
 def _claves(tabla, archivo, clave, obligatorias, opcionales=()):
-    """Comprueba que `tabla` sea una tabla con las claves permitidas."""
+    """Checks that `tabla` is a table with the allowed keys."""
     if not isinstance(tabla, dict):
         raise ErrorEsquema(archivo, clave, "se esperaba una tabla")
     for k in obligatorias:
@@ -341,11 +341,11 @@ def _bool(valor, archivo, clave):
     return valor
 
 
-# --- Estados (D-128) ----------------------------------------------------------
+# --- Statuses (D-128) ---------------------------------------------------------
 
 
 def _cargar_estados(rutas):
-    """Lee el único `core/status.toml`; devuelve la lista de `Estado`."""
+    """Reads the single `core/status.toml`; returns the list of `Estado`."""
     if not rutas:
         raise ErrorEsquema(f"core/{ARCHIVO_ESTADOS}", "-", "no existe")
     if len(rutas) > 1:
@@ -444,7 +444,7 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
         if any(c.tipo == "bytes" for c in salidas):
             raise ErrorEsquema(archivo, f"{clave}.fragment", "una operación fragmentable no lleva bytes de salida")
     else:
-        # Sin fragmentación, cada bytes viaja en un solo mensaje (D-62).
+        # Without fragmentation, every bytes travels in a single message (D-62).
         for lado, lista in (("in", entradas), ("out", salidas)):
             for c in lista:
                 if c.tipo == "bytes" and c.max > MAX_BYTES:
@@ -455,8 +455,8 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
 
     op = Operacion(nombre, ident, reply, suma, entradas, salidas)
 
-    # core/ declara estados neutros; os2/, los APIRET de errors.toml que puede
-    # devolver hoy (D-128; precisión de la enmienda de R1).
+    # core/ declares neutral statuses; os2/, the APIRETs of errors.toml it can
+    # return today (D-128; refinement of the R1 amendment).
     if "errors" not in t:
         if capa == "core":
             raise ErrorEsquema(archivo, f"{clave}.errors", "una operación de core/ declara sus estados")
@@ -492,7 +492,7 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
 
 
 def _rutas_idl(dirs_idl):
-    """Archivos de la IDL por capa; rechaza servicios fuera de core/ y os2/ (D-130)."""
+    """IDL files per layer; rejects services outside core/ and os2/ (D-130)."""
     estados, servicios = [], []
     for d in dirs_idl:
         d = Path(d)
@@ -571,7 +571,7 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
 
 
 def _enlazar_protocolos(servicios, servidores):
-    """`implements` de servers.toml contra los protocolos de la IDL (D-125)."""
+    """`implements` of servers.toml against the protocols of the IDL (D-125)."""
     protocolos = {s.nombre: s for s in servicios if s.protocolo}
     for srv in servidores.servidores:
         for p in srv.implements:
@@ -585,19 +585,19 @@ def _enlazar_protocolos(servicios, servidores):
             raise ErrorEsquema(p.archivo, "service.protocol", f"el protocolo «{p.nombre}» no tiene implementadores")
 
 
-# --- Mapa ---------------------------------------------------------------------
+# --- Map ---------------------------------------------------------------------
 
-# Conversiones de entrada (D-129): tipo del parámetro → {tipo IDL: conversión}.
-# "directo" copia el valor, "ceros" y "signo" extienden a 64 bits y "cache"
-# completa el handle con la caché de rutas (D-123).
+# Input conversions (D-129): parameter type → {IDL type: conversion}.
+# "directo" copies the value, "ceros" and "signo" extend to 64 bits and "cache"
+# completes the handle with the route cache (D-123).
 CONV_ENTRADA = {
     "u32": {"u32": "directo", "u64": "ceros", "vaddr": "ceros", "size": "ceros", "handle": "cache"},
     "i32": {"i32": "directo", "offset": "signo"},
     "addr": {"u32": "directo", "vaddr": "ceros"},
 }
-# Destinos de una tabla de entrada (values o bits).
+# Targets of an input table (values or bits).
 TABLA_ENTRADA = ("u32", "u64", "vaddr", "size")
-# Salidas escalares de 4 bytes: directas o con comprobación de rango.
+# 4-byte scalar outputs: direct or with a range check.
 SALIDA_DIRECTA = ("u32", "i32")
 SALIDA_RANGO = ("u64", "vaddr", "size", "offset")
 
@@ -658,12 +658,12 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
 
 
 def _es_escalar_4(p):
-    """True si el parámetro aporta o recibe un valor de 4 bytes (no bytes)."""
+    """True if the parameter provides or receives a 4-byte value (not bytes)."""
     return p.tipo != "ptr" or p.size == 4
 
 
 def _validar_entrada(p, campo, cp, archivo, op):
-    """Conversión de un parámetro de entrada hacia `campo` (D-129)."""
+    """Conversion of an input parameter towards `campo` (D-129)."""
     clave = f"{cp}.to"
     es_bytes = not _es_escalar_4(p)
     if campo.tipo == "bytes" or es_bytes:
@@ -703,7 +703,7 @@ def _validar_entrada(p, campo, cp, archivo, op):
 
 
 def _validar_salida(p, campo, cp, archivo):
-    """Conversión de `campo` hacia un ptr de salida (D-129)."""
+    """Conversion of `campo` towards an output ptr (D-129)."""
     clave = f"{cp}.from"
     if campo.tipo == "bytes" or p.size != 4:
         if campo.tipo != "bytes" or p.size == 4:
@@ -736,7 +736,7 @@ def _validar_salida(p, campo, cp, archivo):
 
 
 def _sin_repetir(tabla, lado, archivo, clave):
-    """En la dirección de búsqueda, cada valor aparece una sola vez."""
+    """In the lookup direction, every value appears only once."""
     vistos = set()
     for par in tabla.pares:
         if par[lado] in vistos:
@@ -745,7 +745,7 @@ def _sin_repetir(tabla, lado, archivo, clave):
 
 
 def _enlazar(exp, op, claves, archivo, clave):
-    """Valida `to`/`from` y las conversiones de una API remota contra su operación."""
+    """Validates `to`/`from` and the conversions of a remote API against its operation."""
     enlaces_in, enlaces_out = {}, {}
     for p in exp.params:
         cp = claves[p.nombre]
@@ -793,7 +793,7 @@ def _enlazar(exp, op, claves, archivo, clave):
 
 
 def claves_tipo(exp, campo):
-    """Tipo del parámetro del export enlazado con la entrada `campo`."""
+    """Type of the export parameter bound to the input `campo`."""
     p = next((q for q in exp.params if q.to == campo), None)
     return None if p is None else p.tipo
 
@@ -896,7 +896,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
 
 
 def estados_de_export(exp):
-    """Estados neutros declarados por las operaciones que llama el despacho de `exp`."""
+    """Neutral statuses declared by the operations that the dispatch of `exp` calls."""
     ops = [exp.op] + [e.op for e in exp.especiales]
     todos = []
     for op in ops:
@@ -909,7 +909,7 @@ def estados_de_export(exp):
 
 
 def _verificar_traduccion(exp, archivo, por_omision):
-    """Completitud (D-128): todo estado declarado salvo INTERNAL tiene APIRET."""
+    """Completeness (D-128): every declared status except INTERNAL has an APIRET."""
     clave = f"export[{exp.ordinal}].status_map"
     estados = estados_de_export(exp)
     for e in exp.status_map:
@@ -959,22 +959,22 @@ def _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision):
     return dlls
 
 
-# --- Servidores (enmienda S3, E1 y E2) -------------------------------------------
+# --- Servers (amendment S3, E1 and E2) ------------------------------------------
 
-# Rangos de los límites (E2).
+# Ranges of the limits (E2).
 RANGO_MAX_TASKS = (2, 256)
 RANGO_MAX_THREADS = (2, 16)
 RANGO_UNTYPED_BITS = (16, 28)
 RANGO_ID_SERVIDOR = (1, 15)
 RANGO_PRIORIDAD = (1, 254)
 RANGO_POOL = (1, 90)
-# Enmienda S5 (D-82, D-83). El CNode de un servidor tiene al menos las 2^12
-# ranuras de E4; la ventana de carga cabe en un PD (1 GB) de la personalidad.
-CNODE_BITS = 12  # E4; por omisión de cnode_bits
+# Amendment S5 (D-82, D-83). The CNode of a server has at least the 2^12 slots
+# of E4; the load window fits in one PD (1 GB) of the personality.
+CNODE_BITS = 12  # E4; default of cnode_bits
 RANGO_CNODE_BITS = (CNODE_BITS, 20)
 RANGO_LOAD_WINDOW_BITS = (16, 30)
-SLOT_BITS = 5  # seL4_SlotBits en x86_64: 32 bytes por ranura
-# Enmienda S8 (D-124): índices de handle por proceso.
+SLOT_BITS = 5  # seL4_SlotBits on x86_64: 32 bytes per slot
+# Amendment S8 (D-124): handle indices per process.
 RANGO_MAX_HANDLES = (3, 65536)
 
 
@@ -991,7 +991,7 @@ def _clientes(valor, archivo, clave):
 
 def _ioports(valor, archivo, clave):
     rangos = _lista(valor, archivo, clave)
-    # E4 reserva una sola ranura para la cap de puertos E/S.
+    # E4 reserves a single slot for the I/O port cap.
     if len(rangos) != 1:
         raise ErrorEsquema(archivo, clave, "se admite exactamente un rango (una ranura en E4)")
     r = rangos[0]
@@ -1125,12 +1125,12 @@ def _cargar_servidores(ruta):
     return srv
 
 
-# Disposición del CSpace (E4): CNode de 2^CNODE_BITS ranuras (al menos; enmienda S5).
+# CSpace layout (E4): CNode of 2^CNODE_BITS slots (at least; amendment S5).
 POOL_MAX = 1024
 
 
 def regiones_cspace(srv):
-    """Regiones de ranuras de E4 como (nombre, primera, última), con los límites de `srv`."""
+    """E4 slot regions as (name, first, last), with the limits of `srv`."""
     t, p = srv.max_threads, srv.max_tasks
     return [
         ("CNODE", 1, 1),
@@ -1138,19 +1138,19 @@ def regiones_cspace(srv):
         ("BOOT", 3, 3),
         ("ENDPOINT", 4, 4),
         ("IOPORT", 5, 5),
-        ("PERSONALITY_VSPACE", 6, 6),  # solo memoria (enmienda S5, D-82)
+        ("PERSONALITY_VSPACE", 6, 6),  # memory only (amendment S5, D-82)
         ("RESERVED", 7, 7),
         ("FAULT", 8, 8 + t - 1),
         ("SERVER", 64, 64 + (t - 1) * 16 + 15),
         ("NOTIFY", 512, 512 + t - 1),
-        ("VCPU", 512 + t, 512 + 2 * t - 1),  # solo tareas OS/2 (D-95, enmienda S4)
+        ("VCPU", 512 + t, 512 + 2 * t - 1),  # OS/2 tasks only (D-95, amendment S4)
         ("PROC", 1024, 1024 + p * 2 - 1),
         ("POOL", 2048, 2048 + POOL_MAX - 1),
     ]
 
 
 def _verificar_cspace(srv):
-    """Comprueba que ninguna región de E4 se solape ni se salga del CNode."""
+    """Checks that no E4 region overlaps another or exceeds the CNode."""
     regiones = sorted(regiones_cspace(srv), key=lambda r: r[1])
     for (n1, _, u1), (n2, p2, _) in zip(regiones, regiones[1:]):
         if p2 <= u1:
@@ -1160,7 +1160,7 @@ def _verificar_cspace(srv):
         raise ErrorEsquema(srv.archivo, "limits", f"la región {nombre} del CSpace no cabe en {1 << CNODE_BITS} ranuras")
 
 
-# --- Errores y traducción por omisión ----------------------------------------------
+# --- Errors and default translation -------------------------------------------------
 
 
 def _cargar_errores(dir_api, nombres_estado):
@@ -1211,11 +1211,11 @@ def _cargar_errores(dir_api, nombres_estado):
 
 
 def cargar(dirs_idl, dir_api, archivo_servidores=None):
-    """Carga y valida las entradas; devuelve un `Modelo`.
+    """Loads and validates the inputs; returns a `Modelo`.
 
-    `dirs_idl` es una carpeta o una lista de carpetas que se combinan (E6); de
-    cada una se leen `core/` y `os2/` (D-130). Sin `archivo_servidores` se usa
-    `servers.toml` de la primera carpeta.
+    `dirs_idl` is a directory or a list of directories that are combined (E6);
+    `core/` and `os2/` are read from each (D-130). Without `archivo_servidores`
+    the `servers.toml` of the first directory is used.
     """
     if isinstance(dirs_idl, (str, Path)):
         dirs_idl = [dirs_idl]

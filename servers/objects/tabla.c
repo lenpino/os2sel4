@@ -1,6 +1,6 @@
 /*
- * Tablas de handles por proceso del servidor objects (Spec S8, R6; D-124).
- * Ver tabla.h.
+ * Per-process handle tables of the objects server (Spec S8, R6; D-124). See
+ * tabla.h.
  */
 
 #include "tabla.h"
@@ -46,7 +46,7 @@ enum os_status tabla_reservar(struct tabla *t, os_procid_t proc, uint32_t index,
         return OS_INVALID_ARGUMENT;
     tp = &t->p[i];
     if (tp->viva && os_procid_v(tp->proc) != os_procid_v(proc))
-        return OS_NOT_FOUND;   /* tabla de otra generación sin proc_exit */
+        return OS_NOT_FOUND;   /* table of another generation without proc_exit */
     if (index == TABLA_MENOR_LIBRE) {
         for (k = 0; k < t->max_handles && tp->e[k].estado != TABLA_LIBRE; k++)
             ;
@@ -69,7 +69,7 @@ enum os_status tabla_reservar(struct tabla *t, os_procid_t proc, uint32_t index,
     return OS_OK;
 }
 
-/* Entrada de h en tp si está en el estado pedido y con su generación, o NULL. */
+/* Entry of h in tp if it is in the requested state and with its generation, or NULL. */
 static struct tabla_ent *entrada(struct tabla_proc *tp, uint32_t max, os_handle_t h, uint32_t estado)
 {
     uint32_t k = os_handle_index(h);
@@ -101,10 +101,10 @@ void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h)
 
     if (e == 0)
         return;
-    e->estado = TABLA_LIBRE;   /* nunca se publicó: la generación no cambia */
+    e->estado = TABLA_LIBRE;   /* never published: the generation does not change */
     tp->n--;
     if (tp->n == 0) {
-        tp->viva = 0;          /* la tabla se creó para este install */
+        tp->viva = 0;          /* the table was created for this install */
         t->procs--;
     }
 }
@@ -149,7 +149,7 @@ void tabla_liberar(struct tabla *t, uint32_t pid, os_handle_t h)
     if (e == 0)
         return;
     e->estado = TABLA_LIBRE;
-    e->gen++;   /* un handle viejo no vale aunque se reutilice el índice (D-113) */
+    e->gen++;   /* an old handle is not valid even if the index is reused (D-113) */
     t->p[pid].n--;
     t->usados--;
 }

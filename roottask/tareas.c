@@ -1,12 +1,12 @@
 /*
- * Tareas e hilos de la root task (Spec S3, R4 a R7). Ver tareas.h.
+ * Tasks and threads of the root task (Spec S3, R4 to R7). See tareas.h.
  *
- * Todo objeto de una tarea sale de su Untyped propio (D-54): CNode, VSpace,
- * tablas, TCB, vCPU, notificaciones, frames y raíz de la EPT. Las caps que la
- * root task debe invocar más tarde (CNode, VSpace, EPT y TCB) quedan en
- * ranuras suyas; el resto (frames y tablas ya mapeados, vCPU) se mueve a un
- * CNode auxiliar de la tarea que solo tiene la root task. Destruir la tarea es
- * revocar su Untyped.
+ * Every object of a task comes from its own Untyped (D-54): CNode, VSpace,
+ * tables, TCB, vCPU, notifications, frames and EPT root. The caps the root
+ * task must invoke later (CNode, VSpace, EPT and TCB) stay in its own slots;
+ * the rest (frames and tables already mapped, vCPU) is moved to an auxiliary
+ * CNode of the task that only the root task holds. Destroying the task means
+ * revoking its Untyped.
  */
 
 #include <sel4/sel4.h>
@@ -22,15 +22,15 @@
 #define SCRATCH_BITS 11
 #define SCRATCH_SLOTS (1u << SCRATCH_BITS)
 
-/* Ventana de la root task para escribir en frames de otras tareas. */
+/* Root task window to write into frames of other tasks. */
 #define VENTANA 0x0000008000000000ull
 
-/* Niveles de una búsqueda fallida al mapear (bits que faltaban resolver). */
+/* Levels of a failed lookup when mapping (bits left to resolve). */
 #define NIVEL_PML4 39
 #define NIVEL_PDPT 30
 #define NIVEL_PD 21
 
-#define RIGHTS_CLIENTE seL4_CapRights_new(1, 0, 0, 1)   /* escribir y responder: seL4_Call */
+#define RIGHTS_CLIENTE seL4_CapRights_new(1, 0, 0, 1)   /* write and grant-reply: seL4_Call */
 #define RIGHTS_RO seL4_CapRights_new(0, 0, 1, 0)
 #define RIGHTS_RW seL4_CapRights_new(0, 0, 1, 1)
 
@@ -40,21 +40,21 @@ const uint8_t *cpio_base;
 uint64_t cpio_len;
 
 static struct tarea procesos[GEN_MAX_TASKS];
-static uint32_t generaciones[GEN_MAX_TASKS];   /* por índice de PID (D-132) */
+static uint32_t generaciones[GEN_MAX_TASKS];   /* per PID index (D-132) */
 static uint32_t ultimo_pid;
-static seL4_CPtr tmp;   /* ranura temporal de la root task */
+static seL4_CPtr tmp;   /* temporary slot of the root task */
 
 /*
- * Estado neutro de un error de seL4 (D-128): sin memoria, o INTERNAL para
- * cualquier otro, que no depende de los argumentos de quien llama (D-92;
- * decisión 28 de S8).
+ * Neutral status of a seL4 error (D-128): out of memory, or INTERNAL for any
+ * other, which does not depend on the caller's arguments (D-92; S8 decision
+ * 28).
  */
 static enum os_status error_de(seL4_Error e)
 {
     return e == seL4_NotEnoughMemory ? OS_NO_MEMORY : OS_INTERNAL;
 }
 
-/* --- Ranuras y objetos ------------------------------------------------------- */
+/* --- Slots and objects ------------------------------------------------------- */
 
 static void soltar(seL4_CPtr s)
 {
@@ -64,7 +64,7 @@ static void soltar(seL4_CPtr s)
     }
 }
 
-/* Crea un objeto en el Untyped de la tarea, en una ranura nueva de la root task. */
+/* Creates an object in the task Untyped, in a new root task slot. */
 static seL4_Error obj(struct tarea *t, seL4_Word type, seL4_Word size_bits, seL4_CPtr *dest)
 {
     seL4_CPtr s = slot_alloc();
@@ -81,7 +81,7 @@ static seL4_Error obj(struct tarea *t, seL4_Word type, seL4_Word size_bits, seL4
     return seL4_NoError;
 }
 
-/* Mueve la cap de la ranura s al CNode auxiliar de la tarea. */
+/* Moves the cap of slot s to the auxiliary CNode of the task. */
 static seL4_Error guardar(struct tarea *t, seL4_CPtr s)
 {
     seL4_Error err;
@@ -100,11 +100,11 @@ static seL4_Error guardar(struct tarea *t, seL4_CPtr s)
     return seL4_NoError;
 }
 
-/* --- Mapeo ---------------------------------------------------------------------- */
+/* --- Mapping -------------------------------------------------------------------- */
 
 /*
- * Mapea frame en vspace. Crea las tablas que falten: de la tarea t, o del
- * Untyped de la root task si t es NULL (ventana propia).
+ * Maps frame in vspace. Creates the missing tables: from task t, or from the
+ * root task Untyped if t is NULL (own window).
  */
 static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uint64_t vaddr, seL4_CapRights_t r)
 {
@@ -145,7 +145,7 @@ static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uin
     return seL4_FailedLookup;
 }
 
-/* Mapea frame en la ventana de la root task. Devuelve el puntero o NULL. */
+/* Maps frame in the root task window. Returns the pointer or NULL. */
 static uint8_t *ventana_abrir(seL4_CPtr frame)
 {
     return mapear(NULL, seL4_CapInitThreadVSpace, frame, VENTANA, RIGHTS_RW) == seL4_NoError ? (uint8_t *)VENTANA
@@ -157,7 +157,7 @@ static void ventana_cerrar(seL4_CPtr frame)
     seL4_X86_Page_Unmap(frame);
 }
 
-/* Frame nuevo (en cero) de la tarea. */
+/* New (zeroed) frame of the task. */
 static seL4_Error frame_nuevo(struct tarea *t, seL4_CPtr *f)
 {
     return obj(t, seL4_X86_4K, 0, f);
@@ -169,7 +169,7 @@ int tareas_init(void)
     return tmp != 0 ? 0 : -1;
 }
 
-/* --- Tabla de tareas ------------------------------------------------------------ */
+/* --- Task table ---------------------------------------------------------------- */
 
 struct tarea *tarea_de_pid(uint32_t pid)
 {
@@ -251,15 +251,15 @@ seL4_Error copiar_vspace_personalidad(void)
                            p->t.vspace, ROOT_DEPTH, seL4_AllRights);
 }
 
-/* Id que va en el badge de la tarea: el PID, o el id del servidor (D-55). */
+/* Id that goes in the task badge: the PID, or the server id (D-55). */
 static uint32_t id_badge(const struct tarea *t)
 {
     return t->srv != NULL ? t->srv->id : t->pid;
 }
 
-/* --- Creación ------------------------------------------------------------------- */
+/* --- Creation ------------------------------------------------------------------- */
 
-/* Libera lo que la tarea tenga creado y devuelve su Untyped (también en errores). */
+/* Frees whatever the task has created and returns its Untyped (also on errors). */
 static void liberar(struct tarea *t)
 {
     unsigned i;
@@ -311,7 +311,7 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     b->bootfs_size = t->bootfs_size;
     b->guest_window = t->kind == GEN_KIND_OS2 ? OS2SEL4_GUEST_WINDOW : 0;
     ventana_cerrar(f);
-    /* La tarea recibe en la ranura 3 una copia sin mapear. */
+    /* The task receives an unmapped copy in slot 3. */
     err = seL4_CNode_Copy(t->cnode, GEN_SLOT_BOOT, t->cnode_bits, seL4_CapInitThreadCNode, f, ROOT_DEPTH, RIGHTS_RO);
     if (err == seL4_NoError)
         err = mapear(t, t->vspace, f, OS2SEL4_BOOT_PAGE, RIGHTS_RO);
@@ -368,9 +368,9 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
     seL4_Error err;
 
     if (cpio_find(cpio_base, cpio_len, image, image_len, &e) != 1)
-        return OS_NOT_FOUND;            /* sin esa entrada en el CPIO */
+        return OS_NOT_FOUND;            /* no such entry in the CPIO */
     if (elf_plan(e.data, e.size, OS2SEL4_ELF_BASE, OS2SEL4_ELF_END, &info) != ELF_OK)
-        return OS_INVALID_ARGUMENT;     /* ELF inválido */
+        return OS_INVALID_ARGUMENT;     /* invalid ELF */
     t->elf = e.data;
     t->elf_len = e.size;
     t->nombre = e.name;
@@ -399,7 +399,7 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
             goto fallo;
     }
 #endif
-    /* Ranura 1: el CNode con la guarda que lo resuelve con CPtr de 64 bits. */
+    /* Slot 1: the CNode with the guard that resolves it with 64-bit CPtrs. */
     err = seL4_CNode_Mint(t->cnode, GEN_SLOT_CNODE, t->cnode_bits, seL4_CapInitThreadCNode, t->cnode, ROOT_DEPTH,
                           seL4_AllRights, seL4_CNode_CapData_new(0, seL4_WordBits - t->cnode_bits).words[0]);
     if (err == seL4_NoError)
@@ -430,7 +430,7 @@ enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, u
     seL4_Error err = seL4_NoError;
 
     if (nuevo == 0)
-        return OS_QUOTA_EXCEEDED;       /* sin PID libre */
+        return OS_QUOTA_EXCEEDED;       /* no free PID */
     t = &procesos[nuevo];
     t->kind = kind;
     t->duena_root = duena_root;
@@ -472,12 +472,12 @@ enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vad
     return guardar(t, c) == seL4_NoError ? OS_OK : OS_NO_MEMORY;
 }
 
-/* --- Hilos ------------------------------------------------------------------------ */
+/* --- Threads ---------------------------------------------------------------------- */
 
 /*
- * Pila inicial de sel4runtime (hilos 0 y 1) en la página superior de la pila:
- * argc, argv, envp y auxv, con el nombre y una copia de la tabla de programa.
- * Devuelve el RSP.
+ * Initial sel4runtime stack (threads 0 and 1) in the top page of the stack:
+ * argc, argv, envp and auxv, with the name and a copy of the program table.
+ * Returns the RSP.
  */
 static uint64_t pila_inicial(const struct tarea *t, uint32_t tid, uint8_t *pag)
 {
@@ -498,7 +498,7 @@ static uint64_t pila_inicial(const struct tarea *t, uint32_t tid, uint8_t *pag)
     v[n++] = 1;           /* argc */
     v[n++] = argv0;
     v[n++] = 0;
-    v[n++] = 0;           /* envp vacío */
+    v[n++] = 0;           /* empty envp */
     v[n++] = AT_PHDR;
     v[n++] = phdr;
     v[n++] = AT_PHENT;
@@ -548,7 +548,7 @@ static seL4_Error crear_pila(struct tarea *t, uint32_t tid, uint64_t *rsp)
     return seL4_NoError;
 }
 
-/* Endpoints del hilo: fallos y servidores cuyo clients incluye el tipo de la tarea. */
+/* Endpoints of the thread: faults and servers whose clients include the task kind. */
 static seL4_Error acunar_endpoints(struct tarea *t, uint32_t tid)
 {
     uint32_t id = id_badge(t);
@@ -583,7 +583,7 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
     seL4_Error err;
 
     if (t->srv != NULL) {
-        /* Servidor: la notificación original es de la root task (avisos de fallo). */
+        /* Server: the original notification belongs to the root task (fault notices). */
         n = servidor_por_id(t->srv->id)->ntfn;
         err = seL4_TCB_BindNotification(tcb, n);
         if (err == seL4_NoError)
@@ -643,7 +643,7 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
             err = seL4_X86_VCPU_SetTCB(vcpu, tcb);
             if (err == seL4_NoError)
                 err = seL4_TCB_SetEPTRoot(tcb, t->ept);
-            /* Copia para el monitor (D-95); la original queda en el CNode auxiliar. */
+            /* Copy for the monitor (D-95); the original stays in the auxiliary CNode. */
             if (err == seL4_NoError)
                 err = seL4_CNode_Copy(t->cnode, GEN_SLOT_VCPU(tid), t->cnode_bits, seL4_CapInitThreadCNode, vcpu,
                                       ROOT_DEPTH, seL4_AllRights);
@@ -687,7 +687,7 @@ enum os_status hilo_arrancar(struct tarea *t, uint32_t tid)
     return seL4_TCB_Resume(t->hilos[tid].tcb) == seL4_NoError ? OS_OK : OS_INVALID_ARGUMENT;
 }
 
-/* --- Terminación ------------------------------------------------------------------- */
+/* --- Termination ------------------------------------------------------------------- */
 
 void tarea_suspender(struct tarea *t)
 {
@@ -699,7 +699,7 @@ void tarea_suspender(struct tarea *t)
     }
 }
 
-/* Cancela los envíos pendientes en ep con badge (CancelBadgedSends exige todos los derechos). */
+/* Cancels the pending sends in ep with badge (CancelBadgedSends requires all rights). */
 static void cancelar(seL4_CPtr ep, seL4_Word badge)
 {
     if (seL4_CNode_Mint(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH, seL4_CapInitThreadCNode, ep, ROOT_DEPTH,
@@ -731,7 +731,7 @@ void tarea_quiesce(struct tarea *t)
 
 void tarea_destruir(struct tarea *t)
 {
-    /* Un procid de esta tarea deja de valer: la generación crece (D-132). */
+    /* A procid of this task stops being valid: the generation grows (D-132). */
     if (t->srv == NULL && t->pid != 0 && t->pid < GEN_MAX_TASKS)
         generaciones[t->pid]++;
     liberar(t);

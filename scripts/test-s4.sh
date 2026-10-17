@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Prueba de integración de la imagen S4 (Spec S4, R6; hito 3).
+# Integration test of the S4 image (Spec S4, R6; milestone 3).
 #
-# Uso: scripts/test-s4.sh B
-#   B   macOS, VMware Fusion con el mecanismo de S1 (registro serie); límite
-#       de 60 s. En A no hay VT-x.
+# Usage: scripts/test-s4.sh B
+#   B   macOS, VMware Fusion with the S1 mechanism (serial log); 60 s limit.
+#       There is no VT-x in A.
 #
-# Requiere la imagen de scripts/build.sh B s4. Termina con código 0 si
-# serial.log (COM2) contiene, en este orden, «S3 servidor memory listo»,
+# Requires the image of scripts/build.sh B s4. Exits with code 0 if
+# serial.log (COM2) contains, in this order, «S3 servidor memory listo»,
 # «S3 servidor objects listo», «S3 servidor console listo», «S3 servidor os2
-# listo», «S4 caso 1 OK» a «S4 caso 17 OK» tres veces y «S4 OK B»; además,
-# exactamente una línea «monitor: VMCALL desconocido», una «monitor:
-# selector» y una «monitor: error interno» (caso 17) por vuelta, ninguna línea que empiece por «memoria: »,
-# «objetos: » ni «consola: » (Spec S8, R8), y com1.log (COM1) tiene tres
-# líneas «S4 hola» (caso 10).
+# listo», «S4 caso 1 OK» to «S4 caso 17 OK» three times and «S4 OK B»; also
+# exactly one «monitor: VMCALL desconocido» line, one «monitor: selector» and
+# one «monitor: error interno» (case 17) per round, no line starting with
+# «memoria: », «objetos: » nor «consola: » (Spec S8, R8), and com1.log (COM1)
+# has three «S4 hola» lines (case 10).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -31,8 +31,8 @@ for ((v = 0; v < VUELTAS; v++)); do
 done
 ESPERADO+=("S4 OK B")
 
-# Verdadero si serial.log tiene las líneas esperadas en orden (cada una
-# después de la anterior), los registros del monitor y ninguna «memoria: ».
+# True if serial.log has the expected lines in order (each one after the
+# previous one), the monitor logs and no «memoria: ».
 completo() {
     local log=$1 lineas previa=0 linea n
     lineas=$(tr -d '\r' < "$log")
@@ -74,7 +74,7 @@ esperar() {
     return 1
 }
 
-# B: VMware Fusion, como scripts/run-fusion.sh.
+# B: VMware Fusion, like scripts/run-fusion.sh.
 in_container && die "la configuración B corre en macOS"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
 [ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"

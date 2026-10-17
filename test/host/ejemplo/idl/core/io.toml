@@ -1,4 +1,4 @@
-# Protocolo io de ejemplo (Spec S8, R1): todas las operaciones se enrutan por h.
+# Example io protocol (Spec S8, R1): every operation is routed by h.
 
 [service]
 name = "io"

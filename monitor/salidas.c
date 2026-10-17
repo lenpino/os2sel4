@@ -1,6 +1,5 @@
 /*
- * Clasificación de las salidas de VM (Spec S4; D-21, D-89, D-91). Ver
- * salidas.h.
+ * Classification of VM exits (Spec S4; D-21, D-89, D-91). See salidas.h.
  */
 
 #include "salidas.h"
@@ -23,7 +22,7 @@ void salida_clasificar(const struct salida *s, struct salida_res *r)
         r->accion = ACCION_REENTRAR;
         break;
     case RAZON_VMCALL:
-        /* Una VMCALL que no mide 3 bytes no es la convención de D-22. */
+        /* A VMCALL that is not 3 bytes long is not the D-22 convention. */
         if (s->largo == LARGO_VMCALL)
             r->accion = ACCION_VMCALL;
         else
@@ -48,7 +47,7 @@ void salida_clasificar(const struct salida *s, struct salida_res *r)
         r->kind = KIND_TRIPLE_FALTA;
         break;
     default:
-        break;   /* EPT errónea (49), VM entry inválida y las demás: kind 4 con la razón */
+        break;   /* erroneous EPT (49), invalid VM entry and the rest: kind 4 with the reason */
     }
 }
 

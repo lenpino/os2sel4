@@ -1,5 +1,5 @@
 /*
- * Reservas de un espacio de direcciones (Spec S8, R4; D-131). Ver reservas.h.
+ * Reservations of an address space (Spec S8, R4; D-131). See reservas.h.
  */
 
 #include "reservas.h"
@@ -31,7 +31,7 @@ static void insertar(struct reservas *rs, uint64_t base, uint64_t size)
     rs->n++;
 }
 
-/* Verdadero si [base, base + size) se solapa con alguna reserva. */
+/* True if [base, base + size) overlaps any reservation. */
 static int ocupado(const struct reservas *rs, uint64_t base, uint64_t size)
 {
     uint32_t i;
@@ -51,7 +51,7 @@ enum os_status reservas_reservar(struct reservas *rs, uint64_t addr, uint64_t si
 
     if (size == 0 || res == 0 || align < RESERVAS_PAGINA || (align & (align - 1)) != 0)
         return OS_INVALID_ARGUMENT;
-    /* Una cota por debajo del rango se eleva a su inicio (decisión 35 de S8). */
+    /* A lower bound below the range is raised to its start (S8 decision 35). */
     if (!exacta && addr < rs->ini)
         addr = rs->ini;
     if (addr < rs->ini || addr >= rs->fin)
@@ -71,13 +71,13 @@ enum os_status reservas_reservar(struct reservas *rs, uint64_t addr, uint64_t si
     }
     if (rs->n == RESERVAS_MAX)
         return OS_QUOTA_EXCEEDED;
-    /* Primer hueco desde addr: antes de cada reserva y después de la última. */
+    /* First hole from addr: before every reservation and after the last one. */
     ini = addr;
     for (i = 0; i <= rs->n; i++) {
         uint64_t fin = i < rs->n ? rs->r[i].base : rs->fin, cand;
 
         if (i < rs->n && rs->r[i].base + rs->r[i].size <= ini)
-            continue;   /* termina antes de la cota */
+            continue;   /* ends before the bound */
         if (ini > ~0ull - (align - 1))
             break;
         cand = (ini + align - 1) & ~(align - 1);

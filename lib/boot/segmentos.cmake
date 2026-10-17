@@ -1,9 +1,9 @@
-# Comprueba que ningún par de PT_LOAD de un ELF de tarea comparte página
-# virtual de 4 KB (Spec S7, R2; D-66). Lo invoca os2sel4_task_link después de
-# enlazar; el cargador de la root task hace la misma comprobación al arrancar
-# (S3, decisión 6), aquí falla el build en lugar del arranque.
+# Checks that no pair of PT_LOAD of a task ELF shares a 4 KB virtual page
+# (Spec S7, R2; D-66). os2sel4_task_link runs it after linking; the root task
+# loader makes the same check at boot (S3, decision 6), here it fails the build
+# instead of the boot.
 #
-# Uso: cmake -DREADELF=<readelf> -DELF=<archivo> -P segmentos.cmake
+# Usage: cmake -DREADELF=<readelf> -DELF=<file> -P segmentos.cmake
 
 execute_process(
     COMMAND ${READELF} -lW ${ELF}
@@ -17,7 +17,7 @@ endif()
 string(REPLACE "\n" ";" lineas "${salida}")
 set(ultima -1)
 foreach(linea IN LISTS lineas)
-    # Tipo, offset, dirección virtual, física, tamaño en archivo y en memoria.
+    # Type, offset, virtual address, physical, size in file and in memory.
     if(linea MATCHES "^ *LOAD +0x[0-9a-fA-F]+ +(0x[0-9a-fA-F]+) +0x[0-9a-fA-F]+ +0x[0-9a-fA-F]+ +(0x[0-9a-fA-F]+)")
         set(vaddr ${CMAKE_MATCH_1})
         set(memsz ${CMAKE_MATCH_2})

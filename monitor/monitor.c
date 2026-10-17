@@ -1,11 +1,11 @@
 /*
- * Monitor VT-x (Spec S4; D-11, D-13, D-18, D-21 a D-23, D-58, D-75, D-87 a
- * D-95). Corre en cada tarea OS/2 y en cada uno de sus hilos: pide a la
- * personalidad el estado inicial (process.thread_start), escribe la GDT por
- * la ventana host y el VMCS con la cap de su vCPU, y alterna entre invitado y
- * monitor con seL4_VMEnter. Cada VMCALL se despacha con la tabla generada
- * (D-23); las excepciones y las salidas no previstas se informan con
- * process.exception y el hilo no vuelve al invitado.
+ * VT-x monitor (Spec S4; D-11, D-13, D-18, D-21 to D-23, D-58, D-75, D-87 to
+ * D-95). Runs in every OS/2 task and in each of its threads: it asks the
+ * personality for the initial state (process.thread_start), writes the GDT
+ * through the host window and the VMCS with the cap of its vCPU, and switches
+ * between guest and monitor with seL4_VMEnter. Every VMCALL is dispatched
+ * with the generated table (D-23); exceptions and unexpected exits are
+ * reported with process.exception and the thread does not return to the guest.
  *
  * S8 amendment (R7): the personality service is os2proc; handle-routed APIs
  * go through the route cache of lib/objclient/ (D-123); an INTERNAL status,
@@ -13,8 +13,8 @@
  * with os2proc.exception, kind = 5, and the thread does not resume (D-92,
  * D-128).
  *
- * Módulos: gdt.c (D-88), vmcs.c (D-87), salidas.c (D-89, D-91) y
- * lib/guestmem (D-86, D-94). Los registros en COM2 empiezan por «monitor: ».
+ * Modules: gdt.c (D-88), vmcs.c (D-87), salidas.c (D-89, D-91) and
+ * lib/guestmem (D-86, D-94). The COM2 log lines start with «monitor: ».
  */
 
 #include <sel4/sel4.h>
@@ -31,13 +31,13 @@
 #include "salidas.h"
 #include "vmcs.h"
 
-/* Estado del hilo en el monitor. */
+/* State of the thread in the monitor. */
 struct hilo {
     uint32_t tid;
     seL4_CPtr vcpu;                /* GEN_SLOT_VCPU(tid) (D-95) */
     struct gen_caller yo;          /* {1, pid, tid} */
     uint32_t eip;
-    seL4_Word ppc;                 /* controles primarios, como los devuelve seL4 */
+    seL4_Word ppc;                 /* primary controls, as seL4 returns them */
     seL4_VCPUContext regs;
     struct vmcs_campo vmcs[VMCS_NCAMPOS];
     unsigned n_vmcs;
@@ -49,7 +49,7 @@ static void hex(const char *antes, uint64_t v)
     os2sel4_put_hex(v);
 }
 
-/* El hilo no vuelve al invitado: espera para siempre en su notificación (D-90). */
+/* The thread does not return to the guest: it waits forever on its notification (D-90). */
 static void esperar_siempre(void) __attribute__((noreturn));
 static void esperar_siempre(void)
 {
@@ -64,7 +64,7 @@ static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t er
     esperar_siempre();
 }
 
-/* Error de invocación del vCPU (decisión 4 de S4): kind 5 con el error de seL4 y el campo. */
+/* vCPU invocation error (S4 decision 4): kind 5 with the seL4 error and the field. */
 static void interno(struct hilo *h, const char *donde, int err, uint32_t campo) __attribute__((noreturn));
 static void interno(struct hilo *h, const char *donde, int err, uint32_t campo)
 {
@@ -94,14 +94,14 @@ static void escribir_registros(struct hilo *h)
         interno(h, "WriteRegisters", err, 0);
 }
 
-/* --- Arranque (Spec S4, "Arranque de un hilo") ------------------------------------ */
+/* --- Start (Spec S4, "Arranque de un hilo") --------------------------------------- */
 
 static void preparar(struct hilo *h, uint32_t esp, uint32_t tib)
 {
     uint64_t *gdt = (uint64_t *)(os2sel4_boot()->guest_window + gdt_base(h->tid));
     unsigned i;
 
-    /* GDT de D-88 por la ventana host; en la EPT es de solo lectura (D-76). */
+    /* D-88 GDT through the host window; in the EPT it is read-only (D-76). */
     gdt_llenar(gdt, tib);
     h->n_vmcs = vmcs_inicial(h->tid, h->eip, esp, tib, h->vmcs);
     for (i = 0; i < h->n_vmcs; i++) {
@@ -110,15 +110,15 @@ static void preparar(struct hilo *h, uint32_t esp, uint32_t tib)
         if (r.error != seL4_NoError)
             interno(h, "WriteVMCS", r.error, h->vmcs[i].campo);
     }
-    /* EAX a EDI y EBP en 0 (D-87). */
+    /* EAX to EDI and EBP set to 0 (D-87). */
     h->regs = (seL4_VCPUContext){ 0 };
     escribir_registros(h);
     h->ppc = leer_vmcs(h, VMCS_PRIMARY_CONTROLS);
 }
 
 /*
- * La VM entry falló: VMfail (razón 0xFFFFFFFF) o estado del invitado inválido
- * (33). Se registran el error de la instrucción y el estado escrito en el VMCS.
+ * The VM entry failed: VMfail (reason 0xFFFFFFFF) or invalid guest state
+ * (33). The instruction error and the state written to the VMCS are logged.
  */
 static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacion) __attribute__((noreturn));
 static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacion)
@@ -143,7 +143,7 @@ static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacio
     informar(h, KIND_OTRA, razon, (uint32_t)calificacion, 0, 0);
 }
 
-/* --- Bucle de salidas (D-89) --------------------------------------------------------- */
+/* --- Exit loop (D-89) ------------------------------------------------------------------ */
 
 static void vmcall(struct hilo *h)
 {
@@ -187,7 +187,7 @@ static void bucle(struct hilo *h)
         h->eip = (uint32_t)seL4_GetMR(SEL4_VMENTER_CALL_EIP_MR);
         h->ppc = seL4_GetMR(SEL4_VMENTER_CALL_CONTROL_PPC_MR);
         if (res != SEL4_VMENTER_RESULT_FAULT)
-            continue;   /* notificación: se reentra sin cambios */
+            continue;   /* notification: re-entered unchanged */
         s.razon = (uint32_t)seL4_GetMR(SEL4_VMENTER_FAULT_REASON_MR);
         s.calificacion = seL4_GetMR(SEL4_VMENTER_FAULT_QUALIFICATION_MR);
         s.largo = (uint32_t)seL4_GetMR(SEL4_VMENTER_FAULT_INSTRUCTION_LEN_MR);
@@ -217,7 +217,7 @@ static void bucle(struct hilo *h)
             break;
         case ACCION_EXCEPCION:
             if (r.selector) {
-                /* D-21: selector desconocido; el módulo y el offset llegan con S6b. */
+                /* D-21: unknown selector; the module and offset come with S6b. */
                 hex("monitor: selector ", r.error);
                 hex(" eip=", h->eip);
                 os2sel4_puts("\n");
@@ -253,11 +253,11 @@ static void hilo(uint32_t tid)
     bucle(h);
 }
 
-/* --- Ganchos del despacho generado (D-23, D-51) ----------------------------------------- */
+/* --- Hooks of the generated dispatch (D-23, D-51) --------------------------------------- */
 
 void gen_log_unknown(uint32_t id_dll, uint32_t ordinal)
 {
-    /* El bucle ya registró la VMCALL con su EIP (gen_dispatch_known). */
+    /* The loop already logged the VMCALL with its EIP (gen_dispatch_known). */
     (void)id_dll;
     (void)ordinal;
 }
@@ -271,7 +271,7 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
 {
-    /* En el MVP ninguna API usa on_bad_pointer = "exception" (D-51). */
+    /* In the MVP no API uses on_bad_pointer = "exception" (D-51). */
     hex("monitor: excepción de puntero sin implementar dll=", id_dll);
     hex(" ordinal=", ordinal);
     hex(" addr=", addr);
@@ -297,7 +297,7 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
     informar(h, KIND_INTERNO, status, id_dll << 16 | ordinal, 0, 0);
 }
 
-/* --- Entradas -------------------------------------------------------------------------- */
+/* --- Entries --------------------------------------------------------------------------- */
 
 void os2sel4_thread_main(uint32_t tid)
 {

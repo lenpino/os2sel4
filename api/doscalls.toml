@@ -1,9 +1,9 @@
-# Mapa de DOSCALLS (Spec S2, D-47; enmienda S8, D-126 a D-129): las 10
-# importaciones de hello.exe, todas remotas en el MVP. Firmas según el Control
-# Program API; ordinales y nombres según las filas «Nombres de las 11
-# importaciones» y «Firmas de las 11 APIs» de docs/fuentes.md. D-51: todas
-# usan on_bad_pointer = "error". Las APIs de handles van a io (enrutadas por
-# hFile, que es el índice del handle, D-123) y DosClose a objects.close.
+# DOSCALLS map (Spec S2, D-47; amendment S8, D-126 to D-129): the 10 imports
+# of hello.exe, all remote in the MVP. Signatures per the Control Program API;
+# ordinals and names per the rows «Nombres de las 11 importaciones» and
+# «Firmas de las 11 APIs» of docs/fuentes.md. D-51: all of them use
+# on_bad_pointer = "error". The handle APIs go to io (routed by hFile, which is
+# the handle index, D-123) and DosClose goes to objects.close.
 
 [dll]
 name = "DOSCALLS"
@@ -16,9 +16,9 @@ kind = "remote"
 op = "io.query"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 95–96; «Nombres de las 11 importaciones»"
-# class neutro (1 archivo, 2 dispositivo, 3 pipe) al byte bajo de OS/2; otro
-# valor contradice el contrato de io.query (decisión 18). pAttr = 0 hasta
-# tener fuente de la palabra de atributos (S6b o S0): tabla de bits vacía.
+# Neutral class (1 file, 2 device, 3 pipe) to the OS/2 low byte; any other
+# value breaks the io.query contract (decision 18). pAttr = 0 until there is a
+# source for the attribute word (S6b or S0): empty bit table.
 params = [
   { name = "hFile", type = "u32", to = "h" },
   { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "INTERNAL", source = "fuentes.md, «DosQueryHType»: Control Program API, p. 96" } },
@@ -44,7 +44,7 @@ kind = "remote"
 op = "io.flush"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 153–154; «Nombres de las 11 importaciones»"
-# hFile = 0xFFFF: todos los archivos del proceso (fuentes.md, «DosResetBuffer con 0xFFFF», p. 153).
+# hFile = 0xFFFF: every file of the process (fuentes.md, «DosResetBuffer con 0xFFFF», p. 153).
 special = [{ param = "hFile", value = 0xFFFF, op = "os2proc.flush_all" }]
 params = [
   { name = "hFile", type = "u32", to = "h" },
@@ -57,10 +57,10 @@ kind = "remote"
 op = "io.seek"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 84–85; «Nombres de las 11 importaciones»"
-# NOT_SUPPORTED (dispositivo) -> 132 y INVALID_ARGUMENT (posición negativa) ->
-# 131 (fuentes.md, «Errores de las APIs de handles», pp. 84–85). Provisional,
-# sin fuente de OS/2 (se confirma en S0): method inválido -> 1 y posición
-# mayor que 0xFFFFFFFF -> 87.
+# NOT_SUPPORTED (device) -> 132 and INVALID_ARGUMENT (negative position) -> 131
+# (fuentes.md, «Errores de las APIs de handles», pp. 84–85). Provisional,
+# without an OS/2 source (to be confirmed in S0): invalid method -> 1 and a
+# position above 0xFFFFFFFF -> 87.
 status_map = { NOT_SUPPORTED = "ERROR_SEEK_ON_DEVICE", INVALID_ARGUMENT = "ERROR_NEGATIVE_SEEK" }
 params = [
   { name = "hFile",    type = "u32", to = "h" },
@@ -87,7 +87,7 @@ kind = "remote"
 op = "io.write"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–91; «Nombres de las 11 importaciones»"
-# written <= cbWrite por contrato de io.write: fuera de rango es INTERNAL (decisión 18).
+# written <= cbWrite by contract of io.write: out of range is INTERNAL (decision 18).
 params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },

@@ -1,13 +1,13 @@
 /*
- * DLL de prueba de reubicación (Spec S6a, R5; D-70): referencias internas
- * absolutas (tablas de punteros a datos y a funciones) y relativas (llamada
- * a otra en el objeto de código OTRO_CODE). Se enlaza dos veces, con bases
- * B1 y B2 (test/lx/Makefile).
+ * Relocation test DLL (Spec S6a, R5; D-70): absolute internal references
+ * (pointer tables to data and to functions) and relative ones (call to
+ * another in the OTRO_CODE code object). Linked twice, with bases B1 and B2
+ * (test/lx/Makefile).
  */
 
-/* cruce va primero en el objeto de datos: con 4094 bytes de relleno, el
- * puntero p ocupa los offsets 0FFEh a 1001h y su fixup cruza el límite de
- * página (LX §2.12, offset negativo en la página siguiente). */
+/* cruce goes first in the data object: with 4094 filler bytes, pointer p
+ * takes offsets 0FFEh to 1001h and its fixup crosses the page boundary
+ * (LX §2.12, negative offset in the next page). */
 #pragma pack(1)
 struct cruce {
     char relleno[4094];

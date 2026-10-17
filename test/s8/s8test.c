@@ -1,11 +1,11 @@
 /*
- * Personalidad de prueba de la imagen S8 (Spec S8, «Imagen S8»). Ejecuta
- * cycle(10): en cada vuelta crea s8native con la secuencia nativa (task,
- * vmctl, objects.install de 0, 1 y 2 hacia la consola, hilo), comprueba los
- * estados de install y vmctl, espera el fallo deliberado de s8native y
- * termina el proceso con la secuencia de D-133. Compara, tras la primera
- * vuelta y la última, vmctl.stats, task.stats, objects.stats y console.stats
- * (sin fugas) e imprime «S8 OK <config>» o «S8 FALLA <paso> <valor>» en COM2.
+ * Test personality of the S8 image (Spec S8, «Imagen S8»). Runs cycle(10):
+ * in every round it creates s8native with the native sequence (task, vmctl,
+ * objects.install of 0, 1 and 2 towards the console, thread), checks the
+ * install and vmctl statuses, waits for the deliberate fault of s8native and
+ * ends the process with the D-133 sequence. It compares, after the first and
+ * the last round, vmctl.stats, task.stats, objects.stats and console.stats
+ * (no leaks) and prints «S8 OK <config>» or «S8 FALLA <paso> <valor>» on COM2.
  */
 
 #include <sel4/sel4.h>
@@ -72,7 +72,7 @@ static void iguales(const struct contadores *a, const struct contadores *b)
         falla("fuga en console.stats", (uint64_t)a->refs << 32 | b->refs);
 }
 
-/* Espera el aviso de fallo de la root task (bit 0 de la notificación ligada). */
+/* Waits for the fault notice of the root task (bit 0 of the bound notification). */
 static void esperar_fallo(void)
 {
     seL4_Word bits = 0;
@@ -89,7 +89,7 @@ static void vuelta(void)
     uint64_t ip = 0;
     uint32_t i, ftid = 0, ftipo = 0;
 
-    /* Creación de un proceso nativo de prueba (Spec S8, «Secuencias»). */
+    /* Creation of a native test process (Spec S8, «Secuencias»). */
     exigir("task.create", gen_task_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_OK);
     exigir("vmctl.space_create", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
     for (i = 0; i < 3; i++) {
@@ -100,7 +100,7 @@ static void vuelta(void)
             falla("índice de install", os_handle_v(h));
     }
 
-    /* Estados de install y vmctl. */
+    /* install and vmctl statuses. */
     exigir("objects.install en índice ocupado",
            gen_objects_install(proc, 1, GEN_SERVER_CONSOLE, os_objid(S8_OBJ_CONSOLA), S8_WRITE, &h),
            OS_ALREADY_EXISTS);
@@ -118,7 +118,7 @@ static void vuelta(void)
         os_vaddr_v(dir) != 0)
         falla("fallo de s8native", (uint64_t)ftipo << 32 | ftid);
 
-    /* Terminación (D-133). */
+    /* Termination (D-133). */
     exigir("task.quiesce", gen_task_quiesce(proc), OS_OK);
     exigir("objects.proc_exit", gen_objects_proc_exit(proc), OS_OK);
     exigir("vmctl.space_destroy", gen_vmctl_space_destroy(proc), OS_OK);

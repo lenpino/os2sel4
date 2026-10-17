@@ -1,5 +1,5 @@
 /*
- * Arenas del espacio lineal del invitado (Spec S5; D-80; Spec S8, D-131). Ver arena.h.
+ * Arenas of the guest linear space (Spec S5; D-80; Spec S8, D-131). See arena.h.
  */
 
 #include "arena.h"
@@ -20,7 +20,7 @@ void arena_init(struct arena *a)
     a->n = 0;
 }
 
-/* Inserta en orden de base; la tabla tiene espacio y no hay solape. */
+/* Inserts in base order; the table has room and there is no overlap. */
 static void insertar(struct arena *a, uint32_t base, uint32_t size, uint32_t committed, uint32_t flags,
                      uint32_t origen)
 {
@@ -38,7 +38,7 @@ static void insertar(struct arena *a, uint32_t base, uint32_t size, uint32_t com
     a->n++;
 }
 
-/* Valida size y committed; deja los redondeos. Devuelve 0 o un APIRET. */
+/* Validates size and committed; leaves the rounded values. Returns 0 or an APIRET. */
 static uint32_t tamanos(uint32_t size, uint32_t committed, uint32_t *res, uint32_t *com)
 {
     if (size == 0)
@@ -47,7 +47,7 @@ static uint32_t tamanos(uint32_t size, uint32_t committed, uint32_t *res, uint32
     *com = arena_redondear_pagina(committed);
     if (*com > *res || (committed != 0 && *com == 0))
         return ERROR_INVALID_PARAMETER;
-    /* Una reserva que no cabe en la región tiled nunca encuentra hueco. */
+    /* A reservation that does not fit in the tiled region never finds a hole. */
     if (*res == 0 || *res > ARENA_TOPE - ARENA_BASE)
         return ERROR_NOT_ENOUGH_MEMORY;
     return 0;
@@ -63,7 +63,7 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
     if (a->n == ARENA_MAX_RESERVAS)
         return ERROR_NOT_ENOUGH_MEMORY;
     if (lado == ARENA_PRIVADA) {
-        /* Huecos de abajo hacia arriba: [fin de la anterior, base de la siguiente). */
+        /* Holes from bottom to top: [end of the previous, base of the next). */
         uint32_t ini = ARENA_BASE;
 
         for (i = 0; i <= a->n; i++) {
@@ -78,7 +78,7 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
                 ini = a->r[i].base + a->r[i].size;
         }
     } else {
-        /* Huecos de arriba hacia abajo: [fin de la anterior, base de la siguiente). */
+        /* Holes from top to bottom: [end of the previous, base of the next). */
         uint32_t fin = ARENA_TOPE;
 
         for (i = a->n + 1; i-- > 0;) {
@@ -105,7 +105,7 @@ uint32_t arena_reservar_en(struct arena *a, uint32_t base, uint32_t size, uint32
         return ERROR_INVALID_PARAMETER;
     st = tamanos(size, committed, &res, &com);
     if (st == ERROR_NOT_ENOUGH_MEMORY || (st == 0 && res > ARENA_TOPE - base))
-        return ERROR_INVALID_PARAMETER;  /* fuera de las arenas */
+        return ERROR_INVALID_PARAMETER;  /* outside the arenas */
     if (st != 0)
         return st;
     for (i = 0; i < a->n; i++) {

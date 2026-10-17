@@ -1,6 +1,6 @@
 /*
- * Servidor de eco de memoria (Spec S3, R8): ping, pool, seen y task_caps.
- * Registra el último kind de cada (pid, tid) que hace ping.
+ * Memory echo server (Spec S3, R8): ping, pool, seen and task_caps. It
+ * records the last kind of every (pid, tid) that pings.
  */
 
 #include <sel4/sel4.h>

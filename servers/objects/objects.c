@@ -1,13 +1,13 @@
 /*
- * Servidor objects (Spec S8, R6; D-111, D-113, D-119, D-122 a D-124). Dueño
- * de una tabla de handles por proceso (tabla.c). install, proc_exit y stats
- * son de la personalidad; query y close, del proceso que llama (badge). Cada
- * referencia se registra en el servidor dueño con objref de forma síncrona:
- * una entrada se publica solo después de que el dueño acepta el add y se
- * libera solo después de que responde al drop. Un solo hilo y una petición a
- * la vez; ningún implementador de objref llama a objects al atenderlo, de
- * modo que la llamada no puede bloquearse en ciclo (D-119).
- * Los errores inesperados se registran en COM2 con «objetos: ».
+ * objects server (Spec S8, R6; D-111, D-113, D-119, D-122 to D-124). Owner of
+ * one handle table per process (tabla.c). install, proc_exit and stats belong
+ * to the personality; query and close, to the calling process (badge). Every
+ * reference is registered in the owner server with objref synchronously: an
+ * entry is published only after the owner accepts the add and freed only
+ * after it answers the drop. A single thread and one request at a time; no
+ * objref implementer calls objects while serving it, so the call cannot
+ * deadlock in a cycle (D-119).
+ * Unexpected errors are logged on COM2 with «objetos: ».
  */
 
 #include <sel4/sel4.h>
@@ -20,7 +20,7 @@
 #include "srvloop.h"
 #include "tabla.h"
 
-#define DERECHOS 0xFu   /* READ, WRITE, SEEK y QUERY; los demás, reservados */
+#define DERECHOS 0xFu   /* READ, WRITE, SEEK and QUERY; the rest, reserved */
 
 static struct tabla_proc procs[GEN_MAX_TASKS];
 static struct tabla_ent ents[GEN_MAX_TASKS * GEN_MAX_HANDLES];
@@ -37,7 +37,7 @@ static void registrar(const char *que, uint32_t a, uint32_t b)
     os2sel4_puts("\n");
 }
 
-/* --- Permisos ------------------------------------------------------------------------ */
+/* --- Permissions ----------------------------------------------------------------------- */
 
 static int es_personalidad(const struct gen_caller *c)
 {
@@ -45,19 +45,19 @@ static int es_personalidad(const struct gen_caller *c)
            c->pid == GEN_SERVER_PERSONALITY;
 }
 
-/* Índice de PID de un hilo OS/2 o un proceso nativo; un servidor no tiene tabla. */
+/* PID index of an OS/2 thread or a native process; a server has no table. */
 static int es_proceso(const struct gen_caller *c)
 {
     return c->kind == GEN_KIND_OS2 || c->kind == GEN_KIND_NATIVE;
 }
 
-/* El dueño implementa objref (servers.toml, implements; D-125). */
+/* The owner implements objref (servers.toml, implements; D-125). */
 static int dueno_valido(uint32_t owner)
 {
     return owner < 32 && (GEN_IMPLEMENTS_OBJREF & (1u << owner)) != 0;
 }
 
-/* --- Operaciones --------------------------------------------------------------------- */
+/* --- Operations ------------------------------------------------------------------------ */
 
 enum os_status objects_install(const struct gen_caller *caller, os_procid_t proc, uint32_t index, uint32_t owner,
                                os_objid_t obj, uint32_t rights, os_handle_t *h)
@@ -79,7 +79,7 @@ enum os_status objects_install(const struct gen_caller *caller, os_procid_t proc
     case OS_ACCESS_DENIED:
     case OS_QUOTA_EXCEEDED:
         tabla_cancelar(&tabla, proc, *h);
-        return st;   /* el dueño rechazó el add */
+        return st;   /* the owner rejected the add */
     default:
         tabla_cancelar(&tabla, proc, *h);
         registrar("objref.add sin respuesta válida del dueño", owner, st);
@@ -155,7 +155,7 @@ enum os_status objects_stats(const struct gen_caller *caller, uint32_t *used, ui
 }
 
 #ifdef GEN_CHECK_STATUS
-/* Un estado no declarado es un fallo de la prueba (D-128). */
+/* An undeclared status is a test failure (D-128). */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
     registrar("estado no declarado", label, status);

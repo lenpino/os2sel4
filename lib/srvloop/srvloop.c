@@ -1,5 +1,5 @@
 /*
- * Bucle genérico de un servidor (Spec S3, R2). Ver srvloop.h.
+ * Generic server loop (Spec S3, R2). See srvloop.h.
  */
 
 #include <sel4/sel4.h>
@@ -9,7 +9,7 @@
 #include "srvloop.h"
 #include "transport_sel4.h"
 
-/* Por omisión, un servidor sin notificaciones las ignora. */
+/* By default, a server without notifications ignores them. */
 void __attribute__((weak)) srv_notify(uint64_t bits)
 {
     (void)bits;
@@ -34,9 +34,10 @@ static int despachar(const struct srv_service *services, unsigned n, const struc
             return services[i].demux(caller, req, rep);
     }
     /*
-     * Servicio que este servidor no atiende: respuesta sin estado (nwords =
-     * 0), que el cliente generado trata como mal formada (enmienda S8). Un
-     * valor en w[0] se leería distinto en core/ (estado) y en os2/ (APIRET).
+     * Service this server does not serve: reply without a status (nwords =
+     * 0), which the generated client treats as malformed (amendment S8). A
+     * value in w[0] would be read differently in core/ (status) and os2/
+     * (APIRET).
      */
     rep->label = req->label;
     rep->nwords = 0;
@@ -55,7 +56,7 @@ void srv_loop(const struct srv_service *services, unsigned n)
         struct gen_msg req, rep;
 
         if (kind == 0 && badge != 0) {
-            /* Sin tipo: la despertó la notificación ligada (D-25). */
+            /* No kind: the bound notification woke it up (D-25). */
             srv_notify(badge);
             info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
             continue;

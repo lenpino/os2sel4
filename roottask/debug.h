@@ -1,5 +1,5 @@
 /*
- * Salida de depuración de la root task (lib/boot/rt.c, seL4_DebugPutChar).
+ * Debug output of the root task (lib/boot/rt.c, seL4_DebugPutChar).
  */
 
 #pragma once

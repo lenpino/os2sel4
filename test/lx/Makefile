@@ -1,6 +1,6 @@
-# Pruebas del parser LX en el host (Spec S6a, "Pruebas").
-# Uso: make -C test/lx [OUT=out/test-lx] run
-# Las rutas relativas se toman desde la raíz del repositorio.
+# Host tests of the LX parser (Spec S6a, "Pruebas").
+# Usage: make -C test/lx [OUT=out/test-lx] run
+# Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
 OUT ?= $(RAIZ)/out/test-lx
@@ -10,8 +10,8 @@ LX := $(RAIZ)/lib/lx
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LX) -I$(RAIZ)/test/host
 
-# Prueba 6: lib/lx compila freestanding y sin símbolos externos, con las
-# mismas opciones que usará el servidor OS/2 (lib/lx/README.md).
+# Test 6: lib/lx compiles freestanding and without external symbols, with the
+# same options the OS/2 server will use (lib/lx/README.md).
 LX_FREESTANDING := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns
 
@@ -22,7 +22,7 @@ $(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(OUT) -o $@ test_lx.c $(LX)/lx.c
 
-# Módulo sintético con los casos de LX §2.8 y §2.12 que no cubren los demás.
+# Synthetic module with the cases of LX §2.8 and §2.12 the others do not cover.
 $(OUT)/sintetico.dll $(OUT)/sintetico.h: sintetico.py
 	@mkdir -p $(OUT)
 	python3 sintetico.py $(OUT)/sintetico.dll $(OUT)/sintetico.h
@@ -36,14 +36,14 @@ autonomia:
 		echo "autonomía ($$o): nm -u vacío"; \
 	done
 
-# Prueba 3: hello.exe con sus páginas iteradas (LX §2.17).
+# Test 3: hello.exe with its iterated pages (LX §2.17).
 $(OUT)/hello_iter.exe: iterar.py $(RAIZ)/test/fixtures/hello.exe
 	@mkdir -p $(OUT)
 	python3 iterar.py $(RAIZ)/test/fixtures/hello.exe $@
 
-# Prueba 2 (R5; D-70): la DLL de reloc/ y DOSCALLS, enlazadas en dos bases
-# con los fixups internos conservados y sin el indicador 10h. Las bases de
-# prueba no son datos de compatibilidad.
+# Test 2 (R5; D-70): the DLL in reloc/ and DOSCALLS, linked at two bases with
+# the internal fixups kept and without flag 10h. The test bases are not
+# compatibility data.
 B1 := 0x1D000000
 B2 := 0x2D350000
 DLL_OPTS := system os2v2_dll\noption quiet\noption internalrelocs\noption togglerelocs
@@ -66,7 +66,7 @@ $(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o
 
 DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll
 
-# R6: lxdump con lib/lx (también bajo ASan y UBSan) y prueba 5 de mutación.
+# R6: lxdump with lib/lx (also under ASan and UBSan) and mutation test 5.
 $(OUT)/lxdump: $(RAIZ)/tools/lxdump/lxdump.c $(LX)/lx.c $(LX)/lx.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ $(RAIZ)/tools/lxdump/lxdump.c $(LX)/lx.c
@@ -75,8 +75,8 @@ $(OUT)/test_mutacion: test_mutacion.c $(LX)/lx.c $(LX)/lx.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_mutacion.c $(LX)/lx.c
 
-# Regenera el volcado versionado de hello.exe (revisar el diff antes de
-# versionarlo).
+# Regenerates the versioned dump of hello.exe (review the diff before
+# committing it).
 fixture: $(OUT)/lxdump
 	$(OUT)/lxdump $(RAIZ)/test/fixtures/hello.exe > $(RAIZ)/test/fixtures/hello.lxdump.txt
 

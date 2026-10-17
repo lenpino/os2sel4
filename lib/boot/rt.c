@@ -1,6 +1,6 @@
 /*
- * Soporte mínimo sin libc (D-09) para la root task y las tareas: salida de
- * depuración y las funciones que GCC, libsel4 y sel4runtime esperan de una
+ * Minimal support without libc (D-09) for the root task and the tasks: debug
+ * output and the functions that GCC, libsel4 and sel4runtime expect from a
  * libc.
  */
 
@@ -89,7 +89,7 @@ int memcmp(const void *a, const void *b, size_t n)
     return 0;
 }
 
-/* Lo usa seL4_DebugNameThread de libsel4. */
+/* Used by seL4_DebugNameThread of libsel4. */
 char *strcpy(char *dst, const char *src)
 {
     char *d = dst;
@@ -99,7 +99,7 @@ char *strcpy(char *dst, const char *src)
     return dst;
 }
 
-/* Lo usan las aserciones de libsel4 (seL4_Assert, seL4_Fail). */
+/* Used by the libsel4 assertions (seL4_Assert, seL4_Fail). */
 void __assert_fail(const char *str, const char *file, int line, const char *function)
 {
     os2sel4_puts("assert: ");

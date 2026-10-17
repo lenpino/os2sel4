@@ -1,10 +1,10 @@
 /*
- * Asignador de la root task (Spec S3, R4). Ver alloc.h.
+ * Root task allocator (Spec S3, R4). See alloc.h.
  *
- * El Untyped de la root task se reparte con una marca de agua por cap, igual
- * que la del kernel (cada objeto se alinea a su tamaño). La root task no libera
- * objetos sueltos: lo que se recicla son los Untyped de tarea, que se revocan
- * enteros (D-54).
+ * The Untyped of the root task is split with one watermark per cap, like the
+ * kernel one (every object is aligned to its size). The root task does not
+ * free individual objects: what is recycled are the task Untypeds, which are
+ * revoked whole (D-54).
  */
 
 #include "alloc.h"
@@ -41,7 +41,7 @@ static void apartar_pool(uint32_t percent)
     pool_target = total / 100 * percent;
     if (percent == 0)
         return;
-    /* De mayor a menor; a igual tamaño, en orden del bootinfo. */
+    /* Largest first; at equal size, in bootinfo order. */
     for (;;) {
         int mejor = -1;
 

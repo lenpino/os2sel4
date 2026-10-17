@@ -1,5 +1,5 @@
-# Servicio de eco del servidor de consola (Spec S3, "Servidores de eco";
-# enmienda S8: core/, con errors).
+# Echo service of the console server (Spec S3, "Servidores de eco"; amendment
+# S8: core/, with errors).
 
 [service]
 name = "echo_con"

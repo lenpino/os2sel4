@@ -1,9 +1,8 @@
 /*
- * Pruebas en el host de lib/guestmem (Spec S4, R2; D-86): rangos en el borde
- * de página, desborde de 32 bits, n = 0 y páginas sin el bit de escritura. La
- * ventana es un búfer de 256 KB (direcciones 0 a 0x3FFFF): ASan detecta
- * cualquier acceso fuera de él, de modo que un rango inválido que tocara la
- * ventana haría fallar la prueba.
+ * Host tests of lib/guestmem (Spec S4, R2; D-86): ranges at the page edge,
+ * 32-bit overflow, n = 0 and pages without the write bit. The window is a
+ * 256 KB buffer (addresses 0 to 0x3FFFF): ASan detects any access outside
+ * it, so an invalid range that touched the window would make the test fail.
  */
 
 #include <stdlib.h>
@@ -29,7 +28,7 @@ static void marcar(uint32_t pag, uint32_t bits)
     mapa[pag / 4] = (uint8_t)((mapa[pag / 4] & ~(3u << (pag % 4 * 2))) | bits << (pag % 4 * 2));
 }
 
-/* Páginas 0x10 (RW), 0x11 (RO), 0x12 sin comprometer, 0x13 (RW) y la última del espacio (RO). */
+/* Pages 0x10 (RW), 0x11 (RO), 0x12 not committed, 0x13 (RW) and the last one of the space (RO). */
 static void preparar(void)
 {
     memset(mapa, 0, sizeof mapa);
@@ -47,7 +46,7 @@ static void formato_del_mapa(void)
     CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0x10), RW);
     CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0x11), RO);
     CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0x12), 0);
-    CHECK_EQ(mapa[4], 0xC7);           /* páginas 0x10 a 0x13 desde el bit 0: 11, 01, 00, 11 */
+    CHECK_EQ(mapa[4], 0xC7);           /* pages 0x10 to 0x13 from bit 0: 11, 01, 00, 11 */
     CHECK_EQ(mapa[4] >> 6, 3);
     CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0xFFFFF), RO);
     CHECK_EQ(mapa[sizeof mapa - 1], 0x40);
@@ -66,22 +65,22 @@ static void tamano_cero(void)
 static void borde_de_pagina(void)
 {
     preparar();
-    /* Dentro de una página y justo hasta su final. */
+    /* Inside a page and right up to its end. */
     CHECK_EQ(gen_guest_check(0x10000, 0x1000, 1), 0);
     CHECK_EQ(gen_guest_check(0x10FFC, 4, 1), 0);
-    /* Cruza a una página de solo lectura: lectura sí, escritura no. */
+    /* Crosses into a read-only page: read yes, write no. */
     CHECK_EQ(gen_guest_check(0x10FFC, 8, 0), 0);
     CHECK_EQ(gen_guest_check(0x10FFC, 8, 1), 1);
     CHECK_EQ(gen_guest_check(0x11000, 1, 1), 1);
-    /* Último byte de la 0x11 y primero de la 0x12, sin comprometer. */
+    /* Last byte of 0x11 and first of 0x12, not committed. */
     CHECK_EQ(gen_guest_check(0x11FFF, 1, 0), 0);
     CHECK_EQ(gen_guest_check(0x11FFF, 2, 0), 1);
     CHECK_EQ(gen_guest_check(0x12000, 1, 0), 1);
-    /* Un hueco en medio invalida todo el rango. */
+    /* A hole in the middle invalidates the whole range. */
     CHECK_EQ(gen_guest_check(0x10000, 0x4000, 0), 1);
     CHECK_EQ(gen_guest_check(0x13000, 0x1000, 1), 0);
     CHECK_EQ(gen_guest_check(0x13000, 0x1001, 1), 1);
-    /* Página 0 y bajo 0x10000: sin comprometer. */
+    /* Page 0 and below 0x10000: not committed. */
     CHECK_EQ(gen_guest_check(0, 4, 0), 1);
 }
 
@@ -94,7 +93,7 @@ static void desborde_de_32_bits(void)
     CHECK_EQ(gen_guest_check(0xFFFFF000u, 0x1001, 0), 1);
     CHECK_EQ(gen_guest_check(0x10000, 0xFFFFFFFFu, 0), 1);
     CHECK_EQ(gen_guest_check(1, 0xFFFFFFFFu, 0), 1);
-    CHECK_EQ(gen_guest_check(0xFFFFF000u, 0x1000, 1), 1);   /* solo lectura */
+    CHECK_EQ(gen_guest_check(0xFFFFF000u, 0x1000, 1), 1);   /* read-only */
 }
 
 static void lectura_y_escritura(void)
@@ -110,19 +109,19 @@ static void lectura_y_escritura(void)
     CHECK_EQ(gen_guest_read(0x10FFC, otro, 8), 0);
     CHECK_EQ(memcmp(otro, buf, 4), 0);
     CHECK_EQ(otro[4], 0xAA);
-    /* Una escritura inválida no toca nada, ni la parte válida del rango. */
+    /* An invalid write touches nothing, not even the valid part of the range. */
     CHECK_EQ(gen_guest_write(0x10FFC, buf, 8), 1);
     CHECK_EQ(ventana[0x11000], 0xAA);
     CHECK_EQ(gen_guest_write(0x11FFC, buf, 8), 1);
     for (i = 0; i < 4; i++)
         CHECK_EQ(ventana[0x11FFC + i], 0xAA);
-    /* Una lectura inválida no escribe el búfer de destino. */
+    /* An invalid read does not write the destination buffer. */
     memset(otro, 0x55, sizeof otro);
     CHECK_EQ(gen_guest_read(0x11FFC, otro, 8), 1);
     CHECK_EQ(otro[0], 0x55);
 }
 
-/* Rangos inválidos fuera del búfer: si se tocara la ventana, ASan lo detecta. */
+/* Invalid ranges outside the buffer: if the window were touched, ASan detects it. */
 static void sin_tocar_fuera_de_rango(void)
 {
     uint8_t buf[16] = { 0 };

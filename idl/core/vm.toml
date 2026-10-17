@@ -1,16 +1,16 @@
-# Memoria propia de un proceso nativo (Spec S8; D-109, D-131). Sin política de
-# ninguna personalidad. prot: bit 0 R, bit 1 W, bit 2 X. flags: bit 0 EXACT,
-# bit 1 COMMIT. Solo procesos nativos, sobre su propio espacio. INTERNAL:
-# error de seL4 que no es de memoria.
+# Own memory of a native process (Spec S8; D-109, D-131). No policy of any
+# personality. prot: bit 0 R, bit 1 W, bit 2 X. flags: bit 0 EXACT, bit 1
+# COMMIT. Native processes only, on their own space. INTERNAL: seL4 error other
+# than lack of memory.
 
 [service]
 name = "vm"
 id = 4
 server = "memory"
 
-# Reserva [addr, addr + size) con EXACT, o el primer hueco desde addr alineado
-# a align. La salida se llama base porque la IDL no admite el mismo nombre en
-# in y out.
+# Reserves [addr, addr + size) with EXACT, or the first hole from addr aligned
+# to align. The output is called base because the IDL does not allow the same
+# name in in and out.
 [[op]]
 name = "reserve"
 id = 1
@@ -38,7 +38,7 @@ in = [
   { name = "prot", type = "u32" },
 ]
 
-# addr es la base de una reserva del mismo espacio.
+# addr is the base of a reservation of the same space.
 [[op]]
 name = "release"
 id = 3

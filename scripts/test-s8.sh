@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Prueba de integración de la imagen S8 (Spec S8, R8).
+# Integration test of the S8 image (Spec S8, R8).
 #
-# Uso: scripts/test-s8.sh A [--tcg] | B
-#   A        macOS, QEMU de Homebrew (QEMU_X86) con -accel hvf; límite de 60 s.
-#   A --tcg  en el contenedor, sin aceleración; límite de 120 s. Desde macOS
-#            se reejecuta allí automáticamente.
-#   B        macOS, VMware Fusion con el mecanismo de S1 (registro serie);
-#            límite de 60 s.
+# Usage: scripts/test-s8.sh A [--tcg] | B
+#   A        macOS, Homebrew QEMU (QEMU_X86) with -accel hvf; 60 s limit.
+#   A --tcg  in the container, without acceleration; 120 s limit. From macOS
+#            it re-runs itself there automatically.
+#   B        macOS, VMware Fusion with the S1 mechanism (serial log); 60 s
+#            limit.
 #
-# Requiere la imagen de scripts/build.sh <config> s8. Termina con código 0 si
-# serial.log (COM2) contiene, en este orden, «S3 servidor memory listo»,
+# Requires the image of scripts/build.sh <config> s8. Exits with code 0 if
+# serial.log (COM2) contains, in this order, «S3 servidor memory listo»,
 # «S3 servidor objects listo», «S3 servidor console listo», «S3 servidor os2
-# listo», diez «S8 nativo OK» y «S8 OK <config>», y ninguna línea que empiece
-# por «memoria: », «objetos: » ni «consola: »; y com1.log (COM1) contiene diez
-# «S8 nativo» escritos por io.write.
+# listo», ten «S8 nativo OK» and «S8 OK <config>», and no line starting with
+# «memoria: », «objetos: » nor «consola: »; and com1.log (COM1) contains ten
+# «S8 nativo» lines written by io.write.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -36,9 +36,9 @@ ESPERADO=(
 )
 SONDAS=10
 
-# Verdadero si serial.log contiene las líneas esperadas en orden, los diez
-# «S8 nativo OK» antes de «S8 OK», ninguna línea de error de los servidores y,
-# en com1.log, diez «S8 nativo».
+# True if serial.log contains the expected lines in order, the ten «S8 nativo
+# OK» before «S8 OK», no error line from the servers and, in com1.log, ten
+# «S8 nativo».
 completo() {
     local log=$1 previa=0 linea n ok
     for linea in "${ESPERADO[@]}"; do
@@ -53,7 +53,7 @@ completo() {
     ! tr -d '\r' < "$log" | grep -aqE '^(memoria|objetos|consola): '
 }
 
-# Línea de fallo que termina la prueba antes del límite.
+# Failure line that ends the test before the limit.
 fallo() {
     tr -d '\r' < "$1" | grep -aE -m1 '^(S8 FALLA|S8 nativo FALLA|memoria: |objetos: |consola: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
 }
@@ -117,7 +117,7 @@ if [ "$CONFIG" = A ]; then
     exit $?
 fi
 
-# B: VMware Fusion, como scripts/run-fusion.sh.
+# B: VMware Fusion, like scripts/run-fusion.sh.
 in_container && die "la configuración B corre en macOS"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
 [ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"

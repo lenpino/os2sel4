@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""Prueba 3 de S6a: reescribe un LX con todas sus páginas como iteradas.
+"""S6a test 3: rewrites an LX with all its pages as iterated.
 
-Script de prueba, no se distribuye. Cada página 00h pasa a 01h con registros
-según LX §2.17 (figura 3-26): #ITERATIONS DW, DATA LENGTH DW (como máximo la
-mitad del tamaño de página), DATA. Las tiradas de 8 o más bytes iguales van en
-un registro repetido; el resto, en registros de una iteración. Una página que
-cabe en un registro se escribe como un solo registro. Los registros quedan en
-la misma sección que las páginas normales y OBJECT ITER PAGES OFF se iguala a
-DATA PAGES OFFSET (nota de LX §2.2).
+Test script, not distributed. Every 00h page becomes 01h with records per
+LX §2.17 (figure 3-26): #ITERATIONS DW, DATA LENGTH DW (at most half the page
+size), DATA. Runs of 8 or more equal bytes go in a repeated record; the rest,
+in single-iteration records. A page that fits in one record is written as a
+single record. The records stay in the same section as the normal pages and
+OBJECT ITER PAGES OFF is set equal to DATA PAGES OFFSET (note of LX §2.2).
 
-Uso: iterar.py <entrada> <salida>. Imprime un resumen por página.
+Usage: iterar.py <input> <output>. Prints a summary per page.
 """
 
 import struct
 import sys
 
-# Encabezados (LX §2.1, §2.2) y tabla de páginas (LX §2.5).
+# Headers (LX §2.1, §2.2) and page table (LX §2.5).
 MZ_LFANEW = 0x3C
 H_NPAGES, H_SHIFT, H_PAGE_TBL, H_ITER_PAGES, H_DATA_PAGES = 0x14, 0x2C, 0x48, 0x4C, 0x80
 PAGINA = 4096
@@ -75,8 +74,8 @@ def main() -> int:
     b += nuevo
     open(salida, "wb").write(b)
 
-    # Lo que pide la prueba 3: una página de un registro, una de varios y un
-    # registro repetido.
+    # What test 3 asks for: a one-record page, a multi-record page and a
+    # repeated record.
     assert any(n == 1 for n, _ in tipos), "falta una página de un solo registro"
     assert any(n > 1 for n, _ in tipos), "falta una página de varios registros"
     assert any(rep > 1 for _, rep in tipos), "falta un registro repetido"

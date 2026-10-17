@@ -1,8 +1,8 @@
-# Pruebas en el host de lib/os2mem/ (Spec S5, R3; trasladadas y ampliadas por
-# la Spec S8, R4): arenas, flags y DosAllocMem/DosFreeMem, con ASan y UBSan; y
-# prueba de autonomía de esos módulos.
-# Uso: make -C test/os2mem [GEN=out/gen] [OUT=out/test-os2mem] run
-# Las rutas relativas se toman desde la raíz del repositorio.
+# Host tests of lib/os2mem/ (Spec S5, R3; moved and extended by Spec S8, R4):
+# arenas, flags and DosAllocMem/DosFreeMem, with ASan and UBSan; and the
+# autonomy test of those modules.
+# Usage: make -C test/os2mem [GEN=out/gen] [OUT=out/test-os2mem] run
+# Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
 GEN ?= $(RAIZ)/out/gen
@@ -14,7 +14,7 @@ MODULOS := arena flags os2mem
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LIB) -I$(GEN)/include -I$(RAIZ)/test/host
 
-# Los módulos compilan freestanding y sin símbolos externos (C autónomo).
+# The modules compile freestanding and without external symbols (standalone C).
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(GEN)/include
 
@@ -29,8 +29,8 @@ $(OUT)/test_os2mem: test_os2mem.c $(MODULOS:%=$(LIB)/%.c) $(MODULOS:%=$(LIB)/%.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_os2mem.c $(MODULOS:%=$(LIB)/%.c)
 
-# arena.c y flags.c, cada uno solo; os2mem.c los usa, así que se comprueba la
-# biblioteca enlazada junta (ld -r).
+# arena.c and flags.c on their own; os2mem.c uses them, so the library is
+# checked linked together (ld -r).
 autonomia:
 	@mkdir -p $(OUT)
 	@for f in $(MODULOS); do \

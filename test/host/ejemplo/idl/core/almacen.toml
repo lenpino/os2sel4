@@ -1,11 +1,11 @@
-# Servicio de ejemplo con tipos de 64 bits (Spec S8, R1). No es la IDL real.
+# Example service with 64-bit types (Spec S8, R1). Not the real IDL.
 
 [service]
 name = "almacen"
 id = 4
 server = "memory"
 
-# addr es la cota inferior; devuelve la base reservada.
+# addr is the lower bound; returns the reserved base.
 [[op]]
 name = "reserve"
 id = 1
@@ -29,7 +29,7 @@ in = [
   { name = "addr", type = "vaddr" },
 ]
 
-# Un campo de cada tipo, ida y vuelta.
+# One field of each type, round trip.
 [[op]]
 name = "echo"
 id = 3
@@ -55,7 +55,7 @@ out = [
   { name = "i2", type = "i32" },
 ]
 
-# Sin respuesta.
+# No reply.
 [[op]]
 name = "touch"
 id = 4

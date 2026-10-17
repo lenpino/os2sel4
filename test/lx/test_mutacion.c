@@ -1,13 +1,13 @@
 /*
- * Prueba 5 de S6a (D-72): mutaciones y truncamientos de módulos reales bajo
- * ASan y UBSan. Con semilla fija, 10 000 mutaciones de cada archivo (bytes
- * invertidos, campos de offset y conteo del encabezado al azar, bytes y
- * palabras al azar en las tablas) y truncamientos cada 64 bytes. Cada
- * variante se copia a un búfer de su tamaño exacto, para que ASan detecte
- * cualquier lectura fuera de él, y se recorre con todas las funciones de
- * lib/lx. Ninguna debe caerse y todas deben devolver LX_OK o un error.
+ * S6a test 5 (D-72): mutations and truncations of real modules under ASan and
+ * UBSan. With a fixed seed, 10 000 mutations of every file (inverted bytes,
+ * random header offset and count fields, random bytes and words in the
+ * tables) and truncations every 64 bytes. Every variant is copied to a buffer
+ * of its exact size, so that ASan detects any read outside it, and walked
+ * with all the lib/lx functions. None may crash and all must return LX_OK or
+ * an error.
  *
- * Uso: test_mutacion ARCHIVO...
+ * Usage: test_mutacion FILE...
  */
 
 #include <stdint.h>
@@ -23,7 +23,7 @@
 #define MAX_PAGINAS_RECORRIDAS 24
 #define MAX_ORDINAL 80
 
-static uint64_t semilla = 0x53364100u;  /* fija */
+static uint64_t semilla = 0x53364100u;  /* fixed */
 static unsigned long variantes, abiertas, malas;
 
 static uint32_t azar(void)
@@ -32,7 +32,7 @@ static uint32_t azar(void)
     return (uint32_t)(semilla >> 33);
 }
 
-/* Campos de offset y conteo del encabezado LX (LX §2.2). */
+/* Offset and count fields of the LX header (LX §2.2). */
 static const uint32_t campos[] = {
     0x14, 0x18, 0x1C, 0x20, 0x24, 0x2C, 0x30, 0x38, 0x40, 0x44, 0x48, 0x4C,
     0x58, 0x5C, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x80, 0x88, 0x8C,
@@ -52,13 +52,13 @@ static int resolver(void *arg, uint32_t mod, const char *name, size_t nlen, uint
     uint32_t h = mod ^ ordinal;
 
     (void)arg;
-    for (i = 0; name != NULL && i < nlen; i++)  /* lee todo el nombre */
+    for (i = 0; name != NULL && i < nlen; i++)  /* reads the whole name */
         h = h * 31 + (uint8_t)name[i];
     *value = h;
     return (h & 0xFF) == 0x5A ? 7 : 0;
 }
 
-/* Recorre el módulo con todas las funciones de la interfaz. */
+/* Walks the module with all the interface functions. */
 static void ejercitar(const uint8_t *img, size_t len)
 {
     static uint32_t bases[MAX_BASES];
@@ -126,10 +126,10 @@ static void mutar(uint8_t *b, size_t len, size_t hdr)
 
     for (k = 0; k < veces; k++) {
         switch (azar() % 4) {
-        case 0:  /* bytes invertidos */
+        case 0:  /* inverted bytes */
             b[azar() % len] ^= (uint8_t)(1u << (azar() % 8));
             break;
-        case 1:  /* campo de offset o conteo del encabezado */
+        case 1:  /* header offset or count field */
             off = hdr + campos[azar() % (sizeof campos / sizeof campos[0])];
             if (off + 4 > len)
                 break;
@@ -146,12 +146,12 @@ static void mutar(uint8_t *b, size_t len, size_t hdr)
             b[off + 2] = (uint8_t)(v >> 16);
             b[off + 3] = (uint8_t)(v >> 24);
             break;
-        case 2:  /* byte al azar en las tablas (después del encabezado) */
+        case 2:  /* random byte in the tables (after the header) */
             off = hdr + 0xB0 + azar() % 0x400;
             if (off < len)
                 b[off] = (uint8_t)azar();
             break;
-        default:  /* palabra al azar en las tablas */
+        default:  /* random word in the tables */
             off = hdr + 0xB0 + azar() % 0x400;
             if (off + 2 <= len) {
                 v = azar();
@@ -203,7 +203,7 @@ int main(int argc, char **argv)
             mutar(b, len, hdr);
             ejercitar_copia(b, len);
         }
-        for (t = 0; t < len; t += 64)  /* truncamientos */
+        for (t = 0; t < len; t += 64)  /* truncations */
             ejercitar_copia(orig, t);
         printf("%s: %lu variantes, %lu abiertas con LX_OK\n", argv[a], variantes - antes, abiertas - abiertas_antes);
         free(b);

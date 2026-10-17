@@ -1,5 +1,5 @@
-# Imagen S8 (Spec S8, R8): memoria, objects y consola reales, s8test como
-# personalidad y s8native, en el CPIO que se incrusta en la root task.
+# S8 image (Spec S8, R8): real memory, objects and console, s8test as
+# personality and s8native, in the CPIO embedded in the root task.
 
 os2sel4_task(s8test SERVER os2 s8test.c)
 target_link_libraries(s8test os2sel4_objclient)

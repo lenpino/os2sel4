@@ -1,11 +1,11 @@
 /*
- * Servidor de consola sobre COM1 (Spec S7, R4; enmienda S8, R5; D-61 a D-65,
- * D-122, D-125). Programa el UART al arrancar, escribe «S7 consola», avisa a
- * la root task y atiende console (servidores y procesos nativos), io (el
- * objeto consola por handle) y objref (solo objects). Un solo hilo y un
- * mensaje a la vez: cada write sale completo, sin intercalarse con otro
- * (D-63). Sin traducción de bytes. Las referencias que registra objects se
- * guardan con lib/objref/ y validan cada operación de io (D-122).
+ * Console server on COM1 (Spec S7, R4; amendment S8, R5; D-61 to D-65,
+ * D-122, D-125). Programs the UART at startup, writes «S7 consola», notifies
+ * the root task and serves console (servers and native processes), io (the
+ * console object by handle) and objref (objects only). A single thread and
+ * one message at a time: every write goes out whole, without interleaving
+ * with another (D-63). No byte translation. The references objects registers
+ * are kept with lib/objref/ and validate every io operation (D-122).
  */
 
 #include <sel4/sel4.h>
@@ -20,22 +20,22 @@
 #include "srvloop.h"
 #include "uart.h"
 
-/* Propiedades neutras de console.query (D-60). */
+/* Neutral properties of console.query (D-60). */
 #define FLAG_CARACTERES 0x1u
 #define FLAG_SALIDA 0x2u
-#define FLAG_ENTRADA 0x4u  /* sin entrada en el MVP (D-64) */
+#define FLAG_ENTRADA 0x4u  /* no input in the MVP (D-64) */
 
-/* Único objeto: la consola (objid 1), con derechos WRITE y QUERY. */
+/* Single object: the console (objid 1), with WRITE and QUERY rights. */
 #define OBJ_CONSOLA 1u
 #define DERECHOS_ADMITIDOS (OBJREF_WRITE | OBJREF_QUERY)
-#define CLASE_DISPOSITIVO 2u   /* io.query: dispositivo de caracteres */
+#define CLASE_DISPOSITIVO 2u   /* io.query: character device */
 #define MAX_REFS 256u
 
 static struct objref_ent refs[MAX_REFS];
 static uint32_t vigente[GEN_MAX_TASKS];
 static struct objref_tabla tabla;
 
-/* Escribe n bytes en COM1. Devuelve los escritos antes del primer error. */
+/* Writes n bytes to COM1. Returns those written before the first error. */
 static uint32_t escribir(const uint8_t *buf, uint32_t n, seL4_Error *err)
 {
     uint32_t i;
@@ -49,7 +49,7 @@ static uint32_t escribir(const uint8_t *buf, uint32_t n, seL4_Error *err)
     return i;
 }
 
-/* El error del UART se registra en COM2 (seL4_DebugPutChar). */
+/* The UART error is logged on COM2 (seL4_DebugPutChar). */
 static void registrar_error(const char *donde, seL4_Error err)
 {
     os2sel4_puts("consola: error de seL4 ");
@@ -59,7 +59,7 @@ static void registrar_error(const char *donde, seL4_Error err)
     os2sel4_puts("\n");
 }
 
-/* Escribe buf completo; IO_ERROR si el UART falla (decisión 22 de S8). */
+/* Writes the whole buf; IO_ERROR if the UART fails (S8 decision 22). */
 static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *escritos, const char *donde)
 {
     seL4_Error err;
@@ -72,7 +72,7 @@ static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *es
     return OS_OK;
 }
 
-/* --- console: servidores y procesos nativos (D-125; decisión 42 de S8) -------------- */
+/* --- console: servers and native processes (D-125; S8 decision 42) ------------------- */
 
 static int puede_console(const struct gen_caller *c)
 {
@@ -103,7 +103,7 @@ enum os_status console_stats(const struct gen_caller *caller, uint32_t *n)
     return OS_OK;
 }
 
-/* --- objref: solo objects (D-122) ----------------------------------------------------- */
+/* --- objref: objects only (D-122) ------------------------------------------------------ */
 
 static int es_objects(const struct gen_caller *c)
 {
@@ -122,14 +122,14 @@ enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_
     if ((rights & ~DERECHOS_ADMITIDOS) != 0)
         return OS_ACCESS_DENIED;
     st = objref_alta(&tabla, proc, h, obj, rights);
-    return st == OS_INVALID_ARGUMENT ? OS_ACCESS_DENIED : st;   /* PID fuera de rango: no se admite */
+    return st == OS_INVALID_ARGUMENT ? OS_ACCESS_DENIED : st;   /* PID out of range: not admitted */
 }
 
 enum os_status objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)
 {
     if (es_objects(caller))
         objref_baja(&tabla, proc, h);
-    return OS_OK;   /* drop no declara estados: otro llamador no cambia nada */
+    return OS_OK;   /* drop declares no statuses: another caller changes nothing */
 }
 
 enum os_status objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
@@ -139,9 +139,9 @@ enum os_status objref_drop_all(const struct gen_caller *caller, os_procid_t proc
     return OS_OK;
 }
 
-/* --- io: por handle, validado con las referencias (D-122) ------------------------------ */
+/* --- io: by handle, validated with the references (D-122) ------------------------------ */
 
-/* El badge da el índice del PID; un servidor no tiene referencias. */
+/* The badge gives the PID index; a server has no references. */
 static enum os_status validar(const struct gen_caller *c, os_handle_t h, uint32_t derecho)
 {
     os_objid_t obj;
@@ -166,7 +166,7 @@ enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const ui
 
 enum os_status io_flush(const struct gen_caller *caller, os_handle_t h)
 {
-    return validar(caller, h, OBJREF_WRITE);   /* sin búfer: nada que vaciar */
+    return validar(caller, h, OBJREF_WRITE);   /* no buffer: nothing to flush */
 }
 
 enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
@@ -177,7 +177,7 @@ enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset
     (void)off;
     (void)whence;
     (void)pos;
-    /* Un dispositivo de caracteres no tiene posición: NOT_SUPPORTED con cualquier derecho. */
+    /* A character device has no position: NOT_SUPPORTED with any right. */
     return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 
@@ -193,7 +193,7 @@ enum os_status io_query(const struct gen_caller *caller, os_handle_t h, uint32_t
 }
 
 #ifdef GEN_CHECK_STATUS
-/* Un estado no declarado es un fallo de la prueba (D-128): «consola: » en COM2. */
+/* An undeclared status is a test failure (D-128): «consola: » on COM2. */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
     os2sel4_puts("consola: estado no declarado etiqueta=");

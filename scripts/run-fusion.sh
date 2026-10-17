@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Arranca la configuración B en VMware Fusion y espera la sonda VT-x
+# Boots configuration B in VMware Fusion and waits for the VT-x probe
 # (Spec S1, R7).
 #
-# Uso: scripts/run-fusion.sh [--gdb]
-#   (sin opciones)  genera el .vmx, arranca la VM con vmrun, espera la línea
-#                   «VTX ...» en serial.log durante 60 s como máximo y apaga
-#                   la VM.
-#   --gdb           arranca la VM y la deja corriendo para scripts/gdb-B.sh
-#                   (stub en el puerto 8864). Se apaga con
+# Usage: scripts/run-fusion.sh [--gdb]
+#   (no options)    generates the .vmx, starts the VM with vmrun, waits at most
+#                   60 s for the «VTX ...» line in serial.log and powers the
+#                   VM off.
+#   --gdb           starts the VM and leaves it running for scripts/gdb-B.sh
+#                   (stub on port 8864). Power it off with
 #                   "$VMRUN" stop out/B/vm/os2sel4.vmx hard.
 #
-# Corre en macOS. vmrun se toma de VMRUN (por omisión, el de Fusion).
-# Termina con código 0 si aparecen «S1 OK B» y la línea de la sonda.
-# serial.log es COM2 (kernel y depuración); COM1 va a com1.log (Spec S7, D-61).
+# Runs on macOS. vmrun is taken from VMRUN (by default, Fusion's).
+# Exits with code 0 if «S1 OK B» and the probe line appear.
+# serial.log is COM2 (kernel and debugging); COM1 goes to com1.log (Spec S7, D-61).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -71,7 +71,7 @@ ELAPSED=$((SECONDS - START))
 echo
 if grep -aq "^S1 OK B" "$LOG" 2>/dev/null && grep -aq "^VTX " "$LOG"; then
     echo "run-fusion: sonda en $ELAPSED s: $(grep -a -m1 '^VTX ' "$LOG" | tr -d '\r')"
-    # El kernel exige EPT (sin EPT no arranca con VT-x) y avisa si no hay VPID.
+    # The kernel requires EPT (without EPT it does not boot with VT-x) and warns without VPID.
     echo "run-fusion: registro VT-x del kernel:"
     echo "  EPT: en uso"
     if grep -aq "VPIDs are not supported" "$LOG"; then

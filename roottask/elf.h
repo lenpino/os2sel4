@@ -1,7 +1,8 @@
 /*
- * Validación de ELF64 y cálculo de segmentos, permisos y frames (Spec S3, R3;
- * D-53). Sin seL4 ni libc: se prueba en el host (test/host/test_cpio_elf.c).
- * La carga en sí (crear frames, copiar y mapear) está en loader.c.
+ * ELF64 validation and computation of segments, permissions and frames
+ * (Spec S3, R3; D-53). Without seL4 or libc: tested in the host
+ * (test/host/test_cpio_elf.c). The load itself (create frames, copy and map)
+ * is in loader.c.
  */
 
 #pragma once
@@ -12,24 +13,24 @@
 #define ELF_PAGE 4096u
 #define ELF_MAX_SEGS 8
 
-/* Permisos de un segmento (p_flags del ELF). */
+/* Permissions of a segment (ELF p_flags). */
 #define ELF_PF_X 1u
 #define ELF_PF_W 2u
 #define ELF_PF_R 4u
 
 enum elf_error {
     ELF_OK = 0,
-    ELF_ERR_SHORT,       /* archivo truncado */
-    ELF_ERR_MAGIC,       /* no es ELF */
-    ELF_ERR_CLASS,       /* no es ELF64 little endian versión 1 */
-    ELF_ERR_TYPE,        /* no es ET_EXEC */
-    ELF_ERR_MACHINE,     /* no es x86-64 */
-    ELF_ERR_PHDR,        /* tabla de programa inválida */
-    ELF_ERR_SEGMENT,     /* segmento inválido (filesz > memsz o fuera del archivo) */
-    ELF_ERR_REGION,      /* segmento fuera de la región permitida */
-    ELF_ERR_OVERLAP,     /* segmentos solapados (a nivel de página) */
-    ELF_ERR_TOO_MANY,    /* más de ELF_MAX_SEGS segmentos PT_LOAD */
-    ELF_ERR_ENTRY,       /* punto de entrada fuera de un segmento ejecutable */
+    ELF_ERR_SHORT,       /* truncated file */
+    ELF_ERR_MAGIC,       /* not ELF */
+    ELF_ERR_CLASS,       /* not ELF64 little endian version 1 */
+    ELF_ERR_TYPE,        /* not ET_EXEC */
+    ELF_ERR_MACHINE,     /* not x86-64 */
+    ELF_ERR_PHDR,        /* invalid program table */
+    ELF_ERR_SEGMENT,     /* invalid segment (filesz > memsz or outside the file) */
+    ELF_ERR_REGION,      /* segment outside the allowed region */
+    ELF_ERR_OVERLAP,     /* overlapping segments (at page level) */
+    ELF_ERR_TOO_MANY,    /* more than ELF_MAX_SEGS PT_LOAD segments */
+    ELF_ERR_ENTRY,       /* entry point outside an executable segment */
 };
 
 struct elf_seg {
@@ -40,28 +41,28 @@ struct elf_seg {
 
 struct elf_info {
     uint64_t entry;
-    uint64_t phoff;      /* tabla de programa, para AT_PHDR */
+    uint64_t phoff;      /* program table, for AT_PHDR */
     uint32_t phnum, phentsize;
     unsigned nseg;
     struct elf_seg seg[ELF_MAX_SEGS];
-    uint64_t frames;     /* frames de 4 KB que ocupan los segmentos */
+    uint64_t frames;     /* 4 KB frames taken by the segments */
 };
 
 /*
- * Valida img (len bytes) y calcula sus segmentos. Todos deben caer en
- * [region_lo, region_hi). Devuelve ELF_OK o el error.
+ * Validates img (len bytes) and computes its segments. All must lie in
+ * [region_lo, region_hi). Returns ELF_OK or the error.
  */
 enum elf_error elf_plan(const uint8_t *img, size_t len, uint64_t region_lo, uint64_t region_hi,
                         struct elf_info *info);
 
-/* Primera página y número de páginas del segmento s. */
+/* First page and number of pages of segment s. */
 uint64_t elf_seg_first_page(const struct elf_seg *s);
 uint64_t elf_seg_pages(const struct elf_seg *s);
 
 /*
- * Bytes del archivo que van en la página page del segmento s: n bytes desde
- * el desplazamiento src del archivo, a partir del desplazamiento dst dentro
- * de la página. El resto de la página queda en cero. n puede ser 0.
+ * File bytes that go into page page of segment s: n bytes from file offset
+ * src, starting at offset dst inside the page. The rest of the page stays
+ * zero. n may be 0.
  */
 struct elf_fill {
     uint64_t src;
@@ -69,5 +70,5 @@ struct elf_fill {
 };
 void elf_page_fill(const struct elf_seg *s, uint64_t page, struct elf_fill *f);
 
-/* Busca el símbolo name en .symtab. Devuelve 1 y su valor en *value, o 0. */
+/* Looks up symbol name in .symtab. Returns 1 and its value in *value, or 0. */
 int elf_symbol(const uint8_t *img, size_t len, const char *name, uint64_t *value);

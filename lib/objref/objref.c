@@ -1,5 +1,5 @@
 /*
- * Referencias de un servidor dueño (Spec S8, R5; D-122). Ver objref.h.
+ * References of an owner server (Spec S8, R5; D-122). See objref.h.
  */
 
 #include "objref.h"
@@ -19,7 +19,7 @@ void objref_init(struct objref_tabla *t, struct objref_ent *e, uint32_t max, uin
         vigente[i] = 0;
 }
 
-/* Entrada de (índice del PID, índice del handle), o -1. */
+/* Entry of (PID index, handle index), or -1. */
 static int buscar(const struct objref_tabla *t, uint32_t pid, uint32_t indice)
 {
     uint32_t i;

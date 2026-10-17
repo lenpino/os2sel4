@@ -1,6 +1,6 @@
 /*
- * Asignador de la root task (Spec S3, R4; D-12, D-54): Untyped propio,
- * pool de memoria, Untyped por tarea reutilizable y ranuras de su CSpace.
+ * Root task allocator (Spec S3, R4; D-12, D-54): own Untyped, memory pool,
+ * reusable per-task Untyped and slots of its CSpace.
  */
 
 #pragma once
@@ -8,43 +8,43 @@
 #include <sel4/sel4.h>
 #include <stdint.h>
 
-/* Profundidad de una CPtr de la root task (CNode de un nivel). */
+/* Depth of a root task CPtr (single-level CNode). */
 #define ROOT_DEPTH seL4_WordBits
 
 /*
- * Inicializa el asignador con el bootinfo. Antes de asignar nada aparta el
- * pool: de mayor a menor tamaño (a igual tamaño, en orden del bootinfo) toma
- * cada Untyped no de dispositivo que no haga superar percent % de los bytes
- * no de dispositivo. percent = 0: sin pool.
+ * Initializes the allocator with the bootinfo. Before allocating anything it
+ * sets the pool aside: largest first (at equal size, in bootinfo order) it
+ * takes every non-device Untyped that does not exceed percent % of the
+ * non-device bytes. percent = 0: no pool.
  */
 void alloc_init(seL4_BootInfo *bi, uint32_t percent);
 
-/* Pool apartado: caps en orden, cantidad, bytes y objetivo. */
+/* Pool set aside: caps in order, count, bytes and target. */
 unsigned alloc_pool_count(void);
 seL4_CPtr alloc_pool_cap(unsigned i);
 uint64_t alloc_pool_bytes(void);
 uint64_t alloc_pool_target(void);
 
-/* Ranuras libres del CSpace de la root task. 0 si no quedan. */
+/* Free slots of the root task CSpace. 0 if none are left. */
 seL4_CPtr slot_alloc(void);
 void slot_free(seL4_CPtr slot);
 
 /*
- * Crea un objeto en el Untyped de la root task y deja la cap en dest. bits es
- * el tamaño del objeto (log2 de bytes); size_bits, el argumento de Retype.
- * Devuelve seL4_NoError o el error de seL4.
+ * Creates an object in the root task Untyped and leaves the cap in dest. bits
+ * is the object size (log2 of bytes); size_bits, the Retype argument.
+ * Returns seL4_NoError or the seL4 error.
  */
 seL4_Error ut_retype(seL4_Word type, seL4_Word size_bits, unsigned bits, seL4_CPtr dest);
 
-/* Bytes libres en el Untyped de la root task (task.stats). */
+/* Free bytes in the root task Untyped (task.stats). */
 uint64_t ut_free_bytes(void);
 
 /*
- * Untyped propio de una tarea, de 2^bits bytes. Con bits =
- * GEN_TASK_UNTYPED_BITS reutiliza uno liberado o crea otro; con otro tamaño
- * (servidores, enmienda S5) siempre crea uno. Devuelve la ranura o 0 si no
- * hay memoria.
+ * Own Untyped of a task, of 2^bits bytes. With bits = GEN_TASK_UNTYPED_BITS
+ * it reuses a freed one or creates another; with another size (servers,
+ * amendment S5) it always creates one. Returns the slot or 0 if there is no
+ * memory.
  */
 seL4_CPtr task_ut_get(unsigned bits);
-/* Devuelve un Untyped de tarea ya revocado; solo se reutilizan los de GEN_TASK_UNTYPED_BITS. */
+/* Returns an already revoked task Untyped; only those of GEN_TASK_UNTYPED_BITS are reused. */
 void task_ut_put(seL4_CPtr ut, unsigned bits);

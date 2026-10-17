@@ -1,5 +1,5 @@
-# Errores de la fachada OS/2 (Spec S2; enmiendas S3 y S8). Valores según el
-# Control Program API, con su fila en docs/fuentes.md.
+# Errors of the OS/2 facade (Spec S2; amendments S3 and S8). Values per the
+# Control Program API, with their row in docs/fuentes.md.
 
 [[error]]
 name = "ERROR_INVALID_FUNCTION"
@@ -66,9 +66,9 @@ name = "ERROR_INVALID_ADDRESS"
 value = 487
 source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
 
-# Traducción por omisión de los estados neutros (D-128; Spec S8, «Estados y
-# traducción»). ALREADY_EXISTS, QUOTA_EXCEEDED y BUSY no tienen: la API que
-# pueda recibirlos la declara. INTERNAL no se traduce.
+# Default translation of the neutral statuses (D-128; Spec S8, «Estados y
+# traducción»). ALREADY_EXISTS, QUOTA_EXCEEDED and BUSY have none: the API that
+# may receive them declares it. INTERNAL is not translated.
 
 [[status_map]]
 status = "NO_MEMORY"

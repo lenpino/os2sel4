@@ -1,13 +1,13 @@
-# Protocolo objref (Spec S8; D-122, D-125). Solo lo llama objects, de forma
-# síncrona; ningún implementador llama a objects al atenderlo (D-119).
+# objref protocol (Spec S8; D-122, D-125). Only objects calls it, synchronously;
+# no implementer calls objects while serving it (D-119).
 
 [service]
 name = "objref"
 id = 10
 protocol = true
 
-# El dueño registra la referencia o la rechaza: NOT_FOUND si obj no existe,
-# ACCESS_DENIED si no admite esos derechos, QUOTA_EXCEEDED sin espacio.
+# The owner registers the reference or rejects it: NOT_FOUND if obj does not
+# exist, ACCESS_DENIED if it does not admit those rights, QUOTA_EXCEEDED if full.
 [[op]]
 name = "add"
 id = 1

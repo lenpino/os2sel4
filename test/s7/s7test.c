@@ -1,7 +1,7 @@
 /*
- * Proceso de prueba de la imagen S7 (Spec S7, "Procesos de prueba"): llama
- * al servicio console con su badge de proceso nativo, espera a que s7peer
- * termine y termina con «S7 OK <config>» o «S7 FALLA <motivo>» en COM2.
+ * Test process of the S7 image (Spec S7, "Procesos de prueba"): calls the
+ * console service with its native process badge, waits for s7peer to finish
+ * and ends with «S7 OK <config>» or «S7 FALLA <motivo>» on COM2.
  */
 
 #include <sel4/sel4.h>
@@ -13,7 +13,7 @@
 
 #define LINEAS 20
 #define LARGO_LINEA 400  /* «S7 A » + 393 × 'A' + «\r\n» */
-#define LARGO_MAX 440    /* max de console.write */
+#define LARGO_MAX 440    /* max of console.write */
 
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
@@ -26,7 +26,7 @@ static void falla(const char *motivo, uint64_t valor)
     os2sel4_halt();
 }
 
-/* write de n bytes que debe devolver estado 0 y written = n. */
+/* write of n bytes that must return status 0 and written = n. */
 static void escribir(const char *motivo, const uint8_t *buf, uint32_t n)
 {
     uint32_t escritos = 0xFFFFFFFFu, st = gen_console_write(buf, n, &escritos);
@@ -35,8 +35,8 @@ static void escribir(const char *motivo, const uint8_t *buf, uint32_t n)
         falla(motivo, (uint64_t)st << 32 | escritos);
 }
 
-/* Verdadero si algún proceso distinto de este hizo ping a memoria: en la
- * imagen S7 solo s7peer lo hace, al terminar. */
+/* True if some process other than this one pinged memory: in the S7 image
+ * only s7peer does, when it ends. */
 static int peer_termino(void)
 {
     uint32_t pid, propio = os2sel4_boot()->pid;
@@ -55,16 +55,16 @@ int main(void)
     static uint8_t buf[LARGO_MAX + 1];
     uint32_t flags = 0, escritos = 0, st, i;
 
-    /* 1. Propiedades del dispositivo. */
+    /* 1. Device properties. */
     st = gen_console_query(&flags);
     if (st != 0 || flags != 0x3)
         falla("query", (uint64_t)st << 32 | flags);
 
-    /* 2 y 3. Una línea corta y un write vacío. */
+    /* 2 and 3. A short line and an empty write. */
     escribir("write hola", (const uint8_t *)"S7 hola\r\n", 9);
     escribir("write vacio", buf, 0);
 
-    /* 4. Línea de 440 bytes: «S7 L440 », 'x' hasta el byte 437 y «\r\n». */
+    /* 4. 440-byte line: «S7 L440 », 'x' up to byte 437 and «\r\n». */
     for (i = 0; i < LARGO_MAX; i++)
         buf[i] = 'x';
     for (i = 0; i < 8; i++)
@@ -73,12 +73,12 @@ int main(void)
     buf[LARGO_MAX - 1] = '\n';
     escribir("write 440", buf, LARGO_MAX);
 
-    /* 5. 441 bytes: el stub lo rechaza sin llamar (S2, decisión 6). */
+    /* 5. 441 bytes: the stub rejects it without calling (S2, decision 6). */
     st = gen_console_write(buf, LARGO_MAX + 1, &escritos);
     if (st != OS_INVALID_ARGUMENT)
         falla("write 441", st);
 
-    /* 6. 20 líneas «S7 A ». */
+    /* 6. 20 «S7 A » lines. */
     for (i = 0; i < LARGO_LINEA; i++)
         buf[i] = 'A';
     for (i = 0; i < 5; i++)
@@ -88,7 +88,7 @@ int main(void)
     for (i = 0; i < LINEAS; i++)
         escribir("write A", buf, LARGO_LINEA);
 
-    /* 7. Espera a s7peer. */
+    /* 7. Wait for s7peer. */
     while (!peer_termino())
         seL4_Yield();
 

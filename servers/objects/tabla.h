@@ -1,15 +1,14 @@
 /*
- * Tablas de handles por proceso del servidor objects (Spec S8, R6; D-111,
- * D-113, D-122, D-124). Handle = índice (bits 0-31) y generación (bits
- * 32-63); la generación de una entrada crece al liberarla, de modo que un
- * handle viejo no vale aunque se reutilice el índice. C autónomo, sin seL4:
- * se prueba en el host (test/objects/). El almacenamiento lo aporta quien
- * llama.
+ * Per-process handle tables of the objects server (Spec S8, R6; D-111,
+ * D-113, D-122, D-124). Handle = index (bits 0-31) and generation (bits
+ * 32-63); the generation of an entry grows when it is freed, so an old handle
+ * is not valid even if the index is reused. Standalone C, without seL4:
+ * tested in the host (test/objects/). The caller provides the storage.
  *
- * Una entrada pasa por tres estados: libre, reservada (mientras objects
- * espera la respuesta de objref.add del dueño) y ocupada (publicada). Solo
- * una ocupada es visible para query y close (D-119: se publica después de que
- * el dueño acepta).
+ * An entry goes through three states: free, reserved (while objects waits for
+ * the reply of the owner's objref.add) and occupied (published). Only an
+ * occupied one is visible to query and close (D-119: it is published after
+ * the owner accepts).
  */
 
 #pragma once
@@ -18,7 +17,7 @@
 
 #include "os_tipos.h"
 
-#define TABLA_MENOR_LIBRE 0xFFFFFFFFu   /* install: el menor índice libre */
+#define TABLA_MENOR_LIBRE 0xFFFFFFFFu   /* install: the lowest free index */
 
 enum tabla_estado {
     TABLA_LIBRE = 0,
@@ -29,7 +28,7 @@ enum tabla_estado {
 struct tabla_ent {
     uint32_t gen;
     uint32_t estado;        /* enum tabla_estado */
-    uint32_t owner;         /* id del servidor dueño */
+    uint32_t owner;         /* id of the owner server */
     uint32_t rights;
     os_objid_t obj;
 };
@@ -37,65 +36,64 @@ struct tabla_ent {
 struct tabla_proc {
     int viva;
     os_procid_t proc;
-    uint32_t n;             /* entradas reservadas u ocupadas */
-    struct tabla_ent *e;    /* max_handles entradas */
+    uint32_t n;             /* reserved or occupied entries */
+    struct tabla_ent *e;    /* max_handles entries */
 };
 
 struct tabla {
     uint32_t max_procs, max_handles;
     struct tabla_proc *p;   /* max_procs */
     struct tabla_ent *ents; /* max_procs × max_handles */
-    uint32_t usados;        /* entradas ocupadas en total */
-    uint32_t procs;         /* tablas vivas */
+    uint32_t usados;        /* occupied entries in total */
+    uint32_t procs;         /* live tables */
 };
 
 void tabla_init(struct tabla *t, struct tabla_proc *p, struct tabla_ent *ents, uint32_t max_procs,
                 uint32_t max_handles);
 
 /*
- * install, primera parte: reserva el índice (exacto, o el menor libre con
- * TABLA_MENOR_LIBRE) en la tabla de proc, que se crea si no existe. Deja el
- * handle en *h. Devuelve OS_OK, OS_INVALID_ARGUMENT (índice del PID o del
- * handle fuera de rango), OS_ALREADY_EXISTS (índice exacto ocupado),
- * OS_QUOTA_EXCEEDED (tabla llena) u OS_NOT_FOUND (hay una tabla de otra
- * generación de ese índice de PID).
+ * install, first part: reserves the index (exact, or the lowest free one
+ * with TABLA_MENOR_LIBRE) in the table of proc, which is created if missing.
+ * Leaves the handle in *h. Returns OS_OK, OS_INVALID_ARGUMENT (PID index or
+ * handle index out of range), OS_ALREADY_EXISTS (exact index occupied),
+ * OS_QUOTA_EXCEEDED (table full) or OS_NOT_FOUND (there is a table of
+ * another generation of that PID index).
  */
 enum os_status tabla_reservar(struct tabla *t, os_procid_t proc, uint32_t index, os_handle_t *h);
 
-/* install, segunda parte: el dueño aceptó; la entrada reservada se publica. */
+/* install, second part: the owner accepted; the reserved entry is published. */
 void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner, os_objid_t obj,
                     uint32_t rights);
 
-/* install, segunda parte: el dueño rechazó; la entrada reservada vuelve a libre. */
+/* install, second part: the owner rejected; the reserved entry goes back to free. */
 void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h);
 
 /*
- * query: entrada ocupada del índice en la tabla del índice de PID pid (badge).
- * Devuelve OS_OK con *e, OS_NOT_FOUND (sin tabla), OS_INVALID_ARGUMENT (índice
- * fuera de rango) u OS_INVALID_HANDLE (entrada no ocupada).
+ * query: occupied entry of the index in the table of PID index pid (badge).
+ * Returns OS_OK with *e, OS_NOT_FOUND (no table), OS_INVALID_ARGUMENT (index
+ * out of range) or OS_INVALID_HANDLE (entry not occupied).
  */
 enum os_status tabla_consultar(const struct tabla *t, uint32_t pid, uint32_t index, const struct tabla_ent **e,
                                os_handle_t *h);
 
 /*
- * close, primera parte: entrada ocupada de h (índice y generación) en la
- * tabla de pid. Devuelve OS_OK con *e, OS_NOT_FOUND (sin tabla) u
- * OS_INVALID_HANDLE (índice fuera de rango, entrada no ocupada u otra
- * generación).
+ * close, first part: occupied entry of h (index and generation) in the table
+ * of pid. Returns OS_OK with *e, OS_NOT_FOUND (no table) or OS_INVALID_HANDLE
+ * (index out of range, entry not occupied or another generation).
  */
 enum os_status tabla_validar(const struct tabla *t, uint32_t pid, os_handle_t h, const struct tabla_ent **e);
 
-/* close, segunda parte: libera la entrada de h; su generación crece. */
+/* close, second part: frees the entry of h; its generation grows. */
 void tabla_liberar(struct tabla *t, uint32_t pid, os_handle_t h);
 
-/* Tabla viva de proc (mismo índice y generación), o NULL. */
+/* Live table of proc (same index and generation), or NULL. */
 struct tabla_proc *tabla_de(struct tabla *t, os_procid_t proc);
 
 /*
- * proc_exit: dueños distintos con entradas ocupadas en la tabla tp, en
- * owners (hasta max); devuelve cuántos.
+ * proc_exit: distinct owners with occupied entries in table tp, in owners
+ * (up to max); returns how many.
  */
 uint32_t tabla_duenos(const struct tabla_proc *tp, uint32_t max_handles, uint32_t *owners, uint32_t max);
 
-/* proc_exit, final: borra la tabla de proc. Las generaciones se conservan. */
+/* proc_exit, end: deletes the table of proc. The generations are kept. */
 void tabla_borrar(struct tabla *t, struct tabla_proc *tp);

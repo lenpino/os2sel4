@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Recorte de líneas del registro de COM1 de la imagen S7 (Spec S7, R6).
+"""Line trimming of the COM1 log of the S7 image (Spec S7, R6).
 
-Lo que precede a la primera aparición de «S7 consola» es salida del firmware
-y se descarta (S7, decisión de implementación 4). Desde ahí, el registro debe
-ser una secuencia de líneas completas terminadas en «\\r\\n», sin ningún otro
-byte: «S7 consola», «S7 hola», la línea de 440 bytes y 20 líneas «S7 A » y
-20 «S7 B » de 400 bytes, con un solo carácter de relleno. Las líneas de
-s7test van en su orden (hola, 440, A); las de s7peer pueden intercalarse.
-Ninguna línea del registro empieza por «S3 » (la depuración no va a COM1).
+What precedes the first occurrence of «S7 consola» is firmware output and is
+discarded (S7, implementation decision 4). From there on, the log must be a
+sequence of complete lines ended by «\\r\\n», with no other byte: «S7 consola»,
+«S7 hola», the 440-byte line and 20 «S7 A » lines and 20 «S7 B » lines of 400
+bytes, with a single filler character. The s7test lines keep their order
+(hola, 440, A); the s7peer lines may be interleaved. No line of the log
+starts with «S3 » (debug output does not go to COM1).
 
-Uso: com1_lineas.py <com1.log>. Termina con 0 si el registro cumple; si no,
-imprime el primer problema y termina con 1.
+Usage: com1_lineas.py <com1.log>. Exits with 0 if the log complies; otherwise
+it prints the first problem and exits with 1.
 """
 
 import sys
@@ -24,7 +24,7 @@ LINEAS_POR_PROCESO = 20
 
 
 def verificar(datos: bytes) -> str | None:
-    """Devuelve None si el registro cumple, o la descripción del problema."""
+    """Returns None if the log complies, or the description of the problem."""
     for n, linea in enumerate(datos.split(b"\n"), 1):
         if linea.startswith(b"S3 "):
             return f"línea {n} con prefijo «S3 »: la depuración llegó a COM1"

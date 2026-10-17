@@ -1,13 +1,13 @@
 /*
- * Personalidad de prueba de la imagen S4 (Spec S4, "Pruebas"; solo B). Para
- * cada caso crea una tarea OS/2 con el monitor, mapea código (0x10000, R|X),
- * bloque TIB (0x20000, R|W, tib_version = 20 en +0x10) y pila (0x30000,
- * R|W, ESP = 0x40000), escribe el código por la ventana de carga, arranca el
- * hilo 1 y atiende process (thread_start y exception) hasta recibir la
- * excepción. Comprueba los valores, responde y termina el proceso. Repite la
- * serie tres veces y compara memctl.stats y task.stats entre la primera y la
- * última (sin fugas). Imprime «S4 caso <n> OK» por caso y «S4 OK B», o
- * «S4 FALLA <caso> <motivo>».
+ * Test personality of the S4 image (Spec S4, "Pruebas"; B only). For every
+ * case it creates an OS/2 task with the monitor, maps code (0x10000, R|X),
+ * the TIB block (0x20000, R|W, tib_version = 20 at +0x10) and the stack
+ * (0x30000, R|W, ESP = 0x40000), writes the code through the load window,
+ * starts thread 1 and serves process (thread_start and exception) until it
+ * receives the exception. It checks the values, replies and ends the process.
+ * It repeats the series three times and compares memctl.stats and task.stats
+ * between the first and the last (no leaks). Prints «S4 caso <n> OK» per case
+ * and «S4 OK B», or «S4 FALLA <caso> <motivo>».
  *
  * S8 amendment (R8, OS/2 part): the personality uses vmctl and lib/os2mem/
  * (objects, GDT and DosAllocMem), follows the OS/2 creation sequence with
@@ -41,7 +41,7 @@
 #define DIR_PILA 0x30000u
 #define TAM_PILA 0x10000u
 #define ESP_INICIAL 0x40000u
-#define TIB_VERSION 20u           /* D-40, en +0x10 del bloque */
+#define TIB_VERSION 20u           /* D-40, at +0x10 of the block */
 
 /* vmctl and objects (Spec S8). */
 #define KIND_INVITADO 1u
@@ -53,7 +53,7 @@
 #define DER_QUERY 0x8u
 #define OBJ_CONSOLA 1u
 
-/* Última excepción recibida (process.exception). */
+/* Last exception received (process.exception). */
 static struct excepcion {
     int vista;
     struct gen_caller caller;
@@ -94,7 +94,7 @@ static int es_actual(const struct gen_caller *c)
     return c->kind == GEN_KIND_OS2 && c->pid == os_procid_index(proc_actual);
 }
 
-/* --- Servicio os2proc (D-90; antes process) --------------------------------------- */
+/* --- os2proc service (D-90; formerly process) ------------------------------------- */
 
 /* os2proc declares no APIRET (decision 19): an unknown caller is a test bug. */
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib)
@@ -139,7 +139,7 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
     (void)result;
 }
 
-/* --- Servicio os2mem con lib/os2mem/ (D-131) --------------------------------------- */
+/* --- os2mem service with lib/os2mem/ (D-131) --------------------------------------- */
 
 static enum os_status vm_reserve(void *ctx, uint64_t addr, uint64_t size, uint32_t prot)
 {
@@ -181,8 +181,8 @@ uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
 }
 
 /*
- * Atiende el endpoint hasta que llega una process.exception. Un aviso de fallo
- * de la root task (el monitor falló en el host) termina la prueba.
+ * Serves the endpoint until a process.exception arrives. A fault notice from
+ * the root task (the monitor faulted in the host) ends the test.
  */
 static int excepcion_vista(void)
 {
@@ -242,17 +242,17 @@ static void esperar_excepcion(void)
     atender(excepcion_vista);
 }
 
-/* --- Casos -------------------------------------------------------------------------- */
+/* --- Cases -------------------------------------------------------------------------- */
 
 struct caso {
     const uint8_t *codigo;
     uint32_t largo;
     void (*verificar)(void);
-    const uint8_t *datos;      /* opcional: bytes que se escriben en DIR_ARGS */
+    const uint8_t *datos;      /* optional: bytes written at DIR_ARGS */
     uint32_t n_datos;
 };
 
-/* Argumentos de DosAllocMem del caso 8, en la pila (D-22: EDX = bloque). */
+/* DosAllocMem arguments of case 8, on the stack (D-22: EDX = block). */
 #define DIR_ARGS 0x3F000u
 #define DIR_PPB (DIR_ARGS + 12)
 
@@ -262,7 +262,7 @@ static void excepcion(uint32_t kind, uint32_t vector)
         falla("kind y vector", (uint64_t)exc.kind << 32 | exc.vector);
 }
 
-/* Caso 1 (hito 3): mov eax, 0xFFFF0001 · vmcall · ud2. */
+/* Case 1 (milestone 3): mov eax, 0xFFFF0001 · vmcall · ud2. */
 static const uint8_t codigo_1[] = { 0xB8, 0x01, 0x00, 0xFF, 0xFF, 0x0F, 0x01, 0xC1, 0x0F, 0x0B };
 
 static void verificar_1(void)
@@ -274,7 +274,7 @@ static void verificar_1(void)
         falla("eax", exc.eax);
 }
 
-/* Caso 2 (TIB): mov eax, fs:[0x10] · ud2. */
+/* Case 2 (TIB): mov eax, fs:[0x10] · ud2. */
 static const uint8_t codigo_2[] = { 0x64, 0xA1, 0x10, 0x00, 0x00, 0x00, 0x0F, 0x0B };
 
 static void verificar_2(void)
@@ -284,7 +284,7 @@ static void verificar_2(void)
         falla("eax", exc.eax);
 }
 
-/* Caso 3 (límite de FS): mov eax, fs:[0x2E] · ud2. */
+/* Case 3 (FS limit): mov eax, fs:[0x2E] · ud2. */
 static const uint8_t codigo_3[] = { 0x64, 0xA1, 0x2E, 0x00, 0x00, 0x00, 0x0F, 0x0B };
 
 static void verificar_3(void)
@@ -294,7 +294,7 @@ static void verificar_3(void)
         falla("código de error o eip", (uint64_t)exc.error << 32 | exc.eip);
 }
 
-/* Caso 4 (selector de LDT): mov ax, 0x0F · mov ds, ax · ud2. */
+/* Case 4 (LDT selector): mov ax, 0x0F · mov ds, ax · ud2. */
 static const uint8_t codigo_4[] = { 0x66, 0xB8, 0x0F, 0x00, 0x8E, 0xD8, 0x0F, 0x0B };
 
 static void verificar_4(void)
@@ -304,7 +304,7 @@ static void verificar_4(void)
         falla("código de error o eip", (uint64_t)exc.error << 32 | exc.eip);
 }
 
-/* Caso 5 (escritura en código): mov dword [0x10000], 0. */
+/* Case 5 (write to code): mov dword [0x10000], 0. */
 static const uint8_t codigo_5[] = { 0xC7, 0x05, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x0B };
 
 static void verificar_5(void)
@@ -314,7 +314,7 @@ static void verificar_5(void)
         falla("addr", exc.addr);
 }
 
-/* Caso 6 (puntero nulo): mov eax, [0]. */
+/* Case 6 (null pointer): mov eax, [0]. */
 static const uint8_t codigo_6[] = { 0xA1, 0x00, 0x00, 0x00, 0x00, 0x0F, 0x0B };
 
 static void verificar_6(void)
@@ -324,7 +324,7 @@ static void verificar_6(void)
         falla("addr", exc.addr);
 }
 
-/* Caso 7 (CPUID): xor eax, eax · cpuid · ud2. */
+/* Case 7 (CPUID): xor eax, eax · cpuid · ud2. */
 static const uint8_t codigo_7[] = { 0x31, 0xC0, 0x0F, 0xA2, 0x0F, 0x0B };
 
 static void verificar_7(void)
@@ -335,13 +335,13 @@ static void verificar_7(void)
 }
 
 /*
- * Caso 8 (API real): DosAllocMem (DLL 1, ordinal 299) con el bloque de
- * argumentos en 0x3F000 · mov ebx, [ppb] · ud2.
+ * Case 8 (real API): DosAllocMem (DLL 1, ordinal 299) with the argument
+ * block at 0x3F000 · mov ebx, [ppb] · ud2.
  *   mov eax, 0x0001012B · mov edx, 0x3F000 · vmcall · mov ebx, [0x3F00C] · ud2
  */
 static const uint8_t codigo_8[] = { 0xB8, 0x2B, 0x01, 0x01, 0x00, 0xBA, 0x00, 0xF0, 0x03, 0x00, 0x0F, 0x01,
                                     0xC1, 0x8B, 0x1D, 0x0C, 0xF0, 0x03, 0x00, 0x0F, 0x0B };
-/* Bloque en el orden de la pila: ppb, cb, flag (api/doscalls.toml). */
+/* Block in stack order: ppb, cb, flag (api/doscalls.toml). */
 static const uint8_t args_8[] = {
     0x0C, 0xF0, 0x03, 0x00,                     /* ppb = 0x3F00C */
     0x00, 0x00, 0x01, 0x00,                     /* cb = 0x10000 */
@@ -357,7 +357,7 @@ static void verificar_8(void)
         falla("ebx", exc.ebx);
 }
 
-/* Caso 9 (puntero inválido): DosAllocMem con EDX = 0 · ud2. */
+/* Case 9 (invalid pointer): DosAllocMem with EDX = 0 · ud2. */
 static const uint8_t codigo_9[] = { 0xB8, 0x2B, 0x01, 0x01, 0x00, 0x31, 0xD2, 0x0F, 0x01, 0xC1, 0x0F, 0x0B };
 
 static void verificar_9(void)
@@ -510,7 +510,7 @@ static const struct caso casos[] = {
 #define NCASOS (sizeof casos / sizeof casos[0])
 #define VUELTAS 3
 
-/* Escribe n bytes en [dir, dir + n) del proceso por la ventana de carga. */
+/* Writes n bytes into [dir, dir + n) of the process through the load window. */
 static void cargar(uint32_t dir, const uint8_t *datos, uint32_t n, uint32_t tam)
 {
     os_size_t off = os_size(0);

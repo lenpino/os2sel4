@@ -1,11 +1,11 @@
 /*
- * Objetos del servidor de memoria (Spec S5; D-54, D-83). Ver objetos.h.
+ * Objects of the memory server (Spec S5; D-54, D-83). See objetos.h.
  *
- * Los objetos se crean con una marca de agua sobre los Untyped del pool, en
- * orden: cuando uno se agota se pasa al siguiente. Nunca se destruyen; los
- * liberados esperan en la lista de su tipo. Un frame reutilizado se pone en
- * cero mapeándolo un momento en el VSpace de memoria (ZERO_VADDR); los
- * frames recién creados ya vienen en cero del kernel.
+ * Objects are created with a watermark over the pool Untypeds, in order: when
+ * one runs out the next one is used. They are never destroyed; freed ones
+ * wait in the list of their type. A reused frame is zeroed by mapping it
+ * briefly in the memory VSpace (ZERO_VADDR); freshly created frames already
+ * come zeroed from the kernel.
  */
 
 #include <sel4/sel4.h>
@@ -13,24 +13,24 @@
 #include "objetos.h"
 #include "os2sel4_boot.h"
 
-/* Mapeo temporal para poner frames en cero, fuera de las regiones de S3. */
+/* Temporary mapping to zero frames, outside the S3 regions. */
 #define ZERO_VADDR 0x0000003000000000ull
 #define PAGINA 4096u
 
 static struct {
-    seL4_CPtr primera;   /* ranura del primer Untyped del pool */
-    uint32_t n, actual;  /* Untyped del pool y el que se está usando */
-    uint64_t bytes;      /* bytes del pool */
+    seL4_CPtr primera;   /* slot of the first pool Untyped */
+    uint32_t n, actual;  /* pool Untypeds and the one in use */
+    uint64_t bytes;      /* pool bytes */
 } pool;
 
-static uint32_t creados = 1;           /* el objeto 0 no se usa */
-static uint32_t libres[OBJ_NTIPOS];    /* cabeza de cada lista libre (0 = vacía) */
+static uint32_t creados = 1;           /* object 0 is not used */
+static uint32_t libres[OBJ_NTIPOS];    /* head of every free list (0 = empty) */
 static uint32_t n_libres[OBJ_NTIPOS];
 static uint32_t frames_usados;
 
 static uint32_t siguiente[OBJ_MAX];
 static uint8_t tipo_de[OBJ_MAX];
-static uint8_t refs[OBJ_MAX];          /* frames: conteo de referencias (D-83) */
+static uint8_t refs[OBJ_MAX];          /* frames: reference count (D-83) */
 
 void memoria_error(const char *donde, seL4_Error err)
 {
@@ -66,7 +66,7 @@ static seL4_Word tipo_sel4(enum obj_tipo t)
     }
 }
 
-/* Crea un objeto de tipo t en la ranura destino desde el pool. */
+/* Creates an object of type t in the destination slot from the pool. */
 static seL4_Error crear(enum obj_tipo t, seL4_CPtr destino)
 {
     while (pool.actual < pool.n) {
@@ -80,7 +80,7 @@ static seL4_Error crear(enum obj_tipo t, seL4_CPtr destino)
     return seL4_NotEnoughMemory;
 }
 
-/* Pone en cero el frame k (sin mapear) por el mapeo temporal. */
+/* Zeroes frame k (unmapped) through the temporary mapping. */
 static seL4_Error poner_en_cero(uint32_t k)
 {
     seL4_Error err = seL4_X86_Page_Map(obj_cap(k), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_ReadWrite,
@@ -110,14 +110,14 @@ enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k)
         n_libres[t]--;
     } else {
         if (creados == OBJ_MAX)
-            return OS_QUOTA_EXCEEDED;   /* ranuras agotadas (límite fijo) */
+            return OS_QUOTA_EXCEEDED;   /* slots exhausted (fixed limit) */
         nuevo = creados;
         err = crear(t, obj_cap(nuevo));
         if (err == seL4_NoError && t == OBJ_FRAME)
             err = seL4_CNode_Copy(GEN_SLOT_CNODE, obj_cap_host(nuevo), seL4_WordBits, GEN_SLOT_CNODE, obj_cap(nuevo),
                                   seL4_WordBits, seL4_AllRights);
         if (err != seL4_NoError) {
-            /* Sin la copia el objeto no se usa; su memoria queda en el Untyped. */
+            /* Without the copy the object is not used; its memory stays in the Untyped. */
             seL4_CNode_Delete(GEN_SLOT_CNODE, obj_cap(nuevo), seL4_WordBits);
             if (err != seL4_NotEnoughMemory)
                 memoria_error("crear objeto", err);
@@ -154,7 +154,7 @@ void obj_soltar(uint32_t k)
 
 uint64_t obj_frames_libres(void)
 {
-    /* Frames en la lista libre más los que aún se pueden crear (pool y ranuras). */
+    /* Frames in the free list plus those that can still be created (pool and slots). */
     uint64_t restantes = pool.bytes / PAGINA - (creados - 1);
     uint64_t ranuras = OBJ_MAX - creados;
 
@@ -176,7 +176,7 @@ enum os_status obj_init(void)
     pool.primera = b->pool_first_slot;
     pool.n = (uint32_t)b->pool_count;
     pool.bytes = b->pool_bytes;
-    /* Tablas permanentes del mapeo temporal en el VSpace de memoria. */
+    /* Permanent tables of the temporary mapping in the memory VSpace. */
     if ((st = obj_nuevo(OBJ_PD, &pd)) != OS_OK || (st = obj_nuevo(OBJ_PT, &pt)) != OS_OK)
         return st;
     err = seL4_X86_PageDirectory_Map(obj_cap(pd), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_X86_Default_VMAttributes);

@@ -1,13 +1,13 @@
-# Funciones comunes de los scripts de S1. Se incluye con «source».
+# Common functions of the S1 scripts. Included with «source».
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 IMAGE=os2sel4-build
 
-# Verdadero si el script corre dentro del contenedor de build.
+# True if the script runs inside the build container.
 in_container() { [ "${OS2SEL4_CONTAINER:-}" = 1 ]; }
 
-# Si el script se llamó desde macOS, lo reejecuta en el contenedor con el
-# repositorio montado en /os2sel4. Uso: container_exec "$0" "$@"
+# If the script was called from macOS, re-runs it in the container with the
+# repository mounted at /os2sel4. Usage: container_exec "$0" "$@"
 container_exec() {
     in_container && return 0
     local script=$1; shift
@@ -21,7 +21,7 @@ container_exec() {
 
 die() { echo "error: $*" >&2; exit 1; }
 
-# Valida el nombre de configuración (A o B).
+# Validates the configuration name (A or B).
 check_config() {
     case "${1:-}" in
         A|B) ;;
@@ -29,14 +29,14 @@ check_config() {
     esac
 }
 
-# Línea de comandos del kernel en todas las imágenes (Spec S7, R3; D-61): el
-# kernel y seL4_DebugPutChar escriben en COM2 (serial.log); COM1 (com1.log)
-# queda para el servidor de consola. QEMU la recibe con -append y B en la
-# línea multiboot de grub.cfg.
+# Kernel command line of every image (Spec S7, R3; D-61): the kernel and
+# seL4_DebugPutChar write to COM2 (serial.log); COM1 (com1.log) is left for
+# the console server. QEMU receives it with -append and B in the multiboot
+# line of grub.cfg.
 KERNEL_CMDLINE="console_port=0x2f8 debug_port=0x2f8"
 
-# Ejecuta un comando en el contenedor (o directamente si ya se está en él),
-# sin reemplazar el script actual. Las rutas deben ser relativas a la raíz.
+# Runs a command in the container (or directly if already inside it), without
+# replacing the current script. Paths must be relative to the root.
 container_run() {
     if in_container; then
         (cd "$ROOT" && "$@")

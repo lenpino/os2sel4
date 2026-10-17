@@ -1,17 +1,17 @@
 /*
- * Servicio task y bucle de la root task (Spec S3, R5 a R7; D-56, D-58).
+ * task service and loop of the root task (Spec S3, R5 to R7; D-56, D-58).
  */
 
 #pragma once
 
 #include <stdint.h>
 
-/* Prepara el aviso de fallos a la personalidad. 0 si todo va bien. */
+/* Prepares the fault notice to the personality. 0 if all goes well. */
 int servicio_init(void);
 
 /*
- * Atiende task y fallos en el endpoint de la root task. Con esperar != 0,
- * vuelve cuando el servidor de id esperar llama a task.ready; con 0, no
- * vuelve.
+ * Serves task and faults on the root task endpoint. With esperar != 0, it
+ * returns when the server with id esperar calls task.ready; with 0, it never
+ * returns.
  */
 void servir(uint32_t esperar);

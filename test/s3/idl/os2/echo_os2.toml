@@ -1,5 +1,5 @@
-# Servicio de eco de la personalidad (Spec S3, "Servidores de eco"; enmienda
-# S8: os2/, responde APIRET 0 y declara errors vacíos).
+# Echo service of the personality (Spec S3, "Servidores de eco"; amendment S8:
+# os2/, replies APIRET 0 and declares empty errors).
 
 [service]
 name = "echo_os2"
@@ -21,8 +21,8 @@ out = [
   { name = "tid",  type = "u32" },
 ]
 
-# Repite n veces el ciclo de vida de una tarea de tipo kind (ver la spec).
-# first_error: estado neutro de task o de echo_mem, o un código 0x10xx.
+# Repeats n times the life cycle of a task of kind kind (see the spec).
+# first_error: neutral status of task or echo_mem, or a 0x10xx code.
 [[op]]
 name = "cycle"
 id = 2

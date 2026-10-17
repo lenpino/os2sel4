@@ -1,7 +1,7 @@
 /*
- * Pruebas en el host de servers/objects/tabla.c (Spec S8, R6; D-124): menor
- * libre, índice exacto, ocupado, tabla llena, generación al reutilizar,
- * reserva cancelada, consulta, cierre y proc_exit.
+ * Host tests of servers/objects/tabla.c (Spec S8, R6; D-124): lowest free,
+ * exact index, occupied, full table, generation on reuse, cancelled
+ * reservation, query, close and proc_exit.
  */
 
 #include "prueba.h"
@@ -24,7 +24,7 @@ static void preparar(void)
     tabla_init(&t, procs, ents, PROCS, HANDLES);
 }
 
-/* install completo: reserva y publica. */
+/* Full install: reserve and publish. */
 static enum os_status instalar(os_procid_t p, uint32_t index, uint32_t owner, os_handle_t *h)
 {
     enum os_status st = tabla_reservar(&t, p, index, h);
@@ -61,7 +61,7 @@ static void ocupado_y_rango(void)
     CHECK_EQ(tabla_reservar(&t, p, HANDLES, &h), OS_INVALID_ARGUMENT);
     CHECK_EQ(tabla_reservar(&t, os_procid_make(0, 1), 0, &h), OS_INVALID_ARGUMENT);
     CHECK_EQ(tabla_reservar(&t, os_procid_make(PROCS, 1), 0, &h), OS_INVALID_ARGUMENT);
-    /* Otra generación del mismo índice, con la tabla viva: NOT_FOUND. */
+    /* Another generation of the same index, with the table alive: NOT_FOUND. */
     CHECK_EQ(tabla_reservar(&t, os_procid_make(3, 2), 0, &h), OS_NOT_FOUND);
 }
 
@@ -92,7 +92,7 @@ static void generacion_al_reutilizar(void)
     CHECK_EQ(instalar(p, 1, DISCO, &h2), OS_OK);
     CHECK_EQ(os_handle_index(h2), 1);
     CHECK_EQ(os_handle_gen(h2), os_handle_gen(h) + 1);
-    /* El handle viejo no cierra el nuevo. */
+    /* The old handle does not close the new one. */
     CHECK_EQ(tabla_validar(&t, 3, h, &e), OS_INVALID_HANDLE);
     CHECK_EQ(tabla_validar(&t, 3, h2, &e), OS_OK);
     CHECK_EQ(e->owner, DISCO);
@@ -106,15 +106,15 @@ static void reserva_cancelada(void)
 
     preparar();
     CHECK_EQ(tabla_reservar(&t, p, 0, &h), OS_OK);
-    /* Reservada: invisible para query y close (D-119). */
+    /* Reserved: invisible to query and close (D-119). */
     CHECK_EQ(tabla_consultar(&t, 3, 0, &e, &h2), OS_INVALID_HANDLE);
     CHECK_EQ(tabla_validar(&t, 3, h, &e), OS_INVALID_HANDLE);
     CHECK_EQ(tabla_reservar(&t, p, 0, &h2), OS_ALREADY_EXISTS);
     tabla_cancelar(&t, p, h);
-    CHECK_EQ(t.procs, 0);    /* la tabla se creó para ese install */
+    CHECK_EQ(t.procs, 0);    /* the table was created for that install */
     CHECK_EQ(t.usados, 0);
     CHECK_EQ(tabla_reservar(&t, p, 0, &h2), OS_OK);
-    CHECK_EQ(os_handle_gen(h2), os_handle_gen(h));   /* sin publicar, sin generación nueva */
+    CHECK_EQ(os_handle_gen(h2), os_handle_gen(h));   /* not published, no new generation */
 }
 
 static void consultar(void)
@@ -158,7 +158,7 @@ static void proc_exit(void)
     CHECK_EQ(t.usados, 1);
     CHECK_EQ(t.procs, 1);
     CHECK(tabla_de(&t, p) == 0);
-    /* El proceso siguiente del mismo índice recibe generaciones nuevas. */
+    /* The next process of the same index gets new generations. */
     CHECK_EQ(instalar(os_procid_make(3, 2), 1, CONSOLA, &h), OS_OK);
     CHECK_EQ(os_handle_gen(h), 1);
 }

@@ -1,4 +1,4 @@
-/* Macros mínimas para las pruebas en el host (Spec S2, R7). */
+/* Minimal macros for the host tests (Spec S2, R7). */
 
 #ifndef PRUEBA_H
 #define PRUEBA_H
@@ -29,7 +29,7 @@ extern int prueba_checks;
         }                                                                     \
     } while (0)
 
-/* Ejecuta una prueba e informa su nombre si falló alguna comprobación. */
+/* Runs a test and reports its name if any check failed. */
 #define PRUEBA(f)                                                             \
     do {                                                                      \
         int antes_ = prueba_fallas;                                           \

@@ -1,6 +1,6 @@
-# Pruebas en el host del servidor objects (Spec S8, R6): tabla.c con ASan y
-# UBSan, y prueba de autonomía.
-# Uso: make -C test/objects [GEN=out/gen] [OUT=out/test-objects] run
+# Host tests of the objects server (Spec S8, R6): tabla.c with ASan and UBSan,
+# and the autonomy test.
+# Usage: make -C test/objects [GEN=out/gen] [OUT=out/test-objects] run
 
 RAIZ := $(abspath ../..)
 GEN ?= $(RAIZ)/out/gen

@@ -1,8 +1,8 @@
 /*
- * Caché de rutas falsa para las pruebas en el host (enmienda S8, R1; D-123).
- * Implementa objclient_route y objclient_forget de gen_route.h: fo_objects
- * es lo que respondería objects.query y fo_cache lo que guarda el cliente.
- * La caché real es lib/objclient/ (R7).
+ * Fake route cache for the host tests (amendment S8, R1; D-123). Implements
+ * objclient_route and objclient_forget of gen_route.h: fo_objects is what
+ * objects.query would answer and fo_cache what the client keeps. The real
+ * cache is lib/objclient/ (R7).
  */
 
 #ifndef FALSO_OBJCLIENT_H
@@ -20,13 +20,13 @@ struct fo_entrada {
 
 extern struct fo_entrada fo_objects[FO_MAX];
 extern struct fo_entrada fo_cache[FO_MAX];
-extern int fo_consultas;   /* objects.query hechas por objclient_route */
-extern int fo_olvidos;     /* llamadas a objclient_forget */
+extern int fo_consultas;   /* objects.query calls made by objclient_route */
+extern int fo_olvidos;     /* calls to objclient_forget */
 extern uint32_t fo_ultimo_olvido;
 
 void fo_reiniciar(void);
 
-/* Instala el índice en la tabla de objects (y no en la caché). */
+/* Installs the index in the objects table (and not in the cache). */
 void fo_instalar(uint32_t index, uint32_t server, uint32_t gen);
 
 #endif /* FALSO_OBJCLIENT_H */

@@ -1,4 +1,4 @@
-# Estados neutros de la IDL de ejemplo: los mismos valores de D-128.
+# Neutral statuses of the example IDL: the same values as D-128.
 
 [[status]]
 name = "OK"

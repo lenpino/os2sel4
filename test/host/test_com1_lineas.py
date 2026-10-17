@@ -1,4 +1,4 @@
-"""Pruebas en el host del recorte de líneas de COM1 (Spec S7, R6)."""
+"""Host tests of the COM1 line trimming (Spec S7, R6)."""
 
 import sys
 import unittest
@@ -12,12 +12,12 @@ CRLF = b"\r\n"
 
 
 def registro(firmware=b"Booting from ROM..", peer_primero=0):
-    """Registro válido: s7peer escribe peer_primero líneas antes de «S7 hola»."""
+    """Valid log: s7peer writes peer_primero lines before «S7 hola»."""
     b = [c.LINEA_B + CRLF] * c.LINEAS_POR_PROCESO
     a = [c.LINEA_A + CRLF] * c.LINEAS_POR_PROCESO
     cuerpo = b[:peer_primero] + [c.HOLA + CRLF, c.L440 + CRLF]
     resto_b = b[peer_primero:]
-    for i, linea in enumerate(a):  # intercaladas
+    for i, linea in enumerate(a):  # interleaved
         cuerpo.append(linea)
         if i < len(resto_b):
             cuerpo.append(resto_b[i])

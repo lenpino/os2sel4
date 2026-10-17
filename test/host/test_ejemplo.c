@@ -1,6 +1,6 @@
 /*
- * Pruebas con el mapa de ejemplo de test/host/ejemplo/ (Spec S2, R6 y R7;
- * enmienda S8): tabla de constantes y on_bad_pointer = "exception".
+ * Tests with the example map of test/host/ejemplo/ (Spec S2, R6 and R7;
+ * amendment S8): constant table and on_bad_pointer = "exception".
  */
 
 #include <string.h>
@@ -59,7 +59,7 @@ static void constante(void)
     CHECK_EQ(gen_dll_id("EJEMPL", 6), 0);
     CHECK_EQ(gen_constant_lookup(EJEMPLO, 1, &v), 1);
     CHECK_EQ(v, 0x12345678u);
-    /* Una remota no está en la tabla. */
+    /* A remote one is not in the table. */
     CHECK_EQ(gen_constant_lookup(EJEMPLO, 2, &v), 0);
 }
 

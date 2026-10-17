@@ -1,6 +1,6 @@
-# Servidores de la IDL de ejemplo de las pruebas en el host (Spec S8, R1). No
-# describe una imagen: ids, nombres y protocolos sirven solo para probar el
-# código generado. «disco» es un segundo implementador de io y objref.
+# Servers of the example IDL for the host tests (Spec S8, R1). It does not
+# describe an image: ids, names and protocols only serve to test the generated
+# code. «disco» is a second implementer of io and objref.
 
 [root]
 id = 4

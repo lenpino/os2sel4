@@ -1,6 +1,6 @@
-# Estados neutros de los servicios del núcleo (D-110, D-128). stubgen genera
-# enum os_status (out/gen/include/os_tipos.h). Los valores no son APIRET: la
-# fachada los traduce con api/errors.toml y el mapa.
+# Neutral statuses of the core services (D-110, D-128). stubgen generates
+# enum os_status (out/gen/include/os_tipos.h). The values are not APIRETs: the
+# facade translates them with api/errors.toml and the map.
 
 [[status]]
 name = "OK"
@@ -67,8 +67,8 @@ name = "INVALID_HANDLE"
 value = 12
 description = "handle inválido"
 
-# Precisión de D-128 (Spec S8, decisión 22): falla del dispositivo al
-# escribir o vaciar, como la del UART de la consola.
+# Refinement of D-128 (Spec S8, decision 22): device failure while writing or
+# flushing, such as the console UART failing.
 [[status]]
 name = "IO_ERROR"
 value = 13

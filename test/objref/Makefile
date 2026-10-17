@@ -1,6 +1,6 @@
-# Pruebas en el host de lib/objref/ (Spec S8, R5): referencias de un dueño con
-# ASan y UBSan, y prueba de autonomía de objref.c.
-# Uso: make -C test/objref [GEN=out/gen] [OUT=out/test-objref] run
+# Host tests of lib/objref/ (Spec S8, R5): references of an owner with ASan and
+# UBSan, and the autonomy test of objref.c.
+# Usage: make -C test/objref [GEN=out/gen] [OUT=out/test-objref] run
 
 RAIZ := $(abspath ../..)
 GEN ?= $(RAIZ)/out/gen

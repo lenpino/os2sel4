@@ -1,7 +1,7 @@
 /*
- * Pruebas en el host del monitor (Spec S4, R3 y R4): descriptores de la GDT
- * (D-88) y valores iniciales del VMCS (D-87), comparados con valores escritos
- * a mano según el SDM de Intel, y clasificación de las salidas (D-89).
+ * Host tests of the monitor (Spec S4, R3 and R4): GDT descriptors (D-88) and
+ * initial VMCS values (D-87), compared with values written by hand from the
+ * Intel SDM, and classification of the exits (D-89).
  */
 
 #include <string.h>
@@ -20,7 +20,7 @@ static uint64_t gdt[GDT_ENTRADAS];
 
 static void descriptores(void)
 {
-    /* Código plano: base 0, límite 0xFFFFF con G, D, P, DPL 3, código de lectura accedido. */
+    /* Flat code: base 0, limit 0xFFFFF with G, D, P, DPL 3, read code accessed. */
     CHECK_EQ(gdt_descriptor(0, 0xFFFFF, 0xFB, 0xC), 0x00CFFB000000FFFFull);
     CHECK_EQ(gdt_descriptor(0, 0xFFFFF, 0xF3, 0xC), 0x00CFF3000000FFFFull);
     CHECK_EQ(gdt_descriptor(0x12345678u, 0x30, 0xF3, 0x4), 0x1240F33456780030ull);
@@ -34,13 +34,13 @@ static void gdt_del_hilo(void)
     gdt_llenar(gdt, 0x20000);
     CHECK_EQ(gdt[11], 0x00CFFB000000FFFFull);   /* 0x5B */
     CHECK_EQ(gdt[10], 0x00CFF3000000FFFFull);   /* 0x53 */
-    CHECK_EQ(gdt[673], 0x0040F30200000030ull);  /* 0x150B: base 0x20000, límite 0x30, sin G */
-    CHECK_EQ(gdt[1], 0);                        /* TR 0x08: solo en el VMCS */
+    CHECK_EQ(gdt[673], 0x0040F30200000030ull);  /* 0x150B: base 0x20000, limit 0x30, no G */
+    CHECK_EQ(gdt[1], 0);                        /* TR 0x08: only in the VMCS */
     CHECK_EQ(gdt[0], 0);
     for (i = 0; i < GDT_ENTRADAS; i++)
         distintas += gdt[i] != 0;
     CHECK_EQ(distintas, 3);
-    /* Bit accessed (D-15) en las tres: bit 40. */
+    /* Accessed bit (D-15) in all three: bit 40. */
     CHECK(gdt[11] >> 40 & 1);
     CHECK(gdt[10] >> 40 & 1);
     CHECK(gdt[673] >> 40 & 1);
@@ -52,7 +52,7 @@ static void gdt_del_hilo(void)
 /* --- VMCS (D-87) --------------------------------------------------------------- */
 
 static const struct vmcs_campo esperado[] = {
-    { 0x401E, 0x80 },                  /* controles secundarios: unrestricted guest */
+    { 0x401E, 0x80 },                  /* secondary controls: unrestricted guest */
     { 0x6800, 0x11 },                  /* CR0 = PE | ET */
     { 0x6804, 0 },                     /* CR4 */
     { 0x2806, 0 },                     /* EFER */
@@ -68,7 +68,7 @@ static const struct vmcs_campo esperado[] = {
     { 0x6818, 0 }, { 0x4812, 0 },                                                             /* IDTR */
     { 0x681E, 0x10000 }, { 0x681C, 0x40000 }, { 0x6820, 0x202 },                              /* RIP, RSP, RFLAGS */
     { 0x4004, 0xFFFFFFFF },                                                                   /* exception bitmap */
-    { 0x4824, 0 }, { 0x4826, 0 },                                                             /* interrumpibilidad, actividad */
+    { 0x4824, 0 }, { 0x4826, 0 },                                                             /* interruptibility, activity */
 };
 
 static void vmcs_de_d87(void)
@@ -91,7 +91,7 @@ static void vmcs_de_d87(void)
     }
 }
 
-/* --- Clasificación de salidas (D-89) ------------------------------------------------ */
+/* --- Exit classification (D-89) ------------------------------------------------------ */
 
 static struct salida_res clasificar(uint32_t razon, uint64_t calif, uint32_t largo, uint64_t fisica, uint32_t info,
                                     uint32_t err)
@@ -110,7 +110,7 @@ static void salidas(void)
 
     r = clasificar(18, 0, 3, 0, 0, 0);
     CHECK_EQ(r.accion, ACCION_VMCALL);
-    /* VMCALL de otro largo: salida no prevista, kind 4 con la razón y el largo. */
+    /* VMCALL of another length: unexpected exit, kind 4 with the reason and the length. */
     r = clasificar(18, 0, 4, 0, 0, 0);
     CHECK_EQ(r.accion, ACCION_EXCEPCION);
     CHECK_EQ(r.kind, 4);
@@ -118,25 +118,25 @@ static void salidas(void)
     CHECK_EQ(r.error, 4);
     CHECK_EQ(clasificar(10, 0, 2, 0, 0, 0).accion, ACCION_CPUID);
     CHECK_EQ(clasificar(1, 0, 0, 0, 0, 0).accion, ACCION_REENTRAR);
-    /* #UD: vector 6, sin código de error (información 0x80000306). */
+    /* #UD: vector 6, no error code (information 0x80000306). */
     r = clasificar(0, 0, 0, 0, 0x80000306u, 0x1234);
     CHECK_EQ(r.accion, ACCION_EXCEPCION);
     CHECK_EQ(r.kind, 1);
     CHECK_EQ(r.vector, 6);
     CHECK_EQ(r.error, 0);
     CHECK_EQ(r.selector, 0);
-    /* #GP con código 0x0C (selector 0x0F de la LDT): se registra el selector. */
+    /* #GP with code 0x0C (selector 0x0F of the LDT): the selector is logged. */
     r = clasificar(0, 0, 0, 0, 0x80000B0Du, 0x0C);
     CHECK_EQ(r.kind, 1);
     CHECK_EQ(r.vector, 13);
     CHECK_EQ(r.error, 0x0C);
     CHECK_EQ(r.selector, 1);
-    /* #GP con código 0 (límite de FS): sin registro de selector. */
+    /* #GP with code 0 (FS limit): no selector log. */
     r = clasificar(0, 0, 0, 0, 0x80000B0Du, 0);
     CHECK_EQ(r.vector, 13);
     CHECK_EQ(r.error, 0);
     CHECK_EQ(r.selector, 0);
-    /* Violación de EPT: addr = física, error = calificación. */
+    /* EPT violation: addr = physical, error = qualification. */
     r = clasificar(48, 0x182, 0, 0x10000, 0, 0);
     CHECK_EQ(r.kind, 2);
     CHECK_EQ(r.addr, 0x10000);
@@ -145,7 +145,7 @@ static void salidas(void)
     r = clasificar(2, 0, 0, 0, 0, 0);
     CHECK_EQ(r.kind, 3);
     CHECK_EQ(r.vector, 2);
-    /* EPT errónea y cualquier otra razón: kind 4 con la razón en vector. */
+    /* Erroneous EPT and any other reason: kind 4 with the reason in vector. */
     r = clasificar(49, 0, 0, 0, 0, 0);
     CHECK_EQ(r.kind, 4);
     CHECK_EQ(r.vector, 49);

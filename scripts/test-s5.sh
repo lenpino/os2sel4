@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Prueba de integración de la imagen S5 (Spec S5, R6).
+# Integration test of the S5 image (Spec S5, R6).
 #
-# Uso: scripts/test-s5.sh A [--tcg] | B
-#   A        macOS, QEMU de Homebrew (QEMU_X86) con -accel hvf; límite de 60 s.
-#   A --tcg  en el contenedor, sin aceleración; límite de 120 s. Desde macOS
-#            se reejecuta allí automáticamente.
-#   B        macOS, VMware Fusion con el mecanismo de S1 (registro serie);
-#            límite de 60 s.
+# Usage: scripts/test-s5.sh A [--tcg] | B
+#   A        macOS, Homebrew QEMU (QEMU_X86) with -accel hvf; 60 s limit.
+#   A --tcg  in the container, without acceleration; 120 s limit. From macOS
+#            it re-runs itself there automatically.
+#   B        macOS, VMware Fusion with the S1 mechanism (serial log); 60 s
+#            limit.
 #
-# Requiere la imagen de scripts/build.sh <config> s5. Termina con código 0 si
-# serial.log (COM2) contiene, en este orden, «S3 servidor memory listo»,
-# «S3 servidor objects listo» (desde la Spec S8),
-# «S3 servidor console listo», «S3 servidor os2 listo» y «S5 OK <config>»; en
-# B, además, diez «S5 probe OK» antes de «S5 OK B»; y ninguna línea que empiece
-# por «memoria: ».
+# Requires the image of scripts/build.sh <config> s5. Exits with code 0 if
+# serial.log (COM2) contains, in this order, «S3 servidor memory listo»,
+# «S3 servidor objects listo» (since Spec S8),
+# «S3 servidor console listo», «S3 servidor os2 listo» and «S5 OK <config>»;
+# in B, also ten «S5 probe OK» before «S5 OK B»; and no line starting with
+# «memoria: ».
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -37,8 +37,8 @@ ESPERADO=(
 SONDAS=0
 [ "$CONFIG" = B ] && SONDAS=10
 
-# Verdadero si serial.log contiene las líneas esperadas en orden, las sondas
-# antes de «S5 OK» y ninguna línea «memoria: ».
+# True if serial.log contains the expected lines in order, the probes before
+# «S5 OK» and no «memoria: » line.
 completo() {
     local log=$1 previa=0 linea n ok
     for linea in "${ESPERADO[@]}"; do
@@ -51,7 +51,7 @@ completo() {
     ! tr -d '\r' < "$log" | grep -aq '^memoria: '
 }
 
-# Línea de fallo que termina la prueba antes del límite.
+# Failure line that ends the test before the limit.
 fallo() {
     tr -d '\r' < "$1" | grep -aE -m1 '^(S5 FALLA|S5 probe FALLA|memoria: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
 }
@@ -115,7 +115,7 @@ if [ "$CONFIG" = A ]; then
     exit $?
 fi
 
-# B: VMware Fusion, como scripts/run-fusion.sh.
+# B: VMware Fusion, like scripts/run-fusion.sh.
 in_container && die "la configuración B corre en macOS"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
 [ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"

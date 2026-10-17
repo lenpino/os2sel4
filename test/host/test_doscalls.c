@@ -1,8 +1,7 @@
 /*
- * Despacho generado del mapa real de DOSCALLS (enmienda S8, R2; D-126 a
- * D-129), con transporte, memoria del invitado y caché de rutas falsos. Las
- * mismas APIs y valores que comprueban en el invitado los casos 8 a 16 de
- * test-s4.sh.
+ * Generated dispatch of the real DOSCALLS map (amendment S8, R2; D-126 to
+ * D-129), with fake transport, guest memory and route cache. The same APIs
+ * and values that cases 8 to 16 of test-s4.sh check in the guest.
  */
 
 #include <string.h>
@@ -69,7 +68,7 @@ static void responder_fijo(enum gen_server s, const struct gen_msg *req, struct 
         rep->w[k] = resp_w[k];
 }
 
-/* Respuesta: estado y salidas escalares. */
+/* Reply: status and scalar outputs. */
 #define RESPUESTA(...)                                                        \
     do {                                                                      \
         const uint64_t w_[] = { __VA_ARGS__ };                                \
@@ -78,7 +77,7 @@ static void responder_fijo(enum gen_server s, const struct gen_msg *req, struct 
         ft_responder = responder_fijo;                                        \
     } while (0)
 
-/* io.write de la consola: escribe todo lo recibido. */
+/* Console io.write: writes everything received. */
 static void responder_write(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     (void)s;
@@ -98,7 +97,7 @@ static void preparar(void)
     gen_set_guest_limit(GEN_GUEST_LIMIT_DEFAULT);
     n_internos = 0;
     ultimo_estado = 0;
-    /* Índices 0, 1 y 2 instalados hacia la consola (D-126). */
+    /* Indices 0, 1 and 2 installed towards the console (D-126). */
     fo_instalar(0, GEN_SERVER_CONSOLE, 1);
     fo_instalar(1, GEN_SERVER_CONSOLE, 1);
     fo_instalar(2, GEN_SERVER_CONSOLE, 1);
@@ -113,7 +112,7 @@ static uint32_t llamar(uint32_t ordinal, const uint32_t *args, unsigned n)
 #define LLAMAR(ord, ...)                                                      \
     llamar(ord, (const uint32_t[]){ __VA_ARGS__ }, sizeof((const uint32_t[]){ __VA_ARGS__ }) / 4)
 
-/* Casos 10 y 11: DosWrite por io.write enrutado a la consola. */
+/* Cases 10 and 11: DosWrite through io.write routed to the console. */
 static void dos_write(void)
 {
     preparar();
@@ -131,22 +130,22 @@ static void dos_write(void)
     CHECK_EQ(LLAMAR(282, 7, DATOS, 9, SALIDA), ERROR_INVALID_HANDLE);
     CHECK_EQ(ft_n, 0);
 
-    /* Falla del dispositivo: IO_ERROR -> 29 (decisión 22). */
+    /* Device failure: IO_ERROR -> 29 (decision 22). */
     preparar();
     fg_escribir32(SALIDA, 0xEEEEEEEEu);
     RESPUESTA(OS_IO_ERROR, 4);
     CHECK_EQ(LLAMAR(282, 1, DATOS, 9, SALIDA), ERROR_WRITE_FAULT);
-    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);   /* sin escritura parcial (D-128) */
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);   /* no partial write (D-128) */
     CHECK_EQ(ERROR_WRITE_FAULT, 29);
 
-    /* written > cbWrite contradice io.write (decisión 18). */
+    /* written > cbWrite breaks the io.write contract (decision 18). */
     preparar();
     RESPUESTA(OS_OK, 0x100000000ull);
     CHECK_EQ(LLAMAR(282, 1, DATOS, 9, SALIDA), 0xBEEFu);
     CHECK_EQ(n_internos, 1);
 }
 
-/* Caso 12: DosSetFilePtr sobre la consola. */
+/* Case 12: DosSetFilePtr on the console. */
 static void dos_set_file_ptr(void)
 {
     preparar();
@@ -169,7 +168,7 @@ static void dos_set_file_ptr(void)
     CHECK_EQ(fg_leer32(SALIDA), 77);
 }
 
-/* Caso 13: DosQueryHType: class 2 -> 1; pulFlagWord = 0. */
+/* Case 13: DosQueryHType: class 2 -> 1; pulFlagWord = 0. */
 static void dos_query_htype(void)
 {
     preparar();
@@ -188,13 +187,13 @@ static void dos_query_htype(void)
     CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0xBEEFu);
 }
 
-/* Caso 14: DosClose(2) y luego DosWrite(2). */
+/* Case 14: DosClose(2) and then DosWrite(2). */
 static void responder_close_y_write(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     if (req->label == 0x0803) {
         rep->nwords = 1;
         rep->w[0] = OS_OK;
-        fo_objects[2].valida = 0;   /* objects liberó la entrada */
+        fo_objects[2].valida = 0;   /* objects freed the entry */
         return;
     }
     responder_write(s, req, rep);
@@ -212,7 +211,7 @@ static void dos_close(void)
     CHECK_EQ(ft_n_call, 1);
 }
 
-/* Caso 15: DosResetBuffer(0xFFFF) -> os2proc.flush_all. */
+/* Case 15: DosResetBuffer(0xFFFF) -> os2proc.flush_all. */
 static void dos_reset_buffer(void)
 {
     preparar();
@@ -229,7 +228,7 @@ static void dos_reset_buffer(void)
     CHECK_EQ(LLAMAR(254, 1), ERROR_WRITE_FAULT);
 }
 
-/* Casos 8, 9 y 16: DosAllocMem y DosFreeMem por os2mem. */
+/* Cases 8, 9 and 16: DosAllocMem and DosFreeMem through os2mem. */
 static void dos_alloc_free(void)
 {
     preparar();
@@ -245,7 +244,7 @@ static void dos_alloc_free(void)
     RESPUESTA(ERROR_NOT_ENOUGH_MEMORY, 0);
     CHECK_EQ(LLAMAR(299, SALIDA, 0x10000, 0x13), ERROR_NOT_ENOUGH_MEMORY);
     preparar();
-    RESPUESTA(ERROR_INVALID_HANDLE, 0);   /* no declarado por os2mem.alloc */
+    RESPUESTA(ERROR_INVALID_HANDLE, 0);   /* not declared by os2mem.alloc */
     CHECK_EQ(LLAMAR(299, SALIDA, 0x10000, 0x13), 0xBEEFu);
     CHECK_EQ(ultimo_estado, ERROR_INVALID_HANDLE);
     preparar();

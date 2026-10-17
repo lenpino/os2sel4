@@ -1,8 +1,8 @@
 /*
- * Servicio task (Spec S3, R6; enmienda S8: estados neutros y procid, D-128 y
- * D-132) y fallos (R7) de la root task. Las operaciones las llama el
- * demultiplexor generado (servers/root/gen_task_demux.c); este archivo no
- * conoce el formato de los mensajes.
+ * task service (Spec S3, R6; amendment S8: neutral statuses and procid, D-128
+ * and D-132) and faults (R7) of the root task. The operations are called by
+ * the generated demultiplexer (servers/root/gen_task_demux.c); this file does
+ * not know the message format.
  */
 
 #include <sel4/sel4.h>
@@ -14,29 +14,29 @@
 #include "tareas.h"
 #include "transport_sel4.h"
 
-/* Servidor cuyo task.ready se espera (0: fuera del arranque). */
+/* Server whose task.ready is awaited (0: outside boot). */
 static uint32_t esperando;
 static int listo;
 
-/* Cola de fallos pendientes: a lo sumo uno por tarea (D-58). */
+/* Queue of pending faults: at most one per task (D-58). */
 static struct fallo {
     uint32_t pid, tid, tipo;
     uint64_t ip, dir;
 } cola[GEN_MAX_TASKS];
 static unsigned cola_ini, cola_n;
 
-/* Notificación de la personalidad con el bit OS2SEL4_NOTIFY_FAULT. */
+/* Notification of the personality with bit OS2SEL4_NOTIFY_FAULT. */
 static seL4_CPtr aviso_fallo;
 
-/* --- Permisos ------------------------------------------------------------------- */
+/* --- Permissions ------------------------------------------------------------------ */
 
-/* Servidor: badge de tipo servidor con su id y tid 0 (D-55). */
+/* Server: server-kind badge with its id and tid 0 (D-55). */
 static int es_servidor(const struct gen_caller *c)
 {
     return c->kind == GEN_KIND_SERVER && c->tid == 0 && servidor_por_id(c->pid) != NULL;
 }
 
-/* Configuración del servidor con personality (existe aunque aún no arranque). */
+/* Configuration of the server with personality (it exists even if not started yet). */
 static const struct gen_boot_server *personalidad(void)
 {
     unsigned i;
@@ -56,8 +56,8 @@ static int es_personalidad(const struct gen_caller *c)
 }
 
 /*
- * Proceso de la personalidad (no uno de arranque) con el índice y la
- * generación de proc (D-132), o NULL: NOT_FOUND.
+ * Process of the personality (not a boot one) with the index and the
+ * generation of proc (D-132), or NULL: NOT_FOUND.
  */
 static struct tarea *proceso(os_procid_t proc)
 {
@@ -70,13 +70,13 @@ static struct tarea *proceso(os_procid_t proc)
     return t;
 }
 
-/* --- Operaciones ------------------------------------------------------------------ */
+/* --- Operations ------------------------------------------------------------------- */
 
 #ifdef GEN_CHECK_STATUS
 /*
- * El demultiplexor de task la llama si una operación devuelve un estado que
- * no declara en idl/core/task.toml (D-128; decisión 21 de S8). Los scripts
- * de prueba tratan «S3 FALLA» como fallo.
+ * The task demultiplexer calls it if an operation returns a status not
+ * declared in idl/core/task.toml (D-128; S8 decision 21). The test scripts
+ * treat «S3 FALLA» as a failure.
  */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
@@ -110,7 +110,7 @@ enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const
         return OS_INVALID_ARGUMENT;
 #ifndef CONFIG_VTX
     if (kind == GEN_KIND_OS2)
-        return OS_NOT_SUPPORTED;   /* configuración A: sin VT-x */
+        return OS_NOT_SUPPORTED;   /* configuration A: no VT-x */
 #endif
     st = proceso_crear(kind, 0, (const char *)image, image_len, &pid);
     if (st == OS_OK)
@@ -159,7 +159,7 @@ enum os_status task_quiesce(const struct gen_caller *caller, os_procid_t proc)
     return OS_OK;
 }
 
-/* Quita de la cola el fallo pendiente de pid, si lo hay. */
+/* Removes from the queue the pending fault of pid, if any. */
 static void cola_quitar(uint32_t pid)
 {
     unsigned i, j;
@@ -221,7 +221,7 @@ enum os_status task_stats(const struct gen_caller *caller, os_size_t *free, uint
     return OS_OK;
 }
 
-/* --- Fallos (R7) -------------------------------------------------------------------- */
+/* --- Faults (R7) -------------------------------------------------------------------- */
 
 static void detener(void) __attribute__((noreturn));
 static void detener(void)
@@ -248,7 +248,7 @@ static void imprimir_fallo(uint32_t pid, uint32_t tid, uint32_t tipo, uint64_t i
     os2sel4_puts("\n");
 }
 
-/* Registra el fallo del mensaje info con badge de tipo fallo. Nunca responde. */
+/* Logs the fault of message info with a fault-kind badge. Never replies. */
 static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
 {
     seL4_Fault_t f = seL4_getFault(info);
@@ -278,7 +278,7 @@ static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
     imprimir_fallo(pid, tid, tipo, ip, dir);
 
     if (tid == 0) {
-        /* Solo los servidores tienen tid 0 (D-55): el sistema se detiene. */
+        /* Only servers have tid 0 (D-55): the system halts. */
         unsigned i;
 
         os2sel4_puts("S3 FALLO SERVIDOR ");
@@ -291,7 +291,7 @@ static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
     }
     t = tarea_de_pid(pid);
     if (t == NULL || t->con_fallo)
-        return;   /* solo se registra */
+        return;   /* only logged */
     t->con_fallo = 1;
     tarea_suspender(t);
     if (t->duena_root) {
@@ -305,7 +305,7 @@ static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
         seL4_Signal(aviso_fallo);
 }
 
-/* --- Bucle ------------------------------------------------------------------------- */
+/* --- Loop --------------------------------------------------------------------------- */
 
 int servicio_init(void)
 {

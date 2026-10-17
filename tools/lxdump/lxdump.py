@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Volcado de importaciones y compresión de páginas de un LX (Spec S1, R9).
+"""Dump of the imports and page compression of an LX (Spec S1, R9).
 
-Interpreta la salida de `wdump -f -p` de Open Watcom. No lee el formato LX por
-su cuenta: módulos, ordinales y tipos de página son los que informa wdump.
+Interprets the output of Open Watcom `wdump -f -p`. It does not read the LX
+format by itself: modules, ordinals and page types are the ones wdump reports.
 
-Salida: una línea por importación («MÓDULO.ordinal» o «MÓDULO.nombre»), sin
-repetir y ordenadas por módulo y luego por ordinal. Antes van comentarios con
-el archivo y el método de compresión de sus páginas (D-44).
+Output: one line per import («MODULE.ordinal» or «MODULE.name»), without
+repetition and sorted by module and then by ordinal. Before them go comments
+with the file and the compression method of its pages (D-44).
 """
 
 import re
@@ -15,8 +15,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-# Tipos de página que nombra wdump. La correspondencia con los métodos de D-44
-# se limita a lo que D-44 afirma: páginas sin comprimir e iteradas (EXEPACK:1).
+# Page types named by wdump. The mapping to the methods of D-44 is limited to
+# what D-44 states: uncompressed and iterated pages (EXEPACK:1).
 PAGE_KINDS = ("Valid", "Iterated", "Invalid", "Zeroed", "Range", "Compressed")
 UNCOMPRESSED = {"Valid", "Invalid", "Zeroed", "Range"}
 METHOD = {"Iterated": "EXEPACK:1 (iterativo)", "Compressed": "Compressed (según wdump)"}
@@ -27,14 +27,14 @@ RE_IMPORT_NAME = re.compile(r"mod ord #\s*=\s*([0-9A-F]+)\s+proc name offset")
 
 
 def run_wdump(exe: Path) -> str:
-    """Ejecuta wdump sobre el ejecutable y devuelve su salida."""
+    """Runs wdump on the executable and returns its output."""
     return subprocess.run(
         ["wdump", "-q", "-f", "-p", str(exe)], check=True, capture_output=True, text=True
     ).stdout
 
 
 def section(text: str, title: str) -> list[str]:
-    """Devuelve las líneas de una tabla de wdump, sin título ni subrayado."""
+    """Returns the lines of a wdump table, without title or underline."""
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if line.strip() == title:
@@ -48,7 +48,7 @@ def section(text: str, title: str) -> list[str]:
 
 
 def page_kind(label: str) -> str:
-    """Normaliza la etiqueta de página de wdump (a veces la imprime dos veces)."""
+    """Normalizes the wdump page label (it sometimes prints it twice)."""
     for kind in PAGE_KINDS:
         if label.startswith(kind):
             return kind

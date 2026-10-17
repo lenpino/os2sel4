@@ -1,12 +1,12 @@
 /*
- * Sonda VT-x de la configuración B (Spec S1, R5).
+ * VT-x probe of configuration B (Spec S1, R5).
  *
- * Crea un objeto VCPU. Si no puede, imprime «VTX no-disponible». Si lo crea,
- * escribe el bit 7 (unrestricted guest) en los controles secundarios del VMCS,
- * lo relee e imprime «VTX unrestricted=<0|1>». No ejecuta código invitado. El
- * uso de EPT y VPID lo informa el kernel en su registro de arranque. Al
- * terminar revoca el untyped que usó, para que el asignador de S3 lo reciba
- * intacto (ranura y marca de agua).
+ * Creates a VCPU object. If it cannot, prints «VTX no-disponible». If it
+ * can, writes bit 7 (unrestricted guest) in the secondary controls of the
+ * VMCS, reads it back and prints «VTX unrestricted=<0|1>». It runs no guest
+ * code. The kernel reports the use of EPT and VPID in its boot log. At the
+ * end it revokes the untyped it used, so that the S3 allocator gets it
+ * intact (slot and watermark).
  */
 
 #include <sel4/sel4.h>
@@ -15,15 +15,15 @@
 #include "vtx_probe.h"
 
 /*
- * Codificación del campo «secondary processor-based VM-execution controls»
- * del VMCS y su bit 7, «unrestricted guest»: Intel SDM, Vol. 3, apéndice B
- * (campos de control de 32 bits) y sección de controles de ejecución. libsel4
- * no exporta las codificaciones de campos del VMCS.
+ * Encoding of the VMCS field «secondary processor-based VM-execution
+ * controls» and its bit 7, «unrestricted guest»: Intel SDM, Vol. 3, appendix
+ * B (32-bit control fields) and the execution controls section. libsel4 does
+ * not export the VMCS field encodings.
  */
 #define VMCS_SECONDARY_CONTROLS 0x401E
 #define SECONDARY_UNRESTRICTED_GUEST (1ul << 7)
 
-/* Devuelve un untyped de memoria normal donde cabe un VCPU, o seL4_CapNull. */
+/* Returns a normal memory untyped where a VCPU fits, or seL4_CapNull. */
 static seL4_CPtr find_untyped(seL4_BootInfo *bi)
 {
     for (seL4_Word i = 0; i < bi->untyped.end - bi->untyped.start; i++) {

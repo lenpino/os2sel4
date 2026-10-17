@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Conecta gdb-multiarch al stub de VMware Fusion de la configuración B
+# Attaches gdb-multiarch to the VMware Fusion stub of configuration B
 # (Spec S1, R8).
-# Uso: scripts/gdb-B.sh [argumentos extra de gdb]
-# Antes, en macOS: scripts/run-fusion.sh --gdb (stub guest64 en el puerto 8864).
-# Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
-# El stub de Fusion depura seL4 y la root task, no el código invitado; para el
-# invitado se usarán los registros del monitor (D-21).
+# Usage: scripts/gdb-B.sh [extra gdb arguments]
+# First, on macOS: scripts/run-fusion.sh --gdb (guest64 stub on port 8864).
+# Runs in the container; from macOS it re-runs itself there automatically.
+# The Fusion stub debugs seL4 and the root task, not the guest code; for the
+# guest the monitor logs will be used (D-21).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"

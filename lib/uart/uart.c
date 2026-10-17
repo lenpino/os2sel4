@@ -1,25 +1,25 @@
 /*
- * UART 16550 con una cap de puertos E/S (Spec S7; D-63, D-65). Registros,
- * bits y divisor son del 16550, no datos de compatibilidad OS/2.
+ * 16550 UART with an I/O port cap (Spec S7; D-63, D-65). Registers, bits and
+ * divisor are the 16550 ones, not OS/2 compatibility data.
  */
 
 #include "uart.h"
 
-/* Desplazamientos de los registros respecto de la base. */
-#define REG_THR 0   /* transmisión (DLAB = 0) */
-#define REG_DLL 0   /* divisor, byte bajo (DLAB = 1) */
-#define REG_IER 1   /* habilitación de interrupciones (DLAB = 0) */
-#define REG_DLM 1   /* divisor, byte alto (DLAB = 1) */
-#define REG_FCR 2   /* control de la FIFO */
-#define REG_LCR 3   /* control de línea */
-#define REG_MCR 4   /* control del módem */
-#define REG_LSR 5   /* estado de línea */
+/* Register offsets from the base. */
+#define REG_THR 0   /* transmit (DLAB = 0) */
+#define REG_DLL 0   /* divisor, low byte (DLAB = 1) */
+#define REG_IER 1   /* interrupt enable (DLAB = 0) */
+#define REG_DLM 1   /* divisor, high byte (DLAB = 1) */
+#define REG_FCR 2   /* FIFO control */
+#define REG_LCR 3   /* line control */
+#define REG_MCR 4   /* modem control */
+#define REG_LSR 5   /* line status */
 
-#define LCR_8N1 0x03        /* 8 bits, sin paridad, 1 bit de parada */
-#define LCR_DLAB 0x80       /* acceso al divisor */
-#define FCR_FIFO 0x07       /* FIFO activada, recepción y transmisión vaciadas */
+#define LCR_8N1 0x03        /* 8 bits, no parity, 1 stop bit */
+#define LCR_DLAB 0x80       /* divisor access */
+#define FCR_FIFO 0x07       /* FIFO enabled, receive and transmit cleared */
 #define MCR_DTR_RTS 0x03
-#define LSR_THRE 0x20       /* registro de transmisión vacío */
+#define LSR_THRE 0x20       /* transmit holding register empty */
 #define DIVISOR_115200 1
 
 seL4_Error uart_init(seL4_X86_IOPort cap, uint16_t base)

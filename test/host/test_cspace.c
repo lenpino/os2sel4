@@ -1,7 +1,7 @@
 /*
- * Pruebas de gen_cspace.h y gen_boot_table.c (Spec S2, enmienda S3, E3 a E5;
- * enmienda S5): ranuras de la tabla E4 con los límites por omisión de
- * idl/servers.toml y contenido de la tabla de arranque.
+ * Tests of gen_cspace.h and gen_boot_table.c (Spec S2, amendment S3, E3 to
+ * E5; amendment S5): slots of the E4 table with the default limits of
+ * idl/servers.toml and contents of the boot table.
  */
 
 #include <string.h>
@@ -43,7 +43,7 @@ static void ranuras_por_hilo(void)
     CHECK_EQ(GEN_SLOT_SERVER(GEN_MAX_THREADS - 1, 15), 319);
     CHECK_EQ(GEN_SLOT_NOTIFY(0), 512);
     CHECK_EQ(GEN_SLOT_NOTIFY(GEN_MAX_THREADS - 1), 527);
-    /* D-95 (enmienda S4): 512 + max_threads + tid. */
+    /* D-95 (amendment S4): 512 + max_threads + tid. */
     CHECK_EQ(GEN_SLOT_VCPU(0), 512 + GEN_MAX_THREADS);
     CHECK_EQ(GEN_SLOT_VCPU(1), 529);
     CHECK_EQ(GEN_SLOT_VCPU(GEN_MAX_THREADS - 1), 543);
@@ -60,7 +60,7 @@ static void ranuras_de_memoria(void)
     CHECK(GEN_SLOT_POOL(GEN_POOL_MAX - 1) < GEN_CNODE_SLOTS);
 }
 
-/* Enmienda S5 (D-82, D-83). */
+/* Amendment S5 (D-82, D-83). */
 static void enmienda_s5(void)
 {
     CHECK_EQ(GEN_CNODE_BITS_MEMORY, 18);
@@ -87,7 +87,7 @@ static void servidores_y_tipos(void)
     CHECK_EQ(GEN_SERVER_MEMORY, 2);
     CHECK_EQ(GEN_SERVER_CONSOLE, 3);
     CHECK_EQ(GEN_SERVER_ROOT, 4);
-    CHECK_EQ(GEN_SERVER_OBJECTS, 5);  /* enmienda S8 (D-124) */
+    CHECK_EQ(GEN_SERVER_OBJECTS, 5);  /* amendment S8 (D-124) */
     CHECK_EQ(GEN_KIND_OS2, 1);
     CHECK_EQ(GEN_KIND_NATIVE, 2);
     CHECK_EQ(GEN_KIND_SERVER, 3);
@@ -102,7 +102,7 @@ static void tabla_de_arranque(void)
 
     CHECK_EQ(GEN_ROOT_ID, GEN_SERVER_ROOT);
     CHECK_EQ(GEN_ROOT_CLIENTS, GEN_CLIENT(GEN_KIND_SERVER));
-    /* Enmienda S8: memoria, objetos, consola, personalidad (D-124, D-125). */
+    /* Amendment S8: memory, objects, console, personality (D-124, D-125). */
     CHECK_EQ(GEN_BOOT_NSERVERS, 4);
     CHECK(strcmp(s[0].name, "memory") == 0);
     CHECK_EQ(s[0].id, GEN_SERVER_MEMORY);
@@ -118,7 +118,7 @@ static void tabla_de_arranque(void)
     CHECK_EQ(s[2].has_ioports, 1);
     CHECK_EQ(s[2].ioport_first, 0x3F8);
     CHECK_EQ(s[2].ioport_last, 0x3FF);
-    CHECK_EQ(s[2].clients, todos);   /* io para hilos OS/2 (decisión 42 de S8) */
+    CHECK_EQ(s[2].clients, todos);   /* io for OS/2 threads (S8 decision 42) */
     CHECK(strcmp(s[3].name, "os2") == 0);
     CHECK_EQ(s[3].boot_order, 4);
     CHECK_EQ(s[3].priority, 190);

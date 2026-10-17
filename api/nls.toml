@@ -1,5 +1,5 @@
-# Mapa de NLS (Spec S2; D-46, D-47). DosQueryDBCSEnv es local: se resuelve en
-# la NLS.DLL del invitado (S6b), sin VMCALL.
+# NLS map (Spec S2; D-46, D-47). DosQueryDBCSEnv is local: it is resolved in the
+# guest NLS.DLL (S6b), without VMCALL.
 
 [dll]
 name = "NLS"

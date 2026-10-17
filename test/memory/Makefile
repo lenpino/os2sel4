@@ -1,8 +1,8 @@
-# Pruebas en el host del servidor de memoria (Spec S8, R4): reservas de un
-# espacio con ASan y UBSan, y prueba de autonomía de reservas.c. Las arenas y
-# flags de S5 pasaron a test/os2mem/.
-# Uso: make -C test/memory [GEN=out/gen] [OUT=out/test-memory] run
-# Las rutas relativas se toman desde la raíz del repositorio.
+# Host tests of the memory server (Spec S8, R4): space reservations with ASan
+# and UBSan, and the autonomy test of reservas.c. The S5 arena and flags tests
+# moved to test/os2mem/.
+# Usage: make -C test/memory [GEN=out/gen] [OUT=out/test-memory] run
+# Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
 GEN ?= $(RAIZ)/out/gen

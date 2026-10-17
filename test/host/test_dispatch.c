@@ -1,7 +1,7 @@
 /*
- * Pruebas del despacho generado del monitor (Spec S2, R4 y R7; enmienda S8,
- * R1), con el mapa de test/host/ejemplo/ y transporte, memoria del invitado y
- * caché de rutas falsos.
+ * Tests of the generated monitor dispatch (Spec S2, R4 and R7; amendment S8,
+ * R1), with the map of test/host/ejemplo/ and fake transport, guest memory
+ * and route cache.
  */
 
 #include <string.h>
@@ -16,19 +16,19 @@
 int prueba_fallas;
 int prueba_checks;
 
-/* Distribución de la memoria falsa del invitado. */
-#define ARGS 0x00100000u   /* bloque de argumentos (EDX) */
-#define DATOS 0x00200000u  /* 256 KB escribibles */
+/* Layout of the fake guest memory. */
+#define ARGS 0x00100000u   /* argument block (EDX) */
+#define DATOS 0x00200000u  /* 256 KB writable */
 #define DATOS_TAM 0x40000u
 #define SOLO_LECTURA 0x00280000u
-#define SALIDA 0x00290000u /* región de salidas, 4 KB */
+#define SALIDA 0x00290000u /* output region, 4 KB */
 #define NO_MAPEADA 0x00500000u
 
 #define EJEMPLO 9u
 
 static const struct gen_caller llamador = { GEN_KIND_OS2, 7, 3 };
 
-/* Ganchos que implementa el monitor; aquí registran sus llamadas. */
+/* Hooks the monitor implements; here they record their calls. */
 static int n_desconocidas, n_tardias, n_excepciones, n_internos;
 static uint32_t ultima_dll, ultimo_ordinal, ultimo_estado;
 
@@ -76,13 +76,13 @@ static void preparar(void)
     gen_set_guest_limit(GEN_GUEST_LIMIT_DEFAULT);
     n_desconocidas = n_tardias = n_excepciones = n_internos = 0;
     ultima_dll = ultimo_ordinal = ultimo_estado = 0;
-    /* Handles 0, 1 y 2 hacia la consola, como los instala la personalidad. */
+    /* Handles 0, 1 and 2 towards the console, as the personality installs them. */
     fo_instalar(0, GEN_SERVER_CONSOLE, 1);
     fo_instalar(1, GEN_SERVER_CONSOLE, 1);
     fo_instalar(2, GEN_SERVER_CONSOLE, 1);
 }
 
-/* Escribe los argumentos en ARGS y despacha (dll << 16) | ordinal. */
+/* Writes the arguments in ARGS and dispatches (dll << 16) | ordinal. */
 static uint32_t llamar(uint32_t ordinal, const uint32_t *args, unsigned n)
 {
     memcpy(fg_ptr(ARGS), args, n * 4);
@@ -93,7 +93,7 @@ static uint32_t llamar(uint32_t ordinal, const uint32_t *args, unsigned n)
     llamar(ord, (const uint32_t[]){ __VA_ARGS__ },                            \
            sizeof((const uint32_t[]){ __VA_ARGS__ }) / 4)
 
-/* Comprueba la etiqueta, el servidor y las palabras (64 bits) del registro i. */
+/* Checks the label, the server and the (64-bit) words of record i. */
 static void verificar_msg(int i, int envio, enum gen_server srv, uint32_t label,
                           unsigned nwords, const uint64_t *w, unsigned nsegs)
 {
@@ -114,7 +114,7 @@ static void verificar_msg(int i, int envio, enum gen_server srv, uint32_t label,
                   sizeof((const uint64_t[]){ __VA_ARGS__ }) / 8,              \
                   (const uint64_t[]){ __VA_ARGS__ }, nsegs)
 
-/* --- Respuestas de los servidores falsos ------------------------------------ */
+/* --- Replies of the fake servers -------------------------------------------- */
 
 static uint64_t resp_estado;
 static uint64_t resp_w[GEN_MSG_WORDS];
@@ -122,7 +122,7 @@ static unsigned resp_nw;
 static const uint8_t *resp_bytes;
 static uint32_t resp_len;
 
-/* Responde estado, palabras resp_w y, si hay, resp_bytes en el segmento 0. */
+/* Replies status, resp_w words and, if any, resp_bytes in segment 0. */
 static void responder_fijo(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     unsigned k;
@@ -154,7 +154,7 @@ static void respuesta(uint64_t estado, unsigned nw, const uint64_t *w, const voi
     respuesta(estado, sizeof((const uint64_t[]){ __VA_ARGS__ }) / 8,          \
               (const uint64_t[]){ __VA_ARGS__ }, NULL, 0)
 
-/* io.write: escribe todo lo recibido. */
+/* io.write: writes everything received. */
 static void responder_write(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     (void)s;
@@ -163,7 +163,7 @@ static void responder_write(enum gen_server s, const struct gen_msg *req, struct
     rep->w[1] = req->seg_len[0];
 }
 
-/* Respuesta que el transporte no pudo entregar (nwords = 0). */
+/* Reply the transport could not deliver (nwords = 0). */
 static void responder_roto(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     (void)s;
@@ -171,7 +171,7 @@ static void responder_roto(enum gen_server s, const struct gen_msg *req, struct 
     rep->nwords = 0;
 }
 
-/* --- Enrutamiento por handle (D-123) ----------------------------------------- */
+/* --- Routing by handle (D-123) ----------------------------------------------- */
 
 static void write_enrutado(void)
 {
@@ -182,18 +182,18 @@ static void write_enrutado(void)
     ft_responder = responder_write;
     CHECK_EQ(LLAMAR(10, 1, DATOS, 13, SALIDA), 0);
     CHECK_EQ(ft_n_call, 1);
-    /* Al dueño de la caché, con el handle completo (índice 1, generación 1). */
+    /* To the cache owner, with the full handle (index 1, generation 1). */
     MSG(0, 0, GEN_SERVER_CONSOLE, 0x0901, 1, 0x100000001ull);
     CHECK_EQ(ft_registros[0].msg.seg_len[0], 13);
     CHECK(memcmp(ft_registros[0].datos[0], texto, 13) == 0);
     CHECK_EQ(fg_leer32(SALIDA), 13);
     CHECK_EQ(fo_consultas, 1);
-    /* Segunda llamada: acierto en la caché, sin consultar a objects. */
+    /* Second call: cache hit, without querying objects. */
     CHECK_EQ(LLAMAR(10, 1, DATOS, 13, SALIDA), 0);
     CHECK_EQ(fo_consultas, 1);
 }
 
-/* El dueño responde INVALID_HANDLE una vez; mientras, el índice pasó a disco. */
+/* The owner answers INVALID_HANDLE once; meanwhile, the index moved to disk. */
 static int n_invalidos;
 
 static void responder_invalido_una_vez(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
@@ -227,12 +227,12 @@ static void write_reintento_unico(void)
     n_invalidos = 5;
     ft_responder = responder_invalido_una_vez;
     CHECK_EQ(LLAMAR(10, 1, DATOS, 5, SALIDA), ERROR_INVALID_HANDLE);
-    CHECK_EQ(ft_n_call, 2);  /* un solo reintento */
+    CHECK_EQ(ft_n_call, 2);  /* a single retry */
 }
 
 static void write_indice_sin_entrada(void)
 {
-    /* objects.query responde INVALID_HANDLE: sin transporte. */
+    /* objects.query answers INVALID_HANDLE: no transport. */
     preparar();
     ft_responder = responder_write;
     CHECK_EQ(LLAMAR(10, 7, DATOS, 5, SALIDA), ERROR_INVALID_HANDLE);
@@ -242,14 +242,14 @@ static void write_indice_sin_entrada(void)
 
 static void write_suma_fuera_de_rango(void)
 {
-    /* written que no cabe en ULONG contradice io.write: range_error = INTERNAL. */
+    /* written that does not fit in a ULONG breaks io.write: range_error = INTERNAL. */
     preparar();
     fg_escribir32(SALIDA, 0xEEEEEEEEu);
     RESPUESTA(OS_OK, 0x100000000ull);
     CHECK_EQ(LLAMAR(10, 1, DATOS, 5, SALIDA), 0xBEEFu);
     CHECK_EQ(n_internos, 1);
     CHECK_EQ(ultimo_estado, OS_INTERNAL);
-    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* sin salida */
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* no output */
 }
 
 static void close_completa_e_invalida(void)
@@ -258,24 +258,24 @@ static void close_completa_e_invalida(void)
     fo_instalar(2, GEN_SERVER_CONSOLE, 4);
     RESPUESTA(OS_OK);
     CHECK_EQ(LLAMAR(13, 2), 0);
-    /* A objects (servidor fijo), con el handle completo de la caché. */
+    /* To objects (fixed server), with the full handle from the cache. */
     MSG(0, 0, GEN_SERVER_OBJECTS, 0x0803, 0, 0x400000002ull);
     CHECK_EQ(fo_olvidos, 1);
     CHECK_EQ(fo_ultimo_olvido, 2);
     CHECK(!fo_cache[2].valida);
 
-    /* Con error, la entrada no se borra por invalidates. */
+    /* On error, the entry is not dropped by invalidates. */
     preparar();
     RESPUESTA(OS_INVALID_HANDLE);
     CHECK_EQ(LLAMAR(13, 2), ERROR_INVALID_HANDLE);
-    CHECK_EQ(ft_n_call, 2);  /* reintento único de gen_call_route */
+    CHECK_EQ(ft_n_call, 2);  /* single retry of gen_call_route */
 }
 
-/* --- Traducción de estados (D-128) ------------------------------------------- */
+/* --- Status translation (D-128) ---------------------------------------------- */
 
 static void seek_traducciones(void)
 {
-    /* Con error no se escriben salidas (D-128). */
+    /* On error no outputs are written (D-128). */
     preparar();
     fg_escribir32(SALIDA, 0xEEEEEEEEu);
     RESPUESTA(OS_ACCESS_DENIED, 77);
@@ -285,18 +285,18 @@ static void seek_traducciones(void)
     preparar();
     RESPUESTA(OS_OK, 1234);
     CHECK_EQ(LLAMAR(11, 1, (uint32_t)-10, 1, SALIDA), 0);
-    /* ib con signo a offset, method 1 a whence 1 por la tabla. */
+    /* Signed ib to offset, method 1 to whence 1 through the table. */
     MSG(0, 0, GEN_SERVER_CONSOLE, 0x0903, 0, 0x100000001ull, 0xFFFFFFFFFFFFFFF6ull, 1);
     CHECK_EQ(fg_leer32(SALIDA), 1234);
 
-    /* status_map de la API: NOT_SUPPORTED -> 132, INVALID_ARGUMENT -> 131. */
+    /* status_map of the API: NOT_SUPPORTED -> 132, INVALID_ARGUMENT -> 131. */
     preparar();
     RESPUESTA(OS_NOT_SUPPORTED, 0);
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), ERROR_SEEK_ON_DEVICE);
     preparar();
     RESPUESTA(OS_INVALID_ARGUMENT, 0);
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), ERROR_NEGATIVE_SEEK);
-    /* Traducción por omisión. */
+    /* Default translation. */
     preparar();
     RESPUESTA(OS_ACCESS_DENIED, 0);
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), ERROR_ACCESS_DENIED);
@@ -304,7 +304,7 @@ static void seek_traducciones(void)
 
 static void seek_tabla_de_valores(void)
 {
-    /* method fuera de la tabla: el else, sin transporte. */
+    /* method outside the table: the else, no transport. */
     preparar();
     RESPUESTA(OS_OK, 0);
     CHECK_EQ(LLAMAR(11, 1, 0, 3, SALIDA), ERROR_INVALID_FUNCTION);
@@ -313,7 +313,7 @@ static void seek_tabla_de_valores(void)
 
 static void seek_rango(void)
 {
-    /* pos mayor que 0xFFFFFFFF o negativa: range_error. */
+    /* pos greater than 0xFFFFFFFF or negative: range_error. */
     preparar();
     RESPUESTA(OS_OK, 0x100000000ull);
     CHECK_EQ(LLAMAR(11, 1, 0, 2, SALIDA), ERROR_INVALID_PARAMETER);
@@ -328,7 +328,7 @@ static void seek_rango(void)
 
 static void interno(void)
 {
-    /* INTERNAL no se traduce: gen_internal_error y su valor como APIRET. */
+    /* INTERNAL is not translated: gen_internal_error and its value as the APIRET. */
     preparar();
     RESPUESTA(OS_INTERNAL, 0);
     fg_escribir32(SALIDA, 0xEEEEEEEEu);
@@ -337,21 +337,21 @@ static void interno(void)
     CHECK_EQ(ultima_dll, EJEMPLO);
     CHECK_EQ(ultimo_ordinal, 11);
     CHECK_EQ(ultimo_estado, OS_INTERNAL);
-    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* sin salidas */
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* no outputs */
 
-    /* Un estado no declarado (BUSY) se trata igual. */
+    /* An undeclared status (BUSY) is handled the same way. */
     preparar();
     RESPUESTA(OS_BUSY, 0);
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), 0xBEEFu);
     CHECK_EQ(ultimo_estado, OS_BUSY);
 
-    /* Respuesta que el transporte no pudo entregar. */
+    /* Reply the transport could not deliver. */
     preparar();
     ft_responder = responder_roto;
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), 0xBEEFu);
     CHECK_EQ(ultimo_estado, OS_INTERNAL);
 
-    /* En una operación de os2/, también (D-92; enmienda de R1). */
+    /* In an os2/ operation as well (D-92; R1 amendment). */
     preparar();
     ft_responder = responder_roto;
     CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 0xBEEFu);
@@ -362,9 +362,9 @@ static void interno(void)
 static void implicitos_no_declarados(void)
 {
     /*
-     * El demultiplexor puede responder INVALID_ARGUMENT y NOT_SUPPORTED sin
-     * declararlos, pero io.flush no los declara: para el despacho son un
-     * error interno (enmienda de R1).
+     * The demultiplexer may answer INVALID_ARGUMENT and NOT_SUPPORTED without
+     * declaring them, but io.flush does not declare them: for the dispatch
+     * they are an internal error (R1 amendment).
      */
     preparar();
     RESPUESTA(OS_NOT_SUPPORTED);
@@ -374,14 +374,14 @@ static void implicitos_no_declarados(void)
     RESPUESTA(OS_INVALID_ARGUMENT);
     CHECK_EQ(LLAMAR(12, 1), 0xBEEFu);
     CHECK_EQ(ultimo_estado, OS_INVALID_ARGUMENT);
-    /* io.seek sí declara los dos: se traducen. */
+    /* io.seek does declare both: they are translated. */
     preparar();
     RESPUESTA(OS_INVALID_ARGUMENT, 0);
     CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), ERROR_NEGATIVE_SEEK);
     CHECK_EQ(n_internos, 0);
 }
 
-/* --- Regla de valor especial (D-129) ----------------------------------------- */
+/* --- Special value rule (D-129) ---------------------------------------------- */
 
 static void flush_especial(void)
 {
@@ -389,22 +389,22 @@ static void flush_especial(void)
     RESPUESTA(0);
     CHECK_EQ(LLAMAR(12, 0xFFFF), 0);
     CHECK_EQ(ft_n_call, 1);
-    verificar_msg(0, 0, GEN_SERVER_PERS, 0x0304, 0, NULL, 0);  /* sin palabras */
-    CHECK_EQ(fo_consultas, 0);  /* sin enrutar */
-    /* flush_all no declara APIRET: uno distinto de 0 es un error interno. */
+    verificar_msg(0, 0, GEN_SERVER_PERS, 0x0304, 0, NULL, 0);  /* no words */
+    CHECK_EQ(fo_consultas, 0);  /* not routed */
+    /* flush_all declares no APIRET: a non-zero one is an internal error. */
     preparar();
     RESPUESTA(6);
     CHECK_EQ(LLAMAR(12, 0xFFFF), 0xBEEFu);
     CHECK_EQ(ultimo_estado, 6);
 
-    /* Otro valor: io.flush enrutado. */
+    /* Another value: routed io.flush. */
     preparar();
     RESPUESTA(OS_OK);
     CHECK_EQ(LLAMAR(12, 2), 0);
     MSG(0, 0, GEN_SERVER_CONSOLE, 0x0902, 0, 0x100000002ull);
 }
 
-/* --- Tablas de salida (D-129) ------------------------------------------------ */
+/* --- Output tables (D-129) --------------------------------------------------- */
 
 static void query_type_tablas(void)
 {
@@ -412,43 +412,43 @@ static void query_type_tablas(void)
     RESPUESTA(OS_OK, 2, 0x7);
     CHECK_EQ(LLAMAR(14, 1, SALIDA, SALIDA + 4), 0);
     CHECK_EQ(fg_leer32(SALIDA), 1);            /* class 2 -> 1 */
-    CHECK_EQ(fg_leer32(SALIDA + 4), 0x8001u);  /* bits 1 y 2 -> 0 y 15; el 0 se descarta */
+    CHECK_EQ(fg_leer32(SALIDA + 4), 0x8001u);  /* bits 1 and 2 -> 0 and 15; 0 is dropped */
 
-    /* class sin fila contradice io.query: else = INTERNAL. */
+    /* class without a row breaks io.query: else = INTERNAL. */
     preparar();
     RESPUESTA(OS_OK, 9, 0);
     CHECK_EQ(LLAMAR(14, 1, SALIDA, SALIDA + 4), 0xBEEFu);
     CHECK_EQ(n_internos, 1);
 
-    /* Con un APIRET de else, la salida queda en 0 y se devuelve el else. */
+    /* With an APIRET as else, the output stays 0 and the else is returned. */
     preparar();
     RESPUESTA(OS_OK, 9, 0);
     CHECK_EQ(LLAMAR(2, 1, SALIDA, SALIDA + 4), ERROR_INVALID_HANDLE);
     CHECK_EQ(fg_leer32(SALIDA), 0);
 }
 
-/* --- Conversiones de entrada (D-129) ----------------------------------------- */
+/* --- Input conversions (D-129) ----------------------------------------------- */
 
 static void reserve_conversiones(void)
 {
     preparar();
     RESPUESTA(OS_OK, 0x00300000u);
     CHECK_EQ(LLAMAR(16, SALIDA, 0x80000000u, 0x10000, 0x7), 0);
-    /* base y cb con ceros (no con signo); flag por la tabla de bits. */
+    /* base and cb zero-extended (not signed); flag through the bit table. */
     MSG(0, 0, GEN_SERVER_MEMORY, 0x0401, 0, 0x80000000ull, 0x10000, 0x7);
     CHECK_EQ(fg_leer32(SALIDA), 0x00300000u);
 
-    /* Bit sin fila en la tabla de entrada: el else, sin transporte. */
+    /* Bit without a row in the input table: the else, no transport. */
     preparar();
     CHECK_EQ(LLAMAR(16, SALIDA, 0x10000, 0x10000, 0x8), ERROR_INVALID_PARAMETER);
     CHECK_EQ(ft_n, 0);
 
-    /* Dirección de 64 bits que no cabe: range_error del parámetro. */
+    /* 64-bit address that does not fit: range_error of the parameter. */
     preparar();
     RESPUESTA(OS_OK, 0x100000000ull);
     CHECK_EQ(LLAMAR(16, SALIDA, 0x10000, 0x10000, 0x3), ERROR_INVALID_ADDRESS);
 
-    /* status_map de la API y traducción por omisión. */
+    /* status_map of the API and default translation. */
     preparar();
     RESPUESTA(OS_QUOTA_EXCEEDED, 0);
     CHECK_EQ(LLAMAR(16, SALIDA, 0x10000, 0x10000, 0x3), ERROR_NOT_ENOUGH_MEMORY);
@@ -464,12 +464,12 @@ static void release_addr(void)
 {
     preparar();
     RESPUESTA(OS_OK);
-    /* addr no se lee ni se valida: llega con ceros al servidor. */
+    /* addr is neither read nor validated: it reaches the server zero-extended. */
     CHECK_EQ(LLAMAR(17, 0xF0000000u), 0);
     MSG(0, 0, GEN_SERVER_MEMORY, 0x0402, 0, 0xF0000000ull);
 }
 
-/* --- Operaciones de os2/ ------------------------------------------------------ */
+/* --- os2/ operations ---------------------------------------------------------- */
 
 static void alloc_os2(void)
 {
@@ -478,12 +478,12 @@ static void alloc_os2(void)
     CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 0);
     MSG(0, 0, GEN_SERVER_PERS, 0x0B01, 0, 4096, 0x13);
     CHECK_EQ(fg_leer32(SALIDA), 0x00300000u);
-    /* Un APIRET declarado de la fachada pasa sin traducción. */
+    /* A declared APIRET of the facade passes untranslated. */
     preparar();
     RESPUESTA(8, 0);
     CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 8);
     CHECK_EQ(n_internos, 0);
-    /* Uno no declarado es un error interno (precisión de D-128). */
+    /* An undeclared one is an internal error (refinement of D-128). */
     preparar();
     RESPUESTA(5, 0);
     CHECK_EQ(LLAMAR(15, SALIDA, 4096, 0x13), 0xBEEFu);
@@ -496,7 +496,7 @@ static void exit_send(void)
     RESPUESTA(99);
     CHECK_EQ(LLAMAR(18, 1, 42), 0);
     CHECK_EQ(ft_n, 1);
-    CHECK_EQ(ft_n_call, 0);  /* gen_send, sin esperar respuesta */
+    CHECK_EQ(ft_n_call, 0);  /* gen_send, without waiting for a reply */
     MSG(0, 1, GEN_SERVER_PERS, 0x0301, 0, 1, 42);
 }
 
@@ -515,9 +515,9 @@ static void query_cp_bytes(void)
     CHECK_EQ(fg_leer32(SALIDA), 8);
 }
 
-/* --- Punteros inválidos (S2) -------------------------------------------------- */
+/* --- Invalid pointers (S2) ----------------------------------------------------- */
 
-/* EjWrite con pBuffer = p y cbWrite = n: ERROR_INVALID_ADDRESS sin transporte. */
+/* EjWrite with pBuffer = p and cbWrite = n: ERROR_INVALID_ADDRESS without transport. */
 static void write_rechazado(uint32_t p, uint32_t n)
 {
     preparar();
@@ -528,28 +528,28 @@ static void write_rechazado(uint32_t p, uint32_t n)
 
 static void punteros_invalidos(void)
 {
-    write_rechazado(0, 4);                    /* nulo */
-    write_rechazado(0xFFFF, 1);               /* bajo 64 KB */
-    write_rechazado(0xFFFFFFF0u, 0x20);       /* desborde */
-    write_rechazado(0x3FFFFFF0u, 0x20);       /* sobre el límite */
-    write_rechazado(NO_MAPEADA, 16);          /* no mapeado */
+    write_rechazado(0, 4);                    /* null */
+    write_rechazado(0xFFFF, 1);               /* below 64 KB */
+    write_rechazado(0xFFFFFFF0u, 0x20);       /* overflow */
+    write_rechazado(0x3FFFFFF0u, 0x20);       /* above the limit */
+    write_rechazado(NO_MAPEADA, 16);          /* unmapped */
     preparar();
     gen_set_guest_limit(DATOS + 0x10);
     ft_responder = responder_write;
     CHECK_EQ(LLAMAR(10, 1, DATOS, 0x20, SALIDA), ERROR_INVALID_ADDRESS);
     CHECK_EQ(ft_n, 0);
-    /* Argumentos no mapeados. */
+    /* Unmapped arguments. */
     preparar();
     CHECK_EQ(gen_dispatch(&llamador, (EJEMPLO << 16) | 13, NO_MAPEADA), ERROR_INVALID_ADDRESS);
     CHECK_EQ(ft_n, 0);
-    /* Salida no escribible. */
+    /* Non-writable output. */
     preparar();
     RESPUESTA(OS_OK, 2, 0);
     CHECK_EQ(LLAMAR(14, 1, SOLO_LECTURA, SALIDA), ERROR_INVALID_ADDRESS);
     CHECK_EQ(ft_n, 0);
 }
 
-/* El servidor responde, pero entre medio la salida dejó de ser escribible. */
+/* The server replies, but in between the output stopped being writable. */
 static void responder_y_revocar(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
 {
     responder_fijo(s, req, rep);
@@ -568,7 +568,7 @@ static void falla_tardia(void)
     CHECK_EQ(ultimo_ordinal, 14);
 }
 
-/* --- Ordinal desconocido ---------------------------------------------------------- */
+/* --- Unknown ordinal -------------------------------------------------------------- */
 
 static void ordinal_desconocido(void)
 {
@@ -578,7 +578,7 @@ static void ordinal_desconocido(void)
     CHECK_EQ(ultima_dll, EJEMPLO);
     CHECK_EQ(ultimo_ordinal, 999);
     CHECK_EQ(ft_n, 0);
-    /* Una constante no pasa por el monitor. */
+    /* A constant does not go through the monitor. */
     preparar();
     CHECK_EQ(LLAMAR(1, 0), ERROR_INVALID_FUNCTION);
     CHECK_EQ(n_desconocidas, 1);
@@ -596,7 +596,7 @@ static void dispatch_known(void)
     CHECK_EQ(gen_dispatch_known(0), 0);
 }
 
-/* --- Fragmentación (D-24) ------------------------------------------------------------ */
+/* --- Fragmentation (D-24) ------------------------------------------------------------ */
 
 #define GRANDE (200u * 1024u)
 
@@ -630,7 +630,7 @@ static void write_200k(void)
     CHECK_EQ(fo_consultas, 1);
 }
 
-/* Con el límite del transporte de seL4: trozos de 440 bytes. */
+/* With the seL4 transport limit: 440-byte chunks. */
 static void write_trozos_de_440(void)
 {
     preparar();
@@ -643,7 +643,7 @@ static void write_trozos_de_440(void)
     CHECK_EQ(fg_leer32(SALIDA), 1000);
 }
 
-/* Escribe la mitad en la segunda llamada: el despacho se detiene. */
+/* Writes half in the second call: the dispatch stops. */
 static int n_write;
 
 static void responder_write_parcial(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
@@ -653,7 +653,7 @@ static void responder_write_parcial(enum gen_server s, const struct gen_msg *req
         rep->w[1] = req->seg_len[0] / 2;
 }
 
-/* Error en el segundo trozo: no se informa la escritura parcial (D-128). */
+/* Error in the second chunk: the partial write is not reported (D-128). */
 static int n_write_error;
 
 static void responder_write_y_fallar(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
@@ -672,7 +672,7 @@ static void write_200k_error_tardio(void)
     n_write_error = 0;
     fg_escribir32(SALIDA, 0xEEEEEEEEu);
     ft_responder = responder_write_y_fallar;
-    CHECK_EQ(LLAMAR(10, 1, DATOS, GRANDE, SALIDA), 0xBEEFu);  /* BUSY no declarado: error interno */
+    CHECK_EQ(LLAMAR(10, 1, DATOS, GRANDE, SALIDA), 0xBEEFu);  /* undeclared BUSY: internal error */
     CHECK_EQ(ft_n_call, 2);
     CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);
 }
@@ -696,7 +696,7 @@ static void write_200k_error(void)
     RESPUESTA(OS_ACCESS_DENIED, 0);
     CHECK_EQ(LLAMAR(10, 1, DATOS, GRANDE, SALIDA), ERROR_ACCESS_DENIED);
     CHECK_EQ(ft_n_call, 1);
-    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* sin salidas con error (D-128) */
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* no outputs on error (D-128) */
 }
 
 int main(void)

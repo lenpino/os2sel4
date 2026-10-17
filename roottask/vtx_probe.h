@@ -1,5 +1,5 @@
 /*
- * Sonda VT-x de la configuración B (Spec S1, R5).
+ * VT-x probe of configuration B (Spec S1, R5).
  */
 
 #pragma once

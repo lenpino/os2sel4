@@ -1,14 +1,14 @@
-# Servidores de la imagen S3 (Spec S3, "Servidores de eco"): igual que
-# idl/servers.toml salvo por los ELF de eco y el proceso de arranque.
+# Servers of the S3 image (Spec S3, "Servidores de eco"): like idl/servers.toml
+# except for the echo ELFs and the boot process.
 
 [root]
-id = 4                       # fijo; servidor de la IDL "root"
-clients = ["server"]         # tipos de llamador que reciben su endpoint
+id = 4                       # fixed; server of the IDL "root"
+clients = ["server"]         # caller kinds that receive its endpoint
 
 [limits]
-max_tasks = 64               # PID válidos: 1 .. max_tasks - 1
-max_threads = 16             # TID válidos: 1 .. max_threads - 1 (0 = hilo de servidor)
-task_untyped_bits = 22       # Untyped propio de cada tarea (D-54)
+max_tasks = 64               # valid PIDs: 1 .. max_tasks - 1
+max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thread)
+task_untyped_bits = 22       # own Untyped of each task (D-54)
 
 [[server]]
 name = "memory"
@@ -17,9 +17,9 @@ elf = "s3echo_mem"
 boot_order = 1
 priority = 200
 clients = ["os2", "native", "server"]
-untyped_pool_percent = 50    # pool de Untyped (D-54)
+untyped_pool_percent = 50    # Untyped pool (D-54)
 
-# Servidor objects real (Spec S8, R6; antes, el marcador de la decisión 26).
+# Real objects server (Spec S8, R6; formerly the placeholder of decision 26).
 [[server]]
 name = "objects"
 id = 5
@@ -36,8 +36,8 @@ boot_order = 3
 priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
-# Enmienda S8: todo protocolo necesita un implementador (D-125). El eco no
-# atiende io ni objref; sus demultiplexores se generan pero no se compilan.
+# Amendment S8: every protocol needs an implementer (D-125). The echo does not
+# serve io nor objref; their demultiplexers are generated but not compiled.
 implements = ["io", "objref"]
 
 [[server]]
@@ -47,8 +47,8 @@ elf = "s3echo_os2"
 boot_order = 4
 priority = 190
 clients = ["os2", "native", "server"]
-personality = true           # puede usar task.create y siguientes
-bootfs = true                # recibe el CPIO en solo lectura (D-53)
+personality = true           # may use task.create and the following operations
+bootfs = true                # receives the CPIO read-only (D-53)
 
 [[boot_task]]
 name = "s3test"

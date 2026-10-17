@@ -1,19 +1,20 @@
 /*
- * Personalidad de prueba de la imagen S5 (Spec S5, "Pruebas"; enmienda S8,
- * R4). Tras task.ready recorre, con s5probe, la secuencia de creación y
- * terminación de la personalidad sobre memoria neutra (task y vmctl; D-131,
- * D-133) y termina con «S5 OK <config>» o «S5 FALLA <paso> <valor>» en COM2.
+ * Test personality of the S5 image (Spec S5, "Pruebas"; amendment S8, R4).
+ * After task.ready it walks, with s5probe, the creation and termination
+ * sequence of the personality over neutral memory (task and vmctl; D-131,
+ * D-133) and ends with «S5 OK <config>» or «S5 FALLA <paso> <valor>» on COM2.
  *
- * - Fachada OS/2 (solo B, con VT-x): reserva el objeto de s5probe y la GDT
- *   del hilo con vmctl y atiende os2mem con lib/os2mem/ mientras s5probe
- *   corre, como harán s4test y el servidor OS/2 (decisión 33 de S8).
- * - Parte nativa (A y B): espacio de kind 2 de un proceso nativo, reservas en
- *   el rango nativo y liberación (D-101 para memoria).
- * - En A no hay VT-x: task.create(1, …) y vmctl.space_create(…, 1) dan
+ * - OS/2 facade (B only, with VT-x): reserves the s5probe object and the
+ *   thread GDT with vmctl and serves os2mem with lib/os2mem/ while s5probe
+ *   runs, as s4test and the OS/2 server will do (S8 decision 33).
+ * - Native part (A and B): kind 2 space of a native process, reservations in
+ *   the native range and release (D-101 for memory).
+ * - A has no VT-x: task.create(1, …) and vmctl.space_create(…, 1) give
  *   NOT_SUPPORTED.
- * - commit atómico y cota elevada al inicio del rango (decisiones 35 y 36).
- * - Sin fugas: vmctl.stats y task.stats no cambian entre la primera vuelta y
- *   la última.
+ * - Atomic commit and lower bound raised to the start of the range
+ *   (decisions 35 and 36).
+ * - No leaks: vmctl.stats and task.stats do not change between the first
+ *   and the last round.
  */
 
 #include <sel4/sel4.h>
@@ -32,7 +33,7 @@
 #ifdef CONFIG_VTX
 #define CON_VTX 1
 #else
-#define CON_VTX 0   /* configuración A */
+#define CON_VTX 0   /* configuration A */
 #endif
 
 #define VUELTAS 10
@@ -48,7 +49,7 @@
 #define KIND_NATIVO 2u
 #define NATIVO 0x0000005000000000ull
 
-/* GDT del hilo tid (D-76): la reserva la fachada (D-131). */
+/* GDT of thread tid (D-76): the facade reserves it (D-131). */
 #define GDT(tid) (0xF0000000ull + (uint64_t)(tid) * 0x2000u)
 
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
@@ -62,7 +63,7 @@ static void falla(const char *paso, uint64_t valor)
     os2sel4_halt();
 }
 
-/* La llamada debe devolver esperado. */
+/* The call must return esperado. */
 static void exigir(const char *paso, uint32_t st, uint32_t esperado)
 {
     if (st != esperado)
@@ -93,15 +94,15 @@ static void iguales(const struct contadores *a, const struct contadores *b)
         falla("fuga en task.stats", a->ut ^ b->ut);
 }
 
-/* procid con la generación siguiente: el mismo índice, otro proceso (D-132). */
+/* procid with the next generation: the same index, another process (D-132). */
 static os_procid_t otra_generacion(os_procid_t p)
 {
     return os_procid_make(os_procid_index(p), os_procid_gen(p) + 1);
 }
 
-/* --- Fachada OS/2: os2mem con lib/os2mem/ ----------------------------------------- */
+/* --- OS/2 facade: os2mem with lib/os2mem/ ------------------------------------------ */
 
-/* Proceso OS/2 de la vuelta y su tabla de reservas OS/2. */
+/* OS/2 process of the round and its OS/2 reservation table. */
 static os_procid_t actual;
 static struct arena arena_actual;
 
@@ -127,7 +128,7 @@ static enum os_status vm_release(void *ctx, uint64_t addr)
 
 static const struct os2mem_vm vm = { 0, vm_reserve, vm_commit, vm_release };
 
-/* Solo los hilos OS/2 del proceso de la vuelta. */
+/* Only the OS/2 threads of the process of the round. */
 static int es_actual(const struct gen_caller *c)
 {
     return c->kind == GEN_KIND_OS2 && c->pid == os_procid_index(actual);
@@ -148,8 +149,8 @@ uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
 }
 
 /*
- * Atiende os2mem en el endpoint hasta el aviso de fallo de la root task (bit
- * 0 de la notificación ligada, D-58), como s4test (decisión 8 de S4).
+ * Serves os2mem on the endpoint until the fault notice of the root task (bit
+ * 0 of the bound notification, D-58), like s4test (S4 decision 8).
  */
 static void atender_hasta_fallo(void)
 {
@@ -176,7 +177,7 @@ static void atender_hasta_fallo(void)
     }
 }
 
-/* Una vuelta del ciclo de la personalidad con s5probe (solo B). */
+/* One round of the personality cycle with s5probe (B only). */
 static void vuelta_os2(void)
 {
     os_procid_t proc = os_procid(0), fproc = os_procid(0);
@@ -193,7 +194,7 @@ static void vuelta_os2(void)
     actual = proc;
     arena_init(&arena_actual);
 
-    /* Objeto de s5probe y GDT del hilo 1, reservados por la fachada (D-131). */
+    /* s5probe object and GDT of thread 1, reserved by the facade (D-131). */
     exigir("objeto de la fachada",
            os2mem_objeto(&arena_actual, &vm, S5_OBJ_DIR, S5_OBJ_SIZE, PAG_READ | PAG_WRITE), 0);
     exigir("vmctl.reserve de la GDT",
@@ -202,7 +203,7 @@ static void vuelta_os2(void)
     if (os_vaddr_v(base) != GDT(1))
         falla("base de la GDT", os_vaddr_v(base));
 
-    /* Estados de vmctl sobre el invitado. */
+    /* vmctl statuses on the guest. */
     exigir("vmctl.reserve EXACT ocupado",
            gen_vmctl_reserve(proc, os_vaddr(GDT(1)), os_size(0x1000), os_size(0x1000), PROT_R, EXACT, &base),
            OS_ALREADY_EXISTS);
@@ -213,7 +214,7 @@ static void vuelta_os2(void)
     exigir("vmctl.load_map sin comprometer",
            gen_vmctl_load_map(proc, os_vaddr(S5_OBJ_DIR + S5_OBJ_SIZE), os_size(0x1000), &off), OS_INVALID_ADDRESS);
 
-    /* Contenido inicial por la ventana de carga (D-82). */
+    /* Initial contents through the load window (D-82). */
     exigir("vmctl.load_map", gen_vmctl_load_map(proc, os_vaddr(S5_OBJ_DIR), os_size(S5_OBJ_SIZE), &off), OS_OK);
     if (os_size_v(off) % 0x1000 != 0 || os_size_v(off) + S5_OBJ_SIZE > (1ull << GEN_LOAD_WINDOW_BITS))
         falla("offset de load_map", os_size_v(off));
@@ -234,14 +235,14 @@ static void vuelta_os2(void)
     if (os_vaddr_v(fdir) != OS2SEL4_GUEST_WINDOW)
         falla("dirección del fallo", os_vaddr_v(fdir));
 
-    /* Terminación (D-133, sin objects hasta R6). */
+    /* Termination (D-133, without objects until R6). */
     exigir("task.quiesce", gen_task_quiesce(proc), OS_OK);
     exigir("vmctl.space_destroy", gen_vmctl_space_destroy(proc), OS_OK);
     exigir("task.destroy", gen_task_destroy(proc), OS_OK);
     exigir("vmctl.load_unmap sin espacio", gen_vmctl_load_unmap(proc), OS_NOT_FOUND);
 }
 
-/* --- Parte nativa (A y B; D-101) ------------------------------------------------------- */
+/* --- Native part (A and B; D-101) ------------------------------------------------------ */
 
 static void vuelta_nativa(void)
 {
@@ -275,18 +276,18 @@ static void vuelta_nativa(void)
            OS_INVALID_ARGUMENT);
     exigir("vmctl.release nativo", gen_vmctl_release(proc, base), OS_OK);
     exigir("vmctl.release nativo repetido", gen_vmctl_release(proc, base), OS_INVALID_ADDRESS);
-    /* Terminación (D-133); la segunda reserva la libera space_destroy. */
+    /* Termination (D-133); space_destroy frees the second reservation. */
     exigir("task.quiesce nativo", gen_task_quiesce(proc), OS_OK);
     exigir("vmctl.space_destroy nativo", gen_vmctl_space_destroy(proc), OS_OK);
     exigir("task.destroy nativo", gen_task_destroy(proc), OS_OK);
 }
 
 /*
- * commit atómico (decisión 36): comprometer los 4 GB del rango nativo agota
- * las regiones, las ranuras o el pool a mitad de camino; la llamada falla y
- * deshace lo suyo, sin tocar la página que ya estaba comprometida. Va al
- * final: los frames creados ocupan las ranuras libres y, como los objetos no
- * cambian de tipo (D-83), después no se pueden crear tablas de la EPT.
+ * Atomic commit (decision 36): committing the 4 GB of the native range
+ * exhausts the regions, the slots or the pool halfway; the call fails and
+ * undoes its own work, without touching the page that was already committed.
+ * It goes last: the created frames take the free slots and, since objects do
+ * not change type (D-83), EPT tables cannot be created afterwards.
  */
 static void commit_atomico(void)
 {
@@ -301,7 +302,7 @@ static void commit_atomico(void)
            gen_vmctl_reserve(proc, os_vaddr(0), os_size(0x100000000ull), os_size(0x1000), PROT_R | PROT_W, 0, &base),
            OS_OK);
     if (os_vaddr_v(base) != NATIVO)
-        falla("cota elevada al inicio del rango nativo", os_vaddr_v(base));   /* decisión 35 */
+        falla("cota elevada al inicio del rango nativo", os_vaddr_v(base));   /* decision 35 */
     exigir("vmctl.commit de una página", gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R),
            OS_OK);
     contar(&antes);
@@ -313,7 +314,7 @@ static void commit_atomico(void)
     contar(&despues);
     if (despues.usados != antes.usados)
         falla("commit no atómico", despues.usados - antes.usados);
-    /* La página previa sigue comprometida: un commit que la incluye no crea frames. */
+    /* The previous page is still committed: a commit including it creates no frames. */
     exigir("vmctl.commit de la página previa",
            gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R), OS_OK);
     contar(&despues);
@@ -350,7 +351,7 @@ int main(void)
     iguales(&primera, &ultima);
     if (ultima.usados != 0 || ultima.espacios != 0)
         falla("vmctl.stats al terminar", ultima.usados << 32 | ultima.espacios);
-    /* Al final: agota las ranuras de memoria con frames (ver commit_atomico). */
+    /* At the end: exhausts the memory slots with frames (see commit_atomico). */
     commit_atomico();
     os2sel4_puts("S5 OK " OS2SEL4_CONFIG "\n");
     os2sel4_halt();

@@ -1,23 +1,23 @@
 /*
- * Estado inicial del vCPU (Spec S4; D-75, D-87). Ver vmcs.h.
+ * Initial vCPU state (Spec S4; D-75, D-87). See vmcs.h.
  *
- * seL4 aplica los bits fijos de CR0, CR4 y los controles (con unrestricted
- * guest, PE y PG dejan de ser obligatorios) y ya activa EPT en los controles
- * secundarios. Los registros generales (EAX a EDI y EBP en 0) no están aquí:
- * van con seL4_X86_VCPU_WriteRegisters.
+ * seL4 applies the fixed bits of CR0, CR4 and the controls (with unrestricted
+ * guest, PE and PG are no longer mandatory) and already enables EPT in the
+ * secondary controls. The general registers (EAX to EDI and EBP set to 0) are
+ * not here: they go with seL4_X86_VCPU_WriteRegisters.
  */
 
 #include "gdt.h"
 #include "vmcs.h"
 
-/* Derechos de acceso del VMCS: tipo, S, DPL, P, D/B y G (byte de acceso y nibble alto). */
+/* VMCS access rights: type, S, DPL, P, D/B and G (access byte and high nibble). */
 #define AR_CODIGO 0xC0FBu
 #define AR_DATOS 0xC0F3u
 #define AR_TIB 0x40F3u
-#define AR_TSS_OCUPADO 0x8Bu   /* TSS de 32 bits ocupado, presente */
+#define AR_TSS_OCUPADO 0x8Bu   /* busy 32-bit TSS, present */
 #define TR_LIMITE 0x67u
 #define LIMITE_PLANO 0xFFFFFFFFu
-#define RFLAGS_INICIAL 0x202u  /* IF y el bit 1 reservado */
+#define RFLAGS_INICIAL 0x202u  /* IF and reserved bit 1 */
 
 static unsigned segmento(struct vmcs_campo *c, unsigned n, enum vmcs_segmento s, uint32_t sel, uint32_t base,
                          uint32_t limite, uint32_t ar)

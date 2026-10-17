@@ -1,4 +1,4 @@
-/* Caché de rutas falsa para las pruebas en el host (enmienda S8, R1; D-123). */
+/* Fake route cache for the host tests (amendment S8, R1; D-123). */
 
 #include <string.h>
 

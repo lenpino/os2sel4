@@ -1,7 +1,7 @@
 /*
- * Pruebas en el host de lib/os2mem/os2mem.c (Spec S8, R4; D-80, D-81, D-131):
- * DosAllocMem y DosFreeMem sobre las arenas, con un vmctl falso que registra
- * las reservas, los compromisos y las liberaciones.
+ * Host tests of lib/os2mem/os2mem.c (Spec S8, R4; D-80, D-81, D-131):
+ * DosAllocMem and DosFreeMem over the arenas, with a fake vmctl that records
+ * the reservations, commits and releases.
  */
 
 #include <string.h>
@@ -18,7 +18,7 @@ int prueba_checks;
 
 static struct {
     int n_reserve, n_commit, n_release;
-    uint64_t addr, size;          /* últimos argumentos */
+    uint64_t addr, size;          /* last arguments */
     uint32_t prot;
     enum os_status st_reserve, st_commit, st_release;
 } vm_f;
@@ -70,13 +70,13 @@ static void alloc_comprometido(void)
     CHECK_EQ(vm_f.n_reserve, 1);
     CHECK_EQ(vm_f.n_commit, 1);
     CHECK_EQ(vm_f.addr, 0x10000);
-    CHECK_EQ(vm_f.size, 0x11000);   /* compromiso redondeado a 4 KB */
+    CHECK_EQ(vm_f.size, 0x11000);   /* commit rounded to 4 KB */
     CHECK_EQ(vm_f.prot, OS2MEM_PROT_R | OS2MEM_PROT_W | OS2MEM_PROT_X);
-    /* La siguiente sale después de los 128 KB reservados. */
+    /* The next one comes after the 128 KB reserved. */
     CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, PAG_READ, &addr), 0);
     CHECK_EQ(addr, 0x30000);
-    CHECK_EQ(vm_f.n_commit, 1);     /* sin PAG_COMMIT no se compromete */
-    CHECK_EQ(vm_f.size, 0x10000);   /* reserva de 64 KB */
+    CHECK_EQ(vm_f.n_commit, 1);     /* without PAG_COMMIT nothing is committed */
+    CHECK_EQ(vm_f.size, 0x10000);   /* 64 KB reservation */
     CHECK_EQ(vm_f.prot, OS2MEM_PROT_R | OS2MEM_PROT_X);
 }
 
@@ -96,19 +96,19 @@ static void alloc_sin_memoria(void)
 {
     uint32_t addr = 0;
 
-    /* Sin memoria en vmctl: 8 y la arena no conserva la reserva. */
+    /* No memory in vmctl: 8 and the arena does not keep the reservation. */
     preparar();
     vm_f.st_reserve = OS_NO_MEMORY;
     CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW, &addr), ERROR_NOT_ENOUGH_MEMORY);
     CHECK_EQ(a.n, 0);
-    /* Falla el compromiso: se libera la reserva. */
+    /* The commit fails: the reservation is released. */
     preparar();
     vm_f.st_commit = OS_QUOTA_EXCEEDED;
     CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW | PAG_COMMIT, &addr), ERROR_NOT_ENOUGH_MEMORY);
     CHECK_EQ(vm_f.n_release, 1);
     CHECK_EQ(vm_f.addr, 0x10000);
     CHECK_EQ(a.n, 0);
-    /* Un estado que la fachada no traduce es interno. */
+    /* A status the facade does not translate is internal. */
     preparar();
     vm_f.st_reserve = OS_ALREADY_EXISTS;
     CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW, &addr), OS2MEM_INTERNO);
@@ -126,16 +126,16 @@ static void free_solo_bases_de_alloc(void)
     CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW, &addr), 0);
     CHECK_EQ(addr, 0x20000);
     CHECK_EQ(os2mem_dos_free(&a, &vm, addr + 0x1000), ERROR_INVALID_ADDRESS);
-    CHECK_EQ(os2mem_dos_free(&a, &vm, 0x10000), ERROR_INVALID_ADDRESS);   /* objeto de la fachada */
+    CHECK_EQ(os2mem_dos_free(&a, &vm, 0x10000), ERROR_INVALID_ADDRESS);   /* facade object */
     CHECK_EQ(vm_f.n_release, 0);
     CHECK_EQ(os2mem_dos_free(&a, &vm, addr), 0);
     CHECK_EQ(vm_f.n_release, 1);
     CHECK_EQ(vm_f.addr, addr);
     CHECK_EQ(os2mem_dos_free(&a, &vm, addr), ERROR_INVALID_ADDRESS);
-    /* La dirección se reutiliza. */
+    /* The address is reused. */
     CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW, &addr), 0);
     CHECK_EQ(addr, 0x20000);
-    /* release que falla: interno y la reserva sigue. */
+    /* release fails: internal and the reservation stays. */
     vm_f.st_release = OS_INVALID_ADDRESS;
     CHECK_EQ(os2mem_dos_free(&a, &vm, addr), OS2MEM_INTERNO);
     CHECK(arena_buscar(&a, addr) >= 0);
@@ -143,7 +143,7 @@ static void free_solo_bases_de_alloc(void)
 
 static void interno_no_es_un_apiret(void)
 {
-    /* Decisión 39: distinto de 0, 8, 87 y 487. */
+    /* Decision 39: different from 0, 8, 87 and 487. */
     CHECK(OS2MEM_INTERNO != 0);
     CHECK(OS2MEM_INTERNO != 8);
     CHECK(OS2MEM_INTERNO != 87);

@@ -1,4 +1,4 @@
-# Root task (D-09, D-12): humo de S1 y gestor de tareas de S3.
+# Root task (D-09, D-12): S1 smoke test and S3 task manager.
 
 file(STRINGS "${KERNEL_PATH}/VERSION" OS2SEL4_KERNEL_VERSION LIMIT_COUNT 1)
 
@@ -22,10 +22,10 @@ os2sel4_freestanding(roottask)
 target_compile_definitions(
     roottask
     PRIVATE OS2SEL4_CONFIG="${OS2SEL4_CONFIG}" OS2SEL4_KERNEL_VERSION="${OS2SEL4_KERNEL_VERSION}"
-            # Un estado no declarado por task es un fallo de la prueba (decisión 21 de S8).
+            # A status not declared by task is a test failure (S8 decision 21).
             GEN_CHECK_STATUS
 )
-# Las imágenes S4, S5, S7 y S8 arrancan igual que la S3, con otro CPIO.
+# The S4, S5, S7 and S8 images boot like S3, with another CPIO.
 if(OS2SEL4_IMAGE MATCHES "^s[34578]$")
     target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
     set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)

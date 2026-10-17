@@ -1,10 +1,10 @@
 /*
- * Acceso validado a la memoria del invitado (Spec S4; D-86, D-94). Ver
- * guestmem.h.
+ * Validated access to guest memory (Spec S4; D-86, D-94). See guestmem.h.
  *
- * Carrera conocida (Spec S4, "Riesgos"): si otro hilo libera memoria entre la
- * validación y la copia, el monitor puede fallar en el host. Con un solo hilo
- * no ocurre; se resuelve antes de DosCreateThread (S6b).
+ * Known race (Spec S4, "Riesgos"): if another thread frees memory between
+ * the validation and the copy, the monitor may fault in the host. With a
+ * single thread it does not happen; it is solved before DosCreateThread
+ * (S6b).
  */
 
 #include "guestmem.h"
@@ -29,7 +29,7 @@ int gen_guest_check(uint32_t addr, uint32_t n, int write)
     if (n == 0)
         return 0;
     if (n - 1 > 0xFFFFFFFFu - addr)
-        return 1;   /* pasa de 2^32 */
+        return 1;   /* goes beyond 2^32 */
     ultima = (addr + (n - 1)) / PAGINA;
     for (pag = addr / PAGINA; pag <= ultima; pag++) {
         if ((OS2SEL4_PAGE_BITS(mapa, pag) & requeridos) != requeridos)

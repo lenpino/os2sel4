@@ -1,8 +1,8 @@
 /*
- * Caché de rutas del cliente (Spec S8, R7; D-123). Ver objclient.h.
+ * Client route cache (Spec S8, R7; D-123). See objclient.h.
  *
- * El cerrojo de giro es una salvaguarda: en el hito 4 hay un hilo por proceso;
- * su reemplazo se decide con DosCreateThread (Spec S8, «Riesgos»).
+ * The spinlock is a safeguard: in milestone 4 there is one thread per
+ * process; its replacement is decided with DosCreateThread (Spec S8, «Riesgos»).
  */
 
 #include "objclient.h"
@@ -57,7 +57,7 @@ enum os_status objclient_route(uint32_t index, uint32_t *server, os_handle_t *h)
     consultas++;
     st = consultar(index, &nuevo, &owner, &rights);
     if (st == OS_INVALID_ARGUMENT || st == OS_NOT_FOUND)
-        st = OS_INVALID_HANDLE;   /* para quien enruta, el índice no existe */
+        st = OS_INVALID_HANDLE;   /* for the router, the index does not exist */
     if (st != OS_OK)
         return st;
     tomar();

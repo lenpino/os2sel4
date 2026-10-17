@@ -1,6 +1,6 @@
-"""Prueba de R8 (S2): dos ejecuciones de stubgen sobre las mismas entradas producen
-salidas idénticas byte a byte. Usa la IDL de ejemplo de test/host/ejemplo/
-(enmienda S8), que no depende de idl/ ni de api/."""
+"""Test of R8 (S2): two stubgen runs on the same inputs produce byte-identical
+outputs. Uses the example IDL of test/host/ejemplo/ (amendment S8), which does
+not depend on idl/ nor api/."""
 
 import filecmp
 import subprocess
@@ -36,7 +36,7 @@ class Determinismo(unittest.TestCase):
             self.assertEqual((distintos, errores), ([], []))
 
     def test_salida_no_depende_del_directorio(self):
-        # Se ejecuta con rutas relativas desde otro directorio: mismo resultado.
+        # Runs with relative paths from another directory: same result.
         with tempfile.TemporaryDirectory() as tmp:
             uno, dos = Path(tmp, "uno"), Path(tmp, "dos")
             subprocess.run([sys.executable, str(STUBGEN), "--idl", "idl", "--api", "api", "--out", str(uno)],

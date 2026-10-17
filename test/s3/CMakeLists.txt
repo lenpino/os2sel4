@@ -1,6 +1,6 @@
-# Servidores de eco y procesos de prueba de la imagen S3 (Spec S3, R8). Cada
-# ELF va sin información de depuración al CPIO que se incrusta en la root task
-# (D-53), con el nombre de su entrada. os2sel4_task y os2sel4_cpio están en
+# Echo servers and test processes of the S3 image (Spec S3, R8). Every ELF goes
+# stripped of debug information into the CPIO embedded in the root task
+# (D-53), named after its entry. os2sel4_task and os2sel4_cpio are in
 # lib/CMakeLists.txt.
 
 os2sel4_task(s3echo_mem SERVER memory s3echo_mem.c ${OS2SEL4_GEN}/servers/memory/gen_echo_mem_demux.c)

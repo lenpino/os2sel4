@@ -1,6 +1,6 @@
 /*
- * Pruebas del parser LX en el host (Spec S6a, "Pruebas"), bajo ASan y UBSan.
- * Argumentos: hello.exe y la DOSCALLS.DLL de prueba.
+ * Host tests of the LX parser (Spec S6a, "Pruebas"), under ASan and UBSan.
+ * Arguments: hello.exe and the test DOSCALLS.DLL.
  */
 
 #include <stdint.h>
@@ -17,12 +17,12 @@ int prueba_checks;
 static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint;
 static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len;
 
-#define B1 0x1D000000u  /* bases de prueba de test/lx/Makefile */
+#define B1 0x1D000000u  /* test bases of test/lx/Makefile */
 #define B2 0x2D350000u
 #define DOSCALLS_BASE 0x1C000000u  /* guest/doscalls/README.md */
 #define MF_INTERNAL_FIXUPS_APPLIED 0x10u  /* LX §2.2 */
 
-#define HDR 0x80u  /* encabezado LX de hello.exe (Datos de partida) */
+#define HDR 0x80u  /* LX header of hello.exe (Datos de partida) */
 
 static uint8_t *cargar(const char *ruta, size_t *len)
 {
@@ -64,7 +64,7 @@ static uint32_t lee32(const uint8_t *b, size_t off)
     return (uint32_t)b[off] | (uint32_t)b[off + 1] << 8 | (uint32_t)b[off + 2] << 16 | (uint32_t)b[off + 3] << 24;
 }
 
-/* Copia de hello.exe en un búfer propio (para que ASan vigile sus bordes). */
+/* Copy of hello.exe in its own buffer (so that ASan watches its edges). */
 static uint8_t *copia_hello(void)
 {
     uint8_t *b = malloc(hello_len);
@@ -73,7 +73,7 @@ static uint8_t *copia_hello(void)
     return b;
 }
 
-/* --- R1: apertura y validación --------------------------------------------- */
+/* --- R1: opening and validation --------------------------------------------- */
 
 static void abre_hello(void)
 {
@@ -110,7 +110,7 @@ static void abre_doscalls(void)
     CHECK_EQ(lx_kind(&m), LX_DLL);
 }
 
-/* Variante de hello.exe con un campo de 16 o 32 bits cambiado. */
+/* Variant of hello.exe with a 16- or 32-bit field changed. */
 static int variante(size_t off, int ancho, uint32_t valor)
 {
     struct lx_module m;
@@ -126,7 +126,7 @@ static int variante(size_t off, int ancho, uint32_t valor)
     return e;
 }
 
-/* Prueba 4, parte de R1: rechazos del encabezado (LX §2.1 y §2.2). */
+/* Test 4, R1 part: header rejections (LX §2.1 and §2.2). */
 static void rechazos_encabezado(void)
 {
     uint32_t flags = lee32(hello, HDR + 0x10);
@@ -135,29 +135,29 @@ static void rechazos_encabezado(void)
 
     CHECK_EQ(variante(HDR + 0x08, 16, 0x01), LX_E_UNSUPPORTED);           /* CPU 01h */
     CHECK_EQ(variante(HDR + 0x0A, 16, 0x02), LX_E_UNSUPPORTED);           /* OS 02h */
-    CHECK_EQ(variante(HDR + 0x02, 16, 0x0001), LX_E_UNSUPPORTED);         /* orden de bytes 01h */
-    CHECK_EQ(variante(HDR + 0x04, 32, 1), LX_E_UNSUPPORTED);              /* nivel 1 */
+    CHECK_EQ(variante(HDR + 0x02, 16, 0x0001), LX_E_UNSUPPORTED);         /* byte order 01h */
+    CHECK_EQ(variante(HDR + 0x04, 32, 1), LX_E_UNSUPPORTED);              /* level 1 */
     CHECK_EQ(variante(HDR + 0x10, 32, flags | 0x00020000u), LX_E_UNSUPPORTED);  /* PDD */
-    CHECK_EQ(variante(HDR + 0x10, 32, flags | 0x00002000u), LX_E_UNSUPPORTED);  /* no cargable */
-    CHECK_EQ(variante(HDR + 0x28, 32, 8192), LX_E_UNSUPPORTED);           /* página de 8192 */
-    CHECK_EQ(variante(0x18, 16, 0x001C), LX_E_MAGIC);                     /* MZ con 18h != 40h */
-    CHECK_EQ(variante(HDR, 16, 'L' | 'E' << 8), LX_E_MAGIC);             /* firma LE */
-    CHECK_EQ(variante(0x3C, 32, (uint32_t)hello_len), LX_E_TRUNC);        /* 3Ch fuera del búfer */
-    CHECK_EQ(variante(HDR + 0x44, 32, 0x10000000u), LX_E_TRUNC);          /* demasiados objetos */
-    CHECK_EQ(variante(HDR + 0x18, 32, 3), LX_E_CORRUPT);                  /* objeto de EIP inexistente */
-    CHECK_EQ(variante(HDR + 0x20, 32, 0), LX_E_CORRUPT);                  /* EXE sin objeto de ESP */
+    CHECK_EQ(variante(HDR + 0x10, 32, flags | 0x00002000u), LX_E_UNSUPPORTED);  /* not loadable */
+    CHECK_EQ(variante(HDR + 0x28, 32, 8192), LX_E_UNSUPPORTED);           /* 8192-byte page */
+    CHECK_EQ(variante(0x18, 16, 0x001C), LX_E_MAGIC);                     /* MZ with 18h != 40h */
+    CHECK_EQ(variante(HDR, 16, 'L' | 'E' << 8), LX_E_MAGIC);             /* LE signature */
+    CHECK_EQ(variante(0x3C, 32, (uint32_t)hello_len), LX_E_TRUNC);        /* 3Ch outside the buffer */
+    CHECK_EQ(variante(HDR + 0x44, 32, 0x10000000u), LX_E_TRUNC);          /* too many objects */
+    CHECK_EQ(variante(HDR + 0x18, 32, 3), LX_E_CORRUPT);                  /* nonexistent EIP object */
+    CHECK_EQ(variante(HDR + 0x20, 32, 0), LX_E_CORRUPT);                  /* EXE without an ESP object */
 
-    /* Truncado dentro del encabezado LX. */
+    /* Truncated inside the LX header. */
     b = copia_hello();
     CHECK_EQ(lx_open(&m, b, HDR + 0x40), LX_E_TRUNC);
     CHECK_EQ(lx_open(&m, b, 0x20), LX_E_TRUNC);
     free(b);
 }
 
-/* --- R2: páginas ------------------------------------------------------------ */
+/* --- R2: pages --------------------------------------------------------------- */
 
-#define DATA_PAGES 0x230u    /* DATA PAGES OFFSET de hello.exe */
-#define PAGE_TBL (HDR + 0xF4u)  /* OBJECT PAGE TABLE OFF, relativo al encabezado */
+#define DATA_PAGES 0x230u    /* DATA PAGES OFFSET of hello.exe */
+#define PAGE_TBL (HDR + 0xF4u)  /* OBJECT PAGE TABLE OFF, relative to the header */
 
 static int es_cero(const uint8_t *p, size_t n)
 {
@@ -185,22 +185,22 @@ static void paginas_hello(void)
         CHECK(memcmp(pag, hello + DATA_PAGES + esperadas[i].off, esperadas[i].tam) == 0);
         CHECK(es_cero(pag + esperadas[i].tam, LX_PAGE_SIZE - esperadas[i].tam));
     }
-    /* Objeto 2: 0x106A0 bytes, una entrada; páginas 2 a 17 implícitas en
-     * ceros (LX §2.4) y la 18 fuera del tamaño virtual. */
+    /* Object 2: 0x106A0 bytes, one entry; pages 2 to 17 implicit and
+     * zero-filled (LX §2.4) and 18 beyond the virtual size. */
     for (p = 2; p <= 17; p++) {
         memset(pag, 0xEE, sizeof pag);
         CHECK_EQ(lx_page(&m, 2, p, pag), LX_OK);
         CHECK(es_cero(pag, sizeof pag));
     }
     CHECK_EQ(lx_page(&m, 2, 18, pag), LX_E_RANGE);
-    CHECK_EQ(lx_page(&m, 1, 4, pag), LX_E_RANGE);  /* 0x275B bytes: 3 páginas */
+    CHECK_EQ(lx_page(&m, 1, 4, pag), LX_E_RANGE);  /* 0x275B bytes: 3 pages */
     CHECK_EQ(lx_page(&m, 1, 0, pag), LX_E_RANGE);
     CHECK_EQ(lx_page(&m, 0, 1, pag), LX_E_RANGE);
     CHECK_EQ(lx_page(&m, 3, 1, pag), LX_E_RANGE);
 }
 
-/* Prueba 3: hello.exe con sus páginas iteradas (test/lx/iterar.py) da las
- * mismas páginas expandidas. */
+/* Test 3: hello.exe with its pages iterated (test/lx/iterar.py) gives the
+ * same expanded pages. */
 static void paginas_iteradas(void)
 {
     struct lx_module a, b;
@@ -219,7 +219,7 @@ static void paginas_iteradas(void)
         }
 }
 
-/* lx_page de una variante: entrada de página i (1..4) cambiada. */
+/* lx_page of a variant: page entry i (1..4) changed. */
 static int pagina_variante(const uint8_t *base, size_t len, uint32_t i, uint32_t off, uint32_t tam, uint32_t tipo,
                            uint32_t obj, uint32_t page)
 {
@@ -238,7 +238,7 @@ static int pagina_variante(const uint8_t *base, size_t len, uint32_t i, uint32_t
     return e;
 }
 
-/* Prueba 4, parte de R2: tipos de página rechazados y datos inconsistentes. */
+/* Test 4, R2 part: rejected page types and inconsistent data. */
 static void rechazos_pagina(void)
 {
     struct lx_module m;
@@ -247,38 +247,38 @@ static void rechazos_pagina(void)
 
     CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x04, 1, 1), LX_E_UNSUPPORTED);  /* 04h */
     CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x05, 1, 1), LX_E_UNSUPPORTED);  /* 05h */
-    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x02, 1, 1), LX_E_CORRUPT);      /* inválida */
-    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x06, 1, 1), LX_E_CORRUPT);      /* sin definir */
-    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1001, 0x00, 1, 1), LX_E_CORRUPT);      /* más de 4096 */
-    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0x3000, 0x1000, 0x00, 1, 1), LX_E_TRUNC);   /* fuera del archivo */
-    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0, 0x03, 1, 1), LX_OK);                  /* 03h en ceros */
-    /* Última entrada del objeto 2 inválida: las páginas implícitas también. */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x02, 1, 1), LX_E_CORRUPT);      /* invalid */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x06, 1, 1), LX_E_CORRUPT);      /* undefined */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1001, 0x00, 1, 1), LX_E_CORRUPT);      /* more than 4096 */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0x3000, 0x1000, 0x00, 1, 1), LX_E_TRUNC);   /* outside the file */
+    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0, 0x03, 1, 1), LX_OK);                  /* zero-filled 03h */
+    /* Last entry of object 2 invalid: the implicit pages too. */
     CHECK_EQ(pagina_variante(hello, hello_len, 4, 0, 0, 0x02, 2, 2), LX_E_CORRUPT);
     CHECK_EQ(pagina_variante(hello, hello_len, 4, 0, 0, 0x03, 2, 2), LX_OK);
 
-    /* Registros iterados (LX §2.17), sobre la variante iterada. */
+    /* Iterated records (LX §2.17), on the iterated variant. */
     primero = lee32(hello_iter, PAGE_TBL);
     b = malloc(hello_iter_len);
     memcpy(b, hello_iter, hello_iter_len);
-    pon16(b, DATA_PAGES + primero + 2, 2049);  /* DATA LENGTH > mitad de página */
+    pon16(b, DATA_PAGES + primero + 2, 2049);  /* DATA LENGTH > half a page */
     CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
     CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
     memcpy(b, hello_iter, hello_iter_len);
-    pon16(b, DATA_PAGES + primero, 0xFFFF);    /* expansión de más de 4096 */
+    pon16(b, DATA_PAGES + primero, 0xFFFF);    /* expansion of more than 4096 */
     CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
     CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
     memcpy(b, hello_iter, hello_iter_len);
-    pon16(b, PAGE_TBL + 4, 3);                 /* data_size corta un registro */
+    pon16(b, PAGE_TBL + 4, 3);                 /* data_size cuts a record */
     CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
     CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
     memcpy(b, hello_iter, hello_iter_len);
-    pon32(b, HDR + 0x4C, 0);                   /* sin OBJECT ITER PAGES OFF */
+    pon32(b, HDR + 0x4C, 0);                   /* no OBJECT ITER PAGES OFF */
     CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
     CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
     free(b);
 }
 
-/* --- R5: nuevo enlace de las DLL (D-70) -------------------------------------- */
+/* --- R5: relinking of the DLLs (D-70) ---------------------------------------- */
 
 static void enlace_dll(void)
 {
@@ -286,7 +286,7 @@ static void enlace_dll(void)
     struct lx_object o1, o2;
     uint32_t i;
 
-    /* DOSCALLS: base propia, distinta de la del EXE, sin el indicador 10h. */
+    /* DOSCALLS: own base, different from the EXE one, without flag 10h. */
     CHECK_EQ(lx_open(&m, doscalls, doscalls_len), LX_OK);
     CHECK_EQ(m.flags & MF_INTERNAL_FIXUPS_APPLIED, 0);
     CHECK_EQ(lx_object(&m, 1, &o1), LX_OK);
@@ -296,8 +296,8 @@ static void enlace_dll(void)
     CHECK_EQ(lx_object(&m, 1, &o1), LX_OK);
     CHECK_EQ(o1.base, B2);
 
-    /* reloc: tres objetos (código, datos y el segundo objeto de código),
-     * enlazados en B1 y B2, sin el indicador 10h. */
+    /* reloc: three objects (code, data and the second code object), linked
+     * at B1 and B2, without flag 10h. */
     for (i = 0; i < 2; i++) {
         CHECK_EQ(lx_open(&m, i == 0 ? reloc_b1 : reloc_b2, i == 0 ? reloc_b1_len : reloc_b2_len), LX_OK);
         CHECK_EQ(lx_kind(&m), LX_DLL);
@@ -306,12 +306,12 @@ static void enlace_dll(void)
         CHECK_EQ(lx_object(&m, 1, &o1), LX_OK);
         CHECK_EQ(lx_object(&m, 3, &o2), LX_OK);
         CHECK_EQ(o1.base, i == 0 ? B1 : B2);
-        CHECK(o1.flags & 0x0004u);  /* ejecutable (LX §2.4) */
+        CHECK(o1.flags & 0x0004u);  /* executable (LX §2.4) */
         CHECK(o2.flags & 0x0004u);
     }
-    /* El puntero de cruce (offsets 0FFEh a 1001h del objeto de datos) apunta
-     * a dato_b (offset 1006h). Las bases están alineadas a 64 KB: los dos
-     * bytes bajos coinciden y los altos, en la página siguiente, difieren. */
+    /* The crossing pointer (offsets 0FFEh to 1001h of the data object) points
+     * to dato_b (offset 1006h). The bases are aligned to 64 KB: the two low
+     * bytes match and the high ones, in the next page, differ. */
     {
         struct lx_module a, b;
         uint8_t pa[LX_PAGE_SIZE], pb[LX_PAGE_SIZE];
@@ -329,8 +329,8 @@ static void enlace_dll(void)
 
 /* --- R3: fixups ------------------------------------------------------------- */
 
-/* Resolución de prueba: 0xD0000000 + (mod << 16) + ordinal, o
- * 0xE0000000 + (mod << 16) + largo para un nombre, que se registra. */
+/* Test resolution: 0xD0000000 + (mod << 16) + ordinal, or
+ * 0xE0000000 + (mod << 16) + length for a name, which is recorded. */
 struct registro_resolve {
     int llamadas;
     int fallar;
@@ -355,7 +355,7 @@ static int resolver(void *arg, uint32_t mod, const char *name, size_t nlen, uint
     return 0;
 }
 
-/* Página expandida con sus fixups aplicados. */
+/* Expanded page with its fixups applied. */
 static int pagina_fija(const struct lx_module *m, const struct lx_reloc *r, uint32_t obj, uint32_t page,
                        uint8_t *dst, int *err)
 {
@@ -364,9 +364,9 @@ static int pagina_fija(const struct lx_module *m, const struct lx_reloc *r, uint
     return e != LX_OK ? e : lx_fixups(m, obj, page, r, dst, err);
 }
 
-/* Prueba 1: los 16 fixups de hello.exe (origen 08h, importación por
- * ordinal; listado de wdump en los Datos de partida). En cada sitio queda el
- * valor resuelto menos la dirección siguiente al campo. */
+/* Test 1: the 16 fixups of hello.exe (source 08h, import by ordinal; wdump
+ * listing in the Datos de partida). Every site holds the resolved value
+ * minus the address following the field. */
 static void fixups_hello(void)
 {
     static const struct { uint32_t page, off, mod, ord; } sitios[16] = {
@@ -399,22 +399,22 @@ static void fixups_hello(void)
             memcpy(crudo + sitios[i].off, fijo + sitios[i].off, 4);
             cambiados++;
         }
-        CHECK(memcmp(crudo, fijo, sizeof crudo) == 0);  /* nada más cambió */
+        CHECK(memcmp(crudo, fijo, sizeof crudo) == 0);  /* nothing else changed */
     }
     CHECK_EQ(cambiados, 16);
     CHECK_EQ(reg.llamadas, 16);
-    /* El objeto 2 y sus páginas implícitas no tienen fixups. */
+    /* Object 2 and its implicit pages have no fixups. */
     CHECK_EQ(pagina_fija(&m, &r, 2, 1, fijo, &err), LX_OK);
     CHECK_EQ(pagina_fija(&m, &r, 2, 5, fijo, &err), LX_OK);
     CHECK_EQ(reg.llamadas, 16);
 }
 
-/* Prueba 2: un módulo enlazado en B1 y abierto con las bases de B2 da las
- * mismas páginas que el enlazado en B2, ambos con sus fixups aplicados.
- * wlink deja en cero el campo de los relativos internos (08h) y solo aplica
- * de antemano los absolutos, de modo que la página cruda de B2 coincide
- * salvo en esos sitios (decisión de implementación 6). */
-/* Bytes en que difieren dos páginas. */
+/* Test 2: a module linked at B1 and opened with the B2 bases gives the same
+ * pages as the one linked at B2, both with their fixups applied. wlink
+ * leaves the field of the internal relative ones (08h) zeroed and only
+ * pre-applies the absolute ones, so the raw page of B2 matches except at
+ * those sites (implementation decision 6). */
+/* Bytes where two pages differ. */
 static uint32_t diferencias(const uint8_t *a, const uint8_t *b)
 {
     uint32_t i, n = 0;
@@ -452,7 +452,7 @@ static uint32_t reubica(const uint8_t *b1, size_t l1, const uint8_t *b2, size_t 
             relativos += diferencias(p2, p2f);
         }
     }
-    CHECK_EQ(reg.llamadas, 0);  /* sin importaciones */
+    CHECK_EQ(reg.llamadas, 0);  /* no imports */
     return relativos;
 }
 
@@ -465,8 +465,8 @@ static void reubicacion(void)
     struct lx_reloc r = { bases, resolver, &reg };
     int err;
 
-    /* En reloc solo difiere de la página cruda el relativo 08h entre
-     * objetos (offset 18h del objeto 1), que wlink deja en cero. */
+    /* In reloc only the inter-object relative 08h (offset 18h of object 1),
+     * which wlink leaves zeroed, differs from the raw page. */
     CHECK(reubica(reloc_b1, reloc_b1_len, reloc_b2, reloc_b2_len) <= 4);
     CHECK(reubica(reloc_b2, reloc_b2_len, reloc_b1, reloc_b1_len) <= 4);
     CHECK_EQ(reubica(doscalls, doscalls_len, doscalls_b2, doscalls_b2_len), 0);
@@ -479,7 +479,7 @@ static void reubicacion(void)
     CHECK(memcmp(p1, p2, sizeof p1) == 0);
 }
 
-/* Módulo sintético: cada tipo de registro de LX §2.12. */
+/* Synthetic module: every record type of LX §2.12. */
 #define SB1 0x00500000u
 #define SB2 0x00700000u
 
@@ -495,28 +495,28 @@ static void fixups_sintetico(void)
     CHECK_EQ(lx_open(&m, sint, sint_len), LX_OK);
     CHECK_EQ(pagina_fija(&m, &r, 1, 1, pag, &err), LX_OK);
     CHECK_EQ(err, 0);
-    /* Interno con aditivo de 16 bits y lista de tres orígenes. */
+    /* Internal with a 16-bit additive and a list of three sources. */
     CHECK_EQ(lee32(pag, 0x10), SB2 + 0x20 + 5);
     CHECK_EQ(lee32(pag, 0x20), SB2 + 0x20 + 5);
     CHECK_EQ(lee32(pag, 0x30), SB2 + 0x20 + 5);
-    /* 03h hacia la entrada absoluta 2, con aditivo de 32 bits. */
+    /* 03h towards absolute entry 2, with a 32-bit additive. */
     CHECK_EQ(lee32(pag, 0x40), 0xCAFE0000u + 0x10);
-    /* 03h relativo hacia la entrada 1 (objeto 1, 100h). */
+    /* Relative 03h towards entry 1 (object 1, 100h). */
     CHECK_EQ(lee32(pag, 0x50), 0x100u - (0x50 + 4));
-    /* Ordinal de 8 bits; nombre con el bit 7 de LEN (sin el bit); ordinal de
-     * 32 bits con módulo de 16 bits. */
+    /* 8-bit ordinal; name with bit 7 of LEN (without the bit); 32-bit ordinal
+     * with a 16-bit module. */
     CHECK_EQ(lee32(pag, 0x60), 0xD0000000u + (1u << 16) + 0x2A);
     CHECK_EQ(lee32(pag, 0x70), 0xE0000000u + (2u << 16) + 6);
     CHECK_EQ(reg.largo, 6);
     CHECK(memcmp(reg.nombre, "Nombre", 6) == 0);
     CHECK_EQ(lee32(pag, 0x80), 0xD0000000u + (1u << 16) + 0x12345);
-    /* Relativo interno con objeto, offset y aditivo de 32 bits. */
+    /* Internal relative with 32-bit object, offset and additive. */
     CHECK_EQ(lee32(pag, 0x90), 0x1800u - 0x10 - (0x90 + 4));
-    /* Cruce de página: dos bytes en cada página. */
+    /* Page crossing: two bytes in each page. */
     CHECK_EQ(pag[0xFFE], (SB2 + 0x100) & 0xFF);
     CHECK_EQ(pag[0xFFF], ((SB2 + 0x100) >> 8) & 0xFF);
     for (i = 0; i < 0x10; i++)
-        CHECK_EQ(pag[i], 0x10);  /* el resto, sin tocar */
+        CHECK_EQ(pag[i], 0x10);  /* the rest, untouched */
     CHECK_EQ(pagina_fija(&m, &r, 1, 2, pag, &err), LX_OK);
     CHECK_EQ(pag[0], ((SB2 + 0x100) >> 16) & 0xFF);
     CHECK_EQ(pag[1], (SB2 + 0x100) >> 24);
@@ -526,8 +526,8 @@ static void fixups_sintetico(void)
     CHECK_EQ(reg.llamadas, 3);
 }
 
-/* Variante del sintético con un byte cambiado; devuelve lx_fixups de la
- * página 1 del objeto 1. */
+/* Variant of the synthetic one with a byte changed; returns lx_fixups of
+ * page 1 of object 1. */
 static int fixup_variante(size_t off, uint8_t valor, int fallar, int *err)
 {
     static const uint32_t bases[2] = { SB1, SB2 };
@@ -547,7 +547,7 @@ static int fixup_variante(size_t off, uint8_t valor, int fallar, int *err)
     return e;
 }
 
-/* Prueba 4, parte de R3: fixups rechazados. */
+/* Test 4, R3 part: rejected fixups. */
 static void rechazos_fixup(void)
 {
     struct lx_module m;
@@ -555,10 +555,10 @@ static void rechazos_fixup(void)
     struct registro_resolve reg = { 0 };
     struct lx_reloc r = { bases, resolver, &reg };
     uint8_t *b = copia_hello(), pag[LX_PAGE_SIZE];
-    size_t primero = HDR + 0x136;  /* FIXUP RECORD TABLE OFF de hello.exe */
+    size_t primero = HDR + 0x136;  /* FIXUP RECORD TABLE OFF of hello.exe */
     int err;
 
-    /* Sobre hello.exe: origen 05h y fixup encadenado. */
+    /* On hello.exe: source 05h and chained fixup. */
     b[primero] = 0x05;
     CHECK_EQ(lx_open(&m, b, hello_len), LX_OK);
     CHECK_EQ(pagina_fija(&m, &r, 1, 1, pag, &err), LX_E_UNSUPPORTED);
@@ -568,31 +568,31 @@ static void rechazos_fixup(void)
     CHECK_EQ(pagina_fija(&m, &r, 1, 1, pag, &err), LX_E_UNSUPPORTED);
     free(b);
 
-    /* Sobre el sintético. */
+    /* On the synthetic one. */
     CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x02, 0, &err), LX_E_UNSUPPORTED);         /* selector */
     CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x03, 0, &err), LX_E_UNSUPPORTED);         /* 16:16 */
     CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x06, 0, &err), LX_E_UNSUPPORTED);         /* 16:32 */
     CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x07 | 0x10, 0, &err), LX_E_UNSUPPORTED);  /* alias */
-    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x47, 0, &err), LX_E_CORRUPT);             /* bit sin definir */
-    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 3, 0, &err), LX_E_UNSUPPORTED);          /* 03h a entrada 16 bits */
-    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 4, 0, &err), LX_E_UNSUPPORTED);          /* 03h a forwarder */
-    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 5, 0, &err), LX_E_CORRUPT);              /* 03h a entrada sin uso */
-    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 99, 0, &err), LX_E_CORRUPT);             /* 03h fuera de la tabla */
-    CHECK_EQ(fixup_variante(SIN_R_LISTA + 3, 3, 0, &err), LX_E_CORRUPT);            /* objeto inexistente */
-    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 4, 3, 0, &err), LX_E_CORRUPT);             /* módulo inexistente */
-    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 4, 0, 0, &err), LX_E_CORRUPT);             /* módulo 0 */
-    CHECK_EQ(fixup_variante(SIN_R_NOMBRE + 5, 0x40, 0, &err), LX_E_CORRUPT);        /* nombre fuera de la tabla */
-    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 2, 0x00, 0, &err), LX_OK);                 /* origen 0 */
-    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 2, 0xFC, 0, &err), LX_OK);                 /* -4 + 1 byte de alto: */
-    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 3, 0x10, 0, &err), LX_E_CORRUPT);          /* 10FCh: fuera de la página */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x47, 0, &err), LX_E_CORRUPT);             /* undefined bit */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 3, 0, &err), LX_E_UNSUPPORTED);          /* 03h to a 16-bit entry */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 4, 0, &err), LX_E_UNSUPPORTED);          /* 03h to a forwarder */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 5, 0, &err), LX_E_CORRUPT);              /* 03h to an unused entry */
+    CHECK_EQ(fixup_variante(SIN_R_ABS + 4, 99, 0, &err), LX_E_CORRUPT);             /* 03h outside the table */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA + 3, 3, 0, &err), LX_E_CORRUPT);            /* nonexistent object */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 4, 3, 0, &err), LX_E_CORRUPT);             /* nonexistent module */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 4, 0, 0, &err), LX_E_CORRUPT);             /* module 0 */
+    CHECK_EQ(fixup_variante(SIN_R_NOMBRE + 5, 0x40, 0, &err), LX_E_CORRUPT);        /* name outside the table */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 2, 0x00, 0, &err), LX_OK);                 /* source 0 */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 2, 0xFC, 0, &err), LX_OK);                 /* -4 + 1 high byte: */
+    CHECK_EQ(fixup_variante(SIN_R_ORD8 + 3, 0x10, 0, &err), LX_E_CORRUPT);          /* 10FCh: outside the page */
     err = 0;
-    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x27, 42, &err), LX_E_RESOLVE);            /* resolve falla */
+    CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x27, 42, &err), LX_E_RESOLVE);            /* resolve fails */
     CHECK_EQ(err, 42);
 }
 
-/* --- R4: entradas, nombres e importaciones ------------------------------------ */
+/* --- R4: entries, names and imports -------------------------------------------- */
 
-/* Verdadero si (p, n) es la cadena s. */
+/* True if (p, n) is the string s. */
 static int es(const char *p, size_t n, const char *s)
 {
     return n == strlen(s) && memcmp(p, s, n) == 0;
@@ -616,12 +616,12 @@ static void nombres_hello(void)
     CHECK(es(n, l, "NLS"));
     CHECK_EQ(lx_import_module(&m, 0, &n, &l), LX_E_RANGE);
     CHECK_EQ(lx_import_module(&m, 3, &n, &l), LX_E_RANGE);
-    CHECK_EQ(lx_entry(&m, 1, &e), LX_E_RANGE);  /* tabla de entradas vacía */
+    CHECK_EQ(lx_entry(&m, 1, &e), LX_E_RANGE);  /* empty entry table */
     CHECK_EQ(lx_export_by_name(&m, "HELLO.EXE", 9, &ord), LX_E_RANGE);
 }
 
-/* DOSCALLS de prueba: diez entradas de 32 bits en el objeto 1, separadas por
- * bundles sin uso (listado de wdump). */
+/* Test DOSCALLS: ten 32-bit entries in object 1, separated by unused
+ * bundles (wdump listing). */
 static void entradas_doscalls(void)
 {
     static const struct { uint32_t ord, off; } esperadas[] = {
@@ -643,7 +643,7 @@ static void entradas_doscalls(void)
         CHECK_EQ(e.type, LX_ENTRY_32);
         CHECK_EQ(e.obj, 1);
         CHECK_EQ(e.off, esperadas[i].off);
-        CHECK_EQ(e.flags & 0x01, 0x01);  /* exportada (LX §2.8.4) */
+        CHECK_EQ(e.flags & 0x01, 0x01);  /* exported (LX §2.8.4) */
     }
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
@@ -669,19 +669,19 @@ static void entradas_sintetico(void)
 
     CHECK_EQ(lx_entry(&m, 1, &e), LX_OK);
     CHECK(e.type == LX_ENTRY_32 && e.obj == 1 && e.off == 0x100 && e.flags == 0x01);
-    CHECK_EQ(lx_entry(&m, 2, &e), LX_OK);  /* absoluta (LX §2.8.4) */
+    CHECK_EQ(lx_entry(&m, 2, &e), LX_OK);  /* absolute (LX §2.8.4) */
     CHECK(e.type == LX_ENTRY_32 && e.obj == 0 && e.off == 0xCAFE0000u);
     CHECK_EQ(lx_entry(&m, 3, &e), LX_E_UNSUPPORTED);  /* 16 bits */
     CHECK_EQ(lx_entry(&m, 4, &e), LX_OK);
     CHECK(e.type == LX_ENTRY_FWD && e.flags == LX_FWD_BY_ORDINAL && e.mod == 1 && e.value == 77);
-    CHECK_EQ(lx_entry(&m, 5, &e), LX_E_RANGE);  /* sin uso */
-    CHECK_EQ(lx_entry(&m, 6, &e), LX_OK);       /* bundle con 80h */
+    CHECK_EQ(lx_entry(&m, 5, &e), LX_E_RANGE);  /* unused */
+    CHECK_EQ(lx_entry(&m, 6, &e), LX_OK);       /* bundle with 80h */
     CHECK(e.type == LX_ENTRY_32 && e.obj == 2 && e.off == 0x10);
     CHECK_EQ(lx_entry(&m, 7, &e), LX_OK);
     CHECK(e.type == LX_ENTRY_FWD && e.flags == 0 && e.mod == 2 && e.value == 1);
     CHECK_EQ(lx_entry(&m, 8, &e), LX_E_RANGE);
 
-    /* Residentes (salvo el primero) y luego no residentes; byte a byte. */
+    /* Resident (except the first) and then non-resident; byte by byte. */
     CHECK_EQ(lx_export_by_name(&m, "Exportada", 9, &ord), LX_OK);
     CHECK_EQ(ord, 1);
     CHECK_EQ(lx_export_by_name(&m, "Absoluta", 8, &ord), LX_OK);
@@ -700,13 +700,13 @@ static void entradas_sintetico(void)
     CHECK_EQ(lx_import_proc(&m, 1, &n, &l, &sobrecarga), LX_OK);
     CHECK(es(n, l, "Nombre"));
     CHECK_EQ(sobrecarga, 1);
-    CHECK_EQ(lx_import_proc(&m, 0, &n, &l, &sobrecarga), LX_OK);  /* entrada nula */
+    CHECK_EQ(lx_import_proc(&m, 0, &n, &l, &sobrecarga), LX_OK);  /* null entry */
     CHECK_EQ(l, 0);
     CHECK_EQ(sobrecarga, 0);
     CHECK_EQ(lx_import_proc(&m, 100, &n, &l, &sobrecarga), LX_E_RANGE);
 
-    /* Prueba 4, parte de R4: tipo de bundle inexistente y objeto fuera de
-     * rango en un bundle de 32 bits. */
+    /* Test 4, R4 part: nonexistent bundle type and object out of range in a
+     * 32-bit bundle. */
     b = malloc(sint_len);
     memcpy(b, sint, sint_len);
     b[SIN_O_ENT + 1] = 0x05;

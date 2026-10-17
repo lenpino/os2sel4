@@ -1,5 +1,5 @@
-# Imagen S7 (Spec S7, R5): consola real, ecos de memoria y OS/2 de S3 y los
-# procesos s7test y s7peer, en el CPIO que se incrusta en la root task.
+# S7 image (Spec S7, R5): real console, the S3 memory and OS/2 echoes and the
+# s7test and s7peer processes, in the CPIO embedded in the root task.
 
 set(S3_DIR ${CMAKE_SOURCE_DIR}/test/s3)
 os2sel4_task(s3echo_mem SERVER memory ${S3_DIR}/s3echo_mem.c ${OS2SEL4_GEN}/servers/memory/gen_echo_mem_demux.c)

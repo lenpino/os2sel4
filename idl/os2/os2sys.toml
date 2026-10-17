@@ -1,5 +1,5 @@
-# Información del sistema en la fachada OS/2 (antes sysinfo; D-130). Responde
-# APIRET; errors declara los que puede devolver hoy (decisión 19).
+# System information in the OS/2 facade (formerly sysinfo; D-130). Replies with
+# APIRETs; errors declares the ones it can return today (decision 19).
 
 [service]
 name = "os2sys"

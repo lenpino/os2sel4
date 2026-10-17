@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Pruebas en el host de S2 (R8): stubgen y DLL de prueba, pruebas de Python y
-# pruebas en C del código generado; desde S6a, también el parser LX; desde S5,
-# las arenas y flags de memoria (desde S8, en lib/os2mem/, y las reservas del
-# servidor de memoria), y desde S4, lib/guestmem y el monitor. Desde
-# S8 (R1), las pruebas en C del código generado usan la IDL de ejemplo de
-# test/host/ejemplo/ además de idl/ y api/.
-# Termina con código 0 si todas pasan.
-# Uso: scripts/test-host.sh
-# Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
+# Host tests of S2 (R8): stubgen and the test DLL, Python tests and C tests of
+# the generated code; since S6a, also the LX parser; since S5, the memory
+# arenas and flags (since S8, in lib/os2mem/, plus the memory server
+# reservations), and since S4, lib/guestmem and the monitor. Since S8 (R1),
+# the C tests of the generated code use the example IDL of test/host/ejemplo/
+# besides idl/ and api/.
+# Exits with code 0 if every test passes.
+# Usage: scripts/test-host.sh
+# Runs in the container; from macOS it re-runs itself there automatically.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"

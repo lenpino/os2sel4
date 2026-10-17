@@ -1,4 +1,4 @@
-/* Transporte falso para las pruebas en el host (Spec S2, R7; D-52). */
+/* Fake transport for the host tests (Spec S2, R7; D-52). */
 
 #include <stdlib.h>
 #include <string.h>

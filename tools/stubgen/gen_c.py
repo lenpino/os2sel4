@@ -1,10 +1,10 @@
-"""Generación del código C de frontera (Spec S2, R4 y R5; enmienda S8; D-23, D-24,
-D-32, D-52, D-122 a D-129).
+"""Generation of the boundary C code (Spec S2, R4 and R5; amendment S8; D-23,
+D-24, D-32, D-52, D-122 to D-129).
 
-Produce los tipos y estados (`include/os_tipos.h`), las interfaces
-(`include/`), el despacho del monitor (`monitor/`), los demultiplexores de los
-servidores (`servers/`), los stubs cliente y la llamada enrutada (`client/`).
-Cada función devuelve un dict {ruta relativa: texto}.
+Produces the types and statuses (`include/os_tipos.h`), the interfaces
+(`include/`), the monitor dispatch (`monitor/`), the server demultiplexers
+(`servers/`), the client stubs and the routed call (`client/`). Every function
+returns a dict {relative path: text}.
 """
 
 from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MSG_MAX_MRS, CABECERA_MRS, POOL_MAX,
@@ -12,7 +12,7 @@ from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MSG_MAX_MRS, CABEC
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
-# Servidor que indica a gen_call_route que use el dueño de la caché (D-123).
+# Server that tells gen_call_route to use the cache owner (D-123).
 RUTA_DUENO = "GEN_ROUTE_OWNER"
 
 
@@ -21,7 +21,7 @@ def _guarda(nombre):
 
 
 def _h(ruta, cuerpo, incluye=()):
-    """Arma un .h con guarda de inclusión."""
+    """Builds a .h with an include guard."""
     g = _guarda(ruta.rsplit("/", 1)[-1])
     lineas = [CABECERA, f"#ifndef {g}", f"#define {g}", ""]
     lineas += [f"#include {i}" for i in incluye]
@@ -35,24 +35,24 @@ def _servidor_c(servidor):
 
 
 def _segmentos(op):
-    """Índice de segmento de cada campo bytes: primero las entradas, luego las salidas."""
+    """Segment index of every bytes field: inputs first, then outputs."""
     campos = [c for c in op.entradas if c.tipo == "bytes"] + [c for c in op.salidas if c.tipo == "bytes"]
     return {c.nombre: i for i, c in enumerate(campos)}
 
 
 def _palabras_in(op):
-    """Índice de palabra de petición de cada entrada escalar."""
+    """Request word index of every scalar input."""
     escalares = [c for c in op.entradas if c.tipo != "bytes"]
     return {c.nombre: i for i, c in enumerate(escalares)}
 
 
 def _palabras_out(op):
-    """Índice de palabra de respuesta de cada salida escalar; la palabra 0 es el estado."""
+    """Reply word index of every scalar output; word 0 is the status."""
     escalares = [c for c in op.salidas if c.tipo != "bytes"]
     return {c.nombre: 1 + i for i, c in enumerate(escalares)}
 
 
-# --- Tipos en C y conversión a palabras de mensaje (D-127) ---------------------------
+# --- C types and conversion to message words (D-127) ---------------------------------
 
 
 def _ctipo(tipo):
@@ -62,7 +62,7 @@ def _ctipo(tipo):
 
 
 def _a_palabra(tipo, expr):
-    """Expresión gen_word_t con el valor `expr` del tipo IDL `tipo`."""
+    """gen_word_t expression with the value `expr` of IDL type `tipo`."""
     if tipo in TIPOS_SEMANTICOS:
         return f"(gen_word_t)os_{tipo}_v({expr})"
     if tipo == "i32":
@@ -71,7 +71,7 @@ def _a_palabra(tipo, expr):
 
 
 def _de_palabra(tipo, w):
-    """Valor del tipo IDL `tipo` a partir de la palabra `w`."""
+    """Value of IDL type `tipo` from word `w`."""
     if tipo == "offset":
         return f"os_offset((int64_t){w})"
     if tipo in TIPOS_SEMANTICOS:
@@ -81,7 +81,7 @@ def _de_palabra(tipo, w):
 
 
 def _fuera(tipo, w):
-    """Condición C que es cierta si la palabra `w` no es un valor válido de `tipo`, o None."""
+    """C condition true if word `w` is not a valid value of `tipo`, or None."""
     if tipo in ("u32", "i32"):
         return f"{w} > 0xFFFFFFFFu"
     if tipo == "status":
@@ -94,7 +94,7 @@ def _estado_c(nombre):
 
 
 def _st(op, nombre):
-    """Constante de estado de `op`: estado neutro en core/ y APIRET en os2/."""
+    """Status constant of `op`: neutral status in core/ and APIRET in os2/."""
     if op.neutra:
         return _estado_c(nombre)
     return {"INVALID_ARGUMENT": "ERROR_INVALID_PARAMETER", "NOT_SUPPORTED": "ERROR_INVALID_FUNCTION",
@@ -108,11 +108,11 @@ def _tipo_ret(op):
 
 
 def _servicio_impl(m, s):
-    """Servidores con el demultiplexor del servicio."""
+    """Servers holding the demultiplexer of the service."""
     return s.servidores()
 
 
-# --- Tipos y estados ------------------------------------------------------------------
+# --- Types and statuses ---------------------------------------------------------------
 
 
 def tipos(m):
@@ -366,11 +366,11 @@ void gen_call_route(uint32_t index, unsigned word, uint32_t server, struct gen_m
     }
 
 
-# --- Despacho del monitor (R4; enmienda S8) ------------------------------------------
+# --- Monitor dispatch (R4; amendment S8) ---------------------------------------------
 
 
 class _Api:
-    """Emite la función de despacho de una API remota."""
+    """Emits the dispatch function of a remote API."""
 
     def __init__(self, m, dll, exp):
         self.m = m
@@ -390,7 +390,7 @@ class _Api:
         return f"{p.size}u" if isinstance(p.size, int) else self.arg(p.size)
 
     def mala(self, direccion):
-        """Sentencia que aplica on_bad_pointer (D-51)."""
+        """Statement that applies on_bad_pointer (D-51)."""
         if self.exp.on_bad_pointer == "error":
             return "return ERROR_INVALID_ADDRESS;"
         return f"return gen_raise_exception({self.dll.id}u, {self.exp.ordinal}u, {direccion});"
@@ -401,14 +401,14 @@ class _Api:
     def e(self, texto=""):
         self.l.append(texto)
 
-    # Traducción de estados (D-128).
+    # Status translation (D-128).
 
     def traducir(self, op, sangria):
-        """Sentencias que dejan en `ret` el APIRET de rep (de `op`) o salen.
+        """Statements that leave in `ret` the APIRET of rep (of `op`) or return.
 
-        Solo cuenta lo que la operación declara: una respuesta mal formada, un
-        estado o APIRET no declarado e INTERNAL van a gen_internal_error, en
-        core/ y en os2/ (D-92, D-128; enmienda de R1).
+        Only what the operation declares counts: a malformed reply, an
+        undeclared status or APIRET and INTERNAL go to gen_internal_error, in
+        core/ and in os2/ (D-92, D-128; R1 amendment).
         """
         s = " " * sangria
         self.e(f"{s}if (rep.nwords == 0)")
@@ -440,7 +440,7 @@ class _Api:
         self.e("    }")
 
     def entrada(self, c):
-        """Emite la conversión del parámetro hacia la entrada escalar `c`; devuelve la expresión."""
+        """Emits the conversion of the parameter towards scalar input `c`; returns the expression."""
         p = next(q for q in self.exp.params if q.to == c.nombre)
         fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
         if p.values:
@@ -472,7 +472,7 @@ class _Api:
         return f"(gen_word_t){fuente}"
 
     def salida(self, p, campo, valor):
-        """Emite la escritura de la salida escalar `campo` (palabra `valor`) en el ptr `p`."""
+        """Emits the write of scalar output `campo` (word `valor`) into ptr `p`."""
         dirp = self.arg(p.nombre)
         self.e(f"    /* {p.nombre} <- {campo.nombre} ({campo.tipo}) */")
         if p.values:
@@ -512,7 +512,7 @@ class _Api:
         self.e("    }")
 
     def llamada(self, sangria=4):
-        """Sentencia que envía req y recibe rep, enrutada si hace falta (D-123)."""
+        """Statement that sends req and receives rep, routed when needed (D-123)."""
         s = " " * sangria
         op = self.op
         h = next((c for c in op.entradas if c.tipo == "handle" and claves_tipo(self.exp, c.nombre) == "u32"), None)
@@ -529,7 +529,7 @@ class _Api:
         lee = [p for p in ptrs if p.dir in ("in", "inout")]
         escribe = [p for p in ptrs if p.dir in ("out", "inout")]
         frag = op.suma is not None
-        # Capacidad (salidas) o tamaño (entradas) de cada ptr con un bytes.
+        # Capacity (outputs) or size (inputs) of every ptr with a bytes.
         cap = {p.nombre: f"cap_{p.nombre}" for p in escribe if op.campo_out(p.desde).tipo == "bytes"}
         tam = {p.nombre: f"len_{p.nombre}" for p in lee if op.campo_in(p.to).tipo == "bytes"}
         val = {p.nombre: f"v_{p.nombre}" for p in lee if op.campo_in(p.to).tipo != "bytes"}
@@ -565,7 +565,7 @@ class _Api:
         for esp in exp.especiales:
             self.emitir_especial(esp)
 
-        # Reglas 1 a 4 de "Validación generada", por ptr en el orden de la pila.
+        # Rules 1 to 4 of "Validación generada", per ptr in stack order.
         for p in ptrs:
             dirp = self.arg(p.nombre)
             self.e(f"    /* {p.nombre}: ptr {p.dir}, size {p.size} */")
@@ -586,8 +586,8 @@ class _Api:
                 self.e(f"    if (!gen_ptr_ok({dirp}, {self.size(p)}))")
                 self.e(f"        {self.mala(dirp)}")
 
-        # Lectura de las entradas. Un bytes fragmentable solo se comprueba aquí
-        # y se lee por fragmentos.
+        # Reading of the inputs. A fragmentable bytes is only checked here and
+        # is read by fragments.
         for p in lee:
             dirp = self.arg(p.nombre)
             if p.nombre in val:
@@ -598,13 +598,13 @@ class _Api:
                 s = self.segs[p.to]
                 self.e(f"    if (gen_guest_read({dirp}, gen_seg_buf({s}), {tam[p.nombre]}) != 0)")
             self.e(f"        {self.mala(dirp)}")
-        # Las salidas deben poder escribirse antes de producir efectos.
+        # Outputs must be writable before producing effects.
         for p in escribe:
             dirp = self.arg(p.nombre)
             self.e(f"    if (gen_guest_check({dirp}, {cap.get(p.nombre, self.size(p))}, 1) != 0)")
             self.e(f"        {self.mala(dirp)}")
 
-        # Conversiones de entrada (D-129) y petición.
+        # Input conversions (D-129) and request.
         expr = {c.nombre: self.entrada(c) for c in op.entradas if c.tipo != "bytes"}
         self.e()
         self.e(f"    gen_msg_init(&req, 0x{op.etiqueta:04X}u);")
@@ -641,8 +641,8 @@ class _Api:
             self.e("    if (ret == 0)")
             self.e(f"        objclient_forget({self.arg(p.nombre)});  /* D-123 */")
 
-        # Salidas: en core/, solo con estado OK (D-128: DosWrite no informa
-        # escrituras parciales); en os2/, con cualquier APIRET, como en S2.
+        # Outputs: in core/, only with status OK (D-128: DosWrite does not report
+        # partial writes); in os2/, with any APIRET, as in S2.
         if op.neutra and escribe:
             self.e("    if (ret != 0)")
             self.e("        return ret;")
@@ -666,7 +666,7 @@ class _Api:
         return "\n".join(self.l)
 
     def emitir_fragmentos(self, lee, tam):
-        """Fragmentación (D-24): llamadas sucesivas que suman el campo `sum`."""
+        """Fragmentation (D-24): successive calls that add up the `sum` field."""
         op = self.op
         p = next(q for q in lee if q.nombre in tam)
         s = self.segs[p.to]
@@ -816,11 +816,11 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
     }
 
 
-# --- Demultiplexores y stubs cliente (R5; enmienda S8) ------------------------------------
+# --- Demultiplexers and client stubs (R5; amendment S8) ------------------------------------
 
 
 def _prototipo_impl(op):
-    """Función que implementa el servidor para una operación."""
+    """Function the server implements for an operation."""
     args = ["const struct gen_caller *caller"]
     for c in op.entradas:
         if c.tipo == "bytes":
@@ -844,7 +844,7 @@ def _prototipo_cliente(op):
         if c.tipo == "bytes":
             args += [f"const void *{c.nombre}", f"uint32_t {c.nombre}_len"]
         elif c.nombre == op.route:
-            args.append(f"uint32_t {c.nombre}")  # índice; el handle sale de la caché (D-123)
+            args.append(f"uint32_t {c.nombre}")  # index; the handle comes from the cache (D-123)
         else:
             args.append(f"{_ctipo(c.tipo)} {c.nombre}")
     for c in op.salidas:
@@ -856,7 +856,7 @@ def _prototipo_cliente(op):
 
 
 def _declarados(s):
-    """Función que dice si un estado (core) o APIRET (os2) lo declara la operación de la etiqueta."""
+    """Function telling whether the operation of the label declares a status (core) or APIRET (os2)."""
     c = ["#ifdef GEN_CHECK_STATUS",
          "static int declarado(uint32_t label, uint32_t st)",
          "{",
@@ -1125,7 +1125,7 @@ def _cliente(s):
             c.append(f"    gen_call_route({op.route}, {win[op.route]}, {RUTA_DUENO}, &req, &rep);")
         else:
             c.append(f"    gen_call({destino}, &req, &rep);")
-        # Respuesta mal formada: sin estado o, con OK, sin todas las salidas.
+        # Malformed reply: no status or, with OK, missing outputs.
         cond = ["rep.nwords == 0"]
         cond.append(f"(rep.w[0] == 0 && rep.nwords < {1 + len(wout)})")
         for x in op.salidas:
@@ -1172,7 +1172,7 @@ def servicios(m):
     return salida
 
 
-# --- Disposición del CSpace (enmienda S3, E4) -----------------------------------------
+# --- CSpace layout (amendment S3, E4) ---------------------------------------------
 
 
 def cspace(m):
@@ -1225,7 +1225,7 @@ def cspace(m):
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
 
 
-# --- Tabla de arranque de la root task (enmienda S3, E5) ------------------------------
+# --- Root task boot table (amendment S3, E5) ------------------------------------
 
 
 def _mascara(clientes):
@@ -1309,7 +1309,7 @@ extern const struct gen_boot_task gen_boot_tasks[];
     }
 
 
-# --- Tabla de constantes (R6) -------------------------------------------------------
+# --- Constant table (R6) -------------------------------------------------------
 
 
 def constantes(m):

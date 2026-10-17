@@ -1,5 +1,5 @@
-# Imagen S4 (Spec S4, R5; solo B): memoria y consola reales, el monitor y
-# s4test como personalidad, en el CPIO que se incrusta en la root task.
+# S4 image (Spec S4, R5; B only): real memory and console, the monitor and
+# s4test as personality, in the CPIO embedded in the root task.
 # S8 amendment (R8): objects is real too; s4test serves os2proc and os2mem
 # with lib/os2mem/.
 

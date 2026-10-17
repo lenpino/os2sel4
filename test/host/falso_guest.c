@@ -1,4 +1,4 @@
-/* Memoria falsa del invitado para las pruebas en el host (Spec S2, R7). */
+/* Fake guest memory for the host tests (Spec S2, R7). */
 
 #include <stdlib.h>
 #include <string.h>
@@ -77,8 +77,8 @@ void fg_escribir32(uint32_t dir, uint32_t valor)
 }
 
 /*
- * Recorre [dir, dir + n) por regiones. Con copia en el host, lee (escribir = 0)
- * o escribe. Devuelve 0 si todo el rango está mapeado con el permiso pedido.
+ * Walks [dir, dir + n) by regions. With a host copy, reads (escribir = 0) or
+ * writes. Returns 0 if the whole range is mapped with the requested permission.
  */
 static int recorrer(uint32_t dir, uint8_t *buf, uint32_t n, int escribir, int copiar)
 {
@@ -112,7 +112,7 @@ int gen_guest_read(uint32_t addr, void *buf, uint32_t n)
 
 int gen_guest_write(uint32_t addr, const void *buf, uint32_t n)
 {
-    /* Primero se comprueba todo el rango: una escritura fallida no deja nada. */
+    /* The whole range is checked first: a failed write leaves nothing. */
     if (recorrer(addr, NULL, n, 1, 0) != 0)
         return -1;
     return recorrer(addr, (uint8_t *)buf, n, 1, 1);

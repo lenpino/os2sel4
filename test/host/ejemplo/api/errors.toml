@@ -1,5 +1,5 @@
-# Errores de la IDL de ejemplo (Spec S2; enmienda S8). Los valores coinciden
-# con los del Control Program API, pero aquí solo sirven a las pruebas.
+# Errors of the example IDL (Spec S2; amendment S8). The values match the
+# Control Program API, but here they only serve the tests.
 
 [[error]]
 name = "ERROR_INVALID_FUNCTION"
@@ -51,7 +51,7 @@ name = "ERROR_INVALID_ADDRESS"
 value = 487
 source = "prueba en el host"
 
-# Traducción por omisión (D-128): la tabla de la Spec S8.
+# Default translation (D-128): the table of Spec S8.
 
 [[status_map]]
 status = "NO_MEMORY"

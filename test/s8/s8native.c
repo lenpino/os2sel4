@@ -1,8 +1,8 @@
 /*
- * Proceso nativo de la imagen S8 (Spec S8, «Imagen S8»; D-101): cliente de
- * objects, io y vm sin la fachada OS/2. Recorre los pasos 1 a 6 de la spec,
- * imprime «S8 nativo OK» o «S8 nativo FALLA <paso> <valor>» en COM2 y termina
- * con un fallo deliberado (paso 7), que s8test espera.
+ * Native process of the S8 image (Spec S8, «Imagen S8»; D-101): client of
+ * objects, io and vm without the OS/2 facade. Walks steps 1 to 6 of the
+ * spec, prints «S8 nativo OK» or «S8 nativo FALLA <paso> <valor>» on COM2
+ * and ends with a deliberate fault (step 7), which s8test waits for.
  */
 
 #include "gen_console_client.h"
@@ -18,14 +18,14 @@ static struct objclient_ent rutas[GEN_MAX_HANDLES];
 
 static uint64_t fallo_valor;
 
-/* Anota el valor que explica el fallo y devuelve el número del paso. */
+/* Records the value explaining the failure and returns the step number. */
 static int falla(int paso, uint64_t valor)
 {
     fallo_valor = valor;
     return paso;
 }
 
-/* Devuelve 0 si todo coincide, o el número del primer paso que falla. */
+/* Returns 0 if everything matches, or the number of the first failing step. */
 static int probar(void)
 {
     static const char linea[] = "S8 nativo\n";
@@ -37,31 +37,31 @@ static int probar(void)
     enum os_status st;
     volatile uint64_t *p;
 
-    /* 1. objects.query(1): dueño consola; io.write sale en COM1. */
+    /* 1. objects.query(1): console owner; io.write goes out on COM1. */
     if ((st = gen_objects_query(1, &h, &owner, &rights)) != OS_OK || owner != GEN_SERVER_CONSOLE ||
         rights != (S8_WRITE | S8_QUERY) || os_handle_index(h) != 1)
         return falla(1, st);
     if ((st = gen_io_write(1, linea, sizeof linea - 1, &n)) != OS_OK || os_size_v(n) != sizeof linea - 1)
         return falla(1, st);
-    /* 2. query, seek y flush. */
+    /* 2. query, seek and flush. */
     if ((st = gen_io_query(1, &clase, &flags)) != OS_OK || clase != 2 || flags != 0x3)
         return falla(2, (uint64_t)st << 32 | clase);
     if ((st = gen_io_seek(1, os_offset(0), 0, &pos)) != OS_NOT_SUPPORTED)
         return falla(2, st);
     if ((st = gen_io_flush(1)) != OS_OK)
         return falla(2, st);
-    /* 3. Índice 7, sin entrada. */
+    /* 3. Index 7, no entry. */
     if ((st = gen_io_write(7, linea, 1, &n)) != OS_INVALID_HANDLE)
         return falla(3, st);
-    /* 4. close(2) y después io.write(2). */
+    /* 4. close(2) and then io.write(2). */
     if ((st = gen_objects_query(2, &h, &owner, &rights)) != OS_OK || (st = gen_objects_close(h)) != OS_OK)
         return falla(4, st);
     if ((st = gen_io_write(2, linea, 1, &n)) != OS_INVALID_HANDLE)
         return falla(4, st);
-    /* 5. console.write directo: los nativos siguen siendo clientes. */
+    /* 5. Direct console.write: natives are still clients. */
     if ((st = gen_console_write("S8 nativo directo\n", 18, &escritos)) != OS_OK || escritos != 18)
         return falla(5, st);
-    /* 6. vm: reserva comprometida en el rango nativo, en cero, escribible. */
+    /* 6. vm: committed reservation in the native range, zeroed, writable. */
     if ((st = gen_vm_reserve(os_vaddr(S8_NATIVO), os_size(0x3000), os_size(0x1000), S8_PROT_R | S8_PROT_W,
                              S8_EXACT | S8_COMMIT, &base)) != OS_OK || os_vaddr_v(base) != S8_NATIVO)
         return falla(6, st);
@@ -98,7 +98,7 @@ int main(void)
         os2sel4_put_hex(fallo_valor);
         os2sel4_puts("\n");
     }
-    /* 7. Fallo deliberado: la root task avisa a s8test. */
+    /* 7. Deliberate fault: the root task notifies s8test. */
     *(volatile uint32_t *)0 = 0;
     return 0;
 }

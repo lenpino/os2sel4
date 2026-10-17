@@ -1,14 +1,14 @@
 /*
- * Objetos del servidor de memoria (Spec S5, "Frames, caps y tablas"; D-54,
- * D-83; enmienda S8): frames de los espacios y tablas de la EPT, de la
- * ventana host, de los VSpace nativos y de la ventana de carga, creados a demanda desde el pool de Untyped y reutilizados
- * mediante una lista libre por tipo.
+ * Objects of the memory server (Spec S5, "Frames, caps y tablas"; D-54,
+ * D-83; amendment S8): frames of the spaces and tables of the EPT, the host
+ * window, the native VSpaces and the load window, created on demand from the pool of Untypeds and reused
+ * through a free list per type.
  *
- * Todos los objetos miden 4 KB. El objeto k (1 .. OBJ_MAX - 1) ocupa dos
- * ranuras fijas del CNode de memoria: la primera es su cap (la que se mapea
- * en la EPT, o la de la tabla) y la segunda, solo en frames, la copia que se
- * mapea en la ventana host. Las copias transitorias de la ventana de carga
- * se derivan de la segunda y tienen su propia región de ranuras.
+ * All objects are 4 KB. Object k (1 .. OBJ_MAX - 1) takes two fixed slots of
+ * the memory CNode: the first is its cap (the one mapped in the EPT, or the
+ * table one) and the second, only for frames, the copy mapped in the host
+ * window. The transient copies of the load window derive from the second one
+ * and have their own slot region.
  */
 
 #pragma once
@@ -19,10 +19,10 @@
 #include "gen_cspace.h"
 #include "os_tipos.h"
 
-/* Disposición de las ranuras desde 4096 (Spec S5). */
+/* Slot layout from 4096 (Spec S5). */
 #define RANURAS_MEMORIA (1u << GEN_CNODE_BITS_MEMORY)
 #define VENTANA_PAGINAS (1u << (GEN_LOAD_WINDOW_BITS - 12))
-#define RANURA_VENTANA 4096u                              /* + página de la ventana de carga */
+#define RANURA_VENTANA 4096u                              /* + load window page */
 #define RANURA_OBJETOS (RANURA_VENTANA + VENTANA_PAGINAS)  /* + 2k y + 2k + 1 */
 #define OBJ_MAX ((RANURAS_MEMORIA - RANURA_OBJETOS) / 2)
 
@@ -33,33 +33,33 @@ enum obj_tipo {
     OBJ_EPT_PDPT,
     OBJ_EPT_PD,
     OBJ_EPT_PT,
-    OBJ_PD,          /* ventana host, VSpace nativo y ventana de carga */
+    OBJ_PD,          /* host window, native VSpace and load window */
     OBJ_PT,
     OBJ_NTIPOS,
 };
 
 /*
- * Lee el pool de la página de arranque y prepara el mapeo temporal con que se
- * ponen en cero los frames reutilizados. Devuelve un estado neutro.
+ * Reads the pool from the boot page and prepares the temporary mapping used
+ * to zero reused frames. Returns a neutral status.
  */
 enum os_status obj_init(void);
 
 /*
- * Objeto nuevo de tipo t en *k: de la lista libre o creado desde el pool. Un
- * frame se entrega en cero, con sus dos caps y con referencia 1. Devuelve
- * OS_OK, OS_NO_MEMORY (pool agotado), OS_QUOTA_EXCEEDED (ranuras agotadas)
- * u OS_INTERNAL.
+ * New object of type t in *k: from the free list or created from the pool. A
+ * frame is handed out zeroed, with its two caps and reference count 1.
+ * Returns OS_OK, OS_NO_MEMORY (pool exhausted), OS_QUOTA_EXCEEDED (slots
+ * exhausted) or OS_INTERNAL.
  */
 enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k);
 
 /*
- * Devuelve el objeto k a la lista libre de su tipo. Un frame pierde antes una
- * referencia y solo vuelve a la lista al llegar a 0 (D-83). Sus caps ya deben
- * estar desmapeadas.
+ * Returns object k to the free list of its type. A frame first loses a
+ * reference and only goes back to the list when it reaches 0 (D-83). Its
+ * caps must already be unmapped.
  */
 void obj_soltar(uint32_t k);
 
-/* Cap del objeto (EPT o tabla) y, en frames, la de la ventana host. */
+/* Cap of the object (EPT or table) and, for frames, that of the host window. */
 static inline seL4_CPtr obj_cap(uint32_t k)
 {
     return RANURA_OBJETOS + 2 * (seL4_CPtr)k;
@@ -70,12 +70,12 @@ static inline seL4_CPtr obj_cap_host(uint32_t k)
     return RANURA_OBJETOS + 2 * (seL4_CPtr)k + 1;
 }
 
-/* Contadores de vmctl.stats. */
+/* vmctl.stats counters. */
 uint64_t obj_frames_libres(void);
 uint64_t obj_frames_usados(void);
 
-/* Registra en COM2 un error inesperado de seL4 («memoria: ...»). */
+/* Logs on COM2 an unexpected seL4 error («memoria: ...»). */
 void memoria_error(const char *donde, seL4_Error err);
 
-/* Estado de un error de seL4: OS_NO_MEMORY si falta memoria, OS_INTERNAL en otro caso. */
+/* Status of a seL4 error: OS_NO_MEMORY if memory is lacking, OS_INTERNAL otherwise. */
 enum os_status estado_de(seL4_Error err);

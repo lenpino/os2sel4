@@ -1,6 +1,6 @@
 /*
- * Proceso nativo de prueba (Spec S3, R8): hace ping a memoria y consola y
- * escribe en la dirección 0.
+ * Native test process (Spec S3, R8): pings memory and console and writes to
+ * address 0.
  */
 
 #include "gen_echo_con_client.h"

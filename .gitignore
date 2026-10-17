@@ -1,9 +1,9 @@
-# Salidas de build, imágenes y código generado (S1, D-32)
+# Build outputs, images and generated code (S1, D-32)
 out/
-# Salida de REA: no se versiona (propuesta de D-34)
+# REA output: not versioned (proposal of D-34)
 rea-output/
 *.rea
 # macOS
 .DS_Store
-# Caché de Python (stubgen y lxdump)
+# Python cache (stubgen and lxdump)
 __pycache__/

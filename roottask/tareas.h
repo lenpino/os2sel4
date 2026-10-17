@@ -1,6 +1,6 @@
 /*
- * Tareas e hilos de la root task (Spec S3, R4 a R7; D-11, D-12, D-25, D-53 a
- * D-58): creación desde un ELF del CPIO, hilos, suspensión y destrucción.
+ * Tasks and threads of the root task (Spec S3, R4 to R7; D-11, D-12, D-25,
+ * D-53 to D-58): creation from a CPIO ELF, threads, suspension and destruction.
  */
 
 #pragma once
@@ -14,26 +14,26 @@
 
 struct hilo {
     int creado;
-    seL4_CPtr tcb;       /* ranura de la root task */
+    seL4_CPtr tcb;       /* root task slot */
 };
 
 struct tarea {
     int viva;
     uint32_t kind;       /* GEN_KIND_* */
-    uint32_t pid;        /* 0 en servidores */
-    const struct gen_boot_server *srv;  /* solo servidores */
-    int duena_root;      /* procesos de arranque: la root task es la dueña */
-    int quieta;          /* pasó por quiesce */
-    int con_fallo;       /* ya se registró su primer fallo */
+    uint32_t pid;        /* 0 in servers */
+    const struct gen_boot_server *srv;  /* servers only */
+    int duena_root;      /* boot processes: the root task is the owner */
+    int quieta;          /* went through quiesce */
+    int con_fallo;       /* its first fault was already logged */
     seL4_CPtr ut, cnode, vspace, scratch, ept;
-    unsigned cnode_bits;     /* radix del CNode (enmienda S5: por servidor) */
-    unsigned ut_bits;        /* tamaño del Untyped propio */
+    unsigned cnode_bits;     /* CNode radix (amendment S5: per server) */
+    unsigned ut_bits;        /* size of the own Untyped */
     seL4_Word scratch_next;
-    uint64_t entry;          /* punto de entrada del ELF */
-    uint64_t thread_entry;   /* os2sel4_thread_entry, o 0 */
-    uint64_t phoff;          /* tabla de programa, para AT_PHDR */
+    uint64_t entry;          /* ELF entry point */
+    uint64_t thread_entry;   /* os2sel4_thread_entry, or 0 */
+    uint64_t phoff;          /* program table, for AT_PHDR */
     uint32_t phnum;
-    /* Campos de la página de arranque que fija quien crea la tarea. */
+    /* Boot page fields set by whoever creates the task. */
     uint64_t pool_first_slot, pool_count, pool_bytes, bootfs_size;
     const uint8_t *elf;
     uint64_t elf_len;
@@ -42,11 +42,11 @@ struct tarea {
     struct hilo hilos[GEN_MAX_THREADS];
 };
 
-/* Recursos de cada servidor creados en el arranque (D-53). */
+/* Resources of every server created at boot (D-53). */
 struct servidor {
     struct tarea t;
-    seL4_CPtr ep;        /* endpoint original, sin badge */
-    seL4_CPtr ntfn;      /* notificación original */
+    seL4_CPtr ep;        /* original endpoint, without badge */
+    seL4_CPtr ntfn;      /* original notification */
 };
 
 extern struct servidor servidores[GEN_BOOT_NSERVERS];
@@ -54,68 +54,68 @@ extern seL4_CPtr root_ep;
 extern const uint8_t *cpio_base;
 extern uint64_t cpio_len;
 
-/* Valores de retorno: estados neutros de task (D-128). */
+/* Return values: neutral task statuses (D-128). */
 
-/* Prepara la ventana de la root task para escribir en frames. */
+/* Prepares the root task window to write into frames. */
 int tareas_init(void);
 
-/* Proceso con pid (1 .. GEN_MAX_TASKS - 1) o NULL. */
+/* Process with pid (1 .. GEN_MAX_TASKS - 1) or NULL. */
 struct tarea *tarea_de_pid(uint32_t pid);
 
-/* PID libre siguiente en orden circular, o 0. */
+/* Next free PID in circular order, or 0. */
 uint32_t pid_alloc(void);
 
 /*
- * Crea la tarea t (kind, pid, srv ya fijados) con el ELF image del CPIO:
- * Untyped propio, CNode, VSpace, página de arranque y segmentos. Sin hilos.
- * Un servidor usa el radix de CNode y el Untyped de su entrada en la tabla de
- * arranque (enmienda S5); un proceso, GEN_CNODE_BITS y GEN_TASK_UNTYPED_BITS.
+ * Creates task t (kind, pid, srv already set) with ELF image of the CPIO:
+ * own Untyped, CNode, VSpace, boot page and segments. No threads. A server
+ * uses the CNode radix and the Untyped of its entry in the boot table
+ * (amendment S5); a process, GEN_CNODE_BITS and GEN_TASK_UNTYPED_BITS.
  */
 enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_len);
 
 /*
- * Crea un proceso (kind GEN_KIND_OS2 o GEN_KIND_NATIVE) con un PID nuevo y lo
- * deja en *pid. Copia su VSpace (y su EPT, si es OS/2) al CSpace del servidor
- * de memoria (D-56). duena_root: la root task es la dueña (procesos de
- * arranque).
+ * Creates a process (kind GEN_KIND_OS2 or GEN_KIND_NATIVE) with a new PID and
+ * leaves it in *pid. Copies its VSpace (and its EPT, if OS/2) to the CSpace
+ * of the memory server (D-56). duena_root: the root task is the owner (boot
+ * processes).
  */
 enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid);
 
-/* Mapea en la tarea, en solo lectura, una copia del frame de la root task. */
+/* Maps in the task, read-only, a copy of the root task frame. */
 enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr);
 
-/* Crea el hilo tid con prioridad prio (sin arrancarlo). */
+/* Creates thread tid with priority prio (without starting it). */
 enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio);
 
-/* Reanuda el TCB del hilo tid. */
+/* Resumes the TCB of thread tid. */
 enum os_status hilo_arrancar(struct tarea *t, uint32_t tid);
 
-/* Suspende todos los TCB de la tarea. */
+/* Suspends all the TCBs of the task. */
 void tarea_suspender(struct tarea *t);
 
-/* Suspende y cancela los envíos pendientes con los badges de la tarea. */
+/* Suspends and cancels the pending sends with the badges of the task. */
 void tarea_quiesce(struct tarea *t);
 
-/* Revoca el Untyped propio, libera la tarea e incrementa su generación (exige quiesce). */
+/* Revokes the own Untyped, frees the task and increments its generation (requires quiesce). */
 void tarea_destruir(struct tarea *t);
 
 /*
- * Generación del índice de PID (D-132): crece cada vez que se destruye la
- * tarea de ese índice. procid = os_procid_make(pid, generación).
+ * Generation of the PID index (D-132): it grows every time the task of that
+ * index is destroyed. procid = os_procid_make(pid, generation).
  */
 uint32_t tarea_generacion(uint32_t pid);
 
-/* Número de procesos vivos. */
+/* Number of live processes. */
 uint32_t tareas_vivas(void);
 
-/* Servidor dueño de la personalidad, del pool y del bootfs (o NULL). */
+/* Server owning the personality, the pool and the bootfs (or NULL). */
 struct servidor *servidor_personalidad(void);
 struct servidor *servidor_pool(void);
 struct servidor *servidor_por_id(uint32_t id);
 
 /*
- * Copia el VSpace de la personalidad en la ranura 6 del servidor de memoria
- * (enmienda S5, D-82) si ambos ya existen. Devuelve seL4_NoError si no hay
- * nada que copiar.
+ * Copies the VSpace of the personality into slot 6 of the memory server
+ * (amendment S5, D-82) if both already exist. Returns seL4_NoError if there
+ * is nothing to copy.
  */
 seL4_Error copiar_vspace_personalidad(void);

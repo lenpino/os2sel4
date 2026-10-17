@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Generador de stubs de os2sel4 (Spec S2; enmienda S8; D-30, D-31, D-32, D-130).
+"""os2sel4 stub generator (Spec S2; amendment S8; D-30, D-31, D-32, D-130).
 
-Uso: stubgen.py --idl DIR [--idl DIR ...] --api DIR [--servers ARCHIVO] [--out DIR]
+Usage: stubgen.py --idl DIR [--idl DIR ...] --api DIR [--servers FILE] [--out DIR]
 
-Valida los servidores (`--servers`, por omisión `servers.toml` de la primera `--idl`), la IDL
-(una o varias `--idl`, que se combinan; de cada una se leen `core/` y `os2/`),
-el mapa y los errores (`--api`; enmienda S3, E6). Con `--out` genera además el
-código de frontera en ese directorio. Ante una entrada inválida escribe
-`archivo:clave: motivo` en la salida de error y termina con código 1.
+Validates the servers (`--servers`, by default the `servers.toml` of the first
+`--idl`), the IDL (one or several `--idl`, combined; `core/` and `os2/` are
+read from each), the map and the errors (`--api`; amendment S3, E6). With
+`--out` it also generates the boundary code in that directory. On invalid
+input it writes `file:key: reason` to standard error and exits with code 1.
 """
 
 import argparse
@@ -40,7 +40,7 @@ def main(argv=None):
 
 
 def generar(m):
-    """Devuelve {ruta relativa: texto} con todo el código generado."""
+    """Returns {relative path: text} with all the generated code."""
     salida = {}
     salida.update(gen_c.tipos(m))
     salida.update(gen_c.interfaces(m))
@@ -54,7 +54,7 @@ def generar(m):
 
 
 def escribir(out, archivos):
-    """Reemplaza el contenido de `out` por `archivos`, en orden fijo (R8)."""
+    """Replaces the contents of `out` with `archivos`, in a fixed order (R8)."""
     if out.exists():
         shutil.rmtree(out)
     for ruta in sorted(archivos):

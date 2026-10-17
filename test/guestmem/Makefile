@@ -1,7 +1,7 @@
-# Pruebas en el host de lib/guestmem (Spec S4, R2), con ASan y UBSan, y
-# prueba de autonomía del módulo.
-# Uso: make -C test/guestmem [GEN=out/gen] [OUT=out/test-guestmem] run
-# Las rutas relativas se toman desde la raíz del repositorio.
+# Host tests of lib/guestmem (Spec S4, R2), with ASan and UBSan, and the
+# autonomy test of the module.
+# Usage: make -C test/guestmem [GEN=out/gen] [OUT=out/test-guestmem] run
+# Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
 GEN ?= $(RAIZ)/out/gen

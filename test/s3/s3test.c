@@ -1,7 +1,7 @@
 /*
- * Proceso de arranque de la imagen S3 (Spec S3, R8): comprueba los tres
- * servidores de eco y el ciclo de vida de las tareas, y termina con
- * «S3 OK <config>» o «S3 FALLA <motivo>».
+ * Boot process of the S3 image (Spec S3, R8): checks the three echo servers
+ * and the task life cycle, and ends with «S3 OK <config>» or
+ * «S3 FALLA <motivo>».
  */
 
 #include <autoconf.h>
@@ -11,7 +11,7 @@
 #include "gen_echo_os2_client.h"
 #include "os2sel4_boot.h"
 
-/* Los ping de core/ devuelven un estado y el de os2/ un APIRET: 0 en ambos. */
+/* The core/ pings return a status and the os2/ one an APIRET: 0 in both. */
 typedef uint32_t (*ping_fn)(uint32_t x, uint32_t *echo, uint32_t *kind, uint32_t *pid, uint32_t *tid);
 
 static uint32_t ping_mem(uint32_t x, uint32_t *echo, uint32_t *kind, uint32_t *pid, uint32_t *tid)
@@ -73,7 +73,7 @@ int main(void)
 #ifdef CONFIG_VTX
     ciclo(10, GEN_KIND_OS2, 10, 0);
 #else
-    ciclo(1, GEN_KIND_OS2, 0, OS_NOT_SUPPORTED);   /* sin VT-x (enmienda S8) */
+    ciclo(1, GEN_KIND_OS2, 0, OS_NOT_SUPPORTED);   /* no VT-x (amendment S8) */
 #endif
     os2sel4_puts("S3 OK " OS2SEL4_CONFIG "\n");
     os2sel4_halt();

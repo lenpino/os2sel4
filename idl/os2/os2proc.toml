@@ -1,5 +1,5 @@
-# Ciclo de vida del proceso en la fachada OS/2 (antes process; D-97, D-130).
-# Responde APIRET; errors declara los que puede devolver hoy (decisión 19).
+# Process life cycle in the OS/2 facade (formerly process; D-97, D-130).
+# Replies with APIRETs; errors declares the ones it can return today (decision 19).
 
 [service]
 name = "os2proc"
@@ -15,8 +15,8 @@ in = [
   { name = "result", type = "u32" },
 ]
 
-# Estado inicial del hilo que llama (D-78, D-90): EIP, ESP y dirección del
-# bloque TIB. Solo hilos OS/2; lo llama el monitor al arrancar cada hilo.
+# Initial state of the calling thread (D-78, D-90): EIP, ESP and address of the
+# TIB block. OS/2 threads only; the monitor calls it when each thread starts.
 [[op]]
 name = "thread_start"
 id = 2
@@ -28,9 +28,9 @@ out = [
   { name = "tib", type = "u32" },
 ]
 
-# Excepción o salida no prevista del invitado (D-89, D-90). kind: 1 excepción,
-# 2 violación de EPT, 3 triple falta, 4 otra salida, 5 error interno (D-92).
-# Solo hilos OS/2; después el hilo no vuelve al invitado.
+# Exception or unexpected exit of the guest (D-89, D-90). kind: 1 exception,
+# 2 EPT violation, 3 triple fault, 4 other exit, 5 internal error (D-92).
+# OS/2 threads only; afterwards the thread does not return to the guest.
 [[op]]
 name = "exception"
 id = 3
@@ -47,7 +47,7 @@ in = [
   { name = "esp",    type = "u32" },
 ]
 
-# DosResetBuffer(0xFFFF): vacía los búferes de todos los archivos del proceso
+# DosResetBuffer(0xFFFF): flushes the buffers of every file of the process
 # (Control Program API, p. 153; D-129).
 [[op]]
 name = "flush_all"

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Resumen normalizado de `wdump -f` para comparar con lxdump (Spec S6a, prueba 1).
+"""Normalized summary of `wdump -f` to compare with lxdump (Spec S6a, test 1).
 
-Imprime, con el formato de lxdump, las líneas que wdump también muestra:
-tipo, EIP y ESP (ESP solo en un EXE), objetos con su tramo de la tabla de
-páginas y módulos importados. La prueba compara estas líneas con las de
-lxdump que empiezan igual.
+Prints, in the lxdump format, the lines that wdump also shows: type, EIP and
+ESP (ESP only in an EXE), objects with their slice of the page table and
+imported modules. The test compares these lines with the lxdump lines that
+start the same way.
 
-Uso: wdump_resumen.py ARCHIVO
+Usage: wdump_resumen.py FILE
 """
 
 import re
@@ -38,7 +38,7 @@ def main() -> int:
     texto = subprocess.run(["wdump", "-q", "-f", sys.argv[1]], check=True, capture_output=True,
                            text=True).stdout
     flags = campo(texto, "module flags")
-    exe = (flags & 0x00038000) == 0  # máscara de tipo de módulo (LX §2.2)
+    exe = (flags & 0x00038000) == 0  # module type mask (LX §2.2)
     print("tipo " + ("EXE" if exe else "DLL"))
     print(f"eip {campo(texto, 'object # for initial EIP')}:{campo(texto, 'initial EIP'):08X}")
     if exe:

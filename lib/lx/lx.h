@@ -1,17 +1,17 @@
 /*
- * Parser de módulos LX (Spec S6a; D-67 a D-74). C autónomo: solo usa
- * <stdint.h> y <stddef.h>, no asigna memoria ni guarda estado global. El
- * módulo se lee de un búfer contiguo (D-68); los nombres devueltos apuntan
- * dentro de ese búfer, que debe seguir vivo mientras se use el módulo.
+ * LX module parser (Spec S6a; D-67 to D-74). Standalone C: it only uses
+ * <stdint.h> and <stddef.h>, allocates no memory and keeps no global state.
+ * The module is read from a contiguous buffer (D-68); the returned names
+ * point into that buffer, which must stay alive while the module is used.
  *
- * Objetos, páginas y ordinales se numeran desde 1, como en LX. struct
- * lx_module no cambia después de lx_open: se puede compartir entre llamadas
- * y entre hilos.
+ * Objects, pages and ordinals are numbered from 1, as in LX. struct
+ * lx_module does not change after lx_open: it can be shared between calls
+ * and between threads.
  *
- * Secciones de la especificación LX de IBM (docs/fuentes.md): §2.1 y §2.2
- * (encabezados), §2.4 y §2.5 (objetos y páginas), §2.7 (nombres), §2.8
- * (entradas), §2.11 y §2.12 (fixups), §2.13 y §2.14 (importaciones), §2.17
- * (páginas iteradas).
+ * Sections of the IBM LX specification (docs/fuentes.md): §2.1 and §2.2
+ * (headers), §2.4 and §2.5 (objects and pages), §2.7 (names), §2.8
+ * (entries), §2.11 and §2.12 (fixups), §2.13 and §2.14 (imports), §2.17
+ * (iterated pages).
  */
 
 #ifndef OS2SEL4_LX_H
@@ -22,82 +22,82 @@
 
 #define LX_PAGE_SIZE 4096u
 
-/* Errores internos del parser (D-72); S6b los traduce a APIRET. */
+/* Internal errors of the parser (D-72); S6b translates them to APIRETs. */
 enum lx_err {
     LX_OK = 0,
-    LX_E_TRUNC,        /* lectura fuera del búfer */
-    LX_E_MAGIC,        /* no es un módulo LX */
-    LX_E_UNSUPPORTED,  /* valor válido en LX pero fuera del alcance */
-    LX_E_CORRUPT,      /* inconsistencia interna */
-    LX_E_RANGE,        /* índice pedido fuera de rango */
-    LX_E_RESOLVE,      /* la función de resolución falló */
+    LX_E_TRUNC,        /* read outside the buffer */
+    LX_E_MAGIC,        /* not an LX module */
+    LX_E_UNSUPPORTED,  /* valid LX value but out of scope */
+    LX_E_CORRUPT,      /* internal inconsistency */
+    LX_E_RANGE,        /* requested index out of range */
+    LX_E_RESOLVE,      /* the resolution function failed */
 };
 
-/* Tipo de módulo (LX §2.2, máscara 00038000h). */
+/* Module type (LX §2.2, mask 00038000h). */
 #define LX_EXE 0x00000000u
 #define LX_DLL 0x00008000u
 
-/* Estado de un módulo abierto. Lo reserva quien llama; los campos son
- * internos (offsets absolutos dentro del búfer, ya validados). */
+/* State of an open module. The caller reserves it; the fields are internal
+ * (absolute offsets inside the buffer, already validated). */
 struct lx_module {
     const uint8_t *img;
     size_t len;
-    size_t hdr;            /* encabezado LX */
+    size_t hdr;            /* LX header */
     uint32_t flags;        /* MODULE FLAGS */
-    uint32_t npages;       /* MODULE # PAGES: entradas de la tabla de páginas */
+    uint32_t npages;       /* MODULE # PAGES: entries of the page table */
     uint32_t eip_obj, eip, esp_obj, esp;
     uint32_t shift;        /* PAGE OFFSET SHIFT */
     uint32_t nobjs;
     size_t obj_tbl;
     size_t page_tbl;
-    size_t data_pages;     /* relativo al archivo */
-    size_t iter_pages;     /* relativo al archivo; 0 si no hay */
-    size_t fixpage_tbl;    /* 0 si no hay fixups */
+    size_t data_pages;     /* relative to the file */
+    size_t iter_pages;     /* relative to the file; 0 if none */
+    size_t fixpage_tbl;    /* 0 if there are no fixups */
     size_t fixrec_tbl;
     uint32_t nimports;
     size_t impmod, impmod_end;
     size_t impproc, impproc_end;
-    size_t resname, resname_end;   /* 0 si no hay */
-    size_t nonres, nonres_end;     /* 0 si no hay */
-    size_t entry_tbl, entry_end;   /* 0 si no hay */
+    size_t resname, resname_end;   /* 0 if none */
+    size_t nonres, nonres_end;     /* 0 if none */
+    size_t entry_tbl, entry_end;   /* 0 if none */
 };
 
-/* Objeto (LX §2.4). first_page es el índice en la tabla de páginas. */
+/* Object (LX §2.4). first_page is the index in the page table. */
 struct lx_object {
     uint32_t vsize;
     uint32_t base;         /* RELOC BASE ADDR */
     uint32_t flags;
     uint32_t first_page;
-    uint32_t npages;       /* entradas en la tabla de páginas */
+    uint32_t npages;       /* entries in the page table */
 };
 
-/* Dirección relativa a un objeto. */
+/* Address relative to an object. */
 struct lx_ref {
     uint32_t obj;
     uint32_t off;
 };
 
-/* Entrada de la tabla de entradas (LX §2.8). */
+/* Entry of the entry table (LX §2.8). */
 #define LX_ENTRY_32 3u    /* 32-bit Entry */
 #define LX_ENTRY_FWD 4u   /* Forwarder Entry */
 #define LX_FWD_BY_ORDINAL 0x01u
 
 struct lx_entry {
-    uint32_t type;   /* LX_ENTRY_32 o LX_ENTRY_FWD */
-    uint32_t flags;  /* FLAGS de la entrada */
-    uint32_t obj;    /* LX_ENTRY_32: objeto; 0 = valor absoluto (LX §2.8.4) */
-    uint32_t off;    /* LX_ENTRY_32: offset o valor absoluto */
-    uint32_t mod;    /* LX_ENTRY_FWD: MOD ORD# (sin resolver) */
-    uint32_t value;  /* LX_ENTRY_FWD: ordinal u offset de nombre, según flags */
+    uint32_t type;   /* LX_ENTRY_32 or LX_ENTRY_FWD */
+    uint32_t flags;  /* FLAGS of the entry */
+    uint32_t obj;    /* LX_ENTRY_32: object; 0 = absolute value (LX §2.8.4) */
+    uint32_t off;    /* LX_ENTRY_32: offset or absolute value */
+    uint32_t mod;    /* LX_ENTRY_FWD: MOD ORD# (unresolved) */
+    uint32_t value;  /* LX_ENTRY_FWD: ordinal or name offset, per flags */
 };
 
 /*
- * Reubicación de un módulo: base real de cada objeto (bases[obj - 1], con al
- * menos lx_object_count elementos) y resolución de importaciones. resolve
- * recibe el índice del módulo importado (1..lx_import_count) y el nombre
- * (name no nulo, sin terminador) o el ordinal (name nulo); deja en *value la
- * dirección final o la constante absoluta de D-42 y devuelve 0, o un código
- * propio distinto de 0 si falla.
+ * Relocation of a module: real base of every object (bases[obj - 1], with at
+ * least lx_object_count elements) and import resolution. resolve receives
+ * the index of the imported module (1..lx_import_count) and the name (name
+ * not null, without terminator) or the ordinal (name null); it leaves in
+ * *value the final address or the absolute constant of D-42 and returns 0,
+ * or its own non-zero code on failure.
  */
 struct lx_reloc {
     const uint32_t *bases;
@@ -106,25 +106,25 @@ struct lx_reloc {
     void *arg;
 };
 
-/* Valida el módulo (LX §2.1 y §2.2) y deja m listo para las demás funciones. */
+/* Validates the module (LX §2.1 and §2.2) and leaves m ready for the other functions. */
 int lx_open(struct lx_module *m, const void *img, size_t len);
 
 uint32_t lx_kind(const struct lx_module *m);
 uint32_t lx_object_count(const struct lx_module *m);
 int lx_object(const struct lx_module *m, uint32_t obj, struct lx_object *o);
 
-/* EIP y ESP de la cabecera. En una DLL, eip->obj = 0 si no tiene rutina de
- * entrada y esp no aplica (obj = 0). */
+/* EIP and ESP of the header. In a DLL, eip->obj = 0 if it has no entry
+ * routine and esp does not apply (obj = 0). */
 int lx_start(const struct lx_module *m, struct lx_ref *eip, struct lx_ref *esp);
 
-/* Expande la página page (1..) del objeto obj en dst (LX §2.4, §2.5, §2.17). */
+/* Expands page page (1..) of object obj into dst (LX §2.4, §2.5, §2.17). */
 int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page,
             uint8_t dst[LX_PAGE_SIZE]);
 
-/* Aplica los fixups de la página sobre dst, que ya contiene la página
- * expandida (LX §2.11, §2.12). *resolve_err queda en 0, o en el código de
- * resolve si la función devuelve LX_E_RESOLVE. Ante un error, dst puede
- * quedar aplicado en parte. */
+/* Applies the fixups of the page on dst, which already holds the expanded
+ * page (LX §2.11, §2.12). *resolve_err stays 0, or holds the resolve code if
+ * the function returns LX_E_RESOLVE. On error, dst may be partially
+ * applied. */
 int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page,
               const struct lx_reloc *r, uint8_t dst[LX_PAGE_SIZE], int *resolve_err);
 
@@ -136,9 +136,9 @@ uint32_t lx_import_count(const struct lx_module *m);
 int lx_import_module(const struct lx_module *m, uint32_t idx,
                      const char **name, size_t *len);
 
-/* Nombre de procedimiento importado en el offset off de su tabla (LX §2.14),
- * sin el bit 7 de LEN; *overload informa ese bit, cuya información de tipos
- * no se interpreta. Para lxdump (S6a, decisión de implementación 10). */
+/* Imported procedure name at offset off of its table (LX §2.14), without
+ * bit 7 of LEN; *overload reports that bit, whose type information is not
+ * interpreted. For lxdump (S6a, implementation decision 10). */
 int lx_import_proc(const struct lx_module *m, uint32_t off, const char **name, size_t *len, int *overload);
 
 #endif

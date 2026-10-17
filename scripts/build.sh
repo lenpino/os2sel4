@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Compila seL4 y la root task para una configuración (Spec S1, R3). Antes
-# ejecuta stubgen (Spec S2, R8).
-# Uso: scripts/build.sh A|B [s3|s5|s7|s8] | B s4
-#   sin imagen  humo de S1; código generado en out/gen/; imágenes en out/<config>/
-#   s3          root task de S3 con los servidores de eco de test/s3/ (Spec S3,
-#               R9); código generado en out/gen-s3/; imágenes en out/<config>-s3/
-#   s7          consola real con los procesos de test/s7/ (Spec S7, R6); código
-#               generado en out/gen-s7/; imágenes en out/<config>-s7/
-#   s5          memoria y consola reales con la personalidad de test/s5/ (Spec
-#               S5, R6); código generado en out/gen-s5/; imágenes en
+# Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
+# stubgen first (Spec S2, R8).
+# Usage: scripts/build.sh A|B [s3|s5|s7|s8] | B s4
+#   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
+#   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
+#               generated code in out/gen-s3/; images in out/<config>-s3/
+#   s7          real console with the processes of test/s7/ (Spec S7, R6);
+#               generated code in out/gen-s7/; images in out/<config>-s7/
+#   s5          real memory and console with the personality of test/s5/ (Spec
+#               S5, R6); generated code in out/gen-s5/; images in
 #               out/<config>-s5/
-#   s8          memoria, objects y consola reales con la personalidad y el
-#               proceso nativo de test/s8/ (Spec S8, R8); código generado en
-#               out/gen-s8/; imágenes en out/<config>-s8/
-#   s4          además, el monitor VT-x con la personalidad de test/s4/ (Spec
-#               S4, R6); solo B; código generado en out/gen-s4/; imágenes en
+#   s8          real memory, objects and console with the personality and the
+#               native process of test/s8/ (Spec S8, R8); generated code in
+#               out/gen-s8/; images in out/<config>-s8/
+#   s4          also the VT-x monitor with the personality of test/s4/ (Spec
+#               S4, R6); B only; generated code in out/gen-s4/; images in
 #               out/B-s4/
-# Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
-# B incluye además os2sel4.iso.
+# Runs in the container; from macOS it re-runs itself there automatically.
+# B also includes os2sel4.iso.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -43,26 +43,26 @@ OUT_DIR="$ROOT/out/$CONFIG$SUFFIX"
 rm -rf "$BUILD_DIR" "$OUT_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
-# Código generado desde idl/ y api/ (S2, R8), antes de compilar. La imagen S3
-# agrega la IDL de los servicios de eco y usa test/s3/servers.toml (S3, R9).
+# Code generated from idl/ and api/ (S2, R8), before building. The S3 image
+# adds the IDL of the echo services and uses test/s3/servers.toml (S3, R9).
 "$ROOT/scripts/stubgen.sh"
 if [ "$IMAGE" = s3 ]; then
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s3/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s3/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s7 ]; then
-    # La imagen S7 usa los ecos de memoria y OS/2 de S3 (S7, R5).
+    # The S7 image uses the S3 memory and OS/2 echoes (S7, R5).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s3/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s7/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s5 ]; then
-    # La imagen S5 usa la IDL de producción con test/s5/servers.toml (S5, R6).
+    # The S5 image uses the production IDL with test/s5/servers.toml (S5, R6).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s5/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s8 ]; then
-    # La imagen S8 usa la IDL de producción con test/s8/servers.toml (S8, R8).
+    # The S8 image uses the production IDL with test/s8/servers.toml (S8, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s8/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s4 ]; then
-    # La imagen S4 usa la IDL de producción con test/s4/servers.toml (S4, R6).
+    # The S4 image uses the production IDL with test/s4/servers.toml (S4, R6).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s4/servers.toml" --out "$GEN"
 fi
@@ -75,17 +75,17 @@ cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \
     -C "$ROOT/configs/$CONFIG.cmake"
 ninja -C "$BUILD_DIR"
 
-# Imágenes multiboot (kernel ELF32 y root task) y ELF con símbolos para gdb.
+# Multiboot images (ELF32 kernel and root task) and ELF with symbols for gdb.
 cp "$BUILD_DIR/images/kernel-x86_64-pc99" "$OUT_DIR/kernel.elf32"
 cp "$BUILD_DIR/images/roottask-image-x86_64-pc99" "$OUT_DIR/roottask.elf"
 cp "$BUILD_DIR/kernel/kernel.elf" "$OUT_DIR/kernel.elf"
 
-# B arranca en Fusion con firmware BIOS: ISO con GRUB que carga las mismas
-# imágenes por multiboot. El kernel ELF32 de B deja un hueco entre .boot.bss y
-# .text; sin --quirk-modules-after-kernel GRUB pone ahí la root task y seL4
-# falla con «mods_end_paddr > boot_state.ki_p_reg.end». SOURCE_DATE_EPOCH fija
-# las fechas del ISO en la del último commit, para que dos builds del mismo
-# commit den el mismo archivo.
+# B boots in Fusion with BIOS firmware: an ISO with GRUB that loads the same
+# images through multiboot. The ELF32 kernel of B leaves a hole between
+# .boot.bss and .text; without --quirk-modules-after-kernel GRUB puts the root
+# task there and seL4 fails with «mods_end_paddr > boot_state.ki_p_reg.end».
+# SOURCE_DATE_EPOCH pins the ISO dates to the last commit, so two builds of
+# the same commit give the same file.
 if [ "$CONFIG" = B ]; then
     ISO_ROOT="$BUILD_DIR/iso"
     mkdir -p "$ISO_ROOT/boot/grub"
@@ -100,9 +100,9 @@ menuentry "os2sel4 B" {
 GRUB
     SOURCE_DATE_EPOCH=$(git -c safe.directory="$ROOT" -C "$ROOT" log -1 --format=%ct)
     export SOURCE_DATE_EPOCH
-    # Por sí solo, SOURCE_DATE_EPOCH no fija las fechas que xorriso recibe de
-    # grub-mkrescue: se pasan explícitas las de los archivos, las del volumen
-    # y el UUID (que se deriva de una fecha).
+    # SOURCE_DATE_EPOCH alone does not pin the dates xorriso receives from
+    # grub-mkrescue: the file dates, the volume dates and the UUID (derived
+    # from a date) are passed explicitly.
     ISO_UUID=$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y%m%d%H%M%S00)
     grub-mkrescue -d /usr/lib/grub/i386-pc -o "$OUT_DIR/os2sel4.iso" "$ISO_ROOT" -- \
         -volume_date all_file_dates "=$SOURCE_DATE_EPOCH" \

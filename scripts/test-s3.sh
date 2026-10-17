@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# Prueba de integración de la imagen S3 (Spec S3, R9).
+# Integration test of the S3 image (Spec S3, R9).
 #
-# Uso: scripts/test-s3.sh A [--tcg] | B
-#   A        macOS, QEMU de Homebrew (QEMU_X86) con -accel hvf; límite de 60 s.
-#   A --tcg  en el contenedor, sin aceleración; límite de 120 s. Desde macOS
-#            se reejecuta allí automáticamente.
-#   B        macOS, VMware Fusion con el mecanismo de S1 (registro serie);
-#            límite de 120 s.
+# Usage: scripts/test-s3.sh A [--tcg] | B
+#   A        macOS, Homebrew QEMU (QEMU_X86) with -accel hvf; 60 s limit.
+#   A --tcg  in the container, without acceleration; 120 s limit. From macOS
+#            it re-runs itself there automatically.
+#   B        macOS, VMware Fusion with the S1 mechanism (serial log); 120 s
+#            limit.
 #
-# Requiere la imagen de scripts/build.sh <config> s3. Termina con código 0 si
-# serial.log (COM2) contiene, en este orden: «S3 servidor memory listo»,
-# «S3 servidor objects listo» (desde la Spec S8),
-# «S3 permiso OK», «S3 servidor console listo», «S3 servidor os2 listo» y
-# «S3 OK <config>», y com1.log (COM1) contiene «S3 COM1 OK» (Spec S7, R7).
+# Requires the image of scripts/build.sh <config> s3. Exits with code 0 if
+# serial.log (COM2) contains, in this order: «S3 servidor memory listo»,
+# «S3 servidor objects listo» (since Spec S8),
+# «S3 permiso OK», «S3 servidor console listo», «S3 servidor os2 listo» and
+# «S3 OK <config>», and com1.log (COM1) contains «S3 COM1 OK» (Spec S7, R7).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -35,9 +35,9 @@ ESPERADO=(
     "S3 OK $CONFIG"
 )
 
-# Verdadero si serial.log contiene las líneas esperadas en orden y com1.log
-# contiene «S3 COM1 OK». En com1.log se busca como subcadena: en A, SeaBIOS
-# deja en COM1 «Booting from ROM..» sin salto de línea.
+# True if serial.log contains the expected lines in order and com1.log
+# contains «S3 COM1 OK». In com1.log it is searched as a substring: in A,
+# SeaBIOS leaves «Booting from ROM..» in COM1 without a newline.
 en_orden() {
     local log=$1 com1=$2 previa=0 linea n
     for linea in "${ESPERADO[@]}"; do
@@ -48,7 +48,7 @@ en_orden() {
     grep -aqF "S3 COM1 OK" "$com1"
 }
 
-# Línea de fallo que termina la prueba antes del límite.
+# Failure line that ends the test before the limit.
 fallo() {
     tr -d '\r' < "$1" | grep -aE -m1 '^S3 (FALLA|FALLO SERVIDOR|arranque detenido)' || true
 }
@@ -110,7 +110,7 @@ if [ "$CONFIG" = A ]; then
     exit $?
 fi
 
-# B: VMware Fusion, como scripts/run-fusion.sh.
+# B: VMware Fusion, like scripts/run-fusion.sh.
 in_container && die "la configuración B corre en macOS"
 VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
 [ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"

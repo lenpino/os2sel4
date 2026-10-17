@@ -1,13 +1,13 @@
 /*
- * GDT de cada hilo (Spec S4; D-15, D-17, D-88). Ver gdt.h.
+ * Per-thread GDT (Spec S4; D-15, D-17, D-88). See gdt.h.
  */
 
 #include "gdt.h"
 
-/* Byte de acceso: P = 1, DPL = 3, S = 1 y el tipo con el bit accessed (D-15). */
-#define ACCESO_CODIGO 0xFBu   /* código, lectura, accedido */
-#define ACCESO_DATOS 0xF3u    /* datos, escritura, accedido */
-/* Bits altos: G (granularidad de 4 KB) y D/B (32 bits). */
+/* Access byte: P = 1, DPL = 3, S = 1 and the type with the accessed bit (D-15). */
+#define ACCESO_CODIGO 0xFBu   /* code, read, accessed */
+#define ACCESO_DATOS 0xF3u    /* data, write, accessed */
+/* High bits: G (4 KB granularity) and D/B (32 bits). */
 #define FLAGS_PLANO 0xCu
 #define FLAGS_BYTE 0x4u
 

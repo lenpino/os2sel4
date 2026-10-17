@@ -1,5 +1,5 @@
-"""Prueba de R3: wdump del DOSCALLS.DLL de prueba lista exactamente los 10
-ordinales remotos de DOSCALLS. La DLL la enlaza scripts/stubgen.sh."""
+"""Test of R3: wdump of the test DOSCALLS.DLL lists exactly the 10 remote
+DOSCALLS ordinals. scripts/stubgen.sh links the DLL."""
 
 import re
 import subprocess

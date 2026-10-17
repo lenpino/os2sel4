@@ -1,6 +1,6 @@
-# Memoria OS/2 en la fachada (Spec S8; D-80, D-81, D-131): arenas, regla de
-# 64 KB y PAG_* con lib/os2mem/. Responde APIRET (Control Program API,
-# pp. 163-166); errors declara los que puede devolver hoy (decisión 19).
+# OS/2 memory in the facade (Spec S8; D-80, D-81, D-131): arenas, 64 KB rule and
+# PAG_* with lib/os2mem/. Replies with APIRETs (Control Program API, pp.
+# 163-166); errors declares the ones it can return today (decision 19).
 
 [service]
 name = "os2mem"

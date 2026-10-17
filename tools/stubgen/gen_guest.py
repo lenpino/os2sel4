@@ -1,15 +1,15 @@
-"""Generación del código del invitado (Spec S2, R3; D-22, D-43).
+"""Generation of the guest code (Spec S2, R3; D-22, D-43).
 
-Produce, por DLL, los stubs de las APIs remotas en sintaxis de Open Watcom
-(`guest/<dll>_stubs.asm`) y las directivas EXPORT de wlink por ordinal
-(`guest/<dll>_exports.lnk`), para las APIs remotas y locales.
+Produces, per DLL, the stubs of the remote APIs in Open Watcom syntax
+(`guest/<dll>_stubs.asm`) and the wlink EXPORT directives by ordinal
+(`guest/<dll>_exports.lnk`), for the remote and local APIs.
 """
 
 CABECERA = "Generado por stubgen a partir de api/. No editar."
 
 
 def stubs(dll):
-    """Stub `_System` de cada API remota: EDX = argumentos, EAX = (dll << 16) | ordinal."""
+    """`_System` stub of every remote API: EDX = arguments, EAX = (dll << 16) | ordinal."""
     lineas = [
         f"; {CABECERA}",
         f"; Stubs de {dll.nombre} (Spec S2, R3). Convención _System: el llamador",
@@ -40,7 +40,7 @@ def stubs(dll):
 
 
 def exports(dll):
-    """EXPORT por ordinal: la remota apunta a su stub; la local, a su `impl`."""
+    """EXPORT by ordinal: the remote one points to its stub; the local one, to its `impl`."""
     lineas = [f"# {CABECERA}", f"# Exportaciones de {dll.nombre} por ordinal (Spec S2, R3)."]
     for e in dll.exports:
         if e.clase == "remote":

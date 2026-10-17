@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Ejecuta stubgen y enlaza el DOSCALLS.DLL de prueba (Spec S2, R3 y R8).
-# Uso: scripts/stubgen.sh
-# Corre en el contenedor; desde macOS se reejecuta allí automáticamente.
-#   out/gen/            código generado (idl/ y api/)
-#   out/test-dll/       DOSCALLS.DLL de prueba: solo los stubs; no se usa fuera
-#                       de las pruebas (R3)
+# Runs stubgen and links the test DOSCALLS.DLL (Spec S2, R3 and R8).
+# Usage: scripts/stubgen.sh
+# Runs in the container; from macOS it re-runs itself there automatically.
+#   out/gen/            generated code (idl/ and api/)
+#   out/test-dll/       test DOSCALLS.DLL: only the stubs; not used outside
+#                       the tests (R3)
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -19,8 +19,8 @@ python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
 rm -rf "$DLL_DIR"
 mkdir -p "$DLL_DIR"
 wasm -q -fo="$DLL_DIR/doscalls_stubs.o" "$GEN/guest/doscalls_stubs.asm"
-# Base propia y fixups internos conservados, sin el indicador 10h (Spec S6a,
-# R5; D-70): la base se documenta en guest/doscalls/README.md.
+# Own base and internal fixups kept, without flag 10h (Spec S6a, R5; D-70):
+# the base is documented in guest/doscalls/README.md.
 DOSCALLS_BASE=${DOSCALLS_BASE:-0x1C000000}
 cat > "$DLL_DIR/doscalls.lnk" <<LNK
 system os2v2_dll

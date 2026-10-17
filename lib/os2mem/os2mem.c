@@ -1,13 +1,13 @@
 /*
- * DosAllocMem y DosFreeMem en la fachada OS/2 (Spec S8, R4; D-80, D-81,
- * D-131). Ver os2mem.h.
+ * DosAllocMem and DosFreeMem in the OS/2 facade (Spec S8, R4; D-80, D-81,
+ * D-131). See os2mem.h.
  */
 
 #include "flags.h"
 #include "gen_errors.h"
 #include "os2mem.h"
 
-/* OS2MEM_INTERNO no coincide con ningún APIRET que pueda devolver la fachada. */
+/* OS2MEM_INTERNO does not match any APIRET the facade may return. */
 _Static_assert(OS2MEM_INTERNO != 0 && OS2MEM_INTERNO != ERROR_NOT_ENOUGH_MEMORY &&
                    OS2MEM_INTERNO != ERROR_INVALID_PARAMETER && OS2MEM_INTERNO != ERROR_INVALID_ADDRESS,
                "OS2MEM_INTERNO choca con un APIRET");
@@ -17,7 +17,7 @@ uint32_t os2mem_prot(uint32_t flags)
     return OS2MEM_PROT_R | OS2MEM_PROT_X | ((flags & PAG_WRITE) ? OS2MEM_PROT_W : 0);
 }
 
-/* APIRET de un estado de vmctl: falta de memoria o de cuota es 8; otro, interno. */
+/* APIRET of a vmctl status: lack of memory or quota is 8; anything else, internal. */
 static uint32_t apiret(enum os_status st)
 {
     switch (st) {
@@ -31,7 +31,7 @@ static uint32_t apiret(enum os_status st)
     }
 }
 
-/* Reserva y compromete en vmctl la reserva i de la arena; si falla, la quita. */
+/* Reserves and commits in vmctl the reservation i of the arena; on failure, removes it. */
 static uint32_t materializar(struct arena *a, const struct os2mem_vm *vm, int i)
 {
     const struct arena_reserva r = a->r[i];

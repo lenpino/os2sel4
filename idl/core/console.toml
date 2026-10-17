@@ -1,16 +1,15 @@
-# Servicio de consola (Spec S7, R1; enmienda S8; D-62 a D-64, D-125). Para
-# servidores y procesos nativos: un hilo OS/2 tiene endpoint a la consola para
-# io, pero console le responde ACCESS_DENIED (decisión 42 de S8). Sin
-# semántica OS/2.
+# Console service (Spec S7, R1; amendment S8; D-62 to D-64, D-125). For servers
+# and native processes: an OS/2 thread has an endpoint to the console for io,
+# but console answers it ACCESS_DENIED (S8 decision 42). No OS/2 semantics.
 
 [service]
 name = "console"
 id = 6
 server = "console"
 
-# Escribe buf en COM1 sin traducir bytes; written = bytes enviados (D-63). max
-# coincide con gen_max_bytes(); sin fragment (D-62). IO_ERROR si el UART falla
-# a mitad (decisión 7 de S7; decisión 22 de S8).
+# Writes buf to COM1 without translating bytes; written = bytes sent (D-63). max
+# matches gen_max_bytes(); no fragment (D-62). IO_ERROR if the UART fails
+# midway (S7 decision 7; S8 decision 22).
 [[op]]
 name = "write"
 id = 1
@@ -23,8 +22,8 @@ out = [
   { name = "written", type = "u32" },
 ]
 
-# Propiedades neutras del dispositivo: bit 0 = caracteres, bit 1 = salida,
-# bit 2 = entrada; los demás, reservados en 0 (D-60).
+# Neutral device properties: bit 0 = characters, bit 1 = output, bit 2 =
+# input; the rest are reserved as 0 (D-60).
 [[op]]
 name = "query"
 id = 2
@@ -34,9 +33,9 @@ out = [
   { name = "flags", type = "u32" },
 ]
 
-# id 3: reservado para la lectura (D-64); no se declara.
+# id 3: reserved for reading (D-64); not declared.
 
-# Referencias registradas por objref, para las pruebas de fugas.
+# References registered through objref, for the leak tests.
 [[op]]
 name = "stats"
 id = 4

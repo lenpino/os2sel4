@@ -1,7 +1,7 @@
 /*
- * Pruebas en el host de servers/memory/reservas.c (Spec S8, R4; D-131):
- * dirección exacta, primer hueco con alineación, rangos por backend,
- * solapes, tabla llena, liberación y contención.
+ * Host tests of servers/memory/reservas.c (Spec S8, R4; D-131): exact
+ * address, first hole with alignment, ranges per backend, overlaps, full
+ * table, release and containment.
  */
 
 #include "prueba.h"
@@ -24,12 +24,12 @@ static void exacta(void)
     reservas_init(&rs, NAT_INI, NAT_FIN);
     CHECK_EQ(reservas_reservar(&rs, NAT_INI, 0x3000, 0x1000, 1, &b), OS_OK);
     CHECK_EQ(b, NAT_INI);
-    /* Ocupado, aunque solo se solape una página. */
+    /* Occupied, even if only one page overlaps. */
     CHECK_EQ(reservas_reservar(&rs, NAT_INI + 0x2000, 0x1000, 0x1000, 1, &b), OS_ALREADY_EXISTS);
-    /* Contigua: libre. */
+    /* Contiguous: free. */
     CHECK_EQ(reservas_reservar(&rs, NAT_INI + 0x3000, 0x1, 0x1000, 1, &b), OS_OK);
-    CHECK_EQ(rs.r[1].size, 0x1000);   /* redondeo a página */
-    /* No alineada a align. */
+    CHECK_EQ(rs.r[1].size, 0x1000);   /* rounded to a page */
+    /* Not aligned to align. */
     CHECK_EQ(reservas_reservar(&rs, NAT_INI + 0x4000, 0x1000, 0x10000, 1, &b), OS_INVALID_ARGUMENT);
 }
 
@@ -42,20 +42,20 @@ static void rangos(void)
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN, 0x1000, 0x1000, 1, &b), OS_INVALID_ADDRESS);
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN - 0x1000, 0x2000, 0x1000, 1, &b), OS_INVALID_ADDRESS);
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN - 0x1000, 0x1000, 0x1000, 1, &b), OS_OK);
-    /* Sin EXACT, una cota menor que el inicio se eleva a él (decisión 35). */
+    /* Without EXACT, a bound lower than the start is raised to it (decision 35). */
     reservas_init(&rs, NAT_INI, NAT_FIN);
     CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x10000, 0, &b), OS_OK);
     CHECK_EQ(b, NAT_INI);
     CHECK_EQ(reservas_reservar(&rs, 0x10000, 0x1000, 0x10000, 0, &b), OS_OK);
     CHECK_EQ(b, NAT_INI + 0x10000);
-    /* Solo una cota desde el final da INVALID_ADDRESS. */
+    /* Only a bound from the end gives INVALID_ADDRESS. */
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN, 0x1000, 0x1000, 0, &b), OS_INVALID_ADDRESS);
     CHECK_EQ(reservas_reservar(&rs, ~0ull, 0x1000, 0x1000, 0, &b), OS_INVALID_ADDRESS);
     reservas_init(&rs, INV_INI, INV_FIN);
-    CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x1000, 1, &b), OS_INVALID_ADDRESS);   /* exacta: no se eleva */
+    CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x1000, 1, &b), OS_INVALID_ADDRESS);   /* exact: not raised */
     CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x1000, 0, &b), OS_OK);
     CHECK_EQ(b, INV_INI);
-    CHECK_EQ(reservas_reservar(&rs, 0xF0002000ull, 0x2000, 0x1000, 1, &b), OS_OK);   /* GDT del hilo 1 */
+    CHECK_EQ(reservas_reservar(&rs, 0xF0002000ull, 0x2000, 0x1000, 1, &b), OS_OK);   /* GDT of thread 1 */
     CHECK_EQ(reservas_reservar(&rs, 0xFFFFF000ull, 0x1000, 0x1000, 1, &b), OS_OK);
 }
 
@@ -78,16 +78,16 @@ static void primer_hueco(void)
     reservas_init(&rs, INV_INI, INV_FIN);
     CHECK_EQ(reservas_reservar(&rs, 0x10000, 0x11000, 0x10000, 0, &b), OS_OK);
     CHECK_EQ(b, 0x10000);
-    /* Desde la misma cota: después de la anterior, alineada a 64 KB. */
+    /* From the same bound: after the previous one, aligned to 64 KB. */
     CHECK_EQ(reservas_reservar(&rs, 0x10000, 0x1000, 0x10000, 0, &b), OS_OK);
     CHECK_EQ(b, 0x30000);
-    /* Un hueco anterior que alcanza se usa. */
+    /* An earlier hole that fits is used. */
     CHECK_EQ(reservas_reservar(&rs, 0x1000, 0x1000, 0x1000, 0, &b), OS_OK);
     CHECK_EQ(b, 0x1000);
-    /* La cota manda: nada por debajo de 0x40000. */
+    /* The bound rules: nothing below 0x40000. */
     CHECK_EQ(reservas_reservar(&rs, 0x40001, 0x1000, 0x1000, 0, &b), OS_OK);
     CHECK_EQ(b, 0x41000);
-    /* Sin hueco. */
+    /* No hole. */
     CHECK_EQ(reservas_reservar(&rs, 0xFFFFF000ull, 0x2000, 0x1000, 0, &b), OS_NO_MEMORY);
 }
 
@@ -111,7 +111,7 @@ static void buscar_contener_quitar(void)
     reservas_init(&rs, NAT_INI, NAT_FIN);
     CHECK_EQ(reservas_reservar(&rs, NAT_INI + 0x10000, 0x3000, 0x1000, 1, &b), OS_OK);
     CHECK_EQ(reservas_reservar(&rs, NAT_INI, 0x1000, 0x1000, 1, &b), OS_OK);
-    CHECK_EQ(rs.r[0].base, NAT_INI);   /* orden por base */
+    CHECK_EQ(rs.r[0].base, NAT_INI);   /* sorted by base */
     i = reservas_buscar(&rs, NAT_INI + 0x10000);
     CHECK_EQ(i, 1);
     CHECK_EQ(reservas_buscar(&rs, NAT_INI + 0x11000), -1);

@@ -1,16 +1,16 @@
-# Servicio de objetos (Spec S8; D-111, D-113, D-122 a D-124). Tabla de handles
-# por proceso; handle = índice (bits 0-31) y generación (bits 32-63). Derechos
-# neutros: bit 0 READ, bit 1 WRITE, bit 2 SEEK, bit 3 QUERY; los demás en 0.
-# INTERNAL: el dueño no respondió bien a objref (decisión 45 de S8).
+# Object service (Spec S8; D-111, D-113, D-122 to D-124). Per-process handle
+# table; handle = index (bits 0-31) and generation (bits 32-63). Neutral
+# rights: bit 0 READ, bit 1 WRITE, bit 2 SEEK, bit 3 QUERY; the rest are 0.
+# INTERNAL: the owner did not answer objref properly (S8 decision 45).
 
 [service]
 name = "objects"
 id = 8
 server = "objects"
 
-# Solo la personalidad. index = 0xFFFFFFFF: el menor libre. Llama a
-# objref.add en owner y publica la entrada si el dueño acepta; devuelve
-# también los estados de objref.add.
+# Personality only. index = 0xFFFFFFFF: the lowest free one. Calls objref.add
+# on owner and publishes the entry if the owner accepts; it also returns the
+# statuses of objref.add.
 [[op]]
 name = "install"
 id = 1
@@ -27,7 +27,7 @@ out = [
   { name = "h", type = "handle" },
 ]
 
-# Entrada del proceso que llama (badge).
+# Entry of the calling process (badge).
 [[op]]
 name = "query"
 id = 2
@@ -42,8 +42,8 @@ out = [
   { name = "rights", type = "u32" },
 ]
 
-# Del proceso que llama (badge): objref.drop en el dueño y libera la entrada.
-# Tras OK, el cliente borra el índice de su caché (D-123).
+# Of the calling process (badge): objref.drop on the owner, then frees the entry.
+# After OK, the client drops the index from its cache (D-123).
 [[op]]
 name = "close"
 id = 3
@@ -54,7 +54,7 @@ in = [
   { name = "h", type = "handle" },
 ]
 
-# Solo la personalidad: objref.drop_all en cada dueño y borra la tabla (D-133).
+# Personality only: objref.drop_all on every owner, then deletes the table (D-133).
 [[op]]
 name = "proc_exit"
 id = 4
@@ -64,7 +64,7 @@ in = [
   { name = "proc", type = "procid" },
 ]
 
-# Contadores para las pruebas de fugas; solo la personalidad.
+# Counters for the leak tests; personality only.
 [[op]]
 name = "stats"
 id = 5

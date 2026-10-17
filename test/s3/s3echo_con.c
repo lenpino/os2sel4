@@ -1,8 +1,8 @@
 /*
- * Servidor de eco de consola (Spec S3, R8): escribe en COM1 con su cap de
- * puertos E/S, comprueba que task.create le está negado y atiende ping.
- * Desde S7 el kernel ya no inicializa COM1 (D-61): el eco lo programa con la
- * secuencia de D-65 antes de escribir.
+ * Console echo server (Spec S3, R8): writes to COM1 with its I/O port cap,
+ * checks that task.create is denied to it and serves ping. Since S7 the
+ * kernel no longer initializes COM1 (D-61): the echo programs it with the
+ * D-65 sequence before writing.
  */
 
 #include <sel4/sel4.h>

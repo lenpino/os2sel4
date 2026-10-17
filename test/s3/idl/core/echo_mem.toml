@@ -1,14 +1,14 @@
-# Servicio de eco del servidor de memoria (Spec S3, "Servidores de eco";
-# enmienda S8: core/, con errors y bytes de 64 bits en pool).
-# La salida de ping se llama echo porque la IDL no admite nombres repetidos
-# entre in y out.
+# Echo service of the memory server (Spec S3, "Servidores de eco"; amendment
+# S8: core/, with errors and 64-bit bytes in pool).
+# The output of ping is called echo because the IDL does not allow repeated
+# names between in and out.
 
 [service]
 name = "echo_mem"
 id = 250
 server = "memory"
 
-# Devuelve x y el llamador según el badge; registra su kind por (pid, tid).
+# Returns x and the caller per the badge; records its kind by (pid, tid).
 [[op]]
 name = "ping"
 id = 1
@@ -24,7 +24,7 @@ out = [
   { name = "tid",  type = "u32" },
 ]
 
-# Pool de Untyped recibido según la página de arranque.
+# Untyped pool received through the boot page.
 [[op]]
 name = "pool"
 id = 2
@@ -35,7 +35,7 @@ out = [
   { name = "bytes", type = "size" },
 ]
 
-# Último kind registrado por ping para (pid, tid); 0 si no hubo ping.
+# Last kind recorded by ping for (pid, tid); 0 if there was no ping.
 [[op]]
 name = "seen"
 id = 3
@@ -49,8 +49,8 @@ out = [
   { name = "kind", type = "u32" },
 ]
 
-# 1 si la ranura de la EPT o de la VSpace del proceso tiene una cap; pid es el
-# índice del procid. INVALID_ARGUMENT con un pid fuera de rango.
+# 1 if the EPT or VSpace slot of the process holds a cap; pid is the index of
+# the procid. INVALID_ARGUMENT for a pid out of range.
 [[op]]
 name = "task_caps"
 id = 4

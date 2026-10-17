@@ -1,15 +1,15 @@
 /*
- * lxdump (Spec S6a, R6; D-74): volcado normalizado de un módulo LX hecho
- * solo con la interfaz de lib/lx. Herramienta de host; la salida de
- * hello.exe está versionada en test/fixtures/hello.lxdump.txt.
+ * lxdump (Spec S6a, R6; D-74): normalized dump of an LX module made only with
+ * the lib/lx interface. Host tool; the output for hello.exe is versioned in
+ * test/fixtures/hello.lxdump.txt.
  *
- * Secciones, en este orden: módulo, EIP y ESP, objetos (con su tramo de la
- * tabla de páginas), módulos importados, páginas expandidas (FNV-1a de 32
- * bits de los 4096 bytes, sin fixups), importaciones usadas por los fixups
- * (MÓDULO.ordinal o MÓDULO.nombre, sin repetir y en orden), procedimientos
- * importados (con el bit 7 de LEN aparte) y entradas.
+ * Sections, in this order: module, EIP and ESP, objects (with their slice of
+ * the page table), imported modules, expanded pages (32-bit FNV-1a of the
+ * 4096 bytes, without fixups), imports used by the fixups (MODULE.ordinal or
+ * MODULE.name, without repetition and in order), imported procedures (with
+ * bit 7 of LEN apart) and entries.
  *
- * Uso: lxdump ARCHIVO
+ * Usage: lxdump FILE
  */
 
 #include <stdint.h>
@@ -33,10 +33,10 @@ static const char *error(int e)
     return e >= 0 && e < (int)(sizeof errores / sizeof errores[0]) ? errores[e] : "?";
 }
 
-/* Importación registrada por la función de resolución. */
+/* Import recorded by the resolution function. */
 struct importacion {
     uint32_t mod;
-    uint32_t ordinal;   /* 0 si es por nombre */
+    uint32_t ordinal;   /* 0 if by name */
     char nombre[256];
     size_t largo;
 };
@@ -72,7 +72,7 @@ static int comparar(const void *a, const void *b)
     if (x->mod != y->mod)
         return x->mod < y->mod ? -1 : 1;
     if ((x->ordinal == 0) != (y->ordinal == 0))
-        return x->ordinal == 0 ? 1 : -1;  /* ordinales antes que nombres */
+        return x->ordinal == 0 ? 1 : -1;  /* ordinals before names */
     if (x->ordinal != y->ordinal)
         return x->ordinal < y->ordinal ? -1 : 1;
     if (x->largo != y->largo)
@@ -171,7 +171,7 @@ int main(int argc, char **argv)
         printf("\n");
     }
 
-    /* Páginas expandidas y fixups con las bases de enlace. */
+    /* Expanded pages and fixups with the link bases. */
     for (obj = 1; obj <= nobjs; obj++) {
         struct lx_reloc r = { bases, registrar, NULL };
 
@@ -203,7 +203,7 @@ int main(int argc, char **argv)
         }
     }
 
-    /* Procedimientos importados: la primera entrada es nula (LX §2.14). */
+    /* Imported procedures: the first entry is null (LX §2.14). */
     for (off = 0; lx_import_proc(&m, off, &n, &l, &sobrecarga) == LX_OK; off += 1 + (uint32_t)l) {
         if (l == 0)
             continue;

@@ -1,5 +1,5 @@
-# Mapa de ejemplo para las pruebas en el host (Spec S2, R6; enmienda S8). No
-# es parte de api/ ni describe una DLL de OS/2: los valores son inventados.
+# Example map for the host tests (Spec S2, R6; amendment S8). It is not part
+# of api/ and does not describe an OS/2 DLL: the values are made up.
 
 [dll]
 name = "EJEMPLO"
@@ -12,7 +12,7 @@ kind = "const"
 value = 0x12345678
 source = "prueba en el host; valor inventado"
 
-# Remota con on_bad_pointer = "exception", para probar ese camino (D-51).
+# Remote with on_bad_pointer = "exception", to exercise that path (D-51).
 [[export]]
 ordinal = 2
 name = "EjemploExcepcion"
@@ -26,8 +26,8 @@ params = [
   { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", bits = { tabla = [], source = "prueba: sin bits conocidos" } },
 ]
 
-# io.write: enrutada, fragmentada y con suma de 64 bits reducida a 32; una
-# suma fuera de rango contradice el contrato de io.write: INTERNAL.
+# io.write: routed, fragmented and with a 64-bit sum narrowed to 32; a sum out
+# of range breaks the io.write contract: INTERNAL.
 [[export]]
 ordinal = 10
 name = "EjWrite"
@@ -42,7 +42,7 @@ params = [
   { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "INTERNAL" },
 ]
 
-# io.seek: i32 con signo a offset, tabla de valores y traducción propia.
+# io.seek: signed i32 to offset, value table and its own translation.
 [[export]]
 ordinal = 11
 name = "EjSeek"
@@ -58,7 +58,7 @@ params = [
   { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "pos", range_error = "ERROR_INVALID_PARAMETER" },
 ]
 
-# io.flush con valor especial: 0xFFFF va a os2proc.flush_all (D-129).
+# io.flush with a special value: 0xFFFF goes to os2proc.flush_all (D-129).
 [[export]]
 ordinal = 12
 name = "EjFlush"
@@ -71,7 +71,7 @@ params = [
   { name = "hFile", type = "u32", to = "h" },
 ]
 
-# objects.close: handle completado con la caché e invalidates.
+# objects.close: handle completed from the cache, and invalidates.
 [[export]]
 ordinal = 13
 name = "EjClose"
@@ -83,8 +83,8 @@ params = [
   { name = "hFile", type = "u32", to = "h" },
 ]
 
-# io.query con tablas de salida de valores (class fuera de la tabla:
-# INTERNAL) y de bits.
+# io.query with output value tables (class outside the table: INTERNAL) and
+# bit tables.
 [[export]]
 ordinal = 14
 name = "EjQueryType"
@@ -98,7 +98,7 @@ params = [
   { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", bits = { tabla = [[0, 1], [15, 2]], source = "prueba" } },
 ]
 
-# Operación de os2/: el APIRET pasa sin traducción.
+# os2/ operation: the APIRET passes through untranslated.
 [[export]]
 ordinal = 15
 name = "EjAlloc"
@@ -112,8 +112,8 @@ params = [
   { name = "flag", type = "u32", to = "flags" },
 ]
 
-# almacen.reserve: extensión con ceros, tabla de bits de entrada, reducción
-# con range_error y un estado sin traducción por omisión.
+# almacen.reserve: zero extension, input bit table, narrowing with range_error
+# and a status without a default translation.
 [[export]]
 ordinal = 16
 name = "EjReserve"
@@ -129,7 +129,7 @@ params = [
   { name = "flag", type = "u32", to = "prot", bits = { tabla = [[0, 0], [1, 1], [2, 2]], else = "ERROR_INVALID_PARAMETER", source = "prueba" } },
 ]
 
-# addr → vaddr con extensión con ceros, sin validar el puntero.
+# addr → vaddr with zero extension, without validating the pointer.
 [[export]]
 ordinal = 17
 name = "EjRelease"
@@ -141,7 +141,7 @@ params = [
   { name = "pb", type = "addr", to = "addr" },
 ]
 
-# Sin respuesta (gen_send).
+# No reply (gen_send).
 [[export]]
 ordinal = 18
 name = "EjExit"
@@ -154,7 +154,7 @@ params = [
   { name = "result", type = "u32", to = "result" },
 ]
 
-# Salida bytes de una operación de os2/.
+# Bytes output of an os2/ operation.
 [[export]]
 ordinal = 19
 name = "EjQueryCp"

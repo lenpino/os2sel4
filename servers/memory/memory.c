@@ -1,15 +1,15 @@
 /*
- * Servidor de memoria (Spec S5, R4; enmienda S8, R4; D-54, D-75, D-77, D-81
- * a D-86, D-131, D-132). Dueño de todos los frames de los espacios: atiende
- * vmctl (la personalidad, sobre el espacio de un proceso) y vm (un proceso
- * nativo, sobre su propio espacio). Sin política de ninguna personalidad: la
- * reserva acepta una dirección exacta o una cota, una alineación y derechos
- * neutros. Un solo hilo y un mensaje a la vez.
+ * Memory server (Spec S5, R4; amendment S8, R4; D-54, D-75, D-77, D-81 to
+ * D-86, D-131, D-132). Owner of all the frames of the spaces: it serves vmctl
+ * (the personality, on the space of a process) and vm (a native process, on
+ * its own space). No policy of any personality: the reservation accepts an
+ * exact address or a lower bound, an alignment and neutral rights. A single
+ * thread and one message at a time.
  *
- * Módulos: reservas.c (rangos de cada espacio), objetos.c (pool, ranuras y
- * listas libres) y mapeo.c (EPT, ventana host, VSpace nativo, ventana de
- * carga y mapa de páginas de D-86).
- * Los errores inesperados de seL4 se registran en COM2 con «memoria: ».
+ * Modules: reservas.c (ranges of every space), objetos.c (pool, slots and
+ * free lists) and mapeo.c (EPT, host window, native VSpace, load window and
+ * D-86 page map).
+ * Unexpected seL4 errors are logged on COM2 with «memoria: ».
  */
 
 #include <sel4/sel4.h>
@@ -27,7 +27,7 @@
 
 #define PAGINA RESERVAS_PAGINA
 
-/* Derechos y flags de reserve (Spec S8, «Memoria»). */
+/* reserve rights and flags (Spec S8, «Memoria»). */
 #define PROT_R 0x1u
 #define PROT_W 0x2u
 #define PROT_X 0x4u
@@ -36,22 +36,22 @@
 #define FLAG_COMMIT 0x2u
 #define FLAGS_TODAS (FLAG_EXACT | FLAG_COMMIT)
 
-/* Rangos válidos por backend. */
+/* Valid ranges per backend. */
 #define INVITADO_INI 0x1000ull
 #define INVITADO_FIN 0x100000000ull
 #define NATIVO_INI MAPEO_NATIVO_BASE
 #define NATIVO_FIN (MAPEO_NATIVO_BASE + 0x100000000ull)
 
-/* Espacio de un proceso, por índice de PID. */
+/* Space of a process, per PID index. */
 static struct espacio {
     int vivo;
-    os_procid_t proc;        /* con su generación (D-132) */
+    os_procid_t proc;        /* with its generation (D-132) */
     struct reservas rs;
     struct mapeo_proc m;
 } espacios[GEN_MAX_TASKS];
 static uint32_t n_espacios;
 
-/* --- Permisos ----------------------------------------------------------------------- */
+/* --- Permissions ---------------------------------------------------------------------- */
 
 static int es_personalidad(const struct gen_caller *c)
 {
@@ -59,7 +59,7 @@ static int es_personalidad(const struct gen_caller *c)
            c->pid == GEN_SERVER_PERSONALITY;
 }
 
-/* Espacio vivo de proc con la misma generación, o NULL: NOT_FOUND. */
+/* Live space of proc with the same generation, or NULL: NOT_FOUND. */
 static struct espacio *espacio_de(os_procid_t proc)
 {
     uint32_t i = os_procid_index(proc);
@@ -69,7 +69,7 @@ static struct espacio *espacio_de(os_procid_t proc)
     return &espacios[i];
 }
 
-/* Espacio nativo del proceso que llama a vm (el índice sale del badge). */
+/* Native space of the process calling vm (the index comes from the badge). */
 static struct espacio *espacio_propio(const struct gen_caller *c)
 {
     if (c->pid == 0 || c->pid >= GEN_MAX_TASKS || !espacios[c->pid].vivo || espacios[c->pid].m.kind != MAPEO_NATIVO)
@@ -77,19 +77,19 @@ static struct espacio *espacio_propio(const struct gen_caller *c)
     return &espacios[c->pid];
 }
 
-/* --- Compromiso ------------------------------------------------------------------------ */
+/* --- Commit ----------------------------------------------------------------------------- */
 
 /*
- * Llamada de compromiso que creó cada frame (por índice de objeto), para que
- * un compromiso que falla deshaga solo lo suyo (decisión 36 de S8).
+ * Commit call that created every frame (per object index), so that a failing
+ * commit undoes only its own (S8 decision 36).
  */
 static uint32_t compromiso_de[OBJ_MAX];
 static uint32_t compromisos;
 
 /*
- * Compromete las páginas de [addr, addr + size) que aún no lo están, de forma
- * atómica: si falla a mitad, desmapea las que comprometió en esta llamada y
- * deja como estaban las que ya lo estaban.
+ * Commits the pages of [addr, addr + size) that are not committed yet,
+ * atomically: if it fails halfway, it unmaps those committed in this call and
+ * leaves the already committed ones as they were.
  */
 static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t size, uint32_t prot)
 {
@@ -98,7 +98,7 @@ static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t siz
     uint64_t off, hecho;
 
     if (marca == 0)
-        marca = ++compromisos;   /* 0 no marca ningún compromiso */
+        marca = ++compromisos;   /* 0 marks no commit */
     for (off = 0; off < size && st == OS_OK; off += PAGINA) {
         if (mapeo_frame(&e->m, addr + off) != 0)
             continue;
@@ -118,7 +118,7 @@ static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t siz
     return st;
 }
 
-/* Desmapea las páginas comprometidas de la reserva i y la quita. */
+/* Unmaps the committed pages of reservation i and removes it. */
 static void liberar(struct espacio *e, int i)
 {
     struct reserva r = e->rs.r[i];
@@ -175,7 +175,7 @@ static enum os_status liberar_base(struct espacio *e, os_vaddr_t addr)
     return OS_OK;
 }
 
-/* --- Servicio vm (procesos nativos) ------------------------------------------------- */
+/* --- vm service (native processes) ------------------------------------------------- */
 
 enum os_status vm_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, os_size_t align,
                           uint32_t prot, uint32_t flags, os_vaddr_t *base)
@@ -211,7 +211,7 @@ enum os_status vm_release(const struct gen_caller *caller, os_vaddr_t addr)
     return liberar_base(e, addr);
 }
 
-/* --- Servicio vmctl (la personalidad) ------------------------------------------------- */
+/* --- vmctl service (the personality) ---------------------------------------------------- */
 
 static void destruir(struct espacio *e)
 {
@@ -235,7 +235,7 @@ enum os_status vmctl_space_create(const struct gen_caller *caller, os_procid_t p
         return OS_INVALID_ARGUMENT;
 #ifndef CONFIG_VTX
     if (kind == MAPEO_INVITADO)
-        return OS_NOT_SUPPORTED;   /* configuración A: sin EPT */
+        return OS_NOT_SUPPORTED;   /* configuration A: no EPT */
 #endif
     e = &espacios[i];
     if (e->vivo)
@@ -320,7 +320,7 @@ enum os_status vmctl_load_map(const struct gen_caller *caller, os_procid_t proc,
         return OS_INVALID_ADDRESS;
     for (p = 0; p < n; p += PAGINA) {
         if (mapeo_frame(&e->m, a + p) == 0)
-            return OS_INVALID_ADDRESS;   /* página reservada sin comprometer */
+            return OS_INVALID_ADDRESS;   /* page reserved but not committed */
     }
     st = ventana_mapear(&e->m, a, n, &o);
     if (st == OS_OK)
@@ -352,10 +352,10 @@ enum os_status vmctl_stats(const struct gen_caller *caller, uint64_t *free_frame
     return OS_OK;
 }
 
-/* --- Arranque ------------------------------------------------------------------------- */
+/* --- Startup --------------------------------------------------------------------------- */
 
 #ifdef GEN_CHECK_STATUS
-/* Un estado no declarado en vm.toml o vmctl.toml es un fallo de la prueba (D-128). */
+/* A status not declared in vm.toml or vmctl.toml is a test failure (D-128). */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
     os2sel4_puts("memoria: estado no declarado etiqueta=");

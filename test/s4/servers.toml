@@ -1,16 +1,16 @@
-# Servidores de la imagen S4 (Spec S4, "Pruebas"; Spec S8, R8): memoria,
-# objects y consola reales y, como personalidad, s4test, que implementa
-# os2proc y os2mem. El CPIO lleva además el monitor (D-11).
+# Servers of the S4 image (Spec S4, "Pruebas"; Spec S8, R8): real memory,
+# objects and console and, as personality, s4test, which implements os2proc
+# and os2mem. The CPIO also holds the monitor (D-11).
 
 [root]
-id = 4                       # fijo; servidor de la IDL "root"
-clients = ["server"]         # tipos de llamador que reciben su endpoint
+id = 4                       # fixed; server of the IDL "root"
+clients = ["server"]         # caller kinds that receive its endpoint
 
 [limits]
-max_tasks = 64               # PID válidos: 1 .. max_tasks - 1
-max_threads = 16             # TID válidos: 1 .. max_threads - 1 (0 = hilo de servidor)
-task_untyped_bits = 22       # Untyped propio de cada tarea (D-54)
-load_window_bits = 28        # ventana de carga de la personalidad, 256 MB (D-82)
+max_tasks = 64               # valid PIDs: 1 .. max_tasks - 1
+max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thread)
+task_untyped_bits = 22       # own Untyped of each task (D-54)
+load_window_bits = 28        # load window of the personality, 256 MB (D-82)
 max_handles = 256            # handle indices per process (D-124)
 
 [[server]]
@@ -20,9 +20,9 @@ elf = "memory"
 boot_order = 1
 priority = 200
 clients = ["os2", "native", "server"]
-untyped_pool_percent = 50    # pool de Untyped (D-54)
-cnode_bits = 18              # ranuras para frames y tablas (D-83)
-untyped_bits = 24            # Untyped propio, con espacio para el CNode (D-83)
+untyped_pool_percent = 50    # Untyped pool (D-54)
+cnode_bits = 18              # slots for frames and tables (D-83)
+untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
 
 [[server]]
 name = "objects"
@@ -50,4 +50,4 @@ boot_order = 4
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # task.create, vmctl, objects.install, os2proc and os2mem
-bootfs = true                # recibe el CPIO en solo lectura (D-53)
+bootfs = true                # receives the CPIO read-only (D-53)

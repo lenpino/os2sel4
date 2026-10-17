@@ -1,5 +1,5 @@
-"""Pruebas de R2 (S2) y de R2 (enmienda S8): la IDL y el mapa reales cubren
-exactamente hello.exe y siguen las tablas de la Spec S8 (D-122 a D-134)."""
+"""Tests of R2 (S2) and R2 (amendment S8): the real IDL and map cover exactly
+hello.exe and follow the tables of Spec S8 (D-122 to D-134)."""
 
 import sys
 import unittest
@@ -35,7 +35,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(mapa, esperado)
 
     def test_clases_segun_d47(self):
-        # Todas remotas salvo DosQueryDBCSEnv, que es local (D-46, D-47).
+        # All remote except DosQueryDBCSEnv, which is local (D-46, D-47).
         clases = {f"{d.nombre}.{e.ordinal}": e.clase for d in self.m.dlls for e in d.exports}
         self.assertEqual(clases.pop("NLS.6"), "local")
         self.assertEqual(set(clases.values()), {"remote"})
@@ -65,14 +65,14 @@ class Contenido(unittest.TestCase):
             ("NOT_FOUND", 5), ("ALREADY_EXISTS", 6), ("QUOTA_EXCEEDED", 7), ("BUSY", 8), ("INTERRUPTED", 9),
             ("NOT_SUPPORTED", 10), ("INTERNAL", 11), ("INVALID_HANDLE", 12), ("IO_ERROR", 13),
         ])
-        # IO_ERROR (decisión 22): falla del dispositivo al escribir o vaciar.
+        # IO_ERROR (decision 22): device failure while writing or flushing.
         self.assertIn("IO_ERROR", self.ops["console"]["write"].errores)
         self.assertIn("IO_ERROR", self.ops["io"]["write"].errores)
         self.assertIn("IO_ERROR", self.ops["io"]["flush"].errores)
         self.assertNotIn("INTERNAL", self.ops["console"]["write"].errores)
 
     def test_task(self):
-        # Enmienda de S3: procid y palabras de 64 bits, sin pares lo/hi.
+        # S3 amendment: procid and 64-bit words, without lo/hi pairs.
         t = self.ops["task"]
         self.assertEqual({n: (op.id, *forma(op)) for n, op in t.items()}, {
             "ready": (1, [], []),
@@ -88,7 +88,7 @@ class Contenido(unittest.TestCase):
         for op in t.values():
             self.assertTrue(op.reply)
             self.assertIn("ACCESS_DENIED", op.errores)
-        # Error de seL4 que no es de memoria: INTERNAL (decisión 28).
+        # seL4 error other than lack of memory: INTERNAL (decision 28).
         self.assertIn("INTERNAL", t["create"].errores)
         self.assertIn("INTERNAL", t["create_thread"].errores)
 
@@ -129,7 +129,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")
         self.assertEqual(set(self.ops["objects"]["install"].errores),
                          {"ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND",
-                          "INTERNAL"})   # INTERNAL: decisión 45
+                          "INTERNAL"})   # INTERNAL: decision 45
 
     def test_protocolos(self):
         # Spec S8, «Protocolos io y objref» (D-122, D-125).
@@ -151,7 +151,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(self.svc["objref"].implementadores, ["console"])
 
     def test_console(self):
-        # Spec S7, R1 (D-62) y enmienda S8: stats nuevo; el id 3 sigue reservado (D-64).
+        # Spec S7, R1 (D-62) and amendment S8: new stats; id 3 stays reserved (D-64).
         con = self.ops["console"]
         self.assertEqual({n: (op.id, *forma(op)) for n, op in con.items()}, {
             "write": (1, [("buf", "bytes")], [("written", "u32")]),
@@ -162,7 +162,7 @@ class Contenido(unittest.TestCase):
         self.assertIsNone(con["write"].suma)
 
     def test_fachada_os2(self):
-        # Spec S8, «Servicios de la fachada» y decisión 19 (errors declarados).
+        # Spec S8, «Servicios de la fachada» and decision 19 (declared errors).
         ops = {f"{s}.{n}": op for s in ("os2proc", "os2sys", "os2mem") for n, op in self.ops[s].items()}
         self.assertEqual({n: (op.id, op.reply, op.errores) for n, op in ops.items()}, {
             "os2proc.exit": (1, False, []),
@@ -187,7 +187,7 @@ class Contenido(unittest.TestCase):
         })
 
     def test_traducciones_declarativas(self):
-        # DosQueryHType: class -> byte bajo; pAttr = 0 (tabla de bits vacía).
+        # DosQueryHType: class -> low byte; pAttr = 0 (empty bit table).
         p = {x.nombre: x for x in self.dos[224].params}
         self.assertEqual(p["pType"].values.pares, [(0, 1), (1, 2), (2, 3)])
         self.assertEqual(p["pType"].values.otro, "INTERNAL")
@@ -195,7 +195,7 @@ class Contenido(unittest.TestCase):
         # DosResetBuffer(0xFFFF) -> os2proc.flush_all.
         (esp,) = self.dos[254].especiales
         self.assertEqual((esp.param, esp.valor, esp.op.nombre_completo), ("hFile", 0xFFFF, "os2proc.flush_all"))
-        # DosSetFilePtr: method -> whence, 132 y 131, rango 87.
+        # DosSetFilePtr: method -> whence, 132 and 131, range 87.
         e = self.dos[256]
         p = {x.nombre: x for x in e.params}
         self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_SEEK_ON_DEVICE",
@@ -204,7 +204,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(p["method"].values.otro, "ERROR_INVALID_FUNCTION")
         self.assertEqual(p["ibActual"].range_error, "ERROR_INVALID_PARAMETER")
         self.assertEqual((p["ib"].tipo, p["ib"].to), ("i32", "off"))
-        # DosWrite: written <= cbWrite por contrato (decisión 18).
+        # DosWrite: written <= cbWrite by contract (decision 18).
         p = {x.nombre: x for x in self.dos[282].params}
         self.assertEqual(p["pcbActual"].range_error, "INTERNAL")
 
@@ -228,13 +228,13 @@ class Contenido(unittest.TestCase):
         self.assertEqual(valores["ERROR_BUFFER_OVERFLOW"], 111)
 
     def test_region_vcpu_d95(self):
-        # D-95 (enmienda S4): 512 + max_threads + tid, dentro de la verificación de solapes.
+        # D-95 (amendment S4): 512 + max_threads + tid, inside the overlap check.
         reg = {n: (p, u) for n, p, u in modelo.regiones_cspace(self.m.servidores)}
         self.assertEqual(reg["VCPU"], (528, 543))
         self.assertEqual(reg["NOTIFY"], (512, 527))
 
     def test_servidores(self):
-        # E1 (enmienda S3), enmienda S5 y enmienda S8 (D-124, D-125).
+        # E1 (amendment S3), amendment S5 and amendment S8 (D-124, D-125).
         srv = self.m.servidores
         self.assertEqual((srv.root.id, srv.root.clientes), (4, ["server"]))
         self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits, srv.max_handles), (64, 16, 22, 256))
@@ -246,7 +246,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"console": ["io", "objref"]})
-        # El endpoint de la consola llega a os2 por io; console filtra por servicio (decisión 42).
+        # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(

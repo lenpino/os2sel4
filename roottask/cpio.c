@@ -1,7 +1,7 @@
 /*
- * Parser de archivos CPIO newc (Spec S3, R3; D-53). Formato: cabecera de 110
- * bytes («070701» y 13 campos de 8 dígitos hexadecimales), nombre con su
- * terminador y datos, cada uno rellenado hasta múltiplo de 4.
+ * CPIO newc archive parser (Spec S3, R3; D-53). Format: 110-byte header
+ * («070701» and 13 fields of 8 hex digits), name with its terminator and
+ * data, each padded to a multiple of 4.
  */
 
 #include "cpio.h"
@@ -18,7 +18,7 @@ static size_t alinear4(size_t n)
     return (n + 3) & ~(size_t)3;
 }
 
-/* Campo i de la cabecera (8 dígitos hexadecimales). Devuelve -1 si no es válido. */
+/* Header field i (8 hex digits). Returns -1 if it is not valid. */
 static int64_t campo(const uint8_t *hdr, unsigned i)
 {
     const uint8_t *p = hdr + 6 + 8 * i;
@@ -70,7 +70,7 @@ int cpio_next(const uint8_t *archive, size_t len, size_t *pos, struct cpio_entry
     namesize = campo(hdr, CPIO_CAMPO_NAMESIZE);
     if (filesize < 0 || namesize < 1)
         return -1;
-    /* El nombre lleva terminador. */
+    /* The name carries a terminator. */
     if ((size_t)namesize > len - *pos - CPIO_HDR || hdr[CPIO_HDR + namesize - 1] != '\0')
         return -1;
     datos = *pos + alinear4(CPIO_HDR + (size_t)namesize);

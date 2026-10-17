@@ -1,8 +1,8 @@
 /*
- * Pruebas en el host de lib/objclient/ (Spec S8, R7; D-123): fallo, acierto,
- * borrado tras close, reintento único ante INVALID_HANDLE y estados de
- * objects.query. El reintento lo hace gen_call_route (client/gen_route.c de
- * la IDL de ejemplo), con el transporte falso de test/host/.
+ * Host tests of lib/objclient/ (Spec S8, R7; D-123): miss, hit, drop after
+ * close, single retry on INVALID_HANDLE and objects.query statuses. The retry
+ * is done by gen_call_route (client/gen_route.c of the example IDL), with the
+ * fake transport of test/host/.
  */
 
 #include <string.h>
@@ -20,7 +20,7 @@ int prueba_checks;
 
 static struct objclient_ent ents[N];
 
-/* objects falso: entradas válidas con dueño y generación. */
+/* Fake objects: valid entries with owner and generation. */
 static struct {
     int valida;
     uint32_t owner, gen;
@@ -41,7 +41,7 @@ static enum os_status query(uint32_t index, os_handle_t *h, uint32_t *owner, uin
     return OS_OK;
 }
 
-/* Dueño falso de io: INVALID_HANDLE si el handle no es el vigente. */
+/* Fake io owner: INVALID_HANDLE if the handle is not the current one. */
 static int n_write;
 
 static void responder(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
@@ -89,7 +89,7 @@ static void fallo_y_acierto(void)
     CHECK_EQ(os_handle_v(h), 0x300000001ull);
     CHECK_EQ(objclient_queries(), 1);
     CHECK_EQ(objclient_route(1, &srv, &h), OS_OK);
-    CHECK_EQ(objclient_queries(), 1);   /* acierto */
+    CHECK_EQ(objclient_queries(), 1);   /* hit */
 }
 
 static void estados_de_query(void)
@@ -98,13 +98,13 @@ static void estados_de_query(void)
     os_handle_t h;
 
     preparar();
-    CHECK_EQ(objclient_route(2, &srv, &h), OS_INVALID_HANDLE);   /* entrada libre */
-    CHECK_EQ(objclient_route(N, &srv, &h), OS_INVALID_HANDLE);   /* fuera de la caché */
+    CHECK_EQ(objclient_route(2, &srv, &h), OS_INVALID_HANDLE);   /* free entry */
+    CHECK_EQ(objclient_route(N, &srv, &h), OS_INVALID_HANDLE);   /* outside the cache */
     st_query = OS_NOT_FOUND;
-    CHECK_EQ(objclient_route(1, &srv, &h), OS_INVALID_HANDLE);   /* sin tabla */
+    CHECK_EQ(objclient_route(1, &srv, &h), OS_INVALID_HANDLE);   /* no table */
     st_query = OS_INTERNAL;
     CHECK_EQ(objclient_route(1, &srv, &h), OS_INTERNAL);
-    /* Un fallo no se guarda. */
+    /* A miss is not stored. */
     st_query = OS_OK;
     CHECK_EQ(objclient_route(1, &srv, &h), OS_OK);
 }
@@ -125,8 +125,8 @@ static void reintento_unico(void)
 {
     os_size_t n = os_size(0);
 
-    /* La caché tiene una generación vieja: el dueño responde INVALID_HANDLE,
-     * se consulta de nuevo y el reintento llega con la vigente. */
+    /* The cache holds an old generation: the owner answers INVALID_HANDLE,
+     * it is queried again and the retry arrives with the current one. */
     preparar();
     CHECK_EQ(gen_io_write(1, "abc", 3, &n), OS_OK);
     objs[1].gen = 4;
@@ -134,11 +134,11 @@ static void reintento_unico(void)
     CHECK_EQ(n_write, 3);
     CHECK_EQ(objclient_queries(), 2);
     CHECK_EQ(os_size_v(n), 3);
-    /* objects ya no la conoce: un solo reintento y el resultado es INVALID_HANDLE. */
+    /* objects no longer knows it: a single retry and the result is INVALID_HANDLE. */
     objs[1].valida = 0;
     n_write = 0;
     CHECK_EQ(gen_io_write(1, "abc", 3, &n), OS_INVALID_HANDLE);
-    CHECK_EQ(n_write, 1);   /* la consulta de reintento falla sin llamar al dueño */
+    CHECK_EQ(n_write, 1);   /* the retry query fails without calling the owner */
     CHECK_EQ(objclient_queries(), 3);
 }
 
@@ -146,12 +146,12 @@ static void reintento_con_otro_dueno(void)
 {
     os_size_t n;
 
-    /* El índice cambió de dueño: la caché apunta al viejo, que rechaza; el reintento va al nuevo. */
+    /* The index changed owner: the cache points to the old one, which rejects; the retry goes to the new one. */
     preparar();
     objs[1].owner = GEN_SERVER_DISCO;
     CHECK_EQ(gen_io_write(1, "abc", 3, &n), OS_OK);
     n_write = 0;
-    objs[1].owner = GEN_SERVER_CONSOLE;   /* la caché apunta a disco, que ahora rechaza */
+    objs[1].owner = GEN_SERVER_CONSOLE;   /* the cache points to disk, which now rejects */
     objs[1].gen = 9;
     CHECK_EQ(gen_io_write(1, "abc", 3, &n), OS_OK);
     CHECK_EQ(n_write, 2);
