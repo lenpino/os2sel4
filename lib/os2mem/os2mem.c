@@ -7,6 +7,11 @@
 #include "gen_errors.h"
 #include "os2mem.h"
 
+/* OS2MEM_INTERNO no coincide con ningún APIRET que pueda devolver la fachada. */
+_Static_assert(OS2MEM_INTERNO != 0 && OS2MEM_INTERNO != ERROR_NOT_ENOUGH_MEMORY &&
+                   OS2MEM_INTERNO != ERROR_INVALID_PARAMETER && OS2MEM_INTERNO != ERROR_INVALID_ADDRESS,
+               "OS2MEM_INTERNO choca con un APIRET");
+
 uint32_t os2mem_prot(uint32_t flags)
 {
     return OS2MEM_PROT_R | OS2MEM_PROT_X | ((flags & PAG_WRITE) ? OS2MEM_PROT_W : 0);

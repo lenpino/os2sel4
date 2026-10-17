@@ -31,9 +31,10 @@ void reservas_init(struct reservas *rs, uint64_t ini, uint64_t fin);
 /*
  * Reserva size (redondeado a página). Con exacta, en addr; si no, en el
  * primer hueco desde addr alineado a align (potencia de 2, al menos una
- * página). Deja la base en *base. Devuelve OS_OK, OS_INVALID_ARGUMENT (size
- * 0, align inválida o addr exacta no alineada a align), OS_INVALID_ADDRESS
- * (addr o el rango fuera de [ini, fin)), OS_ALREADY_EXISTS (exacta sobre un
+ * página); una cota menor que ini se eleva a ini. Deja la base en *base.
+ * Devuelve OS_OK, OS_INVALID_ARGUMENT (size 0, align inválida o addr exacta
+ * no alineada a align), OS_INVALID_ADDRESS (addr exacta o el rango fuera de
+ * [ini, fin), o cota mayor o igual que fin), OS_ALREADY_EXISTS (exacta sobre un
  * rango ocupado), OS_NO_MEMORY (sin hueco) u OS_QUOTA_EXCEEDED (tabla llena).
  */
 enum os_status reservas_reservar(struct reservas *rs, uint64_t addr, uint64_t size, uint64_t align, int exacta,

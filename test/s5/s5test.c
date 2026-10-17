@@ -11,6 +11,7 @@
  *   el rango nativo y liberación (D-101 para memoria).
  * - En A no hay VT-x: task.create(1, …) y vmctl.space_create(…, 1) dan
  *   NOT_SUPPORTED.
+ * - commit atómico y cota elevada al inicio del rango (decisiones 35 y 36).
  * - Sin fugas: vmctl.stats y task.stats no cambian entre la primera vuelta y
  *   la última.
  */
@@ -280,6 +281,49 @@ static void vuelta_nativa(void)
     exigir("task.destroy nativo", gen_task_destroy(proc), OS_OK);
 }
 
+/*
+ * commit atómico (decisión 36): comprometer los 4 GB del rango nativo agota
+ * las regiones, las ranuras o el pool a mitad de camino; la llamada falla y
+ * deshace lo suyo, sin tocar la página que ya estaba comprometida. Va al
+ * final: los frames creados ocupan las ranuras libres y, como los objetos no
+ * cambian de tipo (D-83), después no se pueden crear tablas de la EPT.
+ */
+static void commit_atomico(void)
+{
+    os_procid_t proc = os_procid(0);
+    os_vaddr_t base = os_vaddr(0);
+    struct contadores antes, despues;
+    uint32_t st;
+
+    exigir("task.create (commit atómico)", gen_task_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_OK);
+    exigir("vmctl.space_create (commit atómico)", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
+    exigir("vmctl.reserve de 4 GB",
+           gen_vmctl_reserve(proc, os_vaddr(0), os_size(0x100000000ull), os_size(0x1000), PROT_R | PROT_W, 0, &base),
+           OS_OK);
+    if (os_vaddr_v(base) != NATIVO)
+        falla("cota elevada al inicio del rango nativo", os_vaddr_v(base));   /* decisión 35 */
+    exigir("vmctl.commit de una página", gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R),
+           OS_OK);
+    contar(&antes);
+    st = gen_vmctl_commit(proc, base, os_size(0x100000000ull), PROT_R | PROT_W);
+    if (st != OS_QUOTA_EXCEEDED && st != OS_NO_MEMORY)
+        falla("vmctl.commit de 4 GB", st);
+    os2sel4_puts(st == OS_QUOTA_EXCEEDED ? "S5 commit de 4 GB: QUOTA_EXCEEDED, deshecho\n"
+                                         : "S5 commit de 4 GB: NO_MEMORY, deshecho\n");
+    contar(&despues);
+    if (despues.usados != antes.usados)
+        falla("commit no atómico", despues.usados - antes.usados);
+    /* La página previa sigue comprometida: un commit que la incluye no crea frames. */
+    exigir("vmctl.commit de la página previa",
+           gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R), OS_OK);
+    contar(&despues);
+    if (despues.usados != antes.usados)
+        falla("página previa", despues.usados - antes.usados);
+    exigir("task.quiesce (commit atómico)", gen_task_quiesce(proc), OS_OK);
+    exigir("vmctl.space_destroy (commit atómico)", gen_vmctl_space_destroy(proc), OS_OK);
+    exigir("task.destroy (commit atómico)", gen_task_destroy(proc), OS_OK);
+}
+
 int main(void)
 {
     struct contadores inicio, primera, ultima;
@@ -306,6 +350,8 @@ int main(void)
     iguales(&primera, &ultima);
     if (ultima.usados != 0 || ultima.espacios != 0)
         falla("vmctl.stats al terminar", ultima.usados << 32 | ultima.espacios);
+    /* Al final: agota las ranuras de memoria con frames (ver commit_atomico). */
+    commit_atomico();
     os2sel4_puts("S5 OK " OS2SEL4_CONFIG "\n");
     os2sel4_halt();
 }

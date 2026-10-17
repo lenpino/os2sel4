@@ -51,6 +51,9 @@ enum os_status reservas_reservar(struct reservas *rs, uint64_t addr, uint64_t si
 
     if (size == 0 || res == 0 || align < RESERVAS_PAGINA || (align & (align - 1)) != 0)
         return OS_INVALID_ARGUMENT;
+    /* Una cota por debajo del rango se eleva a su inicio (decisión 35 de S8). */
+    if (!exacta && addr < rs->ini)
+        addr = rs->ini;
     if (addr < rs->ini || addr >= rs->fin)
         return OS_INVALID_ADDRESS;
     if (exacta) {

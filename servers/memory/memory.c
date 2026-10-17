@@ -80,17 +80,40 @@ static struct espacio *espacio_propio(const struct gen_caller *c)
 /* --- Compromiso ------------------------------------------------------------------------ */
 
 /*
- * Compromete las páginas de [addr, addr + size) que aún no lo están. Si falla
- * a mitad, las ya comprometidas quedan (las libera release o space_destroy).
+ * Llamada de compromiso que creó cada frame (por índice de objeto), para que
+ * un compromiso que falla deshaga solo lo suyo (decisión 36 de S8).
+ */
+static uint32_t compromiso_de[OBJ_MAX];
+static uint32_t compromisos;
+
+/*
+ * Compromete las páginas de [addr, addr + size) que aún no lo están, de forma
+ * atómica: si falla a mitad, desmapea las que comprometió en esta llamada y
+ * deja como estaban las que ya lo estaban.
  */
 static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t size, uint32_t prot)
 {
     enum os_status st = OS_OK;
-    uint64_t off;
+    uint32_t marca = ++compromisos, k;
+    uint64_t off, hecho;
 
+    if (marca == 0)
+        marca = ++compromisos;   /* 0 no marca ningún compromiso */
     for (off = 0; off < size && st == OS_OK; off += PAGINA) {
-        if (mapeo_frame(&e->m, addr + off) == 0)
-            st = mapeo_pagina(&e->m, addr + off, (prot & PROT_W) != 0);
+        if (mapeo_frame(&e->m, addr + off) != 0)
+            continue;
+        st = mapeo_pagina(&e->m, addr + off, (prot & PROT_W) != 0);
+        if (st == OS_OK && (k = mapeo_frame(&e->m, addr + off)) != 0)
+            compromiso_de[k] = marca;
+    }
+    if (st == OS_OK)
+        return st;
+    for (hecho = 0; hecho < off; hecho += PAGINA) {
+        k = mapeo_frame(&e->m, addr + hecho);
+        if (k != 0 && compromiso_de[k] == marca) {
+            compromiso_de[k] = 0;
+            mapeo_quitar(&e->m, addr + hecho);
+        }
     }
     return st;
 }

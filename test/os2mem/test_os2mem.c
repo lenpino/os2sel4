@@ -141,8 +141,21 @@ static void free_solo_bases_de_alloc(void)
     CHECK(arena_buscar(&a, addr) >= 0);
 }
 
+static void interno_no_es_un_apiret(void)
+{
+    /* Decisión 39: distinto de 0, 8, 87 y 487. */
+    CHECK(OS2MEM_INTERNO != 0);
+    CHECK(OS2MEM_INTERNO != 8);
+    CHECK(OS2MEM_INTERNO != 87);
+    CHECK(OS2MEM_INTERNO != 487);
+    CHECK_EQ(ERROR_NOT_ENOUGH_MEMORY, 8);
+    CHECK_EQ(ERROR_INVALID_PARAMETER, 87);
+    CHECK_EQ(ERROR_INVALID_ADDRESS, 487);
+}
+
 int main(void)
 {
+    PRUEBA(interno_no_es_un_apiret);
     PRUEBA(alloc_comprometido);
     PRUEBA(alloc_flags_invalidas);
     PRUEBA(alloc_sin_memoria);

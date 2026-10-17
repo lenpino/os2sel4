@@ -42,8 +42,19 @@ static void rangos(void)
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN, 0x1000, 0x1000, 1, &b), OS_INVALID_ADDRESS);
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN - 0x1000, 0x2000, 0x1000, 1, &b), OS_INVALID_ADDRESS);
     CHECK_EQ(reservas_reservar(&rs, NAT_FIN - 0x1000, 0x1000, 0x1000, 1, &b), OS_OK);
+    /* Sin EXACT, una cota menor que el inicio se eleva a él (decisión 35). */
+    reservas_init(&rs, NAT_INI, NAT_FIN);
+    CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x10000, 0, &b), OS_OK);
+    CHECK_EQ(b, NAT_INI);
+    CHECK_EQ(reservas_reservar(&rs, 0x10000, 0x1000, 0x10000, 0, &b), OS_OK);
+    CHECK_EQ(b, NAT_INI + 0x10000);
+    /* Solo una cota desde el final da INVALID_ADDRESS. */
+    CHECK_EQ(reservas_reservar(&rs, NAT_FIN, 0x1000, 0x1000, 0, &b), OS_INVALID_ADDRESS);
+    CHECK_EQ(reservas_reservar(&rs, ~0ull, 0x1000, 0x1000, 0, &b), OS_INVALID_ADDRESS);
     reservas_init(&rs, INV_INI, INV_FIN);
-    CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x1000, 1, &b), OS_INVALID_ADDRESS);
+    CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x1000, 1, &b), OS_INVALID_ADDRESS);   /* exacta: no se eleva */
+    CHECK_EQ(reservas_reservar(&rs, 0, 0x1000, 0x1000, 0, &b), OS_OK);
+    CHECK_EQ(b, INV_INI);
     CHECK_EQ(reservas_reservar(&rs, 0xF0002000ull, 0x2000, 0x1000, 1, &b), OS_OK);   /* GDT del hilo 1 */
     CHECK_EQ(reservas_reservar(&rs, 0xFFFFF000ull, 0x1000, 0x1000, 1, &b), OS_OK);
 }
