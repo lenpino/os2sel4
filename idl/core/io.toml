@@ -1,7 +1,14 @@
 # Protocolo io (Spec S8; D-122, D-123, D-125). Lo implementan los servidores
 # dueños (servers.toml, implements); el cliente enruta por h con la caché de
-# rutas. El dueño valida la referencia: sin ella, INVALID_HANDLE; sin el
-# derecho (WRITE, SEEK o QUERY), ACCESS_DENIED.
+# rutas.
+#
+# Orden de validación, para todo dueño (D-119; decisión 48 de S8):
+#   1. Referencia: (índice del PID del badge, índice de h), generación del
+#      proceso y de h. Si no hay referencia válida, INVALID_HANDLE.
+#   2. Operación: si el objeto no admite la operación (seek en un
+#      dispositivo de caracteres), NOT_SUPPORTED, falte o no el derecho.
+#   3. Derecho (WRITE, SEEK o QUERY): si falta, ACCESS_DENIED.
+# Solo después se ejecuta la operación (IO_ERROR si falla el dispositivo).
 
 [service]
 name = "io"

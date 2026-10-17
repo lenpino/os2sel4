@@ -25,8 +25,8 @@ target_compile_definitions(
             # Un estado no declarado por task es un fallo de la prueba (decisión 21 de S8).
             GEN_CHECK_STATUS
 )
-# Las imágenes S4, S5 y S7 arrancan igual que la S3, con otro CPIO.
-if(OS2SEL4_IMAGE MATCHES "^s[3457]$")
+# Las imágenes S4, S5, S7 y S8 arrancan igual que la S3, con otro CPIO.
+if(OS2SEL4_IMAGE MATCHES "^s[34578]$")
     target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
     set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
     target_sources(roottask PRIVATE ${OS2SEL4_CPIO_OBJECT})

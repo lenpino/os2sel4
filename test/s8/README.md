@@ -1,0 +1,1 @@
+Prueba de la imagen S8 (Spec S8, R8): `servers.toml` con memoria, `objects` y consola reales y `s8test` como personalidad; `s8native` es el proceso nativo que `s8test` crea en cada vuelta y que usa `objects`, `io` (enrutado con `lib/objclient/`), `console` y `vm` sin la fachada OS/2 (D-101). `scripts/build.sh A|B s8` y `scripts/test-s8.sh A [--tcg] | B`.
