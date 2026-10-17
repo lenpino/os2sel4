@@ -133,8 +133,10 @@ static void dos_write(void)
 
     /* Falla del dispositivo: IO_ERROR -> 29 (decisión 22). */
     preparar();
-    RESPUESTA(OS_IO_ERROR, 0);
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    RESPUESTA(OS_IO_ERROR, 4);
     CHECK_EQ(LLAMAR(282, 1, DATOS, 9, SALIDA), ERROR_WRITE_FAULT);
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);   /* sin escritura parcial (D-128) */
     CHECK_EQ(ERROR_WRITE_FAULT, 29);
 
     /* written > cbWrite contradice io.write (decisión 18). */

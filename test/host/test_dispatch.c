@@ -275,6 +275,13 @@ static void close_completa_e_invalida(void)
 
 static void seek_traducciones(void)
 {
+    /* Con error no se escriben salidas (D-128). */
+    preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    RESPUESTA(OS_ACCESS_DENIED, 77);
+    CHECK_EQ(LLAMAR(11, 1, 0, 0, SALIDA), ERROR_ACCESS_DENIED);
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);
+
     preparar();
     RESPUESTA(OS_OK, 1234);
     CHECK_EQ(LLAMAR(11, 1, (uint32_t)-10, 1, SALIDA), 0);
@@ -646,6 +653,30 @@ static void responder_write_parcial(enum gen_server s, const struct gen_msg *req
         rep->w[1] = req->seg_len[0] / 2;
 }
 
+/* Error en el segundo trozo: no se informa la escritura parcial (D-128). */
+static int n_write_error;
+
+static void responder_write_y_fallar(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    responder_write(s, req, rep);
+    if (++n_write_error == 2) {
+        rep->w[0] = OS_BUSY;
+        rep->w[1] = 0;
+    }
+}
+
+static void write_200k_error_tardio(void)
+{
+    preparar();
+    llenar_patron();
+    n_write_error = 0;
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    ft_responder = responder_write_y_fallar;
+    CHECK_EQ(LLAMAR(10, 1, DATOS, GRANDE, SALIDA), 0xBEEFu);  /* BUSY no declarado: error interno */
+    CHECK_EQ(ft_n_call, 2);
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);
+}
+
 static void write_200k_parcial(void)
 {
     preparar();
@@ -665,7 +696,7 @@ static void write_200k_error(void)
     RESPUESTA(OS_ACCESS_DENIED, 0);
     CHECK_EQ(LLAMAR(10, 1, DATOS, GRANDE, SALIDA), ERROR_ACCESS_DENIED);
     CHECK_EQ(ft_n_call, 1);
-    CHECK_EQ(fg_leer32(SALIDA), 0);
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);  /* sin salidas con error (D-128) */
 }
 
 int main(void)
@@ -695,6 +726,7 @@ int main(void)
     PRUEBA(write_200k);
     PRUEBA(write_trozos_de_440);
     PRUEBA(write_200k_parcial);
+    PRUEBA(write_200k_error_tardio);
     PRUEBA(write_200k_error);
     return PRUEBA_FIN();
 }

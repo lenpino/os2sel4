@@ -641,7 +641,11 @@ class _Api:
             self.e("    if (ret == 0)")
             self.e(f"        objclient_forget({self.arg(p.nombre)});  /* D-123 */")
 
-        # Salidas: solo con respuesta del servidor, sea cual sea el estado.
+        # Salidas: en core/, solo con estado OK (D-128: DosWrite no informa
+        # escrituras parciales); en os2/, con cualquier APIRET, como en S2.
+        if op.neutra and escribe:
+            self.e("    if (ret != 0)")
+            self.e("        return ret;")
         for p in escribe:
             dirp = self.arg(p.nombre)
             campo = op.campo_out(p.desde)
