@@ -19,11 +19,11 @@ priority = 200
 clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # pool de Untyped (D-54)
 
-# Marcador de objects hasta R6 (Spec S8, decisión 26): no atiende servicios.
+# Servidor objects real (Spec S8, R6; antes, el marcador de la decisión 26).
 [[server]]
 name = "objects"
 id = 5
-elf = "s3objects"
+elf = "objects"
 boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]

@@ -68,13 +68,17 @@ set(OS2SEL4_GEN "${CMAKE_CURRENT_LIST_DIR}/out/gen" CACHE PATH "Directorio de st
 
 include(rootserver)
 add_subdirectory(lib)
+# Desde S8 (R6), toda imagen de prueba lleva el servidor objects real.
 if(OS2SEL4_IMAGE STREQUAL "s3")
+    add_subdirectory(servers/objects)
     add_subdirectory(test/s3)
 elseif(OS2SEL4_IMAGE STREQUAL "s7")
+    add_subdirectory(servers/objects)
     add_subdirectory(servers/console)
     add_subdirectory(test/s7)
 elseif(OS2SEL4_IMAGE STREQUAL "s5")
     add_subdirectory(servers/memory)
+    add_subdirectory(servers/objects)
     add_subdirectory(servers/console)
     add_subdirectory(test/s5)
 elseif(OS2SEL4_IMAGE STREQUAL "s4")

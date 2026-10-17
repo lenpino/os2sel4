@@ -1,6 +1,7 @@
 # Servicio de objetos (Spec S8; D-111, D-113, D-122 a D-124). Tabla de handles
 # por proceso; handle = índice (bits 0-31) y generación (bits 32-63). Derechos
 # neutros: bit 0 READ, bit 1 WRITE, bit 2 SEEK, bit 3 QUERY; los demás en 0.
+# INTERNAL: el dueño no respondió bien a objref (decisión 45 de S8).
 
 [service]
 name = "objects"
@@ -14,7 +15,7 @@ server = "objects"
 name = "install"
 id = 1
 reply = true
-errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND", "INTERNAL"]
 in = [
   { name = "proc",   type = "procid" },
   { name = "index",  type = "u32" },
@@ -48,7 +49,7 @@ name = "close"
 id = 3
 reply = true
 invalidates = "h"
-errors = ["INVALID_HANDLE", "NOT_FOUND"]
+errors = ["INVALID_HANDLE", "NOT_FOUND", "INTERNAL"]
 in = [
   { name = "h", type = "handle" },
 ]
@@ -58,7 +59,7 @@ in = [
 name = "proc_exit"
 id = 4
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },
 ]

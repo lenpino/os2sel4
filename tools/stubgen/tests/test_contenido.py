@@ -128,7 +128,8 @@ class Contenido(unittest.TestCase):
         })
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")
         self.assertEqual(set(self.ops["objects"]["install"].errores),
-                         {"ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND"})
+                         {"ACCESS_DENIED", "INVALID_ARGUMENT", "ALREADY_EXISTS", "QUOTA_EXCEEDED", "NOT_FOUND",
+                          "INTERNAL"})   # INTERNAL: decisión 45
 
     def test_protocolos(self):
         # Spec S8, «Protocolos io y objref» (D-122, D-125).

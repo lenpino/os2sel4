@@ -37,6 +37,9 @@ make -s -C "$ROOT/test/os2mem" run
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run
 
+echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/objects" run
+
 echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/guestmem" run
 

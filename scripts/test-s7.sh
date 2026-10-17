@@ -9,7 +9,7 @@
 #
 # Requiere la imagen de scripts/build.sh <config> s7. Termina con código 0 si
 # serial.log (COM2) contiene, en este orden, «S3 servidor memory listo»,
-# «S3 servidor objects listo» (marcador de la Spec S8, decisión 26),
+# «S3 servidor objects listo» (desde la Spec S8),
 # «S3 servidor console listo», «S3 servidor os2 listo» y «S7 OK <config>», y
 # com1.log (COM1) cumple scripts/com1_lineas.py (líneas completas desde
 # «S7 consola»; sin líneas «S3 »). El recorte corre en el contenedor.

@@ -1,5 +1,5 @@
-# Servidores de la imagen S5 (Spec S5, "Pruebas"; enmienda S8, R4): memoria y
-# consola reales, el marcador de objects y, como personalidad, s5test. El CPIO lleva además s5probe, la tarea OS/2 que
+# Servidores de la imagen S5 (Spec S5, "Pruebas"; enmienda S8, R4 y R6):
+# memoria, objects y consola reales y, como personalidad, s5test. El CPIO lleva además s5probe, la tarea OS/2 que
 # s5test crea en cada vuelta.
 
 [root]
@@ -23,11 +23,11 @@ untyped_pool_percent = 50    # pool de Untyped (D-54)
 cnode_bits = 18              # ranuras para frames y tablas (D-83)
 untyped_bits = 24            # Untyped propio, con espacio para el CNode (D-83)
 
-# Marcador de objects hasta R6 (Spec S8, decisión 26): no atiende servicios.
+# Servidor objects real (Spec S8, R6; antes, el marcador de la decisión 26).
 [[server]]
 name = "objects"
 id = 5
-elf = "s3objects"
+elf = "objects"
 boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]
