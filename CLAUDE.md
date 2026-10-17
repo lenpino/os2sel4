@@ -37,4 +37,6 @@
 - `out/` no se versiona. El código generado va a `out/gen/`.
 - Commits pequeños, uno por requisito de la spec (R1, R2, ...), con el ID en
   el mensaje.
-- Idioma de documentación y comentarios: español neutro.
+- Idioma: los comentarios en el código (C, Python, CMake, shell y los TOML de
+  la IDL y del mapa) van en inglés desde el 17 de octubre de 2026; `docs/`,
+  las specs, los README y los mensajes de commit siguen en español neutro.

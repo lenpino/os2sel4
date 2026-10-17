@@ -1,10 +1,12 @@
-# Monitor VT-x (S4)
+# Monitor VT-x (S4; enmienda S8)
 
 ELF `monitor` que corre en cada tarea OS/2 y en cada uno de sus hilos (Spec
-S4; D-11, D-13, D-18, D-21 a D-23, D-58, D-75, D-86 a D-95). Prepara el
-vCPU, entra al invitado con `seL4_VMEnter`, despacha cada `VMCALL` con la
-tabla generada y convierte las excepciones del invitado en un aviso a la
-personalidad. Solo existe con VT-x (configuración B).
+S4 y S8; D-11, D-13, D-18, D-21 a D-23, D-58, D-75, D-86 a D-95, D-123,
+D-128). Prepara el vCPU, entra al invitado con `seL4_VMEnter`, despacha cada
+`VMCALL` con la tabla generada (enrutando por handle las APIs de `io`) y
+convierte las excepciones del invitado y los errores internos en un aviso a
+la personalidad (`os2proc.exception`). Solo existe con VT-x (configuración
+B).
 
 ![Bucle de salidas del monitor](../docs/arquitectura/monitor-s4.svg)
 
@@ -17,16 +19,17 @@ personalidad. Solo existe con VT-x (configuración B).
 | `salidas.c` | Clasificación de las salidas (D-89) y filtro de `CPUID` (D-91). C autónomo, probado en el host. |
 | `monitor.c` | Arranque del hilo, bucle de salidas y ganchos del despacho generado. |
 | `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94). |
+| `lib/objclient/` | Caché de rutas índice → (dueño, handle) que usa la llamada enrutada generada (D-123). El hilo 1 la inicializa en `main` con `objects.query`. |
 
 ## Arranque de un hilo
 
 1. El hilo 1 entra por el punto de entrada del ELF y los demás por
    `os2sel4_thread_entry` (D-93: la espera de `lib/boot` se registra si pasa
    de 1000 vueltas).
-2. `process.thread_start` devuelve EIP, ESP y el bloque TIB (D-78, D-90).
-3. Escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; en la
-   EPT es de solo lectura (D-76) y los descriptores llevan el bit accessed
-   (D-15).
+2. `os2proc.thread_start` devuelve EIP, ESP y el bloque TIB (D-78, D-90).
+3. Escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; la
+   región la reserva la personalidad con `vmctl` (D-131), en la EPT es de
+   solo lectura (D-76) y los descriptores llevan el bit accessed (D-15).
 4. Escribe el VMCS con la cap de su vCPU en `GEN_SLOT_VCPU(tid)` (D-95) y
    pone EAX a EDI y EBP en 0 con `WriteRegisters` (D-87).
 
@@ -43,9 +46,17 @@ personalidad. Solo existe con VT-x (configuración B).
 | VM entry fallida (33 o `0xFFFFFFFF`) | Registra `VMX_DATA_INSTRUCTION_ERROR` y el VMCS escrito y leído; `exception(kind = 4)` |
 | Interrupción externa (1) y notificación | Reentrar sin cambios |
 | Error de `WriteVMCS`, `ReadVMCS` o `WriteRegisters` | `monitor: error de seL4 …` y `exception(kind = 5)` |
+| `INTERNAL`, estado o APIRET no declarado o respuesta mal formada durante una `VMCALL` (D-128) | `gen_internal_error`: `monitor: error interno dll=… ordinal=… estado=…` y `exception(kind = 5)` con el estado en `vector` y `(dll << 16) \| ordinal` en `error` |
 
 Después de `exception` el hilo espera para siempre en su notificación y no
 vuelve al invitado; la personalidad termina el proceso (D-29, D-58).
+
+## Enrutamiento por handle (D-123, enmienda S8)
+
+Las APIs de handles (`DosWrite`, `DosSetFilePtr`, `DosQueryHType`,
+`DosResetBuffer`) van a `io` del dueño que da la caché; `DosClose` va a
+`objects.close`, con el handle completo de la caché. El reintento único ante
+`INVALID_HANDLE` lo hace `gen_call_route` (generado).
 
 ## Transporte (D-92, D-94)
 
@@ -61,4 +72,6 @@ páginas; no hay copia entre tareas.
   VMCS, clasificación de salidas y acceso validado, con ASan, UBSan y
   autonomía.
 - Imagen S4 (`scripts/build.sh B s4`, `scripts/test-s4.sh B`): ver
-  `test/s4/`. Los nueve casos de la spec, tres veces, en unos 5 s en Fusion.
+  `test/s4/`. Los casos 1 a 17 (S4 y S8), tres veces, en unos 6 s en Fusion;
+  el 17 provoca un error interno y comprueba que el hilo no vuelve al
+  invitado.

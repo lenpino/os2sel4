@@ -1,4 +1,4 @@
-# Arquitectura (estado al 15 de octubre de 2026)
+# Arquitectura (estado al 17 de octubre de 2026)
 
 Vista resumida de las decisiones D-01 a D-134. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
@@ -18,8 +18,7 @@ Vista resumida de las decisiones D-01 a D-134. La fuente de verdad sigue siendo
 - Servicios internos: tipos semánticos de 64 bits, estados neutros, handles
   híbridos, servidor de procesos, memoria en cuatro partes y nombres
   jerárquicos (D-109 a D-121, `docs/contratos/servicios-internos.md`).
-- IDL revisada en el punto 4 (D-122 a D-134); S8 la implementa antes de S6b.
-  Hasta entonces, lo implementado en S4 y S5 sigue vigente.
+- IDL revisada en el punto 4 (D-122 a D-134), implementada en S8.
 
 ## Servicios núcleo v1 (S8)
 
@@ -34,10 +33,15 @@ Vista resumida de las decisiones D-01 a D-134. La fuente de verdad sigue siendo
   D-124).
 - `io` es un protocolo que implementan los dueños; la consola es el primero.
   `DosWrite` va del monitor a la consola en una sola IPC (D-125, D-126).
-- Memoria neutra (`vm`, `vmctl`); arenas, regla de 64 KB, `PAG_*` y GDT en la
-  fachada. `DosAllocMem` pasa por el servidor OS/2 (D-131).
+- Memoria neutra (`vm`, `vmctl`) con dos backends: invitado (EPT) y nativo
+  (VSpace de la tarea en `0x50_0000_0000`); arenas, regla de 64 KB, `PAG_*`
+  y GDT en la fachada (`lib/os2mem/`). `DosAllocMem` pasa por la fachada
+  (D-131).
 - `procid` con generación; terminación orquestada por la personalidad hasta
   el servidor de procesos (D-132, D-133).
+- Dos clientes de prueba (D-101): la fachada OS/2 en B (`test-s4.sh`, casos 1
+  a 17) y un proceso nativo en A y B (`test-s8.sh`). Las decisiones de
+  implementación están en `docs/specs/S8.md`.
 
 ## Ejecución del MVP
 
@@ -91,29 +95,32 @@ como `DosQueryDBCSEnv` en `NLS.DLL` (D-43 enmendada, D-46).
 ![Espacio lineal del invitado y ventanas](arquitectura/memoria-invitado-s5.svg)
 
 - El invitado corre sin paginación: la dirección lineal es la física del
-  invitado y la EPT da toda la protección (D-75). Arena privada desde
-  `0x10000` hacia arriba y compartida desde `0x2000_0000` hacia abajo, en
-  reservas de 64 KB; GDT por hilo en solo lectura en `0xF000_0000 + tid ×
-  0x2000` (D-76, D-80, D-81).
+  invitado y la EPT da toda la protección (D-75). La fachada pone la arena
+  privada desde `0x10000` hacia arriba y la compartida desde `0x2000_0000`
+  hacia abajo, en reservas de 64 KB, y reserva la GDT por hilo en solo
+  lectura en `0xF000_0000 + tid × 0x2000` (D-76, D-80, D-81, D-131).
 - El servidor de memoria crea y mapea cada frame en la EPT del proceso y en
   la ventana host de su tarea (`0x10_0000_0000`); la personalidad escribe el
   contenido inicial por la ventana de carga (`0x20_0000_0000`) y el monitor
   escribe la GDT por la ventana host (D-77, D-82, D-83).
-- Servicios `mem` (hilos OS/2) y `memctl` (personalidad); `proc_destroy` va
-  entre `task.quiesce` y `task.destroy` (D-79, D-84). Ver
-  `servers/memory/README.md`.
+- Desde S8, servicios `vmctl` (personalidad) y `vm` (procesos nativos), sin
+  política OS/2; `space_destroy` va entre `objects.proc_exit` y
+  `task.destroy` (D-84, D-131, D-133). Ver `servers/memory/README.md`.
 
 ## Monitor VT-x (S4)
 
 ![Bucle de salidas del monitor](arquitectura/monitor-s4.svg)
 
 - Cada hilo OS/2 pide a la personalidad su estado inicial
-  (`process.thread_start`), escribe su GDT por la ventana host y el VMCS con
+  (`os2proc.thread_start`), escribe su GDT por la ventana host y el VMCS con
   la cap de su vCPU, y entra al invitado sin paginación con *unrestricted
   guest* (D-75, D-87, D-88, D-90, D-95).
 - `VMCALL` se despacha con la tabla generada; `CPUID` se atiende en el
   monitor; las excepciones y las violaciones de EPT llegan a la personalidad
-  con `process.exception` y el hilo no vuelve al invitado (D-89 a D-91).
+  con `os2proc.exception` y el hilo no vuelve al invitado (D-89 a D-91). Un
+  error interno de un servicio del núcleo llega igual, con `kind` = 5 (D-92,
+  D-128). Las APIs de handles se enrutan con la caché de `lib/objclient/`
+  (D-123).
 - Los argumentos se validan con el mapa de páginas que mantiene memoria y se
   leen por la ventana host, sin copia entre tareas (D-86, D-94). Ver
   `monitor/README.md`.
@@ -139,5 +146,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Memoria del invitado: servidor de memoria con EPT, ventana host y ventana de carga (D-75 a D-85), probado con una personalidad de prueba | Implementado (S5) |
 | Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
 | Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; IDL revisada (D-122 a D-134) |
-| Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra (D-122 a D-134) | Spec S8 aprobada; pendiente de implementación |
+| Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra con backend nativo, caché de rutas (D-122 a D-134) | Implementado (S8) |
 | Servidor OS/2 | Spec S6b pendiente |

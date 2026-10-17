@@ -1,7 +1,9 @@
-# Servidor de consola (S7)
+# Servidor de consola (S7; enmienda S8)
 
-Servidor nativo que escribe la salida de usuario en COM1 (Spec S7; D-36,
-D-59 a D-66). Atiende el servicio `console` de `idl/console.toml` (id 6).
+Servidor nativo que escribe la salida de usuario en COM1 y es dueño del
+objeto consola (Spec S7 y S8; D-36, D-59 a D-66, D-122, D-125). Atiende
+`console` (`idl/core/console.toml`, id 6), el protocolo `io` (id 9) sobre el
+objeto consola y `objref` (id 10), con un solo hilo.
 
 - **Puertos (D-61):** es el único que escribe en COM1 (0x3F8), con la cap de
   puertos E/S que le da `servers.toml` (`ioports`). El kernel y
@@ -11,19 +13,28 @@ D-59 a D-66). Atiende el servicio `console` de `idl/console.toml` (id 6).
 - **Arranque (D-65):** programa el UART con `uart_init` de `lib/uart/`
   (interrupciones desactivadas, 115200 baudios, 8N1, FIFO activada y vaciada,
   DTR y RTS), escribe `S7 consola` en COM1 y llama a `task.ready`.
-- **`write(buf) → written` (D-62, D-63):** hasta 440 bytes
-  (`gen_max_bytes()`), sin `fragment`: quien tenga más bytes los divide antes
-  de llamar. Envía byte a byte sin traducción y espera LSR.THRE antes de cada
-  uno. Un solo hilo atiende un mensaje a la vez, de modo que dos mensajes
-  nunca se intercalan. `buf` vacío devuelve 0 sin tocar el UART. Si el UART
-  falla, devuelve `ERROR_INVALID_FUNCTION` (1) y lo registra en COM2.
-- **`query() → flags` (D-60, D-62):** propiedades neutras; bit 0 =
-  dispositivo de caracteres, bit 1 = salida, bit 2 = entrada. En el MVP vale
-  `0x3`. El servidor OS/2 las traduce a `DosQueryHType` en S6b.
-- **Sin entrada (D-64):** la operación 3 queda reservada para la lectura.
-- **Sin estado por PID (D-66):** la terminación de un proceso no avisa a la
-  consola.
+- **Escritura (D-62, D-63):** hasta 440 bytes por mensaje
+  (`gen_max_bytes()`); envía byte a byte sin traducción y espera LSR.THRE
+  antes de cada uno. Un solo hilo atiende un mensaje a la vez, de modo que dos
+  mensajes nunca se intercalan. Si el UART falla, `IO_ERROR` (decisión 22 de
+  S8) y lo registra en COM2 con «consola: ».
+- **`console` (servidores y procesos nativos):** `write(buf) → written`,
+  `query() → flags` (bit 0 caracteres, bit 1 salida, bit 2 entrada; `0x3`,
+  D-60) y `stats() → refs`. Un hilo OS/2 tiene endpoint a la consola para
+  `io`, pero `console` le responde `ACCESS_DENIED` (decisión 42 de S8).
+- **`objref` (solo `objects`, D-122):** `add` registra la referencia con
+  `lib/objref/` (256 como máximo; al agotarse, `QUOTA_EXCEEDED`); `obj`
+  distinto de 1 da `NOT_FOUND` y derechos distintos de `WRITE` y `QUERY`,
+  `ACCESS_DENIED`. `drop` y `drop_all` la retiran.
+- **`io` (D-122, D-125):** valida la referencia por (índice del PID del badge,
+  índice del handle) y generación, después la operación y después el derecho
+  (orden de `idl/core/io.toml`). `write` (`WRITE`) escribe como `console.write`;
+  `flush` (`WRITE`) responde `OK`; `seek` responde `NOT_SUPPORTED`; `query`
+  (`QUERY`) da `class` = 2 y los `flags` de D-60.
+- **Sin entrada (D-64):** la operación 3 de `console` queda reservada para la
+  lectura.
 
-Los mensajes mal formados los rechaza con 87 el demultiplexor generado. Se
-prueba con la imagen S7 (`scripts/build.sh A|B s7`, `scripts/test-s7.sh`):
-ver `test/s7/`.
+Los mensajes mal formados los rechaza el demultiplexor generado con
+`INVALID_ARGUMENT`. Se compila con `GEN_CHECK_STATUS`. Se prueba con las
+imágenes S7 (`console` desde procesos nativos) y S8 (`io` y `objref`), y con
+los casos 10 a 15 de S4 en B.
