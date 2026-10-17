@@ -245,8 +245,9 @@ class Contenido(unittest.TestCase):
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"console": ["io", "objref"]})
-        # os2 sale de los clients de la consola (D-125).
-        self.assertEqual(srv.por_nombre("console").clientes, ["native", "server"])
+        # El endpoint de la consola llega a os2 por io; console filtra por servicio (decisión 42).
+        self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
+        self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
             {"memory": (18, 24), "objects": (12, 22), "console": (12, 22), "os2": (12, 22)},

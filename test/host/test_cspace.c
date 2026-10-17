@@ -118,7 +118,7 @@ static void tabla_de_arranque(void)
     CHECK_EQ(s[2].has_ioports, 1);
     CHECK_EQ(s[2].ioport_first, 0x3F8);
     CHECK_EQ(s[2].ioport_last, 0x3FF);
-    CHECK_EQ(s[2].clients, GEN_CLIENT(GEN_KIND_NATIVE) | GEN_CLIENT(GEN_KIND_SERVER));
+    CHECK_EQ(s[2].clients, todos);   /* io para hilos OS/2 (decisión 42 de S8) */
     CHECK(strcmp(s[3].name, "os2") == 0);
     CHECK_EQ(s[3].boot_order, 4);
     CHECK_EQ(s[3].priority, 190);

@@ -1,16 +1,21 @@
 /*
- * Servidor de consola sobre COM1 (Spec S7, R4; D-61 a D-65). Programa el
- * UART al arrancar, escribe «S7 consola», avisa a la root task y atiende el
- * servicio console. Un solo hilo y un mensaje a la vez: cada write sale
- * completo, sin intercalarse con otro (D-63). Sin traducción de bytes ni
- * estado por PID (D-63, D-66).
+ * Servidor de consola sobre COM1 (Spec S7, R4; enmienda S8, R5; D-61 a D-65,
+ * D-122, D-125). Programa el UART al arrancar, escribe «S7 consola», avisa a
+ * la root task y atiende console (servidores y procesos nativos), io (el
+ * objeto consola por handle) y objref (solo objects). Un solo hilo y un
+ * mensaje a la vez: cada write sale completo, sin intercalarse con otro
+ * (D-63). Sin traducción de bytes. Las referencias que registra objects se
+ * guardan con lib/objref/ y validan cada operación de io (D-122).
  */
 
 #include <sel4/sel4.h>
 
 #include "gen_console_demux.h"
 #include "gen_cspace.h"
+#include "gen_io_demux.h"
+#include "gen_objref_demux.h"
 #include "gen_task_client.h"
+#include "objref.h"
 #include "os2sel4_boot.h"
 #include "srvloop.h"
 #include "uart.h"
@@ -19,6 +24,16 @@
 #define FLAG_CARACTERES 0x1u
 #define FLAG_SALIDA 0x2u
 #define FLAG_ENTRADA 0x4u  /* sin entrada en el MVP (D-64) */
+
+/* Único objeto: la consola (objid 1), con derechos WRITE y QUERY. */
+#define OBJ_CONSOLA 1u
+#define DERECHOS_ADMITIDOS (OBJREF_WRITE | OBJREF_QUERY)
+#define CLASE_DISPOSITIVO 2u   /* io.query: dispositivo de caracteres */
+#define MAX_REFS 256u
+
+static struct objref_ent refs[MAX_REFS];
+static uint32_t vigente[GEN_MAX_TASKS];
+static struct objref_tabla tabla;
 
 /* Escribe n bytes en COM1. Devuelve los escritos antes del primer error. */
 static uint32_t escribir(const uint8_t *buf, uint32_t n, seL4_Error *err)
@@ -44,37 +59,155 @@ static void registrar_error(const char *donde, seL4_Error err)
     os2sel4_puts("\n");
 }
 
-enum os_status console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
-                             uint32_t *written)
+/* Escribe buf completo; IO_ERROR si el UART falla (decisión 22 de S8). */
+static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *escritos, const char *donde)
 {
     seL4_Error err;
 
-    (void)caller;
-    *written = escribir(buf, buf_len, &err);
+    *escritos = escribir(buf, n, &err);
     if (err != seL4_NoError) {
-        registrar_error("console.write", err);
-        return OS_IO_ERROR;   /* falla del UART (decisión 22 de S8) */
+        registrar_error(donde, err);
+        return OS_IO_ERROR;
     }
     return OS_OK;
 }
 
+/* --- console: servidores y procesos nativos (D-125; decisión 42 de S8) -------------- */
+
+static int puede_console(const struct gen_caller *c)
+{
+    return c->kind == GEN_KIND_NATIVE || c->kind == GEN_KIND_SERVER;
+}
+
+enum os_status console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
+                             uint32_t *written)
+{
+    if (!puede_console(caller))
+        return OS_ACCESS_DENIED;
+    return escribir_todo(buf, buf_len, written, "console.write");
+}
+
 enum os_status console_query(const struct gen_caller *caller, uint32_t *flags)
 {
-    (void)caller;
+    if (!puede_console(caller))
+        return OS_ACCESS_DENIED;
     *flags = FLAG_CARACTERES | FLAG_SALIDA;
     return OS_OK;
 }
 
-/* Referencias de objref; R5 las registra. Hasta entonces, ninguna. */
-enum os_status console_stats(const struct gen_caller *caller, uint32_t *refs)
+enum os_status console_stats(const struct gen_caller *caller, uint32_t *n)
 {
-    (void)caller;
-    *refs = 0;
+    if (!puede_console(caller))
+        return OS_ACCESS_DENIED;
+    *n = tabla.n;
     return OS_OK;
 }
 
+/* --- objref: solo objects (D-122) ----------------------------------------------------- */
+
+static int es_objects(const struct gen_caller *c)
+{
+    return c->kind == GEN_KIND_SERVER && c->tid == 0 && c->pid == GEN_SERVER_OBJECTS;
+}
+
+enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
+                          uint32_t rights)
+{
+    enum os_status st;
+
+    if (!es_objects(caller))
+        return OS_ACCESS_DENIED;
+    if (os_objid_v(obj) != OBJ_CONSOLA)
+        return OS_NOT_FOUND;
+    if ((rights & ~DERECHOS_ADMITIDOS) != 0)
+        return OS_ACCESS_DENIED;
+    st = objref_alta(&tabla, proc, h, obj, rights);
+    return st == OS_INVALID_ARGUMENT ? OS_ACCESS_DENIED : st;   /* PID fuera de rango: no se admite */
+}
+
+enum os_status objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)
+{
+    if (es_objects(caller))
+        objref_baja(&tabla, proc, h);
+    return OS_OK;   /* drop no declara estados: otro llamador no cambia nada */
+}
+
+enum os_status objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
+{
+    if (es_objects(caller))
+        objref_baja_total(&tabla, proc);
+    return OS_OK;
+}
+
+/* --- io: por handle, validado con las referencias (D-122) ------------------------------ */
+
+/* El badge da el índice del PID; un servidor no tiene referencias. */
+static enum os_status validar(const struct gen_caller *c, os_handle_t h, uint32_t derecho)
+{
+    os_objid_t obj;
+
+    if (c->kind != GEN_KIND_OS2 && c->kind != GEN_KIND_NATIVE)
+        return OS_INVALID_HANDLE;
+    return objref_validar(&tabla, c->pid, h, derecho, &obj);
+}
+
+enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
+                        os_size_t *written)
+{
+    enum os_status st = validar(caller, h, OBJREF_WRITE);
+    uint32_t n = 0;
+
+    if (st != OS_OK)
+        return st;
+    st = escribir_todo(buf, buf_len, &n, "io.write");
+    *written = os_size(n);
+    return st;
+}
+
+enum os_status io_flush(const struct gen_caller *caller, os_handle_t h)
+{
+    return validar(caller, h, OBJREF_WRITE);   /* sin búfer: nada que vaciar */
+}
+
+enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
+                       os_offset_t *pos)
+{
+    enum os_status st = validar(caller, h, 0);
+
+    (void)off;
+    (void)whence;
+    (void)pos;
+    /* Un dispositivo de caracteres no tiene posición: NOT_SUPPORTED con cualquier derecho. */
+    return st != OS_OK ? st : OS_NOT_SUPPORTED;
+}
+
+enum os_status io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
+{
+    enum os_status st = validar(caller, h, OBJREF_QUERY);
+
+    if (st != OS_OK)
+        return st;
+    *class = CLASE_DISPOSITIVO;
+    *flags = FLAG_CARACTERES | FLAG_SALIDA;
+    return OS_OK;
+}
+
+#ifdef GEN_CHECK_STATUS
+/* Un estado no declarado es un fallo de la prueba (D-128): «consola: » en COM2. */
+void gen_status_undeclared(uint32_t label, uint32_t status)
+{
+    os2sel4_puts("consola: estado no declarado etiqueta=");
+    os2sel4_put_hex(label);
+    os2sel4_puts(" estado=");
+    os2sel4_put_dec(status);
+    os2sel4_puts("\n");
+}
+#endif
+
 static const struct srv_service servicios[] = {
     { 6, gen_console_demux },
+    { 9, gen_io_demux },
+    { 10, gen_objref_demux },
 };
 
 int main(void)
@@ -88,6 +221,7 @@ int main(void)
     escribir((const uint8_t *)saludo, sizeof saludo - 1, &err);
     if (err != seL4_NoError)
         registrar_error("saludo", err);
+    objref_init(&tabla, refs, MAX_REFS, vigente, GEN_MAX_TASKS);
     gen_task_ready();
-    srv_loop(servicios, 1);
+    srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
 }

@@ -1,0 +1,1 @@
+Referencias de un servidor dueño, registradas por `objects` con `objref` y usadas para validar `io` (Spec S8, R5; D-122). C autónomo, probado en el host (`test/objref/`); lo usa la consola y, después, todo dueño de objetos.

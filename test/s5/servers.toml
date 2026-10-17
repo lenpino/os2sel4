@@ -38,7 +38,7 @@ id = 3
 elf = "console"
 boot_order = 3
 priority = 200
-clients = ["native", "server"]   # como idl/servers.toml (D-125)
+clients = ["os2", "native", "server"]   # como idl/servers.toml (decisión 42 de S8)
 ioports = [[0x3F8, 0x3FF]]   # COM1
 implements = ["io", "objref"]
 

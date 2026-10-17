@@ -34,6 +34,9 @@ make -s -C "$ROOT/test/memory" run
 echo "== política de memoria OS/2 (test/os2mem, Specs S5 y S8): arenas, flags y DosAllocMem con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2mem" run
 
+echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/objref" run
+
 echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/guestmem" run
 
