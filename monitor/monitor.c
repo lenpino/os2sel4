@@ -7,6 +7,12 @@
  * (D-23); las excepciones y las salidas no previstas se informan con
  * process.exception y el hilo no vuelve al invitado.
  *
+ * S8 amendment (R7): the personality service is os2proc; handle-routed APIs
+ * go through the route cache of lib/objclient/ (D-123); an INTERNAL status,
+ * an undeclared status or a malformed reply from a core service is reported
+ * with os2proc.exception, kind = 5, and the thread does not resume (D-92,
+ * D-128).
+ *
  * Módulos: gdt.c (D-88), vmcs.c (D-87), salidas.c (D-89, D-91) y
  * lib/guestmem (D-86, D-94). Los registros en COM2 empiezan por «monitor: ».
  */
@@ -18,7 +24,9 @@
 #include "gen_cspace.h"
 #include "gen_dispatch.h"
 #include "gen_errors.h"
-#include "gen_process_client.h"
+#include "gen_objects_client.h"
+#include "gen_os2proc_client.h"
+#include "objclient.h"
 #include "os2sel4_boot.h"
 #include "salidas.h"
 #include "vmcs.h"
@@ -52,7 +60,7 @@ static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t er
     __attribute__((noreturn));
 static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr, uint32_t esp)
 {
-    gen_process_exception(kind, vector, error, h->eip, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx, esp);
+    gen_os2proc_exception(kind, vector, error, h->eip, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx, esp);
     esperar_siempre();
 }
 
@@ -219,19 +227,24 @@ static void bucle(struct hilo *h)
     }
 }
 
+/* Per-thread state, indexed by tid; gen_internal_error finds the caller here. */
+static struct hilo hilos[GEN_MAX_THREADS];
+
+/* Route cache shared by the threads of the process (D-123). */
+static struct objclient_ent rutas[GEN_MAX_HANDLES];
+
 static void hilo(uint32_t tid) __attribute__((noreturn));
 static void hilo(uint32_t tid)
 {
-    static struct hilo hilos[GEN_MAX_THREADS];
     struct hilo *h = &hilos[tid];
     uint32_t esp = 0, tib = 0, st;
 
     h->tid = tid;
     h->vcpu = GEN_SLOT_VCPU(tid);
     h->yo = (struct gen_caller){ GEN_KIND_OS2, os2sel4_boot()->pid, tid };
-    st = gen_process_thread_start(&h->eip, &esp, &tib);
+    st = gen_os2proc_thread_start(&h->eip, &esp, &tib);
     if (st != 0) {
-        os2sel4_puts("monitor: process.thread_start devolvió ");
+        os2sel4_puts("monitor: os2proc.thread_start devolvió ");
         os2sel4_put_dec(st);
         os2sel4_puts("\n");
         esperar_siempre();
@@ -266,6 +279,24 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
     return ERROR_INVALID_ADDRESS;
 }
 
+/*
+ * INTERNAL, an undeclared status or a malformed reply from a core service
+ * (D-128): report it as kind 5 with the status in vector and (dll << 16) |
+ * ordinal in error, and never return to the guest. Called from gen_dispatch,
+ * that is, from vmcall() of the current thread.
+ */
+uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
+{
+    struct hilo *h = &hilos[os2sel4_tid()];
+
+    hex("monitor: error interno dll=", id_dll);
+    hex(" ordinal=", ordinal);
+    os2sel4_puts(" estado=");
+    os2sel4_put_dec(status);
+    os2sel4_puts("\n");
+    informar(h, KIND_INTERNO, status, id_dll << 16 | ordinal, 0, 0);
+}
+
 /* --- Entradas -------------------------------------------------------------------------- */
 
 void os2sel4_thread_main(uint32_t tid)
@@ -275,5 +306,7 @@ void os2sel4_thread_main(uint32_t tid)
 
 int main(void)
 {
+    /* Thread 1 sets up the route cache before any other thread exists. */
+    objclient_init(rutas, GEN_MAX_HANDLES, gen_objects_query);
     hilo(os2sel4_tid());
 }
