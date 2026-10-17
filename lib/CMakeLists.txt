@@ -64,6 +64,10 @@ target_include_directories(os2sel4_os2mem PUBLIC os2mem ${OS2SEL4_GEN}/include)
 add_library(os2sel4_objref STATIC objref/objref.c)
 target_include_directories(os2sel4_objref PUBLIC objref ${OS2SEL4_GEN}/include)
 
+# Caché de rutas del cliente (Spec S8, R7; D-123): monitor y procesos nativos.
+add_library(os2sel4_objclient STATIC objclient/objclient.c)
+target_include_directories(os2sel4_objclient PUBLIC objclient ${OS2SEL4_GEN}/include)
+
 # Stubs cliente generados.
 file(GLOB OS2SEL4_GEN_CLIENTS ${OS2SEL4_GEN}/client/*.c)
 add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
@@ -118,7 +122,7 @@ function(os2sel4_cpio)
 endfunction()
 
 foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem os2sel4_objref)
+        os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
 endforeach()

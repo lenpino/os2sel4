@@ -40,6 +40,9 @@ make -s -C "$ROOT/test/objref" run
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run
 
+echo "== caché de rutas (test/objclient, Spec S8): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/objclient" run
+
 echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/guestmem" run
 
