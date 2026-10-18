@@ -1,0 +1,401 @@
+# Spec S6b: servidor OS/2 (hito 4)
+
+- Estado: redactada (18 de octubre de 2026)
+- Depende de: S2, S3, S4, S5, S6a-1, S7, S8. Desbloquea: S9 (servidor de
+  procesos) y el camino al hito 5 (D-142).
+- Decisiones aplicables: D-02, D-14, D-19, D-26 a D-29, D-37, D-38, D-40 a
+  D-47, D-60, D-63, D-67 a D-74, D-76, D-80, D-81, D-87, D-90, D-103, D-116,
+  D-121, D-126, D-128 a D-134, D-143 a D-157.
+
+S6b construye la personalidad OS/2 de producción como fachada sobre los
+servicios de S8: un servidor OS/2 que carga `hello.exe` y sus DLL desde el
+*bootfs*, las ubica con un registro global de módulos, arranca el proceso con
+un trampolín en DOSCALLS y lo termina con la secuencia neutra de D-133.
+Lleva al hito 4: en B, `hello.exe` imprime y termina.
+
+## Decisiones
+
+Aprobadas el 18 de octubre de 2026 y registradas en `docs/decisiones.md`.
+
+| ID | Resumen |
+| --- | --- |
+| D-147 | El servidor OS/2 lanza la lista `startup` de `servers.toml` con `os2_exec`; `DosExecPgm` no se exporta. |
+| D-148 | Registro global de módulos (identidad, dirección, metadatos, dependencias, conteos) e instancias por proceso; fixups invariantes; rechazo de objetos compartidos y de inicialización o terminación globales. |
+| D-149 | Módulos `X.DLL` en la raíz del *bootfs*, sin distinguir mayúsculas; importaciones por ordinal y por nombre; constantes absolutas de `gen_constants`. |
+| D-150 | Bloque de arranque privado y no confiable; inicialización de DLL según LX; entrada al EXE exacta según D-37; `start_fail` y `start_done`. |
+| D-151 | Pila del EXE; `tib_pexchain` = `0xFFFFFFFF`; `tib2_ulpri` = `0x0200`. |
+| D-152 | Entorno vacío por omisión; ruta `C:\<NOMBRE>`; sin argumentos. |
+| D-153 | `DosQueryCp` = `[437, 437, 850]`; `DosQuerySysInfo` con valores de Warp 4, provisionales hasta S0. |
+| D-154 | `lib/os2exec/` común al servidor OS/2 y a `s4test`. |
+| D-155 | Terminación por `DosExit`, `exception` y `start_fail` con D-133 y registro del motivo. |
+| D-156 | Criterios de aceptación del hito 4 (ver «Pruebas»). |
+| D-157 | Las direcciones globales no se reutilizan en la sesión; la arena privada respeta el límite global. |
+
+## Objetivo y alcance
+
+- **Incluye:** `servers/os2/` (servidor de producción con `os2proc`,
+  `os2mem` y `os2sys`); `lib/os2exec/`; DOSCALLS.DLL real (stubs generados y
+  trampolín) y NLS.DLL (`DosQueryDBCSEnv` local, D-46); enmiendas de
+  `stubgen` (operaciones privadas), de `idl/os2/os2proc.toml`, de
+  `servers.toml` (`startup`) y de `lib/os2mem/` (límite global); la regla
+  estática de portabilidad (D-146); pruebas en el host y en B.
+- **Excluye:** `DosExecPgm` exportado, procesos hijos y herencia; servidor de
+  procesos (S9); `DosCreateThread` y épocas (S10); ventana de 64 KB (S11,
+  D-134); archivos (S12); terminación de DLL, `DosExitList` y DLL de usuario
+  (S13); objetos compartidos y frames compartibles (D-83, D-114); EXEPACK:2
+  (S6a-2: ningún módulo del hito 4 está comprimido); *forwarders* de la tabla
+  de entradas; entrega de excepciones a la aplicación (D-105); la separación
+  en `arch/` y el build AArch64 (spec propia, D-146).
+
+## Dónde corre cada pieza
+
+| Pieza | Dónde |
+| --- | --- |
+| `stubgen`, pruebas en el host de `lib/os2exec/` y regla de portabilidad | Contenedor Docker |
+| DOSCALLS.DLL, NLS.DLL y DLL de prueba (Open Watcom) | Contenedor Docker |
+| Imagen S6b (`hello.exe`, invitados de prueba) | Solo B (VMware Fusion) |
+| Regresión de S1, S3, S5, S7 y S8 | A y B, como en S8 |
+
+## Modelo
+
+### Componentes
+
+| Componente | Responsabilidad |
+| --- | --- |
+| `servers/os2/` | ELF `os2`, servidor con `personality` y `bootfs`. Bucle de servicio para `os2proc`, `os2mem` y `os2sys`; ejecuta `startup`; dueño del registro global y de las instancias. |
+| `lib/os2exec/` | Registro global, carga de instancias sobre `lib/lx`, resolución de importaciones, bloque de arranque, TIB, secuencias de creación y terminación. C autónomo; los servicios se llaman a través de una interfaz que en el host es falsa (como D-52). |
+| `lib/os2mem/` | Arenas y `PAG_*` (S8) con el límite global de D-157. |
+| `guest/doscalls/` | DOSCALLS.DLL: stubs generados, stubs privados y trampolín en `wasm`. |
+| `guest/nls/` | NLS.DLL: `DosQueryDBCSEnv` local en C de Open Watcom. |
+| `s4test` | Personalidad de prueba del monitor; pasa a usar `lib/os2exec/` para crear y terminar procesos. |
+
+### Arranque del servidor (D-147)
+
+- La entrada `os2` de `idl/servers.toml` admite `startup`, una lista de
+  nombres del *bootfs* (por ejemplo, `["HELLO.EXE", "HELLO.EXE",
+  "HELLO.EXE"]`), y opcionalmente `startup_env`, lista de cadenas del
+  entorno. `stubgen` la valida (nombres no vacíos, máximo 16 entradas) y la
+  genera en la tabla de arranque.
+- Tras `task.ready`, el servidor ejecuta las entradas **en serie**: llama a
+  `os2_exec`, atiende su bucle hasta que el proceso termina y sigue con la
+  siguiente. Una entrada que falla al cargar se registra y no detiene la
+  lista.
+- Registros en COM2 (formato fijo, los leen las pruebas):
+  - `os2: exec <NOMBRE> pid=<n>`
+  - `os2: fin pid=<n> motivo=exit codigo=<c>`
+  - `os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>`
+  - `os2: fin pid=<n> motivo=init codigo=295 modulo=<M>`
+  - `os2: carga <NOMBRE> falla <estado> <detalle>`
+  - `os2: arranque terminado`
+- Al terminar la lista, el servidor sigue atendiendo su endpoint (inactivo).
+
+### Registro global de módulos (D-148, D-157)
+
+Entrada por módulo distinto, identificada por su ruta canónica en el
+*bootfs* (nombre en mayúsculas):
+
+| Campo | Contenido |
+| --- | --- |
+| `ruta` | Nombre canónico |
+| `lx` | Vista de `lx_open` sobre el *bootfs* (sin copia; D-68) |
+| `base` y `tam` | Dirección global asignada y tamaño de la región, múltiplo de 64 KB |
+| `delta` | `base` − menor base de enlace de sus objetos |
+| `deps` | Índices de los módulos importados |
+| `instancias` | Conteo de instancias vivas |
+| `compartido`, `init_global` | Reservados (siempre falsos en S6b) |
+
+- La región de un módulo abarca todos sus objetos conservando su
+  disposición relativa, de modo que un único `delta` reubica todo el módulo.
+- La dirección se asigna en la primera carga, por primer hueco desde el tope
+  de la arena compartida hacia abajo (D-80), y **no se reutiliza** en la
+  sesión. La entrada sobrevive con `instancias` = 0; una recarga usa la misma
+  `base` (D-157).
+- Límite global: `lib/os2mem/` expone el piso de lo asignado en la arena
+  compartida a todos los procesos; ninguna reserva privada puede superarlo.
+  Si una asignación global alcanza el techo de la arena privada de algún
+  proceso vivo, o si se agota la arena, falla con `NO_MEMORY`.
+- Rechazos (estado interno `INVALID_ARGUMENT`, detalle registrado): un objeto
+  con el indicador `0020h`; `EIP OBJECT #` ≠ 0 sin `00000004h` y
+  `40000000h`; entrada de DLL en un objeto sin `2000h` (16 bits); tipo de
+  módulo distinto de EXE o DLL; un *forwarder* en una entrada usada.
+
+### Carga de una instancia (D-148, D-149)
+
+1. Buscar `X` como `X.DLL` (o el nombre del EXE) en la raíz del *bootfs*, sin
+   distinguir mayúsculas. Si no existe: `NOT_FOUND`.
+2. `lx_open` y comprobaciones de rechazo.
+3. EXE: se ubica en sus bases de enlace, en la arena privada, con reservas
+   exactas de `lib/os2mem/` (`hello.exe`: `0x10000`). DLL: entrada del
+   registro (nueva o existente).
+4. Dependencias: recorrido en profundidad por la tabla de módulos importados;
+   un módulo ya instanciado en el proceso no se vuelve a cargar (se admiten
+   ciclos). El **orden de carga** es el orden en que cada módulo se instancia
+   por primera vez en el proceso; el orden de inicialización es el inverso
+   (*Control Program API*, p. 10).
+5. Para cada objeto: `vmctl.reserve` exacta en `base + (base_enlace −
+   menor_base)` (o la base de enlace en el EXE), compromiso de todas sus
+   páginas, `load_map`, `lx_page` y `lx_fixups` sobre la ventana de carga,
+   `load_unmap`. Derechos: R y X siempre (D-81), W si el objeto tiene
+   `0002h`.
+6. Resolución de importaciones: por ordinal, con la tabla de entradas del
+   módulo destino (dirección global + offset del objeto); por nombre, con las
+   tablas de nombres residentes y no residentes del destino; las constantes
+   absolutas (D-42), con `gen_constants`. Un ordinal de DOSCALLS en el rango
+   privado (`0xFF00`–`0xFFFF`) es rechazado si lo importa cualquier módulo.
+   Un ordinal inexistente: `NOT_FOUND`.
+7. Si cualquier paso falla, se deshace todo lo hecho para el proceso con la
+   secuencia de terminación; las entradas nuevas del registro se conservan
+   (D-157) con `instancias` = 0.
+
+Invariante (D-148): los bytes de una DLL reubicada son idénticos en todo
+proceso que la cargue. La prueba del host la verifica.
+
+### Bloque de arranque y trampolín (D-150)
+
+El bloque es una estructura privada entre `lib/os2exec/` y
+`guest/doscalls/`, definida en `lib/os2exec/arranque.h` y en
+`guest/doscalls/arranque.inc` (ambas escritas a mano). Una prueba del host
+compara sus desplazamientos.
+
+| Campo (u32) | Contenido |
+| --- | --- |
+| `magia`, `version` | `'OSBK'`, 1 |
+| `n_init` | Número de DLL con rutina de entrada, en orden de inicialización |
+| `init[i].hmod`, `init[i].entrada` | Hmod y dirección de la rutina |
+| `exe_hmod`, `exe_entrada`, `exe_esp` | Del EXE (ESP = tope exacto del objeto de pila) |
+| `entorno`, `linea` | Direcciones del bloque de D-38 |
+
+- El bloque ocupa una reserva propia de 64 KB en la arena privada, con
+  lectura y escritura.
+- `os2proc.thread_start` devuelve EIP = trampolín (`DOS_TRAMPOLINE`,
+  ordinal privado `0xFFF2` exportado por DOSCALLS; el servidor obtiene su
+  dirección de la tabla de entradas), ESP = `exe_esp − 4` con `[ESP]` =
+  dirección del bloque, y la dirección del bloque TIB.
+- El trampolín:
+  1. Para cada `init[i]`: pone EAX a EDI y EBP en 0, empuja 0 y `hmod`,
+     llama a la entrada y restablece ESP. Si EAX = 0, llama al stub privado
+     de `os2proc.start_fail(hmod, eax)` (no retorna).
+  2. Copia del bloque los datos del EXE, coloca ESP en `exe_esp` y construye
+     el marco de D-37: `[ESP+16]` línea, `[ESP+12]` entorno, `[ESP+8]` 0,
+     `[ESP+4]` `exe_hmod`, `[ESP+0]` = `DOS_EXIT_STUB`, rutina del trampolín
+     que llama a `DosExit(1, EAX)`.
+  3. Pone en cero la zona de pila que usó por debajo del marco.
+  4. Llama al stub privado de `os2proc.start_done()`. Desde aquí no lee el
+     bloque.
+  5. Pone EAX a EDI y EBP en 0, EFLAGS = `0x202` y salta a `exe_entrada`.
+- El servidor, en `start_fail`: valida que el proceso no haya llamado a
+  `start_done` y que `hmod` esté en **su** copia del orden; los módulos
+  anteriores quedan inicializados y el resto no; termina con D-133 y
+  registra el motivo 295. En `start_done`: marca las instancias como
+  inicializadas y libera la reserva del bloque. Cualquier otro uso
+  (repetido, fuera de orden o con `hmod` desconocido) termina el proceso
+  con `motivo=excepcion tipo=6` (protocolo de arranque).
+
+### Enmiendas de la IDL, del mapa y de `stubgen`
+
+- `idl/os2/os2proc.toml`: `start_fail` (id 5; `hmod` u32, `eax` u32; sin
+  respuesta) y `start_done` (id 6; con respuesta; `errors = []`).
+- `api/doscalls.toml`: entradas `kind = "private"` con ordinal en el rango
+  `0xFF00`–`0xFFFF`: `0xFFF0` → `os2proc.start_fail` y `0xFFF1` →
+  `os2proc.start_done`. `stubgen` genera sus stubs con la convención de D-22,
+  pero **no** las agrega a `doscalls_exports.lnk`; rechaza un ordinal privado
+  fuera del rango y un ordinal público dentro de él.
+- `DOS_TRAMPOLINE` (`0xFFF2`) se exporta desde un archivo de enlace escrito a
+  mano en `guest/doscalls/`, para que el servidor encuentre su dirección.
+- `api/doscalls.toml`: `DosQueryCp` agrega el error 474 (D-153).
+
+### TIB, pila y entorno (D-151, D-152)
+
+- Bloque por hilo (D-40) en la arena privada: `tib_pexchain` = `0xFFFFFFFF`;
+  `tib_pstack` y `tib_pstacklimit` = base y tope del objeto de pila;
+  `tib_ptib2` = bloque + 0x18; `tib_version` = 20; `tib_ordinal` único en el
+  sistema (contador del servidor). TIB2: `tib2_ultid` = 1, `tib2_ulpri` =
+  `0x0200`, `tib2_version` = 20, `usMCCount` = 0, `fMCForceFlag` = 0.
+- Bloque de D-38: `startup_env` (vacío por omisión: `\0\0`), ruta
+  `C:\<NOMBRE>`, `argv0` = ruta y argumentos vacíos (`\0\0`), en una
+  reserva de la arena privada.
+
+### Servicios del servidor OS/2
+
+| Operación | Comportamiento |
+| --- | --- |
+| `os2proc.exit` | EXIT_PROCESS, o EXIT_THREAD del hilo 1 (único): terminación con el código `result` |
+| `os2proc.thread_start` | Estado inicial de «Bloque de arranque» |
+| `os2proc.exception` | Terminación con el motivo; módulo y offset desde el registro (D-90) |
+| `os2proc.flush_all` | `NO_ERROR` (la consola no guarda búfer) |
+| `os2proc.start_fail`, `start_done` | «Bloque de arranque» |
+| `os2mem.alloc`, `free` | Como `s4test` (S8), sobre `lib/os2mem/` con el límite global |
+| `os2sys.query_cp` | `[437, 437, 850]`; 473 si el búfer no alcanza (se llena hasta su capacidad) |
+| `os2sys.query_sysinfo` | Índices 1 a 26 con la tabla de abajo; 87 con un rango inválido; 111 si el búfer no alcanza |
+
+Tabla de `DosQuerySysInfo` (*Control Program API*, pp. 110–112; valores
+marcados «S0» son provisionales):
+
+| Índice | Valor | Índice | Valor |
+| --- | --- | --- | --- |
+| 1 `MAX_PATH_LENGTH` | 260 (S0) | 14 `MS_COUNT` | ms desde el arranque (reloj del kernel) |
+| 2 `MAX_TEXT_SESSIONS` | 16 (S0) | 15, 16 `TIME_LOW/HIGH` | 0 (sin reloj civil; S0) |
+| 3 `MAX_PM_SESSIONS` | 0 | 17 `TOTPHYSMEM` | memoria del *pool* de memoria |
+| 4 `MAX_VDM_SESSIONS` | 0 | 18 `TOTRESMEM` | 0 |
+| 5 `BOOT_DRIVE` | 3 (C:) | 19 `TOTAVAILMEM` | libre del *pool* |
+| 6 `DYN_PRI_VARIATION` | 1 (S0) | 20 `MAXPRMEM` | hueco de la arena privada del llamador |
+| 7 `MAX_WAIT` | 3 (S0) | 21 `MAXSHMEM` | hueco de la arena compartida |
+| 8, 9 `MIN/MAX_SLICE` | 32, 248 (S0) | 22 `TIMER_INTERVAL` | 310 (S0) |
+| 10 `PAGE_SIZE` | 4096 | 23 `MAX_COMP_LENGTH` | 255 (S0) |
+| 11, 12 `VERSION_MAJOR/MINOR` | 20, 40 (S0) | 24 `FOREGROUND_FS_SESSION` | 1 (S0) |
+| 13 (sin documentar) | 0 (S0) | 25 `FOREGROUND_PROCESS` | PID del llamador |
+| | | 26 `NUMPROCESSORS` | 1 |
+
+### NLS.DLL (D-46)
+
+`DosQueryDBCSEnv` local: con página de códigos 0, 437 u 850 escribe `0,0`
+si caben dos bytes y retorna 0; con otra página retorna 476
+(`ERROR_CODE_PAGE_NOT_FOUND`, provisional hasta S0, `fuentes.md` fila de
+`DosQueryDBCSEnv`). No tiene rutina de entrada.
+
+### Enlace de las DLL del invitado
+
+- DOSCALLS (`0x1C000000`) y NLS conservan bases de enlace propias que no se
+  solapan; la dirección real la decide el registro (D-70, D-148).
+- Sin objetos compartidos; si una DLL tiene rutina de entrada, `INITINSTANCE
+  TERMINSTANCE`. `scripts/stubgen.sh` (o su sucesor) comprueba con `lxdump`
+  que ninguna DLL del invitado viole D-148.
+
+### Portabilidad (R0; D-145, D-146)
+
+`scripts/check-portability.sh` falla si un archivo fuera de las zonas de
+D-143 contiene `seL4_X86_`, `<sel4/arch/`, `vmx`, `VMX`, `EPT` o `ept_` como
+identificador o cabecera. Las excepciones actuales se listan con su ruta en
+`scripts/portability-exceptions.txt`: `roottask/tareas.c`,
+`roottask/main.c`, `roottask/elf.c`, `roottask/vtx_probe.c`,
+`lib/uart/uart.c`, `lib/uart/uart.h`, `servers/memory/objetos.c`,
+`servers/memory/objetos.h`, `servers/memory/mapeo.c`,
+`servers/memory/mapeo.h`, `servers/memory/memory.c` y los que la primera
+ejecución revele (se informan antes de agregarlos). Ningún archivo nuevo de
+S6b puede figurar en la lista. Lo llama `test-host.sh`.
+
+## Pruebas
+
+### Host (`test-host.sh`, ASan y UBSan)
+
+1. Registro: dos cargas del mismo módulo devuelven la misma `base`; un
+   segundo módulo recibe el hueco siguiente hacia abajo; tras liberar todas
+   las instancias, una recarga conserva la `base` y no consume arena.
+2. Invariancia: una DLL de prueba con fixups internos y una importación se
+   carga en dos instancias falsas; las páginas resultantes son idénticas byte
+   a byte.
+3. Importaciones: por ordinal, por nombre, constante absoluta, ordinal
+   inexistente (`NOT_FOUND`), módulo inexistente (`NOT_FOUND`), ordinal
+   privado importado (rechazo), ciclo de dos DLL (se admite; orden de
+   inicialización inverso al de carga).
+4. Rechazos de D-148 y D-150: objeto `0020h`; inicialización global;
+   terminación global; entrada en objeto de 16 bits; *forwarder* usado.
+5. Bloque de arranque: contenido y orden de `init[]`; desplazamientos iguales
+   en `arranque.h` y `arranque.inc`; `thread_start` coherente.
+6. TIB y bloque de D-38 byte a byte.
+7. Límite global de `lib/os2mem/`: una reserva privada no puede superar el
+   piso de la arena compartida.
+8. Mutaciones del LX de `hello.exe` y de las DLL del invitado sin fallos de
+   ASan ni UBSan.
+9. `stubgen`: operaciones privadas fuera de `exports.lnk`; rechazos de rango.
+
+### Imagen S6b (`test/s6b/`, solo B)
+
+`servers.toml` de producción con `startup` de prueba y estos invitados en el
+*bootfs*:
+
+| Caso | Programa | Resultado esperado |
+| --- | --- | --- |
+| 1 a 3 | `HELLO.EXE` (tres veces) | COM1: `Hola desde OS/2 sobre seL4` en cada vuelta (normalizando `\r\n`, D-63); COM2: `motivo=exit codigo=0` |
+| 4 | `ENTRADA.EXE` (Open Watcom, `wasm`): guarda registros, EFLAGS y `[ESP+0..16]` al entrar, los escribe con `DosWrite` y termina | Registros y EFLAGS según D-37 y D-150; `[ESP+4]` = hmod, `[ESP+8]` = 0, entorno y línea válidos; `[ESP+0]` dentro de DOSCALLS |
+| 5 | `INITFAIL.EXE`, que importa `INITFAIL.DLL` cuya rutina devuelve 0 | `motivo=init codigo=295 modulo=INITFAIL`; no aparece salida de la aplicación |
+| 6 | `NOEXIST.EXE`, que importa un módulo ausente | `os2: carga NOEXIST.EXE falla NOT_FOUND …`; la lista sigue |
+
+Tras cada caso, y comparando la primera y la última vuelta de `HELLO.EXE`:
+`vmctl.stats`, `objects` (tabla vacía del PID), `console.stats` (`refs`) y
+`task.stats` vuelven a sus valores; el piso de la arena compartida no cambia
+después de la primera vuelta.
+
+## Requisitos
+
+1. **R0. Portabilidad.** `scripts/check-portability.sh` y su lista de
+   excepciones, llamado desde `test-host.sh`.
+2. **R1. `stubgen` e IDL.** Operaciones privadas, `startup` y
+   `startup_env` en `servers.toml`, `os2proc.start_fail` y `start_done`,
+   error 474 de `DosQueryCp`; con pruebas en el host.
+3. **R2. `lib/os2mem/`.** Límite global (D-157) con su prueba.
+4. **R3. `lib/os2exec/`: registro y carga.** Registro, instancias,
+   importaciones, rechazos e invariancia, con las pruebas 1 a 4 y 8.
+5. **R4. `lib/os2exec/`: arranque.** Bloque de arranque, TIB, bloque de
+   D-38 y secuencias de creación y terminación, con las pruebas 5 a 7.
+6. **R5. Invitado.** DOSCALLS.DLL real (stubs, stubs privados, trampolín y
+   `DOS_EXIT_STUB`), NLS.DLL y la comprobación de D-148 en el build;
+   `ENTRADA.EXE`, `INITFAIL.EXE`, `INITFAIL.DLL` y `NOEXIST.EXE`.
+7. **R6. Servidor OS/2.** `servers/os2/` con `startup`, los servicios de la
+   tabla y los registros de COM2.
+8. **R7. `s4test` sobre `lib/os2exec/`.** `test-s4.sh B` sigue pasando con
+   los casos 1 a 17.
+9. **R8. Imagen y prueba.** `test/s6b/`, `scripts/build.sh B s6b` y
+   `scripts/test-s6b.sh B`, que termina con 0 si COM1 y COM2 cumplen la tabla
+   de casos y las comprobaciones de fugas, sin líneas `memoria: `,
+   `objetos: ` ni `consola: `, en menos de 60 s.
+10. **R9. Regresión y documentación.** `test-host.sh`, S1, S3, S5, S7 y S8 en
+    A y B, y S4 en B; READMEs de `servers/os2/`, `lib/os2exec/`,
+    `guest/doscalls/` y `guest/nls/`; `docs/arquitectura.md` actualiza el
+    estado (hito 4).
+
+## Criterios de aceptación
+
+- [ ] `scripts/test-host.sh` pasa, incluidas la regla de portabilidad y las
+  pruebas 1 a 9.
+- [ ] `scripts/test-s6b.sh B` termina con 0 en Fusion (hito 4).
+- [ ] `scripts/test-s4.sh B` termina con 0 con los casos 1 a 17.
+- [ ] S1, S3, S5, S7 y S8 pasan en A y B.
+- [ ] Ningún archivo escrito a mano contiene marshalling de mensajes (D-32).
+- [ ] Ningún archivo de `servers/os2/` ni de `lib/os2exec/` figura en la
+  lista de excepciones de portabilidad.
+- [ ] El build rechaza una DLL del invitado con un objeto compartido o con
+  inicialización global.
+
+## Precondiciones
+
+- **Fuentes:** cumplida (18 de octubre de 2026). Filas de la especificación
+  LX (*Toolkit*, pp. 180–189), orden de inicialización y error 295,
+  `END_OF_CHAIN`, `tib2_ulpri`, `DosQuerySysInfo` y `DosQueryCp` en
+  `docs/fuentes.md`.
+- **Provisionales hasta S0:** significado del valor de retorno de la
+  inicialización de DLL (0 = fallo); `tib_pexchain` inicial; delta 0 de
+  `tib2_ulpri`; valores de `DosQuerySysInfo` marcados «S0»; error 476 de
+  `DosQueryDBCSEnv`; palabra de atributos de `DosQueryHType` (sigue en 0);
+  conversión `\n` → `\r\n` por el runtime (D-63).
+- S2, S3, S4, S5, S6a-1, S7 y S8 implementadas.
+
+## Riesgos y preguntas abiertas
+
+- **Rutina de entrada de Open Watcom:** si `hello.exe` o el runtime de Open
+  Watcom esperan algo del entorno de arranque no descrito en D-37 (por
+  ejemplo, campos del TIB o del PIB fuera de D-40, o `DosGetInfoBlocks`),
+  Claude Code se detiene y pregunta; no agrega APIs ni campos sin decisión.
+- **Importaciones nuevas:** si al enlazar DOSCALLS o NLS reales aparecen
+  importaciones o exportaciones fuera de las 11 de D-47 y de las privadas,
+  se detiene y pregunta.
+- **Disposición de los objetos de una DLL:** si los objetos de una DLL del
+  invitado no son contiguos en sus bases de enlace, de modo que la región
+  supere 1 MB, se informa antes de cambiar la regla de un único `delta`.
+- **Pila del trampolín:** si alguna rutina de inicialización deja ESP
+  desbalanceado, el trampolín lo restablece desde su propia copia; si no
+  puede, termina con `start_fail`. Si esto ocurre con una DLL propia, se
+  informa.
+- **Orden en `startup`:** si `test-s6b.sh` necesitara ejecución concurrente
+  de procesos, se pregunta (D-147 fija la ejecución en serie).
+- **VM entry en el trampolín:** EFLAGS = `0x202` se fija con `popfd` en el
+  invitado; si Fusion o el monitor muestran otro valor en el caso 4, se
+  informa sin cambiar D-87.
+
+## Decisiones de implementación aceptadas
+
+(Se completan durante la implementación.)
+
+## Resultado
+
+(Se completa al cerrar la spec.)

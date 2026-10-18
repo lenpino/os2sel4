@@ -1,6 +1,6 @@
-# Arquitectura (estado al 17 de octubre de 2026)
+# Arquitectura (estado al 18 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-134. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-157. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Visión y contratos (capítulo 4)
@@ -19,6 +19,15 @@ Vista resumida de las decisiones D-01 a D-134. La fuente de verdad sigue siendo
   híbridos, servidor de procesos, memoria en cuatro partes y nombres
   jerárquicos (D-109 a D-121, `docs/contratos/servicios-internos.md`).
 - IDL revisada en el punto 4 (D-122 a D-134), implementada en S8.
+- Portabilidad: solo la capa de ejecución OS/2 y el código bajo `arch/<arch>/`
+  de cada componente pueden depender de x86; se verifica con una regla
+  estática y un build AArch64 sin ejecución en `scripts/ci.sh` (D-143 a
+  D-146).
+- Hito 5: un proceso multihilo con DLL de usuario, memoria y archivos sobre un
+  servidor `files` en RAM, en B y en C (D-139 a D-142).
+- Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
+  captura serie desde el iMac; plan con equipo pendiente (D-135 a D-138).
+- Genode se descarta como marco y queda como referencia (enmienda de D-09).
 
 ## Servicios núcleo v1 (S8)
 
@@ -147,4 +156,6 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
 | Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; IDL revisada (D-122 a D-134) |
 | Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra con backend nativo, caché de rutas (D-122 a D-134) | Implementado (S8) |
-| Servidor OS/2 | Spec S6b pendiente |
+| Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157) | Spec S6b redactada (hito 4) |
+| Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
+| Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146) | Regla en S6b (R0); resto, spec propia antes de S9 |
