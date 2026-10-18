@@ -1,7 +1,8 @@
 /*
  * Host tests of lib/os2mem/arena.c and flags.c (Spec S5, R3, moved by Spec
  * S8, R4; D-80, D-81): first hole, 64 KB alignment, meeting of the arenas,
- * overlaps, release and reuse, and flags.
+ * overlaps, release and reuse, and flags; since Spec S6b (R2, test 7), the
+ * global limit of D-157.
  */
 
 #include <string.h>
@@ -215,6 +216,80 @@ static void rango_comprometido(void)
     CHECK_EQ(arena_comprometido(&a, 0, 0x1000), -1);
 }
 
+/* Global floor (D-157): it only goes down, by first hole from the top. */
+static void global_asignacion(void)
+{
+    struct arena_global g;
+    uint32_t b = 0;
+
+    arena_global_init(&g);
+    CHECK_EQ(g.piso, ARENA_TOPE);
+    CHECK_EQ(arena_global_asignar(&g, 0x11000, ARENA_BASE, &b), 0);
+    CHECK_EQ(b, ARENA_TOPE - 0x20000);
+    CHECK_EQ(g.piso, b);
+    CHECK_EQ(arena_global_asignar(&g, 0x10000, ARENA_BASE, &b), 0);
+    CHECK_EQ(b, ARENA_TOPE - 0x30000);
+    CHECK_EQ(arena_global_asignar(&g, 0, ARENA_BASE, &b), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(arena_global_asignar(&g, 0xFFFFFFFFu, ARENA_BASE, &b), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(g.piso, ARENA_TOPE - 0x30000);
+
+    /* It reaches the ceiling of a live process: fails and the floor stays. */
+    CHECK_EQ(arena_global_asignar(&g, 0x20000, ARENA_TOPE - 0x40000, &b), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(g.piso, ARENA_TOPE - 0x30000);
+    CHECK_EQ(arena_global_asignar(&g, 0x10000, ARENA_TOPE - 0x40000, &b), 0);
+    CHECK_EQ(b, ARENA_TOPE - 0x40000);
+
+    /* The arena runs out: exactly down to ARENA_BASE and no further. */
+    CHECK_EQ(arena_global_asignar(&g, g.piso - ARENA_BASE, ARENA_BASE, &b), 0);
+    CHECK_EQ(b, ARENA_BASE);
+    CHECK_EQ(arena_global_asignar(&g, 0x10000, ARENA_BASE, &b), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(g.piso, ARENA_BASE);
+}
+
+/* Test 7 of S6b: no private reservation goes above the global floor. */
+static void global_limite_privado(void)
+{
+    struct arena_global g;
+    uint32_t b = 0;
+
+    arena_global_init(&g);
+    arena_init_global(&a, &g);
+    CHECK_EQ(arena_limite(&a), ARENA_TOPE);
+    CHECK_EQ(arena_techo(&a), ARENA_BASE);
+    g.piso = 0x00100000u;
+    CHECK_EQ(arena_limite(&a), 0x00100000u);
+
+    /* First hole: up to the floor, not to ARENA_TOPE. */
+    CHECK_EQ(privada(0xE0000, &b), 0);
+    CHECK_EQ(b, 0x10000);
+    CHECK_EQ(arena_techo(&a), 0xF0000);
+    CHECK_EQ(privada(0x20000, &b), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(privada(0x10000, &b), 0);
+    CHECK_EQ(b, 0xF0000);
+    CHECK_EQ(arena_techo(&a), 0x00100000u);
+    CHECK_EQ(privada(0x10000, &b), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(a.n, 2);
+
+    /* The shared side of the table also starts below the floor. */
+    arena_init_global(&a, &g);
+    CHECK_EQ(compartida(0x10000, &b), 0);
+    CHECK_EQ(b, 0xF0000);
+
+    /* At a given address: crossing the floor is lack of memory. */
+    arena_init_global(&a, &g);
+    CHECK_EQ(arena_reservar_en(&a, 0xF0000, 0x20000, 0, RW, ARENA_ORIGEN_MAP), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(arena_reservar_en(&a, 0x00100000u, 0x10000, 0, RW, ARENA_ORIGEN_MAP), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(arena_reservar_en(&a, 0xF0000, 0x10000, 0, RW, ARENA_ORIGEN_MAP), 0);
+    CHECK_EQ(a.n, 1);
+    /* Outside the tiled region it is still an invalid parameter. */
+    CHECK_EQ(arena_reservar_en(&a, ARENA_TOPE, 0x10000, 0, RW, ARENA_ORIGEN_MAP), ERROR_INVALID_PARAMETER);
+
+    /* Without global, the limit is ARENA_TOPE (S5 and S4 behavior). */
+    arena_init(&a);
+    CHECK_EQ(arena_limite(&a), ARENA_TOPE);
+    CHECK_EQ(arena_reservar_en(&a, 0x00100000u, 0x10000, 0, RW, ARENA_ORIGEN_MAP), 0);
+}
+
 static void flags_de_alloc(void)
 {
     struct flags_mem f;
@@ -267,6 +342,8 @@ int main(void)
     PRUEBA(tabla_llena);
     PRUEBA(reserva_en_direccion);
     PRUEBA(rango_comprometido);
+    PRUEBA(global_asignacion);
+    PRUEBA(global_limite_privado);
     PRUEBA(flags_de_alloc);
     PRUEBA(flags_de_map);
     return PRUEBA_FIN();

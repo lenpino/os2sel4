@@ -18,6 +18,48 @@ uint32_t arena_redondear_pagina(uint32_t size)
 void arena_init(struct arena *a)
 {
     a->n = 0;
+    a->global = 0;
+}
+
+void arena_init_global(struct arena *a, const struct arena_global *g)
+{
+    a->n = 0;
+    a->global = g;
+}
+
+uint32_t arena_limite(const struct arena *a)
+{
+    return a->global ? a->global->piso : ARENA_TOPE;
+}
+
+uint32_t arena_techo(const struct arena *a)
+{
+    uint32_t i, techo = ARENA_BASE;
+
+    for (i = 0; i < a->n; i++) {
+        if (a->r[i].base + a->r[i].size > techo)
+            techo = a->r[i].base + a->r[i].size;
+    }
+    return techo;
+}
+
+void arena_global_init(struct arena_global *g)
+{
+    g->piso = ARENA_TOPE;
+}
+
+uint32_t arena_global_asignar(struct arena_global *g, uint32_t size, uint32_t techo, uint32_t *base)
+{
+    uint32_t res;
+
+    if (size == 0)
+        return ERROR_INVALID_PARAMETER;
+    res = arena_redondear_grano(size);
+    if (res == 0 || res > g->piso - ARENA_BASE || g->piso - res < techo)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    g->piso -= res;
+    *base = g->piso;
+    return 0;
 }
 
 /* Inserts in base order; the table has room and there is no overlap. */
@@ -39,7 +81,7 @@ static void insertar(struct arena *a, uint32_t base, uint32_t size, uint32_t com
 }
 
 /* Validates size and committed; leaves the rounded values. Returns 0 or an APIRET. */
-static uint32_t tamanos(uint32_t size, uint32_t committed, uint32_t *res, uint32_t *com)
+static uint32_t tamanos(uint32_t size, uint32_t committed, uint32_t lim, uint32_t *res, uint32_t *com)
 {
     if (size == 0)
         return ERROR_INVALID_PARAMETER;
@@ -47,8 +89,8 @@ static uint32_t tamanos(uint32_t size, uint32_t committed, uint32_t *res, uint32
     *com = arena_redondear_pagina(committed);
     if (*com > *res || (committed != 0 && *com == 0))
         return ERROR_INVALID_PARAMETER;
-    /* A reservation that does not fit in the tiled region never finds a hole. */
-    if (*res == 0 || *res > ARENA_TOPE - ARENA_BASE)
+    /* A reservation that does not fit below the limit never finds a hole. */
+    if (*res == 0 || lim < ARENA_BASE || *res > lim - ARENA_BASE)
         return ERROR_NOT_ENOUGH_MEMORY;
     return 0;
 }
@@ -56,9 +98,9 @@ static uint32_t tamanos(uint32_t size, uint32_t committed, uint32_t *res, uint32
 uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, uint32_t committed, uint32_t flags,
                         uint32_t origen, uint32_t *base)
 {
-    uint32_t res, com, st, i;
+    uint32_t res, com, st, i, lim = arena_limite(a);
 
-    if ((st = tamanos(size, committed, &res, &com)) != 0)
+    if ((st = tamanos(size, committed, lim, &res, &com)) != 0)
         return st;
     if (a->n == ARENA_MAX_RESERVAS)
         return ERROR_NOT_ENOUGH_MEMORY;
@@ -67,7 +109,7 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
         uint32_t ini = ARENA_BASE;
 
         for (i = 0; i <= a->n; i++) {
-            uint32_t fin = i < a->n ? a->r[i].base : ARENA_TOPE;
+            uint32_t fin = i < a->n ? a->r[i].base : lim;
 
             if (fin >= ini && fin - ini >= res) {
                 insertar(a, ini, res, com, flags, origen);
@@ -79,7 +121,7 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
         }
     } else {
         /* Holes from top to bottom: [end of the previous, base of the next). */
-        uint32_t fin = ARENA_TOPE;
+        uint32_t fin = lim;
 
         for (i = a->n + 1; i-- > 0;) {
             uint32_t ini = i > 0 ? a->r[i - 1].base + a->r[i - 1].size : ARENA_BASE;
@@ -99,15 +141,17 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
 uint32_t arena_reservar_en(struct arena *a, uint32_t base, uint32_t size, uint32_t committed, uint32_t flags,
                            uint32_t origen)
 {
-    uint32_t res, com, st, i;
+    uint32_t res, com, st, i, lim = arena_limite(a);
 
     if (base % ARENA_GRANO != 0 || base < ARENA_BASE || base >= ARENA_TOPE)
         return ERROR_INVALID_PARAMETER;
-    st = tamanos(size, committed, &res, &com);
+    st = tamanos(size, committed, ARENA_TOPE, &res, &com);
     if (st == ERROR_NOT_ENOUGH_MEMORY || (st == 0 && res > ARENA_TOPE - base))
         return ERROR_INVALID_PARAMETER;  /* outside the arenas */
     if (st != 0)
         return st;
+    if (base >= lim || res > lim - base)
+        return ERROR_NOT_ENOUGH_MEMORY;  /* above the global floor (D-157) */
     for (i = 0; i < a->n; i++) {
         if (base < a->r[i].base + a->r[i].size && a->r[i].base < base + res)
             return ERROR_INVALID_PARAMETER;

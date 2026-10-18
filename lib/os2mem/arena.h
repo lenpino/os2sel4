@@ -10,6 +10,13 @@
  * and when no hole is left (the arenas meet) the reservation fails with
  * ERROR_NOT_ENOUGH_MEMORY. Reservations are multiples of 64 KB aligned to
  * 64 KB (tiled region, D-03); commit is per page.
+ *
+ * Global limit (Spec S6b, R2; D-157): struct arena_global keeps the floor of
+ * the addresses assigned in the shared arena to every process (DLL regions),
+ * which only goes down. A process arena tied to it (arena_init_global) never
+ * reserves above that floor: its table describes only what is private to the
+ * process, and both sides search below the floor. A global assignment that
+ * would reach the ceiling of the private arena of a live process fails.
  */
 
 #pragma once
@@ -40,8 +47,14 @@ struct arena_reserva {
     uint32_t origen;     /* enum arena_origen */
 };
 
+/* Shared arena of the boot session (D-157): assigned addresses are never reused. */
+struct arena_global {
+    uint32_t piso;       /* lowest assigned address; ARENA_TOPE if none */
+};
+
 struct arena {
     uint32_t n;
+    const struct arena_global *global;           /* global limit, or 0 (ARENA_TOPE) */
     struct arena_reserva r[ARENA_MAX_RESERVAS];  /* sorted by base */
 };
 
@@ -51,11 +64,33 @@ uint32_t arena_redondear_pagina(uint32_t size);
 
 void arena_init(struct arena *a);
 
+/* Like arena_init, tied to the global limit g (D-157). */
+void arena_init_global(struct arena *a, const struct arena_global *g);
+
+/* Upper end of the arena: the global floor, or ARENA_TOPE without global. */
+uint32_t arena_limite(const struct arena *a);
+
+/* End of the highest reservation of the table, or ARENA_BASE if it is empty. */
+uint32_t arena_techo(const struct arena *a);
+
+void arena_global_init(struct arena_global *g);
+
 /*
- * Reserves size (rounded to 64 KB) in the first hole of the requested side.
- * committed is rounded to a page and may not exceed the reservation. Leaves
- * the base in *base. Returns 0, ERROR_INVALID_PARAMETER (size = 0 or
- * committed larger than size) or ERROR_NOT_ENOUGH_MEMORY (no hole or table full).
+ * Assigns size (rounded to 64 KB) right below the floor of g, which goes down
+ * to the new base (D-157: first hole from the top, never reused). techo is
+ * the highest arena_techo of the live processes. Returns 0,
+ * ERROR_INVALID_PARAMETER (size = 0) or ERROR_NOT_ENOUGH_MEMORY (the new
+ * floor would be below techo or below ARENA_BASE); on failure g does not
+ * change.
+ */
+uint32_t arena_global_asignar(struct arena_global *g, uint32_t size, uint32_t techo, uint32_t *base);
+
+/*
+ * Reserves size (rounded to 64 KB) in the first hole of the requested side,
+ * below arena_limite. committed is rounded to a page and may not exceed the
+ * reservation. Leaves the base in *base. Returns 0, ERROR_INVALID_PARAMETER
+ * (size = 0 or committed larger than size) or ERROR_NOT_ENOUGH_MEMORY (no
+ * hole or table full).
  */
 uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, uint32_t committed, uint32_t flags,
                         uint32_t origen, uint32_t *base);
@@ -64,7 +99,8 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
  * Reserves [base, base + size rounded to 64 KB) at a given address. Returns
  * 0, ERROR_INVALID_PARAMETER (base not aligned to 64 KB, size = 0, outside
  * [ARENA_BASE, ARENA_TOPE), overlapping another reservation or committed
- * larger than size) or ERROR_NOT_ENOUGH_MEMORY (table full).
+ * larger than size) or ERROR_NOT_ENOUGH_MEMORY (table full, or the range
+ * goes above the global floor).
  */
 uint32_t arena_reservar_en(struct arena *a, uint32_t base, uint32_t size, uint32_t committed, uint32_t flags,
                            uint32_t origen);
