@@ -130,6 +130,15 @@ link IMPNMIN.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.impnfunci
 cc "$S0/impnombre/impnombre.c"
 exe_c IMPNOMBRE.EXE impnombre.o
 
+# --- Group B -----------------------------------------------------------------
+
+cc "$S0/sysinfo/sysinfo.c"
+exe_c SYSINFO.EXE sysinfo.o
+cc "$S0/codepage/codepage.c"
+link CODEPAGE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/codepage.o" "$LIB" "@$S0/lib/nls.lnk"
+cc "$S0/htype/htype.c"
+exe_c HTYPE.EXE htype.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
