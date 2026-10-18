@@ -52,6 +52,25 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   a 17) y un proceso nativo en A y B (`test-s8.sh`). Las decisiones de
   implementación están en `docs/specs/S8.md`.
 
+## Servidor OS/2 (S6b)
+
+- El servidor `os2` lanza en serie la lista `startup` de `servers.toml` con
+  `os2_exec` y registra en COM2 el PID y el motivo de cada fin (D-147, D-155).
+- `lib/os2exec/`, común al servidor y a `s4test` (D-154): registro global de
+  módulos con direcciones de la arena compartida que no se reutilizan en la
+  sesión e instancias por proceso; los fixups dan los mismos bytes en todo
+  proceso (D-148, D-157). DOSCALLS se carga siempre, aunque el EXE no la
+  importe.
+- Arranque: un bloque privado y no confiable entre `os2exec` y el trampolín
+  de DOSCALLS inicializa las DLL y entra al EXE según D-37; el servidor
+  valida `start_fail` y `start_done` con su propia copia (D-150 a D-152).
+- Terminación con la secuencia neutra de D-133 por `DosExit`, excepción o
+  inicialización fallida (295).
+- `test-s6b.sh B`: `hello.exe` tres veces, un invitado que vuelca su estado
+  de entrada, una DLL cuya inicialización falla y un módulo ausente, sin
+  fugas (D-156). Las decisiones de implementación están en
+  `docs/specs/S6b.md`.
+
 ## Ejecución del MVP
 
 ![Arquitectura de ejecución del MVP](arquitectura/ejecucion-mvp.svg)
@@ -156,7 +175,7 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
 | Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; IDL revisada (D-122 a D-134) |
 | Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra con backend nativo, caché de rutas (D-122 a D-134) | Implementado (S8) |
-| Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157) | Spec S6b redactada (hito 4) |
+| Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157); `hello.exe` imprime y termina | Implementado (S6b); hito 4 en B |
 | Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
 | Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
-| Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146) | Regla en S6b (R0); resto, spec propia antes de S9 |
+| Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146) | Regla estática implementada (S6b, R0); `arch/` y build AArch64, spec propia antes de S9 |

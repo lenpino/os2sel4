@@ -1,6 +1,6 @@
 # Spec S6b: servidor OS/2 (hito 4)
 
-- Estado: redactada (18 de octubre de 2026)
+- Estado: implementada (18 de octubre de 2026)
 - Depende de: S2, S3, S4, S5, S6a-1, S7, S8. Desbloquea: S9 (servidor de
   procesos) y el camino al hito 5 (D-142).
 - Decisiones aplicables: D-02, D-14, D-19, D-26 a D-29, D-37, D-38, D-40 a
@@ -346,15 +346,15 @@ después de la primera vuelta.
 
 ## Criterios de aceptación
 
-- [ ] `scripts/test-host.sh` pasa, incluidas la regla de portabilidad y las
+- [x] `scripts/test-host.sh` pasa, incluidas la regla de portabilidad y las
   pruebas 1 a 9.
-- [ ] `scripts/test-s6b.sh B` termina con 0 en Fusion (hito 4).
-- [ ] `scripts/test-s4.sh B` termina con 0 con los casos 1 a 17.
-- [ ] S1, S3, S5, S7 y S8 pasan en A y B.
-- [ ] Ningún archivo escrito a mano contiene marshalling de mensajes (D-32).
-- [ ] Ningún archivo de `servers/os2/` ni de `lib/os2exec/` figura en la
+- [x] `scripts/test-s6b.sh B` termina con 0 en Fusion (hito 4).
+- [x] `scripts/test-s4.sh B` termina con 0 con los casos 1 a 17.
+- [x] S1, S3, S5, S7 y S8 pasan en A y B.
+- [x] Ningún archivo escrito a mano contiene marshalling de mensajes (D-32).
+- [x] Ningún archivo de `servers/os2/` ni de `lib/os2exec/` figura en la
   lista de excepciones de portabilidad.
-- [ ] El build rechaza una DLL del invitado con un objeto compartido o con
+- [x] El build rechaza una DLL del invitado con un objeto compartido o con
   inicialización global.
 
 ## Precondiciones
@@ -393,6 +393,11 @@ después de la primera vuelta.
   informa sin cambiar D-87.
 
 ## Decisiones de implementación aceptadas
+
+Tomadas por Claude Code al implementar, el 18 de octubre de 2026. El usuario
+fijó la 1 (excepciones de portabilidad), la 6 (`hmod`), la 7 (DOSCALLS
+implícita), la parte de `COUNTRYCODE` de la 10 y la 11 (`QSV_MS_COUNT`); las
+demás quedan pendientes de su revisión.
 
 1. **Excepciones de portabilidad (R0)** (indicada por el usuario el 18 de
    octubre de 2026). La lista de la spec omitió `roottask/tareas.h` y tres
@@ -572,4 +577,37 @@ después de la primera vuelta.
 
 ## Resultado
 
-(Se completa al cerrar la spec.)
+Implementada el 18 de octubre de 2026 (commits «S6b R0» a «S6b R9»; R7 con un
+commit aparte de documentación). Hito 4: en B, `hello.exe` imprime y termina
+con código 0 en tres vueltas, sin fugas.
+
+| Prueba | A con TCG | A con hvf | B (Fusion) |
+| --- | --- | --- | --- |
+| `test-host.sh` | 0 (contenedor; incluye la regla de portabilidad, `test/os2exec` y `test_d148.py`) | | |
+| Humo de S1 (`run-qemu.sh`, `run-fusion.sh`) | 0, 3 s | 0, 2 s | 0, 3 s |
+| `test-s3.sh` | 0, 5 s | 0, 3 s | 0, 5 s |
+| `test-s5.sh` | 0, 29 s | 0, 5 s | 0, 7 s |
+| `test-s7.sh` | 0, 10 s | 0, 3 s | 0, 5 s |
+| `test-s8.sh` | 0, 4 s | 0, 5 s | 0, 5 s |
+| `test-s4.sh` | — | — | 0, 7 s (casos 1 a 17, tres veces) |
+| `test-s6b.sh` | — | — | 0, 6 s (casos 1 a 6) |
+
+Todas las imágenes compilan en A y B (S4 y S6b solo en B). `test/os2exec`
+hace 221 comprobaciones de las pruebas 1 a 7 y recorre 9259 variantes de la
+prueba 8 bajo ASan y UBSan. En el caso 4, `ENTRADA.EXE` entra con EAX a EDI
+y EBP en 0, EFLAGS `0x202`, FS `0x150B`, GS 0, `[ESP+0]` = `DOS_EXIT_STUB`
+(dentro de DOSCALLS), `[ESP+4]` = 4, `[ESP+8]` = 0, entorno vacío y línea
+`C:\ENTRADA.EXE`: Fusion no mostró otro valor de EFLAGS (riesgo «VM entry en
+el trampolín»). No aparecieron importaciones ni exportaciones fuera de D-47 y
+de las privadas, y ninguna DLL propia dejó ESP desbalanceado.
+
+Pendientes que pasan a otras specs:
+
+- **S0:** valores marcados «S0» en `DosQuerySysInfo` (incluido `MS_COUNT`,
+  decisión 11), significado de EAX = 0 en la inicialización de DLL,
+  `tib_pexchain` inicial, delta de `tib2_ulpri`, error 476 y código de país
+  de `COUNTRYCODE` (decisión 10).
+- **Spec de portabilidad (D-146):** `arch/` y build AArch64; vaciar
+  `scripts/portability-exceptions.txt`.
+- **S13:** terminación de DLL y `DosExitList`; **`DosExecPgm`:** traducción
+  de los estados de carga a APIRET (126, 127) y argumentos de `os2_exec`.
