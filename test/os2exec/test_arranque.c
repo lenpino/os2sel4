@@ -334,8 +334,8 @@ static void secuencias(void)
         return;
     CHECK(strcmp(falso_log, "create 1 space_create 1 install 1 install 1 install 1 create_thread 1 "
                             "start_thread 1 ") == 0);
-    /* 2 EXE objects, TIB, environment, block, GDT, DOSCALLS and NLS. */
-    CHECK_EQ(falso_regiones_de(1), 8);
+    /* 2 EXE objects, TIB, environment, block, GDT, 2 of DOSCALLS and NLS. */
+    CHECK_EQ(falso_regiones_de(1), 9);
     CHECK(falso_mem(1, OS2EXEC_GDT_BASE + OS2EXEC_GDT_TAM, OS2EXEC_GDT_TAM) != NULL);
     falso_log[0] = 0;
     CHECK_EQ(os2exec_terminar(&x, p), OS_OK);

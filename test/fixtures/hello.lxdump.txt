@@ -1,6 +1,7 @@
 # lxdump (S6a): hello.exe
 modulo HELLO.EXE
 tipo EXE
+flags 00000200
 eip 1:000000A8
 esp 2:000106A0
 objeto 1 base=00010000 tamano=0000275B flags=00002005 paginas=1+3

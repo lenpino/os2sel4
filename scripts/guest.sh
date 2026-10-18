@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Builds the guest of the OS/2 personality (Spec S6b, R5) in out/guest/ and
+# checks with lxdump that no guest DLL breaks D-148.
+#   DOSCALLS.DLL   generated stubs (public and private), trampoline and
+#                  DOS_EXIT_STUB (guest/doscalls/), base 0x1C000000
+#   NLS.DLL        local DosQueryDBCSEnv (guest/nls/), base 0x1D000000
+#   ENTRADA.EXE, INITFAIL.EXE, INITFAIL.DLL and NOEXIST.EXE: test guests of
+#                  the S6b image (test/s6b/)
+#   out/tools/lxdump: lxdump with lib/lx, for the check
+# The link bases are not compatibility data: the registry of lib/os2exec
+# decides the real address (D-70, D-148). Requires out/gen/ (stubgen).
+# Usage: scripts/guest.sh
+# Runs in the container; from macOS it re-runs itself there automatically.
+
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+container_exec "$0" "$@"
+
+GEN="$ROOT/out/gen"
+OUT="$ROOT/out/guest"
+TOOLS="$ROOT/out/tools"
+WCC="wcc386 -q -bt=os2 -zl -s -ox"
+DLL_OPTS="option quiet
+option internalrelocs
+option togglerelocs"
+
+rm -rf "$OUT"
+mkdir -p "$OUT" "$TOOLS"
+gcc -std=c11 -O2 -Wall -Wextra -Werror -I"$ROOT/lib/lx" -o "$TOOLS/lxdump" "$ROOT/tools/lxdump/lxdump.c" "$ROOT/lib/lx/lx.c"
+
+# DOSCALLS: no entry routine, so neither INITINSTANCE nor TERMINSTANCE.
+wasm -q -fo="$OUT/doscalls_stubs.o" "$GEN/guest/doscalls_stubs.asm"
+wasm -q -i="$ROOT/guest/doscalls" -fo="$OUT/trampolin.o" "$ROOT/guest/doscalls/trampolin.asm"
+cat > "$OUT/doscalls.lnk" <<LNK
+system os2v2_dll
+$DLL_OPTS
+option offset=0x1C000000
+name $OUT/DOSCALLS.DLL
+file $OUT/doscalls_stubs.o
+file $OUT/trampolin.o
+@$GEN/guest/doscalls_exports.lnk
+@$ROOT/guest/doscalls/privadas.lnk
+LNK
+wlink @"$OUT/doscalls.lnk"
+
+# NLS: no entry routine either.
+$WCC -fo="$OUT/nls.o" "$ROOT/guest/nls/nls.c"
+cat > "$OUT/nls.lnk" <<LNK
+system os2v2_dll
+$DLL_OPTS
+option offset=0x1D000000
+name $OUT/NLS.DLL
+file $OUT/nls.o
+@$GEN/guest/nls_exports.lnk
+LNK
+wlink @"$OUT/nls.lnk"
+
+# Test guests of the S6b image.
+for f in entrada initfail initfdll noexist; do
+    wasm -q -fo="$OUT/$f.o" "$ROOT/test/s6b/$f.asm"
+done
+cat > "$OUT/initfdll.lnk" <<LNK
+system os2v2_dll initinstance terminstance
+$DLL_OPTS
+option offset=0x1E000000
+option start=IfEntrada
+name $OUT/INITFAIL.DLL
+file $OUT/initfdll.o
+export IfFun.1
+LNK
+wlink @"$OUT/initfdll.lnk"
+printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
+    "$OUT/ENTRADA.EXE" "$OUT/entrada.o" > "$OUT/entrada.lnk"
+wlink @"$OUT/entrada.lnk"
+printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport IfFun INITFAIL.IfFun\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
+    "$OUT/INITFAIL.EXE" "$OUT/initfail.o" > "$OUT/initfail.lnk"
+wlink @"$OUT/initfail.lnk"
+printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport Ausente AUSENTE.1\n' \
+    "$OUT/NOEXIST.EXE" "$OUT/noexist.o" > "$OUT/noexist.lnk"
+wlink @"$OUT/noexist.lnk"
+
+# D-148: no shared object and, with an entry routine, per-process
+# initialization and termination.
+python3 "$ROOT/tools/lxdump/d148.py" "$TOOLS/lxdump" "$OUT"/*.DLL
+echo "guest: DOSCALLS.DLL, NLS.DLL e invitados de prueba en out/guest/"

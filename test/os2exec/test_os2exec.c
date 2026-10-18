@@ -24,7 +24,7 @@ static struct os2exec_error err;
 static const char *const bootfs[][2] = {
     { "PINV.EXE", "PINV.EXE" }, { "PNOMB.EXE", "pnomb.exe" }, { "PNORES.EXE", "PNORES.EXE" },
     { "PCONST.EXE", "PCONST.EXE" }, { "PNOORD.EXE", "PNOORD.EXE" }, { "PNOMOD.EXE", "PNOMOD.EXE" },
-    { "PPRIV.EXE", "PPRIV.EXE" }, { "PCIC.EXE", "PCIC.EXE" }, { "PFWD.EXE", "PFWD.EXE" },
+    { "PPRIV.EXE", "PPRIV.EXE" }, { "PPRIVN.EXE", "PPRIVN.EXE" }, { "PCIC.EXE", "PCIC.EXE" }, { "PFWD.EXE", "PFWD.EXE" },
     { "P16.EXE", "P16.EXE" }, { "PINI.EXE", "PINI.EXE" }, { "PNONAME.EXE", "PNONAME.EXE" },
     { "HELLO.EXE", "HELLO.EXE" },
     /* Case is ignored when looking modules up (D-149). */
@@ -300,6 +300,12 @@ static void importaciones(void)
     CHECK(err.detalle != NULL && strcmp(err.detalle, "ordinal privado") == 0);
     CHECK_EQ(err.valor, 0xFFF0);
     terminar(p);
+    /* Also by name: the real DOSCALLS exports DOS_TRAMPOLINE (0xFFF2) by name. */
+    p = nuevo(2);
+    CHECK_EQ(cargar(p, "PPRIVN.EXE"), OS_INVALID_ARGUMENT);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "ordinal privado") == 0);
+    CHECK_EQ(err.valor, 0xFFF2);
+    terminar(p);
 
     /* Cycle of two DLLs: allowed; load order PCIC, CICA, CICB and DOSCALLS (implicit). */
     preparar();
@@ -322,7 +328,7 @@ static void importaciones(void)
     CHECK_EQ(p->n, 3);
     CHECK_EQ(p->inst[1].mod, indice("DOSCALLS.DLL"));
     CHECK_EQ(p->inst[2].mod, indice("NLS.DLL"));
-    CHECK_EQ(falso_regiones_de(1), 4);   /* 2 EXE objects (os2mem) + 1 + 1 */
+    CHECK_EQ(falso_regiones_de(1), 5);   /* 2 EXE objects (os2mem), 2 of DOSCALLS and 1 of NLS */
     terminar(p);
 }
 

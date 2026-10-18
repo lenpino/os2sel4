@@ -366,7 +366,7 @@ después de la primera vuelta.
 - **Provisionales hasta S0:** significado del valor de retorno de la
   inicialización de DLL (0 = fallo); `tib_pexchain` inicial; delta 0 de
   `tib2_ulpri`; valores de `DosQuerySysInfo` marcados «S0»; error 476 de
-  `DosQueryDBCSEnv`; palabra de atributos de `DosQueryHType` (sigue en 0);
+  `DosQueryDBCSEnv`; código de país de `COUNTRYCODE` ignorado (decisión 10); palabra de atributos de `DosQueryHType` (sigue en 0);
   conversión `\n` → `\r\n` por el runtime (D-63).
 - S2, S3, S4, S5, S6a-1, S7 y S8 implementadas.
 
@@ -492,6 +492,26 @@ después de la primera vuelta.
    de prueba con un `DOS_TRAMPOLINE` mínimo hasta R5; la prueba 8 recorre
    desde R4 la secuencia completa (creación, `thread_start`, `start_done` y
    terminación) en cada variante.
+10. **Invitado (R5).** DOSCALLS.DLL queda con dos objetos: código y un
+    objeto de datos escribible, no compartido, donde el trampolín guarda su
+    propio estado (bloque, ESP de referencia, índice, `hmod` y destino), de
+    modo que puede poner los registros en 0 antes de cada llamada y
+    restablecer ESP sin confiar en el bloque. El paso 3 pone en cero 64
+    bytes por debajo del marco de D-37, sin bajar de `tib_pstack`
+    (`FS:[4]`); tras `start_done` y `popfd` se borra también la palabra
+    `[ESP−4]` (retorno de `start_done` y EFLAGS), sin tocar los
+    indicadores. `DOS_TRAMPOLINE` también figura por nombre en la tabla de
+    nombres no residentes; su importación por nombre se rechaza igual
+    (prueba con `PPRIVN.EXE`). **`COUNTRYCODE`** (indicada por el usuario el
+    18 de octubre de 2026; fuente: *Control Program API*, «National Language
+    Structures», pp. 213–214, fila nueva en `fuentes.md`): NLS lee
+    `codepage` en el offset 4; el código de país se ignora (un solo país
+    configurado), provisional hasta S0, que lo observa en la sonda
+    CODEPAGE. `scripts/guest.sh` (llamado por `stubgen.sh`) compila
+    DOSCALLS, NLS y los invitados de prueba de `test/s6b/` en `out/guest/`,
+    y `tools/lxdump/d148.py` revisa las DLL con `lxdump`, que ahora muestra
+    los indicadores del módulo (línea `flags`). Las pruebas de `os2exec`
+    usan desde R5 las DLL reales (y sus mutaciones).
 
 ## Resultado
 

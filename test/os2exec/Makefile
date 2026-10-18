@@ -28,11 +28,10 @@ DLL_OPTS := option quiet\noption internalrelocs\noption togglerelocs
 WCC := wcc386 -q -bt=os2 -zl -s -ox
 
 # name:base of every DLL fixture built from C.
-DLLS := INV:0x1E000000 NOMB:0x1E100000 CICA:0x1E200000 CICB:0x1E300000 INI:0x1E500000 NLS:0x1E600000 \
-	INI2:0x1E700000
+DLLS := INV:0x1E000000 NOMB:0x1E100000 CICA:0x1E200000 CICB:0x1E300000 INI:0x1E500000 INI2:0x1E700000
 # name:import of every variant of the test EXE (prog.asm).
 EXES := PINV:INV.InvFun PNOMB:NOMB.NombFun PNORES:NOMB.NombNoRes PCONST:DOSCALLS.1000 \
-	PNOORD:DOSCALLS.9999 PNOMOD:AUSENTE.1 PPRIV:DOSCALLS.65520 \
+	PNOORD:DOSCALLS.9999 PNOMOD:AUSENTE.1 PPRIV:DOSCALLS.65520 PPRIVN:DOSCALLS.DOS_TRAMPOLINE \
 	PCIC:CICA.CicA PFWD:FWD.2 P16:FWD.3 PINI:INI.IniFun PNONAME:NOMB.NoExiste PNLS:NLS.6 PINI2:INI2.Ini2Fun
 
 .PHONY: all run autonomia fixtures
@@ -40,11 +39,11 @@ all: $(OUT)/test_os2exec $(OUT)/test_mutacion
 
 fixtures: $(FIX)/.hecho
 
-$(FIX)/.hecho: Makefile prog.asm nada.asm tramp.asm fwd.py inv.c nomb.c cica.c cicb.c ini.c ini2.c nls.c \
-		$(RAIZ)/out/test-dll/doscalls_stubs.o
+$(FIX)/.hecho: Makefile prog.asm nada.asm fwd.py inv.c nomb.c cica.c cicb.c ini.c ini2.c \
+		$(RAIZ)/out/guest/DOSCALLS.DLL $(RAIZ)/out/guest/NLS.DLL
 	@rm -rf $(FIX) && mkdir -p $(FIX)
-	@cd $(FIX) && for f in prog nada tramp; do wasm -q -fo=$$f.o $(CURDIR)/$$f.asm || exit 1; done
-	@cd $(FIX) && for f in inv nomb cica cicb ini ini2 nls; do $(WCC) -fo=$$f.o $(CURDIR)/$$f.c || exit 1; done
+	@cd $(FIX) && for f in prog nada; do wasm -q -fo=$$f.o $(CURDIR)/$$f.asm || exit 1; done
+	@cd $(FIX) && for f in inv nomb cica cicb ini ini2; do $(WCC) -fo=$$f.o $(CURDIR)/$$f.c || exit 1; done
 	@cd $(FIX) && for d in $(DLLS); do \
 		n=$${d%%:*}; b=$${d##*:}; f=$$(echo $$n | tr A-Z a-z); \
 		printf 'system os2v2_dll initinstance terminstance\n$(DLL_OPTS)\noption offset=%s\nname %s.DLL\nfile %s.o\n' $$b $$n $$f > $$n.lnk; \
@@ -55,7 +54,6 @@ $(FIX)/.hecho: Makefile prog.asm nada.asm tramp.asm fwd.py inv.c nomb.c cica.c c
 		CICB) printf 'import CicA CICA.CicA\nexport CicB.1 resident\n' >> $$n.lnk ;; \
 		INI) printf 'option start=IniEntrada\nexport IniFun.1\n' >> $$n.lnk ;; \
 		INI2) printf 'option start=Ini2Entrada\nimport IniFun INI.IniFun\nexport Ini2Fun.1\n' >> $$n.lnk ;; \
-		NLS) cat $(GEN)/guest/nls_exports.lnk >> $$n.lnk ;; \
 		esac; \
 		wlink @$$n.lnk || exit 1; \
 	done
@@ -66,9 +64,8 @@ $(FIX)/.hecho: Makefile prog.asm nada.asm tramp.asm fwd.py inv.c nomb.c cica.c c
 	done
 	@cd $(FIX) && printf 'system os2v2\noption quiet\nname PNADA.EXE\nfile nada.o\n' > PNADA.lnk && wlink @PNADA.lnk
 	@python3 fwd.py $(FIX)/FWD.DLL
-	@# Test DOSCALLS: the generated stubs and a DOS_TRAMPOLINE (0xFFF2) of test.
-	@cd $(FIX) && printf 'system os2v2_dll\n$(DLL_OPTS)\noption offset=0x1C000000\nname DOSCALLS.DLL\nfile %s\nfile tramp.o\n@%s\nexport DOS_TRAMPOLINE.65522\n' \
-		$(RAIZ)/out/test-dll/doscalls_stubs.o $(GEN)/guest/doscalls_exports.lnk > DOSCALLS.lnk && wlink @DOSCALLS.lnk
+	@# The real guest DLLs (scripts/guest.sh), also for the mutations (test 8).
+	@cp $(RAIZ)/out/guest/DOSCALLS.DLL $(RAIZ)/out/guest/NLS.DLL $(FIX)/
 	@cp $(RAIZ)/test/fixtures/hello.exe $(FIX)/HELLO.EXE
 	@touch $@
 

@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Runs stubgen and links the test DOSCALLS.DLL (Spec S2, R3 and R8).
+# Runs stubgen and links the test DOSCALLS.DLL (Spec S2, R3 and R8); since
+# S6b (R5), it also builds the guest with scripts/guest.sh.
 # Usage: scripts/stubgen.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
 #   out/gen/            generated code (idl/ and api/)
 #   out/test-dll/       test DOSCALLS.DLL: only the stubs; not used outside
 #                       the tests (R3)
+#   out/guest/          real DOSCALLS.DLL and NLS.DLL and the S6b test guests
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -34,3 +36,6 @@ file $DLL_DIR/doscalls_stubs.o
 LNK
 wlink @"$DLL_DIR/doscalls.lnk"
 echo "stubgen: código en out/gen/, DLL de prueba en out/test-dll/DOSCALLS.DLL"
+
+# Guest of the personality and check of D-148 (Spec S6b, R5).
+"$ROOT/scripts/guest.sh"

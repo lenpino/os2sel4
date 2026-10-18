@@ -148,6 +148,7 @@ int main(int argc, char **argv)
         printf("\n");
     }
     printf("tipo %s\n", lx_kind(&m) == LX_EXE ? "EXE" : "DLL");
+    printf("flags %08X\n", m.flags);
     lx_start(&m, &eip, &esp);
     printf("eip %u:%08X\n", eip.obj, eip.off);
     if (lx_kind(&m) == LX_EXE)
