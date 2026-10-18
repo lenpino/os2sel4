@@ -1,0 +1,17 @@
+# Comparison rules of ENTRADA (scripts/s0-compare.py).
+# Addresses, compared as classes (the stack from «ctx pila»).
+direccion reg.esp
+direccion pila.*
+direccion tib.pstack
+direccion tib.pstacklimit
+direccion tib.ptib2
+# Variable by nature: the program path and the environment, which depend on
+# where it runs; tib_ordinal, unique in the system (D-41); the raw bytes of
+# the block, which hold addresses (its fields are compared one by one).
+excluir entorno.inicio
+excluir entorno.ruta
+excluir entorno.ruta_off
+excluir entorno.linea_off
+excluir linea.programa
+excluir tib.ordinal
+excluir bloque.bytes

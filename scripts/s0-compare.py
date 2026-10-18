@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+"""Normalization and comparison of S0 probe outputs (Spec S0, R4; D-158).
+
+Usage:
+  s0-compare.py <reference> <output>
+      Compares an output (an ArcaOS file or the COM1 log of os2sel4, with
+      other lines mixed in) with a normalized reference of
+      test/fixtures/s0/. Exits with 0 if they match, 1 if they differ (with
+      a diff) and 2 on a usage error or if the output has no line of the
+      probe.
+  s0-compare.py --normalizar <output> [--variante V]
+      Writes the normalized form of an output (scripts/s0-collect.sh uses
+      it for the references).
+  Both accept --reglas <dir> (default test/s0/): the rules of probe P are
+  in <dir>/<p>/reglas.txt.
+
+Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
+  - the cases «cabecera» (version and CPU), «ctx» (references) and «fin»
+    (ERRORLEVEL, which only S0.CMD writes) are always dropped;
+  - «excluir <pattern>» drops the fields variable by nature;
+  - «direccion <pattern>» turns the value into a class: «cero»;
+    «=hmod(<M>)» if it equals a «ctx hmod»; «en_modulo(<M>)» if it falls in
+    a «ctx modulo» range [start, end); «en_pila» if it falls in the
+    «ctx pila» range [base, top]; «otra» otherwise.
+Patterns are fnmatch globs over «<case>.<field>». A line «[<VARIANT>]»
+makes the following rules apply only to that variant (the output file
+<PROBE>-<VARIANT>.TXT); «[*]» returns to every variant. The order of the
+lines is kept: it is part of the observation (initialization order).
+"""
+
+import argparse
+import difflib
+import fnmatch
+import re
+import sys
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+SIEMPRE_FUERA = ("cabecera", "ctx", "fin")
+LINEA = re.compile(r'^S0 ([A-Z0-9_]+)\.([A-Za-z0-9_]+) ([A-Za-z0-9_]+)=(.*)$')
+
+
+class ErrorUso(Exception):
+    pass
+
+
+def lineas_s0(texto):
+    """(probe, case, field, value) of every S0 line, in order."""
+    salida = []
+    for linea in texto.splitlines():
+        m = LINEA.match(linea.rstrip("\r"))
+        if m:
+            salida.append(m.groups())
+    return salida
+
+
+def leer_reglas(dir_reglas, sonda, variante):
+    """(address patterns, exclusion patterns) of a probe and variant."""
+    ruta = Path(dir_reglas) / sonda.lower() / "reglas.txt"
+    if not ruta.is_file():
+        raise ErrorUso(f"la sonda {sonda} no tiene {ruta} (¿es dual?)")
+    direcciones, excluidos = [], []
+    vigente = "*"
+    for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
+        linea = linea.split("#", 1)[0].strip()
+        if not linea:
+            continue
+        m = re.fullmatch(r'\[([A-Z0-9*]+)\]', linea)
+        if m:
+            vigente = m.group(1)
+            continue
+        partes = linea.split()
+        if len(partes) != 2 or partes[0] not in ("direccion", "excluir"):
+            raise ErrorUso(f"{ruta}:{n}: regla inválida «{linea}»")
+        if vigente not in ("*", variante or ""):
+            continue
+        (direcciones if partes[0] == "direccion" else excluidos).append(partes[1])
+    return direcciones, excluidos
+
+
+def entero(valor):
+    try:
+        return int(valor, 16) if valor.lower().startswith("0x") else int(valor)
+    except ValueError:
+        return None
+
+
+def contexto(lineas):
+    """References of the «ctx» lines: hmods, module ranges and stack."""
+    hmods, modulos, pila = [], [], None
+    for _, caso, campo, valor in lineas:
+        if caso != "ctx":
+            continue
+        partes = valor.strip('"').split()
+        if campo == "hmod" and len(partes) == 2:
+            hmods.append((partes[0], entero(partes[1])))
+        elif campo == "modulo" and len(partes) == 3:
+            modulos.append((partes[0], entero(partes[1]), entero(partes[2])))
+        elif campo == "pila" and len(partes) == 2:
+            pila = (entero(partes[0]), entero(partes[1]))
+    return hmods, modulos, pila
+
+
+def clase(v, ctx):
+    hmods, modulos, pila = ctx
+    if v is None:
+        return "otra"
+    if v == 0:
+        return "cero"
+    for nombre, h in hmods:
+        if v == h:
+            return f"=hmod({nombre})"
+    for nombre, ini, fin in modulos:
+        if ini is not None and fin is not None and ini <= v < fin:
+            return f"en_modulo({nombre})"
+    if pila and None not in pila and pila[0] <= v <= pila[1]:
+        return "en_pila"
+    return "otra"
+
+
+def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None):
+    """Normalized lines of the probe (the only one in the text, or sonda)."""
+    lineas = lineas_s0(texto)
+    sondas = sorted({l[0] for l in lineas})
+    if sonda is None:
+        if len(sondas) != 1:
+            raise ErrorUso(f"se esperaba una sonda y hay {len(sondas)}: {' '.join(sondas)}")
+        sonda = sondas[0]
+    lineas = [l for l in lineas if l[0] == sonda]
+    if not lineas:
+        raise ErrorUso(f"la salida no tiene líneas de {sonda}")
+    direcciones, excluidos = leer_reglas(dir_reglas, sonda, variante)
+    ctx = contexto(lineas)
+    salida = []
+    for s, caso, campo, valor in lineas:
+        clave = f"{caso}.{campo}"
+        if caso in SIEMPRE_FUERA or any(fnmatch.fnmatchcase(clave, p) for p in excluidos):
+            continue
+        if any(fnmatch.fnmatchcase(clave, p) for p in direcciones):
+            valor = clase(entero(valor), ctx)
+        salida.append(f"S0 {s}.{caso} {campo}={valor}")
+    return sonda, salida
+
+
+def leer_referencia(ruta):
+    """Probe, variant and lines of a normalized reference."""
+    ruta = Path(ruta)
+    m = re.fullmatch(r'([A-Z0-9_]+)(?:-([A-Z0-9]+))?', ruta.stem)
+    if not m:
+        raise ErrorUso(f"nombre de referencia inválido «{ruta.name}» (use <SONDA>[-<VARIANTE>].txt)")
+    lineas = [l for l in ruta.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]
+    return m.group(1), m.group(2), lineas
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description="Normaliza y compara salidas de sondas de S0.")
+    p.add_argument("--normalizar", action="store_true")
+    p.add_argument("--variante")
+    p.add_argument("--reglas", default=str(RAIZ / "test" / "s0"))
+    p.add_argument("archivos", nargs="+")
+    a = p.parse_args(argv)
+    try:
+        if a.normalizar:
+            if len(a.archivos) != 1:
+                raise ErrorUso("--normalizar recibe un archivo")
+            texto = Path(a.archivos[0]).read_text(encoding="latin-1")
+            _, lineas = normalizar(texto, a.variante, a.reglas)
+            print("\n".join(lineas))
+            return 0
+        if len(a.archivos) != 2:
+            raise ErrorUso("uso: s0-compare.py <referencia> <salida>")
+        sonda, variante, esperado = leer_referencia(a.archivos[0])
+        texto = Path(a.archivos[1]).read_text(encoding="latin-1")
+        _, obtenido = normalizar(texto, variante, a.reglas, sonda)
+    except (ErrorUso, OSError) as e:
+        print(f"s0-compare: {e}", file=sys.stderr)
+        return 2
+    if obtenido == esperado:
+        print(f"s0-compare: {Path(a.archivos[0]).name}: {len(esperado)} líneas iguales")
+        return 0
+    sys.stdout.writelines(difflib.unified_diff(
+        [l + "\n" for l in esperado], [l + "\n" for l in obtenido],
+        fromfile=a.archivos[0], tofile=a.archivos[1]))
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

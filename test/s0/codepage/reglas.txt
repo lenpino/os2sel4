@@ -1,0 +1,2 @@
+# Comparison rules of CODEPAGE (scripts/s0-compare.py): every field is
+# compared (the code pages of ArcaOS come from CONFIG.SYS of the lab).

@@ -1,0 +1,6 @@
+# Comparison rules of DLLENT (scripts/s0-compare.py).
+# Addresses and module handles, compared as classes (the stack of the
+# program from «ctx pila»).
+direccion *.esp
+direccion *.p0
+direccion *.p4

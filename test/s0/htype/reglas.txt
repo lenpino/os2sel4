@@ -1,0 +1,6 @@
+# Comparison rules of HTYPE (scripts/s0-compare.py). Dual on the console
+# only: in every variant, the handle redirected to a file is not compared.
+[OUT]
+excluir h1.*
+[ERR]
+excluir h2.*
