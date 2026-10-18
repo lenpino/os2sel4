@@ -1,0 +1,3 @@
+# NLS imports of the S0 probes (Spec S0; docs/fuentes.md, «Nombres de las
+# 11 importaciones»). Only the probes that call NLS link this file.
+import DosQueryDBCSEnv NLS.6

@@ -1,0 +1,18 @@
+# DOSCALLS imports of the S0 probes (Spec S0; docs/fuentes.md). wlink keeps
+# only the procedures a module references, so every probe imports exactly
+# what it uses; scripts/s0-dual.sh reads them back from the LX with lxdump.
+# The module table keeps every module named here, so NLS has its own file
+# (nls.lnk).
+# «Nombres de las 11 importaciones» and «Firmas de las 11 APIs»:
+import DosQueryHType DOSCALLS.224
+import DosExit DOSCALLS.234
+import DosWrite DOSCALLS.282
+import DosQueryCp DOSCALLS.291
+import DosQuerySysInfo DOSCALLS.348
+# «APIs de las sondas de S0» (only the probes that run on ArcaOS alone):
+import DosLoadModule DOSCALLS.318
+import DosExecPgm DOSCALLS.283
+import DosCreateThread DOSCALLS.311
+import DosWaitThread DOSCALLS.349
+import DosAllocThreadLocalMemory DOSCALLS.454
+import DosFreeThreadLocalMemory DOSCALLS.455
