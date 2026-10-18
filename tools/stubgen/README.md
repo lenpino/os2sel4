@@ -10,10 +10,14 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   (uno por implementador en los protocolos, D-125), stubs cliente, llamada
   enrutada (`client/gen_route.c`, D-123) y constantes; disposición del
   CSpace (`include/gen_cspace.h`) y tabla de arranque de la root task
-  (`roottask/gen_boot_table.c/.h`) (enmienda S3, E3 a E5).
-- `gen_guest.py`: stubs del invitado y exportaciones de wlink (R3).
+  (`roottask/gen_boot_table.c/.h`) (enmienda S3, E3 a E5), con la lista
+  `startup` y el entorno `startup_env` de la personalidad (S6b). El rango de
+  ordinales privados va en `loader/gen_constants.h`
+  (`GEN_PRIVATE_ORDINAL_FIRST` y `_LAST`).
+- `gen_guest.py`: stubs del invitado y exportaciones de wlink (R3). Las
+  entradas `private` (S6b) tienen stub pero no se exportan.
 - `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
-  el mapa y `api/errors.toml` (R1, E2 y enmienda S8).
+  el mapa y `api/errors.toml` (R1, E2 y enmiendas S8 y S6b).
 - `tests/`: pruebas en Python (`python3 -m unittest discover -s tools/stubgen/tests`).
   `test_esquema.py`, `test_tipos.py` y `test_determinismo.py` usan entradas
   propias o la IDL de ejemplo de `test/host/ejemplo/`; `test_contenido.py` y

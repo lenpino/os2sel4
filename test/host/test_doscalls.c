@@ -1,7 +1,8 @@
 /*
  * Generated dispatch of the real DOSCALLS map (amendment S8, R2; D-126 to
  * D-129), with fake transport, guest memory and route cache. The same APIs
- * and values that cases 8 to 16 of test-s4.sh check in the guest.
+ * and values that cases 8 to 16 of test-s4.sh check in the guest, and the
+ * private ordinals of Spec S6b (R1).
  */
 
 #include <string.h>
@@ -264,6 +265,37 @@ static void dos_exit(void)
     CHECK_EQ(ft_registros[0].msg.label, 0x0301);
 }
 
+/* Private ordinals of the startup protocol (Spec S6b, R1). */
+static void privadas(void)
+{
+    /* 0xFFF0 -> os2proc.start_fail(hmod, eax), without reply. */
+    preparar();
+    CHECK_EQ(LLAMAR(0xFFF0, 0x1234, 0), 0);
+    CHECK_EQ(ft_n_call, 0);
+    CHECK_EQ(ft_registros[0].envio, 1);
+    CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OS2);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0305);
+    CHECK_EQ(ft_registros[0].msg.nwords, 2);
+    CHECK_EQ(ft_registros[0].msg.w[0], 0x1234);
+    CHECK_EQ(ft_registros[0].msg.w[1], 0);
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFF0u));
+
+    /* 0xFFF1 -> os2proc.start_done, declares no APIRET. */
+    preparar();
+    RESPUESTA(0);
+    CHECK_EQ(LLAMAR(0xFFF1, 0), 0);
+    CHECK_EQ(ft_n_call, 1);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0306);
+    CHECK_EQ(n_internos, 0);
+    preparar();
+    RESPUESTA(ERROR_INVALID_PARAMETER);
+    CHECK_EQ(LLAMAR(0xFFF1, 0), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+
+    /* 0xFFF2 (DOS_TRAMPOLINE) is not in the map: unknown ordinal. */
+    CHECK(!gen_dispatch_known((DOSCALLS << 16) | 0xFFF2u));
+}
+
 int main(void)
 {
     PRUEBA(dos_write);
@@ -273,5 +305,6 @@ int main(void)
     PRUEBA(dos_reset_buffer);
     PRUEBA(dos_alloc_free);
     PRUEBA(dos_exit);
+    PRUEBA(privadas);
     return PRUEBA_FIN();
 }

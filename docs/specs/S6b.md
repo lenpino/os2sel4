@@ -408,6 +408,31 @@ después de la primera vuelta.
    no cuenta como EPT y `seL4_TCB_SetEPTRoot` sí. Fuera de la regla quedan
    `monitor/`, `guest/`, todo directorio `arch/`, `kernel/`, `out/` y
    `docs/`.
+2. **Ordinales privados (R1).** `kind = "private"` lleva las mismas claves
+   que `remote` (`op`, `on_bad_pointer`, `params`) y se despacha igual; la
+   regla del rango vale para toda DLL del mapa. Nombres: `DOS_START_FAIL`
+   (`0xFFF0`) y `DOS_START_DONE` (`0xFFF1`), como `DOS_TRAMPOLINE`. Su
+   `source` cita la spec: no son datos de compatibilidad. El rango se publica
+   en `loader/gen_constants.h` (`GEN_PRIVATE_ORDINAL_FIRST` y `_LAST`) para
+   que el cargador rechace su importación. Un export sin parámetros
+   (`start_done`) ya no declara el arreglo `a[]` en el despacho.
+3. **`startup` y `startup_env` (R1).** Solo en el servidor con
+   `personality`; cadenas no vacías de ASCII imprimible (van como literales
+   C). `startup` admite hasta 16 entradas; `startup_env` no tiene límite de
+   cantidad en la spec y no se le fija uno. Se generan en
+   `roottask/gen_boot_table.c/.h` como `gen_startup[]` y `gen_startup_env[]`,
+   terminadas en 0, con `GEN_STARTUP_N`, `GEN_STARTUP_ENV_N` y
+   `GEN_STARTUP_MAX`. El `servers.toml` de producción no lleva `startup`.
+4. **Error 474 de `DosQueryCp` (R1).** El mapa no declara errores por API:
+   las operaciones de `os2/` responden APIRET sin traducción y los declaran
+   en la IDL (decisión 19 de S8). Por eso 474 se declara en
+   `os2sys.query_cp.errors` y se agrega `ERROR_CP_NOT_MOVED` a
+   `api/errors.toml`; `api/doscalls.toml` solo lo anota en un comentario. El
+   servidor no lo devuelve hoy (la tabla de servicios solo usa 473).
+5. **`s4test` entre R1 y R7.** Su demultiplexor de `os2proc` exige ahora
+   `start_fail` y `start_done`; se agregan como falla de la prueba (los
+   invitados de S4 no tienen trampolín) para que la imagen S4 siga enlazando
+   hasta R7. `test-s4.sh B` pasa con R1.
 
 ## Resultado
 

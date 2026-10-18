@@ -29,7 +29,8 @@ class Contenido(unittest.TestCase):
         self.dos = {e.ordinal: e for e in doscalls.exports}
 
     def test_mapa_cubre_exactamente_hello_imports(self):
-        mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports}
+        # The private ordinals (Spec S6b) are not imports: they are left out.
+        mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado)
@@ -38,6 +39,8 @@ class Contenido(unittest.TestCase):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47).
         clases = {f"{d.nombre}.{e.ordinal}": e.clase for d in self.m.dlls for e in d.exports}
         self.assertEqual(clases.pop("NLS.6"), "local")
+        self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
+        self.assertEqual(clases.pop("DOSCALLS.65521"), "private")
         self.assertEqual(set(clases.values()), {"remote"})
 
     def test_division_de_la_idl(self):
@@ -169,7 +172,9 @@ class Contenido(unittest.TestCase):
             "os2proc.thread_start": (2, True, []),
             "os2proc.exception": (3, True, []),
             "os2proc.flush_all": (4, True, []),
-            "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL"]),
+            "os2proc.start_fail": (5, False, []),
+            "os2proc.start_done": (6, True, []),
+            "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
             "os2mem.free": (2, True, ["ERROR_INVALID_ADDRESS"]),
@@ -177,14 +182,20 @@ class Contenido(unittest.TestCase):
         self.assertEqual(forma(ops["os2mem.alloc"]), ([("size", "u32"), ("flags", "u32")], [("addr", "u32")]))
         self.assertEqual(forma(ops["os2mem.free"]), ([("addr", "u32")], []))
         self.assertEqual(forma(ops["os2proc.flush_all"]), ([], []))
+        # Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen».
+        self.assertEqual(forma(ops["os2proc.start_fail"]), ([("hmod", "u32"), ("eax", "u32")], []))
+        self.assertEqual(forma(ops["os2proc.start_done"]), ([], []))
 
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items()}, {
             224: "io.query", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
-            348: "os2sys.query_sysinfo",
+            348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
         })
+        self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
+                         {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private")})
+        self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
 
     def test_traducciones_declarativas(self):
         # DosQueryHType: class -> low byte; pAttr = 0 (empty bit table).
@@ -225,6 +236,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(valores["ERROR_SEEK_ON_DEVICE"], 132)
         self.assertEqual(valores["ERROR_NEGATIVE_SEEK"], 131)
         self.assertEqual(valores["ERROR_CPLIST_TOO_SMALL"], 473)
+        self.assertEqual(valores["ERROR_CP_NOT_MOVED"], 474)   # D-153
         self.assertEqual(valores["ERROR_BUFFER_OVERFLOW"], 111)
 
     def test_region_vcpu_d95(self):
@@ -254,6 +266,8 @@ class Contenido(unittest.TestCase):
             {"memory": (18, 24), "objects": (12, 22), "console": (12, 22), "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)
+        # Production startup list is empty; the test images set their own (S6b).
+        self.assertEqual((srv.por_nombre("os2").startup, srv.por_nombre("os2").startup_env), ([], []))
 
 
 if __name__ == "__main__":

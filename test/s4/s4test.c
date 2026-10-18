@@ -139,6 +139,19 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
     (void)result;
 }
 
+/* Private startup protocol (Spec S6b, R1): the S4 guests have no trampoline. */
+void os2proc_start_fail(const struct gen_caller *caller, uint32_t hmod, uint32_t eax)
+{
+    (void)hmod;
+    (void)eax;
+    falla("os2proc.start_fail inesperado", caller->pid);
+}
+
+uint32_t os2proc_start_done(const struct gen_caller *caller)
+{
+    falla("os2proc.start_done inesperado", caller->pid);
+}
+
 /* --- os2mem service with lib/os2mem/ (D-131) --------------------------------------- */
 
 static enum os_status vm_reserve(void *ctx, uint64_t addr, uint64_t size, uint32_t prot)

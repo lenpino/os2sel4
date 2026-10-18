@@ -54,3 +54,26 @@ name = "flush_all"
 id = 4
 reply = true
 errors = []
+
+# Private startup protocol with the DOSCALLS trampoline (Spec S6b, «Bloque de
+# arranque y trampolín»; D-150). The guest calls them through the private
+# ordinals 0xFFF0 and 0xFFF1, which no module can import.
+# start_fail: the entry routine of the DLL hmod returned eax = 0. The server
+# checks hmod against its own copy of the order and ends the process (D-133)
+# with reason 295; the thread does not return to the guest.
+[[op]]
+name = "start_fail"
+id = 5
+reply = false
+in = [
+  { name = "hmod", type = "u32" },
+  { name = "eax",  type = "u32" },
+]
+
+# start_done: every DLL is initialized; the trampoline no longer reads the
+# startup block, which the server releases before replying.
+[[op]]
+name = "start_done"
+id = 6
+reply = true
+errors = []

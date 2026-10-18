@@ -1,9 +1,10 @@
 # DOSCALLS map (Spec S2, D-47; amendment S8, D-126 to D-129): the 10 imports
-# of hello.exe, all remote in the MVP. Signatures per the Control Program API;
-# ordinals and names per the rows «Nombres de las 11 importaciones» and
-# «Firmas de las 11 APIs» of docs/fuentes.md. D-51: all of them use
-# on_bad_pointer = "error". The handle APIs go to io (routed by hFile, which is
-# the handle index, D-123) and DosClose goes to objects.close.
+# of hello.exe, all remote in the MVP, and since S6b two private ordinals (at
+# the end). Signatures per the Control Program API; ordinals and names per
+# the rows «Nombres de las 11 importaciones» and «Firmas de las 11 APIs» of
+# docs/fuentes.md. D-51: all of them use on_bad_pointer = "error". The handle
+# APIs go to io (routed by hFile, which is the handle index, D-123) and
+# DosClose goes to objects.close.
 
 [dll]
 name = "DOSCALLS"
@@ -102,6 +103,8 @@ kind = "remote"
 op = "os2sys.query_cp"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 205–206; «Nombres de las 11 importaciones»"
+# APIRETs 0, 473 and 474 (D-153; fuentes.md, «DosQueryCp», pp. 205-206): 474
+# is declared in os2sys.query_cp, which replies with the APIRET untranslated.
 params = [
   { name = "cb",   type = "u32" },
   { name = "arCP", type = "ptr", dir = "out", size = "cb", from = "cps" },
@@ -145,3 +148,30 @@ params = [
   { name = "pBuf",   type = "ptr", dir = "out", size = "cbBuf", from = "buf" },
   { name = "cbBuf",  type = "u32" },
 ]
+
+# Private ordinals (Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen»):
+# protocol between the OS/2 server and the DOSCALLS trampoline, not part of
+# the OS/2 ABI. stubgen generates their stubs (D-22) but leaves them out of
+# doscalls_exports.lnk; the loader rejects any import in 0xFF00-0xFFFF.
+# DOS_TRAMPOLINE (0xFFF2) is exported by the hand-written link file of
+# guest/doscalls/.
+
+[[export]]
+ordinal = 0xFFF0
+name = "DOS_START_FAIL"
+kind = "private"
+op = "os2proc.start_fail"
+on_bad_pointer = "error"
+source = "Spec S6b, «Bloque de arranque y trampolín» (protocolo privado; no es dato de compatibilidad)"
+params = [
+  { name = "hmod", type = "u32", to = "hmod" },
+  { name = "eax",  type = "u32", to = "eax" },
+]
+
+[[export]]
+ordinal = 0xFFF1
+name = "DOS_START_DONE"
+kind = "private"
+op = "os2proc.start_done"
+on_bad_pointer = "error"
+source = "Spec S6b, «Bloque de arranque y trampolín» (protocolo privado; no es dato de compatibilidad)"

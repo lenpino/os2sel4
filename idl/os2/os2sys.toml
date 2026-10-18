@@ -1,5 +1,6 @@
 # System information in the OS/2 facade (formerly sysinfo; D-130). Replies with
-# APIRETs; errors declares the ones it can return today (decision 19).
+# APIRETs; errors declares the ones it can return today (decision 19). Since
+# S6b, query_cp also declares 474 (D-153).
 
 [service]
 name = "os2sys"
@@ -10,7 +11,7 @@ server = "personality"
 name = "query_cp"
 id = 1
 reply = true
-errors = ["ERROR_CPLIST_TOO_SMALL"]
+errors = ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]
 out = [
   { name = "cps", type = "bytes", max = 64 },
   { name = "len", type = "u32" },

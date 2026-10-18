@@ -7,7 +7,8 @@ Produces the types and statuses (`include/os_tipos.h`), the interfaces
 returns a dict {relative path: text}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MSG_MAX_MRS, CABECERA_MRS, POOL_MAX,
+from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
+                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX,
                     TIPOS_SEMANTICOS, claves_tipo, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
@@ -541,7 +542,8 @@ class _Api:
         self.e(f"static uint32_t {self.fn}(uint32_t args)")
         self.e("{")
         n = len(exp.params)
-        self.e(f"    uint32_t a[{max(n, 1)}];")
+        if n:
+            self.e(f"    uint32_t a[{n}];")
         for v in list(tam.values()) + list(cap.values()) + list(val.values()):
             self.e(f"    uint32_t {v};")
         for p in escalares_out:
@@ -561,7 +563,6 @@ class _Api:
             self.e(f"        {self.mala('args')}")
         else:
             self.e("    (void)args;")
-            self.e("    a[0] = 0;")
         for esp in exp.especiales:
             self.emitir_especial(esp)
 
@@ -696,7 +697,7 @@ class _Api:
 
 
 def despacho(m):
-    remotas = [(d, e) for d in m.dlls for e in d.exports if e.clase == "remote"]
+    remotas = [(d, e) for d in m.dlls for e in d.exports if e.despachada]
     h = """\
 /*
  * Despacho del monitor (Spec S2, R4; enmienda S8; D-22, D-23, D-32, D-51,
@@ -1228,6 +1229,11 @@ def cspace(m):
 # --- Root task boot table (amendment S3, E5) ------------------------------------
 
 
+def _literal(texto):
+    """C string literal of printable ASCII text (validated by modelo)."""
+    return '"' + texto.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def _mascara(clientes):
     return " | ".join(f"GEN_CLIENT(GEN_KIND_{c.upper()})" for c in clientes) or "0"
 
@@ -1275,9 +1281,25 @@ struct gen_boot_task {
 
 extern const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS];
 extern const struct gen_boot_task gen_boot_tasks[];
+
+/*
+ * Arranque de la personalidad (Spec S6b, R1; D-147, D-152): programas del
+ * bootfs que lanza en serie (startup) y cadenas del entorno (startup_env).
+ * Las dos listas terminan con 0.
+ */
+#define GEN_STARTUP_MAX @MAXSTARTUP@u
+#define GEN_STARTUP_N @NSTARTUP@u
+#define GEN_STARTUP_ENV_N @NENV@u
+
+extern const char *const gen_startup[GEN_STARTUP_N + 1];
+extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
 """
+    pers = srv.personalidad()
+    startup = pers.startup if pers else []
+    entorno = pers.startup_env if pers else []
     for clave, valor in (("@ROOT_ID@", srv.root.id), ("@ROOT_CLIENTS@", _mascara(srv.root.clientes)),
-                         ("@NSRV@", len(srv.servidores)), ("@NTAREAS@", len(srv.boot_tasks))):
+                         ("@NSRV@", len(srv.servidores)), ("@NTAREAS@", len(srv.boot_tasks)),
+                         ("@MAXSTARTUP@", MAX_STARTUP), ("@NSTARTUP@", len(startup)), ("@NENV@", len(entorno))):
         h = h.replace(clave, str(valor))
     c = [CABECERA, '#include "gen_boot_table.h"', "", "const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS] = {"]
     for s in srv.servidores:
@@ -1303,6 +1325,11 @@ extern const struct gen_boot_task gen_boot_tasks[];
     c += ["};", "", "/* Termina con name = 0. */", "const struct gen_boot_task gen_boot_tasks[] = {"]
     c += [f'    {{ "{t.nombre}", "{t.elf}", {t.prioridad} }},' for t in srv.boot_tasks]
     c += ["    { 0, 0, 0 },", "};"]
+    c += ["", "const char *const gen_startup[GEN_STARTUP_N + 1] = {"]
+    c += [f"    {_literal(n)}," for n in startup]
+    c += ["    0,", "};", "", "const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1] = {"]
+    c += [f"    {_literal(n)}," for n in entorno]
+    c += ["    0,", "};"]
     return {
         "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_transport.h"')),
         "roottask/gen_boot_table.c": "\n".join(c) + "\n",
@@ -1318,6 +1345,13 @@ def constantes(m):
  * Constantes absolutas de las DLL del invitado (Spec S2, R6; D-42). El loader
  * (S6a) las usa para resolver importaciones absolutas.
  */
+
+/*
+ * Rango de los ordinales privados (Spec S6b, R1): protocolo entre el servidor
+ * OS/2 y el trampolín de DOSCALLS. Ningún módulo puede importarlos.
+ */
+#define GEN_PRIVATE_ORDINAL_FIRST @PRIVMIN@u
+#define GEN_PRIVATE_ORDINAL_LAST @PRIVMAX@u
 
 struct gen_constant {
     uint16_t dll;      /* id de DLL (D-22); 0 termina la tabla */
@@ -1336,6 +1370,7 @@ int gen_constant_lookup(uint32_t id_dll, uint32_t ordinal, uint32_t *value);
  */
 uint32_t gen_dll_id(const char *name, uint32_t len);
 """
+    h = h.replace("@PRIVMIN@", f"0x{ORDINAL_PRIVADO_MIN:X}").replace("@PRIVMAX@", f"0x{ORDINAL_PRIVADO_MAX:X}")
     filas = [f"    {{ {d.id}, {e.ordinal}, 0x{e.valor:08X}u }}, /* {d.nombre}.{e.ordinal} {e.nombre} */"
              for d in m.dlls for e in d.exports if e.clase == "const"]
     dlls = [f'    {{ {d.id}, {len(d.nombre)}, "{d.nombre}" }},' for d in m.dlls]

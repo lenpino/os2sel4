@@ -1,5 +1,5 @@
-"""Tests of R1 (S2), E2 (amendment S3) and R1 (amendment S8): stubgen rejects
-every invalid input with `file:key: reason`."""
+"""Tests of R1 (S2), E2 (amendment S3), R1 (amendment S8) and R1 (S6b): stubgen
+rejects every invalid input with `file:key: reason`."""
 
 import subprocess
 import sys
@@ -1004,6 +1004,111 @@ class EsquemaS8(unittest.TestCase):
             "api/dll.toml:export[11].special[0].op: op «otro.nunca» no existe",
             {"api/dll.toml": ('op = "svc.get"', 'op = "svc.get"\nspecial = [{ param = "h", value = 1, op = "otro.nunca" }]')},
         )
+
+
+class EsquemaS6b(unittest.TestCase):
+    """Cases of R1 of Spec S6b: private ordinals and the startup list."""
+
+    correr = Esquema.correr
+    rechaza = Esquema.rechaza
+
+    # Private ordinals.
+
+    PRIVADA = ('\n[[export]]\nordinal = 0xFFF0\nname = "TestPriv"\nkind = "private"\nop = "svc.get"\n'
+               'on_bad_pointer = "error"\nsource = "prueba"\nparams = [ { name = "h", type = "u32", to = "h" } ]\n')
+
+    def test_privada_valida(self):
+        self.assertEqual(self.correr({"api/dll.toml": ('source = "prueba"\nparams = [\n  { name = "h", type = "u32", to = "h" },\n]\n',
+                                                       'source = "prueba"\nparams = [\n  { name = "h", type = "u32", to = "h" },\n]\n'
+                                                       + self.PRIVADA)}), (0, ""))
+
+    def test_privada_fuera_del_rango(self):
+        priv = self.PRIVADA.replace("0xFFF0", "0xFEFF")
+        self.rechaza("api/dll.toml:export[65279].ordinal: un ordinal privado va en el rango 0xFF00..0xFFFF",
+                     extra={"api/dll.toml": API_DLL + priv})
+
+    def test_publica_dentro_del_rango(self):
+        self.rechaza("api/dll.toml:export[65280].ordinal: el rango 0xFF00..0xFFFF es de los ordinales privados",
+                     {"api/dll.toml": ("ordinal = 11", "ordinal = 0xFF00")})
+
+    def test_privada_sin_op(self):
+        priv = self.PRIVADA.replace('op = "svc.get"\n', "")
+        self.rechaza("api/dll.toml:export[65520].op: falta la clave obligatoria",
+                     extra={"api/dll.toml": API_DLL + priv})
+
+    # startup and startup_env of the personality (Spec S6b, R1; D-147).
+
+    def test_startup_valido(self):
+        cambio = ("bootfs = true\n", 'bootfs = true\nstartup = ["HELLO.EXE", "HELLO.EXE"]\nstartup_env = ["A=1"]\n')
+        self.assertEqual(self.correr({"idl/servers.toml": cambio}), (0, ""))
+
+    def test_startup_fuera_de_la_personalidad(self):
+        self.rechaza("idl/servers.toml:server[console].startup: startup solo se admite en el servidor con personality",
+                     {"idl/servers.toml": ('implements = ["io"]', 'implements = ["io"]\nstartup = ["HELLO.EXE"]')})
+
+    def test_startup_con_mas_de_16(self):
+        lista = ", ".join(['"HELLO.EXE"'] * 17)
+        self.rechaza("idl/servers.toml:server[os2].startup: más de 16 entradas",
+                     {"idl/servers.toml": ("bootfs = true\n", f"bootfs = true\nstartup = [{lista}]\n")})
+
+    def test_startup_con_nombre_vacio(self):
+        self.rechaza("idl/servers.toml:server[os2].startup[1]: se esperaba un texto no vacío",
+                     {"idl/servers.toml": ("bootfs = true\n", 'bootfs = true\nstartup = ["HELLO.EXE", ""]\n')})
+
+    def test_startup_env_no_ascii(self):
+        self.rechaza("idl/servers.toml:server[os2].startup_env[0]: solo se admiten caracteres ASCII imprimibles",
+                     {"idl/servers.toml": ("bootfs = true\n", 'bootfs = true\nstartup_env = ["Ñ=1"]\n')})
+
+
+class Generacion(unittest.TestCase):
+    """Generated output of the private ordinals and of startup (Spec S6b, R1)."""
+
+    def generar(self, servers):
+        archivos = {
+            "idl/servers.toml": servers,
+            "idl/core/status.toml": STATUS,
+            "idl/os2/svc.toml": IDL_SVC,
+            "idl/core/otro.toml": IDL_OTRO,
+            "idl/core/io.toml": IDL_IO,
+            "api/dll.toml": API_DLL + EsquemaS6b.PRIVADA,
+            "api/errors.toml": ERRORS,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for nombre, texto in archivos.items():
+                ruta = Path(tmp, nombre)
+                ruta.parent.mkdir(parents=True, exist_ok=True)
+                ruta.write_text(texto)
+            subprocess.run([sys.executable, str(STUBGEN), "--idl", "idl", "--api", "api", "--out", "out"],
+                           cwd=tmp, check=True, capture_output=True)
+            out = Path(tmp, "out")
+            return {n: (out / n).read_text() for n in ("guest/testdll_stubs.asm", "guest/testdll_exports.lnk",
+                                                        "monitor/gen_dispatch.c", "roottask/gen_boot_table.h",
+                                                        "roottask/gen_boot_table.c", "loader/gen_constants.h")}
+
+    def test_privada_con_stub_y_sin_export(self):
+        g = self.generar(SERVERS)
+        self.assertIn("public TestPriv", g["guest/testdll_stubs.asm"])
+        self.assertIn("mov eax,00001FFF0h", g["guest/testdll_stubs.asm"])
+        self.assertNotIn("TestPriv", g["guest/testdll_exports.lnk"])
+        self.assertIn("export TestPut.10", g["guest/testdll_exports.lnk"])
+        self.assertIn("case 0x0001FFF0u: return api_testdll_65520(edx);", g["monitor/gen_dispatch.c"])
+        self.assertIn("#define GEN_PRIVATE_ORDINAL_FIRST 0xFF00u", g["loader/gen_constants.h"])
+        self.assertIn("#define GEN_PRIVATE_ORDINAL_LAST 0xFFFFu", g["loader/gen_constants.h"])
+
+    def test_startup_en_la_tabla_de_arranque(self):
+        g = self.generar(SERVERS.replace("bootfs = true\n", 'bootfs = true\nstartup = ["HELLO.EXE", "A\\\\B\\"C"]\n'
+                                                              'startup_env = ["X=1"]\n'))
+        self.assertIn("#define GEN_STARTUP_N 2u", g["roottask/gen_boot_table.h"])
+        self.assertIn("#define GEN_STARTUP_ENV_N 1u", g["roottask/gen_boot_table.h"])
+        self.assertIn("#define GEN_STARTUP_MAX 16u", g["roottask/gen_boot_table.h"])
+        c = g["roottask/gen_boot_table.c"]
+        self.assertIn('const char *const gen_startup[GEN_STARTUP_N + 1] = {\n    "HELLO.EXE",\n    "A\\\\B\\"C",\n    0,\n};', c)
+        self.assertIn('const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1] = {\n    "X=1",\n    0,\n};', c)
+
+    def test_sin_startup(self):
+        g = self.generar(SERVERS)
+        self.assertIn("#define GEN_STARTUP_N 0u", g["roottask/gen_boot_table.h"])
+        self.assertIn("gen_startup[GEN_STARTUP_N + 1] = {\n    0,\n};", g["roottask/gen_boot_table.c"])
 
 
 if __name__ == "__main__":

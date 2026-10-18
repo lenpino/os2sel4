@@ -28,7 +28,13 @@ TIPOS_IDL = ("u32", "i32", "u64", *TIPOS_SEMANTICOS, "status", "bytes")
 TIPOS_64 = ("u64", *TIPOS_SEMANTICOS)
 TIPOS_PARAM = ("u32", "i32", "addr", "ptr")
 DIRECCIONES = ("in", "out", "inout")
-CLASES = ("remote", "local", "const")
+CLASES = ("remote", "private", "local", "const")
+# Private ordinals (Spec S6b, R1): protocol between the server and the
+# DOSCALLS trampoline. Generated like the remote ones but not exported.
+ORDINAL_PRIVADO_MIN = 0xFF00
+ORDINAL_PRIVADO_MAX = 0xFFFF
+# Startup list of the personality (Spec S6b, R1; D-147).
+MAX_STARTUP = 16
 ACCIONES = ("error", "exception")
 
 # Errors emitted by the generated code (section "Validación generada").
@@ -189,6 +195,11 @@ class Export:
     status_map: dict[str, str] = field(default_factory=dict)
     especiales: list[Especial] = field(default_factory=list)
 
+    @property
+    def despachada(self):
+        """True if the monitor dispatches it (remote or private, Spec S6b)."""
+        return self.clase in ("remote", "private")
+
 
 @dataclass
 class Dll:
@@ -238,6 +249,8 @@ class Servidor:
     cnode_bits: int = 12        # amendment S5: CNode radix of the server
     untyped_bits: int | None = None  # amendment S5: own Untyped of the server
     implements: list[str] = field(default_factory=list)  # amendment S8: protocols (D-125)
+    startup: list[str] = field(default_factory=list)  # amendment S6b: programs launched (D-147)
+    startup_env: list[str] = field(default_factory=list)  # amendment S6b: environment strings (D-152)
 
 
 @dataclass
@@ -843,8 +856,14 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
     if "source" not in t:
         raise ErrorEsquema(archivo, f"{clave}.source", "entrada sin source")
     clase = _opcion(t.get("kind"), archivo, f"{clave}.kind", CLASES)
+    privado = ORDINAL_PRIVADO_MIN <= ordinal <= ORDINAL_PRIVADO_MAX
+    rango = f"0x{ORDINAL_PRIVADO_MIN:X}..0x{ORDINAL_PRIVADO_MAX:X}"
+    if clase == "private" and not privado:
+        raise ErrorEsquema(archivo, f"{clave}.ordinal", f"un ordinal privado va en el rango {rango}")
+    if clase != "private" and privado:
+        raise ErrorEsquema(archivo, f"{clave}.ordinal", f"el rango {rango} es de los ordinales privados")
     comunes = ("ordinal", "name", "kind", "source")
-    if clase == "remote":
+    if clase in ("remote", "private"):
         _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"), ("params", "status_map", "special"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
@@ -880,7 +899,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
                     archivo, f"{claves[p.nombre]}.size", f"«{p.size}» es {otro.tipo}, no u32"
                 )
 
-    if clase == "remote":
+    if clase in ("remote", "private"):
         nombre_op = _texto(t["op"], archivo, f"{clave}.op")
         op = ops.get(nombre_op)
         if op is None:
@@ -949,7 +968,7 @@ def _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision):
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].ordinal", f"ordinal {exp.ordinal} duplicado")
             if exp.nombre in nombres:
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].name", f"nombre «{exp.nombre}» duplicado")
-            if exp.clase == "remote":
+            if exp.despachada:
                 _verificar_traduccion(exp, archivo, por_omision)
             ordinales.add(exp.ordinal)
             nombres.add(exp.nombre)
@@ -1004,6 +1023,18 @@ def _ioports(valor, archivo, clave):
     return [(primero, ultimo)]
 
 
+def _cadenas(valor, archivo, clave, maximo):
+    """Non-empty printable ASCII strings (startup and startup_env, Spec S6b)."""
+    lista = _lista(valor, archivo, clave)
+    if maximo is not None and len(lista) > maximo:
+        raise ErrorEsquema(archivo, clave, f"más de {maximo} entradas")
+    for i, c in enumerate(lista):
+        _texto(c, archivo, f"{clave}[{i}]")
+        if any(not 0x20 <= ord(ch) < 0x7F for ch in c):
+            raise ErrorEsquema(archivo, f"{clave}[{i}]", "solo se admiten caracteres ASCII imprimibles")
+    return list(lista)
+
+
 def _implements(valor, archivo, clave):
     vistos = []
     for p in _lista(valor, archivo, clave):
@@ -1045,7 +1076,7 @@ def _cargar_servidores(ruta):
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "personality", "bootfs", "cnode_bits", "untyped_bits",
-                 "implements"))
+                 "implements", "startup", "startup_env"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -1089,6 +1120,12 @@ def _cargar_servidores(ruta):
             s.bootfs = _bool(t["bootfs"], archivo, f"{clave}.bootfs")
         if "implements" in t:
             s.implements = _implements(t["implements"], archivo, f"{clave}.implements")
+        for k in ("startup", "startup_env"):
+            if k not in t:
+                continue
+            if not s.personality:
+                raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en el servidor con personality")
+            setattr(s, k, _cadenas(t[k], archivo, f"{clave}.{k}", MAX_STARTUP if k == "startup" else None))
         s.cnode_bits = _entero(t.get("cnode_bits", CNODE_BITS), archivo, f"{clave}.cnode_bits", *RANGO_CNODE_BITS)
         s.untyped_bits = _entero(t.get("untyped_bits", bits), archivo, f"{clave}.untyped_bits", *RANGO_UNTYPED_BITS)
         if s.cnode_bits + SLOT_BITS >= s.untyped_bits:

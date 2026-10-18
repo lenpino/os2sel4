@@ -62,6 +62,11 @@ value = 473
 source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Program API, p. 206"
 
 [[error]]
+name = "ERROR_CP_NOT_MOVED"
+value = 474
+source = "fuentes.md, «DosQueryCp»: Control Program API, pp. 205-206"
+
+[[error]]
 name = "ERROR_INVALID_ADDRESS"
 value = 487
 source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
