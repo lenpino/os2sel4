@@ -3,6 +3,7 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 - `os2exec.h`: interfaz. Los servicios del núcleo (`vmctl` y el *bootfs*) llegan en `struct os2exec_ops`, que en el host es falsa (como D-52).
 - `arranque.h`: bloque de arranque privado entre `os2exec` y el trampolín de DOSCALLS (D-150; sus desplazamientos se repiten en `guest/doscalls/arranque.inc` y una prueba los compara), bloque por hilo (TIB y TIB2, D-40, D-41, D-151), GDT por hilo (D-131) y unidad de la ruta (D-152).
 - `proceso.c` (R4): secuencia de creación (S8, «Secuencias de la personalidad»), bloque TIB, bloque de D-38, bloque de arranque, `thread_start`, `start_fail`, `start_done` y terminación (D-133).
+- `servicios.c` y `servicios.h` (R7): `os2exec_ops_sel4`, los servicios de `struct os2exec_ops` sobre seL4 (clientes generados de `task`, `vmctl` y `objects`, ventana de carga de D-82 y *bootfs* con el lector CPIO de la root task). Los usan el servidor OS/2 y `s4test`; no entran en las pruebas del host.
 - `registro.c` (R3): registro global de módulos (D-148, D-157), instancias por proceso, búsqueda en la raíz del *bootfs* sin distinguir mayúsculas (D-149), resolución de importaciones por ordinal, por nombre y constantes absolutas (D-42, con `gen_constants`), rechazos de D-148 y D-150, reservas, páginas y fixups sobre `lib/lx`.
 
 ## Registro e instancias
@@ -15,7 +16,7 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 
 ## Arranque (D-150)
 
-1. `os2exec_crear`: `task.create(1, monitor)` → `vmctl.space_create` → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) y de la GDT del hilo 1 → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`. Si algo falla, se deshace con la terminación.
+1. `os2exec_crear`: `os2exec_proc_crear` (`task.create(1, monitor)` → `vmctl.space_create` → proceso con su arena) → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) → `os2exec_iniciar_hilo` (GDT del hilo 1 → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`). Si algo falla, se deshace con la terminación. `s4test` usa solo `os2exec_proc_crear`, `os2exec_iniciar_hilo` y `os2exec_terminar`, con sus propios objetos (D-154).
 2. `os2exec_thread_start` (hilo 1, una vez): EIP = `DOS_TRAMPOLINE` (ordinal `0xFFF2` de DOSCALLS), ESP = `exe_esp − 4` con `[ESP]` = dirección del bloque, y el bloque TIB.
 3. `os2exec_start_fail(hmod)`: válido antes de `start_done` y con `hmod` en la copia del orden que guarda el servidor (nunca se lee del bloque). `os2exec_start_done`: marca las instancias como inicializadas y libera el bloque.
 4. `os2exec_terminar`: `task.quiesce` → `objects.proc_exit` → `vmctl.space_destroy` → `task.destroy`.

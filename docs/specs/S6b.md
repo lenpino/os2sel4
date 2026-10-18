@@ -556,6 +556,19 @@ después de la primera vuelta.
     a 3 de una imagen con una lista más corta (primera corrida pedida en el
     prompt). Se comprobó que el revisor detecta EFLAGS, `hmod`, fugas,
     líneas `objetos: `, salida de INITFAIL y un cambio de piso.
+14. **`s4test` sobre `lib/os2exec` (R7).** Los casos de S4 cargan código
+    crudo y no un LX, así que `lib/os2exec` expone las secuencias en
+    funciones aisladas: `os2exec_proc_crear` (`task.create`,
+    `space_create` y el proceso con su arena), `os2exec_iniciar_hilo` (GDT
+    del hilo 1, `objects.install` de 0 a 2, `create_thread` y
+    `start_thread`) y `os2exec_terminar`; `os2exec_crear` las compone con
+    la carga y los bloques de arranque. La GDT pasa a reservarse después de
+    escribir los objetos, junto con el hilo. Los servicios sobre seL4
+    (`os2exec_ops_sel4`) salen del servidor a `lib/os2exec/servicios.c`,
+    compartido con `s4test`. `s4test` conserva su `os2proc` (regresión del
+    monitor, sin trampolín) y sus objetos de prueba en la arena del proceso.
+    El cambio de `os2sel4_cpio` (`FILES`) quedó en el commit de R6 en lugar
+    del de R8, y la documentación de R7, en un commit aparte.
 
 ## Resultado
 
