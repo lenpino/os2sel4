@@ -1,6 +1,6 @@
 # Arquitectura (estado al 18 de octubre de 2026)
 
-Vista resumida de las decisiones D-01 a D-157. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 ## Visión y contratos (capítulo 4)
@@ -158,4 +158,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra con backend nativo, caché de rutas (D-122 a D-134) | Implementado (S8) |
 | Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157) | Spec S6b redactada (hito 4) |
 | Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
+| Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
 | Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146) | Regla en S6b (R0); resto, spec propia antes de S9 |

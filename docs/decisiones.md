@@ -1,7 +1,7 @@
 # Registro de decisiones
 
 Fuente de verdad del diseño. Una decisión cerrada solo cambia mediante otra
-decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-157 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
+decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-164 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
 
 ## Capítulo 0 y 1: base de ejecución
 
@@ -209,3 +209,17 @@ Aprobadas el 18 de octubre de 2026. Se implementan en S6b (`docs/specs/S6b.md`).
 | D-155 | Terminación: `DosExit` (EXIT_PROCESS, o EXIT_THREAD del único hilo), `os2proc.exception` y `os2proc.start_fail` ejecutan D-133. En COM2 se registran PID y motivo (código de salida; excepción con tipo, EIP, módulo y offset, que cierra el pendiente de D-90; o 295 con el módulo). Al terminar la lista de arranque, el servidor queda inactivo sin detener el sistema. | Cerrada |
 | D-156 | Aceptación del hito 4: pruebas en el host (ubicación y reutilización de direcciones, invariancia de fixups entre dos instancias, importaciones, rechazos de D-148 y D-150, bloque de arranque, mutaciones LX con ASan y UBSan); `test-s6b.sh B` con `hello.exe` tres veces (salida en COM1, código 0, estadísticas iguales, arena compartida sin crecer tras la primera vuelta), un invitado que vuelca su estado de entrada comparado con D-37 y una DLL cuya inicialización devuelve 0 (motivo 295, sin fugas); R0 con la regla de portabilidad (D-146). | Cerrada |
 | D-157 | Ciclo de vida de las direcciones globales: una dirección asignada no se reutiliza durante la sesión de arranque; la entrada sobrevive con cero instancias y una recarga recibe la misma dirección, de modo que la arena compartida consumida se acota por los módulos distintos cargados. La arena privada de todo proceso OS/2 respeta el límite inferior de lo asignado globalmente. Se revisa cuando el sistema de archivos admita módulos que cambien o se descarguen. | Cerrada |
+
+### S0: laboratorio de observación
+
+Aprobadas el 18 de octubre de 2026. Se implementan en S0 (`docs/specs/S0.md`).
+
+| ID | Decisión | Estado |
+| --- | --- | --- |
+| D-158 | Sondas duales: cada sonda es un LX de 32 bits que se ejecuta sin cambios en ArcaOS y, cuando sus importaciones lo permiten, en os2sel4. Escribe líneas normalizadas `S0 <caso> <campo>=<valor>` por la salida estándar. La salida de ArcaOS queda como referencia en `test/fixtures/s0/` y las pruebas de os2sel4 se comparan contra ella. | Cerrada |
+| D-159 | Construcción: las sondas se compilan en el contenedor con el Open Watcom fijado y se copian a la carpeta compartida del laboratorio. Las herramientas nativas de OS/2 se usan solo donde son indispensables (fixtures EXEPACK). | Cerrada |
+| D-160 | Casos que pueden provocar una excepción: cada uno corre en un proceso propio lanzado por un `.CMD` y registra un manejador con `DosSetExceptionHandler` para distinguir un APIRET de una excepción (código `XCPT_*`). Esas sondas solo corren en ArcaOS hasta D-105. | Cerrada |
+| D-161 | Registro: el código de las sondas (`test/s0/`) y sus salidas crudas (`docs/investigacion/s0/`) se versionan (son código y mediciones propias). Cada valor confirmado agrega una fila «Observado en ArcaOS <versión>, <fecha>, <sonda>» en `fuentes.md`. Si difiere de un valor provisional, se corrige el mapa o la spec mediante una decisión (patrón de D-51). | Cerrada |
+| D-162 | Sala limpia (precisa D-04): leer con `lxdump` los metadatos de formato LX de binarios de IBM o de ArcaOS (encabezado, indicadores de módulo y objeto, tabla de entradas, tablas de nombres e importaciones) es compatible con D-04. Prohibido desensamblar o volcar el contenido de páginas de código o de datos. Los binarios no se versionan; solo resúmenes agregados de metadatos. | Cerrada |
+| D-163 | Versión de referencia: ArcaOS es evidencia (D-103). Para los valores que ArcaOS cambia a propósito (versión del sistema), se observa una VM de OS/2 Warp 4 si hay medios de instalación; si no, D-153 conserva 20.40 como provisional documentado. | Cerrada |
+| D-164 | Prioridad: grupos A (arranque y proceso) y B (sistema) primero, para cerrar los provisionales de S6b; grupos C (handles y E/S), D (memoria) y E (formato LX) antes de S10 y S12. | Cerrada |
