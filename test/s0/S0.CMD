@@ -19,6 +19,13 @@ call directory dir
    console. */
 n = 0
 /*            group probe  variant  program and arguments  redirection */
+call agregar 'A', 'ENTRADA',   '',       'ENTRADA.EXE',        'AMBOS'
+call agregar 'A', 'DLLENT',    '',       'DLLENT.EXE',         'AMBOS'
+call agregar 'A', 'INITRET',   'CARGA',  'INITRET.EXE CARGA',  'AMBOS'
+call agregar 'A', 'INITRET',   'EXEC',   'INITRET.EXE EXEC',   'AMBOS'
+call agregar 'A', 'INITRET',   'CADENA', 'INITRET.EXE CADENA', 'AMBOS'
+call agregar 'A', 'TIBHILO',   '',       'TIBHILO.EXE',        'AMBOS'
+call agregar 'A', 'IMPNOMBRE', '',       'IMPNOMBRE.EXE',      'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E'
 corridas = 0

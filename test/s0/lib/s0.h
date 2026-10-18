@@ -105,5 +105,7 @@ void __syscall s0_llenar(void *p, UCHAR v, ULONG n);
 /* CPUID with EAX = leaf and ECX = 0; r receives EAX, EBX, ECX and EDX
  * (lib/cpu.asm). */
 void __syscall s0_cpuid(ULONG hoja, ULONG *r);
+/* Doubleword at fs:[off], the thread block (lib/cpu.asm). */
+ULONG __syscall s0_fs(ULONG off);
 
 #endif

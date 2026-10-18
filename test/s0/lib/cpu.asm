@@ -1,6 +1,7 @@
-; s0_cpuid(hoja, r) of the S0 output library (Spec S0, R1): CPUID with
-; EAX = hoja and ECX = 0; r[0..3] = EAX, EBX, ECX, EDX. System linkage:
-; preserves EBX and EDI.
+; Processor helpers of the S0 library (Spec S0, R1 and R2), system linkage:
+;   s0_cpuid(hoja, r)  CPUID with EAX = hoja and ECX = 0; r[0..3] = EAX, EBX,
+;                      ECX, EDX; preserves EBX and EDI
+;   s0_fs(off)         returns the doubleword at fs:[off] (thread block)
 .586p
 .model flat
 _TEXT segment dword public use32 'CODE'
@@ -20,5 +21,12 @@ s0_cpuid proc near
     pop ebx
     ret
 s0_cpuid endp
+
+public s0_fs
+s0_fs proc near
+    mov eax, [esp + 4]
+    mov eax, fs:[eax]
+    ret
+s0_fs endp
 _TEXT ends
 end

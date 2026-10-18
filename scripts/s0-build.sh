@@ -70,6 +70,66 @@ exe_c() {
 DLL_OPTS="option internalrelocs
 option togglerelocs"
 
+# dll <NAME.DLL> <entry|-> <directives...>: DLL with per-process
+# initialization and termination when it has an entry routine (D-148).
+dll() {
+    local name=$1 entry=$2; shift 2
+    if [ "$entry" = - ]; then
+        link "$name" os2v2_dll "$DLL_OPTS" "$@"
+    else
+        link "$name" "os2v2_dll initinstance terminstance" "$DLL_OPTS" "option start=$entry" "$@"
+    fi
+}
+
+# --- Group A -----------------------------------------------------------------
+
+# ENTRADA: own entry in assembly, no lib/inicio.asm.
+as "$S0/entrada/entrada.asm"
+cc "$S0/entrada/informe.c"
+link ENTRADA.EXE os2v2 "file $OBJ/entrada.o" "file $OBJ/informe.o" "$LIB"
+
+# DLLENT: DLLENT.EXE -> DLLENTA, DLLENTB -> DLLENTL.
+as "$S0/dllent/dllentl.asm" -i="$S0/dllent"
+$WASM -i="$S0/dllent" -dDLL_A -fo="$OBJ/dllenta.o" "$S0/dllent/dllentx.asm"
+$WASM -i="$S0/dllent" -dDLL_B -fo="$OBJ/dllentb.o" "$S0/dllent/dllentx.asm"
+dll DLLENTL.DLL EntL "file $OBJ/dllentl.o" "export DllentAnotar.1" "export DllentOrden.2"
+dll DLLENTA.DLL EntX "file $OBJ/dllenta.o" "import DllentAnotar DLLENTL.1" "import DllentOrden DLLENTL.2" \
+    "export DllentxLetra.1" "export DllentaOrden.2"
+dll DLLENTB.DLL EntX "file $OBJ/dllentb.o" "import DllentAnotar DLLENTL.1" "export DllentxLetra.1"
+cc "$S0/dllent/dllent.c"
+link DLLENT.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/dllent.o" "$LIB" \
+    "import DllentaLetra DLLENTA.1" "import DllentaOrden DLLENTA.2" "import DllentbLetra DLLENTB.1"
+
+# INITRET: DLLs whose entry routine returns 0, 1, 2 and 0xFFFFFFFF; IREXE0
+# imports IRET0; IRCAD (returns 0) imports IRTERM (returns 1, termination
+# that writes to handle 2).
+for v in 0:0 1:1 2:2 M:0FFFFFFFFh; do
+    $WASM -dVALOR="${v#*:}" -fo="$OBJ/iret${v%%:*}.o" "$S0/initret/iret.asm"
+    dll "IRET${v%%:*}.DLL" IretEnt "file $OBJ/iret${v%%:*}.o" "export IretFun.1"
+done
+as "$S0/initret/irexe0.asm"
+link IREXE0.EXE os2v2 "file $OBJ/irexe0.o" "import IretFun IRET0.1"
+as "$S0/initret/irterm.asm"
+dll IRTERM.DLL IrtermEnt "file $OBJ/irterm.o" "export IrtermFun.1"
+as "$S0/initret/ircad.asm"
+dll IRCAD.DLL IrcadEnt "file $OBJ/ircad.o" "import IrtermFun IRTERM.1" "export IrcadFun.1"
+cc "$S0/initret/initret.c"
+exe_c INITRET.EXE initret.o
+
+# TIBHILO.
+cc "$S0/tibhilo/tibhilo.c"
+exe_c TIBHILO.EXE tibhilo.o
+
+# IMPNOMBRE: three children import ImpnFuncion by name with another case.
+as "$S0/impnombre/impn.asm"
+dll IMPN.DLL - "file $OBJ/impn.o" "export ImpnFuncion.1 resident"
+as "$S0/impnombre/impnhijo.asm"
+link IMPNEXA.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.ImpnFuncion"
+link IMPNMAY.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.IMPNFUNCION"
+link IMPNMIN.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.impnfuncion"
+cc "$S0/impnombre/impnombre.c"
+exe_c IMPNOMBRE.EXE impnombre.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
