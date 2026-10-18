@@ -11,7 +11,7 @@
  * server keeps serving its endpoint, idle.
  *
  * COM2 log lines (fixed format, read by the tests):
- *   os2: exec <NAME> pid=<n>
+ *   os2: exec <NAME> pid=<n> hmod=<n>
  *   os2: fin pid=<n> motivo=exit codigo=<c>
  *   os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
@@ -508,6 +508,8 @@ static void os2_exec(const char *ruta)
     os2sel4_puts(ruta);
     os2sel4_puts(" pid=");
     os2sel4_put_dec(pid_de(p));
+    os2sel4_puts(" hmod=");
+    os2sel4_put_dec(os2exec_hmod(p->inst[0].mod));
     os2sel4_puts("\n");
     atender(p);
 }

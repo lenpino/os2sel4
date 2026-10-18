@@ -81,7 +81,7 @@ Aprobadas el 18 de octubre de 2026 y registradas en `docs/decisiones.md`.
   siguiente. Una entrada que falla al cargar se registra y no detiene la
   lista.
 - Registros en COM2 (formato fijo, los leen las pruebas):
-  - `os2: exec <NOMBRE> pid=<n>`
+  - `os2: exec <NOMBRE> pid=<n> hmod=<n>`
   - `os2: fin pid=<n> motivo=exit codigo=<c>`
   - `os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>`
   - `os2: fin pid=<n> motivo=init codigo=295 modulo=<M>`
@@ -394,10 +394,11 @@ después de la primera vuelta.
 
 ## Decisiones de implementación aceptadas
 
-Tomadas por Claude Code al implementar, el 18 de octubre de 2026. El usuario
-fijó la 1 (excepciones de portabilidad), la 6 (`hmod`), la 7 (DOSCALLS
-implícita), la parte de `COUNTRYCODE` de la 10 y la 11 (`QSV_MS_COUNT`); las
-demás quedan pendientes de su revisión.
+Tomadas por Claude Code al implementar y aceptadas el 18 de octubre de 2026.
+El usuario fijó la 1 (excepciones de portabilidad), la 6 (`hmod`), la 7
+(DOSCALLS implícita), la parte de `COUNTRYCODE` de la 10 y la 11
+(`QSV_MS_COUNT`); al cerrar aceptó la 2, la 3, la 4, la 5, la 8, la 9, la 10,
+la 12 y la 14, y la 13 con un ajuste (`hmod` en la línea `os2: exec`).
 
 1. **Excepciones de portabilidad (R0)** (indicada por el usuario el 18 de
    octubre de 2026). La lista de la spec omitió `roottask/tareas.h` y tres
@@ -553,14 +554,19 @@ demás quedan pendientes de su revisión.
     compara cada línea de contadores con la del caso 1 (tablas de `objects`
     vacías) y el piso en las tres vueltas de `HELLO.EXE`; en el caso 4 exige
     EAX a EDI y EBP en 0, EFLAGS `0x202`, FS `0x150B`, GS 0, ESP =
-    `exe_esp − 20`, `[ESP+4]` = 4 (`hmod` de `ENTRADA.EXE`: cuarta entrada
-    del registro tras `HELLO.EXE`, DOSCALLS y NLS), `[ESP+8]` = 0,
+    `exe_esp − 20`, `[ESP+4]` = el `hmod` de la línea `os2: exec` de
+    `ENTRADA.EXE`, `[ESP+8]` = 0,
     `[ESP+0]` dentro del código de DOSCALLS (primera DLL registrada, en el
     primer hueco bajo `0x2000_0000`), entorno vacío (`\0\0`) y línea =
     entorno + 17 con `C:\ENTRADA.EXE`. `--hasta 3` revisa solo los casos 1
     a 3 de una imagen con una lista más corta (primera corrida pedida en el
     prompt). Se comprobó que el revisor detecta EFLAGS, `hmod`, fugas,
-    líneas `objetos: `, salida de INITFAIL y un cambio de piso.
+    líneas `objetos: `, salida de INITFAIL y un cambio de piso. **Ajuste**
+    (pedido por el usuario el 18 de octubre de 2026 al aceptar la decisión):
+    la línea de arranque pasa a `os2: exec <NOMBRE> pid=<n> hmod=<n>`
+    (también en la tabla de registros), y `s6b_comprobar.py` compara
+    `[ESP+4]` con ese `hmod` en lugar de exigir 4, porque el `hmod` es opaco
+    (decisión 6).
 14. **`s4test` sobre `lib/os2exec` (R7).** Los casos de S4 cargan código
     crudo y no un LX, así que `lib/os2exec` expone las secuencias en
     funciones aisladas: `os2exec_proc_crear` (`task.create`,
@@ -596,7 +602,7 @@ Todas las imágenes compilan en A y B (S4 y S6b solo en B). `test/os2exec`
 hace 221 comprobaciones de las pruebas 1 a 7 y recorre 9259 variantes de la
 prueba 8 bajo ASan y UBSan. En el caso 4, `ENTRADA.EXE` entra con EAX a EDI
 y EBP en 0, EFLAGS `0x202`, FS `0x150B`, GS 0, `[ESP+0]` = `DOS_EXIT_STUB`
-(dentro de DOSCALLS), `[ESP+4]` = 4, `[ESP+8]` = 0, entorno vacío y línea
+(dentro de DOSCALLS), `[ESP+4]` = el `hmod` registrado, `[ESP+8]` = 0, entorno vacío y línea
 `C:\ENTRADA.EXE`: Fusion no mostró otro valor de EFLAGS (riesgo «VM entry en
 el trampolín»). No aparecieron importaciones ni exportaciones fuera de D-47 y
 de las privadas, y ninguna DLL propia dejó ESP desbalanceado.

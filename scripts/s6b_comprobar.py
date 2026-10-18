@@ -19,8 +19,6 @@ ARENA_TOPE = 0x20000000
 SERVIDORES = ("memory", "objects", "console", "os2")
 FALLOS = re.compile(r"^(memoria: |objetos: |consola: |os2: estado no declarado|os2: terminación incompleta|"
                     r"monitor: error|monitor: VM entry|S3 FALLO SERVIDOR|S3 arranque detenido|srvloop: )")
-# Registry order of the image: HELLO.EXE, DOSCALLS, NLS, ENTRADA.EXE (hmod = index + 1).
-HMOD_ENTRADA = 4
 HOLA = "Hola desde OS/2 sobre seL4"
 
 
@@ -85,11 +83,13 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
     for caso in range(1, hasta + 1):
         if caso <= 4:
             nombre = "HELLO.EXE" if caso <= 3 else "ENTRADA.EXE"
-            m = lec.buscar(rf"os2: exec {re.escape(nombre)} pid=(\d+)")
+            m = lec.buscar(rf"os2: exec {re.escape(nombre)} pid=(\d+) hmod=(\d+)")
             if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=exit codigo=0"):
                 return False
+            if caso == 4:
+                hmod_entrada = int(m.group(2))
         elif caso == 5:
-            m = lec.buscar(r"os2: exec INITFAIL\.EXE pid=(\d+)")
+            m = lec.buscar(r"os2: exec INITFAIL\.EXE pid=(\d+) hmod=\d+")
             if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=init codigo=295 modulo=INITFAIL"):
                 return False
         else:
@@ -125,14 +125,18 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
         r2 = [l for l in com1 if l.startswith("ENTRADA p0=")]
         if not r1 or not r2:
             return False
-        revisar_entrada(r1[0], r2[0], dos_objetos, entrada)
+        revisar_entrada(r1[0], r2[0], dos_objetos, entrada, hmod_entrada)
     if hasta >= 5 and any(l.startswith("INITFAIL") for l in com1):
         raise Falla("COM1: salida de INITFAIL.EXE")
     return True
 
 
-def revisar_entrada(l1, l2, dos_objetos, entrada):
-    """Case 4: registers and EFLAGS of D-37 and D-150, and the D-37 frame."""
+def revisar_entrada(l1, l2, dos_objetos, entrada, hmod):
+    """Case 4: registers and EFLAGS of D-37 and D-150, and the D-37 frame.
+
+    [ESP+4] must be the hmod that the server logs in «os2: exec»: the value is
+    opaque (Spec S6b, implementation decision 6).
+    """
     v = dict(re.findall(r" (\w+)=(\S+)", l1 + " " + l2))
     for r in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp"):
         if int(v[r], 16) != 0:
@@ -149,7 +153,7 @@ def revisar_entrada(l1, l2, dos_objetos, entrada):
     p0 = int(v["p0"], 16)
     if not base <= p0 < base + tam:
         raise Falla(f"ENTRADA: [ESP+0] = {v['p0']} fuera del código de DOSCALLS ({base:08X}+{tam:X})")
-    if int(v["p4"], 16) != HMOD_ENTRADA or int(v["p8"], 16) != 0:
+    if int(v["p4"], 16) != hmod or int(v["p8"], 16) != 0:
         raise Falla(f"ENTRADA: [ESP+4] = {v['p4']}, [ESP+8] = {v['p8']}")
     p12, p16 = int(v["p12"], 16), int(v["p16"], 16)
     linea = l2.split(" linea=", 1)[1]

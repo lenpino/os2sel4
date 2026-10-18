@@ -9,7 +9,7 @@
 #
 # Requires the image of scripts/build.sh B s6b. Exits with code 0 if COM2
 # (serial.log) has, in order, the four «S3 servidor … listo», and for every
-# case its «os2: exec …», its «os2: fin …» or «os2: carga … falla …» line
+# case its «os2: exec … hmod=<n>», its «os2: fin …» or «os2: carga … falla …» line
 # and the counters of the server (os2: estadisticas), then «os2: arranque
 # terminado»; if the counters come back to their values after every case
 # (empty handle table, same floor of the shared arena after the first round

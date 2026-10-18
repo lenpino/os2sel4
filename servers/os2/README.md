@@ -9,7 +9,7 @@ Servidor OS/2 de producción (Spec S6b; D-14, D-26 a D-29, D-147 a D-157): facha
 Registros en COM2 (formato fijo; los leen las pruebas):
 
 ```
-os2: exec <NOMBRE> pid=<n>
+os2: exec <NOMBRE> pid=<n> hmod=<n>
 os2: fin pid=<n> motivo=exit codigo=<c>
 os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
 os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
