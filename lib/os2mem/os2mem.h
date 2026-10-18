@@ -55,5 +55,16 @@ uint32_t os2mem_dos_free(struct arena *a, const struct os2mem_vm *vm, uint32_t a
  */
 uint32_t os2mem_objeto(struct arena *a, const struct os2mem_vm *vm, uint32_t addr, uint32_t size, uint32_t flags);
 
+/*
+ * Facade object in the first hole of the private arena (Spec S6b: TIB,
+ * environment and startup block): like os2mem_objeto, at the address that
+ * arena_reservar gives; it leaves it in *addr. DosFreeMem does not free it.
+ */
+uint32_t os2mem_objeto_hueco(struct arena *a, const struct os2mem_vm *vm, uint32_t size, uint32_t flags,
+                             uint32_t *addr);
+
+/* Frees a facade object (os2mem_objeto or os2mem_objeto_hueco). 0, 487 or OS2MEM_INTERNO. */
+uint32_t os2mem_objeto_liberar(struct arena *a, const struct os2mem_vm *vm, uint32_t addr);
+
 /* Neutral rights of already validated flags: R and X always (D-81), W with PAG_WRITE. */
 uint32_t os2mem_prot(uint32_t flags);

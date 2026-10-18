@@ -15,8 +15,10 @@
  *
  * Every process has one instance per module, in load order: the order in
  * which each module is first instantiated by a depth-first walk of the
- * imported module tables, starting at the EXE (cycles are allowed). The
- * initialization order is the reverse (Control Program API, p. 10).
+ * imported module tables, starting at the EXE (cycles are allowed), and then
+ * DOSCALLS.DLL if nobody imported it (implicit load, Spec S6b,
+ * implementation decision 7). The initialization order is the reverse
+ * (Control Program API, p. 10).
  *
  * LX values (docs/fuentes.md, rows of D-148 and S6a): module flags 00000004h
  * (per-process initialization) and 40000000h (per-process termination);
@@ -72,6 +74,15 @@ struct os2exec_archivo {
  */
 struct os2exec_ops {
     void *ctx;
+    /* task (Spec S8, «Root task»): kind 1 is an OS/2 process. */
+    enum os_status (*task_create)(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc);
+    enum os_status (*task_create_thread)(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio);
+    enum os_status (*task_start_thread)(void *ctx, os_procid_t proc, uint32_t tid);
+    enum os_status (*task_quiesce)(void *ctx, os_procid_t proc);
+    enum os_status (*task_destroy)(void *ctx, os_procid_t proc);
+    /* vmctl.space_create (kind 1, guest with EPT) and space_destroy. */
+    enum os_status (*space_create)(void *ctx, os_procid_t proc, uint32_t kind);
+    enum os_status (*space_destroy)(void *ctx, os_procid_t proc);
     /* vmctl (Spec S8, «Memoria»): addr and size in bytes of the guest. */
     enum os_status (*reserve)(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
                               uint32_t prot, uint32_t flags);
@@ -88,6 +99,27 @@ struct os2exec_ops {
      * file, 0 at the end and -1 if the bootfs is malformed.
      */
     int (*bootfs_next)(void *ctx, size_t *pos, struct os2exec_archivo *f);
+    /*
+     * objects.install of handle index towards the console object with WRITE
+     * and QUERY (D-126), and objects.proc_exit.
+     */
+    enum os_status (*objects_install)(void *ctx, os_procid_t proc, uint32_t index);
+    enum os_status (*objects_proc_exit)(void *ctx, os_procid_t proc);
+};
+
+/* Parameters of os2exec_crear. */
+struct os2exec_config {
+    const char *imagen;             /* ELF of the OS/2 tasks in the CPIO (the monitor) */
+    size_t imagen_len;
+    uint32_t prioridad;             /* of thread 1 */
+    const char *const *entorno;     /* environment strings (startup_env, D-152), ending in 0; or 0 */
+};
+
+/* Startup state of a process (Spec S6b, «Bloque de arranque y trampolín»). */
+enum os2exec_estado {
+    OS2EXEC_CREADO = 1,             /* thread 1 started, thread_start pending */
+    OS2EXEC_ARRANCANDO = 2,         /* in the trampoline: start_fail or start_done pending */
+    OS2EXEC_INICIADO = 3,           /* start_done received: the EXE runs */
 };
 
 /* Failure of a load, for the log of the caller (D-149). */
@@ -127,6 +159,12 @@ struct os2exec_proc {
     struct os2exec *x;
     uint32_t n;                         /* instances in load order; inst[0] is the EXE */
     struct os2exec_inst inst[OS2EXEC_MAX_INSTANCIAS];
+    /* Startup (R4): the server's own copy, never read back from the guest. */
+    enum os2exec_estado estado;
+    uint32_t tib, entorno, bloque;      /* addresses of the facade reservations */
+    uint32_t eip0, esp0;                /* initial state of thread 1 (thread_start) */
+    uint32_t n_init;
+    uint32_t orden[OS2EXEC_MAX_INSTANCIAS];   /* hmod of the DLLs with entry routine, in init order */
 };
 
 struct os2exec {
@@ -135,6 +173,7 @@ struct os2exec {
     uint32_t nmod;
     struct os2exec_modulo mod[OS2EXEC_MAX_MODULOS];
     struct os2exec_proc procs[OS2EXEC_MAX_PROCS];
+    uint32_t sig_ordinal;               /* next tib_ordinal, unique in the system (D-41) */
 };
 
 void os2exec_init(struct os2exec *x, const struct os2exec_ops *ops);
@@ -151,8 +190,9 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc);
  * its DLLs into the space of p: registry, instances, reservations, pages and
  * fixups (Spec S6b, «Carga de una instancia»). Returns OK or the internal
  * status of the failure, with its detail in *e: NOT_FOUND (module, ordinal or
- * name that does not exist), INVALID_ARGUMENT (rejected module or import),
- * NO_MEMORY (arena exhausted), QUOTA_EXCEEDED (a limit of os2exec.h) or the
+ * name that does not exist; detail «DOSCALLS» if DOSCALLS.DLL is missing),
+ * INVALID_ARGUMENT (rejected module or import), NO_MEMORY (arena exhausted
+ * or registry full), QUOTA_EXCEEDED (another limit of os2exec.h) or the
  * status of a service. On failure the instances stay in p; the caller undoes
  * them with os2exec_descargar and the termination sequence. New registry
  * entries are kept (D-157).
@@ -165,6 +205,54 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
  * vmctl.space_destroy, which the caller runs (D-133).
  */
 void os2exec_descargar(struct os2exec *x, struct os2exec_proc *p);
+
+/*
+ * Creation sequence (Spec S8, «Secuencias de la personalidad»; D-150 to
+ * D-152): task.create(1, imagen) -> vmctl.space_create -> os2exec_cargar ->
+ * reservations of the TIB block, the environment block, the startup block
+ * and the GDT of thread 1, written through the load window -> objects.install
+ * of 0, 1 and 2 -> task.create_thread -> task.start_thread. Leaves the
+ * process in *pp (state OS2EXEC_CREADO). On failure it undoes what was done
+ * with the termination sequence and returns the status, with the detail in
+ * *e.
+ */
+enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
+                             struct os2exec_proc **pp, struct os2exec_error *e);
+
+/*
+ * os2proc.thread_start of thread tid: EIP = DOS_TRAMPOLINE, ESP = exe_esp - 4
+ * (where the address of the startup block is) and the TIB block. Only thread
+ * 1, once; otherwise INVALID_ARGUMENT.
+ */
+enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
+                                    uint32_t *tib);
+
+/*
+ * os2proc.start_fail(hmod): valid only before start_done and with hmod in the
+ * server's copy of the initialization order. The modules before hmod stay
+ * initialized and the rest do not; leaves the registry index of hmod in *mod.
+ * Returns OK (the caller ends the process with reason 295) or
+ * INVALID_ARGUMENT (startup protocol violated: exception kind 6).
+ */
+enum os_status os2exec_start_fail(struct os2exec *x, struct os2exec_proc *p, uint32_t hmod, uint32_t *mod);
+
+/*
+ * os2proc.start_done: valid once, after thread_start. Marks the instances as
+ * initialized and frees the reservation of the startup block. Returns OK or
+ * INVALID_ARGUMENT (protocol violated: exception kind 6).
+ */
+enum os_status os2exec_start_done(struct os2exec *x, struct os2exec_proc *p);
+
+/*
+ * Termination (D-133): task.quiesce -> objects.proc_exit ->
+ * vmctl.space_destroy -> task.destroy, then os2exec_descargar. Every step
+ * runs even if an earlier one fails; NOT_FOUND of objects.proc_exit (no
+ * handle table) is not a failure. Returns the first failure, or OK.
+ */
+enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p);
+
+/* Live process whose PID index is pid, or 0. */
+struct os2exec_proc *os2exec_proc_de(struct os2exec *x, uint32_t pid);
 
 /* Module handle of a registry entry (Spec S6b, implementation decision 6). */
 static inline uint32_t os2exec_hmod(uint32_t mod)

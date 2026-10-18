@@ -1,6 +1,7 @@
 /*
  * Host test 8 of Spec S6b: LX mutations of hello.exe, of the test programs
- * and of the guest DLLs, loaded with lib/os2exec over the fake services.
+ * and of the guest DLLs, created, started and ended with lib/os2exec over the
+ * fake services.
  * Under ASan and UBSan no variant may crash or read outside its buffers;
  * every load ends in OK or in a status. With a fixed seed.
  */
@@ -26,6 +27,7 @@ static struct {
 } orig[NARCH];
 
 static struct os2exec x;
+static const struct os2exec_config config = { "monitor", 7, 100, 0 };
 static uint32_t semilla = 0x5EED6B;
 static unsigned variantes, cargas_ok;
 
@@ -39,7 +41,7 @@ static uint32_t azar(void)
 static void probar(unsigned k, const uint8_t *d, size_t tam, const char *programa)
 {
     struct os2exec_error e;
-    struct os2exec_proc *p;
+    struct os2exec_proc *p = 0;
     unsigned i;
 
     falso_init();
@@ -50,12 +52,19 @@ static void probar(unsigned k, const uint8_t *d, size_t tam, const char *program
             falso_agregar(archivos[i], orig[i].d, orig[i].tam);
     }
     os2exec_init(&x, &falso_ops);
-    p = os2exec_proc_nuevo(&x, os_procid(1));
-    if (os2exec_cargar(&x, p, programa, strlen(programa), &e) == OS_OK)
+    /* Whole sequence (R4): creation, thread_start, start_done and termination. */
+    if (os2exec_crear(&x, &config, programa, strlen(programa), &p, &e) == OS_OK) {
+        uint32_t eip, esp, tib;
+
         cargas_ok++;
+        CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+        CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
+        CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    }
     CHECK(!falso_mapeado);   /* the load window is always released */
-    os2exec_descargar(&x, p);
-    falso_destruir(1);
+    CHECK_EQ(falso_regiones_de(1), 0);
+    for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
+        CHECK(!x.procs[i].vivo);
     variantes++;
 }
 

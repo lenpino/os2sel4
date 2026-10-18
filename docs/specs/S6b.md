@@ -436,13 +436,16 @@ después de la primera vuelta.
 6. **Registro, carga y fixtures (R3).** El EXE también tiene entrada en el
    registro (para el orden, los nombres y la búsqueda de direcciones de
    D-90), pero sin dirección global: `base` = su menor base de enlace y
-   `delta` = 0. `hmod` = índice del registro + 1 (`os2exec_hmod`), común a
-   todos los procesos, porque el registro es global; el valor de un HMODULE
-   es opaco para la aplicación y no tiene fuente (ver «Preguntas a la
-   revisión» al cerrar R3). `os2exec_buscar_dir` informa el offset respecto
-   de la base de la región del módulo. Los límites fijos (32 módulos, 16
-   instancias, 16 importaciones, 16 objetos, 31 caracteres, 4 procesos) dan
-   `QUOTA_EXCEEDED`. Las DLL del registro se reservan con `vmctl.reserve`
+   `delta` = 0. **`hmod`** (indicado por el usuario el 18 de octubre de
+   2026): índice del registro global + 1 (`os2exec_hmod`), con la misma
+   numeración para el EXE y las DLL; nunca vale 0 ni supera `0xFFFF` (el
+   registro rechaza más entradas con `NO_MEMORY`); es estable durante la
+   sesión porque las entradas no se reutilizan (D-157); es opaco y no
+   codifica direcciones. Las APIs futuras que reciban un `hmod` lo validarán
+   contra las instancias del proceso llamador. `os2exec_buscar_dir` informa
+   el offset respecto de la base de la región del módulo. Los demás límites
+   fijos (16 instancias, 16 importaciones, 16 objetos, 31 caracteres, 4
+   procesos) dan `QUOTA_EXCEEDED`. Las DLL del registro se reservan con `vmctl.reserve`
    exacta y `COMMIT` (alineación de 4 KB) por objeto; el EXE, con
    `os2mem_objeto`. Un objeto de tamaño virtual 0 no se reserva. Las pruebas
    en el host usan DLL y EXE propios compilados con Open Watcom en
@@ -453,6 +456,42 @@ después de la primera vuelta.
    variantes (bytes invertidos, campos al azar y truncamientos cada 64 bytes)
    de `hello.exe`, dos programas de prueba y seis DLL; R5 agrega las DLL
    reales del invitado.
+7. **DOSCALLS implícita** (indicada por el usuario el 18 de octubre de
+   2026). `os2exec` instancia `DOSCALLS.DLL` después del recorrido desde el
+   EXE si nadie la importó, porque todo proceso la necesita para el
+   trampolín y para `DOS_EXIT_STUB` (retorno de la entrada del EXE). Es la
+   única DLL con carga implícita; recibe entrada en el registro, instancia,
+   `hmod` y conteo como cualquier otra. Si falta en el *bootfs*, `os2_exec`
+   falla con `NOT_FOUND` y el detalle «DOSCALLS». La prueba
+   `doscalls_implicita` carga un EXE sin importaciones (`PNADA.EXE`).
+8. **Bloque de arranque, TIB y entorno (R4).** En el bloque van primero los
+   campos fijos (`magia` … `linea`, de `0x00` a `0x1C`) y después `init[]`
+   (desde `0x20`, 8 bytes por elemento, hasta 16), para que los
+   desplazamientos no dependan de `n_init`. `magia` son los bytes `'OSBK'`
+   en memoria (`0x4B42534F`). `init[]` lleva solo las DLL con rutina de
+   entrada, en el orden inverso al de carga; el servidor guarda su propia
+   copia de los `hmod` (`orden[]`) para validar `start_fail`. El bloque TIB,
+   el de D-38 y el de arranque son reservas propias de la arena privada por
+   primer hueco (en ese orden), de 64 KB cada una, R y W, que `DosFreeMem`
+   no libera (`os2mem_objeto_hueco` y `os2mem_objeto_liberar`, agregadas a
+   `lib/os2mem`). `tib_pstack` = base del objeto de pila y
+   `tib_pstacklimit` = base + tamaño virtual; `exe_esp` = ESP del encabezado
+   LX (en `hello.exe`, `0x306A0`, el tope exacto). `tib_ordinal` empieza en
+   1. El bloque de D-38 se arma en un búfer de 2 KB (un entorno mayor da
+   `INVALID_ARGUMENT`) y su reserva es del tamaño justo redondeado a 64 KB.
+   La GDT del hilo 1 se reserva en la creación (`0xF000_2000`, D-131).
+9. **Protocolo de arranque (R4).** `thread_start` solo vale para el hilo 1 y
+   una vez; `start_fail` y `start_done`, solo entre `thread_start` y el
+   primer `start_done` o `start_fail` (después, toda llamada de arranque es
+   `INVALID_ARGUMENT` y el servidor termina el proceso con `tipo=6`).
+   `start_fail` exige un `hmod` de `orden[]`: el de una DLL sin rutina de
+   entrada se rechaza. Terminación: los cuatro pasos de D-133 corren aunque
+   uno falle y `objects.proc_exit` con `NOT_FOUND` (proceso sin tabla, como
+   tras un fallo de carga) no cuenta como falla. Si falla `space_create`, se
+   llama a `quiesce` y `destroy` de la tarea. Las pruebas usan una DOSCALLS
+   de prueba con un `DOS_TRAMPOLINE` mínimo hasta R5; la prueba 8 recorre
+   desde R4 la secuencia completa (creación, `thread_start`, `start_done` y
+   terminación) en cada variante.
 
 ## Resultado
 

@@ -2,7 +2,7 @@
  * Host tests of lib/os2exec/ (Spec S6b, «Pruebas», host tests 1 to 4): global
  * registry, invariance of the fixups between two instances, imports and
  * rejections of D-148 and D-150. Fake services of falso.c; fixtures of
- * test/os2exec/Makefile.
+ * test/os2exec/Makefile. Tests 5 to 7 are in test_arranque.c.
  */
 
 #include <stdlib.h>
@@ -301,11 +301,12 @@ static void importaciones(void)
     CHECK_EQ(err.valor, 0xFFF0);
     terminar(p);
 
-    /* Cycle of two DLLs: allowed; load order PCIC, CICA, CICB. */
+    /* Cycle of two DLLs: allowed; load order PCIC, CICA, CICB and DOSCALLS (implicit). */
     preparar();
     p = nuevo(1);
     CHECK_EQ(cargar(p, "PCIC.EXE"), OS_OK);
-    CHECK_EQ(p->n, 3);
+    CHECK_EQ(p->n, 4);
+    CHECK_EQ(p->inst[3].mod, indice("DOSCALLS.DLL"));
     CHECK_EQ(p->inst[0].mod, indice("PCIC.EXE"));
     CHECK_EQ(p->inst[1].mod, indice("CICA.DLL"));
     CHECK_EQ(p->inst[2].mod, indice("CICB.DLL"));
@@ -418,12 +419,15 @@ static void rechazos(void)
     rechazo("PNOMOD.EXE", "tipo de módulo", "AUSENTE.DLL");
 }
 
+void pruebas_arranque(void);
+
 int main(void)
 {
     PRUEBA(registro);
     PRUEBA(invariancia);
     PRUEBA(importaciones);
     PRUEBA(rechazos);
+    pruebas_arranque();
     falso_init();
     return PRUEBA_FIN();
 }

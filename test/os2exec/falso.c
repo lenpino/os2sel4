@@ -13,6 +13,10 @@
 struct falso_region falso_regiones[FALSO_MAX_REGIONES];
 int falso_n_load_map;
 int falso_mapeado;
+char falso_log[4096];
+uint64_t falso_sig_pid;
+int falso_task_falla;
+int falso_install_falla;
 
 static struct {
     char nombre[64];
@@ -34,6 +38,17 @@ void falso_init(void)
     n_archivos = 0;
     falso_n_load_map = 0;
     falso_mapeado = 0;
+    falso_log[0] = 0;
+    falso_sig_pid = 1;
+    falso_task_falla = 0;
+    falso_install_falla = 0;
+}
+
+static void anotar(const char *op, uint64_t proc)
+{
+    size_t n = strlen(falso_log);
+
+    snprintf(falso_log + n, sizeof falso_log - n, "%s %llu ", op, (unsigned long long)proc);
 }
 
 void falso_agregar(const char *nombre, const uint8_t *datos, size_t tam)
@@ -209,7 +224,93 @@ static enum os_status load_unmap(void *ctx, os_procid_t proc)
     return OS_OK;
 }
 
-const struct os2exec_ops falso_ops = { 0, reserve, commit, release, load_map, load_unmap, bootfs_next };
+/* --- task, vmctl.space_* and objects ------------------------------------------------ */
+
+static enum os_status task_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
+{
+    (void)ctx;
+    if (falso_task_falla || kind != 1 || len != 7 || memcmp(image, "monitor", 7) != 0)
+        return OS_INVALID_ARGUMENT;
+    *proc = os_procid(falso_sig_pid++);
+    anotar("create", os_procid_v(*proc));
+    return OS_OK;
+}
+
+static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)
+{
+    (void)ctx;
+    anotar("create_thread", os_procid_v(proc));
+    return tid == 1 && prio == 100 ? OS_OK : OS_INVALID_ARGUMENT;
+}
+
+static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t tid)
+{
+    (void)ctx;
+    anotar("start_thread", os_procid_v(proc));
+    return tid == 1 ? OS_OK : OS_INVALID_ARGUMENT;
+}
+
+static enum os_status task_quiesce(void *ctx, os_procid_t proc)
+{
+    (void)ctx;
+    anotar("quiesce", os_procid_v(proc));
+    return OS_OK;
+}
+
+static enum os_status task_destroy(void *ctx, os_procid_t proc)
+{
+    (void)ctx;
+    anotar("destroy", os_procid_v(proc));
+    return OS_OK;
+}
+
+static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
+{
+    (void)ctx;
+    anotar("space_create", os_procid_v(proc));
+    return kind == 1 ? OS_OK : OS_INVALID_ARGUMENT;
+}
+
+static enum os_status space_destroy(void *ctx, os_procid_t proc)
+{
+    (void)ctx;
+    anotar("space_destroy", os_procid_v(proc));
+    falso_destruir(os_procid_v(proc));
+    return OS_OK;
+}
+
+static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t index)
+{
+    (void)ctx;
+    anotar("install", os_procid_v(proc));
+    return falso_install_falla == (int)index + 1 ? OS_QUOTA_EXCEEDED : OS_OK;
+}
+
+static enum os_status objects_proc_exit(void *ctx, os_procid_t proc)
+{
+    (void)ctx;
+    anotar("proc_exit", os_procid_v(proc));
+    return OS_OK;
+}
+
+const struct os2exec_ops falso_ops = {
+    .ctx = 0,
+    .task_create = task_create,
+    .task_create_thread = task_create_thread,
+    .task_start_thread = task_start_thread,
+    .task_quiesce = task_quiesce,
+    .task_destroy = task_destroy,
+    .space_create = space_create,
+    .space_destroy = space_destroy,
+    .reserve = reserve,
+    .commit = commit,
+    .release = release,
+    .load_map = load_map,
+    .load_unmap = load_unmap,
+    .bootfs_next = bootfs_next,
+    .objects_install = objects_install,
+    .objects_proc_exit = objects_proc_exit,
+};
 
 void falso_destruir(uint64_t proc)
 {

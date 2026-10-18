@@ -1,7 +1,8 @@
 /*
  * Host tests of lib/os2mem/os2mem.c (Spec S8, R4; D-80, D-81, D-131):
  * DosAllocMem and DosFreeMem over the arenas, with a fake vmctl that records
- * the reservations, commits and releases.
+ * the reservations, commits and releases; since Spec S6b (R4), the facade
+ * objects in the first hole.
  */
 
 #include <string.h>
@@ -141,6 +142,34 @@ static void free_solo_bases_de_alloc(void)
     CHECK(arena_buscar(&a, addr) >= 0);
 }
 
+/* Facade objects in the first hole (Spec S6b, R4): not freed by DosFreeMem. */
+static void objeto_hueco(void)
+{
+    uint32_t addr = 0, otro = 0;
+
+    preparar();
+    CHECK_EQ(os2mem_objeto(&a, &vm, 0x10000, 0x1000, RW), 0);
+    CHECK_EQ(os2mem_objeto_hueco(&a, &vm, 0x40, RW, &addr), 0);
+    CHECK_EQ(addr, 0x20000);
+    CHECK_EQ(vm_f.n_commit, 2);
+    CHECK_EQ(vm_f.size, 0x1000);   /* committed rounded to 4 KB */
+    CHECK_EQ(os2mem_objeto_hueco(&a, &vm, 0x10000, RW, &otro), 0);
+    CHECK_EQ(otro, 0x30000);
+    CHECK_EQ(os2mem_objeto_hueco(&a, &vm, 0x40, PAG_GUARD | PAG_READ, &otro), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(os2mem_dos_free(&a, &vm, addr), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(os2mem_objeto_liberar(&a, &vm, addr + 0x1000), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(os2mem_objeto_liberar(&a, &vm, addr), 0);
+    CHECK_EQ(vm_f.n_release, 1);
+    CHECK_EQ(arena_buscar(&a, addr), -1);
+    /* A DosAllocMem reservation is not a facade object. */
+    CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW, &addr), 0);
+    CHECK_EQ(os2mem_objeto_liberar(&a, &vm, addr), ERROR_INVALID_ADDRESS);
+    /* release fails: internal and the object stays. */
+    vm_f.st_release = OS_INVALID_ADDRESS;
+    CHECK_EQ(os2mem_objeto_liberar(&a, &vm, otro), OS2MEM_INTERNO);
+    CHECK(arena_buscar(&a, otro) >= 0);
+}
+
 static void interno_no_es_un_apiret(void)
 {
     /* Decision 39: different from 0, 8, 87 and 487. */
@@ -160,5 +189,6 @@ int main(void)
     PRUEBA(alloc_flags_invalidas);
     PRUEBA(alloc_sin_memoria);
     PRUEBA(free_solo_bases_de_alloc);
+    PRUEBA(objeto_hueco);
     return PRUEBA_FIN();
 }

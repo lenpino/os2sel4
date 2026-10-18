@@ -1,0 +1,408 @@
+/*
+ * Host tests of lib/os2exec/ for startup (Spec S6b, «Pruebas», host tests 5
+ * to 7): startup block and its offsets in arranque.h and arranque.inc,
+ * thread_start, TIB and environment block byte by byte, global limit, the
+ * startup protocol (start_fail, start_done), the creation and termination
+ * sequences and the implicit load of DOSCALLS (implementation decision 7).
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "arranque.h"
+#include "falso.h"
+#include "os2exec.h"
+#include "prueba.h"
+
+static struct os2exec x;
+static struct os2exec_error err;
+
+static const char *const bootfs[][2] = {
+    { "HELLO.EXE", "HELLO.EXE" }, { "PINI2.EXE", "PINI2.EXE" }, { "PNADA.EXE", "PNADA.EXE" },
+    { "PNOMOD.EXE", "PNOMOD.EXE" }, { "INI.DLL", "INI.DLL" }, { "INI2.DLL", "INI2.DLL" },
+    { "DOSCALLS.DLL", "DOSCALLS.DLL" }, { "NLS.DLL", "NLS.DLL" },
+};
+
+static const struct os2exec_config config = { "monitor", 7, 100, 0 };
+
+static void preparar(void)
+{
+    unsigned i;
+
+    falso_init();
+    for (i = 0; i < sizeof bootfs / sizeof bootfs[0]; i++)
+        falso_agregar_fixture(bootfs[i][0], bootfs[i][1]);
+    os2exec_init(&x, &falso_ops);
+    memset(&err, 0, sizeof err);
+}
+
+static enum os_status crear(const char *ruta, const struct os2exec_config *c, struct os2exec_proc **p)
+{
+    return os2exec_crear(&x, c, ruta, strlen(ruta), p, &err);
+}
+
+static uint32_t leer32(uint64_t pid, uint32_t addr)
+{
+    const uint8_t *m = falso_mem(pid, addr, 4);
+    uint32_t v = 0;
+
+    if (m != NULL)
+        memcpy(&v, m, 4);
+    return v;
+}
+
+static int indice(const char *ruta)
+{
+    uint32_t i;
+
+    for (i = 0; i < x.nmod; i++) {
+        if (strcmp(x.mod[i].ruta, ruta) == 0)
+            return (int)i;
+    }
+    return -1;
+}
+
+/* Address of the entry routine (EIP) of a registered module. */
+static uint32_t eip_de(const char *ruta)
+{
+    struct lx_ref eip, esp;
+    int i = indice(ruta);
+
+    if (i < 0 || lx_start(&x.mod[i].lx, &eip, &esp) != LX_OK)
+        return 0;
+    return os2exec_base_objeto(&x, (uint32_t)i, eip.obj) + eip.off;
+}
+
+/* --- Test 5: offsets of arranque.h and arranque.inc ------------------------------- */
+
+static long valor_inc(const char *texto, const char *nombre)
+{
+    char patron[64];
+    const char *p = texto;
+    size_t n;
+
+    snprintf(patron, sizeof patron, "\n%s ", nombre);
+    n = strlen(patron);
+    while ((p = strstr(p, patron)) != NULL) {
+        char num[32];
+        size_t k = 0;
+
+        p += n;
+        while (*p == ' ')
+            p++;
+        if (strncmp(p, "equ", 3) != 0)
+            continue;
+        p += 3;
+        while (*p == ' ')
+            p++;
+        while ((p[k] >= '0' && p[k] <= '9') || (p[k] >= 'A' && p[k] <= 'F') || p[k] == 'h')
+            k++;
+        if (k == 0 || k >= sizeof num)
+            return -1;
+        memcpy(num, p, k);
+        num[k] = 0;
+        return num[k - 1] == 'h' ? strtol(num, NULL, 16) : strtol(num, NULL, 10);
+    }
+    return -1;
+}
+
+static void desplazamientos(void)
+{
+    static const struct {
+        const char *nombre;
+        long valor;
+    } campos[] = {
+        { "ARR_MAGIA", offsetof(struct os2exec_arranque, magia) },
+        { "ARR_VERSION", offsetof(struct os2exec_arranque, version) },
+        { "ARR_N_INIT", offsetof(struct os2exec_arranque, n_init) },
+        { "ARR_EXE_HMOD", offsetof(struct os2exec_arranque, exe_hmod) },
+        { "ARR_EXE_ENTRADA", offsetof(struct os2exec_arranque, exe_entrada) },
+        { "ARR_EXE_ESP", offsetof(struct os2exec_arranque, exe_esp) },
+        { "ARR_ENTORNO", offsetof(struct os2exec_arranque, entorno) },
+        { "ARR_LINEA", offsetof(struct os2exec_arranque, linea) },
+        { "ARR_INIT", offsetof(struct os2exec_arranque, init) },
+        { "ARR_INIT_HMOD", offsetof(struct os2exec_arr_init, hmod) },
+        { "ARR_INIT_ENTRADA", offsetof(struct os2exec_arr_init, entrada) },
+        { "ARR_INIT_TAM", sizeof(struct os2exec_arr_init) },
+        { "ARR_MAX_INIT", OS2EXEC_MAX_INSTANCIAS },
+        { "ARR_MAGIA_VALOR", OS2EXEC_ARR_MAGIA },
+        { "ARR_VERSION_VALOR", OS2EXEC_ARR_VERSION },
+    };
+    char texto[8192];
+    FILE *f = fopen(ARRANQUE_INC, "r");
+    size_t n;
+    unsigned i;
+
+    CHECK(f != NULL);
+    if (f == NULL)
+        return;
+    texto[0] = '\n';
+    n = fread(texto + 1, 1, sizeof texto - 2, f);
+    texto[n + 1] = 0;
+    fclose(f);
+    for (i = 0; i < sizeof campos / sizeof campos[0]; i++) {
+        long v = valor_inc(texto, campos[i].nombre);
+
+        if (v != campos[i].valor)
+            printf("  %s: arranque.inc %ld, arranque.h %ld\n", campos[i].nombre, v, campos[i].valor);
+        CHECK_EQ(v, campos[i].valor);
+    }
+    CHECK(memcmp((const char[]){ 'O', 'S', 'B', 'K' }, &(uint32_t){ OS2EXEC_ARR_MAGIA }, 4) == 0);
+}
+
+/* --- Test 5: block contents, order of init[] and thread_start ------------------------- */
+
+static void bloque_de_arranque(void)
+{
+    struct os2exec_proc *p = 0;
+    uint32_t eip = 0, esp = 0, tib = 0, b, pid;
+    struct lx_entry en;
+
+    preparar();
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    pid = (uint32_t)os_procid_v(p->proc);
+    /* Load order PINI2, INI2, INI, DOSCALLS (implicit); init order INI, INI2. */
+    CHECK_EQ(p->n, 4);
+    CHECK_EQ(p->inst[3].mod, indice("DOSCALLS.DLL"));
+    CHECK_EQ(p->n_init, 2);
+    CHECK_EQ(p->orden[0], os2exec_hmod((uint32_t)indice("INI.DLL")));
+    CHECK_EQ(p->orden[1], os2exec_hmod((uint32_t)indice("INI2.DLL")));
+
+    b = p->bloque;
+    CHECK(b != 0 && b % 0x10000 == 0);
+    CHECK_EQ(leer32(pid, b + 0x00), OS2EXEC_ARR_MAGIA);
+    CHECK_EQ(leer32(pid, b + 0x04), 1);
+    CHECK_EQ(leer32(pid, b + 0x08), 2);
+    CHECK_EQ(leer32(pid, b + 0x0C), os2exec_hmod((uint32_t)indice("PINI2.EXE")));
+    CHECK_EQ(leer32(pid, b + 0x10), eip_de("PINI2.EXE"));
+    CHECK_EQ(leer32(pid, b + 0x14), 0x20000 + 0x2000);   /* top of the stack object of prog.asm */
+    CHECK_EQ(leer32(pid, b + 0x18), p->entorno);
+    CHECK_EQ(leer32(pid, b + 0x1C), p->entorno + 2 + 13);   /* after \0\0 and C:\PINI2.EXE\0 */
+    CHECK_EQ(leer32(pid, b + 0x20), p->orden[0]);
+    CHECK_EQ(leer32(pid, b + 0x24), eip_de("INI.DLL"));
+    CHECK_EQ(leer32(pid, b + 0x28), p->orden[1]);
+    CHECK_EQ(leer32(pid, b + 0x2C), eip_de("INI2.DLL"));
+    CHECK_EQ(leer32(pid, b + 0x30), 0);
+
+    /* thread_start: trampoline, ESP = exe_esp - 4 with [ESP] = block, TIB block. */
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, OS2EXEC_ORD_TRAMPOLINE, &en) == LX_OK);
+    CHECK_EQ(eip, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);
+    CHECK_EQ(esp, 0x22000 - 4);
+    CHECK_EQ(leer32(pid, esp), b);
+    CHECK_EQ(tib, p->tib);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_INVALID_ARGUMENT);   /* only once */
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+}
+
+/* --- Test 6: TIB and environment block byte by byte -------------------------------------- */
+
+static void tib_y_entorno(void)
+{
+    static const char *const entorno[] = { "A=1", "PATH=C:\\", 0 };
+    struct os2exec_config c = config;
+    struct os2exec_proc *p = 0, *q = 0;
+    uint8_t esperado[0x40] = { 0 };
+    const uint8_t *m;
+    uint32_t pid;
+
+    preparar();
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    pid = (uint32_t)os_procid_v(p->proc);
+    /* TIB: END_OF_CHAIN, stack object 2 of hello.exe (0x20000, size 0x106A0). */
+    memcpy(esperado + 0x00, &(uint32_t){ 0xFFFFFFFFu }, 4);
+    memcpy(esperado + 0x04, &(uint32_t){ 0x20000 }, 4);
+    memcpy(esperado + 0x08, &(uint32_t){ 0x20000 + 0x106A0 }, 4);
+    memcpy(esperado + 0x0C, &(uint32_t){ p->tib + 0x18 }, 4);
+    memcpy(esperado + 0x10, &(uint32_t){ 20 }, 4);
+    memcpy(esperado + 0x14, &(uint32_t){ 1 }, 4);        /* first tib_ordinal */
+    /* TIB2: ultid 1, ulpri 0x0200, version 20, usMCCount 0, fMCForceFlag 0. */
+    memcpy(esperado + 0x18, &(uint32_t){ 1 }, 4);
+    memcpy(esperado + 0x1C, &(uint32_t){ 0x0200 }, 4);
+    memcpy(esperado + 0x20, &(uint32_t){ 20 }, 4);
+    m = falso_mem(pid, p->tib, 0x40);
+    CHECK(m != NULL && memcmp(m, esperado, 0x40) == 0);
+    CHECK(p->tib % 0x10000 == 0 && p->tib < x.global.piso);
+
+    /* Empty environment: \0\0, path, argv0 and empty arguments (D-38, D-152). */
+    {
+        static const char e[] = "\0\0C:\\HELLO.EXE\0C:\\HELLO.EXE\0\0";
+        m = falso_mem(pid, p->entorno, sizeof e);
+        CHECK(m != NULL && memcmp(m, e, sizeof e) == 0);
+        CHECK_EQ(leer32(pid, p->bloque + 0x1C), p->entorno + 15);
+    }
+
+    /* With startup_env; the tib_ordinal of the second process is new. */
+    c.entorno = entorno;
+    CHECK_EQ(crear("HELLO.EXE", &c, &q), OS_OK);
+    if (q == 0)
+        return;
+    {
+        static const char e[] = "A=1\0PATH=C:\\\0\0C:\\HELLO.EXE\0C:\\HELLO.EXE\0\0";
+        uint32_t qp = (uint32_t)os_procid_v(q->proc);
+
+        m = falso_mem(qp, q->entorno, sizeof e);
+        CHECK(m != NULL && memcmp(m, e, sizeof e) == 0);
+        CHECK_EQ(leer32(qp, q->bloque + 0x18), q->entorno);
+        CHECK_EQ(leer32(qp, q->bloque + 0x1C), q->entorno + 13 + 14);
+        CHECK_EQ(leer32(qp, q->tib + 0x14), 2);
+    }
+    CHECK_EQ(os2exec_terminar(&x, q), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+}
+
+/* --- Test 7 in lib/os2exec: every private reservation stays below the floor ----------------- */
+
+static void limite_global(void)
+{
+    struct os2exec_proc *p = 0;
+    uint32_t i, base;
+
+    preparar();
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    for (i = 0; i < p->arena.n; i++)
+        CHECK(p->arena.r[i].base + p->arena.r[i].size <= x.global.piso);
+    CHECK(arena_techo(&p->arena) <= x.global.piso);
+    /* DosAllocMem of the whole hole below the floor and no more. */
+    CHECK_EQ(arena_reservar(&p->arena, ARENA_PRIVADA, x.global.piso - arena_techo(&p->arena) + 0x10000, 0,
+                            0x3, ARENA_ORIGEN_ALLOC, &base), 8);
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+}
+
+/* --- Startup protocol (D-150) --------------------------------------------------------------- */
+
+static void protocolo(void)
+{
+    struct os2exec_proc *p = 0;
+    uint32_t eip, esp, tib, mod = 0, bloque, pid;
+
+    /* start_done: once, after thread_start; frees the block. */
+    preparar();
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    pid = (uint32_t)os_procid_v(p->proc);
+    CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);   /* before thread_start */
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    bloque = p->bloque;
+    CHECK(falso_mem(pid, bloque, 4) != NULL);
+    CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
+    CHECK(falso_mem(pid, bloque, 4) == NULL);
+    CHECK_EQ(arena_buscar(&p->arena, bloque), -1);
+    CHECK(p->inst[1].inicializada && p->inst[2].inicializada);
+    CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);   /* repeated */
+    CHECK_EQ(os2exec_start_fail(&x, p, p->orden[0], &mod), OS_INVALID_ARGUMENT);   /* after start_done */
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+
+    /* start_fail: unknown hmod and hmod without entry routine are rejected. */
+    preparar();
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    CHECK_EQ(os2exec_start_fail(&x, p, p->orden[0], &mod), OS_INVALID_ARGUMENT);   /* before thread_start */
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK_EQ(os2exec_start_fail(&x, p, 77, &mod), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_start_fail(&x, p, os2exec_hmod((uint32_t)indice("DOSCALLS.DLL")), &mod), OS_INVALID_ARGUMENT);
+    /* The second one fails: the first stays initialized, the rest do not. */
+    CHECK_EQ(os2exec_start_fail(&x, p, p->orden[1], &mod), OS_OK);
+    CHECK_EQ(mod, indice("INI2.DLL"));
+    CHECK_EQ(p->inst[2].mod, indice("INI.DLL"));
+    CHECK(p->inst[2].inicializada);
+    CHECK(!p->inst[1].inicializada);   /* INI2 */
+    CHECK_EQ(os2exec_start_fail(&x, p, p->orden[1], &mod), OS_INVALID_ARGUMENT);   /* repeated */
+    CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+}
+
+/* --- Sequences (Spec S8, «Secuencias de la personalidad»; D-133) ------------------------------ */
+
+static void secuencias(void)
+{
+    struct os2exec_proc *p = 0;
+
+    preparar();
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    CHECK(strcmp(falso_log, "create 1 space_create 1 install 1 install 1 install 1 create_thread 1 "
+                            "start_thread 1 ") == 0);
+    /* 2 EXE objects, TIB, environment, block, GDT, DOSCALLS and NLS. */
+    CHECK_EQ(falso_regiones_de(1), 8);
+    CHECK(falso_mem(1, OS2EXEC_GDT_BASE + OS2EXEC_GDT_TAM, OS2EXEC_GDT_TAM) != NULL);
+    falso_log[0] = 0;
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK(strcmp(falso_log, "quiesce 1 proc_exit 1 space_destroy 1 destroy 1 ") == 0);
+    CHECK_EQ(falso_regiones_de(1), 0);
+    CHECK_EQ(x.mod[indice("DOSCALLS.DLL")].instancias, 0);
+    CHECK(os2exec_proc_de(&x, 1) == 0);
+
+    /* A load failure undoes the process with the termination sequence. */
+    falso_log[0] = 0;
+    CHECK_EQ(crear("PNOMOD.EXE", &config, &p), OS_NOT_FOUND);
+    CHECK(strcmp(falso_log, "create 2 space_create 2 quiesce 2 proc_exit 2 space_destroy 2 destroy 2 ") == 0);
+    CHECK_EQ(falso_regiones_de(2), 0);
+    CHECK(strcmp(err.modulo, "AUSENTE.DLL") == 0);
+
+    /* So does a failure of objects.install. */
+    falso_log[0] = 0;
+    falso_install_falla = 2;
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_QUOTA_EXCEEDED);
+    CHECK(strcmp(err.detalle, "objects.install") == 0);
+    CHECK(strstr(falso_log, "install 3 install 3 quiesce 3 proc_exit 3 space_destroy 3 destroy 3 ") != NULL);
+    CHECK_EQ(falso_regiones_de(3), 0);
+    falso_install_falla = 0;
+
+    /* task.create fails: nothing else is called. */
+    falso_log[0] = 0;
+    falso_task_falla = 1;
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_INVALID_ARGUMENT);
+    CHECK_EQ(falso_log[0], 0);
+}
+
+/* --- Implicit DOSCALLS (implementation decision 7) --------------------------------------------- */
+
+static void doscalls_implicita(void)
+{
+    struct os2exec_proc *p = 0;
+    uint32_t eip, esp, tib;
+
+    preparar();
+    CHECK_EQ(crear("PNADA.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    CHECK_EQ(p->n, 2);
+    CHECK_EQ(p->inst[1].mod, indice("DOSCALLS.DLL"));
+    CHECK_EQ(x.mod[indice("DOSCALLS.DLL")].instancias, 1);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK(eip >= x.mod[indice("DOSCALLS.DLL")].base);
+    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+
+    /* Without DOSCALLS.DLL in the bootfs: NOT_FOUND with detail «DOSCALLS». */
+    falso_init();
+    falso_agregar_fixture("PNADA.EXE", "PNADA.EXE");
+    os2exec_init(&x, &falso_ops);
+    CHECK_EQ(crear("PNADA.EXE", &config, &p), OS_NOT_FOUND);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "DOSCALLS") == 0);
+    CHECK(strcmp(err.modulo, "DOSCALLS.DLL") == 0);
+}
+
+void pruebas_arranque(void);
+
+void pruebas_arranque(void)
+{
+    PRUEBA(desplazamientos);
+    PRUEBA(bloque_de_arranque);
+    PRUEBA(tib_y_entorno);
+    PRUEBA(limite_global);
+    PRUEBA(protocolo);
+    PRUEBA(secuencias);
+    PRUEBA(doscalls_implicita);
+}

@@ -1,0 +1,444 @@
+/*
+ * Creation, startup and termination of an OS/2 process (Spec S6b, R4; D-38,
+ * D-40, D-41, D-133, D-150 to D-152, D-155). See os2exec.h and arranque.h.
+ */
+
+#include "arranque.h"
+#include "flags.h"
+#include "gen_errors.h"
+#include "os2exec.h"
+
+#define PAGINA 0x1000u
+#define KIND_OS2 1u
+#define HANDLES_INICIALES 3u    /* 0, 1 and 2 towards the console (D-126) */
+
+static enum os_status fallar(struct os2exec_error *e, enum os_status st, const char *detalle, uint32_t valor)
+{
+    e->estado = st;
+    e->detalle = detalle;
+    e->modulo[0] = 0;
+    e->valor = valor;
+    return st;
+}
+
+static void poner32(uint8_t *d, uint32_t v)
+{
+    d[0] = (uint8_t)v;
+    d[1] = (uint8_t)(v >> 8);
+    d[2] = (uint8_t)(v >> 16);
+    d[3] = (uint8_t)(v >> 24);
+}
+
+static void poner16(uint8_t *d, uint16_t v)
+{
+    d[0] = (uint8_t)v;
+    d[1] = (uint8_t)(v >> 8);
+}
+
+/* Writes n bytes at addr of p through the load window. */
+static enum os_status escribir(struct os2exec *x, struct os2exec_proc *p, uint32_t addr, const uint8_t *datos,
+                               uint32_t n)
+{
+    uint32_t ini = addr & ~(PAGINA - 1), fin = (addr + n + PAGINA - 1) & ~(PAGINA - 1), i;
+    enum os_status st, st2;
+    uint8_t *win;
+
+    if ((st = x->ops->load_map(x->ops->ctx, p->proc, ini, fin - ini, &win)) != OS_OK)
+        return st;
+    for (i = 0; i < n; i++)
+        win[addr - ini + i] = datos[i];
+    st2 = x->ops->load_unmap(x->ops->ctx, p->proc);
+    return st2;
+}
+
+/* Facade object of size bytes in the first hole of the private arena, R and W. */
+static enum os_status objeto(struct os2exec_proc *p, uint32_t size, uint32_t *addr, struct os2exec_error *e,
+                             const char *detalle)
+{
+    uint32_t st = os2mem_objeto_hueco(&p->arena, &p->vm, size, PAG_READ | PAG_WRITE, addr);
+
+    if (st == ERROR_NOT_ENOUGH_MEMORY)
+        return fallar(e, OS_NO_MEMORY, detalle, size);
+    if (st != 0)
+        return fallar(e, OS_INTERNAL, detalle, st);
+    return OS_OK;
+}
+
+/* Real address of the start (EIP) of registry entry mod, or 0. */
+static uint32_t entrada_de(const struct os2exec *x, uint32_t mod)
+{
+    struct lx_ref eip, esp;
+    uint32_t base;
+
+    if (lx_start(&x->mod[mod].lx, &eip, &esp) != LX_OK || eip.obj == 0)
+        return 0;
+    base = os2exec_base_objeto(x, mod, eip.obj);
+    return base == 0 || eip.off > 0xFFFFFFFFu - base ? 0 : base + eip.off;
+}
+
+/* --- Thread block (D-40, D-41, D-151) ----------------------------------------------- */
+
+static enum os_status crear_tib(struct os2exec *x, struct os2exec_proc *p, uint32_t pila, uint32_t tope,
+                                struct os2exec_error *e)
+{
+    uint8_t b[OS2EXEC_TIB_BLOQUE] = { 0 };
+    enum os_status st;
+
+    if ((st = objeto(p, OS2EXEC_TIB_RESERVA, &p->tib, e, "bloque TIB")) != OS_OK)
+        return st;
+    poner32(b + 0x00, OS2EXEC_END_OF_CHAIN);   /* tib_pexchain */
+    poner32(b + 0x04, pila);                   /* tib_pstack */
+    poner32(b + 0x08, tope);                   /* tib_pstacklimit */
+    poner32(b + 0x0C, p->tib + OS2EXEC_TIB2_OFF);
+    poner32(b + 0x10, OS2EXEC_TIB_VERSION);
+    poner32(b + 0x14, x->sig_ordinal++);       /* tib_ordinal, unique in the system */
+    poner32(b + 0x18, 1);                      /* tib2_ultid */
+    poner32(b + 0x1C, OS2EXEC_TIB2_PRI);       /* tib2_ulpri */
+    poner32(b + 0x20, OS2EXEC_TIB_VERSION);    /* tib2_version */
+    poner16(b + 0x24, 0);                      /* usMCCount */
+    poner16(b + 0x26, 0);                      /* fMCForceFlag */
+    if ((st = escribir(x, p, p->tib, b, sizeof b)) != OS_OK)
+        return fallar(e, st, "bloque TIB", 0);
+    return OS_OK;
+}
+
+/* --- Environment block (D-38, D-152) -------------------------------------------------- */
+
+/* Appends n bytes to b (capacity cap) at *len; returns 0 if they do not fit. */
+static int poner(uint8_t *b, uint32_t cap, uint32_t *len, const char *s, uint32_t n)
+{
+    uint32_t i;
+
+    if (n > cap - *len)
+        return 0;
+    for (i = 0; i < n; i++)
+        b[(*len)++] = (uint8_t)s[i];
+    return 1;
+}
+
+static uint32_t largo(const char *s)
+{
+    uint32_t n = 0;
+
+    while (s[n] != 0)
+        n++;
+    return n;
+}
+
+/*
+ * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the path C:\<NAME> as argv0
+ * and no arguments. Leaves in *linea the offset of argv0.
+ */
+static int armar_entorno(uint8_t *b, uint32_t cap, const char *const *entorno, const struct os2exec_modulo *exe,
+                         uint32_t *len, uint32_t *linea)
+{
+    static const char unidad[] = OS2EXEC_UNIDAD;
+    static const char ceros[3] = { 0, 0, 0 };
+    uint32_t i, k;
+
+    *len = 0;
+    for (i = 0; entorno != 0 && entorno[i] != 0; i++) {
+        if (!poner(b, cap, len, entorno[i], largo(entorno[i])) || !poner(b, cap, len, ceros, 1))
+            return 0;
+    }
+    if (!poner(b, cap, len, ceros, i == 0 ? 2 : 1))
+        return 0;
+    for (k = 0; k < 2; k++) {
+        if (k == 1)
+            *linea = *len;
+        if (!poner(b, cap, len, unidad, sizeof unidad - 1) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
+            !poner(b, cap, len, ceros, 1))
+            return 0;
+    }
+    return poner(b, cap, len, ceros, 2);
+}
+
+static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, const char *const *entorno,
+                                    uint32_t *linea, struct os2exec_error *e)
+{
+    uint8_t b[2048];
+    uint32_t len, off = 0;
+    enum os_status st;
+
+    if (!armar_entorno(b, sizeof b, entorno, &x->mod[p->inst[0].mod], &len, &off))
+        return fallar(e, OS_INVALID_ARGUMENT, "entorno", 0);
+    if ((st = objeto(p, len, &p->entorno, e, "bloque de entorno")) != OS_OK)
+        return st;
+    if ((st = escribir(x, p, p->entorno, b, len)) != OS_OK)
+        return fallar(e, st, "bloque de entorno", 0);
+    *linea = p->entorno + off;
+    return OS_OK;
+}
+
+/* --- Startup block (D-150) ------------------------------------------------------------ */
+
+static enum os_status crear_bloque(struct os2exec *x, struct os2exec_proc *p, uint32_t esp, uint32_t linea,
+                                   struct os2exec_error *e)
+{
+    uint8_t b[sizeof(struct os2exec_arranque)] = { 0 };
+    uint32_t i, n = 0, exe = p->inst[0].mod, entrada;
+    uint8_t dir[4];
+    enum os_status st;
+
+    /* Initialization order: the reverse of the load order (p. 10); DLLs with entry only. */
+    for (i = p->n; i-- > 1;) {
+        uint32_t mod = p->inst[i].mod;
+
+        if ((entrada = entrada_de(x, mod)) == 0)
+            continue;
+        p->orden[n] = os2exec_hmod(mod);
+        poner32(b + offsetof(struct os2exec_arranque, init) + n * 8, p->orden[n]);
+        poner32(b + offsetof(struct os2exec_arranque, init) + n * 8 + 4, entrada);
+        n++;
+    }
+    p->n_init = n;
+    if ((entrada = entrada_de(x, exe)) == 0)
+        return fallar(e, OS_INVALID_ARGUMENT, "entrada del EXE", 0);
+    poner32(b + offsetof(struct os2exec_arranque, magia), OS2EXEC_ARR_MAGIA);
+    poner32(b + offsetof(struct os2exec_arranque, version), OS2EXEC_ARR_VERSION);
+    poner32(b + offsetof(struct os2exec_arranque, n_init), n);
+    poner32(b + offsetof(struct os2exec_arranque, exe_hmod), os2exec_hmod(exe));
+    poner32(b + offsetof(struct os2exec_arranque, exe_entrada), entrada);
+    poner32(b + offsetof(struct os2exec_arranque, exe_esp), esp);
+    poner32(b + offsetof(struct os2exec_arranque, entorno), p->entorno);
+    poner32(b + offsetof(struct os2exec_arranque, linea), linea);
+    if ((st = objeto(p, OS2EXEC_ARR_RESERVA, &p->bloque, e, "bloque de arranque")) != OS_OK)
+        return st;
+    if ((st = escribir(x, p, p->bloque, b, sizeof b)) != OS_OK)
+        return fallar(e, st, "bloque de arranque", 0);
+    /* [ESP] = address of the block, just below the top of the stack. */
+    poner32(dir, p->bloque);
+    if ((st = escribir(x, p, esp - 4, dir, 4)) != OS_OK)
+        return fallar(e, st, "pila", esp);
+    return OS_OK;
+}
+
+/* Stack of the EXE (D-151): object and offset of ESP in the LX header. */
+static enum os_status pila_exe(const struct os2exec *x, const struct os2exec_proc *p, uint32_t *base,
+                               uint32_t *tope, uint32_t *esp, struct os2exec_error *e)
+{
+    uint32_t exe = p->inst[0].mod;
+    struct lx_ref eip, sp;
+    struct lx_object o;
+
+    if (lx_start(&x->mod[exe].lx, &eip, &sp) != LX_OK || lx_object(&x->mod[exe].lx, sp.obj, &o) != LX_OK)
+        return fallar(e, OS_INVALID_ARGUMENT, "pila", 0);
+    *base = os2exec_base_objeto(x, exe, sp.obj);
+    /* ESP inside the committed object, with room for the word of the block. */
+    if (sp.off < 4 || sp.off > ((o.vsize + PAGINA - 1) & ~(PAGINA - 1)) || o.vsize > 0xFFFFFFFFu - *base)
+        return fallar(e, OS_INVALID_ARGUMENT, "pila", sp.off);
+    *tope = *base + o.vsize;
+    *esp = *base + sp.off;
+    return OS_OK;
+}
+
+static int es_doscalls(const struct os2exec_modulo *m)
+{
+    static const char dos[] = OS2EXEC_DOSCALLS;
+    uint32_t i;
+
+    if (m->ruta_len != sizeof dos - 1)
+        return 0;
+    for (i = 0; i < m->ruta_len; i++) {
+        if (m->ruta[i] != dos[i])
+            return 0;
+    }
+    return 1;
+}
+
+/* DOS_TRAMPOLINE: entry 0xFFF2 of the DOSCALLS instance of p. */
+static enum os_status trampolin(const struct os2exec *x, const struct os2exec_proc *p, uint32_t *eip,
+                                struct os2exec_error *e)
+{
+    struct lx_entry en;
+    uint32_t i, base;
+
+    for (i = 0; i < p->n; i++) {
+        const struct os2exec_modulo *m = &x->mod[p->inst[i].mod];
+
+        if (!es_doscalls(m))
+            continue;
+        if (lx_entry(&m->lx, OS2EXEC_ORD_TRAMPOLINE, &en) != LX_OK || en.type != LX_ENTRY_32 || en.obj == 0)
+            break;
+        base = os2exec_base_objeto(x, p->inst[i].mod, en.obj);
+        if (base == 0)
+            break;
+        *eip = base + en.off;
+        return OS_OK;
+    }
+    return fallar(e, OS_NOT_FOUND, "DOS_TRAMPOLINE", OS2EXEC_ORD_TRAMPOLINE);
+}
+
+/* --- Sequences ------------------------------------------------------------------------ */
+
+enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p)
+{
+    const struct os2exec_ops *o = x->ops;
+    enum os_status st, primero = OS_OK;
+
+    st = o->task_quiesce(o->ctx, p->proc);
+    if (st != OS_OK && primero == OS_OK)
+        primero = st;
+    st = o->objects_proc_exit(o->ctx, p->proc);
+    if (st != OS_OK && st != OS_NOT_FOUND && primero == OS_OK)
+        primero = st;
+    st = o->space_destroy(o->ctx, p->proc);
+    if (st != OS_OK && primero == OS_OK)
+        primero = st;
+    st = o->task_destroy(o->ctx, p->proc);
+    if (st != OS_OK && primero == OS_OK)
+        primero = st;
+    os2exec_descargar(x, p);
+    return primero;
+}
+
+/* Rest of the creation, once the modules are loaded. */
+static enum os_status arrancar(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
+                               struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    uint32_t base, tope, esp, linea = 0, i, gdt;
+    enum os_status st;
+
+    if ((st = pila_exe(x, p, &base, &tope, &esp, e)) != OS_OK)
+        return st;
+    if ((st = trampolin(x, p, &p->eip0, e)) != OS_OK)
+        return st;
+    if ((st = crear_tib(x, p, base, tope, e)) != OS_OK)
+        return st;
+    if ((st = crear_entorno(x, p, cfg->entorno, &linea, e)) != OS_OK)
+        return st;
+    if ((st = crear_bloque(x, p, esp, linea, e)) != OS_OK)
+        return st;
+    p->esp0 = esp - 4;
+    /* GDT of thread 1, reserved by the facade (D-131). */
+    gdt = OS2EXEC_GDT_BASE + 1 * OS2EXEC_GDT_TAM;
+    st = o->reserve(o->ctx, p->proc, gdt, OS2EXEC_GDT_TAM, PAGINA, OS2EXEC_PROT_R, OS2EXEC_EXACT | OS2EXEC_COMMIT);
+    if (st != OS_OK)
+        return fallar(e, st, "GDT", gdt);
+    for (i = 0; i < HANDLES_INICIALES; i++) {
+        if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
+            return fallar(e, st, "objects.install", i);
+    }
+    if ((st = o->task_create_thread(o->ctx, p->proc, 1, cfg->prioridad)) != OS_OK)
+        return fallar(e, st, "task.create_thread", 1);
+    if ((st = o->task_start_thread(o->ctx, p->proc, 1)) != OS_OK)
+        return fallar(e, st, "task.start_thread", 1);
+    return OS_OK;
+}
+
+enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
+                             struct os2exec_proc **pp, struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    os_procid_t proc = os_procid(0);
+    struct os2exec_proc *p;
+    enum os_status st;
+
+    e->estado = OS_OK;
+    e->detalle = 0;
+    e->modulo[0] = 0;
+    e->valor = 0;
+    if ((st = o->task_create(o->ctx, KIND_OS2, cfg->imagen, cfg->imagen_len, &proc)) != OS_OK)
+        return fallar(e, st, "task.create", 0);
+    if ((st = o->space_create(o->ctx, proc, KIND_OS2)) != OS_OK) {
+        fallar(e, st, "vmctl.space_create", 0);
+        o->task_quiesce(o->ctx, proc);
+        o->task_destroy(o->ctx, proc);
+        return st;
+    }
+    if ((p = os2exec_proc_nuevo(x, proc)) == 0) {
+        fallar(e, OS_QUOTA_EXCEEDED, "procesos", OS2EXEC_MAX_PROCS);
+        o->task_quiesce(o->ctx, proc);
+        o->space_destroy(o->ctx, proc);
+        o->task_destroy(o->ctx, proc);
+        return OS_QUOTA_EXCEEDED;
+    }
+    st = os2exec_cargar(x, p, ruta, len, e);
+    if (st == OS_OK)
+        st = arrancar(x, p, cfg, e);
+    if (st != OS_OK) {
+        os2exec_terminar(x, p);
+        return st;
+    }
+    *pp = p;
+    return OS_OK;
+}
+
+/* --- Startup protocol ------------------------------------------------------------------ */
+
+enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
+                                    uint32_t *tib)
+{
+    if (tid != 1 || p->estado != OS2EXEC_CREADO)
+        return OS_INVALID_ARGUMENT;
+    *eip = p->eip0;
+    *esp = p->esp0;
+    *tib = p->tib;
+    p->estado = OS2EXEC_ARRANCANDO;
+    return OS_OK;
+}
+
+/* Instance of p of registry entry mod, or 0. */
+static struct os2exec_inst *instancia(struct os2exec_proc *p, uint32_t mod)
+{
+    uint32_t i;
+
+    for (i = 0; i < p->n; i++) {
+        if (p->inst[i].mod == mod)
+            return &p->inst[i];
+    }
+    return 0;
+}
+
+enum os_status os2exec_start_fail(struct os2exec *x, struct os2exec_proc *p, uint32_t hmod, uint32_t *mod)
+{
+    uint32_t i, k;
+    int m;
+
+    if (p->estado != OS2EXEC_ARRANCANDO)
+        return OS_INVALID_ARGUMENT;
+    for (i = 0; i < p->n_init; i++) {
+        if (p->orden[i] == hmod)
+            break;
+    }
+    if (i == p->n_init || (m = os2exec_mod_de_hmod(x, hmod)) < 0)
+        return OS_INVALID_ARGUMENT;
+    /* The modules before hmod are initialized; hmod and the rest are not. */
+    for (k = 0; k < p->n_init; k++) {
+        struct os2exec_inst *in = instancia(p, (uint32_t)os2exec_mod_de_hmod(x, p->orden[k]));
+
+        if (in != 0)
+            in->inicializada = k < i;
+    }
+    *mod = (uint32_t)m;
+    p->estado = OS2EXEC_INICIADO;   /* no further startup call is valid */
+    return OS_OK;
+}
+
+enum os_status os2exec_start_done(struct os2exec *x, struct os2exec_proc *p)
+{
+    uint32_t i;
+
+    (void)x;
+    if (p->estado != OS2EXEC_ARRANCANDO)
+        return OS_INVALID_ARGUMENT;
+    for (i = 0; i < p->n; i++)
+        p->inst[i].inicializada = 1;
+    p->estado = OS2EXEC_INICIADO;
+    if (os2mem_objeto_liberar(&p->arena, &p->vm, p->bloque) != 0)
+        return OS_INTERNAL;
+    p->bloque = 0;
+    return OS_OK;
+}
+
+struct os2exec_proc *os2exec_proc_de(struct os2exec *x, uint32_t pid)
+{
+    uint32_t i;
+
+    for (i = 0; i < OS2EXEC_MAX_PROCS; i++) {
+        if (x->procs[i].vivo && os_procid_index(x->procs[i].proc) == pid)
+            return &x->procs[i];
+    }
+    return 0;
+}

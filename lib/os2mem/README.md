@@ -2,7 +2,7 @@ Política de memoria OS/2 de la fachada (Spec S8, R4; D-80, D-81, D-131), en C a
 
 - `arena.c`: arenas privada y compartida, primer hueco, 64 KB y tabla de reservas OS/2 del proceso (trasladado desde `servers/memory/`). Desde S6b (R2, D-157), `struct arena_global` lleva el piso de lo asignado en la arena compartida a todos los procesos, que solo baja (`arena_global_asignar`, sin reutilizar direcciones). Una arena de proceso atada a él (`arena_init_global`) nunca reserva por encima del piso; una asignación global que alcance el techo privado de un proceso vivo (`arena_techo`) o agote la arena falla con 8.
 - `flags.c`: validación de `PAG_*` y `OBJ_*` (D-81).
-- `os2mem.c`: `DosAllocMem`, `DosFreeMem` y objetos de la fachada en dirección dada, sobre `vmctl` (las operaciones las aporta quien llama en `struct os2mem_vm`). Un estado de `vmctl` sin traducción devuelve `OS2MEM_INTERNO`.
+- `os2mem.c`: `DosAllocMem`, `DosFreeMem` y objetos de la fachada en dirección dada, sobre `vmctl` (las operaciones las aporta quien llama en `struct os2mem_vm`). Un estado de `vmctl` sin traducción devuelve `OS2MEM_INTERNO`. Desde S6b, `os2mem_objeto_hueco` crea un objeto de la fachada en el primer hueco de la arena privada (TIB, bloque de D-38 y bloque de arranque) y `os2mem_objeto_liberar` lo libera; `DosFreeMem` no libera esos objetos.
 
 La usan la personalidad de prueba de S5 (`test/s5/s5test.c`), la de S4 y, en S6b, el servidor OS/2 a través de `lib/os2exec/`.
 

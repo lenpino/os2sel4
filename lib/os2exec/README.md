@@ -1,6 +1,8 @@
 Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al servidor OS/2 y a `s4test` (D-154). C autónomo, sin seL4, probado en el host (`test/os2exec/`).
 
 - `os2exec.h`: interfaz. Los servicios del núcleo (`vmctl` y el *bootfs*) llegan en `struct os2exec_ops`, que en el host es falsa (como D-52).
+- `arranque.h`: bloque de arranque privado entre `os2exec` y el trampolín de DOSCALLS (D-150; sus desplazamientos se repiten en `guest/doscalls/arranque.inc` y una prueba los compara), bloque por hilo (TIB y TIB2, D-40, D-41, D-151), GDT por hilo (D-131) y unidad de la ruta (D-152).
+- `proceso.c` (R4): secuencia de creación (S8, «Secuencias de la personalidad»), bloque TIB, bloque de D-38, bloque de arranque, `thread_start`, `start_fail`, `start_done` y terminación (D-133).
 - `registro.c` (R3): registro global de módulos (D-148, D-157), instancias por proceso, búsqueda en la raíz del *bootfs* sin distinguir mayúsculas (D-149), resolución de importaciones por ordinal, por nombre y constantes absolutas (D-42, con `gen_constants`), rechazos de D-148 y D-150, reservas, páginas y fixups sobre `lib/lx`.
 
 ## Registro e instancias
@@ -11,10 +13,19 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 - Orden de carga: recorrido en profundidad desde el EXE por la tabla de módulos importados; un módulo ya instanciado no se recarga (se admiten ciclos). El orden de inicialización es el inverso (*Control Program API*, p. 10).
 - Invariante: los fixups solo dependen de direcciones globales, así que los bytes de una DLL reubicada son idénticos en todo proceso (prueba 2).
 
+## Arranque (D-150)
+
+1. `os2exec_crear`: `task.create(1, monitor)` → `vmctl.space_create` → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) y de la GDT del hilo 1 → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`. Si algo falla, se deshace con la terminación.
+2. `os2exec_thread_start` (hilo 1, una vez): EIP = `DOS_TRAMPOLINE` (ordinal `0xFFF2` de DOSCALLS), ESP = `exe_esp − 4` con `[ESP]` = dirección del bloque, y el bloque TIB.
+3. `os2exec_start_fail(hmod)`: válido antes de `start_done` y con `hmod` en la copia del orden que guarda el servidor (nunca se lee del bloque). `os2exec_start_done`: marca las instancias como inicializadas y libera el bloque.
+4. `os2exec_terminar`: `task.quiesce` → `objects.proc_exit` → `vmctl.space_destroy` → `task.destroy`.
+
+El bloque de arranque es memoria no confiable del invitado: el servidor no deduce estado leyéndolo.
+
 ## Rechazos (estado `INVALID_ARGUMENT`)
 
 Objeto `0020h` (compartido); DLL con `EIP OBJECT #` ≠ 0 sin `00000004h` o sin `40000000h`; entrada de DLL en un objeto sin `2000h`; tipo de módulo distinto del pedido (EXE o DLL); *forwarder* o entrada de 16 bits en una entrada usada; ordinal privado de DOSCALLS (`0xFF00`–`0xFFFF`) importado. Un módulo, ordinal o nombre inexistente da `NOT_FOUND`.
 
 ## Límites fijos
 
-`OS2EXEC_MAX_MODULOS` (32 entradas), `OS2EXEC_MAX_INSTANCIAS` (16 por proceso), `OS2EXEC_MAX_DEPS` (16), `OS2EXEC_MAX_OBJETOS` (16), `OS2EXEC_MAX_NOMBRE` (31 caracteres) y `OS2EXEC_MAX_PROCS` (4). Superarlos da `QUOTA_EXCEEDED`.
+`OS2EXEC_MAX_MODULOS` (32 entradas; al llenarse, `NO_MEMORY`), `OS2EXEC_MAX_INSTANCIAS` (16 por proceso), `OS2EXEC_MAX_DEPS` (16), `OS2EXEC_MAX_OBJETOS` (16), `OS2EXEC_MAX_NOMBRE` (31 caracteres) y `OS2EXEC_MAX_PROCS` (4). Superar estos últimos da `QUOTA_EXCEEDED`.

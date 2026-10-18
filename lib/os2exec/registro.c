@@ -10,6 +10,9 @@
 
 #define PAGINA 0x1000u
 
+/* Detail of a module missing from the bootfs. */
+static const char det_modulo[] = "módulo";
+
 /* --- Small helpers (standalone C: no libc) ---------------------------------------- */
 
 static char mayuscula(char c)
@@ -87,6 +90,7 @@ void os2exec_init(struct os2exec *x, const struct os2exec_ops *ops)
     x->ops = ops;
     arena_global_init(&x->global);
     x->nmod = 0;
+    x->sig_ordinal = 1;
     for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
         x->procs[i].vivo = 0;
 }
@@ -198,9 +202,9 @@ static enum os_status registrar(struct os2exec *x, const char *nombre, size_t le
         }
     }
     if (x->nmod == OS2EXEC_MAX_MODULOS)
-        return fallar(e, OS_QUOTA_EXCEEDED, "registro lleno", ruta, rlen, OS2EXEC_MAX_MODULOS);
+        return fallar(e, OS_NO_MEMORY, "registro lleno", ruta, rlen, OS2EXEC_MAX_MODULOS);
     if (!buscar_archivo(x, ruta, rlen, &f))
-        return fallar(e, OS_NOT_FOUND, "módulo", ruta, rlen, 0);
+        return fallar(e, OS_NOT_FOUND, det_modulo, ruta, rlen, 0);
     m = &x->mod[x->nmod];
     if ((r = lx_open(&m->lx, f.datos, f.tam)) != LX_OK)
         return fallar(e, OS_INVALID_ARGUMENT, "LX", ruta, rlen, (uint32_t)r);
@@ -306,6 +310,10 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->proc = proc;
         p->x = x;
         p->n = 0;
+        p->estado = OS2EXEC_CREADO;
+        p->tib = p->entorno = p->bloque = 0;
+        p->eip0 = p->esp0 = 0;
+        p->n_init = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;
         p->vm.reserve = vm_reserve;
@@ -504,7 +512,7 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
                               struct os2exec_error *e)
 {
     enum os_status st;
-    uint32_t exe, i;
+    uint32_t exe, dos, i;
 
     e->estado = OS_OK;
     e->detalle = 0;
@@ -513,6 +521,18 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     if ((st = registrar(x, ruta, len, LX_EXE, &exe, e)) != OS_OK)
         return st;
     if ((st = instanciar(x, p, exe, e)) != OS_OK)
+        return st;
+    /*
+     * DOSCALLS is loaded implicitly if nobody imported it: every process
+     * needs it for the trampoline and DOS_EXIT_STUB (Spec S6b,
+     * implementation decision 7). It is the only implicit load.
+     */
+    if ((st = registrar(x, "DOSCALLS", 8, LX_DLL, &dos, e)) != OS_OK) {
+        if (e->detalle == det_modulo)
+            e->detalle = "DOSCALLS";
+        return st;
+    }
+    if ((st = instanciar(x, p, dos, e)) != OS_OK)
         return st;
     for (i = 0; i < p->n; i++) {
         if ((st = cargar_modulo(x, p, p->inst[i].mod, e)) != OS_OK)

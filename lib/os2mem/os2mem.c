@@ -87,3 +87,30 @@ uint32_t os2mem_objeto(struct arena *a, const struct os2mem_vm *vm, uint32_t add
         return st;
     return materializar(a, vm, arena_buscar(a, addr));
 }
+
+uint32_t os2mem_objeto_hueco(struct arena *a, const struct os2mem_vm *vm, uint32_t size, uint32_t flags,
+                             uint32_t *addr)
+{
+    struct flags_mem f;
+    uint32_t base = 0, st;
+
+    if ((st = flags_map(flags, &f)) != 0)
+        return st;
+    if ((st = arena_reservar(a, ARENA_PRIVADA, size, size, flags, ARENA_ORIGEN_MAP, &base)) != 0)
+        return st;
+    if ((st = materializar(a, vm, arena_buscar(a, base))) == 0)
+        *addr = base;
+    return st;
+}
+
+uint32_t os2mem_objeto_liberar(struct arena *a, const struct os2mem_vm *vm, uint32_t addr)
+{
+    int i = arena_buscar(a, addr);
+
+    if (i < 0 || a->r[i].origen != ARENA_ORIGEN_MAP)
+        return ERROR_INVALID_ADDRESS;
+    if (apiret(vm->release(vm->ctx, addr)) != 0)
+        return OS2MEM_INTERNO;
+    arena_quitar(a, i);
+    return 0;
+}

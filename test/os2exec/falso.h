@@ -1,7 +1,8 @@
 /*
- * Fake core services for the lib/os2exec tests (Spec S6b, R3): vmctl spaces
- * with host memory, a bootfs of files read from the fixtures and the
- * generated constant table (D-42) with a test constant.
+ * Fake core services for the lib/os2exec tests (Spec S6b, R3 and R4): vmctl
+ * spaces with host memory, a bootfs of files read from the fixtures, task and
+ * objects with a log of the calls, and the generated constant table (D-42)
+ * with a test constant.
  */
 
 #ifndef FALSO_H
@@ -30,6 +31,13 @@ struct falso_region {
 };
 
 extern struct falso_region falso_regiones[FALSO_MAX_REGIONES];
+
+/* Log of the task, vmctl.space_* and objects calls, as text («quiesce 1 »). */
+extern char falso_log[4096];
+/* Next procid given by task.create; task.create fails if falso_task_falla. */
+extern uint64_t falso_sig_pid;
+extern int falso_task_falla;
+extern int falso_install_falla;   /* objects.install fails at this index (+1), 0 never */
 extern const struct os2exec_ops falso_ops;
 extern int falso_n_load_map;    /* load_map calls */
 extern int falso_mapeado;       /* 1 between load_map and load_unmap */
