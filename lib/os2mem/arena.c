@@ -43,6 +43,21 @@ uint32_t arena_techo(const struct arena *a)
     return techo;
 }
 
+uint32_t arena_mayor_hueco(const struct arena *a)
+{
+    uint32_t i, ini = ARENA_BASE, lim = arena_limite(a), mayor = 0;
+
+    for (i = 0; i <= a->n; i++) {
+        uint32_t fin = i < a->n ? a->r[i].base : lim;
+
+        if (fin > ini && fin - ini > mayor)
+            mayor = fin - ini;
+        if (i < a->n && a->r[i].base + a->r[i].size > ini)
+            ini = a->r[i].base + a->r[i].size;
+    }
+    return mayor;
+}
+
 void arena_global_init(struct arena_global *g)
 {
     g->piso = ARENA_TOPE;

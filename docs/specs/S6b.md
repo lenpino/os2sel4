@@ -233,7 +233,7 @@ marcados «S0» son provisionales):
 
 | Índice | Valor | Índice | Valor |
 | --- | --- | --- | --- |
-| 1 `MAX_PATH_LENGTH` | 260 (S0) | 14 `MS_COUNT` | ms desde el arranque (reloj del kernel) |
+| 1 `MAX_PATH_LENGTH` | 260 (S0) | 14 `MS_COUNT` | 0, provisional hasta el servicio de tiempo; S0 |
 | 2 `MAX_TEXT_SESSIONS` | 16 (S0) | 15, 16 `TIME_LOW/HIGH` | 0 (sin reloj civil; S0) |
 | 3 `MAX_PM_SESSIONS` | 0 | 17 `TOTPHYSMEM` | memoria del *pool* de memoria |
 | 4 `MAX_VDM_SESSIONS` | 0 | 18 `TOTRESMEM` | 0 |
@@ -512,6 +512,50 @@ después de la primera vuelta.
     y `tools/lxdump/d148.py` revisa las DLL con `lxdump`, que ahora muestra
     los indicadores del módulo (línea `flags`). Las pruebas de `os2exec`
     usan desde R5 las DLL reales (y sus mutaciones).
+11. **`QSV_MS_COUNT`** (indicada por el usuario el 18 de octubre de 2026).
+    El índice 14 de `DosQuerySysInfo` devuelve 0, provisional hasta el
+    servicio de tiempo, igual que 15 y 16: seL4 sin MCS no da reloj a los
+    servidores y no se agregan campos ni operaciones. La fila de la tabla
+    se corrigió.
+12. **Servidor OS/2 (R6).** Bucle propio por proceso (`srv_loop` no
+    retorna): la terminación decidida al atender una petición corre después
+    de responder, y el bucle vuelve cuando el proceso termina. Prioridad de
+    los hilos OS/2 (el monitor): 100, como en `s4test`. `os2proc.exit`
+    termina el proceso con cualquier `action` (un solo hilo). Una falla del
+    monitor notificada por la root task (`task.fault_info`) termina con
+    `tipo=5` y `eip` = IP del host; `thread_start`, `start_fail` o
+    `start_done` fuera de protocolo, con `tipo=6`, `eip=0x0`, `modulo=-` y
+    `offset=0x0` (`thread_start` responde además 1, y el monitor no entra al
+    invitado). La línea de una carga fallida es `os2: carga <NOMBRE> falla
+    <ESTADO> <detalle> <módulo> <valor>`, con el nombre del estado que
+    `stubgen` genera ahora en `os_tipos.h` (`os_status_name`, desde
+    `idl/core/status.toml`). `DosQuerySysInfo`: 17 y 19 = frames del *pool*
+    (`vmctl.stats`) × 4096 (total y libres), 20 = mayor hueco de la arena
+    privada del llamador bajo el piso (`arena_mayor_hueco`, agregada a
+    `lib/os2mem`), 21 = piso − mayor techo privado de los procesos vivos, 25
+    = índice del PID; 111 sin escribir nada. `DosQueryCp` llena el búfer
+    hasta su capacidad en bytes. `os2mem` y `os2sys` de un llamador que no
+    es un hilo OS/2 vivo responden 87 (487 en `free`). Con `OS2_ESTADISTICAS`
+    (solo la imagen S6b) el servidor registra tras cada proceso `os2:
+    estadisticas …` para las comprobaciones de fugas de `test-s6b.sh`: la
+    tabla de registros de la spec no tiene una línea de contadores y las
+    pruebas los necesitan.
+13. **Imagen y prueba S6b (R8).** `os2sel4_cpio` admite `FILES` para meter
+    en el CPIO los módulos OS/2 con su nombre; `hello.exe` va con su nombre
+    versionado en minúsculas y `startup` lo pide como `HELLO.EXE` (búsqueda
+    sin mayúsculas, D-149). La root task arranca la imagen como S3.
+    `test-s6b.sh` delega la revisión en `scripts/s6b_comprobar.py`:
+    compara cada línea de contadores con la del caso 1 (tablas de `objects`
+    vacías) y el piso en las tres vueltas de `HELLO.EXE`; en el caso 4 exige
+    EAX a EDI y EBP en 0, EFLAGS `0x202`, FS `0x150B`, GS 0, ESP =
+    `exe_esp − 20`, `[ESP+4]` = 4 (`hmod` de `ENTRADA.EXE`: cuarta entrada
+    del registro tras `HELLO.EXE`, DOSCALLS y NLS), `[ESP+8]` = 0,
+    `[ESP+0]` dentro del código de DOSCALLS (primera DLL registrada, en el
+    primer hueco bajo `0x2000_0000`), entorno vacío (`\0\0`) y línea =
+    entorno + 17 con `C:\ENTRADA.EXE`. `--hasta 3` revisa solo los casos 1
+    a 3 de una imagen con una lista más corta (primera corrida pedida en el
+    prompt). Se comprobó que el revisor detecta EFLAGS, `hmod`, fugas,
+    líneas `objetos: `, salida de INITFAIL y un cambio de piso.
 
 ## Resultado
 

@@ -284,6 +284,14 @@ static void global_limite_privado(void)
     /* Outside the tiled region it is still an invalid parameter. */
     CHECK_EQ(arena_reservar_en(&a, ARENA_TOPE, 0x10000, 0, RW, ARENA_ORIGEN_MAP), ERROR_INVALID_PARAMETER);
 
+    /* Largest hole below the floor (DosQuerySysInfo index 20). */
+    arena_init_global(&a, &g);
+    CHECK_EQ(arena_mayor_hueco(&a), 0x00100000u - ARENA_BASE);
+    CHECK_EQ(arena_reservar_en(&a, 0x40000, 0x10000, 0, RW, ARENA_ORIGEN_MAP), 0);
+    CHECK_EQ(arena_mayor_hueco(&a), 0x00100000u - 0x50000);
+    CHECK_EQ(arena_reservar_en(&a, 0xA0000, 0x60000, 0, RW, ARENA_ORIGEN_MAP), 0);
+    CHECK_EQ(arena_mayor_hueco(&a), 0x50000);
+
     /* Without global, the limit is ARENA_TOPE (S5 and S4 behavior). */
     arena_init(&a);
     CHECK_EQ(arena_limite(&a), ARENA_TOPE);

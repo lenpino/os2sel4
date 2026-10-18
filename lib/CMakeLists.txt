@@ -60,6 +60,16 @@ target_include_directories(os2sel4_guestmem PUBLIC guestmem boot ${OS2SEL4_GEN}/
 add_library(os2sel4_os2mem STATIC os2mem/arena.c os2mem/flags.c os2mem/os2mem.c)
 target_include_directories(os2sel4_os2mem PUBLIC os2mem ${OS2SEL4_GEN}/include)
 
+# LX parser (Spec S6a; D-67): the OS/2 server, through lib/os2exec.
+add_library(os2sel4_lx STATIC lx/lx.c)
+target_include_directories(os2sel4_lx PUBLIC lx)
+
+# OS/2 process loading and life cycle (Spec S6b; D-154): the OS/2 server and,
+# since R7, s4test. Uses the generated constant table of the map (D-42).
+add_library(os2sel4_os2exec STATIC os2exec/registro.c os2exec/proceso.c ${OS2SEL4_GEN}/loader/gen_constants.c)
+target_include_directories(os2sel4_os2exec PUBLIC os2exec ${OS2SEL4_GEN}/loader)
+target_link_libraries(os2sel4_os2exec PUBLIC os2sel4_os2mem os2sel4_lx)
+
 # References of an owner server (Spec S8, R5; D-122): the console.
 add_library(os2sel4_objref STATIC objref/objref.c)
 target_include_directories(os2sel4_objref PUBLIC objref ${OS2SEL4_GEN}/include)
@@ -92,13 +102,27 @@ function(os2sel4_task name)
     endif()
 endfunction()
 
-# os2sel4_cpio(TASKS...): CPIO embedded in the root task (D-53), with every ELF
-# stripped of debug information and named after its target. Defines the
-# os2sel4_archive target and OS2SEL4_CPIO_OBJECT in the caller's scope.
+# os2sel4_cpio(TASKS... [FILES files...]): CPIO embedded in the root task
+# (D-53), with every ELF stripped of debug information and named after its
+# target. FILES (Spec S6b) adds other files with their own name, such as the
+# OS/2 modules of the bootfs. Defines the os2sel4_archive target and
+# OS2SEL4_CPIO_OBJECT in the caller's scope.
 function(os2sel4_cpio)
+    cmake_parse_arguments(PARSE_ARGV 0 C "" "" "FILES")
     set(dir ${CMAKE_CURRENT_BINARY_DIR}/cpio)
     set(archivos "")
-    foreach(t IN LISTS ARGN)
+    foreach(f IN LISTS C_FILES)
+        get_filename_component(n ${f} NAME)
+        add_custom_command(
+            OUTPUT ${dir}/${n}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${dir}
+            COMMAND ${CMAKE_COMMAND} -E copy ${f} ${dir}/${n}
+            DEPENDS ${f}
+            VERBATIM
+        )
+        list(APPEND archivos ${dir}/${n})
+    endforeach()
+    foreach(t IN LISTS C_UNPARSED_ARGUMENTS)
         add_custom_command(
             OUTPUT ${dir}/${t}
             COMMAND ${CMAKE_COMMAND} -E make_directory ${dir}
@@ -122,7 +146,7 @@ function(os2sel4_cpio)
 endfunction()
 
 foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient)
+        os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
 endforeach()

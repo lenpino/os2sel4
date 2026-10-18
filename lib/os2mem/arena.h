@@ -73,6 +73,9 @@ uint32_t arena_limite(const struct arena *a);
 /* End of the highest reservation of the table, or ARENA_BASE if it is empty. */
 uint32_t arena_techo(const struct arena *a);
 
+/* Size of the largest hole of the table between ARENA_BASE and arena_limite. */
+uint32_t arena_mayor_hueco(const struct arena *a);
+
 void arena_global_init(struct arena_global *g);
 
 /*

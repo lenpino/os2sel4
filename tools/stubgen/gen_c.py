@@ -122,6 +122,7 @@ def tipos(m):
     for e in m.estados:
         filas.append(f"    {_estado_c(e.nombre):<{ancho + 3}} = {e.valor}, /* {e.descripcion} */")
     estados = "\n".join(filas)
+    nombres = "\n".join(f'    case {_estado_c(e.nombre)}: return "{e.nombre}";' for e in m.estados)
     sem = []
     for t in TIPOS_SEMANTICOS:
         base = "int64_t" if t == "offset" else "uint64_t"
@@ -153,6 +154,15 @@ static inline {base} os_{t}_v(os_{t}_t x)
 enum os_status {{
 {estados}
 }};
+
+/* Nombre del estado, para los registros (Spec S6b); "?" si no existe. */
+static inline const char *os_status_name(enum os_status s)
+{{
+    switch (s) {{
+{nombres}
+    default: return "?";
+    }}
+}}
 
 {chr(10).join(sem)}
 /* handle (D-124): índice en los bits 0-31 y generación en los 32-63. */
