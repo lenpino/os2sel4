@@ -292,25 +292,13 @@ enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p)
     return primero;
 }
 
-/* Rest of the creation, once the modules are loaded. */
-static enum os_status arrancar(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
-                               struct os2exec_error *e)
+enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
+                                    struct os2exec_error *e)
 {
     const struct os2exec_ops *o = x->ops;
-    uint32_t base, tope, esp, linea = 0, i, gdt;
+    uint32_t i, gdt;
     enum os_status st;
 
-    if ((st = pila_exe(x, p, &base, &tope, &esp, e)) != OS_OK)
-        return st;
-    if ((st = trampolin(x, p, &p->eip0, e)) != OS_OK)
-        return st;
-    if ((st = crear_tib(x, p, base, tope, e)) != OS_OK)
-        return st;
-    if ((st = crear_entorno(x, p, cfg->entorno, &linea, e)) != OS_OK)
-        return st;
-    if ((st = crear_bloque(x, p, esp, linea, e)) != OS_OK)
-        return st;
-    p->esp0 = esp - 4;
     /* GDT of thread 1, reserved by the facade (D-131). */
     gdt = OS2EXEC_GDT_BASE + 1 * OS2EXEC_GDT_TAM;
     st = o->reserve(o->ctx, p->proc, gdt, OS2EXEC_GDT_TAM, PAGINA, OS2EXEC_PROT_R, OS2EXEC_EXACT | OS2EXEC_COMMIT);
@@ -327,18 +315,44 @@ static enum os_status arrancar(struct os2exec *x, struct os2exec_proc *p, const 
     return OS_OK;
 }
 
-enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
-                             struct os2exec_proc **pp, struct os2exec_error *e)
+/* Startup blocks of the loaded program (D-150 to D-152). */
+static enum os_status preparar_arranque(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
+                                        struct os2exec_error *e)
+{
+    uint32_t base, tope, esp, linea = 0;
+    enum os_status st;
+
+    if ((st = pila_exe(x, p, &base, &tope, &esp, e)) != OS_OK)
+        return st;
+    if ((st = trampolin(x, p, &p->eip0, e)) != OS_OK)
+        return st;
+    if ((st = crear_tib(x, p, base, tope, e)) != OS_OK)
+        return st;
+    if ((st = crear_entorno(x, p, cfg->entorno, &linea, e)) != OS_OK)
+        return st;
+    if ((st = crear_bloque(x, p, esp, linea, e)) != OS_OK)
+        return st;
+    p->esp0 = esp - 4;
+    return OS_OK;
+}
+
+static void limpiar_error(struct os2exec_error *e)
+{
+    e->estado = OS_OK;
+    e->detalle = 0;
+    e->modulo[0] = 0;
+    e->valor = 0;
+}
+
+enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config *cfg, struct os2exec_proc **pp,
+                                  struct os2exec_error *e)
 {
     const struct os2exec_ops *o = x->ops;
     os_procid_t proc = os_procid(0);
     struct os2exec_proc *p;
     enum os_status st;
 
-    e->estado = OS_OK;
-    e->detalle = 0;
-    e->modulo[0] = 0;
-    e->valor = 0;
+    limpiar_error(e);
     if ((st = o->task_create(o->ctx, KIND_OS2, cfg->imagen, cfg->imagen_len, &proc)) != OS_OK)
         return fallar(e, st, "task.create", 0);
     if ((st = o->space_create(o->ctx, proc, KIND_OS2)) != OS_OK) {
@@ -354,9 +368,23 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
         o->task_destroy(o->ctx, proc);
         return OS_QUOTA_EXCEEDED;
     }
+    *pp = p;
+    return OS_OK;
+}
+
+enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
+                             struct os2exec_proc **pp, struct os2exec_error *e)
+{
+    struct os2exec_proc *p = 0;
+    enum os_status st;
+
+    if ((st = os2exec_proc_crear(x, cfg, &p, e)) != OS_OK)
+        return st;
     st = os2exec_cargar(x, p, ruta, len, e);
     if (st == OS_OK)
-        st = arrancar(x, p, cfg, e);
+        st = preparar_arranque(x, p, cfg, e);
+    if (st == OS_OK)
+        st = os2exec_iniciar_hilo(x, p, cfg, e);
     if (st != OS_OK) {
         os2exec_terminar(x, p);
         return st;

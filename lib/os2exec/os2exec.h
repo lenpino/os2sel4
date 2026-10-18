@@ -208,16 +208,32 @@ void os2exec_descargar(struct os2exec *x, struct os2exec_proc *p);
 
 /*
  * Creation sequence (Spec S8, «Secuencias de la personalidad»; D-150 to
- * D-152): task.create(1, imagen) -> vmctl.space_create -> os2exec_cargar ->
- * reservations of the TIB block, the environment block, the startup block
- * and the GDT of thread 1, written through the load window -> objects.install
- * of 0, 1 and 2 -> task.create_thread -> task.start_thread. Leaves the
- * process in *pp (state OS2EXEC_CREADO). On failure it undoes what was done
- * with the termination sequence and returns the status, with the detail in
- * *e.
+ * D-152): os2exec_proc_crear -> os2exec_cargar -> reservations of the TIB
+ * block, the environment block and the startup block, written through the
+ * load window -> os2exec_iniciar_hilo. Leaves the process in *pp (state
+ * OS2EXEC_CREADO). On failure it undoes what was done with the termination
+ * sequence and returns the status, with the detail in *e.
  */
 enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
                              struct os2exec_proc **pp, struct os2exec_error *e);
+
+/*
+ * First steps of the creation, isolated for s4test (D-154): task.create(1,
+ * imagen) -> vmctl.space_create -> process slot with its private arena. On
+ * failure it undoes them. Its objects are reserved by the caller (lib/os2mem
+ * on p->arena and p->vm, or os2exec_cargar).
+ */
+enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config *cfg, struct os2exec_proc **pp,
+                                  struct os2exec_error *e);
+
+/*
+ * Last steps of the creation (D-154): reservation of the GDT of thread 1
+ * (D-131) -> objects.install of 0, 1 and 2 towards the console (D-126) ->
+ * task.create_thread -> task.start_thread. The caller undoes a failure with
+ * os2exec_terminar.
+ */
+enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
+                                    struct os2exec_error *e);
 
 /*
  * os2proc.thread_start of thread tid: EIP = DOS_TRAMPOLINE, ESP = exe_esp - 4

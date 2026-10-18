@@ -29,7 +29,6 @@
 #include <sel4/sel4.h>
 
 #include "arranque.h"
-#include "cpio.h"
 #include "gen_boot_table.h"
 #include "gen_console_client.h"
 #include "gen_cspace.h"
@@ -43,14 +42,12 @@
 #include "os2exec.h"
 #include "os2mem.h"
 #include "os2sel4_boot.h"
+#include "servicios.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
 
 #define PRIO_HILOS 100u            /* OS/2 threads (the monitor), below the servers */
 #define IMAGEN "monitor"           /* ELF of the OS/2 tasks in the CPIO (D-11) */
-#define OBJ_CONSOLA 1u             /* console object (Spec S8, «Consola») */
-#define DER_WRITE 0x2u
-#define DER_QUERY 0x8u
 #define ERROR_INIT_ROUTINE_FAILED 295u   /* Control Program API, p. 14 */
 
 /* Kinds of exception logged with motivo=excepcion (os2proc.exception, D-89). */
@@ -101,140 +98,6 @@ static uint32_t pid_de(const struct os2exec_proc *p)
 {
     return os_procid_index(p->proc);
 }
-
-/* --- Core services for lib/os2exec ------------------------------------------------------ */
-
-static enum os_status op_task_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
-{
-    (void)ctx;
-    return gen_task_create(kind, image, (uint32_t)len, proc);
-}
-
-static enum os_status op_task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)
-{
-    (void)ctx;
-    return gen_task_create_thread(proc, tid, prio);
-}
-
-static enum os_status op_task_start_thread(void *ctx, os_procid_t proc, uint32_t tid)
-{
-    (void)ctx;
-    return gen_task_start_thread(proc, tid);
-}
-
-static enum os_status op_task_quiesce(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_task_quiesce(proc);
-}
-
-static enum os_status op_task_destroy(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_task_destroy(proc);
-}
-
-static enum os_status op_space_create(void *ctx, os_procid_t proc, uint32_t kind)
-{
-    (void)ctx;
-    return gen_vmctl_space_create(proc, kind);
-}
-
-static enum os_status op_space_destroy(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_vmctl_space_destroy(proc);
-}
-
-static enum os_status op_reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
-                                 uint32_t prot, uint32_t flags)
-{
-    os_vaddr_t base = os_vaddr(0);
-
-    (void)ctx;
-    return gen_vmctl_reserve(proc, os_vaddr(addr), os_size(size), os_size(align), prot, flags, &base);
-}
-
-static enum os_status op_commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot)
-{
-    (void)ctx;
-    return gen_vmctl_commit(proc, os_vaddr(addr), os_size(size), prot);
-}
-
-static enum os_status op_release(void *ctx, os_procid_t proc, uint64_t addr)
-{
-    (void)ctx;
-    return gen_vmctl_release(proc, os_vaddr(addr));
-}
-
-static enum os_status op_load_map(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint8_t **win)
-{
-    os_size_t off = os_size(0);
-    enum os_status st;
-
-    (void)ctx;
-    st = gen_vmctl_load_map(proc, os_vaddr(addr), os_size(size), &off);
-    if (st == OS_OK)
-        *win = (uint8_t *)(OS2SEL4_LOAD_WINDOW + os_size_v(off));
-    return st;
-}
-
-static enum os_status op_load_unmap(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_vmctl_load_unmap(proc);
-}
-
-/* Root of the bootfs: the CPIO that the root task maps read-only (D-53). */
-static int op_bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
-{
-    const struct os2sel4_boot *b = os2sel4_boot();
-    struct cpio_entry e;
-    int r;
-
-    (void)ctx;
-    r = cpio_next((const uint8_t *)b->bootfs_base, b->bootfs_size, pos, &e);
-    if (r == 1) {
-        f->nombre = e.name;
-        f->nombre_len = e.name_len;
-        f->datos = e.data;
-        f->tam = e.size;
-    }
-    return r;
-}
-
-static enum os_status op_objects_install(void *ctx, os_procid_t proc, uint32_t index)
-{
-    os_handle_t h;
-
-    (void)ctx;
-    return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, &h);
-}
-
-static enum os_status op_objects_proc_exit(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_objects_proc_exit(proc);
-}
-
-static const struct os2exec_ops ops = {
-    .ctx = 0,
-    .task_create = op_task_create,
-    .task_create_thread = op_task_create_thread,
-    .task_start_thread = op_task_start_thread,
-    .task_quiesce = op_task_quiesce,
-    .task_destroy = op_task_destroy,
-    .space_create = op_space_create,
-    .space_destroy = op_space_destroy,
-    .reserve = op_reserve,
-    .commit = op_commit,
-    .release = op_release,
-    .load_map = op_load_map,
-    .load_unmap = op_load_unmap,
-    .bootfs_next = op_bootfs_next,
-    .objects_install = op_objects_install,
-    .objects_proc_exit = op_objects_proc_exit,
-};
 
 /* --- Termination (D-133, D-155) ------------------------------------------------------- */
 
@@ -653,7 +516,7 @@ int main(void)
 {
     unsigned i;
 
-    os2exec_init(&x, &ops);
+    os2exec_init(&x, &os2exec_ops_sel4);
     gen_task_ready();
     for (i = 0; i < GEN_STARTUP_N; i++)
         os2_exec(gen_startup[i]);

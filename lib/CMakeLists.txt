@@ -70,6 +70,12 @@ add_library(os2sel4_os2exec STATIC os2exec/registro.c os2exec/proceso.c ${OS2SEL
 target_include_directories(os2sel4_os2exec PUBLIC os2exec ${OS2SEL4_GEN}/loader)
 target_link_libraries(os2sel4_os2exec PUBLIC os2sel4_os2mem os2sel4_lx)
 
+# Core services of lib/os2exec over seL4 (Spec S6b, R7): generated clients,
+# load window and bootfs (CPIO parser of the root task, standalone C).
+add_library(os2sel4_os2exec_sel4 STATIC os2exec/servicios.c ${CMAKE_SOURCE_DIR}/roottask/cpio.c)
+target_include_directories(os2sel4_os2exec_sel4 PRIVATE ${CMAKE_SOURCE_DIR}/roottask)
+target_link_libraries(os2sel4_os2exec_sel4 PUBLIC os2sel4_os2exec os2sel4_clients os2sel4_boot)
+
 # References of an owner server (Spec S8, R5; D-122): the console.
 add_library(os2sel4_objref STATIC objref/objref.c)
 target_include_directories(os2sel4_objref PUBLIC objref ${OS2SEL4_GEN}/include)
@@ -146,7 +152,8 @@ function(os2sel4_cpio)
 endfunction()
 
 foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec)
+        os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec
+        os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})
 endforeach()

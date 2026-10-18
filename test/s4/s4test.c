@@ -16,6 +16,13 @@
  * exception, flush_all) and os2mem. Cases 10 to 16 exercise the handle APIs
  * routed to the console through io and objects. Leak checks add
  * objects.stats and console.stats.
+ *
+ * S6b amendment (R7; D-154): every process is created and ended with the
+ * isolated sequences of lib/os2exec (os2exec_proc_crear, os2exec_iniciar_hilo
+ * and os2exec_terminar, D-133); its objects and DosAllocMem go to the
+ * private arena of the process, tied to the global floor (D-157). s4test
+ * keeps its own os2proc: it is the regression of the monitor, without
+ * trampoline.
  */
 
 #include <sel4/sel4.h>
@@ -29,8 +36,10 @@
 #include "gen_os2proc_demux.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
+#include "os2exec.h"
 #include "os2mem.h"
 #include "os2sel4_boot.h"
+#include "servicios.h"
 #include "transport_sel4.h"
 
 #define PRIO_MONITOR 100
@@ -43,15 +52,6 @@
 #define ESP_INICIAL 0x40000u
 #define TIB_VERSION 20u           /* D-40, at +0x10 of the block */
 
-/* vmctl and objects (Spec S8). */
-#define KIND_INVITADO 1u
-#define PROT_R 0x1u
-#define EXACT 0x1u
-#define COMMIT 0x2u
-#define GDT_HILO_1 0xF0002000ull   /* GDT of thread 1 (D-76), reserved by the facade (D-131) */
-#define DER_WRITE 0x2u
-#define DER_QUERY 0x8u
-#define OBJ_CONSOLA 1u
 
 /* Last exception received (process.exception). */
 static struct excepcion {
@@ -60,9 +60,11 @@ static struct excepcion {
     uint32_t kind, vector, error, eip, addr, eax, ebx, esp;
 } exc;
 
+static struct os2exec x;            /* lib/os2exec: global floor and processes */
+static struct os2exec_proc *actual; /* current process: arena and vmctl of lib/os2mem */
 static os_procid_t proc_actual;
 static unsigned caso_actual;
-static struct arena arena_actual;   /* OS/2 reservations of the current process */
+static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0 };
 static int flush_all_visto;         /* os2proc.flush_all received (case 15) */
 static int centinela_visto;         /* case 17: os2proc.thread_start of thread 2 */
 static int esperando_centinela;     /* case 17: thread 1 must not report again */
@@ -152,29 +154,7 @@ uint32_t os2proc_start_done(const struct gen_caller *caller)
     falla("os2proc.start_done inesperado", caller->pid);
 }
 
-/* --- os2mem service with lib/os2mem/ (D-131) --------------------------------------- */
-
-static enum os_status vm_reserve(void *ctx, uint64_t addr, uint64_t size, uint32_t prot)
-{
-    os_vaddr_t base;
-
-    (void)ctx;
-    return gen_vmctl_reserve(proc_actual, os_vaddr(addr), os_size(size), os_size(ARENA_GRANO), prot, EXACT, &base);
-}
-
-static enum os_status vm_commit(void *ctx, uint64_t addr, uint64_t size, uint32_t prot)
-{
-    (void)ctx;
-    return gen_vmctl_commit(proc_actual, os_vaddr(addr), os_size(size), prot);
-}
-
-static enum os_status vm_release(void *ctx, uint64_t addr)
-{
-    (void)ctx;
-    return gen_vmctl_release(proc_actual, os_vaddr(addr));
-}
-
-static const struct os2mem_vm vm = { 0, vm_reserve, vm_commit, vm_release };
+/* --- os2mem service with lib/os2mem/ (D-131) over the process of lib/os2exec ---------- */
 
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
 {
@@ -183,14 +163,14 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
     /* Case 17: an APIRET that os2mem.alloc does not declare (8 and 87 only). */
     if (caso_actual == CASO_INTERNO)
         return ERROR_INVALID_HANDLE;
-    return os2mem_dos_alloc(&arena_actual, &vm, size, flags, addr);
+    return os2mem_dos_alloc(&actual->arena, &actual->vm, size, flags, addr);
 }
 
 uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
 {
     if (!es_actual(caller))
         return ERROR_INVALID_ADDRESS;
-    return os2mem_dos_free(&arena_actual, &vm, addr);
+    return os2mem_dos_free(&actual->arena, &actual->vm, addr);
 }
 
 /*
@@ -483,7 +463,7 @@ static void verificar_16(void)
     excepcion(1, 6);
     if (exc.eax != 0 || exc.ebx < 0x10000u || exc.ebx % 0x10000u != 0)
         falla("eax o dirección", (uint64_t)exc.eax << 32 | exc.ebx);
-    if (arena_buscar(&arena_actual, exc.ebx) >= 0)
+    if (arena_buscar(&actual->arena, exc.ebx) >= 0)
         falla("la reserva sigue en la arena", exc.ebx);
 }
 
@@ -541,43 +521,29 @@ static void correr(unsigned n)
 {
     const struct caso *c = &casos[n - 1];
     static const uint8_t tib[0x14] = { [0x10] = TIB_VERSION };
-
-    os_vaddr_t base = os_vaddr(0);
-    os_handle_t h;
-    uint32_t i;
+    struct os2exec_error e;
 
     caso_actual = n;
     flush_all_visto = 0;
-    /* OS/2 creation sequence (Spec S8, «Secuencias de la personalidad»). */
-    exigir("task.create", gen_task_create(KIND_INVITADO, IMAGEN, sizeof IMAGEN - 1, &proc_actual), OS_OK);
-    exigir("vmctl.space_create", gen_vmctl_space_create(proc_actual, KIND_INVITADO), OS_OK);
-    arena_init(&arena_actual);
-    exigir("objeto código", os2mem_objeto(&arena_actual, &vm, DIR_CODIGO, 0x1000, PAG_READ | PAG_EXECUTE), 0);
-    exigir("objeto TIB", os2mem_objeto(&arena_actual, &vm, DIR_TIB, 0x1000, PAG_READ | PAG_WRITE), 0);
-    exigir("objeto pila", os2mem_objeto(&arena_actual, &vm, DIR_PILA, TAM_PILA, PAG_READ | PAG_WRITE), 0);
-    exigir("vmctl.reserve GDT",
-           gen_vmctl_reserve(proc_actual, os_vaddr(GDT_HILO_1), os_size(0x2000), os_size(0x1000), PROT_R,
-                             EXACT | COMMIT, &base),
-           OS_OK);
+    /* OS/2 creation sequence of lib/os2exec (Spec S8, «Secuencias de la personalidad»; D-154). */
+    exigir("os2exec_proc_crear", os2exec_proc_crear(&x, &config, &actual, &e), OS_OK);
+    proc_actual = actual->proc;
+    exigir("objeto código", os2mem_objeto(&actual->arena, &actual->vm, DIR_CODIGO, 0x1000, PAG_READ | PAG_EXECUTE),
+           0);
+    exigir("objeto TIB", os2mem_objeto(&actual->arena, &actual->vm, DIR_TIB, 0x1000, PAG_READ | PAG_WRITE), 0);
+    exigir("objeto pila", os2mem_objeto(&actual->arena, &actual->vm, DIR_PILA, TAM_PILA, PAG_READ | PAG_WRITE), 0);
     cargar(DIR_CODIGO, c->codigo, c->largo, 0x1000);
     cargar(DIR_TIB, tib, sizeof tib, 0x1000);
     if (c->datos != 0)
         cargar(DIR_ARGS, c->datos, c->n_datos, 0x1000);
-    for (i = 0; i < 3; i++)
-        exigir("objects.install", gen_objects_install(proc_actual, i, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA),
-                                                      DER_WRITE | DER_QUERY, &h),
-               OS_OK);
-    exigir("task.create_thread", gen_task_create_thread(proc_actual, 1, PRIO_MONITOR), OS_OK);
-    exigir("task.start_thread", gen_task_start_thread(proc_actual, 1), OS_OK);
+    /* GDT of thread 1, objects.install of 0, 1 and 2, create_thread and start_thread. */
+    exigir("os2exec_iniciar_hilo", os2exec_iniciar_hilo(&x, actual, &config, &e), OS_OK);
     esperar_excepcion();
     if (exc.caller.pid != os_procid_index(proc_actual) || exc.caller.tid != 1)
         falla("llamador de exception", exc.caller.pid);
     c->verificar();
-    /* Termination (D-133). */
-    exigir("task.quiesce", gen_task_quiesce(proc_actual), OS_OK);
-    exigir("objects.proc_exit", gen_objects_proc_exit(proc_actual), OS_OK);
-    exigir("vmctl.space_destroy", gen_vmctl_space_destroy(proc_actual), OS_OK);
-    exigir("task.destroy", gen_task_destroy(proc_actual), OS_OK);
+    /* Termination (D-133) of lib/os2exec. */
+    exigir("os2exec_terminar", os2exec_terminar(&x, actual), OS_OK);
     os2sel4_puts("S4 caso ");
     os2sel4_put_dec(n);
     os2sel4_puts(" OK\n");
@@ -608,6 +574,7 @@ int main(void)
     struct contadores primera = { 0 }, ultima;
     unsigned v, n;
 
+    os2exec_init(&x, &os2exec_ops_sel4);
     gen_task_ready();
     for (v = 0; v < VUELTAS; v++) {
         for (n = 1; n <= NCASOS; n++)
