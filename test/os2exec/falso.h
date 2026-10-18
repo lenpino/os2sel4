@@ -1,0 +1,61 @@
+/*
+ * Fake core services for the lib/os2exec tests (Spec S6b, R3): vmctl spaces
+ * with host memory, a bootfs of files read from the fixtures and the
+ * generated constant table (D-42) with a test constant.
+ */
+
+#ifndef FALSO_H
+#define FALSO_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "os2exec.h"
+
+#define FALSO_MAX_REGIONES 256
+#define FALSO_MAX_ARCHIVOS 32
+#define FALSO_MAX_TAM 0x02000000u   /* larger reservations: NO_MEMORY (mutations) */
+
+/* Test constant of the fake gen_constants (not compatibility data). */
+#define FALSO_CONST_ORDINAL 1000u
+#define FALSO_CONST_VALOR 0xCAFEF00Du
+
+struct falso_region {
+    int usada;
+    uint64_t proc;
+    uint64_t addr, size;
+    uint32_t prot;
+    int comprometida;
+    uint8_t *mem;
+};
+
+extern struct falso_region falso_regiones[FALSO_MAX_REGIONES];
+extern const struct os2exec_ops falso_ops;
+extern int falso_n_load_map;    /* load_map calls */
+extern int falso_mapeado;       /* 1 between load_map and load_unmap */
+
+/* Empties the bootfs and frees every region. */
+void falso_init(void);
+
+/* Adds a bootfs file (the data is copied; name with terminator). */
+void falso_agregar(const char *nombre, const uint8_t *datos, size_t tam);
+
+/* Adds the fixture name of FIX_DIR to the bootfs, with the name nombre. */
+void falso_agregar_fixture(const char *fixture, const char *nombre);
+
+/* Bootfs file data (to patch it before loading), or NULL. */
+uint8_t *falso_archivo(const char *nombre, size_t *tam);
+
+/* Reads a fixture of FIX_DIR into a malloc'd buffer. */
+uint8_t *falso_leer(const char *fixture, size_t *tam);
+
+/* vmctl.space_destroy: frees every region of proc. */
+void falso_destruir(uint64_t proc);
+
+/* Live regions of proc. */
+int falso_regiones_de(uint64_t proc);
+
+/* Host address of [addr, addr + size) of proc, or NULL if not committed. */
+uint8_t *falso_mem(uint64_t proc, uint32_t addr, uint32_t size);
+
+#endif /* FALSO_H */

@@ -4,7 +4,8 @@
 # arenas and flags (since S8, in lib/os2mem/, plus the memory server
 # reservations), and since S4, lib/guestmem and the monitor. Since S8 (R1),
 # the C tests of the generated code use the example IDL of test/host/ejemplo/
-# besides idl/ and api/. Since S6b (R0), the static portability rule.
+# besides idl/ and api/. Since S6b (R0), the static portability rule, and
+# (R3) the OS/2 process loading of lib/os2exec/.
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -36,6 +37,9 @@ make -s -C "$ROOT/test/memory" run
 
 echo "== política de memoria OS/2 (test/os2mem, Specs S5 y S8): arenas, flags y DosAllocMem con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2mem" run
+
+echo "== carga de procesos OS/2 (test/os2exec, Spec S6b): registro, invariancia, importaciones, rechazos y mutaciones con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2exec" run
 
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run

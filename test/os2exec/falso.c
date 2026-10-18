@@ -1,0 +1,260 @@
+/*
+ * Fake core services for the lib/os2exec tests (Spec S6b, R3). See falso.h.
+ */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "falso.h"
+#include "fixtures.h"
+#include "gen_constants.h"
+
+struct falso_region falso_regiones[FALSO_MAX_REGIONES];
+int falso_n_load_map;
+int falso_mapeado;
+
+static struct {
+    char nombre[64];
+    uint8_t *datos;
+    size_t tam;
+} archivos[FALSO_MAX_ARCHIVOS];
+static int n_archivos;
+
+void falso_init(void)
+{
+    int i;
+
+    for (i = 0; i < FALSO_MAX_REGIONES; i++) {
+        free(falso_regiones[i].mem);
+        memset(&falso_regiones[i], 0, sizeof falso_regiones[i]);
+    }
+    for (i = 0; i < n_archivos; i++)
+        free(archivos[i].datos);
+    n_archivos = 0;
+    falso_n_load_map = 0;
+    falso_mapeado = 0;
+}
+
+void falso_agregar(const char *nombre, const uint8_t *datos, size_t tam)
+{
+    if (n_archivos == FALSO_MAX_ARCHIVOS) {
+        printf("falso: bootfs lleno\n");
+        exit(2);
+    }
+    snprintf(archivos[n_archivos].nombre, sizeof archivos[n_archivos].nombre, "%s", nombre);
+    archivos[n_archivos].datos = malloc(tam ? tam : 1);
+    memcpy(archivos[n_archivos].datos, datos, tam);
+    archivos[n_archivos].tam = tam;
+    n_archivos++;
+}
+
+uint8_t *falso_leer(const char *fixture, size_t *tam)
+{
+    char ruta[512];
+    FILE *f;
+    uint8_t *d;
+    long n;
+
+    snprintf(ruta, sizeof ruta, "%s/%s", FIX_DIR, fixture);
+    f = fopen(ruta, "rb");
+    if (f == NULL) {
+        printf("falso: no se pudo abrir %s\n", ruta);
+        exit(2);
+    }
+    fseek(f, 0, SEEK_END);
+    n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    d = malloc((size_t)n);
+    if (fread(d, 1, (size_t)n, f) != (size_t)n)
+        exit(2);
+    fclose(f);
+    *tam = (size_t)n;
+    return d;
+}
+
+void falso_agregar_fixture(const char *fixture, const char *nombre)
+{
+    size_t tam;
+    uint8_t *d = falso_leer(fixture, &tam);
+
+    falso_agregar(nombre, d, tam);
+    free(d);
+}
+
+uint8_t *falso_archivo(const char *nombre, size_t *tam)
+{
+    int i;
+
+    for (i = 0; i < n_archivos; i++) {
+        if (strcmp(archivos[i].nombre, nombre) == 0) {
+            *tam = archivos[i].tam;
+            return archivos[i].datos;
+        }
+    }
+    return NULL;
+}
+
+static int bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
+{
+    (void)ctx;
+    if (*pos >= (size_t)n_archivos)
+        return 0;
+    f->nombre = archivos[*pos].nombre;
+    f->nombre_len = strlen(archivos[*pos].nombre);
+    f->datos = archivos[*pos].datos;
+    f->tam = archivos[*pos].tam;
+    (*pos)++;
+    return 1;
+}
+
+/* --- vmctl -------------------------------------------------------------------------- */
+
+static struct falso_region *contiene(uint64_t proc, uint64_t addr, uint64_t size)
+{
+    int i;
+
+    for (i = 0; i < FALSO_MAX_REGIONES; i++) {
+        struct falso_region *r = &falso_regiones[i];
+
+        if (r->usada && r->proc == proc && addr >= r->addr && size <= r->size && addr - r->addr <= r->size - size)
+            return r;
+    }
+    return NULL;
+}
+
+static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
+                              uint32_t prot, uint32_t flags)
+{
+    int i, libre = -1;
+
+    (void)ctx;
+    if (flags != OS2EXEC_EXACT && flags != (OS2EXEC_EXACT | OS2EXEC_COMMIT))
+        return OS_INVALID_ARGUMENT;
+    if (align < 0x1000 || (align & (align - 1)) != 0 || addr % align != 0 || size == 0 || size % 0x1000 != 0)
+        return OS_INVALID_ARGUMENT;
+    if (prot == 0 || (prot & ~7u) != 0)
+        return OS_INVALID_ARGUMENT;
+    if (addr < 0x1000 || addr >= 0x100000000ull || size > 0x100000000ull - addr)
+        return OS_INVALID_ADDRESS;
+    if (size > FALSO_MAX_TAM)
+        return OS_NO_MEMORY;
+    for (i = 0; i < FALSO_MAX_REGIONES; i++) {
+        struct falso_region *r = &falso_regiones[i];
+
+        if (!r->usada) {
+            if (libre < 0)
+                libre = i;
+            continue;
+        }
+        if (r->proc == os_procid_v(proc) && addr < r->addr + r->size && r->addr < addr + size)
+            return OS_ALREADY_EXISTS;
+    }
+    if (libre < 0)
+        return OS_QUOTA_EXCEEDED;
+    falso_regiones[libre] = (struct falso_region){ 1, os_procid_v(proc), addr, size, prot,
+                                                   (flags & OS2EXEC_COMMIT) != 0, calloc(1, size) };
+    return OS_OK;
+}
+
+static enum os_status commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot)
+{
+    struct falso_region *r = contiene(os_procid_v(proc), addr, size);
+
+    (void)ctx;
+    (void)prot;
+    if (r == NULL)
+        return OS_INVALID_ADDRESS;
+    r->comprometida = 1;
+    return OS_OK;
+}
+
+static enum os_status release(void *ctx, os_procid_t proc, uint64_t addr)
+{
+    int i;
+
+    (void)ctx;
+    for (i = 0; i < FALSO_MAX_REGIONES; i++) {
+        struct falso_region *r = &falso_regiones[i];
+
+        if (r->usada && r->proc == os_procid_v(proc) && r->addr == addr) {
+            free(r->mem);
+            memset(r, 0, sizeof *r);
+            return OS_OK;
+        }
+    }
+    return OS_INVALID_ADDRESS;
+}
+
+static enum os_status load_map(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint8_t **win)
+{
+    struct falso_region *r = contiene(os_procid_v(proc), addr, size);
+
+    (void)ctx;
+    falso_n_load_map++;
+    if (falso_mapeado)
+        return OS_QUOTA_EXCEEDED;   /* the window is in use */
+    if (r == NULL || !r->comprometida)
+        return OS_INVALID_ADDRESS;
+    *win = r->mem + (addr - r->addr);
+    falso_mapeado = 1;
+    return OS_OK;
+}
+
+static enum os_status load_unmap(void *ctx, os_procid_t proc)
+{
+    (void)ctx;
+    (void)proc;
+    falso_mapeado = 0;
+    return OS_OK;
+}
+
+const struct os2exec_ops falso_ops = { 0, reserve, commit, release, load_map, load_unmap, bootfs_next };
+
+void falso_destruir(uint64_t proc)
+{
+    int i;
+
+    for (i = 0; i < FALSO_MAX_REGIONES; i++) {
+        if (falso_regiones[i].usada && falso_regiones[i].proc == proc) {
+            free(falso_regiones[i].mem);
+            memset(&falso_regiones[i], 0, sizeof falso_regiones[i]);
+        }
+    }
+}
+
+int falso_regiones_de(uint64_t proc)
+{
+    int i, n = 0;
+
+    for (i = 0; i < FALSO_MAX_REGIONES; i++)
+        n += falso_regiones[i].usada && falso_regiones[i].proc == proc;
+    return n;
+}
+
+uint8_t *falso_mem(uint64_t proc, uint32_t addr, uint32_t size)
+{
+    struct falso_region *r = contiene(proc, addr, size);
+
+    return r != NULL && r->comprometida ? r->mem + (addr - r->addr) : NULL;
+}
+
+/* --- Generated constant table (D-42), with a test constant -------------------------- */
+
+int gen_constant_lookup(uint32_t id_dll, uint32_t ordinal, uint32_t *value)
+{
+    if (id_dll == 1 && ordinal == FALSO_CONST_ORDINAL) {
+        *value = FALSO_CONST_VALOR;
+        return 1;
+    }
+    return 0;
+}
+
+uint32_t gen_dll_id(const char *name, uint32_t len)
+{
+    if (len == 8 && memcmp(name, "DOSCALLS", 8) == 0)
+        return 1;
+    if (len == 3 && memcmp(name, "NLS", 3) == 0)
+        return 2;
+    return 0;
+}

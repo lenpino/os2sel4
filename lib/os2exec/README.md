@@ -1,0 +1,20 @@
+Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al servidor OS/2 y a `s4test` (D-154). C autónomo, sin seL4, probado en el host (`test/os2exec/`).
+
+- `os2exec.h`: interfaz. Los servicios del núcleo (`vmctl` y el *bootfs*) llegan en `struct os2exec_ops`, que en el host es falsa (como D-52).
+- `registro.c` (R3): registro global de módulos (D-148, D-157), instancias por proceso, búsqueda en la raíz del *bootfs* sin distinguir mayúsculas (D-149), resolución de importaciones por ordinal, por nombre y constantes absolutas (D-42, con `gen_constants`), rechazos de D-148 y D-150, reservas, páginas y fixups sobre `lib/lx`.
+
+## Registro e instancias
+
+- Una entrada por módulo distinto, por su ruta canónica (mayúsculas; un módulo importado `X` se busca como `X.DLL`).
+- Una DLL recibe en su primera carga una región de la arena compartida (`lib/os2mem`, `arena_global_asignar`) que conserva la disposición relativa de sus objetos: un único `delta` la reubica. La dirección no se reutiliza en la sesión y la entrada sobrevive con `instancias` = 0; una recarga usa la misma base.
+- El EXE se registra sin dirección global: se ubica en sus bases de enlace con reservas exactas de `lib/os2mem` en la arena privada del proceso, atada al piso global.
+- Orden de carga: recorrido en profundidad desde el EXE por la tabla de módulos importados; un módulo ya instanciado no se recarga (se admiten ciclos). El orden de inicialización es el inverso (*Control Program API*, p. 10).
+- Invariante: los fixups solo dependen de direcciones globales, así que los bytes de una DLL reubicada son idénticos en todo proceso (prueba 2).
+
+## Rechazos (estado `INVALID_ARGUMENT`)
+
+Objeto `0020h` (compartido); DLL con `EIP OBJECT #` ≠ 0 sin `00000004h` o sin `40000000h`; entrada de DLL en un objeto sin `2000h`; tipo de módulo distinto del pedido (EXE o DLL); *forwarder* o entrada de 16 bits en una entrada usada; ordinal privado de DOSCALLS (`0xFF00`–`0xFFFF`) importado. Un módulo, ordinal o nombre inexistente da `NOT_FOUND`.
+
+## Límites fijos
+
+`OS2EXEC_MAX_MODULOS` (32 entradas), `OS2EXEC_MAX_INSTANCIAS` (16 por proceso), `OS2EXEC_MAX_DEPS` (16), `OS2EXEC_MAX_OBJETOS` (16), `OS2EXEC_MAX_NOMBRE` (31 caracteres) y `OS2EXEC_MAX_PROCS` (4). Superarlos da `QUOTA_EXCEEDED`.

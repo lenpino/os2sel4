@@ -433,6 +433,26 @@ después de la primera vuelta.
    `start_fail` y `start_done`; se agregan como falla de la prueba (los
    invitados de S4 no tienen trampolín) para que la imagen S4 siga enlazando
    hasta R7. `test-s4.sh B` pasa con R1.
+6. **Registro, carga y fixtures (R3).** El EXE también tiene entrada en el
+   registro (para el orden, los nombres y la búsqueda de direcciones de
+   D-90), pero sin dirección global: `base` = su menor base de enlace y
+   `delta` = 0. `hmod` = índice del registro + 1 (`os2exec_hmod`), común a
+   todos los procesos, porque el registro es global; el valor de un HMODULE
+   es opaco para la aplicación y no tiene fuente (ver «Preguntas a la
+   revisión» al cerrar R3). `os2exec_buscar_dir` informa el offset respecto
+   de la base de la región del módulo. Los límites fijos (32 módulos, 16
+   instancias, 16 importaciones, 16 objetos, 31 caracteres, 4 procesos) dan
+   `QUOTA_EXCEEDED`. Las DLL del registro se reservan con `vmctl.reserve`
+   exacta y `COMMIT` (alineación de 4 KB) por objeto; el EXE, con
+   `os2mem_objeto`. Un objeto de tamaño virtual 0 no se reserva. Las pruebas
+   en el host usan DLL y EXE propios compilados con Open Watcom en
+   `test/os2exec/` (bases de enlace de prueba, no de compatibilidad), un
+   `FWD.DLL` sintético (*forwarder* y entrada 01h, que `wlink` no emite), una
+   `NLS.DLL` de prueba hasta R5 y un `gen_constants` falso con una constante
+   de prueba (el mapa real no tiene constantes). La prueba 8 recorre 9251
+   variantes (bytes invertidos, campos al azar y truncamientos cada 64 bytes)
+   de `hello.exe`, dos programas de prueba y seis DLL; R5 agrega las DLL
+   reales del invitado.
 
 ## Resultado
 
