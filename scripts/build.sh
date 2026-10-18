@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh A|B [s3|s5|s7|s8] | B s4
+# Usage: scripts/build.sh A|B [s3|s5|s7|s8] | B s4|s6b
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -16,6 +16,9 @@
 #   s4          also the VT-x monitor with the personality of test/s4/ (Spec
 #               S4, R6); B only; generated code in out/gen-s4/; images in
 #               out/B-s4/
+#   s6b         the OS/2 server of production with hello.exe and the test
+#               guests of test/s6b/ (Spec S6b, R8); B only; generated code in
+#               out/gen-s6b/; images in out/B-s6b/
 # Runs in the container; from macOS it re-runs itself there automatically.
 # B also includes os2sel4.iso.
 
@@ -34,7 +37,9 @@ case "$IMAGE" in
     s8) SUFFIX="-s8"; GEN="$ROOT/out/gen-s8" ;;
     s4) SUFFIX="-s4"; GEN="$ROOT/out/gen-s4"
         [ "$CONFIG" = B ] || die "la imagen s4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s7, s8 u omítala)" ;;
+    s6b) SUFFIX="-s6b"; GEN="$ROOT/out/gen-s6b"
+        [ "$CONFIG" = B ] || die "la imagen s6b solo existe en B (el monitor necesita VT-x)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -65,6 +70,10 @@ elif [ "$IMAGE" = s4 ]; then
     # The S4 image uses the production IDL with test/s4/servers.toml (S4, R6).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s4/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = s6b ]; then
+    # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
 fi
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \

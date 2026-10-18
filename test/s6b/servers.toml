@@ -1,0 +1,60 @@
+# Servers of the S6b image (Spec S6b, R8; B only): idl/servers.toml of
+# production with a test startup list (cases 1 to 6 of «Imagen S6b»).
+
+[root]
+id = 4                       # fixed; server of the IDL "root"
+clients = ["server"]         # caller kinds that receive its endpoint
+
+[limits]
+max_tasks = 64               # valid PIDs: 1 .. max_tasks - 1
+max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thread)
+task_untyped_bits = 22       # own Untyped of each task (D-54)
+load_window_bits = 28        # load window of the personality, 256 MB (D-82)
+max_handles = 256            # handle indices per process: 0 .. 255 (D-124)
+
+[[server]]
+name = "memory"
+id = 2
+elf = "memory"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50    # Untyped pool (D-54)
+cnode_bits = 18              # slots for frames and tables (D-83)
+untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
+
+# Per-process handle tables (D-124). OS/2 threads use them through the monitor
+# (query and close), native processes directly and the personality to install.
+[[server]]
+name = "objects"
+id = 5
+elf = "objects"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+
+# Owner of the console object (D-125): OS/2 threads reach it through io. clients
+# grants the endpoint per server, so it includes os2; console.write, query and
+# stats reject an OS/2 thread in code (per service, not per endpoint; S8
+# decision 42).
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 3
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x3F8, 0x3FF]]   # COM1
+implements = ["io", "objref"]
+
+[[server]]
+name = "os2"
+id = 1
+elf = "os2"
+boot_order = 4
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true           # may use task.create and the following operations
+bootfs = true                # receives the CPIO read-only (D-53)
+# Programs launched in series after task.ready (D-147).
+startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE"]

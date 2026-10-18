@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Integration test of the S6b image (Spec S6b, R8; milestone 4).
+#
+# Usage: scripts/test-s6b.sh B [--hasta N]
+#   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 60 s limit.
+#       There is no VT-x in A.
+#   --hasta N   checks only the cases 1 to N (3 or 6) of the startup list;
+#               for an image built with a shorter list (6 by default)
+#
+# Requires the image of scripts/build.sh B s6b. Exits with code 0 if COM2
+# (serial.log) has, in order, the four «S3 servidor … listo», and for every
+# case its «os2: exec …», its «os2: fin …» or «os2: carga … falla …» line
+# and the counters of the server (os2: estadisticas), then «os2: arranque
+# terminado»; if the counters come back to their values after every case
+# (empty handle table, same floor of the shared arena after the first round
+# of HELLO.EXE); if COM1 has one «Hola desde OS/2 sobre seL4» per round,
+# the entry state of ENTRADA.EXE follows D-37 and D-150 and INITFAIL.EXE
+# writes nothing; and if no line starts with «memoria: », «objetos: » nor
+# «consola: » (scripts/s6b_comprobar.py).
+
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+
+CONFIG=${1:-}
+[ "$CONFIG" = B ] || die "la prueba S6b solo existe en B (use: scripts/test-s6b.sh B)"
+HASTA=6
+if [ "${2:-}" = --hasta ]; then
+    HASTA=${3:-}
+    case "$HASTA" in 3|6) ;; *) die "--hasta admite 3 o 6" ;; esac
+fi
+
+in_container && die "la configuración B corre en macOS"
+VMRUN=${VMRUN:-"/Applications/VMware Fusion.app/Contents/Library/vmrun"}
+[ -x "$VMRUN" ] || die "no existe vmrun en «${VMRUN}»"
+ISO="$ROOT/out/B-s6b/os2sel4.iso"
+[ -f "$ISO" ] || die "falta out/B-s6b/os2sel4.iso; ejecute scripts/build.sh B s6b"
+[ -x "$ROOT/out/tools/lxdump" ] || die "falta out/tools/lxdump; ejecute scripts/build.sh B s6b"
+VM_DIR="$ROOT/out/B-s6b/vm"
+VMX="$VM_DIR/os2sel4.vmx"
+LOG="$ROOT/out/B-s6b/serial.log"
+COM1_LOG="$ROOT/out/B-s6b/com1.log"
+
+# lxdump of the guest modules (the binary is Linux: it runs in the container).
+container_run sh -c "out/tools/lxdump out/guest/DOSCALLS.DLL > out/B-s6b/doscalls.lxdump && \
+    out/tools/lxdump out/guest/ENTRADA.EXE > out/B-s6b/entrada.lxdump"
+
+comprobar() {
+    python3 "$ROOT/scripts/s6b_comprobar.py" "$LOG" "$COM1_LOG" "$HASTA" \
+        "$ROOT/out/B-s6b/doscalls.lxdump" "$ROOT/out/B-s6b/entrada.lxdump"
+}
+
+esperar() {
+    local timeout=$1 start=$SECONDS salida rc
+    while [ $((SECONDS - start)) -lt "$timeout" ]; do
+        rc=0
+        salida=$(comprobar) || rc=$?
+        if [ "$rc" -eq 0 ]; then
+            sleep 1
+            rc=0
+            salida=$(comprobar) || rc=$?
+            if [ "$rc" -eq 0 ]; then
+                echo "test-s6b: casos 1 a $HASTA y «os2: arranque terminado» en orden, sin fugas, en $((SECONDS - start)) s"
+                return 0
+            fi
+        fi
+        if [ "$rc" -eq 2 ]; then
+            sleep 2
+            echo "test-s6b: $(comprobar || true)" >&2
+            return 1
+        fi
+        sleep 1
+    done
+    echo "test-s6b: no aparecieron las líneas esperadas en $timeout s" >&2
+    return 1
+}
+
+if "$VMRUN" -T fusion list | grep -qF "$VMX"; then
+    "$VMRUN" -T fusion stop "$VMX" hard
+fi
+rm -rf "$VM_DIR"
+mkdir -p "$VM_DIR"
+rm -f "$LOG" "$COM1_LOG"
+sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" -e "s|@COM1_LOG@|$COM1_LOG|" \
+    "$ROOT/scripts/fusion/os2sel4.vmx.in" > "$VMX"
+echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"
+"$VMRUN" -T fusion start "$VMX" nogui
+trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true' EXIT
+touch "$LOG" "$COM1_LOG"
+rc=0
+esperar 60 || rc=$?
+echo "== COM2 (serial.log)"
+tr -d '\r' < "$LOG" | grep -av '^\s*$'
+echo "== COM1 (com1.log)"
+tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
+exit $rc
