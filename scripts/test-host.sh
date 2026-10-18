@@ -4,7 +4,7 @@
 # arenas and flags (since S8, in lib/os2mem/, plus the memory server
 # reservations), and since S4, lib/guestmem and the monitor. Since S8 (R1),
 # the C tests of the generated code use the example IDL of test/host/ejemplo/
-# besides idl/ and api/.
+# besides idl/ and api/. Since S6b (R0), the static portability rule.
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -12,6 +12,9 @@
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 container_exec "$0" "$@"
+
+echo "== regla de portabilidad (Spec S6b, R0; D-145)"
+"$ROOT/scripts/check-portability.sh"
 
 echo "== stubgen y DOSCALLS.DLL de prueba"
 "$ROOT/scripts/stubgen.sh"

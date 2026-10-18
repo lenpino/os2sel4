@@ -1,0 +1,21 @@
+# Exceptions to the static portability rule (Spec S6b, R0; D-143 to D-146).
+# One path per line, relative to the repository root. They leave the list
+# when the spec that splits the code into arch/ moves them (D-146). No new
+# file of S6b may appear here.
+roottask/tareas.c
+roottask/main.c
+roottask/elf.c
+roottask/vtx_probe.c
+lib/uart/uart.c
+lib/uart/uart.h
+servers/memory/objetos.c
+servers/memory/objetos.h
+servers/memory/mapeo.c
+servers/memory/mapeo.h
+servers/memory/memory.c
+# Found by the first run (S6b, R0, implementation decision 1): they use the
+# EPT layout of the task or of the CSpace.
+roottask/tareas.h
+test/host/test_cspace.c
+test/s3/s3echo_mem.c
+test/s3/s3echo_os2.c

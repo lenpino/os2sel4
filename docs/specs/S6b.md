@@ -394,7 +394,20 @@ después de la primera vuelta.
 
 ## Decisiones de implementación aceptadas
 
-(Se completan durante la implementación.)
+1. **Excepciones de portabilidad (R0)** (indicada por el usuario el 18 de
+   octubre de 2026). La lista de la spec omitió `roottask/tareas.h` y tres
+   pruebas de S3 y del host que usan la disposición de la EPT
+   (`test/host/test_cspace.c`, `test/s3/s3echo_mem.c` y
+   `test/s3/s3echo_os2.c`); se agregan a
+   `scripts/portability-exceptions.txt`. `roottask/elf.c` se mantiene por
+   `EM_X86_64`, que la regla no detecta, y `servers/memory/memory.c` solo
+   nombra la EPT en comentarios; el script avisa de las dos sin fallar. La
+   regla revisa archivos C y de ensamblador versionados o nuevos no
+   ignorados, sin comentarios ni cadenas; divide cada identificador en
+   palabras (por `_` y por cambios de mayúsculas), de modo que `ROOT_DEPTH`
+   no cuenta como EPT y `seL4_TCB_SetEPTRoot` sí. Fuera de la regla quedan
+   `monitor/`, `guest/`, todo directorio `arch/`, `kernel/`, `out/` y
+   `docs/`.
 
 ## Resultado
 
