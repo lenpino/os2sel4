@@ -1,7 +1,7 @@
 # Registro de decisiones
 
 Fuente de verdad del diseño. Una decisión cerrada solo cambia mediante otra
-decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-170 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
+decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-171 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
 
 ## Capítulo 0 y 1: base de ejecución
 
@@ -238,3 +238,4 @@ Aprobadas el 18 de octubre de 2026 a partir de las salidas de ArcaOS 5.0.8
 | D-168 | `DosQueryHType` sobre un handle de la consola devuelve tipo 1 y palabra de atributos `0x8083` (precisa D-60; reemplaza el 0 provisional de S8). | Cerrada (observado: `HTYPE`) |
 | D-169 | Precisa D-152: `argv0` es el nombre de la entrada de `startup` tal como se invoca (por ejemplo, `ENTRADA.EXE`), como hace CMD.EXE; la ruta del bloque de D-38 sigue siendo completa (`C:\<NOMBRE>`). | Cerrada (observado: `ENTRADA`) |
 | D-170 | Valores de `DosQuerySysInfo` (precisa D-153): 7 = 1 y 9 = 32 (observados; reemplazan mis supuestos 3 y 248). 3 = 0, 4 = 0 y 24 = 1 describen os2sel4 (sin PM ni VDM) y se registran como desviación de ArcaOS (16, 1025, 17). Un índice mayor que 26 sigue dando 87 (Warp 4, D-103), aunque ArcaOS admite el 27; la versión (ArcaOS 20.45) y el índice 27 se revisan con la VM de Warp 4 (D-163). | Cerrada (observado: `SYSINFO`) |
+| D-171 | Precisa D-150: el trampolín fija EFLAGS = `0x202` antes de llamar a cada rutina de inicialización de DLL, igual que al entrar al EXE (después de poner los registros en cero, cuyas instrucciones dejan ZF y PF activos). | Cerrada (observado: `DLLENT` en ArcaOS 5.0.8, `efl=0x00000202` en DLLENTL y DLLENTA) |

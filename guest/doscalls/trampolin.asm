@@ -1,5 +1,5 @@
 ; DOSCALLS trampoline (Spec S6b, «Bloque de arranque y trampolín»; D-28,
-; D-37, D-150). Hand-written for wasm.
+; D-37, D-150, D-171). Hand-written for wasm.
 ;
 ; Entry state (os2proc.thread_start): EIP = DOS_TRAMPOLINE, ESP = exe_esp - 4
 ; with [ESP] = address of the startup block, EAX to EDI and EBP in 0, FS =
@@ -7,8 +7,9 @@
 ; only with lib/os2exec; the trampoline keeps its own state in the data object
 ; of DOSCALLS, which every process instantiates privately (D-148).
 ;
-; 1. For every init[i]: EAX to EDI and EBP in 0, push 0 and hmod, call the
-;    entry routine and restore ESP from the own copy. If EAX = 0, call
+; 1. For every init[i]: EAX to EDI and EBP in 0, EFLAGS = 0x202 (D-171),
+;    push 0 and hmod, call the entry routine and restore ESP from the own
+;    copy. If EAX = 0, call
 ;    os2proc.start_fail(hmod, eax) through its private stub (no return).
 ; 2. Copy the EXE data from the block, put ESP at exe_esp and build the D-37
 ;    frame: [ESP+16] command line, [ESP+12] environment, [ESP+8] 0, [ESP+4]
@@ -71,7 +72,9 @@ siguiente:
     xor esi, esi
     xor edi, edi
     xor ebp, ebp
-    call dword ptr tr_dest
+    push 202h                       ; the xors leave ZF and PF set (D-171)
+    popfd
+    call dword ptr tr_dest          ; its return address overwrites the EFLAGS word
     mov esp, tr_esp
     test eax, eax
     jz fallo

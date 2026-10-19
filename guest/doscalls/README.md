@@ -7,7 +7,8 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   `DOS_START_DONE` → `0xFFF1`), con la convención de D-22. Los privados no se
   exportan.
 - `trampolin.asm` (escrito a mano): `DOS_TRAMPOLINE`, que inicializa las DLL
-  y entra al EXE según D-37 y D-150, y `DOS_EXIT_STUB`, que llama a
+  (con EFLAGS = `0x202` antes de cada rutina, D-171) y entra al EXE según D-37
+  y D-150, y `DOS_EXIT_STUB`, que llama a
   `DosExit(EXIT_PROCESS, EAX)` si la entrada del EXE retorna. Guarda su estado
   en el objeto de datos de DOSCALLS, privado de cada proceso; nunca confía en
   el bloque de arranque.
