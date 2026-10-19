@@ -1,0 +1,4 @@
+# Comparison rules of ALLOCORD (scripts/s0-compare.py).
+# Absolute addresses depend on the arena; the differences with a1 and the
+# reuse flags are compared.
+excluir *.dir

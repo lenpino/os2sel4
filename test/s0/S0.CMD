@@ -47,6 +47,13 @@ call agregar 'C', 'CRLF',      'HELLO',    'HELLO.EXE',             'BIN'
 call agregar 'C', 'DLLENT',    'PROPIA',   'DLLENT.EXE PROPIA',     'AMBOS'
 call agregar 'C', 'TIBHILO',   'VIVO',     'TIBHILO.EXE VIVO',      'AMBOS'
 call agregar 'C', 'CODEPAGE',  'DBCS64',   'CODEPAGE.EXE DBCS64',   'AMBOS'
+/* Group D: one process per case of NX and for the read of GDT (D-160). */
+call agregar 'D', 'ALLOCORD',  '',         'ALLOCORD.EXE',          'AMBOS'
+call agregar 'D', 'NX',        'DATOS',    'NX.EXE DATOS',          'AMBOS'
+call agregar 'D', 'NX',        'PILA',     'NX.EXE PILA',           'AMBOS'
+call agregar 'D', 'NX',        'EXEC',     'NX.EXE EXEC',           'AMBOS'
+call agregar 'D', 'GDT',       '',         'GDT.EXE',               'AMBOS'
+call agregar 'D', 'GDT',       'LECTURA',  'GDT.EXE LECTURA',       'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E'
 corridas = 0

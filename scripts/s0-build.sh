@@ -155,6 +155,15 @@ exe_c SEEK.EXE seek.o
 cc "$S0/crlf/crlf.c"
 exe_c CRLF.EXE crlf.o
 
+# --- Group D ------------------------------------------------------------------
+
+cc "$S0/allocord/allocord.c"
+exe_c ALLOCORD.EXE allocord.o
+cc "$S0/nx/nx.c"
+exe_c NX.EXE nx.o xcpt.o
+cc "$S0/gdt/gdt.c"
+exe_c GDT.EXE gdt.o xcpt.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
