@@ -311,13 +311,14 @@ static void poner32(uint8_t *d, uint32_t v)
     d[3] = (uint8_t)(v >> 24);
 }
 
-/* [437, 437, 850]: code page of the process, first and second prepared. */
+/* [437, 437, 850]: code page of the process, first and second prepared. Only
+ * whole ULONG entries are written; pcCP receives the bytes written (D-167). */
 uint32_t os2sys_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t cps_cap, uint32_t *cps_len,
                          uint32_t *len)
 {
     static const uint32_t lista[3] = { 437, 437, 850 };
     uint8_t b[sizeof lista];
-    uint32_t i, n = cps_cap < sizeof b ? cps_cap : (uint32_t)sizeof b;
+    uint32_t i, n = (cps_cap < sizeof b ? cps_cap : (uint32_t)sizeof b) & ~3u;
 
     (void)caller;
     for (i = 0; i < 3; i++)
@@ -326,7 +327,7 @@ uint32_t os2sys_query_cp(const struct gen_caller *caller, uint8_t *cps, uint32_t
         cps[i] = b[i];
     *cps_len = n;
     *len = n;
-    /* A short buffer is filled up to its capacity. */
+    /* A short buffer receives the whole entries that fit (D-167). */
     return n < sizeof b ? ERROR_CPLIST_TOO_SMALL : 0;
 }
 
