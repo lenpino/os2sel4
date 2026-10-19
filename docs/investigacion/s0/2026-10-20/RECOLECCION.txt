@@ -1,0 +1,11 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-10-20
+recolectada=2026-10-19T23:40:22Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=EXEPACK-1.TXT lineas=15
+salida=EXEPACK-2.TXT lineas=15
+salida=EXEPACK.TXT lineas=15
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/exepk1.exe bytes=9520
+fixture=exepack/exepk2.exe bytes=8873
+nota=corrida en ArcaOS del 2026-10-19 (S0.CMD EXEPACK); 2026-10-19 ya tenía una recolección
