@@ -4,9 +4,11 @@
 #   DOSCALLS.DLL   generated stubs (public and private), trampoline and
 #                  DOS_EXIT_STUB (guest/doscalls/), base 0x1C000000
 #   NLS.DLL        local DosQueryDBCSEnv (guest/nls/), base 0x1D000000
-#   ENTRADA.EXE, INITFAIL.EXE, INITFAIL.DLL and NOEXIST.EXE: test guests of
-#                  the S6b image (test/s6b/)
+#   INITFAIL.EXE, INITFAIL.DLL and NOEXIST.EXE: test guests of the S6b image
+#                  (test/s6b/)
 #   out/tools/lxdump: lxdump with lib/lx, for the check
+#   out/s0/        the S0 probes (scripts/s0-build.sh); the S6b image takes
+#                  ENTRADA and DLLENT from there (Spec S6b, E7)
 # The link bases are not compatibility data: the registry of lib/os2exec
 # decides the real address (D-70, D-148). Requires out/gen/ (stubgen).
 # Usage: scripts/guest.sh
@@ -56,7 +58,7 @@ LNK
 wlink @"$OUT/nls.lnk"
 
 # Test guests of the S6b image.
-for f in entrada initfail initfdll noexist; do
+for f in initfail initfdll noexist; do
     wasm -q -fo="$OUT/$f.o" "$ROOT/test/s6b/$f.asm"
 done
 cat > "$OUT/initfdll.lnk" <<LNK
@@ -69,9 +71,6 @@ file $OUT/initfdll.o
 export IfFun.1
 LNK
 wlink @"$OUT/initfdll.lnk"
-printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
-    "$OUT/ENTRADA.EXE" "$OUT/entrada.o" > "$OUT/entrada.lnk"
-wlink @"$OUT/entrada.lnk"
 printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport IfFun INITFAIL.IfFun\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
     "$OUT/INITFAIL.EXE" "$OUT/initfail.o" > "$OUT/initfail.lnk"
 wlink @"$OUT/initfail.lnk"
@@ -83,3 +82,6 @@ wlink @"$OUT/noexist.lnk"
 # initialization and termination.
 python3 "$ROOT/tools/lxdump/d148.py" "$TOOLS/lxdump" "$OUT"/*.DLL
 echo "guest: DOSCALLS.DLL, NLS.DLL e invitados de prueba en out/guest/"
+
+# S0 probes: ENTRADA and DLLENT are compared cases of the S6b image (E7).
+"$ROOT/scripts/s0-build.sh"

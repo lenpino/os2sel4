@@ -57,4 +57,4 @@ clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)
 # Programs launched in series after task.ready (D-147).
-startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE"]
+startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE", "DLLENT.EXE"]

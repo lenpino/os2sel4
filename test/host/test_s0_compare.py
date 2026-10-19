@@ -115,6 +115,13 @@ class S0Compare(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("+S0 PRUEBA.reg esp=otra", out)
 
+    def test_exclusion_en_referencia(self):
+        """A rule added after the collection also drops the reference line."""
+        ref = self.archivo("PRUEBA-OUT.txt", "\n".join(NORMAL + ["S0 PRUEBA.tib ordinal=0x00000001",
+                                                                 "S0 PRUEBA.h2 tipo=0x00000001"]) + "\n")
+        rc, out, err = self.correr(ref, self.archivo("com1.log", SALIDA))
+        self.assertEqual(rc, 0, out + err)
+
     def test_orden(self):
         ref = self.archivo("PRUEBA.txt", "S0 PRUEBA.o i0=\"A\"\nS0 PRUEBA.o i1=\"B\"\n")
         rc, _, _ = self.correr(ref, self.archivo("s.txt", "S0 PRUEBA.o i1=\"B\"\nS0 PRUEBA.o i0=\"A\"\n"))

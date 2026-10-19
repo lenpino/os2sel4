@@ -4,8 +4,8 @@
 # Usage: scripts/test-s6b.sh B [--hasta N]
 #   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 60 s limit.
 #       There is no VT-x in A.
-#   --hasta N   checks only the cases 1 to N (3 or 6) of the startup list;
-#               for an image built with a shorter list (6 by default)
+#   --hasta N   checks only the cases 1 to N (3 or 7) of the startup list;
+#               for an image built with a shorter list (7 by default)
 #
 # Requires the image of scripts/build.sh B s6b. Exits with code 0 if COM2
 # (serial.log) has, in order, the four «S3 servidor … listo», and for every
@@ -16,17 +16,19 @@
 # of HELLO.EXE); if COM1 has one «Hola desde OS/2 sobre seL4» per round,
 # the entry state of ENTRADA.EXE follows D-37 and D-150 and INITFAIL.EXE
 # writes nothing; and if no line starts with «memoria: », «objetos: » nor
-# «consola: » (scripts/s6b_comprobar.py).
+# «consola: » (scripts/s6b_comprobar.py). With all the cases, the outputs of
+# the S0 probes ENTRADA (case 4) and DLLENT (case 7) must also match their
+# references of test/fixtures/s0/ (scripts/s0-compare.py; Spec S6b, E7).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 CONFIG=${1:-}
 [ "$CONFIG" = B ] || die "la prueba S6b solo existe en B (use: scripts/test-s6b.sh B)"
-HASTA=6
+HASTA=7
 if [ "${2:-}" = --hasta ]; then
     HASTA=${3:-}
-    case "$HASTA" in 3|6) ;; *) die "--hasta admite 3 o 6" ;; esac
+    case "$HASTA" in 3|7) ;; *) die "--hasta admite 3 o 7" ;; esac
 fi
 
 in_container && die "la configuración B corre en macOS"
@@ -42,7 +44,7 @@ COM1_LOG="$ROOT/out/B-s6b/com1.log"
 
 # lxdump of the guest modules (the binary is Linux: it runs in the container).
 container_run sh -c "out/tools/lxdump out/guest/DOSCALLS.DLL > out/B-s6b/doscalls.lxdump && \
-    out/tools/lxdump out/guest/ENTRADA.EXE > out/B-s6b/entrada.lxdump"
+    out/tools/lxdump out/s0/ENTRADA.EXE > out/B-s6b/entrada.lxdump"
 
 comprobar() {
     python3 "$ROOT/scripts/s6b_comprobar.py" "$LOG" "$COM1_LOG" "$HASTA" \
@@ -92,4 +94,10 @@ echo "== COM2 (serial.log)"
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
 echo "== COM1 (com1.log)"
 tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
+if [ "$rc" -eq 0 ] && [ "$HASTA" -ge 7 ]; then
+    echo "== S0 (referencias de ArcaOS)"
+    for sonda in ENTRADA DLLENT; do
+        python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/$sonda.txt" "$COM1_LOG" || rc=1
+    done
+fi
 exit $rc

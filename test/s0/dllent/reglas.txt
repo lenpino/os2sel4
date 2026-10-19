@@ -4,3 +4,10 @@
 direccion *.esp
 direccion *.p0
 direccion *.p4
+# The initialization order is not compared until the S0 variant explains
+# the absence of DLLENTB in ArcaOS (Spec S6b, E7).
+excluir orden.*
+# Temporary: os2sel4 initializes DLLENTB and ArcaOS does not. It depends on
+# the DLLENT variant of R5 of S0 and is removed when that variant is
+# processed.
+excluir DLLENTB.*

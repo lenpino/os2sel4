@@ -2,10 +2,15 @@
 """Checks the logs of the S6b image (Spec S6b, «Imagen S6b»; R8).
 
 Usage: s6b_comprobar.py SERIAL_LOG COM1_LOG HASTA DOSCALLS_LXDUMP ENTRADA_LXDUMP
-  HASTA: last case of the startup list (3 or 6).
-  *_LXDUMP: lxdump output of out/guest/DOSCALLS.DLL and ENTRADA.EXE, to
-  locate DOSCALLS (first DLL registered: first hole under 0x20000000) and the
-  stack of ENTRADA.EXE.
+  HASTA: last case of the startup list (3 or 7).
+  *_LXDUMP: lxdump output of out/guest/DOSCALLS.DLL and out/s0/ENTRADA.EXE,
+  to locate DOSCALLS (first DLL registered: first hole under 0x20000000) and
+  the stack of ENTRADA.EXE.
+
+Case 4 is the S0 probe ENTRADA and case 7 the S0 probe DLLENT (Spec S6b,
+E7): this script checks the D-37 frame with the raw values of the «S0
+ENTRADA.*» lines; test-s6b.sh compares both outputs with their references
+(scripts/s0-compare.py).
 
 Exits with 0 if COM2 (serial.log) and COM1 meet the table of cases and the
 leak checks, 1 if they are still incomplete and 2 on a failure (the reason
@@ -81,10 +86,11 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
             return False
     stats = []
     for caso in range(1, hasta + 1):
-        if caso <= 4:
-            nombre = "HELLO.EXE" if caso <= 3 else "ENTRADA.EXE"
+        if caso <= 4 or caso == 7:
+            # ENTRADA returns from its entry with EAX = 42: DosExit(EXIT_PROCESS, EAX) (D-37).
+            nombre, codigo = {4: ("ENTRADA.EXE", 42), 7: ("DLLENT.EXE", 0)}.get(caso, ("HELLO.EXE", 0))
             m = lec.buscar(rf"os2: exec {re.escape(nombre)} pid=(\d+) hmod=(\d+)")
-            if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=exit codigo=0"):
+            if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=exit codigo={codigo}"):
                 return False
             if caso == 4:
                 hmod_entrada = int(m.group(2))
@@ -121,47 +127,65 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
     if hola > min(hasta, 3):
         raise Falla(f"COM1: {hola} líneas «{HOLA}»")
     if hasta >= 4:
-        r1 = [l for l in com1 if l.startswith("ENTRADA eax=")]
-        r2 = [l for l in com1 if l.startswith("ENTRADA p0=")]
-        if not r1 or not r2:
+        v = {}
+        for l in com1:
+            m = re.match(r"S0 ENTRADA\.(\w+) (\w+)=(.*)$", l)
+            if m:
+                v[f"{m.group(1)}.{m.group(2)}"] = m.group(3)
+        if "linea.args" not in v:
             return False
-        revisar_entrada(r1[0], r2[0], dos_objetos, entrada, hmod_entrada)
+        revisar_entrada(v, dos_objetos, entrada, hmod_entrada)
+    if hasta >= 7:
+        # Every DLL entry routine of DLLENT enters with EFLAGS = 0x202 (D-171),
+        # also those that the comparison with ArcaOS excludes.
+        efl = [l for l in com1 if re.match(r"S0 DLLENT\.DLLENT[A-Z] efl=", l)]
+        if not any(l.startswith("S0 DLLENT.derivado ") for l in com1):
+            return False
+        if len(efl) != 3:
+            raise Falla(f"DLLENT: {len(efl)} líneas efl de DLL (se esperaban 3)")
+        for l in efl:
+            if not l.endswith("efl=0x00000202"):
+                raise Falla(f"DLLENT: {l}")
     if hasta >= 5 and any(l.startswith("INITFAIL") for l in com1):
         raise Falla("COM1: salida de INITFAIL.EXE")
     return True
 
 
-def revisar_entrada(l1, l2, dos_objetos, entrada, hmod):
+def revisar_entrada(v, dos_objetos, entrada, hmod):
     """Case 4: registers and EFLAGS of D-37 and D-150, and the D-37 frame.
 
+    v maps «<case>.<field>» of the «S0 ENTRADA.*» lines to the raw value.
     [ESP+4] must be the hmod that the server logs in «os2: exec»: the value is
     opaque (Spec S6b, implementation decision 6).
     """
-    v = dict(re.findall(r" (\w+)=(\S+)", l1 + " " + l2))
+    def n(k):
+        return int(v[k], 16)
+
     for r in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp"):
-        if int(v[r], 16) != 0:
-            raise Falla(f"ENTRADA: {r} = {v[r]}")
-    if int(v["efl"], 16) != 0x202:
-        raise Falla(f"ENTRADA: EFLAGS = {v['efl']} (se esperaba 00000202)")
-    if v["fs"] != "150B" or v["gs"] != "0000":
-        raise Falla(f"ENTRADA: fs = {v['fs']}, gs = {v['gs']}")
+        if n(f"reg.{r}") != 0:
+            raise Falla(f"ENTRADA: {r} = {v['reg.' + r]}")
+    if n("reg.efl") != 0x202:
+        raise Falla(f"ENTRADA: EFLAGS = {v['reg.efl']} (se esperaba 0x00000202)")
+    if n("reg.fs") != 0x150B or n("reg.gs") != 0:
+        raise Falla(f"ENTRADA: fs = {v['reg.fs']}, gs = {v['reg.gs']}")
     objetos, (esp_obj, esp_off) = entrada
     esp = objetos[esp_obj - 1][0] + esp_off - 20
-    if int(v["esp"], 16) != esp:
-        raise Falla(f"ENTRADA: esp = {v['esp']} (se esperaba {esp:08X})")
+    if n("reg.esp") != esp:
+        raise Falla(f"ENTRADA: esp = {v['reg.esp']} (se esperaba {esp:08X})")
     base, tam = doscalls(dos_objetos)
-    p0 = int(v["p0"], 16)
-    if not base <= p0 < base + tam:
-        raise Falla(f"ENTRADA: [ESP+0] = {v['p0']} fuera del código de DOSCALLS ({base:08X}+{tam:X})")
-    if int(v["p4"], 16) != hmod or int(v["p8"], 16) != 0:
-        raise Falla(f"ENTRADA: [ESP+4] = {v['p4']}, [ESP+8] = {v['p8']}")
-    # Empty environment, full path and argv0 = the startup name (D-38, D-169).
-    p12, p16 = int(v["p12"], 16), int(v["p16"], 16)
-    linea = l2.split(" linea=", 1)[1]
-    if not 0x10000 <= p12 < ARENA_TOPE or v["env"] != "0000" or p16 != p12 + 2 + len("C:\\ENTRADA.EXE") + 1:
-        raise Falla(f"ENTRADA: entorno = {v['p12']} ({v['env']}), línea = {v['p16']}")
-    if linea != "ENTRADA.EXE":
-        raise Falla(f"ENTRADA: línea de comandos «{linea}»")
+    if not base <= n("pila.p0") < base + tam:
+        raise Falla(f"ENTRADA: [ESP+0] = {v['pila.p0']} fuera del código de DOSCALLS ({base:08X}+{tam:X})")
+    if n("pila.p4") != hmod or n("pila.p8") != 0:
+        raise Falla(f"ENTRADA: [ESP+4] = {v['pila.p4']}, [ESP+8] = {v['pila.p8']}")
+    # Empty environment (\0\0), full path and argv0 = the startup name (D-38,
+    # D-169); the line follows the path.
+    p12 = n("pila.p12")
+    if (not 0x10000 <= p12 < ARENA_TOPE or v.get("entorno.contiguo") != "1"
+            or n("entorno.ruta_off") != 2 or n("entorno.linea_off") != 2 + len("C:\\ENTRADA.EXE") + 1
+            or n("pila.p16") != p12 + n("entorno.linea_off")):
+        raise Falla(f"ENTRADA: entorno = {v['pila.p12']}, línea = {v['pila.p16']}")
+    if v.get("entorno.ruta") != '"C:\\x5CENTRADA.EXE"' or v.get("linea.programa") != '"ENTRADA.EXE"':
+        raise Falla(f"ENTRADA: ruta {v.get('entorno.ruta')}, línea de comandos {v.get('linea.programa')}")
 
 
 def main(argv):

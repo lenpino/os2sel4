@@ -25,7 +25,9 @@ Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
 Patterns are fnmatch globs over «<case>.<field>». A line «[<VARIANT>]»
 makes the following rules apply only to that variant (the output file
 <PROBE>-<VARIANT>.TXT); «[*]» returns to every variant. The order of the
-lines is kept: it is part of the observation (initialization order).
+lines is kept: it is part of the observation (initialization order). The
+current exclusions also apply to the reference, which may have been
+collected with fewer rules (Spec S6b, E7: DLLENT without the order).
 """
 
 import argparse
@@ -142,6 +144,18 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
     return sonda, salida
 
 
+def filtrar_referencia(lineas, dir_reglas, sonda, variante):
+    """Reference lines without the fields that the current rules exclude."""
+    _, excluidos = leer_reglas(dir_reglas, sonda, variante)
+    salida = []
+    for l in lineas:
+        m = LINEA.match(l)
+        if m and any(fnmatch.fnmatchcase(f"{m.group(2)}.{m.group(3)}", p) for p in excluidos):
+            continue
+        salida.append(l)
+    return salida
+
+
 def leer_referencia(ruta):
     """Probe, variant and lines of a normalized reference."""
     ruta = Path(ruta)
@@ -170,6 +184,7 @@ def main(argv):
         if len(a.archivos) != 2:
             raise ErrorUso("uso: s0-compare.py <referencia> <salida>")
         sonda, variante, esperado = leer_referencia(a.archivos[0])
+        esperado = filtrar_referencia(esperado, a.reglas, sonda, variante)
         texto = Path(a.archivos[1]).read_text(encoding="latin-1")
         _, obtenido = normalizar(texto, variante, a.reglas, sonda)
     except (ErrorUso, OSError) as e:

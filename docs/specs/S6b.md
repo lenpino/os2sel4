@@ -414,8 +414,8 @@ de os2sel4 coinciden con las referencias salvo las exclusiones declaradas.
 
 ### Decisiones de implementación de la enmienda
 
-Propuestas por Claude Code al implementar la enmienda; pendientes de
-aceptación.
+Propuestas por Claude Code al implementar la enmienda; el usuario las aceptó
+el 19 de octubre de 2026.
 
 1. **Palabra de atributos por valor (E4).** La tabla `bits` del mapa no
    admite que un bit neutro dé varios bits OS/2 (`stubgen` rechaza el bit
@@ -424,6 +424,22 @@ aceptación.
    completa: las propiedades de la consola (caracteres y salida, `0x3`, D-60)
    dan `0x8083`, ninguna propiedad da 0 y cualquier otro valor rompe el
    contrato de `io.query` (`INTERNAL`, como `pType`).
+2. **Casos comparados (E7).** La sonda `ENTRADA.EXE` de S0 y el invitado del
+   caso 4 tenían el mismo nombre en el *bootfs*, y S0 ubica la comparación de
+   `ENTRADA` en el caso 4: la sonda reemplaza al invitado
+   (`test/s6b/entrada.asm` se borra) y `DLLENT.EXE` es el caso 7.
+   `scripts/guest.sh` compila las sondas con `s0-build.sh` y la imagen las
+   toma de `out/s0/`. `s6b_comprobar.py` conserva las comprobaciones de la
+   decisión 13 sobre los valores crudos de las líneas `S0 ENTRADA.*`; el
+   caso 4 termina con código 42 (retorno de la entrada con EAX = 42, D-37),
+   la línea es `ENTRADA.EXE` (D-169) y la ruta `C:\ENTRADA.EXE`. En el caso 7
+   exige `efl=0x00000202` en las tres rutinas de DLL (D-171), incluida
+   `DLLENTB`. `--hasta` admite 3 o 7. Con todos los casos, `test-s6b.sh`
+   compara `ENTRADA` y `DLLENT` con `s0-compare.py`, que aplica las
+   exclusiones vigentes también a la referencia (recolectada con menos
+   reglas). Las reglas de `DLLENT` excluyen `orden.*` y, temporalmente,
+   `DLLENTB.*` (indicado por el usuario el 19 de octubre de 2026), hasta que
+   se procese la variante de `DLLENT` de R5 de S0.
 
 ## Decisiones de implementación aceptadas
 
