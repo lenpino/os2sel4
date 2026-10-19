@@ -76,7 +76,7 @@ static uint32_t entrada_de(const struct os2exec *x, uint32_t mod)
     return base == 0 || eip.off > 0xFFFFFFFFu - base ? 0 : base + eip.off;
 }
 
-/* --- Thread block (D-40, D-41, D-151) ----------------------------------------------- */
+/* --- Thread block (D-40, D-41, D-151, D-165) ----------------------------------------------- */
 
 static enum os_status crear_tib(struct os2exec *x, struct os2exec_proc *p, uint32_t pila, uint32_t tope,
                                 struct os2exec_error *e)

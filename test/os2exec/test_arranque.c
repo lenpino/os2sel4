@@ -206,7 +206,7 @@ static void tib_y_entorno(void)
     static const char *const entorno[] = { "A=1", "PATH=C:\\", 0 };
     struct os2exec_config c = config;
     struct os2exec_proc *p = 0, *q = 0;
-    uint8_t esperado[0x40] = { 0 };
+    uint8_t esperado[OS2EXEC_TIB_BLOQUE] = { 0 };
     const uint8_t *m;
     uint32_t pid;
 
@@ -226,8 +226,10 @@ static void tib_y_entorno(void)
     memcpy(esperado + 0x18, &(uint32_t){ 1 }, 4);
     memcpy(esperado + 0x1C, &(uint32_t){ 0x0200 }, 4);
     memcpy(esperado + 0x20, &(uint32_t){ 20 }, 4);
-    m = falso_mem(pid, p->tib, 0x40);
-    CHECK(m != NULL && memcmp(m, esperado, 0x40) == 0);
+    /* Block of 0x30 bytes with the tail +0x28..+0x2F in zero (D-165). */
+    CHECK_EQ(OS2EXEC_TIB_BLOQUE, 0x30);
+    m = falso_mem(pid, p->tib, OS2EXEC_TIB_BLOQUE);
+    CHECK(m != NULL && memcmp(m, esperado, OS2EXEC_TIB_BLOQUE) == 0);
     CHECK(p->tib % 0x10000 == 0 && p->tib < x.global.piso);
 
     /* Empty environment: \0\0, path, argv0 and empty arguments (D-38, D-152). */

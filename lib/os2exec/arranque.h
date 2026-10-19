@@ -47,9 +47,9 @@ _Static_assert(offsetof(struct os2exec_arranque, init) == 0x20, "arranque.inc");
 _Static_assert(sizeof(struct os2exec_arr_init) == 8, "arranque.inc");
 _Static_assert(sizeof(struct os2exec_arranque) <= OS2EXEC_ARR_RESERVA, "bloque de arranque");
 
-/* --- Thread block (D-40, D-41, D-151) ------------------------------------------------ */
+/* --- Thread block (D-40, D-41, D-151, D-165) ------------------------------------------------ */
 
-#define OS2EXEC_TIB_BLOQUE 0x40u          /* blocks every 0x40 bytes; tail zeroed up to 0x30 */
+#define OS2EXEC_TIB_BLOQUE 0x30u          /* blocks every 0x30 bytes; tail +0x28..+0x2F zeroed (D-165) */
 #define OS2EXEC_TIB_RESERVA 0x10000u
 #define OS2EXEC_TIB2_OFF 0x18u
 #define OS2EXEC_TIB_VERSION 20u
@@ -75,6 +75,7 @@ struct os2exec_tib2 {
 
 _Static_assert(sizeof(struct os2exec_tib) == OS2EXEC_TIB2_OFF, "TIB de 0x18 bytes (D-40)");
 _Static_assert(sizeof(struct os2exec_tib2) == 0x10, "TIB2 de 0x10 bytes (D-40)");
+_Static_assert(OS2EXEC_TIB2_OFF + sizeof(struct os2exec_tib2) + 8 == OS2EXEC_TIB_BLOQUE, "cola de 8 bytes (D-165)");
 
 /* --- GDT of each thread, reserved by the facade (D-76, D-131) --------------------------- */
 
