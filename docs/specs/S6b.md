@@ -229,20 +229,21 @@ compara sus desplazamientos.
 | `os2sys.query_sysinfo` | Índices 1 a 26 con la tabla de abajo; 87 con un rango inválido; 111 si el búfer no alcanza |
 
 Tabla de `DosQuerySysInfo` (*Control Program API*, pp. 110–112; valores
-marcados «S0» son provisionales):
+marcados «S0» son provisionales; «observado», iguales a ArcaOS 5.0.8;
+«propio de os2sel4», desviación registrada de ArcaOS, D-170):
 
 | Índice | Valor | Índice | Valor |
 | --- | --- | --- | --- |
-| 1 `MAX_PATH_LENGTH` | 260 (S0) | 14 `MS_COUNT` | 0, provisional hasta el servicio de tiempo; S0 |
-| 2 `MAX_TEXT_SESSIONS` | 16 (S0) | 15, 16 `TIME_LOW/HIGH` | 0 (sin reloj civil; S0) |
-| 3 `MAX_PM_SESSIONS` | 0 | 17 `TOTPHYSMEM` | memoria del *pool* de memoria |
-| 4 `MAX_VDM_SESSIONS` | 0 | 18 `TOTRESMEM` | 0 |
-| 5 `BOOT_DRIVE` | 3 (C:) | 19 `TOTAVAILMEM` | libre del *pool* |
-| 6 `DYN_PRI_VARIATION` | 1 (S0) | 20 `MAXPRMEM` | hueco de la arena privada del llamador |
-| 7 `MAX_WAIT` | 3 (S0) | 21 `MAXSHMEM` | hueco de la arena compartida |
-| 8, 9 `MIN/MAX_SLICE` | 32, 248 (S0) | 22 `TIMER_INTERVAL` | 310 (S0) |
-| 10 `PAGE_SIZE` | 4096 | 23 `MAX_COMP_LENGTH` | 255 (S0) |
-| 11, 12 `VERSION_MAJOR/MINOR` | 20, 40 (S0) | 24 `FOREGROUND_FS_SESSION` | 1 (S0) |
+| 1 `MAX_PATH_LENGTH` | 260 (observado) | 14 `MS_COUNT` | 0, provisional hasta el servicio de tiempo; S0 |
+| 2 `MAX_TEXT_SESSIONS` | 16 (observado) | 15, 16 `TIME_LOW/HIGH` | 0 (sin reloj civil; S0) |
+| 3 `MAX_PM_SESSIONS` | 0 (propio de os2sel4) | 17 `TOTPHYSMEM` | memoria del *pool* de memoria |
+| 4 `MAX_VDM_SESSIONS` | 0 (propio de os2sel4) | 18 `TOTRESMEM` | 0 |
+| 5 `BOOT_DRIVE` | 3 (C:; observado) | 19 `TOTAVAILMEM` | libre del *pool* |
+| 6 `DYN_PRI_VARIATION` | 1 (observado) | 20 `MAXPRMEM` | hueco de la arena privada del llamador |
+| 7 `MAX_WAIT` | 1 (observado) | 21 `MAXSHMEM` | hueco de la arena compartida |
+| 8, 9 `MIN/MAX_SLICE` | 32, 32 (observado) | 22 `TIMER_INTERVAL` | 310 (observado) |
+| 10 `PAGE_SIZE` | 4096 | 23 `MAX_COMP_LENGTH` | 255 (observado) |
+| 11, 12 `VERSION_MAJOR/MINOR` | 20, 40 (S0) | 24 `FOREGROUND_FS_SESSION` | 1 (propio de os2sel4) |
 | 13 (sin documentar) | 0 (S0) | 25 `FOREGROUND_PROCESS` | PID del llamador |
 | | | 26 `NUMPROCESSORS` | 1 |
 

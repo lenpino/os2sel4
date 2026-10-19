@@ -336,21 +336,22 @@ static uint32_t a32(uint64_t v)
     return v > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)v;
 }
 
-/* Value of index i (Control Program API, pp. 110-112; table of Spec S6b). */
+/* Value of index i (Control Program API, pp. 110-112; table of Spec S6b; observed
+ * values and os2sel4-specific deviations, D-170 and docs/fuentes.md). */
 static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uint64_t usados)
 {
     uint32_t techo = ARENA_BASE, k;
 
     switch (i) {
-    case 1: return 260;    /* MAX_PATH_LENGTH (S0) */
-    case 2: return 16;     /* MAX_TEXT_SESSIONS (S0) */
-    case 3: return 0;      /* MAX_PM_SESSIONS */
-    case 4: return 0;      /* MAX_VDM_SESSIONS */
-    case 5: return 3;      /* BOOT_DRIVE: C: */
-    case 6: return 1;      /* DYN_PRI_VARIATION (S0) */
-    case 7: return 3;      /* MAX_WAIT (S0) */
-    case 8: return 32;     /* MIN_SLICE (S0) */
-    case 9: return 248;    /* MAX_SLICE (S0) */
+    case 1: return 260;    /* MAX_PATH_LENGTH (observed) */
+    case 2: return 16;     /* MAX_TEXT_SESSIONS (observed) */
+    case 3: return 0;      /* MAX_PM_SESSIONS (os2sel4-specific: no PM) */
+    case 4: return 0;      /* MAX_VDM_SESSIONS (os2sel4-specific: no VDM) */
+    case 5: return 3;      /* BOOT_DRIVE: C: (observed) */
+    case 6: return 1;      /* DYN_PRI_VARIATION (observed) */
+    case 7: return 1;      /* MAX_WAIT (observed) */
+    case 8: return 32;     /* MIN_SLICE (observed) */
+    case 9: return 32;     /* MAX_SLICE (observed) */
     case 10: return 4096;  /* PAGE_SIZE */
     case 11: return 20;    /* VERSION_MAJOR (S0) */
     case 12: return 40;    /* VERSION_MINOR (S0) */
@@ -368,9 +369,9 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
                 techo = arena_techo(&x.procs[k].arena);
         }
         return x.global.piso > techo ? x.global.piso - techo : 0;
-    case 22: return 310;   /* TIMER_INTERVAL (S0) */
-    case 23: return 255;   /* MAX_COMP_LENGTH (S0) */
-    case 24: return 1;     /* FOREGROUND_FS_SESSION (S0) */
+    case 22: return 310;   /* TIMER_INTERVAL (observed) */
+    case 23: return 255;   /* MAX_COMP_LENGTH (observed) */
+    case 24: return 1;     /* FOREGROUND_FS_SESSION (os2sel4-specific) */
     case 25: return p != 0 ? pid_de(p) : 0;           /* FOREGROUND_PROCESS: the caller */
     case 26: return 1;     /* NUMPROCESSORS */
     default: return 0;
