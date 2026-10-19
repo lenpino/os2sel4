@@ -155,11 +155,12 @@ def revisar_entrada(l1, l2, dos_objetos, entrada, hmod):
         raise Falla(f"ENTRADA: [ESP+0] = {v['p0']} fuera del código de DOSCALLS ({base:08X}+{tam:X})")
     if int(v["p4"], 16) != hmod or int(v["p8"], 16) != 0:
         raise Falla(f"ENTRADA: [ESP+4] = {v['p4']}, [ESP+8] = {v['p8']}")
+    # Empty environment, full path and argv0 = the startup name (D-38, D-169).
     p12, p16 = int(v["p12"], 16), int(v["p16"], 16)
     linea = l2.split(" linea=", 1)[1]
-    if not 0x10000 <= p12 < ARENA_TOPE or v["env"] != "0000" or p16 != p12 + 2 + len(linea) + 1:
+    if not 0x10000 <= p12 < ARENA_TOPE or v["env"] != "0000" or p16 != p12 + 2 + len("C:\\ENTRADA.EXE") + 1:
         raise Falla(f"ENTRADA: entorno = {v['p12']} ({v['env']}), línea = {v['p16']}")
-    if linea != "C:\\ENTRADA.EXE":
+    if linea != "ENTRADA.EXE":
         raise Falla(f"ENTRADA: línea de comandos «{linea}»")
 
 

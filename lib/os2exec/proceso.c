@@ -126,15 +126,16 @@ static uint32_t largo(const char *s)
 }
 
 /*
- * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the path C:\<NAME> as argv0
- * and no arguments. Leaves in *linea the offset of argv0.
+ * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the full path C:\<NAME>,
+ * argv0 = the name of the startup entry as invoked (D-169) and no arguments.
+ * Leaves in *linea the offset of argv0.
  */
 static int armar_entorno(uint8_t *b, uint32_t cap, const char *const *entorno, const struct os2exec_modulo *exe,
-                         uint32_t *len, uint32_t *linea)
+                         const char *argv0, size_t argv0_len, uint32_t *len, uint32_t *linea)
 {
     static const char unidad[] = OS2EXEC_UNIDAD;
     static const char ceros[3] = { 0, 0, 0 };
-    uint32_t i, k;
+    uint32_t i;
 
     *len = 0;
     for (i = 0; entorno != 0 && entorno[i] != 0; i++) {
@@ -143,24 +144,23 @@ static int armar_entorno(uint8_t *b, uint32_t cap, const char *const *entorno, c
     }
     if (!poner(b, cap, len, ceros, i == 0 ? 2 : 1))
         return 0;
-    for (k = 0; k < 2; k++) {
-        if (k == 1)
-            *linea = *len;
-        if (!poner(b, cap, len, unidad, sizeof unidad - 1) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
-            !poner(b, cap, len, ceros, 1))
-            return 0;
-    }
+    if (!poner(b, cap, len, unidad, sizeof unidad - 1) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
+        !poner(b, cap, len, ceros, 1))
+        return 0;
+    *linea = *len;
+    if (argv0_len > cap || !poner(b, cap, len, argv0, (uint32_t)argv0_len) || !poner(b, cap, len, ceros, 1))
+        return 0;
     return poner(b, cap, len, ceros, 2);
 }
 
 static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, const char *const *entorno,
-                                    uint32_t *linea, struct os2exec_error *e)
+                                    const char *argv0, size_t argv0_len, uint32_t *linea, struct os2exec_error *e)
 {
     uint8_t b[2048];
     uint32_t len, off = 0;
     enum os_status st;
 
-    if (!armar_entorno(b, sizeof b, entorno, &x->mod[p->inst[0].mod], &len, &off))
+    if (!armar_entorno(b, sizeof b, entorno, &x->mod[p->inst[0].mod], argv0, argv0_len, &len, &off))
         return fallar(e, OS_INVALID_ARGUMENT, "entorno", 0);
     if ((st = objeto(p, len, &p->entorno, e, "bloque de entorno")) != OS_OK)
         return st;
@@ -315,9 +315,10 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
     return OS_OK;
 }
 
-/* Startup blocks of the loaded program (D-150 to D-152). */
+/* Startup blocks of the loaded program (D-150 to D-152, D-169); ruta is the
+ * name as invoked. */
 static enum os_status preparar_arranque(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
-                                        struct os2exec_error *e)
+                                        const char *ruta, size_t len, struct os2exec_error *e)
 {
     uint32_t base, tope, esp, linea = 0;
     enum os_status st;
@@ -328,7 +329,7 @@ static enum os_status preparar_arranque(struct os2exec *x, struct os2exec_proc *
         return st;
     if ((st = crear_tib(x, p, base, tope, e)) != OS_OK)
         return st;
-    if ((st = crear_entorno(x, p, cfg->entorno, &linea, e)) != OS_OK)
+    if ((st = crear_entorno(x, p, cfg->entorno, ruta, len, &linea, e)) != OS_OK)
         return st;
     if ((st = crear_bloque(x, p, esp, linea, e)) != OS_OK)
         return st;
@@ -382,7 +383,7 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
         return st;
     st = os2exec_cargar(x, p, ruta, len, e);
     if (st == OS_OK)
-        st = preparar_arranque(x, p, cfg, e);
+        st = preparar_arranque(x, p, cfg, ruta, len, e);
     if (st == OS_OK)
         st = os2exec_iniciar_hilo(x, p, cfg, e);
     if (st != OS_OK) {

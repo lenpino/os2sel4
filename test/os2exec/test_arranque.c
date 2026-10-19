@@ -232,21 +232,24 @@ static void tib_y_entorno(void)
     CHECK(m != NULL && memcmp(m, esperado, OS2EXEC_TIB_BLOQUE) == 0);
     CHECK(p->tib % 0x10000 == 0 && p->tib < x.global.piso);
 
-    /* Empty environment: \0\0, path, argv0 and empty arguments (D-38, D-152). */
+    /* Empty environment: \0\0, full path, argv0 = name as invoked and empty
+     * arguments (D-38, D-152, D-169). */
     {
-        static const char e[] = "\0\0C:\\HELLO.EXE\0C:\\HELLO.EXE\0\0";
+        static const char e[] = "\0\0C:\\HELLO.EXE\0HELLO.EXE\0\0";
         m = falso_mem(pid, p->entorno, sizeof e);
         CHECK(m != NULL && memcmp(m, e, sizeof e) == 0);
         CHECK_EQ(leer32(pid, p->bloque + 0x1C), p->entorno + 15);
     }
 
-    /* With startup_env; the tib_ordinal of the second process is new. */
+    /* With startup_env and the name in lower case: the path is canonical and
+     * argv0 keeps the case of the invocation; the tib_ordinal of the second
+     * process is new. */
     c.entorno = entorno;
-    CHECK_EQ(crear("HELLO.EXE", &c, &q), OS_OK);
+    CHECK_EQ(crear("hello.exe", &c, &q), OS_OK);
     if (q == 0)
         return;
     {
-        static const char e[] = "A=1\0PATH=C:\\\0\0C:\\HELLO.EXE\0C:\\HELLO.EXE\0\0";
+        static const char e[] = "A=1\0PATH=C:\\\0\0C:\\HELLO.EXE\0hello.exe\0\0";
         uint32_t qp = (uint32_t)os_procid_v(q->proc);
 
         m = falso_mem(qp, q->entorno, sizeof e);

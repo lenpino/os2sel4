@@ -2,7 +2,7 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 
 - `os2exec.h`: interfaz. Los servicios del núcleo (`vmctl` y el *bootfs*) llegan en `struct os2exec_ops`, que en el host es falsa (como D-52).
 - `arranque.h`: bloque de arranque privado entre `os2exec` y el trampolín de DOSCALLS (D-150; sus desplazamientos se repiten en `guest/doscalls/arranque.inc` y una prueba los compara), bloque por hilo (TIB y TIB2 en `0x30` bytes con la cola en cero, D-40, D-41, D-151, D-165), GDT por hilo (D-131) y unidad de la ruta (D-152).
-- `proceso.c` (R4): secuencia de creación (S8, «Secuencias de la personalidad»), bloque TIB, bloque de D-38, bloque de arranque, `thread_start`, `start_fail`, `start_done` y terminación (D-133).
+- `proceso.c` (R4): secuencia de creación (S8, «Secuencias de la personalidad»), bloque TIB, bloque de D-38 (ruta completa y `argv0` = nombre invocado, D-169), bloque de arranque, `thread_start`, `start_fail`, `start_done` y terminación (D-133).
 - `servicios.c` y `servicios.h` (R7): `os2exec_ops_sel4`, los servicios de `struct os2exec_ops` sobre seL4 (clientes generados de `task`, `vmctl` y `objects`, ventana de carga de D-82 y *bootfs* con el lector CPIO de la root task). Los usan el servidor OS/2 y `s4test`; no entran en las pruebas del host.
 - `registro.c` (R3): registro global de módulos (D-148, D-157), instancias por proceso, búsqueda en la raíz del *bootfs* sin distinguir mayúsculas (D-149), resolución de importaciones por ordinal, por nombre y constantes absolutas (D-42, con `gen_constants`), rechazos de D-148 y D-150, reservas, páginas y fixups sobre `lib/lx`.
 
