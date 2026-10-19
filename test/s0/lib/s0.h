@@ -150,8 +150,9 @@ void __syscall s0_xcpt_caso(const char *caso);
 /* Handler for an EXCEPTIONREGISTRATIONRECORD on the stack of the probe: it
  * writes «<case> xcpt=», «dir=» (ExceptionAddress) and, when present,
  * «info0=» and «info1=», and ends the process with
- * DosExit(EXIT_PROCESS, S0_XCPT_SALIDA). It never passes the exception on
- * (S0, implementation decision 9); an unwind call returns at once. */
+ * DosExit(EXIT_PROCESS, S0_XCPT_SALIDA). It never passes the first
+ * exception on (S0, implementation decision 9); every later call (unwind,
+ * or the exception that its own DosExit raises) returns at once. */
 ULONG __syscall s0_xcpt_manejador(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx,
                                   void *disp);
 
