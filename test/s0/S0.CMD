@@ -17,7 +17,12 @@ call directory dir
 /* Redirection: AMBOS = handles 1 and 2 to the file; SOLO1 = handle 1 to the
    file and 2 to the console; SOLO2 = handle 2 to the file and 1 to the
    console; BIN = handle 1 to OUT\<name>.BIN, unchanged, and the «fin» line
-   alone in OUT\<name>.TXT (CRLF-HELLO, S0 implementation decision 11). */
+   alone in OUT\<name>.TXT (CRLF-HELLO, S0 implementation decision 11);
+   COPIA = no program: copies \OS2\DLL\*.DLL and \OS2\*.DLL of the boot
+   drive to DLLSCAN\ for scripts/s0-dllscan.py on the Mac (D-162; they are
+   never versioned). A program that does not exist (EXEPK1.EXE and
+   EXEPK2.EXE until they are made, README of EXEPACK) leaves the line
+   «S0 <PROBE>.ausente programa="<name>"». */
 n = 0
 /*            group probe  variant  program and arguments  redirection */
 call agregar 'A', 'ENTRADA',   '',       'ENTRADA.EXE',        'AMBOS'
@@ -54,6 +59,11 @@ call agregar 'D', 'NX',        'PILA',     'NX.EXE PILA',           'AMBOS'
 call agregar 'D', 'NX',        'EXEC',     'NX.EXE EXEC',           'AMBOS'
 call agregar 'D', 'GDT',       '',         'GDT.EXE',               'AMBOS'
 call agregar 'D', 'GDT',       'LECTURA',  'GDT.EXE LECTURA',       'AMBOS'
+/* Group E. */
+call agregar 'E', 'EXEPACK',   '',         'EXEPACK.EXE',           'AMBOS'
+call agregar 'E', 'EXEPACK',   '1',        'EXEPK1.EXE',            'AMBOS'
+call agregar 'E', 'EXEPACK',   '2',        'EXEPK2.EXE',            'AMBOS'
+call agregar 'E', 'DLLSCAN',   '',         '',                      'COPIA'
 
 if pedidos = '' then pedidos = 'A B C D E'
 corridas = 0
@@ -77,6 +87,18 @@ correr:
     if t.k.variante \= '' then
         nombre = nombre || '-' || t.k.variante
     archivo = 'OUT\' || nombre || '.TXT'
+    say 'S0:' nombre
+    if t.k.redir = 'COPIA' then do
+        call copiar_dll archivo, t.k.sonda
+        return
+    end
+    programa = word(t.k.comando, 1)
+    if stream(programa, 'C', 'QUERY EXISTS') = '' then do
+        'IF EXIST' archivo 'DEL' archivo
+        call lineout archivo, 'S0' t.k.sonda || '.ausente programa="' || programa || '"'
+        call lineout archivo
+        return
+    end
     select
         when t.k.redir = 'AMBOS' then r = '>' || archivo '2>&1'
         when t.k.redir = 'SOLO1' then r = '>' || archivo
@@ -86,9 +108,22 @@ correr:
             'IF EXIST' archivo 'DEL' archivo
         end
     end
-    say 'S0:' nombre
     t.k.comando r
     codigo = rc
     call lineout archivo, 'S0' t.k.sonda || '.fin errorlevel=' || codigo
+    call lineout archivo
+    return
+
+copiar_dll:
+    parse arg archivo, sonda
+    unidad = filespec('D', value('COMSPEC', , 'OS2ENVIRONMENT'))
+    'IF NOT EXIST DLLSCAN\NUL MD DLLSCAN'
+    'COPY' unidad || '\OS2\DLL\*.DLL DLLSCAN >NUL 2>&1'
+    c1 = rc
+    'COPY' unidad || '\OS2\*.DLL DLLSCAN >NUL 2>&1'
+    c2 = rc
+    'IF EXIST' archivo 'DEL' archivo
+    call lineout archivo, 'S0' sonda || '.copia unidad="' || unidad || '" rc_dll=' || c1 || ' rc_os2=' || c2
+    call lineout archivo, 'S0' sonda || '.fin errorlevel=' || max(c1, c2)
     call lineout archivo
     return

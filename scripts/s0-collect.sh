@@ -8,7 +8,11 @@
 # writes the normalized reference test/fixtures/s0/<PROBE>[-<VARIANT>].txt
 # with scripts/s0-compare.py. Raw outputs (*.BIN, such as CRLF-HELLO.BIN)
 # are copied too, with their bytes in hexadecimal in <name>.BIN.hex (S0,
-# implementation decision 11). It refuses to overwrite an existing date.
+# implementation decision 11). Group E: if $S0_SHARED/S0/DLLSCAN/ exists, its
+# aggregated summary (scripts/s0-dllscan.py) goes to DLLSCAN-RESUMEN.txt;
+# the DLLs themselves are never copied (D-162). If EXEPK1.EXE or EXEPK2.EXE
+# exist, they and EXEPACK.EXE go to test/fixtures/s0/exepack/ (D-44). It
+# refuses to overwrite an existing date.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -48,6 +52,23 @@ done
         echo "cruda=$(basename "$f") bytes=$(wc -c < "$f" | tr -d ' ') hex=$(basename "$f").hex"
     done
 } > "$DESTINO/RECOLECCION.txt"
+
+if [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
+    python3 "$ROOT/scripts/s0-dllscan.py" "$S0_SHARED/S0/DLLSCAN" > "$DESTINO/DLLSCAN-RESUMEN.txt"
+    echo "resumen=DLLSCAN-RESUMEN.txt" >> "$DESTINO/RECOLECCION.txt"
+    echo "s0-collect: resumen de DLLSCAN en docs/investigacion/s0/$FECHA/DLLSCAN-RESUMEN.txt"
+fi
+shopt -s nocaseglob
+exepack=("$S0_SHARED/S0"/EXEPK[12].EXE)
+shopt -u nocaseglob
+if [ ${#exepack[@]} -gt 0 ]; then
+    mkdir -p "$FIXTURES/exepack"
+    for f in "$S0_SHARED/S0/EXEPACK.EXE" "${exepack[@]}"; do
+        cp "$f" "$FIXTURES/exepack/$(basename "$f" | tr '[:lower:]' '[:upper:]')"
+        echo "fixture=exepack/$(basename "$f") bytes=$(wc -c < "$f" | tr -d ' ')" >> "$DESTINO/RECOLECCION.txt"
+    done
+    echo "s0-collect: fixtures de EXEPACK en test/fixtures/s0/exepack/"
+fi
 
 refs=0
 for f in "${salidas[@]}"; do

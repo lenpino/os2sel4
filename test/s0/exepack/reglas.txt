@@ -1,0 +1,2 @@
+# Comparison rules of EXEPACK (scripts/s0-compare.py): every line is
+# compared; the three variants must write the same.

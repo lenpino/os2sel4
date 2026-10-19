@@ -164,6 +164,14 @@ exe_c NX.EXE nx.o xcpt.o
 cc "$S0/gdt/gdt.c"
 exe_c GDT.EXE gdt.o xcpt.o
 
+# --- Group E ------------------------------------------------------------------
+
+# EXEPACK: uncompressed; EXEPK1.EXE and EXEPK2.EXE are made on ArcaOS.
+python3 "$S0/exepack/datos.py" "$OBJ/datos.asm"
+as "$OBJ/datos.asm"
+cc "$S0/exepack/exepack.c"
+exe_c EXEPACK.EXE exepack.o datos.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
