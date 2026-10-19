@@ -18,12 +18,14 @@ op = "io.query"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 95–96; «Nombres de las 11 importaciones»"
 # Neutral class (1 file, 2 device, 3 pipe) to the OS/2 low byte; any other
-# value breaks the io.query contract (decision 18). pAttr = 0 until there is a
-# source for the attribute word (S6b or S0): empty bit table.
+# value breaks the io.query contract (decision 18). pAttr: the properties of
+# the console (characters and output, D-60) give the whole attribute word
+# observed in ArcaOS, 0x8083 (D-168); no properties give 0. The meaning of
+# each bit has no source, so the table maps whole values, not bits.
 params = [
   { name = "hFile", type = "u32", to = "h" },
   { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "INTERNAL", source = "fuentes.md, «DosQueryHType»: Control Program API, p. 96" } },
-  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", bits = { tabla = [], source = "provisional: sin fuente de la palabra de atributos (fuentes.md, «DosQueryHType»); se completa en S6b o S0" } },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 3]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168)" } },
 ]
 
 [[export]]

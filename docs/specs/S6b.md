@@ -411,6 +411,19 @@ Criterios: `test-host.sh`, `test-s6b.sh B` (con los casos comparados) y
 `test-s4.sh B` terminan con 0; las líneas `S0 ENTRADA.*` y `S0 DLLENT.*`
 de os2sel4 coinciden con las referencias salvo las exclusiones declaradas.
 
+### Decisiones de implementación de la enmienda
+
+Propuestas por Claude Code al implementar la enmienda; pendientes de
+aceptación.
+
+1. **Palabra de atributos por valor (E4).** La tabla `bits` del mapa no
+   admite que un bit neutro dé varios bits OS/2 (`stubgen` rechaza el bit
+   repetido), y el significado de cada bit de `0x8083` no tiene fuente. Por
+   eso `pAttr` de `DosQueryHType` usa una tabla `values` sobre la palabra
+   completa: las propiedades de la consola (caracteres y salida, `0x3`, D-60)
+   dan `0x8083`, ninguna propiedad da 0 y cualquier otro valor rompe el
+   contrato de `io.query` (`INTERNAL`, como `pType`).
+
 ## Decisiones de implementación aceptadas
 
 Tomadas por Claude Code al implementar y aceptadas el 18 de octubre de 2026.

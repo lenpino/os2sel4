@@ -198,11 +198,13 @@ class Contenido(unittest.TestCase):
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
 
     def test_traducciones_declarativas(self):
-        # DosQueryHType: class -> low byte; pAttr = 0 (empty bit table).
+        # DosQueryHType: class -> low byte; pAttr: console properties -> 0x8083 (D-168).
         p = {x.nombre: x for x in self.dos[224].params}
         self.assertEqual(p["pType"].values.pares, [(0, 1), (1, 2), (2, 3)])
         self.assertEqual(p["pType"].values.otro, "INTERNAL")
-        self.assertEqual(p["pAttr"].bits.pares, [])
+        self.assertIsNone(p["pAttr"].bits)
+        self.assertEqual(p["pAttr"].values.pares, [(0, 0), (0x8083, 3)])
+        self.assertEqual(p["pAttr"].values.otro, "INTERNAL")
         # DosResetBuffer(0xFFFF) -> os2proc.flush_all.
         (esp,) = self.dos[254].especiales
         self.assertEqual((esp.param, esp.valor, esp.op.nombre_completo), ("hFile", 0xFFFF, "os2proc.flush_all"))

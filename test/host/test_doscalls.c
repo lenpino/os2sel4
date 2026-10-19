@@ -169,7 +169,9 @@ static void dos_set_file_ptr(void)
     CHECK_EQ(fg_leer32(SALIDA), 77);
 }
 
-/* Case 13: DosQueryHType: class 2 -> 1; pulFlagWord = 0. */
+/* Case 13: DosQueryHType: class 2 -> 1; the console properties (characters and
+ * output) give pulFlagWord = 0x8083 (D-168), none give 0, and any other value
+ * breaks the io.query contract. */
 static void dos_query_htype(void)
 {
     preparar();
@@ -178,11 +180,15 @@ static void dos_query_htype(void)
     CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0);
     CHECK_EQ(ft_registros[0].msg.label, 0x0904);
     CHECK_EQ(fg_leer32(SALIDA) & 0xFF, 1);
-    CHECK_EQ(fg_leer32(SALIDA + 4), 0);
+    CHECK_EQ(fg_leer32(SALIDA + 4), 0x8083);
     preparar();
     RESPUESTA(OS_OK, 1, 0);
     CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0);
     CHECK_EQ(fg_leer32(SALIDA), 0);
+    CHECK_EQ(fg_leer32(SALIDA + 4), 0);
+    preparar();
+    RESPUESTA(OS_OK, 2, 0x7);
+    CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0xBEEFu);
     preparar();
     RESPUESTA(OS_OK, 4, 0);
     CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0xBEEFu);
