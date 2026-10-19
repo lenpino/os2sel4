@@ -1,0 +1,2 @@
+S0 DLLSCAN.copia unidad="C:" rc_dll=0 rc_os2=2
+S0 DLLSCAN.fin errorlevel=2

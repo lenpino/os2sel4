@@ -1,0 +1,27 @@
+# Referencia normalizada de S0 (scripts/s0-collect.sh): ALLOCORD
+# Origen: docs/investigacion/s0/2026-10-19/ALLOCORD.TXT
+# S0 ALLOCORD.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 ALLOCORD.a1 apiret=0
+S0 ALLOCORD.a1 menos_a1=0x00000000
+S0 ALLOCORD.a2 apiret=0
+S0 ALLOCORD.a2 menos_a1=0x00010000
+S0 ALLOCORD.a3 apiret=0
+S0 ALLOCORD.a3 menos_a1=0x00020000
+S0 ALLOCORD.a4 apiret=0
+S0 ALLOCORD.a4 menos_a1=0x00040000
+S0 ALLOCORD.a2 libera=0
+S0 ALLOCORD.a5 apiret=0
+S0 ALLOCORD.a5 menos_a1=0x00010000
+S0 ALLOCORD.derivado reusa_a2_en_a5=1
+S0 ALLOCORD.a3 libera=0
+S0 ALLOCORD.a6 apiret=0
+S0 ALLOCORD.a6 menos_a1=0x00020000
+S0 ALLOCORD.derivado reusa_a3_en_a6=1
+S0 ALLOCORD.a7 apiret=0
+S0 ALLOCORD.a7 menos_a1=0x00050000
+S0 ALLOCORD.derivado reusa_a3_en_a7=0
+S0 ALLOCORD.a1 libera=0
+S0 ALLOCORD.a4 libera=0
+S0 ALLOCORD.a5 libera=0
+S0 ALLOCORD.a6 libera=0
+S0 ALLOCORD.a7 libera=0

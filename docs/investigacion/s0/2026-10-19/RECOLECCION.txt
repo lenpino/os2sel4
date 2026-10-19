@@ -1,0 +1,30 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-10-19
+recolectada=2026-10-19T23:26:31Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=ALLOCORD.TXT lineas=33
+salida=CODEPAGE-DBCS64.TXT lineas=12
+salida=CRLF-HELLO.TXT lineas=1
+salida=CRLF.TXT lineas=10
+salida=DLLENT-PROPIA.TXT lineas=102
+salida=DLLSCAN.TXT lineas=2
+salida=EXEPACK-1.TXT lineas=1
+salida=EXEPACK-2.TXT lineas=1
+salida=EXEPACK.TXT lineas=15
+salida=GDT-LECTURA.TXT lineas=9
+salida=GDT.TXT lineas=4
+salida=NX-DATOS.TXT lineas=6
+salida=NX-EXEC.TXT lineas=6
+salida=NX-PILA.TXT lineas=5
+salida=PUNTEROS-S1000.TXT lineas=7
+salida=PUNTEROS-SALTO.TXT lineas=7
+salida=PUNTEROS-SNULO.TXT lineas=7
+salida=PUNTEROS-W1000.TXT lineas=8
+salida=PUNTEROS-WALTO.TXT lineas=8
+salida=PUNTEROS-WNULO0.TXT lineas=8
+salida=PUNTEROS-WNULO5.TXT lineas=8
+salida=PUNTEROS-WPCBNULO.TXT lineas=8
+salida=SEEK.TXT lineas=32
+salida=TIBHILO-VIVO.TXT lineas=31
+cruda=CRLF-HELLO.BIN bytes=28 hex=CRLF-HELLO.BIN.hex
+resumen=DLLSCAN-RESUMEN.txt
