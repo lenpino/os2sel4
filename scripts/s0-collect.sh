@@ -53,6 +53,9 @@ done
     done
 } > "$DESTINO/RECOLECCION.txt"
 
+if [ -e "$S0_SHARED/S0/DLLSCAN" ] && [ ! -d "$S0_SHARED/S0/DLLSCAN" ]; then
+    die "$S0_SHARED/S0/DLLSCAN no es una carpeta (corra de nuevo S0.CMD E con el S0.CMD actual)"
+fi
 if [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
     python3 "$ROOT/scripts/s0-dllscan.py" "$S0_SHARED/S0/DLLSCAN" > "$DESTINO/DLLSCAN-RESUMEN.txt"
     echo "resumen=DLLSCAN-RESUMEN.txt" >> "$DESTINO/RECOLECCION.txt"

@@ -117,10 +117,16 @@ correr:
 copiar_dll:
     parse arg archivo, sonda
     unidad = filespec('D', value('COMSPEC', , 'OS2ENVIRONMENT'))
-    'IF NOT EXIST DLLSCAN\NUL MD DLLSCAN'
-    'COPY' unidad || '\OS2\DLL\*.DLL DLLSCAN >NUL 2>&1'
+    /* «IF NOT EXIST DLLSCAN\NUL» does not tell a folder on the shared drive,
+       and COPY to a missing folder joins every DLL into one file named
+       DLLSCAN: such a file is removed, MD runs always (its error, when the
+       folder exists, is ignored) and the target ends in «\». */
+    if stream('DLLSCAN', 'C', 'QUERY EXISTS') \= '' then
+        'DEL DLLSCAN'
+    'MD DLLSCAN >NUL 2>&1'
+    'COPY' unidad || '\OS2\DLL\*.DLL DLLSCAN\ >NUL 2>&1'
     c1 = rc
-    'COPY' unidad || '\OS2\*.DLL DLLSCAN >NUL 2>&1'
+    'COPY' unidad || '\OS2\*.DLL DLLSCAN\ >NUL 2>&1'
     c2 = rc
     'IF EXIST' archivo 'DEL' archivo
     call lineout archivo, 'S0' sonda || '.copia unidad="' || unidad || '" rc_dll=' || c1 || ' rc_os2=' || c2
