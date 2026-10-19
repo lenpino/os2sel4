@@ -59,6 +59,53 @@ APIRET __syscall DosWaitThread(ULONG *ptid, ULONG option);
 APIRET __syscall DosAllocThreadLocalMemory(ULONG cdw, ULONG **pp);
 APIRET __syscall DosFreeThreadLocalMemory(ULONG *p);
 
+/* «Firmas de las 11 APIs» (DosSetFilePtr pp. 84-85, DosClose p. 64,
+ * DosAllocMem pp. 162-164, DosFreeMem p. 165) and «DosAllocMem y DosFreeMem»
+ * (PAG_* flags, pp. 162-166). */
+#define FILE_BEGIN 0u
+#define FILE_CURRENT 1u
+#define FILE_END 2u
+#define PAG_READ 0x01u
+#define PAG_WRITE 0x02u
+#define PAG_EXECUTE 0x04u
+#define PAG_COMMIT 0x10u
+APIRET __syscall DosSetFilePtr(ULONG hFile, long ib, ULONG method, ULONG *ibActual);
+APIRET __syscall DosClose(ULONG hFile);
+APIRET __syscall DosAllocMem(void **ppb, ULONG cb, ULONG flag);
+APIRET __syscall DosFreeMem(void *pb);
+
+/* Row «APIs de las sondas de S0, segunda entrega»: Control Program API,
+ * pp. 38-39, 51-53, 56, 67-68, 73-80 and 276. */
+#define DCWW_NOWAIT 1u
+#define FILE_NORMAL 0u
+#define OPEN_ACTION_OPEN_IF_EXISTS 0x01u
+#define OPEN_ACTION_REPLACE_IF_EXISTS 0x02u
+#define OPEN_ACTION_CREATE_IF_NEW 0x10u
+#define OPEN_SHARE_DENYNONE 0x40u
+#define OPEN_ACCESS_READWRITE 0x02u
+APIRET __syscall DosOpen(const char *pszFileName, ULONG *phf, ULONG *pulAction, ULONG cbFile,
+                         ULONG ulAttribute, ULONG fsOpenFlags, ULONG fsOpenMode, void *peaop2);
+APIRET __syscall DosRead(ULONG hFile, void *pBuffer, ULONG cbRead, ULONG *pcbActual);
+APIRET __syscall DosDelete(const char *pszFile);
+
+#define XCPT_ACCESS_VIOLATION 0xC0000005u
+#define EH_UNWINDING 0x02u
+#define EH_EXIT_UNWIND 0x04u
+typedef struct {
+    ULONG ExceptionNum;
+    ULONG fHandlerFlags;
+    void *NestedExceptionReportRecord;
+    ULONG ExceptionAddress;
+    ULONG cParameters;
+    ULONG ExceptionInfo[4];
+} EXCEPTIONREPORTRECORD;
+typedef struct S0_XREG {
+    struct S0_XREG *prev_structure;
+    ULONG (__syscall *ExceptionHandler)(EXCEPTIONREPORTRECORD *, struct S0_XREG *, void *, void *);
+} EXCEPTIONREGISTRATIONRECORD;
+APIRET __syscall DosSetExceptionHandler(EXCEPTIONREGISTRATIONRECORD *pERegRec);
+APIRET __syscall DosUnsetExceptionHandler(EXCEPTIONREGISTRATIONRECORD *pERegRec);
+
 /* --- Entry of the EXE (lib/inicio.asm) ----------------------------------- */
 
 /* Values of the D-37 frame, saved by inicio.asm before calling sonda(). */
@@ -93,7 +140,28 @@ void __syscall s0_ctx_pila(ULONG base, ULONG tope);
 void __syscall s0_ctx_modulo(const char *modulo, ULONG ini, ULONG fin);
 void __syscall s0_ctx_hmod(const char *modulo, ULONG hmod);
 
+/* --- Exceptions (lib/xcpt.c; D-160) --------------------------------------------- */
+
+/* Exit code of a process that the handler ends (S0.CMD writes it in the
+ * «fin» line). */
+#define S0_XCPT_SALIDA 99u
+/* Case that the handler names in its lines. */
+void __syscall s0_xcpt_caso(const char *caso);
+/* Handler for an EXCEPTIONREGISTRATIONRECORD on the stack of the probe: it
+ * writes «<case> xcpt=», «dir=» (ExceptionAddress) and, when present,
+ * «info0=» and «info1=», and ends the process with
+ * DosExit(EXIT_PROCESS, S0_XCPT_SALIDA). It never passes the exception on
+ * (S0, implementation decision 9); an unwind call returns at once. */
+ULONG __syscall s0_xcpt_manejador(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx,
+                                  void *disp);
+
 /* --- Helpers ---------------------------------------------------------------- */
+
+/* Value of the environment variable nombre (D-38 block of [ESP+12]), or 0. */
+const char * __syscall s0_entorno(const char *entorno, const char *nombre);
+/* Local temporary file: <TMP>\<archivo> if TMP is set, else C:\<archivo>
+ * (S0, implementation decision 10). Returns a static buffer. */
+const char * __syscall s0_temporal(const char *entorno, const char *archivo);
 
 /* Arguments of the command line (after the program name), without leading
  * spaces; "" if there are none. */
@@ -107,5 +175,7 @@ void __syscall s0_llenar(void *p, UCHAR v, ULONG n);
 void __syscall s0_cpuid(ULONG hoja, ULONG *r);
 /* Doubleword at fs:[off], the thread block (lib/cpu.asm). */
 ULONG __syscall s0_fs(ULONG off);
+/* SGDT: p[0] = limit (16 bits), p[1] = base (lib/cpu.asm). */
+void __syscall s0_sgdt(ULONG *p);
 
 #endif

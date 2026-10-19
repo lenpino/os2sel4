@@ -9,13 +9,19 @@
  *                 and a buffer of 16 bytes
  * Buffers are filled with 0xEE before every call, so that the bytes written
  * are visible.
+ *
+ * Variant DBCS64 (argument DBCS64; Spec S0, R5): DosQueryDBCSEnv with a
+ * buffer of 64 bytes, code page 0, 437 and 850 and country 0 and 1
+ * (cases dbcs64_P and pais64_C), writing 72 bytes of a 96-byte area, to see
+ * where the filling with zeros stops. Without the argument the output is the
+ * one of R3.
  */
 
 #include "s0.h"
 
 #define RELLENO 0xEEu
 
-static UCHAR buf[64];
+static UCHAR buf[96];
 
 static const char *nombre(const char *pre, ULONG a, ULONG b, int con_b)
 {
@@ -54,7 +60,7 @@ static void cp(ULONG cb)
     s0_bytes(c, "bytes", buf, 20);
 }
 
-static void dbcs(const char *c, ULONG pais, ULONG pagina, ULONG cb)
+static void dbcs_n(const char *c, ULONG pais, ULONG pagina, ULONG cb, ULONG ver)
 {
     COUNTRYCODE cc;
     APIRET rc;
@@ -64,7 +70,12 @@ static void dbcs(const char *c, ULONG pais, ULONG pagina, ULONG cb)
     s0_llenar(buf, RELLENO, sizeof buf);
     rc = DosQueryDBCSEnv(cb, &cc, (char *)buf);
     s0_dec(c, "apiret", rc);
-    s0_bytes(c, "bytes", buf, 20);
+    s0_bytes(c, "bytes", buf, ver);
+}
+
+static void dbcs(const char *c, ULONG pais, ULONG pagina, ULONG cb)
+{
+    dbcs_n(c, pais, pagina, cb, 20);
 }
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
@@ -74,8 +85,14 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     static const ULONG paises[] = { 0, 1, 999 };
     ULONG i;
 
-    (void)e;
     s0_ini("CODEPAGE");
+    if (s0_es(s0_args(e->linea), "DBCS64")) {
+        for (i = 0; i < 3; i++)
+            dbcs_n(nombre("dbcs64", paginas[i], 0, 0), 0, paginas[i], 64, 72);
+        for (i = 0; i < 2; i++)
+            dbcs_n(nombre("pais64", paises[i], 0, 0), paises[i], 0, 64, 72);
+        return 0;
+    }
     for (i = 0; i < 6; i++)
         cp(cbs[i]);
     for (i = 0; i < 6; i++) {

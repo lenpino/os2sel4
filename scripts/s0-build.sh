@@ -18,6 +18,8 @@ if ! in_container; then
     shopt -s nullglob
     lx=("$OUT"/*.EXE "$OUT"/*.DLL)
     [ ${#lx[@]} -eq 0 ] || cp "${lx[@]}" "$S0_SHARED/S0/"
+    # hello.exe is the printf variant of CRLF (S0, implementation decision 11).
+    cp "$ROOT/test/fixtures/hello.exe" "$S0_SHARED/S0/HELLO.EXE"
     # CMD.EXE and REXX expect CR LF line ends.
     sed 's/$/\r/' "$S0/S0.CMD" > "$S0_SHARED/S0/S0.CMD"
     echo "s0: sondas copiadas a $S0_SHARED/S0/"
@@ -92,13 +94,17 @@ link ENTRADA.EXE os2v2 "file $OBJ/entrada.o" "file $OBJ/informe.o" "$LIB"
 as "$S0/dllent/dllentl.asm" -i="$S0/dllent"
 $WASM -i="$S0/dllent" -dDLL_A -fo="$OBJ/dllenta.o" "$S0/dllent/dllentx.asm"
 $WASM -i="$S0/dllent" -dDLL_B -fo="$OBJ/dllentb.o" "$S0/dllent/dllentx.asm"
-dll DLLENTL.DLL EntL "file $OBJ/dllentl.o" "export DllentAnotar.1" "export DllentOrden.2"
+dll DLLENTL.DLL EntL "file $OBJ/dllentl.o" "export DllentAnotar.1" "export DllentOrden.2" \
+    "export DllentPropia.3"
 dll DLLENTA.DLL EntX "file $OBJ/dllenta.o" "import DllentAnotar DLLENTL.1" "import DllentOrden DLLENTL.2" \
-    "export DllentxLetra.1" "export DllentaOrden.2"
-dll DLLENTB.DLL EntX "file $OBJ/dllentb.o" "import DllentAnotar DLLENTL.1" "export DllentxLetra.1"
+    "import DllentPropia DLLENTL.3" "export DllentxLetra.1" "export DllentaOrden.2" "export DllentxPropia.3" \
+    "export DllentaPropiaL.4"
+dll DLLENTB.DLL EntX "file $OBJ/dllentb.o" "import DllentAnotar DLLENTL.1" "export DllentxLetra.1" \
+    "export DllentxPropia.3"
 cc "$S0/dllent/dllent.c"
 link DLLENT.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/dllent.o" "$LIB" \
-    "import DllentaLetra DLLENTA.1" "import DllentaOrden DLLENTA.2" "import DllentbLetra DLLENTB.1"
+    "import DllentaLetra DLLENTA.1" "import DllentaOrden DLLENTA.2" "import DllentbLetra DLLENTB.1" \
+    "import DllentaPropia DLLENTA.3" "import DllentbPropia DLLENTB.3" "import DllentlPropia DLLENTA.4"
 
 # INITRET: DLLs whose entry routine returns 0, 1, 2 and 0xFFFFFFFF; IREXE0
 # imports IRET0; IRCAD (returns 0) imports IRTERM (returns 1, termination
@@ -138,6 +144,16 @@ cc "$S0/codepage/codepage.c"
 link CODEPAGE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/codepage.o" "$LIB" "@$S0/lib/nls.lnk"
 cc "$S0/htype/htype.c"
 exe_c HTYPE.EXE htype.o
+
+# --- Group C (and the R5 variants of group A, built above) ----------------------
+
+$WCC -fo="$OBJ/xcpt.o" "$S0/lib/xcpt.c"
+cc "$S0/punteros/punteros.c"
+exe_c PUNTEROS.EXE punteros.o xcpt.o
+cc "$S0/seek/seek.c"
+exe_c SEEK.EXE seek.o
+cc "$S0/crlf/crlf.c"
+exe_c CRLF.EXE crlf.o
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"

@@ -6,7 +6,9 @@
 # date (the probes do not write it: S0, implementation decision 1). For
 # every output of a dual probe (one with test/s0/<probe>/reglas.txt) it
 # writes the normalized reference test/fixtures/s0/<PROBE>[-<VARIANT>].txt
-# with scripts/s0-compare.py. It refuses to overwrite an existing date.
+# with scripts/s0-compare.py. Raw outputs (*.BIN, such as CRLF-HELLO.BIN)
+# are copied too, with their bytes in hexadecimal in <name>.BIN.hex (S0,
+# implementation decision 11). It refuses to overwrite an existing date.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -22,11 +24,18 @@ FIXTURES="$ROOT/test/fixtures/s0"
 
 shopt -s nullglob nocaseglob
 salidas=("$ORIGEN"/*.TXT)
+crudas=("$ORIGEN"/*.BIN)
 shopt -u nocaseglob
 [ ${#salidas[@]} -gt 0 ] || die "no hay salidas en $ORIGEN"
 
 mkdir -p "$DESTINO" "$FIXTURES"
 cp "${salidas[@]}" "$DESTINO/"
+for f in ${crudas[@]+"${crudas[@]}"}; do
+    cp "$f" "$DESTINO/"
+    od -An -tx1 -v "$f" | tr -s ' \n' ' ' | sed -e 's/^ //' -e 's/ $//' | tr '[:lower:]' '[:upper:]' \
+        > "$DESTINO/$(basename "$f").hex"
+    echo >> "$DESTINO/$(basename "$f").hex"
+done
 {
     echo "# Recolección de S0 (scripts/s0-collect.sh)"
     echo "fecha=$FECHA"
@@ -35,12 +44,15 @@ cp "${salidas[@]}" "$DESTINO/"
     for f in "${salidas[@]}"; do
         echo "salida=$(basename "$f") lineas=$(wc -l < "$f" | tr -d ' ')"
     done
+    for f in ${crudas[@]+"${crudas[@]}"}; do
+        echo "cruda=$(basename "$f") bytes=$(wc -c < "$f" | tr -d ' ') hex=$(basename "$f").hex"
+    done
 } > "$DESTINO/RECOLECCION.txt"
 
 refs=0
-for f in "$DESTINO"/*; do
+for f in "${salidas[@]}"; do
+    f="$DESTINO/$(basename "$f")"
     base=$(basename "$f")
-    [ "$base" = RECOLECCION.txt ] && continue
     stem=$(echo "${base%.*}" | tr '[:lower:]' '[:upper:]')
     sonda=${stem%%-*}
     variante=

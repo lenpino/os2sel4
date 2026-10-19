@@ -16,7 +16,8 @@ call directory dir
 
 /* Redirection: AMBOS = handles 1 and 2 to the file; SOLO1 = handle 1 to the
    file and 2 to the console; SOLO2 = handle 2 to the file and 1 to the
-   console. */
+   console; BIN = handle 1 to OUT\<name>.BIN, unchanged, and the «fin» line
+   alone in OUT\<name>.TXT (CRLF-HELLO, S0 implementation decision 11). */
 n = 0
 /*            group probe  variant  program and arguments  redirection */
 call agregar 'A', 'ENTRADA',   '',       'ENTRADA.EXE',        'AMBOS'
@@ -30,6 +31,22 @@ call agregar 'B', 'SYSINFO',   '',       'SYSINFO.EXE',        'AMBOS'
 call agregar 'B', 'CODEPAGE',  '',       'CODEPAGE.EXE',       'AMBOS'
 call agregar 'B', 'HTYPE',     'OUT',    'HTYPE.EXE 1',        'SOLO1'
 call agregar 'B', 'HTYPE',     'ERR',    'HTYPE.EXE 2',        'SOLO2'
+/* Group C: one process per case of PUNTEROS (D-160). */
+call agregar 'C', 'PUNTEROS',  'WNULO0',   'PUNTEROS.EXE WNULO0',   'AMBOS'
+call agregar 'C', 'PUNTEROS',  'WNULO5',   'PUNTEROS.EXE WNULO5',   'AMBOS'
+call agregar 'C', 'PUNTEROS',  'W1000',    'PUNTEROS.EXE W1000',    'AMBOS'
+call agregar 'C', 'PUNTEROS',  'WALTO',    'PUNTEROS.EXE WALTO',    'AMBOS'
+call agregar 'C', 'PUNTEROS',  'WPCBNULO', 'PUNTEROS.EXE WPCBNULO', 'AMBOS'
+call agregar 'C', 'PUNTEROS',  'SNULO',    'PUNTEROS.EXE SNULO',    'AMBOS'
+call agregar 'C', 'PUNTEROS',  'S1000',    'PUNTEROS.EXE S1000',    'AMBOS'
+call agregar 'C', 'PUNTEROS',  'SALTO',    'PUNTEROS.EXE SALTO',    'AMBOS'
+call agregar 'C', 'SEEK',      '',         'SEEK.EXE',              'AMBOS'
+call agregar 'C', 'CRLF',      '',         'CRLF.EXE',              'AMBOS'
+call agregar 'C', 'CRLF',      'HELLO',    'HELLO.EXE',             'BIN'
+/* Variants of group A and B from the first delivery (Spec S0, R5). */
+call agregar 'C', 'DLLENT',    'PROPIA',   'DLLENT.EXE PROPIA',     'AMBOS'
+call agregar 'C', 'TIBHILO',   'VIVO',     'TIBHILO.EXE VIVO',      'AMBOS'
+call agregar 'C', 'CODEPAGE',  'DBCS64',   'CODEPAGE.EXE DBCS64',   'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E'
 corridas = 0
@@ -57,6 +74,10 @@ correr:
         when t.k.redir = 'AMBOS' then r = '>' || archivo '2>&1'
         when t.k.redir = 'SOLO1' then r = '>' || archivo
         when t.k.redir = 'SOLO2' then r = '2>' || archivo
+        when t.k.redir = 'BIN' then do
+            r = '>OUT\' || nombre || '.BIN'
+            'IF EXIST' archivo 'DEL' archivo
+        end
     end
     say 'S0:' nombre
     t.k.comando r

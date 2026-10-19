@@ -16,3 +16,14 @@ import DosCreateThread DOSCALLS.311
 import DosWaitThread DOSCALLS.349
 import DosAllocThreadLocalMemory DOSCALLS.454
 import DosFreeThreadLocalMemory DOSCALLS.455
+# «Nombres de las 11 importaciones» (second delivery):
+import DosSetFilePtr DOSCALLS.256
+import DosClose DOSCALLS.257
+import DosAllocMem DOSCALLS.299
+import DosFreeMem DOSCALLS.304
+# «APIs de las sondas de S0, segunda entrega»:
+import DosSetExceptionHandler DOSCALLS.354
+import DosUnsetExceptionHandler DOSCALLS.355
+import DosOpen DOSCALLS.273
+import DosRead DOSCALLS.281
+import DosDelete DOSCALLS.259

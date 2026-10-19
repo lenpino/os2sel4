@@ -9,6 +9,12 @@
  * TIB itself is not readable without more APIs: the distance between blocks
  * is the one between the TIB2 addresses (ENTRADA observes whether the TIB2
  * is at +0x18 of the block).
+ *
+ * Variant VIVO (argument VIVO; Spec S0, R5): thread 2 notes its block, the
+ * tail of its block (fs:[28h] and fs:[2Ch]) and then spins until thread 1
+ * frees it; thread 1 calls DosWaitThread with DCWW_NOWAIT on the live
+ * thread (caso vivo_nowait), frees it and waits with DCWW_WAIT
+ * (vivo_wait). Without the argument the output is the one of R2.
  */
 
 #include "s0.h"
@@ -20,6 +26,8 @@ typedef struct {
 static HILO h1, h2;
 static ULONG *tlm;
 static ULONG visto2, rc2, *tlm2;
+static ULONG cola2[2];
+static volatile ULONG vivo, en_espera, liberado;
 
 static void notar(HILO *h)
 {
@@ -48,6 +56,13 @@ static void __syscall hilo(ULONG arg)
         *tlm = 0x22222222u;
     }
     rc2 = DosAllocThreadLocalMemory(1, &tlm2);
+    if (vivo) {
+        cola2[0] = s0_fs(0x28);
+        cola2[1] = s0_fs(0x2C);
+        en_espera = 1;
+        while (!liberado)
+            ;
+    }
 }
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
@@ -55,7 +70,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     ULONG tid = 0, *tlm3 = 0;
     APIRET rc;
 
-    (void)e;
+    vivo = s0_es(s0_args(e->linea), "VIVO");
     s0_ini("TIBHILO");
     notar(&h1);
     rc = DosAllocThreadLocalMemory(1, &tlm);
@@ -68,7 +83,22 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     rc = DosCreateThread(&tid, hilo, 0, CREATE_READY | STACK_COMMITTED, 0x10000);
     s0_dec("crear", "apiret", rc);
     s0_dec("crear", "tid", tid);
-    if (rc == 0) {
+    if (rc == 0 && vivo) {
+        ULONG t = tid;
+
+        while (!en_espera)
+            ;
+        rc = DosWaitThread(&t, DCWW_NOWAIT);
+        s0_dec("vivo_nowait", "apiret", rc);
+        liberado = 1;
+        t = tid;
+        rc = DosWaitThread(&t, DCWW_WAIT);
+        s0_dec("vivo_wait", "apiret", rc);
+        s0_hex("hilo1", "cola28", s0_fs(0x28));
+        s0_hex("hilo1", "cola2c", s0_fs(0x2C));
+        s0_hex("hilo2", "cola28", cola2[0]);
+        s0_hex("hilo2", "cola2c", cola2[1]);
+    } else if (rc == 0) {
         rc = DosWaitThread(&tid, DCWW_WAIT);
         s0_dec("esperar", "apiret", rc);
     }

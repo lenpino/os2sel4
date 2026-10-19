@@ -252,3 +252,39 @@ void __syscall s0_llenar(void *p, UCHAR v, ULONG n)
     while (n--)
         *b++ = v;
 }
+
+const char * __syscall s0_entorno(const char *e, const char *nombre)
+{
+    const char *n;
+
+    if (e == 0)
+        return 0;
+    while (*e) {
+        for (n = nombre; *n && mayuscula(*e) == mayuscula(*n); n++, e++)
+            ;
+        if (*n == 0 && *e == '=')
+            return e + 1;
+        while (*e)
+            e++;
+        e++;
+    }
+    return 0;
+}
+
+const char * __syscall s0_temporal(const char *entorno, const char *archivo)
+{
+    static char ruta[260];
+    const char *tmp = s0_entorno(entorno, "TMP");
+    ULONG n = 0;
+
+    if (tmp == 0 || *tmp == 0)
+        tmp = "C:";
+    while (*tmp && n < sizeof ruta - 20)
+        ruta[n++] = *tmp++;
+    if (n > 0 && ruta[n - 1] != '\\')
+        ruta[n++] = '\\';
+    while (*archivo && n < sizeof ruta - 1)
+        ruta[n++] = *archivo++;
+    ruta[n] = 0;
+    return ruta;
+}
