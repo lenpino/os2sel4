@@ -392,6 +392,25 @@ después de la primera vuelta.
   invitado; si Fusion o el monitor muestran otro valor en el caso 4, se
   informa sin cambiar D-87.
 
+## Enmienda S0 (18 de octubre de 2026)
+
+Aplica D-165 a D-170, resultado de la primera entrega de S0. No cambia la
+arquitectura de S6b.
+
+| Requisito | Cambio | Decisión |
+| --- | --- | --- |
+| E1 | Bloques por hilo separados por `0x30` en `lib/os2exec` (TIB, TIB2, cola en cero) | D-165 |
+| E2 | `nls.c`: búfer completo en ceros con 0, 437 y 850; 398 con otra página o con país distinto de 0 y 1, escribiendo `0,0` si caben dos bytes; el mapa y `fuentes.md` dejan de citar 476 | D-166 |
+| E3 | `os2sys.query_cp`: solo entradas ULONG completas | D-167 |
+| E4 | `DosQueryHType`: palabra de atributos `0x8083` para la consola, con fuente en `fuentes.md` | D-168 |
+| E5 | `os2_exec`: `argv0` = nombre de la entrada de `startup` | D-169 |
+| E6 | Tabla de `DosQuerySysInfo`: 7 = 1, 9 = 32; las filas 3, 4 y 24 se marcan «propio de os2sel4»; las demás «S0» que ya coinciden con ArcaOS (1, 2, 5, 6, 8, 22, 23) pasan a «observado» | D-170 |
+| E7 | `test-s6b.sh` compara `ENTRADA` y `DLLENT` con sus referencias de `test/fixtures/s0/` mediante `s0-compare.py`; las reglas de `ENTRADA` excluyen la cola del bloque (+0x28) y el contenido del entorno; `DLLENT` se compara sin el orden de inicialización (pendiente de la variante de S0) | D-156, D-158 |
+
+Criterios: `test-host.sh`, `test-s6b.sh B` (con los casos comparados) y
+`test-s4.sh B` terminan con 0; las líneas `S0 ENTRADA.*` y `S0 DLLENT.*`
+de os2sel4 coinciden con las referencias salvo las exclusiones declaradas.
+
 ## Decisiones de implementación aceptadas
 
 Tomadas por Claude Code al implementar y aceptadas el 18 de octubre de 2026.
