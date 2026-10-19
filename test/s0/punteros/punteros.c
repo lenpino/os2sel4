@@ -3,16 +3,20 @@
  * per case (D-160): the case is the argument. Every case runs under the
  * exception handler of lib/xcpt.c, so an exception ends the process with
  * the lines «<case> xcpt=… dir=…» instead of an APIRET.
- *   WNULO0     DosWrite(NUL, NULL, 0, &n)
- *   WNULO5     DosWrite(NUL, NULL, 5, &n)
- *   W1000      DosWrite(NUL, 0x1000, 5, &n)
- *   WALTO      DosWrite(NUL, 0xFFFFF000, 5, &n): over the limit of the process
- *   WPCBNULO   DosWrite(NUL, "x", 1, NULL)
+ *   WNULO0     DosWrite(f, NULL, 0, &n)
+ *   WNULO5     DosWrite(f, NULL, 5, &n)
+ *   W1000      DosWrite(f, 0x1000, 5, &n)
+ *   WALTO      DosWrite(f, 0xFFFFF000, 5, &n): over the limit of the process
+ *   WPCBNULO   DosWrite(f, "x", 1, NULL)
  *   SNULO      DosQuerySysInfo(1, 1, NULL, 4)
  *   S1000      DosQuerySysInfo(1, 1, 0x1000, 4)
  *   SALTO      DosQuerySysInfo(1, 1, 0xFFFFF000, 4)
- * DosWrite goes to the NUL device (DosOpen), so that no byte at an address
- * of the system reaches the output (D-04, D-162).
+ * f is a temporary file of a local disk (s0_temporal, as SEEK), so the
+ * pointer is validated as for a real file. Only APIRET and pcbActual are
+ * written; the file is deleted without being read, so no byte at an address
+ * of the system reaches the output (D-04, D-162; S0, implementation
+ * decision 12). If an exception ends the process, the file stays until the
+ * next run of a write case, which replaces it.
  */
 
 #include "s0.h"
@@ -30,7 +34,7 @@ static void escribir(const char *caso, ULONG h, const void *p, ULONG cb, ULONG *
 
     s0_dec(caso, "apiret", rc);
     if (pn)
-        s0_hex(caso, "escritos", *pn);
+        s0_hex(caso, "pcbactual", *pn);
 }
 
 static void sysinfo(const char *caso, void *p)
@@ -42,8 +46,9 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     EXCEPTIONREGISTRATIONRECORD reg;
     const char *arg = s0_args(e->linea);
+    const char *ruta = s0_temporal(e->entorno, "S0PUNT.TMP");
     ULONG i, h = 0, accion, n = 0xEEEEEEEEu;
-    APIRET rc;
+    APIRET rc = 1;
 
     s0_ini("PUNTEROS");
     for (i = 0; casos[i] && !s0_es(arg, casos[i]); i++)
@@ -52,9 +57,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         s0_texto("uso", "argumento", arg, 32);
         return 1;
     }
-    rc = DosOpen("NUL", &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS,
-                 OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
-    s0_dec("nul", "apiret", rc);
+    if (i <= 4) {
+        rc = DosOpen(ruta, &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
+                     OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
+        s0_dec("archivo", "apiret", rc);
+        if (rc != 0)
+            return 0;
+    }
 
     s0_xcpt_caso(casos[i]);
     reg.prev_structure = 0;
@@ -71,7 +80,9 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     default: sysinfo(casos[i], ALTA); break;
     }
     DosUnsetExceptionHandler(&reg);
-    if (rc == 0)
-        DosClose(h);
+    if (rc == 0) {
+        s0_dec("cerrar", "apiret", DosClose(h));
+        s0_dec("borrar", "apiret", DosDelete(ruta));
+    }
     return 0;
 }
