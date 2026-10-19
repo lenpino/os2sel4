@@ -1,0 +1,41 @@
+# Referencia normalizada de S0 (scripts/s0-collect.sh): ENTRADA
+# Origen: docs/investigacion/s0/2026-10-18/ENTRADA.TXT
+# S0 ENTRADA.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBBF cpu_ext=0x80000008 nx=0
+S0 ENTRADA.reg eax=0x00000000
+S0 ENTRADA.reg ebx=0x00000000
+S0 ENTRADA.reg ecx=0x00000000
+S0 ENTRADA.reg edx=0x00000000
+S0 ENTRADA.reg esi=0x00000000
+S0 ENTRADA.reg edi=0x00000000
+S0 ENTRADA.reg ebp=0x00000000
+S0 ENTRADA.reg esp=en_pila
+S0 ENTRADA.reg efl=0x00000202
+S0 ENTRADA.reg cs=0x005B
+S0 ENTRADA.reg ds=0x0053
+S0 ENTRADA.reg es=0x0053
+S0 ENTRADA.reg ss=0x0053
+S0 ENTRADA.reg fs=0x150B
+S0 ENTRADA.reg gs=0x0000
+S0 ENTRADA.pila p0=otra
+S0 ENTRADA.pila p4=otra
+S0 ENTRADA.pila p8=cero
+S0 ENTRADA.pila p12=otra
+S0 ENTRADA.pila p16=otra
+S0 ENTRADA.lsl150b ok=1
+S0 ENTRADA.lsl150b limite=0x00000030
+S0 ENTRADA.tib pexchain=0xFFFFFFFF
+S0 ENTRADA.tib pstack=en_pila
+S0 ENTRADA.tib pstacklimit=en_pila
+S0 ENTRADA.tib ptib2=otra
+S0 ENTRADA.tib version=0x00000014
+S0 ENTRADA.tib2 ultid=0x00000001
+S0 ENTRADA.tib2 ulpri=0x00000200
+S0 ENTRADA.tib2 version=0x00000014
+S0 ENTRADA.tib2 mccount=0x0000
+S0 ENTRADA.tib2 mcforceflag=0x0000
+S0 ENTRADA.derivado pila_tam=32768
+S0 ENTRADA.derivado esp_bajo_tope=20
+S0 ENTRADA.derivado tib2_en_bloque=1
+S0 ENTRADA.entorno contiguo=1
+S0 ENTRADA.entorno antes_ruta="00 00"
+S0 ENTRADA.linea args=""

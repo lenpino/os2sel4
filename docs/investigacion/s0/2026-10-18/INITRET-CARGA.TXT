@@ -1,0 +1,14 @@
+S0 INITRET.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBBF cpu_ext=0x80000008 nx=0
+S0 INITRET.iret0 apiret=295
+S0 INITRET.iret0 objeto=""
+S0 INITRET.iret0 hmod=0x00000460
+S0 INITRET.iret1 apiret=0
+S0 INITRET.iret1 objeto=""
+S0 INITRET.iret1 hmod=0x00000456
+S0 INITRET.iret2 apiret=0
+S0 INITRET.iret2 objeto=""
+S0 INITRET.iret2 hmod=0x000004BF
+S0 INITRET.iretm apiret=0
+S0 INITRET.iretm objeto=""
+S0 INITRET.iretm hmod=0x000004C9
+S0 INITRET.fin errorlevel=0

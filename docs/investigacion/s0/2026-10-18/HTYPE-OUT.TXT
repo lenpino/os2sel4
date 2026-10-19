@@ -1,0 +1,11 @@
+S0 HTYPE.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBBF cpu_ext=0x80000008 nx=0
+S0 HTYPE.h0 apiret=0
+S0 HTYPE.h0 tipo=0x00000001
+S0 HTYPE.h0 attr=0x00008083
+S0 HTYPE.h1 apiret=0
+S0 HTYPE.h1 tipo=0x00008000
+S0 HTYPE.h1 attr=0x00000001
+S0 HTYPE.h2 apiret=0
+S0 HTYPE.h2 tipo=0x00000001
+S0 HTYPE.h2 attr=0x00008083
+S0 HTYPE.fin errorlevel=0

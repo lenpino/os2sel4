@@ -1,0 +1,15 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-10-18
+recolectada=2026-10-19T01:39:58Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=CODEPAGE.TXT lineas=50
+salida=DLLENT.TXT lineas=45
+salida=ENTRADA.TXT lineas=48
+salida=HTYPE-ERR.TXT lineas=11
+salida=HTYPE-OUT.TXT lineas=11
+salida=IMPNOMBRE.TXT lineas=14
+salida=INITRET-CADENA.TXT lineas=8
+salida=INITRET-CARGA.TXT lineas=14
+salida=INITRET-EXEC.TXT lineas=6
+salida=SYSINFO.TXT lineas=130
+salida=TIBHILO.TXT lineas=26
