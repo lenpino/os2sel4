@@ -4,7 +4,9 @@
 # searched without case (D-149). The guest comes from scripts/guest.sh; the
 # S0 probes ENTRADA (case 4), DLLENT (case 7), DLLENTP (case 8, DLLENT in its
 # PROPIA mode), ALLOCORD (case 9) and EXEPACK (case 10, uncompressed), from
-# scripts/s0-build.sh (Spec S6b, E7, E10 and E11).
+# scripts/s0-build.sh (Spec S6b, E7, E10 and E11); EXEPK1.EXE (case 13,
+# EXEPACK:1) and EXEPK2.EXE (case 14, EXEPACK:2) are the fixtures of S0 made
+# by lxLite on ArcaOS (Spec S6a-2, R4).
 # OS2_ESTADISTICAS: the server logs the counters of the core services after
 # every process, for the leak checks of test-s6b.sh.
 
@@ -17,5 +19,6 @@ os2sel4_cpio(memory objects console monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL
     ${S0}/ENTRADA.EXE ${GUEST}/INITFAIL.EXE ${GUEST}/INITFAIL.DLL ${GUEST}/NOEXIST.EXE
     ${S0}/DLLENT.EXE ${S0}/DLLENTA.DLL ${S0}/DLLENTB.DLL ${S0}/DLLENTL.DLL ${S0}/DLLENTP.EXE
-    ${S0}/ALLOCORD.EXE ${S0}/EXEPACK.EXE ${GUEST}/WNULO.EXE ${GUEST}/WCERO.EXE)
+    ${S0}/ALLOCORD.EXE ${S0}/EXEPACK.EXE ${GUEST}/WNULO.EXE ${GUEST}/WCERO.EXE
+    ${CMAKE_SOURCE_DIR}/test/fixtures/s0/exepack/EXEPK1.EXE ${CMAKE_SOURCE_DIR}/test/fixtures/s0/exepack/EXEPK2.EXE)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

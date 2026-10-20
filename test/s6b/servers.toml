@@ -1,5 +1,5 @@
 # Servers of the S6b image (Spec S6b, R8; B only): idl/servers.toml of
-# production with a test startup list (cases 1 to 12 of «Imagen S6b» and its amendments).
+# production with a test startup list (cases 1 to 14 of «Imagen S6b», its amendments and S6a-2).
 
 [root]
 id = 4                       # fixed; server of the IDL "root"
@@ -58,4 +58,4 @@ personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)
 # Programs launched in series after task.ready (D-147).
 startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE", "DLLENT.EXE", "DLLENTP.EXE",
-           "ALLOCORD.EXE", "EXEPACK.EXE", "WNULO.EXE", "WCERO.EXE"]
+           "ALLOCORD.EXE", "EXEPACK.EXE", "WNULO.EXE", "WCERO.EXE", "EXEPK1.EXE", "EXEPK2.EXE"]

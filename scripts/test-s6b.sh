@@ -4,8 +4,8 @@
 # Usage: scripts/test-s6b.sh B [--hasta N]
 #   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 60 s limit.
 #       There is no VT-x in A.
-#   --hasta N   checks only the cases 1 to N (3 or 12) of the startup list;
-#               for an image built with a shorter list (12 by default)
+#   --hasta N   checks only the cases 1 to N (3 or 14) of the startup list;
+#               for an image built with a shorter list (14 by default)
 #
 # Requires the image of scripts/build.sh B s6b. Exits with code 0 if COM2
 # (serial.log) has, in order, the four «S3 servidor … listo», and for every
@@ -21,17 +21,19 @@
 # PROPIA mode of DLLENT), ALLOCORD (case 9) and EXEPACK (case 10) must also
 # match their references of test/fixtures/s0/ (scripts/s0-compare.py; Spec
 # S6b, E7, E10 and E11). Case 11 (WNULO.EXE) ends with an exception and case
-# 12 (WCERO.EXE) with code 0 (D-172).
+# 12 (WCERO.EXE) with code 0 (D-172). Cases 13 and 14 (EXEPK1.EXE and
+# EXEPK2.EXE) must write the same as EXEPACK.EXE: they are compared with the
+# references EXEPACK-1 and EXEPACK-2 (Spec S6a-2, R4).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 CONFIG=${1:-}
 [ "$CONFIG" = B ] || die "la prueba S6b solo existe en B (use: scripts/test-s6b.sh B)"
-HASTA=12
+HASTA=14
 if [ "${2:-}" = --hasta ]; then
     HASTA=${3:-}
-    case "$HASTA" in 3|12) ;; *) die "--hasta admite 3 o 12" ;; esac
+    case "$HASTA" in 3|14) ;; *) die "--hasta admite 3 o 14" ;; esac
 fi
 
 in_container && die "la configuración B corre en macOS"
@@ -97,10 +99,11 @@ echo "== COM2 (serial.log)"
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
 echo "== COM1 (com1.log)"
 tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
-if [ "$rc" -eq 0 ] && [ "$HASTA" -ge 12 ]; then
+if [ "$rc" -eq 0 ] && [ "$HASTA" -ge 14 ]; then
     echo "== S0 (referencias de ArcaOS)"
-    # reference [occurrence]: DLLENT runs twice (DLLENT.EXE and DLLENTP.EXE).
-    for caso in ENTRADA DLLENT:1 DLLENT-PROPIA:2 ALLOCORD EXEPACK; do
+    # reference [occurrence]: DLLENT runs twice (DLLENT.EXE and DLLENTP.EXE)
+    # and EXEPACK three times (EXEPACK.EXE, EXEPK1.EXE and EXEPK2.EXE).
+    for caso in ENTRADA DLLENT:1 DLLENT-PROPIA:2 ALLOCORD EXEPACK:1 EXEPACK-1:2 EXEPACK-2:3; do
         ref=${caso%%:*}
         ocurrencia=()
         [ "$ref" != "$caso" ] && ocurrencia=(--ocurrencia "${caso#*:}")

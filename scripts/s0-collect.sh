@@ -11,7 +11,9 @@
 # implementation decision 11). Group E: if $S0_SHARED/S0/DLLSCAN/ exists, its
 # aggregated summary (scripts/s0-dllscan.py) goes to DLLSCAN-RESUMEN.txt;
 # the DLLs themselves are never copied (D-162). If EXEPK1.EXE or EXEPK2.EXE
-# exist, they and EXEPACK.EXE go to test/fixtures/s0/exepack/ (D-44). It
+# exist (or EXEPKG1.EXE and EXEPKG2.EXE, the 64 KB variant), they and the
+# uncompressed EXEPACK.EXE and EXEPAKG.EXE go to test/fixtures/s0/exepack/
+# (D-44). It
 # refuses to overwrite an existing date.
 
 set -euo pipefail
@@ -62,11 +64,13 @@ if [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
     echo "s0-collect: resumen de DLLSCAN en docs/investigacion/s0/$FECHA/DLLSCAN-RESUMEN.txt"
 fi
 shopt -s nocaseglob
-exepack=("$S0_SHARED/S0"/EXEPK[12].EXE)
+exepack=("$S0_SHARED/S0"/EXEPK[12].EXE "$S0_SHARED/S0"/EXEPKG[12].EXE)
 shopt -u nocaseglob
 if [ ${#exepack[@]} -gt 0 ]; then
     mkdir -p "$FIXTURES/exepack"
-    for f in "$S0_SHARED/S0/EXEPACK.EXE" "${exepack[@]}"; do
+    originales=("$S0_SHARED/S0/EXEPACK.EXE")
+    [ -f "$S0_SHARED/S0/EXEPAKG.EXE" ] && originales+=("$S0_SHARED/S0/EXEPAKG.EXE")
+    for f in "${originales[@]}" "${exepack[@]}"; do
         cp "$f" "$FIXTURES/exepack/$(basename "$f" | tr '[:lower:]' '[:upper:]')"
         echo "fixture=exepack/$(basename "$f") bytes=$(wc -c < "$f" | tr -d ' ')" >> "$DESTINO/RECOLECCION.txt"
     done

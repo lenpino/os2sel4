@@ -16,6 +16,8 @@ B; hito 4).
   | 10 | `EXEPACK.EXE` (sonda de S0, sin comprimir) | comparación con `EXEPACK.txt` (E11) |
   | 11 | `WNULO.EXE` | `DosWrite(1, NULL, 5, &n)`: `motivo=excepcion tipo=1` en DOSCALLS (D-172) |
   | 12 | `WCERO.EXE` | `DosWrite(1, NULL, 0, &n)`: devuelve 0 con `n` = 0, código 0 (D-172) |
+  | 13 | `EXEPK1.EXE` (fixture de S0, EXEPACK:1) | comparación con `EXEPACK-1.txt` (S6a-2) |
+  | 14 | `EXEPK2.EXE` (fixture de S0, EXEPACK:2) | comparación con `EXEPACK-2.txt` (S6a-2) |
 
 - `CMakeLists.txt`: memoria, `objects`, consola y el servidor OS/2 de
   producción (compilado con `OS2_ESTADISTICAS`, que registra los contadores
@@ -33,5 +35,5 @@ en Fusion. `scripts/s6b_comprobar.py` revisa COM1 y COM2: orden de los casos,
 estado de entrada de `ENTRADA.EXE`, EFLAGS de las DLL, contadores sin fugas y
 piso de la arena compartida estable tras la primera vuelta de `HELLO.EXE`.
 Con todos los casos, `test-s6b.sh` compara las salidas de las sondas con sus
-referencias mediante `scripts/s0-compare.py`; DLLENT corre dos veces, así que
-cada comparación elige su corrida con `--ocurrencia`.
+referencias mediante `scripts/s0-compare.py`; DLLENT corre dos veces y EXEPACK
+tres, así que cada comparación elige su corrida con `--ocurrencia`.

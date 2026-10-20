@@ -15,7 +15,11 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LX) -I$(RAIZ)/test/ho
 LX_FREESTANDING := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns
 
-.PHONY: all run autonomia comparar mutacion fixture
+# S6a-2: fixtures of S0 (EXEPACK.EXE uncompressed, EXEPK1.EXE with EXEPACK:1
+# and EXEPK2.EXE with EXEPACK:2, made by lxLite on ArcaOS).
+EXEPACK := $(RAIZ)/test/fixtures/s0/exepack
+
+.PHONY: all run autonomia comparar mutacion fixture exepack
 all: $(OUT)/test_lx
 
 $(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h
@@ -85,12 +89,18 @@ comparar: $(OUT)/lxdump $(DLLS)
 		$(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll
 
 mutacion: $(OUT)/test_mutacion $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
-	$(OUT)/test_mutacion $(RAIZ)/test/fixtures/hello.exe $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
+	$(OUT)/test_mutacion $(RAIZ)/test/fixtures/hello.exe $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll \
+		$(EXEPACK)/EXEPK1.EXE $(EXEPACK)/EXEPK2.EXE
 
-# S6a-2: fixtures of S0 (EXEPACK.EXE uncompressed, EXEPK1.EXE with EXEPACK:1
-# and EXEPK2.EXE with EXEPACK:2, made by lxLite on ArcaOS).
-EXEPACK := $(RAIZ)/test/fixtures/s0/exepack
+# S6a-2, R4: lxdump of the three EXEPACK fixtures gives the same pages.
+exepack: $(OUT)/lxdump
+	@for f in EXEPACK EXEPK1 EXEPK2; do \
+		$(OUT)/lxdump $(EXEPACK)/$$f.EXE | grep '^pagina' > $(OUT)/$$f.paginas || exit 1; \
+	done
+	@cmp -s $(OUT)/EXEPACK.paginas $(OUT)/EXEPK1.paginas && cmp -s $(OUT)/EXEPACK.paginas $(OUT)/EXEPK2.paginas \
+		|| { echo "exepack: lxdump da páginas distintas"; exit 1; }
+	@echo "exepack: lxdump da las mismas $$(wc -l < $(OUT)/EXEPACK.paginas) páginas en los tres fixtures"
 
-run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion
+run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion exepack
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
 		$(DLLS) $(EXEPACK)/EXEPACK.EXE $(EXEPACK)/EXEPK1.EXE $(EXEPACK)/EXEPK2.EXE

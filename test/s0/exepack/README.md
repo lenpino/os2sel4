@@ -14,6 +14,15 @@ con EXEPACK:2, y si los tres escriben lo mismo (D-44, D-48; S6a).
   mezcla) los genera `datos.py` al compilar; son datos de prueba, no de
   compatibilidad.
 
+- **Variante de 64 KB** (Spec S6a-2, R4): `EXEPAKG.EXE`, el mismo programa
+  compilado con `-dEXEPACK_G`, con 64 KB de datos variados en 16 páginas
+  (`datos.py --grande`: tiradas de muchas longitudes, repeticiones cercanas
+  y lejanas hasta el tamaño de página, texto, tablas, datos dispersos, bytes
+  parecidos a código y ruido), para que EXEPACK:2 use todos los tipos de
+  token y los rangos de sus campos. Casos `pagina00` a `pagina15` y
+  `total`; en `S0.CMD`, `EXEPACK-G`, `EXEPACK-G1` (`EXEPKG1.EXE`) y
+  `EXEPACK-G2` (`EXEPKG2.EXE`).
+
 ## Procedimiento
 
 `scripts/s0-build.sh` deja `EXEPACK.EXE` sin comprimir en `Y:\S0\`. Las
@@ -29,8 +38,11 @@ herramientas que estén instaladas (D-159):
    `/EXEPACK:2` producen los mismos dos formatos, pero necesita volver a
    enlazar los objetos de la sonda. Se usa solo si falta lxLite.
 
-Con los dos archivos en `Y:\S0\`, `S0.CMD E` ejecuta `EXEPACK`,
-`EXEPACK-1` y `EXEPACK-2`. Si falta uno, su salida es la línea
+Para la variante de 64 KB, lo mismo a partir de `EXEPAKG.EXE`: `EXEPKG1.EXE`
+(EXEPACK:1) y `EXEPKG2.EXE` (EXEPACK:2).
+
+Con los archivos en `Y:\S0\`, `S0.CMD E` ejecuta `EXEPACK`, `EXEPACK-1`,
+`EXEPACK-2`, `EXEPACK-G`, `EXEPACK-G1` y `EXEPACK-G2`. Si falta uno, su salida es la línea
 `S0 EXEPACK.ausente programa="EXEPK1.EXE"` (o `EXEPK2.EXE`). Si ArcaOS no
 tiene ninguna de las dos herramientas, se anota qué falta y EXEPACK queda
 pendiente sin bloquear el resto (Spec S0, «Riesgos»).

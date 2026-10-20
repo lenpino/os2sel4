@@ -169,11 +169,16 @@ exe_c GDT.EXE gdt.o xcpt.o
 
 # --- Group E ------------------------------------------------------------------
 
-# EXEPACK: uncompressed; EXEPK1.EXE and EXEPK2.EXE are made on ArcaOS.
+# EXEPACK: uncompressed; EXEPK1.EXE and EXEPK2.EXE are made on ArcaOS. EXEPAKG
+# is the variant with 64 KB of varied data (EXEPKG1.EXE and EXEPKG2.EXE).
 python3 "$S0/exepack/datos.py" "$OBJ/datos.asm"
 as "$OBJ/datos.asm"
 cc "$S0/exepack/exepack.c"
 exe_c EXEPACK.EXE exepack.o datos.o
+python3 "$S0/exepack/datos.py" --grande "$OBJ/datosg.asm"
+as "$OBJ/datosg.asm"
+$WCC -dEXEPACK_G -fo="$OBJ/exepakg.o" "$S0/exepack/exepack.c"
+exe_c EXEPAKG.EXE exepakg.o datosg.o
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"

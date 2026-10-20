@@ -2,7 +2,7 @@
 """Checks the logs of the S6b image (Spec S6b, «Imagen S6b»; R8).
 
 Usage: s6b_comprobar.py SERIAL_LOG COM1_LOG HASTA DOSCALLS_LXDUMP ENTRADA_LXDUMP
-  HASTA: last case of the startup list (3 or 12).
+  HASTA: last case of the startup list (3 or 14).
   *_LXDUMP: lxdump output of out/guest/DOSCALLS.DLL and out/s0/ENTRADA.EXE,
   to locate DOSCALLS (first DLL registered: first hole under 0x20000000) and
   the stack of ENTRADA.EXE.
@@ -15,6 +15,8 @@ entry; test-s6b.sh compares the outputs with their references
 (scripts/s0-compare.py). Case 11 (WNULO.EXE, DosWrite with a NULL buffer and
 5 bytes) must end with motivo=excepcion tipo=1 in DOSCALLS, the only
 exception allowed; case 12 (WCERO.EXE, size 0) ends with code 0 (D-172).
+Cases 13 and 14 are EXEPACK with EXEPACK:1 and EXEPACK:2 (EXEPK1.EXE and
+EXEPK2.EXE; Spec S6a-2, R4).
 
 Exits with 0 if COM2 (serial.log) and COM1 meet the table of cases and the
 leak checks, 1 if they are still incomplete and 2 on a failure (the reason
@@ -27,7 +29,7 @@ import sys
 ARENA_TOPE = 0x20000000
 # Cases after 6 that end with DosExit: program and exit code.
 SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0), 9: ("ALLOCORD.EXE", 0), 10: ("EXEPACK.EXE", 0),
-           12: ("WCERO.EXE", 0)}
+           12: ("WCERO.EXE", 0), 13: ("EXEPK1.EXE", 0), 14: ("EXEPK2.EXE", 0)}
 CASO_EXCEPCION = 11   # WNULO.EXE (D-172)
 SERVIDORES = ("memory", "objects", "console", "os2")
 FALLOS = re.compile(r"^(memoria: |objetos: |consola: |os2: estado no declarado|os2: terminación incompleta|"
