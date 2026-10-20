@@ -441,8 +441,8 @@ el 19 de octubre de 2026.
    `DLLENTB.*` (indicado por el usuario el 19 de octubre de 2026), hasta que
    se procese la variante de `DLLENT` de R5 de S0.
 
-Decisiones de la enmienda S0-2, propuestas por Claude Code y pendientes de
-aceptación:
+Decisiones de la enmienda S0-2, propuestas por Claude Code; el usuario las
+aceptó el 20 de octubre de 2026:
 
 3. **`DLLENT-PROPIA` en os2sel4 (E10).** os2sel4 no pasa argumentos a los
    programas de `startup`, y la variante `PROPIA` se elige por argumento. Por

@@ -52,7 +52,9 @@ fuente): `LX_E_TRUNC` (lectura fuera del búfer), `LX_E_MAGIC`,
   orden de bytes y palabras 0; nivel 0; CPU 02h o 03h; OS 01h; EXE o DLL,
   cargable; páginas de 4096; todas las tablas dentro del búfer y sus índices
   cruzados en rango; ninguna suma de offsets desborda.
-- **Páginas (D-71, S6a-1):** 00h, 01h (EXEPACK:1) y 03h; 02h es
+- **Páginas (D-71, S6a-1):** 00h, 01h (EXEPACK:1; con D-176, un
+  `#ITERATIONS` = 0 termina los registros y `DATA LENGTH` llega hasta el
+  tamaño de página, como escribe lxLite) y 03h; 02h es
   `LX_E_CORRUPT`; 04h y 05h (EXEPACK:2, S6a-2; D-44, D-48) son
   `LX_E_UNSUPPORTED`. Las páginas posteriores a las entradas de un objeto
   siguen a su última entrada (§2.4).

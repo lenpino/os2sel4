@@ -87,6 +87,10 @@ comparar: $(OUT)/lxdump $(DLLS)
 mutacion: $(OUT)/test_mutacion $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
 	$(OUT)/test_mutacion $(RAIZ)/test/fixtures/hello.exe $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
 
+# S6a-2: fixtures of S0 (EXEPACK.EXE uncompressed, EXEPK1.EXE with EXEPACK:1
+# and EXEPK2.EXE with EXEPACK:2, made by lxLite on ArcaOS).
+EXEPACK := $(RAIZ)/test/fixtures/s0/exepack
+
 run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
-		$(DLLS)
+		$(DLLS) $(EXEPACK)/EXEPACK.EXE $(EXEPACK)/EXEPK1.EXE

@@ -433,9 +433,12 @@ int lx_start(const struct lx_module *m, struct lx_ref *eip, struct lx_ref *esp)
 #define P_UNUSED 0x04u
 #define P_COMPRESSED 0x05u
 
-/* Iterated record (LX §2.17, figure 3-26). */
+/* Iterated record (LX §2.17, figure 3-26). DATA LENGTH may reach the page
+ * size: §2.17 limits it to half a page for the compressor, but lxLite writes
+ * longer patterns and the loader of ArcaOS accepts them (D-176). */
+#define ITER_VECES 2u
 #define ITER_HDR 4u
-#define ITER_MAX_DATA (LX_PAGE_SIZE / 2)
+#define ITER_MAX_DATA LX_PAGE_SIZE
 
 static void rellenar(uint8_t *dst, size_t desde)
 {
@@ -498,7 +501,10 @@ static int datos_pagina(const struct lx_module *m, size_t base, uint32_t off, ui
     return LX_OK;
 }
 
-/* Expands the iterated records of [p, p + tam) into dst (LX §2.17). */
+/* Expands the iterated records of [p, p + tam) into dst (LX §2.17). A
+ * #ITERATIONS of 0 ends the records even without DATA LENGTH, and the rest
+ * of the page stays zero (D-176). Every record must fit whole in the data of
+ * the page and its expansion in what is left of the 4096 bytes. */
 static int expandir(const struct lx_module *m, size_t p, uint32_t tam, uint8_t *dst)
 {
     size_t fin = p + tam, pos = 0;
@@ -506,9 +512,13 @@ static int expandir(const struct lx_module *m, size_t p, uint32_t tam, uint8_t *
     while (p < fin) {
         uint32_t veces, largo, i;
 
-        if (fin - p < ITER_HDR)
+        if (fin - p < ITER_VECES)
             return LX_E_CORRUPT;
         veces = rd16(m, p);
+        if (veces == 0)
+            break;
+        if (fin - p < ITER_HDR)
+            return LX_E_CORRUPT;
         largo = rd16(m, p + 2);
         p += ITER_HDR;
         if (largo > ITER_MAX_DATA || fin - p < largo)

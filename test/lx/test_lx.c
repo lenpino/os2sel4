@@ -14,8 +14,9 @@
 int prueba_fallas;
 int prueba_checks;
 
-static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint;
-static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len;
+static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint, *exepack, *exepk1;
+static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len,
+    exepack_len, exepk1_len;
 
 #define B1 0x1D000000u  /* test bases of test/lx/Makefile */
 #define B2 0x2D350000u
@@ -260,7 +261,7 @@ static void rechazos_pagina(void)
     primero = lee32(hello_iter, PAGE_TBL);
     b = malloc(hello_iter_len);
     memcpy(b, hello_iter, hello_iter_len);
-    pon16(b, DATA_PAGES + primero + 2, 2049);  /* DATA LENGTH > half a page */
+    pon16(b, DATA_PAGES + primero + 2, 4097);  /* DATA LENGTH > the page (D-176) */
     CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
     CHECK_EQ(lx_page(&m, 1, 1, pag), LX_E_CORRUPT);
     memcpy(b, hello_iter, hello_iter_len);
@@ -717,11 +718,112 @@ static void entradas_sintetico(void)
     free(b);
 }
 
+/* --- S6a-2, R2: EXEPACK:1 of lxLite (D-176) ------------------------------------ */
+
+/* Page table entry n (1-based) of an LX with an MZ stub: offset of the entry. */
+static size_t entrada_pagina(const uint8_t *b, uint32_t n)
+{
+    uint32_t h = lee32(b, 0x3C);
+
+    return h + lee32(b, h + 0x48) + (size_t)(n - 1) * 8;
+}
+
+/* File offset of the iterated records of page entry n. */
+static size_t registros_pagina(const uint8_t *b, uint32_t n)
+{
+    uint32_t h = lee32(b, 0x3C);
+
+    return lee32(b, h + 0x4C) + (lee32(b, entrada_pagina(b, n)) << lee32(b, h + 0x2C));
+}
+
+/* Every page of EXEPK1.EXE (4 of them iterated, ending with #ITERATIONS = 0
+ * and one record of 4076 bytes) expands to the page of EXEPACK.EXE. */
+static void exepack1_real(void)
+{
+    struct lx_module a, b;
+    uint8_t pa[LX_PAGE_SIZE], pb[LX_PAGE_SIZE];
+    uint32_t obj, p, iteradas = 0;
+    struct lx_object o;
+
+    CHECK_EQ(lx_open(&a, exepack, exepack_len), LX_OK);
+    CHECK_EQ(lx_open(&b, exepk1, exepk1_len), LX_OK);
+    for (obj = 1; obj <= lx_object_count(&b); obj++) {
+        CHECK_EQ(lx_object(&b, obj, &o), LX_OK);
+        for (p = 1; p <= (o.vsize + LX_PAGE_SIZE - 1) / LX_PAGE_SIZE; p++) {
+            memset(pa, 0x11, sizeof pa);
+            memset(pb, 0x22, sizeof pb);
+            CHECK_EQ(lx_page(&a, obj, p, pa), LX_OK);
+            CHECK_EQ(lx_page(&b, obj, p, pb), LX_OK);
+            CHECK(memcmp(pa, pb, sizeof pa) == 0);
+        }
+    }
+    for (p = 1; p <= 6; p++)
+        iteradas += (exepk1[entrada_pagina(exepk1, p) + 6] == 0x01);
+    CHECK_EQ(iteradas, 4);
+}
+
+/* lx_page of object 2, page 3 of a copy of EXEPK1.EXE changed by f (page
+ * entry 4: records 5×4 bytes and 1×4076 bytes, then 00 00). */
+static int pk1_variante(void (*f)(uint8_t *b, size_t e, size_t r), uint8_t pag[LX_PAGE_SIZE])
+{
+    struct lx_module m;
+    uint8_t *b = malloc(exepk1_len);
+    int err;
+
+    memcpy(b, exepk1, exepk1_len);
+    f(b, entrada_pagina(b, 4), registros_pagina(b, 4));
+    err = lx_open(&m, b, exepk1_len);
+    if (err == LX_OK)
+        err = lx_page(&m, 2, 3, pag);
+    free(b);
+    return err;
+}
+
+static void sin_terminador(uint8_t *b, size_t e, size_t r) { (void)r; pon16(b, e + 4, b[e + 4] + 256 * b[e + 5] - 2); }
+static void corta_registro(uint8_t *b, size_t e, size_t r) { (void)r; pon16(b, e + 4, b[e + 4] + 256 * b[e + 5] - 3); }
+static void medio_terminador(uint8_t *b, size_t e, size_t r) { (void)r; pon16(b, e + 4, b[e + 4] + 256 * b[e + 5] - 1); }
+static void largo_excesivo(uint8_t *b, size_t e, size_t r) { (void)e; pon16(b, r + 8 + 2, 4097); }
+static void largo_maximo(uint8_t *b, size_t e, size_t r) { (void)e; pon16(b, r + 8 + 2, 4096); }
+static void expansion_excesiva(uint8_t *b, size_t e, size_t r) { (void)e; pon16(b, r + 8, 2); }
+static void cero_al_medio(uint8_t *b, size_t e, size_t r) { (void)e; pon16(b, r + 8, 0); }
+static void final_sin_largo(uint8_t *b, size_t e, size_t r) { pon16(b, r + b[e + 4] + 256 * b[e + 5] - 2, 1); }
+
+/* Mutations that try to go past the limits of D-176. */
+static void exepack1_limites(void)
+{
+    uint8_t pag[LX_PAGE_SIZE], plana[LX_PAGE_SIZE];
+    struct lx_module a;
+    size_t i;
+    int ceros = 1;
+
+    CHECK_EQ(lx_open(&a, exepack, exepack_len), LX_OK);
+    CHECK_EQ(lx_page(&a, 2, 3, plana), LX_OK);
+    /* Without the final 00 00 the records end at the end of the data. */
+    CHECK_EQ(pk1_variante(sin_terminador, pag), LX_OK);
+    CHECK(memcmp(pag, plana, sizeof pag) == 0);
+    /* A record cut by the size of the page; half a terminator. */
+    CHECK_EQ(pk1_variante(corta_registro, pag), LX_E_CORRUPT);
+    CHECK_EQ(pk1_variante(medio_terminador, pag), LX_E_CORRUPT);
+    /* DATA LENGTH above the page; at the page, the data does not fit. */
+    CHECK_EQ(pk1_variante(largo_excesivo, pag), LX_E_CORRUPT);
+    CHECK_EQ(pk1_variante(largo_maximo, pag), LX_E_CORRUPT);
+    /* 2 × 4076 bytes do not fit in what is left of the 4096. */
+    CHECK_EQ(pk1_variante(expansion_excesiva, pag), LX_E_CORRUPT);
+    /* #ITERATIONS = 0 in the middle: the 20 bytes before it, then zeros. */
+    CHECK_EQ(pk1_variante(cero_al_medio, pag), LX_OK);
+    CHECK(memcmp(pag, plana, 20) == 0);
+    for (i = 20; i < LX_PAGE_SIZE; i++)
+        ceros &= pag[i] == 0;
+    CHECK(ceros);
+    /* A final #ITERATIONS that is not 0 needs its DATA LENGTH. */
+    CHECK_EQ(pk1_variante(final_sin_largo, pag), LX_E_CORRUPT);
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 8) {
+    if (argc != 10) {
         printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe reloc_b1.dll reloc_b2.dll doscalls_b2.dll "
-               "sintetico.dll\n");
+               "sintetico.dll EXEPACK.EXE EXEPK1.EXE\n");
         return 2;
     }
     hello = cargar(argv[1], &hello_len);
@@ -731,6 +833,8 @@ int main(int argc, char **argv)
     reloc_b2 = cargar(argv[5], &reloc_b2_len);
     doscalls_b2 = cargar(argv[6], &doscalls_b2_len);
     sint = cargar(argv[7], &sint_len);
+    exepack = cargar(argv[8], &exepack_len);
+    exepk1 = cargar(argv[9], &exepk1_len);
 
     PRUEBA(abre_hello);
     PRUEBA(abre_doscalls);
@@ -738,6 +842,8 @@ int main(int argc, char **argv)
     PRUEBA(paginas_hello);
     PRUEBA(paginas_iteradas);
     PRUEBA(rechazos_pagina);
+    PRUEBA(exepack1_real);
+    PRUEBA(exepack1_limites);
     PRUEBA(enlace_dll);
     PRUEBA(fixups_hello);
     PRUEBA(reubicacion);
