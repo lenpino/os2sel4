@@ -470,6 +470,12 @@ Criterios: `test-host.sh`, `test-s6b.sh B` y `test-s4.sh B` terminan con 0; los
 casos 10 a 17 de `test-s4.sh` que esperaban 487 se actualizan a la excepción
 si corresponde a `DosWrite` o `DosQuerySysInfo`.
 
+## Enmienda D-178/D-179 (20 de octubre de 2026)
+
+| Requisito | Cambio | Decisión |
+| --- | --- | --- |
+| E12 | `os2sys.query_sysinfo`: índices 1 a 31; versión 20.45 (índices 11 y 12); 27 = 0, 28 = 0, 29 = máximo de procesos OS/2 de `lib/os2exec`, 30 = 512, 31 = 0; un índice mayor que 31 da 87. La tabla de la spec se actualiza con la fuente de cada fila (observado, Toolkit 4.5 o propio de os2sel4) | D-178, D-179 |
+
 ## Decisiones de implementación aceptadas
 
 Tomadas por Claude Code al implementar y aceptadas el 18 de octubre de 2026.
