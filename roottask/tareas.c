@@ -13,6 +13,7 @@
 #include <sel4runtime/auxv.h>
 
 #include "alloc.h"
+#include "arch.h"
 #include "cpio.h"
 #include "elf.h"
 #include "os2sel4_boot.h"
@@ -51,7 +52,7 @@ static enum os_status error_de(seL4_Error e)
 
 /* --- Slots and objects ------------------------------------------------------- */
 
-static void soltar(seL4_CPtr s)
+void tarea_soltar(seL4_CPtr s)
 {
     if (s != 0) {
         seL4_CNode_Delete(seL4_CapInitThreadCNode, s, ROOT_DEPTH);
@@ -59,8 +60,7 @@ static void soltar(seL4_CPtr s)
     }
 }
 
-/* Creates an object in the task Untyped, in a new root task slot. */
-static seL4_Error obj(struct tarea *t, seL4_Word type, seL4_Word size_bits, seL4_CPtr *dest)
+seL4_Error tarea_obj(struct tarea *t, seL4_Word type, seL4_Word size_bits, seL4_CPtr *dest)
 {
     seL4_CPtr s = slot_alloc();
     seL4_Error err;
@@ -76,18 +76,17 @@ static seL4_Error obj(struct tarea *t, seL4_Word type, seL4_Word size_bits, seL4
     return seL4_NoError;
 }
 
-/* Moves the cap of slot s to the auxiliary CNode of the task. */
-static seL4_Error guardar(struct tarea *t, seL4_CPtr s)
+seL4_Error tarea_guardar(struct tarea *t, seL4_CPtr s)
 {
     seL4_Error err;
 
     if (t->scratch_next >= SCRATCH_SLOTS) {
-        soltar(s);
+        tarea_soltar(s);
         return seL4_NotEnoughMemory;
     }
     err = seL4_CNode_Move(t->scratch, t->scratch_next, SCRATCH_BITS, seL4_CapInitThreadCNode, s, ROOT_DEPTH);
     if (err != seL4_NoError) {
-        soltar(s);
+        tarea_soltar(s);
         return err;
     }
     t->scratch_next++;
@@ -115,7 +114,7 @@ static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uin
         if ((err = sel4arch_table_for_lookup(&tipo)) != seL4_NoError)
             return err;
         if (t != NULL) {
-            err = obj(t, tipo, 0, &tabla);
+            err = tarea_obj(t, tipo, 0, &tabla);
         } else {
             tabla = slot_alloc();
             err = tabla == 0 ? seL4_NotEnoughMemory : ut_retype(tipo, 0, seL4_PageBits, tabla);
@@ -124,10 +123,10 @@ static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uin
             return err;
         err = sel4arch_table_map(tipo, tabla, vspace, vaddr);
         if (err != seL4_NoError) {
-            soltar(tabla);
+            tarea_soltar(tabla);
             return err;
         }
-        if (t != NULL && (err = guardar(t, tabla)) != seL4_NoError)
+        if (t != NULL && (err = tarea_guardar(t, tabla)) != seL4_NoError)
             return err;
     }
     return seL4_FailedLookup;
@@ -148,7 +147,7 @@ static void ventana_cerrar(seL4_CPtr frame)
 /* New (zeroed) frame of the task. */
 static seL4_Error frame_nuevo(struct tarea *t, seL4_CPtr *f)
 {
-    return obj(t, sel4arch_frame_type(), 0, f);
+    return tarea_obj(t, sel4arch_frame_type(), 0, f);
 }
 
 int tareas_init(void)
@@ -284,7 +283,7 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
         return err;
     b = (struct os2sel4_boot *)ventana_abrir(f);
     if (b == NULL) {
-        soltar(f);
+        tarea_soltar(f);
         return seL4_NotEnoughMemory;
     }
     b->version = OS2SEL4_BOOT_VERSION;
@@ -304,10 +303,10 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     if (err == seL4_NoError)
         err = mapear(t, t->vspace, f, OS2SEL4_BOOT_PAGE, RIGHTS_RO);
     if (err != seL4_NoError) {
-        soltar(f);
+        tarea_soltar(f);
         return err;
     }
-    return guardar(t, f);
+    return tarea_guardar(t, f);
 }
 
 static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)
@@ -330,7 +329,7 @@ static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)
             elf_page_fill(s, pag, &fill);
             if (fill.n != 0) {
                 if ((v = ventana_abrir(f)) == NULL) {
-                    soltar(f);
+                    tarea_soltar(f);
                     return seL4_NotEnoughMemory;
                 }
                 for (b = 0; b < fill.n; b++)
@@ -339,10 +338,10 @@ static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)
             }
             err = mapear(t, t->vspace, f, pag, (s->flags & ELF_PF_W) ? RIGHTS_RW : RIGHTS_RO);
             if (err != seL4_NoError) {
-                soltar(f);
+                tarea_soltar(f);
                 return err;
             }
-            if ((err = guardar(t, f)) != seL4_NoError)
+            if ((err = tarea_guardar(t, f)) != seL4_NoError)
                 return err;
         }
     }
@@ -375,18 +374,13 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
     if (t->ut == 0)
         return OS_NO_MEMORY;
     t->viva = 1;
-    if ((err = obj(t, seL4_CapTableObject, t->cnode_bits, &t->cnode)) != seL4_NoError ||
-        (err = obj(t, sel4arch_vspace_type(), 0, &t->vspace)) != seL4_NoError ||
-        (err = obj(t, seL4_CapTableObject, SCRATCH_BITS, &t->scratch)) != seL4_NoError ||
+    if ((err = tarea_obj(t, seL4_CapTableObject, t->cnode_bits, &t->cnode)) != seL4_NoError ||
+        (err = tarea_obj(t, sel4arch_vspace_type(), 0, &t->vspace)) != seL4_NoError ||
+        (err = tarea_obj(t, seL4_CapTableObject, SCRATCH_BITS, &t->scratch)) != seL4_NoError ||
         (err = sel4arch_vspace_assign(t->vspace)) != seL4_NoError)
         goto fallo;
-#ifdef CONFIG_VTX
-    if (t->kind == GEN_KIND_OS2) {
-        if ((err = obj(t, seL4_X86_EPTPML4Object, 0, &t->ept)) != seL4_NoError ||
-            (err = seL4_X86_ASIDPool_Assign(seL4_CapInitThreadASIDPool, t->ept)) != seL4_NoError)
-            goto fallo;
-    }
-#endif
+    if (t->kind == GEN_KIND_OS2 && arch_guest_supported() && (err = arch_guest_space_create(t)) != seL4_NoError)
+        goto fallo;
     /* Slot 1: the CNode with the guard that resolves it with 64-bit CPtrs. */
     err = seL4_CNode_Mint(t->cnode, GEN_SLOT_CNODE, t->cnode_bits, seL4_CapInitThreadCNode, t->cnode, ROOT_DEPTH,
                           seL4_AllRights, seL4_CNode_CapData_new(0, seL4_WordBits - t->cnode_bits).words[0]);
@@ -454,10 +448,10 @@ enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vad
         return error_de(err);
     }
     if ((err = mapear(t, t->vspace, c, vaddr, RIGHTS_RO)) != seL4_NoError) {
-        soltar(c);
+        tarea_soltar(c);
         return error_de(err);
     }
-    return guardar(t, c) == seL4_NoError ? OS_OK : OS_NO_MEMORY;
+    return tarea_guardar(t, c) == seL4_NoError ? OS_OK : OS_NO_MEMORY;
 }
 
 /* --- Threads ---------------------------------------------------------------------- */
@@ -520,17 +514,17 @@ static seL4_Error crear_pila(struct tarea *t, uint32_t tid, uint64_t *rsp)
             uint8_t *v = ventana_abrir(f);
 
             if (v == NULL) {
-                soltar(f);
+                tarea_soltar(f);
                 return seL4_NotEnoughMemory;
             }
             *rsp = pila_inicial(t, tid, v);
             ventana_cerrar(f);
         }
         if ((err = mapear(t, t->vspace, f, pag, RIGHTS_RW)) != seL4_NoError) {
-            soltar(f);
+            tarea_soltar(f);
             return err;
         }
-        if ((err = guardar(t, f)) != seL4_NoError)
+        if ((err = tarea_guardar(t, f)) != seL4_NoError)
             return err;
     }
     return seL4_NoError;
@@ -579,7 +573,7 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
                                   ROOT_DEPTH, seL4_AllRights);
         return err;
     }
-    if ((err = obj(t, seL4_NotificationObject, 0, &n)) != seL4_NoError)
+    if ((err = tarea_obj(t, seL4_NotificationObject, 0, &n)) != seL4_NoError)
         return err;
     err = seL4_TCB_BindNotification(tcb, n);
     if (err == seL4_NoError)
@@ -587,7 +581,7 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
     if (err == seL4_NoError)
         slot_free(n);
     else
-        soltar(n);
+        tarea_soltar(n);
     return err;
 }
 
@@ -602,10 +596,10 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
         return OS_INVALID_ARGUMENT;
     if (t->hilos[tid].creado)
         return OS_ALREADY_EXISTS;
-    if ((err = obj(t, seL4_TCBObject, 0, &tcb)) != seL4_NoError)
+    if ((err = tarea_obj(t, seL4_TCBObject, 0, &tcb)) != seL4_NoError)
         return error_de(err);
     if ((err = frame_nuevo(t, &ipc)) != seL4_NoError) {
-        soltar(tcb);
+        tarea_soltar(tcb);
         return error_de(err);
     }
     err = mapear(t, t->vspace, ipc, OS2SEL4_IPC_BUFFER(tid), RIGHTS_RW);
@@ -621,39 +615,21 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
                                  OS2SEL4_IPC_BUFFER(tid), ipc);
     if (err == seL4_NoError)
         err = seL4_TCB_SetPriority(tcb, seL4_CapInitThreadTCB, prio);
-#ifdef CONFIG_VTX
-    if (err == seL4_NoError && t->kind == GEN_KIND_OS2) {
-        seL4_CPtr vcpu;
-
-        err = obj(t, seL4_X86_VCPUObject, 0, &vcpu);
-        if (err == seL4_NoError) {
-            err = seL4_X86_VCPU_SetTCB(vcpu, tcb);
-            if (err == seL4_NoError)
-                err = seL4_TCB_SetEPTRoot(tcb, t->ept);
-            /* Copy for the monitor (D-95); the original stays in the auxiliary CNode. */
-            if (err == seL4_NoError)
-                err = seL4_CNode_Copy(t->cnode, GEN_SLOT_VCPU(tid), t->cnode_bits, seL4_CapInitThreadCNode, vcpu,
-                                      ROOT_DEPTH, seL4_AllRights);
-            if (err == seL4_NoError)
-                err = guardar(t, vcpu);
-            else
-                soltar(vcpu);
-        }
-    }
-#endif
+    if (err == seL4_NoError && t->kind == GEN_KIND_OS2 && arch_guest_supported())
+        err = arch_guest_thread_bind(t, tid, tcb);
     if (err == seL4_NoError)
         err = sel4arch_thread_regs(&regs, tid <= 1 ? t->entry : t->thread_entry, rsp, tid);
     if (err == seL4_NoError)
         err = sel4arch_thread_write(tcb, &regs);
     if (err == seL4_NoError)
-        err = guardar(t, ipc);
+        err = tarea_guardar(t, ipc);
     else
-        soltar(ipc);
+        tarea_soltar(ipc);
     if (err != seL4_NoError) {
         os2sel4_puts("S3 crear hilo: error de seL4 ");
         os2sel4_put_dec(err);
         os2sel4_puts("\n");
-        soltar(tcb);
+        tarea_soltar(tcb);
         return error_de(err);
     }
     t->hilos[tid].creado = 1;

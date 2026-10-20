@@ -5,8 +5,6 @@
 # A line without a decision or an exception without findings is an error.
 # Spec SP empties this list; a new entry requires a decision (D-184).
 roottask/tareas.c  # D-146
-roottask/main.c  # D-146
-roottask/vtx_probe.c  # D-146
 lib/uart/uart.c  # D-146
 lib/uart/uart.h  # D-146
 servers/memory/objetos.c  # D-146
@@ -19,6 +17,5 @@ test/host/test_cspace.c  # D-146 (S6b, R0, implementation decision 1)
 test/s3/s3echo_mem.c  # D-146 (S6b, R0, implementation decision 1)
 test/s3/s3echo_os2.c  # D-146 (S6b, R0, implementation decision 1)
 lib/boot/boot.c  # D-183 (SP, R1)
-roottask/servicio.c  # D-183 (SP, R1)
 test/s3/s3test.c  # D-183 (SP, R1)
 test/s5/s5test.c  # D-183 (SP, R1)

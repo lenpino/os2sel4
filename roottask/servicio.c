@@ -8,6 +8,7 @@
 #include <sel4/sel4.h>
 
 #include "alloc.h"
+#include "arch.h"
 #include "gen_task_demux.h"
 #include "os2sel4_boot.h"
 #include "servicio.h"
@@ -108,10 +109,8 @@ enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const
         return OS_ACCESS_DENIED;
     if (kind != GEN_KIND_OS2 && kind != GEN_KIND_NATIVE)
         return OS_INVALID_ARGUMENT;
-#ifndef CONFIG_VTX
-    if (kind == GEN_KIND_OS2)
-        return OS_NOT_SUPPORTED;   /* configuration A: no VT-x */
-#endif
+    if (kind == GEN_KIND_OS2 && !arch_guest_supported())
+        return OS_NOT_SUPPORTED;   /* no guests (configuration A: no VT-x) */
     st = proceso_crear(kind, 0, (const char *)image, image_len, &pid);
     if (st == OS_OK)
         *proc = os_procid_make(pid, tarea_generacion(pid));

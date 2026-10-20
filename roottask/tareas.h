@@ -114,6 +114,20 @@ struct servidor *servidor_pool(void);
 struct servidor *servidor_por_id(uint32_t id);
 
 /*
+ * Objects of a task, for roottask/arch/ (Spec SP, R3). They return the error
+ * of seL4; the neutral code converts it to a status.
+ */
+
+/* Creates an object in the task Untyped, in a new root task slot. */
+seL4_Error tarea_obj(struct tarea *t, seL4_Word type, seL4_Word size_bits, seL4_CPtr *dest);
+
+/* Moves the cap of slot s to the auxiliary CNode of the task (on failure it is deleted). */
+seL4_Error tarea_guardar(struct tarea *t, seL4_CPtr s);
+
+/* Deletes the cap of root task slot s and frees the slot (0: nothing). */
+void tarea_soltar(seL4_CPtr s);
+
+/*
  * Copies the VSpace of the personality into slot 6 of the memory server
  * (amendment S5, D-82) if both already exist. Returns seL4_NoError if there
  * is nothing to copy.

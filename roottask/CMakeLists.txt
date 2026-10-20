@@ -13,10 +13,15 @@ add_executable(
     ${OS2SEL4_GEN}/roottask/gen_boot_table.c
     ${OS2SEL4_GEN}/servers/root/gen_task_demux.c
 )
+# Architecture part (Spec SP, R3; D-181): guest space, vCPU, I/O ports and
+# the S1 probe, which only exists with VT-x.
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR} OS2SEL4_ROOTTASK_ARCH)
+target_sources(roottask PRIVATE ${OS2SEL4_ROOTTASK_ARCH}/arch.c ${OS2SEL4_ROOTTASK_ARCH}/soporte.c)
 if(KernelVTX)
-    target_sources(roottask PRIVATE vtx_probe.c)
+    target_sources(roottask PRIVATE ${OS2SEL4_ROOTTASK_ARCH}/vtx_probe.c)
 endif()
-target_include_directories(roottask PRIVATE ${OS2SEL4_GEN}/include ${OS2SEL4_GEN}/roottask ${OS2SEL4_GEN}/servers/root)
+target_include_directories(roottask PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${OS2SEL4_ROOTTASK_ARCH} ${OS2SEL4_GEN}/include
+                                            ${OS2SEL4_GEN}/roottask ${OS2SEL4_GEN}/servers/root)
 target_compile_options(roottask PRIVATE -Wall -Wextra -Werror)
 os2sel4_freestanding(roottask)
 target_compile_definitions(

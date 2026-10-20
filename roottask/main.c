@@ -1,6 +1,6 @@
 /*
- * os2sel4 root task (D-09, D-12). Prints the S1 smoke line (and, in B, runs
- * the VT-x probe). In the S3 image (OS2SEL4_IMAGE_S3) it starts the servers
+ * os2sel4 root task (D-09, D-12). Prints the S1 smoke line (and runs the
+ * probe of arch/; in B, VT-x). In the S3 image (OS2SEL4_IMAGE_S3) it starts the servers
  * and the boot processes of the CPIO and serves task and faults (Spec S3,
  * R5).
  */
@@ -8,8 +8,8 @@
 #include <sel4/sel4.h>
 #include <sel4runtime.h>
 
+#include "arch.h"
 #include "debug.h"
-#include "vtx_probe.h"
 
 #ifdef OS2SEL4_IMAGE_S3
 #include "alloc.h"
@@ -89,8 +89,8 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
                         ROOT_DEPTH, seL4_AllRights) != seL4_NoError)
         detener("endpoint del servidor");
     if (srv->has_ioports &&
-        seL4_X86_IOPortControl_Issue(seL4_CapIOPortControl, srv->ioport_first, srv->ioport_last, t->cnode,
-                                     GEN_SLOT_IOPORT, t->cnode_bits) != seL4_NoError)
+        arch_ioports_grant(srv->ioport_first, srv->ioport_last, t->cnode, GEN_SLOT_IOPORT, t->cnode_bits) !=
+            seL4_NoError)
         detener("puertos E/S");
     if (srv->pool_percent != 0) {
         for (k = 0; k < alloc_pool_count(); k++) {
@@ -175,9 +175,7 @@ int main(void)
     put_dec(untypeds);
     put_str("\n");
 
-#ifdef CONFIG_VTX
-    vtx_probe(bi);
-#endif
+    arch_probe(bi);
 
 #ifdef OS2SEL4_IMAGE_S3
     arranque_s3(bi);
