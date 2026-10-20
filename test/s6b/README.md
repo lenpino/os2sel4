@@ -12,6 +12,10 @@ B; hito 4).
   | 6 | `NOEXIST.EXE` | importa un módulo ausente: la carga falla con `NOT_FOUND` |
   | 7 | `DLLENT.EXE` (sonda de S0) | `efl=0x00000202` en cada DLL (D-171) y comparación con `DLLENT.txt` |
   | 8 | `DLLENTP.EXE` (DLLENT en modo `PROPIA`) | comparación con `DLLENT-PROPIA.txt` (E10) |
+  | 9 | `ALLOCORD.EXE` (sonda de S0) | comparación con `ALLOCORD.txt` (E11) |
+  | 10 | `EXEPACK.EXE` (sonda de S0, sin comprimir) | comparación con `EXEPACK.txt` (E11) |
+  | 11 | `WNULO.EXE` | `DosWrite(1, NULL, 5, &n)`: `motivo=excepcion tipo=1` en DOSCALLS (D-172) |
+  | 12 | `WCERO.EXE` | `DosWrite(1, NULL, 0, &n)`: devuelve 0 con `n` = 0, código 0 (D-172) |
 
 - `CMakeLists.txt`: memoria, `objects`, consola y el servidor OS/2 de
   producción (compilado con `OS2_ESTADISTICAS`, que registra los contadores
@@ -22,6 +26,7 @@ B; hito 4).
 - Invitados de prueba en `wasm` (los compila `scripts/guest.sh`):
   - `initfdll.asm` (`INITFAIL.DLL`) e `initfail.asm` (`INITFAIL.EXE`, caso 5).
   - `noexist.asm` (`NOEXIST.EXE`, caso 6).
+  - `wnulo.asm` (`WNULO.EXE`, caso 11) y `wcero.asm` (`WCERO.EXE`, caso 12).
 
 `scripts/build.sh B s6b` compila la imagen y `scripts/test-s6b.sh B` la corre
 en Fusion. `scripts/s6b_comprobar.py` revisa COM1 y COM2: orden de los casos,

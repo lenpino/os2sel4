@@ -4,8 +4,8 @@
 #   DOSCALLS.DLL   generated stubs (public and private), trampoline and
 #                  DOS_EXIT_STUB (guest/doscalls/), base 0x1C000000
 #   NLS.DLL        local DosQueryDBCSEnv (guest/nls/), base 0x1D000000
-#   INITFAIL.EXE, INITFAIL.DLL and NOEXIST.EXE: test guests of the S6b image
-#                  (test/s6b/)
+#   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
+#                  guests of the S6b image (test/s6b/)
 #   out/tools/lxdump: lxdump with lib/lx, for the check
 #   out/s0/        the S0 probes (scripts/s0-build.sh); the S6b image takes
 #                  ENTRADA and DLLENT from there (Spec S6b, E7)
@@ -58,7 +58,7 @@ LNK
 wlink @"$OUT/nls.lnk"
 
 # Test guests of the S6b image.
-for f in initfail initfdll noexist; do
+for f in initfail initfdll noexist wnulo wcero; do
     wasm -q -fo="$OUT/$f.o" "$ROOT/test/s6b/$f.asm"
 done
 cat > "$OUT/initfdll.lnk" <<LNK
@@ -77,6 +77,11 @@ wlink @"$OUT/initfail.lnk"
 printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport Ausente AUSENTE.1\n' \
     "$OUT/NOEXIST.EXE" "$OUT/noexist.o" > "$OUT/noexist.lnk"
 wlink @"$OUT/noexist.lnk"
+for f in WNULO WCERO; do
+    printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
+        "$OUT/$f.EXE" "$OUT/$(echo $f | tr '[:upper:]' '[:lower:]').o" > "$OUT/$f.lnk"
+    wlink @"$OUT/$f.lnk"
+done
 
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.

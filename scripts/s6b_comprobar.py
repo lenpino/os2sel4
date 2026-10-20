@@ -2,16 +2,19 @@
 """Checks the logs of the S6b image (Spec S6b, «Imagen S6b»; R8).
 
 Usage: s6b_comprobar.py SERIAL_LOG COM1_LOG HASTA DOSCALLS_LXDUMP ENTRADA_LXDUMP
-  HASTA: last case of the startup list (3 or 8).
+  HASTA: last case of the startup list (3 or 12).
   *_LXDUMP: lxdump output of out/guest/DOSCALLS.DLL and out/s0/ENTRADA.EXE,
   to locate DOSCALLS (first DLL registered: first hole under 0x20000000) and
   the stack of ENTRADA.EXE.
 
-Case 4 is the S0 probe ENTRADA, case 7 the S0 probe DLLENT and case 8
-DLLENTP, DLLENT in its PROPIA mode (Spec S6b, E7 and E10): this script
-checks the D-37 frame with the raw values of the «S0 ENTRADA.*» lines and
-EFLAGS = 0x202 in every DLL entry; test-s6b.sh compares the outputs with
-their references (scripts/s0-compare.py).
+Case 4 is the S0 probe ENTRADA, case 7 the S0 probe DLLENT, case 8 DLLENTP
+(DLLENT in its PROPIA mode), cases 9 and 10 the S0 probes ALLOCORD and
+EXEPACK (Spec S6b, E7, E10 and E11): this script checks the D-37 frame with
+the raw values of the «S0 ENTRADA.*» lines and EFLAGS = 0x202 in every DLL
+entry; test-s6b.sh compares the outputs with their references
+(scripts/s0-compare.py). Case 11 (WNULO.EXE, DosWrite with a NULL buffer and
+5 bytes) must end with motivo=excepcion tipo=1 in DOSCALLS, the only
+exception allowed; case 12 (WCERO.EXE, size 0) ends with code 0 (D-172).
 
 Exits with 0 if COM2 (serial.log) and COM1 meet the table of cases and the
 leak checks, 1 if they are still incomplete and 2 on a failure (the reason
@@ -23,7 +26,9 @@ import sys
 
 ARENA_TOPE = 0x20000000
 # Cases after 6 that end with DosExit: program and exit code.
-SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0)}
+SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0), 9: ("ALLOCORD.EXE", 0), 10: ("EXEPACK.EXE", 0),
+           12: ("WCERO.EXE", 0)}
+CASO_EXCEPCION = 11   # WNULO.EXE (D-172)
 SERVIDORES = ("memory", "objects", "console", "os2")
 FALLOS = re.compile(r"^(memoria: |objetos: |consola: |os2: estado no declarado|os2: terminación incompleta|"
                     r"monitor: error|monitor: VM entry|S3 FALLO SERVIDOR|S3 arranque detenido|srvloop: )")
@@ -78,10 +83,12 @@ def estadisticas(m):
 
 
 def comprobar(serial, com1, hasta, dos_objetos, entrada):
+    m = re.search(r"os2: exec WNULO\.EXE pid=(\d+) ", "\n".join(serial)) if hasta >= CASO_EXCEPCION else None
+    excepcion = f"os2: fin pid={m.group(1)} motivo=excepcion" if m else None
     for l in serial:
         if FALLOS.match(l):
             raise Falla(l)
-        if "motivo=excepcion" in l:
+        if "motivo=excepcion" in l and not (excepcion and l.startswith(excepcion)):
             raise Falla(l)
     lec = Lector(serial)
     for s in SERVIDORES:
@@ -97,6 +104,11 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
                 return False
             if caso == 4:
                 hmod_entrada = int(m.group(2))
+        elif caso == CASO_EXCEPCION:
+            m = lec.buscar(r"os2: exec WNULO\.EXE pid=(\d+) hmod=\d+")
+            if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=excepcion tipo=1 eip=\S+ "
+                                       r"modulo=DOSCALLS offset=\S+"):
+                return False
         elif caso == 5:
             m = lec.buscar(r"os2: exec INITFAIL\.EXE pid=(\d+) hmod=\d+")
             if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=init codigo=295 modulo=INITFAIL"):
