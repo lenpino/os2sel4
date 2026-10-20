@@ -53,6 +53,8 @@ struct os2sel4_boot {
 
 /* Bits of the bound notification (D-25, D-58). */
 #define OS2SEL4_NOTIFY_FAULT 1u   /* bit 0: a fault is pending (task.fault_info) */
+#define OS2SEL4_NOTIFY_PROC 2u    /* bit 1: a process ended without its owner asking (proc.query; Spec S9) */
+#define OS2SEL4_NOTIFY_BOOT 4u    /* bit 2, to proc: every server is ready (boot_task; Spec S9) */
 
 /* 64-bit badge (D-55): kind << 56 | pid << 32 | tid << 16. */
 #define OS2SEL4_BADGE(kind, pid, tid) \

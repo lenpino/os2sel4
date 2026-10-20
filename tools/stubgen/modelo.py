@@ -1381,6 +1381,8 @@ def regiones_cspace(srv):
         ("SERVER", 64, 64 + (t - 1) * 16 + 15),
         ("NOTIFY", 512, 512 + t - 1),
         ("VCPU", 512 + t, 512 + 2 * t - 1),  # OS/2 tasks only (D-95, amendment S4)
+        # proc only: notification of every owner server, by id (Spec S9, D-197)
+        ("NOTIFY_OWNER", 544, 544 + 15),
         ("PROC", 1024, 1024 + p * 2 - 1),
         ("POOL", 2048, 2048 + POOL_MAX - 1),  # memory only
         ("DEFERRED", 3072, 3072 + DEFERRED_MAX - 1),  # bank of deferred replies (Spec S9, D-200)

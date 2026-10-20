@@ -13,6 +13,10 @@
 # «S3 servidor objects listo» (since Spec S8),
 # «S3 permiso OK», «S3 servidor console listo», «S3 servidor os2 listo» and
 # «S3 OK <config>», and com1.log (COM1) contains «S3 COM1 OK» (Spec S7, R7).
+# Since Spec S9 (R4b) the processes end through proc, whose proclife.exit
+# reaches the memory echo: the PIDs of the «S3 eco memoria: proclife.exit
+# pid=N» lines must be, in order, those of the «S3 fallo pid=N» lines (one
+# per process ended).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -48,6 +52,24 @@ en_orden() {
     grep -aqF "S3 COM1 OK" "$com1"
 }
 
+# PIDs of the faults and of the proclife.exit of the memory echo, in order (Spec S9).
+pids() {
+    tr -d '\r' < "$1" | sed -n "s/^$2\([0-9]*\)$3/\1/p" | tr '\n' ' '
+}
+
+terminaciones() {
+    local log=$1 fallos exits
+    fallos=$(pids "$log" 'S3 fallo pid=' ' .*')
+    exits=$(pids "$log" 'S3 eco memoria: proclife.exit pid=' '')
+    if [ -z "$fallos" ] || [ "$fallos" != "$exits" ]; then
+        echo "test-s3: proclife.exit no corresponde a los procesos terminados" >&2
+        echo "  fallos:        ${fallos:-(ninguno)}" >&2
+        echo "  proclife.exit: ${exits:-(ninguno)}" >&2
+        return 1
+    fi
+    echo "test-s3: $(echo $fallos | wc -w | tr -d ' ') procesos terminados, cada uno con su proclife.exit"
+}
+
 # Failure line that ends the test before the limit.
 fallo() {
     tr -d '\r' < "$1" | grep -aE -m1 '^S3 (FALLA|FALLO SERVIDOR|arranque detenido)' || true
@@ -59,7 +81,8 @@ esperar() {
         if en_orden "$log" "$com1"; then
             sleep 1
             echo "test-s3: «S3 OK ${CONFIG}» y las líneas previas en orden, en $((SECONDS - start)) s"
-            return 0
+            terminaciones "$log"
+            return
         fi
         f=$(fallo "$log")
         if [ -n "$f" ]; then

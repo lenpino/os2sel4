@@ -137,8 +137,10 @@ static void tabla_de_arranque(void)
     CHECK_EQ(GEN_MAX_HANDLES, 256);
     CHECK_EQ(GEN_IMPLEMENTS_IO, 1u << GEN_SERVER_CONSOLE);
     CHECK_EQ(GEN_IMPLEMENTS_OBJREF, 1u << GEN_SERVER_CONSOLE);
-    CHECK_EQ(GEN_BOOT_NTASKS, 0);
-    CHECK(gen_boot_tasks[0].name == 0);
+    /* Spec S9 (D-197): notification of every owner server in proc, after VCPU. */
+    CHECK_EQ(GEN_SLOT_NOTIFY_OWNER(0), 544);
+    CHECK_EQ(GEN_SLOT_NOTIFY_OWNER(15), 559);
+    CHECK(GEN_SLOT_VCPU(GEN_MAX_THREADS - 1) < GEN_SLOT_NOTIFY_OWNER(0));
 }
 
 int main(void)

@@ -43,7 +43,7 @@ int main(void)
 
     uart_init(&uart);
     com1("S3 COM1 OK\r\n");
-    if (gen_task_create(GEN_KIND_NATIVE, "s3child", 7, &proc) == OS_ACCESS_DENIED)
+    if (gen_task_create(GEN_KIND_NATIVE, "s3child", 7, GEN_SERVER_CONSOLE, &proc) == OS_ACCESS_DENIED)
         os2sel4_puts("S3 permiso OK\n");
     else
         os2sel4_puts("S3 FALLA permiso: task.create no devolvió ACCESS_DENIED\n");

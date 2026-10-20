@@ -22,7 +22,7 @@ struct tarea {
     uint32_t kind;       /* GEN_KIND_* */
     uint32_t pid;        /* 0 in servers */
     const struct gen_boot_server *srv;  /* servers only */
-    int duena_root;      /* boot processes: the root task is the owner */
+    uint32_t owner;      /* processes: id of the owner server, which gets the fault notices (D-58, D-197) */
     int quieta;          /* went through quiesce */
     int con_fallo;       /* its first fault was already logged */
     seL4_CPtr ut, cnode, vspace, scratch, guest_space;
@@ -76,10 +76,9 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
 /*
  * Creates a process (kind GEN_KIND_OS2 or GEN_KIND_NATIVE) with a new PID and
  * leaves it in *pid. Copies its VSpace (and its EPT, if OS/2) to the CSpace
- * of the memory server (D-56). duena_root: the root task is the owner (boot
- * processes).
+ * of the memory server (D-56). owner: id of the owner server (Spec S9).
  */
-enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid);
+enum os_status proceso_crear(uint32_t kind, uint32_t owner, const char *image, uint32_t image_len, uint32_t *pid);
 
 /* Maps in the task, read-only, a copy of the root task frame. */
 enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr);

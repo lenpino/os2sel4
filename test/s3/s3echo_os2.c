@@ -8,11 +8,13 @@
 #include "gen_cspace.h"
 #include "gen_echo_mem_client.h"
 #include "gen_echo_os2_demux.h"
+#include "gen_proc_client.h"
 #include "gen_task_client.h"
 #include "os2sel4_boot.h"
 #include "srvloop.h"
 
 #define PRIO_HIJOS 100
+#define MOTIVO_FAULT 1u   /* reason of proc.terminate (Spec S9, D-197) */
 
 /* first_error codes for checks that are not a neutral status. */
 #define E_CAPS 0x1001u        /* task_caps after create */
@@ -59,7 +61,7 @@ static uint32_t vuelta(uint32_t kind)
     uint64_t ip = 0;
     uint32_t pid, guest_space = 0, vs = 0, st, tid, ftid = 0, ftipo = 0;
 
-    if ((st = gen_task_create(kind, imagen, kind == GEN_KIND_OS2 ? 5 : 7, &proc)) != OS_OK)
+    if ((st = gen_proc_create(kind, imagen, kind == GEN_KIND_OS2 ? 5 : 7, os_procid(0), &proc)) != OS_OK)
         return st;
     pid = os_procid_index(proc);
     if ((st = gen_echo_mem_task_caps(pid, &guest_space, &vs)) != 0)
@@ -87,9 +89,12 @@ static uint32_t vuelta(uint32_t kind)
         if (k != kind)
             return E_SEEN;
     }
-    if ((st = gen_task_quiesce(proc)) != OS_OK || (st = gen_task_destroy(proc)) != OS_OK)
+    /* Termination through proc (Spec S9): quiesce, proclife and destroy. */
+    if ((st = gen_proc_terminate(proc, MOTIVO_FAULT, ftipo)) != OS_OK)
         return st;
-    /* The destroyed procid stops being valid (D-132). */
+    /* The destroyed procid stops being valid (D-132), in proc and in the root task. */
+    if ((st = gen_proc_terminate(proc, MOTIVO_FAULT, ftipo)) != OS_NOT_FOUND)
+        return E_GENERACION;
     if ((st = gen_task_quiesce(proc)) != OS_NOT_FOUND)
         return E_GENERACION;
     if ((st = gen_echo_mem_task_caps(pid, &guest_space, &vs)) != 0)

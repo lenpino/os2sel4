@@ -10,10 +10,10 @@ con la consola real en el CPIO (Spec S7).
 
 | Archivo | Contenido | Decisiones |
 | --- | --- | --- |
-| `main.c` | Línea de humo, sonda de `arch/` y arranque ordenado: pool, endpoints y notificaciones, servidores en `boot_order` con su `task.ready`, puertos E/S, *bootfs* y procesos de arranque | D-12, D-53, D-54, D-57 |
+| `main.c` | Línea de humo, sonda de `arch/` y arranque ordenado: pool, endpoints y notificaciones, servidores en `boot_order` con su `task.ready`, puertos E/S y *bootfs*. Desde S9 crea solo servidores: acuña en el CNode de `proc` la notificación de cada otro servidor (`GEN_SLOT_NOTIFY_OWNER`, bit `OS2SEL4_NOTIFY_PROC`) y, al terminar, señala a `proc` (`OS2SEL4_NOTIFY_BOOT`), que lanza los `boot_task` | D-12, D-53, D-54, D-57, D-197 |
 | `alloc.c/.h` | Untyped de la root task con marca de agua por cap, selección del pool (de mayor a menor sin superar el objetivo), Untyped propio por tarea reutilizable y ranuras del CSpace | D-54 |
 | `tareas.c/.h` | Tabla de tareas e hilos: CNode, VSpace, página de arranque, carga de segmentos (con `lib/sel4arch`), espacio del invitado y vCPU por `arch.h` cuando `arch_guest_supported()`, endpoints con badge, notificación ligada, `quiesce` y `destroy`. Exporta `tarea_obj`, `tarea_guardar` y `tarea_soltar` para `arch/` | D-11, D-25, D-55, D-56, D-58, D-182 |
-| `servicio.c/.h` | Operaciones del servicio `task` (las llama el demultiplexor generado), permisos, cola de fallos y bucle de recepción | D-56, D-58, D-29 |
+| `servicio.c/.h` | Operaciones del servicio `task` (las llama el demultiplexor generado, que comprueba `callers` desde S9), dueño de cada proceso, cola de fallos por dueño con aviso a su notificación, y bucle de recepción | D-56, D-58, D-29, D-197, D-201 |
 | `cpio.c/.h` | Parser CPIO *newc*; sin seL4, probado en el host | D-53 |
 | `elf.c/.h` | Validación de ELF64 para la máquina que se le pasa (`sel4arch_elf_machine()`), segmentos, permisos, frames y símbolos; sin seL4, probado en el host | D-53 |
 | `arch.h` | Interfaz de arquitectura: `arch_guest_supported()`, `arch_guest_space_create`, `arch_guest_thread_bind`, `arch_ioports_grant` (devuelven `seL4_Error`, precisión de D-182) y `arch_probe` | D-181, D-182 |
@@ -37,5 +37,9 @@ de arranque, E5) y `out/gen*/servers/root/gen_task_demux.c` (servicio `task`).
   usados. `tasks` cuenta los procesos vivos.
 - El servidor de memoria es el que tiene `untyped_pool_percent`; la
   personalidad, el que tiene `personality`. La root task no conoce nombres.
+- Dueño de un proceso (Spec S9, D-197): el servidor que `proc` indica en
+  `task.create` (`owner`). Solo el dueño o `proc` pueden operar sobre el
+  proceso; un fallo se encola con su dueño, se avisa en la notificación del
+  dueño y `task.fault_info` devuelve solo los fallos del llamador.
 - Un fallo con `tid` = 0 es de un servidor (solo ellos usan tid 0): se imprime
   `S3 FALLO SERVIDOR <nombre>` y se llama a `seL4_DebugHalt`.

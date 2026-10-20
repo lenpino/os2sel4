@@ -403,7 +403,7 @@ fallo:
     return error_de(err);
 }
 
-enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, uint32_t image_len, uint32_t *pid)
+enum os_status proceso_crear(uint32_t kind, uint32_t owner, const char *image, uint32_t image_len, uint32_t *pid)
 {
     struct servidor *mem = servidor_pool();
     uint32_t nuevo = pid_alloc();
@@ -415,7 +415,7 @@ enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, u
         return OS_QUOTA_EXCEEDED;       /* no free PID */
     t = &procesos[nuevo];
     t->kind = kind;
-    t->duena_root = duena_root;
+    t->owner = owner;
     st = tarea_crear(t, image, image_len);
     if (st != 0)
         return st;

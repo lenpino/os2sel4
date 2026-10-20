@@ -6,8 +6,14 @@
 
 #include <stdint.h>
 
-/* Prepares the fault notice to the personality. 0 if all goes well. */
+/*
+ * Prepares the fault notice to every server (the owner of a process, Spec S9)
+ * and the boot notice to proc. 0 if all goes well.
+ */
 int servicio_init(void);
+
+/* Tells proc that every server is ready, so that it launches the boot_task entries (Spec S9). */
+void servicio_arranque_terminado(void);
 
 /*
  * Serves task and faults on the root task endpoint. With esperar != 0, it

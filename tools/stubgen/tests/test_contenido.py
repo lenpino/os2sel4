@@ -81,7 +81,7 @@ class Contenido(unittest.TestCase):
         t = self.ops["task"]
         self.assertEqual({n: (op.id, *forma(op)) for n, op in t.items()}, {
             "ready": (1, [], []),
-            "create": (2, [("kind", "u32"), ("image", "bytes")], [("proc", "procid")]),
+            "create": (2, [("kind", "u32"), ("image", "bytes"), ("owner", "u32")], [("proc", "procid")]),
             "create_thread": (3, [("proc", "procid"), ("tid", "u32"), ("prio", "u32")], []),
             "start_thread": (4, [("proc", "procid"), ("tid", "u32")], []),
             "quiesce": (5, [("proc", "procid")], []),
@@ -93,6 +93,18 @@ class Contenido(unittest.TestCase):
         for op in t.values():
             self.assertTrue(op.reply)
             self.assertIn("ACCESS_DENIED", op.errores)
+        # Spec S9 (D-197, D-201): callers per operation; create, quiesce and
+        # destroy keep the personality until R6 (transition).
+        self.assertEqual({n: op.callers for n, op in t.items()}, {
+            "ready": None,
+            "create": ["proc", "personality"],
+            "create_thread": ["personality", "proc"],
+            "start_thread": ["personality", "proc"],
+            "quiesce": ["proc", "personality"],
+            "destroy": ["proc", "personality"],
+            "fault_info": ["personality", "proc"],
+            "stats": ["personality"],
+        })
         # seL4 error other than lack of memory: INTERNAL (decision 28).
         self.assertIn("INTERNAL", t["create"].errores)
         self.assertIn("INTERNAL", t["create_thread"].errores)

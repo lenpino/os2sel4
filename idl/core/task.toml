@@ -1,5 +1,7 @@
 # Root task service task (Spec S3; amendment S8; D-12, D-56, D-58, D-127,
-# D-128, D-132). Every operation replies with a neutral status.
+# D-128, D-132; amendment S9, D-197 and D-201). Every operation replies with a
+# neutral status. Since S9 the callers are declared per operation; the root
+# task creates only servers and every process is created through proc.
 
 [service]
 name = "task"
@@ -14,15 +16,21 @@ reply = true
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT"]
 
 # Creates a task (kind 1: OS/2, 2: native) from the ELF image in the CPIO.
-# INTERNAL: seL4 error other than lack of memory (S8 decision 28).
+# owner: id of the owner server, to which the root task sends the fault
+# notices (D-58, D-197). INTERNAL: seL4 error other than lack of memory (S8
+# decision 28). Transition of S9 (R4b to R6): the personality keeps calling
+# create, quiesce and destroy until the OS/2 server terminates through proc;
+# R6 leaves callers = ["proc"].
 [[op]]
 name = "create"
 id = 2
 reply = true
+callers = ["proc", "personality"]
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_SUPPORTED", "NOT_FOUND", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
 in = [
   { name = "kind",  type = "u32" },
   { name = "image", type = "bytes", max = 32 },
+  { name = "owner", type = "u32" },
 ]
 out = [
   { name = "proc", type = "procid" },
@@ -33,6 +41,7 @@ out = [
 name = "create_thread"
 id = 3
 reply = true
+callers = ["personality", "proc"]
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "ALREADY_EXISTS", "NO_MEMORY", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },
@@ -44,6 +53,7 @@ in = [
 name = "start_thread"
 id = 4
 reply = true
+callers = ["personality", "proc"]
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
 in = [
   { name = "proc", type = "procid" },
@@ -55,6 +65,7 @@ in = [
 name = "quiesce"
 id = 5
 reply = true
+callers = ["proc", "personality"]   # transition until R6 (see create)
 errors = ["ACCESS_DENIED", "NOT_FOUND"]
 in = [
   { name = "proc", type = "procid" },
@@ -66,16 +77,19 @@ in = [
 name = "destroy"
 id = 6
 reply = true
+callers = ["proc", "personality"]   # transition until R6 (see create)
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
 in = [
   { name = "proc", type = "procid" },
 ]
 
-# Pops the oldest pending fault; with none pending, proc = 0.
+# Pops the oldest pending fault of a process owned by the caller; with none
+# pending, proc = 0.
 [[op]]
 name = "fault_info"
 id = 7
 reply = true
+callers = ["personality", "proc"]
 errors = ["ACCESS_DENIED"]
 out = [
   { name = "proc", type = "procid" },
@@ -90,6 +104,7 @@ out = [
 name = "stats"
 id = 8
 reply = true
+callers = ["personality"]
 errors = ["ACCESS_DENIED"]
 out = [
   { name = "free",  type = "size" },

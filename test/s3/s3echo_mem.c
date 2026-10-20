@@ -71,5 +71,5 @@ static const struct srv_service servicios[] = {
 int main(void)
 {
     gen_task_ready();
-    srv_loop(servicios, 1);
+    srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
 }

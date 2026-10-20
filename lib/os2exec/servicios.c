@@ -17,7 +17,8 @@
 static enum os_status task_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
 {
     (void)ctx;
-    return gen_task_create(kind, image, (uint32_t)len, proc);
+    /* Transition of Spec S9 until R6: the calling server is the owner. */
+    return gen_task_create(kind, image, (uint32_t)len, os2sel4_boot()->server_id, proc);
 }
 
 static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)

@@ -32,7 +32,15 @@ Rules:
       «os2: estadisticas» line of the same file («tareas=Δ<diff>,<n>»; the
       number of tasks is kept). proc takes its own Untyped at boot, a fixed
       cost that this cancels, while any change of the consumption per case
-      is still detected.
+      is still detected;
+      the lines «proc: fin pid=<n> motivo=<m> codigo=<c>» (result of a
+      process without a parent, which proc logs and drops) and «S3 eco
+      memoria: proclife.exit pid=<n>» (the memory echo of S3 and S7, a
+      participant of proclife) are removed only from the new run, and the
+      comparator prints how many it removed of each kind, by reason and
+      code. That they match the processes ended is checked by the tests:
+      test-s3.sh (one proclife.exit per process ended) and, from R6,
+      s6b_comprobar.py (one proc: fin per os2: fin).
 Any other difference, including the order of the lines, counts.
 """
 
@@ -44,6 +52,13 @@ from pathlib import Path
 
 # S9: lines dropped from COM2 (the new server of the boot).
 DROPPED = (re.compile(r"^S3 servidor proc listo$"),)
+
+# S9: new lines of the end of a process, removed and counted by kind (the
+# kind keeps reason and code).
+CONTADAS = (
+    (re.compile(r"^proc: fin pid=\d+ (motivo=\d+ codigo=\d+)$"), "proc: fin {}"),
+    (re.compile(r"^S3 eco memoria: proclife\.exit pid=\d+$"), "S3 eco memoria: proclife.exit"),
+)
 
 # S9: free bytes of the root task in «os2: estadisticas», relative to the first one.
 ESTADISTICAS = re.compile(r"^(os2: estadisticas .*tareas=)(\d+)(,.*)$")
@@ -67,6 +82,21 @@ def relativas(out):
                 base = v
             line = f"{m.group(1)}Δ{v - base}{m.group(3)}"
         res.append(line)
+    return res
+
+
+def contar(out, cuenta):
+    """Removes the S9 end lines from out and adds them to cuenta by kind."""
+    res = []
+    for line in out:
+        for patron, clave in CONTADAS:
+            m = patron.match(line)
+            if m:
+                clave = clave.format(*m.groups())
+                cuenta[clave] = cuenta.get(clave, 0) + 1
+                break
+        else:
+            res.append(line)
     return res
 
 
@@ -103,6 +133,11 @@ def main():
             continue
         com2 = f.name.endswith(".com2.log")
         a, b = lines(f, com2), lines(g, com2)
+        if com2:
+            cuenta = {}
+            b = contar(b, cuenta)
+            for clave in sorted(cuenta):
+                print(f"{f.name}: quitadas {cuenta[clave]} «{clave}» (máscara de S9)")
         diff = list(difflib.unified_diff(a, b, f"base/{f.name}", f"nueva/{f.name}", lineterm="", n=0))
         print(f"{f.name}: {len(a)} líneas, {'iguales' if not diff else 'DIFIEREN'}")
         if diff:

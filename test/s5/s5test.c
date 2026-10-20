@@ -24,12 +24,17 @@
 #include "gen_cspace.h"
 #include "gen_errors.h"
 #include "gen_os2mem_demux.h"
+#include "gen_proc_client.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
 #include "os2mem.h"
 #include "os2sel4_boot.h"
 #include "s5.h"
 #include "transport_sel4.h"
+
+/* Reasons of proc.terminate (Spec S9, D-197). */
+#define MOTIVO_EXIT 0u
+#define MOTIVO_FAULT 1u
 
 #define VUELTAS 10
 #define PRIO_PROBE 100
@@ -182,7 +187,7 @@ static void vuelta_os2(void)
     uint32_t ftid = 0, ftipo = 0, i;
     volatile uint32_t *v;
 
-    exigir("task.create", gen_task_create(KIND_INVITADO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_OK);
+    exigir("proc.create", gen_proc_create(KIND_INVITADO, IMAGEN, sizeof IMAGEN - 1, os_procid(0), &proc), OS_OK);
     exigir("vmctl.space_create", gen_vmctl_space_create(proc, KIND_INVITADO), OS_OK);
     exigir("vmctl.space_create repetido", gen_vmctl_space_create(proc, KIND_INVITADO), OS_ALREADY_EXISTS);
     exigir("vmctl de otra generación", gen_vmctl_load_unmap(otra_generacion(proc)), OS_NOT_FOUND);
@@ -221,7 +226,7 @@ static void vuelta_os2(void)
     }
     exigir("vmctl.load_unmap", gen_vmctl_load_unmap(proc), OS_OK);
 
-    exigir("task.create_thread", gen_task_create_thread(proc, 1, PRIO_PROBE), OS_OK);
+    exigir("proc.create_thread", gen_task_create_thread(proc, 1, PRIO_PROBE), OS_OK);
     exigir("task.start_thread", gen_task_start_thread(proc, 1), OS_OK);
     atender_hasta_fallo();
     exigir("task.fault_info", gen_task_fault_info(&fproc, &ftid, &ftipo, &ip, &fdir), OS_OK);
@@ -230,10 +235,8 @@ static void vuelta_os2(void)
     if (os_vaddr_v(fdir) != OS2SEL4_GUEST_WINDOW)
         falla("dirección del fallo", os_vaddr_v(fdir));
 
-    /* Termination (D-133, without objects until R6). */
-    exigir("task.quiesce", gen_task_quiesce(proc), OS_OK);
-    exigir("vmctl.space_destroy", gen_vmctl_space_destroy(proc), OS_OK);
-    exigir("task.destroy", gen_task_destroy(proc), OS_OK);
+    /* Termination through proc (Spec S9): quiesce, proclife and destroy. */
+    exigir("proc.terminate", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_OK);
     exigir("vmctl.load_unmap sin espacio", gen_vmctl_load_unmap(proc), OS_NOT_FOUND);
 }
 
@@ -246,7 +249,7 @@ static void vuelta_nativa(void)
     os_size_t off = os_size(0);
     struct contadores antes, durante;
 
-    exigir("task.create nativo", gen_task_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_OK);
+    exigir("proc.create nativo", gen_proc_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, os_procid(0), &proc), OS_OK);
     exigir("vmctl.space_create nativo", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
     exigir("vmctl nativo de otra generación", gen_vmctl_load_unmap(otra_generacion(proc)), OS_NOT_FOUND);
     contar(&antes);
@@ -271,10 +274,8 @@ static void vuelta_nativa(void)
            OS_INVALID_ARGUMENT);
     exigir("vmctl.release nativo", gen_vmctl_release(proc, base), OS_OK);
     exigir("vmctl.release nativo repetido", gen_vmctl_release(proc, base), OS_INVALID_ADDRESS);
-    /* Termination (D-133); space_destroy frees the second reservation. */
-    exigir("task.quiesce nativo", gen_task_quiesce(proc), OS_OK);
-    exigir("vmctl.space_destroy nativo", gen_vmctl_space_destroy(proc), OS_OK);
-    exigir("task.destroy nativo", gen_task_destroy(proc), OS_OK);
+    /* Termination through proc (Spec S9); proclife.exit of memory frees the second reservation. */
+    exigir("proc.terminate nativo", gen_proc_terminate(proc, MOTIVO_EXIT, 0), OS_OK);
 }
 
 /*
@@ -291,7 +292,7 @@ static void commit_atomico(void)
     struct contadores antes, despues;
     uint32_t st;
 
-    exigir("task.create (commit atómico)", gen_task_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_OK);
+    exigir("proc.create (commit atómico)", gen_proc_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, os_procid(0), &proc), OS_OK);
     exigir("vmctl.space_create (commit atómico)", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
     exigir("vmctl.reserve de 4 GB",
            gen_vmctl_reserve(proc, os_vaddr(0), os_size(0x100000000ull), os_size(0x1000), PROT_R | PROT_W, 0, &base),
@@ -315,9 +316,7 @@ static void commit_atomico(void)
     contar(&despues);
     if (despues.usados != antes.usados)
         falla("página previa", despues.usados - antes.usados);
-    exigir("task.quiesce (commit atómico)", gen_task_quiesce(proc), OS_OK);
-    exigir("vmctl.space_destroy (commit atómico)", gen_vmctl_space_destroy(proc), OS_OK);
-    exigir("task.destroy (commit atómico)", gen_task_destroy(proc), OS_OK);
+    exigir("proc.terminate (commit atómico)", gen_proc_terminate(proc, MOTIVO_EXIT, 0), OS_OK);
 }
 
 int main(void)
@@ -332,7 +331,7 @@ int main(void)
         falla("vmctl.stats al arrancar", inicio.usados << 32 | inicio.espacios);
     /* Without guests (configuration A), the guest space of memory (Spec SP, R6). */
     if (!arch_guest_supported()) {
-        exigir("task.create en A", gen_task_create(KIND_INVITADO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_NOT_SUPPORTED);
+        exigir("proc.create en A", gen_proc_create(KIND_INVITADO, IMAGEN, sizeof IMAGEN - 1, os_procid(0), &proc), OS_NOT_SUPPORTED);
         exigir("vmctl.space_create en A", gen_vmctl_space_create(os_procid_make(1, 0), KIND_INVITADO),
                OS_NOT_SUPPORTED);
     }

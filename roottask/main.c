@@ -65,6 +65,27 @@ static void mapear_bootfs(seL4_BootInfo *bi, struct tarea *t)
     }
 }
 
+/*
+ * Notification of every other server in the CNode of proc, with bit
+ * OS2SEL4_NOTIFY_PROC (Spec S9, D-197): proc tells an owner that one of its
+ * processes ended without the owner asking.
+ */
+static void avisos_de_proc(struct tarea *t)
+{
+    unsigned k;
+
+    for (k = 0; k < GEN_BOOT_NSERVERS; k++) {
+        uint32_t id = gen_boot_servers[k].id;
+
+        if (id == GEN_SERVER_PROC)
+            continue;
+        if (seL4_CNode_Mint(t->cnode, GEN_SLOT_NOTIFY_OWNER(id), t->cnode_bits, seL4_CapInitThreadCNode,
+                            servidores[k].ntfn, ROOT_DEPTH, seL4_CapRights_new(0, 0, 0, 1),
+                            OS2SEL4_NOTIFY_PROC) != seL4_NoError)
+            detener("avisos de proc");
+    }
+}
+
 /* Creates, configures and starts server i; returns when it calls task.ready. */
 static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
 {
@@ -101,6 +122,8 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
     }
     if (srv->bootfs)
         mapear_bootfs(bi, t);
+    if (srv->id == GEN_SERVER_PROC)
+        avisos_de_proc(t);
     /* Memory slot 6: VSpace of the personality (amendment S5, D-82). */
     if ((srv->pool_percent != 0 || srv->personality) && copiar_vspace_personalidad() != seL4_NoError)
         detener("VSpace de la personalidad en memoria");
@@ -152,16 +175,8 @@ static void arranque_s3(seL4_BootInfo *bi)
     for (i = 0; i < GEN_BOOT_NSERVERS; i++)
         arrancar_servidor(bi, i);
 
-    for (i = 0; gen_boot_tasks[i].name != 0; i++) {
-        const struct gen_boot_task *bt = &gen_boot_tasks[i];
-        uint32_t pid;
-
-        if (proceso_crear(GEN_KIND_NATIVE, 1, bt->elf, largo(bt->elf), &pid) != 0 ||
-            hilo_crear(tarea_de_pid(pid), 1, bt->priority) != 0 || hilo_arrancar(tarea_de_pid(pid), 1) != 0) {
-            os2sel4_puts(bt->name);
-            detener(": no se pudo lanzar el proceso de arranque");
-        }
-    }
+    /* The root task creates only servers: proc launches the boot_task entries (Spec S9, D-197). */
+    servicio_arranque_terminado();
     servir(0);
 }
 #endif

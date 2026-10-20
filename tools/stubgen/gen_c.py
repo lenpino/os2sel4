@@ -1335,6 +1335,8 @@ def cspace(m):
 #define GEN_MAX_PROCS {srv.max_procs}
 #define GEN_OS2_MAX_PROCS {srv.os2_max_procs}
 #define GEN_SLOT_DEFERRED(i) ({reg["DEFERRED"][0]} + (i))
+/* En proc: notificación de cada servidor dueño, por id, con OS2SEL4_NOTIFY_PROC. */
+#define GEN_SLOT_NOTIFY_OWNER(id) ({reg["NOTIFY_OWNER"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
 """
@@ -1358,8 +1360,9 @@ def tabla_arranque(m):
     h = """\
 /*
  * Tabla de arranque de la root task (Spec S2, enmienda S3, E5; D-53, D-57).
- * Servidores en orden de arranque, procesos de arranque y límites. La root
- * task la recorre sin conocer los servidores por nombre.
+ * Servidores en orden de arranque y límites. La root task la recorre sin
+ * conocer los servidores por nombre. Desde S9 (D-197) crea solo servidores:
+ * los procesos de arranque están en la tabla de proc (gen_proc_table.h).
  */
 
 /* Bit de un tipo de llamador en la máscara de clientes. */
@@ -1381,21 +1384,13 @@ struct gen_boot_server {
     uint32_t untyped_bits;     /* tamaño de su Untyped propio (enmienda S5) */
 };
 
-struct gen_boot_task {
-    const char *name;
-    const char *elf;
-    uint32_t priority;
-};
-
 /* Root task como servidor de la IDL «root». */
 #define GEN_ROOT_ID @ROOT_ID@u
 #define GEN_ROOT_CLIENTS (@ROOT_CLIENTS@)
 
 #define GEN_BOOT_NSERVERS @NSRV@u
-#define GEN_BOOT_NTASKS @NTAREAS@u
 
 extern const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS];
-extern const struct gen_boot_task gen_boot_tasks[];
 
 /*
  * Arranque de la personalidad (Spec S6b, R1; D-147, D-152): programas del
@@ -1415,7 +1410,7 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
     startup = pers.startup if pers else []
     entorno = pers.startup_env if pers else []
     for clave, valor in (("@ROOT_ID@", srv.root.id), ("@ROOT_CLIENTS@", _mascara(srv.root.clientes)),
-                         ("@NSRV@", len(srv.servidores)), ("@NTAREAS@", len(srv.boot_tasks)),
+                         ("@NSRV@", len(srv.servidores)),
                          ("@MAXSTARTUP@", MAX_STARTUP), ("@NSTARTUP@", len(startup)), ("@NENV@", len(entorno)),
                          ("@PARALELO@", int(pers is not None and pers.startup_mode == "parallel"))):
         h = h.replace(clave, str(valor))
@@ -1440,9 +1435,7 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
             f"        .untyped_bits = {s.untyped_bits},",
             "    },",
         ]
-    c += ["};", "", "/* Termina con name = 0. */", "const struct gen_boot_task gen_boot_tasks[] = {"]
-    c += [f'    {{ "{t.nombre}", "{t.elf}", {t.prioridad} }},' for t in srv.boot_tasks]
-    c += ["    { 0, 0, 0 },", "};"]
+    c += ["};"]
     c += ["", "const char *const gen_startup[GEN_STARTUP_N + 1] = {"]
     c += [f"    {_literal(n)}," for n in startup]
     c += ["    0,", "};", "", "const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1] = {"]

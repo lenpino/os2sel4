@@ -19,17 +19,27 @@
 static uint32_t esperando;
 static int listo;
 
-/* Queue of pending faults: at most one per task (D-58). */
+/* Queue of pending faults: at most one per task (D-58), with the owner it is for. */
 static struct fallo {
-    uint32_t pid, tid, tipo;
+    uint32_t pid, tid, tipo, owner;
     uint64_t ip, dir;
 } cola[GEN_MAX_TASKS];
 static unsigned cola_ini, cola_n;
 
-/* Notification of the personality with bit OS2SEL4_NOTIFY_FAULT. */
-static seL4_CPtr aviso_fallo;
+/*
+ * Notification of every server with bit OS2SEL4_NOTIFY_FAULT, by server id
+ * (Spec S9: the fault goes to the owner of the process, D-58 and D-197), and
+ * that of proc with OS2SEL4_NOTIFY_BOOT.
+ */
+static seL4_CPtr aviso_fallo[16];
+static seL4_CPtr aviso_arranque;
 
 /* --- Permissions ------------------------------------------------------------------ */
+
+/*
+ * Since S9 the generated demultiplexer checks callers (D-201): only the
+ * checks that depend on the process remain here.
+ */
 
 /* Server: server-kind badge with its id and tid 0 (D-55). */
 static int es_servidor(const struct gen_caller *c)
@@ -37,38 +47,20 @@ static int es_servidor(const struct gen_caller *c)
     return c->kind == GEN_KIND_SERVER && c->tid == 0 && servidor_por_id(c->pid) != NULL;
 }
 
-/* Configuration of the server with personality (it exists even if not started yet). */
-static const struct gen_boot_server *personalidad(void)
-{
-    unsigned i;
-
-    for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
-        if (gen_boot_servers[i].personality)
-            return &gen_boot_servers[i];
-    }
-    return NULL;
-}
-
-static int es_personalidad(const struct gen_caller *c)
-{
-    const struct gen_boot_server *p = personalidad();
-
-    return es_servidor(c) && p != NULL && p->id == c->pid;
-}
-
 /*
- * Process of the personality (not a boot one) with the index and the
- * generation of proc (D-132), or NULL: NOT_FOUND.
+ * Process with the index and the generation of proc (D-132), whose owner is
+ * the caller or which proc manages (Spec S9). OK, NOT_FOUND or ACCESS_DENIED.
  */
-static struct tarea *proceso(os_procid_t proc)
+static enum os_status proceso(const struct gen_caller *c, os_procid_t proc, struct tarea **t)
 {
     uint32_t pid = os_procid_index(proc);
-    struct tarea *t = tarea_de_pid(pid);
 
-    if (t == NULL || t->duena_root || os_procid_gen(proc) != tarea_generacion(pid) ||
-        (os_procid_v(proc) >> 24 & 0xFFu) != 0)
-        return NULL;
-    return t;
+    *t = tarea_de_pid(pid);
+    if (*t == NULL || os_procid_gen(proc) != tarea_generacion(pid) || (os_procid_v(proc) >> 24 & 0xFFu) != 0)
+        return OS_NOT_FOUND;
+    if (c->pid != (*t)->owner && c->pid != GEN_SERVER_PROC)
+        return OS_ACCESS_DENIED;
+    return OS_OK;
 }
 
 /* --- Operations ------------------------------------------------------------------- */
@@ -99,34 +91,39 @@ enum os_status task_ready(const struct gen_caller *caller)
     return OS_OK;
 }
 
+/*
+ * owner: proc may give any server; the personality (transition until R6 of
+ * S9), only itself.
+ */
 enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
-                           os_procid_t *proc)
+                           uint32_t owner, os_procid_t *proc)
 {
     uint32_t pid = 0;
     enum os_status st;
 
-    if (!es_personalidad(caller))
+    if (caller->pid != GEN_SERVER_PROC && owner != caller->pid)
         return OS_ACCESS_DENIED;
+    if (servidor_por_id(owner) == NULL || owner >= 16)
+        return OS_INVALID_ARGUMENT;
     if (kind != GEN_KIND_OS2 && kind != GEN_KIND_NATIVE)
         return OS_INVALID_ARGUMENT;
     if (kind == GEN_KIND_OS2 && !arch_guest_supported())
         return OS_NOT_SUPPORTED;   /* no guests (configuration A: no VT-x) */
-    st = proceso_crear(kind, 0, (const char *)image, image_len, &pid);
+    st = proceso_crear(kind, owner, (const char *)image, image_len, &pid);
     if (st == OS_OK)
         *proc = os_procid_make(pid, tarea_generacion(pid));
     return st;
 }
 
+/* The priority of a thread does not exceed that of the calling server. */
 enum os_status task_create_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid, uint32_t prio)
 {
     struct tarea *t;
+    enum os_status st = proceso(caller, proc, &t);
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
-    t = proceso(proc);
-    if (t == NULL)
-        return OS_NOT_FOUND;
-    if (tid == 0 || prio == 0 || prio > personalidad()->priority)
+    if (st != OS_OK)
+        return st;
+    if (tid == 0 || prio == 0 || prio > servidor_por_id(caller->pid)->t.srv->priority)
         return OS_INVALID_ARGUMENT;
     return hilo_crear(t, tid, prio);
 }
@@ -134,12 +131,10 @@ enum os_status task_create_thread(const struct gen_caller *caller, os_procid_t p
 enum os_status task_start_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     struct tarea *t;
+    enum os_status st = proceso(caller, proc, &t);
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
-    t = proceso(proc);
-    if (t == NULL)
-        return OS_NOT_FOUND;
+    if (st != OS_OK)
+        return st;
     if (tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->quieta)
         return OS_INVALID_ARGUMENT;
     return hilo_arrancar(t, tid);
@@ -148,12 +143,10 @@ enum os_status task_start_thread(const struct gen_caller *caller, os_procid_t pr
 enum os_status task_quiesce(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;
+    enum os_status st = proceso(caller, proc, &t);
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
-    t = proceso(proc);
-    if (t == NULL)
-        return OS_NOT_FOUND;
+    if (st != OS_OK)
+        return st;
     tarea_quiesce(t);
     return OS_OK;
 }
@@ -176,12 +169,10 @@ static void cola_quitar(uint32_t pid)
 enum os_status task_destroy(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;
+    enum os_status st = proceso(caller, proc, &t);
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
-    t = proceso(proc);
-    if (t == NULL)
-        return OS_NOT_FOUND;
+    if (st != OS_OK)
+        return st;
     if (!t->quieta)
         return OS_INVALID_ARGUMENT;
     cola_quitar(t->pid);
@@ -189,32 +180,34 @@ enum os_status task_destroy(const struct gen_caller *caller, os_procid_t proc)
     return OS_OK;
 }
 
+/* The oldest pending fault of a process owned by the caller (Spec S9). */
 enum os_status task_fault_info(const struct gen_caller *caller, os_procid_t *proc, uint32_t *tid, uint32_t *type,
                                uint64_t *ip, os_vaddr_t *addr)
 {
-    struct fallo *f;
+    struct fallo f;
+    unsigned i;
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
-    if (cola_n == 0) {
+    for (i = 0; i < cola_n; i++) {
+        if (cola[(cola_ini + i) % GEN_MAX_TASKS].owner == caller->pid)
+            break;
+    }
+    if (i == cola_n) {
         *proc = os_procid(0);
         return OS_OK;
     }
-    f = &cola[cola_ini];
-    cola_ini = (cola_ini + 1) % GEN_MAX_TASKS;
-    cola_n--;
-    *proc = os_procid_make(f->pid, tarea_generacion(f->pid));
-    *tid = f->tid;
-    *type = f->tipo;
-    *ip = f->ip;
-    *addr = os_vaddr(f->dir);
+    f = cola[(cola_ini + i) % GEN_MAX_TASKS];
+    cola_quitar(f.pid);
+    *proc = os_procid_make(f.pid, tarea_generacion(f.pid));
+    *tid = f.tid;
+    *type = f.tipo;
+    *ip = f.ip;
+    *addr = os_vaddr(f.dir);
     return OS_OK;
 }
 
 enum os_status task_stats(const struct gen_caller *caller, os_size_t *free, uint32_t *tasks)
 {
-    if (!es_servidor(caller))
-        return OS_ACCESS_DENIED;
+    (void)caller;
     *free = os_size(ut_free_bytes());
     *tasks = tareas_vivas();
     return OS_OK;
@@ -293,30 +286,48 @@ static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
         return;   /* only logged */
     t->con_fallo = 1;
     tarea_suspender(t);
-    if (t->duena_root) {
-        tarea_quiesce(t);
-        tarea_destruir(t);
-        return;
-    }
-    cola[(cola_ini + cola_n) % GEN_MAX_TASKS] = (struct fallo){ pid, tid, tipo, ip, dir };
+    cola[(cola_ini + cola_n) % GEN_MAX_TASKS] = (struct fallo){ pid, tid, tipo, t->owner, ip, dir };
     cola_n++;
-    if (aviso_fallo != 0)
-        seL4_Signal(aviso_fallo);
+    if (t->owner < 16 && aviso_fallo[t->owner] != 0)
+        seL4_Signal(aviso_fallo[t->owner]);
 }
 
 /* --- Loop --------------------------------------------------------------------------- */
 
+/* Copy of the notification of srv with badge bits, write only, in a new slot (0: error). */
+static seL4_CPtr aviso(const struct servidor *srv, seL4_Word bits)
+{
+    seL4_CPtr s = slot_alloc();
+
+    if (s == 0)
+        return 0;
+    if (seL4_CNode_Mint(seL4_CapInitThreadCNode, s, ROOT_DEPTH, seL4_CapInitThreadCNode, srv->ntfn, ROOT_DEPTH,
+                        seL4_CapRights_new(0, 0, 0, 1), bits) != seL4_NoError) {
+        slot_free(s);
+        return 0;
+    }
+    return s;
+}
+
 int servicio_init(void)
 {
-    struct servidor *p = servidor_personalidad();
+    unsigned i;
 
-    if (p == NULL)
-        return 0;
-    aviso_fallo = slot_alloc();
-    if (aviso_fallo == 0)
-        return -1;
-    return seL4_CNode_Mint(seL4_CapInitThreadCNode, aviso_fallo, ROOT_DEPTH, seL4_CapInitThreadCNode, p->ntfn,
-                           ROOT_DEPTH, seL4_CapRights_new(0, 0, 0, 1), OS2SEL4_NOTIFY_FAULT) == seL4_NoError ? 0 : -1;
+    for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
+        uint32_t id = gen_boot_servers[i].id;
+
+        if ((aviso_fallo[id] = aviso(&servidores[i], OS2SEL4_NOTIFY_FAULT)) == 0)
+            return -1;
+        if (id == GEN_SERVER_PROC && (aviso_arranque = aviso(&servidores[i], OS2SEL4_NOTIFY_BOOT)) == 0)
+            return -1;
+    }
+    return 0;
+}
+
+void servicio_arranque_terminado(void)
+{
+    if (aviso_arranque != 0)
+        seL4_Signal(aviso_arranque);
 }
 
 void servir(uint32_t esperar)

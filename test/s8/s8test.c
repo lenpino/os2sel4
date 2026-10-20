@@ -13,6 +13,7 @@
 #include "gen_console_client.h"
 #include "gen_cspace.h"
 #include "gen_objects_client.h"
+#include "gen_proc_client.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
 #include "os2sel4_boot.h"
@@ -20,6 +21,7 @@
 
 #define VUELTAS 10
 #define PRIO_NATIVO 100
+#define MOTIVO_FAULT 1u   /* reason of proc.terminate (Spec S9, D-197) */
 #define IMAGEN "s8native"
 #define KIND_NATIVO 2u
 
@@ -90,7 +92,7 @@ static void vuelta(void)
     uint32_t i, ftid = 0, ftipo = 0;
 
     /* Creation of a native test process (Spec S8, «Secuencias»). */
-    exigir("task.create", gen_task_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_OK);
+    exigir("proc.create", gen_proc_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, os_procid(0), &proc), OS_OK);
     exigir("vmctl.space_create", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
     for (i = 0; i < 3; i++) {
         exigir("objects.install", gen_objects_install(proc, i, GEN_SERVER_CONSOLE, os_objid(S8_OBJ_CONSOLA),
@@ -118,12 +120,10 @@ static void vuelta(void)
         os_vaddr_v(dir) != 0)
         falla("fallo de s8native", (uint64_t)ftipo << 32 | ftid);
 
-    /* Termination (D-133). */
-    exigir("task.quiesce", gen_task_quiesce(proc), OS_OK);
-    exigir("objects.proc_exit", gen_objects_proc_exit(proc), OS_OK);
-    exigir("vmctl.space_destroy", gen_vmctl_space_destroy(proc), OS_OK);
-    exigir("task.destroy", gen_task_destroy(proc), OS_OK);
+    /* Termination through proc (Spec S9): quiesce, proclife of objects and memory, destroy. */
+    exigir("proc.terminate", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_OK);
     exigir("objects.proc_exit repetido", gen_objects_proc_exit(proc), OS_NOT_FOUND);
+    exigir("proc.terminate repetido", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_NOT_FOUND);
 }
 
 int main(void)
