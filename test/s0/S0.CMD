@@ -1,5 +1,5 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|<PROBE> ...]   (no arguments: every group)
+   Usage: S0 [A|B|C|D|E|F|<PROBE> ...]   (no arguments: every group)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -72,8 +72,10 @@ call agregar 'E', 'EXEPACK',   'G',        'EXEPAKG.EXE',           'AMBOS'
 call agregar 'E', 'EXEPACK',   'G1',       'EXEPKG1.EXE',           'AMBOS'
 call agregar 'E', 'EXEPACK',   'G2',       'EXEPKG2.EXE',           'AMBOS'
 call agregar 'E', 'DLLSCAN',   '',         '',                      'COPIA'
+/* Group F (chapter 6 amendments): EXECERR (D-202). */
+call agregar 'F', 'EXECERR',   '',         'EXECERR.EXE',           'AMBOS'
 
-if pedidos = '' then pedidos = 'A B C D E'
+if pedidos = '' then pedidos = 'A B C D E F'
 corridas = 0
 do i = 1 to n
     if wordpos(t.i.grupo, pedidos) = 0 & wordpos(t.i.sonda, pedidos) = 0 then

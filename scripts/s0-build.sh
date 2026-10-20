@@ -180,6 +180,18 @@ as "$OBJ/datosg.asm"
 $WCC -dEXEPACK_G -fo="$OBJ/exepakg.o" "$S0/exepack/exepack.c"
 exe_c EXEPAKG.EXE exepakg.o datosg.o
 
+# --- Group F ------------------------------------------------------------------
+
+# EXECERR: children that fail at different points of DosExecPgm (D-202),
+# built from the IMPNOMBRE child; EXERNOEX.EXE is not generated and
+# EXERNLX.EXE is a text file.
+link EXERDLL.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada EXERNODL.ImpnFuncion"
+link EXERORD.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.2"
+link EXERNOM.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.NoExiste"
+printf 'EXECERR: este archivo no es un modulo LX.\r\n' > "$OUT/EXERNLX.EXE"
+cc "$S0/execerr/execerr.c"
+exe_c EXECERR.EXE execerr.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
