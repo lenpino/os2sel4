@@ -57,6 +57,44 @@ class S0Dllscan(unittest.TestCase):
             "modulos_con_forwarders": "1",
         })
 
+    def test_exportaciones(self):
+        """Resident and non-resident names with their entry type; --solo
+        matches DosXxx with DOS32XXX and reports what is missing."""
+        def tabla(filas):
+            return b"".join(bytes([len(n)]) + n + struct.pack("<H", o) for n, o in filas) + b"\0"
+        # Two 32-bit entries (ordinals 1 and 2) and a skipped ordinal 3, then ordinal 4.
+        ent = (bytes([2, 3, 1, 0]) + (bytes([1]) + struct.pack("<I", 0)) * 2 + bytes([1, 0])
+               + bytes([1, 3, 1, 0, 1]) + struct.pack("<I", 4))
+        datos = bytearray(lx(0, 1, [0x2005], ent))
+        h = 0x40
+        residentes = tabla([(b"PRUEBA", 0), (b"DOS32OPENL", 4)])
+        no_residentes = tabla([(b"prueba.dll", 0), (b"DosWrite", 1), (b"DosOtra", 2)])
+        struct.pack_into("<I", datos, h + 0x58, len(datos) - h)
+        datos += residentes
+        struct.pack_into("<II", datos, h + 0x88, len(datos), len(no_residentes))
+        datos += no_residentes
+        with tempfile.TemporaryDirectory() as d:
+            dll = Path(d) / "PRUEBA.DLL"
+            dll.write_bytes(bytes(datos))
+            lista = Path(d) / "lista.txt"
+            lista.write_text("# prueba\nDosWrite\nDosOpenL\nDosFalta\n")
+            r = subprocess.run([sys.executable, str(DLLSCAN), "--exportaciones", str(dll)],
+                               capture_output=True, text=True)
+            s = subprocess.run([sys.executable, str(DLLSCAN), "--exportaciones", str(dll), "--solo", str(lista)],
+                               capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines()[1:], [
+            "ordinal=1 nombre=DosWrite tabla=no_residente tipo=03h obj=1",
+            "ordinal=2 nombre=DosOtra tabla=no_residente tipo=03h obj=1",
+            "ordinal=4 nombre=DOS32OPENL tabla=residente tipo=03h obj=1",
+        ])
+        self.assertEqual(s.returncode, 0, s.stderr)
+        self.assertEqual(s.stdout.splitlines()[1:], [
+            "ordinal=1 nombre=DosWrite tabla=no_residente tipo=03h obj=1 pedido=DosWrite",
+            "ordinal=4 nombre=DOS32OPENL tabla=residente tipo=03h obj=1 pedido=DosOpenL",
+            "falta=DosFalta",
+        ])
+
     def test_uso(self):
         r = subprocess.run([sys.executable, str(DLLSCAN)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)

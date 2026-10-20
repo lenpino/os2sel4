@@ -7,13 +7,19 @@
  *   corto_A_B_N   buffer of N bytes, smaller than the range
  * The buffer is filled with 0xEE before every call, so that the words the
  * call does not write show as 0xEEEEEEEE.
+ *
+ * Variant Q31 (argument Q31; Spec S0, R7b; D-178): the indexes of level 4.5,
+ * QSV_MAX = 31 in the bsedos.h of the Toolkit 4.5. Cases todo (1 to 31 at
+ * once, fields q01 to q31 and w31, the word after them), q01 to q31 (every
+ * index on its own) and rango_1_32 (one index past QSV_MAX). Without the
+ * argument the output is the one of R3.
  */
 
 #include "s0.h"
 
 #define RELLENO 0xEEu
 
-static ULONG buf[32];
+static ULONG buf[40];
 
 static const char *nombre(const char *pre, ULONG a, ULONG b, ULONG n, int con_n)
 {
@@ -70,8 +76,27 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     ULONG i;
     APIRET rc;
 
-    (void)e;
     s0_ini("SYSINFO");
+    if (s0_es(s0_args(e->linea), "Q31")) {
+        rc = pedir(1, 31, 31 * 4);
+        s0_dec("todo", "apiret", rc);
+        for (i = 1; i <= 31; i++) {
+            campo[1] = (char)('0' + i / 10);
+            campo[2] = (char)('0' + i % 10);
+            s0_dec("todo", campo, buf[i - 1]);
+        }
+        s0_hex("todo", "w31", buf[31]);
+        for (i = 1; i <= 31; i++) {
+            campo[1] = (char)('0' + i / 10);
+            campo[2] = (char)('0' + i % 10);
+            rc = pedir(i, i, 4);
+            s0_dec(campo, "apiret", rc);
+            s0_dec(campo, "valor", buf[0]);
+            s0_hex(campo, "w1", buf[1]);
+        }
+        invalido(1, 32);
+        return 0;
+    }
 
     rc = pedir(1, 26, 26 * 4);
     s0_dec("todo", "apiret", rc);

@@ -11,7 +11,9 @@
 # are copied too, with their bytes in hexadecimal in <name>.BIN.hex (S0,
 # implementation decision 11). Group E: if $S0_SHARED/S0/DLLSCAN/ exists, its
 # aggregated summary (scripts/s0-dllscan.py) goes to DLLSCAN-RESUMEN.txt;
-# the DLLs themselves are never copied (D-162). If EXEPK1.EXE or EXEPK2.EXE
+# the DLLs themselves are never copied (D-162); if DLLSCAN/DOSCALLS.DLL exists,
+# the exports of the APIs of test/s0/dllscan/exportaciones.txt go to
+# DOSCALLS-EXPORTACIONES.txt (Spec S0, R7b). If EXEPK1.EXE or EXEPK2.EXE
 # exist (or EXEPKG1.EXE and EXEPKG2.EXE, the 64 KB variant), they and the
 # uncompressed EXEPACK.EXE and EXEPAKG.EXE go to test/fixtures/s0/exepack/
 # (D-44). It
@@ -63,6 +65,15 @@ if [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
     python3 "$ROOT/scripts/s0-dllscan.py" "$S0_SHARED/S0/DLLSCAN" > "$DESTINO/DLLSCAN-RESUMEN.txt"
     echo "resumen=DLLSCAN-RESUMEN.txt" >> "$DESTINO/RECOLECCION.txt"
     echo "s0-collect: resumen de DLLSCAN en docs/investigacion/s0/$FECHA/DLLSCAN-RESUMEN.txt"
+    shopt -s nocaseglob
+    doscalls=("$S0_SHARED/S0/DLLSCAN"/DOSCALLS.DLL)
+    shopt -u nocaseglob
+    if [ ${#doscalls[@]} -gt 0 ]; then
+        python3 "$ROOT/scripts/s0-dllscan.py" --exportaciones "${doscalls[0]}" \
+            --solo "$ROOT/test/s0/dllscan/exportaciones.txt" > "$DESTINO/DOSCALLS-EXPORTACIONES.txt"
+        echo "exportaciones=DOSCALLS-EXPORTACIONES.txt" >> "$DESTINO/RECOLECCION.txt"
+        echo "s0-collect: exportaciones de DOSCALLS.DLL en docs/investigacion/s0/$FECHA/DOSCALLS-EXPORTACIONES.txt"
+    fi
 fi
 shopt -s nocaseglob
 exepack=("$S0_SHARED/S0"/EXEPK[12].EXE "$S0_SHARED/S0"/EXEPKG[12].EXE)

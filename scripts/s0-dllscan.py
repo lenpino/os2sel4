@@ -4,6 +4,13 @@ metadata of a directory of DLLs (copies of \\OS2\\DLL\\*.DLL and \\OS2\\*.DLL
 that S0.CMD E leaves in $S0_SHARED/S0/DLLSCAN/; never versioned).
 
 Usage: s0-dllscan.py <dir>
+       s0-dllscan.py --exportaciones <DLL> [--solo <list>]
+           Spec S0, R7b (D-178): the exports of one DLL (DOSCALLS.DLL of
+           ArcaOS): ordinal, name, name table (resident or non-resident) and
+           entry type of every ordinal with a name. With --solo, only the
+           APIs of the list (one name per line, # for comments; a name
+           DosXxx also matches the export DOS32XXX, case-insensitively), and
+           a line «falta» for each requested name without an export.
 
 Only the format metadata is read (D-162): the MZ stub pointer, the LX
 header, the object table and the entry table; never the pages. Sources in
@@ -65,6 +72,69 @@ def leer(datos):
     return flags, eip_obj, objetos, bundles
 
 
+def nombres(datos, off, fin=None):
+    """(name, ordinal) of a name table (LX §2.7): LEN, name, ORDINAL; LEN 0 ends."""
+    salida = []
+    p = off
+    while p < len(datos) and (fin is None or p < fin) and datos[p] != 0:
+        n = datos[p]
+        nombre = datos[p + 1:p + 1 + n].decode("latin-1")
+        ordinal, = struct.unpack_from("<H", datos, p + 1 + n)
+        salida.append((nombre, ordinal))
+        p += 3 + n
+    return salida
+
+
+def exportaciones(datos):
+    """[(ordinal, name, table, type, object)] of the exports with a name;
+    the first resident name (the module, ordinal 0) is left out."""
+    if len(datos) < 0x40 or datos[:2] != b"MZ":
+        raise NoLX("sin MZ")
+    lx = struct.unpack_from("<I", datos, 0x3C)[0]
+    if datos[lx:lx + 2] != b"LX":
+        raise NoLX("no es LX")
+    _, _, _, bundles = leer(datos)
+    tipo = {}
+    o = 1
+    for base, _, obj, cnt in bundles:
+        for k in range(cnt):
+            if base:
+                tipo[o + k] = (base, obj)
+        o += cnt
+    res_off, = struct.unpack_from("<I", datos, lx + 0x58)
+    nores_off, nores_tam = struct.unpack_from("<II", datos, lx + 0x88)
+    filas = [(o, n, "residente") for n, o in nombres(datos, lx + res_off)[1:]]
+    if nores_off and nores_tam:
+        filas += [(o, n, "no_residente") for n, o in nombres(datos, nores_off, nores_off + nores_tam)[1:]]
+    return sorted((o, n, t, *tipo.get(o, (None, None))) for o, n, t in filas)
+
+
+def clave(nombre):
+    """Name for matching: upper case; DOS32XXX and DOSXXX are the same API."""
+    n = nombre.upper()
+    return "DOS" + n[5:] if n.startswith("DOS32") else n
+
+
+def listar_exportaciones(ruta, solo=None):
+    filas = exportaciones(Path(ruta).read_bytes())
+    print(f"# DLLSCAN (Spec S0, R7b): exportaciones de {Path(ruta).name}, solo metadatos LX (D-162)")
+    pedidos = None
+    if solo:
+        pedidos = [l.split("#", 1)[0].strip() for l in Path(solo).read_text().splitlines()]
+        pedidos = [p for p in pedidos if p]
+        indice = {clave(p): p for p in pedidos}
+        filas = [f for f in filas if clave(f[1]) in indice]
+    for o, n, t, tp, obj in filas:
+        tipo = f"{tp:02X}h obj={obj}" if tp is not None else "sin_entrada"
+        extra = f" pedido={indice[clave(n)]}" if pedidos else ""
+        print(f"ordinal={o} nombre={n} tabla={t} tipo={tipo}{extra}")
+    if pedidos:
+        hay = {clave(f[1]) for f in filas}
+        for p in pedidos:
+            if clave(p) not in hay:
+                print(f"falta={p}")
+
+
 def resumir(directorio):
     c = Counter()
     for ruta in sorted(Path(directorio).iterdir()):
@@ -105,6 +175,16 @@ def resumir(directorio):
 
 
 def main(argv):
+    if argv and argv[0] == "--exportaciones":
+        if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--solo"):
+            print("uso: s0-dllscan.py --exportaciones <DLL> [--solo <lista>]", file=sys.stderr)
+            return 2
+        try:
+            listar_exportaciones(argv[1], argv[3] if len(argv) == 4 else None)
+        except (NoLX, OSError, struct.error, IndexError) as e:
+            print(f"s0-dllscan: {argv[1]}: {e}", file=sys.stderr)
+            return 2
+        return 0
     if len(argv) != 1 or not Path(argv[0]).is_dir():
         print("uso: s0-dllscan.py <directorio>", file=sys.stderr)
         return 2

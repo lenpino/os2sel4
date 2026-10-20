@@ -1,0 +1,24 @@
+# APIs of DOSCALLS.DLL whose ordinal the map needs (Spec S0, R7b; D-178).
+# scripts/s0-collect.sh lists only these from the exports of DOSCALLS.DLL.
+# The 10 DOSCALLS imports of hello.exe (D-47), already in api/doscalls.toml:
+DosQueryHType
+DosExit
+DosResetBuffer
+DosSetFilePtr
+DosClose
+DosWrite
+DosQueryCp
+DosAllocMem
+DosFreeMem
+DosQuerySysInfo
+# Large file support of level 4.5 (bsedos.h of the Toolkit 4.5):
+DosOpenL
+DosSetFilePtrL
+DosSetFileSizeL
+DosSetFileLocksL
+DosCancelLockRequestL
+DosListIOL
+DosProtectOpenL
+DosProtectSetFilePtrL
+DosProtectSetFileSizeL
+DosProtectSetFileLocksL

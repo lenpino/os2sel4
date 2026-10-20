@@ -18,4 +18,12 @@ copia `\OS2\DLL\*.DLL` y `\OS2\*.DLL` de la unidad de arranque a
   `ordinales_saltados_00h` y `modulos_con_ordinales_saltados_00h` cuentan los
   ordinales que saltan los *bundles* de tipo 00h y los módulos que los
   tienen.
+- **Exportaciones de `DOSCALLS.DLL`** (Spec S0, R7b; D-178):
+  `s0-dllscan.py --exportaciones <DLL> --solo exportaciones.txt` lista
+  ordinal, nombre, tabla de nombres (residente o no residente) y tipo de
+  entrada de las API de `exportaciones.txt` (las 10 de `hello.exe` y la
+  familia «L» del Toolkit 4.5), con una línea `falta` por cada una sin
+  exportación. `s0-collect.sh` lo deja en `DOSCALLS-EXPORTACIONES.txt` si
+  `Y:\S0\DLLSCAN\DOSCALLS.DLL` existe; se versiona solo ese listado. Los
+  ordinales se corroboran con kLIBC u osFree.
 - Prueba en el host: `test/host/test_s0_dllscan.py`.
