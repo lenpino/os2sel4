@@ -107,6 +107,19 @@ que falta y reintentar) queda en código neutro y usa estas funciones.
   host usa `lib/sel4arch`. La contabilidad de regiones, el mapa de páginas
   (D-86), la ventana host y la ventana de carga quedan en código neutro.
 
+**Tipo de retorno (precisión de D-182, 20 de octubre de 2026).** Las
+funciones de `roottask/arch.h`, `servers/memory/arch.h` y `lib/uart/uart.h`
+que solo envuelven invocaciones de seL4 devuelven `seL4_Error`, como
+`lib/sel4arch`; las que tienen fallos propios (por ejemplo,
+`NOT_SUPPORTED` sin VT-x) devuelven `enum os_status`. Así el código neutro
+conserva el número de error en «memoria: error de seL4 N en X», «consola:
+error de seL4 N en X» y «S3 crear: error de seL4 N», que no cambian. Esto
+reemplaza lo indicado arriba para `arch_guest_space_create`,
+`arch_guest_thread_bind`, `arch_ioports_grant`, `uart_init`, `uart_putc`,
+`arch_table_map`, `arch_table_unmap` y `arch_guest_page_map` cuando
+solo envuelvan invocaciones de seL4; cada función declara en su
+comentario qué tipo devuelve y por qué.
+
 Toda llamada que hoy está bajo `#ifdef CONFIG_VTX` o `#ifndef CONFIG_VTX` en
 código neutro pasa a depender de `arch_guest_supported()` o se mueve a
 `arch/`. Los mensajes de COM2 y los estados devueltos no cambian (por
