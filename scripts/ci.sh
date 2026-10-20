@@ -48,6 +48,8 @@ CI_DIR="$ROOT/out/ci"
 rm -rf "$CI_DIR"
 mkdir -p "$CI_DIR"
 
+# The steps run inside «if run_step», where bash ignores set -e: every command
+# that can fail returns explicitly.
 step_test_host() { "$ROOT/scripts/test-host.sh"; }
 
 step_build() {
@@ -55,9 +57,9 @@ step_build() {
     for variant in "$@"; do
         echo "== scripts/build.sh $config $variant"
         if [ "$variant" = s1 ]; then
-            "$ROOT/scripts/build.sh" "$config"
+            "$ROOT/scripts/build.sh" "$config" || return 1
         else
-            "$ROOT/scripts/build.sh" "$config" "$variant"
+            "$ROOT/scripts/build.sh" "$config" "$variant" || return 1
         fi
     done
 }
