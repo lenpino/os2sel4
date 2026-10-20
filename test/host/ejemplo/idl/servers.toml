@@ -1,6 +1,8 @@
 # Servers of the example IDL for the host tests (Spec S8, R1). It does not
 # describe an image: ids, names and protocols only serve to test the generated
-# code. «disco» is a second implementer of io and objref.
+# code. «disco» is a second implementer of io and objref. Spec S9 (R1): «proc»
+# serves turno with a bank of deferred replies, and memory and disco implement
+# proclife below it.
 
 [root]
 id = 4
@@ -11,6 +13,8 @@ max_tasks = 64
 max_threads = 16
 task_untyped_bits = 22
 max_handles = 32
+max_procs = 20
+os2_max_procs = 4
 
 [[server]]
 name = "memory"
@@ -20,6 +24,8 @@ boot_order = 1
 priority = 200
 clients = ["os2", "native", "server"]
 untyped_pool_percent = 50
+implements = ["proclife"]
+exit_order = 2
 
 [[server]]
 name = "objects"
@@ -28,6 +34,7 @@ elf = "objects"
 boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]
+calls = ["proc"]
 
 [[server]]
 name = "console"
@@ -46,7 +53,8 @@ elf = "disco"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-implements = ["io", "objref"]
+implements = ["io", "objref", "proclife"]
+exit_order = 1
 
 [[server]]
 name = "pers"
@@ -57,3 +65,25 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true
 bootfs = true
+calls = ["proc"]
+startup_mode = "parallel"
+
+[[server]]
+name = "proc"
+id = 7
+elf = "proc"
+boot_order = 6
+priority = 200
+clients = ["native", "server"]
+calls = ["memory", "disco"]
+deferred_slots = 4
+
+[[boot_task]]
+name = "uno"
+elf = "uno"
+priority = 100
+
+[[boot_task]]
+name = "dos"
+elf = "dos"
+priority = 90

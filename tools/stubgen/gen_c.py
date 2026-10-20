@@ -9,7 +9,7 @@ returns a dict {relative path: text}.
 
 from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX,
-                    TIPOS_SEMANTICOS, claves_tipo, regiones_cspace)
+                    TIPOS_SEMANTICOS, callers_servidores, claves_tipo, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
@@ -301,6 +301,30 @@ uint8_t *gen_seg_buf(unsigned i);
  */
 void gen_status_undeclared(uint32_t label, uint32_t status);
 #endif
+
+/*
+ * Respuesta diferida (Spec S9; D-200). Una operación con deferred = true
+ * tiene gen_<servicio>_<op>_defer y _reply. La ficha lleva el índice de la
+ * ranura del banco y su generación; 0 no es una ficha válida. lib/srvloop/
+ * implementa estas funciones sobre seL4; test/host/, en falso.
+ */
+typedef uint64_t gen_token_t;
+
+/*
+ * Guarda al llamador de la petición en curso en una ranura libre del banco
+ * del servidor. Devuelve la ficha, o 0 si el banco está lleno (el manejador
+ * responde QUOTA_EXCEEDED sin diferir).
+ */
+gen_token_t gen_defer_save(const struct gen_caller *caller);
+
+/* 1 si el manejador en curso difirió su respuesta (y lo olvida), 0 si no. */
+int gen_defer_taken(void);
+
+/*
+ * Responde rep al llamador guardado en la ficha y libera la ranura. Una
+ * ficha vencida es un error interno que se registra.
+ */
+void gen_defer_reply(gen_token_t token, const struct gen_msg *rep);
 """
     guest = """\
 /*
@@ -892,7 +916,23 @@ def _declarados(s):
     return c
 
 
-def _demux(s, servidor):
+def _cond_callers(op, srv):
+    """C condition true if the caller is not one of the servers of callers (Spec S9, D-201)."""
+    ids = " || ".join(f"caller->pid == {_servidor_c(n)}" for n in callers_servidores(op, srv))
+    return f"!(caller->kind == GEN_KIND_SERVER && caller->tid == 0 && ({ids}))"
+
+
+def _prototipo_defer(op):
+    return f"gen_token_t gen_{op.servicio.nombre}_{op.nombre}_defer(const struct gen_caller *caller)"
+
+
+def _prototipo_reply(op):
+    args = ["gen_token_t token", "enum os_status st"]
+    args += [f"{_ctipo(c.tipo)} {c.nombre}" for c in op.salidas]
+    return f"void gen_{op.servicio.nombre}_{op.nombre}_reply({', '.join(args)})"
+
+
+def _demux(s, servidor, srv):
     nombre_h = f"gen_{s.nombre}_demux.h"
     tipo = "protocolo" if s.protocolo else "servicio"
     h = [f"/*\n * {tipo.capitalize()} {s.nombre} (id {s.id}) en el servidor {servidor} (Spec S2, R5; enmienda S8).\n"
@@ -902,6 +942,19 @@ def _demux(s, servidor):
                                          else " Devuelven un APIRET (idl/os2/).") + "\n */", ""]
     for op in s.operaciones:
         h.append(f"{_prototipo_impl(op)};")
+    diferidas = [op for op in s.operaciones if op.deferred]
+    if diferidas:
+        h += [
+            "",
+            "/*",
+            " * Respuesta diferida (Spec S9; D-200). Dentro del manejador, _defer guarda al",
+            " * llamador y devuelve la ficha (0: banco lleno, el manejador responde",
+            " * OS_QUOTA_EXCEEDED); el manejador que difiere no responde (su valor de",
+            " * retorno se ignora). Después, _reply responde una sola vez con la ficha.",
+            " */",
+        ]
+        for op in diferidas:
+            h += [f"{_prototipo_defer(op)};", f"{_prototipo_reply(op)};"]
     h += [
         "",
         "/*",
@@ -960,6 +1013,11 @@ def _demux(s, servidor):
         if op.reply:
             c.append(f"        {_tipo_ret(op)} st;")
         c.append("")
+        if op.callers is not None:
+            # Spec S9 (D-201): only the servers of callers.
+            c.append(f"        if ({_cond_callers(op, srv)})")
+            c.append("            " + ("return responder(req, rep, OS_ACCESS_DENIED, 1);"
+                                       if op.reply else "return GEN_DEMUX_NO_REPLY;"))
         cond = [f"req->nwords != {nin}", f"req->nsegs != {nsegs}"]
         k = 0
         for x in op.entradas:
@@ -999,6 +1057,9 @@ def _demux(s, servidor):
             c.append("    }")
             continue
         c.append(f"        st = {llamada};")
+        if op.deferred:
+            c.append("        if (gen_defer_taken())")
+            c.append("            return GEN_DEMUX_NO_REPLY;  /* D-200: responde gen_..._reply */")
         c.append("#ifdef GEN_CHECK_STATUS")
         c.append("        if (!declarado(req->label, (uint32_t)st))")
         c.append("            gen_status_undeclared(req->label, (uint32_t)st);")
@@ -1020,6 +1081,34 @@ def _demux(s, servidor):
         "    }",
         "}",
     ]
+    for op in diferidas:
+        wout = _palabras_out(op)
+        c += [
+            "",
+            _prototipo_defer(op),
+            "{",
+            "    return gen_defer_save(caller);",
+            "}",
+            "",
+            _prototipo_reply(op),
+            "{",
+            "    struct gen_msg rep;",
+            "    unsigned i;",
+            "",
+            f"    rep.label = 0x{op.etiqueta:04X}u;",
+            f"    rep.nwords = {1 + len(wout)}u;",
+            "    rep.nsegs = 0;",
+            "    for (i = 0; i < GEN_MSG_WORDS; i++)",
+            "        rep.w[i] = 0;",
+            "    for (i = 0; i < GEN_MSG_SEGS; i++) {",
+            "        rep.seg[i] = 0;",
+            "        rep.seg_len[i] = 0;",
+            "    }",
+            "    rep.w[0] = (gen_word_t)st;",
+        ]
+        for x in op.salidas:
+            c.append(f"    rep.w[{wout[x.nombre]}] = {_a_palabra(x.tipo, x.nombre)};")
+        c += ["    gen_defer_reply(token, &rep);", "}"]
     base = f"servers/{servidor}/gen_{s.nombre}_demux"
     return {
         f"{base}.h": _h(nombre_h, "\n".join(h), ('"gen_transport.h"',)),
@@ -1183,7 +1272,7 @@ def servicios(m):
     salida = {}
     for s in m.servicios:
         for servidor in _servicio_impl(m, s):
-            salida.update(_demux(s, servidor))
+            salida.update(_demux(s, servidor, m.servidores))
         salida.update(_cliente(s))
     return salida
 
@@ -1196,6 +1285,7 @@ def cspace(m):
     reg = {n: (p, u) for n, p, u in regiones_cspace(srv)}
     pers = srv.personalidad()
     bits = "\n".join(f"#define GEN_CNODE_BITS_{s.nombre.upper()} {s.cnode_bits}" for s in srv.servidores)
+    bancos = "\n".join(f"#define GEN_DEFERRED_SLOTS_{s.nombre.upper()} {s.deferred_slots}" for s in srv.servidores)
     h = f"""\
 /*
  * Disposición del CSpace de cada tarea y servidor (Spec S2, enmienda S3, E4;
@@ -1237,6 +1327,15 @@ def cspace(m):
 #define GEN_LOAD_WINDOW_BITS {srv.load_window_bits}
 #define GEN_SLOT_PERSONALITY_VSPACE {reg["PERSONALITY_VSPACE"][0]}
 #define GEN_SERVER_PERSONALITY {pers.id if pers else 0}
+
+/*
+ * Spec S9 (D-199, D-200): procesos de proc y de la personalidad, y banco de
+ * respuestas diferidas de cada servidor, desde la ranura GEN_SLOT_DEFERRED(0).
+ */
+#define GEN_MAX_PROCS {srv.max_procs}
+#define GEN_OS2_MAX_PROCS {srv.os2_max_procs}
+#define GEN_SLOT_DEFERRED(i) ({reg["DEFERRED"][0]} + (i))
+{bancos}
 """
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
 
@@ -1305,6 +1404,8 @@ extern const struct gen_boot_task gen_boot_tasks[];
 #define GEN_STARTUP_MAX @MAXSTARTUP@u
 #define GEN_STARTUP_N @NSTARTUP@u
 #define GEN_STARTUP_ENV_N @NENV@u
+/* Spec S9 (D-201): 1 si startup se lanza en paralelo, 0 si en serie. */
+#define GEN_STARTUP_PARALLEL @PARALELO@u
 
 extern const char *const gen_startup[GEN_STARTUP_N + 1];
 extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
@@ -1314,7 +1415,8 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
     entorno = pers.startup_env if pers else []
     for clave, valor in (("@ROOT_ID@", srv.root.id), ("@ROOT_CLIENTS@", _mascara(srv.root.clientes)),
                          ("@NSRV@", len(srv.servidores)), ("@NTAREAS@", len(srv.boot_tasks)),
-                         ("@MAXSTARTUP@", MAX_STARTUP), ("@NSTARTUP@", len(startup)), ("@NENV@", len(entorno))):
+                         ("@MAXSTARTUP@", MAX_STARTUP), ("@NSTARTUP@", len(startup)), ("@NENV@", len(entorno)),
+                         ("@PARALELO@", int(pers is not None and pers.startup_mode == "parallel"))):
         h = h.replace(clave, str(valor))
     c = [CABECERA, '#include "gen_boot_table.h"', "", "const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS] = {"]
     for s in srv.servidores:
@@ -1348,6 +1450,53 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
     return {
         "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_transport.h"')),
         "roottask/gen_boot_table.c": "\n".join(c) + "\n",
+    }
+
+
+# --- Table of the process server (Spec S9) -----------------------------------
+
+
+def tabla_proc(m):
+    """Boot processes and proclife participants of proc (D-197, D-198)."""
+    srv = m.servidores
+    proc = srv.proc()
+    if proc is None:
+        return {}
+    participantes = sorted((s for s in srv.servidores if s.exit_order is not None), key=lambda s: s.exit_order)
+    h = """\
+/*
+ * Tabla del servidor de procesos (Spec S9; D-197, D-198): procesos de
+ * arranque de servers.toml, que proc lanza en orden, sin padre y como su
+ * dueño, y participantes de proclife en el orden de exit_order.
+ */
+
+struct gen_proc_boot_task {
+    const char *name;
+    const char *elf;           /* entrada del CPIO */
+    uint32_t priority;
+};
+
+#define GEN_PROC_NBOOT @NBOOT@u
+#define GEN_PROCLIFE_N @NPART@u
+
+/* Termina con name = 0. */
+extern const struct gen_proc_boot_task gen_proc_boot_tasks[GEN_PROC_NBOOT + 1];
+
+/* Ids de los servidores que implementan proclife, en orden de exit_order. */
+extern const uint32_t gen_proclife_order[GEN_PROCLIFE_N + 1];
+"""
+    h = h.replace("@NBOOT@", str(len(srv.boot_tasks))).replace("@NPART@", str(len(participantes)))
+    c = [CABECERA, '#include "gen_proc_table.h"', "",
+         "const struct gen_proc_boot_task gen_proc_boot_tasks[GEN_PROC_NBOOT + 1] = {"]
+    c += [f'    {{ "{t.nombre}", "{t.elf}", {t.prioridad} }},' for t in srv.boot_tasks]
+    c += ["    { 0, 0, 0 },", "};", "", "/* Termina con 0. */",
+          "const uint32_t gen_proclife_order[GEN_PROCLIFE_N + 1] = {"]
+    c += [f"    {_servidor_c(s.nombre)},  /* exit_order {s.exit_order} */" for s in participantes]
+    c += ["    0,", "};"]
+    base = f"servers/{proc.nombre}/gen_proc_table"
+    return {
+        f"{base}.h": _h("gen_proc_table.h", h, ("<stdint.h>", '"gen_transport.h"')),
+        f"{base}.c": "\n".join(c) + "\n",
     }
 
 

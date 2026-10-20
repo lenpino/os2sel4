@@ -49,6 +49,7 @@ def generar(m):
     salida.update(gen_c.constantes(m))
     salida.update(gen_c.cspace(m))
     salida.update(gen_c.tabla_arranque(m))
+    salida.update(gen_c.tabla_proc(m))
     salida.update(gen_guest.invitado(m))
     return salida
 

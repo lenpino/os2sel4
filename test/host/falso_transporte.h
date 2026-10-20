@@ -35,4 +35,16 @@ extern void (*ft_al_enviar)(enum gen_server servidor, const struct gen_msg *msg)
 
 void ft_reiniciar(void);
 
+/*
+ * Fake bank of deferred replies (Spec S9, R1; D-200). gen_defer_save returns
+ * ft_ficha_siguiente (0: bank full) and records the caller; gen_defer_reply
+ * keeps the token and a copy of the reply.
+ */
+extern gen_token_t ft_ficha_siguiente;
+extern struct gen_caller ft_guardado;
+extern int ft_n_diferidas;           /* tokens handed out */
+extern gen_token_t ft_ficha_respondida;
+extern struct gen_msg ft_respuesta_diferida;
+extern int ft_n_respuestas_diferidas;
+
 #endif /* FALSO_TRANSPORTE_H */

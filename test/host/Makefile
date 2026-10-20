@@ -24,7 +24,7 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g -I$(GEN)/include -I.
 CFLAGS_EJEMPLO := -std=c11 -Wall -Wextra -Werror -O1 -g -DGEN_CHECK_STATUS -I. \
 	-I$(GEN_EJEMPLO)/include -I$(GEN_EJEMPLO)/monitor -I$(GEN_EJEMPLO)/loader -I$(GEN_EJEMPLO)/client \
 	-I$(GEN_EJEMPLO)/servers/console -I$(GEN_EJEMPLO)/servers/memory -I$(GEN_EJEMPLO)/servers/objects \
-	-I$(GEN_EJEMPLO)/servers/pers
+	-I$(GEN_EJEMPLO)/servers/pers -I$(GEN_EJEMPLO)/servers/proc
 
 FALSOS := falso_transporte.c falso_guest.c falso_objclient.c
 
@@ -47,7 +47,7 @@ $(OUT)/test_demux: $(SELLO_EJEMPLO) test_demux.c $(FALSOS) *.h
 	$(CC) $(CFLAGS_EJEMPLO) -o $@ test_demux.c falso_transporte.c falso_objclient.c \
 		$(GEN_EJEMPLO)/servers/console/*.c $(GEN_EJEMPLO)/servers/memory/*.c \
 		$(GEN_EJEMPLO)/servers/objects/*.c $(GEN_EJEMPLO)/servers/pers/*.c \
-		$(GEN_EJEMPLO)/client/*.c
+		$(GEN_EJEMPLO)/servers/proc/*.c $(GEN_EJEMPLO)/client/*.c
 	@for f in $(GEN_EJEMPLO)/servers/disco/*.c; do \
 		$(CC) $(CFLAGS_EJEMPLO) -I$(GEN_EJEMPLO)/servers/disco -c $$f -o $(OUT)/disco-$$(basename $$f .c).o || exit 1; \
 	done

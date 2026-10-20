@@ -1,0 +1,44 @@
+# Example service of Spec S9, R1 (callers and deferred reply; D-200, D-201).
+# Not the real IDL. Served by proc; by default only pers may call it.
+
+[service]
+name = "turno"
+id = 20
+server = "proc"
+callers = ["pers"]
+
+# The reply may be deferred: the handler keeps the caller and answers later.
+[[op]]
+name = "tomar"
+id = 1
+reply = true
+deferred = true
+errors = ["ACCESS_DENIED", "QUOTA_EXCEEDED"]
+in = [
+  { name = "n", type = "u32" },
+]
+out = [
+  { name = "valor", type = "u32" },
+  { name = "proc",  type = "procid" },
+]
+
+# Redefines callers for the operation.
+[[op]]
+name = "soltar"
+id = 2
+reply = true
+callers = ["pers", "objects"]
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "n", type = "u32" },
+]
+
+# Without reply: a caller outside callers is ignored.
+[[op]]
+name = "avisar"
+id = 3
+reply = false
+errors = []
+in = [
+  { name = "n", type = "u32" },
+]

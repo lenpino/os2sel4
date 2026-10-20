@@ -17,6 +17,10 @@ from pathlib import Path
 CLIENTES = {"os2": 1, "native": 2, "server": 3}
 SERVIDOR_ROOT = "root"
 SERVIDOR_PERSONALIDAD = "personality"  # symbolic name of idl/os2/ (D-130)
+# Spec S9: process server and its life cycle protocol (D-197, D-198).
+SERVIDOR_PROC = "proc"
+PROTOCOLO_CICLO = "proclife"
+MODOS_STARTUP = ("serial", "parallel")
 ARCHIVO_SERVIDORES = "servers.toml"
 ARCHIVO_ESTADOS = "status.toml"
 CAPAS = ("core", "os2")
@@ -96,6 +100,8 @@ class Operacion:
     errores: list[str] | None = None  # statuses (core) or APIRETs (os2) it declares
     route: str | None = None  # handle input it is routed by (D-123)
     invalida: str | None = None  # handle input removed from the cache after OK
+    deferred: bool = False  # Spec S9: the reply may be deferred (D-200)
+    callers: list[str] | None = None  # Spec S9: allowed servers (D-201), None = by clients
 
     @property
     def etiqueta(self):
@@ -137,6 +143,7 @@ class Servicio:
     capa: str = "core"
     protocolo: bool = False
     implementadores: list[str] = field(default_factory=list)
+    callers: list[str] | None = None  # Spec S9: default of its operations (D-201)
 
     def servidores(self):
         """Servers that serve the service (the fixed one or the implementers)."""
@@ -253,6 +260,10 @@ class Servidor:
     implements: list[str] = field(default_factory=list)  # amendment S8: protocols (D-125)
     startup: list[str] = field(default_factory=list)  # amendment S6b: programs launched (D-147)
     startup_env: list[str] = field(default_factory=list)  # amendment S6b: environment strings (D-152)
+    calls: list[str] = field(default_factory=list)  # Spec S9: servers it may call (D-201)
+    exit_order: int | None = None  # Spec S9: order in the proclife sequence (D-198)
+    deferred_slots: int = 0  # Spec S9: bank of deferred replies (D-200)
+    startup_mode: str = "serial"  # Spec S9: startup in series or in parallel (D-201)
 
 
 @dataclass
@@ -273,6 +284,8 @@ class Servidores:
     archivo: str
     load_window_bits: int = 28  # amendment S5: load window (D-82)
     max_handles: int = 256  # amendment S8: indices 0 .. max_handles - 1 (D-124)
+    max_procs: int = 63  # Spec S9: processes of proc (D-199)
+    os2_max_procs: int = 16  # Spec S9: processes of the personality (D-199)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -284,6 +297,10 @@ class Servidores:
     def personalidad(self):
         """Server with `personality`, or None."""
         return next((s for s in self.servidores if s.personality), None)
+
+    def proc(self):
+        """Process server (Spec S9), or None."""
+        return next((s for s in self.servidores if s.nombre == SERVIDOR_PROC), None)
 
 
 @dataclass
@@ -410,7 +427,7 @@ def _cargar_campo(t, archivo, clave):
 
 def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombres_error):
     opcionales = ("fragment", "in", "out", "invalidates", "errors")
-    opcionales += ("route",) if capa == "core" else ()
+    opcionales += ("route", "deferred", "callers") if capa == "core" else ()
     _claves(t, archivo, clave, ("name", "id", "reply"), opcionales)
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_NOMBRE_IDL)
     clave = f"op[{nombre}]"
@@ -503,7 +520,34 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
         raise ErrorEsquema(archivo, f"{clave}.route", "route solo se admite en un servicio con protocol = true")
     if op.route and "INVALID_HANDLE" not in op.errores:
         raise ErrorEsquema(archivo, f"{clave}.errors", "una operación con route declara INVALID_HANDLE (D-123)")
+
+    # Spec S9: deferred reply (D-200) and callers (D-201); the server checks
+    # come after loading servers.toml (_verificar_s9).
+    if "deferred" in t:
+        op.deferred = _bool(t["deferred"], archivo, f"{clave}.deferred")
+        if op.deferred and not reply:
+            raise ErrorEsquema(archivo, f"{clave}.deferred", "una operación sin respuesta no se difiere")
+        if op.deferred and protocolo:
+            raise ErrorEsquema(archivo, f"{clave}.deferred", "una operación de un protocolo no se difiere")
+        if op.deferred and any(c.tipo == "bytes" for c in salidas):
+            raise ErrorEsquema(archivo, f"{clave}.deferred", "una operación diferida no lleva bytes de salida")
+    if "callers" in t:
+        op.callers = _nombres(t["callers"], archivo, f"{clave}.callers")
     return op
+
+
+def _nombres(valor, archivo, clave):
+    """Non-empty list of distinct IDL names (calls and callers, Spec S9)."""
+    lista = _lista(valor, archivo, clave)
+    if not lista:
+        raise ErrorEsquema(archivo, clave, "se esperaba al menos un nombre")
+    vistos = []
+    for n in lista:
+        _texto(n, archivo, clave, RE_NOMBRE_IDL)
+        if n in vistos:
+            raise ErrorEsquema(archivo, clave, f"«{n}» repetido")
+        vistos.append(n)
+    return vistos
 
 
 def _rutas_idl(dirs_idl):
@@ -535,7 +579,7 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
         doc = _leer_toml(ruta, archivo)
         _claves(doc, archivo, "(raíz)", ("service",), ("op",))
         s = doc["service"]
-        _claves(s, archivo, "service", ("name", "id"), ("server", "protocol"))
+        _claves(s, archivo, "service", ("name", "id"), ("server", "protocol", "callers"))
         nombre = _texto(s["name"], archivo, "service.name", RE_NOMBRE_IDL)
         ident = _entero(s["id"], archivo, "service.id", 1, 255)
         if ident in IDS_RETIRADOS:
@@ -568,6 +612,10 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
         por_nombre[nombre] = por_id[ident] = archivo
 
         servicio = Servicio(nombre, ident, servidor, [], archivo, capa, protocolo)
+        if "callers" in s:
+            if capa != "core":
+                raise ErrorEsquema(archivo, "service.callers", "callers solo se admite en core/")
+            servicio.callers = _nombres(s["callers"], archivo, "service.callers")
         nombres_op, ids_op = set(), set()
         for i, t in enumerate(_lista(doc.get("op", []), archivo, "op")):
             op = _cargar_operacion(t, archivo, f"op[{i}]", capa, protocolo, nombres_estado, nombres_error)
@@ -1016,6 +1064,12 @@ RANGO_LOAD_WINDOW_BITS = (16, 30)
 SLOT_BITS = 5  # seL4_SlotBits on x86_64: 32 bytes per slot
 # Amendment S8 (D-124): handle indices per process.
 RANGO_MAX_HANDLES = (3, 65536)
+# Spec S9 (D-199, D-200): processes of proc and of the personality, bank of
+# deferred replies (DEFERRED region of the CSpace) and exit order.
+MAX_PROCS = 63
+OS2_MAX_PROCS = 16
+DEFERRED_MAX = 1024
+RANGO_EXIT_ORDER = (1, 255)
 
 
 def _clientes(valor, archivo, clave):
@@ -1084,12 +1138,17 @@ def _cargar_servidores(ruta):
 
     lim = doc["limits"]
     _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"),
-            ("load_window_bits", "max_handles"))
+            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs"))
     max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
     max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
     bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
     ventana = _entero(lim.get("load_window_bits", 28), archivo, "limits.load_window_bits", *RANGO_LOAD_WINDOW_BITS)
     max_handles = _entero(lim.get("max_handles", 256), archivo, "limits.max_handles", *RANGO_MAX_HANDLES)
+    # Spec S9 (D-199): at most max_tasks - 1 processes (PID 0 is not used).
+    max_procs = _entero(lim.get("max_procs", min(MAX_PROCS, max_tasks - 1)), archivo, "limits.max_procs",
+                        1, max_tasks - 1)
+    os2_max_procs = _entero(lim.get("os2_max_procs", min(OS2_MAX_PROCS, max_procs)), archivo,
+                            "limits.os2_max_procs", 1, max_procs)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1097,7 +1156,7 @@ def _cargar_servidores(ruta):
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "personality", "bootfs", "cnode_bits", "untyped_bits",
-                 "implements", "startup", "startup_env"))
+                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -1147,6 +1206,21 @@ def _cargar_servidores(ruta):
             if not s.personality:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en el servidor con personality")
             setattr(s, k, _cadenas(t[k], archivo, f"{clave}.{k}", MAX_STARTUP if k == "startup" else None))
+        # Spec S9 (D-198, D-200, D-201); calls is checked once every server is known.
+        if "calls" in t:
+            s.calls = _nombres(t["calls"], archivo, f"{clave}.calls")
+        if "exit_order" in t:
+            s.exit_order = _entero(t["exit_order"], archivo, f"{clave}.exit_order", *RANGO_EXIT_ORDER)
+        if (s.exit_order is not None) != (PROTOCOLO_CICLO in s.implements):
+            raise ErrorEsquema(archivo, f"{clave}.exit_order",
+                               f"exit_order va si y solo si el servidor implementa {PROTOCOLO_CICLO} (D-198)")
+        if "deferred_slots" in t:
+            s.deferred_slots = _entero(t["deferred_slots"], archivo, f"{clave}.deferred_slots", 0, DEFERRED_MAX)
+        if "startup_mode" in t:
+            if not s.personality:
+                raise ErrorEsquema(archivo, f"{clave}.startup_mode",
+                                   "startup_mode solo se admite en el servidor con personality")
+            s.startup_mode = _opcion(t["startup_mode"], archivo, f"{clave}.startup_mode", MODOS_STARTUP)
         s.cnode_bits = _entero(t.get("cnode_bits", CNODE_BITS), archivo, f"{clave}.cnode_bits", *RANGO_CNODE_BITS)
         s.untyped_bits = _entero(t.get("untyped_bits", bits), archivo, f"{clave}.untyped_bits", *RANGO_UNTYPED_BITS)
         if s.cnode_bits + SLOT_BITS >= s.untyped_bits:
@@ -1161,6 +1235,15 @@ def _cargar_servidores(ruta):
         if n not in por_orden:
             raise ErrorEsquema(archivo, "server.boot_order", f"falta boot_order {n} (sin huecos desde 1)")
     servidores.sort(key=lambda s: s.boot_order)
+    _verificar_calls(servidores, root, archivo)
+    ordenes = {}
+    for s in servidores:
+        if s.exit_order is None:
+            continue
+        if s.exit_order in ordenes:
+            raise ErrorEsquema(archivo, f"server[{s.nombre}].exit_order",
+                               f"exit_order {s.exit_order} duplicado (ya en server[{ordenes[s.exit_order]}])")
+        ordenes[s.exit_order] = s.nombre
 
     boot_tasks, nombres_bt = [], set()
     for i, t in enumerate(_lista(doc.get("boot_task", []), archivo, "boot_task")):
@@ -1178,9 +1261,105 @@ def _cargar_servidores(ruta):
             )
         )
 
-    srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles)
+    srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
+                     max_procs, os2_max_procs)
     _verificar_cspace(srv)
     return srv
+
+
+def _verificar_calls(servidores, root, archivo):
+    """calls names existing servers (or root), and the call graph has no cycle (D-201)."""
+    nombres = {s.nombre for s in servidores} | {root.nombre}
+    grafo = {s.nombre: s.calls for s in servidores}
+    for s in servidores:
+        for n in s.calls:
+            if n == s.nombre:
+                raise ErrorEsquema(archivo, f"server[{s.nombre}].calls", "un servidor no se llama a sí mismo")
+            if n not in nombres:
+                raise ErrorEsquema(archivo, f"server[{s.nombre}].calls", f"«{n}» no es un servidor")
+    # Depth-first search; the first back edge found closes a cycle.
+    estado = {}
+
+    def visitar(n, camino):
+        estado[n] = "abierto"
+        for m in grafo.get(n, []):
+            if estado.get(m) == "abierto":
+                ciclo = camino[camino.index(m):] + [m]
+                raise ErrorEsquema(archivo, f"server[{n}].calls",
+                                   f"ciclo en el grafo de llamadas: {' → '.join(ciclo)} (D-201)")
+            if m not in estado:
+                visitar(m, camino + [m])
+        estado[n] = "cerrado"
+
+    for s in servidores:
+        if s.nombre not in estado:
+            visitar(s.nombre, [s.nombre])
+
+
+def _alcanzables(srv, desde):
+    """Servers reachable from `desde` through calls (without itself)."""
+    grafo = {s.nombre: s.calls for s in srv.servidores}
+    vistos, pila = set(), list(grafo.get(desde, []))
+    while pila:
+        n = pila.pop()
+        if n not in vistos:
+            vistos.add(n)
+            pila.extend(grafo.get(n, []))
+    return vistos
+
+
+def _verificar_s9(servicios, srv):
+    """Callers, deferred replies and proclife against servers.toml (Spec S9)."""
+    pers = srv.personalidad()
+    por_nombre = {s.nombre: s for s in srv.todos()}
+    for svc in servicios:
+        if svc.callers is not None:
+            _resolver_callers(svc.callers, svc, srv, por_nombre, pers, svc.archivo, "service.callers")
+        for op in svc.operaciones:
+            clave = f"op[{op.nombre}]"
+            if op.callers is not None:
+                _resolver_callers(op.callers, svc, srv, por_nombre, pers, svc.archivo, f"{clave}.callers")
+            else:
+                op.callers = svc.callers
+            if op.callers is not None and op.reply and "ACCESS_DENIED" not in op.errores:
+                raise ErrorEsquema(svc.archivo, f"{clave}.errors",
+                                   "una operación con callers declara ACCESS_DENIED (D-201)")
+            if op.deferred:
+                for n in svc.servidores():
+                    if por_nombre[n].deferred_slots == 0:
+                        raise ErrorEsquema(svc.archivo, f"{clave}.deferred",
+                                           f"el servidor «{n}» no tiene deferred_slots (D-200)")
+    ciclo = next((s for s in servicios if s.protocolo and s.nombre == PROTOCOLO_CICLO), None)
+    if ciclo is not None:
+        debajo = _alcanzables(srv, SERVIDOR_PROC) if srv.proc() is not None else set()
+        for n in ciclo.implementadores:
+            if n not in debajo:
+                raise ErrorEsquema(srv.archivo, f"server[{n}].implements",
+                                   f"implementa {PROTOCOLO_CICLO} sin estar por debajo de {SERVIDOR_PROC} (D-198)")
+
+
+def _resolver_callers(nombres, svc, srv, por_nombre, pers, archivo, clave):
+    """Checks a callers list: existing servers that call the server of the service."""
+    for n in nombres:
+        if n == SERVIDOR_PERSONALIDAD:
+            if pers is None:
+                raise ErrorEsquema(archivo, clave, "ningún servidor tiene personality")
+            llamador = pers
+        elif n in por_nombre:
+            llamador = por_nombre[n]
+        else:
+            raise ErrorEsquema(archivo, clave, f"«{n}» no es un servidor")
+        for destino in svc.servidores():
+            if destino not in llamador.calls:
+                raise ErrorEsquema(archivo, clave, f"«{llamador.nombre}» no tiene a «{destino}» en calls (D-201)")
+
+
+def callers_servidores(op, srv):
+    """Names of the servers allowed by the callers of `op` (Spec S9), sorted by id."""
+    nombres = set()
+    for n in op.callers or []:
+        nombres.add(srv.personalidad().nombre if n == SERVIDOR_PERSONALIDAD else n)
+    return sorted(nombres, key=lambda n: srv.por_nombre(n).id)
 
 
 # CSpace layout (E4): CNode of 2^CNODE_BITS slots (at least; amendment S5).
@@ -1203,7 +1382,8 @@ def regiones_cspace(srv):
         ("NOTIFY", 512, 512 + t - 1),
         ("VCPU", 512 + t, 512 + 2 * t - 1),  # OS/2 tasks only (D-95, amendment S4)
         ("PROC", 1024, 1024 + p * 2 - 1),
-        ("POOL", 2048, 2048 + POOL_MAX - 1),
+        ("POOL", 2048, 2048 + POOL_MAX - 1),  # memory only
+        ("DEFERRED", 3072, 3072 + DEFERRED_MAX - 1),  # bank of deferred replies (Spec S9, D-200)
     ]
 
 
@@ -1286,6 +1466,7 @@ def cargar(dirs_idl, dir_api, archivo_servidores=None):
     errores, traducciones = _cargar_errores(dir_api, nombres_estado)
     nombres_error = tuple(sorted(e.nombre for e in errores))
     servicios = _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas_servicios)
+    _verificar_s9(servicios, servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
     dlls = _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision)

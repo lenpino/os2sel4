@@ -1,0 +1,17 @@
+# Example life cycle protocol of Spec S9, R1 (D-198). Not the real IDL:
+# implemented by memory (exit_order 2) and disco (exit_order 1).
+
+[service]
+name = "proclife"
+id = 21
+protocol = true
+callers = ["proc"]
+
+[[op]]
+name = "exit"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED", "INTERNAL"]
+in = [
+  { name = "proc", type = "procid" },
+]

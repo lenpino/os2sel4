@@ -27,6 +27,9 @@
 #include "gen_os2proc_demux.h"
 #include "gen_os2sys_client.h"
 #include "gen_os2sys_demux.h"
+#include "gen_proc_table.h"
+#include "gen_proclife_demux.h"
+#include "gen_turno_demux.h"
 #include "prueba.h"
 
 int prueba_fallas;
@@ -555,6 +558,179 @@ static void implementadores(void)
     CHECK_EQ(GEN_IMPLEMENTS_IO & (1u << GEN_SERVER_MEMORY), 0);
 }
 
+/* --- Callers and deferred reply (Spec S9, R1; D-200, D-201) ------------------------ */
+
+static gen_token_t ficha_tomar;   /* token of the last deferred tomar */
+
+/* n = 1: defers (QUOTA_EXCEEDED if the bank is full); otherwise answers at once. */
+enum os_status turno_tomar(const struct gen_caller *caller, uint32_t n, uint32_t *valor, os_procid_t *proc)
+{
+    registrar("turno.tomar", caller);
+    ult.a[0] = n;
+    if (n == 1) {
+        ficha_tomar = gen_turno_tomar_defer(caller);
+        return ficha_tomar == 0 ? OS_QUOTA_EXCEEDED : OS_OK;
+    }
+    *valor = 10 + n;
+    *proc = os_procid_make(n, 2);
+    return OS_OK;
+}
+
+enum os_status turno_soltar(const struct gen_caller *caller, uint32_t n)
+{
+    registrar("turno.soltar", caller);
+    ult.a[0] = n;
+    return OS_OK;
+}
+
+void turno_avisar(const struct gen_caller *caller, uint32_t n)
+{
+    registrar("turno.avisar", caller);
+    ult.a[0] = n;
+}
+
+/* proclife of memory (the disco one is only compiled). */
+enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    registrar("proclife.exit", caller);
+    ult.a[0] = os_procid_v(proc);
+    return OS_OK;
+}
+
+static void pedir(struct gen_msg *req, uint32_t label, uint64_t w0)
+{
+    memset(req, 0, sizeof *req);
+    req->label = label;
+    req->nwords = 1;
+    req->w[0] = w0;
+}
+
+static void callers(void)
+{
+    const struct gen_caller pers = { GEN_KIND_SERVER, GEN_SERVER_PERS, 0 };
+    const struct gen_caller pers_hilo = { GEN_KIND_SERVER, GEN_SERVER_PERS, 1 };
+    const struct gen_caller objects = { GEN_KIND_SERVER, GEN_SERVER_OBJECTS, 0 };
+    const struct gen_caller proc = { GEN_KIND_SERVER, GEN_SERVER_PROC, 0 };
+    const struct gen_caller os2 = { GEN_KIND_OS2, GEN_SERVER_PERS, 0 };
+    struct gen_msg req, rep;
+
+    /* Service default: pers only, as a server (tid 0). */
+    preparar();
+    pedir(&req, 0x1401, 2);
+    CHECK_EQ(gen_turno_demux(&pers, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_OK);
+    CHECK_EQ(rep.w[1], 12);
+    CHECK_EQ(rep.w[2], 2ull << 32 | 2);
+    CHECK_EQ(ult.n, 1);
+    const struct gen_caller *negados[] = { &badge, &pers_hilo, &objects, &proc, &os2 };
+    for (unsigned i = 0; i < sizeof negados / sizeof negados[0]; i++) {
+        preparar();
+        pedir(&req, 0x1401, 2);
+        CHECK_EQ(gen_turno_demux(negados[i], &req, &rep), GEN_DEMUX_REPLY);
+        CHECK_EQ(rep.w[0], OS_ACCESS_DENIED);
+        CHECK_EQ(rep.nwords, 1);
+        CHECK_EQ(ult.n, 0);
+    }
+    /* The check comes before the message: a malformed one is also denied. */
+    preparar();
+    pedir(&req, 0x1401, 0x100000000ull);
+    CHECK_EQ(gen_turno_demux(&badge, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_ACCESS_DENIED);
+
+    /* Redefinition per operation: soltar admits pers and objects. */
+    preparar();
+    pedir(&req, 0x1402, 5);
+    CHECK_EQ(gen_turno_demux(&objects, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_OK);
+    CHECK_EQ(ult.n, 1);
+    preparar();
+    pedir(&req, 0x1402, 5);
+    CHECK_EQ(gen_turno_demux(&proc, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_ACCESS_DENIED);
+    CHECK_EQ(ult.n, 0);
+
+    /* Without reply: another caller is ignored without calling the operation. */
+    preparar();
+    pedir(&req, 0x1403, 3);
+    CHECK_EQ(gen_turno_demux(&badge, &req, &rep), GEN_DEMUX_NO_REPLY);
+    CHECK_EQ(ult.n, 0);
+    preparar();
+    pedir(&req, 0x1403, 3);
+    CHECK_EQ(gen_turno_demux(&pers, &req, &rep), GEN_DEMUX_NO_REPLY);
+    CHECK_EQ(ult.n, 1);
+
+    /* Protocol: proclife only from proc, in every implementer. */
+    preparar();
+    pedir(&req, 0x1501, 9);
+    CHECK_EQ(gen_proclife_demux(&proc, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_OK);
+    CHECK_EQ(ult.a[0], 9);
+    preparar();
+    pedir(&req, 0x1501, 9);
+    CHECK_EQ(gen_proclife_demux(&pers, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_ACCESS_DENIED);
+    CHECK_EQ(ult.n, 0);
+    CHECK_EQ(n_no_declarados, 0);
+}
+
+static void respuesta_diferida(void)
+{
+    const struct gen_caller pers = { GEN_KIND_SERVER, GEN_SERVER_PERS, 0 };
+    struct gen_msg req, rep;
+
+    /* The handler defers: the demultiplexer does not answer. */
+    preparar();
+    ft_ficha_siguiente = 0x0000000300000002ull;
+    pedir(&req, 0x1401, 1);
+    CHECK_EQ(gen_turno_demux(&pers, &req, &rep), GEN_DEMUX_NO_REPLY);
+    CHECK_EQ(ft_n_diferidas, 1);
+    CHECK_EQ(ficha_tomar, 0x0000000300000002ull);
+    CHECK_EQ(ft_guardado.kind, GEN_KIND_SERVER);
+    CHECK_EQ(ft_guardado.pid, GEN_SERVER_PERS);
+    CHECK_EQ(ft_n_respuestas_diferidas, 0);
+    /* The next request that does not defer answers normally. */
+    pedir(&req, 0x1401, 4);
+    CHECK_EQ(gen_turno_demux(&pers, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[1], 14);
+
+    /* _reply answers later with the token and every word of the reply. */
+    gen_turno_tomar_reply(ficha_tomar, OS_OK, 77, os_procid_make(5, 1));
+    CHECK_EQ(ft_n_respuestas_diferidas, 1);
+    CHECK_EQ(ft_ficha_respondida, 0x0000000300000002ull);
+    CHECK_EQ(ft_respuesta_diferida.label, 0x1401);
+    CHECK_EQ(ft_respuesta_diferida.nwords, 3);
+    CHECK_EQ(ft_respuesta_diferida.nsegs, 0);
+    CHECK_EQ(ft_respuesta_diferida.w[0], OS_OK);
+    CHECK_EQ(ft_respuesta_diferida.w[1], 77);
+    CHECK_EQ(ft_respuesta_diferida.w[2], 1ull << 32 | 5);
+    gen_turno_tomar_reply(9, OS_INTERRUPTED, 0, os_procid(0));
+    CHECK_EQ(ft_ficha_respondida, 9);
+    CHECK_EQ(ft_respuesta_diferida.w[0], OS_INTERRUPTED);
+    CHECK_EQ(ft_respuesta_diferida.nwords, 3);
+
+    /* Bank full: token 0, the handler answers QUOTA_EXCEEDED at once. */
+    preparar();
+    ft_ficha_siguiente = 0;
+    pedir(&req, 0x1401, 1);
+    CHECK_EQ(gen_turno_demux(&pers, &req, &rep), GEN_DEMUX_REPLY);
+    CHECK_EQ(rep.w[0], OS_QUOTA_EXCEEDED);
+    CHECK_EQ(ft_n_diferidas, 0);
+    CHECK_EQ(n_no_declarados, 0);
+}
+
+static void tabla_proc(void)
+{
+    CHECK_EQ(GEN_PROC_NBOOT, 2);
+    CHECK(strcmp(gen_proc_boot_tasks[0].name, "uno") == 0);
+    CHECK_EQ(gen_proc_boot_tasks[1].priority, 90);
+    CHECK(gen_proc_boot_tasks[2].name == 0);
+    CHECK_EQ(GEN_PROCLIFE_N, 2);
+    CHECK_EQ(gen_proclife_order[0], GEN_SERVER_DISCO);
+    CHECK_EQ(gen_proclife_order[1], GEN_SERVER_MEMORY);
+    CHECK_EQ(gen_proclife_order[2], 0);
+    CHECK_EQ(GEN_IMPLEMENTS_PROCLIFE, (1u << GEN_SERVER_MEMORY) | (1u << GEN_SERVER_DISCO));
+}
+
 /* --- Unfragmented bytes (D-62) ------------------------------------------------------- */
 
 static void console_440(void)
@@ -634,5 +810,8 @@ int main(void)
     PRUEBA(implementadores);
     PRUEBA(console_440);
     PRUEBA(os2_servicios);
+    PRUEBA(callers);
+    PRUEBA(respuesta_diferida);
+    PRUEBA(tabla_proc);
     return PRUEBA_FIN();
 }

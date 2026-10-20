@@ -94,7 +94,8 @@ class Tipos(unittest.TestCase):
     def test_protocolos_e_implementadores(self):
         m = modelo.cargar(EJEMPLO / "idl", EJEMPLO / "api")
         self.assertEqual({p.nombre: p.implementadores for p in m.protocolos()},
-                         {"io": ["console", "disco"], "objref": ["console", "disco"]})
+                         {"io": ["console", "disco"], "objref": ["console", "disco"],
+                      "proclife": ["memory", "disco"]})
         archivos = set(p.relative_to(self.gen).as_posix() for p in self.gen.rglob("*.c"))
         for srv in ("console", "disco"):
             self.assertIn(f"servers/{srv}/gen_io_demux.c", archivos)

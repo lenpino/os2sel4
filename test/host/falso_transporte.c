@@ -14,6 +14,39 @@ void (*ft_al_enviar)(enum gen_server, const struct gen_msg *);
 
 static uint8_t buf_seg[GEN_MSG_SEGS][FT_SEG_BYTES];
 
+gen_token_t ft_ficha_siguiente;
+struct gen_caller ft_guardado;
+int ft_n_diferidas;
+gen_token_t ft_ficha_respondida;
+struct gen_msg ft_respuesta_diferida;
+int ft_n_respuestas_diferidas;
+static int diferida;   /* the handler in progress deferred */
+
+gen_token_t gen_defer_save(const struct gen_caller *caller)
+{
+    if (ft_ficha_siguiente == 0)
+        return 0;
+    ft_guardado = *caller;
+    ft_n_diferidas++;
+    diferida = 1;
+    return ft_ficha_siguiente;
+}
+
+int gen_defer_taken(void)
+{
+    int r = diferida;
+
+    diferida = 0;
+    return r;
+}
+
+void gen_defer_reply(gen_token_t token, const struct gen_msg *rep)
+{
+    ft_ficha_respondida = token;
+    ft_respuesta_diferida = *rep;
+    ft_n_respuestas_diferidas++;
+}
+
 void ft_reiniciar(void)
 {
     int i, j;
@@ -27,6 +60,12 @@ void ft_reiniciar(void)
     ft_max_bytes = FT_SEG_BYTES;
     ft_responder = NULL;
     ft_al_enviar = NULL;
+    ft_ficha_siguiente = 0;
+    memset(&ft_guardado, 0, sizeof ft_guardado);
+    ft_n_diferidas = ft_n_respuestas_diferidas = 0;
+    ft_ficha_respondida = 0;
+    memset(&ft_respuesta_diferida, 0, sizeof ft_respuesta_diferida);
+    diferida = 0;
 }
 
 static void registrar(int envio, enum gen_server servidor, const struct gen_msg *m)
