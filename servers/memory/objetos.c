@@ -151,18 +151,18 @@ enum os_status obj_init(void)
 {
     const struct os2sel4_boot *b = os2sel4_boot();
     enum os_status st;
-    uint32_t pd, pt;
+    uint32_t t2, t1;
     seL4_Error err;
 
     pool.primera = b->pool_first_slot;
     pool.n = (uint32_t)b->pool_count;
     pool.bytes = b->pool_bytes;
     /* Permanent tables of the temporary mapping in the memory VSpace. */
-    if ((st = obj_nuevo(OBJ_HOST_TABLE_2, &pd)) != OS_OK || (st = obj_nuevo(OBJ_HOST_TABLE_1, &pt)) != OS_OK)
+    if ((st = obj_nuevo(OBJ_HOST_TABLE_2, &t2)) != OS_OK || (st = obj_nuevo(OBJ_HOST_TABLE_1, &t1)) != OS_OK)
         return st;
-    err = arch_table_map(OBJ_HOST_TABLE_2, obj_cap(pd), GEN_SLOT_VSPACE, ZERO_VADDR);
+    err = arch_table_map(OBJ_HOST_TABLE_2, obj_cap(t2), GEN_SLOT_VSPACE, ZERO_VADDR);
     if (err == seL4_NoError)
-        err = arch_table_map(OBJ_HOST_TABLE_1, obj_cap(pt), GEN_SLOT_VSPACE, ZERO_VADDR);
+        err = arch_table_map(OBJ_HOST_TABLE_1, obj_cap(t1), GEN_SLOT_VSPACE, ZERO_VADDR);
     if (err != seL4_NoError) {
         memoria_error("mapeo temporal", err);
         return estado_de(err);

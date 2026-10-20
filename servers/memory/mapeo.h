@@ -23,7 +23,7 @@
 #include "os_tipos.h"
 
 #define MAPEO_GB 4u                /* size of a space: 4 GB */
-#define MAPEO_REGIONES 2048u       /* 2 MB regions (one PT per side) */
+#define MAPEO_REGIONES 2048u       /* 2 MB regions (one level 1 table per side) */
 #define MAPEO_MAPA_FRAMES 64u      /* D-86 page map: 256 KB */
 
 /* Backends (kind of vmctl.space_create). */
@@ -32,26 +32,26 @@
 #define MAPEO_NATIVO_BASE 0x0000005000000000ull
 
 /*
- * Tables of a space. Values are object indices (0 = no table). By level
- * (objetos.h): pdpt is level 3, pd level 2 and pt level 1.
+ * Tables of a space. Values are object indices (0 = no table). Named by
+ * level (objetos.h): a table of level n maps 2^(12 + 9 n) bytes.
  */
 struct mapeo_proc {
     uint32_t pid;
     uint32_t kind;                     /* MAPEO_INVITADO or MAPEO_NATIVO */
-    uint32_t mapa[MAPEO_MAPA_FRAMES];  /* page map frames (D-86, guest only) */
-    uint32_t mapa_pd, mapa_pt;         /* their tables in the task */
-    uint32_t guest_pdpt;               /* guest space (guest only) */
-    uint32_t guest_pd[MAPEO_GB];
-    uint32_t host_pd[MAPEO_GB];        /* host window (guest) or VSpace of the task (native) */
-    uint16_t region[MAPEO_REGIONES];   /* 1 + index in the region table, or 0 */
+    uint32_t mapa[MAPEO_MAPA_FRAMES];     /* page map frames (D-86, guest only) */
+    uint32_t mapa_table_2, mapa_table_1;  /* their tables in the task */
+    uint32_t guest_table_3;               /* guest space (guest only) */
+    uint32_t guest_table_2[MAPEO_GB];
+    uint32_t host_table_2[MAPEO_GB];      /* host window (guest) or VSpace of the task (native) */
+    uint16_t region[MAPEO_REGIONES];      /* 1 + index in the region table, or 0 */
 };
 
 /* Creates the permanent tables of the page map in the memory VSpace. */
 enum os_status mapeo_init(void);
 
 /*
- * Prepares m for the space of pid. Guest: creates the EPT PDPT and maps it
- * in the EPT of the process, and creates the page map (D-86), read-write in
+ * Prepares m for the space of pid. Guest: creates the level 3 table of the
+ * guest space and maps it in the guest space of the process, and creates the page map (D-86), read-write in
  * memory and read-only at OS2SEL4_PAGE_MAP of the task. Native: nothing to
  * create. Returns OS_OK, OS_NO_MEMORY or OS_INTERNAL (the slot has no usable
  * EPT). On failure, m may be half built: the caller uses mapeo_destruir.

@@ -2,8 +2,9 @@
  * Mappings of the memory spaces (Spec S5; D-18, D-81, D-82, D-84; amendment
  * S4, D-86; amendment S8, D-131). See mapeo.h.
  *
- * A 2 MB region of a space has one EPT PT (guest only), one PT of the host
- * window or of the native VSpace and the object of each of its 512 frames.
+ * A 2 MB region of a space has one level 1 table of the guest space (guest
+ * only), one level 1 table of the host window or of the native VSpace and the
+ * object of each of its 512 frames.
  * Regions are taken from a fixed table with a free list. When unmapping,
  * frames go first and then the tables, from the bottom up; the kernel clears
  * every table when unmapping it, so it is reused empty.
@@ -25,12 +26,13 @@
 #include "sel4arch.h"
 
 #define PAGINA 0x1000u
-#define PT_BYTES 0x200000u      /* 2 MB */
-#define PD_BYTES 0x40000000u    /* 1 GB */
+/* Bytes mapped by a table of level n: 2^(12 + 9 n) (objetos.h). */
+#define TABLE1_BYTES 0x200000u      /* 2 MB */
+#define TABLE2_BYTES 0x40000000u    /* 1 GB */
 #define MAX_REGIONES 512u
 
 static struct region {
-    uint32_t guest_pt, host_pt;
+    uint32_t guest_table_1, host_table_1;   /* level 1 tables */
     uint32_t n;                   /* mapped frames */
     uint32_t frame[512];
 } regiones[MAX_REGIONES];
@@ -39,18 +41,18 @@ static uint32_t n_regiones_libres, regiones_usadas;
 
 /* Page map in the memory VSpace (D-86): one 256 KB block per PID. */
 #define MAPA_MEMORIA 0x0000004000000000ull
-static uint32_t mapa_pd;
-static uint32_t mapa_pt[(GEN_MAX_TASKS * OS2SEL4_PAGE_MAP_SIZE + PT_BYTES - 1) / PT_BYTES];
+static uint32_t mapa_table_2;
+static uint32_t mapa_table_1[(GEN_MAX_TASKS * OS2SEL4_PAGE_MAP_SIZE + TABLE1_BYTES - 1) / TABLE1_BYTES];
 
 _Static_assert(MAPEO_MAPA_FRAMES * PAGINA == OS2SEL4_PAGE_MAP_SIZE, "mapa de 2 bits por página de 4 GB");
 
 /* Load window: owner PID of every page (0 = free) and its tables. */
 static uint8_t ventana_pid[VENTANA_PAGINAS];
-static uint32_t ventana_pd;
-static uint32_t ventana_pt[(VENTANA_PAGINAS + 511) / 512];
+static uint32_t ventana_table_2;
+static uint32_t ventana_table_1[(VENTANA_PAGINAS + 511) / 512];
 
 _Static_assert(GEN_MAX_TASKS <= 256, "ventana_pid guarda el PID en un byte");
-_Static_assert(GEN_LOAD_WINDOW_BITS <= 30, "la ventana de carga cabe en un PD");
+_Static_assert(GEN_LOAD_WINDOW_BITS <= 30, "la ventana de carga cabe en una tabla de nivel 2");
 
 /* --- Regions -------------------------------------------------------------------- */
 
@@ -62,7 +64,7 @@ static uint64_t desplazamiento(const struct mapeo_proc *m, uint64_t vaddr)
 
 static struct region *region_de(const struct mapeo_proc *m, uint64_t vaddr)
 {
-    uint16_t r = m->region[desplazamiento(m, vaddr) / PT_BYTES];
+    uint16_t r = m->region[desplazamiento(m, vaddr) / TABLE1_BYTES];
 
     return r != 0 ? &regiones[r - 1] : NULL;
 }
@@ -138,10 +140,10 @@ enum os_status mapeo_init(void)
     enum os_status st;
     uint32_t i;
 
-    if ((st = tabla(&mapa_pd, OBJ_HOST_TABLE_2, GEN_SLOT_VSPACE, MAPA_MEMORIA, "PD del mapa en memoria")) != OS_OK)
+    if ((st = tabla(&mapa_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_VSPACE, MAPA_MEMORIA, "PD del mapa en memoria")) != OS_OK)
         return st;
-    for (i = 0; i < sizeof mapa_pt / sizeof mapa_pt[0]; i++) {
-        if ((st = tabla(&mapa_pt[i], OBJ_HOST_TABLE_1, GEN_SLOT_VSPACE, MAPA_MEMORIA + (uint64_t)i * PT_BYTES,
+    for (i = 0; i < sizeof mapa_table_1 / sizeof mapa_table_1[0]; i++) {
+        if ((st = tabla(&mapa_table_1[i], OBJ_HOST_TABLE_1, GEN_SLOT_VSPACE, MAPA_MEMORIA + (uint64_t)i * TABLE1_BYTES,
                         "PT del mapa en memoria")) != OS_OK)
             return st;
     }
@@ -156,9 +158,9 @@ static enum os_status crear_mapa(struct mapeo_proc *m, uint32_t pid)
     uint32_t i;
     seL4_Error err;
 
-    if ((st = tabla(&m->mapa_pd, OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP,
+    if ((st = tabla(&m->mapa_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP,
                     "PD del mapa en la tarea")) != OS_OK ||
-        (st = tabla(&m->mapa_pt, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP,
+        (st = tabla(&m->mapa_table_1, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP,
                     "PT del mapa en la tarea")) != OS_OK)
         return st;
     for (i = 0; i < MAPEO_MAPA_FRAMES; i++) {
@@ -200,7 +202,7 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
         memoria_error("PDPT de la EPT", err);
         return estado_de(err);
     }
-    m->guest_pdpt = k;
+    m->guest_table_3 = k;
     return crear_mapa(m, pid);
 }
 
@@ -224,22 +226,22 @@ static seL4_Error mapear_frame(const struct mapeo_proc *m, uint32_t k, uint64_t 
 
 enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
 {
-    uint64_t off = desplazamiento(m, vaddr), pt_ini = vaddr & ~(uint64_t)(PT_BYTES - 1);
-    uint32_t g = (uint32_t)(off / PD_BYTES), pid = m->pid, k;
-    uint16_t *r = &m->region[off / PT_BYTES];
+    uint64_t off = desplazamiento(m, vaddr), table1_ini = vaddr & ~(uint64_t)(TABLE1_BYTES - 1);
+    uint32_t g = (uint32_t)(off / TABLE2_BYTES), pid = m->pid, k;
+    uint16_t *r = &m->region[off / TABLE1_BYTES];
     struct region *reg;
     enum os_status st;
     seL4_Error err;
 
     if (m->kind == MAPEO_NATIVO) {
-        /* PD and PT in the VSpace of the task, at the process address. */
-        if ((st = tabla(&m->host_pd[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
-                        vaddr & ~(uint64_t)(PD_BYTES - 1), "PD del VSpace nativo")) != OS_OK)
+        /* Tables of levels 2 and 1 in the VSpace of the task, at the process address. */
+        if ((st = tabla(&m->host_table_2[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
+                        vaddr & ~(uint64_t)(TABLE2_BYTES - 1), "PD del VSpace nativo")) != OS_OK)
             return st;
-    } else if ((st = tabla(&m->guest_pd[g], OBJ_GUEST_TABLE_2, GEN_SLOT_GUEST_SPACE(pid), (seL4_Word)g * PD_BYTES,
-                           "PD de la EPT")) != OS_OK ||
-               (st = tabla(&m->host_pd[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
-                           OS2SEL4_GUEST_WINDOW + (seL4_Word)g * PD_BYTES, "PD de la ventana host")) != OS_OK) {
+    } else if ((st = tabla(&m->guest_table_2[g], OBJ_GUEST_TABLE_2, GEN_SLOT_GUEST_SPACE(pid),
+                           (seL4_Word)g * TABLE2_BYTES, "PD de la EPT")) != OS_OK ||
+               (st = tabla(&m->host_table_2[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
+                           OS2SEL4_GUEST_WINDOW + (seL4_Word)g * TABLE2_BYTES, "PD de la ventana host")) != OS_OK) {
         return st;
     }
     if (*r == 0) {
@@ -247,17 +249,18 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
 
         if (!region_tomar(&i))
             return OS_QUOTA_EXCEEDED;
-        regiones[i].guest_pt = regiones[i].host_pt = regiones[i].n = 0;
+        regiones[i].guest_table_1 = regiones[i].host_table_1 = regiones[i].n = 0;
         *r = i + 1;
     }
     reg = &regiones[*r - 1];
     if (m->kind == MAPEO_NATIVO) {
-        if ((st = tabla(&reg->host_pt, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), pt_ini, "PT del VSpace nativo")) !=
-            OS_OK)
+        if ((st = tabla(&reg->host_table_1, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), table1_ini,
+                        "PT del VSpace nativo")) != OS_OK)
             return st;
-    } else if ((st = tabla(&reg->guest_pt, OBJ_GUEST_TABLE_1, GEN_SLOT_GUEST_SPACE(pid), pt_ini, "PT de la EPT")) != OS_OK ||
-               (st = tabla(&reg->host_pt, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_GUEST_WINDOW + pt_ini,
-                           "PT de la ventana host")) != OS_OK) {
+    } else if ((st = tabla(&reg->guest_table_1, OBJ_GUEST_TABLE_1, GEN_SLOT_GUEST_SPACE(pid), table1_ini,
+                           "PT de la EPT")) != OS_OK ||
+               (st = tabla(&reg->host_table_1, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid),
+                           OS2SEL4_GUEST_WINDOW + table1_ini, "PT de la ventana host")) != OS_OK) {
         return st;
     }
     if (reg->frame[(vaddr / PAGINA) % 512] != 0)
@@ -322,27 +325,27 @@ void mapeo_destruir(struct mapeo_proc *m)
                 reg->n--;
             }
         }
-        desmapear_tabla(OBJ_GUEST_TABLE_1, reg->guest_pt);
-        desmapear_tabla(OBJ_HOST_TABLE_1, reg->host_pt);
+        desmapear_tabla(OBJ_GUEST_TABLE_1, reg->guest_table_1);
+        desmapear_tabla(OBJ_HOST_TABLE_1, reg->host_table_1);
         regiones_libres[n_regiones_libres++] = (uint16_t)(m->region[r] - 1);
         m->region[r] = 0;
     }
     for (g = 0; g < MAPEO_GB; g++) {
-        desmapear_tabla(OBJ_GUEST_TABLE_2, m->guest_pd[g]);
-        desmapear_tabla(OBJ_HOST_TABLE_2, m->host_pd[g]);
-        m->guest_pd[g] = m->host_pd[g] = 0;
+        desmapear_tabla(OBJ_GUEST_TABLE_2, m->guest_table_2[g]);
+        desmapear_tabla(OBJ_HOST_TABLE_2, m->host_table_2[g]);
+        m->guest_table_2[g] = m->host_table_2[g] = 0;
     }
-    desmapear_tabla(OBJ_GUEST_TABLE_3, m->guest_pdpt);
-    m->guest_pdpt = 0;
+    desmapear_tabla(OBJ_GUEST_TABLE_3, m->guest_table_3);
+    m->guest_table_3 = 0;
     /* Page map: frames (reused zeroed) and tables of the task. */
     for (i = 0; i < MAPEO_MAPA_FRAMES; i++) {
         if (m->mapa[i] != 0)
             soltar_frame(m->mapa[i]);
         m->mapa[i] = 0;
     }
-    desmapear_tabla(OBJ_HOST_TABLE_1, m->mapa_pt);
-    desmapear_tabla(OBJ_HOST_TABLE_2, m->mapa_pd);
-    m->mapa_pt = m->mapa_pd = 0;
+    desmapear_tabla(OBJ_HOST_TABLE_1, m->mapa_table_1);
+    desmapear_tabla(OBJ_HOST_TABLE_2, m->mapa_table_2);
+    m->mapa_table_1 = m->mapa_table_2 = 0;
 }
 
 /* --- Load window -------------------------------------------------------------------- */
@@ -371,7 +374,7 @@ enum os_status ventana_mapear(const struct mapeo_proc *m, uint64_t addr, uint64_
     }
     if (n == 0 || size > (uint64_t)VENTANA_PAGINAS * PAGINA || libres < n)
         return OS_QUOTA_EXCEEDED;
-    if ((st = tabla(&ventana_pd, OBJ_HOST_TABLE_2, GEN_SLOT_PERSONALITY_VSPACE, OS2SEL4_LOAD_WINDOW,
+    if ((st = tabla(&ventana_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_PERSONALITY_VSPACE, OS2SEL4_LOAD_WINDOW,
                     "PD de la ventana de carga")) != OS_OK)
         return st;
     for (i = 0; i < n; i++) {
@@ -379,8 +382,8 @@ enum os_status ventana_mapear(const struct mapeo_proc *m, uint64_t addr, uint64_
         uint64_t dir = OS2SEL4_LOAD_WINDOW + (uint64_t)pag * PAGINA;
 
         st = k == 0 ? OS_INVALID_ADDRESS
-                    : tabla(&ventana_pt[pag / 512], OBJ_HOST_TABLE_1, GEN_SLOT_PERSONALITY_VSPACE,
-                            dir & ~(uint64_t)(PT_BYTES - 1), "PT de la ventana de carga");
+                    : tabla(&ventana_table_1[pag / 512], OBJ_HOST_TABLE_1, GEN_SLOT_PERSONALITY_VSPACE,
+                            dir & ~(uint64_t)(TABLE1_BYTES - 1), "PT de la ventana de carga");
         if (st == OS_OK) {
             err = seL4_CNode_Copy(GEN_SLOT_CNODE, RANURA_VENTANA + pag, seL4_WordBits, GEN_SLOT_CNODE, obj_cap_host(k),
                                   seL4_WordBits, seL4_ReadWrite);

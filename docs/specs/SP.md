@@ -269,9 +269,14 @@ el archivo contiene solo su encabezado.
    mapea 2^(12 + 9·n) bytes. `OBJ_HOST_TABLE_1/2` (PT y PD) y
    `OBJ_GUEST_TABLE_1/2/3` (PT, PD y PDPT de la EPT), documentados en
    `objetos.h`; los valores del enum se conservan (2 a 6, en el mismo
-   orden) y solo `arch/x86_64/` los traduce a tipos de seL4. Los campos de
-   `struct mapeo_proc` y de las regiones pasan a `guest_pdpt`, `guest_pd` y
-   `guest_pt`, por analogía con `host_pd` y `host_pt`.
+   orden) y solo `arch/x86_64/` los traduce a tipos de seL4. El código
+   neutro de memoria nombra las tablas por nivel (revisión del usuario al
+   aceptar SP, commit «SP: nombres por nivel en mapeo.c»): los campos de
+   `struct mapeo_proc` y de las regiones son `guest_table_3/2/1`,
+   `host_table_2/1` y `mapa_table_2/1`; las tablas fijas, `mapa_table_2/1`
+   y `ventana_table_2/1`; y las constantes, `TABLE1_BYTES` y `TABLE2_BYTES`
+   (nivel n = 2^(12 + 9·n) bytes). PD, PT y PDPT ya no aparecen en el
+   código neutro, salvo en los mensajes de COM2, que no cambian.
 5. **UART.** `struct uart_dev { seL4_CPtr cap; uint64_t base; }` en
    `uart.h`, sin campo de error; solo `arch/` interpreta los campos (en
    x86_64, la cap de puertos y el primer puerto). `UART_COM1` sigue en
