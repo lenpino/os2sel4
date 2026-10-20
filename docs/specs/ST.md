@@ -1,7 +1,9 @@
 # Spec ST: servicio de tiempo del núcleo
 
 - Estado: aprobada para implementar (20 de octubre de 2026), después de S9.
-  Usa la respuesta diferida (D-200) y el protocolo `proclife` (D-198) de S9.
+  Usa la respuesta diferida (D-200), el protocolo `proclife` (D-198) y la
+  autorización por llamador (`callers`, precisión de D-201) de S9.
+  Precisada el 20 de octubre de 2026 tras cerrar S9 («Precisiones tras S9»).
 - Depende de: SP, S9 (respuesta diferida en `srvloop`, protocolo
   `proclife`). Desbloquea: S10 (`DosSleep` en programas multihilo) y los
   temporizadores de la API.
@@ -86,14 +88,20 @@ Relación con OS/2 PPC: coincide (ver la sección del punto 2 en
 | `info` | — | `resolution` (`duration`), `source` (u32) | `OK` |
 
 - Clientes: hilos OS/2 (por el monitor), procesos nativos y servidores.
-  `cancel` solo lo admiten servidores (la personalidad y `proc`), y
-  `time` no llama a ningún servidor (D-201).
+  `cancel` declara `callers = ["personality", "proc"]` en
+  `idl/core/time.toml`; las demás operaciones no declaran `callers` y
+  siguen con `clients` de `servers.toml`. `time` no llama a ningún
+  servidor (`calls` vacío, D-201).
 - Un plazo vencido o ya pasado responde de inmediato. Despertar en el plazo
   o después; sin cota superior contractual.
 - Capacidad de la cola: `max_tasks × max_threads` de `servers.toml`.
 - `proclife.exit(procid)`: descarta los plazos del proceso sin responder.
   `time` declara `implements = ["proclife"]` con `exit_order` = 0 (antes
-  de `objects`) y `calls` vacío; arranca primero (orden 0).
+  de `objects`, que tiene 1, y de memoria, que tiene 2) y `calls` vacío.
+  `proc` agrega `time` a su `calls`, porque le llama `proclife.exit`.
+  `time` arranca primero; si `stubgen` no admite `boot_order` = 0, se
+  renumera el orden de los demás y se informa como decisión de
+  implementación.
 - Las esperas usan la respuesta diferida de S9.
 
 ### Backend x86_64 (D-189)
@@ -129,6 +137,23 @@ menor paso observable de `QSV_MS_COUNT` en una espera activa de 200 ms, y
 `QSV_TIMER_INTERVAL`. La comparación dual excluye los valores absolutos y
 acepta en os2sel4 diferencias mayores o iguales al pedido.
 
+### Precisiones tras S9 (20 de octubre de 2026)
+
+- **Regresión con la línea base** (como en S9, con
+  `scripts/compare-baseline.py`): COM1 idéntico en todas las pruebas. En
+  COM2 se admiten, como máscaras de ST documentadas en el encabezado del
+  comparador, la línea de `time` listo y la línea de calibración
+  `time: tsc …` (sus valores varían entre corridas). Toda otra diferencia se
+  justifica antes de agregar una máscara; si aparece, se detiene y se
+  pregunta.
+- **Latencia de carga (D-201):** en `s9p`, el servidor OS/2 registra en
+  COM2, con `lib/clock`, el tiempo de cada `os2_exec` y el tiempo desde que
+  recibe un `os2sys.query_sysinfo` hasta que responde mientras se cargan
+  los demás procesos. `ci.sh` no impone un umbral: los valores se informan
+  en «Resultado» y deciden si hace falta revisar D-201.
+- **`OS2SEL4_NOTIFY_PROC`** sigue sin productor hasta el hito 6; ST no lo
+  usa.
+
 ## Pruebas
 
 - **Host:** `lib/clock` (conversión con `mult` y `shift`, protocolo de
@@ -146,17 +171,24 @@ acepta en os2sel4 diferencias mayores o iguales al pedido.
 
 ## Requisitos
 
-0. **R0. Sonda `TIEMPO`** en `test/s0/` y en `S0.CMD F`.
+0. **R0. Línea base y sonda `TIEMPO`.** Antes de cualquier cambio,
+   `scripts/ci.sh --run` sobre el último commit (S9 cerrada) y copia de
+   `out/ci/serial` en `out/baseline-ST/`, con el commit. Después, la sonda
+   `TIEMPO` en `test/s0/` y en `S0.CMD F`.
 1. **R1. Página de hora:** root task, `OS2SEL4_CLOCK_PAGE`, `lib/clock`.
-2. **R2. Servidor `time`:** IDL, `servers.toml`, calibración, `now`, `info`
-   y escritura de la página; sonda de IRQ (pin observado en COM2).
+2. **R2. Servidor `time`:** IDL, `servers.toml` (también el recurso `irq`
+   en `stubgen` y en la root task, nombre reservado por D-64), calibración,
+   `now`, `info` y escritura de la página; sonda de IRQ (pin observado en
+   COM2). `time` entra en los `servers.toml` de todas las imágenes de
+   prueba con el id y el orden de producción, como `proc` en S9.
 3. **R3. Plazos:** PIT canal 0, cola, `wait_until`, `wait_for`, `cancel` y
    `proclife` (con los mecanismos de S9).
 4. **R4. Cliente nativo** y prueba de imagen ST en A y B.
 5. **R5. Fachada OS/2:** `DosSleep`, `yield`, `INTERRUPTED` → 95,
    `QSV_MS_COUNT`; invitado de prueba en `test-s6b`.
 6. **R6. Cierre:** medición de la latencia de carga del servidor OS/2
-   (D-201; riesgo de S9) con `lib/clock`, `ci.sh --run`, README,
+   (D-201; riesgo de S9) con `lib/clock` sobre la imagen `s9p` («Precisiones
+   tras S9»), `ci.sh --run`, comparación con `out/baseline-ST`, README,
    `docs/arquitectura.md`, «Resultado».
 
 ## Criterios de aceptación
