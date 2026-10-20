@@ -310,6 +310,13 @@ el archivo contiene solo su encabezado.
     imagen de la root task y cambian con cualquier cambio de código, así
     que se enmascaran: `untypeds=N` de «S1 OK», la línea «S3 pool …» y las
     direcciones (`T0x…`, `@…`) de los avisos del kernel.
+13. **Comparador versionado** (revisión del usuario al aceptar SP):
+    `scripts/compare-baseline.py BASE NUEVA [--only PATRÓN]` compara dos
+    directorios `out/ci/serial/` con las reglas de la decisión 12,
+    documentadas en su encabezado, y termina con 0 si no hay diferencias.
+    La línea base se guarda copiando `out/ci/serial/` antes del cambio (la
+    de SP está en `out/baseline-SP/serial/`). S9 lo usa para la regresión
+    de `test-s6b` (`--only B-s6b`).
 
 ## Resultado
 
