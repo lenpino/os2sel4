@@ -269,14 +269,22 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
     os2sel4_puts("\n");
 }
 
+/*
+ * Invalid pointer of an API with on_bad_pointer = "exception" (D-172): report
+ * it as kind 1 with vector 14, (dll << 16) | ordinal in error and the bad
+ * address, and never return to the guest; the server ends the process with
+ * motivo=excepcion (until D-105 there are no exception handlers). Called from
+ * gen_dispatch, that is, from vmcall() of the current thread.
+ */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
 {
-    /* In the MVP no API uses on_bad_pointer = "exception" (D-51). */
-    hex("monitor: excepción de puntero sin implementar dll=", id_dll);
+    struct hilo *h = &hilos[os2sel4_tid()];
+
+    hex("monitor: excepción de puntero dll=", id_dll);
     hex(" ordinal=", ordinal);
     hex(" addr=", addr);
     os2sel4_puts("\n");
-    return ERROR_INVALID_ADDRESS;
+    informar(h, KIND_EXCEPCION, VECTOR_PF, id_dll << 16 | ordinal, addr, leer_vmcs(h, VMCS_RSP));
 }
 
 /*

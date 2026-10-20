@@ -2,7 +2,8 @@
 # of hello.exe, all remote in the MVP, and since S6b two private ordinals (at
 # the end). Signatures per the Control Program API; ordinals and names per
 # the rows «Nombres de las 11 importaciones» and «Firmas de las 11 APIs» of
-# docs/fuentes.md. D-51: all of them use on_bad_pointer = "error". The handle
+# docs/fuentes.md. D-51: on_bad_pointer = "error", except DosWrite and
+# DosQuerySysInfo, which raise an exception (D-172). The handle
 # APIs go to io (routed by hFile, which is the handle index, D-123) and
 # DosClose goes to objects.close.
 
@@ -88,8 +89,8 @@ ordinal = 282
 name = "DosWrite"
 kind = "remote"
 op = "io.write"
-on_bad_pointer = "error"
-source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–91; «Nombres de las 11 importaciones»"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–91; «Nombres de las 11 importaciones»; «Observado en ArcaOS 5.0.8, sonda PUNTEROS» (excepción, D-172)"
 # written <= cbWrite by contract of io.write: out of range is INTERNAL (decision 18).
 params = [
   { name = "hFile",     type = "u32", to = "h" },
@@ -142,8 +143,8 @@ ordinal = 348
 name = "DosQuerySysInfo"
 kind = "remote"
 op = "os2sys.query_sysinfo"
-on_bad_pointer = "error"
-source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 109–110; «Nombres de las 11 importaciones»"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 109–110; «Nombres de las 11 importaciones»; «Observado en ArcaOS 5.0.8, sonda PUNTEROS» (excepción, D-172)"
 params = [
   { name = "iStart", type = "u32", to = "first" },
   { name = "iLast",  type = "u32", to = "last" },

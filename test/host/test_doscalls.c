@@ -38,11 +38,15 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
     (void)ordinal;
 }
 
+static unsigned n_excepciones;
+static uint32_t exc_ordinal, exc_addr;
+
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
 {
     (void)id_dll;
-    (void)ordinal;
-    (void)addr;
+    n_excepciones++;
+    exc_ordinal = ordinal;
+    exc_addr = addr;
     return 0xDEADu;
 }
 
@@ -98,6 +102,8 @@ static void preparar(void)
     gen_set_guest_limit(GEN_GUEST_LIMIT_DEFAULT);
     n_internos = 0;
     ultimo_estado = 0;
+    n_excepciones = 0;
+    exc_ordinal = exc_addr = 0;
     /* Indices 0, 1 and 2 installed towards the console (D-126). */
     fo_instalar(0, GEN_SERVER_CONSOLE, 1);
     fo_instalar(1, GEN_SERVER_CONSOLE, 1);
@@ -144,6 +150,51 @@ static void dos_write(void)
     RESPUESTA(OS_OK, 0x100000000ull);
     CHECK_EQ(LLAMAR(282, 1, DATOS, 9, SALIDA), 0xBEEFu);
     CHECK_EQ(n_internos, 1);
+}
+
+/* D-172: DosWrite and DosQuerySysInfo raise an exception on an invalid
+ * pointer; a range of size 0 is not validated; other APIs keep 487. */
+static void punteros_excepcion(void)
+{
+    /* DosWrite(1, NULL, 0, &n): 0 with n = 0, through the console. */
+    preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    ft_responder = responder_write;
+    CHECK_EQ(LLAMAR(282, 1, 0, 0, SALIDA), 0);
+    CHECK_EQ(ft_n_call, 1);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 0);
+    CHECK_EQ(fg_leer32(SALIDA), 0);
+    CHECK_EQ(n_excepciones, 0);
+
+    /* NULL with 5 bytes, a buffer at 0x1000 and pcbActual NULL. */
+    preparar();
+    ft_responder = responder_write;
+    CHECK_EQ(LLAMAR(282, 1, 0, 5, SALIDA), 0xDEADu);
+    CHECK_EQ(n_excepciones, 1);
+    CHECK_EQ(exc_ordinal, 282);
+    CHECK_EQ(exc_addr, 0);
+    CHECK_EQ(ft_n, 0);
+    preparar();
+    CHECK_EQ(LLAMAR(282, 1, 0x1000, 5, SALIDA), 0xDEADu);
+    CHECK_EQ(exc_addr, 0x1000);
+    preparar();
+    CHECK_EQ(LLAMAR(282, 1, DATOS, 9, 0), 0xDEADu);
+    CHECK_EQ(n_excepciones, 1);
+    CHECK_EQ(ft_n, 0);
+
+    /* DosQuerySysInfo(1, 1, NULL, 4) and with a buffer at 0xFFFFF000. */
+    preparar();
+    CHECK_EQ(LLAMAR(348, 1, 1, 0, 4), 0xDEADu);
+    CHECK_EQ(exc_ordinal, 348);
+    CHECK_EQ(ft_n, 0);
+    preparar();
+    CHECK_EQ(LLAMAR(348, 1, 1, 0xFFFFF000u, 4), 0xDEADu);
+    CHECK_EQ(exc_addr, 0xFFFFF000u);
+
+    /* DosQueryCp keeps on_bad_pointer = "error" (D-51). */
+    preparar();
+    CHECK_EQ(LLAMAR(291, 12, 0, SALIDA), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(n_excepciones, 0);
 }
 
 /* Case 12: DosSetFilePtr on the console. */
@@ -305,6 +356,7 @@ static void privadas(void)
 int main(void)
 {
     PRUEBA(dos_write);
+    PRUEBA(punteros_excepcion);
     PRUEBA(dos_set_file_ptr);
     PRUEBA(dos_query_htype);
     PRUEBA(dos_close);

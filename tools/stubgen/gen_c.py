@@ -770,6 +770,8 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         '/* Reglas 1 a 3 de "Validación generada". */',
         "static inline int gen_ptr_ok(uint32_t p, uint32_t size)",
         "{",
+        "    if (size == 0)",
+        "        return 1;   /* a range of size 0 is not validated (D-172) */",
         "    if (p == 0)",
         "        return 0;",
         "    if (p < 0x10000u || size > 0xFFFFFFFFu - p)",
