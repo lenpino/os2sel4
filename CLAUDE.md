@@ -61,6 +61,11 @@
 - `out/` no se versiona. El código generado va a `out/gen/`.
 - Commits pequeños, uno por requisito de la spec (R1, R2, ...), con el ID en
   el mensaje.
+- Verificación local (D-185): ejecuta `scripts/ci.sh` (contenedor: pruebas
+  del host, regla de portabilidad, `stubgen` y builds de A y B) antes de cada
+  commit que cierre un requisito, y `scripts/ci.sh --run` (desde macOS, con
+  las pruebas de integración en QEMU y VMware Fusion) al cerrar una spec. La
+  salida de cada paso queda en `out/ci/`.
 - Idioma: los comentarios en el código (C, Python, CMake, shell y los TOML de
   la IDL y del mapa) van en inglés desde el 17 de octubre de 2026; `docs/`,
   las specs, los README y los mensajes de commit siguen en español neutro.
