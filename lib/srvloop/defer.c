@@ -1,0 +1,74 @@
+/*
+ * Bank of deferred replies of a server (Spec S9, R2; D-200). See srvloop.h
+ * and gen_transport.h.
+ *
+ * gen_defer_save moves the reply cap of the request in progress into a free
+ * slot of the bank with seL4_CNode_SaveCaller (seL4 Reference Manual 16.0.0,
+ * §3.1.2 and §4.2.4); the token carries the slot index (bits 0-31) and its
+ * generation (bits 32-63, never 0). gen_defer_reply answers through that
+ * slot and frees it; a token whose generation does not match (already
+ * answered, or never handed out) is an internal error that is logged.
+ */
+
+#include <sel4/sel4.h>
+
+#include "gen_cspace.h"
+#include "os2sel4_boot.h"
+#include "srvloop.h"
+#include "transport_sel4.h"
+
+static uint32_t n_ranuras;
+static uint32_t generacion[GEN_DEFERRED_MAX];   /* current generation, 0 = never used */
+static uint8_t ocupada[GEN_DEFERRED_MAX];
+static int diferida;   /* the handler in progress saved its caller */
+
+void srv_defer_init(uint32_t slots)
+{
+    n_ranuras = slots < GEN_DEFERRED_MAX ? slots : GEN_DEFERRED_MAX;
+}
+
+gen_token_t gen_defer_save(const struct gen_caller *caller)
+{
+    uint32_t i;
+
+    (void)caller;   /* the kernel keeps the caller in the reply cap */
+    for (i = 0; i < n_ranuras && ocupada[i]; i++)
+        ;
+    if (i == n_ranuras)
+        return 0;
+    if (seL4_CNode_SaveCaller(GEN_SLOT_CNODE, GEN_SLOT_DEFERRED(i), seL4_WordBits) != seL4_NoError) {
+        os2sel4_puts("srvloop: SaveCaller falló en la ranura ");
+        os2sel4_put_dec(i);
+        os2sel4_puts("\n");
+        return 0;
+    }
+    if (++generacion[i] == 0)
+        generacion[i] = 1;
+    ocupada[i] = 1;
+    diferida = 1;
+    return (gen_token_t)generacion[i] << 32 | i;
+}
+
+int gen_defer_taken(void)
+{
+    int r = diferida;
+
+    diferida = 0;
+    return r;
+}
+
+void gen_defer_reply(gen_token_t token, const struct gen_msg *rep)
+{
+    uint32_t i = (uint32_t)token, g = (uint32_t)(token >> 32);
+
+    if (i >= n_ranuras || !ocupada[i] || g == 0 || generacion[i] != g) {
+        os2sel4_puts("srvloop: ficha vencida ");
+        os2sel4_put_hex(token);
+        os2sel4_puts("\n");
+        return;
+    }
+    transport_reply_saved(GEN_SLOT_DEFERRED(i), rep);
+    /* The send uses up the reply cap; if it was not sent, nothing is left. */
+    seL4_CNode_Delete(GEN_SLOT_CNODE, GEN_SLOT_DEFERRED(i), seL4_WordBits);
+    ocupada[i] = 0;
+}

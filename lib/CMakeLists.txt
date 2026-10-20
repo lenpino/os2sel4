@@ -46,7 +46,8 @@ add_library(os2sel4_call STATIC transport-sel4/call.c)
 target_link_libraries(os2sel4_call PUBLIC os2sel4_transport os2sel4_boot)
 
 # Generic server loop.
-add_library(os2sel4_srvloop STATIC srvloop/srvloop.c)
+# Since S9 (R2), also the bank of deferred replies (D-200).
+add_library(os2sel4_srvloop STATIC srvloop/srvloop.c srvloop/defer.c)
 target_include_directories(os2sel4_srvloop PUBLIC srvloop)
 target_link_libraries(os2sel4_srvloop PUBLIC os2sel4_call)
 

@@ -96,3 +96,8 @@ int transport_decode(seL4_MessageInfo_t info, struct gen_msg *m)
     }
     return 0;
 }
+
+void transport_reply_saved(seL4_CPtr cap, const struct gen_msg *m)
+{
+    seL4_NBSend(cap, transport_encode(m));
+}

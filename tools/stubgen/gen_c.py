@@ -1335,6 +1335,7 @@ def cspace(m):
 #define GEN_MAX_PROCS {srv.max_procs}
 #define GEN_OS2_MAX_PROCS {srv.os2_max_procs}
 #define GEN_SLOT_DEFERRED(i) ({reg["DEFERRED"][0]} + (i))
+#define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
 """
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}

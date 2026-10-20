@@ -45,3 +45,12 @@ seL4_MessageInfo_t transport_encode(const struct gen_msg *m);
  * TRANSPORT_NWORDS_BAD and there are no segments).
  */
 int transport_decode(seL4_MessageInfo_t info, struct gen_msg *m);
+
+/*
+ * Answers m through the reply cap saved in slot cap of the current CSpace
+ * (deferred reply, Spec S9, R2; D-200). It uses seL4_NBSend: if the caller
+ * was suspended meanwhile the kernel has deleted the cap, and a non-blocking
+ * send on an invalid cap fails silently instead of faulting (seL4 Reference
+ * Manual 16.0.0, §6.2.1). The reply cap is used up by the send.
+ */
+void transport_reply_saved(seL4_CPtr cap, const struct gen_msg *m);

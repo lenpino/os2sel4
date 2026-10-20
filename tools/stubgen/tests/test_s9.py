@@ -349,6 +349,7 @@ class Generacion(Base):
         _, _, g = self.correr(salida=self.SALIDA)
         h = g["include/gen_cspace.h"]
         self.assertIn("#define GEN_SLOT_DEFERRED(i) (3072 + (i))\n", h)
+        self.assertIn("#define GEN_DEFERRED_MAX 1024\n", h)
         self.assertIn("#define GEN_DEFERRED_SLOTS_PROC 8\n", h)
         self.assertIn("#define GEN_DEFERRED_SLOTS_MEMORY 0\n", h)
         self.assertIn("gen_token_t gen_defer_save(const struct gen_caller *caller);", g["include/gen_transport.h"])

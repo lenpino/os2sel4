@@ -25,3 +25,12 @@ void srv_loop(const struct srv_service *services, unsigned n) __attribute__((nor
 
 /* Hook: the bound notification of the server woke the loop up with bits. */
 void srv_notify(uint64_t bits);
+
+/*
+ * Deferred replies (Spec S9, R2; D-200): the bank of the server has slots
+ * slots from GEN_SLOT_DEFERRED(0) (GEN_DEFERRED_SLOTS_<SERVER>, at most
+ * GEN_DEFERRED_MAX). Called once before srv_loop; without it every
+ * gen_defer_save returns 0 (bank full). The generated _defer and _reply call
+ * gen_defer_save and gen_defer_reply of gen_transport.h, implemented here.
+ */
+void srv_defer_init(uint32_t slots);
