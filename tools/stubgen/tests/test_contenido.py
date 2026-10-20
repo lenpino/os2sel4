@@ -208,14 +208,15 @@ class Contenido(unittest.TestCase):
         # DosResetBuffer(0xFFFF) -> os2proc.flush_all.
         (esp,) = self.dos[254].especiales
         self.assertEqual((esp.param, esp.valor, esp.op.nombre_completo), ("hFile", 0xFFFF, "os2proc.flush_all"))
-        # DosSetFilePtr: method -> whence, 132 and 131, range 87.
+        # DosSetFilePtr: method -> whence (other -> 3, D-173), 132 and 131, range 25 above 0x7FFFFFFF.
         e = self.dos[256]
         p = {x.nombre: x for x in e.params}
         self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_SEEK_ON_DEVICE",
                                         "INVALID_ARGUMENT": "ERROR_NEGATIVE_SEEK"})
         self.assertEqual(p["method"].values.pares, [(0, 0), (1, 1), (2, 2)])
-        self.assertEqual(p["method"].values.otro, "ERROR_INVALID_FUNCTION")
-        self.assertEqual(p["ibActual"].range_error, "ERROR_INVALID_PARAMETER")
+        self.assertIsNone(p["method"].values.otro)
+        self.assertEqual(p["method"].values.defecto, 3)
+        self.assertEqual((p["ibActual"].range_error, p["ibActual"].range_max), ("ERROR_SEEK", 0x7FFFFFFF))
         self.assertEqual((p["ib"].tipo, p["ib"].to), ("i32", "off"))
         # DosWrite: written <= cbWrite by contract (decision 18).
         p = {x.nombre: x for x in self.dos[282].params}

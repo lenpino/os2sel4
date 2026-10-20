@@ -459,7 +459,10 @@ class _Api:
             self.e(f"    switch ({fuente}) {{")
             for os2, nucleo in p.values.pares:
                 self.e(f"    case 0x{os2:X}u: w_{c.nombre} = 0x{nucleo:X}u; break;")
-            self.e(f"    default: return {p.values.otro};")
+            if p.values.defecto is not None:
+                self.e(f"    default: w_{c.nombre} = 0x{p.values.defecto:X}u; break;")
+            else:
+                self.e(f"    default: return {p.values.otro};")
             self.e("    }")
             return f"w_{c.nombre}"
         if p.bits:
@@ -501,7 +504,7 @@ class _Api:
                 self.e(f"    if (({valor} >> {nucleo}) & 1u)")
                 self.e(f"        o_{p.nombre} |= 1u << {os2};")
         elif p.range_error:
-            limite = "0xFFFFFFFFu"
+            limite = f"0x{p.range_max:X}u" if p.range_max is not None else "0xFFFFFFFFu"
             if campo.tipo == "offset":
                 self.e(f"    if ((int64_t){valor} < 0 || (int64_t){valor} > (int64_t){limite}) {{")
             else:

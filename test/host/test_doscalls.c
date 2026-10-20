@@ -197,7 +197,7 @@ static void punteros_excepcion(void)
     CHECK_EQ(n_excepciones, 0);
 }
 
-/* Case 12: DosSetFilePtr on the console. */
+/* Case 12: DosSetFilePtr on the console (D-173). */
 static void dos_set_file_ptr(void)
 {
     preparar();
@@ -208,12 +208,30 @@ static void dos_set_file_ptr(void)
     RESPUESTA(OS_INVALID_ARGUMENT, 0);
     CHECK_EQ(LLAMAR(256, 1, (uint32_t)-1, 0, SALIDA), ERROR_NEGATIVE_SEEK);
     CHECK_EQ(ft_registros[0].msg.w[1], 0xFFFFFFFFFFFFFFFFull);
+    /* D-173: an invalid method goes to the owner as whence 3; the console
+     * answers NOT_SUPPORTED -> 132. */
     preparar();
-    CHECK_EQ(LLAMAR(256, 1, 0, 3, SALIDA), ERROR_INVALID_FUNCTION);   /* provisional */
-    CHECK_EQ(ft_n, 0);
+    RESPUESTA(OS_NOT_SUPPORTED, 0);
+    CHECK_EQ(LLAMAR(256, 1, 0, 3, SALIDA), ERROR_SEEK_ON_DEVICE);
+    CHECK_EQ(ft_registros[0].msg.w[2], 3);
+    preparar();
+    RESPUESTA(OS_NOT_SUPPORTED, 0);
+    CHECK_EQ(LLAMAR(256, 1, 0, 0xFFFFFFFFu, SALIDA), ERROR_SEEK_ON_DEVICE);
+    CHECK_EQ(ft_registros[0].msg.w[2], 3);
+    /* A resulting position above 0x7FFFFFFF -> 25 (D-173); 0x7FFFFFFF is valid. */
+    preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    RESPUESTA(OS_OK, 0x80000000ull);
+    CHECK_EQ(LLAMAR(256, 1, 0, 2, SALIDA), ERROR_SEEK);
+    CHECK_EQ(fg_leer32(SALIDA), 0);
+    CHECK_EQ(ERROR_SEEK, 25);
     preparar();
     RESPUESTA(OS_OK, 0x100000000ull);
-    CHECK_EQ(LLAMAR(256, 1, 0, 2, SALIDA), ERROR_INVALID_PARAMETER);  /* provisional */
+    CHECK_EQ(LLAMAR(256, 1, 0, 2, SALIDA), ERROR_SEEK);
+    preparar();
+    RESPUESTA(OS_OK, 0x7FFFFFFFull);
+    CHECK_EQ(LLAMAR(256, 1, 0, 2, SALIDA), 0);
+    CHECK_EQ(fg_leer32(SALIDA), 0x7FFFFFFFu);
     preparar();
     RESPUESTA(OS_OK, 77);
     CHECK_EQ(LLAMAR(256, 1, 77, 0, SALIDA), 0);

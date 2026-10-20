@@ -177,7 +177,8 @@ enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset
     (void)off;
     (void)whence;
     (void)pos;
-    /* A character device has no position: NOT_SUPPORTED with any right. */
+    /* A character device has no position: NOT_SUPPORTED with any right and
+     * any whence, also 3 «invalid» (D-173). */
     return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 

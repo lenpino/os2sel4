@@ -62,15 +62,16 @@ op = "io.seek"
 on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 84–85; «Nombres de las 11 importaciones»"
 # NOT_SUPPORTED (device) -> 132 and INVALID_ARGUMENT (negative position) -> 131
-# (fuentes.md, «Errores de las APIs de handles», pp. 84–85). Provisional,
-# without an OS/2 source (to be confirmed in S0): invalid method -> 1 and a
-# position above 0xFFFFFFFF -> 87.
+# (fuentes.md, «Errores de las APIs de handles», pp. 84–85). D-173 (observed,
+# SEEK): an invalid method goes to the owner as the neutral value 3
+# («invalid»; a device answers NOT_SUPPORTED -> 132, as every method) and a
+# resulting position above 0x7FFFFFFF gives 25 (ERROR_SEEK).
 status_map = { NOT_SUPPORTED = "ERROR_SEEK_ON_DEVICE", INVALID_ARGUMENT = "ERROR_NEGATIVE_SEEK" }
 params = [
   { name = "hFile",    type = "u32", to = "h" },
   { name = "ib",       type = "i32", to = "off" },
-  { name = "method",   type = "u32", to = "whence", values = { tabla = [[0, 0], [1, 1], [2, 2]], else = "ERROR_INVALID_FUNCTION", source = "fuentes.md, «Errores de las APIs de handles»: ulMoveType 0, 1, 2 (pp. 84–85); else provisional, se confirma en S0" } },
-  { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "pos", range_error = "ERROR_INVALID_PARAMETER" },
+  { name = "method",   type = "u32", to = "whence", values = { tabla = [[0, 0], [1, 1], [2, 2]], else_value = 3, source = "fuentes.md, «Errores de las APIs de handles»: ulMoveType 0, 1, 2 (pp. 84–85); otro method -> 3 «inválido» de io.seek («Observado en ArcaOS 5.0.8, sonda SEEK», D-173)" } },
+  { name = "ibActual", type = "ptr", dir = "out", size = 4, from = "pos", range_error = "ERROR_SEEK", range_max = 0x7FFFFFFF },
 ]
 
 [[export]]

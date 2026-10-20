@@ -151,6 +151,7 @@ class Tabla:
     pares: list[tuple[int, int]]  # (os2, core)
     otro: str | None  # APIRET of `else`
     source: str
+    defecto: int | None = None  # `else_value`: core value of the rows not listed (input values, D-173)
 
 
 @dataclass
@@ -166,6 +167,7 @@ class Parametro:
     values: Tabla | None = None
     bits: Tabla | None = None
     range_error: str | None = None
+    range_max: int | None = None  # highest value without range_error (default 0xFFFFFFFF; D-173)
 
     @property
     def tabla(self):
@@ -616,8 +618,15 @@ SALIDA_RANGO = ("u64", "vaddr", "size", "offset")
 
 
 def _cargar_tabla(t, archivo, clave, clase, nombres_error):
-    obligatorias = ("tabla", "source", "else") if clase == "values" else ("tabla", "source")
-    _claves(t, archivo, clave, obligatorias, () if clase == "values" else ("else",))
+    obligatorias = ("tabla", "source")
+    if clase == "values":
+        if "else" in t and "else_value" in t:
+            raise ErrorEsquema(archivo, f"{clave}.else_value", "una tabla values lleva else o else_value, no los dos")
+        if "else_value" not in t:
+            obligatorias += ("else",)
+        _claves(t, archivo, clave, obligatorias, ("else_value",) if "else_value" in t else ())
+    else:
+        _claves(t, archivo, clave, obligatorias, ("else",))
     pares = []
     for i, par in enumerate(_lista(t["tabla"], archivo, f"{clave}.tabla")):
         if not isinstance(par, list) or len(par) != 2:
@@ -631,11 +640,15 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
     otro = None
     if "else" in t:
         otro = _opcion(t["else"], archivo, f"{clave}.else", nombres_error + (INTERNO,))
-    return Tabla(clase, pares, otro, _texto(t["source"], archivo, f"{clave}.source"))
+    defecto = None
+    if "else_value" in t:
+        defecto = _entero(t["else_value"], archivo, f"{clave}.else_value", 0, U64_MAX)
+    return Tabla(clase, pares, otro, _texto(t["source"], archivo, f"{clave}.source"), defecto)
 
 
 def _cargar_param(t, archivo, clave, local, nombres_error):
-    _claves(t, archivo, clave, ("name", "type"), ("dir", "size", "to", "from", "values", "bits", "range_error"))
+    _claves(t, archivo, clave, ("name", "type"),
+            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
@@ -654,7 +667,7 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         for k in ("dir", "size"):
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
-    for k in ("to", "from", "values", "bits", "range_error"):
+    for k in ("to", "from", "values", "bits", "range_error", "range_max"):
         if k in t and local:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
     for k in ("to", "from"):
@@ -667,6 +680,10 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
             setattr(p, k, _cargar_tabla(t[k], archivo, f"{clave}.{k}", k, nombres_error))
     if "range_error" in t:
         p.range_error = _opcion(t["range_error"], archivo, f"{clave}.range_error", nombres_error + (INTERNO,))
+    if "range_max" in t:
+        if "range_error" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.range_max", "range_max solo acompaña a range_error")
+        p.range_max = _entero(t["range_max"], archivo, f"{clave}.range_max", 0, U32_MAX)
     return p, clave
 
 
@@ -691,9 +708,11 @@ def _validar_entrada(p, campo, cp, archivo, op):
         if origen != "u32" or campo.tipo not in TABLA_ENTRADA:
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}",
                                f"una tabla de entrada va de u32 a {', '.join(TABLA_ENTRADA)}, no a {campo.tipo}")
-        if p.tabla.otro is None:
+        if p.tabla.otro is None and p.tabla.defecto is None:
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}.else",
                                "una tabla de entrada declara el APIRET de los valores sin fila")
+        if p.values and p.values.defecto is not None and campo.tipo == "u32" and p.values.defecto > U32_MAX:
+            raise ErrorEsquema(archivo, f"{cp}.values.else_value", "valor del núcleo fuera de u32")
         if p.tabla.otro == INTERNO:
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}.else",
                                "INTERNAL solo se admite en una salida: una entrada la elige el invitado")
@@ -728,6 +747,8 @@ def _validar_salida(p, campo, cp, archivo):
     if p.tabla:
         if campo.tipo not in SALIDA_DIRECTA + ("u64", "vaddr", "size"):
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}", f"una tabla no se aplica a {campo.tipo}")
+        if p.values and p.values.defecto is not None:
+            raise ErrorEsquema(archivo, f"{cp}.values.else_value", "else_value solo se admite en una entrada")
         if p.values and p.values.otro is None:
             raise ErrorEsquema(archivo, f"{cp}.values.else", "falta el APIRET de los valores sin fila")
         if p.bits and p.bits.otro is not None:

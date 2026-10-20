@@ -933,6 +933,28 @@ class EsquemaS8(unittest.TestCase):
                             '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
         self.rechaza("api/s.toml:export[1].params[v].values.else: falta la clave obligatoria", extra=extra)
 
+    def test_values_con_else_y_else_value(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1]], else = "ERROR_INVALID_PARAMETER", else_value = 3, source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].values.else_value: una tabla values lleva else o else_value, "
+                     "no los dos", extra=extra)
+
+    def test_else_value_de_salida(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w" }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c", values = { tabla = [[0, 1]], else_value = 3, source = "x" } }')
+        self.rechaza("api/s.toml:export[1].params[p].values.else_value: else_value solo se admite en una entrada",
+                     extra=extra)
+
+    def test_else_value_fuera_de_u32(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1]], else_value = 0x100000000, source = "x" } }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')
+        self.rechaza("api/s.toml:export[1].params[v].values.else_value: valor del núcleo fuera de u32", extra=extra)
+
+    def test_range_max_sin_range_error(self):
+        extra = self._tabla('{ name = "v", type = "u32", to = "w" }, '
+                            '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c", range_max = 5 }')
+        self.rechaza("api/s.toml:export[1].params[p].range_max: range_max solo acompaña a range_error", extra=extra)
+
     def test_values_sin_source(self):
         extra = self._tabla('{ name = "v", type = "u32", to = "w", values = { tabla = [[0, 1]], else = "ERROR_INVALID_PARAMETER" } }, '
                             '{ name = "p", type = "ptr", dir = "out", size = 4, from = "c" }')

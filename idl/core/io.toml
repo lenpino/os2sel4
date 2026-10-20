@@ -42,7 +42,9 @@ in = [
   { name = "h", type = "handle" },
 ]
 
-# Right SEEK. whence: 0 start, 1 current, 2 end.
+# Right SEEK. whence: 0 start, 1 current, 2 end, 3 invalid (an origin outside
+# 0 to 2 that the facade passes on, D-173; the owner answers it per its kind:
+# a device NOT_SUPPORTED, as with every whence).
 [[op]]
 name = "seek"
 id = 3
