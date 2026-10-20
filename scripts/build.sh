@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh A|B [s3|s5|s7|s8|s9] | B s4|s6b
+# Usage: scripts/build.sh A|B [s3|s5|s7|s8|s9] | B s4|s6b|s9p
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -10,6 +10,9 @@
 #   s5          real memory and console with the personality of test/s5/ (Spec
 #               S5, R6); generated code in out/gen-s5/; images in
 #               out/<config>-s5/
+#   s9p         the OS/2 server of production in parallel mode (Spec S9,
+#               R7): SYSINFQ.EXE and 16 HELLO.EXE at once; B only;
+#               generated code in out/gen-s9p/; images in out/B-s9p/
 #   s9          native image of Spec S9 (R5): proc with the native parent
 #               s9test, its children and the test server s9srv; generated
 #               code in out/gen-s9/; images in out/<config>-s9/
@@ -43,7 +46,9 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen s4 solo existe en B (el monitor necesita VT-x)" ;;
     s6b) SUFFIX="-s6b"; GEN="$ROOT/out/gen-s6b"
         [ "$CONFIG" = B ] || die "la imagen s6b solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9 u omítala)" ;;
+    s9p) SUFFIX="-s9p"; GEN="$ROOT/out/gen-s9p"
+        [ "$CONFIG" = B ] || die "la imagen s9p solo existe en B (el monitor necesita VT-x)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -82,6 +87,10 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = s9p ]; then
+    # The image s9p uses the production IDL with test/s9p/servers.toml (S9, R7).
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/s9p/servers.toml" --out "$GEN"
 fi
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -G Ninja \

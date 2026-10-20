@@ -143,6 +143,10 @@ exe_c IMPNOMBRE.EXE impnombre.o
 
 cc "$S0/sysinfo/sysinfo.c"
 exe_c SYSINFO.EXE sysinfo.o
+# SYSINFQ: the variant Q31 without argument, for the startup list of the
+# image s9p (Spec S9, R7), like DLLENTP; S0.CMD does not run it.
+$WCC -dSYSINFO_Q31 -fo="$OBJ/sysinfq.o" "$S0/sysinfo/sysinfo.c"
+exe_c SYSINFQ.EXE sysinfq.o
 cc "$S0/codepage/codepage.c"
 link CODEPAGE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/codepage.o" "$LIB" "@$S0/lib/nls.lnk"
 cc "$S0/htype/htype.c"

@@ -178,5 +178,92 @@ class S0Compare(unittest.TestCase):
         self.assertEqual(r.stdout.split(), ["S0", "HTYPE.h0", "tipo=0x00000001", "S0", "HTYPE.h2", "tipo=0x00000001"])
 
 
+
+class Desvio(unittest.TestCase):
+    """«desvio <pattern> <value> # D-nnn» (Spec S9, R7): documented deviations of os2sel4."""
+
+    REGLAS = """\
+excluir todo.q2[78]
+[Q31]
+desvio q29.valor 16   # D-179
+desvio rango_1_32.apiret 87   # D-179
+"""
+    REFERENCIA = """\
+# reference from ArcaOS
+S0 DESV.q28 valor=123
+S0 DESV.q29 valor=1025
+S0 DESV.q30 valor=1536
+S0 DESV.rango_1_32 apiret=0
+"""
+    SALIDA = """\
+S0 DESV.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel"
+S0 DESV.q28 valor=123
+S0 DESV.q29 valor=16
+S0 DESV.q30 valor=1536
+S0 DESV.rango_1_32 apiret=87
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "reglas" / "desv").mkdir(parents=True)
+        self.reglas(self.REGLAS)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def reglas(self, texto):
+        (self.dir / "reglas" / "desv" / "reglas.txt").write_text(texto, encoding="utf-8")
+
+    def comparar(self, salida, referencia=None, nombre="DESV-Q31.txt"):
+        ref = self.dir / nombre
+        ref.write_text(referencia or self.REFERENCIA, encoding="utf-8")
+        out = self.dir / "com1.log"
+        out.write_text(salida, encoding="utf-8")
+        r = subprocess.run([sys.executable, str(COMPARE), "--reglas", str(self.dir / "reglas"), str(ref), str(out)],
+                           capture_output=True, text=True)
+        return r.returncode, r.stdout, r.stderr
+
+    def test_valor_documentado(self):
+        rc, out, err = self.comparar(self.SALIDA)
+        self.assertEqual(rc, 0, out + err)
+
+    def test_valor_distinto_del_documentado(self):
+        rc, out, _ = self.comparar(self.SALIDA.replace("q29 valor=16", "q29 valor=4"))
+        self.assertEqual(rc, 1)
+        self.assertIn("q29 valor=4 (desvio D-179: se esperaba 16)", out)
+
+    def test_el_resto_se_sigue_comparando(self):
+        rc, out, _ = self.comparar(self.SALIDA.replace("q30 valor=1536", "q30 valor=512"))
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 DESV.q30 valor=512", out)
+
+    def test_campo_ausente(self):
+        rc, _, err = self.comparar(self.SALIDA.replace("S0 DESV.rango_1_32 apiret=87\n", ""))
+        self.assertEqual(rc, 2)
+        self.assertIn("el campo del desvío «rango_1_32.apiret» (D-179) no aparece en la salida", err)
+
+    def test_sin_decision(self):
+        self.reglas(self.REGLAS.replace("16   # D-179", "16"))
+        rc, _, err = self.comparar(self.SALIDA)
+        self.assertEqual(rc, 2)
+        self.assertIn("desvío sin decisión", err)
+
+    def test_solo_en_su_variante(self):
+        # Without the variant Q31 the deviations do not apply: 16 differs from ArcaOS.
+        rc, out, _ = self.comparar(self.SALIDA, nombre="DESV.txt")
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 DESV.q29 valor=16", out)
+
+    def test_normalizar_ignora_los_desvios(self):
+        # References are made by normalizing ArcaOS outputs: the deviation does not apply.
+        out = self.dir / "arcaos.txt"
+        out.write_text(self.SALIDA.replace("q29 valor=16", "q29 valor=1025"), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(COMPARE), "--reglas", str(self.dir / "reglas"), "--normalizar",
+                            "--variante", "Q31", str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("S0 DESV.q29 valor=1025", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

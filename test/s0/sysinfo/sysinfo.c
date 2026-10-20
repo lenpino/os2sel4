@@ -77,7 +77,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     APIRET rc;
 
     s0_ini("SYSINFO");
+#ifdef SYSINFO_Q31
+    /* SYSINFQ.EXE (Spec S9, R7): always the variant Q31, for a startup list without arguments (D-169). */
+    (void)e;
+    if (1) {
+#else
     if (s0_es(s0_args(e->linea), "Q31")) {
+#endif
         rc = pedir(1, 31, 31 * 4);
         s0_dec("todo", "apiret", rc);
         for (i = 1; i <= 31; i++) {

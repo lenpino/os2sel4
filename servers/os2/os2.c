@@ -562,6 +562,11 @@ static unsigned vivos(void)
 static void lanzar(void)
 {
     if (GEN_STARTUP_PARALLEL) {
+        /*
+         * Every entry is launched from main, before the server serves its
+         * endpoint: no process can end before an entry beyond os2_max_procs
+         * is rejected, so the rejection always finds os2_max_procs alive.
+         */
         while (siguiente < GEN_STARTUP_N)
             os2_exec(gen_startup[siguiente++]);
     } else {

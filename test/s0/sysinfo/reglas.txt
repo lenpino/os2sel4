@@ -7,6 +7,22 @@ excluir todo.q2[0145]
 excluir q1[4-9].valor
 excluir q2[0145].valor
 # Variant Q31 (Spec S0, R7b): 27 and 28 (free high memory) vary by nature;
-# 29 to 31 are compared.
+# 29 to 31 are compared (os2sel4: the deviations below).
 excluir todo.q2[78]
 excluir q2[78].valor
+# Documented deviations of os2sel4 when its output (SYSINFQ.EXE, image s9p,
+# Spec S9, R7) is compared with the reference of ArcaOS: the output must hold
+# exactly these values (rule «desvio», scripts/s0-compare.py).
+[Q31]
+desvio todo.q03 0               # D-170: no PM sessions (ArcaOS 16)
+desvio q03.valor 0              # D-170
+desvio todo.q04 0               # D-170: no VDM sessions (ArcaOS 1025)
+desvio q04.valor 0              # D-170
+desvio todo.q29 16              # D-179, D-199: os2_max_procs (ArcaOS 1025)
+desvio q29.valor 16             # D-179, D-199
+desvio todo.q30 512             # D-179: the tiled region, in MB (ArcaOS 1536)
+desvio q30.valor 512            # D-179
+desvio todo.q31 0               # D-179: no VDM (ArcaOS 1)
+desvio q31.valor 0              # D-179
+desvio rango_1_32.apiret 87     # D-179: QSV_MAX = 31 (ArcaOS accepts 32)
+desvio rango_1_32.w0 0xEEEEEEEE # D-179: with 87 the buffer is not written

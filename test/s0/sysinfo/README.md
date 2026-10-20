@@ -16,3 +16,8 @@ con `0xEE` antes de cada llamada.
   `q31` por separado y `rango_1_32`. Los índices 27 y 28 (memoria alta libre)
   varían por naturaleza y se excluyen como los demás valores variables; 29 a
   31 se comparan.
+- **`SYSINFQ.EXE`** (Spec S9, R7): el mismo `sysinfo.c` compilado con
+  `-DSYSINFO_Q31`, que hace siempre la variante Q31 sin argumento, para la
+  lista `startup` de la imagen `s9p` (que no pasa argumentos, D-169). `S0.CMD`
+  no la ejecuta. Al comparar su salida con `SYSINFO-Q31`, las reglas
+  `desvio` de `[Q31]` exigen los valores documentados de os2sel4.

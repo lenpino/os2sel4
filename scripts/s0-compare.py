@@ -21,6 +21,11 @@ Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
   - the cases «cabecera» (version and CPU), «ctx» (references) and «fin»
     (ERRORLEVEL, which only S0.CMD writes) are always dropped;
   - «excluir <pattern>» drops the fields variable by nature;
+  - «desvio <pattern> <value> # D-nnn» (Spec S9, R7): a documented
+    deviation of os2sel4 from ArcaOS. When comparing an output with its
+    reference, the field is not compared with the reference: the output must
+    hold exactly <value>, and the field must appear in the output. Every line
+    cites its decision; normalizing an ArcaOS output ignores these rules;
   - «direccion <pattern>» turns the value into a class: «cero»;
     «=hmod(<M>)» if it equals a «ctx hmod»; «en_modulo(<M>)» if it falls in
     a «ctx modulo» range [start, end); «en_pila» if it falls in the
@@ -59,6 +64,30 @@ def lineas_s0(texto):
     return salida
 
 
+DESVIO = re.compile(r'desvio\s+(\S+)\s+(\S+)\s*#\s*(D-\d+)\b.*')
+
+
+def leer_desvios(dir_reglas, sonda, variante):
+    """(pattern, value, decision) of the «desvio» rules of a probe and variant."""
+    ruta = Path(dir_reglas) / sonda.lower() / "reglas.txt"
+    desvios = []
+    vigente = "*"
+    for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
+        linea = linea.strip()
+        m = re.fullmatch(r'\[([A-Z0-9*]+)\]', linea.split("#", 1)[0].strip())
+        if m:
+            vigente = m.group(1)
+            continue
+        if not linea.startswith("desvio"):
+            continue
+        m = DESVIO.fullmatch(linea)
+        if not m:
+            raise ErrorUso(f"{ruta}:{n}: desvío sin decisión («desvio <patrón> <valor> # D-nnn»): «{linea}»")
+        if vigente in ("*", variante or ""):
+            desvios.append(m.groups())
+    return desvios
+
+
 def leer_reglas(dir_reglas, sonda, variante):
     """(address patterns, exclusion patterns) of a probe and variant."""
     ruta = Path(dir_reglas) / sonda.lower() / "reglas.txt"
@@ -67,6 +96,8 @@ def leer_reglas(dir_reglas, sonda, variante):
     direcciones, excluidos = [], []
     vigente = "*"
     for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
+        if linea.strip().startswith("desvio"):
+            continue   # leer_desvios
         linea = linea.split("#", 1)[0].strip()
         if not linea:
             continue
@@ -133,8 +164,12 @@ def corridas(lineas):
     return grupos
 
 
-def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None, ocurrencia=None):
-    """Normalized lines of the probe (the only one in the text, or sonda)."""
+def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None, ocurrencia=None, desvios=False):
+    """Normalized lines of the probe (the only one in the text, or sonda).
+
+    With desvios (comparison of an os2sel4 output), a field of a «desvio»
+    rule becomes «desvio(D-nnn)» if it holds the documented value.
+    """
     lineas = lineas_s0(texto)
     sondas = sorted({l[0] for l in lineas})
     if sonda is None:
@@ -152,26 +187,40 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
     elif len(grupos) > 1:
         raise ErrorUso(f"la salida tiene {len(grupos)} corridas de {sonda}: use --ocurrencia")
     direcciones, excluidos = leer_reglas(dir_reglas, sonda, variante)
+    reglas_desvio = leer_desvios(dir_reglas, sonda, variante) if desvios else []
+    vistos = set()
     ctx = contexto(lineas)
     salida = []
     for s, caso, campo, valor in lineas:
         clave = f"{caso}.{campo}"
         if caso in SIEMPRE_FUERA or any(fnmatch.fnmatchcase(clave, p) for p in excluidos):
             continue
-        if any(fnmatch.fnmatchcase(clave, p) for p in direcciones):
+        d = next((r for r in reglas_desvio if fnmatch.fnmatchcase(clave, r[0])), None)
+        if d is not None:
+            vistos.add(d[0])
+            valor = f"desvio({d[2]})" if valor == d[1] else f"{valor} (desvio {d[2]}: se esperaba {d[1]})"
+        elif any(fnmatch.fnmatchcase(clave, p) for p in direcciones):
             valor = clase(entero(valor), ctx)
         salida.append(f"S0 {s}.{caso} {campo}={valor}")
+    for patron, _, decision in reglas_desvio:
+        if patron not in vistos:
+            raise ErrorUso(f"el campo del desvío «{patron}» ({decision}) no aparece en la salida")
     return sonda, salida
 
 
 def filtrar_referencia(lineas, dir_reglas, sonda, variante):
-    """Reference lines without the fields that the current rules exclude."""
+    """Reference lines without the fields that the current rules exclude; a
+    field of a «desvio» rule becomes «desvio(D-nnn)» (Spec S9, R7)."""
     _, excluidos = leer_reglas(dir_reglas, sonda, variante)
+    reglas_desvio = leer_desvios(dir_reglas, sonda, variante)
     salida = []
     for l in lineas:
         m = LINEA.match(l)
         if m and any(fnmatch.fnmatchcase(f"{m.group(2)}.{m.group(3)}", p) for p in excluidos):
             continue
+        d = next((r for r in reglas_desvio if m and fnmatch.fnmatchcase(f"{m.group(2)}.{m.group(3)}", r[0])), None)
+        if d is not None:
+            l = f"S0 {m.group(1)}.{m.group(2)} {m.group(3)}=desvio({d[2]})"
         salida.append(l)
     return salida
 
@@ -207,7 +256,7 @@ def main(argv):
         sonda, variante, esperado = leer_referencia(a.archivos[0])
         esperado = filtrar_referencia(esperado, a.reglas, sonda, variante)
         texto = Path(a.archivos[1]).read_text(encoding="latin-1")
-        _, obtenido = normalizar(texto, variante, a.reglas, sonda, a.ocurrencia)
+        _, obtenido = normalizar(texto, variante, a.reglas, sonda, a.ocurrencia, desvios=True)
     except (ErrorUso, OSError) as e:
         print(f"s0-compare: {e}", file=sys.stderr)
         return 2
