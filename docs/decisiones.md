@@ -1,7 +1,7 @@
 # Registro de decisiones
 
 Fuente de verdad del diseño. Una decisión cerrada solo cambia mediante otra
-decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-175 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
+decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-176 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
 
 ## Capítulo 0 y 1: base de ejecución
 
@@ -252,3 +252,4 @@ Aprobadas el 19 de octubre de 2026 a partir de las salidas de ArcaOS 5.0.8
 | D-173 | `DosSetFilePtr`: una posición resultante mayor que `0x7FFFFFFF` da 25 (`ERROR_SEEK`), no 87. Sobre un dispositivo, todo `method` (también uno inválido) da 132: el tipo de handle se comprueba antes que el método. El mapa pasa un `method` inválido al dueño como valor neutro «inválido» en vez de rechazarlo con 1; la consola responde `NOT_SUPPORTED` (→ 132). Para archivos, `method` inválido → 1 (observado) se resuelve en S12 con el servidor de archivos. | Cerrada (observado: `SEEK`) |
 | D-174 | DLLENT: en ArcaOS las tres DLL se inicializan una vez con condiciones idénticas; la anotación que una DLL hace en otra antes de que esta se inicialice no persiste. Llamar a una DLL antes de su inicialización no tiene comportamiento definido (*Control Program API*, p. 10: no depender del orden). Las exclusiones de `orden.*` y `DLLENTB.*` son permanentes; la comparación dual usa las líneas `propia_*`. | Cerrada (observado: `DLLENT-PROPIA`) |
 | D-175 | Precisa D-104: en ArcaOS leer la GDT provoca una excepción y `sgdt` informa límite `0x3FFF`; en os2sel4 la GDT es legible y su límite es `0x1FFF` (D-17, D-87). Ambas diferencias quedan como desviaciones documentadas. | Cerrada (observado: `GDT`, `GDT-LECTURA`) |
+| D-176 | Precisa D-71 (páginas iteradas, EXEPACK:1): el parser tolera dos formas que produce lxLite y que el cargador de ArcaOS acepta. (1) Un `#ITERATIONS` = 0 termina los registros de la página, aunque falte `DATA LENGTH`; el resto de la página expandida queda en cero. (2) `DATA LENGTH` puede superar la mitad del tamaño de página (LX §2.17, que lo limita a la mitad, describe al compresor); el límite es el tamaño de página. Las comprobaciones de límites no se relajan: cada registro debe caber completo en los datos de la página y su expansión (`#ITERATIONS` × `DATA LENGTH`) en lo que resta de los 4096 bytes. | Cerrada (observado: `EXEPACK-1`, `EXEPK1.EXE` de lxLite 1.3.9 cargado por ArcaOS 5.0.8; LX §2.17, p. impresa 92) |
