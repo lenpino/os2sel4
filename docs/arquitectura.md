@@ -47,7 +47,9 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   y GDT en la fachada (`lib/os2mem/`). `DosAllocMem` pasa por la fachada
   (D-131).
 - `procid` con generación; terminación orquestada por la personalidad hasta
-  el servidor de procesos (D-132, D-133).
+  el servidor de procesos (D-132, D-133). Desde S9 la coordina `proc`:
+  `task.quiesce`, `proclife.exit` de `objects` y memoria, y `task.destroy`
+  (D-197, D-198).
 - Dos clientes de prueba (D-101): la fachada OS/2 en B (`test-s4.sh`, casos 1
   a 17) y un proceso nativo en A y B (`test-s8.sh`). Las decisiones de
   implementación están en `docs/specs/S8.md`.
@@ -178,4 +180,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157); `hello.exe` imprime y termina | Implementado (S6b); hito 4 en B |
 | Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
 | Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
+| Servidor de procesos `proc`, respuesta diferida y servidor OS/2 en bucle único (D-196 a D-202) | Implementado (S9): `create`, `terminate`, `exit`, `wait` diferida, `query` y `cancel`; `proclife` en `objects` y memoria; `boot_task` lanzados por `proc`; `callers` y grafo de `calls` en `stubgen`; procesos OS/2 creados y terminados por `proc`, en serie o en paralelo hasta `os2_max_procs` = 16 |
 | Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146, D-180 a D-185) | Implementado (SP): `lib/sel4arch/` y `arch/x86_64/` de la root task, `lib/boot`, `lib/uart` y memoria; regla ampliada (D-183) con la lista de excepciones vacía; `scripts/ci.sh` y `ci.sh --run`. Build AArch64 diferido (D-180) |

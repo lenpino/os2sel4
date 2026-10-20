@@ -246,7 +246,7 @@ marcados «S0» son provisionales; «observado», iguales a ArcaOS 5.0.8;
 | 11, 12 `VERSION_MAJOR/MINOR` | 20, 45 (observado, `SYSINFO`; sin fuente escrita de IBM, D-178; E12) | 24 `FOREGROUND_FS_SESSION` | 1 (propio de os2sel4) |
 | 13 (sin documentar) | 0 (S0) | 25 `FOREGROUND_PROCESS` | PID del llamador |
 | 27 `MAXHPRMEM` | 0 (propio de os2sel4: sin memoria alta, D-16; ArcaOS informa la memoria alta libre; Toolkit 4.5, `bsedos.h`; E12) | 26 `NUMPROCESSORS` | 1 |
-| 28 `MAXHSHMEM` | 0 (propio de os2sel4, como el 27; E12) | 29 `MAXPROCESSES` | máximo de procesos OS/2 simultáneos de `lib/os2exec` (propio de os2sel4; ArcaOS: 1025, `SYSINFO-Q31`; D-179; E12) |
+| 28 `MAXHSHMEM` | 0 (propio de os2sel4, como el 27; E12) | 29 `MAXPROCESSES` | máximo de procesos OS/2 simultáneos: `os2_max_procs` de `servers.toml`, 16 desde S9 (propio de os2sel4; ArcaOS: 1025, `SYSINFO-Q31`; D-179, D-199; E12) |
 | 30 `VIRTUALADDRESSLIMIT` | 512 MB (propio de os2sel4: la región *tiled*; ArcaOS: 1536; E12) | 31 `INT10ENABLED` | 0 (propio de os2sel4: sin VDM; ArcaOS: 1; E12) |
 
 ### NLS.DLL (D-46)
@@ -484,7 +484,8 @@ Implementada el 20 de octubre de 2026, antes de R6 de S9 (que cambia la
 fuente del índice 29 a `os2_max_procs`).
 
 1. El índice 29 devuelve `OS2EXEC_MAX_PROCS`, el límite de `lib/os2exec`
-   (4 hasta S9).
+   (4 hasta S9; desde R6 de S9, `os2_max_procs` = 16, comprobado por
+   `test-s9p.sh` con la regla `desvio` de `SYSINFO`).
 2. Regresión contra la línea base de S9 (`scripts/compare-baseline.py`):
    solo cambian las salidas de `DosQuerySysInfo` (ver el commit de E12).
 

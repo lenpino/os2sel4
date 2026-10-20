@@ -11,9 +11,32 @@ nativo, sin ser dueño de sus recursos (Spec S9; D-112, D-197 a D-201).
 
 | `proc.c` | Servidor (R4a): enlaza la máquina con el código generado (servicio `proc`, clientes de `task` y `proclife`, banco de respuestas diferidas de `lib/srvloop` con `GEN_DEFERRED_SLOTS_PROC`). Registra en COM2 «proc: fin pid=… motivo=… codigo=…» para los resultados sin padre. |
 
-Desde R4a, `proc` arranca en todas las imágenes (id 6, orden 3), pero nadie
-lo usa todavía: `task.create` recibe el dueño, `proc` lanza los
-`boot_task` y las personalidades de prueba pasan a `proc` en R4b.
+`proc` arranca en todas las imágenes (id 6, orden 3, después de memoria y
+`objects`). Llama a `root` (`task`), `objects` y memoria (`proclife`), y
+responde `wait` en diferido con un banco de 63 ranuras (`deferred_slots`).
+
+## Arranque y notificaciones
+
+- La root task crea solo servidores. Al terminar el arranque señala la
+  notificación de `proc` con `OS2SEL4_NOTIFY_BOOT`, y `proc` lanza en orden
+  los `boot_task` de `servers.toml` (tabla generada `gen_proc_table`), sin
+  padre, con `proc` como dueño y el hilo 1 con la prioridad de su entrada.
+  Si uno falla, registra «proc: arranque <nombre> falla <estado>».
+- Las fallas de los procesos cuyo dueño es `proc` llegan con
+  `OS2SEL4_NOTIFY_FAULT`: `proc` las vacía con `task.fault_info` y termina
+  cada proceso con `FAULT` y el tipo de falla como código.
+- La root task acuña en el CNode de `proc` la notificación de cada otro
+  servidor (`GEN_SLOT_NOTIFY_OWNER(id)`, bit `OS2SEL4_NOTIFY_PROC`); con
+  ella `proc` avisa a un dueño servidor cuando uno de sus procesos termina
+  sin que lo pida. En S9 ningún flujo lo produce.
+
+## Registros en COM2
+
+```
+proc: fin pid=<n> motivo=<m> codigo=<c>    resultado de un proceso sin padre
+proc: <paso> pid=<n> falla <estado>         paso de limpieza fallido (CLEANUP_PENDING)
+proc: arranque <nombre> falla <estado>      boot_task que no se pudo lanzar
+```
 
 ## Reglas
 
