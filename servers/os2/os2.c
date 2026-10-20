@@ -353,8 +353,8 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
     case 8: return 32;     /* MIN_SLICE (observed) */
     case 9: return 32;     /* MAX_SLICE (observed) */
     case 10: return 4096;  /* PAGE_SIZE */
-    case 11: return 20;    /* VERSION_MAJOR (S0) */
-    case 12: return 40;    /* VERSION_MINOR (S0) */
+    case 11: return 20;    /* VERSION_MAJOR (observed; D-178) */
+    case 12: return 45;    /* VERSION_MINOR: 20.45, level 4.5 (observed; D-178) */
     case 13: return 0;     /* undocumented (S0) */
     case 14: return 0;     /* MS_COUNT: no time service yet (S0) */
     case 15: return 0;     /* TIME_LOW: no civil clock (S0) */
@@ -374,6 +374,12 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
     case 24: return 1;     /* FOREGROUND_FS_SESSION (os2sel4-specific) */
     case 25: return p != 0 ? pid_de(p) : 0;           /* FOREGROUND_PROCESS: the caller */
     case 26: return 1;     /* NUMPROCESSORS */
+    /* Level 4.5 (S6b amendment E12; D-179): os2sel4-specific values. */
+    case 27: return 0;     /* MAXHPRMEM: no high memory yet (D-16) */
+    case 28: return 0;     /* MAXHSHMEM */
+    case 29: return OS2EXEC_MAX_PROCS;   /* MAXPROCESSES: OS/2 processes at once */
+    case 30: return 512;   /* VIRTUALADDRESSLIMIT (MB): the tiled region */
+    case 31: return 0;     /* INT10ENABLED: no VDM */
     default: return 0;
     }
 }
@@ -386,7 +392,7 @@ uint32_t os2sys_query_sysinfo(const struct gen_caller *caller, uint32_t first, u
     uint32_t espacios, i;
 
     *buf_len = 0;
-    if (first < 1 || last > 26 || first > last)
+    if (first < 1 || last > 31 || first > last)   /* QSV_MAX = 31 (level 4.5, D-179) */
         return ERROR_INVALID_PARAMETER;
     if ((last - first + 1) * 4 > buf_cap)
         return ERROR_BUFFER_OVERFLOW;

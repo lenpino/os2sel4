@@ -226,7 +226,7 @@ compara sus desplazamientos.
 | `os2proc.start_fail`, `start_done` | «Bloque de arranque» |
 | `os2mem.alloc`, `free` | Como `s4test` (S8), sobre `lib/os2mem/` con el límite global |
 | `os2sys.query_cp` | `[437, 437, 850]`; 473 si el búfer no alcanza (se llena hasta su capacidad) |
-| `os2sys.query_sysinfo` | Índices 1 a 26 con la tabla de abajo; 87 con un rango inválido; 111 si el búfer no alcanza |
+| `os2sys.query_sysinfo` | Índices 1 a 31 con la tabla de abajo (enmienda E12); 87 con un rango inválido o un índice mayor que 31; 111 si el búfer no alcanza |
 
 Tabla de `DosQuerySysInfo` (*Control Program API*, pp. 110–112; valores
 marcados «S0» son provisionales; «observado», iguales a ArcaOS 5.0.8;
@@ -243,9 +243,11 @@ marcados «S0» son provisionales; «observado», iguales a ArcaOS 5.0.8;
 | 7 `MAX_WAIT` | 1 (observado) | 21 `MAXSHMEM` | hueco de la arena compartida |
 | 8, 9 `MIN/MAX_SLICE` | 32, 32 (observado) | 22 `TIMER_INTERVAL` | 310 (observado) |
 | 10 `PAGE_SIZE` | 4096 | 23 `MAX_COMP_LENGTH` | 255 (observado) |
-| 11, 12 `VERSION_MAJOR/MINOR` | 20, 40 (S0) | 24 `FOREGROUND_FS_SESSION` | 1 (propio de os2sel4) |
+| 11, 12 `VERSION_MAJOR/MINOR` | 20, 45 (observado, `SYSINFO`; sin fuente escrita de IBM, D-178; E12) | 24 `FOREGROUND_FS_SESSION` | 1 (propio de os2sel4) |
 | 13 (sin documentar) | 0 (S0) | 25 `FOREGROUND_PROCESS` | PID del llamador |
-| | | 26 `NUMPROCESSORS` | 1 |
+| 27 `MAXHPRMEM` | 0 (propio de os2sel4: sin memoria alta, D-16; ArcaOS informa la memoria alta libre; Toolkit 4.5, `bsedos.h`; E12) | 26 `NUMPROCESSORS` | 1 |
+| 28 `MAXHSHMEM` | 0 (propio de os2sel4, como el 27; E12) | 29 `MAXPROCESSES` | máximo de procesos OS/2 simultáneos de `lib/os2exec` (propio de os2sel4; ArcaOS: 1025, `SYSINFO-Q31`; D-179; E12) |
+| 30 `VIRTUALADDRESSLIMIT` | 512 MB (propio de os2sel4: la región *tiled*; ArcaOS: 1536; E12) | 31 `INT10ENABLED` | 0 (propio de os2sel4: sin VDM; ArcaOS: 1; E12) |
 
 ### NLS.DLL (D-46)
 
@@ -475,6 +477,16 @@ si corresponde a `DosWrite` o `DosQuerySysInfo`.
 | Requisito | Cambio | Decisión |
 | --- | --- | --- |
 | E12 | `os2sys.query_sysinfo`: índices 1 a 31; versión 20.45 (índices 11 y 12); 27 = 0, 28 = 0, 29 = máximo de procesos OS/2 de `lib/os2exec`, 30 = 512, 31 = 0; un índice mayor que 31 da 87. La tabla de la spec se actualiza con la fuente de cada fila (observado, Toolkit 4.5 o propio de os2sel4) | D-178, D-179 |
+
+### Decisiones de implementación de E12
+
+Implementada el 20 de octubre de 2026, antes de R6 de S9 (que cambia la
+fuente del índice 29 a `os2_max_procs`).
+
+1. El índice 29 devuelve `OS2EXEC_MAX_PROCS`, el límite de `lib/os2exec`
+   (4 hasta S9).
+2. Regresión contra la línea base de S9 (`scripts/compare-baseline.py`):
+   solo cambian las salidas de `DosQuerySysInfo` (ver el commit de E12).
 
 ## Decisiones de implementación aceptadas
 
