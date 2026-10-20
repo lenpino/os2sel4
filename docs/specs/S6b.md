@@ -74,7 +74,7 @@ Aprobadas el 18 de octubre de 2026 y registradas en `docs/decisiones.md`.
 - La entrada `os2` de `idl/servers.toml` admite `startup`, una lista de
   nombres del *bootfs* (por ejemplo, `["HELLO.EXE", "HELLO.EXE",
   "HELLO.EXE"]`), y opcionalmente `startup_env`, lista de cadenas del
-  entorno. `stubgen` la valida (nombres no vacíos, máximo 16 entradas) y la
+  entorno. `stubgen` la valida (nombres no vacíos, máximo 32 entradas) y la
   genera en la tabla de arranque.
 - Tras `task.ready`, el servidor ejecuta las entradas **en serie**: llama a
   `os2_exec`, atiende su bucle hasta que el proceso termina y sigue con la
@@ -502,7 +502,9 @@ la 12 y la 14, y la 13 con un ajuste (`hmod` en la línea `os2: exec`).
    (`start_done`) ya no declara el arreglo `a[]` en el despacho.
 3. **`startup` y `startup_env` (R1).** Solo en el servidor con
    `personality`; cadenas no vacías de ASCII imprimible (van como literales
-   C). `startup` admite hasta 16 entradas; `startup_env` no tiene límite de
+   C). `startup` admite hasta 32 entradas (eran 16; subido por el usuario el
+   20 de octubre de 2026 para los casos de EXEPACK-G de S6a-2); `startup_env`
+   no tiene límite de
    cantidad en la spec y no se le fija uno. Se generan en
    `roottask/gen_boot_table.c/.h` como `gen_startup[]` y `gen_startup_env[]`,
    terminadas en 0, con `GEN_STARTUP_N`, `GEN_STARTUP_ENV_N` y

@@ -1068,9 +1068,14 @@ class EsquemaS6b(unittest.TestCase):
         self.rechaza("idl/servers.toml:server[console].startup: startup solo se admite en el servidor con personality",
                      {"idl/servers.toml": ('implements = ["io"]', 'implements = ["io"]\nstartup = ["HELLO.EXE"]')})
 
-    def test_startup_con_mas_de_16(self):
-        lista = ", ".join(['"HELLO.EXE"'] * 17)
-        self.rechaza("idl/servers.toml:server[os2].startup: más de 16 entradas",
+    def test_startup_con_32(self):
+        lista = ", ".join(['"HELLO.EXE"'] * 32)
+        self.assertEqual(self.correr({"idl/servers.toml": ("bootfs = true\n", f"bootfs = true\nstartup = [{lista}]\n")}),
+                         (0, ""))
+
+    def test_startup_con_mas_de_32(self):
+        lista = ", ".join(['"HELLO.EXE"'] * 33)
+        self.rechaza("idl/servers.toml:server[os2].startup: más de 32 entradas",
                      {"idl/servers.toml": ("bootfs = true\n", f"bootfs = true\nstartup = [{lista}]\n")})
 
     def test_startup_con_nombre_vacio(self):

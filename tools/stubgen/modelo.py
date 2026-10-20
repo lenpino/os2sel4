@@ -34,7 +34,7 @@ CLASES = ("remote", "private", "local", "const")
 ORDINAL_PRIVADO_MIN = 0xFF00
 ORDINAL_PRIVADO_MAX = 0xFFFF
 # Startup list of the personality (Spec S6b, R1; D-147).
-MAX_STARTUP = 16
+MAX_STARTUP = 32
 ACCIONES = ("error", "exception")
 
 # Errors emitted by the generated code (section "Validación generada").
