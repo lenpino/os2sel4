@@ -1,6 +1,6 @@
 # Spec SP: separación de arquitectura y verificación de portabilidad
 
-- Estado: aprobada para implementar (20 de octubre de 2026)
+- Estado: implementada (20 de octubre de 2026)
 - Depende de: S6b (regla estática, R0), S8. Desbloquea: S9 (D-146).
 - Decisiones aplicables: D-09, D-12, D-52, D-55 a D-57, D-61, D-83, D-95,
   D-98, D-100, D-120, D-136, D-143 a D-146, D-180 a D-185.
@@ -246,8 +246,84 @@ el archivo contiene solo su encabezado.
 
 ## Decisiones de implementación aceptadas
 
-(Se completa al cerrar SP.)
+1. **Regla (R1).** El verificador pasa del script a
+   `scripts/check_portability.py`, para probarlo en el host
+   (`test/host/test_portability.py`, 17 casos: cada patrón de D-183 en
+   código, en comentario y en literal, zonas, formato `# D-nnn`, excepción
+   sin apariciones o inexistente, lista vacía y `--list`). `asm` y `__asm__`
+   se buscan solo en `.c` y `.h`: en las fuentes Open Watcom (`.asm`) de
+   `test/s0/` la palabra no es la de C. `roottask/elf.c` salió de la lista
+   en R1: su `EM_X86_64` no es un patrón de D-145 ni de D-183, y una
+   excepción sin apariciones pasó a ser error.
+2. **Tipo de retorno.** Precisión de D-182 (commit 117bb47): las funciones
+   de `arch.h` y de `uart.h` que solo envuelven seL4 devuelven `seL4_Error`
+   y el código neutro conserva el número en sus mensajes de COM2.
+   `sel4arch_frame_type`, `sel4arch_vspace_type` y `arch_obj_type` devuelven
+   el tipo (`seL4_Word`) y `sel4arch_elf_machine`, `uint16_t`. Las funciones
+   de invitado de `arch/x86_64/` sin VT-x devuelven `seL4_IllegalOperation`
+   y no se llaman (`arch_guest_supported()` = 0).
+3. **Objetos de la root task.** `tareas.h` exporta `tarea_obj`,
+   `tarea_guardar` y `tarea_soltar` para `roottask/arch/`; la conversión de
+   `seL4_Error` a estado queda en el código neutro.
+4. **Niveles de memoria.** Contados desde la hoja: una tabla de nivel n
+   mapea 2^(12 + 9·n) bytes. `OBJ_HOST_TABLE_1/2` (PT y PD) y
+   `OBJ_GUEST_TABLE_1/2/3` (PT, PD y PDPT de la EPT), documentados en
+   `objetos.h`; los valores del enum se conservan (2 a 6, en el mismo
+   orden) y solo `arch/x86_64/` los traduce a tipos de seL4. Los campos de
+   `struct mapeo_proc` y de las regiones pasan a `guest_pdpt`, `guest_pd` y
+   `guest_pt`, por analogía con `host_pd` y `host_pt`.
+5. **UART.** `struct uart_dev { seL4_CPtr cap; uint64_t base; }` en
+   `uart.h`, sin campo de error; solo `arch/` interpreta los campos (en
+   x86_64, la cap de puertos y el primer puerto). `UART_COM1` sigue en
+   `uart.h` como la base de la configuración de D-61.
+6. **Ajuste de firma:** `sel4arch_table_for_lookup(&type)` lee el nivel
+   por dentro (en x86_64 solo está en `<sel4/arch/mapping.h>`); se llama
+   inmediatamente después de que `sel4arch_page_map` devuelva
+   `seL4_FailedLookup`.
+7. **Máquina ELF.** `elf_plan` recibe `machine`: `tareas.c` le pasa
+   `sel4arch_elf_machine()` y `elf.c` sigue sin seL4. La prueba del host
+   usa `EM_X86_64` y agrega el rechazo de otra máquina (183).
+8. **Contexto de registros.** `struct sel4arch_context` es un arreglo de
+   `SEL4ARCH_CONTEXT_WORDS` palabras, definido en
+   `arch/x86_64/sel4arch_arch.h` (20) y comprobado con `_Static_assert`; se
+   copia palabra por palabra hacia y desde `seL4_UserContext`.
+9. **Pruebas con `CONFIG_VTX`.** No se movieron a `test/<suite>/arch/`:
+   `arch_guest_supported()` está aparte en `arch/x86_64/soporte.c` de la
+   root task y de memoria; `s3test` enlaza el de la root task y `s5test`,
+   el de memoria.
+10. **`lib/boot`.** La entrada de hilo está en
+    `lib/boot/arch/x86_64/thread_entry.S`, con las mismas instrucciones;
+    `os2sel4_boot` exige el símbolo al enlazar
+    (`-Wl,--require-defined=os2sel4_thread_entry`). Los 56 ELF de tarea de
+    A y B lo contienen.
+11. **`scripts/ci.sh`.** Pasos `test-host`, `build-A`, `build-B`, `run-A` y
+    `run-B`; con `--run` llama a cada script, que se reejecuta solo en el
+    contenedor. Además de `out/ci/<paso>.log`, guarda el resumen en
+    `out/ci/resumen.txt` y COM1 y COM2 de cada prueba en `out/ci/serial/`.
+12. **Comparación con la línea base.** COM1 se compara completo y COM2
+    desde «S1 OK». Tres campos dependen del tamaño y la ubicación de la
+    imagen de la root task y cambian con cualquier cambio de código, así
+    que se enmascaran: `untypeds=N` de «S1 OK», la línea «S3 pool …» y las
+    direcciones (`T0x…`, `@…`) de los avisos del kernel.
 
 ## Resultado
 
-(Se completa al cerrar SP.)
+Cerrada el 20 de octubre de 2026 (commits de R0 a R8, desde 588ce61).
+
+1. `scripts/portability-exceptions.txt` contiene solo su encabezado y
+   `scripts/check-portability.sh` termina con 0 («sin apariciones fuera de
+   las zonas de D-143 (0 excepciones)»).
+2. `scripts/check-portability.sh --list` no informa archivos.
+3. Ningún archivo fuera de las zonas incluye `<sel4/arch/...>` (el único
+   está en `lib/sel4arch/arch/x86_64/sel4arch.c`) ni usa los patrones de
+   D-145 y D-183.
+4. `scripts/ci.sh --run` en el iMac: `ci: OK` en 6 min 33 s (test-host 46 s,
+   build-A 93 s, build-B 147 s, run-A 16 s, run-B 91 s), por debajo de los
+   30 minutos del riesgo.
+5. Regresión contra la línea base de R0 (117bb47): COM1 igual en las 10
+   pruebas (4 de A y 6 de B) y COM2 igual desde «S1 OK», con los campos
+   enmascarados de la decisión de implementación 12. Una corrida intermedia
+   después de R6 dio el mismo resultado.
+
+Incidencia: durante R5 Docker Desktop dejó de responder unos 20 minutos;
+volvió solo, sin cambios en el procedimiento.

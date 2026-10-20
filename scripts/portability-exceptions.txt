@@ -3,4 +3,5 @@
 # repository root, followed by the decision that allows it:
 #   path  # D-nnn
 # A line without a decision or an exception without findings is an error.
-# Spec SP empties this list; a new entry requires a decision (D-184).
+# Spec SP (R8) left it with this header only; a new entry requires a
+# decision cited on its own line (D-184).

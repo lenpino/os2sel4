@@ -21,8 +21,8 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
 - IDL revisada en el punto 4 (D-122 a D-134), implementada en S8.
 - Portabilidad: solo la capa de ejecución OS/2 y el código bajo `arch/<arch>/`
   de cada componente pueden depender de x86; se verifica con una regla
-  estática y un build AArch64 sin ejecución en `scripts/ci.sh` (D-143 a
-  D-146).
+  estática sin excepciones en `scripts/ci.sh` (D-143 a D-146, D-180 a
+  D-185). El build AArch64 está diferido (D-180).
 - Hito 5: un proceso multihilo con DLL de usuario, memoria y archivos sobre un
   servidor `files` en RAM, en B y en C (D-139 a D-142).
 - Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
@@ -178,4 +178,4 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157); `hello.exe` imprime y termina | Implementado (S6b); hito 4 en B |
 | Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
 | Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
-| Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146) | Regla estática implementada (S6b, R0); `arch/` y build AArch64, spec propia antes de S9 |
+| Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146, D-180 a D-185) | Implementado (SP): `lib/sel4arch/` y `arch/x86_64/` de la root task, `lib/boot`, `lib/uart` y memoria; regla ampliada (D-183) con la lista de excepciones vacía; `scripts/ci.sh` y `ci.sh --run`. Build AArch64 diferido (D-180) |
