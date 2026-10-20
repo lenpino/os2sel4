@@ -1,6 +1,6 @@
 # Spec S6a: parser LX en el host
 
-- Estado: S6a-1 implementada (15 de octubre de 2026; commits eb87514 a 868fecf). S6a-2 redactada (19 de octubre de 2026).
+- Estado: S6a-1 implementada (15 de octubre de 2026; commits eb87514 a 868fecf). S6a-2 implementada (20 de octubre de 2026; commits ee7d5eb, 73df01e y 7f94068).
 - Depende de: S1 (fixture `hello.exe`), S2 (build del invitado). Desbloquea:
   S6b (loader, `DosExecPgm`, trampolín y terminación).
 - Decisiones aplicables: D-02, D-04, D-14, D-19, D-35, D-42, D-44, D-48,
@@ -281,6 +281,21 @@ mismas páginas).
   variantes comparadas con sus referencias de S0.
 - **Fuera de alcance:** LX sin *stub* MZ (DLLSCAN encontró 10 en ArcaOS;
   relajar D-72 cuando se carguen módulos ajenos) y *forwarders*.
+
+### Resultado de S6a-2
+
+Implementada el 20 de octubre de 2026 con D-176 (páginas 01h tolerantes con
+la salida de lxLite) y D-177 (EXEPACK:2; confirma D-48).
+
+- `EXEPK1.EXE` y `EXEPK2.EXE` se expanden idénticos a `EXEPACK.EXE` en el
+  host (`exepack1`, `exepack2_real`) y en B (`test-s6b.sh`, casos 13 y 14,
+  comparados con las referencias de ArcaOS).
+- Límites probados con mutaciones de los cuatro tipos de token y de los
+  registros iterados; 50 753 variantes bajo ASan y UBSan sin caídas.
+- Cobertura ampliada pendiente de la próxima corrida de ArcaOS: sonda
+  `EXEPAKG.EXE` (64 KB, 16 páginas) con sus versiones EXEPACK:1 y EXEPACK:2
+  generadas con lxLite (`EXEPACK-G`, `-G1`, `-G2`).
+- Fuera de alcance, sin cambios: LX sin *stub* MZ y *forwarders*.
 
 ## Resultado
 
