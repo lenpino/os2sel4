@@ -12,4 +12,10 @@ copia `\OS2\DLL\*.DLL` y `\OS2\*.DLL` de la unidad de arranque a
 - Solo se leen el encabezado, la tabla de objetos y la tabla de entradas;
   nunca las páginas. Las DLL no se versionan ni se copian al repositorio, y
   el resumen tiene solo conteos, sin nombres de módulos.
+- Claves del resumen: `entradas_tipo_XXh` cuenta entradas, y
+  `modulos_con_entradas_tipo_XXh` los módulos con al menos un *bundle* de
+  entradas de ese tipo (tabla de entradas, LX §2.8; nunca tipos de página).
+  `ordinales_saltados_00h` y `modulos_con_ordinales_saltados_00h` cuentan los
+  ordinales que saltan los *bundles* de tipo 00h y los módulos que los
+  tienen.
 - Prueba en el host: `test/host/test_s0_dllscan.py`.

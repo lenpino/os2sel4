@@ -13,6 +13,11 @@ initialization, 40000000h per-process termination, EIP OBJECT # = 0 without
 entry routine) and «LX: indicador de objeto» (0020h shared, 2000h Big).
 
 The output is aggregated: counts per category, without module names.
+«entradas_tipo_XXh» counts entries and «modulos_con_entradas_tipo_XXh» the
+modules with at least one entry bundle of type XXh (entry table, §2.8; page
+types are never read); «ordinales_saltados_00h» and
+«modulos_con_ordinales_saltados_00h» count the ordinals skipped by bundles
+of type 00h and the modules that have them.
 """
 
 import struct
@@ -90,8 +95,10 @@ def resumir(directorio):
                 c["bundles_con_tipado_80h"] += 1
             if base == 1 and 1 <= obj <= len(objetos) and objetos[obj - 1] & OBJ_BIG:
                 c["entradas_01h_en_objeto_de_32_bits"] += cnt
+        # Modules with at least one entry bundle of each type (entry types of
+        # LX §2.8, not page types); type 00h only skips ordinals.
         for t in tipos:
-            c[f"modulos_con_tipo_{t:02X}h"] += 1
+            c["modulos_con_ordinales_saltados_00h" if t == 0 else f"modulos_con_entradas_tipo_{t:02X}h"] += 1
         if 4 in tipos:
             c["modulos_con_forwarders"] += 1
     return c

@@ -52,8 +52,9 @@ class S0Dllscan(unittest.TestCase):
             "entradas_tipo_03h": "1", "entradas_tipo_01h": "1", "entradas_tipo_04h": "2",
             "entradas_01h_en_objeto_de_32_bits": "1", "bundles_con_tipado_80h": "1",
             "ordinales_saltados_00h": "3",
-            "modulos_con_tipo_00h": "1", "modulos_con_tipo_01h": "1", "modulos_con_tipo_03h": "1",
-            "modulos_con_tipo_04h": "1", "modulos_con_forwarders": "1",
+            "modulos_con_ordinales_saltados_00h": "1", "modulos_con_entradas_tipo_01h": "1",
+            "modulos_con_entradas_tipo_03h": "1", "modulos_con_entradas_tipo_04h": "1",
+            "modulos_con_forwarders": "1",
         })
 
     def test_uso(self):
