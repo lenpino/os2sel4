@@ -226,13 +226,25 @@ static enum os_status load_unmap(void *ctx, os_procid_t proc)
 
 /* --- task, vmctl.space_* and objects ------------------------------------------------ */
 
-static enum os_status task_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
+static enum os_status proc_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
 {
     (void)ctx;
     if (falso_task_falla || kind != 1 || len != 7 || memcmp(image, "monitor", 7) != 0)
         return OS_INVALID_ARGUMENT;
     *proc = os_procid(falso_sig_pid++);
     anotar("create", os_procid_v(*proc));
+    return OS_OK;
+}
+
+/* proc.terminate (Spec S9): «terminate <pid> <reason>,<code>»; proclife.exit of memory frees the space. */
+static enum os_status proc_terminate(void *ctx, os_procid_t proc, uint32_t reason, uint32_t code)
+{
+    char *t = falso_log + strlen(falso_log);
+
+    (void)ctx;
+    snprintf(t, sizeof falso_log - (size_t)(t - falso_log), "terminate %llu %u,%u ",
+             (unsigned long long)os_procid_v(proc), reason, code);
+    falso_destruir(os_procid_v(proc));
     return OS_OK;
 }
 
@@ -250,33 +262,11 @@ static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t ti
     return tid == 1 ? OS_OK : OS_INVALID_ARGUMENT;
 }
 
-static enum os_status task_quiesce(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    anotar("quiesce", os_procid_v(proc));
-    return OS_OK;
-}
-
-static enum os_status task_destroy(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    anotar("destroy", os_procid_v(proc));
-    return OS_OK;
-}
-
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
 {
     (void)ctx;
     anotar("space_create", os_procid_v(proc));
     return kind == 1 ? OS_OK : OS_INVALID_ARGUMENT;
-}
-
-static enum os_status space_destroy(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    anotar("space_destroy", os_procid_v(proc));
-    falso_destruir(os_procid_v(proc));
-    return OS_OK;
 }
 
 static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t index)
@@ -286,22 +276,13 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     return falso_install_falla == (int)index + 1 ? OS_QUOTA_EXCEEDED : OS_OK;
 }
 
-static enum os_status objects_proc_exit(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    anotar("proc_exit", os_procid_v(proc));
-    return OS_OK;
-}
-
 const struct os2exec_ops falso_ops = {
     .ctx = 0,
-    .task_create = task_create,
+    .proc_create = proc_create,
+    .proc_terminate = proc_terminate,
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
-    .task_quiesce = task_quiesce,
-    .task_destroy = task_destroy,
     .space_create = space_create,
-    .space_destroy = space_destroy,
     .reserve = reserve,
     .commit = commit,
     .release = release,
@@ -309,7 +290,6 @@ const struct os2exec_ops falso_ops = {
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
     .objects_install = objects_install,
-    .objects_proc_exit = objects_proc_exit,
 };
 
 void falso_destruir(uint64_t proc)

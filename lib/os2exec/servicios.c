@@ -5,6 +5,7 @@
 #include "cpio.h"
 #include "gen_cspace.h"
 #include "gen_objects_client.h"
+#include "gen_proc_client.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
 #include "os2sel4_boot.h"
@@ -14,11 +15,17 @@
 #define DER_WRITE 0x2u
 #define DER_QUERY 0x8u
 
-static enum os_status task_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
+/* Spec S9 (D-197): the personality creates its processes through proc, without parent. */
+static enum os_status proc_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
 {
     (void)ctx;
-    /* Transition of Spec S9 until R6: the calling server is the owner. */
-    return gen_task_create(kind, image, (uint32_t)len, os2sel4_boot()->server_id, proc);
+    return gen_proc_create(kind, image, (uint32_t)len, os_procid(0), proc);
+}
+
+static enum os_status proc_terminate(void *ctx, os_procid_t proc, uint32_t reason, uint32_t code)
+{
+    (void)ctx;
+    return gen_proc_terminate(proc, reason, code);
 }
 
 static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)
@@ -33,28 +40,10 @@ static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t ti
     return gen_task_start_thread(proc, tid);
 }
 
-static enum os_status task_quiesce(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_task_quiesce(proc);
-}
-
-static enum os_status task_destroy(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_task_destroy(proc);
-}
-
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
 {
     (void)ctx;
     return gen_vmctl_space_create(proc, kind);
-}
-
-static enum os_status space_destroy(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_vmctl_space_destroy(proc);
 }
 
 static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
@@ -124,21 +113,13 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, &h);
 }
 
-static enum os_status objects_proc_exit(void *ctx, os_procid_t proc)
-{
-    (void)ctx;
-    return gen_objects_proc_exit(proc);
-}
-
 const struct os2exec_ops os2exec_ops_sel4 = {
     .ctx = 0,
-    .task_create = task_create,
+    .proc_create = proc_create,
+    .proc_terminate = proc_terminate,
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
-    .task_quiesce = task_quiesce,
-    .task_destroy = task_destroy,
     .space_create = space_create,
-    .space_destroy = space_destroy,
     .reserve = reserve,
     .commit = commit,
     .release = release,
@@ -146,5 +127,4 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
     .objects_install = objects_install,
-    .objects_proc_exit = objects_proc_exit,
 };

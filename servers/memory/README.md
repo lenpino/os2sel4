@@ -50,7 +50,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   (`INVALID_ADDRESS` si una página no lo está); se mapea en páginas contiguas
   (primer hueco) de la ventana de carga, `OS2SEL4_LOAD_WINDOW + off` en el
   VSpace de la personalidad. Sin hueco, `QUOTA_EXCEEDED`.
-- **`vmctl.space_destroy(proc)` (D-84, D-133):** retira la ventana de carga,
+- **`proclife.exit(proc)` (D-84, D-198; antes `vmctl.space_destroy`, retirada en S9):** solo `proc` (`callers`), idempotente. Retira la ventana de carga,
   desmapea frames y tablas (frames primero, luego PT, PD y PDPT), los
   devuelve a sus listas y borra el espacio. Va entre `task.quiesce` y
   `task.destroy`.

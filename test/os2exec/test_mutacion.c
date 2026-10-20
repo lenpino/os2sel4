@@ -59,7 +59,7 @@ static void probar(unsigned k, const uint8_t *d, size_t tam, const char *program
         cargas_ok++;
         CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
         CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
-        CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+        CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
     }
     CHECK(!falso_mapeado);   /* the load window is always released */
     CHECK_EQ(falso_regiones_de(1), 0);

@@ -91,10 +91,7 @@ enum os_status task_ready(const struct gen_caller *caller)
     return OS_OK;
 }
 
-/*
- * owner: proc may give any server; the personality (transition until R6 of
- * S9), only itself.
- */
+/* owner: the server that receives the fault notices of the process (only proc calls create, D-197). */
 enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
                            uint32_t owner, os_procid_t *proc)
 {

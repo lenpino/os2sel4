@@ -94,14 +94,14 @@ class Contenido(unittest.TestCase):
             self.assertTrue(op.reply)
             self.assertIn("ACCESS_DENIED", op.errores)
         # Spec S9 (D-197, D-201): callers per operation; create, quiesce and
-        # destroy keep the personality until R6 (transition).
+        # destroy only for proc since R6.
         self.assertEqual({n: op.callers for n, op in t.items()}, {
             "ready": None,
-            "create": ["proc", "personality"],
+            "create": ["proc"],
             "create_thread": ["personality", "proc"],
             "start_thread": ["personality", "proc"],
-            "quiesce": ["proc", "personality"],
-            "destroy": ["proc", "personality"],
+            "quiesce": ["proc"],
+            "destroy": ["proc"],
             "fault_info": ["personality", "proc"],
             "stats": ["personality"],
         })
@@ -121,7 +121,7 @@ class Contenido(unittest.TestCase):
         p = [("proc", "procid")]
         self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["vmctl"].items()}, {
             "space_create": (1, p + [("kind", "u32")], []),
-            "space_destroy": (2, p, []),
+            # id 2 (space_destroy) retired: proclife.exit of memory (Spec S9, D-198).
             "reserve": (3, p + reserva[0], reserva[1]),
             "commit": (4, p + [("addr", "vaddr"), ("size", "size"), ("prot", "u32")], []),
             "release": (5, p + [("addr", "vaddr")], []),
@@ -140,7 +140,7 @@ class Contenido(unittest.TestCase):
                             ("rights", "u32")], [("h", "handle")]),
             "query": (2, [("index", "u32")], [("h", "handle"), ("owner", "u32"), ("rights", "u32")]),
             "close": (3, [("h", "handle")], []),
-            "proc_exit": (4, [("proc", "procid")], []),
+            # id 4 (proc_exit) retired: proclife.exit of objects (Spec S9, D-198).
             "stats": (5, [], [("used", "u32"), ("procs", "u32")]),
         })
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")

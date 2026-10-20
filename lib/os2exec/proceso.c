@@ -271,25 +271,13 @@ static enum os_status trampolin(const struct os2exec *x, const struct os2exec_pr
 
 /* --- Sequences ------------------------------------------------------------------------ */
 
-enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p)
+enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint32_t reason, uint32_t code)
 {
     const struct os2exec_ops *o = x->ops;
-    enum os_status st, primero = OS_OK;
+    enum os_status st = o->proc_terminate(o->ctx, p->proc, reason, code);
 
-    st = o->task_quiesce(o->ctx, p->proc);
-    if (st != OS_OK && primero == OS_OK)
-        primero = st;
-    st = o->objects_proc_exit(o->ctx, p->proc);
-    if (st != OS_OK && st != OS_NOT_FOUND && primero == OS_OK)
-        primero = st;
-    st = o->space_destroy(o->ctx, p->proc);
-    if (st != OS_OK && primero == OS_OK)
-        primero = st;
-    st = o->task_destroy(o->ctx, p->proc);
-    if (st != OS_OK && primero == OS_OK)
-        primero = st;
     os2exec_descargar(x, p);
-    return primero;
+    return st;
 }
 
 enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
@@ -354,19 +342,17 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
     enum os_status st;
 
     limpiar_error(e);
-    if ((st = o->task_create(o->ctx, KIND_OS2, cfg->imagen, cfg->imagen_len, &proc)) != OS_OK)
-        return fallar(e, st, "task.create", 0);
+    if ((st = o->proc_create(o->ctx, KIND_OS2, cfg->imagen, cfg->imagen_len, &proc)) != OS_OK)
+        return fallar(e, st, "proc.create", 0);
+    /* After proc.create every failure ends the process with START_FAILED (Spec S9). */
     if ((st = o->space_create(o->ctx, proc, KIND_OS2)) != OS_OK) {
         fallar(e, st, "vmctl.space_create", 0);
-        o->task_quiesce(o->ctx, proc);
-        o->task_destroy(o->ctx, proc);
+        o->proc_terminate(o->ctx, proc, OS2EXEC_START_FAILED, 0);
         return st;
     }
     if ((p = os2exec_proc_nuevo(x, proc)) == 0) {
         fallar(e, OS_QUOTA_EXCEEDED, "procesos", OS2EXEC_MAX_PROCS);
-        o->task_quiesce(o->ctx, proc);
-        o->space_destroy(o->ctx, proc);
-        o->task_destroy(o->ctx, proc);
+        o->proc_terminate(o->ctx, proc, OS2EXEC_START_FAILED, 0);
         return OS_QUOTA_EXCEEDED;
     }
     *pp = p;
@@ -387,7 +373,7 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
     if (st == OS_OK)
         st = os2exec_iniciar_hilo(x, p, cfg, e);
     if (st != OS_OK) {
-        os2exec_terminar(x, p);
+        os2exec_terminar(x, p, OS2EXEC_START_FAILED, 0);
         return st;
     }
     *pp = p;

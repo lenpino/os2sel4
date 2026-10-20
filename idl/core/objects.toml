@@ -54,15 +54,7 @@ in = [
   { name = "h", type = "handle" },
 ]
 
-# Personality only: objref.drop_all on every owner, then deletes the table (D-133).
-[[op]]
-name = "proc_exit"
-id = 4
-reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "INTERNAL"]
-in = [
-  { name = "proc", type = "procid" },
-]
+# id 4 retired: proc_exit became proclife.exit of objects (Spec S9, D-198).
 
 # Counters for the leak tests; personality only.
 [[op]]

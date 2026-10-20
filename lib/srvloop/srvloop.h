@@ -27,6 +27,14 @@ void srv_loop(const struct srv_service *services, unsigned n) __attribute__((nor
 void srv_notify(uint64_t bits);
 
 /*
+ * Runs fn once, after the reply to the request in progress has been sent
+ * (or after srv_notify returns) and before the next receive (Spec S9, R6:
+ * the OS/2 server ends a process after answering, D-133). A second call
+ * before that replaces fn.
+ */
+void srv_after_reply(void (*fn)(void));
+
+/*
  * Deferred replies (Spec S9, R2; D-200): the bank of the server has slots
  * slots from GEN_SLOT_DEFERRED(0) (GEN_DEFERRED_SLOTS_<SERVER>, at most
  * GEN_DEFERRED_MAX). Called once before srv_loop; without it every

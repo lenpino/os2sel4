@@ -9,6 +9,23 @@
 #include "srvloop.h"
 #include "transport_sel4.h"
 
+static void (*despues)(void);   /* work after the reply (srv_after_reply) */
+
+void srv_after_reply(void (*fn)(void))
+{
+    despues = fn;
+}
+
+/* Runs the pending work, if any. */
+static void hacer_despues(void)
+{
+    void (*fn)(void) = despues;
+
+    despues = 0;
+    if (fn != 0)
+        fn();
+}
+
 /* By default, a server without notifications ignores them. */
 void __attribute__((weak)) srv_notify(uint64_t bits)
 {
@@ -58,6 +75,7 @@ void srv_loop(const struct srv_service *services, unsigned n)
         if (kind == 0 && badge != 0) {
             /* No kind: the bound notification woke it up (D-25). */
             srv_notify(badge);
+            hacer_despues();
             info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
             continue;
         }
@@ -70,9 +88,14 @@ void srv_loop(const struct srv_service *services, unsigned n)
         caller.pid = OS2SEL4_BADGE_PID(badge);
         caller.tid = OS2SEL4_BADGE_TID(badge);
         transport_decode(info, &req);
-        if (despachar(services, n, &caller, &req, &rep) == GEN_DEMUX_REPLY)
-            info = seL4_ReplyRecv(GEN_SLOT_ENDPOINT, transport_encode(&rep), &badge);
-        else
-            info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
+        if (despachar(services, n, &caller, &req, &rep) == GEN_DEMUX_REPLY) {
+            if (despues == 0) {
+                info = seL4_ReplyRecv(GEN_SLOT_ENDPOINT, transport_encode(&rep), &badge);
+                continue;
+            }
+            seL4_Reply(transport_encode(&rep));
+        }
+        hacer_despues();
+        info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
     }
 }

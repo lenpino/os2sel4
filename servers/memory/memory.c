@@ -267,14 +267,6 @@ static enum os_status salida(os_procid_t proc)
     return OS_OK;
 }
 
-/* Personality only, until the OS/2 server terminates through proc (Spec S9, R6). */
-enum os_status vmctl_space_destroy(const struct gen_caller *caller, os_procid_t proc)
-{
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
-    return salida(proc);
-}
-
 /* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer); idempotent. */
 enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {

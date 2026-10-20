@@ -122,7 +122,6 @@ static void vuelta(void)
 
     /* Termination through proc (Spec S9): quiesce, proclife of objects and memory, destroy. */
     exigir("proc.terminate", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_OK);
-    exigir("objects.proc_exit repetido", gen_objects_proc_exit(proc), OS_NOT_FOUND);
     exigir("proc.terminate repetido", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_NOT_FOUND);
 }
 

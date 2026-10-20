@@ -32,8 +32,9 @@ Arranca después de memoria y antes de la consola (`boot_order` 2).
   `INVALID_HANDLE`), llama a `objref.drop` en el dueño y libera la entrada;
   su generación crece. Tras `OK`, el cliente borra el índice de su caché
   (`invalidates`, D-123).
-- **`proc_exit(proc)`** (solo la personalidad): `objref.drop_all(proc)` en
-  cada dueño con entradas del proceso y borra la tabla (D-133).
+- **`proclife.exit(proc)`** (Spec S9, D-198; antes `objects.proc_exit`,
+  retirada en S9): solo `proc` (`callers`), idempotente. `objref.drop_all(proc)`
+  en cada dueño con entradas del proceso y borra la tabla.
 - **`stats() → used, procs`** (solo la personalidad): entradas ocupadas y
   tablas vivas, para las pruebas de fugas.
 - Derechos neutros: bit 0 `READ`, bit 1 `WRITE`, bit 2 `SEEK`, bit 3

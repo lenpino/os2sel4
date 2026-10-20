@@ -18,15 +18,7 @@ in = [
   { name = "kind", type = "u32" },
 ]
 
-# Unmaps everything, returns frames and tables and deletes the space (D-84).
-[[op]]
-name = "space_destroy"
-id = 2
-reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND"]
-in = [
-  { name = "proc", type = "procid" },
-]
+# id 2 retired: space_destroy became proclife.exit of memory (Spec S9, D-198).
 
 [[op]]
 name = "reserve"

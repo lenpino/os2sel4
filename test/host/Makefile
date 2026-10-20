@@ -91,12 +91,18 @@ $(OUT)/elf_minimo: elf_minimo.c
 	@mkdir -p $(OUT)
 	$(CC) -O1 -static -no-pie -nostdlib -Wl,-z,max-page-size=0x1000 -o $@ elf_minimo.c
 
-real-bin: $(OUT)/test_doscalls $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo
+# Spec S9 (R6): callers of task in the demultiplexer generated from idl/.
+$(OUT)/test_task_callers: test_task_callers.c $(GEN)/servers/root/gen_task_demux.c *.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(GEN)/servers/root -o $@ test_task_callers.c $(GEN)/servers/root/gen_task_demux.c
+
+real-bin: $(OUT)/test_doscalls $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
 
 real: real-bin
 	$(OUT)/test_doscalls
 	$(OUT)/test_constantes
 	$(OUT)/test_cspace
 	$(OUT)/test_cpio_elf $(OUT)/elf_minimo
+	$(OUT)/test_task_callers
 
 run: ejemplo real

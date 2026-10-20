@@ -19,7 +19,7 @@
  *
  * S6b amendment (R7; D-154): every process is created and ended with the
  * isolated sequences of lib/os2exec (os2exec_proc_crear, os2exec_iniciar_hilo
- * and os2exec_terminar, D-133); its objects and DosAllocMem go to the
+ * and os2exec_terminar, through proc since Spec S9); its objects and DosAllocMem go to the
  * private arena of the process, tied to the global floor (D-157). s4test
  * keeps its own os2proc: it is the regression of the monitor, without
  * trampoline.
@@ -542,8 +542,8 @@ static void correr(unsigned n)
     if (exc.caller.pid != os_procid_index(proc_actual) || exc.caller.tid != 1)
         falla("llamador de exception", exc.caller.pid);
     c->verificar();
-    /* Termination (D-133) of lib/os2exec. */
-    exigir("os2exec_terminar", os2exec_terminar(&x, actual), OS_OK);
+    /* Termination of lib/os2exec, through proc since S9 (FAULT with the kind of the exception). */
+    exigir("os2exec_terminar", os2exec_terminar(&x, actual, OS2EXEC_FAULT, exc.kind), OS_OK);
     os2sel4_puts("S4 caso ");
     os2sel4_put_dec(n);
     os2sel4_puts(" OK\n");

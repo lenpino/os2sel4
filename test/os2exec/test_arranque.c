@@ -196,7 +196,7 @@ static void bloque_de_arranque(void)
     CHECK_EQ(leer32(pid, esp), b);
     CHECK_EQ(tib, p->tib);
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_INVALID_ARGUMENT);   /* only once */
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
 /* --- Test 6: TIB and environment block byte by byte -------------------------------------- */
@@ -258,8 +258,8 @@ static void tib_y_entorno(void)
         CHECK_EQ(leer32(qp, q->bloque + 0x1C), q->entorno + 13 + 14);
         CHECK_EQ(leer32(qp, q->tib + 0x14), 2);
     }
-    CHECK_EQ(os2exec_terminar(&x, q), OS_OK);
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, q, OS2EXEC_EXIT, 0), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
 /* --- Test 7 in lib/os2exec: every private reservation stays below the floor ----------------- */
@@ -279,7 +279,7 @@ static void limite_global(void)
     /* DosAllocMem of the whole hole below the floor and no more. */
     CHECK_EQ(arena_reservar(&p->arena, ARENA_PRIVADA, x.global.piso - arena_techo(&p->arena) + 0x10000, 0,
                             0x3, ARENA_ORIGEN_ALLOC, &base), 8);
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
 /* --- Startup protocol (D-150) --------------------------------------------------------------- */
@@ -305,7 +305,7 @@ static void protocolo(void)
     CHECK(p->inst[1].inicializada && p->inst[2].inicializada);
     CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);   /* repeated */
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[0], &mod), OS_INVALID_ARGUMENT);   /* after start_done */
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 
     /* start_fail: unknown hmod and hmod without entry routine are rejected. */
     preparar();
@@ -324,7 +324,7 @@ static void protocolo(void)
     CHECK(!p->inst[1].inicializada);   /* INI2 */
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[1], &mod), OS_INVALID_ARGUMENT);   /* repeated */
     CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
 /* --- Sequences (Spec S8, «Secuencias de la personalidad»; D-133) ------------------------------ */
@@ -343,16 +343,16 @@ static void secuencias(void)
     CHECK_EQ(falso_regiones_de(1), 9);
     CHECK(falso_mem(1, OS2EXEC_GDT_BASE + OS2EXEC_GDT_TAM, OS2EXEC_GDT_TAM) != NULL);
     falso_log[0] = 0;
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
-    CHECK(strcmp(falso_log, "quiesce 1 proc_exit 1 space_destroy 1 destroy 1 ") == 0);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    CHECK(strcmp(falso_log, "terminate 1 0,0 ") == 0);
     CHECK_EQ(falso_regiones_de(1), 0);
     CHECK_EQ(x.mod[indice("DOSCALLS.DLL")].instancias, 0);
     CHECK(os2exec_proc_de(&x, 1) == 0);
 
-    /* A load failure undoes the process with the termination sequence. */
+    /* A load failure ends the process through proc with START_FAILED (Spec S9). */
     falso_log[0] = 0;
     CHECK_EQ(crear("PNOMOD.EXE", &config, &p), OS_NOT_FOUND);
-    CHECK(strcmp(falso_log, "create 2 space_create 2 quiesce 2 proc_exit 2 space_destroy 2 destroy 2 ") == 0);
+    CHECK(strcmp(falso_log, "create 2 space_create 2 terminate 2 3,0 ") == 0);
     CHECK_EQ(falso_regiones_de(2), 0);
     CHECK(strcmp(err.modulo, "AUSENTE.DLL") == 0);
 
@@ -361,7 +361,7 @@ static void secuencias(void)
     falso_install_falla = 2;
     CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_QUOTA_EXCEEDED);
     CHECK(strcmp(err.detalle, "objects.install") == 0);
-    CHECK(strstr(falso_log, "install 3 install 3 quiesce 3 proc_exit 3 space_destroy 3 destroy 3 ") != NULL);
+    CHECK(strstr(falso_log, "install 3 install 3 terminate 3 3,0 ") != NULL);
     CHECK_EQ(falso_regiones_de(3), 0);
     falso_install_falla = 0;
 
@@ -370,6 +370,32 @@ static void secuencias(void)
     falso_task_falla = 1;
     CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_INVALID_ARGUMENT);
     CHECK_EQ(falso_log[0], 0);
+}
+
+/* --- Limit of processes (Spec S9, R6; D-199) ------------------------------------------------- */
+
+/* os2_max_procs of servers.toml (16) live processes; one more ends with START_FAILED. */
+static void limite_de_procesos(void)
+{
+    struct os2exec_proc *p = 0;
+    struct os2exec_error e;
+    char esperado[64];
+    unsigned i;
+
+    CHECK_EQ(OS2EXEC_MAX_PROCS, GEN_OS2_MAX_PROCS);
+    CHECK_EQ(OS2EXEC_MAX_PROCS, 16);
+    preparar();
+    for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
+        CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_OK);
+    falso_log[0] = 0;
+    CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_QUOTA_EXCEEDED);
+    CHECK(e.detalle != NULL && strcmp(e.detalle, "procesos") == 0);
+    CHECK_EQ(e.valor, 16);
+    snprintf(esperado, sizeof esperado, "create 17 space_create 17 terminate 17 3,0 ");
+    CHECK(strcmp(falso_log, esperado) == 0);
+    for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
+        CHECK_EQ(os2exec_terminar(&x, &x.procs[i], OS2EXEC_EXIT, 0), OS_OK);
+    CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_OK);   /* room again */
 }
 
 /* --- Implicit DOSCALLS (implementation decision 7) --------------------------------------------- */
@@ -388,7 +414,7 @@ static void doscalls_implicita(void)
     CHECK_EQ(x.mod[indice("DOSCALLS.DLL")].instancias, 1);
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
     CHECK(eip >= x.mod[indice("DOSCALLS.DLL")].base);
-    CHECK_EQ(os2exec_terminar(&x, p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 
     /* Without DOSCALLS.DLL in the bootfs: NOT_FOUND with detail «DOSCALLS». */
     falso_init();
@@ -409,5 +435,6 @@ void pruebas_arranque(void)
     PRUEBA(limite_global);
     PRUEBA(protocolo);
     PRUEBA(secuencias);
+    PRUEBA(limite_de_procesos);
     PRUEBA(doscalls_implicita);
 }

@@ -33,6 +33,7 @@
 #include "arena.h"
 #include "lx.h"
 #include "os2mem.h"
+#include "gen_cspace.h"
 #include "os_tipos.h"
 
 /* Fixed limits of the implementation (not compatibility data). */
@@ -41,7 +42,12 @@
 #define OS2EXEC_MAX_DEPS 16         /* imported modules per module */
 #define OS2EXEC_MAX_OBJETOS 16      /* objects per module */
 #define OS2EXEC_MAX_NOMBRE 32       /* canonical path, terminator included */
-#define OS2EXEC_MAX_PROCS 4         /* live processes */
+#define OS2EXEC_MAX_PROCS GEN_OS2_MAX_PROCS   /* live processes: os2_max_procs of servers.toml (D-199) */
+
+/* Reasons of proc.terminate (Spec S9, D-197). */
+#define OS2EXEC_EXIT 0u
+#define OS2EXEC_FAULT 1u
+#define OS2EXEC_START_FAILED 3u
 
 /* LX flags used by the loader. */
 #define OS2EXEC_LX_INITINSTANCE 0x00000004u
@@ -74,15 +80,18 @@ struct os2exec_archivo {
  */
 struct os2exec_ops {
     void *ctx;
-    /* task (Spec S8, «Root task»): kind 1 is an OS/2 process. */
-    enum os_status (*task_create)(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc);
+    /*
+     * proc (Spec S9, D-197): create (kind 1 is an OS/2 process, without
+     * parent) and terminate, which runs task.quiesce, proclife.exit of
+     * objects and memory and task.destroy, and replies when it ends.
+     */
+    enum os_status (*proc_create)(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc);
+    enum os_status (*proc_terminate)(void *ctx, os_procid_t proc, uint32_t reason, uint32_t code);
+    /* task (Spec S8, «Root task»): threads of the OS/2 processes. */
     enum os_status (*task_create_thread)(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio);
     enum os_status (*task_start_thread)(void *ctx, os_procid_t proc, uint32_t tid);
-    enum os_status (*task_quiesce)(void *ctx, os_procid_t proc);
-    enum os_status (*task_destroy)(void *ctx, os_procid_t proc);
-    /* vmctl.space_create (kind 1, guest with EPT) and space_destroy. */
+    /* vmctl.space_create (kind 1, guest with EPT). */
     enum os_status (*space_create)(void *ctx, os_procid_t proc, uint32_t kind);
-    enum os_status (*space_destroy)(void *ctx, os_procid_t proc);
     /* vmctl (Spec S8, «Memoria»): addr and size in bytes of the guest. */
     enum os_status (*reserve)(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
                               uint32_t prot, uint32_t flags);
@@ -99,12 +108,8 @@ struct os2exec_ops {
      * file, 0 at the end and -1 if the bootfs is malformed.
      */
     int (*bootfs_next)(void *ctx, size_t *pos, struct os2exec_archivo *f);
-    /*
-     * objects.install of handle index towards the console object with WRITE
-     * and QUERY (D-126), and objects.proc_exit.
-     */
+    /* objects.install of handle index towards the console object with WRITE and QUERY (D-126). */
     enum os_status (*objects_install)(void *ctx, os_procid_t proc, uint32_t index);
-    enum os_status (*objects_proc_exit)(void *ctx, os_procid_t proc);
 };
 
 /* Parameters of os2exec_crear. */
@@ -260,12 +265,12 @@ enum os_status os2exec_start_fail(struct os2exec *x, struct os2exec_proc *p, uin
 enum os_status os2exec_start_done(struct os2exec *x, struct os2exec_proc *p);
 
 /*
- * Termination (D-133): task.quiesce -> objects.proc_exit ->
- * vmctl.space_destroy -> task.destroy, then os2exec_descargar. Every step
- * runs even if an earlier one fails; NOT_FOUND of objects.proc_exit (no
- * handle table) is not a failure. Returns the first failure, or OK.
+ * Termination (Spec S9; D-197, D-198): proc.terminate with reason and code,
+ * then os2exec_descargar (the state of the personality is freed when proc
+ * answers, with the threads already stopped). Returns the status of
+ * proc.terminate (BUSY: the process stays in CLEANUP_PENDING in proc).
  */
-enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p);
+enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint32_t reason, uint32_t code);
 
 /* Live process whose PID index is pid, or 0. */
 struct os2exec_proc *os2exec_proc_de(struct os2exec *x, uint32_t pid);

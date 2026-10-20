@@ -16,10 +16,10 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 
 ## Arranque (D-150)
 
-1. `os2exec_crear`: `os2exec_proc_crear` (`task.create(1, monitor)` → `vmctl.space_create` → proceso con su arena) → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) → `os2exec_iniciar_hilo` (GDT del hilo 1 → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`). Si algo falla, se deshace con la terminación. `s4test` usa solo `os2exec_proc_crear`, `os2exec_iniciar_hilo` y `os2exec_terminar`, con sus propios objetos (D-154).
+1. `os2exec_crear`: `os2exec_proc_crear` (`proc.create(1, monitor)` → `vmctl.space_create` → proceso con su arena) → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) → `os2exec_iniciar_hilo` (GDT del hilo 1 → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`). Si algo falla después de `proc.create`, se deshace con la terminación (`START_FAILED`). `s4test` usa solo `os2exec_proc_crear`, `os2exec_iniciar_hilo` y `os2exec_terminar`, con sus propios objetos (D-154).
 2. `os2exec_thread_start` (hilo 1, una vez): EIP = `DOS_TRAMPOLINE` (ordinal `0xFFF2` de DOSCALLS), ESP = `exe_esp − 4` con `[ESP]` = dirección del bloque, y el bloque TIB.
 3. `os2exec_start_fail(hmod)`: válido antes de `start_done` y con `hmod` en la copia del orden que guarda el servidor (nunca se lee del bloque). `os2exec_start_done`: marca las instancias como inicializadas y libera el bloque.
-4. `os2exec_terminar`: `task.quiesce` → `objects.proc_exit` → `vmctl.space_destroy` → `task.destroy`.
+4. `os2exec_terminar(p, motivo, codigo)`: `proc.terminate` (que ejecuta `task.quiesce` → `proclife.exit` de `objects` y memoria → `task.destroy`, Spec S9) y, cuando responde, `os2exec_descargar`. Los procesos se crean con `proc.create`; un fallo después de crear el proceso lo termina con `START_FAILED`.
 
 El bloque de arranque es memoria no confiable del invitado: el servidor no deduce estado leyéndolo.
 
@@ -29,4 +29,4 @@ Objeto `0020h` (compartido); DLL con `EIP OBJECT #` ≠ 0 sin `00000004h` o sin 
 
 ## Límites fijos
 
-`OS2EXEC_MAX_MODULOS` (32 entradas; al llenarse, `NO_MEMORY`), `OS2EXEC_MAX_INSTANCIAS` (16 por proceso), `OS2EXEC_MAX_DEPS` (16), `OS2EXEC_MAX_OBJETOS` (16), `OS2EXEC_MAX_NOMBRE` (31 caracteres) y `OS2EXEC_MAX_PROCS` (4). Superar estos últimos da `QUOTA_EXCEEDED`.
+`OS2EXEC_MAX_MODULOS` (32 entradas; al llenarse, `NO_MEMORY`), `OS2EXEC_MAX_INSTANCIAS` (16 por proceso), `OS2EXEC_MAX_DEPS` (16), `OS2EXEC_MAX_OBJETOS` (16), `OS2EXEC_MAX_NOMBRE` (31 caracteres) y `OS2EXEC_MAX_PROCS` (`os2_max_procs` de `servers.toml`, 16; Spec S9, D-199). Superar estos últimos da `QUOTA_EXCEEDED`.

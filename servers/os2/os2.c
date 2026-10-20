@@ -2,13 +2,19 @@
  * OS/2 server of production (Spec S6b, R6; D-147 to D-157). Personality of
  * the OS/2 processes as a facade over the core services of S8: it loads the
  * programs of the startup list of servers.toml and their DLLs from the bootfs
- * with lib/os2exec, serves os2proc, os2mem and os2sys and ends every process
- * with the neutral sequence of D-133.
+ * with lib/os2exec, serves os2proc, os2mem and os2sys, and creates and ends
+ * its processes through proc (Spec S9; D-197, D-201).
  *
- * After task.ready it runs the startup list in series (D-147): os2_exec,
- * serving its endpoint until the process ends, then the next entry. A load
- * failure is logged and does not stop the list. When the list ends the
- * server keeps serving its endpoint, idle.
+ * A single loop (srv_loop) serves every process (D-201). The startup list
+ * runs in series by default (D-147): when a process ends, the next entry is
+ * launched from the loop; with startup_mode = "parallel" every entry is
+ * launched at boot, up to os2_max_procs. A load failure is logged and does
+ * not stop the list. The end of a process runs after the reply to the
+ * request that decided it (D-133, srv_after_reply): proc.terminate, and when
+ * it answers, the state of the process is freed and «os2: fin» is logged.
+ * Reasons for proc: exit → EXIT with its code; exception → FAULT with its
+ * kind; start_fail → EXIT with 295; a load failure after proc.create →
+ * START_FAILED (lib/os2exec).
  *
  * COM2 log lines (fixed format, read by the tests):
  *   os2: exec <NAME> pid=<n> hmod=<n>
@@ -61,37 +67,37 @@
 
 static struct os2exec x;
 
-/* End of a process decided while serving a request, run after the reply. */
+/* End of a process decided while serving a request, run after the reply (one per process). */
 static struct fin {
-    struct os2exec_proc *p;
+    int pendiente;
     enum { FIN_EXIT, FIN_EXCEPCION, FIN_INIT } motivo;
     uint32_t codigo;           /* exit code or kind of exception */
     uint32_t eip;
     int mod;                   /* registry index of the module, or -1 */
     uint32_t off;
-} fin;
+} fines[OS2EXEC_MAX_PROCS];
+
+/* Startup list (D-147): next entry and whether «os2: arranque terminado» was logged. */
+static unsigned siguiente;
+static int arranque_terminado;
 
 /* --- Logs ----------------------------------------------------------------------------- */
 
-static void puts_n(const char *s, size_t n)
-{
-    size_t i;
-
-    for (i = 0; i < n; i++)
-        seL4_DebugPutChar(s[i]);
-}
-
-static void nombre_modulo(int mod)
+/* Short name of a module of the registry, copied (the process may unload it), or «-». */
+static void copiar_modulo(int mod, char *dst, size_t cap)
 {
     const char *n;
-    size_t l;
+    size_t l, i;
 
     if (mod < 0) {
-        os2sel4_puts("-");
+        dst[0] = '-';
+        dst[1] = 0;
         return;
     }
     os2exec_nombre_corto(&x.mod[mod], &n, &l);
-    puts_n(n, l);
+    for (i = 0; i < l && i + 1 < cap; i++)
+        dst[i] = n[i];
+    dst[i] = 0;
 }
 
 static uint32_t pid_de(const struct os2exec_proc *p)
@@ -135,39 +141,50 @@ static void estadisticas(void)
 }
 #endif
 
-/* Logs the reason of fin and ends its process. */
-static void terminar(void)
+static void lanzar(void);
+
+/*
+ * Ends p through proc with the reason of its fin and, when proc answers,
+ * frees its state (lib/os2exec) and logs «os2: fin» (Spec S9).
+ */
+static void terminar(struct os2exec_proc *p, const struct fin *f)
 {
-    struct os2exec_proc *p = fin.p;
+    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo;
+    char modulo[OS2EXEC_MAX_NOMBRE];
     enum os_status st;
 
+    copiar_modulo(f->mod, modulo, sizeof modulo);
+    if (f->motivo == FIN_EXCEPCION)
+        motivo = OS2EXEC_FAULT;
+    else if (f->motivo == FIN_INIT)
+        codigo = ERROR_INIT_ROUTINE_FAILED;   /* observed: TC_EXIT and 295 (D-202) */
+    st = os2exec_terminar(&x, p, motivo, codigo);
     os2sel4_puts("os2: fin pid=");
-    os2sel4_put_dec(pid_de(p));
-    switch (fin.motivo) {
+    os2sel4_put_dec(pid);
+    switch (f->motivo) {
     case FIN_EXIT:
         os2sel4_puts(" motivo=exit codigo=");
-        os2sel4_put_dec(fin.codigo);
+        os2sel4_put_dec(f->codigo);
         break;
     case FIN_EXCEPCION:
         os2sel4_puts(" motivo=excepcion tipo=");
-        os2sel4_put_dec(fin.codigo);
+        os2sel4_put_dec(f->codigo);
         os2sel4_puts(" eip=");
-        os2sel4_put_hex(fin.eip);
+        os2sel4_put_hex(f->eip);
         os2sel4_puts(" modulo=");
-        nombre_modulo(fin.mod);
+        os2sel4_puts(modulo);
         os2sel4_puts(" offset=");
-        os2sel4_put_hex(fin.off);
+        os2sel4_put_hex(f->off);
         break;
     case FIN_INIT:
         os2sel4_puts(" motivo=init codigo=");
         os2sel4_put_dec(ERROR_INIT_ROUTINE_FAILED);
         os2sel4_puts(" modulo=");
-        nombre_modulo(fin.mod);
+        os2sel4_puts(modulo);
         break;
     }
     os2sel4_puts("\n");
-    fin.p = 0;
-    if ((st = os2exec_terminar(&x, p)) != OS_OK) {
+    if (st != OS_OK) {
         os2sel4_puts("os2: terminación incompleta ");
         os2sel4_puts(os_status_name(st));
         os2sel4_puts("\n");
@@ -177,26 +194,53 @@ static void terminar(void)
 #endif
 }
 
+/* After the reply: ends the processes with a pending fin and goes on with the startup list. */
+static void terminar_pendientes(void)
+{
+    unsigned k;
+
+    for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
+        struct fin f = fines[k];
+
+        if (!f.pendiente)
+            continue;
+        fines[k].pendiente = 0;
+        if (x.procs[k].vivo)
+            terminar(&x.procs[k], &f);
+    }
+    lanzar();
+}
+
 /* Schedules the end of p, unless one is already scheduled. */
+static void programar(struct os2exec_proc *p, const struct fin *f)
+{
+    struct fin *g = &fines[p - x.procs];
+
+    if (g->pendiente)
+        return;
+    *g = *f;
+    g->pendiente = 1;
+    srv_after_reply(terminar_pendientes);
+}
+
 static void fin_exit(struct os2exec_proc *p, uint32_t codigo)
 {
-    if (fin.p != 0)
-        return;
-    fin = (struct fin){ p, FIN_EXIT, codigo, 0, -1, 0 };
+    const struct fin f = { 1, FIN_EXIT, codigo, 0, -1, 0 };
+
+    programar(p, &f);
 }
 
 static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, int buscar)
 {
+    struct fin f = { 1, FIN_EXCEPCION, tipo, eip, -1, 0 };
     uint32_t mod = 0, off = 0;
 
-    if (fin.p != 0)
-        return;
-    fin = (struct fin){ p, FIN_EXCEPCION, tipo, eip, -1, 0 };
     /* Module and offset from the registry (D-90). */
     if (buscar && os2exec_buscar_dir(&x, p, eip, &mod, &off)) {
-        fin.mod = (int)mod;
-        fin.off = off;
+        f.mod = (int)mod;
+        f.off = off;
     }
+    programar(p, &f);
 }
 
 /* --- os2proc (D-155) ---------------------------------------------------------------- */
@@ -265,8 +309,11 @@ void os2proc_start_fail(const struct gen_caller *caller, uint32_t hmod, uint32_t
         fin_excepcion(p, TIPO_PROTOCOLO, 0, 0);
         return;
     }
-    if (fin.p == 0)
-        fin = (struct fin){ p, FIN_INIT, ERROR_INIT_ROUTINE_FAILED, 0, (int)mod, 0 };
+    {
+        const struct fin f = { 1, FIN_INIT, ERROR_INIT_ROUTINE_FAILED, 0, (int)mod, 0 };
+
+        programar(p, &f);
+    }
 }
 
 uint32_t os2proc_start_done(const struct gen_caller *caller)
@@ -425,62 +472,36 @@ static const struct srv_service servicios[] = {
 #define NSERVICIOS (sizeof servicios / sizeof servicios[0])
 
 /*
- * Fault of a task notified by the root task (bound notification, D-25): a
- * fault of the monitor in the host. Its process ends with tipo=5.
+ * Faults of tasks notified by the root task (bound notification, D-25, D-58):
+ * a fault of the monitor in the host. Its process ends with tipo=5. With
+ * several processes alive more than one may be pending.
  */
-static void fallo_notificado(void)
+static void fallos_notificados(void)
 {
-    os_procid_t proc = os_procid(0);
-    os_vaddr_t dir = os_vaddr(0);
-    uint32_t tid = 0, tipo = 0, k;
-    uint64_t ip = 0;
+    for (;;) {
+        os_procid_t proc = os_procid(0);
+        os_vaddr_t dir = os_vaddr(0);
+        uint32_t tid = 0, tipo = 0, k;
+        uint64_t ip = 0;
 
-    if (gen_task_fault_info(&proc, &tid, &tipo, &ip, &dir) != OS_OK)
-        return;
-    for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
-        if (x.procs[k].vivo && os_procid_v(x.procs[k].proc) == os_procid_v(proc))
-            fin_excepcion(&x.procs[k], TIPO_INTERNO, (uint32_t)ip, 0);
-    }
-}
-
-/* Serves the endpoint until p ends. */
-static void atender(struct os2exec_proc *p)
-{
-    while (p->vivo) {
-        seL4_Word badge;
-        seL4_MessageInfo_t info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
-        uint32_t kind = OS2SEL4_BADGE_KIND(badge);
-        struct gen_caller caller;
-        struct gen_msg req, rep;
-        unsigned i;
-        int r = GEN_DEMUX_REPLY;
-
-        if (kind == 0) {
-            if (badge & OS2SEL4_NOTIFY_FAULT)
-                fallo_notificado();
-        } else if (kind != GEN_KIND_FAULT) {
-            caller.kind = kind;
-            caller.pid = OS2SEL4_BADGE_PID(badge);
-            caller.tid = OS2SEL4_BADGE_TID(badge);
-            transport_decode(info, &req);
-            rep.label = req.label;
-            rep.nwords = 0;
-            rep.nsegs = 0;
-            for (i = 0; i < NSERVICIOS; i++) {
-                if (servicios[i].id == req.label >> 8)
-                    r = servicios[i].demux(&caller, &req, &rep);
-            }
-            if (r == GEN_DEMUX_REPLY)
-                seL4_Reply(transport_encode(&rep));
+        if (gen_task_fault_info(&proc, &tid, &tipo, &ip, &dir) != OS_OK || os_procid_v(proc) == 0)
+            return;
+        for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
+            if (x.procs[k].vivo && os_procid_v(x.procs[k].proc) == os_procid_v(proc))
+                fin_excepcion(&x.procs[k], TIPO_INTERNO, (uint32_t)ip, 0);
         }
-        /* The end runs after the reply (D-133). */
-        if (fin.p != 0)
-            terminar();
     }
 }
 
-/* os2_exec(ruta, args, entorno) of D-147: without arguments in the milestone 4. */
-static void os2_exec(const char *ruta)
+/* Bound notification of the server (srv_loop). OS2SEL4_NOTIFY_PROC is not produced in S9. */
+void srv_notify(uint64_t bits)
+{
+    if (bits & OS2SEL4_NOTIFY_FAULT)
+        fallos_notificados();
+}
+
+/* os2_exec(ruta, args, entorno) of D-147: without arguments in the milestone 4. Returns 1 if it launched it. */
+static int os2_exec(const char *ruta)
 {
     static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, gen_startup_env };
     struct os2exec_error e;
@@ -510,7 +531,7 @@ static void os2_exec(const char *ruta)
 #ifdef OS2_ESTADISTICAS
         estadisticas();
 #endif
-        return;
+        return 0;
     }
     os2sel4_puts("os2: exec ");
     os2sel4_puts(ruta);
@@ -519,17 +540,44 @@ static void os2_exec(const char *ruta)
     os2sel4_puts(" hmod=");
     os2sel4_put_dec(os2exec_hmod(p->inst[0].mod));
     os2sel4_puts("\n");
-    atender(p);
+    return 1;
+}
+
+/* Live processes of the personality. */
+static unsigned vivos(void)
+{
+    unsigned k, n = 0;
+
+    for (k = 0; k < OS2EXEC_MAX_PROCS; k++)
+        n += x.procs[k].vivo != 0;
+    return n;
+}
+
+/*
+ * Startup list (D-147, D-201): in series, the next entry once no process is
+ * alive (skipping the ones that fail to load); in parallel, every entry at
+ * once. When the list is over and no process is alive, «os2: arranque
+ * terminado».
+ */
+static void lanzar(void)
+{
+    if (GEN_STARTUP_PARALLEL) {
+        while (siguiente < GEN_STARTUP_N)
+            os2_exec(gen_startup[siguiente++]);
+    } else {
+        while (siguiente < GEN_STARTUP_N && vivos() == 0)
+            os2_exec(gen_startup[siguiente++]);
+    }
+    if (siguiente == GEN_STARTUP_N && vivos() == 0 && !arranque_terminado) {
+        arranque_terminado = 1;
+        os2sel4_puts("os2: arranque terminado\n");
+    }
 }
 
 int main(void)
 {
-    unsigned i;
-
     os2exec_init(&x, &os2exec_ops_sel4);
     gen_task_ready();
-    for (i = 0; i < GEN_STARTUP_N; i++)
-        os2_exec(gen_startup[i]);
-    os2sel4_puts("os2: arranque terminado\n");
+    lanzar();
     srv_loop(servicios, NSERVICIOS);
 }

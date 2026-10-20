@@ -19,6 +19,13 @@ Cases 13 and 14 are EXEPACK with EXEPACK:1 and EXEPACK:2 (EXEPK1.EXE and
 EXEPK2.EXE), and cases 15 to 17 its 64 KB variant uncompressed and with both
 methods (EXEPAKG.EXE, EXEPKG1.EXE and EXEPKG2.EXE; Spec S6a-2, R4).
 
+Since Spec S9 (R6) the OS/2 server ends its processes through proc, which
+logs «proc: fin pid=<n> motivo=<m> codigo=<c>» before «os2: fin» (they have
+no parent). Every «os2: fin» must have its «proc: fin» with the same PID and
+the reason and code of the spec (exit → 0 and the code; excepcion → 1 and
+the kind; init → 0 and 295), every «os2: carga … falla» after proc.create
+one with START_FAILED (3, code 0), and no «proc: fin» may be left over.
+
 Exits with 0 if COM2 (serial.log) and COM1 meet the table of cases and the
 leak checks, 1 if they are still incomplete and 2 on a failure (the reason
 goes to standard output).
@@ -33,7 +40,8 @@ SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0), 9: ("ALLOCORD.EXE", 0), 
            12: ("WCERO.EXE", 0), 13: ("EXEPK1.EXE", 0), 14: ("EXEPK2.EXE", 0),
            15: ("EXEPAKG.EXE", 0), 16: ("EXEPKG1.EXE", 0), 17: ("EXEPKG2.EXE", 0)}
 CASO_EXCEPCION = 11   # WNULO.EXE (D-172)
-SERVIDORES = ("memory", "objects", "console", "os2")
+SERVIDORES = ("memory", "objects", "proc", "console", "os2")
+START_FAILED = (3, 0)   # reason and code of proc for a load that fails after proc.create (Spec S9)
 FALLOS = re.compile(r"^(memoria: |objetos: |consola: |os2: estado no declarado|os2: terminación incompleta|"
                     r"monitor: error|monitor: VM entry|S3 FALLO SERVIDOR|S3 arranque detenido|srvloop: )")
 HOLA = "Hola desde OS/2 sobre seL4"
@@ -86,6 +94,35 @@ def estadisticas(m):
             "piso": m.group(5)}
 
 
+def fines_de_proc(serial):
+    """Every «os2: fin» and «os2: carga … falla» with its «proc: fin» (Spec S9, R6)."""
+    pendientes = []   # (pid, reason, code) of proc, in order
+    for l in serial:
+        m = re.fullmatch(r"proc: fin pid=(\d+) motivo=(\d+) codigo=(\d+)", l)
+        if m:
+            pendientes.append(tuple(int(v) for v in m.groups()))
+            continue
+        m = re.match(r"os2: fin pid=(\d+) motivo=(exit codigo=(\d+)|excepcion tipo=(\d+)|init codigo=295)", l)
+        if m:
+            pid = int(m.group(1))
+            esperado = ((0, int(m.group(3))) if m.group(3) is not None else
+                        (1, int(m.group(4))) if m.group(4) is not None else (0, 295))
+            hallado = next((p for p in pendientes if p[0] == pid), None)
+            if hallado is None or hallado[1:] != esperado:
+                raise Falla(f"«{l}» sin «proc: fin pid={pid} motivo={esperado[0]} codigo={esperado[1]}» "
+                            f"(proc: {hallado})")
+            pendientes.remove(hallado)
+            continue
+        m = re.match(r"os2: carga \S+ falla \S+ (\S+)", l)
+        if m and m.group(1) != "proc.create":
+            hallado = next((p for p in pendientes if p[1:] == START_FAILED), None)
+            if hallado is None:
+                raise Falla(f"«{l}» sin «proc: fin … motivo=3 codigo=0»")
+            pendientes.remove(hallado)
+    if pendientes:
+        raise Falla(f"«proc: fin» sin su línea del servidor OS/2: {pendientes}")
+
+
 def comprobar(serial, com1, hasta, dos_objetos, entrada):
     m = re.search(r"os2: exec WNULO\.EXE pid=(\d+) ", "\n".join(serial)) if hasta >= CASO_EXCEPCION else None
     excepcion = f"os2: fin pid={m.group(1)} motivo=excepcion" if m else None
@@ -126,6 +163,7 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
         stats.append(estadisticas(m))
     if not lec.buscar(r"os2: arranque terminado"):
         return False
+    fines_de_proc(serial)
 
     # Leaks: after every case the counters are those of the first one; the
     # handle table of the process is empty; the floor does not change after

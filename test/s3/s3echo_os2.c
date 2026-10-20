@@ -92,10 +92,8 @@ static uint32_t vuelta(uint32_t kind)
     /* Termination through proc (Spec S9): quiesce, proclife and destroy. */
     if ((st = gen_proc_terminate(proc, MOTIVO_FAULT, ftipo)) != OS_OK)
         return st;
-    /* The destroyed procid stops being valid (D-132), in proc and in the root task. */
+    /* The destroyed procid stops being valid (D-132). Since S9 only proc calls task.quiesce. */
     if ((st = gen_proc_terminate(proc, MOTIVO_FAULT, ftipo)) != OS_NOT_FOUND)
-        return E_GENERACION;
-    if ((st = gen_task_quiesce(proc)) != OS_NOT_FOUND)
         return E_GENERACION;
     if ((st = gen_echo_mem_task_caps(pid, &guest_space, &vs)) != 0)
         return st;
