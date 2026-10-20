@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Collection of the S0 outputs (Spec S0, R4; D-161).
-# Usage: scripts/s0-collect.sh <date>   (YYYY-MM-DD, the day of the run)
+# Usage: scripts/s0-collect.sh <date>   (YYYY-MM-DD, the day of the run; a
+#        second collection of the same day takes a letter: YYYY-MM-DDb)
 # Copies $S0_SHARED/S0/OUT/*.TXT (scripts/s0-env.sh) unchanged to
 # docs/investigacion/s0/<date>/ and writes RECOLECCION.txt there with the
 # date (the probes do not write it: S0, implementation decision 1). For
@@ -21,7 +22,7 @@ source "$(dirname "$0")/common.sh"
 source "$(dirname "$0")/s0-env.sh"
 
 FECHA=${1:-}
-[[ "$FECHA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "uso: scripts/s0-collect.sh AAAA-MM-DD"
+[[ "$FECHA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z]?$ ]] || die "uso: scripts/s0-collect.sh AAAA-MM-DD[letra]"
 ORIGEN="$S0_SHARED/S0/OUT"
 DESTINO="$ROOT/docs/investigacion/s0/$FECHA"
 FIXTURES="$ROOT/test/fixtures/s0"

@@ -1,0 +1,35 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-10-20b
+recolectada=2026-10-20T11:59:03Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=CODEPAGE-DBCS64.TXT lineas=12
+salida=CRLF-HELLO.TXT lineas=1
+salida=CRLF.TXT lineas=10
+salida=DLLENT-PROPIA.TXT lineas=102
+salida=DLLSCAN.TXT lineas=2
+salida=EXEPACK-1.TXT lineas=1
+salida=EXEPACK-2.TXT lineas=1
+salida=EXEPACK-G.TXT lineas=51
+salida=EXEPACK-G1.TXT lineas=51
+salida=EXEPACK-G2.TXT lineas=51
+salida=EXEPACK.TXT lineas=15
+salida=PUNTEROS-D1000.TXT lineas=8
+salida=PUNTEROS-S1000.TXT lineas=8
+salida=PUNTEROS-S20000000.TXT lineas=8
+salida=PUNTEROS-S7FFFF000.TXT lineas=8
+salida=PUNTEROS-SALTO.TXT lineas=8
+salida=PUNTEROS-SBFFFF000.TXT lineas=8
+salida=PUNTEROS-SNULO.TXT lineas=8
+salida=PUNTEROS-W1000.TXT lineas=9
+salida=PUNTEROS-WALTO.TXT lineas=9
+salida=PUNTEROS-WNULO0.TXT lineas=9
+salida=PUNTEROS-WNULO5.TXT lineas=9
+salida=PUNTEROS-WPCBNULO.TXT lineas=9
+salida=SEEK.TXT lineas=32
+salida=TIBHILO-VIVO.TXT lineas=31
+cruda=CRLF-HELLO.BIN bytes=28 hex=CRLF-HELLO.BIN.hex
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/EXEPAKG.EXE bytes=69037
+fixture=exepack/exepkg1.exe bytes=50881
+fixture=exepack/exepkg2.exe bytes=27305
+nota=corrida en ArcaOS del 2026-10-20 (S0.CMD C y S0.CMD E con EXEPKG1.EXE y EXEPKG2.EXE hechos desde EXEPAKG.EXE); 2026-10-20 ya tenía una recolección. EXEPACK-1 y EXEPACK-2 salen «ausente» (EXEPK1.EXE y EXEPK2.EXE no estaban en Y:\S0\): sus referencias son las de 2026-10-20. Resumen de DLLSCAN no regenerado (el del 2026-10-19 sigue vigente).
