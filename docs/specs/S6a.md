@@ -1,6 +1,6 @@
 # Spec S6a: parser LX en el host
 
-- Estado: S6a-1 implementada (15 de octubre de 2026; commits eb87514 a 868fecf). S6a-2 en esbozo.
+- Estado: S6a-1 implementada (15 de octubre de 2026; commits eb87514 a 868fecf). S6a-2 redactada (19 de octubre de 2026).
 - Depende de: S1 (fixture `hello.exe`), S2 (build del invitado). Desbloquea:
   S6b (loader, `DosExecPgm`, trampolín y terminación).
 - Decisiones aplicables: D-02, D-04, D-14, D-19, D-35, D-42, D-44, D-48,
@@ -249,17 +249,38 @@ fixups) y escribe en `dst`, que ya contiene la página expandida:
   distingue, se agrega una variante de comparación a `lx_export_by_name` sin
   cambiar las demás funciones.
 
-## S6a-2 (esbozo): EXEPACK:2
+## S6a-2: corrección de EXEPACK:1 y EXEPACK:2
 
-- Página 05h desde *Preload Pages* (LX §2.5), con el formato de EXEPACK:2.
-- Oráculo: los fixtures de S0 (el mismo programa sin comprimir, con
-  EXEPACK:1 y con EXEPACK:2, generados con `lxLite` en ArcaOS). Las páginas
-  expandidas de las tres variantes deben coincidir.
-- Fuente del algoritmo: si no hay documento IBM, se usa código de terceros
-  como evidencia secundaria (enmienda de D-04), que se lee y no se copia,
-  corroborado por el oráculo observado.
-- Confirma o corrige D-48. Se redacta completa cuando S0 entregue los
-  fixtures.
+Redactada el 19 de octubre de 2026 con los fixtures reales de S0
+(`test/fixtures/s0/exepack/`: `EXEPACK.EXE`, `EXEPK1.EXE` y `EXEPK2.EXE`,
+generados con lxLite 1.3.9 en ArcaOS; ArcaOS carga los tres y produce las
+mismas páginas).
+
+- **Hallazgo:** `lib/lx` rechaza las 4 páginas iteradas (01h) de
+  `EXEPK1.EXE` con `LX_E_CORRUPT`, aunque S6a-1 declara soportarlas: los
+  fixtures sintéticos de S6a-1 (D-71) no reproducen la salida real. Las 5
+  páginas comprimidas (05h) de `EXEPK2.EXE` dan `LX_E_UNSUPPORTED`, como se
+  esperaba.
+- **R1. Diagnóstico de EXEPACK:1.** Comparar, registro por registro, una
+  página de `EXEPK1.EXE` con LX §2.17 (*Toolkit*, apéndice; ya en
+  `fuentes.md`) y con la expansión esperada (la página correspondiente de
+  `EXEPACK.EXE`). Informar qué supuesto de S6a-1 difiere (por ejemplo, el
+  tamaño de la página en la tabla de páginas, un registro que cruza el final
+  o el relleno) antes de corregir. Si la diferencia contradice LX §2.17, se
+  detiene y pregunta.
+- **R2. Corrección de 01h** con `EXEPK1.EXE` como fixture real: las páginas
+  expandidas son idénticas a las de `EXEPACK.EXE`. Los fixtures sintéticos
+  que contradigan el real se corrigen o se retiran.
+- **R3. EXEPACK:2 (05h).** Sin documento IBM del algoritmo: se admite código
+  de terceros como evidencia secundaria (enmienda de D-04: se lee, no se
+  copia), corroborado por el oráculo (`EXEPK2.EXE` debe expandirse a las
+  páginas de `EXEPACK.EXE`). La fuente se registra en `fuentes.md`.
+  Confirma o corrige D-48.
+- **R4. Pruebas:** `lxdump` sobre los tres fixtures; mutaciones de las páginas
+  01h y 05h con ASan y UBSan; caso `EXEPACK` de `test-s6b.sh` con las tres
+  variantes comparadas con sus referencias de S0.
+- **Fuera de alcance:** LX sin *stub* MZ (DLLSCAN encontró 10 en ArcaOS;
+  relajar D-72 cuando se carguen módulos ajenos) y *forwarders*.
 
 ## Resultado
 

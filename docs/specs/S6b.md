@@ -441,6 +441,21 @@ el 19 de octubre de 2026.
    `DLLENTB.*` (indicado por el usuario el 19 de octubre de 2026), hasta que
    se procese la variante de `DLLENT` de R5 de S0.
 
+## Enmienda S0-2 (19 de octubre de 2026)
+
+Aplica D-172 a D-174. No cambia la arquitectura de S6b.
+
+| Requisito | Cambio | Decisión |
+| --- | --- | --- |
+| E8 | `api/doscalls.toml`: `on_bad_pointer = "exception"` en `DosWrite` y `DosQuerySysInfo`, con fuente; el generador no valida rangos de tamaño 0 (prueba en el host); el monitor informa la excepción con `os2proc.exception` y el servidor termina el proceso con `motivo=excepcion` | D-172 |
+| E9 | `DosSetFilePtr`: `method` inválido pasa al dueño como valor neutro «inválido» (`io.seek` lo define; la consola responde `NOT_SUPPORTED` → 132); posición resultante mayor que `0x7FFFFFFF` → 25 (`ERROR_SEEK`). Si `stubgen` necesita un límite de rango distinto de 32 bits, se agrega de forma declarativa (D-129) | D-173 |
+| E10 | `test/s0/dllent/reglas.txt`: exclusiones permanentes de `orden.*` y `DLLENTB.*` con la justificación de D-174; referencia `DLLENT-PROPIA` agregada a la comparación de `test-s6b.sh` | D-174 |
+| E11 | `test-s6b.sh`: casos nuevos con las sondas duales de la segunda entrega que os2sel4 puede cargar hoy (`ALLOCORD` y `EXEPACK` sin comprimir), comparadas con sus referencias; un invitado que llama a `DosWrite` con búfer `NULL` y 5 bytes termina con `motivo=excepcion` y otro con tamaño 0 devuelve 0 | D-156, D-172 |
+
+Criterios: `test-host.sh`, `test-s6b.sh B` y `test-s4.sh B` terminan con 0; los
+casos 10 a 17 de `test-s4.sh` que esperaban 487 se actualizan a la excepción
+si corresponde a `DosWrite` o `DosQuerySysInfo`.
+
 ## Decisiones de implementación aceptadas
 
 Tomadas por Claude Code al implementar y aceptadas el 18 de octubre de 2026.

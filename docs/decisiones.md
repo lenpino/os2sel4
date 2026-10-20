@@ -1,7 +1,7 @@
 # Registro de decisiones
 
 Fuente de verdad del diseño. Una decisión cerrada solo cambia mediante otra
-decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-171 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
+decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (D-46 a D-48, D-50 a D-175 y enmienda de D-09; D-49 reservada para la memoria local de hilo).
 
 ## Capítulo 0 y 1: base de ejecución
 
@@ -68,7 +68,7 @@ decisión que la modifique explícitamente. Actualizado: 18 de octubre de 2026 (
 | D-47 | El mapa mínimo de S2 son las 11 importaciones de `hello.exe` (`test/fixtures/hello.imports.txt`), todas remotas en el MVP salvo `DosQueryDBCSEnv` (D-46). La clasificación se revisa con D-43 cuando la fase 2 confirme los nombres de los ordinales 224, 254, 256, 257, 291, 299 y 304. | Cerrada |
 | D-48 | S6a interpreta el valor de página 05h como EXEPACK:2 (especificación LX §2.5; *OS/2 Technical Update '94*, pp. 971–972). Se confirma o corrige con los fixtures EXEPACK de S0. | Cerrada provisional (pendiente S0) |
 | D-50 | Las APIs de handles (`DosWrite`, `DosClose`, `DosResetBuffer`, `DosSetFilePtr`, `DosQueryHType`) son el servicio `handle` del servidor OS/2, dueño de la tabla de handles por proceso. Los handles 0, 1 y 2 quedan enlazados a la consola; el servidor OS/2 reenvía a ella por IPC. | Cerrada (modificada por D-126) |
-| D-51 | La acción ante un puntero inválido se declara por API en el mapa (`error` o `exception`). En el MVP todas usan `error` con `ERROR_INVALID_ADDRESS`; el comportamiento real de OS/2 se confirma con S0 y, si difiere, se corrige el mapa, no el generador. | Cerrada |
+| D-51 | La acción ante un puntero inválido se declara por API en el mapa (`error` o `exception`). En el MVP todas usan `error` con `ERROR_INVALID_ADDRESS`; el comportamiento real de OS/2 se confirma con S0 y, si difiere, se corrige el mapa, no el generador. | Cerrada (modificada por D-172) |
 | D-52 | El código generado del monitor y de los servidores no llama a seL4 directamente: usa una interfaz de transporte (mensaje con palabras y segmentos de bytes) y una interfaz de acceso a la memoria del invitado. El transporte aporta además los búferes de segmento por hilo (`gen_seg_buf`); el código generado no reserva memoria. S4 implementa ambas sobre seL4; las pruebas de S2 usan versiones falsas en el host. | Cerrada |
 | D-53 | Arranque: los ELF de los servidores y los archivos del invitado viajan en un CPIO (*newc*) incrustado en la root task con `MakeCPIO`, alineado a página. La root task usa un parser CPIO y un cargador ELF64 propios (sin `util_libs`). Lanza los servidores en el orden de `servers.toml` (memoria, consola, OS/2); cada uno confirma con `task.ready` antes de lanzar el siguiente. La root task mapea el CPIO en solo lectura en el servidor OS/2 como *bootfs* del MVP. | Cerrada |
 | D-54 | Untyped: la root task conserva el Untyped de los objetos de control (CNode, VSpace, TCB, vCPU, endpoints, notificaciones, raíz de la EPT, pilas y búferes de IPC). El servidor de memoria recibe al arrancar un *pool* de Untyped (fracción configurable) del que crea los frames del invitado y las tablas intermedias de la EPT. Memoria no pide Untyped a la root task; si el *pool* se agota responde `ERROR_NOT_ENOUGH_MEMORY`. Cuotas y recarga, después del MVP. | Cerrada |
@@ -239,3 +239,16 @@ Aprobadas el 18 de octubre de 2026 a partir de las salidas de ArcaOS 5.0.8
 | D-169 | Precisa D-152: `argv0` es el nombre de la entrada de `startup` tal como se invoca (por ejemplo, `ENTRADA.EXE`), como hace CMD.EXE; la ruta del bloque de D-38 sigue siendo completa (`C:\<NOMBRE>`). | Cerrada (observado: `ENTRADA`) |
 | D-170 | Valores de `DosQuerySysInfo` (precisa D-153): 7 = 1 y 9 = 32 (observados; reemplazan mis supuestos 3 y 248). 3 = 0, 4 = 0 y 24 = 1 describen os2sel4 (sin PM ni VDM) y se registran como desviación de ArcaOS (16, 1025, 17). Un índice mayor que 26 sigue dando 87 (Warp 4, D-103), aunque ArcaOS admite el 27; la versión (ArcaOS 20.45) y el índice 27 se revisan con la VM de Warp 4 (D-163). | Cerrada (observado: `SYSINFO`) |
 | D-171 | Precisa D-150: el trampolín fija EFLAGS = `0x202` antes de llamar a cada rutina de inicialización de DLL, igual que al entrar al EXE (después de poner los registros en cero, cuyas instrucciones dejan ZF y PF activos). | Cerrada (observado: `DLLENT` en ArcaOS 5.0.8, `efl=0x00000202` en DLLENTL y DLLENTA) |
+
+### Resultados de S0, segunda entrega (grupos C, D y E)
+
+Aprobadas el 19 de octubre de 2026 a partir de las salidas de ArcaOS 5.0.8
+(`docs/investigacion/s0/2026-10-19/` y `2026-10-20/`). Se aplican con la
+«Enmienda S0-2» de S6b y con S6a-2.
+
+| ID | Decisión | Estado |
+| --- | --- | --- |
+| D-172 | Modifica D-51: `DosWrite` y `DosQuerySysInfo` con un puntero inválido (búfer o `pcbActual`) lanzan `XCPT_ACCESS_VIOLATION` (`0xC0000005`); no devuelven 487. El mapa declara `on_bad_pointer = "exception"` para ambas. Un rango de tamaño 0 no se valida (`DosWrite(h, NULL, 0, &n)` devuelve 0): regla general del generador. Hasta D-105, la excepción termina el proceso, como hace OS/2 con un programa sin manejador. Las demás APIs conservan `error` hasta que S0 las observe. | Cerrada (observado: `PUNTEROS`, casos W) |
+| D-173 | `DosSetFilePtr`: una posición resultante mayor que `0x7FFFFFFF` da 25 (`ERROR_SEEK`), no 87. Sobre un dispositivo, todo `method` (también uno inválido) da 132: el tipo de handle se comprueba antes que el método. El mapa pasa un `method` inválido al dueño como valor neutro «inválido» en vez de rechazarlo con 1; la consola responde `NOT_SUPPORTED` (→ 132). Para archivos, `method` inválido → 1 (observado) se resuelve en S12 con el servidor de archivos. | Cerrada (observado: `SEEK`) |
+| D-174 | DLLENT: en ArcaOS las tres DLL se inicializan una vez con condiciones idénticas; la anotación que una DLL hace en otra antes de que esta se inicialice no persiste. Llamar a una DLL antes de su inicialización no tiene comportamiento definido (*Control Program API*, p. 10: no depender del orden). Las exclusiones de `orden.*` y `DLLENTB.*` son permanentes; la comparación dual usa las líneas `propia_*`. | Cerrada (observado: `DLLENT-PROPIA`) |
+| D-175 | Precisa D-104: en ArcaOS leer la GDT provoca una excepción y `sgdt` informa límite `0x3FFF`; en os2sel4 la GDT es legible y su límite es `0x1FFF` (D-17, D-87). Ambas diferencias quedan como desviaciones documentadas. | Cerrada (observado: `GDT`, `GDT-LECTURA`) |
