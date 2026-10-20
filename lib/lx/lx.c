@@ -535,6 +535,96 @@ static int expandir(const struct lx_module *m, size_t p, uint32_t tam, uint8_t *
     return LX_OK;
 }
 
+/*
+ * Expands a compressed page, EXEPACK:2 (D-48, D-177): a sequence of tokens
+ * whose two low bits of the first byte give the type; wider headers are
+ * little-endian. Literal bytes of a token come right after its header and
+ * go before its copy; a copy reads byte by byte from `offset` bytes back in
+ * the expanded page (it may overlap what it writes).
+ *   00  bits 2-7 = n: n literal bytes (n > 0); n = 0: the second byte is a
+ *       count c and, if c > 0, the third byte is repeated c times; c = 0
+ *       ends the page (00 00, or the three-byte end code of the article)
+ *   01  16 bits: literals in bits 2-3, length bits 4-6 + 3, offset bits 7-15
+ *   10  16 bits: length bits 2-3 + 3, offset bits 4-15
+ *   11  24 bits: literals in bits 2-5, length bits 6-11 (as is, D-177),
+ *       offset bits 12-23
+ * The data also end when they run out at a token boundary; the rest of the
+ * page stays zero. Limits of D-176: no token reads outside the data of the
+ * page, no copy reads before the start of the expanded page (an offset of 0
+ * is also corrupt) and nothing writes past the 4096 bytes.
+ */
+static int descomprimir(const struct lx_module *m, size_t p, uint32_t tam, uint8_t *dst)
+{
+    const uint8_t *s = m->img;
+    size_t fin = p + tam, pos = 0;
+
+    while (p < fin) {
+        uint32_t b0 = s[p], cab, w, n, largo, desp, i;
+
+        switch (b0 & 3u) {
+        case 0:
+            if ((b0 >> 2) != 0) {
+                n = b0 >> 2;
+                largo = desp = 0;
+                cab = 1;
+                break;
+            }
+            if (fin - p < 2)
+                return LX_E_CORRUPT;
+            if (s[p + 1] == 0)
+                goto listo;
+            if (fin - p < 3 || s[p + 1] > LX_PAGE_SIZE - pos)
+                return LX_E_CORRUPT;
+            for (i = 0; i < s[p + 1]; i++)
+                dst[pos++] = s[p + 2];
+            p += 3;
+            continue;
+        case 1:
+            if (fin - p < 2)
+                return LX_E_CORRUPT;
+            w = s[p] | (uint32_t)s[p + 1] << 8;
+            n = (w >> 2) & 3u;
+            largo = ((w >> 4) & 7u) + 3;
+            desp = w >> 7;
+            cab = 2;
+            break;
+        case 2:
+            if (fin - p < 2)
+                return LX_E_CORRUPT;
+            w = s[p] | (uint32_t)s[p + 1] << 8;
+            n = 0;
+            largo = ((w >> 2) & 3u) + 3;
+            desp = w >> 4;
+            cab = 2;
+            break;
+        default:
+            if (fin - p < 3)
+                return LX_E_CORRUPT;
+            w = s[p] | (uint32_t)s[p + 1] << 8 | (uint32_t)s[p + 2] << 16;
+            n = (w >> 2) & 15u;
+            largo = (w >> 6) & 63u;
+            desp = w >> 12;
+            cab = 3;
+            break;
+        }
+        p += cab;
+        if (fin - p < n || n > LX_PAGE_SIZE - pos)
+            return LX_E_CORRUPT;
+        copiar(dst + pos, s + p, n);
+        pos += n;
+        p += n;
+        if (largo == 0)
+            continue;
+        if (desp == 0 || desp > pos || largo > LX_PAGE_SIZE - pos)
+            return LX_E_CORRUPT;
+        for (i = 0; i < largo; i++, pos++)
+            dst[pos] = dst[pos - desp];
+    }
+listo:
+    rellenar(dst, pos);
+    return LX_OK;
+}
+
 int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page, uint8_t dst[LX_PAGE_SIZE])
 {
     struct pagina p;
@@ -575,8 +665,11 @@ int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page, uint8_t dst[
     case P_ZERO:
         rellenar(dst, 0);
         return LX_OK;
+    case P_COMPRESSED:  /* EXEPACK:2 (D-177), data in the data pages section */
+        if ((e = datos_pagina(m, m->data_pages, p.off, p.tam, &inicio)) != LX_OK)
+            return e;
+        return descomprimir(m, inicio, p.tam, dst);
     case P_UNUSED:
-    case P_COMPRESSED:  /* EXEPACK:2, S6a-2 */
         return LX_E_UNSUPPORTED;
     }
     return LX_E_CORRUPT;

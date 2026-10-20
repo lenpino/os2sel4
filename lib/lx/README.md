@@ -55,7 +55,9 @@ fuente): `LX_E_TRUNC` (lectura fuera del búfer), `LX_E_MAGIC`,
 - **Páginas (D-71, S6a-1):** 00h, 01h (EXEPACK:1; con D-176, un
   `#ITERATIONS` = 0 termina los registros y `DATA LENGTH` llega hasta el
   tamaño de página, como escribe lxLite) y 03h; 02h es
-  `LX_E_CORRUPT`; 04h y 05h (EXEPACK:2, S6a-2; D-44, D-48) son
+  `LX_E_CORRUPT`; 05h (EXEPACK:2, S6a-2) según D-177 (formato de Wynn y Wu,
+  con la longitud de *Long String* sin sumar 3 y el fin `00 00`, como lo
+  confirma `EXEPK2.EXE`), con los mismos límites que D-176; 04h es
   `LX_E_UNSUPPORTED`. Las páginas posteriores a las entradas de un objeto
   siguen a su última entrada (§2.4).
 - **Fixups (D-69, D-70):** orígenes 07h y 08h, con lista de orígenes y

@@ -14,9 +14,9 @@
 int prueba_fallas;
 int prueba_checks;
 
-static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint, *exepack, *exepk1;
+static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint, *exepack, *exepk1, *exepk2;
 static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len,
-    exepack_len, exepk1_len;
+    exepack_len, exepk1_len, exepk2_len;
 
 #define B1 0x1D000000u  /* test bases of test/lx/Makefile */
 #define B2 0x2D350000u
@@ -247,7 +247,6 @@ static void rechazos_pagina(void)
     uint32_t primero;
 
     CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x04, 1, 1), LX_E_UNSUPPORTED);  /* 04h */
-    CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x05, 1, 1), LX_E_UNSUPPORTED);  /* 05h */
     CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x02, 1, 1), LX_E_CORRUPT);      /* invalid */
     CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1000, 0x06, 1, 1), LX_E_CORRUPT);      /* undefined */
     CHECK_EQ(pagina_variante(hello, hello_len, 1, 0, 0x1001, 0x00, 1, 1), LX_E_CORRUPT);      /* more than 4096 */
@@ -819,11 +818,133 @@ static void exepack1_limites(void)
     CHECK_EQ(pk1_variante(final_sin_largo, pag), LX_E_CORRUPT);
 }
 
+/* --- S6a-2, R3: EXEPACK:2 (D-177) ------------------------------------------------ */
+
+/* Every page of EXEPK2.EXE (5 of them compressed, with the four token types)
+ * expands to the page of EXEPACK.EXE. */
+static void exepack2_real(void)
+{
+    struct lx_module a, b;
+    uint8_t pa[LX_PAGE_SIZE], pb[LX_PAGE_SIZE];
+    uint32_t obj, p, comprimidas = 0;
+    struct lx_object o;
+
+    CHECK_EQ(lx_open(&a, exepack, exepack_len), LX_OK);
+    CHECK_EQ(lx_open(&b, exepk2, exepk2_len), LX_OK);
+    for (obj = 1; obj <= lx_object_count(&b); obj++) {
+        CHECK_EQ(lx_object(&b, obj, &o), LX_OK);
+        for (p = 1; p <= (o.vsize + LX_PAGE_SIZE - 1) / LX_PAGE_SIZE; p++) {
+            memset(pa, 0x11, sizeof pa);
+            memset(pb, 0x22, sizeof pb);
+            CHECK_EQ(lx_page(&a, obj, p, pa), LX_OK);
+            CHECK_EQ(lx_page(&b, obj, p, pb), LX_OK);
+            CHECK(memcmp(pa, pb, sizeof pa) == 0);
+        }
+    }
+    for (p = 1; p <= 6; p++)
+        comprimidas += (exepk2[entrada_pagina(exepk2, p) + 6] == 0x05);
+    CHECK_EQ(comprimidas, 5);
+}
+
+/* Token headers (D-177). */
+#define LIT(n) (uint8_t)((n) << 2)
+#define CORTA(n, l, d) (uint8_t)(1 | (n) << 2 | ((l) - 3) << 4 | ((d) & 1) << 7), (uint8_t)((d) >> 1)
+#define MEDIA(l, d) (uint8_t)(2 | ((l) - 3) << 2 | ((d) & 15) << 4), (uint8_t)((d) >> 4)
+#define LARGA(n, l, d) (uint8_t)(3 | (n) << 2 | ((l) & 3) << 6), (uint8_t)((l) >> 2 | ((d) & 15) << 4), (uint8_t)((d) >> 4)
+
+/* lx_page of object 1, page 1 of a copy of EXEPK2.EXE whose data are the n
+ * bytes of t (written over the data of that page, n at most its size). */
+static int pk2_tokens(const uint8_t *t, size_t n, uint8_t pag[LX_PAGE_SIZE])
+{
+    struct lx_module m;
+    uint8_t *b = malloc(exepk2_len);
+    size_t e, d;
+    uint32_t h;
+    int err;
+
+    memcpy(b, exepk2, exepk2_len);
+    e = entrada_pagina(b, 1);
+    h = lee32(b, 0x3C);
+    d = lee32(b, h + 0x80) + lee32(b, e);
+    memcpy(b + d, t, n);
+    pon16(b, e + 4, (uint32_t)n);
+    pon16(b, e + 6, 0x05);
+    err = lx_open(&m, b, exepk2_len);
+    if (err == LX_OK)
+        err = lx_page(&m, 1, 1, pag);
+    free(b);
+    return err;
+}
+
+#define PK2(...) pk2_tokens((const uint8_t[]){ __VA_ARGS__ }, sizeof((const uint8_t[]){ __VA_ARGS__ }), pag)
+
+/* 16 repetitions of 255 bytes: 4080 bytes written. */
+#define LLENO 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', \
+    0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', 0, 255, 'r', \
+    0, 255, 'r'
+
+static int resto_cero(const uint8_t *pag, size_t desde)
+{
+    size_t i;
+
+    for (i = desde; i < LX_PAGE_SIZE; i++)
+        if (pag[i] != 0)
+            return 0;
+    return 1;
+}
+
+/* Valid forms and mutations of the four token types that try to go past the
+ * limits of D-177. */
+static void exepack2_limites(void)
+{
+    uint8_t pag[LX_PAGE_SIZE];
+
+    /* Valid: the three ends, overlapping copies and the four types. */
+    CHECK_EQ(PK2(LIT(2), 'a', 'b', 0, 0), LX_OK);
+    CHECK(pag[0] == 'a' && pag[1] == 'b' && resto_cero(pag, 2));
+    CHECK_EQ(PK2(LIT(1), 'a', 0, 0, 0x99), LX_OK);              /* three-byte end code */
+    CHECK(pag[0] == 'a' && resto_cero(pag, 1));
+    CHECK_EQ(PK2(LIT(1), 'a', 0, 5, 'z'), LX_OK);               /* data run out */
+    CHECK(memcmp(pag, "azzzzz", 6) == 0 && resto_cero(pag, 6));
+    CHECK_EQ(PK2(CORTA(1, 5, 1), 'x', MEDIA(4, 2), LARGA(2, 7, 3), 'p', 'q', 0, 0), LX_OK);
+    CHECK(memcmp(pag, "xxxxxx" "xxxx" "pqxpqxpqx", 19) == 0 && resto_cero(pag, 19));
+    CHECK_EQ(PK2(LIT(1), 'k', LARGA(0, 0, 0), 0, 0), LX_OK);    /* Long String of length 0 */
+    CHECK(pag[0] == 'k' && resto_cero(pag, 1));
+
+    /* 00: literals or a repetition beyond the data or past 4096. */
+    CHECK_EQ(PK2(LIT(5), 'a', 'b'), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LLENO, LIT(17), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LLENO, LIT(16), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16), LX_OK);
+    CHECK(pag[4095] == 16);
+    CHECK_EQ(PK2(LLENO, 0, 17, 'x'), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LIT(1), 'a', 0, 5), LX_E_CORRUPT);             /* repetition without its byte */
+    CHECK_EQ(PK2(LIT(1), 'a', 0), LX_E_CORRUPT);                /* half an end */
+    /* 01: header cut, literals beyond the data, copy before the start. */
+    CHECK_EQ(PK2(LIT(1), 'a', 0x01), LX_E_CORRUPT);
+    CHECK_EQ(PK2(CORTA(3, 3, 1), 'a'), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LIT(2), 'a', 'b', CORTA(0, 3, 3)), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LIT(2), 'a', 'b', CORTA(0, 3, 0)), LX_E_CORRUPT);   /* offset 0 */
+    CHECK_EQ(PK2(LLENO, LIT(14), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, CORTA(0, 3, 1)), LX_E_CORRUPT);
+    /* 10: header cut, copy before the start, copy past 4096. */
+    CHECK_EQ(PK2(LIT(1), 'a', 0x02), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LIT(1), 'a', MEDIA(3, 2)), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LLENO, LIT(15), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, MEDIA(3, 4095)), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LLENO, LIT(13), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, MEDIA(3, 4093)), LX_OK);
+    CHECK(pag[4093] == 'r' && pag[4095] == 'r');
+    /* 11: header cut, literals beyond the data, copy before the start or past 4096. */
+    CHECK_EQ(PK2(LIT(1), 'a', 0x03, 0x00), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LARGA(15, 3, 1), 'a', 'b'), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LIT(4), 'a', 'b', 'c', 'd', LARGA(0, 3, 5)), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LLENO, LARGA(0, 63, 4080)), LX_E_CORRUPT);
+    CHECK_EQ(PK2(LLENO, LARGA(0, 16, 4080)), LX_OK);
+    CHECK(pag[4095] == 'r');
+}
+
 int main(int argc, char **argv)
 {
-    if (argc != 10) {
+    if (argc != 11) {
         printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe reloc_b1.dll reloc_b2.dll doscalls_b2.dll "
-               "sintetico.dll EXEPACK.EXE EXEPK1.EXE\n");
+               "sintetico.dll EXEPACK.EXE EXEPK1.EXE EXEPK2.EXE\n");
         return 2;
     }
     hello = cargar(argv[1], &hello_len);
@@ -835,6 +956,7 @@ int main(int argc, char **argv)
     sint = cargar(argv[7], &sint_len);
     exepack = cargar(argv[8], &exepack_len);
     exepk1 = cargar(argv[9], &exepk1_len);
+    exepk2 = cargar(argv[10], &exepk2_len);
 
     PRUEBA(abre_hello);
     PRUEBA(abre_doscalls);
@@ -844,6 +966,8 @@ int main(int argc, char **argv)
     PRUEBA(rechazos_pagina);
     PRUEBA(exepack1_real);
     PRUEBA(exepack1_limites);
+    PRUEBA(exepack2_real);
+    PRUEBA(exepack2_limites);
     PRUEBA(enlace_dll);
     PRUEBA(fixups_hello);
     PRUEBA(reubicacion);

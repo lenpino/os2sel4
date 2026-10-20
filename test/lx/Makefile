@@ -93,4 +93,4 @@ EXEPACK := $(RAIZ)/test/fixtures/s0/exepack
 
 run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
-		$(DLLS) $(EXEPACK)/EXEPACK.EXE $(EXEPACK)/EXEPK1.EXE
+		$(DLLS) $(EXEPACK)/EXEPACK.EXE $(EXEPACK)/EXEPK1.EXE $(EXEPACK)/EXEPK2.EXE
