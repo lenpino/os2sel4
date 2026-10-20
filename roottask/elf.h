@@ -24,7 +24,7 @@ enum elf_error {
     ELF_ERR_MAGIC,       /* not ELF */
     ELF_ERR_CLASS,       /* not ELF64 little endian version 1 */
     ELF_ERR_TYPE,        /* not ET_EXEC */
-    ELF_ERR_MACHINE,     /* not x86-64 */
+    ELF_ERR_MACHINE,     /* not the requested machine */
     ELF_ERR_PHDR,        /* invalid program table */
     ELF_ERR_SEGMENT,     /* invalid segment (filesz > memsz or outside the file) */
     ELF_ERR_REGION,      /* segment outside the allowed region */
@@ -49,10 +49,11 @@ struct elf_info {
 };
 
 /*
- * Validates img (len bytes) and computes its segments. All must lie in
+ * Validates img (len bytes) for the e_machine machine (the root task passes
+ * sel4arch_elf_machine()) and computes its segments. All must lie in
  * [region_lo, region_hi). Returns ELF_OK or the error.
  */
-enum elf_error elf_plan(const uint8_t *img, size_t len, uint64_t region_lo, uint64_t region_hi,
+enum elf_error elf_plan(const uint8_t *img, size_t len, uint16_t machine, uint64_t region_lo, uint64_t region_hi,
                         struct elf_info *info);
 
 /* First page and number of pages of segment s. */

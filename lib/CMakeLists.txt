@@ -45,6 +45,12 @@ add_library(os2sel4_srvloop STATIC srvloop/srvloop.c)
 target_include_directories(os2sel4_srvloop PUBLIC srvloop)
 target_link_libraries(os2sel4_srvloop PUBLIC os2sel4_call)
 
+# seL4 VSpace primitives (Spec SP, R2; D-181): root task and memory server.
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/sel4arch OS2SEL4_SEL4ARCH_ARCH)
+add_library(os2sel4_sel4arch STATIC ${OS2SEL4_SEL4ARCH_ARCH}/sel4arch.c)
+target_include_directories(os2sel4_sel4arch PUBLIC sel4arch ${OS2SEL4_SEL4ARCH_ARCH})
+target_link_libraries(os2sel4_sel4arch PUBLIC sel4 sel4_autoconf)
+
 # 16550 UART through I/O ports: console server and console echo (S7; D-63,
 # D-65).
 add_library(os2sel4_uart STATIC uart/uart.c)
@@ -151,7 +157,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib os2sel4_rt os2sel4_boot os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
+foreach(lib os2sel4_rt os2sel4_boot os2sel4_sel4arch os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)

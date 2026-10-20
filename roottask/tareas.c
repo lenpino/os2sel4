@@ -10,13 +10,13 @@
  */
 
 #include <sel4/sel4.h>
-#include <sel4/arch/mapping.h>
 #include <sel4runtime/auxv.h>
 
 #include "alloc.h"
 #include "cpio.h"
 #include "elf.h"
 #include "os2sel4_boot.h"
+#include "sel4arch.h"
 #include "tareas.h"
 
 #define SCRATCH_BITS 11
@@ -24,11 +24,6 @@
 
 /* Root task window to write into frames of other tasks. */
 #define VENTANA 0x0000008000000000ull
-
-/* Levels of a failed lookup when mapping (bits left to resolve). */
-#define NIVEL_PML4 39
-#define NIVEL_PDPT 30
-#define NIVEL_PD 21
 
 #define RIGHTS_CLIENTE seL4_CapRights_new(1, 0, 0, 1)   /* write and grant-reply: seL4_Call */
 #define RIGHTS_RO seL4_CapRights_new(0, 0, 1, 0)
@@ -111,16 +106,14 @@ static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uin
     int intentos;
 
     for (intentos = 0; intentos < 4; intentos++) {
-        seL4_Error err = seL4_X86_Page_Map(frame, vspace, vaddr, r, seL4_X86_Default_VMAttributes);
-        seL4_Word nivel, tipo;
+        seL4_Error err = sel4arch_page_map(frame, vspace, vaddr, r);
+        seL4_Word tipo;
         seL4_CPtr tabla = 0;
 
         if (err != seL4_FailedLookup)
             return err;
-        nivel = seL4_MappingFailedLookupLevel();
-        tipo = nivel == NIVEL_PML4 ? seL4_X86_PDPTObject
-             : nivel == NIVEL_PDPT ? seL4_X86_PageDirectoryObject
-                                   : seL4_X86_PageTableObject;
+        if ((err = sel4arch_table_for_lookup(&tipo)) != seL4_NoError)
+            return err;
         if (t != NULL) {
             err = obj(t, tipo, 0, &tabla);
         } else {
@@ -129,12 +122,7 @@ static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uin
         }
         if (err != seL4_NoError)
             return err;
-        if (tipo == seL4_X86_PDPTObject)
-            err = seL4_X86_PDPT_Map(tabla, vspace, vaddr, seL4_X86_Default_VMAttributes);
-        else if (tipo == seL4_X86_PageDirectoryObject)
-            err = seL4_X86_PageDirectory_Map(tabla, vspace, vaddr, seL4_X86_Default_VMAttributes);
-        else
-            err = seL4_X86_PageTable_Map(tabla, vspace, vaddr, seL4_X86_Default_VMAttributes);
+        err = sel4arch_table_map(tipo, tabla, vspace, vaddr);
         if (err != seL4_NoError) {
             soltar(tabla);
             return err;
@@ -154,13 +142,13 @@ static uint8_t *ventana_abrir(seL4_CPtr frame)
 
 static void ventana_cerrar(seL4_CPtr frame)
 {
-    seL4_X86_Page_Unmap(frame);
+    sel4arch_page_unmap(frame);
 }
 
 /* New (zeroed) frame of the task. */
 static seL4_Error frame_nuevo(struct tarea *t, seL4_CPtr *f)
 {
-    return obj(t, seL4_X86_4K, 0, f);
+    return obj(t, sel4arch_frame_type(), 0, f);
 }
 
 int tareas_init(void)
@@ -369,7 +357,7 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
 
     if (cpio_find(cpio_base, cpio_len, image, image_len, &e) != 1)
         return OS_NOT_FOUND;            /* no such entry in the CPIO */
-    if (elf_plan(e.data, e.size, OS2SEL4_ELF_BASE, OS2SEL4_ELF_END, &info) != ELF_OK)
+    if (elf_plan(e.data, e.size, sel4arch_elf_machine(), OS2SEL4_ELF_BASE, OS2SEL4_ELF_END, &info) != ELF_OK)
         return OS_INVALID_ARGUMENT;     /* invalid ELF */
     t->elf = e.data;
     t->elf_len = e.size;
@@ -388,9 +376,9 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
         return OS_NO_MEMORY;
     t->viva = 1;
     if ((err = obj(t, seL4_CapTableObject, t->cnode_bits, &t->cnode)) != seL4_NoError ||
-        (err = obj(t, seL4_X64_PML4Object, 0, &t->vspace)) != seL4_NoError ||
+        (err = obj(t, sel4arch_vspace_type(), 0, &t->vspace)) != seL4_NoError ||
         (err = obj(t, seL4_CapTableObject, SCRATCH_BITS, &t->scratch)) != seL4_NoError ||
-        (err = seL4_X86_ASIDPool_Assign(seL4_CapInitThreadASIDPool, t->vspace)) != seL4_NoError)
+        (err = sel4arch_vspace_assign(t->vspace)) != seL4_NoError)
         goto fallo;
 #ifdef CONFIG_VTX
     if (t->kind == GEN_KIND_OS2) {
@@ -605,11 +593,10 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
 
 enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
 {
-    seL4_UserContext regs;
+    struct sel4arch_context regs;
     seL4_CPtr tcb, ipc;
     uint64_t rsp;
     seL4_Error err;
-    unsigned i;
 
     if (tid >= GEN_MAX_THREADS || (tid > 1 && t->thread_entry == 0))
         return OS_INVALID_ARGUMENT;
@@ -654,16 +641,10 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
         }
     }
 #endif
-    if (err == seL4_NoError) {
-        uint8_t *p = (uint8_t *)&regs;
-
-        for (i = 0; i < sizeof regs; i++)
-            p[i] = 0;
-        regs.rip = tid <= 1 ? t->entry : t->thread_entry;
-        regs.rsp = rsp;
-        regs.rdi = tid;
-        err = seL4_TCB_WriteRegisters(tcb, 0, 0, sizeof regs / sizeof(seL4_Word), &regs);
-    }
+    if (err == seL4_NoError)
+        err = sel4arch_thread_regs(&regs, tid <= 1 ? t->entry : t->thread_entry, rsp, tid);
+    if (err == seL4_NoError)
+        err = sel4arch_thread_write(tcb, &regs);
     if (err == seL4_NoError)
         err = guardar(t, ipc);
     else

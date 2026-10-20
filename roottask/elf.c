@@ -43,7 +43,6 @@
 #define ELFCLASS64 2
 #define ELFDATA2LSB 1
 #define ET_EXEC 2
-#define EM_X86_64 62
 #define PT_LOAD 1
 #define SHT_SYMTAB 2
 
@@ -77,7 +76,7 @@ uint64_t elf_seg_pages(const struct elf_seg *s)
     return (pagina_abajo(fin + ELF_PAGE - 1) - pagina_abajo(s->vaddr)) / ELF_PAGE;
 }
 
-enum elf_error elf_plan(const uint8_t *img, size_t len, uint64_t region_lo, uint64_t region_hi,
+enum elf_error elf_plan(const uint8_t *img, size_t len, uint16_t machine, uint64_t region_lo, uint64_t region_hi,
                         struct elf_info *info)
 {
     uint64_t phoff;
@@ -92,7 +91,7 @@ enum elf_error elf_plan(const uint8_t *img, size_t len, uint64_t region_lo, uint
         return ELF_ERR_CLASS;
     if (U16(img + EH_TYPE) != ET_EXEC)
         return ELF_ERR_TYPE;
-    if (U16(img + EH_MACHINE) != EM_X86_64)
+    if (U16(img + EH_MACHINE) != machine)
         return ELF_ERR_MACHINE;
 
     phoff = U64(img + EH_PHOFF);

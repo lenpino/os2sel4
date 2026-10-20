@@ -18,6 +18,10 @@ int prueba_checks;
 #define REGION_LO 0x400000u
 #define REGION_HI 0x70000000u
 
+/* e_machine values (System V ABI): the one the x86_64 root task passes and another one. */
+#define EM_X86_64 62
+#define EM_AARCH64 183
+
 static const char *elf_real;
 
 /* --- CPIO ------------------------------------------------------------------ */
@@ -133,7 +137,7 @@ static void elf_armar(void)
     img[0] = 0x7F, img[1] = 'E', img[2] = 'L', img[3] = 'F';
     img[4] = 2, img[5] = 1, img[6] = 1;
     poner(img + 16, 2, 2);         /* ET_EXEC */
-    poner(img + 18, 62, 2);        /* EM_X86_64 */
+    poner(img + 18, EM_X86_64, 2);
     poner(img + 20, 1, 4);
     poner(img + 24, 0x401010, 8);  /* entry */
     poner(img + 32, 64, 8);        /* phoff */
@@ -148,7 +152,7 @@ static void elf_armar(void)
 
 static enum elf_error planear(struct elf_info *info)
 {
-    return elf_plan(img, sizeof img, REGION_LO, REGION_HI, info);
+    return elf_plan(img, sizeof img, EM_X86_64, REGION_LO, REGION_HI, info);
 }
 
 static void elf_valido(void)
@@ -199,7 +203,7 @@ static void elf_invalidos(void)
     struct elf_info info;
 
     elf_armar();
-    CHECK_EQ(elf_plan(img, 40, REGION_LO, REGION_HI, &info), ELF_ERR_SHORT);
+    CHECK_EQ(elf_plan(img, 40, EM_X86_64, REGION_LO, REGION_HI, &info), ELF_ERR_SHORT);
     elf_armar();
     img[1] = 'X';
     CHECK_EQ(planear(&info), ELF_ERR_MAGIC);
@@ -212,6 +216,13 @@ static void elf_invalidos(void)
     elf_armar();
     poner(img + 18, 3, 2);  /* EM_386 */
     CHECK_EQ(planear(&info), ELF_ERR_MACHINE);
+    /* Another machine (Spec SP, R2): rejected unless the caller asks for it. */
+    elf_armar();
+    poner(img + 18, EM_AARCH64, 2);
+    CHECK_EQ(planear(&info), ELF_ERR_MACHINE);
+    CHECK_EQ(elf_plan(img, sizeof img, EM_AARCH64, REGION_LO, REGION_HI, &info), ELF_OK);
+    elf_armar();
+    CHECK_EQ(elf_plan(img, sizeof img, EM_AARCH64, REGION_LO, REGION_HI, &info), ELF_ERR_MACHINE);
     elf_armar();
     poner(img + 54, 32, 2);  /* phentsize */
     CHECK_EQ(planear(&info), ELF_ERR_PHDR);
@@ -270,7 +281,7 @@ static void elf_enlazado(void)
     CHECK(real != NULL);
     if (!real)
         return;
-    CHECK_EQ(elf_plan(real, n, REGION_LO, REGION_HI, &info), ELF_OK);
+    CHECK_EQ(elf_plan(real, n, EM_X86_64, REGION_LO, REGION_HI, &info), ELF_OK);
     CHECK(info.nseg >= 2);
     for (i = 0; i < info.nseg; i++)
         CHECK(info.seg[i].vaddr >= REGION_LO);
@@ -279,7 +290,7 @@ static void elf_enlazado(void)
     CHECK_EQ(elf_symbol(real, n, "os2sel4_thread_entr", &valor), 0);
     CHECK_EQ(elf_symbol(real, n, "no_existe", &valor), 0);
     /* With a region that does not contain it, it is rejected. */
-    CHECK_EQ(elf_plan(real, n, 0x10000000u, REGION_HI, &info), ELF_ERR_REGION);
+    CHECK_EQ(elf_plan(real, n, EM_X86_64, 0x10000000u, REGION_HI, &info), ELF_ERR_REGION);
     free(real);
 }
 
