@@ -1,0 +1,21 @@
+# Life cycle protocol (Spec S9; D-198). The participants (implements =
+# ["proclife"] and exit_order in servers.toml) are below proc in the call
+# graph; proc calls them in ascending exit_order between task.quiesce and
+# task.destroy. Only proc may call it (callers, precision of D-201).
+
+[service]
+name = "proclife"
+id = 13
+protocol = true
+callers = ["proc"]
+
+# Frees what the participant holds for proc. Idempotent: an unknown process
+# answers OK.
+[[op]]
+name = "exit"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED", "INTERNAL"]
+in = [
+  { name = "proc", type = "procid" },
+]

@@ -102,8 +102,8 @@ static void tabla_de_arranque(void)
 
     CHECK_EQ(GEN_ROOT_ID, GEN_SERVER_ROOT);
     CHECK_EQ(GEN_ROOT_CLIENTS, GEN_CLIENT(GEN_KIND_SERVER));
-    /* Amendment S8: memory, objects, console, personality (D-124, D-125). */
-    CHECK_EQ(GEN_BOOT_NSERVERS, 4);
+    /* Amendment S8 and Spec S9: memory, objects, proc, console, personality (D-124, D-125, D-197). */
+    CHECK_EQ(GEN_BOOT_NSERVERS, 5);
     CHECK(strcmp(s[0].name, "memory") == 0);
     CHECK_EQ(s[0].id, GEN_SERVER_MEMORY);
     CHECK_EQ(s[0].boot_order, 1);
@@ -113,17 +113,27 @@ static void tabla_de_arranque(void)
     CHECK_EQ(s[1].id, GEN_SERVER_OBJECTS);
     CHECK_EQ(s[1].boot_order, 2);
     CHECK_EQ(s[1].clients, todos);
-    CHECK(strcmp(s[2].name, "console") == 0);
+    CHECK(strcmp(s[2].name, "proc") == 0);
+    CHECK_EQ(s[2].id, GEN_SERVER_PROC);
     CHECK_EQ(s[2].boot_order, 3);
-    CHECK_EQ(s[2].has_ioports, 1);
-    CHECK_EQ(s[2].ioport_first, 0x3F8);
-    CHECK_EQ(s[2].ioport_last, 0x3FF);
-    CHECK_EQ(s[2].clients, todos);   /* io for OS/2 threads (S8 decision 42) */
-    CHECK(strcmp(s[3].name, "os2") == 0);
+    CHECK_EQ(s[2].clients, GEN_CLIENT(GEN_KIND_NATIVE) | GEN_CLIENT(GEN_KIND_SERVER));
+    CHECK(strcmp(s[3].name, "console") == 0);
     CHECK_EQ(s[3].boot_order, 4);
-    CHECK_EQ(s[3].priority, 190);
-    CHECK_EQ(s[3].personality, 1);
-    CHECK_EQ(s[3].bootfs, 1);
+    CHECK_EQ(s[3].has_ioports, 1);
+    CHECK_EQ(s[3].ioport_first, 0x3F8);
+    CHECK_EQ(s[3].ioport_last, 0x3FF);
+    CHECK_EQ(s[3].clients, todos);   /* io for OS/2 threads (S8 decision 42) */
+    CHECK(strcmp(s[4].name, "os2") == 0);
+    CHECK_EQ(s[4].boot_order, 5);
+    CHECK_EQ(s[4].priority, 190);
+    CHECK_EQ(s[4].personality, 1);
+    CHECK_EQ(s[4].bootfs, 1);
+    /* Spec S9 (D-199, D-200). */
+    CHECK_EQ(GEN_MAX_PROCS, 63);
+    CHECK_EQ(GEN_OS2_MAX_PROCS, 16);
+    CHECK_EQ(GEN_DEFERRED_SLOTS_PROC, 63);
+    CHECK_EQ(GEN_SLOT_DEFERRED(GEN_DEFERRED_SLOTS_PROC - 1), 3134);
+    CHECK_EQ(GEN_IMPLEMENTS_PROCLIFE, (1u << GEN_SERVER_MEMORY) | (1u << GEN_SERVER_OBJECTS));
     CHECK_EQ(GEN_MAX_HANDLES, 256);
     CHECK_EQ(GEN_IMPLEMENTS_IO, 1u << GEN_SERVER_CONSOLE);
     CHECK_EQ(GEN_IMPLEMENTS_OBJREF, 1u << GEN_SERVER_CONSOLE);

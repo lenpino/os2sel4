@@ -24,6 +24,15 @@ Rules:
       the whole «S3 pool <n> caps <bytes> bytes (...)»   -> S3 pool (tamaño)
       addresses of the kernel warnings, «T0x<hex>» and
       «@<hex>]»                                          -> <dir>
+  - S9 masks (Spec S9, «Regresión con la línea base»): the process server
+    joins the boot of every image, so in COM2
+      the line «S3 servidor proc listo» is dropped;
+      in the «os2: estadisticas» lines, the free bytes of the root task
+      Untyped («tareas=<bytes>,<n>») become the difference from the first
+      «os2: estadisticas» line of the same file («tareas=Δ<diff>,<n>»; the
+      number of tasks is kept). proc takes its own Untyped at boot, a fixed
+      cost that this cancels, while any change of the consumption per case
+      is still detected.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -33,11 +42,32 @@ import re
 import sys
 from pathlib import Path
 
+# S9: lines dropped from COM2 (the new server of the boot).
+DROPPED = (re.compile(r"^S3 servidor proc listo$"),)
+
+# S9: free bytes of the root task in «os2: estadisticas», relative to the first one.
+ESTADISTICAS = re.compile(r"^(os2: estadisticas .*tareas=)(\d+)(,.*)$")
+
 MASKS = (
     (re.compile(r"untypeds=\d+"), "untypeds=N"),
     (re.compile(r"^S3 pool .*"), "S3 pool (tamaño)"),
     (re.compile(r"T0x[0-9a-f]+|@[0-9a-f]+\]"), "<dir>"),
 )
+
+
+def relativas(out):
+    """«tareas=<bytes>» of «os2: estadisticas» as a difference from the first one (S9 mask)."""
+    base = None
+    res = []
+    for line in out:
+        m = ESTADISTICAS.match(line)
+        if m:
+            v = int(m.group(2))
+            if base is None:
+                base = v
+            line = f"{m.group(1)}Δ{v - base}{m.group(3)}"
+        res.append(line)
+    return res
 
 
 def lines(path, com2):
@@ -48,6 +78,8 @@ def lines(path, com2):
         out = out[start:]
         for pattern, repl in MASKS:
             out = [pattern.sub(repl, line) for line in out]
+        out = [line for line in out if not any(p.match(line) for p in DROPPED)]
+        out = relativas(out)
     return out
 
 

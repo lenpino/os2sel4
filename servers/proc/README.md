@@ -9,8 +9,11 @@ nativo, sin ser dueño de sus recursos (Spec S9; D-112, D-197 a D-201).
 | --- | --- |
 | `procesos.c/.h` | Máquina de estados (R3): tabla por índice de PID, dueño, padre, estados `RUNNING`, `CLEANUP_PENDING` y `EXITED`, terminación (`task.quiesce`, `proclife.exit` en `exit_order` y `task.destroy`), reintento de los pasos pendientes, `wait` inmediato o diferido, padre que termina, avisos al dueño y `cancel`. C autónomo: los servicios llegan en `struct procs_ops`. Probado en el host (`test/proc/`, con ASan, UBSan y autonomía). |
 
-El servidor (`proc.c`, que enlaza la máquina con el código generado) llega en
-R4a.
+| `proc.c` | Servidor (R4a): enlaza la máquina con el código generado (servicio `proc`, clientes de `task` y `proclife`, banco de respuestas diferidas de `lib/srvloop` con `GEN_DEFERRED_SLOTS_PROC`). Registra en COM2 «proc: fin pid=… motivo=… codigo=…» para los resultados sin padre. |
+
+Desde R4a, `proc` arranca en todas las imágenes (id 6, orden 3), pero nadie
+lo usa todavía: `task.create` recibe el dueño, `proc` lanza los
+`boot_task` y las personalidades de prueba pasan a `proc` en R4b.
 
 ## Reglas
 

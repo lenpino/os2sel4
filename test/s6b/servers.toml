@@ -22,6 +22,8 @@ clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # Untyped pool (D-54)
 cnode_bits = 18              # slots for frames and tables (D-83)
 untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
+implements = ["proclife"]    # vmctl.space_destroy on exit (Spec S9, D-198)
+exit_order = 2
 
 # Per-process handle tables (D-124). OS/2 threads use them through the monitor
 # (query and close), native processes directly and the personality to install.
@@ -32,6 +34,20 @@ elf = "objects"
 boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]
+calls = ["console"]          # objref
+implements = ["proclife"]    # objref.drop_all and the table on exit (Spec S9, D-198)
+exit_order = 1
+
+# Process server (Spec S9; D-197): life cycle of every process.
+[[server]]
+name = "proc"
+id = 6
+elf = "proc"
+boot_order = 3
+priority = 200
+clients = ["native", "server"]
+calls = ["root", "objects", "memory"]
+deferred_slots = 63              # wait of every process (D-200)
 
 # Owner of the console object (D-125): OS/2 threads reach it through io. clients
 # grants the endpoint per server, so it includes os2; console.write, query and
@@ -41,7 +57,7 @@ clients = ["os2", "native", "server"]
 name = "console"
 id = 3
 elf = "console"
-boot_order = 3
+boot_order = 4
 priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
@@ -51,7 +67,7 @@ implements = ["io", "objref"]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 4
+boot_order = 5
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
@@ -60,3 +76,4 @@ bootfs = true                # receives the CPIO read-only (D-53)
 startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE", "DLLENT.EXE", "DLLENTP.EXE",
            "ALLOCORD.EXE", "EXEPACK.EXE", "WNULO.EXE", "WCERO.EXE", "EXEPK1.EXE", "EXEPK2.EXE",
            "EXEPAKG.EXE", "EXEPKG1.EXE", "EXEPKG2.EXE"]
+calls = ["root", "proc", "objects", "memory", "console"]

@@ -18,6 +18,7 @@
 #include "arch.h"
 #include "gen_cspace.h"
 #include "gen_task_client.h"
+#include "gen_proclife_demux.h"
 #include "gen_vm_demux.h"
 #include "gen_vmctl_demux.h"
 #include "mapeo.h"
@@ -254,16 +255,31 @@ enum os_status vmctl_space_create(const struct gen_caller *caller, os_procid_t p
     return OS_OK;
 }
 
-enum os_status vmctl_space_destroy(const struct gen_caller *caller, os_procid_t proc)
+/* Unmaps everything and deletes the space of proc (D-84). NOT_FOUND: no space. */
+static enum os_status salida(os_procid_t proc)
 {
     struct espacio *e;
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
     destruir(e);
     n_espacios--;
+    return OS_OK;
+}
+
+/* Personality only, until the OS/2 server terminates through proc (Spec S9, R6). */
+enum os_status vmctl_space_destroy(const struct gen_caller *caller, os_procid_t proc)
+{
+    if (!es_personalidad(caller))
+        return OS_ACCESS_DENIED;
+    return salida(proc);
+}
+
+/* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer); idempotent. */
+enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    (void)caller;
+    salida(proc);
     return OS_OK;
 }
 
@@ -368,6 +384,7 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 static const struct srv_service servicios[] = {
     { 4, gen_vm_demux },
     { 7, gen_vmctl_demux },
+    { 13, gen_proclife_demux },
 };
 
 int main(void)

@@ -1,0 +1,97 @@
+# Process service (Spec S9; D-112, D-197 to D-201). proc coordinates the life
+# cycle of every process (OS/2 or native) without owning its resources. The
+# owner of a process is the server that called create, or proc if the caller
+# is a native process (precision of D-197). Reasons: EXIT 0, FAULT 1,
+# KILLED 2, START_FAILED 3. States of query: 1 RUNNING, 2 CLEANUP_PENDING,
+# 3 EXITED (with reason and code, waiting for the parent).
+
+[service]
+name = "proc"
+id = 12
+server = "proc"
+
+# Servers with personality (OS/2 processes, kind 1) and native processes
+# (native children, kind 2). parent = 0: no parent. Wraps task.create with the
+# owner; it also returns the statuses of task.create.
+[[op]]
+name = "create"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_SUPPORTED", "NOT_FOUND", "NO_MEMORY", "QUOTA_EXCEEDED", "INTERNAL"]
+in = [
+  { name = "kind",   type = "u32" },
+  { name = "image",  type = "bytes", max = 32 },
+  { name = "parent", type = "procid" },
+]
+out = [
+  { name = "proc", type = "procid" },
+]
+
+# Owner only. task.quiesce, proclife.exit in exit_order and task.destroy; it
+# replies when the sequence ends. BUSY: a step failed and the process stays
+# in CLEANUP_PENDING; proc retries it in the next terminate and in query.
+[[op]]
+name = "terminate"
+id = 2
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "BUSY"]
+in = [
+  { name = "proc",   type = "procid" },
+  { name = "reason", type = "u32" },
+  { name = "code",   type = "u32" },
+]
+
+# Native process, on itself (reason EXIT); no reply.
+[[op]]
+name = "exit"
+id = 3
+reply = false
+errors = []
+in = [
+  { name = "code", type = "u32" },
+]
+
+# Parent only. A child already EXITED answers at once and frees its entry; a
+# live one defers the reply (D-200). INTERRUPTED: cancel of the waiting
+# thread; QUOTA_EXCEEDED: bank of deferred replies full.
+[[op]]
+name = "wait"
+id = 4
+reply = true
+deferred = true
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INTERRUPTED", "QUOTA_EXCEEDED"]
+in = [
+  { name = "child", type = "procid" },
+]
+out = [
+  { name = "reason", type = "u32" },
+  { name = "code",   type = "u32" },
+]
+
+# Owner or parent. Retries the pending cleanup steps first (D-198).
+[[op]]
+name = "query"
+id = 5
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+]
+out = [
+  { name = "state",  type = "u32" },
+  { name = "parent", type = "procid" },
+  { name = "reason", type = "u32" },
+  { name = "code",   type = "u32" },
+]
+
+# Servers only. The deferred wait of thread tid of proc, if any, answers
+# INTERRUPTED.
+[[op]]
+name = "cancel"
+id = 6
+reply = true
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]

@@ -12,5 +12,5 @@ target_link_libraries(s5test os2sel4_os2mem)
 os2sel4_task(s5probe s5probe.c)
 target_include_directories(s5probe PRIVATE ${CMAKE_SOURCE_DIR}/lib/os2mem)
 
-os2sel4_cpio(memory objects console s5test s5probe)
+os2sel4_cpio(memory objects proc console s5test s5probe)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

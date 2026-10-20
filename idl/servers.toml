@@ -1,7 +1,8 @@
 # System servers (Spec S2, amendment S3, E1; D-53 to D-57; amendment S5,
-# D-82 and D-83; amendment S8, D-124 and D-125). Single source: stubgen generates
-# the server enum, the CSpace layout and the root task boot table. Boot order:
-# memory, objects, console, personality.
+# D-82 and D-83; amendment S8, D-124 and D-125; Spec S9, D-197 to D-201).
+# Single source: stubgen generates the server enum, the CSpace layout, the
+# root task boot table and the table of proc. Boot order: memory, objects,
+# proc, console, personality. calls is the call graph (no cycles, D-201).
 
 [root]
 id = 4                       # fixed; server of the IDL "root"
@@ -13,6 +14,8 @@ max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thre
 task_untyped_bits = 22       # own Untyped of each task (D-54)
 load_window_bits = 28        # load window of the personality, 256 MB (D-82)
 max_handles = 256            # handle indices per process: 0 .. 255 (D-124)
+max_procs = 63               # processes of proc, at most max_tasks - 1 (D-199)
+os2_max_procs = 16           # processes of the personality (D-199)
 
 [[server]]
 name = "memory"
@@ -24,6 +27,8 @@ clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # Untyped pool (D-54)
 cnode_bits = 18              # slots for frames and tables (D-83)
 untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
+implements = ["proclife"]    # vmctl.space_destroy on exit (D-198)
+exit_order = 2
 
 # Per-process handle tables (D-124). OS/2 threads use them through the monitor
 # (query and close), native processes directly and the personality to install.
@@ -34,6 +39,22 @@ elf = "objects"
 boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]
+calls = ["console"]          # objref
+implements = ["proclife"]    # objref.drop_all and the table on exit (D-198)
+exit_order = 1
+
+# Process server (Spec S9; D-197): create, terminate, wait and the rest of the
+# life cycle of every process; launches the boot_task entries. It defers wait
+# with a bank of max_procs slots (D-200).
+[[server]]
+name = "proc"
+id = 6
+elf = "proc"
+boot_order = 3
+priority = 200
+clients = ["native", "server"]
+calls = ["root", "objects", "memory"]
+deferred_slots = 63
 
 # Owner of the console object (D-125): OS/2 threads reach it through io. clients
 # grants the endpoint per server, so it includes os2; console.write, query and
@@ -43,7 +64,7 @@ clients = ["os2", "native", "server"]
 name = "console"
 id = 3
 elf = "console"
-boot_order = 3
+boot_order = 4
 priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
@@ -53,8 +74,9 @@ implements = ["io", "objref"]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 4
+boot_order = 5
 priority = 190
 clients = ["os2", "native", "server"]
+calls = ["root", "proc", "objects", "memory", "console"]
 personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)

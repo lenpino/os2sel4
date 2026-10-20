@@ -14,6 +14,7 @@
 
 #include "gen_cspace.h"
 #include "gen_objects_demux.h"
+#include "gen_proclife_demux.h"
 #include "gen_objref_client.h"
 #include "gen_task_client.h"
 #include "os2sel4_boot.h"
@@ -122,14 +123,13 @@ enum os_status objects_close(const struct gen_caller *caller, os_handle_t h)
     return OS_OK;
 }
 
-enum os_status objects_proc_exit(const struct gen_caller *caller, os_procid_t proc)
+/* objref.drop_all on every owner of proc, then deletes its table. NOT_FOUND: no table. */
+static enum os_status salida(os_procid_t proc)
 {
     struct tabla_proc *tp;
     uint32_t owners[32], n, i;
     enum os_status st = OS_OK;
 
-    if (!es_personalidad(caller))
-        return OS_ACCESS_DENIED;
     if ((tp = tabla_de(&tabla, proc)) == 0)
         return OS_NOT_FOUND;
     n = tabla_duenos(tp, GEN_MAX_HANDLES, owners, sizeof owners / sizeof owners[0]);
@@ -143,6 +143,23 @@ enum os_status objects_proc_exit(const struct gen_caller *caller, os_procid_t pr
     }
     tabla_borrar(&tabla, tp);
     return st;
+}
+
+/* Personality only, until the OS/2 server terminates through proc (Spec S9, R6). */
+enum os_status objects_proc_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    if (!es_personalidad(caller))
+        return OS_ACCESS_DENIED;
+    return salida(proc);
+}
+
+/* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer); idempotent. */
+enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    enum os_status st = salida(proc);
+
+    (void)caller;
+    return st == OS_NOT_FOUND ? OS_OK : st;
 }
 
 enum os_status objects_stats(const struct gen_caller *caller, uint32_t *used, uint32_t *n)
@@ -164,6 +181,7 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 
 static const struct srv_service servicios[] = {
     { 8, gen_objects_demux },
+    { 13, gen_proclife_demux },
 };
 
 int main(void)

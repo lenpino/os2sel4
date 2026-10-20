@@ -6,5 +6,5 @@ target_link_libraries(s8test os2sel4_objclient)
 os2sel4_task(s8native s8native.c)
 target_link_libraries(s8native os2sel4_objclient)
 
-os2sel4_cpio(memory objects console s8test s8native)
+os2sel4_cpio(memory objects proc console s8test s8native)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

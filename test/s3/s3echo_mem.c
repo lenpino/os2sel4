@@ -7,6 +7,7 @@
 
 #include "gen_cspace.h"
 #include "gen_echo_mem_demux.h"
+#include "gen_proclife_demux.h"
 #include "gen_task_client.h"
 #include "os2sel4_boot.h"
 #include "srvloop.h"
@@ -52,8 +53,19 @@ enum os_status echo_mem_task_caps(const struct gen_caller *caller, uint32_t pid,
     return OS_OK;
 }
 
+/* proclife.exit (Spec S9): answers OK and logs the PID it received. */
+enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    (void)caller;
+    os2sel4_puts("S3 eco memoria: proclife.exit pid=");
+    os2sel4_put_dec(os_procid_index(proc));
+    os2sel4_puts("\n");
+    return OS_OK;
+}
+
 static const struct srv_service servicios[] = {
     { 250, gen_echo_mem_demux },
+    { 13, gen_proclife_demux },
 };
 
 int main(void)

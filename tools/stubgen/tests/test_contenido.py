@@ -57,6 +57,8 @@ class Contenido(unittest.TestCase):
             "io": (9, "core", None, True),
             "objref": (10, "core", None, True),
             "os2mem": (11, "os2", "os2", False),
+            "proc": (12, "core", "proc", False),       # Spec S9 (D-197)
+            "proclife": (13, "core", None, True),      # Spec S9 (D-198)
         })
         self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
         for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
@@ -254,19 +256,26 @@ class Contenido(unittest.TestCase):
         self.assertEqual((srv.root.id, srv.root.clientes), (4, ["server"]))
         self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits, srv.max_handles), (64, 16, 22, 256))
         self.assertEqual([(s.nombre, s.id, s.boot_order) for s in srv.servidores],
-                         [("memory", 2, 1), ("objects", 5, 2), ("console", 3, 3), ("os2", 1, 4)])
+                         [("memory", 2, 1), ("objects", 5, 2), ("proc", 6, 3), ("console", 3, 4), ("os2", 1, 5)])
+        # Spec S9 (D-198 to D-201): call graph, participants, bank and limits.
+        self.assertEqual({s.nombre: s.calls for s in srv.servidores if s.calls},
+                         {"objects": ["console"], "proc": ["root", "objects", "memory"],
+                          "os2": ["root", "proc", "objects", "memory", "console"]})
+        self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order}, {"objects": 1, "memory": 2})
+        self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots}, {"proc": 63})
+        self.assertEqual((srv.max_procs, srv.os2_max_procs), (63, 16))
         self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
         self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports}, {"console": [(0x3F8, 0x3FF)]})
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
-                         {"console": ["io", "objref"]})
+                         {"memory": ["proclife"], "objects": ["proclife"], "console": ["io", "objref"]})
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
-            {"memory": (18, 24), "objects": (12, 22), "console": (12, 22), "os2": (12, 22)},
+            {"memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)
         # Production startup list is empty; the test images set their own (S6b).
