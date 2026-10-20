@@ -5,7 +5,8 @@
 # reservations), and since S4, lib/guestmem and the monitor. Since S8 (R1),
 # the C tests of the generated code use the example IDL of test/host/ejemplo/
 # besides idl/ and api/. Since S6b (R0), the static portability rule, and
-# (R3) the OS/2 process loading of lib/os2exec/.
+# (R3) the OS/2 process loading of lib/os2exec/. Since SP (R1), the Python
+# tests of the rule (test/host/test_portability.py).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -23,7 +24,7 @@ echo "== stubgen y DOSCALLS.DLL de prueba"
 echo "== pruebas de Python (tools/stubgen/tests)"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tools/stubgen/tests"
 
-echo "== pruebas de Python (test/host): recorte de COM1 de S7"
+echo "== pruebas de Python (test/host): recorte de COM1 de S7, comparación de S0 y regla de portabilidad"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/test/host" -p 'test_*.py'
 
 echo "== pruebas en C (test/host): IDL de ejemplo y código generado de idl/ y api/"

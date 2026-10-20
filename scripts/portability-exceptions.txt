@@ -1,21 +1,24 @@
-# Exceptions to the static portability rule (Spec S6b, R0; D-143 to D-146).
-# One path per line, relative to the repository root. They leave the list
-# when the spec that splits the code into arch/ moves them (D-146). No new
-# file of S6b may appear here.
-roottask/tareas.c
-roottask/main.c
-roottask/elf.c
-roottask/vtx_probe.c
-lib/uart/uart.c
-lib/uart/uart.h
-servers/memory/objetos.c
-servers/memory/objetos.h
-servers/memory/mapeo.c
-servers/memory/mapeo.h
-servers/memory/memory.c
-# Found by the first run (S6b, R0, implementation decision 1): they use the
-# EPT layout of the task or of the CSpace.
-roottask/tareas.h
-test/host/test_cspace.c
-test/s3/s3echo_mem.c
-test/s3/s3echo_os2.c
+# Exceptions to the static portability rule (Spec S6b, R0; Spec SP, R1;
+# D-143 to D-146, D-183, D-184). One file per line, relative to the
+# repository root, followed by the decision that allows it:
+#   path  # D-nnn
+# A line without a decision or an exception without findings is an error.
+# Spec SP empties this list; a new entry requires a decision (D-184).
+roottask/tareas.c  # D-146
+roottask/main.c  # D-146
+roottask/vtx_probe.c  # D-146
+lib/uart/uart.c  # D-146
+lib/uart/uart.h  # D-146
+servers/memory/objetos.c  # D-146
+servers/memory/objetos.h  # D-146
+servers/memory/mapeo.c  # D-146
+servers/memory/mapeo.h  # D-146
+servers/memory/memory.c  # D-146
+roottask/tareas.h  # D-146 (S6b, R0, implementation decision 1)
+test/host/test_cspace.c  # D-146 (S6b, R0, implementation decision 1)
+test/s3/s3echo_mem.c  # D-146 (S6b, R0, implementation decision 1)
+test/s3/s3echo_os2.c  # D-146 (S6b, R0, implementation decision 1)
+lib/boot/boot.c  # D-183 (SP, R1)
+roottask/servicio.c  # D-183 (SP, R1)
+test/s3/s3test.c  # D-183 (SP, R1)
+test/s5/s5test.c  # D-183 (SP, R1)
