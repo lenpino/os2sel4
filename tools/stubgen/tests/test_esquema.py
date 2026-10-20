@@ -1127,7 +1127,7 @@ class Generacion(unittest.TestCase):
                                                               'startup_env = ["X=1"]\n'))
         self.assertIn("#define GEN_STARTUP_N 2u", g["roottask/gen_boot_table.h"])
         self.assertIn("#define GEN_STARTUP_ENV_N 1u", g["roottask/gen_boot_table.h"])
-        self.assertIn("#define GEN_STARTUP_MAX 16u", g["roottask/gen_boot_table.h"])
+        self.assertIn("#define GEN_STARTUP_MAX 32u", g["roottask/gen_boot_table.h"])
         c = g["roottask/gen_boot_table.c"]
         self.assertIn('const char *const gen_startup[GEN_STARTUP_N + 1] = {\n    "HELLO.EXE",\n    "A\\\\B\\"C",\n    0,\n};', c)
         self.assertIn('const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1] = {\n    "X=1",\n    0,\n};', c)
