@@ -1,7 +1,7 @@
 # Registro de decisiones
 
 Fuente de verdad del diseño. Una decisión cerrada solo cambia mediante otra
-decisión que la modifique explícitamente. Actualizado: 20 de octubre de 2026 (D-46 a D-202 y enmienda de D-09).
+decisión que la modifique explícitamente. Actualizado: 20 de octubre de 2026 (D-46 a D-203 y enmienda de D-09).
 
 ## Capítulo 0 y 1: base de ejecución
 
@@ -334,7 +334,19 @@ dueños (D-201).
 | D-199 | Límites desde una sola fuente (`[limits]` de `servers.toml`, generados): `max_procs` de `proc` (como máximo `max_tasks` − 1) y `os2_max_procs` = 16 para la personalidad, con tablas estáticas (reemplaza `OS2EXEC_MAX_PROCS` = 4). `QSV` 29 informa `os2_max_procs` (D-179). | Cerrada |
 | D-200 | Respuesta diferida en `srvloop`: una operación marcada `deferred = true` en la IDL puede guardar al llamador con `seL4_CNode_SaveCaller` (*seL4 Reference Manual* 16.0.0, §3.1.2 y §4.2.4) en una ranura de un banco fijo por servidor (`deferred_slots` en `servers.toml`) y responder después con una ficha que lleva generación. Responder a un hilo ya suspendido no tiene efecto (el kernel borra su cap de respuesta). Banco lleno → `QUOTA_EXCEEDED`. | Cerrada |
 | D-201 | El servidor OS/2 es un bucle único de eventos para todos los procesos. Reglas: (1) grafo de llamadas sin ciclos, declarado en `servers.toml` (`calls`) y comprobado por `stubgen`; los avisos hacia arriba son solo notificaciones; (2) ningún manejador espera un evento externo: toda espera es una respuesta diferida. La carga de programas queda en el bucle y su latencia se mide en S9; varios hilos o varios núcleos requieren una decisión nueva con mediciones. La lista `startup` se ejecuta en serie por omisión. Precisión del 20 de octubre de 2026, al implementar S9: la autorización por llamador se declara en la IDL con `callers` (por servicio, redefinible por operación; nombres de servidores o `personality`), el demultiplexor generado responde `ACCESS_DENIED` a otro llamador y `stubgen` falla si un servidor listado no tiene al servidor del servicio en su `calls`; las operaciones sin `callers` siguen con `clients` (D-117). | Cerrada |
-| D-202 | Regla para `DosExecPgm` (hito 6): un fallo antes de que exista el hijo (EXE inexistente o inválido) devuelve el APIRET directamente; un fallo después (importaciones, inicialización) da APIRET 0 y `RESULTCODES` según la salida del hijo, como se observó (inicialización → `TC_EXIT` con 295; nombre importado ausente → `TC_HARDERROR`). Sonda `EXECERR` en S0 (grupo F) para EXE, DLL u ordinal inexistentes, LX inválido, `codeResult` con `TC_HARDERROR` y contenido de `pObjname`; cierra el pendiente de los APIRET 126 y 127. | Cerrada |
+| D-202 | Regla para `DosExecPgm` (hito 6): un fallo antes de que exista el hijo (EXE inexistente o inválido) devuelve el APIRET directamente; un fallo después (importaciones, inicialización) da APIRET 0 y `RESULTCODES` según la salida del hijo, como se observó (inicialización → `TC_EXIT` con 295; nombre importado ausente → `TC_HARDERROR`). Sonda `EXECERR` en S0 (grupo F) para EXE, DLL u ordinal inexistentes, LX inválido, `codeResult` con `TC_HARDERROR` y contenido de `pObjname`; cierra el pendiente de los APIRET 126 y 127. | Cerrada (modificada por D-203) |
+
+### Resultados de S0, grupo F (`EXECERR`)
+
+Aprobada el 20 de octubre de 2026 a partir de las salidas de ArcaOS 5.0.8
+(`docs/investigacion/s0/2026-10-20d/`, fila de `EXECERR` en `fuentes.md`).
+Relación con OS/2 PPC: no aplica (*A First Look*, §4.1.3.3, ubica
+`DosExecPgm` en el componente *Tasking* del OS/2 Server sin describir sus
+errores).
+
+| ID | Decisión | Estado |
+| --- | --- | --- |
+| D-203 | Modifica D-202. `DosExecPgm` valida el EXE y todo su árbol de módulos antes de crear el hijo, y resuelve ordinales y nombres después. Antes de crear el hijo, APIRET directo con el objeto en `pObjname`: EXE inexistente → 2 con el nombre tal como se invocó; archivo que no es LX → 193 con la ruta completa (en os2sel4, `C:\<NOMBRE>`, D-152); DLL inexistente → 2 con el nombre del módulo sin extensión. Después de crear el hijo, APIRET 0 y `RESULTCODES` según su salida: ordinal o nombre importado ausente → `TC_HARDERROR` con `codeResult` 14 (valor observado, sin significado atribuido); inicialización de DLL fallida → `TC_EXIT` con 295. `DosExecPgm` no devuelve 126 ni 127: se cierra el pendiente de la bitácora del 18 de octubre. Con un APIRET distinto de 0, os2sel4 no escribe `RESULTCODES` (desviación documentada: ArcaOS escribe valores sin fuente que varían por caso, `0xFFE0/0xFFFF` y `0/0x1518`; no se imita un comportamiento no confirmado), y la comparación dual excluye esos campos. La lista documentada de retornos (*Control Program Guide and Reference*, `cp1.inf`, «DosExecPgm Return Value») incluye 127 y 182, que ArcaOS no devuelve en estos casos, y omite 193, que sí devuelve; rige lo observado (D-178). Consecuencia para el hito 6: `os2_exec` separa la validación de módulos (antes de `proc.create`) de la resolución de símbolos (después). | Cerrada (observado: `EXECERR`, 20 de octubre de 2026) |
 
 ### Referencias de diseño y relación con OS/2 PPC
 
