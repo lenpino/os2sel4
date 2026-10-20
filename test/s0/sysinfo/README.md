@@ -14,5 +14,5 @@ con `0xEE` antes de cada llamada.
   los índices del nivel 4.5 (`QSV_MAX` = 31 en el `bsedos.h` del Toolkit
   4.5): `todo` con 1 a 31 juntos (y `w31`, la palabra siguiente), `q01` a
   `q31` por separado y `rango_1_32`. Los índices 27 y 28 (memoria alta libre)
-  también varían por naturaleza; antes de comparar esta variante habrá que
-  decidir su exclusión.
+  varían por naturaleza y se excluyen como los demás valores variables; 29 a
+  31 se comparan.

@@ -1,0 +1,10 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-10-20c
+recolectada=2026-10-20T14:20:55Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=DLLSCAN.TXT lineas=2
+salida=SYSINFO-Q31.TXT lineas=130
+salida=SYSINFO.TXT lineas=130
+ordinales=DOSCALL1-ORDINALES.txt
+nota=corrida en ArcaOS del 2026-10-20 (S0.CMD SYSINFO DLLSCAN; Spec S0, R7b). Resumen de DLLSCAN no versionado: coincide con el del 2026-10-19. Los fixtures de EXEPACK no cambiaron.
+nota=DLLSCAN errorlevel=2: es el máximo de rc_dll=0 (COPY de C:\OS2\DLL\*.DLL) y rc_os2=2 (COPY de C:\OS2\*.DLL, la segunda copia). Las 219 DLL de Y:\S0\DLLSCAN\ están completas: 203 LX con stub MZ, 10 LX sin stub y 6 NE; en todas, las páginas, los segmentos y las tablas que declaran caben en el archivo (revisión de metadatos, D-162).

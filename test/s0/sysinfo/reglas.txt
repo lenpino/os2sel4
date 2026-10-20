@@ -6,3 +6,7 @@ excluir todo.q1[4-9]
 excluir todo.q2[0145]
 excluir q1[4-9].valor
 excluir q2[0145].valor
+# Variant Q31 (Spec S0, R7b): 27 and 28 (free high memory) vary by nature;
+# 29 to 31 are compared.
+excluir todo.q2[78]
+excluir q2[78].valor

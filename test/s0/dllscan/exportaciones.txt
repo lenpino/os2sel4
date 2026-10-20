@@ -1,5 +1,8 @@
-# APIs of DOSCALLS.DLL whose ordinal the map needs (Spec S0, R7b; D-178).
-# scripts/s0-collect.sh lists only these from the exports of DOSCALLS.DLL.
+# APIs of DOSCALLS whose ordinal the map needs (Spec S0, R7b; D-178). Their
+# ordinals come from the import libraries of the Toolkit 4.5 (OS2386.LIB) or,
+# without them, from kLIBC and osFree; DOSCALL1.DLL of ArcaOS confirms that
+# each one exists as a 32-bit entry (s0-dllscan.py --ordinales). Usable with
+# s0-dllscan.py --exportaciones --solo on a DLL that names its exports.
 # The 10 DOSCALLS imports of hello.exe (D-47), already in api/doscalls.toml:
 DosQueryHType
 DosExit

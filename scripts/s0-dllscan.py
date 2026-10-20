@@ -4,6 +4,11 @@ metadata of a directory of DLLs (copies of \\OS2\\DLL\\*.DLL and \\OS2\\*.DLL
 that S0.CMD E leaves in $S0_SHARED/S0/DLLSCAN/; never versioned).
 
 Usage: s0-dllscan.py <dir>
+       s0-dllscan.py --ordinales <DLL>
+           Spec S0, R7b (D-178): the ordinals of one DLL (DOSCALL1.DLL of
+           ArcaOS) by entry type, as ranges, and the names that some of them
+           have. It confirms that an ordinal taken from the import libraries
+           of the Toolkit 4.5 exists and is a 32-bit entry (03h).
        s0-dllscan.py --exportaciones <DLL> [--solo <list>]
            Spec S0, R7b (D-178): the exports of one DLL (DOSCALLS.DLL of
            ArcaOS): ordinal, name, name table (resident or non-resident) and
@@ -109,6 +114,35 @@ def exportaciones(datos):
     return sorted((o, n, t, *tipo.get(o, (None, None))) for o, n, t in filas)
 
 
+def rangos(numeros):
+    """«a-b,c,d-e» of a sorted list of integers."""
+    partes = []
+    for n in numeros:
+        if partes and partes[-1][1] == n - 1:
+            partes[-1][1] = n
+        else:
+            partes.append([n, n])
+    return ",".join(f"{a}-{b}" if a != b else f"{a}" for a, b in partes)
+
+
+def listar_ordinales(ruta):
+    datos = Path(ruta).read_bytes()
+    _, _, _, bundles = leer(datos)
+    por_tipo = {}
+    o = 1
+    for base, _, _, cnt in bundles:
+        if base:
+            por_tipo.setdefault(base, []).extend(range(o, o + cnt))
+        o += cnt
+    print(f"# DLLSCAN (Spec S0, R7b): ordinales de {Path(ruta).name} por tipo de entrada, solo metadatos LX (D-162)")
+    print(f"ultimo_ordinal={o - 1}")
+    for base in sorted(por_tipo):
+        print(f"tipo={base:02X}h cantidad={len(por_tipo[base])} ordinales={rangos(por_tipo[base])}")
+    for ordinal, nombre, tabla, tipo, _ in exportaciones(datos):
+        t = f"{tipo:02X}h" if tipo is not None else "sin_entrada"
+        print(f"nombre ordinal={ordinal} tipo={t} tabla={tabla} nombre={nombre}")
+
+
 def clave(nombre):
     """Name for matching: upper case; DOS32XXX and DOSXXX are the same API."""
     n = nombre.upper()
@@ -175,6 +209,16 @@ def resumir(directorio):
 
 
 def main(argv):
+    if argv and argv[0] == "--ordinales":
+        if len(argv) != 2:
+            print("uso: s0-dllscan.py --ordinales <DLL>", file=sys.stderr)
+            return 2
+        try:
+            listar_ordinales(argv[1])
+        except (NoLX, OSError, struct.error, IndexError) as e:
+            print(f"s0-dllscan: {argv[1]}: {e}", file=sys.stderr)
+            return 2
+        return 0
     if argv and argv[0] == "--exportaciones":
         if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "--solo"):
             print("uso: s0-dllscan.py --exportaciones <DLL> [--solo <lista>]", file=sys.stderr)

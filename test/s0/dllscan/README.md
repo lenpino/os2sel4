@@ -18,12 +18,16 @@ copia `\OS2\DLL\*.DLL` y `\OS2\*.DLL` de la unidad de arranque a
   `ordinales_saltados_00h` y `modulos_con_ordinales_saltados_00h` cuentan los
   ordinales que saltan los *bundles* de tipo 00h y los módulos que los
   tienen.
-- **Exportaciones de `DOSCALLS.DLL`** (Spec S0, R7b; D-178):
-  `s0-dllscan.py --exportaciones <DLL> --solo exportaciones.txt` lista
-  ordinal, nombre, tabla de nombres (residente o no residente) y tipo de
-  entrada de las API de `exportaciones.txt` (las 10 de `hello.exe` y la
-  familia «L» del Toolkit 4.5), con una línea `falta` por cada una sin
-  exportación. `s0-collect.sh` lo deja en `DOSCALLS-EXPORTACIONES.txt` si
-  `Y:\S0\DLLSCAN\DOSCALLS.DLL` existe; se versiona solo ese listado. Los
-  ordinales se corroboran con kLIBC u osFree.
+- **Ordinales de `DOSCALL1.DLL`** (Spec S0, R7b; D-178): en ArcaOS no hay un
+  archivo `DOSCALLS.DLL`; el módulo que implementa lo que los programas
+  importan como `DOSCALLS` es `DOSCALL1.DLL`, y sus ordinales de 32 bits no
+  tienen nombre. `s0-dllscan.py --ordinales <DLL>` lista los ordinales por
+  tipo de entrada (rangos) y los nombres que existan; `s0-collect.sh` lo deja
+  en `DOSCALL1-ORDINALES.txt`. Sirve para confirmar que un ordinal tomado de
+  las bibliotecas de importación del Toolkit 4.5 (`OS2386.LIB`), o de kLIBC y
+  osFree, existe y es una entrada de 32 bits.
+- `s0-dllscan.py --exportaciones <DLL> --solo exportaciones.txt` lista
+  ordinal, nombre, tabla y tipo de las API de `exportaciones.txt` en una DLL
+  que nombre sus exportaciones, con una línea `falta` por cada una sin
+  exportación.
 - Prueba en el host: `test/host/test_s0_dllscan.py`.

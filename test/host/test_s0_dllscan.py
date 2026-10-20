@@ -95,6 +95,27 @@ class S0Dllscan(unittest.TestCase):
             "falta=DosFalta",
         ])
 
+    def test_ordinales(self):
+        """Ordinals by entry type, as ranges, and the names that exist."""
+        ent = (bytes([2, 3, 1, 0]) + (bytes([1]) + struct.pack("<I", 0)) * 2 + bytes([3, 0])
+               + bytes([2, 3, 1, 0]) + (bytes([1]) + struct.pack("<I", 4)) * 2
+               + bytes([1, 1, 1, 0, 1]) + struct.pack("<H", 8))
+        datos = bytearray(lx(0, 1, [0x2005], ent))
+        h = 0x40
+        struct.pack_into("<I", datos, h + 0x58, len(datos) - h)
+        datos += bytes([6]) + b"PRUEBA" + struct.pack("<H", 0) + bytes([5]) + b"DOSXX" + struct.pack("<H", 8) + b"\0"
+        with tempfile.TemporaryDirectory() as d:
+            dll = Path(d) / "PRUEBA.DLL"
+            dll.write_bytes(bytes(datos))
+            r = subprocess.run([sys.executable, str(DLLSCAN), "--ordinales", str(dll)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.splitlines()[1:], [
+            "ultimo_ordinal=8",
+            "tipo=01h cantidad=1 ordinales=8",
+            "tipo=03h cantidad=4 ordinales=1-2,6-7",
+            "nombre ordinal=8 tipo=01h tabla=residente nombre=DOSXX",
+        ])
+
     def test_uso(self):
         r = subprocess.run([sys.executable, str(DLLSCAN)], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
