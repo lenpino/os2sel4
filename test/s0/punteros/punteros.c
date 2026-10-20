@@ -11,6 +11,14 @@
  *   SNULO      DosQuerySysInfo(1, 1, NULL, 4)
  *   S1000      DosQuerySysInfo(1, 1, 0x1000, 4)
  *   SALTO      DosQuerySysInfo(1, 1, 0xFFFFF000, 4)
+ *   S20000000, S7FFFF000, SBFFFF000
+ *              DosQuerySysInfo(1, 1, <address>, 4): other high addresses,
+ *              to see whether info1 depends on the pointer
+ *   D1000      a doubleword written directly at 0x1000 by the probe: the
+ *              handler reports the faulting instruction itself, to compare
+ *              with the address reported for a fault inside an API
+ * Every case writes «ctx entorno=» with the address of the environment block
+ * ([ESP+12]), to place info1 relative to it.
  * f is a temporary file of a local disk (s0_temporal, as SEEK), so the
  * pointer is validated as for a real file. Only APIRET and pcbActual are
  * written; the file is deleted without being read, so no byte at an address
@@ -25,7 +33,8 @@
 #define ALTA ((void *)0xFFFFF000u)
 
 static const char *const casos[] = {
-    "WNULO0", "WNULO5", "W1000", "WALTO", "WPCBNULO", "SNULO", "S1000", "SALTO", 0
+    "WNULO0", "WNULO5", "W1000", "WALTO", "WPCBNULO", "SNULO", "S1000", "SALTO",
+    "S20000000", "S7FFFF000", "SBFFFF000", "D1000", 0
 };
 
 static void escribir(const char *caso, ULONG h, const void *p, ULONG cb, ULONG *pn)
@@ -51,6 +60,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     APIRET rc = 1;
 
     s0_ini("PUNTEROS");
+    s0_hex("ctx", "entorno", (ULONG)e->entorno);
     for (i = 0; casos[i] && !s0_es(arg, casos[i]); i++)
         ;
     if (casos[i] == 0) {
@@ -77,7 +87,14 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     case 4: escribir(casos[i], h, "x", 1, 0); break;
     case 5: sysinfo(casos[i], 0); break;
     case 6: sysinfo(casos[i], BAJA); break;
-    default: sysinfo(casos[i], ALTA); break;
+    case 7: sysinfo(casos[i], ALTA); break;
+    case 8: sysinfo(casos[i], (void *)0x20000000u); break;
+    case 9: sysinfo(casos[i], (void *)0x7FFFF000u); break;
+    case 10: sysinfo(casos[i], (void *)0xBFFFF000u); break;
+    default:
+        *(volatile ULONG *)BAJA = 0;
+        s0_dec(casos[i], "escribio", 1);
+        break;
     }
     DosUnsetExceptionHandler(&reg);
     if (rc == 0) {

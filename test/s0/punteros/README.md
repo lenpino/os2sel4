@@ -5,7 +5,12 @@ una excepción. Un proceso por caso (D-160), por argumento, bajo el manejador
 de `lib/xcpt.c` (decisión de implementación 9): `WNULO0`, `WNULO5`, `W1000`,
 `WALTO`, `WPCBNULO` (`DosWrite` con búfer nulo, en `0x1000`, en `0xFFFFF000`
 o con `pcbActual` nulo) y `SNULO`, `S1000`, `SALTO` (`DosQuerySysInfo` con
-búfer nulo, bajo y alto). `DosWrite` escribe en un archivo temporal de un
+búfer nulo, bajo y alto), `S20000000`, `S7FFFF000` y `SBFFFF000` (otras
+direcciones altas, para ver si `info1` depende del puntero) y `D1000` (la
+sonda escribe directamente en `0x1000`: el manejador informa la instrucción
+misma, para comparar con la dirección que informa una falla dentro de una
+API). Cada caso escribe además `ctx entorno=` con la dirección del bloque de
+entorno (`[ESP+12]`). `DosWrite` escribe en un archivo temporal de un
 disco local (`%TMP%` o `C:\`, como SEEK), para que el puntero se valide como
 en un archivo real; solo se registran el APIRET y `pcbActual`, y el archivo
 se borra sin leerlo, de modo que ningún byte del sistema llega a la salida
