@@ -1225,7 +1225,7 @@ def cspace(m):
 #define GEN_SLOT_SERVER(tid, id) ({reg["SERVER"][0]} + (tid) * 16 + (id))
 #define GEN_SLOT_NOTIFY(tid) ({reg["NOTIFY"][0]} + (tid))
 #define GEN_SLOT_VCPU(tid) ({reg["VCPU"][0]} + (tid))  /* solo tareas OS/2 (D-95) */
-#define GEN_SLOT_EPT(pid) ({reg["PROC"][0]} + (pid) * 2)
+#define GEN_SLOT_GUEST_SPACE(pid) ({reg["PROC"][0]} + (pid) * 2)
 #define GEN_SLOT_PROC_VSPACE(pid) ({reg["PROC"][0] + 1} + (pid) * 2)
 #define GEN_SLOT_POOL(i) ({reg["POOL"][0]} + (i))
 

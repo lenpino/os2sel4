@@ -194,7 +194,7 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
     if ((st = obj_nuevo(OBJ_GUEST_TABLE_3, &k)) != OS_OK)
         return st;
     /* An empty slot or one that is not an assigned guest space gives an error other than lack of memory. */
-    err = arch_table_map(OBJ_GUEST_TABLE_3, obj_cap(k), GEN_SLOT_EPT(pid), 0);
+    err = arch_table_map(OBJ_GUEST_TABLE_3, obj_cap(k), GEN_SLOT_GUEST_SPACE(pid), 0);
     if (err != seL4_NoError) {
         obj_soltar(k);
         memoria_error("PDPT de la EPT", err);
@@ -212,7 +212,7 @@ static seL4_Error mapear_frame(const struct mapeo_proc *m, uint32_t k, uint64_t 
     if (m->kind == MAPEO_NATIVO)
         return sel4arch_page_map(obj_cap(k), GEN_SLOT_PROC_VSPACE(m->pid), vaddr,
                                  escritura ? seL4_ReadWrite : seL4_CanRead);
-    err = arch_guest_page_map(obj_cap(k), GEN_SLOT_EPT(m->pid), (uint32_t)vaddr, escritura);
+    err = arch_guest_page_map(obj_cap(k), GEN_SLOT_GUEST_SPACE(m->pid), (uint32_t)vaddr, escritura);
     if (err == seL4_NoError) {
         err = sel4arch_page_map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(m->pid), OS2SEL4_GUEST_WINDOW + vaddr,
                                 seL4_ReadWrite);
@@ -236,7 +236,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
         if ((st = tabla(&m->host_pd[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
                         vaddr & ~(uint64_t)(PD_BYTES - 1), "PD del VSpace nativo")) != OS_OK)
             return st;
-    } else if ((st = tabla(&m->guest_pd[g], OBJ_GUEST_TABLE_2, GEN_SLOT_EPT(pid), (seL4_Word)g * PD_BYTES,
+    } else if ((st = tabla(&m->guest_pd[g], OBJ_GUEST_TABLE_2, GEN_SLOT_GUEST_SPACE(pid), (seL4_Word)g * PD_BYTES,
                            "PD de la EPT")) != OS_OK ||
                (st = tabla(&m->host_pd[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
                            OS2SEL4_GUEST_WINDOW + (seL4_Word)g * PD_BYTES, "PD de la ventana host")) != OS_OK) {
@@ -255,7 +255,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
         if ((st = tabla(&reg->host_pt, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), pt_ini, "PT del VSpace nativo")) !=
             OS_OK)
             return st;
-    } else if ((st = tabla(&reg->guest_pt, OBJ_GUEST_TABLE_1, GEN_SLOT_EPT(pid), pt_ini, "PT de la EPT")) != OS_OK ||
+    } else if ((st = tabla(&reg->guest_pt, OBJ_GUEST_TABLE_1, GEN_SLOT_GUEST_SPACE(pid), pt_ini, "PT de la EPT")) != OS_OK ||
                (st = tabla(&reg->host_pt, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_GUEST_WINDOW + pt_ini,
                            "PT de la ventana host")) != OS_OK) {
         return st;

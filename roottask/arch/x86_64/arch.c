@@ -17,10 +17,10 @@
 seL4_Error arch_guest_space_create(struct tarea *t)
 {
 #ifdef CONFIG_VTX
-    seL4_Error err = tarea_obj(t, seL4_X86_EPTPML4Object, 0, &t->ept);
+    seL4_Error err = tarea_obj(t, seL4_X86_EPTPML4Object, 0, &t->guest_space);
 
     if (err == seL4_NoError)
-        err = seL4_X86_ASIDPool_Assign(seL4_CapInitThreadASIDPool, t->ept);
+        err = seL4_X86_ASIDPool_Assign(seL4_CapInitThreadASIDPool, t->guest_space);
     return err;
 #else
     (void)t;
@@ -38,7 +38,7 @@ seL4_Error arch_guest_thread_bind(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
         return err;
     err = seL4_X86_VCPU_SetTCB(vcpu, tcb);
     if (err == seL4_NoError)
-        err = seL4_TCB_SetEPTRoot(tcb, t->ept);
+        err = seL4_TCB_SetEPTRoot(tcb, t->guest_space);
     /* Copy for the monitor (D-95); the original stays in the auxiliary CNode. */
     if (err == seL4_NoError)
         err = seL4_CNode_Copy(t->cnode, GEN_SLOT_VCPU(tid), t->cnode_bits, seL4_CapInitThreadCNode, vcpu, ROOT_DEPTH,

@@ -258,7 +258,7 @@ static void liberar(struct tarea *t)
     slot_free(t->cnode);
     slot_free(t->vspace);
     slot_free(t->scratch);
-    slot_free(t->ept);
+    slot_free(t->guest_space);
     for (i = 0; i < GEN_MAX_THREADS; i++) {
         if (t->hilos[i].creado)
             slot_free(t->hilos[i].tcb);
@@ -422,9 +422,9 @@ enum os_status proceso_crear(uint32_t kind, int duena_root, const char *image, u
     if (mem != NULL) {
         err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_PROC_VSPACE(nuevo), mem->t.cnode_bits, seL4_CapInitThreadCNode,
                               t->vspace, ROOT_DEPTH, seL4_AllRights);
-        if (err == seL4_NoError && t->ept != 0)
-            err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_EPT(nuevo), mem->t.cnode_bits, seL4_CapInitThreadCNode,
-                                  t->ept, ROOT_DEPTH, seL4_AllRights);
+        if (err == seL4_NoError && t->guest_space != 0)
+            err = seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_GUEST_SPACE(nuevo), mem->t.cnode_bits, seL4_CapInitThreadCNode,
+                                  t->guest_space, ROOT_DEPTH, seL4_AllRights);
     }
     if (err != seL4_NoError) {
         liberar(t);

@@ -60,6 +60,6 @@ in = [
   { name = "pid", type = "u32" },
 ]
 out = [
-  { name = "ept",    type = "u32" },
+  { name = "guest_space", type = "u32" },
   { name = "vspace", type = "u32" },
 ]

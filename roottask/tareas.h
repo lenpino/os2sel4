@@ -25,7 +25,7 @@ struct tarea {
     int duena_root;      /* boot processes: the root task is the owner */
     int quieta;          /* went through quiesce */
     int con_fallo;       /* its first fault was already logged */
-    seL4_CPtr ut, cnode, vspace, scratch, ept;
+    seL4_CPtr ut, cnode, vspace, scratch, guest_space;
     unsigned cnode_bits;     /* CNode radix (amendment S5: per server) */
     unsigned ut_bits;        /* size of the own Untyped */
     seL4_Word scratch_next;

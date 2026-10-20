@@ -42,12 +42,12 @@ enum os_status echo_mem_seen(const struct gen_caller *caller, uint32_t pid, uint
     return OS_OK;
 }
 
-enum os_status echo_mem_task_caps(const struct gen_caller *caller, uint32_t pid, uint32_t *ept, uint32_t *vspace)
+enum os_status echo_mem_task_caps(const struct gen_caller *caller, uint32_t pid, uint32_t *guest_space, uint32_t *vspace)
 {
     (void)caller;
     if (pid == 0 || pid >= GEN_MAX_TASKS)
         return OS_INVALID_ARGUMENT;
-    *ept = seL4_DebugCapIdentify(GEN_SLOT_EPT(pid)) != 0;
+    *guest_space = seL4_DebugCapIdentify(GEN_SLOT_GUEST_SPACE(pid)) != 0;
     *vspace = seL4_DebugCapIdentify(GEN_SLOT_PROC_VSPACE(pid)) != 0;
     return OS_OK;
 }

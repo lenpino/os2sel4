@@ -4,10 +4,3 @@
 #   path  # D-nnn
 # A line without a decision or an exception without findings is an error.
 # Spec SP empties this list; a new entry requires a decision (D-184).
-roottask/tareas.c  # D-146
-servers/memory/mapeo.c  # D-146
-roottask/tareas.h  # D-146 (S6b, R0, implementation decision 1)
-test/host/test_cspace.c  # D-146 (S6b, R0, implementation decision 1)
-test/s3/s3echo_mem.c  # D-146 (S6b, R0, implementation decision 1)
-test/s3/s3echo_os2.c  # D-146 (S6b, R0, implementation decision 1)
-test/s3/s3test.c  # D-183 (SP, R1)

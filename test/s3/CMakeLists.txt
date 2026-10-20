@@ -9,7 +9,11 @@ target_link_libraries(s3echo_con os2sel4_uart)
 os2sel4_task(s3echo_os2 SERVER os2 s3echo_os2.c ${OS2SEL4_GEN}/servers/os2/gen_echo_os2_demux.c)
 os2sel4_task(s3child s3child.c)
 os2sel4_task(s3mon s3mon.c)
-os2sel4_task(s3test s3test.c)
+# s3test asks whether the root task creates guests (Spec SP, R7): it links
+# arch_guest_supported() of roottask/arch/.
+os2sel4_arch_dir(${CMAKE_SOURCE_DIR}/roottask OS2SEL4_ROOTTASK_ARCH)
+os2sel4_task(s3test s3test.c ${OS2SEL4_ROOTTASK_ARCH}/soporte.c)
+target_include_directories(s3test PRIVATE ${CMAKE_SOURCE_DIR}/roottask)
 
 os2sel4_cpio(s3echo_mem objects s3echo_con s3echo_os2 s3child s3mon s3test)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

@@ -57,14 +57,14 @@ static uint32_t vuelta(uint32_t kind)
     os_procid_t proc = os_procid(0), fproc = os_procid(0);
     os_vaddr_t dir = os_vaddr(1);
     uint64_t ip = 0;
-    uint32_t pid, ept = 0, vs = 0, st, tid, ftid = 0, ftipo = 0;
+    uint32_t pid, guest_space = 0, vs = 0, st, tid, ftid = 0, ftipo = 0;
 
     if ((st = gen_task_create(kind, imagen, kind == GEN_KIND_OS2 ? 5 : 7, &proc)) != OS_OK)
         return st;
     pid = os_procid_index(proc);
-    if ((st = gen_echo_mem_task_caps(pid, &ept, &vs)) != 0)
+    if ((st = gen_echo_mem_task_caps(pid, &guest_space, &vs)) != 0)
         return st;
-    if (vs != 1 || ept != (kind == GEN_KIND_OS2))
+    if (vs != 1 || guest_space != (kind == GEN_KIND_OS2))
         return E_CAPS;
     for (tid = 1; tid <= hilos; tid++) {
         if ((st = gen_task_create_thread(proc, tid, PRIO_HIJOS)) != OS_OK)
@@ -92,9 +92,9 @@ static uint32_t vuelta(uint32_t kind)
     /* The destroyed procid stops being valid (D-132). */
     if ((st = gen_task_quiesce(proc)) != OS_NOT_FOUND)
         return E_GENERACION;
-    if ((st = gen_echo_mem_task_caps(pid, &ept, &vs)) != 0)
+    if ((st = gen_echo_mem_task_caps(pid, &guest_space, &vs)) != 0)
         return st;
-    if (ept != 0 || vs != 0)
+    if (guest_space != 0 || vs != 0)
         return E_CAPS_FIN;
     return 0;
 }

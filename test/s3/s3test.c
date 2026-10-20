@@ -4,8 +4,7 @@
  * «S3 FALLA <motivo>».
  */
 
-#include <autoconf.h>
-
+#include "arch.h"
 #include "gen_echo_con_client.h"
 #include "gen_echo_mem_client.h"
 #include "gen_echo_os2_client.h"
@@ -70,11 +69,11 @@ int main(void)
     if (gen_echo_mem_pool(&count, &bytes) != OS_OK || count == 0 || os_size_v(bytes) == 0)
         falla("pool", count);
     ciclo(50, GEN_KIND_NATIVE, 50, 0);
-#ifdef CONFIG_VTX
-    ciclo(10, GEN_KIND_OS2, 10, 0);
-#else
-    ciclo(1, GEN_KIND_OS2, 0, OS_NOT_SUPPORTED);   /* no VT-x (amendment S8) */
-#endif
+    /* Guests depend on the root task architecture (Spec SP, R7). */
+    if (arch_guest_supported())
+        ciclo(10, GEN_KIND_OS2, 10, 0);
+    else
+        ciclo(1, GEN_KIND_OS2, 0, OS_NOT_SUPPORTED);   /* no VT-x (amendment S8) */
     os2sel4_puts("S3 OK " OS2SEL4_CONFIG "\n");
     os2sel4_halt();
 }

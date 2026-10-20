@@ -24,7 +24,7 @@ int arch_guest_supported(void);
 
 /*
  * Creates the root of the guest space of t (from its Untyped), assigns it to
- * the ASID pool and leaves it in t->ept. Wraps seL4: returns its error.
+ * the ASID pool and leaves it in t->guest_space. Wraps seL4: returns its error.
  */
 seL4_Error arch_guest_space_create(struct tarea *t);
 
