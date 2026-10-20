@@ -10,6 +10,20 @@ física del PDF, se marca como tal. El corpus incluye además la documentación
 de la API de OS/2 PowerPC (`os2powerpc/apibas`) y la especificación LX en
 HTML (`OS2DOC/kernel/lx386_*.htm`).
 
+Desde el 20 de octubre de 2026 el corpus incluye además tres referencias de
+diseño (D-186), que no son fuentes de compatibilidad:
+
+- *seL4 Reference Manual*, versión 16.0.0 (22 de julio de 2026),
+  `l4/seL4-manual-latest.pdf`: fuente de todo lo que se afirme sobre seL4;
+  coincide con el tag del kernel de `toolchain.lock`.
+- *OS/2 Warp (PowerPC Edition): A First Look*, `os2powerpc/os2ppc_first_look.pdf`,
+  y *API Addendum Volume 1 (PowerPC Edition)*, `os2powerpc/apibas/`:
+  decisiones arquitectónicas de OS/2 PPC que el proyecto sigue cuando no
+  contradicen las propias (D-186).
+- *sDDF design* (seL4 Device Driver Framework), `l4/sddf-design.pdf`:
+  referencia para controladores, sin decisiones tomadas; está diseñado sobre
+  Microkit, que D-09 descartó.
+
 | Dato | Fuente | Respalda |
 | --- | --- | --- |
 | TIB en arena privada; `0x150B` mapea el TIB y es el valor por omisión de FS; formato de TIB y TIB2 | *OS/2 Debugging Handbook, Vol. 4* (SG24-4643), §3.5.8, p. 151 | D-17, D-20 |

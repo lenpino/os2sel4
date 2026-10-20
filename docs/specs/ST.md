@@ -1,0 +1,184 @@
+# Spec ST: servicio de tiempo del núcleo
+
+- Estado: aprobada para implementar (20 de octubre de 2026), después de S9.
+  Usa la respuesta diferida (D-200) y el protocolo `proclife` (D-198) de S9.
+- Depende de: SP, S9 (respuesta diferida en `srvloop`, protocolo
+  `proclife`). Desbloquea: S10 (`DosSleep` en programas multihilo) y los
+  temporizadores de la API.
+- Decisiones aplicables: D-25, D-55 a D-57, D-106, D-109, D-115, D-127 a
+  D-129, D-143, D-153, D-181 a D-183, D-186 a D-192.
+
+ST agrega el servidor `time`, dueño del reloj monotónico del sistema y de
+los plazos, y la hora mapeada: una página de solo lectura en todas las tareas
+que permite leer el reloj sin IPC. Clientes OS/2: `DosSleep` y
+`QSV_MS_COUNT`.
+
+## Decisiones
+
+| ID | Resumen |
+| --- | --- |
+| D-187 | Kernel sin MCS. |
+| D-188 | Servidor `time` del núcleo, primero en el arranque, backend en `arch/x86_64/`. |
+| D-189 | TSC calibrado con el PIT (canal 2) para `instant`; PIT canal 0 *one-shot* por IOAPIC para los plazos. |
+| D-190 | `now`, `wait_until`, `wait_for`, `cancel`, `info`; esperas diferidas; `proclife`; página de hora mapeada y `lib/clock`. |
+| D-191 | `DosSleep` declarativo; `DosSleep(0)` = `yield` local del monitor; `QSV_MS_COUNT` con `lib/clock`; sonda `TIEMPO`. |
+| D-192 | Orden SP, S9, ST, S10; temporizadores de la API y hora civil fuera. |
+
+Relación con OS/2 PPC: coincide (ver la sección del punto 2 en
+`docs/decisiones.md`).
+
+## Objetivo y alcance
+
+- **Incluye:** `servers/time/` (neutro) y `servers/time/arch/x86_64/`
+  (TSC, PIT, IOAPIC); `idl/core/time.toml`; entrada en `servers.toml` con
+  recursos `ioports` e `irq`; la página de hora (`OS2SEL4_CLOCK_PAGE`) en la
+  root task; `lib/clock/` y `lib/clock/arch/x86_64/`; enmienda del mapa
+  (`DosSleep`, acción `yield`); `QSV_MS_COUNT` en el servidor OS/2; cliente
+  nativo de prueba (D-101); sonda `TIEMPO` (grupo F de S0).
+- **Excluye:** `DosStartTimer`, `DosAsyncTimer`, `DosStopTimer`; hora civil
+  y RTC; HPET; varios núcleos; lectura del reloj desde el invitado OS/2
+  (las aplicaciones usan la API).
+
+## Modelo
+
+### Componentes
+
+| Componente | Responsabilidad |
+| --- | --- |
+| `servers/time/` | Bucle del servicio `time`; cola de plazos; respuestas diferidas; escritor único de la página de hora. |
+| `servers/time/arch/x86_64/` | Calibración del TSC con el PIT canal 2; disparo *one-shot* del canal 0; IRQ 0 por IOAPIC; comprobación de TSC invariante. |
+| `lib/clock/` | Lectura de la página de hora con protocolo de secuencia; `clock_now()` y conversiones de `duration`. Sin IPC. |
+| `lib/clock/arch/x86_64/` | Lectura del contador (`rdtsc`). |
+| Root task | Crea el frame de la página de hora antes del primer servidor; lo mapea con escritura en `time` y en solo lectura en toda tarea, en `OS2SEL4_CLOCK_PAGE`. |
+| Monitor | Acción local `yield` (`seL4_Yield`) para `DosSleep(0)`. |
+| Servidor OS/2 | `QSV_MS_COUNT` con `clock_now()`. |
+
+### Página de hora (D-190)
+
+- Dirección fija `OS2SEL4_CLOCK_PAGE` = `0x7FFFE000` en todas las tareas
+  (`lib/boot/os2sel4_boot.h`), debajo de la página de arranque.
+- Formato (todos los campos de 64 bits salvo indicación; versión 1):
+
+| Offset | Campo | Significado |
+| --- | --- | --- |
+| 0x00 | `magic` (u32), `version` (u32) | Identificación; la versión cambia si cambia el formato |
+| 0x08 | `seq` | Contador de secuencia: impar mientras `time` escribe |
+| 0x10 | `counter_base` | Valor del contador en la calibración |
+| 0x18 | `ns_base` | `instant` en `counter_base` |
+| 0x20 | `mult` (u32), `shift` (u32) | `ns = ns_base + ((counter − counter_base) × mult) >> shift`, con producto de 128 bits |
+| 0x28 | `counter_hz` | Frecuencia calibrada del contador |
+| 0x30 | `flags` (u32) | Bit 0 válido; bit 1 contador invariante |
+
+- `time` escribe la página antes de `task.ready`. Un lector que encuentra
+  el bit «válido» en 0 recibe `NOT_SUPPORTED` de `clock_now()`; no ocurre
+  después del arranque de `time`, que es el primer servidor.
+- `seq` permite recalibrar en el futuro; en ST la página se escribe una
+  sola vez.
+
+### Servicio `time` (D-190)
+
+| Operación | Entrada | Salida | Estados |
+| --- | --- | --- | --- |
+| `now` | — | `instant` | `OK` |
+| `wait_until` | `instant` | — | `OK`, `INTERRUPTED`, `QUOTA_EXCEEDED` (cola llena) |
+| `wait_for` | `duration` | — | ídem |
+| `cancel` | `procid`, `tid` (u32) | — | `OK`, `NOT_FOUND`, `ACCESS_DENIED` |
+| `info` | — | `resolution` (`duration`), `source` (u32) | `OK` |
+
+- Clientes: hilos OS/2 (por el monitor), procesos nativos y servidores.
+  `cancel` solo lo admiten servidores (la personalidad y `proc`), y
+  `time` no llama a ningún servidor (D-201).
+- Un plazo vencido o ya pasado responde de inmediato. Despertar en el plazo
+  o después; sin cota superior contractual.
+- Capacidad de la cola: `max_tasks × max_threads` de `servers.toml`.
+- `proclife.exit(procid)`: descarta los plazos del proceso sin responder.
+  `time` declara `implements = ["proclife"]` con `exit_order` = 0 (antes
+  de `objects`) y `calls` vacío; arranca primero (orden 0).
+- Las esperas usan la respuesta diferida de S9.
+
+### Backend x86_64 (D-189)
+
+- Recursos en `servers.toml`: `ioports = [[0x40, 0x43], [0x61, 0x61]]` e
+  `irq = { ioapic = 0, pin = 2 }`. En QEMU y Fusion la IRQ 0 del PIT llega
+  por el pin 2 del IOAPIC (override de ISA en la MADT); si la sonda de R2
+  muestra otro pin, se detiene y se pregunta. Nota para C: el pin depende
+  de la placa.
+- Calibración: canal 2 del PIT, ventana de 50 ms, tres repeticiones; se
+  toma la mediana. COM2 registra
+  `time: tsc hz=<calibrada> bootinfo_mhz=<valor o 0> invariante=<0|1>`.
+- Vencimientos: canal 0 en modo 0 (*one-shot*), recargado con
+  `min(plazo − ahora, 54 ms)` en ticks de 1 193 182 Hz.
+
+### Clientes OS/2 (D-191)
+
+- `api/doscalls.toml`: `DosSleep` (ordinal 229; *OS/2 Debugging Handbook*,
+  SG24-4640, tabla de ordinales de DOSCALLS; agregar la fila a
+  `docs/fuentes.md` con la firma del *Control Program API*) con
+  `op = "time.wait_for"`, conversión de `msec` (u32) a `duration` (× 10^6)
+  y `special = [{ param = "msec", value = 0, op = "monitor.yield" }]`.
+- `stubgen` admite el destino reservado `monitor.yield` (acción local del
+  monitor, sin IPC; devuelve 0).
+- `INTERRUPTED` → 95 en `api/errors.toml` (fila con fuente).
+- `os2sys.query_sysinfo`: índice 14 = `(clock_now() / 10^6) mod 2^32`.
+
+### Sonda `TIEMPO` (enmienda de S0, grupo F)
+
+Dual. Registra `DosQuerySysInfo(14)` antes y después de `DosSleep(0)`,
+`DosSleep(1)`, `DosSleep(10)` y `DosSleep(100)` (diferencias en ms), el
+menor paso observable de `QSV_MS_COUNT` en una espera activa de 200 ms, y
+`QSV_TIMER_INTERVAL`. La comparación dual excluye los valores absolutos y
+acepta en os2sel4 diferencias mayores o iguales al pedido.
+
+## Pruebas
+
+- **Host:** `lib/clock` (conversión con `mult` y `shift`, protocolo de
+  secuencia con escritor simulado, desborde); cola de plazos de
+  `servers/time` (orden, cancelación, `proclife`, cola llena).
+- **Imagen ST (A y B), proceso nativo:** `now` crece; `clock_now()` y
+  `time.now` difieren en menos de 1 ms; `wait_for(10 ms)` y
+  `wait_until(now + 50 ms)` despiertan en o después del plazo y antes de
+  plazo + 20 ms (tolerancia de prueba, no contractual); `cancel` desde un
+  servidor de prueba produce `INTERRUPTED`; la terminación de un proceso con
+  una espera pendiente no deja plazos.
+- **B, OS/2:** `test-s6b.sh` con un invitado que llama a `DosSleep(0)`,
+  `DosSleep(50)` y lee `QSV_MS_COUNT`; se compara con `TIEMPO`.
+- **Regresión:** `scripts/ci.sh --run`.
+
+## Requisitos
+
+0. **R0. Sonda `TIEMPO`** en `test/s0/` y en `S0.CMD F`.
+1. **R1. Página de hora:** root task, `OS2SEL4_CLOCK_PAGE`, `lib/clock`.
+2. **R2. Servidor `time`:** IDL, `servers.toml`, calibración, `now`, `info`
+   y escritura de la página; sonda de IRQ (pin observado en COM2).
+3. **R3. Plazos:** PIT canal 0, cola, `wait_until`, `wait_for`, `cancel` y
+   `proclife` (con los mecanismos de S9).
+4. **R4. Cliente nativo** y prueba de imagen ST en A y B.
+5. **R5. Fachada OS/2:** `DosSleep`, `yield`, `INTERRUPTED` → 95,
+   `QSV_MS_COUNT`; invitado de prueba en `test-s6b`.
+6. **R6. Cierre:** medición de la latencia de carga del servidor OS/2
+   (D-201; riesgo de S9) con `lib/clock`, `ci.sh --run`, README,
+   `docs/arquitectura.md`, «Resultado».
+
+## Criterios de aceptación
+
+1. Las pruebas del host y la imagen ST pasan en A y B.
+2. `test-s6b.sh B` pasa con el invitado de tiempo.
+3. COM2 informa la calibración y ningún aviso inesperado.
+4. `scripts/ci.sh --run` termina con `ci: OK`.
+
+## Riesgos y preguntas abiertas
+
+- **TSC en A (QEMU con hvf o TCG):** puede no ser invariante; se acepta
+  con aviso y tolerancias de prueba amplias en A.
+- **PIT en C:** si el chipset lo desactiva, hace falta HPET (decisión
+  nueva).
+- **Respuesta diferida y `proclife`:** dependen de S9; si S9 cambia su
+  forma, se enmienda ST antes de implementarla.
+
+## Decisiones de implementación aceptadas
+
+(Se completa al cerrar ST.)
+
+## Resultado
+
+(Se completa al cerrar ST.)
