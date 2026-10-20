@@ -5,8 +5,6 @@
 # A line without a decision or an exception without findings is an error.
 # Spec SP empties this list; a new entry requires a decision (D-184).
 roottask/tareas.c  # D-146
-lib/uart/uart.c  # D-146
-lib/uart/uart.h  # D-146
 servers/memory/objetos.c  # D-146
 servers/memory/objetos.h  # D-146
 servers/memory/mapeo.c  # D-146

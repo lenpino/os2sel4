@@ -56,9 +56,10 @@ add_library(os2sel4_sel4arch STATIC ${OS2SEL4_SEL4ARCH_ARCH}/sel4arch.c)
 target_include_directories(os2sel4_sel4arch PUBLIC sel4arch ${OS2SEL4_SEL4ARCH_ARCH})
 target_link_libraries(os2sel4_sel4arch PUBLIC sel4 sel4_autoconf)
 
-# 16550 UART through I/O ports: console server and console echo (S7; D-63,
-# D-65).
-add_library(os2sel4_uart STATIC uart/uart.c)
+# 16550 UART: console server and console echo (S7; D-63, D-65). Through I/O
+# ports in uart/arch/x86_64/ (Spec SP, R5; D-181).
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/uart OS2SEL4_UART_ARCH)
+add_library(os2sel4_uart STATIC ${OS2SEL4_UART_ARCH}/uart.c)
 target_include_directories(os2sel4_uart PUBLIC uart)
 target_link_libraries(os2sel4_uart PUBLIC sel4 sel4_autoconf)
 

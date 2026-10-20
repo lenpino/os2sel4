@@ -1,6 +1,7 @@
 /*
- * 16550 UART with an I/O port cap (Spec S7; D-63, D-65). Registers, bits and
- * divisor are the 16550 ones, not OS/2 compatibility data.
+ * 16550 UART with an I/O port cap on x86_64 (Spec S7; D-63, D-65; Spec SP,
+ * R5). See uart.h. Registers, bits and divisor are the 16550 ones, not OS/2
+ * compatibility data.
  */
 
 #include "uart.h"
@@ -22,7 +23,7 @@
 #define LSR_THRE 0x20       /* transmit holding register empty */
 #define DIVISOR_115200 1
 
-seL4_Error uart_init(seL4_X86_IOPort cap, uint16_t base)
+seL4_Error uart_init(const struct uart_dev *dev)
 {
     static const struct { uint8_t reg, val; } pasos[] = {
         { REG_IER, 0 },
@@ -35,7 +36,7 @@ seL4_Error uart_init(seL4_X86_IOPort cap, uint16_t base)
     };
 
     for (unsigned i = 0; i < sizeof pasos / sizeof pasos[0]; i++) {
-        seL4_Error err = seL4_X86_IOPort_Out8(cap, base + pasos[i].reg, pasos[i].val);
+        seL4_Error err = seL4_X86_IOPort_Out8(dev->cap, dev->base + pasos[i].reg, pasos[i].val);
 
         if (err != seL4_NoError)
             return err;
@@ -43,14 +44,14 @@ seL4_Error uart_init(seL4_X86_IOPort cap, uint16_t base)
     return seL4_NoError;
 }
 
-seL4_Error uart_putc(seL4_X86_IOPort cap, uint16_t base, uint8_t c)
+seL4_Error uart_putc(const struct uart_dev *dev, uint8_t c)
 {
     seL4_X86_IOPort_In8_t lsr;
 
     do {
-        lsr = seL4_X86_IOPort_In8(cap, base + REG_LSR);
+        lsr = seL4_X86_IOPort_In8(dev->cap, dev->base + REG_LSR);
         if (lsr.error != seL4_NoError)
             return lsr.error;
     } while ((lsr.result & LSR_THRE) == 0);
-    return seL4_X86_IOPort_Out8(cap, base + REG_THR, c);
+    return seL4_X86_IOPort_Out8(dev->cap, dev->base + REG_THR, c);
 }

@@ -31,6 +31,9 @@
 #define CLASE_DISPOSITIVO 2u   /* io.query: character device */
 #define MAX_REFS 256u
 
+/* COM1 with the I/O port cap of servers.toml (D-61). */
+static const struct uart_dev uart = { GEN_SLOT_IOPORT, UART_COM1 };
+
 static struct objref_ent refs[MAX_REFS];
 static uint32_t vigente[GEN_MAX_TASKS];
 static struct objref_tabla tabla;
@@ -42,7 +45,7 @@ static uint32_t escribir(const uint8_t *buf, uint32_t n, seL4_Error *err)
 
     *err = seL4_NoError;
     for (i = 0; i < n; i++) {
-        *err = uart_putc(GEN_SLOT_IOPORT, UART_COM1, buf[i]);
+        *err = uart_putc(&uart, buf[i]);
         if (*err != seL4_NoError)
             break;
     }
@@ -216,7 +219,7 @@ int main(void)
     static const char saludo[] = "S7 consola\r\n";
     seL4_Error err;
 
-    err = uart_init(GEN_SLOT_IOPORT, UART_COM1);
+    err = uart_init(&uart);
     if (err != seL4_NoError)
         registrar_error("uart_init", err);
     escribir((const uint8_t *)saludo, sizeof saludo - 1, &err);

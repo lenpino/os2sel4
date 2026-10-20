@@ -11,6 +11,8 @@ objeto consola y `objref` (id 10), con un solo hilo.
   `console_port=0x2f8 debug_port=0x2f8` en la línea de comandos del kernel.
   En las pruebas, COM1 va a `com1.log` y COM2 a `serial.log`.
 - **Arranque (D-65):** programa el UART con `uart_init` de `lib/uart/`
+  sobre un `struct uart_dev` con `GEN_SLOT_IOPORT` y `UART_COM1` (interfaz
+  neutra, backend x86_64 en `lib/uart/arch/x86_64/`; Spec SP, R5)
   (interrupciones desactivadas, 115200 baudios, 8N1, FIFO activada y vaciada,
   DTR y RTS), escribe `S7 consola` en COM1 y llama a `task.ready`.
 - **Escritura (D-62, D-63):** hasta 440 bytes por mensaje

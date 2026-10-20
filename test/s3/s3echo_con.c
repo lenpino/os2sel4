@@ -14,10 +14,13 @@
 #include "srvloop.h"
 #include "uart.h"
 
+/* COM1 with the I/O port cap of servers.toml (D-61). */
+static const struct uart_dev uart = { GEN_SLOT_IOPORT, UART_COM1 };
+
 static void com1(const char *s)
 {
     for (; *s != '\0'; s++)
-        uart_putc(GEN_SLOT_IOPORT, UART_COM1, (uint8_t)*s);
+        uart_putc(&uart, (uint8_t)*s);
 }
 
 enum os_status echo_con_ping(const struct gen_caller *caller, uint32_t x, uint32_t *echo, uint32_t *kind,
@@ -38,7 +41,7 @@ int main(void)
 {
     os_procid_t proc;
 
-    uart_init(GEN_SLOT_IOPORT, UART_COM1);
+    uart_init(&uart);
     com1("S3 COM1 OK\r\n");
     if (gen_task_create(GEN_KIND_NATIVE, "s3child", 7, &proc) == OS_ACCESS_DENIED)
         os2sel4_puts("S3 permiso OK\n");
