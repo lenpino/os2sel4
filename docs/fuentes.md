@@ -3,6 +3,13 @@
 Cada dato de compatibilidad tiene al menos una fuente IBM o un registro
 observado. Las fuentes de terceros son evidencia secundaria (enmienda a D-04).
 
+Desde el 19 de octubre de 2026 las fuentes se buscan en el corpus local del
+usuario (`~/os2corpus/`, MCP `os2-library`; ver `CLAUDE.md`). Las citas
+indican el documento y la página impresa; cuando solo se conoce la página
+física del PDF, se marca como tal. El corpus incluye además la documentación
+de la API de OS/2 PowerPC (`os2powerpc/apibas`) y la especificación LX en
+HTML (`OS2DOC/kernel/lx386_*.htm`).
+
 | Dato | Fuente | Respalda |
 | --- | --- | --- |
 | TIB en arena privada; `0x150B` mapea el TIB y es el valor por omisión de FS; formato de TIB y TIB2 | *OS/2 Debugging Handbook, Vol. 4* (SG24-4643), §3.5.8, p. 151 | D-17, D-20 |
