@@ -13,9 +13,12 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 | Archivo | Contenido |
 | --- | --- |
 | `reservas.c` | Reservas de un espacio: rangos de 64 bits alineados a página, dirección exacta o primer hueco desde una cota con una alineación, 128 por espacio. C autónomo, probado en el host (`test/memory/`). |
-| `objetos.c` | Pool de Untyped (D-54), ranuras, listas libres por tipo, conteo de referencias de frames y puesta en cero (D-83). |
-| `mapeo.c` | Backends: EPT y ventana host (invitado) o VSpace de la tarea (nativo); ventana de carga y mapa de páginas de cada invitado (D-18, D-77, D-82, D-84, D-86). |
-| `memory.c` | Espacios por `procid`, permisos y operaciones de `vm` y `vmctl`. |
+| `objetos.c` | Pool de Untyped (D-54), ranuras, listas libres por tipo, conteo de referencias de frames y puesta en cero (D-83). Tipos neutros en `objetos.h` (Spec SP, R6): `OBJ_FRAME`, `OBJ_HOST_TABLE_1/2` y `OBJ_GUEST_TABLE_1/2/3`, por espacio y nivel contado desde la hoja (una tabla de nivel n mapea 2^(12 + 9·n) bytes). |
+| `mapeo.c` | Backends: espacio del invitado y ventana host (invitado) o VSpace de la tarea (nativo); ventana de carga y mapa de páginas de cada invitado (D-18, D-77, D-82, D-84, D-86). Código neutro: los frames del host se mapean con `lib/sel4arch`; las tablas y los frames del invitado, con `arch.h`. |
+| `memory.c` | Espacios por `procid`, permisos y operaciones de `vm` y `vmctl`. Sin invitados (`arch_guest_supported()` = 0, configuración A), `space_create` de un invitado responde `NOT_SUPPORTED`. |
+| `arch.h` | Interfaz de arquitectura (Spec SP, R6; D-181, D-182): `arch_guest_supported()`, `arch_obj_type`, `arch_table_map`, `arch_table_unmap` y `arch_guest_page_map` (devuelven `seL4_Error`, precisión de D-182). |
+| `arch/x86_64/arch.c` | Tipos de seL4 de cada tipo neutro; tablas del invitado en la EPT (PDPT, PD y PT, solo con VT-x) y del host (PD y PT) con `lib/sel4arch`; frames en la EPT con R y X siempre (D-81). |
+| `arch/x86_64/soporte.c` | `arch_guest_supported()`: 1 con VT-x (B), 0 sin él (A); aparte para que lo enlace `s5test`. |
 
 ## Servicios
 

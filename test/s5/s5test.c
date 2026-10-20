@@ -19,6 +19,7 @@
 
 #include <sel4/sel4.h>
 
+#include "arch.h"
 #include "flags.h"
 #include "gen_cspace.h"
 #include "gen_errors.h"
@@ -29,12 +30,6 @@
 #include "os2sel4_boot.h"
 #include "s5.h"
 #include "transport_sel4.h"
-
-#ifdef CONFIG_VTX
-#define CON_VTX 1
-#else
-#define CON_VTX 0   /* configuration A */
-#endif
 
 #define VUELTAS 10
 #define PRIO_PROBE 100
@@ -335,13 +330,14 @@ int main(void)
     contar(&inicio);
     if (inicio.usados != 0 || inicio.espacios != 0 || inicio.libres == 0)
         falla("vmctl.stats al arrancar", inicio.usados << 32 | inicio.espacios);
-    if (!CON_VTX) {
+    /* Without guests (configuration A), the guest space of memory (Spec SP, R6). */
+    if (!arch_guest_supported()) {
         exigir("task.create en A", gen_task_create(KIND_INVITADO, IMAGEN, sizeof IMAGEN - 1, &proc), OS_NOT_SUPPORTED);
         exigir("vmctl.space_create en A", gen_vmctl_space_create(os_procid_make(1, 0), KIND_INVITADO),
                OS_NOT_SUPPORTED);
     }
     for (i = 0; i < VUELTAS; i++) {
-        if (CON_VTX)
+        if (arch_guest_supported())
             vuelta_os2();
         vuelta_nativa();
         if (i == 0)

@@ -10,8 +10,10 @@
 
 #include <sel4/sel4.h>
 
+#include "arch.h"
 #include "objetos.h"
 #include "os2sel4_boot.h"
+#include "sel4arch.h"
 
 /* Temporary mapping to zero frames, outside the S3 regions. */
 #define ZERO_VADDR 0x0000003000000000ull
@@ -46,31 +48,11 @@ enum os_status estado_de(seL4_Error err)
     return err == seL4_NotEnoughMemory ? OS_NO_MEMORY : OS_INTERNAL;
 }
 
-static seL4_Word tipo_sel4(enum obj_tipo t)
-{
-    switch (t) {
-#ifdef CONFIG_VTX
-    case OBJ_EPT_PDPT:
-        return seL4_X86_EPTPDPTObject;
-    case OBJ_EPT_PD:
-        return seL4_X86_EPTPDObject;
-    case OBJ_EPT_PT:
-        return seL4_X86_EPTPTObject;
-#endif
-    case OBJ_PD:
-        return seL4_X86_PageDirectoryObject;
-    case OBJ_PT:
-        return seL4_X86_PageTableObject;
-    default:
-        return seL4_X86_4K;
-    }
-}
-
 /* Creates an object of type t in the destination slot from the pool. */
 static seL4_Error crear(enum obj_tipo t, seL4_CPtr destino)
 {
     while (pool.actual < pool.n) {
-        seL4_Error err = seL4_Untyped_Retype(pool.primera + pool.actual, tipo_sel4(t), 0, GEN_SLOT_CNODE, 0, 0,
+        seL4_Error err = seL4_Untyped_Retype(pool.primera + pool.actual, arch_obj_type(t), 0, GEN_SLOT_CNODE, 0, 0,
                                              destino, 1);
 
         if (err != seL4_NotEnoughMemory)
@@ -83,8 +65,7 @@ static seL4_Error crear(enum obj_tipo t, seL4_CPtr destino)
 /* Zeroes frame k (unmapped) through the temporary mapping. */
 static seL4_Error poner_en_cero(uint32_t k)
 {
-    seL4_Error err = seL4_X86_Page_Map(obj_cap(k), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_ReadWrite,
-                                       seL4_X86_Default_VMAttributes);
+    seL4_Error err = sel4arch_page_map(obj_cap(k), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_ReadWrite);
     volatile uint64_t *p = (volatile uint64_t *)ZERO_VADDR;
     unsigned i;
 
@@ -92,7 +73,7 @@ static seL4_Error poner_en_cero(uint32_t k)
         return err;
     for (i = 0; i < PAGINA / sizeof *p; i++)
         p[i] = 0;
-    return seL4_X86_Page_Unmap(obj_cap(k));
+    return sel4arch_page_unmap(obj_cap(k));
 }
 
 enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k)
@@ -177,11 +158,11 @@ enum os_status obj_init(void)
     pool.n = (uint32_t)b->pool_count;
     pool.bytes = b->pool_bytes;
     /* Permanent tables of the temporary mapping in the memory VSpace. */
-    if ((st = obj_nuevo(OBJ_PD, &pd)) != OS_OK || (st = obj_nuevo(OBJ_PT, &pt)) != OS_OK)
+    if ((st = obj_nuevo(OBJ_HOST_TABLE_2, &pd)) != OS_OK || (st = obj_nuevo(OBJ_HOST_TABLE_1, &pt)) != OS_OK)
         return st;
-    err = seL4_X86_PageDirectory_Map(obj_cap(pd), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_X86_Default_VMAttributes);
+    err = arch_table_map(OBJ_HOST_TABLE_2, obj_cap(pd), GEN_SLOT_VSPACE, ZERO_VADDR);
     if (err == seL4_NoError)
-        err = seL4_X86_PageTable_Map(obj_cap(pt), GEN_SLOT_VSPACE, ZERO_VADDR, seL4_X86_Default_VMAttributes);
+        err = arch_table_map(OBJ_HOST_TABLE_1, obj_cap(pt), GEN_SLOT_VSPACE, ZERO_VADDR);
     if (err != seL4_NoError) {
         memoria_error("mapeo temporal", err);
         return estado_de(err);

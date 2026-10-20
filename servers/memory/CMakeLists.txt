@@ -3,6 +3,12 @@
 # With GEN_CHECK_STATUS, a status not declared in vm or vmctl is logged with
 # «memoria: » (D-128).
 
-os2sel4_task(memory SERVER memory memory.c objetos.c mapeo.c reservas.c
-    ${OS2SEL4_GEN}/servers/memory/gen_vm_demux.c ${OS2SEL4_GEN}/servers/memory/gen_vmctl_demux.c)
+# Architecture part (Spec SP, R6; D-181): guest space and seL4 object types;
+# the host mappings use lib/sel4arch.
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR} OS2SEL4_MEMORY_ARCH)
+os2sel4_task(memory SERVER memory memory.c objetos.c mapeo.c reservas.c ${OS2SEL4_MEMORY_ARCH}/arch.c
+    ${OS2SEL4_MEMORY_ARCH}/soporte.c ${OS2SEL4_GEN}/servers/memory/gen_vm_demux.c
+    ${OS2SEL4_GEN}/servers/memory/gen_vmctl_demux.c)
+target_include_directories(memory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(memory os2sel4_sel4arch)
 target_compile_definitions(memory PRIVATE GEN_CHECK_STATUS)

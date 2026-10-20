@@ -15,6 +15,7 @@
 #include <sel4/sel4.h>
 #include <stddef.h>
 
+#include "arch.h"
 #include "gen_cspace.h"
 #include "gen_task_client.h"
 #include "gen_vm_demux.h"
@@ -233,10 +234,8 @@ enum os_status vmctl_space_create(const struct gen_caller *caller, os_procid_t p
     if (i == 0 || i >= GEN_MAX_TASKS || (os_procid_v(proc) >> 24 & 0xFFu) != 0 ||
         (kind != MAPEO_INVITADO && kind != MAPEO_NATIVO))
         return OS_INVALID_ARGUMENT;
-#ifndef CONFIG_VTX
-    if (kind == MAPEO_INVITADO)
-        return OS_NOT_SUPPORTED;   /* configuration A: no EPT */
-#endif
+    if (kind == MAPEO_INVITADO && !arch_guest_supported())
+        return OS_NOT_SUPPORTED;   /* no guest space (configuration A: no EPT) */
     e = &espacios[i];
     if (e->vivo)
         return OS_ALREADY_EXISTS;

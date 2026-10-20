@@ -1,14 +1,14 @@
 /*
  * Objects of the memory server (Spec S5, "Frames, caps y tablas"; D-54,
- * D-83; amendment S8): frames of the spaces and tables of the EPT, the host
- * window, the native VSpaces and the load window, created on demand from the pool of Untypeds and reused
- * through a free list per type.
+ * D-83; amendment S8): frames of the spaces and tables of the guest space,
+ * the host window, the native VSpaces and the load window, created on demand
+ * from the pool of Untypeds and reused through a free list per type.
  *
  * All objects are 4 KB. Object k (1 .. OBJ_MAX - 1) takes two fixed slots of
- * the memory CNode: the first is its cap (the one mapped in the EPT, or the
- * table one) and the second, only for frames, the copy mapped in the host
- * window. The transient copies of the load window derive from the second one
- * and have their own slot region.
+ * the memory CNode: the first is its cap (the one mapped in the guest space,
+ * or the table one) and the second, only for frames, the copy mapped in the
+ * host window. The transient copies of the load window derive from the
+ * second one and have their own slot region.
  */
 
 #pragma once
@@ -28,13 +28,21 @@
 
 _Static_assert(RANURA_OBJETOS < RANURAS_MEMORIA, "la ventana de carga no deja ranuras para objetos");
 
+/*
+ * Object types (Spec SP, R6; D-182): frames and paging tables by space and
+ * level. Host tables are those of a VSpace (host window, native VSpace, load
+ * window and the memory VSpace itself); guest tables, those of the guest
+ * space of an OS/2 process. Levels count from the leaf: a table of level n
+ * maps 2^(12 + 9 n) bytes (level 1, 2 MB; level 2, 1 GB; level 3, 512 GB).
+ * Only arch/<arch>/ translates them to seL4 object types (arch_obj_type).
+ */
 enum obj_tipo {
     OBJ_FRAME = 1,
-    OBJ_EPT_PDPT,
-    OBJ_EPT_PD,
-    OBJ_EPT_PT,
-    OBJ_PD,          /* host window, native VSpace and load window */
-    OBJ_PT,
+    OBJ_GUEST_TABLE_3,
+    OBJ_GUEST_TABLE_2,
+    OBJ_GUEST_TABLE_1,
+    OBJ_HOST_TABLE_2,
+    OBJ_HOST_TABLE_1,
     OBJ_NTIPOS,
 };
 
@@ -59,7 +67,7 @@ enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k);
  */
 void obj_soltar(uint32_t k);
 
-/* Cap of the object (EPT or table) and, for frames, that of the host window. */
+/* Cap of the object (guest space or table) and, for frames, that of the host window. */
 static inline seL4_CPtr obj_cap(uint32_t k)
 {
     return RANURA_OBJETOS + 2 * (seL4_CPtr)k;

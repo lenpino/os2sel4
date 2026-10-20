@@ -31,14 +31,17 @@
 #define MAPEO_NATIVO 2u
 #define MAPEO_NATIVO_BASE 0x0000005000000000ull
 
-/* Tables of a space. Values are object indices (0 = no table). */
+/*
+ * Tables of a space. Values are object indices (0 = no table). By level
+ * (objetos.h): pdpt is level 3, pd level 2 and pt level 1.
+ */
 struct mapeo_proc {
     uint32_t pid;
     uint32_t kind;                     /* MAPEO_INVITADO or MAPEO_NATIVO */
     uint32_t mapa[MAPEO_MAPA_FRAMES];  /* page map frames (D-86, guest only) */
     uint32_t mapa_pd, mapa_pt;         /* their tables in the task */
-    uint32_t ept_pdpt;
-    uint32_t ept_pd[MAPEO_GB];
+    uint32_t guest_pdpt;               /* guest space (guest only) */
+    uint32_t guest_pd[MAPEO_GB];
     uint32_t host_pd[MAPEO_GB];        /* host window (guest) or VSpace of the task (native) */
     uint16_t region[MAPEO_REGIONES];   /* 1 + index in the region table, or 0 */
 };
