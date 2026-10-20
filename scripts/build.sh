@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh A|B [s3|s5|s7|s8] | B s4|s6b
+# Usage: scripts/build.sh A|B [s3|s5|s7|s8|s9] | B s4|s6b
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -10,6 +10,9 @@
 #   s5          real memory and console with the personality of test/s5/ (Spec
 #               S5, R6); generated code in out/gen-s5/; images in
 #               out/<config>-s5/
+#   s9          native image of Spec S9 (R5): proc with the native parent
+#               s9test, its children and the test server s9srv; generated
+#               code in out/gen-s9/; images in out/<config>-s9/
 #   s8          real memory, objects and console with the personality and the
 #               native process of test/s8/ (Spec S8, R8); generated code in
 #               out/gen-s8/; images in out/<config>-s8/
@@ -35,11 +38,12 @@ case "$IMAGE" in
     s7) SUFFIX="-s7"; GEN="$ROOT/out/gen-s7" ;;
     s5) SUFFIX="-s5"; GEN="$ROOT/out/gen-s5" ;;
     s8) SUFFIX="-s8"; GEN="$ROOT/out/gen-s8" ;;
+    s9) SUFFIX="-s9"; GEN="$ROOT/out/gen-s9" ;;
     s4) SUFFIX="-s4"; GEN="$ROOT/out/gen-s4"
         [ "$CONFIG" = B ] || die "la imagen s4 solo existe en B (el monitor necesita VT-x)" ;;
     s6b) SUFFIX="-s6b"; GEN="$ROOT/out/gen-s6b"
         [ "$CONFIG" = B ] || die "la imagen s6b solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8 u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -62,6 +66,10 @@ elif [ "$IMAGE" = s5 ]; then
     # The S5 image uses the production IDL with test/s5/servers.toml (S5, R6).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s5/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = s9 ]; then
+    # The S9 image adds the test service s9ctl (Spec S9, R5).
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s9/idl" --api "$ROOT/api" \
+        --servers "$ROOT/test/s9/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s8 ]; then
     # The S8 image uses the production IDL with test/s8/servers.toml (S8, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \

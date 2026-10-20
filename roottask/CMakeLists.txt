@@ -31,7 +31,7 @@ target_compile_definitions(
             GEN_CHECK_STATUS
 )
 # The S4, S5, S6b, S7 and S8 images boot like S3, with another CPIO.
-if(OS2SEL4_IMAGE MATCHES "^s([34578]|6b)$")
+if(OS2SEL4_IMAGE MATCHES "^s([345789]|6b)$")
     target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
     set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
     target_sources(roottask PRIVATE ${OS2SEL4_CPIO_OBJECT})

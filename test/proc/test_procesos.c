@@ -393,7 +393,8 @@ static void permisos(void)
     CHECK_EQ(procs_create(&p, &c, GEN_KIND_OS2, imagen, 4, os_procid(0), &q), OS_INVALID_ARGUMENT);
     CHECK_EQ(procs_create(&p, &c, GEN_KIND_NATIVE, imagen, 4, ajeno, &q), OS_ACCESS_DENIED);
     CHECK_EQ(procs_create(&p, &pers, 3, imagen, 4, os_procid(0), &q), OS_INVALID_ARGUMENT);
-    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_OS2, imagen, 4, os_procid_make(40, 1), &q), OS_NOT_FOUND);
+    /* parent against the badge (precision of D-197). */
+    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_OS2, imagen, 4, os_procid_make(40, 1), &q), OS_ACCESS_DENIED);
     CHECK_EQ(procs_wait(&p, &x, hijo, &reason, &code), OS_ACCESS_DENIED);
     CHECK_EQ(procs_wait(&p, &pers, hijo, &reason, &code), OS_ACCESS_DENIED);
     CHECK_EQ(procs_query(&p, &x, hijo, &st, &q, &reason, &code), OS_ACCESS_DENIED);
@@ -412,6 +413,34 @@ static void permisos(void)
     /* A fault only ends processes of proc. */
     procs_fault(&p, os2, 6);
     CHECK_EQ(estado(os2), PROCS_RUNNING);
+}
+
+static void padre_segun_el_llamador(void)
+{
+    os_procid_t nativo1, propio, hijo, q;
+    struct gen_caller c;
+
+    preparar(63);
+    nativo1 = arranque(100);   /* owned by proc */
+    c = nativo(nativo1, 1);
+    /* A native process: its own procid or 0; anything else is denied. */
+    CHECK_EQ(procs_create(&p, &c, GEN_KIND_NATIVE, imagen, 4, nativo1, &hijo), OS_OK);
+    CHECK_EQ(procs_create(&p, &c, GEN_KIND_NATIVE, imagen, 4, os_procid(0), &q), OS_OK);
+    CHECK_EQ(os_procid_v(procs_find(&p, q)->parent), 0);
+    CHECK_EQ(procs_create(&p, &c, GEN_KIND_NATIVE, imagen, 4, hijo, &q), OS_ACCESS_DENIED);   /* its child */
+    CHECK_EQ(procs_create(&p, &c, GEN_KIND_NATIVE, imagen, 4,
+                          os_procid_make(os_procid_index(nativo1), os_procid_gen(nativo1) + 1), &q),
+             OS_ACCESS_DENIED);   /* itself with another generation */
+    /* The personality: 0 or a live process it owns. */
+    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_NATIVE, imagen, 4, os_procid(0), &propio), OS_OK);
+    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_NATIVE, imagen, 4, propio, &q), OS_OK);
+    CHECK_EQ(os_procid_v(procs_find(&p, q)->parent), os_procid_v(propio));
+    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_OS2, imagen, 4, nativo1, &q), OS_ACCESS_DENIED);   /* owned by proc */
+    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_OS2, imagen, 4, os_procid_make(50, 1), &q), OS_ACCESS_DENIED);
+    /* A process that is no longer running is not a valid parent either. */
+    c = nativo(propio, 1);
+    procs_exit(&p, &c, 0);
+    CHECK_EQ(procs_create(&p, &pers, GEN_KIND_NATIVE, imagen, 4, propio, &q), OS_ACCESS_DENIED);
 }
 
 static void limite_y_errores_de_create(void)
@@ -507,6 +536,7 @@ int main(void)
     PRUEBA(padre_que_termina);
     PRUEBA(banco_lleno);
     PRUEBA(permisos);
+    PRUEBA(padre_segun_el_llamador);
     PRUEBA(limite_y_errores_de_create);
     PRUEBA(avisos_y_arranque);
     PRUEBA(cancelar);

@@ -79,7 +79,7 @@ $(OUT)/test_constantes: test_constantes.c $(GEN)/loader/gen_constants.c *.h
 # Amendment S3 (E3 to E5): CSpace layout and boot table.
 $(OUT)/test_cspace: test_cspace.c $(GEN)/roottask/gen_boot_table.c *.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -I$(GEN)/roottask -o $@ test_cspace.c $(GEN)/roottask/gen_boot_table.c
+	$(CC) $(CFLAGS) -I$(GEN)/roottask -I$(RAIZ)/lib/boot -o $@ test_cspace.c $(GEN)/roottask/gen_boot_table.c
 
 # Spec S3, R3: CPIO parser and ELF segment planning of the root task, plus a
 # real static ELF without libc linked at 0x400000.

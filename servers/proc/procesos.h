@@ -90,10 +90,12 @@ void procs_init(struct procs *p, const struct procs_ops *o, const struct procs_c
 /*
  * proc.create. A server with personality creates processes of kind 1 or 2
  * and is their owner; a native process creates native children, owned by
- * proc, with itself or 0 as parent, and proc starts their thread 1 with the
- * priority of the parent. Returns OK, ACCESS_DENIED, INVALID_ARGUMENT,
- * NOT_FOUND (parent), QUOTA_EXCEEDED (max_procs) or the statuses of
- * task.create.
+ * proc, and proc starts their thread 1 with the priority of the parent.
+ * parent is checked against the badge (precision of D-197): a native process
+ * may only give its own procid (os2sel4_boot()->procid) or 0; a server with
+ * personality, 0 or a live process it owns; any other value gives
+ * ACCESS_DENIED. Returns OK, ACCESS_DENIED, INVALID_ARGUMENT, QUOTA_EXCEEDED
+ * (max_procs) or the statuses of task.create.
  */
 enum os_status procs_create(struct procs *p, const struct gen_caller *c, uint32_t kind, const uint8_t *image,
                             uint32_t len, os_procid_t parent, os_procid_t *proc);

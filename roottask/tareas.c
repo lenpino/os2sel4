@@ -297,6 +297,8 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     b->bootfs_base = t->bootfs_size != 0 ? OS2SEL4_BOOTFS_BASE : 0;
     b->bootfs_size = t->bootfs_size;
     b->guest_window = t->kind == GEN_KIND_OS2 ? OS2SEL4_GUEST_WINDOW : 0;
+    /* A native process names itself as parent in proc.create (Spec S9, D-197). */
+    b->procid = t->srv == NULL ? os_procid_v(os_procid_make(t->pid, generaciones[t->pid])) : 0;
     ventana_cerrar(f);
     /* The task receives an unmapped copy in slot 3. */
     err = seL4_CNode_Copy(t->cnode, GEN_SLOT_BOOT, t->cnode_bits, seL4_CapInitThreadCNode, f, ROOT_DEPTH, RIGHTS_RO);

@@ -4,11 +4,13 @@
  * idl/servers.toml and contents of the boot table.
  */
 
+#include <stddef.h>
 #include <string.h>
 
 #include "gen_boot_table.h"
 #include "gen_cspace.h"
 #include "gen_transport.h"
+#include "os2sel4_boot.h"
 #include "prueba.h"
 
 int prueba_fallas;
@@ -143,9 +145,20 @@ static void tabla_de_arranque(void)
     CHECK(GEN_SLOT_VCPU(GEN_MAX_THREADS - 1) < GEN_SLOT_NOTIFY_OWNER(0));
 }
 
+/* Boot page (Spec S3; Spec S9, R5: version 2 adds the own procid). */
+static void pagina_de_arranque(void)
+{
+    CHECK_EQ(OS2SEL4_BOOT_VERSION, 2);
+    CHECK_EQ(offsetof(struct os2sel4_boot, pid), 8);
+    CHECK_EQ(offsetof(struct os2sel4_boot, guest_window), 64);
+    CHECK_EQ(offsetof(struct os2sel4_boot, procid), 72);
+    CHECK_EQ(sizeof(struct os2sel4_boot), 80);
+}
+
 int main(void)
 {
     PRUEBA(limites);
+    PRUEBA(pagina_de_arranque);
     PRUEBA(ranuras_fijas);
     PRUEBA(ranuras_por_hilo);
     PRUEBA(ranuras_de_memoria);

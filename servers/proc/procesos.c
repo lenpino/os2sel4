@@ -230,9 +230,10 @@ enum os_status procs_create(struct procs *p, const struct gen_caller *c, uint32_
             return OS_ACCESS_DENIED;
         if (kind != GEN_KIND_OS2 && kind != GEN_KIND_NATIVE)
             return OS_INVALID_ARGUMENT;
+        /* parent: 0 or a live process owned by the caller (precision of D-197). */
         if (os_procid_v(parent) != 0 &&
-            ((q = procs_find(p, parent)) == 0 || q->state != PROCS_RUNNING))
-            return OS_NOT_FOUND;
+            ((q = procs_find(p, parent)) == 0 || q->state != PROCS_RUNNING || q->owner != c->pid))
+            return OS_ACCESS_DENIED;
         /* The personality starts the threads of its processes. */
         return crear(p, kind, image, len, c->pid, parent, 0, proc);
     }

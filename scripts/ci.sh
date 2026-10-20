@@ -13,12 +13,13 @@
 #
 # Steps:
 #   test-host   scripts/test-host.sh
-#   build-A     scripts/build.sh A with the variants s1, s3, s5, s7 and s8
-#   build-B     scripts/build.sh B with the variants s1, s3, s4, s5, s6b, s7
-#               and s8
-#   run-A       test-s3, test-s5, test-s7 and test-s8 in A (--run only)
-#   run-B       test-s3, test-s4, test-s5, test-s6b, test-s7 and test-s8 in B
-#               (--run only)
+#   build-A     scripts/build.sh A with the variants s1, s3, s5, s7, s8 and s9
+#   build-B     scripts/build.sh B with the variants s1, s3, s4, s5, s6b, s7,
+#               s8 and s9
+#   run-A       test-s3, test-s5, test-s7, test-s8 and test-s9 in A (--run only)
+#   run-B       test-s3, test-s4, test-s5, test-s6b, test-s7, test-s8 and
+#               test-s9 in B (--run only)
+# Spec S9 (R5) added the native image s9.
 #
 # Stops at the first failure. The output of each step goes to
 # out/ci/<step>.log; with --run, the COM1 and COM2 logs of every test are
@@ -36,10 +37,10 @@ case "${1:-}" in
     *) die "opción desconocida «$1» (use --run u omítala)" ;;
 esac
 
-VARIANTS_A=(s1 s3 s5 s7 s8)
-VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8)
-TESTS_A=(s3 s5 s7 s8)
-TESTS_B=(s3 s4 s5 s6b s7 s8)
+VARIANTS_A=(s1 s3 s5 s7 s8 s9)
+VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9)
+TESTS_A=(s3 s5 s7 s8 s9)
+TESTS_B=(s3 s4 s5 s6b s7 s8 s9)
 
 STEPS=(test-host build-A build-B)
 [ "$RUN" = 1 ] && STEPS+=(run-A run-B)

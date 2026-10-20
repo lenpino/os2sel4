@@ -8,10 +8,10 @@
 
 #include <stdint.h>
 
-#define OS2SEL4_BOOT_VERSION 1
+#define OS2SEL4_BOOT_VERSION 2   /* 2: procid (Spec S9) */
 
 struct os2sel4_boot {
-    uint32_t version;          /* 1 */
+    uint32_t version;          /* OS2SEL4_BOOT_VERSION */
     uint32_t kind;             /* GEN_KIND_* */
     uint32_t pid;              /* 0 in servers */
     uint32_t server_id;        /* 0 in processes */
@@ -23,6 +23,7 @@ struct os2sel4_boot {
     uint64_t bootfs_base;      /* OS/2 only */
     uint64_t bootfs_size;
     uint64_t guest_window;     /* OS/2 tasks only (D-18) */
+    uint64_t procid;           /* own procid (index and generation, D-132); 0 in servers (Spec S9) */
 };
 
 /* (Host) address space of every task. */

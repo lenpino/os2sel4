@@ -1,0 +1,44 @@
+# Test service of the S9 image (Spec S9, R5), served by the personality
+# s9srv to the native parent s9test and its child s9cancela. Replies APIRET 0
+# and declares empty errors, like the S3 echoes.
+
+[service]
+name = "s9ctl"
+id = 253
+server = "personality"
+
+# Keeps the procid and the thread whose proc.wait cancelar interrupts.
+[[op]]
+name = "registrar"
+id = 1
+reply = true
+errors = []
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
+
+# proc.cancel(proc, tid) with the registered values; estado is its status.
+[[op]]
+name = "cancelar"
+id = 2
+reply = true
+errors = []
+out = [
+  { name = "estado", type = "u32" },
+]
+
+# Counters of the leak check: task.stats, objects.stats and vmctl.stats.
+[[op]]
+name = "medir"
+id = 3
+reply = true
+errors = []
+out = [
+  { name = "ut",       type = "size" },
+  { name = "tareas",   type = "u32" },
+  { name = "handles",  type = "u32" },
+  { name = "tablas",   type = "u32" },
+  { name = "usados",   type = "u64" },
+  { name = "espacios", type = "u32" },
+]
