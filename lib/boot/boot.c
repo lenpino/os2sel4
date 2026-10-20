@@ -1,7 +1,8 @@
 /*
  * Thread start of a task (Spec S3, "Espacio de direcciones de las tareas").
  * The initial thread enters through the sel4runtime _start; threads with
- * tid > 1 enter through os2sel4_thread_entry (thread_entry.S), which ends here.
+ * tid > 1 enter through os2sel4_thread_entry (arch/<arch>/thread_entry.S,
+ * Spec SP, R4), which ends here.
  */
 
 #include <sel4/sel4.h>
@@ -45,21 +46,8 @@ void os2sel4_halt(void)
 }
 
 /*
- * Entry of the threads with tid > 1: the root task sets RIP to this symbol,
- * RDI = tid and RSP to the top of the thread stack. It lives here (and not in
- * a separate .S) so that it goes into every task that links this file, even
- * if nothing references it.
- */
-__asm__(".section .text\n"
-        ".global os2sel4_thread_entry\n"
-        "os2sel4_thread_entry:\n"
-        "    xorq %rbp, %rbp\n"
-        "    andq $-16, %rsp\n"
-        "    call os2sel4_thread_start\n"
-        "1:  jmp 1b\n");
-
-/*
- * Called from os2sel4_thread_entry on the thread stack. Copies the TLS image
+ * Called from os2sel4_thread_entry (arch/<arch>/thread_entry.S) on the thread
+ * stack, with the tid as first argument. Copies the TLS image
  * to the stack (sel4runtime_write_tls_image), sets the TLS base and the IPC
  * buffer and calls the thread body.
  */

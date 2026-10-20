@@ -26,10 +26,15 @@ function(os2sel4_task_link target)
     )
 endfunction()
 
-# Boot page, TID and thread entry: tasks only.
-add_library(os2sel4_boot STATIC boot/boot.c)
+# Boot page, TID and thread entry: tasks only. The thread entry is assembly
+# in boot/arch/<arch>/ (Spec SP, R4; D-181). Nothing references it (the root
+# task finds it in the symbol table), so every ELF that links this library
+# requires the symbol: the linker takes its object from the archive or fails.
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/boot OS2SEL4_BOOT_ARCH)
+add_library(os2sel4_boot STATIC boot/boot.c ${OS2SEL4_BOOT_ARCH}/thread_entry.S)
 target_include_directories(os2sel4_boot PUBLIC boot ${OS2SEL4_GEN}/include)
 target_link_libraries(os2sel4_boot PUBLIC sel4runtime sel4)
+target_link_options(os2sel4_boot INTERFACE -Wl,--require-defined=os2sel4_thread_entry)
 
 # gen_msg encoding and segment buffers: root task and tasks.
 add_library(os2sel4_transport STATIC transport-sel4/transport.c)
