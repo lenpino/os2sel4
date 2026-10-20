@@ -102,9 +102,12 @@ dll DLLENTA.DLL EntX "file $OBJ/dllenta.o" "import DllentAnotar DLLENTL.1" "impo
 dll DLLENTB.DLL EntX "file $OBJ/dllentb.o" "import DllentAnotar DLLENTL.1" "export DllentxLetra.1" \
     "export DllentxPropia.3"
 cc "$S0/dllent/dllent.c"
-link DLLENT.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/dllent.o" "$LIB" \
-    "import DllentaLetra DLLENTA.1" "import DllentaOrden DLLENTA.2" "import DllentbLetra DLLENTB.1" \
-    "import DllentaPropia DLLENTA.3" "import DllentbPropia DLLENTB.3" "import DllentlPropia DLLENTA.4"
+$WCC -dDLLENT_PROPIA -fo="$OBJ/dllentp.o" "$S0/dllent/dllent.c"
+for v in DLLENT:dllent DLLENTP:dllentp; do
+    link "${v%%:*}.EXE" os2v2 "file $OBJ/inicio.o" "file $OBJ/${v#*:}.o" "$LIB" \
+        "import DllentaLetra DLLENTA.1" "import DllentaOrden DLLENTA.2" "import DllentbLetra DLLENTB.1" \
+        "import DllentaPropia DLLENTA.3" "import DllentbPropia DLLENTB.3" "import DllentlPropia DLLENTA.4"
+done
 
 # INITRET: DLLs whose entry routine returns 0, 1, 2 and 0xFFFFFFFF; IREXE0
 # imports IRET0; IRCAD (returns 0) imports IRTERM (returns 1, termination

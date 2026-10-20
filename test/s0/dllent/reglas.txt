@@ -4,10 +4,12 @@
 direccion *.esp
 direccion *.p0
 direccion *.p4
-# The initialization order is not compared until the S0 variant explains
-# the absence of DLLENTB in ArcaOS (Spec S6b, E7).
+# Permanent (D-174; Spec S6b, E10): on ArcaOS the three DLLs initialize
+# once under identical conditions, but the note that a DLL leaves in another
+# before that one is initialized does not persist; calling a DLL before its
+# initialization has no defined behavior (Control Program API, p. 10: do not
+# depend on the order). So the list kept in DLLENTL (orden.*) and the state
+# of DLLENTB noted there are not compared; the dual comparison uses the
+# propia_* lines, which every DLL keeps in its own memory.
 excluir orden.*
-# Temporary: os2sel4 initializes DLLENTB and ArcaOS does not. It depends on
-# the DLLENT variant of R5 of S0 and is removed when that variant is
-# processed.
 excluir DLLENTB.*

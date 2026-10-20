@@ -12,7 +12,10 @@ Usage:
       Writes the normalized form of an output (scripts/s0-collect.sh uses
       it for the references).
   Both accept --reglas <dir> (default test/s0/): the rules of probe P are
-  in <dir>/<p>/reglas.txt.
+  in <dir>/<p>/reglas.txt, and --ocurrencia N: when the output holds several
+  runs of the probe (one «cabecera» line each, as the COM1 log of os2sel4
+  with DLLENT and DLLENTP), the Nth one (from 1); with several runs and no
+  --ocurrencia it is a usage error.
 
 Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
   - the cases «cabecera» (version and CPU), «ctx» (references) and «fin»
@@ -120,7 +123,17 @@ def clase(v, ctx):
     return "otra"
 
 
-def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None):
+def corridas(lineas):
+    """Lines split into runs, each one starting at a «cabecera» line."""
+    grupos = []
+    for l in lineas:
+        if l[1] == "cabecera" or not grupos:
+            grupos.append([])
+        grupos[-1].append(l)
+    return grupos
+
+
+def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None, ocurrencia=None):
     """Normalized lines of the probe (the only one in the text, or sonda)."""
     lineas = lineas_s0(texto)
     sondas = sorted({l[0] for l in lineas})
@@ -131,6 +144,13 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
     lineas = [l for l in lineas if l[0] == sonda]
     if not lineas:
         raise ErrorUso(f"la salida no tiene líneas de {sonda}")
+    grupos = corridas(lineas)
+    if ocurrencia is not None:
+        if not 1 <= ocurrencia <= len(grupos):
+            raise ErrorUso(f"la salida tiene {len(grupos)} corridas de {sonda}, no la {ocurrencia}")
+        lineas = grupos[ocurrencia - 1]
+    elif len(grupos) > 1:
+        raise ErrorUso(f"la salida tiene {len(grupos)} corridas de {sonda}: use --ocurrencia")
     direcciones, excluidos = leer_reglas(dir_reglas, sonda, variante)
     ctx = contexto(lineas)
     salida = []
@@ -171,6 +191,7 @@ def main(argv):
     p.add_argument("--normalizar", action="store_true")
     p.add_argument("--variante")
     p.add_argument("--reglas", default=str(RAIZ / "test" / "s0"))
+    p.add_argument("--ocurrencia", type=int)
     p.add_argument("archivos", nargs="+")
     a = p.parse_args(argv)
     try:
@@ -178,7 +199,7 @@ def main(argv):
             if len(a.archivos) != 1:
                 raise ErrorUso("--normalizar recibe un archivo")
             texto = Path(a.archivos[0]).read_text(encoding="latin-1")
-            _, lineas = normalizar(texto, a.variante, a.reglas)
+            _, lineas = normalizar(texto, a.variante, a.reglas, ocurrencia=a.ocurrencia)
             print("\n".join(lineas))
             return 0
         if len(a.archivos) != 2:
@@ -186,7 +207,7 @@ def main(argv):
         sonda, variante, esperado = leer_referencia(a.archivos[0])
         esperado = filtrar_referencia(esperado, a.reglas, sonda, variante)
         texto = Path(a.archivos[1]).read_text(encoding="latin-1")
-        _, obtenido = normalizar(texto, variante, a.reglas, sonda)
+        _, obtenido = normalizar(texto, variante, a.reglas, sonda, a.ocurrencia)
     except (ErrorUso, OSError) as e:
         print(f"s0-compare: {e}", file=sys.stderr)
         return 2

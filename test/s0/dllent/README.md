@@ -13,11 +13,15 @@ EXE escribe el orden y cada estado.
   `DosExit` (234), `DLLENTA` 1 a 4 y `DLLENTB` 1 y 3. `DLLENTA` importa
   `DLLENTL` 1 a 3; `DLLENTB`, `DLLENTL` 1.
 - **Direcciones comparadas como clase:** `*.esp`, `*.p0`, `*.p4`.
-- **Excluido de la comparación:** `orden.*` (Spec S6b, E7) y, temporalmente,
-  `DLLENTB.*`, hasta que se procese la variante `PROPIA`.
+- **Excluido de la comparación:** `orden.*` y `DLLENTB.*`, de forma
+  permanente (D-174): la anotación que una DLL deja en otra antes de que esta
+  se inicialice no persiste en ArcaOS; la comparación dual usa las líneas
+  `propia_*`.
 - **Casos:** `letras`, `orden` (`n`, `i0`…), un caso por DLL anotada con sus
   18 campos y `derivado.p4_distintos`.
 - **Variante `PROPIA`** (`S0.CMD` grupo C, `DLLENT-PROPIA`; R5): además, el
   registro que cada DLL guarda en su propia memoria (`propia_a`, `propia_b`,
   `propia_l`: inicializaciones vistas y su estado), para explicar la
-  ausencia de `DLLENTB` en la lista de ArcaOS.
+  ausencia de `DLLENTB` en la lista de ArcaOS. En os2sel4, que no pasa
+  argumentos, es `DLLENTP.EXE` (el mismo `dllent.c` con `-dDLLENT_PROPIA`),
+  caso 8 de `test-s6b.sh`, comparado con `DLLENT-PROPIA.txt` (Spec S6b, E10).

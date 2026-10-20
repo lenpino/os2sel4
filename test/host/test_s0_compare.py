@@ -122,6 +122,22 @@ class S0Compare(unittest.TestCase):
         rc, out, err = self.correr(ref, self.archivo("com1.log", SALIDA))
         self.assertEqual(rc, 0, out + err)
 
+    def test_ocurrencia(self):
+        """Two runs of the probe in one log: --ocurrencia picks one."""
+        ref = self.archivo("PRUEBA-OUT.txt", "\n".join(NORMAL + ["S0 PRUEBA.h2 tipo=0x00000001"]) + "\n")
+        otra = SALIDA.replace("efl=0x00000202", "efl=0x00000246")
+        log = self.archivo("com1.log", SALIDA + otra)
+        rc, _, err = self.correr(ref, log)
+        self.assertEqual(rc, 2)
+        self.assertIn("use --ocurrencia", err)
+        rc, out, err = self.correr("--ocurrencia", "1", ref, log)
+        self.assertEqual(rc, 0, out + err)
+        rc, out, _ = self.correr("--ocurrencia", "2", ref, log)
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 PRUEBA.reg efl=0x00000246", out)
+        rc, _, err = self.correr("--ocurrencia", "3", ref, log)
+        self.assertEqual(rc, 2)
+
     def test_orden(self):
         ref = self.archivo("PRUEBA.txt", "S0 PRUEBA.o i0=\"A\"\nS0 PRUEBA.o i1=\"B\"\n")
         rc, _, _ = self.correr(ref, self.archivo("s.txt", "S0 PRUEBA.o i1=\"B\"\nS0 PRUEBA.o i0=\"A\"\n"))

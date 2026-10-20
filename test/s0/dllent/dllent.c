@@ -6,7 +6,9 @@
  * goes to a context line, so that ESP of every routine compares as a class
  * (D-150: initialization with the stack of the program).
  *
- * Variant PROPIA (argument PROPIA; Spec S0, R5): after the output of R2,
+ * Variant PROPIA (argument PROPIA, or built with -dDLLENT_PROPIA as
+ * DLLENTP.EXE for os2sel4, which passes no arguments; Spec S6b, E10): after
+ * the output of R2,
  * the record that every DLL keeps in its own memory (cases propia_a,
  * propia_b and propia_l: initializations it saw and its state), to explain
  * the absence of DLLENTB in the list of ArcaOS.
@@ -77,7 +79,12 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
                 distintos = 0;
     }
     s0_dec("derivado", "p4_distintos", distintos);
+#ifdef DLLENT_PROPIA
+    (void)e;
+    if (1) {
+#else
     if (s0_es(s0_args(e->linea), "PROPIA")) {
+#endif
         propia("propia_a", DllentaPropia());
         propia("propia_b", DllentbPropia());
         propia("propia_l", DllentlPropia());

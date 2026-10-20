@@ -441,6 +441,20 @@ el 19 de octubre de 2026.
    `DLLENTB.*` (indicado por el usuario el 19 de octubre de 2026), hasta que
    se procese la variante de `DLLENT` de R5 de S0.
 
+Decisiones de la enmienda S0-2, propuestas por Claude Code y pendientes de
+aceptación:
+
+3. **`DLLENT-PROPIA` en os2sel4 (E10).** os2sel4 no pasa argumentos a los
+   programas de `startup`, y la variante `PROPIA` se elige por argumento. Por
+   eso `s0-build.sh` compila además `DLLENTP.EXE`, del mismo `dllent.c` con
+   `-dDLLENT_PROPIA` (modo `PROPIA` fijo), que es el caso 8 de la imagen. Las
+   dos corridas escriben líneas `S0 DLLENT.*` en el mismo COM1:
+   `s0-compare.py --ocurrencia N` elige la N-ésima (cada corrida empieza en su
+   línea `cabecera`; con varias corridas y sin la opción, es un error de
+   uso). `test-s6b.sh` compara `DLLENT` con la ocurrencia 1 y
+   `DLLENT-PROPIA` con la 2, y el revisor exige `efl=0x00000202` en las nueve
+   líneas de DLL de las dos corridas (D-171).
+
 ## Enmienda S0-2 (19 de octubre de 2026)
 
 Aplica D-172 a D-174. No cambia la arquitectura de S6b.

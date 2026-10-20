@@ -4,8 +4,8 @@
 # Usage: scripts/test-s6b.sh B [--hasta N]
 #   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 60 s limit.
 #       There is no VT-x in A.
-#   --hasta N   checks only the cases 1 to N (3 or 7) of the startup list;
-#               for an image built with a shorter list (7 by default)
+#   --hasta N   checks only the cases 1 to N (3 or 8) of the startup list;
+#               for an image built with a shorter list (8 by default)
 #
 # Requires the image of scripts/build.sh B s6b. Exits with code 0 if COM2
 # (serial.log) has, in order, the four «S3 servidor … listo», and for every
@@ -17,18 +17,19 @@
 # the entry state of ENTRADA.EXE follows D-37 and D-150 and INITFAIL.EXE
 # writes nothing; and if no line starts with «memoria: », «objetos: » nor
 # «consola: » (scripts/s6b_comprobar.py). With all the cases, the outputs of
-# the S0 probes ENTRADA (case 4) and DLLENT (case 7) must also match their
-# references of test/fixtures/s0/ (scripts/s0-compare.py; Spec S6b, E7).
+# the S0 probes ENTRADA (case 4), DLLENT (case 7) and DLLENTP (case 8, the
+# PROPIA mode of DLLENT) must also match their references of
+# test/fixtures/s0/ (scripts/s0-compare.py; Spec S6b, E7 and E10).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 CONFIG=${1:-}
 [ "$CONFIG" = B ] || die "la prueba S6b solo existe en B (use: scripts/test-s6b.sh B)"
-HASTA=7
+HASTA=8
 if [ "${2:-}" = --hasta ]; then
     HASTA=${3:-}
-    case "$HASTA" in 3|7) ;; *) die "--hasta admite 3 o 7" ;; esac
+    case "$HASTA" in 3|8) ;; *) die "--hasta admite 3 u 8" ;; esac
 fi
 
 in_container && die "la configuración B corre en macOS"
@@ -94,10 +95,15 @@ echo "== COM2 (serial.log)"
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
 echo "== COM1 (com1.log)"
 tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
-if [ "$rc" -eq 0 ] && [ "$HASTA" -ge 7 ]; then
+if [ "$rc" -eq 0 ] && [ "$HASTA" -ge 8 ]; then
     echo "== S0 (referencias de ArcaOS)"
-    for sonda in ENTRADA DLLENT; do
-        python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/$sonda.txt" "$COM1_LOG" || rc=1
+    # reference [occurrence]: DLLENT runs twice (DLLENT.EXE and DLLENTP.EXE).
+    for caso in ENTRADA DLLENT:1 DLLENT-PROPIA:2; do
+        ref=${caso%%:*}
+        ocurrencia=()
+        [ "$ref" != "$caso" ] && ocurrencia=(--ocurrencia "${caso#*:}")
+        python3 "$ROOT/scripts/s0-compare.py" ${ocurrencia[@]+"${ocurrencia[@]}"} \
+            "$ROOT/test/fixtures/s0/$ref.txt" "$COM1_LOG" || rc=1
     done
 fi
 exit $rc

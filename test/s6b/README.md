@@ -1,21 +1,32 @@
-Prueba de la imagen S6b (Spec S6b, «Imagen S6b»; solo B; hito 4).
+Prueba de la imagen S6b (Spec S6b, «Imagen S6b» y enmiendas S0 y S0-2; solo
+B; hito 4).
 
-- `servers.toml`: el de producción (`idl/servers.toml`) con la lista `startup`
-  de prueba: `HELLO.EXE` tres veces, `ENTRADA.EXE`, `INITFAIL.EXE` y
-  `NOEXIST.EXE`.
+- `servers.toml`: el de producción (`idl/servers.toml`) con la lista
+  `startup` de prueba, un caso por entrada:
+
+  | Caso | Programa | Qué se comprueba |
+  | --- | --- | --- |
+  | 1 a 3 | `HELLO.EXE` | salida en COM1, código 0, contadores sin fugas, piso estable |
+  | 4 | `ENTRADA.EXE` (sonda de S0) | estado de entrada según D-37 y D-150 (código 42) y comparación con `test/fixtures/s0/ENTRADA.txt` |
+  | 5 | `INITFAIL.EXE` | la rutina de `INITFAIL.DLL` devuelve 0: motivo 295, la aplicación no corre |
+  | 6 | `NOEXIST.EXE` | importa un módulo ausente: la carga falla con `NOT_FOUND` |
+  | 7 | `DLLENT.EXE` (sonda de S0) | `efl=0x00000202` en cada DLL (D-171) y comparación con `DLLENT.txt` |
+  | 8 | `DLLENTP.EXE` (DLLENT en modo `PROPIA`) | comparación con `DLLENT-PROPIA.txt` (E10) |
+
 - `CMakeLists.txt`: memoria, `objects`, consola y el servidor OS/2 de
   producción (compilado con `OS2_ESTADISTICAS`, que registra los contadores
   tras cada proceso), con el monitor y los módulos OS/2 en el CPIO.
   `hello.exe` va con su nombre versionado en minúsculas: el *bootfs* se busca
-  sin distinguir mayúsculas (D-149).
+  sin distinguir mayúsculas (D-149). Las sondas de S0 vienen de `out/s0/`
+  (`scripts/s0-build.sh`, que llama `scripts/guest.sh`).
 - Invitados de prueba en `wasm` (los compila `scripts/guest.sh`):
-  - `entrada.asm` (`ENTRADA.EXE`, caso 4): guarda los registros, EFLAGS, FS,
-    GS y `[ESP+0..16]` al entrar y los escribe en COM1 con `DosWrite`.
-  - `initfdll.asm` (`INITFAIL.DLL`) e `initfail.asm` (`INITFAIL.EXE`, caso 5):
-    la rutina de entrada de la DLL devuelve 0; la aplicación no debe correr.
-  - `noexist.asm` (`NOEXIST.EXE`, caso 6): importa un módulo ausente.
+  - `initfdll.asm` (`INITFAIL.DLL`) e `initfail.asm` (`INITFAIL.EXE`, caso 5).
+  - `noexist.asm` (`NOEXIST.EXE`, caso 6).
 
 `scripts/build.sh B s6b` compila la imagen y `scripts/test-s6b.sh B` la corre
-en Fusion; `scripts/s6b_comprobar.py` revisa COM1 y COM2 (orden de los casos,
-estado de entrada de `ENTRADA.EXE` según D-37 y D-150, contadores sin fugas y
-piso de la arena compartida estable tras la primera vuelta de `HELLO.EXE`).
+en Fusion. `scripts/s6b_comprobar.py` revisa COM1 y COM2: orden de los casos,
+estado de entrada de `ENTRADA.EXE`, EFLAGS de las DLL, contadores sin fugas y
+piso de la arena compartida estable tras la primera vuelta de `HELLO.EXE`.
+Con todos los casos, `test-s6b.sh` compara las salidas de las sondas con sus
+referencias mediante `scripts/s0-compare.py`; DLLENT corre dos veces, así que
+cada comparación elige su corrida con `--ocurrencia`.

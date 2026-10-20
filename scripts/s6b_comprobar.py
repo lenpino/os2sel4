@@ -2,15 +2,16 @@
 """Checks the logs of the S6b image (Spec S6b, «Imagen S6b»; R8).
 
 Usage: s6b_comprobar.py SERIAL_LOG COM1_LOG HASTA DOSCALLS_LXDUMP ENTRADA_LXDUMP
-  HASTA: last case of the startup list (3 or 7).
+  HASTA: last case of the startup list (3 or 8).
   *_LXDUMP: lxdump output of out/guest/DOSCALLS.DLL and out/s0/ENTRADA.EXE,
   to locate DOSCALLS (first DLL registered: first hole under 0x20000000) and
   the stack of ENTRADA.EXE.
 
-Case 4 is the S0 probe ENTRADA and case 7 the S0 probe DLLENT (Spec S6b,
-E7): this script checks the D-37 frame with the raw values of the «S0
-ENTRADA.*» lines; test-s6b.sh compares both outputs with their references
-(scripts/s0-compare.py).
+Case 4 is the S0 probe ENTRADA, case 7 the S0 probe DLLENT and case 8
+DLLENTP, DLLENT in its PROPIA mode (Spec S6b, E7 and E10): this script
+checks the D-37 frame with the raw values of the «S0 ENTRADA.*» lines and
+EFLAGS = 0x202 in every DLL entry; test-s6b.sh compares the outputs with
+their references (scripts/s0-compare.py).
 
 Exits with 0 if COM2 (serial.log) and COM1 meet the table of cases and the
 leak checks, 1 if they are still incomplete and 2 on a failure (the reason
@@ -21,6 +22,8 @@ import re
 import sys
 
 ARENA_TOPE = 0x20000000
+# Cases after 6 that end with DosExit: program and exit code.
+SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0)}
 SERVIDORES = ("memory", "objects", "console", "os2")
 FALLOS = re.compile(r"^(memoria: |objetos: |consola: |os2: estado no declarado|os2: terminación incompleta|"
                     r"monitor: error|monitor: VM entry|S3 FALLO SERVIDOR|S3 arranque detenido|srvloop: )")
@@ -86,9 +89,9 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
             return False
     stats = []
     for caso in range(1, hasta + 1):
-        if caso <= 4 or caso == 7:
+        if caso <= 4 or caso in SALIDAS:
             # ENTRADA returns from its entry with EAX = 42: DosExit(EXIT_PROCESS, EAX) (D-37).
-            nombre, codigo = {4: ("ENTRADA.EXE", 42), 7: ("DLLENT.EXE", 0)}.get(caso, ("HELLO.EXE", 0))
+            nombre, codigo = {4: ("ENTRADA.EXE", 42), **SALIDAS}.get(caso, ("HELLO.EXE", 0))
             m = lec.buscar(rf"os2: exec {re.escape(nombre)} pid=(\d+) hmod=(\d+)")
             if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=exit codigo={codigo}"):
                 return False
@@ -136,13 +139,17 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
             return False
         revisar_entrada(v, dos_objetos, entrada, hmod_entrada)
     if hasta >= 7:
-        # Every DLL entry routine of DLLENT enters with EFLAGS = 0x202 (D-171),
-        # also those that the comparison with ArcaOS excludes.
-        efl = [l for l in com1 if re.match(r"S0 DLLENT\.DLLENT[A-Z] efl=", l)]
-        if not any(l.startswith("S0 DLLENT.derivado ") for l in com1):
+        # Every DLL entry routine of DLLENT and DLLENTP enters with EFLAGS =
+        # 0x202 (D-171), also those that the comparison with ArcaOS excludes:
+        # three noted in DLLENTL per run and, in DLLENTP, three propia_*.
+        efl = [l for l in com1 if re.match(r"S0 DLLENT\.(DLLENT[A-Z]|propia_[abl]) efl=", l)]
+        esperadas = 9 if hasta >= 8 else 3
+        if sum(1 for l in com1 if l.startswith("S0 DLLENT.derivado ")) < (2 if hasta >= 8 else 1):
             return False
-        if len(efl) != 3:
-            raise Falla(f"DLLENT: {len(efl)} líneas efl de DLL (se esperaban 3)")
+        if hasta >= 8 and not any(l.startswith("S0 DLLENT.propia_l p8=") for l in com1):
+            return False
+        if len(efl) != esperadas:
+            raise Falla(f"DLLENT: {len(efl)} líneas efl de DLL (se esperaban {esperadas})")
         for l in efl:
             if not l.endswith("efl=0x00000202"):
                 raise Falla(f"DLLENT: {l}")
