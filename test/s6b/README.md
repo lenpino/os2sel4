@@ -18,6 +18,9 @@ B; hito 4).
   | 12 | `WCERO.EXE` | `DosWrite(1, NULL, 0, &n)`: devuelve 0 con `n` = 0, código 0 (D-172) |
   | 13 | `EXEPK1.EXE` (fixture de S0, EXEPACK:1) | comparación con `EXEPACK-1.txt` (S6a-2) |
   | 14 | `EXEPK2.EXE` (fixture de S0, EXEPACK:2) | comparación con `EXEPACK-2.txt` (S6a-2) |
+  | 15 | `EXEPAKG.EXE` (variante de 64 KB, sin comprimir) | comparación con `EXEPACK-G.txt` (S6a-2) |
+  | 16 | `EXEPKG1.EXE` (variante de 64 KB, EXEPACK:1) | comparación con `EXEPACK-G1.txt` (S6a-2) |
+  | 17 | `EXEPKG2.EXE` (variante de 64 KB, EXEPACK:2) | comparación con `EXEPACK-G2.txt` (S6a-2) |
 
 - `CMakeLists.txt`: memoria, `objects`, consola y el servidor OS/2 de
   producción (compilado con `OS2_ESTADISTICAS`, que registra los contadores
@@ -36,4 +39,4 @@ estado de entrada de `ENTRADA.EXE`, EFLAGS de las DLL, contadores sin fugas y
 piso de la arena compartida estable tras la primera vuelta de `HELLO.EXE`.
 Con todos los casos, `test-s6b.sh` compara las salidas de las sondas con sus
 referencias mediante `scripts/s0-compare.py`; DLLENT corre dos veces y EXEPACK
-tres, así que cada comparación elige su corrida con `--ocurrencia`.
+seis, así que cada comparación elige su corrida con `--ocurrencia`.

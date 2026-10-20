@@ -92,14 +92,19 @@ mutacion: $(OUT)/test_mutacion $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll
 	$(OUT)/test_mutacion $(RAIZ)/test/fixtures/hello.exe $(OUT)/reloc_b1.dll $(OUT)/sintetico.dll \
 		$(EXEPACK)/EXEPK1.EXE $(EXEPACK)/EXEPK2.EXE
 
-# S6a-2, R4: lxdump of the three EXEPACK fixtures gives the same pages.
+# S6a-2, R4: lxdump of the EXEPACK fixtures gives the same pages as the
+# uncompressed program: EXEPK1 and EXEPK2 as EXEPACK, EXEPKG1 and EXEPKG2 as
+# EXEPAKG (the 64 KB variant).
 exepack: $(OUT)/lxdump
-	@for f in EXEPACK EXEPK1 EXEPK2; do \
+	@for f in EXEPACK EXEPK1 EXEPK2 EXEPAKG EXEPKG1 EXEPKG2; do \
 		$(OUT)/lxdump $(EXEPACK)/$$f.EXE | grep '^pagina' > $(OUT)/$$f.paginas || exit 1; \
+		if grep -q LX_E $(OUT)/$$f.paginas; then echo "exepack: $$f.EXE tiene páginas con error"; exit 1; fi; \
 	done
-	@cmp -s $(OUT)/EXEPACK.paginas $(OUT)/EXEPK1.paginas && cmp -s $(OUT)/EXEPACK.paginas $(OUT)/EXEPK2.paginas \
-		|| { echo "exepack: lxdump da páginas distintas"; exit 1; }
-	@echo "exepack: lxdump da las mismas $$(wc -l < $(OUT)/EXEPACK.paginas) páginas en los tres fixtures"
+	@for par in EXEPACK:EXEPK1 EXEPACK:EXEPK2 EXEPAKG:EXEPKG1 EXEPAKG:EXEPKG2; do \
+		cmp -s $(OUT)/$${par%%:*}.paginas $(OUT)/$${par#*:}.paginas \
+			|| { echo "exepack: lxdump da páginas distintas en $${par#*:}.EXE"; exit 1; }; \
+	done
+	@echo "exepack: lxdump da las mismas páginas en EXEPK1 y EXEPK2 ($$(wc -l < $(OUT)/EXEPACK.paginas)) y en EXEPKG1 y EXEPKG2 ($$(wc -l < $(OUT)/EXEPAKG.paginas))"
 
 run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion exepack
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
