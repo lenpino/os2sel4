@@ -36,9 +36,10 @@ Rules:
       the lines «proc: fin pid=<n> motivo=<m> codigo=<c>» (result of a
       process without a parent, which proc logs and drops) and «S3 eco
       memoria: proclife.exit pid=<n>» (the memory echo of S3 and S7, a
-      participant of proclife) are removed only from the new run, and the
-      comparator prints how many it removed of each kind, by reason and
-      code. That they match the processes ended is checked by the tests:
+      participant of proclife) are removed from both runs, and the
+      comparator prints how many it removed of each kind in each run, by
+      reason and code (a base taken after S9, such as out/baseline-S9-E12,
+      already has them). That they match the processes ended is checked by the tests:
       test-s3.sh (one proclife.exit per process ended) and, from R6,
       s6b_comprobar.py (one proc: fin per os2: fin).
 Any other difference, including the order of the lines, counts.
@@ -134,10 +135,11 @@ def main():
         com2 = f.name.endswith(".com2.log")
         a, b = lines(f, com2), lines(g, com2)
         if com2:
-            cuenta = {}
-            b = contar(b, cuenta)
-            for clave in sorted(cuenta):
-                print(f"{f.name}: quitadas {cuenta[clave]} «{clave}» (máscara de S9)")
+            cuenta_a, cuenta_b = {}, {}
+            a, b = contar(a, cuenta_a), contar(b, cuenta_b)
+            for clave in sorted(set(cuenta_a) | set(cuenta_b)):
+                print(f"{f.name}: quitadas «{clave}»: base {cuenta_a.get(clave, 0)}, nueva {cuenta_b.get(clave, 0)}"
+                      " (máscara de S9)")
         diff = list(difflib.unified_diff(a, b, f"base/{f.name}", f"nueva/{f.name}", lineterm="", n=0))
         print(f"{f.name}: {len(a)} líneas, {'iguales' if not diff else 'DIFIEREN'}")
         if diff:
