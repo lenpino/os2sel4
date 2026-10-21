@@ -39,6 +39,7 @@ static struct tarea procesos[GEN_MAX_TASKS];
 static uint32_t generaciones[GEN_MAX_TASKS];   /* per PID index (D-132) */
 static uint32_t ultimo_pid;
 static seL4_CPtr tmp;   /* temporary slot of the root task */
+static seL4_CPtr reloj;   /* frame of the clock page (Spec ST, D-190) */
 
 /*
  * Neutral status of a seL4 error (D-128): out of memory, or INTERNAL for any
@@ -153,7 +154,11 @@ static seL4_Error frame_nuevo(struct tarea *t, seL4_CPtr *f)
 int tareas_init(void)
 {
     tmp = slot_alloc();
-    return tmp != 0 ? 0 : -1;
+    reloj = slot_alloc();
+    /* The clock page exists before the first server (Spec ST, R1). */
+    if (tmp == 0 || reloj == 0 || ut_retype(sel4arch_frame_type(), 0, seL4_PageBits, reloj) != seL4_NoError)
+        return -1;
+    return 0;
 }
 
 /* --- Task table ---------------------------------------------------------------- */
@@ -311,6 +316,32 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     return tarea_guardar(t, f);
 }
 
+/* Maps a copy of frame with rights r at vaddr of t; the copy stays in t. */
+static seL4_Error mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr, seL4_CapRights_t r)
+{
+    seL4_CPtr c = slot_alloc();
+    seL4_Error err;
+
+    if (c == 0)
+        return seL4_NotEnoughMemory;
+    err = seL4_CNode_Copy(seL4_CapInitThreadCNode, c, ROOT_DEPTH, seL4_CapInitThreadCNode, frame, ROOT_DEPTH, r);
+    if (err != seL4_NoError) {
+        slot_free(c);
+        return err;
+    }
+    if ((err = mapear(t, t->vspace, c, vaddr, r)) != seL4_NoError) {
+        tarea_soltar(c);
+        return err;
+    }
+    return tarea_guardar(t, c);
+}
+
+/* Clock page at OS2SEL4_CLOCK_PAGE, read-only in every task (Spec ST, D-190). */
+static seL4_Error mapear_reloj(struct tarea *t)
+{
+    return mapear_copia(t, reloj, OS2SEL4_CLOCK_PAGE, RIGHTS_RO);
+}
+
 static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)
 {
     unsigned i;
@@ -392,6 +423,8 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
     if (err == seL4_NoError)
         err = escribir_pagina_arranque(t);
     if (err == seL4_NoError)
+        err = mapear_reloj(t);
+    if (err == seL4_NoError)
         err = cargar_segmentos(t, &info);
     if (err != seL4_NoError)
         goto fallo;
@@ -438,22 +471,9 @@ enum os_status proceso_crear(uint32_t kind, uint32_t owner, const char *image, u
 
 enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr)
 {
-    seL4_CPtr c = slot_alloc();
-    seL4_Error err;
+    seL4_Error err = mapear_copia(t, frame, vaddr, RIGHTS_RO);
 
-    if (c == 0)
-        return OS_NO_MEMORY;
-    err = seL4_CNode_Copy(seL4_CapInitThreadCNode, c, ROOT_DEPTH, seL4_CapInitThreadCNode, frame, ROOT_DEPTH,
-                          RIGHTS_RO);
-    if (err != seL4_NoError) {
-        slot_free(c);
-        return error_de(err);
-    }
-    if ((err = mapear(t, t->vspace, c, vaddr, RIGHTS_RO)) != seL4_NoError) {
-        tarea_soltar(c);
-        return error_de(err);
-    }
-    return tarea_guardar(t, c) == seL4_NoError ? OS_OK : OS_NO_MEMORY;
+    return err == seL4_NoError ? OS_OK : error_de(err);
 }
 
 /* --- Threads ---------------------------------------------------------------------- */

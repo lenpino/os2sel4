@@ -155,7 +155,7 @@ static void arranque_s3(seL4_BootInfo *bi)
     if (((uint64_t)cpio_base & 0xFFF) != 0)
         detener("CPIO no alineado a 4 KB");
     if (tareas_init() != 0)
-        detener("sin ranuras");
+        detener("sin ranuras o sin página de hora");
 
     /* Endpoint of the root task, and endpoint and notification of every server. */
     root_ep = slot_alloc();

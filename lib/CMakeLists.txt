@@ -64,6 +64,12 @@ add_library(os2sel4_uart STATIC ${OS2SEL4_UART_ARCH}/uart.c)
 target_include_directories(os2sel4_uart PUBLIC uart)
 target_link_libraries(os2sel4_uart PUBLIC sel4 sel4_autoconf)
 
+# Mapped clock (Spec ST, R1; D-190): clock_now() without IPC from the clock
+# page; the counter is read in clock/arch/<arch>/ (x86_64: the TSC).
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/clock OS2SEL4_CLOCK_ARCH)
+add_library(os2sel4_clock STATIC clock/clock.c ${OS2SEL4_CLOCK_ARCH}/counter.c)
+target_include_directories(os2sel4_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
+
 # Validated access to guest memory: monitor (Spec S4, R2; D-86).
 add_library(os2sel4_guestmem STATIC guestmem/guestmem.c)
 target_include_directories(os2sel4_guestmem PUBLIC guestmem boot ${OS2SEL4_GEN}/include)
@@ -164,7 +170,8 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib os2sel4_rt os2sel4_boot os2sel4_sel4arch os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clients
+foreach(lib os2sel4_rt os2sel4_boot os2sel4_sel4arch os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clock
+        os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)

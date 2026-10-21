@@ -33,6 +33,7 @@ struct os2sel4_boot {
 #define OS2SEL4_STACK_STRIDE 0x100000ull
 #define OS2SEL4_STACK_SIZE 0x10000ull                /* 64 KB; the page below stays unmapped */
 #define OS2SEL4_IPC_BASE 0x000000007F000000ull       /* + tid × 0x1000 */
+#define OS2SEL4_CLOCK_PAGE 0x000000007FFFE000ull      /* read-only clock page (lib/clock; Spec ST, D-190) */
 #define OS2SEL4_BOOT_PAGE 0x000000007FFFF000ull
 #define OS2SEL4_BOOTFS_BASE 0x0000000100000000ull
 #define OS2SEL4_GUEST_WINDOW 0x0000001000000000ull   /* 4 GB, OS/2 tasks only (D-18) */
