@@ -1,0 +1,3 @@
+# Respaldo de las líneas base de regresión (out/baseline-*), que no se versionan en main.
+# Contenido: baseline-SP, baseline-S9, baseline-S9-E12, baseline-ST (2026-10-21).
+# Restaurar: git show lineas-base:baselines.tgz | tar xzf - -C out
