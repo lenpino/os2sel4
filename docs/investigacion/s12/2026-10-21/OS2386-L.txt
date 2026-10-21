@@ -1,0 +1,21 @@
+# OS2386.LIB: familia «L» de DOSCALLS (D-162, D-178 precisión 2). Solo metadatos.
+archivo=os2386.lib
+procedencia=Toolkit 4.5 instalado por ArcaOS 5.0.8 en la máquina virtual del laboratorio; copiado al corpus (~/os2corpus/originals/Documents/OS2DOC/os2toolkit45/lib/). Fuente oficial (indicado por el usuario el 21 de octubre de 2026).
+fecha_archivo=2018-09-04
+bytes=785920
+sha256=60cb80db67ef52a9baff4f3e9233be8271fae2dc9364e525cd0db52d2bc4f1a3
+lectura=registros IMPDEF (COMENT clase A0h, subtipo 01h) de la biblioteca OMF; sin otros registros
+modulos=6593 importaciones=6589 doscalls=1083
+# ordinal  nombres (todos con módulo DOSCALLS e importación por ordinal)  tipo en DOSCALL1.DLL de ArcaOS
+981 DosOpenL Dos32OpenL DOSOPENL DOS32OPENL 03h
+982 DosProtectOpenL Dos32ProtectOpenL DOSPROTECTOPENL DOS32PROTECTOPENL 03h
+983 DosProtectSetFileLocksL Dos32ProtectSetFileLocksL DOSPROTECTSETFILELOCKSL DOS32PROTECTSETFILELOCKSL 03h
+984 DosProtectSetFilePtrL Dos32ProtectSetFilePtrL DOSPROTECTSETFILEPTRL DOS32PROTECTSETFILEPTRL 03h
+985 DosProtectSetFileSizeL Dos32ProtectSetFileSizeL DOSPROTECTSETFILESIZEL DOS32PROTECTSETFILESIZEL 03h
+986 DosSetFileLocksL Dos32SetFileLocksL DOSSETFILELOCKSL DOS32SETFILELOCKSL 03h
+987 DosCancelLockRequestL Dos32CancelLockRequestL DOSCANCELLOCKREQUESTL DOS32CANCELLOCKREQUESTL 03h
+988 DosSetFilePtrL Dos32SetFilePtrL DOSSETFILEPTRL DOS32SETFILEPTRL 03h
+989 DosSetFileSizeL Dos32SetFileSizeL DOSSETFILESIZEL DOS32SETFILESIZEL 03h
+990 DosListIOL Dos32ListIOL DOSLISTIOL DOS32LISTIOL 03h
+contraste=docs/investigacion/s0/2026-10-20c/DOSCALL1-ORDINALES.txt (los 10 ordinales están en la lista 03h)
+nombres_documentados=addendum.inf (Toolkit 4.5)
