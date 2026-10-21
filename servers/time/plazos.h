@@ -1,0 +1,53 @@
+/*
+ * Deadline queue of the time server (Spec ST, R3; D-189, D-190). Neutral C
+ * without seL4, tested on the host (test/time/). Every entry is a deferred
+ * wait: its deadline, the caller that waits (kind, pid and tid of the
+ * badge), the operation that deferred it and its token (D-200). The entries
+ * stay sorted by deadline; equal deadlines keep their arrival order.
+ * Capacity: max_tasks × max_threads of servers.toml.
+ */
+
+#pragma once
+
+#include <stdint.h>
+
+#include "os_tipos.h"
+
+struct plazo {
+    uint64_t vence;      /* instant of the deadline, ns */
+    uint64_t ficha;      /* token of the deferred reply */
+    uint32_t kind;       /* GEN_KIND_* of the caller */
+    uint32_t pid;        /* pid of the badge (server id for servers) */
+    uint32_t tid;
+    uint32_t op;         /* id of the operation that deferred (its reply) */
+};
+
+struct plazos {
+    struct plazo *e;     /* cap entries, the first n in use */
+    uint32_t cap, n;
+};
+
+void plazos_init(struct plazos *q, struct plazo *mem, uint32_t cap);
+
+/* 1 if there is room for one more wait. */
+int plazos_hay_lugar(const struct plazos *q);
+
+/* Adds p in deadline order, after any entry with the same deadline.
+ * QUOTA_EXCEEDED if the queue is full. */
+enum os_status plazos_agregar(struct plazos *q, const struct plazo *p);
+
+/* 1 and the earliest deadline in *vence, or 0 if the queue is empty. */
+int plazos_proximo(const struct plazos *q, uint64_t *vence);
+
+/* Takes out the earliest entry if it is due at ahora (vence <= ahora):
+ * 1 and the entry in *p, or 0. */
+int plazos_sacar_vencido(struct plazos *q, uint64_t ahora, struct plazo *p);
+
+/* Takes out the wait of thread tid of process pid (a caller that is not a
+ * server, kind_servidor being the kind of servers): 1 and the entry in *p,
+ * or 0 (cancel). */
+int plazos_quitar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid, struct plazo *p);
+
+/* Takes out one wait of process pid (not a server): 1 and the entry in *p,
+ * or 0 when none is left (proclife.exit). */
+int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid, struct plazo *p);

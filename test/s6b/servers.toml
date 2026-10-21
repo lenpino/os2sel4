@@ -23,6 +23,9 @@ priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x40, 0x43], [0x61, 0x61]]
 irq = { ioapic = 0, pin = 2 }
+implements = ["proclife"]    # drops the waits of an ended process (D-190)
+exit_order = 0               # before objects (1) and memory (2)
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
 
 [[server]]
 name = "memory"
@@ -58,7 +61,7 @@ elf = "proc"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-calls = ["root", "objects", "memory"]
+calls = ["root", "objects", "memory", "time"]
 deferred_slots = 63              # wait of every process (D-200)
 
 # Owner of the console object (D-125): OS/2 threads reach it through io. clients
@@ -88,4 +91,4 @@ bootfs = true                # receives the CPIO read-only (D-53)
 startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE", "DLLENT.EXE", "DLLENTP.EXE",
            "ALLOCORD.EXE", "EXEPACK.EXE", "WNULO.EXE", "WCERO.EXE", "EXEPK1.EXE", "EXEPK2.EXE",
            "EXEPAKG.EXE", "EXEPKG1.EXE", "EXEPKG2.EXE"]
-calls = ["root", "proc", "objects", "memory", "console"]
+calls = ["root", "proc", "objects", "memory", "console", "time"]

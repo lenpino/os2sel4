@@ -1,0 +1,82 @@
+/*
+ * Deadline queue of the time server (Spec ST, R3). See plazos.h.
+ */
+
+#include "plazos.h"
+
+void plazos_init(struct plazos *q, struct plazo *mem, uint32_t cap)
+{
+    q->e = mem;
+    q->cap = cap;
+    q->n = 0;
+}
+
+int plazos_hay_lugar(const struct plazos *q)
+{
+    return q->n < q->cap;
+}
+
+enum os_status plazos_agregar(struct plazos *q, const struct plazo *p)
+{
+    uint32_t i;
+
+    if (!plazos_hay_lugar(q))
+        return OS_QUOTA_EXCEEDED;
+    /* From the end, every later deadline moves one place. */
+    for (i = q->n; i > 0 && q->e[i - 1].vence > p->vence; i--)
+        q->e[i] = q->e[i - 1];
+    q->e[i] = *p;
+    q->n++;
+    return OS_OK;
+}
+
+int plazos_proximo(const struct plazos *q, uint64_t *vence)
+{
+    if (q->n == 0)
+        return 0;
+    *vence = q->e[0].vence;
+    return 1;
+}
+
+/* Removes entry i, keeping the order, and copies it to *p. */
+static void quitar(struct plazos *q, uint32_t i, struct plazo *p)
+{
+    *p = q->e[i];
+    for (; i + 1 < q->n; i++)
+        q->e[i] = q->e[i + 1];
+    q->n--;
+}
+
+int plazos_sacar_vencido(struct plazos *q, uint64_t ahora, struct plazo *p)
+{
+    if (q->n == 0 || q->e[0].vence > ahora)
+        return 0;
+    quitar(q, 0, p);
+    return 1;
+}
+
+int plazos_quitar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid, struct plazo *p)
+{
+    uint32_t i;
+
+    for (i = 0; i < q->n; i++) {
+        if (q->e[i].kind != kind_servidor && q->e[i].pid == pid && q->e[i].tid == tid) {
+            quitar(q, i, p);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid, struct plazo *p)
+{
+    uint32_t i;
+
+    for (i = 0; i < q->n; i++) {
+        if (q->e[i].kind != kind_servidor && q->e[i].pid == pid) {
+            quitar(q, i, p);
+            return 1;
+        }
+    }
+    return 0;
+}

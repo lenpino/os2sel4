@@ -1073,7 +1073,7 @@ MAX_PROCS = 63
 OS2_MAX_PROCS = 16
 DEFERRED_MAX = 1024
 IOPORT_MAX = 4  # Spec ST: I/O port ranges per server (slot 5 and IOPORT_EXTRA)
-RANGO_EXIT_ORDER = (1, 255)
+RANGO_EXIT_ORDER = (0, 255)  # Spec ST: time has 0 (absence is None, not 0)
 
 
 def _clientes(valor, archivo, clave):

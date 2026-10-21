@@ -7,7 +7,9 @@
 # besides idl/ and api/. Since S6b (R0), the static portability rule, and
 # (R3) the OS/2 process loading of lib/os2exec/. Since SP (R1), the Python
 # tests of the rule (test/host/test_portability.py). Since S9 (R3), the state
-# machine of proc (test/proc/). Since ST (R1), lib/clock (test/clock/).
+# machine of proc (test/proc/). Since ST, lib/clock (test/clock/, R1), the
+# bank of deferred replies (test/srvloop/, R3) and the deadline queue of time
+# (test/time/, R3).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -45,6 +47,12 @@ make -s -C "$ROOT/test/os2exec" run
 
 echo "== máquina de estados de proc (test/proc, Spec S9): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/proc" run
+
+echo "== banco de respuestas diferidas (test/srvloop, Specs S9 y ST): defer.c con ASan y UBSan"
+make -s -C "$ROOT/test/srvloop" run
+
+echo "== cola de plazos de time (test/time, Spec ST): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/time" run
 
 echo "== reloj mapeado (test/clock, Spec ST): lib/clock con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/clock" run

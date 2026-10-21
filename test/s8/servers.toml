@@ -24,6 +24,9 @@ priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x40, 0x43], [0x61, 0x61]]
 irq = { ioapic = 0, pin = 2 }
+implements = ["proclife"]    # drops the waits of an ended process (D-190)
+exit_order = 0               # before objects (1) and memory (2)
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
 
 [[server]]
 name = "memory"
@@ -57,7 +60,7 @@ elf = "proc"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-calls = ["root", "objects", "memory"]
+calls = ["root", "objects", "memory", "time"]
 deferred_slots = 63              # wait of every process (D-200)
 
 [[server]]
@@ -79,4 +82,4 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create, vmctl and objects.install
 bootfs = true                # receives the CPIO read-only (D-53)
-calls = ["root", "proc", "objects", "memory", "console"]
+calls = ["root", "proc", "objects", "memory", "console", "time"]

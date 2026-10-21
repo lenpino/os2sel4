@@ -3,7 +3,9 @@
 # the first server and the only writer of the clock page (OS2SEL4_CLOCK_PAGE),
 # which every task reads with lib/clock without IPC; now is kept as the
 # reference and for the tests (D-190). time calls no server (calls empty,
-# D-201). The waits (wait_until, wait_for and cancel) come in R3.
+# D-201). The waits are deferred replies (D-200): they answer at their
+# deadline or later, with no contractual upper bound. time implements
+# proclife (servers.toml): exit drops the waits of a process unanswered.
 
 [service]
 name = "time"
@@ -18,6 +20,43 @@ reply = true
 errors = []
 out = [
   { name = "now", type = "instant" },
+]
+
+# Waits until the instant until. A deadline already reached answers at once.
+# INTERRUPTED: cancel of the waiting thread; QUOTA_EXCEEDED: the queue or the
+# bank of deferred replies is full.
+[[op]]
+name = "wait_until"
+id = 2
+reply = true
+deferred = true
+errors = ["INTERRUPTED", "QUOTA_EXCEEDED"]
+in = [
+  { name = "until", type = "instant" },
+]
+
+# Waits for duration from now (saturating at the largest instant).
+[[op]]
+name = "wait_for"
+id = 3
+reply = true
+deferred = true
+errors = ["INTERRUPTED", "QUOTA_EXCEEDED"]
+in = [
+  { name = "duration", type = "duration" },
+]
+
+# The pending wait of thread tid of process proc answers INTERRUPTED. Only
+# servers with personality and proc (callers, precision of D-201).
+[[op]]
+name = "cancel"
+id = 4
+reply = true
+callers = ["personality", "proc"]
+errors = ["ACCESS_DENIED", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
 ]
 
 # resolution: smallest step of the deadlines (x86_64: one tick of the PIT,

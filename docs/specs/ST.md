@@ -225,6 +225,23 @@ durante la implementación.
    `invariante=0`, y nunca en B; la línea de la IRQ con el pin esperado por
    configuración (2 en A y en B); y «S3 servidor time listo». Cualquier otra
    línea que empiece con «time: » hace fallar la prueba.
+2. **`gen_defer_drop` (usuario, R3; precisión de D-200).** `proclife.exit`
+   descarta las esperas de un proceso sin responder con
+   `gen_defer_drop(ficha)` de `lib/srvloop`: valida la generación (una ficha
+   vieja o una ranura vacía no tienen efecto, es idempotente), borra la cap
+   guardada con `seL4_CNode_Delete`, sube la generación de la ranura y la
+   devuelve al banco. Prueba del host en `test/srvloop/` (con un
+   `sel4/sel4.h` falso mínimo): tras un *drop*, una respuesta tardía con la
+   misma ficha no tiene efecto y la ranura vuelve a estar disponible. S10
+   (D-209) la usa para liberar las fichas de un proceso terminado.
+3. **`exit_order` desde 0 (usuario, R3).** `RANGO_EXIT_ORDER` pasa a
+   0..255: `time` = 0, `objects` = 1, memoria = 2. La ausencia sigue siendo
+   `None`; ningún código trata el 0 de forma especial: los valores solo se
+   comparan con `None` y entre sí, y la tabla generada de `proc`
+   (`gen_proclife_order`) guarda ids de servidor (1 a 15), termina con un id
+   0 que nunca es un servidor y se recorre por cuenta (`GEN_PROCLIFE_N`).
+   Pruebas de `stubgen`: 0 aceptado, −1 y 256 rechazados, 0 duplicado
+   rechazado.
 
 ## Resultado
 

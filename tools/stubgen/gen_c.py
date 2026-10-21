@@ -325,6 +325,13 @@ int gen_defer_taken(void);
  * ficha vencida es un error interno que se registra.
  */
 void gen_defer_reply(gen_token_t token, const struct gen_msg *rep);
+
+/*
+ * Spec ST (precisión de D-200): libera la ranura de la ficha sin responder
+ * (borra la cap guardada) y sube su generación. Una ficha vieja o una
+ * ranura vacía no tienen efecto: es idempotente.
+ */
+void gen_defer_drop(gen_token_t token);
 """
     guest = """\
 /*

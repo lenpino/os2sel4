@@ -8,6 +8,8 @@
  * generation (bits 32-63, never 0). gen_defer_reply answers through that
  * slot and frees it; a token whose generation does not match (already
  * answered, or never handed out) is an internal error that is logged.
+ * gen_defer_drop (Spec ST, precision of D-200) frees a slot without
+ * answering: the time server drops the waits of an ended process.
  */
 
 #include <sel4/sel4.h>
@@ -70,5 +72,19 @@ void gen_defer_reply(gen_token_t token, const struct gen_msg *rep)
     transport_reply_saved(GEN_SLOT_DEFERRED(i), rep);
     /* The send uses up the reply cap; if it was not sent, nothing is left. */
     seL4_CNode_Delete(GEN_SLOT_CNODE, GEN_SLOT_DEFERRED(i), seL4_WordBits);
+    ocupada[i] = 0;
+}
+
+void gen_defer_drop(gen_token_t token)
+{
+    uint32_t i = (uint32_t)token, g = (uint32_t)(token >> 32);
+
+    /* An old token or an empty slot: no effect (idempotent). */
+    if (i >= n_ranuras || !ocupada[i] || g == 0 || generacion[i] != g)
+        return;
+    seL4_CNode_Delete(GEN_SLOT_CNODE, GEN_SLOT_DEFERRED(i), seL4_WordBits);
+    /* The token of this save can no longer answer through the slot. */
+    if (++generacion[i] == 0)
+        generacion[i] = 1;
     ocupada[i] = 0;
 }

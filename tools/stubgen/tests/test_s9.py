@@ -176,6 +176,24 @@ class Proclife(Base):
         self.rechaza("idl/servers.toml:server[console].exit_order: exit_order 1 duplicado (ya en server[memory])",
                      {"idl/servers.toml": ('implements = ["io"]\n', 'implements = ["io", "proclife"]\nexit_order = 1\n')})
 
+    # Spec ST: exit_order admits 0 (time); the absence is None, not 0.
+    def test_exit_order_cero(self):
+        self.assertEqual(self.correr({"idl/servers.toml": ("exit_order = 1\n", "exit_order = 0\n")})[:2], (0, ""))
+
+    def test_exit_order_negativo(self):
+        self.rechaza("idl/servers.toml:server[memory].exit_order: -1 fuera del rango 0..255",
+                     {"idl/servers.toml": ("exit_order = 1\n", "exit_order = -1\n")})
+
+    def test_exit_order_256(self):
+        self.rechaza("idl/servers.toml:server[memory].exit_order: 256 fuera del rango 0..255",
+                     {"idl/servers.toml": ("exit_order = 1\n", "exit_order = 256\n")})
+
+    def test_exit_order_cero_duplicado(self):
+        srv = SERVERS_S9.replace("exit_order = 1\n", "exit_order = 0\n").replace(
+            'implements = ["io"]\n', 'implements = ["io", "proclife"]\nexit_order = 0\n')
+        self.rechaza("idl/servers.toml:server[console].exit_order: exit_order 0 duplicado (ya en server[memory])",
+                     extra={"idl/servers.toml": srv})
+
     def test_participante_que_proc_no_llama(self):
         # With callers = ["proc"], proc must call every implementer.
         self.rechaza("idl/core/proclife.toml:service.callers: «proc» no tiene a «console» en calls (D-201)",

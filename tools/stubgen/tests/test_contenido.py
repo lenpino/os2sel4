@@ -273,10 +273,12 @@ class Contenido(unittest.TestCase):
                           ("os2", 1, 6)])
         # Spec S9 (D-198 to D-201): call graph, participants, bank and limits.
         self.assertEqual({s.nombre: s.calls for s in srv.servidores if s.calls},
-                         {"objects": ["console"], "proc": ["root", "objects", "memory"],
-                          "os2": ["root", "proc", "objects", "memory", "console"]})
-        self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order}, {"objects": 1, "memory": 2})
-        self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots}, {"proc": 63})
+                         {"objects": ["console"], "proc": ["root", "objects", "memory", "time"],
+                          "os2": ["root", "proc", "objects", "memory", "console", "time"]})
+        self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order is not None},
+                         {"time": 0, "objects": 1, "memory": 2})
+        self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
+                         {"proc": 63, "time": 1024})
         self.assertEqual((srv.max_procs, srv.os2_max_procs), (63, 16))
         self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
         self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports},
@@ -286,7 +288,8 @@ class Contenido(unittest.TestCase):
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
-                         {"memory": ["proclife"], "objects": ["proclife"], "console": ["io", "objref"]})
+                         {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
+                          "console": ["io", "objref"]})
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))

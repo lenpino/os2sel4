@@ -9,6 +9,14 @@
  * timer arrives on the pin of servers.toml («time: irq …») and only then
  * calls task.ready: it is the first server, so no task reads the page
  * before it is valid.
+ *
+ * Deadlines (R3): wait_until and wait_for defer their reply (D-200) into the
+ * queue of plazos.c; the timer is armed for min(earliest − now, the longest
+ * interval of arch/) and every interrupt answers the waits that are due and
+ * arms it again. A deadline already reached answers at once; the timer may
+ * fire a little early (its clock is not the counter's), in which case it is
+ * armed again for the rest. cancel answers INTERRUPTED; proclife.exit drops
+ * the waits of the process without answering (gen_defer_drop).
  */
 
 #include <sel4/sel4.h>
@@ -16,14 +24,24 @@
 #include "arch.h"
 #include "clock.h"
 #include "gen_cspace.h"
+#include "gen_proclife_demux.h"
 #include "gen_task_client.h"
 #include "gen_time_demux.h"
 #include "os2sel4_boot.h"
+#include "plazos.h"
 #include "srvloop.h"
 
 #define NS_PER_MS 1000000ull
 #define SONDA_NS (1u * NS_PER_MS)        /* interval armed by the IRQ probe */
 #define SONDA_LIMITE_NS (100u * NS_PER_MS) /* the probe gives up after this */
+
+/* Ids of the deferred operations: each one answers with its own _reply. */
+#define OP_WAIT_UNTIL 2u
+#define OP_WAIT_FOR 3u
+
+/* One wait per thread of every task (deferred_slots of servers.toml). */
+static struct plazo memoria_plazos[GEN_DEFERRED_SLOTS_TIME];
+static struct plazos plazos;
 
 static void error_seL4(const char *donde, seL4_Error err)
 {
@@ -115,12 +133,100 @@ static void sonda_irq(void)
     }
 }
 
+/* --- Deadlines -------------------------------------------------------------------- */
+
+static void responder(const struct plazo *p, enum os_status st)
+{
+    if (p->op == OP_WAIT_UNTIL)
+        gen_time_wait_until_reply(p->ficha, st);
+    else
+        gen_time_wait_for_reply(p->ficha, st);
+}
+
+/* Arms the timer for the earliest deadline, or disarms it. */
+static void programar(void)
+{
+    uint64_t vence, ahora = ahora_ns();
+    seL4_Error err;
+
+    if (!plazos_proximo(&plazos, &vence))
+        err = arch_timer_disarm();
+    else
+        err = arch_timer_arm(vence > ahora ? vence - ahora : 0);
+    if (err != seL4_NoError)
+        error_seL4("el temporizador", err);
+}
+
+/* Answers OK to every wait that is due, then arms the timer again. */
+static void despertar(void)
+{
+    struct plazo p;
+    uint64_t ahora = ahora_ns();
+
+    while (plazos_sacar_vencido(&plazos, ahora, &p))
+        responder(&p, OS_OK);
+    programar();
+}
+
+/*
+ * Defers the request in progress until vence. A deadline already reached
+ * answers at once (OK, without deferring); a full queue or bank answers
+ * QUOTA_EXCEEDED.
+ */
+static enum os_status esperar(const struct gen_caller *caller, uint32_t op, uint64_t vence)
+{
+    struct plazo p;
+    gen_token_t ficha;
+
+    if (vence <= ahora_ns())
+        return OS_OK;
+    if (!plazos_hay_lugar(&plazos))
+        return OS_QUOTA_EXCEEDED;
+    ficha = op == OP_WAIT_UNTIL ? gen_time_wait_until_defer(caller) : gen_time_wait_for_defer(caller);
+    if (ficha == 0)
+        return OS_QUOTA_EXCEEDED;
+    p.vence = vence;
+    p.ficha = ficha;
+    p.kind = caller->kind;
+    p.pid = caller->pid;
+    p.tid = caller->tid;
+    p.op = op;
+    plazos_agregar(&plazos, &p);
+    programar();
+    return OS_OK;   /* ignored: the demultiplexer sees the deferral */
+}
+
 /* --- time service --------------------------------------------------------------- */
 
 enum os_status time_now(const struct gen_caller *caller, os_instant_t *now)
 {
     (void)caller;
     return clock_now(now);
+}
+
+enum os_status time_wait_until(const struct gen_caller *caller, os_instant_t until)
+{
+    return esperar(caller, OP_WAIT_UNTIL, os_instant_v(until));
+}
+
+enum os_status time_wait_for(const struct gen_caller *caller, os_duration_t duration)
+{
+    uint64_t ahora = ahora_ns(), d = os_duration_v(duration);
+
+    return esperar(caller, OP_WAIT_FOR, d > UINT64_MAX - ahora ? UINT64_MAX : ahora + d);
+}
+
+/* Personality and proc only (callers of the IDL). */
+enum os_status time_cancel(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    struct plazo p;
+
+    (void)caller;
+    if (!plazos_quitar_hilo(&plazos, GEN_KIND_SERVER, os_procid_index(proc), tid, &p))
+        return OS_NOT_FOUND;
+    responder(&p, OS_INTERRUPTED);
+    programar();
+    return OS_OK;
 }
 
 enum os_status time_info(const struct gen_caller *caller, os_duration_t *resolution, uint32_t *source)
@@ -143,19 +249,40 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 }
 #endif
 
+/* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer);
+ * drops every wait of the process without answering. Idempotent. */
+enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    struct plazo p;
+    int alguno = 0;
+
+    (void)caller;
+    while (plazos_quitar_proceso(&plazos, GEN_KIND_SERVER, os_procid_index(proc), &p)) {
+        gen_defer_drop(p.ficha);
+        alguno = 1;
+    }
+    if (alguno)
+        programar();
+    return OS_OK;
+}
+
 void srv_notify(uint64_t bits)
 {
-    /* No deadlines before R3: a late interrupt is only acknowledged. */
-    if (bits & OS2SEL4_NOTIFY_IRQ)
+    if (bits & OS2SEL4_NOTIFY_IRQ) {
         seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+        despertar();
+    }
 }
 
 static const struct srv_service servicios[] = {
     { 14, gen_time_demux },
+    { 13, gen_proclife_demux },
 };
 
 int main(void)
 {
+    plazos_init(&plazos, memoria_plazos, GEN_DEFERRED_SLOTS_TIME);
+    srv_defer_init(GEN_DEFERRED_SLOTS_TIME);
     calibrar();
     sonda_irq();
     gen_task_ready();
