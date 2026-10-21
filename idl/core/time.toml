@@ -1,0 +1,34 @@
+# Time service (Spec ST; D-187 to D-191). time owns the monotonic clock of the
+# system: instant = nanoseconds since the calibration at boot (D-189). It is
+# the first server and the only writer of the clock page (OS2SEL4_CLOCK_PAGE),
+# which every task reads with lib/clock without IPC; now is kept as the
+# reference and for the tests (D-190). time calls no server (calls empty,
+# D-201). The waits (wait_until, wait_for and cancel) come in R3.
+
+[service]
+name = "time"
+id = 14
+server = "time"
+
+# Current instant.
+[[op]]
+name = "now"
+id = 1
+reply = true
+errors = []
+out = [
+  { name = "now", type = "instant" },
+]
+
+# resolution: smallest step of the deadlines (x86_64: one tick of the PIT,
+# 1 193 182 Hz, rounded up to whole nanoseconds). source: 1 = TSC
+# calibrated with the PIT (D-189).
+[[op]]
+name = "info"
+id = 5
+reply = true
+errors = []
+out = [
+  { name = "resolution", type = "duration" },
+  { name = "source",     type = "u32" },
+]

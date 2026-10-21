@@ -20,6 +20,8 @@ SERVIDOR_PERSONALIDAD = "personality"  # symbolic name of idl/os2/ (D-130)
 # Spec S9: process server and its life cycle protocol (D-197, D-198).
 SERVIDOR_PROC = "proc"
 PROTOCOLO_CICLO = "proclife"
+# Spec ST: the time server is the only writer of the clock page (D-190).
+SERVIDOR_TIME = "time"
 MODOS_STARTUP = ("serial", "parallel")
 ARCHIVO_SERVIDORES = "servers.toml"
 ARCHIVO_ESTADOS = "status.toml"
@@ -253,6 +255,7 @@ class Servidor:
     prioridad: int | None = None
     pool_percent: int | None = None
     ioports: list[tuple[int, int]] = field(default_factory=list)
+    irq: tuple[int, int] | None = None  # Spec ST: (ioapic, pin), name reserved by D-64
     personality: bool = False
     bootfs: bool = False
     cnode_bits: int = 12        # amendment S5: CNode radix of the server
@@ -1069,6 +1072,7 @@ RANGO_MAX_HANDLES = (3, 65536)
 MAX_PROCS = 63
 OS2_MAX_PROCS = 16
 DEFERRED_MAX = 1024
+IOPORT_MAX = 4  # Spec ST: I/O port ranges per server (slot 5 and IOPORT_EXTRA)
 RANGO_EXIT_ORDER = (1, 255)
 
 
@@ -1085,17 +1089,30 @@ def _clientes(valor, archivo, clave):
 
 def _ioports(valor, archivo, clave):
     rangos = _lista(valor, archivo, clave)
-    # E4 reserves a single slot for the I/O port cap.
-    if len(rangos) != 1:
-        raise ErrorEsquema(archivo, clave, "se admite exactamente un rango (una ranura en E4)")
-    r = rangos[0]
-    if not isinstance(r, list) or len(r) != 2:
-        raise ErrorEsquema(archivo, clave, "cada rango es [primero, último]")
-    primero = _entero(r[0], archivo, clave, 0, 0xFFFF)
-    ultimo = _entero(r[1], archivo, clave, 0, 0xFFFF)
-    if primero > ultimo:
-        raise ErrorEsquema(archivo, clave, f"rango {primero:#x}..{ultimo:#x} invertido")
-    return [(primero, ultimo)]
+    # E4: the first range in slot 5, the others in the IOPORT_EXTRA region (Spec ST).
+    if not 1 <= len(rangos) <= IOPORT_MAX:
+        raise ErrorEsquema(archivo, clave, f"se admiten de 1 a {IOPORT_MAX} rangos (una ranura por rango en E4)")
+    salida = []
+    for r in rangos:
+        if not isinstance(r, list) or len(r) != 2:
+            raise ErrorEsquema(archivo, clave, "cada rango es [primero, último]")
+        primero = _entero(r[0], archivo, clave, 0, 0xFFFF)
+        ultimo = _entero(r[1], archivo, clave, 0, 0xFFFF)
+        if primero > ultimo:
+            raise ErrorEsquema(archivo, clave, f"rango {primero:#x}..{ultimo:#x} invertido")
+        if any(primero <= u and p <= ultimo for p, u in salida):
+            raise ErrorEsquema(archivo, clave, f"rango {primero:#x}..{ultimo:#x} solapado con otro")
+        salida.append((primero, ultimo))
+    return salida
+
+
+def _irq(valor, archivo, clave):
+    """irq = { ioapic = n, pin = n } (Spec ST; the name was reserved by D-64)."""
+    if not isinstance(valor, dict):
+        raise ErrorEsquema(archivo, clave, "se esperaba una tabla { ioapic, pin }")
+    _claves(valor, archivo, clave, ("ioapic", "pin"))
+    return (_entero(valor["ioapic"], archivo, f"{clave}.ioapic", 0, 0xFF),
+            _entero(valor["pin"], archivo, f"{clave}.pin", 0, 0xFF))
 
 
 def _cadenas(valor, archivo, clave, maximo):
@@ -1155,7 +1172,7 @@ def _cargar_servidores(ruta):
     con_pool = con_personalidad = None
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
-                ("untyped_pool_percent", "ioports", "personality", "bootfs", "cnode_bits", "untyped_bits",
+                ("untyped_pool_percent", "ioports", "irq", "personality", "bootfs", "cnode_bits", "untyped_bits",
                  "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
@@ -1188,6 +1205,8 @@ def _cargar_servidores(ruta):
             con_pool = nombre
         if "ioports" in t:
             s.ioports = _ioports(t["ioports"], archivo, f"{clave}.ioports")
+        if "irq" in t:
+            s.irq = _irq(t["irq"], archivo, f"{clave}.irq")
         if "personality" in t:
             s.personality = _bool(t["personality"], archivo, f"{clave}.personality")
             if s.personality:
@@ -1376,8 +1395,9 @@ def regiones_cspace(srv):
         ("ENDPOINT", 4, 4),
         ("IOPORT", 5, 5),
         ("PERSONALITY_VSPACE", 6, 6),  # memory only (amendment S5, D-82)
-        ("RESERVED", 7, 7),
+        ("IRQ", 7, 7),  # servers with irq: IRQ handler (Spec ST)
         ("FAULT", 8, 8 + t - 1),
+        ("IOPORT_EXTRA", 24, 24 + IOPORT_MAX - 2),  # ranges 2 and later of ioports (Spec ST)
         ("SERVER", 64, 64 + (t - 1) * 16 + 15),
         ("NOTIFY", 512, 512 + t - 1),
         ("VCPU", 512 + t, 512 + 2 * t - 1),  # OS/2 tasks only (D-95, amendment S4)

@@ -59,6 +59,7 @@ class Contenido(unittest.TestCase):
             "os2mem": (11, "os2", "os2", False),
             "proc": (12, "core", "proc", False),       # Spec S9 (D-197)
             "proclife": (13, "core", None, True),      # Spec S9 (D-198)
+            "time": (14, "core", "time", False),       # Spec ST (D-188)
         })
         self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
         for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
@@ -268,7 +269,8 @@ class Contenido(unittest.TestCase):
         self.assertEqual((srv.root.id, srv.root.clientes), (4, ["server"]))
         self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits, srv.max_handles), (64, 16, 22, 256))
         self.assertEqual([(s.nombre, s.id, s.boot_order) for s in srv.servidores],
-                         [("memory", 2, 1), ("objects", 5, 2), ("proc", 6, 3), ("console", 3, 4), ("os2", 1, 5)])
+                         [("time", 7, 1), ("memory", 2, 2), ("objects", 5, 3), ("proc", 6, 4), ("console", 3, 5),
+                          ("os2", 1, 6)])
         # Spec S9 (D-198 to D-201): call graph, participants, bank and limits.
         self.assertEqual({s.nombre: s.calls for s in srv.servidores if s.calls},
                          {"objects": ["console"], "proc": ["root", "objects", "memory"],
@@ -277,7 +279,10 @@ class Contenido(unittest.TestCase):
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots}, {"proc": 63})
         self.assertEqual((srv.max_procs, srv.os2_max_procs), (63, 16))
         self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
-        self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports}, {"console": [(0x3F8, 0x3FF)]})
+        self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports},
+                         {"time": [(0x40, 0x43), (0x61, 0x61)], "console": [(0x3F8, 0x3FF)]})
+        # Spec ST (D-189): IRQ 0 of the PIT through pin 2 of the IOAPIC.
+        self.assertEqual({s.nombre: s.irq for s in srv.servidores if s.irq}, {"time": (0, 2)})
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
@@ -287,7 +292,7 @@ class Contenido(unittest.TestCase):
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
-            {"memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "os2": (12, 22)},
+            {"time": (12, 22), "memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)
         # Production startup list is empty; the test images set their own (S6b).

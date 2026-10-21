@@ -4,6 +4,7 @@
  * Guest space: EPT PML4 and VT-x vCPU, only with CONFIG_VTX (configuration
  * B); without it the guest functions are not called (arch_guest_supported
  * returns 0) and answer seL4_IllegalOperation. I/O ports: IOPortControl.
+ * Interrupts (Spec ST): IOAPIC pins; TSC frequency of the extra boot info.
  */
 
 #include <sel4/sel4.h>
@@ -59,6 +60,36 @@ seL4_Error arch_guest_thread_bind(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
 seL4_Error arch_ioports_grant(seL4_Word first, seL4_Word last, seL4_CPtr cnode, seL4_Word slot, seL4_Word bits)
 {
     return seL4_X86_IOPortControl_Issue(seL4_CapIOPortControl, first, last, cnode, slot, bits);
+}
+
+seL4_Error arch_irq_grant(seL4_Word ioapic, seL4_Word pin, seL4_CPtr slot)
+{
+    /* vector: offset in the range of user IRQs; one per handler issued. */
+    static seL4_Word vector;
+    seL4_Error err = seL4_IRQControl_GetIOAPIC(seL4_CapIRQControl, seL4_CapInitThreadCNode, slot, ROOT_DEPTH,
+                                               ioapic, pin, 0, 0, vector);
+
+    if (err == seL4_NoError)
+        vector++;
+    return err;
+}
+
+uint32_t arch_counter_mhz(seL4_BootInfo *bi)
+{
+    /* The extra boot info follows the boot info frame: chunks with a header. */
+    const uint8_t *p = (const uint8_t *)bi + (1u << seL4_PageBits);
+    seL4_Word off = 0;
+
+    while (off + sizeof(seL4_BootInfoHeader) <= bi->extraLen) {
+        const seL4_BootInfoHeader *h = (const seL4_BootInfoHeader *)(p + off);
+
+        if (h->len < sizeof *h || off + h->len > bi->extraLen)
+            break;
+        if (h->id == SEL4_BOOTINFO_HEADER_X86_TSC_FREQ && h->len >= sizeof *h + sizeof(uint32_t))
+            return *(const uint32_t *)(h + 1);
+        off += h->len;
+    }
+    return 0;
 }
 
 void arch_probe(seL4_BootInfo *bi)

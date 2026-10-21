@@ -10,11 +10,23 @@ max_tasks = 64               # valid PIDs: 1 .. max_tasks - 1
 max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thread)
 task_untyped_bits = 22       # own Untyped of each task (D-54)
 
+# Time server with the id and boot order of production (Spec ST, R2), as proc
+# since S9: boot_order starts at 1, so the other servers moved one place.
+[[server]]
+name = "time"
+id = 7
+elf = "time"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x40, 0x43], [0x61, 0x61]]
+irq = { ioapic = 0, pin = 2 }
+
 [[server]]
 name = "memory"
 id = 2
 elf = "s3echo_mem"
-boot_order = 1
+boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # Untyped pool (D-54)
@@ -26,7 +38,7 @@ exit_order = 2
 name = "objects"
 id = 5
 elf = "objects"
-boot_order = 2
+boot_order = 3
 priority = 200
 clients = ["os2", "native", "server"]
 calls = ["console"]          # objref
@@ -38,7 +50,7 @@ exit_order = 1
 name = "proc"
 id = 6
 elf = "proc"
-boot_order = 3
+boot_order = 4
 priority = 200
 clients = ["native", "server"]
 calls = ["root", "objects", "memory"]
@@ -48,7 +60,7 @@ deferred_slots = 63              # wait of every process (D-200)
 name = "console"
 id = 3
 elf = "s3echo_con"
-boot_order = 4
+boot_order = 5
 priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
@@ -60,7 +72,7 @@ implements = ["io", "objref"]
 name = "os2"
 id = 1
 elf = "s3echo_os2"
-boot_order = 5
+boot_order = 6
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations

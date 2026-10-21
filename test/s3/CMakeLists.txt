@@ -16,5 +16,5 @@ os2sel4_arch_dir(${CMAKE_SOURCE_DIR}/roottask OS2SEL4_ROOTTASK_ARCH)
 os2sel4_task(s3test s3test.c ${OS2SEL4_ROOTTASK_ARCH}/soporte.c)
 target_include_directories(s3test PRIVATE ${CMAKE_SOURCE_DIR}/roottask)
 
-os2sel4_cpio(s3echo_mem objects proc s3echo_con s3echo_os2 s3child s3mon s3test)
+os2sel4_cpio(time s3echo_mem objects proc s3echo_con s3echo_os2 s3child s3mon s3test)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

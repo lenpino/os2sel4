@@ -16,7 +16,7 @@ target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 set(EXEPACK ${CMAKE_SOURCE_DIR}/test/fixtures/s0/exepack)
-os2sel4_cpio(memory objects proc console monitor os2 FILES
+os2sel4_cpio(time memory objects proc console monitor os2 FILES
     ${CMAKE_SOURCE_DIR}/test/fixtures/hello.exe
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL
     ${S0}/ENTRADA.EXE ${GUEST}/INITFAIL.EXE ${GUEST}/INITFAIL.DLL ${GUEST}/NOEXIST.EXE

@@ -56,8 +56,11 @@ extern uint64_t cpio_len;
 
 /* Return values: neutral task statuses (D-128). */
 
-/* Prepares the root task window to write into frames. */
-int tareas_init(void);
+/*
+ * Prepares the root task window to write into frames and creates the clock
+ * page (Spec ST). counter_mhz goes in the boot page of every task.
+ */
+int tareas_init(uint32_t counter_mhz);
 
 /* Process with pid (1 .. GEN_MAX_TASKS - 1) or NULL. */
 struct tarea *tarea_de_pid(uint32_t pid);

@@ -7,8 +7,8 @@ Produces the types and statuses (`include/os_tipos.h`), the interfaces
 returns a dict {relative path: text}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, INTERNO, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
-                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX,
+from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
+                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME,
                     TIPOS_SEMANTICOS, callers_servidores, claves_tipo, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
@@ -1286,6 +1286,8 @@ def cspace(m):
     pers = srv.personalidad()
     bits = "\n".join(f"#define GEN_CNODE_BITS_{s.nombre.upper()} {s.cnode_bits}" for s in srv.servidores)
     bancos = "\n".join(f"#define GEN_DEFERRED_SLOTS_{s.nombre.upper()} {s.deferred_slots}" for s in srv.servidores)
+    irqs = "\n".join(f"#define GEN_IRQ_IOAPIC_{s.nombre.upper()} {s.irq[0]}\n#define GEN_IRQ_PIN_{s.nombre.upper()} {s.irq[1]}"
+                     for s in srv.servidores if s.irq) or "/* (ningún servidor declara irq) */"
     h = f"""\
 /*
  * Disposición del CSpace de cada tarea y servidor (Spec S2, enmienda S3, E4;
@@ -1309,6 +1311,11 @@ def cspace(m):
 #define GEN_SLOT_BOOT {reg["BOOT"][0]}
 #define GEN_SLOT_ENDPOINT {reg["ENDPOINT"][0]}
 #define GEN_SLOT_IOPORT {reg["IOPORT"][0]}
+#define GEN_SLOT_IRQ {reg["IRQ"][0]}  /* Spec ST: servidores con irq */
+
+/* Spec ST: rango i de ioports (0 en GEN_SLOT_IOPORT, los demás en IOPORT_EXTRA). */
+#define GEN_IOPORT_MAX {IOPORT_MAX}
+#define GEN_SLOT_IOPORT_RANGE(i) ((i) == 0 ? GEN_SLOT_IOPORT : {reg["IOPORT_EXTRA"][0]} + (i) - 1)
 
 /* Ranuras por hilo, por servidor y, en memoria, por proceso y del pool. */
 #define GEN_SLOT_FAULT(tid) ({reg["FAULT"][0]} + (tid))
@@ -1339,6 +1346,9 @@ def cspace(m):
 #define GEN_SLOT_NOTIFY_OWNER(id) ({reg["NOTIFY_OWNER"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
+
+/* Spec ST: interrupción de cada servidor con irq (IOAPIC y pin de servers.toml). */
+{irqs}
 """
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
 
@@ -1376,8 +1386,13 @@ struct gen_boot_server {
     uint32_t priority;
     uint32_t clients;          /* máscara de GEN_CLIENT(GEN_KIND_*) */
     uint32_t pool_percent;     /* 0 si no recibe el pool de Untyped */
-    uint32_t has_ioports;
-    uint32_t ioport_first, ioport_last;
+    uint32_t n_ioports;        /* rangos de E/S, en GEN_SLOT_IOPORT_RANGE(i) (Spec ST) */
+    struct {
+        uint32_t first, last;
+    } ioports[GEN_IOPORT_MAX];
+    uint32_t has_irq;          /* Spec ST: IRQ del IOAPIC en GEN_SLOT_IRQ */
+    uint32_t irq_ioapic, irq_pin;
+    uint32_t clock_writer;     /* Spec ST: escribe la página de hora (servidor time, D-190) */
     uint32_t personality;
     uint32_t bootfs;
     uint32_t cnode_bits;       /* radix de su CNode (enmienda S5) */
@@ -1416,7 +1431,8 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
         h = h.replace(clave, str(valor))
     c = [CABECERA, '#include "gen_boot_table.h"', "", "const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS] = {"]
     for s in srv.servidores:
-        primero, ultimo = s.ioports[0] if s.ioports else (0, 0)
+        rangos = ", ".join(f"{{ 0x{p:X}, 0x{u:X} }}" for p, u in s.ioports) or "{ 0, 0 }"
+        ioapic, pin = s.irq if s.irq else (0, 0)
         c += [
             "    {",
             f'        .name = "{s.nombre}",',
@@ -1426,9 +1442,12 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
             f"        .priority = {s.prioridad},",
             f"        .clients = {_mascara(s.clientes)},",
             f"        .pool_percent = {s.pool_percent or 0},",
-            f"        .has_ioports = {1 if s.ioports else 0},",
-            f"        .ioport_first = 0x{primero:X},",
-            f"        .ioport_last = 0x{ultimo:X},",
+            f"        .n_ioports = {len(s.ioports)},",
+            f"        .ioports = {{ {rangos} }},",
+            f"        .has_irq = {1 if s.irq else 0},",
+            f"        .irq_ioapic = {ioapic},",
+            f"        .irq_pin = {pin},",
+            f"        .clock_writer = {int(s.nombre == SERVIDOR_TIME)},",
             f"        .personality = {int(s.personality)},",
             f"        .bootfs = {int(s.bootfs)},",
             f"        .cnode_bits = {s.cnode_bits},",
@@ -1442,7 +1461,7 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
     c += [f"    {_literal(n)}," for n in entorno]
     c += ["    0,", "};"]
     return {
-        "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_transport.h"')),
+        "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_cspace.h"', '"gen_transport.h"')),
         "roottask/gen_boot_table.c": "\n".join(c) + "\n",
     }
 

@@ -10,8 +10,8 @@
 #
 # Requires the image of scripts/build.sh <config> s9. Exits with code 0 if the
 # markers of serial.log (COM2), the lines starting with «S3 servidor », «S9
-# caso » or «S9 OK», are exactly: the five servers ready (memory, objects,
-# proc, console and os2), the four cases of s9test (exit, falla, inmediato
+# caso » or «S9 OK», are exactly: the six servers ready (time since Spec ST,
+# memory, objects, proc, console and os2), the four cases of s9test (exit, falla, inmediato
 # and cancel) in each of the three rounds, and «S9 OK <config>»; and no line
 # starts with «S9 FALLA», «memoria: », «objetos: », «consola: », «proc: »
 # (a failing cleanup step or a result without a parent: every child here has
@@ -29,7 +29,8 @@ case "${2:-}" in
     *) die "opción desconocida «${2}»" ;;
 esac
 
-ESPERADO="S3 servidor memory listo
+ESPERADO="S3 servidor time listo
+S3 servidor memory listo
 S3 servidor objects listo
 S3 servidor proc listo
 S3 servidor console listo

@@ -1,0 +1,163 @@
+/*
+ * Time server (Spec ST; D-187 to D-191). Owner of the monotonic clock of the
+ * system and only writer of the clock page (lib/clock): instant =
+ * nanoseconds since the calibration at boot. The device is reached through
+ * arch.h (x86_64: TSC and PIT, arch/x86_64/pit.c).
+ *
+ * Boot (R2): calibrates the counter, publishes the clock page, logs the
+ * calibration on COM2 («time: tsc …»), checks that the interrupt of the
+ * timer arrives on the pin of servers.toml («time: irq …») and only then
+ * calls task.ready: it is the first server, so no task reads the page
+ * before it is valid.
+ */
+
+#include <sel4/sel4.h>
+
+#include "arch.h"
+#include "clock.h"
+#include "gen_cspace.h"
+#include "gen_task_client.h"
+#include "gen_time_demux.h"
+#include "os2sel4_boot.h"
+#include "srvloop.h"
+
+#define NS_PER_MS 1000000ull
+#define SONDA_NS (1u * NS_PER_MS)        /* interval armed by the IRQ probe */
+#define SONDA_LIMITE_NS (100u * NS_PER_MS) /* the probe gives up after this */
+
+static void error_seL4(const char *donde, seL4_Error err)
+{
+    os2sel4_puts("time: error de seL4 ");
+    os2sel4_put_dec(err);
+    os2sel4_puts(" en ");
+    os2sel4_puts(donde);
+    os2sel4_puts("\n");
+}
+
+static void detener(void) __attribute__((noreturn));
+static void detener(void)
+{
+    os2sel4_puts("time: arranque detenido\n");
+    os2sel4_halt();
+}
+
+/* Calibrates the counter and publishes the clock page (instant 0 = now). */
+static void calibrar(void)
+{
+    volatile struct clock_page *pagina = (volatile struct clock_page *)OS2SEL4_CLOCK_PAGE;
+    int invariante = arch_counter_invariant();
+    uint64_t hz = 0;
+    seL4_Error err = arch_counter_calibrate(&hz);
+
+    if (err != seL4_NoError) {
+        error_seL4("la calibración", err);
+        detener();
+    }
+    if (clock_publish(pagina, clock_arch_counter(), 0, hz, invariante ? CLOCK_FLAG_INVARIANT : 0) != OS_OK) {
+        os2sel4_puts("time: calibración nula\n");
+        detener();
+    }
+    os2sel4_puts("time: tsc hz=");
+    os2sel4_put_dec(hz);
+    os2sel4_puts(" bootinfo_mhz=");
+    os2sel4_put_dec(os2sel4_boot()->counter_mhz);
+    os2sel4_puts(" invariante=");
+    os2sel4_put_dec((uint64_t)invariante);
+    os2sel4_puts("\n");
+    if (!invariante)
+        os2sel4_puts("time: aviso: el contador no es invariante\n");
+}
+
+static uint64_t ahora_ns(void)
+{
+    os_instant_t t = os_instant(0);
+
+    clock_now(&t);
+    return os_instant_v(t);
+}
+
+/*
+ * IRQ probe (Spec ST, R2): arms the timer once and waits, polling the
+ * notification, until its bit arrives or SONDA_LIMITE_NS pass. Before arming
+ * it disarms the timer and drains whatever was pending (the firmware may have
+ * left channel 0 periodic).
+ */
+static void sonda_irq(void)
+{
+    seL4_Word bits = 0;
+    uint64_t t0, t;
+    seL4_Error err;
+
+    if ((err = arch_timer_disarm()) != seL4_NoError) {
+        error_seL4("el temporizador", err);
+        detener();
+    }
+    seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
+    seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+    seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
+    if ((err = arch_timer_arm(SONDA_NS)) != seL4_NoError) {
+        error_seL4("el temporizador", err);
+        detener();
+    }
+    t0 = ahora_ns();
+    do {
+        bits = 0;
+        seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
+        t = ahora_ns();
+    } while (!(bits & OS2SEL4_NOTIFY_IRQ) && t - t0 < SONDA_LIMITE_NS);
+    os2sel4_puts("time: irq pin=");
+    os2sel4_put_dec(GEN_IRQ_PIN_TIME);
+    if (bits & OS2SEL4_NOTIFY_IRQ) {
+        os2sel4_puts(t - t0 >= SONDA_NS ? " observada\n" : " observada antes del plazo\n");
+        seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+    } else {
+        os2sel4_puts(" sin interrupción en 100 ms\n");
+    }
+}
+
+/* --- time service --------------------------------------------------------------- */
+
+enum os_status time_now(const struct gen_caller *caller, os_instant_t *now)
+{
+    (void)caller;
+    return clock_now(now);
+}
+
+enum os_status time_info(const struct gen_caller *caller, os_duration_t *resolution, uint32_t *source)
+{
+    (void)caller;
+    *resolution = os_duration(arch_timer_resolution_ns());
+    *source = arch_clock_source();
+    return OS_OK;
+}
+
+#ifdef GEN_CHECK_STATUS
+/* An undeclared status is a test failure (D-128). */
+void gen_status_undeclared(uint32_t label, uint32_t status)
+{
+    os2sel4_puts("time: estado no declarado etiqueta=");
+    os2sel4_put_hex(label);
+    os2sel4_puts(" estado=");
+    os2sel4_put_dec(status);
+    os2sel4_puts("\n");
+}
+#endif
+
+void srv_notify(uint64_t bits)
+{
+    /* No deadlines before R3: a late interrupt is only acknowledged. */
+    if (bits & OS2SEL4_NOTIFY_IRQ)
+        seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+}
+
+static const struct srv_service servicios[] = {
+    { 14, gen_time_demux },
+};
+
+int main(void)
+{
+    calibrar();
+    sonda_irq();
+    gen_task_ready();
+    srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
+}

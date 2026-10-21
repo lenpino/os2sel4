@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-#define OS2SEL4_BOOT_VERSION 2   /* 2: procid (Spec S9) */
+#define OS2SEL4_BOOT_VERSION 3   /* 2: procid (Spec S9); 3: counter_mhz (Spec ST) */
 
 struct os2sel4_boot {
     uint32_t version;          /* OS2SEL4_BOOT_VERSION */
@@ -16,7 +16,7 @@ struct os2sel4_boot {
     uint32_t pid;              /* 0 in servers */
     uint32_t server_id;        /* 0 in processes */
     uint32_t max_threads;
-    uint32_t reserved;
+    uint32_t counter_mhz;      /* counter frequency reported by the kernel, MHz, or 0 (Spec ST, D-189) */
     uint64_t pool_first_slot;  /* memory only */
     uint64_t pool_count;
     uint64_t pool_bytes;
@@ -57,6 +57,7 @@ struct os2sel4_boot {
 #define OS2SEL4_NOTIFY_FAULT 1u   /* bit 0: a fault is pending (task.fault_info) */
 #define OS2SEL4_NOTIFY_PROC 2u    /* bit 1: a process ended without its owner asking (proc.query; Spec S9) */
 #define OS2SEL4_NOTIFY_BOOT 4u    /* bit 2, to proc: every server is ready (boot_task; Spec S9) */
+#define OS2SEL4_NOTIFY_IRQ 8u     /* bit 3: the interrupt of servers.toml (irq; Spec ST) */
 
 /* 64-bit badge (D-55): kind << 56 | pid << 32 | tid << 16. */
 #define OS2SEL4_BADGE(kind, pid, tid) \

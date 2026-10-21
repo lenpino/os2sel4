@@ -1,8 +1,9 @@
 # System servers (Spec S2, amendment S3, E1; D-53 to D-57; amendment S5,
-# D-82 and D-83; amendment S8, D-124 and D-125; Spec S9, D-197 to D-201).
-# Single source: stubgen generates the server enum, the CSpace layout, the
-# root task boot table and the table of proc. Boot order: memory, objects,
-# proc, console, personality. calls is the call graph (no cycles, D-201).
+# D-82 and D-83; amendment S8, D-124 and D-125; Spec S9, D-197 to D-201;
+# Spec ST, D-188). Single source: stubgen generates the server enum, the
+# CSpace layout, the root task boot table and the table of proc. Boot order:
+# time, memory, objects, proc, console, personality. calls is the call graph
+# (no cycles, D-201).
 
 [root]
 id = 4                       # fixed; server of the IDL "root"
@@ -17,11 +18,27 @@ max_handles = 256            # handle indices per process: 0 .. 255 (D-124)
 max_procs = 63               # processes of proc, at most max_tasks - 1 (D-199)
 os2_max_procs = 16           # processes of the personality (D-199)
 
+# Time server (Spec ST; D-188, D-189): monotonic clock, deadlines and the
+# clock page. First in the boot order (boot_order starts at 1, so the others
+# moved one place); it depends on no server. PIT (channels 0 and 2, and port
+# 0x61 for the gate of channel 2) and IRQ 0 of the PIT, which reaches pin 2
+# of the IOAPIC in QEMU and Fusion (ISA override of the MADT; in C it depends
+# on the board).
+[[server]]
+name = "time"
+id = 7
+elf = "time"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x40, 0x43], [0x61, 0x61]]
+irq = { ioapic = 0, pin = 2 }
+
 [[server]]
 name = "memory"
 id = 2
 elf = "memory"
-boot_order = 1
+boot_order = 2
 priority = 200
 clients = ["os2", "native", "server"]
 untyped_pool_percent = 50    # Untyped pool (D-54)
@@ -36,7 +53,7 @@ exit_order = 2
 name = "objects"
 id = 5
 elf = "objects"
-boot_order = 2
+boot_order = 3
 priority = 200
 clients = ["os2", "native", "server"]
 calls = ["console"]          # objref
@@ -50,7 +67,7 @@ exit_order = 1
 name = "proc"
 id = 6
 elf = "proc"
-boot_order = 3
+boot_order = 4
 priority = 200
 clients = ["native", "server"]
 calls = ["root", "objects", "memory"]
@@ -64,7 +81,7 @@ deferred_slots = 63
 name = "console"
 id = 3
 elf = "console"
-boot_order = 4
+boot_order = 5
 priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
@@ -74,7 +91,7 @@ implements = ["io", "objref"]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 5
+boot_order = 6
 priority = 190
 clients = ["os2", "native", "server"]
 calls = ["root", "proc", "objects", "memory", "console"]

@@ -10,5 +10,5 @@ os2sel4_task(s9hijo s9hijo.c)
 os2sel4_task(s9falla s9falla.c)
 os2sel4_task(s9cancela s9cancela.c)
 
-os2sel4_cpio(memory objects proc console s9srv s9test s9hijo s9falla s9cancela)
+os2sel4_cpio(time memory objects proc console s9srv s9test s9hijo s9falla s9cancela)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

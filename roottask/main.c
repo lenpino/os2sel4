@@ -86,6 +86,24 @@ static void avisos_de_proc(struct tarea *t)
     }
 }
 
+/*
+ * Handler of the interrupt of servers.toml in GEN_SLOT_IRQ of server i (Spec
+ * ST): it signals the notification of the server with OS2SEL4_NOTIFY_IRQ.
+ */
+static void dar_irq(const struct gen_boot_server *srv, unsigned i, struct tarea *t)
+{
+    seL4_CPtr irq = slot_alloc(), aviso = slot_alloc();
+
+    if (irq == 0 || aviso == 0 || arch_irq_grant(srv->irq_ioapic, srv->irq_pin, irq) != seL4_NoError)
+        detener("IRQ del servidor");
+    if (seL4_CNode_Mint(seL4_CapInitThreadCNode, aviso, ROOT_DEPTH, seL4_CapInitThreadCNode, servidores[i].ntfn,
+                        ROOT_DEPTH, seL4_CapRights_new(0, 0, 0, 1), OS2SEL4_NOTIFY_IRQ) != seL4_NoError ||
+        seL4_IRQHandler_SetNotification(irq, aviso) != seL4_NoError ||
+        seL4_CNode_Move(t->cnode, GEN_SLOT_IRQ, t->cnode_bits, seL4_CapInitThreadCNode, irq, ROOT_DEPTH) !=
+            seL4_NoError)
+        detener("IRQ del servidor");
+}
+
 /* Creates, configures and starts server i; returns when it calls task.ready. */
 static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
 {
@@ -109,10 +127,13 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
     if (seL4_CNode_Copy(t->cnode, GEN_SLOT_ENDPOINT, t->cnode_bits, seL4_CapInitThreadCNode, servidores[i].ep,
                         ROOT_DEPTH, seL4_AllRights) != seL4_NoError)
         detener("endpoint del servidor");
-    if (srv->has_ioports &&
-        arch_ioports_grant(srv->ioport_first, srv->ioport_last, t->cnode, GEN_SLOT_IOPORT, t->cnode_bits) !=
-            seL4_NoError)
-        detener("puertos E/S");
+    for (k = 0; k < srv->n_ioports; k++) {
+        if (arch_ioports_grant(srv->ioports[k].first, srv->ioports[k].last, t->cnode, GEN_SLOT_IOPORT_RANGE(k),
+                               t->cnode_bits) != seL4_NoError)
+            detener("puertos E/S");
+    }
+    if (srv->has_irq)
+        dar_irq(srv, i, t);
     if (srv->pool_percent != 0) {
         for (k = 0; k < alloc_pool_count(); k++) {
             if (seL4_CNode_Move(t->cnode, GEN_SLOT_POOL(k), t->cnode_bits, seL4_CapInitThreadCNode,
@@ -154,7 +175,7 @@ static void arranque_s3(seL4_BootInfo *bi)
     cpio_len = (uint64_t)(_cpio_archive_end - _cpio_archive);
     if (((uint64_t)cpio_base & 0xFFF) != 0)
         detener("CPIO no alineado a 4 KB");
-    if (tareas_init() != 0)
+    if (tareas_init(arch_counter_mhz(bi)) != 0)
         detener("sin ranuras o sin página de hora");
 
     /* Endpoint of the root task, and endpoint and notification of every server. */

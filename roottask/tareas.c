@@ -40,6 +40,7 @@ static uint32_t generaciones[GEN_MAX_TASKS];   /* per PID index (D-132) */
 static uint32_t ultimo_pid;
 static seL4_CPtr tmp;   /* temporary slot of the root task */
 static seL4_CPtr reloj;   /* frame of the clock page (Spec ST, D-190) */
+static uint32_t contador_mhz;   /* for the boot page (Spec ST) */
 
 /*
  * Neutral status of a seL4 error (D-128): out of memory, or INTERNAL for any
@@ -151,8 +152,9 @@ static seL4_Error frame_nuevo(struct tarea *t, seL4_CPtr *f)
     return tarea_obj(t, sel4arch_frame_type(), 0, f);
 }
 
-int tareas_init(void)
+int tareas_init(uint32_t counter_mhz)
 {
+    contador_mhz = counter_mhz;
     tmp = slot_alloc();
     reloj = slot_alloc();
     /* The clock page exists before the first server (Spec ST, R1). */
@@ -296,6 +298,7 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     b->pid = t->pid;
     b->server_id = t->srv != NULL ? t->srv->id : 0;
     b->max_threads = GEN_MAX_THREADS;
+    b->counter_mhz = contador_mhz;
     b->pool_first_slot = t->pool_first_slot;
     b->pool_count = t->pool_count;
     b->pool_bytes = t->pool_bytes;
@@ -336,10 +339,15 @@ static seL4_Error mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr,
     return tarea_guardar(t, c);
 }
 
-/* Clock page at OS2SEL4_CLOCK_PAGE, read-only in every task (Spec ST, D-190). */
+/*
+ * Clock page at OS2SEL4_CLOCK_PAGE: writable in its writer (the time server)
+ * and read-only in every other task (Spec ST, D-190).
+ */
 static seL4_Error mapear_reloj(struct tarea *t)
 {
-    return mapear_copia(t, reloj, OS2SEL4_CLOCK_PAGE, RIGHTS_RO);
+    int escritor = t->srv != NULL && t->srv->clock_writer;
+
+    return mapear_copia(t, reloj, OS2SEL4_CLOCK_PAGE, escritor ? RIGHTS_RW : RIGHTS_RO);
 }
 
 static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)

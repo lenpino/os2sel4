@@ -468,6 +468,42 @@ class EsquemaServidores(unittest.TestCase):
             {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF]]\npersonality = true")},
         )
 
+    # Spec ST: several I/O port ranges (slot 5 and IOPORT_EXTRA) and irq (name reserved by D-64).
+    def test_ioports_varios_rangos(self):
+        self.assertEqual(self.correr({"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                                           "ioports = [[0x3F8, 0x3FF], [0x40, 0x43], [0x61, 0x61]]")}),
+                         (0, ""))
+
+    def test_ioports_solapados(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].ioports: rango 0x3fa..0x400 solapado con otro",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF], [0x3FA, 0x400]]")},
+        )
+
+    def test_ioports_demasiados(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].ioports: se admiten de 1 a 4 rangos (una ranura por rango en E4)",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                  "ioports = [[1, 1], [2, 2], [3, 3], [4, 4], [5, 5]]")},
+        )
+
+    def test_irq_valida(self):
+        self.assertEqual(self.correr({"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                                           "ioports = [[0x3F8, 0x3FF]]\nirq = { ioapic = 0, pin = 4 }")}),
+                         (0, ""))
+
+    def test_irq_sin_pin(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].irq.pin: falta la clave obligatoria",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF]]\nirq = { ioapic = 0 }")},
+        )
+
+    def test_irq_no_es_tabla(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].irq: se esperaba una tabla { ioapic, pin }",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF]]\nirq = 4")},
+        )
+
     def test_service_server_desconocido(self):
         self.rechaza(
             "idl/core/otro.toml:service.server: «disco» no es uno de os2, memory, console, root",
