@@ -45,3 +45,8 @@ container_run() {
     docker build -q -t "$IMAGE" "$ROOT/build" >/dev/null
     docker run --rm -v "$ROOT:/os2sel4" -w /os2sel4 "$IMAGE" "$@"
 }
+
+# Boot lines of the time server in COM2 (Spec ST, R2): calibration, warning
+# if and only if the counter is not invariant, IRQ on the expected pin and
+# «S3 servidor time listo». Compensates the ST masks of compare-baseline.py.
+time_ok() { python3 "$ROOT/scripts/time_comprobar.py" "$1" "$2"; }

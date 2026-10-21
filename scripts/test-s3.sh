@@ -80,6 +80,7 @@ esperar() {
     while [ $((SECONDS - start)) -lt "$timeout" ]; do
         if en_orden "$log" "$com1"; then
             sleep 1
+            time_ok "$log" "$CONFIG" >&2 || return 1
             echo "test-s3: «S3 OK ${CONFIG}» y las líneas previas en orden, en $((SECONDS - start)) s"
             terminaciones "$log"
             return

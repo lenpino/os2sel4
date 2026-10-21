@@ -42,6 +42,20 @@ Rules:
       already has them). That they match the processes ended is checked by the tests:
       test-s3.sh (one proclife.exit per process ended) and, from R6,
       s6b_comprobar.py (one proc: fin per os2: fin).
+  - ST masks (Spec ST, «Precisiones tras S9», and implementation decision of
+    R2): the time server boots first in every image, so in COM2 four lines
+    are dropped. Each one is compensated by scripts/time_comprobar.py, which
+    every test-*.sh runs before passing (time_ok of common.sh):
+      «S3 servidor time listo»: the check requires it once, after the
+      other time lines;
+      «time: tsc hz=<n> bootinfo_mhz=<n> invariante=<0|1>» (the values
+      change between runs): required once, first, with hz > 0;
+      «time: aviso: el contador no es invariante»: required if and only if
+      the tsc line of the same run has invariante=0, and forbidden in B,
+      whose counter must be invariant;
+      «time: irq pin=<n> observada»: required once, with the pin expected
+      for the configuration (2 in A and B).
+    Any other line starting with «time: » fails the check.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -51,8 +65,15 @@ import re
 import sys
 from pathlib import Path
 
-# S9: lines dropped from COM2 (the new server of the boot).
-DROPPED = (re.compile(r"^S3 servidor proc listo$"),)
+# Lines dropped from COM2: S9, the new process server; ST, the time server
+# and its boot lines (compensated by scripts/time_comprobar.py).
+DROPPED = (
+    re.compile(r"^S3 servidor proc listo$"),
+    re.compile(r"^S3 servidor time listo$"),
+    re.compile(r"^time: tsc hz=\d+ bootinfo_mhz=\d+ invariante=[01]$"),
+    re.compile(r"^time: aviso: el contador no es invariante$"),
+    re.compile(r"^time: irq pin=\d+ observada$"),
+)
 
 # S9: new lines of the end of a process, removed and counted by kind (the
 # kind keeps reason and code).

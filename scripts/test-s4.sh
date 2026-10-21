@@ -58,6 +58,7 @@ esperar() {
         if completo "$log"; then
             sleep 1
             if completo "$log"; then
+                time_ok "$log" "$CONFIG" >&2 || return 1
                 echo "test-s4: «S4 OK B» y las líneas previas en orden, en $((SECONDS - start)) s"
                 return 0
             fi

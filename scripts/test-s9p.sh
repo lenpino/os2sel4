@@ -44,6 +44,7 @@ esperar() {
             rc=0
             salida=$(comprobar) || rc=$?
             if [ "$rc" -eq 0 ]; then
+                time_ok "$LOG" "$CONFIG" >&2 || return 1
                 echo "test-s9p: 16 procesos a la vez, el 17.º rechazado con 16 vivos, sin fugas, en $((SECONDS - start)) s"
                 return 0
             fi

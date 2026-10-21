@@ -67,6 +67,7 @@ esperar() {
             rc=0
             salida=$(comprobar) || rc=$?
             if [ "$rc" -eq 0 ]; then
+                time_ok "$LOG" "$CONFIG" >&2 || return 1
                 echo "test-s6b: casos 1 a $HASTA y «os2: arranque terminado» en orden, sin fugas, en $((SECONDS - start)) s"
                 return 0
             fi

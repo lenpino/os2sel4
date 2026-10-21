@@ -71,6 +71,7 @@ esperar() {
             sleep 1
             f=$(fallo "$log")
             if [ -z "$f" ] && completo "$log"; then
+                time_ok "$log" "$CONFIG" >&2 || return 1
                 echo "test-s9: «S9 OK ${CONFIG}» con los cuatro casos en tres vueltas, en $((SECONDS - start)) s"
                 return 0
             fi

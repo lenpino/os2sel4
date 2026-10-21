@@ -209,7 +209,22 @@ acepta en os2sel4 diferencias mayores o iguales al pedido.
 
 ## Decisiones de implementación aceptadas
 
-(Se completa al cerrar ST.)
+(Se completa al cerrar ST.) Las marcadas «usuario» las decidió el usuario
+durante la implementación.
+
+1. **Líneas de `time` en COM2 y máscaras de ST (usuario, R2).** Además de
+   «S3 servidor time listo» y «time: tsc …», `time` registra
+   «time: irq pin=<n> observada» (sonda de la IRQ, en todas las imágenes) y,
+   sin TSC invariante, «time: aviso: el contador no es invariante» (en A).
+   `scripts/compare-baseline.py` quita las cuatro líneas (máscaras de ST,
+   documentadas en su encabezado) y cada una se compensa con
+   `scripts/time_comprobar.py`, que todo `test-*.sh` corre antes de pasar
+   (`time_ok` de `scripts/common.sh`; pruebas en
+   `test/host/test_time_comprobar.py`): la línea de calibración, una vez y
+   primero, con `hz` > 0; el aviso si y solo si esa línea tiene
+   `invariante=0`, y nunca en B; la línea de la IRQ con el pin esperado por
+   configuración (2 en A y en B); y «S3 servidor time listo». Cualquier otra
+   línea que empiece con «time: » hace fallar la prueba.
 
 ## Resultado
 
