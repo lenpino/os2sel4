@@ -195,6 +195,9 @@ link EXERNOM.EXE os2v2 "file $OBJ/impnhijo.o" "import ImpnLlamada IMPN.NoExiste"
 printf 'EXECERR: este archivo no es un modulo LX.\r\n' > "$OUT/EXERNLX.EXE"
 cc "$S0/execerr/execerr.c"
 exe_c EXECERR.EXE execerr.o
+# TIEMPO: QSV_MS_COUNT around DosSleep (Spec ST, R0; D-191).
+cc "$S0/tiempo/tiempo.c"
+exe_c TIEMPO.EXE tiempo.o
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"

@@ -72,8 +72,9 @@ call agregar 'E', 'EXEPACK',   'G',        'EXEPAKG.EXE',           'AMBOS'
 call agregar 'E', 'EXEPACK',   'G1',       'EXEPKG1.EXE',           'AMBOS'
 call agregar 'E', 'EXEPACK',   'G2',       'EXEPKG2.EXE',           'AMBOS'
 call agregar 'E', 'DLLSCAN',   '',         '',                      'COPIA'
-/* Group F (chapter 6 amendments): EXECERR (D-202). */
+/* Group F (chapter 6 amendments): EXECERR (D-202) and TIEMPO (D-191). */
 call agregar 'F', 'EXECERR',   '',         'EXECERR.EXE',           'AMBOS'
+call agregar 'F', 'TIEMPO',    '',         'TIEMPO.EXE',            'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F'
 corridas = 0

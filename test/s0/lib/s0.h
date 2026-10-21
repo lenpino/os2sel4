@@ -88,6 +88,9 @@ APIRET __syscall DosOpen(const char *pszFileName, ULONG *phf, ULONG *pulAction, 
 APIRET __syscall DosRead(ULONG hFile, void *pBuffer, ULONG cbRead, ULONG *pcbActual);
 APIRET __syscall DosDelete(const char *pszFile);
 
+/* Row «DosSleep»: Control Program API, pp. 356-357 (Spec ST, R0). */
+APIRET __syscall DosSleep(ULONG msec);
+
 #define XCPT_ACCESS_VIOLATION 0xC0000005u
 #define EH_UNWINDING 0x02u
 #define EH_EXIT_UNWIND 0x04u

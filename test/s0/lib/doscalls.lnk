@@ -27,3 +27,5 @@ import DosUnsetExceptionHandler DOSCALLS.355
 import DosOpen DOSCALLS.273
 import DosRead DOSCALLS.281
 import DosDelete DOSCALLS.259
+# «DosSleep» (Spec ST, R0):
+import DosSleep DOSCALLS.229

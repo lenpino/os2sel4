@@ -1,0 +1,6 @@
+# Comparison rules of TIEMPO (scripts/s0-compare.py; Spec ST, R0).
+# Absolute values of QSV_MS_COUNT and the number of changes seen in the busy
+# wait vary by nature (Control Program API, pp. 110-112).
+excluir sleep*.antes
+excluir sleep*.despues
+excluir paso.cambios
