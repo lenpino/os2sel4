@@ -1,0 +1,48 @@
+# Test service of the ST image (Spec ST, R4), served by the personality stsrv
+# to the native parent sttest. Replies APIRET 0 and declares empty errors,
+# like s9ctl; estado is the neutral status of the call it wraps.
+
+[service]
+name = "stctl"
+id = 252
+server = "personality"
+
+# time.cancel(proc, tid) (only the personality and proc may cancel).
+[[op]]
+name = "cancelar"
+id = 1
+reply = true
+errors = []
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
+out = [
+  { name = "estado", type = "u32" },
+]
+
+# Creates stespera owned by stsrv (proc.create without parent) and starts
+# its thread 1 with the priority of sttest, so that it runs when sttest
+# yields.
+[[op]]
+name = "lanzar"
+id = 2
+reply = true
+errors = []
+out = [
+  { name = "estado", type = "u32" },
+  { name = "proc",   type = "procid" },
+]
+
+# proc.terminate(proc, KILLED, 0) of a process created by lanzar.
+[[op]]
+name = "terminar"
+id = 3
+reply = true
+errors = []
+in = [
+  { name = "proc", type = "procid" },
+]
+out = [
+  { name = "estado", type = "u32" },
+]
