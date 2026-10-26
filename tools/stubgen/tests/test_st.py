@@ -1,8 +1,8 @@
 """Tests of the stubgen changes of Spec ST: several I/O ranges and irq are in
 test_esquema; here, a u32 scaled towards duration (scale), the reserved
 target monitor.yield of a special rule (D-191) and the capacity of the queue
-and bank of time (decision 4 of ST). Each test starts from valid inputs and
-changes one thing."""
+and bank of time (decision 4 of ST), and os2_timer_interval (amendment E1).
+Each test starts from valid inputs and changes one thing."""
 
 import unittest
 
@@ -117,3 +117,22 @@ class CapacidadTime(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IntervaloOS2(Base):
+    """ST amendment E1 (D-215): os2_timer_interval in [limits], the only source
+    of QSV_TIMER_INTERVAL and of the period of the tick grid."""
+
+    def test_por_omision(self):
+        _, _, g = self.correr(salida=("include/gen_cspace.h",))
+        self.assertIn("#define GEN_OS2_TIMER_INTERVAL 310\n", g["include/gen_cspace.h"])
+
+    def test_explicito(self):
+        _, _, g = self.correr({"idl/servers.toml": ("max_tasks = 64\n", "max_tasks = 64\nos2_timer_interval = 320\n")},
+                              salida=("include/gen_cspace.h",))
+        self.assertIn("#define GEN_OS2_TIMER_INTERVAL 320\n", g["include/gen_cspace.h"])
+
+    def test_fuera_de_rango(self):
+        for v in (0, 10001):
+            self.rechaza(f"idl/servers.toml:limits.os2_timer_interval: {v} fuera del rango 1..10000",
+                         {"idl/servers.toml": ("max_tasks = 64\n", f"max_tasks = 64\nos2_timer_interval = {v}\n")})

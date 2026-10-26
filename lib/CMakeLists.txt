@@ -70,6 +70,11 @@ os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/clock OS2SEL4_CLOCK_ARCH)
 add_library(os2sel4_clock STATIC clock/clock.c ${OS2SEL4_CLOCK_ARCH}/counter.c)
 target_include_directories(os2sel4_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
 
+# Tick grid of the OS/2 personality (ST amendment E1; D-215): the monitor
+# (DosSleep) and the OS/2 server (QSV_MS_COUNT). Neutral code.
+add_library(os2sel4_os2tick STATIC os2tick/os2tick.c)
+target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include)
+
 # Validated access to guest memory: monitor (Spec S4, R2; D-86).
 add_library(os2sel4_guestmem STATIC guestmem/guestmem.c)
 target_include_directories(os2sel4_guestmem PUBLIC guestmem boot ${OS2SEL4_GEN}/include)
@@ -170,7 +175,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib os2sel4_rt os2sel4_boot os2sel4_sel4arch os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clock
+foreach(lib os2sel4_rt os2sel4_boot os2sel4_sel4arch os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clock os2sel4_os2tick
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

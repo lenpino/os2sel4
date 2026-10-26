@@ -9,7 +9,8 @@
 # tests of the rule (test/host/test_portability.py). Since S9 (R3), the state
 # machine of proc (test/proc/). Since ST, lib/clock (test/clock/, R1), the
 # bank of deferred replies (test/srvloop/, R3) and the deadline queue of time
-# (test/time/, R3).
+# (test/time/, R3); since its amendment E1, the tick grid of the OS/2
+# personality (test/os2tick/, R1).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -56,6 +57,9 @@ make -s -C "$ROOT/test/time" run
 
 echo "== reloj mapeado (test/clock, Spec ST): lib/clock con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/clock" run
+
+echo "== cuadrícula de tics OS/2 (test/os2tick, enmienda E1 de ST): lib/os2tick con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2tick" run
 
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run

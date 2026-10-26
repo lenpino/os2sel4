@@ -307,6 +307,7 @@ class Servidores:
     max_handles: int = 256  # amendment S8: indices 0 .. max_handles - 1 (D-124)
     max_procs: int = 63  # Spec S9: processes of proc (D-199)
     os2_max_procs: int = 16  # Spec S9: processes of the personality (D-199)
+    os2_timer_interval: int = 310  # ST E1: OS/2 tick in tenths of ms (D-215)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -1105,6 +1106,10 @@ OS2_MAX_PROCS = 16
 DEFERRED_MAX = 1024
 IOPORT_MAX = 4  # Spec ST: I/O port ranges per server (slot 5 and IOPORT_EXTRA)
 RANGO_EXIT_ORDER = (0, 255)  # Spec ST: time has 0 (absence is None, not 0)
+# ST amendment E1 (D-215): interval of the OS/2 tick in tenths of ms, the
+# only source of QSV_TIMER_INTERVAL and of the period of the tick grid.
+OS2_TIMER_INTERVAL = 310
+RANGO_OS2_TIMER_INTERVAL = (1, 10000)
 
 
 def _clientes(valor, archivo, clave):
@@ -1186,7 +1191,7 @@ def _cargar_servidores(ruta):
 
     lim = doc["limits"]
     _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"),
-            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs"))
+            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval"))
     max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
     max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
     bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
@@ -1197,6 +1202,8 @@ def _cargar_servidores(ruta):
                         1, max_tasks - 1)
     os2_max_procs = _entero(lim.get("os2_max_procs", min(OS2_MAX_PROCS, max_procs)), archivo,
                             "limits.os2_max_procs", 1, max_procs)
+    intervalo = _entero(lim.get("os2_timer_interval", OS2_TIMER_INTERVAL), archivo, "limits.os2_timer_interval",
+                        *RANGO_OS2_TIMER_INTERVAL)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1313,7 +1320,7 @@ def _cargar_servidores(ruta):
         )
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
-                     max_procs, os2_max_procs)
+                     max_procs, os2_max_procs, intervalo)
     _verificar_cspace(srv)
     return srv
 

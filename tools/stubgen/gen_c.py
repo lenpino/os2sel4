@@ -1371,6 +1371,12 @@ def cspace(m):
 
 /* Spec ST: interrupción de cada servidor con irq (IOAPIC y pin de servers.toml). */
 {irqs}
+
+/*
+ * Enmienda E1 de ST (D-215): intervalo del tic OS/2 en décimas de ms, única
+ * fuente de QSV_TIMER_INTERVAL y del período de la cuadrícula de tics.
+ */
+#define GEN_OS2_TIMER_INTERVAL {srv.os2_timer_interval}
 """
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
 

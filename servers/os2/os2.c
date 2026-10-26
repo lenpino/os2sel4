@@ -448,7 +448,7 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
                 techo = arena_techo(&x.procs[k].arena);
         }
         return x.global.piso > techo ? x.global.piso - techo : 0;
-    case 22: return 310;   /* TIMER_INTERVAL (observed) */
+    case 22: return GEN_OS2_TIMER_INTERVAL;   /* TIMER_INTERVAL: os2_timer_interval, 310 observed (D-215) */
     case 23: return 255;   /* MAX_COMP_LENGTH (observed) */
     case 24: return 1;     /* FOREGROUND_FS_SESSION (os2sel4-specific) */
     case 25: return p != 0 ? pid_de(p) : 0;           /* FOREGROUND_PROCESS: the caller */
