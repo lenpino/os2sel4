@@ -1,10 +1,13 @@
-# Comparison rules of TIEMPO (scripts/s0-compare.py; Spec ST, R0 and R5).
-# Absolute values of QSV_MS_COUNT and every single step between readings vary
-# by nature (Control Program API, pp. 110-112), also between two runs of
-# os2sel4 (scripts/compare-baseline.py does not compare them).
+# Comparison rules of TIEMPO (scripts/s0-compare.py; Spec ST, R0, R5 and
+# E1-R0). Absolute values of QSV_MS_COUNT, every single step between readings
+# and their sum and mean vary by nature (Control Program API, pp. 110-112),
+# also between two runs of os2sel4 (scripts/compare-baseline.py does not
+# compare them).
 excluir variable sleep*.antes
 excluir variable sleep*.despues
 excluir variable paso.p[0-9][0-9]
+excluir variable paso.suma
+excluir variable paso.media_c
 # Documented deviations of os2sel4 (Spec ST, R5; decision 6 of ST): DosSleep
 # wakes up at or after its deadline, with no upper bound, so the difference
 # must be at least the requested milliseconds («pedido» of the same case);
