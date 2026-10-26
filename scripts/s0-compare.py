@@ -21,6 +21,10 @@ Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
   - the cases «cabecera» (version and CPU), «ctx» (references) and «fin»
     (ERRORLEVEL, which only S0.CMD writes) are always dropped;
   - «excluir <pattern>» drops the fields variable by nature;
+    «excluir variable <pattern>» (Spec ST) drops them the same way here and
+    also marks them as variable between two runs of os2sel4:
+    scripts/compare-baseline.py does not compare only those (the other
+    exclusions are compared exactly against the baseline);
   - «desvio <pattern> <value> # D-nnn» (Spec S9, R7): a documented
     deviation of os2sel4 from ArcaOS. When comparing an output with its
     reference, the field is not compared with the reference: the output must
@@ -122,12 +126,31 @@ def leer_reglas(dir_reglas, sonda, variante):
             vigente = m.group(1)
             continue
         partes = linea.split()
+        if partes[:2] == ["excluir", "variable"] and len(partes) == 3:
+            partes = ["excluir", partes[2]]
         if len(partes) != 2 or partes[0] not in ("direccion", "excluir"):
             raise ErrorUso(f"{ruta}:{n}: regla inválida «{linea}»")
         if vigente not in ("*", variante or ""):
             continue
         (direcciones if partes[0] == "direccion" else excluidos).append(partes[1])
     return direcciones, excluidos
+
+
+def leer_variables(dir_reglas, sonda, variante):
+    """Patterns of the «excluir variable» rules of a probe and variant (Spec ST)."""
+    ruta = Path(dir_reglas) / sonda.lower() / "reglas.txt"
+    variables = []
+    vigente = "*"
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.split("#", 1)[0].strip()
+        m = re.fullmatch(r'\[([A-Z0-9*]+)\]', linea)
+        if m:
+            vigente = m.group(1)
+            continue
+        partes = linea.split()
+        if partes[:2] == ["excluir", "variable"] and len(partes) == 3 and vigente in ("*", variante or ""):
+            variables.append(partes[2])
+    return variables
 
 
 def entero(valor):

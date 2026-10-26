@@ -280,6 +280,23 @@ durante la implementación.
    `s6b_comprobar.py` exige APIRET 0, la diferencia de al menos lo pedido y
    el `QSV_TIMER_INTERVAL` de la referencia de `TIEMPO`. `TIEMPO.EXE` es el
    caso 18, comparado con su referencia.
+7. **Línea base encadenada tras R5 (usuario).** Dos corridas de
+   `ci.sh --run` sobre 7ec37c3 difieren solo en campos variables: en COM1,
+   `antes`, `despues` y los pasos `pNN` de `TIEMPO` y `TIEMPOS`, y `q14` de
+   `SYSINFQ`; en COM2, las líneas «ST medida …» de la imagen `st` (además de
+   «time: tsc …», ya enmascarada). Se encadena `out/baseline-ST-R5` (primera
+   corrida, con `comparacion-con-baseline-ST.txt`: solo el código de la
+   `DOSCALLS.DLL` de prueba corrido por el *stub* de `DosSleep`, `q14`
+   distinto de 0 y los casos 18 y 19 de `s6b`). Desde ahí,
+   `compare-baseline.py` aplica en COM1, solo a las líneas de las sondas de
+   S0, `minimo` y `desvio` tal como `s0-compare.py` y, de las exclusiones,
+   solo las nuevas `excluir variable` de `reglas.txt` (`sleep*.antes`,
+   `sleep*.despues` y `paso.p[0-9][0-9]` de `TIEMPO`; en `SYSINFO`, solo el
+   índice 14: los índices 15 a 21, 24 y 25 se revisaron uno por uno y no
+   varían entre corridas, así que se comparan exactamente); la variante de
+   `SYSINFQ` en `s9p` es `Q31`. En COM2, la máscara «ST medida …» queda
+   compensada por `test-st.sh`, que exige las tolerancias de la spec en las
+   seis medidas. Pruebas en `test/host/test_compare_baseline.py`.
 
 ## Resultado
 

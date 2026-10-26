@@ -15,7 +15,11 @@
 # the stespera that stsrv kills while it waits («proc: fin pid=N motivo=2
 # codigo=0»: it has no parent) and case 6, and «ST OK <config>»; if no line
 # starts with «ST FALLA», «memoria: », «objetos: », «consola: » nor
-# «srvloop: »; and if the time lines pass scripts/time_comprobar.py.
+# «srvloop: »; if the time lines pass scripts/time_comprobar.py; and if the
+# three «ST medida wait_for(10 ms)=<n> us» have 10000 <= n < 30000 and the
+# three «ST medida wait_until(+50 ms) tras el plazo=<n> us» have n < 20000
+# (at or after the deadline and before deadline + 20 ms, Spec ST; sttest also
+# fails on an early wake-up). compare-baseline.py drops these lines.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -48,6 +52,15 @@ done
 ESPERADO="$ESPERADO
 ST OK $CONFIG"
 
+# Tolerances of the spec on the measured waits (the test tolerance, not the contract).
+medidas_ok() {
+    tr -d '\r' < "$1" | awk '
+        { n = substr($0, index($0, "=") + 1) + 0 }
+        /^ST medida wait_for\(10 ms\)=[0-9]+ us$/ { f++; if (n < 10000 || n >= 30000) mal = mal " wait_for=" n }
+        /^ST medida wait_until\(\+50 ms\) tras el plazo=[0-9]+ us$/ { u++; if (n >= 20000) mal = mal " wait_until+" n }
+        END { if (f != 3 || u != 3 || mal != "") { print "test-st: medidas fuera de tolerancia o incompletas (" f ", " u "):" mal; exit 1 } }'
+}
+
 marcadores() {
     tr -d '\r' < "$1" | grep -aE '^(S3 servidor |ST caso |ST OK|proc: )' | sed -E 's/pid=[0-9]+/pid=N/' || true
 }
@@ -75,6 +88,7 @@ esperar() {
             f=$(fallo "$log")
             if [ -z "$f" ] && completo "$log"; then
                 time_ok "$log" "$CONFIG" >&2 || return 1
+                medidas_ok "$log" >&2 || return 1
                 echo "test-st: «ST OK ${CONFIG}» con los seis casos en tres vueltas, en $((SECONDS - start)) s"
                 tr -d '\r' < "$log" | grep -a '^ST medida ' | sort | uniq -c | sed 's/^/test-st: /' 
                 return 0

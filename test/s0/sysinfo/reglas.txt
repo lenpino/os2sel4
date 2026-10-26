@@ -1,10 +1,15 @@
 # Comparison rules of SYSINFO (scripts/s0-compare.py).
 # Variable by nature (Control Program API, pp. 110-112): 14 to 16 (time),
 # 17 to 21 (memory of the machine and free memory), 24 and 25 (foreground
-# session and process).
-excluir todo.q1[4-9]
+# session and process). Of them, only 14 (QSV_MS_COUNT, milliseconds since
+# boot, D-191) varies between two runs of os2sel4 (Spec ST): it is the only
+# «excluir variable»; the others are compared exactly against the baseline
+# (scripts/compare-baseline.py).
+excluir variable todo.q14
+excluir variable q14.valor
+excluir todo.q1[5-9]
 excluir todo.q2[0145]
-excluir q1[4-9].valor
+excluir q1[5-9].valor
 excluir q2[0145].valor
 # Variant Q31 (Spec S0, R7b): 27 and 28 (free high memory) vary by nature;
 # 29 to 31 are compared (os2sel4: the deviations below).

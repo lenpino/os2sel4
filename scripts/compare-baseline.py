@@ -15,7 +15,21 @@ differ otherwise. Runs on macOS or in the container (Python 3 only).
 Rules:
   - Carriage returns and blank lines are dropped in both ports.
   - COM1 (.com1.log) is compared whole: it is the output of the console
-    server and must not change.
+    server and must not change. The only exception are the lines of the S0
+    probes («S0 <PROBE>.<case> <field>=<value>», Spec ST, R5): they get the
+    rules of test/s0/<probe>/reglas.txt that scripts/s0-compare.py applies to
+    an os2sel4 output, each one with its cited decision, and nothing else:
+      «minimo <pattern> # D-nnn»  -> «minimo(D-nnn)» if the value is at least
+                                     the «pedido» of its case;
+      «desvio <pattern> <v> # D-nnn» -> «desvio(D-nnn)» if it holds <v>;
+      «excluir variable <pattern>» -> «<variable>» (fields that change between
+                                     two runs of os2sel4, such as the absolute
+                                     QSV_MS_COUNT);
+    a value that breaks its minimo or desvio keeps its raw value and differs.
+    The plain «excluir» rules (variable in ArcaOS, fixed in os2sel4) are
+    compared exactly. The variant of the rules is the one of the program
+    that writes the lines: SYSINFQ.EXE of the image s9p is the variant Q31
+    of SYSINFO (VARIANTES); TIEMPOS.EXE uses those of TIEMPO.
   - COM2 (.com2.log) is compared from the first line starting with «S1 OK»:
     before it is the kernel boot log, which depends on the machine.
   - In COM2, three fields that depend on the size and placement of the root
@@ -56,14 +70,30 @@ Rules:
       «time: irq pin=<n> observada»: required once, with the pin expected
       for the configuration (2 in A and B).
     Any other line starting with «time: » fails the check.
+    In the image st, the lines «ST medida …» (the waits measured by sttest)
+    are dropped: test-st.sh requires the tolerances of the spec for each one
+    (wait_for(10 ms) wakes up at or after 10 ms and before 30 ms; wait_until
+    at or after its deadline and less than 20 ms later) and prints their
+    summary.
 Any other difference, including the order of the lines, counts.
 """
 
 import argparse
 import difflib
+import fnmatch
+import importlib.util
 import re
 import sys
 from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("s0_compare", RAIZ / "scripts" / "s0-compare.py")
+s0 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(s0)
+REGLAS_S0 = RAIZ / "test" / "s0"
+
+# Spec ST: variant of the S0 rules by file and probe (the program that writes the lines).
+VARIANTES = {"B-s9p": {"SYSINFO": "Q31"}}
 
 # Lines dropped from COM2: S9, the new process server; ST, the time server
 # and its boot lines (compensated by scripts/time_comprobar.py).
@@ -73,6 +103,7 @@ DROPPED = (
     re.compile(r"^time: tsc hz=\d+ bootinfo_mhz=\d+ invariante=[01]$"),
     re.compile(r"^time: aviso: el contador no es invariante$"),
     re.compile(r"^time: irq pin=\d+ observada$"),
+    re.compile(r"^ST medida "),
 )
 
 # S9: new lines of the end of a process, removed and counted by kind (the
@@ -122,9 +153,57 @@ def contar(out, cuenta):
     return res
 
 
+def reglas_s0(sonda, variante, cache={}):
+    """(minimos, desvios, variables) of a probe, or None if it has no rules (Spec ST)."""
+    clave = (sonda, variante)
+    if clave not in cache:
+        if not (REGLAS_S0 / sonda.lower() / "reglas.txt").is_file():
+            cache[clave] = None
+        else:
+            cache[clave] = (s0.leer_desvios(REGLAS_S0, sonda, variante, "minimo"),
+                            s0.leer_desvios(REGLAS_S0, sonda, variante),
+                            s0.leer_variables(REGLAS_S0, sonda, variante))
+    return cache[clave]
+
+
+def sondas_com1(out, nombre):
+    """COM1 with the S0 rules of minimo, desvio and excluir variable (Spec ST)."""
+    variantes = VARIANTES.get(nombre.split(".")[0], {})
+    pedidos = {}
+    res = []
+    for line in out:
+        m = s0.LINEA.match(line)
+        reglas = reglas_s0(m.group(1), variantes.get(m.group(1))) if m else None
+        if reglas is None:
+            res.append(line)
+            continue
+        sonda, caso, campo, valor = m.groups()
+        if caso == "cabecera":
+            pedidos = {}
+        if campo == "pedido":
+            pedidos[caso] = s0.entero(valor)
+        minimos, desvios, variables = reglas
+        clave = f"{caso}.{campo}"
+        mn = next((r for r in minimos if fnmatch.fnmatchcase(clave, r[0])), None)
+        d = next((r for r in desvios if fnmatch.fnmatchcase(clave, r[0])), None)
+        v = s0.entero(valor)
+        if mn is not None:
+            if v is not None and pedidos.get(caso) is not None and v >= pedidos[caso]:
+                valor = f"minimo({mn[2]})"
+        elif d is not None:
+            if valor in d[1].split("|"):
+                valor = f"desvio({d[2]})"
+        elif any(fnmatch.fnmatchcase(clave, p) for p in variables):
+            valor = "<variable>"
+        res.append(f"S0 {sonda}.{caso} {campo}={valor}")
+    return res
+
+
 def lines(path, com2):
     text = path.read_bytes().decode("latin-1").replace("\r", "")
     out = [line for line in text.split("\n") if line.strip()]
+    if not com2:
+        return sondas_com1(out, path.name)
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)
         out = out[start:]
