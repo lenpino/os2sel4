@@ -371,7 +371,7 @@ lo usa S10 (D-209) para las fichas de un proceso terminado.
 
 ## Enmienda E1: granularidad histórica (D-215)
 
-- Estado: aprobada para implementar (26 de octubre de 2026). Va después del
+- Estado: implementada (26 de octubre de 2026). Va después del
   cierre de ST y antes de SK.
 - Decisiones: D-190, D-191 (modificada), D-215.
 
@@ -454,5 +454,41 @@ lo usa S10 (D-209) para las fichas de un proceso terminado.
 
 ### Resultado de E1
 
-(Se completa al cerrar E1.)
+Implementada el 26 de octubre de 2026 (7e8f154, 2262adb, db5546b, badd38d y
+el cierre).
+
+1. **Corrida larga de `TIEMPO` en ArcaOS** (E1-R0,
+   `docs/investigacion/s0/2026-10-26/`): 320 pasos que suman 10 269 ms (media
+   32,09, mediana 31); `DosSleep(n)` da 29–38 ms con n de 2 a 30 y 62–68 ms
+   con n de 31 a 40; `QSV_TIMER_INTERVAL` = 310. Con ella el usuario fijó
+   T = 31,0 ms y el contrato del primer tic estrictamente posterior (D-215).
+2. **os2sel4, imagen `s6b` en B (corrida final):** los 320 pasos de
+   `QSV_MS_COUNT` son de 31 ms (suma 9920, media 31,00, mediana 31, igual que
+   la referencia); `DosSleep(n)` da 31 ms con n de 1 a 28, 62 ms con n de 29
+   a 40 y 124 ms con 100; `DosSleep(50)` de `TIEMPOS` da 93 ms. Todas las
+   diferencias son múltiplos de T, mayores que n y dentro de n + 2T, y
+   `DosSleep(31)` da dos tics, como exige `s6b_comprobar.py`. A diferencia de
+   ArcaOS, donde n ≤ 30 da un tic, en os2sel4 los últimos valores de n antes
+   de 31 dan dos (desde 27 a 29 según la corrida): entre el despertar y la
+   lectura siguiente la sonda escribe sus líneas por el COM1 serie, lo que
+   corre `ahora` unos milisegundos después del tic; en ArcaOS la salida va a
+   un archivo. Es coherente con el contrato de D-215, que no promete
+   duraciones exactas.
+3. **`QSV_MS_COUNT` en `s9p`:** `q14` = 806 y 868 en `SYSINFQ`, múltiplos de
+   31; sigue como `excluir variable`.
+4. **Imagen `st`:** sin cambios; `wait_for(10 ms)` de 10,08 a 10,09 ms en B y
+   de 10,49 a 11,19 ms en A; `wait_until` de 72 a 89 µs después del plazo en
+   B y de 1,10 a 1,17 ms en A.
+5. `scripts/ci.sh --run`: `ci: OK` (test-host 34 s, build-A 93 s, build-B
+   151 s, run-A 22 s, run-B 142 s).
+
+Regresión: contra `out/baseline-ST-R5` (7ec37c3), 29 de los 30 archivos son
+iguales; `B-s6b.com1.log` difiere solo en la sonda `TIEMPO` (38 casos nuevos
+de `DosSleep(n)`, `paso suma` y `paso media_c` variables, y `paso mediana`
+de 1 a 31), registrado en
+`out/baseline-ST-E1/comparacion-con-baseline-ST-R5.txt` con el diff
+completo. `TIEMPOS` no aparece: su diferencia pasó de unos 50 a 93 ms, pero
+las dos corridas cumplen `minimo`. COM2 es igual en las 15 imágenes. La
+corrida final es la nueva línea base encadenada, `out/baseline-ST-E1`
+(badd38d).
 

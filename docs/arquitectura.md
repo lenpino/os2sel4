@@ -68,9 +68,14 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
 - `wait_until` y `wait_for` son respuestas diferidas (D-200) en una cola de
   plazos; `cancel` responde `INTERRUPTED`; `proclife.exit` descarta las
   esperas del proceso sin responder (`gen_defer_drop`), con `exit_order` 0.
-- Fachada OS/2 (D-191): `DosSleep(ms)` va del mapa a `time.wait_for` sin pasar
-  por el servidor OS/2; `DosSleep(0)` es la acción local `monitor.yield`; el
-  servidor OS/2 lee `QSV_MS_COUNT` con `lib/clock`. Temporizadores de la API y
+- Fachada OS/2 (D-191, D-215): granularidad histórica en la personalidad, con
+  una cuadrícula de tics virtual (`lib/os2tick`, T = 31,0 ms de
+  `os2_timer_interval`); `time` y `lib/clock` conservan su resolución.
+  `DosSleep(ms)` con ms > 0 va del mapa a `time.wait_until` sin pasar por el
+  servidor OS/2, con el vencimiento en el primer tic estrictamente posterior a
+  `ahora + ms` (conversión `monitor.tick_deadline`); `DosSleep(0)` es la acción
+  local `monitor.yield`; el servidor OS/2 informa en `QSV_MS_COUNT` los ms del
+  último tic. Temporizadores de la API y
   hora civil quedan fuera (D-192). Las decisiones de implementación están en
   `docs/specs/ST.md`.
 
@@ -201,5 +206,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
 | Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
 | Servidor de procesos `proc`, respuesta diferida y servidor OS/2 en bucle único (D-196 a D-202) | Implementado (S9): `create`, `terminate`, `exit`, `wait` diferida, `query` y `cancel`; `proclife` en `objects` y memoria; `boot_task` lanzados por `proc`; `callers` y grafo de `calls` en `stubgen`; procesos OS/2 creados y terminados por `proc`, en serie o en paralelo hasta `os2_max_procs` = 16 |
-| Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; `QSV_MS_COUNT` a 1 ms; sonda dual `TIEMPO` |
+| Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; desde la enmienda E1 (D-215), cuadrícula de tics de 31 ms para `DosSleep` y `QSV_MS_COUNT`; sonda dual `TIEMPO` |
 | Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146, D-180 a D-185) | Implementado (SP): `lib/sel4arch/` y `arch/x86_64/` de la root task, `lib/boot`, `lib/uart` y memoria; regla ampliada (D-183) con la lista de excepciones vacía; `scripts/ci.sh` y `ci.sh --run`. Build AArch64 diferido (D-180) |

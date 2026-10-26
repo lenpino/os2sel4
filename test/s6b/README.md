@@ -21,8 +21,8 @@ B; hito 4).
   | 15 | `EXEPAKG.EXE` (variante de 64 KB, sin comprimir) | comparación con `EXEPACK-G.txt` (S6a-2) |
   | 16 | `EXEPKG1.EXE` (variante de 64 KB, EXEPACK:1) | comparación con `EXEPACK-G1.txt` (S6a-2) |
   | 17 | `EXEPKG2.EXE` (variante de 64 KB, EXEPACK:2) | comparación con `EXEPACK-G2.txt` (S6a-2) |
-  | 18 | `TIEMPO.EXE` (sonda de S0) | comparación con `TIEMPO.txt`, con `minimo` y `desvio` (ST) |
-  | 19 | `TIEMPOS.EXE` (`DosSleep(0)` y `DosSleep(50)`) | APIRET 0, diferencia de al menos lo pedido y `QSV_TIMER_INTERVAL` de `TIEMPO.txt` (ST) |
+  | 18 | `TIEMPO.EXE` (sonda de S0) | comparación con `TIEMPO.txt`, con `minimo` (ST); desde E1, cada `dif` múltiplo de T y en (n, n + 2T], dos tics con n = 31 y mediana T ± 1 (D-215) |
+  | 19 | `TIEMPOS.EXE` (`DosSleep(0)` y `DosSleep(50)`) | APIRET 0, `QSV_TIMER_INTERVAL` de `TIEMPO.txt` y, con 50, `dif` múltiplo de T en (50, 50 + 2T] (ST y E1) |
 
 - `CMakeLists.txt`: memoria, `objects`, consola y el servidor OS/2 de
   producción (compilado con `OS2_ESTADISTICAS`, que registra los contadores
