@@ -90,5 +90,5 @@ bootfs = true                # receives the CPIO read-only (D-53)
 # Programs launched in series after task.ready (D-147).
 startup = ["HELLO.EXE", "HELLO.EXE", "HELLO.EXE", "ENTRADA.EXE", "INITFAIL.EXE", "NOEXIST.EXE", "DLLENT.EXE", "DLLENTP.EXE",
            "ALLOCORD.EXE", "EXEPACK.EXE", "WNULO.EXE", "WCERO.EXE", "EXEPK1.EXE", "EXEPK2.EXE",
-           "EXEPAKG.EXE", "EXEPKG1.EXE", "EXEPKG2.EXE"]
+           "EXEPAKG.EXE", "EXEPKG1.EXE", "EXEPKG2.EXE", "TIEMPO.EXE", "TIEMPOS.EXE"]
 calls = ["root", "proc", "objects", "memory", "console", "time"]

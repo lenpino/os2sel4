@@ -177,10 +177,28 @@ class Parametro:
     bits: Tabla | None = None
     range_error: str | None = None
     range_max: int | None = None  # highest value without range_error (default 0xFFFFFFFF; D-173)
+    escala: int | None = None  # Spec ST: `scale` key, integer factor of a u32 towards u64 or duration
 
     @property
     def tabla(self):
         return self.values or self.bits
+
+
+@dataclass
+class AccionLocal:
+    """Reserved target of a special rule that the monitor does itself, without
+    IPC (Spec ST: monitor.yield, D-191); the dispatch returns APIRET 0."""
+
+    nombre_completo: str
+    funcion: str  # hook of gen_dispatch.h that the monitor implements
+    neutra: bool = False
+    entradas: tuple = ()
+    salidas: tuple = ()
+    reply: bool = True
+
+
+# Spec ST (D-191): DosSleep(0) gives up the rest of the time slice in the monitor.
+ACCIONES_LOCALES = {"monitor.yield": AccionLocal("monitor.yield", "gen_monitor_yield")}
 
 
 @dataclass
@@ -189,7 +207,7 @@ class Especial:
 
     param: str
     valor: int
-    op: Operacion
+    op: "Operacion | AccionLocal"
 
 
 @dataclass
@@ -661,6 +679,8 @@ CONV_ENTRADA = {
     "i32": {"i32": "directo", "offset": "signo"},
     "addr": {"u32": "directo", "vaddr": "ceros"},
 }
+# Targets of a scaled u32 (Spec ST).
+ESCALA_DESTINOS = ("u64", "duration")
 # Targets of an input table (values or bits).
 TABLA_ENTRADA = ("u32", "u64", "vaddr", "size")
 # 4-byte scalar outputs: direct or with a range check.
@@ -699,7 +719,7 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
 
 def _cargar_param(t, archivo, clave, local, nombres_error):
     _claves(t, archivo, clave, ("name", "type"),
-            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max"))
+            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
@@ -718,7 +738,7 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         for k in ("dir", "size"):
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
-    for k in ("to", "from", "values", "bits", "range_error", "range_max"):
+    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale"):
         if k in t and local:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
     for k in ("to", "from"):
@@ -735,6 +755,9 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         if "range_error" not in t:
             raise ErrorEsquema(archivo, f"{clave}.range_max", "range_max solo acompaña a range_error")
         p.range_max = _entero(t["range_max"], archivo, f"{clave}.range_max", 0, U32_MAX)
+    if "scale" in t:
+        # Spec ST: the product of any u32 must fit in 64 bits.
+        p.escala = _entero(t["scale"], archivo, f"{clave}.scale", 2, U64_MAX // U32_MAX)
     return p, clave
 
 
@@ -755,6 +778,14 @@ def _validar_entrada(p, campo, cp, archivo, op):
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}", "una tabla no se aplica a bytes")
         return
     origen = "u32" if p.tipo == "ptr" else p.tipo
+    if p.escala is not None:
+        # Spec ST: a u32 scaled towards u64 or duration (DosSleep: msec × 10^6).
+        if p.tipo != "u32" or campo.tipo not in ESCALA_DESTINOS or p.tabla:
+            raise ErrorEsquema(archivo, f"{cp}.scale",
+                               f"scale va de un parámetro u32 sin tabla a {', '.join(ESCALA_DESTINOS)}")
+        return
+    if campo.tipo == "duration":
+        raise ErrorEsquema(archivo, clave, f"«{p.to}» es duration: un u32 llega a él solo con scale")
     if p.tabla:
         if origen != "u32" or campo.tipo not in TABLA_ENTRADA:
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}",
@@ -909,7 +940,7 @@ def _cargar_especiales(t, archivo, clave, exp, ops):
             raise ErrorEsquema(archivo, f"{ce}.param", f"«{nombre}» no es un parámetro u32 de la API")
         valor = _entero(e["value"], archivo, f"{ce}.value", 0, U32_MAX)
         nombre_op = _texto(e["op"], archivo, f"{ce}.op")
-        op = ops.get(nombre_op)
+        op = ACCIONES_LOCALES.get(nombre_op) or ops.get(nombre_op)
         if op is None:
             raise ErrorEsquema(archivo, f"{ce}.op", f"op «{nombre_op}» no existe")
         if op.entradas or op.salidas or not op.reply:
@@ -1263,6 +1294,7 @@ def _cargar_servidores(ruta):
             raise ErrorEsquema(archivo, f"server[{s.nombre}].exit_order",
                                f"exit_order {s.exit_order} duplicado (ya en server[{ordenes[s.exit_order]}])")
         ordenes[s.exit_order] = s.nombre
+    _verificar_capacidad_time(servidores, max_tasks, max_threads, archivo)
 
     boot_tasks, nombres_bt = [], set()
     for i, t in enumerate(_lista(doc.get("boot_task", []), archivo, "boot_task")):
@@ -1284,6 +1316,25 @@ def _cargar_servidores(ruta):
                      max_procs, os2_max_procs)
     _verificar_cspace(srv)
     return srv
+
+
+def hilos_posibles(servidores, max_tasks, max_threads):
+    """Threads that may wait at once: every thread of every process and the one of every server (Spec ST)."""
+    return (max_tasks - 1) * max_threads + len(servidores)
+
+
+def _verificar_capacidad_time(servidores, max_tasks, max_threads, archivo):
+    """Spec ST: the queue and the bank of time hold one wait per possible
+    thread, so QUOTA_EXCEEDED cannot happen (DosSleep maps it to 8 as a
+    documented deviation)."""
+    time = next((s for s in servidores if s.nombre == SERVIDOR_TIME), None)
+    if time is None:
+        return
+    total = hilos_posibles(servidores, max_tasks, max_threads)
+    if time.deferred_slots < total:
+        raise ErrorEsquema(archivo, f"server[{SERVIDOR_TIME}].deferred_slots",
+                           f"{time.deferred_slots} ranuras para {total} hilos posibles "
+                           f"((max_tasks − 1) × max_threads + {len(servidores)} servidores)")
 
 
 def _verificar_calls(servidores, root, archivo):

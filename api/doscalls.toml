@@ -1,6 +1,6 @@
 # DOSCALLS map (Spec S2, D-47; amendment S8, D-126 to D-129): the 10 imports
-# of hello.exe, all remote in the MVP, and since S6b two private ordinals (at
-# the end). Signatures per the Control Program API; ordinals and names per
+# of hello.exe, all remote in the MVP, since S6b two private ordinals (at the
+# end) and since ST DosSleep (D-191). Signatures per the Control Program API; ordinals and names per
 # the rows «Nombres de las 11 importaciones» and «Firmas de las 11 APIs» of
 # docs/fuentes.md. D-51: on_bad_pointer = "error", except DosWrite and
 # DosQuerySysInfo, which raise an exception (D-172). The handle
@@ -27,6 +27,28 @@ params = [
   { name = "hFile", type = "u32", to = "h" },
   { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "INTERNAL", source = "fuentes.md, «DosQueryHType»: Control Program API, p. 96" } },
   { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 3]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168)" } },
+]
+
+# Spec ST (D-191): DosSleep goes from the map to time.wait_for, without the
+# OS/2 server (D-115: the wait depends on no state of the personality).
+# msec × 10^6 is the duration in ns; DosSleep(0) gives up the rest of the
+# time slice in the monitor (monitor.yield, without IPC; Control Program
+# API, p. 357). INTERRUPTED (cancel of the wait) -> 95 ERROR_INTERRUPT by
+# default. QUOTA_EXCEEDED -> 8 is a documented deviation (decision 4 of ST):
+# the documentation of DosSleep lists only 0 and 322, and the state cannot
+# happen, because stubgen requires the queue and bank of time to hold every
+# possible thread; time logs a warning on COM2 if it ever does.
+[[export]]
+ordinal = 229
+name = "DosSleep"
+kind = "remote"
+op = "time.wait_for"
+on_bad_pointer = "error"
+source = "fuentes.md, «DosSleep»: Control Program API, pp. 356–357; ordinal en SG24-4640, tabla de DOSCALLS"
+special = [{ param = "msec", value = 0, op = "monitor.yield" }]
+status_map = { QUOTA_EXCEEDED = "ERROR_NOT_ENOUGH_MEMORY" }
+params = [
+  { name = "msec", type = "u32", to = "duration", scale = 1000000 },
 ]
 
 [[export]]

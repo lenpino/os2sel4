@@ -180,11 +180,14 @@ static enum os_status esperar(const struct gen_caller *caller, uint32_t op, uint
 
     if (vence <= ahora_ns())
         return OS_OK;
-    if (!plazos_hay_lugar(&plazos))
+    ficha = plazos_hay_lugar(&plazos) ? (op == OP_WAIT_UNTIL ? gen_time_wait_until_defer(caller)
+                                                             : gen_time_wait_for_defer(caller))
+                                      : 0;
+    if (ficha == 0) {
+        /* stubgen sizes both for every possible thread: this should never happen. */
+        os2sel4_puts("time: aviso: cola de plazos llena\n");
         return OS_QUOTA_EXCEEDED;
-    ficha = op == OP_WAIT_UNTIL ? gen_time_wait_until_defer(caller) : gen_time_wait_for_defer(caller);
-    if (ficha == 0)
-        return OS_QUOTA_EXCEEDED;
+    }
     p.vence = vence;
     p.ficha = ficha;
     p.kind = caller->kind;

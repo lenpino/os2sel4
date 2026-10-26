@@ -242,6 +242,37 @@ durante la implementación.
    0 que nunca es un servidor y se recorre por cuenta (`GEN_PROCLIFE_N`).
    Pruebas de `stubgen`: 0 aceptado, −1 y 256 rechazados, 0 duplicado
    rechazado.
+4. **`QUOTA_EXCEEDED` de `DosSleep` y capacidad de `time` (usuario, R5;
+   como D-209).** El `status_map` de `DosSleep` traduce `QUOTA_EXCEEDED` a 8
+   (`ERROR_NOT_ENOUGH_MEMORY`), comentado en `api/doscalls.toml` como
+   desviación documentada: el estado es inalcanzable por la invariante y la
+   documentación de `DosSleep` solo lista 0 y 322. Si ocurriera, `time`
+   registra «time: aviso: cola de plazos llena» en COM2 (que
+   `time_comprobar.py` rechaza). `stubgen` falla si `deferred_slots` de
+   `time` (la capacidad del banco y de la cola) es menor que el total de
+   hilos posibles, `(max_tasks − 1) × max_threads` más un hilo por servidor
+   (1014 en producción, con 1024 ranuras); pruebas en
+   `tools/stubgen/tests/test_st.py`.
+5. **Mapa (R5).** `stubgen` admite `scale` en un parámetro u32 hacia `u64` o
+   `duration` (factor entero de 2 a 2^32 + 1, para que el producto quepa en 64
+   bits; un u32 solo llega a `duration` con `scale`) y el destino reservado
+   `monitor.yield` en `special` (acción local, sin IPC: el despacho llama al
+   gancho `gen_monitor_yield()` del monitor, que hace `seL4_Yield`, y
+   devuelve 0). `INTERRUPTED` → 95 ya era la traducción por omisión desde S8,
+   con su fuente; `DosSleep` la usa sin redefinirla.
+6. **Comparación de `TIEMPO` y variante `TIEMPOS` (usuario, R5).** Regla
+   nueva `minimo <patrón> # D-nnn` en `scripts/s0-compare.py`, con la
+   disciplina de `desvio`: el valor de os2sel4 debe ser al menos el campo
+   `pedido` del mismo caso (que la sonda registra desde R5), sin tope
+   superior; falla sin decisión citada, si el campo o su `pedido` no aparecen
+   o si el valor es menor; normalizar una salida de ArcaOS la ignora. En
+   `TIEMPO`: `minimo sleep*.dif # D-190` y `desvio paso.menor 1 # D-191`;
+   `QSV_TIMER_INTERVAL` se compara (310). `TIEMPOS.EXE` sale del mismo
+   `tiempo.c` con `-DTIEMPO_S6B`, como `SYSINFQ`, y no entra en `S0.CMD`: es
+   el invitado de `test-s6b` (caso 19, `DosSleep(0)` y `DosSleep(50)`);
+   `s6b_comprobar.py` exige APIRET 0, la diferencia de al menos lo pedido y
+   el `QSV_TIMER_INTERVAL` de la referencia de `TIEMPO`. `TIEMPO.EXE` es el
+   caso 18, comparado con su referencia.
 
 ## Resultado
 

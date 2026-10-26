@@ -24,7 +24,7 @@ class DllDePrueba(unittest.TestCase):
         m = modelo.cargar(RAIZ / "idl", RAIZ / "api")
         doscalls = next(d for d in m.dlls if d.nombre == "DOSCALLS")
         remotos = sorted(e.ordinal for e in doscalls.exports if e.clase == "remote")
-        self.assertEqual(len(remotos), 10)
+        self.assertEqual(len(remotos), 11)   # since Spec ST, DosSleep (229)
         self.assertEqual(exportados, remotos)
 
 

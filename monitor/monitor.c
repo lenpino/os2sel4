@@ -262,6 +262,12 @@ void gen_log_unknown(uint32_t id_dll, uint32_t ordinal)
     (void)ordinal;
 }
 
+/* DosSleep(0) (Spec ST, D-191): gives up the rest of the time slice, without IPC. */
+void gen_monitor_yield(void)
+{
+    seL4_Yield();
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     hex("monitor: falla tardía dll=", id_dll);

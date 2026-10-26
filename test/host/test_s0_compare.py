@@ -265,5 +265,92 @@ S0 DESV.rango_1_32 apiret=87
         self.assertIn("S0 DESV.q29 valor=1025", r.stdout)
 
 
+class Minimo(Desvio):
+    """«minimo <pattern> # D-nnn» (Spec ST, R5): a lower bound, the «pedido» of the same case."""
+
+    REGLAS = """\
+excluir sleep*.antes
+minimo sleep*.dif   # D-190
+desvio paso.menor 1   # D-191
+"""
+    REFERENCIA = """\
+S0 MIN.sleep10 pedido=10
+S0 MIN.sleep10 dif=31
+S0 MIN.sleep100 pedido=100
+S0 MIN.sleep100 dif=125
+S0 MIN.paso menor=31
+S0 MIN.intervalo valor=310
+"""
+    SALIDA = """\
+S0 MIN.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel"
+S0 MIN.sleep10 pedido=10
+S0 MIN.sleep10 antes=5
+S0 MIN.sleep10 dif=10
+S0 MIN.sleep100 pedido=100
+S0 MIN.sleep100 antes=15
+S0 MIN.sleep100 dif=107
+S0 MIN.paso menor=1
+S0 MIN.intervalo valor=310
+"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "reglas" / "min").mkdir(parents=True)
+        self.reglas(self.REGLAS)
+
+    def reglas(self, texto):
+        (self.dir / "reglas" / "min" / "reglas.txt").write_text(texto, encoding="utf-8")
+
+    def comparar(self, salida, referencia=None, nombre="MIN.txt"):
+        return super().comparar(salida, referencia, nombre)
+
+    def test_valor_documentado(self):
+        # Equal to the request and above it (no upper bound), whatever ArcaOS gave.
+        rc, out, err = self.comparar(self.SALIDA)
+        self.assertEqual(rc, 0, out + err)
+
+    def test_valor_distinto_del_documentado(self):
+        rc, out, _ = self.comparar(self.SALIDA.replace("sleep100 dif=107", "sleep100 dif=99"))
+        self.assertEqual(rc, 1)
+        self.assertIn("sleep100 dif=99 (minimo D-190: se esperaba >= 100)", out)
+
+    def test_el_resto_se_sigue_comparando(self):
+        rc, out, _ = self.comparar(self.SALIDA.replace("intervalo valor=310", "intervalo valor=1"))
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 MIN.intervalo valor=1", out)
+
+    def test_campo_ausente(self):
+        rc, _, err = self.comparar(self.SALIDA.replace("S0 MIN.sleep10 dif=10\nS0 MIN.sleep100 pedido=100\n"
+                                                       "S0 MIN.sleep100 antes=15\nS0 MIN.sleep100 dif=107\n", ""))
+        self.assertEqual(rc, 2)
+        self.assertIn("el campo del mínimo «sleep*.dif» (D-190) no aparece en la salida", err)
+
+    def test_sin_pedido(self):
+        rc, _, err = self.comparar(self.SALIDA.replace("S0 MIN.sleep10 pedido=10\n", ""))
+        self.assertEqual(rc, 2)
+        self.assertIn("el mínimo «sleep*.dif» (D-190) no tiene «pedido» en el caso sleep10", err)
+
+    def test_sin_decision(self):
+        self.reglas(self.REGLAS.replace("sleep*.dif   # D-190", "sleep*.dif"))
+        rc, _, err = self.comparar(self.SALIDA)
+        self.assertEqual(rc, 2)
+        self.assertIn("mínimo sin decisión", err)
+
+    def test_solo_en_su_variante(self):
+        self.reglas("[Q31]\n" + self.REGLAS)
+        rc, out, _ = self.comparar(self.SALIDA)
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 MIN.sleep10 dif=10", out)
+
+    def test_normalizar_ignora_los_desvios(self):
+        out = self.dir / "arcaos.txt"
+        out.write_text(self.SALIDA.replace("sleep10 dif=10", "sleep10 dif=3"), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(COMPARE), "--reglas", str(self.dir / "reglas"), "--normalizar",
+                            str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("S0 MIN.sleep10 dif=3", r.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

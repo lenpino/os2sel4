@@ -26,6 +26,12 @@ Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
     reference, the field is not compared with the reference: the output must
     hold exactly <value>, and the field must appear in the output. Every line
     cites its decision; normalizing an ArcaOS output ignores these rules;
+  - «minimo <pattern> # D-nnn» (Spec ST, R5): the same discipline as
+    «desvio», for a field whose value in os2sel4 only has a lower bound, the
+    field «pedido» of the same case (TIEMPO: the difference of QSV_MS_COUNT
+    around DosSleep must be at least the requested milliseconds, with no
+    upper bound). It fails without a cited decision, if the field or the
+    «pedido» of its case is missing, or if the value is below it;
   - «direccion <pattern>» turns the value into a class: «cero»;
     «=hmod(<M>)» if it equals a «ctx hmod»; «en_modulo(<M>)» if it falls in
     a «ctx modulo» range [start, end); «en_pila» if it falls in the
@@ -65,10 +71,12 @@ def lineas_s0(texto):
 
 
 DESVIO = re.compile(r'desvio\s+(\S+)\s+(\S+)\s*#\s*(D-\d+)\b.*')
+MINIMO = re.compile(r'minimo\s+(\S+)\s*#\s*(D-\d+)\b.*')
 
 
-def leer_desvios(dir_reglas, sonda, variante):
-    """(pattern, value, decision) of the «desvio» rules of a probe and variant."""
+def leer_desvios(dir_reglas, sonda, variante, clase="desvio"):
+    """(pattern, value, decision) of the «desvio» rules of a probe and variant;
+    with clase «minimo», (pattern, None, decision) of the «minimo» rules."""
     ruta = Path(dir_reglas) / sonda.lower() / "reglas.txt"
     desvios = []
     vigente = "*"
@@ -78,13 +86,20 @@ def leer_desvios(dir_reglas, sonda, variante):
         if m:
             vigente = m.group(1)
             continue
-        if not linea.startswith("desvio"):
+        if not linea.startswith(clase):
             continue
-        m = DESVIO.fullmatch(linea)
-        if not m:
-            raise ErrorUso(f"{ruta}:{n}: desvío sin decisión («desvio <patrón> <valor> # D-nnn»): «{linea}»")
+        if clase == "minimo":
+            m = MINIMO.fullmatch(linea)
+            if not m:
+                raise ErrorUso(f"{ruta}:{n}: mínimo sin decisión («minimo <patrón> # D-nnn»): «{linea}»")
+            regla = (m.group(1), None, m.group(2))
+        else:
+            m = DESVIO.fullmatch(linea)
+            if not m:
+                raise ErrorUso(f"{ruta}:{n}: desvío sin decisión («desvio <patrón> <valor> # D-nnn»): «{linea}»")
+            regla = m.groups()
         if vigente in ("*", variante or ""):
-            desvios.append(m.groups())
+            desvios.append(regla)
     return desvios
 
 
@@ -96,7 +111,7 @@ def leer_reglas(dir_reglas, sonda, variante):
     direcciones, excluidos = [], []
     vigente = "*"
     for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
-        if linea.strip().startswith("desvio"):
+        if linea.strip().startswith(("desvio", "minimo")):
             continue   # leer_desvios
         linea = linea.split("#", 1)[0].strip()
         if not linea:
@@ -188,6 +203,8 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
         raise ErrorUso(f"la salida tiene {len(grupos)} corridas de {sonda}: use --ocurrencia")
     direcciones, excluidos = leer_reglas(dir_reglas, sonda, variante)
     reglas_desvio = leer_desvios(dir_reglas, sonda, variante) if desvios else []
+    reglas_minimo = leer_desvios(dir_reglas, sonda, variante, "minimo") if desvios else []
+    pedidos = {caso: entero(valor) for _, caso, campo, valor in lineas if campo == "pedido"}
     vistos = set()
     ctx = contexto(lineas)
     salida = []
@@ -196,7 +213,15 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
         if caso in SIEMPRE_FUERA or any(fnmatch.fnmatchcase(clave, p) for p in excluidos):
             continue
         d = next((r for r in reglas_desvio if fnmatch.fnmatchcase(clave, r[0])), None)
-        if d is not None:
+        mn = next((r for r in reglas_minimo if fnmatch.fnmatchcase(clave, r[0])), None)
+        if mn is not None:
+            vistos.add(mn[0])
+            if pedidos.get(caso) is None:
+                raise ErrorUso(f"el mínimo «{mn[0]}» ({mn[2]}) no tiene «pedido» en el caso {caso}")
+            v = entero(valor)
+            valor = (f"minimo({mn[2]})" if v is not None and v >= pedidos[caso]
+                     else f"{valor} (minimo {mn[2]}: se esperaba >= {pedidos[caso]})")
+        elif d is not None:
             vistos.add(d[0])
             valor = f"desvio({d[2]})" if valor == d[1] else f"{valor} (desvio {d[2]}: se esperaba {d[1]})"
         elif any(fnmatch.fnmatchcase(clave, p) for p in direcciones):
@@ -205,6 +230,9 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
     for patron, _, decision in reglas_desvio:
         if patron not in vistos:
             raise ErrorUso(f"el campo del desvío «{patron}» ({decision}) no aparece en la salida")
+    for patron, _, decision in reglas_minimo:
+        if patron not in vistos:
+            raise ErrorUso(f"el campo del mínimo «{patron}» ({decision}) no aparece en la salida")
     return sonda, salida
 
 
@@ -213,13 +241,17 @@ def filtrar_referencia(lineas, dir_reglas, sonda, variante):
     field of a «desvio» rule becomes «desvio(D-nnn)» (Spec S9, R7)."""
     _, excluidos = leer_reglas(dir_reglas, sonda, variante)
     reglas_desvio = leer_desvios(dir_reglas, sonda, variante)
+    reglas_minimo = leer_desvios(dir_reglas, sonda, variante, "minimo")
     salida = []
     for l in lineas:
         m = LINEA.match(l)
         if m and any(fnmatch.fnmatchcase(f"{m.group(2)}.{m.group(3)}", p) for p in excluidos):
             continue
         d = next((r for r in reglas_desvio if m and fnmatch.fnmatchcase(f"{m.group(2)}.{m.group(3)}", r[0])), None)
-        if d is not None:
+        mn = next((r for r in reglas_minimo if m and fnmatch.fnmatchcase(f"{m.group(2)}.{m.group(3)}", r[0])), None)
+        if mn is not None:
+            l = f"S0 {m.group(1)}.{m.group(2)} {m.group(3)}=minimo({mn[2]})"
+        elif d is not None:
             l = f"S0 {m.group(1)}.{m.group(2)} {m.group(3)}=desvio({d[2]})"
         salida.append(l)
     return salida

@@ -620,13 +620,13 @@ static void nombres_hello(void)
     CHECK_EQ(lx_export_by_name(&m, "HELLO.EXE", 9, &ord), LX_E_RANGE);
 }
 
-/* Test DOSCALLS: ten 32-bit entries in object 1, separated by unused
- * bundles (wdump listing). */
+/* Test DOSCALLS: eleven 32-bit entries in object 1 (DosSleep, 0xE5, since
+ * Spec ST), separated by unused bundles (wdump listing). */
 static void entradas_doscalls(void)
 {
     static const struct { uint32_t ord, off; } esperadas[] = {
-        { 0xE0, 0x00 }, { 0xEA, 0x0D }, { 0xFE, 0x1A }, { 0x100, 0x27 }, { 0x101, 0x34 },
-        { 0x11A, 0x41 }, { 0x123, 0x4E }, { 0x12B, 0x5B }, { 0x130, 0x68 },
+        { 0xE0, 0x00 }, { 0xE5, 0x0D }, { 0xEA, 0x1A }, { 0xFE, 0x27 }, { 0x100, 0x34 }, { 0x101, 0x41 },
+        { 0x11A, 0x4E }, { 0x123, 0x5B }, { 0x12B, 0x68 }, { 0x130, 0x75 },
     };
     struct lx_module m;
     struct lx_entry e;
@@ -647,7 +647,7 @@ static void entradas_doscalls(void)
     }
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 10);
+    CHECK_EQ(total, 11);
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);

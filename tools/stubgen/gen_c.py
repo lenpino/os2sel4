@@ -7,7 +7,7 @@ Produces the types and statuses (`include/os_tipos.h`), the interfaces
 returns a dict {relative path: text}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
+from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME,
                     TIPOS_SEMANTICOS, callers_servidores, claves_tipo, regiones_cspace)
 
@@ -475,6 +475,12 @@ class _Api:
         op = esp.op
         self.e(f"    /* special: {esp.param} = 0x{esp.valor:X} -> {op.nombre_completo} (D-129) */")
         self.e(f"    if ({self.arg(esp.param)} == 0x{esp.valor:X}u) {{")
+        if isinstance(op, AccionLocal):
+            # Spec ST (D-191): local action of the monitor, without IPC.
+            self.e(f"        {op.funcion}();")
+            self.e("        return 0;")
+            self.e("    }")
+            return
         self.e(f"        gen_msg_init(&req, 0x{op.etiqueta:04X}u);")
         self.e(f"        gen_call({_servidor_c(op.servicio.servidor)}, &req, &rep);")
         self.traducir(op, 8)
@@ -485,6 +491,9 @@ class _Api:
         """Emits the conversion of the parameter towards scalar input `c`; returns the expression."""
         p = next(q for q in self.exp.params if q.to == c.nombre)
         fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
+        if p.escala is not None:
+            # Spec ST: u32 × scale, which always fits in 64 bits (checked by modelo).
+            return f"(gen_word_t){fuente} * {p.escala}u"
         if p.values:
             self.e(f"    /* {p.nombre}: values ({p.values.source}) */")
             self.e(f"    switch ({fuente}) {{")
@@ -769,6 +778,12 @@ void gen_log_unknown(uint32_t id_dll, uint32_t ordinal);
 
 /* Falla al escribir salidas cuando el servidor ya respondió. */
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal);
+
+/*
+ * Acción local monitor.yield (Spec ST, D-191): cede el resto de la porción de
+ * tiempo del hilo, sin IPC; el despacho devuelve APIRET 0.
+ */
+void gen_monitor_yield(void);
 
 /* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);

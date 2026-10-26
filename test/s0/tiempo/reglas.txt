@@ -1,6 +1,13 @@
-# Comparison rules of TIEMPO (scripts/s0-compare.py; Spec ST, R0).
+# Comparison rules of TIEMPO (scripts/s0-compare.py; Spec ST, R0 and R5).
 # Absolute values of QSV_MS_COUNT and the number of changes seen in the busy
 # wait vary by nature (Control Program API, pp. 110-112).
 excluir sleep*.antes
 excluir sleep*.despues
 excluir paso.cambios
+# Documented deviations of os2sel4 (Spec ST, R5; decision of implementation
+# of ST): DosSleep wakes up at or after its deadline, with no upper bound, so
+# the difference must be at least the requested milliseconds («pedido» of
+# the same case); QSV_MS_COUNT has a resolution of 1 ms instead of the tick.
+# QSV_TIMER_INTERVAL is compared: 310, as ArcaOS.
+minimo sleep*.dif               # D-190
+desvio paso.menor 1             # D-191: QSV_MS_COUNT with lib/clock, 1 ms

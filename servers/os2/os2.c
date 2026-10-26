@@ -35,6 +35,7 @@
 #include <sel4/sel4.h>
 
 #include "arranque.h"
+#include "clock.h"
 #include "gen_boot_table.h"
 #include "gen_console_client.h"
 #include "gen_cspace.h"
@@ -383,6 +384,15 @@ static uint32_t a32(uint64_t v)
     return v > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)v;
 }
 
+/* QSV_MS_COUNT (Spec ST, D-191): resolution of 1 ms, a documented deviation from
+ * the 31 ms tick of OS/2 (QSV_TIMER_INTERVAL stays at 310). */
+static uint32_t ms_count(void)
+{
+    os_instant_t t = os_instant(0);
+
+    return clock_now(&t) == OS_OK ? clock_ms_count(t) : 0;
+}
+
 /* Value of index i (Control Program API, pp. 110-112; table of Spec S6b; observed
  * values and os2sel4-specific deviations, D-170 and docs/fuentes.md). */
 static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uint64_t usados)
@@ -403,7 +413,7 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
     case 11: return 20;    /* VERSION_MAJOR (observed; D-178) */
     case 12: return 45;    /* VERSION_MINOR: 20.45, level 4.5 (observed; D-178) */
     case 13: return 0;     /* undocumented (S0) */
-    case 14: return 0;     /* MS_COUNT: no time service yet (S0) */
+    case 14: return ms_count();   /* MS_COUNT: ms since boot mod 2^32, lib/clock (Spec ST, D-191) */
     case 15: return 0;     /* TIME_LOW: no civil clock (S0) */
     case 16: return 0;     /* TIME_HIGH (S0) */
     case 17: return a32((libres + usados) * 4096u);   /* TOTPHYSMEM: memory pool */

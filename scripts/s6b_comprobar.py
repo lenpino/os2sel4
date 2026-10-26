@@ -2,7 +2,7 @@
 """Checks the logs of the S6b image (Spec S6b, «Imagen S6b»; R8).
 
 Usage: s6b_comprobar.py SERIAL_LOG COM1_LOG HASTA DOSCALLS_LXDUMP ENTRADA_LXDUMP
-  HASTA: last case of the startup list (3 or 17).
+  HASTA: last case of the startup list (3, 17 or 19).
   *_LXDUMP: lxdump output of out/guest/DOSCALLS.DLL and out/s0/ENTRADA.EXE,
   to locate DOSCALLS (first DLL registered: first hole under 0x20000000) and
   the stack of ENTRADA.EXE.
@@ -18,6 +18,10 @@ exception allowed; case 12 (WCERO.EXE, size 0) ends with code 0 (D-172).
 Cases 13 and 14 are EXEPACK with EXEPACK:1 and EXEPACK:2 (EXEPK1.EXE and
 EXEPK2.EXE), and cases 15 to 17 its 64 KB variant uncompressed and with both
 methods (EXEPAKG.EXE, EXEPKG1.EXE and EXEPKG2.EXE; Spec S6a-2, R4).
+Case 18 is the S0 probe TIEMPO (test-s6b.sh compares it with its reference)
+and case 19 its variant TIEMPOS (Spec ST, R5): DosSleep(0) and DosSleep(50)
+answer 0, the difference of QSV_MS_COUNT is at least the request and
+QSV_TIMER_INTERVAL is the one of the reference of TIEMPO (310).
 
 Since Spec S9 (R6) the OS/2 server ends its processes through proc, which
 logs «proc: fin pid=<n> motivo=<m> codigo=<c>» before «os2: fin» (they have
@@ -33,18 +37,21 @@ goes to standard output).
 
 import re
 import sys
+from pathlib import Path
 
 ARENA_TOPE = 0x20000000
 # Cases after 6 that end with DosExit: program and exit code.
 SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0), 9: ("ALLOCORD.EXE", 0), 10: ("EXEPACK.EXE", 0),
            12: ("WCERO.EXE", 0), 13: ("EXEPK1.EXE", 0), 14: ("EXEPK2.EXE", 0),
-           15: ("EXEPAKG.EXE", 0), 16: ("EXEPKG1.EXE", 0), 17: ("EXEPKG2.EXE", 0)}
+           15: ("EXEPAKG.EXE", 0), 16: ("EXEPKG1.EXE", 0), 17: ("EXEPKG2.EXE", 0),
+           18: ("TIEMPO.EXE", 0), 19: ("TIEMPOS.EXE", 0)}
 CASO_EXCEPCION = 11   # WNULO.EXE (D-172)
 SERVIDORES = ("memory", "objects", "proc", "console", "os2")
 START_FAILED = (3, 0)   # reason and code of proc for a load that fails after proc.create (Spec S9)
 FALLOS = re.compile(r"^(memoria: |objetos: |consola: |os2: estado no declarado|os2: terminación incompleta|"
                     r"monitor: error|monitor: VM entry|S3 FALLO SERVIDOR|S3 arranque detenido|srvloop: )")
 HOLA = "Hola desde OS/2 sobre seL4"
+REFERENCIA_TIEMPO = Path(__file__).resolve().parents[1] / "test" / "fixtures" / "s0" / "TIEMPO.txt"
 
 
 class Falla(Exception):
@@ -209,6 +216,40 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
                 raise Falla(f"DLLENT: {l}")
     if hasta >= 5 and any(l.startswith("INITFAIL") for l in com1):
         raise Falla("COM1: salida de INITFAIL.EXE")
+    if hasta >= 19:
+        return revisar_tiempos(com1)
+    return True
+
+
+def revisar_tiempos(com1):
+    """Case 19, TIEMPOS.EXE (Spec ST, R5): the second run of TIEMPO in COM1."""
+    corridas = []
+    for l in com1:
+        m = re.match(r"S0 TIEMPO\.(\w+) (\w+)=(.*)$", l)
+        if not m:
+            continue
+        if m.group(1) == "cabecera":
+            corridas.append({})
+        elif corridas:
+            corridas[-1][f"{m.group(1)}.{m.group(2)}"] = m.group(3)
+    if len(corridas) < 2 or "intervalo.valor" not in corridas[1]:
+        return False
+    v = corridas[1]
+    if not REFERENCIA_TIEMPO.is_file():
+        raise Falla(f"TIEMPOS: falta la referencia {REFERENCIA_TIEMPO.name} de ArcaOS")
+    ref = {}
+    for l in REFERENCIA_TIEMPO.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"S0 TIEMPO\.(\w+) (\w+)=(.*)$", l)
+        if m:
+            ref[f"{m.group(1)}.{m.group(2)}"] = m.group(3)
+    for caso, pedido in (("sleep0", 0), ("sleep50", 50)):
+        if v.get(f"{caso}.apiret") != "0" or v.get(f"{caso}.pedido") != str(pedido):
+            raise Falla(f"TIEMPOS: {caso} apiret={v.get(caso + '.apiret')} pedido={v.get(caso + '.pedido')}")
+        if int(v.get(f"{caso}.dif", "-1")) < pedido:
+            raise Falla(f"TIEMPOS: {caso} dif={v.get(caso + '.dif')} (se esperaba >= {pedido})")
+    if v["intervalo.valor"] != ref.get("intervalo.valor") or v.get("intervalo.apiret") != "0":
+        raise Falla(f"TIEMPOS: QSV_TIMER_INTERVAL = {v['intervalo.valor']} "
+                    f"(referencia {ref.get('intervalo.valor')})")
     return True
 
 

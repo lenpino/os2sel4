@@ -30,10 +30,11 @@ class Contenido(unittest.TestCase):
 
     def test_mapa_cubre_exactamente_hello_imports(self):
         # The private ordinals (Spec S6b) are not imports: they are left out.
+        # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import.
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
-        self.assertEqual(mapa, esperado)
+        self.assertEqual(mapa, esperado | {"DOSCALLS.229"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47).
@@ -204,13 +205,19 @@ class Contenido(unittest.TestCase):
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items()}, {
-            224: "io.query", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
+            224: "io.query", 229: "time.wait_for", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private")})
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
+        # Spec ST (D-191): msec × 10^6 and DosSleep(0) -> monitor.yield; QUOTA_EXCEEDED -> 8 (decision 4).
+        sleep = self.dos[229]
+        self.assertEqual([(p.nombre, p.to, p.escala) for p in sleep.params], [("msec", "duration", 1000000)])
+        self.assertEqual([(e.param, e.valor, e.op.nombre_completo) for e in sleep.especiales],
+                         [("msec", 0, "monitor.yield")])
+        self.assertEqual(sleep.status_map, {"QUOTA_EXCEEDED": "ERROR_NOT_ENOUGH_MEMORY"})
 
     def test_traducciones_declarativas(self):
         # DosQueryHType: class -> low byte; pAttr: console properties -> 0x8083 (D-168).

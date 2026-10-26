@@ -198,6 +198,10 @@ exe_c EXECERR.EXE execerr.o
 # TIEMPO: QSV_MS_COUNT around DosSleep (Spec ST, R0; D-191).
 cc "$S0/tiempo/tiempo.c"
 exe_c TIEMPO.EXE tiempo.o
+# TIEMPOS: DosSleep(0) and DosSleep(50), the guest of test-s6b (Spec ST, R5),
+# like SYSINFQ; S0.CMD does not run it.
+$WCC -dTIEMPO_S6B -fo="$OBJ/tiempos.o" "$S0/tiempo/tiempo.c"
+exe_c TIEMPOS.EXE tiempos.o
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"

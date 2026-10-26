@@ -29,6 +29,11 @@ void gen_log_unknown(uint32_t id_dll, uint32_t ordinal)
     (void)ordinal;
 }
 
+/* Local action monitor.yield (Spec ST); this map does not use it. */
+void gen_monitor_yield(void)
+{
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     (void)id_dll;
