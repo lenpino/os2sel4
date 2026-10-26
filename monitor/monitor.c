@@ -29,6 +29,7 @@
 #include "gen_os2proc_client.h"
 #include "objclient.h"
 #include "os2sel4_boot.h"
+#include "os2tick.h"
 #include "salidas.h"
 #include "vmcs.h"
 
@@ -308,6 +309,24 @@ void gen_log_unknown(uint32_t id_dll, uint32_t ordinal)
 void gen_monitor_yield(void)
 {
     seL4_Yield();
+}
+
+/*
+ * Conversion monitor.tick_deadline (ST amendment E1; D-215): DosSleep(msec)
+ * with msec > 0 waits with time.wait_until until the first point of the tick
+ * grid strictly after now + msec. The clock is read once per request with
+ * lib/clock, the same base as time.wait_until (D-190); a clock failure or an
+ * overflow returns false, which the dispatch reports as an internal error
+ * (kind = 5, D-92) instead of an early wakeup.
+ */
+bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
+{
+    os_instant_t d;
+
+    if (!tick_sleep_deadline(clock_now, msec, &d))
+        return false;
+    *out = os_instant_v(d);
+    return true;
 }
 
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)

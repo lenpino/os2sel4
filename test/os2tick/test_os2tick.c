@@ -2,7 +2,9 @@
  * Host tests of lib/os2tick (ST amendment E1, R1; D-215): the period comes
  * from os2_timer_interval (310, T = 31 ms); tick_floor, tick_deadline
  * (strictly after now + ms, also when it falls exactly on a tick; ms widened
- * before scaling; saturation) and tick_ms_count (modulo 2^32).
+ * before scaling; overflow detected, R2), tick_sleep_deadline with a
+ * simulated clock (one read per request; clock failure, R2) and
+ * tick_ms_count (modulo 2^32).
  */
 
 #include "os2tick.h"
@@ -19,9 +21,25 @@ static uint64_t piso(uint64_t v)
     return os_instant_v(tick_floor(os_instant(v)));
 }
 
+/* Deadline, or 0 (never a valid one: it is strictly after now + ms) on overflow. */
 static uint64_t plazo(uint64_t v, uint32_t ms)
 {
-    return os_instant_v(tick_deadline(os_instant(v), ms));
+    os_instant_t d = os_instant(0);
+
+    return tick_deadline(os_instant(v), ms, &d) ? os_instant_v(d) : 0;
+}
+
+/* Simulated clock: instant, status and number of reads. */
+static uint64_t reloj_v;
+static enum os_status reloj_estado;
+static unsigned reloj_lecturas;
+
+static enum os_status reloj(os_instant_t *now)
+{
+    reloj_lecturas++;
+    if (reloj_estado == OS_OK)
+        *now = os_instant(reloj_v);
+    return reloj_estado;
 }
 
 static uint32_t cuenta(uint64_t v)
@@ -80,14 +98,46 @@ static void plazo_sin_desborde_de_32_bits(void)
     CHECK_EQ(plazo(5 * T, 0x80000000u), (5 * T + 0x80000000ull * MS) / T * T + T);
 }
 
-static void plazo_saturado(void)
+static void plazo_desbordado(void)
 {
-    CHECK_EQ(plazo(UINT64_MAX - 5, 1), UINT64_MAX);
-    CHECK_EQ(plazo(UINT64_MAX - MS, 1), UINT64_MAX);
-    CHECK_EQ(plazo(UINT64_MAX - 0xFFFFFFFFull * MS + 1, 0xFFFFFFFFu), UINT64_MAX);
+    os_instant_t d = os_instant(7);
+
+    CHECK(!tick_deadline(os_instant(UINT64_MAX - 5), 1, &d));
+    CHECK_EQ(os_instant_v(d), 7);   /* unchanged */
+    CHECK_EQ(plazo(UINT64_MAX - MS, 1), 0);
+    CHECK_EQ(plazo(UINT64_MAX - 0xFFFFFFFFull * MS + 1, 0xFFFFFFFFu), 0);
+    /* now + ms fits but the next tick does not. */
+    CHECK_EQ(plazo(UINT64_MAX - MS - 1, 1), 0);
     /* The last point that fits is still reached. */
     uint64_t ultimo = UINT64_MAX - UINT64_MAX % T;
     CHECK_EQ(plazo(ultimo - 2 * MS, 1), ultimo);
+}
+
+static void plazo_con_reloj_simulado(void)
+{
+    os_instant_t d = os_instant(7);
+
+    /* One read of the clock per request, on the grid of D-215. */
+    reloj_v = T + 1000;
+    reloj_estado = OS_OK;
+    reloj_lecturas = 0;
+    CHECK(tick_sleep_deadline(reloj, 31, &d));
+    CHECK_EQ(os_instant_v(d), 3 * T);
+    CHECK_EQ(reloj_lecturas, 1);
+    CHECK(tick_sleep_deadline(reloj, 30, &d));
+    CHECK_EQ(os_instant_v(d), 2 * T);
+    CHECK_EQ(reloj_lecturas, 2);
+    /* Clock failure: false and the deadline unchanged, never now = 0. */
+    reloj_estado = OS_NOT_SUPPORTED;
+    d = os_instant(7);
+    CHECK(!tick_sleep_deadline(reloj, 1, &d));
+    CHECK_EQ(os_instant_v(d), 7);
+    CHECK_EQ(reloj_lecturas, 3);
+    /* Overflow from the clock value. */
+    reloj_estado = OS_OK;
+    reloj_v = UINT64_MAX - 5;
+    CHECK(!tick_sleep_deadline(reloj, 1, &d));
+    CHECK_EQ(os_instant_v(d), 7);
 }
 
 static void cuenta_de_milisegundos(void)
@@ -111,7 +161,8 @@ int main(void)
     PRUEBA(piso_de_la_cuadricula);
     PRUEBA(plazo_estrictamente_posterior);
     PRUEBA(plazo_sin_desborde_de_32_bits);
-    PRUEBA(plazo_saturado);
+    PRUEBA(plazo_desbordado);
+    PRUEBA(plazo_con_reloj_simulado);
     PRUEBA(cuenta_de_milisegundos);
     return PRUEBA_FIN();
 }

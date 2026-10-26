@@ -19,9 +19,14 @@ Cases 13 and 14 are EXEPACK with EXEPACK:1 and EXEPACK:2 (EXEPK1.EXE and
 EXEPK2.EXE), and cases 15 to 17 its 64 KB variant uncompressed and with both
 methods (EXEPAKG.EXE, EXEPKG1.EXE and EXEPKG2.EXE; Spec S6a-2, R4).
 Case 18 is the S0 probe TIEMPO (test-s6b.sh compares it with its reference)
-and case 19 its variant TIEMPOS (Spec ST, R5): DosSleep(0) and DosSleep(50)
-answer 0, the difference of QSV_MS_COUNT is at least the request and
-QSV_TIMER_INTERVAL is the one of the reference of TIEMPO (310).
+and case 19 its variant TIEMPOS (Spec ST, R5): every DosSleep answers 0 and
+QSV_TIMER_INTERVAL is the one of the reference of TIEMPO (310). Since the
+amendment E1 of ST (D-215), with T = QSV_TIMER_INTERVAL / 10 ms (the single
+source, os2_timer_interval): the difference of QSV_MS_COUNT around
+DosSleep(n) with n > 0 is a multiple of T and strictly greater than n (at
+most n + 2T, only as a test tolerance, not a contract); DosSleep(31) gives
+two ticks; DosSleep(0) at least 0; and the median of the steps of TIEMPO, in
+os2sel4 and in the reference of ArcaOS, is T ± 1 ms.
 
 Since Spec S9 (R6) the OS/2 server ends its processes through proc, which
 logs «proc: fin pid=<n> motivo=<m> codigo=<c>» before «os2: fin» (they have
@@ -222,7 +227,7 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
 
 
 def revisar_tiempos(com1):
-    """Case 19, TIEMPOS.EXE (Spec ST, R5): the second run of TIEMPO in COM1."""
+    """Cases 18 and 19, TIEMPO.EXE and TIEMPOS.EXE (Spec ST, R5 and E1; D-215): the two runs of TIEMPO in COM1."""
     corridas = []
     for l in com1:
         m = re.match(r"S0 TIEMPO\.(\w+) (\w+)=(.*)$", l)
@@ -234,7 +239,6 @@ def revisar_tiempos(com1):
             corridas[-1][f"{m.group(1)}.{m.group(2)}"] = m.group(3)
     if len(corridas) < 2 or "intervalo.valor" not in corridas[1]:
         return False
-    v = corridas[1]
     if not REFERENCIA_TIEMPO.is_file():
         raise Falla(f"TIEMPOS: falta la referencia {REFERENCIA_TIEMPO.name} de ArcaOS")
     ref = {}
@@ -242,15 +246,39 @@ def revisar_tiempos(com1):
         m = re.match(r"S0 TIEMPO\.(\w+) (\w+)=(.*)$", l)
         if m:
             ref[f"{m.group(1)}.{m.group(2)}"] = m.group(3)
-    for caso, pedido in (("sleep0", 0), ("sleep50", 50)):
-        if v.get(f"{caso}.apiret") != "0" or v.get(f"{caso}.pedido") != str(pedido):
-            raise Falla(f"TIEMPOS: {caso} apiret={v.get(caso + '.apiret')} pedido={v.get(caso + '.pedido')}")
-        if int(v.get(f"{caso}.dif", "-1")) < pedido:
-            raise Falla(f"TIEMPOS: {caso} dif={v.get(caso + '.dif')} (se esperaba >= {pedido})")
-    if v["intervalo.valor"] != ref.get("intervalo.valor") or v.get("intervalo.apiret") != "0":
-        raise Falla(f"TIEMPOS: QSV_TIMER_INTERVAL = {v['intervalo.valor']} "
-                    f"(referencia {ref.get('intervalo.valor')})")
+    for nombre, v in (("TIEMPO", corridas[0]), ("TIEMPOS", corridas[1])):
+        if v.get("intervalo.valor") != ref.get("intervalo.valor") or v.get("intervalo.apiret") != "0":
+            raise Falla(f"{nombre}: QSV_TIMER_INTERVAL = {v.get('intervalo.valor')} "
+                        f"(referencia {ref.get('intervalo.valor')})")
+    intervalo = int(ref["intervalo.valor"])
+    if intervalo % 10:
+        raise Falla(f"TIEMPO: QSV_TIMER_INTERVAL = {intervalo} no da un T entero en ms")
+    t = intervalo // 10
+    dormidas("TIEMPO", corridas[0], [0] + list(range(1, 41)) + [100], t)
+    dormidas("TIEMPOS", corridas[1], [0, 50], t)
+    if corridas[0].get("sleep31.dif") != str(2 * t):
+        raise Falla(f"TIEMPO: sleep31 dif={corridas[0].get('sleep31.dif')} (se esperaban dos tics, {2 * t})")
+    for nombre, v in (("TIEMPO", corridas[0]), (f"referencia {REFERENCIA_TIEMPO.name}", ref)):
+        mediana = int(v.get("paso.mediana", "-1"))
+        if abs(mediana - t) > 1:
+            raise Falla(f"{nombre}: mediana del paso {mediana} (se esperaba {t} ± 1)")
     return True
+
+
+def dormidas(nombre, v, pedidos, t):
+    """DosSleep(n) of one run of TIEMPO (D-215): APIRET 0; with n > 0, the
+    difference is a multiple of T, greater than n and at most n + 2T (test
+    tolerance); with n = 0, at least 0."""
+    for n in pedidos:
+        caso = f"sleep{n}"
+        if v.get(f"{caso}.apiret") != "0" or v.get(f"{caso}.pedido") != str(n):
+            raise Falla(f"{nombre}: {caso} apiret={v.get(caso + '.apiret')} pedido={v.get(caso + '.pedido')}")
+        dif = int(v.get(f"{caso}.dif", "-1"))
+        if n == 0:
+            if dif < 0:
+                raise Falla(f"{nombre}: {caso} dif={dif}")
+        elif dif % t or not n < dif <= n + 2 * t:
+            raise Falla(f"{nombre}: {caso} dif={dif} (se esperaba un múltiplo de {t} en ({n}, {n + 2 * t}])")
 
 
 def revisar_entrada(v, dos_objetos, entrada, hmod):

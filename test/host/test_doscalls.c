@@ -46,6 +46,21 @@ void gen_monitor_yield(void)
     n_yield++;
 }
 
+/* Conversion monitor.tick_deadline (ST amendment E1, D-215): simulated. */
+static unsigned n_plazo;
+static uint32_t plazo_msec;
+static bool plazo_ok;
+static gen_word_t plazo_valor;
+
+bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
+{
+    n_plazo++;
+    plazo_msec = msec;
+    if (plazo_ok)
+        *out = plazo_valor;
+    return plazo_ok;
+}
+
 static unsigned n_excepciones;
 static uint32_t exc_ordinal, exc_addr;
 
@@ -349,33 +364,54 @@ static void dos_exit(void)
 }
 
 /*
- * DosSleep (Spec ST, R5; D-191): msec × 10^6 to time.wait_for; 0 yields in
- * the monitor without IPC; INTERRUPTED -> 95 and QUOTA_EXCEEDED -> 8.
+ * DosSleep (Spec ST, R5, and its amendment E1; D-191, D-215): the deadline
+ * of monitor.tick_deadline to time.wait_until, computed once per request; 0
+ * yields in the monitor without IPC nor deadline; a failure of the
+ * conversion is an internal error without IPC (D-92); INTERRUPTED -> 95 and
+ * QUOTA_EXCEEDED -> 8.
  */
 static void dos_sleep(void)
 {
     preparar();
-    n_yield = 0;
+    n_yield = n_plazo = 0;
     CHECK_EQ(LLAMAR(229, 0), 0);
     CHECK_EQ(n_yield, 1);
+    CHECK_EQ(n_plazo, 0);
     CHECK_EQ(ft_n, 0);
 
     preparar();
-    n_yield = 0;
+    n_yield = n_plazo = 0;
+    plazo_ok = true;
+    plazo_valor = 93000000ull;
     RESPUESTA(OS_OK);
     CHECK_EQ(LLAMAR(229, 50), 0);
     CHECK_EQ(n_yield, 0);
+    CHECK_EQ(n_plazo, 1);
+    CHECK_EQ(plazo_msec, 50);
     CHECK_EQ(ft_n_call, 1);
     CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_TIME);
-    CHECK_EQ(ft_registros[0].msg.label, 0x0E03);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0E02);
     CHECK_EQ(ft_registros[0].msg.nwords, 1);
-    CHECK_EQ(ft_registros[0].msg.w[0], 50000000ull);
+    CHECK_EQ(ft_registros[0].msg.w[0], 93000000ull);
 
-    /* The largest msec fits in 64 bits. */
+    /* The largest msec reaches the conversion whole. */
     preparar();
+    n_plazo = 0;
     RESPUESTA(OS_OK);
     CHECK_EQ(LLAMAR(229, 0xFFFFFFFFu), 0);
-    CHECK_EQ(ft_registros[0].msg.w[0], 0xFFFFFFFFull * 1000000ull);
+    CHECK_EQ(plazo_msec, 0xFFFFFFFFu);
+    CHECK_EQ(n_plazo, 1);
+
+    /* Clock failure or overflow: internal error, no call to time. */
+    preparar();
+    n_plazo = 0;
+    plazo_ok = false;
+    CHECK_EQ(LLAMAR(229, 10), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+    CHECK_EQ(ultimo_estado, OS_INTERNAL);
+    CHECK_EQ(n_plazo, 1);
+    CHECK_EQ(ft_n, 0);
+    plazo_ok = true;
 
     preparar();
     RESPUESTA(OS_INTERRUPTED);

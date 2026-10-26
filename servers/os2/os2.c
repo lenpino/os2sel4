@@ -59,6 +59,7 @@
 #include "os2exec.h"
 #include "os2mem.h"
 #include "os2sel4_boot.h"
+#include "os2tick.h"
 #include "servicios.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
@@ -406,13 +407,14 @@ static uint32_t a32(uint64_t v)
     return v > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)v;
 }
 
-/* QSV_MS_COUNT (Spec ST, D-191): resolution of 1 ms, a documented deviation from
- * the 31 ms tick of OS/2 (QSV_TIMER_INTERVAL stays at 310). */
+/* QSV_MS_COUNT (Spec ST and its amendment E1; D-215): the milliseconds of the
+ * last point of the tick grid, modulo 2^32, so it advances by T (31 ms) like
+ * the tick of OS/2. */
 static uint32_t ms_count(void)
 {
     os_instant_t t = os_instant(0);
 
-    return clock_now(&t) == OS_OK ? clock_ms_count(t) : 0;
+    return clock_now(&t) == OS_OK ? tick_ms_count(t) : 0;
 }
 
 /* Value of index i (Control Program API, pp. 110-112; table of Spec S6b; observed
@@ -435,7 +437,7 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
     case 11: return 20;    /* VERSION_MAJOR (observed; D-178) */
     case 12: return 45;    /* VERSION_MINOR: 20.45, level 4.5 (observed; D-178) */
     case 13: return 0;     /* undocumented (S0) */
-    case 14: return ms_count();   /* MS_COUNT: ms since boot mod 2^32, lib/clock (Spec ST, D-191) */
+    case 14: return ms_count();   /* MS_COUNT: ms of the last tick mod 2^32 (Spec ST, D-215) */
     case 15: return 0;     /* TIME_LOW: no civil clock (S0) */
     case 16: return 0;     /* TIME_HIGH (S0) */
     case 17: return a32((libres + usados) * 4096u);   /* TOTPHYSMEM: memory pool */

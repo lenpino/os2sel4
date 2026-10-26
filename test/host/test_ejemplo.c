@@ -34,6 +34,13 @@ void gen_monitor_yield(void)
 {
 }
 
+bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
+{
+    (void)msec;
+    (void)out;
+    return false;
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     (void)id_dll;

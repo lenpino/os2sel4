@@ -8,11 +8,11 @@ excluir variable sleep*.despues
 excluir variable paso.p[0-9][0-9]
 excluir variable paso.suma
 excluir variable paso.media_c
-# Documented deviations of os2sel4 (Spec ST, R5; decision 6 of ST): DosSleep
-# wakes up at or after its deadline, with no upper bound, so the difference
-# must be at least the requested milliseconds («pedido» of the same case);
-# QSV_MS_COUNT has a resolution of 1 ms instead of the tick, so the median
-# step between readings separated by DosSleep(1) is 1 or 2 ms (ArcaOS: the
-# tick of its reference). QSV_TIMER_INTERVAL is compared: 310, as ArcaOS.
+# Documented deviation of os2sel4 (Spec ST, R5, and its amendment E1; D-190,
+# D-215): DosSleep wakes up at or after its deadline, with no upper bound, so
+# the difference must be at least the requested milliseconds («pedido» of the
+# same case); scripts/s6b_comprobar.py checks the tick grid (a multiple of T,
+# greater than n). The median step is compared with the reference: since E1,
+# QSV_MS_COUNT advances by the tick (T = QSV_TIMER_INTERVAL / 10 = 31 ms), as
+# in ArcaOS. QSV_TIMER_INTERVAL is compared: 310, as ArcaOS.
 minimo sleep*.dif               # D-190
-desvio paso.mediana 1|2         # D-191: QSV_MS_COUNT with lib/clock, 1 ms

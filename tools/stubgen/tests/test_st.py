@@ -136,3 +136,128 @@ class IntervaloOS2(Base):
         for v in (0, 10001):
             self.rechaza(f"idl/servers.toml:limits.os2_timer_interval: {v} fuera del rango 1..10000",
                          {"idl/servers.toml": ("max_tasks = 64\n", f"max_tasks = 64\nos2_timer_interval = {v}\n")})
+
+
+IDL_PLAZO = """\
+[service]
+name = "plazo"
+id = 20
+server = "memory"
+
+[[op]]
+name = "hasta"
+id = 1
+reply = true
+errors = []
+in = [
+  { name = "until", type = "instant" },
+]
+"""
+
+API_PLAZO = """\
+[dll]
+name = "SLEEPDLL"
+id = 2
+
+[[export]]
+ordinal = 20
+name = "TestSleep"
+kind = "remote"
+op = "plazo.hasta"
+on_bad_pointer = "error"
+source = "prueba"
+special = [{ param = "msec", value = 0, op = "monitor.yield" }]
+params = [
+  { name = "msec", type = "u32", to = "until", convert = "monitor.tick_deadline" },
+]
+"""
+
+
+class Conversion(Base):
+    """ST amendment E1 (D-215): the reserved conversion monitor.tick_deadline,
+    only in api/, with strict types and alone."""
+
+    def correr_e1(self, cambios=None, salida=()):
+        extra = {"idl/core/plazo.toml": IDL_PLAZO, "api/sleep.toml": API_PLAZO}
+        for nombre, (viejo, nuevo) in (cambios or {}).items():
+            self.assertIn(viejo, extra[nombre], "el cambio no se aplica")
+            extra[nombre] = extra[nombre].replace(viejo, nuevo, 1)
+        return self.correr(extra=extra, salida=salida)
+
+    def rechaza_e1(self, mensaje, cambios):
+        codigo, err, _ = self.correr_e1(cambios)
+        self.assertNotEqual(codigo, 0)
+        self.assertEqual(err, mensaje)
+
+    def test_valido_y_generado(self):
+        codigo, err, gen = self.correr_e1(salida=("monitor/gen_dispatch.c", "monitor/gen_dispatch.h"))
+        self.assertEqual((codigo, err), (0, ""))
+        c = gen["monitor/gen_dispatch.c"]
+        fn = c[c.index("/* SLEEPDLL.20 TestSleep -> plazo.hasta */"):]
+        fn = fn[:fn.index("\n}\n")]
+        self.assertIn("    gen_word_t w_until;\n", fn)
+        conv = ("    if (!gen_monitor_tick_deadline(a[0], &w_until))\n"
+                "        return gen_internal_error(2u, 20u, (uint32_t)(OS_INTERNAL));\n")
+        self.assertIn(conv, fn)
+        # Computed once, after the special rule and before the request.
+        self.assertEqual(fn.count("gen_monitor_tick_deadline"), 1)
+        self.assertLess(fn.index("gen_monitor_yield"), fn.index(conv))
+        self.assertLess(fn.index(conv), fn.index("gen_msg_init"))
+        self.assertIn("    req.w[req.nwords++] = w_until;\n", fn)
+        self.assertIn("bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out);",
+                      gen["monitor/gen_dispatch.h"])
+        self.assertIn("#include <stdbool.h>", gen["monitor/gen_dispatch.h"])
+
+    def test_conversion_desconocida(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: conversión «monitor.plazo» no existe "
+                        "(admitidas: monitor.tick_deadline)",
+                        {"api/sleep.toml": ('convert = "monitor.tick_deadline"', 'convert = "monitor.plazo"')})
+
+    def test_con_scale(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: convert no se combina con scale",
+                        {"api/sleep.toml": ('convert = "monitor.tick_deadline"',
+                                            'convert = "monitor.tick_deadline", scale = 1000000')})
+
+    def test_con_values(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: convert no se combina con values",
+                        {"api/sleep.toml": ('convert = "monitor.tick_deadline"',
+                                            'convert = "monitor.tick_deadline", values = { tabla = [[1, 1]], '
+                                            'else = "ERROR_INVALID_PARAMETER", source = "prueba" }')})
+
+    def test_con_bits(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: convert no se combina con bits",
+                        {"api/sleep.toml": ('convert = "monitor.tick_deadline"',
+                                            'convert = "monitor.tick_deadline", bits = { tabla = [[0, 0]], '
+                                            'source = "prueba" }')})
+
+    def test_sin_to(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: convert va con to (un campo de entrada)",
+                        {"api/sleep.toml": ('to = "until", ', '')})
+
+    def test_destino_no_instant(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: monitor.tick_deadline va de un parámetro "
+                        "u32 a instant, no de u32 a duration",
+                        {"idl/core/plazo.toml": ('type = "instant"', 'type = "duration"')})
+
+    def test_origen_no_u32(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: monitor.tick_deadline va de un parámetro "
+                        "u32 a instant, no de i32 a instant",
+                        {"api/sleep.toml": ('type = "u32", to', 'type = "i32", to')})
+
+    def test_instant_sin_convert(self):
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].to: «until» es instant y el parámetro u32 no se "
+                        "convierte a él",
+                        {"api/sleep.toml": (', convert = "monitor.tick_deadline"', "")})
+
+    def test_api_local(self):
+        local = ('kind = "remote"\nop = "plazo.hasta"\non_bad_pointer = "error"\nsource = "prueba"\n'
+                 'special = [{ param = "msec", value = 0, op = "monitor.yield" }]\n'
+                 'params = [\n  { name = "msec", type = "u32", to = "until", ')
+        self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: una API local no lleva convert",
+                        {"api/sleep.toml": (local, 'kind = "local"\nimpl = "test_sleep"\nsource = "prueba"\n'
+                                                   'params = [\n  { name = "msec", type = "u32", ')})
+
+    def test_rechazada_en_core(self):
+        self.rechaza_e1("idl/core/plazo.toml:op[hasta].in[0].convert: clave desconocida",
+                        {"idl/core/plazo.toml": ('type = "instant" }',
+                                                 'type = "instant", convert = "monitor.tick_deadline" }')})

@@ -423,6 +423,35 @@ lo usa S10 (D-209) para las fichas de un proceso terminado.
    en COM1 la sonda `TIEMPO` y `TIEMPOS`, y `q14` sigue variable); README,
    «Resultado de E1».
 
+### Decisiones de implementación de E1
+
+1. **Conversión reservada `monitor.tick_deadline` (usuario, E1-R2).** El mapa
+   no podía expresar `DosSleep(n > 0)` → `time.wait_until`: un u32 solo llega
+   a `duration` con `scale`. `stubgen` admite la clave `convert` en un
+   parámetro de `api/`, con una tabla cerrada de conversiones (`CONVERSIONES`
+   de `modelo.py`); hoy solo `monitor.tick_deadline`, de u32 a `instant`.
+   Rechaza una conversión que no está en la tabla, tipos que no coinciden, la
+   combinación con `scale`, `values`, `bits`, `range_error` o `from`, la falta
+   de `to` y su uso en una API local; en `idl/core/` es una clave desconocida.
+   No amplía los servicios neutrales: `time.wait_until` no cambia. El despacho
+   generado llama una sola vez por solicitud, después de la regla `special`
+   (`DosSleep(0)` sigue en `monitor.yield`) y antes de armar el mensaje, a
+   `bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)`. El
+   vencimiento no se recalcula ante reintentos ni respuestas diferidas. El
+   monitor lo implementa con `tick_sleep_deadline` de `lib/os2tick`: una
+   lectura de `clock_now`, la misma base que `time.wait_until` (D-190), y
+   `tick_deadline`, que detecta el desborde (no satura). Si el reloj falla o
+   el cálculo desborda, la función devuelve `false` y el despacho toma el
+   camino de error interno de D-92 (`gen_internal_error`: `os2proc.exception`
+   con `kind` = 5 y diagnóstico en COM2), nunca `now = 0`, que despertaría
+   antes de tiempo en silencio, contra D-215. `kind` 5 es una falla de
+   infraestructura que termina el proceso (D-90, D-92); cuando se implemente
+   D-105 seguirá sin entregarse a la aplicación como excepción OS/2. Pruebas:
+   generación y rechazos en `tools/stubgen/tests/test_st.py`, despacho en
+   `test/host/test_doscalls.c` (conversión simulada, también su falla) y el
+   cálculo con reloj simulado (falla del reloj, desborde y bordes de la
+   cuadrícula) en `test/os2tick/`.
+
 ### Resultado de E1
 
 (Se completa al cerrar E1.)

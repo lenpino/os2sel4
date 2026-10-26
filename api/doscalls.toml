@@ -29,26 +29,31 @@ params = [
   { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 3]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168)" } },
 ]
 
-# Spec ST (D-191): DosSleep goes from the map to time.wait_for, without the
-# OS/2 server (D-115: the wait depends on no state of the personality).
-# msec × 10^6 is the duration in ns; DosSleep(0) gives up the rest of the
-# time slice in the monitor (monitor.yield, without IPC; Control Program
-# API, p. 357). INTERRUPTED (cancel of the wait) -> 95 ERROR_INTERRUPT by
-# default. QUOTA_EXCEEDED -> 8 is a documented deviation (decision 4 of ST):
-# the documentation of DosSleep lists only 0 and 322, and the state cannot
-# happen, because stubgen requires the queue and bank of time to hold every
-# possible thread; time logs a warning on COM2 if it ever does.
+# Spec ST (D-191) and its amendment E1 (D-215): DosSleep goes from the map to
+# time.wait_until, without the OS/2 server (D-115: the wait depends on no
+# state of the personality). The deadline is the first point of the tick grid
+# of the personality (T = os2_timer_interval, 31.0 ms) strictly after now +
+# msec: the reserved conversion monitor.tick_deadline computes it once per
+# request with lib/clock, the base of time.wait_until (D-190), and a clock
+# failure is an internal error (kind = 5, D-92). DosSleep(0) gives up the
+# rest of the time slice in the monitor (monitor.yield, without IPC; Control
+# Program API, p. 357). INTERRUPTED (cancel of the wait) -> 95
+# ERROR_INTERRUPT by default. QUOTA_EXCEEDED -> 8 is a documented deviation
+# (decision 4 of ST): the documentation of DosSleep lists only 0 and 322, and
+# the state cannot happen, because stubgen requires the queue and bank of
+# time to hold every possible thread; time logs a warning on COM2 if it ever
+# does.
 [[export]]
 ordinal = 229
 name = "DosSleep"
 kind = "remote"
-op = "time.wait_for"
+op = "time.wait_until"
 on_bad_pointer = "error"
 source = "fuentes.md, «DosSleep»: Control Program API, pp. 356–357; ordinal en SG24-4640, tabla de DOSCALLS"
 special = [{ param = "msec", value = 0, op = "monitor.yield" }]
 status_map = { QUOTA_EXCEEDED = "ERROR_NOT_ENOUGH_MEMORY" }
 params = [
-  { name = "msec", type = "u32", to = "duration", scale = 1000000 },
+  { name = "msec", type = "u32", to = "until", convert = "monitor.tick_deadline" },
 ]
 
 [[export]]

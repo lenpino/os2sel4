@@ -15,11 +15,13 @@ TIEMPO = """\
 S0 TIEMPO.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel"
 S0 TIEMPO.sleep10 pedido=10
 S0 TIEMPO.sleep10 apiret=0
-S0 TIEMPO.sleep10 antes=1127
-S0 TIEMPO.sleep10 despues=1137
-S0 TIEMPO.sleep10 dif=10
-S0 TIEMPO.paso p01=1
-S0 TIEMPO.paso mediana=1
+S0 TIEMPO.sleep10 antes=1116
+S0 TIEMPO.sleep10 despues=1147
+S0 TIEMPO.sleep10 dif=31
+S0 TIEMPO.paso p01=31
+S0 TIEMPO.paso suma=9920
+S0 TIEMPO.paso media_c=3100
+S0 TIEMPO.paso mediana=31
 S0 TIEMPO.intervalo valor=310
 """
 
@@ -43,19 +45,21 @@ class Com1(unittest.TestCase):
         return r.returncode, r.stdout
 
     def test_variables_y_reglas(self):
-        nueva = (TIEMPO.replace("antes=1127", "antes=1160").replace("despues=1137", "despues=1171")
-                 .replace("p01=1", "p01=2").replace("dif=10", "dif=11").replace("mediana=1", "mediana=2"))
+        nueva = (TIEMPO.replace("antes=1116", "antes=1178").replace("despues=1147", "despues=1240")
+                 .replace("p01=31", "p01=62").replace("dif=31", "dif=62").replace("suma=9920", "suma=9951")
+                 .replace("media_c=3100", "media_c=3109"))
         self.assertEqual(self.comparar(TIEMPO, nueva)[0], 0)
 
     def test_minimo_roto(self):
-        rc, out = self.comparar(TIEMPO, TIEMPO.replace("dif=10", "dif=9"))
+        rc, out = self.comparar(TIEMPO, TIEMPO.replace("dif=31", "dif=9"))
         self.assertEqual(rc, 1)
         self.assertIn("+S0 TIEMPO.sleep10 dif=9", out)
 
-    def test_desvio_roto(self):
-        rc, out = self.comparar(TIEMPO, TIEMPO.replace("mediana=1", "mediana=31"))
+    def test_mediana_exacta(self):
+        # ST amendment E1 (D-215): the median is compared, without desvio.
+        rc, out = self.comparar(TIEMPO, TIEMPO.replace("mediana=31", "mediana=32"))
         self.assertEqual(rc, 1)
-        self.assertIn("+S0 TIEMPO.paso mediana=31", out)
+        self.assertIn("+S0 TIEMPO.paso mediana=32", out)
 
     def test_campo_no_variable(self):
         rc, out = self.comparar(TIEMPO, TIEMPO.replace("valor=310", "valor=311"))

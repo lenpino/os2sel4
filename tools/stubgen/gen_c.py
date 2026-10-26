@@ -494,6 +494,12 @@ class _Api:
         if p.escala is not None:
             # Spec ST: u32 × scale, which always fits in 64 bits (checked by modelo).
             return f"(gen_word_t){fuente} * {p.escala}u"
+        if p.conversion is not None:
+            # ST amendment E1: computed once by the monitor, before the call.
+            self.e(f"    /* {p.nombre}: convert {p.conversion.nombre} (enmienda E1 de ST, D-215) */")
+            self.e(f"    if (!{p.conversion.funcion}({fuente}, &w_{c.nombre}))")
+            self.e(f"        {self.interno('OS_INTERNAL')}")
+            return f"w_{c.nombre}"
         if p.values:
             self.e(f"    /* {p.nombre}: values ({p.values.source}) */")
             self.e(f"    switch ({fuente}) {{")
@@ -589,7 +595,8 @@ class _Api:
         val = {p.nombre: f"v_{p.nombre}" for p in lee if op.campo_in(p.to).tipo != "bytes"}
         escalares_out = [p for p in escribe if p.nombre not in cap]
         tablas_in = [c for c in op.entradas
-                     if c.tipo != "bytes" and next(q for q in exp.params if q.to == c.nombre).tabla]
+                     if c.tipo != "bytes" and (next(q for q in exp.params if q.to == c.nombre).tabla
+                                               or next(q for q in exp.params if q.to == c.nombre).conversion)]
 
         self.e(f"/* {self.dll.nombre}.{exp.ordinal} {exp.nombre} -> {op.nombre_completo} */")
         self.e(f"static uint32_t {self.fn}(uint32_t args)")
@@ -785,6 +792,15 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal);
  */
 void gen_monitor_yield(void);
 
+/*
+ * Conversión monitor.tick_deadline (enmienda E1 de ST, D-215): en *out, el
+ * instante del primer tic de la cuadrícula estrictamente posterior a ahora +
+ * msec, calculado una sola vez por solicitud con lib/clock, la misma base que
+ * time.wait_until (D-190). false si el reloj falla o el cálculo desborda: el
+ * despacho lo trata como error interno (gen_internal_error, kind = 5, D-92).
+ */
+bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out);
+
 /* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
 
@@ -873,7 +889,7 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "}",
     ]
     return {
-        "monitor/gen_dispatch.h": _h("gen_dispatch.h", h, ('"gen_transport.h"',)),
+        "monitor/gen_dispatch.h": _h("gen_dispatch.h", h, ("<stdbool.h>", '"gen_transport.h"')),
         "monitor/gen_dispatch.c": "\n".join(c) + "\n",
     }
 

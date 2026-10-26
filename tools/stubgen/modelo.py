@@ -178,6 +178,7 @@ class Parametro:
     range_error: str | None = None
     range_max: int | None = None  # highest value without range_error (default 0xFFFFFFFF; D-173)
     escala: int | None = None  # Spec ST: `scale` key, integer factor of a u32 towards u64 or duration
+    conversion: "Conversion | None" = None  # ST E1: `convert` key, reserved conversion of the monitor
 
     @property
     def tabla(self):
@@ -199,6 +200,26 @@ class AccionLocal:
 
 # Spec ST (D-191): DosSleep(0) gives up the rest of the time slice in the monitor.
 ACCIONES_LOCALES = {"monitor.yield": AccionLocal("monitor.yield", "gen_monitor_yield")}
+
+
+@dataclass
+class Conversion:
+    """Reserved conversion of an input parameter that the monitor computes
+    (ST amendment E1). The hook of gen_dispatch.h is
+    `bool <funcion>(uint32_t, gen_word_t *)`; false is an internal error."""
+
+    nombre: str
+    origen: str  # type of the map parameter
+    destino: str  # IDL type of the input field
+    funcion: str
+
+
+# ST amendment E1 (D-215): closed table of the conversions of the map.
+# monitor.tick_deadline: DosSleep(msec) with msec > 0 -> the instant of the
+# first point of the tick grid strictly after now + msec (lib/os2tick).
+CONVERSIONES = {
+    "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
+}
 
 
 @dataclass
@@ -720,7 +741,7 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
 
 def _cargar_param(t, archivo, clave, local, nombres_error):
     _claves(t, archivo, clave, ("name", "type"),
-            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale"))
+            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
@@ -739,7 +760,7 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         for k in ("dir", "size"):
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
-    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale"):
+    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert"):
         if k in t and local:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
     for k in ("to", "from"):
@@ -759,6 +780,18 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
     if "scale" in t:
         # Spec ST: the product of any u32 must fit in 64 bits.
         p.escala = _entero(t["scale"], archivo, f"{clave}.scale", 2, U64_MAX // U32_MAX)
+    if "convert" in t:
+        # ST amendment E1: only the conversions of the closed table, alone.
+        nombre_conv = _texto(t["convert"], archivo, f"{clave}.convert")
+        p.conversion = CONVERSIONES.get(nombre_conv)
+        if p.conversion is None:
+            raise ErrorEsquema(archivo, f"{clave}.convert", f"conversión «{nombre_conv}» no existe "
+                               f"(admitidas: {', '.join(CONVERSIONES)})")
+        for k in ("from", "values", "bits", "range_error", "scale"):
+            if k in t:
+                raise ErrorEsquema(archivo, f"{clave}.convert", f"convert no se combina con {k}")
+        if "to" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.convert", "convert va con to (un campo de entrada)")
     return p, clave
 
 
@@ -779,6 +812,13 @@ def _validar_entrada(p, campo, cp, archivo, op):
             raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}", "una tabla no se aplica a bytes")
         return
     origen = "u32" if p.tipo == "ptr" else p.tipo
+    if p.conversion is not None:
+        # ST amendment E1: strict types of the conversion.
+        conv = p.conversion
+        if p.tipo != conv.origen or campo.tipo != conv.destino:
+            raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va de un parámetro {conv.origen} a "
+                               f"{conv.destino}, no de {p.tipo} a {campo.tipo}")
+        return
     if p.escala is not None:
         # Spec ST: a u32 scaled towards u64 or duration (DosSleep: msec × 10^6).
         if p.tipo != "u32" or campo.tipo not in ESCALA_DESTINOS or p.tabla:

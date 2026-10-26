@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "gen_cspace.h"
@@ -23,11 +24,19 @@ os_instant_t tick_floor(os_instant_t now);
 
 /*
  * Deadline of DosSleep(ms) with ms > 0: the first point of the grid strictly
- * after now + ms (D-215). ms is widened to 64 bits before scaling; a
- * deadline beyond the last representable point of the grid saturates to
- * UINT64_MAX (never reached).
+ * after now + ms (D-215), in *deadline. ms is widened to 64 bits before
+ * scaling. false, with *deadline unchanged, if the deadline does not fit in
+ * 64 bits (ST E1, R2: an overflow is detected, never saturated).
  */
-os_instant_t tick_deadline(os_instant_t now, uint32_t ms);
+bool tick_deadline(os_instant_t now, uint32_t ms, os_instant_t *deadline);
+
+/*
+ * The conversion monitor.tick_deadline (ST E1, R2): reads the clock once with
+ * now (clock_now in the monitor, the base of time.wait_until, D-190) and
+ * computes tick_deadline. false if the clock fails or the deadline overflows;
+ * the dispatch then reports an internal error (D-92).
+ */
+bool tick_sleep_deadline(enum os_status (*now)(os_instant_t *), uint32_t ms, os_instant_t *deadline);
 
 /* QSV_MS_COUNT: the milliseconds of the last tick, modulo 2^32 (D-215). */
 uint32_t tick_ms_count(os_instant_t now);
