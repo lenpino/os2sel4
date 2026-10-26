@@ -3,20 +3,26 @@
 Observa el contador de milisegundos alrededor de `DosSleep` (Spec ST, R0;
 D-191). Registra `QSV_MS_COUNT` (índice 14 de `DosQuerySysInfo`) antes y
 después de `DosSleep(0)`, `DosSleep(1)`, `DosSleep(10)` y `DosSleep(100)`
-(casos `sleep0` a `sleep100`: `pedido`, APIRET, `antes`, `despues` y `dif`), el menor
-paso no nulo de `QSV_MS_COUNT` en una espera activa de 200 ms (`paso`:
-`menor`, `cambios` y `agotado`, que vale 1 si el contador no avanzó en
-20 000 000 lecturas) y `QSV_TIMER_INTERVAL` (índice 22, `intervalo`).
+(casos `sleep0` a `sleep100`: `pedido`, APIRET, `antes`, `despues` y `dif`), el
+paso de `QSV_MS_COUNT` entre 21 lecturas separadas por `DosSleep(1)` (`paso`:
+`p01` a `p20` y su `mediana`) y `QSV_TIMER_INTERVAL` (índice 22, `intervalo`).
 
 - **Dual:** sí.
 - **Importaciones:** `DosWrite` (282), `DosQuerySysInfo` (348), `DosExit`
   (234) y `DosSleep` (229).
 - **Excluido de la comparación:** los valores absolutos de `QSV_MS_COUNT`
-  (`antes`, `despues`) y el número de cambios de la espera activa.
+  (`antes`, `despues`) y cada paso (`p01` a `p20`).
 - **Desviaciones de os2sel4** (Spec ST, R5): `minimo sleep*.dif # D-190`
   (la diferencia debe ser al menos el `pedido` del caso, sin tope) y
-  `desvio paso.menor 1 # D-191` (resolución de 1 ms). `QSV_TIMER_INTERVAL` se
-  compara: 310, como en ArcaOS.
+  `desvio paso.mediana 1|2 # D-191` (resolución de 1 ms; en ArcaOS, el tic de
+  la referencia). `QSV_TIMER_INTERVAL` se compara: 310, como en ArcaOS.
+- **Primera versión (25 de octubre de 2026):** el caso `paso` leía
+  `QSV_MS_COUNT` en una espera activa de 200 ms con un tope de 20 000 000
+  lecturas. En ArcaOS se agotó (`agotado=1`, 8 cambios, menor paso 1): el
+  contador casi no avanza mientras el hilo gira, así que el caso no observaba
+  la resolución. Se reemplazó por las lecturas separadas por `DosSleep(1)`
+  (decisión del usuario); la salida está en
+  `docs/investigacion/s0/2026-10-25/TIEMPO.TXT` y en `docs/fuentes.md`.
 - **`TIEMPOS.EXE`** (Spec ST, R5): el mismo `tiempo.c` con `-DTIEMPO_S6B`,
   solo con `DosSleep(0)`, `DosSleep(50)` y `QSV_TIMER_INTERVAL`, para la
   lista `startup` de la imagen `s6b` (sin argumentos, D-169), como `SYSINFQ`.

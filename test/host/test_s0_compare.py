@@ -343,6 +343,15 @@ S0 MIN.intervalo valor=310
         self.assertEqual(rc, 1)
         self.assertIn("+S0 MIN.sleep10 dif=10", out)
 
+    def test_desvio_con_alternativas(self):
+        # Spec ST: «desvio <pattern> <a>|<b> # D-nnn» admits any of the values.
+        self.reglas(self.REGLAS.replace("desvio paso.menor 1 ", "desvio paso.menor 1|2 "))
+        rc, out, err = self.comparar(self.SALIDA.replace("paso menor=1", "paso menor=2"))
+        self.assertEqual(rc, 0, out + err)
+        rc, out, _ = self.comparar(self.SALIDA.replace("paso menor=1", "paso menor=3"))
+        self.assertEqual(rc, 1)
+        self.assertIn("paso menor=3 (desvio D-191: se esperaba 1|2)", out)
+
     def test_normalizar_ignora_los_desvios(self):
         out = self.dir / "arcaos.txt"
         out.write_text(self.SALIDA.replace("sleep10 dif=10", "sleep10 dif=3"), encoding="utf-8")

@@ -266,8 +266,14 @@ durante la implementación.
    `pedido` del mismo caso (que la sonda registra desde R5), sin tope
    superior; falla sin decisión citada, si el campo o su `pedido` no aparecen
    o si el valor es menor; normalizar una salida de ArcaOS la ignora. En
-   `TIEMPO`: `minimo sleep*.dif # D-190` y `desvio paso.menor 1 # D-191`;
-   `QSV_TIMER_INTERVAL` se compara (310). `TIEMPOS.EXE` sale del mismo
+   `TIEMPO`: `minimo sleep*.dif # D-190` y `desvio paso.mediana 1|2 # D-191`
+   (`desvio` admite desde ST valores alternativos separados por «|»);
+   `QSV_TIMER_INTERVAL` se compara (310). El caso `paso` (usuario) toma 21
+   lecturas de `QSV_MS_COUNT` separadas por `DosSleep(1)` y registra cada paso
+   y la mediana: la primera versión, con espera activa, se agotó en ArcaOS
+   porque el contador casi no avanza mientras el hilo gira (salida del 25 de
+   octubre de 2026 en `docs/investigacion/s0/2026-10-25/` y fila en
+   `docs/fuentes.md`). `TIEMPOS.EXE` sale del mismo
    `tiempo.c` con `-DTIEMPO_S6B`, como `SYSINFQ`, y no entra en `S0.CMD`: es
    el invitado de `test-s6b` (caso 19, `DosSleep(0)` y `DosSleep(50)`);
    `s6b_comprobar.py` exige APIRET 0, la diferencia de al menos lo pedido y

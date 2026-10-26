@@ -24,7 +24,8 @@ Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
   - «desvio <pattern> <value> # D-nnn» (Spec S9, R7): a documented
     deviation of os2sel4 from ArcaOS. When comparing an output with its
     reference, the field is not compared with the reference: the output must
-    hold exactly <value>, and the field must appear in the output. Every line
+    hold exactly <value> (or one of «<a>|<b>|…», Spec ST), and the field must
+    appear in the output. Every line
     cites its decision; normalizing an ArcaOS output ignores these rules;
   - «minimo <pattern> # D-nnn» (Spec ST, R5): the same discipline as
     «desvio», for a field whose value in os2sel4 only has a lower bound, the
@@ -223,7 +224,8 @@ def normalizar(texto, variante=None, dir_reglas=RAIZ / "test" / "s0", sonda=None
                      else f"{valor} (minimo {mn[2]}: se esperaba >= {pedidos[caso]})")
         elif d is not None:
             vistos.add(d[0])
-            valor = f"desvio({d[2]})" if valor == d[1] else f"{valor} (desvio {d[2]}: se esperaba {d[1]})"
+            valor = (f"desvio({d[2]})" if valor in d[1].split("|")
+                     else f"{valor} (desvio {d[2]}: se esperaba {d[1]})")
         elif any(fnmatch.fnmatchcase(clave, p) for p in direcciones):
             valor = clase(entero(valor), ctx)
         salida.append(f"S0 {s}.{caso} {campo}={valor}")
