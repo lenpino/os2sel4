@@ -384,9 +384,11 @@ lo usa S10 (D-209) para las fichas de un proceso terminado.
    T = 31,25 ms, la fuente pasa a ser el período en ns y
    `QSV_TIMER_INTERVAL` sigue en 310 (se pregunta antes de cambiarla).
 2. **Cuadrícula** en una biblioteca de la personalidad (no de `kal42`):
-   `tick_floor(now)` y `tick_deadline(now, ms)` = primer múltiplo de T en o
-   después de `now + ms × 10^6`, con prueba del host (bordes: `now` sobre un
-   tic, desborde de 32 bits de `ms`, módulo 2^32 de `QSV_MS_COUNT`).
+   `tick_floor(now)` y `tick_deadline(now, ms)` = primer múltiplo de T
+   estrictamente posterior a `now + ms × 10^6` (D-215), con prueba del host
+   (bordes: `now + ms` exactamente sobre un tic, que da el tic siguiente;
+   desborde de 32 bits de `ms`; módulo 2^32 de `QSV_MS_COUNT`). T = 31,0 ms
+   (fijado el 26 de octubre de 2026).
 3. **`DosSleep(n > 0)`:** el monitor calcula el plazo con `lib/clock` y la
    cuadrícula y llama a `time.wait_until`. La traducción debe seguir siendo
    declarativa en `api/doscalls.toml` (D-32): si el mapa no puede
@@ -398,8 +400,11 @@ lo usa S10 (D-209) para las fichas de un proceso terminado.
    de la mediana y de los 20 primeros pasos); `DosSleep(n)` con n de 1 a
    40, con `dif` de cada uno. Reglas: la mediana se compara directamente con
    la referencia (se quita `desvio paso.mediana 1|2`); `minimo sleep*.dif`
-   se conserva; `s6b_comprobar` exige `dif ∈ [n, n + T]` en os2sel4 y que la
-   mediana de los pasos coincida con `QSV_TIMER_INTERVAL` / 10 ± 1 ms.
+   se conserva; `s6b_comprobar` exige en os2sel4 que cada `dif` sea múltiplo
+   de T y estrictamente mayor que n (cota superior n + 2T solo como
+   tolerancia de prueba, no contractual), que n = 31 tras despertar en un tic
+   dé dos tics, y que la mediana de los pasos coincida con
+   `QSV_TIMER_INTERVAL` / 10 ± 1 ms.
 6. **Imagen `st`:** sin cambios; sigue verificando la resolución fina de
    `time` (D-215, punto 1).
 
@@ -407,7 +412,8 @@ lo usa S10 (D-209) para las fichas de un proceso terminado.
 
 0. **E1-R0. Sonda ampliada** en `test/s0/tiempo/` y `S0.CMD F`. Avisa
    cuando esté en la carpeta compartida para correrla en ArcaOS. El período
-   medio se revisa en la conversación y fija T antes de E1-R1.
+   medio se revisa en la conversación y fija T antes de E1-R1 (hecho: T =
+   31,0 ms, D-215).
 1. **E1-R1. Fuente única del intervalo y cuadrícula** con sus pruebas del
    host.
 2. **E1-R2. `DosSleep` y `QSV_MS_COUNT`** en el mapa, el monitor y el
