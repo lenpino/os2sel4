@@ -271,7 +271,8 @@ durante la implementación.
    `QSV_TIMER_INTERVAL` se compara (310). El caso `paso` (usuario) toma 21
    lecturas de `QSV_MS_COUNT` separadas por `DosSleep(1)` y registra cada paso
    y la mediana: la primera versión, con espera activa, se agotó en ArcaOS
-   porque el contador casi no avanza mientras el hilo gira (salida del 25 de
+   (20 000 000 lecturas y 8 cambios; no registraba la duración, así que no se
+   atribuye causa; salida del 25 de
    octubre de 2026 en `docs/investigacion/s0/2026-10-25/` y fila en
    `docs/fuentes.md`). `TIEMPOS.EXE` sale del mismo
    `tiempo.c` con `-DTIEMPO_S6B`, como `SYSINFQ`, y no entra en `S0.CMD`: es

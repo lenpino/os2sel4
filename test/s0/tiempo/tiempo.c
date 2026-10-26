@@ -45,8 +45,8 @@ static void dormir(const char *caso, ULONG msec)
 #ifndef TIEMPO_S6B
 /* Step of QSV_MS_COUNT: MUESTRAS + 1 readings separated by DosSleep(1), every
  * step («p01» to «p20») and their median. The first version polled the
- * counter in a busy wait, which on ArcaOS ran out of readings: the counter
- * barely moves while the thread spins (README). */
+ * counter in a busy wait, which on ArcaOS ran out of its 20 000 000 readings
+ * with 8 changes (README). */
 static void paso(void)
 {
     ULONG v[MUESTRAS + 1], p[MUESTRAS], i, j, x;

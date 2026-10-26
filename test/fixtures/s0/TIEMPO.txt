@@ -1,0 +1,18 @@
+# Referencia normalizada de S0 (scripts/s0-collect.sh): TIEMPO
+# Origen: docs/investigacion/s0/2026-10-25b/TIEMPO.TXT
+# S0 TIEMPO.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 TIEMPO.sleep0 pedido=0
+S0 TIEMPO.sleep0 apiret=0
+S0 TIEMPO.sleep0 dif=0
+S0 TIEMPO.sleep1 pedido=1
+S0 TIEMPO.sleep1 apiret=0
+S0 TIEMPO.sleep1 dif=29
+S0 TIEMPO.sleep10 pedido=10
+S0 TIEMPO.sleep10 apiret=0
+S0 TIEMPO.sleep10 dif=31
+S0 TIEMPO.sleep100 pedido=100
+S0 TIEMPO.sleep100 apiret=0
+S0 TIEMPO.sleep100 dif=129
+S0 TIEMPO.paso mediana=31
+S0 TIEMPO.intervalo apiret=0
+S0 TIEMPO.intervalo valor=310

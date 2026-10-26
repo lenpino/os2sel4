@@ -18,10 +18,11 @@ paso de `QSV_MS_COUNT` entre 21 lecturas separadas por `DosSleep(1)` (`paso`:
   la referencia). `QSV_TIMER_INTERVAL` se compara: 310, como en ArcaOS.
 - **Primera versión (25 de octubre de 2026):** el caso `paso` leía
   `QSV_MS_COUNT` en una espera activa de 200 ms con un tope de 20 000 000
-  lecturas. En ArcaOS se agotó (`agotado=1`, 8 cambios, menor paso 1): el
-  contador casi no avanza mientras el hilo gira, así que el caso no observaba
-  la resolución. Se reemplazó por las lecturas separadas por `DosSleep(1)`
-  (decisión del usuario); la salida está en
+  lecturas. En ArcaOS se agotó antes de que el contador avanzara 200 ms
+  (`agotado=1`): 20 000 000 lecturas y 8 cambios, con un menor paso de 1 ms.
+  Esa versión no registraba la duración de la espera ni cada paso, así que no
+  se atribuye causa. Se reemplazó por las lecturas separadas por
+  `DosSleep(1)` (decisión del usuario); la salida está en
   `docs/investigacion/s0/2026-10-25/TIEMPO.TXT` y en `docs/fuentes.md`.
 - **`TIEMPOS.EXE`** (Spec ST, R5): el mismo `tiempo.c` con `-DTIEMPO_S6B`,
   solo con `DosSleep(0)`, `DosSleep(50)` y `QSV_TIMER_INTERVAL`, para la
