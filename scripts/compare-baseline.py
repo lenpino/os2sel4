@@ -75,6 +75,11 @@ Rules:
     (wait_for(10 ms) wakes up at or after 10 ms and before 30 ms; wait_until
     at or after its deadline and less than 20 ms later) and prints their
     summary.
+    Also, the lines «os2: medida …» and «monitor: medida …» of the s9p image
+    (OS2_MEDIDAS: the latency of the load in the loop, D-201, Spec ST, R6)
+    are dropped: their values change between runs and they are reported,
+    with no threshold, by scripts/latencia.py at the end of test-s9p.sh;
+    s9p_comprobar.py still checks every other line of that image.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -104,6 +109,7 @@ DROPPED = (
     re.compile(r"^time: aviso: el contador no es invariante$"),
     re.compile(r"^time: irq pin=\d+ observada$"),
     re.compile(r"^ST medida "),
+    re.compile(r"^(os2|monitor): medida "),
 )
 
 # S9: new lines of the end of a process, removed and counted by kind (the

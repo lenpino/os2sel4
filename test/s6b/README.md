@@ -21,6 +21,8 @@ B; hito 4).
   | 15 | `EXEPAKG.EXE` (variante de 64 KB, sin comprimir) | comparación con `EXEPACK-G.txt` (S6a-2) |
   | 16 | `EXEPKG1.EXE` (variante de 64 KB, EXEPACK:1) | comparación con `EXEPACK-G1.txt` (S6a-2) |
   | 17 | `EXEPKG2.EXE` (variante de 64 KB, EXEPACK:2) | comparación con `EXEPACK-G2.txt` (S6a-2) |
+  | 18 | `TIEMPO.EXE` (sonda de S0) | comparación con `TIEMPO.txt`, con `minimo` y `desvio` (ST) |
+  | 19 | `TIEMPOS.EXE` (`DosSleep(0)` y `DosSleep(50)`) | APIRET 0, diferencia de al menos lo pedido y `QSV_TIMER_INTERVAL` de `TIEMPO.txt` (ST) |
 
 - `CMakeLists.txt`: memoria, `objects`, consola y el servidor OS/2 de
   producción (compilado con `OS2_ESTADISTICAS`, que registra los contadores
@@ -38,5 +40,6 @@ en Fusion. `scripts/s6b_comprobar.py` revisa COM1 y COM2: orden de los casos,
 estado de entrada de `ENTRADA.EXE`, EFLAGS de las DLL, contadores sin fugas y
 piso de la arena compartida estable tras la primera vuelta de `HELLO.EXE`.
 Con todos los casos, `test-s6b.sh` compara las salidas de las sondas con sus
-referencias mediante `scripts/s0-compare.py`; DLLENT corre dos veces y EXEPACK
-seis, así que cada comparación elige su corrida con `--ocurrencia`.
+referencias mediante `scripts/s0-compare.py`; DLLENT corre dos veces, EXEPACK
+seis y TIEMPO dos (`TIEMPO.EXE` y `TIEMPOS.EXE`), así que cada comparación
+elige su corrida con `--ocurrencia`.

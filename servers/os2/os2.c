@@ -26,6 +26,16 @@
  * With OS2_ESTADISTICAS (S6b test image only), after every end also
  *   os2: estadisticas vmctl=<free>,<used>,<spaces> objetos=<used>,<procs>
  *        consola=<refs> tareas=<free>,<tasks> piso=<x>
+ * With OS2_MEDIDAS (s9p image only; latency of the load in the loop, D-201,
+ * Spec ST, R6), with lib/clock:
+ *   os2: medida exec <NAME> us=<n>       (duration of os2_exec)
+ *   os2: medida query_sysinfo pid=<n> recepcion_ns=<t> espera_max_us=<n>
+ *        atencion_us=<n>
+ * espera_max_us = reception − end of the os2_exec of that process: an upper
+ * bound of how long the request was blocked by the later loads (it includes
+ * the start of the process); atencion_us = end of the handler − reception
+ * (the reply follows the handler). The monitor logs the instant of the send
+ * (monitor.c): the exact wait in the queue is reception − send.
  *
  * Startup protocol (D-150): the startup block is untrusted memory; the server
  * never reads it and validates start_fail and start_done with its own copy
@@ -105,6 +115,18 @@ static uint32_t pid_de(const struct os2exec_proc *p)
 {
     return os_procid_index(p->proc);
 }
+
+#ifdef OS2_MEDIDAS
+static uint64_t fin_exec[GEN_MAX_TASKS];   /* instant each process finished loading, by pid */
+
+static uint64_t ahora(void)
+{
+    os_instant_t t = os_instant(0);
+
+    clock_now(&t);
+    return os_instant_v(t);
+}
+#endif
 
 /* --- Termination (D-133, D-155) ------------------------------------------------------- */
 
@@ -441,7 +463,7 @@ static uint32_t sysinfo(uint32_t i, struct os2exec_proc *p, uint64_t libres, uin
     }
 }
 
-uint32_t os2sys_query_sysinfo(const struct gen_caller *caller, uint32_t first, uint32_t last, uint8_t *buf,
+static uint32_t query_sysinfo(const struct gen_caller *caller, uint32_t first, uint32_t last, uint8_t *buf,
                               uint32_t buf_cap, uint32_t *buf_len)
 {
     struct os2exec_proc *p = proceso(caller);
@@ -459,6 +481,38 @@ uint32_t os2sys_query_sysinfo(const struct gen_caller *caller, uint32_t first, u
         poner32(buf + 4 * (i - first), sysinfo(i, p, libres, usados));
     *buf_len = (last - first + 1) * 4;
     return 0;
+}
+
+#ifdef OS2_MEDIDAS
+static void medida_query(const struct gen_caller *caller, uint64_t recepcion, uint64_t fin_atencion)
+{
+    uint64_t fin = caller->pid < GEN_MAX_TASKS ? fin_exec[caller->pid] : 0;
+
+    os2sel4_puts("os2: medida query_sysinfo pid=");
+    os2sel4_put_dec(caller->pid);
+    os2sel4_puts(" recepcion_ns=");
+    os2sel4_put_dec(recepcion);
+    os2sel4_puts(" espera_max_us=");
+    os2sel4_put_dec(fin != 0 && recepcion > fin ? (recepcion - fin) / 1000 : 0);
+    os2sel4_puts(" atencion_us=");
+    os2sel4_put_dec((fin_atencion - recepcion) / 1000);
+    os2sel4_puts("\n");
+}
+#endif
+
+uint32_t os2sys_query_sysinfo(const struct gen_caller *caller, uint32_t first, uint32_t last, uint8_t *buf,
+                              uint32_t buf_cap, uint32_t *buf_len)
+{
+#ifdef OS2_MEDIDAS
+    uint64_t recepcion = ahora();
+    uint32_t r = query_sysinfo(caller, first, last, buf, buf_cap, buf_len);
+
+    /* Both instants are taken before writing on COM2, which is slow. */
+    medida_query(caller, recepcion, ahora());
+    return r;
+#else
+    return query_sysinfo(caller, first, last, buf, buf_cap, buf_len);
+#endif
 }
 
 #ifdef GEN_CHECK_STATUS
@@ -510,6 +564,17 @@ void srv_notify(uint64_t bits)
         fallos_notificados();
 }
 
+#ifdef OS2_MEDIDAS
+static void medida_exec(const char *ruta, uint64_t desde)
+{
+    os2sel4_puts("os2: medida exec ");
+    os2sel4_puts(ruta);
+    os2sel4_puts(" us=");
+    os2sel4_put_dec((ahora() - desde) / 1000);
+    os2sel4_puts("\n");
+}
+#endif
+
 /* os2_exec(ruta, args, entorno) of D-147: without arguments in the milestone 4. Returns 1 if it launched it. */
 static int os2_exec(const char *ruta)
 {
@@ -519,9 +584,18 @@ static int os2_exec(const char *ruta)
     size_t len = 0;
     enum os_status st;
 
+#ifdef OS2_MEDIDAS
+    uint64_t desde = ahora();
+#endif
+
     while (ruta[len] != 0)
         len++;
     st = os2exec_crear(&x, &config, ruta, len, &p, &e);
+#ifdef OS2_MEDIDAS
+    if (st == OS_OK && pid_de(p) < GEN_MAX_TASKS)
+        fin_exec[pid_de(p)] = ahora();
+    medida_exec(ruta, desde);
+#endif
     if (st != OS_OK) {
         os2sel4_puts("os2: carga ");
         os2sel4_puts(ruta);

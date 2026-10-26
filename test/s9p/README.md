@@ -20,3 +20,10 @@ Solo B (el monitor necesita VT-x): `scripts/build.sh B s9p` y
   16 vivos, fines con su `proc: fin` (`scripts/s6b_comprobar.py`), «os2:
   arranque terminado», contadores en cero al final y 15 «Hola desde OS/2
   sobre seL4».
+- Desde ST (R6), el servidor OS/2 y el monitor se compilan con `OS2_MEDIDAS`:
+  duración de cada `os2_exec`, espera máxima y atención de cada
+  `query_sysinfo` en el servidor e instante del envío en el monitor, con
+  `lib/clock`. Al terminar, `test-s9p.sh` imprime con `scripts/latencia.py` el
+  mínimo, la mediana y el máximo de cada medida, sin umbral; la espera en la
+  cola es recepción − envío. `compare-baseline.py` quita esas líneas (máscara
+  de ST).

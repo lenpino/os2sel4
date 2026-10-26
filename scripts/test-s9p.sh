@@ -12,7 +12,9 @@
 # QUOTA_EXCEEDED and 16 processes alive; every end with its proc: fin; no
 # leaks) and the lines of SYSINFQ.EXE in COM1 match the reference
 # SYSINFO-Q31 with the documented deviations of os2sel4 (QSV 29 = 16, rules
-# «desvio» of test/s0/sysinfo/reglas.txt).
+# «desvio» of test/s0/sysinfo/reglas.txt). Since Spec ST (R6) it also prints
+# the summary of the latency of the load in the loop (D-201,
+# scripts/latencia.py), with no threshold: it does not change the result.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -81,5 +83,7 @@ tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
 if [ "$rc" -eq 0 ]; then
     echo "== SYSINFQ.EXE frente a SYSINFO-Q31 (ArcaOS, con los desvíos documentados)"
     python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/SYSINFO-Q31.txt" "$COM1_LOG" || rc=1
+    echo "== Latencia de la carga en el bucle (D-201; informativa, sin umbral)"
+    python3 "$ROOT/scripts/latencia.py" "$LOG" || true
 fi
 exit $rc

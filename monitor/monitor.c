@@ -20,6 +20,7 @@
 #include <sel4/sel4.h>
 #include <sel4/arch/vmenter.h>
 
+#include "clock.h"
 #include "gdt.h"
 #include "gen_cspace.h"
 #include "gen_dispatch.h"
@@ -143,18 +144,59 @@ static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacio
     informar(h, KIND_OTRA, razon, (uint32_t)calificacion, 0, 0);
 }
 
+#ifdef OS2_MEDIDAS
+/*
+ * Latency of the load in the loop (D-201, Spec ST, R6; s9p image only): the
+ * instant of the send of DosQuerySysInfo (DOSCALLS.348), taken with lib/clock
+ * right before the dispatch and logged after it returns, so that writing on
+ * COM2 does not delay the request:
+ *   monitor: medida query_sysinfo pid=<n> envio_ns=<t>
+ * With «os2: medida query_sysinfo … recepcion_ns=<t>» of the OS/2 server, the
+ * wait in the queue is reception − send.
+ */
+#define EAX_QUERY_SYSINFO ((1u << 16) | 348u)
+
+/* Instant of the send, or 0 if eax is not DosQuerySysInfo. */
+static uint64_t medida_envio(uint32_t eax)
+{
+    os_instant_t t = os_instant(0);
+
+    return eax == EAX_QUERY_SYSINFO && clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
+}
+
+static void medida_registrar(const struct hilo *h, uint64_t envio_ns)
+{
+    if (envio_ns == 0)
+        return;
+    os2sel4_puts("monitor: medida query_sysinfo pid=");
+    os2sel4_put_dec(h->yo.pid);
+    os2sel4_puts(" envio_ns=");
+    os2sel4_put_dec(envio_ns);
+    os2sel4_puts("\n");
+}
+#endif
+
 /* --- Exit loop (D-89) ------------------------------------------------------------------ */
 
 static void vmcall(struct hilo *h)
 {
     uint32_t eax = (uint32_t)h->regs.eax;
+#ifdef OS2_MEDIDAS
+    uint64_t envio;
+#endif
 
     if (!gen_dispatch_known(eax)) {
         hex("monitor: VMCALL desconocido eax=", eax);
         hex(" eip=", h->eip);
         os2sel4_puts("\n");
     }
+#ifdef OS2_MEDIDAS
+    envio = medida_envio(eax);
+#endif
     h->regs.eax = gen_dispatch(&h->yo, eax, (uint32_t)h->regs.edx);
+#ifdef OS2_MEDIDAS
+    medida_registrar(h, envio);
+#endif
     escribir_registros(h);
     h->eip += LARGO_VMCALL;
 }

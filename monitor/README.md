@@ -17,7 +17,7 @@ B).
 | `gdt.c` | Las 1024 entradas de la GDT de D-88. C autónomo, probado en el host (`test/monitor/`). |
 | `vmcs.c` | Campos y valores iniciales del VMCS de D-87, con la codificación del SDM de Intel. C autónomo, probado en el host. |
 | `salidas.c` | Clasificación de las salidas (D-89) y filtro de `CPUID` (D-91). C autónomo, probado en el host. |
-| `monitor.c` | Arranque del hilo, bucle de salidas y ganchos del despacho generado. |
+| `monitor.c` | Arranque del hilo, bucle de salidas y ganchos del despacho generado; desde ST, `gen_monitor_yield` (`DosSleep(0)`, `seL4_Yield` sin IPC, D-191) y, con `OS2_MEDIDAS` (imagen `s9p`), el instante del envío de `DosQuerySysInfo` con `lib/clock` («monitor: medida query_sysinfo pid=<n> envio_ns=<t>», registrado después de la llamada). |
 | `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94). |
 | `lib/objclient/` | Caché de rutas índice → (dueño, handle) que usa la llamada enrutada generada (D-123). El hilo 1 la inicializa en `main` con `objects.query`. |
 

@@ -1,9 +1,7 @@
 # Spec ST: servicio de tiempo del núcleo
 
-- Estado: aprobada para implementar (20 de octubre de 2026), después de S9.
-  Usa la respuesta diferida (D-200), el protocolo `proclife` (D-198) y la
-  autorización por llamador (`callers`, precisión de D-201) de S9.
-  Precisada el 20 de octubre de 2026 tras cerrar S9 («Precisiones tras S9»).
+- Estado: implementada (25 de octubre de 2026). Aprobada el 20 de octubre de
+  2026, después de S9; precisada ese día tras cerrar S9 («Precisiones tras S9»).
 - Depende de: SP, S9 (respuesta diferida en `srvloop`, protocolo
   `proclife`). Desbloquea: S10 (`DosSleep` en programas multihilo) y los
   temporizadores de la API.
@@ -297,7 +295,76 @@ durante la implementación.
    `SYSINFQ` en `s9p` es `Q31`. En COM2, la máscara «ST medida …» queda
    compensada por `test-st.sh`, que exige las tolerancias de la spec en las
    seis medidas. Pruebas en `test/host/test_compare_baseline.py`.
+8. **Latencia de la carga en el bucle (usuario, R6; D-201).** Con
+   `OS2_MEDIDAS`, solo en la imagen `s9p`, el servidor OS/2 registra
+   «os2: medida exec <NOMBRE> us=<n>» (duración de cada `os2_exec`) y
+   «os2: medida query_sysinfo pid=<n> recepcion_ns=<t> espera_max_us=<n>
+   atencion_us=<n>»: `espera_max_us` = recepción − fin del `os2_exec` de ese
+   proceso, una cota superior del bloqueo que incluye el arranque del
+   proceso; `atencion_us` = fin del manejador − recepción. El monitor
+   registra el instante del envío de `DosQuerySysInfo` («monitor: medida
+   query_sysinfo pid=<n> envio_ns=<t>», tomado antes del despacho y escrito
+   después, para no demorar la petición), así que la espera exacta en la cola
+   es recepción − envío. `scripts/latencia.py` (pruebas en
+   `test/host/test_latencia.py`) imprime al final de `test-s9p.sh` el mínimo,
+   la mediana y el máximo de cada medida, sin umbral. `compare-baseline.py`
+   quita las líneas «os2: medida» y «monitor: medida» (máscara de ST).
 
 ## Resultado
 
-(Se completa al cerrar ST.)
+Cerrada el 25 de octubre de 2026 (commits de R0, b050e1c, a R6; la
+recolección de `TIEMPO` en 7ec37c3).
+
+1. Pruebas del host en verde: `stubgen` (215 pruebas de Python, con
+   `test_st.py`), `lib/clock` (53 comprobaciones), la cola de plazos de
+   `time` (62), el banco de respuestas diferidas con `gen_defer_drop` (26),
+   `DosSleep` en el despacho real, `minimo`, `desvio` con alternativas,
+   `time_comprobar.py`, `compare-baseline.py` y `latencia.py` (82 pruebas de
+   Python en `test/host`). Imagen ST en verde en A, A `--tcg` y B: seis casos
+   en tres vueltas. En tres corridas, `wait_for(10 ms)` despertó a los
+   10,13–11,24 ms en A y a los 10,08–10,11 ms en B, y `wait_until(ahora +
+   50 ms)`, 0,39–1,32 ms después del plazo en A y 71–86 µs en B (tolerancia de
+   la prueba: menos de 20 ms).
+2. `test-s6b.sh B` en verde con los casos 18 (`TIEMPO.EXE`, igual a su
+   referencia de ArcaOS con `minimo` y `desvio`: diferencias de 0, 1, 10 y
+   100 ms frente a 0, 29, 31 y 129 en ArcaOS; mediana del paso 1 ms frente a
+   31; `QSV_TIMER_INTERVAL` 310 en los dos) y 19 (`TIEMPOS.EXE`: 0 y 50 ms).
+3. COM2 informa la calibración en cada imagen
+   (en la corrida final, de 3 311 865 431 a 3 312 363 592 Hz en las 15
+   imágenes, frente a 3309–3313 MHz del *bootinfo*), la IRQ por el pin 2 del IOAPIC en A y en B, y como único aviso
+   el de TSC no invariante en A (QEMU con hvf y con TCG), previsto en
+   «Riesgos»; `time_comprobar.py` lo exige solo con `invariante=0` y lo
+   prohíbe en B.
+4. `scripts/ci.sh --run` en el iMac: `ci: OK` en 6 min 45 s (test-host 36 s,
+   build-A 93 s, build-B 134 s, run-A 21 s, run-B 121 s).
+
+Regresión: contra `out/baseline-ST` (a5c4b89), COM1 igual en las 13 pruebas
+hasta R4 y COM2 igual con las máscaras de ST. R5 cambia COM1 en tres clases
+deterministas, registradas en
+`out/baseline-ST-R5/comparacion-con-baseline-ST.txt` (código de la
+`DOSCALLS.DLL` de prueba corrido, `q14` distinto de 0 y los casos 18 y 19 de
+`s6b`); contra `out/baseline-ST-R5` (7ec37c3), la corrida final da 0
+diferencias en los 30 archivos (decisión 7).
+
+Latencia de la carga en el bucle (D-201, imagen `s9p` en B; decisión 8; sin
+umbral). Corrida final (49 `query_sysinfo` de `SYSINFQ` y 15 `HELLO`, 17
+`os2_exec`):
+
+| Medida | Mínimo | Mediana | Máximo |
+| --- | --- | --- | --- |
+| `os2_exec` | 62 µs (la 17.ª, rechazada con `QUOTA_EXCEEDED`) | 1,94 ms | 1,97 ms |
+| Espera en la cola (recepción − envío) | 11 µs | 13 µs | 25 µs |
+| Espera máxima (recepción − fin de su `os2_exec`) | 4,0 ms | 178 ms | 242 ms |
+| Atención del manejador | 4 µs | 9 µs | 18 µs |
+
+En modo paralelo todas las cargas terminan antes de que el servidor atienda
+su bucle, así que la espera en la cola es pequeña; la espera máxima la
+dominan las cargas siguientes y la ejecución de los demás procesos. Una
+corrida anterior dio `os2_exec` hasta 5,96 ms y espera máxima hasta 365 ms.
+Las duraciones de `os2_exec` aparecen en múltiplos de unos 2 ms (1,93–1,97;
+3,96; 5,96 ms); la causa no se verificó. Si estos valores justifican revisar
+D-201 queda para el usuario («Precisiones tras S9»).
+
+Pendientes para otras specs: TSC no invariante en A (se acepta con aviso);
+PIT en C (si el chipset lo desactiva, HPET, decisión nueva); `gen_defer_drop`
+lo usa S10 (D-209) para las fichas de un proceso terminado.

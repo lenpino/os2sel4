@@ -11,3 +11,8 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
   ordinal privado fuera del rango y uno de otra clase dentro de él.
 - `errors.toml`: APIRET con su fuente y la traducción por omisión de los
   estados neutros (D-128).
+- Desde ST (D-191): `scale` en un parámetro u32 lo multiplica hacia `u64` o
+  `duration` (un u32 solo llega a `duration` con `scale`; el producto siempre
+  cabe en 64 bits), y el destino reservado `monitor.yield` en `special` es una
+  acción local del monitor, sin IPC, que devuelve 0. `DosSleep` (229) los usa:
+  `msec × 10^6` hacia `time.wait_for` y `DosSleep(0)` → `monitor.yield`.
