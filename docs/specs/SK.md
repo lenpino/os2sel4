@@ -1,8 +1,8 @@
 # Spec SK: nomenclatura `kal42`
 
 - Estado: aprobada para implementar (21 de octubre de 2026), después de
-  cerrar ST y antes de S10.
-- Depende de: ST cerrada. Desbloquea: S10 (nace con los nombres nuevos).
+  cerrar ST y su enmienda E1, y antes de S10.
+- Depende de: ST cerrada con su enmienda E1 (D-215). Desbloquea: S10 (nace con los nombres nuevos).
 - Decisiones aplicables: D-98, D-143, D-181 a D-185, D-214.
 
 SK renombra los identificadores de la capa entre el kernel y las

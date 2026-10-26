@@ -1,7 +1,7 @@
 # Prompt de arranque para Claude Code: Spec SK
 
 Copie este texto en Claude Code, abierto en la raíz de `~/os2sel4`.
-Requiere ST cerrada.
+Requiere ST cerrada con su enmienda E1.
 
 ---
 

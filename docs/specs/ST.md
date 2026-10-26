@@ -368,3 +368,56 @@ D-201 queda para el usuario («Precisiones tras S9»).
 Pendientes para otras specs: TSC no invariante en A (se acepta con aviso);
 PIT en C (si el chipset lo desactiva, HPET, decisión nueva); `gen_defer_drop`
 lo usa S10 (D-209) para las fichas de un proceso terminado.
+
+## Enmienda E1: granularidad histórica (D-215)
+
+- Estado: aprobada para implementar (26 de octubre de 2026). Va después del
+  cierre de ST y antes de SK.
+- Decisiones: D-190, D-191 (modificada), D-215.
+
+### Cambios
+
+1. **Una sola fuente del intervalo.** `os2_timer_interval` = 310 (décimas de
+   ms) en `[limits]` de `servers.toml`, generado por `stubgen`; de ahí salen
+   `QSV_TIMER_INTERVAL` (índice 22) y el período T de la cuadrícula
+   (T = `os2_timer_interval` × 10^5 ns). Si la corrida larga fija
+   T = 31,25 ms, la fuente pasa a ser el período en ns y
+   `QSV_TIMER_INTERVAL` sigue en 310 (se pregunta antes de cambiarla).
+2. **Cuadrícula** en una biblioteca de la personalidad (no de `kal42`):
+   `tick_floor(now)` y `tick_deadline(now, ms)` = primer múltiplo de T en o
+   después de `now + ms × 10^6`, con prueba del host (bordes: `now` sobre un
+   tic, desborde de 32 bits de `ms`, módulo 2^32 de `QSV_MS_COUNT`).
+3. **`DosSleep(n > 0)`:** el monitor calcula el plazo con `lib/clock` y la
+   cuadrícula y llama a `time.wait_until`. La traducción debe seguir siendo
+   declarativa en `api/doscalls.toml` (D-32): si el mapa no puede
+   expresarla, detente y propón la ampliación de `stubgen`.
+   `DosSleep(0)` sigue en `monitor.yield`.
+4. **`QSV_MS_COUNT`:** `(tick_floor(clock_now()) / 10^6) mod 2^32`.
+5. **Sonda `TIEMPO` ampliada** (enmienda de S0, grupo F): 320 pasos de
+   `QSV_MS_COUNT` separados por `DosSleep(1)` con su suma y su media (además
+   de la mediana y de los 20 primeros pasos); `DosSleep(n)` con n de 1 a
+   40, con `dif` de cada uno. Reglas: la mediana se compara directamente con
+   la referencia (se quita `desvio paso.mediana 1|2`); `minimo sleep*.dif`
+   se conserva; `s6b_comprobar` exige `dif ∈ [n, n + T]` en os2sel4 y que la
+   mediana de los pasos coincida con `QSV_TIMER_INTERVAL` / 10 ± 1 ms.
+6. **Imagen `st`:** sin cambios; sigue verificando la resolución fina de
+   `time` (D-215, punto 1).
+
+### Requisitos
+
+0. **E1-R0. Sonda ampliada** en `test/s0/tiempo/` y `S0.CMD F`. Avisa
+   cuando esté en la carpeta compartida para correrla en ArcaOS. El período
+   medio se revisa en la conversación y fija T antes de E1-R1.
+1. **E1-R1. Fuente única del intervalo y cuadrícula** con sus pruebas del
+   host.
+2. **E1-R2. `DosSleep` y `QSV_MS_COUNT`** en el mapa, el monitor y el
+   servidor OS/2.
+3. **E1-R3. Cierre:** `ci.sh --run`; línea base encadenada
+   `out/baseline-ST-E1` con su `comparacion-con-baseline-ST-R5.txt` (cambian
+   en COM1 la sonda `TIEMPO` y `TIEMPOS`, y `q14` sigue variable); README,
+   «Resultado de E1».
+
+### Resultado de E1
+
+(Se completa al cerrar E1.)
+
