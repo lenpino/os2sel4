@@ -99,7 +99,111 @@ tienen prefijo.
 
 ## Inventario
 
-(Lo completa R0.)
+Tomado en R0 sobre `025f281` con `git ls-files` (sin `docs/`, `out/` ni
+`kernel/`) y la salida de `stubgen` en `out/gen/`. «Componente» es donde se
+define; «Usos» resume dónde aparece. Clases según las respuestas a P1 a P4
+de R0 (27 de octubre de 2026).
+
+### Identificadores escritos a mano de la capa `kal42` (R2)
+
+Todos se definen en `lib/boot/os2sel4_boot.h`, salvo los indicados.
+
+| Antes | Componente | Clase | Después | Usos |
+| --- | --- | --- | --- | --- |
+| `struct os2sel4_boot`, `os2sel4_boot()` | `lib/boot` | capa `kal42` | `struct kal42_boot`, `kal42_boot()` | capa, `monitor`, `servers/os2`, `lib/os2exec`, `lib/guestmem`, pruebas |
+| `os2sel4_tid()` | `lib/boot` | capa `kal42` | `kal42_tid()` | `lib/transport-sel4`, `monitor`, pruebas |
+| `os2sel4_thread_main()` | `lib/boot` | capa `kal42` | `kal42_thread_main()` | `monitor`, `test/s3` |
+| `os2sel4_thread_entry` (símbolo; la root task lo busca por nombre en `tareas.c`) | `lib/boot/arch/x86_64/thread_entry.S` | capa `kal42` | `kal42_thread_entry` | `roottask`, `lib/CMakeLists.txt` (`--require-defined`), `test/host` (también el prefijo truncado `os2sel4_thread_entr` → `kal42_thread_entr`) |
+| `os2sel4_thread_start` | `lib/boot` (`boot.c`, `thread_entry.S`) | capa `kal42` | `kal42_thread_start` | `lib/boot` |
+| `os2sel4_puts`, `os2sel4_put_dec`, `os2sel4_put_hex`, `os2sel4_halt` | `lib/boot` (`rt.c`, `boot.c`) | capa `kal42` | `kal42_puts`, `kal42_put_dec`, `kal42_put_hex`, `kal42_halt` | todos los componentes C de tareas, incluida la personalidad |
+| `OS2SEL4_BOOT_VERSION`, `OS2SEL4_BOOT_PAGE` | `lib/boot` | capa `kal42` | `KAL42_BOOT_VERSION`, `KAL42_BOOT_PAGE` | `roottask`, `test/host`, `test/s9` |
+| `OS2SEL4_ELF_BASE`, `OS2SEL4_ELF_END` | `lib/boot` | capa `kal42` | `KAL42_ELF_BASE`, `KAL42_ELF_END` | `roottask` |
+| `OS2SEL4_STACK_BASE`, `OS2SEL4_STACK_STRIDE`, `OS2SEL4_STACK_SIZE`, `OS2SEL4_STACK()`, `OS2SEL4_STACK_TOP()` | `lib/boot` | capa `kal42` | `KAL42_STACK_BASE`, `KAL42_STACK_STRIDE`, `KAL42_STACK_SIZE`, `KAL42_STACK()`, `KAL42_STACK_TOP()` | `roottask` |
+| `OS2SEL4_IPC_BASE`, `OS2SEL4_IPC_BUFFER()` | `lib/boot` | capa `kal42` | `KAL42_IPC_BASE`, `KAL42_IPC_BUFFER()` | `lib/boot`, `roottask` |
+| `OS2SEL4_CLOCK_PAGE` | `lib/boot` | capa `kal42` | `KAL42_CLOCK_PAGE` | `lib/clock`, `roottask`, `servers/time`, `idl/core/time.toml` (comentario), README, pruebas |
+| `OS2SEL4_BOOTFS_BASE` | `lib/boot` | capa `kal42` (la escribe la root task) | `KAL42_BOOTFS_BASE` | `roottask` |
+| `OS2SEL4_GUEST_WINDOW` | `lib/boot` | capa `kal42` (la usan root task y memoria; también `lib/guestmem`) | `KAL42_GUEST_WINDOW` | `roottask`, `servers/memory`, `lib/guestmem`, `test/s5` |
+| `OS2SEL4_LOAD_WINDOW` | `lib/boot` | capa `kal42` (la mapea memoria; la usa `lib/os2exec`) | `KAL42_LOAD_WINDOW` | `servers/memory`, `lib/os2exec`, `test/s4`, `test/s5` |
+| `OS2SEL4_PAGE_MAP`, `OS2SEL4_PAGE_MAP_SIZE`, `OS2SEL4_PAGE_COMMITTED`, `OS2SEL4_PAGE_WRITABLE`, `OS2SEL4_PAGE_BITS()` | `lib/boot` | capa `kal42` (la escribe memoria; la lee `lib/guestmem`) | `KAL42_PAGE_MAP`, `KAL42_PAGE_MAP_SIZE`, `KAL42_PAGE_COMMITTED`, `KAL42_PAGE_WRITABLE`, `KAL42_PAGE_BITS()` | `servers/memory`, `lib/guestmem`, `test/guestmem`, `test/s5` |
+| `OS2SEL4_NOTIFY_FAULT`, `OS2SEL4_NOTIFY_PROC`, `OS2SEL4_NOTIFY_BOOT`, `OS2SEL4_NOTIFY_IRQ` | `lib/boot` | capa `kal42` | `KAL42_NOTIFY_FAULT`, `KAL42_NOTIFY_PROC`, `KAL42_NOTIFY_BOOT`, `KAL42_NOTIFY_IRQ` | `roottask`, `servers/proc`, `servers/time`, `servers/os2`, `tools/stubgen/gen_c.py` (comentario generado), pruebas |
+| `OS2SEL4_BADGE()`, `OS2SEL4_BADGE_KIND()`, `OS2SEL4_BADGE_PID()`, `OS2SEL4_BADGE_TID()` | `lib/boot` | capa `kal42` | `KAL42_BADGE()`, `KAL42_BADGE_KIND()`, `KAL42_BADGE_PID()`, `KAL42_BADGE_TID()` | `roottask`, `lib/srvloop`, `test/s4`, `test/s5` |
+| `OS2SEL4_UART_H` (guarda de inclusión) | `lib/uart/uart.h` | capa `kal42` | `KAL42_UART_H` | — |
+
+### Nombres de archivo (R2; respuesta a P2)
+
+Un archivo de la capa `kal42` cuyo nombre lleva `os2sel4_` se renombra a
+`kal42_`; los que nombran el proyecto o el build se conservan.
+
+| Archivo | Clase | Después | Usos |
+| --- | --- | --- | --- |
+| `lib/boot/os2sel4_boot.h` | capa `kal42` | `lib/boot/kal42_boot.h` (`git mv`) | `#include` en 46 archivos fuera de `docs/`: capa, personalidad, `monitor` y pruebas |
+| `scripts/fusion/os2sel4.vmx.in` | build (máquina virtual de B; nombra el proyecto) | sin cambio | `scripts/run-fusion.sh` |
+
+### Destinos de CMake (R3; respuesta a P3)
+
+| Antes | Definición | Clase | Después |
+| --- | --- | --- | --- |
+| `os2sel4_boot`, `os2sel4_transport`, `os2sel4_srvloop`, `os2sel4_sel4arch`, `os2sel4_uart`, `os2sel4_clock`, `os2sel4_objref`, `os2sel4_objclient` | `lib/CMakeLists.txt` | capa `kal42` (bibliotecas del alcance) | `kal42_boot`, `kal42_transport`, `kal42_srvloop`, `kal42_sel4arch`, `kal42_uart`, `kal42_clock`, `kal42_objref`, `kal42_objclient` |
+| `os2sel4_rt` (`lib/boot/rt.c`), `os2sel4_call` (`lib/transport-sel4/call.c`) | `lib/CMakeLists.txt` | capa `kal42` (enteramente de `lib/boot` y `lib/transport-sel4`) | `kal42_rt`, `kal42_call` |
+| `os2sel4_guestmem`, `os2sel4_os2mem`, `os2sel4_lx`, `os2sel4_os2exec`, `os2sel4_os2exec_sel4`, `os2sel4_os2tick` | `lib/CMakeLists.txt` | personalidad (`lib/os2tick`: «personalidad OS/2» en su README, D-215) | sin cambio |
+| `os2sel4_clients` (clientes generados de `idl/core/` y de `idl/os2/`) | `lib/CMakeLists.txt` | build (mezcla capa y fachada OS/2) | sin cambio |
+| `os2sel4_task()`, `os2sel4_cpio()`, `os2sel4_link_rt()`, `os2sel4_task_link()`, `os2sel4_arch_dir()`, `os2sel4_freestanding()`, destino `os2sel4_archive` | `CMakeLists.txt`, `lib/CMakeLists.txt` | build (infraestructura, como las variables; D-214, 4) | sin cambio |
+
+### Build (sin cambio; excepciones de la regla de R4)
+
+| Nombre | Dónde |
+| --- | --- |
+| `OS2SEL4_CONFIG`, `OS2SEL4_IMAGE`, `OS2SEL4_GEN`, `OS2SEL4_CONTAINER`, `OS2SEL4_READELF`, `OS2SEL4_KERNEL_DIR`, `OS2SEL4_GCC_INCLUDE`, `OS2SEL4_CRT_BEGIN`, `OS2SEL4_CRT_END`, `OS2SEL4_GEN_CLIENTS`, `OS2SEL4_CPIO_OBJECT` | `CMakeLists.txt`, `configs/`, `lib/CMakeLists.txt`, `CMakeLists.txt` de componentes y pruebas, `scripts/`, `build/Dockerfile` |
+| `OS2SEL4_BOOT_ARCH`, `OS2SEL4_SEL4ARCH_ARCH`, `OS2SEL4_UART_ARCH`, `OS2SEL4_CLOCK_ARCH`, `OS2SEL4_ROOTTASK_ARCH`, `OS2SEL4_MEMORY_ARCH`, `OS2SEL4_TIME_ARCH` | `CMakeLists.txt` de bibliotecas, componentes y pruebas |
+| `OS2SEL4_KERNEL_VERSION` | `roottask/CMakeLists.txt` |
+| Definiciones del compilador que vienen del build: `OS2SEL4_CONFIG` (`roottask/main.c`, `test/s*/s*test.c`, `test/st/sttest.c`), `OS2SEL4_KERNEL_VERSION` y `OS2SEL4_IMAGE_S3` (`roottask/main.c`) | `target_compile_definitions` en `lib/CMakeLists.txt` y `roottask/CMakeLists.txt` |
+| Funciones `os2sel4_task`, `os2sel4_cpio`, `os2sel4_link_rt`, `os2sel4_task_link`, `os2sel4_arch_dir`, `os2sel4_freestanding`; destinos `os2sel4_archive` y `os2sel4_clients` | ver «Destinos de CMake» |
+| `scripts/fusion/os2sel4.vmx.in` | ver «Nombres de archivo» |
+
+### Personalidad (sin cambio)
+
+| Identificador | Componente |
+| --- | --- |
+| `OS2SEL4_LX_H` (guarda de inclusión) | `lib/lx/lx.h` |
+| Destinos de CMake de la personalidad | ver «Destinos de CMake» |
+
+### Código generado de `idl/core/` (R1; respuestas a P1 y P4)
+
+Servicios de `idl/core/`: `console`, `io`, `objects`, `objref`, `proc`,
+`proclife`, `task`, `time`, `vm`, `vmctl`.
+
+| Pieza | Antes | Clase | Después |
+| --- | --- | --- | --- |
+| Implementación en el servidor de cada operación (la llama el demultiplexor) | `<s>_<op>` | capa `kal42` | `kal42_ipc_<s>_<op>` |
+| Cliente | `gen_<s>_<op>` | generador (D-214, 4) | sin cambio |
+| Respuesta diferida | `gen_<s>_<op>_defer`, `gen_<s>_<op>_reply` | generador | sin cambio |
+| Demultiplexor | `gen_<s>_demux` | generador | sin cambio |
+| Tipos `os_<t>_t` y `enum os_status` (`include/os_tipos.h`), comunes a `core/` y `os2/` | `os_*` | generador (vocabulario de la IDL), sin cambio (D-214, 4) | sin cambio; la regla de R4 no los revisa |
+| Tipos o estructuras propios de un servicio sin `gen_`/`GEN_` | no hay hoy | capa `kal42` | `kal42_ipc_<s>_<nombre>` cuando existan |
+
+Implementaciones que cambian de nombre, por implementador (46 definiciones; 44 nombres, porque `proclife_exit` lo implementan tres servidores):
+
+| Implementador | Operaciones (`<s>_<op>` → `kal42_ipc_<s>_<op>`) |
+| --- | --- |
+| `roottask/servicio.c` | `task_ready`, `task_create`, `task_create_thread`, `task_start_thread`, `task_quiesce`, `task_destroy`, `task_fault_info`, `task_stats` |
+| `servers/console/console.c` | `console_write`, `console_query`, `console_stats`; `io_write`, `io_flush`, `io_seek`, `io_query`; `objref_add`, `objref_drop`, `objref_drop_all` |
+| `servers/memory/memory.c` | `vm_reserve`, `vm_commit`, `vm_release`; `vmctl_space_create`, `vmctl_reserve`, `vmctl_commit`, `vmctl_release`, `vmctl_load_map`, `vmctl_load_unmap`, `vmctl_stats`; `proclife_exit` |
+| `servers/objects/objects.c` | `objects_install`, `objects_query`, `objects_close`, `objects_stats`; `proclife_exit` |
+| `servers/proc/proc.c` | `proc_create`, `proc_terminate`, `proc_exit`, `proc_wait`, `proc_query`, `proc_cancel` |
+| `servers/time/time.c` | `time_now`, `time_wait_until`, `time_wait_for`, `time_cancel`, `time_info`; `proclife_exit` |
+| Pruebas: `test/host/test_demux.c`, `test/host/test_task_callers.c`, `test/s3/s3echo_mem.c` (`proclife_exit`) | las operaciones de `idl/core/` que implementan |
+
+Servicios `core/` de IDL de prueba (**P5**, pendiente): `test/s3/idl/core/`
+(`echo_con`, `echo_mem`: `echo_con_ping`, `echo_mem_ping`, `echo_mem_pool`,
+`echo_mem_seen`, `echo_mem_task_caps`) y `test/host/ejemplo/idl/core/`
+(`turno`, `almacen` y copias de servicios reales). `stubgen` los lee como
+cualquier `core/` (D-130).
+
+### Pruebas
+
+`test/` no es un componente de la capa ni de la personalidad: sus usos se
+renombran con el identificador que usan (`kal42_*` para lo de la capa). Las
+variables del build de sus `CMakeLists.txt` no cambian.
 
 ## Decisiones de implementación aceptadas
 
