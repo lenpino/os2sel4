@@ -21,7 +21,7 @@
 #define RAZON_VMFAIL 0xFFFFFFFFu        /* seL4: vmlaunch or vmresume failed */
 
 #define VECTOR_GP 13u
-#define VECTOR_PF 14u   /* invalid pointer of an API with on_bad_pointer = "exception" (D-172) */
+#define VECTOR_PF 14u   /* #PF of the guest paging (D-205) and invalid pointer of an API (D-172) */
 #define LARGO_VMCALL 3u
 
 /* kind of process.exception (D-90, S4 decision 1). */

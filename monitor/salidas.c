@@ -36,6 +36,9 @@ void salida_clasificar(const struct salida *s, struct salida_res *r)
         r->vector = s->info_int & 0xFFu;
         r->error = (s->info_int & INT_VALIDA) && (s->info_int & INT_CON_ERROR) ? s->error_int : 0;
         r->selector = r->vector == VECTOR_GP && r->error != 0;
+        /* #PF (D-205): the exit qualification is the linear address. */
+        if (r->vector == VECTOR_PF)
+            r->addr = (uint32_t)s->calificacion;
         break;
     case RAZON_VIOLACION_EPT:
         r->kind = KIND_EPT;

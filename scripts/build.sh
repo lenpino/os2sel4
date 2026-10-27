@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh A|B [s3|s5|s7|s8|s9|st|s10n] | B s4|s6b|s9p|s10
+# Usage: scripts/build.sh A|B [s3|s5|s7|s8|s9|st|s10n] | B s4|s6b|s9p|s10|s10p
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -31,6 +31,9 @@
 #   s10         the OS/2 server of production with the test guests of
 #               test/s10/ (Spec S10); B only; generated code in out/gen-s10/;
 #               images in out/B-s10/
+#   s10p        the monitor with the test personality s10ptest (Spec S10,
+#               R2: guest paging, D-204); B only; generated code in
+#               out/gen-s10p/; images in out/B-s10p/
 #   s10n        native image of Spec S10: the test personality s10ntest and
 #               its native processes (test/s10n/); generated code in
 #               out/gen-s10n/; images in out/<config>-s10n/
@@ -61,7 +64,9 @@ case "$IMAGE" in
     s10) SUFFIX="-s10"; GEN="$ROOT/out/gen-s10"
         [ "$CONFIG" = B ] || die "la imagen s10 solo existe en B (el monitor necesita VT-x)" ;;
     s10n) SUFFIX="-s10n"; GEN="$ROOT/out/gen-s10n" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n u omítala)" ;;
+    s10p) SUFFIX="-s10p"; GEN="$ROOT/out/gen-s10p"
+        [ "$CONFIG" = B ] || die "la imagen s10p solo existe en B (el monitor necesita VT-x)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -104,7 +109,7 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ]; then
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ]; then
     # The S10 images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"

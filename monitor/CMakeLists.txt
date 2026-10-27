@@ -1,6 +1,6 @@
 # VT-x monitor (Spec S4, R4). The ELF is called «monitor»: the personality
 # creates every OS/2 task with that CPIO image. It only exists with VT-x (B).
 
-os2sel4_task(monitor monitor.c gdt.c vmcs.c salidas.c ${OS2SEL4_GEN}/monitor/gen_dispatch.c)
+os2sel4_task(monitor monitor.c gdt.c vmcs.c salidas.c paginacion.c ${OS2SEL4_GEN}/monitor/gen_dispatch.c)
 target_include_directories(monitor PRIVATE ${OS2SEL4_GEN}/monitor)
 target_link_libraries(monitor os2sel4_guestmem kal42_objclient kal42_clock os2sel4_os2tick)

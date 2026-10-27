@@ -17,6 +17,7 @@ B).
 | `gdt.c` | Las 1024 entradas de la GDT de D-88. C autónomo, probado en el host (`test/monitor/`). |
 | `vmcs.c` | Campos y valores iniciales del VMCS de D-87, con la codificación del SDM de Intel. C autónomo, probado en el host. |
 | `salidas.c` | Clasificación de las salidas (D-89) y filtro de `CPUID` (D-91). C autónomo, probado en el host. |
+| `paginacion.c` | Directorio y tabla de la paginación del invitado por hilo (Spec S10, R2; D-205): páginas de 4 MB (`CR4.PSE`) con identidad hasta el límite de D-16, salvo la página de memoria local, que se traduce al frame del bloque por hilo; región de la GDT de supervisor y en solo lectura; el resto de la región de sistema, no presente. C autónomo, probado en el host. |
 | `monitor.c` | Arranque del hilo, bucle de salidas y ganchos del despacho generado; desde ST, `gen_monitor_yield` (`DosSleep(0)`, `seL4_Yield` sin IPC, D-191); desde la enmienda E1, `gen_monitor_tick_deadline` (vencimiento de `DosSleep(n > 0)` en la cuadrícula de tics con `tick_sleep_deadline` de `lib/os2tick` y `clock_now`; `false`, y error interno de D-92, si el reloj falla o el cálculo desborda; D-215) y, con `OS2_MEDIDAS` (imagen `s9p`), el instante del envío de `DosQuerySysInfo` con `lib/clock` («monitor: medida query_sysinfo pid=<n> envio_ns=<t>», registrado después de la llamada). |
 | `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94). |
 | `lib/objclient/` | Caché de rutas índice → (dueño, handle) que usa la llamada enrutada generada (D-123). El hilo 1 la inicializa en `main` con `objects.query`. |
@@ -26,12 +27,22 @@ B).
 1. El hilo 1 entra por el punto de entrada del ELF y los demás por
    `kal42_thread_entry` (D-93: la espera de `lib/boot` se registra si pasa
    de 1000 vueltas).
-2. `os2proc.thread_start` devuelve EIP, ESP y el bloque TIB (D-78, D-90).
+2. `os2proc.thread_start` devuelve EIP, ESP y el bloque TIB (D-78, D-90);
+   desde S10 (R2), también `pgdir` (bloque por hilo de D-205) y `tlm`
+   (página de memoria local).
 3. Escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; la
    región la reserva la personalidad con `vmctl` (D-131), en la EPT es de
    solo lectura (D-76) y los descriptores llevan el bit accessed (D-15).
-4. Escribe el VMCS con la cap de su vCPU en `GEN_SLOT_VCPU(tid)` (D-95) y
-   pone EAX a EDI y EBP en 0 con `WriteRegisters` (D-87).
+4. Con `pgdir` distinto de 0, escribe el directorio (`pgdir`) y la tabla
+   (`pgdir + 0x1000`) por la ventana host con `paginacion_llenar`, antes de
+   la primera entrada, y no los vuelve a cambiar (invariante de D-205).
+   `pgdir` = 0 (sin paginación) es un modo transitorio que existe solo hasta
+   S10, R3.
+5. Escribe el VMCS con la cap de su vCPU en `GEN_SLOT_VCPU(tid)` (D-95) y
+   pone EAX a EDI y EBP en 0 con `WriteRegisters` (D-87). Con paginación,
+   `CR3` = `pgdir`, `CR0.PG` = 1 y `CR4.PSE` = 1; relee `CR3` (D-204),
+   registra «monitor: paginación tid=… cr0=… cr3=… cr4=…» y, si `CR3`
+   releído no es `pgdir`, informa un error interno.
 
 ## Bucle de salidas (D-89)
 
@@ -39,7 +50,7 @@ B).
 | --- | --- |
 | `VMCALL` (18), largo 3 | `gen_dispatch({1, pid, tid}, EAX, EDX)`; si `gen_dispatch_known(EAX)` es falso registra `monitor: VMCALL desconocido eax=… eip=…`; EAX = resultado y EIP + 3 |
 | `CPUID` (10) | `CPUID` del host con EAX y ECX del invitado, sin los bits de hipervisor ni VMX (D-91); EIP + largo |
-| Excepción (0) | `#GP` con código distinto de 0: `monitor: selector … eip=…` (D-21); `exception(kind = 1)` |
+| Excepción (0) | `#GP` con código distinto de 0: `monitor: selector … eip=…` (D-21); `exception(kind = 1)`; en un `#PF` (desde S10, R2), `addr` = dirección lineal (la cualificación) |
 | Violación de EPT (48) | `exception(kind = 2)`, `addr` = dirección física, `error` = cualificación |
 | Triple falta (2) | `exception(kind = 3)` |
 | EPT errónea (49) y otras | `exception(kind = 4)` con la razón en `vector` (también una `VMCALL` de otro largo) |
@@ -75,3 +86,5 @@ páginas; no hay copia entre tareas.
   `test/s4/`. Los casos 1 a 17 (S4 y S8), tres veces, en unos 6 s en Fusion;
   el 17 provoca un error interno y comprueba que el hilo no vuelve al
   invitado.
+- Imagen S10P (`scripts/build.sh B s10p`, `scripts/test-s10p.sh B`): CR3 y
+  paginación por hilo (S10, R2); ver `test/s10p/`.

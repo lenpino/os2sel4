@@ -99,8 +99,12 @@ static int es_actual(const struct gen_caller *c)
 /* --- os2proc service (D-90; formerly process) ------------------------------------- */
 
 /* os2proc declares no APIRET (decision 19): an unknown caller is a test bug. */
-uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib)
+uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,
+                              uint32_t *pgdir, uint32_t *tlm)
 {
+    /* The regression of the monitor runs without guest paging (Spec S10, R2). */
+    *pgdir = 0;
+    *tlm = 0;
     /* Case 17: thread 2 is the sentinel; the error keeps it out of the guest. */
     if (esperando_centinela && es_actual(caller) && caller->tid == 2) {
         centinela_visto = 1;

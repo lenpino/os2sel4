@@ -13,8 +13,15 @@
  * with os2proc.exception, kind = 5, and the thread does not resume (D-92,
  * D-128).
  *
- * Modules: gdt.c (D-88), vmcs.c (D-87), salidas.c (D-89, D-91) and
- * lib/guestmem (D-86, D-94). The COM2 log lines start with «monitor: ».
+ * Modules: gdt.c (D-88), vmcs.c (D-87), salidas.c (D-89, D-91),
+ * paginacion.c (Spec S10, R2; D-205) and lib/guestmem (D-86, D-94). The COM2
+ * log lines start with «monitor: ».
+ *
+ * Spec S10, R2 (D-204, D-205): with pgdir != 0 in os2proc.thread_start, the
+ * monitor writes the directory and the table of the thread through the host
+ * window, enters with CR0.PG = 1, CR4.PSE = 1 and CR3 = pgdir, reads CR3 back
+ * and logs «monitor: paginación tid=<t> cr0=<x> cr3=<x> cr4=<x>». pgdir = 0
+ * (no paging) is a transitional mode until R3 only.
  */
 
 #include <sel4/sel4.h>
@@ -28,6 +35,7 @@
 #include "gen_objects_client.h"
 #include "gen_os2proc_client.h"
 #include "objclient.h"
+#include "paginacion.h"
 #include "kal42_boot.h"
 #include "os2tick.h"
 #include "salidas.h"
@@ -98,14 +106,53 @@ static void escribir_registros(struct hilo *h)
 
 /* --- Start (Spec S4, "Arranque de un hilo") --------------------------------------- */
 
-static void preparar(struct hilo *h, uint32_t esp, uint32_t tib)
+/*
+ * Guest paging of the thread (D-205): directory and table through the host
+ * window, before the first entry and never again. pgdir = 0: transitional
+ * mode without paging, until Spec S10, R3.
+ */
+static void paginar(struct hilo *h, uint32_t pgdir, uint32_t tlm)
+{
+    uint8_t *bloque = (uint8_t *)(kal42_boot()->guest_window + pgdir);
+
+    if (pgdir == 0)
+        return;
+    if (paginacion_llenar((uint32_t *)bloque, (uint32_t *)(bloque + PAG_BLOQUE_TABLA), pgdir, tlm,
+                          GEN_GUEST_LIMIT_DEFAULT) != 0) {
+        hex("monitor: bloque por hilo inválido pgdir=", pgdir);
+        hex(" tlm=", tlm);
+        kal42_puts("\n");
+        informar(h, KIND_INTERNO, 0, pgdir, tlm, 0);
+    }
+}
+
+/* Reads CR3 back (D-204) and logs the paging registers of the thread. */
+static void comprobar_paginacion(struct hilo *h, uint32_t pgdir)
+{
+    uint32_t cr3;
+
+    if (pgdir == 0)
+        return;
+    cr3 = leer_vmcs(h, VMCS_CR3);
+    kal42_puts("monitor: paginación tid=");
+    kal42_put_dec(h->tid);
+    hex(" cr0=", leer_vmcs(h, VMCS_CR0));
+    hex(" cr3=", cr3);
+    hex(" cr4=", leer_vmcs(h, VMCS_CR4));
+    kal42_puts("\n");
+    if (cr3 != pgdir)
+        interno(h, "CR3 releído", 0, VMCS_CR3);
+}
+
+static void preparar(struct hilo *h, uint32_t esp, uint32_t tib, uint32_t pgdir, uint32_t tlm)
 {
     uint64_t *gdt = (uint64_t *)(kal42_boot()->guest_window + gdt_base(h->tid));
     unsigned i;
 
     /* D-88 GDT through the host window; in the EPT it is read-only (D-76). */
     gdt_llenar(gdt, tib);
-    h->n_vmcs = vmcs_inicial(h->tid, h->eip, esp, tib, h->vmcs);
+    paginar(h, pgdir, tlm);
+    h->n_vmcs = vmcs_inicial(h->tid, h->eip, esp, tib, pgdir, h->vmcs);
     for (i = 0; i < h->n_vmcs; i++) {
         seL4_X86_VCPU_WriteVMCS_t r = seL4_X86_VCPU_WriteVMCS(h->vcpu, h->vmcs[i].campo, h->vmcs[i].valor);
 
@@ -116,6 +163,7 @@ static void preparar(struct hilo *h, uint32_t esp, uint32_t tib)
     h->regs = (seL4_VCPUContext){ 0 };
     escribir_registros(h);
     h->ppc = leer_vmcs(h, VMCS_PRIMARY_CONTROLS);
+    comprobar_paginacion(h, pgdir);
 }
 
 /*
@@ -280,19 +328,19 @@ static void hilo(uint32_t tid) __attribute__((noreturn));
 static void hilo(uint32_t tid)
 {
     struct hilo *h = &hilos[tid];
-    uint32_t esp = 0, tib = 0, st;
+    uint32_t esp = 0, tib = 0, pgdir = 0, tlm = 0, st;
 
     h->tid = tid;
     h->vcpu = GEN_SLOT_VCPU(tid);
     h->yo = (struct gen_caller){ GEN_KIND_OS2, kal42_boot()->pid, tid };
-    st = gen_os2proc_thread_start(&h->eip, &esp, &tib);
+    st = gen_os2proc_thread_start(&h->eip, &esp, &tib, &pgdir, &tlm);
     if (st != 0) {
         kal42_puts("monitor: os2proc.thread_start devolvió ");
         kal42_put_dec(st);
         kal42_puts("\n");
         esperar_siempre();
     }
-    preparar(h, esp, tib);
+    preparar(h, esp, tib, pgdir, tlm);
     bucle(h);
 }
 

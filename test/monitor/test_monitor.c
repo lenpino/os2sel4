@@ -1,12 +1,15 @@
 /*
  * Host tests of the monitor (Spec S4, R3 and R4): GDT descriptors (D-88) and
  * initial VMCS values (D-87), compared with values written by hand from the
- * Intel SDM, and classification of the exits (D-89).
+ * Intel SDM, and classification of the exits (D-89). Since Spec S10 (R2),
+ * also the paging registers of a thread with pgdir, the address of a #PF and
+ * the directory and table of D-205.
  */
 
 #include <string.h>
 
 #include "gdt.h"
+#include "paginacion.h"
 #include "salidas.h"
 #include "vmcs.h"
 #include "prueba.h"
@@ -74,7 +77,7 @@ static const struct vmcs_campo esperado[] = {
 static void vmcs_de_d87(void)
 {
     struct vmcs_campo c[VMCS_NCAMPOS];
-    unsigned n = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, c), i, k;
+    unsigned n = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0, c), i, k;
 
     CHECK_EQ(n, sizeof esperado / sizeof esperado[0]);
     CHECK(n <= VMCS_NCAMPOS);
@@ -89,6 +92,68 @@ static void vmcs_de_d87(void)
         }
         CHECK_EQ(visto, 1);
     }
+}
+
+/* With pgdir (Spec S10, R2; D-205): CR3 = pgdir, CR0 = PE | ET | PG, CR4 = PSE. */
+static void vmcs_con_paginacion(void)
+{
+    struct vmcs_campo c[VMCS_NCAMPOS], d[VMCS_NCAMPOS];
+    unsigned n = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0xF4008000u, c), m, k, cr3 = 0;
+
+    m = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0, d);
+    CHECK_EQ(n, m + 1);
+    CHECK(n <= VMCS_NCAMPOS);
+    for (k = 0; k < n; k++) {
+        if (c[k].campo == VMCS_CR3) {
+            cr3++;
+            CHECK_EQ(c[k].valor, 0xF4008000u);
+        } else if (c[k].campo == VMCS_CR0) {
+            CHECK_EQ(c[k].valor, 0x80000011u);
+        } else if (c[k].campo == VMCS_CR4) {
+            CHECK_EQ(c[k].valor, 0x10u);
+        }
+    }
+    CHECK_EQ(cr3, 1);
+    for (k = 0; k < m; k++)
+        CHECK(d[k].campo != VMCS_CR3);
+}
+
+/* --- Paging of D-205 ------------------------------------------------------------------- */
+
+static uint32_t dir[PAG_ENTRADAS], tabla[PAG_ENTRADAS];
+
+static void paginacion(void)
+{
+    uint32_t i;
+
+    CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x1BC00000u, 0x40000000u), 0);
+    /* Identity of 4 MB up to the limit (D-16): P RW US PS A D = 0xE7. */
+    CHECK_EQ(dir[0], 0x000000E7u);
+    CHECK_EQ(dir[0x6E], 0x1B8000E7u);
+    CHECK_EQ(dir[0xFF], 0x3FC000E7u);
+    /* Block of the thread-local page: to the table of the thread, P RW US A = 0x27. */
+    CHECK_EQ(dir[0x6F], 0xF4005027u);
+    /* GDT: P PS A D, supervisor and read-only = 0xE1. */
+    CHECK_EQ(dir[0x3C0], 0xF00000E1u);
+    /* Above the limit and the rest of the system region: not present. */
+    CHECK_EQ(dir[0x100], 0);
+    CHECK_EQ(dir[0x3C1], 0);
+    CHECK_EQ(dir[0x3FF], 0);
+    for (i = 0; i < PAG_ENTRADAS; i++) {
+        if (i < 0x100 && i != 0x6F)
+            CHECK_EQ(dir[i], i << 22 | 0xE7u);
+        else if (i != 0x6F && i != 0x3C0)
+            CHECK_EQ(dir[i], 0);
+    }
+    /* Table: identity P RW US A D = 0x67, except the thread-local page. */
+    CHECK_EQ(tabla[0], 0xF4006067u);
+    CHECK_EQ(tabla[1], 0x1BC01067u);
+    CHECK_EQ(tabla[1023], 0x1BFFF067u);
+    /* Invalid arguments. */
+    CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004010u, 0x1BC00000u, 0x40000000u), -1);
+    CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x1BC00100u, 0x40000000u), -1);
+    CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x40000000u, 0x40000000u), -1);
+    CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x1BC00000u, 0x40001000u), -1);
 }
 
 /* --- Exit classification (D-89) ------------------------------------------------------ */
@@ -142,6 +207,15 @@ static void salidas(void)
     CHECK_EQ(r.addr, 0x10000);
     CHECK_EQ(r.error, 0x182);
     CHECK_EQ(r.vector, 0);
+    /* #PF of the guest paging (D-205): vector 14, addr = the qualification. */
+    r = clasificar(0, 0xF0000000u, 0, 0, 0x80000B0Eu, 0x5);
+    CHECK_EQ(r.kind, 1);
+    CHECK_EQ(r.vector, 14);
+    CHECK_EQ(r.error, 5);
+    CHECK_EQ(r.addr, 0xF0000000u);
+    /* Another exception: addr stays 0. */
+    r = clasificar(0, 0x1234, 0, 0, 0x80000306u, 0);
+    CHECK_EQ(r.addr, 0);
     r = clasificar(2, 0, 0, 0, 0, 0);
     CHECK_EQ(r.kind, 3);
     CHECK_EQ(r.vector, 2);
@@ -170,6 +244,8 @@ int main(void)
     PRUEBA(descriptores);
     PRUEBA(gdt_del_hilo);
     PRUEBA(vmcs_de_d87);
+    PRUEBA(vmcs_con_paginacion);
+    PRUEBA(paginacion);
     PRUEBA(salidas);
     PRUEBA(cpuid_filtrado);
     return PRUEBA_FIN();

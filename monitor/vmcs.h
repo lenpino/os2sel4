@@ -38,6 +38,7 @@
 #define VMCS_ACTIVITY 0x4826u
 #define VMCS_EFER 0x2806u
 #define VMCS_CR0 0x6800u
+#define VMCS_CR3 0x6802u
 #define VMCS_CR4 0x6804u
 #define VMCS_ES_BASE 0x6806u        /* + 2 per segment */
 #define VMCS_GDTR_BASE 0x6816u
@@ -52,6 +53,8 @@ enum vmcs_segmento { SEG_ES, SEG_CS, SEG_SS, SEG_DS, SEG_FS, SEG_GS, SEG_LDTR, S
 #define VMCS_SECONDARY_UNRESTRICTED (1u << 7)
 #define VMCS_CR0_PE 0x1u
 #define VMCS_CR0_ET 0x10u
+#define VMCS_CR0_PG 0x80000000u
+#define VMCS_CR4_PSE 0x10u
 #define VMCS_ACCESO_INUTILIZABLE 0x10000u
 
 struct vmcs_campo {
@@ -62,7 +65,11 @@ struct vmcs_campo {
 #define VMCS_NCAMPOS 48
 
 /*
- * Fills c with the D-87 fields for thread tid, with EIP, ESP and the address
- * of the TIB block of process.thread_start. Returns how many.
+ * Fills c with the D-87 fields for thread tid, with EIP, ESP, the address of
+ * the TIB block and pgdir of os2proc.thread_start. Returns how many. With
+ * pgdir != 0 (Spec S10, R2; D-205): CR0 = PE | ET | PG, CR4 = PSE and CR3 =
+ * pgdir. pgdir = 0 (no paging, CR0 = PE | ET and CR4 = 0, without CR3) is a
+ * transitional mode until R3 only.
  */
-unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, struct vmcs_campo c[VMCS_NCAMPOS]);
+unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, uint32_t pgdir,
+                      struct vmcs_campo c[VMCS_NCAMPOS]);

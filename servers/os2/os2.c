@@ -297,10 +297,14 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
         fin_exit(p, result);
 }
 
-uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib)
+uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,
+                              uint32_t *pgdir, uint32_t *tlm)
 {
     struct os2exec_proc *p = proceso(caller);
 
+    /* No guest paging yet: transitional until Spec S10, R3 (D-205). */
+    *pgdir = 0;
+    *tlm = 0;
     if (p == 0)
         return ERROR_INVALID_FUNCTION;
     if (os2exec_thread_start(p, caller->tid, eip, esp, tib) != OS_OK) {

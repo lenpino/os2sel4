@@ -29,13 +29,22 @@ static unsigned segmento(struct vmcs_campo *c, unsigned n, enum vmcs_segmento s,
     return n;
 }
 
-unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, struct vmcs_campo c[VMCS_NCAMPOS])
+unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, uint32_t pgdir,
+                      struct vmcs_campo c[VMCS_NCAMPOS])
 {
     unsigned n = 0;
 
     c[n++] = (struct vmcs_campo){ VMCS_SECONDARY_CONTROLS, VMCS_SECONDARY_UNRESTRICTED };
-    c[n++] = (struct vmcs_campo){ VMCS_CR0, VMCS_CR0_PE | VMCS_CR0_ET };
-    c[n++] = (struct vmcs_campo){ VMCS_CR4, 0 };
+    if (pgdir != 0) {
+        /* Per-thread guest paging (D-205); the directory is already written. */
+        c[n++] = (struct vmcs_campo){ VMCS_CR3, pgdir };
+        c[n++] = (struct vmcs_campo){ VMCS_CR0, VMCS_CR0_PE | VMCS_CR0_ET | VMCS_CR0_PG };
+        c[n++] = (struct vmcs_campo){ VMCS_CR4, VMCS_CR4_PSE };
+    } else {
+        /* Transitional until Spec S10, R3: no guest paging. */
+        c[n++] = (struct vmcs_campo){ VMCS_CR0, VMCS_CR0_PE | VMCS_CR0_ET };
+        c[n++] = (struct vmcs_campo){ VMCS_CR4, 0 };
+    }
     c[n++] = (struct vmcs_campo){ VMCS_EFER, 0 };
     n = segmento(c, n, SEG_CS, SEL_CODIGO, 0, LIMITE_PLANO, AR_CODIGO);
     n = segmento(c, n, SEG_DS, SEL_DATOS, 0, LIMITE_PLANO, AR_DATOS);

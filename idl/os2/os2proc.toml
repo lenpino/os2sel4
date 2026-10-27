@@ -17,15 +17,21 @@ in = [
 
 # Initial state of the calling thread (D-78, D-90): EIP, ESP and address of the
 # TIB block. OS/2 threads only; the monitor calls it when each thread starts.
+# Spec S10 (R2; D-205): pgdir is the address of the per-thread block
+# (directory at +0, table at +0x1000, thread-local frame at +0x2000) and tlm
+# the linear address of the thread-local page. pgdir = 0 means «no paging»:
+# a transitional mode until R3 only, which then removes it.
 [[op]]
 name = "thread_start"
 id = 2
 reply = true
 errors = []
 out = [
-  { name = "eip", type = "u32" },
-  { name = "esp", type = "u32" },
-  { name = "tib", type = "u32" },
+  { name = "eip",   type = "u32" },
+  { name = "esp",   type = "u32" },
+  { name = "tib",   type = "u32" },
+  { name = "pgdir", type = "u32" },
+  { name = "tlm",   type = "u32" },
 ]
 
 # Exception or unexpected exit of the guest (D-89, D-90). kind: 1 exception,
