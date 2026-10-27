@@ -25,6 +25,13 @@ Trabaja por requisitos, con un commit por requisito y su ID en el mensaje:
 4. R6 (cierre).
 
 Reglas:
+- Para investigar OS/2, utiliza el conector MCP `os2-library` y sigue la guía
+  E7 del proyecto (`docs/guias/E7-revision-independiente.md`). Busca
+  documentación y recupera los fragmentos originales antes de afirmar firmas,
+  ordinales, tamaños, offsets o comportamientos; cita las fuentes y sus
+  localizadores; distingue documentación, observaciones e incertidumbres. Si
+  no tienes acceso al conector o falta evidencia, indícalo claramente; no
+  inventes resultados ni des por aprobadas las conclusiones.
 - `time.alarm` es de la capa `kal42` (D-214): stub `kal42_ipc_time_alarm`;
   `os2sem` es de la fachada OS/2 y conserva su nombre.
 - El servidor OS/2 sigue siendo un bucle único (D-201): ninguna espera ni

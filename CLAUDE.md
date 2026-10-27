@@ -41,6 +41,16 @@
   spec contradice una decisión de OS/2 PPC, **detente y pregunta**: esas
   discrepancias se revisan con el usuario.
 
+## Investigación de OS/2 (guía E7)
+- Para investigar OS/2, utiliza el conector MCP `os2-library` y sigue la guía
+  E7 del proyecto (`docs/guias/E7-revision-independiente.md`).
+- Busca documentación y recupera los fragmentos originales antes de afirmar
+  firmas, ordinales, tamaños, offsets o comportamientos. Cita las fuentes y
+  sus localizadores. Distingue documentación, observaciones e
+  incertidumbres.
+- Si no tienes acceso al conector o falta evidencia, indícalo claramente. No
+  inventes resultados ni des por aprobadas las conclusiones.
+
 ## Lenguajes y toolchains
 - Servidores, monitor, root task y bibliotecas: **C** (D-07), con el GCC de
   la imagen de seL4.
