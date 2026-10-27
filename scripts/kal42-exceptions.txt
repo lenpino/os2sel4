@@ -1,0 +1,48 @@
+# Exceptions to the kal42 naming rule (Spec SK, R4; D-214): names that keep
+# the project prefix because they belong to the build or to the OS/2
+# personality, as classified in the inventory of docs/specs/SK.md. One name
+# per line, followed by its class:
+#   name  # build|personalidad
+# Explicit names only, never a pattern: a new name with the old prefix fails.
+# A malformed line or an exception without appearances is an error.
+
+# Build: variables and compiler definitions.
+OS2SEL4_CONFIG  # build
+OS2SEL4_IMAGE  # build
+OS2SEL4_IMAGE_S3  # build
+OS2SEL4_GEN  # build
+OS2SEL4_GEN_CLIENTS  # build
+OS2SEL4_CONTAINER  # build
+OS2SEL4_READELF  # build
+OS2SEL4_KERNEL_DIR  # build
+OS2SEL4_KERNEL_VERSION  # build
+OS2SEL4_GCC_INCLUDE  # build
+OS2SEL4_CRT_BEGIN  # build
+OS2SEL4_CRT_END  # build
+OS2SEL4_CPIO_OBJECT  # build
+OS2SEL4_BOOT_ARCH  # build
+OS2SEL4_SEL4ARCH_ARCH  # build
+OS2SEL4_UART_ARCH  # build
+OS2SEL4_CLOCK_ARCH  # build
+OS2SEL4_ROOTTASK_ARCH  # build
+OS2SEL4_MEMORY_ARCH  # build
+OS2SEL4_TIME_ARCH  # build
+
+# Build: CMake functions and targets (P3).
+os2sel4_task  # build
+os2sel4_cpio  # build
+os2sel4_link_rt  # build
+os2sel4_task_link  # build
+os2sel4_arch_dir  # build
+os2sel4_freestanding  # build
+os2sel4_archive  # build
+os2sel4_clients  # build
+
+# OS/2 personality: include guard and CMake targets.
+OS2SEL4_LX_H  # personalidad
+os2sel4_guestmem  # personalidad
+os2sel4_os2mem  # personalidad
+os2sel4_lx  # personalidad
+os2sel4_os2exec  # personalidad
+os2sel4_os2exec_sel4  # personalidad
+os2sel4_os2tick  # personalidad

@@ -3,10 +3,10 @@
 #
 # Usage: scripts/ci.sh [--run]
 #   (no options)  in the container: host tests (including the static
-#                 portability rule and stubgen) and the builds of every image
-#                 of A and B. From macOS it re-runs itself there
-#                 automatically. Required before every commit that closes a
-#                 requirement.
+#                 portability rule, the kal42 naming rule and stubgen) and
+#                 the builds of every image of A and B. From macOS it re-runs
+#                 itself there automatically. Required before every commit
+#                 that closes a requirement.
 #   --run         on macOS: the container steps (each script re-runs itself
 #                 there) and then the integration tests in A (QEMU) and B
 #                 (VMware Fusion). Required when closing a spec.

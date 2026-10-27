@@ -10,7 +10,8 @@
 # machine of proc (test/proc/). Since ST, lib/clock (test/clock/, R1), the
 # bank of deferred replies (test/srvloop/, R3) and the deadline queue of time
 # (test/time/, R3); since its amendment E1, the tick grid of the OS/2
-# personality (test/os2tick/, R1).
+# personality (test/os2tick/, R1). Since SK (R4), the kal42 naming rule and
+# its Python tests (test/host/test_kal42.py).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -21,6 +22,9 @@ container_exec "$0" "$@"
 
 echo "== regla de portabilidad (Spec S6b, R0; D-145)"
 "$ROOT/scripts/check-portability.sh"
+
+echo "== regla de nombres kal42 (Spec SK, R4; D-214)"
+"$ROOT/scripts/check-kal42.sh"
 
 echo "== stubgen y DOSCALLS.DLL de prueba"
 "$ROOT/scripts/stubgen.sh"
