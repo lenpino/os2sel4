@@ -14,6 +14,10 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   `startup` y el entorno `startup_env` de la personalidad (S6b). El rango de
   ordinales privados va en `loader/gen_constants.h`
   (`GEN_PRIVATE_ORDINAL_FIRST` y `_LAST`).
+  La función que un servidor implementa para una operación de `core/` se
+  llama `kal42_ipc_<servicio>_<op>` (Spec SK, R1; D-214), también en las IDL
+  de prueba; las de `os2/` conservan `<servicio>_<op>`. El cliente
+  (`gen_<servicio>_<op>`), `_defer`/`_reply` y el demultiplexor no cambian.
 - `gen_guest.py`: stubs del invitado y exportaciones de wlink (R3). Las
   entradas `private` (S6b) tienen stub pero no se exportan.
 - `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
@@ -21,7 +25,8 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
 - `tests/`: pruebas en Python (`python3 -m unittest discover -s tools/stubgen/tests`).
   `test_esquema.py`, `test_tipos.py` y `test_determinismo.py` usan entradas
   propias o la IDL de ejemplo de `test/host/ejemplo/`; `test_contenido.py` y
-  `test_dll_prueba.py`, la IDL y el mapa reales.
+  `test_dll_prueba.py`, la IDL y el mapa reales; `test_sk.py`, los nombres de
+  las implementaciones (Spec SK, R1).
 - `scripts/stubgen.sh` genera `out/gen/` y enlaza el `DOSCALLS.DLL` de prueba en
   `out/test-dll/` (no se versiona ni se usa fuera de la prueba).
 

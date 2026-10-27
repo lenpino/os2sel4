@@ -23,8 +23,8 @@ static void com1(const char *s)
         uart_putc(&uart, (uint8_t)*s);
 }
 
-enum os_status echo_con_ping(const struct gen_caller *caller, uint32_t x, uint32_t *echo, uint32_t *kind,
-                             uint32_t *pid, uint32_t *tid)
+enum os_status kal42_ipc_echo_con_ping(const struct gen_caller *caller, uint32_t x, uint32_t *echo, uint32_t *kind,
+                                       uint32_t *pid, uint32_t *tid)
 {
     *echo = x;
     *kind = caller->kind;

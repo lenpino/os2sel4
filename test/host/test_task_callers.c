@@ -23,58 +23,58 @@ uint32_t gen_max_bytes(void)
     return GEN_MAX_BYTES;
 }
 
-enum os_status task_ready(const struct gen_caller *c)
+enum os_status kal42_ipc_task_ready(const struct gen_caller *c)
 {
     (void)c;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_create(const struct gen_caller *c, uint32_t kind, const uint8_t *image, uint32_t image_len,
-                           uint32_t owner, os_procid_t *proc)
+enum os_status kal42_ipc_task_create(const struct gen_caller *c, uint32_t kind, const uint8_t *image,
+                                     uint32_t image_len, uint32_t owner, os_procid_t *proc)
 {
     (void)c, (void)kind, (void)image, (void)image_len, (void)owner, (void)proc;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_create_thread(const struct gen_caller *c, os_procid_t proc, uint32_t tid, uint32_t prio)
+enum os_status kal42_ipc_task_create_thread(const struct gen_caller *c, os_procid_t proc, uint32_t tid, uint32_t prio)
 {
     (void)c, (void)proc, (void)tid, (void)prio;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_start_thread(const struct gen_caller *c, os_procid_t proc, uint32_t tid)
+enum os_status kal42_ipc_task_start_thread(const struct gen_caller *c, os_procid_t proc, uint32_t tid)
 {
     (void)c, (void)proc, (void)tid;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_quiesce(const struct gen_caller *c, os_procid_t proc)
+enum os_status kal42_ipc_task_quiesce(const struct gen_caller *c, os_procid_t proc)
 {
     (void)c, (void)proc;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_destroy(const struct gen_caller *c, os_procid_t proc)
+enum os_status kal42_ipc_task_destroy(const struct gen_caller *c, os_procid_t proc)
 {
     (void)c, (void)proc;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_fault_info(const struct gen_caller *c, os_procid_t *proc, uint32_t *tid, uint32_t *type,
-                               uint64_t *ip, os_vaddr_t *addr)
+enum os_status kal42_ipc_task_fault_info(const struct gen_caller *c, os_procid_t *proc, uint32_t *tid, uint32_t *type,
+                                         uint64_t *ip, os_vaddr_t *addr)
 {
     (void)c, (void)proc, (void)tid, (void)type, (void)ip, (void)addr;
     llamadas++;
     return OS_OK;
 }
 
-enum os_status task_stats(const struct gen_caller *c, os_size_t *free, uint32_t *tasks)
+enum os_status kal42_ipc_task_stats(const struct gen_caller *c, os_size_t *free, uint32_t *tasks)
 {
     (void)c, (void)free, (void)tasks;
     llamadas++;

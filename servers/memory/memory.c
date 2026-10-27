@@ -179,8 +179,8 @@ static enum os_status liberar_base(struct espacio *e, os_vaddr_t addr)
 
 /* --- vm service (native processes) ------------------------------------------------- */
 
-enum os_status vm_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, os_size_t align,
-                          uint32_t prot, uint32_t flags, os_vaddr_t *base)
+enum os_status kal42_ipc_vm_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, os_size_t align,
+                                    uint32_t prot, uint32_t flags, os_vaddr_t *base)
 {
     struct espacio *e;
 
@@ -191,7 +191,7 @@ enum os_status vm_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_s
     return reservar(e, addr, size, align, prot, flags, base);
 }
 
-enum os_status vm_commit(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, uint32_t prot)
+enum os_status kal42_ipc_vm_commit(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, uint32_t prot)
 {
     struct espacio *e;
 
@@ -202,7 +202,7 @@ enum os_status vm_commit(const struct gen_caller *caller, os_vaddr_t addr, os_si
     return comprometer_rango(e, addr, size, prot);
 }
 
-enum os_status vm_release(const struct gen_caller *caller, os_vaddr_t addr)
+enum os_status kal42_ipc_vm_release(const struct gen_caller *caller, os_vaddr_t addr)
 {
     struct espacio *e;
 
@@ -224,7 +224,7 @@ static void destruir(struct espacio *e)
     e->vivo = 0;
 }
 
-enum os_status vmctl_space_create(const struct gen_caller *caller, os_procid_t proc, uint32_t kind)
+enum os_status kal42_ipc_vmctl_space_create(const struct gen_caller *caller, os_procid_t proc, uint32_t kind)
 {
     uint32_t i = os_procid_index(proc);
     struct espacio *e;
@@ -268,15 +268,15 @@ static enum os_status salida(os_procid_t proc)
 }
 
 /* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer); idempotent. */
-enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     (void)caller;
     salida(proc);
     return OS_OK;
 }
 
-enum os_status vmctl_reserve(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr, os_size_t size,
-                             os_size_t align, uint32_t prot, uint32_t flags, os_vaddr_t *base)
+enum os_status kal42_ipc_vmctl_reserve(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,
+                                       os_size_t size, os_size_t align, uint32_t prot, uint32_t flags, os_vaddr_t *base)
 {
     struct espacio *e;
 
@@ -287,8 +287,8 @@ enum os_status vmctl_reserve(const struct gen_caller *caller, os_procid_t proc, 
     return reservar(e, addr, size, align, prot, flags, base);
 }
 
-enum os_status vmctl_commit(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr, os_size_t size,
-                            uint32_t prot)
+enum os_status kal42_ipc_vmctl_commit(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,
+                                      os_size_t size, uint32_t prot)
 {
     struct espacio *e;
 
@@ -299,7 +299,7 @@ enum os_status vmctl_commit(const struct gen_caller *caller, os_procid_t proc, o
     return comprometer_rango(e, addr, size, prot);
 }
 
-enum os_status vmctl_release(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr)
+enum os_status kal42_ipc_vmctl_release(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr)
 {
     struct espacio *e;
 
@@ -310,8 +310,8 @@ enum os_status vmctl_release(const struct gen_caller *caller, os_procid_t proc, 
     return liberar_base(e, addr);
 }
 
-enum os_status vmctl_load_map(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr, os_size_t size,
-                              os_size_t *off)
+enum os_status kal42_ipc_vmctl_load_map(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,
+                                        os_size_t size, os_size_t *off)
 {
     uint64_t a = os_vaddr_v(addr), n = os_size_v(size), o = 0, p;
     struct espacio *e;
@@ -335,7 +335,7 @@ enum os_status vmctl_load_map(const struct gen_caller *caller, os_procid_t proc,
     return st;
 }
 
-enum os_status vmctl_load_unmap(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_vmctl_load_unmap(const struct gen_caller *caller, os_procid_t proc)
 {
     struct espacio *e;
 
@@ -348,8 +348,8 @@ enum os_status vmctl_load_unmap(const struct gen_caller *caller, os_procid_t pro
     return OS_OK;
 }
 
-enum os_status vmctl_stats(const struct gen_caller *caller, uint64_t *free_frames, uint64_t *used_frames,
-                           uint32_t *spaces)
+enum os_status kal42_ipc_vmctl_stats(const struct gen_caller *caller, uint64_t *free_frames, uint64_t *used_frames,
+                                     uint32_t *spaces)
 {
     if (!es_personalidad(caller))
         return OS_ACCESS_DENIED;

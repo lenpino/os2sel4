@@ -118,23 +118,24 @@ static const struct procs_ops ops = {
 
 /* --- proc service ----------------------------------------------------------------------- */
 
-enum os_status proc_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
-                           os_procid_t parent, os_procid_t *proc)
+enum os_status kal42_ipc_proc_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image,
+                                     uint32_t image_len, os_procid_t parent, os_procid_t *proc)
 {
     return procs_create(&procs, caller, kind, image, image_len, parent, proc);
 }
 
-enum os_status proc_terminate(const struct gen_caller *caller, os_procid_t proc, uint32_t reason, uint32_t code)
+enum os_status kal42_ipc_proc_terminate(const struct gen_caller *caller, os_procid_t proc, uint32_t reason,
+                                        uint32_t code)
 {
     return procs_terminate(&procs, caller, proc, reason, code);
 }
 
-void proc_exit(const struct gen_caller *caller, uint32_t code)
+void kal42_ipc_proc_exit(const struct gen_caller *caller, uint32_t code)
 {
     procs_exit(&procs, caller, code);
 }
 
-enum os_status proc_wait(const struct gen_caller *caller, os_procid_t child, uint32_t *reason, uint32_t *code)
+enum os_status kal42_ipc_proc_wait(const struct gen_caller *caller, os_procid_t child, uint32_t *reason, uint32_t *code)
 {
     enum os_status st;
 
@@ -144,13 +145,13 @@ enum os_status proc_wait(const struct gen_caller *caller, os_procid_t child, uin
     return st;
 }
 
-enum os_status proc_query(const struct gen_caller *caller, os_procid_t proc, uint32_t *state, os_procid_t *parent,
-                          uint32_t *reason, uint32_t *code)
+enum os_status kal42_ipc_proc_query(const struct gen_caller *caller, os_procid_t proc, uint32_t *state,
+                                    os_procid_t *parent, uint32_t *reason, uint32_t *code)
 {
     return procs_query(&procs, caller, proc, state, parent, reason, code);
 }
 
-enum os_status proc_cancel(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+enum os_status kal42_ipc_proc_cancel(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     return procs_cancel(&procs, caller, proc, tid);
 }

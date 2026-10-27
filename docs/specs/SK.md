@@ -193,11 +193,37 @@ Implementaciones que cambian de nombre, por implementador (46 definiciones; 44 n
 | `servers/time/time.c` | `time_now`, `time_wait_until`, `time_wait_for`, `time_cancel`, `time_info`; `proclife_exit` |
 | Pruebas: `test/host/test_demux.c`, `test/host/test_task_callers.c`, `test/s3/s3echo_mem.c` (`proclife_exit`) | las operaciones de `idl/core/` que implementan |
 
-Servicios `core/` de IDL de prueba (**P5**, pendiente): `test/s3/idl/core/`
-(`echo_con`, `echo_mem`: `echo_con_ping`, `echo_mem_ping`, `echo_mem_pool`,
-`echo_mem_seen`, `echo_mem_task_caps`) y `test/host/ejemplo/idl/core/`
-(`turno`, `almacen` y copias de servicios reales). `stubgen` los lee como
-cualquier `core/` (D-130).
+Servicios `core/` de IDL de prueba (respuesta a P5): el prefijo se aplica a
+todo `core/` (D-130: `core/` define la clase del servicio, no su origen), y
+las pruebas de `stubgen` ejercitan así el mismo nombre que producción.
+
+| IDL | Implementador | Operaciones (`<s>_<op>` → `kal42_ipc_<s>_<op>`) |
+| --- | --- | --- |
+| `test/s3/idl/core/` | `test/s3/s3echo_con.c`, `test/s3/s3echo_mem.c` | `echo_con_ping`; `echo_mem_ping`, `echo_mem_pool`, `echo_mem_seen`, `echo_mem_task_caps` |
+| `test/host/ejemplo/idl/core/` | `test/host/test_demux.c` | `turno_tomar`, `turno_soltar`, `turno_avisar`; `almacen_reserve`, `almacen_release`, `almacen_echo`, `almacen_touch`; y las copias de servicios reales que implementa |
+
+No cambian los nombres homónimos que no son implementaciones de una
+operación: campos de tablas de operaciones (`o->task_create` en
+`servers/proc/procesos.h`, `lib/os2exec/os2exec.h`) y funciones estáticas
+que los llenan (`lib/os2exec/servicios.c` y `registro.c`, `test/os2exec/falso.c`,
+`test/proc/test_procesos.c`, `test/s5/s5test.c`, `test/objects/test_tabla.c`).
+
+### Fuera del alcance de SK, pendiente
+
+Funciones escritas a mano de la capa sin prefijo, declaradas en los
+encabezados de sus bibliotecas. SK no las renombra (cubre solo
+`os2sel4_*`/`OS2SEL4_*` y las implementaciones de `idl/core/`); ampliar el
+alcance requiere una decisión.
+
+| Biblioteca | Funciones |
+| --- | --- |
+| `lib/clock` | `clock_now`, `clock_read`, `clock_publish`, `clock_scale`, `clock_mult_shift`, `clock_arch_counter` |
+| `lib/objclient` | `objclient_init`, `objclient_route`, `objclient_forget`, `objclient_queries` (`objclient_route` y `objclient_forget` se declaran también en `gen_route.h`, generado) |
+| `lib/objref` | `objref_init`, `objref_alta`, `objref_baja`, `objref_baja_total`, `objref_validar` |
+| `lib/sel4arch` | `sel4arch_elf_machine`, `sel4arch_frame_type`, `sel4arch_page_map`, `sel4arch_page_unmap`, `sel4arch_table_for_lookup`, `sel4arch_table_map`, `sel4arch_table_unmap`, `sel4arch_thread_regs`, `sel4arch_thread_write`, `sel4arch_vspace_assign`, `sel4arch_vspace_type` |
+| `lib/srvloop` | `srv_loop`, `srv_notify`, `srv_after_reply`, `srv_defer_init` |
+| `lib/transport-sel4` | `transport_encode`, `transport_decode`, `transport_reply_saved` |
+| `lib/uart` | `uart_init`, `uart_putc` |
 
 ### Pruebas
 

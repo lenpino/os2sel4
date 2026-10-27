@@ -60,8 +60,8 @@ static int dueno_valido(uint32_t owner)
 
 /* --- Operations ------------------------------------------------------------------------ */
 
-enum os_status objects_install(const struct gen_caller *caller, os_procid_t proc, uint32_t index, uint32_t owner,
-                               os_objid_t obj, uint32_t rights, os_handle_t *h)
+enum os_status kal42_ipc_objects_install(const struct gen_caller *caller, os_procid_t proc, uint32_t index,
+                                         uint32_t owner, os_objid_t obj, uint32_t rights, os_handle_t *h)
 {
     enum os_status st;
 
@@ -88,8 +88,8 @@ enum os_status objects_install(const struct gen_caller *caller, os_procid_t proc
     }
 }
 
-enum os_status objects_query(const struct gen_caller *caller, uint32_t index, os_handle_t *h, uint32_t *owner,
-                             uint32_t *rights)
+enum os_status kal42_ipc_objects_query(const struct gen_caller *caller, uint32_t index, os_handle_t *h, uint32_t *owner,
+                                       uint32_t *rights)
 {
     const struct tabla_ent *e;
     enum os_status st;
@@ -103,7 +103,7 @@ enum os_status objects_query(const struct gen_caller *caller, uint32_t index, os
     return OS_OK;
 }
 
-enum os_status objects_close(const struct gen_caller *caller, os_handle_t h)
+enum os_status kal42_ipc_objects_close(const struct gen_caller *caller, os_handle_t h)
 {
     const struct tabla_ent *e;
     enum os_status st;
@@ -146,7 +146,7 @@ static enum os_status salida(os_procid_t proc)
 }
 
 /* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer); idempotent. */
-enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     enum os_status st = salida(proc);
 
@@ -154,7 +154,7 @@ enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
     return st == OS_NOT_FOUND ? OS_OK : st;
 }
 
-enum os_status objects_stats(const struct gen_caller *caller, uint32_t *used, uint32_t *n)
+enum os_status kal42_ipc_objects_stats(const struct gen_caller *caller, uint32_t *used, uint32_t *n)
 {
     if (!es_personalidad(caller))
         return OS_ACCESS_DENIED;

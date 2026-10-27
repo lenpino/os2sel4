@@ -81,7 +81,7 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 }
 #endif
 
-enum os_status task_ready(const struct gen_caller *caller)
+enum os_status kal42_ipc_task_ready(const struct gen_caller *caller)
 {
     if (!es_servidor(caller))
         return OS_ACCESS_DENIED;
@@ -92,8 +92,8 @@ enum os_status task_ready(const struct gen_caller *caller)
 }
 
 /* owner: the server that receives the fault notices of the process (only proc calls create, D-197). */
-enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image, uint32_t image_len,
-                           uint32_t owner, os_procid_t *proc)
+enum os_status kal42_ipc_task_create(const struct gen_caller *caller, uint32_t kind, const uint8_t *image,
+                                     uint32_t image_len, uint32_t owner, os_procid_t *proc)
 {
     uint32_t pid = 0;
     enum os_status st;
@@ -113,7 +113,8 @@ enum os_status task_create(const struct gen_caller *caller, uint32_t kind, const
 }
 
 /* The priority of a thread does not exceed that of the calling server. */
-enum os_status task_create_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid, uint32_t prio)
+enum os_status kal42_ipc_task_create_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid,
+                                            uint32_t prio)
 {
     struct tarea *t;
     enum os_status st = proceso(caller, proc, &t);
@@ -125,7 +126,7 @@ enum os_status task_create_thread(const struct gen_caller *caller, os_procid_t p
     return hilo_crear(t, tid, prio);
 }
 
-enum os_status task_start_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+enum os_status kal42_ipc_task_start_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     struct tarea *t;
     enum os_status st = proceso(caller, proc, &t);
@@ -137,7 +138,7 @@ enum os_status task_start_thread(const struct gen_caller *caller, os_procid_t pr
     return hilo_arrancar(t, tid);
 }
 
-enum os_status task_quiesce(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_task_quiesce(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;
     enum os_status st = proceso(caller, proc, &t);
@@ -163,7 +164,7 @@ static void cola_quitar(uint32_t pid)
     }
 }
 
-enum os_status task_destroy(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_task_destroy(const struct gen_caller *caller, os_procid_t proc)
 {
     struct tarea *t;
     enum os_status st = proceso(caller, proc, &t);
@@ -178,8 +179,8 @@ enum os_status task_destroy(const struct gen_caller *caller, os_procid_t proc)
 }
 
 /* The oldest pending fault of a process owned by the caller (Spec S9). */
-enum os_status task_fault_info(const struct gen_caller *caller, os_procid_t *proc, uint32_t *tid, uint32_t *type,
-                               uint64_t *ip, os_vaddr_t *addr)
+enum os_status kal42_ipc_task_fault_info(const struct gen_caller *caller, os_procid_t *proc, uint32_t *tid,
+                                         uint32_t *type, uint64_t *ip, os_vaddr_t *addr)
 {
     struct fallo f;
     unsigned i;
@@ -202,7 +203,7 @@ enum os_status task_fault_info(const struct gen_caller *caller, os_procid_t *pro
     return OS_OK;
 }
 
-enum os_status task_stats(const struct gen_caller *caller, os_size_t *free, uint32_t *tasks)
+enum os_status kal42_ipc_task_stats(const struct gen_caller *caller, os_size_t *free, uint32_t *tasks)
 {
     (void)caller;
     *free = os_size(ut_free_bytes());

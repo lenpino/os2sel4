@@ -201,18 +201,18 @@ static enum os_status esperar(const struct gen_caller *caller, uint32_t op, uint
 
 /* --- time service --------------------------------------------------------------- */
 
-enum os_status time_now(const struct gen_caller *caller, os_instant_t *now)
+enum os_status kal42_ipc_time_now(const struct gen_caller *caller, os_instant_t *now)
 {
     (void)caller;
     return clock_now(now);
 }
 
-enum os_status time_wait_until(const struct gen_caller *caller, os_instant_t until)
+enum os_status kal42_ipc_time_wait_until(const struct gen_caller *caller, os_instant_t until)
 {
     return esperar(caller, OP_WAIT_UNTIL, os_instant_v(until));
 }
 
-enum os_status time_wait_for(const struct gen_caller *caller, os_duration_t duration)
+enum os_status kal42_ipc_time_wait_for(const struct gen_caller *caller, os_duration_t duration)
 {
     uint64_t ahora = ahora_ns(), d = os_duration_v(duration);
 
@@ -220,7 +220,7 @@ enum os_status time_wait_for(const struct gen_caller *caller, os_duration_t dura
 }
 
 /* Personality and proc only (callers of the IDL). */
-enum os_status time_cancel(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+enum os_status kal42_ipc_time_cancel(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     struct plazo p;
 
@@ -232,7 +232,7 @@ enum os_status time_cancel(const struct gen_caller *caller, os_procid_t proc, ui
     return OS_OK;
 }
 
-enum os_status time_info(const struct gen_caller *caller, os_duration_t *resolution, uint32_t *source)
+enum os_status kal42_ipc_time_info(const struct gen_caller *caller, os_duration_t *resolution, uint32_t *source)
 {
     (void)caller;
     *resolution = os_duration(arch_timer_resolution_ns());
@@ -254,7 +254,7 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 
 /* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer);
  * drops every wait of the process without answering. Idempotent. */
-enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     struct plazo p;
     int alguno = 0;

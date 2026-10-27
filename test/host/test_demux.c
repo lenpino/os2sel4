@@ -69,8 +69,8 @@ static void registrar(const char *op, const struct gen_caller *c)
     ult.caller = *c;
 }
 
-enum os_status almacen_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size, uint32_t prot,
-                               os_vaddr_t *base)
+enum os_status kal42_ipc_almacen_reserve(const struct gen_caller *caller, os_vaddr_t addr, os_size_t size,
+                                         uint32_t prot, os_vaddr_t *base)
 {
     registrar("almacen.reserve", caller);
     ult.a[0] = os_vaddr_v(addr);
@@ -80,17 +80,17 @@ enum os_status almacen_reserve(const struct gen_caller *caller, os_vaddr_t addr,
     return estado_forzado;
 }
 
-enum os_status almacen_release(const struct gen_caller *caller, os_vaddr_t addr)
+enum os_status kal42_ipc_almacen_release(const struct gen_caller *caller, os_vaddr_t addr)
 {
     registrar("almacen.release", caller);
     ult.a[0] = os_vaddr_v(addr);
     return estado_forzado;
 }
 
-enum os_status almacen_echo(const struct gen_caller *caller, os_procid_t p, os_objid_t o, uint64_t u, os_offset_t d,
-                            os_instant_t t, os_duration_t l, int32_t i, enum os_status s, os_procid_t *p2,
-                            os_objid_t *o2, uint64_t *u2, os_offset_t *d2, os_instant_t *t2, os_duration_t *l2,
-                            int32_t *i2)
+enum os_status kal42_ipc_almacen_echo(const struct gen_caller *caller, os_procid_t p, os_objid_t o, uint64_t u,
+                                      os_offset_t d, os_instant_t t, os_duration_t l, int32_t i, enum os_status s,
+                                      os_procid_t *p2, os_objid_t *o2, uint64_t *u2, os_offset_t *d2, os_instant_t *t2,
+                                      os_duration_t *l2, int32_t *i2)
 {
     registrar("almacen.echo", caller);
     ult.a[0] = (uint64_t)s;
@@ -104,14 +104,14 @@ enum os_status almacen_echo(const struct gen_caller *caller, os_procid_t p, os_o
     return estado_forzado;
 }
 
-void almacen_touch(const struct gen_caller *caller, os_vaddr_t addr)
+void kal42_ipc_almacen_touch(const struct gen_caller *caller, os_vaddr_t addr)
 {
     registrar("almacen.touch", caller);
     ult.a[0] = os_vaddr_v(addr);
 }
 
-enum os_status objects_query(const struct gen_caller *caller, uint32_t index, os_handle_t *h, uint32_t *owner,
-                             uint32_t *rights)
+enum os_status kal42_ipc_objects_query(const struct gen_caller *caller, uint32_t index, os_handle_t *h, uint32_t *owner,
+                                       uint32_t *rights)
 {
     registrar("objects.query", caller);
     ult.a[0] = index;
@@ -121,15 +121,15 @@ enum os_status objects_query(const struct gen_caller *caller, uint32_t index, os
     return estado_forzado;
 }
 
-enum os_status objects_close(const struct gen_caller *caller, os_handle_t h)
+enum os_status kal42_ipc_objects_close(const struct gen_caller *caller, os_handle_t h)
 {
     registrar("objects.close", caller);
     ult.a[0] = os_handle_v(h);
     return estado_forzado;
 }
 
-enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
-                        os_size_t *written)
+enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
+                                  os_size_t *written)
 {
     registrar("io.write", caller);
     ult.a[0] = os_handle_v(h);
@@ -139,15 +139,15 @@ enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const ui
     return estado_forzado;
 }
 
-enum os_status io_flush(const struct gen_caller *caller, os_handle_t h)
+enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
 {
     registrar("io.flush", caller);
     ult.a[0] = os_handle_v(h);
     return estado_forzado;
 }
 
-enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
-                       os_offset_t *pos)
+enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
+                                 os_offset_t *pos)
 {
     registrar("io.seek", caller);
     ult.a[0] = os_handle_v(h);
@@ -157,7 +157,7 @@ enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset
     return estado_forzado;
 }
 
-enum os_status io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
+enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
 {
     registrar("io.query", caller);
     ult.a[0] = os_handle_v(h);
@@ -166,8 +166,8 @@ enum os_status io_query(const struct gen_caller *caller, os_handle_t h, uint32_t
     return estado_forzado;
 }
 
-enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
-                          uint32_t rights)
+enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
+                                    uint32_t rights)
 {
     registrar("objref.add", caller);
     ult.a[0] = os_procid_v(proc);
@@ -177,15 +177,15 @@ enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_
     return estado_forzado;
 }
 
-enum os_status objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
 {
     registrar("objref.drop_all", caller);
     ult.a[0] = os_procid_v(proc);
     return estado_forzado;
 }
 
-enum os_status console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
-                             os_size_t *written)
+enum os_status kal42_ipc_console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
+                                       os_size_t *written)
 {
     registrar("console.write", caller);
     ult.len = buf_len;
@@ -563,7 +563,7 @@ static void implementadores(void)
 static gen_token_t ficha_tomar;   /* token of the last deferred tomar */
 
 /* n = 1: defers (QUOTA_EXCEEDED if the bank is full); otherwise answers at once. */
-enum os_status turno_tomar(const struct gen_caller *caller, uint32_t n, uint32_t *valor, os_procid_t *proc)
+enum os_status kal42_ipc_turno_tomar(const struct gen_caller *caller, uint32_t n, uint32_t *valor, os_procid_t *proc)
 {
     registrar("turno.tomar", caller);
     ult.a[0] = n;
@@ -576,21 +576,21 @@ enum os_status turno_tomar(const struct gen_caller *caller, uint32_t n, uint32_t
     return OS_OK;
 }
 
-enum os_status turno_soltar(const struct gen_caller *caller, uint32_t n)
+enum os_status kal42_ipc_turno_soltar(const struct gen_caller *caller, uint32_t n)
 {
     registrar("turno.soltar", caller);
     ult.a[0] = n;
     return OS_OK;
 }
 
-void turno_avisar(const struct gen_caller *caller, uint32_t n)
+void kal42_ipc_turno_avisar(const struct gen_caller *caller, uint32_t n)
 {
     registrar("turno.avisar", caller);
     ult.a[0] = n;
 }
 
 /* proclife of memory (the disco one is only compiled). */
-enum os_status proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     registrar("proclife.exit", caller);
     ult.a[0] = os_procid_v(proc);

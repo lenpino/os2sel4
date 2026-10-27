@@ -897,6 +897,13 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
 # --- Demultiplexers and client stubs (R5; amendment S8) ------------------------------------
 
 
+def _nombre_impl(op):
+    """Name of the function the server implements for an operation: kal42_ipc_<service>_<op>
+    in core/ (Spec SK, R1; D-214), <service>_<op> in os2/."""
+    prefijo = "kal42_ipc_" if op.servicio.capa == "core" else ""
+    return f"{prefijo}{op.servicio.nombre}_{op.nombre}"
+
+
 def _prototipo_impl(op):
     """Function the server implements for an operation."""
     args = ["const struct gen_caller *caller"]
@@ -910,7 +917,7 @@ def _prototipo_impl(op):
             args += [f"uint8_t *{c.nombre}", f"uint32_t {c.nombre}_cap", f"uint32_t *{c.nombre}_len"]
         else:
             args.append(f"{_ctipo(c.tipo)} *{c.nombre}")
-    return f"{_tipo_ret(op)} {op.servicio.nombre}_{op.nombre}({', '.join(args)})"
+    return f"{_tipo_ret(op)} {_nombre_impl(op)}({', '.join(args)})"
 
 
 def _prototipo_cliente(op):
@@ -1088,7 +1095,7 @@ def _demux(s, servidor, srv):
                 args += [f"req->seg[{i}]", f"{x.nombre}_cap", f"&{x.nombre}_len"]
             else:
                 args.append(f"&{x.nombre}")
-        llamada = f"{op.servicio.nombre}_{op.nombre}({', '.join(args)})"
+        llamada = f"{_nombre_impl(op)}({', '.join(args)})"
         if not op.reply:
             c.append(f"        {llamada};")
             c.append("        return GEN_DEMUX_NO_REPLY;")

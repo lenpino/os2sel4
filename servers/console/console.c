@@ -82,15 +82,15 @@ static int puede_console(const struct gen_caller *c)
     return c->kind == GEN_KIND_NATIVE || c->kind == GEN_KIND_SERVER;
 }
 
-enum os_status console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
-                             uint32_t *written)
+enum os_status kal42_ipc_console_write(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
+                                       uint32_t *written)
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
     return escribir_todo(buf, buf_len, written, "console.write");
 }
 
-enum os_status console_query(const struct gen_caller *caller, uint32_t *flags)
+enum os_status kal42_ipc_console_query(const struct gen_caller *caller, uint32_t *flags)
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
@@ -98,7 +98,7 @@ enum os_status console_query(const struct gen_caller *caller, uint32_t *flags)
     return OS_OK;
 }
 
-enum os_status console_stats(const struct gen_caller *caller, uint32_t *n)
+enum os_status kal42_ipc_console_stats(const struct gen_caller *caller, uint32_t *n)
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
@@ -113,8 +113,8 @@ static int es_objects(const struct gen_caller *c)
     return c->kind == GEN_KIND_SERVER && c->tid == 0 && c->pid == GEN_SERVER_OBJECTS;
 }
 
-enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
-                          uint32_t rights)
+enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
+                                    uint32_t rights)
 {
     enum os_status st;
 
@@ -128,14 +128,14 @@ enum os_status objref_add(const struct gen_caller *caller, os_procid_t proc, os_
     return st == OS_INVALID_ARGUMENT ? OS_ACCESS_DENIED : st;   /* PID out of range: not admitted */
 }
 
-enum os_status objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)
+enum os_status kal42_ipc_objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)
 {
     if (es_objects(caller))
         objref_baja(&tabla, proc, h);
     return OS_OK;   /* drop declares no statuses: another caller changes nothing */
 }
 
-enum os_status objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
+enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
 {
     if (es_objects(caller))
         objref_baja_total(&tabla, proc);
@@ -154,8 +154,8 @@ static enum os_status validar(const struct gen_caller *c, os_handle_t h, uint32_
     return objref_validar(&tabla, c->pid, h, derecho, &obj);
 }
 
-enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
-                        os_size_t *written)
+enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
+                                  os_size_t *written)
 {
     enum os_status st = validar(caller, h, OBJREF_WRITE);
     uint32_t n = 0;
@@ -167,13 +167,13 @@ enum os_status io_write(const struct gen_caller *caller, os_handle_t h, const ui
     return st;
 }
 
-enum os_status io_flush(const struct gen_caller *caller, os_handle_t h)
+enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
 {
     return validar(caller, h, OBJREF_WRITE);   /* no buffer: nothing to flush */
 }
 
-enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
-                       os_offset_t *pos)
+enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
+                                 os_offset_t *pos)
 {
     enum os_status st = validar(caller, h, 0);
 
@@ -185,7 +185,7 @@ enum os_status io_seek(const struct gen_caller *caller, os_handle_t h, os_offset
     return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 
-enum os_status io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
+enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
 {
     enum os_status st = validar(caller, h, OBJREF_QUERY);
 
