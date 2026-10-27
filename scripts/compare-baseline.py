@@ -80,6 +80,26 @@ Rules:
     are dropped: their values change between runs and they are reported,
     with no threshold, by scripts/latencia.py at the end of test-s9p.sh;
     s9p_comprobar.py still checks every other line of that image.
+  - S10 mask (Spec S10, R1; D-83, D-211, D-212): since R1 the «os2:
+    estadisticas» lines carry «tablas=<t>,<t>,<t>,<t>,<t>», every <t> being
+    <active>/<retained>/<created> of one table type of memory. Tables are
+    never destroyed (D-83): the retained ones stay in their free list and
+    are not free frames, so the free frames depend on how many tables a run
+    created at its peak. A <t> is well formed if active + retained =
+    created; a malformed field keeps its raw value and differs.
+      If only one of the two files has the field (the baseline out/baseline-S10
+      against the instrumented run), tablas= is compared only in its format
+      and dropped; vmctl=<free>,<used>,<spaces> is compared exactly.
+      If both have it (out/baseline-S10-A against a later run), vmctl= becomes
+      «vmctl=Σ<free + Σ retained>,<used>,<spaces>» and tablas= becomes
+      «activas=<a>,<a>,<a>,<a>,<a> tablas=<formato>»: free + Σ retained,
+      used, spaces and the active tables are compared exactly; retained and
+      created only in their format.
+    Any decrease of the free frames that the retained tables do not explain
+    still differs. In COM1, the SYSINFO fields q17 (QSV_TOTPHYSMEM) and q19
+    (QSV_TOTAVAILMEM), which memory derives from vmctl.stats, are compared
+    only in their format (a decimal number); q18, q20 and q21 and the
+    APIRET and words of the other cases are compared exactly.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -121,6 +141,32 @@ CONTADAS = (
 
 # S9: free bytes of the root task in «os2: estadisticas», relative to the first one.
 ESTADISTICAS = re.compile(r"^(os2: estadisticas .*tareas=)(\d+)(,.*)$")
+
+# S10: the table counters of memory in «os2: estadisticas» (D-83, D-212).
+TABLAS = re.compile(r"^(os2: estadisticas vmctl=)(\d+),(\d+),(\d+) tablas=(\S+)( .*)$")
+
+
+def tablas_s10(out, ambos):
+    """S10 mask of «os2: estadisticas»: ambos = 1 if both files carry tablas=."""
+    res = []
+    for line in out:
+        m = TABLAS.match(line)
+        if m:
+            libres, usados, espacios = (int(v) for v in m.group(2, 3, 4))
+            try:
+                t = [tuple(int(x) for x in g.split("/")) for g in m.group(5).split(",")]
+                bien = len(t) == 5 and all(len(g) == 3 and g[0] + g[1] == g[2] for g in t)
+            except ValueError:
+                bien = False
+            if bien and not ambos:
+                line = f"{m.group(1)}{libres},{usados},{espacios}{m.group(6)}"
+            elif bien:
+                activas = ",".join(str(g[0]) for g in t)
+                line = (f"{m.group(1)}Σ{libres + sum(g[1] for g in t)},{usados},{espacios} activas={activas} "
+                        f"tablas=<formato>{m.group(6)}")
+        res.append(line)
+    return res
+
 
 MASKS = (
     (re.compile(r"untypeds=\d+"), "untypeds=N"),
@@ -172,6 +218,10 @@ def reglas_s0(sonda, variante, cache={}):
     return cache[clave]
 
 
+# S10: SYSINFO fields compared only in their format (free memory, D-212).
+SYSINFO_FORMATO = ("todo.q17", "todo.q19", "q17.valor", "q19.valor")
+
+
 def sondas_com1(out, nombre):
     """COM1 with the S0 rules of minimo, desvio and excluir variable (Spec ST)."""
     variantes = VARIANTES.get(nombre.split(".")[0], {})
@@ -201,11 +251,13 @@ def sondas_com1(out, nombre):
                 valor = f"desvio({d[2]})"
         elif any(fnmatch.fnmatchcase(clave, p) for p in variables):
             valor = "<variable>"
+        elif sonda == "SYSINFO" and clave in SYSINFO_FORMATO and valor.isdigit():
+            valor = "<formato>"
         res.append(f"S0 {sonda}.{caso} {campo}={valor}")
     return res
 
 
-def lines(path, com2):
+def lines(path, com2, tablas_ambos=False):
     text = path.read_bytes().decode("latin-1").replace("\r", "")
     out = [line for line in text.split("\n") if line.strip()]
     if not com2:
@@ -217,7 +269,13 @@ def lines(path, com2):
             out = [pattern.sub(repl, line) for line in out]
         out = [line for line in out if not any(p.match(line) for p in DROPPED)]
         out = relativas(out)
+        out = tablas_s10(out, tablas_ambos)
     return out
+
+
+def con_tablas(path):
+    """True if a COM2 log has «os2: estadisticas» lines with tablas= (S10)."""
+    return any(TABLAS.match(l) for l in path.read_bytes().decode("latin-1").replace("\r", "").split("\n"))
 
 
 def main():
@@ -239,7 +297,8 @@ def main():
             differ += 1
             continue
         com2 = f.name.endswith(".com2.log")
-        a, b = lines(f, com2), lines(g, com2)
+        ambos = com2 and con_tablas(f) and con_tablas(g)
+        a, b = lines(f, com2, ambos), lines(g, com2, ambos)
         if com2:
             cuenta_a, cuenta_b = {}, {}
             a, b = contar(a, cuenta_a), contar(b, cuenta_b)

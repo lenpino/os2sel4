@@ -1,6 +1,8 @@
 """Host tests of the S0 rules that scripts/compare-baseline.py applies to COM1
 (Spec ST): minimo and desvio as in s0-compare.py, and only the «excluir
-variable» exclusions; everything else is compared exactly."""
+variable» exclusions; everything else is compared exactly. Since Spec S10
+(R1), also its S10 mask: q17 and q19 of SYSINFO in their format, and the
+table counters of «os2: estadisticas» in COM2."""
 
 import subprocess
 import sys
@@ -29,6 +31,7 @@ SYSINFQ = """\
 S0 SYSINFO.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel"
 S0 SYSINFO.todo q14=789
 S0 SYSINFO.todo q17=393342976
+S0 SYSINFO.todo q18=4096
 S0 SYSINFO.q14 valor=825
 S0 SYSINFO.q17 valor=393342976
 """
@@ -66,12 +69,16 @@ class Com1(unittest.TestCase):
         self.assertEqual(rc, 1)
 
     def test_sysinfq_solo_q14(self):
-        # Variant Q31 of SYSINFO in s9p: 14 is variable; 17 is excluded only against ArcaOS.
+        # Variant Q31 of SYSINFO in s9p: 14 is variable; 17 and 19 only in their
+        # format (S10 mask); 18 exactly.
         nueva = SYSINFQ.replace("q14=789", "q14=784").replace("q14 valor=825", "q14 valor=820")
         self.assertEqual(self.comparar(SYSINFQ, nueva, "B-s9p.com1.log")[0], 0)
-        rc, out = self.comparar(SYSINFQ, SYSINFQ.replace("q17=393342976", "q17=1"), "B-s9p.com1.log")
+        self.assertEqual(self.comparar(SYSINFQ, SYSINFQ.replace("q17=393342976", "q17=1"), "B-s9p.com1.log")[0], 0)
+        rc, out = self.comparar(SYSINFQ, SYSINFQ.replace("q17=393342976", "q17=x"), "B-s9p.com1.log")
         self.assertEqual(rc, 1)
-        self.assertIn("+S0 SYSINFO.todo q17=1", out)
+        rc, out = self.comparar(SYSINFQ, SYSINFQ.replace("q18=4096", "q18=4095"), "B-s9p.com1.log")
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 SYSINFO.todo q18=4095", out)
 
     def test_otras_lineas_exactas(self):
         rc, _ = self.comparar("Hola desde OS/2 sobre seL4\n", "Hola desde OS/2 sobre seL5\n")
@@ -80,3 +87,42 @@ class Com1(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def estadisticas(libres, usados, espacios, tablas=None):
+    campo = f" tablas={tablas}" if tablas else ""
+    return (f"S1 OK B\nos2: estadisticas vmctl={libres},{usados},{espacios}{campo} objetos=0,0 consola=0 "
+            f"tareas=100,0 piso=0x1\n")
+
+
+class TablasS10(unittest.TestCase):
+    """S10 mask of «os2: estadisticas» (D-83, D-212)."""
+
+    def comparar(self, base, nueva):
+        return Com1.comparar(self, base, nueva, "B-s6b.com2.log")
+
+    T = "0/1/1,0/2/2,0/3/3,3/3/6,10/4/14"
+
+    def test_base_sin_tablas(self):
+        # Only the new run has tablas=: compared in its format, free frames exactly.
+        self.assertEqual(self.comparar(estadisticas(96229, 0, 0), estadisticas(96229, 0, 0, self.T))[0], 0)
+        self.assertEqual(self.comparar(estadisticas(96229, 0, 0), estadisticas(96228, 0, 0, self.T))[0], 1)
+        self.assertEqual(self.comparar(estadisticas(96229, 0, 0), estadisticas(96229, 0, 0, "0/1/2,x"))[0], 1)
+
+    def test_retenidas_explican_libres(self):
+        # One more retained table: one free frame less, the same sum.
+        nueva = estadisticas(96228, 0, 0, "0/1/1,0/2/2,0/4/4,3/3/6,10/4/14")
+        self.assertEqual(self.comparar(estadisticas(96229, 0, 0, self.T), nueva)[0], 0)
+
+    def test_disminucion_sin_explicar(self):
+        nueva = estadisticas(96227, 0, 0, "0/1/1,0/2/2,0/4/4,3/3/6,10/4/14")
+        self.assertEqual(self.comparar(estadisticas(96229, 0, 0, self.T), nueva)[0], 1)
+
+    def test_activas_y_usados_exactos(self):
+        base = estadisticas(94000, 10, 1, "1/0/1,2/0/2,3/0/3,3/3/6,10/4/14")
+        self.assertEqual(self.comparar(base, estadisticas(93999, 10, 1, "1/0/1,2/0/2,4/0/4,3/3/6,10/4/14"))[0], 1)
+        self.assertEqual(self.comparar(base, estadisticas(94000, 11, 1, "1/0/1,2/0/2,3/0/3,3/3/6,10/4/14"))[0], 1)
+
+    def test_mal_formado(self):
+        nueva = estadisticas(96229, 0, 0, "0/1/2,0/2/2,0/3/3,3/3/6,10/4/14")
+        self.assertEqual(self.comparar(estadisticas(96229, 0, 0, self.T), nueva)[0], 1)
