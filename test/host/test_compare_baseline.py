@@ -49,9 +49,15 @@ class Com1(unittest.TestCase):
 
     def test_variables_y_reglas(self):
         nueva = (TIEMPO.replace("antes=1116", "antes=1178").replace("despues=1147", "despues=1240")
-                 .replace("p01=31", "p01=62").replace("dif=31", "dif=62").replace("suma=9920", "suma=9951")
-                 .replace("media_c=3100", "media_c=3109"))
+                 .replace("p01=31", "p01=62").replace("dif=31", "dif=62"))
         self.assertEqual(self.comparar(TIEMPO, nueva)[0], 0)
+
+    def test_suma_y_media_exactas(self):
+        # Spec S10, R0: the sum and the mean of the steps are plain «excluir».
+        for viejo, nuevo in (("suma=9920", "suma=9951"), ("media_c=3100", "media_c=3109")):
+            rc, out = self.comparar(TIEMPO, TIEMPO.replace(viejo, nuevo))
+            self.assertEqual(rc, 1)
+            self.assertIn("+S0 TIEMPO.paso " + nuevo, out)
 
     def test_minimo_roto(self):
         rc, out = self.comparar(TIEMPO, TIEMPO.replace("dif=31", "dif=9"))
