@@ -12,7 +12,7 @@
  * The page map of every PID (D-86) is 64 frames that memory maps read-write
  * at MAPA_MEMORIA + pid × 256 KB of its own VSpace (permanent tables, created
  * at startup so that the consumption does not depend on the PID) and
- * read-only at OS2SEL4_PAGE_MAP of the task.
+ * read-only at KAL42_PAGE_MAP of the task.
  */
 
 #include <sel4/sel4.h>
@@ -22,7 +22,7 @@
 #include "gen_cspace.h"
 #include "mapeo.h"
 #include "objetos.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "sel4arch.h"
 
 #define PAGINA 0x1000u
@@ -42,9 +42,9 @@ static uint32_t n_regiones_libres, regiones_usadas;
 /* Page map in the memory VSpace (D-86): one 256 KB block per PID. */
 #define MAPA_MEMORIA 0x0000004000000000ull
 static uint32_t mapa_table_2;
-static uint32_t mapa_table_1[(GEN_MAX_TASKS * OS2SEL4_PAGE_MAP_SIZE + TABLE1_BYTES - 1) / TABLE1_BYTES];
+static uint32_t mapa_table_1[(GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE + TABLE1_BYTES - 1) / TABLE1_BYTES];
 
-_Static_assert(MAPEO_MAPA_FRAMES * PAGINA == OS2SEL4_PAGE_MAP_SIZE, "mapa de 2 bits por página de 4 GB");
+_Static_assert(MAPEO_MAPA_FRAMES * PAGINA == KAL42_PAGE_MAP_SIZE, "mapa de 2 bits por página de 4 GB");
 
 /* Load window: owner PID of every page (0 = free) and its tables. */
 static uint8_t ventana_pid[VENTANA_PAGINAS];
@@ -121,7 +121,7 @@ static enum os_status tabla(uint32_t *k, enum obj_tipo t, seL4_CPtr raiz, seL4_W
 
 static volatile uint8_t *mapa_de(uint32_t pid)
 {
-    return (volatile uint8_t *)(MAPA_MEMORIA + (uint64_t)pid * OS2SEL4_PAGE_MAP_SIZE);
+    return (volatile uint8_t *)(MAPA_MEMORIA + (uint64_t)pid * KAL42_PAGE_MAP_SIZE);
 }
 
 /* Sets the 2 bits of the page of gpa in the PID map (guest only). */
@@ -153,14 +153,14 @@ enum os_status mapeo_init(void)
 /* Creates the 64 frames of the map and maps them in memory and in the task. */
 static enum os_status crear_mapa(struct mapeo_proc *m, uint32_t pid)
 {
-    uint64_t mem = MAPA_MEMORIA + (uint64_t)pid * OS2SEL4_PAGE_MAP_SIZE;
+    uint64_t mem = MAPA_MEMORIA + (uint64_t)pid * KAL42_PAGE_MAP_SIZE;
     enum os_status st;
     uint32_t i;
     seL4_Error err;
 
-    if ((st = tabla(&m->mapa_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP,
+    if ((st = tabla(&m->mapa_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid), KAL42_PAGE_MAP,
                     "PD del mapa en la tarea")) != OS_OK ||
-        (st = tabla(&m->mapa_table_1, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP,
+        (st = tabla(&m->mapa_table_1, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid), KAL42_PAGE_MAP,
                     "PT del mapa en la tarea")) != OS_OK)
         return st;
     for (i = 0; i < MAPEO_MAPA_FRAMES; i++) {
@@ -170,7 +170,7 @@ static enum os_status crear_mapa(struct mapeo_proc *m, uint32_t pid)
             return st;
         err = sel4arch_page_map(obj_cap(k), GEN_SLOT_VSPACE, mem + i * PAGINA, seL4_ReadWrite);
         if (err == seL4_NoError)
-            err = sel4arch_page_map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(pid), OS2SEL4_PAGE_MAP + i * PAGINA,
+            err = sel4arch_page_map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(pid), KAL42_PAGE_MAP + i * PAGINA,
                                     seL4_CanRead);
         m->mapa[i] = k;   /* mapeo_destruir returns it even if the mapping failed */
         if (err != seL4_NoError) {
@@ -216,7 +216,7 @@ static seL4_Error mapear_frame(const struct mapeo_proc *m, uint32_t k, uint64_t 
                                  escritura ? seL4_ReadWrite : seL4_CanRead);
     err = arch_guest_page_map(obj_cap(k), GEN_SLOT_GUEST_SPACE(m->pid), (uint32_t)vaddr, escritura);
     if (err == seL4_NoError) {
-        err = sel4arch_page_map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(m->pid), OS2SEL4_GUEST_WINDOW + vaddr,
+        err = sel4arch_page_map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(m->pid), KAL42_GUEST_WINDOW + vaddr,
                                 seL4_ReadWrite);
         if (err != seL4_NoError)
             sel4arch_page_unmap(obj_cap(k));
@@ -241,7 +241,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
     } else if ((st = tabla(&m->guest_table_2[g], OBJ_GUEST_TABLE_2, GEN_SLOT_GUEST_SPACE(pid),
                            (seL4_Word)g * TABLE2_BYTES, "PD de la EPT")) != OS_OK ||
                (st = tabla(&m->host_table_2[g], OBJ_HOST_TABLE_2, GEN_SLOT_PROC_VSPACE(pid),
-                           OS2SEL4_GUEST_WINDOW + (seL4_Word)g * TABLE2_BYTES, "PD de la ventana host")) != OS_OK) {
+                           KAL42_GUEST_WINDOW + (seL4_Word)g * TABLE2_BYTES, "PD de la ventana host")) != OS_OK) {
         return st;
     }
     if (*r == 0) {
@@ -260,7 +260,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
     } else if ((st = tabla(&reg->guest_table_1, OBJ_GUEST_TABLE_1, GEN_SLOT_GUEST_SPACE(pid), table1_ini,
                            "PT de la EPT")) != OS_OK ||
                (st = tabla(&reg->host_table_1, OBJ_HOST_TABLE_1, GEN_SLOT_PROC_VSPACE(pid),
-                           OS2SEL4_GUEST_WINDOW + table1_ini, "PT de la ventana host")) != OS_OK) {
+                           KAL42_GUEST_WINDOW + table1_ini, "PT de la ventana host")) != OS_OK) {
         return st;
     }
     if (reg->frame[(vaddr / PAGINA) % 512] != 0)
@@ -275,7 +275,7 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
     }
     reg->frame[(vaddr / PAGINA) % 512] = k;
     reg->n++;
-    mapa_poner(m, vaddr, OS2SEL4_PAGE_COMMITTED | (escritura ? OS2SEL4_PAGE_WRITABLE : 0));
+    mapa_poner(m, vaddr, KAL42_PAGE_COMMITTED | (escritura ? KAL42_PAGE_WRITABLE : 0));
     return OS_OK;
 }
 
@@ -374,12 +374,12 @@ enum os_status ventana_mapear(const struct mapeo_proc *m, uint64_t addr, uint64_
     }
     if (n == 0 || size > (uint64_t)VENTANA_PAGINAS * PAGINA || libres < n)
         return OS_QUOTA_EXCEEDED;
-    if ((st = tabla(&ventana_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_PERSONALITY_VSPACE, OS2SEL4_LOAD_WINDOW,
+    if ((st = tabla(&ventana_table_2, OBJ_HOST_TABLE_2, GEN_SLOT_PERSONALITY_VSPACE, KAL42_LOAD_WINDOW,
                     "PD de la ventana de carga")) != OS_OK)
         return st;
     for (i = 0; i < n; i++) {
         uint32_t pag = ini + i, k = mapeo_frame(m, addr + i * PAGINA);
-        uint64_t dir = OS2SEL4_LOAD_WINDOW + (uint64_t)pag * PAGINA;
+        uint64_t dir = KAL42_LOAD_WINDOW + (uint64_t)pag * PAGINA;
 
         st = k == 0 ? OS_INVALID_ADDRESS
                     : tabla(&ventana_table_1[pag / 512], OBJ_HOST_TABLE_1, GEN_SLOT_PERSONALITY_VSPACE,

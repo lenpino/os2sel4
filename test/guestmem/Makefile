@@ -18,7 +18,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 .PHONY: all run autonomia
 all: $(OUT)/test_guestmem
 
-$(OUT)/test_guestmem: test_guestmem.c $(GM)/guestmem.c $(GM)/guestmem.h $(RAIZ)/lib/boot/os2sel4_boot.h
+$(OUT)/test_guestmem: test_guestmem.c $(GM)/guestmem.c $(GM)/guestmem.h $(RAIZ)/lib/boot/kal42_boot.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_guestmem.c $(GM)/guestmem.c
 

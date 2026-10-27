@@ -10,7 +10,7 @@
 #include "gen_boot_table.h"
 #include "gen_cspace.h"
 #include "gen_transport.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "prueba.h"
 
 int prueba_fallas;
@@ -181,13 +181,13 @@ static void tabla_de_arranque(void)
  * version 3 turns the reserved word into counter_mhz). */
 static void pagina_de_arranque(void)
 {
-    CHECK_EQ(OS2SEL4_BOOT_VERSION, 3);
-    CHECK_EQ(offsetof(struct os2sel4_boot, counter_mhz), 20);
-    CHECK_EQ(OS2SEL4_CLOCK_PAGE + 0x1000, OS2SEL4_BOOT_PAGE);
-    CHECK_EQ(offsetof(struct os2sel4_boot, pid), 8);
-    CHECK_EQ(offsetof(struct os2sel4_boot, guest_window), 64);
-    CHECK_EQ(offsetof(struct os2sel4_boot, procid), 72);
-    CHECK_EQ(sizeof(struct os2sel4_boot), 80);
+    CHECK_EQ(KAL42_BOOT_VERSION, 3);
+    CHECK_EQ(offsetof(struct kal42_boot, counter_mhz), 20);
+    CHECK_EQ(KAL42_CLOCK_PAGE + 0x1000, KAL42_BOOT_PAGE);
+    CHECK_EQ(offsetof(struct kal42_boot, pid), 8);
+    CHECK_EQ(offsetof(struct kal42_boot, guest_window), 64);
+    CHECK_EQ(offsetof(struct kal42_boot, procid), 72);
+    CHECK_EQ(sizeof(struct kal42_boot), 80);
 }
 
 int main(void)

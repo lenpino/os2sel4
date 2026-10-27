@@ -285,9 +285,9 @@ static void elf_enlazado(void)
     CHECK(info.nseg >= 2);
     for (i = 0; i < info.nseg; i++)
         CHECK(info.seg[i].vaddr >= REGION_LO);
-    CHECK_EQ(elf_symbol(real, n, "os2sel4_thread_entry", &valor), 1);
+    CHECK_EQ(elf_symbol(real, n, "kal42_thread_entry", &valor), 1);
     CHECK(valor >= REGION_LO && valor < REGION_HI);
-    CHECK_EQ(elf_symbol(real, n, "os2sel4_thread_entr", &valor), 0);
+    CHECK_EQ(elf_symbol(real, n, "kal42_thread_entr", &valor), 0);
     CHECK_EQ(elf_symbol(real, n, "no_existe", &valor), 0);
     /* With a region that does not contain it, it is rejected. */
     CHECK_EQ(elf_plan(real, n, EM_X86_64, 0x10000000u, REGION_HI, &info), ELF_ERR_REGION);

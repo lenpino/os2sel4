@@ -6,7 +6,7 @@
  * - Guest (MAPEO_INVITADO, D-75): every committed page is a frame mapped in
  *   the EPT of the process (slot 1024 + pid × 2), at the guest address, and
  *   in the host window of its task (slot 1025 + pid × 2), at
- *   OS2SEL4_GUEST_WINDOW + address. It keeps the page map (D-86).
+ *   KAL42_GUEST_WINDOW + address. It keeps the page map (D-86).
  * - Native (MAPEO_NATIVO): the frame is mapped in the VSpace of the task
  *   (slot 1025 + pid × 2, D-56) at the requested address, inside
  *   [MAPEO_NATIVO_BASE, MAPEO_NATIVO_BASE + 4 GB).
@@ -52,7 +52,7 @@ enum os_status mapeo_init(void);
 /*
  * Prepares m for the space of pid. Guest: creates the level 3 table of the
  * guest space and maps it in the guest space of the process, and creates the page map (D-86), read-write in
- * memory and read-only at OS2SEL4_PAGE_MAP of the task. Native: nothing to
+ * memory and read-only at KAL42_PAGE_MAP of the task. Native: nothing to
  * create. Returns OS_OK, OS_NO_MEMORY or OS_INTERNAL (the slot has no usable
  * EPT). On failure, m may be half built: the caller uses mapeo_destruir.
  */

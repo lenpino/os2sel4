@@ -48,21 +48,21 @@ void transport_reply_saved(seL4_CPtr cap, const struct gen_msg *m)
     }
 }
 
-void os2sel4_puts(const char *s)
+void kal42_puts(const char *s)
 {
     strncat(registro, s, sizeof registro - strlen(registro) - 1);
 }
 
-void os2sel4_put_hex(uint64_t n)
+void kal42_put_hex(uint64_t n)
 {
     (void)n;
-    os2sel4_puts("<hex>");
+    kal42_puts("<hex>");
 }
 
-void os2sel4_put_dec(uint64_t n)
+void kal42_put_dec(uint64_t n)
 {
     (void)n;
-    os2sel4_puts("<dec>");
+    kal42_puts("<dec>");
 }
 
 static const struct gen_caller llamador = { GEN_KIND_NATIVE, 3, 1 };

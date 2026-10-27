@@ -30,7 +30,7 @@ struct tarea {
     unsigned ut_bits;        /* size of the own Untyped */
     seL4_Word scratch_next;
     uint64_t entry;          /* ELF entry point */
-    uint64_t thread_entry;   /* os2sel4_thread_entry, or 0 */
+    uint64_t thread_entry;   /* kal42_thread_entry, or 0 */
     uint64_t phoff;          /* program table, for AT_PHDR */
     uint32_t phnum;
     /* Boot page fields set by whoever creates the task. */

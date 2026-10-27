@@ -15,7 +15,7 @@
 #include <sel4/sel4.h>
 
 #include "gen_cspace.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
 
@@ -39,9 +39,9 @@ gen_token_t gen_defer_save(const struct gen_caller *caller)
     if (i == n_ranuras)
         return 0;
     if (seL4_CNode_SaveCaller(GEN_SLOT_CNODE, GEN_SLOT_DEFERRED(i), seL4_WordBits) != seL4_NoError) {
-        os2sel4_puts("srvloop: SaveCaller falló en la ranura ");
-        os2sel4_put_dec(i);
-        os2sel4_puts("\n");
+        kal42_puts("srvloop: SaveCaller falló en la ranura ");
+        kal42_put_dec(i);
+        kal42_puts("\n");
         return 0;
     }
     if (++generacion[i] == 0)
@@ -64,9 +64,9 @@ void gen_defer_reply(gen_token_t token, const struct gen_msg *rep)
     uint32_t i = (uint32_t)token, g = (uint32_t)(token >> 32);
 
     if (i >= n_ranuras || !ocupada[i] || g == 0 || generacion[i] != g) {
-        os2sel4_puts("srvloop: ficha vencida ");
-        os2sel4_put_hex(token);
-        os2sel4_puts("\n");
+        kal42_puts("srvloop: ficha vencida ");
+        kal42_put_hex(token);
+        kal42_puts("\n");
         return;
     }
     transport_reply_saved(GEN_SLOT_DEFERRED(i), rep);

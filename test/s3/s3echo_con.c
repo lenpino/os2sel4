@@ -10,7 +10,7 @@
 #include "gen_cspace.h"
 #include "gen_echo_con_demux.h"
 #include "gen_task_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 #include "uart.h"
 
@@ -44,9 +44,9 @@ int main(void)
     uart_init(&uart);
     com1("S3 COM1 OK\r\n");
     if (gen_task_create(GEN_KIND_NATIVE, "s3child", 7, GEN_SERVER_CONSOLE, &proc) == OS_ACCESS_DENIED)
-        os2sel4_puts("S3 permiso OK\n");
+        kal42_puts("S3 permiso OK\n");
     else
-        os2sel4_puts("S3 FALLA permiso: task.create no devolvió ACCESS_DENIED\n");
+        kal42_puts("S3 FALLA permiso: task.create no devolvió ACCESS_DENIED\n");
     gen_task_ready();
     srv_loop(servicios, 1);
 }

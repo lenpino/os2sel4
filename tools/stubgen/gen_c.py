@@ -1387,7 +1387,7 @@ def cspace(m):
 #define GEN_MAX_PROCS {srv.max_procs}
 #define GEN_OS2_MAX_PROCS {srv.os2_max_procs}
 #define GEN_SLOT_DEFERRED(i) ({reg["DEFERRED"][0]} + (i))
-/* En proc: notificación de cada servidor dueño, por id, con OS2SEL4_NOTIFY_PROC. */
+/* En proc: notificación de cada servidor dueño, por id, con KAL42_NOTIFY_PROC. */
 #define GEN_SLOT_NOTIFY_OWNER(id) ({reg["NOTIFY_OWNER"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}

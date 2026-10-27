@@ -9,7 +9,7 @@
 #include <string.h>
 
 #include "guestmem.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "prueba.h"
 
 int prueba_fallas;
@@ -18,10 +18,10 @@ int prueba_checks;
 #define VENTANA 0x40000u
 
 static uint8_t *ventana;
-static uint8_t mapa[OS2SEL4_PAGE_MAP_SIZE];
+static uint8_t mapa[KAL42_PAGE_MAP_SIZE];
 
-#define RO OS2SEL4_PAGE_COMMITTED
-#define RW (OS2SEL4_PAGE_COMMITTED | OS2SEL4_PAGE_WRITABLE)
+#define RO KAL42_PAGE_COMMITTED
+#define RW (KAL42_PAGE_COMMITTED | KAL42_PAGE_WRITABLE)
 
 static void marcar(uint32_t pag, uint32_t bits)
 {
@@ -43,12 +43,12 @@ static void preparar(void)
 static void formato_del_mapa(void)
 {
     preparar();
-    CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0x10), RW);
-    CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0x11), RO);
-    CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0x12), 0);
+    CHECK_EQ(KAL42_PAGE_BITS(mapa, 0x10), RW);
+    CHECK_EQ(KAL42_PAGE_BITS(mapa, 0x11), RO);
+    CHECK_EQ(KAL42_PAGE_BITS(mapa, 0x12), 0);
     CHECK_EQ(mapa[4], 0xC7);           /* pages 0x10 to 0x13 from bit 0: 11, 01, 00, 11 */
     CHECK_EQ(mapa[4] >> 6, 3);
-    CHECK_EQ(OS2SEL4_PAGE_BITS(mapa, 0xFFFFF), RO);
+    CHECK_EQ(KAL42_PAGE_BITS(mapa, 0xFFFFF), RO);
     CHECK_EQ(mapa[sizeof mapa - 1], 0x40);
 }
 

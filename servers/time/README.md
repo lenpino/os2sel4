@@ -2,7 +2,7 @@
 
 Servidor `time` del núcleo (Spec ST; D-187 a D-191): dueño del reloj
 monotónico del sistema y único escritor de la página de hora
-(`OS2SEL4_CLOCK_PAGE`, `lib/clock`). `instant` son los nanosegundos desde la
+(`KAL42_CLOCK_PAGE`, `lib/clock`). `instant` son los nanosegundos desde la
 calibración en el arranque. Es el primero en el orden de arranque y no llama a
 ningún servidor (`calls` vacío, D-201).
 
@@ -21,7 +21,7 @@ ningún servidor (`calls` vacío, D-201).
 - `irq = { ioapic = 0, pin = 2 }`: la root task emite el manejador
   (`seL4_IRQControl_GetIOAPIC`, *seL4 Reference Manual* 16.0.0, §10.4.1.1,
   p. impresa 112; flanco y nivel alto) en `GEN_SLOT_IRQ` y lo asocia a la
-  notificación del servidor con el bit `OS2SEL4_NOTIFY_IRQ`. En QEMU y Fusion
+  notificación del servidor con el bit `KAL42_NOTIFY_IRQ`. En QEMU y Fusion
   la IRQ 0 del PIT llega por el pin 2 (override de ISA de la MADT,
   `MADT_ISO source=0 gsi=2`); en C depende de la placa.
 

@@ -16,7 +16,7 @@
 #include "gen_objref_demux.h"
 #include "gen_task_client.h"
 #include "objref.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 #include "uart.h"
 
@@ -55,11 +55,11 @@ static uint32_t escribir(const uint8_t *buf, uint32_t n, seL4_Error *err)
 /* The UART error is logged on COM2 (seL4_DebugPutChar). */
 static void registrar_error(const char *donde, seL4_Error err)
 {
-    os2sel4_puts("consola: error de seL4 ");
-    os2sel4_put_dec(err);
-    os2sel4_puts(" en ");
-    os2sel4_puts(donde);
-    os2sel4_puts("\n");
+    kal42_puts("consola: error de seL4 ");
+    kal42_put_dec(err);
+    kal42_puts(" en ");
+    kal42_puts(donde);
+    kal42_puts("\n");
 }
 
 /* Writes the whole buf; IO_ERROR if the UART fails (S8 decision 22). */
@@ -200,11 +200,11 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h
 /* An undeclared status is a test failure (D-128): «consola: » on COM2. */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
-    os2sel4_puts("consola: estado no declarado etiqueta=");
-    os2sel4_put_hex(label);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts("consola: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
 }
 #endif
 

@@ -18,7 +18,7 @@
 
 #include "gen_proc_client.h"
 #include "gen_s9ctl_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define VUELTAS 3
 #define KIND_NATIVO 2u
@@ -31,12 +31,12 @@
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *paso, uint64_t valor)
 {
-    os2sel4_puts("S9 FALLA ");
-    os2sel4_puts(paso);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S9 FALLA ");
+    kal42_puts(paso);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 static void exigir(const char *paso, uint32_t st, uint32_t esperado)
@@ -57,7 +57,7 @@ static uint32_t largo(const char *s)
 /* procid of this process, from its boot page (Spec S9): the parent of its children. */
 static os_procid_t yo(void)
 {
-    return os_procid(os2sel4_boot()->procid);
+    return os_procid(kal42_boot()->procid);
 }
 
 static os_procid_t crear(const char *imagen)
@@ -91,11 +91,11 @@ static void medir(struct contadores *m)
 
 static void caso(unsigned n, const char *nombre)
 {
-    os2sel4_puts("S9 caso ");
-    os2sel4_put_dec(n);
-    os2sel4_puts(" ");
-    os2sel4_puts(nombre);
-    os2sel4_puts(" OK\n");
+    kal42_puts("S9 caso ");
+    kal42_put_dec(n);
+    kal42_puts(" ");
+    kal42_puts(nombre);
+    kal42_puts(" OK\n");
 }
 
 /* One round of the four cases. */
@@ -126,7 +126,7 @@ static void vuelta(void)
     esperar("wait repetido", hijo, OS_NOT_FOUND, 0, 0);
     caso(3, "inmediato");
 
-    exigir("s9ctl.registrar", gen_s9ctl_registrar(yo(), os2sel4_tid()), 0);
+    exigir("s9ctl.registrar", gen_s9ctl_registrar(yo(), kal42_tid()), 0);
     hijo = crear("s9cancela");
     esperar("wait cancelado", hijo, OS_INTERRUPTED, 0, 0);
     esperar("wait de s9cancela", hijo, OS_OK, EXIT, 7);
@@ -139,8 +139,8 @@ int main(void)
     os_procid_t hijo, q = os_procid(0);
     uint32_t i;
 
-    if (os2sel4_boot()->version != OS2SEL4_BOOT_VERSION || os_procid_index(yo()) != os2sel4_boot()->pid)
-        falla("procid de la página de arranque", os2sel4_boot()->procid);
+    if (kal42_boot()->version != KAL42_BOOT_VERSION || os_procid_index(yo()) != kal42_boot()->pid)
+        falla("procid de la página de arranque", kal42_boot()->procid);
     /* Only the parent may wait: this process has no parent. */
     esperar("wait sobre sí mismo", yo(), OS_ACCESS_DENIED, 0, 0);
     /* A native process may only give itself or 0 as parent (precision of D-197). */
@@ -162,6 +162,6 @@ int main(void)
         falla("fuga en vmctl.stats", primera.usados << 32 | ultima.usados);
     if (ultima.tareas != 1)
         falla("procesos vivos al terminar", ultima.tareas);
-    os2sel4_puts("S9 OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("S9 OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

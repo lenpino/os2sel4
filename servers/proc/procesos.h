@@ -51,7 +51,7 @@ struct procs_ops {
     /* Defers the reply of the request in progress (proc.wait): token, or 0 if the bank is full. */
     gen_token_t (*wait_defer)(void *ctx);
     void (*wait_reply)(void *ctx, gen_token_t token, enum os_status st, uint32_t reason, uint32_t code);
-    /* Notice up (OS2SEL4_NOTIFY_PROC) to an owner server. */
+    /* Notice up (KAL42_NOTIFY_PROC) to an owner server. */
     void (*notify_owner)(void *ctx, uint32_t server);
     /* Result of a process without a parent, dropped after logging it. */
     void (*log_end)(void *ctx, os_procid_t proc, uint32_t reason, uint32_t code);
@@ -92,7 +92,7 @@ void procs_init(struct procs *p, const struct procs_ops *o, const struct procs_c
  * and is their owner; a native process creates native children, owned by
  * proc, and proc starts their thread 1 with the priority of the parent.
  * parent is checked against the badge (precision of D-197): a native process
- * may only give its own procid (os2sel4_boot()->procid) or 0; a server with
+ * may only give its own procid (kal42_boot()->procid) or 0; a server with
  * personality, 0 or a live process it owns; any other value gives
  * ACCESS_DENIED. Returns OK, ACCESS_DENIED, INVALID_ARGUMENT, QUOTA_EXCEEDED
  * (max_procs) or the statuses of task.create.

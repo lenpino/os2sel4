@@ -6,12 +6,12 @@
 
 #include "gen_proc_client.h"
 #include "gen_time_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define ESPERA_NS 10000000000ull
 
 int main(void)
 {
     gen_proc_exit(gen_time_wait_for(os_duration(ESPERA_NS)));
-    os2sel4_halt();
+    kal42_halt();
 }

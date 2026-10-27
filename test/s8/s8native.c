@@ -11,7 +11,7 @@
 #include "gen_objects_client.h"
 #include "gen_vm_client.h"
 #include "objclient.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "s8.h"
 
 static struct objclient_ent rutas[GEN_MAX_HANDLES];
@@ -90,13 +90,13 @@ int main(void)
     objclient_init(rutas, GEN_MAX_HANDLES, gen_objects_query);
     paso = probar();
     if (paso == 0) {
-        os2sel4_puts("S8 nativo OK\n");
+        kal42_puts("S8 nativo OK\n");
     } else {
-        os2sel4_puts("S8 nativo FALLA ");
-        os2sel4_put_dec((uint64_t)paso);
-        os2sel4_puts(" ");
-        os2sel4_put_hex(fallo_valor);
-        os2sel4_puts("\n");
+        kal42_puts("S8 nativo FALLA ");
+        kal42_put_dec((uint64_t)paso);
+        kal42_puts(" ");
+        kal42_put_hex(fallo_valor);
+        kal42_puts("\n");
     }
     /* 7. Deliberate fault: the root task notifies s8test. */
     *(volatile uint32_t *)0 = 0;

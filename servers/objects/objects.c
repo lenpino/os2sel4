@@ -17,7 +17,7 @@
 #include "gen_proclife_demux.h"
 #include "gen_objref_client.h"
 #include "gen_task_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 #include "tabla.h"
 
@@ -29,13 +29,13 @@ static struct tabla tabla;
 
 static void registrar(const char *que, uint32_t a, uint32_t b)
 {
-    os2sel4_puts("objetos: ");
-    os2sel4_puts(que);
-    os2sel4_puts(" ");
-    os2sel4_put_dec(a);
-    os2sel4_puts(" ");
-    os2sel4_put_dec(b);
-    os2sel4_puts("\n");
+    kal42_puts("objetos: ");
+    kal42_puts(que);
+    kal42_puts(" ");
+    kal42_put_dec(a);
+    kal42_puts(" ");
+    kal42_put_dec(b);
+    kal42_puts("\n");
 }
 
 /* --- Permissions ----------------------------------------------------------------------- */

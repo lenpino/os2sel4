@@ -16,7 +16,7 @@
 #include "gen_proc_client.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "s8.h"
 
 #define VUELTAS 10
@@ -28,12 +28,12 @@
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *paso, uint64_t valor)
 {
-    os2sel4_puts("S8 FALLA ");
-    os2sel4_puts(paso);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S8 FALLA ");
+    kal42_puts(paso);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 static void exigir(const char *paso, uint32_t st, uint32_t esperado)
@@ -79,7 +79,7 @@ static void esperar_fallo(void)
 {
     seL4_Word bits = 0;
 
-    while (!(bits & OS2SEL4_NOTIFY_FAULT))
+    while (!(bits & KAL42_NOTIFY_FAULT))
         seL4_Wait(GEN_SLOT_NOTIFY(0), &bits);
 }
 
@@ -140,6 +140,6 @@ int main(void)
     iguales(&primera, &ultima);
     if (ultima.usados != 0 || ultima.espacios != 0 || ultima.handles != 0 || ultima.tablas != 0 || ultima.refs != 0)
         falla("contadores al terminar", (uint64_t)ultima.handles << 32 | ultima.refs);
-    os2sel4_puts("S8 OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("S8 OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

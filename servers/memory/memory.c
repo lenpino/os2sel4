@@ -23,7 +23,7 @@
 #include "gen_vmctl_demux.h"
 #include "mapeo.h"
 #include "objetos.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "reservas.h"
 #include "srvloop.h"
 
@@ -365,11 +365,11 @@ enum os_status kal42_ipc_vmctl_stats(const struct gen_caller *caller, uint64_t *
 /* A status not declared in vm.toml or vmctl.toml is a test failure (D-128). */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
-    os2sel4_puts("memoria: estado no declarado etiqueta=");
-    os2sel4_put_hex(label);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts("memoria: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
 }
 #endif
 
@@ -386,9 +386,9 @@ int main(void)
     if (st == OS_OK)
         st = mapeo_init();
     if (st != OS_OK) {
-        os2sel4_puts("memoria: no se pudieron crear las tablas permanentes, estado ");
-        os2sel4_put_dec(st);
-        os2sel4_puts("\n");
+        kal42_puts("memoria: no se pudieron crear las tablas permanentes, estado ");
+        kal42_put_dec(st);
+        kal42_puts("\n");
     }
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);

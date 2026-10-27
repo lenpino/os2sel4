@@ -10,7 +10,7 @@
 #include "gen_echo_os2_demux.h"
 #include "gen_proc_client.h"
 #include "gen_task_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 
 #define PRIO_HIJOS 100
@@ -47,7 +47,7 @@ static void esperar_fallo(void)
 {
     seL4_Word bits = 0;
 
-    while (!(bits & OS2SEL4_NOTIFY_FAULT))
+    while (!(bits & KAL42_NOTIFY_FAULT))
         seL4_Wait(GEN_SLOT_NOTIFY(0), &bits);
 }
 
@@ -134,13 +134,13 @@ static const struct srv_service servicios[] = {
 
 int main(void)
 {
-    const struct os2sel4_boot *b = os2sel4_boot();
+    const struct kal42_boot *b = kal42_boot();
     const uint8_t *fs = (const uint8_t *)b->bootfs_base;
 
     /* The bootfs is the CPIO: it starts with the newc magic. */
     if (b->bootfs_size < 6 || fs[0] != '0' || fs[1] != '7' || fs[2] != '0' || fs[3] != '7' || fs[4] != '0' ||
         fs[5] != '1')
-        os2sel4_puts("S3 FALLA bootfs\n");
+        kal42_puts("S3 FALLA bootfs\n");
     gen_task_ready();
     srv_loop(servicios, 1);
 }

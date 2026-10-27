@@ -27,7 +27,7 @@
 #include "gen_proclife_demux.h"
 #include "gen_task_client.h"
 #include "gen_time_demux.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "plazos.h"
 #include "srvloop.h"
 
@@ -45,24 +45,24 @@ static struct plazos plazos;
 
 static void error_seL4(const char *donde, seL4_Error err)
 {
-    os2sel4_puts("time: error de seL4 ");
-    os2sel4_put_dec(err);
-    os2sel4_puts(" en ");
-    os2sel4_puts(donde);
-    os2sel4_puts("\n");
+    kal42_puts("time: error de seL4 ");
+    kal42_put_dec(err);
+    kal42_puts(" en ");
+    kal42_puts(donde);
+    kal42_puts("\n");
 }
 
 static void detener(void) __attribute__((noreturn));
 static void detener(void)
 {
-    os2sel4_puts("time: arranque detenido\n");
-    os2sel4_halt();
+    kal42_puts("time: arranque detenido\n");
+    kal42_halt();
 }
 
 /* Calibrates the counter and publishes the clock page (instant 0 = now). */
 static void calibrar(void)
 {
-    volatile struct clock_page *pagina = (volatile struct clock_page *)OS2SEL4_CLOCK_PAGE;
+    volatile struct clock_page *pagina = (volatile struct clock_page *)KAL42_CLOCK_PAGE;
     int invariante = arch_counter_invariant();
     uint64_t hz = 0;
     seL4_Error err = arch_counter_calibrate(&hz);
@@ -72,18 +72,18 @@ static void calibrar(void)
         detener();
     }
     if (clock_publish(pagina, clock_arch_counter(), 0, hz, invariante ? CLOCK_FLAG_INVARIANT : 0) != OS_OK) {
-        os2sel4_puts("time: calibración nula\n");
+        kal42_puts("time: calibración nula\n");
         detener();
     }
-    os2sel4_puts("time: tsc hz=");
-    os2sel4_put_dec(hz);
-    os2sel4_puts(" bootinfo_mhz=");
-    os2sel4_put_dec(os2sel4_boot()->counter_mhz);
-    os2sel4_puts(" invariante=");
-    os2sel4_put_dec((uint64_t)invariante);
-    os2sel4_puts("\n");
+    kal42_puts("time: tsc hz=");
+    kal42_put_dec(hz);
+    kal42_puts(" bootinfo_mhz=");
+    kal42_put_dec(kal42_boot()->counter_mhz);
+    kal42_puts(" invariante=");
+    kal42_put_dec((uint64_t)invariante);
+    kal42_puts("\n");
     if (!invariante)
-        os2sel4_puts("time: aviso: el contador no es invariante\n");
+        kal42_puts("time: aviso: el contador no es invariante\n");
 }
 
 static uint64_t ahora_ns(void)
@@ -122,14 +122,14 @@ static void sonda_irq(void)
         bits = 0;
         seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
         t = ahora_ns();
-    } while (!(bits & OS2SEL4_NOTIFY_IRQ) && t - t0 < SONDA_LIMITE_NS);
-    os2sel4_puts("time: irq pin=");
-    os2sel4_put_dec(GEN_IRQ_PIN_TIME);
-    if (bits & OS2SEL4_NOTIFY_IRQ) {
-        os2sel4_puts(t - t0 >= SONDA_NS ? " observada\n" : " observada antes del plazo\n");
+    } while (!(bits & KAL42_NOTIFY_IRQ) && t - t0 < SONDA_LIMITE_NS);
+    kal42_puts("time: irq pin=");
+    kal42_put_dec(GEN_IRQ_PIN_TIME);
+    if (bits & KAL42_NOTIFY_IRQ) {
+        kal42_puts(t - t0 >= SONDA_NS ? " observada\n" : " observada antes del plazo\n");
         seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
     } else {
-        os2sel4_puts(" sin interrupción en 100 ms\n");
+        kal42_puts(" sin interrupción en 100 ms\n");
     }
 }
 
@@ -185,7 +185,7 @@ static enum os_status esperar(const struct gen_caller *caller, uint32_t op, uint
                                       : 0;
     if (ficha == 0) {
         /* stubgen sizes both for every possible thread: this should never happen. */
-        os2sel4_puts("time: aviso: cola de plazos llena\n");
+        kal42_puts("time: aviso: cola de plazos llena\n");
         return OS_QUOTA_EXCEEDED;
     }
     p.vence = vence;
@@ -244,11 +244,11 @@ enum os_status kal42_ipc_time_info(const struct gen_caller *caller, os_duration_
 /* An undeclared status is a test failure (D-128). */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
-    os2sel4_puts("time: estado no declarado etiqueta=");
-    os2sel4_put_hex(label);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts("time: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
 }
 #endif
 
@@ -271,7 +271,7 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
 
 void srv_notify(uint64_t bits)
 {
-    if (bits & OS2SEL4_NOTIFY_IRQ) {
+    if (bits & KAL42_NOTIFY_IRQ) {
         seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
         despertar();
     }

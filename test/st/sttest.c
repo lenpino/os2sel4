@@ -22,7 +22,7 @@
 #include "gen_proc_client.h"
 #include "gen_stctl_client.h"
 #include "gen_time_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define VUELTAS 3
 #define KIND_NATIVO 2u
@@ -36,12 +36,12 @@
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *paso, uint64_t valor)
 {
-    os2sel4_puts("ST FALLA ");
-    os2sel4_puts(paso);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("ST FALLA ");
+    kal42_puts(paso);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 static void exigir(const char *paso, uint32_t st, uint32_t esperado)
@@ -52,11 +52,11 @@ static void exigir(const char *paso, uint32_t st, uint32_t esperado)
 
 static void caso(unsigned n, const char *nombre)
 {
-    os2sel4_puts("ST caso ");
-    os2sel4_put_dec(n);
-    os2sel4_puts(" ");
-    os2sel4_puts(nombre);
-    os2sel4_puts(" OK\n");
+    kal42_puts("ST caso ");
+    kal42_put_dec(n);
+    kal42_puts(" ");
+    kal42_puts(nombre);
+    kal42_puts(" OK\n");
 }
 
 static uint64_t reloj(void)
@@ -77,11 +77,11 @@ static uint64_t ahora(void)
 
 static void medida(const char *que, uint64_t ns)
 {
-    os2sel4_puts("ST medida ");
-    os2sel4_puts(que);
-    os2sel4_puts("=");
-    os2sel4_put_dec(ns / 1000);
-    os2sel4_puts(" us\n");
+    kal42_puts("ST medida ");
+    kal42_puts(que);
+    kal42_puts("=");
+    kal42_put_dec(ns / 1000);
+    kal42_puts(" us\n");
 }
 
 static void caso_now(void)
@@ -165,7 +165,7 @@ static void caso_cancel(void)
     os_procid_t hijo = os_procid(0);
     uint32_t st = OS_NOT_FOUND, r = 0xEE, c = 0xEE, i;
 
-    exigir("proc.create", gen_proc_create(KIND_NATIVO, imagen, largo(imagen), os_procid(os2sel4_boot()->procid),
+    exigir("proc.create", gen_proc_create(KIND_NATIVO, imagen, largo(imagen), os_procid(kal42_boot()->procid),
                                           &hijo), OS_OK);
     /* Same priority, FIFO: the child runs until it blocks in its wait. */
     for (i = 0; i < REINTENTOS && st == OS_NOT_FOUND; i++) {
@@ -209,6 +209,6 @@ int main(void)
         caso_cancel();
         caso_fin();
     }
-    os2sel4_puts("ST OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("ST OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

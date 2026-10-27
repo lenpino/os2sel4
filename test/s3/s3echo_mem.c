@@ -9,7 +9,7 @@
 #include "gen_echo_mem_demux.h"
 #include "gen_proclife_demux.h"
 #include "gen_task_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 
 static uint32_t visto[GEN_MAX_TASKS][GEN_MAX_THREADS];
@@ -28,7 +28,7 @@ enum os_status kal42_ipc_echo_mem_ping(const struct gen_caller *caller, uint32_t
 
 enum os_status kal42_ipc_echo_mem_pool(const struct gen_caller *caller, uint32_t *count, os_size_t *bytes)
 {
-    const struct os2sel4_boot *b = os2sel4_boot();
+    const struct kal42_boot *b = kal42_boot();
 
     (void)caller;
     *count = (uint32_t)b->pool_count;
@@ -58,9 +58,9 @@ enum os_status kal42_ipc_echo_mem_task_caps(const struct gen_caller *caller, uin
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     (void)caller;
-    os2sel4_puts("S3 eco memoria: proclife.exit pid=");
-    os2sel4_put_dec(os_procid_index(proc));
-    os2sel4_puts("\n");
+    kal42_puts("S3 eco memoria: proclife.exit pid=");
+    kal42_put_dec(os_procid_index(proc));
+    kal42_puts("\n");
     return OS_OK;
 }
 

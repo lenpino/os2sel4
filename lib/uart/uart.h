@@ -7,8 +7,8 @@
  * of D-182), so that the caller keeps the error number in its COM2 messages.
  */
 
-#ifndef OS2SEL4_UART_H
-#define OS2SEL4_UART_H
+#ifndef KAL42_UART_H
+#define KAL42_UART_H
 
 #include <stdint.h>
 #include <sel4/sel4.h>

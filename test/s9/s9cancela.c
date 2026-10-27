@@ -9,7 +9,7 @@
 
 #include "gen_proc_client.h"
 #include "gen_s9ctl_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 int main(void)
 {
@@ -17,7 +17,7 @@ int main(void)
 
     seL4_Yield();
     if (gen_s9ctl_cancelar(&st) != 0 || st != OS_OK)
-        os2sel4_puts("S9 FALLA s9ctl.cancelar\n");
+        kal42_puts("S9 FALLA s9ctl.cancelar\n");
     gen_proc_exit(7);
-    os2sel4_halt();
+    kal42_halt();
 }

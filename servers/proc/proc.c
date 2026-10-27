@@ -4,8 +4,8 @@
  * gen_proc_demux.c), the task clients of the root task, proclife of the
  * participants and the bank of deferred replies of lib/srvloop.
  *
- * Bound notification (srv_notify): OS2SEL4_NOTIFY_BOOT when every server is
- * ready, to launch the boot_task entries (D-197), and OS2SEL4_NOTIFY_FAULT for
+ * Bound notification (srv_notify): KAL42_NOTIFY_BOOT when every server is
+ * ready, to launch the boot_task entries (D-197), and KAL42_NOTIFY_FAULT for
  * the faults of the processes owned by proc (task.fault_info). The notices
  * up to an owner server go through GEN_SLOT_NOTIFY_OWNER(id), which the root
  * task fills when it starts proc.
@@ -18,7 +18,7 @@
 #include "gen_proc_table.h"
 #include "gen_proclife_client.h"
 #include "gen_task_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "procesos.h"
 #include "srvloop.h"
 
@@ -31,13 +31,13 @@ static const struct gen_caller *actual;   /* caller of the request in progress (
 static enum os_status paso(const char *nombre, os_procid_t proc, enum os_status st)
 {
     if (st != OS_OK && st != OS_NOT_FOUND) {
-        os2sel4_puts("proc: ");
-        os2sel4_puts(nombre);
-        os2sel4_puts(" pid=");
-        os2sel4_put_dec(os_procid_index(proc));
-        os2sel4_puts(" falla ");
-        os2sel4_puts(os_status_name(st));
-        os2sel4_puts("\n");
+        kal42_puts("proc: ");
+        kal42_puts(nombre);
+        kal42_puts(" pid=");
+        kal42_put_dec(os_procid_index(proc));
+        kal42_puts(" falla ");
+        kal42_puts(os_status_name(st));
+        kal42_puts("\n");
     }
     return st;
 }
@@ -102,13 +102,13 @@ static void op_notify_owner(void *ctx, uint32_t server)
 static void op_log_end(void *ctx, os_procid_t proc, uint32_t reason, uint32_t code)
 {
     (void)ctx;
-    os2sel4_puts("proc: fin pid=");
-    os2sel4_put_dec(os_procid_index(proc));
-    os2sel4_puts(" motivo=");
-    os2sel4_put_dec(reason);
-    os2sel4_puts(" codigo=");
-    os2sel4_put_dec(code);
-    os2sel4_puts("\n");
+    kal42_puts("proc: fin pid=");
+    kal42_put_dec(os_procid_index(proc));
+    kal42_puts(" motivo=");
+    kal42_put_dec(reason);
+    kal42_puts(" codigo=");
+    kal42_put_dec(code);
+    kal42_puts("\n");
 }
 
 static const struct procs_ops ops = {
@@ -160,11 +160,11 @@ enum os_status kal42_ipc_proc_cancel(const struct gen_caller *caller, os_procid_
 /* An undeclared status is a test failure (D-128). */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
-    os2sel4_puts("proc: estado no declarado etiqueta=");
-    os2sel4_put_hex(label);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts("proc: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
 }
 #endif
 
@@ -189,11 +189,11 @@ static void lanzar_arranque(void)
         enum os_status st = procs_boot(&procs, (const uint8_t *)bt->elf, largo(bt->elf), bt->priority, &proc);
 
         if (st != OS_OK) {
-            os2sel4_puts("proc: arranque ");
-            os2sel4_puts(bt->name);
-            os2sel4_puts(" falla ");
-            os2sel4_puts(os_status_name(st));
-            os2sel4_puts("\n");
+            kal42_puts("proc: arranque ");
+            kal42_puts(bt->name);
+            kal42_puts(" falla ");
+            kal42_puts(os_status_name(st));
+            kal42_puts("\n");
         }
     }
 }
@@ -215,9 +215,9 @@ static void fallas(void)
 
 void srv_notify(uint64_t bits)
 {
-    if (bits & OS2SEL4_NOTIFY_BOOT)
+    if (bits & KAL42_NOTIFY_BOOT)
         lanzar_arranque();
-    if (bits & OS2SEL4_NOTIFY_FAULT)
+    if (bits & KAL42_NOTIFY_FAULT)
         fallas();
 }
 

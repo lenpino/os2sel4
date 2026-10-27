@@ -3,7 +3,7 @@
 Reloj mapeado (Spec ST, R1; D-190): lee el reloj monotónico del sistema sin
 IPC, desde la página de hora que el servidor `time` escribe una sola vez
 antes de `task.ready` y que la root task mapea en solo lectura en toda tarea,
-en `OS2SEL4_CLOCK_PAGE` (`0x7FFFE000`, `lib/boot/os2sel4_boot.h`).
+en `KAL42_CLOCK_PAGE` (`0x7FFFE000`, `lib/boot/kal42_boot.h`).
 
 | Archivo | Contenido |
 | --- | --- |

@@ -8,15 +8,15 @@
 
 #include <sel4/sel4.h>
 
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
-void os2sel4_puts(const char *s)
+void kal42_puts(const char *s)
 {
     while (*s != '\0')
         seL4_DebugPutChar(*s++);
 }
 
-void os2sel4_put_dec(uint64_t n)
+void kal42_put_dec(uint64_t n)
 {
     char buf[24];
     int i = 0;
@@ -29,7 +29,7 @@ void os2sel4_put_dec(uint64_t n)
         seL4_DebugPutChar(buf[--i]);
 }
 
-void os2sel4_put_hex(uint64_t n)
+void kal42_put_hex(uint64_t n)
 {
     char buf[16];
     int i = 0;
@@ -102,15 +102,15 @@ char *strcpy(char *dst, const char *src)
 /* Used by the libsel4 assertions (seL4_Assert, seL4_Fail). */
 void __assert_fail(const char *str, const char *file, int line, const char *function)
 {
-    os2sel4_puts("assert: ");
-    os2sel4_puts(str);
-    os2sel4_puts(" en ");
-    os2sel4_puts(file);
-    os2sel4_puts(":");
-    os2sel4_put_dec((uint64_t)line);
-    os2sel4_puts(" (");
-    os2sel4_puts(function);
-    os2sel4_puts(")\n");
+    kal42_puts("assert: ");
+    kal42_puts(str);
+    kal42_puts(" en ");
+    kal42_puts(file);
+    kal42_puts(":");
+    kal42_put_dec((uint64_t)line);
+    kal42_puts(" (");
+    kal42_puts(function);
+    kal42_puts(")\n");
     for (;;)
         seL4_Yield();
 }

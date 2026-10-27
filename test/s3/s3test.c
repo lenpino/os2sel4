@@ -8,7 +8,7 @@
 #include "gen_echo_con_client.h"
 #include "gen_echo_mem_client.h"
 #include "gen_echo_os2_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 /* The core/ pings return a status and the os2/ one an APIRET: 0 in both. */
 typedef uint32_t (*ping_fn)(uint32_t x, uint32_t *echo, uint32_t *kind, uint32_t *pid, uint32_t *tid);
@@ -26,12 +26,12 @@ static uint32_t ping_con(uint32_t x, uint32_t *echo, uint32_t *kind, uint32_t *p
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
 {
-    os2sel4_puts("S3 FALLA ");
-    os2sel4_puts(motivo);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S3 FALLA ");
+    kal42_puts(motivo);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 static void ping(const char *servidor, ping_fn fn, uint32_t x)
@@ -40,7 +40,7 @@ static void ping(const char *servidor, ping_fn fn, uint32_t x)
 
     if (st != 0 || echo != x)
         falla(servidor, st);
-    if (kind != GEN_KIND_NATIVE || pid != os2sel4_boot()->pid || tid != 1)
+    if (kind != GEN_KIND_NATIVE || pid != kal42_boot()->pid || tid != 1)
         falla("llamador", (uint64_t)kind << 32 | pid << 16 | tid);
 }
 
@@ -74,6 +74,6 @@ int main(void)
         ciclo(10, GEN_KIND_OS2, 10, 0);
     else
         ciclo(1, GEN_KIND_OS2, 0, OS_NOT_SUPPORTED);   /* no VT-x (amendment S8) */
-    os2sel4_puts("S3 OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("S3 OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

@@ -2,7 +2,7 @@
  * Architecture interface of the time server (Spec ST; D-181, D-189): the
  * counter of lib/clock and the one-shot timer whose expiry raises the
  * interrupt of servers.toml (GEN_SLOT_IRQ, notification bit
- * OS2SEL4_NOTIFY_IRQ). Implemented in arch/<arch>/, chosen by CMake.
+ * KAL42_NOTIFY_IRQ). Implemented in arch/<arch>/, chosen by CMake.
  * x86_64: TSC calibrated against channel 2 of the PIT; channel 0 of the PIT
  * in mode 0 (one-shot), through the IOAPIC.
  */

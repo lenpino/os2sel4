@@ -8,12 +8,12 @@
  */
 
 #include "guestmem.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define PAGINA 0x1000u
 
-static uint8_t *ventana = (uint8_t *)OS2SEL4_GUEST_WINDOW;
-static const volatile uint8_t *mapa = (const volatile uint8_t *)OS2SEL4_PAGE_MAP;
+static uint8_t *ventana = (uint8_t *)KAL42_GUEST_WINDOW;
+static const volatile uint8_t *mapa = (const volatile uint8_t *)KAL42_PAGE_MAP;
 
 void guestmem_bases(uint8_t *v, const volatile uint8_t *m)
 {
@@ -23,7 +23,7 @@ void guestmem_bases(uint8_t *v, const volatile uint8_t *m)
 
 int gen_guest_check(uint32_t addr, uint32_t n, int write)
 {
-    uint32_t requeridos = OS2SEL4_PAGE_COMMITTED | (write ? OS2SEL4_PAGE_WRITABLE : 0);
+    uint32_t requeridos = KAL42_PAGE_COMMITTED | (write ? KAL42_PAGE_WRITABLE : 0);
     uint32_t pag, ultima;
 
     if (n == 0)
@@ -32,7 +32,7 @@ int gen_guest_check(uint32_t addr, uint32_t n, int write)
         return 1;   /* goes beyond 2^32 */
     ultima = (addr + (n - 1)) / PAGINA;
     for (pag = addr / PAGINA; pag <= ultima; pag++) {
-        if ((OS2SEL4_PAGE_BITS(mapa, pag) & requeridos) != requeridos)
+        if ((KAL42_PAGE_BITS(mapa, pag) & requeridos) != requeridos)
             return 1;
     }
     return 0;

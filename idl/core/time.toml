@@ -1,6 +1,6 @@
 # Time service (Spec ST; D-187 to D-191). time owns the monotonic clock of the
 # system: instant = nanoseconds since the calibration at boot (D-189). It is
-# the first server and the only writer of the clock page (OS2SEL4_CLOCK_PAGE),
+# the first server and the only writer of the clock page (KAL42_CLOCK_PAGE),
 # which every task reads with lib/clock without IPC; now is kept as the
 # reference and for the tests (D-190). time calls no server (calls empty,
 # D-201). The waits are deferred replies (D-200): they answer at their

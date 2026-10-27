@@ -28,7 +28,7 @@
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
 #include "os2mem.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "s5.h"
 #include "transport_sel4.h"
 
@@ -55,12 +55,12 @@
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *paso, uint64_t valor)
 {
-    os2sel4_puts("S5 FALLA ");
-    os2sel4_puts(paso);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S5 FALLA ");
+    kal42_puts(paso);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 /* The call must return esperado. */
@@ -157,18 +157,18 @@ static void atender_hasta_fallo(void)
     for (;;) {
         seL4_Word badge;
         seL4_MessageInfo_t info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
-        uint32_t kind = OS2SEL4_BADGE_KIND(badge);
+        uint32_t kind = KAL42_BADGE_KIND(badge);
         struct gen_caller caller;
         struct gen_msg req, rep;
 
         if (kind == 0) {
-            if (badge & OS2SEL4_NOTIFY_FAULT)
+            if (badge & KAL42_NOTIFY_FAULT)
                 return;
             continue;
         }
         caller.kind = kind;
-        caller.pid = OS2SEL4_BADGE_PID(badge);
-        caller.tid = OS2SEL4_BADGE_TID(badge);
+        caller.pid = KAL42_BADGE_PID(badge);
+        caller.tid = KAL42_BADGE_TID(badge);
         transport_decode(info, &req);
         if ((req.label >> 8) != 11)
             falla("servicio inesperado", req.label);
@@ -218,7 +218,7 @@ static void vuelta_os2(void)
     exigir("vmctl.load_map", gen_vmctl_load_map(proc, os_vaddr(S5_OBJ_DIR), os_size(S5_OBJ_SIZE), &off), OS_OK);
     if (os_size_v(off) % 0x1000 != 0 || os_size_v(off) + S5_OBJ_SIZE > (1ull << GEN_LOAD_WINDOW_BITS))
         falla("offset de load_map", os_size_v(off));
-    v = (volatile uint32_t *)(OS2SEL4_LOAD_WINDOW + os_size_v(off));
+    v = (volatile uint32_t *)(KAL42_LOAD_WINDOW + os_size_v(off));
     for (i = 0; i < S5_OBJ_SIZE / 4; i++) {
         if (v[i] != 0)
             falla("objeto en cero", i);
@@ -232,7 +232,7 @@ static void vuelta_os2(void)
     exigir("task.fault_info", gen_task_fault_info(&fproc, &ftid, &ftipo, &ip, &fdir), OS_OK);
     if (os_procid_v(fproc) != os_procid_v(proc) || ftid != 1 || ftipo != seL4_Fault_VMFault)
         falla("fallo de s5probe", (uint64_t)ftid << 32 | ftipo);
-    if (os_vaddr_v(fdir) != OS2SEL4_GUEST_WINDOW)
+    if (os_vaddr_v(fdir) != KAL42_GUEST_WINDOW)
         falla("dirección del fallo", os_vaddr_v(fdir));
 
     /* Termination through proc (Spec S9): quiesce, proclife and destroy. */
@@ -305,7 +305,7 @@ static void commit_atomico(void)
     st = gen_vmctl_commit(proc, base, os_size(0x100000000ull), PROT_R | PROT_W);
     if (st != OS_QUOTA_EXCEEDED && st != OS_NO_MEMORY)
         falla("vmctl.commit de 4 GB", st);
-    os2sel4_puts(st == OS_QUOTA_EXCEEDED ? "S5 commit de 4 GB: QUOTA_EXCEEDED, deshecho\n"
+    kal42_puts(st == OS_QUOTA_EXCEEDED ? "S5 commit de 4 GB: QUOTA_EXCEEDED, deshecho\n"
                                          : "S5 commit de 4 GB: NO_MEMORY, deshecho\n");
     contar(&despues);
     if (despues.usados != antes.usados)
@@ -348,6 +348,6 @@ int main(void)
         falla("vmctl.stats al terminar", ultima.usados << 32 | ultima.espacios);
     /* At the end: exhausts the memory slots with frames (see commit_atomico). */
     commit_atomico();
-    os2sel4_puts("S5 OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("S5 OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

@@ -58,7 +58,7 @@
 #include "gen_vmctl_client.h"
 #include "os2exec.h"
 #include "os2mem.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "os2tick.h"
 #include "servicios.h"
 #include "srvloop.h"
@@ -143,25 +143,25 @@ static void estadisticas(void)
     gen_objects_stats(&handles, &tablas);
     gen_console_stats(&refs);
     gen_task_stats(&ut, &tareas);
-    os2sel4_puts("os2: estadisticas vmctl=");
-    os2sel4_put_dec(libres);
-    os2sel4_puts(",");
-    os2sel4_put_dec(usados);
-    os2sel4_puts(",");
-    os2sel4_put_dec(espacios);
-    os2sel4_puts(" objetos=");
-    os2sel4_put_dec(handles);
-    os2sel4_puts(",");
-    os2sel4_put_dec(tablas);
-    os2sel4_puts(" consola=");
-    os2sel4_put_dec(refs);
-    os2sel4_puts(" tareas=");
-    os2sel4_put_dec(os_size_v(ut));
-    os2sel4_puts(",");
-    os2sel4_put_dec(tareas);
-    os2sel4_puts(" piso=");
-    os2sel4_put_hex(x.global.piso);
-    os2sel4_puts("\n");
+    kal42_puts("os2: estadisticas vmctl=");
+    kal42_put_dec(libres);
+    kal42_puts(",");
+    kal42_put_dec(usados);
+    kal42_puts(",");
+    kal42_put_dec(espacios);
+    kal42_puts(" objetos=");
+    kal42_put_dec(handles);
+    kal42_puts(",");
+    kal42_put_dec(tablas);
+    kal42_puts(" consola=");
+    kal42_put_dec(refs);
+    kal42_puts(" tareas=");
+    kal42_put_dec(os_size_v(ut));
+    kal42_puts(",");
+    kal42_put_dec(tareas);
+    kal42_puts(" piso=");
+    kal42_put_hex(x.global.piso);
+    kal42_puts("\n");
 }
 #endif
 
@@ -183,35 +183,35 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     else if (f->motivo == FIN_INIT)
         codigo = ERROR_INIT_ROUTINE_FAILED;   /* observed: TC_EXIT and 295 (D-202) */
     st = os2exec_terminar(&x, p, motivo, codigo);
-    os2sel4_puts("os2: fin pid=");
-    os2sel4_put_dec(pid);
+    kal42_puts("os2: fin pid=");
+    kal42_put_dec(pid);
     switch (f->motivo) {
     case FIN_EXIT:
-        os2sel4_puts(" motivo=exit codigo=");
-        os2sel4_put_dec(f->codigo);
+        kal42_puts(" motivo=exit codigo=");
+        kal42_put_dec(f->codigo);
         break;
     case FIN_EXCEPCION:
-        os2sel4_puts(" motivo=excepcion tipo=");
-        os2sel4_put_dec(f->codigo);
-        os2sel4_puts(" eip=");
-        os2sel4_put_hex(f->eip);
-        os2sel4_puts(" modulo=");
-        os2sel4_puts(modulo);
-        os2sel4_puts(" offset=");
-        os2sel4_put_hex(f->off);
+        kal42_puts(" motivo=excepcion tipo=");
+        kal42_put_dec(f->codigo);
+        kal42_puts(" eip=");
+        kal42_put_hex(f->eip);
+        kal42_puts(" modulo=");
+        kal42_puts(modulo);
+        kal42_puts(" offset=");
+        kal42_put_hex(f->off);
         break;
     case FIN_INIT:
-        os2sel4_puts(" motivo=init codigo=");
-        os2sel4_put_dec(ERROR_INIT_ROUTINE_FAILED);
-        os2sel4_puts(" modulo=");
-        os2sel4_puts(modulo);
+        kal42_puts(" motivo=init codigo=");
+        kal42_put_dec(ERROR_INIT_ROUTINE_FAILED);
+        kal42_puts(" modulo=");
+        kal42_puts(modulo);
         break;
     }
-    os2sel4_puts("\n");
+    kal42_puts("\n");
     if (st != OS_OK) {
-        os2sel4_puts("os2: terminación incompleta ");
-        os2sel4_puts(os_status_name(st));
-        os2sel4_puts("\n");
+        kal42_puts("os2: terminación incompleta ");
+        kal42_puts(os_status_name(st));
+        kal42_puts("\n");
     }
 #ifdef OS2_ESTADISTICAS
     estadisticas();
@@ -490,15 +490,15 @@ static void medida_query(const struct gen_caller *caller, uint64_t recepcion, ui
 {
     uint64_t fin = caller->pid < GEN_MAX_TASKS ? fin_exec[caller->pid] : 0;
 
-    os2sel4_puts("os2: medida query_sysinfo pid=");
-    os2sel4_put_dec(caller->pid);
-    os2sel4_puts(" recepcion_ns=");
-    os2sel4_put_dec(recepcion);
-    os2sel4_puts(" espera_max_us=");
-    os2sel4_put_dec(fin != 0 && recepcion > fin ? (recepcion - fin) / 1000 : 0);
-    os2sel4_puts(" atencion_us=");
-    os2sel4_put_dec((fin_atencion - recepcion) / 1000);
-    os2sel4_puts("\n");
+    kal42_puts("os2: medida query_sysinfo pid=");
+    kal42_put_dec(caller->pid);
+    kal42_puts(" recepcion_ns=");
+    kal42_put_dec(recepcion);
+    kal42_puts(" espera_max_us=");
+    kal42_put_dec(fin != 0 && recepcion > fin ? (recepcion - fin) / 1000 : 0);
+    kal42_puts(" atencion_us=");
+    kal42_put_dec((fin_atencion - recepcion) / 1000);
+    kal42_puts("\n");
 }
 #endif
 
@@ -520,11 +520,11 @@ uint32_t os2sys_query_sysinfo(const struct gen_caller *caller, uint32_t first, u
 #ifdef GEN_CHECK_STATUS
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
-    os2sel4_puts("os2: estado no declarado etiqueta=");
-    os2sel4_put_hex(label);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts("os2: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
 }
 #endif
 
@@ -559,21 +559,21 @@ static void fallos_notificados(void)
     }
 }
 
-/* Bound notification of the server (srv_loop). OS2SEL4_NOTIFY_PROC is not produced in S9. */
+/* Bound notification of the server (srv_loop). KAL42_NOTIFY_PROC is not produced in S9. */
 void srv_notify(uint64_t bits)
 {
-    if (bits & OS2SEL4_NOTIFY_FAULT)
+    if (bits & KAL42_NOTIFY_FAULT)
         fallos_notificados();
 }
 
 #ifdef OS2_MEDIDAS
 static void medida_exec(const char *ruta, uint64_t desde)
 {
-    os2sel4_puts("os2: medida exec ");
-    os2sel4_puts(ruta);
-    os2sel4_puts(" us=");
-    os2sel4_put_dec((ahora() - desde) / 1000);
-    os2sel4_puts("\n");
+    kal42_puts("os2: medida exec ");
+    kal42_puts(ruta);
+    kal42_puts(" us=");
+    kal42_put_dec((ahora() - desde) / 1000);
+    kal42_puts("\n");
 }
 #endif
 
@@ -599,33 +599,33 @@ static int os2_exec(const char *ruta)
     medida_exec(ruta, desde);
 #endif
     if (st != OS_OK) {
-        os2sel4_puts("os2: carga ");
-        os2sel4_puts(ruta);
-        os2sel4_puts(" falla ");
-        os2sel4_puts(os_status_name(st));
+        kal42_puts("os2: carga ");
+        kal42_puts(ruta);
+        kal42_puts(" falla ");
+        kal42_puts(os_status_name(st));
         if (e.detalle != 0) {
-            os2sel4_puts(" ");
-            os2sel4_puts(e.detalle);
+            kal42_puts(" ");
+            kal42_puts(e.detalle);
         }
         if (e.modulo[0] != 0) {
-            os2sel4_puts(" ");
-            os2sel4_puts(e.modulo);
+            kal42_puts(" ");
+            kal42_puts(e.modulo);
         }
-        os2sel4_puts(" ");
-        os2sel4_put_dec(e.valor);
-        os2sel4_puts("\n");
+        kal42_puts(" ");
+        kal42_put_dec(e.valor);
+        kal42_puts("\n");
 #ifdef OS2_ESTADISTICAS
         estadisticas();
 #endif
         return 0;
     }
-    os2sel4_puts("os2: exec ");
-    os2sel4_puts(ruta);
-    os2sel4_puts(" pid=");
-    os2sel4_put_dec(pid_de(p));
-    os2sel4_puts(" hmod=");
-    os2sel4_put_dec(os2exec_hmod(p->inst[0].mod));
-    os2sel4_puts("\n");
+    kal42_puts("os2: exec ");
+    kal42_puts(ruta);
+    kal42_puts(" pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" hmod=");
+    kal42_put_dec(os2exec_hmod(p->inst[0].mod));
+    kal42_puts("\n");
     return 1;
 }
 
@@ -661,7 +661,7 @@ static void lanzar(void)
     }
     if (siguiente == GEN_STARTUP_N && vivos() == 0 && !arranque_terminado) {
         arranque_terminado = 1;
-        os2sel4_puts("os2: arranque terminado\n");
+        kal42_puts("os2: arranque terminado\n");
     }
 }
 

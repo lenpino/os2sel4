@@ -13,7 +13,7 @@
 #include "gen_s9ctl_demux.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 
 static os_procid_t registrado;
@@ -42,7 +42,7 @@ uint32_t s9ctl_medir(const struct gen_caller *caller, os_size_t *ut, uint32_t *t
     (void)caller;
     if (gen_task_stats(ut, tareas) != OS_OK || gen_objects_stats(handles, tablas) != OS_OK ||
         gen_vmctl_stats(&libres, usados, espacios) != OS_OK)
-        os2sel4_puts("S9 FALLA medir\n");
+        kal42_puts("S9 FALLA medir\n");
     return 0;
 }
 

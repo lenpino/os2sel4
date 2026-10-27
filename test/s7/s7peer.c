@@ -6,7 +6,7 @@
 
 #include "gen_console_client.h"
 #include "gen_echo_mem_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define LINEAS 20
 #define LARGO_LINEA 400  /* «S7 B » + 393 × 'B' + «\r\n» */
@@ -14,12 +14,12 @@
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
 {
-    os2sel4_puts("S7 FALLA ");
-    os2sel4_puts(motivo);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S7 FALLA ");
+    kal42_puts(motivo);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 int main(void)
@@ -42,5 +42,5 @@ int main(void)
     st = gen_echo_mem_ping(0x5A5A0007u, &echo, &kind, &pid, &tid);
     if (st != 0 || echo != 0x5A5A0007u)
         falla("peer ping", st);
-    os2sel4_halt();
+    kal42_halt();
 }

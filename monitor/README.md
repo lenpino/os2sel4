@@ -24,7 +24,7 @@ B).
 ## Arranque de un hilo
 
 1. El hilo 1 entra por el punto de entrada del ELF y los demás por
-   `os2sel4_thread_entry` (D-93: la espera de `lib/boot` se registra si pasa
+   `kal42_thread_entry` (D-93: la espera de `lib/boot` se registra si pasa
    de 1000 vueltas).
 2. `os2proc.thread_start` devuelve EIP, ESP y el bloque TIB (D-78, D-90).
 3. Escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; la

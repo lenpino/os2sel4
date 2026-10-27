@@ -12,14 +12,14 @@
 #include "gen_errors.h"
 #include "gen_os2mem_client.h"
 #include "gen_vmctl_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "s5.h"
 
 #define RW (PAG_READ | PAG_WRITE)
 
 static volatile uint32_t *invitado(uint32_t dir)
 {
-    return (volatile uint32_t *)(os2sel4_boot()->guest_window + dir);
+    return (volatile uint32_t *)(kal42_boot()->guest_window + dir);
 }
 
 /* True if [dir, dir + n) of the guest is zeroed. */
@@ -38,7 +38,7 @@ static int en_cero(uint32_t dir, uint32_t n)
 /* Bits of the page of dir in the page map of the task (D-86). */
 static uint32_t mapa(uint32_t dir)
 {
-    return OS2SEL4_PAGE_BITS((const volatile uint8_t *)OS2SEL4_PAGE_MAP, dir / 0x1000u);
+    return KAL42_PAGE_BITS((const volatile uint8_t *)KAL42_PAGE_MAP, dir / 0x1000u);
 }
 
 static void llenar(uint32_t dir, uint32_t n)
@@ -63,7 +63,7 @@ static int probar(void)
             return 1;
     }
     /* 2. The GDT of the thread, reserved by the facade and zeroed (S4 will write it; D-76, D-131). */
-    if (!en_cero(0xF0000000u + os2sel4_tid() * 0x2000u, 0x2000))
+    if (!en_cero(0xF0000000u + kal42_tid() * 0x2000u, 0x2000))
         return 2;
     /* 3. Committed reservation: 64 KB aligned, above the map object, zeroed. */
     if (gen_os2mem_alloc(0x11000, RW | PAG_COMMIT, &addr) != 0 || addr % 0x10000 != 0 || addr < 0x20000 ||
@@ -89,13 +89,13 @@ static int probar(void)
         return 8;
     /* 10. Page map (D-86, amendment S4): committed and writable per the object and alloc. */
     for (i = 0; i < S5_OBJ_SIZE; i += 0x1000) {
-        if (mapa(S5_OBJ_DIR + i) != (OS2SEL4_PAGE_COMMITTED | OS2SEL4_PAGE_WRITABLE))
+        if (mapa(S5_OBJ_DIR + i) != (KAL42_PAGE_COMMITTED | KAL42_PAGE_WRITABLE))
             return 10;
     }
     if (mapa(S5_OBJ_DIR + S5_OBJ_SIZE) != 0 || mapa(0) != 0 ||
-        mapa(0xF0000000u + os2sel4_tid() * 0x2000u) != OS2SEL4_PAGE_COMMITTED ||
-        mapa(0xF0000000u + os2sel4_tid() * 0x2000u + 0x1000u) != OS2SEL4_PAGE_COMMITTED ||
-        mapa(addr3) != (OS2SEL4_PAGE_COMMITTED | OS2SEL4_PAGE_WRITABLE) || mapa(addr + 0x1000) != 0 ||
+        mapa(0xF0000000u + kal42_tid() * 0x2000u) != KAL42_PAGE_COMMITTED ||
+        mapa(0xF0000000u + kal42_tid() * 0x2000u + 0x1000u) != KAL42_PAGE_COMMITTED ||
+        mapa(addr3) != (KAL42_PAGE_COMMITTED | KAL42_PAGE_WRITABLE) || mapa(addr + 0x1000) != 0 ||
         mapa(addr + 0x10000) != 0 || mapa(addr2) != 0)
         return 10;
     return 0;
@@ -106,11 +106,11 @@ int main(void)
     int paso = probar();
 
     if (paso == 0) {
-        os2sel4_puts("S5 probe OK\n");
+        kal42_puts("S5 probe OK\n");
     } else {
-        os2sel4_puts("S5 probe FALLA ");
-        os2sel4_put_dec((uint64_t)paso);
-        os2sel4_puts("\n");
+        kal42_puts("S5 probe FALLA ");
+        kal42_put_dec((uint64_t)paso);
+        kal42_puts("\n");
     }
     /* 9. Guest address 0: unmapped (D-16). */
     (void)*invitado(0);

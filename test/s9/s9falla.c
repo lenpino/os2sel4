@@ -2,10 +2,10 @@
 
 #include <stdint.h>
 
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 int main(void)
 {
     *(volatile uint32_t *)0 = 1;
-    os2sel4_halt();
+    kal42_halt();
 }

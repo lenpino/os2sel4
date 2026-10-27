@@ -17,7 +17,7 @@
 
 /*
  * Bases of the host window (4 GB) and of the page map (256 KB). By default,
- * OS2SEL4_GUEST_WINDOW and OS2SEL4_PAGE_MAP; the host tests replace them
+ * KAL42_GUEST_WINDOW and KAL42_PAGE_MAP; the host tests replace them
  * with their own buffers.
  */
 void guestmem_bases(uint8_t *ventana, const volatile uint8_t *mapa);

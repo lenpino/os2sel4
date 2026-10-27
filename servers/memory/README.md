@@ -48,7 +48,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - **`vmctl.load_map(proc, addr, size) → off` y `load_unmap(proc)` (D-82):**
   solo invitado; rango alineado a página, en una sola reserva y comprometido
   (`INVALID_ADDRESS` si una página no lo está); se mapea en páginas contiguas
-  (primer hueco) de la ventana de carga, `OS2SEL4_LOAD_WINDOW + off` en el
+  (primer hueco) de la ventana de carga, `KAL42_LOAD_WINDOW + off` en el
   VSpace de la personalidad. Sin hueco, `QUOTA_EXCEEDED`.
 - **`proclife.exit(proc)` (D-84, D-198; antes `vmctl.space_destroy`, retirada en S9):** solo `proc` (`callers`), idempotente. Retira la ventana de carga,
   desmapea frames y tablas (frames primero, luego PT, PD y PDPT), los
@@ -88,7 +88,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - Por invitado, 2 bits por página (bit 0 comprometida, bit 1 escribible por
   el invitado): 256 KB en 64 frames, creados en `space_create` y devueltos
   en `space_destroy`. La página `p` está en el byte `p / 4`, bits
-  `(p % 4) × 2` (`OS2SEL4_PAGE_BITS` en `os2sel4_boot.h`).
+  `(p % 4) × 2` (`KAL42_PAGE_BITS` en `kal42_boot.h`).
 - Cada frame tiene dos caps: una mapeada en lectura y escritura en
   `0x40_0000_0000 + pid × 256 KB` del VSpace de memoria (el PD y las PT de
   ese lado se crean al arrancar, para que el consumo no dependa del PID) y

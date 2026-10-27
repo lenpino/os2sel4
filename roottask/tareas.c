@@ -16,7 +16,7 @@
 #include "arch.h"
 #include "cpio.h"
 #include "elf.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "sel4arch.h"
 #include "tareas.h"
 
@@ -282,18 +282,18 @@ static void liberar(struct tarea *t)
 
 static seL4_Error escribir_pagina_arranque(struct tarea *t)
 {
-    struct os2sel4_boot *b;
+    struct kal42_boot *b;
     seL4_CPtr f;
     seL4_Error err = frame_nuevo(t, &f);
 
     if (err != seL4_NoError)
         return err;
-    b = (struct os2sel4_boot *)ventana_abrir(f);
+    b = (struct kal42_boot *)ventana_abrir(f);
     if (b == NULL) {
         tarea_soltar(f);
         return seL4_NotEnoughMemory;
     }
-    b->version = OS2SEL4_BOOT_VERSION;
+    b->version = KAL42_BOOT_VERSION;
     b->kind = t->kind;
     b->pid = t->pid;
     b->server_id = t->srv != NULL ? t->srv->id : 0;
@@ -302,16 +302,16 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     b->pool_first_slot = t->pool_first_slot;
     b->pool_count = t->pool_count;
     b->pool_bytes = t->pool_bytes;
-    b->bootfs_base = t->bootfs_size != 0 ? OS2SEL4_BOOTFS_BASE : 0;
+    b->bootfs_base = t->bootfs_size != 0 ? KAL42_BOOTFS_BASE : 0;
     b->bootfs_size = t->bootfs_size;
-    b->guest_window = t->kind == GEN_KIND_OS2 ? OS2SEL4_GUEST_WINDOW : 0;
+    b->guest_window = t->kind == GEN_KIND_OS2 ? KAL42_GUEST_WINDOW : 0;
     /* A native process names itself as parent in proc.create (Spec S9, D-197). */
     b->procid = t->srv == NULL ? os_procid_v(os_procid_make(t->pid, generaciones[t->pid])) : 0;
     ventana_cerrar(f);
     /* The task receives an unmapped copy in slot 3. */
     err = seL4_CNode_Copy(t->cnode, GEN_SLOT_BOOT, t->cnode_bits, seL4_CapInitThreadCNode, f, ROOT_DEPTH, RIGHTS_RO);
     if (err == seL4_NoError)
-        err = mapear(t, t->vspace, f, OS2SEL4_BOOT_PAGE, RIGHTS_RO);
+        err = mapear(t, t->vspace, f, KAL42_BOOT_PAGE, RIGHTS_RO);
     if (err != seL4_NoError) {
         tarea_soltar(f);
         return err;
@@ -340,14 +340,14 @@ static seL4_Error mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr,
 }
 
 /*
- * Clock page at OS2SEL4_CLOCK_PAGE: writable in its writer (the time server)
+ * Clock page at KAL42_CLOCK_PAGE: writable in its writer (the time server)
  * and read-only in every other task (Spec ST, D-190).
  */
 static seL4_Error mapear_reloj(struct tarea *t)
 {
     int escritor = t->srv != NULL && t->srv->clock_writer;
 
-    return mapear_copia(t, reloj, OS2SEL4_CLOCK_PAGE, escritor ? RIGHTS_RW : RIGHTS_RO);
+    return mapear_copia(t, reloj, KAL42_CLOCK_PAGE, escritor ? RIGHTS_RW : RIGHTS_RO);
 }
 
 static seL4_Error cargar_segmentos(struct tarea *t, const struct elf_info *info)
@@ -397,7 +397,7 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
 
     if (cpio_find(cpio_base, cpio_len, image, image_len, &e) != 1)
         return OS_NOT_FOUND;            /* no such entry in the CPIO */
-    if (elf_plan(e.data, e.size, sel4arch_elf_machine(), OS2SEL4_ELF_BASE, OS2SEL4_ELF_END, &info) != ELF_OK)
+    if (elf_plan(e.data, e.size, sel4arch_elf_machine(), KAL42_ELF_BASE, KAL42_ELF_END, &info) != ELF_OK)
         return OS_INVALID_ARGUMENT;     /* invalid ELF */
     t->elf = e.data;
     t->elf_len = e.size;
@@ -406,7 +406,7 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
     t->entry = info.entry;
     t->phoff = info.phoff;
     t->phnum = info.phnum;
-    if (!elf_symbol(e.data, e.size, "os2sel4_thread_entry", &t->thread_entry))
+    if (!elf_symbol(e.data, e.size, "kal42_thread_entry", &t->thread_entry))
         t->thread_entry = 0;
 
     t->cnode_bits = t->srv != NULL ? t->srv->cnode_bits : GEN_CNODE_BITS;
@@ -439,9 +439,9 @@ enum os_status tarea_crear(struct tarea *t, const char *image, uint32_t image_le
     return OS_OK;
 
 fallo:
-    os2sel4_puts("S3 crear: error de seL4 ");
-    os2sel4_put_dec(err);
-    os2sel4_puts("\n");
+    kal42_puts("S3 crear: error de seL4 ");
+    kal42_put_dec(err);
+    kal42_puts("\n");
     liberar(t);
     return error_de(err);
 }
@@ -493,7 +493,7 @@ enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vad
  */
 static uint64_t pila_inicial(const struct tarea *t, uint32_t tid, uint8_t *pag)
 {
-    uint64_t base = OS2SEL4_STACK_TOP(tid) - ELF_PAGE, off = ELF_PAGE, argv0, phdr;
+    uint64_t base = KAL42_STACK_TOP(tid) - ELF_PAGE, off = ELF_PAGE, argv0, phdr;
     uint64_t v[16];
     unsigned n = 0, i;
 
@@ -520,7 +520,7 @@ static uint64_t pila_inicial(const struct tarea *t, uint32_t tid, uint8_t *pag)
     v[n++] = AT_PAGESZ;
     v[n++] = ELF_PAGE;
     v[n++] = AT_SEL4_IPC_BUFFER_PTR;
-    v[n++] = OS2SEL4_IPC_BUFFER(tid);
+    v[n++] = KAL42_IPC_BUFFER(tid);
     v[n++] = AT_NULL;
     v[n++] = 0;
     off = (off - sizeof v) & ~15ull;
@@ -534,13 +534,13 @@ static seL4_Error crear_pila(struct tarea *t, uint32_t tid, uint64_t *rsp)
     uint64_t pag;
     seL4_Error err;
 
-    *rsp = OS2SEL4_STACK_TOP(tid);
-    for (pag = OS2SEL4_STACK(tid); pag < OS2SEL4_STACK_TOP(tid); pag += ELF_PAGE) {
+    *rsp = KAL42_STACK_TOP(tid);
+    for (pag = KAL42_STACK(tid); pag < KAL42_STACK_TOP(tid); pag += ELF_PAGE) {
         seL4_CPtr f;
 
         if ((err = frame_nuevo(t, &f)) != seL4_NoError)
             return err;
-        if (tid <= 1 && pag + ELF_PAGE == OS2SEL4_STACK_TOP(tid)) {
+        if (tid <= 1 && pag + ELF_PAGE == KAL42_STACK_TOP(tid)) {
             uint8_t *v = ventana_abrir(f);
 
             if (v == NULL) {
@@ -568,12 +568,12 @@ static seL4_Error acunar_endpoints(struct tarea *t, uint32_t tid)
     unsigned i;
 
     err = seL4_CNode_Mint(t->cnode, GEN_SLOT_FAULT(tid), t->cnode_bits, seL4_CapInitThreadCNode, root_ep, ROOT_DEPTH,
-                          RIGHTS_CLIENTE, OS2SEL4_BADGE(GEN_KIND_FAULT, id, tid));
+                          RIGHTS_CLIENTE, KAL42_BADGE(GEN_KIND_FAULT, id, tid));
     if (err != seL4_NoError)
         return err;
     if (GEN_ROOT_CLIENTS & GEN_CLIENT(t->kind)) {
         err = seL4_CNode_Mint(t->cnode, GEN_SLOT_SERVER(tid, GEN_ROOT_ID), t->cnode_bits, seL4_CapInitThreadCNode,
-                              root_ep, ROOT_DEPTH, RIGHTS_CLIENTE, OS2SEL4_BADGE(t->kind, id, tid));
+                              root_ep, ROOT_DEPTH, RIGHTS_CLIENTE, KAL42_BADGE(t->kind, id, tid));
         if (err != seL4_NoError)
             return err;
     }
@@ -582,7 +582,7 @@ static seL4_Error acunar_endpoints(struct tarea *t, uint32_t tid)
             continue;
         err = seL4_CNode_Mint(t->cnode, GEN_SLOT_SERVER(tid, gen_boot_servers[i].id), t->cnode_bits,
                               seL4_CapInitThreadCNode, servidores[i].ep, ROOT_DEPTH, RIGHTS_CLIENTE,
-                              OS2SEL4_BADGE(t->kind, id, tid));
+                              KAL42_BADGE(t->kind, id, tid));
         if (err != seL4_NoError)
             return err;
     }
@@ -632,7 +632,7 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
         tarea_soltar(tcb);
         return error_de(err);
     }
-    err = mapear(t, t->vspace, ipc, OS2SEL4_IPC_BUFFER(tid), RIGHTS_RW);
+    err = mapear(t, t->vspace, ipc, KAL42_IPC_BUFFER(tid), RIGHTS_RW);
     if (err == seL4_NoError)
         err = crear_pila(t, tid, &rsp);
     if (err == seL4_NoError)
@@ -642,7 +642,7 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
     if (err == seL4_NoError)
         err = seL4_TCB_Configure(tcb, GEN_SLOT_FAULT(tid), t->cnode,
                                  seL4_CNode_CapData_new(0, seL4_WordBits - t->cnode_bits).words[0], t->vspace, 0,
-                                 OS2SEL4_IPC_BUFFER(tid), ipc);
+                                 KAL42_IPC_BUFFER(tid), ipc);
     if (err == seL4_NoError)
         err = seL4_TCB_SetPriority(tcb, seL4_CapInitThreadTCB, prio);
     if (err == seL4_NoError && t->kind == GEN_KIND_OS2 && arch_guest_supported())
@@ -656,9 +656,9 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
     else
         tarea_soltar(ipc);
     if (err != seL4_NoError) {
-        os2sel4_puts("S3 crear hilo: error de seL4 ");
-        os2sel4_put_dec(err);
-        os2sel4_puts("\n");
+        kal42_puts("S3 crear hilo: error de seL4 ");
+        kal42_put_dec(err);
+        kal42_puts("\n");
         tarea_soltar(tcb);
         return error_de(err);
     }
@@ -705,12 +705,12 @@ void tarea_quiesce(struct tarea *t)
     for (tid = 0; tid < GEN_MAX_THREADS; tid++) {
         if (!t->hilos[tid].creado)
             continue;
-        cancelar(root_ep, OS2SEL4_BADGE(GEN_KIND_FAULT, id, tid));
+        cancelar(root_ep, KAL42_BADGE(GEN_KIND_FAULT, id, tid));
         if (GEN_ROOT_CLIENTS & GEN_CLIENT(t->kind))
-            cancelar(root_ep, OS2SEL4_BADGE(t->kind, id, tid));
+            cancelar(root_ep, KAL42_BADGE(t->kind, id, tid));
         for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
             if (gen_boot_servers[i].clients & GEN_CLIENT(t->kind))
-                cancelar(servidores[i].ep, OS2SEL4_BADGE(t->kind, id, tid));
+                cancelar(servidores[i].ep, KAL42_BADGE(t->kind, id, tid));
         }
     }
     t->quieta = 1;

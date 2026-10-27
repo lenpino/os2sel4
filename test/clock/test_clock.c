@@ -25,7 +25,7 @@ static uint64_t leer(void)
     return contador;
 }
 
-/* clock_now reads the page at OS2SEL4_CLOCK_PAGE: never called here. */
+/* clock_now reads the page at KAL42_CLOCK_PAGE: never called here. */
 uint64_t clock_arch_counter(void)
 {
     return 0;

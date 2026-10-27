@@ -18,15 +18,15 @@ responde `wait` en diferido con un banco de 63 ranuras (`deferred_slots`).
 ## Arranque y notificaciones
 
 - La root task crea solo servidores. Al terminar el arranque señala la
-  notificación de `proc` con `OS2SEL4_NOTIFY_BOOT`, y `proc` lanza en orden
+  notificación de `proc` con `KAL42_NOTIFY_BOOT`, y `proc` lanza en orden
   los `boot_task` de `servers.toml` (tabla generada `gen_proc_table`), sin
   padre, con `proc` como dueño y el hilo 1 con la prioridad de su entrada.
   Si uno falla, registra «proc: arranque <nombre> falla <estado>».
 - Las fallas de los procesos cuyo dueño es `proc` llegan con
-  `OS2SEL4_NOTIFY_FAULT`: `proc` las vacía con `task.fault_info` y termina
+  `KAL42_NOTIFY_FAULT`: `proc` las vacía con `task.fault_info` y termina
   cada proceso con `FAULT` y el tipo de falla como código.
 - La root task acuña en el CNode de `proc` la notificación de cada otro
-  servidor (`GEN_SLOT_NOTIFY_OWNER(id)`, bit `OS2SEL4_NOTIFY_PROC`); con
+  servidor (`GEN_SLOT_NOTIFY_OWNER(id)`, bit `KAL42_NOTIFY_PROC`); con
   ella `proc` avisa a un dueño servidor cuando uno de sus procesos termina
   sin que lo pida. En S9 ningún flujo lo produce.
 
@@ -60,6 +60,6 @@ proc: arranque <nombre> falla <estado>      boot_task que no se pudo lanzar
 - **`wait`:** solo del padre (proceso nativo); un hilo por hijo. Con el
   banco lleno o con otro hilo esperando ese hijo, `QUOTA_EXCEEDED`.
 - **Avisos:** si un proceso con dueño servidor termina sin que el dueño lo
-  pida (`proc.exit` o falla), se señala al dueño (`OS2SEL4_NOTIFY_PROC`). Las
+  pida (`proc.exit` o falla), se señala al dueño (`KAL42_NOTIFY_PROC`). Las
   fallas de los procesos de `proc` terminan con `FAULT` y el tipo de falla
   como código.

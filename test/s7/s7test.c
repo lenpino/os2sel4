@@ -9,7 +9,7 @@
 #include "gen_cspace.h"
 #include "gen_console_client.h"
 #include "gen_echo_mem_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define LINEAS 20
 #define LARGO_LINEA 400  /* «S7 A » + 393 × 'A' + «\r\n» */
@@ -18,12 +18,12 @@
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
 {
-    os2sel4_puts("S7 FALLA ");
-    os2sel4_puts(motivo);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S7 FALLA ");
+    kal42_puts(motivo);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 /* write of n bytes that must return status 0 and written = n. */
@@ -39,7 +39,7 @@ static void escribir(const char *motivo, const uint8_t *buf, uint32_t n)
  * only s7peer does, when it ends. */
 static int peer_termino(void)
 {
-    uint32_t pid, propio = os2sel4_boot()->pid;
+    uint32_t pid, propio = kal42_boot()->pid;
 
     for (pid = 1; pid < GEN_MAX_TASKS; pid++) {
         uint32_t kind = 0;
@@ -93,6 +93,6 @@ int main(void)
         seL4_Yield();
 
     /* 8. */
-    os2sel4_puts("S7 OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("S7 OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

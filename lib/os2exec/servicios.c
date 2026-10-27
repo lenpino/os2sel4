@@ -8,7 +8,7 @@
 #include "gen_proc_client.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "servicios.h"
 
 #define OBJ_CONSOLA 1u      /* console object (Spec S8, «Consola») */
@@ -75,7 +75,7 @@ static enum os_status load_map(void *ctx, os_procid_t proc, uint64_t addr, uint6
     (void)ctx;
     st = gen_vmctl_load_map(proc, os_vaddr(addr), os_size(size), &off);
     if (st == OS_OK)
-        *win = (uint8_t *)(OS2SEL4_LOAD_WINDOW + os_size_v(off));
+        *win = (uint8_t *)(KAL42_LOAD_WINDOW + os_size_v(off));
     return st;
 }
 
@@ -88,7 +88,7 @@ static enum os_status load_unmap(void *ctx, os_procid_t proc)
 /* Root of the bootfs: the CPIO that the root task maps read-only (D-53). */
 static int bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
 {
-    const struct os2sel4_boot *b = os2sel4_boot();
+    const struct kal42_boot *b = kal42_boot();
     struct cpio_entry e;
     int r;
 

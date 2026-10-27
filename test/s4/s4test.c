@@ -38,7 +38,7 @@
 #include "gen_vmctl_client.h"
 #include "os2exec.h"
 #include "os2mem.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "servicios.h"
 #include "transport_sel4.h"
 
@@ -74,14 +74,14 @@ static int esperando_centinela;     /* case 17: thread 1 must not report again *
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
 {
-    os2sel4_puts("S4 FALLA ");
-    os2sel4_put_dec(caso_actual);
-    os2sel4_puts(" ");
-    os2sel4_puts(motivo);
-    os2sel4_puts(" ");
-    os2sel4_put_hex(valor);
-    os2sel4_puts("\n");
-    os2sel4_halt();
+    kal42_puts("S4 FALLA ");
+    kal42_put_dec(caso_actual);
+    kal42_puts(" ");
+    kal42_puts(motivo);
+    kal42_puts(" ");
+    kal42_put_hex(valor);
+    kal42_puts("\n");
+    kal42_halt();
 }
 
 static void exigir(const char *motivo, uint32_t st, uint32_t esperado)
@@ -193,7 +193,7 @@ static void atender(int (*listo)(void))
     while (!listo()) {
         seL4_Word badge;
         seL4_MessageInfo_t info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
-        uint32_t kind = OS2SEL4_BADGE_KIND(badge);
+        uint32_t kind = KAL42_BADGE_KIND(badge);
         struct gen_caller caller;
         struct gen_msg req, rep;
 
@@ -204,18 +204,18 @@ static void atender(int (*listo)(void))
             uint32_t ftid = 0, ftipo = 0;
 
             gen_task_fault_info(&fproc, &ftid, &ftipo, &ip, &dir);
-            os2sel4_puts("S4 fallo del monitor tipo=");
-            os2sel4_put_dec(ftipo);
-            os2sel4_puts(" ip=");
-            os2sel4_put_hex(ip);
-            os2sel4_puts(" dir=");
-            os2sel4_put_hex(os_vaddr_v(dir));
-            os2sel4_puts("\n");
+            kal42_puts("S4 fallo del monitor tipo=");
+            kal42_put_dec(ftipo);
+            kal42_puts(" ip=");
+            kal42_put_hex(ip);
+            kal42_puts(" dir=");
+            kal42_put_hex(os_vaddr_v(dir));
+            kal42_puts("\n");
             falla("fallo del monitor en el host", os_procid_v(fproc));
         }
         caller.kind = kind;
-        caller.pid = OS2SEL4_BADGE_PID(badge);
-        caller.tid = OS2SEL4_BADGE_TID(badge);
+        caller.pid = KAL42_BADGE_PID(badge);
+        caller.tid = KAL42_BADGE_TID(badge);
         transport_decode(info, &req);
         if ((req.label >> 8) == 3) {
             if (gen_os2proc_demux(&caller, &req, &rep) == GEN_DEMUX_REPLY)
@@ -511,7 +511,7 @@ static void cargar(uint32_t dir, const uint8_t *datos, uint32_t n, uint32_t tam)
     uint32_t i;
 
     exigir("vmctl.load_map", gen_vmctl_load_map(proc_actual, os_vaddr(dir), os_size(tam), &off), OS_OK);
-    v = (volatile uint8_t *)(OS2SEL4_LOAD_WINDOW + os_size_v(off));
+    v = (volatile uint8_t *)(KAL42_LOAD_WINDOW + os_size_v(off));
     for (i = 0; i < n; i++)
         v[i] = datos[i];
     exigir("vmctl.load_unmap", gen_vmctl_load_unmap(proc_actual), OS_OK);
@@ -544,9 +544,9 @@ static void correr(unsigned n)
     c->verificar();
     /* Termination of lib/os2exec, through proc since S9 (FAULT with the kind of the exception). */
     exigir("os2exec_terminar", os2exec_terminar(&x, actual, OS2EXEC_FAULT, exc.kind), OS_OK);
-    os2sel4_puts("S4 caso ");
-    os2sel4_put_dec(n);
-    os2sel4_puts(" OK\n");
+    kal42_puts("S4 caso ");
+    kal42_put_dec(n);
+    kal42_puts(" OK\n");
 }
 
 struct contadores {
@@ -594,6 +594,6 @@ int main(void)
         falla("fuga en console.stats", (uint64_t)primera.refs << 32 | ultima.refs);
     if (ultima.usados != 0 || ultima.espacios != 0 || ultima.handles != 0 || ultima.refs != 0)
         falla("contadores al terminar", ultima.usados << 32 | ultima.handles);
-    os2sel4_puts("S4 OK " OS2SEL4_CONFIG "\n");
-    os2sel4_halt();
+    kal42_puts("S4 OK " OS2SEL4_CONFIG "\n");
+    kal42_halt();
 }

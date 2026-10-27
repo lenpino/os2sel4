@@ -10,7 +10,7 @@
 #include "alloc.h"
 #include "arch.h"
 #include "gen_task_demux.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "servicio.h"
 #include "tareas.h"
 #include "transport_sel4.h"
@@ -27,9 +27,9 @@ static struct fallo {
 static unsigned cola_ini, cola_n;
 
 /*
- * Notification of every server with bit OS2SEL4_NOTIFY_FAULT, by server id
+ * Notification of every server with bit KAL42_NOTIFY_FAULT, by server id
  * (Spec S9: the fault goes to the owner of the process, D-58 and D-197), and
- * that of proc with OS2SEL4_NOTIFY_BOOT.
+ * that of proc with KAL42_NOTIFY_BOOT.
  */
 static seL4_CPtr aviso_fallo[16];
 static seL4_CPtr aviso_arranque;
@@ -73,11 +73,11 @@ static enum os_status proceso(const struct gen_caller *c, os_procid_t proc, stru
  */
 void gen_status_undeclared(uint32_t label, uint32_t status)
 {
-    os2sel4_puts("S3 FALLA task: estado no declarado etiqueta=");
-    os2sel4_put_hex(label);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts("S3 FALLA task: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
 }
 #endif
 
@@ -225,24 +225,24 @@ static void detener(void)
 
 static void imprimir_fallo(uint32_t pid, uint32_t tid, uint32_t tipo, uint64_t ip, uint64_t dir)
 {
-    os2sel4_puts("S3 fallo pid=");
-    os2sel4_put_dec(pid);
-    os2sel4_puts(" tid=");
-    os2sel4_put_dec(tid);
-    os2sel4_puts(" tipo=");
-    os2sel4_put_dec(tipo);
-    os2sel4_puts(" ip=");
-    os2sel4_put_hex(ip);
-    os2sel4_puts(" dir=");
-    os2sel4_put_hex(dir);
-    os2sel4_puts("\n");
+    kal42_puts("S3 fallo pid=");
+    kal42_put_dec(pid);
+    kal42_puts(" tid=");
+    kal42_put_dec(tid);
+    kal42_puts(" tipo=");
+    kal42_put_dec(tipo);
+    kal42_puts(" ip=");
+    kal42_put_hex(ip);
+    kal42_puts(" dir=");
+    kal42_put_hex(dir);
+    kal42_puts("\n");
 }
 
 /* Logs the fault of message info with a fault-kind badge. Never replies. */
 static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
 {
     seL4_Fault_t f = seL4_getFault(info);
-    uint32_t pid = OS2SEL4_BADGE_PID(badge), tid = OS2SEL4_BADGE_TID(badge);
+    uint32_t pid = KAL42_BADGE_PID(badge), tid = KAL42_BADGE_TID(badge);
     uint32_t tipo = (uint32_t)seL4_Fault_get_seL4_FaultType(f);
     uint64_t ip = 0, dir = 0;
     struct tarea *t;
@@ -271,12 +271,12 @@ static void fallo(seL4_MessageInfo_t info, seL4_Word badge)
         /* Only servers have tid 0 (D-55): the system halts. */
         unsigned i;
 
-        os2sel4_puts("S3 FALLO SERVIDOR ");
+        kal42_puts("S3 FALLO SERVIDOR ");
         for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
             if (gen_boot_servers[i].id == pid)
-                os2sel4_puts(gen_boot_servers[i].name);
+                kal42_puts(gen_boot_servers[i].name);
         }
-        os2sel4_puts("\n");
+        kal42_puts("\n");
         detener();
     }
     t = tarea_de_pid(pid);
@@ -314,9 +314,9 @@ int servicio_init(void)
     for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
         uint32_t id = gen_boot_servers[i].id;
 
-        if ((aviso_fallo[id] = aviso(&servidores[i], OS2SEL4_NOTIFY_FAULT)) == 0)
+        if ((aviso_fallo[id] = aviso(&servidores[i], KAL42_NOTIFY_FAULT)) == 0)
             return -1;
-        if (id == GEN_SERVER_PROC && (aviso_arranque = aviso(&servidores[i], OS2SEL4_NOTIFY_BOOT)) == 0)
+        if (id == GEN_SERVER_PROC && (aviso_arranque = aviso(&servidores[i], KAL42_NOTIFY_BOOT)) == 0)
             return -1;
     }
     return 0;
@@ -347,15 +347,15 @@ void servir(uint32_t esperar)
         else
             info = seL4_Recv(root_ep, &badge);
         responder = 0;
-        kind = OS2SEL4_BADGE_KIND(badge);
+        kind = KAL42_BADGE_KIND(badge);
         if (kind == GEN_KIND_FAULT) {
             fallo(info, badge);
         } else if (kind == 0) {
-            os2sel4_puts("S3 root: mensaje sin badge ignorado\n");
+            kal42_puts("S3 root: mensaje sin badge ignorado\n");
         } else {
             caller.kind = kind;
-            caller.pid = OS2SEL4_BADGE_PID(badge);
-            caller.tid = OS2SEL4_BADGE_TID(badge);
+            caller.pid = KAL42_BADGE_PID(badge);
+            caller.tid = KAL42_BADGE_TID(badge);
             transport_decode(info, &req);
             responder = gen_task_demux(&caller, &req, &rep) == GEN_DEMUX_REPLY;
         }

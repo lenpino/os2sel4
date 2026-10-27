@@ -1,7 +1,7 @@
 /*
  * Mapped clock (Spec ST, "Página de hora"; D-190). The time server writes
  * the clock page once, before task.ready; every task maps it read-only at
- * OS2SEL4_CLOCK_PAGE and reads the monotonic clock without IPC:
+ * KAL42_CLOCK_PAGE and reads the monotonic clock without IPC:
  *   ns = ns_base + ((counter - counter_base) * mult) >> shift
  * with a 128-bit product. The sequence counter is odd while time writes;
  * a reader retries until it sees the same even value before and after
@@ -72,7 +72,7 @@ enum os_status clock_read(const volatile struct clock_page *p, uint64_t (*counte
 /* Counter of the architecture (arch/<arch>/; x86_64: rdtsc). */
 uint64_t clock_arch_counter(void);
 
-/* clock_read on the page at OS2SEL4_CLOCK_PAGE with the counter of arch/. */
+/* clock_read on the page at KAL42_CLOCK_PAGE with the counter of arch/. */
 enum os_status clock_now(os_instant_t *now);
 
 /* --- Conversions ---------------------------------------------------------------- */

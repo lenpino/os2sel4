@@ -28,7 +28,7 @@
 #include "gen_objects_client.h"
 #include "gen_os2proc_client.h"
 #include "objclient.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "os2tick.h"
 #include "salidas.h"
 #include "vmcs.h"
@@ -47,15 +47,15 @@ struct hilo {
 
 static void hex(const char *antes, uint64_t v)
 {
-    os2sel4_puts(antes);
-    os2sel4_put_hex(v);
+    kal42_puts(antes);
+    kal42_put_hex(v);
 }
 
 /* The thread does not return to the guest: it waits forever on its notification (D-90). */
 static void esperar_siempre(void) __attribute__((noreturn));
 static void esperar_siempre(void)
 {
-    os2sel4_halt();
+    kal42_halt();
 }
 
 static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr, uint32_t esp)
@@ -70,12 +70,12 @@ static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t er
 static void interno(struct hilo *h, const char *donde, int err, uint32_t campo) __attribute__((noreturn));
 static void interno(struct hilo *h, const char *donde, int err, uint32_t campo)
 {
-    os2sel4_puts("monitor: error de seL4 ");
-    os2sel4_put_dec((uint64_t)err);
-    os2sel4_puts(" en ");
-    os2sel4_puts(donde);
+    kal42_puts("monitor: error de seL4 ");
+    kal42_put_dec((uint64_t)err);
+    kal42_puts(" en ");
+    kal42_puts(donde);
     hex(" campo=", campo);
-    os2sel4_puts("\n");
+    kal42_puts("\n");
     informar(h, KIND_INTERNO, (uint32_t)err, campo, 0, 0);
 }
 
@@ -100,7 +100,7 @@ static void escribir_registros(struct hilo *h)
 
 static void preparar(struct hilo *h, uint32_t esp, uint32_t tib)
 {
-    uint64_t *gdt = (uint64_t *)(os2sel4_boot()->guest_window + gdt_base(h->tid));
+    uint64_t *gdt = (uint64_t *)(kal42_boot()->guest_window + gdt_base(h->tid));
     unsigned i;
 
     /* D-88 GDT through the host window; in the EPT it is read-only (D-76). */
@@ -130,9 +130,9 @@ static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacio
 
     hex("monitor: VM entry falló razón=", razon);
     hex(" calificación=", calificacion);
-    os2sel4_puts(" VMX_DATA_INSTRUCTION_ERROR=");
-    os2sel4_put_dec(e.error == seL4_NoError ? e.value : 0xFFFFFFFFu);
-    os2sel4_puts("\n");
+    kal42_puts(" VMX_DATA_INSTRUCTION_ERROR=");
+    kal42_put_dec(e.error == seL4_NoError ? e.value : 0xFFFFFFFFu);
+    kal42_puts("\n");
     for (i = 0; i < h->n_vmcs; i++) {
         seL4_X86_VCPU_ReadVMCS_t v = seL4_X86_VCPU_ReadVMCS(h->vcpu, h->vmcs[i].campo);
 
@@ -140,7 +140,7 @@ static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacio
         hex(" escrito=", h->vmcs[i].valor);
         if (v.error == seL4_NoError)
             hex(" leído=", v.value);
-        os2sel4_puts("\n");
+        kal42_puts("\n");
     }
     informar(h, KIND_OTRA, razon, (uint32_t)calificacion, 0, 0);
 }
@@ -169,11 +169,11 @@ static void medida_registrar(const struct hilo *h, uint64_t envio_ns)
 {
     if (envio_ns == 0)
         return;
-    os2sel4_puts("monitor: medida query_sysinfo pid=");
-    os2sel4_put_dec(h->yo.pid);
-    os2sel4_puts(" envio_ns=");
-    os2sel4_put_dec(envio_ns);
-    os2sel4_puts("\n");
+    kal42_puts("monitor: medida query_sysinfo pid=");
+    kal42_put_dec(h->yo.pid);
+    kal42_puts(" envio_ns=");
+    kal42_put_dec(envio_ns);
+    kal42_puts("\n");
 }
 #endif
 
@@ -189,7 +189,7 @@ static void vmcall(struct hilo *h)
     if (!gen_dispatch_known(eax)) {
         hex("monitor: VMCALL desconocido eax=", eax);
         hex(" eip=", h->eip);
-        os2sel4_puts("\n");
+        kal42_puts("\n");
     }
 #ifdef OS2_MEDIDAS
     envio = medida_envio(eax);
@@ -263,7 +263,7 @@ static void bucle(struct hilo *h)
                 /* D-21: unknown selector; the module and offset come with S6b. */
                 hex("monitor: selector ", r.error);
                 hex(" eip=", h->eip);
-                os2sel4_puts("\n");
+                kal42_puts("\n");
             }
             informar(h, r.kind, r.vector, r.error, r.addr, leer_vmcs(h, VMCS_RSP));
         }
@@ -284,12 +284,12 @@ static void hilo(uint32_t tid)
 
     h->tid = tid;
     h->vcpu = GEN_SLOT_VCPU(tid);
-    h->yo = (struct gen_caller){ GEN_KIND_OS2, os2sel4_boot()->pid, tid };
+    h->yo = (struct gen_caller){ GEN_KIND_OS2, kal42_boot()->pid, tid };
     st = gen_os2proc_thread_start(&h->eip, &esp, &tib);
     if (st != 0) {
-        os2sel4_puts("monitor: os2proc.thread_start devolvió ");
-        os2sel4_put_dec(st);
-        os2sel4_puts("\n");
+        kal42_puts("monitor: os2proc.thread_start devolvió ");
+        kal42_put_dec(st);
+        kal42_puts("\n");
         esperar_siempre();
     }
     preparar(h, esp, tib);
@@ -333,7 +333,7 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     hex("monitor: falla tardía dll=", id_dll);
     hex(" ordinal=", ordinal);
-    os2sel4_puts("\n");
+    kal42_puts("\n");
 }
 
 /*
@@ -345,12 +345,12 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
  */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
 {
-    struct hilo *h = &hilos[os2sel4_tid()];
+    struct hilo *h = &hilos[kal42_tid()];
 
     hex("monitor: excepción de puntero dll=", id_dll);
     hex(" ordinal=", ordinal);
     hex(" addr=", addr);
-    os2sel4_puts("\n");
+    kal42_puts("\n");
     informar(h, KIND_EXCEPCION, VECTOR_PF, id_dll << 16 | ordinal, addr, leer_vmcs(h, VMCS_RSP));
 }
 
@@ -362,19 +362,19 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
  */
 uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
 {
-    struct hilo *h = &hilos[os2sel4_tid()];
+    struct hilo *h = &hilos[kal42_tid()];
 
     hex("monitor: error interno dll=", id_dll);
     hex(" ordinal=", ordinal);
-    os2sel4_puts(" estado=");
-    os2sel4_put_dec(status);
-    os2sel4_puts("\n");
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
     informar(h, KIND_INTERNO, status, id_dll << 16 | ordinal, 0, 0);
 }
 
 /* --- Entries --------------------------------------------------------------------------- */
 
-void os2sel4_thread_main(uint32_t tid)
+void kal42_thread_main(uint32_t tid)
 {
     hilo(tid);
 }
@@ -383,5 +383,5 @@ int main(void)
 {
     /* Thread 1 sets up the route cache before any other thread exists. */
     objclient_init(rutas, GEN_MAX_HANDLES, gen_objects_query);
-    hilo(os2sel4_tid());
+    hilo(kal42_tid());
 }

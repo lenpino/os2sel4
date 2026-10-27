@@ -3,7 +3,7 @@
  */
 
 #include "clock.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 
 #define NS_PER_S 1000000000ull
 
@@ -85,5 +85,5 @@ enum os_status clock_read(const volatile struct clock_page *p, uint64_t (*counte
 
 enum os_status clock_now(os_instant_t *now)
 {
-    return clock_read((const volatile struct clock_page *)OS2SEL4_CLOCK_PAGE, clock_arch_counter, now);
+    return clock_read((const volatile struct clock_page *)KAL42_CLOCK_PAGE, clock_arch_counter, now);
 }

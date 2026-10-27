@@ -5,7 +5,7 @@
 #include <sel4/sel4.h>
 
 #include "gen_cspace.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
 
@@ -34,11 +34,11 @@ void __attribute__((weak)) srv_notify(uint64_t bits)
 
 static void registrar(const char *motivo, seL4_Word badge)
 {
-    os2sel4_puts("srvloop: ");
-    os2sel4_puts(motivo);
-    os2sel4_puts(" badge=");
-    os2sel4_put_hex(badge);
-    os2sel4_puts("\n");
+    kal42_puts("srvloop: ");
+    kal42_puts(motivo);
+    kal42_puts(" badge=");
+    kal42_put_hex(badge);
+    kal42_puts("\n");
 }
 
 static int despachar(const struct srv_service *services, unsigned n, const struct gen_caller *caller,
@@ -68,7 +68,7 @@ void srv_loop(const struct srv_service *services, unsigned n)
     seL4_MessageInfo_t info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
 
     for (;;) {
-        uint32_t kind = OS2SEL4_BADGE_KIND(badge);
+        uint32_t kind = KAL42_BADGE_KIND(badge);
         struct gen_caller caller;
         struct gen_msg req, rep;
 
@@ -85,8 +85,8 @@ void srv_loop(const struct srv_service *services, unsigned n)
             continue;
         }
         caller.kind = kind;
-        caller.pid = OS2SEL4_BADGE_PID(badge);
-        caller.tid = OS2SEL4_BADGE_TID(badge);
+        caller.pid = KAL42_BADGE_PID(badge);
+        caller.tid = KAL42_BADGE_TID(badge);
         transport_decode(info, &req);
         if (despachar(services, n, &caller, &req, &rep) == GEN_DEMUX_REPLY) {
             if (despues == 0) {

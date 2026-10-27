@@ -12,7 +12,7 @@
 
 #include "arch.h"
 #include "objetos.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "sel4arch.h"
 
 /* Temporary mapping to zero frames, outside the S3 regions. */
@@ -36,11 +36,11 @@ static uint8_t refs[OBJ_MAX];          /* frames: reference count (D-83) */
 
 void memoria_error(const char *donde, seL4_Error err)
 {
-    os2sel4_puts("memoria: error de seL4 ");
-    os2sel4_put_dec(err);
-    os2sel4_puts(" en ");
-    os2sel4_puts(donde);
-    os2sel4_puts("\n");
+    kal42_puts("memoria: error de seL4 ");
+    kal42_put_dec(err);
+    kal42_puts(" en ");
+    kal42_puts(donde);
+    kal42_puts("\n");
 }
 
 enum os_status estado_de(seL4_Error err)
@@ -149,7 +149,7 @@ uint64_t obj_frames_usados(void)
 
 enum os_status obj_init(void)
 {
-    const struct os2sel4_boot *b = os2sel4_boot();
+    const struct kal42_boot *b = kal42_boot();
     enum os_status st;
     uint32_t t2, t1;
     seL4_Error err;

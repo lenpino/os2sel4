@@ -6,7 +6,7 @@
 volatile unsigned long datos_iniciales = 0x1234;
 volatile unsigned long datos_cero[2048];
 
-void os2sel4_thread_entry(void)
+void kal42_thread_entry(void)
 {
     for (;;)
         ;

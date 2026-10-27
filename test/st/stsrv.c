@@ -12,7 +12,7 @@
 #include "gen_stctl_demux.h"
 #include "gen_task_client.h"
 #include "gen_time_client.h"
-#include "os2sel4_boot.h"
+#include "kal42_boot.h"
 #include "srvloop.h"
 
 #define PRIO_HIJO 100u   /* that of sttest (servers.toml) */
