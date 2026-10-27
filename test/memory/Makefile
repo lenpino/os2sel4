@@ -1,6 +1,9 @@
 # Host tests of the memory server (Spec S8, R4): space reservations with ASan
 # and UBSan, and the autonomy test of reservas.c. The S5 arena and flags tests
-# moved to test/os2mem/.
+# moved to test/os2mem/. Since Spec S10 (R1), test_centinela: memory.c,
+# mapeo.c and reservas.c over the simulated backend of sim/ (D-212), with
+# UBSan only: the page map of mapeo.c is at a fixed address that falls in the
+# shadow memory of ASan.
 # Usage: make -C test/memory [GEN=out/gen] [OUT=out/test-memory] run
 # Relative paths are taken from the repository root.
 
@@ -15,12 +18,26 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(MEM) -I$(GEN)/include
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns -I$(GEN)/include
 
+# Simulated backend: sim/ goes first, so <sel4/sel4.h> and sel4arch_arch.h are
+# the simulated ones; the rest are the real headers and the generated code.
+SIM := -std=gnu11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined -fno-sanitize-recover=all \
+	-I$(RAIZ)/test/memory/sim -I$(MEM) -I$(GEN)/include -I$(GEN)/client -I$(GEN)/servers/memory \
+	-I$(RAIZ)/lib/srvloop -I$(RAIZ)/lib/boot -I$(RAIZ)/lib/sel4arch
+SIM_FUENTES := $(MEM)/memory.c $(MEM)/mapeo.c $(MEM)/reservas.c $(wildcard $(MEM)/*.h) $(wildcard sim/*.h sim/sel4/*.h)
+
 .PHONY: all run autonomia
-all: $(OUT)/test_reservas
+all: $(OUT)/test_reservas $(OUT)/test_centinela
 
 $(OUT)/test_reservas: test_reservas.c $(MEM)/reservas.c $(MEM)/reservas.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_reservas.c $(MEM)/reservas.c
+
+$(OUT)/test_centinela: test_centinela.c $(SIM_FUENTES)
+	@mkdir -p $(OUT)/sim
+	$(CC) $(SIM) -Dmain=memoria_main -c $(MEM)/memory.c -o $(OUT)/sim/memory.o
+	$(CC) $(SIM) -c $(MEM)/mapeo.c -o $(OUT)/sim/mapeo.o
+	$(CC) $(SIM) -c $(MEM)/reservas.c -o $(OUT)/sim/reservas.o
+	$(CC) $(SIM) -o $@ test_centinela.c $(OUT)/sim/memory.o $(OUT)/sim/mapeo.o $(OUT)/sim/reservas.o
 
 autonomia:
 	@mkdir -p $(OUT)
@@ -31,3 +48,4 @@ autonomia:
 
 run: all autonomia
 	$(OUT)/test_reservas
+	$(OUT)/test_centinela

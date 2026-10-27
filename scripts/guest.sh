@@ -6,6 +6,7 @@
 #   NLS.DLL        local DosQueryDBCSEnv (guest/nls/), base 0x1D000000
 #   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
 #                  guests of the S6b image (test/s6b/)
+#   LIBERA.EXE     test guest of the S10 image (test/s10/)
 #   out/tools/lxdump: lxdump with lib/lx, for the check
 #   out/s0/        the S0 probes (scripts/s0-build.sh); the S6b image takes
 #                  ENTRADA and DLLENT from there (Spec S6b, E7)
@@ -82,6 +83,12 @@ for f in WNULO WCERO; do
         "$OUT/$f.EXE" "$OUT/$(echo $f | tr '[:upper:]' '[:lower:]').o" > "$OUT/$f.lnk"
     wlink @"$OUT/$f.lnk"
 done
+
+# Test guests of the S10 image (test/s10/).
+wasm -q -fo="$OUT/libera.o" "$ROOT/test/s10/libera.asm"
+printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport DosAllocMem DOSCALLS.299\nimport DosFreeMem DOSCALLS.304\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
+    "$OUT/LIBERA.EXE" "$OUT/libera.o" > "$OUT/libera.lnk"
+wlink @"$OUT/libera.lnk"
 
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.

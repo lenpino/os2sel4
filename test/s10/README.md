@@ -1,0 +1,27 @@
+# Imagen S10 (solo B)
+
+Prueba de la Spec S10 con el servidor OS/2 de producción (`servers.toml`: el
+de producción con la lista `startup` de S10). Los invitados de prueba los
+compila `scripts/guest.sh`; `scripts/build.sh B s10` arma la imagen y
+`scripts/test-s10.sh B` la corre en Fusion, con `scripts/s10_comprobar.py`
+sobre COM1 y COM2.
+
+| Caso | Programa | Requisito | Qué se comprueba |
+| --- | --- | --- | --- |
+| 1 | `LIBERA.EXE` (`libera.asm`) | R1 (D-212) | Lee una página comprometida, la libera con `DosFreeMem` y vuelve a leerla: el proceso termina con `motivo=excepcion` en `LIBERA`, después de «LIBERA antes» en COM1 y sin «LIBERA despues» |
+
+## D-212 en B: la prueba no distingue la invalidación
+
+`LIBERA.EXE` queda en `scripts/ci.sh --run` como regresión del contrato
+funcional (una página liberada da violación de EPT), no como prueba de la
+invalidación. Control negativo del 27 de octubre de 2026: con el `invept` del
+centinela anulado (`mapeo_invalidar` retorna sin hacer nada; parche en
+`out/s10-r1/control-negativo-b-sin-invept.patch`, aplicado solo para esa
+corrida y nunca en el build normal), la segunda lectura también da la
+excepción (`out/s10-r1/b-test-s10.log`, `b-B-s10.com1.log` y
+`b-B-s10.com2.log`). El kernel usa VPID en B (no informa «VPIDs are not
+supported»); lo más probable es que Fusion, que anida VT-x, mantenga su
+propia EPT en sombra y vacíe las traducciones al interceptar la escritura de
+seL4 en la entrada. La prueba que sí distingue el mecanismo es la del host
+(`test/memory/test_centinela.c`); la prueba discriminante en hardware queda
+para la configuración C.

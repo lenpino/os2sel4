@@ -32,6 +32,15 @@
 #define MAPEO_NATIVO_BASE 0x0000005000000000ull
 
 /*
+ * Sentinel of a guest space (D-212): one EPT page outside the arenas, in the
+ * system region, never visible to the guest nor in the page map. seL4 16.0.0
+ * runs invept when it maps an EPT frame but not when it unmaps one
+ * (src/arch/x86/kernel/ept.c): unmapping and mapping the sentinel again after
+ * a batch of unmaps flushes the translations of every VPID of that EPT.
+ */
+#define MAPEO_CENTINELA 0xF8000000u
+
+/*
  * Tables of a space. Values are object indices (0 = no table). Named by
  * level (objetos.h): a table of level n maps 2^(12 + 9 n) bytes.
  */
@@ -44,6 +53,8 @@ struct mapeo_proc {
     uint32_t guest_table_2[MAPEO_GB];
     uint32_t host_table_2[MAPEO_GB];      /* host window (guest) or VSpace of the task (native) */
     uint16_t region[MAPEO_REGIONES];      /* 1 + index in the region table, or 0 */
+    uint32_t centinela;                   /* sentinel frame (D-212, guest only), or 0 */
+    int invalidar;                        /* a guest frame was unmapped since the last invept */
 };
 
 /* Creates the permanent tables of the page map in the memory VSpace. */
@@ -72,6 +83,20 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
  * window) and clears the page in the map.
  */
 void mapeo_quitar(struct mapeo_proc *m, uint64_t vaddr);
+
+/*
+ * Guest only: creates the sentinel frame and maps it read-only at
+ * MAPEO_CENTINELA of the guest space (D-212). The caller has reserved that
+ * page. Returns OS_OK, OS_NO_MEMORY, OS_QUOTA_EXCEEDED or OS_INTERNAL.
+ */
+enum os_status mapeo_centinela(struct mapeo_proc *m);
+
+/*
+ * If a guest frame was unmapped since the last call, unmaps and maps the
+ * sentinel again, which runs a single-context invept (D-212). Called before
+ * answering every operation that may unmap.
+ */
+void mapeo_invalidar(struct mapeo_proc *m);
 
 /* Object of the frame mapped at vaddr, or 0. */
 uint32_t mapeo_frame(const struct mapeo_proc *m, uint64_t vaddr);

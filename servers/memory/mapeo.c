@@ -306,12 +306,67 @@ void mapeo_quitar(struct mapeo_proc *m, uint64_t vaddr)
     *f = 0;
     reg->n--;
     mapa_poner(m, vaddr, 0);
+    if (m->kind == MAPEO_INVITADO)
+        m->invalidar = 1;
+}
+
+enum os_status mapeo_centinela(struct mapeo_proc *m)
+{
+    uint64_t v = MAPEO_CENTINELA;
+    uint32_t g = (uint32_t)(v / TABLE2_BYTES), k;
+    uint16_t *r = &m->region[v / TABLE1_BYTES];
+    enum os_status st;
+    seL4_Error err;
+
+    /* Only the guest side: the sentinel has no host window mapping. */
+    if ((st = tabla(&m->guest_table_2[g], OBJ_GUEST_TABLE_2, GEN_SLOT_GUEST_SPACE(m->pid),
+                    (seL4_Word)g * TABLE2_BYTES, "PD de la EPT")) != OS_OK)
+        return st;
+    if (*r == 0) {
+        uint16_t i;
+
+        if (!region_tomar(&i))
+            return OS_QUOTA_EXCEEDED;
+        regiones[i].guest_table_1 = regiones[i].host_table_1 = regiones[i].n = 0;
+        *r = i + 1;
+    }
+    if ((st = tabla(&regiones[*r - 1].guest_table_1, OBJ_GUEST_TABLE_1, GEN_SLOT_GUEST_SPACE(m->pid),
+                    v & ~(uint64_t)(TABLE1_BYTES - 1), "PT de la EPT")) != OS_OK)
+        return st;
+    if ((st = obj_nuevo(OBJ_FRAME, &k)) != OS_OK)
+        return st;
+    err = arch_guest_page_map(obj_cap(k), GEN_SLOT_GUEST_SPACE(m->pid), (seL4_Word)v, 0);
+    if (err != seL4_NoError) {
+        obj_soltar(k);
+        memoria_error("centinela", err);
+        return estado_de(err);
+    }
+    m->centinela = k;
+    return OS_OK;
+}
+
+void mapeo_invalidar(struct mapeo_proc *m)
+{
+    seL4_Error err;
+
+    if (!m->invalidar || m->centinela == 0)
+        return;
+    m->invalidar = 0;
+    sel4arch_page_unmap(obj_cap(m->centinela));
+    err = arch_guest_page_map(obj_cap(m->centinela), GEN_SLOT_GUEST_SPACE(m->pid), MAPEO_CENTINELA, 0);
+    if (err != seL4_NoError)
+        memoria_error("centinela", err);
 }
 
 void mapeo_destruir(struct mapeo_proc *m)
 {
     uint32_t r, i, g;
 
+    /* The space is not used again: its sentinel needs no invept (D-212). */
+    if (m->centinela != 0)
+        soltar_frame(m->centinela);
+    m->centinela = 0;
+    m->invalidar = 0;
     for (r = 0; r < MAPEO_REGIONES; r++) {
         struct region *reg;
 

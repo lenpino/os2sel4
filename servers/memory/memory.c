@@ -156,11 +156,18 @@ static enum os_status reservar(struct espacio *e, os_vaddr_t addr, os_size_t siz
     return OS_OK;
 }
 
+/* 1 if [a, a + n) holds the sentinel page of a guest space (D-212). */
+static int toca_centinela(const struct espacio *e, uint64_t a, uint64_t n)
+{
+    return e->m.kind == MAPEO_INVITADO && a <= MAPEO_CENTINELA && MAPEO_CENTINELA - a < n;
+}
+
 static enum os_status comprometer_rango(struct espacio *e, os_vaddr_t addr, os_size_t size, uint32_t prot)
 {
     uint64_t a = os_vaddr_v(addr), n = reservas_redondear(os_size_v(size));
 
-    if ((prot & ~PROT_TODOS) != 0 || prot == 0 || a % PAGINA != 0 || os_size_v(size) == 0 || n == 0)
+    if ((prot & ~PROT_TODOS) != 0 || prot == 0 || a % PAGINA != 0 || os_size_v(size) == 0 || n == 0 ||
+        toca_centinela(e, a, n))
         return OS_INVALID_ARGUMENT;
     if (reservas_contiene(&e->rs, a, n) < 0)
         return OS_INVALID_ADDRESS;
@@ -171,7 +178,7 @@ static enum os_status liberar_base(struct espacio *e, os_vaddr_t addr)
 {
     int i = reservas_buscar(&e->rs, os_vaddr_v(addr));
 
-    if (i < 0)
+    if (i < 0 || toca_centinela(e, os_vaddr_v(addr), PAGINA))
         return OS_INVALID_ADDRESS;
     liberar(e, i);
     return OS_OK;
@@ -245,6 +252,14 @@ enum os_status kal42_ipc_vmctl_space_create(const struct gen_caller *caller, os_
     else
         reservas_init(&e->rs, NATIVO_INI, NATIVO_FIN);
     st = mapeo_crear(&e->m, i, kind);
+    if (st == OS_OK && kind == MAPEO_INVITADO) {
+        uint64_t b = 0;
+
+        /* Sentinel of D-212: its page is reserved so that no one else takes it. */
+        st = reservas_reservar(&e->rs, MAPEO_CENTINELA, PAGINA, PAGINA, 1, &b);
+        if (st == OS_OK)
+            st = mapeo_centinela(&e->m);
+    }
     if (st != OS_OK) {
         destruir(e);
         return st;
@@ -279,35 +294,44 @@ enum os_status kal42_ipc_vmctl_reserve(const struct gen_caller *caller, os_proci
                                        os_size_t size, os_size_t align, uint32_t prot, uint32_t flags, os_vaddr_t *base)
 {
     struct espacio *e;
+    enum os_status st;
 
     if (!es_personalidad(caller))
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
-    return reservar(e, addr, size, align, prot, flags, base);
+    st = reservar(e, addr, size, align, prot, flags, base);
+    mapeo_invalidar(&e->m);   /* a failed COMMIT unmaps what it committed */
+    return st;
 }
 
 enum os_status kal42_ipc_vmctl_commit(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,
                                       os_size_t size, uint32_t prot)
 {
     struct espacio *e;
+    enum os_status st;
 
     if (!es_personalidad(caller))
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
-    return comprometer_rango(e, addr, size, prot);
+    st = comprometer_rango(e, addr, size, prot);
+    mapeo_invalidar(&e->m);   /* a failed commit unmaps what it committed */
+    return st;
 }
 
 enum os_status kal42_ipc_vmctl_release(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr)
 {
     struct espacio *e;
+    enum os_status st;
 
     if (!es_personalidad(caller))
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
-    return liberar_base(e, addr);
+    st = liberar_base(e, addr);
+    mapeo_invalidar(&e->m);   /* the reply goes only after the invept (D-212) */
+    return st;
 }
 
 enum os_status kal42_ipc_vmctl_load_map(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,

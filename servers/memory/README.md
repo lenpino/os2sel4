@@ -88,6 +88,34 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - Límite fijo de 512 regiones de 2 MB en todo el sistema; al agotarse,
   `QUOTA_EXCEEDED`.
 
+## Frame centinela (D-212, Spec S10, R1)
+
+- seL4 16.0.0 ejecuta `invept` al mapear un frame de la EPT
+  (`performEPTPageMapPTE`) y al desmapear una tabla, pero no al desmapear un
+  frame (`unmapEPTPage`, `src/arch/x86/kernel/ept.c`).
+- Cada espacio de invitado tiene un frame centinela mapeado en solo lectura en
+  la EPT en `0xF800_0000` (`MAPEO_CENTINELA`), en la región de sistema, fuera
+  de las arenas. No tiene mapeo en la ventana host ni figura en el mapa de
+  páginas, y no está presente en la paginación del invitado (D-205). Su
+  página queda reservada en `space_create`: `commit` sobre ella da
+  `INVALID_ARGUMENT`, `release` da `INVALID_ADDRESS` y `reserve` en esa
+  dirección, `ALREADY_EXISTS`.
+- Después de cada lote de desmapeos de frames del invitado (`release`, y el
+  deshacer de un `commit` o de un `reserve` con `COMMIT` que fallan),
+  memoria desmapea el centinela y lo vuelve a mapear antes de responder; el
+  mapeo ejecuta un `invept` de contexto único (todos los VPID de esa EPT).
+  `proclife.exit` no lo necesita: suelta el centinela sin volver a mapearlo.
+  Desmapear en el host (`unmapPage`) ya invalida la TLB del host: los espacios
+  nativos no tienen centinela.
+- Costo por espacio de invitado: un frame y, como la región de 2 MB de
+  `0xF800_0000` no tiene otros mapeos, una tabla de la EPT de nivel 1 (que al
+  destruirse el espacio queda retenida en su lista libre, D-83).
+- Prueba: `test/memory/test_centinela.c` (backend simulado) comprueba que el
+  centinela se desmapea y se vuelve a mapear exactamente una vez por lote,
+  después del último desmapeo, que sin desmapeos no se toca y que un espacio
+  nativo nunca lo tiene. En B (VT-x anidado de Fusion) la prueba de
+  integración `LIBERA.EXE` no distingue si hubo invalidación (`test/s10/`).
+
 ## Mapa de páginas (D-86, enmienda S4)
 
 - Por invitado, 2 bits por página (bit 0 comprometida, bit 1 escribible por
@@ -105,7 +133,9 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 ## Pruebas
 
 - `test/memory/` (en `scripts/test-host.sh`): reservas con ASan y UBSan y
-  autonomía de `reservas.c` (`nm -u` vacío).
+  autonomía de `reservas.c` (`nm -u` vacío); desde S10, `test_centinela`
+  (D-212) con `memory.c`, `mapeo.c` y `reservas.c` sobre el backend simulado
+  de `test/memory/sim/`.
 - Imagen S5 (`scripts/build.sh A|B s5`, `scripts/test-s5.sh A [--tcg] | B`):
   ver `test/s5/`. En A, la parte nativa; en B, además, la fachada OS/2 de
   `s5test` con `s5probe`.
