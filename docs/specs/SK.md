@@ -235,6 +235,8 @@ variables del build de sus `CMakeLists.txt` no cambian.
 
 (Se completa al cerrar SK.)
 
+- R2 (`d31ae4d`): `lib/boot/os2sel4_boot.h` pasó a `lib/boot/kal42_boot.h` con `git mv` en el mismo commit que renombró sus macros, así que git ve solo un 37 % de parecido y `git log --follow` no detecta el movimiento con el umbral por omisión. El historial anterior a R2 se ve con `git log --follow -M30% -- lib/boot/kal42_boot.h`. No se separa el movimiento en otro commit: d31ae4d queda como está.
+
 ## Resultado
 
 (Se completa al cerrar SK.)
