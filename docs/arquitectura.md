@@ -23,6 +23,14 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   de cada componente pueden depender de x86; se verifica con una regla
   estática sin excepciones en `scripts/ci.sh` (D-143 a D-146, D-180 a
   D-185). El build AArch64 está diferido (D-180).
+- Nomenclatura `kal42` (D-214, Spec SK): la capa entre el kernel y las
+  personalidades (root task, servidores neutros, bibliotecas que no son de
+  OS/2 y servicios de `idl/core/`) usa `kal42_`/`KAL42_` en lo interno escrito
+  a mano y `kal42_ipc_<servicio>_<op>` en las implementaciones de
+  `idl/core/`; `include/kal42/` queda reservado para el OS Native ABI. La
+  fachada y la capa de ejecución OS/2, el generador (`gen_`, `GEN_`) y las
+  variables del build conservan sus nombres; la regla estática
+  `scripts/check-kal42.sh` lo verifica.
 - Hito 5: un proceso multihilo con DLL de usuario, memoria y archivos sobre un
   servidor `files` en RAM, en B y en C (D-139 a D-142).
 - Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
@@ -63,7 +71,7 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   `servers/time/arch/x86_64/` (D-189).
 - Hora mapeada: la root task crea la página de hora antes del primer
   servidor y la mapea con escritura en `time` y en solo lectura en toda tarea,
-  en `OS2SEL4_CLOCK_PAGE` (`0x7FFFE000`). `lib/clock` calcula `clock_now()`
+  en `KAL42_CLOCK_PAGE` (`0x7FFFE000`). `lib/clock` calcula `clock_now()`
   sin IPC con un protocolo de secuencia (D-190).
 - `wait_until` y `wait_for` son respuestas diferidas (D-200) en una cola de
   plazos; `cancel` responde `INTERRUPTED`; `proclife.exit` descarta las

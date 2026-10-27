@@ -1,7 +1,7 @@
 # Spec SK: nomenclatura `kal42`
 
-- Estado: aprobada para implementar (21 de octubre de 2026), después de
-  cerrar ST y su enmienda E1, y antes de S10.
+- Estado: implementada (27 de octubre de 2026). Aprobada el 21 de octubre de
+  2026, después de cerrar ST y su enmienda E1, y antes de S10.
 - Depende de: ST cerrada con su enmienda E1 (D-215). Desbloquea: S10 (nace con los nombres nuevos).
 - Decisiones aplicables: D-98, D-143, D-181 a D-185, D-214.
 
@@ -233,10 +233,67 @@ variables del build de sus `CMakeLists.txt` no cambian.
 
 ## Decisiones de implementación aceptadas
 
-(Se completa al cerrar SK.)
+- R1 (`8e53be2`): stubgen elige el nombre de la implementación en una sola
+  función (`_nombre_impl` de `gen_c.py`), que usan la declaración del
+  `gen_<s>_demux.h` y la llamada del demultiplexor. Se renombraron solo las
+  definiciones de implementación (`NOMBRE(const struct gen_caller *caller`); los
+  homónimos que no lo son (campos de tablas de operaciones, funciones estáticas
+  de `lib/os2exec/` y de las pruebas) y los comentarios históricos no cambian.
+  Las firmas se reacomodaron a 120 columnas.
 
 - R2 (`d31ae4d`): `lib/boot/os2sel4_boot.h` pasó a `lib/boot/kal42_boot.h` con `git mv` en el mismo commit que renombró sus macros, así que git ve solo un 37 % de parecido y `git log --follow` no detecta el movimiento con el umbral por omisión. El historial anterior a R2 se ve con `git log --follow -M30% -- lib/boot/kal42_boot.h`. No se separa el movimiento en otro commit: d31ae4d queda como está.
+- R3 (`f91a03d`): solo se renombraron los 10 destinos de CMake enteramente de
+  la capa; la nota del historial de R2 va en un commit propio (`891baca`).
+- R4 (`4d8a83a`): la regla es `scripts/check-kal42.sh`, en `test-host` (y así
+  en `scripts/ci.sh`), con el verificador `scripts/check_kal42.py`.
+  - Las excepciones son una lista explícita de nombres en
+    `scripts/kal42-exceptions.txt` (35: 28 de build y 7 de personalidad), con
+    su clase en cada línea (`nombre  # build|personalidad`). Una línea mal
+    formada o una excepción sin apariciones es un error, como en la regla de
+    portabilidad.
+  - Un nombre empieza en el prefijo y llega al final del identificador, así
+    que `-D<prefijo>X` y `lib<prefijo>x` se revisan como `<prefijo>X` y
+    `<prefijo>x`. El prefijo se revisa en todo el texto (código, comentarios,
+    README, CMake, scripts) y en las rutas, fuera de `docs/`, `out/` y
+    `kernel/`.
+  - Las implementaciones se comprueban sobre el código que genera stubgen en
+    un directorio temporal para `idl/` y para las IDL de s3, s9, st y de
+    ejemplo: en cada `gen_<s>_demux.h` (declaraciones) y `.c` (llamadas), las
+    de un servicio `core/` deben empezar por `kal42_ipc_<s>_` y las de `os2/`
+    por `<s>_`, sin `kal42_`.
+  - `scripts/check_kal42.py` y `test/host/test_kal42.py` escriben el prefijo
+    partido para no contenerlo.
 
 ## Resultado
 
-(Se completa al cerrar SK.)
+Cerrada el 27 de octubre de 2026 sobre `4d8a83a`.
+
+| Requisito | Commit |
+| --- | --- |
+| R0. Línea base `out/baseline-SK` (`025f281`) e inventario | `6385e49` |
+| R1. Implementaciones de `idl/core/` con `kal42_ipc_` (77 definiciones) | `8e53be2` |
+| R2. Identificadores de la capa `kal42_`/`KAL42_` y `lib/boot/kal42_boot.h` | `d31ae4d`, `891baca` |
+| R3. Destinos de CMake de la capa | `f91a03d` |
+| R4. Regla estática de nombres y `include/kal42/README.md` | `4d8a83a` |
+| R5. Cierre: `docs/arquitectura.md` y esta sección | este commit |
+
+Criterios de aceptación:
+
+1. `scripts/compare-baseline.py out/baseline-SK/serial out/ci/serial`:
+   30 archivos, 0 con diferencias. Solo se aplicaron las máscaras de S9 que
+   ya existían (21 líneas «quitadas», con los mismos conteos en la línea
+   base y en la nueva corrida); ninguna máscara nueva. `TIEMPO`
+   (`B-s6b.com1.log`) sale igual en sus 707 líneas.
+2. La regla estática pasa en el árbol (35 excepciones; 24 a 28 archivos
+   generados de `core/` por IDL) y `test/host/test_kal42.py` (13 casos)
+   comprueba que detecta un identificador viejo, un nombre de archivo con el
+   prefijo y una implementación de `core/` sin `kal42_ipc_`, y que un árbol
+   limpio pasa.
+3. `scripts/ci.sh --run`: `ci: OK` (test-host, build-A, build-B, run-A en
+   QEMU y run-B en VMware Fusion).
+
+Fuera de `docs/` solo quedan `os2sel4_`/`OS2SEL4_` en los 35 nombres de las
+excepciones. `docs/decisiones.md`, las specs anteriores y las bitácoras
+conservan los nombres históricos (D-214, 5). Quedan pendientes, fuera del
+alcance de SK, las funciones escritas a mano sin prefijo (ver «Fuera del
+alcance de SK, pendiente»).
