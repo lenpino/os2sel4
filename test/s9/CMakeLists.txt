@@ -4,7 +4,7 @@
 # task.
 
 os2sel4_task(s9srv SERVER os2 s9srv.c ${OS2SEL4_GEN}/servers/os2/gen_s9ctl_demux.c)
-target_link_libraries(s9srv os2sel4_objclient)
+target_link_libraries(s9srv kal42_objclient)
 os2sel4_task(s9test s9test.c)
 os2sel4_task(s9hijo s9hijo.c)
 os2sel4_task(s9falla s9falla.c)

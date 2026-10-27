@@ -3,4 +3,4 @@
 
 os2sel4_task(monitor monitor.c gdt.c vmcs.c salidas.c ${OS2SEL4_GEN}/monitor/gen_dispatch.c)
 target_include_directories(monitor PRIVATE ${OS2SEL4_GEN}/monitor)
-target_link_libraries(monitor os2sel4_guestmem os2sel4_objclient os2sel4_clock os2sel4_os2tick)
+target_link_libraries(monitor os2sel4_guestmem kal42_objclient kal42_clock os2sel4_os2tick)

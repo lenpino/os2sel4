@@ -3,11 +3,11 @@
 # Runtime without libc and debug output: root task and tasks. Object library:
 # libsel4 uses strcpy and __assert_fail, so its objects always go into the
 # executable (os2sel4_link_rt), regardless of link order.
-add_library(os2sel4_rt OBJECT boot/rt.c)
-target_include_directories(os2sel4_rt PUBLIC boot)
-target_link_libraries(os2sel4_rt PUBLIC sel4 sel4_autoconf)
+add_library(kal42_rt OBJECT boot/rt.c)
+target_include_directories(kal42_rt PUBLIC boot)
+target_link_libraries(kal42_rt PUBLIC sel4 sel4_autoconf)
 function(os2sel4_link_rt target)
-    target_sources(${target} PRIVATE $<TARGET_OBJECTS:os2sel4_rt>)
+    target_sources(${target} PRIVATE $<TARGET_OBJECTS:kal42_rt>)
     target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/lib/boot)
 endfunction()
 
@@ -31,44 +31,44 @@ endfunction()
 # task finds it in the symbol table), so every ELF that links this library
 # requires the symbol: the linker takes its object from the archive or fails.
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/boot OS2SEL4_BOOT_ARCH)
-add_library(os2sel4_boot STATIC boot/boot.c ${OS2SEL4_BOOT_ARCH}/thread_entry.S)
-target_include_directories(os2sel4_boot PUBLIC boot ${OS2SEL4_GEN}/include)
-target_link_libraries(os2sel4_boot PUBLIC sel4runtime sel4)
-target_link_options(os2sel4_boot INTERFACE -Wl,--require-defined=kal42_thread_entry)
+add_library(kal42_boot STATIC boot/boot.c ${OS2SEL4_BOOT_ARCH}/thread_entry.S)
+target_include_directories(kal42_boot PUBLIC boot ${OS2SEL4_GEN}/include)
+target_link_libraries(kal42_boot PUBLIC sel4runtime sel4)
+target_link_options(kal42_boot INTERFACE -Wl,--require-defined=kal42_thread_entry)
 
 # gen_msg encoding and segment buffers: root task and tasks.
-add_library(os2sel4_transport STATIC transport-sel4/transport.c)
-target_include_directories(os2sel4_transport PUBLIC transport-sel4 ${OS2SEL4_GEN}/include)
-target_link_libraries(os2sel4_transport PUBLIC sel4 sel4_autoconf)
+add_library(kal42_transport STATIC transport-sel4/transport.c)
+target_include_directories(kal42_transport PUBLIC transport-sel4 ${OS2SEL4_GEN}/include)
+target_link_libraries(kal42_transport PUBLIC sel4 sel4_autoconf)
 
 # gen_call and gen_send: tasks only.
-add_library(os2sel4_call STATIC transport-sel4/call.c)
-target_link_libraries(os2sel4_call PUBLIC os2sel4_transport os2sel4_boot)
+add_library(kal42_call STATIC transport-sel4/call.c)
+target_link_libraries(kal42_call PUBLIC kal42_transport kal42_boot)
 
 # Generic server loop.
 # Since S9 (R2), also the bank of deferred replies (D-200).
-add_library(os2sel4_srvloop STATIC srvloop/srvloop.c srvloop/defer.c)
-target_include_directories(os2sel4_srvloop PUBLIC srvloop)
-target_link_libraries(os2sel4_srvloop PUBLIC os2sel4_call)
+add_library(kal42_srvloop STATIC srvloop/srvloop.c srvloop/defer.c)
+target_include_directories(kal42_srvloop PUBLIC srvloop)
+target_link_libraries(kal42_srvloop PUBLIC kal42_call)
 
 # seL4 VSpace primitives (Spec SP, R2; D-181): root task and memory server.
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/sel4arch OS2SEL4_SEL4ARCH_ARCH)
-add_library(os2sel4_sel4arch STATIC ${OS2SEL4_SEL4ARCH_ARCH}/sel4arch.c)
-target_include_directories(os2sel4_sel4arch PUBLIC sel4arch ${OS2SEL4_SEL4ARCH_ARCH})
-target_link_libraries(os2sel4_sel4arch PUBLIC sel4 sel4_autoconf)
+add_library(kal42_sel4arch STATIC ${OS2SEL4_SEL4ARCH_ARCH}/sel4arch.c)
+target_include_directories(kal42_sel4arch PUBLIC sel4arch ${OS2SEL4_SEL4ARCH_ARCH})
+target_link_libraries(kal42_sel4arch PUBLIC sel4 sel4_autoconf)
 
 # 16550 UART: console server and console echo (S7; D-63, D-65). Through I/O
 # ports in uart/arch/x86_64/ (Spec SP, R5; D-181).
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/uart OS2SEL4_UART_ARCH)
-add_library(os2sel4_uart STATIC ${OS2SEL4_UART_ARCH}/uart.c)
-target_include_directories(os2sel4_uart PUBLIC uart)
-target_link_libraries(os2sel4_uart PUBLIC sel4 sel4_autoconf)
+add_library(kal42_uart STATIC ${OS2SEL4_UART_ARCH}/uart.c)
+target_include_directories(kal42_uart PUBLIC uart)
+target_link_libraries(kal42_uart PUBLIC sel4 sel4_autoconf)
 
 # Mapped clock (Spec ST, R1; D-190): clock_now() without IPC from the clock
 # page; the counter is read in clock/arch/<arch>/ (x86_64: the TSC).
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/clock OS2SEL4_CLOCK_ARCH)
-add_library(os2sel4_clock STATIC clock/clock.c ${OS2SEL4_CLOCK_ARCH}/counter.c)
-target_include_directories(os2sel4_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
+add_library(kal42_clock STATIC clock/clock.c ${OS2SEL4_CLOCK_ARCH}/counter.c)
+target_include_directories(kal42_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
 
 # Tick grid of the OS/2 personality (ST amendment E1; D-215): the monitor
 # (DosSleep) and the OS/2 server (QSV_MS_COUNT). Neutral code.
@@ -98,21 +98,21 @@ target_link_libraries(os2sel4_os2exec PUBLIC os2sel4_os2mem os2sel4_lx)
 # load window and bootfs (CPIO parser of the root task, standalone C).
 add_library(os2sel4_os2exec_sel4 STATIC os2exec/servicios.c ${CMAKE_SOURCE_DIR}/roottask/cpio.c)
 target_include_directories(os2sel4_os2exec_sel4 PRIVATE ${CMAKE_SOURCE_DIR}/roottask)
-target_link_libraries(os2sel4_os2exec_sel4 PUBLIC os2sel4_os2exec os2sel4_clients os2sel4_boot)
+target_link_libraries(os2sel4_os2exec_sel4 PUBLIC os2sel4_os2exec os2sel4_clients kal42_boot)
 
 # References of an owner server (Spec S8, R5; D-122): the console.
-add_library(os2sel4_objref STATIC objref/objref.c)
-target_include_directories(os2sel4_objref PUBLIC objref ${OS2SEL4_GEN}/include)
+add_library(kal42_objref STATIC objref/objref.c)
+target_include_directories(kal42_objref PUBLIC objref ${OS2SEL4_GEN}/include)
 
 # Client route cache (Spec S8, R7; D-123): monitor and native processes.
-add_library(os2sel4_objclient STATIC objclient/objclient.c)
-target_include_directories(os2sel4_objclient PUBLIC objclient ${OS2SEL4_GEN}/include)
+add_library(kal42_objclient STATIC objclient/objclient.c)
+target_include_directories(kal42_objclient PUBLIC objclient ${OS2SEL4_GEN}/include)
 
 # Generated client stubs.
 file(GLOB OS2SEL4_GEN_CLIENTS ${OS2SEL4_GEN}/client/*.c)
 add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
 target_include_directories(os2sel4_clients PUBLIC ${OS2SEL4_GEN}/client ${OS2SEL4_GEN}/include)
-target_link_libraries(os2sel4_clients PUBLIC os2sel4_call)
+target_link_libraries(os2sel4_clients PUBLIC kal42_call)
 
 # os2sel4_task(name [SERVER server] SOURCES...): native task ELF (server, echo
 # or test process) with the common link. With SERVER it also gets the
@@ -123,12 +123,12 @@ function(os2sel4_task name)
     target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
     target_compile_definitions(${name} PRIVATE OS2SEL4_CONFIG="${OS2SEL4_CONFIG}")
     os2sel4_freestanding(${name})
-    target_link_libraries(${name} os2sel4_clients os2sel4_call os2sel4_boot sel4runtime sel4)
+    target_link_libraries(${name} os2sel4_clients kal42_call kal42_boot sel4runtime sel4)
     os2sel4_link_rt(${name})
     os2sel4_task_link(${name})
     if(T_SERVER)
         target_include_directories(${name} PRIVATE ${OS2SEL4_GEN}/servers/${T_SERVER})
-        target_link_libraries(${name} os2sel4_srvloop)
+        target_link_libraries(${name} kal42_srvloop)
     endif()
 endfunction()
 
@@ -175,9 +175,9 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib os2sel4_rt os2sel4_boot os2sel4_sel4arch os2sel4_transport os2sel4_call os2sel4_srvloop os2sel4_uart os2sel4_clock os2sel4_os2tick
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock os2sel4_os2tick
         os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem os2sel4_objref os2sel4_objclient os2sel4_lx os2sel4_os2exec
+        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})

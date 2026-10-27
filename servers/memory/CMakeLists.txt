@@ -10,5 +10,5 @@ os2sel4_task(memory SERVER memory memory.c objetos.c mapeo.c reservas.c ${OS2SEL
     ${OS2SEL4_MEMORY_ARCH}/soporte.c ${OS2SEL4_GEN}/servers/memory/gen_vm_demux.c
     ${OS2SEL4_GEN}/servers/memory/gen_vmctl_demux.c ${OS2SEL4_GEN}/servers/memory/gen_proclife_demux.c)
 target_include_directories(memory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(memory os2sel4_sel4arch)
+target_link_libraries(memory kal42_sel4arch)
 target_compile_definitions(memory PRIVATE GEN_CHECK_STATUS)
