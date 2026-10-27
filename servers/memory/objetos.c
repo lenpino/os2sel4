@@ -29,6 +29,7 @@ static uint32_t creados = 1;           /* object 0 is not used */
 static uint32_t libres[OBJ_NTIPOS];    /* head of every free list (0 = empty) */
 static uint32_t n_libres[OBJ_NTIPOS];
 static uint32_t frames_usados;
+static uint32_t creados_de[OBJ_NTIPOS];   /* created from the pool, per type */
 
 static uint32_t siguiente[OBJ_MAX];
 static uint8_t tipo_de[OBJ_MAX];
@@ -105,6 +106,7 @@ enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k)
             return estado_de(err);
         }
         creados++;
+        creados_de[t]++;
         tipo_de[nuevo] = (uint8_t)t;
     }
     siguiente[nuevo] = 0;
@@ -145,6 +147,12 @@ uint64_t obj_frames_libres(void)
 uint64_t obj_frames_usados(void)
 {
     return frames_usados;
+}
+
+void obj_conteo(enum obj_tipo t, uint32_t *creados_t, uint32_t *retenidos)
+{
+    *creados_t = creados_de[t];
+    *retenidos = n_libres[t];
 }
 
 enum os_status obj_init(void)

@@ -84,7 +84,11 @@ in = [
   { name = "proc", type = "procid" },
 ]
 
-# Server counters.
+# Server counters. tables (Spec S10, R1; D-83, D-212): for every table type, in
+# the order guest level 3, 2 and 1 and host level 2 and 1, three u32 (little
+# endian): active (created of that type minus those in its free list),
+# retained (in its free list) and created (taken from the pool, cumulative).
+# Tables are never destroyed (D-83): the retained ones are not free frames.
 [[op]]
 name = "stats"
 id = 8
@@ -94,4 +98,5 @@ out = [
   { name = "free_frames", type = "u64" },
   { name = "used_frames", type = "u64" },
   { name = "spaces",      type = "u32" },
+  { name = "tables",      type = "bytes", max = 60 },
 ]

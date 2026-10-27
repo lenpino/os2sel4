@@ -72,6 +72,8 @@ static void exigir(const char *paso, uint32_t st, uint32_t esperado)
 
 struct contadores {
     uint64_t libres, usados;   /* vmctl.stats */
+    uint8_t mem[60];           /* its tables, not compared */
+    uint32_t n_mem;
     uint32_t espacios;
     uint64_t ut;               /* task.stats */
     uint32_t tareas;
@@ -81,7 +83,7 @@ static void contar(struct contadores *c)
 {
     os_size_t ut = os_size(0);
 
-    exigir("vmctl.stats", gen_vmctl_stats(&c->libres, &c->usados, &c->espacios), OS_OK);
+    exigir("vmctl.stats", gen_vmctl_stats(&c->libres, &c->usados, &c->espacios, c->mem, sizeof c->mem, &c->n_mem), OS_OK);
     exigir("task.stats", gen_task_stats(&ut, &c->tareas), OS_OK);
     c->ut = os_size_v(ut);
 }

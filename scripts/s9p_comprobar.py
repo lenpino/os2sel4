@@ -10,8 +10,8 @@ and no «os2: fin» before the only rejection, «os2: carga HELLO.EXE falla
 QUOTA_EXCEEDED procesos 16», so it found 16 processes alive; the 16 ends with
 «motivo=exit codigo=0», each one with its «proc: fin» and the rejection with
 its START_FAILED (scripts/s6b_comprobar.py); «os2: arranque terminado»; and,
-in the last «os2: estadisticas», no frame, space, handle, console reference
-nor task left. COM1 must hold 15 «Hola desde OS/2 sobre seL4»; test-s9p.sh
+in the last «os2: estadisticas», no frame, space, active guest table (Spec
+S10, R1), handle, console reference nor task left. COM1 must hold 15 «Hola desde OS/2 sobre seL4»; test-s9p.sh
 compares the SYSINFQ.EXE lines with the reference SYSINFO-Q31.
 
 Exits with 0 if everything holds, 1 if the logs are still incomplete and 2 on
@@ -69,14 +69,13 @@ def comprobar(serial, com1):
     if sorted(m.group(1) for m in fines) != sorted(m.group(2) for m in execs):
         raise s6b.Falla("los PID de os2: fin no son los de os2: exec")
     s6b.fines_de_proc(serial)
-    stats = [re.fullmatch(r"os2: estadisticas vmctl=(\S+) objetos=(\S+) consola=(\S+) tareas=(\S+) piso=(\S+)", l)
-             for l in serial]
+    stats = [re.fullmatch(s6b.ESTADISTICAS, l) for l in serial]
     stats = [m for m in stats if m]
     if not stats:
         return False
     ult = s6b.estadisticas(stats[-1])
     if (ult["vmctl"].split(",")[1:] != ["0", "0"] or ult["objetos"] != "0,0" or ult["consola"] != "0"
-            or ult["tareas"].split(",")[1] != "0"):
+            or ult["tareas"].split(",")[1] != "0" or s6b.tablas_invitado_activas(ult["tablas"]) != 0):
         raise s6b.Falla(f"fuga al terminar: {stats[-1].group(0)}")
     hola = sum(1 for l in com1 if l == s6b.HOLA)
     if hola < LIMITE - 1:

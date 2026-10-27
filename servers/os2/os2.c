@@ -23,9 +23,12 @@
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
  *   os2: carga <NAME> falla <status> <detail>
  *   os2: arranque terminado
- * With OS2_ESTADISTICAS (S6b test image only), after every end also
- *   os2: estadisticas vmctl=<free>,<used>,<spaces> objetos=<used>,<procs>
- *        consola=<refs> tareas=<free>,<tasks> piso=<x>
+ * With OS2_ESTADISTICAS (S6b and S10 test images), after every end also
+ *   os2: estadisticas vmctl=<free>,<used>,<spaces> tablas=<t>,<t>,<t>,<t>,<t>
+ *        objetos=<used>,<procs> consola=<refs> tareas=<free>,<tasks> piso=<x>
+ * where every <t> is <active>/<retained>/<created> of one table type of
+ * memory (guest levels 3, 2 and 1, host levels 2 and 1; vmctl.stats, Spec
+ * S10, R1).
  * With OS2_MEDIDAS (s9p image only; latency of the load in the loop, D-201,
  * Spec ST, R6), with lib/clock:
  *   os2: medida exec <NAME> us=<n>       (duration of os2_exec)
@@ -136,10 +139,11 @@ static uint64_t ahora(void)
 static void estadisticas(void)
 {
     uint64_t libres = 0, usados = 0;
-    uint32_t espacios = 0, handles = 0, tablas = 0, refs = 0, tareas = 0;
+    uint32_t espacios = 0, handles = 0, tablas = 0, refs = 0, tareas = 0, n = 0, i;
+    uint8_t mem[60];
     os_size_t ut = os_size(0);
 
-    gen_vmctl_stats(&libres, &usados, &espacios);
+    gen_vmctl_stats(&libres, &usados, &espacios, mem, sizeof mem, &n);
     gen_objects_stats(&handles, &tablas);
     gen_console_stats(&refs);
     gen_task_stats(&ut, &tareas);
@@ -149,6 +153,14 @@ static void estadisticas(void)
     kal42_put_dec(usados);
     kal42_puts(",");
     kal42_put_dec(espacios);
+    kal42_puts(" tablas=");
+    for (i = 0; i + 4 <= n; i += 4) {
+        const uint8_t *p = mem + i;
+
+        kal42_put_dec((uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24);
+        if (i + 4 < n)
+            kal42_puts(i % 12 == 8 ? "," : "/");
+    }
     kal42_puts(" objetos=");
     kal42_put_dec(handles);
     kal42_puts(",");
@@ -470,14 +482,15 @@ static uint32_t query_sysinfo(const struct gen_caller *caller, uint32_t first, u
 {
     struct os2exec_proc *p = proceso(caller);
     uint64_t libres = 0, usados = 0;
-    uint32_t espacios, i;
+    uint32_t espacios, i, n;
+    uint8_t mem[60];
 
     *buf_len = 0;
     if (first < 1 || last > 31 || first > last)   /* QSV_MAX = 31 (level 4.5, D-179) */
         return ERROR_INVALID_PARAMETER;
     if ((last - first + 1) * 4 > buf_cap)
         return ERROR_BUFFER_OVERFLOW;
-    if (gen_vmctl_stats(&libres, &usados, &espacios) != OS_OK)
+    if (gen_vmctl_stats(&libres, &usados, &espacios, mem, sizeof mem, &n) != OS_OK)
         libres = usados = 0;
     for (i = first; i <= last; i++)
         poner32(buf + 4 * (i - first), sysinfo(i, p, libres, usados));

@@ -54,9 +54,14 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   desmapea frames y tablas (frames primero, luego PT, PD y PDPT), los
   devuelve a sus listas y borra el espacio. Va entre `task.quiesce` y
   `task.destroy`.
-- **`vmctl.stats() → free_frames, used_frames, spaces`:** frames en la lista
-  libre más los que aún caben en el pool y en las ranuras; frames entregados;
-  espacios vivos.
+- **`vmctl.stats() → free_frames, used_frames, spaces, tables`:** frames en
+  la lista libre más los que aún caben en el pool y en las ranuras; frames
+  entregados; espacios vivos; y, desde S10 (R1), por cada tipo de tabla
+  (invitado de niveles 3, 2 y 1; host de niveles 2 y 1), tres u32: activas
+  (creadas de ese tipo menos las de su lista libre), retenidas (en su lista
+  libre) y creadas (tomadas del pool, acumuladas). Las tablas nunca se
+  destruyen (D-83): las retenidas no cuentan como frames libres, así que
+  `libres + Σ retenidas` no depende de cuántas tablas quedaron en las listas.
 - Un error de seL4 que no es de memoria da `INTERNAL`. El demultiplexor se
   compila con `GEN_CHECK_STATUS`: un estado no declarado se registra con
   «memoria: » (D-128).

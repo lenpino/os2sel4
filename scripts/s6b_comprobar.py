@@ -101,9 +101,20 @@ class Lector:
         return None
 
 
+# «os2: estadisticas»; tablas= since Spec S10, R1 (active/retained/created of
+# the guest tables of levels 3, 2 and 1 and the host ones of levels 2 and 1).
+ESTADISTICAS = (r"os2: estadisticas vmctl=(\S+)(?: tablas=(\S+))? objetos=(\S+) consola=(\S+) tareas=(\S+) "
+                r"piso=(\S+)")
+
+
 def estadisticas(m):
-    return {"vmctl": m.group(1), "objetos": m.group(2), "consola": m.group(3), "tareas": m.group(4),
-            "piso": m.group(5)}
+    return {"vmctl": m.group(1), "tablas": m.group(2) or "", "objetos": m.group(3), "consola": m.group(4),
+            "tareas": m.group(5), "piso": m.group(6)}
+
+
+def tablas_invitado_activas(tablas):
+    """Active guest tables (levels 3, 2 and 1) of a tablas= field, or 0 without it."""
+    return sum(int(t.split("/")[0]) for t in tablas.split(",")[:3]) if tablas else 0
 
 
 def fines_de_proc(serial):
@@ -169,7 +180,7 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
         else:
             if not lec.buscar(r"os2: carga NOEXIST\.EXE falla NOT_FOUND .*"):
                 return False
-        m = lec.buscar(r"os2: estadisticas vmctl=(\S+) objetos=(\S+) consola=(\S+) tareas=(\S+) piso=(\S+)")
+        m = lec.buscar(ESTADISTICAS)
         if not m:
             return False
         stats.append(estadisticas(m))
@@ -183,7 +194,9 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
     for k, s in enumerate(stats, 1):
         if s["objetos"] != "0,0":
             raise Falla(f"caso {k}: tablas de objects no vacías ({s['objetos']})")
-        for campo in ("vmctl", "consola", "tareas"):
+        if tablas_invitado_activas(s["tablas"]) != 0:
+            raise Falla(f"caso {k}: tablas del invitado activas sin procesos ({s['tablas']})")
+        for campo in ("vmctl", "tablas", "consola", "tareas"):
             if s[campo] != stats[0][campo]:
                 raise Falla(f"caso {k}: {campo} = {s[campo]}, tras el caso 1 = {stats[0][campo]}")
         if k <= 3 and s["piso"] != stats[0]["piso"]:

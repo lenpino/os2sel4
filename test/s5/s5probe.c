@@ -54,8 +54,9 @@ static void llenar(uint32_t dir, uint32_t n)
 static int probar(void)
 {
     volatile uint32_t *obj = invitado(S5_OBJ_DIR);
-    uint32_t i, addr = 0, addr2 = 0, addr3 = 0, a = 0, espacios;
+    uint32_t i, addr = 0, addr2 = 0, addr3 = 0, a = 0, espacios, n_mem;
     uint64_t libres, usados;
+    uint8_t mem[60];
 
     /* 1. The pattern s5test wrote through the load window. */
     for (i = 0; i < S5_OBJ_SIZE / 4; i++) {
@@ -85,7 +86,7 @@ static int probar(void)
     if (gen_os2mem_alloc(0x1000, RW | PAG_COMMIT, &addr3) != 0 || addr3 != addr || !en_cero(addr3, 0x1000))
         return 7;
     /* 8. vmctl only for the personality (D-131). */
-    if (gen_vmctl_stats(&libres, &usados, &espacios) != OS_ACCESS_DENIED)
+    if (gen_vmctl_stats(&libres, &usados, &espacios, mem, sizeof mem, &n_mem) != OS_ACCESS_DENIED)
         return 8;
     /* 10. Page map (D-86, amendment S4): committed and writable per the object and alloc. */
     for (i = 0; i < S5_OBJ_SIZE; i += 0x1000) {

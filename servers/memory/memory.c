@@ -348,14 +348,37 @@ enum os_status kal42_ipc_vmctl_load_unmap(const struct gen_caller *caller, os_pr
     return OS_OK;
 }
 
-enum os_status kal42_ipc_vmctl_stats(const struct gen_caller *caller, uint64_t *free_frames, uint64_t *used_frames,
-                                     uint32_t *spaces)
+/* Little-endian u32 at p. */
+static void poner32(uint8_t *p, uint32_t v)
 {
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+enum os_status kal42_ipc_vmctl_stats(const struct gen_caller *caller, uint64_t *free_frames, uint64_t *used_frames,
+                                     uint32_t *spaces, uint8_t *tables, uint32_t tables_cap, uint32_t *tables_len)
+{
+    static const enum obj_tipo tipos[] = { OBJ_GUEST_TABLE_3, OBJ_GUEST_TABLE_2, OBJ_GUEST_TABLE_1,
+                                           OBJ_HOST_TABLE_2, OBJ_HOST_TABLE_1 };
+    uint32_t i, creados, retenidos;
+
     if (!es_personalidad(caller))
         return OS_ACCESS_DENIED;
     *free_frames = obj_frames_libres();
     *used_frames = obj_frames_usados();
     *spaces = n_espacios;
+    *tables_len = 0;
+    if (tables_cap < sizeof tipos / sizeof tipos[0] * 12)
+        return OS_OK;
+    for (i = 0; i < sizeof tipos / sizeof tipos[0]; i++) {
+        obj_conteo(tipos[i], &creados, &retenidos);
+        poner32(tables + 12 * i, creados - retenidos);
+        poner32(tables + 12 * i + 4, retenidos);
+        poner32(tables + 12 * i + 8, creados);
+    }
+    *tables_len = 12 * i;
     return OS_OK;
 }
 

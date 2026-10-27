@@ -129,7 +129,8 @@ class Contenido(unittest.TestCase):
             "release": (5, p + [("addr", "vaddr")], []),
             "load_map": (6, p + [("addr", "vaddr"), ("size", "size")], [("off", "size")]),
             "load_unmap": (7, p, []),
-            "stats": (8, [], [("free_frames", "u64"), ("used_frames", "u64"), ("spaces", "u32")]),
+            "stats": (8, [], [("free_frames", "u64"), ("used_frames", "u64"), ("spaces", "u32"),
+                          ("tables", "bytes")]),
         })
         for op in list(self.ops["vm"].values()) + list(self.ops["vmctl"].values()):
             if op.nombre != "stats":

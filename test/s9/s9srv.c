@@ -38,10 +38,12 @@ uint32_t s9ctl_medir(const struct gen_caller *caller, os_size_t *ut, uint32_t *t
                      uint32_t *tablas, uint64_t *usados, uint32_t *espacios)
 {
     uint64_t libres = 0;
+    uint8_t mem[60];
+    uint32_t n_mem = 0;
 
     (void)caller;
     if (gen_task_stats(ut, tareas) != OS_OK || gen_objects_stats(handles, tablas) != OS_OK ||
-        gen_vmctl_stats(&libres, usados, espacios) != OS_OK)
+        gen_vmctl_stats(&libres, usados, espacios, mem, sizeof mem, &n_mem) != OS_OK)
         kal42_puts("S9 FALLA medir\n");
     return 0;
 }

@@ -82,6 +82,12 @@ static inline seL4_CPtr obj_cap_host(uint32_t k)
 uint64_t obj_frames_libres(void);
 uint64_t obj_frames_usados(void);
 
+/*
+ * Counters of type t (vmctl.stats, tables): created from the pool
+ * (cumulative) and retained in its free list. Active = creados - retenidos.
+ */
+void obj_conteo(enum obj_tipo t, uint32_t *creados, uint32_t *retenidos);
+
 /* Logs on COM2 an unexpected seL4 error («memoria: ...»). */
 void memoria_error(const char *donde, seL4_Error err);
 
