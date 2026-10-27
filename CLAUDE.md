@@ -77,6 +77,21 @@
 - Guía: `~/os2corpus/context-e7/README.md`; revisión: `~/os2corpus/context-e7/DESKTOP-REVIEW-GUIDE.md`.
 <!-- E7-END -->
 
+### Uso de E7 en os2sel4 (fuera del bloque generado)
+- La CLI `context_e7` se ejecuta en macOS, donde existe `~/os2corpus`; nunca
+  dentro del contenedor del build, que no monta el corpus.
+- En otros entornos (por ejemplo, el chat de diseño con la carpeta montada)
+  el corpus puede estar en otra ruta, como `$HOME/mnt/os2corpus`: ejecuta la
+  CLI desde la raíz real del corpus en ese entorno.
+- Con `--mcp`, si la CLI no alcanza el servidor `os2-library`, el plan sale
+  **sin error** pero con `mcp_version` y `mcp_index_generation` en `null`.
+  Ese plan está degradado: dilo en tu respuesta y consulta las fuentes con
+  las herramientas MCP `os2-library` directamente.
+- Si la CLI no está disponible, no se puede ejecutar o falla, indícalo y
+  sigue con el MCP `os2-library` y `docs/guias/E7-revision-independiente.md`;
+  la falta del plan no impide investigar, pero no se presenta como si se
+  hubiera obtenido.
+
 ## Lenguajes y toolchains
 - Servidores, monitor, root task y bibliotecas: **C** (D-07), con el GCC de
   la imagen de seL4.
