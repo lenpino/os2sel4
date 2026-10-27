@@ -1,0 +1,5 @@
+# Comparison rules of HILOS (scripts/s0-compare.py; Spec S10, R0).
+# Provisional: they are reviewed with the ArcaOS output before R7 and the
+# deviations are fixed there with their decision (D-208 to D-210).
+# [ESP+0] at the entry of pfn: an address in DOSCALLS of each system.
+excluir entrada.pila0

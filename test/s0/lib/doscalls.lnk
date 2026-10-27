@@ -29,3 +29,7 @@ import DosRead DOSCALLS.281
 import DosDelete DOSCALLS.259
 # «DosSleep» (Spec ST, R0):
 import DosSleep DOSCALLS.229
+# «DosResumeThread», «DosQueryMem» and «DosAllocSharedMem» (Spec S10, R0):
+import DosResumeThread DOSCALLS.237
+import DosQueryMem DOSCALLS.306
+import DosAllocSharedMem DOSCALLS.300

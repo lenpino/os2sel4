@@ -91,6 +91,23 @@ APIRET __syscall DosDelete(const char *pszFile);
 /* Row «DosSleep»: Control Program API, pp. 356-357 (Spec ST, R0). */
 APIRET __syscall DosSleep(ULONG msec);
 
+/* Rows «DosCreateThread», «DosResumeThread», «DosQueryMem»,
+ * «DosAllocSharedMem» and «DosAllocThreadLocalMemory» (Spec S10, R0):
+ * cp1.inf, bsedos.h, bsememf.h and the ordinal table of SG24-4640. TID is a
+ * ULONG in the 32-bit API, like the ptid of DosCreateThread above. */
+#define EXIT_THREAD 0u
+#define EXIT_PROCESS 1u
+#define CREATE_SUSPENDED 1u
+#define STACK_SPARSE 0u
+#define PAG_GUARD 0x08u
+#define PAG_SHARED 0x2000u
+#define PAG_FREE 0x4000u
+#define PAG_BASE 0x10000u
+#define OBJ_GETTABLE 0x100u
+APIRET __syscall DosResumeThread(ULONG tid);
+APIRET __syscall DosQueryMem(void *pb, ULONG *pcb, ULONG *pFlag);
+APIRET __syscall DosAllocSharedMem(void **ppb, const char *pszName, ULONG cb, ULONG flag);
+
 #define XCPT_ACCESS_VIOLATION 0xC0000005u
 #define EH_UNWINDING 0x02u
 #define EH_EXIT_UNWIND 0x04u

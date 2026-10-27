@@ -29,7 +29,8 @@ comparan con la salida de ArcaOS.
 | C, handles y E/S (y variantes de R5) | `PUNTEROS`, `SEEK`, `CRLF`; `DLLENT-PROPIA`, `TIBHILO-VIVO`, `CODEPAGE-DBCS64` | — |
 | D, memoria | `ALLOCORD`, `NX`, `GDT` | `ALLOCORD` |
 | E, formato LX | `EXEPACK`, `DLLSCAN` | `EXEPACK` |
-| F, tiempo, hilos y procesos | `EXECERR` (S9), `TIEMPO` (ST; `TLM` en S10) | `TIEMPO` |
+| F, tiempo, hilos y procesos | `EXECERR` (S9), `TIEMPO` (ST), `TLM` (S10) | `TIEMPO`, `TLM` |
+| G, hilos | `HILOS` (S10) | `HILOS` |
 
 ## Uso
 

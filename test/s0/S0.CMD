@@ -1,5 +1,5 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|<PROBE> ...]   (no arguments: every group)
+   Usage: S0 [A|B|C|D|E|F|G|<PROBE> ...]   (no arguments: every group)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -75,8 +75,19 @@ call agregar 'E', 'DLLSCAN',   '',         '',                      'COPIA'
 /* Group F (chapter 6 amendments): EXECERR (D-202) and TIEMPO (D-191, D-215). */
 call agregar 'F', 'EXECERR',   '',         'EXECERR.EXE',           'AMBOS'
 call agregar 'F', 'TIEMPO',    '',         'TIEMPO.EXE',            'AMBOS'
+/* TLM (Spec S10, R0; D-193, D-206); TLMP runs TLM.EXE as its child. */
+call agregar 'F', 'TLM',       '',         'TLM.EXE',               'AMBOS'
+call agregar 'F', 'TLM',       'PADRE',    'TLMP.EXE',              'AMBOS'
+/* Group G (Spec S10, R0): HILOS (D-208 to D-210), one process per variant;
+   HILOSP runs HILOSU, HILOSR and HILOSF as its children. */
+call agregar 'G', 'HILOS',     '',         'HILOS.EXE',             'AMBOS'
+call agregar 'G', 'HILOS',     'UNO',      'HILOSU.EXE',            'AMBOS'
+call agregar 'G', 'HILOS',     'RETORNO',  'HILOSR.EXE',            'AMBOS'
+call agregar 'G', 'HILOS',     'NPTID',    'HILOSN.EXE',            'AMBOS'
+call agregar 'G', 'HILOS',     'NPFN',     'HILOSF.EXE',            'AMBOS'
+call agregar 'G', 'HILOS',     'PADRE',    'HILOSP.EXE',            'AMBOS'
 
-if pedidos = '' then pedidos = 'A B C D E F'
+if pedidos = '' then pedidos = 'A B C D E F G'
 corridas = 0
 do i = 1 to n
     if wordpos(t.i.grupo, pedidos) = 0 & wordpos(t.i.sonda, pedidos) = 0 then

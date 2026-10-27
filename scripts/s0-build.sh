@@ -202,6 +202,28 @@ exe_c TIEMPO.EXE tiempo.o
 # like SYSINFQ; S0.CMD does not run it.
 $WCC -dTIEMPO_S6B -fo="$OBJ/tiempos.o" "$S0/tiempo/tiempo.c"
 exe_c TIEMPOS.EXE tiempos.o
+# TLM: thread-local memory (Spec S10, R0; D-193, D-206); TLMP, its parent
+# in another process (ArcaOS only).
+cc "$S0/tlm/tlm.c"
+exe_c TLM.EXE tlm.o
+$WCC -dTLM_PADRE -fo="$OBJ/tlmp.o" "$S0/tlm/tlm.c"
+exe_c TLMP.EXE tlmp.o
+
+# --- Group G ------------------------------------------------------------------
+
+# HILOS: threads (Spec S10, R0; D-208 to D-210) and its variants, each a
+# process of its own; HILOSP (ArcaOS only) runs three of them as children.
+cc "$S0/hilos/hilos.c"
+as "$S0/hilos/hilent.asm"
+exe_c HILOS.EXE hilos.o hilent.o
+for v in U:UNO R:RETORNO N:NPTID F:NPFN P:PADRE; do
+    $WCC -dHILOS_${v#*:} -fo="$OBJ/hilos${v%%:*}.o" "$S0/hilos/hilos.c"
+done
+exe_c HILOSU.EXE hilosU.o
+exe_c HILOSR.EXE hilosR.o
+exe_c HILOSN.EXE hilosN.o xcpt.o
+exe_c HILOSF.EXE hilosF.o
+exe_c HILOSP.EXE hilosP.o
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
