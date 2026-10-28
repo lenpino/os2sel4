@@ -165,7 +165,10 @@ pruebas de S10.
    lista rotativa de archivos críticos. Primera aplicación sobre el diff
    completo de S10, con informe en `docs/revisiones/S10.md`. El diff se
    revisa con el modelo barato y con el fuerte, y se comparan sus hallazgos
-   confirmados y sus falsos positivos. Control negativo: un defecto sembrado
+   confirmados y sus falsos positivos. Además, una pasada de fondo única con
+   `gpt-6.1-sol`, sin diff, sobre los archivos críticos completos, para
+   cubrir el código anterior a S10 que nunca pasó por el revisor; su informe
+   va a `docs/revisiones/base.md`. Control negativo: un defecto sembrado
    en una copia del diff debe aparecer en el informe del modelo fuerte.
    *Detención:* el informe y la comparación de modelos.
 9. **R8. Cierre.** Tiempo de `ci.sh` antes y después, comparación con la línea
