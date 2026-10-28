@@ -32,7 +32,7 @@ echo "== stubgen y DOSCALLS.DLL de prueba"
 echo "== pruebas de Python (tools/stubgen/tests)"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tools/stubgen/tests"
 
-echo "== pruebas de Python (test/host): recorte de COM1 de S7, comparación de S0 y regla de portabilidad"
+echo "== pruebas de Python (test/host): recorte de COM1 de S7, comparación de S0, regla de portabilidad y modelo de D-213"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/test/host" -p 'test_*.py'
 
 echo "== pruebas en C (test/host): IDL de ejemplo y código generado de idl/ y api/"
@@ -58,6 +58,9 @@ make -s -C "$ROOT/test/srvloop" run
 
 echo "== cola de plazos de time (test/time, Spec ST): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/time" run
+
+echo "== épocas (test/epoch, Spec S10, R5a): lib/epoch con ASan y UBSan, estrés con ThreadSanitizer, control negativo y autonomía"
+make -s -C "$ROOT/test/epoch" run
 
 echo "== reloj mapeado (test/clock, Spec ST): lib/clock con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/clock" run
