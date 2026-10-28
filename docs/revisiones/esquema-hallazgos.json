@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Informe del revisor independiente (D-234)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pasada", "hallazgos"],
+  "properties": {
+    "pasada": { "type": "string", "enum": ["mecanica", "fondo"] },
+    "hallazgos": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "archivo", "linea", "severidad", "categoria", "descripcion", "evidencia", "certeza", "referencia"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^H[0-9]{2}$" },
+          "archivo": { "type": "string" },
+          "linea": { "type": "integer", "minimum": 1 },
+          "severidad": { "type": "string", "enum": ["defecto", "riesgo", "mejora"] },
+          "categoria": { "type": "string", "enum": ["correccion", "concurrencia", "recursos", "arquitectura", "prueba_faltante", "spec"] },
+          "descripcion": { "type": "string", "maxLength": 300 },
+          "evidencia": { "type": "string", "maxLength": 300 },
+          "certeza": { "type": "string", "enum": ["verificado", "inferido"] },
+          "referencia": { "type": "string", "description": "Requisito (R3) o decisión (D-205) afectados; cadena vacía si ninguno." }
+        }
+      }
+    }
+  }
+}
