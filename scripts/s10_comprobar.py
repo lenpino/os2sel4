@@ -21,6 +21,7 @@ import re
 import sys
 
 SERVIDORES = ["time", "memory", "objects", "proc", "console", "os2"]
+PRESUPUESTOS = "memoria: presupuestos pool="
 FALLOS = ("memoria: ", "objetos: ", "consola: ", "srvloop: ", "S3 FALLO SERVIDOR", "S3 arranque detenido")
 EXEC = re.compile(r"^os2: exec (\S+) pid=(\d+) hmod=\d+$")
 FIN = re.compile(r"^os2: fin pid=(\d+) motivo=(\S+)(.*)$")
@@ -53,7 +54,8 @@ CASOS = [("LIBERA.EXE", caso_libera)]
 def comprobar(com2, com1):
     """(code, message): 0 complete, 1 incomplete, 2 failure."""
     for l in com2:
-        if l.startswith(FALLOS):
+        # Spec S10, R4 (D-211): the budgets line of memory is not a failure (memoria_comprobar.py).
+        if l.startswith(FALLOS) and not l.startswith(PRESUPUESTOS):
             return 2, f"línea de error en COM2: {l}"
     pos = 0
 

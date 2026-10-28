@@ -23,6 +23,7 @@ static struct {
     seL4_CPtr primera;   /* slot of the first pool Untyped */
     uint32_t n, actual;  /* pool Untypeds and the one in use */
     uint64_t bytes;      /* pool bytes */
+    uint64_t usados;     /* bytes handed out from the one in use (vmctl.pool_stats, Spec S10, R4) */
 } pool;
 
 static uint32_t creados = 1;           /* object 0 is not used */
@@ -56,9 +57,13 @@ static seL4_Error crear(enum obj_tipo t, seL4_CPtr destino)
         seL4_Error err = seL4_Untyped_Retype(pool.primera + pool.actual, arch_obj_type(t), 0, GEN_SLOT_CNODE, 0, 0,
                                              destino, 1);
 
-        if (err != seL4_NotEnoughMemory)
+        if (err != seL4_NotEnoughMemory) {
+            if (err == seL4_NoError)
+                pool.usados += PAGINA;
             return err;
+        }
         pool.actual++;
+        pool.usados = 0;
     }
     return seL4_NotEnoughMemory;
 }
@@ -92,7 +97,7 @@ enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k)
         n_libres[t]--;
     } else {
         if (creados == OBJ_MAX)
-            return OS_QUOTA_EXCEEDED;   /* slots exhausted (fixed limit) */
+            return OS_NO_MEMORY;   /* slots exhausted (fixed limit; NO_MEMORY since Spec S10, R4, D-211) */
         nuevo = creados;
         err = crear(t, obj_cap(nuevo));
         if (err == seL4_NoError && t == OBJ_FRAME)
@@ -142,6 +147,20 @@ uint64_t obj_frames_libres(void)
     uint64_t ranuras = OBJ_MAX - creados;
 
     return n_libres[OBJ_FRAME] + (restantes < ranuras ? restantes : ranuras);
+}
+
+void obj_pool(uint32_t *actual, uint32_t *total, uint64_t *bytes, uint64_t *usados)
+{
+    *actual = pool.actual;
+    *total = pool.n;
+    *bytes = pool.actual < pool.n && pool.actual < KAL42_POOL_MAX ? 1ull << kal42_boot()->pool_bits[pool.actual] : 0;
+    *usados = pool.usados;
+}
+
+void obj_capacidad(uint64_t *pool_paginas, uint64_t *objetos)
+{
+    *pool_paginas = pool.bytes / PAGINA;
+    *objetos = OBJ_MAX - 1;   /* object 0 is not used */
 }
 
 uint64_t obj_frames_usados(void)

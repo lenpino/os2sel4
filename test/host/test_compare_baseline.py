@@ -132,3 +132,50 @@ class TablasS10(unittest.TestCase):
     def test_mal_formado(self):
         nueva = estadisticas(96229, 0, 0, "0/1/2,0/2/2,0/3/3,3/3/6,10/4/14")
         self.assertEqual(self.comparar(estadisticas(96229, 0, 0, self.T), nueva)[0], 1)
+
+
+class PresupuestosS10(unittest.TestCase):
+    """S10, R4 (D-211): the budgets line of memory, dropped only if consistent."""
+
+    BUENA = ("memoria: presupuestos pool=130570 objetos=96255 capacidad=96255 minimo=93 critica=11550,23101 "
+             "cuota=24063 resto=84705,169409")
+
+    def comparar(self, nueva):
+        return Com1.comparar(self, "S1 OK B\nS3 servidor memory listo\n", f"S1 OK B\n{nueva}\nS3 servidor memory listo\n",
+                             "B-s4.com2.log")
+
+    def test_coherente(self):
+        self.assertEqual(self.comparar(self.BUENA)[0], 0)
+        # The pool limits: capacity = pool.
+        self.assertEqual(self.comparar(self.BUENA.replace("pool=130570", "pool=90000")
+                                       .replace("capacidad=96255", "capacidad=90000")
+                                       .replace("resto=84705", "resto=78450"))[0], 0)
+
+    def test_incoherente(self):
+        for viejo, nuevo in (("capacidad=96255", "capacidad=96254"), ("resto=84705,", "resto=84704,"),
+                             ("critica=11550,", "critica=92,"), ("cuota=24063", "cuota=0"),
+                             (",169409", ",169408"), (" minimo=93", "")):
+            with self.subTest(nuevo):
+                self.assertEqual(self.comparar(self.BUENA.replace(viejo, nuevo))[0], 1)
+
+
+class MedidasS10(unittest.TestCase):
+    """S10, R3 (rule added in R4): «S10P medida» compared in format and number."""
+
+    def lineas(self, *ns):
+        nombres = ("base", "vmcall", "cpuid", "memoria", "base")
+        n = (0, 100000, 100000, 10000, 0)
+        return "S1 OK B\n" + "".join(f"S10P medida {a} n={b} ns={c}\n" for a, b, c in zip(nombres, n, ns))
+
+    def comparar(self, base, nueva):
+        return Com1.comparar(self, base, nueva, "B-s10p.com2.log")
+
+    def test_duraciones(self):
+        base = self.lineas(1996803, 3747999096, 4283142280, 39936058, 1996803)
+        self.assertEqual(self.comparar(base, self.lineas(31245, 3759296612, 4193215423, 39992517, 31244))[0], 0)
+
+    def test_cantidad_y_formato(self):
+        base = self.lineas(1, 2, 3, 4, 5)
+        self.assertEqual(self.comparar(base, self.lineas(1, 2, 3, 4))[0], 1)            # four lines
+        self.assertEqual(self.comparar(base, self.lineas(1, 2, 3, 4, "x"))[0], 1)       # malformed
+        self.assertEqual(self.comparar(base, base.replace("n=10000", "n=1000"))[0], 1)  # another n

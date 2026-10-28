@@ -34,6 +34,9 @@ RECHAZO = f"os2: carga HELLO.EXE falla QUOTA_EXCEEDED procesos {LIMITE}"
 
 def comprobar(serial, com1):
     for l in serial:
+        # Spec S10, R4 (D-211): the budgets line of memory is not a failure (memoria_comprobar.py).
+        if l.startswith("memoria: presupuestos pool="):
+            continue
         if FALLOS.match(l) or "motivo=excepcion" in l or "motivo=init" in l:
             raise s6b.Falla(l)
     lec = s6b.Lector(serial)

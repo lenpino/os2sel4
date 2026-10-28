@@ -1,0 +1,96 @@
+# Servers of the S10A image (Spec S10, R4; D-211; B only): those of the S10P
+# image with s10atest as personality and small budgets, for the exhaustion
+# tests. The CPIO also holds the monitor (task.create of the OS/2 processes;
+# their threads never start).
+
+# Small budgets (D-211): a critical reserve of 1000 objects, a quota of 8
+# frames per space and 40 slots for the shared rest (20 frames): every object
+# takes two slots, and with cnode_bits = 18 and load_window_bits = 28 memory
+# has 96 255 objects, 192 510 slots (servers/memory/README.md), so
+# critical_slots = 192 510 - 40.
+[memory_policy]
+critical_reserve = { bytes = 4096000 }
+space_quota = { bytes = 32768 }
+critical_slots = { slots = 192470 }
+
+[root]
+id = 4                       # fixed; server of the IDL "root"
+clients = ["server"]         # caller kinds that receive its endpoint
+
+[limits]
+max_tasks = 64               # valid PIDs: 1 .. max_tasks - 1
+max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thread)
+task_untyped_bits = 22       # own Untyped of each task (D-54)
+load_window_bits = 28        # load window of the personality, 256 MB (D-82)
+max_handles = 256            # handle indices per process (D-124)
+
+# Time server with the id and boot order of production (Spec ST, R2), as proc
+# since S9: boot_order starts at 1, so the other servers moved one place.
+[[server]]
+name = "time"
+id = 7
+elf = "time"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x40, 0x43], [0x61, 0x61]]
+irq = { ioapic = 0, pin = 2 }
+implements = ["proclife"]    # drops the waits of an ended process (D-190)
+exit_order = 0               # before objects (1) and memory (2)
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
+
+[[server]]
+name = "memory"
+id = 2
+elf = "memory"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50    # Untyped pool (D-54)
+cnode_bits = 18              # slots for frames and tables (D-83)
+untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
+implements = ["proclife"]    # vmctl.space_destroy on exit (Spec S9, D-198)
+exit_order = 2
+
+[[server]]
+name = "objects"
+id = 5
+elf = "objects"
+boot_order = 3
+priority = 200
+clients = ["os2", "native", "server"]
+calls = ["console"]          # objref
+implements = ["proclife"]    # objref.drop_all and the table on exit (Spec S9, D-198)
+exit_order = 1
+
+# Process server (Spec S9; D-197): life cycle of every process.
+[[server]]
+name = "proc"
+id = 6
+elf = "proc"
+boot_order = 4
+priority = 200
+clients = ["native", "server"]
+calls = ["root", "objects", "memory", "time"]
+deferred_slots = 63              # wait of every process (D-200)
+
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 5
+priority = 200
+clients = ["os2", "native", "server"]   # io for OS/2 threads (decision 42)
+ioports = [[0x3F8, 0x3FF]]   # COM1
+implements = ["io", "objref"]
+
+[[server]]
+name = "os2"
+id = 1
+elf = "s10atest"
+boot_order = 6
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true           # task.create, vmctl, objects.install, os2proc and os2mem
+bootfs = true                # receives the CPIO read-only (D-53)
+calls = ["root", "proc", "objects", "memory", "console", "time"]

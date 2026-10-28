@@ -315,6 +315,17 @@ class BootTask:
     prioridad: int
 
 
+@dataclass(frozen=True)
+class Presupuesto:
+    """A budget of [memory_policy] (Spec S10, R4; D-211): effective value =
+    min(max(base × percent / 100, minimo), maximo), in bytes (frames) or in
+    slots. { percent } has minimo 0 and maximo PRESUPUESTO_SIN_TOPE; an
+    absolute value has percent 0 and minimo = maximo."""
+    percent: int
+    minimo: int
+    maximo: int
+
+
 @dataclass
 class Servidores:
     root: Servidor
@@ -329,6 +340,8 @@ class Servidores:
     max_procs: int = 63  # Spec S9: processes of proc (D-199)
     os2_max_procs: int = 16  # Spec S9: processes of the personality (D-199)
     os2_timer_interval: int = 310  # ST E1: OS/2 tick in tenths of ms (D-215)
+    # Spec S10, R4 (D-211): [memory_policy], budget name -> Presupuesto.
+    memory_policy: dict = field(default_factory=lambda: dict(POLITICA_POR_OMISION))
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -1150,6 +1163,17 @@ RANGO_EXIT_ORDER = (0, 255)  # Spec ST: time has 0 (absence is None, not 0)
 # only source of QSV_TIMER_INTERVAL and of the period of the tick grid.
 OS2_TIMER_INTERVAL = 310
 RANGO_OS2_TIMER_INTERVAL = (1, 10000)
+# Spec S10, R4 (D-211): budgets of [memory_policy], with their unit (the key of
+# the absolute form), and the initial values of experimentation.
+PRESUPUESTO_SIN_TOPE = (1 << 64) - 1
+PRESUPUESTOS = {"critical_reserve": "bytes", "space_quota": "bytes", "critical_slots": "slots"}
+POLITICA_POR_OMISION = {
+    "critical_reserve": Presupuesto(12, 0, PRESUPUESTO_SIN_TOPE),
+    "space_quota": Presupuesto(25, 0, PRESUPUESTO_SIN_TOPE),
+    "critical_slots": Presupuesto(12, 0, PRESUPUESTO_SIN_TOPE),
+}
+RANGO_PRESUPUESTO_BYTES = (0x1000, 1 << 40)
+RANGO_PRESUPUESTO_SLOTS = (1, 1 << 32)
 
 
 def _clientes(valor, archivo, clave):
@@ -1213,13 +1237,51 @@ def _implements(valor, archivo, clave):
     return vistos
 
 
+def _presupuesto(valor, archivo, clave, unidad):
+    """Spec S10, R4 (D-211): { percent = p }, { <unidad> = n } or { percent =
+    p, min = a, max = b }; bytes are whole pages."""
+    if not isinstance(valor, dict):
+        raise ErrorEsquema(archivo, clave, "se esperaba una tabla")
+    formas = ({"percent"}, {unidad}, {"percent", "min", "max"})
+    if set(valor) not in formas:
+        raise ErrorEsquema(archivo, clave, f"se esperaba {{ percent }}, {{ {unidad} }} o {{ percent, min, max }}")
+    rango = RANGO_PRESUPUESTO_BYTES if unidad == "bytes" else RANGO_PRESUPUESTO_SLOTS
+
+    def absoluto(k):
+        n = _entero(valor[k], archivo, f"{clave}.{k}", *rango)
+        if unidad == "bytes" and n % 0x1000 != 0:
+            raise ErrorEsquema(archivo, f"{clave}.{k}", f"{n} no es múltiplo de 4096 (páginas enteras)")
+        return n
+
+    if unidad in valor:
+        n = absoluto(unidad)
+        return Presupuesto(0, n, n)
+    p = _entero(valor["percent"], archivo, f"{clave}.percent", 1, 100)
+    if "min" not in valor:
+        return Presupuesto(p, 0, PRESUPUESTO_SIN_TOPE)
+    a, b = absoluto("min"), absoluto("max")
+    if a > b:
+        raise ErrorEsquema(archivo, f"{clave}.min", f"min {a} mayor que max {b}")
+    return Presupuesto(p, a, b)
+
+
+def _politica(valor, archivo):
+    """[memory_policy] (Spec S10, R4; D-211); every budget is optional."""
+    _claves(valor, archivo, "memory_policy", (), tuple(PRESUPUESTOS))
+    politica = dict(POLITICA_POR_OMISION)
+    for k, unidad in PRESUPUESTOS.items():
+        if k in valor:
+            politica[k] = _presupuesto(valor[k], archivo, f"memory_policy.{k}", unidad)
+    return politica
+
+
 def _cargar_servidores(ruta):
     ruta = Path(ruta)
     archivo = str(ruta)
     if not ruta.is_file():
         raise ErrorEsquema(archivo, "-", "no existe")
     doc = _leer_toml(ruta, archivo)
-    _claves(doc, archivo, "(raíz)", ("root", "limits", "server"), ("boot_task",))
+    _claves(doc, archivo, "(raíz)", ("root", "limits", "server"), ("boot_task", "memory_policy"))
 
     r = doc["root"]
     _claves(r, archivo, "root", ("id", "clients"))
@@ -1360,7 +1422,7 @@ def _cargar_servidores(ruta):
         )
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
-                     max_procs, os2_max_procs, intervalo)
+                     max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo))
     _verificar_cspace(srv)
     return srv
 

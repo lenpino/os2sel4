@@ -29,6 +29,8 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 | Directorio y tabla | `0xF400_0000 + tid × 0x4000` | 8 KB | R y W (modificación provisional de D-205 en R2; D-205 pide solo lectura, pendiente de la configuración C) |
 | Frame de memoria local | bloque + `0x2000` | 4 KB | R y W |
 
+Desde S10 (R4), la lista está en `internas.h` (`OS2EXEC_INTERNAS`), un encabezado sin dependencias. `os2exec_reservar_hilo` recorre esa lista, y el servidor de memoria la usa para calcular el mínimo absoluto de su reserva crítica (D-211). Así, una región nueva sube el mínimo sin copiar constantes. Las constantes de la GDT y del bloque (`OS2EXEC_GDT`, `OS2EXEC_BLOQUE_*`, `OS2EXEC_TLM`) también están en `internas.h`, que `arranque.h` incluye.
+
 Ninguna aparece en el mapa de páginas: un puntero de API hacia ellas da `ERROR_INVALID_ADDRESS`. La paginación del invitado no las presenta: la GDT es de supervisor y el resto de la región de sistema no está presente. La destrucción del espacio las libera. El hilo 1 las recibe en `os2exec_iniciar_hilo`; los demás hilos, cuando se creen (R7).
 3. `os2exec_start_fail(hmod)`: válido antes de `start_done` y con `hmod` en la copia del orden que guarda el servidor (nunca se lee del bloque). `os2exec_start_done`: marca las instancias como inicializadas y libera el bloque.
 4. `os2exec_terminar(p, motivo, codigo)`: `proc.terminate` (que ejecuta `task.quiesce` → `proclife.exit` de `objects` y memoria → `task.destroy`, Spec S9) y, cuando responde, `os2exec_descargar`. Los procesos se crean con `proc.create`; un fallo después de crear el proceso lo termina con `START_FAILED`.

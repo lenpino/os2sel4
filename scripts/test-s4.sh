@@ -11,7 +11,7 @@
 # listo», «S4 caso 1 OK» to «S4 caso 17 OK» three times and «S4 OK B»; also
 # exactly one «monitor: VMCALL desconocido» line, one «monitor: selector» and
 # one «monitor: error interno» (case 17) per round, no line starting with
-# «memoria: », «objetos: » nor «consola: » (Spec S8, R8), and com1.log (COM1)
+# «memoria: » (other than the budgets line, Spec S10), «objetos: » nor «consola: » (Spec S8, R8), and com1.log (COM1)
 # has three «S4 hola» lines (case 10).
 
 set -euo pipefail
@@ -45,11 +45,11 @@ completo() {
     [ "$(printf '%s\n' "$lineas" | grep -ac '^monitor: selector ' || true)" -eq "$VUELTAS" ] || return 1
     [ "$(printf '%s\n' "$lineas" | grep -ac '^monitor: error interno ' || true)" -eq "$VUELTAS" ] || return 1
     [ "$(tr -d '\r' < "$COM1_LOG" | grep -acxF "S4 hola" || true)" -eq "$VUELTAS" ] || return 1
-    ! printf '%s\n' "$lineas" | grep -aqE '^(memoria|objetos|consola): '
+    ! printf '%s\n' "$lineas" | sin_presupuestos | grep -aqE '^(memoria|objetos|consola): '
 }
 
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S4 FALLA|monitor: VM entry|monitor: error de seL4|memoria: |objetos: |consola: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S4 FALLA|monitor: VM entry|monitor: error de seL4|memoria: |objetos: |consola: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
 }
 
 esperar() {

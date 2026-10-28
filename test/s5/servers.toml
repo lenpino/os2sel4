@@ -2,6 +2,14 @@
 # memory, objects and console and, as personality, s5test. The CPIO also holds
 # s5probe, the OS/2 task that s5test creates in every round.
 
+# Quota of 100 % (Spec S10, R4; D-211): the commit of 4 GB of s5test runs
+# until the slots of the shared rest, so that it crosses from one pool
+# Untyped to the next (the path of crear() in servers/memory/objetos.c that
+# moves on when Retype gives seL4_NotEnoughMemory; vmctl.pool_stats). The
+# quota itself is tested by the image s10a.
+[memory_policy]
+space_quota = { percent = 100 }
+
 [root]
 id = 4                       # fixed; server of the IDL "root"
 clients = ["server"]         # caller kinds that receive its endpoint

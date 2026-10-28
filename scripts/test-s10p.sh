@@ -16,7 +16,7 @@
 # 2, 4 and 5, both threads of case 3 and the five runs of case 7; the thread
 # of case 6 has no block); if the five «S10P medida» lines of case 7 are
 # there; if COM1 holds «S10P paginacion» and «S10P cruce»; and if no line
-# starts with «S10P FALLA», «memoria: », «objetos: », «consola: » nor
+# starts with «S10P FALLA», «memoria: » (other than the budgets line, Spec S10), «objetos: », «consola: » nor
 # «srvloop: », nor is a «monitor: » line other than those, the unknown VMCALL
 # that case 1 causes on purpose and the rejected block of case 6.
 
@@ -75,7 +75,7 @@ completo() {
 }
 
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S10P FALLA|S10P fallo|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' ||
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S10P FALLA|S10P fallo|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' ||
         tr -d '\r' < "$1" | grep -a '^monitor: ' | grep -av '^monitor: paginación ' |
         grep -avx 'monitor: VMCALL desconocido eax=0xffff0001 eip=0x10005' |
         grep -avx -m1 'monitor: bloque por hilo inválido pgdir=0x0 tlm=0x1bc00000' || true

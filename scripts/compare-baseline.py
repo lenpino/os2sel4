@@ -100,6 +100,19 @@ Rules:
     (QSV_TOTAVAILMEM), which memory derives from vmctl.stats, are compared
     only in their format (a decimal number); q18, q20 and q21 and the
     APIRET and words of the other cases are compared exactly.
+  - S10 measurements (Spec S10, R3, rule added in R4; «Regresión» of the
+    spec admits them): in the lines «S10P medida <name> n=<n> ns=<t>» of the
+    image s10p (the cost of paging, case 7 of s10ptest) only the duration
+    <t> is masked (ns=<formato>): its value changes between runs. Name, n,
+    order and the number of lines (five) are compared exactly; a malformed
+    line keeps its raw value and differs.
+  - S10 budgets (Spec S10, R4; D-211; «Regresión» of the spec admits the new
+    lines of memory with the effective budgets): memory logs once at boot
+    «memoria: presupuestos pool=<p> objetos=<o> capacidad=<c> minimo=<m>
+    critica=<k>,<ks> cuota=<q> resto=<r>,<rs>». The pool depends on the size
+    of the root task image, like «S3 pool». The line is dropped if it is
+    consistent: c = min(p, o), m <= k < c, 2 m <= ks < 2 o, q > 0, r = c - k
+    and rs = 2 o - ks; otherwise it keeps its raw value and differs.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -131,6 +144,21 @@ DROPPED = (
     re.compile(r"^ST medida "),
     re.compile(r"^(os2|monitor): medida "),
 )
+
+# S10, R4 (D-211): the effective budgets of memory, dropped if consistent.
+PRESUPUESTOS = re.compile(r"^memoria: presupuestos pool=(\d+) objetos=(\d+) capacidad=(\d+) minimo=(\d+) "
+                          r"critica=(\d+),(\d+) cuota=(\d+) resto=(\d+),(\d+)$")
+
+
+def presupuestos_coherentes(line):
+    """True if line is a consistent budgets line of memory (S10, R4)."""
+    m = PRESUPUESTOS.match(line)
+    if not m:
+        return False
+    p, o, c, mn, k, ks, q, r, rs = map(int, m.groups())
+    return (c == min(p, o) and mn <= k < c and 2 * mn <= ks < 2 * o and q > 0 and r == c - k
+            and rs == 2 * o - ks)
+
 
 # S9: new lines of the end of a process, removed and counted by kind (the
 # kind keeps reason and code).
@@ -172,6 +200,8 @@ MASKS = (
     (re.compile(r"untypeds=\d+"), "untypeds=N"),
     (re.compile(r"^S3 pool .*"), "S3 pool (tamaño)"),
     (re.compile(r"T0x[0-9a-f]+|@[0-9a-f]+\]"), "<dir>"),
+    # S10, R3 (rule added in R4): the duration of «S10P medida», in its format.
+    (re.compile(r"^(S10P medida \S+ n=\d+ ns=)\d+$"), r"\1<formato>"),
 )
 
 
@@ -268,6 +298,7 @@ def lines(path, com2, tablas_ambos=False):
         for pattern, repl in MASKS:
             out = [pattern.sub(repl, line) for line in out]
         out = [line for line in out if not any(p.match(line) for p in DROPPED)]
+        out = [line for line in out if not presupuestos_coherentes(line)]
         out = relativas(out)
         out = tablas_s10(out, tablas_ambos)
     return out

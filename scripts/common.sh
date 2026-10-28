@@ -49,4 +49,11 @@ container_run() {
 # Boot lines of the time server in COM2 (Spec ST, R2): calibration, warning
 # if and only if the counter is not invariant, IRQ on the expected pin and
 # «S3 servidor time listo». Compensates the ST masks of compare-baseline.py.
-time_ok() { python3 "$ROOT/scripts/time_comprobar.py" "$1" "$2"; }
+# Since Spec S10 (R4; D-211) it also checks the budgets line of memory
+# (memoria_comprobar.py: at most one, consistent), which every test-*.sh
+# drops from its failure patterns with sin_presupuestos.
+time_ok() { python3 "$ROOT/scripts/time_comprobar.py" "$1" "$2" && python3 "$ROOT/scripts/memoria_comprobar.py" "$1"; }
+
+# Spec S10, R4 (D-211): stdin without the budgets line of memory, the only
+# «memoria: » line that is not a failure.
+sin_presupuestos() { grep -av '^memoria: presupuestos pool=' || true; }

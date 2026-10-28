@@ -15,7 +15,7 @@
 # (empty handle table, same floor of the shared arena after the first round
 # of HELLO.EXE); if COM1 has one «Hola desde OS/2 sobre seL4» per round,
 # the entry state of ENTRADA.EXE follows D-37 and D-150 and INITFAIL.EXE
-# writes nothing; and if no line starts with «memoria: », «objetos: » nor
+# writes nothing; and if no line starts with «memoria: » (other than the budgets line, Spec S10), «objetos: » nor
 # «consola: » (scripts/s6b_comprobar.py). With all the cases, the outputs of
 # the S0 probes ENTRADA (case 4), DLLENT (case 7), DLLENTP (case 8, the
 # PROPIA mode of DLLENT), ALLOCORD (case 9) and EXEPACK (case 10) must also

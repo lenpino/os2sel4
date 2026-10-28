@@ -25,6 +25,8 @@
 #define MAPEO_GB 4u                /* size of a space: 4 GB */
 #define MAPEO_REGIONES 2048u       /* 2 MB regions (one level 1 table per side) */
 #define MAPEO_MAPA_FRAMES 64u      /* D-86 page map: 256 KB */
+#define MAPEO_TABLAS_MAPA_TAREA 2u /* its tables in the task, levels 2 and 1 */
+#define MAPEO_TABLAS_VENTANA_MIN 2u /* load window: its level 2 table and one of level 1 */
 
 /* Backends (kind of vmctl.space_create). */
 #define MAPEO_INVITADO 1u
@@ -57,8 +59,15 @@ struct mapeo_proc {
     int invalidar;                        /* a guest frame was unmapped since the last invept */
 };
 
-/* Creates the permanent tables of the page map in the memory VSpace. */
+/*
+ * Creates the permanent tables of the page map in the memory VSpace. Every
+ * object of mapeo.c goes through presupuesto.h (Spec S10, R4; D-211): frames
+ * of the application, internal frames and tables, charged to their space.
+ */
 enum os_status mapeo_init(void);
+
+/* Tables that mapeo_init creates (minimum of the critical reserve, D-211). */
+uint32_t mapeo_tablas_permanentes(void);
 
 /*
  * Prepares m for the space of pid. Guest: creates the level 3 table of the
@@ -74,8 +83,8 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind);
  * backend range), writable by the process only if escritura. Guest: in the
  * EPT and read-write in the host window, and marks the page in the map
  * unless interna (an internal region of D-205 is not committed nor writable
- * in the map). Returns OS_OK, OS_NO_MEMORY (pool), OS_QUOTA_EXCEEDED (slots
- * or regions) or OS_INTERNAL.
+ * in the map). Returns OS_OK, OS_NO_MEMORY (budget, pool or slots),
+ * OS_QUOTA_EXCEEDED (2 MB regions) or OS_INTERNAL.
  */
 enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura, int interna);
 

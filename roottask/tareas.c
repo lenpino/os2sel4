@@ -280,9 +280,12 @@ static void liberar(struct tarea *t)
     }
 }
 
+_Static_assert(GEN_POOL_MAX <= KAL42_POOL_MAX, "pool_bits de la página de arranque");
+
 static seL4_Error escribir_pagina_arranque(struct tarea *t)
 {
     struct kal42_boot *b;
+    uint64_t k;
     seL4_CPtr f;
     seL4_Error err = frame_nuevo(t, &f);
 
@@ -302,6 +305,8 @@ static seL4_Error escribir_pagina_arranque(struct tarea *t)
     b->pool_first_slot = t->pool_first_slot;
     b->pool_count = t->pool_count;
     b->pool_bytes = t->pool_bytes;
+    for (k = 0; k < t->pool_count && k < KAL42_POOL_MAX; k++)
+        b->pool_bits[k] = (uint8_t)alloc_pool_bits((unsigned)k);
     b->bootfs_base = t->bootfs_size != 0 ? KAL42_BOOTFS_BASE : 0;
     b->bootfs_size = t->bootfs_size;
     b->guest_window = t->kind == GEN_KIND_OS2 ? KAL42_GUEST_WINDOW : 0;

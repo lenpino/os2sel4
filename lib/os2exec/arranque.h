@@ -77,23 +77,12 @@ _Static_assert(sizeof(struct os2exec_tib) == OS2EXEC_TIB2_OFF, "TIB de 0x18 byte
 _Static_assert(sizeof(struct os2exec_tib2) == 0x10, "TIB2 de 0x10 bytes (D-40)");
 _Static_assert(OS2EXEC_TIB2_OFF + sizeof(struct os2exec_tib2) + 8 == OS2EXEC_TIB_BLOQUE, "cola de 8 bytes (D-165)");
 
-/* --- GDT of each thread, reserved by the facade (D-76, D-131) --------------------------- */
-
-#define OS2EXEC_GDT_BASE 0xF0000000u
-#define OS2EXEC_GDT_TAM 0x2000u
-#define OS2EXEC_GDT(tid) (OS2EXEC_GDT_BASE + (tid) * OS2EXEC_GDT_TAM)
-
 /*
- * Per-thread block (Spec S10; D-205): directory (+0), table (+0x1000) and
- * thread-local frame (+0x2000), internal regions reserved by the facade. The
- * thread-local page is the linear address that the table translates to the
- * frame (D-206: decision of the personality, provisional until TLM).
+ * GDT of each thread and per-thread block (D-76, D-131, D-205): internas.h,
+ * which the memory server also reads for the minimum of its critical reserve
+ * (Spec S10, R4; D-211).
  */
-#define OS2EXEC_BLOQUE_BASE 0xF4000000u
-#define OS2EXEC_BLOQUE_TAM 0x4000u
-#define OS2EXEC_BLOQUE_HILO(tid) (OS2EXEC_BLOQUE_BASE + (tid) * OS2EXEC_BLOQUE_TAM)
-#define OS2EXEC_BLOQUE_TLM 0x2000u   /* offset of the thread-local frame */
-#define OS2EXEC_TLM 0x1BC00000u
+#include "internas.h"
 
 /* --- Environment block (D-38, D-152) ----------------------------------------------------- */
 

@@ -17,6 +17,13 @@
  * mismatch either way is INVALID_ARGUMENT. load_map reaches it. Memory does
  * not know its contents; the personality decides which regions are internal.
  * vm (native processes) does not accept the flag.
+ *
+ * Budgets (Spec S10, R4; D-211): every object of a space goes through
+ * presupuesto.c, which charges it to the critical reserve, to the quota of
+ * its space or to the shared rest. Exceeding any of them is NO_MEMORY, with
+ * the cause in vmctl.space_stats; an exhausted critical reserve is also
+ * warned on COM2. If the budgets do not fit at startup, memory never answers
+ * ready.
  * Unexpected seL4 errors are logged on COM2 with «memoria: ».
  */
 
@@ -31,6 +38,7 @@
 #include "gen_vmctl_demux.h"
 #include "mapeo.h"
 #include "objetos.h"
+#include "presupuesto.h"
 #include "kal42_boot.h"
 #include "reservas.h"
 #include "srvloop.h"
@@ -271,6 +279,7 @@ enum os_status kal42_ipc_vmctl_space_create(const struct gen_caller *caller, os_
     e = &espacios[i];
     if (e->vivo)
         return OS_ALREADY_EXISTS;
+    pres_espacio_nuevo(i);
     if (kind == MAPEO_INVITADO)
         reservas_init(&e->rs, INVITADO_INI, INVITADO_FIN);
     else
@@ -433,6 +442,34 @@ enum os_status kal42_ipc_vmctl_stats(const struct gen_caller *caller, uint64_t *
     return OS_OK;
 }
 
+enum os_status kal42_ipc_vmctl_space_stats(const struct gen_caller *caller, os_procid_t proc, uint32_t *user_frames,
+                                           uint32_t *internal_frames, uint32_t *tables, uint32_t *last_failure)
+{
+    const struct pres_cuenta *c;
+    struct espacio *e;
+
+    if (!es_personalidad(caller))
+        return OS_ACCESS_DENIED;
+    if ((e = espacio_de(proc)) == NULL)
+        return OS_NOT_FOUND;
+    c = pres_cuenta(os_procid_index(proc));
+    *user_frames = c->usuario;
+    *internal_frames = c->interno;
+    *tables = c->tablas;
+    *last_failure = c->causa;
+    return OS_OK;
+}
+
+/* Diagnostics of the pool (Spec S10, R4): the Untyped in use and how much of it was handed out. */
+enum os_status kal42_ipc_vmctl_pool_stats(const struct gen_caller *caller, uint32_t *untyped_actual,
+                                          uint32_t *untyped_total, uint64_t *untyped_bytes, uint64_t *untyped_used)
+{
+    if (!es_personalidad(caller))
+        return OS_ACCESS_DENIED;
+    obj_pool(untyped_actual, untyped_total, untyped_bytes, untyped_used);
+    return OS_OK;
+}
+
 /* --- Startup --------------------------------------------------------------------------- */
 
 #ifdef GEN_CHECK_STATUS
@@ -457,6 +494,9 @@ int main(void)
 {
     enum os_status st = obj_init();
 
+    /* Budgets that do not fit: no ready, the boot stops here (D-211). */
+    if (st == OS_OK && pres_init() != OS_OK)
+        kal42_halt();
     if (st == OS_OK)
         st = mapeo_init();
     if (st != OS_OK) {

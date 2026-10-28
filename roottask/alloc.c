@@ -22,6 +22,7 @@ static struct {
 static unsigned n_uts;
 
 static seL4_CPtr pool[GEN_POOL_MAX];
+static uint8_t pool_bits[GEN_POOL_MAX];
 static unsigned n_pool;
 static uint64_t pool_bytes, pool_target;
 
@@ -56,6 +57,7 @@ static void apartar_pool(uint32_t percent)
         if (mejor < 0)
             break;
         uts[mejor].pool = 1;
+        pool_bits[n_pool] = (uint8_t)uts[mejor].bits;
         pool[n_pool++] = uts[mejor].cap;
         pool_bytes += (uint64_t)1 << uts[mejor].bits;
     }
@@ -87,6 +89,11 @@ unsigned alloc_pool_count(void)
 seL4_CPtr alloc_pool_cap(unsigned i)
 {
     return pool[i];
+}
+
+unsigned alloc_pool_bits(unsigned i)
+{
+    return pool_bits[i];
 }
 
 uint64_t alloc_pool_bytes(void)

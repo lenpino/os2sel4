@@ -6,6 +6,10 @@
 # region that is not internal is INVALID_ARGUMENT as well. load_map reaches it.
 # kind: 1 guest with EPT, 2 native with VSpace. space_create of kind 1 without
 # VT-x: NOT_SUPPORTED. INTERNAL: seL4 error other than lack of memory.
+# Since Spec S10 (R4; D-211), exceeding the quota of the space, the shared
+# rest or the slots, and exhausting the critical reserve, is NO_MEMORY;
+# QUOTA_EXCEEDED stays for the fixed limits (reservations per space, 2 MB
+# regions and the load window).
 
 [service]
 name = "vmctl"
@@ -105,4 +109,44 @@ out = [
   { name = "used_frames", type = "u64" },
   { name = "spaces",      type = "u32" },
   { name = "tables",      type = "bytes", max = 60 },
+]
+
+# Accounting of the space of proc (Spec S10, R4; D-211): frames of the
+# application (user_frames, charged to the quota and to the shared rest),
+# internal frames (internal regions, page map and sentinel, charged to the
+# critical reserve) and active tables of the space, and the cause of its last
+# NO_MEMORY (last_failure: 0 none, 1 quota, 2 rest, 3 slots, 4 critical
+# reserve, 5 slots of the critical reserve, 6 capacity of the pool).
+[[op]]
+name = "space_stats"
+id = 9
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+]
+out = [
+  { name = "user_frames",     type = "u32" },
+  { name = "internal_frames", type = "u32" },
+  { name = "tables",          type = "u32" },
+  { name = "last_failure",    type = "u32" },
+]
+
+# Diagnostics of the pool of D-54 (Spec S10, R4): index of the Untyped in use
+# (objects are created with a watermark, one Untyped after the other), number
+# of pool Untypeds, size in bytes of the one in use (0 if all are exhausted)
+# and bytes handed out from it. Only for tests: s5test checks that a large
+# commit crosses from one Untyped to the next.
+[[op]]
+name = "pool_stats"
+id = 10
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "untyped_actual", type = "u32" },
+  { name = "untyped_total",  type = "u32" },
+  { name = "untyped_bytes",  type = "u64" },
+  { name = "untyped_used",   type = "u64" },
 ]

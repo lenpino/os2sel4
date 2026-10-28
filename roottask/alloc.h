@@ -22,6 +22,8 @@ void alloc_init(seL4_BootInfo *bi, uint32_t percent);
 /* Pool set aside: caps in order, count, bytes and target. */
 unsigned alloc_pool_count(void);
 seL4_CPtr alloc_pool_cap(unsigned i);
+/* Size of pool Untyped i: 2^bits bytes (Spec S10, R4: vmctl.pool_stats). */
+unsigned alloc_pool_bits(unsigned i);
 uint64_t alloc_pool_bytes(void);
 uint64_t alloc_pool_target(void);
 

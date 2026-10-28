@@ -13,7 +13,7 @@
 # caso » or «S9 OK», are exactly: the six servers ready (time since Spec ST,
 # memory, objects, proc, console and os2), the four cases of s9test (exit, falla, inmediato
 # and cancel) in each of the three rounds, and «S9 OK <config>»; and no line
-# starts with «S9 FALLA», «memoria: », «objetos: », «consola: », «proc: »
+# starts with «S9 FALLA», «memoria: » (other than the budgets line, Spec S10), «objetos: », «consola: », «proc: »
 # (a failing cleanup step or a result without a parent: every child here has
 # its parent) nor «srvloop: ».
 
@@ -55,7 +55,7 @@ completo() {
 
 # Failure line that ends the test before the limit.
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S9 FALLA|memoria: |objetos: |consola: |proc: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' || true
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S9 FALLA|memoria: |objetos: |consola: |proc: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' || true
 }
 
 esperar() {

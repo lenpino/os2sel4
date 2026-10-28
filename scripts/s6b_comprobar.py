@@ -150,7 +150,8 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
     m = re.search(r"os2: exec WNULO\.EXE pid=(\d+) ", "\n".join(serial)) if hasta >= CASO_EXCEPCION else None
     excepcion = f"os2: fin pid={m.group(1)} motivo=excepcion" if m else None
     for l in serial:
-        if FALLOS.match(l):
+        # Spec S10, R4 (D-211): the budgets line of memory is not a failure (memoria_comprobar.py).
+        if FALLOS.match(l) and not l.startswith("memoria: presupuestos pool="):
             raise Falla(l)
         if "motivo=excepcion" in l and not (excepcion and l.startswith(excepcion)):
             raise Falla(l)

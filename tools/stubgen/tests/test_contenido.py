@@ -132,10 +132,18 @@ class Contenido(unittest.TestCase):
             "load_unmap": (7, p, []),
             "stats": (8, [], [("free_frames", "u64"), ("used_frames", "u64"), ("spaces", "u32"),
                           ("tables", "bytes")]),
+            # Accounting per space (Spec S10, R4; D-211), only for the personality.
+            "space_stats": (9, p, [("user_frames", "u32"), ("internal_frames", "u32"), ("tables", "u32"),
+                                   ("last_failure", "u32")]),
+            # Diagnostics of the pool (Spec S10, R4), only for the personality.
+            "pool_stats": (10, [], [("untyped_actual", "u32"), ("untyped_total", "u32"), ("untyped_bytes", "u64"),
+                                    ("untyped_used", "u64")]),
         })
+        self.assertEqual(self.ops["vmctl"]["pool_stats"].callers, ["personality"])
+        self.assertEqual(self.ops["vmctl"]["space_stats"].callers, ["personality"])
         self.assertIn("INVALID_ARGUMENT", self.ops["vmctl"]["release"].errores)
         for op in list(self.ops["vm"].values()) + list(self.ops["vmctl"].values()):
-            if op.nombre != "stats":
+            if op.nombre not in ("stats", "pool_stats"):
                 self.assertTrue(set(op.errores) >= {"ACCESS_DENIED", "NOT_FOUND"}, op.nombre_completo)
 
     def test_objects(self):

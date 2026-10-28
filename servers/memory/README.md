@@ -14,6 +14,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 | --- | --- |
 | `reservas.c` | Reservas de un espacio: rangos de 64 bits alineados a página, dirección exacta o primer hueco desde una cota con una alineación, 128 por espacio. C autónomo, probado en el host (`test/memory/`). |
 | `objetos.c` | Pool de Untyped (D-54), ranuras, listas libres por tipo, conteo de referencias de frames y puesta en cero (D-83). Tipos neutros en `objetos.h` (Spec SP, R6): `OBJ_FRAME`, `OBJ_HOST_TABLE_1/2` y `OBJ_GUEST_TABLE_1/2/3`, por espacio y nivel contado desde la hoja (una tabla de nivel n mapea 2^(12 + 9·n) bytes). |
+| `presupuesto.c` | Presupuestos de D-211 (Spec S10, R4): reserva crítica, cuota por espacio y resto compartido, con sus objetos y sus ranuras; contabilidad por espacio y causa del último `NO_MEMORY`. Todo objeto de un espacio pasa por `pres_nuevo` y `pres_soltar`. Ver «Presupuestos». |
 | `mapeo.c` | Backends: espacio del invitado y ventana host (invitado) o VSpace de la tarea (nativo); ventana de carga y mapa de páginas de cada invitado (D-18, D-77, D-82, D-84, D-86). Código neutro: los frames del host se mapean con `lib/sel4arch`; las tablas y los frames del invitado, con `arch.h`. |
 | `memory.c` | Espacios por `procid`, permisos y operaciones de `vm` y `vmctl`. Sin invitados (`arch_guest_supported()` = 0, configuración A), `space_create` de un invitado responde `NOT_SUPPORTED`. |
 | `arch.h` | Interfaz de arquitectura (Spec SP, R6; D-181, D-182): `arch_guest_supported()`, `arch_obj_type`, `arch_table_map`, `arch_table_unmap` y `arch_guest_page_map` (devuelven `seL4_Error`, precisión de D-182). |
@@ -37,7 +38,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   `EXACT`, en `addr` (alineada a `align`); si no, primer hueco desde `addr`
   alineado a `align` (potencia de 2, al menos 4 KB). Fuera del rango del
   backend, `INVALID_ADDRESS`; ocupado con `EXACT`, `ALREADY_EXISTS`; sin
-  hueco, `NO_MEMORY`; tabla llena, `QUOTA_EXCEEDED`. Con `COMMIT`
+  hueco, `NO_MEMORY`; tabla llena (128 reservas por espacio), `QUOTA_EXCEEDED`. Con `COMMIT`
   compromete todo el rango; si falla, deshace la reserva.
 - **`commit(addr, size, prot)`:** compromete las páginas de un rango que cae
   en una sola reserva (si no, `INVALID_ADDRESS`); las ya comprometidas
@@ -64,6 +65,18 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   libre) y creadas (tomadas del pool, acumuladas). Las tablas nunca se
   destruyen (D-83): las retenidas no cuentan como frames libres, así que
   `libres + Σ retenidas` no depende de cuántas tablas quedaron en las listas.
+- **`vmctl.space_stats(proc)` (Spec S10, R4; D-211), solo para la
+  personalidad (`callers` en la IDL):** frames de la aplicación, frames
+  internos y tablas activas del espacio, y la causa de su último
+  `NO_MEMORY` (ver «Presupuestos»).
+- **`vmctl.pool_stats()` (Spec S10, R4), diagnóstico, solo para la
+  personalidad:** índice del Untyped del pool en uso, cantidad de Untyped
+  del pool, tamaño en bytes del que está en uso (0 si se agotaron todos) y
+  bytes entregados de él. Los objetos se crean con una marca de agua, un
+  Untyped después del otro (`crear()` de `objetos.c`). La root task pasa el
+  tamaño de cada Untyped del pool en `pool_bits` de la página de arranque
+  (versión 4). `s5test` lo usa para exigir que su commit de 4 GB cruce de un
+  Untyped al siguiente.
 - Un error de seL4 que no es de memoria da `INTERNAL`. El demultiplexor se
   compila con `GEN_CHECK_STATUS`: un estado no declarado se registra con
   «memoria: » (D-128).
@@ -79,7 +92,8 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   quepa). Desde la 4096: una ranura por página de la ventana de carga (2^16
   con `load_window_bits = 28`) y después dos por objeto (cap de la EPT, de la
   VSpace nativa o de la tabla, y copia para la ventana host). Con esos valores
-  caben 96 255 objetos (unos 376 MB); más allá, `QUOTA_EXCEEDED`.
+  caben 96 255 objetos (unos 376 MB); más allá, `NO_MEMORY` (desde S10, R4;
+  antes, `QUOTA_EXCEEDED`).
 - Un frame reutilizado se pone en cero mapeándolo un momento en
   `0x30_0000_0000` del VSpace de memoria; los nuevos ya vienen en cero.
 - Las copias de la ventana de carga se derivan de la cap de la ventana host.
@@ -89,6 +103,56 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   compartidos (D-114).
 - Límite fijo de 512 regiones de 2 MB en todo el sistema; al agotarse,
   `QUOTA_EXCEEDED`.
+
+## Presupuestos (D-211, Spec S10, R4)
+
+- **Configuración:** `[memory_policy]` de `servers.toml`, generada por
+  `stubgen` en `GEN_POLICY_*` de `gen_cspace.h`. `critical_reserve` y
+  `space_quota` aceptan `{ percent }`, `{ bytes }` o `{ percent, min, max }`
+  (en bytes, páginas enteras); `critical_slots`, `{ percent }`, `{ slots }` o
+  `{ percent, min, max }` (en ranuras). Valor efectivo = mín(máx(base ×
+  percent / 100, min), max). Sin la sección, o sin una clave, rigen los
+  valores iniciales de experimentación: 12 %, 25 % y 12 %.
+- **Bases:** la capacidad de objetos, el menor entre las páginas del pool y
+  los objetos que caben en las ranuras (en B, 96 255: limitan las ranuras),
+  para la reserva crítica y la cuota; las ranuras de objetos (dos por
+  objeto) para `critical_slots`. El resto compartido es lo que queda: la
+  capacidad menos la reserva crítica, y las ranuras menos las críticas.
+- **Mínimo absoluto (`pres_minimo`):** las tablas permanentes de memoria,
+  una página de la ventana de carga y la infraestructura de un espacio
+  invitado con un hilo: mapa de páginas y sus tablas, raíz de la EPT,
+  centinela y las regiones `internal` de `lib/os2exec/internas.h`, con las
+  tablas de cada 2 MB y de cada 1 GB que tocan. Se calcula con las mismas
+  constantes que usa la infraestructura; hoy son 93 objetos. La
+  configuración puede subirlo, no bajarlo. En R5 y R7 se suman las páginas
+  de épocas y lo que agregue la creación de hilos.
+- **Arranque:** memoria escribe en COM2 «memoria: presupuestos pool=<p>
+  objetos=<o> capacidad=<c> minimo=<m> critica=<k>,<ks> cuota=<q>
+  resto=<r>,<rs>» (objetos y ranuras). Si no caben, escribe «memoria: los
+  presupuestos no caben: …» y no responde `ready`: el arranque se detiene.
+- **Partición por contadores, no por depósitos físicos:** un objeto de una
+  lista libre se carga al presupuesto que lo pide. Clases: frame de la
+  aplicación (`commit` sin `INTERNAL`, de `vmctl` o de `vm`), cargado a la
+  cuota de su espacio y al resto; frame interno (regiones `internal`, mapa
+  de páginas, centinela), cargado a la reserva crítica y, solo como
+  contabilidad, a los frames internos de su espacio; tabla, cargada a la
+  reserva crítica cuando se crea del pool. Una tabla retenida en su lista
+  libre sigue contando contra la reserva crítica mientras está retenida, y
+  la que vuelve de la lista no se carga otra vez. Las tablas permanentes y
+  las de la ventana de carga son infraestructura global (espacio 0).
+- **Errores:** exceder la cuota del espacio, los objetos o las ranuras del
+  resto, o agotar los objetos o las ranuras de la reserva crítica, da
+  `NO_MEMORY` (8 en la fachada, `apiret` de `lib/os2mem/os2mem.c`). La causa
+  queda en `last_failure` de `vmctl.space_stats`: 1 cuota, 2 resto, 3
+  ranuras, 4 reserva crítica, 5 ranuras de la reserva crítica, 6 capacidad
+  (el pool o el CNode se agotan con presupuesto disponible). Agotar la
+  reserva crítica escribe además en COM2 «memoria: reserva crítica agotada
+  pid=<p> para=<uso> objetos=<n>/<k>» (o `ranuras=`). `QUOTA_EXCEEDED`
+  queda para los límites fijos: 128 reservas por espacio, 512 regiones de
+  2 MB y la ventana de carga.
+- **Pruebas:** `test/memory/test_presupuesto.c` (backend simulado: mínimo,
+  contabilidad contra `vmctl.stats`, cálculo y cada causa) y la imagen de
+  agotamiento `s10a` (`test/s10a/`).
 
 ## Regiones `internal` (D-205, Spec S10, R3)
 
@@ -129,6 +193,10 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   `proclife.exit` no lo necesita: suelta el centinela sin volver a mapearlo.
   Desmapear en el host (`unmapPage`) ya invalida la TLB del host: los espacios
   nativos no tienen centinela.
+- El frame centinela se toma de la reserva crítica y se anota en los frames
+  internos de su espacio, solo como contabilidad: nunca descuenta de la
+  cuota de la aplicación (Spec S10, R4; D-211). Si la reserva crítica se
+  agota al crearlo, `space_create` da `NO_MEMORY` con el aviso en COM2.
 - Costo por espacio de invitado: un frame y, como la región de 2 MB de
   `0xF800_0000` no tiene otros mapeos, una tabla de la EPT de nivel 1 (que al
   destruirse el espacio queda retenida en su lista libre, D-83).
@@ -157,7 +225,9 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - `test/memory/` (en `scripts/test-host.sh`): reservas con ASan y UBSan y
   autonomía de `reservas.c` (`nm -u` vacío); desde S10, `test_centinela`
   (D-212 y, desde R3, las regiones `internal` de D-205) con `memory.c`,
-  `mapeo.c` y `reservas.c` sobre el backend simulado de `test/memory/sim/`.
+  `mapeo.c` y `reservas.c` sobre el backend simulado de `test/memory/sim/`;
+  desde R4, `test_presupuesto` (D-211) sobre el mismo backend, con
+  `presupuesto.c`.
 - Imagen S5 (`scripts/build.sh A|B s5`, `scripts/test-s5.sh A [--tcg] | B`):
   ver `test/s5/`. En A, la parte nativa; en B, además, la fachada OS/2 de
   `s5test` con `s5probe`.

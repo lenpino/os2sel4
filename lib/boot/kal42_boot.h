@@ -8,7 +8,8 @@
 
 #include <stdint.h>
 
-#define KAL42_BOOT_VERSION 3   /* 2: procid (Spec S9); 3: counter_mhz (Spec ST) */
+#define KAL42_BOOT_VERSION 4   /* 2: procid (Spec S9); 3: counter_mhz (Spec ST); 4: pool_bits (Spec S10) */
+#define KAL42_POOL_MAX 1024     /* entries of pool_bits: at least GEN_POOL_MAX */
 
 struct kal42_boot {
     uint32_t version;          /* KAL42_BOOT_VERSION */
@@ -24,7 +25,10 @@ struct kal42_boot {
     uint64_t bootfs_size;
     uint64_t guest_window;     /* OS/2 tasks only (D-18) */
     uint64_t procid;           /* own procid (index and generation, D-132); 0 in servers (Spec S9) */
+    uint8_t pool_bits[KAL42_POOL_MAX];   /* memory only: size of pool Untyped i, 2^bits bytes (Spec S10, R4) */
 };
+
+_Static_assert(sizeof(struct kal42_boot) <= 0x1000, "la página de arranque mide 4 KB");
 
 /* (Host) address space of every task. */
 #define KAL42_ELF_BASE 0x0000000000400000ull       /* every task is linked here */

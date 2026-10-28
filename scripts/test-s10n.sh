@@ -12,7 +12,7 @@
 # the markers of serial.log (COM2), the lines starting with «S3 servidor »,
 # «S10N caso » or «S10N OK», are exactly: the six servers ready, the cases of
 # s10ntest in order (test/s10n/README.md) and «S10N OK <config>»; and if no
-# line starts with «S10N FALLA», «S10N libera », «memoria: », «objetos: »,
+# line starts with «S10N FALLA», «S10N libera », «memoria: » (other than the budgets line, Spec S10), «objetos: »,
 # «consola: » nor «srvloop: ».
 
 set -euo pipefail
@@ -46,7 +46,7 @@ completo() {
 
 # Failure line that ends the test before the limit.
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S10N FALLA|S10N libera |memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' || true
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S10N FALLA|S10N libera |memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' || true
 }
 
 esperar() {

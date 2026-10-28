@@ -13,7 +13,7 @@
 # «S3 servidor objects listo» (since Spec S8),
 # «S3 servidor console listo», «S3 servidor os2 listo» and «S5 OK <config>»;
 # in B, also ten «S5 probe OK» before «S5 OK B»; and no line starting with
-# «memoria: ».
+# «memoria: » (other than the budgets line, Spec S10).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -48,12 +48,12 @@ completo() {
     done
     ok=$(tr -d '\r' < "$log" | head -n "$previa" | grep -acxF "S5 probe OK" || true)
     [ "$ok" -eq "$SONDAS" ] || return 1
-    ! tr -d '\r' < "$log" | grep -aq '^memoria: '
+    ! tr -d '\r' < "$log" | sin_presupuestos | grep -aq '^memoria: '
 }
 
 # Failure line that ends the test before the limit.
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S5 FALLA|S5 probe FALLA|memoria: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S5 FALLA|S5 probe FALLA|memoria: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
 }
 
 esperar() {

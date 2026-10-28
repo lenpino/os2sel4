@@ -46,17 +46,30 @@ enum obj_tipo {
     OBJ_NTIPOS,
 };
 
+/* Tables that obj_init creates (the temporary mapping, levels 2 and 1). */
+#define OBJ_TABLAS_INICIALES 2u
+
 /*
  * Reads the pool from the boot page and prepares the temporary mapping used
  * to zero reused frames. Returns a neutral status.
  */
 enum os_status obj_init(void);
 
+/* Pages of the pool and objects that fit in the slots (Spec S10, R4; D-211). */
+void obj_capacidad(uint64_t *pool_paginas, uint64_t *objetos);
+
+/*
+ * Diagnostics of the pool (vmctl.pool_stats, Spec S10, R4): index of the
+ * Untyped in use, number of pool Untypeds, size of the one in use (0 if all
+ * are exhausted) and bytes handed out from it.
+ */
+void obj_pool(uint32_t *actual, uint32_t *total, uint64_t *bytes, uint64_t *usados);
+
 /*
  * New object of type t in *k: from the free list or created from the pool. A
  * frame is handed out zeroed, with its two caps and reference count 1.
- * Returns OS_OK, OS_NO_MEMORY (pool exhausted), OS_QUOTA_EXCEEDED (slots
- * exhausted) or OS_INTERNAL.
+ * Returns OS_OK, OS_NO_MEMORY (pool or slots exhausted; since Spec S10, R4,
+ * D-211, also the slots) or OS_INTERNAL. The spaces go through presupuesto.h.
  */
 enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k);
 

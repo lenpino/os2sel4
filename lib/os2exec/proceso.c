@@ -280,24 +280,33 @@ enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint3
     return st;
 }
 
+_Static_assert(OS2EXEC_INTERNA_R == OS2EXEC_PROT_R, "derechos de internas.h");
+_Static_assert(OS2EXEC_INTERNA_RW == (OS2EXEC_PROT_R | OS2EXEC_PROT_W), "derechos de internas.h");
+
 enum os_status os2exec_reservar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid,
                                      struct os2exec_error *e)
 {
+    static const struct {
+        uint32_t base, paso, tam, prot;
+        const char *nombre;
+    } internas[] = {
+#define INTERNA(base, paso, tam, prot, nombre) { base, paso, tam, prot, nombre },
+        OS2EXEC_INTERNAS(INTERNA)
+#undef INTERNA
+    };
     const struct os2exec_ops *o = x->ops;
-    const uint32_t flags = OS2EXEC_INTERNAL | OS2EXEC_EXACT | OS2EXEC_COMMIT, rw = OS2EXEC_PROT_R | OS2EXEC_PROT_W;
-    uint32_t bloque = OS2EXEC_BLOQUE_HILO(tid);
+    const uint32_t flags = OS2EXEC_INTERNAL | OS2EXEC_EXACT | OS2EXEC_COMMIT;
     enum os_status st;
+    uint32_t i;
 
-    st = o->reserve(o->ctx, p->proc, OS2EXEC_GDT(tid), OS2EXEC_GDT_TAM, PAGINA, OS2EXEC_PROT_R, flags);
-    if (st != OS_OK)
-        return fallar(e, st, "GDT", OS2EXEC_GDT(tid));
-    /* Directory and table read-write in the EPT: provisional (D-205, modification of R2). */
-    st = o->reserve(o->ctx, p->proc, bloque, OS2EXEC_BLOQUE_TLM, PAGINA, rw, flags);
-    if (st != OS_OK)
-        return fallar(e, st, "bloque por hilo", bloque);
-    st = o->reserve(o->ctx, p->proc, bloque + OS2EXEC_BLOQUE_TLM, PAGINA, PAGINA, rw, flags);
-    if (st != OS_OK)
-        return fallar(e, st, "memoria local", bloque + OS2EXEC_BLOQUE_TLM);
+    /* The list of internas.h, which the minimum of memory also counts (D-211). */
+    for (i = 0; i < sizeof internas / sizeof internas[0]; i++) {
+        uint32_t dir = internas[i].base + tid * internas[i].paso;
+
+        st = o->reserve(o->ctx, p->proc, dir, internas[i].tam, PAGINA, internas[i].prot, flags);
+        if (st != OS_OK)
+            return fallar(e, st, internas[i].nombre, dir);
+    }
     return OS_OK;
 }
 

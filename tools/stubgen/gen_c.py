@@ -1331,6 +1331,12 @@ def cspace(m):
     pers = srv.personalidad()
     bits = "\n".join(f"#define GEN_CNODE_BITS_{s.nombre.upper()} {s.cnode_bits}" for s in srv.servidores)
     bancos = "\n".join(f"#define GEN_DEFERRED_SLOTS_{s.nombre.upper()} {s.deferred_slots}" for s in srv.servidores)
+    nombres = {"critical_reserve": "CRITICAL", "space_quota": "QUOTA", "critical_slots": "SLOTS"}
+    politica = "\n".join(
+        f"#define GEN_POLICY_{nombres[k]}_PERCENT {p.percent}\n"
+        f"#define GEN_POLICY_{nombres[k]}_MIN {p.minimo}ull\n"
+        f"#define GEN_POLICY_{nombres[k]}_MAX {p.maximo:#x}ull"
+        for k, p in srv.memory_policy.items())
     irqs = "\n".join(f"#define GEN_IRQ_IOAPIC_{s.nombre.upper()} {s.irq[0]}\n#define GEN_IRQ_PIN_{s.nombre.upper()} {s.irq[1]}"
                      for s in srv.servidores if s.irq) or "/* (ningún servidor declara irq) */"
     h = f"""\
@@ -1400,6 +1406,13 @@ def cspace(m):
  * fuente de QSV_TIMER_INTERVAL y del período de la cuadrícula de tics.
  */
 #define GEN_OS2_TIMER_INTERVAL {srv.os2_timer_interval}
+
+/*
+ * Spec S10, R4 (D-211): presupuestos de [memory_policy] para memoria. Valor
+ * efectivo = min(max(base × PERCENT / 100, MIN), MAX); CRITICAL y QUOTA en
+ * bytes, SLOTS en ranuras.
+ */
+{politica}
 """
     return {"include/gen_cspace.h": _h("gen_cspace.h", h)}
 

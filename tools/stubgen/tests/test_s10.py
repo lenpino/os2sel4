@@ -1,0 +1,93 @@
+"""Tests of the stubgen changes of Spec S10 (R4; D-211): the [memory_policy]
+section of servers.toml (syntax, rejections and the generated GEN_POLICY_*
+values). Each test starts from valid inputs and changes one thing."""
+
+import unittest
+
+from test_s9 import SERVERS_S9, Base
+
+ARCHIVO = "idl/servers.toml"
+POLITICA = """\
+[memory_policy]
+critical_reserve = { percent = 12 }
+space_quota = { percent = 25 }
+critical_slots = { percent = 12 }
+
+[root]"""
+SERVERS_POLITICA = SERVERS_S9.replace("[root]", POLITICA, 1)
+
+
+class Politica(Base):
+    def archivos(self, cambios=None, extra=None, quitar=()):
+        archivos = super().archivos(None, extra, quitar)
+        archivos[ARCHIVO] = SERVERS_POLITICA
+        for nombre, (viejo, nuevo) in (cambios or {}).items():
+            self.assertIn(viejo, archivos[nombre], "el cambio no se aplica")
+            archivos[nombre] = archivos[nombre].replace(viejo, nuevo, 1)
+        return archivos
+
+    def generado(self, cambios=None):
+        codigo, err, gen = self.correr(cambios, salida=("include/gen_cspace.h",))
+        self.assertEqual((codigo, err), (0, ""))
+        return gen["include/gen_cspace.h"]
+
+    def politica(self, viejo, nuevo):
+        return {ARCHIVO: (viejo, nuevo)}
+
+    def test_valores_por_omision(self):
+        # Without the section, the initial values of experimentation (D-211).
+        codigo, err, gen = Base.correr(self, salida=("include/gen_cspace.h",))
+        self.assertEqual((codigo, err), (0, ""))
+        h = gen["include/gen_cspace.h"]
+        self.assertIn("#define GEN_POLICY_CRITICAL_PERCENT 12\n", h)
+        self.assertIn("#define GEN_POLICY_QUOTA_PERCENT 25\n", h)
+        self.assertIn("#define GEN_POLICY_SLOTS_PERCENT 12\n", h)
+
+    def test_tres_formas(self):
+        h = self.generado(self.politica("critical_reserve = { percent = 12 }",
+                                        "critical_reserve = { percent = 10, min = 4096, max = 1048576 }"))
+        self.assertIn("#define GEN_POLICY_CRITICAL_PERCENT 10\n", h)
+        self.assertIn("#define GEN_POLICY_CRITICAL_MIN 4096ull\n", h)
+        self.assertIn("#define GEN_POLICY_CRITICAL_MAX 0x100000ull\n", h)
+        self.assertIn("#define GEN_POLICY_QUOTA_MAX 0xffffffffffffffffull\n", h)
+        h = self.generado(self.politica("space_quota = { percent = 25 }", "space_quota = { bytes = 32768 }"))
+        self.assertIn("#define GEN_POLICY_QUOTA_PERCENT 0\n", h)
+        self.assertIn("#define GEN_POLICY_QUOTA_MIN 32768ull\n", h)
+        self.assertIn("#define GEN_POLICY_QUOTA_MAX 0x8000ull\n", h)
+        h = self.generado(self.politica("critical_slots = { percent = 12 }", "critical_slots = { slots = 1000 }"))
+        self.assertIn("#define GEN_POLICY_SLOTS_MIN 1000ull\n", h)
+
+    def test_presupuesto_opcional(self):
+        h = self.generado(self.politica("space_quota = { percent = 25 }\n", ""))
+        self.assertIn("#define GEN_POLICY_QUOTA_PERCENT 25\n", h)
+
+    def test_rechazos(self):
+        casos = [
+            ("critical_reserve = { percent = 12 }", "critical_reserve = { percent = 0 }",
+             "memory_policy.critical_reserve.percent: 0 fuera del rango 1..100"),
+            ("critical_reserve = { percent = 12 }", "critical_reserve = { percent = 101 }",
+             "memory_policy.critical_reserve.percent: 101 fuera del rango 1..100"),
+            ("critical_reserve = { percent = 12 }", "critical_reserve = { bytes = 1000 }",
+             "memory_policy.critical_reserve.bytes: 1000 fuera del rango 4096..1099511627776"),
+            ("critical_reserve = { percent = 12 }", "critical_reserve = { bytes = 5000 }",
+             "memory_policy.critical_reserve.bytes: 5000 no es múltiplo de 4096 (páginas enteras)"),
+            ("critical_reserve = { percent = 12 }", "critical_reserve = { percent = 12, min = 8192 }",
+             "memory_policy.critical_reserve: se esperaba { percent }, { bytes } o { percent, min, max }"),
+            ("critical_reserve = { percent = 12 }", "critical_reserve = { percent = 12, min = 8192, max = 4096 }",
+             "memory_policy.critical_reserve.min: min 8192 mayor que max 4096"),
+            ("critical_slots = { percent = 12 }", "critical_slots = { bytes = 4096 }",
+             "memory_policy.critical_slots: se esperaba { percent }, { slots } o { percent, min, max }"),
+            ("space_quota = { percent = 25 }", "space_quota = { slots = 10 }",
+             "memory_policy.space_quota: se esperaba { percent }, { bytes } o { percent, min, max }"),
+            ("space_quota = { percent = 25 }", "space_quota = 25",
+             "memory_policy.space_quota: se esperaba una tabla"),
+            ("space_quota = { percent = 25 }", "shared_rest = { percent = 63 }",
+             "memory_policy.shared_rest: clave desconocida"),
+        ]
+        for viejo, nuevo, mensaje in casos:
+            with self.subTest(nuevo):
+                self.rechaza(f"{ARCHIVO}:{mensaje}", self.politica(viejo, nuevo))
+
+
+if __name__ == "__main__":
+    unittest.main()

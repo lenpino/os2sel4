@@ -178,16 +178,18 @@ static void tabla_de_arranque(void)
 }
 
 /* Boot page (Spec S3; Spec S9, R5: version 2 adds the own procid; Spec ST:
- * version 3 turns the reserved word into counter_mhz). */
+ * version 3 turns the reserved word into counter_mhz; Spec S10, R4: version 4
+ * adds the sizes of the pool Untypeds). */
 static void pagina_de_arranque(void)
 {
-    CHECK_EQ(KAL42_BOOT_VERSION, 3);
+    CHECK_EQ(KAL42_BOOT_VERSION, 4);
+    CHECK_EQ(offsetof(struct kal42_boot, pool_bits), 80);
     CHECK_EQ(offsetof(struct kal42_boot, counter_mhz), 20);
     CHECK_EQ(KAL42_CLOCK_PAGE + 0x1000, KAL42_BOOT_PAGE);
     CHECK_EQ(offsetof(struct kal42_boot, pid), 8);
     CHECK_EQ(offsetof(struct kal42_boot, guest_window), 64);
     CHECK_EQ(offsetof(struct kal42_boot, procid), 72);
-    CHECK_EQ(sizeof(struct kal42_boot), 80);
+    CHECK_EQ(sizeof(struct kal42_boot), 80 + KAL42_POOL_MAX);
 }
 
 int main(void)

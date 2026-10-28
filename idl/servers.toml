@@ -19,6 +19,17 @@ max_procs = 63               # processes of proc, at most max_tasks - 1 (D-199)
 os2_max_procs = 16           # processes of the personality (D-199)
 os2_timer_interval = 310     # OS/2 tick, tenths of ms: QSV_TIMER_INTERVAL and grid period (D-215)
 
+# Budgets of the memory server (Spec S10, R4; D-211): the critical reserve of
+# the infrastructure (tables, internal regions, page maps, sentinel), the
+# quota of every space for the commits of the application and the slots of
+# the critical reserve. Percentages of the object capacity (the smaller of the
+# pool pages and the objects that fit in the slots) and of the object slots.
+# Initial values of experimentation, not architecture.
+[memory_policy]
+critical_reserve = { percent = 12 }
+space_quota = { percent = 25 }
+critical_slots = { percent = 12 }
+
 # Time server (Spec ST; D-188, D-189): monotonic clock, deadlines and the
 # clock page. First in the boot order (boot_order starts at 1, so the others
 # moved one place); it depends on no server. PIT (channels 0 and 2, and port

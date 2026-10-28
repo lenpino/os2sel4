@@ -14,7 +14,7 @@
 # ready, in each of the three rounds the cases 1 to 5 of sttest, the end of
 # the stespera that stsrv kills while it waits («proc: fin pid=N motivo=2
 # codigo=0»: it has no parent) and case 6, and «ST OK <config>»; if no line
-# starts with «ST FALLA», «memoria: », «objetos: », «consola: » nor
+# starts with «ST FALLA», «memoria: » (other than the budgets line, Spec S10), «objetos: », «consola: » nor
 # «srvloop: »; if the time lines pass scripts/time_comprobar.py; and if the
 # three «ST medida wait_for(10 ms)=<n> us» have 10000 <= n < 30000 and the
 # three «ST medida wait_until(+50 ms) tras el plazo=<n> us» have n < 20000
@@ -71,7 +71,7 @@ completo() {
 
 # Failure line that ends the test before the limit.
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(ST FALLA|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' || true
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(ST FALLA|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' || true
 }
 
 esperar() {

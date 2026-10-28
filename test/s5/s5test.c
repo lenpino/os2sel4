@@ -283,8 +283,11 @@ static void vuelta_nativa(void)
 
 /*
  * Atomic commit (decision 36): committing the 4 GB of the native range
- * exhausts the regions, the slots or the pool halfway; the call fails and
- * undoes its own work, without touching the page that was already committed.
+ * exhausts the slots of the shared rest halfway (Spec S10, R4; D-211:
+ * NO_MEMORY; the quota of this image is 100 %), after crossing from one pool
+ * Untyped to the next;
+ * the call fails and undoes its own work, without touching the page that was
+ * already committed.
  * It goes last: the created frames take the free slots and, since objects do
  * not change type (D-83), EPT tables cannot be created afterwards.
  */
@@ -293,7 +296,8 @@ static void commit_atomico(void)
     os_procid_t proc = os_procid(0);
     os_vaddr_t base = os_vaddr(0);
     struct contadores antes, despues;
-    uint32_t st;
+    uint32_t st, ut_antes = 0, ut_despues = 0, ut_total = 0;
+    uint64_t ut_bytes = 0, ut_usado = 0, ut_bytes2 = 0, ut_usado2 = 0;
 
     exigir("proc.create (commit atómico)", gen_proc_create(KIND_NATIVO, IMAGEN, sizeof IMAGEN - 1, os_procid(0), &proc), OS_OK);
     exigir("vmctl.space_create (commit atómico)", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
@@ -305,11 +309,35 @@ static void commit_atomico(void)
     exigir("vmctl.commit de una página",
            gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R, 0), OS_OK);
     contar(&antes);
+    exigir("vmctl.pool_stats antes", gen_vmctl_pool_stats(&ut_antes, &ut_total, &ut_bytes, &ut_usado), OS_OK);
+    /* Since Spec S10 (R4; D-211) the quota of the space, the rest and the slots give NO_MEMORY. */
     st = gen_vmctl_commit(proc, base, os_size(0x100000000ull), PROT_R | PROT_W, 0);
-    if (st != OS_QUOTA_EXCEEDED && st != OS_NO_MEMORY)
+    if (st != OS_NO_MEMORY)
         falla("vmctl.commit de 4 GB", st);
-    kal42_puts(st == OS_QUOTA_EXCEEDED ? "S5 commit de 4 GB: QUOTA_EXCEEDED, deshecho\n"
-                                         : "S5 commit de 4 GB: NO_MEMORY, deshecho\n");
+    kal42_puts("S5 commit de 4 GB: NO_MEMORY, deshecho\n");
+    /*
+     * The commit crossed from one pool Untyped to the next (Spec S10, R4):
+     * the quota of 100 % of servers.toml lets it run until the slots of the
+     * shared rest.
+     */
+    exigir("vmctl.pool_stats después", gen_vmctl_pool_stats(&ut_despues, &ut_total, &ut_bytes2, &ut_usado2), OS_OK);
+    kal42_puts("S5 pool untyped=");
+    kal42_put_dec(ut_antes);
+    kal42_puts("/");
+    kal42_put_dec(ut_total);
+    kal42_puts(" bytes=");
+    kal42_put_dec(ut_bytes);
+    kal42_puts(" usados=");
+    kal42_put_dec(ut_usado);
+    kal42_puts(" -> untyped=");
+    kal42_put_dec(ut_despues);
+    kal42_puts(" bytes=");
+    kal42_put_dec(ut_bytes2);
+    kal42_puts(" usados=");
+    kal42_put_dec(ut_usado2);
+    kal42_puts("\n");
+    if (ut_despues <= ut_antes)
+        falla("el commit de 4 GB no cruzó a otro Untyped del pool", ut_despues);
     contar(&despues);
     if (despues.usados != antes.usados)
         falla("commit no atómico", despues.usados - antes.usados);

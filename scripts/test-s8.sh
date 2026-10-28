@@ -12,7 +12,7 @@
 # serial.log (COM2) contains, in this order, «S3 servidor memory listo»,
 # «S3 servidor objects listo», «S3 servidor console listo», «S3 servidor os2
 # listo», ten «S8 nativo OK» and «S8 OK <config>», and no line starting with
-# «memoria: », «objetos: » nor «consola: »; and com1.log (COM1) contains ten
+# «memoria: » (other than the budgets line, Spec S10), «objetos: » nor «consola: »; and com1.log (COM1) contains ten
 # «S8 nativo» lines written by io.write.
 
 set -euo pipefail
@@ -50,12 +50,12 @@ completo() {
     [ "$ok" -eq "$SONDAS" ] || return 1
     ok=$(tr -d '\r' < "$COM1_LOG" | grep -acxF "S8 nativo" || true)
     [ "$ok" -eq "$SONDAS" ] || return 1
-    ! tr -d '\r' < "$log" | grep -aqE '^(memoria|objetos|consola): '
+    ! tr -d '\r' < "$log" | sin_presupuestos | grep -aqE '^(memoria|objetos|consola): '
 }
 
 # Failure line that ends the test before the limit.
 fallo() {
-    tr -d '\r' < "$1" | grep -aE -m1 '^(S8 FALLA|S8 nativo FALLA|memoria: |objetos: |consola: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
+    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S8 FALLA|S8 nativo FALLA|memoria: |objetos: |consola: |S3 FALLO SERVIDOR|S3 arranque detenido)' || true
 }
 
 esperar() {
