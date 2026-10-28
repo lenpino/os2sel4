@@ -55,8 +55,10 @@ Trabaja por requisitos, con un commit por requisito y su ID en el mensaje:
 7. R7 (revisión independiente). Implementa `scripts/revisar.sh` según
    «Diseño de `scripts/revisar.sh`», más abajo. La primera aplicación es
    sobre el diff de S10, de `dda989d` a **[PENDIENTE: commit de cierre de
-   S10]**. Yo ejecuto Codex en el Mac; tú preparas el script y lo pruebas
-   con el control negativo. Muéstrame los informes y la comparación de
+   S10]**. Además, una pasada de fondo única y sin diff sobre los archivos
+   críticos completos, para cubrir el código anterior a S10, que nunca pasó
+   por el revisor (modo `completo` de `revisar.sh`). Yo ejecuto Codex en el
+   Mac; tú preparas el script y lo pruebas con el control negativo. Muéstrame los informes y la comparación de
    modelos. Detente.
 8. R8 (cierre).
 
@@ -91,7 +93,11 @@ lista rotativa de archivos para la lectura humana.
 ## Diseño de `scripts/revisar.sh` (R7; D-234)
 
 Uso: `scripts/revisar.sh <spec> <commit-inicial> <commit-final> <pasada>
-[modelo]`, con `<pasada>` = `mecanica` o `fondo`. Corre en macOS, porque
+[modelo]`, con `<pasada>` = `mecanica`, `fondo` o `completo`. El modo
+`completo` es la pasada de fondo sobre los archivos críticos completos, sin
+diff (`<commit-inicial>` se ignora y `revision/diff.patch` no se crea); se usa
+una vez en R7 para el código anterior a S10 y, después, solo con una
+decisión. Corre en macOS, porque
 Codex está en el Mac, no en el contenedor.
 
 1. **Comprobaciones previas.** Falla si existe un `AGENTS.md` en el
