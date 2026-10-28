@@ -34,8 +34,8 @@
  *     PTEs P RW US A D, identity except tlm -> pgdir + 0x2000;
  *   0xF000_0000 – 0xF03F_FFFF: PDE of 4 MB, P PS A D (US = 0, RW = 0);
  *   the rest (LDT block and the rest of the system region): not present.
- * Returns 0, or -1 if pgdir or tlm are not page aligned, tlm is not below
- * limite or limite is not a multiple of 4 MB at most 0xF000_0000.
+ * Returns 0, or -1 if pgdir is 0, pgdir or tlm are not page aligned, tlm is
+ * not below limite or limite is not a multiple of 4 MB at most 0xF000_0000.
  */
 int paginacion_llenar(uint32_t dir[PAG_ENTRADAS], uint32_t tabla[PAG_ENTRADAS], uint32_t pgdir, uint32_t tlm,
                       uint32_t limite);

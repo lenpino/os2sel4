@@ -287,14 +287,14 @@ static enum os_status vm_commit(void *ctx, uint64_t addr, uint64_t size, uint32_
 {
     struct os2exec_proc *p = ctx;
 
-    return p->x->ops->commit(p->x->ops->ctx, p->proc, addr, size, prot);
+    return p->x->ops->commit(p->x->ops->ctx, p->proc, addr, size, prot, 0);
 }
 
 static enum os_status vm_release(void *ctx, uint64_t addr)
 {
     struct os2exec_proc *p = ctx;
 
-    return p->x->ops->release(p->x->ops->ctx, p->proc, addr);
+    return p->x->ops->release(p->x->ops->ctx, p->proc, addr, 0);
 }
 
 struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)

@@ -280,18 +280,37 @@ enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint3
     return st;
 }
 
+enum os_status os2exec_reservar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid,
+                                     struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    const uint32_t flags = OS2EXEC_INTERNAL | OS2EXEC_EXACT | OS2EXEC_COMMIT, rw = OS2EXEC_PROT_R | OS2EXEC_PROT_W;
+    uint32_t bloque = OS2EXEC_BLOQUE_HILO(tid);
+    enum os_status st;
+
+    st = o->reserve(o->ctx, p->proc, OS2EXEC_GDT(tid), OS2EXEC_GDT_TAM, PAGINA, OS2EXEC_PROT_R, flags);
+    if (st != OS_OK)
+        return fallar(e, st, "GDT", OS2EXEC_GDT(tid));
+    /* Directory and table read-write in the EPT: provisional (D-205, modification of R2). */
+    st = o->reserve(o->ctx, p->proc, bloque, OS2EXEC_BLOQUE_TLM, PAGINA, rw, flags);
+    if (st != OS_OK)
+        return fallar(e, st, "bloque por hilo", bloque);
+    st = o->reserve(o->ctx, p->proc, bloque + OS2EXEC_BLOQUE_TLM, PAGINA, PAGINA, rw, flags);
+    if (st != OS_OK)
+        return fallar(e, st, "memoria local", bloque + OS2EXEC_BLOQUE_TLM);
+    return OS_OK;
+}
+
 enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
                                     struct os2exec_error *e)
 {
     const struct os2exec_ops *o = x->ops;
-    uint32_t i, gdt;
+    uint32_t i;
     enum os_status st;
 
-    /* GDT of thread 1, reserved by the facade (D-131). */
-    gdt = OS2EXEC_GDT_BASE + 1 * OS2EXEC_GDT_TAM;
-    st = o->reserve(o->ctx, p->proc, gdt, OS2EXEC_GDT_TAM, PAGINA, OS2EXEC_PROT_R, OS2EXEC_EXACT | OS2EXEC_COMMIT);
-    if (st != OS_OK)
-        return fallar(e, st, "GDT", gdt);
+    /* GDT and per-thread block of thread 1, reserved by the facade (D-131, D-205). */
+    if ((st = os2exec_reservar_hilo(x, p, 1, e)) != OS_OK)
+        return st;
     for (i = 0; i < HANDLES_INICIALES; i++) {
         if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
             return fallar(e, st, "objects.install", i);
@@ -383,13 +402,15 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
 /* --- Startup protocol ------------------------------------------------------------------ */
 
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
-                                    uint32_t *tib)
+                                    uint32_t *tib, uint32_t *pgdir, uint32_t *tlm)
 {
     if (tid != 1 || p->estado != OS2EXEC_CREADO)
         return OS_INVALID_ARGUMENT;
     *eip = p->eip0;
     *esp = p->esp0;
     *tib = p->tib;
+    *pgdir = OS2EXEC_BLOQUE_HILO(tid);
+    *tlm = OS2EXEC_TLM;
     p->estado = OS2EXEC_ARRANCANDO;
     return OS_OK;
 }

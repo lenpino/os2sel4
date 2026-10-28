@@ -9,6 +9,14 @@
  * Modules: reservas.c (ranges of every space), objetos.c (pool, slots and
  * free lists) and mapeo.c (EPT, host window, native VSpace, load window and
  * D-86 page map).
+ *
+ * Internal regions (Spec S10, R3; D-205): vmctl.reserve, commit and release
+ * accept the neutral flag INTERNAL. An internal reservation is mapped in the
+ * EPT with the requested rights but is neither committed nor writable in the
+ * page map, and only commit and release with the same flag reach it; a
+ * mismatch either way is INVALID_ARGUMENT. load_map reaches it. Memory does
+ * not know its contents; the personality decides which regions are internal.
+ * vm (native processes) does not accept the flag.
  * Unexpected seL4 errors are logged on COM2 with «memoria: ».
  */
 
@@ -36,7 +44,9 @@
 #define PROT_TODOS (PROT_R | PROT_W | PROT_X)
 #define FLAG_EXACT 0x1u
 #define FLAG_COMMIT 0x2u
+#define FLAG_INTERNAL 0x4u   /* vmctl only (D-205) */
 #define FLAGS_TODAS (FLAG_EXACT | FLAG_COMMIT)
+#define FLAGS_VMCTL (FLAGS_TODAS | FLAG_INTERNAL)
 
 /* Valid ranges per backend. */
 #define INVITADO_INI 0x1000ull
@@ -93,7 +103,7 @@ static uint32_t compromisos;
  * atomically: if it fails halfway, it unmaps those committed in this call and
  * leaves the already committed ones as they were.
  */
-static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t size, uint32_t prot)
+static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t size, uint32_t prot, int interna)
 {
     enum os_status st = OS_OK;
     uint32_t marca = ++compromisos, k;
@@ -104,7 +114,7 @@ static enum os_status comprometer(struct espacio *e, uint64_t addr, uint64_t siz
     for (off = 0; off < size && st == OS_OK; off += PAGINA) {
         if (mapeo_frame(&e->m, addr + off) != 0)
             continue;
-        st = mapeo_pagina(&e->m, addr + off, (prot & PROT_W) != 0);
+        st = mapeo_pagina(&e->m, addr + off, (prot & PROT_W) != 0, interna);
         if (st == OS_OK && (k = mapeo_frame(&e->m, addr + off)) != 0)
             compromiso_de[k] = marca;
     }
@@ -131,22 +141,24 @@ static void liberar(struct espacio *e, int i)
     reservas_quitar(&e->rs, i);
 }
 
+/* flags already checked against the flags of the service. */
 static enum os_status reservar(struct espacio *e, os_vaddr_t addr, os_size_t size, os_size_t align, uint32_t prot,
                                uint32_t flags, os_vaddr_t *base)
 {
     enum os_status st;
     uint64_t b = 0;
+    int i;
 
-    if ((prot & ~PROT_TODOS) != 0 || prot == 0 || (flags & ~FLAGS_TODAS) != 0)
+    if ((prot & ~PROT_TODOS) != 0 || prot == 0)
         return OS_INVALID_ARGUMENT;
     st = reservas_reservar(&e->rs, os_vaddr_v(addr), os_size_v(size), os_size_v(align), (flags & FLAG_EXACT) != 0,
                            &b);
     if (st != OS_OK)
         return st;
+    i = reservas_buscar(&e->rs, b);
+    e->rs.r[i].attr = flags & FLAG_INTERNAL;
     if (flags & FLAG_COMMIT) {
-        int i = reservas_buscar(&e->rs, b);
-
-        st = comprometer(e, b, e->rs.r[i].size, prot);
+        st = comprometer(e, b, e->rs.r[i].size, prot, (flags & FLAG_INTERNAL) != 0);
         if (st != OS_OK) {
             liberar(e, i);
             return st;
@@ -162,24 +174,34 @@ static int toca_centinela(const struct espacio *e, uint64_t a, uint64_t n)
     return e->m.kind == MAPEO_INVITADO && a <= MAPEO_CENTINELA && MAPEO_CENTINELA - a < n;
 }
 
-static enum os_status comprometer_rango(struct espacio *e, os_vaddr_t addr, os_size_t size, uint32_t prot)
+/* flags: 0 or FLAG_INTERNAL, which must match the reservation (D-205). */
+static enum os_status comprometer_rango(struct espacio *e, os_vaddr_t addr, os_size_t size, uint32_t prot,
+                                        uint32_t flags)
 {
     uint64_t a = os_vaddr_v(addr), n = reservas_redondear(os_size_v(size));
+    int i;
 
-    if ((prot & ~PROT_TODOS) != 0 || prot == 0 || a % PAGINA != 0 || os_size_v(size) == 0 || n == 0 ||
-        toca_centinela(e, a, n))
+    if ((prot & ~PROT_TODOS) != 0 || prot == 0 || (flags & ~FLAG_INTERNAL) != 0 || a % PAGINA != 0 ||
+        os_size_v(size) == 0 || n == 0 || toca_centinela(e, a, n))
         return OS_INVALID_ARGUMENT;
-    if (reservas_contiene(&e->rs, a, n) < 0)
+    if ((i = reservas_contiene(&e->rs, a, n)) < 0)
         return OS_INVALID_ADDRESS;
-    return comprometer(e, a, n, prot);
+    if (e->rs.r[i].attr != flags)
+        return OS_INVALID_ARGUMENT;
+    return comprometer(e, a, n, prot, flags != 0);
 }
 
-static enum os_status liberar_base(struct espacio *e, os_vaddr_t addr)
+/* flags: 0 or FLAG_INTERNAL, which must match the reservation (D-205). */
+static enum os_status liberar_base(struct espacio *e, os_vaddr_t addr, uint32_t flags)
 {
     int i = reservas_buscar(&e->rs, os_vaddr_v(addr));
 
+    if ((flags & ~FLAG_INTERNAL) != 0)
+        return OS_INVALID_ARGUMENT;
     if (i < 0 || toca_centinela(e, os_vaddr_v(addr), PAGINA))
         return OS_INVALID_ADDRESS;
+    if (e->rs.r[i].attr != flags)
+        return OS_INVALID_ARGUMENT;
     liberar(e, i);
     return OS_OK;
 }
@@ -195,6 +217,8 @@ enum os_status kal42_ipc_vm_reserve(const struct gen_caller *caller, os_vaddr_t 
         return OS_ACCESS_DENIED;
     if ((e = espacio_propio(caller)) == NULL)
         return OS_NOT_FOUND;
+    if ((flags & ~FLAGS_TODAS) != 0)
+        return OS_INVALID_ARGUMENT;
     return reservar(e, addr, size, align, prot, flags, base);
 }
 
@@ -206,7 +230,7 @@ enum os_status kal42_ipc_vm_commit(const struct gen_caller *caller, os_vaddr_t a
         return OS_ACCESS_DENIED;
     if ((e = espacio_propio(caller)) == NULL)
         return OS_NOT_FOUND;
-    return comprometer_rango(e, addr, size, prot);
+    return comprometer_rango(e, addr, size, prot, 0);
 }
 
 enum os_status kal42_ipc_vm_release(const struct gen_caller *caller, os_vaddr_t addr)
@@ -217,7 +241,7 @@ enum os_status kal42_ipc_vm_release(const struct gen_caller *caller, os_vaddr_t 
         return OS_ACCESS_DENIED;
     if ((e = espacio_propio(caller)) == NULL)
         return OS_NOT_FOUND;
-    return liberar_base(e, addr);
+    return liberar_base(e, addr, 0);
 }
 
 /* --- vmctl service (the personality) ---------------------------------------------------- */
@@ -300,13 +324,15 @@ enum os_status kal42_ipc_vmctl_reserve(const struct gen_caller *caller, os_proci
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
+    if ((flags & ~FLAGS_VMCTL) != 0)
+        return OS_INVALID_ARGUMENT;
     st = reservar(e, addr, size, align, prot, flags, base);
     mapeo_invalidar(&e->m);   /* a failed COMMIT unmaps what it committed */
     return st;
 }
 
 enum os_status kal42_ipc_vmctl_commit(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,
-                                      os_size_t size, uint32_t prot)
+                                      os_size_t size, uint32_t prot, uint32_t flags)
 {
     struct espacio *e;
     enum os_status st;
@@ -315,12 +341,13 @@ enum os_status kal42_ipc_vmctl_commit(const struct gen_caller *caller, os_procid
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
-    st = comprometer_rango(e, addr, size, prot);
+    st = comprometer_rango(e, addr, size, prot, flags);
     mapeo_invalidar(&e->m);   /* a failed commit unmaps what it committed */
     return st;
 }
 
-enum os_status kal42_ipc_vmctl_release(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr)
+enum os_status kal42_ipc_vmctl_release(const struct gen_caller *caller, os_procid_t proc, os_vaddr_t addr,
+                                       uint32_t flags)
 {
     struct espacio *e;
     enum os_status st;
@@ -329,7 +356,7 @@ enum os_status kal42_ipc_vmctl_release(const struct gen_caller *caller, os_proci
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
-    st = liberar_base(e, addr);
+    st = liberar_base(e, addr, flags);
     mapeo_invalidar(&e->m);   /* the reply goes only after the invept (D-212) */
     return st;
 }

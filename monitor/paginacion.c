@@ -12,7 +12,7 @@ int paginacion_llenar(uint32_t dir[PAG_ENTRADAS], uint32_t tabla[PAG_ENTRADAS], 
 {
     uint32_t i, bloque_tlm = tlm / BLOQUE_4M;
 
-    if (pgdir % PAGINA != 0 || tlm % PAGINA != 0 || limite % BLOQUE_4M != 0 || limite > PAG_GDT_REGION ||
+    if (pgdir == 0 || pgdir % PAGINA != 0 || tlm % PAGINA != 0 || limite % BLOQUE_4M != 0 || limite > PAG_GDT_REGION ||
         tlm >= limite)
         return -1;
     for (i = 0; i < PAG_ENTRADAS; i++)

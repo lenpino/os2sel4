@@ -144,7 +144,7 @@ static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64
     int i, libre = -1;
 
     (void)ctx;
-    if (flags != OS2EXEC_EXACT && flags != (OS2EXEC_EXACT | OS2EXEC_COMMIT))
+    if ((flags & ~(OS2EXEC_COMMIT | OS2EXEC_INTERNAL)) != OS2EXEC_EXACT)
         return OS_INVALID_ARGUMENT;
     if (align < 0x1000 || (align & (align - 1)) != 0 || addr % align != 0 || size == 0 || size % 0x1000 != 0)
         return OS_INVALID_ARGUMENT;
@@ -168,11 +168,13 @@ static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64
     if (libre < 0)
         return OS_QUOTA_EXCEEDED;
     falso_regiones[libre] = (struct falso_region){ 1, os_procid_v(proc), addr, size, prot,
-                                                   (flags & OS2EXEC_COMMIT) != 0, calloc(1, size) };
+                                                   (flags & OS2EXEC_COMMIT) != 0,
+                                                   (flags & OS2EXEC_INTERNAL) != 0, calloc(1, size) };
     return OS_OK;
 }
 
-static enum os_status commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot)
+static enum os_status commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot,
+                             uint32_t flags)
 {
     struct falso_region *r = contiene(os_procid_v(proc), addr, size);
 
@@ -180,11 +182,13 @@ static enum os_status commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_
     (void)prot;
     if (r == NULL)
         return OS_INVALID_ADDRESS;
+    if (r->interna != ((flags & OS2EXEC_INTERNAL) != 0) || (flags & ~OS2EXEC_INTERNAL) != 0)
+        return OS_INVALID_ARGUMENT;
     r->comprometida = 1;
     return OS_OK;
 }
 
-static enum os_status release(void *ctx, os_procid_t proc, uint64_t addr)
+static enum os_status release(void *ctx, os_procid_t proc, uint64_t addr, uint32_t flags)
 {
     int i;
 
@@ -193,6 +197,8 @@ static enum os_status release(void *ctx, os_procid_t proc, uint64_t addr)
         struct falso_region *r = &falso_regiones[i];
 
         if (r->usada && r->proc == os_procid_v(proc) && r->addr == addr) {
+            if (r->interna != ((flags & OS2EXEC_INTERNAL) != 0) || (flags & ~OS2EXEC_INTERNAL) != 0)
+                return OS_INVALID_ARGUMENT;
             free(r->mem);
             memset(r, 0, sizeof *r);
             return OS_OK;

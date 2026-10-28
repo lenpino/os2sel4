@@ -19,7 +19,7 @@ B).
 | `salidas.c` | Clasificación de las salidas (D-89) y filtro de `CPUID` (D-91). C autónomo, probado en el host. |
 | `paginacion.c` | Directorio y tabla de la paginación del invitado por hilo (Spec S10, R2; D-205): páginas de 4 MB (`CR4.PSE`) con identidad hasta el límite de D-16, salvo la página de memoria local, que se traduce al frame del bloque por hilo; región de la GDT de supervisor y en solo lectura; el resto de la región de sistema, no presente. C autónomo, probado en el host. |
 | `monitor.c` | Arranque del hilo, bucle de salidas y ganchos del despacho generado; desde ST, `gen_monitor_yield` (`DosSleep(0)`, `seL4_Yield` sin IPC, D-191); desde la enmienda E1, `gen_monitor_tick_deadline` (vencimiento de `DosSleep(n > 0)` en la cuadrícula de tics con `tick_sleep_deadline` de `lib/os2tick` y `clock_now`; `false`, y error interno de D-92, si el reloj falla o el cálculo desborda; D-215) y, con `OS2_MEDIDAS` (imagen `s9p`), el instante del envío de `DosQuerySysInfo` con `lib/clock` («monitor: medida query_sysinfo pid=<n> envio_ns=<t>», registrado después de la llamada). |
-| `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94). |
+| `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94); desde S10 (R3), con la página de memoria local de cada hilo traducida a su frame (D-205). |
 | `lib/objclient/` | Caché de rutas índice → (dueño, handle) que usa la llamada enrutada generada (D-123). El hilo 1 la inicializa en `main` con `objects.query`. |
 
 ## Arranque de un hilo
@@ -33,16 +33,18 @@ B).
 3. Escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; la
    región la reserva la personalidad con `vmctl` (D-131), en la EPT es de
    solo lectura (D-76) y los descriptores llevan el bit accessed (D-15).
-4. Con `pgdir` distinto de 0, escribe el directorio (`pgdir`) y la tabla
-   (`pgdir + 0x1000`) por la ventana host con `paginacion_llenar`, antes de
-   la primera entrada, y no los vuelve a cambiar (invariante de D-205).
-   `pgdir` = 0 (sin paginación) es un modo transitorio que existe solo hasta
-   S10, R3.
+4. Escribe el directorio (`pgdir`) y la tabla (`pgdir + 0x1000`) por la
+   ventana host con `paginacion_llenar`, antes de la primera entrada, y no
+   los vuelve a cambiar (invariante de D-205). Un bloque inválido (también
+   `pgdir` = 0, desde S10, R3) registra «monitor: bloque por hilo inválido
+   pgdir=… tlm=…» e informa un error interno (`kind` 5): el hilo no entra
+   al invitado. Después fija la traducción de `lib/guestmem` del hilo
+   (`guestmem_hilo(tlm, pgdir + 0x2000)`).
 5. Escribe el VMCS con la cap de su vCPU en `GEN_SLOT_VCPU(tid)` (D-95) y
-   pone EAX a EDI y EBP en 0 con `WriteRegisters` (D-87). Con paginación,
-   `CR3` = `pgdir`, `CR0.PG` = 1 y `CR4.PSE` = 1; relee `CR3` (D-204),
-   registra «monitor: paginación tid=… cr0=… cr3=… cr4=…» y, si `CR3`
-   releído no es `pgdir`, informa un error interno.
+   pone EAX a EDI y EBP en 0 con `WriteRegisters` (D-87). `CR3` = `pgdir`, `CR0.PG` = 1 y `CR4.PSE` = 1; relee `CR3` (D-204),
+   y, si `CR3` releído no es `pgdir`, informa un error interno. Solo con
+   `OS2_PAGINACION` (imagen `s10p`) registra además «monitor: paginación
+   tid=… cr0=… cr3=… cr4=…»; las demás imágenes no escriben esa línea.
 
 ## Bucle de salidas (D-89)
 

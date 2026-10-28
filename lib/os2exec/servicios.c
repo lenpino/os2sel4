@@ -55,16 +55,17 @@ static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64
     return gen_vmctl_reserve(proc, os_vaddr(addr), os_size(size), os_size(align), prot, flags, &base);
 }
 
-static enum os_status commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot)
+static enum os_status commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot,
+                             uint32_t flags)
 {
     (void)ctx;
-    return gen_vmctl_commit(proc, os_vaddr(addr), os_size(size), prot);
+    return gen_vmctl_commit(proc, os_vaddr(addr), os_size(size), prot, flags);
 }
 
-static enum os_status release(void *ctx, os_procid_t proc, uint64_t addr)
+static enum os_status release(void *ctx, os_procid_t proc, uint64_t addr, uint32_t flags)
 {
     (void)ctx;
-    return gen_vmctl_release(proc, os_vaddr(addr));
+    return gen_vmctl_release(proc, os_vaddr(addr), flags);
 }
 
 static enum os_status load_map(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint8_t **win)

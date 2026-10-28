@@ -27,6 +27,7 @@ struct falso_region {
     uint64_t addr, size;
     uint32_t prot;
     int comprometida;
+    int interna;        /* vmctl INTERNAL (Spec S10, R3) */
     uint8_t *mem;
 };
 

@@ -27,6 +27,7 @@
 
 #include <sel4/sel4.h>
 
+#include "arranque.h"
 #include "flags.h"
 #include "gen_console_client.h"
 #include "gen_cspace.h"
@@ -102,9 +103,9 @@ static int es_actual(const struct gen_caller *c)
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,
                               uint32_t *pgdir, uint32_t *tlm)
 {
-    /* The regression of the monitor runs without guest paging (Spec S10, R2). */
-    *pgdir = 0;
-    *tlm = 0;
+    /* Guest paging of thread 1 (Spec S10, R3; D-205): block of os2exec_iniciar_hilo. */
+    *pgdir = OS2EXEC_BLOQUE_HILO(1);
+    *tlm = OS2EXEC_TLM;
     /* Case 17: thread 2 is the sentinel; the error keeps it out of the guest. */
     if (esperando_centinela && es_actual(caller) && caller->tid == 2) {
         centinela_visto = 1;

@@ -1,5 +1,9 @@
 # Memory control of a process (Spec S8; D-82, D-84, D-86, D-109, D-131, D-132).
-# Only the personality that owns the process. prot and flags as in vm.toml.
+# Only the personality that owns the process. prot and flags as in vm.toml,
+# plus the flag bit 2 INTERNAL (Spec S10, R3; D-205): an internal region is
+# mapped in the EPT with prot but is neither committed nor writable in the page
+# map (D-86); commit and release reach it only with INTERNAL, and INTERNAL on a
+# region that is not internal is INVALID_ARGUMENT as well. load_map reaches it.
 # kind: 1 guest with EPT, 2 native with VSpace. space_create of kind 1 without
 # VT-x: NOT_SUPPORTED. INTERNAL: seL4 error other than lack of memory.
 
@@ -45,18 +49,20 @@ errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS", "
 in = [
   { name = "proc", type = "procid" },
   { name = "addr", type = "vaddr" },
-  { name = "size", type = "size" },
-  { name = "prot", type = "u32" },
+  { name = "size",  type = "size" },
+  { name = "prot",  type = "u32" },
+  { name = "flags", type = "u32" },   # 0 or INTERNAL (Spec S10, R3)
 ]
 
 [[op]]
 name = "release"
 id = 5
 reply = true
-errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ADDRESS"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_ADDRESS"]
 in = [
-  { name = "proc", type = "procid" },
-  { name = "addr", type = "vaddr" },
+  { name = "proc",  type = "procid" },
+  { name = "addr",  type = "vaddr" },
+  { name = "flags", type = "u32" },   # 0 or INTERNAL (Spec S10, R3)
 ]
 
 # Maps a committed range into the load window; returns its offset (D-82).

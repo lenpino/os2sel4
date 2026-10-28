@@ -72,11 +72,12 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind);
 /*
  * Creates a zeroed frame and maps it at vaddr (page aligned, within the
  * backend range), writable by the process only if escritura. Guest: in the
- * EPT and read-write in the host window, and marks the page in the map.
- * Returns OS_OK, OS_NO_MEMORY (pool), OS_QUOTA_EXCEEDED (slots or regions)
- * or OS_INTERNAL.
+ * EPT and read-write in the host window, and marks the page in the map
+ * unless interna (an internal region of D-205 is not committed nor writable
+ * in the map). Returns OS_OK, OS_NO_MEMORY (pool), OS_QUOTA_EXCEEDED (slots
+ * or regions) or OS_INTERNAL.
  */
-enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura);
+enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura, int interna);
 
 /*
  * Unmaps the frame at vaddr, if any, returns it (with its copies in the load

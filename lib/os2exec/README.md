@@ -1,7 +1,7 @@
 Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al servidor OS/2 y a `s4test` (D-154). C autónomo, sin seL4, probado en el host (`test/os2exec/`).
 
 - `os2exec.h`: interfaz. Los servicios del núcleo (`vmctl` y el *bootfs*) llegan en `struct os2exec_ops`, que en el host es falsa (como D-52).
-- `arranque.h`: bloque de arranque privado entre `os2exec` y el trampolín de DOSCALLS (D-150; sus desplazamientos se repiten en `guest/doscalls/arranque.inc` y una prueba los compara), bloque por hilo (TIB y TIB2 en `0x30` bytes con la cola en cero, D-40, D-41, D-151, D-165), GDT por hilo (D-131) y unidad de la ruta (D-152).
+- `arranque.h`: bloque de arranque privado entre `os2exec` y el trampolín de DOSCALLS (D-150; sus desplazamientos se repiten en `guest/doscalls/arranque.inc` y una prueba los compara), bloque TIB por hilo (TIB y TIB2 en `0x30` bytes con la cola en cero, D-40, D-41, D-151, D-165), GDT por hilo (D-131), bloque por hilo de la paginación del invitado y página de memoria local (S10; D-205, D-206) y unidad de la ruta (D-152).
 - `proceso.c` (R4): secuencia de creación (S8, «Secuencias de la personalidad»), bloque TIB, bloque de D-38 (ruta completa y `argv0` = nombre invocado, D-169), bloque de arranque, `thread_start`, `start_fail`, `start_done` y terminación (D-133).
 - `servicios.c` y `servicios.h` (R7): `os2exec_ops_sel4`, los servicios de `struct os2exec_ops` sobre seL4 (clientes generados de `task`, `vmctl` y `objects`, ventana de carga de D-82 y *bootfs* con el lector CPIO de la root task). Los usan el servidor OS/2 y `s4test`; no entran en las pruebas del host.
 - `registro.c` (R3): registro global de módulos (D-148, D-157), instancias por proceso, búsqueda en la raíz del *bootfs* sin distinguir mayúsculas (D-149), resolución de importaciones por ordinal, por nombre y constantes absolutas (D-42, con `gen_constants`), rechazos de D-148 y D-150, reservas, páginas y fixups sobre `lib/lx`.
@@ -16,8 +16,20 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 
 ## Arranque (D-150)
 
-1. `os2exec_crear`: `os2exec_proc_crear` (`proc.create(1, monitor)` → `vmctl.space_create` → proceso con su arena) → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) → `os2exec_iniciar_hilo` (GDT del hilo 1 → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`). Si algo falla después de `proc.create`, se deshace con la terminación (`START_FAILED`). `s4test` usa solo `os2exec_proc_crear`, `os2exec_iniciar_hilo` y `os2exec_terminar`, con sus propios objetos (D-154).
-2. `os2exec_thread_start` (hilo 1, una vez): EIP = `DOS_TRAMPOLINE` (ordinal `0xFFF2` de DOSCALLS), ESP = `exe_esp − 4` con `[ESP]` = dirección del bloque, y el bloque TIB.
+1. `os2exec_crear`: `os2exec_proc_crear` (`proc.create(1, monitor)` → `vmctl.space_create` → proceso con su arena) → carga de los módulos (DOSCALLS se agrega si nadie la importó) → reservas del bloque TIB, del bloque de D-38 y del bloque de arranque (64 KB cada una, por primer hueco de la arena privada) → `os2exec_iniciar_hilo` (regiones `internal` del hilo 1 con `os2exec_reservar_hilo` → `objects.install` de 0, 1 y 2 hacia la consola → `task.create_thread` → `task.start_thread`). Si algo falla después de `proc.create`, se deshace con la terminación (`START_FAILED`). `s4test` usa solo `os2exec_proc_crear`, `os2exec_iniciar_hilo` y `os2exec_terminar`, con sus propios objetos (D-154).
+2. `os2exec_thread_start` (hilo 1, una vez): EIP = `DOS_TRAMPOLINE` (ordinal `0xFFF2` de DOSCALLS), ESP = `exe_esp − 4` con `[ESP]` = dirección del bloque, y el bloque TIB; desde S10 (R3), también `pgdir` = bloque por hilo y `tlm` = `0x1BC0_0000`.
+
+## Regiones `internal` de cada hilo (S10, R3; D-131, D-205)
+
+`os2exec_reservar_hilo(x, p, tid, e)` reserva y compromete con `vmctl` (`INTERNAL`, `EXACT` y `COMMIT`):
+
+| Región | Dirección | Tamaño | Derechos en la EPT |
+| --- | --- | --- | --- |
+| GDT (D-131) | `0xF000_0000 + tid × 0x2000` | 8 KB | R |
+| Directorio y tabla | `0xF400_0000 + tid × 0x4000` | 8 KB | R y W (modificación provisional de D-205 en R2; D-205 pide solo lectura, pendiente de la configuración C) |
+| Frame de memoria local | bloque + `0x2000` | 4 KB | R y W |
+
+Ninguna aparece en el mapa de páginas: un puntero de API hacia ellas da `ERROR_INVALID_ADDRESS`. La paginación del invitado no las presenta: la GDT es de supervisor y el resto de la región de sistema no está presente. La destrucción del espacio las libera. El hilo 1 las recibe en `os2exec_iniciar_hilo`; los demás hilos, cuando se creen (R7).
 3. `os2exec_start_fail(hmod)`: válido antes de `start_done` y con `hmod` en la copia del orden que guarda el servidor (nunca se lee del bloque). `os2exec_start_done`: marca las instancias como inicializadas y libera el bloque.
 4. `os2exec_terminar(p, motivo, codigo)`: `proc.terminate` (que ejecuta `task.quiesce` → `proclife.exit` de `objects` y memoria → `task.destroy`, Spec S9) y, cuando responde, `os2exec_descargar`. Los procesos se crean con `proc.create`; un fallo después de crear el proceso lo termina con `START_FAILED`.
 

@@ -1,8 +1,8 @@
 /*
  * Host tests of the monitor (Spec S4, R3 and R4): GDT descriptors (D-88) and
  * initial VMCS values (D-87), compared with values written by hand from the
- * Intel SDM, and classification of the exits (D-89). Since Spec S10 (R2),
- * also the paging registers of a thread with pgdir, the address of a #PF and
+ * Intel SDM, and classification of the exits (D-89). Since Spec S10 (R2 and
+ * R3), the paging registers of every thread (D-205), the address of a #PF and
  * the directory and table of D-205.
  */
 
@@ -56,8 +56,9 @@ static void gdt_del_hilo(void)
 
 static const struct vmcs_campo esperado[] = {
     { 0x401E, 0x80 },                  /* secondary controls: unrestricted guest */
-    { 0x6800, 0x11 },                  /* CR0 = PE | ET */
-    { 0x6804, 0 },                     /* CR4 */
+    { 0x6802, 0xF4008000 },            /* CR3 = pgdir (Spec S10; D-205) */
+    { 0x6800, 0x80000011 },            /* CR0 = PE | ET | PG */
+    { 0x6804, 0x10 },                  /* CR4 = PSE */
     { 0x2806, 0 },                     /* EFER */
     { 0x0802, 0x5B }, { 0x6808, 0 }, { 0x4802, 0xFFFFFFFF }, { 0x4816, 0xC0FB },              /* CS */
     { 0x0806, 0x53 }, { 0x680C, 0 }, { 0x4806, 0xFFFFFFFF }, { 0x481A, 0xC0F3 },              /* DS */
@@ -77,7 +78,7 @@ static const struct vmcs_campo esperado[] = {
 static void vmcs_de_d87(void)
 {
     struct vmcs_campo c[VMCS_NCAMPOS];
-    unsigned n = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0, c), i, k;
+    unsigned n = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0xF4008000u, c), i, k;
 
     CHECK_EQ(n, sizeof esperado / sizeof esperado[0]);
     CHECK(n <= VMCS_NCAMPOS);
@@ -94,28 +95,19 @@ static void vmcs_de_d87(void)
     }
 }
 
-/* With pgdir (Spec S10, R2; D-205): CR3 = pgdir, CR0 = PE | ET | PG, CR4 = PSE. */
+/* CR3 follows pgdir of each thread (Spec S10; D-205). */
 static void vmcs_con_paginacion(void)
 {
-    struct vmcs_campo c[VMCS_NCAMPOS], d[VMCS_NCAMPOS];
-    unsigned n = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0xF4008000u, c), m, k, cr3 = 0;
+    struct vmcs_campo c[VMCS_NCAMPOS];
+    unsigned n = vmcs_inicial(1, 0x10000, 0x40000, 0x20000, 0xF4004000u, c), k, cr3 = 0;
 
-    m = vmcs_inicial(2, 0x10000, 0x40000, 0x20000, 0, d);
-    CHECK_EQ(n, m + 1);
-    CHECK(n <= VMCS_NCAMPOS);
     for (k = 0; k < n; k++) {
         if (c[k].campo == VMCS_CR3) {
             cr3++;
-            CHECK_EQ(c[k].valor, 0xF4008000u);
-        } else if (c[k].campo == VMCS_CR0) {
-            CHECK_EQ(c[k].valor, 0x80000011u);
-        } else if (c[k].campo == VMCS_CR4) {
-            CHECK_EQ(c[k].valor, 0x10u);
+            CHECK_EQ(c[k].valor, 0xF4004000u);
         }
     }
     CHECK_EQ(cr3, 1);
-    for (k = 0; k < m; k++)
-        CHECK(d[k].campo != VMCS_CR3);
 }
 
 /* --- Paging of D-205 ------------------------------------------------------------------- */
@@ -149,7 +141,8 @@ static void paginacion(void)
     CHECK_EQ(tabla[0], 0xF4006067u);
     CHECK_EQ(tabla[1], 0x1BC01067u);
     CHECK_EQ(tabla[1023], 0x1BFFF067u);
-    /* Invalid arguments. */
+    /* Invalid arguments; pgdir = 0 (no paging) is rejected since R3. */
+    CHECK_EQ(paginacion_llenar(dir, tabla, 0, 0x1BC00000u, 0x40000000u), -1);
     CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004010u, 0x1BC00000u, 0x40000000u), -1);
     CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x1BC00100u, 0x40000000u), -1);
     CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x40000000u, 0x40000000u), -1);

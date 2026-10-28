@@ -119,13 +119,13 @@ static enum os_status vm_reserve(void *ctx, uint64_t addr, uint64_t size, uint32
 static enum os_status vm_commit(void *ctx, uint64_t addr, uint64_t size, uint32_t prot)
 {
     (void)ctx;
-    return gen_vmctl_commit(actual, os_vaddr(addr), os_size(size), prot);
+    return gen_vmctl_commit(actual, os_vaddr(addr), os_size(size), prot, 0);
 }
 
 static enum os_status vm_release(void *ctx, uint64_t addr)
 {
     (void)ctx;
-    return gen_vmctl_release(actual, os_vaddr(addr));
+    return gen_vmctl_release(actual, os_vaddr(addr), 0);
 }
 
 static const struct os2mem_vm vm = { 0, vm_reserve, vm_commit, vm_release };
@@ -212,7 +212,7 @@ static void vuelta_os2(void)
     exigir("vmctl.reserve fuera del rango",
            gen_vmctl_reserve(proc, os_vaddr(0x100000000ull), os_size(0x1000), os_size(0x1000), PROT_R, EXACT, &base),
            OS_INVALID_ADDRESS);
-    exigir("vmctl.release de no base", gen_vmctl_release(proc, os_vaddr(S5_OBJ_DIR + 0x1000)), OS_INVALID_ADDRESS);
+    exigir("vmctl.release de no base", gen_vmctl_release(proc, os_vaddr(S5_OBJ_DIR + 0x1000), 0), OS_INVALID_ADDRESS);
     exigir("vmctl.load_map sin comprometer",
            gen_vmctl_load_map(proc, os_vaddr(S5_OBJ_DIR + S5_OBJ_SIZE), os_size(0x1000), &off), OS_INVALID_ADDRESS);
 
@@ -271,11 +271,12 @@ static void vuelta_nativa(void)
     exigir("vmctl.reserve fuera del rango nativo",
            gen_vmctl_reserve(proc, os_vaddr(0x10000), os_size(0x1000), os_size(0x1000), PROT_R, EXACT, &base2),
            OS_INVALID_ADDRESS);
-    exigir("vmctl.commit nativo", gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x10000), os_size(0x1000), PROT_R), OS_OK);
+    exigir("vmctl.commit nativo", gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x10000), os_size(0x1000), PROT_R, 0),
+           OS_OK);
     exigir("vmctl.load_map nativo", gen_vmctl_load_map(proc, os_vaddr(NATIVO), os_size(0x1000), &off),
            OS_INVALID_ARGUMENT);
-    exigir("vmctl.release nativo", gen_vmctl_release(proc, base), OS_OK);
-    exigir("vmctl.release nativo repetido", gen_vmctl_release(proc, base), OS_INVALID_ADDRESS);
+    exigir("vmctl.release nativo", gen_vmctl_release(proc, base, 0), OS_OK);
+    exigir("vmctl.release nativo repetido", gen_vmctl_release(proc, base, 0), OS_INVALID_ADDRESS);
     /* Termination through proc (Spec S9); proclife.exit of memory frees the second reservation. */
     exigir("proc.terminate nativo", gen_proc_terminate(proc, MOTIVO_EXIT, 0), OS_OK);
 }
@@ -301,10 +302,10 @@ static void commit_atomico(void)
            OS_OK);
     if (os_vaddr_v(base) != NATIVO)
         falla("cota elevada al inicio del rango nativo", os_vaddr_v(base));   /* decision 35 */
-    exigir("vmctl.commit de una página", gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R),
-           OS_OK);
+    exigir("vmctl.commit de una página",
+           gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R, 0), OS_OK);
     contar(&antes);
-    st = gen_vmctl_commit(proc, base, os_size(0x100000000ull), PROT_R | PROT_W);
+    st = gen_vmctl_commit(proc, base, os_size(0x100000000ull), PROT_R | PROT_W, 0);
     if (st != OS_QUOTA_EXCEEDED && st != OS_NO_MEMORY)
         falla("vmctl.commit de 4 GB", st);
     kal42_puts(st == OS_QUOTA_EXCEEDED ? "S5 commit de 4 GB: QUOTA_EXCEEDED, deshecho\n"
@@ -314,7 +315,7 @@ static void commit_atomico(void)
         falla("commit no atómico", despues.usados - antes.usados);
     /* The previous page is still committed: a commit including it creates no frames. */
     exigir("vmctl.commit de la página previa",
-           gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R), OS_OK);
+           gen_vmctl_commit(proc, os_vaddr(NATIVO + 0x200000), os_size(0x1000), PROT_R, 0), OS_OK);
     contar(&despues);
     if (despues.usados != antes.usados)
         falla("página previa", despues.usados - antes.usados);

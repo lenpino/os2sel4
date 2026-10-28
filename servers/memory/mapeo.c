@@ -224,7 +224,7 @@ static seL4_Error mapear_frame(const struct mapeo_proc *m, uint32_t k, uint64_t 
     return err;
 }
 
-enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
+enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura, int interna)
 {
     uint64_t off = desplazamiento(m, vaddr), table1_ini = vaddr & ~(uint64_t)(TABLE1_BYTES - 1);
     uint32_t g = (uint32_t)(off / TABLE2_BYTES), pid = m->pid, k;
@@ -275,7 +275,8 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura)
     }
     reg->frame[(vaddr / PAGINA) % 512] = k;
     reg->n++;
-    mapa_poner(m, vaddr, KAL42_PAGE_COMMITTED | (escritura ? KAL42_PAGE_WRITABLE : 0));
+    if (!interna)
+        mapa_poner(m, vaddr, KAL42_PAGE_COMMITTED | (escritura ? KAL42_PAGE_WRITABLE : 0));
     return OS_OK;
 }
 

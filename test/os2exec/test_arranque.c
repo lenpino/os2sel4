@@ -156,7 +156,7 @@ static void desplazamientos(void)
 static void bloque_de_arranque(void)
 {
     struct os2exec_proc *p = 0;
-    uint32_t eip = 0, esp = 0, tib = 0, b, pid;
+    uint32_t eip = 0, esp = 0, tib = 0, pgdir = 0, tlm = 0, b, pid;
     struct lx_entry en;
 
     preparar();
@@ -188,14 +188,17 @@ static void bloque_de_arranque(void)
     CHECK_EQ(leer32(pid, b + 0x30), 0);
 
     /* thread_start: trampoline, ESP = exe_esp - 4 with [ESP] = block, TIB block. */
-    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib), OS_INVALID_ARGUMENT);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
     CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, OS2EXEC_ORD_TRAMPOLINE, &en) == LX_OK);
     CHECK_EQ(eip, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);
     CHECK_EQ(esp, 0x22000 - 4);
     CHECK_EQ(leer32(pid, esp), b);
     CHECK_EQ(tib, p->tib);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_INVALID_ARGUMENT);   /* only once */
+    /* Per-thread block and thread-local page (Spec S10, R3; D-205, D-206). */
+    CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(1));
+    CHECK_EQ(tlm, OS2EXEC_TLM);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);   /* only once */
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
@@ -287,7 +290,7 @@ static void limite_global(void)
 static void protocolo(void)
 {
     struct os2exec_proc *p = 0;
-    uint32_t eip, esp, tib, mod = 0, bloque, pid;
+    uint32_t eip, esp, tib, pgdir, tlm, mod = 0, bloque, pid;
 
     /* start_done: once, after thread_start; frees the block. */
     preparar();
@@ -296,7 +299,7 @@ static void protocolo(void)
         return;
     pid = (uint32_t)os_procid_v(p->proc);
     CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);   /* before thread_start */
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
     bloque = p->bloque;
     CHECK(falso_mem(pid, bloque, 4) != NULL);
     CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
@@ -313,7 +316,7 @@ static void protocolo(void)
     if (p == 0)
         return;
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[0], &mod), OS_INVALID_ARGUMENT);   /* before thread_start */
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
     CHECK_EQ(os2exec_start_fail(&x, p, 77, &mod), OS_INVALID_ARGUMENT);
     CHECK_EQ(os2exec_start_fail(&x, p, os2exec_hmod((uint32_t)indice("DOSCALLS.DLL")), &mod), OS_INVALID_ARGUMENT);
     /* The second one fails: the first stays initialized, the rest do not. */
@@ -325,6 +328,44 @@ static void protocolo(void)
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[1], &mod), OS_INVALID_ARGUMENT);   /* repeated */
     CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
+/*
+ * Internal regions of thread tid (Spec S10, R3; D-205): GDT read-only, per-thread
+ * block (directory and table, provisionally read-write) and thread-local frame
+ * read-write, all committed and INTERNAL; commit and release without the flag
+ * are rejected.
+ */
+static void internas(uint32_t tid)
+{
+    static const struct {
+        uint32_t addr, size, prot;
+    } esperadas[] = {
+        { 0, OS2EXEC_GDT_TAM, OS2EXEC_PROT_R },
+        { 1, OS2EXEC_BLOQUE_TLM, OS2EXEC_PROT_R | OS2EXEC_PROT_W },
+        { 2, 0x1000, OS2EXEC_PROT_R | OS2EXEC_PROT_W },
+    };
+    unsigned i, j;
+
+    for (i = 0; i < 3; i++) {
+        uint32_t addr = esperadas[i].addr == 0   ? OS2EXEC_GDT(tid)
+                        : esperadas[i].addr == 1 ? OS2EXEC_BLOQUE_HILO(tid)
+                                                 : OS2EXEC_BLOQUE_HILO(tid) + OS2EXEC_BLOQUE_TLM;
+        const struct falso_region *r = 0;
+
+        for (j = 0; j < FALSO_MAX_REGIONES; j++) {
+            if (falso_regiones[j].usada && falso_regiones[j].proc == 1 && falso_regiones[j].addr == addr)
+                r = &falso_regiones[j];
+        }
+        CHECK(r != 0);
+        if (r == 0)
+            continue;
+        CHECK_EQ(r->size, esperadas[i].size);
+        CHECK_EQ(r->prot, esperadas[i].prot);
+        CHECK(r->comprometida && r->interna);
+        CHECK_EQ(falso_ops.commit(0, os_procid(1), addr, 0x1000, OS2EXEC_PROT_R, 0), OS_INVALID_ARGUMENT);
+        CHECK_EQ(falso_ops.release(0, os_procid(1), addr, 0), OS_INVALID_ARGUMENT);
+    }
 }
 
 /* --- Sequences (Spec S8, «Secuencias de la personalidad»; D-133) ------------------------------ */
@@ -339,9 +380,10 @@ static void secuencias(void)
         return;
     CHECK(strcmp(falso_log, "create 1 space_create 1 install 1 install 1 install 1 create_thread 1 "
                             "start_thread 1 ") == 0);
-    /* 2 EXE objects, TIB, environment, block, GDT, 2 of DOSCALLS and NLS. */
-    CHECK_EQ(falso_regiones_de(1), 9);
-    CHECK(falso_mem(1, OS2EXEC_GDT_BASE + OS2EXEC_GDT_TAM, OS2EXEC_GDT_TAM) != NULL);
+    /* 2 EXE objects, TIB, environment, block, GDT, per-thread block (2), 2 of DOSCALLS and NLS. */
+    CHECK_EQ(falso_regiones_de(1), 11);
+    CHECK(falso_mem(1, OS2EXEC_GDT(1), OS2EXEC_GDT_TAM) != NULL);
+    internas(1);
     falso_log[0] = 0;
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
     CHECK(strcmp(falso_log, "terminate 1 0,0 ") == 0);
@@ -403,7 +445,7 @@ static void limite_de_procesos(void)
 static void doscalls_implicita(void)
 {
     struct os2exec_proc *p = 0;
-    uint32_t eip, esp, tib;
+    uint32_t eip, esp, tib, pgdir, tlm;
 
     preparar();
     CHECK_EQ(crear("PNADA.EXE", &config, &p), OS_OK);
@@ -412,7 +454,7 @@ static void doscalls_implicita(void)
     CHECK_EQ(p->n, 2);
     CHECK_EQ(p->inst[1].mod, indice("DOSCALLS.DLL"));
     CHECK_EQ(x.mod[indice("DOSCALLS.DLL")].instancias, 1);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
     CHECK(eip >= x.mod[indice("DOSCALLS.DLL")].base);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 

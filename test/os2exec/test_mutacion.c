@@ -54,10 +54,10 @@ static void probar(unsigned k, const uint8_t *d, size_t tam, const char *program
     os2exec_init(&x, &falso_ops);
     /* Whole sequence (R4): creation, thread_start, start_done and termination. */
     if (os2exec_crear(&x, &config, programa, strlen(programa), &p, &e) == OS_OK) {
-        uint32_t eip, esp, tib;
+        uint32_t eip, esp, tib, pgdir, tlm;
 
         cargas_ok++;
-        CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib), OS_OK);
+        CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
         CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
         CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
     }

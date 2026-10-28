@@ -81,6 +81,19 @@ _Static_assert(OS2EXEC_TIB2_OFF + sizeof(struct os2exec_tib2) + 8 == OS2EXEC_TIB
 
 #define OS2EXEC_GDT_BASE 0xF0000000u
 #define OS2EXEC_GDT_TAM 0x2000u
+#define OS2EXEC_GDT(tid) (OS2EXEC_GDT_BASE + (tid) * OS2EXEC_GDT_TAM)
+
+/*
+ * Per-thread block (Spec S10; D-205): directory (+0), table (+0x1000) and
+ * thread-local frame (+0x2000), internal regions reserved by the facade. The
+ * thread-local page is the linear address that the table translates to the
+ * frame (D-206: decision of the personality, provisional until TLM).
+ */
+#define OS2EXEC_BLOQUE_BASE 0xF4000000u
+#define OS2EXEC_BLOQUE_TAM 0x4000u
+#define OS2EXEC_BLOQUE_HILO(tid) (OS2EXEC_BLOQUE_BASE + (tid) * OS2EXEC_BLOQUE_TAM)
+#define OS2EXEC_BLOQUE_TLM 0x2000u   /* offset of the thread-local frame */
+#define OS2EXEC_TLM 0x1BC00000u
 
 /* --- Environment block (D-38, D-152) ----------------------------------------------------- */
 

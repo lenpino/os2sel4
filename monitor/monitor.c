@@ -17,11 +17,14 @@
  * paginacion.c (Spec S10, R2; D-205) and lib/guestmem (D-86, D-94). The COM2
  * log lines start with «monitor: ».
  *
- * Spec S10, R2 (D-204, D-205): with pgdir != 0 in os2proc.thread_start, the
- * monitor writes the directory and the table of the thread through the host
- * window, enters with CR0.PG = 1, CR4.PSE = 1 and CR3 = pgdir, reads CR3 back
- * and logs «monitor: paginación tid=<t> cr0=<x> cr3=<x> cr4=<x>». pgdir = 0
- * (no paging) is a transitional mode until R3 only.
+ * Spec S10, R2 and R3 (D-204, D-205): the monitor writes the directory and
+ * the table of the thread at pgdir of os2proc.thread_start through the host
+ * window, enters with CR0.PG = 1, CR4.PSE = 1 and CR3 = pgdir and reads CR3
+ * back in every image; with OS2_PAGINACION (s10p image only) it also logs
+ * «monitor: paginación tid=<t> cr0=<x> cr3=<x> cr4=<x>». An invalid
+ * block (pgdir = 0 included) is an internal error: the thread never enters
+ * the guest. lib/guestmem translates the thread-local page tlm to the frame
+ * of the block (guestmem_hilo).
  */
 
 #include <sel4/sel4.h>
@@ -34,6 +37,7 @@
 #include "gen_errors.h"
 #include "gen_objects_client.h"
 #include "gen_os2proc_client.h"
+#include "guestmem.h"
 #include "objclient.h"
 #include "paginacion.h"
 #include "kal42_boot.h"
@@ -108,38 +112,39 @@ static void escribir_registros(struct hilo *h)
 
 /*
  * Guest paging of the thread (D-205): directory and table through the host
- * window, before the first entry and never again. pgdir = 0: transitional
- * mode without paging, until Spec S10, R3.
+ * window, before the first entry and never again. An invalid block (pgdir = 0
+ * included, Spec S10, R3) is an internal error.
  */
 static void paginar(struct hilo *h, uint32_t pgdir, uint32_t tlm)
 {
     uint8_t *bloque = (uint8_t *)(kal42_boot()->guest_window + pgdir);
 
-    if (pgdir == 0)
-        return;
-    if (paginacion_llenar((uint32_t *)bloque, (uint32_t *)(bloque + PAG_BLOQUE_TABLA), pgdir, tlm,
+    if (pgdir == 0 || paginacion_llenar((uint32_t *)bloque, (uint32_t *)(bloque + PAG_BLOQUE_TABLA), pgdir, tlm,
                           GEN_GUEST_LIMIT_DEFAULT) != 0) {
         hex("monitor: bloque por hilo inválido pgdir=", pgdir);
         hex(" tlm=", tlm);
         kal42_puts("\n");
         informar(h, KIND_INTERNO, 0, pgdir, tlm, 0);
     }
+    guestmem_hilo(tlm, pgdir + PAG_BLOQUE_TLM);
 }
 
-/* Reads CR3 back (D-204) and logs the paging registers of the thread. */
+/*
+ * Reads CR3 back (D-204); with OS2_PAGINACION it logs the paging registers of
+ * the thread.
+ */
 static void comprobar_paginacion(struct hilo *h, uint32_t pgdir)
 {
-    uint32_t cr3;
+    uint32_t cr3 = leer_vmcs(h, VMCS_CR3);
 
-    if (pgdir == 0)
-        return;
-    cr3 = leer_vmcs(h, VMCS_CR3);
+#ifdef OS2_PAGINACION
     kal42_puts("monitor: paginación tid=");
     kal42_put_dec(h->tid);
     hex(" cr0=", leer_vmcs(h, VMCS_CR0));
     hex(" cr3=", cr3);
     hex(" cr4=", leer_vmcs(h, VMCS_CR4));
     kal42_puts("\n");
+#endif
     if (cr3 != pgdir)
         interno(h, "CR3 releído", 0, VMCS_CR3);
 }

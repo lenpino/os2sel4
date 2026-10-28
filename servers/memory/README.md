@@ -42,9 +42,11 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - **`commit(addr, size, prot)`:** compromete las páginas de un rango que cae
   en una sola reserva (si no, `INVALID_ADDRESS`); las ya comprometidas
   quedan como están. En la EPT, R y X van siempre (D-81) y W según `prot`;
-  en el nativo, X sin NX se acepta.
+  en el nativo, X sin NX se acepta. En `vmctl`, desde S10 (R3), con un
+  argumento `flags` más (ver «Regiones `internal`»).
 - **`release(addr)`:** solo la base de una reserva del mismo espacio
-  (`INVALID_ADDRESS` si no); desmapea y devuelve sus frames.
+  (`INVALID_ADDRESS` si no); desmapea y devuelve sus frames. En `vmctl`,
+  desde S10 (R3), con `flags`.
 - **`vmctl.load_map(proc, addr, size) → off` y `load_unmap(proc)` (D-82):**
   solo invitado; rango alineado a página, en una sola reserva y comprometido
   (`INVALID_ADDRESS` si una página no lo está); se mapea en páginas contiguas
@@ -87,6 +89,26 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   compartidos (D-114).
 - Límite fijo de 512 regiones de 2 MB en todo el sistema; al agotarse,
   `QUOTA_EXCEEDED`.
+
+## Regiones `internal` (D-205, Spec S10, R3)
+
+- `vmctl.reserve` acepta en `flags` el bit 2, `INTERNAL`, y `vmctl.commit` y
+  `vmctl.release` tienen un argumento `flags` (0 o `INTERNAL`). `vm` no lo
+  acepta: `INVALID_ARGUMENT`.
+- Una reserva `internal` se mapea en la EPT con los derechos pedidos (y en
+  la ventana host, como cualquier frame), pero no aparece como comprometida
+  ni escribible en el mapa de páginas de D-86. El atributo se guarda en la
+  reserva (`attr` de `reservas.h`, que `reservas.c` no interpreta).
+- `commit` y `release` sobre una reserva `internal` sin el indicador dan
+  `INVALID_ARGUMENT`. También lo dan con el indicador sobre una reserva
+  que no es `internal` (decisión de implementación de R3). El orden de los
+  errores es el de siempre: primero `INVALID_ADDRESS` (rango fuera de toda
+  reserva, o una dirección que no es base), y después la discrepancia del
+  indicador. `load_map` alcanza las regiones `internal`.
+- Memoria no conoce su contenido: la personalidad decide qué regiones son
+  `internal` (`lib/os2exec`: la GDT y el bloque por hilo de cada hilo).
+- Prueba: los casos «interno» de `test/memory/test_centinela.c` (backend
+  simulado) y la imagen `s10p` (`test/s10p/`).
 
 ## Frame centinela (D-212, Spec S10, R1)
 
@@ -134,8 +156,8 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 
 - `test/memory/` (en `scripts/test-host.sh`): reservas con ASan y UBSan y
   autonomía de `reservas.c` (`nm -u` vacío); desde S10, `test_centinela`
-  (D-212) con `memory.c`, `mapeo.c` y `reservas.c` sobre el backend simulado
-  de `test/memory/sim/`.
+  (D-212 y, desde R3, las regiones `internal` de D-205) con `memory.c`,
+  `mapeo.c` y `reservas.c` sobre el backend simulado de `test/memory/sim/`.
 - Imagen S5 (`scripts/build.sh A|B s5`, `scripts/test-s5.sh A [--tcg] | B`):
   ver `test/s5/`. En A, la parte nativa; en B, además, la fachada OS/2 de
   `s5test` con `s5probe`.

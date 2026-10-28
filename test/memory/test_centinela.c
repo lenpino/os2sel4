@@ -9,6 +9,10 @@
  * never has one; the space destruction returns it without mapping it again;
  * and the personality cannot commit, release nor reserve its page.
  *
+ * Since R3 (D-205), also the internal regions: mapped in the EPT but neither
+ * committed nor writable in the page map, reachable by commit, release and
+ * load_map only as the spec says, and rejected by vm.
+ *
  * Every batch operation is one entry of LOTES; the retirement of D-213
  * (R5b) is added there as one more batch.
  */
@@ -35,6 +39,7 @@
 #define PROT_RW 0x3u
 #define FLAG_EXACT 0x1u
 #define FLAG_COMMIT 0x2u
+#define FLAG_INTERNAL 0x4u
 #define KIND_INVITADO 1u
 #define KIND_NATIVO 2u
 #define MAPA_MEMORIA 0x0000004000000000ull   /* the one of mapeo.c */
@@ -310,7 +315,7 @@ static void lote_release(void)
                                                         os_size(0x10000), PROT_RW, FLAG_EXACT | FLAG_COMMIT, &b),
            OS_OK);
     desde = n_eventos;
-    exigir("release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b), OS_OK);
+    exigir("release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, 0), OS_OK);
     revisar_lote("release", desde, cent, 1);
 }
 
@@ -325,7 +330,7 @@ static void lote_release_vacio(void)
                                                               &b),
            OS_OK);
     desde = n_eventos;
-    exigir("release vacío", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b), OS_OK);
+    exigir("release vacío", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, 0), OS_OK);
     revisar_lote("release vacío", desde, cent, 0);
 }
 
@@ -339,10 +344,10 @@ static void lote_commit(void)
                                                        os_size(0x10000), PROT_RW, FLAG_EXACT, &b),
            OS_OK);
     desde = n_eventos;
-    exigir("commit", kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x4000), PROT_RW), OS_OK);
+    exigir("commit", kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x4000), PROT_RW, 0), OS_OK);
     revisar_lote("commit", desde, cent, 0);
     desde = n_eventos;
-    exigir("commit: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b), OS_OK);
+    exigir("commit: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, 0), OS_OK);
     revisar_lote("commit: release", desde, cent, 1);
 }
 
@@ -358,12 +363,12 @@ static void lote_commit_fallido(void)
            OS_OK);
     desde = n_eventos;
     fallar_frames = 2;
-    exigir("commit fallido", kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x4000), PROT_RW),
+    exigir("commit fallido", kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x4000), PROT_RW, 0),
            OS_NO_MEMORY);
     fallar_frames = -1;
     revisar_lote("commit fallido", desde, cent, 1);
     desde = n_eventos;
-    exigir("commit fallido: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b), OS_OK);
+    exigir("commit fallido: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, 0), OS_OK);
     revisar_lote("commit fallido: release", desde, cent, 0);
 }
 
@@ -379,7 +384,7 @@ static void lote_reserve_fallido(void)
            OS_NO_MEMORY);
     fallar_frames = -1;
     revisar_lote("reserve fallido", desde, cent, 1);
-    exigir("reserve fallido: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, os_vaddr(0x50000)),
+    exigir("reserve fallido: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, os_vaddr(0x50000), 0),
            OS_INVALID_ADDRESS);
 }
 
@@ -389,15 +394,87 @@ static void lote_protegido(void)
     os_vaddr_t b = os_vaddr(0);
     unsigned desde = n_eventos;
 
-    exigir("centinela: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, os_vaddr(MAPEO_CENTINELA)),
+    exigir("centinela: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, os_vaddr(MAPEO_CENTINELA), 0),
            OS_INVALID_ADDRESS);
     exigir("centinela: commit", kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, os_vaddr(MAPEO_CENTINELA),
-                                                        os_size(0x1000), PROT_RW),
+                                                        os_size(0x1000), PROT_RW, 0),
            OS_INVALID_ARGUMENT);
     exigir("centinela: reserve", kal42_ipc_vmctl_reserve(&PERSONALIDAD, invitado, os_vaddr(MAPEO_CENTINELA),
                                                           os_size(0x1000), os_size(0x1000), PROT_RW, FLAG_EXACT, &b),
            OS_ALREADY_EXISTS);
     revisar_lote("centinela protegido", desde, cent, 0);
+}
+
+/* Page map bits of the guest page at dir (D-86). */
+static uint32_t bits(uint64_t dir)
+{
+    return KAL42_PAGE_BITS((const volatile uint8_t *)(MAPA_MEMORIA + (uint64_t)os_procid_index(invitado) *
+                                                                         KAL42_PAGE_MAP_SIZE),
+                           dir / 0x1000);
+}
+
+/* Number of guest mappings at dir since event desde. */
+static unsigned mapeos_en(unsigned desde, uint64_t dir)
+{
+    unsigned i, n = 0;
+
+    for (i = desde; i < n_eventos; i++)
+        n += eventos[i].tipo == EV_MAPA_INVITADO && eventos[i].dir == dir;
+    return n;
+}
+
+/*
+ * Internal regions (Spec S10, R3; D-205): in the EPT, not in the page map;
+ * commit and release only with the same flag; INTERNAL on a region that is
+ * not internal is rejected too; load_map reaches it. Unmapping them is a batch
+ * like any other.
+ */
+static void lote_interno(void)
+{
+    os_vaddr_t b = os_vaddr(0), u = os_vaddr(0);
+    os_size_t off = os_size(0);
+    unsigned desde = n_eventos;
+
+    exigir("interno: reserve", kal42_ipc_vmctl_reserve(&PERSONALIDAD, invitado, os_vaddr(0xF4004000u),
+                                                        os_size(0x3000), os_size(0x1000), PROT_RW,
+                                                        FLAG_EXACT | FLAG_COMMIT | FLAG_INTERNAL, &b),
+           OS_OK);
+    if (mapeos_en(desde, 0xF4004000u) != 1 || mapeos_en(desde, 0xF4006000u) != 1)
+        falla("interno: las páginas no se mapearon en la EPT");
+    if (bits(0xF4004000u) != 0 || bits(0xF4006000u) != 0)
+        falla("interno: el mapa de páginas marca la región (%u, %u)", bits(0xF4004000u), bits(0xF4006000u));
+    exigir("interno: load_map", kal42_ipc_vmctl_load_map(&PERSONALIDAD, invitado, b, os_size(0x3000), &off), OS_OK);
+    exigir("interno: load_unmap", kal42_ipc_vmctl_load_unmap(&PERSONALIDAD, invitado), OS_OK);
+    exigir("interno: commit sin el indicador",
+           kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x1000), PROT_RW, 0), OS_INVALID_ARGUMENT);
+    exigir("interno: commit con el indicador",
+           kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x1000), PROT_RW, FLAG_INTERNAL), OS_OK);
+    exigir("interno: commit con otro indicador",
+           kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, b, os_size(0x1000), PROT_RW, FLAG_EXACT),
+           OS_INVALID_ARGUMENT);
+    exigir("interno: release sin el indicador", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, 0),
+           OS_INVALID_ARGUMENT);
+    /* A user reservation: INTERNAL on it is rejected, and its pages are in the map. */
+    exigir("usuario: reserve", kal42_ipc_vmctl_reserve(&PERSONALIDAD, invitado, os_vaddr(0x60000), os_size(0x1000),
+                                                        os_size(0x10000), PROT_RW, FLAG_EXACT | FLAG_COMMIT, &u),
+           OS_OK);
+    if (bits(0x60000) != (KAL42_PAGE_COMMITTED | KAL42_PAGE_WRITABLE))
+        falla("usuario: el mapa de páginas no marca la región (%u)", bits(0x60000));
+    exigir("usuario: commit interno",
+           kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado, u, os_size(0x1000), PROT_RW, FLAG_INTERNAL),
+           OS_INVALID_ARGUMENT);
+    exigir("usuario: release interno", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, u, FLAG_INTERNAL),
+           OS_INVALID_ARGUMENT);
+    exigir("usuario: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, u, 0), OS_OK);
+    exigir("reserve con un indicador desconocido",
+           kal42_ipc_vmctl_reserve(&PERSONALIDAD, invitado, os_vaddr(0x70000), os_size(0x1000), os_size(0x10000),
+                                   PROT_RW, FLAG_EXACT | 0x8u, &u),
+           OS_INVALID_ARGUMENT);
+    desde = n_eventos;
+    exigir("interno: release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, FLAG_INTERNAL), OS_OK);
+    revisar_lote("interno: release", desde, cent, 1);
+    exigir("interno: release repetido", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado, b, FLAG_INTERNAL),
+           OS_INVALID_ADDRESS);
 }
 
 static const struct {
@@ -410,6 +487,7 @@ static const struct {
     { "commit fallido", lote_commit_fallido },
     { "reserve fallido", lote_reserve_fallido },
     { "centinela protegido", lote_protegido },
+    { "interno", lote_interno },
     /* R5b (D-213): the retirement of a frame is added here as one more batch. */
 };
 
@@ -449,7 +527,10 @@ static void espacio_nativo(void)
     exigir("vm.reserve", kal42_ipc_vm_reserve(&nativo, os_vaddr(MAPEO_NATIVO_BASE), os_size(0x3000), os_size(0x1000),
                                               PROT_RW, FLAG_EXACT | FLAG_COMMIT, &b),
            OS_OK);
-    exigir("vm.release", kal42_ipc_vm_release(&nativo, b), OS_OK);
+    exigir("vm.reserve interno", kal42_ipc_vm_reserve(&nativo, os_vaddr(MAPEO_NATIVO_BASE + 0x10000), os_size(0x1000),
+                                                      os_size(0x1000), PROT_RW, FLAG_EXACT | FLAG_INTERNAL, &b),
+           OS_INVALID_ARGUMENT);
+    exigir("vm.release", kal42_ipc_vm_release(&nativo, os_vaddr(MAPEO_NATIVO_BASE)), OS_OK);
     exigir("proclife.exit nativo", kal42_ipc_proclife_exit(&PROC, proc), OS_OK);
     for (i = desde; i < n_eventos; i++) {
         if (eventos[i].tipo == EV_MAPA_INVITADO)

@@ -28,6 +28,7 @@ static void insertar(struct reservas *rs, uint64_t base, uint64_t size)
     }
     rs->r[i].base = base;
     rs->r[i].size = size;
+    rs->r[i].attr = 0;
     rs->n++;
 }
 

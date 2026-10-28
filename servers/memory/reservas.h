@@ -17,6 +17,7 @@
 struct reserva {
     uint64_t base;
     uint64_t size;   /* multiple of RESERVAS_PAGINA */
+    uint32_t attr;   /* attributes of the caller, not interpreted here; 0 when reserved */
 };
 
 struct reservas {

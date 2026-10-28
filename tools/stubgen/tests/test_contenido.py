@@ -125,13 +125,15 @@ class Contenido(unittest.TestCase):
             "space_create": (1, p + [("kind", "u32")], []),
             # id 2 (space_destroy) retired: proclife.exit of memory (Spec S9, D-198).
             "reserve": (3, p + reserva[0], reserva[1]),
-            "commit": (4, p + [("addr", "vaddr"), ("size", "size"), ("prot", "u32")], []),
-            "release": (5, p + [("addr", "vaddr")], []),
+            # flags of commit and release: INTERNAL (Spec S10, R3; D-205).
+            "commit": (4, p + [("addr", "vaddr"), ("size", "size"), ("prot", "u32"), ("flags", "u32")], []),
+            "release": (5, p + [("addr", "vaddr"), ("flags", "u32")], []),
             "load_map": (6, p + [("addr", "vaddr"), ("size", "size")], [("off", "size")]),
             "load_unmap": (7, p, []),
             "stats": (8, [], [("free_frames", "u64"), ("used_frames", "u64"), ("spaces", "u32"),
                           ("tables", "bytes")]),
         })
+        self.assertIn("INVALID_ARGUMENT", self.ops["vmctl"]["release"].errores)
         for op in list(self.ops["vm"].values()) + list(self.ops["vmctl"].values()):
             if op.nombre != "stats":
                 self.assertTrue(set(op.errores) >= {"ACCESS_DENIED", "NOT_FOUND"}, op.nombre_completo)

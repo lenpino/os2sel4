@@ -62,6 +62,7 @@
 #define OS2EXEC_PROT_X 0x4u
 #define OS2EXEC_EXACT 0x1u
 #define OS2EXEC_COMMIT 0x2u
+#define OS2EXEC_INTERNAL 0x4u   /* Spec S10, R3 (D-205) */
 
 /* Name of the module that holds the private ordinals (Spec S6b, R1). */
 #define OS2EXEC_DOSCALLS "DOSCALLS.DLL"
@@ -95,8 +96,9 @@ struct os2exec_ops {
     /* vmctl (Spec S8, «Memoria»): addr and size in bytes of the guest. */
     enum os_status (*reserve)(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
                               uint32_t prot, uint32_t flags);
-    enum os_status (*commit)(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot);
-    enum os_status (*release)(void *ctx, os_procid_t proc, uint64_t addr);
+    enum os_status (*commit)(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot,
+                             uint32_t flags);
+    enum os_status (*release)(void *ctx, os_procid_t proc, uint64_t addr, uint32_t flags);
     /*
      * vmctl.load_map: maps [addr, addr + size) of proc and leaves in *win the
      * address of the load window where the caller writes it.
@@ -232,21 +234,32 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
                                   struct os2exec_error *e);
 
 /*
- * Last steps of the creation (D-154): reservation of the GDT of thread 1
- * (D-131) -> objects.install of 0, 1 and 2 towards the console (D-126) ->
- * task.create_thread -> task.start_thread. The caller undoes a failure with
- * os2exec_terminar.
+ * Internal regions of thread tid (Spec S10, R3; D-131, D-205), all with
+ * vmctl INTERNAL, EXACT and COMMIT: its GDT (OS2EXEC_GDT, read-only in the
+ * EPT) and its per-thread block (OS2EXEC_BLOQUE_HILO): directory and table
+ * read-write in the EPT (provisional, D-205, modification of R2) and the
+ * thread-local frame read-write. The space destruction frees them.
+ */
+enum os_status os2exec_reservar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid,
+                                     struct os2exec_error *e);
+
+/*
+ * Last steps of the creation (D-154): internal regions of thread 1
+ * (os2exec_reservar_hilo) -> objects.install of 0, 1 and 2 towards the
+ * console (D-126) -> task.create_thread -> task.start_thread. The caller
+ * undoes a failure with os2exec_terminar.
  */
 enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
                                     struct os2exec_error *e);
 
 /*
  * os2proc.thread_start of thread tid: EIP = DOS_TRAMPOLINE, ESP = exe_esp - 4
- * (where the address of the startup block is) and the TIB block. Only thread
- * 1, once; otherwise INVALID_ARGUMENT.
+ * (where the address of the startup block is), the TIB block and, since Spec
+ * S10 (R3; D-205, D-206), the per-thread block (pgdir) and the thread-local
+ * page (tlm). Only thread 1, once; otherwise INVALID_ARGUMENT.
  */
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
-                                    uint32_t *tib);
+                                    uint32_t *tib, uint32_t *pgdir, uint32_t *tlm);
 
 /*
  * os2proc.start_fail(hmod): valid only before start_done and with hmod in the

@@ -1,4 +1,4 @@
-# S10P image (Spec S10, R2; B only): the servers of the S4 image, the monitor
+# S10P image (Spec S10, R2 and R3; B only): the servers of the S4 image, the monitor
 # and s10ptest as personality, in the CPIO embedded in the root task
 # (test/s10p/README.md).
 
@@ -7,7 +7,11 @@ os2sel4_task(s10ptest SERVER os2 s10ptest.c ${CMAKE_SOURCE_DIR}/monitor/paginaci
     ${OS2SEL4_GEN}/servers/os2/gen_os2proc_demux.c ${OS2SEL4_GEN}/servers/os2/gen_os2mem_demux.c)
 target_include_directories(s10ptest PRIVATE ${CMAKE_SOURCE_DIR}/monitor)
 target_link_libraries(s10ptest os2sel4_os2exec_sel4 os2sel4_os2exec os2sel4_os2mem os2sel4_lx os2sel4_clients
-    kal42_objclient)
+    kal42_objclient kal42_clock)
+
+# OS2_PAGINACION: the monitor logs «monitor: paginación» for every thread
+# (only in this image; the other images only read CR3 back).
+target_compile_definitions(monitor PRIVATE OS2_PAGINACION)
 
 os2sel4_cpio(time memory objects proc console monitor s10ptest)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

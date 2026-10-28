@@ -66,10 +66,8 @@ struct vmcs_campo {
 
 /*
  * Fills c with the D-87 fields for thread tid, with EIP, ESP, the address of
- * the TIB block and pgdir of os2proc.thread_start. Returns how many. With
- * pgdir != 0 (Spec S10, R2; D-205): CR0 = PE | ET | PG, CR4 = PSE and CR3 =
- * pgdir. pgdir = 0 (no paging, CR0 = PE | ET and CR4 = 0, without CR3) is a
- * transitional mode until R3 only.
+ * the TIB block and pgdir of os2proc.thread_start. Returns how many. Guest
+ * paging (Spec S10; D-205): CR0 = PE | ET | PG, CR4 = PSE and CR3 = pgdir.
  */
 unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, uint32_t pgdir,
                       struct vmcs_campo c[VMCS_NCAMPOS]);

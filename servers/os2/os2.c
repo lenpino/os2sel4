@@ -302,12 +302,9 @@ uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, ui
 {
     struct os2exec_proc *p = proceso(caller);
 
-    /* No guest paging yet: transitional until Spec S10, R3 (D-205). */
-    *pgdir = 0;
-    *tlm = 0;
     if (p == 0)
         return ERROR_INVALID_FUNCTION;
-    if (os2exec_thread_start(p, caller->tid, eip, esp, tib) != OS_OK) {
+    if (os2exec_thread_start(p, caller->tid, eip, esp, tib, pgdir, tlm) != OS_OK) {
         fin_excepcion(p, TIPO_PROTOCOLO, 0, 0);
         return ERROR_INVALID_FUNCTION;
     }
