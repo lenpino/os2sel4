@@ -1,0 +1,205 @@
+# Spec SQ: pipeline de calidad del código
+
+- Estado: aprobada el 28 de octubre de 2026; se implementa después del
+  cierre de S10.
+- Depende de: S10 cerrada. Desbloquea: SM (nace con el pipeline).
+- Orden propuesto (modifica D-225): SK → S10 → **SQ** → SM → S13 → S11 → S12 → H5.
+- Decisiones aplicables: D-143 a D-146 y D-183 (regla de portabilidad),
+  D-145 y D-185 (`ci.sh`), D-214 (regla `kal42`), D-230 a D-236 (nuevas).
+
+Hasta S10, `ci.sh` responde si el sistema funciona: compila, pasa las pruebas
+y compara las salidas con una línea base. SQ agrega tres preguntas: si el
+código está bien construido, si respeta la arquitectura y si las pruebas
+detectarían un error. No cambia el comportamiento del sistema; las únicas
+modificaciones de código permitidas son correcciones de defectos que las
+herramientas encuentren, cada una justificada.
+
+## Principio: trinquete
+
+Lo que existe al comenzar SQ queda registrado como línea de partida, con una
+justificación por excepción. Desde entonces, un hallazgo nuevo hace fallar
+`ci.sh`, y las listas de excepciones solo pueden disminuir. Es el mecanismo
+que ya usan `scripts/portability-exceptions.txt` y
+`scripts/kal42-exceptions.txt`.
+
+## Requisitos de diseño del pipeline (costo de operación)
+
+- **Salida breve.** Cada comprobador imprime en `ci.sh` una sola línea
+  (por ejemplo, «cppcheck: ok, 0 nuevos, 42 excepciones»). El detalle va a
+  `out/calidad/<comprobador>.txt` y solo se lee cuando hay hallazgos nuevos.
+- **Umbral de ruido.** Si en R0 una herramienta produce más de 100 hallazgos,
+  primero se acota su conjunto de comprobaciones, con decisión, y solo
+  después se clasifican.
+- **Una corrida larga por punto de detención.** `ci.sh --run` se ejecuta una
+  vez por punto de detención o cierre, no después de cada cambio pequeño;
+  entre puntos basta `ci.sh` sin opciones.
+
+## Niveles
+
+| Nivel | Cuándo | ¿Bloquea? |
+| --- | --- | --- |
+| N1. Construcción y arquitectura | `ci.sh`, en cada commit | Sí |
+| N2. Métricas, cobertura y mutación | `ci.sh --run`, al cerrar una spec | No; una alerta exige justificación |
+| N3. Revisión independiente | Al cerrar una spec | Sí, hasta resolver o aceptar cada hallazgo |
+| N4. Utilidad con programas reales | En los hitos | Es criterio del hito (lo define H5) |
+
+### N1. Construcción y arquitectura
+
+- El código propio compila con `-Wall -Wextra -Werror`. El kernel, sel4runtime,
+  el código generado de terceros y Open Watcom quedan fuera; el código
+  generado por `stubgen` queda dentro.
+- Análisis estático con `gcc -fanalyzer` (gcc 14 del contenedor) y `cppcheck`
+  (paquete de Debian, fijado en `toolchain.lock`), cada uno con su archivo de
+  excepciones.
+- Las pruebas del host se ejecutan dos veces: como hoy, y compiladas con
+  AddressSanitizer y UndefinedBehaviorSanitizer. Los binarios para seL4 no
+  usan sanitizadores.
+- Reglas de arquitectura declaradas en `docs/reglas-arquitectura.toml` y
+  comprobadas por `scripts/check_arquitectura.py`. La lista inicial está en
+  «Reglas de arquitectura iniciales» y se aprueba regla por regla.
+
+### N2. Métricas, cobertura y mutación
+
+`scripts/metricas.py` produce `out/calidad/metricas.json` y lo compara con el
+de la spec anterior. Mide:
+
+- líneas de código por componente y tamaño de cada binario;
+- advertencias suprimidas y excepciones vigentes de cada comprobador;
+- cobertura de líneas y ramas de las pruebas del host (gcov);
+- costo por hilo y por espacio, tomado de la cadena de líneas base;
+- puntuación de mutación de los módulos críticos.
+
+`scripts/mutar.py` es un mutador propio y pequeño. Aplica mutaciones simples
+(invertir una comparación, desplazar un límite en uno, eliminar una llamada de
+liberación, cambiar un código de retorno) a `servers/memory/`,
+`monitor/paginacion.c`, `lib/os2mem/` y la secuencia de cierre de hilos de
+S10, y ejecuta las pruebas del host sobre cada mutante. Un mutante que
+sobrevive indica una prueba que falta o una mutación equivalente.
+
+En SQ, N2 solo mide y registra la primera serie. Los umbrales de alerta se
+fijan al cerrar SM, con dos puntos de datos.
+
+### N3. Revisión independiente
+
+- La revisión la hace un modelo de otra familia (Codex), lanzado con
+  `codex exec` desde `scripts/revisar.sh`, en solo lectura y sin red más allá
+  de su API. Recibe solo el diff de la spec, la spec, `docs/arquitectura.md`,
+  `docs/decisiones.md` y el prompt fijo `docs/prompts/revision-codigo.md`;
+  no recibe `docs/sesiones/`, las notas de la implementación ni el corpus.
+  El revisor no escribe código (D-04): sus hallazgos describen defectos, y las
+  correcciones las hace el agente implementador.
+- El modelo y la versión de la CLI se fijan en `toolchain.lock`. El informe
+  registra el modelo, el hash del prompt y el commit revisado.
+- Salida en JSON con un esquema fijo, que `scripts/revisar.sh` valida y
+  convierte en `docs/revisiones/<spec>.md`. Campos por hallazgo:
+  identificador, archivo y línea, severidad (defecto, riesgo o mejora),
+  categoría (corrección, concurrencia, recursos, arquitectura, prueba
+  faltante o spec), una oración de descripción, una oración de evidencia, si
+  es verificado o inferido, y el requisito o la decisión afectados. Como
+  máximo 20 hallazgos, ordenados por severidad; sin resúmenes, sin repetir
+  código y sin elogios; una lista vacía si no hay hallazgos. Un informe que
+  no cumple el esquema se rechaza y se vuelve a pedir.
+- Dos pasadas: un modelo barato sobre todo el diff (comprobaciones
+  mecánicas: cada requisito con código y prueba, reglas de redacción, citas
+  de decisiones) y un modelo fuerte solo sobre los archivos críticos de la
+  spec (revisión de fondo). R7 compara ambos y fija el esquema por defecto.
+- Cada hallazgo se responde en el chat de diseño: se corrige, se acepta con
+  justificación o se descarta con su razón. La spec no se cierra con
+  hallazgos sin responder.
+- El usuario lee dos o tres archivos críticos por spec, elegidos de una lista
+  rotativa en `docs/revisiones/README.md`.
+
+### N4. Utilidad
+
+SQ solo reserva el lugar: `docs/revisiones/<hito>-utilidad.md`, con los
+programas OS/2 de terceros ejecutados en os2sel4 y en ArcaOS y el resultado
+de su comparación. El contenido lo define H5.
+
+## Reglas de arquitectura iniciales
+
+Cada regla cita su origen. Se aprueban, modifican o descartan una por una.
+
+| ID | Regla | Origen | Estado actual |
+| --- | --- | --- | --- |
+| A1 | La capa `kal42` (root task, `servers/memory`, `objects`, `proc`, `time`, `console` y las bibliotecas `kal42_*`) no incluye ni enlaza nada de la capa OS/2 (`lib/os2*`, `lib/lx`, `lib/guestmem`, `idl/os2/`, `api/`). | D-97, D-205 (3), D-214 | Se cumple según los `CMakeLists.txt` |
+| A2 | `lib/os2mem`, `lib/os2exec` y `lib/lx` solo se enlazan a `servers/os2` y a las personalidades de prueba declaradas; `lib/guestmem` y `lib/os2tick`, solo al monitor. | D-131, D-154 | Se cumple |
+| A3 | Las primitivas de IPC de seL4 (`seL4_Call`, `seL4_Send`, `seL4_Recv`, `seL4_ReplyRecv` y sus variantes, como `seL4_NBSend`, `seL4_NBRecv`, `seL4_Reply`, `seL4_Poll` y `seL4_Wait`) solo aparecen en una lista explícita de módulos autorizados: `lib/transport-sel4`, `lib/srvloop` y la root task. El resto se comunica por los stubs generados de la IDL. Las excepciones de prueba (`s4test`, `s5test` y `s10ptest`) figuran con su justificación; agregar un módulo autorizado o una excepción requiere decisión. | D-57, D-122 | Tres excepciones de prueba |
+| A4 | `seL4_Untyped_Retype` solo aparece en la root task y en `servers/memory`. | D-12, D-54, D-83 | Se cumple |
+| A5 | `seL4_VMEnter` y el acceso al VMCS solo aparecen en `monitor/` (VT-x confinado a la capa de ejecución). | D-100 | Excepciones: `s3mon`, `s5probe` |
+| A6 | `idl/core/` no referencia servicios ni tipos de `idl/os2/`. | D-127 | Por verificar |
+| A7 | Ningún servidor incluye cabeceras privadas de implementación de otro servidor. Las dependencias entre servidores usan los contratos de la IDL o bibliotecas compartidas autorizadas de `lib/`. | D-09, D-12 | Por verificar |
+| A8.1 | El monitor lee y modifica datos del invitado solo mediante `lib/guestmem` y las funciones generadas `gen_guest_*`, que aplican la validación del mapa de páginas. | D-86, D-94 | Por verificar; la forma de comprobarla se define en R4 |
+| A8.2 | La escritura directa por la ventana host sobre estructuras de control del invitado solo ocurre en `monitor/gdt.c` y `monitor/paginacion.c`. | D-82, D-205 | Por verificar; la forma de comprobarla se define en R4 |
+
+Alcance de A8: la comprobación estática detecta rutas de acceso prohibidas,
+pero no demuestra la validez temporal de las referencias ni el
+funcionamiento correcto de las épocas (D-207, D-213); eso lo cubren las
+pruebas de S10.
+
+## Requisitos
+
+1. **R0. Línea base e inventario.** `out/baseline-SQ` sobre el cierre de S10.
+   Se ejecutan las herramientas de N1 sin hacerlas bloqueantes y se entrega el
+   inventario de hallazgos por herramienta y componente. No se cambia código.
+   *Detención:* revisar el inventario y la clasificación propuesta.
+2. **R1. Advertencias.** `-Wall -Wextra -Werror` en el código propio. Cada
+   advertencia se corrige o se suprime con una excepción justificada.
+3. **R2. Análisis estático.** `gcc -fanalyzer` y `cppcheck` en `ci.sh`, con
+   archivos de excepciones. Cada hallazgo se clasifica como defecto real,
+   falso positivo o mejora. Los defectos reales se corrigen, con prioridad para
+   memoria y monitor. *Detención:* la clasificación, antes de corregir.
+4. **R3. Sanitizadores.** Las pruebas del host con ASan y UBSan en `ci.sh`.
+   Si un sanitizador encuentra un defecto cuya corrección cambia el
+   comportamiento observable, se detiene y se pregunta.
+5. **R4. Reglas de arquitectura.** `docs/reglas-arquitectura.toml` con las
+   reglas aprobadas y `scripts/check_arquitectura.py` en `ci.sh`. Prueba del
+   host con un control negativo por regla.
+6. **R5. Métricas y cobertura.** `scripts/metricas.py`, cobertura gcov de las
+   pruebas del host y el primer `out/calidad/metricas.json`.
+7. **R6. Mutación.** `scripts/mutar.py` sobre los módulos críticos. Se
+   informan la puntuación y la lista de mutantes sobrevivientes, cada uno
+   clasificado como prueba faltante o mutación equivalente. *Detención:* la
+   lista, antes de agregar pruebas.
+8. **R7. Revisión independiente.** `scripts/revisar.sh`, el esquema JSON,
+   `docs/prompts/revision-codigo.md` y `docs/revisiones/README.md` con la
+   lista rotativa de archivos críticos. Primera aplicación sobre el diff
+   completo de S10, con informe en `docs/revisiones/S10.md`. El diff se
+   revisa con el modelo barato y con el fuerte, y se comparan sus hallazgos
+   confirmados y sus falsos positivos. Control negativo: un defecto sembrado
+   en una copia del diff debe aparecer en el informe del modelo fuerte.
+   *Detención:* el informe y la comparación de modelos.
+9. **R8. Cierre.** Tiempo de `ci.sh` antes y después, comparación con la línea
+   base, `docs/arquitectura.md` y «Resultado».
+
+## Criterios de aceptación
+
+1. `ci.sh --run` termina con `ci: OK` y `compare-baseline.py` contra
+   `out/baseline-SQ` da 0 diferencias, salvo las que expliquen correcciones de
+   defectos aprobadas en R2, R3 o R6.
+2. Cada comprobador nuevo tiene un control negativo que falla como se espera.
+3. Las listas de excepciones existen, cada entrada tiene justificación, y un
+   hallazgo nuevo hace fallar `ci.sh`.
+4. Existen el primer `metricas.json`, la puntuación de mutación y el informe
+   de revisión de S10 con todos sus hallazgos respondidos.
+
+## Riesgos
+
+- **Volumen de falsos positivos.** Si `-fanalyzer` o `cppcheck` producen
+  demasiado ruido en R0, se reduce el conjunto de comprobaciones antes de
+  hacerlas bloqueantes, con decisión.
+- **Tiempo de `ci.sh`.** `-fanalyzer` y la doble ejecución de las pruebas del
+  host lo alargan. Si `ci.sh` sin `--run` supera el doble de su tiempo actual,
+  se pregunta si el análisis pasa a `--run`.
+- **Defectos reales que cambian el comportamiento.** Su corrección puede
+  mover la línea base; se detiene y se pregunta.
+- **`-Werror` y cambios del compilador.** Una actualización de gcc puede
+  agregar advertencias; queda cubierto porque el compilador está fijado en
+  `toolchain.lock`.
+
+## Decisiones de implementación aceptadas
+
+(Se completa durante la implementación.)
+
+## Resultado
+
+(Se completa al cerrar.)
