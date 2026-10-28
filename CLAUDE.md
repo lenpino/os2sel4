@@ -120,3 +120,31 @@
 - Idioma: los comentarios en el código (C, Python, CMake, shell y los TOML de
   la IDL y del mapa) van en inglés desde el 17 de octubre de 2026; `docs/`,
   las specs, los README y los mensajes de commit siguen en español neutro.
+
+## Redacción de informes y preguntas
+
+Aplica a cada punto de detención, pregunta, nota de requisito y celda de
+tabla dirigida al usuario.
+
+- Primera línea: qué necesitas del usuario, en una oración («Necesito que
+  decidas X» o «Informo Y; no hay nada que decidir»).
+- Si hay una decisión: las opciones, cada una en una o dos oraciones, con la
+  recomendación y su razón principal. Después, el detalle que la respalda.
+- Separa lo verificado (con la ruta del log o del commit), lo que infieres y
+  lo que no sabes. Una hipótesis no se presenta como hecho.
+- Redacción correcta y completa: oraciones con sujeto y verbo, que digan qué
+  se comparó con qué y cuál fue el resultado. Nada de frases telegráficas.
+  Ejemplo: no «Sin cambios en libres, usados ni espacios», sino «En todos
+  los archivos, los valores de libres, usados y espacios de las líneas
+  `os2: estadisticas` son idénticos a los de `baseline-S10`».
+- Oraciones cortas, una idea por oración, sin paréntesis anidados.
+- Ninguna abreviatura ni nombre interno sin definirlo la primera vez (por
+  ejemplo, «Σ» o «g1»). Si el término ya está en una spec o en
+  `docs/decisiones.md`, cita dónde.
+- Tablas solo para datos comparables (números, estados). Si una celda
+  necesita más de una oración, va en prosa.
+- Números con unidad y en un solo formato para la misma medida (µs o ms, no
+  ambos).
+- Al final, en una línea: qué harás después de la respuesta.
+- Si el informe supera una pantalla, empieza con un resumen de tres líneas
+  como máximo.
