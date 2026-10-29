@@ -1,0 +1,11 @@
+# Referencia normalizada de S0 (scripts/s0-collect.sh): QUERYMEM-FLAGRO
+# Origen: docs/investigacion/s0/2026-10-29c/QUERYMEM-FLAGRO.TXT
+# S0 QUERYMEM.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 QUERYMEM.objeto alloc=0
+S0 QUERYMEM.ro alloc=0
+S0 QUERYMEM.libre alloc=0
+S0 QUERYMEM.libre free=0
+S0 QUERYMEM.manejador apiret=0
+S0 QUERYMEM.FLAGRO apiret=87
+S0 QUERYMEM.FLAGRO cb=0x00001000
+S0 QUERYMEM.FLAGRO flag=0x00000000

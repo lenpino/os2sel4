@@ -1,25 +1,11 @@
 # Comparison rules of QUERYMEM (scripts/s0-compare.py; Spec S10, R6b; D-237).
 # The probe writes only addresses relative to the object or to its 64 KB
-# block. Reviewed with the ArcaOS output of 29 October 2026 (second run).
+# block. Reviewed with the ArcaOS outputs of 29 October 2026 (second and
+# third runs): every field is compared exactly, the sizes of the EXE objects
+# and the case nopag included (in os2sel4, test-s10.sh also compares the EXE
+# sizes with the vsize of the same binary, scripts/querymem_tamanos.py).
 # 0x20000000: ArcaOS has high memory there (PAG_FREE); os2sel4 has none and
 # answers 487, as for any address outside every object (D-237, (e)). cb is
 # not written on an error, so it keeps the 0x1000 of the request.
 desvio alto.base_apiret 487            # D-237
 desvio alto.base_flag 0x00000000       # D-237
-# Case added for the next run (a DosAllocMem of 0x2FFF bytes): not in the
-# reference of 29 October 2026 yet.
-excluir nopag.*
-# Provisional until the next run: since the case nopag was added, the code
-# and data objects of QUERYMEM.EXE are larger than in the binary that ArcaOS
-# ran on 29 October 2026, so their sizes (and the offset and length of the
-# reserved rest) are not compared with ArcaOS. The flags and the APIRETs are.
-# In os2sel4, test-s10.sh compares them with the vsize of the same binary
-# (scripts/querymem_tamanos.py).
-excluir exe_cod.t0_cb
-excluir exe_cod.t1_off
-excluir exe_cod.t1_cb
-excluir exe_cod.interno_cb
-excluir exe_dat.t0_cb
-excluir exe_dat.t1_off
-excluir exe_dat.t1_cb
-excluir exe_dat.interno_cb

@@ -10,7 +10,7 @@ sobre COM1 y COM2.
 | --- | --- | --- | --- |
 | 1 | `LIBERA.EXE` (`libera.asm`) | R1 (D-212) | Lee una página comprometida, la libera con `DosFreeMem` y vuelve a leerla: el proceso termina con `motivo=excepcion` en `LIBERA`, después de «LIBERA antes» en COM1 y sin «LIBERA despues» |
 | 2 | `TLML.EXE` (sonda `TLM` con `TLM_LOCAL`, de `out/s0/`) | R6 y R6b (D-193, D-206, D-237) | Termina con `motivo=exit codigo=0`, y sus líneas de COM1 coinciden con `test/fixtures/s0/TLM-LOCAL.txt`: la salida de ArcaOS de `TLM.EXE` sin los casos que necesitan hilos (`hilo2`, `qm2` y `otro_hilo`); desde R6b incluye `qm1`, `qm30`, `qma8` y `qm1000` |
-| 3 | `QUERYMEM.EXE` y `QMDLL.DLL` (sonda de S0, de `out/s0/`) | R6b (D-237) | Termina con `motivo=exit codigo=0`, y sus líneas de COM1 coinciden con `test/fixtures/s0/QUERYMEM.txt`, con la regla `desvio` de `0x2000_0000` y, hasta la próxima corrida en ArcaOS, sin los tamaños de los objetos del EXE (`test/s0/querymem/reglas.txt`) |
+| 3 | `QUERYMEM.EXE` y `QMDLL.DLL` (sonda de S0, de `out/s0/`) | R6b (D-237) | Termina con `motivo=exit codigo=0`, y sus líneas de COM1 coinciden con `test/fixtures/s0/QUERYMEM.txt`, con la regla `desvio` de `0x2000_0000` (`test/s0/querymem/reglas.txt`); además, los tamaños de los objetos del EXE se comparan con el vsize del mismo binario (`scripts/querymem_tamanos.py`) |
 
 ## D-212 en B: la prueba no distingue la invalidación
 

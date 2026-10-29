@@ -3,9 +3,9 @@
 
 Usage: querymem_tamanos.py <com1.log> <QUERYMEM.lxdump.txt>
 
-Against ArcaOS these fields are excluded (test/s0/querymem/reglas.txt) until
-ArcaOS runs the current binary; here they are compared with the vsize of the
-same binary, from its lxdump (scripts/s0-build.sh): for exe_cod (the first
+An additional check of these fields, which s0-compare.py also compares with
+ArcaOS: here they are compared with the vsize of the same binary, from its
+lxdump (scripts/s0-build.sh): for exe_cod (the first
 executable object) and exe_dat (the first writable object that is not
 executable), t0_cb and t1_off are the vsize, t1_cb the rest of its 64 KB
 block and interno_cb the bytes from the page of the symbol, at most 0x1000.

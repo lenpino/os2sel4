@@ -33,6 +33,7 @@ lectura (`PCBRO`, `FLAGRO`) o una dirección liberada (`PCBLIBRE`,
   (234), `DosAllocMem` (299), `DosFreeMem` (304) y `DosQueryMem` (306), y
   `QMDLL.1` y `QMDLL.2`; las variantes, además, `DosSetExceptionHandler`
   (354) y `DosUnsetExceptionHandler` (355). Filas en `docs/fuentes.md`.
-- **Reglas de comparación** (revisadas con la corrida del 29 de octubre de
-  2026): `desvio` en `alto` (`0x2000_0000`), donde os2sel4 no tiene memoria
-  alta y da 487 (D-237, (e)); `nopag` excluido hasta la corrida siguiente.
+- **Reglas de comparación** (revisadas con la segunda y la tercera corrida
+  del 29 de octubre de 2026): todos los campos se comparan exactamente,
+  salvo `desvio` en `alto` (`0x2000_0000`), donde os2sel4 no tiene memoria
+  alta y da 487 (D-237, (e)).

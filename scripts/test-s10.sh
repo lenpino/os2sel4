@@ -12,7 +12,7 @@
 # if the COM1 lines of TLML.EXE (case 2, R6) and of QUERYMEM.EXE (case 3,
 # R6b) match the references test/fixtures/s0/TLM-LOCAL.txt and QUERYMEM.txt
 # (scripts/s0-compare.py, with the desvio rule of 0x20000000), and the sizes
-# of the EXE objects of QUERYMEM, excluded against ArcaOS until its next run,
+# of the EXE objects of QUERYMEM, compared with ArcaOS too,
 # match the vsize of the same binary (scripts/querymem_tamanos.py).
 
 set -euo pipefail
