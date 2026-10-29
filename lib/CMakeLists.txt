@@ -75,9 +75,16 @@ target_include_directories(kal42_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
 add_library(os2sel4_os2tick STATIC os2tick/os2tick.c)
 target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include)
 
-# Validated access to guest memory: monitor (Spec S4, R2; D-86).
+# Epochs v1 (Spec S10, R5; D-213): monitor (through lib/guestmem) and memory.
+# Neutral C11 atomics.
+add_library(kal42_epoch STATIC epoch/epoch.c)
+target_include_directories(kal42_epoch PUBLIC epoch)
+
+# Validated access to guest memory: monitor (Spec S4, R2; D-86). Since Spec
+# S10 (R5b), every access in an epoch span (lib/epoch).
 add_library(os2sel4_guestmem STATIC guestmem/guestmem.c)
 target_include_directories(os2sel4_guestmem PUBLIC guestmem boot ${OS2SEL4_GEN}/include)
+target_link_libraries(os2sel4_guestmem PUBLIC kal42_epoch)
 
 # OS/2 memory policy of the facade (Spec S8, R4; D-131): test personalities
 # and, in S6b, the OS/2 server.
@@ -175,7 +182,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock os2sel4_os2tick
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

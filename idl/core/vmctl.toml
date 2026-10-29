@@ -116,7 +116,9 @@ out = [
 # internal frames (internal regions, page map and sentinel, charged to the
 # critical reserve) and active tables of the space, and the cause of its last
 # NO_MEMORY (last_failure: 0 none, 1 quota, 2 rest, 3 slots, 4 critical
-# reserve, 5 slots of the critical reserve, 6 capacity of the pool).
+# reserve, 5 slots of the critical reserve, 6 capacity of the pool). Since
+# R5b, the frames RETIRED by the epochs (D-213), still charged to the space,
+# and those reclaimed since the space was created.
 [[op]]
 name = "space_stats"
 id = 9
@@ -131,6 +133,8 @@ out = [
   { name = "internal_frames", type = "u32" },
   { name = "tables",          type = "u32" },
   { name = "last_failure",    type = "u32" },
+  { name = "retired_frames",  type = "u32" },   # RETIRED, waiting for (E) (Spec S10, R5b; D-213)
+  { name = "reclaimed_frames", type = "u32" },  # reclaimed since the space was created
 ]
 
 # Diagnostics of the pool of D-54 (Spec S10, R4): index of the Untyped in use

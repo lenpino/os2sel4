@@ -13,12 +13,22 @@
  * at MAPA_MEMORIA + pid × 256 KB of its own VSpace (permanent tables, created
  * at startup so that the consumption does not depend on the PID) and
  * read-only at KAL42_PAGE_MAP of the task.
+ *
+ * Epochs (Spec S10, R5b; D-213 and its modification): every guest space has
+ * two pages, G (read-only in the task, KAL42_EPOCH_GLOBAL) and the slots
+ * (read-write, KAL42_EPOCH_SLOTS), both read-write at EPOCA_MEMORIA + pid ×
+ * 8 KB of the memory VSpace. Neither has a guest address, so neither is in
+ * the host window nor reachable by the load window. A guest frame that is
+ * unmapped goes through D-213: invalid in the map (atomic seq_cst), out of
+ * the EPT, sentinel (mapeo_invalidar), t = epoch_retire(G); it stays in the
+ * host window as RETIRED(t), charged to its space, until (E) holds.
  */
 
 #include <sel4/sel4.h>
 #include <stddef.h>
 
 #include "arch.h"
+#include "epoch.h"
 #include "gen_cspace.h"
 #include "mapeo.h"
 #include "objetos.h"
@@ -44,6 +54,38 @@ static uint32_t n_regiones_libres, regiones_usadas;
 #define MAPA_MEMORIA 0x0000004000000000ull
 static uint32_t mapa_table_2;
 static uint32_t mapa_table_1[(GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE + TABLE1_BYTES - 1) / TABLE1_BYTES];
+
+/*
+ * Epoch pages in the memory VSpace (Spec S10, R5b): 8 KB per PID right after
+ * the page maps, with the same maximum PID (GEN_MAX_TASKS), in one permanent
+ * level 1 table of its own.
+ */
+#define EPOCA_MEMORIA (MAPA_MEMORIA + (uint64_t)GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE)
+#define EPOCA_BLOQUE 0x2000u
+static uint32_t epoca_table_1;
+
+_Static_assert(EPOCA_MEMORIA % TABLE1_BYTES == 0, "las épocas empiezan una región de 2 MB");
+_Static_assert((uint64_t)GEN_MAX_TASKS * EPOCA_BLOQUE <= TABLE1_BYTES, "las épocas caben en una tabla de nivel 1");
+_Static_assert(EPOCA_MEMORIA + (uint64_t)GEN_MAX_TASKS * EPOCA_BLOQUE <= MAPA_MEMORIA + TABLE2_BYTES,
+               "las épocas caben bajo la tabla de nivel 2 del mapa");
+_Static_assert(KAL42_EPOCH_SLOTS / TABLE1_BYTES == KAL42_PAGE_MAP / TABLE1_BYTES,
+               "en la tarea, las épocas usan la tabla de nivel 1 del mapa de páginas");
+_Static_assert(sizeof(struct epoch_slots) == PAGINA, "una página de ranuras");
+
+/* Epochs: next frame in the pending or retired list of its space, and its t. */
+static uint32_t siguiente_ret[OBJ_MAX];
+static uint64_t t_de[OBJ_MAX];
+
+#ifdef OS2_PRUEBA_EPOCA
+/*
+ * Probe of the epoch integration test (Spec S10, R5b; only the s10p image):
+ * the PID + 1 of the space that reclaimed frame k through (E), and per PID the
+ * frames it reclaimed that were committed afterwards to another space.
+ * mapeo_destruir logs them on COM2 («memoria: prueba de épocas ...»).
+ */
+static uint32_t recuperado_de[OBJ_MAX];
+static uint32_t entregados[GEN_MAX_TASKS];
+#endif
 
 _Static_assert(MAPEO_MAPA_FRAMES * PAGINA == KAL42_PAGE_MAP_SIZE, "mapa de 2 bits por página de 4 GB");
 
@@ -121,20 +163,32 @@ static enum os_status tabla(uint32_t *k, enum obj_tipo t, uint32_t espacio, seL4
 
 /* --- Process ------------------------------------------------------------------------ */
 
-static volatile uint8_t *mapa_de(uint32_t pid)
+/* Every word of the map is accessed with C11 atomics, seq_cst (D-213). */
+static _Atomic uint8_t *mapa_de(uint32_t pid)
 {
-    return (volatile uint8_t *)(MAPA_MEMORIA + (uint64_t)pid * KAL42_PAGE_MAP_SIZE);
+    return (_Atomic uint8_t *)(MAPA_MEMORIA + (uint64_t)pid * KAL42_PAGE_MAP_SIZE);
 }
 
-/* Sets the 2 bits of the page of gpa in the PID map (guest only). */
+/* Sets the 2 bits of the page of gpa in the PID map (guest only; memory is its only writer). */
 static void mapa_poner(const struct mapeo_proc *m, uint64_t gpa, uint32_t bits)
 {
-    volatile uint8_t *b = &mapa_de(m->pid)[gpa / PAGINA / 4];
+    _Atomic uint8_t *b;
     uint32_t sh = (uint32_t)(gpa / PAGINA % 4) * 2;
 
     if (m->kind != MAPEO_INVITADO)
         return;
-    *b = (uint8_t)((*b & ~(3u << sh)) | (bits << sh));
+    b = &mapa_de(m->pid)[gpa / PAGINA / 4];
+    atomic_store(b, (uint8_t)((atomic_load(b) & ~(3u << sh)) | (bits << sh)));
+}
+
+static struct epoch_global *epoca_global(uint32_t pid)
+{
+    return (struct epoch_global *)(EPOCA_MEMORIA + (uint64_t)pid * EPOCA_BLOQUE);
+}
+
+static struct epoch_slots *epoca_ranuras(uint32_t pid)
+{
+    return (struct epoch_slots *)(EPOCA_MEMORIA + (uint64_t)pid * EPOCA_BLOQUE + PAGINA);
 }
 
 enum os_status mapeo_init(void)
@@ -149,12 +203,12 @@ enum os_status mapeo_init(void)
                         "PT del mapa en memoria")) != OS_OK)
             return st;
     }
-    return OS_OK;
+    return tabla(&epoca_table_1, OBJ_HOST_TABLE_1, 0, GEN_SLOT_VSPACE, EPOCA_MEMORIA, "PT de las épocas en memoria");
 }
 
 uint32_t mapeo_tablas_permanentes(void)
 {
-    return 1 + sizeof mapa_table_1 / sizeof mapa_table_1[0];
+    return 1 + sizeof mapa_table_1 / sizeof mapa_table_1[0] + 1;   /* PD and PT of the maps, PT of the epochs */
 }
 
 /* Creates the 64 frames of the map and maps them in memory and in the task. */
@@ -188,6 +242,38 @@ static enum os_status crear_mapa(struct mapeo_proc *m, uint32_t pid)
     return OS_OK;
 }
 
+/*
+ * The two epoch pages (Spec S10, R5b): internal frames of the space, in the
+ * memory VSpace read-write and in the task, G read-only and the slots
+ * read-write, never in the host window (they have no guest address).
+ */
+static enum os_status crear_epocas(struct mapeo_proc *m, uint32_t pid)
+{
+    uint64_t mem = EPOCA_MEMORIA + (uint64_t)pid * EPOCA_BLOQUE;
+    enum os_status st;
+    uint32_t i, k;
+    seL4_Error err;
+
+    for (i = 0; i < MAPEO_EPOCA_FRAMES; i++) {
+        if ((st = pres_nuevo(OBJ_FRAME, pid, PRES_INTERNO, "épocas", &k)) != OS_OK)
+            return st;
+        if (i == 0)
+            m->epoca_g = k;   /* mapeo_destruir returns it even if the mapping failed */
+        else
+            m->epoca_s = k;
+        err = sel4arch_page_map(obj_cap(k), GEN_SLOT_VSPACE, mem + i * PAGINA, seL4_ReadWrite);
+        if (err == seL4_NoError)
+            err = sel4arch_page_map(obj_cap_host(k), GEN_SLOT_PROC_VSPACE(pid), KAL42_EPOCH_GLOBAL + i * PAGINA,
+                                    i == 0 ? seL4_CanRead : seL4_ReadWrite);
+        if (err != seL4_NoError) {
+            memoria_error("páginas de épocas", err);
+            return estado_de(err);
+        }
+    }
+    epoch_init(epoca_global(pid), epoca_ranuras(pid));
+    return OS_OK;
+}
+
 enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
 {
     enum os_status st;
@@ -196,6 +282,11 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
 
     m->pid = pid;
     m->kind = kind;
+    m->pendientes = m->retirados = m->retirados_fin = 0;
+    m->n_retirados = m->recuperados = 0;
+#ifdef OS2_PRUEBA_EPOCA
+    entregados[pid] = 0;
+#endif
     if (kind == MAPEO_NATIVO)
         return OS_OK;   /* the VSpace tables are created on first use */
     if (!arch_guest_supported())
@@ -210,7 +301,9 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
         return estado_de(err);
     }
     m->guest_table_3 = k;
-    return crear_mapa(m, pid);
+    if ((st = crear_mapa(m, pid)) != OS_OK)
+        return st;
+    return crear_epocas(m, pid);
 }
 
 /* Maps frame k at vaddr: guest space and host window (guest) or VSpace of the task (native). */
@@ -282,9 +375,25 @@ enum os_status mapeo_pagina(struct mapeo_proc *m, uint64_t vaddr, int escritura,
     }
     reg->frame[(vaddr / PAGINA) % 512] = k;
     reg->n++;
+#ifdef OS2_PRUEBA_EPOCA
+    if (recuperado_de[k] != 0 && recuperado_de[k] != pid + 1 && !interna)
+        entregados[recuperado_de[k] - 1]++;
+    recuperado_de[k] = 0;
+#endif
     if (!interna)
         mapa_poner(m, vaddr, KAL42_PAGE_COMMITTED | (escritura ? KAL42_PAGE_WRITABLE : 0));
     return OS_OK;
+}
+
+/*
+ * Returns a retired frame k, already out of the EPT (D-213): out of the host
+ * window, its copies in the load window revoked, back to its list.
+ */
+static void soltar_retirado(uint32_t k)
+{
+    sel4arch_page_unmap(obj_cap_host(k));
+    seL4_CNode_Revoke(GEN_SLOT_CNODE, obj_cap_host(k), seL4_WordBits);
+    pres_soltar(k);
 }
 
 uint32_t mapeo_frame(const struct mapeo_proc *m, uint64_t vaddr)
@@ -306,16 +415,22 @@ static void soltar_frame(uint32_t k)
 void mapeo_quitar(struct mapeo_proc *m, uint64_t vaddr)
 {
     struct region *reg = region_de(m, vaddr);
-    uint32_t *f;
+    uint32_t *f, k;
 
-    if (reg == NULL || *(f = &reg->frame[(vaddr / PAGINA) % 512]) == 0)
+    if (reg == NULL || (k = *(f = &reg->frame[(vaddr / PAGINA) % 512])) == 0)
         return;
-    soltar_frame(*f);
     *f = 0;
     reg->n--;
+    if (m->kind != MAPEO_INVITADO) {
+        soltar_frame(k);   /* native: no host window nor monitor */
+        return;
+    }
+    /* D-213: invalid in the map, out of the EPT; the sentinel and t come with mapeo_invalidar. */
     mapa_poner(m, vaddr, 0);
-    if (m->kind == MAPEO_INVITADO)
-        m->invalidar = 1;
+    sel4arch_page_unmap(obj_cap(k));
+    siguiente_ret[k] = m->pendientes;
+    m->pendientes = k;
+    m->invalidar = 1;
 }
 
 enum os_status mapeo_centinela(struct mapeo_proc *m)
@@ -357,6 +472,8 @@ enum os_status mapeo_centinela(struct mapeo_proc *m)
 void mapeo_invalidar(struct mapeo_proc *m)
 {
     seL4_Error err;
+    uint64_t t;
+    uint32_t k;
 
     if (!m->invalidar || m->centinela == 0)
         return;
@@ -365,17 +482,94 @@ void mapeo_invalidar(struct mapeo_proc *m)
     err = arch_guest_page_map(obj_cap(m->centinela), GEN_SLOT_GUEST_SPACE(m->pid), MAPEO_CENTINELA, 0);
     if (err != seL4_NoError)
         memoria_error("centinela", err);
+    if (m->pendientes == 0)
+        return;
+    /* One t for the whole batch, after the invept: RETIRED(t), appended in order of t. */
+    t = epoch_retire(epoca_global(m->pid));
+    while ((k = m->pendientes) != 0) {
+        m->pendientes = siguiente_ret[k];
+        t_de[k] = t;
+        siguiente_ret[k] = 0;
+        if (m->retirados_fin != 0)
+            siguiente_ret[m->retirados_fin] = k;
+        else
+            m->retirados = k;
+        m->retirados_fin = k;
+        m->n_retirados++;
+    }
+}
+
+/* Takes the first RETIRED frame of m out of its list. */
+static uint32_t sacar_retirado(struct mapeo_proc *m)
+{
+    uint32_t k = m->retirados;
+
+    m->retirados = siguiente_ret[k];
+    if (m->retirados == 0)
+        m->retirados_fin = 0;
+    m->n_retirados--;
+    return k;
+}
+
+uint32_t mapeo_recuperar(struct mapeo_proc *m)
+{
+    uint32_t n = 0;
+
+    /* In order of t: once (E) fails for one t it fails for every later one. */
+    while (m->retirados != 0 && epoch_reclaimable(epoca_ranuras(m->pid), t_de[m->retirados])) {
+        uint64_t t = t_de[m->retirados];
+
+        while (m->retirados != 0 && t_de[m->retirados] == t) {
+            uint32_t k = sacar_retirado(m);
+
+            soltar_retirado(k);
+#ifdef OS2_PRUEBA_EPOCA
+            recuperado_de[k] = m->pid + 1;
+#endif
+            n++;
+        }
+    }
+    m->recuperados += n;
+    return n;
 }
 
 void mapeo_destruir(struct mapeo_proc *m)
 {
     uint32_t r, i, g;
 
+#ifdef OS2_PRUEBA_EPOCA
+    /* Only the spaces that reclaimed frames while alive, that is, through (E). */
+    if (m->recuperados != 0) {
+        kal42_puts("memoria: prueba de épocas pid=");
+        kal42_put_dec(m->pid);
+        kal42_puts(" recuperados=");
+        kal42_put_dec(m->recuperados);
+        kal42_puts(" entregados=");
+        kal42_put_dec(entregados[m->pid]);
+        kal42_puts("\n");
+    }
+#endif
     /* The space is not used again: its sentinel needs no invept (D-212). */
     if (m->centinela != 0)
         soltar_frame(m->centinela);
     m->centinela = 0;
     m->invalidar = 0;
+    /* After quiesce no monitor of the space runs: every retired frame is reclaimed (D-213). */
+    while (m->pendientes != 0) {
+        uint32_t k = m->pendientes;
+
+        m->pendientes = siguiente_ret[k];
+        soltar_retirado(k);
+    }
+    while (m->retirados != 0) {
+        soltar_retirado(sacar_retirado(m));
+        m->recuperados++;
+    }
+    if (m->epoca_g != 0)
+        soltar_frame(m->epoca_g);
+    if (m->epoca_s != 0)
+        soltar_frame(m->epoca_s);
+    m->epoca_g = m->epoca_s = 0;
     for (r = 0; r < MAPEO_REGIONES; r++) {
         struct region *reg;
 

@@ -43,6 +43,13 @@ _Static_assert(sizeof(struct kal42_boot) <= 0x1000, "la página de arranque mide
 #define KAL42_GUEST_WINDOW 0x0000001000000000ull   /* 4 GB, OS/2 tasks only (D-18) */
 #define KAL42_LOAD_WINDOW 0x0000002000000000ull    /* 2^GEN_LOAD_WINDOW_BITS, personality only (D-82) */
 #define KAL42_PAGE_MAP 0x0000001100000000ull       /* 256 KB read-only, OS/2 tasks only (D-86) */
+/*
+ * Epoch pages of a guest space (Spec S10, R5b; D-213 and its modification):
+ * G read-only and the slots read-write, right after the page map, OS/2 tasks
+ * only (lib/epoch).
+ */
+#define KAL42_EPOCH_GLOBAL 0x0000001100040000ull
+#define KAL42_EPOCH_SLOTS 0x0000001100041000ull
 
 /*
  * Guest page map (D-86): 2 bits per 4 KB page, page p in byte p / 4, bits
@@ -52,6 +59,9 @@ _Static_assert(sizeof(struct kal42_boot) <= 0x1000, "la página de arranque mide
 #define KAL42_PAGE_COMMITTED 1u   /* bit 0: committed */
 #define KAL42_PAGE_WRITABLE 2u    /* bit 1: writable by the guest */
 #define KAL42_PAGE_BITS(map, page) (((map)[(page) >> 2] >> (((page) & 3u) * 2u)) & 3u)
+
+_Static_assert(KAL42_EPOCH_GLOBAL == KAL42_PAGE_MAP + KAL42_PAGE_MAP_SIZE, "épocas detrás del mapa de páginas");
+_Static_assert(KAL42_EPOCH_SLOTS == KAL42_EPOCH_GLOBAL + 0x1000, "ranuras detrás de G");
 
 #define KAL42_STACK(tid) (KAL42_STACK_BASE + (uint64_t)(tid) * KAL42_STACK_STRIDE)
 #define KAL42_STACK_TOP(tid) (KAL42_STACK(tid) + KAL42_STACK_SIZE)

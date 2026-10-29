@@ -9,7 +9,7 @@ GEN ?= $(RAIZ)/out/gen
 OUT ?= $(RAIZ)/out/test-guestmem
 CC ?= gcc
 GM := $(RAIZ)/lib/guestmem
-INC := -I$(GM) -I$(RAIZ)/lib/boot -I$(GEN)/include
+INC := -I$(GM) -I$(RAIZ)/lib/boot -I$(RAIZ)/lib/epoch -I$(GEN)/include
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) $(INC) -I$(RAIZ)/test/host
@@ -24,18 +24,20 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 .PHONY: all run autonomia
 all: $(OUT)/test_guestmem
 
-$(OUT)/test_guestmem: test_guestmem.c $(GM)/guestmem.c $(GM)/guestmem.h $(RAIZ)/lib/boot/kal42_boot.h
+$(OUT)/test_guestmem: test_guestmem.c $(GM)/guestmem.c $(GM)/guestmem.h $(RAIZ)/lib/boot/kal42_boot.h \
+		$(RAIZ)/lib/epoch/epoch.c $(RAIZ)/lib/epoch/epoch.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -pthread -o $@ test_guestmem.c $(GM)/guestmem.c
+	$(CC) $(CFLAGS) -pthread -o $@ test_guestmem.c $(GM)/guestmem.c $(RAIZ)/lib/epoch/epoch.c
 
 autonomia:
 	@mkdir -p $(OUT)
 	@$(CC) $(AUTONOMO) -O2 -c $(GM)/guestmem.c -o $(OUT)/guestmem-autonomo.o
 	@if readelf -rW $(OUT)/guestmem-autonomo.o | grep -q '_GLOBAL_OFFSET_TABLE_'; then \
 		echo "autonomía (guestmem.c): una reubicación usa _GLOBAL_OFFSET_TABLE_"; exit 1; fi
-	@u=$$(nm -u $(OUT)/guestmem-autonomo.o | grep -v ' _GLOBAL_OFFSET_TABLE_$$'); \
+	@u=$$(nm -u $(OUT)/guestmem-autonomo.o | grep -v ' _GLOBAL_OFFSET_TABLE_$$' | \
+		grep -vE ' epoch_(enter|exit)$$'); \
 	if [ -n "$$u" ]; then echo "autonomía (guestmem.c): símbolos externos: $$u"; exit 1; fi; \
-	echo "autonomía (guestmem.c): nm -u vacío"
+	echo "autonomía (guestmem.c): nm -u solo epoch_enter y epoch_exit (lib/epoch)"
 
 run: all autonomia
 	$(OUT)/test_guestmem

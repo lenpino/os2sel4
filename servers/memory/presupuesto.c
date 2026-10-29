@@ -64,7 +64,7 @@ static uint64_t bloques(uint64_t bloque, int solo_host)
 
 uint64_t pres_minimo(void)
 {
-    uint64_t paginas = MAPEO_MAPA_FRAMES, tablas, i;
+    uint64_t paginas = MAPEO_MAPA_FRAMES + MAPEO_EPOCA_FRAMES, tablas, i;
 
     for (i = 0; i < N_RANGOS; i++)
         paginas += (rangos[i].tam + PAGINA - 1) / PAGINA;

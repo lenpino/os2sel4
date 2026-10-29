@@ -39,7 +39,12 @@ B).
    `pgdir` = 0, desde S10, R3) registra «monitor: bloque por hilo inválido
    pgdir=… tlm=…» e informa un error interno (`kind` 5): el hilo no entra
    al invitado. Después fija la traducción de `lib/guestmem` del hilo
-   (`guestmem_hilo(tlm, pgdir + 0x2000)`).
+   (`guestmem_hilo(tlm, pgdir + 0x2000)`) y, desde S10 (R5b), su ranura de
+   épocas con su tid (`guestmem_ranura`). Un tid ≥ 512 no tiene ranura: el
+   monitor informa un error interno (`kind` 5). Con `OS2_PRUEBA_EPOCA`
+   (imagen `s10p`), un hilo cuyo EIP es un valor de sonda intenta escribir
+   `G` o su dirección en la ventana host, y registra antes la dirección y la
+   `ip` de la instrucción de almacenamiento («monitor: prueba de épocas …»).
 5. Escribe el VMCS con la cap de su vCPU en `GEN_SLOT_VCPU(tid)` (D-95) y
    pone EAX a EDI y EBP en 0 con `WriteRegisters` (D-87). `CR3` = `pgdir`, `CR0.PG` = 1 y `CR4.PSE` = 1; relee `CR3` (D-204),
    y, si `CR3` releído no es `pgdir`, informa un error interno. Solo con

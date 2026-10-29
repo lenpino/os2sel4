@@ -1,61 +1,61 @@
 /*
- * Epochs v1 (Spec S10, R5; D-213). See epoch.h. Every access to the page is
+ * Epochs v1 (Spec S10, R5; D-213). See epoch.h. Every access to the pages is
  * a C11 atomic with memory_order_seq_cst (the default of the plain atomic
  * functions).
  */
 
 #include "epoch.h"
 
-void epoch_init(struct epoch_page *p)
+void epoch_init(struct epoch_global *g, struct epoch_slots *s)
 {
     uint32_t k;
 
     for (k = 0; k < EPOCH_SLOTS; k++)
-        atomic_store(&p->s[k], 0);
-    atomic_store(&p->g, EPOCH_INITIAL);
+        atomic_store(&s->s[k], 0);
+    atomic_store(&g->g, EPOCH_INITIAL);
 }
 
-uint64_t epoch_enter(struct epoch_page *p, uint32_t k)
+uint64_t epoch_enter(const struct epoch_global *g, struct epoch_slots *s, uint32_t k)
 {
     uint64_t e;
 
     if (k >= EPOCH_SLOTS)
         return 0;
-    e = atomic_load(&p->g);
-    atomic_store(&p->s[k], e);
+    e = atomic_load(&g->g);
+    atomic_store(&s->s[k], e);
     return e;
 }
 
-bool epoch_exit(struct epoch_page *p, uint32_t k)
+bool epoch_exit(struct epoch_slots *s, uint32_t k)
 {
     if (k >= EPOCH_SLOTS)
         return false;
-    atomic_store(&p->s[k], 0);
+    atomic_store(&s->s[k], 0);
     return true;
 }
 
-bool epoch_clear(struct epoch_page *p, uint32_t k)
+bool epoch_clear(struct epoch_slots *s, uint32_t k)
 {
     if (k >= EPOCH_SLOTS)
         return false;
-    atomic_store(&p->s[k], 0);
+    atomic_store(&s->s[k], 0);
     return true;
 }
 
-uint64_t epoch_retire(struct epoch_page *p)
+uint64_t epoch_retire(struct epoch_global *g)
 {
-    return atomic_fetch_add(&p->g, 1) + 1;
+    return atomic_fetch_add(&g->g, 1) + 1;
 }
 
-bool epoch_reclaimable(struct epoch_page *p, uint64_t t)
+bool epoch_reclaimable(const struct epoch_slots *s, uint64_t t)
 {
     uint32_t k;
 
     /* The whole page, not the live threads (epoch.h). */
     for (k = 0; k < EPOCH_SLOTS; k++) {
-        uint64_t s = atomic_load(&p->s[k]);
+        uint64_t v = atomic_load(&s->s[k]);
 
-        if (s != 0 && s < t)
+        if (v != 0 && v < t)
             return false;
     }
     return true;

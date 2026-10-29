@@ -31,9 +31,16 @@ static void marcar(uint32_t pag, uint32_t bits)
     mapa[pag / 4] = (uint8_t)((mapa[pag / 4] & ~(3u << (pag % 4 * 2))) | bits << (pag % 4 * 2));
 }
 
+/* Epoch pages of the test (Spec S10, R5b): the calling thread uses slot 0. */
+static struct epoch_global epoca_g;
+static struct epoch_slots epoca_s;
+
 /* Pages 0x10 (RW), 0x11 (RO), 0x12 not committed, 0x13 (RW) and the last one of the space (RO). */
 static void preparar(void)
 {
+    epoch_init(&epoca_g, &epoca_s);
+    guestmem_epocas(&epoca_g, &epoca_s);
+    guestmem_ranura(0);
     memset(mapa, 0, sizeof mapa);
     memset(ventana, 0xAA, VENTANA);
     marcar(0x10, RW);
@@ -148,6 +155,7 @@ static void *hilo_con_frame(void *arg)
     uint8_t b = 0x5A, leido = 0;
     int *r = arg;
 
+    guestmem_ranura(1);
     guestmem_hilo(TLM, FRAME_2);
     r[0] = gen_guest_write(TLM + 0x40, &b, 1);
     r[1] = gen_guest_read(TLM + 0x10, &leido, 1);
@@ -225,6 +233,41 @@ static void memoria_local(void)
 }
 
 /* Invalid ranges outside the buffer: if the window were touched, ASan detects it. */
+/*
+ * Epoch spans (Spec S10, R5b; D-213): every access opens and closes the span
+ * of the calling thread, so the slot is QUIESCENT after it and G does not
+ * change; a thread without slot gets no access; k >= EPOCH_SLOTS is refused.
+ */
+static void *sin_ranura(void *arg)
+{
+    uint8_t b = 0;
+
+    *(int *)arg = gen_guest_read(0x10000, &b, 1) | gen_guest_check(0x10000, 0, 0) << 1;
+    return NULL;
+}
+
+static void tramos(void)
+{
+    uint8_t buf[8] = { 0 };
+    pthread_t t;
+    int r = 0;
+
+    preparar();
+    CHECK_EQ(gen_guest_read(0x10000, buf, 8), 0);
+    CHECK_EQ(gen_guest_write(0x10000, buf, 8), 0);
+    CHECK_EQ(gen_guest_check(0x10000, 8, 1), 0);
+    CHECK_EQ(gen_guest_write(0x12000, buf, 8), 1);   /* invalid: the span is closed too */
+    CHECK_EQ(atomic_load(&epoca_s.s[0]), 0);
+    CHECK_EQ(atomic_load(&epoca_g.g), EPOCH_INITIAL);
+    CHECK_EQ(guestmem_ranura(EPOCH_SLOTS - 1), 0);
+    CHECK_EQ(guestmem_ranura(EPOCH_SLOTS), 1);
+    CHECK_EQ(gen_guest_read(0x10000, buf, 8), 0);   /* still slot 511 */
+    CHECK_EQ(atomic_load(&epoca_s.s[EPOCH_SLOTS - 1]), 0);
+    CHECK_EQ(pthread_create(&t, NULL, sin_ranura, &r), 0);
+    pthread_join(t, NULL);
+    CHECK_EQ(r, 3);
+}
+
 static void sin_tocar_fuera_de_rango(void)
 {
     uint8_t buf[16] = { 0 };
@@ -248,6 +291,7 @@ int main(void)
     PRUEBA(lectura_y_escritura);
     PRUEBA(sin_tocar_fuera_de_rango);
     PRUEBA(memoria_local);
+    PRUEBA(tramos);
     free(ventana);
     return PRUEBA_FIN();
 }

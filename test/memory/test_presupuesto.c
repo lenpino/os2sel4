@@ -18,6 +18,8 @@
  *   sentinel, with the COM2 warning.
  * - retenidas: the tables retained after a space destruction keep counting
  *   against the critical reserve, and a new space reuses them without charge.
+ * - epocas (R5b, D-213): retirement with t after the increment, the frame
+ *   RETIRED while a slot holds an older epoch, reclamation afterwards.
  */
 
 #include <stdio.h>
@@ -30,6 +32,7 @@
 #include "gen_proclife_demux.h"
 #include "gen_vm_demux.h"
 #include "gen_vmctl_demux.h"
+#include "epoch.h"
 #include "internas.h"
 #include "kal42_boot.h"
 #include "mapeo.h"
@@ -99,9 +102,9 @@ static enum os_status pagina(uint32_t pid, uint32_t dir)
 
 static uint32_t causa(uint32_t pid)
 {
-    uint32_t u = 0, i = 0, t = 0, c = 0;
+    uint32_t u = 0, i = 0, t = 0, c = 0, r = 0, q = 0;
 
-    exigir("space_stats", kal42_ipc_vmctl_space_stats(&PERSONALIDAD, invitado(pid), &u, &i, &t, &c), OS_OK);
+    exigir("space_stats", kal42_ipc_vmctl_space_stats(&PERSONALIDAD, invitado(pid), &u, &i, &t, &c, &r, &q), OS_OK);
     return c;
 }
 
@@ -174,7 +177,7 @@ static void cuentas(void)
         falla("cuentas: frames de usuario %u y %u, se esperaban 3 y 5", pres_cuenta(1)->usuario,
               pres_cuenta(3)->usuario);
     /* Page map, sentinel and the internal pages of two threads. */
-    if (pres_cuenta(1)->interno != MAPEO_MAPA_FRAMES + 1 + 2 * 5)
+    if (pres_cuenta(1)->interno != MAPEO_MAPA_FRAMES + MAPEO_EPOCA_FRAMES + 1 + 2 * 5)
         falla("cuentas: frames internos del espacio 1 %u", pres_cuenta(1)->interno);
     exigir("proclife.exit 2", kal42_ipc_proclife_exit(&PROC, invitado(2)), OS_OK);
     comparar_totales("tras destruir el 2", pids, 3);
@@ -329,7 +332,7 @@ static void centinela(void)
     exigir("página 2", pagina(1, USUARIO + PAGINA), OS_OK);
     exigir("tercera página", pagina(1, USUARIO + 2 * PAGINA), OS_NO_MEMORY);
     exigir("space_create 2 con la cuota del 1 agotada", crear(2), OS_OK);
-    if (pres_cuenta(2)->interno != MAPEO_MAPA_FRAMES + 1)
+    if (pres_cuenta(2)->interno != MAPEO_MAPA_FRAMES + MAPEO_EPOCA_FRAMES + 1)
         falla("centinela: frames internos del espacio 2 %u (mapa y centinela)", pres_cuenta(2)->interno);
     exigir("proclife.exit 2", kal42_ipc_proclife_exit(&PROC, invitado(2)), OS_OK);
     /* Critical reserve exhausted with internal pages of space 1. */
@@ -383,8 +386,8 @@ static void retenidas(void)
     tras_crear = pres_critica_usada();
     exigir("proclife.exit 1", kal42_ipc_proclife_exit(&PROC, invitado(1)), OS_OK);
     tras_destruir = pres_critica_usada();
-    /* Only the tables stay: the 64 frames of the map and the sentinel go back. */
-    if (tras_crear - tras_destruir != MAPEO_MAPA_FRAMES + 1 || tras_destruir <= antes)
+    /* Only the tables stay: the 64 frames of the map, the epoch pages and the sentinel go back. */
+    if (tras_crear - tras_destruir != MAPEO_MAPA_FRAMES + MAPEO_EPOCA_FRAMES + 1 || tras_destruir <= antes)
         falla("retenidas: antes %llu, con el espacio %llu, después %llu", (unsigned long long)antes,
               (unsigned long long)tras_crear, (unsigned long long)tras_destruir);
     exigir("space_create 2", crear(2), OS_OK);
@@ -395,10 +398,65 @@ static void retenidas(void)
               (unsigned long long)pres_critica_usada(), (unsigned long long)tras_crear);
 }
 
+/*
+ * Epochs (Spec S10, R5b; D-213): a released guest frame becomes RETIRED(t)
+ * with t = G after the increment, stays in the host window and charged to its
+ * space while a slot holds an older epoch, and is reclaimed by the next
+ * operation that asks for frames once the slot is clear.
+ */
+#define EPOCA_MEMORIA (MAPA_MEMORIA + (uint64_t)GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE)
+
+static void epocas(void)
+{
+    struct epoch_global *g = (struct epoch_global *)(EPOCA_MEMORIA + 1 * 0x2000u);
+    struct epoch_slots *s = (struct epoch_slots *)(EPOCA_MEMORIA + 1 * 0x2000u + PAGINA);
+    uint32_t u = 0, in = 0, t = 0, c = 0, r = 0, q = 0, i;
+    uint64_t usados_antes;
+    unsigned desde;
+
+    arrancar(&PRODUCCION);
+    exigir("space_create 1", crear(1), OS_OK);
+    if (atomic_load(&g->g) != EPOCH_INITIAL)
+        falla("epocas: G inicial %llu", (unsigned long long)atomic_load(&g->g));
+    exigir("página", pagina(1, USUARIO), OS_OK);
+    usados_antes = pres_cuenta(1)->usuario;
+    /* A reader inside a span with the current epoch (1). */
+    epoch_enter(g, s, 3);
+    desde = n_eventos;
+    exigir("release", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado(1), os_vaddr(USUARIO), 0), OS_OK);
+    exigir("space_stats", kal42_ipc_vmctl_space_stats(&PERSONALIDAD, invitado(1), &u, &in, &t, &c, &r, &q), OS_OK);
+    if (atomic_load(&g->g) != 2 || r != 1 || q != 0 || pres_cuenta(1)->usuario != usados_antes)
+        falla("epocas: G=%llu retirados=%u recuperados=%u usuario=%u", (unsigned long long)atomic_load(&g->g), r, q,
+              pres_cuenta(1)->usuario);
+    /* Out of the EPT only: no second unmap (the copy of the host window) until the reclamation. */
+    for (i = desde, c = 0; i < n_eventos; i++)
+        c += eventos[i].tipo == EV_DESMAPA;
+    if (c != 2)   /* the EPT unmap of the frame and the unmap of the sentinel (then mapped again) */
+        falla("epocas: %u desmapeos en el retiro", c);
+    /* The slot still holds 1 < t = 2: an operation that asks for frames does not reclaim it. */
+    exigir("otra página", pagina(1, USUARIO + 0x200000u), OS_OK);
+    exigir("space_stats", kal42_ipc_vmctl_space_stats(&PERSONALIDAD, invitado(1), &u, &in, &t, &c, &r, &q), OS_OK);
+    if (r != 1 || q != 0)
+        falla("epocas: recuperado con el lector dentro del tramo (retirados=%u recuperados=%u)", r, q);
+    epoch_exit(s, 3);
+    exigir("tercera página", pagina(1, USUARIO + 0x400000u), OS_OK);
+    exigir("space_stats", kal42_ipc_vmctl_space_stats(&PERSONALIDAD, invitado(1), &u, &in, &t, &c, &r, &q), OS_OK);
+    if (r != 0 || q != 1 || pres_cuenta(1)->usuario != usados_antes + 1)
+        falla("epocas: tras salir del tramo, retirados=%u recuperados=%u usuario=%u", r, q, pres_cuenta(1)->usuario);
+    /* A frame retired again and the destruction: everything comes back. */
+    exigir("release 2", kal42_ipc_vmctl_release(&PERSONALIDAD, invitado(1), os_vaddr(USUARIO + 0x200000u), 0), OS_OK);
+    if (atomic_load(&g->g) != 3)
+        falla("epocas: t del segundo retiro %llu", (unsigned long long)atomic_load(&g->g));
+    exigir("proclife.exit", kal42_ipc_proclife_exit(&PROC, invitado(1)), OS_OK);
+    if (pres_cuenta(1)->usuario != 0 || pres_cuenta(1)->interno != 0)
+        falla("epocas: el espacio destruido conserva cargos");
+}
+
 static const struct {
     const char *nombre;
     void (*correr)(void);
 } ESCENARIOS[] = {
+    { "epocas", epocas },
     { "minimo", minimo },     { "cuentas", cuentas },   { "calculo", calculo },     { "cuota", cuota },
     { "ranuras", ranuras },   { "resto", resto },       { "capacidad", capacidad }, { "critica", critica },
     { "centinela", centinela }, { "retenidas", retenidas },
@@ -413,7 +471,8 @@ int main(void)
         int estado = 0;
 
         if (h == 0) {
-            void *mapa = mmap((void *)MAPA_MEMORIA, (size_t)GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE,
+            /* The page maps and, right after them, the epoch pages (8 KB per PID, mapeo.c). */
+            void *mapa = mmap((void *)MAPA_MEMORIA, (size_t)GEN_MAX_TASKS * (KAL42_PAGE_MAP_SIZE + 0x2000),
                               PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
 
             if (mapa != (void *)MAPA_MEMORIA) {

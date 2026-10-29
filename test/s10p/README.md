@@ -24,12 +24,48 @@ invitado da una violación de EPT sobre el directorio (ver más abajo).
 | 4 `gdt` (R3) | Un puntero de API hacia la GDT (`DosAllocMem` con `ppb` en `0xF000_2000`) da `ERROR_INVALID_ADDRESS` (487), y la lectura de la GDT desde el invitado da #PF con la dirección y el código 5 (página presente, acceso de usuario) |
 | 5 `tlm` (R3) | El invitado copia «S10P cruce» a través del borde superior de la página de memoria local (hacia una página comprometida en `0x1BC0_1000`) y la escribe con `DosWrite`: el monitor divide el rango, y los primeros 5 bytes salen del frame del hilo. `DosWrite` deja la cuenta y `DosAllocMem` la dirección en la memoria local, y la fachada las encuentra en el frame del bloque. COM1: «S10P cruce» |
 | 6 `sin bloque` (R3) | `os2proc.thread_start` con `pgdir` = 0: el monitor registra «monitor: bloque por hilo inválido pgdir=0x0 tlm=0x1bc00000» (el script la admite) e informa `kind` 5; el hilo no entra al invitado. Comprueba que el modo transitorio de R2 ya no se acepta |
+| 8 `sonda G` (R5b) | El monitor, compilado con `OS2_PRUEBA_EPOCA`, recibe un EIP de sonda e intenta escribir `G`, que está en solo lectura en la tarea. Exige un fallo de VM en `0x11_0004_0000` con la `ip` de la instrucción que el monitor registró |
+| 9 `sonda ventana` (R5b) | Igual que el caso 8, pero escribe en la dirección que `G` tendría en la ventana host (`0x21_0004_0000`), que no está mapeada. Después de los dos casos, `vmctl.stats` en reposo es igual al inicial («S10P reposo tras las sondas») |
 | 7 `medida` (R3) | Costo con `lib/clock`, desde `os2proc.thread_start` hasta `os2proc.exception`, de cinco corridas: ninguna operación, 100 000 `VMCALL` (`DosSleep(0)`), 100 000 `CPUID` y 10 000 pasadas que leen una palabra por página de 4 MB, y otra vez ninguna. Imprime «S10P medida <nombre> n=<n> ns=<t>»; no compara los valores |
+| 10 `épocas` (R5b) | Integración de D-213; ver la sección siguiente |
+
+## Caso 10: integración de las épocas (R5b)
+
+El hilo A repite `DosQueryHType(1, X, X + 4)` hasta que termina el hilo B,
+así que el monitor escribe en X. El hilo B pide X con `DosAllocMem` y
+después, 200 veces, lo libera con `DosFreeMem` y lo vuelve a pedir; la
+personalidad exige que `DosAllocMem` entregue siempre la misma dirección.
+Los dos hilos los crea la personalidad con `task.create_thread`, como en el
+caso 3, porque `DosCreateThread` llega en R7.
+
+Después de cada `DosFreeMem`, la personalidad compromete una página en un
+proceso C que nunca ejecuta y escribe en ella una firma por la ventana de
+carga. Conserva las cuatro últimas páginas y, antes de liberar cada una,
+comprueba que la firma sigue intacta. Memoria recupera los frames de X
+cuando se cumple (E) y se los entrega a C, así que una escritura del
+monitor en un frame ya recuperado rompería una firma.
+
+La personalidad exige que los hilos terminen en su `ud2` final, que el
+hilo A haya escrito en X al menos una vez y que el proceso de A tenga
+frames retenidos y recuperados (`vmctl.space_stats`). Imprime «S10P épocas
+pid=<p> iteraciones=200 escrituras=<a> rechazadas=<r> retenidos=<t>
+recuperados=<c>». Memoria, compilada con `OS2_PRUEBA_EPOCA` solo en esta
+imagen, informa al destruir un espacio que recuperó frames por (E) cuántos
+de ellos comprometió después a otro espacio: «memoria: prueba de épocas
+pid=<p> recuperados=<r> entregados=<n>». El script exige n > 0 para el
+proceso de A. Las líneas «monitor: falla tardía dll=0x1 ordinal=0xe0»
+aparecen cuando X se libera entre la validación y la escritura, y el script
+las admite.
+
+`DosWrite` desde X, que pide la spec, no sirve: declara `on_bad_pointer =
+"exception"` y el hilo A moriría con la primera carrera. La desviación está
+en S10.md, «Épocas en memoria y en el monitor (R5b)».
 
 El monitor de esta imagen se compila con `OS2_PAGINACION`, que activa la
 línea «monitor: paginación»; las demás imágenes solo releen `CR3`. El
-script comprueba además que cada línea «monitor: paginación» (once: los
-casos 1, 2, 4 y 5, los dos hilos del caso 3 y las cinco corridas del caso 7)
+script comprueba además que cada línea «monitor: paginación» (quince: los
+casos 1, 2, 4 y 5, los dos hilos de los casos 3 y 10, las cinco corridas del
+caso 7 y las sondas de los casos 8 y 9)
 tiene `CR0.PG` y `CR4.PSE` puestos y `CR3` igual al bloque de su tid, y que
 están las cinco líneas «S10P medida» y «S10P cruce» en COM1.
 

@@ -10,7 +10,8 @@
  *   1 cuota      A commits until its quota: 8 frames, then NO_MEMORY with
  *                cause quota. B commits its 8 and creates threads. With the
  *                quota of A exhausted, a new process C is still created, with
- *                its sentinel (internal frames of C: page map and sentinel).
+ *                its sentinel (internal frames of C: page map, epoch pages and
+ *                sentinel).
  *   2 ranuras    C commits until the slots of the shared rest run out: 4
  *                frames, NO_MEMORY with cause slots, with its quota not
  *                exhausted and free frames in the pool. «S10A causa <P>=<c>»
@@ -58,6 +59,7 @@
 #define SUELTAS (RELLENO + MAX_RELLENO * PAGINA)   /* internal pages of their own (case 4) */
 #define FINAS 100u             /* objects of the critical reserve released one at a time (case 4) */
 #define MAPA_FRAMES 64u        /* D-86: page map of a guest space */
+#define EPOCA_FRAMES 2u        /* epoch pages of a guest space (Spec S10, R5b) */
 #define CUOTA 8u               /* frames, test/s10a/servers.toml */
 #define RESTO 20u              /* frames of the slots of the shared rest */
 
@@ -155,14 +157,16 @@ static uint32_t comprometer(struct os2exec_proc *p, uint32_t desde)
 }
 
 struct cuenta {
-    uint32_t usuario, interno, tablas, causa;
+    uint32_t usuario, interno, tablas, causa, retirados, recuperados;
 };
 
 static struct cuenta cuenta(struct os2exec_proc *p)
 {
     struct cuenta c;
 
-    exigir("vmctl.space_stats", gen_vmctl_space_stats(p->proc, &c.usuario, &c.interno, &c.tablas, &c.causa), OS_OK);
+    exigir("vmctl.space_stats", gen_vmctl_space_stats(p->proc, &c.usuario, &c.interno, &c.tablas, &c.causa,
+                                                      &c.retirados, &c.recuperados),
+           OS_OK);
     return c;
 }
 
@@ -238,8 +242,8 @@ static void caso_1(void)
     /* With the quota of A exhausted, C is created with its sentinel. */
     c = crear("crear C con la cuota de A agotada");
     k = cuenta(c);
-    if (k.interno != MAPA_FRAMES + 1 || k.usuario != 0)
-        falla("frames internos de C (mapa y centinela)", k.interno);
+    if (k.interno != MAPA_FRAMES + EPOCA_FRAMES + 1 || k.usuario != 0)
+        falla("frames internos de C (mapa, épocas y centinela)", k.interno);
     caso_ok(1);
 }
 

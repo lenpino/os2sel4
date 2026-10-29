@@ -179,3 +179,36 @@ class MedidasS10(unittest.TestCase):
         self.assertEqual(self.comparar(base, self.lineas(1, 2, 3, 4))[0], 1)            # four lines
         self.assertEqual(self.comparar(base, self.lineas(1, 2, 3, 4, "x"))[0], 1)       # malformed
         self.assertEqual(self.comparar(base, base.replace("n=10000", "n=1000"))[0], 1)  # another n
+
+
+class R5bS10(unittest.TestCase):
+    """S10, R5b: «S5 pool» if the Untyped advances, and the epoch lines of case 10."""
+
+    POOL = "S5 pool untyped=0/12 bytes=268435456 usados=69632 -> untyped=1 bytes=134217728 usados=79241216\n"
+    EPOCAS = ("S10P épocas pid=3 iteraciones=200 escrituras=91 rechazadas=7 retenidos=1 recuperados=200\n"
+              "memoria: prueba de épocas pid=3 recuperados=200 entregados=199\n")
+
+    def comparar(self, base, nueva, nombre):
+        return Com1.comparar(self, "S1 OK B\n" + base, "S1 OK B\n" + nueva, nombre)
+
+    def test_pool_avanza(self):
+        nueva = self.POOL.replace("0/12", "0/11").replace("usados=69632", "usados=73728")
+        self.assertEqual(self.comparar(self.POOL, nueva, "A-s5.com2.log")[0], 0)
+
+    def test_pool_sin_avance(self):
+        for viejo, nuevo in (("-> untyped=1", "-> untyped=0"), ("0/12", "0/1"), ("bytes=268435456", "bytes=x")):
+            with self.subTest(nuevo):
+                self.assertEqual(self.comparar(self.POOL, self.POOL.replace(viejo, nuevo), "A-s5.com2.log")[0], 1)
+
+    def test_epocas_formato(self):
+        nueva = (self.EPOCAS.replace("escrituras=91", "escrituras=12").replace("recuperados=200\n", "recuperados=198\n", 1)
+                 .replace("entregados=199", "entregados=3")
+                 + "monitor: falla tardía dll=0x1 ordinal=0xe0\n")
+        self.assertEqual(self.comparar(self.EPOCAS, nueva, "B-s10p.com2.log")[0], 0)
+
+    def test_epocas_exactas(self):
+        for viejo, nuevo in (("pid=3 iteraciones", "pid=4 iteraciones"), ("iteraciones=200", "iteraciones=100"),
+                             ("escrituras=91", "escrituras=0"), ("retenidos=1", "retenidos=0"),
+                             ("de épocas pid=3", "de épocas pid=5")):
+            with self.subTest(nuevo):
+                self.assertEqual(self.comparar(self.EPOCAS, self.EPOCAS.replace(viejo, nuevo), "B-s10p.com2.log")[0], 1)

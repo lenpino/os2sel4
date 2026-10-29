@@ -113,6 +113,20 @@ Rules:
     of the root task image, like «S3 pool». The line is dropped if it is
     consistent: c = min(p, o), m <= k < c, 2 m <= ks < 2 o, q > 0, r = c - k
     and rs = 2 o - ks; otherwise it keeps its raw value and differs.
+  - S10 pool of s5 (Spec S10, R5b): «S5 pool untyped=<a>/<n> bytes=<b>
+    usados=<u> -> untyped=<a2> bytes=<b2> usados=<u2>» depends on the size of
+    the image, like «S3 pool»; its numbers are masked if the line is well
+    formed and the Untyped advances (a < a2 < n): «S5 pool untyped=<formato>
+    -> untyped=<avanza>»; otherwise it keeps its raw value and differs.
+  - S10 epochs (Spec S10, R5b; D-213): case 10 of s10ptest races the monitor
+    against memory, so its counts change between runs. In «S10P épocas
+    pid=<p> iteraciones=<n> escrituras=<a> rechazadas=<r> retenidos=<t>
+    recuperados=<c>» pid and n are compared exactly and the rest only in
+    their format, if a, t and c are > 0; in «memoria: prueba de épocas
+    pid=<p> recuperados=<c> entregados=<e>» (OS2_PRUEBA_EPOCA) pid exactly and
+    the counts in their format. The late faults of DosQueryHType of that case
+    («monitor: falla tardía dll=0x1 ordinal=0xe0»: X freed between the check
+    and the write) are dropped; test-s10p.sh requires the rest.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -133,6 +147,11 @@ REGLAS_S0 = RAIZ / "test" / "s0"
 # Spec ST: variant of the S0 rules by file and probe (the program that writes the lines).
 VARIANTES = {"B-s9p": {"SYSINFO": "Q31"}}
 
+def latin1(texto):
+    """A pattern with accents as lines() decodes the logs (UTF-8 bytes read as Latin-1)."""
+    return texto.encode("utf-8").decode("latin-1")
+
+
 # Lines dropped from COM2: S9, the new process server; ST, the time server
 # and its boot lines (compensated by scripts/time_comprobar.py).
 DROPPED = (
@@ -143,11 +162,36 @@ DROPPED = (
     re.compile(r"^time: irq pin=\d+ observada$"),
     re.compile(r"^ST medida "),
     re.compile(r"^(os2|monitor): medida "),
+    re.compile(latin1(r"^monitor: falla tardía dll=0x1 ordinal=0xe0$")),
 )
 
 # S10, R4 (D-211): the effective budgets of memory, dropped if consistent.
 PRESUPUESTOS = re.compile(r"^memoria: presupuestos pool=(\d+) objetos=(\d+) capacidad=(\d+) minimo=(\d+) "
                           r"critica=(\d+),(\d+) cuota=(\d+) resto=(\d+),(\d+)$")
+
+
+# S10, R5b: the pool line of s5 and the epoch lines of case 10 of s10ptest.
+S5_POOL = re.compile(r"^S5 pool untyped=(\d+)/(\d+) bytes=\d+ usados=\d+ -> untyped=(\d+) bytes=\d+ usados=\d+$")
+EPOCAS = re.compile(latin1(r"^(S10P épocas pid=\d+ iteraciones=\d+) escrituras=(\d+) rechazadas=\d+ retenidos=(\d+) "
+                           r"recuperados=(\d+)$"))
+EPOCAS_MEMORIA = re.compile(latin1(r"^(memoria: prueba de épocas pid=\d+) recuperados=\d+ entregados=\d+$"))
+
+
+def mascara_r5b(line):
+    """S10, R5b: «S5 pool» if the Untyped advances, and the counts of the epoch lines."""
+    m = S5_POOL.match(line)
+    if m:
+        a, n, a2 = map(int, m.groups())
+        return "S5 pool untyped=<formato> -> untyped=<avanza>" if a < a2 < n else line
+    m = EPOCAS.match(line)
+    if m:
+        bien = all(int(v) > 0 for v in m.group(2, 3, 4))
+        return f"{m.group(1)} escrituras=<formato> rechazadas=<formato> retenidos=<formato> recuperados=<formato>" \
+            if bien else line
+    m = EPOCAS_MEMORIA.match(line)
+    if m:
+        return f"{m.group(1)} recuperados=<formato> entregados=<formato>"
+    return line
 
 
 def presupuestos_coherentes(line):
@@ -297,6 +341,7 @@ def lines(path, com2, tablas_ambos=False):
         out = out[start:]
         for pattern, repl in MASKS:
             out = [pattern.sub(repl, line) for line in out]
+        out = [mascara_r5b(line) for line in out]
         out = [line for line in out if not any(p.match(line) for p in DROPPED)]
         out = [line for line in out if not presupuestos_coherentes(line)]
         out = relativas(out)

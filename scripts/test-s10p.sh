@@ -8,17 +8,21 @@
 # Requires the image of scripts/build.sh B s10p. Exits with code 0 if the
 # markers of serial.log (COM2), the lines starting with «S3 servidor »,
 # «S10P caso », «S10P bloque » or «S10P OK», are exactly the six servers
-# ready, cases 1 to 7 of s10ptest (case 3 with «S10P bloque tid=<t> sin
+# ready, cases 1 to 10 of s10ptest (case 3 with «S10P bloque tid=<t> sin
 # cambios» for both threads: invariant of D-205, 4) and «S10P OK B»; if every
 # «monitor: paginación tid=<t> cr0=<x> cr3=<x> cr4=<x>» line has CR0.PG and
 # CR4.PSE set and CR3 equal to the per-thread block of its tid (0xF4000000 +
-# tid × 0x4000), one line per thread that enters the guest (eleven: cases 1,
-# 2, 4 and 5, both threads of case 3 and the five runs of case 7; the thread
-# of case 6 has no block); if the five «S10P medida» lines of case 7 are
-# there; if COM1 holds «S10P paginacion» and «S10P cruce»; and if no line
-# starts with «S10P FALLA», «memoria: » (other than the budgets line, Spec S10), «objetos: », «consola: » nor
-# «srvloop: », nor is a «monitor: » line other than those, the unknown VMCALL
-# that case 1 causes on purpose and the rejected block of case 6.
+# tid × 0x4000), one line per thread that enters the guest (fifteen: cases
+# 1, 2, 4 and 5, both threads of cases 3 and 10, the five runs of case 7 and
+# the probes of cases 8 and 9; the thread of case 6 has no block); if the
+# five «S10P medida» lines of case 7 are there; if case 10 logged «S10P
+# épocas» and memory handed frames of its process to the other one
+# («memoria: prueba de épocas pid=<p> ... entregados=<n>», n > 0); if COM1 holds «S10P paginacion» and «S10P cruce»; and if no line
+# starts with «S10P FALLA», «memoria: » (other than the budgets line, Spec S10,
+# and the epoch probe of case 10), «objetos: », «consola: » nor «srvloop: »,
+# nor is a «monitor: » line other than those, the unknown VMCALL that case 1
+# causes on purpose, the rejected block of case 6 and the late faults of
+# DosQueryHType in case 10 (X freed between the check and the write).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -41,6 +45,9 @@ S10P caso 4 OK
 S10P caso 5 OK
 S10P caso 6 OK
 S10P caso 7 OK
+S10P caso 8 OK
+S10P caso 9 OK
+S10P caso 10 OK
 S10P OK B"
 
 marcadores() {
@@ -64,9 +71,61 @@ for l in lineas:
         tid, cr0, cr3, cr4 = int(m.group(1)), int(m.group(2), 16), int(m.group(3), 16), int(m.group(4), 16)
         if not cr0 & 0x80000000 or not cr4 & 0x10 or cr3 != 0xF4000000 + tid * 0x4000:
             mal.append(l)
-if vistas != 11 or mal:
+if vistas != 15 or mal:
     print(f"test-s10p: líneas de paginación incorrectas ({vistas}): {mal}")
     sys.exit(1)
+PY
+}
+
+# Cases 8 and 9 (R5b): the probe of the monitor logs the address it writes
+# and the ip of its store; the VM fault that the personality reports must have
+# that ip and that address, the first G (KAL42_EPOCH_GLOBAL) and the second
+# its address in the host window. Then «S10P reposo tras las sondas».
+sondas_ok() {
+    python3 - "$1" <<'PY'
+import re, sys
+lineas = open(sys.argv[1], "rb").read().decode("utf-8", "replace").replace("\r", "").split("\n")
+sonda = re.compile(r"^monitor: prueba de épocas tid=1 g=(\d+) dir=0x([0-9a-f]+) ip=0x([0-9a-f]+)$")
+fallo = re.compile(r"^S10P fallo del monitor tipo=(\d+) ip=0x([0-9a-f]+) dir=0x([0-9a-f]+)$")
+s = [sonda.match(l) for l in lineas if l.startswith("monitor: prueba de épocas")]
+f = [fallo.match(l) for l in lineas if l.startswith("S10P fallo del monitor")]
+esperadas = [0x1100040000, 0x1000000000 + 0x1100040000]
+if len(s) != 2 or len(f) != 2 or not all(s) or not all(f):
+    print(f"test-s10p: sondas de épocas incompletas: {len(s)} sondas, {len(f)} fallos")
+    sys.exit(1)
+for ms, mf, dir_esperada in zip(s, f, esperadas):
+    g, d, ip = int(ms.group(1)), int(ms.group(2), 16), int(ms.group(3), 16)
+    fip, fdir = int(mf.group(2), 16), int(mf.group(3), 16)
+    if g < 1 or d != dir_esperada or fdir != d or fip != ip:
+        print(f"test-s10p: sonda g={g} dir={d:#x} ip={ip:#x}, fallo dir={fdir:#x} ip={fip:#x}")
+        sys.exit(1)
+if "S10P reposo tras las sondas" not in lineas:
+    print("test-s10p: falta «S10P reposo tras las sondas»")
+    sys.exit(1)
+PY
+}
+
+# Case 10 (R5b): «S10P épocas» with writes, retained and reclaimed frames,
+# and the line of memory for that pid with frames handed to process C.
+epocas_ok() {
+    python3 - "$1" <<'PY'
+import re, sys
+lineas = open(sys.argv[1], "rb").read().decode("utf-8", "replace").replace("\r", "").split("\n")
+pat = re.compile(r"^S10P épocas pid=(\d+) iteraciones=(\d+) escrituras=(\d+) rechazadas=(\d+) "
+                 r"retenidos=(\d+) recuperados=(\d+)$")
+e = [(i, m) for i, m in enumerate(map(pat.match, lineas)) if m]
+if len(e) != 1:
+    print(f"test-s10p: {len(e)} líneas «S10P épocas»")
+    sys.exit(1)
+i, e = e[0][0], [e[0][1]]
+pid = e[0].group(1)
+# Memory logs it when the process ends, after «S10P épocas» (PIDs are reused).
+mem = re.compile(rf"^memoria: prueba de épocas pid={pid} recuperados=(\d+) entregados=(\d+)$")
+m = [x for x in map(mem.match, lineas[i:]) if x]
+if len(m) != 1 or int(m[0].group(2)) == 0:
+    print(f"test-s10p: memoria no entregó frames de X al otro proceso: {[x.group(0) for x in m]}")
+    sys.exit(1)
+print(f"test-s10p: {e[0].group(0)}; {m[0].group(0)}")
 PY
 }
 
@@ -75,8 +134,12 @@ completo() {
 }
 
 fallo() {
-    tr -d '\r' < "$1" | sin_presupuestos | grep -aE -m1 '^(S10P FALLA|S10P fallo|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' ||
+    tr -d '\r' < "$1" | sin_presupuestos | grep -av '^S10P fallo del monitor ' |
+        grep -av '^memoria: prueba de épocas pid=[0-9]* recuperados=[0-9]* entregados=[0-9]*$' |
+        grep -aE -m1 '^(S10P FALLA|S10P fallo|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' ||
         tr -d '\r' < "$1" | grep -a '^monitor: ' | grep -av '^monitor: paginación ' |
+        grep -av '^monitor: prueba de épocas tid=1 g=' |
+        grep -avx 'monitor: falla tardía dll=0x1 ordinal=0xe0' |
         grep -avx 'monitor: VMCALL desconocido eax=0xffff0001 eip=0x10005' |
         grep -avx -m1 'monitor: bloque por hilo inválido pgdir=0x0 tlm=0x1bc00000' || true
 }
@@ -106,10 +169,12 @@ esperar() {
             if [ -z "$f" ] && completo "$LOG"; then
                 time_ok "$LOG" "$CONFIG" >&2 || return 1
                 paginacion_ok "$LOG" >&2 || return 1
+                sondas_ok "$LOG" >&2 || return 1
+                epocas_ok "$LOG" >&2 || return 1
                 tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P paginacion$' || { echo "test-s10p: falta «S10P paginacion» en COM1" >&2; return 1; }
                 tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P cruce$' || { echo "test-s10p: falta «S10P cruce» en COM1" >&2; return 1; }
                 [ "$(tr -d '\r' < "$LOG" | grep -ac '^S10P medida ')" = 5 ] || { echo "test-s10p: faltan las cinco líneas «S10P medida»" >&2; return 1; }
-                echo "test-s10p: «S10P OK B» con los siete casos y la paginación de once hilos, en $((SECONDS - start)) s"
+                echo "test-s10p: «S10P OK B» con los diez casos, la paginación de quince hilos, las sondas y la integración de épocas, en $((SECONDS - start)) s"
                 return 0
             fi
         fi

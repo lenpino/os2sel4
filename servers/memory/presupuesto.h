@@ -70,7 +70,7 @@ struct pres_cuenta {
 /*
  * Absolute minimum of the critical reserve, in objects: the permanent tables
  * of memory, one page of the load window and the infrastructure of one guest
- * space with one thread (page map, its tables, EPT root, sentinel and the
+ * space with one thread (page map, its tables, EPT root, epoch pages, sentinel and the
  * internal regions of lib/os2exec/internas.h with their tables). Computed
  * from the same constants that the infrastructure uses. Since R5 and R7 it
  * also counts the epoch pages and what the creation of threads adds.

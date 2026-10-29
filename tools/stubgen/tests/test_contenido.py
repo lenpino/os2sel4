@@ -134,7 +134,8 @@ class Contenido(unittest.TestCase):
                           ("tables", "bytes")]),
             # Accounting per space (Spec S10, R4; D-211), only for the personality.
             "space_stats": (9, p, [("user_frames", "u32"), ("internal_frames", "u32"), ("tables", "u32"),
-                                   ("last_failure", "u32")]),
+                                   ("last_failure", "u32"), ("retired_frames", "u32"),
+                                   ("reclaimed_frames", "u32")]),
             # Diagnostics of the pool (Spec S10, R4), only for the personality.
             "pool_stats": (10, [], [("untyped_actual", "u32"), ("untyped_total", "u32"), ("untyped_bytes", "u64"),
                                     ("untyped_used", "u64")]),

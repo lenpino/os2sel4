@@ -27,7 +27,8 @@
 
 enum { LIBRE, VIVO, RETIRADO };
 
-static struct epoch_page pagina;
+static struct epoch_global global;
+static struct epoch_slots ranuras;
 static _Atomic int32_t mapa = -1;            /* frame of the page, or -1 */
 static _Atomic uint32_t estado[FRAMES];
 static uint64_t datos[FRAMES][PALABRAS];     /* the frames: plain memory */
@@ -41,7 +42,7 @@ static void *lector(void *arg)
     while (!atomic_load(&fin)) {
         int32_t f;
 
-        epoch_enter(&pagina, k);
+        epoch_enter(&global, &ranuras, k);
         f = atomic_load(&mapa);
         if (f >= 0) {
             uint64_t v = datos[f][0];
@@ -57,7 +58,7 @@ static void *lector(void *arg)
                 atomic_fetch_add(&violaciones, 1);
             atomic_fetch_add(&accesos, 1);
         }
-        epoch_exit(&pagina, k);
+        epoch_exit(&ranuras, k);
     }
     return NULL;
 }
@@ -77,7 +78,7 @@ int main(void)
     uint64_t ret_t[FRAMES];
     unsigned n_ret = 0, i, j, c;
 
-    epoch_init(&pagina);
+    epoch_init(&global, &ranuras);
     for (i = 0; i < FRAMES; i++)
         libres[n_libres++] = (int32_t)i;
     for (i = 0; i < LECTORES; i++)
@@ -90,7 +91,7 @@ int main(void)
 #ifdef CONTROL_SIN_CONDICION
             if (1) {
 #else
-            if (epoch_reclaimable(&pagina, ret_t[i])) {
+            if (epoch_reclaimable(&ranuras, ret_t[i])) {
 #endif
                 atomic_store(&estado[ret_f[i]], LIBRE);
                 llenar(ret_f[i], 0xDEADDEADDEADDEADull);   /* zeroed or poisoned for another space */
@@ -117,7 +118,7 @@ int main(void)
         atomic_store(&mapa, -1);
         atomic_store(&estado[f], RETIRADO);
         ret_f[n_ret] = f;
-        ret_t[n_ret++] = epoch_retire(&pagina);
+        ret_t[n_ret++] = epoch_retire(&global);
     }
     atomic_store(&fin, 1);
     for (i = 0; i < LECTORES; i++)

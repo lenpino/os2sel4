@@ -71,10 +71,12 @@ static void revisar_lote(const char *caso, unsigned desde, seL4_CPtr c, unsigned
                 falla("%s: el desmapeo del centinela no va seguido de su mapeo", caso);
         } else if (e->tipo == EV_MAPA_INVITADO && e->cap == c) {
             mapeos++;
-        } else if (e->tipo == EV_DESMAPA) {
+        } else if (e->tipo == EV_DESMAPA && (e->cap - RANURA_OBJETOS) % 2 == 0) {
+            /* A guest frame out of the EPT (obj_cap); the copy of the host window (obj_cap_host) is
+             * unmapped only by the reclamation of D-213, which may follow the invalidation. */
             otros++;
             if (i > primero)
-                falla("%s: un frame se desmapeó después de la invalidación", caso);
+                falla("%s: un frame salió de la EPT después de la invalidación", caso);
         }
     }
     if (desmapeos != veces || mapeos != veces)
@@ -323,7 +325,8 @@ static void espacio_nativo(void)
 
 int main(void)
 {
-    void *mapa = mmap((void *)MAPA_MEMORIA, (size_t)GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE, PROT_READ | PROT_WRITE,
+    /* The page maps and, right after them, the epoch pages (8 KB per PID, mapeo.c). */
+    void *mapa = mmap((void *)MAPA_MEMORIA, (size_t)GEN_MAX_TASKS * (KAL42_PAGE_MAP_SIZE + 0x2000), PROT_READ | PROT_WRITE,
                       MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
 
     if (mapa != (void *)MAPA_MEMORIA) {

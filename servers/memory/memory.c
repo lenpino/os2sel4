@@ -24,6 +24,11 @@
  * the cause in vmctl.space_stats; an exhausted critical reserve is also
  * warned on COM2. If the budgets do not fit at startup, memory never answers
  * ready.
+ * Epochs (Spec S10, R5b; D-213): mapeo.c retires the unmapped guest frames
+ * and keeps them RETIRED until (E) holds. Memory evaluates (E) for every
+ * space when an operation asks for frames, again before answering NO_MEMORY
+ * (and retries once if that reclaimed something), and proclife.exit (after
+ * quiesce) reclaims everything.
  * Unexpected seL4 errors are logged on COM2 with «memoria: ».
  */
 
@@ -95,6 +100,20 @@ static struct espacio *espacio_propio(const struct gen_caller *c)
     if (c->pid == 0 || c->pid >= GEN_MAX_TASKS || !espacios[c->pid].vivo || espacios[c->pid].m.kind != MAPEO_NATIVO)
         return NULL;
     return &espacios[c->pid];
+}
+
+/* --- Epochs (D-213) ----------------------------------------------------------------------- */
+
+/* (E) for every guest space; returns how many frames it reclaimed. */
+static uint32_t recuperar_todo(void)
+{
+    uint32_t i, n = 0;
+
+    for (i = 1; i < GEN_MAX_TASKS; i++) {
+        if (espacios[i].vivo && espacios[i].m.kind == MAPEO_INVITADO)
+            n += mapeo_recuperar(&espacios[i].m);
+    }
+    return n;
 }
 
 /* --- Commit ----------------------------------------------------------------------------- */
@@ -280,6 +299,7 @@ enum os_status kal42_ipc_vmctl_space_create(const struct gen_caller *caller, os_
     if (e->vivo)
         return OS_ALREADY_EXISTS;
     pres_espacio_nuevo(i);
+    recuperar_todo();
     if (kind == MAPEO_INVITADO)
         reservas_init(&e->rs, INVITADO_INI, INVITADO_FIN);
     else
@@ -335,8 +355,13 @@ enum os_status kal42_ipc_vmctl_reserve(const struct gen_caller *caller, os_proci
         return OS_NOT_FOUND;
     if ((flags & ~FLAGS_VMCTL) != 0)
         return OS_INVALID_ARGUMENT;
+    recuperar_todo();
     st = reservar(e, addr, size, align, prot, flags, base);
     mapeo_invalidar(&e->m);   /* a failed COMMIT unmaps what it committed */
+    if (st == OS_NO_MEMORY && recuperar_todo() > 0) {
+        st = reservar(e, addr, size, align, prot, flags, base);
+        mapeo_invalidar(&e->m);
+    }
     return st;
 }
 
@@ -350,8 +375,13 @@ enum os_status kal42_ipc_vmctl_commit(const struct gen_caller *caller, os_procid
         return OS_ACCESS_DENIED;
     if ((e = espacio_de(proc)) == NULL)
         return OS_NOT_FOUND;
+    recuperar_todo();
     st = comprometer_rango(e, addr, size, prot, flags);
     mapeo_invalidar(&e->m);   /* a failed commit unmaps what it committed */
+    if (st == OS_NO_MEMORY && recuperar_todo() > 0) {
+        st = comprometer_rango(e, addr, size, prot, flags);
+        mapeo_invalidar(&e->m);
+    }
     return st;
 }
 
@@ -443,7 +473,8 @@ enum os_status kal42_ipc_vmctl_stats(const struct gen_caller *caller, uint64_t *
 }
 
 enum os_status kal42_ipc_vmctl_space_stats(const struct gen_caller *caller, os_procid_t proc, uint32_t *user_frames,
-                                           uint32_t *internal_frames, uint32_t *tables, uint32_t *last_failure)
+                                           uint32_t *internal_frames, uint32_t *tables, uint32_t *last_failure,
+                                           uint32_t *retired_frames, uint32_t *reclaimed_frames)
 {
     const struct pres_cuenta *c;
     struct espacio *e;
@@ -457,6 +488,8 @@ enum os_status kal42_ipc_vmctl_space_stats(const struct gen_caller *caller, os_p
     *internal_frames = c->interno;
     *tables = c->tablas;
     *last_failure = c->causa;
+    *retired_frames = e->m.n_retirados;
+    *reclaimed_frames = e->m.recuperados;
     return OS_OK;
 }
 

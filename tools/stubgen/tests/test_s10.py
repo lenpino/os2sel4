@@ -2,9 +2,16 @@
 section of servers.toml (syntax, rejections and the generated GEN_POLICY_*
 values). Each test starts from valid inputs and changes one thing."""
 
+import re
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from test_s9 import SERVERS_S9, Base
+
+RAIZ = Path(__file__).resolve().parents[3]
 
 ARCHIVO = "idl/servers.toml"
 POLITICA = """\
@@ -91,3 +98,30 @@ class Politica(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TramosR5b(unittest.TestCase):
+    """Spec S10, R5b (D-213; accepted implementation decision): the epoch spans
+    live in lib/guestmem, one per gen_guest_check, gen_guest_read and
+    gen_guest_write. The generated dispatch of the monitor must therefore reach
+    guest memory only through those three functions: no host window, page map,
+    epoch page nor pointer made from a guest address."""
+
+    PROHIBIDOS = ("KAL42_GUEST_WINDOW", "KAL42_PAGE_MAP", "KAL42_EPOCH", "kal42_boot", "epoch_", "guestmem_",
+                  "uintptr_t")
+    PUNTERO = re.compile(r"\(\s*(?:const\s+|volatile\s+)*(?:u?int\d+_t|void|char|gen_word_t)\s*\*+\s*\)")
+
+    def test_solo_gen_guest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                            "api", "--out", tmp], check=True, cwd=RAIZ)
+            fuentes = sorted(Path(tmp, "monitor").glob("*.[ch]"))
+            self.assertTrue(fuentes)
+            texto = {f.name: f.read_text() for f in fuentes}
+        codigo = texto["gen_dispatch.c"]
+        for funcion in ("gen_guest_check(", "gen_guest_read(", "gen_guest_write("):
+            self.assertIn(funcion, codigo)
+        for nombre, t in texto.items():
+            for prohibido in self.PROHIBIDOS:
+                self.assertNotIn(prohibido, t, f"{nombre}: {prohibido}")
+            self.assertEqual(self.PUNTERO.findall(t), [], nombre)

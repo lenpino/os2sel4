@@ -8,15 +8,17 @@ sueltas.
 
 | Archivo | Contenido |
 | --- | --- |
-| `epoch.h` | Página de épocas (`struct epoch_page`, 4 KB: `G` y 511 ranuras `S[k]`) y operaciones. |
+| `epoch.h` | Páginas de épocas (desde R5b, dos: `struct epoch_global` con `G` y `struct epoch_slots` con 512 ranuras `S[k]`) y operaciones. |
 | `epoch.c` | `epoch_init`, `epoch_enter`, `epoch_exit`, `epoch_clear`, `epoch_retire` y `epoch_reclaimable`. |
 
-## Página
+## Páginas
 
-- **`G`, la época global:** la escribe solo el recolector (memoria) y no da
-  la vuelta. Empieza en `EPOCH_INITIAL` = 1, para que una ranura activa
-  nunca valga 0.
-- **`S[k]`, una ranura por participante:** `k` es el índice del TCB en la
+- **`G`, la época global, en su propia página:** la escribe solo el
+  recolector (memoria), con `fetch_add`, y no da la vuelta. En la tarea está
+  en solo lectura. Empieza en `EPOCH_INITIAL` = 1, para que una ranura activa
+  nunca valga 0. `epoch_retire` devuelve el valor posterior al incremento, el
+  `t` de D-213.
+- **`S[k]`, una ranura por participante, 512 en una página:** `k` es el índice del TCB en la
   tarea, no el TID de OS/2 (D-213, B1). La escribe solo su dueño. La
   excepción es el dueño del espacio, que la pone en 0 (`epoch_clear`)
   después de suspender el TCB de forma definitiva (D-213, B2).
@@ -48,11 +50,12 @@ sueltas.
 
 ## Supuesto de confianza (D-207)
 
-Memoria confía en que el monitor de cada espacio escribe solo su propia
-ranura y nunca escribe `G`. La página está mapeada en lectura y escritura
-en la tarea del proceso. Un monitor defectuoso que escribiera `G` o la ranura
-de otro TCB podría hacer que memoria recupere un frame que un hilo de ese
-proceso todavía usa, y ese frame podría entregarse a otro espacio.
+Desde R5b, `G` está en una página de solo lectura para la tarea, así que un
+monitor no puede escribirla. Memoria sigue confiando en que el monitor de
+cada espacio escribe solo su propia ranura: la página de ranuras es de
+lectura y escritura en la tarea, y un monitor defectuoso que escribiera la
+suya o la de otro TCB podría hacer que memoria recupere un frame que un hilo
+de ese proceso todavía usa, y ese frame podría entregarse a otro espacio.
 
 ## Pruebas
 

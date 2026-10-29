@@ -108,6 +108,53 @@ static void escribir_registros(struct hilo *h)
         interno(h, "WriteRegisters", err, 0);
 }
 
+#ifdef OS2_PRUEBA_EPOCA
+/*
+ * Probe of the epoch pages (Spec S10, R5b; s10p image only): a thread whose
+ * EIP of thread_start is SONDA_EPOCA_G writes G, which is read-only in the
+ * task; one whose EIP is SONDA_EPOCA_VENTANA writes at the address that G
+ * would have in the host window, which is not mapped. The write is the first
+ * instruction of monitor_escribir, whose address is logged before it: the
+ * VM fault must have that ip and the address written. If the write is
+ * accepted, the monitor says so and reports an internal error.
+ */
+#define SONDA_EPOCA_G 0xE9000000u
+#define SONDA_EPOCA_VENTANA 0xE9001000u
+
+void monitor_escribir(volatile uint64_t *p);
+__asm__(".text\n"
+        ".global monitor_escribir\n"
+        ".type monitor_escribir, @function\n"
+        "monitor_escribir:\n"
+        "    movq $1, (%rdi)\n"
+        "    ret\n");
+
+static void sonda_epocas(struct hilo *h)
+{
+    volatile uint64_t *dir;
+
+    if (h->eip == SONDA_EPOCA_G)
+        dir = (volatile uint64_t *)KAL42_EPOCH_GLOBAL;
+    else if (h->eip == SONDA_EPOCA_VENTANA)
+        dir = (volatile uint64_t *)(KAL42_GUEST_WINDOW + KAL42_EPOCH_GLOBAL);
+    else
+        return;
+    kal42_puts("monitor: prueba de épocas tid=");
+    kal42_put_dec(h->tid);
+    kal42_puts(" g=");
+    kal42_put_dec(*(volatile uint64_t *)KAL42_EPOCH_GLOBAL);
+    kal42_puts(" dir=");
+    kal42_put_hex((uint64_t)(uintptr_t)dir);
+    kal42_puts(" ip=");
+    kal42_put_hex((uint64_t)(uintptr_t)monitor_escribir);
+    kal42_puts("\n");
+    monitor_escribir(dir);
+    hex("monitor: prueba de épocas: escritura aceptada dir=", (uint64_t)(uintptr_t)dir);
+    kal42_puts("\n");
+    informar(h, KIND_INTERNO, 0, (uint32_t)(uintptr_t)dir, 0, 0);
+}
+#endif
+
 /* --- Start (Spec S4, "Arranque de un hilo") --------------------------------------- */
 
 /*
@@ -127,6 +174,16 @@ static void paginar(struct hilo *h, uint32_t pgdir, uint32_t tlm)
         informar(h, KIND_INTERNO, 0, pgdir, tlm, 0);
     }
     guestmem_hilo(tlm, pgdir + PAG_BLOQUE_TLM);
+    /*
+     * Epoch slot of the thread: the index of its TCB (Spec S10, R5b; D-213, B1).
+     * h->tid is that index: the root task creates the TCB at hilos[tid] of the
+     * task and passes tid to kal42_thread_start (thread 1: tid 1). The
+     * personality checks that it is the OS/2 TID (os2exec_thread_start).
+     */
+    if (guestmem_ranura(h->tid) != 0) {
+        kal42_puts("monitor: hilo sin ranura de épocas\n");
+        informar(h, KIND_INTERNO, 0, h->tid, 0, 0);
+    }
 }
 
 /*
@@ -169,6 +226,9 @@ static void preparar(struct hilo *h, uint32_t esp, uint32_t tib, uint32_t pgdir,
     escribir_registros(h);
     h->ppc = leer_vmcs(h, VMCS_PRIMARY_CONTROLS);
     comprobar_paginacion(h, pgdir);
+#ifdef OS2_PRUEBA_EPOCA
+    sonda_epocas(h);
+#endif
 }
 
 /*

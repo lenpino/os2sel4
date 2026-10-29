@@ -27,6 +27,7 @@
 #define MAPEO_MAPA_FRAMES 64u      /* D-86 page map: 256 KB */
 #define MAPEO_TABLAS_MAPA_TAREA 2u /* its tables in the task, levels 2 and 1 */
 #define MAPEO_TABLAS_VENTANA_MIN 2u /* load window: its level 2 table and one of level 1 */
+#define MAPEO_EPOCA_FRAMES 2u      /* epoch pages of a guest space: G and the slots (Spec S10, R5b) */
 
 /* Backends (kind of vmctl.space_create). */
 #define MAPEO_INVITADO 1u
@@ -57,6 +58,16 @@ struct mapeo_proc {
     uint16_t region[MAPEO_REGIONES];      /* 1 + index in the region table, or 0 */
     uint32_t centinela;                   /* sentinel frame (D-212, guest only), or 0 */
     int invalidar;                        /* a guest frame was unmapped since the last invept */
+    /*
+     * Epochs (Spec S10, R5b; D-213, guest only): the frames of G and of the
+     * slots; the frames unmapped in the current batch, waiting for their t;
+     * the RETIRED(t) frames, in order of t; and the counters of
+     * vmctl.space_stats.
+     */
+    uint32_t epoca_g, epoca_s;
+    uint32_t pendientes;
+    uint32_t retirados, retirados_fin;
+    uint32_t n_retirados, recuperados;
 };
 
 /*
@@ -103,15 +114,28 @@ enum os_status mapeo_centinela(struct mapeo_proc *m);
 
 /*
  * If a guest frame was unmapped since the last call, unmaps and maps the
- * sentinel again, which runs a single-context invept (D-212). Called before
- * answering every operation that may unmap.
+ * sentinel again, which runs a single-context invept (D-212), and then
+ * retires the frames of the batch: t = epoch_retire(G) and they become
+ * RETIRED(t) (D-213: the map was already invalid and the EPT invalidated).
+ * Called before answering every operation that may unmap.
  */
 void mapeo_invalidar(struct mapeo_proc *m);
+
+/*
+ * Reclaims the RETIRED(t) frames of m whose condition (E) holds
+ * (epoch_reclaimable): out of the host window, revoked and back to their
+ * list, where they are zeroed when handed out again. Never blocks. Returns
+ * how many it reclaimed.
+ */
+uint32_t mapeo_recuperar(struct mapeo_proc *m);
 
 /* Object of the frame mapped at vaddr, or 0. */
 uint32_t mapeo_frame(const struct mapeo_proc *m, uint64_t vaddr);
 
-/* Unmaps everything and returns frames and tables (D-84). m ends up empty. */
+/*
+ * Unmaps everything and returns frames and tables (D-84), after quiesce: the
+ * RETIRED frames are reclaimed without evaluating (E). m ends up empty.
+ */
 void mapeo_destruir(struct mapeo_proc *m);
 
 /*

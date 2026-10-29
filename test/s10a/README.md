@@ -27,7 +27,7 @@ objetos y 192 510 ranuras de objetos (`servers/memory/README.md`).
 
 | Caso | Qué hace | Qué exige |
 | --- | --- | --- |
-| 1 `cuota` | A compromete páginas hasta el primer fallo. B compromete sus 8 y crea cuatro hilos. Con la cuota de A agotada se crea C. | A compromete 8 frames y su causa es la cuota. Los hilos de B se crean con su cuota agotada. C tiene 65 frames internos: el mapa de páginas y el centinela. |
+| 1 `cuota` | A compromete páginas hasta el primer fallo. B compromete sus 8 y crea cuatro hilos. Con la cuota de A agotada se crea C. | A compromete 8 frames y su causa es la cuota. Los hilos de B se crean con su cuota agotada. C tiene 67 frames internos: el mapa de páginas, las dos páginas de épocas (desde R5b) y el centinela. |
 | 2 `ranuras` | C compromete páginas hasta el primer fallo. | C compromete 4 frames (20 menos los 16 de A y B) y su causa son las ranuras. Su cuota no está agotada y el pool tiene frames libres. |
 | 3 `tres` | D compromete, crea 15 hilos y llena con páginas internas la reserva crítica, vuelve a comprometer y crea un proceso. Después terminan A, B, C y D. | El primer compromiso falla por las ranuras, el relleno por la reserva crítica (con el aviso de memoria en COM2), el segundo compromiso por las ranuras y la creación del proceso con `NO_MEMORY`. |
 | 4 `centinela` | H llena la reserva crítica; las últimas 100 páginas son reservas propias. Devuelve una por vez hasta que un proceso cabe, lo termina y vuelve a tomar una página. | La creación siguiente da `NO_MEMORY` (8 en la fachada), y el único aviso de memoria entre «S10A centinela: intento» y «S10A centinela: NO_MEMORY» es `para=centinela`. |

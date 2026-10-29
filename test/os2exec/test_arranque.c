@@ -189,6 +189,12 @@ static void bloque_de_arranque(void)
 
     /* thread_start: trampoline, ESP = exe_esp - 4 with [ESP] = block, TIB block. */
     CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    /* The TCB index (the epoch slot, D-213 B1) must be the OS/2 TID of the TIB (Spec S10, R5b). */
+    CHECK_EQ(p->tid_tib, 1);
+    CHECK_EQ(leer32(pid, p->tib + 0x18), p->tid_tib);
+    p->tid_tib = 2;
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
+    p->tid_tib = 1;
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
     CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, OS2EXEC_ORD_TRAMPOLINE, &en) == LX_OK);
     CHECK_EQ(eip, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);

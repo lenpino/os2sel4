@@ -46,6 +46,25 @@
  *                 os2proc.exception, of four runs of the same code: none,
  *                 VMCALLs (DosSleep(0)), CPUIDs and reads of one dword per
  *                 page of 4 MB. «S10P medida <nombre> n=<n> ns=<t>»
+ *   8 sonda G     (R5b) the probe of the monitor (OS2_PRUEBA_EPOCA) writes
+ *                 G, read-only in the task: VM fault at KAL42_EPOCH_GLOBAL
+ *   9 sonda       (R5b) the probe writes at the address that G would have in
+ *     ventana     the host window, which is not mapped: VM fault there; after
+ *                 both, vmctl.stats is back at rest («S10P reposo tras las
+ *                 sondas»)
+ *  10 épocas      (R5b; D-213) thread A repeats DosQueryHType(1, X, X + 4),
+ *                 so the monitor writes into X, while thread B repeats
+ *                 DosFreeMem(X) and DosAllocMem, which hands out X again.
+ *                 After every DosFreeMem the personality commits a page in
+ *                 a process C that never runs, writes a signature in it
+ *                 through the load window and keeps the last four: memory
+ *                 reclaims the frames of X when (E) holds and hands them to
+ *                 C. Every signature must stay intact, no monitor faults,
+ *                 and vmctl.space_stats of A's process must show retained
+ *                 and reclaimed frames («S10P épocas ...»); test-s10p.sh
+ *                 also requires that memory handed frames of X to C
+ *                 («memoria: prueba de épocas pid=<p> ... entregados=<n>»,
+ *                 n > 0, OS2_PRUEBA_EPOCA)
  * Prints «S10P caso <n> OK» per case and «S10P OK B», or «S10P FALLA <caso>
  * <motivo> <valor>».
  */
@@ -96,8 +115,25 @@
 #define COMMIT 0x2u
 
 #define HILOS 3   /* tids 1 and 2 */
+#define SONDA_EPOCA_G 0xE9000000u         /* monitor.c, OS2_PRUEBA_EPOCA */
+#define SONDA_EPOCA_VENTANA 0xE9001000u
+#define KIND_FALLO_MONITOR 100u           /* cases 8 and 9: a VM fault of the monitor, not an exception */
 #define KIND_EXCEPCION 1u
 #define KIND_INTERNO 5u
+
+/* Case 10 (R5b): DosQueryHType and DosFreeMem, the variables of the guest and process C. */
+#define DOS_QUERY_HTYPE 224u
+#define DOS_FREE_MEM 304u
+#define ARGS_HTYPE 0x00u        /* hFile, pType, pAttr */
+#define ARGS_FREE 0x20u         /* pb */
+#define ARGS_ALLOC 0x30u        /* ppb, cb, flag */
+#define VAR_X (DIR_ARGS + 0x40u)   /* X, written by DosAllocMem of thread B */
+#define VAR_FIN (DIR_ARGS + 0x44u) /* 1 once thread B ends */
+#define ITERACIONES_B 200u
+#define DIR_C 0x100000u         /* the pages of process C, 64 KB apart */
+#define PAGINAS_C 4u
+#define FIRMA 0x5EA1C0DEu
+#define ERROR_INVALID_ADDRESS_RC 487u
 
 /* Exceptions received, per tid. */
 static struct excepcion {
@@ -111,6 +147,12 @@ static os_procid_t proc_actual;
 static unsigned caso_actual;
 static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0 };
 static uint64_t t_inicio, t_fin;   /* case 7: thread_start and exception of thread 1 */
+static uint64_t fallo_ip, fallo_dir;   /* cases 8 and 9: the VM fault of the monitor */
+
+/* Case 10: process C, its pages and what was observed. */
+static struct os2exec_proc *proc_c;
+static uint32_t pasos_c, dir_x, retenidos_max;
+static void paso_c(void);
 
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *motivo, uint64_t valor)
@@ -152,6 +194,11 @@ uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, ui
     if (!es_actual(caller))
         falla("os2proc.thread_start de otro llamador", caller->pid);
     *eip = caller->tid == 1 ? DIR_CODIGO : DIR_CODIGO_2;
+    /* Cases 8 and 9: probe values of the monitor (OS2_PRUEBA_EPOCA); the thread never enters the guest. */
+    if (caso_actual == 8)
+        *eip = SONDA_EPOCA_G;
+    else if (caso_actual == 9)
+        *eip = SONDA_EPOCA_VENTANA;
     *esp = caller->tid == 1 ? ESP_INICIAL : ESP_HILO_2;
     *tib = DIR_TIB;
     /* Case 6: no per-thread block; since R3 the monitor rejects it. */
@@ -199,16 +246,32 @@ uint32_t os2proc_start_done(const struct gen_caller *caller)
 
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
 {
+    uint32_t st;
+
     if (!es_actual(caller))
         return ERROR_INVALID_PARAMETER;
-    return os2mem_dos_alloc(&actual->arena, &actual->vm, size, flags, addr);
+    st = os2mem_dos_alloc(&actual->arena, &actual->vm, size, flags, addr);
+    /* Case 10: DosAllocMem hands out X again every time. */
+    if (caso_actual == 10 && st == 0) {
+        if (dir_x == 0)
+            dir_x = *addr;
+        else if (*addr != dir_x)
+            falla("DosAllocMem no volvió a entregar X", *addr);
+    }
+    return st;
 }
 
 uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
 {
+    uint32_t st;
+
     if (!es_actual(caller))
         return ERROR_INVALID_ADDRESS;
-    return os2mem_dos_free(&actual->arena, &actual->vm, addr);
+    st = os2mem_dos_free(&actual->arena, &actual->vm, addr);
+    /* Case 10: X is retired; process C asks for a page, which may get its frame. */
+    if (caso_actual == 10 && st == 0)
+        paso_c();
+    return st;
 }
 
 /* Serves the endpoint until the exceptions of the first n threads arrived. */
@@ -242,7 +305,13 @@ static void atender(unsigned n)
             kal42_puts(" dir=");
             kal42_put_hex(os_vaddr_v(dir));
             kal42_puts("\n");
-            falla("fallo del monitor en el host", os_procid_v(fproc));
+            if ((caso_actual != 8 && caso_actual != 9) || ftid != 1 || exc[1].vista)
+                falla("fallo del monitor en el host", os_procid_v(fproc));
+            /* Cases 8 and 9: the fault of the probe, recorded as the end of thread 1. */
+            exc[1] = (struct excepcion){ 1, KIND_FALLO_MONITOR, ftipo, 0, (uint32_t)ip, (uint32_t)os_vaddr_v(dir), 0, 0, 0 };
+            fallo_ip = ip;
+            fallo_dir = os_vaddr_v(dir);
+            continue;
         }
         caller.kind = kind;
         caller.pid = KAL42_BADGE_PID(badge);
@@ -371,6 +440,56 @@ static const uint8_t codigo_7[] = {
     0x72, 0xF0,                                       /* 72: jb 58 */
     0x4F, 0x75, 0xE8,                                 /* 74: dec edi · jnz 53 */
     UD2,                                              /* 77 */
+};
+
+/*
+ * Case 10, thread A: esi = writes accepted, edi = writes rejected with 487
+ * (X freed). loop: X = [VAR_X] · DosQueryHType(1, X, X + 4) · count · repeat
+ * while [VAR_FIN] = 0; then mov eax, edi · mov ebx, esi · ud2 (eip + 63). Any
+ * other return code ends at the second ud2 (eip + 65) with it in eax.
+ * Thread B (at +0x800): DosAllocMem(&VAR_X, 0x1000, RW | COMMIT), then
+ * ITERACIONES_B times DosFreeMem([VAR_X]) and DosAllocMem again; then
+ * [VAR_FIN] = 1 · xor eax, eax · ud2 (eip + 0x800 + 81). A failure sets
+ * [VAR_FIN] = 1 and ends at the second ud2 (eip + 0x800 + 93) with its
+ * code in eax.
+ */
+static const uint8_t codigo_10[] = {
+    0x31, 0xF6,                                       /*  0: xor esi, esi */
+    0x31, 0xFF,                                       /*  2: xor edi, edi */
+    0xA1, LE(VAR_X),                                  /*  4: mov eax, [VAR_X] */
+    0xA3, LE(DIR_ARGS + ARGS_HTYPE + 4),              /*  9: mov [pType], eax */
+    0x83, 0xC0, 0x04,                                 /* 14: add eax, 4 */
+    0xA3, LE(DIR_ARGS + ARGS_HTYPE + 8),              /* 17: mov [pAttr], eax */
+    LLAMADA(DOS_QUERY_HTYPE, ARGS_HTYPE),             /* 22 */
+    0x85, 0xC0, 0x74, 0x0A,                           /* 35: test eax, eax · jz 49 */
+    0x3D, LE(ERROR_INVALID_ADDRESS_RC),               /* 39: cmp eax, 487 */
+    0x75, 0x13,                                       /* 44: jne 65 */
+    0x47, 0xEB, 0x01,                                 /* 46: inc edi · jmp 50 */
+    0x46,                                             /* 49: inc esi */
+    0x83, 0x3D, LE(VAR_FIN), 0x00,                    /* 50: cmp dword [VAR_FIN], 0 */
+    0x74, 0xC9,                                       /* 57: je 4 */
+    0x89, 0xF8, 0x89, 0xF3,                           /* 59: mov eax, edi · mov ebx, esi */
+    UD2,                                              /* 63 */
+    UD2,                                              /* 65 */
+    [0x800] = 0xBF, LE(ITERACIONES_B),                /*  0: mov edi, ITERACIONES_B */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /*  5 */
+    0x85, 0xC0, 0x75, 0x3D,                           /* 18: test eax, eax · jnz 83 */
+    0xA1, LE(VAR_X),                                  /* 22: mov eax, [VAR_X] */
+    0xA3, LE(DIR_ARGS + ARGS_FREE),                   /* 27: mov [pb], eax */
+    LLAMADA(DOS_FREE_MEM, ARGS_FREE),                 /* 32 */
+    0x85, 0xC0, 0x75, 0x22,                           /* 45: test eax, eax · jnz 83 */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /* 49 */
+    0x85, 0xC0, 0x75, 0x11,                           /* 62: test eax, eax · jnz 83 */
+    0x4F, 0x75, 0xD1,                                 /* 66: dec edi · jnz 22 */
+    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 69: mov dword [VAR_FIN], 1 */
+    0x31, 0xC0,                                       /* 79: xor eax, eax */
+    UD2,                                              /* 81 */
+    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 83: mov dword [VAR_FIN], 1 */
+    UD2,                                              /* 93 */
+};
+static const uint8_t args_10[] = {
+    [ARGS_HTYPE] = LE(1),
+    [ARGS_ALLOC] = LE(VAR_X), LE(0x1000), LE(PAG_READ | PAG_WRITE | PAG_COMMIT),
 };
 
 /* Writes n bytes into [dir, dir + n) of the process through the load window. */
@@ -650,6 +769,153 @@ static void caso_7(void)
     kal42_puts("S10P caso 7 OK\n");
 }
 
+/* vmctl.stats at rest: free frames plus the retained tables, used frames and spaces (D-83). */
+struct reposo {
+    uint64_t libres_y_retenidas, usados;
+    uint32_t espacios;
+};
+
+static struct reposo reposo(void)
+{
+    struct reposo r;
+    uint8_t t[60];
+    uint32_t n = 0, i;
+
+    exigir("vmctl.stats", gen_vmctl_stats(&r.libres_y_retenidas, &r.usados, &r.espacios, t, sizeof t, &n), OS_OK);
+    for (i = 0; i + 12 <= n; i += 12)
+        r.libres_y_retenidas += palabra(t + i + 4);
+    return r;
+}
+
+/*
+ * Cases 8 and 9 (R5b; D-213 modified): a monitor cannot write G, which is
+ * read-only in the task, nor reach it through the host window, where it has no
+ * address. The probe of the monitor writes; the VM fault must be at the
+ * address written (test-s10p.sh also checks that its ip is the store that the
+ * monitor logged). Then the process ends and memory is back at rest.
+ */
+static void sonda(unsigned n, uint64_t esperada)
+{
+    crear(n, codigo_6, sizeof codigo_6, 0, 0);
+    atender(1);
+    if (exc[1].kind != KIND_FALLO_MONITOR || exc[1].vector != seL4_Fault_VMFault)
+        falla("la escritura del monitor no falló", (uint64_t)exc[1].kind << 32 | exc[1].vector);
+    if (fallo_dir != esperada)
+        falla("dirección del fallo del monitor", fallo_dir);
+    terminar(n);
+}
+
+static void caso_8_y_9(void)
+{
+    struct reposo antes = reposo(), despues;
+
+    sonda(8, KAL42_EPOCH_GLOBAL);
+    sonda(9, KAL42_GUEST_WINDOW + KAL42_EPOCH_GLOBAL);
+    despues = reposo();
+    if (despues.libres_y_retenidas != antes.libres_y_retenidas || despues.usados != antes.usados ||
+        despues.espacios != antes.espacios)
+        falla("vmctl.stats en reposo tras las sondas", despues.usados << 32 | despues.espacios);
+    kal42_puts("S10P reposo tras las sondas\n");
+}
+
+/*
+ * Case 10: page i of process C (DIR_C + i × 64 KB). With fill, commits it and
+ * fills it with FIRMA through the load window; otherwise checks that every
+ * word is still FIRMA and releases it.
+ */
+static void pagina_c(uint32_t i, int llenar)
+{
+    uint32_t dir = DIR_C + i * 0x10000u, j;
+    os_vaddr_t b = os_vaddr(0);
+    os_size_t off = os_size(0);
+    volatile uint32_t *v;
+
+    if (llenar)
+        exigir("vmctl.reserve en C",
+               gen_vmctl_reserve(proc_c->proc, os_vaddr(dir), os_size(0x1000), os_size(0x1000), PROT_R | PROT_W,
+                                 EXACT | COMMIT, &b),
+               OS_OK);
+    exigir("vmctl.load_map en C", gen_vmctl_load_map(proc_c->proc, os_vaddr(dir), os_size(0x1000), &off), OS_OK);
+    v = (volatile uint32_t *)(KAL42_LOAD_WINDOW + os_size_v(off));
+    for (j = 0; j < 0x1000 / 4; j++) {
+        if (llenar)
+            v[j] = FIRMA;
+        else if (v[j] != FIRMA)
+            falla("firma de C modificada", (uint64_t)j << 32 | v[j]);
+    }
+    exigir("vmctl.load_unmap en C", gen_vmctl_load_unmap(proc_c->proc), OS_OK);
+    if (!llenar)
+        exigir("vmctl.release en C", gen_vmctl_release(proc_c->proc, os_vaddr(dir), 0), OS_OK);
+}
+
+/* vmctl.space_stats of proc: the retained and the reclaimed frames (D-213). */
+static void epocas_de(os_procid_t proc, uint32_t *retenidos, uint32_t *recuperados)
+{
+    uint32_t usuario, interno, tablas, causa;
+
+    exigir("vmctl.space_stats", gen_vmctl_space_stats(proc, &usuario, &interno, &tablas, &causa, retenidos, recuperados),
+           OS_OK);
+}
+
+/* After every DosFreeMem(X): the oldest page of C is checked and released, a new one is committed and signed. */
+static void paso_c(void)
+{
+    uint32_t retenidos, recuperados;
+
+    epocas_de(proc_actual, &retenidos, &recuperados);
+    if (retenidos > retenidos_max)
+        retenidos_max = retenidos;
+    if (pasos_c >= PAGINAS_C)
+        pagina_c(pasos_c % PAGINAS_C, 0);
+    pagina_c(pasos_c % PAGINAS_C, 1);
+    pasos_c++;
+}
+
+static void caso_10(void)
+{
+    struct os2exec_error e;
+    uint32_t i, retenidos, recuperados;
+
+    pasos_c = dir_x = retenidos_max = 0;
+    exigir("os2exec_proc_crear de C", os2exec_proc_crear(&x, &config, &proc_c, &e), OS_OK);
+    crear(10, codigo_10, sizeof codigo_10, args_10, sizeof args_10);
+    exigir("os2exec_reservar_hilo 2", os2exec_reservar_hilo(&x, actual, 2, &e), OS_OK);
+    exigir("task.create_thread 2", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
+    exigir("task.start_thread 2", gen_task_start_thread(proc_actual, 2), OS_OK);
+    atender(2);
+    excepcion(1, KIND_EXCEPCION, 6);
+    excepcion(2, KIND_EXCEPCION, 6);
+    if (exc[2].eip != DIR_CODIGO_2 + 81)
+        falla("hilo B: DosFreeMem o DosAllocMem falló", exc[2].eax);
+    if (exc[1].eip != DIR_CODIGO + 63)
+        falla("hilo A: DosQueryHType devolvió otro código", exc[1].eax);
+    if (exc[1].ebx == 0)
+        falla("hilo A: ninguna escritura en X", exc[1].eax);
+    if (pasos_c != ITERACIONES_B)
+        falla("páginas de C", pasos_c);
+    epocas_de(proc_actual, &retenidos, &recuperados);
+    kal42_puts("S10P épocas pid=");
+    kal42_put_dec(os_procid_index(proc_actual));
+    kal42_puts(" iteraciones=");
+    kal42_put_dec(ITERACIONES_B);
+    kal42_puts(" escrituras=");
+    kal42_put_dec(exc[1].ebx);
+    kal42_puts(" rechazadas=");
+    kal42_put_dec(exc[1].eax);
+    kal42_puts(" retenidos=");
+    kal42_put_dec(retenidos_max);
+    kal42_puts(" recuperados=");
+    kal42_put_dec(recuperados);
+    kal42_puts("\n");
+    if (retenidos_max == 0 || recuperados == 0)
+        falla("frames retenidos y recuperados de X", (uint64_t)retenidos_max << 32 | recuperados);
+    /* The last pages of C: the monitor never wrote into a frame that C got. */
+    for (i = 0; i < PAGINAS_C; i++)
+        pagina_c(i, 0);
+    exigir("os2exec_terminar de C", os2exec_terminar(&x, proc_c, OS2EXEC_FAULT, 0), OS_OK);
+    terminar(10);
+}
+
 int main(void)
 {
     os2exec_init(&x, &os2exec_ops_sel4);
@@ -661,6 +927,8 @@ int main(void)
     caso_5();
     caso_6();
     caso_7();
+    caso_8_y_9();
+    caso_10();
     kal42_puts("S10P OK " OS2SEL4_CONFIG "\n");
     kal42_halt();
 }

@@ -11,7 +11,13 @@ target_link_libraries(s10ptest os2sel4_os2exec_sel4 os2sel4_os2exec os2sel4_os2m
 
 # OS2_PAGINACION: the monitor logs «monitor: paginación» for every thread
 # (only in this image; the other images only read CR3 back).
-target_compile_definitions(monitor PRIVATE OS2_PAGINACION)
+# OS2_PRUEBA_EPOCA (Spec S10, R5b): the probe of the epoch pages, only for
+# the threads whose EIP is one of the probe values (cases 8 and 9).
+target_compile_definitions(monitor PRIVATE OS2_PAGINACION OS2_PRUEBA_EPOCA)
+# OS2_PRUEBA_EPOCA in memory (case 10): when a space that reclaimed frames
+# through (E) is destroyed, memory logs how many of them it committed
+# afterwards to another space («memoria: prueba de épocas ...»).
+target_compile_definitions(memory PRIVATE OS2_PRUEBA_EPOCA)
 
 os2sel4_cpio(time memory objects proc console monitor s10ptest)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

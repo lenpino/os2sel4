@@ -92,7 +92,8 @@ static enum os_status crear_tib(struct os2exec *x, struct os2exec_proc *p, uint3
     poner32(b + 0x0C, p->tib + OS2EXEC_TIB2_OFF);
     poner32(b + 0x10, OS2EXEC_TIB_VERSION);
     poner32(b + 0x14, x->sig_ordinal++);       /* tib_ordinal, unique in the system */
-    poner32(b + 0x18, 1);                      /* tib2_ultid */
+    p->tid_tib = 1;
+    poner32(b + 0x18, p->tid_tib);             /* tib2_ultid */
     poner32(b + 0x1C, OS2EXEC_TIB2_PRI);       /* tib2_ulpri */
     poner32(b + 0x20, OS2EXEC_TIB_VERSION);    /* tib2_version */
     poner16(b + 0x24, 0);                      /* usMCCount */
@@ -415,6 +416,9 @@ enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32
 {
     if (tid != 1 || p->estado != OS2EXEC_CREADO)
         return OS_INVALID_ARGUMENT;
+    /* The epoch slot is the TCB index (D-213, B1): it must be the OS/2 TID of the TIB. */
+    if (tid != p->tid_tib)
+        return OS_INTERNAL;
     *eip = p->eip0;
     *esp = p->esp0;
     *tib = p->tib;

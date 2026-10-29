@@ -12,5 +12,5 @@ os2sel4_task(memory SERVER memory memory.c objetos.c mapeo.c presupuesto.c reser
 # lib/os2exec/internas.h: the internal regions per thread, for the minimum of
 # the critical reserve (Spec S10, R4; D-211).
 target_include_directories(memory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/lib/os2exec)
-target_link_libraries(memory kal42_sel4arch)
+target_link_libraries(memory kal42_sel4arch kal42_epoch)
 target_compile_definitions(memory PRIVATE GEN_CHECK_STATUS)

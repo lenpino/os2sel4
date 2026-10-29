@@ -12,12 +12,22 @@
  * (guestmem_hilo) is translated to the frame of its per-thread block before
  * the page map is consulted: that page is always valid, for reading and
  * writing, and a range that crosses it is split at its edges.
+ *
+ * Since Spec S10 (R5b; D-207, D-213), every gen_guest_check, gen_guest_read
+ * and gen_guest_write is one epoch span of the calling thread: epoch_enter,
+ * the page map read with C11 atomics, the translation and the copy, then
+ * epoch_exit. No host pointer nor translation leaves the call, so none
+ * survives from one span to the next, and no span contains an IPC (the
+ * generated code calls these functions before and after its IPC, never
+ * across it). Without guestmem_ranura the calling thread has no slot and
+ * every access is invalid.
  */
 
 #pragma once
 
 #include <stdint.h>
 
+#include "epoch.h"
 #include "gen_guest.h"
 
 /*
@@ -26,6 +36,18 @@
  * with their own buffers.
  */
 void guestmem_bases(uint8_t *ventana, const volatile uint8_t *mapa);
+
+/*
+ * Epoch pages of the task (Spec S10, R5b): by default KAL42_EPOCH_GLOBAL (G,
+ * read-only) and KAL42_EPOCH_SLOTS; the host tests replace them.
+ */
+void guestmem_epocas(const struct epoch_global *g, struct epoch_slots *s);
+
+/*
+ * Slot of the calling thread: the index of its TCB in the task (D-213, B1),
+ * per thread. Returns 0, or 1 if k >= EPOCH_SLOTS (the thread has no slot).
+ */
+int guestmem_ranura(uint32_t k);
 
 /*
  * Thread-local page tlm of the calling thread and the guest address of its

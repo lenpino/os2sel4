@@ -23,10 +23,12 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 # the simulated ones; the rest are the real headers and the generated code.
 SIM := -std=gnu11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined -fno-sanitize-recover=all \
 	-I$(RAIZ)/test/memory/sim -I$(MEM) -I$(GEN)/include -I$(GEN)/client -I$(GEN)/servers/memory \
-	-I$(RAIZ)/lib/srvloop -I$(RAIZ)/lib/boot -I$(RAIZ)/lib/sel4arch -I$(RAIZ)/lib/os2exec
+	-I$(RAIZ)/lib/srvloop -I$(RAIZ)/lib/boot -I$(RAIZ)/lib/sel4arch -I$(RAIZ)/lib/os2exec -I$(RAIZ)/lib/epoch
 SIM_FUENTES := $(MEM)/memory.c $(MEM)/mapeo.c $(MEM)/presupuesto.c $(MEM)/reservas.c $(wildcard $(MEM)/*.h) \
-	sim/sim.c $(wildcard sim/*.h sim/sel4/*.h) $(RAIZ)/lib/os2exec/internas.h
-SIM_OBJ := $(OUT)/sim/memory.o $(OUT)/sim/mapeo.o $(OUT)/sim/presupuesto.o $(OUT)/sim/reservas.o $(OUT)/sim/sim.o
+	sim/sim.c $(wildcard sim/*.h sim/sel4/*.h) $(RAIZ)/lib/os2exec/internas.h \
+	$(RAIZ)/lib/epoch/epoch.c $(RAIZ)/lib/epoch/epoch.h
+SIM_OBJ := $(OUT)/sim/memory.o $(OUT)/sim/mapeo.o $(OUT)/sim/presupuesto.o $(OUT)/sim/reservas.o $(OUT)/sim/sim.o \
+	$(OUT)/sim/epoch.o
 
 .PHONY: all run autonomia
 all: $(OUT)/test_reservas $(OUT)/test_centinela $(OUT)/test_presupuesto
@@ -42,6 +44,7 @@ $(SIM_OBJ): $(SIM_FUENTES)
 	$(CC) $(SIM) -c $(MEM)/presupuesto.c -o $(OUT)/sim/presupuesto.o
 	$(CC) $(SIM) -c $(MEM)/reservas.c -o $(OUT)/sim/reservas.o
 	$(CC) $(SIM) -c sim/sim.c -o $(OUT)/sim/sim.o
+	$(CC) $(SIM) -c $(RAIZ)/lib/epoch/epoch.c -o $(OUT)/sim/epoch.o
 
 $(OUT)/test_centinela: test_centinela.c $(SIM_OBJ)
 	$(CC) $(SIM) -o $@ test_centinela.c $(SIM_OBJ)

@@ -154,14 +154,30 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   contabilidad contra `vmctl.stats`, cálculo y cada causa) y la imagen de
   agotamiento `s10a` (`test/s10a/`).
 
-## Épocas: supuesto de confianza (D-207, D-213)
+## Épocas (D-207, D-213; Spec S10, R5b)
 
-Memoria confía en que el monitor de cada espacio escribe solo su propia
-ranura de la página de épocas y nunca escribe `G` (D-207). La página está
-mapeada en lectura y escritura en la tarea del proceso. Un monitor defectuoso
-que escribiera `G` o la ranura de otro TCB podría hacer que memoria recupere
-un frame que un hilo de ese proceso todavía usa, y ese frame podría
-entregarse a otro espacio. Ver `lib/epoch/epoch.h`.
+- **Páginas:** cada espacio de invitado tiene dos frames internos: `G`, en
+  solo lectura en la tarea (`KAL42_EPOCH_GLOBAL`, `0x11_0004_0000`), y las
+  ranuras, en lectura y escritura (`KAL42_EPOCH_SLOTS`, `0x11_0004_1000`).
+  En memoria están en `0x40_0100_0000 + pid × 0x2000`. Ninguna tiene
+  dirección del invitado.
+- **Retiro:** un frame del invitado que se desmapea queda inválido en el
+  mapa (atómica seq_cst) y fuera de la EPT. Después del centinela recibe el
+  `t` de `epoch_retire` del lote y queda `RETIRED(t)` en la ventana host,
+  cargado a su espacio.
+- **Recuperación:** según (E), al empezar `reserve`, `commit` y
+  `space_create`, antes de responder `NO_MEMORY` y en `proclife.exit`.
+- **Supuesto de confianza (D-207):** un monitor ya no puede escribir `G`.
+  Memoria sigue confiando en que el monitor de cada espacio escribe solo su
+  propia ranura: un monitor defectuoso que escribiera la suya o la de otro
+  TCB podría hacer que memoria recupere un frame que un hilo de ese proceso
+  todavía usa, y ese frame podría entregarse a otro espacio. Ver
+  `lib/epoch/epoch.h`.
+- **Sonda `OS2_PRUEBA_EPOCA` (solo en la imagen `s10p`):** memoria anota
+  qué espacio recuperó cada frame por (E). Cuando ese frame se compromete a
+  otro espacio, lo cuenta para el espacio de origen. Al destruir un espacio
+  que recuperó frames mientras vivía, escribe «memoria: prueba de épocas
+  pid=<p> recuperados=<r> entregados=<n>». La usa el caso 10 de `s10ptest`.
 
 ## Regiones `internal` (D-205, Spec S10, R3)
 
