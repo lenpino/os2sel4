@@ -1,7 +1,8 @@
 /*
  * Unit tests of lib/epoch (Spec S10, R5a; D-213): the initial page, the
  * operations of the reader and the collector, the clearing of a slot by the
- * owner of the space (B2) and the reclamation condition (E).
+ * owner of the space (B2), the reclamation condition (E) over the whole page
+ * and the index outside the page (k = 511).
  */
 
 #include <string.h>
@@ -41,9 +42,28 @@ static void lector(void)
     CHECK_EQ(atomic_load(&pagina.s[2]), 0);
     epoch_exit(&pagina, 3);
     CHECK_EQ(atomic_load(&pagina.s[3]), 0);
-    /* The last slot of the page. */
-    CHECK_EQ(epoch_enter(&pagina, EPOCH_SLOTS - 1), 1);
-    epoch_exit(&pagina, EPOCH_SLOTS - 1);
+}
+
+/* k = 510 is the last slot of the page; k = 511 is outside and touches nothing. */
+static void limites(void)
+{
+    struct epoch_page copia;
+
+    reiniciar();
+    CHECK_EQ(EPOCH_SLOTS, 511);
+    CHECK_EQ(epoch_enter(&pagina, 510), 1);
+    CHECK_EQ(atomic_load(&pagina.s[510]), 1);
+    CHECK(epoch_exit(&pagina, 510));
+    CHECK_EQ(atomic_load(&pagina.s[510]), 0);
+    epoch_enter(&pagina, 510);
+    CHECK(epoch_clear(&pagina, 510));
+    CHECK_EQ(atomic_load(&pagina.s[510]), 0);
+    memcpy(&copia, &pagina, sizeof copia);
+    CHECK_EQ(epoch_enter(&pagina, 511), 0);
+    CHECK(!epoch_exit(&pagina, 511));
+    CHECK(!epoch_clear(&pagina, 511));
+    CHECK(!epoch_exit(&pagina, 0xFFFFFFFFu));
+    CHECK_EQ(memcmp(&copia, &pagina, sizeof copia), 0);
 }
 
 static void retiro(void)
@@ -61,17 +81,17 @@ static void condicion(void)
     uint64_t t;
 
     reiniciar();
-    CHECK(epoch_reclaimable(&pagina, 2, EPOCH_SLOTS));   /* every slot quiescent */
-    epoch_enter(&pagina, 5);                              /* ACTIVE(1) */
-    t = epoch_retire(&pagina);                            /* RETIRED(2) */
-    CHECK(!epoch_reclaimable(&pagina, t, EPOCH_SLOTS));   /* 1 < 2: the reader may hold the frame */
-    CHECK(epoch_reclaimable(&pagina, t, 5));              /* slot 5 outside the n slots evaluated */
-    epoch_enter(&pagina, 7);                              /* ACTIVE(2) = t: entered after the retirement */
-    CHECK(!epoch_reclaimable(&pagina, t, EPOCH_SLOTS));   /* slot 5 still blocks */
+    CHECK(epoch_reclaimable(&pagina, 2));   /* every slot quiescent */
+    epoch_enter(&pagina, 5);                /* ACTIVE(1) */
+    t = epoch_retire(&pagina);              /* RETIRED(2) */
+    CHECK(!epoch_reclaimable(&pagina, t));  /* 1 < 2: the reader may hold the frame */
+    epoch_enter(&pagina, 7);                /* ACTIVE(2) = t: entered after the retirement */
+    CHECK(!epoch_reclaimable(&pagina, t));  /* slot 5 still blocks */
     epoch_exit(&pagina, 5);
-    CHECK(epoch_reclaimable(&pagina, t, EPOCH_SLOTS));    /* 0 or >= t everywhere */
-    /* n beyond the page is clamped. */
-    CHECK(epoch_reclaimable(&pagina, t, 100000));
+    CHECK(epoch_reclaimable(&pagina, t));   /* 0 or >= t everywhere */
+    /* The last slot of the page is evaluated too. */
+    atomic_store(&pagina.s[510], 1);
+    CHECK(!epoch_reclaimable(&pagina, t));
 }
 
 static void dueno(void)
@@ -81,10 +101,10 @@ static void dueno(void)
     reiniciar();
     epoch_enter(&pagina, 9);    /* the TCB of slot 9 is then stopped for good */
     t = epoch_retire(&pagina);
-    CHECK(!epoch_reclaimable(&pagina, t, EPOCH_SLOTS));
+    CHECK(!epoch_reclaimable(&pagina, t));
     epoch_clear(&pagina, 9);    /* B2: only the owner of the space, after stopping it */
     CHECK_EQ(atomic_load(&pagina.s[9]), 0);
-    CHECK(epoch_reclaimable(&pagina, t, EPOCH_SLOTS));
+    CHECK(epoch_reclaimable(&pagina, t));
     /* The reused slot starts quiescent and publishes the current epoch. */
     CHECK_EQ(epoch_enter(&pagina, 9), t);
 }
@@ -93,6 +113,7 @@ int main(void)
 {
     PRUEBA(inicial);
     PRUEBA(lector);
+    PRUEBA(limites);
     PRUEBA(retiro);
     PRUEBA(condicion);
     PRUEBA(dueno);

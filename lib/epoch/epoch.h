@@ -18,7 +18,28 @@
  * Retirement (collector): store the page map entry as invalid; unmap from the
  * EPT and invalidate (D-212); t = epoch_retire(p): the frame is RETIRED(t).
  * Reclamation (E): a frame RETIRED(t) may be reclaimed when
- * epoch_reclaimable(p, t, n) is true: every slot is 0 or >= t.
+ * epoch_reclaimable(p, t) is true: every slot is 0 or >= t.
+ *
+ * The reclamation evaluates all the EPOCH_SLOTS slots of the page, not the
+ * slots of the live threads: a thread that the personality or memory no
+ * longer counts as live may still be inside a span until its TCB is
+ * suspended for good and its slot cleared (B2), and a TCB index used once may
+ * hold a stale active slot. Evaluating the whole page needs no state that
+ * depends on the life of the threads (Spec S10, implementation decision of
+ * R5a). A thread whose TCB index is >= EPOCH_SLOTS has no slot: its creation
+ * fails with 8 (R7).
+ *
+ * An index k >= EPOCH_SLOTS is a programming error of the caller: the
+ * operations of the reader and of the owner do not touch the page and report
+ * it (epoch_enter returns 0, which is never an epoch; epoch_exit and
+ * epoch_clear return false). The monitor treats it as an internal error
+ * (kind 5, D-92).
+ *
+ * Trust (D-207): memory trusts that the monitor of every space writes only
+ * its own slot and never writes G. The page is mapped read-write in the task
+ * of the process: a defective monitor that wrote G or the slot of another TCB
+ * could make memory reclaim a frame that a thread of that process still
+ * accesses, and that frame could then be handed to another space.
  */
 
 #pragma once
@@ -41,17 +62,17 @@ _Static_assert(sizeof(struct epoch_page) == EPOCH_PAGE_SIZE, "página de épocas
 /* Collector, when the space is created: G = EPOCH_INITIAL and every slot QUIESCENT. */
 void epoch_init(struct epoch_page *p);
 
-/* Reader k: loads G and publishes it in S[k]; returns the epoch e (>= 1). */
+/* Reader k: loads G and publishes it in S[k]; returns the epoch e (>= 1), or 0 if k >= EPOCH_SLOTS. */
 uint64_t epoch_enter(struct epoch_page *p, uint32_t k);
 
-/* Reader k: S[k] = 0, after its last access of the span. */
-void epoch_exit(struct epoch_page *p, uint32_t k);
+/* Reader k: S[k] = 0, after its last access of the span. false if k >= EPOCH_SLOTS. */
+bool epoch_exit(struct epoch_page *p, uint32_t k);
 
-/* Owner of the space (D-213, B2): S[k] = 0 for a TCB stopped for good. */
-void epoch_clear(struct epoch_page *p, uint32_t k);
+/* Owner of the space (D-213, B2): S[k] = 0 for a TCB stopped for good. false if k >= EPOCH_SLOTS. */
+bool epoch_clear(struct epoch_page *p, uint32_t k);
 
 /* Collector: t = G + 1 with fetch_add, after invalidating the map and the EPT. */
 uint64_t epoch_retire(struct epoch_page *p);
 
-/* Collector (E): true if every slot of 0 .. n - 1 is 0 or >= t. Never blocks. */
-bool epoch_reclaimable(struct epoch_page *p, uint64_t t, uint32_t n);
+/* Collector (E): true if every one of the EPOCH_SLOTS slots is 0 or >= t. Never blocks. */
+bool epoch_reclaimable(struct epoch_page *p, uint64_t t);

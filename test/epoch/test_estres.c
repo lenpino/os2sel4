@@ -90,7 +90,7 @@ int main(void)
 #ifdef CONTROL_SIN_CONDICION
             if (1) {
 #else
-            if (epoch_reclaimable(&pagina, ret_t[i], LECTORES)) {
+            if (epoch_reclaimable(&pagina, ret_t[i])) {
 #endif
                 atomic_store(&estado[ret_f[i]], LIBRE);
                 llenar(ret_f[i], 0xDEADDEADDEADDEADull);   /* zeroed or poisoned for another space */

@@ -34,8 +34,25 @@ sueltas.
   de la EPT e invalida con el centinela (D-212), y `t = epoch_retire(p)`.
   El frame queda `RETIRED(t)`.
 - **Recuperación (E):** un frame `RETIRED(t)` pasa a `RECLAIMED` si
-  `epoch_reclaimable(p, t, n)` es verdadero, es decir, si cada ranura de
-  `0 .. n − 1` vale 0 o es ≥ `t`. No se bloquea.
+  `epoch_reclaimable(p, t)` es verdadero, es decir, si cada una de las
+  `EPOCH_SLOTS` ranuras vale 0 o es ≥ `t`. No se bloquea. Evalúa la página
+  entera y no las ranuras de los hilos vivos. Un hilo que ya no se cuenta
+  como vivo puede seguir dentro de un tramo hasta que su TCB se suspende de
+  forma definitiva y su ranura se limpia (B2). Así la condición no depende de
+  ningún estado de la vida de los hilos. Un hilo cuyo índice de TCB sea
+  ≥ `EPOCH_SLOTS` no tiene ranura, y su creación falla con 8 (R7).
+- **Índice fuera de la página:** con `k` ≥ `EPOCH_SLOTS`, `epoch_enter`
+  devuelve 0, que nunca es una época, y `epoch_exit` y `epoch_clear`
+  devuelven `false`. Ninguna toca la página. El monitor lo trata como error
+  interno (`kind` 5, D-92).
+
+## Supuesto de confianza (D-207)
+
+Memoria confía en que el monitor de cada espacio escribe solo su propia
+ranura y nunca escribe `G`. La página está mapeada en lectura y escritura
+en la tarea del proceso. Un monitor defectuoso que escribiera `G` o la ranura
+de otro TCB podría hacer que memoria recupere un frame que un hilo de ese
+proceso todavía usa, y ese frame podría entregarse a otro espacio.
 
 ## Pruebas
 

@@ -12,7 +12,10 @@ local step):
   - collector (memory): the page p is mapped to frame f; retirement (map
     invalid, EPT with sentinel, fetch_add), reclamation when (E) holds, the
     same frame committed again at p, a second retirement and reclamation;
-  - owner: stop reader 0, clear S[0], start reader 0'.
+  - owner: mark reader 0 as ended (the view of the personality and of memory
+    about which threads are alive), stop it for good (stop_thread: its TCB
+    never runs again), clear S[0], start reader 0'. Between the mark and the
+    stop, reader 0 may still be inside a span.
 A span of reader k: e = load(G); store(S[k], e); load the map entry (if
 invalid, no access); access the frame; store(S[k], 0). The reclamation sweeps
 the slots one load per step and restarts if one is active with S[k] < t.
@@ -26,7 +29,10 @@ Mutants of the protocol, each of which must break the invariant: the
 retirement increments G before invalidating the map; a reader reuses the
 translation of its previous span (C); the owner clears S[0] before stopping
 the reader (B2); G starts at 0; the reclamation accepts S[k] = t - 1; the
-reader publishes S[k] after validating.
+reader publishes S[k] after validating; the reclamation checks only the
+slots of the readers that are alive in that view, skipping the slot of a
+reader marked as ended that has not been stopped and cleared yet; the reader
+stores S[k] = 0 before accessing.
 """
 
 import unittest
@@ -47,6 +53,8 @@ class Mutacion:
     G_CERO = "G empieza en 0"
     UMBRAL_MENOS_UNO = "recuperación: acepta S[k] = t - 1"
     PUBLICAR_TARDE = "lector: publica S[k] después de validar"
+    SOLO_VIVOS = "recuperación: revisa solo las ranuras de los lectores vivos"
+    SALIR_ANTES = "lector: S[k] = 0 antes de acceder"
 
 
 # Collector program: a list of operations, executed one step at a time.
@@ -58,8 +66,8 @@ class Modelo:
     """State: (G, S, mapa, frame, colector, lectores, dueno), all tuples.
 
     frame = (estado, t, gen); colector = (pc, t, k); lector = (slot, pc, e, f,
-    gen_validada, tramos, vivo, traduccion); dueno = pc (0 stop, 1 clear,
-    2 start, 3 done)."""
+    gen_validada, tramos, vivo, traduccion); dueno = pc (0 mark reader 0 as
+    ended, 1 stop, 2 clear, 3 start reader 0', 4 done)."""
 
     def __init__(self, mutacion=Mutacion.NINGUNA):
         self.m = mutacion
@@ -98,7 +106,7 @@ class Modelo:
                 res.append(self._paso_lector(st, i))
         if self.programa[col[0]] != "fin":
             res.append(self._paso_colector(st))
-        if dueno < 3:
+        if dueno < 4:
             res.append(self._paso_dueno(st))
         return res
 
@@ -123,6 +131,8 @@ class Modelo:
             trad = (f, gen) if f is not None else trad
             if publicar_tarde:
                 pc = R_S
+            elif self.m == Mutacion.SALIR_ANTES:
+                pc = R_SALIR
             else:
                 pc = R_ACCESO
         elif pc == R_ACCESO:
@@ -132,12 +142,20 @@ class Modelo:
                     violacion = f"lector del slot {slot} accede a un frame {estado} (gen {gen} -> {gen_actual})"
                 elif estado == RETIRED:
                     self.acceso_retirado = True
-            pc = R_SALIR
+            if self.m == Mutacion.SALIR_ANTES:
+                tramos -= 1
+                pc = R_G if tramos > 0 else R_FIN
+                f = gen = None
+            else:
+                pc = R_SALIR
         elif pc == R_SALIR:
             s[slot] = 0
-            tramos -= 1
-            pc = R_G if tramos > 0 else R_FIN
-            f = gen = None
+            if self.m == Mutacion.SALIR_ANTES:
+                pc = R_ACCESO
+            else:
+                tramos -= 1
+                pc = R_G if tramos > 0 else R_FIN
+                f = gen = None
         lectores = list(lectores)
         lectores[i] = (slot, pc, e, f, gen, tramos, vivo, trad)
         return (g, tuple(s), mapa, frame, col, tuple(lectores), dueno), violacion
@@ -159,6 +177,8 @@ class Modelo:
         elif op == "barrer":
             v = s[k]
             umbral = t - 1 if self.m == Mutacion.UMBRAL_MENOS_UNO else t
+            if self.m == Mutacion.SOLO_VIVOS and not self._vivo_en_la_vista(k, dueno):
+                v = 0           # the slot of a reader that is not alive in the view is skipped
             if v != 0 and v < umbral:
                 k = 0           # (E) does not hold: the sweep starts again later
             elif k + 1 < SLOTS:
@@ -179,17 +199,25 @@ class Modelo:
             pc += 1
         return (g, s, mapa, (estado, ft, gen), (pc, t, k), lectores, dueno), None
 
+    @staticmethod
+    def _vivo_en_la_vista(k, dueno):
+        """True if slot k has a reader alive in the view: reader 0 until it is
+        marked as ended (owner step 0), reader 0' once started (step 3)."""
+        return k != 0 or dueno == 0 or dueno >= 4
+
     def _paso_dueno(self, st):
         g, s, mapa, frame, col, lectores, dueno = st
         lectores = list(lectores)
         s = list(s)
-        primero, segundo = (1, 0) if self.m == Mutacion.LIMPIAR_ANTES else (0, 1)
-        if dueno == primero:
+        detener, limpiar = (2, 1) if self.m == Mutacion.LIMPIAR_ANTES else (1, 2)
+        if dueno == 0:
+            pass                                          # reader 0 marked as ended; it may still run
+        elif dueno == detener:
             r = lectores[1]
             lectores[1] = r[:6] + (False,) + r[7:]       # stop_thread: reader 0 never runs again
-        elif dueno == segundo:
+        elif dueno == limpiar:
             s[0] = 0                                      # B2: the owner clears the slot
-        elif dueno == 2:
+        elif dueno == 3:
             r = lectores[2]
             lectores[2] = r[:6] + (True,) + r[7:]        # reuse of slot 0
         return (g, tuple(s), mapa, frame, col, tuple(lectores), dueno + 1), None
@@ -226,7 +254,8 @@ class ModeloD213(unittest.TestCase):
 
     def test_mutantes(self):
         for mutacion in (Mutacion.RETIRO_INVERTIDO, Mutacion.SIN_REVALIDAR, Mutacion.LIMPIAR_ANTES,
-                         Mutacion.G_CERO, Mutacion.UMBRAL_MENOS_UNO, Mutacion.PUBLICAR_TARDE):
+                         Mutacion.G_CERO, Mutacion.UMBRAL_MENOS_UNO, Mutacion.PUBLICAR_TARDE,
+                         Mutacion.SOLO_VIVOS, Mutacion.SALIR_ANTES):
             with self.subTest(mutacion):
                 estados, violacion = Modelo(mutacion).explorar()
                 self.assertIsNotNone(violacion, f"el modelo no detecta: {mutacion}")

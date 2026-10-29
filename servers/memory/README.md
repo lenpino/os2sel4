@@ -154,6 +154,15 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   contabilidad contra `vmctl.stats`, cálculo y cada causa) y la imagen de
   agotamiento `s10a` (`test/s10a/`).
 
+## Épocas: supuesto de confianza (D-207, D-213)
+
+Memoria confía en que el monitor de cada espacio escribe solo su propia
+ranura de la página de épocas y nunca escribe `G` (D-207). La página está
+mapeada en lectura y escritura en la tarea del proceso. Un monitor defectuoso
+que escribiera `G` o la ranura de otro TCB podría hacer que memoria recupere
+un frame que un hilo de ese proceso todavía usa, y ese frame podría
+entregarse a otro espacio. Ver `lib/epoch/epoch.h`.
+
 ## Regiones `internal` (D-205, Spec S10, R3)
 
 - `vmctl.reserve` acepta en `flags` el bit 2, `INTERNAL`, y `vmctl.commit` y
