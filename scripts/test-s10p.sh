@@ -8,18 +8,19 @@
 # Requires the image of scripts/build.sh B s10p. Exits with code 0 if the
 # markers of serial.log (COM2), the lines starting with «S3 servidor »,
 # «S10P caso », «S10P bloque » or «S10P OK», are exactly the six servers
-# ready, cases 1 to 10 of s10ptest (case 3 with «S10P bloque tid=<t> sin
+# ready, cases 1 to 11 of s10ptest (case 3 with «S10P bloque tid=<t> sin
 # cambios» for both threads: invariant of D-205, 4) and «S10P OK B»; if every
 # «monitor: paginación tid=<t> cr0=<x> cr3=<x> cr4=<x>» line has CR0.PG and
 # CR4.PSE set and CR3 equal to the per-thread block of its tid (0xF4000000 +
-# tid × 0x4000), one line per thread that enters the guest (fifteen: cases
-# 1, 2, 4 and 5, both threads of cases 3 and 10, the five runs of case 7 and
-# the probes of cases 8 and 9; the thread of case 6 has no block); if the
+# tid × 0x4000), one line per thread that enters the guest (seventeen:
+# cases 1, 2, 4 and 5, both threads of cases 3, 10 and 11, the five runs of
+# case 7 and the probes of cases 8 and 9; the thread of case 6 has no block); if the
 # five «S10P medida» lines of case 7 are there; if case 10 logged «S10P
 # épocas» (with at least 50 forced windows, checked by s10ptest) and memory
 # handed frames of its process to the other one and (E) kept frames
 # («memoria: prueba de épocas pid=<p> ... entregados=<n> retenciones=<r>»,
-# n > 0 and r > 0); if COM1 holds «S10P paginacion» and «S10P cruce»; and if no line
+# n > 0 and r > 0); if COM1 holds «S10P paginacion», «S10P cruce» and «S10P
+# remapeo» (case 11: read through the host window after the remapping); and if no line
 # starts with «S10P FALLA», «memoria: » (other than the budgets line, Spec S10,
 # and the epoch probe of case 10), «objetos: », «consola: » nor «srvloop: »,
 # nor is a «monitor: » line other than those, the unknown VMCALL that case 1
@@ -50,6 +51,7 @@ S10P caso 7 OK
 S10P caso 8 OK
 S10P caso 9 OK
 S10P caso 10 OK
+S10P caso 11 OK
 S10P OK B"
 
 marcadores() {
@@ -73,7 +75,7 @@ for l in lineas:
         tid, cr0, cr3, cr4 = int(m.group(1)), int(m.group(2), 16), int(m.group(3), 16), int(m.group(4), 16)
         if not cr0 & 0x80000000 or not cr4 & 0x10 or cr3 != 0xF4000000 + tid * 0x4000:
             mal.append(l)
-if vistas != 15 or mal:
+if vistas != 17 or mal:
     print(f"test-s10p: líneas de paginación incorrectas ({vistas}): {mal}")
     sys.exit(1)
 PY
@@ -178,8 +180,9 @@ esperar() {
                 epocas_ok "$LOG" >&2 || return 1
                 tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P paginacion$' || { echo "test-s10p: falta «S10P paginacion» en COM1" >&2; return 1; }
                 tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P cruce$' || { echo "test-s10p: falta «S10P cruce» en COM1" >&2; return 1; }
+                tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P remapeo$' || { echo "test-s10p: falta «S10P remapeo» en COM1" >&2; return 1; }
                 [ "$(tr -d '\r' < "$LOG" | grep -ac '^S10P medida ')" = 5 ] || { echo "test-s10p: faltan las cinco líneas «S10P medida»" >&2; return 1; }
-                echo "test-s10p: «S10P OK B» con los diez casos, la paginación de quince hilos, las sondas y la integración de épocas, en $((SECONDS - start)) s"
+                echo "test-s10p: «S10P OK B» con los once casos, la paginación de diecisiete hilos, las sondas, la integración de épocas y el remapeo, en $((SECONDS - start)) s"
                 return 0
             fi
         fi

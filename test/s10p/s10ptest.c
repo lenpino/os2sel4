@@ -65,6 +65,17 @@
  *                 also requires that memory handed frames of X to C
  *                 («memoria: prueba de épocas pid=<p> ... entregados=<n>»,
  *                 n > 0, OS2_PRUEBA_EPOCA)
+ *  11 remapeo     (R5b; precision of D-213, point 2) thread B frees X and
+ *                 asks for it again while the monitor of thread A is inside
+ *                 the forced window, so the old frame is retained and still
+ *                 in the host window at the same address: DosAllocMem must
+ *                 hand out X, the pending copy of the monitor (pType) must
+ *                 land in the new frame, and after the retained frame is
+ *                 reclaimed (third DosAllocMem) a read through the host
+ *                 window (DosWrite from X + 4) must give the content of the
+ *                 new frame («S10P remapeo» on COM1). It depends on seL4
+ *                 16.0.0 overwriting a present 4 KB entry and unmapPage
+ *                 checking the frame (src/arch/x86/kernel/vspace.c)
  * Prints «S10P caso <n> OK» per case and «S10P OK B», or «S10P FALLA <caso>
  * <motivo> <valor>».
  */
@@ -154,6 +165,17 @@ static unsigned caso_actual;
 static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0 };
 static uint64_t t_inicio, t_fin;   /* case 7: thread_start and exception of thread 1 */
 static uint64_t fallo_ip, fallo_dir;   /* cases 8 and 9: the VM fault of the monitor */
+
+/* Case 11: the DosAllocMem calls of thread B and the text written into the new frame of X. */
+#define DOS_WRITE_ARGS 0x64u      /* hFile, pBuffer, cbWrite, pcbActual */
+#define ARGS_ALLOC_Y 0x80u        /* ppb = VAR_Y, cb, flag */
+#define VAR_Y (DIR_ARGS + 0x5Cu)
+#define VAR_ATTR (DIR_ARGS + 0x60u)
+#define VAR_ESCRITOS (DIR_ARGS + 0x74u)
+static const uint8_t marca_11[] = { 0, 0, 0, 0, 'S', '1', '0', 'P', ' ', 'r', 'e', 'm', 'a', 'p', 'e', 'o', '\r', '\n' };
+#define LARGO_MARCA (sizeof marca_11 - 4)
+static uint32_t allocs_11;
+static void remapeo_alloc(uint32_t addr);
 
 /* Case 10: process C, its pages and what was observed. */
 static struct os2exec_proc *proc_c;
@@ -258,6 +280,8 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
         return ERROR_INVALID_PARAMETER;
     st = os2mem_dos_alloc(&actual->arena, &actual->vm, size, flags, addr);
     /* Case 10: DosAllocMem hands out X again every time. */
+    if (caso_actual == 11 && st == 0)
+        remapeo_alloc(*addr);
     if (caso_actual == 10 && st == 0) {
         if (dir_x == 0)
             dir_x = *addr;
@@ -515,6 +539,61 @@ static const uint8_t codigo_10[] = {
 static const uint8_t args_10[] = {
     [ARGS_HTYPE] = LE(1), 0, 0, 0, 0, LE(DIR_ARGS + 0x60u),
     [ARGS_ALLOC] = LE(VAR_X), LE(0x1000), LE(PAG_READ | PAG_WRITE | PAG_COMMIT),
+};
+
+/*
+ * Case 11, thread A: waits until X exists · DosQueryHType(1, X, VAR_ATTR)
+ * (its write to X takes the forced window) · mov esi, eax · waits for
+ * [VAR_FIN] · DosWrite(1, X + 4, LARGO_MARCA, VAR_ESCRITOS) · mov ebx, esi ·
+ * ud2 (eip + 71): eax = DosWrite, ebx = DosQueryHType. Thread B (at +0x800):
+ * [VAR_ARMADO] = 1 · DosAllocMem(&VAR_X) · waits for [VAR_AVISO] = 1 ·
+ * DosFreeMem(X) · DosAllocMem(&VAR_X) (X again, with the old frame retained) ·
+ * [VAR_LIBERADO] = 1 · waits for [VAR_AVISO] = 0 · DosAllocMem(&VAR_Y), which
+ * reclaims the old frame · [VAR_FIN] = 1 · xor eax, eax · ud2 (eip + 0x800 +
+ * 144); a failure sets [VAR_FIN] = 1 and ends at eip + 0x800 + 156.
+ */
+static const uint8_t codigo_11[] = {
+    0x83, 0x3D, LE(VAR_X), 0x00,                      /*  0: cmp dword [VAR_X], 0 */
+    0x74, 0xF7,                                       /*  7: je 0 */
+    0xA1, LE(VAR_X),                                  /*  9: mov eax, [VAR_X] */
+    0xA3, LE(DIR_ARGS + ARGS_HTYPE + 4),              /* 14: mov [pType], eax */
+    LLAMADA(DOS_QUERY_HTYPE, ARGS_HTYPE),             /* 19 */
+    0x89, 0xC6,                                       /* 32: mov esi, eax */
+    0x83, 0x3D, LE(VAR_FIN), 0x00,                    /* 34: cmp dword [VAR_FIN], 0 */
+    0x74, 0xF7,                                       /* 41: je 34 */
+    0xA1, LE(VAR_X),                                  /* 43: mov eax, [VAR_X] */
+    0x83, 0xC0, 0x04,                                 /* 48: add eax, 4 */
+    0xA3, LE(DIR_ARGS + DOS_WRITE_ARGS + 4),          /* 51: mov [pBuffer], eax */
+    LLAMADA(DOS_WRITE, DOS_WRITE_ARGS),               /* 56 */
+    0x89, 0xF3,                                       /* 69: mov ebx, esi */
+    UD2,                                              /* 71 */
+    [0x800] = 0xC7, 0x05, LE(VAR_ARMADO), LE(1),      /*   0: mov dword [VAR_ARMADO], 1 */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /*  10 */
+    0x85, 0xC0, 0x0F, 0x85, LE(115),                  /*  23: test eax, eax · jnz 146 */
+    0x83, 0x3D, LE(VAR_AVISO), 0x01,                  /*  31: cmp dword [VAR_AVISO], 1 */
+    0x75, 0xF7,                                       /*  38: jne 31 */
+    0xA1, LE(VAR_X),                                  /*  40: mov eax, [VAR_X] */
+    0xA3, LE(DIR_ARGS + ARGS_FREE),                   /*  45: mov [pb], eax */
+    LLAMADA(DOS_FREE_MEM, ARGS_FREE),                 /*  50 */
+    0x85, 0xC0, 0x0F, 0x85, LE(75),                   /*  63: test eax, eax · jnz 146 */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /*  71: X again, the old frame retained */
+    0x85, 0xC0, 0x0F, 0x85, LE(54),                   /*  84: test eax, eax · jnz 146 */
+    0xC7, 0x05, LE(VAR_LIBERADO), LE(1),              /*  92: mov dword [VAR_LIBERADO], 1 */
+    0x83, 0x3D, LE(VAR_AVISO), 0x00,                  /* 102: cmp dword [VAR_AVISO], 0 */
+    0x75, 0xF7,                                       /* 109: jne 102 */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC_Y),             /* 111: reclaims the old frame */
+    0x85, 0xC0, 0x0F, 0x85, LE(14),                   /* 124: test eax, eax · jnz 146 */
+    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 132: mov dword [VAR_FIN], 1 */
+    0x31, 0xC0,                                       /* 142: xor eax, eax */
+    UD2,                                              /* 144 */
+    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 146: mov dword [VAR_FIN], 1 */
+    UD2,                                              /* 156 */
+};
+static const uint8_t args_11[] = {
+    [ARGS_HTYPE] = LE(1), 0, 0, 0, 0, LE(VAR_ATTR),
+    [ARGS_ALLOC] = LE(VAR_X), LE(0x1000), LE(PAG_READ | PAG_WRITE | PAG_COMMIT),
+    [DOS_WRITE_ARGS] = LE(1), 0, 0, 0, 0, LE(LARGO_MARCA), LE(VAR_ESCRITOS),
+    [ARGS_ALLOC_Y] = LE(VAR_Y), LE(0x1000), LE(PAG_READ | PAG_WRITE | PAG_COMMIT),
 };
 
 /* Writes n bytes into [dir, dir + n) of the process through the load window. */
@@ -949,6 +1028,78 @@ static void caso_10(void)
     terminar(10);
 }
 
+/*
+ * Case 11, the DosAllocMem calls of thread B: the first one is X; the second
+ * one must hand out X again with the old frame retained, and the personality
+ * writes the text into the new frame; after the third one the old frame is
+ * reclaimed.
+ */
+static void remapeo_alloc(uint32_t addr)
+{
+    uint32_t retenidos, recuperados;
+
+    epocas_de(proc_actual, &retenidos, &recuperados);
+    switch (++allocs_11) {
+    case 1:
+        dir_x = addr;
+        break;
+    case 2:
+        if (addr != dir_x)
+            falla("DosAllocMem no volvió a entregar X", addr);
+        if (retenidos == 0)
+            falla("el frame anterior de X no quedó retenido", recuperados);
+        cargar(dir_x, marca_11, sizeof marca_11, 0x1000);
+        break;
+    case 3:
+        if (retenidos != 0 || recuperados == 0)
+            falla("el frame anterior de X no se recuperó", (uint64_t)retenidos << 32 | recuperados);
+        break;
+    default:
+        falla("DosAllocMem de más", allocs_11);
+    }
+}
+
+static void caso_11(void)
+{
+    struct os2exec_error e;
+    uint8_t args[0x80], frame[sizeof marca_11];
+    uint32_t i;
+
+    dir_x = allocs_11 = 0;
+    crear(11, codigo_11, sizeof codigo_11, args_11, sizeof args_11);
+    exigir("os2exec_reservar_hilo 2", os2exec_reservar_hilo(&x, actual, 2, &e), OS_OK);
+    exigir("task.create_thread 2", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
+    exigir("task.start_thread 2", gen_task_start_thread(proc_actual, 2), OS_OK);
+    atender(2);
+    excepcion(1, KIND_EXCEPCION, 6);
+    excepcion(2, KIND_EXCEPCION, 6);
+    if (exc[2].eip != DIR_CODIGO_2 + 144)
+        falla("hilo B: DosFreeMem o DosAllocMem falló", exc[2].eax);
+    if (exc[1].eip != DIR_CODIGO + 71 || exc[1].ebx != 0 || exc[1].eax != 0)
+        falla("hilo A: DosQueryHType o DosWrite", (uint64_t)exc[1].ebx << 32 | exc[1].eax);
+    if (allocs_11 != 3)
+        falla("DosAllocMem del hilo B", allocs_11);
+    leer(DIR_ARGS, args, sizeof args, 0x1000);
+    if (palabra(args + (VAR_VENTANAS - DIR_ARGS)) != 1)
+        falla("ventana forzada", palabra(args + (VAR_VENTANAS - DIR_ARGS)));
+    if (palabra(args + (VAR_ESCRITOS - DIR_ARGS)) != LARGO_MARCA)
+        falla("bytes de DosWrite", palabra(args + (VAR_ESCRITOS - DIR_ARGS)));
+    /* The pending copy of the monitor (pType of the console, 1) landed in the new frame, next to the text. */
+    leer(dir_x, frame, sizeof frame, 0x1000);
+    if (palabra(frame) != 1)
+        falla("la copia del monitor no está en el frame nuevo", palabra(frame));
+    for (i = 4; i < sizeof frame; i++) {
+        if (frame[i] != marca_11[i])
+            falla("texto del frame nuevo", i);
+    }
+    kal42_puts("S10P remapeo pType=");
+    kal42_put_dec(palabra(frame));
+    kal42_puts(" attr=");
+    kal42_put_hex(palabra(args + (VAR_ATTR - DIR_ARGS)));
+    kal42_puts("\n");
+    terminar(11);
+}
+
 int main(void)
 {
     os2exec_init(&x, &os2exec_ops_sel4);
@@ -962,6 +1113,7 @@ int main(void)
     caso_7();
     caso_8_y_9();
     caso_10();
+    caso_11();
     kal42_puts("S10P OK " OS2SEL4_CONFIG "\n");
     kal42_halt();
 }

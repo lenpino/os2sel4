@@ -28,6 +28,7 @@ invitado da una violación de EPT sobre el directorio (ver más abajo).
 | 9 `sonda ventana` (R5b) | Igual que el caso 8, pero escribe en la dirección que `G` tendría en la ventana host (`0x21_0004_0000`), que no está mapeada. Después de los dos casos, `vmctl.stats` en reposo es igual al inicial («S10P reposo tras las sondas») |
 | 7 `medida` (R3) | Costo con `lib/clock`, desde `os2proc.thread_start` hasta `os2proc.exception`, de cinco corridas: ninguna operación, 100 000 `VMCALL` (`DosSleep(0)`), 100 000 `CPUID` y 10 000 pasadas que leen una palabra por página de 4 MB, y otra vez ninguna. Imprime «S10P medida <nombre> n=<n> ns=<t>»; no compara los valores |
 | 10 `épocas` (R5b) | Integración de D-213; ver la sección siguiente |
+| 11 `remapeo` (R5b) | Remapeo de la ventana host con el frame anterior retenido; ver «Caso 11» |
 
 ## Caso 10: integración de las épocas (R5b)
 
@@ -70,17 +71,37 @@ falla con «S10P FALLA 10 fallo del monitor en el host». Las líneas «monitor:
 aparecen cuando X se libera entre la validación y la escritura, y el script
 las admite.
 
+## Caso 11: remapeo con el frame anterior retenido (R5b)
+
+Fija como prueba el punto 2 de la precisión de D-213. El hilo B arma la
+ventana forzada y pide X. La escritura de `pType` del monitor de A en X
+toma la ventana. Mientras el monitor espera dentro de su tramo, B libera X
+y lo vuelve a pedir: el frame anterior queda retenido por (E) y sigue en la
+ventana host en la misma dirección. La personalidad exige que
+`DosAllocMem` entregue X con el frame anterior retenido
+(`vmctl.space_stats`), y escribe un texto en el frame nuevo por la ventana
+de carga. Después, el monitor copia `pType`, y un tercer `DosAllocMem`
+recupera el frame retenido. Por último, el hilo A escribe con `DosWrite`
+desde X + 4, es decir, lee por la ventana host.
+
+La prueba exige que la copia del monitor esté en el frame nuevo (la palabra
+1 junto al texto, leída por la ventana de carga) y que COM1 tenga «S10P
+remapeo». Depende de que seL4 16.0.0 sobrescriba una entrada presente de
+4 KB y de que `unmapPage` solo desmapee si la entrada apunta a ese frame
+(`src/arch/x86/kernel/vspace.c`). Un kernel que se comportara distinto
+haría fallar el segundo `DosAllocMem` o la lectura final.
+
 `DosWrite` desde X, que pide la spec, no sirve: declara `on_bad_pointer =
 "exception"` y el hilo A moriría con la primera carrera. La desviación está
 en S10.md, «Épocas en memoria y en el monitor (R5b)».
 
 El monitor de esta imagen se compila con `OS2_PAGINACION`, que activa la
 línea «monitor: paginación»; las demás imágenes solo releen `CR3`. El
-script comprueba además que cada línea «monitor: paginación» (quince: los
-casos 1, 2, 4 y 5, los dos hilos de los casos 3 y 10, las cinco corridas del
-caso 7 y las sondas de los casos 8 y 9)
+script comprueba además que cada línea «monitor: paginación» (diecisiete:
+los casos 1, 2, 4 y 5, los dos hilos de los casos 3, 10 y 11, las cinco
+corridas del caso 7 y las sondas de los casos 8 y 9)
 tiene `CR0.PG` y `CR4.PSE` puestos y `CR3` igual al bloque de su tid, y que
-están las cinco líneas «S10P medida» y «S10P cruce» en COM1.
+están las cinco líneas «S10P medida», y «S10P cruce» y «S10P remapeo» en COM1.
 
 ## Directorio y tabla en solo lectura en la EPT (27 de octubre de 2026)
 
