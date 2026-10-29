@@ -17,6 +17,13 @@
  * reserves above that floor: its table describes only what is private to the
  * process, and both sides search below the floor. A global assignment that
  * would reach the ceiling of the private arena of a live process fails.
+ *
+ * Thread-local memory (Spec S10, R6; D-193, D-206): the 64 KB block at
+ * ARENA_TLM belongs to the global arena from its start, without commit, at
+ * the same address in every process. DLL regions skip it (it does not move
+ * them while they fit above it), and the arena of every process tied to the
+ * global one holds it as a reservation of origin ARENA_ORIGEN_TLM, so that no
+ * reservation of either side overlaps it. arena_techo does not count it.
  */
 
 #pragma once
@@ -28,6 +35,7 @@
 #define ARENA_GRANO 0x00010000u    /* 64 KB */
 #define ARENA_PAGINA 0x00001000u
 #define ARENA_MAX_RESERVAS 128
+#define ARENA_TLM 0x1BC00000u      /* thread-local memory block (D-206) */
 
 enum arena_lado {
     ARENA_PRIVADA = 0,     /* from the bottom */
@@ -37,6 +45,7 @@ enum arena_lado {
 enum arena_origen {
     ARENA_ORIGEN_ALLOC = 1,  /* DosAllocMem (os2mem.alloc) */
     ARENA_ORIGEN_MAP = 2,    /* objects reserved by the facade (loader, stack, TIB) */
+    ARENA_ORIGEN_TLM = 3,    /* the thread-local memory block (D-193, D-206) */
 };
 
 struct arena_reserva {
@@ -50,6 +59,7 @@ struct arena_reserva {
 /* Shared arena of the boot session (D-157): assigned addresses are never reused. */
 struct arena_global {
     uint32_t piso;       /* lowest assigned address; ARENA_TOPE if none */
+    uint32_t tlm;        /* base of the thread-local memory block (ARENA_TLM) */
 };
 
 struct arena {
@@ -64,13 +74,20 @@ uint32_t arena_redondear_pagina(uint32_t size);
 
 void arena_init(struct arena *a);
 
-/* Like arena_init, tied to the global limit g (D-157). */
+/*
+ * Like arena_init, tied to the global limit g (D-157). If the thread-local
+ * memory block of g is below the floor, the table starts with it (origin
+ * ARENA_ORIGEN_TLM, nothing committed).
+ */
 void arena_init_global(struct arena *a, const struct arena_global *g);
 
 /* Upper end of the arena: the global floor, or ARENA_TOPE without global. */
 uint32_t arena_limite(const struct arena *a);
 
-/* End of the highest reservation of the table, or ARENA_BASE if it is empty. */
+/*
+ * End of the highest reservation of the table other than the thread-local
+ * memory block, or ARENA_BASE if there is none.
+ */
 uint32_t arena_techo(const struct arena *a);
 
 /* Size of the largest hole of the table between ARENA_BASE and arena_limite. */
@@ -80,7 +97,8 @@ void arena_global_init(struct arena_global *g);
 
 /*
  * Assigns size (rounded to 64 KB) right below the floor of g, which goes down
- * to the new base (D-157: first hole from the top, never reused). techo is
+ * to the new base (D-157: first hole from the top, never reused); a region
+ * that would overlap the thread-local memory block goes right below it. techo is
  * the highest arena_techo of the live processes. Returns 0,
  * ERROR_INVALID_PARAMETER (size = 0) or ERROR_NOT_ENOUGH_MEMORY (the new
  * floor would be below techo or below ARENA_BASE); on failure g does not

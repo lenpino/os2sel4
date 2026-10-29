@@ -24,7 +24,9 @@ out = [
 name = "free"
 id = 2
 reply = true
-errors = ["ERROR_INVALID_ADDRESS"]
+# ERROR_ACCESS_DENIED: DosFreeMem on the thread-local memory block (Spec S10,
+# R6; D-193, observed in ArcaOS, TLM).
+errors = ["ERROR_INVALID_ADDRESS", "ERROR_ACCESS_DENIED"]
 in = [
   { name = "addr", type = "u32" },
 ]

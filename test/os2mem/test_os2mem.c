@@ -142,6 +142,20 @@ static void free_solo_bases_de_alloc(void)
     CHECK(arena_buscar(&a, addr) >= 0);
 }
 
+/* Spec S10, R6 (D-193): DosFreeMem on the thread-local memory block gives 5 and frees nothing. */
+static void free_memoria_local(void)
+{
+    struct arena_global g;
+
+    preparar();
+    arena_global_init(&g);
+    arena_init_global(&a, &g);
+    CHECK_EQ(os2mem_dos_free(&a, &vm, ARENA_TLM), ERROR_ACCESS_DENIED);
+    CHECK_EQ(os2mem_dos_free(&a, &vm, ARENA_TLM + 0x30), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(vm_f.n_release, 0);
+    CHECK(arena_buscar(&a, ARENA_TLM) >= 0);
+}
+
 /* Facade objects in the first hole (Spec S6b, R4): not freed by DosFreeMem. */
 static void objeto_hueco(void)
 {
@@ -189,6 +203,7 @@ int main(void)
     PRUEBA(alloc_flags_invalidas);
     PRUEBA(alloc_sin_memoria);
     PRUEBA(free_solo_bases_de_alloc);
+    PRUEBA(free_memoria_local);
     PRUEBA(objeto_hueco);
     return PRUEBA_FIN();
 }

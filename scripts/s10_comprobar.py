@@ -15,6 +15,9 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
                  an exception in LIBERA; COM1 holds «LIBERA antes» and not
                  «LIBERA despues» (a functional regression: in B it does not
                  tell whether the translation was invalidated)
+  2 TLML.EXE     (R6, D-193, D-206) ends with motivo=exit codigo=0;
+                 test-s10.sh compares its COM1 lines with the reference
+                 TLM-LOCAL (scripts/s0-compare.py)
 """
 
 import re
@@ -48,7 +51,15 @@ def caso_libera(fin, com1):
     return None
 
 
-CASOS = [("LIBERA.EXE", caso_libera)]
+def caso_tlml(fin, com1):
+    """Case 2: TLML.EXE ends normally (its lines are compared by test-s10.sh)."""
+    motivo, resto = fin
+    if motivo != "exit" or resto.strip() != "codigo=0":
+        return f"TLML: se esperaba motivo=exit codigo=0 y llegó motivo={motivo}{resto}"
+    return None
+
+
+CASOS = [("LIBERA.EXE", caso_libera), ("TLML.EXE", caso_tlml)]
 
 
 def comprobar(com2, com1):

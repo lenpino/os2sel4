@@ -30,16 +30,20 @@ class Contenido(unittest.TestCase):
 
     def test_mapa_cubre_exactamente_hello_imports(self):
         # The private ordinals (Spec S6b) are not imports: they are left out.
-        # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import.
+        # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import,
+        # and since Spec S10 (R6; D-193) the local thread-local memory APIs (454 and 455).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
-        self.assertEqual(mapa, esperado | {"DOSCALLS.229"})
+        self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
-        # All remote except DosQueryDBCSEnv, which is local (D-46, D-47).
+        # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
+        # thread-local memory APIs, local in DOSCALLS (Spec S10, R6; D-43, D-193).
         clases = {f"{d.nombre}.{e.ordinal}": e.clase for d in self.m.dlls for e in d.exports}
         self.assertEqual(clases.pop("NLS.6"), "local")
+        self.assertEqual(clases.pop("DOSCALLS.454"), "local")
+        self.assertEqual(clases.pop("DOSCALLS.455"), "local")
         self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65521"), "private")
         self.assertEqual(set(clases.values()), {"remote"})
@@ -205,7 +209,7 @@ class Contenido(unittest.TestCase):
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
-            "os2mem.free": (2, True, ["ERROR_INVALID_ADDRESS"]),
+            "os2mem.free": (2, True, ["ERROR_INVALID_ADDRESS", "ERROR_ACCESS_DENIED"]),   # S10, R6 (D-193)
         })
         self.assertEqual(forma(ops["os2mem.alloc"]), ([("size", "u32"), ("flags", "u32")], [("addr", "u32")]))
         self.assertEqual(forma(ops["os2mem.free"]), ([("addr", "u32")], []))
@@ -216,7 +220,7 @@ class Contenido(unittest.TestCase):
 
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
-        self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items()}, {
+        self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",

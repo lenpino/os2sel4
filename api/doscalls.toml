@@ -180,6 +180,31 @@ params = [
   { name = "cbBuf",  type = "u32" },
 ]
 
+# Thread-local memory (Spec S10, R6; D-43, D-193): local in the guest
+# DOSCALLS.DLL (guest/doscalls/tlm.c), without VMCALL. The bitmap of the 31
+# DWORDs at 0x1BC00030 lives in the per-process data object of DOSCALLS.
+
+[[export]]
+ordinal = 454
+name = "DosAllocThreadLocalMemory"
+kind = "local"
+impl = "dos_alloc_thread_local_memory"
+source = "fuentes.md, «DosAllocThreadLocalMemory»: Control Program Guide and Reference (cp1.inf) y SG24-4640; «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda TLM» (D-193)"
+params = [
+  { name = "cb", type = "u32" },
+  { name = "p",  type = "ptr", dir = "out", size = 4 },
+]
+
+[[export]]
+ordinal = 455
+name = "DosFreeThreadLocalMemory"
+kind = "local"
+impl = "dos_free_thread_local_memory"
+source = "fuentes.md, «DosAllocThreadLocalMemory» (DosFreeThreadLocalMemory): cp1.inf y SG24-4640; «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda TLM» (D-193)"
+params = [
+  { name = "p", type = "u32" },
+]
+
 # Private ordinals (Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen»):
 # protocol between the OS/2 server and the DOSCALLS trampoline, not part of
 # the OS/2 ABI. stubgen generates their stubs (D-22) but leaves them out of

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Builds the guest of the OS/2 personality (Spec S6b, R5) in out/guest/ and
 # checks with lxdump that no guest DLL breaks D-148.
-#   DOSCALLS.DLL   generated stubs (public and private), trampoline and
-#                  DOS_EXIT_STUB (guest/doscalls/), base 0x1C000000
+#   DOSCALLS.DLL   generated stubs (public and private), trampoline,
+#                  DOS_EXIT_STUB and, since S10 (R6), the local thread-local
+#                  memory APIs (guest/doscalls/), base 0x1C000000
 #   NLS.DLL        local DosQueryDBCSEnv (guest/nls/), base 0x1D000000
 #   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
 #                  guests of the S6b image (test/s6b/)
@@ -34,6 +35,7 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror -I"$ROOT/lib/lx" -o "$TOOLS/lxdump" "$ROO
 # DOSCALLS: no entry routine, so neither INITINSTANCE nor TERMINSTANCE.
 wasm -q -fo="$OUT/doscalls_stubs.o" "$GEN/guest/doscalls_stubs.asm"
 wasm -q -i="$ROOT/guest/doscalls" -fo="$OUT/trampolin.o" "$ROOT/guest/doscalls/trampolin.asm"
+$WCC -fo="$OUT/tlm.o" "$ROOT/guest/doscalls/tlm.c"
 cat > "$OUT/doscalls.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
@@ -41,6 +43,7 @@ option offset=0x1C000000
 name $OUT/DOSCALLS.DLL
 file $OUT/doscalls_stubs.o
 file $OUT/trampolin.o
+file $OUT/tlm.o
 @$GEN/guest/doscalls_exports.lnk
 @$ROOT/guest/doscalls/privadas.lnk
 LNK

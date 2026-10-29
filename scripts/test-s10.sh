@@ -8,7 +8,9 @@
 # Requires the image of scripts/build.sh B s10. Exits with code 0 when
 # scripts/s10_comprobar.py accepts COM2 (serial.log) and COM1 (com1.log): the
 # servers ready, every case of the startup list with its expected end
-# (test/s10/README.md) and «os2: arranque terminado», with no error line.
+# (test/s10/README.md) and «os2: arranque terminado», with no error line; and
+# if the COM1 lines of TLML.EXE (case 2, R6) match the reference
+# test/fixtures/s0/TLM-LOCAL.txt (scripts/s0-compare.py).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -41,6 +43,7 @@ esperar() {
             salida=$(comprobar) || rc=$?
             if [ "$rc" -eq 0 ]; then
                 time_ok "$LOG" "$CONFIG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/TLM-LOCAL.txt" "$COM1_LOG" >&2 || return 1
                 echo "test-s10: $salida, en $((SECONDS - start)) s"
                 return 0
             fi

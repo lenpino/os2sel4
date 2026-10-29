@@ -15,6 +15,9 @@ uint32_t arena_redondear_pagina(uint32_t size)
     return size > 0xFFFFFFFFu - (ARENA_PAGINA - 1) ? 0 : (size + ARENA_PAGINA - 1) & ~(ARENA_PAGINA - 1);
 }
 
+static void insertar(struct arena *a, uint32_t base, uint32_t size, uint32_t committed, uint32_t flags,
+                     uint32_t origen);
+
 void arena_init(struct arena *a)
 {
     a->n = 0;
@@ -25,6 +28,8 @@ void arena_init_global(struct arena *a, const struct arena_global *g)
 {
     a->n = 0;
     a->global = g;
+    if (g->tlm != 0 && g->piso >= g->tlm + ARENA_GRANO)
+        insertar(a, g->tlm, ARENA_GRANO, 0, 0, ARENA_ORIGEN_TLM);
 }
 
 uint32_t arena_limite(const struct arena *a)
@@ -37,7 +42,7 @@ uint32_t arena_techo(const struct arena *a)
     uint32_t i, techo = ARENA_BASE;
 
     for (i = 0; i < a->n; i++) {
-        if (a->r[i].base + a->r[i].size > techo)
+        if (a->r[i].origen != ARENA_ORIGEN_TLM && a->r[i].base + a->r[i].size > techo)
             techo = a->r[i].base + a->r[i].size;
     }
     return techo;
@@ -48,7 +53,7 @@ uint32_t arena_mayor_hueco(const struct arena *a)
     uint32_t i, ini = ARENA_BASE, lim = arena_limite(a), mayor = 0;
 
     for (i = 0; i <= a->n; i++) {
-        uint32_t fin = i < a->n ? a->r[i].base : lim;
+        uint32_t fin = i < a->n && a->r[i].base < lim ? a->r[i].base : lim;
 
         if (fin > ini && fin - ini > mayor)
             mayor = fin - ini;
@@ -61,19 +66,29 @@ uint32_t arena_mayor_hueco(const struct arena *a)
 void arena_global_init(struct arena_global *g)
 {
     g->piso = ARENA_TOPE;
+    g->tlm = ARENA_TLM;
 }
 
 uint32_t arena_global_asignar(struct arena_global *g, uint32_t size, uint32_t techo, uint32_t *base)
 {
-    uint32_t res;
+    uint32_t res, nuevo;
 
     if (size == 0)
         return ERROR_INVALID_PARAMETER;
     res = arena_redondear_grano(size);
-    if (res == 0 || res > g->piso - ARENA_BASE || g->piso - res < techo)
+    if (res == 0 || res > g->piso - ARENA_BASE)
         return ERROR_NOT_ENOUGH_MEMORY;
-    g->piso -= res;
-    *base = g->piso;
+    nuevo = g->piso - res;
+    /* Right below the thread-local memory block if it would overlap it (D-206). */
+    if (g->tlm != 0 && nuevo < g->tlm + ARENA_GRANO && g->piso > g->tlm) {
+        if (res > g->tlm - ARENA_BASE)
+            return ERROR_NOT_ENOUGH_MEMORY;
+        nuevo = g->tlm - res;
+    }
+    if (nuevo < techo)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    g->piso = nuevo;
+    *base = nuevo;
     return 0;
 }
 
@@ -124,7 +139,8 @@ uint32_t arena_reservar(struct arena *a, enum arena_lado lado, uint32_t size, ui
         uint32_t ini = ARENA_BASE;
 
         for (i = 0; i <= a->n; i++) {
-            uint32_t fin = i < a->n ? a->r[i].base : lim;
+            /* The thread-local memory block may be above a floor that went below it. */
+            uint32_t fin = i < a->n && a->r[i].base < lim ? a->r[i].base : lim;
 
             if (fin >= ini && fin - ini >= res) {
                 insertar(a, ini, res, com, flags, origen);

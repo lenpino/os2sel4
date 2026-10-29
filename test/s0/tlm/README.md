@@ -14,7 +14,10 @@ la página, al final. Solo el hilo 1 escribe. Después de la corrida del 29 de
 octubre de 2026 se agregaron, sin cambiar los casos anteriores, tres
 recorridos con `DosQueryMem` desde +0x30, +0xA8 y +0x1000 del bloque de
 64 KB hasta su fin (`qm30`, `qma8` y `qm1000`; D-193, provisional hasta la
-corrida siguiente).
+corrida siguiente). Para esa misma corrida se agregó `otro_hilo`: un hilo 3
+vivo escribe una marca en su vista de un bloque nuevo, el hilo 1 libera ese
+bloque y lo vuelve a pedir, y el hilo 3 relee su vista; registra si la
+asignación nueva la puso en cero o si conserva la marca (D-193).
 
 `TLMP.EXE` (variante `PADRE`, solo ArcaOS, D-160): pide 1 DWORD, recorre su
 bloque de 64 KB con `DosQueryMem`, hace el mismo barrido con
@@ -38,5 +41,10 @@ momento la arena compartida de todo el sistema; se libera antes de seguir.
   las arenas. Desde la modificación de D-193, la dirección y el offset del
   bloque (+0x30) y el contenido tras volver a pedir (cero) se comparan
   exactamente.
+- **Variante `LOCAL` (`TLML.EXE`, solo os2sel4; S10, R6):** los casos sin
+  `DosCreateThread`, `DosWaitThread` ni `DosQueryMem`. Corre en la imagen
+  `s10` y se compara con `test/fixtures/s0/TLM-LOCAL.txt`, la salida de
+  ArcaOS de `TLM.EXE` normalizada con las reglas `[LOCAL]`. No corre en
+  ArcaOS ni está en `S0.CMD`.
 - **Referencia:** `test/fixtures/s0/TLM.txt`. `TLMP.EXE` no tiene
   referencia: no es dual y su salida tiene dos corridas.

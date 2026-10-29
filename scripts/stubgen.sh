@@ -4,8 +4,9 @@
 # Usage: scripts/stubgen.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
 #   out/gen/            generated code (idl/ and api/)
-#   out/test-dll/       test DOSCALLS.DLL: only the stubs; not used outside
-#                       the tests (R3)
+#   out/test-dll/       test DOSCALLS.DLL: only the stubs and, since S10 (R6),
+#                       the local APIs of guest/doscalls/tlm.c, which its
+#                       exports name; not used outside the tests (R3)
 #   out/guest/          real DOSCALLS.DLL and NLS.DLL and the S6b test guests
 
 set -euo pipefail
@@ -21,6 +22,7 @@ python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
 rm -rf "$DLL_DIR"
 mkdir -p "$DLL_DIR"
 wasm -q -fo="$DLL_DIR/doscalls_stubs.o" "$GEN/guest/doscalls_stubs.asm"
+wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/tlm.o" "$ROOT/guest/doscalls/tlm.c"
 # Own base and internal fixups kept, without flag 10h (Spec S6a, R5; D-70):
 # the base is documented in guest/doscalls/README.md.
 DOSCALLS_BASE=${DOSCALLS_BASE:-0x1C000000}
@@ -32,6 +34,7 @@ option internalrelocs
 option togglerelocs
 name $DLL_DIR/DOSCALLS.DLL
 file $DLL_DIR/doscalls_stubs.o
+file $DLL_DIR/tlm.o
 @$GEN/guest/doscalls_exports.lnk
 LNK
 wlink @"$DLL_DIR/doscalls.lnk"

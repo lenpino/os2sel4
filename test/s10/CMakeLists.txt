@@ -8,7 +8,9 @@
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
 
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
+# TLML.EXE (R6): the variant of the S0 probe TLM without threads nor DosQueryMem.
+set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 os2sel4_cpio(time memory objects proc console monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL
-    ${GUEST}/LIBERA.EXE)
+    ${GUEST}/LIBERA.EXE ${S0}/TLML.EXE)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

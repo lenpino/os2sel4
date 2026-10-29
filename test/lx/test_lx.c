@@ -645,9 +645,15 @@ static void entradas_doscalls(void)
         CHECK_EQ(e.off, esperadas[i].off);
         CHECK_EQ(e.flags & 0x01, 0x01);  /* exported (LX §2.8.4) */
     }
+    /* Since Spec S10 (R6) also the local APIs 454 and 455 (guest/doscalls/tlm.c), exported. */
+    for (ord = 454; ord <= 455; ord++) {
+        CHECK_EQ(lx_entry(&m, ord, &e), LX_OK);
+        CHECK_EQ(e.type, LX_ENTRY_32);
+        CHECK_EQ(e.flags & 0x01, 0x01);
+    }
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 11);
+    CHECK_EQ(total, 13);
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);

@@ -224,6 +224,7 @@ static void global_asignacion(void)
 
     arena_global_init(&g);
     CHECK_EQ(g.piso, ARENA_TOPE);
+    g.tlm = 0;   /* the floor alone; the thread-local memory block is global_tlm */
     CHECK_EQ(arena_global_asignar(&g, 0x11000, ARENA_BASE, &b), 0);
     CHECK_EQ(b, ARENA_TOPE - 0x20000);
     CHECK_EQ(g.piso, b);
@@ -253,6 +254,7 @@ static void global_limite_privado(void)
     uint32_t b = 0;
 
     arena_global_init(&g);
+    g.tlm = 0;   /* the floor alone; the thread-local memory block is global_tlm */
     arena_init_global(&a, &g);
     CHECK_EQ(arena_limite(&a), ARENA_TOPE);
     CHECK_EQ(arena_techo(&a), ARENA_BASE);
@@ -296,6 +298,66 @@ static void global_limite_privado(void)
     arena_init(&a);
     CHECK_EQ(arena_limite(&a), ARENA_TOPE);
     CHECK_EQ(arena_reservar_en(&a, 0x00100000u, 0x10000, 0, RW, ARENA_ORIGEN_MAP), 0);
+}
+
+/*
+ * Spec S10, R6 (D-193, D-206): the 64 KB thread-local memory block of the
+ * global arena, in every process table, skipped by both sides and by the DLL
+ * regions, which it does not move while they fit above it.
+ */
+static void global_tlm(void)
+{
+    struct arena_global g;
+    uint32_t b = 0;
+
+    arena_global_init(&g);
+    CHECK_EQ(g.tlm, ARENA_TLM);
+    arena_init_global(&a, &g);
+    CHECK_EQ(a.n, 1);
+    CHECK_EQ(a.r[0].base, ARENA_TLM);
+    CHECK_EQ(a.r[0].size, ARENA_GRANO);
+    CHECK_EQ(a.r[0].committed, 0);
+    CHECK_EQ(a.r[0].origen, ARENA_ORIGEN_TLM);
+    CHECK_EQ(arena_buscar(&a, ARENA_TLM), 0);
+    CHECK_EQ(arena_techo(&a), ARENA_BASE);   /* not counted */
+    CHECK_EQ(arena_reservar_en(&a, ARENA_TLM, 0x10000, 0, RW, ARENA_ORIGEN_MAP), ERROR_INVALID_PARAMETER);
+    /* The private side fills up to the block and goes on above it. */
+    CHECK_EQ(privada(ARENA_TLM - ARENA_BASE, &b), 0);
+    CHECK_EQ(b, ARENA_BASE);
+    CHECK_EQ(privada(0x10000, &b), 0);
+    CHECK_EQ(b, ARENA_TLM + ARENA_GRANO);
+    /* The shared side, from the top, stops right above it. */
+    arena_init_global(&a, &g);
+    CHECK_EQ(compartida(ARENA_TOPE - ARENA_TLM - ARENA_GRANO, &b), 0);
+    CHECK_EQ(b, ARENA_TLM + ARENA_GRANO);
+    CHECK_EQ(compartida(0x10000, &b), 0);
+    CHECK_EQ(b, ARENA_TLM - 0x10000);
+
+    /* DLL regions: right above the block, then right below it. */
+    arena_global_init(&g);
+    g.piso = ARENA_TLM + 0x20000;
+    CHECK_EQ(arena_global_asignar(&g, 0x10000, ARENA_BASE, &b), 0);
+    CHECK_EQ(b, ARENA_TLM + ARENA_GRANO);
+    CHECK_EQ(arena_global_asignar(&g, 0x20000, ARENA_BASE, &b), 0);
+    CHECK_EQ(b, ARENA_TLM - 0x20000);
+    CHECK_EQ(g.piso, ARENA_TLM - 0x20000);
+    /* A process tied before the floor went below the block keeps it, above its limit. */
+    arena_global_init(&g);
+    arena_init_global(&a, &g);
+    g.piso = ARENA_TLM - 0x20000;
+    CHECK_EQ(arena_mayor_hueco(&a), ARENA_TLM - 0x20000 - ARENA_BASE);
+    CHECK_EQ(privada(ARENA_TLM - 0x20000 - ARENA_BASE, &b), 0);
+    CHECK_EQ(privada(0x10000, &b), ERROR_NOT_ENOUGH_MEMORY);
+    /* A process tied afterwards does not get it. */
+    arena_init_global(&a, &g);
+    CHECK_EQ(a.n, 0);
+    /* The ceiling of a live process ignores the block: a DLL can go right above it. */
+    arena_global_init(&g);
+    arena_init_global(&a, &g);
+    CHECK_EQ(privada(0x10000, &b), 0);
+    g.piso = ARENA_TLM + 0x20000;
+    CHECK_EQ(arena_global_asignar(&g, 0x10000, arena_techo(&a), &b), 0);
+    CHECK_EQ(b, ARENA_TLM + ARENA_GRANO);
 }
 
 static void flags_de_alloc(void)
@@ -352,6 +414,7 @@ int main(void)
     PRUEBA(rango_comprometido);
     PRUEBA(global_asignacion);
     PRUEBA(global_limite_privado);
+    PRUEBA(global_tlm);
     PRUEBA(flags_de_alloc);
     PRUEBA(flags_de_map);
     return PRUEBA_FIN();

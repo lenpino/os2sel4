@@ -9,6 +9,7 @@ sobre COM1 y COM2.
 | Caso | Programa | Requisito | Qué se comprueba |
 | --- | --- | --- | --- |
 | 1 | `LIBERA.EXE` (`libera.asm`) | R1 (D-212) | Lee una página comprometida, la libera con `DosFreeMem` y vuelve a leerla: el proceso termina con `motivo=excepcion` en `LIBERA`, después de «LIBERA antes» en COM1 y sin «LIBERA despues» |
+| 2 | `TLML.EXE` (sonda `TLM` con `TLM_LOCAL`, de `out/s0/`) | R6 (D-193, D-206) | Termina con `motivo=exit codigo=0`, y sus líneas de COM1 coinciden con `test/fixtures/s0/TLM-LOCAL.txt`: la salida de ArcaOS de `TLM.EXE` sin los casos que necesitan hilos o `DosQueryMem` |
 
 ## D-212 en B: la prueba no distingue la invalidación
 

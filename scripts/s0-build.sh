@@ -208,6 +208,10 @@ cc "$S0/tlm/tlm.c"
 exe_c TLM.EXE tlm.o
 $WCC -dTLM_PADRE -fo="$OBJ/tlmp.o" "$S0/tlm/tlm.c"
 exe_c TLMP.EXE tlmp.o
+# TLML: the cases of TLM without threads nor DosQueryMem, for os2sel4 (Spec
+# S10, R6); compared with the reference TLM-LOCAL, never run on ArcaOS.
+$WCC -dTLM_LOCAL -fo="$OBJ/tlml.o" "$S0/tlm/tlm.c"
+exe_c TLML.EXE tlml.o
 
 # --- Group G ------------------------------------------------------------------
 

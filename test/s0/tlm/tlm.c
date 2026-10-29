@@ -24,10 +24,20 @@
  *              region by region from +0x30 (the first block), +0xA8 (the
  *              last DWORD) and +0x1000 (the second page) of the 64 KB block
  *              to its end, from thread 1
+ *   otro_hilo  (added after the run of 29 October 2026, D-193) a live thread
+ *              3 writes 0xC3C3C3C3 in its view of a new 1-DWORD block;
+ *              thread 1 frees that block and asks for it again (same
+ *              address or not, and its own view); then thread 3 reads its
+ *              view again: whether the new allocation zeroed it or not
  *   barrido    DosAllocMem reservations of 16 MB, then 1 MB, then 64 KB,
  *              until each size fails: whether one overlaps that 64 KB block;
  *              all of them are freed
  *   freemem    DosFreeMem on the page (last, since it could free it)
+ *
+ * TLML.EXE (-DTLM_LOCAL; os2sel4, Spec S10, R6): the cases that need neither
+ * DosCreateThread nor DosWaitThread nor DosQueryMem (hilo2, qm1, qm2, qm30,
+ * qma8 and qm1000 are left out); it is compared with the reference TLM-LOCAL,
+ * which is the ArcaOS output of TLM.EXE without those cases.
  *
  * TLMP.EXE (-DTLM_PADRE; ArcaOS only, D-160: DosAllocSharedMem and
  * DosExecPgm are outside the map): asks for 1 DWORD (padre: address),
@@ -43,6 +53,7 @@
 #define BLOQUE 0x10000u
 #define TRAMOS 16
 
+#ifndef TLM_LOCAL
 /* A DosQueryMem scan of a range, region by region. */
 typedef struct {
     ULONG n;
@@ -69,8 +80,11 @@ static void escanear(ESCANEO *s, ULONG base, ULONG tam)
     }
 }
 
+#endif
+
 static const char HEX[] = "0123456789abcdef";
 
+#ifndef TLM_LOCAL
 /* Field «t<i>_<sufijo>» of region i (one hexadecimal digit). */
 static const char *campo_tramo(ULONG i, const char *sufijo)
 {
@@ -100,6 +114,8 @@ static void escribir_escaneo(const char *caso, const ESCANEO *s)
         s0_dec(caso, campo_tramo(i, "apiret"), s->rc[i]);
     }
 }
+
+#endif
 
 /* Reservation sweep: sizes of 16 MB, 1 MB and 64 KB, each until it fails. */
 #define RESERVAS 2048
@@ -160,8 +176,9 @@ static ULONG *pedir(const char *caso, ULONG cdw)
 #ifndef TLM_PADRE
 
 static ULONG *b1;
-static ESCANEO qm[2], qmd;
 static ULONG pagina;
+#ifndef TLM_LOCAL
+static ESCANEO qm[2], qmd;
 static volatile ULONG visto2, rc2, *dir2;
 
 static void __syscall hilo(ULONG arg)
@@ -171,6 +188,22 @@ static void __syscall hilo(ULONG arg)
     escanear(&qm[1], pagina & ~(BLOQUE - 1), BLOQUE);
     rc2 = DosAllocThreadLocalMemory(1, (ULONG **)&dir2);
 }
+
+/* otro_hilo: the block, the steps of the handshake and what thread 3 saw. */
+static volatile ULONG *b3, paso3, antes3, despues3;
+
+static void __syscall hilo3(ULONG arg)
+{
+    (void)arg;
+    *b3 = 0xC3C3C3C3u;
+    antes3 = *b3;
+    paso3 = 1;
+    while (paso3 != 2)
+        DosSleep(1);
+    despues3 = *b3;
+    paso3 = 3;
+}
+#endif
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
@@ -232,6 +265,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
             }
     }
 
+#ifndef TLM_LOCAL
     escanear(&qm[0], pagina & ~(BLOQUE - 1), BLOQUE);
     rc = DosCreateThread(&tid, hilo, 0, CREATE_READY | STACK_COMMITTED, 0x8000);
     s0_dec("hilo2", "crear", rc);
@@ -240,10 +274,14 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_hex("hilo2", "visto", visto2);
     s0_dec("hilo2", "apiret", rc2);
     s0_hex4("hilo2", "menos_bloque", (ULONG)dir2 - (ULONG)b1);
+#else
+    (void)tid;
+#endif
     s0_hex("hilo1", "bloque_tras", *b1);
 
     s0_hex("qm", "base", pagina & ~(BLOQUE - 1));
     s0_hex4("qm", "off_pagina", pagina & (BLOQUE - 1));
+#ifndef TLM_LOCAL
     escribir_escaneo("qm1", &qm[0]);
     escribir_escaneo("qm2", &qm[1]);
     /* From inside the 64 KB block (D-193: provisional until this run). */
@@ -253,6 +291,32 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     escribir_escaneo("qma8", &qmd);
     escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0x1000, BLOQUE - 0x1000);
     escribir_escaneo("qm1000", &qmd);
+
+    /* Does a new allocation zero the block in the view of another live thread? */
+    b3 = pedir("otro_hilo", 1);
+    if (b3 != 0) {
+        ULONG *r3 = 0, tid3 = 0;
+
+        paso3 = 0;
+        rc = DosCreateThread(&tid3, hilo3, 0, CREATE_READY | STACK_COMMITTED, 0x8000);
+        s0_dec("otro_hilo", "crear", rc);
+        if (rc == 0) {
+            while (paso3 != 1)
+                DosSleep(1);
+            s0_dec("otro_hilo", "libera", DosFreeThreadLocalMemory((ULONG *)b3));
+            s0_dec("otro_hilo", "pide", DosAllocThreadLocalMemory(1, &r3));
+            s0_dec("otro_hilo", "misma_dir", r3 == (ULONG *)b3);
+            if (r3 != 0)
+                s0_hex("otro_hilo", "hilo1_ve", *r3);
+            paso3 = 2;
+            s0_dec("otro_hilo", "esperar", DosWaitThread(&tid3, DCWW_WAIT));
+            s0_hex("otro_hilo", "hilo3_antes", antes3);
+            s0_hex("otro_hilo", "hilo3_despues", despues3);
+            if (r3 != 0)
+                DosFreeThreadLocalMemory(r3);
+        }
+    }
+#endif
 
     barrido("barrido", pagina & ~(BLOQUE - 1), 0);
     s0_dec("freemem", "apiret", DosFreeMem((void *)pagina));

@@ -10,3 +10,14 @@ excluir barrido.rc*
 excluir barrido.reservas
 excluir barrido.fin_abajo
 excluir barrido.ini_arriba
+# Variant LOCAL (TLML.EXE, os2sel4 only, Spec S10, R6): without the cases that
+# need DosCreateThread, DosWaitThread or DosQueryMem. Its reference
+# TLM-LOCAL is the ArcaOS output of TLM.EXE normalized with these rules.
+[LOCAL]
+excluir hilo2.*
+excluir qm1.*
+excluir qm2.*
+excluir qm30.*
+excluir qma8.*
+excluir qm1000.*
+excluir otro_hilo.*

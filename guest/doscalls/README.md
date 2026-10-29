@@ -12,6 +12,14 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   `DosExit(EXIT_PROCESS, EAX)` si la entrada del EXE retorna. Guarda su estado
   en el objeto de datos de DOSCALLS, privado de cada proceso; nunca confía en
   el bloque de arranque.
+- `tlm.c` (escrito a mano, Open Watcom C sin runtime; S10, R6; D-43,
+  D-193): `DosAllocThreadLocalMemory` (454) y `DosFreeThreadLocalMemory`
+  (455), locales, sin VMCALL. Dos mapas de bits de 31 bits en el objeto de
+  datos (DWORDs ocupados e inicios de bloque), actualizados juntos con
+  `lock cmpxchg8b`; primer hueco desde `0x1BC0_0030`; cada asignación pone
+  el bloque en cero en la vista del hilo que llama; códigos 87, 8 y 87 de
+  `TLM`. Las exporta `doscalls_exports.lnk` (generado) con el nombre de su
+  `impl` en `api/doscalls.toml`.
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal

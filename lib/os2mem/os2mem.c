@@ -68,6 +68,9 @@ uint32_t os2mem_dos_free(struct arena *a, const struct os2mem_vm *vm, uint32_t a
     int i = arena_buscar(a, addr);
     uint32_t st;
 
+    /* The thread-local memory block: 5, as in ArcaOS (TLM, D-193). */
+    if (i >= 0 && a->r[i].origen == ARENA_ORIGEN_TLM)
+        return ERROR_ACCESS_DENIED;
     if (i < 0 || a->r[i].origen != ARENA_ORIGEN_ALLOC)
         return ERROR_INVALID_ADDRESS;
     st = apiret(vm->release(vm->ctx, addr));
