@@ -64,6 +64,11 @@ call agregar 'D', 'NX',        'PILA',     'NX.EXE PILA',           'AMBOS'
 call agregar 'D', 'NX',        'EXEC',     'NX.EXE EXEC',           'AMBOS'
 call agregar 'D', 'GDT',       '',         'GDT.EXE',               'AMBOS'
 call agregar 'D', 'GDT',       'LECTURA',  'GDT.EXE LECTURA',       'AMBOS'
+/* QUERYMEM (Spec S10, R6b; D-237) with its DLL QMDLL; pcb and pFlag NULL,
+   one process each under the exception handler. */
+call agregar 'D', 'QUERYMEM',  '',         'QUERYMEM.EXE',          'AMBOS'
+call agregar 'D', 'QUERYMEM',  'PCB',      'QUERYMP.EXE',           'AMBOS'
+call agregar 'D', 'QUERYMEM',  'FLAG',     'QUERYMF.EXE',           'AMBOS'
 /* Group E. */
 call agregar 'E', 'EXEPACK',   '',         'EXEPACK.EXE',           'AMBOS'
 call agregar 'E', 'EXEPACK',   '1',        'EXEPK1.EXE',            'AMBOS'

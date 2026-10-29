@@ -168,6 +168,17 @@ cc "$S0/allocord/allocord.c"
 exe_c ALLOCORD.EXE allocord.o
 cc "$S0/nx/nx.c"
 exe_c NX.EXE nx.o xcpt.o
+# QUERYMEM (Spec S10, R6b; D-237) and its own DLL QMDLL; QUERYMP and QUERYMF,
+# DosQueryMem with pcb and with pFlag NULL under the handler of lib/xcpt.c.
+cc "$S0/querymem/qmdll.c"
+dll QMDLL.DLL - "file $OBJ/qmdll.o" "export QmdllCodigo.1" "export QmdllDatos.2"
+cc "$S0/querymem/querymem.c"
+link QUERYMEM.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/querymem.o" "$LIB" \
+    "import QmdllCodigo QMDLL.1" "import QmdllDatos QMDLL.2"
+$WCC -dQM_PCB -fo="$OBJ/querymp.o" "$S0/querymem/querymem.c"
+exe_c QUERYMP.EXE querymp.o xcpt.o
+$WCC -dQM_FLAG -fo="$OBJ/querymf.o" "$S0/querymem/querymem.c"
+exe_c QUERYMF.EXE querymf.o xcpt.o
 cc "$S0/gdt/gdt.c"
 exe_c GDT.EXE gdt.o xcpt.o
 

@@ -27,7 +27,7 @@ comparan con la salida de ArcaOS.
 | A, arranque y proceso | `ENTRADA`, `DLLENT`, `INITRET`, `TIBHILO`, `IMPNOMBRE` | `ENTRADA`, `DLLENT` |
 | B, sistema | `SYSINFO`, `CODEPAGE`, `HTYPE` | las tres |
 | C, handles y E/S (y variantes de R5) | `PUNTEROS`, `SEEK`, `CRLF`; `DLLENT-PROPIA`, `TIBHILO-VIVO`, `CODEPAGE-DBCS64` | — |
-| D, memoria | `ALLOCORD`, `NX`, `GDT` | `ALLOCORD` |
+| D, memoria | `ALLOCORD`, `NX`, `GDT`, `QUERYMEM` (S10) | `ALLOCORD`, `QUERYMEM` |
 | E, formato LX | `EXEPACK`, `DLLSCAN` | `EXEPACK` |
 | F, tiempo, hilos y procesos | `EXECERR` (S9), `TIEMPO` (ST), `TLM` (S10) | `TIEMPO`, `TLM` |
 | G, hilos | `HILOS` (S10) | `HILOS` |

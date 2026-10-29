@@ -1,0 +1,5 @@
+# Comparison rules of QUERYMEM (scripts/s0-compare.py; Spec S10, R6b; D-237).
+# Provisional: reviewed with the ArcaOS output before the implementation of
+# DosQueryMem (R6b), where the deviations are fixed with their decision.
+# The probe writes only addresses relative to the object or to its 64 KB
+# block, so no field is excluded yet.
