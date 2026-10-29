@@ -1,0 +1,9 @@
+S0 GDT.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA320B cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 GDT.sgdt base=0xFCC05000
+S0 GDT.sgdt limite=0x3FFF
+S0 GDT.manejador apiret=0
+S0 GDT.lectura xcpt=0xC0000005
+S0 GDT.lectura dir=0x000100E1
+S0 GDT.lectura info0=0x00000000
+S0 GDT.lectura info1=0xFFFFFFFF
+S0 GDT.fin errorlevel=99
