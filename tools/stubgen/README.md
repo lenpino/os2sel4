@@ -21,7 +21,11 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
 - `gen_guest.py`: stubs del invitado y exportaciones de wlink (R3). Las
   entradas `private` (S6b) tienen stub pero no se exportan.
 - `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
-  el mapa y `api/errors.toml` (R1, E2 y enmiendas S8 y S6b).
+  el mapa y `api/errors.toml` (R1, E2 y enmiendas S8 y S6b). Desde S10 (R6b;
+  D-237), una exportación remota o privada con `on_bad_pointer = "error"`
+  puede declarar `bad_pointer_error`, el nombre del APIRET que devuelve un
+  puntero inválido en lugar de `ERROR_INVALID_ADDRESS` (D-51): `DosQueryMem`
+  da 87.
 - `tests/`: pruebas en Python (`python3 -m unittest discover -s tools/stubgen/tests`).
   `test_esquema.py`, `test_tipos.py` y `test_determinismo.py` usan entradas
   propias o la IDL de ejemplo de `test/host/ejemplo/`; `test_contenido.py` y

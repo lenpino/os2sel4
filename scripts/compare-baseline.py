@@ -127,6 +127,18 @@ Rules:
     (OS2_PRUEBA_EPOCA) pid exactly and the counts in their format. The late faults of DosQueryHType of that case
     («monitor: falla tardía dll=0x1 ordinal=0xe0»: X freed between the check
     and the write) are dropped; test-s10p.sh requires the rest.
+  - S10 trampoline (Spec S10, R6b; recurrent): the «p0» lines of ENTRADA and
+    DLLENT in COM1 hold a return address inside DOSCALLS, and every new
+    remote API of DOSCALLS with a lower ordinal moves DOS_TRAMPOLINE (its
+    stub comes before the trampoline; R6b: +0xC, from +0xAC to +0xB8, by the
+    stub of DosQueryMem). Each one is compared as «p0 − offset of
+    DOS_TRAMPOLINE in its object», the offset taken from the lxdump of
+    out/guest/DOSCALLS.DLL of each run: DOSCALLS.lxdump.txt next to the
+    logs, which ci.sh copies (entry 65522). The value must be equal exactly;
+    it is the distance to the trampoline plus the base of the DOSCALLS object
+    in that run, so a different placement of DOSCALLS also differs. If a run
+    with p0 lines has no DOSCALLS.lxdump.txt or no entry 65522, the file
+    differs: the rule never drops the field.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -332,10 +344,45 @@ def sondas_com1(out, nombre):
     return res
 
 
-def lines(path, com2, tablas_ambos=False):
+# S10, R6b: p0 of ENTRADA and DLLENT relative to DOS_TRAMPOLINE (entry 65522 of DOSCALLS).
+P0 = re.compile(r"^(S0 (?:ENTRADA|DLLENT)\.\S+ p0=)0x([0-9A-Fa-f]+)$")
+TRAMPOLIN = re.compile(r"^entrada 65522 obj=\d+ off=([0-9A-Fa-f]+) ")
+
+
+def trampolin(directorio):
+    """Offset of DOS_TRAMPOLINE in its object, from DOSCALLS.lxdump.txt of a run, or None."""
+    ruta = directorio / "DOSCALLS.lxdump.txt"
+    if not ruta.is_file():
+        return None
+    for l in ruta.read_text(encoding="latin-1").split("\n"):
+        m = TRAMPOLIN.match(l)
+        if m:
+            return int(m.group(1), 16)
+    return None
+
+
+def con_p0(out):
+    """True if a COM1 log has p0 lines of ENTRADA or DLLENT."""
+    return any(P0.match(l) for l in out)
+
+
+def p0_relativo(out, off):
+    """p0 as «p0 − offset of DOS_TRAMPOLINE» (S10, R6b)."""
+    res = []
+    for line in out:
+        m = P0.match(line)
+        if m:
+            line = f"{m.group(1)}0x{int(m.group(2), 16) - off:08X}-trampolin"
+        res.append(line)
+    return res
+
+
+def lines(path, com2, tablas_ambos=False, tramp=None):
     text = path.read_bytes().decode("latin-1").replace("\r", "")
     out = [line for line in text.split("\n") if line.strip()]
     if not com2:
+        if tramp is not None:
+            out = p0_relativo(out, tramp)
         return sondas_com1(out, path.name)
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)
@@ -375,7 +422,17 @@ def main():
             continue
         com2 = f.name.endswith(".com2.log")
         ambos = com2 and con_tablas(f) and con_tablas(g)
-        a, b = lines(f, com2, ambos), lines(g, com2, ambos)
+        if not com2 and (con_p0(lines(f, False)) or con_p0(lines(g, False))):
+            ta, tb = trampolin(args.base), trampolin(args.new)
+            if ta is None or tb is None:
+                faltan = [str(d) for d, t in ((args.base, ta), (args.new, tb)) if t is None]
+                print(f"{f.name}: líneas p0 sin DOS_TRAMPOLINE (falta DOSCALLS.lxdump.txt o su entrada 65522 en "
+                      f"{', '.join(faltan)}): DIFIEREN")
+                differ += 1
+                continue
+            a, b = lines(f, com2, ambos, ta), lines(g, com2, ambos, tb)
+        else:
+            a, b = lines(f, com2, ambos), lines(g, com2, ambos)
         if com2:
             cuenta_a, cuenta_b = {}, {}
             a, b = contar(a, cuenta_a), contar(b, cuenta_b)

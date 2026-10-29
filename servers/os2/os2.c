@@ -385,6 +385,19 @@ uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
     return os2mem_dos_free(&p->arena, &p->vm, addr);
 }
 
+/* DosQueryMem (Spec S10, R6b; D-237): from the registry of the facade, without vmctl. */
+uint32_t os2mem_query(const struct gen_caller *caller, uint32_t addr, uint32_t size, uint32_t *len, uint32_t *flags)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    if (p == 0) {
+        *len = size;
+        *flags = 0;
+        return ERROR_INVALID_ADDRESS;
+    }
+    return os2exec_consultar_mem(&x, p, addr, size, len, flags);
+}
+
 /* --- os2sys (D-153) ------------------------------------------------------------------- */
 
 static void poner32(uint8_t *d, uint32_t v)

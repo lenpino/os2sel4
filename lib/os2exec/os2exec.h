@@ -52,7 +52,9 @@
 /* LX flags used by the loader. */
 #define OS2EXEC_LX_INITINSTANCE 0x00000004u
 #define OS2EXEC_LX_TERMINSTANCE 0x40000000u
+#define OS2EXEC_LX_OBJ_READ 0x0001u    /* the same bits as PAG_READ, PAG_WRITE and PAG_EXECUTE */
 #define OS2EXEC_LX_OBJ_WRITE 0x0002u
+#define OS2EXEC_LX_OBJ_EXEC 0x0004u
 #define OS2EXEC_LX_OBJ_SHARED 0x0020u
 #define OS2EXEC_LX_OBJ_BIG 0x2000u
 
@@ -138,6 +140,17 @@ struct os2exec_error {
 };
 
 /* Entry of the global registry. */
+/*
+ * An LX object of a module as DosQueryMem reports it (Spec S10, R6b; D-237):
+ * [base, fin), with base the address of the object, bytes its vsize (the
+ * committed region) and atrib its LX flags 0001h, 0002h and 0004h. fin is the
+ * next 64 KB boundary after the object, or the next object or the end of the
+ * region if it comes first.
+ */
+struct os2exec_objeto {
+    uint32_t base, fin, bytes, atrib;
+};
+
 struct os2exec_modulo {
     char ruta[OS2EXEC_MAX_NOMBRE];      /* canonical path, upper case */
     uint32_t ruta_len;
@@ -149,6 +162,8 @@ struct os2exec_modulo {
     uint8_t deps[OS2EXEC_MAX_DEPS];     /* registry index of every imported module */
     uint32_t instancias;                /* live instances */
     uint8_t compartido, init_global;    /* reserved: always 0 in S6b (D-148) */
+    uint32_t nobj;                      /* LX objects, kept when registered (D-237) */
+    struct os2exec_objeto obj[OS2EXEC_MAX_OBJETOS];
 };
 
 /* Instance of a module in a process. */
@@ -263,6 +278,17 @@ enum os_status os2exec_reservar_hilo(struct os2exec *x, struct os2exec_proc *p, 
  */
 enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
                                     struct os2exec_error *e);
+
+/*
+ * os2mem.query (DosQueryMem, Spec S10, R6b; D-237) of process p from addr with
+ * size bytes asked: the reservations of its arena (objects of DosAllocMem,
+ * the EXE, the facade and the thread-local memory block) and the objects of
+ * the DLLs it has an instance of. Returns 0 with *len and *flags,
+ * ERROR_INVALID_PARAMETER (size = 0) or ERROR_INVALID_ADDRESS (no object
+ * contains addr); on an error *len = size and *flags = 0.
+ */
+uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_proc *p, uint32_t addr, uint32_t size,
+                               uint32_t *len, uint32_t *flags);
 
 /*
  * os2proc.thread_start of thread tid: EIP = DOS_TRAMPOLINE, ESP = exe_esp - 4

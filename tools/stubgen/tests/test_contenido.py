@@ -31,11 +31,12 @@ class Contenido(unittest.TestCase):
     def test_mapa_cubre_exactamente_hello_imports(self):
         # The private ordinals (Spec S6b) are not imports: they are left out.
         # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import,
-        # and since Spec S10 (R6; D-193) the local thread-local memory APIs (454 and 455).
+        # since Spec S10 (R6; D-193) the local thread-local memory APIs (454 and 455)
+        # and since R6b (D-237) DosQueryMem (306).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
-        self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.454", "DOSCALLS.455"})
+        self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.306", "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -210,9 +211,12 @@ class Contenido(unittest.TestCase):
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
             "os2mem.free": (2, True, ["ERROR_INVALID_ADDRESS", "ERROR_ACCESS_DENIED"]),   # S10, R6 (D-193)
+            "os2mem.query": (3, True, ["ERROR_INVALID_PARAMETER", "ERROR_INVALID_ADDRESS"]),   # S10, R6b (D-237)
         })
         self.assertEqual(forma(ops["os2mem.alloc"]), ([("size", "u32"), ("flags", "u32")], [("addr", "u32")]))
         self.assertEqual(forma(ops["os2mem.free"]), ([("addr", "u32")], []))
+        self.assertEqual(forma(ops["os2mem.query"]), ([("addr", "u32"), ("size", "u32")],
+                                                      [("len", "u32"), ("flags", "u32")]))
         self.assertEqual(forma(ops["os2proc.flush_all"]), ([], []))
         # Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen».
         self.assertEqual(forma(ops["os2proc.start_fail"]), ([("hmod", "u32"), ("eax", "u32")], []))
@@ -223,7 +227,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
-            348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
+            306: "os2mem.query", 348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private")})

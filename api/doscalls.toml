@@ -180,6 +180,23 @@ params = [
   { name = "cbBuf",  type = "u32" },
 ]
 
+# DosQueryMem (Spec S10, R6b; D-237): os2mem.query. pcb or pFlag NULL or
+# invalid -> 87 (D-237, (b)); pcb = 0 -> 87 from the facade.
+
+[[export]]
+ordinal = 306
+name = "DosQueryMem"
+kind = "remote"
+op = "os2mem.query"
+on_bad_pointer = "error"
+bad_pointer_error = "ERROR_INVALID_PARAMETER"
+source = "fuentes.md, «DosQueryMem»: Control Program Guide and Reference (cp1.inf) y SG24-4640; «Observado en ArcaOS 5.0.8, 29 de octubre de 2026 (segunda corrida), sonda QUERYMEM» (D-237)"
+params = [
+  { name = "pb",    type = "addr", to = "addr" },
+  { name = "pcb",   type = "ptr", dir = "inout", size = 4, to = "size", from = "len" },
+  { name = "pFlag", type = "ptr", dir = "out", size = 4, from = "flags" },
+]
+
 # Thread-local memory (Spec S10, R6; D-43, D-193): local in the guest
 # DOSCALLS.DLL (guest/doscalls/tlm.c), without VMCALL. The bitmap of the 31
 # DWORDs at 0x1BC00030 lives in the per-process data object of DOSCALLS.

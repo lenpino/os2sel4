@@ -66,5 +66,28 @@ uint32_t os2mem_objeto_hueco(struct arena *a, const struct os2mem_vm *vm, uint32
 /* Frees a facade object (os2mem_objeto or os2mem_objeto_hueco). 0, 487 or OS2MEM_INTERNO. */
 uint32_t os2mem_objeto_liberar(struct arena *a, const struct os2mem_vm *vm, uint32_t addr);
 
+/*
+ * An object as DosQueryMem sees it (Spec S10, R6b; D-237): [base, fin), with
+ * a committed region of bytes from base when comprometido is set and the rest
+ * reserved, both with the access flags atrib; compartido adds PAG_SHARED (the
+ * class of the object: DLL objects, DosAllocSharedMem, thread-local memory).
+ */
+struct os2mem_vista {
+    uint32_t base, fin, bytes, atrib;
+    int comprometido, compartido;
+};
+
+/* The view of reservation r of an arena. */
+struct os2mem_vista os2mem_vista_reserva(const struct arena_reserva *r);
+
+/*
+ * DosQueryMem from addr, inside object o, with size bytes asked (size > 0):
+ * *len is the distance from addr to the end of its region, in bytes, limited
+ * by size; *flags the access flags, PAG_COMMIT in the committed region,
+ * PAG_SHARED by class and PAG_BASE if the page of addr is the first one of
+ * the object (D-237, (a), (c) and (d)).
+ */
+void os2mem_tramo(const struct os2mem_vista *o, uint32_t addr, uint32_t size, uint32_t *len, uint32_t *flags);
+
 /* Neutral rights of already validated flags: R and X always (D-81), W with PAG_WRITE. */
 uint32_t os2mem_prot(uint32_t flags);

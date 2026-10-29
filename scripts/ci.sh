@@ -75,6 +75,8 @@ step_build() {
 step_run() {
     local config=$1 suite img; shift
     mkdir -p "$CI_DIR/serial"
+    # Spec S10, R6b: the entries of DOSCALLS of this run, for compare-baseline.py.
+    cp "$ROOT/out/guest/DOSCALLS.lxdump.txt" "$CI_DIR/serial/DOSCALLS.lxdump.txt"
     for suite in "$@"; do
         echo "== scripts/test-$suite.sh $config"
         img="$ROOT/out/$config-$suite"

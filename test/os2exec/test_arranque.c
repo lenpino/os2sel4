@@ -12,6 +12,8 @@
 
 #include "arranque.h"
 #include "falso.h"
+#include "flags.h"
+#include "gen_errors.h"
 #include "os2exec.h"
 #include "prueba.h"
 
@@ -484,6 +486,86 @@ static void doscalls_implicita(void)
     CHECK(strcmp(err.modulo, "DOSCALLS.DLL") == 0);
 }
 
+/* --- DosQueryMem (Spec S10, R6b; D-237) --------------------------------------------- */
+
+static uint32_t q_len, q_flags;
+
+static uint32_t consultar(const struct os2exec_proc *p, uint32_t addr, uint32_t size)
+{
+    return os2exec_consultar_mem(&x, p, addr, size, &q_len, &q_flags);
+}
+
+static void consulta_mem(void)
+{
+    struct os2exec_proc *p = 0;
+    struct lx_object o;
+    uint32_t mod, base, fin, a = 0;
+    int r;
+
+    preparar();
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    /* An object of the EXE: vsize committed with its LX flags, then reserved up to its 64 KB. */
+    mod = (uint32_t)indice("PINI2.EXE");
+    CHECK(lx_object(&x.mod[mod].lx, 1, &o) == LX_OK);
+    base = os2exec_base_objeto(&x, mod, 1);
+    r = arena_contiene(&p->arena, base);
+    CHECK(r >= 0);
+    fin = p->arena.r[r].base + p->arena.r[r].size;
+    CHECK_EQ(consultar(p, base, 0x100000), 0);
+    CHECK_EQ(q_len, o.vsize);
+    CHECK_EQ(q_flags, (o.flags & 7) | PAG_COMMIT | PAG_BASE);
+    CHECK_EQ(consultar(p, base + o.vsize, 0x100000), 0);
+    CHECK_EQ(q_len, fin - base - o.vsize);
+    CHECK_EQ(q_flags, (o.flags & 7) | (o.vsize < 0x1000 ? PAG_BASE : 0));
+    /* An object of a DLL of the process: shared by class. */
+    mod = (uint32_t)indice("INI.DLL");
+    CHECK(lx_object(&x.mod[mod].lx, 1, &o) == LX_OK);
+    base = os2exec_base_objeto(&x, mod, 1);
+    CHECK_EQ(consultar(p, base, 0x100000), 0);
+    CHECK_EQ(q_len, o.vsize);
+    CHECK_EQ(q_flags, (o.flags & 7) | PAG_COMMIT | PAG_SHARED | PAG_BASE);
+    /* The thread-local memory block: 0xAC bytes committed, the rest reserved (TLM). */
+    CHECK_EQ(consultar(p, ARENA_TLM + 0x30, 0x10000 - 0x30), 0);
+    CHECK_EQ(q_len, 0x7C);
+    CHECK_EQ(q_flags, 0x12013);
+    CHECK_EQ(consultar(p, ARENA_TLM + 0xA8, 0x10000 - 0xA8), 0);
+    CHECK_EQ(q_len, 4);
+    CHECK_EQ(consultar(p, ARENA_TLM + 0xAC, 0x10000), 0);
+    CHECK_EQ(q_len, 0xFF54);
+    CHECK_EQ(q_flags, 0x12003);
+    CHECK_EQ(consultar(p, ARENA_TLM + 0x1000, 0xF000), 0);
+    CHECK_EQ(q_len, 0xF000);
+    CHECK_EQ(q_flags, 0x2003);
+    /* DosAllocMem of 0x3000 committed: byte granularity, limited by size (QUERYMEM). */
+    CHECK_EQ(os2mem_dos_alloc(&p->arena, &p->vm, 0x3000, PAG_READ | PAG_WRITE | PAG_COMMIT, &a), 0);
+    CHECK_EQ(consultar(p, a, 0x10000), 0);
+    CHECK_EQ(q_len, 0x3000);
+    CHECK_EQ(q_flags, 0x10013);
+    CHECK_EQ(consultar(p, a + 0x1003, 0x1000), 0);
+    CHECK_EQ(q_len, 0x1000);
+    CHECK_EQ(q_flags, 0x13);
+    CHECK_EQ(consultar(p, a + 0x2FFF, 1), 0);
+    CHECK_EQ(q_len, 1);
+    CHECK_EQ(consultar(p, a + 0x3000, 0x1000), 0);
+    CHECK_EQ(q_len, 0x1000);
+    CHECK_EQ(q_flags, 0x3);
+    CHECK_EQ(consultar(p, a + 0xFFFF, 1), 0);
+    CHECK_EQ(q_len, 1);
+    CHECK_EQ(q_flags, 0x3);
+    /* pcb = 0: 87; outside every object: 487, with *len = size and *flags = 0. */
+    CHECK_EQ(consultar(p, a, 0), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(q_len, 0);
+    CHECK_EQ(os2mem_dos_free(&p->arena, &p->vm, a), 0);
+    CHECK_EQ(consultar(p, a, 0x1000), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(q_len, 0x1000);
+    CHECK_EQ(q_flags, 0);
+    CHECK_EQ(consultar(p, 0x20000000u, 0x1000), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(consultar(p, 0xF0000000u, 0x1000), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
 void pruebas_arranque(void);
 
 void pruebas_arranque(void)
@@ -496,4 +578,5 @@ void pruebas_arranque(void)
     PRUEBA(secuencias);
     PRUEBA(limite_de_procesos);
     PRUEBA(doscalls_implicita);
+    PRUEBA(consulta_mem);
 }

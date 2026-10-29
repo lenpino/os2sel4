@@ -117,3 +117,36 @@ uint32_t os2mem_objeto_liberar(struct arena *a, const struct os2mem_vm *vm, uint
     arena_quitar(a, i);
     return 0;
 }
+
+/* --- DosQueryMem (Spec S10, R6b; D-237) ------------------------------------------------ */
+
+struct os2mem_vista os2mem_vista_reserva(const struct arena_reserva *r)
+{
+    struct os2mem_vista v;
+
+    v.base = r->base;
+    v.fin = r->base + r->size;
+    v.bytes = r->bytes;
+    v.atrib = r->atrib;
+    v.comprometido = r->committed != 0 || r->origen == ARENA_ORIGEN_TLM;
+    v.compartido = r->origen == ARENA_ORIGEN_TLM;
+    return v;
+}
+
+void os2mem_tramo(const struct os2mem_vista *o, uint32_t addr, uint32_t size, uint32_t *len, uint32_t *flags)
+{
+    uint32_t comprometidos = o->comprometido ? o->bytes : 0, fin, fl = o->atrib;
+
+    if (addr - o->base < comprometidos) {
+        fin = o->base + comprometidos;
+        fl |= PAG_COMMIT;
+    } else {
+        fin = o->fin;
+    }
+    if (o->compartido)
+        fl |= PAG_SHARED;
+    if ((addr & ~(ARENA_PAGINA - 1)) == o->base)
+        fl |= PAG_BASE;
+    *len = fin - addr < size ? fin - addr : size;
+    *flags = fl;
+}

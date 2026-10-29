@@ -303,6 +303,16 @@ uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
         paso_c();
     return st;
 }
+/* DosQueryMem (Spec S10, R6b): not used by this image. */
+uint32_t os2mem_query(const struct gen_caller *caller, uint32_t addr, uint32_t size, uint32_t *len, uint32_t *flags)
+{
+    (void)caller;
+    (void)addr;
+    *len = size;
+    *flags = 0;
+    return ERROR_INVALID_ADDRESS;
+}
+
 
 /* Serves the endpoint until the exceptions of the first n threads arrived. */
 static void atender(unsigned n)

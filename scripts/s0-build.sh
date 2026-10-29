@@ -175,6 +175,14 @@ dll QMDLL.DLL - "file $OBJ/qmdll.o" "export QmdllCodigo.1" "export QmdllDatos.2"
 cc "$S0/querymem/querymem.c"
 link QUERYMEM.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/querymem.o" "$LIB" \
     "import QmdllCodigo QMDLL.1" "import QmdllDatos QMDLL.2"
+# Its objects as text: test-s10.sh compares the sizes that os2sel4 reports
+# with the vsize of this same binary (scripts/querymem_tamanos.py).
+if [ ! -x "$ROOT/out/tools/lxdump" ]; then
+    mkdir -p "$ROOT/out/tools"
+    gcc -std=c11 -O2 -Wall -Wextra -Werror -I"$ROOT/lib/lx" -o "$ROOT/out/tools/lxdump" \
+        "$ROOT/tools/lxdump/lxdump.c" "$ROOT/lib/lx/lx.c"
+fi
+"$ROOT/out/tools/lxdump" "$OUT/QUERYMEM.EXE" > "$OUT/QUERYMEM.lxdump.txt"
 $WCC -dQM_PCB -fo="$OBJ/querymp.o" "$S0/querymem/querymem.c"
 exe_c QUERYMP.EXE querymp.o xcpt.o
 $WCC -dQM_FLAG -fo="$OBJ/querymf.o" "$S0/querymem/querymem.c"

@@ -3,6 +3,7 @@ section of servers.toml (syntax, rejections and the generated GEN_POLICY_*
 values). Each test starts from valid inputs and changes one thing."""
 
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -125,3 +126,46 @@ class TramosR5b(unittest.TestCase):
             for prohibido in self.PROHIBIDOS:
                 self.assertNotIn(prohibido, t, f"{nombre}: {prohibido}")
             self.assertEqual(self.PUNTERO.findall(t), [], nombre)
+
+
+class BadPointerErrorR6b(unittest.TestCase):
+    """Spec S10, R6b (D-237, (b)): bad_pointer_error chooses the APIRET of
+    on_bad_pointer = "error"; DosQueryMem gives 87 for a NULL or invalid pcb
+    or pFlag, and the other APIs keep ERROR_INVALID_ADDRESS (D-51)."""
+
+    def generar(self, cambio=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ("idl", "api"):
+                shutil.copytree(RAIZ / d, Path(tmp, d))
+            if cambio:
+                ruta = Path(tmp, "api", "doscalls.toml")
+                texto = ruta.read_text()
+                self.assertIn(cambio[0], texto, "el cambio no se aplica")
+                ruta.write_text(texto.replace(cambio[0], cambio[1], 1))
+            r = subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl",
+                                "--api", "api", "--out", "out"], cwd=tmp, capture_output=True, text=True)
+            codigo = Path(tmp, "out", "monitor", "gen_dispatch.c").read_text() if r.returncode == 0 else ""
+        return r.returncode, r.stderr.strip(), codigo
+
+    @staticmethod
+    def funcion(codigo, ordinal):
+        ini = codigo.index(f"static uint32_t api_doscalls_{ordinal}(uint32_t args)")
+        return codigo[ini:codigo.index("\n}\n", ini)]
+
+    def test_codigo(self):
+        codigo, err, texto = self.generar()
+        self.assertEqual((codigo, err), (0, ""))
+        query = self.funcion(texto, 306)
+        self.assertNotIn("return ERROR_INVALID_ADDRESS;", query)
+        self.assertEqual(query.count("return ERROR_INVALID_PARAMETER;"), 8)
+        alloc = self.funcion(texto, 299)
+        self.assertIn("return ERROR_INVALID_ADDRESS;", alloc)
+
+    def test_rechazos(self):
+        viejo = 'on_bad_pointer = "error"\nbad_pointer_error = "ERROR_INVALID_PARAMETER"'
+        codigo, err, _ = self.generar((viejo, 'on_bad_pointer = "exception"\nbad_pointer_error = "ERROR_INVALID_PARAMETER"'))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("bad_pointer_error solo se admite con on_bad_pointer", err)
+        codigo, err, _ = self.generar((viejo, 'on_bad_pointer = "error"\nbad_pointer_error = "ERROR_NO_EXISTE"'))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("bad_pointer_error", err)

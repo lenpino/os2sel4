@@ -239,6 +239,9 @@ class Export:
     source: str
     op: Operacion | None = None
     on_bad_pointer: str | None = None
+    # Spec S10, R6b (D-237): the APIRET of on_bad_pointer = "error", by default
+    # ERROR_INVALID_ADDRESS (D-51).
+    bad_pointer_error: str | None = None
     params: list[Parametro] = field(default_factory=list)
     impl: str | None = None
     valor: int | None = None
@@ -1021,7 +1024,8 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
         raise ErrorEsquema(archivo, f"{clave}.ordinal", f"el rango {rango} es de los ordinales privados")
     comunes = ("ordinal", "name", "kind", "source")
     if clase in ("remote", "private"):
-        _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"), ("params", "status_map", "special"))
+        _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"),
+                ("params", "status_map", "special", "bad_pointer_error"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
     else:
@@ -1063,6 +1067,12 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
             raise ErrorEsquema(archivo, f"{clave}.op", f"op «{nombre_op}» no existe")
         exp.op = op
         exp.on_bad_pointer = _opcion(t["on_bad_pointer"], archivo, f"{clave}.on_bad_pointer", ACCIONES)
+        if "bad_pointer_error" in t:
+            if exp.on_bad_pointer != "error":
+                raise ErrorEsquema(archivo, f"{clave}.bad_pointer_error",
+                                   "bad_pointer_error solo se admite con on_bad_pointer = \"error\"")
+            exp.bad_pointer_error = _opcion(t["bad_pointer_error"], archivo, f"{clave}.bad_pointer_error",
+                                            nombres_error)
         _enlazar(exp, op, claves, archivo, clave)
         if "status_map" in t:
             exp.status_map = _cargar_status_map(t["status_map"], archivo, clave, op, nombres_error, nombres_estado)

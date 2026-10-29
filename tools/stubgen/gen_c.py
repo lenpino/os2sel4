@@ -434,7 +434,7 @@ class _Api:
     def mala(self, direccion):
         """Statement that applies on_bad_pointer (D-51)."""
         if self.exp.on_bad_pointer == "error":
-            return "return ERROR_INVALID_ADDRESS;"
+            return f"return {self.exp.bad_pointer_error or 'ERROR_INVALID_ADDRESS'};"
         return f"return gen_raise_exception({self.dll.id}u, {self.exp.ordinal}u, {direccion});"
 
     def interno(self, estado):

@@ -178,6 +178,37 @@ static uint32_t techo(const struct os2exec *x)
 }
 
 /*
+ * LX objects of m as DosQueryMem reports them (Spec S10, R6b; D-237): base,
+ * vsize, LX access flags and the end of the object, which is the next 64 KB
+ * boundary unless the next object or the end of the region comes first.
+ */
+static enum os_status objetos_del_modulo(struct os2exec_modulo *m, struct os2exec_error *e)
+{
+    uint32_t n = lx_object_count(&m->lx), i, fin;
+    struct lx_object o;
+
+    if (n > OS2EXEC_MAX_OBJETOS)
+        return fallar(e, OS_QUOTA_EXCEEDED, "objetos", m->ruta, m->ruta_len, n);
+    for (i = 0; i < n; i++) {
+        if (lx_object(&m->lx, i + 1, &o) != LX_OK)
+            return fallar(e, OS_INVALID_ARGUMENT, "objeto", m->ruta, m->ruta_len, i + 1);
+        m->obj[i].base = o.base + m->delta;
+        m->obj[i].bytes = o.vsize;
+        m->obj[i].atrib = o.flags & (OS2EXEC_LX_OBJ_READ | OS2EXEC_LX_OBJ_WRITE | OS2EXEC_LX_OBJ_EXEC);
+    }
+    for (i = 0; i < n; i++) {
+        fin = redondear(m->obj[i].base + m->obj[i].bytes, ARENA_GRANO);
+        if (i + 1 < n && m->obj[i + 1].base > m->obj[i].base && m->obj[i + 1].base < fin)
+            fin = m->obj[i + 1].base;
+        if (fin > m->base + m->tam)
+            fin = m->base + m->tam;
+        m->obj[i].fin = m->obj[i].bytes == 0 ? m->obj[i].base : fin;
+    }
+    m->nobj = n;
+    return OS_OK;
+}
+
+/*
  * Index of the module nombre in the registry; registers it if it is new
  * (file, LX, rejections and, for a DLL, its global address).
  */
@@ -228,11 +259,14 @@ static enum os_status registrar(struct os2exec *x, const char *nombre, size_t le
     m->instancias = 0;
     m->compartido = 0;
     m->init_global = 0;
+    if ((st = objetos_del_modulo(m, e)) != OS_OK)
+        return st;
     *idx = x->nmod++;
     return OS_OK;
 }
 
 /* Registry index of every imported module of mod (registering the new ones). */
+
 static enum os_status resolver_deps(struct os2exec *x, uint32_t mod, struct os2exec_error *e)
 {
     struct os2exec_modulo *m = &x->mod[mod];
@@ -452,6 +486,9 @@ static enum os_status reservar_objeto(struct os2exec *x, struct os2exec_proc *p,
             return fallar(e, OS_INTERNAL, "vmctl", m->ruta, m->ruta_len, i);
         if (st != 0)
             return fallar(e, OS_INVALID_ARGUMENT, "objeto", m->ruta, m->ruta_len, i);
+        /* What DosQueryMem reports: vsize and the LX flags of the object (D-237). */
+        arena_describir(&p->arena, arena_buscar(&p->arena, dir), o->vsize,
+                        o->flags & (OS2EXEC_LX_OBJ_READ | OS2EXEC_LX_OBJ_WRITE | OS2EXEC_LX_OBJ_EXEC));
         return OS_OK;
     }
     st = x->ops->reserve(x->ops->ctx, p->proc, dir, tam, PAGINA, prot_objeto(o->flags),
@@ -564,4 +601,46 @@ int os2exec_buscar_dir(const struct os2exec *x, const struct os2exec_proc *p, ui
         }
     }
     return 0;
+}
+
+/* --- DosQueryMem (Spec S10, R6b; D-237) ------------------------------------------------ */
+
+uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_proc *p, uint32_t addr, uint32_t size,
+                               uint32_t *len, uint32_t *flags)
+{
+    struct os2mem_vista v;
+    uint32_t i, k;
+    int r;
+
+    *len = size;
+    *flags = 0;
+    if (size == 0)
+        return ERROR_INVALID_PARAMETER;
+    if ((r = arena_contiene(&p->arena, addr)) >= 0) {
+        v = os2mem_vista_reserva(&p->arena.r[r]);
+        os2mem_tramo(&v, addr, size, len, flags);
+        return 0;
+    }
+    /* The objects of the DLLs of the process: shared by class (D-237, (d)). */
+    for (i = 0; i < p->n; i++) {
+        const struct os2exec_modulo *m = &x->mod[p->inst[i].mod];
+
+        if (m->tipo != LX_DLL)
+            continue;
+        for (k = 0; k < m->nobj; k++) {
+            const struct os2exec_objeto *o = &m->obj[k];
+
+            if (addr < o->base || addr - o->base >= o->fin - o->base)
+                continue;
+            v.base = o->base;
+            v.fin = o->fin;
+            v.bytes = o->bytes;
+            v.atrib = o->atrib;
+            v.comprometido = 1;
+            v.compartido = 1;
+            os2mem_tramo(&v, addr, size, len, flags);
+            return 0;
+        }
+    }
+    return ERROR_INVALID_ADDRESS;
 }

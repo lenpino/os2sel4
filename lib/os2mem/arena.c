@@ -3,6 +3,7 @@
  */
 
 #include "arena.h"
+#include "flags.h"
 #include "gen_errors.h"
 
 uint32_t arena_redondear_grano(uint32_t size)
@@ -107,6 +108,8 @@ static void insertar(struct arena *a, uint32_t base, uint32_t size, uint32_t com
     a->r[i].committed = committed;
     a->r[i].flags = flags;
     a->r[i].origen = origen;
+    a->r[i].bytes = origen == ARENA_ORIGEN_TLM ? ARENA_TLM_BYTES : committed;
+    a->r[i].atrib = origen == ARENA_ORIGEN_TLM ? PAG_READ | PAG_WRITE : flags & (PAG_READ | PAG_WRITE | PAG_EXECUTE | PAG_GUARD);
     a->n++;
 }
 
@@ -217,6 +220,23 @@ int arena_comprometido(const struct arena *a, uint32_t addr, uint32_t size)
             return (int)i;
     }
     return -1;
+}
+
+int arena_contiene(const struct arena *a, uint32_t addr)
+{
+    uint32_t i;
+
+    for (i = 0; i < a->n; i++) {
+        if (addr >= a->r[i].base && addr - a->r[i].base < a->r[i].size)
+            return (int)i;
+    }
+    return -1;
+}
+
+void arena_describir(struct arena *a, int i, uint32_t bytes, uint32_t atrib)
+{
+    a->r[i].bytes = bytes;
+    a->r[i].atrib = atrib & (PAG_READ | PAG_WRITE | PAG_EXECUTE | PAG_GUARD);
 }
 
 void arena_quitar(struct arena *a, int i)

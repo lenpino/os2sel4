@@ -9,8 +9,11 @@
 # scripts/s10_comprobar.py accepts COM2 (serial.log) and COM1 (com1.log): the
 # servers ready, every case of the startup list with its expected end
 # (test/s10/README.md) and «os2: arranque terminado», with no error line; and
-# if the COM1 lines of TLML.EXE (case 2, R6) match the reference
-# test/fixtures/s0/TLM-LOCAL.txt (scripts/s0-compare.py).
+# if the COM1 lines of TLML.EXE (case 2, R6) and of QUERYMEM.EXE (case 3,
+# R6b) match the references test/fixtures/s0/TLM-LOCAL.txt and QUERYMEM.txt
+# (scripts/s0-compare.py, with the desvio rule of 0x20000000), and the sizes
+# of the EXE objects of QUERYMEM, excluded against ArcaOS until its next run,
+# match the vsize of the same binary (scripts/querymem_tamanos.py).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -44,6 +47,8 @@ esperar() {
             if [ "$rc" -eq 0 ]; then
                 time_ok "$LOG" "$CONFIG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/TLM-LOCAL.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/QUERYMEM.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/querymem_tamanos.py" "$COM1_LOG" "$ROOT/out/s0/QUERYMEM.lxdump.txt" >&2 || return 1
                 echo "test-s10: $salida, en $((SECONDS - start)) s"
                 return 0
             fi

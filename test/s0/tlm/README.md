@@ -41,8 +41,9 @@ momento la arena compartida de todo el sistema; se libera antes de seguir.
   las arenas. Desde la modificación de D-193, la dirección y el offset del
   bloque (+0x30) y el contenido tras volver a pedir (cero) se comparan
   exactamente.
-- **Variante `LOCAL` (`TLML.EXE`, solo os2sel4; S10, R6):** los casos sin
-  `DosCreateThread`, `DosWaitThread` ni `DosQueryMem`. Corre en la imagen
+- **Variante `LOCAL` (`TLML.EXE`, solo os2sel4; S10, R6 y R6b):** los casos
+  sin `DosCreateThread` ni `DosWaitThread` (fuera quedan `hilo2`, `qm2` y
+  `otro_hilo`). Corre en la imagen
   `s10` y se compara con `test/fixtures/s0/TLM-LOCAL.txt`, la salida de
   ArcaOS de `TLM.EXE` normalizada con las reglas `[LOCAL]`. No corre en
   ArcaOS ni está en `S0.CMD`.

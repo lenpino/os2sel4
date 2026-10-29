@@ -24,7 +24,7 @@ class DllDePrueba(unittest.TestCase):
         m = modelo.cargar(RAIZ / "idl", RAIZ / "api")
         doscalls = next(d for d in m.dlls if d.nombre == "DOSCALLS")
         remotos = sorted(e.ordinal for e in doscalls.exports if e.clase == "remote")
-        self.assertEqual(len(remotos), 11)   # since Spec ST, DosSleep (229)
+        self.assertEqual(len(remotos), 12)   # since Spec ST, DosSleep (229); since S10 (R6b), DosQueryMem (306)
         # Since Spec S10 (R6; D-193) also the local thread-local memory APIs (guest/doscalls/tlm.c).
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
         self.assertEqual(locales, [454, 455])

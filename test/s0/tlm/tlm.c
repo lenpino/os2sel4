@@ -34,10 +34,10 @@
  *              all of them are freed
  *   freemem    DosFreeMem on the page (last, since it could free it)
  *
- * TLML.EXE (-DTLM_LOCAL; os2sel4, Spec S10, R6): the cases that need neither
- * DosCreateThread nor DosWaitThread nor DosQueryMem (hilo2, qm1, qm2, qm30,
- * qma8 and qm1000 are left out); it is compared with the reference TLM-LOCAL,
- * which is the ArcaOS output of TLM.EXE without those cases.
+ * TLML.EXE (-DTLM_LOCAL; os2sel4, Spec S10, R6 and R6b): the cases that need
+ * neither DosCreateThread nor DosWaitThread (hilo2, qm2 and otro_hilo are
+ * left out); it is compared with the reference TLM-LOCAL, which is the ArcaOS
+ * output of TLM.EXE without those cases.
  *
  * TLMP.EXE (-DTLM_PADRE; ArcaOS only, D-160: DosAllocSharedMem and
  * DosExecPgm are outside the map): asks for 1 DWORD (padre: address),
@@ -53,7 +53,6 @@
 #define BLOQUE 0x10000u
 #define TRAMOS 16
 
-#ifndef TLM_LOCAL
 /* A DosQueryMem scan of a range, region by region. */
 typedef struct {
     ULONG n;
@@ -80,11 +79,8 @@ static void escanear(ESCANEO *s, ULONG base, ULONG tam)
     }
 }
 
-#endif
-
 static const char HEX[] = "0123456789abcdef";
 
-#ifndef TLM_LOCAL
 /* Field «t<i>_<sufijo>» of region i (one hexadecimal digit). */
 static const char *campo_tramo(ULONG i, const char *sufijo)
 {
@@ -114,8 +110,6 @@ static void escribir_escaneo(const char *caso, const ESCANEO *s)
         s0_dec(caso, campo_tramo(i, "apiret"), s->rc[i]);
     }
 }
-
-#endif
 
 /* Reservation sweep: sizes of 16 MB, 1 MB and 64 KB, each until it fails. */
 #define RESERVAS 2048
@@ -177,8 +171,8 @@ static ULONG *pedir(const char *caso, ULONG cdw)
 
 static ULONG *b1;
 static ULONG pagina;
-#ifndef TLM_LOCAL
 static ESCANEO qm[2], qmd;
+#ifndef TLM_LOCAL
 static volatile ULONG visto2, rc2, *dir2;
 
 static void __syscall hilo(ULONG arg)
@@ -265,8 +259,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
             }
     }
 
-#ifndef TLM_LOCAL
     escanear(&qm[0], pagina & ~(BLOQUE - 1), BLOQUE);
+#ifndef TLM_LOCAL
     rc = DosCreateThread(&tid, hilo, 0, CREATE_READY | STACK_COMMITTED, 0x8000);
     s0_dec("hilo2", "crear", rc);
     if (rc == 0)
@@ -281,10 +275,11 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
 
     s0_hex("qm", "base", pagina & ~(BLOQUE - 1));
     s0_hex4("qm", "off_pagina", pagina & (BLOQUE - 1));
-#ifndef TLM_LOCAL
     escribir_escaneo("qm1", &qm[0]);
+#ifndef TLM_LOCAL
     escribir_escaneo("qm2", &qm[1]);
-    /* From inside the 64 KB block (D-193: provisional until this run). */
+#endif
+    /* From inside the 64 KB block (D-193). */
     escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0x30, BLOQUE - 0x30);
     escribir_escaneo("qm30", &qmd);
     escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0xA8, BLOQUE - 0xA8);
@@ -292,6 +287,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0x1000, BLOQUE - 0x1000);
     escribir_escaneo("qm1000", &qmd);
 
+#ifndef TLM_LOCAL
     /* Does a new allocation zero the block in the view of another live thread? */
     b3 = pedir("otro_hilo", 1);
     if (b3 != 0) {

@@ -213,3 +213,46 @@ class R5bS10(unittest.TestCase):
                              ("de épocas pid=3", "de épocas pid=5")):
             with self.subTest(nuevo):
                 self.assertEqual(self.comparar(self.EPOCAS, self.EPOCAS.replace(viejo, nuevo), "B-s10p.com2.log")[0], 1)
+
+
+class TrampolinS10(unittest.TestCase):
+    """S10, R6b: p0 of ENTRADA and DLLENT compared as «p0 − offset of DOS_TRAMPOLINE»."""
+
+    LINEAS = "S0 ENTRADA.pila p0=0x{:08X}\nS0 DLLENT.DLLENTB p0=0x{:08X}\n"
+
+    @staticmethod
+    def lxdump(off):
+        return f"objeto 1 base=1C000000 tamano=00000300 flags=00002005 paginas=1+1\nentrada 65522 obj=1 off={off:08X} flags=01\n"
+
+    def comparar(self, base, nueva, lx_base, lx_nueva):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d, texto, lx in (("base", base, lx_base), ("nueva", nueva, lx_nueva)):
+                Path(tmp, d).mkdir()
+                Path(tmp, d, "B-s6b.com1.log").write_text(texto)
+                if lx is not None:
+                    Path(tmp, d, "DOSCALLS.lxdump.txt").write_text(lx)
+            r = subprocess.run([sys.executable, str(COMPARE), str(Path(tmp, "base")), str(Path(tmp, "nueva"))],
+                               capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def test_desplazamiento_del_trampolin(self):
+        base = self.LINEAS.format(0x1FFE019D, 0x1FFE0116)
+        nueva = self.LINEAS.format(0x1FFE01A9, 0x1FFE0122)
+        self.assertEqual(self.comparar(base, nueva, self.lxdump(0xAC), self.lxdump(0xB8))[0], 0)
+
+    def test_distancia_distinta(self):
+        # Negative control: the trampoline moves +0xC but p0 moves +0x10.
+        base = self.LINEAS.format(0x1FFE019D, 0x1FFE0116)
+        nueva = self.LINEAS.format(0x1FFE01AD, 0x1FFE0122)
+        self.assertEqual(self.comparar(base, nueva, self.lxdump(0xAC), self.lxdump(0xB8))[0], 1)
+        # And the raw addresses without the trampoline moving also differ.
+        self.assertEqual(self.comparar(base, nueva, self.lxdump(0xAC), self.lxdump(0xAC))[0], 1)
+
+    def test_sin_lxdump_falla(self):
+        base = self.LINEAS.format(0x1FFE019D, 0x1FFE0116)
+        for lx_base, lx_nueva in ((None, self.lxdump(0xAC)), (self.lxdump(0xAC), None),
+                                  (self.lxdump(0xAC), "entrada 1 obj=1 off=00000000 flags=01\n")):
+            with self.subTest(lx_base=lx_base is None, lx_nueva=lx_nueva):
+                codigo, salida = self.comparar(base, base, lx_base, lx_nueva)
+                self.assertEqual(codigo, 1)
+                self.assertIn("sin DOS_TRAMPOLINE", salida)

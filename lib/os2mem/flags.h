@@ -14,6 +14,9 @@
 #define PAG_EXECUTE 0x04u
 #define PAG_GUARD 0x08u
 #define PAG_COMMIT 0x10u
+#define PAG_SHARED 0x2000u    /* DosQueryMem (Spec S10, R6b; D-237) */
+#define PAG_FREE 0x4000u
+#define PAG_BASE 0x10000u
 #define OBJ_TILE 0x40u    /* all memory is tiled: accepted and changes nothing */
 #define OBJ_ANY 0x400u    /* high memory comes after the MVP: accepted and ignored (D-80) */
 

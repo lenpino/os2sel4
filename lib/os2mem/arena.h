@@ -36,6 +36,7 @@
 #define ARENA_PAGINA 0x00001000u
 #define ARENA_MAX_RESERVAS 128
 #define ARENA_TLM 0x1BC00000u      /* thread-local memory block (D-206) */
+#define ARENA_TLM_BYTES 0xACu      /* its committed region: 0x30 + 31 DWORDs (D-193, D-237) */
 
 enum arena_lado {
     ARENA_PRIVADA = 0,     /* from the bottom */
@@ -54,6 +55,16 @@ struct arena_reserva {
     uint32_t committed;  /* bytes committed from base, multiple of ARENA_PAGINA */
     uint32_t flags;      /* flags of the request, already validated (flags.h) */
     uint32_t origen;     /* enum arena_origen */
+    /*
+     * What DosQueryMem reports (Spec S10, R6b; D-237): the size of the object
+     * in bytes, which is its committed region when something is committed
+     * (an LX object: its vsize; otherwise committed), and the access flags
+     * (PAG_READ, PAG_WRITE, PAG_EXECUTE, PAG_GUARD; an LX object: those of
+     * its LX flags). The thread-local memory block always has a committed
+     * region of ARENA_TLM_BYTES.
+     */
+    uint32_t bytes;
+    uint32_t atrib;
 };
 
 /* Shared arena of the boot session (D-157): assigned addresses are never reused. */
@@ -128,6 +139,16 @@ uint32_t arena_reservar_en(struct arena *a, uint32_t base, uint32_t size, uint32
 
 /* Index of the reservation with exactly that base, or -1. */
 int arena_buscar(const struct arena *a, uint32_t base);
+
+/* Index of the reservation that contains addr, or -1 (Spec S10, R6b). */
+int arena_contiene(const struct arena *a, uint32_t addr);
+
+/*
+ * What DosQueryMem reports of reservation i (D-237): its size in bytes and its
+ * access flags. For the objects of the loader (an LX object: vsize and its
+ * LX flags), which the request flags of D-81 do not describe.
+ */
+void arena_describir(struct arena *a, int i, uint32_t bytes, uint32_t atrib);
 
 /*
  * Index of the reservation whose committed range contains [addr, addr +

@@ -150,6 +150,16 @@ uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
     return os2mem_dos_free(&arena_actual, &vm, addr);
 }
 
+/* DosQueryMem (Spec S10, R6b): not used by this image. */
+uint32_t os2mem_query(const struct gen_caller *caller, uint32_t addr, uint32_t size, uint32_t *len, uint32_t *flags)
+{
+    (void)caller;
+    (void)addr;
+    *len = size;
+    *flags = 0;
+    return ERROR_INVALID_ADDRESS;
+}
+
 /*
  * Serves os2mem on the endpoint until the fault notice of the root task (bit
  * 0 of the bound notification, D-58), like s4test (S4 decision 8).

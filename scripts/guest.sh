@@ -9,6 +9,8 @@
 #                  guests of the S6b image (test/s6b/)
 #   LIBERA.EXE     test guest of the S10 image (test/s10/)
 #   out/tools/lxdump: lxdump with lib/lx, for the check
+#   DOSCALLS.lxdump.txt: lxdump of DOSCALLS.DLL (Spec S10, R6b; ci.sh copies
+#                  it next to the serial logs for compare-baseline.py)
 #   out/s0/        the S0 probes (scripts/s0-build.sh); the S6b image takes
 #                  ENTRADA and DLLENT from there (Spec S6b, E7)
 # The link bases are not compatibility data: the registry of lib/os2exec
@@ -48,6 +50,9 @@ file $OUT/tlm.o
 @$ROOT/guest/doscalls/privadas.lnk
 LNK
 wlink @"$OUT/doscalls.lnk"
+# Spec S10, R6b: the entries of DOSCALLS as text, for compare-baseline.py
+# (the p0 lines of ENTRADA and DLLENT relative to DOS_TRAMPOLINE).
+"$TOOLS/lxdump" "$OUT/DOSCALLS.DLL" > "$OUT/DOSCALLS.lxdump.txt"
 
 # NLS: no entry routine either.
 $WCC -fo="$OUT/nls.o" "$ROOT/guest/nls/nls.c"

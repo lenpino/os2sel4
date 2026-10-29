@@ -30,3 +30,21 @@ errors = ["ERROR_INVALID_ADDRESS", "ERROR_ACCESS_DENIED"]
 in = [
   { name = "addr", type = "u32" },
 ]
+
+# DosQueryMem (Spec S10, R6b; D-237): computed from the registry of the
+# facade (lib/os2exec, lib/os2mem), without vmctl. size is the input pcb; len
+# is the length from addr to the end of its region, in bytes, limited by size,
+# and flags its PAG_* flags.
+[[op]]
+name = "query"
+id = 3
+reply = true
+errors = ["ERROR_INVALID_PARAMETER", "ERROR_INVALID_ADDRESS"]
+in = [
+  { name = "addr", type = "u32" },
+  { name = "size", type = "u32" },
+]
+out = [
+  { name = "len", type = "u32" },
+  { name = "flags", type = "u32" },
+]
