@@ -38,5 +38,14 @@ archivo:
 - **Riesgo:** si en ArcaOS una espera con `ptid` = 0 sin otros hilos no
   vuelve, `cero_solo` queda bloqueado al final (la salida anterior ya está
   escrita); se interrumpe con Ctrl+C y la falta de la línea `fin` lo indica.
-- **Excluido de la comparación (provisional hasta R7):** `[ESP+0]` al entrar
-  en `pfn`, una dirección de DOSCALLS.
+- **Reglas de comparación (revisadas con la corrida de ArcaOS del 29 de
+  octubre de 2026):**
+  - se excluye `[ESP+0]` al entrar en `pfn`, una dirección de DOSCALLS;
+  - pilas (D-208, desviación temporal): os2sel4 compromete la pila entera
+    sin página de guarda, y la regla `desvio` acepta solo esa distribución,
+    un tramo de 64 KB con `0x00010013`;
+  - `cero_sim` (D-209): el hilo que devuelve la espera con `ptid` = 0 no se
+    compara exactamente; tiene que ser uno de los tres elegibles.
+- **Referencias:** `test/fixtures/s0/HILOS.txt` y las de las variantes
+  `NPFN`, `NPTID`, `UNO` y `RETORNO`. `PADRE` no tiene referencia: no es
+  dual y su salida tiene varias corridas.

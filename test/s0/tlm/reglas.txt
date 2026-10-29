@@ -1,15 +1,12 @@
-# Comparison rules of TLM (scripts/s0-compare.py; Spec S10, R0).
-# Provisional: they are reviewed with the ArcaOS output before R6 and the
-# deviations are fixed there with their decision.
-# Content of a block asked for again after being freed: not promised (D-193).
-excluir reuso.c[0-9]
+# Comparison rules of TLM (scripts/s0-compare.py; Spec S10, R0 and R6).
+# Reviewed with the ArcaOS output of 29 October 2026 (D-193, D-206). Since
+# that modification of D-193 the block starts at +0x30 of the page at
+# 0x1BC00000, as in ArcaOS, and every allocation zeroes the block: the
+# address, the offset and the content after asking again are compared
+# exactly (they were a documented deviation and an exclusion before).
 # Addresses and limits that depend on the arenas of each system; whether a
 # reservation overlaps the 64 KB block, and freeing them, are compared.
 excluir barrido.rc*
 excluir barrido.reservas
 excluir barrido.fin_abajo
 excluir barrido.ini_arriba
-# Documented deviation of os2sel4 (D-193): the block starts at offset 0 of
-# the page at 0x1BC00000 (D-206); ArcaOS starts at +0x30.
-desvio bloque.dir 0x1BC00000    # D-193
-desvio bloque.off_pagina 0x0000 # D-193

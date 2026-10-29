@@ -19,6 +19,11 @@
  *   qm1, qm2   DosQueryMem over the 64 KB block that holds the page, region
  *              by region (offset, length, flags), from thread 1 and from
  *              thread 2
+ *   qm30, qma8, qm1000
+ *              (added after the run of 29 October 2026, D-193) DosQueryMem
+ *              region by region from +0x30 (the first block), +0xA8 (the
+ *              last DWORD) and +0x1000 (the second page) of the 64 KB block
+ *              to its end, from thread 1
  *   barrido    DosAllocMem reservations of 16 MB, then 1 MB, then 64 KB,
  *              until each size fails: whether one overlaps that 64 KB block;
  *              all of them are freed
@@ -155,7 +160,7 @@ static ULONG *pedir(const char *caso, ULONG cdw)
 #ifndef TLM_PADRE
 
 static ULONG *b1;
-static ESCANEO qm[2];
+static ESCANEO qm[2], qmd;
 static ULONG pagina;
 static volatile ULONG visto2, rc2, *dir2;
 
@@ -241,6 +246,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_hex4("qm", "off_pagina", pagina & (BLOQUE - 1));
     escribir_escaneo("qm1", &qm[0]);
     escribir_escaneo("qm2", &qm[1]);
+    /* From inside the 64 KB block (D-193: provisional until this run). */
+    escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0x30, BLOQUE - 0x30);
+    escribir_escaneo("qm30", &qmd);
+    escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0xA8, BLOQUE - 0xA8);
+    escribir_escaneo("qma8", &qmd);
+    escanear(&qmd, (pagina & ~(BLOQUE - 1)) + 0x1000, BLOQUE - 0x1000);
+    escribir_escaneo("qm1000", &qmd);
 
     barrido("barrido", pagina & ~(BLOQUE - 1), 0);
     s0_dec("freemem", "apiret", DosFreeMem((void *)pagina));

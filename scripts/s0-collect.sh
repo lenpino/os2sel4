@@ -7,7 +7,10 @@
 # date (the probes do not write it: S0, implementation decision 1). For
 # every output of a dual probe (one with test/s0/<probe>/reglas.txt) it
 # writes the normalized reference test/fixtures/s0/<PROBE>[-<VARIANT>].txt
-# with scripts/s0-compare.py. Raw outputs (*.BIN, such as CRLF-HELLO.BIN)
+# with scripts/s0-compare.py; an output with several runs of its probe (the
+# ArcaOS-only variants that run others with DosExecPgm, such as HILOS-PADRE
+# and TLM-PADRE, D-160) gets no reference, because it is not dual and
+# --normalizar needs --ocurrencia (Spec S10, R6). Raw outputs (*.BIN, such as CRLF-HELLO.BIN)
 # are copied too, with their bytes in hexadecimal in <name>.BIN.hex (S0,
 # implementation decision 11). Group E: if $S0_SHARED/S0/DLLSCAN/ exists, its
 # aggregated summary (scripts/s0-dllscan.py) goes to DLLSCAN-RESUMEN.txt;
@@ -98,6 +101,10 @@ for f in "${salidas[@]}"; do
     variante=
     [ "$stem" != "$sonda" ] && variante=${stem#*-}
     [ -f "$ROOT/test/s0/$(echo "$sonda" | tr '[:upper:]' '[:lower:]')/reglas.txt" ] || continue
+    if [ "$(grep -ac "^S0 $sonda.cabecera " "$f" || true)" -gt 1 ]; then
+        echo "s0-collect: $base tiene varias corridas de $sonda: sin referencia (variante solo de ArcaOS)"
+        continue
+    fi
     ref="$FIXTURES/$stem.txt"
     {
         echo "# Referencia normalizada de S0 (scripts/s0-collect.sh): $stem"

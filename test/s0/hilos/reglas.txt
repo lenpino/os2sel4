@@ -1,5 +1,26 @@
-# Comparison rules of HILOS (scripts/s0-compare.py; Spec S10, R0).
-# Provisional: they are reviewed with the ArcaOS output before R7 and the
-# deviations are fixed there with their decision (D-208 to D-210).
+# Comparison rules of HILOS (scripts/s0-compare.py; Spec S10, R0, R6 and R7).
+# Reviewed with the ArcaOS output of 29 October 2026 (D-208 to D-210).
 # [ESP+0] at the entry of pfn: an address in DOSCALLS of each system.
 excluir entrada.pila0
+# Stacks (D-208): os2sel4 commits the whole stack with no guard page
+# (temporary deviation). DosQueryMem from the base gives one region of the
+# whole size, base, committed, read and write; ArcaOS has a guard page
+# (STACK_SPARSE: committed top page and a guard page under it;
+# STACK_COMMITTED: guard page at the bottom). Only that distribution is
+# accepted: one region, and no other region line.
+desvio pila_sparse.tramos 1             # D-208
+desvio pila_sparse.t0_off 0x00000000    # D-208
+desvio pila_sparse.t0_cb 0x00010000     # D-208
+desvio pila_sparse.t0_flag 0x00010013   # D-208
+desvio pila_sparse.t0_apiret 0          # D-208
+excluir pila_sparse.t[12]_*
+desvio pila_commit.tramos 1             # D-208
+desvio pila_commit.t0_off 0x00000000    # D-208
+desvio pila_commit.t0_cb 0x00010000     # D-208
+desvio pila_commit.t0_flag 0x00010013   # D-208
+desvio pila_commit.t0_apiret 0          # D-208
+excluir pila_commit.t1_*
+# DosWaitThread with ptid = 0 while three threads end at once (D-209): the
+# TID returned is not compared exactly; it must be one of the three
+# eligible threads (cual = 1, 2 or 3).
+desvio cero_sim.cual_0 1|2|3            # D-209

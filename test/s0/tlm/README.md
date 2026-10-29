@@ -10,7 +10,11 @@ un hilo creado después y su propio bloque; `DosQueryMem` sobre el bloque de
 64 KB que contiene la página, tramo por tramo, desde el hilo 1 y desde el
 hilo 2; si alguna reserva de `DosAllocMem` (16 MB, 1 MB y 64 KB, hasta que
 cada tamaño falle; todas se liberan) cae en ese bloque; y `DosFreeMem` sobre
-la página, al final. Solo el hilo 1 escribe.
+la página, al final. Solo el hilo 1 escribe. Después de la corrida del 29 de
+octubre de 2026 se agregaron, sin cambiar los casos anteriores, tres
+recorridos con `DosQueryMem` desde +0x30, +0xA8 y +0x1000 del bloque de
+64 KB hasta su fin (`qm30`, `qma8` y `qm1000`; D-193, provisional hasta la
+corrida siguiente).
 
 `TLMP.EXE` (variante `PADRE`, solo ArcaOS, D-160): pide 1 DWORD, recorre su
 bloque de 64 KB con `DosQueryMem`, hace el mismo barrido con
@@ -29,6 +33,10 @@ momento la arena compartida de todo el sistema; se libera antes de seguir.
   `DosWaitThread` (349), `DosQueryMem` (306), `DosAllocMem` (299) y
   `DosFreeMem` (304); `TLMP.EXE`, además, `DosAllocSharedMem` (300) y
   `DosExecPgm` (283). Filas en `docs/fuentes.md`.
-- **Excluido de la comparación (provisional hasta R6):** el contenido tras
-  volver a pedir (D-193) y los límites del barrido, que dependen de las
-  arenas; desviación del offset del bloque (D-193).
+- **Reglas de comparación (revisadas con la corrida de ArcaOS del 29 de
+  octubre de 2026):** se excluyen los límites del barrido, que dependen de
+  las arenas. Desde la modificación de D-193, la dirección y el offset del
+  bloque (+0x30) y el contenido tras volver a pedir (cero) se comparan
+  exactamente.
+- **Referencia:** `test/fixtures/s0/TLM.txt`. `TLMP.EXE` no tiene
+  referencia: no es dual y su salida tiene dos corridas.
