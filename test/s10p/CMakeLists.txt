@@ -18,6 +18,8 @@ target_compile_definitions(monitor PRIVATE OS2_PAGINACION OS2_PRUEBA_EPOCA)
 # through (E) is destroyed, memory logs how many of them it committed
 # afterwards to another space («memoria: prueba de épocas ...»).
 target_compile_definitions(memory PRIVATE OS2_PRUEBA_EPOCA)
+# And in lib/guestmem (case 10): the forced window of gen_guest_write.
+target_compile_definitions(os2sel4_guestmem PRIVATE OS2_PRUEBA_EPOCA)
 
 os2sel4_cpio(time memory objects proc console monitor s10ptest)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

@@ -150,10 +150,61 @@ int gen_guest_read(uint32_t addr, void *buf, uint32_t n)
     return 0;
 }
 
+#ifdef OS2_PRUEBA_EPOCA
+#define ARMADO 0
+#define AVISO 1
+#define LIBERADO 2
+#define VENTANAS 3
+#define ESPERA_MAX 4000000000ull   /* rounds; thread B may have failed */
+
+static uint32_t prueba;
+
+void guestmem_prueba(uint32_t dir)
+{
+    prueba = dir;
+}
+
+/* The forced window, inside the span of a validated write to addr: 1 if it noticed thread B. */
+static int ventana_forzada(uint32_t addr)
+{
+    _Atomic uint32_t *w;
+    uint64_t vueltas;
+
+    if (prueba == 0 || addr / PAGINA == prueba / PAGINA || validar(prueba, 16, 1) != 0)
+        return 0;
+    w = (_Atomic uint32_t *)(ventana + prueba);
+    if (atomic_load(&w[ARMADO]) != 1)
+        return 0;
+    atomic_store(&w[ARMADO], 0);
+    atomic_store(&w[AVISO], 1);
+    for (vueltas = 0; atomic_load(&w[LIBERADO]) == 0; vueltas++) {
+        if (vueltas == ESPERA_MAX)
+            return 1;
+    }
+    atomic_store(&w[LIBERADO], 0);
+    atomic_fetch_add(&w[VENTANAS], 1);
+    return 1;
+}
+
+/* After the copy: thread B may go on (DosAllocMem). */
+static void ventana_fin(void)
+{
+    atomic_store(&((_Atomic uint32_t *)(ventana + prueba))[AVISO], 0);
+}
+#else
+void guestmem_prueba(uint32_t dir)
+{
+    (void)dir;
+}
+#endif
+
 int gen_guest_write(uint32_t addr, const void *buf, uint32_t n)
 {
     const uint8_t *s = buf;
     uint32_t hecho = 0, i, k;
+#ifdef OS2_PRUEBA_EPOCA
+    int forzada;
+#endif
 
     if (!entrar())
         return 1;
@@ -161,6 +212,9 @@ int gen_guest_write(uint32_t addr, const void *buf, uint32_t n)
         salir();
         return 1;
     }
+#ifdef OS2_PRUEBA_EPOCA
+    forzada = ventana_forzada(addr);
+#endif
     while (hecho < n) {
         uint8_t *d;
 
@@ -170,6 +224,10 @@ int gen_guest_write(uint32_t addr, const void *buf, uint32_t n)
             d[i] = s[hecho + i];
         hecho += k;
     }
+#ifdef OS2_PRUEBA_EPOCA
+    if (forzada)
+        ventana_fin();
+#endif
     salir();
     return 0;
 }

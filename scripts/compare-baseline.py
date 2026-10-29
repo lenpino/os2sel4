@@ -121,10 +121,10 @@ Rules:
   - S10 epochs (Spec S10, R5b; D-213): case 10 of s10ptest races the monitor
     against memory, so its counts change between runs. In «S10P épocas
     pid=<p> iteraciones=<n> escrituras=<a> rechazadas=<r> retenidos=<t>
-    recuperados=<c>» pid and n are compared exactly and the rest only in
-    their format, if a, t and c are > 0; in «memoria: prueba de épocas
-    pid=<p> recuperados=<c> entregados=<e>» (OS2_PRUEBA_EPOCA) pid exactly and
-    the counts in their format. The late faults of DosQueryHType of that case
+    recuperados=<c> ventanas=<v>» pid and n are compared exactly and the rest
+    only in their format, if a, t and c are > 0 and v >= 50; in «memoria:
+    prueba de épocas pid=<p> recuperados=<c> entregados=<e> retenciones=<k>»
+    (OS2_PRUEBA_EPOCA) pid exactly and the counts in their format. The late faults of DosQueryHType of that case
     («monitor: falla tardía dll=0x1 ordinal=0xe0»: X freed between the check
     and the write) are dropped; test-s10p.sh requires the rest.
 Any other difference, including the order of the lines, counts.
@@ -173,8 +173,9 @@ PRESUPUESTOS = re.compile(r"^memoria: presupuestos pool=(\d+) objetos=(\d+) capa
 # S10, R5b: the pool line of s5 and the epoch lines of case 10 of s10ptest.
 S5_POOL = re.compile(r"^S5 pool untyped=(\d+)/(\d+) bytes=\d+ usados=\d+ -> untyped=(\d+) bytes=\d+ usados=\d+$")
 EPOCAS = re.compile(latin1(r"^(S10P épocas pid=\d+ iteraciones=\d+) escrituras=(\d+) rechazadas=\d+ retenidos=(\d+) "
-                           r"recuperados=(\d+)$"))
-EPOCAS_MEMORIA = re.compile(latin1(r"^(memoria: prueba de épocas pid=\d+) recuperados=\d+ entregados=\d+$"))
+                           r"recuperados=(\d+) ventanas=(\d+)$"))
+EPOCAS_MEMORIA = re.compile(latin1(r"^(memoria: prueba de épocas pid=\d+) recuperados=\d+ entregados=\d+ "
+                                   r"retenciones=\d+$"))
 
 
 def mascara_r5b(line):
@@ -185,12 +186,12 @@ def mascara_r5b(line):
         return "S5 pool untyped=<formato> -> untyped=<avanza>" if a < a2 < n else line
     m = EPOCAS.match(line)
     if m:
-        bien = all(int(v) > 0 for v in m.group(2, 3, 4))
-        return f"{m.group(1)} escrituras=<formato> rechazadas=<formato> retenidos=<formato> recuperados=<formato>" \
-            if bien else line
+        bien = all(int(v) > 0 for v in m.group(2, 3, 4)) and int(m.group(5)) >= 50
+        return (f"{m.group(1)} escrituras=<formato> rechazadas=<formato> retenidos=<formato> recuperados=<formato> "
+                "ventanas=<formato>") if bien else line
     m = EPOCAS_MEMORIA.match(line)
     if m:
-        return f"{m.group(1)} recuperados=<formato> entregados=<formato>"
+        return f"{m.group(1)} recuperados=<formato> entregados=<formato> retenciones=<formato>"
     return line
 
 

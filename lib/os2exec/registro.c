@@ -313,6 +313,8 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->estado = OS2EXEC_CREADO;
         p->tib = p->entorno = p->bloque = 0;
         p->eip0 = p->esp0 = 0;
+        p->hilo1 = (struct os2exec_hilo){ 1, 1 };
+        p->tid_tib = 0;
         p->n_init = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;

@@ -158,6 +158,16 @@ struct os2exec_inst {
 };
 
 /* A process of the personality. */
+/*
+ * Thread registry of the personality (Spec S10, R5b): the index of the TCB in
+ * the task (the badge, D-55, and the epoch slot, D-213 B1) and the OS/2 TID.
+ * Today only thread 1, (1, 1); R7 adds the threads of DosCreateThread, where
+ * both numbers may differ when a slot is reused (D-208).
+ */
+struct os2exec_hilo {
+    uint32_t tcb, tid;
+};
+
 struct os2exec_proc {
     int vivo;
     os_procid_t proc;
@@ -170,6 +180,7 @@ struct os2exec_proc {
     enum os2exec_estado estado;
     uint32_t tib, entorno, bloque;      /* addresses of the facade reservations */
     uint32_t eip0, esp0;                /* initial state of thread 1 (thread_start) */
+    struct os2exec_hilo hilo1;          /* registry of thread 1 */
     uint32_t tid_tib;                   /* OS/2 TID written in tib2_ultid of thread 1 */
     uint32_t n_init;
     uint32_t orden[OS2EXEC_MAX_INSTANCIAS];   /* hmod of the DLLs with entry routine, in init order */
@@ -259,8 +270,9 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
  * S10 (R3; D-205, D-206), the per-thread block (pgdir) and the thread-local
  * page (tlm). Only thread 1, once; otherwise INVALID_ARGUMENT. tid is the
  * index of the TCB in the task (the badge, D-55), which is the epoch slot of
- * the thread (D-213, B1); if it differs from the OS/2 TID written in the TIB,
- * INTERNAL (Spec S10, R5b; R7 keeps the check when it assigns TIDs).
+ * the thread (D-213, B1). The pair (TCB index, OS/2 TID written in the TIB)
+ * must be the one of the thread registry; otherwise INTERNAL (Spec S10, R5b;
+ * R7 keeps the check for every thread).
  */
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
                                     uint32_t *tib, uint32_t *pgdir, uint32_t *tlm);

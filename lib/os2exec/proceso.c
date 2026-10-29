@@ -92,7 +92,7 @@ static enum os_status crear_tib(struct os2exec *x, struct os2exec_proc *p, uint3
     poner32(b + 0x0C, p->tib + OS2EXEC_TIB2_OFF);
     poner32(b + 0x10, OS2EXEC_TIB_VERSION);
     poner32(b + 0x14, x->sig_ordinal++);       /* tib_ordinal, unique in the system */
-    p->tid_tib = 1;
+    p->tid_tib = p->hilo1.tid;
     poner32(b + 0x18, p->tid_tib);             /* tib2_ultid */
     poner32(b + 0x1C, OS2EXEC_TIB2_PRI);       /* tib2_ulpri */
     poner32(b + 0x20, OS2EXEC_TIB_VERSION);    /* tib2_version */
@@ -319,16 +319,16 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
     enum os_status st;
 
     /* GDT and per-thread block of thread 1, reserved by the facade (D-131, D-205). */
-    if ((st = os2exec_reservar_hilo(x, p, 1, e)) != OS_OK)
+    if ((st = os2exec_reservar_hilo(x, p, p->hilo1.tcb, e)) != OS_OK)
         return st;
     for (i = 0; i < HANDLES_INICIALES; i++) {
         if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
             return fallar(e, st, "objects.install", i);
     }
-    if ((st = o->task_create_thread(o->ctx, p->proc, 1, cfg->prioridad)) != OS_OK)
-        return fallar(e, st, "task.create_thread", 1);
-    if ((st = o->task_start_thread(o->ctx, p->proc, 1)) != OS_OK)
-        return fallar(e, st, "task.start_thread", 1);
+    if ((st = o->task_create_thread(o->ctx, p->proc, p->hilo1.tcb, cfg->prioridad)) != OS_OK)
+        return fallar(e, st, "task.create_thread", p->hilo1.tcb);
+    if ((st = o->task_start_thread(o->ctx, p->proc, p->hilo1.tcb)) != OS_OK)
+        return fallar(e, st, "task.start_thread", p->hilo1.tcb);
     return OS_OK;
 }
 
@@ -416,8 +416,8 @@ enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32
 {
     if (tid != 1 || p->estado != OS2EXEC_CREADO)
         return OS_INVALID_ARGUMENT;
-    /* The epoch slot is the TCB index (D-213, B1): it must be the OS/2 TID of the TIB. */
-    if (tid != p->tid_tib)
+    /* (TCB index, OS/2 TID of the TIB) must be the pair of the registry (D-213, B1; D-208). */
+    if (tid != p->hilo1.tcb || p->tid_tib != p->hilo1.tid)
         return OS_INTERNAL;
     *eip = p->eip0;
     *esp = p->esp0;

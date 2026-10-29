@@ -185,8 +185,8 @@ class R5bS10(unittest.TestCase):
     """S10, R5b: «S5 pool» if the Untyped advances, and the epoch lines of case 10."""
 
     POOL = "S5 pool untyped=0/12 bytes=268435456 usados=69632 -> untyped=1 bytes=134217728 usados=79241216\n"
-    EPOCAS = ("S10P épocas pid=3 iteraciones=200 escrituras=91 rechazadas=7 retenidos=1 recuperados=200\n"
-              "memoria: prueba de épocas pid=3 recuperados=200 entregados=199\n")
+    EPOCAS = ("S10P épocas pid=3 iteraciones=200 escrituras=91 rechazadas=7 retenidos=1 recuperados=200 ventanas=100\n"
+              "memoria: prueba de épocas pid=3 recuperados=200 entregados=199 retenciones=150\n")
 
     def comparar(self, base, nueva, nombre):
         return Com1.comparar(self, "S1 OK B\n" + base, "S1 OK B\n" + nueva, nombre)
@@ -209,6 +209,7 @@ class R5bS10(unittest.TestCase):
     def test_epocas_exactas(self):
         for viejo, nuevo in (("pid=3 iteraciones", "pid=4 iteraciones"), ("iteraciones=200", "iteraciones=100"),
                              ("escrituras=91", "escrituras=0"), ("retenidos=1", "retenidos=0"),
+                             ("ventanas=100", "ventanas=49"),
                              ("de épocas pid=3", "de épocas pid=5")):
             with self.subTest(nuevo):
                 self.assertEqual(self.comparar(self.EPOCAS, self.EPOCAS.replace(viejo, nuevo), "B-s10p.com2.log")[0], 1)

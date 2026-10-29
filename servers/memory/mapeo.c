@@ -85,6 +85,8 @@ static uint64_t t_de[OBJ_MAX];
  */
 static uint32_t recuperado_de[OBJ_MAX];
 static uint32_t entregados[GEN_MAX_TASKS];
+/* Per PID, the evaluations of mapeo_recuperar in which (E) kept a retired frame. */
+static uint32_t retenciones[GEN_MAX_TASKS];
 #endif
 
 _Static_assert(MAPEO_MAPA_FRAMES * PAGINA == KAL42_PAGE_MAP_SIZE, "mapa de 2 bits por página de 4 GB");
@@ -285,7 +287,7 @@ enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
     m->pendientes = m->retirados = m->retirados_fin = 0;
     m->n_retirados = m->recuperados = 0;
 #ifdef OS2_PRUEBA_EPOCA
-    entregados[pid] = 0;
+    entregados[pid] = retenciones[pid] = 0;
 #endif
     if (kind == MAPEO_NATIVO)
         return OS_OK;   /* the VSpace tables are created on first use */
@@ -530,6 +532,10 @@ uint32_t mapeo_recuperar(struct mapeo_proc *m)
         }
     }
     m->recuperados += n;
+#ifdef OS2_PRUEBA_EPOCA
+    if (m->retirados != 0)
+        retenciones[m->pid]++;
+#endif
     return n;
 }
 
@@ -539,13 +545,15 @@ void mapeo_destruir(struct mapeo_proc *m)
 
 #ifdef OS2_PRUEBA_EPOCA
     /* Only the spaces that reclaimed frames while alive, that is, through (E). */
-    if (m->recuperados != 0) {
+    if (m->recuperados != 0 || retenciones[m->pid] != 0) {
         kal42_puts("memoria: prueba de épocas pid=");
         kal42_put_dec(m->pid);
         kal42_puts(" recuperados=");
         kal42_put_dec(m->recuperados);
         kal42_puts(" entregados=");
         kal42_put_dec(entregados[m->pid]);
+        kal42_puts(" retenciones=");
+        kal42_put_dec(retenciones[m->pid]);
         kal42_puts("\n");
     }
 #endif

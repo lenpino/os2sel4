@@ -55,3 +55,13 @@ int guestmem_ranura(uint32_t k);
  * translated.
  */
 void guestmem_hilo(uint32_t tlm, uint32_t frame);
+
+/*
+ * Forced window of case 10 of s10p (Spec S10, R5b; only with
+ * OS2_PRUEBA_EPOCA): four guest words at dir, armed (thread B), notice (the
+ * monitor), freed (thread B) and windows (the count). When armed is 1, the
+ * next gen_guest_write to another page, once validated inside its span,
+ * clears armed, sets notice, waits until thread B sets freed, counts the
+ * window, copies and only then clears notice. 0 disables it.
+ */
+void guestmem_prueba(uint32_t dir);

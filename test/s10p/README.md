@@ -31,29 +31,42 @@ invitado da una violación de EPT sobre el directorio (ver más abajo).
 
 ## Caso 10: integración de las épocas (R5b)
 
-El hilo A repite `DosQueryHType(1, X, X + 4)` hasta que termina el hilo B,
-así que el monitor escribe en X. El hilo B pide X con `DosAllocMem` y
+El hilo A repite `DosQueryHType(1, X, attr)` hasta que termina el hilo B,
+así que el monitor escribe en X; `attr` es una palabra fija fuera de X. El hilo B pide X con `DosAllocMem` y
 después, 200 veces, lo libera con `DosFreeMem` y lo vuelve a pedir; la
 personalidad exige que `DosAllocMem` entregue siempre la misma dirección.
 Los dos hilos los crea la personalidad con `task.create_thread`, como en el
 caso 3, porque `DosCreateThread` llega en R7.
 
+En las iteraciones impares, B fuerza la carrera con la ventana de
+`lib/guestmem` (`OS2_PRUEBA_EPOCA`): arma la ventana, y la siguiente
+escritura validada del monitor de A le avisa dentro de su tramo y espera.
+B libera X y avisa. El monitor cuenta la ventana, copia en el frame
+retenido y solo entonces deja seguir a B. La personalidad exige al menos 50
+ventanas.
+
 Después de cada `DosFreeMem`, la personalidad compromete una página en un
 proceso C que nunca ejecuta y escribe en ella una firma por la ventana de
 carga. Conserva las cuatro últimas páginas y, antes de liberar cada una,
-comprueba que la firma sigue intacta. Memoria recupera los frames de X
-cuando se cumple (E) y se los entrega a C, así que una escritura del
-monitor en un frame ya recuperado rompería una firma.
+comprueba que la firma sigue intacta. Esa comprobación muestra que el frame
+entregado a C no es alcanzable desde la ventana host del proceso de A. No
+prueba (E): memoria saca de esa ventana el frame recuperado antes de
+entregarlo.
 
 La personalidad exige que los hilos terminen en su `ud2` final, que el
 hilo A haya escrito en X al menos una vez y que el proceso de A tenga
 frames retenidos y recuperados (`vmctl.space_stats`). Imprime «S10P épocas
 pid=<p> iteraciones=200 escrituras=<a> rechazadas=<r> retenidos=<t>
-recuperados=<c>». Memoria, compilada con `OS2_PRUEBA_EPOCA` solo en esta
-imagen, informa al destruir un espacio que recuperó frames por (E) cuántos
-de ellos comprometió después a otro espacio: «memoria: prueba de épocas
-pid=<p> recuperados=<r> entregados=<n>». El script exige n > 0 para el
-proceso de A. Las líneas «monitor: falla tardía dll=0x1 ordinal=0xe0»
+recuperados=<c> ventanas=<v>». Memoria, compilada con `OS2_PRUEBA_EPOCA`
+solo en esta imagen, informa al destruir un espacio cuántos frames recuperó
+por (E), cuántos comprometió después a otro espacio y cuántas veces (E)
+retuvo un frame: «memoria: prueba de épocas pid=<p> recuperados=<r>
+entregados=<n> retenciones=<k>». El script exige n > 0 y k > 0 para el
+proceso de A.
+
+Control negativo (`out/s10-r5b/control-caso10.patch` y `.log`): con la
+recuperación sin (E), el monitor de A falla en el host en X, y el caso 10
+falla con «S10P FALLA 10 fallo del monitor en el host». Las líneas «monitor: falla tardía dll=0x1 ordinal=0xe0»
 aparecen cuando X se libera entre la validación y la escritura, y el script
 las admite.
 

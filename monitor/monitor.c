@@ -120,6 +120,8 @@ static void escribir_registros(struct hilo *h)
  */
 #define SONDA_EPOCA_G 0xE9000000u
 #define SONDA_EPOCA_VENTANA 0xE9001000u
+/* Case 10 of s10p: the four words of the forced window of lib/guestmem (DIR_ARGS + 0x48 in s10ptest). */
+#define PRUEBA_VENTANA 0x3F048u
 
 void monitor_escribir(volatile uint64_t *p);
 __asm__(".text\n"
@@ -496,5 +498,8 @@ int main(void)
 {
     /* Thread 1 sets up the route cache before any other thread exists. */
     objclient_init(rutas, GEN_MAX_HANDLES, gen_objects_query);
+#ifdef OS2_PRUEBA_EPOCA
+    guestmem_prueba(PRUEBA_VENTANA);
+#endif
     hilo(kal42_tid());
 }

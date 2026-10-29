@@ -189,9 +189,20 @@ static void bloque_de_arranque(void)
 
     /* thread_start: trampoline, ESP = exe_esp - 4 with [ESP] = block, TIB block. */
     CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
-    /* The TCB index (the epoch slot, D-213 B1) must be the OS/2 TID of the TIB (Spec S10, R5b). */
+    /*
+     * (TCB index, OS/2 TID of the TIB) must be the pair of the thread registry
+     * (Spec S10, R5b): today (1, 1). A registry (1, 2) or (2, 1), or another
+     * TID in the TIB, gives INTERNAL.
+     */
+    CHECK_EQ(p->hilo1.tcb, 1);
+    CHECK_EQ(p->hilo1.tid, 1);
     CHECK_EQ(p->tid_tib, 1);
     CHECK_EQ(leer32(pid, p->tib + 0x18), p->tid_tib);
+    p->hilo1.tid = 2;
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
+    p->hilo1 = (struct os2exec_hilo){ 2, 1 };
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
+    p->hilo1 = (struct os2exec_hilo){ 1, 1 };
     p->tid_tib = 2;
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
     p->tid_tib = 1;

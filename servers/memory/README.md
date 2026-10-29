@@ -176,8 +176,10 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - **Sonda `OS2_PRUEBA_EPOCA` (solo en la imagen `s10p`):** memoria anota
   qué espacio recuperó cada frame por (E). Cuando ese frame se compromete a
   otro espacio, lo cuenta para el espacio de origen. Al destruir un espacio
-  que recuperó frames mientras vivía, escribe «memoria: prueba de épocas
-  pid=<p> recuperados=<r> entregados=<n>». La usa el caso 10 de `s10ptest`.
+  que recuperó frames mientras vivía o en el que (E) retuvo alguno, escribe
+  «memoria: prueba de épocas pid=<p> recuperados=<r> entregados=<n>
+  retenciones=<k>», donde `k` cuenta las evaluaciones de (E) que retuvieron
+  un frame. La usa el caso 10 de `s10ptest`.
 
 ## Regiones `internal` (D-205, Spec S10, R3)
 

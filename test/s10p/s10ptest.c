@@ -52,7 +52,7 @@
  *     ventana     the host window, which is not mapped: VM fault there; after
  *                 both, vmctl.stats is back at rest («S10P reposo tras las
  *                 sondas»)
- *  10 épocas      (R5b; D-213) thread A repeats DosQueryHType(1, X, X + 4),
+ *  10 épocas      (R5b; D-213) thread A repeats DosQueryHType(1, X, attr),
  *                 so the monitor writes into X, while thread B repeats
  *                 DosFreeMem(X) and DosAllocMem, which hands out X again.
  *                 After every DosFreeMem the personality commits a page in
@@ -129,6 +129,12 @@
 #define ARGS_ALLOC 0x30u        /* ppb, cb, flag */
 #define VAR_X (DIR_ARGS + 0x40u)   /* X, written by DosAllocMem of thread B */
 #define VAR_FIN (DIR_ARGS + 0x44u) /* 1 once thread B ends */
+/* The four words of the forced window of lib/guestmem (PRUEBA_VENTANA of monitor.c). */
+#define VAR_ARMADO (DIR_ARGS + 0x48u)
+#define VAR_AVISO (DIR_ARGS + 0x4Cu)
+#define VAR_LIBERADO (DIR_ARGS + 0x50u)
+#define VAR_VENTANAS (DIR_ARGS + 0x54u)
+#define VENTANAS_MIN 50u
 #define ITERACIONES_B 200u
 #define DIR_C 0x100000u         /* the pages of process C, 64 KB apart */
 #define PAGINAS_C 4u
@@ -444,22 +450,27 @@ static const uint8_t codigo_7[] = {
 
 /*
  * Case 10, thread A: esi = writes accepted, edi = writes rejected with 487
- * (X freed). loop: X = [VAR_X] · DosQueryHType(1, X, X + 4) · count · repeat
+ * (X freed). pAttr is a fixed word of the argument page, so that only pType
+ * goes to X and a forced window (thread B) ends in an accepted write.
+ * loop: X = [VAR_X] · DosQueryHType(1, X, DIR_ARGS + 0x60) · count · repeat
  * while [VAR_FIN] = 0; then mov eax, edi · mov ebx, esi · ud2 (eip + 63). Any
  * other return code ends at the second ud2 (eip + 65) with it in eax.
  * Thread B (at +0x800): DosAllocMem(&VAR_X, 0x1000, RW | COMMIT), then
  * ITERACIONES_B times DosFreeMem([VAR_X]) and DosAllocMem again; then
- * [VAR_FIN] = 1 · xor eax, eax · ud2 (eip + 0x800 + 81). A failure sets
- * [VAR_FIN] = 1 and ends at the second ud2 (eip + 0x800 + 93) with its
- * code in eax.
+ * [VAR_FIN] = 1 · xor eax, eax · ud2 (eip + 0x800 + 176). In the iterations
+ * with an odd count it forces the window of lib/guestmem (OS2_PRUEBA_EPOCA):
+ * [VAR_ARMADO] = 1, waits until the monitor of thread A, inside the span of a
+ * validated write, sets [VAR_AVISO], frees X, sets [VAR_LIBERADO] and waits
+ * until the monitor copied and cleared [VAR_AVISO]; only then DosAllocMem. A
+ * failure sets [VAR_FIN] = 1 and ends at the second ud2 (eip + 0x800 + 188)
+ * with its code in eax.
  */
 static const uint8_t codigo_10[] = {
     0x31, 0xF6,                                       /*  0: xor esi, esi */
     0x31, 0xFF,                                       /*  2: xor edi, edi */
     0xA1, LE(VAR_X),                                  /*  4: mov eax, [VAR_X] */
     0xA3, LE(DIR_ARGS + ARGS_HTYPE + 4),              /*  9: mov [pType], eax */
-    0x83, 0xC0, 0x04,                                 /* 14: add eax, 4 */
-    0xA3, LE(DIR_ARGS + ARGS_HTYPE + 8),              /* 17: mov [pAttr], eax */
+    0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90,   /* 14: nop (pAttr is fixed, outside X) */
     LLAMADA(DOS_QUERY_HTYPE, ARGS_HTYPE),             /* 22 */
     0x85, 0xC0, 0x74, 0x0A,                           /* 35: test eax, eax · jz 49 */
     0x3D, LE(ERROR_INVALID_ADDRESS_RC),               /* 39: cmp eax, 487 */
@@ -471,24 +482,38 @@ static const uint8_t codigo_10[] = {
     0x89, 0xF8, 0x89, 0xF3,                           /* 59: mov eax, edi · mov ebx, esi */
     UD2,                                              /* 63 */
     UD2,                                              /* 65 */
-    [0x800] = 0xBF, LE(ITERACIONES_B),                /*  0: mov edi, ITERACIONES_B */
-    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /*  5 */
-    0x85, 0xC0, 0x75, 0x3D,                           /* 18: test eax, eax · jnz 83 */
-    0xA1, LE(VAR_X),                                  /* 22: mov eax, [VAR_X] */
-    0xA3, LE(DIR_ARGS + ARGS_FREE),                   /* 27: mov [pb], eax */
-    LLAMADA(DOS_FREE_MEM, ARGS_FREE),                 /* 32 */
-    0x85, 0xC0, 0x75, 0x22,                           /* 45: test eax, eax · jnz 83 */
-    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /* 49 */
-    0x85, 0xC0, 0x75, 0x11,                           /* 62: test eax, eax · jnz 83 */
-    0x4F, 0x75, 0xD1,                                 /* 66: dec edi · jnz 22 */
-    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 69: mov dword [VAR_FIN], 1 */
-    0x31, 0xC0,                                       /* 79: xor eax, eax */
-    UD2,                                              /* 81 */
-    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 83: mov dword [VAR_FIN], 1 */
-    UD2,                                              /* 93 */
+    [0x800] = 0xBF, LE(ITERACIONES_B),                /*   0: mov edi, ITERACIONES_B */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /*   5 */
+    0x85, 0xC0, 0x0F, 0x85, LE(152),                  /*  18: test eax, eax · jnz 178 */
+    0xF7, 0xC7, LE(1),                                /*  26: test edi, 1 */
+    0x74, 0x47,                                       /*  32: jz 105 */
+    0xC7, 0x05, LE(VAR_ARMADO), LE(1),                /*  34: mov dword [VAR_ARMADO], 1 */
+    0x83, 0x3D, LE(VAR_AVISO), 0x01,                  /*  44: cmp dword [VAR_AVISO], 1 */
+    0x75, 0xF7,                                       /*  51: jne 44 */
+    0xA1, LE(VAR_X),                                  /*  53: mov eax, [VAR_X] */
+    0xA3, LE(DIR_ARGS + ARGS_FREE),                   /*  58: mov [pb], eax */
+    LLAMADA(DOS_FREE_MEM, ARGS_FREE),                 /*  63 */
+    0x85, 0xC0, 0x0F, 0x85, LE(94),                   /*  76: test eax, eax · jnz 178 */
+    0xC7, 0x05, LE(VAR_LIBERADO), LE(1),              /*  84: mov dword [VAR_LIBERADO], 1 */
+    0x83, 0x3D, LE(VAR_AVISO), 0x00,                  /*  94: cmp dword [VAR_AVISO], 0 */
+    0x75, 0xF7,                                       /* 101: jne 94 */
+    0xEB, 0x1F,                                       /* 103: jmp 136 */
+    0xA1, LE(VAR_X),                                  /* 105: mov eax, [VAR_X] */
+    0xA3, LE(DIR_ARGS + ARGS_FREE),                   /* 110: mov [pb], eax */
+    LLAMADA(DOS_FREE_MEM, ARGS_FREE),                 /* 115 */
+    0x85, 0xC0, 0x0F, 0x85, LE(42),                   /* 128: test eax, eax · jnz 178 */
+    LLAMADA(DOS_ALLOC_MEM, ARGS_ALLOC),               /* 136 */
+    0x85, 0xC0, 0x0F, 0x85, LE(21),                   /* 149: test eax, eax · jnz 178 */
+    0x4F,                                             /* 157: dec edi */
+    0x0F, 0x85, LE((uint32_t)-138),                   /* 158: jnz 26 */
+    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 164: mov dword [VAR_FIN], 1 */
+    0x31, 0xC0,                                       /* 174: xor eax, eax */
+    UD2,                                              /* 176 */
+    0xC7, 0x05, LE(VAR_FIN), LE(1),                   /* 178: mov dword [VAR_FIN], 1 */
+    UD2,                                              /* 188 */
 };
 static const uint8_t args_10[] = {
-    [ARGS_HTYPE] = LE(1),
+    [ARGS_HTYPE] = LE(1), 0, 0, 0, 0, LE(DIR_ARGS + 0x60u),
     [ARGS_ALLOC] = LE(VAR_X), LE(0x1000), LE(PAG_READ | PAG_WRITE | PAG_COMMIT),
 };
 
@@ -874,7 +899,8 @@ static void paso_c(void)
 static void caso_10(void)
 {
     struct os2exec_error e;
-    uint32_t i, retenidos, recuperados;
+    uint8_t args[0x60];
+    uint32_t i, retenidos, recuperados, ventanas;
 
     pasos_c = dir_x = retenidos_max = 0;
     exigir("os2exec_proc_crear de C", os2exec_proc_crear(&x, &config, &proc_c, &e), OS_OK);
@@ -885,7 +911,7 @@ static void caso_10(void)
     atender(2);
     excepcion(1, KIND_EXCEPCION, 6);
     excepcion(2, KIND_EXCEPCION, 6);
-    if (exc[2].eip != DIR_CODIGO_2 + 81)
+    if (exc[2].eip != DIR_CODIGO_2 + 176)
         falla("hilo B: DosFreeMem o DosAllocMem falló", exc[2].eax);
     if (exc[1].eip != DIR_CODIGO + 63)
         falla("hilo A: DosQueryHType devolvió otro código", exc[1].eax);
@@ -894,6 +920,9 @@ static void caso_10(void)
     if (pasos_c != ITERACIONES_B)
         falla("páginas de C", pasos_c);
     epocas_de(proc_actual, &retenidos, &recuperados);
+    /* The windows in which thread B freed X between the notice and the copy of the monitor. */
+    leer(DIR_ARGS, args, sizeof args, 0x1000);
+    ventanas = palabra(args + (VAR_VENTANAS - DIR_ARGS));
     kal42_puts("S10P épocas pid=");
     kal42_put_dec(os_procid_index(proc_actual));
     kal42_puts(" iteraciones=");
@@ -906,7 +935,11 @@ static void caso_10(void)
     kal42_put_dec(retenidos_max);
     kal42_puts(" recuperados=");
     kal42_put_dec(recuperados);
+    kal42_puts(" ventanas=");
+    kal42_put_dec(ventanas);
     kal42_puts("\n");
+    if (ventanas < VENTANAS_MIN)
+        falla("ventanas forzadas", ventanas);
     if (retenidos_max == 0 || recuperados == 0)
         falla("frames retenidos y recuperados de X", (uint64_t)retenidos_max << 32 | recuperados);
     /* The last pages of C: the monitor never wrote into a frame that C got. */

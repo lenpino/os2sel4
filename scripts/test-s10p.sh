@@ -16,8 +16,10 @@
 # 1, 2, 4 and 5, both threads of cases 3 and 10, the five runs of case 7 and
 # the probes of cases 8 and 9; the thread of case 6 has no block); if the
 # five «S10P medida» lines of case 7 are there; if case 10 logged «S10P
-# épocas» and memory handed frames of its process to the other one
-# («memoria: prueba de épocas pid=<p> ... entregados=<n>», n > 0); if COM1 holds «S10P paginacion» and «S10P cruce»; and if no line
+# épocas» (with at least 50 forced windows, checked by s10ptest) and memory
+# handed frames of its process to the other one and (E) kept frames
+# («memoria: prueba de épocas pid=<p> ... entregados=<n> retenciones=<r>»,
+# n > 0 and r > 0); if COM1 holds «S10P paginacion» and «S10P cruce»; and if no line
 # starts with «S10P FALLA», «memoria: » (other than the budgets line, Spec S10,
 # and the epoch probe of case 10), «objetos: », «consola: » nor «srvloop: »,
 # nor is a «monitor: » line other than those, the unknown VMCALL that case 1
@@ -112,7 +114,7 @@ epocas_ok() {
 import re, sys
 lineas = open(sys.argv[1], "rb").read().decode("utf-8", "replace").replace("\r", "").split("\n")
 pat = re.compile(r"^S10P épocas pid=(\d+) iteraciones=(\d+) escrituras=(\d+) rechazadas=(\d+) "
-                 r"retenidos=(\d+) recuperados=(\d+)$")
+                 r"retenidos=(\d+) recuperados=(\d+) ventanas=(\d+)$")
 e = [(i, m) for i, m in enumerate(map(pat.match, lineas)) if m]
 if len(e) != 1:
     print(f"test-s10p: {len(e)} líneas «S10P épocas»")
@@ -120,10 +122,13 @@ if len(e) != 1:
 i, e = e[0][0], [e[0][1]]
 pid = e[0].group(1)
 # Memory logs it when the process ends, after «S10P épocas» (PIDs are reused).
-mem = re.compile(rf"^memoria: prueba de épocas pid={pid} recuperados=(\d+) entregados=(\d+)$")
+mem = re.compile(rf"^memoria: prueba de épocas pid={pid} recuperados=(\d+) entregados=(\d+) retenciones=(\d+)$")
 m = [x for x in map(mem.match, lineas[i:]) if x]
 if len(m) != 1 or int(m[0].group(2)) == 0:
     print(f"test-s10p: memoria no entregó frames de X al otro proceso: {[x.group(0) for x in m]}")
+    sys.exit(1)
+if int(m[0].group(3)) == 0:
+    print(f"test-s10p: (E) no retuvo ningún frame: {m[0].group(0)}")
     sys.exit(1)
 print(f"test-s10p: {e[0].group(0)}; {m[0].group(0)}")
 PY
@@ -135,7 +140,7 @@ completo() {
 
 fallo() {
     tr -d '\r' < "$1" | sin_presupuestos | grep -av '^S10P fallo del monitor ' |
-        grep -av '^memoria: prueba de épocas pid=[0-9]* recuperados=[0-9]* entregados=[0-9]*$' |
+        grep -av '^memoria: prueba de épocas pid=[0-9]* recuperados=[0-9]* entregados=[0-9]* retenciones=[0-9]*$' |
         grep -aE -m1 '^(S10P FALLA|S10P fallo|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' ||
         tr -d '\r' < "$1" | grep -a '^monitor: ' | grep -av '^monitor: paginación ' |
         grep -av '^monitor: prueba de épocas tid=1 g=' |
