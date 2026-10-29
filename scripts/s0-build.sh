@@ -179,6 +179,9 @@ $WCC -dQM_PCB -fo="$OBJ/querymp.o" "$S0/querymem/querymem.c"
 exe_c QUERYMP.EXE querymp.o xcpt.o
 $WCC -dQM_FLAG -fo="$OBJ/querymf.o" "$S0/querymem/querymem.c"
 exe_c QUERYMF.EXE querymf.o xcpt.o
+# QUERYMI: pcb or pFlag not NULL and invalid, one process per argument.
+$WCC -dQM_INVALIDO -fo="$OBJ/querymi.o" "$S0/querymem/querymem.c"
+exe_c QUERYMI.EXE querymi.o xcpt.o
 cc "$S0/gdt/gdt.c"
 exe_c GDT.EXE gdt.o xcpt.o
 

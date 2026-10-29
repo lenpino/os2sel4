@@ -14,12 +14,17 @@ objeto o a su bloque de 64 KB, nunca direcciones absolutas de las arenas.
 | `pcb0` | `pcb` = 0 sobre un objeto comprometido |
 | `com` | `DosAllocMem` de `0x3000` bytes con `PAG_COMMIT`: tramo por tramo, y desde base + `0x1003` con `pcb` = `0x1000` (no alineada), base + `0x2000` (última página comprometida), base + `0x2FFF` con `pcb` = 1, base + `0x3000` (primera reservada), base + `0xFFFF` con `pcb` = 1 (último byte del objeto) y base + `0x10000` (después del objeto) |
 | `res` | `DosAllocMem` de `0x3000` bytes sin `PAG_COMMIT`, tramo por tramo |
+| `nopag` | (Agregado tras la corrida del 29 de octubre de 2026.) `DosAllocMem` de `0x2FFF` bytes con `PAG_COMMIT`, tramo por tramo: si el tramo comprometido mide `0x2FFF` o `0x3000` bytes |
 | `ejec`, `lect`, `ejec_solo` | Una página comprometida con `PAG_EXECUTE` y `PAG_READ`, con `PAG_READ` y con `PAG_EXECUTE`: los indicadores devueltos (`cp1.inf`: Warp devuelve solo `PAG_EXECUTE`) |
 | `cruce` | Dos objetos de 64 KB comprometidos con los mismos atributos: si son contiguos y, si lo son, una consulta desde el inferior con `pcb` = `0x20000`, que debe detenerse en el límite del objeto |
 
 Variantes, cada una en su proceso (D-160), con el manejador de
 `lib/xcpt.c`: `PCB` (`QUERYMP.EXE`, `pcb` = NULL) y `FLAG` (`QUERYMF.EXE`,
-`pFlag` = NULL). Si `DosQueryMem` vuelve, escriben su APIRET.
+`pFlag` = NULL). Si `DosQueryMem` vuelve, escriben su APIRET. Agregada tras
+la corrida del 29 de octubre de 2026: `QUERYMI.EXE`, un proceso por
+argumento, con `pcb` o `pFlag` no nulos e inválidos: una página de solo
+lectura (`PCBRO`, `FLAGRO`) o una dirección liberada (`PCBLIBRE`,
+`FLAGLIBRE`).
 
 - **Dual:** `QUERYMEM.EXE` sí, cuando os2sel4 tenga `DosQueryMem` (R6b);
   las variantes no (importan `DosSetExceptionHandler` y
@@ -28,5 +33,6 @@ Variantes, cada una en su proceso (D-160), con el manejador de
   (234), `DosAllocMem` (299), `DosFreeMem` (304) y `DosQueryMem` (306), y
   `QMDLL.1` y `QMDLL.2`; las variantes, además, `DosSetExceptionHandler`
   (354) y `DosUnsetExceptionHandler` (355). Filas en `docs/fuentes.md`.
-- **Reglas de comparación:** provisionales; se fijan con la corrida de
-  ArcaOS antes de implementar `DosQueryMem`.
+- **Reglas de comparación** (revisadas con la corrida del 29 de octubre de
+  2026): `desvio` en `alto` (`0x2000_0000`), donde os2sel4 no tiene memoria
+  alta y da 487 (D-237, (e)); `nopag` excluido hasta la corrida siguiente.

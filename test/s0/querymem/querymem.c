@@ -20,6 +20,9 @@
  *              0xFFFF with pcb = 1 (last byte of the object) and base +
  *              0x10000 (past the object)
  *   res        DosAllocMem of 0x3000 bytes without PAG_COMMIT, region by region
+ *   nopag      (added after the run of 29 October 2026) DosAllocMem of
+ *              0x2FFF bytes with PAG_COMMIT, region by region: whether the
+ *              committed region is 0x2FFF or 0x3000 bytes
  *   ejec, lect, ejec_solo  DosAllocMem of one committed page with
  *              PAG_EXECUTE | PAG_READ, PAG_READ and PAG_EXECUTE: the flags
  *              returned (cp1.inf: Warp returns only PAG_EXECUTE)
@@ -29,6 +32,10 @@
  * QUERYMEM-PCB (-DQM_PCB) and QUERYMEM-FLAG (-DQM_FLAG), one process each:
  * DosQueryMem with pcb = NULL and with pFlag = NULL under the exception
  * handler of lib/xcpt.c (D-160); if it returns, its APIRET.
+ * QUERYMI.EXE (-DQM_INVALIDO; added after the run of 29 October 2026), one
+ * process per argument: pcb or pFlag not NULL and invalid, a read-only page
+ * (PCBRO, FLAGRO) or a freed address (PCBLIBRE, FLAGLIBRE), under the same
+ * handler; if it returns, its APIRET.
  */
 
 #include "s0.h"
@@ -40,7 +47,7 @@
 ULONG __syscall QmdllCodigo(void);
 ULONG __syscall QmdllDatos(void);
 
-#if !defined(QM_PCB) && !defined(QM_FLAG)
+#if !defined(QM_PCB) && !defined(QM_FLAG) && !defined(QM_INVALIDO)
 
 static ULONG dato_exe = 0x5EED0000u;   /* initialized: in the data object */
 static const char HEX[] = "0123456789abcdef";
@@ -177,6 +184,11 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         escanear("res", (ULONG)p, BLOQUE);
         DosFreeMem(p);
     }
+    p = pedir("nopag", 0x2FFFu, PAG_READ | PAG_WRITE | PAG_COMMIT);
+    if (p != 0) {
+        escanear("nopag", (ULONG)p, BLOQUE);
+        DosFreeMem(p);
+    }
     p = pedir("ejec", PAGINA, PAG_EXECUTE | PAG_READ | PAG_COMMIT);
     if (p != 0) {
         consultar("ejec", "base", (ULONG)p, PAGINA);
@@ -206,6 +218,45 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         DosFreeMem(p);
     if (q != 0)
         DosFreeMem(q);
+    return 0;
+}
+
+#elif defined(QM_INVALIDO)
+
+static const char *const casos[] = { "PCBRO", "PCBLIBRE", "FLAGRO", "FLAGLIBRE", 0 };
+
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    EXCEPTIONREGISTRATIONRECORD reg;
+    const char *arg = s0_args(e->linea);
+    ULONG cb = PAGINA, fl = 0, i, *malo;
+    void *p = 0, *ro = 0, *libre = 0;
+    APIRET rc;
+
+    s0_ini("QUERYMEM");
+    for (i = 0; casos[i] && !s0_es(arg, casos[i]); i++)
+        ;
+    if (casos[i] == 0) {
+        s0_texto("uso", "argumento", arg, 32);
+        return 1;
+    }
+    s0_dec("objeto", "alloc", DosAllocMem(&p, PAGINA, PAG_READ | PAG_WRITE | PAG_COMMIT));
+    s0_dec("ro", "alloc", DosAllocMem(&ro, PAGINA, PAG_READ | PAG_COMMIT));
+    s0_dec("libre", "alloc", DosAllocMem(&libre, BLOQUE, PAG_READ | PAG_WRITE | PAG_COMMIT));
+    s0_dec("libre", "free", DosFreeMem(libre));
+    malo = (ULONG *)(i == 0 || i == 2 ? ro : libre);
+    s0_xcpt_caso(casos[i]);
+    reg.prev_structure = 0;
+    reg.ExceptionHandler = s0_xcpt_manejador;
+    s0_dec("manejador", "apiret", DosSetExceptionHandler(&reg));
+    if (i < 2)
+        rc = DosQueryMem(p, malo, &fl);
+    else
+        rc = DosQueryMem(p, &cb, malo);
+    DosUnsetExceptionHandler(&reg);
+    s0_dec(casos[i], "apiret", rc);
+    s0_hex(casos[i], "cb", cb);
+    s0_hex(casos[i], "flag", fl);
     return 0;
 }
 
