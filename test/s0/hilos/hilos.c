@@ -16,6 +16,15 @@
  *                DosQueryMem over the 64 KB stack of a thread created with
  *                STACK_SPARSE or STACK_COMMITTED, region by region, from the
  *                thread itself
+ *   pmin_<s|c><0|4|8>
+ *                (Spec S10, R7) the minimum stack: cbStack = 0, 4096 and
+ *                8192, each with STACK_SPARSE (s) and STACK_COMMITTED (c).
+ *                DosQueryMem walks the stack object from its base
+ *                (tib_pstack) to its end: the first free region or the first
+ *                page of another object. Writes the size from the TIB, the
+ *                regions and, apart, the object size, the committed bytes
+ *                (PAG_COMMIT without PAG_GUARD) and the guard bytes
+ *                (PAG_GUARD)
  *   resume       DosResumeThread on a thread created with CREATE_SUSPENDED
  *                (whether it ran before, APIRET, whether it ran after), on
  *                the same thread once ended, on a running thread, on thread
@@ -247,6 +256,64 @@ static void pila(const char *caso, ULONG flags)
     escribir_escaneo(caso, &esc_pila);
 }
 
+/* --- pmin (Spec S10, R7) ------------------------------------------------------------- */
+
+#define OBJETO_MAX 0x10000u   /* a stack object of DosCreateThread fits in 64 KB here */
+
+static ESCANEO esc_pmin;
+static ULONG pmin_tam;
+
+/* The stack object from tib_pstack, region by region, until free memory or another object. */
+static ULONG __syscall pmin_hilo(ULONG k)
+{
+    ULONG base = s0_fs(0x04), off = 0;
+
+    pmin_tam = s0_fs(0x08) - base;
+    esc_pmin.n = 0;
+    esc_pmin.tam = OBJETO_MAX;
+    while (off < OBJETO_MAX && esc_pmin.n < TRAMOS) {
+        ULONG cb = OBJETO_MAX - off, fl = 0, i = esc_pmin.n;
+        APIRET rc = DosQueryMem((void *)(base + off), &cb, &fl);
+
+        if (rc == 0 && ((fl & PAG_FREE) != 0 || (off > 0 && (fl & PAG_BASE) != 0)))
+            break;
+        esc_pmin.off[i] = off;
+        esc_pmin.cb[i] = cb;
+        esc_pmin.flag[i] = fl;
+        esc_pmin.rc[i] = rc;
+        esc_pmin.n++;
+        if (rc != 0 || cb == 0)
+            break;
+        off += cb;
+    }
+    return k;
+}
+
+static void pmin(const char *caso, ULONG flags, ULONG cb)
+{
+    ULONG t = nuevo(caso, 'p', pmin_hilo, 0, flags, cb), i, objeto = 0, comprometido = 0, guarda = 0;
+
+    esperar(caso, 'p', t);
+    s0_hex(caso, "tam_tib", pmin_tam);
+    s0_dec(caso, "tramos", esc_pmin.n);
+    for (i = 0; i < esc_pmin.n; i++) {
+        s0_hex(caso, campo_tramo(i, "off"), esc_pmin.off[i]);
+        s0_hex(caso, campo_tramo(i, "cb"), esc_pmin.cb[i]);
+        s0_hex(caso, campo_tramo(i, "flag"), esc_pmin.flag[i]);
+        s0_dec(caso, campo_tramo(i, "apiret"), esc_pmin.rc[i]);
+        if (esc_pmin.rc[i] != 0)
+            continue;
+        objeto += esc_pmin.cb[i];
+        if ((esc_pmin.flag[i] & PAG_GUARD) != 0)
+            guarda += esc_pmin.cb[i];
+        else if ((esc_pmin.flag[i] & PAG_COMMIT) != 0)
+            comprometido += esc_pmin.cb[i];
+    }
+    s0_hex(caso, "objeto", objeto);
+    s0_hex(caso, "comprometido", comprometido);
+    s0_hex(caso, "guarda", guarda);
+}
+
 /* --- resume --------------------------------------------------------------------- */
 
 static volatile ULONG corrio;
@@ -459,6 +526,12 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     entrada();
     pila("pila_sparse", CREATE_READY | STACK_SPARSE);
     pila("pila_commit", CREATE_READY | STACK_COMMITTED);
+    pmin("pmin_s0", CREATE_READY | STACK_SPARSE, 0);
+    pmin("pmin_s4", CREATE_READY | STACK_SPARSE, 0x1000);
+    pmin("pmin_s8", CREATE_READY | STACK_SPARSE, 0x2000);
+    pmin("pmin_c0", CREATE_READY | STACK_COMMITTED, 0);
+    pmin("pmin_c4", CREATE_READY | STACK_COMMITTED, 0x1000);
+    pmin("pmin_c8", CREATE_READY | STACK_COMMITTED, 0x2000);
     resume();
     propio();
     cero_uno();
