@@ -19,7 +19,7 @@ FUENTES := $(LIB)/registro.c $(LIB)/proceso.c $(MEM)/arena.c $(MEM)/flags.c $(ME
 CABECERAS := $(LIB)/os2exec.h $(LIB)/arranque.h $(MEM)/arena.h $(MEM)/os2mem.h $(LX)/lx.h
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
-INC := -I$(LIB) -I$(MEM) -I$(LX) -I$(GEN)/include -I$(GEN)/loader
+INC := -I$(LIB) -I$(MEM) -I$(LX) -I$(GEN)/include -I$(GEN)/loader -I$(RAIZ)/lib/epoch
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) $(INC) -I$(HOST) -I$(OUT)
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns $(INC)

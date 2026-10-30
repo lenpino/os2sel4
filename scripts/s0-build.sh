@@ -251,6 +251,16 @@ exe_c HILOSN.EXE hilosN.o xcpt.o
 exe_c HILOSF.EXE hilosF.o
 exe_c HILOSP.EXE hilosP.o
 
+# --- Test guests of the S10 image on this library (not S0 probes) ---------------
+
+# HILOSB and HILOSBN (Spec S10, R7; test/s10/README.md, case 4): threads that
+# stay alive; S0.CMD does not run them.
+cc "$ROOT/test/s10/hilosb.c"
+as "$ROOT/test/s10/hilosbe.asm"
+exe_c HILOSB.EXE hilosb.o hilosbe.o
+$WCC -dHILOSB_NPTID -fo="$OBJ/hilosbn.o" "$ROOT/test/s10/hilosb.c"
+exe_c HILOSBN.EXE hilosbn.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

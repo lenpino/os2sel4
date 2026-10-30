@@ -9,7 +9,12 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
 - `trampolin.asm` (escrito a mano): `DOS_TRAMPOLINE`, que inicializa las DLL
   (con EFLAGS = `0x202` antes de cada rutina, D-171) y entra al EXE según D-37
   y D-150, y `DOS_EXIT_STUB`, que llama a
-  `DosExit(EXIT_PROCESS, EAX)` si la entrada del EXE retorna. Guarda su estado
+  `DosExit(EXIT_PROCESS, EAX)` si la entrada del EXE retorna. Desde S10
+  (R7; D-208), también `DOS_THREAD_ENTRY`, la entrada de los hilos de
+  `DosCreateThread`: ejecuta `FNINIT` (palabra de control `0x037F`, observada
+  en `HILOS`), deja `[ESP]` = `DOS_THREAD_EXIT` y `[ESP+4]` = `param`, pone en
+  0 de EAX a EDI y EBP, EFLAGS = `0x202`, y entra a `pfn` con un `ret`.
+  `DOS_THREAD_EXIT` llama a `DosExit(EXIT_THREAD, EAX)` con el EAX de `pfn`. Guarda su estado
   en el objeto de datos de DOSCALLS, privado de cada proceso; nunca confía en
   el bloque de arranque.
 - `tlm.c` (escrito a mano, Open Watcom C sin runtime; S10, R6; D-43,
@@ -23,8 +28,8 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal
-  privado `0xFFF2`, para que el servidor encuentre su dirección en la tabla de
-  entradas. El cargador rechaza toda importación del rango `0xFF00`–`0xFFFF`.
+  privado `0xFFF2` y, desde S10 (R7), `DOS_THREAD_ENTRY` en `0xFFF3`, para que
+  el servidor encuentre sus direcciones en la tabla de entradas. El cargador rechaza toda importación del rango `0xFF00`–`0xFFFF`.
 
 Enlace (S6a, R5; D-70; S6b, D-148): base 0x1C000000, distinta de la del EXE
 (0x10000), con los fixups internos conservados y sin el indicador 10h de LX

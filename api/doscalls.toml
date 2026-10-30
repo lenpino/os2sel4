@@ -68,6 +68,19 @@ params = [
   { name = "result", type = "u32", to = "result" },
 ]
 
+# DosResumeThread (Spec S10, R7; D-208), limited: only a thread created with
+# CREATE_SUSPENDED that never ran is started.
+[[export]]
+ordinal = 237
+name = "DosResumeThread"
+kind = "remote"
+op = "os2proc.resume_thread"
+on_bad_pointer = "error"
+source = "fuentes.md, «DosResumeThread»: cp1.inf («DosResumeThread - Syntax», «Return Value») y SG24-4640; «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
+params = [
+  { name = "tid", type = "u32", to = "tid" },
+]
+
 [[export]]
 ordinal = 254
 name = "DosResetBuffer"
@@ -164,6 +177,27 @@ on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, p. 165; «Nombres de las 11 importaciones»"
 params = [
   { name = "pb", type = "addr", to = "addr" },
+]
+
+# DosCreateThread (Spec S10, R7; D-27, D-208). ptid is checked before the
+# request, so an invalid ptid raises the exception without creating the
+# thread (own decision of os2sel4, precision of D-208 of 29 October 2026; in
+# ArcaOS a NULL ptid raises a write exception, HILOS-NPTID). pfn is not
+# validated: a bad pfn faults in the new thread, as in ArcaOS (HILOS-NPFN).
+# *ptid is written after the reply (D-207).
+[[export]]
+ordinal = 311
+name = "DosCreateThread"
+kind = "remote"
+op = "os2proc.create_thread"
+on_bad_pointer = "exception"
+source = "fuentes.md, «DosCreateThread»: cp1.inf, bsedos.h y SG24-4640; «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
+params = [
+  { name = "ptid",    type = "ptr", dir = "out", size = 4, from = "tid" },
+  { name = "pfn",     type = "u32", to = "pfn" },
+  { name = "param",   type = "u32", to = "param" },
+  { name = "flag",    type = "u32", to = "flag" },
+  { name = "cbStack", type = "u32", to = "stack" },
 ]
 
 [[export]]

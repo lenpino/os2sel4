@@ -57,6 +57,9 @@ unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, ui
     c[n++] = (struct vmcs_campo){ VMCS_RFLAGS, RFLAGS_INICIAL };
     c[n++] = (struct vmcs_campo){ VMCS_EXCEPTION_BITMAP, 0xFFFFFFFFu };
     c[n++] = (struct vmcs_campo){ VMCS_INTERRUPTIBILITY, 0 };
-    c[n++] = (struct vmcs_campo){ VMCS_ACTIVITY, 0 };
+    c[n++] = (struct vmcs_campo){ VMCS_ACTIVITY, 0 };   /* active */
+    c[n++] = (struct vmcs_campo){ VMCS_ENTRY_INTERRUPT_INFO, 0 };
+    c[n++] = (struct vmcs_campo){ VMCS_PENDING_DEBUG, 0 };
+    c[n++] = (struct vmcs_campo){ VMCS_DR7, VMCS_DR7_INICIAL };
     return n;
 }

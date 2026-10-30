@@ -73,6 +73,8 @@ static const struct vmcs_campo esperado[] = {
     { 0x681E, 0x10000 }, { 0x681C, 0x40000 }, { 0x6820, 0x202 },                              /* RIP, RSP, RFLAGS */
     { 0x4004, 0xFFFFFFFF },                                                                   /* exception bitmap */
     { 0x4824, 0 }, { 0x4826, 0 },                                                             /* interruptibility, activity */
+    /* Spec S10, R7 (D-208, step 5): entry interruption info, pending debug exceptions and DR7. */
+    { 0x4016, 0 }, { 0x6822, 0 }, { 0x681A, 0x400 },
 };
 
 static void vmcs_de_d87(void)

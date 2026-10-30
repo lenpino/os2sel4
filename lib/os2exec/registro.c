@@ -3,6 +3,7 @@
  * D-149, D-157). See os2exec.h.
  */
 
+#include "arranque.h"
 #include "flags.h"
 #include "gen_constants.h"
 #include "gen_errors.h"
@@ -333,7 +334,7 @@ static enum os_status vm_release(void *ctx, uint64_t addr)
 
 struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
 {
-    uint32_t i;
+    uint32_t i, k;
 
     for (i = 0; i < OS2EXEC_MAX_PROCS; i++) {
         struct os2exec_proc *p = &x->procs[i];
@@ -347,8 +348,12 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->estado = OS2EXEC_CREADO;
         p->tib = p->entorno = p->bloque = 0;
         p->eip0 = p->esp0 = 0;
-        p->hilo1 = (struct os2exec_hilo){ 1, 1 };
-        p->tid_tib = 0;
+        p->eip_hilo = 0;
+        for (k = 0; k < OS2EXEC_MAX_HILOS; k++)
+            p->hilos[k] = (struct os2exec_hilo){ 0 };
+        /* Thread 1: TCB 1 and TID 1, created by os2exec_iniciar_hilo (Spec S10, R5b). */
+        p->hilos[0] = (struct os2exec_hilo){ .tcb = 1, .tid = 1, .estado = OS2EXEC_HILO_ARRANCADO,
+                                             .ulpri = OS2EXEC_TIB2_PRI };
         p->n_init = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;

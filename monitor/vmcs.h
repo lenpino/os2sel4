@@ -13,6 +13,7 @@
 /* Control fields and exit data fields. */
 #define VMCS_PRIMARY_CONTROLS 0x4002u
 #define VMCS_EXCEPTION_BITMAP 0x4004u
+#define VMCS_ENTRY_INTERRUPT_INFO 0x4016u
 #define VMCS_SECONDARY_CONTROLS 0x401Eu
 #define VMCS_INSTRUCTION_ERROR 0x4400u
 #define VMCS_EXIT_INTERRUPT_INFO 0x4404u
@@ -43,9 +44,11 @@
 #define VMCS_ES_BASE 0x6806u        /* + 2 per segment */
 #define VMCS_GDTR_BASE 0x6816u
 #define VMCS_IDTR_BASE 0x6818u
+#define VMCS_DR7 0x681Au
 #define VMCS_RSP 0x681Cu
 #define VMCS_RIP 0x681Eu
 #define VMCS_RFLAGS 0x6820u
+#define VMCS_PENDING_DEBUG 0x6822u
 
 /* Order of the segments in the encoding. */
 enum vmcs_segmento { SEG_ES, SEG_CS, SEG_SS, SEG_DS, SEG_FS, SEG_GS, SEG_LDTR, SEG_TR, SEG_N };
@@ -56,18 +59,23 @@ enum vmcs_segmento { SEG_ES, SEG_CS, SEG_SS, SEG_DS, SEG_FS, SEG_GS, SEG_LDTR, S
 #define VMCS_CR0_PG 0x80000000u
 #define VMCS_CR4_PSE 0x10u
 #define VMCS_ACCESO_INUTILIZABLE 0x10000u
+#define VMCS_DR7_INICIAL 0x400u   /* value of DR7 after reset: only bit 10, reserved, set (SDM vol. 3B, 17.2.4) */
 
 struct vmcs_campo {
     uint32_t campo;
     uint64_t valor;
 };
 
-#define VMCS_NCAMPOS 48
+#define VMCS_NCAMPOS 52
 
 /*
  * Fills c with the D-87 fields for thread tid, with EIP, ESP, the address of
  * the TIB block and pgdir of os2proc.thread_start. Returns how many. Guest
  * paging (Spec S10; D-205): CR0 = PE | ET | PG, CR4 = PSE and CR3 = pgdir.
+ * Since Spec S10 (R7; D-208, step 5) the list is the whole guest state of a
+ * thread start: also activity = active, interruptibility = 0, entry
+ * interruption info = 0, pending debug exceptions = 0 and DR7 = 0x400, so
+ * that a reused vCPU keeps nothing of its previous thread.
  */
 unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, uint32_t pgdir,
                       struct vmcs_campo c[VMCS_NCAMPOS]);

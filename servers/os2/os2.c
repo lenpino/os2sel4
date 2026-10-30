@@ -22,6 +22,8 @@
  *   os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
  *   os2: carga <NAME> falla <status> <detail>
+ *   os2: hilo falla <status> <detail> <value>   (internal failure of
+ *        DosCreateThread or DosResumeThread; the process ends with tipo=5)
  *   os2: arranque terminado
  * With OS2_ESTADISTICAS (S6b and S10 test images), after every end also
  *   os2: estadisticas vmctl=<free>,<used>,<spaces> tablas=<t>,<t>,<t>,<t>,<t>
@@ -291,7 +293,10 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
 {
     struct os2exec_proc *p = proceso(caller);
 
-    /* EXIT_PROCESS, or EXIT_THREAD of thread 1, the only one: both end the process. */
+    /*
+     * EXIT_PROCESS, or EXIT_THREAD of any thread: both end the process until
+     * R9 of Spec S10 (D-210). The tests of R7 never end a secondary thread.
+     */
     (void)action;
     if (p != 0)
         fin_exit(p, result);
@@ -325,6 +330,55 @@ uint32_t os2proc_exception(const struct gen_caller *caller, uint32_t kind, uint3
     if (p != 0)
         fin_excepcion(p, kind, eip, 1);
     return 0;
+}
+
+/* Internal failure of a thread operation (lib/os2exec): «os2: hilo falla ...» and the end with tipo=5. */
+static void fallo_hilo(struct os2exec_proc *p, const struct os2exec_error *e)
+{
+    kal42_puts("os2: hilo falla ");
+    kal42_puts(os_status_name(e->estado));
+    if (e->detalle != 0) {
+        kal42_puts(" ");
+        kal42_puts(e->detalle);
+    }
+    kal42_puts(" ");
+    kal42_put_dec(e->valor);
+    kal42_puts("\n");
+    fin_excepcion(p, TIPO_INTERNO, 0, 0);
+}
+
+/* DosCreateThread (Spec S10, R7; D-208): the creator is the calling TCB. */
+uint32_t os2proc_create_thread(const struct gen_caller *caller, uint32_t pfn, uint32_t param, uint32_t flag,
+                               uint32_t stack, uint32_t *tid)
+{
+    struct os2exec_proc *p = proceso(caller);
+    struct os2exec_error e;
+    uint32_t r;
+
+    *tid = 0;
+    if (p == 0)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    r = os2exec_crear_hilo(&x, p, caller->tid, pfn, param, flag, stack, tid, &e);
+    if (r != OS2EXEC_HILO_INTERNO)
+        return r;
+    fallo_hilo(p, &e);
+    return ERROR_NOT_ENOUGH_MEMORY;
+}
+
+/* DosResumeThread, limited (Spec S10, R7; D-208). */
+uint32_t os2proc_resume_thread(const struct gen_caller *caller, uint32_t tid)
+{
+    struct os2exec_proc *p = proceso(caller);
+    struct os2exec_error e;
+    uint32_t r;
+
+    if (p == 0)
+        return ERROR_INVALID_THREADID;
+    r = os2exec_reanudar_hilo(&x, p, tid, &e);
+    if (r != OS2EXEC_HILO_INTERNO)
+        return r;
+    fallo_hilo(p, &e);
+    return ERROR_INVALID_THREADID;
 }
 
 /* DosResetBuffer(0xFFFF): the console keeps no buffer. */

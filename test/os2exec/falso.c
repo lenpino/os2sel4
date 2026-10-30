@@ -17,6 +17,10 @@ char falso_log[4096];
 uint64_t falso_sig_pid;
 int falso_task_falla;
 int falso_install_falla;
+uint32_t falso_reserva_falla;
+int falso_hilo_falla;
+uint32_t falso_prio[16];
+uint32_t falso_arrancados;
 
 static struct {
     char nombre[64];
@@ -42,6 +46,10 @@ void falso_init(void)
     falso_sig_pid = 1;
     falso_task_falla = 0;
     falso_install_falla = 0;
+    falso_reserva_falla = 0;
+    falso_hilo_falla = 0;
+    memset(falso_prio, 0, sizeof falso_prio);
+    falso_arrancados = 0;
 }
 
 static void anotar(const char *op, uint64_t proc)
@@ -152,7 +160,7 @@ static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64
         return OS_INVALID_ARGUMENT;
     if (addr < 0x1000 || addr >= 0x100000000ull || size > 0x100000000ull - addr)
         return OS_INVALID_ADDRESS;
-    if (size > FALSO_MAX_TAM)
+    if (size > FALSO_MAX_TAM || (falso_reserva_falla != 0 && addr == falso_reserva_falla))
         return OS_NO_MEMORY;
     for (i = 0; i < FALSO_MAX_REGIONES; i++) {
         struct falso_region *r = &falso_regiones[i];
@@ -258,14 +266,22 @@ static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t t
 {
     (void)ctx;
     anotar("create_thread", os_procid_v(proc));
-    return tid == 1 && prio == 100 ? OS_OK : OS_INVALID_ARGUMENT;
+    if (tid == 0 || tid >= 16 || prio != 100)
+        return OS_INVALID_ARGUMENT;
+    if (falso_hilo_falla)
+        return OS_NO_MEMORY;
+    falso_prio[tid] = prio;
+    return OS_OK;
 }
 
 static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t tid)
 {
     (void)ctx;
     anotar("start_thread", os_procid_v(proc));
-    return tid == 1 ? OS_OK : OS_INVALID_ARGUMENT;
+    if (tid == 0 || tid >= 16 || falso_prio[tid] == 0)
+        return OS_INVALID_ARGUMENT;
+    falso_arrancados |= 1u << tid;
+    return OS_OK;
 }
 
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)

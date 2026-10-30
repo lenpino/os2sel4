@@ -3,33 +3,43 @@
  * exhaustion of the budgets of memory, with the small ones of
  * test/s10a/servers.toml (critical reserve of 1000 objects, quota of 8 frames
  * per space, slots of the shared rest for 20 frames). The processes are
- * created with os2exec_proc_crear and their threads never start: in R4 a
- * thread is emulated with os2exec_reservar_hilo, which is its whole cost in
- * memory (D-205). In R7 the image moves to the real DosCreateThread.
+ * created with os2exec_proc_crear and their threads never start. Since R7 a
+ * thread is the real DosCreateThread of lib/os2exec (os2exec_crear_hilo),
+ * with CREATE_SUSPENDED, because this personality does not serve
+ * os2proc.thread_start, and cbStack = 4096. Its TIB block goes in the TIB
+ * page of thread 1 (D-165), which the test reserves with one committed page:
+ * the processes of s10a load no EXE.
  *
  *   1 cuota      A commits until its quota: 8 frames, then NO_MEMORY with
- *                cause quota. B commits its 8 and creates threads. With the
- *                quota of A exhausted, a new process C is still created, with
- *                its sentinel (internal frames of C: page map, epoch pages and
- *                sentinel).
+ *                cause quota. B creates four threads, whose stacks take its
+ *                quota (D-211, 2), and commits until the quota; one more
+ *                thread gives 8 with cause quota, and the space_stats of B do
+ *                not change. «S10A hilo costo» logs the measured cost of each
+ *                thread. With the quota of A exhausted, a new process C is
+ *                still created, with its sentinel (internal frames of C: page
+ *                map, epoch pages and sentinel).
  *   2 ranuras    C commits until the slots of the shared rest run out: 4
  *                frames, NO_MEMORY with cause slots, with its quota not
  *                exhausted and free frames in the pool. «S10A causa <P>=<c>»
  *                tells the cause of every failure, since the status no longer
  *                does.
  *   3 tres       quota (A, B), slots (C) and critical reserve at once: a
- *                fourth process D commits (NO_MEMORY, slots), creates threads
- *                and internal pages until the critical reserve runs out
- *                (NO_MEMORY, COM2 warning of memory), commits again
- *                (NO_MEMORY, slots) and creates a process (NO_MEMORY,
- *                critical reserve). Then all of them end.
+ *                fourth process D commits (NO_MEMORY, slots), fills the
+ *                critical reserve with internal pages (NO_MEMORY, COM2
+ *                warning of memory), creates a thread (8, cause critical
+ *                reserve, with the warning between «S10A hilo de D: intento»
+ *                and «S10A hilo de D: NO_MEMORY», and its space_stats
+ *                unchanged), commits again (NO_MEMORY, slots) and creates a
+ *                process (NO_MEMORY, critical reserve). Then all of them end.
  *   4 centinela  a critical reserve one object short for the sentinel: the
  *                process creation fails with NO_MEMORY (8 in the facade) and
  *                memory warns «... para=centinela».
  *   5 tablas     one page every 2 MB, committed and released, until the
  *                critical reserve has no room for more tables.
  * At the end the counters of vmctl.stats are back to their initial values:
- * used frames, spaces and free frames plus the retained tables (D-83).
+ * used frames, spaces and free frames plus the retained tables (D-83). The
+ * initial values are taken after a process W used the load window once,
+ * whose tables stay (global infrastructure).
  * Prints «S10A caso <n> OK» per case and «S10A OK B», or «S10A FALLA <caso>
  * <motivo> <valor>».
  */
@@ -42,7 +52,9 @@
 #include "gen_vmctl_client.h"
 #include "internas.h"
 #include "kal42_boot.h"
+#include "flags.h"
 #include "os2exec.h"
+#include "os2mem.h"
 #include "servicios.h"
 
 #define PRIO_MONITOR 100
@@ -62,6 +74,17 @@
 #define EPOCA_FRAMES 2u        /* epoch pages of a guest space (Spec S10, R5b) */
 #define CUOTA 8u               /* frames, test/s10a/servers.toml */
 #define RESTO 20u              /* frames of the slots of the shared rest */
+#define PILA PAGINA            /* cbStack of the threads */
+#define HILOS_B 4u             /* threads of B in case 1 */
+/*
+ * Measured cost of one thread of DosCreateThread with cbStack = 4096 (Spec
+ * S10, R7): user frames (its stack), internal frames (internas.h: GDT,
+ * directory and table, thread-local frame) and tables of the space. The TIB
+ * block shares the TIB page of thread 1.
+ */
+#define HILO_USUARIO 1u
+#define HILO_INTERNO 5u
+#define HILO_TABLAS 0u
 
 /* Causes of vmctl.space_stats (idl/core/vmctl.toml). */
 #define CAUSA_CUOTA 1u
@@ -160,6 +183,12 @@ struct cuenta {
     uint32_t usuario, interno, tablas, causa, retirados, recuperados;
 };
 
+/* Accounts of space_stats that a failed creation must leave as they were. */
+static int iguales(const struct cuenta *a, const struct cuenta *b)
+{
+    return a->usuario == b->usuario && a->interno == b->interno && a->tablas == b->tablas;
+}
+
 static struct cuenta cuenta(struct os2exec_proc *p)
 {
     struct cuenta c;
@@ -192,8 +221,41 @@ static void informar_causa(const char *nombre, struct os2exec_proc *p, uint32_t 
         falla("causa del último NO_MEMORY", c.causa);
 }
 
+/* TIB page of thread 1 (D-165), where DosCreateThread writes the TIB blocks: one committed page. */
+static void pagina_tib(struct os2exec_proc *p)
+{
+    exigir("página TIB", os2mem_objeto_hueco(&p->arena, &p->vm, PAGINA, PAG_READ | PAG_WRITE, &p->tib), 0);
+}
+
+/* DosCreateThread of thread 1 of p, suspended (lib/os2exec). */
+static uint32_t hilo(struct os2exec_proc *p, uint32_t *tid)
+{
+    struct os2exec_error e;
+
+    return os2exec_crear_hilo(&x, p, 1, 0, 0, OS2EXEC_CREATE_SUSPENDED, PILA, tid, &e);
+}
+
+/*
+ * A DosCreateThread that must fail with 8 and leave the accounts of p as they
+ * were. The frames released by the rollback stay retired until memory
+ * evaluates (E): the commit of one user page in an existing region, which
+ * must fail with NO_MEMORY too, makes it evaluate before the second count.
+ */
+static void hilo_sin_memoria(const char *nombre, struct os2exec_proc *p, uint32_t causa, uint32_t dir)
+{
+    struct cuenta antes = cuenta(p), despues;
+    uint32_t tid = 0;
+
+    exigir("DosCreateThread sin memoria", hilo(p, &tid), ERROR_NOT_ENOUGH_MEMORY);
+    informar_causa(nombre, p, causa);
+    exigir("evaluación de (E)", pagina(p, dir), OS_NO_MEMORY);
+    despues = cuenta(p);
+    if (!iguales(&antes, &despues))
+        falla("space_stats tras el fallo de DosCreateThread", (uint64_t)despues.interno << 32 | despues.usuario);
+}
+
 struct contadores {
-    uint64_t libres, usados, libres_y_retenidas;
+    uint64_t libres, usados, libres_y_retenidas, activas;
     uint32_t espacios;
 };
 
@@ -205,9 +267,12 @@ static struct contadores contar(void)
 
     exigir("vmctl.stats", gen_vmctl_stats(&c.libres, &c.usados, &c.espacios, t, sizeof t, &n), OS_OK);
     c.libres_y_retenidas = c.libres;
-    for (i = 0; i + 12 <= n; i += 12)
+    c.activas = 0;
+    for (i = 0; i + 12 <= n; i += 12) {
+        c.activas += (uint32_t)t[i] | (uint32_t)t[i + 1] << 8 | (uint32_t)t[i + 2] << 16 | (uint32_t)t[i + 3] << 24;
         c.libres_y_retenidas += (uint32_t)t[i + 4] | (uint32_t)t[i + 5] << 8 | (uint32_t)t[i + 6] << 16 |
                                 (uint32_t)t[i + 7] << 24;
+    }
     return c;
 }
 
@@ -224,9 +289,8 @@ static struct os2exec_proc *a, *b, *c;
 
 static void caso_1(void)
 {
-    struct os2exec_error e;
-    struct cuenta k;
-    uint32_t tid, n;
+    struct cuenta k, antes;
+    uint32_t tid, n, i;
 
     caso_actual = 1;
     a = crear("crear A");
@@ -234,11 +298,32 @@ static void caso_1(void)
         falla("frames de A dentro de la cuota", n);
     informar_causa("A", a, CAUSA_CUOTA);
     b = crear("crear B");
-    if ((n = comprometer(b, 0)) != CUOTA)
-        falla("frames de B dentro de la cuota", n);
-    /* Threads of B with its quota exhausted: they only take the critical reserve. */
-    for (tid = 1; tid <= 4; tid++)
-        exigir("hilo de B", os2exec_reservar_hilo(&x, b, tid, &e), OS_OK);
+    pagina_tib(b);
+    /* Threads of B first: their stacks take its quota (D-211, 2); the measured cost of each one. */
+    for (i = 0; i < HILOS_B; i++) {
+        antes = cuenta(b);
+        exigir("hilo de B", hilo(b, &tid), 0);
+        if (tid != i + 2)
+            falla("TID del hilo de B", tid);
+        k = cuenta(b);
+        kal42_puts("S10A hilo costo tid=");
+        kal42_put_dec(tid);
+        kal42_puts(" usuario=");
+        kal42_put_dec(k.usuario - antes.usuario);
+        kal42_puts(" interno=");
+        kal42_put_dec(k.interno - antes.interno);
+        kal42_puts(" tablas=");
+        kal42_put_dec(k.tablas - antes.tablas);
+        kal42_puts("\n");
+        if (k.usuario - antes.usuario != HILO_USUARIO || k.interno - antes.interno != HILO_INTERNO ||
+            (i > 0 && k.tablas != antes.tablas + HILO_TABLAS))
+            falla("costo de un hilo", (uint64_t)(k.interno - antes.interno) << 32 | (k.usuario - antes.usuario));
+    }
+    if ((n = comprometer(b, 0)) != CUOTA - 1 - HILOS_B * HILO_USUARIO)
+        falla("frames de B dentro de la cuota tras sus hilos", n);
+    informar_causa("B", b, CAUSA_CUOTA);
+    /* One more thread with the quota exhausted: 8, cause quota, nothing kept. */
+    hilo_sin_memoria("B", b, CAUSA_CUOTA, USUARIO + n * PAGINA);
     /* With the quota of A exhausted, C is created with its sentinel. */
     c = crear("crear C con la cuota de A agotada");
     k = cuenta(c);
@@ -268,22 +353,20 @@ static void caso_3(void)
 {
     struct os2exec_proc *d, *e2 = 0;
     struct os2exec_error e;
-    enum os_status st = OS_OK;
-    uint32_t tid;
 
     caso_actual = 3;
     d = crear("crear D");
     /* The first commit of D creates the tables of its region and is denied the frame: slots. */
     exigir("commit de D con las ranuras agotadas", pagina(d, USUARIO), OS_NO_MEMORY);
     informar_causa("D", d, CAUSA_RANURAS);
-    for (tid = 1; tid < GEN_MAX_THREADS && st == OS_OK; tid++)
-        st = os2exec_reservar_hilo(&x, d, tid, &e);
-    /* With 15 threads the reserve of 1000 objects may still have room: fill it with internal pages. */
-    if (st == OS_OK && llenar(d, RELLENO, MAX_RELLENO) == MAX_RELLENO)
+    /* The critical reserve full of internal pages. */
+    if (llenar(d, RELLENO, MAX_RELLENO) == MAX_RELLENO)
         falla("la reserva crítica no se agotó", MAX_RELLENO);
-    if (st != OS_OK)
-        exigir("reserva crítica agotada por D", st, OS_NO_MEMORY);
     informar_causa("D", d, CAUSA_CRITICA);
+    /* DosCreateThread: its internal regions go first, so 8 comes from the critical reserve, with the warning. */
+    kal42_puts("S10A hilo de D: intento\n");
+    hilo_sin_memoria("D", d, CAUSA_CRITICA, USUARIO);
+    kal42_puts("S10A hilo de D: NO_MEMORY\n");
     /* The three at once: a commit in the same region (its tables exist) and a new process. */
     exigir("commit de D con todo agotado", pagina(d, USUARIO + PAGINA), OS_NO_MEMORY);
     informar_causa("D", d, CAUSA_RANURAS);
@@ -368,12 +451,30 @@ static void caso_5(void)
     caso_ok(5);
 }
 
+/*
+ * The tables of the load window are global infrastructure that stays (Spec
+ * S10, R4, «Clases de objeto»). Since R7 DosCreateThread writes the TIB block
+ * and the initial stack through the window, so a process W maps one page
+ * before the initial counters are taken.
+ */
+static void calentar_ventana(void)
+{
+    struct os2exec_proc *w = crear("crear W");
+    os_size_t off = os_size(0);
+
+    pagina_tib(w);
+    exigir("load_map de W", gen_vmctl_load_map(w->proc, os_vaddr(w->tib), os_size(PAGINA), &off), OS_OK);
+    exigir("load_unmap de W", gen_vmctl_load_unmap(w->proc), OS_OK);
+    terminar(w);
+}
+
 int main(void)
 {
     struct contadores inicio, fin;
 
     os2exec_init(&x, &os2exec_ops_sel4);
     gen_task_ready();
+    calentar_ventana();
     inicio = contar();
     caso_1();
     caso_2();
@@ -383,8 +484,22 @@ int main(void)
     caso_actual = 6;
     fin = contar();
     if (fin.usados != inicio.usados || fin.espacios != inicio.espacios ||
-        fin.libres_y_retenidas != inicio.libres_y_retenidas)
+        fin.libres_y_retenidas != inicio.libres_y_retenidas) {
+        kal42_puts("S10A contadores libres=");
+        kal42_put_dec(inicio.libres);
+        kal42_puts("/");
+        kal42_put_dec(fin.libres);
+        kal42_puts(" libres_y_retenidas=");
+        kal42_put_dec(inicio.libres_y_retenidas);
+        kal42_puts("/");
+        kal42_put_dec(fin.libres_y_retenidas);
+        kal42_puts(" activas=");
+        kal42_put_dec(inicio.activas);
+        kal42_puts("/");
+        kal42_put_dec(fin.activas);
+        kal42_puts("\n");
         falla("contadores finales", fin.usados << 32 | fin.espacios);
+    }
     kal42_puts("S10A contadores iniciales\n");
     kal42_puts("S10A OK " OS2SEL4_CONFIG "\n");
     kal42_halt();

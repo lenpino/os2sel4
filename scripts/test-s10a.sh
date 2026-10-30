@@ -14,7 +14,10 @@
 # presupuestos ...») with a critical reserve of 1000 objects and the quota of
 # 8 frames; if case 4 failed exactly at the sentinel (the warning «memoria:
 # reserva crítica agotada pid=<n> para=centinela ...» right before «S10A
-# centinela: NO_MEMORY»); and if no line starts with «S10A FALLA»,
+# centinela: NO_MEMORY»); since Spec S10 (R7), if the DosCreateThread of case
+# 3 got a warning of an exhausted critical reserve between «S10A hilo de D:
+# intento» and «S10A hilo de D: NO_MEMORY», and if the four «S10A hilo costo»
+# lines of case 1 are there; and if no line starts with «S10A FALLA»,
 # «objetos: », «consola: », «srvloop: » nor «monitor: », nor with «memoria: »
 # other than the budgets and the warnings of an exhausted critical reserve.
 
@@ -31,10 +34,13 @@ S3 servidor proc listo
 S3 servidor console listo
 S3 servidor os2 listo
 S10A causa A=cuota
+S10A causa B=cuota
+S10A causa B=cuota
 S10A caso 1 OK
 S10A causa C=ranuras
 S10A caso 2 OK
 S10A causa D=ranuras
+S10A causa D=critica
 S10A causa D=critica
 S10A causa D=ranuras
 S10A caso 3 OK
@@ -62,6 +68,16 @@ j = lineas.index("S10A centinela: NO_MEMORY")
 avisos = [l for l in lineas[i + 1:j] if l.startswith("memoria: reserva crítica agotada ")]
 if len(avisos) != 1 or " para=centinela " not in avisos[0]:
     print(f"test-s10a: la creación del caso 4 no falló en el centinela: {avisos}")
+    sys.exit(1)
+# Spec S10, R7: DosCreateThread with the critical reserve exhausted (case 3).
+i = lineas.index("S10A hilo de D: intento")
+j = lineas.index("S10A hilo de D: NO_MEMORY")
+if not any(l.startswith("memoria: reserva crítica agotada ") for l in lineas[i + 1:j]):
+    print("test-s10a: DosCreateThread del caso 3 no dio el aviso de reserva crítica agotada")
+    sys.exit(1)
+costos = [l for l in lineas if l.startswith("S10A hilo costo ")]
+if len(costos) != 4:
+    print(f"test-s10a: se esperaban cuatro líneas «S10A hilo costo»: {costos}")
     sys.exit(1)
 PY
 }

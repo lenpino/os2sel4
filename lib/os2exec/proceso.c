@@ -4,6 +4,7 @@
  */
 
 #include "arranque.h"
+#include "epoch.h"
 #include "flags.h"
 #include "gen_errors.h"
 #include "os2exec.h"
@@ -11,6 +12,8 @@
 #define PAGINA 0x1000u
 #define KIND_OS2 1u
 #define HANDLES_INICIALES 3u    /* 0, 1 and 2 towards the console (D-126) */
+#define ORD_THREAD_ENTRY 0xFFF3u   /* DOS_THREAD_ENTRY, exported by DOSCALLS (Spec S10, R7) */
+#define PILA_HILO 8u               /* [top - 8] = pfn, [top - 4] = param (DOS_THREAD_ENTRY) */
 
 static enum os_status fallar(struct os2exec_error *e, enum os_status st, const char *detalle, uint32_t valor)
 {
@@ -78,27 +81,42 @@ static uint32_t entrada_de(const struct os2exec *x, uint32_t mod)
 
 /* --- Thread block (D-40, D-41, D-151, D-165) ----------------------------------------------- */
 
+/*
+ * Writes the TIB block of h at h->tib, with the stack of h, its TID and its
+ * tib2_ulpri, and a new tib_ordinal; the TID written is kept in h->tid_tib.
+ */
+static enum os_status escribir_tib(struct os2exec *x, struct os2exec_proc *p, struct os2exec_hilo *h)
+{
+    uint8_t b[OS2EXEC_TIB_BLOQUE] = { 0 };
+
+    poner32(b + 0x00, OS2EXEC_END_OF_CHAIN);   /* tib_pexchain */
+    poner32(b + 0x04, h->pila);                /* tib_pstack */
+    poner32(b + 0x08, h->tope);                /* tib_pstacklimit */
+    poner32(b + 0x0C, h->tib + OS2EXEC_TIB2_OFF);
+    poner32(b + 0x10, OS2EXEC_TIB_VERSION);
+    poner32(b + 0x14, x->sig_ordinal++);       /* tib_ordinal, unique in the system */
+    h->tid_tib = h->tid;
+    poner32(b + 0x18, h->tid_tib);             /* tib2_ultid */
+    poner32(b + 0x1C, h->ulpri);               /* tib2_ulpri */
+    poner32(b + 0x20, OS2EXEC_TIB_VERSION);    /* tib2_version */
+    poner16(b + 0x24, 0);                      /* usMCCount */
+    poner16(b + 0x26, 0);                      /* fMCForceFlag */
+    return escribir(x, p, h->tib, b, sizeof b);
+}
+
+/* TIB block of thread 1: the 64 KB reservation that also holds the blocks of the other threads (D-165). */
 static enum os_status crear_tib(struct os2exec *x, struct os2exec_proc *p, uint32_t pila, uint32_t tope,
                                 struct os2exec_error *e)
 {
-    uint8_t b[OS2EXEC_TIB_BLOQUE] = { 0 };
+    struct os2exec_hilo *h = &p->hilos[0];
     enum os_status st;
 
     if ((st = objeto(p, OS2EXEC_TIB_RESERVA, &p->tib, e, "bloque TIB")) != OS_OK)
         return st;
-    poner32(b + 0x00, OS2EXEC_END_OF_CHAIN);   /* tib_pexchain */
-    poner32(b + 0x04, pila);                   /* tib_pstack */
-    poner32(b + 0x08, tope);                   /* tib_pstacklimit */
-    poner32(b + 0x0C, p->tib + OS2EXEC_TIB2_OFF);
-    poner32(b + 0x10, OS2EXEC_TIB_VERSION);
-    poner32(b + 0x14, x->sig_ordinal++);       /* tib_ordinal, unique in the system */
-    p->tid_tib = p->hilo1.tid;
-    poner32(b + 0x18, p->tid_tib);             /* tib2_ultid */
-    poner32(b + 0x1C, OS2EXEC_TIB2_PRI);       /* tib2_ulpri */
-    poner32(b + 0x20, OS2EXEC_TIB_VERSION);    /* tib2_version */
-    poner16(b + 0x24, 0);                      /* usMCCount */
-    poner16(b + 0x26, 0);                      /* fMCForceFlag */
-    if ((st = escribir(x, p, p->tib, b, sizeof b)) != OS_OK)
+    h->tib = p->tib;
+    h->pila = pila;
+    h->tope = tope;
+    if ((st = escribir_tib(x, p, h)) != OS_OK)
         return fallar(e, st, "bloque TIB", 0);
     return OS_OK;
 }
@@ -247,9 +265,8 @@ static int es_doscalls(const struct os2exec_modulo *m)
     return 1;
 }
 
-/* DOS_TRAMPOLINE: entry 0xFFF2 of the DOSCALLS instance of p. */
-static enum os_status trampolin(const struct os2exec *x, const struct os2exec_proc *p, uint32_t *eip,
-                                struct os2exec_error *e)
+/* Address of the private entry ord of the DOSCALLS instance of p, or 0. */
+static uint32_t entrada_privada(const struct os2exec *x, const struct os2exec_proc *p, uint32_t ord)
 {
     struct lx_entry en;
     uint32_t i, base;
@@ -259,15 +276,27 @@ static enum os_status trampolin(const struct os2exec *x, const struct os2exec_pr
 
         if (!es_doscalls(m))
             continue;
-        if (lx_entry(&m->lx, OS2EXEC_ORD_TRAMPOLINE, &en) != LX_OK || en.type != LX_ENTRY_32 || en.obj == 0)
-            break;
+        if (lx_entry(&m->lx, ord, &en) != LX_OK || en.type != LX_ENTRY_32 || en.obj == 0)
+            return 0;
         base = os2exec_base_objeto(x, p->inst[i].mod, en.obj);
-        if (base == 0)
-            break;
-        *eip = base + en.off;
-        return OS_OK;
+        return base == 0 ? 0 : base + en.off;
     }
-    return fallar(e, OS_NOT_FOUND, "DOS_TRAMPOLINE", OS2EXEC_ORD_TRAMPOLINE);
+    return 0;
+}
+
+/*
+ * DOS_TRAMPOLINE: entry 0xFFF2 of the DOSCALLS instance of p; and, since
+ * Spec S10 (R7), DOS_THREAD_ENTRY (0xFFF3) for the threads of
+ * DosCreateThread, in p->eip_hilo (0 if that DOSCALLS lacks it: then no
+ * created thread can start).
+ */
+static enum os_status trampolin(const struct os2exec *x, struct os2exec_proc *p, uint32_t *eip,
+                                struct os2exec_error *e)
+{
+    if ((*eip = entrada_privada(x, p, OS2EXEC_ORD_TRAMPOLINE)) == 0)
+        return fallar(e, OS_NOT_FOUND, "DOS_TRAMPOLINE", OS2EXEC_ORD_TRAMPOLINE);
+    p->eip_hilo = entrada_privada(x, p, ORD_THREAD_ENTRY);
+    return OS_OK;
 }
 
 /* --- Sequences ------------------------------------------------------------------------ */
@@ -284,29 +313,42 @@ enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint3
 _Static_assert(OS2EXEC_INTERNA_R == OS2EXEC_PROT_R, "derechos de internas.h");
 _Static_assert(OS2EXEC_INTERNA_RW == (OS2EXEC_PROT_R | OS2EXEC_PROT_W), "derechos de internas.h");
 
+static const struct {
+    uint32_t base, paso, tam, prot;
+    const char *nombre;
+} internas[] = {
+#define INTERNA(base, paso, tam, prot, nombre) { base, paso, tam, prot, nombre },
+    OS2EXEC_INTERNAS(INTERNA)
+#undef INTERNA
+};
+#define NINTERNAS (sizeof internas / sizeof internas[0])
+
+/* Releases the first n internal regions of TCB index tid, in reverse order. */
+static void liberar_internas(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, uint32_t n)
+{
+    const struct os2exec_ops *o = x->ops;
+
+    while (n-- > 0)
+        o->release(o->ctx, p->proc, internas[n].base + tid * internas[n].paso, OS2EXEC_INTERNAL);
+}
+
 enum os_status os2exec_reservar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid,
                                      struct os2exec_error *e)
 {
-    static const struct {
-        uint32_t base, paso, tam, prot;
-        const char *nombre;
-    } internas[] = {
-#define INTERNA(base, paso, tam, prot, nombre) { base, paso, tam, prot, nombre },
-        OS2EXEC_INTERNAS(INTERNA)
-#undef INTERNA
-    };
     const struct os2exec_ops *o = x->ops;
     const uint32_t flags = OS2EXEC_INTERNAL | OS2EXEC_EXACT | OS2EXEC_COMMIT;
     enum os_status st;
     uint32_t i;
 
     /* The list of internas.h, which the minimum of memory also counts (D-211). */
-    for (i = 0; i < sizeof internas / sizeof internas[0]; i++) {
+    for (i = 0; i < NINTERNAS; i++) {
         uint32_t dir = internas[i].base + tid * internas[i].paso;
 
         st = o->reserve(o->ctx, p->proc, dir, internas[i].tam, PAGINA, internas[i].prot, flags);
-        if (st != OS_OK)
+        if (st != OS_OK) {
+            liberar_internas(x, p, tid, i);
             return fallar(e, st, internas[i].nombre, dir);
+        }
     }
     return OS_OK;
 }
@@ -319,16 +361,18 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
     enum os_status st;
 
     /* GDT and per-thread block of thread 1, reserved by the facade (D-131, D-205). */
-    if ((st = os2exec_reservar_hilo(x, p, p->hilo1.tcb, e)) != OS_OK)
+    const struct os2exec_hilo *h = &p->hilos[0];
+
+    if ((st = os2exec_reservar_hilo(x, p, h->tcb, e)) != OS_OK)
         return st;
     for (i = 0; i < HANDLES_INICIALES; i++) {
         if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
             return fallar(e, st, "objects.install", i);
     }
-    if ((st = o->task_create_thread(o->ctx, p->proc, p->hilo1.tcb, cfg->prioridad)) != OS_OK)
-        return fallar(e, st, "task.create_thread", p->hilo1.tcb);
-    if ((st = o->task_start_thread(o->ctx, p->proc, p->hilo1.tcb)) != OS_OK)
-        return fallar(e, st, "task.start_thread", p->hilo1.tcb);
+    if ((st = o->task_create_thread(o->ctx, p->proc, h->tcb, cfg->prioridad)) != OS_OK)
+        return fallar(e, st, "task.create_thread", h->tcb);
+    if ((st = o->task_start_thread(o->ctx, p->proc, h->tcb)) != OS_OK)
+        return fallar(e, st, "task.start_thread", h->tcb);
     return OS_OK;
 }
 
@@ -384,6 +428,7 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
         o->proc_terminate(o->ctx, proc, OS2EXEC_START_FAILED, 0);
         return OS_QUOTA_EXCEEDED;
     }
+    p->hilos[0].prio = cfg->prioridad;   /* the seL4 priority of thread 1, inherited by its threads */
     *pp = p;
     return OS_OK;
 }
@@ -411,21 +456,158 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
 
 /* --- Startup protocol ------------------------------------------------------------------ */
 
+struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb)
+{
+    uint32_t i;
+
+    for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+        if (p->hilos[i].estado != OS2EXEC_HILO_LIBRE && p->hilos[i].tcb == tcb)
+            return &p->hilos[i];
+    }
+    return 0;
+}
+
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
                                     uint32_t *tib, uint32_t *pgdir, uint32_t *tlm)
 {
-    if (tid != 1 || p->estado != OS2EXEC_CREADO)
+    struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, tid);
+
+    if (h == 0 || h->estado != OS2EXEC_HILO_ARRANCADO || (h == &p->hilos[0] && p->estado != OS2EXEC_CREADO))
         return OS_INVALID_ARGUMENT;
     /* (TCB index, OS/2 TID of the TIB) must be the pair of the registry (D-213, B1; D-208). */
-    if (tid != p->hilo1.tcb || p->tid_tib != p->hilo1.tid)
+    if (h->tid_tib != h->tid)
         return OS_INTERNAL;
-    *eip = p->eip0;
-    *esp = p->esp0;
-    *tib = p->tib;
+    if (h == &p->hilos[0]) {
+        *eip = p->eip0;
+        *esp = p->esp0;
+        p->estado = OS2EXEC_ARRANCANDO;
+    } else {
+        if (p->eip_hilo == 0)
+            return OS_INTERNAL;
+        *eip = p->eip_hilo;
+        *esp = h->tope - PILA_HILO;
+    }
+    *tib = h->tib;
     *pgdir = OS2EXEC_BLOQUE_HILO(tid);
     *tlm = OS2EXEC_TLM;
-    p->estado = OS2EXEC_ARRANCANDO;
+    h->estado = OS2EXEC_HILO_VIVO;
     return OS_OK;
+}
+
+/* --- Threads of DosCreateThread (Spec S10, R7; D-27, D-208) ------------------------------ */
+
+_Static_assert(OS2EXEC_MAX_HILOS * OS2EXEC_TIB_BLOQUE <= PAGINA, "bloques TIB en la primera página del hilo 1");
+/*
+ * With max_threads <= EPOCH_SLOTS every TCB index has its epoch slot, so the
+ * runtime check of os2exec_crear_hilo only guards a later change of the
+ * allocation of TCB indexes.
+ */
+_Static_assert(GEN_MAX_THREADS <= EPOCH_SLOTS, "max_threads sin ranura de épocas");
+
+/* Lowest TID (or TCB index, if tcb) >= 2 that no thread of p uses. */
+static uint32_t menor_libre(const struct os2exec_proc *p, int tcb)
+{
+    uint32_t n, i;
+
+    for (n = 2;; n++) {
+        for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+            const struct os2exec_hilo *h = &p->hilos[i];
+
+            if (h->estado != OS2EXEC_HILO_LIBRE && (tcb ? h->tcb : h->tid) == n)
+                break;
+        }
+        if (i == OS2EXEC_MAX_HILOS)
+            return n;
+    }
+}
+
+/* A failure of the creation: 8 for the memory states, OS2EXEC_HILO_INTERNO for the rest. */
+static uint32_t fallo_hilo(struct os2exec_error *e, enum os_status st, const char *detalle, uint32_t valor)
+{
+    fallar(e, st, detalle, valor);
+    return st == OS_NO_MEMORY || st == OS_QUOTA_EXCEEDED ? ERROR_NOT_ENOUGH_MEMORY : OS2EXEC_HILO_INTERNO;
+}
+
+uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t creador, uint32_t pfn,
+                            uint32_t param, uint32_t flag, uint32_t cb, uint32_t *tid, struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    const struct os2exec_hilo *c = os2exec_hilo_de_tcb(p, creador);
+    struct os2exec_hilo *h = 0, n = { 0 };
+    uint8_t pila[PILA_HILO];
+    uint32_t i, st;
+    enum os_status s;
+
+    limpiar_error(e);
+    *tid = 0;
+    if (c == 0)
+        return fallo_hilo(e, OS_INTERNAL, "hilo creador", creador);
+    for (i = 0; i < OS2EXEC_MAX_HILOS && h == 0; i++) {
+        if (p->hilos[i].estado == OS2EXEC_HILO_LIBRE)
+            h = &p->hilos[i];
+    }
+    if (h == 0)
+        return ERROR_MAX_THRDS_REACHED;
+    n.tid = menor_libre(p, 0);
+    n.tcb = menor_libre(p, 1);
+    n.prio = c->prio;
+    n.ulpri = c->ulpri;
+    n.tib = p->tib + (n.tid - 1) * OS2EXEC_TIB_BLOQUE;
+    /* Without an epoch slot the monitor could not run the thread (Spec S10, R5a). */
+    if (n.tcb >= EPOCH_SLOTS)
+        return fallo_hilo(e, OS_NO_MEMORY, "ranura de épocas", n.tcb);
+    if (cb > 0xFFFFFFFFu - (PAGINA - 1))
+        return fallo_hilo(e, OS_NO_MEMORY, "pila", cb);
+    cb = cb == 0 ? PAGINA : (cb + PAGINA - 1) & ~(PAGINA - 1);
+    /* Internal regions first (critical reserve), then the stack (quota and rest). */
+    if ((s = os2exec_reservar_hilo(x, p, n.tcb, e)) != OS_OK)
+        return fallo_hilo(e, s, e->detalle, e->valor);
+    st = os2mem_objeto_hueco(&p->arena, &p->vm, cb, PAG_READ | PAG_WRITE, &n.pila);
+    if (st != 0) {
+        liberar_internas(x, p, n.tcb, NINTERNAS);
+        return fallo_hilo(e, st == ERROR_NOT_ENOUGH_MEMORY ? OS_NO_MEMORY : OS_INTERNAL, "pila", cb);
+    }
+    n.tope = n.pila + cb;
+    poner32(pila, pfn);
+    poner32(pila + 4, param);
+    if (p->tib == 0)
+        s = OS_INTERNAL;
+    else if ((s = escribir_tib(x, p, &n)) == OS_OK && (s = escribir(x, p, n.tope - PILA_HILO, pila, PILA_HILO)) == OS_OK)
+        s = o->task_create_thread(o->ctx, p->proc, n.tcb, n.prio);
+    if (s != OS_OK) {
+        os2mem_objeto_liberar(&p->arena, &p->vm, n.pila);
+        liberar_internas(x, p, n.tcb, NINTERNAS);
+        return fallo_hilo(e, s, p->tib == 0 ? "bloque TIB" : "task.create_thread", n.tcb);
+    }
+    n.estado = OS2EXEC_HILO_SUSPENDIDO;
+    *h = n;
+    *tid = n.tid;
+    if ((flag & OS2EXEC_CREATE_SUSPENDED) == 0)
+        return os2exec_reanudar_hilo(x, p, n.tid, e);
+    return 0;
+}
+
+uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    enum os_status st;
+    uint32_t i;
+
+    for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+        struct os2exec_hilo *h = &p->hilos[i];
+
+        if (h->estado == OS2EXEC_HILO_LIBRE || h->tid != tid)
+            continue;
+        if (h->estado != OS2EXEC_HILO_SUSPENDIDO)
+            return ERROR_NOT_FROZEN;
+        if ((st = o->task_start_thread(o->ctx, p->proc, h->tcb)) != OS_OK) {
+            fallar(e, st, "task.start_thread", h->tcb);
+            return OS2EXEC_HILO_INTERNO;
+        }
+        h->estado = OS2EXEC_HILO_ARRANCADO;
+        return 0;
+    }
+    return ERROR_INVALID_THREADID;
 }
 
 /* Instance of p of registry entry mod, or 0. */

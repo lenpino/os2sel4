@@ -39,6 +39,14 @@ extern char falso_log[4096];
 extern uint64_t falso_sig_pid;
 extern int falso_task_falla;
 extern int falso_install_falla;   /* objects.install fails at this index (+1), 0 never */
+/* Spec S10, R7: vmctl.reserve at this address gives NO_MEMORY (0 never). */
+extern uint32_t falso_reserva_falla;
+/* task.create_thread gives NO_MEMORY if set. */
+extern int falso_hilo_falla;
+/* Priority of every TCB index created by task.create_thread (0: none) and bit
+ * mask of the TCB indexes started by task.start_thread (TCB indexes 1 to 15). */
+extern uint32_t falso_prio[16];
+extern uint32_t falso_arrancados;
 extern const struct os2exec_ops falso_ops;
 extern int falso_n_load_map;    /* load_map calls */
 extern int falso_mapeado;       /* 1 between load_map and load_unmap */

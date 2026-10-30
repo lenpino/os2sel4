@@ -3,11 +3,13 @@
 Prueba de los presupuestos de D-211 con valores pequeños, solo en B: la
 personalidad de prueba `s10atest` crea procesos OS/2 con
 `os2exec_proc_crear` y agota la cuota, las ranuras del resto compartido y
-la reserva crítica. Ningún hilo arranca. En R4, «crear un hilo» es
-`os2exec_reservar_hilo` para un tid nuevo, que es todo el costo de un hilo
-en memoria (D-205). En R7, la imagen pasa a `DosCreateThread` real y exige 8
-cuando se agota la reserva crítica, porque el TCB y la vCPU no salen del
-pool de memoria.
+la reserva crítica. Ningún hilo arranca. Desde R7, «crear un hilo» es el
+`DosCreateThread` real de `lib/os2exec` (`os2exec_crear_hilo`), con
+`CREATE_SUSPENDED`, porque `s10atest` no atiende `os2proc.thread_start`, y
+con `cbStack` = 4096. Los procesos no cargan un EXE, así que la prueba
+reserva la página TIB del hilo 1 con una página comprometida; los bloques
+TIB de los hilos nuevos van en ella (D-165). En R4, un hilo se emulaba con
+`os2exec_reservar_hilo`.
 
 - Construcción: `scripts/build.sh B s10a`.
 - Prueba: `scripts/test-s10a.sh B` (VMware Fusion; está en `ci.sh --run`).
@@ -27,9 +29,9 @@ objetos y 192 510 ranuras de objetos (`servers/memory/README.md`).
 
 | Caso | Qué hace | Qué exige |
 | --- | --- | --- |
-| 1 `cuota` | A compromete páginas hasta el primer fallo. B compromete sus 8 y crea cuatro hilos. Con la cuota de A agotada se crea C. | A compromete 8 frames y su causa es la cuota. Los hilos de B se crean con su cuota agotada. C tiene 67 frames internos: el mapa de páginas, las dos páginas de épocas (desde R5b) y el centinela. |
+| 1 `cuota` | A compromete páginas hasta el primer fallo. B reserva su página TIB, crea cuatro hilos y compromete hasta el primer fallo. Un quinto hilo de B. Con la cuota de A agotada se crea C. | A compromete 8 frames y su causa es la cuota. Cada hilo de B cuesta 1 frame de aplicación (su pila), 5 internos y ninguna tabla, salvo el primero, que crea las 5 tablas de las regiones de la GDT y del bloque por hilo («S10A hilo costo»). Después, B compromete 3 frames (8 − 1 de la página TIB − 4 pilas) y su causa es la cuota. El quinto hilo da 8 con causa cuota, y los frames de usuario, los internos y las tablas de B quedan como antes del intento. C tiene 67 frames internos: el mapa de páginas, las dos páginas de épocas (desde R5b) y el centinela. |
 | 2 `ranuras` | C compromete páginas hasta el primer fallo. | C compromete 4 frames (20 menos los 16 de A y B) y su causa son las ranuras. Su cuota no está agotada y el pool tiene frames libres. |
-| 3 `tres` | D compromete, crea 15 hilos y llena con páginas internas la reserva crítica, vuelve a comprometer y crea un proceso. Después terminan A, B, C y D. | El primer compromiso falla por las ranuras, el relleno por la reserva crítica (con el aviso de memoria en COM2), el segundo compromiso por las ranuras y la creación del proceso con `NO_MEMORY`. |
+| 3 `tres` | D compromete, llena con páginas internas la reserva crítica, crea un hilo, vuelve a comprometer y crea un proceso. Después terminan A, B, C y D. | El primer compromiso falla por las ranuras y el relleno por la reserva crítica. `DosCreateThread` da 8 con causa reserva crítica y el aviso de memoria entre «S10A hilo de D: intento» y «S10A hilo de D: NO_MEMORY», y las cuentas de D quedan como antes del intento. El segundo compromiso falla por las ranuras y la creación del proceso con `NO_MEMORY`. Desde R7, `s10a` ya no crea 15 hilos: el límite lo prueba la imagen `s10` (caso 4). |
 | 4 `centinela` | H llena la reserva crítica; las últimas 100 páginas son reservas propias. Devuelve una por vez hasta que un proceso cabe, lo termina y vuelve a tomar una página. | La creación siguiente da `NO_MEMORY` (8 en la fachada), y el único aviso de memoria entre «S10A centinela: intento» y «S10A centinela: NO_MEMORY» es `para=centinela`. |
 | 5 `tablas` | T compromete y libera una página cada 2 MB hasta el primer fallo. | El fallo es de la reserva crítica: no caben más tablas. |
 
@@ -38,6 +40,18 @@ porque el código de retorno ya no distingue la cuota de las ranuras. La
 causa viene de `vmctl.space_stats`. Al final, los contadores de
 `vmctl.stats` vuelven a sus valores iniciales: frames usados, espacios, y
 frames libres más tablas retenidas (D-83).
+
+Los contadores iniciales se toman después de que un proceso W escribe una
+página por la ventana de carga y termina (desde R7). Las tablas de la
+ventana son infraestructura global que queda («Clases de objeto» de R4), y
+desde R7 `DosCreateThread` escribe por la ventana el TIB y la pila inicial.
+Sin W, la corrida terminaba con dos tablas activas más y con dos frames
+menos en libres más retenidas.
+
+Tras un `DosCreateThread` fallido, los frames internos que la creación
+liberó quedan retirados hasta que memoria evalúa la condición (E) de
+D-213. Por eso la prueba compromete una página, que también falla, antes de
+volver a contar.
 
 En el caso 4, un intento fallido deja sus tablas retenidas, y esas tablas
 siguen cargadas a la reserva crítica. Por eso el primer intento que tiene
@@ -53,6 +67,9 @@ siguiente reutiliza todas las tablas y falla en el centinela, que es su
 - **Marcadores:** los marcadores exactos de COM2, que son los seis
   servidores listos, las causas, los cinco casos, «S10A contadores
   iniciales» y «S10A OK B».
+- **Hilos (desde R7):** las cuatro líneas «S10A hilo costo» del caso 1 y un
+  aviso de reserva crítica agotada entre «S10A hilo de D: intento» y «S10A
+  hilo de D: NO_MEMORY».
 - **Presupuestos:** una sola línea «memoria: presupuestos», con
   `critica=1000,192470` y `cuota=8`.
 - **Caso 4:** el fallo es en el centinela.

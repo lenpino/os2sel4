@@ -43,6 +43,7 @@
 #define OS2EXEC_MAX_OBJETOS 16      /* objects per module */
 #define OS2EXEC_MAX_NOMBRE 32       /* canonical path, terminator included */
 #define OS2EXEC_MAX_PROCS GEN_OS2_MAX_PROCS   /* live processes: os2_max_procs of servers.toml (D-199) */
+#define OS2EXEC_MAX_HILOS (GEN_MAX_THREADS - 1u)   /* threads per process: max_threads - 1 (D-208) */
 
 /* Reasons of proc.terminate (Spec S9, D-197). */
 #define OS2EXEC_EXIT 0u
@@ -174,13 +175,28 @@ struct os2exec_inst {
 
 /* A process of the personality. */
 /*
- * Thread registry of the personality (Spec S10, R5b): the index of the TCB in
- * the task (the badge, D-55, and the epoch slot, D-213 B1) and the OS/2 TID.
- * Today only thread 1, (1, 1); R7 adds the threads of DosCreateThread, where
- * both numbers may differ when a slot is reused (D-208).
+ * Thread registry of the personality (Spec S10, R5b and R7): the index of the
+ * TCB in the task (the badge, D-55, and the epoch slot, D-213 B1) and the
+ * OS/2 TID, with the server's own copy of what it wrote in the TIB (D-41).
+ * Entry 0 is thread 1, (1, 1); DosCreateThread takes the lowest free TID >= 2
+ * and the lowest free TCB index >= 2, which may differ once a slot is reused
+ * (D-208, R9).
  */
+enum os2exec_hilo_estado {
+    OS2EXEC_HILO_LIBRE = 0,
+    OS2EXEC_HILO_SUSPENDIDO = 1,        /* created with CREATE_SUSPENDED, never started */
+    OS2EXEC_HILO_ARRANCADO = 2,         /* task.start_thread done, thread_start pending */
+    OS2EXEC_HILO_VIVO = 3,              /* thread_start answered: it runs in the guest */
+};
+
 struct os2exec_hilo {
     uint32_t tcb, tid;
+    uint32_t estado;                    /* enum os2exec_hilo_estado */
+    uint32_t prio;                      /* seL4 priority of its TCB */
+    uint32_t ulpri;                     /* tib2_ulpri written in its TIB */
+    uint32_t tid_tib;                   /* tib2_ultid written in its TIB */
+    uint32_t tib;                       /* address of its TIB block */
+    uint32_t pila, tope;                /* its stack object, [pila, tope) */
 };
 
 struct os2exec_proc {
@@ -195,8 +211,8 @@ struct os2exec_proc {
     enum os2exec_estado estado;
     uint32_t tib, entorno, bloque;      /* addresses of the facade reservations */
     uint32_t eip0, esp0;                /* initial state of thread 1 (thread_start) */
-    struct os2exec_hilo hilo1;          /* registry of thread 1 */
-    uint32_t tid_tib;                   /* OS/2 TID written in tib2_ultid of thread 1 */
+    uint32_t eip_hilo;                  /* DOS_THREAD_ENTRY of its DOSCALLS (R7), or 0 */
+    struct os2exec_hilo hilos[OS2EXEC_MAX_HILOS];   /* hilos[0] is thread 1 */
     uint32_t n_init;
     uint32_t orden[OS2EXEC_MAX_INSTANCIAS];   /* hmod of the DLLs with entry routine, in init order */
 };
@@ -261,11 +277,12 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
                                   struct os2exec_error *e);
 
 /*
- * Internal regions of thread tid (Spec S10, R3; D-131, D-205), all with
- * vmctl INTERNAL, EXACT and COMMIT: its GDT (OS2EXEC_GDT, read-only in the
- * EPT) and its per-thread block (OS2EXEC_BLOQUE_HILO): directory and table
- * read-write in the EPT (provisional, D-205, modification of R2) and the
- * thread-local frame read-write. The space destruction frees them.
+ * Internal regions of the thread whose TCB index is tid (Spec S10, R3; D-131,
+ * D-205), all with vmctl INTERNAL, EXACT and COMMIT: its GDT (OS2EXEC_GDT,
+ * read-only in the EPT) and its per-thread block (OS2EXEC_BLOQUE_HILO):
+ * directory and table read-write in the EPT (provisional, D-205, modification
+ * of R2) and the thread-local frame read-write. The space destruction frees
+ * them. On a failure the regions already reserved are released (R7).
  */
 enum os_status os2exec_reservar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid,
                                      struct os2exec_error *e);
@@ -291,17 +308,53 @@ uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_pro
                                uint32_t *len, uint32_t *flags);
 
 /*
- * os2proc.thread_start of thread tid: EIP = DOS_TRAMPOLINE, ESP = exe_esp - 4
- * (where the address of the startup block is), the TIB block and, since Spec
- * S10 (R3; D-205, D-206), the per-thread block (pgdir) and the thread-local
- * page (tlm). Only thread 1, once; otherwise INVALID_ARGUMENT. tid is the
- * index of the TCB in the task (the badge, D-55), which is the epoch slot of
- * the thread (D-213, B1). The pair (TCB index, OS/2 TID written in the TIB)
- * must be the one of the thread registry; otherwise INTERNAL (Spec S10, R5b;
- * R7 keeps the check for every thread).
+ * os2proc.thread_start of the thread whose TCB index is tid (the badge, D-55,
+ * which is the epoch slot of the thread, D-213 B1): its TIB block and, since
+ * Spec S10 (R3; D-205, D-206), the per-thread block (pgdir) and the
+ * thread-local page (tlm). Thread 1: EIP = DOS_TRAMPOLINE and ESP = exe_esp -
+ * 4 (where the address of the startup block is), only while the process is
+ * OS2EXEC_CREADO. A thread of DosCreateThread (R7): EIP = DOS_THREAD_ENTRY and
+ * ESP = top of its stack - 8, with [ESP] = pfn and [ESP+4] = param. Once per
+ * started thread; a TCB index without a started thread in the registry gives
+ * INVALID_ARGUMENT. The TID written in its TIB must be the TID of the
+ * registry; otherwise INTERNAL (Spec S10, R5b).
  */
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
                                     uint32_t *tib, uint32_t *pgdir, uint32_t *tlm);
+
+/* Codes of os2exec_crear_hilo and os2exec_reanudar_hilo besides the APIRETs. */
+#define OS2EXEC_HILO_INTERNO 0xFFFFFFFFu   /* internal failure, with its detail in *e */
+#define OS2EXEC_CREATE_SUSPENDED 0x1u      /* bit 0 of flag (fuentes.md, «DosCreateThread») */
+
+/*
+ * DosCreateThread(ptid, pfn, param, flag, cbStack) of the thread whose TCB
+ * index is creador (Spec S10, R7; D-27, D-208): the lowest free TID >= 2 and
+ * the lowest free TCB index >= 2; the internal regions of that TCB index
+ * (os2exec_reservar_hilo) and then the stack (cbStack rounded up to 4 KB, 0 is
+ * one page; committed whole, with STACK_SPARSE too) and the TIB block, at
+ * p->tib + (TID - 1) × 0x30 (D-40, D-165; TIBHILO); the initial stack ([top -
+ * 8] = pfn, [top - 4] = param, for DOS_THREAD_ENTRY); task.create_thread with
+ * the seL4 priority of the creator, and task.start_thread unless flag has
+ * CREATE_SUSPENDED. tib2_ulpri is the one of the creator; tib_ordinal is new
+ * (D-41). pfn is not validated. Returns 0 with *tid, ERROR_MAX_THRDS_REACHED
+ * (OS2EXEC_MAX_HILOS threads alive), ERROR_NOT_ENOUGH_MEMORY (the critical
+ * reserve, the quota, the rest, a vmctl limit or the Untyped of the task, and
+ * a TCB index >= EPOCH_SLOTS) or OS2EXEC_HILO_INTERNO. On any failure what was
+ * reserved is released and the registry does not change.
+ */
+uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t creador, uint32_t pfn,
+                            uint32_t param, uint32_t flag, uint32_t cb, uint32_t *tid, struct os2exec_error *e);
+
+/*
+ * DosResumeThread(tid), limited (Spec S10, R7; D-208): a thread created with
+ * CREATE_SUSPENDED that never ran gets task.start_thread (0); another live
+ * thread or the caller, ERROR_NOT_FROZEN; a TID without a thread,
+ * ERROR_INVALID_THREADID. OS2EXEC_HILO_INTERNO if task.start_thread fails.
+ */
+uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, struct os2exec_error *e);
+
+/* Registry entry of p whose TCB index is tcb, or 0. */
+struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb);
 
 /*
  * os2proc.start_fail(hmod): valid only before start_done and with hmod in the

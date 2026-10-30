@@ -193,21 +193,24 @@ static void bloque_de_arranque(void)
     CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
     /*
      * (TCB index, OS/2 TID of the TIB) must be the pair of the thread registry
-     * (Spec S10, R5b): today (1, 1). A registry (1, 2) or (2, 1), or another
-     * TID in the TIB, gives INTERNAL.
+     * (Spec S10, R5b): thread 1 is (1, 1). A registry (1, 2), or another TID
+     * in the TIB, gives INTERNAL. Since R7 a registry (2, 1) has no thread
+     * with TCB index 1: INVALID_ARGUMENT, as any TCB index without a started
+     * thread.
      */
-    CHECK_EQ(p->hilo1.tcb, 1);
-    CHECK_EQ(p->hilo1.tid, 1);
-    CHECK_EQ(p->tid_tib, 1);
-    CHECK_EQ(leer32(pid, p->tib + 0x18), p->tid_tib);
-    p->hilo1.tid = 2;
+    CHECK_EQ(p->hilos[0].tcb, 1);
+    CHECK_EQ(p->hilos[0].tid, 1);
+    CHECK_EQ(p->hilos[0].tid_tib, 1);
+    CHECK_EQ(leer32(pid, p->tib + 0x18), p->hilos[0].tid_tib);
+    p->hilos[0].tid = 2;
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
-    p->hilo1 = (struct os2exec_hilo){ 2, 1 };
+    p->hilos[0].tid = 1;
+    p->hilos[0].tcb = 2;
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    p->hilos[0].tcb = 1;
+    p->hilos[0].tid_tib = 2;
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
-    p->hilo1 = (struct os2exec_hilo){ 1, 1 };
-    p->tid_tib = 2;
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
-    p->tid_tib = 1;
+    p->hilos[0].tid_tib = 1;
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
     CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, OS2EXEC_ORD_TRAMPOLINE, &en) == LX_OK);
     CHECK_EQ(eip, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);
@@ -218,6 +221,129 @@ static void bloque_de_arranque(void)
     CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(1));
     CHECK_EQ(tlm, OS2EXEC_TLM);
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);   /* only once */
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
+/* --- Spec S10, R7: DosCreateThread and DosResumeThread (D-208) ------------------------------- */
+
+/* Number of internal regions of TCB index tcb (GDT, directory and table, thread-local frame). */
+static int internas_de(uint64_t pid, uint32_t tcb)
+{
+    int i, n = 0;
+
+    for (i = 0; i < FALSO_MAX_REGIONES; i++) {
+        const struct falso_region *r = &falso_regiones[i];
+
+        if (r->usada && r->proc == pid && r->interna &&
+            (r->addr == OS2EXEC_GDT(tcb) || r->addr == OS2EXEC_BLOQUE_HILO(tcb) ||
+             r->addr == OS2EXEC_BLOQUE_HILO(tcb) + OS2EXEC_BLOQUE_TLM))
+            n++;
+    }
+    return n;
+}
+
+static void hilos(void)
+{
+    struct os2exec_proc *p = 0;
+    struct os2exec_hilo *h, antes[OS2EXEC_MAX_HILOS];
+    struct lx_entry en;
+    uint32_t tid = 0, eip, esp, tib, pgdir, tlm, t, ord1, regiones;
+    uint64_t pid;
+
+    preparar();
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    pid = os_procid_v(p->proc);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, 0xFFF3, &en) == LX_OK);
+    CHECK_EQ(p->eip_hilo, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);
+    ord1 = leer32(pid, p->tib + 0x14);
+
+    /* Thread 2: STACK_COMMITED, 0x8000 bytes; registry, TIB, stack and internal regions. */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0x12345, 0xABCD, 2, 0x8000, &tid, &err), 0);
+    CHECK_EQ(tid, 2);
+    h = os2exec_hilo_de_tcb(p, 2);
+    CHECK(h != NULL);
+    CHECK_EQ(h->tid, 2);
+    CHECK_EQ(h->estado, OS2EXEC_HILO_ARRANCADO);
+    CHECK_EQ(h->prio, 100);
+    CHECK_EQ(falso_prio[2], 100);
+    CHECK(falso_arrancados & 1u << 2);
+    CHECK_EQ(h->tib, p->tib + 0x30);
+    CHECK_EQ(h->tope - h->pila, 0x8000);
+    CHECK_EQ(leer32(pid, h->tib + 0x00), OS2EXEC_END_OF_CHAIN);
+    CHECK_EQ(leer32(pid, h->tib + 0x04), h->pila);
+    CHECK_EQ(leer32(pid, h->tib + 0x08), h->tope);
+    CHECK_EQ(leer32(pid, h->tib + 0x0C), h->tib + 0x18);
+    CHECK_EQ(leer32(pid, h->tib + 0x10), 20);
+    CHECK_EQ(leer32(pid, h->tib + 0x14), ord1 + 1);   /* a new tib_ordinal (D-41) */
+    CHECK_EQ(leer32(pid, h->tib + 0x18), 2);          /* tib2_ultid */
+    CHECK_EQ(leer32(pid, h->tib + 0x1C), 0x200);      /* tib2_ulpri of the creator */
+    CHECK_EQ(leer32(pid, h->tib + 0x20), 20);
+    CHECK_EQ(leer32(pid, h->tib + 0x24), 0);
+    CHECK_EQ(leer32(pid, h->tib + 0x28), 0);
+    CHECK_EQ(leer32(pid, h->tib + 0x2C), 0);
+    CHECK_EQ(leer32(pid, p->tib + 0x18), 1);          /* the TIB of thread 1 is untouched */
+    CHECK_EQ(leer32(pid, h->tope - 8), 0x12345);      /* pfn, for DOS_THREAD_ENTRY */
+    CHECK_EQ(leer32(pid, h->tope - 4), 0xABCD);       /* param */
+    CHECK_EQ(internas_de(pid, 2), 3);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(eip, p->eip_hilo);
+    CHECK_EQ(esp, h->tope - 8);
+    CHECK_EQ(tib, h->tib);
+    CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(2));
+    CHECK_EQ(tlm, OS2EXEC_TLM);
+    CHECK_EQ(h->estado, OS2EXEC_HILO_VIVO);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    /* A thread created by thread 2 inherits from thread 2. */
+    h->ulpri = 0x0301;
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 2, 0, 0, 0, 0, &tid, &err), 0);
+    CHECK_EQ(tid, 3);
+    CHECK_EQ(leer32(pid, p->tib + 2 * 0x30 + 0x1C), 0x0301);
+    /* cbStack: 0 is one page; the rest is rounded up to 4 KB (cp1.inf, toc:291). */
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 3)->tope - os2exec_hilo_de_tcb(p, 3)->pila, 0x1000);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1001, &tid, &err), 0);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 4)->tope - os2exec_hilo_de_tcb(p, 4)->pila, 0x2000);
+
+    /* CREATE_SUSPENDED and DosResumeThread: 0 once, then 90; 90 on thread 1; 309 without a thread. */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, OS2EXEC_CREATE_SUSPENDED, 0x4000, &tid, &err), 0);
+    CHECK_EQ(tid, 5);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 5)->estado, OS2EXEC_HILO_SUSPENDIDO);
+    CHECK((falso_arrancados & 1u << 5) == 0);
+    CHECK_EQ(os2exec_thread_start(p, 5, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 5, &err), 0);
+    CHECK(falso_arrancados & 1u << 5);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 5, &err), ERROR_NOT_FROZEN);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 1, &err), ERROR_NOT_FROZEN);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 2, &err), ERROR_NOT_FROZEN);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 999, &err), ERROR_INVALID_THREADID);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 0, &err), ERROR_INVALID_THREADID);
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 6, &err), ERROR_INVALID_THREADID);
+
+    /* Failures: nothing stays reserved and the registry does not change. */
+    memcpy(antes, p->hilos, sizeof antes);
+    regiones = (uint32_t)falso_regiones_de(pid);
+    falso_reserva_falla = OS2EXEC_BLOQUE_HILO(6) + OS2EXEC_BLOQUE_TLM;   /* the last internal region */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(tid, 0);
+    falso_reserva_falla = 0;
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, FALSO_MAX_TAM + 0x1000, &tid, &err), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0xFFFFF001u, &tid, &err), ERROR_NOT_ENOUGH_MEMORY);
+    falso_hilo_falla = 1;
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), ERROR_NOT_ENOUGH_MEMORY);
+    falso_hilo_falla = 0;
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 7, 0, 0, 0, 0x1000, &tid, &err), OS2EXEC_HILO_INTERNO);   /* unknown creator */
+    CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones);
+    CHECK_EQ(internas_de(pid, 6), 0);
+    CHECK(memcmp(antes, p->hilos, sizeof antes) == 0);
+
+    /* Up to max_threads - 1 threads: TIDs 6 to 15 in order, then 164. */
+    for (t = 6; t < GEN_MAX_THREADS; t++) {
+        CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+        CHECK_EQ(tid, t);
+        CHECK_EQ(os2exec_hilo_de_tcb(p, t)->tid, t);
+    }
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), ERROR_MAX_THRDS_REACHED);
+    CHECK_EQ(tid, 0);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
@@ -579,4 +705,5 @@ void pruebas_arranque(void)
     PRUEBA(limite_de_procesos);
     PRUEBA(doscalls_implicita);
     PRUEBA(consulta_mem);
+    PRUEBA(hilos);
 }

@@ -20,6 +20,15 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
                  TLM-LOCAL (scripts/s0-compare.py)
   3 QUERYMEM.EXE (R6b, D-237) ends with motivo=exit codigo=0; test-s10.sh
                  compares its COM1 lines with the reference QUERYMEM
+  4 HILOSB.EXE   (R7, D-208) ends with motivo=exit codigo=0 and its COM1
+                 lines are exactly HILOSB_ESPERADO (entry state of a thread,
+                 CREATE_SUSPENDED and DosResumeThread, 14 threads and the
+                 16th with 164, thread-local memory per thread), with
+                 usados.antes and usados.despues of any value
+  5 HILOSBN.EXE  (R7, D-208) DosCreateThread with ptid = NULL ends the
+                 process with an exception (motivo=excepcion tipo=1) before
+                 the thread is created: COM1 holds «nulo_ptid antes=1» and
+                 no «nulo_ptid apiret»
 """
 
 import re
@@ -69,7 +78,80 @@ def caso_querymem(fin, com1):
     return None
 
 
-CASOS = [("LIBERA.EXE", caso_libera), ("TLML.EXE", caso_tlml), ("QUERYMEM.EXE", caso_querymem)]
+def hilosb_esperado():
+    """Fields of HILOSB.EXE (test/s10/hilosb.c): {(case, field): value}; None, any value."""
+    e = {("tlm", "alloc"): "0", ("tlm", "dir"): "0x1BC00030",
+         ("entrada", "crear_e_"): "0", ("entrada", "tid_e_"): "2", ("entrada", "listo"): "1"}
+    for r in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp"):
+        e[("entrada", r)] = "0x00000000"
+    # The entry state of pfn observed in ArcaOS (HILOS, fuentes.md, 29 October 2026).
+    e.update({("entrada", "esp_tope"): "0x00000008", ("entrada", "eflags"): "0x00000202",
+              ("entrada", "cs"): "0x005B", ("entrada", "ds"): "0x0053", ("entrada", "es"): "0x0053",
+              ("entrada", "ss"): "0x0053", ("entrada", "fs"): "0x150B", ("entrada", "gs"): "0x0000",
+              ("entrada", "pila4"): "0x12345678", ("entrada", "fpu_cw"): "0x037F",
+              ("entrada", "fpu_sw"): "0x0000", ("entrada", "ultid"): "2", ("entrada", "ultid_es_tid"): "1",
+              ("entrada", "ulpri"): "0x00000200", ("entrada", "tam_pila"): "0x00008000"})
+    # CREATE_SUSPENDED and DosResumeThread (D-208): 0, then 90 on live threads, 309 without a thread.
+    e.update({("suspendido", "crear_s_"): "0", ("suspendido", "tid_s_"): "3",
+              ("suspendido", "corrio_antes"): "0", ("suspendido", "reanudar"): "0", ("suspendido", "corrio"): "1",
+              ("suspendido", "otra_vez"): "90", ("suspendido", "vivo"): "90", ("suspendido", "propio"): "90",
+              ("suspendido", "inexistente"): "309", ("suspendido", "sin_hilo"): "309"})
+    for k in range(4, 16):
+        e[("hilos", f"crear_{k:02d}")] = "0"
+        e[("hilos", f"tid_{k:02d}")] = str(k)
+    # Every thread: 3 frames of the per-thread block (term of baseline-S10-C), 2 of its GDT and 4 of its
+    # stack (cbStack = 0x4000); the TIB block shares the page of thread 1 (D-165).
+    e.update({("usados", "antes"): None, ("usados", "despues"): None, ("usados", "por_hilo"): "9",
+              ("usados", "resto"): "0", ("hilos", "tids_en_orden"): "1", ("hilos", "listos"): "1",
+              ("hilos", "crear_16"): "164", ("hilos", "tid_16"): "0x00000000",
+              ("tlm", "hechos"): "1", ("tlm", "en_cero"): "1", ("tlm", "propios"): "1",
+              ("tlm", "hilo1"): "0x11111111"})
+    return e
+
+
+LINEA_S0 = re.compile(r"^S0 (\w+)\.(\w+) (\w+)=(\S+)$")
+
+
+def campos(com1, sonda):
+    """{(case, field): value} of the COM1 lines of sonda, without the header."""
+    r = {}
+    for l in com1:
+        m = LINEA_S0.match(l)
+        if m and m.group(1) == sonda and m.group(2) != "cabecera":
+            r[(m.group(2), m.group(3))] = m.group(4)
+    return r
+
+
+def caso_hilosb(fin, com1):
+    """Case 4: HILOSB.EXE ends normally and its COM1 lines are the expected ones."""
+    motivo, resto = fin
+    if motivo != "exit" or resto.strip() != "codigo=0":
+        return f"HILOSB: se esperaba motivo=exit codigo=0 y llegó motivo={motivo}{resto}"
+    vistos, esperado = campos(com1, "HILOSB"), hilosb_esperado()
+    for clave, valor in esperado.items():
+        if clave not in vistos:
+            return f"HILOSB: falta {clave[0]}.{clave[1]}"
+        if valor is not None and vistos[clave] != valor:
+            return f"HILOSB: {clave[0]}.{clave[1]}={vistos[clave]}, se esperaba {valor}"
+    sobran = sorted(set(vistos) - set(esperado))
+    if sobran:
+        return f"HILOSB: líneas no esperadas: {sobran}"
+    return None
+
+
+def caso_hilosbn(fin, com1):
+    """Case 5: DosCreateThread with ptid = NULL raises the exception (D-208)."""
+    motivo, resto = fin
+    if motivo != "excepcion" or not resto.startswith(" tipo=1 ") or "modulo=DOSCALLS" not in resto:
+        return f"HILOSBN: se esperaba motivo=excepcion tipo=1 en DOSCALLS y llegó motivo={motivo}{resto}"
+    vistos = campos(com1, "HILOSBN")
+    if vistos != {("nulo_ptid", "antes"): "1"}:
+        return f"HILOSBN: se esperaba solo nulo_ptid.antes=1 y llegó {vistos}"
+    return None
+
+
+CASOS = [("LIBERA.EXE", caso_libera), ("TLML.EXE", caso_tlml), ("QUERYMEM.EXE", caso_querymem),
+         ("HILOSB.EXE", caso_hilosb), ("HILOSBN.EXE", caso_hilosbn)]
 
 
 def comprobar(com2, com1):

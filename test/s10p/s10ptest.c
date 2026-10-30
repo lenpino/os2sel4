@@ -272,6 +272,24 @@ uint32_t os2proc_start_done(const struct gen_caller *caller)
     falla("os2proc.start_done inesperado", caller->pid);
 }
 
+/* DosCreateThread and DosResumeThread (Spec S10, R7): the threads of s10p are created by this personality with task.create_thread. */
+uint32_t os2proc_create_thread(const struct gen_caller *caller, uint32_t pfn, uint32_t param, uint32_t flag,
+                               uint32_t stack, uint32_t *tid)
+{
+    (void)pfn;
+    (void)param;
+    (void)flag;
+    (void)stack;
+    (void)tid;
+    falla("os2proc.create_thread inesperado", caller->pid);
+}
+
+uint32_t os2proc_resume_thread(const struct gen_caller *caller, uint32_t tid)
+{
+    (void)tid;
+    falla("os2proc.resume_thread inesperado", caller->pid);
+}
+
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
 {
     uint32_t st;

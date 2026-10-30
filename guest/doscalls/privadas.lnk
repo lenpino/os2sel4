@@ -1,5 +1,7 @@
 # Hand-written exports of DOSCALLS (Spec S6b, «Enmiendas de la IDL, del mapa
 # y de stubgen»): DOS_TRAMPOLINE at the private ordinal 0xFFF2, so that the
-# OS/2 server finds its address in the entry table. The loader rejects any
-# import of 0xFF00-0xFFFF.
+# OS/2 server finds its address in the entry table, and since Spec S10 (R7)
+# DOS_THREAD_ENTRY at 0xFFF3, the entry of the threads of DosCreateThread.
+# The loader rejects any import of 0xFF00-0xFFFF.
 export DOS_TRAMPOLINE.65522
+export DOS_THREAD_ENTRY.65523

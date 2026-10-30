@@ -42,6 +42,11 @@ value = 87
 source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
 
 [[error]]
+name = "ERROR_NOT_FROZEN"
+value = 90
+source = "fuentes.md, «DosResumeThread»: cp1.inf, «DosResumeThread Return Value» (nodo toc:1497); «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
+
+[[error]]
 name = "ERROR_INTERRUPT"
 value = 95
 source = "fuentes.md, «DosAllocMem y DosFreeMem»: Control Program API, pp. 163-164 y 165-166"
@@ -62,6 +67,11 @@ value = 132
 source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 84-85 (DosSetFilePtr)"
 
 [[error]]
+name = "ERROR_MAX_THRDS_REACHED"
+value = 164
+source = "fuentes.md, «DosCreateThread»: cp1.inf, «DosCreateThread Return Value» (nodo toc:292); límite de la implementación de D-208"
+
+[[error]]
 name = "ERROR_CPLIST_TOO_SMALL"
 value = 473
 source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Program API, p. 206"
@@ -70,6 +80,11 @@ source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Progr
 name = "ERROR_CP_NOT_MOVED"
 value = 474
 source = "fuentes.md, «DosQueryCp»: Control Program API, pp. 205-206"
+
+[[error]]
+name = "ERROR_INVALID_THREADID"
+value = 309
+source = "fuentes.md, «DosResumeThread»: cp1.inf, «DosResumeThread Return Value» (nodo toc:1497); «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
 
 [[error]]
 name = "ERROR_INVALID_ADDRESS"

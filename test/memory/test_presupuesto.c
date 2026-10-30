@@ -7,7 +7,11 @@
  * - minimo: after the startup, one guest space with the internal regions of
  *   thread 1 (lib/os2exec/internas.h) and one page in the load window, the
  *   critical reserve in use is exactly pres_minimo(). If infrastructure is
- *   added without the minimum going up, this scenario fails.
+ *   added without the minimum going up, this scenario fails. Since Spec S10
+ *   (R7) it then reserves the internal regions of the other TCB indexes, as
+ *   DosCreateThread does (os2exec_crear_hilo): every thread adds exactly its
+ *   frames of internas.h (5) and no table, so the minimum, which is the
+ *   infrastructure of a process with one thread (D-211, d), does not change.
  * - cuentas: the sum of the accounts of the spaces plus the global
  *   infrastructure equals the totals of vmctl.stats.
  * - calculo: effective values, the floor of the minimum and what does not fit.
@@ -110,9 +114,14 @@ static uint32_t causa(uint32_t pid)
 
 /* --- Scenarios ---------------------------------------------------------------------------- */
 
+/* Frames of the internal regions of one thread (internas.h). */
+#define INTERNA_FRAMES(base, paso, tam, prot, nombre) +((tam) / PAGINA)
+#define FRAMES_HILO (0 OS2EXEC_INTERNAS(INTERNA_FRAMES))
+
 static void minimo(void)
 {
     os_size_t off = os_size(0);
+    uint32_t tid;
 
     arrancar(&PRODUCCION);
     exigir("space_create", crear(1), OS_OK);
@@ -124,6 +133,14 @@ static void minimo(void)
     if (pres_critica_usada() != pres_minimo())
         falla("minimo: reserva crítica en uso %llu, pres_minimo() %llu (¿infraestructura nueva sin subir el mínimo?)",
               (unsigned long long)pres_critica_usada(), (unsigned long long)pres_minimo());
+    /* The threads of DosCreateThread: TCB indexes 2 to max_threads - 1, same tables as thread 1. */
+    for (tid = 2; tid < GEN_MAX_THREADS; tid++) {
+        exigir("internas de un hilo nuevo", internas(1, tid), OS_OK);
+        if (pres_critica_usada() != pres_minimo() + (tid - 1) * FRAMES_HILO)
+            falla("minimo: el hilo %u usa %llu objetos de la reserva crítica en total, se esperaban %llu", tid,
+                  (unsigned long long)(pres_critica_usada() - pres_minimo()),
+                  (unsigned long long)((tid - 1) * FRAMES_HILO));
+    }
 }
 
 /* Sum of the accounts of the live spaces and of the global infrastructure against vmctl.stats. */

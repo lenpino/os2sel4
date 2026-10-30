@@ -32,11 +32,13 @@ class Contenido(unittest.TestCase):
         # The private ordinals (Spec S6b) are not imports: they are left out.
         # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import,
         # since Spec S10 (R6; D-193) the local thread-local memory APIs (454 and 455)
-        # and since R6b (D-237) DosQueryMem (306).
+        # since R6b (D-237) DosQueryMem (306) and since R7 (D-208) DosResumeThread (237) and
+        # DosCreateThread (311).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
-        self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.306", "DOSCALLS.454", "DOSCALLS.455"})
+        self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
+                                           "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -207,6 +209,9 @@ class Contenido(unittest.TestCase):
             "os2proc.flush_all": (4, True, []),
             "os2proc.start_fail": (5, False, []),
             "os2proc.start_done": (6, True, []),
+            # S10, R7 (D-208).
+            "os2proc.create_thread": (7, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_MAX_THRDS_REACHED"]),
+            "os2proc.resume_thread": (8, True, ["ERROR_NOT_FROZEN", "ERROR_INVALID_THREADID"]),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -221,13 +226,17 @@ class Contenido(unittest.TestCase):
         # Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen».
         self.assertEqual(forma(ops["os2proc.start_fail"]), ([("hmod", "u32"), ("eax", "u32")], []))
         self.assertEqual(forma(ops["os2proc.start_done"]), ([], []))
+        # Spec S10, R7 (D-208).
+        self.assertEqual(forma(ops["os2proc.create_thread"]),
+                         ([("pfn", "u32"), ("param", "u32"), ("flag", "u32"), ("stack", "u32")], [("tid", "u32")]))
+        self.assertEqual(forma(ops["os2proc.resume_thread"]), ([("tid", "u32")], []))
 
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
-            224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 254: "io.flush", 256: "io.seek", 257: "objects.close",
+            224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
-            306: "os2mem.query", 348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
+            306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private")})

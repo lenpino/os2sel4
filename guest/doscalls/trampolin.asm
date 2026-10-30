@@ -19,6 +19,9 @@
 ;    block is not read.
 ; 5. EAX to EDI and EBP in 0, EFLAGS = 0x202 (popfd) and jump to the entry of
 ;    the EXE.
+;
+; Since Spec S10 (R7), DOS_THREAD_ENTRY is the entry of the threads of
+; DosCreateThread; it never reads the startup block.
 
 .386p
 .model flat
@@ -137,6 +140,44 @@ DOS_EXIT_STUB proc near
 salir:
     jmp salir
 DOS_EXIT_STUB endp
+
+; Entry of every thread of DosCreateThread (Spec S10, R7; D-208), exported
+; at the private ordinal 0xFFF3. Entry state (os2proc.thread_start): ESP =
+; top of the stack - 8 with [ESP] = pfn and [ESP+4] = param, EAX to EDI and
+; EBP in 0, FS = TIB of the thread. It resets the FPU (FNINIT: control word
+; 0x037F, observed in HILOS), turns [ESP] into the return address
+; DOS_THREAD_EXIT and calls pfn near, with system linkage: at the first
+; instruction of pfn, [ESP] = DOS_THREAD_EXIT, [ESP+4] = param, ESP = top - 8,
+; EAX to EDI and EBP in 0 and EFLAGS = 0x202, as observed in HILOS. The return
+; is a ret onto pfn, so that no register holds it.
+public DOS_THREAD_ENTRY
+DOS_THREAD_ENTRY proc near
+    fninit
+    pop eax                         ; pfn; [ESP] = param
+    push offset DOS_THREAD_EXIT
+    push eax
+    xor eax, eax
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi
+    xor ebp, ebp
+    push 202h
+    popfd
+    mov dword ptr [esp - 4], 0      ; the EFLAGS word
+    ret
+DOS_THREAD_ENTRY endp
+
+; Return of pfn (D-208): DosExit(EXIT_THREAD, EAX), with the EAX of pfn
+; untouched.
+DOS_THREAD_EXIT proc near
+    push eax
+    push 0
+    call DosExit
+hilo_salir:
+    jmp hilo_salir
+DOS_THREAD_EXIT endp
 
 _TEXT ends
 end
