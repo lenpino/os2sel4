@@ -47,6 +47,9 @@ extern int falso_hilo_falla;
  * mask of the TCB indexes started by task.start_thread (TCB indexes 1 to 15). */
 extern uint32_t falso_prio[16];
 extern uint32_t falso_arrancados;
+/* Spec S10, R9: TCB indexes with a time.cancel, and the ones of proc stopped by task.stop_thread. */
+extern uint32_t falso_cancelados;
+uint32_t falso_detenidos(uint64_t proc);
 /* Spec S10, R8: the warnings of ops->aviso, one per line. */
 extern char falso_avisos[512];
 extern const struct os2exec_ops falso_ops;

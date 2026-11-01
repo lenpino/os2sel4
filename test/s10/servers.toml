@@ -89,5 +89,5 @@ personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)
 # Programs launched in series after task.ready (D-147): one per case of
 # test/s10/README.md.
-startup = ["LIBERA.EXE", "TLML.EXE", "QUERYMEM.EXE", "HILOSB.EXE", "HILOSBN.EXE"]
+startup = ["LIBERA.EXE", "TLML.EXE", "QUERYMEM.EXE", "HILOSB.EXE", "HILOSBN.EXE", "REUSO.EXE"]
 calls = ["root", "proc", "objects", "memory", "console", "time"]

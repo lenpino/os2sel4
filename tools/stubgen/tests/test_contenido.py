@@ -98,6 +98,8 @@ class Contenido(unittest.TestCase):
             "fault_info": (7, [], [("proc", "procid"), ("tid", "u32"), ("type", "u32"), ("ip", "u64"),
                                    ("addr", "vaddr")]),
             "stats": (8, [], [("free", "size"), ("tasks", "u32")]),
+            # Spec S10, R9 (D-208).
+            "stop_thread": (9, [("proc", "procid"), ("tid", "u32")], []),
         })
         for op in t.values():
             self.assertTrue(op.reply)
@@ -113,6 +115,7 @@ class Contenido(unittest.TestCase):
             "destroy": ["proc"],
             "fault_info": ["personality", "proc"],
             "stats": ["personality"],
+            "stop_thread": ["personality"],
         })
         # seL4 error other than lack of memory: INTERNAL (decision 28).
         self.assertIn("INTERNAL", t["create"].errores)

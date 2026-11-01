@@ -14,7 +14,9 @@
 
 struct hilo {
     int creado;
+    int detenido;        /* stopped by task.stop_thread: create_thread reuses it (Spec S10, R9) */
     seL4_CPtr tcb;       /* root task slot */
+    seL4_Word ipc;       /* slot of its IPC buffer frame in the scratch CNode */
 };
 
 struct tarea {
@@ -91,6 +93,13 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio);
 
 /* Resumes the TCB of thread tid. */
 enum os_status hilo_arrancar(struct tarea *t, uint32_t tid);
+
+/*
+ * Stops thread tid for good (Spec S10, R9; D-208): suspends its TCB, cancels
+ * the pending sends with its badges and empties its notification. The slot
+ * is kept stopped for hilo_crear to reuse.
+ */
+enum os_status hilo_detener(struct tarea *t, uint32_t tid);
 
 /* Suspends all the TCBs of the task. */
 void tarea_suspender(struct tarea *t);

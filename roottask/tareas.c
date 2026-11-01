@@ -620,15 +620,55 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
     return err;
 }
 
+/*
+ * Reuse of a stopped slot (Spec S10, R9; D-208, step 5): the same TCB,
+ * vCPU, caps, stacks and IPC buffer, nothing of their identity or state.
+ * The IPC buffer is zeroed through a copy of its frame cap, the registers
+ * are written again and the priority is the new one.
+ */
+static enum os_status hilo_reutilizar(struct tarea *t, uint32_t tid, uint32_t prio)
+{
+    struct sel4arch_context regs;
+    struct hilo *h = &t->hilos[tid];
+    seL4_Error err;
+    uint8_t *v;
+    unsigned i;
+
+    err = seL4_CNode_Copy(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH, t->scratch, h->ipc, SCRATCH_BITS,
+                          seL4_AllRights);
+    if (err != seL4_NoError)
+        return error_de(err);
+    if ((v = ventana_abrir(tmp)) == NULL) {
+        seL4_CNode_Delete(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH);
+        return OS_NO_MEMORY;
+    }
+    for (i = 0; i < ELF_PAGE; i++)
+        v[i] = 0;
+    ventana_cerrar(tmp);
+    seL4_CNode_Delete(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH);
+    err = sel4arch_thread_regs(&regs, t->thread_entry, KAL42_STACK_TOP(tid), tid);
+    if (err == seL4_NoError)
+        err = sel4arch_thread_write(h->tcb, &regs);
+    if (err == seL4_NoError)
+        err = seL4_TCB_SetPriority(h->tcb, seL4_CapInitThreadTCB, prio);
+    if (err != seL4_NoError)
+        return error_de(err);
+    h->detenido = 0;
+    return OS_OK;
+}
+
 enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
 {
     struct sel4arch_context regs;
     seL4_CPtr tcb, ipc;
+    seL4_Word ipc_idx;
     uint64_t rsp;
     seL4_Error err;
 
     if (tid >= GEN_MAX_THREADS || (tid > 1 && t->thread_entry == 0))
         return OS_INVALID_ARGUMENT;
+    if (t->hilos[tid].creado && t->hilos[tid].detenido && tid > 1)
+        return hilo_reutilizar(t, tid, prio);
     if (t->hilos[tid].creado)
         return OS_ALREADY_EXISTS;
     if ((err = tarea_obj(t, seL4_TCBObject, 0, &tcb)) != seL4_NoError)
@@ -656,6 +696,7 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
         err = sel4arch_thread_regs(&regs, tid <= 1 ? t->entry : t->thread_entry, rsp, tid);
     if (err == seL4_NoError)
         err = sel4arch_thread_write(tcb, &regs);
+    ipc_idx = t->scratch_next;
     if (err == seL4_NoError)
         err = tarea_guardar(t, ipc);
     else
@@ -668,7 +709,9 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
         return error_de(err);
     }
     t->hilos[tid].creado = 1;
+    t->hilos[tid].detenido = 0;
     t->hilos[tid].tcb = tcb;
+    t->hilos[tid].ipc = ipc_idx;
     return OS_OK;
 }
 
@@ -701,22 +744,56 @@ static void cancelar(seL4_CPtr ep, seL4_Word badge)
     seL4_CNode_Delete(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH);
 }
 
+/* Cancels the pending sends of thread tid of t with each of its badges (D-58, D-123). */
+static void cancelar_hilo(struct tarea *t, uint32_t tid)
+{
+    uint32_t id = id_badge(t);
+    unsigned i;
+
+    cancelar(root_ep, KAL42_BADGE(GEN_KIND_FAULT, id, tid));
+    if (GEN_ROOT_CLIENTS & GEN_CLIENT(t->kind))
+        cancelar(root_ep, KAL42_BADGE(t->kind, id, tid));
+    for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
+        if (gen_boot_servers[i].clients & GEN_CLIENT(t->kind))
+            cancelar(servidores[i].ep, KAL42_BADGE(t->kind, id, tid));
+    }
+}
+
+enum os_status hilo_detener(struct tarea *t, uint32_t tid)
+{
+    struct hilo *h;
+
+    if (tid <= 1 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->hilos[tid].detenido || t->quieta)
+        return OS_INVALID_ARGUMENT;
+    h = &t->hilos[tid];
+    seL4_TCB_Suspend(h->tcb);
+    cancelar_hilo(t, tid);
+    /*
+     * Its notification is emptied through a copy of its cap (D-25): nothing
+     * reaches the next thread. A receive on a notification bound to another
+     * TCB is a cap fault in seL4 16.0.0 (src/api/syscall.c, handleRecv), so it
+     * is unbound for the poll and bound again.
+     */
+    if (seL4_CNode_Copy(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH, t->cnode, GEN_SLOT_NOTIFY(tid), t->cnode_bits,
+                        seL4_AllRights) == seL4_NoError) {
+        if (seL4_TCB_UnbindNotification(h->tcb) == seL4_NoError) {
+            seL4_Poll(tmp, NULL);
+            seL4_TCB_BindNotification(h->tcb, tmp);
+        }
+        seL4_CNode_Delete(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH);
+    }
+    h->detenido = 1;
+    return OS_OK;
+}
+
 void tarea_quiesce(struct tarea *t)
 {
-    uint32_t id = id_badge(t), tid;
-    unsigned i;
+    uint32_t tid;
 
     tarea_suspender(t);
     for (tid = 0; tid < GEN_MAX_THREADS; tid++) {
-        if (!t->hilos[tid].creado)
-            continue;
-        cancelar(root_ep, KAL42_BADGE(GEN_KIND_FAULT, id, tid));
-        if (GEN_ROOT_CLIENTS & GEN_CLIENT(t->kind))
-            cancelar(root_ep, KAL42_BADGE(t->kind, id, tid));
-        for (i = 0; i < GEN_BOOT_NSERVERS; i++) {
-            if (gen_boot_servers[i].clients & GEN_CLIENT(t->kind))
-                cancelar(servidores[i].ep, KAL42_BADGE(t->kind, id, tid));
-        }
+        if (t->hilos[tid].creado)
+            cancelar_hilo(t, tid);
     }
     t->quieta = 1;
 }

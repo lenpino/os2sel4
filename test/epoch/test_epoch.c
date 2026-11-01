@@ -115,6 +115,19 @@ static void dueno(void)
     CHECK_EQ(epoch_enter(&global, &ranuras, 9), t);
 }
 
+/* Spec S10, R9: kal42_epoch_slot reads S[k]; UINT64_MAX outside the page. */
+static void valor_de_ranura(void)
+{
+    reiniciar();
+    CHECK_EQ(kal42_epoch_slot(&ranuras, 7), 0);
+    CHECK_EQ(epoch_enter(&global, &ranuras, 7), 1);
+    CHECK_EQ(kal42_epoch_slot(&ranuras, 7), 1);
+    epoch_exit(&ranuras, 7);
+    CHECK_EQ(kal42_epoch_slot(&ranuras, 7), 0);
+    CHECK_EQ(kal42_epoch_slot(&ranuras, EPOCH_SLOTS - 1), 0);
+    CHECK_EQ(kal42_epoch_slot(&ranuras, EPOCH_SLOTS), UINT64_MAX);
+}
+
 int main(void)
 {
     PRUEBA(inicial);
@@ -123,5 +136,6 @@ int main(void)
     PRUEBA(retiro);
     PRUEBA(condicion);
     PRUEBA(dueno);
+    PRUEBA(valor_de_ranura);
     return PRUEBA_FIN();
 }

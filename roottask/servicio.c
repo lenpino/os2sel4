@@ -133,9 +133,20 @@ enum os_status kal42_ipc_task_start_thread(const struct gen_caller *caller, os_p
 
     if (st != OS_OK)
         return st;
-    if (tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->quieta)
+    if (tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->hilos[tid].detenido || t->quieta)
         return OS_INVALID_ARGUMENT;
     return hilo_arrancar(t, tid);
+}
+
+/* Spec S10, R9 (D-208): the personality stops a thread of one of its processes for good. */
+enum os_status kal42_ipc_task_stop_thread(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    struct tarea *t;
+    enum os_status st = proceso(caller, proc, &t);
+
+    if (st != OS_OK)
+        return st;
+    return hilo_detener(t, tid);
 }
 
 enum os_status kal42_ipc_task_quiesce(const struct gen_caller *caller, os_procid_t proc)

@@ -44,6 +44,11 @@ int guestmem_ranura(uint32_t k)
     return 0;
 }
 
+uint64_t guestmem_epoca_propia(void)
+{
+    return ranura == 0 ? UINT64_MAX : kal42_epoch_slot(epoca_s, ranura - 1);
+}
+
 /*
  * Opens the span of the calling thread: 0 if it has no slot. In the monitor a
  * thread without slot never gets here: paginar() reports it as an internal

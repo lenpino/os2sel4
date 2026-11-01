@@ -50,6 +50,12 @@ void guestmem_epocas(const struct epoch_global *g, struct epoch_slots *s);
 int guestmem_ranura(uint32_t k);
 
 /*
+ * Value of the slot of the calling thread (Spec S10, R9): 0 if it is not
+ * inside a span. UINT64_MAX if the thread has no slot.
+ */
+uint64_t guestmem_epoca_propia(void);
+
+/*
  * Thread-local page tlm of the calling thread and the guest address of its
  * frame (pgdir + 0x2000), per thread (D-205). Before the call, no page is
  * translated.

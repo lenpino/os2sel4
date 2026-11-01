@@ -259,6 +259,11 @@ static void tramos(void)
     CHECK_EQ(gen_guest_write(0x12000, buf, 8), 1);   /* invalid: the span is closed too */
     CHECK_EQ(atomic_load(&epoca_s.s[0]), 0);
     CHECK_EQ(atomic_load(&epoca_g.g), EPOCH_INITIAL);
+    /* Spec S10, R9: outside a span the own slot reads 0; set from outside, it reads that value. */
+    CHECK_EQ(guestmem_epoca_propia(), 0);
+    atomic_store(&epoca_s.s[0], 5);
+    CHECK_EQ(guestmem_epoca_propia(), 5);
+    atomic_store(&epoca_s.s[0], 0);
     CHECK_EQ(guestmem_ranura(EPOCH_SLOTS - 1), 0);
     CHECK_EQ(guestmem_ranura(EPOCH_SLOTS), 1);
     CHECK_EQ(gen_guest_read(0x10000, buf, 8), 0);   /* still slot 511 */

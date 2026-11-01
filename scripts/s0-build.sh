@@ -261,6 +261,11 @@ as "$ROOT/test/s10/hilosbe.asm"
 exe_c HILOSB.EXE hilosb.o hilosbe.o
 $WCC -dHILOSB_NPTID -fo="$OBJ/hilosbn.o" "$ROOT/test/s10/hilosb.c"
 exe_c HILOSBN.EXE hilosbn.o
+# REUSO (Spec S10, R9; test/s10/README.md, case 6): the end of a thread and
+# the reuse of its slot.
+cc "$ROOT/test/s10/reuso.c"
+as "$ROOT/test/s10/reusoe.asm"
+exe_c REUSO.EXE reuso.o reusoe.o
 # ESPERAS (Spec S10, R8; test/s10w/README.md): 14 threads blocked in
 # DosWaitThread, 16 times in the parallel image s10w.
 cc "$ROOT/test/s10w/esperas.c"

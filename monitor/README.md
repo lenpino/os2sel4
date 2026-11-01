@@ -41,7 +41,12 @@ B).
    al invitado. Después fija la traducción de `lib/guestmem` del hilo
    (`guestmem_hilo(tlm, pgdir + 0x2000)`) y, desde S10 (R5b), su ranura de
    épocas con su tid (`guestmem_ranura`). Un tid ≥ 512 no tiene ranura: el
-   monitor informa un error interno (`kind` 5). Con `OS2_PRUEBA_EPOCA`
+   monitor informa un error interno (`kind` 5). Desde S10 (R9), la ranura
+   de un TCB que se reutiliza debe estar en 0 al arrancar; si no, también
+   es un error interno. Después de enviar `DosExit` (`os2proc.exit`, sin
+   respuesta), el hilo no vuelve al invitado: comprueba que su ranura esté
+   en 0 (si no, error interno) y espera en su notificación hasta que la
+   personalidad lo detiene o termina el proceso (D-90, D-208 y D-210). Con `OS2_PRUEBA_EPOCA`
    (imagen `s10p`), un hilo cuyo EIP es un valor de sonda intenta escribir
    `G` o su dirección en la ventana host, y registra antes la dirección y la
    `ip` de la instrucción de almacenamiento («monitor: prueba de épocas …»).

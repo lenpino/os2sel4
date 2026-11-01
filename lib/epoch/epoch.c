@@ -42,6 +42,13 @@ bool epoch_clear(struct epoch_slots *s, uint32_t k)
     return true;
 }
 
+uint64_t kal42_epoch_slot(const struct epoch_slots *s, uint32_t k)
+{
+    if (k >= EPOCH_SLOTS)
+        return UINT64_MAX;
+    return atomic_load(&s->s[k]);
+}
+
 uint64_t epoch_retire(struct epoch_global *g)
 {
     return atomic_fetch_add(&g->g, 1) + 1;

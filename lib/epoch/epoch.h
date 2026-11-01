@@ -84,6 +84,13 @@ bool epoch_exit(struct epoch_slots *s, uint32_t k);
 /* Owner of the space (D-213, B2): S[k] = 0 for a TCB stopped for good. false if k >= EPOCH_SLOTS. */
 bool epoch_clear(struct epoch_slots *s, uint32_t k);
 
+/*
+ * Value of S[k] (Spec S10, R9): 0 outside a span. The monitor reads its own
+ * slot to check that it is not inside a span when the thread starts and when
+ * it stops after DosExit (D-208, step 4). UINT64_MAX if k >= EPOCH_SLOTS.
+ */
+uint64_t kal42_epoch_slot(const struct epoch_slots *s, uint32_t k);
+
 /* Collector: fetch_add(G, 1) after invalidating the map and the EPT; returns t, the value after the increment. */
 uint64_t epoch_retire(struct epoch_global *g);
 

@@ -35,9 +35,9 @@ autonomia:
 	@if readelf -rW $(OUT)/guestmem-autonomo.o | grep -q '_GLOBAL_OFFSET_TABLE_'; then \
 		echo "autonomía (guestmem.c): una reubicación usa _GLOBAL_OFFSET_TABLE_"; exit 1; fi
 	@u=$$(nm -u $(OUT)/guestmem-autonomo.o | grep -v ' _GLOBAL_OFFSET_TABLE_$$' | \
-		grep -vE ' epoch_(enter|exit)$$'); \
+		grep -vE ' (epoch_(enter|exit)|kal42_epoch_slot)$$'); \
 	if [ -n "$$u" ]; then echo "autonomía (guestmem.c): símbolos externos: $$u"; exit 1; fi; \
-	echo "autonomía (guestmem.c): nm -u solo epoch_enter y epoch_exit (lib/epoch)"
+	echo "autonomía (guestmem.c): nm -u solo epoch_enter, epoch_exit y, desde S10 (R9), kal42_epoch_slot (lib/epoch)"
 
 run: all autonomia
 	$(OUT)/test_guestmem

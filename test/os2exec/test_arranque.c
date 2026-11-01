@@ -510,6 +510,80 @@ static void banco_de_esperas(void)
     }
 }
 
+/* --- Spec S10, R9: DosExit(EXIT_THREAD), task.stop_thread and the reuse of slots (D-208, D-210) --- */
+
+static void salida_y_reutilizacion(void)
+{
+    struct os2exec_respuesta r[OS2EXEC_MAX_HILOS];
+    struct os2exec_proc *p;
+    struct os2exec_hilo *h;
+    uint32_t tid = 0, regiones, n, i, tib;
+    uint64_t pid, drop = 1;
+
+    preparar();
+    banco_capacidad = GEN_DEFERRED_SLOTS_OS2;
+    banco_ocupadas = 0;
+    p = proceso_con_hilos(2, 0);   /* T = TID 2 (TCB 2), W = TID 3 (TCB 3) */
+    pid = os_procid_v(p->proc);
+    tib = os2exec_hilo_de_tcb(p, 2)->tib;
+    /* W waits for T (token 1) and thread 1 for any thread (token 2). */
+    CHECK_EQ(esperar(p, 3, 2, 0), OS2EXEC_ESPERA_DIFERIDA);
+    CHECK_EQ(esperar(p, 1, 0, 0), OS2EXEC_ESPERA_DIFERIDA);
+    regiones = (uint32_t)falso_regiones_de(pid);
+    CHECK_EQ(os2exec_hilo_salir(&x, p, 1, r, &drop, &err), OS2EXEC_HILO_INTERNO);   /* thread 1: the process path */
+    CHECK_EQ(os2exec_hilo_salir(&x, p, 9, r, &drop, &err), OS2EXEC_HILO_INTERNO);   /* not in the registry */
+    falso_log[0] = 0;
+    n = os2exec_hilo_salir(&x, p, 2, r, &drop, &err);
+    /* (2) stopped; (3) both waits answered once with TID 2, time.cancel, generation 1. */
+    CHECK_EQ(n, 2);
+    CHECK(r[0].ficha == 2 && r[0].tid == 2 && r[1].ficha == 1 && r[1].tid == 2);   /* in registry order */
+    CHECK_EQ(drop, 0);
+    CHECK(strncmp(falso_log, "stop_thread ", 12) == 0);
+    CHECK(falso_detenidos(pid) & 1u << 2);
+    CHECK(falso_cancelados & 1u << 2);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 3)->esperando, 0);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 1)->esperando, 0);
+    /* (4) the stack and the three internal regions released, the TIB block in zero; (5) the slot free. */
+    CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones - 4);
+    CHECK_EQ(internas_de(pid, 2), 0);
+    for (i = 0; i < 0x30; i += 4)
+        CHECK_EQ(leer32(pid, tib + i), 0);
+    CHECK(os2exec_hilo_de_tcb(p, 2) == NULL);
+    CHECK_EQ(os2exec_esperar_hilo(&x, p, 3, 2, OS2EXEC_DCWW_NOWAIT, &diferir, &err), ERROR_INVALID_THREADID);
+    /* No later end answers those waits again. */
+    CHECK_EQ(os2exec_hilo_termino(p, 2, r), 0);
+
+    /*
+     * The slot reused: TID 2 and TCB 2 again, the stopped TCB reused by
+     * task.create_thread, a new TIB and the generation kept. DosWaitThread on
+     * the new TID sees the new thread, not the old one.
+     */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+    CHECK_EQ(tid, 2);
+    h = os2exec_hilo_de_tcb(p, 2);
+    CHECK(h != NULL);
+    CHECK_EQ(h->generacion, 1);
+    CHECK_EQ((falso_detenidos(pid) & 1u << 2), 0);
+    CHECK_EQ(leer32(pid, tib + 0x18), 2);
+    CHECK_EQ(os2exec_esperar_hilo(&x, p, 3, 2, OS2EXEC_DCWW_NOWAIT, &diferir, &err), ERROR_THREAD_NOT_TERMINATED);
+    CHECK_EQ(esperar(p, 3, 2, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 3, for the new thread */
+    CHECK_EQ(os2exec_hilo_salir(&x, p, 2, r, &drop, &err), 1);
+    CHECK(r[0].ficha == 3 && r[0].tid == 2);
+
+    /* The reuse of the slot 100 times: the same TCB and TID, the same regions, generation 102 at the end. */
+    regiones = (uint32_t)falso_regiones_de(pid);
+    for (i = 0; i < 100; i++) {
+        CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+        CHECK_EQ(tid, 2);
+        CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones + 4);
+        CHECK_EQ(os2exec_hilo_salir(&x, p, 2, r, &drop, &err), 0);
+        CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones);
+    }
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 2)->generacion, 102);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
 /* --- Test 6: TIB and environment block byte by byte -------------------------------------- */
 
 static void tib_y_entorno(void)
@@ -871,4 +945,5 @@ void pruebas_arranque(void)
     PRUEBA(hilos);
     PRUEBA(esperas);
     PRUEBA(banco_de_esperas);
+    PRUEBA(salida_y_reutilizacion);
 }

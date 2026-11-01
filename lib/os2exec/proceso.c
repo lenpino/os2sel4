@@ -583,6 +583,7 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
         return fallo_hilo(e, s, p->tib == 0 ? "bloque TIB" : "task.create_thread", n.tcb);
     }
     n.estado = OS2EXEC_HILO_SUSPENDIDO;
+    n.generacion = h->generacion;   /* the slot keeps its generation (D-208, step 3) */
     *h = n;
     *tid = n.tid;
     if ((flag & OS2EXEC_CREATE_SUSPENDED) == 0)
@@ -656,6 +657,52 @@ uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2ex
         n++;
         h->esperando = 0;
     }
+    return n;
+}
+
+uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, struct os2exec_respuesta *r,
+                            uint64_t *drop, struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, tcb);
+    uint8_t ceros[OS2EXEC_TIB_BLOQUE] = { 0 };
+    enum os_status st;
+    uint32_t n;
+
+    limpiar_error(e);
+    *drop = 0;
+    if (h == 0 || h == &p->hilos[0]) {
+        fallar(e, OS_INTERNAL, "hilo que sale", tcb);
+        return OS2EXEC_HILO_INTERNO;
+    }
+    /* (2) The TCB stopped for good; stop_thread answers after that. */
+    if ((st = o->task_stop_thread(o->ctx, p->proc, tcb)) != OS_OK) {
+        fallar(e, st, "task.stop_thread", tcb);
+        return OS2EXEC_HILO_INTERNO;
+    }
+    /* (3) Deferred replies, pending operations and identity. */
+    n = os2exec_hilo_termino(p, h->tid, r);
+    if (h->esperando)
+        *drop = h->ficha;
+    h->esperando = 0;
+    st = o->time_cancel(o->ctx, p->proc, tcb);
+    if (st != OS_OK && st != OS_NOT_FOUND) {
+        fallar(e, st, "time.cancel", tcb);
+        return OS2EXEC_HILO_INTERNO;
+    }
+    h->generacion++;
+    /* (4) Stack, internal regions and TIB block, only now. */
+    if (os2mem_objeto_liberar(&p->arena, &p->vm, h->pila) != 0) {
+        fallar(e, OS_INTERNAL, "pila", h->pila);
+        return OS2EXEC_HILO_INTERNO;
+    }
+    liberar_internas(x, p, tcb, NINTERNAS);
+    if ((st = escribir(x, p, h->tib, ceros, sizeof ceros)) != OS_OK) {
+        fallar(e, st, "bloque TIB", h->tib);
+        return OS2EXEC_HILO_INTERNO;
+    }
+    /* (5) The slot is free. */
+    h->estado = OS2EXEC_HILO_LIBRE;
     return n;
 }
 

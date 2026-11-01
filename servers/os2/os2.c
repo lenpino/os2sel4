@@ -313,17 +313,43 @@ static struct os2exec_proc *proceso(const struct gen_caller *c)
     return c->kind == GEN_KIND_OS2 ? os2exec_proc_de(&x, c->pid) : 0;
 }
 
+#define EXIT_THREAD 0u   /* fuentes.md, «DosExit»: action = 0 ends the thread */
+
+static void fallo_hilo(struct os2exec_proc *p, const struct os2exec_error *e);
+
+/*
+ * DosExit (D-210, modified on 29 October 2026). EXIT_THREAD of a thread that
+ * is not thread 1 ends only that thread (Spec S10, R9): the sequence of
+ * os2exec_hilo_salir, then the replies to the waits for it and the drop of
+ * its own pending token. EXIT_PROCESS, and EXIT_THREAD of thread 1, end the
+ * process with result. The monitor of the thread does not return to the
+ * guest after sending it.
+ */
 void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t result)
 {
     struct os2exec_proc *p = proceso(caller);
+    struct os2exec_respuesta r[OS2EXEC_MAX_HILOS];
+    struct os2exec_hilo *h;
+    struct os2exec_error e;
+    uint64_t drop = 0;
+    uint32_t n, i;
 
-    /*
-     * EXIT_PROCESS, or EXIT_THREAD of any thread: both end the process until
-     * R9 of Spec S10 (D-210). The tests of R7 never end a secondary thread.
-     */
-    (void)action;
-    if (p != 0)
+    if (p == 0)
+        return;
+    h = os2exec_hilo_de_tcb(p, caller->tid);
+    if (action != EXIT_THREAD || h == 0 || h == &p->hilos[0]) {
         fin_exit(p, result);
+        return;
+    }
+    n = os2exec_hilo_salir(&x, p, caller->tid, r, &drop, &e);
+    if (n == OS2EXEC_HILO_INTERNO) {
+        fallo_hilo(p, &e);
+        return;
+    }
+    for (i = 0; i < n; i++)
+        gen_os2proc_wait_thread_reply(r[i].ficha, 0, r[i].tid);
+    if (drop != 0)
+        gen_defer_drop(drop);
 }
 
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,

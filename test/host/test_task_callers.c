@@ -3,7 +3,8 @@
  * from idl/: create, quiesce and destroy only for proc (the personality gets
  * ACCESS_DENIED without reaching the operation, now that the transition of
  * R4b is over); create_thread, start_thread and fault_info for the
- * personality and proc; stats for the personality.
+ * personality and proc; stats and, since Spec S10 (R9), stop_thread for the
+ * personality.
  */
 
 #include <string.h>
@@ -46,6 +47,13 @@ enum os_status kal42_ipc_task_create_thread(const struct gen_caller *c, os_proci
 }
 
 enum os_status kal42_ipc_task_start_thread(const struct gen_caller *c, os_procid_t proc, uint32_t tid)
+{
+    (void)c, (void)proc, (void)tid;
+    llamadas++;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_task_stop_thread(const struct gen_caller *c, os_procid_t proc, uint32_t tid)
 {
     (void)c, (void)proc, (void)tid;
     llamadas++;
@@ -134,6 +142,11 @@ static void personalidad_y_proc(void)
     /* stats: the personality only. */
     CHECK_EQ(pedir(&pers, 0x0508, 0, &llego), OS_OK);
     CHECK_EQ(pedir(&proc, 0x0508, 0, &llego), OS_ACCESS_DENIED);
+    CHECK(!llego);
+    /* stop_thread (Spec S10, R9): the personality only. */
+    CHECK_EQ(pedir(&pers, 0x0509, 2, &llego), OS_OK);
+    CHECK(llego);
+    CHECK_EQ(pedir(&proc, 0x0509, 2, &llego), OS_ACCESS_DENIED);
     CHECK(!llego);
 }
 

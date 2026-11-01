@@ -94,6 +94,9 @@ struct os2exec_ops {
     /* task (Spec S8, «Root task»): threads of the OS/2 processes. */
     enum os_status (*task_create_thread)(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio);
     enum os_status (*task_start_thread)(void *ctx, os_procid_t proc, uint32_t tid);
+    /* Spec S10, R9 (D-208): task.stop_thread, and time.cancel of the wait of thread tid (NOT_FOUND if none). */
+    enum os_status (*task_stop_thread)(void *ctx, os_procid_t proc, uint32_t tid);
+    enum os_status (*time_cancel)(void *ctx, os_procid_t proc, uint32_t tid);
     /* vmctl.space_create (kind 1, guest with EPT). */
     enum os_status (*space_create)(void *ctx, os_procid_t proc, uint32_t kind);
     /* vmctl (Spec S8, «Memoria»): addr and size in bytes of the guest. */
@@ -203,6 +206,8 @@ struct os2exec_hilo {
     uint32_t esperando;                 /* 1 while ficha holds its deferred reply */
     uint32_t objetivo;                  /* TID it waits for, or 0 for any thread */
     uint64_t ficha;                     /* token of the deferred reply (D-200) */
+    /* Generation of the slot (Spec S10, R9; D-208, step 3): grows at every end; kept when reused. */
+    uint32_t generacion;
 };
 
 struct os2exec_proc {
@@ -402,6 +407,20 @@ struct os2exec_respuesta {
  * Called from the end of a thread since R9.
  */
 uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2exec_respuesta *r);
+
+/*
+ * DosExit(EXIT_THREAD) of the thread whose TCB index is tcb, not thread 1
+ * (Spec S10, R9; D-210 and the steps of D-208): (2) task.stop_thread; (3)
+ * every wait for its TID or for any thread gets a reply in r (room for
+ * OS2EXEC_MAX_HILOS), its own pending wait, if any, goes to *drop to be
+ * dropped, time.cancel of its wait and the generation of its slot grows; (4)
+ * its stack and its internal regions are released (their frames are
+ * reclaimed by epochs, D-213) and its TIB block is zeroed; (5) the slot is
+ * free. Returns how many replies, or OS2EXEC_HILO_INTERNO with the detail in
+ * *e (then the process ends).
+ */
+uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, struct os2exec_respuesta *r,
+                            uint64_t *drop, struct os2exec_error *e);
 
 /*
  * The tokens of every pending wait of p, in f (room for OS2EXEC_MAX_HILOS),

@@ -7,6 +7,7 @@
 #include "gen_objects_client.h"
 #include "gen_proc_client.h"
 #include "gen_task_client.h"
+#include "gen_time_client.h"
 #include "gen_vmctl_client.h"
 #include "kal42_boot.h"
 #include "servicios.h"
@@ -38,6 +39,19 @@ static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t ti
 {
     (void)ctx;
     return gen_task_start_thread(proc, tid);
+}
+
+/* Spec S10, R9 (D-208). */
+static enum os_status task_stop_thread(void *ctx, os_procid_t proc, uint32_t tid)
+{
+    (void)ctx;
+    return gen_task_stop_thread(proc, tid);
+}
+
+static enum os_status time_cancel(void *ctx, os_procid_t proc, uint32_t tid)
+{
+    (void)ctx;
+    return gen_time_cancel(proc, tid);
 }
 
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
@@ -129,6 +143,8 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .proc_terminate = proc_terminate,
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
+    .task_stop_thread = task_stop_thread,
+    .time_cancel = time_cancel,
     .space_create = space_create,
     .reserve = reserve,
     .commit = commit,

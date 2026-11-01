@@ -35,6 +35,9 @@ out = [
 ]
 
 # INTERNAL: seL4 error other than lack of memory (S8 decision 28).
+# Spec S10, R9 (D-208): on a slot stopped with stop_thread, it reuses its
+# TCB, vCPU, caps, stacks and IPC buffer, rewrites its registers and zeroes
+# the IPC buffer; on a live slot it still gives ALREADY_EXISTS.
 [[op]]
 name = "create_thread"
 id = 3
@@ -52,6 +55,21 @@ name = "start_thread"
 id = 4
 reply = true
 callers = ["personality", "proc"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
+
+# Spec S10, R9 (D-208): stops thread tid of proc for good. Suspends its
+# TCB, cancels the pending sends with its badges, empties its notification
+# and marks the slot as stopped; replies after that. Only the personality.
+# INVALID_ARGUMENT: tid 0, tid out of range or a slot without a live thread.
+[[op]]
+name = "stop_thread"
+id = 9
+reply = true
+callers = ["personality"]
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
 in = [
   { name = "proc", type = "procid" },

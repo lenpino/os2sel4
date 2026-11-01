@@ -21,6 +21,9 @@ uint32_t falso_reserva_falla;
 int falso_hilo_falla;
 uint32_t falso_prio[16];
 uint32_t falso_arrancados;
+uint32_t falso_cancelados;
+/* Per process (pid & 0xFF): TCB indexes created and stopped (Spec S10, R9). */
+static uint32_t creados[256], detenidos[256];
 
 static struct {
     char nombre[64];
@@ -50,6 +53,9 @@ void falso_init(void)
     falso_hilo_falla = 0;
     memset(falso_prio, 0, sizeof falso_prio);
     falso_arrancados = 0;
+    falso_cancelados = 0;
+    memset(creados, 0, sizeof creados);
+    memset(detenidos, 0, sizeof detenidos);
     falso_avisos[0] = 0;
 }
 
@@ -260,6 +266,7 @@ static enum os_status proc_terminate(void *ctx, os_procid_t proc, uint32_t reaso
     snprintf(t, sizeof falso_log - (size_t)(t - falso_log), "terminate %llu %u,%u ",
              (unsigned long long)os_procid_v(proc), reason, code);
     falso_destruir(os_procid_v(proc));
+    creados[os_procid_v(proc) & 0xFF] = detenidos[os_procid_v(proc) & 0xFF] = 0;
     return OS_OK;
 }
 
@@ -271,6 +278,11 @@ static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t t
         return OS_INVALID_ARGUMENT;
     if (falso_hilo_falla)
         return OS_NO_MEMORY;
+    /* A live TCB index gives ALREADY_EXISTS; a stopped one is reused (Spec S10, R9). */
+    if ((creados[os_procid_v(proc) & 0xFF] & 1u << tid) && !(detenidos[os_procid_v(proc) & 0xFF] & 1u << tid))
+        return OS_ALREADY_EXISTS;
+    creados[os_procid_v(proc) & 0xFF] |= 1u << tid;
+    detenidos[os_procid_v(proc) & 0xFF] &= ~(1u << tid);
     falso_prio[tid] = prio;
     return OS_OK;
 }
@@ -283,6 +295,32 @@ static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t ti
         return OS_INVALID_ARGUMENT;
     falso_arrancados |= 1u << tid;
     return OS_OK;
+}
+
+/* Spec S10, R9: task.stop_thread marks the TCB index stopped; time.cancel finds no wait. */
+static enum os_status task_stop_thread(void *ctx, os_procid_t proc, uint32_t tid)
+{
+    (void)ctx;
+    anotar("stop_thread", os_procid_v(proc));
+    if (tid <= 1 || tid >= 16 || !(creados[os_procid_v(proc) & 0xFF] & 1u << tid) ||
+        (detenidos[os_procid_v(proc) & 0xFF] & 1u << tid))
+        return OS_INVALID_ARGUMENT;
+    detenidos[os_procid_v(proc) & 0xFF] |= 1u << tid;
+    falso_arrancados &= ~(1u << tid);
+    return OS_OK;
+}
+
+uint32_t falso_detenidos(uint64_t proc)
+{
+    return detenidos[proc & 0xFF];
+}
+
+static enum os_status time_cancel(void *ctx, os_procid_t proc, uint32_t tid)
+{
+    (void)ctx;
+    (void)proc;
+    falso_cancelados |= 1u << tid;
+    return OS_NOT_FOUND;
 }
 
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
@@ -316,6 +354,8 @@ const struct os2exec_ops falso_ops = {
     .proc_terminate = proc_terminate,
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
+    .task_stop_thread = task_stop_thread,
+    .time_cancel = time_cancel,
     .space_create = space_create,
     .reserve = reserve,
     .commit = commit,

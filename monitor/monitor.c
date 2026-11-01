@@ -186,6 +186,14 @@ static void paginar(struct hilo *h, uint32_t pgdir, uint32_t tlm)
         kal42_puts("monitor: hilo sin ranura de épocas\n");
         informar(h, KIND_INTERNO, 0, h->tid, 0, 0);
     }
+    /*
+     * A reused TCB starts with its slot at 0 (Spec S10, R9; D-208, step 4):
+     * the previous thread stopped outside any span.
+     */
+    if (guestmem_epoca_propia() != 0) {
+        kal42_puts("monitor: ranura de épocas activa al arrancar\n");
+        informar(h, KIND_INTERNO, 0, h->tid, 0, 0);
+    }
 }
 
 /*
@@ -294,6 +302,27 @@ static void medida_registrar(const struct hilo *h, uint64_t envio_ns)
 
 /* --- Exit loop (D-89) ------------------------------------------------------------------ */
 
+/* DOSCALLS.234, DosExit (fuentes.md, «Nombres de las 11 importaciones»). */
+#define EAX_DOS_EXIT ((1u << 16) | 234u)
+
+/*
+ * After DosExit (Spec S10, R9; D-208 and D-210): os2proc.exit has no reply,
+ * and the thread never returns to the guest; it waits on its notification
+ * until the personality stops it (EXIT_THREAD) or ends the process, as after
+ * an exception (D-90). D-207 closed the span before the IPC and no other one
+ * opens, so its slot is 0 when task.stop_thread suspends it (D-213, B2): a
+ * slot still active is an internal error.
+ */
+static void tras_exit(struct hilo *h) __attribute__((noreturn));
+static void tras_exit(struct hilo *h)
+{
+    if (guestmem_epoca_propia() != 0) {
+        kal42_puts("monitor: ranura de épocas activa tras DosExit\n");
+        informar(h, KIND_INTERNO, 0, h->tid, 0, 0);
+    }
+    esperar_siempre();
+}
+
 static void vmcall(struct hilo *h)
 {
     uint32_t eax = (uint32_t)h->regs.eax;
@@ -313,6 +342,8 @@ static void vmcall(struct hilo *h)
 #ifdef OS2_MEDIDAS
     medida_registrar(h, envio);
 #endif
+    if (eax == EAX_DOS_EXIT && h->regs.eax == 0)   /* sent: unreadable arguments return an error instead */
+        tras_exit(h);
     escribir_registros(h);
     h->eip += LARGO_VMCALL;
 }

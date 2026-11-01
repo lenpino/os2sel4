@@ -30,6 +30,11 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
                  process with an exception (motivo=excepcion tipo=1) before
                  the thread is created: COM1 holds «nulo_ptid antes=1» and
                  no «nulo_ptid apiret»
+  6 REUSO.EXE    (R9, D-208, D-210) ends with motivo=exit codigo=0 and its
+                 COM1 lines are exactly REUSO_ESPERADO: the code after
+                 DosExit(EXIT_THREAD) never runs, 100 threads reuse the same
+                 slot with their initial state, and a pending wait gets its
+                 reply once when the slot is reused afterwards
 """
 
 import re
@@ -161,8 +166,39 @@ def caso_hilosbn(fin, com1):
     return None
 
 
+REUSO_ESPERADO = {
+    ("tlm", "alloc"): "0",
+    # A call to the API after DosExit(EXIT_THREAD) never runs; the slot is reused (R9, D-208).
+    ("despues_exit", "crear"): "0", ("despues_exit", "espera"): "0", ("despues_exit", "espera_tid"): "1",
+    ("despues_exit", "despues"): "0", ("despues_exit", "crear_nuevo"): "0", ("despues_exit", "mismo_tid"): "1",
+    ("despues_exit", "espera_nuevo"): "0", ("despues_exit", "corrio"): "1",
+    # 100 threads on the same slot: entry state, thread-local memory and frames in use the same every cycle.
+    ("ciclos", "crear"): "100", ("ciclos", "mismo_tid"): "1", ("ciclos", "esperas"): "100",
+    ("ciclos", "entrada_ok"): "100", ("ciclos", "usados_constante"): "1",
+    # A pending wait when the thread ends and its slot is reused afterwards.
+    ("espera_reuso", "crear_t"): "0", ("espera_reuso", "crear_w"): "0", ("espera_reuso", "primera"): "1",
+    ("espera_reuso", "primera_apiret"): "0", ("espera_reuso", "primera_tid"): "1",
+    ("espera_reuso", "crear_t2"): "0", ("espera_reuso", "mismo_tid"): "1",
+    ("espera_reuso", "nuevo_nowait"): "294", ("espera_reuso", "segunda"): "1",
+    ("espera_reuso", "segunda_apiret"): "0", ("espera_reuso", "segunda_tid"): "1",
+    ("espera_reuso", "bandera_vista"): "1", ("espera_reuso", "espera_w"): "0",
+}
+
+
+def caso_reuso(fin, com1):
+    """Case 6: REUSO.EXE ends normally and its COM1 lines are exactly REUSO_ESPERADO."""
+    motivo, resto = fin
+    if motivo != "exit" or resto.strip() != "codigo=0":
+        return f"REUSO: se esperaba motivo=exit codigo=0 y llegó motivo={motivo}{resto}"
+    vistos = campos(com1, "REUSO")
+    if vistos != REUSO_ESPERADO:
+        dif = sorted(set(vistos.items()) ^ set(REUSO_ESPERADO.items()))
+        return f"REUSO: líneas distintas de las esperadas: {dif}"
+    return None
+
+
 CASOS = [("LIBERA.EXE", caso_libera), ("TLML.EXE", caso_tlml), ("QUERYMEM.EXE", caso_querymem),
-         ("HILOSB.EXE", caso_hilosb), ("HILOSBN.EXE", caso_hilosbn)]
+         ("HILOSB.EXE", caso_hilosb), ("HILOSBN.EXE", caso_hilosbn), ("REUSO.EXE", caso_reuso)]
 
 
 def comprobar(com2, com1):
