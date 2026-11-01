@@ -9,7 +9,8 @@ hilo 1 escribe; los demás guardan lo que ven y esperan con `DosSleep(1)`.
 | `secuencia` | TID de tres hilos; uno termina y se espera; TID del siguiente; todos terminan; TID de uno más |
 | `entrada` | Primera instrucción del hilo (`hilent.asm`): EAX a EDI, EBP, ESP (distancia a `tib_pstacklimit`), EFLAGS, registros de segmento, `[ESP+0]`, `[ESP+4]` (el parámetro, `0x12345678`), palabras de control y de estado de la FPU; `tib2_ultid`, `tib2_ulpri` y tamaño de la pila del hilo nuevo |
 | `pila_sparse`, `pila_commit` | `DosQueryMem` sobre la pila de 64 KB de un hilo creado con `STACK_SPARSE` o `STACK_COMMITTED`, tramo por tramo, desde el propio hilo |
-| `pmin_s0`, `pmin_s4`, `pmin_s8`, `pmin_c0`, `pmin_c4`, `pmin_c8` | Pila mínima (S10, R7): `cbStack` = 0, 4096 y 8192, con `STACK_SPARSE` (`s`) y con `STACK_COMMITTED` (`c`). `DosQueryMem` recorre el objeto de la pila desde su base (`tib_pstack`) hasta su fin, que es la primera región libre o la primera página de otro objeto. Informa el tamaño según el TIB, los tramos y, por separado, el tamaño del objeto, los bytes comprometidos (con `PAG_COMMIT` y sin `PAG_GUARD`) y los de guarda (`PAG_GUARD`). Agregados el 29 de octubre de 2026 para la próxima corrida; todavía no tienen referencia de ArcaOS |
+| `pmin_<s|c><0|1|4095|4|4097|8>` | Pila mínima (S10, R7; corregido el 1 de noviembre de 2026): `cbStack` = 0, 1, 4095, 4096, 4097 y 8192, con `STACK_SPARSE` (`s`) y con `STACK_COMMITTED` (`c`). Cada caso empieza vacío, de modo que un `DosCreateThread` fallido no hereda los valores del caso anterior (en la corrida del 1 de noviembre, `pmin_c0` heredó los de `pmin_s8`). `DosQueryMem` recorre el objeto de la pila desde su base (`tib_pstack`), sin el límite de 64 KB, hasta la primera región libre o la primera página de otro objeto. Informa el tamaño pedido, los tramos y, por separado, el tamaño según el TIB, las páginas comprometidas, las de guarda y los límites del objeto (si su primera página es la base y dónde termina) |
+| `espera_opcion` | `DosWaitThread` con `option` = 2 sobre un hilo que termina 100 ms después (S10, R8): el APIRET y si `*ptid` conserva su valor |
 | `resume` | `DosResumeThread` sobre un hilo creado con `CREATE_SUSPENDED` (si corrió antes, APIRET, si corrió después), sobre el mismo hilo ya terminado, sobre uno en ejecución, sobre el hilo 1 desde sí mismo y sobre el TID 999 |
 | `propio` | `DosWaitThread` con `DCWW_NOWAIT` sobre el hilo 1 desde el hilo 1 y desde otro hilo, y sobre sí mismo desde ese hilo |
 | `cero_uno` | `DosWaitThread` con `ptid` = 0 mientras termina un hilo |
@@ -28,6 +29,7 @@ archivo:
 | `RETORNO` | `HILOSR.EXE` | Lo mismo, pero el último hilo retorna 77 de `pfn` |
 | `NPTID` | `HILOSN.EXE` | `DosCreateThread` con `ptid` nulo, con el manejador de `lib/xcpt.c` |
 | `NPFN` | `HILOSF.EXE` | `DosCreateThread` con `pfn` nulo |
+| `WPTID` | `HILOSW.EXE` | `DosWaitThread` con `DCWW_WAIT` y un `ptid` no nulo e inválido (una página liberada con `DosFreeMem`) mientras otro hilo vive, con el manejador de `lib/xcpt.c` (S10, R8) |
 | `PADRE` | `HILOSP.EXE` | Ejecuta `HILOSU`, `HILOSR` y `HILOSF` con `EXEC_SYNC` y escribe sus `RESULTCODES` |
 
 - **Dual:** sí, salvo `HILOSP.EXE` (importa `DosExecPgm`, fuera del mapa).
@@ -35,6 +37,7 @@ archivo:
   (234), `DosSleep` (229), `DosCreateThread` (311), `DosWaitThread` (349),
   `DosResumeThread` (237) y `DosQueryMem` (306); `HILOSN.EXE`, además,
   `DosSetExceptionHandler` (354) y `DosUnsetExceptionHandler` (355);
+  `HILOSW.EXE`, esas dos y `DosAllocMem` (299) y `DosFreeMem` (304);
   `HILOSP.EXE`, `DosExecPgm` (283). Filas en `docs/fuentes.md`.
 - **Riesgo:** si en ArcaOS una espera con `ptid` = 0 sin otros hilos no
   vuelve, `cero_solo` queda bloqueado al final (la salida anterior ya está

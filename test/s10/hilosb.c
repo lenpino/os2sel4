@@ -15,7 +15,7 @@
  *               «entrada», on thread 1 (90 each), on TID 999 and on a TID
  *               without a thread (309 each)
  *   hilos       twelve more threads: 14 secondary threads alive, TIDs 2 to
- *               15 in order; the 16th thread gives 164
+ *               15 in order; cbStack = 0 gives 87; the 16th thread gives 164
  *   tlm         the thread-local DWORD at the same address in every thread:
  *               zero when each thread starts, each one keeps its own value
  *   usados      frames in use of memory (DosQuerySysInfo 17 - 19, in pages)
@@ -244,6 +244,12 @@ static void hilos(void)
     static char x[3] = "00";
     ULONG k, t, u0, ok_tid = 1, ok_listo = 1, ok_hecho = 1, ok_inicial = 1, ok_visto = 1;
 
+    /*
+     * cbStack = 0 gives 87 (precision of D-208 of 1 November 2026, as in
+     * ArcaOS), here with free slots: with 15 threads alive the limit (164)
+     * comes first, and ArcaOS was not observed in that case.
+     */
+    s0_dec("hilos", "crear_pila_0", DosCreateThread(&t, (PFN)vivo, 0, FLAGS, 0));
     u0 = usados();
     for (k = 4; k < 4 + VIVOS; k++) {
         x[0] = (char)('0' + k / 10);

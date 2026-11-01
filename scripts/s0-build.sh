@@ -242,13 +242,14 @@ exe_c TLML.EXE tlml.o
 cc "$S0/hilos/hilos.c"
 as "$S0/hilos/hilent.asm"
 exe_c HILOS.EXE hilos.o hilent.o
-for v in U:UNO R:RETORNO N:NPTID F:NPFN P:PADRE; do
+for v in U:UNO R:RETORNO N:NPTID F:NPFN P:PADRE W:WPTID; do
     $WCC -dHILOS_${v#*:} -fo="$OBJ/hilos${v%%:*}.o" "$S0/hilos/hilos.c"
 done
 exe_c HILOSU.EXE hilosU.o
 exe_c HILOSR.EXE hilosR.o
 exe_c HILOSN.EXE hilosN.o xcpt.o
 exe_c HILOSF.EXE hilosF.o
+exe_c HILOSW.EXE hilosW.o xcpt.o
 exe_c HILOSP.EXE hilosP.o
 
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------

@@ -336,13 +336,15 @@ enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32
  * DosCreateThread(ptid, pfn, param, flag, cbStack) of the thread whose TCB
  * index is creador (Spec S10, R7; D-27, D-208): the lowest free TID >= 2 and
  * the lowest free TCB index >= 2; the internal regions of that TCB index
- * (os2exec_reservar_hilo) and then the stack (cbStack rounded up to 4 KB, 0 is
- * one page; committed whole, with STACK_SPARSE too) and the TIB block, at
+ * (os2exec_reservar_hilo) and then the stack (cbStack rounded up to 4 KB;
+ * committed whole, with STACK_SPARSE too) and the TIB block, at
  * p->tib + (TID - 1) × 0x30 (D-40, D-165; TIBHILO); the initial stack ([top -
  * 8] = pfn, [top - 4] = param, for DOS_THREAD_ENTRY); task.create_thread with
  * the seL4 priority of the creator, and task.start_thread unless flag has
  * CREATE_SUSPENDED. tib2_ulpri is the one of the creator; tib_ordinal is new
- * (D-41). pfn is not validated. Returns 0 with *tid, ERROR_MAX_THRDS_REACHED
+ * (D-41). pfn is not validated. Returns 0 with *tid, ERROR_INVALID_PARAMETER
+ * (cbStack = 0, as in ArcaOS; precision of D-208 of 1 November 2026),
+ * ERROR_MAX_THRDS_REACHED
  * (OS2EXEC_MAX_HILOS threads alive), ERROR_NOT_ENOUGH_MEMORY (the critical
  * reserve, the quota, the rest, a vmctl limit or the Untyped of the task, and
  * a TCB index >= EPOCH_SLOTS) or OS2EXEC_HILO_INTERNO. On any failure what was

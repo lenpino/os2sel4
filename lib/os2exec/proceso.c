@@ -556,9 +556,12 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     /* Without an epoch slot the monitor could not run the thread (Spec S10, R5a). */
     if (n.tcb >= EPOCH_SLOTS)
         return fallo_hilo(e, OS_NO_MEMORY, "ranura de épocas", n.tcb);
+    /* cbStack = 0 gives 87, as in ArcaOS (precision of D-208 of 1 November 2026). */
+    if (cb == 0)
+        return ERROR_INVALID_PARAMETER;
     if (cb > 0xFFFFFFFFu - (PAGINA - 1))
         return fallo_hilo(e, OS_NO_MEMORY, "pila", cb);
-    cb = cb == 0 ? PAGINA : (cb + PAGINA - 1) & ~(PAGINA - 1);
+    cb = (cb + PAGINA - 1) & ~(PAGINA - 1);
     /* Internal regions first (critical reserve), then the stack (quota and rest). */
     if ((s = os2exec_reservar_hilo(x, p, n.tcb, e)) != OS_OK)
         return fallo_hilo(e, s, e->detalle, e->valor);

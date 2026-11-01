@@ -94,6 +94,7 @@ call agregar 'G', 'HILOS',     'UNO',      'HILOSU.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'RETORNO',  'HILOSR.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'NPTID',    'HILOSN.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'NPFN',     'HILOSF.EXE',            'AMBOS'
+call agregar 'G', 'HILOS',     'WPTID',    'HILOSW.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'PADRE',    'HILOSP.EXE',            'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F G'

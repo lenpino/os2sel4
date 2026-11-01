@@ -16,15 +16,21 @@
  *                DosQueryMem over the 64 KB stack of a thread created with
  *                STACK_SPARSE or STACK_COMMITTED, region by region, from the
  *                thread itself
- *   pmin_<s|c><0|4|8>
- *                (Spec S10, R7) the minimum stack: cbStack = 0, 4096 and
- *                8192, each with STACK_SPARSE (s) and STACK_COMMITTED (c).
- *                DosQueryMem walks the stack object from its base
- *                (tib_pstack) to its end: the first free region or the first
- *                page of another object. Writes the size from the TIB, the
- *                regions and, apart, the object size, the committed bytes
- *                (PAG_COMMIT without PAG_GUARD) and the guard bytes
- *                (PAG_GUARD)
+ *   pmin_<s|c><0|1|4095|4|4097|8>
+ *                (Spec S10, R7; corrected on 1 November 2026) the minimum
+ *                stack: cbStack = 0, 1, 4095, 4096, 4097 and 8192, each with
+ *                STACK_SPARSE (s) and STACK_COMMITTED (c); every case starts
+ *                empty. DosQueryMem walks the stack object from its base
+ *                (tib_pstack), without a 64 KB bound, to its end: the first
+ *                free region or the first page of another object. Writes the
+ *                size asked, the regions and, apart, the size from the TIB,
+ *                the committed pages (PAG_COMMIT without PAG_GUARD), the
+ *                guard pages (PAG_GUARD) and the limits of the object
+ *                (whether its first page is the base, and its end from
+ *                tib_pstack)
+ *   espera_opcion
+ *                (Spec S10, R8) DosWaitThread with option = 2 on a thread
+ *                that ends 100 ms later: the APIRET and *ptid
  *   resume       DosResumeThread on a thread created with CREATE_SUSPENDED
  *                (whether it ran before, APIRET, whether it ran after), on
  *                the same thread once ended, on a running thread, on thread
@@ -51,6 +57,10 @@
  *   HILOSN.EXE   (-DHILOS_NPTID) DosCreateThread with ptid = NULL, under
  *                the exception handler of lib/xcpt.c
  *   HILOSF.EXE   (-DHILOS_NPFN) DosCreateThread with pfn = NULL
+ *   HILOSW.EXE   (-DHILOS_WPTID; Spec S10, R8) DosWaitThread(DCWW_WAIT)
+ *                with a ptid that is not NULL but invalid (a page freed
+ *                with DosFreeMem), while another thread lives, under the
+ *                exception handler of lib/xcpt.c
  *   HILOSP.EXE   (-DHILOS_PADRE; ArcaOS only: DosExecPgm is outside the
  *                map) runs HILOSU, HILOSR and HILOSF with EXEC_SYNC and
  *                writes their RESULTCODES
@@ -64,7 +74,7 @@ typedef void (__syscall *PFN)(ULONG);
 #define PILA 0x4000u
 
 #if !defined(HILOS_UNO) && !defined(HILOS_RETORNO) && !defined(HILOS_NPTID) && \
-    !defined(HILOS_NPFN) && !defined(HILOS_PADRE)
+    !defined(HILOS_NPFN) && !defined(HILOS_PADRE) && !defined(HILOS_WPTID)
 #define HILOS_BASE
 #endif
 
@@ -81,7 +91,7 @@ static ULONG __syscall bloqueado(ULONG k)
 }
 #endif
 
-#if defined(HILOS_BASE) || defined(HILOS_NPTID)
+#if defined(HILOS_BASE) || defined(HILOS_NPTID) || defined(HILOS_WPTID)
 /* Ends after ms milliseconds. */
 static ULONG __syscall dormido(ULONG ms)
 {
@@ -256,23 +266,25 @@ static void pila(const char *caso, ULONG flags)
     escribir_escaneo(caso, &esc_pila);
 }
 
-/* --- pmin (Spec S10, R7) ------------------------------------------------------------- */
+/* --- pmin (Spec S10, R7; corrected on 1 November 2026) -------------------------------------- */
 
-#define OBJETO_MAX 0x10000u   /* a stack object of DosCreateThread fits in 64 KB here */
+#define PMIN_MAX 0x01000000u   /* 16 MB: bound of the walk, far beyond any stack here */
 
 static ESCANEO esc_pmin;
 static ULONG pmin_tam;
 
-/* The stack object from tib_pstack, region by region, until free memory or another object. */
+/*
+ * The stack object from tib_pstack, region by region, without a 64 KB
+ * bound: until the first free region or the first page of another object.
+ */
 static ULONG __syscall pmin_hilo(ULONG k)
 {
     ULONG base = s0_fs(0x04), off = 0;
 
     pmin_tam = s0_fs(0x08) - base;
-    esc_pmin.n = 0;
-    esc_pmin.tam = OBJETO_MAX;
-    while (off < OBJETO_MAX && esc_pmin.n < TRAMOS) {
-        ULONG cb = OBJETO_MAX - off, fl = 0, i = esc_pmin.n;
+    esc_pmin.tam = 0;
+    while (off < PMIN_MAX && esc_pmin.n < TRAMOS) {
+        ULONG cb = PMIN_MAX - off, fl = 0, i = esc_pmin.n;
         APIRET rc = DosQueryMem((void *)(base + off), &cb, &fl);
 
         if (rc == 0 && ((fl & PAG_FREE) != 0 || (off > 0 && (fl & PAG_BASE) != 0)))
@@ -286,15 +298,22 @@ static ULONG __syscall pmin_hilo(ULONG k)
             break;
         off += cb;
     }
+    esc_pmin.tam = off;
     return k;
 }
 
 static void pmin(const char *caso, ULONG flags, ULONG cb)
 {
-    ULONG t = nuevo(caso, 'p', pmin_hilo, 0, flags, cb), i, objeto = 0, comprometido = 0, guarda = 0;
+    ULONG t, i, comprometidas = 0, guarda = 0;
 
+    /* Every case starts empty: a failed creation leaves nothing of the previous one. */
+    s0_llenar(&esc_pmin, 0, sizeof esc_pmin);
+    pmin_tam = 0;
+    s0_dec(caso, "pedido", cb);
+    t = nuevo(caso, 'p', pmin_hilo, 0, flags, cb);
+    if (t == 0)
+        return;
     esperar(caso, 'p', t);
-    s0_hex(caso, "tam_tib", pmin_tam);
     s0_dec(caso, "tramos", esc_pmin.n);
     for (i = 0; i < esc_pmin.n; i++) {
         s0_hex(caso, campo_tramo(i, "off"), esc_pmin.off[i]);
@@ -303,15 +322,30 @@ static void pmin(const char *caso, ULONG flags, ULONG cb)
         s0_dec(caso, campo_tramo(i, "apiret"), esc_pmin.rc[i]);
         if (esc_pmin.rc[i] != 0)
             continue;
-        objeto += esc_pmin.cb[i];
         if ((esc_pmin.flag[i] & PAG_GUARD) != 0)
-            guarda += esc_pmin.cb[i];
+            guarda += esc_pmin.cb[i] / 0x1000u;
         else if ((esc_pmin.flag[i] & PAG_COMMIT) != 0)
-            comprometido += esc_pmin.cb[i];
+            comprometidas += esc_pmin.cb[i] / 0x1000u;
     }
-    s0_hex(caso, "objeto", objeto);
-    s0_hex(caso, "comprometido", comprometido);
-    s0_hex(caso, "guarda", guarda);
+    s0_hex(caso, "tam_tib", pmin_tam);
+    s0_dec(caso, "paginas_comprometidas", comprometidas);
+    s0_dec(caso, "paginas_guarda", guarda);
+    /* Limits of the object, from tib_pstack: its first page is the base, and where it ends. */
+    s0_dec(caso, "objeto_base", esc_pmin.n > 0 && esc_pmin.rc[0] == 0 && (esc_pmin.flag[0] & PAG_BASE) != 0);
+    s0_hex(caso, "objeto_fin", esc_pmin.tam);
+}
+
+/* --- espera_opcion (Spec S10, R8) ----------------------------------------------------- */
+
+static void espera_opcion(void)
+{
+    ULONG t = nuevo("espera_opcion", 'x', dormido, 100, FLAGS, PILA), x = t;
+
+    if (t == 0)
+        return;
+    s0_dec("espera_opcion", "apiret", DosWaitThread(&x, 2));
+    s0_dec("espera_opcion", "ptid_igual", x == t);
+    DosSleep(300);
 }
 
 /* --- resume --------------------------------------------------------------------- */
@@ -527,11 +561,18 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     pila("pila_sparse", CREATE_READY | STACK_SPARSE);
     pila("pila_commit", CREATE_READY | STACK_COMMITTED);
     pmin("pmin_s0", CREATE_READY | STACK_SPARSE, 0);
+    pmin("pmin_s1", CREATE_READY | STACK_SPARSE, 1);
+    pmin("pmin_s4095", CREATE_READY | STACK_SPARSE, 0xFFF);
     pmin("pmin_s4", CREATE_READY | STACK_SPARSE, 0x1000);
+    pmin("pmin_s4097", CREATE_READY | STACK_SPARSE, 0x1001);
     pmin("pmin_s8", CREATE_READY | STACK_SPARSE, 0x2000);
     pmin("pmin_c0", CREATE_READY | STACK_COMMITTED, 0);
+    pmin("pmin_c1", CREATE_READY | STACK_COMMITTED, 1);
+    pmin("pmin_c4095", CREATE_READY | STACK_COMMITTED, 0xFFF);
     pmin("pmin_c4", CREATE_READY | STACK_COMMITTED, 0x1000);
+    pmin("pmin_c4097", CREATE_READY | STACK_COMMITTED, 0x1001);
     pmin("pmin_c8", CREATE_READY | STACK_COMMITTED, 0x2000);
+    espera_opcion();
     resume();
     propio();
     cero_uno();
@@ -588,6 +629,30 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     DosUnsetExceptionHandler(&reg);
     s0_dec("nulo_ptid", "apiret", rc);
     DosSleep(100);
+    return 0;
+}
+
+#elif defined(HILOS_WPTID)
+
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    EXCEPTIONREGISTRATIONRECORD reg;
+    void *pagina = 0;
+    APIRET rc;
+
+    (void)e;
+    s0_ini("HILOS");
+    nuevo("espera_ptid", 'x', dormido, 300, FLAGS, PILA);
+    s0_dec("espera_ptid", "alloc", DosAllocMem(&pagina, 0x1000, PAG_READ | PAG_WRITE | PAG_COMMIT));
+    s0_dec("espera_ptid", "free", DosFreeMem(pagina));
+    s0_xcpt_caso("espera_ptid");
+    reg.prev_structure = 0;
+    reg.ExceptionHandler = s0_xcpt_manejador;
+    s0_dec("manejador", "apiret", DosSetExceptionHandler(&reg));
+    rc = DosWaitThread((ULONG *)pagina, DCWW_WAIT);
+    DosUnsetExceptionHandler(&reg);
+    s0_dec("espera_ptid", "apiret", rc);
+    DosSleep(400);
     return 0;
 }
 

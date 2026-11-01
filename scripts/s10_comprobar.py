@@ -105,6 +105,8 @@ def hilosb_esperado():
     e.update({("usados", "antes"): None, ("usados", "despues"): None, ("usados", "por_hilo"): "9",
               ("usados", "resto"): "0", ("hilos", "tids_en_orden"): "1", ("hilos", "listos"): "1",
               ("hilos", "crear_16"): "164", ("hilos", "tid_16"): "0x00000000",
+              # cbStack = 0 gives 87 (precision of D-208 of 1 November 2026).
+              ("hilos", "crear_pila_0"): "87",
               ("tlm", "hechos"): "1", ("tlm", "en_cero"): "1", ("tlm", "propios"): "1",
               ("tlm", "hilo1"): "0x11111111"})
     # DosWaitThread without blocking (R8, D-209): 309, 294 and ptid = 0; *ptid keeps its value.

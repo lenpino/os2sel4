@@ -210,7 +210,8 @@ class Contenido(unittest.TestCase):
             "os2proc.start_fail": (5, False, []),
             "os2proc.start_done": (6, True, []),
             # S10, R7 (D-208).
-            "os2proc.create_thread": (7, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_MAX_THRDS_REACHED"]),
+            "os2proc.create_thread": (7, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_MAX_THRDS_REACHED",
+                                                "ERROR_INVALID_PARAMETER"]),
             "os2proc.resume_thread": (8, True, ["ERROR_NOT_FROZEN", "ERROR_INVALID_THREADID"]),
             # S10, R8 (D-209).
             "os2proc.wait_thread": (9, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_THREAD_NOT_TERMINATED",

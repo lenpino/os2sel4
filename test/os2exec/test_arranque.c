@@ -296,10 +296,22 @@ static void hilos(void)
     CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
     /* A thread created by thread 2 inherits from thread 2. */
     h->ulpri = 0x0301;
-    CHECK_EQ(os2exec_crear_hilo(&x, p, 2, 0, 0, 0, 0, &tid, &err), 0);
+    /*
+     * cbStack = 0 gives 87 before any reservation and leaves the registry as
+     * it was (precision of D-208 of 1 November 2026); the rest is rounded up
+     * to 4 KB (cp1.inf, toc:291).
+     */
+    memcpy(antes, p->hilos, sizeof antes);
+    regiones = (uint32_t)falso_regiones_de(pid);
+    tid = 0x77;
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 2, 0, 0, 0, 0, &tid, &err), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(tid, 0);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 2, 0, 0, 2, 0, &tid, &err), ERROR_INVALID_PARAMETER);
+    CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones);
+    CHECK(memcmp(antes, p->hilos, sizeof antes) == 0);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 2, 0, 0, 0, 1, &tid, &err), 0);
     CHECK_EQ(tid, 3);
     CHECK_EQ(leer32(pid, p->tib + 2 * 0x30 + 0x1C), 0x0301);
-    /* cbStack: 0 is one page; the rest is rounded up to 4 KB (cp1.inf, toc:291). */
     CHECK_EQ(os2exec_hilo_de_tcb(p, 3)->tope - os2exec_hilo_de_tcb(p, 3)->pila, 0x1000);
     CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1001, &tid, &err), 0);
     CHECK_EQ(os2exec_hilo_de_tcb(p, 4)->tope - os2exec_hilo_de_tcb(p, 4)->pila, 0x2000);
