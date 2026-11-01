@@ -17,6 +17,17 @@
   tener una entrada en `docs/fuentes.md`. Si no la tiene, pregunta.
 - La salida de REA no se versiona.
 
+## Dirección de la arquitectura (D-186, D-96)
+- OS/2 PPC es la guía arquitectónica. Ante una discrepancia, detente y
+  pregunta (D-186).
+- El sistema debe poder crecer a otras arquitecturas (AMD64, ARM, RISC-V)
+  y a una API OS/2 de 64 bits que extienda la de 32 bits. No implementes
+  nada para eso sin una spec, pero tampoco cierres el camino: lo específico
+  de x86 o del ABI de 32 bits va en las zonas de D-143 o en una constante
+  definida una sola vez, nunca disperso.
+- Simplicidad hoy, sin hipotecar el mañana. Si una solución simple dificulta
+  una de esas extensiones, dilo en el informe del requisito.
+
 ## Biblioteca de documentación (corpus local)
 - La documentación OS/2 del usuario está indexada en `~/os2corpus/` y se
   consulta con el MCP local `os2-library` (`os2_search`, `os2_get_chunk`,
