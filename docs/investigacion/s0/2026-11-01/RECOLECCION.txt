@@ -1,0 +1,16 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-01
+recolectada=2026-11-01T17:33:54Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=HILOS-NPFN.TXT lineas=3
+salida=HILOS-NPTID.TXT lineas=7
+salida=HILOS-PADRE.TXT lineas=21
+salida=HILOS-RETORNO.TXT lineas=5
+salida=HILOS-UNO.TXT lineas=5
+salida=HILOS.TXT lineas=262
+resumen=DLLSCAN-RESUMEN.txt
+ordinales=DOSCALL1-ORDINALES.txt
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/EXEPAKG.EXE bytes=69037
+fixture=exepack/exepkg1.exe bytes=50881
+fixture=exepack/exepkg2.exe bytes=27305
