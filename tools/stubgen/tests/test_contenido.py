@@ -32,13 +32,13 @@ class Contenido(unittest.TestCase):
         # The private ordinals (Spec S6b) are not imports: they are left out.
         # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import,
         # since Spec S10 (R6; D-193) the local thread-local memory APIs (454 and 455)
-        # since R6b (D-237) DosQueryMem (306) and since R7 (D-208) DosResumeThread (237) and
-        # DosCreateThread (311).
+        # since R6b (D-237) DosQueryMem (306), since R7 (D-208) DosResumeThread (237) and
+        # DosCreateThread (311) and since R8 (D-209) DosWaitThread (349).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
-                                           "DOSCALLS.454", "DOSCALLS.455"})
+                                           "DOSCALLS.349", "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -212,6 +212,9 @@ class Contenido(unittest.TestCase):
             # S10, R7 (D-208).
             "os2proc.create_thread": (7, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_MAX_THRDS_REACHED"]),
             "os2proc.resume_thread": (8, True, ["ERROR_NOT_FROZEN", "ERROR_INVALID_THREADID"]),
+            # S10, R8 (D-209).
+            "os2proc.wait_thread": (9, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_THREAD_NOT_TERMINATED",
+                                              "ERROR_INVALID_THREADID"]),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -230,13 +233,16 @@ class Contenido(unittest.TestCase):
         self.assertEqual(forma(ops["os2proc.create_thread"]),
                          ([("pfn", "u32"), ("param", "u32"), ("flag", "u32"), ("stack", "u32")], [("tid", "u32")]))
         self.assertEqual(forma(ops["os2proc.resume_thread"]), ([("tid", "u32")], []))
+        self.assertEqual(forma(ops["os2proc.wait_thread"]), ([("tid", "u32"), ("option", "u32")], [("ended", "u32")]))
+        self.assertTrue(ops["os2proc.wait_thread"].deferred)
 
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
-            306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
+            306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
+            349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private")})
@@ -315,8 +321,9 @@ class Contenido(unittest.TestCase):
                           "os2": ["root", "proc", "objects", "memory", "console", "time"]})
         self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order is not None},
                          {"time": 0, "objects": 1, "memory": 2})
+        # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
-                         {"proc": 63, "time": 1024})
+                         {"proc": 63, "time": 1024, "os2": 240})
         self.assertEqual((srv.max_procs, srv.os2_max_procs), (63, 16))
         self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
         self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports},

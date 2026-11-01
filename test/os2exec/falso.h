@@ -13,7 +13,7 @@
 
 #include "os2exec.h"
 
-#define FALSO_MAX_REGIONES 256
+#define FALSO_MAX_REGIONES 1024   /* Spec S10, R8: 16 processes with 15 threads each */
 #define FALSO_MAX_ARCHIVOS 32
 #define FALSO_MAX_TAM 0x02000000u   /* larger reservations: NO_MEMORY (mutations) */
 
@@ -47,6 +47,8 @@ extern int falso_hilo_falla;
  * mask of the TCB indexes started by task.start_thread (TCB indexes 1 to 15). */
 extern uint32_t falso_prio[16];
 extern uint32_t falso_arrancados;
+/* Spec S10, R8: the warnings of ops->aviso, one per line. */
+extern char falso_avisos[512];
 extern const struct os2exec_ops falso_ops;
 extern int falso_n_load_map;    /* load_map calls */
 extern int falso_mapeado;       /* 1 between load_map and load_unmap */

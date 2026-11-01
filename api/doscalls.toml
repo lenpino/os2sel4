@@ -200,6 +200,21 @@ params = [
   { name = "cbStack", type = "u32", to = "stack" },
 ]
 
+# DosWaitThread (Spec S10, R8; D-209): deferred in the OS/2 server. ptid is
+# in and out; *ptid is written after the reply (D-207). on_bad_pointer =
+# "error" (D-51) is provisional: no probe observed an invalid ptid.
+[[export]]
+ordinal = 349
+name = "DosWaitThread"
+kind = "remote"
+op = "os2proc.wait_thread"
+on_bad_pointer = "error"
+source = "fuentes.md, «DosWaitThread»: cp1.inf («DosWaitThread - Remarks», «Return Value») y SG24-4640; «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-209)"
+params = [
+  { name = "ptid",   type = "ptr", dir = "inout", size = 4, to = "tid", from = "ended" },
+  { name = "option", type = "u32", to = "option" },
+]
+
 [[export]]
 ordinal = 348
 name = "DosQuerySysInfo"

@@ -169,3 +169,57 @@ class BadPointerErrorR6b(unittest.TestCase):
         codigo, err, _ = self.generar((viejo, 'on_bad_pointer = "error"\nbad_pointer_error = "ERROR_NO_EXISTE"'))
         self.assertNotEqual(codigo, 0)
         self.assertIn("bad_pointer_error", err)
+
+
+class BancoPersonalidadR8(unittest.TestCase):
+    """Spec S10, R8 (D-209): stubgen computes the bank of deferred replies of
+    the personality as os2_max_procs × (max_threads − 1), checks it against
+    the DEFERRED region and rejects a hand value; a deferred operation of
+    idl/os2/ replies with an APIRET."""
+
+    def generar(self, cambio=None):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ("idl", "api"):
+                shutil.copytree(RAIZ / d, Path(tmp, d))
+            if cambio:
+                ruta = Path(tmp, "idl", "servers.toml")
+                texto = ruta.read_text()
+                self.assertIn(cambio[0], texto, "el cambio no se aplica")
+                ruta.write_text(texto.replace(cambio[0], cambio[1], 1))
+            r = subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl",
+                                "--api", "api", "--out", "out"], cwd=tmp, capture_output=True, text=True)
+            leer = (lambda f: Path(tmp, "out", f).read_text()) if r.returncode == 0 else (lambda f: "")
+            return r.returncode, r.stderr.strip(), leer("include/gen_cspace.h"), leer("servers/os2/gen_os2proc_demux.h")
+
+    def test_banco_calculado(self):
+        codigo, err, cspace, demux = self.generar()
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_DEFERRED_SLOTS_OS2 240\n", cspace)
+        self.assertIn("void gen_os2proc_wait_thread_reply(gen_token_t token, uint32_t st, uint32_t ended);", demux)
+        # With os2_max_procs = 4: 4 × 15; with max_threads = 8: 16 × 7.
+        codigo, err, cspace, _ = self.generar(("os2_max_procs = 16", "os2_max_procs = 4"))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_DEFERRED_SLOTS_OS2 60\n", cspace)
+        codigo, err, cspace, _ = self.generar(("max_threads = 16", "max_threads = 8"))
+        self.assertEqual(codigo, 0, err)
+        self.assertIn("#define GEN_DEFERRED_SLOTS_OS2 112\n", cspace)
+
+    def test_valor_a_mano(self):
+        codigo, err, _, _ = self.generar(("personality = true", "personality = true\ndeferred_slots = 240"))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("server[os2].deferred_slots: el banco de la personalidad lo calcula stubgen", err)
+
+    def test_region_deferred(self):
+        # With the time server, its check of ST keeps the bank inside DEFERRED: the check is called directly.
+        sys.path.insert(0, str(RAIZ / "tools" / "stubgen"))
+        import modelo
+
+        class Srv:
+            personality, nombre, deferred_slots = True, "os2", 0
+
+        s = Srv()
+        modelo._banco_personalidad([s], 64, 17, "idl/servers.toml")
+        self.assertEqual(s.deferred_slots, 1024)
+        with self.assertRaises(modelo.ErrorEsquema) as e:
+            modelo._banco_personalidad([s], 65, 17, "idl/servers.toml")
+        self.assertIn("1040, no cabe en la región DEFERRED de 1024 ranuras", str(e.exception))

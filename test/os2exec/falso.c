@@ -50,6 +50,7 @@ void falso_init(void)
     falso_hilo_falla = 0;
     memset(falso_prio, 0, sizeof falso_prio);
     falso_arrancados = 0;
+    falso_avisos[0] = 0;
 }
 
 static void anotar(const char *op, uint64_t proc)
@@ -298,6 +299,17 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     return falso_install_falla == (int)index + 1 ? OS_QUOTA_EXCEEDED : OS_OK;
 }
 
+/* Spec S10, R8: the warnings, as text («<texto><valor>\n»). */
+char falso_avisos[512];
+
+static void aviso(void *ctx, const char *texto, uint32_t valor)
+{
+    size_t n = strlen(falso_avisos);
+
+    (void)ctx;
+    snprintf(falso_avisos + n, sizeof falso_avisos - n, "%s%u\n", texto, valor);
+}
+
 const struct os2exec_ops falso_ops = {
     .ctx = 0,
     .proc_create = proc_create,
@@ -312,6 +324,7 @@ const struct os2exec_ops falso_ops = {
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
     .objects_install = objects_install,
+    .aviso = aviso,
 };
 
 void falso_destruir(uint64_t proc)

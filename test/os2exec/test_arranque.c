@@ -347,6 +347,157 @@ static void hilos(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
+/* --- Spec S10, R8: DosWaitThread (D-209) -------------------------------------------------------- */
+
+/* Fake bank of deferred replies: capacidad slots, ocupadas in use; the token is its index + 1. */
+static uint32_t banco_capacidad, banco_ocupadas;
+
+static uint64_t guardar(void *ctx)
+{
+    (void)ctx;
+    if (banco_ocupadas == banco_capacidad)
+        return 0;
+    return ++banco_ocupadas;
+}
+
+static const struct os2exec_diferir diferir = { guardar, 0 };
+
+static uint32_t esperar(struct os2exec_proc *p, uint32_t tcb, uint32_t tid, uint32_t option)
+{
+    return os2exec_esperar_hilo(&x, p, tcb, tid, option, &diferir, &err);
+}
+
+/* A process without EXE, with its TIB page (as in s10a) and n threads besides thread 1, TIDs 2 to n + 1. */
+static struct os2exec_proc *proceso_con_hilos(uint32_t n, uint32_t flag)
+{
+    struct os2exec_proc *p = 0;
+    uint32_t tid = 0, i;
+
+    CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &err), OS_OK);
+    CHECK_EQ(os2mem_objeto_hueco(&p->arena, &p->vm, 0x1000, PAG_READ | PAG_WRITE, &p->tib), 0);
+    for (i = 0; i < n; i++) {
+        CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, flag, 0x1000, &tid, &err), 0);
+        CHECK_EQ(tid, i + 2);
+    }
+    return p;
+}
+
+static void esperas(void)
+{
+    struct os2exec_respuesta r[OS2EXEC_MAX_HILOS];
+    uint64_t f[OS2EXEC_MAX_HILOS];
+    struct os2exec_proc *p;
+
+    preparar();
+    banco_capacidad = GEN_DEFERRED_SLOTS_OS2;
+    banco_ocupadas = 0;
+    /* Only thread 1: tid = 0 gives 309 at once, with and without DCWW_NOWAIT; on itself and on 999, 309. */
+    p = proceso_con_hilos(0, 0);
+    CHECK_EQ(esperar(p, 1, 0, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 1, 0, OS2EXEC_DCWW_NOWAIT), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 1, 1, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 1, 999, 0), ERROR_INVALID_THREADID);
+    /* Thread 2 alone with thread 1: tid = 0, itself and thread 1 give 309. */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &(uint32_t){ 0 }, &err), 0);
+    CHECK_EQ(esperar(p, 2, 0, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 2, 2, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 2, 1, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(banco_ocupadas, 0);
+    /* Thread 1 on thread 2, alive: 294 with DCWW_NOWAIT, also with tid = 0. */
+    CHECK_EQ(esperar(p, 1, 2, OS2EXEC_DCWW_NOWAIT), ERROR_THREAD_NOT_TERMINATED);
+    CHECK_EQ(esperar(p, 1, 0, OS2EXEC_DCWW_NOWAIT), ERROR_THREAD_NOT_TERMINATED);
+    /* A thread created with CREATE_SUSPENDED counts as alive (D-210). */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, OS2EXEC_CREATE_SUSPENDED, 0x1000, &(uint32_t){ 0 }, &err), 0);
+    CHECK_EQ(esperar(p, 2, 0, OS2EXEC_DCWW_NOWAIT), ERROR_THREAD_NOT_TERMINATED);
+    CHECK_EQ(esperar(p, 2, 3, OS2EXEC_DCWW_NOWAIT), ERROR_THREAD_NOT_TERMINATED);
+    CHECK_EQ(banco_ocupadas, 0);
+    /* DCWW_WAIT defers; a second wait of the same thread is an internal error; an unknown caller too. */
+    CHECK_EQ(esperar(p, 1, 2, 0), OS2EXEC_ESPERA_DIFERIDA);
+    CHECK_EQ(banco_ocupadas, 1);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 1)->esperando, 1);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 1)->objetivo, 2);
+    CHECK_EQ(esperar(p, 1, 3, 0), OS2EXEC_HILO_INTERNO);
+    CHECK_EQ(esperar(p, 9, 2, 0), OS2EXEC_HILO_INTERNO);
+    CHECK_EQ(banco_ocupadas, 1);
+    /* Any option other than DCWW_NOWAIT waits. */
+    CHECK_EQ(esperar(p, 2, 0, 7), OS2EXEC_ESPERA_DIFERIDA);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+
+    /*
+     * The end of a thread (D-209, precision of 29 October 2026): every wait for
+     * that TID and every wait with tid = 0 get a reply with the TID; the
+     * others stay. Threads 1 and 5 wait for any, 2 for 4, 3 for 5 and 4 for
+     * any (4 is the one that ends: its own wait stays).
+     */
+    banco_ocupadas = 0;
+    p = proceso_con_hilos(4, 0);
+    CHECK_EQ(esperar(p, 1, 0, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 1 */
+    CHECK_EQ(esperar(p, 2, 4, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 2 */
+    CHECK_EQ(esperar(p, 3, 5, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 3 */
+    CHECK_EQ(esperar(p, 4, 0, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 4 */
+    CHECK_EQ(esperar(p, 5, 0, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 5 */
+    CHECK_EQ(os2exec_hilo_termino(p, 4, r), 3);
+    CHECK_EQ(r[0].ficha, 1);
+    CHECK_EQ(r[1].ficha, 2);
+    CHECK_EQ(r[2].ficha, 5);
+    CHECK(r[0].tid == 4 && r[1].tid == 4 && r[2].tid == 4);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 1)->esperando, 0);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 3)->esperando, 1);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 4)->esperando, 1);
+    /* No later wait sees that end: another end of 4 answers nobody. */
+    CHECK_EQ(os2exec_hilo_termino(p, 4, r), 0);
+    /* The end of the process: the tokens left, then nothing. */
+    CHECK_EQ(os2exec_fichas_proceso(p, f), 2);
+    CHECK(f[0] == 3 && f[1] == 4);
+    CHECK_EQ(os2exec_fichas_proceso(p, f), 0);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
+/*
+ * The bank of the personality (D-209): os2_max_procs × (max_threads − 1)
+ * waits, one per thread of every process, fit; with one slot taken by
+ * something else (an implementation error) the last wait gives 8 with the
+ * COM2 warning and is not kept.
+ */
+static void banco_de_esperas(void)
+{
+    struct os2exec_proc *ps[OS2EXEC_MAX_PROCS];
+    uint64_t f[OS2EXEC_MAX_HILOS];
+    uint32_t i, t, n = 0;
+    char aviso[64];
+
+    CHECK_EQ(GEN_DEFERRED_SLOTS_OS2, GEN_OS2_MAX_PROCS * (GEN_MAX_THREADS - 1));
+    CHECK_EQ(GEN_DEFERRED_SLOTS_OS2, 240);
+    for (int lleno = 0; lleno <= 1; lleno++) {
+        preparar();
+        banco_capacidad = GEN_DEFERRED_SLOTS_OS2;
+        banco_ocupadas = lleno;
+        for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
+            ps[i] = proceso_con_hilos(OS2EXEC_MAX_HILOS - 1, 0);
+        for (i = 0; i < OS2EXEC_MAX_PROCS; i++) {
+            for (t = 1; t <= OS2EXEC_MAX_HILOS; t++) {
+                uint32_t rc = esperar(ps[i], t, 0, 0);
+
+                if (!lleno || i + 1 < OS2EXEC_MAX_PROCS || t < OS2EXEC_MAX_HILOS) {
+                    CHECK_EQ(rc, OS2EXEC_ESPERA_DIFERIDA);
+                    continue;
+                }
+                CHECK_EQ(rc, ERROR_NOT_ENOUGH_MEMORY);
+                CHECK_EQ(os2exec_hilo_de_tcb(ps[i], t)->esperando, 0);
+            }
+        }
+        CHECK_EQ(banco_ocupadas, GEN_DEFERRED_SLOTS_OS2);
+        snprintf(aviso, sizeof aviso, "os2: banco de esperas lleno pid=%u\n",
+                 (unsigned)os_procid_index(ps[OS2EXEC_MAX_PROCS - 1]->proc));
+        CHECK(strcmp(falso_avisos, lleno ? aviso : "") == 0);
+        for (i = 0, n = 0; i < OS2EXEC_MAX_PROCS; i++) {
+            n += os2exec_fichas_proceso(ps[i], f);
+            CHECK_EQ(os2exec_terminar(&x, ps[i], OS2EXEC_EXIT, 0), OS_OK);
+        }
+        CHECK_EQ(n, GEN_DEFERRED_SLOTS_OS2 - (uint32_t)lleno);
+    }
+}
+
 /* --- Test 6: TIB and environment block byte by byte -------------------------------------- */
 
 static void tib_y_entorno(void)
@@ -706,4 +857,6 @@ void pruebas_arranque(void)
     PRUEBA(doscalls_implicita);
     PRUEBA(consulta_mem);
     PRUEBA(hilos);
+    PRUEBA(esperas);
+    PRUEBA(banco_de_esperas);
 }

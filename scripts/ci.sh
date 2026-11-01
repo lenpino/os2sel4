@@ -16,16 +16,16 @@
 #   build-A     scripts/build.sh A with the variants s1, s3, s5, s7, s8, s9, st
 #               and s10n
 #   build-B     scripts/build.sh B with the variants s1, s3, s4, s5, s6b, s7,
-#               s8, s9, s9p, st, s10, s10n, s10p and s10a
+#               s8, s9, s9p, st, s10, s10n, s10p, s10a and s10w
 #   run-A       test-s3, test-s5, test-s7, test-s8, test-s9, test-st and
 #               test-s10n in A (--run only)
 #   run-B       test-s3, test-s4, test-s5, test-s6b, test-s7, test-s8, test-s9,
-#               test-s9p, test-st, test-s10, test-s10n, test-s10p and
-#               test-s10a in B (--run only)
+#               test-s9p, test-st, test-s10, test-s10n, test-s10p,
+#               test-s10a and test-s10w in B (--run only)
 # Spec S9 added the native image s9 (R5) and the parallel OS/2 image s9p (R7);
 # Spec ST, the native image st (R4); Spec S10, the OS/2 image s10 and the
 # native image s10n (R1), the paging image s10p (R2) and the exhaustion
-# image s10a (R4).
+# image s10a (R4) and the parallel image of DosWaitThread s10w (R8).
 #
 # Stops at the first failure. The output of each step goes to
 # out/ci/<step>.log; with --run, the COM1 and COM2 logs of every test are
@@ -44,9 +44,9 @@ case "${1:-}" in
 esac
 
 VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n)
-VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a)
+VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
 TESTS_A=(s3 s5 s7 s8 s9 st s10n)
-TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a)
+TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
 
 STEPS=(test-host build-A build-B)
 [ "$RUN" = 1 ] && STEPS+=(run-A run-B)

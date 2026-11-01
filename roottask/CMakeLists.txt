@@ -31,7 +31,7 @@ target_compile_definitions(
             GEN_CHECK_STATUS
 )
 # The S4 to S10 images boot like S3, with another CPIO.
-if(OS2SEL4_IMAGE MATCHES "^s([345789]|6b|9p|t|10|10n|10p|10a)$")
+if(OS2SEL4_IMAGE MATCHES "^s([345789]|6b|9p|t|10|10n|10p|10a|10w)$")
     target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
     set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
     target_sources(roottask PRIVATE ${OS2SEL4_CPIO_OBJECT})

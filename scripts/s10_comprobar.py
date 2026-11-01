@@ -23,7 +23,8 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
   4 HILOSB.EXE   (R7, D-208) ends with motivo=exit codigo=0 and its COM1
                  lines are exactly HILOSB_ESPERADO (entry state of a thread,
                  CREATE_SUSPENDED and DosResumeThread, 14 threads and the
-                 16th with 164, thread-local memory per thread), with
+                 16th with 164, thread-local memory per thread, and
+                 since R8 DosWaitThread with 309, 294 and ptid = 0), with
                  usados.antes and usados.despues of any value
   5 HILOSBN.EXE  (R7, D-208) DosCreateThread with ptid = NULL ends the
                  process with an exception (motivo=excepcion tipo=1) before
@@ -106,6 +107,14 @@ def hilosb_esperado():
               ("hilos", "crear_16"): "164", ("hilos", "tid_16"): "0x00000000",
               ("tlm", "hechos"): "1", ("tlm", "en_cero"): "1", ("tlm", "propios"): "1",
               ("tlm", "hilo1"): "0x11111111"})
+    # DosWaitThread without blocking (R8, D-209): 309, 294 and ptid = 0; *ptid keeps its value.
+    e.update({("espera", "solo_cero"): "309", ("espera", "solo_cero_ptid"): "0",
+              ("espera", "solo_cero_nowait"): "309", ("espera", "solo_propio"): "309",
+              ("espera", "solo_inexistente"): "309", ("espera", "solo_inexistente_ptid"): "999",
+              ("espera", "hilo_cero"): "309", ("espera", "hilo_cero_ptid"): "0",
+              ("espera", "hilo_propio"): "309", ("espera", "hilo_uno"): "309",
+              ("espera", "vivo_nowait"): "294", ("espera", "vivo_nowait_ptid_igual"): "1",
+              ("espera", "cero_nowait"): "294", ("espera", "cero_nowait_ptid"): "0"})
     return e
 
 

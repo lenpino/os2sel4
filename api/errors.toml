@@ -82,6 +82,11 @@ value = 474
 source = "fuentes.md, «DosQueryCp»: Control Program API, pp. 205-206"
 
 [[error]]
+name = "ERROR_THREAD_NOT_TERMINATED"
+value = 294
+source = "fuentes.md, «DosWaitThread»: cp1.inf, «DosWaitThread Return Value» (nodo toc:1988); «Observado en ArcaOS 5.0.8, variante TIBHILO-VIVO» (D-209)"
+
+[[error]]
 name = "ERROR_INVALID_THREADID"
 value = 309
 source = "fuentes.md, «DosResumeThread»: cp1.inf, «DosResumeThread Return Value» (nodo toc:1497); «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"

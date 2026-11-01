@@ -177,6 +177,15 @@ uint32_t os2proc_resume_thread(const struct gen_caller *caller, uint32_t tid)
     falla("os2proc.resume_thread inesperado", caller->pid);
 }
 
+/* DosWaitThread (Spec S10, R8): its guests do not wait for threads. */
+uint32_t os2proc_wait_thread(const struct gen_caller *caller, uint32_t tid, uint32_t option, uint32_t *ended)
+{
+    (void)tid;
+    (void)option;
+    (void)ended;
+    falla("os2proc.wait_thread inesperado", caller->pid);
+}
+
 /* --- os2mem service with lib/os2mem/ (D-131) over the process of lib/os2exec ---------- */
 
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)

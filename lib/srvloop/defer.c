@@ -29,6 +29,15 @@ void srv_defer_init(uint32_t slots)
     n_ranuras = slots < GEN_DEFERRED_MAX ? slots : GEN_DEFERRED_MAX;
 }
 
+uint32_t kal42_defer_in_use(void)
+{
+    uint32_t i, n = 0;
+
+    for (i = 0; i < n_ranuras; i++)
+        n += ocupada[i];
+    return n;
+}
+
 gen_token_t gen_defer_save(const struct gen_caller *caller)
 {
     uint32_t i;

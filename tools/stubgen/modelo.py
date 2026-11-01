@@ -487,6 +487,8 @@ def _cargar_campo(t, archivo, clave):
 def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombres_error):
     opcionales = ("fragment", "in", "out", "invalidates", "errors")
     opcionales += ("route", "deferred", "callers") if capa == "core" else ()
+    # Spec S10, R8 (D-209): DosWaitThread defers its reply in the personality.
+    opcionales += ("deferred",) if capa != "core" else ()
     _claves(t, archivo, clave, ("name", "id", "reply"), opcionales)
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_NOMBRE_IDL)
     clave = f"op[{nombre}]"
@@ -1384,6 +1386,10 @@ def _cargar_servidores(ruta):
             raise ErrorEsquema(archivo, f"{clave}.exit_order",
                                f"exit_order va si y solo si el servidor implementa {PROTOCOLO_CICLO} (D-198)")
         if "deferred_slots" in t:
+            if s.personality:
+                raise ErrorEsquema(archivo, f"{clave}.deferred_slots",
+                                   "el banco de la personalidad lo calcula stubgen: os2_max_procs × "
+                                   "(max_threads − 1) (D-209)")
             s.deferred_slots = _entero(t["deferred_slots"], archivo, f"{clave}.deferred_slots", 0, DEFERRED_MAX)
         if "startup_mode" in t:
             if not s.personality:
@@ -1414,6 +1420,7 @@ def _cargar_servidores(ruta):
                                f"exit_order {s.exit_order} duplicado (ya en server[{ordenes[s.exit_order]}])")
         ordenes[s.exit_order] = s.nombre
     _verificar_capacidad_time(servidores, max_tasks, max_threads, archivo)
+    _banco_personalidad(servidores, os2_max_procs, max_threads, archivo)
 
     boot_tasks, nombres_bt = [], set()
     for i, t in enumerate(_lista(doc.get("boot_task", []), archivo, "boot_task")):
@@ -1440,6 +1447,25 @@ def _cargar_servidores(ruta):
 def hilos_posibles(servidores, max_tasks, max_threads):
     """Threads that may wait at once: every thread of every process and the one of every server (Spec ST)."""
     return (max_tasks - 1) * max_threads + len(servidores)
+
+
+def banco_personalidad(os2_max_procs, max_threads):
+    """Bank of deferred replies of the personality (Spec S10, R8; D-209): one
+    DosWaitThread per thread of every OS/2 process."""
+    return os2_max_procs * (max_threads - 1)
+
+
+def _banco_personalidad(servidores, os2_max_procs, max_threads, archivo):
+    """Spec S10, R8 (D-209): deferred_slots of the personality, computed and checked against DEFERRED."""
+    pers = next((s for s in servidores if s.personality), None)
+    if pers is None:
+        return
+    n = banco_personalidad(os2_max_procs, max_threads)
+    if n > DEFERRED_MAX:
+        raise ErrorEsquema(archivo, f"server[{pers.nombre}]",
+                           f"el banco de la personalidad, os2_max_procs × (max_threads − 1) = {n}, no cabe en "
+                           f"la región DEFERRED de {DEFERRED_MAX} ranuras (D-209)")
+    pers.deferred_slots = n
 
 
 def _verificar_capacidad_time(servidores, max_tasks, max_threads, archivo):

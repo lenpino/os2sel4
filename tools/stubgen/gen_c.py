@@ -972,7 +972,8 @@ def _prototipo_defer(op):
 
 
 def _prototipo_reply(op):
-    args = ["gen_token_t token", "enum os_status st"]
+    # Spec S10, R8 (D-209): in idl/os2/ the deferred reply carries an APIRET.
+    args = ["gen_token_t token", "enum os_status st" if op.servicio.capa == "core" else "uint32_t st"]
     args += [f"{_ctipo(c.tipo)} {c.nombre}" for c in op.salidas]
     return f"void gen_{op.servicio.nombre}_{op.nombre}_reply({', '.join(args)})"
 
@@ -994,7 +995,8 @@ def _demux(s, servidor, srv):
             "/*",
             " * Respuesta diferida (Spec S9; D-200). Dentro del manejador, _defer guarda al",
             " * llamador y devuelve la ficha (0: banco lleno, el manejador responde",
-            " * OS_QUOTA_EXCEEDED); el manejador que difiere no responde (su valor de",
+            " * OS_QUOTA_EXCEEDED" + ("" if s.capa == "core" else ", o el APIRET que decida su capa") +
+            "); el manejador que difiere no responde (su valor de",
             " * retorno se ignora). Después, _reply responde una sola vez con la ficha.",
             " */",
         ]

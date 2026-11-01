@@ -23,7 +23,13 @@
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
  *   os2: carga <NAME> falla <status> <detail>
  *   os2: hilo falla <status> <detail> <value>   (internal failure of
- *        DosCreateThread or DosResumeThread; the process ends with tipo=5)
+ *        DosCreateThread, DosResumeThread or DosWaitThread; the process ends
+ *        with tipo=5)
+ *   os2: esperas liberadas pid=<n> fichas=<k> banco=<in use>   (Spec S10, R8:
+ *        after «os2: fin», only if the end dropped k > 0 pending
+ *        DosWaitThread; banco is the bank of deferred replies in use after it)
+ *   os2: banco de esperas lleno pid=<n>   (D-209: an implementation error;
+ *        DosWaitThread gives 8)
  *   os2: arranque terminado
  * With OS2_ESTADISTICAS (S6b and S10 test images), after every end also
  *   os2: estadisticas vmctl=<free>,<used>,<spaces> tablas=<t>,<t>,<t>,<t>,<t>
@@ -187,7 +193,8 @@ static void lanzar(void);
  */
 static void terminar(struct os2exec_proc *p, const struct fin *f)
 {
-    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo;
+    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo, nfichas, i;
+    uint64_t fichas[OS2EXEC_MAX_HILOS];
     char modulo[OS2EXEC_MAX_NOMBRE];
     enum os_status st;
 
@@ -196,7 +203,15 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         motivo = OS2EXEC_FAULT;
     else if (f->motivo == FIN_INIT)
         codigo = ERROR_INIT_ROUTINE_FAILED;   /* observed: TC_EXIT and 295 (D-202) */
+    /*
+     * The pending DosWaitThread of the process (D-198, D-209): their tokens
+     * are taken before and dropped without a reply once proc.terminate
+     * answers, with the threads already stopped.
+     */
+    nfichas = os2exec_fichas_proceso(p, fichas);
     st = os2exec_terminar(&x, p, motivo, codigo);
+    for (i = 0; i < nfichas; i++)
+        gen_defer_drop(fichas[i]);
     kal42_puts("os2: fin pid=");
     kal42_put_dec(pid);
     switch (f->motivo) {
@@ -222,6 +237,15 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         break;
     }
     kal42_puts("\n");
+    if (nfichas > 0) {
+        kal42_puts("os2: esperas liberadas pid=");
+        kal42_put_dec(pid);
+        kal42_puts(" fichas=");
+        kal42_put_dec(nfichas);
+        kal42_puts(" banco=");
+        kal42_put_dec(kal42_defer_in_use());
+        kal42_puts("\n");
+    }
     if (st != OS_OK) {
         kal42_puts("os2: terminación incompleta ");
         kal42_puts(os_status_name(st));
@@ -377,6 +401,33 @@ uint32_t os2proc_resume_thread(const struct gen_caller *caller, uint32_t tid)
     r = os2exec_reanudar_hilo(&x, p, tid, &e);
     if (r != OS2EXEC_HILO_INTERNO)
         return r;
+    fallo_hilo(p, &e);
+    return ERROR_INVALID_THREADID;
+}
+
+/* Deferral of the request in progress (D-200): ctx is its caller. */
+static uint64_t guardar_espera(void *ctx)
+{
+    return gen_os2proc_wait_thread_defer((const struct gen_caller *)ctx);
+}
+
+/*
+ * DosWaitThread (Spec S10, R8; D-209): deferred until the thread ends (R9).
+ * With an error *ended is the input tid, so the guest keeps its *ptid.
+ */
+uint32_t os2proc_wait_thread(const struct gen_caller *caller, uint32_t tid, uint32_t option, uint32_t *ended)
+{
+    struct os2exec_proc *p = proceso(caller);
+    const struct os2exec_diferir d = { guardar_espera, (void *)caller };
+    struct os2exec_error e;
+    uint32_t r;
+
+    *ended = tid;
+    if (p == 0)
+        return ERROR_INVALID_THREADID;
+    r = os2exec_esperar_hilo(&x, p, caller->tid, tid, option, &d, &e);
+    if (r != OS2EXEC_HILO_INTERNO)
+        return r;   /* OS2EXEC_ESPERA_DIFERIDA is ignored: the generated demux does not answer */
     fallo_hilo(p, &e);
     return ERROR_INVALID_THREADID;
 }
@@ -749,6 +800,8 @@ static void lanzar(void)
 int main(void)
 {
     os2exec_init(&x, &os2exec_ops_sel4);
+    /* Bank of DosWaitThread: os2_max_procs × (max_threads − 1), computed by stubgen (D-209). */
+    srv_defer_init(GEN_DEFERRED_SLOTS_OS2);
     gen_task_ready();
     lanzar();
     srv_loop(servicios, NSERVICIOS);

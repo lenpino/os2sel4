@@ -114,6 +114,15 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, &h);
 }
 
+/* A warning of lib/os2exec on COM2 (Spec S10, R8). */
+static void aviso(void *ctx, const char *texto, uint32_t valor)
+{
+    (void)ctx;
+    kal42_puts(texto);
+    kal42_put_dec(valor);
+    kal42_puts("\n");
+}
+
 const struct os2exec_ops os2exec_ops_sel4 = {
     .ctx = 0,
     .proc_create = proc_create,
@@ -128,4 +137,5 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
     .objects_install = objects_install,
+    .aviso = aviso,
 };

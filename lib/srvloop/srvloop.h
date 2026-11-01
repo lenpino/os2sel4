@@ -42,3 +42,6 @@ void srv_after_reply(void (*fn)(void));
  * gen_defer_save and gen_defer_reply of gen_transport.h, implemented here.
  */
 void srv_defer_init(uint32_t slots);
+
+/* Slots of the bank holding a saved caller (Spec S10, R8): the OS/2 server logs it. */
+uint32_t kal42_defer_in_use(void);

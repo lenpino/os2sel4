@@ -587,6 +587,90 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     return 0;
 }
 
+/* --- DosWaitThread (Spec S10, R8; D-209) ---------------------------------------------------- */
+
+/* Registry entry of the live thread tid of p, or 0. */
+static struct os2exec_hilo *hilo_de_tid(struct os2exec_proc *p, uint32_t tid)
+{
+    uint32_t i;
+
+    for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+        if (p->hilos[i].estado != OS2EXEC_HILO_LIBRE && p->hilos[i].tid == tid)
+            return &p->hilos[i];
+    }
+    return 0;
+}
+
+uint32_t os2exec_esperar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, uint32_t tid, uint32_t option,
+                              const struct os2exec_diferir *d, struct os2exec_error *e)
+{
+    struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, tcb);
+    uint32_t i, otros = 0;
+    uint64_t ficha;
+
+    limpiar_error(e);
+    if (h == 0 || h->esperando) {
+        fallar(e, OS_INTERNAL, h == 0 ? "hilo que espera" : "segunda espera del hilo", tcb);
+        return OS2EXEC_HILO_INTERNO;
+    }
+    if (tid != 0) {
+        if (tid == h->tid || tid == 1 || hilo_de_tid(p, tid) == 0)
+            return ERROR_INVALID_THREADID;
+    } else {
+        /* Any thread: the others besides the caller and thread 1. */
+        for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+            const struct os2exec_hilo *o = &p->hilos[i];
+
+            otros += o->estado != OS2EXEC_HILO_LIBRE && o != h && o->tid != 1;
+        }
+        if (otros == 0)
+            return ERROR_INVALID_THREADID;
+    }
+    if (option == OS2EXEC_DCWW_NOWAIT)
+        return ERROR_THREAD_NOT_TERMINATED;
+    if ((ficha = d->guardar(d->ctx)) == 0) {
+        x->ops->aviso(x->ops->ctx, "os2: banco de esperas lleno pid=", os_procid_index(p->proc));
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+    h->esperando = 1;
+    h->objetivo = tid;
+    h->ficha = ficha;
+    return OS2EXEC_ESPERA_DIFERIDA;
+}
+
+uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2exec_respuesta *r)
+{
+    uint32_t i, n = 0;
+
+    for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+        struct os2exec_hilo *h = &p->hilos[i];
+
+        if (h->estado == OS2EXEC_HILO_LIBRE || !h->esperando || h->tid == tid ||
+            (h->objetivo != tid && h->objetivo != 0))
+            continue;
+        r[n].ficha = h->ficha;
+        r[n].tid = tid;
+        n++;
+        h->esperando = 0;
+    }
+    return n;
+}
+
+uint32_t os2exec_fichas_proceso(struct os2exec_proc *p, uint64_t *f)
+{
+    uint32_t i, n = 0;
+
+    for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
+        struct os2exec_hilo *h = &p->hilos[i];
+
+        if (h->estado == OS2EXEC_HILO_LIBRE || !h->esperando)
+            continue;
+        f[n++] = h->ficha;
+        h->esperando = 0;
+    }
+    return n;
+}
+
 uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, struct os2exec_error *e)
 {
     const struct os2exec_ops *o = x->ops;

@@ -654,7 +654,7 @@ static void entradas_doscalls(void)
     }
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 16);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311 */
+    CHECK_EQ(total, 17);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349 */
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);

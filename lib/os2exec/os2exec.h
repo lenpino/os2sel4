@@ -115,6 +115,8 @@ struct os2exec_ops {
     int (*bootfs_next)(void *ctx, size_t *pos, struct os2exec_archivo *f);
     /* objects.install of handle index towards the console object with WRITE and QUERY (D-126). */
     enum os_status (*objects_install)(void *ctx, os_procid_t proc, uint32_t index);
+    /* A warning for COM2 (Spec S10, R8): the text, then valor in decimal and the end of the line. */
+    void (*aviso)(void *ctx, const char *texto, uint32_t valor);
 };
 
 /* Parameters of os2exec_crear. */
@@ -197,6 +199,10 @@ struct os2exec_hilo {
     uint32_t tid_tib;                   /* tib2_ultid written in its TIB */
     uint32_t tib;                       /* address of its TIB block */
     uint32_t pila, tope;                /* its stack object, [pila, tope) */
+    /* Its pending DosWaitThread (Spec S10, R8; D-209): at most one, since the thread is blocked. */
+    uint32_t esperando;                 /* 1 while ficha holds its deferred reply */
+    uint32_t objetivo;                  /* TID it waits for, or 0 for any thread */
+    uint64_t ficha;                     /* token of the deferred reply (D-200) */
 };
 
 struct os2exec_proc {
@@ -352,6 +358,55 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
  * ERROR_INVALID_THREADID. OS2EXEC_HILO_INTERNO if task.start_thread fails.
  */
 uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, struct os2exec_error *e);
+
+/* Codes and values of the waits (Spec S10, R8; D-209). */
+#define OS2EXEC_ESPERA_DIFERIDA 0xFFFFFFFEu   /* the reply was deferred: the server does not answer */
+#define OS2EXEC_DCWW_NOWAIT 1u                /* fuentes.md, «APIs de las sondas de S0, segunda entrega» */
+
+/* Deferral of the request in progress: guardar returns its token, or 0 if the bank is full. */
+struct os2exec_diferir {
+    uint64_t (*guardar)(void *ctx);
+    void *ctx;
+};
+
+/*
+ * DosWaitThread(ptid, option) of the thread whose TCB index is tcb (Spec S10,
+ * R8; D-209). tid is the input *ptid. On itself, on thread 1 or on a TID
+ * without a thread, ERROR_INVALID_THREADID; tid = 0 without another live
+ * thread besides the caller and thread 1, ERROR_INVALID_THREADID at once; with
+ * option = DCWW_NOWAIT on a live thread (or tid = 0 with one),
+ * ERROR_THREAD_NOT_TERMINATED. Otherwise it defers the request with d and
+ * keeps the token in the registry: OS2EXEC_ESPERA_DIFERIDA. If the bank is
+ * full (an implementation error, since it holds one wait per thread) it
+ * warns through ops->aviso and returns ERROR_NOT_ENOUGH_MEMORY. A caller not
+ * in the registry, or one that already waits, gives OS2EXEC_HILO_INTERNO.
+ * A thread created with CREATE_SUSPENDED counts as alive (D-210). Any option
+ * other than DCWW_NOWAIT waits (cp1.inf lists no 87 for DosWaitThread).
+ */
+uint32_t os2exec_esperar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, uint32_t tid, uint32_t option,
+                              const struct os2exec_diferir *d, struct os2exec_error *e);
+
+/* A reply to a pending wait: its token and the TID that ended. */
+struct os2exec_respuesta {
+    uint64_t ficha;
+    uint32_t tid;
+};
+
+/*
+ * The end of thread tid of p (Spec S10, R8; D-209, precision of 29 October
+ * 2026): every pending wait of p for tid or for any thread (tid = 0) gets a
+ * reply with tid, in r (room for OS2EXEC_MAX_HILOS), and is no longer
+ * pending. Returns how many. Waits that arrive later do not see this end.
+ * Called from the end of a thread since R9.
+ */
+uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2exec_respuesta *r);
+
+/*
+ * The tokens of every pending wait of p, in f (room for OS2EXEC_MAX_HILOS),
+ * no longer pending. Returns how many. The server drops them without a reply
+ * once proc.terminate answers (D-198, D-209).
+ */
+uint32_t os2exec_fichas_proceso(struct os2exec_proc *p, uint64_t *f);
 
 /* Registry entry of p whose TCB index is tcb, or 0. */
 struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb);

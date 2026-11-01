@@ -21,6 +21,13 @@
  *   usados      frames in use of memory (DosQuerySysInfo 17 - 19, in pages)
  *               before and after the twelve threads of «hilos», all with
  *               cbStack = 0x4000
+ *   espera      (Spec S10, R8; D-209) DosWaitThread that does not block:
+ *               with thread 1 alone, ptid = 0 (DCWW_WAIT and DCWW_NOWAIT),
+ *               on itself and on TID 999 give 309; from the thread of
+ *               «entrada», while it is the only other thread, ptid = 0, on
+ *               itself and on thread 1 give 309; later, from thread 1,
+ *               DCWW_NOWAIT on a live thread and with ptid = 0 give 294 and
+ *               *ptid keeps its value
  * Variant HILOSBN.EXE (-DHILOSB_NPTID): DosCreateThread with ptid = NULL,
  * which raises the exception before the thread is created (D-208, own
  * decision of os2sel4); the process ends with motivo=excepcion.
@@ -107,11 +114,20 @@ void __syscall hb_entrada(ULONG param);    /* hilosbe.asm */
 const ULONG * __syscall hb_regs(void);     /* hilosbe.asm */
 
 static volatile ULONG ent_ultid, ent_ulpri, ent_base, ent_limite, ent_listo;
+static volatile ULONG esp_cero, esp_cero_t, esp_propio, esp_uno;   /* DosWaitThread from that thread */
 
 /* Body of the thread of «entrada», reached by a jump from hb_entrada; it never returns. */
 ULONG __syscall hb_cuerpo(ULONG param)
 {
+    ULONG t = 0;
+
     (void)param;
+    esp_cero = DosWaitThread(&t, DCWW_WAIT);   /* only thread 1 besides itself: 309 at once */
+    esp_cero_t = t;
+    t = tib2(0);
+    esp_propio = DosWaitThread(&t, DCWW_WAIT);
+    t = 1;
+    esp_uno = DosWaitThread(&t, DCWW_WAIT);
     ent_ultid = tib2(0);
     ent_ulpri = tib2(1);
     ent_base = s0_fs(0x04);
@@ -145,7 +161,40 @@ static ULONG entrada(void)
     s0_dec("entrada", "ultid_es_tid", ent_ultid == t);
     s0_hex("entrada", "ulpri", ent_ulpri);
     s0_hex("entrada", "tam_pila", ent_limite - ent_base);
+    s0_dec("espera", "hilo_cero", esp_cero);
+    s0_dec("espera", "hilo_cero_ptid", esp_cero_t);
+    s0_dec("espera", "hilo_propio", esp_propio);
+    s0_dec("espera", "hilo_uno", esp_uno);
     return t;
+}
+
+/* --- espera (R8) ------------------------------------------------------------------------ */
+
+static void espera_sola(void)
+{
+    ULONG t = 0;
+
+    s0_dec("espera", "solo_cero", DosWaitThread(&t, DCWW_WAIT));
+    s0_dec("espera", "solo_cero_ptid", t);
+    t = 0;
+    s0_dec("espera", "solo_cero_nowait", DosWaitThread(&t, DCWW_NOWAIT));
+    t = 1;
+    s0_dec("espera", "solo_propio", DosWaitThread(&t, DCWW_WAIT));
+    t = 999;
+    s0_dec("espera", "solo_inexistente", DosWaitThread(&t, DCWW_WAIT));
+    s0_dec("espera", "solo_inexistente_ptid", t);
+}
+
+/* From thread 1, with live threads: DCWW_NOWAIT gives 294 and *ptid keeps its value. */
+static void espera_vivos(ULONG e)
+{
+    ULONG t = e;
+
+    s0_dec("espera", "vivo_nowait", DosWaitThread(&t, DCWW_NOWAIT));
+    s0_dec("espera", "vivo_nowait_ptid_igual", t == e);
+    t = 0;
+    s0_dec("espera", "cero_nowait", DosWaitThread(&t, DCWW_NOWAIT));
+    s0_dec("espera", "cero_nowait_ptid", t);
 }
 
 /* --- suspendido ------------------------------------------------------------------------- */
@@ -233,8 +282,10 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("tlm", "alloc", DosAllocThreadLocalMemory(1, &tlm));
     s0_hex("tlm", "dir", (ULONG)tlm);
     *tlm = 0x11111111u;
+    espera_sola();
     t = entrada();
     suspendido(t);
+    espera_vivos(t);
     hilos();
     return 0;
 }
