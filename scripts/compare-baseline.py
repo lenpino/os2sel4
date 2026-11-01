@@ -139,6 +139,24 @@ Rules:
     in that run, so a different placement of DOSCALLS also differs. If a run
     with p0 lines has no DOSCALLS.lxdump.txt or no entry 65522, the file
     differs: the rule never drops the field.
+  - S10 DOSCALLS offsets (Spec S10, R7; recurrent, like the p0 rule): in
+    COM2, only the lines «os2: fin … eip=<x> modulo=DOSCALLS offset=<o>»
+    (an exception inside DOSCALLS, for example in the stub of an API) move
+    with every new remote API of DOSCALLS with a lower ordinal (R7: +0xD,
+    from 0x57 to 0x64 in B-s6b, by the stub of DosResumeThread). With the
+    DOSCALLS.lxdump.txt of each run, <o> (relative to the region of the
+    module) becomes the object that contains it and, in that object, the
+    entry with the greatest start <= <o>, the entries sorted by offset (the
+    lxdump is not sorted): «offset=<ordinal>+0x<distance>», with the
+    ordinals that share that start joined by commas (compared as a set),
+    and eip becomes «eip=<x − o>», the base of the region, compared exactly;
+    the object goes in front («offset=obj<n>:<ordinal>+0x<distance>»).
+    The entry ends where the next one starts. Limitation: code that no
+    entry exports, such as the trampoline after DOS_TRAMPOLINE, is
+    attributed to the previous entry. The line is compared exactly, and the
+    reason is printed, if a run has no lxdump, if <o> is in no object or
+    after the start of the last entry of its object (its end is not known),
+    and if the k-th such line of each run is in a different object.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -377,7 +395,84 @@ def p0_relativo(out, off):
     return res
 
 
-def lines(path, com2, tablas_ambos=False, tramp=None):
+# S10, R7: offsets inside DOSCALLS of «os2: fin» relative to the entry that contains them.
+FIN_DOSCALLS = re.compile(r"^(os2: fin .* )eip=0x([0-9A-Fa-f]+)( modulo=DOSCALLS offset=)0x([0-9A-Fa-f]+)$")
+LX_OBJETO = re.compile(r"^objeto (\d+) base=([0-9A-Fa-f]+) tamano=([0-9A-Fa-f]+) ")
+LX_ENTRADA = re.compile(r"^entrada (\d+) obj=(\d+) off=([0-9A-Fa-f]+) ")
+
+
+def lxdump(directorio):
+    """(objects {n: (base, size)}, entries [(obj, off, ordinal)]) of DOSCALLS.lxdump.txt, or None."""
+    ruta = directorio / "DOSCALLS.lxdump.txt"
+    if not ruta.is_file():
+        return None
+    objetos, entradas = {}, []
+    for l in ruta.read_text(encoding="latin-1").split("\n"):
+        m = LX_OBJETO.match(l)
+        if m:
+            objetos[int(m.group(1))] = (int(m.group(2), 16), int(m.group(3), 16))
+        m = LX_ENTRADA.match(l)
+        if m and int(m.group(2)) != 0:
+            entradas.append((int(m.group(2)), int(m.group(3), 16), int(m.group(1))))
+    return objetos, entradas
+
+
+def entrada_de(lx, off):
+    """(«<ordinals>+0x<distance>», None) for the region offset off, or (None, reason)."""
+    if lx is None:
+        return None, "falta DOSCALLS.lxdump.txt"
+    objetos, entradas = lx
+    if not objetos:
+        return None, "el lxdump no tiene objetos"
+    piso = min(b for b, _ in objetos.values())
+    obj = next((n for n, (b, t) in objetos.items() if b - piso <= off < b - piso + t), None)
+    if obj is None:
+        return None, f"el offset 0x{off:x} no está en ningún objeto"
+    rel = off - (objetos[obj][0] - piso)
+    inicios = sorted({o for n, o, _ in entradas if n == obj})
+    previos = [o for o in inicios if o <= rel]
+    if not previos:
+        return None, f"el offset 0x{off:x} está antes de la primera entrada del objeto {obj}"
+    if previos[-1] == inicios[-1]:
+        return None, f"el offset 0x{off:x} está después del inicio de la última entrada del objeto {obj}"
+    ordinales = sorted(o for n, i, o in entradas if n == obj and i == previos[-1])
+    return f"obj{obj}:{','.join(str(o) for o in ordinales)}+0x{rel - previos[-1]:x}", None
+
+
+def doscalls_relativo(out, lx, motivos):
+    """«os2: fin … modulo=DOSCALLS» with eip and offset relative to their entry (S10, R7)."""
+    res = []
+    for line in out:
+        m = FIN_DOSCALLS.match(line)
+        if m:
+            eip, off = int(m.group(2), 16), int(m.group(4), 16)
+            ent, motivo = entrada_de(lx, off)
+            if ent is None:
+                motivos.append(motivo)
+            else:
+                line = f"{m.group(1)}eip=0x{eip - off:x}{m.group(3)}{ent}"
+        res.append(line)
+    return res
+
+
+OBJ_DOSCALLS = re.compile(r" modulo=DOSCALLS offset=obj(\d+):")
+
+
+def mismo_objeto(nombre, a, b, a_crudo, b_crudo):
+    """The k-th DOSCALLS line of each run back to its raw form if their objects differ (S10, R7)."""
+    ia = [i for i, l in enumerate(a_crudo) if FIN_DOSCALLS.match(l)]
+    ib = [i for i, l in enumerate(b_crudo) if FIN_DOSCALLS.match(l)]
+    a, b = list(a), list(b)
+    for i, j in zip(ia, ib):
+        oa, ob = OBJ_DOSCALLS.search(a[i]), OBJ_DOSCALLS.search(b[j])
+        if oa and ob and oa.group(1) != ob.group(1):
+            print(f"{nombre}: offset en DOSCALLS sin normalizar: objeto {oa.group(1)} en la base y {ob.group(1)} "
+                  "en la nueva")
+            a[i], b[j] = a_crudo[i], b_crudo[j]
+    return a, b
+
+
+def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
     text = path.read_bytes().decode("latin-1").replace("\r", "")
     out = [line for line in text.split("\n") if line.strip()]
     if not com2:
@@ -394,6 +489,7 @@ def lines(path, com2, tablas_ambos=False, tramp=None):
         out = [line for line in out if not presupuestos_coherentes(line)]
         out = relativas(out)
         out = tablas_s10(out, tablas_ambos)
+        out = doscalls_relativo(out, lx, motivos if motivos is not None else [])
     return out
 
 
@@ -431,6 +527,14 @@ def main():
                 differ += 1
                 continue
             a, b = lines(f, com2, ambos, ta), lines(g, com2, ambos, tb)
+        elif com2:
+            ma, mb = [], []
+            a = lines(f, com2, ambos, lx=lxdump(args.base), motivos=ma)
+            b = lines(g, com2, ambos, lx=lxdump(args.new), motivos=mb)
+            for d, ms in ((args.base, ma), (args.new, mb)):
+                for motivo in sorted(set(ms)):
+                    print(f"{f.name}: offset en DOSCALLS sin normalizar en {d}: {motivo}")
+            a, b = mismo_objeto(f.name, a, b, lines(f, com2, ambos, motivos=[]), lines(g, com2, ambos, motivos=[]))
         else:
             a, b = lines(f, com2, ambos), lines(g, com2, ambos)
         if com2:

@@ -91,6 +91,100 @@ class Com1(unittest.TestCase):
         self.assertEqual(rc, 1)
 
 
+
+class OffsetDoscallsS10(unittest.TestCase):
+    """S10, R7: «os2: fin … modulo=DOSCALLS offset=…» relative to the entry that contains the offset."""
+
+    COM2 = "S1 OK untypeds=1\nos2: fin pid=11 motivo=excepcion tipo=1 eip=0x{:x} modulo=DOSCALLS offset=0x{:x}\n"
+    BASE = 0x1FFE0000
+
+    @staticmethod
+    def lxdump(entradas, ultima=0x1B3):
+        """An lxdump of DOSCALLS: object 1 and the entries [(ordinal, off)] plus a last one at ultima."""
+        lineas = ["objeto 1 base=1C000000 tamano=00000300 flags=00002005 paginas=1+1",
+                  "objeto 2 base=1C010000 tamano=00000100 flags=00002003 paginas=2+1"]
+        lineas += [f"entrada {o} obj=1 off={off:08X} flags=01" for o, off in entradas + [(454, ultima)]]
+        return "\n".join(lineas) + "\n"
+
+    # The entries of baseline-S10-H (R6b) and of R7, with 237 inserted before 254.
+    H = [(224, 0x00), (229, 0x0D), (234, 0x1A), (254, 0x27), (256, 0x34), (257, 0x41), (282, 0x4E),
+         (291, 0x5B), (299, 0x68)]
+    R7 = [(224, 0x00), (229, 0x0D), (234, 0x1A), (237, 0x27), (254, 0x34), (256, 0x41), (257, 0x4E),
+          (282, 0x5B), (291, 0x68), (299, 0x75)]
+
+    def linea(self, off):
+        return self.COM2.format(self.BASE + off, off)
+
+    def comparar(self, base, nueva, lx_base, lx_nueva):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d, texto, lx in (("base", base, lx_base), ("nueva", nueva, lx_nueva)):
+                Path(tmp, d).mkdir()
+                Path(tmp, d, "B-s6b.com2.log").write_text(texto)
+                if lx is not None:
+                    Path(tmp, d, "DOSCALLS.lxdump.txt").write_text(lx)
+            r = subprocess.run([sys.executable, str(COMPARE), str(Path(tmp, "base")), str(Path(tmp, "nueva"))],
+                               capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def test_eslabon_r7(self):
+        # DOSCALLS / 282 / +0x9 in both runs: 0x57 - 0x4E and 0x64 - 0x5B.
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x64), self.lxdump(self.H),
+                                       self.lxdump(self.R7))[0], 0)
+
+    def test_misma_entrada_otra_distancia(self):
+        # Negative control 1: 282 in both, +0x9 against +0xA.
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x65), self.lxdump(self.H),
+                                       self.lxdump(self.R7))[0], 1)
+
+    def test_otra_entrada_misma_distancia(self):
+        # Negative control 2: +0x9 in both, 282 against 291.
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x71), self.lxdump(self.H),
+                                       self.lxdump(self.R7))[0], 1)
+
+    def test_sin_lxdump(self):
+        # Negative control 3: without the lxdump of a run the line is compared raw, with the reason.
+        codigo, salida = self.comparar(self.linea(0x57), self.linea(0x64), self.lxdump(self.H), None)
+        self.assertEqual(codigo, 1)
+        self.assertIn("falta DOSCALLS.lxdump.txt", salida)
+        self.assertIn("offset=0x64", salida)
+
+    def test_despues_de_la_ultima_entrada(self):
+        # Negative control 4: an offset after the start of the last entry of its object is not normalized.
+        codigo, salida = self.comparar(self.linea(0x1C0), self.linea(0x1CD), self.lxdump(self.H),
+                                       self.lxdump(self.R7, ultima=0x1C0))
+        self.assertEqual(codigo, 1)
+        self.assertIn("después del inicio de la última entrada", salida)
+
+    def test_lxdump_desordenado(self):
+        # The entries in another order: the entry is the greatest start <= offset, not the position.
+        desordenado = [self.R7[i] for i in (7, 2, 9, 0, 5, 3, 8, 1, 6, 4)]
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x64), self.lxdump(self.H),
+                                       self.lxdump(desordenado))[0], 0)
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x71), self.lxdump(self.H),
+                                       self.lxdump(desordenado))[0], 1)
+
+    def test_ordinales_compartidos(self):
+        # Two ordinals at the same start are compared as a set.
+        compartido = self.R7 + [(283, 0x5B)]
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x64), self.lxdump(self.H + [(283, 0x4E)]),
+                                       self.lxdump(compartido))[0], 0)
+        self.assertEqual(self.comparar(self.linea(0x57), self.linea(0x64), self.lxdump(self.H),
+                                       self.lxdump(compartido))[0], 1)
+
+    def test_otro_objeto(self):
+        # The offset in object 2 in one run and in object 1 in the other: compared raw, with the reason.
+        lx2 = self.lxdump(self.H) + "entrada 900 obj=2 off=00000000 flags=01\nentrada 901 obj=2 off=00000080 flags=01\n"
+        codigo, salida = self.comparar(self.COM2.format(self.BASE + 0x10009, 0x10009), self.linea(0x64), lx2,
+                                       self.lxdump(self.R7))
+        self.assertEqual(codigo, 1)
+        self.assertIn("objeto 2 en la base y 1 en la nueva", salida)
+        self.assertIn("offset=0x10009", salida)
+
+    def test_otra_base_de_doscalls(self):
+        # The base of the region (eip - offset) is compared exactly.
+        otra = self.COM2.format(0x1FFD0000 + 0x64, 0x64)
+        self.assertEqual(self.comparar(self.linea(0x57), otra, self.lxdump(self.H), self.lxdump(self.R7))[0], 1)
+
 if __name__ == "__main__":
     unittest.main()
 
