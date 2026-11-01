@@ -157,6 +157,14 @@ Rules:
     reason is printed, if a run has no lxdump, if <o> is in no object or
     after the start of the last entry of its object (its end is not known),
     and if the k-th such line of each run is in a different object.
+  - S10 parallel ends (Spec S10, R9; recurrent): in the image s10w the 16
+    processes of ESPERAS.EXE end at once, and the order of their ends
+    depends on timing. Only in the files B-s10w*.com2.log, the pid of «os2:
+    fin pid=<n> …» and of «os2: esperas liberadas pid=<n> …» is compared in
+    its format (pid=<n>); the rest of those lines, their order and the
+    «os2: estadisticas» lines between them are compared exactly.
+    scripts/s10w_comprobar.py checks that every end is followed by the
+    tokens of its own pid and that the bank goes down by 14 at every end.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -472,6 +480,11 @@ def mismo_objeto(nombre, a, b, a_crudo, b_crudo):
     return a, b
 
 
+# S10, R9: the pid of the ends of the parallel processes of s10w, in its format.
+PID_PARALELO = re.compile(r"^(os2: (?:fin|esperas liberadas) pid=)\d+( .*)$")
+PARALELOS = ("B-s10w",)
+
+
 def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
     text = path.read_bytes().decode("latin-1").replace("\r", "")
     out = [line for line in text.split("\n") if line.strip()]
@@ -485,6 +498,8 @@ def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
         for pattern, repl in MASKS:
             out = [pattern.sub(repl, line) for line in out]
         out = [mascara_r5b(line) for line in out]
+        if path.name.startswith(PARALELOS):
+            out = [PID_PARALELO.sub(r"\1<n>\2", line) for line in out]
         out = [line for line in out if not any(p.match(line) for p in DROPPED)]
         out = [line for line in out if not presupuestos_coherentes(line)]
         out = relativas(out)

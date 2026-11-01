@@ -350,3 +350,30 @@ class TrampolinS10(unittest.TestCase):
                 codigo, salida = self.comparar(base, base, lx_base, lx_nueva)
                 self.assertEqual(codigo, 1)
                 self.assertIn("sin DOS_TRAMPOLINE", salida)
+
+
+class ParalelosS10(unittest.TestCase):
+    """S10, R9: the pid of the parallel ends of s10w, only in its format and only in B-s10w."""
+
+    def fines(self, *pids):
+        texto = "S1 OK B\n"
+        for k, pid in enumerate(pids):
+            texto += (f"os2: fin pid={pid} motivo=exit codigo=0\n"
+                      f"os2: esperas liberadas pid={pid} fichas=14 banco={28 - 14 * (k + 1)}\n")
+        return texto
+
+    def comparar(self, base, nueva, nombre="B-s10w.com2.log"):
+        return Com1.comparar(self, base, nueva, nombre)
+
+    def test_otro_orden(self):
+        self.assertEqual(self.comparar(self.fines(16, 15), self.fines(15, 16))[0], 0)
+
+    def test_solo_en_s10w(self):
+        self.assertEqual(self.comparar(self.fines(16, 15), self.fines(15, 16), "B-s10.com2.log")[0], 1)
+
+    def test_resto_exacto(self):
+        base = self.fines(16, 15)
+        for viejo, nuevo in (("banco=0", "banco=14"), ("codigo=0\nos2: esperas liberadas pid=15", "codigo=1\nos2: "
+                             "esperas liberadas pid=15"), ("pid=15 motivo", "pid=x motivo")):
+            with self.subTest(nuevo):
+                self.assertEqual(self.comparar(base, base.replace(viejo, nuevo))[0], 1)
