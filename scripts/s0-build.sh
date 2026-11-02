@@ -261,6 +261,10 @@ as "$ROOT/test/s10/hilosbe.asm"
 exe_c HILOSB.EXE hilosb.o hilosbe.o
 $WCC -dHILOSB_NPTID -fo="$OBJ/hilosbn.o" "$ROOT/test/s10/hilosb.c"
 exe_c HILOSBN.EXE hilosbn.o
+# HILOSBW (case 7; precision of D-209 of 2 November 2026): DosWaitThread with
+# a freed page as ptid.
+$WCC -dHILOSB_WPTID -fo="$OBJ/hilosbw.o" "$ROOT/test/s10/hilosb.c"
+exe_c HILOSBW.EXE hilosbw.o
 # REUSO (Spec S10, R9; test/s10/README.md, case 6): the end of a thread and
 # the reuse of its slot.
 cc "$ROOT/test/s10/reuso.c"

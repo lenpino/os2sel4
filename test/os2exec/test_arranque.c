@@ -431,8 +431,16 @@ static void esperas(void)
     CHECK_EQ(esperar(p, 1, 3, 0), OS2EXEC_HILO_INTERNO);
     CHECK_EQ(esperar(p, 9, 2, 0), OS2EXEC_HILO_INTERNO);
     CHECK_EQ(banco_ocupadas, 1);
-    /* Any option other than DCWW_NOWAIT waits. */
-    CHECK_EQ(esperar(p, 2, 0, 7), OS2EXEC_ESPERA_DIFERIDA);
+    /*
+     * An option other than 0 and 1 gives 87 before the checks of 309, without
+     * a token (precision of D-209 of 2 November 2026).
+     */
+    CHECK_EQ(esperar(p, 2, 3, 2), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(esperar(p, 2, 0, 7), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(esperar(p, 2, 2, 0xFFFFFFFFu), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(esperar(p, 2, 999, 2), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(banco_ocupadas, 1);
+    CHECK_EQ(os2exec_hilo_de_tcb(p, 2)->esperando, 0);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 
     /*

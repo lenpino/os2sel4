@@ -617,6 +617,8 @@ uint32_t os2exec_esperar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_
         fallar(e, OS_INTERNAL, h == 0 ? "hilo que espera" : "segunda espera del hilo", tcb);
         return OS2EXEC_HILO_INTERNO;
     }
+    if (option != OS2EXEC_DCWW_WAIT && option != OS2EXEC_DCWW_NOWAIT)
+        return ERROR_INVALID_PARAMETER;
     if (tid != 0) {
         if (tid == h->tid || tid == 1 || hilo_de_tid(p, tid) == 0)
             return ERROR_INVALID_THREADID;

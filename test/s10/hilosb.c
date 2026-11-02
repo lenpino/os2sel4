@@ -31,6 +31,11 @@
  * Variant HILOSBN.EXE (-DHILOSB_NPTID): DosCreateThread with ptid = NULL,
  * which raises the exception before the thread is created (D-208, own
  * decision of os2sel4); the process ends with motivo=excepcion.
+ * Variant HILOSBW.EXE (-DHILOSB_WPTID): DosWaitThread(DCWW_WAIT) with a ptid
+ * that is not NULL but invalid (a page freed with DosFreeMem), while another
+ * thread lives, as HILOSW.EXE of HILOS: the exception, with no APIRET
+ * (precision of D-209 of 2 November 2026); the process ends with
+ * motivo=excepcion.
  */
 
 #include "s0.h"
@@ -45,7 +50,7 @@ typedef void (__syscall *PFN)(ULONG);
 /* Never set: the threads wait on it until the process ends. */
 static volatile ULONG nunca;
 
-#ifdef HILOSB_NPTID
+#if defined(HILOSB_NPTID) || defined(HILOSB_WPTID)
 
 static ULONG __syscall dormido(ULONG k)
 {
@@ -53,6 +58,8 @@ static ULONG __syscall dormido(ULONG k)
         DosSleep(10);
     return k;
 }
+
+#ifdef HILOSB_NPTID
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
@@ -62,6 +69,24 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("nulo_ptid", "apiret", DosCreateThread(0, (PFN)dormido, 0, FLAGS, PILA));
     return 0;
 }
+
+#else
+
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    ULONG t = 0;
+    void *pagina = 0;
+
+    (void)e;
+    s0_ini("HILOSBW");
+    s0_dec("espera_ptid", "crear", DosCreateThread(&t, (PFN)dormido, 0, FLAGS, PILA));
+    s0_dec("espera_ptid", "alloc", DosAllocMem(&pagina, 0x1000, PAG_READ | PAG_WRITE | PAG_COMMIT));
+    s0_dec("espera_ptid", "free", DosFreeMem(pagina));
+    s0_dec("espera_ptid", "apiret", DosWaitThread((ULONG *)pagina, DCWW_WAIT));
+    return 0;
+}
+
+#endif
 
 #else
 

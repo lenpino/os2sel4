@@ -35,6 +35,11 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
                  DosExit(EXIT_THREAD) never runs, 100 threads reuse the same
                  slot with their initial state, and a pending wait gets its
                  reply once when the slot is reused afterwards
+  7 HILOSBW.EXE  (precision of D-209 of 2 November 2026) DosWaitThread with
+                 a freed page as ptid ends the process with an exception
+                 (motivo=excepcion tipo=1) in DOSCALLS: COM1 holds the
+                 creation of the live thread, alloc and free with 0, and no
+                 «espera_ptid apiret»
 """
 
 import re
@@ -166,6 +171,18 @@ def caso_hilosbn(fin, com1):
     return None
 
 
+def caso_hilosbw(fin, com1):
+    """Case 7: DosWaitThread with an invalid ptid raises the exception (D-209, 2 November 2026)."""
+    motivo, resto = fin
+    if motivo != "excepcion" or not resto.startswith(" tipo=1 ") or "modulo=DOSCALLS" not in resto:
+        return f"HILOSBW: se esperaba motivo=excepcion tipo=1 en DOSCALLS y llegó motivo={motivo}{resto}"
+    esperado = {("espera_ptid", "crear"): "0", ("espera_ptid", "alloc"): "0", ("espera_ptid", "free"): "0"}
+    vistos = campos(com1, "HILOSBW")
+    if vistos != esperado:
+        return f"HILOSBW: se esperaba {esperado} y llegó {vistos}"
+    return None
+
+
 REUSO_ESPERADO = {
     ("tlm", "alloc"): "0",
     # A call to the API after DosExit(EXIT_THREAD) never runs; the slot is reused (R9, D-208).
@@ -198,7 +215,8 @@ def caso_reuso(fin, com1):
 
 
 CASOS = [("LIBERA.EXE", caso_libera), ("TLML.EXE", caso_tlml), ("QUERYMEM.EXE", caso_querymem),
-         ("HILOSB.EXE", caso_hilosb), ("HILOSBN.EXE", caso_hilosbn), ("REUSO.EXE", caso_reuso)]
+         ("HILOSB.EXE", caso_hilosb), ("HILOSBN.EXE", caso_hilosbn), ("REUSO.EXE", caso_reuso),
+         ("HILOSBW.EXE", caso_hilosbw)]
 
 
 def comprobar(com2, com1):

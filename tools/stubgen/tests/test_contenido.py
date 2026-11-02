@@ -216,9 +216,9 @@ class Contenido(unittest.TestCase):
             "os2proc.create_thread": (7, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_MAX_THRDS_REACHED",
                                                 "ERROR_INVALID_PARAMETER"]),
             "os2proc.resume_thread": (8, True, ["ERROR_NOT_FROZEN", "ERROR_INVALID_THREADID"]),
-            # S10, R8 (D-209).
-            "os2proc.wait_thread": (9, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_THREAD_NOT_TERMINATED",
-                                              "ERROR_INVALID_THREADID"]),
+            # S10, R8 (D-209); 87 since the precision of D-209 of 2 November 2026.
+            "os2proc.wait_thread": (9, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER",
+                                              "ERROR_THREAD_NOT_TERMINATED", "ERROR_INVALID_THREADID"]),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),

@@ -368,6 +368,7 @@ uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32
 
 /* Codes and values of the waits (Spec S10, R8; D-209). */
 #define OS2EXEC_ESPERA_DIFERIDA 0xFFFFFFFEu   /* the reply was deferred: the server does not answer */
+#define OS2EXEC_DCWW_WAIT 0u                  /* fuentes.md, «APIs de las sondas de S0» */
 #define OS2EXEC_DCWW_NOWAIT 1u                /* fuentes.md, «APIs de las sondas de S0, segunda entrega» */
 
 /* Deferral of the request in progress: guardar returns its token, or 0 if the bank is full. */
@@ -378,7 +379,10 @@ struct os2exec_diferir {
 
 /*
  * DosWaitThread(ptid, option) of the thread whose TCB index is tcb (Spec S10,
- * R8; D-209). tid is the input *ptid. On itself, on thread 1 or on a TID
+ * R8; D-209). tid is the input *ptid. An option other than DCWW_WAIT and
+ * DCWW_NOWAIT gives ERROR_INVALID_PARAMETER before any other check
+ * (precision of D-209 of 2 November 2026; the extension to 3 and above and
+ * the order are provisional). On itself, on thread 1 or on a TID
  * without a thread, ERROR_INVALID_THREADID; tid = 0 without another live
  * thread besides the caller and thread 1, ERROR_INVALID_THREADID at once; with
  * option = DCWW_NOWAIT on a live thread (or tid = 0 with one),
@@ -387,8 +391,7 @@ struct os2exec_diferir {
  * full (an implementation error, since it holds one wait per thread) it
  * warns through ops->aviso and returns ERROR_NOT_ENOUGH_MEMORY. A caller not
  * in the registry, or one that already waits, gives OS2EXEC_HILO_INTERNO.
- * A thread created with CREATE_SUSPENDED counts as alive (D-210). Any option
- * other than DCWW_NOWAIT waits (cp1.inf lists no 87 for DosWaitThread).
+ * A thread created with CREATE_SUSPENDED counts as alive (D-210).
  */
 uint32_t os2exec_esperar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, uint32_t tid, uint32_t option,
                               const struct os2exec_diferir *d, struct os2exec_error *e);
