@@ -1,4 +1,4 @@
-# Arquitectura (estado al 25 de octubre de 2026)
+# Arquitectura (estado al 2 de noviembre de 2026)
 
 Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
@@ -105,6 +105,38 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   de entrada, una DLL cuya inicialización falla y un módulo ausente, sin
   fugas (D-156). Las decisiones de implementación están en
   `docs/specs/S6b.md`.
+
+## Hilos y memoria (S10)
+
+- **Paginación por hilo (D-205).** El invitado corre con paginación de
+  identidad y sin PAE. CR3 apunta al directorio de un bloque por hilo en
+  `0xF400_0000 + tid × 0x4000` (directorio, tabla y frame de memoria local),
+  que la fachada reserva como región `internal` de `vmctl` y el monitor
+  escribe una sola vez antes de la primera entrada. La protección sigue
+  siendo solo de la EPT. La página `0x1BC0_0000` se traduce al frame de cada
+  hilo; es la memoria local de hilo de `DosAllocThreadLocalMemory`, local en
+  DOSCALLS desde `0x1BC0_0030` (D-193, D-206).
+- **EPT y recuperación de frames (D-212, D-213).** Después de desmapear
+  frames, memoria vuelve a mapear un frame centinela para forzar el
+  `invept` que seL4 16.0.0 no hace. Un frame liberado no vuelve al pool
+  mientras un tramo del monitor pueda leerlo: el monitor abre una época por
+  segmento de validación y copia (`lib/epoch`, neutra), y memoria recupera
+  los frames retirados cuando ninguna ranura `S[k]` los alcanza (D-207).
+- **Presupuestos (D-211).** `[memory_policy]` fija la reserva crítica, la
+  cuota por espacio y la reserva de ranuras; agotarlas da `NO_MEMORY` (8 en
+  la fachada).
+- **Hilos (D-208 a D-210).** El servidor OS/2 lleva el registro de hilos de
+  cada proceso. `DosCreateThread` reserva la pila, el bloque TIB y el bloque
+  por hilo, y la root task crea o reutiliza el TCB con su vCPU; el trampolín
+  de DOSCALLS entra a `pfn` y llama a `DosExit(EXIT_THREAD)` al retornar.
+  `DosWaitThread` es una respuesta diferida (D-200) con un banco de
+  `os2_max_procs × (max_threads − 1)` fichas que calcula `stubgen`.
+  `DosExit(EXIT_THREAD)` detiene el hilo con `task.stop_thread`, responde
+  sus esperas, libera sus regiones y deja la ranura lista para reutilizarse
+  sin crear objetos. El último hilo, o el hilo 1, termina el proceso.
+- Límites: 15 hilos por proceso (`max_threads` − 1, 164 al agotarse) y un
+  solo núcleo (`KernelMaxNumNodes` = 1). Las decisiones de implementación y
+  los costos medidos están en `docs/specs/S10.md`, «Resultado».
 
 ## Ejecución del MVP
 
@@ -215,4 +247,5 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
 | Servidor de procesos `proc`, respuesta diferida y servidor OS/2 en bucle único (D-196 a D-202) | Implementado (S9): `create`, `terminate`, `exit`, `wait` diferida, `query` y `cancel`; `proclife` en `objects` y memoria; `boot_task` lanzados por `proc`; `callers` y grafo de `calls` en `stubgen`; procesos OS/2 creados y terminados por `proc`, en serie o en paralelo hasta `os2_max_procs` = 16 |
 | Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; desde la enmienda E1 (D-215), cuadrícula de tics de 31 ms para `DosSleep` y `QSV_MS_COUNT`; sonda dual `TIEMPO` |
+| Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
 | Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146, D-180 a D-185) | Implementado (SP): `lib/sel4arch/` y `arch/x86_64/` de la root task, `lib/boot`, `lib/uart` y memoria; regla ampliada (D-183) con la lista de excepciones vacía; `scripts/ci.sh` y `ci.sh --run`. Build AArch64 diferido (D-180) |
