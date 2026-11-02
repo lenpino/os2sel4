@@ -1,0 +1,14 @@
+# Exceptions to the gcc -fanalyzer check of N1 (Spec SQ, R2; D-230, D-231,
+# D-235, D-238). One line per file and check, with the exact number of
+# findings and the reason:
+#   path  check  count  # reason
+# A new finding fails; an exception that allows more findings than there are
+# fails too, so the list can only shrink (D-230). Entries are approved one by
+# one; a new one requires a decision. Initial line of SQ: 2 November 2026.
+
+lib/objclient/objclient.c  -Wanalyzer-infinite-loop  1  # falso positivo: cerrojo de giro de tomar(); el bucle de espera termina cuando otro hilo suelta el cerrojo (D-235)
+test/host/elf_minimo.c  -Wanalyzer-infinite-loop  2  # falso positivo: el ELF de prueba tiene dos bucles infinitos deliberados (kal42_thread_entry y _start); el host solo lee sus bytes (D-235)
+test/s3/s3child.c  -Wanalyzer-null-dereference  1  # falso positivo: falla deliberada, escribe en la dirección 0 para que la root task notifique el fallo (D-235)
+test/s3/s3mon.c  -Wanalyzer-null-dereference  1  # falso positivo: falla deliberada, escribe en la dirección 0 para que la root task notifique el fallo (D-235)
+test/s8/s8native.c  -Wanalyzer-null-dereference  1  # falso positivo: falla deliberada (paso 7), la root task notifica a s8test (D-235)
+test/s9/s9falla.c  -Wanalyzer-null-dereference  1  # falso positivo: falla deliberada, el hijo termina con un VMFault en la dirección 0 (D-235)

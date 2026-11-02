@@ -1,5 +1,5 @@
 # Pinned versions of the os2sel4 environment (Spec S1). TOML format.
-# Updated: October 14, 2026.
+# Updated: November 2, 2026.
 
 [kernel]
 # Submodules in kernel/. seL4_tools and sel4runtime: commits of the
@@ -31,6 +31,7 @@ xorriso = "1.5.6-1.2+b1"
 mtools = "4.0.48-1"
 gdb-multiarch = "16.3-1"
 qemu-system-x86 = "1:10.0.13+ds-0+deb13u1"   # TCG variant of A
+cppcheck = "2.17.1-2"           # static analysis of N1 (Spec SQ, R2; D-231, D-238)
 
 [macos]
 docker_desktop = { client = "29.7.2", platform = "darwin/amd64" }

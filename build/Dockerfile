@@ -2,7 +2,8 @@
 #
 # Extends the seL4 base image (seL4-CAmkES-L4v-dockerfiles), pinned by digest,
 # and adds Open Watcom v2, GRUB, xorriso, mtools, gdb-multiarch and
-# qemu-system-x86 (TCG variant). Every version is in toolchain.lock.
+# qemu-system-x86 (TCG variant), and cppcheck (Spec SQ, R2; D-231, D-238).
+# Every version is in toolchain.lock.
 
 ARG SEL4_BASE=trustworthysystems/sel4@sha256:00ee29afe8760dbc5e0dd313fa5845c2d73866e0cba565b7012eacbc5b1004f7
 FROM ${SEL4_BASE}
@@ -15,6 +16,7 @@ RUN apt-get update \
         gdb-multiarch \
         qemu-system-x86 \
         python3 \
+        cppcheck=2.17.1-2 \
         xz-utils ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
 

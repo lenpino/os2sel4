@@ -17,6 +17,10 @@
 #               and s10n
 #   build-B     scripts/build.sh B with the variants s1, s3, s4, s5, s6b, s7,
 #               s8, s9, s9p, st, s10, s10n, s10p, s10a and s10w
+#   analisis    scripts/check-analisis.sh (Spec SQ, R2; D-231, D-238): gcc
+#               -fanalyzer and cppcheck over the own code of the images and of
+#               the host tests, with an exception list each; it needs the two
+#               previous steps. Prints one line per tool, in the summary too.
 #   run-A       test-s3, test-s5, test-s7, test-s8, test-s9, test-st and
 #               test-s10n in A (--run only)
 #   run-B       test-s3, test-s4, test-s5, test-s6b, test-s7, test-s8, test-s9,
@@ -54,7 +58,7 @@ VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
 TESTS_A=(s3 s5 s7 s8 s9 st s10n)
 TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
 
-STEPS=(test-host build-A build-B)
+STEPS=(test-host build-A build-B analisis)
 [ "$RUN" = 1 ] && STEPS+=(run-A run-B)
 
 CI_DIR="$ROOT/out/ci"
@@ -64,6 +68,8 @@ mkdir -p "$CI_DIR"
 # The steps run inside «if run_step», where bash ignores set -e: every command
 # that can fail returns explicitly.
 step_test_host() { "$ROOT/scripts/test-host.sh"; }
+
+step_analisis() { "$ROOT/scripts/check-analisis.sh"; }
 
 step_build() {
     local config=$1 variant; shift
@@ -101,6 +107,7 @@ run_step() {
         test-host) step_test_host ;;
         build-A) step_build A "${VARIANTS_A[@]}" ;;
         build-B) step_build B "${VARIANTS_B[@]}" ;;
+        analisis) step_analisis ;;
         run-A) step_run A "${TESTS_A[@]}" ;;
         run-B) step_run B "${TESTS_B[@]}" ;;
     esac
@@ -123,6 +130,10 @@ for step in "${STEPS[@]}"; do
         echo "--- últimas líneas de out/ci/$step.log"
         tail -n 30 "$CI_DIR/$step.log"
     fi
+    # The one-line result of each checker of the step (Spec SQ).
+    while IFS= read -r line; do
+        SUMMARY+=("$line")
+    done < <(grep -E '^(fanalyzer|cppcheck): (ok|FALLA)' "$CI_DIR/$step.log" || true)
 done
 
 printf '%s\n' "${SUMMARY[@]}" | tee "$CI_DIR/resumen.txt"

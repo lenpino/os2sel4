@@ -220,6 +220,42 @@ pruebas de S10.
   cada `Makefile` de `test/`. En R0 se contaron 0 advertencias en 1.509
   compilaciones (producción y pruebas del host). R1 declara esa condición en
   `scripts/ci.sh` y no agrega excepciones ni comprobador.
+- **R2, análisis estático.** `scripts/check-analisis.sh` (paso `analisis` de
+  `ci.sh`, después de los builds) corre `gcc -fanalyzer` y `cppcheck` 2.17.1-2
+  (fijado en `toolchain.lock` y `build/Dockerfile`) sobre el código propio de
+  las imágenes y de las pruebas del host, y falla si una compilación no
+  termina. Alcance de `cppcheck` según D-238: bloquean `error`, `warning`,
+  `portability` y `performance`, con `--check-level=exhaustive`; `style` no
+  bloquea. Las rutas `out/gen-*` se normalizan y los hallazgos se deduplican
+  por archivo, línea y mensaje. Listas: `scripts/fanalyzer-exceptions.txt`
+  (6 entradas) y `scripts/cppcheck-exceptions.txt` (3), todas falsos positivos
+  aprobados (cerrojo de giro de `objclient.c`, bucles deliberados de
+  `elf_minimo.c` y fallas deliberadas de cuatro procesos de prueba). Controles
+  negativos en `test/host/test_analisis.py`: un defecto sembrado por
+  herramienta, hallazgo nuevo, excepción obsoleta, línea mal formada y
+  normalización.
+  - *Costo medido:* el análisis solo, ejecutado aparte, tardó 153 s (de unos
+    366 s a unos 520 s para un `ci.sh` sin `--run`, un 42 % más). En la
+    corrida completa de cierre de R2 el paso `analisis` tardó 184 s y
+    `test-host`, 75 s (antes 55 s, por las pruebas nuevas): 577 s en total,
+    un 58 % más que los 366 s de R0 y por debajo del doble que fija la spec.
+  - *Decisión de implementación aceptada (literal compuesto):* en
+    `test/os2exec/test_arranque.c`, `&(uint32_t){ p->tib + 0x18 }` se
+    reemplazó por una variable local, porque `cppcheck` 2.17.1 aborta el
+    análisis de todo el archivo con ese literal (`internalAstError`). No
+    cambia el comportamiento de la prueba.
+  - *Correcciones aprobadas (D-235):* `pit.c` (`in8` escribe `*v` solo sin
+    error), 17 asignaciones sin comprobar de las pruebas (`ASIGNADO()` en
+    `test/host/prueba.h`), el `%u` de `test_estres.c` y tres `CHECK` de
+    `test_arranque.c` que seguían de largo con un puntero o índice inválido
+    (ahora retornan, como la línea 607).
+  - *Límite de la comparación:* las listas comparan por archivo, comprobación
+    y cantidad exacta, sin número de línea, para que mover código no las
+    rompa. Por eso un defecto nuevo del mismo tipo que una excepción, en un
+    archivo que ya la tiene, solo se detecta si cambia la cantidad; si una
+    corrección y un defecto nuevo del mismo tipo coinciden en un commit, la
+    cantidad no cambia y el defecto pasa. El control de que la cantidad baje
+    (excepción obsoleta) limita el riesgo, pero no lo elimina.
 
 ## Resultado
 

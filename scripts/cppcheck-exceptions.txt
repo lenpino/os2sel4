@@ -1,0 +1,12 @@
+# Exceptions to the cppcheck check of N1 (Spec SQ, R2; D-230, D-231, D-235,
+# D-238): categories error, warning, portability and performance, with
+# --check-level=exhaustive; style does not block (D-238). One line per file
+# and check, with the exact number of findings and the reason:
+#   path  check  count  # reason
+# A new finding fails; an exception that allows more findings than there are
+# fails too, so the list can only shrink (D-230). Entries are approved one by
+# one; a new one requires a decision. Initial line of SQ: 2 November 2026.
+
+test/s3/s3child.c  nullPointer  1  # falso positivo: falla deliberada, escribe en la dirección 0 para que la root task notifique el fallo (D-235)
+test/s8/s8native.c  nullPointer  1  # falso positivo: falla deliberada (paso 7), la root task notifica a s8test (D-235)
+test/s9/s9falla.c  nullPointer  1  # falso positivo: falla deliberada, el hijo termina con un VMFault en la dirección 0 (D-235)

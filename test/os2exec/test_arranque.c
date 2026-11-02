@@ -263,6 +263,8 @@ static void hilos(void)
     CHECK_EQ(tid, 2);
     h = os2exec_hilo_de_tcb(p, 2);
     CHECK(h != NULL);
+    if (h == NULL)
+        return;
     CHECK_EQ(h->tid, 2);
     CHECK_EQ(h->estado, OS2EXEC_HILO_ARRANCADO);
     CHECK_EQ(h->prio, 100);
@@ -570,6 +572,8 @@ static void salida_y_reutilizacion(void)
     CHECK_EQ(tid, 2);
     h = os2exec_hilo_de_tcb(p, 2);
     CHECK(h != NULL);
+    if (h == NULL)
+        return;
     CHECK_EQ(h->generacion, 1);
     CHECK_EQ((falso_detenidos(pid) & 1u << 2), 0);
     CHECK_EQ(leer32(pid, tib + 0x18), 2);
@@ -887,6 +891,8 @@ static void consulta_mem(void)
     base = os2exec_base_objeto(&x, mod, 1);
     r = arena_contiene(&p->arena, base);
     CHECK(r >= 0);
+    if (r < 0)
+        return;
     fin = p->arena.r[r].base + p->arena.r[r].size;
     CHECK_EQ(consultar(p, base, 0x100000), 0);
     CHECK_EQ(q_len, o.vsize);
