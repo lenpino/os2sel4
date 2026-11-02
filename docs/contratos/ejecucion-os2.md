@@ -2,6 +2,8 @@
 
 - Estado: esqueleto aprobado (15 de octubre de 2026). Las secciones marcadas
   «pendiente» se completan con fuente antes de la spec que las implementa.
+  Actualizado el 2 de noviembre de 2026 con las decisiones de S10 (D-193,
+  D-205, D-206, D-208 a D-210 y D-237).
 - Decisiones: D-99, D-100, D-103 a D-108; reúne D-15 a D-22, D-37 a D-42,
   D-51 y D-75 a D-95.
 
@@ -55,8 +57,9 @@ tienen comportamiento indefinido.
 | --- | --- |
 | `0x0000_0000`–`0x0000_FFFF` | Sin mapear; todo acceso es excepción |
 | `0x0001_0000`–`0x1FFF_FFFF` | Región tiled: arena privada (hacia arriba) y compartida (hacia abajo); reservas de 64 KB alineadas, compromiso por páginas de 4 KB, páginas nuevas en cero |
-| Memoria alta | Solo con `OBJ_ANY`; después del MVP |
-| Región de sistema | Escritura: excepción. Lectura: desviación aceptada (D-104) |
+| `0x1BC0_0000` | Memoria local de hilo: la misma dirección en todos los hilos y procesos, con contenido propio de cada hilo; bloques desde `+0x30` (D-193, D-206) |
+| Memoria alta | No existe todavía; `DosQueryMem` en `0x2000_0000` da 487 (desviación, D-237) |
+| Región de sistema | Lectura y escritura: excepción, como en ArcaOS (D-205; elimina la desviación de D-104) |
 
 Pendiente (S0): orden de las direcciones devueltas por `DosAllocMem`.
 
@@ -72,8 +75,9 @@ Pendiente (S0): orden de las direcciones devueltas por `DosAllocMem`.
 
 - Ordinales y firmas según `api/*.toml`, con fuente por entrada.
 - Resultado en APIRET; los valores de error citan su fuente.
-- Puntero inválido: acción declarada por API (D-51).
-- Pendiente (S0): comportamiento real ante punteros inválidos.
+- Puntero inválido: acción declarada por API (D-51), según lo observado en
+  S0: excepción o código de error, distinto en cada API (D-172, D-208,
+  D-209, D-237).
 
 ## 5. Excepciones (D-105)
 
@@ -106,15 +110,19 @@ Pendiente (S0): orden de las direcciones devueltas por `DosAllocMem`.
 - Liberación concurrente: la API afectada devuelve `ERROR_INVALID_ADDRESS` o
   produce una excepción según D-51. Nunca hay acceso a memoria de otro
   proceso o de un servidor.
-- Requisito antes de `DosCreateThread` (D-27).
+- Ese requisito de `DosCreateThread` (D-27) se cumple con las épocas de
+  S10 (D-207, D-213).
+- TID: el menor libre ≥ 2. `DosExit(EXIT_THREAD)` del hilo 1 termina el
+  proceso, aunque haya otros hilos vivos (D-208, D-210).
 
 ## 8. Desviaciones conocidas
 
 | Desviación | Decisión | Hasta |
 | --- | --- | --- |
-| Lectura de la GDT propia | D-104 | Permanente en el backend VT-x |
 | `PAG_GUARD` rechazado con 87 | D-81 | Después del MVP |
 | Compromiso inmediato en vez de por demanda | D-81 | Pager (D-19) |
+| Pila de hilo comprometida entera, sin página de guarda | D-208 | Compromiso por demanda (D-105) |
+| Sin memoria alta (`DosQueryMem` da 487 en `0x2000_0000`) | D-237 | Memoria alta |
 | Sin `ERROR_INTERRUPT` | D-25, D-106 | Eventos asíncronos |
 | Sin cadena de excepciones | D-90, D-105 | Despachador de DOSCALLS |
 | `CPUID` del anfitrión filtrado solo en hipervisor y VMX | D-91, D-108 | Spec del perfil de CPU |

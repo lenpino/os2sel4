@@ -8,7 +8,7 @@ convierte las excepciones del invitado y los errores internos en un aviso a
 la personalidad (`os2proc.exception`). Solo existe con VT-x (configuración
 B).
 
-![Bucle de salidas del monitor](../docs/arquitectura/monitor-s4.svg)
+![Bucle de salidas del monitor](../docs/arquitectura/monitor.svg)
 
 ## Módulos
 

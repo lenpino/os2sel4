@@ -1,7 +1,12 @@
 # Arquitectura (estado al 2 de noviembre de 2026)
 
-Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-237. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
+
+Los diagramas de este documento muestran el estado vigente. Los que llevan el
+número de una spec (`root-task-s3.svg`, `monitor-s4.svg`,
+`memoria-invitado-s5.svg`, `servicios-s8.svg`) y `ejecucion-mvp.svg` muestran
+el estado de esa spec o del MVP, y no se actualizan.
 
 ## Visión y contratos (capítulo 4)
 
@@ -13,6 +18,10 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   estable para ELF64 en x86-64 y ARM64 (D-98), y el ABI de compatibilidad
   OS/2, definido por comportamiento observable (D-99,
   `docs/contratos/ejecucion-os2.md`). El IPC generado es interno.
+- OS/2 PPC es la guía arquitectónica. Toda decisión nueva se evalúa además
+  por su costo de extensión a otras arquitecturas (AMD64, ARM, RISC-V) y a
+  una API OS/2 de 64 bits que extienda la de 32 bits: simplicidad hoy, sin
+  hipotecar el mañana (D-186, precisión del 1 de noviembre de 2026).
 - VT-x queda confinado a la capa de ejecución; AMD y ARM64 son limitaciones
   conocidas para OS/2 (D-100, D-120).
 - Servicios internos: tipos semánticos de 64 bits, estados neutros, handles
@@ -23,7 +32,7 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   de cada componente pueden depender de x86; se verifica con una regla
   estática sin excepciones en `scripts/ci.sh` (D-143 a D-146, D-180 a
   D-185). El build AArch64 está diferido (D-180).
-- Nomenclatura `kal42` (D-214, Spec SK): la capa entre el kernel y las
+- Nomenclatura `kal42` (D-214, D-229, Spec SK): la capa entre el kernel y las
   personalidades (root task, servidores neutros, bibliotecas que no son de
   OS/2 y servicios de `idl/core/`) usa `kal42_`/`KAL42_` en lo interno escrito
   a mano y `kal42_ipc_<servicio>_<op>` en las implementaciones de
@@ -32,35 +41,86 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   variables del build conservan sus nombres; la regla estática
   `scripts/check-kal42.sh` lo verifica.
 - Hito 5: un proceso multihilo con DLL de usuario, memoria y archivos sobre un
-  servidor `files` en RAM, en B y en C (D-139 a D-142).
+  servidor `files` en RAM, en B y en C (D-139 a D-142, D-226 a D-228).
+  Orden de las specs que faltan: SQ → SM → S13 → S11 → S12 → H5 (D-225,
+  modificada por D-230).
 - Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
   captura serie desde el iMac; plan con equipo pendiente (D-135 a D-138).
 - Genode se descarta como marco y queda como referencia (enmienda de D-09).
 
-## Servicios núcleo v1 (S8)
+## Ejecución
 
-![Servicios núcleo v1 y fachada OS/2](arquitectura/servicios-s8.svg)
+![Arquitectura de ejecución](arquitectura/ejecucion.svg)
 
-- IDL dividida en `idl/core/` e `idl/os2/`; palabras de mensaje de 64 bits,
-  tipos semánticos distintos y estados neutros traducidos a APIRET en el mapa
-  (D-127 a D-130).
-- Servicio `objects`: tablas de handles por proceso. Cada referencia se
-  registra en su servidor dueño con `objref`, que la valida sin consultar a
-  `objects` en cada operación; el cliente enruta con una caché (D-122 a
-  D-124).
-- `io` es un protocolo que implementan los dueños; la consola es el primero.
-  `DosWrite` va del monitor a la consola en una sola IPC (D-125, D-126).
-- Memoria neutra (`vm`, `vmctl`) con dos backends: invitado (EPT) y nativo
-  (VSpace de la tarea en `0x50_0000_0000`); arenas, regla de 64 KB, `PAG_*`
-  y GDT en la fachada (`lib/os2mem/`). `DosAllocMem` pasa por la fachada
-  (D-131).
-- `procid` con generación; terminación orquestada por la personalidad hasta
-  el servidor de procesos (D-132, D-133). Desde S9 la coordina `proc`:
-  `task.quiesce`, `proclife.exit` de `objects` y memoria, y `task.destroy`
-  (D-197, D-198).
-- Dos clientes de prueba (D-101): la fachada OS/2 en B (`test-s4.sh`, casos 1
-  a 17) y un proceso nativo en A y B (`test-s8.sh`). Las decisiones de
-  implementación están en `docs/specs/S8.md`.
+- Un proceso OS/2 es una tarea seL4; cada hilo es un TCB con vCPU que alterna
+  entre invitado y monitor. Los hilos comparten la EPT y cada uno tiene su
+  propia paginación de identidad (D-08, D-11, D-205).
+- El invitado ejecuta código LX de 32 bits sin kernel invitado: el EXE y sus
+  DLL, `DOSCALLS.DLL` (stubs, trampolín de arranque, entrada de hilos y APIs
+  locales como la memoria local de hilo; D-28, D-43, D-193) y `NLS.DLL`
+  (D-46). Usa la GDT por hilo del monitor y el TIB en FS `0x150B` (D-17,
+  D-40, D-165); la LDT todavía no existe (D-205).
+- El monitor VT-x corre en cada TCB del proceso y traduce cada `VMCALL` a IPC
+  de seL4. El badge del endpoint identifica PID y TID (D-13, D-18, D-22,
+  D-55).
+- Los servidores son tareas nativas en C y arrancan en el orden de
+  `idl/servers.toml`: `time`, memoria, `objects`, `proc`, consola y servidor
+  OS/2 (D-53, D-188, D-197).
+- Los procesos nativos de 64 bits usan los mismos servicios (D-98, D-101;
+  S8 y S9).
+- Base: seL4 x86_64 16.0.0 con VT-x y un solo núcleo, sobre VMware Fusion con
+  VT-x y EPT virtualizados; QEMU sirve para las pruebas sin VT-x (D-06).
+
+### Recorrido de una llamada
+
+1. La aplicación llama a `DosWrite` en `DOSCALLS.DLL`.
+2. El stub ejecuta `VMCALL` con EAX = (id de DLL << 16) | ordinal y EDX con el
+   puntero a los argumentos (D-22).
+3. El monitor valida y lee los argumentos por la ventana host, sin copia
+   entre tareas, dentro de un tramo de época que cierra antes de la IPC
+   (D-94, D-207, D-213). Obtiene el dueño del handle de su caché de rutas y
+   envía `io.write` por IPC al servidor de consola, que valida la referencia
+   (D-122, D-123).
+4. La respuesta vuelve en EAX; las salidas se escriben en un tramo nuevo.
+
+Excepción: las APIs locales se resuelven en la DLL del invitado sin `VMCALL`,
+como `DosQueryDBCSEnv` en `NLS.DLL` y `DosAllocThreadLocalMemory` en
+`DOSCALLS.DLL` (D-43 enmendada, D-46, D-193). `DosSleep(0)` es una acción
+local del monitor (D-191).
+
+## Servidores y arranque
+
+![Servidores y llamadas](arquitectura/servidores.svg)
+
+- **Root task (S3).** Los servidores y los archivos del invitado viajan en un
+  CPIO incrustado; la root task los lanza en el orden de `servers.toml` y
+  cada uno confirma con `task.ready` (D-53). Conserva el Untyped de los
+  objetos de control y entrega a memoria un *pool* (D-54). Crea los endpoints
+  y acuña los badges `tipo | PID | TID` (D-55). Su servicio `task` es la
+  única vía para crear tareas e hilos: `create`, `quiesce` y `destroy` los
+  usa `proc`, y la personalidad crea, arranca y detiene hilos
+  (`create_thread`, `start_thread`, `stop_thread`) (D-56, D-197, D-208). La tabla de
+  servidores la genera `stubgen` (D-57). Los fallos llegan a la root task,
+  que avisa al dueño del proceso (D-58, D-197).
+- **Procesos (S9).** `proc` crea, termina y espera procesos y lanza los
+  `boot_task` (D-197). La terminación sigue `task.quiesce`, `proclife.exit`
+  en orden (`time`, `objects`, memoria) y `task.destroy`; la personalidad
+  libera su propio estado cuando `proc.terminate` responde (D-198).
+- **Respuesta diferida (D-200).** Una operación `deferred` guarda al llamador
+  en un banco fijo con fichas con generación. `time` y `proc` declaran el
+  suyo; el del servidor OS/2 lo calcula `stubgen` como `os2_max_procs ×
+  (max_threads − 1)` (D-209).
+- **Servicios núcleo v1 (S8).** IDL dividida en `idl/core/` e `idl/os2/`;
+  palabras de mensaje de 64 bits, tipos semánticos y estados neutros
+  traducidos a APIRET en el mapa (D-127 a D-130). `objects` lleva las tablas
+  de handles por proceso; cada referencia se registra en su servidor dueño
+  con `objref`, y el cliente enruta con una caché (D-122 a D-124). `io` es un
+  protocolo que implementan los dueños; la consola es el primero (D-125,
+  D-126). Memoria es neutra (`vm`, `vmctl`) con backends invitado (EPT) y
+  nativo; la política OS/2 está en la fachada `lib/os2mem/` (D-131).
+- Dos clientes de prueba (D-101): la fachada OS/2 en B y un proceso nativo en
+  A y B. Las decisiones de implementación están en `docs/specs/S8.md` y
+  `docs/specs/S9.md`.
 
 ## Servicio de tiempo (ST)
 
@@ -87,24 +147,71 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   hora civil quedan fuera (D-192). Las decisiones de implementación están en
   `docs/specs/ST.md`.
 
-## Servidor OS/2 (S6b)
+## Servidor OS/2 (S6b, S9 y S10)
 
-- El servidor `os2` lanza en serie la lista `startup` de `servers.toml` con
-  `os2_exec` y registra en COM2 el PID y el motivo de cada fin (D-147, D-155).
+- El servidor `os2` lanza la lista `startup` de `servers.toml` con `os2_exec`,
+  en serie o en paralelo hasta `os2_max_procs` = 16, crea cada proceso con
+  `proc` y registra en COM2 el PID y el motivo de cada fin (D-147, D-155,
+  D-199). Atiende todo en un bucle único (D-201).
 - `lib/os2exec/`, común al servidor y a `s4test` (D-154): registro global de
   módulos con direcciones de la arena compartida que no se reutilizan en la
   sesión e instancias por proceso; los fixups dan los mismos bytes en todo
   proceso (D-148, D-157). DOSCALLS se carga siempre, aunque el EXE no la
-  importe.
+  importe. Desde S10 lleva también el registro de hilos de cada proceso,
+  con el par (índice de TCB, TID) (D-208).
 - Arranque: un bloque privado y no confiable entre `os2exec` y el trampolín
   de DOSCALLS inicializa las DLL y entra al EXE según D-37; el servidor
   valida `start_fail` y `start_done` con su propia copia (D-150 a D-152).
-- Terminación con la secuencia neutra de D-133 por `DosExit`, excepción o
-  inicialización fallida (295).
-- `test-s6b.sh B`: `hello.exe` tres veces, un invitado que vuelca su estado
-  de entrada, una DLL cuya inicialización falla y un módulo ausente, sin
-  fugas (D-156). Las decisiones de implementación están en
-  `docs/specs/S6b.md`.
+- Terminación con la secuencia de D-198 por `DosExit`, excepción o
+  inicialización fallida (295). Las decisiones de implementación están en
+  `docs/specs/S6b.md`, `S9.md` y `S10.md`.
+
+## Memoria del invitado
+
+![Espacio lineal del invitado y vistas del host](arquitectura/memoria-invitado.svg)
+
+- El invitado corre con paginación de identidad por hilo, sin PAE: la
+  dirección lineal es la física del invitado salvo la página de memoria
+  local, que cada hilo ve en su propio frame. La protección es solo de la
+  EPT, por páginas de 4 KB (D-11, D-75, D-81, D-205).
+- La fachada `lib/os2mem/` pone la arena privada desde `0x10000` hacia
+  arriba y la compartida desde `0x1FFF_FFFF` hacia abajo, en reservas de
+  64 KB, y reserva al arrancar el bloque de memoria local en `0x1BC0_0000`
+  (D-76, D-80, D-131, D-157, D-206).
+- La región de sistema tiene la GDT por hilo, el bloque por hilo
+  (directorio, tabla y frame de memoria local) y el frame centinela. La GDT y
+  el bloque son regiones `internal` de `vmctl`: un puntero de la aplicación
+  hacia ellas da `ERROR_INVALID_ADDRESS` (D-205, D-212).
+- Memoria crea cada frame y lo mapea en la EPT y en la ventana host de la
+  tarea; la personalidad escribe el contenido inicial por la ventana de
+  carga, y el monitor, por la ventana host (D-77, D-82, D-83). Los punteros
+  se validan con el mapa de páginas de cada proceso (D-86).
+- Un frame liberado sale de la EPT con el centinela (D-212) y vuelve al pool
+  solo cuando ninguna ranura de época lo alcanza (D-207, D-213). Los
+  presupuestos de `[memory_policy]` separan la reserva crítica, la cuota por
+  espacio y el resto compartido (D-211).
+- `DosQueryMem` se calcula con el registro de la fachada, sin consultar a
+  memoria (D-237). `space_destroy` es el `proclife.exit` de memoria (D-198).
+  Ver `servers/memory/README.md`.
+
+## Monitor VT-x
+
+![Bucle de salidas del monitor](arquitectura/monitor.svg)
+
+- Cada hilo pide a la personalidad su estado inicial
+  (`os2proc.thread_start`: EIP, ESP, TIB, directorio y página de memoria
+  local), escribe su GDT y su bloque por hilo por la ventana host una sola
+  vez, y entra al invitado con CR0.PG, CR4.PSE y CR3, que relee (D-87,
+  D-90, D-204, D-205). La paginación de un hilo no cambia durante su vida.
+- `VMCALL` se despacha con la tabla generada; cada acceso al invitado es un
+  tramo de época sin IPC (D-23, D-207, D-213). `CPUID` se atiende en el
+  monitor. Las excepciones, las violaciones de EPT y los #PF llegan a la
+  personalidad con `os2proc.exception`; después de `DosExit` el monitor
+  envía `os2proc.exit`. En los dos casos el hilo no vuelve al invitado y
+  espera en su notificación (D-89 a D-91, D-210). Un error interno de un
+  servicio del núcleo llega con `kind` = 5 (D-92, D-128).
+- Las APIs de handles se enrutan con la caché de `lib/objclient/` (D-123).
+  Ver `monitor/README.md`.
 
 ## Hilos y memoria (S10)
 
@@ -138,96 +245,17 @@ Vista resumida de las decisiones D-01 a D-164. La fuente de verdad sigue siendo
   solo núcleo (`KernelMaxNumNodes` = 1). Las decisiones de implementación y
   los costos medidos están en `docs/specs/S10.md`, «Resultado».
 
-## Ejecución del MVP
-
-![Arquitectura de ejecución del MVP](arquitectura/ejecucion-mvp.svg)
-
-- Un proceso OS/2 es una tarea seL4; cada hilo es un TCB con vCPU que alterna
-  entre invitado y monitor, y los hilos comparten la EPT (D-08, D-11).
-- El invitado ejecuta código LX de 32 bits sin kernel invitado: `hello.exe`,
-  `DOSCALLS.DLL` (stubs y trampolín, D-28) y `NLS.DLL` (D-46). Usa la GDT y la
-  LDT del monitor y el TIB en `0x150B` (D-17, D-20, D-40).
-- El monitor VT-x, uno por proceso, traduce cada `VMCALL` a IPC de seL4. El
-  badge del endpoint identifica PID y TID (D-13, D-18, D-22).
-- Los servidores son tareas nativas en C: OS/2 (loader LX y `DosExecPgm`,
-  D-14, D-26), memoria (EPT, arenas, ventana de 64 KB, D-16, D-24) y consola
-  sobre puerto serie (D-36).
-- La root task es un gestor de tareas neutral, dueña del Untyped, para ambas
-  personalidades (D-09, D-12). Los procesos nativos de 64 bits llegan después
-  del MVP (D-08).
-- Base: seL4 x86_64 con VT-x sobre VMware Fusion con VT-x y EPT virtualizados;
-  QEMU sirve para pruebas sin VT-x (D-06).
-
-### Recorrido de una llamada
-
-1. `hello.exe` llama a `DosWrite` en `DOSCALLS.DLL`.
-2. El stub ejecuta `VMCALL` con EAX = (id de DLL << 16) | ordinal y EDX con el
-   puntero a los argumentos (D-22).
-3. El monitor lee los argumentos sin copias, obtiene el dueño del handle de
-   su caché de rutas y envía `io.write` por IPC al servidor de consola, que
-   valida la referencia (D-122, D-123; desde S8).
-4. La respuesta vuelve en EAX.
-
-Excepción: las APIs locales se resuelven en la DLL del invitado sin `VMCALL`,
-como `DosQueryDBCSEnv` en `NLS.DLL` (D-43 enmendada, D-46).
-
-## Root task (S3)
-
-![Root task, servidores y proceso OS/2](arquitectura/root-task-s3.svg)
-
-- Los servidores y los archivos del invitado viajan en un CPIO incrustado en
-  la root task; se lanzan en orden memoria, consola, OS/2 (D-53).
-- La root task conserva el Untyped de los objetos de control; memoria recibe
-  un *pool* para los frames del invitado y la EPT (D-54).
-- La root task crea los endpoints y acuña badges `tipo | PID | TID` por hilo
-  (D-55); expone el servicio `task` al servidor OS/2, sin pasar caps por IPC
-  (D-56); la tabla de servidores la genera `stubgen` (D-57).
-- Los fallos llegan a la root task, que avisa a la personalidad dueña; la
-  terminación revoca el Untyped propio de cada tarea (D-58).
-
-## Memoria del invitado (S5)
-
-![Espacio lineal del invitado y ventanas](arquitectura/memoria-invitado-s5.svg)
-
-- El invitado corre sin paginación: la dirección lineal es la física del
-  invitado y la EPT da toda la protección (D-75). La fachada pone la arena
-  privada desde `0x10000` hacia arriba y la compartida desde `0x2000_0000`
-  hacia abajo, en reservas de 64 KB, y reserva la GDT por hilo en solo
-  lectura en `0xF000_0000 + tid × 0x2000` (D-76, D-80, D-81, D-131).
-- El servidor de memoria crea y mapea cada frame en la EPT del proceso y en
-  la ventana host de su tarea (`0x10_0000_0000`); la personalidad escribe el
-  contenido inicial por la ventana de carga (`0x20_0000_0000`) y el monitor
-  escribe la GDT por la ventana host (D-77, D-82, D-83).
-- Desde S8, servicios `vmctl` (personalidad) y `vm` (procesos nativos), sin
-  política OS/2; `space_destroy` va entre `objects.proc_exit` y
-  `task.destroy` (D-84, D-131, D-133). Ver `servers/memory/README.md`.
-
-## Monitor VT-x (S4)
-
-![Bucle de salidas del monitor](arquitectura/monitor-s4.svg)
-
-- Cada hilo OS/2 pide a la personalidad su estado inicial
-  (`os2proc.thread_start`), escribe su GDT por la ventana host y el VMCS con
-  la cap de su vCPU, y entra al invitado sin paginación con *unrestricted
-  guest* (D-75, D-87, D-88, D-90, D-95).
-- `VMCALL` se despacha con la tabla generada; `CPUID` se atiende en el
-  monitor; las excepciones y las violaciones de EPT llegan a la personalidad
-  con `os2proc.exception` y el hilo no vuelve al invitado (D-89 a D-91). Un
-  error interno de un servicio del núcleo llega igual, con `kind` = 5 (D-92,
-  D-128). Las APIs de handles se enrutan con la caché de `lib/objclient/`
-  (D-123).
-- Los argumentos se validan con el mapa de páginas que mantiene memoria y se
-  leen por la ventana host, sin copia entre tareas (D-86, D-94). Ver
-  `monitor/README.md`.
-
 ## Generación de código en build (S2)
 
 ![Generación de código con stubgen](arquitectura/generacion-stubs.svg)
 
-`stubgen` (Python, solo build) lee la IDL de servicios internos y el mapa de
-la API OS/2, ambos en TOML (D-30, D-31). Genera los stubs del invitado, la
-tabla de despacho del monitor (D-23), los stubs cliente y demultiplexores con
-validación de punteros obligatoria (D-32) y las pruebas en el host.
+`stubgen` (Python, solo build) lee la IDL de servicios internos
+(`idl/core/`, `idl/os2/`), el mapa de la API OS/2 (`api/`) y
+`idl/servers.toml`, todos en TOML (D-30, D-31). Genera los stubs del
+invitado, la tabla de despacho del monitor (D-23), los stubs cliente y
+demultiplexores con validación de punteros obligatoria (D-32), la tabla de
+servidores, los límites, los presupuestos de memoria y los bancos de
+respuesta diferida (D-57, D-200, D-209, D-211), y las pruebas en el host.
 
 ## Estado
 
@@ -237,15 +265,17 @@ validación de punteros obligatoria (D-32) y las pruebas en el host.
 | `stubgen`, DOSCALLS de prueba | Implementado (S2, con la enmienda S3) |
 | Root task completa, transporte básico y bucle de servidor, probados con servidores de eco | Implementado (S3) |
 | Consola sobre COM1; kernel y depuración en COM2 (D-59 a D-66), probada con procesos nativos | Implementado (S7) |
-| Parser LX en el host (`lib/lx`, `lxdump`; D-67 a D-74) | Implementado (S6a-1); S6a-2 (EXEPACK:2) en esbozo |
+| Parser LX en el host (`lib/lx`, `lxdump`; D-67 a D-74) | Implementado (S6a-1 y S6a-2, EXEPACK:2) |
 | Memoria del invitado: servidor de memoria con EPT, ventana host y ventana de carga (D-75 a D-85), probado con una personalidad de prueba | Implementado (S5) |
 | Monitor VT-x: estado inicial del vCPU, GDT, bucle de salidas, despacho de `VMCALL` y acceso validado a la memoria del invitado (D-86 a D-95); hito 3 en B | Implementado (S4) |
 | Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; IDL revisada (D-122 a D-134) |
 | Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra con backend nativo, caché de rutas (D-122 a D-134) | Implementado (S8) |
 | Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157); `hello.exe` imprime y termina | Implementado (S6b); hito 4 en B |
 | Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
-| Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | Spec S0 redactada |
+| Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | En uso: grupos A a G corridos en ArcaOS 5.0.8; comparación dual en las imágenes `s6b` y `s10` |
 | Servidor de procesos `proc`, respuesta diferida y servidor OS/2 en bucle único (D-196 a D-202) | Implementado (S9): `create`, `terminate`, `exit`, `wait` diferida, `query` y `cancel`; `proclife` en `objects` y memoria; `boot_task` lanzados por `proc`; `callers` y grafo de `calls` en `stubgen`; procesos OS/2 creados y terminados por `proc`, en serie o en paralelo hasta `os2_max_procs` = 16 |
-| Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; desde la enmienda E1 (D-215), cuadrícula de tics de 31 ms para `DosSleep` y `QSV_MS_COUNT`; sonda dual `TIEMPO` |
-| Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
 | Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146, D-180 a D-185) | Implementado (SP): `lib/sel4arch/` y `arch/x86_64/` de la root task, `lib/boot`, `lib/uart` y memoria; regla ampliada (D-183) con la lista de excepciones vacía; `scripts/ci.sh` y `ci.sh --run`. Build AArch64 diferido (D-180) |
+| Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; desde la enmienda E1 (D-215), cuadrícula de tics de 31 ms para `DosSleep` y `QSV_MS_COUNT`; sonda dual `TIEMPO` |
+| Nomenclatura `kal42` de la capa entre el kernel y las personalidades (D-214, D-229) | Implementado (SK) |
+| Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10, cerrada el 2 de noviembre de 2026): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
+| Calidad del código (SQ, D-230 a D-236), semáforo mutex (SM, D-216 a D-219), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SQ, SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
