@@ -63,3 +63,8 @@ desvio propio.espera_p 0|309         # D-209: depende del tiempo; no es una desv
 # TID returned is not compared exactly; it must be one of the three
 # eligible threads (cual = 1, 2 or 3).
 desvio cero_sim.cual_0 1|2|3            # D-209
+# Variant NPFN (Spec S10, R10): the thread with a null pfn ends the process
+# with an exception. Whether thread 1 writes tid_n before that depends on
+# timing: os2sel4 writes it and ArcaOS did not on 2 November 2026 (D-208).
+[NPFN]
+excluir nulo_pfn.tid_n  # D-208: depende del tiempo; no es una desviación

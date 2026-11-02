@@ -48,13 +48,14 @@ esperar() {
             salida=$(comprobar) || rc=$?
             if [ "$rc" -eq 0 ]; then
                 time_ok "$LOG" "$CONFIG" >&2 || return 1
-                # TLM runs twice (TLML.EXE and TLM.EXE) and HILOS three
-                # times (HILOS.EXE, HILOSU.EXE and HILOSR.EXE); R10.
+                # TLM runs twice (TLML.EXE and TLM.EXE) and HILOS four
+                # times (HILOS.EXE, HILOSU.EXE, HILOSR.EXE and HILOSF.EXE); R10.
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 1 "$ROOT/test/fixtures/s0/TLM-LOCAL.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 2 "$ROOT/test/fixtures/s0/TLM.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 1 "$ROOT/test/fixtures/s0/HILOS.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 2 "$ROOT/test/fixtures/s0/HILOS-UNO.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 3 "$ROOT/test/fixtures/s0/HILOS-RETORNO.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 4 "$ROOT/test/fixtures/s0/HILOS-NPFN.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/QUERYMEM.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/querymem_tamanos.py" "$COM1_LOG" "$ROOT/out/s0/QUERYMEM.lxdump.txt" >&2 || return 1
                 echo "test-s10: $salida, en $((SECONDS - start)) s"
