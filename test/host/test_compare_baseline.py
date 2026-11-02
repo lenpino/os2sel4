@@ -377,3 +377,39 @@ class ParalelosS10(unittest.TestCase):
                              "esperas liberadas pid=15"), ("pid=15 motivo", "pid=x motivo")):
             with self.subTest(nuevo):
                 self.assertEqual(self.comparar(base, base.replace(viejo, nuevo))[0], 1)
+
+
+class SondasParalelasS10(unittest.TestCase):
+    """SQ, R0: the S0 ESPERAS.esperas lines of B-s10w in any order, only there and only those."""
+
+    def sondas(self, *campos):
+        return "S0 SYSINFO.todo q14=789\n" + "".join(f"S0 ESPERAS.esperas {c}\n" for c in campos) + "S0 FIN.fin ok=1\n"
+
+    def comparar(self, base, nueva, nombre="B-s10w.com1.log"):
+        return Com1.comparar(self, base, nueva, nombre)
+
+    A = ("creados=14", "listos=14", "volvieron=0")
+
+    def test_otro_orden(self):
+        base = self.sondas(*self.A, *self.A)
+        nueva = "S0 SYSINFO.todo q14=789\n" + "".join(f"S0 ESPERAS.esperas {c}\n" for c in self.A[::-1] + self.A[::-1]) \
+            + "S0 FIN.fin ok=1\n"
+        self.assertEqual(self.comparar(base, nueva)[0], 0)
+
+    def test_solo_en_s10w(self):
+        base = self.sondas(*self.A)
+        nueva = "S0 SYSINFO.todo q14=789\nS0 FIN.fin ok=1\n" + "".join(f"S0 ESPERAS.esperas {c}\n" for c in self.A)
+        self.assertEqual(self.comparar(base, nueva, "B-s10.com1.log")[0], 1)
+
+    def test_valor_distinto(self):
+        base = self.sondas(*self.A)
+        self.assertEqual(self.comparar(base, base.replace("volvieron=0", "volvieron=1"))[0], 1)
+
+    def test_falta_una_linea(self):
+        base = self.sondas(*self.A, *self.A)
+        self.assertEqual(self.comparar(base, self.sondas(*self.A))[0], 1)
+
+    def test_otras_lineas_en_orden(self):
+        base = self.sondas(*self.A)
+        nueva = "S0 FIN.fin ok=1\nS0 SYSINFO.todo q14=789\n" + "".join(f"S0 ESPERAS.esperas {c}\n" for c in self.A)
+        self.assertEqual(self.comparar(base, nueva)[0], 1)

@@ -201,7 +201,25 @@ pruebas de S10.
 
 ## Decisiones de implementación aceptadas
 
-(Se completa durante la implementación.)
+- **R0, línea base.** `out/baseline-SQ` se tomó el 2 de noviembre de 2026 con
+  `ci.sh --run` sobre `b74a7aa`, que compila igual que el cierre de S10
+  (`138c975`): desde ese commit solo cambiaron `docs/` y `monitor/README.md`.
+  Contra `out/baseline-S10-L` había una sola diferencia: en `B-s10w.com1.log`,
+  las líneas `S0 ESPERAS.esperas` de los 16 procesos paralelos salían en otro
+  orden, con el mismo contenido.
+- **R0, regla de `compare-baseline.py`.** En `B-s10w*.com1.log`, las líneas
+  `S0 ESPERAS.esperas <campo>=<valor>` se comparan como multiconjunto (se
+  ordenan y pasan al final); las demás líneas de COM1 y los valores se
+  comparan exactos y en orden. Es la regla análoga a la máscara del pid de
+  S10 R9 en COM2. Control negativo en `test/host/test_compare_baseline.py`
+  (`SondasParalelasS10`): otro orden pasa; fuera de `B-s10w`, un valor
+  distinto, una línea faltante y otras líneas en otro orden fallan.
+- **R1, advertencias.** El código propio ya compilaba con `-Wall -Wextra
+  -Werror` antes de SQ: lo imponen `add_default_compilation_options` del
+  build de seL4 (imágenes, incluido el código de `stubgen`) y el `CFLAGS` de
+  cada `Makefile` de `test/`. En R0 se contaron 0 advertencias en 1.509
+  compilaciones (producción y pruebas del host). R1 declara esa condición en
+  `scripts/ci.sh` y no agrega excepciones ni comprobador.
 
 ## Resultado
 

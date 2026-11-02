@@ -165,6 +165,11 @@ Rules:
     «os2: estadisticas» lines between them are compared exactly.
     scripts/s10w_comprobar.py checks that every end is followed by the
     tokens of its own pid and that the bank goes down by 14 at every end.
+  - S10 parallel probes (Spec SQ, R0): in B-s10w*.com1.log the 16 processes
+    write their «S0 ESPERAS.esperas <field>=<value>» lines at once, and the
+    order between processes depends on timing. Only those lines are compared
+    as a multiset (sorted, at the end); every other line of COM1, and the
+    values, are compared exactly and in order.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -483,6 +488,13 @@ def mismo_objeto(nombre, a, b, a_crudo, b_crudo):
 # S10, R9: the pid of the ends of the parallel processes of s10w, in its format.
 PID_PARALELO = re.compile(r"^(os2: (?:fin|esperas liberadas) pid=)\d+( .*)$")
 PARALELOS = ("B-s10w",)
+# SQ, R0: the probe lines that the 16 parallel processes of s10w write in any order.
+ESPERAS_S0 = "S0 ESPERAS.esperas "
+
+
+def sin_orden_paralelo(out):
+    """The ESPERAS_S0 lines of out, sorted and moved to the end (multiset comparison)."""
+    return [l for l in out if not l.startswith(ESPERAS_S0)] + sorted(l for l in out if l.startswith(ESPERAS_S0))
 
 
 def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
@@ -491,7 +503,8 @@ def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
     if not com2:
         if tramp is not None:
             out = p0_relativo(out, tramp)
-        return sondas_com1(out, path.name)
+        out = sondas_com1(out, path.name)
+        return sin_orden_paralelo(out) if path.name.startswith(PARALELOS) else out
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)
         out = out[start:]
