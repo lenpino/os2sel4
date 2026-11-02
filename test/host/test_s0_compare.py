@@ -255,6 +255,24 @@ S0 DESV.rango_1_32 apiret=87
         self.assertEqual(rc, 1)
         self.assertIn("+S0 DESV.q29 valor=16", out)
 
+    def test_seccion_base(self):
+        # Spec S10, R10: «[BASE]» applies only to the output without a variant,
+        # so a variant without the field does not fail for a missing deviation.
+        self.reglas("[BASE]\ndesvio q29.valor 16   # D-179\n[*]\n")
+        rc, out, err = self.comparar(self.SALIDA.replace("rango_1_32 apiret=87", "rango_1_32 apiret=0"),
+                                     nombre="DESV.txt")
+        self.assertEqual(rc, 0, out + err)
+        sin_campo = self.SALIDA.replace("S0 DESV.q29 valor=16\n", "").replace("rango_1_32 apiret=87",
+                                                                           "rango_1_32 apiret=0")
+        sin_ref = self.REFERENCIA.replace("S0 DESV.q29 valor=1025\n", "")
+        rc, out, err = self.comparar(sin_campo, sin_ref)
+        self.assertEqual(rc, 0, out + err)
+        # Without [BASE] the same rule makes the variant fail.
+        self.reglas("desvio q29.valor 16   # D-179\n")
+        rc, _, err = self.comparar(sin_campo, sin_ref)
+        self.assertEqual(rc, 2)
+        self.assertIn("no aparece en la salida", err)
+
     def test_normalizar_ignora_los_desvios(self):
         # References are made by normalizing ArcaOS outputs: the deviation does not apply.
         out = self.dir / "arcaos.txt"
@@ -267,6 +285,8 @@ S0 DESV.rango_1_32 apiret=87
 
 class Minimo(Desvio):
     """«minimo <pattern> # D-nnn» (Spec ST, R5): a lower bound, the «pedido» of the same case."""
+
+    test_seccion_base = None   # the section [BASE] is tested once, in Desvio
 
     REGLAS = """\
 excluir sleep*.antes

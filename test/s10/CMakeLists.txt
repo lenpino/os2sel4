@@ -12,10 +12,13 @@ set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 # QUERYMEM.EXE and its DLL QMDLL.DLL (R6b): the S0 probe of DosQueryMem;
 # HILOSB.EXE and HILOSBN.EXE (R7): threads, on the S0 library; REUSO.EXE
 # (R9): the end of a thread and the reuse of its slot; HILOSBW.EXE (precision
-# of D-209 of 2 November 2026): DosWaitThread with an invalid ptid.
+# of D-209 of 2 November 2026): DosWaitThread with an invalid ptid; TLM.EXE,
+# HILOS.EXE, HILOSU.EXE, HILOSR.EXE and HILOSF.EXE (R10): the dual S0 probes
+# with threads.
 set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 os2sel4_cpio(time memory objects proc console monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL
     ${GUEST}/LIBERA.EXE ${S0}/TLML.EXE ${S0}/QUERYMEM.EXE ${S0}/QMDLL.DLL
-    ${S0}/HILOSB.EXE ${S0}/HILOSBN.EXE ${S0}/REUSO.EXE ${S0}/HILOSBW.EXE)
+    ${S0}/HILOSB.EXE ${S0}/HILOSBN.EXE ${S0}/REUSO.EXE ${S0}/HILOSBW.EXE
+    ${S0}/TLM.EXE ${S0}/HILOS.EXE ${S0}/HILOSU.EXE ${S0}/HILOSR.EXE ${S0}/HILOSF.EXE)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

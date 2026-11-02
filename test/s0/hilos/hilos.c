@@ -17,12 +17,13 @@
  *                STACK_SPARSE or STACK_COMMITTED, region by region, from the
  *                thread itself
  *   pmin_<s|c><0|1|4095|4|4097|8>
- *                (Spec S10, R7; corrected on 1 November 2026) the minimum
- *                stack: cbStack = 0, 1, 4095, 4096, 4097 and 8192, each with
- *                STACK_SPARSE (s) and STACK_COMMITTED (c); every case starts
- *                empty. DosQueryMem walks the stack object from its base
- *                (tib_pstack), without a 64 KB bound, to its end: the first
- *                free region or the first page of another object. Writes the
+ *                (Spec S10, R7; corrected on 1 and 2 November 2026) the
+ *                minimum stack: cbStack = 0, 1, 4095, 4096, 4097 and 8192,
+ *                each with STACK_SPARSE (s) and STACK_COMMITTED (c); every
+ *                case starts empty. DosQueryMem walks the stack object from
+ *                its base (tib_pstack), without a 64 KB bound, to its end:
+ *                the first free region, the first page of another object or
+ *                the first query that fails, none of them written. Writes the
  *                size asked, the regions and, apart, the size from the TIB,
  *                the committed pages (PAG_COMMIT without PAG_GUARD), the
  *                guard pages (PAG_GUARD) and the limits of the object
@@ -275,7 +276,9 @@ static ULONG pmin_tam;
 
 /*
  * The stack object from tib_pstack, region by region, without a 64 KB
- * bound: until the first free region or the first page of another object.
+ * bound: until the first free region, the first page of another object or
+ * the first query that fails (corrected on 2 November 2026: os2sel4 answers
+ * 487 outside every object, D-237; that query is not a region of the stack).
  */
 static ULONG __syscall pmin_hilo(ULONG k)
 {
@@ -287,14 +290,14 @@ static ULONG __syscall pmin_hilo(ULONG k)
         ULONG cb = PMIN_MAX - off, fl = 0, i = esc_pmin.n;
         APIRET rc = DosQueryMem((void *)(base + off), &cb, &fl);
 
-        if (rc == 0 && ((fl & PAG_FREE) != 0 || (off > 0 && (fl & PAG_BASE) != 0)))
+        if (rc != 0 || (fl & PAG_FREE) != 0 || (off > 0 && (fl & PAG_BASE) != 0))
             break;
         esc_pmin.off[i] = off;
         esc_pmin.cb[i] = cb;
         esc_pmin.flag[i] = fl;
         esc_pmin.rc[i] = rc;
         esc_pmin.n++;
-        if (rc != 0 || cb == 0)
+        if (cb == 0)
             break;
         off += cb;
     }

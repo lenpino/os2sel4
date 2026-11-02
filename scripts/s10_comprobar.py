@@ -40,6 +40,10 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
                  (motivo=excepcion tipo=1) in DOSCALLS: COM1 holds the
                  creation of the live thread, alloc and free with 0, and no
                  «espera_ptid apiret»
+  8-12 TLM.EXE, HILOS.EXE, HILOSU.EXE, HILOSR.EXE and HILOSF.EXE (R10), the
+                 dual S0 probes with threads: only their end (exit 0, exit 0,
+                 exit 33, exit 33 and an exception); test-s10.sh compares
+                 the lines of the first four with their ArcaOS references
 """
 
 import re
@@ -183,6 +187,16 @@ def caso_hilosbw(fin, com1):
     return None
 
 
+def fin_esperado(programa, motivo_esperado, resto_esperado):
+    """A dual S0 probe (cases 8 to 12, R10): only its end; test-s10.sh compares its lines."""
+    def revisar(fin, com1):
+        motivo, resto = fin
+        if motivo != motivo_esperado or not resto.strip().startswith(resto_esperado):
+            return f"{programa}: se esperaba motivo={motivo_esperado} {resto_esperado} y llegó motivo={motivo}{resto}"
+        return None
+    return revisar
+
+
 REUSO_ESPERADO = {
     ("tlm", "alloc"): "0",
     # A call to the API after DosExit(EXIT_THREAD) never runs; the slot is reused (R9, D-208).
@@ -216,7 +230,11 @@ def caso_reuso(fin, com1):
 
 CASOS = [("LIBERA.EXE", caso_libera), ("TLML.EXE", caso_tlml), ("QUERYMEM.EXE", caso_querymem),
          ("HILOSB.EXE", caso_hilosb), ("HILOSBN.EXE", caso_hilosbn), ("REUSO.EXE", caso_reuso),
-         ("HILOSBW.EXE", caso_hilosbw)]
+         ("HILOSBW.EXE", caso_hilosbw), ("TLM.EXE", fin_esperado("TLM", "exit", "codigo=0")),
+         ("HILOS.EXE", fin_esperado("HILOS", "exit", "codigo=0")),
+         ("HILOSU.EXE", fin_esperado("HILOSU", "exit", "codigo=33")),
+         ("HILOSR.EXE", fin_esperado("HILOSR", "exit", "codigo=33")),
+         ("HILOSF.EXE", fin_esperado("HILOSF", "excepcion", ""))]
 
 
 def comprobar(com2, com1):

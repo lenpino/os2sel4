@@ -10,6 +10,12 @@ excluir barrido.rc*
 excluir barrido.reservas
 excluir barrido.fin_abajo
 excluir barrido.ini_arriba
+# Output without a variant only (TLM.EXE; section [BASE], Spec S10, R10):
+# thread 1 waits for the thread it has just created, which may have ended
+# before the wait starts: 0 if it was alive, 309 if it had ended (both D-209).
+[BASE]
+desvio hilo2.esperar 0|309   # D-209: depende del tiempo; no es una desviación
+[*]
 # Variant LOCAL (TLML.EXE, os2sel4 only, Spec S10, R6 and R6b): without the
 # cases that need DosCreateThread or DosWaitThread. Its reference TLM-LOCAL
 # is the ArcaOS output of TLM.EXE normalized with these rules.

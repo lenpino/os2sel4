@@ -43,7 +43,8 @@ Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:
     «ctx pila» range [base, top]; «otra» otherwise.
 Patterns are fnmatch globs over «<case>.<field>». A line «[<VARIANT>]»
 makes the following rules apply only to that variant (the output file
-<PROBE>-<VARIANT>.TXT); «[*]» returns to every variant. The order of the
+<PROBE>-<VARIANT>.TXT); «[BASE]» (Spec S10, R10) only to the output without
+a variant (<PROBE>.TXT); «[*]» returns to every variant. The order of the
 lines is kept: it is part of the observation (initialization order). The
 current exclusions also apply to the reference, which may have been
 collected with fewer rules (Spec S6b, E7: DLLENT without the order).
@@ -79,6 +80,13 @@ DESVIO = re.compile(r'desvio\s+(\S+)\s+(\S+)\s*#\s*(D-\d+)\b.*')
 MINIMO = re.compile(r'minimo\s+(\S+)\s*#\s*(D-\d+)\b.*')
 
 
+def aplica(seccion, variante):
+    """True if the rules of section «[<seccion>]» apply to the output of variante:
+    «*» to every output, «BASE» only to the output without a variant (Spec S10,
+    R10), and any other name only to that variant."""
+    return seccion == "*" or seccion == (variante or "BASE")
+
+
 def leer_desvios(dir_reglas, sonda, variante, clase="desvio"):
     """(pattern, value, decision) of the «desvio» rules of a probe and variant;
     with clase «minimo», (pattern, None, decision) of the «minimo» rules."""
@@ -103,7 +111,7 @@ def leer_desvios(dir_reglas, sonda, variante, clase="desvio"):
             if not m:
                 raise ErrorUso(f"{ruta}:{n}: desvío sin decisión («desvio <patrón> <valor> # D-nnn»): «{linea}»")
             regla = m.groups()
-        if vigente in ("*", variante or ""):
+        if aplica(vigente, variante):
             desvios.append(regla)
     return desvios
 
@@ -130,7 +138,7 @@ def leer_reglas(dir_reglas, sonda, variante):
             partes = ["excluir", partes[2]]
         if len(partes) != 2 or partes[0] not in ("direccion", "excluir"):
             raise ErrorUso(f"{ruta}:{n}: regla inválida «{linea}»")
-        if vigente not in ("*", variante or ""):
+        if not aplica(vigente, variante):
             continue
         (direcciones if partes[0] == "direccion" else excluidos).append(partes[1])
     return direcciones, excluidos
@@ -148,7 +156,7 @@ def leer_variables(dir_reglas, sonda, variante):
             vigente = m.group(1)
             continue
         partes = linea.split()
-        if partes[:2] == ["excluir", "variable"] and len(partes) == 3 and vigente in ("*", variante or ""):
+        if partes[:2] == ["excluir", "variable"] and len(partes) == 3 and aplica(vigente, variante):
             variables.append(partes[2])
     return variables
 

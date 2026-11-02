@@ -11,7 +11,9 @@
 # (test/s10/README.md) and «os2: arranque terminado», with no error line; and
 # if the COM1 lines of TLML.EXE (case 2, R6) and of QUERYMEM.EXE (case 3,
 # R6b) match the references test/fixtures/s0/TLM-LOCAL.txt and QUERYMEM.txt
-# (scripts/s0-compare.py, with the desvio rule of 0x20000000), and the sizes
+# (scripts/s0-compare.py, with the desvio rule of 0x20000000), those of
+# TLM.EXE, HILOS.EXE, HILOSU.EXE and HILOSR.EXE (cases 8 to 11, R10) match
+# TLM.txt, HILOS.txt, HILOS-UNO.txt and HILOS-RETORNO.txt, and the sizes
 # of the EXE objects of QUERYMEM, compared with ArcaOS too,
 # match the vsize of the same binary (scripts/querymem_tamanos.py).
 
@@ -46,7 +48,13 @@ esperar() {
             salida=$(comprobar) || rc=$?
             if [ "$rc" -eq 0 ]; then
                 time_ok "$LOG" "$CONFIG" >&2 || return 1
-                python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/TLM-LOCAL.txt" "$COM1_LOG" >&2 || return 1
+                # TLM runs twice (TLML.EXE and TLM.EXE) and HILOS three
+                # times (HILOS.EXE, HILOSU.EXE and HILOSR.EXE); R10.
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 1 "$ROOT/test/fixtures/s0/TLM-LOCAL.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 2 "$ROOT/test/fixtures/s0/TLM.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 1 "$ROOT/test/fixtures/s0/HILOS.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 2 "$ROOT/test/fixtures/s0/HILOS-UNO.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 3 "$ROOT/test/fixtures/s0/HILOS-RETORNO.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/s0-compare.py" "$ROOT/test/fixtures/s0/QUERYMEM.txt" "$COM1_LOG" >&2 || return 1
                 python3 "$ROOT/scripts/querymem_tamanos.py" "$COM1_LOG" "$ROOT/out/s0/QUERYMEM.lxdump.txt" >&2 || return 1
                 echo "test-s10: $salida, en $((SECONDS - start)) s"
