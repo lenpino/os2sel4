@@ -3,10 +3,10 @@
 Copie este texto en Claude Code, abierto en la raíz de `~/os2sel4`.
 Requiere S10 cerrada.
 
-> **Borrador del 28 de octubre de 2026; todavía no se puede usar.** Antes de
-> entregarlo a Claude Code hay que reemplazar cada **[PENDIENTE]** por su
-> valor real: el último commit de S10, cuando esté disponible, y los archivos
-> de la secuencia de cierre de hilos que crean sus requisitos R8 y R9.
+> **Borrador del 28 de octubre de 2026, completado el 2 de noviembre de
+> 2026 al cerrar S10:** el commit de cierre de S10 es `138c975`, y los
+> archivos de la secuencia de cierre de hilos salen de los commits de R8
+> (`c804a16`) y R9 (`e4fce8d`).
 >
 > SQ se implementa una sola vez: instala el pipeline de calidad. Desde SM, el
 > pipeline se aplica a todas las specs: N1 en cada commit, y N2 y la revisión
@@ -33,7 +33,7 @@ observable (D-235).
 Trabaja por requisitos, con un commit por requisito y su ID en el mensaje:
 
 1. R0: primero la línea base `out/baseline-SQ/` con `scripts/ci.sh --run`
-   sobre **[PENDIENTE: commit de cierre de S10]**. Después ejecuta, sin
+   sobre `138c975`, el commit de cierre de S10. Después ejecuta, sin
    hacerlas bloqueantes y sin cambiar código, las herramientas de N1:
    compilación con `-Wall -Wextra -Werror` (solo para contar), `gcc
    -fanalyzer`, `cppcheck` y las pruebas del host con ASan y UBSan. Deja el
@@ -54,8 +54,7 @@ Trabaja por requisitos, con un commit por requisito y su ID en el mensaje:
    agregar pruebas.
 7. R7 (revisión independiente). Implementa `scripts/revisar.sh` según
    «Diseño de `scripts/revisar.sh`», más abajo. La primera aplicación es
-   sobre el diff de S10, de `dda989d` a **[PENDIENTE: commit de cierre de
-   S10]**. Además, una pasada de fondo única y sin diff sobre los archivos
+   sobre el diff de S10, de `dda989d` a `138c975`. Además, una pasada de fondo única y sin diff sobre los archivos
    críticos completos, para cubrir el código anterior a S10, que nunca pasó
    por el revisor (modo `completo` de `revisar.sh`). Yo ejecuto Codex en el
    Mac; tú preparas el script y lo pruebas con el control negativo. Muéstrame los informes y la comparación de
@@ -86,8 +85,9 @@ Reglas:
 ## Archivos críticos para la pasada de fondo
 
 `servers/memory/`, `monitor/paginacion.c`, `lib/os2mem/` y
-**[PENDIENTE: archivos de la secuencia de cierre de hilos de S10 (R8 y
-R9)]**. Esta lista va también a `docs/revisiones/README.md`, junto con la
+los archivos de la secuencia de cierre de hilos de S10 (R8 y R9):
+`lib/os2exec/proceso.c`, `servers/os2/os2.c`, `roottask/tareas.c`,
+`monitor/monitor.c` y `lib/srvloop/defer.c`. Esta lista va también a `docs/revisiones/README.md`, junto con la
 lista rotativa de archivos para la lectura humana.
 
 ## Diseño de `scripts/revisar.sh` (R7; D-234)
