@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "falso.h"
+#include "prueba.h"
 #include "fixtures.h"
 #include "gen_constants.h"
 
@@ -73,7 +74,7 @@ void falso_agregar(const char *nombre, const uint8_t *datos, size_t tam)
         exit(2);
     }
     snprintf(archivos[n_archivos].nombre, sizeof archivos[n_archivos].nombre, "%s", nombre);
-    archivos[n_archivos].datos = malloc(tam ? tam : 1);
+    archivos[n_archivos].datos = ASIGNADO(malloc(tam ? tam : 1));
     memcpy(archivos[n_archivos].datos, datos, tam);
     archivos[n_archivos].tam = tam;
     n_archivos++;
@@ -95,7 +96,7 @@ uint8_t *falso_leer(const char *fixture, size_t *tam)
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    d = malloc((size_t)n);
+    d = ASIGNADO(malloc((size_t)n));
     if (fread(d, 1, (size_t)n, f) != (size_t)n)
         exit(2);
     fclose(f);
@@ -184,7 +185,7 @@ static enum os_status reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64
         return OS_QUOTA_EXCEEDED;
     falso_regiones[libre] = (struct falso_region){ 1, os_procid_v(proc), addr, size, prot,
                                                    (flags & OS2EXEC_COMMIT) != 0,
-                                                   (flags & OS2EXEC_INTERNAL) != 0, calloc(1, size) };
+                                                   (flags & OS2EXEC_INTERNAL) != 0, ASIGNADO(calloc(1, size)) };
     return OS_OK;
 }
 

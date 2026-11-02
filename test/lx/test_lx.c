@@ -38,7 +38,7 @@ static uint8_t *cargar(const char *ruta, size_t *len)
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    b = malloc((size_t)n);
+    b = ASIGNADO(malloc((size_t)n));
     if (fread(b, 1, (size_t)n, f) != (size_t)n) {
         printf("no se pudo leer %s\n", ruta);
         exit(2);
@@ -68,7 +68,7 @@ static uint32_t lee32(const uint8_t *b, size_t off)
 /* Copy of hello.exe in its own buffer (so that ASan watches its edges). */
 static uint8_t *copia_hello(void)
 {
-    uint8_t *b = malloc(hello_len);
+    uint8_t *b = ASIGNADO(malloc(hello_len));
 
     memcpy(b, hello, hello_len);
     return b;
@@ -225,7 +225,7 @@ static int pagina_variante(const uint8_t *base, size_t len, uint32_t i, uint32_t
                            uint32_t obj, uint32_t page)
 {
     struct lx_module m;
-    uint8_t *b = malloc(len), pag[LX_PAGE_SIZE];
+    uint8_t *b = ASIGNADO(malloc(len)), pag[LX_PAGE_SIZE];
     int e;
 
     memcpy(b, base, len);
@@ -258,7 +258,7 @@ static void rechazos_pagina(void)
 
     /* Iterated records (LX §2.17), on the iterated variant. */
     primero = lee32(hello_iter, PAGE_TBL);
-    b = malloc(hello_iter_len);
+    b = ASIGNADO(malloc(hello_iter_len));
     memcpy(b, hello_iter, hello_iter_len);
     pon16(b, DATA_PAGES + primero + 2, 4097);  /* DATA LENGTH > the page (D-176) */
     CHECK_EQ(lx_open(&m, b, hello_iter_len), LX_OK);
@@ -534,7 +534,7 @@ static int fixup_variante(size_t off, uint8_t valor, int fallar, int *err)
     struct registro_resolve reg = { 0 };
     struct lx_reloc r = { bases, resolver, &reg };
     struct lx_module m;
-    uint8_t *b = malloc(sint_len), pag[LX_PAGE_SIZE];
+    uint8_t *b = ASIGNADO(malloc(sint_len)), pag[LX_PAGE_SIZE];
     int e;
 
     memcpy(b, sint, sint_len);
@@ -714,7 +714,7 @@ static void entradas_sintetico(void)
 
     /* Test 4, R4 part: nonexistent bundle type and object out of range in a
      * 32-bit bundle. */
-    b = malloc(sint_len);
+    b = ASIGNADO(malloc(sint_len));
     memcpy(b, sint, sint_len);
     b[SIN_O_ENT + 1] = 0x05;
     CHECK_EQ(lx_open(&m, b, sint_len), LX_E_CORRUPT);
@@ -773,7 +773,7 @@ static void exepack1_real(void)
 static int pk1_variante(void (*f)(uint8_t *b, size_t e, size_t r), uint8_t pag[LX_PAGE_SIZE])
 {
     struct lx_module m;
-    uint8_t *b = malloc(exepk1_len);
+    uint8_t *b = ASIGNADO(malloc(exepk1_len));
     int err;
 
     memcpy(b, exepk1, exepk1_len);
@@ -864,7 +864,7 @@ static void exepack2_real(void)
 static int pk2_tokens(const uint8_t *t, size_t n, uint8_t pag[LX_PAGE_SIZE])
 {
     struct lx_module m;
-    uint8_t *b = malloc(exepk2_len);
+    uint8_t *b = ASIGNADO(malloc(exepk2_len));
     size_t e, d;
     uint32_t h;
     int err;

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "falso_transporte.h"
+#include "prueba.h"
 
 struct ft_registro ft_registros[FT_MAX_REGISTROS];
 int ft_n;
@@ -84,7 +85,7 @@ static void registrar(int envio, enum gen_server servidor, const struct gen_msg 
     for (j = 0; j < GEN_MSG_SEGS; j++) {
         uint32_t n = j < m->nsegs ? m->seg_len[j] : 0;
 
-        r->datos[j] = calloc(1, n ? n : 1);
+        r->datos[j] = ASIGNADO(calloc(1, n ? n : 1));
         if (n && m->seg[j])
             memcpy(r->datos[j], m->seg[j], n);
     }

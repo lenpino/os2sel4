@@ -81,7 +81,7 @@ static void mutaciones(void)
     for (k = 0; k < NARCH; k++) {
         size_t tam = orig[k].tam;
 
-        m = malloc(tam);
+        m = ASIGNADO(malloc(tam));
         /* Flipped bytes. */
         for (n = 0; n < 700; n++) {
             memcpy(m, orig[k].d, tam);

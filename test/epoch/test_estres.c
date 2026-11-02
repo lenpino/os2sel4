@@ -123,7 +123,7 @@ int main(void)
     atomic_store(&fin, 1);
     for (i = 0; i < LECTORES; i++)
         pthread_join(h[i], NULL);
-    printf("estrés de épocas: %u ciclos, %llu accesos, %llu frames recuperados, %llu violaciones\n", CICLOS,
+    printf("estrés de épocas: %u ciclos, %llu accesos, %llu frames recuperados, %llu violaciones\n", (unsigned)CICLOS,
            (unsigned long long)atomic_load(&accesos), (unsigned long long)atomic_load(&recuperados),
            (unsigned long long)atomic_load(&violaciones));
     return atomic_load(&violaciones) != 0 || atomic_load(&accesos) == 0 || atomic_load(&recuperados) == 0;

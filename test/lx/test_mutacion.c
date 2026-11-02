@@ -16,6 +16,7 @@
 #include <string.h>
 
 #include "lx.h"
+#include "prueba.h"
 
 #define MUTACIONES 10000
 #define MAX_BASES 1024
@@ -111,7 +112,7 @@ static void ejercitar(const uint8_t *img, size_t len)
 
 static void ejercitar_copia(const uint8_t *img, size_t len)
 {
-    uint8_t *b = malloc(len ? len : 1);
+    uint8_t *b = ASIGNADO(malloc(len ? len : 1));
 
     memcpy(b, img, len);
     ejercitar(b, len);
@@ -176,7 +177,7 @@ static uint8_t *cargar(const char *ruta, size_t *len)
     fseek(f, 0, SEEK_END);
     n = ftell(f);
     fseek(f, 0, SEEK_SET);
-    b = malloc((size_t)n);
+    b = ASIGNADO(malloc((size_t)n));
     if (fread(b, 1, (size_t)n, f) != (size_t)n)
         exit(2);
     fclose(f);
@@ -190,7 +191,7 @@ int main(int argc, char **argv)
 
     for (a = 1; a < argc; a++) {
         size_t len, hdr, t;
-        uint8_t *orig = cargar(argv[a], &len), *b = malloc(len);
+        uint8_t *orig = cargar(argv[a], &len), *b = ASIGNADO(malloc(len));
         unsigned long antes = variantes, abiertas_antes = abiertas;
         int i;
 

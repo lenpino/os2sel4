@@ -4,6 +4,7 @@
 #define PRUEBA_H
 
 #include <stdio.h>
+#include <stdlib.h>
 
 extern int prueba_fallas;
 extern int prueba_checks;
@@ -28,6 +29,18 @@ extern int prueba_checks;
                    __FILE__, __LINE__, #a, a_, a_, b_, b_);                   \
         }                                                                     \
     } while (0)
+
+/* Returns p, or aborts with a message if the allocation of a test failed. */
+static inline void *prueba_asignado(void *p, const char *archivo, int linea)
+{
+    if (p == NULL) {
+        fprintf(stderr, "%s:%d: falla la asignación de memoria\n", archivo, linea);
+        abort();
+    }
+    return p;
+}
+
+#define ASIGNADO(p) ((__typeof__(p))prueba_asignado((p), __FILE__, __LINE__))
 
 /* Runs a test and reports its name if any check failed. */
 #define PRUEBA(f)                                                             \

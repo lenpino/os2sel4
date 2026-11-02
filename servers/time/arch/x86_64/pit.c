@@ -49,7 +49,9 @@ static seL4_Error in8(seL4_CPtr cap, uint16_t port, uint8_t *v)
 {
     seL4_X86_IOPort_In8_t r = seL4_X86_IOPort_In8(cap, port);
 
-    *v = r.result;
+    /* seL4 leaves result unset when the call fails. */
+    if (r.error == seL4_NoError)
+        *v = r.result;
     return r.error;
 }
 

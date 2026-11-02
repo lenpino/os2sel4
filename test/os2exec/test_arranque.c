@@ -612,7 +612,11 @@ static void tib_y_entorno(void)
     memcpy(esperado + 0x00, &(uint32_t){ 0xFFFFFFFFu }, 4);
     memcpy(esperado + 0x04, &(uint32_t){ 0x20000 }, 4);
     memcpy(esperado + 0x08, &(uint32_t){ 0x20000 + 0x106A0 }, 4);
-    memcpy(esperado + 0x0C, &(uint32_t){ p->tib + 0x18 }, 4);
+    {
+        /* A named temporary: cppcheck 2.17.1 cannot parse a compound literal with p->tib. */
+        uint32_t tib_mas_18 = p->tib + 0x18;
+        memcpy(esperado + 0x0C, &tib_mas_18, 4);
+    }
     memcpy(esperado + 0x10, &(uint32_t){ 20 }, 4);
     memcpy(esperado + 0x14, &(uint32_t){ 1 }, 4);        /* first tib_ordinal */
     /* TIB2: ultid 1, ulpri 0x0200, version 20, usMCCount 0, fMCForceFlag 0. */

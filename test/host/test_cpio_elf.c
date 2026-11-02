@@ -261,7 +261,7 @@ static uint8_t *leer_archivo(const char *ruta, size_t *n)
     fseek(f, 0, SEEK_END);
     *n = (size_t)ftell(f);
     fseek(f, 0, SEEK_SET);
-    buf = malloc(*n);
+    buf = ASIGNADO(malloc(*n));
     if (fread(buf, 1, *n, f) != *n) {
         free(buf);
         buf = NULL;
