@@ -21,6 +21,10 @@
 #               -fanalyzer and cppcheck over the own code of the images and of
 #               the host tests, with an exception list each; it needs the two
 #               previous steps. Prints one line per tool, in the summary too.
+#   arquitectura  scripts/check-arquitectura.sh (Spec SQ, R4; D-232): the rules
+#               of docs/reglas-arquitectura.toml over the CMakeLists.txt files
+#               and the sources, with their exceptions inside the same file.
+#               It only reads text. Prints one line, in the summary too.
 #   run-A       test-s3, test-s5, test-s7, test-s8, test-s9, test-st and
 #               test-s10n in A (--run only)
 #   run-B       test-s3, test-s4, test-s5, test-s6b, test-s7, test-s8, test-s9,
@@ -58,7 +62,7 @@ VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
 TESTS_A=(s3 s5 s7 s8 s9 st s10n)
 TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
 
-STEPS=(test-host build-A build-B analisis)
+STEPS=(test-host build-A build-B analisis arquitectura)
 [ "$RUN" = 1 ] && STEPS+=(run-A run-B)
 
 CI_DIR="$ROOT/out/ci"
@@ -70,6 +74,7 @@ mkdir -p "$CI_DIR"
 step_test_host() { "$ROOT/scripts/test-host.sh"; }
 
 step_analisis() { "$ROOT/scripts/check-analisis.sh"; }
+step_arquitectura() { "$ROOT/scripts/check-arquitectura.sh"; }
 
 step_build() {
     local config=$1 variant; shift
@@ -108,6 +113,7 @@ run_step() {
         build-A) step_build A "${VARIANTS_A[@]}" ;;
         build-B) step_build B "${VARIANTS_B[@]}" ;;
         analisis) step_analisis ;;
+        arquitectura) step_arquitectura ;;
         run-A) step_run A "${TESTS_A[@]}" ;;
         run-B) step_run B "${TESTS_B[@]}" ;;
     esac
@@ -133,7 +139,7 @@ for step in "${STEPS[@]}"; do
     # The one-line result of each checker of the step (Spec SQ).
     while IFS= read -r line; do
         SUMMARY+=("$line")
-    done < <(grep -E '^(fanalyzer|cppcheck|sanitizadores): (ok|FALLA)' "$CI_DIR/$step.log" || true)
+    done < <(grep -E '^(fanalyzer|cppcheck|sanitizadores|arquitectura): (ok|FALLA)' "$CI_DIR/$step.log" || true)
 done
 
 printf '%s\n' "${SUMMARY[@]}" | tee "$CI_DIR/resumen.txt"

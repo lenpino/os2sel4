@@ -121,15 +121,15 @@ Cada regla cita su origen. Se aprueban, modifican o descartan una por una.
 
 | ID | Regla | Origen | Estado actual |
 | --- | --- | --- | --- |
-| A1 | La capa `kal42` (root task, `servers/memory`, `objects`, `proc`, `time`, `console` y las bibliotecas `kal42_*`) no incluye ni enlaza nada de la capa OS/2 (`lib/os2*`, `lib/lx`, `lib/guestmem`, `idl/os2/`, `api/`). | D-97, D-205 (3), D-214 | Se cumple según los `CMakeLists.txt` |
-| A2 | `lib/os2mem`, `lib/os2exec` y `lib/lx` solo se enlazan a `servers/os2` y a las personalidades de prueba declaradas; `lib/guestmem` y `lib/os2tick`, solo al monitor. | D-131, D-154 | Se cumple |
-| A3 | Las primitivas de IPC de seL4 (`seL4_Call`, `seL4_Send`, `seL4_Recv`, `seL4_ReplyRecv` y sus variantes, como `seL4_NBSend`, `seL4_NBRecv`, `seL4_Reply`, `seL4_Poll` y `seL4_Wait`) solo aparecen en una lista explícita de módulos autorizados: `lib/transport-sel4`, `lib/srvloop` y la root task. El resto se comunica por los stubs generados de la IDL. Las excepciones de prueba (`s4test`, `s5test` y `s10ptest`) figuran con su justificación; agregar un módulo autorizado o una excepción requiere decisión. | D-57, D-122 | Tres excepciones de prueba |
+| A1 | La capa `kal42` (root task, `servers/memory`, `objects`, `proc`, `time`, `console` y las bibliotecas `kal42_*`) no incluye ni enlaza nada de la capa OS/2 (`lib/os2*`, `lib/lx`, `lib/guestmem`, `idl/os2/`, `api/`). | D-97, D-205 (3), D-214, D-239 | Una excepción: `servers/memory/presupuesto.c` incluye `lib/os2exec/internas.h` (D-211); se corrige en otra spec (D-239) |
+| A2 | `lib/os2mem`, `lib/os2exec` y `lib/lx` solo se enlazan a `servers/os2` y a las personalidades de prueba declaradas; `lib/guestmem`, solo al monitor; `lib/os2tick`, al monitor y a `servers/os2`. Personalidades de prueba declaradas: `s4test`, `s5test`, `s10ptest` y `s10atest`. | D-131, D-154, D-215, D-239 | Se cumple |
+| A3 | Las primitivas de IPC de seL4 (`seL4_Call`, `seL4_Send`, `seL4_Recv`, `seL4_ReplyRecv` y sus variantes, como `seL4_NBSend`, `seL4_NBRecv`, `seL4_Reply`, `seL4_Poll`, `seL4_Wait` y `seL4_Signal`) solo aparecen en una lista explícita de módulos autorizados: `lib/transport-sel4`, `lib/srvloop` y la root task. El resto se comunica por los stubs generados de la IDL. Excepciones con su justificación, cada una limitada a un archivo y un símbolo: `s4test`, `s5test` y `s10ptest` (`seL4_Recv`, `seL4_Reply`); `s3echo_os2`, `s8test` y `s10ntest` (`seL4_Wait`); `lib/boot/boot.c` (`seL4_Wait`), `servers/time/time.c` (`seL4_Poll`) y `servers/proc/proc.c` (`seL4_Signal`). Agregar un módulo autorizado o una excepción requiere decisión. | D-57, D-122, D-239 | Nueve archivos con excepción |
 | A4 | `seL4_Untyped_Retype` solo aparece en la root task y en `servers/memory`. | D-12, D-54, D-83 | Se cumple |
-| A5 | `seL4_VMEnter` y el acceso al VMCS solo aparecen en `monitor/` (VT-x confinado a la capa de ejecución). | D-100 | Excepciones: `s3mon`, `s5probe` |
+| A5 | `seL4_VMEnter` y la lectura y escritura del VMCS solo aparecen en `monitor/` (VT-x confinado a la capa de ejecución). | D-100, D-239 | Excepción: `roottask/arch/x86_64/vtx_probe.c` (`s3mon` y `s5probe` solo lo mencionan en comentarios) |
 | A6 | `idl/core/` no referencia servicios ni tipos de `idl/os2/`. | D-127 | Por verificar |
 | A7 | Ningún servidor incluye cabeceras privadas de implementación de otro servidor. Las dependencias entre servidores usan los contratos de la IDL o bibliotecas compartidas autorizadas de `lib/`. | D-09, D-12 | Por verificar |
-| A8.1 | El monitor lee y modifica datos del invitado solo mediante `lib/guestmem` y las funciones generadas `gen_guest_*`, que aplican la validación del mapa de páginas. | D-86, D-94 | Por verificar; la forma de comprobarla se define en R4 |
-| A8.2 | La escritura directa por la ventana host sobre estructuras de control del invitado solo ocurre en `monitor/gdt.c` y `monitor/paginacion.c`. | D-82, D-205 | Por verificar; la forma de comprobarla se define en R4 |
+| A8.1 | En `monitor/`, `guest_window` y `KAL42_GUEST_WINDOW` solo aparecen en las funciones `paginar` y `preparar` de `monitor/monitor.c`; el resto del acceso a datos del invitado pasa por `lib/guestmem` y las funciones generadas `gen_guest_*`, que aplican la validación del mapa de páginas. | D-86, D-94, D-239 | Una excepción: `sonda_epocas` (solo con `OS2_PRUEBA_EPOCA`) |
+| A8.2 | La escritura directa por la ventana host sobre estructuras de control del invitado ocurre en `gdt_llenar` (`monitor/gdt.c`) y `paginacion_llenar` (`monitor/paginacion.c`), y solo `paginar` y `preparar` de `monitor/monitor.c` las llaman. | D-82, D-205, D-239 | Se cumple |
 
 Alcance de A8: la comprobación estática detecta rutas de acceso prohibidas,
 pero no demuestra la validez temporal de las referencias ni el
@@ -275,6 +275,26 @@ pruebas de S10.
     demás pruebas del servidor de memoria con ASan y UBSan.
   - *Pruebas con ThreadSanitizer:* `test/epoch/` ya corre además un estrés
     con ThreadSanitizer; SQ no lo extiende a los demás conjuntos.
+- **R4, reglas de arquitectura.** `docs/reglas-arquitectura.toml` declara las
+  reglas A1 a A8.2 y sus excepciones, cada una con su razón;
+  `scripts/check_arquitectura.py` las comprueba leyendo los `CMakeLists.txt`
+  y las fuentes, sin compilar, y `ci.sh` imprime una línea
+  (`arquitectura: ok, 0 nuevos, 16 excepciones`). Las pruebas de
+  `test/host/test_arquitectura.py` dan un control negativo por regla con los
+  datos reales del archivo. Al comprobar las reglas contra el código, D-239
+  corrigió la tabla inicial: A3 incluye `seL4_Signal` y tiene nueve archivos
+  con excepción; A5 se limita a `seL4_VMEnter` y al acceso al VMCS, con una
+  excepción en `vtx_probe.c`; A2 agrega `os2tick` en `servers/os2` y
+  `s10atest`; A1 tiene la excepción de `presupuesto.c`; A8.1 y A8.2 se
+  definen por funciones de `monitor/monitor.c`.
+  - *Límites:* el comprobador detecta rutas con nombre (enlaces, inclusiones,
+    símbolos e identificadores por función), no punteros obtenidos por otro
+    camino. Las excepciones se comparan por archivo y símbolo o detalle, sin
+    cantidad ni línea; una excepción sin hallazgo falla.
+  - *Funciones:* la función que contiene un identificador se reconoce por la
+    forma de la cabecera en el nivel de llaves cero, sin analizar C completo;
+    una cabecera con una forma inusual cuenta como «fuera de funciones» y
+    falla, nunca pasa en silencio.
 
 ## Resultado
 

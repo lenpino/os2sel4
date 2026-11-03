@@ -1,0 +1,175 @@
+# Architecture rules of N1 (Spec SQ, R4; D-230, D-232). scripts/check_arquitectura.py
+# reads this file and checks the repository on every scripts/ci.sh run.
+#
+# Each [[rule]] has an id (A1..A7; the table «Reglas de arquitectura iniciales»
+# of docs/specs/SQ.md gives the origin of each one), a kind that selects the
+# check and the data of that kind. A finding that no [[rule.exception]] covers
+# fails; an exception that covers no finding also fails (the lists only
+# shrink). Every exception carries its reason. Adding a rule, an authorized
+# module or an exception requires a decision (D-232).
+#
+# Kinds:
+#   layer    targets of the «layer» roots (and the libraries named with
+#            library_prefix) must not link, even transitively, a forbidden
+#            target, nor include a header under forbidden_paths or named by
+#            forbidden_include.
+#   link     a target listed in «restrict» may only be linked by the targets
+#            in its «allowed» list (direct link edges of the CMakeLists).
+#   symbols  the regular expression in «symbols» (comments stripped) may only
+#            appear in files under the «allowed» prefixes.
+#   idl      no key or string of the TOML files under «dir» matches «pattern».
+#   functions  the regular expression in «identifiers» (comments and strings
+#            stripped) may only appear, in the files under «dir», inside the
+#            functions listed in «allowed» (file and function name).
+#   server_headers  a file of servers/<s>/ does not include a header of
+#            servers/<t>/ with t != s.
+#
+# Paths are relative to the repository root. Directories excluded from every
+# scan: kernel, out, docs, .git (the kernel and sel4runtime are outside N1,
+# D-231).
+
+exclude = ["kernel", "out", "docs", ".git"]
+
+[[rule]]
+id = "A1"
+kind = "layer"
+text = "The kal42 layer does not include or link anything of the OS/2 layer (D-97, D-205 (3), D-214)."
+roots = ["roottask", "servers/memory", "servers/objects", "servers/proc", "servers/time", "servers/console"]
+library_prefix = "kal42_"
+forbidden_targets = ["os2sel4_os2mem", "os2sel4_os2exec", "os2sel4_os2exec_sel4", "os2sel4_lx", "os2sel4_guestmem", "os2sel4_os2tick"]
+forbidden_paths = ["lib/os2mem", "lib/os2exec", "lib/os2tick", "lib/lx", "lib/guestmem", "idl/os2", "api"]
+forbidden_include = '(^|/)gen_os2'
+
+  [[rule.exception]]
+  file = "servers/memory/presupuesto.c"
+  detail = "incluye lib/os2exec/internas.h"
+  reason = "The critical reserve needs the internal regions per thread of the OS/2 loader (D-211, Spec S10 R4); the CMakeLists of servers/memory says so. The fix, in another spec, is that memory receives the internal pages per thread as configuration data (servers.toml or the generated boot information) and does not know the OS/2 layout (D-239)."
+
+[[rule]]
+id = "A2"
+kind = "link"
+text = "lib/os2mem, lib/os2exec and lib/lx are linked only by servers/os2 and by the declared test personalities; lib/guestmem only by the monitor; lib/os2tick by the monitor and servers/os2 (D-131, D-154, D-215)."
+
+  [[rule.restrict]]
+  targets = ["os2sel4_os2mem", "os2sel4_os2exec", "os2sel4_os2exec_sel4", "os2sel4_lx"]
+  allowed = ["os2", "s4test", "s5test", "s10ptest", "s10atest", "os2sel4_os2exec", "os2sel4_os2exec_sel4"]
+
+  [[rule.restrict]]
+  targets = ["os2sel4_guestmem"]
+  allowed = ["monitor"]
+
+  [[rule.restrict]]
+  targets = ["os2sel4_os2tick"]
+  allowed = ["monitor", "os2"]
+
+[[rule]]
+id = "A3"
+kind = "symbols"
+text = "The IPC and notification primitives of seL4 only appear in the authorized modules; everything else talks through the generated stubs of the IDL (D-57, D-122). seL4_Wait, seL4_Poll and seL4_Signal belong here: without MCS they wrap seL4_Recv, seL4_NBRecv and seL4_Send and also operate on endpoints (D-239)."
+symbols = '\bseL4_(Call|Send|Signal|Recv|ReplyRecv|NBSend|NBRecv|Reply|Poll|Wait|NBSendRecv|NBSendWait|CallWithMRs|SendWithMRs|RecvWithMRs|ReplyWithMRs|ReplyRecvWithMRs|NBSendWithMRs|NBRecvWithMRs)\b'
+allowed = ["lib/transport-sel4", "lib/srvloop", "roottask"]
+
+  [[rule.exception]]
+  file = "test/s4/s4test.c"
+  symbols = ["seL4_Recv", "seL4_Reply"]
+  reason = "Test personality: serves os2proc and os2mem with its own loop (Spec S4)."
+
+  [[rule.exception]]
+  file = "test/s5/s5test.c"
+  symbols = ["seL4_Recv", "seL4_Reply"]
+  reason = "Test personality: serves the OS/2 facade with its own loop (Spec S5)."
+
+  [[rule.exception]]
+  file = "test/s10p/s10ptest.c"
+  symbols = ["seL4_Recv", "seL4_Reply"]
+  reason = "Test personality: serves os2proc and os2mem with its own loop (Spec S10)."
+
+  [[rule.exception]]
+  file = "test/s3/s3echo_os2.c"
+  symbols = ["seL4_Wait"]
+  reason = "Test echo that waits on its own notification (Spec S3; D-239)."
+
+  [[rule.exception]]
+  file = "test/s8/s8test.c"
+  symbols = ["seL4_Wait"]
+  reason = "Native test client that waits on its own notification (Spec S8; D-239)."
+
+  [[rule.exception]]
+  file = "test/s10n/s10ntest.c"
+  symbols = ["seL4_Wait"]
+  reason = "Native test client that waits on its own notification (Spec S10; D-239)."
+
+  [[rule.exception]]
+  file = "lib/boot/boot.c"
+  symbols = ["seL4_Wait"]
+  reason = "kal42_halt stops the thread by waiting on its own notification (D-239)."
+
+  [[rule.exception]]
+  file = "servers/proc/proc.c"
+  symbols = ["seL4_Signal"]
+  reason = "proc notifies the owner server of a process (D-197, D-239)."
+
+  [[rule.exception]]
+  file = "servers/time/time.c"
+  symbols = ["seL4_Poll"]
+  reason = "The time server polls the notification of its IRQ (D-239)."
+
+[[rule]]
+id = "A4"
+kind = "symbols"
+text = "seL4_Untyped_Retype only appears in the root task and in servers/memory (D-12, D-54, D-83)."
+symbols = '\bseL4_Untyped_Retype\b'
+allowed = ["roottask", "servers/memory"]
+
+[[rule]]
+id = "A5"
+kind = "symbols"
+text = "seL4_VMEnter and the access to the VMCS only appear in monitor/ (D-100). The creation and binding of the vCPU object by the root task (D-95) is not covered."
+symbols = '\bseL4_(VMEnter|X86_VCPU_ReadVMCS|X86_VCPU_WriteVMCS)\b'
+allowed = ["monitor"]
+
+  [[rule.exception]]
+  file = "roottask/arch/x86_64/vtx_probe.c"
+  symbols = ["seL4_X86_VCPU_ReadVMCS", "seL4_X86_VCPU_WriteVMCS"]
+  reason = "(D-239) The VT-x probe of the root task reads and writes back one VMCS field to report «VTX unrestricted» (Spec S4); it runs no guest."
+
+[[rule]]
+id = "A6"
+kind = "idl"
+text = "idl/core does not reference services or types of idl/os2 (D-127)."
+dir = "idl/core"
+pattern = '(?i)os2'
+
+[[rule]]
+id = "A7"
+kind = "server_headers"
+text = "No server includes the private implementation headers of another server (D-09, D-12)."
+servers = "servers"
+
+[[rule]]
+id = "A8.1"
+kind = "functions"
+text = "In monitor/, the host window of the guest memory is only reached through lib/guestmem (gen_guest_*) and the two functions that hand a pointer to the page and descriptor-table writers (D-86, D-94, D-239). A8.1 holds because no other function of the monitor forms a pointer into the guest. It detects named routes, not a pointer obtained another way."
+dir = "monitor"
+identifiers = '\b(guest_window|KAL42_GUEST_WINDOW)\b'
+allowed = [
+  { file = "monitor/monitor.c", function = "paginar" },
+  { file = "monitor/monitor.c", function = "preparar" },
+]
+
+  [[rule.exception]]
+  file = "monitor/monitor.c"
+  detail = "KAL42_GUEST_WINDOW en sonda_epocas"
+  reason = "Test probe of the epochs, compiled only with OS2_PRUEBA_EPOCA: it writes through the window on purpose to check the read-only epoch page (Spec S10, R5b; D-239)."
+
+[[rule]]
+id = "A8.2"
+kind = "functions"
+text = "In monitor/, the direct writes through the host window to the control structures of the guest happen in gdt_llenar (monitor/gdt.c) and paginacion_llenar (monitor/paginacion.c), and only paginar and preparar feed them (D-82, D-205, D-239)."
+dir = "monitor"
+identifiers = '\b(gdt_llenar|paginacion_llenar)\b'
+ignore_files = ["monitor/gdt.c", "monitor/gdt.h", "monitor/paginacion.c", "monitor/paginacion.h"]
+allowed = [
+  { file = "monitor/monitor.c", function = "paginar" },
+  { file = "monitor/monitor.c", function = "preparar" },
+]
