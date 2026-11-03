@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Mutation testing of N2 (Spec SQ, R6; D-233): scripts/mutar.py over the
+# critical modules (servers/memory, monitor/paginacion.c, lib/os2mem and the
+# thread exit sequence of lib/os2exec). Writes out/calidad/mutacion.json and
+# .txt with the score and the surviving mutants; it only measures. The
+# mutants run in copies of the tree under out/mutantes/. Takes several
+# minutes; it is not part of scripts/ci.sh.
+# Usage: scripts/mutar.sh [--max-por-modulo N] [--jobs N] [--solo MODULO]
+# Runs in the container; from macOS it re-runs itself there automatically.
+
+set -euo pipefail
+source "$(dirname "$0")/common.sh"
+container_exec "$0" "$@"
+
+cd "$ROOT"
+mkdir -p out/calidad
+exec python3 -I "$ROOT/scripts/mutar.py" "$@"

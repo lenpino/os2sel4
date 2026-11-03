@@ -320,6 +320,28 @@ pruebas de S10.
     cifras distintas). El costo por hilo sale de `S10A hilo costo`.
   - *Sin umbrales:* no hay alertas definidas. Las observaciones de la primera
     serie están en el informe de R5.
+- **R6, mutación.** `scripts/mutar.sh` aplica cuatro operadores a `servers/memory/`,
+  `monitor/paginacion.c`, `lib/os2mem/` y la función `os2exec_hilo_salir` de
+  `lib/os2exec/proceso.c` (la secuencia de cierre de hilos de S10): `REL`
+  (una comparación pasa a su vecina), `LIM` (el literal que sigue a una
+  comparación sube en uno), `DEL` (se quita la llamada a una función que
+  libera) y `RET` (cambia un código de retorno). Cada mutante corre en una
+  copia del árbol bajo `out/mutantes/` (nunca en el repositorio) con las
+  pruebas del host del módulo, y primero se comprueba que las pruebas pasan
+  sin mutar. Un mutante es inválido si no compila, muerto si las pruebas fallan
+  o no terminan, y sobreviviente si pasan. Los de líneas que ninguna prueba
+  ejecuta (según la cobertura de R5) no se corren: se cuentan aparte como «sin
+  cobertura» y no entran en la puntuación, que es muertos entre muertos más
+  sobrevivientes. El resultado va a `out/calidad/mutacion.json` y `.txt`, y
+  `metricas.sh` lo incorpora.
+  - *Control negativo:* `test/host/test_mutar.py` comprueba los operadores y que
+    una prueba que verifica la frontera mata el mutante, una débil lo deja
+    sobrevivir, uno que no compila es inválido y uno que no termina muere por
+    tiempo. La prueba encontró un defecto del propio mutador: `LIM` tomaba el
+    `<` de `<<` como comparación.
+  - *Límite:* el mutador trabaja sobre texto, sin analizar C: una mutación
+    puede dar un programa equivalente, y la clasificación de los
+    sobrevivientes se hace leyendo el código.
 
 ## Resultado
 
