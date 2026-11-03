@@ -1,0 +1,20 @@
+# Critical files of the independent review (N3, D-234). One glob per line
+# (fnmatch over the paths tracked by git); '#' starts a comment. The 'fondo'
+# pass reads the ones the reviewed diff touches; 'completo' reads all of them.
+# They are the code whose failure loses or leaks resources, breaks the isolation
+# of the guest or the order of the shutdown: the memory server, the monitor, the
+# epochs, the guest memory access, the process image and its threads, the
+# service loop, the root task and the servers that own processes and objects.
+servers/memory/*.c
+servers/memory/arch/*
+servers/proc/*.c
+servers/objects/*.c
+servers/os2/os2.c
+monitor/*.c
+lib/epoch/*.c
+lib/os2mem/*.c
+lib/os2exec/*.c
+lib/guestmem/*.c
+lib/srvloop/*.c
+roottask/tareas.c
+roottask/alloc.c

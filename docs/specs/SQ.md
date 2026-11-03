@@ -384,6 +384,31 @@ pruebas de S10.
       una cap solo se copia una vez por ranura. No se fijan umbrales; los 69
       sobrevivientes restantes de `servers/memory` y sus 154 mutantes sin
       cobertura quedan como línea de partida para SM.
+- **R7, revisión independiente.** `scripts/revisar.sh` (en macOS, donde está
+  Codex; lógica en `scripts/revisar.py`) con los modos `mecanica`, `fondo` y
+  `completo`, la opción `--agregar` para la escalada y `--sembrar` para el
+  control negativo. Los archivos críticos están en
+  `docs/revisiones/criticos.txt` (29 archivos, unas 8000 líneas) y la
+  lectura humana rotativa en `docs/revisiones/README.md`. `toolchain.lock`
+  fija Codex CLI 0.164.0, `gpt-6-luna` para la pasada mecánica,
+  `gpt-6.1-sol` para la de fondo y esfuerzo de razonamiento medio
+  (`-c model_reasoning_effort`, la clave de `~/.codex/config.toml`). El script
+  se niega a correr con otra versión de la CLI.
+  - *Aislamiento:* además de lo que fija D-234, la copia aislada no incluye
+    `CLAUDE.md` (instrucciones del agente implementador), y una ruta
+    absoluta solo cuenta como salida del directorio si su primer componente
+    existe en la raíz. Los informes de `docs/revisiones/` no cuentan como
+    cambios sin commit, porque se escriben entre pasadas.
+  - *Control negativo:* `test/host/test_revisar.py` usa un Codex de
+    mentira (`$CODEX_BIN`) y comprueba las comprobaciones previas, el
+    contenido del directorio, los archivos de cada pasada, el esquema y su
+    reintento, el rechazo de rutas fuera del directorio, el informe, la
+    escalada y el control `--sembrar`, que falla si el informe no ubica el
+    defecto en la función. Ninguna de esas pruebas llama a un modelo.
+  - *Límite:* el formato real del registro `--json` de Codex no se verificó
+    contra una corrida real; el script busca cualquier objeto con la clave
+    `command` y, si no encuentra ninguno, lo declara en el informe en lugar
+    de afirmar el aislamiento.
 
 ## Resultado
 

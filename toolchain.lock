@@ -38,3 +38,12 @@ docker_desktop = { client = "29.7.2", platform = "darwin/amd64" }
 # Homebrew QEMU, always through the QEMU_X86 path; never the one in PATH.
 qemu = { version = "9.2.3", source = "Homebrew", path = "$(brew --prefix qemu)/bin/qemu-system-x86_64" }
 vmware_fusion = { edition = "Professional", release = "26H1u1", version = "26.0.1", build = "25689522", vmrun = "1.17.0", minimum = "25H2" }
+
+[codex]
+# Independent reviewer of N3 (Spec SQ, R7; D-234). scripts/revisar.sh refuses to
+# run with another version of the CLI. Reasoning effort: medium, set with
+# -c model_reasoning_effort (the key of ~/.codex/config.toml).
+version = "0.164.0"
+modelo_mecanica = "gpt-6-luna"
+modelo_fondo = "gpt-6.1-sol"
+esfuerzo = "medium"
