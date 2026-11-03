@@ -11,7 +11,8 @@
 # bank of deferred replies (test/srvloop/, R3) and the deadline queue of time
 # (test/time/, R3); since its amendment E1, the tick grid of the OS/2
 # personality (test/os2tick/, R1). Since SK (R4), the kal42 naming rule and
-# its Python tests (test/host/test_kal42.py).
+# its Python tests (test/host/test_kal42.py). Since SQ (R3), every test
+# Makefile builds with ASan and UBSan (test/host/test_sanitizadores.py).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -82,5 +83,14 @@ make -s -C "$ROOT/test/guestmem" run
 
 echo "== monitor (test/monitor, Spec S4): GDT, VMCS y salidas con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/monitor" run
+
+echo "== sanitizadores (Spec SQ, R3; D-231): todo conjunto de pruebas del host con ASan y UBSan"
+total=$(ls "$ROOT"/test/*/Makefile | wc -l)
+con=$(grep -l 'fsanitize=address,undefined' "$ROOT"/test/*/Makefile | wc -l)
+if [ "$con" != "$total" ]; then
+    echo "sanitizadores: FALLA, $con de $total conjuntos de pruebas del host con ASan y UBSan"
+    exit 1
+fi
+echo "sanitizadores: ok, $con de $total conjuntos de pruebas del host con ASan y UBSan"
 
 echo "test-host: todas las pruebas pasaron"

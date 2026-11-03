@@ -133,7 +133,7 @@ for step in "${STEPS[@]}"; do
     # The one-line result of each checker of the step (Spec SQ).
     while IFS= read -r line; do
         SUMMARY+=("$line")
-    done < <(grep -E '^(fanalyzer|cppcheck): (ok|FALLA)' "$CI_DIR/$step.log" || true)
+    done < <(grep -E '^(fanalyzer|cppcheck|sanitizadores): (ok|FALLA)' "$CI_DIR/$step.log" || true)
 done
 
 printf '%s\n' "${SUMMARY[@]}" | tee "$CI_DIR/resumen.txt"

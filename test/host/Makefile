@@ -6,6 +6,9 @@
 #            constants, CSpace and boot table, plus the CPIO and ELF parser of
 #            the root task
 #   run      both
+# Since Spec SQ (R3; D-231) the tests are built with ASan and UBSan, like the
+# other test/*/Makefile; elf_minimo.c, the ELF the tests read, is not (it is
+# linked without libc).
 # Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
@@ -19,9 +22,10 @@ GEN_EJEMPLO := $(OUT)/gen-ejemplo
 SELLO_EJEMPLO := $(GEN_EJEMPLO)/.generado
 FUENTES_EJEMPLO := $(shell find ejemplo -name '*.toml') $(wildcard $(RAIZ)/tools/stubgen/*.py)
 
-CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g -I$(GEN)/include -I.
+SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
+CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(GEN)/include -I.
 # GEN_CHECK_STATUS: a status the operation does not declare is a failure (D-128).
-CFLAGS_EJEMPLO := -std=c11 -Wall -Wextra -Werror -O1 -g -DGEN_CHECK_STATUS -I. \
+CFLAGS_EJEMPLO := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -DGEN_CHECK_STATUS -I. \
 	-I$(GEN_EJEMPLO)/include -I$(GEN_EJEMPLO)/monitor -I$(GEN_EJEMPLO)/loader -I$(GEN_EJEMPLO)/client \
 	-I$(GEN_EJEMPLO)/servers/console -I$(GEN_EJEMPLO)/servers/memory -I$(GEN_EJEMPLO)/servers/objects \
 	-I$(GEN_EJEMPLO)/servers/pers -I$(GEN_EJEMPLO)/servers/proc

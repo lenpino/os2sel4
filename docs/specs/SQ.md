@@ -256,6 +256,25 @@ pruebas de S10.
     corrección y un defecto nuevo del mismo tipo coinciden en un commit, la
     cantidad no cambia y el defecto pasa. El control de que la cantidad baje
     (excepción obsoleta) limita el riesgo, pero no lo elimina.
+- **R3, sanitizadores.** Antes de SQ, 15 de los 16 `Makefile` de `test/`
+  ya compilaban las pruebas del host con ASan y UBSan (D-231). El que
+  faltaba era `test/host/Makefile` (código generado de `stubgen`, tanto el de
+  la IDL de ejemplo como el de `idl/` y `api/`); ahora usa las mismas
+  banderas, y sus 126 + 65 + 37 comprobaciones pasaron con ellas ya en R0, así
+  que no hubo defectos que corregir ni cambios de comportamiento. `ci.sh`
+  imprime la línea `sanitizadores: ok, 16 de 16 conjuntos de pruebas del host
+  con ASan y UBSan` y falla si un `Makefile` de prueba pierde las banderas.
+  Controles negativos en `test/host/test_sanitizadores.py`: un desborde de
+  montón y un desborde entero sembrados fallan con las banderas y pasan sin
+  ellas, y ningún `CMakeLists.txt` ni archivo de configuración de los
+  binarios de seL4 menciona sanitizadores.
+  - *Excepción existente:* `test_centinela` y `test_presupuesto` de
+    `test/memory/` usan solo UBSan, porque el mapa de páginas de `mapeo.c`
+    está en una dirección fija que cae en la memoria sombra de ASan (razón ya
+    documentada en `test/memory/Makefile`). El mismo `Makefile` corre las
+    demás pruebas del servidor de memoria con ASan y UBSan.
+  - *Pruebas con ThreadSanitizer:* `test/epoch/` ya corre además un estrés
+    con ThreadSanitizer; SQ no lo extiende a los demás conjuntos.
 
 ## Resultado
 
