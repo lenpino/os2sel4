@@ -295,6 +295,31 @@ pruebas de S10.
     forma de la cabecera en el nivel de llaves cero, sin analizar C completo;
     una cabecera con una forma inusual cuenta como «fuera de funciones» y
     falla, nunca pasa en silencio.
+- **R5, métricas y cobertura.** `scripts/metricas.sh` (en el contenedor) escribe
+  `out/calidad/metricas.json` con: líneas de código por componente (sin
+  comentarios ni líneas en blanco; en Python es aproximado, porque las
+  cadenas de documentación cuentan como código), tamaño en bytes de las
+  imágenes y de los ELF de cada compilación, entradas y hallazgos de cada
+  lista de excepciones y supresiones en las fuentes, hallazgos de estilo de
+  `cppcheck` (D-238), cobertura de líneas y ramas con `gcov` de las pruebas del
+  host, costo por hilo y por espacio, puntuación de mutación y avisos de la
+  propia medición. Solo mide: ningún umbral hace fallar nada (D-233). No forma
+  parte de `ci.sh`; tarda unos dos minutos. Con `--previous` imprime las
+  diferencias numéricas con el `metricas.json` de la spec anterior.
+  - *Cobertura:* se compilan y ejecutan los 16 conjuntos de `test/` con
+    `--coverage`, con un envoltorio de `gcc` que no agrega la instrumentación a
+    las compilaciones `-ffreestanding` ni a los enlaces `-nostdlib` (las
+    comprobaciones de autonomía de las bibliotecas y el ELF sin libc de
+    `test/host`). Se combinan los datos de todos los binarios por archivo y
+    línea. Además se lista cada `.c` de `lib/`, `servers/`, `monitor/` y
+    `roottask/` que ninguna prueba del host compila: son los que solo se
+    ejercitan en las imágenes (`ci.sh --run`).
+  - *Costo por espacio:* sale de las líneas `os2: estadisticas vmctl=…` del
+    COM2 de `out/baseline-SQ`, como la mediana de la diferencia de «usados»
+    entre corridas con un espacio más, por imagen (`B-s9p` y `B-s10w` dan
+    cifras distintas). El costo por hilo sale de `S10A hilo costo`.
+  - *Sin umbrales:* no hay alertas definidas. Las observaciones de la primera
+    serie están en el informe de R5.
 
 ## Resultado
 
