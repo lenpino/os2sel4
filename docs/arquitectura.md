@@ -1,6 +1,6 @@
 # Arquitectura (estado al 2 de noviembre de 2026)
 
-Vista resumida de las decisiones D-01 a D-239. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-240. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 Los diagramas de este documento muestran el estado vigente. Los que llevan el
@@ -278,4 +278,4 @@ respuesta diferida (D-57, D-200, D-209, D-211), y las pruebas en el host.
 | Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; desde la enmienda E1 (D-215), cuadrícula de tics de 31 ms para `DosSleep` y `QSV_MS_COUNT`; sonda dual `TIEMPO` |
 | Nomenclatura `kal42` de la capa entre el kernel y las personalidades (D-214, D-229) | Implementado (SK) |
 | Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10, cerrada el 2 de noviembre de 2026): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
-| Calidad del código (SQ, D-230 a D-236, D-238 y D-239), semáforo mutex (SM, D-216 a D-219), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SQ, SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
+| Calidad del código (SQ, D-230 a D-236, D-238 a D-240), semáforo mutex (SM, D-216 a D-219), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SQ, SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
