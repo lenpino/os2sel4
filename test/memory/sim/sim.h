@@ -12,6 +12,7 @@
 
 #include "gen_cspace.h"
 #include "gen_transport.h"
+#include "objetos.h"
 #include "os_tipos.h"
 #include "sel4/sel4.h"
 
@@ -48,6 +49,8 @@ extern uint64_t sim_pool_paginas;
 seL4_CPtr sim_mapeado_en(seL4_CPtr vspace, uint64_t dir);
 /* Cap of the table mapped in vspace at dir, or 0. */
 seL4_CPtr sim_tabla_en(seL4_CPtr vspace, uint64_t dir);
+/* Number of tables of the type mapped in vspace at dir. */
+unsigned sim_tablas_en(enum obj_tipo tipo, seL4_CPtr vspace, uint64_t dir);
 /* Number of live mappings (frames and tables) and of live copies in the load window. */
 unsigned sim_mapeos_vivos(void);
 unsigned sim_copias_vivas(void);

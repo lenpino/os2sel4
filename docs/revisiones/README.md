@@ -34,8 +34,9 @@ scripts/revisar.sh --sembrar <spec> <commit-inicial> <commit-final> fondo
   El informe va a `out/revisiones/<spec>/control-negativo.md`, no a este
   directorio.
 
-Las versiones de Codex CLI y de los modelos están en `toolchain.lock`
-(sección `[codex]`); el script no corre con otra versión. El prompt
+`toolchain.lock` (sección `[codex]`) fija la versión mínima de Codex CLI
+(D-241) y los modelos; el script acepta esa versión o una posterior y registra
+la usada en el informe. El prompt
 (`docs/prompts/revision-codigo.md`) y el esquema solo cambian por decisión;
 cada informe registra el SHA-256 de ambos.
 
@@ -50,9 +51,10 @@ prompts; (3) guarda el registro de comandos en
 nombra una ruta absoluta fuera de esa copia, sube con `..` o usa `~` o
 `$HOME`; y (4) valida el JSON contra el esquema y reintenta una vez. Una ruta
 absoluta solo cuenta si su primer componente existe en la raíz del sistema,
-para no confundirla con expresiones regulares. Si el registro no trae
-comandos reconocibles, el informe lo dice («NO verificado») y no afirma el
-aislamiento.
+para no confundirla con expresiones regulares. Falla cerrada (D-241): si el registro no se puede interpretar o no trae
+comandos reconocibles, el informe se rechaza con un error; no se emite uno con
+el aislamiento sin verificar. La primera corrida con una versión nueva de la
+CLI sirve de verificación del formato real del registro.
 
 ## Respuesta a los hallazgos
 

@@ -54,7 +54,7 @@ class Base(unittest.TestCase):
         stub.chmod(0o755)
         self.env = {**os.environ, "CODEX_BIN": str(stub), "STUB_DIR": str(self.stub_dir)}
         r = self.repo
-        for f, t in {"toolchain.lock": '[codex]\nversion = "0.164.0"\nmodelo_mecanica = "m-barato"\n'
+        for f, t in {"toolchain.lock": '[codex]\ncli = { minimum = "0.164.0" }\nmodelo_mecanica = "m-barato"\n'
                                        'modelo_fondo = "m-fuerte"\nesfuerzo = "medium"\n',
                      "docs/prompts/revision-codigo.md": "PROMPT FIJO del revisor\n",
                      "docs/prompts/otro.md": "otro prompt\n", "docs/sesiones/nota.md": "nota\n",
@@ -127,11 +127,18 @@ class Previas(Base):
         self.assertIn("docs/revisiones/X1.md", git(self.repo, "status", "--porcelain"))
         self.assertEqual(self.revisar("X1", self.ini, self.fin, "fondo").returncode, 0)
 
-    def test_version_distinta(self):
-        r = self.revisar("X1", self.ini, self.fin, "fondo", env={"STUB_VERSION": "0.166.0"})
-        self.assertNotEqual(r.returncode, 0)
-        self.assertIn("0.166.0", r.stderr)
+    def test_version_anterior_a_la_minima_falla(self):
+        for v in ("0.163.9", "0.99.0", "no-es-version"):
+            r = self.revisar("X1", self.ini, self.fin, "fondo", env={"STUB_VERSION": v})
+            self.assertNotEqual(r.returncode, 0, v)
+            self.assertIn("0.164.0 o posterior", r.stderr)
         self.assertEqual(self.llamadas(), [])
+
+    def test_version_minima_o_posterior_pasa_y_se_registra(self):
+        for v in ("0.164.0", "0.166.0", "1.0.0"):
+            r = self.revisar("X1", self.ini, self.fin, "fondo", env={"STUB_VERSION": v})
+            self.assertEqual(r.returncode, 0, (v, r.stderr))
+            self.assertIn(f"Codex CLI {v}.", self.informe())
 
 
 class Directorio(Base):
@@ -191,7 +198,7 @@ class Informe(Base):
         r = self.revisar("X1", self.ini, self.fin, "fondo")
         self.assertEqual(r.returncode, 0, r.stderr)
         t = self.informe()
-        for esperado in ("# Revisión independiente de X1", "## Pasada fondo — m-fuerte", "Codex CLI 0.164.0",
+        for esperado in ("# Revisión independiente de X1", "## Pasada fondo — m-fuerte", "Codex CLI 0.164.0.",
                          "SHA-256 del prompt", "SHA-256 del esquema", self.ini[:12], self.fin[:12], "tokens: 120",
                          "Aislamiento: verificado (1 comandos", "`servers/memory/mapeo.c:5`", "Falta una liberación."):
             self.assertIn(esperado, t)
@@ -290,10 +297,25 @@ class Aislamiento(Base):
             r = self.revisar("X1", self.ini, self.fin, "fondo")
             self.assertEqual(r.returncode, 0, (c, r.stderr))
 
-    def test_sin_comandos_no_se_afirma_el_aislamiento(self):
+    def test_un_registro_sin_comandos_rechaza_el_informe(self):
         self.jsonl([])
-        self.revisar("X1", self.ini, self.fin, "fondo")
-        self.assertIn("NO verificado", self.informe())
+        r = self.revisar("X1", self.ini, self.fin, "fondo")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no tiene comandos reconocibles", r.stderr)
+        self.assertFalse((self.repo / "docs/revisiones/X1.md").exists())
+
+    def test_un_registro_ilegible_rechaza_el_informe(self):
+        (self.stub_dir / "jsonl.txt").write_text("esto no es JSON\n")
+        r = self.revisar("X1", self.ini, self.fin, "fondo")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("no se puede interpretar", r.stderr)
+        self.assertFalse((self.repo / "docs/revisiones/X1.md").exists())
+
+    def test_un_registro_vacio_rechaza_el_informe(self):
+        (self.stub_dir / "jsonl.txt").write_text("")
+        r = self.revisar("X1", self.ini, self.fin, "fondo")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse((self.repo / "docs/revisiones/X1.md").exists())
 
 
 class Escalada(Base):

@@ -201,6 +201,16 @@ pruebas de S10.
 
 ## Decisiones de implementación aceptadas
 
+- **R7, `--sembrar` y entrada del revisor.** El control negativo planta el
+  defecto en la copia aislada del árbol, nunca en el repositorio ni en una
+  rama temporal (el diseño preveía una rama): `scripts/revisar.sh --sembrar`
+  quita la liberación `pres_soltar(k)` de la ruta de error de
+  `mapeo_pagina` y comprueba que el informe del modelo fuerte ubica un
+  hallazgo en esa función. La copia aislada excluye además `CLAUDE.md`, que
+  son instrucciones del agente implementador y que D-234 no incluye en la
+  entrada del revisor. Los informes de `docs/revisiones/` no cuentan como
+  cambios sin commit, porque se escriben entre una pasada y otra y se
+  versionan después.
 - **R0, línea base.** `out/baseline-SQ` se tomó el 2 de noviembre de 2026 con
   `ci.sh --run` sobre `b74a7aa`, que compila igual que el cierre de S10
   (`138c975`): desde ese commit solo cambiaron `docs/` y `monitor/README.md`.
@@ -372,13 +382,22 @@ pruebas de S10.
       `mapeo.c:622`: `seL4_CNode_Delete` ya desmapea la cap, por lo que quitar
       el desmapeo explícito no cambia el efecto (el modelo es fiel en esto).
       `memory.c:335`: `proclife.exit` ignora el valor que devuelve `salida`.
-      `mapeo.c:203` (`<` a `<=`): se infiere, sin verificarlo, que
-      `mapa_table_1[8]` coincide en memoria con `epoca_table_1`, la variable
-      que sigue, y mapea la misma tabla en la misma dirección; detectarlo
-      pediría un guardián de disposición en `mapeo.c`, que es un cambio de
-      código fuera de D-240. Se corrige la clasificación anterior: estos
-      mutantes no sobreviven porque UBSan no vea los límites (`-fsanitize=undefined`
-      incluye `bounds`), sino por lo dicho aquí.
+      `mapeo.c:203` (`<` a `<=`): `test_liberacion` comprueba sobre el registro
+      de la simulación que `mapeo_init` mapea exactamente la tabla de nivel 2
+      del mapa, una de nivel 1 por cada bloque de 2 MB del mapa, en sus
+      direcciones, y una de nivel 1 de las épocas en la dirección siguiente,
+      y que su número es el de `mapeo_tablas_permanentes`. El mutante no
+      cambia ese registro: la tabla de más se mapea en `MAPA_MEMORIA + N ×
+      TABLE1_BYTES`, que es justo la dirección de las épocas, y se
+      comprobó aplicando la mutación a mano que el número de mapeos y sus
+      direcciones coinciden. Se infiere que `mapa_table_1[N]` ocupa en
+      memoria el lugar de `epoca_table_1`, de modo que la segunda llamada a
+      `tabla` ve la variable ocupada y no repite el mapeo. Es un mutante
+      equivalente en esta disposición de memoria; matarlo pediría un
+      guardián de disposición en `mapeo.c`, un cambio de código fuera de D-240.
+    - *Repetición:* la mutación de `servers/memory` se repitió sin otro proceso
+      en paralelo (D-241) con el mismo resultado: 359 mutantes, 271 muertos,
+      70 sobrevivientes, 18 inválidos y 154 sin cobertura (79,5 %).
     - *Limitaciones:* el modelo no reproduce errores de seL4 que no se
       inyectan, ni el orden de caps ocupadas distinto del que usa `memory`;
       una cap solo se copia una vez por ranura. No se fijan umbrales; los 69
@@ -390,10 +409,10 @@ pruebas de S10.
   control negativo. Los archivos críticos están en
   `docs/revisiones/criticos.txt` (29 archivos, unas 8000 líneas) y la
   lectura humana rotativa en `docs/revisiones/README.md`. `toolchain.lock`
-  fija Codex CLI 0.164.0, `gpt-6-luna` para la pasada mecánica,
+  fija Codex CLI 0.164.0 como versión mínima (D-241), `gpt-6-luna` para la pasada mecánica,
   `gpt-6.1-sol` para la de fondo y esfuerzo de razonamiento medio
   (`-c model_reasoning_effort`, la clave de `~/.codex/config.toml`). El script
-  se niega a correr con otra versión de la CLI.
+  acepta esa versión o una posterior y registra la usada en el informe.
   - *Aislamiento:* además de lo que fija D-234, la copia aislada no incluye
     `CLAUDE.md` (instrucciones del agente implementador), y una ruta
     absoluta solo cuenta como salida del directorio si su primer componente
@@ -405,10 +424,15 @@ pruebas de S10.
     reintento, el rechazo de rutas fuera del directorio, el informe, la
     escalada y el control `--sembrar`, que falla si el informe no ubica el
     defecto en la función. Ninguna de esas pruebas llama a un modelo.
-  - *Límite:* el formato real del registro `--json` de Codex no se verificó
-    contra una corrida real; el script busca cualquier objeto con la clave
-    `command` y, si no encuentra ninguno, lo declara en el informe en lugar
-    de afirmar el aislamiento.
+  - *Falla cerrada (D-241):* si el registro `--json` no se puede interpretar o
+    no contiene comandos reconocibles, el informe se rechaza con un error; ya no
+    existe la salida «NO verificado». El formato real del registro no se
+    verificó contra una corrida real: la primera corrida con la versión
+    instalada lo hace, y si el formato no coincide, el script lo rechaza en vez
+    de afirmar el aislamiento. Controles negativos en `test_revisar.py`: una
+    versión anterior a la mínima falla, una posterior pasa, un registro vacío,
+    ilegible o sin comandos rechaza el informe, y un comando que lee fuera del
+    directorio aislado también.
 
 ## Resultado
 

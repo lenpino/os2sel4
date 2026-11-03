@@ -181,14 +181,29 @@ static void revisar_mapa_y_epocas(const char *caso)
 
 /* --- Cases ---------------------------------------------------------------------------- */
 
-/* The permanent tables of mapeo_init are the ones mapeo_tablas_permanentes says, no more (mapeo.c:203). */
+/*
+ * The permanent tables of mapeo_init are exactly the ones of the memory VSpace (mapeo.c:203): the level 2 table of
+ * the page maps, one level 1 table per 2 MB of them, in their addresses, and the one of the epochs right after.
+ * A loop that went one table too far would map a second table at the address of the epochs.
+ */
 static void tablas_permanentes(void)
 {
-    if (sim_mapeos_vivos() != mapeo_tablas_permanentes())
-        falla("mapeo_init mapeó %u tablas y mapeo_tablas_permanentes dice %u", sim_mapeos_vivos(),
-              mapeo_tablas_permanentes());
-    if (sim_tabla_en(GEN_SLOT_VSPACE, MAPA_MEMORIA) == 0 || sim_tabla_en(GEN_SLOT_VSPACE, EPOCA_MEMORIA) == 0)
-        falla("mapeo_init no mapeó la primera tabla del mapa o la de las épocas");
+    const unsigned n = (unsigned)((GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE + TABLE1_BYTES - 1) / TABLE1_BYTES);
+    unsigned i;
+
+    if (sim_mapeos_vivos() != mapeo_tablas_permanentes() || mapeo_tablas_permanentes() != 1 + n + 1)
+        falla("mapeo_init mapeó %u tablas y mapeo_tablas_permanentes dice %u (se esperaban %u)", sim_mapeos_vivos(),
+              mapeo_tablas_permanentes(), 1 + n + 1);
+    if (sim_tablas_en(OBJ_HOST_TABLE_2, GEN_SLOT_VSPACE, MAPA_MEMORIA) != 1)
+        falla("mapeo_init no mapeó la tabla de nivel 2 del mapa de páginas, una sola vez");
+    for (i = 0; i < n; i++) {
+        if (sim_tablas_en(OBJ_HOST_TABLE_1, GEN_SLOT_VSPACE, MAPA_MEMORIA + (uint64_t)i * TABLE1_BYTES) != 1)
+            falla("mapeo_init no mapeó exactamente una tabla de nivel 1 del mapa en el bloque %u", i);
+    }
+    if (EPOCA_MEMORIA != MAPA_MEMORIA + (uint64_t)n * TABLE1_BYTES)
+        falla("las épocas no empiezan justo después de las tablas del mapa");
+    if (sim_tablas_en(OBJ_HOST_TABLE_1, GEN_SLOT_VSPACE, EPOCA_MEMORIA) != 1)
+        falla("mapeo_init no mapeó exactamente una tabla de nivel 1 de las épocas");
 }
 
 /*

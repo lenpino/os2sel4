@@ -74,14 +74,21 @@ def comprobar_previas(repo):
         raise Falla("el repositorio versiona un AGENTS.md: " + ags)
 
 
+def numeros(version):
+    """(0, 166, 0) from «0.166.0»; None if it is not a dotted version."""
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version or "")
+    return tuple(map(int, m.groups())) if m else None
+
+
 def comprobar_version(repo, codex):
+    """Accepts the minimum version of toolchain.lock or a later one (D-241); returns (lock, version used)."""
     lock = tomllib.loads((Path(repo) / "toolchain.lock").read_text())["codex"]
     out = run([codex, "--version"])
     version = out.stdout.split()[-1] if out.returncode == 0 and out.stdout.split() else None
-    if version != lock["version"]:
-        raise Falla(f"Codex CLI {version}; toolchain.lock fija {lock['version']}. No se corre con otra versión: "
-                    "se instala la fijada o se cambia el pin con una decisión")
-    return lock
+    minima = lock["cli"]["minimum"]
+    if numeros(version) is None or numeros(version) < numeros(minima):
+        raise Falla(f"Codex CLI {version}; toolchain.lock pide {minima} o posterior (D-241)")
+    return lock, version
 
 
 # --- Isolated directory -------------------------------------------------------------------
@@ -243,6 +250,12 @@ def fuera_del_directorio(cmd, dirs):
 def verificar_aislamiento(jsonl, dest):
     """Returns (number of commands checked, list of violations)."""
     dirs = {Path(dest), Path(dest).resolve()}
+    for ln in jsonl.splitlines():
+        try:
+            json.loads(ln)
+        except json.JSONDecodeError:
+            raise Falla("el registro --json de Codex no se puede interpretar (una línea no es JSON); "
+                        "el informe se rechaza (D-241)")
     cmds = comandos(jsonl)
     malos = [f"{c[:120]!r}: {r}" for c in cmds for r in fuera_del_directorio(c, dirs)]
     return len(cmds), malos
@@ -370,7 +383,7 @@ def main(argv):
     if a.sembrar and a.pasada == "mecanica":
         raise Falla("--sembrar es para fondo o completo")
     comprobar_previas(repo)
-    lock = comprobar_version(repo, codex)
+    lock, version_usada = comprobar_version(repo, codex)
     ini = run(["git", "rev-parse", a.inicial], cwd=repo).stdout.strip() or a.inicial
     fin = run(["git", "rev-parse", a.final], cwd=repo).stdout.strip() or a.final
     modelo = a.modelo or lock["modelo_mecanica" if a.pasada == "mecanica" else "modelo_fondo"]
@@ -388,11 +401,13 @@ def main(argv):
         jsonl, datos = obtener_informe(codex, modelo, lock["esfuerzo"], dest, salida, nombre,
                                        "mecanica" if a.pasada == "mecanica" else "fondo")
         n_cmds, malos = verificar_aislamiento(jsonl, dest)
+        if n_cmds == 0:
+            raise Falla("el registro --json de Codex no tiene comandos reconocibles: no se puede comprobar el "
+                        "aislamiento y el informe se rechaza (D-241)")
         if malos:
             raise Falla("el revisor leyó fuera del directorio aislado; informe rechazado:\n  " + "\n  ".join(malos[:5]))
-        aisl = (f"verificado ({n_cmds} comandos del registro `out/revisiones/{a.spec}/{nombre}.jsonl`)" if n_cmds
-                else "NO verificado: el registro no tiene comandos reconocibles")
-        version = lock["version"]
+        aisl = f"verificado ({n_cmds} comandos del registro `out/revisiones/{a.spec}/{nombre}.jsonl`)"
+        version = version_usada
         marca, texto = seccion(a.pasada, modelo, version, ini, fin, len(archivos), tokens_usados(jsonl), aisl, datos,
                                dest, sembrado[0] if sembrado else None)
         destino = salida / "control-negativo.md" if a.sembrar else repo / "docs" / "revisiones" / f"{a.spec}.md"

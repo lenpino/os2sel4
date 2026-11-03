@@ -60,6 +60,7 @@ static struct {
     seL4_CPtr vspace;
     uint64_t dir;
     uint8_t vivo, tabla;
+    uint32_t tipo;   /* enum obj_tipo of a table */
 } mapeo_de[RANURAS_MEMORIA];
 static unsigned n_mapeos;
 /* Live copies of a host cap: head per source object slot, next per copy slot. */
@@ -97,7 +98,7 @@ static seL4_Error inyectado(enum sim_op op)
     return inyeccion[op].err;
 }
 
-static void mapeo_poner(seL4_CPtr cap, seL4_CPtr vspace, uint64_t dir, int tabla)
+static void mapeo_poner(seL4_CPtr cap, seL4_CPtr vspace, uint64_t dir, int tabla, uint32_t tipo)
 {
     assert(cap < RANURAS_MEMORIA);
     n_mapeos += !mapeo_de[cap].vivo;
@@ -105,6 +106,7 @@ static void mapeo_poner(seL4_CPtr cap, seL4_CPtr vspace, uint64_t dir, int tabla
     mapeo_de[cap].dir = dir;
     mapeo_de[cap].vivo = 1;
     mapeo_de[cap].tabla = (uint8_t)tabla;
+    mapeo_de[cap].tipo = tipo;
 }
 
 static void mapeo_quitar(seL4_CPtr cap)
@@ -134,6 +136,17 @@ seL4_CPtr sim_mapeado_en(seL4_CPtr vspace, uint64_t dir)
 seL4_CPtr sim_tabla_en(seL4_CPtr vspace, uint64_t dir)
 {
     return buscar(vspace, dir, 1);
+}
+
+unsigned sim_tablas_en(enum obj_tipo tipo, seL4_CPtr vspace, uint64_t dir)
+{
+    seL4_CPtr c;
+    unsigned n = 0;
+
+    for (c = 0; c < RANURAS_MEMORIA; c++)
+        n += mapeo_de[c].vivo && mapeo_de[c].tabla && mapeo_de[c].tipo == tipo && mapeo_de[c].vspace == vspace &&
+             mapeo_de[c].dir == dir;
+    return n;
 }
 
 unsigned sim_mapeos_vivos(void)
@@ -291,7 +304,7 @@ seL4_Error arch_table_map(enum obj_tipo t, seL4_CPtr cap, seL4_CPtr raiz, seL4_W
 
     (void)t;
     if (err == seL4_NoError)
-        mapeo_poner(cap, raiz, dir, 1);
+        mapeo_poner(cap, raiz, dir, 1, (uint32_t)t);
     return err;
 }
 
@@ -310,7 +323,7 @@ seL4_Error arch_guest_page_map(seL4_CPtr cap, seL4_CPtr espacio, seL4_Word gpa, 
     if (err != seL4_NoError)
         return err;
     anotar(EV_MAPA_INVITADO, cap, gpa);
-    mapeo_poner(cap, espacio, gpa, 0);
+    mapeo_poner(cap, espacio, gpa, 0, 0);
     return seL4_NoError;
 }
 
@@ -322,7 +335,7 @@ seL4_Error sel4arch_page_map(seL4_CPtr frame, seL4_CPtr vspace, seL4_Word vaddr,
     if (err != seL4_NoError)
         return err;
     anotar(EV_MAPA_HOST, frame, vaddr);
-    mapeo_poner(frame, vspace, vaddr, 0);
+    mapeo_poner(frame, vspace, vaddr, 0, 0);
     return seL4_NoError;
 }
 
