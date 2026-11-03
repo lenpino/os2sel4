@@ -36,6 +36,37 @@ extern int fallar_frames;
 /* Simulated pool: its pages (obj_capacidad). */
 extern uint64_t sim_pool_paginas;
 
+/*
+ * Model of the seL4 state (D-240): which caps are mapped and where, which
+ * copies of a host cap exist in the load window, and which of the objects are
+ * in their free list. Every invocation updates it, and obj_soltar reports an
+ * object that goes back to its list while it is still mapped or has live
+ * copies, so a test checks the effect on the resources and not only that a
+ * function was called.
+ */
+/* Cap of the frame mapped in vspace at dir, or 0. */
+seL4_CPtr sim_mapeado_en(seL4_CPtr vspace, uint64_t dir);
+/* Cap of the table mapped in vspace at dir, or 0. */
+seL4_CPtr sim_tabla_en(seL4_CPtr vspace, uint64_t dir);
+/* Number of live mappings (frames and tables) and of live copies in the load window. */
+unsigned sim_mapeos_vivos(void);
+unsigned sim_copias_vivas(void);
+/* Is cap mapped? */
+int sim_mapeado(seL4_CPtr cap);
+/* Is object k in the free list of its type? */
+int sim_en_lista(uint32_t k);
+
+/*
+ * Controlled error injection: after `despues` successful invocations of op,
+ * the next one gives err (once). memoria_error does not fail the test while
+ * sim_errores_esperados is set; it counts the errors seen in sim_errores_vistos.
+ */
+enum sim_op { SIM_MAPA_INVITADO, SIM_MAPA_HOST, SIM_COPIA, SIM_TABLA, SIM_NOPS };
+void sim_inyectar(enum sim_op op, unsigned despues, seL4_Error err);
+void sim_inyectar_limpiar(void);   /* cancels the injections not yet fired */
+extern int sim_errores_esperados;
+extern unsigned sim_errores_vistos;
+
 /* COM2 of memory (kal42_puts), since the last sim_salida_borrar. */
 const char *sim_salida(void);
 void sim_salida_borrar(void);

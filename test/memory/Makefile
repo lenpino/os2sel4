@@ -31,7 +31,7 @@ SIM_OBJ := $(OUT)/sim/memory.o $(OUT)/sim/mapeo.o $(OUT)/sim/presupuesto.o $(OUT
 	$(OUT)/sim/epoch.o
 
 .PHONY: all run autonomia
-all: $(OUT)/test_reservas $(OUT)/test_centinela $(OUT)/test_presupuesto
+all: $(OUT)/test_reservas $(OUT)/test_centinela $(OUT)/test_presupuesto $(OUT)/test_liberacion
 
 $(OUT)/test_reservas: test_reservas.c $(MEM)/reservas.c $(MEM)/reservas.h
 	@mkdir -p $(OUT)
@@ -53,6 +53,10 @@ $(OUT)/test_centinela: test_centinela.c $(SIM_OBJ)
 $(OUT)/test_presupuesto: test_presupuesto.c $(SIM_OBJ)
 	$(CC) $(SIM) -o $@ test_presupuesto.c $(SIM_OBJ)
 
+# Spec SQ, R6 (D-240): release and limits, with the model of seL4 and the error injection of sim/.
+$(OUT)/test_liberacion: test_liberacion.c $(SIM_OBJ)
+	$(CC) $(SIM) -o $@ test_liberacion.c $(SIM_OBJ)
+
 autonomia:
 	@mkdir -p $(OUT)
 	@$(CC) $(AUTONOMO) -O2 -c $(MEM)/reservas.c -o $(OUT)/reservas-autonomo.o
@@ -64,3 +68,4 @@ run: all autonomia
 	$(OUT)/test_reservas
 	$(OUT)/test_centinela
 	$(OUT)/test_presupuesto
+	$(OUT)/test_liberacion

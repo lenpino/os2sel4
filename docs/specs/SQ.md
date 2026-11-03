@@ -316,8 +316,15 @@ pruebas de S10.
     ejercitan en las imágenes (`ci.sh --run`).
   - *Costo por espacio:* sale de las líneas `os2: estadisticas vmctl=…` del
     COM2 de `out/baseline-SQ`, como la mediana de la diferencia de «usados»
-    entre corridas con un espacio más, por imagen (`B-s9p` y `B-s10w` dan
-    cifras distintas). El costo por hilo sale de `S10A hilo costo`.
+    entre corridas con un espacio más, por imagen. El costo por hilo sale de
+    `S10A hilo costo`. La cifra depende del programa que corre cada imagen y
+    no es comparable entre imágenes (D-240, 6): en `B-s10w` cada espacio es un
+    `ESPERAS.EXE` con 14 hilos de pila de 16 KB (227 frames) y en `B-s9p` es
+    un `HELLO.EXE` de un solo hilo (128 frames). La diferencia es constante
+    en cada paso de cada imagen (15 pasos de 227 y 15 de 128, con un último
+    de 117 que es `SYSINFQ.EXE`), de modo que no es ruido ni un error de
+    `scripts/metricas.py`. Como referencia sirve solo comparar la misma
+    imagen entre specs.
   - *Sin umbrales:* no hay alertas definidas. Las observaciones de la primera
     serie están en el informe de R5.
 - **R6, mutación.** `scripts/mutar.sh` aplica cuatro operadores a `servers/memory/`,
@@ -342,6 +349,41 @@ pruebas de S10.
   - *Límite:* el mutador trabaja sobre texto, sin analizar C: una mutación
     puede dar un programa equivalente, y la clasificación de los
     sobrevivientes se hace leyendo el código.
+  - *Pruebas nuevas (D-240):* `test/memory/sim` lleva un modelo del estado de
+    seL4 (qué caps están mapeadas y dónde, qué copias hay en la ventana de
+    carga, qué objetos volvieron a su lista) e inyección de errores en las
+    invocaciones, y `obj_soltar` falla si un objeto vuelve a su lista con un
+    mapeo o una copia vivos. `test/memory/test_liberacion.c` comprueba efectos
+    sobre los recursos: tras destruir un espacio, incluso con un error
+    inyectado en cada invocación de la creación y del mapeo de páginas, los
+    mapeos, copias, frames y tablas son los de antes de crearlo; además, los
+    límites de la región de 512 frames, de las 512 regiones, de la ventana de
+    carga con un hueco justo y sin hueco, y que `memory.c` recupera los frames
+    retirados antes de operar. Sobre las 359 mutaciones cubiertas de
+    `servers/memory`, murieron 18 sobrevivientes de la primera serie (los 12
+    de la simulación de seL4 de `mapeo.c`, los 5 de la ventana de carga y la
+    llamada `recuperar_todo()` de `memory.c:378`); no apareció ninguno nuevo.
+    Con todo R6: 541 mutantes, 399 muertos, 114 sobrevivientes, 28 inválidos
+    y 166 sin cobertura (77,8 %; antes 74,1 %); `servers/memory` pasa de 73,9 %
+    a 79,5 %. No se encontró ningún defecto real en `servers/memory`.
+    - *Siguen vivos 5 de los objetivos, todos equivalentes en la práctica:*
+      `mapeo.c:587` (los dos): el contador `n` de frames de la región vale 0
+      antes de leer `frame[512]`, así que el límite no se alcanza.
+      `mapeo.c:622`: `seL4_CNode_Delete` ya desmapea la cap, por lo que quitar
+      el desmapeo explícito no cambia el efecto (el modelo es fiel en esto).
+      `memory.c:335`: `proclife.exit` ignora el valor que devuelve `salida`.
+      `mapeo.c:203` (`<` a `<=`): se infiere, sin verificarlo, que
+      `mapa_table_1[8]` coincide en memoria con `epoca_table_1`, la variable
+      que sigue, y mapea la misma tabla en la misma dirección; detectarlo
+      pediría un guardián de disposición en `mapeo.c`, que es un cambio de
+      código fuera de D-240. Se corrige la clasificación anterior: estos
+      mutantes no sobreviven porque UBSan no vea los límites (`-fsanitize=undefined`
+      incluye `bounds`), sino por lo dicho aquí.
+    - *Limitaciones:* el modelo no reproduce errores de seL4 que no se
+      inyectan, ni el orden de caps ocupadas distinto del que usa `memory`;
+      una cap solo se copia una vez por ranura. No se fijan umbrales; los 69
+      sobrevivientes restantes de `servers/memory` y sus 154 mutantes sin
+      cobertura quedan como línea de partida para SM.
 
 ## Resultado
 

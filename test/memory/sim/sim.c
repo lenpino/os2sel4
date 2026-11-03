@@ -54,10 +54,123 @@ static void anotar(enum evento_tipo tipo, seL4_CPtr cap, uint64_t dir)
     eventos[n_eventos++] = (struct evento){ tipo, cap, dir };
 }
 
+/* --- Model of the seL4 state (sim.h) ------------------------------------------------------ */
+
+static struct {
+    seL4_CPtr vspace;
+    uint64_t dir;
+    uint8_t vivo, tabla;
+} mapeo_de[RANURAS_MEMORIA];
+static unsigned n_mapeos;
+/* Live copies of a host cap: head per source object slot, next per copy slot. */
+static seL4_CPtr copia_cabeza[RANURAS_MEMORIA], copia_sig[RANURAS_MEMORIA], copia_src[RANURAS_MEMORIA];
+static unsigned n_copias;
+
+static struct {
+    int activa;
+    unsigned despues;
+    seL4_Error err;
+} inyeccion[SIM_NOPS];
+int sim_errores_esperados;
+unsigned sim_errores_vistos;
+
+void sim_inyectar(enum sim_op op, unsigned despues, seL4_Error err)
+{
+    inyeccion[op].activa = 1;
+    inyeccion[op].despues = despues;
+    inyeccion[op].err = err;
+}
+
+void sim_inyectar_limpiar(void)
+{
+    memset(inyeccion, 0, sizeof inyeccion);
+}
+
+/* seL4_NoError, or the injected error of op once its turn comes. */
+static seL4_Error inyectado(enum sim_op op)
+{
+    if (!inyeccion[op].activa)
+        return seL4_NoError;
+    if (inyeccion[op].despues-- > 0)
+        return seL4_NoError;
+    inyeccion[op].activa = 0;
+    return inyeccion[op].err;
+}
+
+static void mapeo_poner(seL4_CPtr cap, seL4_CPtr vspace, uint64_t dir, int tabla)
+{
+    assert(cap < RANURAS_MEMORIA);
+    n_mapeos += !mapeo_de[cap].vivo;
+    mapeo_de[cap].vspace = vspace;
+    mapeo_de[cap].dir = dir;
+    mapeo_de[cap].vivo = 1;
+    mapeo_de[cap].tabla = (uint8_t)tabla;
+}
+
+static void mapeo_quitar(seL4_CPtr cap)
+{
+    assert(cap < RANURAS_MEMORIA);
+    n_mapeos -= mapeo_de[cap].vivo;
+    mapeo_de[cap].vivo = 0;
+}
+
+/* A table and a frame can be mapped at the same address (the first page of what the table maps). */
+static seL4_CPtr buscar(seL4_CPtr vspace, uint64_t dir, int tabla)
+{
+    seL4_CPtr c;
+
+    for (c = 0; c < RANURAS_MEMORIA; c++) {
+        if (mapeo_de[c].vivo && mapeo_de[c].tabla == tabla && mapeo_de[c].vspace == vspace && mapeo_de[c].dir == dir)
+            return c;
+    }
+    return 0;
+}
+
+seL4_CPtr sim_mapeado_en(seL4_CPtr vspace, uint64_t dir)
+{
+    return buscar(vspace, dir, 0);
+}
+
+seL4_CPtr sim_tabla_en(seL4_CPtr vspace, uint64_t dir)
+{
+    return buscar(vspace, dir, 1);
+}
+
+unsigned sim_mapeos_vivos(void)
+{
+    return n_mapeos;
+}
+
+unsigned sim_copias_vivas(void)
+{
+    return n_copias;
+}
+
+int sim_mapeado(seL4_CPtr cap)
+{
+    return mapeo_de[cap].vivo;
+}
+
+/* Deletes the copy in slot: it leaves its source's chain and, being a cap, its mapping goes with it. */
+static void copia_borrar(seL4_CPtr slot)
+{
+    seL4_CPtr *p;
+
+    if (copia_src[slot] == 0)
+        return;
+    for (p = &copia_cabeza[copia_src[slot]]; *p != slot; p = &copia_sig[*p])
+        ;
+    *p = copia_sig[slot];
+    copia_sig[slot] = copia_src[slot] = 0;
+    n_copias--;
+    mapeo_quitar(slot);
+}
+
 /* --- Simulated objects (objetos.h): a free list per type, as objetos.c ----------------- */
 
 static uint32_t creados = 1, usados, tipo_de[OBJ_MAX], creados_de[OBJ_NTIPOS];
 static uint32_t libres[OBJ_NTIPOS][OBJ_MAX], n_libres[OBJ_NTIPOS];
+static uint8_t en_lista[OBJ_MAX];
 int fallar_frames = -1;
 uint64_t sim_pool_paginas = 130540;   /* the pool of B (S3 pool 534685696 bytes) */
 
@@ -101,6 +214,7 @@ enum os_status obj_nuevo(enum obj_tipo t, uint32_t *k)
         creados_de[t]++;
     }
     tipo_de[*k] = t;
+    en_lista[*k] = 0;
     if (t == OBJ_FRAME)
         usados++;
     return OS_OK;
@@ -110,9 +224,22 @@ void obj_soltar(uint32_t k)
 {
     uint32_t t = tipo_de[k];
 
+    if (en_lista[k])
+        falla("el objeto %u se devolvió dos veces", k);
+    if (mapeo_de[obj_cap(k)].vivo || mapeo_de[obj_cap_host(k)].vivo)
+        falla("el objeto %u volvió a su lista con un mapeo vivo (cap %d, host %d)", k, mapeo_de[obj_cap(k)].vivo,
+              mapeo_de[obj_cap_host(k)].vivo);
+    if (copia_cabeza[obj_cap_host(k)] != 0)
+        falla("el objeto %u volvió a su lista con copias en la ventana de carga", k);
+    en_lista[k] = 1;
     if (t == OBJ_FRAME)
         usados--;
     libres[t][n_libres[t]++] = k;
+}
+
+int sim_en_lista(uint32_t k)
+{
+    return en_lista[k];
 }
 
 uint64_t obj_frames_libres(void)
@@ -135,6 +262,9 @@ void obj_conteo(enum obj_tipo t, uint32_t *c, uint32_t *r)
 
 void memoria_error(const char *donde, seL4_Error err)
 {
+    sim_errores_vistos++;
+    if (sim_errores_esperados)
+        return;
     falla("memoria_error en %s: %d", donde, err);
 }
 
@@ -157,52 +287,86 @@ seL4_Word arch_obj_type(enum obj_tipo t)
 
 seL4_Error arch_table_map(enum obj_tipo t, seL4_CPtr cap, seL4_CPtr raiz, seL4_Word dir)
 {
-    (void)t, (void)cap, (void)raiz, (void)dir;
-    return seL4_NoError;
+    seL4_Error err = inyectado(SIM_TABLA);
+
+    (void)t;
+    if (err == seL4_NoError)
+        mapeo_poner(cap, raiz, dir, 1);
+    return err;
 }
 
 seL4_Error arch_table_unmap(enum obj_tipo t, seL4_CPtr cap)
 {
-    (void)t, (void)cap;
+    (void)t;
+    mapeo_quitar(cap);
     return seL4_NoError;
 }
 
 seL4_Error arch_guest_page_map(seL4_CPtr cap, seL4_CPtr espacio, seL4_Word gpa, int escritura)
 {
-    (void)espacio, (void)escritura;
+    seL4_Error err = inyectado(SIM_MAPA_INVITADO);
+
+    (void)escritura;
+    if (err != seL4_NoError)
+        return err;
     anotar(EV_MAPA_INVITADO, cap, gpa);
+    mapeo_poner(cap, espacio, gpa, 0);
     return seL4_NoError;
 }
 
 seL4_Error sel4arch_page_map(seL4_CPtr frame, seL4_CPtr vspace, seL4_Word vaddr, seL4_CapRights_t rights)
 {
-    (void)vspace, (void)rights;
+    seL4_Error err = inyectado(SIM_MAPA_HOST);
+
+    (void)rights;
+    if (err != seL4_NoError)
+        return err;
     anotar(EV_MAPA_HOST, frame, vaddr);
+    mapeo_poner(frame, vspace, vaddr, 0);
     return seL4_NoError;
 }
 
 seL4_Error sel4arch_page_unmap(seL4_CPtr frame)
 {
     anotar(EV_DESMAPA, frame, 0);
+    mapeo_quitar(frame);
     return seL4_NoError;
 }
 
+/* Revoke deletes every copy of the cap (the children in the derivation tree). */
 seL4_Error seL4_CNode_Revoke(seL4_CPtr root, seL4_Word index, uint8_t depth)
 {
-    (void)root, (void)index, (void)depth;
+    (void)root, (void)depth;
+    assert(index < RANURAS_MEMORIA);
+    while (copia_cabeza[index] != 0)
+        copia_borrar(copia_cabeza[index]);
     return seL4_NoError;
 }
 
 seL4_Error seL4_CNode_Delete(seL4_CPtr root, seL4_Word index, uint8_t depth)
 {
-    (void)root, (void)index, (void)depth;
+    (void)root, (void)depth;
+    assert(index < RANURAS_MEMORIA);
+    copia_borrar(index);
+    mapeo_quitar(index);
     return seL4_NoError;
 }
 
 seL4_Error seL4_CNode_Copy(seL4_CPtr root, seL4_Word index, uint8_t depth, seL4_CPtr src_root, seL4_Word src_index,
                            uint8_t src_depth, seL4_CapRights_t rights)
 {
-    (void)root, (void)index, (void)depth, (void)src_root, (void)src_index, (void)src_depth, (void)rights;
+    seL4_Error err = inyectado(SIM_COPIA);
+
+    (void)root, (void)depth, (void)src_root, (void)src_depth, (void)rights;
+    if (err != seL4_NoError)
+        return err;
+    assert(index < RANURAS_MEMORIA && src_index < RANURAS_MEMORIA);
+    if (copia_src[index] != 0)
+        return seL4_DeleteFirst;   /* the slot is not empty */
+    copia_src[index] = src_index;
+    copia_sig[index] = copia_cabeza[src_index];
+    copia_cabeza[src_index] = index;
+    n_copias++;
     return seL4_NoError;
 }
 
