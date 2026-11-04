@@ -475,6 +475,26 @@ bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
     return true;
 }
 
+/*
+ * Conversion monitor.sem_deadline (Spec SM; D-218, D-247): ulTimeout of
+ * DosRequestMutexSem to an instant. The two reserved values are the whole of R3:
+ * 0 is SEM_IMMEDIATE_RETURN and 0xFFFFFFFF is SEM_INDEFINITE_WAIT. The finite
+ * deadline (now + ms, no rounding to the tick) comes in R4; until then it is
+ * not converted, and the dispatch reports it as an internal error (D-92).
+ */
+bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
+{
+    if (ms == 0u) {
+        *out = 0;
+        return true;
+    }
+    if (ms == 0xFFFFFFFFu) {
+        *out = UINT64_MAX;
+        return true;
+    }
+    return false;
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     hex("monitor: falla tardía dll=", id_dll);

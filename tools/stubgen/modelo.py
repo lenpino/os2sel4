@@ -218,8 +218,11 @@ class Conversion:
 # ST amendment E1 (D-215): closed table of the conversions of the map.
 # monitor.tick_deadline: DosSleep(msec) with msec > 0 -> the instant of the
 # first point of the tick grid strictly after now + msec (lib/os2tick).
+# monitor.sem_deadline (Spec SM, R3 and R4; D-218, D-247): DosRequestMutexSem(ulTimeout)
+# -> the instant of the expiry, 0 or UINT64_MAX for the two reserved values.
 CONVERSIONES = {
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
+    "monitor.sem_deadline": Conversion("monitor.sem_deadline", "u32", "instant", "gen_monitor_sem_deadline"),
 }
 
 

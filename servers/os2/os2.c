@@ -753,6 +753,47 @@ uint32_t os2sem_query_mutex(const struct gen_caller *caller, uint32_t hmtx, uint
                             count);
 }
 
+/* Deferral of DosRequestMutexSem (D-200): ctx is the caller. */
+static uint64_t guardar_pedido(void *ctx)
+{
+    return gen_os2sem_request_mutex_defer((const struct gen_caller *)ctx);
+}
+
+/* Answers a deferred DosRequestMutexSem: its APIRET. */
+static void responder_pedido(void *ctx, uint64_t ficha, uint32_t rc)
+{
+    (void)ctx;
+    gen_os2sem_request_mutex_reply(ficha, rc);
+}
+
+/*
+ * DosRequestMutexSem (Spec SM, R3; D-217, D-218). deadline is 0 or the
+ * maximum instant: the monitor sends no other until R4. A wait is deferred
+ * (OS2SEM_DIFERIDA is ignored: the generated demultiplexer does not answer).
+ */
+uint32_t os2sem_request_mutex(const struct gen_caller *caller, uint32_t hmtx, os_instant_t deadline)
+{
+    struct os2sem_quien q;
+    struct os2exec_proc *p = quien_llama(caller, &q);
+    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido };
+
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    return os2sem_pedir(&sems, ranura_de(p), os_procid_v(p->proc), q, hmtx, os_instant_v(deadline), &o);
+}
+
+/* DosReleaseMutexSem (Spec SM, R3): the waiter that gets the mutex is answered from here. */
+uint32_t os2sem_release_mutex(const struct gen_caller *caller, uint32_t hmtx)
+{
+    struct os2sem_quien q;
+    struct os2exec_proc *p = quien_llama(caller, &q);
+    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido };
+
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    return os2sem_liberar(&sems, ranura_de(p), os_procid_v(p->proc), q, hmtx, &o);
+}
+
 /* --- Endpoint ------------------------------------------------------------------------- */
 
 static const struct srv_service servicios[] = {

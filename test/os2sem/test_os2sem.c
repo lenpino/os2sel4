@@ -222,6 +222,347 @@ static void por_proceso(void)
     CHECK_EQ(h >> 16, 1);
 }
 
+static uint32_t azar(uint32_t n);
+
+/* --- R3: DosRequestMutexSem and DosReleaseMutexSem ----------------------------------- */
+
+/* Simulated backend: tokens are consecutive numbers, replies are recorded. */
+static uint64_t sig_ficha;
+static int banco_lleno;
+static struct { uint64_t ficha; uint32_t rc; } resp[64];
+static unsigned nresp;
+static unsigned dadas;      /* tokens handed out */
+
+static uint64_t guardar(void *ctx)
+{
+    (void)ctx;
+    if (banco_lleno)
+        return 0;
+    dadas++;
+    return ++sig_ficha;
+}
+
+static void responder(void *ctx, uint64_t ficha, uint32_t rc)
+{
+    (void)ctx;
+    if (nresp < sizeof resp / sizeof resp[0]) {
+        resp[nresp].ficha = ficha;
+        resp[nresp].rc = rc;
+    }
+    nresp++;
+}
+
+static const struct os2sem_ops OPS = { 0, guardar, responder };
+
+static void reiniciar(void)
+{
+    os2sem_init(&s);
+    sig_ficha = 0;
+    banco_lleno = 0;
+    nresp = 0;
+    dadas = 0;
+}
+
+static uint32_t pedir(struct os2sem_quien q, uint32_t h, uint64_t plazo)
+{
+    return os2sem_pedir(&s, SLOT_A, PROC_A, q, h, plazo, &OPS);
+}
+
+static uint32_t liberar(struct os2sem_quien q, uint32_t h)
+{
+    return os2sem_liberar(&s, SLOT_A, PROC_A, q, h, &OPS);
+}
+
+static void consulta(uint32_t h, uint32_t *tid, uint32_t *cnt)
+{
+    uint32_t pid = SENT;
+
+    *tid = *cnt = SENT;
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h, SENT, SENT, SENT, &pid, tid, cnt), 0);
+}
+
+static void pedir_libre_y_anidar(void)
+{
+    uint32_t h = 0, tid, cnt;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h), 0);
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INDEFINIDO), 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, YO.tid);
+    CHECK_EQ(cnt, 1);
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), 0);
+    CHECK_EQ(pedir(YO, h, 12345), 0);          /* the deadline does not matter to its owner */
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(cnt, 3);
+    CHECK_EQ(dadas, 0);                        /* no wait was deferred */
+    /* A mutex created owned is the same as one requested. */
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(liberar(YO, h), 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(cnt, 0);
+    CHECK_EQ(tid, SENT);                       /* free: the TID is not written */
+}
+
+static void limite_de_anidamiento(void)
+{
+    uint32_t h = 0, tid, cnt, i;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h), 0);
+    for (i = 0; i < OS2SEM_CUENTA_MAX; i++)
+        CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), 0);
+    /* SEMMTX (ArcaOS 20.45): the request 65 536 gives 103 and the count stays at 65 535. */
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), ERROR_TOO_MANY_SEM_REQUESTS);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(cnt, OS2SEM_CUENTA_MAX);
+    for (i = 0; i < OS2SEM_CUENTA_MAX; i++)
+        CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(liberar(YO, h), ERROR_NOT_OWNER);   /* the 65 536th release: 288 */
+}
+
+static void ocupado_inmediato(void)
+{
+    uint32_t h = 0, tid, cnt;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, OTRO, 1, &h), 0);
+    /* Owned by another thread, plazo 0: 640 at once, nothing deferred, nothing changes. */
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), ERROR_TIMEOUT);
+    CHECK_EQ(dadas, 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, OTRO.tid);
+    CHECK_EQ(cnt, 1);
+}
+
+static void espera_y_liberacion(void)
+{
+    uint32_t h = 0, tid, cnt;
+    struct os2sem_quien b = { 5, 4, 1 }, c = { 5, 5, 1 };
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(pedir(b, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(pedir(c, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(s.p[SLOT_A].e[(h & 0xFFFFu) - 1u].nesperas, 3);
+    /* A nested owner: the first release only lowers the count. */
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), 0);
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(nresp, 0);
+    /* The last release gives the mutex to the first waiter (provisional FIFO), answered once with 0. */
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(resp[0].ficha, 1);
+    CHECK_EQ(resp[0].rc, 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, OTRO.tid);
+    CHECK_EQ(cnt, 1);
+    CHECK_EQ(s.p[SLOT_A].e[(h & 0xFFFFu) - 1u].nesperas, 2);
+    /* The former owner no longer owns it. */
+    CHECK_EQ(liberar(YO, h), ERROR_NOT_OWNER);
+    CHECK_EQ(liberar(OTRO, h), 0);
+    CHECK_EQ(resp[1].ficha, 2);
+    CHECK_EQ(liberar(b, h), 0);
+    CHECK_EQ(resp[2].ficha, 3);
+    CHECK_EQ(liberar(c, h), 0);
+    CHECK_EQ(nresp, 3);                      /* nobody was left to answer */
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(cnt, 0);
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h), 0);
+}
+
+static void liberacion_ajena(void)
+{
+    uint32_t h = 0;
+    struct os2sem_quien reutiliza = { OTRO.pid, OTRO.tid, OTRO.gen + 1 };
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, OTRO, 1, &h), 0);
+    CHECK_EQ(liberar(YO, h), ERROR_NOT_OWNER);                 /* another thread */
+    CHECK_EQ(liberar(reutiliza, h), ERROR_NOT_OWNER);          /* the same TID, another generation (D-219) */
+    CHECK_EQ(liberar(OTRO, h), 0);
+    CHECK_EQ(liberar(OTRO, h), ERROR_NOT_OWNER);               /* free */
+    /* Another pid with the same TID and generation is not the owner either. */
+    CHECK_EQ(crear(SLOT_A, PROC_A, OTRO, 1, &h), 0);
+    CHECK_EQ(liberar((struct os2sem_quien){ OTRO.pid + 1, OTRO.tid, OTRO.gen }, h), ERROR_NOT_OWNER);
+}
+
+static void dueno_muerto_pedir_y_liberar(void)
+{
+    uint32_t h = 0, pid, tid, cnt;
+    struct os2sem_entrada *e;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, OTRO, 1, &h), 0);
+    e = entrada(SLOT_A, h);
+    e->estado = OS2SEM_DUENO_MUERTO;
+    e->cuenta = 1;
+    /* D-246 (2): every request, release and query answers 105 and changes nothing, also for a new
+     * thread that reuses the TID of the dead owner. */
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INDEFINIDO), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(pedir(OTRO, h, 77), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(liberar(YO, h), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(liberar((struct os2sem_quien){ OTRO.pid, OTRO.tid, OTRO.gen + 1 }, h), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(dadas, 0);
+    CHECK_EQ(e->estado, OS2SEM_DUENO_MUERTO);
+    CHECK_EQ(e->nesperas, 0);
+    pid = tid = cnt = SENT;
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h, SENT, SENT, SENT, &pid, &tid, &cnt), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(tid, OTRO.tid);
+    CHECK_EQ(cnt, 1);
+}
+
+static void invalidos_y_banco_lleno(void)
+{
+    uint32_t h = 0, tid, cnt, i;
+
+    reiniciar();
+    CHECK_EQ(pedir(YO, 0, OS2SEM_PLAZO_INMEDIATO), ERROR_INVALID_HANDLE);
+    CHECK_EQ(liberar(YO, SENT), ERROR_INVALID_HANDLE);
+    CHECK_EQ(crear(SLOT_A, PROC_A, OTRO, 1, &h), 0);
+    CHECK_EQ(os2sem_pedir(&s, OS2SEM_MAX_PROCS, PROC_A, YO, h, 0, &OPS), ERROR_INVALID_HANDLE);
+    /* The bank of deferred replies is full: 8, and the request leaves no trace. */
+    banco_lleno = 1;
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INDEFINIDO), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(entrada(SLOT_A, h)->nesperas, 0);
+    banco_lleno = 0;
+    /* The queue is full (it cannot happen: one wait per thread): 8. */
+    for (i = 0; i < OS2SEM_MAX_ESPERAS; i++)
+        CHECK_EQ(pedir((struct os2sem_quien){ 5, 100 + i, 1 }, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INDEFINIDO), ERROR_NOT_ENOUGH_MEMORY);
+    CHECK_EQ(dadas, OS2SEM_MAX_ESPERAS);
+    /* Closing a mutex that has an owner (and waiters) gives 301. */
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h), ERROR_SEM_BUSY);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, OTRO.tid);
+}
+
+#define HILOS 5u
+
+/*
+ * Random requests and releases of HILOS threads on two mutexes against a
+ * reference model (owner, count and FIFO of waiters). A thread that waits does
+ * not act (it is blocked); every token is answered at most once, only by a
+ * release of the owner, only when its waiter reaches the head, and a waiter
+ * that has been answered owns the mutex with count 1. At the end of each
+ * sequence the owners release everything and no token is left unanswered.
+ */
+static void propiedad_de_espera(void)
+{
+    unsigned seq, paso;
+
+    for (seq = 0; seq < 20000; seq++) {
+        struct { int dueno; uint32_t cuenta; int cola[HILOS]; uint64_t fichas[HILOS]; unsigned n; } m[2] = {
+            { -1, 0, { 0 }, { 0 }, 0 }, { -1, 0, { 0 }, { 0 }, 0 } };
+        int espera[HILOS];     /* mutex a thread waits on, or -1 */
+        uint32_t h[2] = { 0, 0 };
+        unsigned t, k;
+
+        reiniciar();
+        CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h[0]), 0);
+        CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h[1]), 0);
+        for (t = 0; t < HILOS; t++)
+            espera[t] = -1;
+        for (paso = 0; paso < 60; paso++) {
+            t = azar(HILOS);
+            k = azar(2);
+            struct os2sem_quien q = { 5, 10 + t, 1 + t };
+
+            if (espera[t] >= 0)
+                continue;
+            if (azar(2)) {
+                uint32_t modo = azar(3), rc;
+                uint64_t plazo = modo == 0 ? OS2SEM_PLAZO_INMEDIATO : OS2SEM_PLAZO_INDEFINIDO;
+                unsigned antes = nresp;
+
+                rc = pedir(q, h[k], plazo);
+                CHECK_EQ(nresp, antes);   /* a request never answers a deferred reply */
+                if (m[k].dueno < 0) {
+                    CHECK_EQ(rc, 0);
+                    m[k].dueno = (int)t;
+                    m[k].cuenta = 1;
+                } else if (m[k].dueno == (int)t) {
+                    CHECK_EQ(rc, 0);
+                    m[k].cuenta++;
+                } else if (plazo == OS2SEM_PLAZO_INMEDIATO) {
+                    CHECK_EQ(rc, ERROR_TIMEOUT);
+                } else {
+                    CHECK_EQ(rc, OS2SEM_DIFERIDA);
+                    m[k].cola[m[k].n] = (int)t;
+                    m[k].fichas[m[k].n++] = sig_ficha;
+                    espera[t] = (int)k;
+                }
+            } else {
+                unsigned antes = nresp;
+                uint32_t rc = liberar(q, h[k]);
+
+                if (m[k].dueno != (int)t) {
+                    CHECK_EQ(rc, ERROR_NOT_OWNER);
+                    CHECK_EQ(nresp, antes);
+                } else {
+                    CHECK_EQ(rc, 0);
+                    if (--m[k].cuenta > 0) {
+                        CHECK_EQ(nresp, antes);
+                    } else if (m[k].n == 0) {
+                        m[k].dueno = -1;
+                        CHECK_EQ(nresp, antes);
+                    } else {
+                        unsigned i, w = (unsigned)m[k].cola[0];
+
+                        CHECK_EQ(nresp, antes + 1);
+                        CHECK_EQ(resp[antes].ficha, m[k].fichas[0]);
+                        CHECK_EQ(resp[antes].rc, 0);
+                        for (i = 1; i < m[k].n; i++) {
+                            m[k].cola[i - 1] = m[k].cola[i];
+                            m[k].fichas[i - 1] = m[k].fichas[i];
+                        }
+                        m[k].n--;
+                        m[k].dueno = (int)w;
+                        m[k].cuenta = 1;
+                        espera[w] = -1;
+                    }
+                }
+            }
+        }
+        /* The owners release everything: every token handed out ends up answered exactly once. */
+        for (k = 0; k < 2; k++) {
+            while (m[k].dueno >= 0) {
+                struct os2sem_quien q = { 5, 10 + (uint32_t)m[k].dueno, 1 + (uint32_t)m[k].dueno };
+
+                CHECK_EQ(liberar(q, h[k]), 0);
+                if (--m[k].cuenta == 0) {
+                    if (m[k].n == 0) {
+                        m[k].dueno = -1;
+                    } else {
+                        unsigned i;
+
+                        m[k].dueno = m[k].cola[0];
+                        m[k].cuenta = 1;
+                        for (i = 1; i < m[k].n; i++) {
+                            m[k].cola[i - 1] = m[k].cola[i];
+                            m[k].fichas[i - 1] = m[k].fichas[i];
+                        }
+                        m[k].n--;
+                    }
+                }
+            }
+        }
+        CHECK_EQ(nresp, dadas);
+        {
+            unsigned i, j;
+
+            for (i = 0; i < nresp && i < sizeof resp / sizeof resp[0]; i++) {
+                for (j = 0; j < i; j++)
+                    CHECK(resp[j].ficha != resp[i].ficha);
+            }
+        }
+    }
+}
+
 static uint64_t semilla = 987654321;
 
 static uint32_t azar(uint32_t n)
@@ -307,5 +648,13 @@ int main(void)
     PRUEBA(dueno_muerto);
     PRUEBA(por_proceso);
     PRUEBA(propiedad);
+    PRUEBA(pedir_libre_y_anidar);
+    PRUEBA(limite_de_anidamiento);
+    PRUEBA(ocupado_inmediato);
+    PRUEBA(espera_y_liberacion);
+    PRUEBA(liberacion_ajena);
+    PRUEBA(dueno_muerto_pedir_y_liberar);
+    PRUEBA(invalidos_y_banco_lleno);
+    PRUEBA(propiedad_de_espera);
     return PRUEBA_FIN();
 }

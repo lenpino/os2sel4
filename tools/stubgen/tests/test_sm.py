@@ -109,6 +109,35 @@ class PunterosDeSemaforos(unittest.TestCase):
         self.assertNotIn("gen_ptr_ok", self.funcion(gen["monitor/gen_dispatch.c"], 333))
 
 
+class PlazoDeMutex(unittest.TestCase):
+    """Spec SM, R3 (D-218): ulTimeout of DosRequestMutexSem goes through the conversion monitor.sem_deadline."""
+
+    def test_conversion_en_el_despacho(self):
+        codigo, err, gen = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        f = PunterosDeSemaforos.funcion(gen["monitor/gen_dispatch.c"], 334)
+        self.assertIn("if (!gen_monitor_sem_deadline(a[1], &w_deadline))", f)
+        self.assertEqual(f.count("gen_monitor_sem_deadline"), 1)
+        # The request is deferred in the OS/2 server and the release is not.
+        self.assertIn("0x0F04u", f)
+        self.assertNotIn("gen_monitor_sem_deadline", PunterosDeSemaforos.funcion(gen["monitor/gen_dispatch.c"], 335))
+
+    def test_declaracion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ("idl", "api"):
+                shutil.copytree(RAIZ / d, Path(tmp, d))
+            subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                            "api", "--out", "out"], cwd=tmp, check=True, capture_output=True, text=True)
+            h = Path(tmp, "out", "monitor", "gen_dispatch.h").read_text()
+        self.assertIn("bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);", h)
+
+    def test_solo_de_u32_a_instant(self):
+        codigo, err, _ = generar(("api/doscalls.toml", 'to = "deadline", convert = "monitor.sem_deadline"',
+                                  'to = "hmtx", convert = "monitor.sem_deadline"'))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("monitor.sem_deadline va de un parámetro u32 a instant", err)
+
+
 class GanchoDeAlarma(unittest.TestCase):
     """Every production server that may call time.alarm defines srv_on_alarm
     (the default of lib/srvloop only logs): stubgen cannot see the C of the

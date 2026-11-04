@@ -311,6 +311,34 @@ params = [
   { name = "hmtx", type = "u32", to = "hmtx" },
 ]
 
+# DosRequestMutexSem(hmtx, ulTimeout). ulTimeout goes through monitor.sem_deadline
+# (D-218, D-247): 0 -> 0 (SEM_IMMEDIATE_RETURN) and 0xFFFFFFFF -> UINT64_MAX
+# (SEM_INDEFINITE_WAIT) in R3; the finite ones are R4. The wait is deferred in the
+# OS/2 server (D-200). 95 has no producer, as in D-209.
+[[export]]
+ordinal = 334
+name = "DosRequestMutexSem"
+kind = "remote"
+op = "os2sem.request_mutex"
+on_bad_pointer = "error"
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640; 103 y los casos límite según SEMMTX (ArcaOS 20.45, 4 de noviembre de 2026)"
+params = [
+  { name = "hmtx",      type = "u32", to = "hmtx" },
+  { name = "ulTimeout", type = "u32", to = "deadline", convert = "monitor.sem_deadline" },
+]
+
+# DosReleaseMutexSem(hmtx): 288 for a thread that is not the owner.
+[[export]]
+ordinal = 335
+name = "DosReleaseMutexSem"
+kind = "remote"
+op = "os2sem.release_mutex"
+on_bad_pointer = "error"
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640; 288 según SEMMTX (ArcaOS 20.45, 4 de noviembre de 2026)"
+params = [
+  { name = "hmtx", type = "u32", to = "hmtx" },
+]
+
 # DosQueryMutexSem(hmtx, ppid, ptid, pulCount): the three outputs are in and
 # out, because the API writes only some of them (D-246, 4); the server hands
 # back the value that came in where it writes nothing.

@@ -20,6 +20,7 @@ void os2sem_init(struct os2sem *s)
             s->p[i].e[k].estado = OS2SEM_LIBRE;
             s->p[i].e[k].dueno.pid = s->p[i].e[k].dueno.tid = s->p[i].e[k].dueno.gen = 0;
             s->p[i].e[k].cuenta = 0;
+            s->p[i].e[k].nesperas = 0;
         }
     }
 }
@@ -39,6 +40,7 @@ static struct os2sem_proceso *tabla(struct os2sem *s, uint32_t slot, uint64_t pr
             t->e[k].gen = 0;
             t->e[k].estado = OS2SEM_LIBRE;
             t->e[k].cuenta = 0;
+            t->e[k].nesperas = 0;
         }
         t->proc = proc;
     }
@@ -82,6 +84,7 @@ uint32_t os2sem_crear(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2
     e->estado = owned != 0 ? OS2SEM_POSEIDO : OS2SEM_LIBRE;
     e->dueno = owned != 0 ? q : (struct os2sem_quien){ 0, 0, 0 };
     e->cuenta = owned != 0 ? 1u : 0u;
+    e->nesperas = 0;
     *hmtx = e->gen << 16 | (uint32_t)(e - t->e + 1);
     return 0;
 }
@@ -98,6 +101,7 @@ uint32_t os2sem_cerrar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32_t 
     e->usada = 0;
     e->estado = OS2SEM_LIBRE;
     e->cuenta = 0;
+    e->nesperas = 0;
     return 0;
 }
 
@@ -120,4 +124,79 @@ uint32_t os2sem_consultar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32
     *tid = e->dueno.tid;
     *count = e->cuenta;
     return e->estado == OS2SEM_DUENO_MUERTO ? ERROR_SEM_OWNER_DIED : 0;
+}
+
+/* The same thread: PID, TID and generation of its record (D-219, 2). */
+static int mismo(struct os2sem_quien a, struct os2sem_quien b)
+{
+    return a.pid == b.pid && a.tid == b.tid && a.gen == b.gen;
+}
+
+uint32_t os2sem_pedir(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q, uint32_t hmtx,
+                      uint64_t plazo, const struct os2sem_ops *o)
+{
+    struct os2sem_proceso *t = tabla(s, slot, proc);
+    struct os2sem_entrada *e = t != 0 ? buscar(t, hmtx) : 0;
+    uint64_t ficha;
+
+    if (e == 0)
+        return ERROR_INVALID_HANDLE;
+    if (e->estado == OS2SEM_DUENO_MUERTO)
+        return ERROR_SEM_OWNER_DIED;
+    if (e->estado == OS2SEM_LIBRE) {
+        e->estado = OS2SEM_POSEIDO;
+        e->dueno = q;
+        e->cuenta = 1;
+        return 0;
+    }
+    if (mismo(e->dueno, q)) {
+        if (e->cuenta >= OS2SEM_CUENTA_MAX)
+            return ERROR_TOO_MANY_SEM_REQUESTS;
+        e->cuenta++;
+        return 0;
+    }
+    if (plazo == OS2SEM_PLAZO_INMEDIATO)
+        return ERROR_TIMEOUT;
+    if (e->nesperas >= OS2SEM_MAX_ESPERAS)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    ficha = o->guardar(o->ctx);
+    if (ficha == 0)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    e->espera[e->nesperas].quien = q;
+    e->espera[e->nesperas].ficha = ficha;
+    e->espera[e->nesperas].plazo = plazo;
+    e->nesperas++;
+    return OS2SEM_DIFERIDA;
+}
+
+uint32_t os2sem_liberar(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q, uint32_t hmtx,
+                        const struct os2sem_ops *o)
+{
+    struct os2sem_proceso *t = tabla(s, slot, proc);
+    struct os2sem_entrada *e = t != 0 ? buscar(t, hmtx) : 0;
+    struct os2sem_espera w;
+    uint32_t i;
+
+    if (e == 0)
+        return ERROR_INVALID_HANDLE;
+    if (e->estado == OS2SEM_DUENO_MUERTO)
+        return ERROR_SEM_OWNER_DIED;
+    if (e->estado != OS2SEM_POSEIDO || !mismo(e->dueno, q))
+        return ERROR_NOT_OWNER;
+    if (--e->cuenta > 0)
+        return 0;
+    if (e->nesperas == 0) {
+        e->estado = OS2SEM_LIBRE;
+        e->dueno = (struct os2sem_quien){ 0, 0, 0 };
+        return 0;
+    }
+    /* The first waiter leaves the queue and owns the mutex before it is answered. */
+    w = e->espera[0];
+    for (i = 1; i < e->nesperas; i++)
+        e->espera[i - 1] = e->espera[i];
+    e->nesperas--;
+    e->dueno = w.quien;
+    e->cuenta = 1;
+    o->responder(o->ctx, w.ficha, 0);
+    return 0;
 }

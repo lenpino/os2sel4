@@ -801,6 +801,14 @@ void gen_monitor_yield(void);
  */
 bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out);
 
+/*
+ * Conversión monitor.sem_deadline (SM, D-218, D-247): ulTimeout de
+ * DosRequestMutexSem a instant. 0 -> 0 (SEM_IMMEDIATE_RETURN), 0xFFFFFFFF ->
+ * UINT64_MAX (SEM_INDEFINITE_WAIT); otro valor, el plazo finito (R4). false si
+ * el valor no se puede convertir: error interno (D-92), como en tick_deadline.
+ */
+bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);
+
 /* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
 

@@ -42,9 +42,33 @@ agregar un nombre más a las excepciones de la regla de nombres `kal42`.
   `count_in`), porque el invitado ya lo tenía. Las pruebas usan centinelas en
   las tres salidas.
 
-`DosRequestMutexSem` y `DosReleaseMutexSem` (R3), los plazos (R4) y la
-terminación (R5) no están en R2. Hasta R5 nada lleva un mutex a *owner died*:
-la prueba del host fija ese estado a mano.
+## Petición y liberación (R3)
+
+- **`os2sem_pedir(hmtx, plazo)`:** 6 con un handle inválido; 105 en *owner
+  died*, sin cambiar nada (D-246); libre → el hilo queda como dueño con conteo
+  1; del mismo dueño → conteo + 1 hasta 65 535, y la petición 65 536 da 103
+  (observado: `SEMMTX`, ArcaOS 20.45, 4 de noviembre de 2026); ocupado por
+  otro con plazo 0 (`SEM_IMMEDIATE_RETURN`) → 640 sin diferir; ocupado con
+  plazo indefinido (`UINT64_MAX`) → espera diferida. `plazo` finito es R4; la
+  conversión del monitor (`monitor.sem_deadline`) solo envía 0 o `UINT64_MAX`
+  hasta entonces.
+- **`os2sem_liberar(hmtx)`:** 6; 105 en *owner died*; 288 si el hilo no es el
+  dueño (también un hilo nuevo con el TID del dueño: la generación del
+  registro difiere, D-219); mientras el conteo sigue sobre 0 no hace más. Al
+  llegar a 0, la primera espera sale de la cola, pasa a ser dueña con conteo 1
+  y recién entonces se responde su respuesta diferida (0), exactamente una
+  vez. Sin esperas, el mutex queda libre.
+- **Orden de despertar:** la primera espera en llegar (FIFO). Observado en
+  `SEMMTX` con tres hilos de la misma prioridad (`orden`: a, b, c). Sigue
+  siendo la implementación provisional de D-217, sin garantía pública.
+- **Respuesta diferida:** `lib/os2sem` no conoce seL4. Recibe una `struct
+  os2sem_ops` con `guardar` (difiere la petición en curso y devuelve la ficha
+  con generación de D-200, o 0 con el banco lleno → 8) y `responder` (envía el
+  APIRET). Cada espera guarda por valor TID, generación del registro y ficha.
+
+Los plazos (R4) y la terminación de hilos y procesos (R5) no están en R3. Hasta
+R5 nada lleva un mutex a *owner died*: la prueba del host fija ese estado a
+mano.
 
 Pruebas: `test/os2sem/` (ASan, UBSan, autonomía y una propiedad contra un
 modelo de referencia con semilla fija).

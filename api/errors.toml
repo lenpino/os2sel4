@@ -168,3 +168,20 @@ source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosClose
 name = "ERROR_NOT_SUPPORTED"
 value = 50
 source = "fuentes.md, «ERROR_NOT_SUPPORTED» (SM, R2): bseerr.h del Toolkit 4.5, líneas 105 a 149; desviación temporal de os2sel4 para DosCreateMutexSem (D-219)"
+
+# DosRequestMutexSem and DosReleaseMutexSem (Spec SM, R3; D-217): 103, 288 and 640
+# per the row «Semáforo mutex» of docs/fuentes.md (cp1.inf, «Return Value»).
+[[error]]
+name = "ERROR_TOO_MANY_SEM_REQUESTS"
+value = 103
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem; observado: 103 con la petición 65 536 (SEMMTX, ArcaOS 20.45)"
+
+[[error]]
+name = "ERROR_NOT_OWNER"
+value = 288
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosReleaseMutexSem"
+
+[[error]]
+name = "ERROR_TIMEOUT"
+value = 640
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem"

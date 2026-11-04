@@ -1,6 +1,6 @@
 # Private mutex semaphores in the OS/2 facade (Spec SM; D-216 to D-219,
 # D-246). Replies with APIRETs; errors declares the ones it can return today
-# (decision 19). R2: create, close and query; request and release come in R3.
+# (decision 19). R2: create, close and query; R3: request and release.
 # The HMTX is opaque (index and generation, D-113) and belongs to a table of
 # the calling process, separate from the handles of objects (D-217).
 
@@ -64,4 +64,32 @@ out = [
   { name = "pid",   type = "u32" },
   { name = "tid",   type = "u32" },
   { name = "count", type = "u32" },
+]
+
+# DosRequestMutexSem. deadline is the absolute instant of the expiry, with two
+# reserved values (D-218): 0 is SEM_IMMEDIATE_RETURN (640 at once if the mutex is
+# owned by another thread) and UINT64_MAX is SEM_INDEFINITE_WAIT. In R3 the
+# monitor sends only those two; a finite ulTimeout comes in R4. The wait is a
+# deferred reply (D-200); 103 is the 65 536th request of the owner (D-217).
+[[op]]
+name = "request_mutex"
+id = 4
+reply = true
+deferred = true
+errors = ["ERROR_INVALID_HANDLE", "ERROR_TOO_MANY_SEM_REQUESTS", "ERROR_SEM_OWNER_DIED", "ERROR_TIMEOUT",
+          "ERROR_NOT_ENOUGH_MEMORY"]
+in = [
+  { name = "hmtx",     type = "u32" },
+  { name = "deadline", type = "instant" },
+]
+
+# DosReleaseMutexSem. 288 for a thread that is not the owner (also one that
+# reuses the TID of the owner, D-219), 105 in owner died (D-246).
+[[op]]
+name = "release_mutex"
+id = 5
+reply = true
+errors = ["ERROR_INVALID_HANDLE", "ERROR_NOT_OWNER", "ERROR_SEM_OWNER_DIED"]
+in = [
+  { name = "hmtx", type = "u32" },
 ]

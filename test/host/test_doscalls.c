@@ -61,6 +61,21 @@ bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
     return plazo_ok;
 }
 
+/* monitor.sem_deadline (Spec SM, R3): the same recording as the tick one, in its own counters. */
+static unsigned n_sem;
+static uint32_t sem_ms;
+static bool sem_ok;
+static gen_word_t sem_valor;
+
+bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
+{
+    n_sem++;
+    sem_ms = ms;
+    if (sem_ok)
+        *out = sem_valor;
+    return sem_ok;
+}
+
 static unsigned n_excepciones;
 static uint32_t exc_ordinal, exc_addr;
 
@@ -422,6 +437,71 @@ static void dos_sleep(void)
     CHECK(gen_dispatch_known((DOSCALLS << 16) | 229u));
 }
 
+/*
+ * DosRequestMutexSem and DosReleaseMutexSem (Spec SM, R3; D-218): ulTimeout goes
+ * through monitor.sem_deadline to the deadline of os2sem.request_mutex, computed
+ * once; a failure of the conversion is an internal error without IPC (D-92); the
+ * release has no conversion.
+ */
+static void dos_mutex(void)
+{
+    preparar();
+    n_sem = 0;
+    sem_ok = true;
+    sem_valor = 0;
+    RESPUESTA(0);
+    CHECK_EQ(LLAMAR(334, 0x00010001u, 0), 0);
+    CHECK_EQ(n_sem, 1);
+    CHECK_EQ(sem_ms, 0);
+    CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OS2);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0F04);
+    CHECK_EQ(ft_registros[0].msg.nwords, 2);
+    CHECK_EQ(ft_registros[0].msg.w[0], 0x00010001u);
+    CHECK_EQ(ft_registros[0].msg.w[1], 0);
+
+    /* The indefinite wait: the whole 32-bit value reaches the conversion, which gives UINT64_MAX. */
+    preparar();
+    n_sem = 0;
+    sem_valor = UINT64_MAX;
+    RESPUESTA(0);
+    CHECK_EQ(LLAMAR(334, 0x00010001u, 0xFFFFFFFFu), 0);
+    CHECK_EQ(sem_ms, 0xFFFFFFFFu);
+    CHECK_EQ(ft_registros[0].msg.w[1], UINT64_MAX);
+
+    /* Errors of the request: 103, 105, 6 and 640 come back as they are. */
+    preparar();
+    RESPUESTA(ERROR_TIMEOUT);
+    CHECK_EQ(LLAMAR(334, 0x00010001u, 0), ERROR_TIMEOUT);
+    preparar();
+    RESPUESTA(ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(LLAMAR(334, 0x00010001u, 0), ERROR_SEM_OWNER_DIED);
+
+    /* A conversion that fails: internal error, no call to the server. */
+    preparar();
+    n_sem = 0;
+    sem_ok = false;
+    CHECK_EQ(LLAMAR(334, 0x00010001u, 10), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+    CHECK_EQ(ultimo_estado, OS_INTERNAL);
+    CHECK_EQ(n_sem, 1);
+    CHECK_EQ(ft_n, 0);
+    sem_ok = true;
+
+    /* The release: one word, no conversion. */
+    preparar();
+    n_sem = 0;
+    RESPUESTA(0);
+    CHECK_EQ(LLAMAR(335, 0x00010001u), 0);
+    CHECK_EQ(n_sem, 0);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0F05);
+    CHECK_EQ(ft_registros[0].msg.nwords, 1);
+    preparar();
+    RESPUESTA(ERROR_NOT_OWNER);
+    CHECK_EQ(LLAMAR(335, 0x00010001u), ERROR_NOT_OWNER);
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 334u));
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 335u));
+}
+
 /* Private ordinals of the startup protocol (Spec S6b, R1). */
 static void privadas(void)
 {
@@ -464,6 +544,7 @@ int main(void)
     PRUEBA(dos_alloc_free);
     PRUEBA(dos_exit);
     PRUEBA(dos_sleep);
+    PRUEBA(dos_mutex);
     PRUEBA(privadas);
     return PRUEBA_FIN();
 }
