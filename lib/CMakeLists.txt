@@ -75,6 +75,11 @@ target_include_directories(kal42_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
 add_library(os2sel4_os2tick STATIC os2tick/os2tick.c)
 target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include)
 
+# Private mutex semaphores of the OS/2 personality (Spec SM, R2; D-216 to
+# D-219, D-246): the OS/2 server. Neutral code.
+add_library(os2sem STATIC os2sem/os2sem.c)
+target_include_directories(os2sem PUBLIC os2sem ${OS2SEL4_GEN}/include)
+
 # Epochs v1 (Spec S10, R5; D-213): monitor (through lib/guestmem) and memory.
 # Neutral C11 atomics.
 add_library(kal42_epoch STATIC epoch/epoch.c)
@@ -184,7 +189,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2sem
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

@@ -271,6 +271,62 @@ params = [
   { name = "p", type = "u32" },
 ]
 
+# Private mutex semaphores (Spec SM, R2; D-216 to D-219, D-246): os2sem, in the
+# OS/2 server. Ordinals, signatures and codes: docs/fuentes.md, row «Semáforo
+# mutex». A bad output pointer gives 87, a code that the documentation lists
+# for these APIs (own decision of os2sel4, not observed).
+
+# DosCreateMutexSem(pszName, phmtx, flAttr, fState). pszName is passed as the
+# raw value: the monitor does not read the name. TEMPORARY DEVIATION OF
+# os2sel4, not IBM semantics (D-219, 6): a name (pszName != 0) or DC_SEM_SHARED
+# in flAttr gives 50 (ERROR_NOT_SUPPORTED), which DosCreateMutexSem does not
+# return in OS/2. It goes away with the spec of names and the milestone 6.
+[[export]]
+ordinal = 331
+name = "DosCreateMutexSem"
+kind = "remote"
+op = "os2sem.create_mutex"
+on_bad_pointer = "error"
+bad_pointer_error = "ERROR_INVALID_PARAMETER"
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640; el 50 es una desviación temporal de os2sel4 (D-219)"
+params = [
+  { name = "pszName", type = "u32", to = "named" },
+  { name = "phmtx",   type = "ptr", dir = "inout", size = 4, to = "hmtx_in", from = "hmtx" },
+  { name = "flAttr",  type = "u32", to = "attr" },
+  { name = "fState",  type = "u32", to = "owned" },
+]
+
+# DosCloseMutexSem(hmtx): 6 for an invalid handle, 301 with an owner (D-219,
+# 1; the exact cases are those of SEMMTX).
+[[export]]
+ordinal = 333
+name = "DosCloseMutexSem"
+kind = "remote"
+op = "os2sem.close_mutex"
+on_bad_pointer = "error"
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640"
+params = [
+  { name = "hmtx", type = "u32", to = "hmtx" },
+]
+
+# DosQueryMutexSem(hmtx, ppid, ptid, pulCount): the three outputs are in and
+# out, because the API writes only some of them (D-246, 4); the server hands
+# back the value that came in where it writes nothing.
+[[export]]
+ordinal = 336
+name = "DosQueryMutexSem"
+kind = "remote"
+op = "os2sem.query_mutex"
+on_bad_pointer = "error"
+bad_pointer_error = "ERROR_INVALID_PARAMETER"
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640; salidas según D-246 (SEMMTX en ArcaOS 20.45, 4 de noviembre de 2026)"
+params = [
+  { name = "hmtx",     type = "u32", to = "hmtx" },
+  { name = "ppid",     type = "ptr", dir = "inout", size = 4, to = "pid_in",   from = "pid" },
+  { name = "ptid",     type = "ptr", dir = "inout", size = 4, to = "tid_in",   from = "tid" },
+  { name = "pulCount", type = "ptr", dir = "inout", size = 4, to = "count_in", from = "count" },
+]
+
 # Private ordinals (Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen»):
 # protocol between the OS/2 server and the DOSCALLS trampoline, not part of
 # the OS/2 ABI. stubgen generates their stubs (D-22) but leaves them out of

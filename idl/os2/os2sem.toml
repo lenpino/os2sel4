@@ -1,0 +1,67 @@
+# Private mutex semaphores in the OS/2 facade (Spec SM; D-216 to D-219,
+# D-246). Replies with APIRETs; errors declares the ones it can return today
+# (decision 19). R2: create, close and query; request and release come in R3.
+# The HMTX is opaque (index and generation, D-113) and belongs to a table of
+# the calling process, separate from the handles of objects (D-217).
+
+[service]
+name = "os2sem"
+id = 15
+server = "personality"
+
+# DosCreateMutexSem. named is the raw value of pszName (the monitor does not
+# read the name): a name or DC_SEM_SHARED in attr gives 50, a temporary
+# deviation of os2sel4 (D-219, 6). attr with a bit other than DC_SEM_SHARED
+# gives 87. owned is fState: a nonzero value makes the caller the owner with
+# count 1. A full table of the process gives 290. *phmtx comes in as hmtx_in and
+# goes out as hmtx: with an error the server hands back the value that came
+# in, so the guest keeps its *phmtx (what DosCreateMutexSem writes on an error
+# is not documented). The monitor writes it after the reply (D-207).
+[[op]]
+name = "create_mutex"
+id = 1
+reply = true
+errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER", "ERROR_NOT_SUPPORTED", "ERROR_TOO_MANY_HANDLES"]
+in = [
+  { name = "named", type = "u32" },
+  { name = "attr",  type = "u32" },
+  { name = "owned", type = "u32" },
+  { name = "hmtx_in", type = "u32" },
+]
+out = [
+  { name = "hmtx", type = "u32" },
+]
+
+# DosCloseMutexSem. An invalid handle gives 6; a mutex with an owner (or with
+# waiters) gives 301; a mutex in owner died state closes with 0 (provisional,
+# D-246, 5).
+[[op]]
+name = "close_mutex"
+id = 2
+reply = true
+errors = ["ERROR_INVALID_HANDLE", "ERROR_SEM_BUSY"]
+in = [
+  { name = "hmtx", type = "u32" },
+]
+
+# DosQueryMutexSem (D-246, 4). The guest values of the three outputs come in
+# (pid_in, tid_in, count_in) and go out unchanged where the API writes nothing:
+# free -> pid 0 (provisional), tid and count 0; invalid handle (6) -> pid 0
+# (provisional), tid and count as they came; owner died (105) -> pid and tid of
+# the dead owner and count 1.
+[[op]]
+name = "query_mutex"
+id = 3
+reply = true
+errors = ["ERROR_INVALID_HANDLE", "ERROR_INVALID_PARAMETER", "ERROR_SEM_OWNER_DIED"]
+in = [
+  { name = "hmtx",      type = "u32" },
+  { name = "pid_in",    type = "u32" },
+  { name = "tid_in",    type = "u32" },
+  { name = "count_in",  type = "u32" },
+]
+out = [
+  { name = "pid",   type = "u32" },
+  { name = "tid",   type = "u32" },
+  { name = "count", type = "u32" },
+]

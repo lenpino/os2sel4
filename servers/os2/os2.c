@@ -64,11 +64,13 @@
 #include "gen_objects_client.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
+#include "gen_os2sem_demux.h"
 #include "gen_os2sys_demux.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
 #include "os2exec.h"
 #include "os2mem.h"
+#include "os2sem.h"
 #include "kal42_boot.h"
 #include "os2tick.h"
 #include "servicios.h"
@@ -87,8 +89,10 @@
 #define SRV_OS2SYS 2u
 #define SRV_OS2PROC 3u
 #define SRV_OS2MEM 11u
+#define SRV_OS2SEM 15u
 
 static struct os2exec x;
+static struct os2sem sems;   /* tables of mutex semaphores, by process slot (Spec SM; D-217) */
 
 /* End of a process decided while serving a request, run after the reply (one per process). */
 static struct fin {
@@ -686,12 +690,76 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 }
 #endif
 
+/* --- os2sem (Spec SM, R2; D-217 to D-219, D-246) -------------------------------------- */
+
+/*
+ * The thread that calls, by value (D-219, 2): PID, OS/2 TID and generation of
+ * its record. Returns its process, or 0 if the caller has no process or no
+ * live record.
+ */
+static struct os2exec_proc *quien_llama(const struct gen_caller *c, struct os2sem_quien *q)
+{
+    struct os2exec_proc *p = proceso(c);
+    const struct os2exec_hilo *h = p != 0 ? os2exec_hilo_de_tcb(p, c->tid) : 0;
+
+    if (h == 0)
+        return 0;
+    q->pid = pid_de(p);
+    q->tid = h->tid;
+    q->gen = h->generacion;
+    return p;
+}
+
+/* Position of p in the table of processes: the slot of its table of semaphores. */
+static uint32_t ranura_de(const struct os2exec_proc *p)
+{
+    return (uint32_t)(p - x.procs);
+}
+
+uint32_t os2sem_create_mutex(const struct gen_caller *caller, uint32_t named, uint32_t attr, uint32_t owned,
+                             uint32_t hmtx_in, uint32_t *hmtx)
+{
+    struct os2sem_quien q;
+    struct os2exec_proc *p = quien_llama(caller, &q);
+
+    *hmtx = hmtx_in;
+    if (p == 0)
+        return ERROR_NOT_ENOUGH_MEMORY;
+    return os2sem_crear(&sems, ranura_de(p), os_procid_v(p->proc), q, named, attr, owned, hmtx_in, hmtx);
+}
+
+uint32_t os2sem_close_mutex(const struct gen_caller *caller, uint32_t hmtx)
+{
+    struct os2sem_quien q;
+    struct os2exec_proc *p = quien_llama(caller, &q);
+
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    return os2sem_cerrar(&sems, ranura_de(p), os_procid_v(p->proc), hmtx);
+}
+
+uint32_t os2sem_query_mutex(const struct gen_caller *caller, uint32_t hmtx, uint32_t pid_in, uint32_t tid_in,
+                            uint32_t count_in, uint32_t *pid, uint32_t *tid, uint32_t *count)
+{
+    struct os2sem_quien q;
+    struct os2exec_proc *p = quien_llama(caller, &q);
+
+    *pid = 0;   /* provisional, like os2sem_consultar (D-246, 4) */
+    *tid = tid_in;
+    *count = count_in;
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    return os2sem_consultar(&sems, ranura_de(p), os_procid_v(p->proc), hmtx, pid_in, tid_in, count_in, pid, tid,
+                            count);
+}
+
 /* --- Endpoint ------------------------------------------------------------------------- */
 
 static const struct srv_service servicios[] = {
     { SRV_OS2SYS, gen_os2sys_demux },
     { SRV_OS2PROC, gen_os2proc_demux },
     { SRV_OS2MEM, gen_os2mem_demux },
+    { SRV_OS2SEM, gen_os2sem_demux },
 };
 #define NSERVICIOS (sizeof servicios / sizeof servicios[0])
 
@@ -836,6 +904,7 @@ static void lanzar(void)
 int main(void)
 {
     os2exec_init(&x, &os2exec_ops_sel4);
+    os2sem_init(&sems);
     /* Bank of DosWaitThread: os2_max_procs × (max_threads − 1), computed by stubgen (D-209). */
     srv_defer_init(GEN_DEFERRED_SLOTS_OS2);
     gen_task_ready();

@@ -346,6 +346,7 @@ class Servidores:
     os2_timer_interval: int = 310  # ST E1: OS/2 tick in tenths of ms (D-215)
     # Spec S10, R4 (D-211): [memory_policy], budget name -> Presupuesto.
     memory_policy: dict = field(default_factory=lambda: dict(POLITICA_POR_OMISION))
+    os2_max_sems: int = 64  # Spec SM, R2: mutex semaphores per process of the personality (D-217)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -1169,6 +1170,8 @@ RANGO_MAX_HANDLES = (3, 65536)
 # deferred replies (DEFERRED region of the CSpace) and exit order.
 MAX_PROCS = 63
 OS2_MAX_PROCS = 16
+OS2_MAX_SEMS = 64   # mutex semaphores per OS/2 process (Spec SM, R2; D-217)
+RANGO_OS2_MAX_SEMS = (1, 4096)   # the HMTX holds index + 1 in 16 bits
 DEFERRED_MAX = 1024
 IOPORT_MAX = 4  # Spec ST: I/O port ranges per server (slot 5 and IOPORT_EXTRA)
 RANGO_EXIT_ORDER = (0, 255)  # Spec ST: time has 0 (absence is None, not 0)
@@ -1306,7 +1309,7 @@ def _cargar_servidores(ruta):
 
     lim = doc["limits"]
     _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"),
-            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval"))
+            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval", "os2_max_sems"))
     max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
     max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
     bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
@@ -1319,6 +1322,8 @@ def _cargar_servidores(ruta):
                             "limits.os2_max_procs", 1, max_procs)
     intervalo = _entero(lim.get("os2_timer_interval", OS2_TIMER_INTERVAL), archivo, "limits.os2_timer_interval",
                         *RANGO_OS2_TIMER_INTERVAL)
+    os2_max_sems = _entero(lim.get("os2_max_sems", OS2_MAX_SEMS), archivo, "limits.os2_max_sems",
+                           *RANGO_OS2_MAX_SEMS)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1440,7 +1445,8 @@ def _cargar_servidores(ruta):
         )
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
-                     max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo))
+                     max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo),
+                     os2_max_sems)
     _verificar_cspace(srv)
     return srv
 

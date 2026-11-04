@@ -144,3 +144,27 @@ source = "Spec S8, decisión 22 (precisión de D-128); valor en fuentes.md, «Er
 status = "INTERRUPTED"
 apiret = "ERROR_INTERRUPT"
 source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «DosAllocMem y DosFreeMem» (DosAllocMem, p. 164)"
+
+# Semaphores (Spec SM, R2; D-217 to D-219). 105, 290 and 301 per the rows of
+# DosCreateMutexSem, DosQueryMutexSem and DosCloseMutexSem in docs/fuentes.md.
+[[error]]
+name = "ERROR_SEM_OWNER_DIED"
+value = 105
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem y DosQueryMutexSem"
+
+[[error]]
+name = "ERROR_TOO_MANY_HANDLES"
+value = 290
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosCreateMutexSem"
+
+[[error]]
+name = "ERROR_SEM_BUSY"
+value = 301
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosCloseMutexSem"
+
+# 50 is a temporary deviation of os2sel4 for names and DC_SEM_SHARED, not a
+# code that DosCreateMutexSem returns in OS/2 (D-219, 6).
+[[error]]
+name = "ERROR_NOT_SUPPORTED"
+value = 50
+source = "fuentes.md, «ERROR_NOT_SUPPORTED» (SM, R2): nombre y valor en el corpus (pm1.inf); desviación temporal de os2sel4 para DosCreateMutexSem (D-219)"

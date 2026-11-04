@@ -33,12 +33,14 @@ class Contenido(unittest.TestCase):
         # Since Spec ST the map adds DosSleep (229, D-191), which hello.exe does not import,
         # since Spec S10 (R6; D-193) the local thread-local memory APIs (454 and 455)
         # since R6b (D-237) DosQueryMem (306), since R7 (D-208) DosResumeThread (237) and
-        # DosCreateThread (311) and since R8 (D-209) DosWaitThread (349).
+        # DosCreateThread (311), since R8 (D-209) DosWaitThread (349) and since Spec SM (R2; D-217)
+        # DosCreateMutexSem (331), DosCloseMutexSem (333) and DosQueryMutexSem (336).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
-                                           "DOSCALLS.349", "DOSCALLS.454", "DOSCALLS.455"})
+                                           "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.336", "DOSCALLS.349",
+                                           "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -65,6 +67,7 @@ class Contenido(unittest.TestCase):
             "io": (9, "core", None, True),
             "objref": (10, "core", None, True),
             "os2mem": (11, "os2", "os2", False),
+            "os2sem": (15, "os2", "os2", False),
             "proc": (12, "core", "proc", False),       # Spec S9 (D-197)
             "proclife": (13, "core", None, True),      # Spec S9 (D-198)
             "time": (14, "core", "time", False),       # Spec ST (D-188)
@@ -246,6 +249,7 @@ class Contenido(unittest.TestCase):
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
+            331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},

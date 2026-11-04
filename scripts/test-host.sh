@@ -66,6 +66,9 @@ make -s -C "$ROOT/test/epoch" run
 echo "== reloj mapeado (test/clock, Spec ST): lib/clock con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/clock" run
 
+echo "== semáforos mutex de la personalidad (test/os2sem, Spec SM): lib/os2sem con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2sem" run
+
 echo "== cuadrícula de tics OS/2 (test/os2tick, enmienda E1 de ST): lib/os2tick con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2tick" run
 

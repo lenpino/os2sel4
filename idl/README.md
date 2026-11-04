@@ -5,7 +5,7 @@ Servicios internos en TOML; los consume stubgen (S2; enmienda S8; D-30 a D-32, D
   declara en `errors`: `task`, `vm`, `vmctl`, `objects`, `console` y los
   protocolos `io` y `objref` (D-125).
 - `os2/`: fachada OS/2 en el servidor con `personality` (`server =
-  "personality"`): `os2proc`, `os2sys` y `os2mem`. Responden APIRET y declaran
+  "personality"`): `os2proc`, `os2sys`, `os2mem` y, desde SM (R2), `os2sem`. Responden APIRET y declaran
   en `errors` los que pueden devolver (decisión 19 de S8). `os2proc.start_fail`
   y `start_done` son el protocolo privado del trampolín de DOSCALLS (S6b).
 - `servers.toml`: servidores, límites, `implements` y orden de arranque (D-57).
