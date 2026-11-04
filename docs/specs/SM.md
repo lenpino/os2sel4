@@ -94,10 +94,10 @@ Clientes: hilos OS/2, por el monitor.
 | Operación | Entrada | Salida | Notas |
 | --- | --- | --- | --- |
 | `create_mutex` | `named` (u32: puntero de nombre no nulo), `attr`, `owned` | `hmtx` | Valida `attr`; `named` ≠ 0 o `DC_SEM_SHARED` → 50 |
-| `close_mutex` | `hmtx` | — | 6, 301 |
+| `close_mutex` | `hmtx` | — | 6, 301; en *owner died*, 0 (provisional, D-246) |
 | `request_mutex` | `hmtx`, `deadline` (`instant`) | — | `deferred = true`; 6, 103, 105, 640 |
-| `release_mutex` | `hmtx` | — | 6, 288 |
-| `query_mutex` | `hmtx` | `pid`, `tid`, `count` | 6, 105 |
+| `release_mutex` | `hmtx` | — | 6, 105, 288 |
+| `query_mutex` | `hmtx` | `pid`, `tid`, `count` | 6, 105; escribe solo los campos de D-246 (4) |
 
 - El monitor no lee el nombre: pasa solo si el puntero es nulo. El HMTX y
   las salidas de `query_mutex` se escriben en un tramo de época posterior a
@@ -114,11 +114,12 @@ Clientes: hilos OS/2, por el monitor.
 - Conversión nueva `monitor.sem_deadline` en la tabla cerrada de `stubgen`
   (`CONVERSIONES`, como `monitor.tick_deadline` de E1): `ulTimeout` u32 →
   `instant`; 0 → 0; `0xFFFFFFFF` → `UINT64_MAX`; otro valor →
-  `tick_sleep_deadline` de `lib/os2tick` (primer tic estrictamente posterior
-  a `ahora + n`, D-215), provisional hasta `SEMMTX`. Fallo del reloj o
-  desborde: camino de error interno de D-92, como en E1.
-- Si `SEMMTX` muestra otra cuantización para los plazos de mutex, se
-  registra una decisión y se cambia solo esta conversión.
+  primer instante representable por el reloj que no sea anterior a
+  `ahora + n` ms, sin redondear al tic (D-247; no es la regla de `DosSleep`
+  de D-215). Fallo del reloj o desborde: camino de error interno de D-92,
+  como en E1.
+- D-247 es una decisión de implementación compatible con lo observado en
+  `SEMMTX`, no una caracterización exhaustiva de ArcaOS.
 
 ### Fachada `os2sem` en el servidor OS/2 (D-217 a D-219)
 
@@ -148,13 +149,20 @@ Clientes: hilos OS/2, por el monitor.
 - **Cierre:** `close_mutex` con dueño o con esperas → 301 (casos exactos
   según `SEMMTX`); sin ellos, quita el handle y destruye el objeto (en SM
   tiene una sola referencia).
-- **Owner died (D-219, 3):** al terminar un hilo con `EXIT_THREAD` (D-210,
-  paso 3), cada mutex del que es dueño pasa a *owner died* y queda sin
-  dueño. Provisional hasta `SEMMTX`: la siguiente adquisición (la primera
-  espera, si hay) recibe 105 y queda como dueña con conteo 1; el estado
-  *owner died* se borra entonces; `query_mutex` en ese estado responde según
-  `SEMMTX`. El registro del hilo mantiene la lista de mutex que posee para no
-  recorrer todas las tablas.
+- **Owner died (D-246):** al terminar el dueño (`EXIT_THREAD`, D-210 paso
+  3, o fin del proceso), cada mutex que posee pasa a *owner died* hasta su
+  cierre. Todas sus esperas se resuelven con 105, exactamente una vez: salen
+  de la cola y de los plazos, la alarma se recalcula y no quedan fichas
+  pendientes. Nadie adquiere la propiedad. En ese estado `request_mutex`,
+  `release_mutex` y `query_mutex` responden 105 sin cambiar el estado. El
+  PID, el TID y el conteo 1 del dueño muerto se guardan por valor como dato
+  histórico, sin referencia al registro del hilo. `close_mutex` → 0
+  (provisional, no observado). El registro del hilo mantiene la lista de
+  mutex que posee para no recorrer todas las tablas.
+- **Salidas de `query_mutex` (D-246, 4):** libre → PID 0 (provisional), TID
+  sin tocar, conteo 0; 6 → PID 0 (provisional), TID y conteo sin tocar; 105
+  → datos del dueño muerto y conteo 1. Las pruebas usan centinelas en las
+  tres salidas.
 - **Hilo detenido mientras espera (D-219, 4; D-208, paso 2):** la espera sale
   de la cola, su plazo se retira, la alarma se recalcula y la ficha se libera
   con `gen_defer_drop` si sigue pendiente. En el alcance de SM un hilo que
@@ -165,7 +173,8 @@ Clientes: hilos OS/2, por el monitor.
   plazos, libera sin responder sus fichas (D-209) y recalcula la alarma.
 - **Reutilización de TID:** como dueño y esperas se comparan con la
   generación del registro del hilo, un hilo nuevo con el mismo TID no
-  hereda propiedad, espera ni respuesta: su `release_mutex` da 288.
+  hereda propiedad, espera ni respuesta: su `release_mutex` da 288, salvo
+  que el mutex esté en *owner died*, que da 105 (D-246).
 
 ### Sonda `SEMMTX` (enmienda de S0, grupo H)
 
@@ -181,7 +190,7 @@ formato de las sondas anteriores:
    esperas; handle cerrado dos veces.
 6. *Owner died*: hilo dueño que termina sin esperas y con dos esperas; qué
    código recibe cada una, quién queda como dueño, el conteo y `Query` antes
-   y después.
+   y después, y el código de `DosCloseMutexSem` al final (D-246, 6).
 7. Hilo 1 que sale siendo dueño, con otro hilo esperando (si el proceso
    sigue, D-210).
 8. Orden de despertar con tres hilos de la misma prioridad que esperan en
@@ -301,10 +310,10 @@ formato de las sondas anteriores:
 
 ## Riesgos y preguntas abiertas
 
-- **Cuantización de plazos:** si `SEMMTX` difiere de `DosSleep`, cambia solo
-  `monitor.sem_deadline` (decisión nueva).
-- **Owner died y 301:** los casos exactos pueden cambiar R3 y R5; se revisan
-  con el usuario antes de registrar.
+- **Cuantización de plazos:** resuelta por D-247.
+- **Owner died:** resuelto por D-246, salvo el cierre en ese estado y el PID
+  de `Query` en libre y con 6, provisionales hasta la nueva corrida del grupo
+  H, que se hace antes de cerrar R5.
 - **Orden de despertar:** si ArcaOS muestra una política distinta de FIFO
   con prioridades iguales, se registra antes de R3.
 - **Forma del HMTX:** si una aplicación pudiera depender de ella, se
