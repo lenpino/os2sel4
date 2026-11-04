@@ -23,8 +23,18 @@ struct srv_service {
  */
 void srv_loop(const struct srv_service *services, unsigned n) __attribute__((noreturn));
 
-/* Hook: the bound notification of the server woke the loop up with bits. */
+/* Hook: the bound notification of the server woke the loop up with bits. The
+ * bit KAL42_NOTIFY_ALARM is not among them: it goes to srv_on_alarm. */
 void srv_notify(uint64_t bits);
+
+/*
+ * Hook: the alarm the server armed with time.alarm expired (Spec SM, R1;
+ * D-218). Every server that can call time.alarm (servers.toml, callers of
+ * the operation) defines it; the default one only logs, so a notification
+ * without a hook is visible. A stale or spurious notification is possible:
+ * the hook compares with the state in force.
+ */
+void srv_on_alarm(void);
 
 /*
  * Runs fn once, after the reply to the request in progress has been sent

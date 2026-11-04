@@ -72,6 +72,7 @@ _Static_assert(KAL42_EPOCH_SLOTS == KAL42_EPOCH_GLOBAL + 0x1000, "ranuras detrá
 #define KAL42_NOTIFY_PROC 2u    /* bit 1: a process ended without its owner asking (proc.query; Spec S9) */
 #define KAL42_NOTIFY_BOOT 4u    /* bit 2, to proc: every server is ready (boot_task; Spec S9) */
 #define KAL42_NOTIFY_IRQ 8u     /* bit 3: the interrupt of servers.toml (irq; Spec ST) */
+#define KAL42_NOTIFY_ALARM 16u  /* bit 4: the alarm of time.alarm expired (Spec SM, R1; D-218) */
 
 /* 64-bit badge (D-55): kind << 56 | pid << 32 | tid << 16. */
 #define KAL42_BADGE(kind, pid, tid) \

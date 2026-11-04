@@ -87,6 +87,26 @@ static void avisos_de_proc(struct tarea *t)
 }
 
 /*
+ * Notification of every server that may call time.alarm in the CNode of
+ * time, with bit KAL42_NOTIFY_ALARM (Spec SM, R1; D-218): time signals it
+ * when the alarm of that server expires. The servers come from the callers of
+ * the operation (alarm_client of the boot table).
+ */
+static void avisos_de_alarma(struct tarea *t)
+{
+    unsigned k;
+
+    for (k = 0; k < GEN_BOOT_NSERVERS; k++) {
+        if (!gen_boot_servers[k].alarm_client)
+            continue;
+        if (seL4_CNode_Mint(t->cnode, GEN_SLOT_NOTIFY_ALARM(gen_boot_servers[k].id), t->cnode_bits,
+                            seL4_CapInitThreadCNode, servidores[k].ntfn, ROOT_DEPTH,
+                            seL4_CapRights_new(0, 0, 0, 1), KAL42_NOTIFY_ALARM) != seL4_NoError)
+            detener("avisos de alarma de time");
+    }
+}
+
+/*
  * Handler of the interrupt of servers.toml in GEN_SLOT_IRQ of server i (Spec
  * ST): it signals the notification of the server with KAL42_NOTIFY_IRQ.
  */
@@ -145,6 +165,8 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
         mapear_bootfs(bi, t);
     if (srv->id == GEN_SERVER_PROC)
         avisos_de_proc(t);
+    if (srv->id == GEN_SERVER_TIME)
+        avisos_de_alarma(t);
     /* Memory slot 6: VSpace of the personality (amendment S5, D-82). */
     if ((srv->pool_percent != 0 || srv->personality) && copiar_vspace_personalidad() != seL4_NoError)
         detener("VSpace de la personalidad en memoria");

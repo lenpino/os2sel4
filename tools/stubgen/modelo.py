@@ -22,6 +22,7 @@ SERVIDOR_PROC = "proc"
 PROTOCOLO_CICLO = "proclife"
 # Spec ST: the time server is the only writer of the clock page (D-190).
 SERVIDOR_TIME = "time"
+OP_ALARMA = "alarm"  # time.alarm (SM, R1; D-218)
 MODOS_STARTUP = ("serial", "parallel")
 ARCHIVO_SERVIDORES = "servers.toml"
 ARCHIVO_ESTADOS = "status.toml"
@@ -1577,6 +1578,16 @@ def callers_servidores(op, srv):
     return sorted(nombres, key=lambda n: srv.por_nombre(n).id)
 
 
+def clientes_alarma(srv, servicios):
+    """Names of the servers that may call time.alarm (SM, R1; D-218), sorted by id."""
+    for svc in servicios:
+        if svc.nombre == SERVIDOR_TIME:
+            for op in svc.operaciones:
+                if op.nombre == OP_ALARMA and op.callers is not None:
+                    return callers_servidores(op, srv)
+    return []
+
+
 # CSpace layout (E4): CNode of 2^CNODE_BITS slots (at least; amendment S5).
 POOL_MAX = 1024
 
@@ -1599,6 +1610,8 @@ def regiones_cspace(srv):
         ("VCPU", 512 + t, 512 + 2 * t - 1),  # OS/2 tasks only (D-95, amendment S4)
         # proc only: notification of every owner server, by id (Spec S9, D-197)
         ("NOTIFY_OWNER", 544, 544 + 15),
+        # time only: notification of every alarm client server, by id (SM, R1; D-218)
+        ("NOTIFY_ALARM", 560, 560 + 15),
         ("PROC", 1024, 1024 + p * 2 - 1),
         ("POOL", 2048, 2048 + POOL_MAX - 1),  # memory only
         ("DEFERRED", 3072, 3072 + DEFERRED_MAX - 1),  # bank of deferred replies (Spec S9, D-200)

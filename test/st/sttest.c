@@ -11,7 +11,11 @@
  *               it ends with INTERRUPTED (9);
  *   6 fin       stsrv ends with proc.terminate another stespera while it
  *               waits; afterwards time.cancel of that thread gives NOT_FOUND
- *               (proclife.exit dropped the wait).
+ *               (proclife.exit dropped the wait);
+ *   7 alarma    time.alarm of the second client stsrv (Spec SM, R1; D-218):
+ *               it signals at the instant (and not before), a later call
+ *               replaces the alarm, 0 cancels it, an instant already reached
+ *               signals at once, and a native caller gets ACCESS_DENIED.
  * Prints «ST caso <n> <name> OK» per case, the measured waits («ST medida …»)
  * and «ST OK <config>», or «ST FALLA <step> <value>».
  */
@@ -197,6 +201,63 @@ static void caso_fin(void)
     caso(6, "fin");
 }
 
+/* Notifications seen by stsrv and the clock instant of the last one. */
+static uint32_t avisos(uint64_t *ultimo)
+{
+    uint32_t cuenta = 0xEE;
+    os_instant_t u = os_instant(0);
+
+    exigir("stctl.avisos", gen_stctl_avisos(&cuenta, &u), 0);
+    if (ultimo != 0)
+        *ultimo = os_instant_v(u);
+    return cuenta;
+}
+
+static void armar(const char *paso, uint64_t instante)
+{
+    uint32_t st = 0xEE;
+
+    exigir("stctl.armar", gen_stctl_armar(os_instant(instante), &st), 0);
+    exigir(paso, st, OS_OK);
+}
+
+static void caso_alarma(void)
+{
+    uint64_t vence, ultimo = 0;
+    uint32_t n = avisos(0);
+
+    /* Signals at the instant: at or after it, and before it + the tolerance. */
+    vence = reloj() + 30 * MS;
+    armar("time.alarm", vence);
+    exigir("time.wait_for", gen_time_wait_for(os_duration(60 * MS)), OS_OK);
+    exigir("alarma: una señal", avisos(&ultimo), n + 1);
+    medida("alarma tras el plazo", ultimo - vence);
+    plazo("alarma", vence, ultimo);
+    n++;
+    /* A later call replaces the alarm in force: only the second one signals. */
+    armar("time.alarm lejana", reloj() + 10000 * MS);
+    vence = reloj() + 20 * MS;
+    armar("time.alarm reemplazo", vence);
+    exigir("time.wait_for", gen_time_wait_for(os_duration(60 * MS)), OS_OK);
+    exigir("alarma: reemplazo", avisos(&ultimo), n + 1);
+    plazo("alarma reemplazo", vence, ultimo);
+    n++;
+    /* 0 cancels it. */
+    armar("time.alarm a cancelar", reloj() + 30 * MS);
+    armar("time.alarm cancelar", 0);
+    exigir("time.wait_for", gen_time_wait_for(os_duration(80 * MS)), OS_OK);
+    exigir("alarma: cancelada", avisos(0), n);
+    /* An instant already reached signals at once, with no timer. */
+    armar("time.alarm pasado", 1);
+    exigir("time.wait_for", gen_time_wait_for(os_duration(5 * MS)), OS_OK);
+    exigir("alarma: instante pasado", avisos(0), n + 1);
+    /* Only the personality may arm it (callers of the IDL, D-201). */
+    exigir("time.alarm nativo", gen_time_alarm(os_instant(reloj() + 30 * MS)), OS_ACCESS_DENIED);
+    exigir("time.wait_for", gen_time_wait_for(os_duration(60 * MS)), OS_OK);
+    exigir("alarma: nativo sin efecto", avisos(0), n + 1);
+    caso(7, "alarma");
+}
+
 int main(void)
 {
     unsigned v;
@@ -208,6 +269,7 @@ int main(void)
         caso_wait_until();
         caso_cancel();
         caso_fin();
+        caso_alarma();
     }
     kal42_puts("ST OK " OS2SEL4_CONFIG "\n");
     kal42_halt();

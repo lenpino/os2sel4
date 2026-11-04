@@ -101,3 +101,8 @@ void transport_reply_saved(seL4_CPtr cap, const struct gen_msg *m)
 {
     seL4_NBSend(cap, transport_encode(m));
 }
+
+void transport_signal(seL4_CPtr cap)
+{
+    seL4_Signal(cap);
+}

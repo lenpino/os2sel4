@@ -41,6 +41,21 @@ static void registrar(const char *motivo, seL4_Word badge)
     kal42_puts("\n");
 }
 
+/* By default, a server without the alarm hook logs the notification. */
+void __attribute__((weak)) srv_on_alarm(void)
+{
+    registrar("alarma sin gancho", KAL42_NOTIFY_ALARM);
+}
+
+/* Delivers the bits of the bound notification: the alarm to its hook, the rest to srv_notify. */
+static void entregar_aviso(seL4_Word bits)
+{
+    if ((bits & KAL42_NOTIFY_ALARM) != 0)
+        srv_on_alarm();
+    if ((bits & ~(seL4_Word)KAL42_NOTIFY_ALARM) != 0)
+        srv_notify(bits & ~(seL4_Word)KAL42_NOTIFY_ALARM);
+}
+
 static int despachar(const struct srv_service *services, unsigned n, const struct gen_caller *caller,
                      const struct gen_msg *req, struct gen_msg *rep)
 {
@@ -74,7 +89,7 @@ void srv_loop(const struct srv_service *services, unsigned n)
 
         if (kind == 0 && badge != 0) {
             /* No kind: the bound notification woke it up (D-25). */
-            srv_notify(badge);
+            entregar_aviso(badge);
             hacer_despues();
             info = seL4_Recv(GEN_SLOT_ENDPOINT, &badge);
             continue;

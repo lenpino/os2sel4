@@ -1,5 +1,6 @@
-# Host tests of the deadline queue of the time server (Spec ST, R3) with ASan
-# and UBSan, and the autonomy test of plazos.c.
+# Host tests of the deadline queue and the alarm slots of the time server (Spec
+# ST, R3; Spec SM, R1) with ASan and UBSan, and the autonomy test of plazos.c
+# and alarmas.c.
 # Usage: make -C test/time [GEN=out/gen] [OUT=out/test-time] run
 # Relative paths are taken from the repository root.
 
@@ -15,18 +16,24 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns -I$(TIME) -I$(GEN)/include
 
 .PHONY: all run autonomia
-all: $(OUT)/test_plazos
+all: $(OUT)/test_plazos $(OUT)/test_alarmas
 
 $(OUT)/test_plazos: test_plazos.c $(TIME)/plazos.c $(TIME)/plazos.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_plazos.c $(TIME)/plazos.c
 
+$(OUT)/test_alarmas: test_alarmas.c $(TIME)/alarmas.c $(TIME)/alarmas.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ test_alarmas.c $(TIME)/alarmas.c
+
 autonomia:
 	@mkdir -p $(OUT)
-	@$(CC) $(AUTONOMO) -O2 -c $(TIME)/plazos.c -o $(OUT)/plazos-autonomo.o
-	@u=$$(nm -u $(OUT)/plazos-autonomo.o); \
-	if [ -n "$$u" ]; then echo "autonomía (plazos.c): símbolos externos: $$u"; exit 1; fi; \
-	echo "autonomía (plazos.c): nm -u vacío"
+	@for f in plazos alarmas; do \
+	$(CC) $(AUTONOMO) -O2 -c $(TIME)/$$f.c -o $(OUT)/$$f-autonomo.o; \
+	u=$$(nm -u $(OUT)/$$f-autonomo.o); \
+	if [ -n "$$u" ]; then echo "autonomía ($$f.c): símbolos externos: $$u"; exit 1; fi; \
+	echo "autonomía ($$f.c): nm -u vacío"; done
 
 run: all autonomia
 	$(OUT)/test_plazos
+	$(OUT)/test_alarmas

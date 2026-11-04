@@ -9,6 +9,7 @@ ningún servidor (`calls` vacío, D-201).
 | Archivo | Contenido |
 | --- | --- |
 | `time.c` | Código neutro: calibración y publicación de la página antes de `task.ready`, línea de COM2, sonda de la IRQ, servicio `time` (`idl/core/time.toml`) y `proclife.exit`. |
+| `alarmas.c`, `alarmas.h` | Ranuras de alarma neutras, una por servidor cliente (por id de servidor, 0 a 15): el instante de la alarma vigente o 0; probadas en el host en `test/time/` (incluida una propiedad contra un modelo de referencia con semilla fija). |
 | `plazos.c`, `plazos.h` | Cola de plazos neutra, ordenada por vencimiento (los empates conservan el orden de llegada), de capacidad `max_tasks × max_threads`; probada en el host en `test/time/`. |
 | `arch.h` | Interfaz de arquitectura: contador (`arch_counter_calibrate`, `arch_counter_invariant`) y temporizador *one-shot* (`arch_timer_arm`, `arch_timer_disarm`, resolución y máximo). |
 | `arch/x86_64/pit.c` | PIT 8254 a 1 193 182 Hz: calibración del TSC con el canal 2 (ventana de 50 ms, tres veces, mediana), canal 0 en modo 0 hasta 54 ms y TSC invariante (CPUID `80000007h`, EDX bit 8). |
@@ -56,6 +57,23 @@ ningún servidor (`calls` vacío, D-201).
   ningún plazo responde antes de tiempo.
 - `cancel(procid, tid)` (solo la personalidad y `proc`, `callers`): la espera
   de ese hilo responde `INTERRUPTED`; sin espera, `NOT_FOUND`.
+- `alarm(instant)` (Spec SM, R1; D-218; solo la personalidad, `callers`; nunca
+  difiere): arma la alarma del servidor que llama, que se identifica por su id.
+  Cada llamada reemplaza la alarma vigente de ese servidor; `instant` = 0 la
+  cancela; un instante ya alcanzado (también el igual a «ahora») no se guarda:
+  `time` señala de inmediato. Al vencer, la ranura queda vacía antes de la
+  señal, de modo que cada armado señala como máximo una vez. La señal es
+  `transport_signal(GEN_SLOT_NOTIFY_ALARM(id))` (fachada de
+  `lib/transport-sel4`, D-244): la cap es la notificación del servidor cliente
+  con badge `KAL42_NOTIFY_ALARM` (bit 4 = `0x10`), que la root task acuña en el
+  CNode de `time` para cada servidor que puede llamar a la operación (campo
+  `alarm_client` de la tabla de arranque, generado desde los `callers` de
+  `alarm`). El mismo canal 0 sirve a plazos y alarmas: se arma para el más
+  próximo de los dos. `time` no guarda estado por proceso para las alarmas:
+  `proclife.exit` no cambia. Una alarma puede llegar «obsoleta» (el cliente la
+  reemplazó o canceló mientras la señal viajaba): el gancho del cliente
+  compara con su estado vigente. Las señales de seL4 se acumulan en la palabra
+  de la notificación, así que no se pierden.
 - `proclife.exit(procid)` (solo `proc`; `exit_order` = 0, antes de `objects` y
   de memoria): descarta las esperas del proceso sin responder
   (`gen_defer_drop`, precisión de D-200) e informa `OK`, también para un

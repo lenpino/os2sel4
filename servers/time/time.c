@@ -21,6 +21,7 @@
 
 #include <sel4/sel4.h>
 
+#include "alarmas.h"
 #include "arch.h"
 #include "clock.h"
 #include "gen_cspace.h"
@@ -30,6 +31,7 @@
 #include "kal42_boot.h"
 #include "plazos.h"
 #include "srvloop.h"
+#include "transport_sel4.h"
 
 #define NS_PER_MS 1000000ull
 #define SONDA_NS (1u * NS_PER_MS)        /* interval armed by the IRQ probe */
@@ -42,6 +44,7 @@
 /* One wait per thread of every task (deferred_slots of servers.toml). */
 static struct plazo memoria_plazos[GEN_DEFERRED_SLOTS_TIME];
 static struct plazos plazos;
+static struct alarmas alarmas;   /* SM, R1: one slot per client server (D-218) */
 
 static void error_seL4(const char *donde, seL4_Error err)
 {
@@ -143,13 +146,18 @@ static void responder(const struct plazo *p, enum os_status st)
         gen_time_wait_for_reply(p->ficha, st);
 }
 
-/* Arms the timer for the earliest deadline, or disarms it. */
+/* Arms the timer for the earliest deadline or alarm, or disarms it. */
 static void programar(void)
 {
-    uint64_t vence, ahora = ahora_ns();
+    uint64_t vence = 0, alarma, ahora = ahora_ns();
     seL4_Error err;
+    int hay_plazo = plazos_proximo(&plazos, &vence);
 
-    if (!plazos_proximo(&plazos, &vence))
+    if (alarmas_proxima(&alarmas, &alarma) && (!hay_plazo || alarma < vence)) {
+        vence = alarma;
+        hay_plazo = 1;
+    }
+    if (!hay_plazo)
         err = arch_timer_disarm();
     else
         err = arch_timer_arm(vence > ahora ? vence - ahora : 0);
@@ -157,14 +165,18 @@ static void programar(void)
         error_seL4("el temporizador", err);
 }
 
-/* Answers OK to every wait that is due, then arms the timer again. */
+/* Answers OK to every wait that is due and signals every alarm that is due
+ * (each one leaves its slot first), then arms the timer again. */
 static void despertar(void)
 {
     struct plazo p;
+    uint32_t servidor;
     uint64_t ahora = ahora_ns();
 
     while (plazos_sacar_vencido(&plazos, ahora, &p))
         responder(&p, OS_OK);
+    while (alarmas_sacar_vencida(&alarmas, ahora, &servidor))
+        transport_signal(GEN_SLOT_NOTIFY_ALARM(servidor));
     programar();
 }
 
@@ -232,6 +244,26 @@ enum os_status kal42_ipc_time_cancel(const struct gen_caller *caller, os_procid_
     return OS_OK;
 }
 
+/*
+ * Alarm of the calling server (SM, R1; D-218): replaces the one in force,
+ * 0 cancels it, an instant already reached signals at once. Only servers with
+ * personality get here (callers of the IDL); the slot is the server id.
+ */
+enum os_status kal42_ipc_time_alarm(const struct gen_caller *caller, os_instant_t instant)
+{
+    int r;
+
+    if (caller->kind != GEN_KIND_SERVER)
+        return OS_ACCESS_DENIED;
+    r = alarmas_armar(&alarmas, caller->pid, os_instant_v(instant), ahora_ns());
+    if (r < 0)
+        return OS_ACCESS_DENIED;
+    if (r > 0)
+        transport_signal(GEN_SLOT_NOTIFY_ALARM(caller->pid));
+    programar();
+    return OS_OK;
+}
+
 enum os_status kal42_ipc_time_info(const struct gen_caller *caller, os_duration_t *resolution, uint32_t *source)
 {
     (void)caller;
@@ -285,6 +317,7 @@ static const struct srv_service servicios[] = {
 int main(void)
 {
     plazos_init(&plazos, memoria_plazos, GEN_DEFERRED_SLOTS_TIME);
+    alarmas_init(&alarmas);
     srv_defer_init(GEN_DEFERRED_SLOTS_TIME);
     calibrar();
     sonda_irq();

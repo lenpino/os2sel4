@@ -59,6 +59,21 @@ in = [
   { name = "tid",  type = "u32" },
 ]
 
+# Arms the alarm of the calling server (D-218): time signals the notification
+# of that server (KAL42_NOTIFY_ALARM) at the instant. One slot per client
+# server; every call replaces the alarm in force; instant = 0 cancels it; an
+# instant already reached signals at once. It never defers: the reply is
+# immediate. Only servers with personality (callers).
+[[op]]
+name = "alarm"
+id = 6
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "instant", type = "instant" },
+]
+
 # resolution: smallest step of the deadlines (x86_64: one tick of the PIT,
 # 1 193 182 Hz, rounded up to whole nanoseconds). source: 1 = TSC
 # calibrated with the PIT (D-189).

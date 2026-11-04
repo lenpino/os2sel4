@@ -724,6 +724,16 @@ void srv_notify(uint64_t bits)
         fallos_notificados();
 }
 
+/*
+ * Alarm hook (srv_loop; Spec SM, R1; D-218): the OS/2 server is a client of
+ * time.alarm. Until the semaphore facade arms alarms (SM, R4) there is no
+ * deadline to resolve, so a notification has no effect, as the rule for stale
+ * notifications requires.
+ */
+void srv_on_alarm(void)
+{
+}
+
 #ifdef OS2_MEDIDAS
 static void medida_exec(const char *ruta, uint64_t desde)
 {

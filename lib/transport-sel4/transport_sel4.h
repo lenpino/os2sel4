@@ -54,3 +54,10 @@ int transport_decode(seL4_MessageInfo_t info, struct gen_msg *m);
  * Manual 16.0.0, §6.2.1). The reply cap is used up by the send.
  */
 void transport_reply_saved(seL4_CPtr cap, const struct gen_msg *m);
+
+/*
+ * Signals the notification whose cap is in slot cap of the current CSpace
+ * (Spec SM, R1; D-244). It is the only thing it does: no queue, thread,
+ * retry or synchronization. The badge of the cap says which bit is raised.
+ */
+void transport_signal(seL4_CPtr cap);

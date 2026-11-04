@@ -46,3 +46,29 @@ in = [
 out = [
   { name = "estado", type = "u32" },
 ]
+
+# time.alarm(instant) of the personality stsrv (Spec SM, R1; D-218): arms,
+# replaces (instant after instant) or cancels (0) the alarm of stsrv.
+[[op]]
+name = "armar"
+id = 4
+reply = true
+errors = []
+in = [
+  { name = "instant", type = "instant" },
+]
+out = [
+  { name = "estado", type = "u32" },
+]
+
+# What the alarm hook of stsrv (srv_on_alarm) saw: the number of notifications
+# and the instant of the last one, read with the clock page.
+[[op]]
+name = "avisos"
+id = 5
+reply = true
+errors = []
+out = [
+  { name = "cuenta", type = "u32" },
+  { name = "ultimo", type = "instant" },
+]

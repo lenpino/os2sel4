@@ -275,6 +275,23 @@ class MedidasS10(unittest.TestCase):
         self.assertEqual(self.comparar(base, base.replace("n=10000", "n=1000"))[0], 1)  # another n
 
 
+class AlarmaSM(unittest.TestCase):
+    """SM, R1 (D-218): the line «ST caso 7 alarma OK» of the image st is dropped; no other new ST line is."""
+
+    BASE = "S1 OK B\nST caso 6 fin OK\nST OK B\n"
+
+    def comparar(self, nueva):
+        return Com1.comparar(self, self.BASE, nueva, "B-st.com2.log")
+
+    def test_caso_alarma_se_descarta(self):
+        nueva = "S1 OK B\nST caso 6 fin OK\nST caso 7 alarma OK\nST medida alarma tras el plazo=300 us\nST OK B\n"
+        self.assertEqual(self.comparar(nueva)[0], 0)
+
+    def test_otra_linea_nueva_difiere(self):
+        nueva = "S1 OK B\nST caso 6 fin OK\nST caso 8 otro OK\nST OK B\n"
+        self.assertEqual(self.comparar(nueva)[0], 1)
+
+
 class R5bS10(unittest.TestCase):
     """S10, R5b: «S5 pool» if the Untyped advances, and the epoch lines of case 10."""
 

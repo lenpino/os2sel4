@@ -3,11 +3,15 @@
  * the native parent sttest: cancels a wait with time.cancel (only the
  * personality and proc may), and creates stespera as its owner (proc.create
  * without parent, thread 1 with the priority of sttest) so that it can end it
- * with proc.terminate while it waits.
+ * with proc.terminate while it waits. It is also the second client of
+ * time.alarm (Spec SM, R1; D-218): it arms the alarm on request of sttest and
+ * its hook srv_on_alarm counts the notifications and the instant of the last
+ * one (the first client is the OS/2 server).
  */
 
 #include <sel4/sel4.h>
 
+#include "clock.h"
 #include "gen_proc_client.h"
 #include "gen_stctl_demux.h"
 #include "gen_task_client.h"
@@ -19,6 +23,33 @@
 #define KILLED 2u        /* reason of proc (D-197) */
 
 static const char imagen[] = "stespera";
+
+static uint32_t alarmas_n;      /* notifications of the alarm seen by the hook */
+static uint64_t alarma_ultima;  /* clock instant of the last one, ns */
+
+void srv_on_alarm(void)
+{
+    os_instant_t t = os_instant(0);
+
+    alarmas_n++;
+    if (clock_now(&t) == OS_OK)
+        alarma_ultima = os_instant_v(t);
+}
+
+uint32_t stctl_armar(const struct gen_caller *caller, os_instant_t instant, uint32_t *estado)
+{
+    (void)caller;
+    *estado = gen_time_alarm(instant);
+    return 0;
+}
+
+uint32_t stctl_avisos(const struct gen_caller *caller, uint32_t *cuenta, os_instant_t *ultimo)
+{
+    (void)caller;
+    *cuenta = alarmas_n;
+    *ultimo = os_instant(alarma_ultima);
+    return 0;
+}
 
 uint32_t stctl_cancelar(const struct gen_caller *caller, os_procid_t proc, uint32_t tid, uint32_t *estado)
 {

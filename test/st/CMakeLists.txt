@@ -4,6 +4,7 @@
 # the root task.
 
 os2sel4_task(stsrv SERVER os2 stsrv.c ${OS2SEL4_GEN}/servers/os2/gen_stctl_demux.c)
+target_link_libraries(stsrv kal42_clock)
 os2sel4_task(sttest sttest.c)
 target_link_libraries(sttest kal42_clock)
 os2sel4_task(stespera stespera.c)

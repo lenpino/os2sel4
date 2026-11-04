@@ -1,0 +1,79 @@
+"""Tests of the stubgen changes of Spec SM, R1 (D-218): time.alarm, the
+CSpace region of the alarm notifications of time, the alarm_client field of the
+boot table (the servers that may call the operation) and the hook srv_on_alarm
+of every such server of production. They run on the real idl/, api/ and
+servers.toml, changing one thing per test."""
+
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[3]
+
+
+def generar(cambio=None, servidores=None):
+    """Runs stubgen on a copy of idl/ and api/; returns (code, stderr, files)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for d in ("idl", "api"):
+            shutil.copytree(RAIZ / d, Path(tmp, d))
+        if cambio:
+            ruta = Path(tmp, cambio[0])
+            texto = ruta.read_text()
+            assert cambio[1] in texto, "el cambio no se aplica"
+            ruta.write_text(texto.replace(cambio[1], cambio[2], 1))
+        r = subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                            "api", "--out", "out"], cwd=tmp, capture_output=True, text=True)
+        gen = {}
+        if r.returncode == 0:
+            for n in ("include/gen_cspace.h", "roottask/gen_boot_table.c", "client/gen_time_client.h"):
+                gen[n] = Path(tmp, "out", n).read_text()
+    return r.returncode, r.stderr.strip(), gen
+
+
+class AlarmaTime(unittest.TestCase):
+    def test_region_y_cliente(self):
+        codigo, err, gen = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_SLOT_NOTIFY_ALARM(id) (560 + (id))", gen["include/gen_cspace.h"])
+        self.assertIn("gen_time_alarm(", gen["client/gen_time_client.h"])
+        # Only the server with personality (the callers of the operation) is a client.
+        c = gen["roottask/gen_boot_table.c"]
+        bloques = re.findall(r'\.name = "(\w+)",.*?\.alarm_client = (\d)', c, re.S)
+        self.assertEqual(sorted(n for n, v in bloques if v == "1"), ["os2"])
+        self.assertEqual(len(bloques), 6)
+
+    def test_sin_acceso_denegado(self):
+        codigo, err, _ = generar(("idl/core/time.toml", 'callers = ["personality"]\nerrors = ["ACCESS_DENIED"]',
+                                  'callers = ["personality"]\nerrors = []'))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("una operación con callers declara ACCESS_DENIED", err)
+
+    def test_sin_callers_no_hay_clientes(self):
+        codigo, err, gen = generar(("idl/core/time.toml", 'callers = ["personality"]\nerrors = ["ACCESS_DENIED"]',
+                                    'errors = []'))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertNotIn(".alarm_client = 1", gen["roottask/gen_boot_table.c"])
+
+
+class GanchoDeAlarma(unittest.TestCase):
+    """Every production server that may call time.alarm defines srv_on_alarm
+    (the default of lib/srvloop only logs): stubgen cannot see the C of the
+    servers, so this test reads it (SM.md, «Modelo», time.alarm)."""
+
+    def test_os2_define_el_gancho(self):
+        codigo, err, gen = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        clientes = [n for n, v in re.findall(r'\.name = "(\w+)",.*?\.alarm_client = (\d)',
+                                             gen["roottask/gen_boot_table.c"], re.S) if v == "1"]
+        self.assertTrue(clientes)
+        for n in clientes:
+            fuentes = "".join(p.read_text() for p in (RAIZ / "servers" / n).glob("*.c"))
+            self.assertRegex(fuentes, r"(?m)^void srv_on_alarm\(void\)", f"servers/{n} no define srv_on_alarm")
+
+
+if __name__ == "__main__":
+    unittest.main()

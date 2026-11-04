@@ -75,6 +75,12 @@ Rules:
     (wait_for(10 ms) wakes up at or after 10 ms and before 30 ms; wait_until
     at or after its deadline and less than 20 ms later) and prints their
     summary.
+    SM, R1 (D-218; «Regresión» of the spec admits the new lines of time for
+    the alarm): in the image st, the line «ST caso 7 alarma OK» (the
+    time.alarm case of sttest, with the second client stsrv) is dropped:
+    test-st.sh requires it in each of the three rounds, and the line «ST
+    medida alarma tras el plazo=<n> us» (dropped like the other measurements)
+    must be at or after the alarm instant and less than 20 ms later.
     Also, the lines «os2: medida …» and «monitor: medida …» of the s9p image
     (OS2_MEDIDAS: the latency of the load in the loop, D-201, Spec ST, R6)
     are dropped: their values change between runs and they are reported,
@@ -204,6 +210,7 @@ DROPPED = (
     re.compile(r"^time: aviso: el contador no es invariante$"),
     re.compile(r"^time: irq pin=\d+ observada$"),
     re.compile(r"^ST medida "),
+    re.compile(r"^ST caso 7 alarma OK$"),
     re.compile(r"^(os2|monitor): medida "),
     re.compile(latin1(r"^monitor: falla tardía dll=0x1 ordinal=0xe0$")),
 )

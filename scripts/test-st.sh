@@ -13,11 +13,13 @@
 # caso », «ST OK» or «proc: » (pids as «pid=N»), are exactly: the six servers
 # ready, in each of the three rounds the cases 1 to 5 of sttest, the end of
 # the stespera that stsrv kills while it waits («proc: fin pid=N motivo=2
-# codigo=0»: it has no parent) and case 6, and «ST OK <config>»; if no line
+# codigo=0»: it has no parent), case 6 and case 7 (time.alarm, Spec SM, R1),
+# and «ST OK <config>»; if no line
 # starts with «ST FALLA», «memoria: » (other than the budgets line, Spec S10), «objetos: », «consola: » nor
 # «srvloop: »; if the time lines pass scripts/time_comprobar.py; and if the
 # three «ST medida wait_for(10 ms)=<n> us» have 10000 <= n < 30000 and the
-# three «ST medida wait_until(+50 ms) tras el plazo=<n> us» have n < 20000
+# three «ST medida wait_until(+50 ms) tras el plazo=<n> us» and the three
+# «ST medida alarma tras el plazo=<n> us» have n < 20000
 # (at or after the deadline and before deadline + 20 ms, Spec ST; sttest also
 # fails on an early wake-up). compare-baseline.py drops these lines.
 
@@ -47,7 +49,8 @@ ST caso 3 wait_for OK
 ST caso 4 wait_until OK
 ST caso 5 cancel OK
 proc: fin pid=N motivo=2 codigo=0
-ST caso 6 fin OK"
+ST caso 6 fin OK
+ST caso 7 alarma OK"
 done
 ESPERADO="$ESPERADO
 ST OK $CONFIG"
@@ -58,7 +61,8 @@ medidas_ok() {
         { n = substr($0, index($0, "=") + 1) + 0 }
         /^ST medida wait_for\(10 ms\)=[0-9]+ us$/ { f++; if (n < 10000 || n >= 30000) mal = mal " wait_for=" n }
         /^ST medida wait_until\(\+50 ms\) tras el plazo=[0-9]+ us$/ { u++; if (n >= 20000) mal = mal " wait_until+" n }
-        END { if (f != 3 || u != 3 || mal != "") { print "test-st: medidas fuera de tolerancia o incompletas (" f ", " u "):" mal; exit 1 } }'
+        /^ST medida alarma tras el plazo=[0-9]+ us$/ { a++; if (n >= 20000) mal = mal " alarma+" n }
+        END { if (f != 3 || u != 3 || a != 3 || mal != "") { print "test-st: medidas fuera de tolerancia o incompletas (" f ", " u ", " a "):" mal; exit 1 } }'
 }
 
 marcadores() {

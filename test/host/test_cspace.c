@@ -175,6 +175,10 @@ static void tabla_de_arranque(void)
     CHECK_EQ(GEN_SLOT_NOTIFY_OWNER(0), 544);
     CHECK_EQ(GEN_SLOT_NOTIFY_OWNER(15), 559);
     CHECK(GEN_SLOT_VCPU(GEN_MAX_THREADS - 1) < GEN_SLOT_NOTIFY_OWNER(0));
+    /* Spec SM, R1 (D-218): notification of every alarm client in time, after those of proc. */
+    CHECK_EQ(GEN_SLOT_NOTIFY_ALARM(0), 560);
+    CHECK_EQ(GEN_SLOT_NOTIFY_ALARM(15), 575);
+    CHECK(GEN_SLOT_NOTIFY_OWNER(15) < GEN_SLOT_NOTIFY_ALARM(0));
 }
 
 /* Boot page (Spec S3; Spec S9, R5: version 2 adds the own procid; Spec ST:

@@ -9,7 +9,7 @@ returns a dict {relative path: text}.
 
 from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME,
-                    TIPOS_SEMANTICOS, callers_servidores, claves_tipo, regiones_cspace)
+                    TIPOS_SEMANTICOS, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
@@ -1397,6 +1397,8 @@ def cspace(m):
 #define GEN_SLOT_DEFERRED(i) ({reg["DEFERRED"][0]} + (i))
 /* En proc: notificación de cada servidor dueño, por id, con KAL42_NOTIFY_PROC. */
 #define GEN_SLOT_NOTIFY_OWNER(id) ({reg["NOTIFY_OWNER"][0]} + (id))
+/* En time: notificación de cada servidor cliente de time.alarm, por id, con KAL42_NOTIFY_ALARM (SM, R1). */
+#define GEN_SLOT_NOTIFY_ALARM(id) ({reg["NOTIFY_ALARM"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
 
@@ -1433,6 +1435,7 @@ def _mascara(clientes):
 
 def tabla_arranque(m):
     srv = m.servidores
+    alarma = clientes_alarma(srv, m.servicios)
     h = """\
 /*
  * Tabla de arranque de la root task (Spec S2, enmienda S3, E5; D-53, D-57).
@@ -1460,6 +1463,7 @@ struct gen_boot_server {
     uint32_t irq_ioapic, irq_pin;
     uint32_t clock_writer;     /* Spec ST: escribe la página de hora (servidor time, D-190) */
     uint32_t personality;
+    uint32_t alarm_client;     /* SM, R1: puede llamar a time.alarm (D-218); time recibe su aviso */
     uint32_t bootfs;
     uint32_t cnode_bits;       /* radix de su CNode (enmienda S5) */
     uint32_t untyped_bits;     /* tamaño de su Untyped propio (enmienda S5) */
@@ -1515,6 +1519,7 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
             f"        .irq_pin = {pin},",
             f"        .clock_writer = {int(s.nombre == SERVIDOR_TIME)},",
             f"        .personality = {int(s.personality)},",
+            f"        .alarm_client = {int(s.nombre in alarma)},",
             f"        .bootfs = {int(s.bootfs)},",
             f"        .cnode_bits = {s.cnode_bits},",
             f"        .untyped_bits = {s.untyped_bits},",
