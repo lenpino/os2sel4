@@ -7,12 +7,12 @@ informa con `colgado` y sigue el siguiente.
 
 | Caso | Qué observa |
 | --- | --- |
-| `hmtx` | Valores de HMTX de tres `DosCreateMutexSem`, tras cerrar el segundo y crear otro, y al crear uno más al final |
+| `hmtx` | Valores de HMTX de tres `DosCreateMutexSem`, tras cerrar el segundo y crear otro, y al crear uno más al final (el valor de cada uno se registra una sola vez, junto a su `*_crear`) |
 | `estado` | `fState` = TRUE: `DosQueryMutexSem` (si el pid no es cero, tid y conteo), y otra vez tras liberar |
 | `anidar` | El dueño pide el mutex hasta 65 535 veces (primera petición con error), una más, el conteo en `Query`, las liberaciones hasta 0 y una más |
 | `no_dueno` | `DosReleaseMutexSem` desde un hilo que no es el dueño y sobre un mutex libre |
 | `cierre_libre`, `cierre_doble`, `cierre_propio`, `cierre_otro`, `cierre_esperas` | `DosCloseMutexSem` sobre un mutex libre, sobre un handle ya cerrado, con dueño el propio hilo, con dueño otro hilo y con un hilo esperando |
-| `muerto_sin`, `muerto_dos` | *Owner died*: el hilo dueño termina sin esperas y con dos esperas (`a`, luego `b`); código de cada espera, quién queda como dueño, conteo y `Query` antes y después, y qué recibe la espera siguiente |
+| `muerto_sin`, `muerto_dos` | *Owner died*: el hilo dueño termina sin esperas y con dos esperas (`a`, luego `b`); código de cada espera, quién queda como dueño, conteo y `Query` antes y después (con el PID en bruto en hexadecimal, además de si es distinto de cero), qué recibe la espera siguiente y el código de `DosCloseMutexSem` al final (D-246) |
 | `orden` | Tres hilos de la misma prioridad esperan con 50 ms de diferencia; orden en que obtienen el mutex |
 | `plazo_<n>` | `DosRequestMutexSem` con 0, 1, 10, 31, 32 y 100 ms sobre un mutex ocupado: APIRET y diferencia de `QSV_MS_COUNT`, junto a la de `DosSleep(n)` |
 | `carrera` | 200 veces, el hilo 1 libera con un desfase de 0 a 80 ms respecto del inicio de una espera de 40 ms; cada espera termina una sola vez, con 0 (y `Query` la muestra como dueña) o con 640 (y no es dueña); totales y violaciones (`mal`) |
@@ -39,8 +39,10 @@ Variante, en su propio proceso (D-160), compilada del mismo archivo:
   informativo: os2sel4 no implementa `DosSetPriority`, así que va en su propio
   ejecutable (`SEMMTXP.EXE`, que `scripts/s0-dual.sh` no evalúa) y su regla
   `excluir` (sección `[PRIO]` de `reglas.txt`) cita D-217.
-- **Reglas de comparación:** provisionales, ver `reglas.txt`; se revisan con
-  la salida de ArcaOS antes de R3.
+- **Reglas de comparación:** ver `reglas.txt`. Los valores de HMTX no se
+  comparan (D-217); los códigos de retorno sí. El PID en bruto de `Query`
+  (`*_pid`) se registra para el estudio de D-246 y no tiene regla: su valor
+  difiere por naturaleza entre sistemas.
 - **Riesgo:** si en ArcaOS un caso se cuelga sin que el límite lo evite
   (por ejemplo, `DosRequestMutexSem` con `SEM_INDEFINITE_WAIT` en `muerto_*`),
   se interrumpe con Ctrl+C y la falta de la línea `fin` lo indica.

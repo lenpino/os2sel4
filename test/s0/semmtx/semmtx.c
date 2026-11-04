@@ -220,6 +220,8 @@ static void consulta(const char *caso, const char *pre, ULONG h)
     s0_dec(caso, campo, rc);
     cat(campo, pre, "_pid_nz");
     s0_dec(caso, campo, pid != 0 && pid != 0xEEEEEEEEu);
+    cat(campo, pre, "_pid");
+    s0_hex(caso, campo, pid);
     cat(campo, pre, "_tid");
     s0_hex(caso, campo, tid);
     cat(campo, pre, "_count");
@@ -237,7 +239,7 @@ static void c_hmtx(void)
     s0_dec("hmtx", "cierra_a", DosCloseMutexSem(a));
     s0_dec("hmtx", "cierra_c", DosCloseMutexSem(c));
     s0_dec("hmtx", "cierra_d", DosCloseMutexSem(d));
-    s0_hex("hmtx", "e_hmtx", nuevo("hmtx", "e", 0, 0));
+    nuevo("hmtx", "e", 0, 0);
 }
 
 static void c_estado(void)
@@ -353,7 +355,7 @@ static void c_muerto(void)
     consulta("muerto_sin", "q_libre", h);
     s0_dec("muerto_sin", "pide2", DosRequestMutexSem(h, SEM_IMMEDIATE_RETURN));
     DosReleaseMutexSem(h);
-    DosCloseMutexSem(h);
+    s0_dec("muerto_sin", "cierra", DosCloseMutexSem(h));
 
     /* dos: the owner ends with two waiters, a then b. */
     h = nuevo("muerto_dos", "m", 0, 0);
@@ -385,7 +387,7 @@ static void c_muerto(void)
     cosechar("muerto_dos", 0);
     cosechar("muerto_dos", 1);
     cosechar("muerto_dos", 2);
-    DosCloseMutexSem(h);
+    s0_dec("muerto_dos", "cierra", DosCloseMutexSem(h));
 }
 
 static void c_orden(void)
