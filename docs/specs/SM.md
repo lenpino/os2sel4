@@ -94,7 +94,7 @@ Clientes: hilos OS/2, por el monitor.
 | Operación | Entrada | Salida | Notas |
 | --- | --- | --- | --- |
 | `create_mutex` | `named` (u32: puntero de nombre no nulo), `attr`, `owned` | `hmtx` | Valida `attr`; `named` ≠ 0 o `DC_SEM_SHARED` → 50 |
-| `close_mutex` | `hmtx` | — | 6, 301; en *owner died*, 0 (provisional, D-246) |
+| `close_mutex` | `hmtx` | — | 6, 301; en *owner died*, 0 (D-246) |
 | `request_mutex` | `hmtx`, `deadline` (`instant`) | — | `deferred = true`; 6, 103, 105, 640 |
 | `release_mutex` | `hmtx` | — | 6, 105, 288 |
 | `query_mutex` | `hmtx` | `pid`, `tid`, `count` | 6, 105; escribe solo los campos de D-246 (4) |
@@ -157,11 +157,13 @@ Clientes: hilos OS/2, por el monitor.
   `release_mutex` y `query_mutex` responden 105 sin cambiar el estado. El
   PID, el TID y el conteo 1 del dueño muerto se guardan por valor como dato
   histórico, sin referencia al registro del hilo. `close_mutex` → 0
-  (provisional, no observado). El registro del hilo mantiene la lista de
+  (observado). El registro del hilo mantiene la lista de
   mutex que posee para no recorrer todas las tablas.
-- **Salidas de `query_mutex` (D-246, 4):** libre → PID 0 (provisional), TID
-  sin tocar, conteo 0; 6 → PID 0 (provisional), TID y conteo sin tocar; 105
-  → datos del dueño muerto y conteo 1. Las pruebas usan centinelas en las
+- **Salidas de `query_mutex` (D-246, 4, precisada):** libre → PID y TID sin
+  tocar, conteo 0; 6 → ninguna salida escrita; 105 → datos del dueño muerto
+  y conteo 1.
+- **Punteros inválidos (D-248):** `DosCreateMutexSem` y `DosQueryMutexSem`
+  declaran `on_bad_pointer = "exception"` (`XCPT_ACCESS_VIOLATION`). Las pruebas usan centinelas en las
   tres salidas.
 - **Hilo detenido mientras espera (D-219, 4; D-208, paso 2):** la espera sale
   de la cola, su plazo se retira, la alarma se recalcula y la ficha se libera
@@ -311,9 +313,8 @@ formato de las sondas anteriores:
 ## Riesgos y preguntas abiertas
 
 - **Cuantización de plazos:** resuelta por D-247.
-- **Owner died:** resuelto por D-246, salvo el cierre en ese estado y el PID
-  de `Query` en libre y con 6, provisionales hasta la nueva corrida del grupo
-  H, que se hace antes de cerrar R5.
+- **Owner died:** resuelto por D-246 y su precisión (segunda corrida del
+  grupo H, 4 de noviembre de 2026). Punteros inválidos: D-248.
 - **Orden de despertar:** si ArcaOS muestra una política distinta de FIFO
   con prioridades iguales, se registra antes de R3.
 - **Forma del HMTX:** si una aplicación pudiera depender de ella, se
