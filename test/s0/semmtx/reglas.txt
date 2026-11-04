@@ -10,3 +10,8 @@ desvio nombre.compartido 50      # D-219
 # in TIEMPO; the tick grid is checked apart after the review.
 excluir variable plazo_*.dif
 excluir variable plazo_*.dif_sleep
+# Case orden_prio (variant PRIO, SEMMTXP.EXE): informative, ArcaOS only.
+# os2sel4 has no DosSetPriority and the wake-up order is provisional (D-217),
+# so nothing of it is compared.
+[PRIO]
+excluir orden_prio.*

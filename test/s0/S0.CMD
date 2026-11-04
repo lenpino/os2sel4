@@ -96,10 +96,11 @@ call agregar 'G', 'HILOS',     'NPTID',    'HILOSN.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'NPFN',     'HILOSF.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'WPTID',    'HILOSW.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'PADRE',    'HILOSP.EXE',            'AMBOS'
-/* Group H (Spec SM, R0): SEMMTX (D-216 to D-219) and its variant UNO, a
-   process of its own (thread 1 ends while it owns a mutex). */
+/* Group H (Spec SM, R0): SEMMTX (D-216 to D-219) and its variants UNO (thread 1 ends while it
+   owns a mutex) and PRIO (other priorities, informative), one process each. */
 call agregar 'H', 'SEMMTX',    '',         'SEMMTX.EXE',            'AMBOS'
 call agregar 'H', 'SEMMTX',    'UNO',      'SEMMTXU.EXE',           'AMBOS'
+call agregar 'H', 'SEMMTX',    'PRIO',     'SEMMTXP.EXE',           'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F G H'
 corridas = 0

@@ -20,9 +20,7 @@
  *               code it gets, who owns the mutex afterwards (Query), the
  *               count, and what the waiter that comes next gets
  *   orden       three threads of the same priority wait in a known order
- *               (50 ms apart); order in which they get the mutex. The case
- *               with different priorities (DosSetPriority) is not here: it
- *               has no ordinal in docs/fuentes.md yet
+ *               (50 ms apart); order in which they get the mutex
  *   plazo_<n>   DosRequestMutexSem with n = 0, 1, 10, 31, 32 and 100 ms on a
  *               mutex owned by thread 1: APIRET and the difference of
  *               QSV_MS_COUNT, next to the same difference of DosSleep(n)
@@ -40,6 +38,13 @@
  *   SEMMTXU.EXE (-DSEMMTX_UNO) thread 1 owns a mutex while another thread
  *               waits for it, and ends with DosExit(EXIT_THREAD, 33): the
  *               other thread writes what it gets 300 ms later (case «uno»)
+ *   SEMMTXP.EXE (-DSEMMTX_PRIO) case «orden_prio», informative: the same three
+ *               waiters as «orden», each with another priority set by
+ *               DosSetPriority (PRTYS_THREAD, PRTYC_REGULAR, deltas 0, +30
+ *               and +15); order in which they get the mutex. os2sel4 has no
+ *               DosSetPriority, so this variant is its own EXE and only the
+ *               base probe is decided by scripts/s0-dual.sh (reglas.txt,
+ *               D-217)
  */
 
 #include "s0.h"
@@ -61,6 +66,8 @@ static ULONG mi_tid(void)
 }
 
 #ifndef SEMMTX_UNO
+#define PRTYS_THREAD 2u
+#define PRTYC_REGULAR 2u
 enum { OP_NADA, OP_PEDIR, OP_DUENO, OP_LIBERAR, OP_CERRAR, OP_PLAZO, OP_CARRERA };
 
 typedef struct {
@@ -189,6 +196,20 @@ static void cat(char *dst, const char *a, const char *b)
 }
 
 /* Query of thread 1: <pre>_apiret, <pre>_pid_nz, <pre>_tid, <pre>_count. */
+static ULONG nuevo(const char *caso, const char *campo, ULONG attr, ULONG estado)
+{
+    ULONG h = 0xEEEEEEEEu;
+    APIRET rc = DosCreateMutexSem(0, &h, attr, estado);
+    char c[40];
+
+    cat(c, campo, "_crear");
+    s0_dec(caso, c, rc);
+    cat(c, campo, "_hmtx");
+    s0_hex(caso, c, h);
+    return rc == 0 ? h : 0;
+}
+
+#ifndef SEMMTX_PRIO
 static void consulta(const char *caso, const char *pre, ULONG h)
 {
     char campo[40];
@@ -205,18 +226,6 @@ static void consulta(const char *caso, const char *pre, ULONG h)
     s0_hex(caso, campo, cnt);
 }
 
-static ULONG nuevo(const char *caso, const char *campo, ULONG attr, ULONG estado)
-{
-    ULONG h = 0xEEEEEEEEu;
-    APIRET rc = DosCreateMutexSem(0, &h, attr, estado);
-    char c[40];
-
-    cat(c, campo, "_crear");
-    s0_dec(caso, c, rc);
-    cat(c, campo, "_hmtx");
-    s0_hex(caso, c, h);
-    return rc == 0 ? h : 0;
-}
 
 static void c_hmtx(void)
 {
@@ -404,6 +413,7 @@ static void c_orden(void)
     DosCloseMutexSem(h);
 }
 
+
 static void c_plazos(void)
 {
     static const ULONG ms[] = {0, 1, 10, 31, 32, 100};
@@ -526,10 +536,49 @@ static void c_nombre(void)
         DosCloseMutexSem(h);
 }
 
+#endif /* SEMMTX_PRIO */
+
+#ifdef SEMMTX_PRIO
+/* Same as c_orden, but each waiter has another priority: a 0, b +30, c +15
+ * (all PRTYC_REGULAR). Informative: the wake-up order is not a guarantee
+ * (D-217). */
+static void c_orden_prio(void)
+{
+    static const long delta[3] = {0, 30, 15};
+    ULONG h = nuevo("orden_prio", "m", 0, 1), k;
+    char campo[12];
+
+    for (k = 0; k < 3; k++) {
+        lanzar(k, OP_PEDIR, h, SEM_INDEFINITE_WAIT);
+        W[k].soltar = 1;
+        cat(campo, "prio_rc_", "x");
+        campo[8] = (char)('a' + k);
+        s0_dec("orden_prio", campo, DosSetPriority(PRTYS_THREAD, PRTYC_REGULAR, delta[k], W[k].tid));
+        DosSleep(50);
+    }
+    DosReleaseMutexSem(h);
+    DosSleep(300);
+    for (k = 0; k < 3; k++) {
+        cat(campo, "orden_", "x");
+        campo[6] = (char)('a' + k);
+        s0_dec("orden_prio", campo, W[k].ord);
+        cat(campo, "rc_", "x");
+        campo[3] = (char)('a' + k);
+        s0_dec("orden_prio", campo, W[k].rc);
+    }
+    for (k = 0; k < 3; k++)
+        cosechar("orden_prio", k);
+    DosCloseMutexSem(h);
+}
+#endif
+
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     (void)e;
     s0_ini("SEMMTX");
+#ifdef SEMMTX_PRIO
+    c_orden_prio();
+#else
     c_hmtx();
     c_estado();
     c_anidar();
@@ -542,6 +591,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     c_tid_plazo();
     c_tid_dueno();
     c_nombre();
+#endif
     return 0;
 }
 

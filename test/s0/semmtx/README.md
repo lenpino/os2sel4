@@ -25,6 +25,7 @@ Variante, en su propio proceso (D-160), compilada del mismo archivo:
 | Variante | Programa | Qué observa |
 | --- | --- | --- |
 | `UNO` | `SEMMTXU.EXE` | El hilo 1 es dueño de un mutex que espera otro hilo y sale con `DosExit(EXIT_THREAD, 33)`; el otro hilo escribe 300 ms después lo que recibió y qué muestra `Query` (caso `uno`), y sale con 55: el `ERRORLEVEL` dice si el proceso siguió (D-210) |
+| `PRIO` | `SEMMTXP.EXE` | Caso `orden_prio`: los tres hilos de `orden`, cada uno con otra prioridad fijada con `DosSetPriority` (`PRTYS_THREAD`, `PRTYC_REGULAR`, deltas 0, +30 y +15 para `a`, `b` y `c`); APIRET de cada `DosSetPriority` y orden en que obtienen el mutex |
 
 - **Dual:** sí. Hasta que las cinco APIs entren al mapa (R2 a R5),
   `scripts/s0-dual.sh` informa que no corre en os2sel4.
@@ -33,10 +34,11 @@ Variante, en su propio proceso (D-160), compilada del mismo archivo:
   `DosCreateMutexSem` (331), `DosCloseMutexSem` (333),
   `DosRequestMutexSem` (334), `DosReleaseMutexSem` (335) y
   `DosQueryMutexSem` (336). Fila «Semáforo mutex» de `docs/fuentes.md`.
-- **No incluye:** el orden de despertar con prioridades distintas
-  (`DosSetPriority`, que la spec pide como caso informativo con regla
-  `excluir` y D-217 citada): su ordinal y su firma no tienen fila en
-  `docs/fuentes.md`. Se agrega cuando la tenga.
+- **Variante `PRIO`:** el orden de despertar con prioridades distintas
+  (`DosSetPriority`, ordinal 236, fila propia en `docs/fuentes.md`). Es solo
+  informativo: os2sel4 no implementa `DosSetPriority`, así que va en su propio
+  ejecutable (`SEMMTXP.EXE`, que `scripts/s0-dual.sh` no evalúa) y su regla
+  `excluir` (sección `[PRIO]` de `reglas.txt`) cita D-217.
 - **Reglas de comparación:** provisionales, ver `reglas.txt`; se revisan con
   la salida de ArcaOS antes de R3.
 - **Riesgo:** si en ArcaOS un caso se cuelga sin que el límite lo evite

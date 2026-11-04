@@ -34,6 +34,7 @@ import DosResumeThread DOSCALLS.237
 import DosQueryMem DOSCALLS.306
 import DosAllocSharedMem DOSCALLS.300
 # «Semáforo mutex» (Spec SM, R0):
+import DosSetPriority DOSCALLS.236
 import DosCreateMutexSem DOSCALLS.331
 import DosCloseMutexSem DOSCALLS.333
 import DosRequestMutexSem DOSCALLS.334

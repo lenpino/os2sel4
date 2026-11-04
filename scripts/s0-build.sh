@@ -260,6 +260,10 @@ cc "$S0/semmtx/semmtx.c"
 exe_c SEMMTX.EXE semmtx.o
 $WCC -dSEMMTX_UNO -fo="$OBJ/semmtxu.o" "$S0/semmtx/semmtx.c"
 exe_c SEMMTXU.EXE semmtxu.o
+# SEMMTXP: the informative case with other priorities (own EXE: DosSetPriority
+# is not in the os2sel4 map).
+$WCC -dSEMMTX_PRIO -fo="$OBJ/semmtxp.o" "$S0/semmtx/semmtx.c"
+exe_c SEMMTXP.EXE semmtxp.o
 
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 

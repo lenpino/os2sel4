@@ -113,6 +113,10 @@ APIRET __syscall DosAllocSharedMem(void **ppb, const char *pszName, ULONG cb, UL
 #define DC_SEM_SHARED 0x01u
 #define SEM_INDEFINITE_WAIT 0xFFFFFFFFu
 #define SEM_IMMEDIATE_RETURN 0u
+/* Row «DosSetPriority» (Spec SM, R0): bsedos.h lines 565-649 and ordinal 236
+ * of SG24-4640. Used only by SEMMTXP. */
+APIRET __syscall DosSetPriority(ULONG scope, ULONG ulClass, long delta, ULONG PorTid);
+
 APIRET __syscall DosCreateMutexSem(const char *pszName, ULONG *phmtx, ULONG flAttr, ULONG fState);
 APIRET __syscall DosCloseMutexSem(ULONG hmtx);
 APIRET __syscall DosRequestMutexSem(ULONG hmtx, ULONG ulTimeout);
