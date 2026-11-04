@@ -38,6 +38,10 @@
  *   SEMMTXU.EXE (-DSEMMTX_UNO) thread 1 owns a mutex while another thread
  *               waits for it, and ends with DosExit(EXIT_THREAD, 33): the
  *               other thread writes what it gets 300 ms later (case «uno»)
+ *   SEMMTXN.EXE (-DSEMMTX_PNULO) a process per case (argument CREATE or
+ *               QUERY, D-160): a null phmtx in DosCreateMutexSem and a null
+ *               ppid in DosQueryMutexSem, under the exception handler of
+ *               lib/xcpt.c; it writes the APIRET or the exception (D-51)
  *   SEMMTXP.EXE (-DSEMMTX_PRIO) case «orden_prio», informative: the same three
  *               waiters as «orden», each with another priority set by
  *               DosSetPriority (PRTYS_THREAD, PRTYC_REGULAR, deltas 0, +30
@@ -65,7 +69,7 @@ static ULONG mi_tid(void)
     return *(ULONG *)s0_fs(0x0C);
 }
 
-#ifndef SEMMTX_UNO
+#if !defined(SEMMTX_UNO) && !defined(SEMMTX_PNULO)
 #define PRTYS_THREAD 2u
 #define PRTYC_REGULAR 2u
 enum { OP_NADA, OP_PEDIR, OP_DUENO, OP_LIBERAR, OP_CERRAR, OP_PLAZO, OP_CARRERA };
@@ -594,6 +598,51 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     c_tid_dueno();
     c_nombre();
 #endif
+    return 0;
+}
+
+#elif defined(SEMMTX_PNULO)
+
+/*
+ * Null output pointers (D-51, D-160), a process per case under the handler of
+ * lib/xcpt.c: the argument is CREATE (DosCreateMutexSem with phmtx = NULL) or
+ * QUERY (DosQueryMutexSem of a mutex owned by thread 1 with ppid = NULL). The
+ * handler writes the exception and ends the process; without one, the APIRET
+ * is written. In QUERY, tid and count are written after the call, to see
+ * whether the API wrote them before failing.
+ */
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    EXCEPTIONREGISTRATIONRECORD reg;
+    const char *arg = s0_args(e->linea);
+    ULONG h = 0xEEEEEEEEu, tid = 0xEEEEEEEEu, cnt = 0xEEEEEEEEu;
+    int crear = s0_es(arg, "CREATE");
+    APIRET rc;
+
+    s0_ini("SEMMTX");
+    if (!crear && !s0_es(arg, "QUERY")) {
+        s0_texto("uso", "argumento", arg, 32);
+        return 1;
+    }
+    if (!crear) {
+        s0_dec("pnulo_query", "m_crear", DosCreateMutexSem(0, &h, 0, 1));
+        s0_hex("pnulo_query", "m_hmtx", h);
+        s0_hex("pnulo_query", "tid_propio", mi_tid());
+    }
+    s0_xcpt_caso(crear ? "pnulo_create" : "pnulo_query");
+    reg.prev_structure = 0;
+    reg.ExceptionHandler = s0_xcpt_manejador;
+    s0_dec("manejador", "apiret", DosSetExceptionHandler(&reg));
+    if (crear) {
+        rc = DosCreateMutexSem(0, 0, 0, 0);
+        s0_dec("pnulo_create", "apiret", rc);
+    } else {
+        rc = DosQueryMutexSem(h, 0, &tid, &cnt);
+        s0_dec("pnulo_query", "apiret", rc);
+        s0_hex("pnulo_query", "tid", tid);
+        s0_hex("pnulo_query", "count", cnt);
+    }
+    DosUnsetExceptionHandler(&reg);
     return 0;
 }
 

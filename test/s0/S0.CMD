@@ -96,11 +96,14 @@ call agregar 'G', 'HILOS',     'NPTID',    'HILOSN.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'NPFN',     'HILOSF.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'WPTID',    'HILOSW.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'PADRE',    'HILOSP.EXE',            'AMBOS'
-/* Group H (Spec SM, R0): SEMMTX (D-216 to D-219) and its variants UNO (thread 1 ends while it
-   owns a mutex) and PRIO (other priorities, informative), one process each. */
+/* Group H (Spec SM, R0): SEMMTX (D-216 to D-219) and its variants, one process each: UNO (thread 1
+   ends while it owns a mutex), PRIO (other priorities, informative), and PNULOC and PNULOQ (a null
+   output pointer in DosCreateMutexSem and in DosQueryMutexSem, D-51). */
 call agregar 'H', 'SEMMTX',    '',         'SEMMTX.EXE',            'AMBOS'
 call agregar 'H', 'SEMMTX',    'UNO',      'SEMMTXU.EXE',           'AMBOS'
 call agregar 'H', 'SEMMTX',    'PRIO',     'SEMMTXP.EXE',           'AMBOS'
+call agregar 'H', 'SEMMTX',    'PNULOC',   'SEMMTXN.EXE CREATE',    'AMBOS'
+call agregar 'H', 'SEMMTX',    'PNULOQ',   'SEMMTXN.EXE QUERY',     'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F G H'
 corridas = 0

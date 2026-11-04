@@ -26,6 +26,7 @@ Variante, en su propio proceso (D-160), compilada del mismo archivo:
 | --- | --- | --- |
 | `UNO` | `SEMMTXU.EXE` | El hilo 1 es dueño de un mutex que espera otro hilo y sale con `DosExit(EXIT_THREAD, 33)`; el otro hilo escribe 300 ms después lo que recibió y qué muestra `Query` (caso `uno`), y sale con 55: el `ERRORLEVEL` dice si el proceso siguió (D-210) |
 | `PRIO` | `SEMMTXP.EXE` | Caso `orden_prio`: los tres hilos de `orden`, cada uno con otra prioridad fijada con `DosSetPriority` (`PRTYS_THREAD`, `PRTYC_REGULAR`, deltas 0, +30 y +15 para `a`, `b` y `c`); APIRET de cada `DosSetPriority` y orden en que obtienen el mutex |
+| `PNULOC`, `PNULOQ` | `SEMMTXN.EXE CREATE` y `SEMMTXN.EXE QUERY` | Punteros de salida nulos (D-51, D-160), un proceso por caso y bajo el manejador de `lib/xcpt.c`: `DosCreateMutexSem` con `phmtx` nulo (`pnulo_create`) y `DosQueryMutexSem` de un mutex del hilo 1 con `ppid` nulo (`pnulo_query`). Se registra el APIRET o la excepción (`xcpt`, `dir`, `info0`, `info1`); tras `Query` se registran también `tid` y `count`, para ver si el API los escribió antes de fallar |
 
 - **Dual:** sí. Hasta que las cinco APIs entren al mapa (R2 a R5),
   `scripts/s0-dual.sh` informa que no corre en os2sel4.
