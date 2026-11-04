@@ -1,7 +1,8 @@
 # Spec SM: semáforo mutex del hito 5
 
-- Estado: aprobada para implementar (26 de octubre de 2026), después de
-  cerrar S10.
+- Estado: aprobada para implementar (26 de octubre de 2026); se implementa
+  después de cerrar SQ (D-230). Actualizada el 3 de noviembre de 2026 con lo
+  que dejó SQ (D-244).
 - Depende de: SK (nomenclatura `kal42`, D-214: `time.alarm` es de la capa
   `kal42`), S10 (hilos, `DosWaitThread`, `task.stop_thread`, reutilización
   de ranuras, épocas), ST (`time`, `lib/clock`, `lib/os2tick`) y S9
@@ -9,7 +10,8 @@
   `hito5.exe`.
 - Decisiones aplicables: D-51, D-92, D-101, D-111, D-113, D-115, D-116,
   D-121, D-124, D-139, D-186, D-192, D-198, D-200, D-201, D-207 a D-210,
-  D-214, D-215, D-216 a D-219.
+  D-214, D-215, D-216 a D-219, D-230 a D-233, D-235, D-238, D-239, D-243 y
+  D-244.
 
 SM implementa el semáforo mutex privado de OS/2 en la fachada `os2sem` del
 servidor OS/2, con esperas por respuesta diferida y plazos atendidos por una
@@ -23,6 +25,7 @@ alarma neutral de `time`.
 | D-217 | Tabla de HMTX propia en el servidor OS/2; respuesta diferida; mutex recursivo; FIFO solo provisional. |
 | D-218 | Plazos: cuadrícula de D-215 provisional; `time.alarm` con una ranura por servidor; reglas contra alarmas obsoletas; exactamente una resolución por espera. |
 | D-219 | Objeto, handle y propiedad separados; terminación de hilos y procesos; nombres y `DC_SEM_SHARED` → 50 como desviación temporal. |
+| D-244 | Calidad en SM: `os2sem` entra en la mutación; métricas y mutación en R6 con propuesta de umbrales; `seL4_Signal` de `time.alarm` por una fachada de `lib/transport-sel4`; independencia del ABI; corrida larga por punto de detención. |
 
 Relación con OS/2 PPC: coincide en la ubicación (componente del servidor
 OS/2 al que DOSCALLS llega por IPC) y en la tabla de handles propia; difiere
@@ -30,6 +33,15 @@ en el hilo de plazos (aquí, alarma de `time`) y no adopta los semáforos RAM
 (ver la sección «Semáforo mutex del hito 5» en `docs/decisiones.md`). Si al
 implementar aparece otra discrepancia con OS/2 PPC, **detente y pregunta**
 (D-186).
+
+Independencia del ABI y de la arquitectura (D-186, precisión del 1 de
+noviembre; D-244, 4): el modelo interno de `os2sem` (objeto, handle,
+propiedad, esperas y plazos) y `time.alarm` no dependen del ABI de 32 bits ni
+de x86, y deben poder reutilizarse en una API OS/2 de 64 bits. Lo específico
+de ese ABI (`ulTimeout` de 32 bits y la forma del HMTX) queda en
+`monitor.sem_deadline` y en la traducción del mapa. No se presume que toda la
+adaptación futura se limite a esas dos piezas: si una solución de SM la
+dificulta, se dice en el informe del requisito.
 
 ## Objetivo y alcance
 
@@ -67,6 +79,11 @@ implementar aparece otra discrepancia con OS/2 PPC, **detente y pregunta**
   si no, se documenta).
 - `time` no guarda estado por proceso para las alarmas: `proclife.exit` no
   cambia. Capacidad: tantas ranuras como servidores.
+- La señal no usa `seL4_Signal` directamente en `servers/time`: pasa por una
+  fachada mínima de `lib/transport-sel4`, el módulo que A3 autoriza para las
+  primitivas de IPC y notificación (D-232, D-239, D-244). La fachada solo
+  señala la cap; no agrega colas, hilos, reintentos ni sincronización. El
+  servidor de prueba de R1 la usa igual.
 - Nombres (D-214): stub `kal42_ipc_time_alarm`; lo escrito a mano, `kal42_`.
 
 ### Servicio `os2sem` (D-217)
@@ -219,10 +236,23 @@ formato de las sondas anteriores:
 - **Regresión:** `scripts/ci.sh --run` y `scripts/compare-baseline.py`
   contra `out/baseline-SM`.
 
+### Calidad del código (SQ, D-244)
+
+- **N1:** el código nuevo compila con `-Wall -Wextra -Werror` y pasa
+  `fanalyzer`, `cppcheck`, los sanitizadores de las pruebas del host y las
+  reglas A1 a A8.2. Una excepción nueva en cualquiera de las listas requiere
+  decisión: detente y pregunta (D-232, D-238).
+- **N2:** la fachada `os2sem` entra en los módulos críticos de `mutar.sh`. Sus
+  pruebas deben verificar que cada espera se resuelve exactamente una vez,
+  incluidas las competencias entre liberación, vencimiento y cancelación.
+- **N3:** no hay revisión independiente (D-243).
+- **Validación:** una corrida larga (`ci.sh --run`) por punto de detención, y
+  otra si un cambio posterior invalida su resultado.
+
 ## Requisitos
 
 0. **R0. Línea base, fuentes y sonda.** `scripts/ci.sh --run` sobre el último
-   commit (S10 cerrada) y copia de `out/ci/serial` en `out/baseline-SM/`, con
+   commit (cierre de SQ, `bf23e6c` o posterior) y copia de `out/ci/serial` en `out/baseline-SM/`, con
    el commit. Después, las filas de `docs/fuentes.md` y la sonda `SEMMTX` en
    `test/s0/` y `S0.CMD` (grupo H). Avisa cuando esté en la carpeta
    compartida para correrla en ArcaOS. Los resultados se revisan en la
@@ -242,7 +272,11 @@ formato de las sondas anteriores:
 6. **R6. Cierre:** `ci.sh --run`, comparación con `out/baseline-SM`,
    README de `servers/os2` y `servers/time`, `docs/arquitectura.md`,
    «Resultado» (incluido el retraso de la alarma y la comparación de
-   `SEMMTX`).
+   `SEMMTX`). Además, `scripts/metricas.sh --previous` contra el cierre de SQ
+   y `scripts/mutar.sh` con `os2sem` incluido: resultados por módulo, con
+   mutantes muertos, sobrevivientes, inválidos, equivalentes y código sin
+   cobertura, y una propuesta de umbrales de alerta de N2 para decidir
+   (D-233, D-244). *Detención:* esa propuesta, antes de registrar umbrales.
 
 ## Criterios de aceptación
 
@@ -255,6 +289,8 @@ formato de las sondas anteriores:
 4. Ninguna ficha, espera ni alarma queda pendiente tras terminar un hilo o
    un proceso (contadores en COM2 al final de `semtest`).
 5. `scripts/ci.sh --run` termina con `ci: OK`.
+6. N1 en verde sin excepciones nuevas no decididas, y el informe de N2 de R6
+   con la propuesta de umbrales (D-244).
 
 ## Regresión
 

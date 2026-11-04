@@ -1,6 +1,6 @@
 # Arquitectura (estado al 3 de noviembre de 2026)
 
-Vista resumida de las decisiones D-01 a D-243. La fuente de verdad sigue siendo
+Vista resumida de las decisiones D-01 a D-244. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
 
 Los diagramas de este documento muestran el estado vigente. Los que llevan el
@@ -302,4 +302,4 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Nomenclatura `kal42` de la capa entre el kernel y las personalidades (D-214, D-229) | Implementado (SK) |
 | Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10, cerrada el 2 de noviembre de 2026): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
 | Calidad del código (D-230 a D-236, D-238 a D-243) | Implementado (SQ, cerrada el 3 de noviembre de 2026): N1 en `ci.sh`, N2 con `metricas.sh` y `mutar.sh`, N4 reservado; N3 diferido (D-243) |
-| Semáforo mutex (SM, D-216 a D-219), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
+| Semáforo mutex (SM, D-216 a D-219 y D-244), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
