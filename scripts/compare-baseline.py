@@ -145,6 +145,14 @@ Rules:
     in that run, so a different placement of DOSCALLS also differs. If a run
     with p0 lines has no DOSCALLS.lxdump.txt or no entry 65522, the file
     differs: the rule never drops the field.
+    Spec SM, R2 (D-217): the rule also covers «pila0» of «S0 HILOS.entrada»,
+    the return address that DosCreateThread leaves at [ESP+0] of the new
+    thread, which is DOS_THREAD_ENTRY (entry 65523) in DOSCALLS. It lies after
+    the stubs like the trampoline, so every new remote API with a lower
+    ordinal moves both by the same amount (R2 of SM: +0x24, from +0xE0 to
+    +0x104 and from 0x1FFE0201 to 0x1FFE0225, by the stubs of DosCreateMutexSem,
+    DosCloseMutexSem and DosQueryMutexSem). The same equality is required,
+    and without a DOSCALLS.lxdump.txt in both runs the field differs.
   - S10 DOSCALLS offsets (Spec S10, R7; recurrent, like the p0 rule): in
     COM2, only the lines «os2: fin … eip=<x> modulo=DOSCALLS offset=<o>»
     (an exception inside DOSCALLS, for example in the stub of an API) move
@@ -383,7 +391,9 @@ def sondas_com1(out, nombre):
 
 
 # S10, R6b: p0 of ENTRADA and DLLENT relative to DOS_TRAMPOLINE (entry 65522 of DOSCALLS).
-P0 = re.compile(r"^(S0 (?:ENTRADA|DLLENT)\.\S+ p0=)0x([0-9A-Fa-f]+)$")
+# Spec SM, R2: also pila0 of HILOS.entrada, the return address of a thread that
+# DosCreateThread starts, which is in DOSCALLS after the stubs, like the trampoline.
+P0 = re.compile(r"^(S0 (?:(?:ENTRADA|DLLENT)\.\S+ p0|HILOS\.entrada pila0)=)0x([0-9A-Fa-f]+)$")
 TRAMPOLIN = re.compile(r"^entrada 65522 obj=\d+ off=([0-9A-Fa-f]+) ")
 
 
@@ -400,12 +410,12 @@ def trampolin(directorio):
 
 
 def con_p0(out):
-    """True if a COM1 log has p0 lines of ENTRADA or DLLENT."""
+    """True if a COM1 log has p0 lines of ENTRADA or DLLENT, or the pila0 line of HILOS."""
     return any(P0.match(l) for l in out)
 
 
 def p0_relativo(out, off):
-    """p0 as «p0 − offset of DOS_TRAMPOLINE» (S10, R6b)."""
+    """p0 and pila0 as «value − offset of DOS_TRAMPOLINE» (S10, R6b; SM, R2)."""
     res = []
     for line in out:
         m = P0.match(line)

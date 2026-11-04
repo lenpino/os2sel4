@@ -29,7 +29,8 @@ def generar(cambio=None, servidores=None):
                             "api", "--out", "out"], cwd=tmp, capture_output=True, text=True)
         gen = {}
         if r.returncode == 0:
-            for n in ("include/gen_cspace.h", "roottask/gen_boot_table.c", "client/gen_time_client.h"):
+            for n in ("include/gen_cspace.h", "roottask/gen_boot_table.c", "client/gen_time_client.h",
+                      "monitor/gen_dispatch.c"):
                 gen[n] = Path(tmp, "out", n).read_text()
     return r.returncode, r.stderr.strip(), gen
 
@@ -82,6 +83,24 @@ class LimiteDeSemaforos(unittest.TestCase):
             codigo, err, _ = generar(("idl/servers.toml", "os2_max_sems = 64", f"os2_max_sems = {valor}"))
             self.assertNotEqual(codigo, 0)
             self.assertEqual(err, f"idl/servers.toml:limits.os2_max_sems: {valor} fuera del rango 1..4096")
+
+
+class PunterosDeSemaforos(unittest.TestCase):
+    """Spec SM, R2 (D-51, modified by D-172): the mutex APIs have not been observed with a bad pointer, so they
+    keep the default, ERROR_INVALID_ADDRESS (487). SEMMTX (variants PNULOC and PNULOQ) observes it."""
+
+    @staticmethod
+    def funcion(codigo, ordinal):
+        ini = codigo.index(f"static uint32_t api_doscalls_{ordinal}(uint32_t args)")
+        return codigo[ini:codigo.index("\n}\n", ini)]
+
+    def test_487_por_omision(self):
+        codigo, err, gen = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        for ordinal in (331, 333, 336):
+            f = self.funcion(gen["monitor/gen_dispatch.c"], ordinal)
+            self.assertIn("return ERROR_INVALID_ADDRESS;", f)
+            self.assertNotIn("return ERROR_INVALID_PARAMETER;", f)
 
 
 class GanchoDeAlarma(unittest.TestCase):

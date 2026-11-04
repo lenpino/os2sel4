@@ -53,7 +53,7 @@ in = [
 name = "query_mutex"
 id = 3
 reply = true
-errors = ["ERROR_INVALID_HANDLE", "ERROR_INVALID_PARAMETER", "ERROR_SEM_OWNER_DIED"]
+errors = ["ERROR_INVALID_HANDLE", "ERROR_SEM_OWNER_DIED"]
 in = [
   { name = "hmtx",      type = "u32" },
   { name = "pid_in",    type = "u32" },

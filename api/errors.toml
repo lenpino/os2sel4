@@ -167,4 +167,4 @@ source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosClose
 [[error]]
 name = "ERROR_NOT_SUPPORTED"
 value = 50
-source = "fuentes.md, «ERROR_NOT_SUPPORTED» (SM, R2): nombre y valor en el corpus (pm1.inf); desviación temporal de os2sel4 para DosCreateMutexSem (D-219)"
+source = "fuentes.md, «ERROR_NOT_SUPPORTED» (SM, R2): bseerr.h del Toolkit 4.5, líneas 105 a 149; desviación temporal de os2sel4 para DosCreateMutexSem (D-219)"

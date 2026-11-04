@@ -351,6 +351,22 @@ class TrampolinS10(unittest.TestCase):
         nueva = self.LINEAS.format(0x1FFE01A9, 0x1FFE0122)
         self.assertEqual(self.comparar(base, nueva, self.lxdump(0xAC), self.lxdump(0xB8))[0], 0)
 
+    def test_pila0_de_hilos(self):
+        # SM, R2: pila0 of HILOS.entrada moves with the trampoline (+0x24 here).
+        hilos = "S0 HILOS.entrada pila0=0x{:08X}\n"
+        base, nueva = hilos.format(0x1FFE0201), hilos.format(0x1FFE0225)
+        self.assertEqual(self.comparar(base, nueva, self.lxdump(0xE0), self.lxdump(0x104))[0], 0)
+        # Negative controls: another distance, or the trampoline not moving.
+        self.assertEqual(self.comparar(base, hilos.format(0x1FFE0229), self.lxdump(0xE0), self.lxdump(0x104))[0], 1)
+        self.assertEqual(self.comparar(base, nueva, self.lxdump(0xE0), self.lxdump(0xE0))[0], 1)
+        # Without the lxdump the field is not dropped.
+        codigo, salida = self.comparar(base, base, None, self.lxdump(0x104))
+        self.assertEqual(codigo, 1)
+        self.assertIn("sin DOS_TRAMPOLINE", salida)
+        # Another HILOS field is still compared exactly.
+        otro = "S0 HILOS.entrada pila1=0x{:08X}\n"
+        self.assertEqual(self.comparar(otro.format(1), otro.format(2), self.lxdump(0xE0), self.lxdump(0x104))[0], 1)
+
     def test_distancia_distinta(self):
         # Negative control: the trampoline moves +0xC but p0 moves +0x10.
         base = self.LINEAS.format(0x1FFE019D, 0x1FFE0116)
