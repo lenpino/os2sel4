@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh A|B [s3|s5|s7|s8|s9|st|s10n] | B s4|s6b|s9p|s10|s10p|s10a|s10w
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n] | B s4|s6b|s9p|s10|s10p|s10a|s10w
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -43,12 +43,24 @@
 #   s10n        native image of Spec S10: the test personality s10ntest and
 #               its native processes (test/s10n/); generated code in
 #               out/gen-s10n/; images in out/<config>-s10n/
+# Incremental build (D-245): the build directory out/build-<config><suffix>/
+# is kept between runs and CMake and ninja decide what to recompile; stubgen
+# rewrites only the generated files whose content changed.
+#   --limpio    deletes the build directory and the generated code and builds
+#               from scratch: the baseline of each spec and the closing run
+#               use it (ci.sh --limpio)
 # Runs in the container; from macOS it re-runs itself there automatically.
 # B also includes os2sel4.iso.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
 container_exec "$0" "$@"
+
+LIMPIO=0
+if [ "${1:-}" = --limpio ]; then
+    LIMPIO=1
+    shift
+fi
 
 CONFIG=${1:-}
 check_config "$CONFIG"
@@ -82,7 +94,12 @@ esac
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
 OUT_DIR="$ROOT/out/$CONFIG$SUFFIX"
 
-rm -rf "$BUILD_DIR" "$OUT_DIR"
+# The images are always rebuilt from the build directory; only --limpio
+# starts it and the generated code from scratch (D-245).
+if [ "$LIMPIO" = 1 ]; then
+    rm -rf "$BUILD_DIR" "$GEN" "$ROOT/out/gen"
+fi
+rm -rf "$OUT_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
 # Code generated from idl/ and api/ (S2, R8), before building. The S3 image

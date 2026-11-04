@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Local verification in one step (Spec SP, R0; D-145, D-185).
 #
-# Usage: scripts/ci.sh [--run]
+# Usage: scripts/ci.sh [--run] [--limpio]
 #   (no options)  in the container: host tests (including the static
 #                 portability rule, the kal42 naming rule and stubgen) and
 #                 the builds of every image of A and B. From macOS it re-runs
@@ -10,6 +10,10 @@
 #   --run         on macOS: the container steps (each script re-runs itself
 #                 there) and then the integration tests in A (QEMU) and B
 #                 (VMware Fusion). Required when closing a spec.
+#   --limpio      the builds start from scratch
+#                 (scripts/build.sh --limpio). The baseline of each spec and
+#                 the closing run use it (D-245); without it the builds are
+#                 incremental.
 #
 # Steps:
 #   test-host   scripts/test-host.sh
@@ -51,11 +55,15 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 
 RUN=0
-case "${1:-}" in
-    "") container_exec "$0" "$@" ;;
-    --run) in_container && die "--run corre en macOS (QEMU con hvf y VMware Fusion)"; RUN=1 ;;
-    *) die "opción desconocida «$1» (use --run u omítala)" ;;
-esac
+LIMPIO=()
+for arg in "$@"; do
+    case "$arg" in
+        --run) in_container && die "--run corre en macOS (QEMU con hvf y VMware Fusion)"; RUN=1 ;;
+        --limpio) LIMPIO=(--limpio) ;;
+        *) die "opción desconocida «$arg» (use --run, --limpio u omítalas)" ;;
+    esac
+done
+[ "$RUN" = 1 ] || container_exec "$0" "$@"
 
 VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n)
 VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w)
@@ -81,9 +89,9 @@ step_build() {
     for variant in "$@"; do
         echo "== scripts/build.sh $config $variant"
         if [ "$variant" = s1 ]; then
-            "$ROOT/scripts/build.sh" "$config" || return 1
+            "$ROOT/scripts/build.sh" ${LIMPIO[@]+"${LIMPIO[@]}"} "$config" || return 1
         else
-            "$ROOT/scripts/build.sh" "$config" "$variant" || return 1
+            "$ROOT/scripts/build.sh" ${LIMPIO[@]+"${LIMPIO[@]}"} "$config" "$variant" || return 1
         fi
     done
 }
