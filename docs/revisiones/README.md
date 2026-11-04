@@ -18,9 +18,17 @@ scripts/revisar.sh <spec> <commit-inicial> <commit-final> completo
 scripts/revisar.sh --sembrar <spec> <commit-inicial> <commit-final> fondo
 ```
 
-- `mecanica`: el modelo barato (`gpt-6-luna`) revisa todo el diff: cada
-  requisito con código y prueba, citas de decisiones, reglas de arquitectura y
-  pruebas que no pueden fallar. Si deja hallazgos `inferido` en archivos fuera
+- `mecanica`: el modelo barato (`gpt-6-luna`) revisa el diff sin `docs/` ni
+  `CLAUDE.md` (D-242), incluido `test/`: cada requisito con código y prueba,
+  citas de decisiones, reglas de arquitectura y pruebas que no pueden fallar.
+  El script divide el diff por archivos en fragmentos de unos 100 KB (un
+  archivo mayor se reparte entre fragmentos consecutivos) y hace una llamada a
+  Codex por fragmento, con el fragmento y `docs/arquitectura.md` dentro del
+  prompt; así la cobertura no depende de lo que el modelo decida leer. El
+  informe reúne los hallazgos de todas las llamadas (ids `F<n>-H<nn>`) e indica
+  por fragmento sus archivos, bytes, tokens y duración. Si un fragmento no
+  devuelve una respuesta válida tras el reintento, se rechaza el informe
+  completo. Si deja hallazgos `inferido` en archivos fuera
   de los críticos, el script lista esos archivos; se agregan a la pasada de
   fondo con `--agregar`.
 - `fondo`: el modelo fuerte (`gpt-6.1-sol`) revisa los archivos críticos que
@@ -44,12 +52,16 @@ cada informe registra el SHA-256 de ambos.
 
 El sandbox `read-only` de Codex impide escribir, no leer. Por eso el script
 (1) falla si hay un `AGENTS.md` en el repositorio o en un directorio
-ancestro; (2) copia el commit con `git archive` a un directorio temporal bajo
+ancestro; (2) ejecuta Codex con `HOME` en el directorio aislado, `CODEX_HOME`
+en el directorio de Codex del usuario y `SHELL=/bin/sh`, para que la shell y
+`git` no lean los archivos de inicio ni la configuración del usuario, y
+rechaza el informe si algún comando usa `zsh` o `bash` como shell de inicio de
+sesión; (3) copia el commit con `git archive` a un directorio temporal bajo
 `/tmp` que no incluye `docs/sesiones/`, `out/`, `CLAUDE.md` ni los demás
-prompts; (3) guarda el registro de comandos en
+prompts; (4) guarda el registro de comandos en
 `out/revisiones/<spec>/<pasada>.jsonl` y rechaza el informe si algún comando
 nombra una ruta absoluta fuera de esa copia, sube con `..` o usa `~` o
-`$HOME`; y (4) valida el JSON contra el esquema y reintenta una vez. Una ruta
+`$HOME`; y (5) valida el JSON contra el esquema y reintenta una vez. Una ruta
 absoluta solo cuenta si su primer componente existe en la raíz del sistema,
 para no confundirla con expresiones regulares. Falla cerrada (D-241): si el registro no se puede interpretar o no trae
 comandos reconocibles, el informe se rechaza con un error; no se emite uno con

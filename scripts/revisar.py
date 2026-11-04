@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 from datetime import date
 from pathlib import Path
@@ -30,6 +31,12 @@ CRITICOS = "docs/revisiones/criticos.txt"
 # Left out of the isolated copy: notes of the implementation, the other prompts, build output and the
 # instructions for the implementing agent. The reviewer prompt is added back.
 EXCLUIDOS = ("docs/sesiones", "docs/prompts", "out", "CLAUDE.md")
+# The mecanica pass puts the diff in the prompt, in fragments of about this many bytes (D-242);
+# $REVISAR_FRAGMENTO_BYTES lowers it for the tests.
+FRAGMENTO = 100_000
+# Paths left out of the diff of the mecanica pass: docs/ (D-242) and the instructions of the implementing agent.
+FUERA_DEL_DIFF = ("docs", "CLAUDE.md", "out")
+REGLAS = "docs/reglas-arquitectura.toml"
 # Binaries Codex may name by absolute path.
 BIN_PERMITIDOS = ("/bin/", "/usr/bin/", "/usr/local/bin/", "/opt/homebrew/bin/", "/dev/null", "/dev/stdin")
 
@@ -100,17 +107,70 @@ def archivos_criticos(repo, commit):
     return sorted(f for f in tracked if f and any(fnmatch.fnmatchcase(f, p) for p in patrones))
 
 
-def archivos_del_diff(repo, ini, fin):
-    out = run(["git", "diff", "--name-only", "--diff-filter=AM", f"{ini}..{fin}"], cwd=repo)
+def excluir():
+    return [f":(exclude){p}" for p in FUERA_DEL_DIFF]
+
+
+def archivos_del_diff(repo, ini, fin, sin_docs=False):
+    out = run(["git", "diff", "--name-only", "--diff-filter=AM", f"{ini}..{fin}", "--", ".",
+               *(excluir() if sin_docs else [])], cwd=repo)
     if out.returncode != 0:
         raise Falla("git diff falló: " + out.stderr.strip())
     return sorted(f for f in out.stdout.split("\n") if f)
 
 
+def diff_mecanica(repo, ini, fin):
+    """The diff of the mecanica pass: everything but docs/ (D-242)."""
+    out = run(["git", "diff", f"{ini}..{fin}", "--", ".", *excluir()], cwd=repo)
+    if out.returncode != 0:
+        raise Falla("git diff falló: " + out.stderr.strip())
+    return out.stdout
+
+
+def dividir_diff(diff, limite=None):
+    """Splits a diff by files into fragments of about `limite` bytes (D-242). A file bigger than a fragment is
+    spread over consecutive ones. Returns a list of fragments, each a list of (file, text, continuation)
+    whose texts, joined in order, are the diff: every line appears once."""
+    limite = limite or int(os.environ.get("REVISAR_FRAGMENTO_BYTES", FRAGMENTO))
+    fragmentos, actual, tam = [], [], 0
+    for bloque in re.split(r"(?m)^(?=diff --git )", diff):
+        if not bloque:
+            continue
+        m = re.match(r"diff --git a/.* b/(.*)\n", bloque)
+        archivo = m.group(1) if m else "(sin archivo)"
+        trozos, cur, n = [], [], 0
+        for ln in bloque.splitlines(keepends=True):
+            b = len(ln.encode())
+            if cur and n + b > limite:
+                trozos.append("".join(cur))
+                cur, n = [], 0
+            cur.append(ln)
+            n += b
+        trozos.append("".join(cur))
+        for i, t in enumerate(trozos):
+            b = len(t.encode())
+            if actual and tam + b > limite:
+                fragmentos.append(actual)
+                actual, tam = [], 0
+            actual.append((archivo, t, i > 0))
+            tam += b
+    if actual:
+        fragmentos.append(actual)
+    return fragmentos
+
+
+def texto_fragmento(fragmento):
+    return "".join((f"[continuación de {a}]\n" if cont else "") + t for a, t, cont in fragmento)
+
+
+def archivos_de(fragmento):
+    return list(dict.fromkeys(a for a, _, _ in fragmento))
+
+
 def seleccionar(repo, ini, fin, pasada, agregar):
     """Files of revision/archivos.txt for the pass."""
     if pasada == "mecanica":
-        return archivos_del_diff(repo, ini, fin)
+        return archivos_del_diff(repo, ini, fin, sin_docs=True)
     criticos = archivos_criticos(repo, fin)
     if pasada == "completo":
         return criticos
@@ -135,9 +195,9 @@ def armar_directorio(repo, spec, ini, fin, pasada, agregar):
     shutil.copy(repo / PROMPT, dest / PROMPT)
     rev = dest / "revision"
     rev.mkdir()
-    if pasada != "completo":
+    if pasada == "fondo":
         diff = run(["git", "diff", f"{ini}..{fin}"], cwd=repo)
-        (rev / "diff.patch").write_text(diff.stdout)
+        (rev / "diff.patch").write_text(diff.stdout)   # the mecanica pass has it in the prompt (D-242)
     spec_md = run(["git", "show", f"{fin}:docs/specs/{spec}.md"], cwd=repo)
     (rev / "spec.md").write_text(spec_md.stdout if spec_md.returncode == 0 else f"(no hay docs/specs/{spec}.md)\n")
     archivos = seleccionar(repo, ini, fin, pasada, agregar)
@@ -227,6 +287,10 @@ SUBE = re.compile(r"(?:^|[\s\"'=/])\.\.(?:/|$|[\s\"'])")
 CASA = re.compile(r"(?:^|[\s\"'=])~(?:/|$|\s)|\$\{?HOME\}?")
 
 
+# zsh or bash as a login shell (-l, -lc, --login): it reads the startup files of the user (D-242, 5).
+SHELL_LOGIN = re.compile(r"(?:^|[\s/])(?:zsh|bash)\s+(?:-[a-zA-Z]*l[a-zA-Z]*|--login)\b")
+
+
 def fuera_del_directorio(cmd, dirs):
     """Reasons a command left the isolated directory (empty if it did not). An absolute path counts only if
     its first component exists at the root: «s/a/b/» and «/regex/» fragments do not."""
@@ -258,6 +322,8 @@ def verificar_aislamiento(jsonl, dest):
                         "el informe se rechaza (D-241)")
     cmds = comandos(jsonl)
     malos = [f"{c[:120]!r}: {r}" for c in cmds for r in fuera_del_directorio(c, dirs)]
+    malos += [f"{c[:120]!r}: usa una shell de inicio de sesión (lee los archivos de inicio del usuario)"
+              for c in cmds if SHELL_LOGIN.search(c)]
     return len(cmds), malos
 
 
@@ -277,28 +343,81 @@ def tokens_usados(jsonl):
 
 # --- Codex ---------------------------------------------------------------------------------
 
-def correr_codex(codex, modelo, esfuerzo, dest, salida, nombre):
-    """One run; returns (JSONL text, findings text or None)."""
+def prompt_fijo(repo, fin):
+    """The fixed prompt, with the rule on docs/reglas-arquitectura.toml only if that file exists in the reviewed
+    commit (D-242, 6). The file itself is never changed."""
+    texto = (Path(repo) / PROMPT).read_text()
+    if run(["git", "cat-file", "-e", f"{fin}:{REGLAS}"], cwd=repo).returncode == 0:
+        return texto
+    cambios = [("- Las reglas de `docs/reglas-arquitectura.toml` se cumplen en los archivos\n  modificados.\n", ""),
+               ("- `docs/arquitectura.md`, `docs/decisiones.md` y\n  `docs/reglas-arquitectura.toml` (si existe).",
+                "- `docs/arquitectura.md` y `docs/decisiones.md`."),
+               ("salvo que violen una regla de\n   `docs/reglas-arquitectura.toml` o una decisión.",
+                "salvo que violen una decisión.")]
+    for viejo, nuevo in cambios:
+        if viejo not in texto:
+            raise Falla(f"el prompt fijo cambió: no se encontró «{viejo[:50]}…» para quitar la regla de arquitectura")
+        texto = texto.replace(viejo, nuevo)
+    return texto
+
+
+def prompt_de_fragmento(base, dest, i, n, fragmento):
+    """Prompt of the call over fragment i of n: fixed text, arquitectura.md and the fragment (D-242, 2 and 3)."""
+    arq = dest / "docs/arquitectura.md"
+    return (base.rstrip("\n") + f"""
+
+## Entrega de esta llamada (D-242)
+
+Esta llamada revisa el fragmento {i} de {n} de la pasada `mecanica`, que va al final de este
+prompt y excluye `docs/`. `revision/diff.patch` no existe en esta pasada. `revision/spec.md` y
+`docs/decisiones.md` están en el directorio de trabajo; `docs/arquitectura.md` va incluido abajo. El
+fragmento puede empezar o terminar a mitad de un archivo. No informes que falta código o una prueba de un
+requisito por no verlos aquí: el diff completo no lo recibes.
+
+Archivos del fragmento: {", ".join(archivos_de(fragmento))}
+
+## docs/arquitectura.md
+
+""" + (arq.read_text() if arq.exists() else "(no existe en este commit)\n") + f"""
+## Fragmento {i} de {n} del diff
+
+""" + texto_fragmento(fragmento))
+
+
+def entorno_codex(dest):
+    """HOME in the isolated directory, CODEX_HOME in the Codex directory of the user, and a plain shell, so that
+    neither the shell nor git read the startup files or the configuration of the user (D-242, 5)."""
+    env = dict(os.environ)
+    env["CODEX_HOME"] = os.environ.get("CODEX_HOME") or os.path.join(os.path.expanduser("~"), ".codex")
+    env["HOME"] = str(dest)
+    env["SHELL"] = "/bin/sh"
+    return env
+
+
+def correr_codex(codex, modelo, esfuerzo, dest, salida, nombre, prompt):
+    """One run; returns (JSONL text, findings text or None, seconds)."""
     jsonl = salida / f"{nombre}.jsonl"
     final = salida / f"{nombre}.hallazgos.json"
     final.unlink(missing_ok=True)
     cmd = [codex, "exec", "-m", modelo, "-s", "read-only", "-C", str(dest), "--skip-git-repo-check", "--ephemeral",
            "--ignore-user-config", "--ignore-rules", "--json", "-c", f'model_reasoning_effort="{esfuerzo}"',
            "--output-schema", str(dest / "revision/esquema.json"), "-o", str(final), "-"]
-    with open(ROOT / PROMPT, "rb") as prompt:
-        r = subprocess.run(cmd, stdin=prompt, capture_output=True, text=True, cwd=dest)
+    t0 = time.monotonic()
+    r = subprocess.run(cmd, input=prompt, capture_output=True, text=True, cwd=dest, env=entorno_codex(dest))
+    segundos = time.monotonic() - t0
     jsonl.write_text(r.stdout)
     if r.returncode != 0:
-        raise Falla(f"codex terminó con código {r.returncode}: {r.stderr.strip()[-400:]}")
-    return r.stdout, final.read_text() if final.exists() else None
+        raise Falla(f"codex terminó con código {r.returncode} en {nombre}: {r.stderr.strip()[-400:]}")
+    return r.stdout, final.read_text() if final.exists() else None, segundos
 
 
-def obtener_informe(codex, modelo, esfuerzo, dest, salida, nombre, esperado):
-    """Runs Codex, validates the answer against the schema and retries once."""
+def obtener_informe(codex, modelo, esfuerzo, dest, salida, nombre, esperado, prompt):
+    """Runs Codex, validates the answer against the schema and retries once. Returns (JSONL, findings, seconds)."""
     esquema = json.loads((dest / "revision/esquema.json").read_text())
-    ultimo = []
+    ultimo, total = [], 0.0
     for intento in (1, 2):
-        jsonl, texto = correr_codex(codex, modelo, esfuerzo, dest, salida, nombre)
+        jsonl, texto, seg = correr_codex(codex, modelo, esfuerzo, dest, salida, nombre, prompt)
+        total += seg
         try:
             datos = json.loads(texto or "")
             ultimo = validar(datos, esquema)
@@ -309,9 +428,11 @@ def obtener_informe(codex, modelo, esfuerzo, dest, salida, nombre, esperado):
         except json.JSONDecodeError as e:
             ultimo = [f"no es JSON: {e}"]
         if not ultimo:
-            return jsonl, datos
-        print(f"revisar: la respuesta no cumple el esquema (intento {intento}): {'; '.join(ultimo[:3])}", file=sys.stderr)
-    raise Falla("la respuesta no cumple el esquema tras reintentar: " + "; ".join(ultimo[:3]))
+            return jsonl, datos, total
+        print(f"revisar: {nombre}: la respuesta no cumple el esquema (intento {intento}): {'; '.join(ultimo[:3])}",
+              file=sys.stderr)
+    raise Falla(f"{nombre}: la respuesta no cumple el esquema tras reintentar: " + "; ".join(ultimo[:3]) +
+                "; el informe completo se rechaza (D-242)")
 
 
 # --- Report --------------------------------------------------------------------------------
@@ -320,31 +441,44 @@ def celda(s):
     return str(s).replace("|", "\\|").replace("\n", " ")
 
 
-def seccion(nombre, modelo, version, ini, fin, n_archivos, tokens, aisl, datos, dest, sembrado):
+def seccion(nombre, modelo, version, ini, fin, n_archivos, resultados, aisl, dest, sembrado):
+    """Section of the report. resultados: one dict per call (label, files, bytes, tokens, seconds, data)."""
     marca = f"<!-- pasada: {nombre} {modelo} -->"
+    n = len(resultados)
+    total = sum(r["tokens"] for r in resultados if r["tokens"] is not None)
     lineas = [f"## Pasada {nombre} — {modelo}", marca, "",
               f"- Modelo: `{modelo}` (esfuerzo de razonamiento medio); Codex CLI {version}.",
-              f"- SHA-256 del prompt: `{sha256(ROOT / PROMPT)}`.",
+              f"- SHA-256 del prompt fijo: `{sha256(ROOT / PROMPT)}`.",
               f"- SHA-256 del esquema: `{sha256(ROOT / ESQUEMA)}`.",
               f"- Commits revisados: `{ini[:12] if nombre != 'completo' else '(sin diff)'}`..`{fin[:12]}`.",
               f"- Archivos de la pasada: {n_archivos} (`revision/archivos.txt`).",
-              f"- Fecha: {date.today().isoformat()}; tokens: {tokens if tokens is not None else 'no disponible'}.",
+              f"- Fecha: {date.today().isoformat()}; llamadas: {n}; tokens: {total if total else 'no disponible'}.",
               f"- Aislamiento: {aisl}."]
     if sembrado:
         lineas.append(f"- Control negativo: defecto sembrado en `{sembrado}`; este informe no se versiona.")
+    if n > 1:
+        lineas += ["", "| Fragmento | Archivos | Bytes | Tokens | Duración | Hallazgos |", "| --- | --- | --- | --- | --- | --- |"]
+        for r in resultados:
+            lineas.append(f"| {r['etiqueta']} | {celda(', '.join(r['archivos']))} | {r['bytes']} | "
+                          f"{r['tokens'] if r['tokens'] is not None else 'n/d'} | {r['segundos']:.0f} s | "
+                          f"{len(r['datos']['hallazgos'])} |")
     lineas += ["", "| Id | Archivo:línea | Severidad | Categoría | Certeza | Descripción | Evidencia | Referencia | Respuesta |",
                "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
-    for h in datos["hallazgos"]:
-        f = dest / h["archivo"]
-        nota = ""
-        if not f.is_file():
-            nota = " [archivo inexistente]"
-        elif h["linea"] > len(f.read_text(errors="replace").split("\n")):
-            nota = " [línea fuera del archivo]"
-        lineas.append("| " + " | ".join(celda(x) for x in (
-            h["id"], f"`{h['archivo']}:{h['linea']}`{nota}", h["severidad"], h["categoria"], h["certeza"],
-            h["descripcion"], h["evidencia"], h["referencia"], "")) + " |")
-    if not datos["hallazgos"]:
+    hay = False
+    for i, r in enumerate(resultados, 1):
+        for h in r["datos"]["hallazgos"]:
+            hay = True
+            f = dest / h["archivo"]
+            nota = ""
+            if not f.is_file():
+                nota = " [archivo inexistente]"
+            elif h["linea"] > len(f.read_text(errors="replace").split("\n")):
+                nota = " [línea fuera del archivo]"
+            ident = f"F{i}-{h['id']}" if n > 1 else h["id"]
+            lineas.append("| " + " | ".join(celda(x) for x in (
+                ident, f"`{h['archivo']}:{h['linea']}`{nota}", h["severidad"], h["categoria"], h["certeza"],
+                h["descripcion"], h["evidencia"], h["referencia"], "")) + " |")
+    if not hay:
         lineas.append("| (ninguno) |  |  |  |  |  |  |  |  |")
     return marca, "\n".join(lineas) + "\n"
 
@@ -398,30 +532,50 @@ def main(argv):
                 archivos.append(sembrado[0])
                 (dest / "revision/archivos.txt").write_text("".join(f + "\n" for f in sorted(archivos)))
         nombre = a.pasada + ("-sembrado" if a.sembrar else "")
-        jsonl, datos = obtener_informe(codex, modelo, lock["esfuerzo"], dest, salida, nombre,
-                                       "mecanica" if a.pasada == "mecanica" else "fondo")
-        n_cmds, malos = verificar_aislamiento(jsonl, dest)
+        esperado = "mecanica" if a.pasada == "mecanica" else "fondo"
+        base = prompt_fijo(repo, fin)
+        if a.pasada == "mecanica":
+            fragmentos = dividir_diff(diff_mecanica(repo, ini, fin))
+            if not fragmentos:
+                raise Falla("el diff de la pasada mecanica está vacío (sin contar docs/)")
+            llamadas = [(f"{i}", archivos_de(fr), len(texto_fragmento(fr).encode()), prompt_de_fragmento(base, dest, i, len(fragmentos), fr))
+                        for i, fr in enumerate(fragmentos, 1)]
+        else:
+            llamadas = [("1", archivos, 0, base)]
+        resultados, n_cmds, malos = [], 0, []
+        for i, (etiqueta, fa, nbytes, prompt) in enumerate(llamadas, 1):
+            sufijo = f"-{i}" if len(llamadas) > 1 else ""
+            print(f"revisar: llamada {i} de {len(llamadas)} ({len(fa)} archivos)", file=sys.stderr)
+            jsonl, datos, seg = obtener_informe(codex, modelo, lock["esfuerzo"], dest, salida, nombre + sufijo,
+                                                esperado, prompt)
+            c, m = verificar_aislamiento(jsonl, dest)
+            n_cmds += c
+            malos += [f"[llamada {i}] {x}" for x in m]
+            resultados.append({"etiqueta": etiqueta, "archivos": fa, "bytes": nbytes, "tokens": tokens_usados(jsonl),
+                               "segundos": seg, "datos": datos})
         if n_cmds == 0:
             raise Falla("el registro --json de Codex no tiene comandos reconocibles: no se puede comprobar el "
                         "aislamiento y el informe se rechaza (D-241)")
         if malos:
-            raise Falla("el revisor leyó fuera del directorio aislado; informe rechazado:\n  " + "\n  ".join(malos[:5]))
-        aisl = f"verificado ({n_cmds} comandos del registro `out/revisiones/{a.spec}/{nombre}.jsonl`)"
-        version = version_usada
-        marca, texto = seccion(a.pasada, modelo, version, ini, fin, len(archivos), tokens_usados(jsonl), aisl, datos,
-                               dest, sembrado[0] if sembrado else None)
+            raise Falla("el revisor leyó fuera del directorio aislado o usó una shell de inicio de sesión; "
+                        "informe rechazado:\n  " + "\n  ".join(malos[:5]))
+        aisl = (f"verificado ({n_cmds} comandos de {len(llamadas)} registros "
+                f"`out/revisiones/{a.spec}/{nombre}*.jsonl`; ninguno fuera del directorio ni con shell de inicio de sesión)")
+        marca, texto = seccion(a.pasada, modelo, version_usada, ini, fin, len(archivos), resultados, aisl, dest,
+                               sembrado[0] if sembrado else None)
+        todos = [h for r in resultados for h in r["datos"]["hallazgos"]]
         destino = salida / "control-negativo.md" if a.sembrar else repo / "docs" / "revisiones" / f"{a.spec}.md"
         if a.sembrar:
             destino.unlink(missing_ok=True)
         escribir_informe(destino, a.spec, marca, texto)
-        print(f"revisar: {len(datos['hallazgos'])} hallazgos de {modelo} en {destino.relative_to(repo)}")
-        fuera = sorted({h["archivo"] for h in datos["hallazgos"] if h["certeza"] == "inferido"} - set(archivos_criticos(repo, fin)))
+        print(f"revisar: {len(todos)} hallazgos de {modelo} en {len(llamadas)} llamadas, {destino.relative_to(repo)}")
+        fuera = sorted({h["archivo"] for h in todos if h["certeza"] == "inferido"} - set(archivos_criticos(repo, fin)))
         if a.pasada == "mecanica" and fuera:
             (salida / "escalada.txt").write_text("".join(f + "\n" for f in fuera))
             print("revisar: escalada, agregar a la pasada de fondo con --agregar: " + " ".join(fuera))
         if a.sembrar:
             f, i, j = sembrado
-            ok = any(h["archivo"] == f and i <= h["linea"] <= j for h in datos["hallazgos"])
+            ok = any(h["archivo"] == f and i <= h["linea"] <= j for h in todos)
             print(f"control negativo: {'ok' if ok else 'FALLA'}, defecto en {f}:{i}-{j}")
             return 0 if ok else 1
         return 0

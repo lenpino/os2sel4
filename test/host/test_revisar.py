@@ -25,7 +25,10 @@ if a == ["--version"]:
     sys.exit(0)
 d = os.environ["STUB_DIR"]
 n = len(os.listdir(d + "/llamadas"))
-json.dump({"args": a, "cwd": os.getcwd(), "stdin": sys.stdin.read()[:60], "revision": sorted(os.listdir("revision"))},
+prompt = sys.stdin.read()
+open(f"{d}/prompt{n}.txt", "w").write(prompt)
+json.dump({"args": a, "cwd": os.getcwd(), "stdin": prompt[:60], "revision": sorted(os.listdir("revision")),
+           "env": {k: os.environ.get(k) for k in ("HOME", "CODEX_HOME", "SHELL")}},
           open(f"{d}/llamadas/{n}.json", "w"))
 resp = open(f"{d}/respuesta{min(n, int(os.environ.get('STUB_N', '1')) - 1)}.json").read()
 open(a[a.index("-o") + 1], "w").write(resp)
@@ -56,7 +59,7 @@ class Base(unittest.TestCase):
         r = self.repo
         for f, t in {"toolchain.lock": '[codex]\ncli = { minimum = "0.164.0" }\nmodelo_mecanica = "m-barato"\n'
                                        'modelo_fondo = "m-fuerte"\nesfuerzo = "medium"\n',
-                     "docs/prompts/revision-codigo.md": "PROMPT FIJO del revisor\n",
+                     "docs/prompts/revision-codigo.md": (RAIZ / "docs/prompts/revision-codigo.md").read_text(),
                      "docs/prompts/otro.md": "otro prompt\n", "docs/sesiones/nota.md": "nota\n",
                      "out/basura.txt": "x\n", "CLAUDE.md": "reglas\n", "docs/specs/X1.md": "# X1\n",
                      "docs/decisiones.md": "D-1\n", "docs/arquitectura.md": "arq\n",
@@ -74,12 +77,14 @@ class Base(unittest.TestCase):
         git(r, "commit", "-q", "-m", "base")
         self.ini = git(r, "rev-parse", "HEAD")
         (r / "servers/memory/mapeo.c").write_text((r / "servers/memory/mapeo.c").read_text() + "\n/* cambio */\n")
-        (r / "tools/y.py").write_text("y = 2\n")
+        (r / "tools/y.py").write_text("".join(f"y{i} = {i}  # " + "z" * 60 + "\n" for i in range(60)))
+        (r / "docs/decisiones.md").write_text("D-1\nD-2 cambio de docs\n")
+        (r / "CLAUDE.md").write_text("reglas cambiadas\n")
         git(r, "add", "-A")
         git(r, "commit", "-q", "-m", "cambio")
         self.fin = git(r, "rev-parse", "HEAD")
         self.respuesta([HALLAZGO])
-        self.jsonl(["/bin/zsh -lc \"rg -n pres_soltar servers\""])
+        self.jsonl(["/bin/sh -c \"rg -n pres_soltar servers\""])
 
     def respuesta(self, hallazgos, pasada="fondo", n=0):
         (self.stub_dir / f"respuesta{n}.json").write_text(json.dumps({"pasada": pasada, "hallazgos": hallazgos}))
@@ -149,8 +154,10 @@ class Directorio(Base):
         c = self.llamadas()[0]
         self.assertTrue(c["cwd"].startswith("/tmp") or c["cwd"].startswith("/private/tmp"))
         self.assertFalse(Path(c["cwd"]).exists(), "el directorio temporal se borra")
-        self.assertEqual(c["revision"], ["archivos.txt", "diff.patch", "esquema.json", "pasada.txt", "spec.md"])
-        self.assertIn("PROMPT FIJO", c["stdin"])
+        self.assertEqual(c["revision"], ["archivos.txt", "esquema.json", "pasada.txt", "spec.md"],
+                         "la pasada mecanica lleva el diff en el prompt, no en un archivo")
+        self.assertIn("Prompt fijo del revisor", c["stdin"])
+        self.assertIn("Eres un revisor independiente", (self.stub_dir / "prompt0.txt").read_text())
         a = c["args"]
         for opcion in ("-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config",
                        "--ignore-rules", "--json", "--output-schema"):
@@ -165,7 +172,7 @@ class Directorio(Base):
         sys.path.insert(0, str(RAIZ / "scripts"))
         import revisar as rv
         self.assertEqual(rv.seleccionar(self.repo, self.ini, self.fin, "mecanica", []),
-                         ["servers/memory/mapeo.c", "tools/y.py"])
+                         ["servers/memory/mapeo.c", "tools/y.py"], "docs/ y CLAUDE.md quedan fuera")
         self.assertEqual(rv.seleccionar(self.repo, self.ini, self.fin, "fondo", []), ["servers/memory/mapeo.c"])
         self.assertEqual(rv.seleccionar(self.repo, self.ini, self.fin, "fondo", ["tools/x.py"]),
                          ["servers/memory/mapeo.c", "tools/x.py"])
@@ -281,7 +288,7 @@ class Aislamiento(Base):
         self.assertFalse((self.repo / "docs/revisiones/X1.md").exists())
 
     def test_ruta_absoluta_fuera(self):
-        self.rechazado("/bin/zsh -lc 'cat /etc/passwd'")
+        self.rechazado("/bin/sh -c 'cat /etc/passwd'")
 
     def test_subir_con_puntos(self):
         self.rechazado("sed -n 1,5p ../../otro/archivo.c")
@@ -291,7 +298,7 @@ class Aislamiento(Base):
         self.rechazado("cat $HOME/.ssh/id_rsa")
 
     def test_se_permite_lo_del_directorio_y_los_binarios(self):
-        for c in ("/bin/zsh -lc \"rg -n 'a|/b' servers\"", "sed 's/a/b/' lib/epoch/epoch.c", "/usr/bin/grep -rn x .",
+        for c in ("/bin/sh -c \"rg -n 'a|/b' servers\"", "sed 's/a/b/' lib/epoch/epoch.c", "/usr/bin/grep -rn x .",
                   "rg 'x..y' servers", "cat /dev/null"):
             self.jsonl([c])
             r = self.revisar("X1", self.ini, self.fin, "fondo")
@@ -376,6 +383,118 @@ class ControlNegativo(Base):
         finally:
             shutil.rmtree(d)
             rv.ROOT = RAIZ
+
+
+class Fragmentos(Base):
+    def prompts(self):
+        return [p.read_text() for p in sorted(self.stub_dir.glob("prompt*.txt"))]
+
+    def test_la_division_cubre_cada_linea_una_sola_vez(self):
+        sys.path.insert(0, str(RAIZ / "scripts"))
+        import revisar as rv
+        diff = ""
+        for i in range(7):
+            diff += f"diff --git a/f{i}.c b/f{i}.c\n--- a/f{i}.c\n+++ b/f{i}.c\n" + "".join(
+                f"+linea {j} del archivo {i} " + "x" * (i * 10) + "\n" for j in range(5 if i != 3 else 400))
+        diff += "diff --git a/g.bin b/g.bin\nBinary files differ\n"
+        for limite in (50, 300, 1000, 5000, 10**9):
+            fr = rv.dividir_diff(diff, limite)
+            self.assertEqual("".join(t for f in fr for _, t, _ in f), diff, limite)
+            lineas = [ln for f in fr for _, t, _ in f for ln in t.splitlines(keepends=True)]
+            self.assertEqual(lineas, diff.splitlines(keepends=True), limite)
+            for f in fr:
+                tam = sum(len(t.encode()) for _, t, _ in f)
+                un_trozo = len(f) == 1
+                self.assertTrue(tam <= limite or un_trozo, (limite, tam))
+        self.assertEqual(len(rv.dividir_diff(diff, 10**9)), 1)
+        grande = rv.dividir_diff(diff, 1000)
+        continuaciones = [(a, c) for f in grande for a, _, c in f if a == "f3.c"]
+        self.assertGreater(len(continuaciones), 2, "un archivo mayor se reparte entre fragmentos consecutivos")
+        self.assertEqual([c for _, c in continuaciones], [False] + [True] * (len(continuaciones) - 1))
+
+    def test_docs_y_claude_quedan_fuera_y_el_resto_entra(self):
+        self.respuesta([HALLAZGO], pasada="mecanica")
+        r = self.revisar("X1", self.ini, self.fin, "mecanica")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        p = self.prompts()[0]
+        diff = p[p.index("## Fragmento 1 de"):]
+        self.assertIn("diff --git a/servers/memory/mapeo.c", diff)
+        self.assertIn("diff --git a/tools/y.py", diff)
+        self.assertNotIn("docs/decisiones.md", diff)
+        self.assertNotIn("CLAUDE.md", diff)
+        self.assertNotIn("reglas cambiadas", p)
+
+    def test_cada_fragmento_es_una_llamada_con_su_prompt_y_el_informe_los_reune(self):
+        self.respuesta([HALLAZGO], pasada="mecanica")
+        r = self.revisar("X1", self.ini, self.fin, "mecanica", env={"REVISAR_FRAGMENTO_BYTES": "1500"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        n = len(self.llamadas())
+        self.assertGreater(n, 1)
+        ps = self.prompts()
+        for i, p in enumerate(ps, 1):
+            self.assertIn(f"Fragmento {i} de {n} del diff", p)
+            self.assertIn("Eres un revisor independiente", p)
+            self.assertIn("arq", p[p.index("## docs/arquitectura.md"):])
+        t = self.informe()
+        self.assertIn(f"llamadas: {n}", t)
+        for i in range(1, n + 1):
+            self.assertIn(f"F{i}-H01", t)
+        self.assertIn("| Fragmento | Archivos | Bytes | Tokens | Duración | Hallazgos |", t)
+
+    def test_un_fragmento_sin_respuesta_valida_rechaza_el_informe_completo(self):
+        self.respuesta([HALLAZGO], pasada="mecanica", n=0)
+        (self.stub_dir / "respuesta1.json").write_text("no es JSON")
+        (self.stub_dir / "respuesta2.json").write_text("tampoco")
+        r = self.revisar("X1", self.ini, self.fin, "mecanica", env={"REVISAR_FRAGMENTO_BYTES": "1500", "STUB_N": "3"})
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("el informe completo se rechaza", r.stderr)
+        self.assertFalse((self.repo / "docs/revisiones/X1.md").exists())
+
+    def test_el_entorno_de_codex(self):
+        env = {**self.env, "CODEX_HOME": "/ruta/codex-del-usuario"}
+        self.env = env
+        self.revisar("X1", self.ini, self.fin, "fondo")
+        e = self.llamadas()[0]["env"]
+        self.assertEqual(e["CODEX_HOME"], "/ruta/codex-del-usuario")
+        self.assertEqual(e["SHELL"], "/bin/sh")
+        self.assertEqual(e["HOME"], self.llamadas()[0]["cwd"], "HOME es el directorio aislado")
+        self.assertNotEqual(e["HOME"], os.path.expanduser("~"))
+
+    def test_codex_home_por_omision_es_el_del_usuario(self):
+        env = {k: v for k, v in self.env.items() if k != "CODEX_HOME"}
+        self.env = env
+        self.revisar("X1", self.ini, self.fin, "fondo")
+        self.assertEqual(self.llamadas()[0]["env"]["CODEX_HOME"], os.path.join(os.path.expanduser("~"), ".codex"))
+
+    def test_una_shell_de_inicio_de_sesion_rechaza_el_informe(self):
+        for c in ("/bin/zsh -lc 'rg x .'", "bash -lc 'rg x .'", "/bin/bash --login -c 'ls'"):
+            self.jsonl([c])
+            r = self.revisar("X1", self.ini, self.fin, "fondo")
+            self.assertNotEqual(r.returncode, 0, c)
+            self.assertIn("shell de inicio de sesión", r.stderr)
+        self.jsonl(["/bin/sh -c 'rg x .'", "/bin/zsh -c 'rg x .'"])
+        self.assertEqual(self.revisar("X1", self.ini, self.fin, "fondo").returncode, 0)
+
+    def test_la_regla_de_arquitectura_solo_si_el_archivo_existe(self):
+        self.revisar("X1", self.ini, self.fin, "fondo")
+        sin = self.prompts()[-1]
+        self.assertNotIn("reglas-arquitectura", sin)
+        self.assertIn("Eres un revisor independiente", sin)
+        sys.path.insert(0, str(RAIZ / "scripts"))
+        import revisar as rv
+        real = (RAIZ / "docs/prompts/revision-codigo.md").read_text()
+        (self.repo / "docs/reglas-arquitectura.toml").write_text("# reglas\n")
+        git(self.repo, "add", "-A")
+        git(self.repo, "commit", "-q", "-m", "reglas")
+        con = rv.prompt_fijo(self.repo, "HEAD")
+        self.assertEqual(con, real, "con el archivo, el prompt es el fijo, sin cambios")
+        git(self.repo, "rm", "-q", "docs/reglas-arquitectura.toml")
+        git(self.repo, "commit", "-q", "-m", "sin reglas")
+        sin = rv.prompt_fijo(self.repo, "HEAD")
+        self.assertNotIn("reglas-arquitectura", sin)
+        self.assertIn("pruebas que no pueden fallar", sin.lower().replace("Pruebas", "pruebas"))
+        self.assertEqual((self.repo / "docs/prompts/revision-codigo.md").read_text(), real,
+                         "el archivo del prompt no se modifica")
 
 
 if __name__ == "__main__":

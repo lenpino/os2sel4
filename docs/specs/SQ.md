@@ -206,7 +206,8 @@ pruebas de S10.
   rama temporal (el diseño preveía una rama): `scripts/revisar.sh --sembrar`
   quita la liberación `pres_soltar(k)` de la ruta de error de
   `mapeo_pagina` y comprueba que el informe del modelo fuerte ubica un
-  hallazgo en esa función. La copia aislada excluye además `CLAUDE.md`, que
+  hallazgo en esa función. La copia aislada y el diff de la pasada `mecanica` excluyen además
+  `CLAUDE.md`, que
   son instrucciones del agente implementador y que D-234 no incluye en la
   entrada del revisor. Los informes de `docs/revisiones/` no cuentan como
   cambios sin commit, porque se escriben entre una pasada y otra y se
@@ -424,6 +425,26 @@ pruebas de S10.
     reintento, el rechazo de rutas fuera del directorio, el informe, la
     escalada y el control `--sembrar`, que falla si el informe no ubica el
     defecto en la función. Ninguna de esas pruebas llama a un modelo.
+  - *Pasada `mecanica` y entorno (D-242):* la primera corrida sobre S10
+    (Codex 0.166.0, `gpt-6-luna`) leyó 240 de las 24.629 líneas del diff y no
+    informó nada; la pasada no se hizo. Ahora `revisar.py` excluye `docs/` y
+    `CLAUDE.md` del diff, lo divide por archivos en fragmentos de unos 100 KB
+    y entrega cada uno dentro del prompt de una llamada, con
+    `arquitectura.md`; la spec y `decisiones.md` quedan como archivos. Sobre
+    S10, la división da 10 fragmentos (853.574 bytes, 190 archivos, entre
+    23 y 100 KB cada uno). El tope de 20 hallazgos rige por fragmento, y un
+    fragmento sin respuesta válida tras el reintento rechaza el informe. Codex
+    corre con `HOME` en el directorio aislado, `CODEX_HOME` en el del usuario
+    y `SHELL=/bin/sh`, y el script rechaza un registro con `zsh -l` o
+    `bash -l`. La regla de `docs/reglas-arquitectura.toml` se quita del texto
+    del prompt, en tiempo de ejecución, si el archivo no existe en el commit
+    revisado (así es en `138c975`); `docs/prompts/revision-codigo.md` no se
+    modifica. Como el registro de una llamada puede no traer comandos (el
+    diff ya va en el prompt), la regla de D-241 de «sin comandos reconocibles»
+    se aplica al conjunto de las llamadas de la pasada. Controles
+    negativos en `test_revisar.py`: la división cubre cada línea del diff una
+    sola vez, `docs/` queda fuera, un fragmento sin respuesta válida rechaza el
+    informe, y el entorno lleva `HOME`, `CODEX_HOME` y `SHELL`.
   - *Falla cerrada (D-241):* si el registro `--json` no se puede interpretar o
     no contiene comandos reconocibles, el informe se rechaza con un error; ya no
     existe la salida «NO verificado». El formato real del registro no se
