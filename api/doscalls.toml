@@ -273,10 +273,11 @@ params = [
 
 # Private mutex semaphores (Spec SM, R2; D-216 to D-219, D-246): os2sem, in the
 # OS/2 server. Ordinals, signatures and codes: docs/fuentes.md, row «Semáforo
-# mutex». A bad output pointer gives 487 ERROR_INVALID_ADDRESS, the default of
-# D-51 (modified by D-172) for the APIs that have not been observed; the
-# variant PNULO of SEMMTX observes it for DosCreateMutexSem and
-# DosQueryMutexSem, and the map is corrected per D-51 if it differs.
+# mutex». A bad output pointer of DosCreateMutexSem and DosQueryMutexSem
+# raises the exception XCPT_ACCESS_VIOLATION (D-248, modifying D-51 as D-172
+# did): observed in ArcaOS with the variants PNULOC and PNULOQ of SEMMTX. Only
+# the pointer that was passed null was observed; the others of Query (ptid,
+# pulCount) follow the same rule, being the same kind of parameter.
 
 # DosCreateMutexSem(pszName, phmtx, flAttr, fState). pszName is passed as the
 # raw value: the monitor does not read the name. TEMPORARY DEVIATION OF
@@ -288,7 +289,7 @@ ordinal = 331
 name = "DosCreateMutexSem"
 kind = "remote"
 op = "os2sem.create_mutex"
-on_bad_pointer = "error"
+on_bad_pointer = "exception"
 source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640; el 50 es una desviación temporal de os2sel4 (D-219)"
 params = [
   { name = "pszName", type = "u32", to = "named" },
@@ -318,7 +319,7 @@ ordinal = 336
 name = "DosQueryMutexSem"
 kind = "remote"
 op = "os2sem.query_mutex"
-on_bad_pointer = "error"
+on_bad_pointer = "exception"
 source = "fuentes.md, «Semáforo mutex»: cp1.inf, bsedos.h y SG24-4640; salidas según D-246 (SEMMTX en ArcaOS 20.45, 4 de noviembre de 2026)"
 params = [
   { name = "hmtx",     type = "u32", to = "hmtx" },

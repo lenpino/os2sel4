@@ -110,13 +110,10 @@ uint32_t os2sem_consultar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32
     *pid = pid_in;
     *tid = tid_in;
     *count = count_in;
-    if (e == 0) {
-        *pid = 0;   /* provisional (D-246, 4): SEMMTX does not tell writing 0 from not touching it */
-        return ERROR_INVALID_HANDLE;
-    }
+    if (e == 0)
+        return ERROR_INVALID_HANDLE;   /* writes nothing (D-246, 4, precisada) */
     if (e->estado == OS2SEM_LIBRE) {
-        *pid = 0;   /* provisional, as above */
-        *count = 0;
+        *count = 0;                    /* the only output a free mutex writes */
         return 0;
     }
     *pid = e->dueno.pid;

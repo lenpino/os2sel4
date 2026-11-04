@@ -82,7 +82,7 @@ uint32_t os2sem_crear(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2
 /*
  * DosCloseMutexSem: 6 for an invalid handle (also a closed one), 301 for a
  * mutex that has an owner, and 0 for a free one or one in owner died (the
- * last one is provisional, D-246, 5); a closed handle is gone for good.
+ * last one observed, D-246); a closed handle is gone for good.
  */
 uint32_t os2sem_cerrar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32_t hmtx);
 
@@ -90,10 +90,11 @@ uint32_t os2sem_cerrar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32_t 
  * DosQueryMutexSem (D-246, 4). pid_in, tid_in and count_in are the guest
  * values of the three outputs; the API writes only what D-246 observed, and
  * the rest come back as they came in:
- *   free            0: pid 0 (provisional), tid as it came, count 0
+ *   free            0: pid and tid as they came, count 0
  *   owned           0: pid, tid and count of the owner
  *   owner died      105: pid and tid of the dead owner, count 1
- *   invalid handle  6: pid 0 (provisional), tid and count as they came
+ *   invalid handle  6: the three as they came (nothing written)
+ * (D-246, 4, as refined by the second run of SEMMTX on 4 November 2026.)
  */
 uint32_t os2sem_consultar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32_t hmtx, uint32_t pid_in,
                           uint32_t tid_in, uint32_t count_in, uint32_t *pid, uint32_t *tid, uint32_t *count);

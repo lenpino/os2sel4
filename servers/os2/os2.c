@@ -744,7 +744,7 @@ uint32_t os2sem_query_mutex(const struct gen_caller *caller, uint32_t hmtx, uint
     struct os2sem_quien q;
     struct os2exec_proc *p = quien_llama(caller, &q);
 
-    *pid = 0;   /* provisional, like os2sem_consultar (D-246, 4) */
+    *pid = pid_in;   /* what the API does not write comes back as it came (D-246, 4) */
     *tid = tid_in;
     *count = count_in;
     if (p == 0)

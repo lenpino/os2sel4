@@ -34,13 +34,13 @@ agregar un nombre más a las excepciones de la regla de nombres `kal42`.
   cero el hilo que llama queda como dueño con conteo 1. En todo error la
   salida es el valor que traía el invitado (`hmtx_in`).
 - **`os2sem_cerrar`:** 6 con un handle inválido (también uno ya cerrado), 301
-  con dueño, 0 libre o en *owner died* (esto último provisional, D-246, 5).
-- **`os2sem_consultar` (D-246, 4):** libre → PID 0 (provisional), TID sin
-  tocar y conteo 0; handle inválido (6) → PID 0 (provisional), TID y conteo
-  sin tocar; *owner died* (105) → PID y TID del dueño muerto y conteo 1. «Sin
-  tocar» es devolver el valor de entrada (`pid_in`, `tid_in`, `count_in`),
-  porque el invitado ya lo tenía. Las pruebas usan centinelas en las tres
-  salidas.
+  con dueño, 0 libre o en *owner died* (observado, precisión de D-246).
+- **`os2sem_consultar` (D-246, 4, con su precisión del 4 de noviembre de
+  2026):** libre → PID y TID sin tocar y conteo 0; handle inválido (6) →
+  ninguna salida escrita; *owner died* (105) → PID y TID del dueño muerto y
+  conteo 1. «Sin tocar» es devolver el valor de entrada (`pid_in`, `tid_in`,
+  `count_in`), porque el invitado ya lo tenía. Las pruebas usan centinelas en
+  las tres salidas.
 
 `DosRequestMutexSem` y `DosReleaseMutexSem` (R3), los plazos (R4) y la
 terminación (R5) no están en R2. Hasta R5 nada lleva un mutex a *owner died*:

@@ -86,21 +86,27 @@ class LimiteDeSemaforos(unittest.TestCase):
 
 
 class PunterosDeSemaforos(unittest.TestCase):
-    """Spec SM, R2 (D-51, modified by D-172): the mutex APIs have not been observed with a bad pointer, so they
-    keep the default, ERROR_INVALID_ADDRESS (487). SEMMTX (variants PNULOC and PNULOQ) observes it."""
+    """Spec SM, R2 (D-248, modifying D-51 as D-172): a bad pointer in DosCreateMutexSem and DosQueryMutexSem raises
+    the exception (observed with SEMMTX, variants PNULOC and PNULOQ); DosCloseMutexSem has no pointers."""
 
     @staticmethod
     def funcion(codigo, ordinal):
         ini = codigo.index(f"static uint32_t api_doscalls_{ordinal}(uint32_t args)")
         return codigo[ini:codigo.index("\n}\n", ini)]
 
-    def test_487_por_omision(self):
+    def test_excepcion(self):
         codigo, err, gen = generar()
         self.assertEqual((codigo, err), (0, ""))
-        for ordinal in (331, 333, 336):
+        for ordinal in (331, 336):
             f = self.funcion(gen["monitor/gen_dispatch.c"], ordinal)
-            self.assertIn("return ERROR_INVALID_ADDRESS;", f)
+            self.assertIn(f"return gen_raise_exception(1u, {ordinal}u, ", f)
+            self.assertNotIn("return ERROR_INVALID_ADDRESS;", f)
             self.assertNotIn("return ERROR_INVALID_PARAMETER;", f)
+
+    def test_cierre_sin_punteros(self):
+        codigo, err, gen = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertNotIn("gen_ptr_ok", self.funcion(gen["monitor/gen_dispatch.c"], 333))
 
 
 class GanchoDeAlarma(unittest.TestCase):

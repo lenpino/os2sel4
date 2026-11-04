@@ -33,8 +33,8 @@ out = [
 ]
 
 # DosCloseMutexSem. An invalid handle gives 6; a mutex with an owner (or with
-# waiters) gives 301; a mutex in owner died state closes with 0 (provisional,
-# D-246, 5).
+# waiters) gives 301; a mutex in owner died state closes with 0 (observed,
+# D-246, refined on 4 November 2026).
 [[op]]
 name = "close_mutex"
 id = 2
@@ -46,9 +46,9 @@ in = [
 
 # DosQueryMutexSem (D-246, 4). The guest values of the three outputs come in
 # (pid_in, tid_in, count_in) and go out unchanged where the API writes nothing:
-# free -> pid 0 (provisional), tid and count 0; invalid handle (6) -> pid 0
-# (provisional), tid and count as they came; owner died (105) -> pid and tid of
-# the dead owner and count 1.
+# free -> pid and tid as they came, count 0; invalid handle (6) -> the three as
+# they came; owner died (105) -> pid and tid of the dead owner and count 1
+# (D-246, 4, as refined on 4 November 2026).
 [[op]]
 name = "query_mutex"
 id = 3

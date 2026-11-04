@@ -130,18 +130,18 @@ static void consulta_con_centinelas(void)
     uint32_t h = 0, pid, tid, cnt;
 
     os2sem_init(&s);
-    /* Invalid handle: 6, PID 0 (provisional), TID and count as they came. */
-    pid = tid = cnt = SENT;
-    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, 0x00010001u, SENT, 0x1111u, 0x2222u, &pid, &tid, &cnt),
+    /* Invalid handle: 6, and none of the three outputs is written (D-246, 4). */
+    pid = tid = cnt = 0;
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, 0x00010001u, 0x5555u, 0x1111u, 0x2222u, &pid, &tid, &cnt),
              ERROR_INVALID_HANDLE);
-    CHECK_EQ(pid, 0);
+    CHECK_EQ(pid, 0x5555u);
     CHECK_EQ(tid, 0x1111u);
     CHECK_EQ(cnt, 0x2222u);
-    /* Free: 0, PID 0 (provisional), TID as it came, count 0. */
+    /* Free: 0, PID and TID as they came, count 0 (the only output written). */
     CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h), 0);
     pid = tid = cnt = 0;
     CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h, 0x5555u, 0x1111u, 0x2222u, &pid, &tid, &cnt), 0);
-    CHECK_EQ(pid, 0);
+    CHECK_EQ(pid, 0x5555u);
     CHECK_EQ(tid, 0x1111u);
     CHECK_EQ(cnt, 0);
     /* Owned: PID, TID and count of the owner, not the sentinels. */
@@ -198,7 +198,7 @@ static void dueno_muerto(void)
     CHECK_EQ(cnt, 1);
     /* A new thread that reuses the TID (another generation) is not confused with it: the data are by value. */
     CHECK_EQ(e->dueno.gen, OTRO.gen);
-    /* Close in owner died: 0 (provisional, D-246, 5); then the handle is invalid. */
+    /* Close in owner died: 0 (observed, D-246); then the handle is invalid. */
     CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h), 0);
     CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h), ERROR_INVALID_HANDLE);
 }
@@ -282,10 +282,11 @@ static void propiedad(void)
                 if (k < n[p]) {
                     CHECK_EQ(rc, 0);
                     CHECK_EQ(cnt, dueno[p][k] ? 1u : 0u);
-                    CHECK_EQ(pid, dueno[p][k] ? YO.pid : 0u);
+                    CHECK_EQ(pid, dueno[p][k] ? YO.pid : SENT);
                     CHECK_EQ(tid, dueno[p][k] ? YO.tid : SENT);
                 } else {
                     CHECK_EQ(rc, ERROR_INVALID_HANDLE);
+                    CHECK_EQ(pid, SENT);
                     CHECK_EQ(tid, SENT);
                     CHECK_EQ(cnt, SENT);
                 }
