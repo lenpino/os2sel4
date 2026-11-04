@@ -31,6 +31,7 @@ comparan con la salida de ArcaOS.
 | E, formato LX | `EXEPACK`, `DLLSCAN` | `EXEPACK` |
 | F, tiempo, hilos y procesos | `EXECERR` (S9), `TIEMPO` (ST), `TLM` (S10) | `TIEMPO`, `TLM` |
 | G, hilos | `HILOS` (S10) | `HILOS` |
+| H, semáforos | `SEMMTX` (SM) | `SEMMTX` |
 
 ## Uso
 

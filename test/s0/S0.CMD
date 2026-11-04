@@ -1,5 +1,5 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|<PROBE> ...]   (no arguments: every group)
+   Usage: S0 [A|B|C|D|E|F|G|H|<PROBE> ...]   (no arguments: every group)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -96,8 +96,12 @@ call agregar 'G', 'HILOS',     'NPTID',    'HILOSN.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'NPFN',     'HILOSF.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'WPTID',    'HILOSW.EXE',            'AMBOS'
 call agregar 'G', 'HILOS',     'PADRE',    'HILOSP.EXE',            'AMBOS'
+/* Group H (Spec SM, R0): SEMMTX (D-216 to D-219) and its variant UNO, a
+   process of its own (thread 1 ends while it owns a mutex). */
+call agregar 'H', 'SEMMTX',    '',         'SEMMTX.EXE',            'AMBOS'
+call agregar 'H', 'SEMMTX',    'UNO',      'SEMMTXU.EXE',           'AMBOS'
 
-if pedidos = '' then pedidos = 'A B C D E F G'
+if pedidos = '' then pedidos = 'A B C D E F G H'
 corridas = 0
 do i = 1 to n
     if wordpos(t.i.grupo, pedidos) = 0 & wordpos(t.i.sonda, pedidos) = 0 then

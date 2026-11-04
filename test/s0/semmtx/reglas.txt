@@ -1,0 +1,12 @@
+# Comparison rules of SEMMTX (scripts/s0-compare.py; Spec SM, R0). Provisional:
+# they are reviewed with the ArcaOS output before R3 (SM, requirement 0), so
+# the HMTX values, the owner-died results and the wake-up order are compared
+# exactly for now and each difference is decided in the conversation.
+# Name and DC_SEM_SHARED (case 12): os2sel4 answers 50 for both. It is a
+# temporary deviation of os2sel4, not IBM semantics (D-219).
+desvio nombre.con_nombre 50      # D-219
+desvio nombre.compartido 50      # D-219
+# Differences of QSV_MS_COUNT around the waits: they depend on the clock, as
+# in TIEMPO; the tick grid is checked apart after the review.
+excluir variable plazo_*.dif
+excluir variable plazo_*.dif_sleep

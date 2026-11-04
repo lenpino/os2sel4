@@ -108,6 +108,17 @@ APIRET __syscall DosResumeThread(ULONG tid);
 APIRET __syscall DosQueryMem(void *pb, ULONG *pcb, ULONG *pFlag);
 APIRET __syscall DosAllocSharedMem(void **ppb, const char *pszName, ULONG cb, ULONG flag);
 
+/* Row «Semáforo mutex» (Spec SM, R0): cp1.inf, bsedos.h and the ordinal
+ * table of SG24-4640. HMTX, PID and TID are ULONG in the 32-bit API. */
+#define DC_SEM_SHARED 0x01u
+#define SEM_INDEFINITE_WAIT 0xFFFFFFFFu
+#define SEM_IMMEDIATE_RETURN 0u
+APIRET __syscall DosCreateMutexSem(const char *pszName, ULONG *phmtx, ULONG flAttr, ULONG fState);
+APIRET __syscall DosCloseMutexSem(ULONG hmtx);
+APIRET __syscall DosRequestMutexSem(ULONG hmtx, ULONG ulTimeout);
+APIRET __syscall DosReleaseMutexSem(ULONG hmtx);
+APIRET __syscall DosQueryMutexSem(ULONG hmtx, ULONG *ppid, ULONG *ptid, ULONG *pulCount);
+
 #define XCPT_ACCESS_VIOLATION 0xC0000005u
 #define EH_UNWINDING 0x02u
 #define EH_EXIT_UNWIND 0x04u

@@ -252,6 +252,15 @@ exe_c HILOSF.EXE hilosF.o
 exe_c HILOSW.EXE hilosW.o xcpt.o
 exe_c HILOSP.EXE hilosP.o
 
+# --- Group H ------------------------------------------------------------------
+
+# SEMMTX: the private mutex semaphore (Spec SM, R0; D-216 to D-219) and its
+# variant UNO, thread 1 ending while it owns a mutex.
+cc "$S0/semmtx/semmtx.c"
+exe_c SEMMTX.EXE semmtx.o
+$WCC -dSEMMTX_UNO -fo="$OBJ/semmtxu.o" "$S0/semmtx/semmtx.c"
+exe_c SEMMTXU.EXE semmtxu.o
+
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 
 # HILOSB and HILOSBN (Spec S10, R7; test/s10/README.md, case 4): threads that
