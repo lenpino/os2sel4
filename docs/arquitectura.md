@@ -1,4 +1,4 @@
-# Arquitectura (estado al 2 de noviembre de 2026)
+# Arquitectura (estado al 3 de noviembre de 2026)
 
 Vista resumida de las decisiones D-01 a D-243. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
@@ -257,6 +257,29 @@ demultiplexores con validación de punteros obligatoria (D-32), la tabla de
 servidores, los límites, los presupuestos de memoria y los bancos de
 respuesta diferida (D-57, D-200, D-209, D-211), y las pruebas en el host.
 
+## Calidad del código (SQ)
+
+SQ agregó al pipeline tres preguntas además de «¿funciona?»: si el código está
+bien construido, si respeta la arquitectura y si las pruebas detectarían un
+error. No cambia el comportamiento del sistema. Rige el trinquete (D-230): lo
+que existía al comenzar SQ es la línea de partida, cada excepción tiene una
+justificación, un hallazgo nuevo hace fallar `scripts/ci.sh` y las listas de
+excepciones solo disminuyen. Hay tres niveles vigentes y uno diferido.
+
+| Nivel | Qué es | Cuándo corre | ¿Bloquea? |
+| --- | --- | --- | --- |
+| N1. Construcción y arquitectura | `-Wall -Wextra -Werror` en el código propio (D-231); `gcc -fanalyzer` y `cppcheck` con listas de excepciones (D-231, D-238); las pruebas del host con ASan y UBSan; reglas de arquitectura A1 a A8.2 de `docs/reglas-arquitectura.toml`, comprobadas por `scripts/check_arquitectura.py` (D-232, D-239) | `scripts/ci.sh`, en cada commit | Sí |
+| N2. Métricas, cobertura y mutación | `scripts/metricas.sh` (líneas, binarios, excepciones, estilo de `cppcheck`, cobertura gcov, costos por hilo y por espacio) y `scripts/mutar.sh` (mutador propio con cuatro operadores sobre `servers/memory`, `monitor/paginacion.c`, `lib/os2mem` y el cierre de hilos); `out/calidad/` | A mano, al cerrar una spec; no forman parte de `ci.sh` | No. Solo miden; los umbrales se fijan al cerrar SM (D-233, D-240) |
+| N3. Revisión independiente | `scripts/revisar.sh` con Codex (D-234, D-241, D-242) | Diferido (D-243): los scripts, el prompt y el esquema quedan en el repositorio sin usarse en `ci.sh`; se retoma en una spec propia | No aplica |
+| N4. Utilidad con programas reales | Lugar reservado: `docs/revisiones/<hito>-utilidad.md` | En los hitos; lo define H5 | Criterio del hito |
+
+Lo que `ci.sh` ejecuta de N1 (una línea por comprobador): `fanalyzer`,
+`cppcheck`, `sanitizadores` y `arquitectura`; el detalle va a
+`out/calidad/`. Lo que mide N2 no tiene umbrales todavía: la primera serie
+(cobertura de líneas y ramas, puntuación de mutación, costos) es la línea de
+partida para SM. La capa de pruebas de `servers/memory` usa una simulación de
+seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
+
 ## Estado
 
 | Componente | Estado |
@@ -278,4 +301,5 @@ respuesta diferida (D-57, D-200, D-209, D-211), y las pruebas en el host.
 | Servicio de tiempo `time`, hora mapeada y `DosSleep` (D-187 a D-192) | Implementado (ST): TSC calibrado con el PIT, plazos por el canal 0 y el IOAPIC, página de hora y `lib/clock`, `wait_until`, `wait_for`, `cancel`, `info` y `proclife`; `DosSleep` declarativo con `monitor.yield`; desde la enmienda E1 (D-215), cuadrícula de tics de 31 ms para `DosSleep` y `QSV_MS_COUNT`; sonda dual `TIEMPO` |
 | Nomenclatura `kal42` de la capa entre el kernel y las personalidades (D-214, D-229) | Implementado (SK) |
 | Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10, cerrada el 2 de noviembre de 2026): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
-| Calidad del código (SQ, D-230 a D-236, D-238 a D-243), semáforo mutex (SM, D-216 a D-219), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SQ, SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
+| Calidad del código (D-230 a D-236, D-238 a D-243) | Implementado (SQ, cerrada el 3 de noviembre de 2026): N1 en `ci.sh`, N2 con `metricas.sh` y `mutar.sh`, N4 reservado; N3 diferido (D-243) |
+| Semáforo mutex (SM, D-216 a D-219), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SM, S11 y H5a aprobadas, S12 y S13 por diseñar |

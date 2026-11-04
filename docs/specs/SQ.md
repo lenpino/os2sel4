@@ -1,7 +1,7 @@
 # Spec SQ: pipeline de calidad del código
 
-- Estado: aprobada el 28 de octubre de 2026; se implementa después del
-  cierre de S10.
+- Estado: aprobada el 28 de octubre de 2026; cerrada el 3 de noviembre de
+  2026 con R7 diferido (D-243).
 - Depende de: S10 cerrada. Desbloquea: SM (nace con el pipeline).
 - Orden propuesto (modifica D-225): SK → S10 → **SQ** → SM → S13 → S11 → S12 → H5.
 - Decisiones aplicables: D-143 a D-146 y D-183 (regla de portabilidad),
@@ -160,7 +160,8 @@ pruebas de S10.
    informan la puntuación y la lista de mutantes sobrevivientes, cada uno
    clasificado como prueba faltante o mutación equivalente. *Detención:* la
    lista, antes de agregar pruebas.
-8. **R7. Revisión independiente.** `scripts/revisar.sh`, el esquema JSON,
+8. **R7. Revisión independiente** (diferido por D-243; los scripts quedan
+   en el repositorio sin usarse en `ci.sh`). `scripts/revisar.sh`, el esquema JSON,
    `docs/prompts/revision-codigo.md` y `docs/revisiones/README.md` con la
    lista rotativa de archivos críticos. Primera aplicación sobre el diff
    completo de S10, con informe en `docs/revisiones/S10.md`. El diff se
@@ -457,4 +458,89 @@ pruebas de S10.
 
 ## Resultado
 
-(Se completa al cerrar.)
+SQ se cierra el 3 de noviembre de 2026. R0 a R6 y R8 están hechos; R7 se
+difiere por D-243: los scripts, el prompt y el esquema de la revisión
+independiente quedan en el repositorio, fuera de `ci.sh`, y la revisión se
+retoma en una spec propia.
+
+### Commits
+
+| Requisito | Commits |
+| --- | --- |
+| R0 y R1: línea base, regla de `compare-baseline.py` para `s10w`, `-Wall -Wextra -Werror` | `87d47a1`, `7702fe7` (D-238) |
+| R2: `gcc -fanalyzer` y `cppcheck` en `ci.sh`, con correcciones aprobadas | `ad41e90`, `a2784ea` |
+| R3: pruebas del host con ASan y UBSan | `0e61e47` |
+| R4: reglas de arquitectura A1 a A8.2 | `6384c05` (D-239 en `09decd0`) |
+| R5: métricas y cobertura | `e8b5ed3` |
+| R6: mutación y pruebas nuevas de liberación y límites | `ee14784`, `c93a6db` (D-240 en `7888d07`), `18700ff` |
+| R7 (diferido, D-243): `revisar.sh`, `revisar.py`, `criticos.txt` y su `README.md` | `053ebcc`, `18700ff` (D-241), `0dabdd0` (D-242) |
+| R8: cierre | el commit de este cambio |
+
+### Criterios de aceptación
+
+1. **Se cumple.** `scripts/ci.sh --run` termina con `ci: OK`
+   (`out/ci/resumen.txt`) y `compare-baseline.py out/baseline-SQ/serial
+   out/ci/serial` informa «42 archivos, 0 con diferencias». Ninguna
+   corrección de SQ movió la línea base.
+2. **Se cumple.** Cada comprobador nuevo tiene un control negativo en
+   `test/host`: `test_analisis.py` (R2), `test_sanitizadores.py` (R3),
+   `test_arquitectura.py` (R4), `test_metricas.py` (R5), `test_mutar.py` (R6),
+   `test_compare_baseline.py` (la regla de R0) y `test_revisar.py` (R7,
+   diferido, pero con sus controles hechos).
+3. **Se cumple.** Las listas de excepciones existen y cada entrada tiene su
+   justificación: `fanalyzer` 6 entradas (7 hallazgos), `cppcheck` 3 y
+   `arquitectura` 16 (`a2784ea`, `6384c05`). Un hallazgo nuevo hace fallar
+   `ci.sh`, y una excepción sin hallazgo también.
+4. **Se cumple en parte; el resto queda diferido por D-243.** Existen el
+   primer `out/calidad/metricas.json` (`e8b5ed3`) y la puntuación de mutación
+   (`ee14784`, mejorada en `c93a6db`). El informe de revisión de S10 con todos
+   sus hallazgos respondidos no existe: la pasada `mecanica` dejó 8 hallazgos
+   en `docs/revisiones/S10-pendientes.md`, sin verificar ni responder, y la
+   pasada de fondo no se corrió (D-243, 4 y 5).
+
+### Tiempo de `ci.sh` (R8)
+
+Medida del 3 de noviembre de 2026, sin `--run`, con la carga ajena que había:
+`VirtualBoxVM` cerca del 94 % de un núcleo y el servicio de `batchml`
+activo. La carga media del minuto fue 8,51 en 49 muestras, con un máximo de
+15,73.
+
+| Paso | R0 | Cierre |
+| --- | --- | --- |
+| Pruebas del host | n/d | 102 s |
+| Compilación de A | n/d | 147 s |
+| Compilación de B | n/d | 300 s |
+| Análisis estático | n/d | 174 s |
+| Reglas de arquitectura | n/d | 1 s |
+| Total | 366 s | 724 s |
+
+El total de 724 s no supera los 732 s, el doble de los 366 s de R0, pero
+queda a 8 s del límite y con carga alta. Con menos carga ajena, una medida
+anterior del mismo pipeline dio 431 s (carga media 6,4). Por eso no hay
+decisión pendiente sobre pasar el análisis a `--run`. No cuento con el
+desglose por paso de R0, solo con su total. De los 102 s de las pruebas del host, 16 s son
+las 40 pruebas de `test_revisar.py` (medido aparte en el contenedor); eso es
+un costo de un código diferido que `ci.sh` sigue ejecutando.
+La corrida con `--run` tardó 124 s en las pruebas del host, 201 s en A, 343 s
+en B, 174 s en el análisis, 2 s en las reglas, 27 s en `run-A` y 147 s en
+`run-B` (1.018 s en total, carga media 10,58 en 68 muestras).
+
+### Segunda serie de N2 (sin umbrales; D-233, D-240)
+
+`out/calidad/metricas.json` del cierre, contra el de R5: 37.908 líneas (antes
+36.332), cobertura de 89,8 % de líneas y 79,4 % de ramas (88,9 % y 78,0 %),
+75 hallazgos de estilo de `cppcheck` (73) y 0 avisos de la propia medición.
+Mutación: 541 mutantes, 399 muertos, 114 sobrevivientes, 28 inválidos y 166
+sin cobertura; puntuación 77,8 % (74,1 % en R5). `servers/memory` pasa de
+73,9 % a 79,5 %. Estos números y la lista de sobrevivientes son la línea de
+partida para SM, donde se fijan los umbrales.
+
+### Queda abierto
+
+- **A1:** la excepción de `servers/memory/presupuesto.c` (`lib/os2exec/internas.h`)
+  se corrige en otra spec: `memory` debe recibir por configuración las
+  páginas internas por hilo (D-239).
+- **Mutantes equivalentes:** `mapeo.c:203`, `:587` (dos), `:622` y `memory.c:335`
+  (nota de R6).
+- **N3:** revisión independiente diferida (D-243); 8 hallazgos de S10 sin
+  verificar en `docs/revisiones/S10-pendientes.md`.
