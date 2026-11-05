@@ -1,0 +1,11 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-05
+recolectada=2026-11-05T21:20:09Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=DLLTERM.TXT lineas=2542
+resumen=DLLSCAN-RESUMEN.txt
+ordinales=DOSCALL1-ORDINALES.txt
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/EXEPAKG.EXE bytes=69037
+fixture=exepack/exepkg1.exe bytes=50881
+fixture=exepack/exepkg2.exe bytes=27305
