@@ -278,7 +278,18 @@ static bool armar(void *ctx, uint64_t instante)
     return true;
 }
 
-static const struct os2sem_ops OPS = { 0, guardar, responder, ahora, armar };
+static uint64_t soltadas[64];   /* tokens dropped without a reply (R5) */
+static unsigned nsoltadas;
+
+static void descartar(void *ctx, uint64_t ficha)
+{
+    (void)ctx;
+    if (nsoltadas < sizeof soltadas / sizeof soltadas[0])
+        soltadas[nsoltadas] = ficha;
+    nsoltadas++;
+}
+
+static const struct os2sem_ops OPS = { 0, guardar, responder, ahora, armar, descartar };
 
 static void reiniciar(void)
 {
@@ -286,6 +297,7 @@ static void reiniciar(void)
     sig_ficha = 0;
     banco_lleno = 0;
     nresp = 0;
+    nsoltadas = 0;
     dadas = 0;
     reloj_t = 1000;
     reloj_ok = 1;
@@ -799,6 +811,7 @@ struct mod_cola {
     int hilo[HILOS];
     uint64_t ficha[HILOS];
     uint64_t plazo[HILOS];
+    int muerto;                 /* owner died (R5): requests and releases give 105 */
 };
 
 static uint64_t mod_proximo(const struct mod_cola m[2])
@@ -874,7 +887,7 @@ static void propiedad_de_plazos(void)
     unsigned seq, paso;
 
     for (seq = 0; seq < SEQ_PLAZOS; seq++) {
-        struct mod_cola m[2] = { { -1, 0, 0, { 0 }, { 0 }, { 0 } }, { -1, 0, 0, { 0 }, { 0 }, { 0 } } };
+        struct mod_cola m[2] = { { -1, 0, 0, { 0 }, { 0 }, { 0 }, 0 }, { -1, 0, 0, { 0 }, { 0 }, { 0 }, 0 } };
         int espera[HILOS];
         uint32_t h[2] = { 0, 0 };
         unsigned t, k;
@@ -886,7 +899,7 @@ static void propiedad_de_plazos(void)
             espera[t] = -1;
         for (paso = 0; paso < 40; paso++) {
             struct os2sem_quien q;
-            unsigned op = azar(8);
+            unsigned op = azar(9);
 
             t = azar(HILOS);
             k = azar(2);
@@ -905,6 +918,26 @@ static void propiedad_de_plazos(void)
                 verificar_respuestas(antes, e, 0);
             } else if (espera[t] >= 0) {
                 continue;
+            } else if (op == 8) {
+                /* The thread ends (R5): what it owns passes to owner died and its waits get 105 once. */
+                unsigned antes = nresp, n = 0;
+                struct esperada e[HILOS];
+
+                for (k = 0; k < 2; k++) {
+                    if (m[k].dueno != (int)t)
+                        continue;
+                    while (m[k].n > 0) {
+                        e[n].ficha = m[k].ficha[0];
+                        e[n++].rc = ERROR_SEM_OWNER_DIED;
+                        espera[m[k].hilo[0]] = -1;
+                        mod_quitar(&m[k], 0);
+                    }
+                    m[k].dueno = -1;
+                    m[k].muerto = 1;
+                }
+                os2sem_hilo_fin(&s, SLOT_A, PROC_A, q, &OPS);
+                verificar_respuestas(antes, e, n);
+                CHECK_EQ(nsoltadas, 0);
             } else if (op < 5) {
                 uint32_t modo = azar(4), rc;
                 uint64_t plazo = modo == 0 ? OS2SEM_PLAZO_INMEDIATO : modo == 1 ? OS2SEM_PLAZO_INDEFINIDO : reloj_t + 1 + azar(700);
@@ -912,7 +945,9 @@ static void propiedad_de_plazos(void)
 
                 rc = pedir(q, h[k], plazo);
                 CHECK_EQ(nresp, antes);
-                if (m[k].dueno < 0) {
+                if (m[k].muerto) {
+                    CHECK_EQ(rc, ERROR_SEM_OWNER_DIED);
+                } else if (m[k].dueno < 0) {
                     CHECK_EQ(rc, 0);
                     m[k].dueno = (int)t;
                     m[k].cuenta = 1;
@@ -934,7 +969,10 @@ static void propiedad_de_plazos(void)
                 struct esperada e[HILOS];
                 unsigned n = 0;
 
-                if (m[k].dueno != (int)t) {
+                if (m[k].muerto) {
+                    CHECK_EQ(rc, ERROR_SEM_OWNER_DIED);
+                    CHECK_EQ(nresp, antes);
+                } else if (m[k].dueno != (int)t) {
                     CHECK_EQ(rc, ERROR_NOT_OWNER);
                     CHECK_EQ(nresp, antes);
                 } else {
@@ -1072,6 +1110,176 @@ static void propiedad(void)
     }
 }
 
+/* --- R5: termination ----------------------------------------------------------------- */
+
+/* How many times the token was answered, and how many times it was dropped. */
+static unsigned respuestas_de(uint64_t ficha)
+{
+    unsigned n = 0, i;
+
+    for (i = 0; i < nresp && i < sizeof resp / sizeof resp[0]; i++)
+        n += resp[i].ficha == ficha;
+    return n;
+}
+
+static unsigned soltadas_de(uint64_t ficha)
+{
+    unsigned n = 0, i;
+
+    for (i = 0; i < nsoltadas && i < sizeof soltadas / sizeof soltadas[0]; i++)
+        n += soltadas[i] == ficha;
+    return n;
+}
+
+static const struct os2sem_quien TRES = { 5, 4, 1 };
+static const struct os2sem_quien REUSO = { 5, 2, 8 };   /* the TID of YO, another generation */
+
+static void fin_del_dueno(void)
+{
+    uint32_t h = 0, pid = SENT, tid = SENT, cnt = SENT;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h), 0);
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INDEFINIDO), 0);
+    CHECK_EQ(pedir(OTRO, h, 5000), OS2SEM_DIFERIDA);                    /* token 1, finite */
+    CHECK_EQ(pedir(TRES, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA); /* token 2 */
+    CHECK_EQ(alarma_sim, 5000);
+    os2sem_hilo_fin(&s, SLOT_A, PROC_A, YO, &OPS);
+    /* Each wait got 105 once, nobody owns, no wait or alarm is left. */
+    CHECK_EQ(nresp, 2);
+    CHECK_EQ(respuestas_de(1), 1);
+    CHECK_EQ(respuestas_de(2), 1);
+    CHECK_EQ(resp[0].rc, ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(resp[1].rc, ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(nsoltadas, 0);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(os2sem_proximo_plazo(&s), 0);
+    CHECK_EQ(alarma_sim, 0);
+    /* The history is by value: PID and TID of the dead owner, count 1. */
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h, SENT, SENT, SENT, &pid, &tid, &cnt), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(pid, YO.pid);
+    CHECK_EQ(tid, YO.tid);
+    CHECK_EQ(cnt, 1);
+    /* A request, a release (also of a thread that reuses the TID) and the waits' own threads give 105. */
+    CHECK_EQ(pedir(OTRO, h, OS2SEM_PLAZO_INDEFINIDO), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(liberar(REUSO, h), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(liberar(YO, h), ERROR_SEM_OWNER_DIED);
+    /* A later deadline or a second end of the same thread resolves nothing again. */
+    reloj_t = 9000;
+    os2sem_vencer(&s, &OPS);
+    os2sem_hilo_fin(&s, SLOT_A, PROC_A, YO, &OPS);
+    CHECK_EQ(nresp, 2);
+    CHECK_EQ(alarma_sim, 0);
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h), 0);
+}
+
+static void fin_de_hilo_con_cuenta(void)
+{
+    uint32_t h = 0, cnt = SENT, pid = SENT, tid = SENT;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(YO, h, 0), 0);
+    CHECK_EQ(pedir(YO, h, 0), 0);                     /* count 3 */
+    os2sem_hilo_fin(&s, SLOT_A, PROC_A, YO, &OPS);
+    CHECK_EQ(nresp, 0);                               /* no waiters: nothing to answer */
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h, SENT, SENT, SENT, &pid, &tid, &cnt), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(cnt, 1);                                 /* the count of the dead owner is 1 (D-246) */
+}
+
+static void fin_de_hilo_ajeno(void)
+{
+    uint32_t h1 = 0, h2 = 0, tid, cnt;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h1), 0);
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h2), 0);
+    CHECK_EQ(pedir(OTRO, h1, 7000), OS2SEM_DIFERIDA);                /* token 1: OTRO waits */
+    CHECK_EQ(pedir(OTRO, h2, 8000), OS2SEM_DIFERIDA);                /* token 2 (a stopped thread may hold two in the model) */
+    CHECK_EQ(alarma_sim, 7000);
+    /* A thread that owns nothing ends while it waits: its tokens are dropped, never answered. */
+    os2sem_hilo_fin(&s, SLOT_A, PROC_A, OTRO, &OPS);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(soltadas_de(1), 1);
+    CHECK_EQ(soltadas_de(2), 1);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(alarma_sim, 0);                                         /* no wait is left: no alarm */
+    /* The owner is not touched. */
+    consulta(h1, &tid, &cnt);
+    CHECK_EQ(tid, YO.tid);
+    CHECK_EQ(cnt, 1);
+    CHECK_EQ(liberar(YO, h1), 0);
+    /* A thread that ends and owns nothing, with waits of others queued: they stay and the alarm follows them. */
+    CHECK_EQ(pedir(OTRO, h2, 9000), OS2SEM_DIFERIDA);                /* token 3 */
+    CHECK_EQ(pedir(TRES, h2, 6000), OS2SEM_DIFERIDA);                /* token 4 */
+    CHECK_EQ(alarma_sim, 6000);
+    os2sem_hilo_fin(&s, SLOT_A, PROC_A, TRES, &OPS);
+    CHECK_EQ(soltadas_de(4), 1);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(alarma_sim, 9000);                                      /* recalculated to the remaining one */
+    CHECK_EQ(nresp, 0);
+}
+
+static void fin_del_proceso(void)
+{
+    uint32_t ha = 0, hb = 0, h2 = 0;
+    const struct os2sem_quien B1 = { 6, 2, 1 }, B2 = { 6, 3, 1 };
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &ha), 0);
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h2), 0);
+    CHECK_EQ(crear(SLOT_B, PROC_B, B1, 1, &hb), 0);
+    CHECK_EQ(os2sem_pedir(&s, SLOT_A, PROC_A, OTRO, ha, 4000, &OPS), OS2SEM_DIFERIDA);             /* token 1 */
+    CHECK_EQ(os2sem_pedir(&s, SLOT_A, PROC_A, TRES, h2, OS2SEM_PLAZO_INDEFINIDO, &OPS), OS2SEM_DIFERIDA); /* 2 */
+    CHECK_EQ(os2sem_pedir(&s, SLOT_B, PROC_B, B2, hb, 6000, &OPS), OS2SEM_DIFERIDA);               /* token 3 */
+    CHECK_EQ(alarma_sim, 4000);
+    os2sem_proceso_fin(&s, SLOT_A, PROC_A, &OPS);
+    /* Tokens dropped, none answered; the other process keeps its wait and the alarm goes to it. */
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(soltadas_de(1), 1);
+    CHECK_EQ(soltadas_de(2), 1);
+    CHECK_EQ(soltadas_de(3), 0);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(alarma_sim, 6000);
+    /* The table is gone: its handles name nothing, for the same process or a new one in the slot. */
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, ha), ERROR_INVALID_HANDLE);
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A + 0x100ull, ha), ERROR_INVALID_HANDLE);
+    /* Ending it again, or a slot with another process, does nothing. */
+    os2sem_proceso_fin(&s, SLOT_A, PROC_A, &OPS);
+    os2sem_proceso_fin(&s, SLOT_B, PROC_A, &OPS);
+    CHECK_EQ(nsoltadas, 2);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    /* The last process: no waits and no alarm. */
+    os2sem_proceso_fin(&s, SLOT_B, PROC_B, &OPS);
+    CHECK_EQ(soltadas_de(3), 1);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(alarma_sim, 0);
+    /* An expired deadline of the dropped wait never answers: the alarm that was due finds nothing. */
+    reloj_t = 99999;
+    os2sem_vencer(&s, &OPS);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(alarma_sim, 0);
+}
+
+static void fin_con_fallo_de_alarma(void)
+{
+    uint32_t h = 0;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 3000), OS2SEM_DIFERIDA);
+    armar_ok = 0;                                     /* cancelling fails: the next change re-arms */
+    os2sem_proceso_fin(&s, SLOT_A, PROC_A, &OPS);
+    CHECK_EQ(soltadas_de(1), 1);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(nresp, 0);
+    armar_ok = 1;
+    CHECK_EQ(crear(SLOT_A, PROC_A + 0x100ull, YO, 1, &h), 0);
+    CHECK_EQ(os2sem_pedir(&s, SLOT_A, PROC_A + 0x100ull, OTRO, h, 4000, &OPS), OS2SEM_DIFERIDA);
+    CHECK_EQ(alarma_sim, 4000);
+}
+
 int main(void)
 {
     PRUEBA(formato_del_handle);
@@ -1097,5 +1305,10 @@ int main(void)
     PRUEBA(liberar_con_vencidas);
     PRUEBA(reloj_y_alarma_que_fallan);
     PRUEBA(propiedad_de_plazos);
+    PRUEBA(fin_del_dueno);
+    PRUEBA(fin_de_hilo_con_cuenta);
+    PRUEBA(fin_de_hilo_ajeno);
+    PRUEBA(fin_del_proceso);
+    PRUEBA(fin_con_fallo_de_alarma);
     return PRUEBA_FIN();
 }

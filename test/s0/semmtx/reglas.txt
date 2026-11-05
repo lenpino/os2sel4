@@ -5,10 +5,6 @@
 # reproduce the numbers of ArcaOS; the return codes of the same cases are
 # still compared (D-217).
 excluir *_hmtx                   # D-217
-# Name and DC_SEM_SHARED (case 12): os2sel4 answers 50 for both. It is a
-# temporary deviation of os2sel4, not IBM semantics (D-219).
-desvio nombre.con_nombre 50      # D-219
-desvio nombre.compartido 50      # D-219
 # Differences of QSV_MS_COUNT around the waits: they depend on the clock, as
 # in TIEMPO; the tick grid is checked apart after the review.
 excluir variable plazo_*.dif
@@ -18,6 +14,43 @@ excluir variable plazo_*.dif_sleep
 # instruction, inside the stub of DOSCALLS of each system, so only its class
 # is compared (the SEMMTX output has no «ctx modulo»: it is «otra» in both).
 direccion pnulo_*.dir            # D-248
+# Rules of the base output (SEMMTX.EXE) only. The variants (UNO, PRIO, PNULOC and
+# PNULOQ) do not run these cases, and a «desvio» needs its field in the output.
+[BASE]
+# Name and DC_SEM_SHARED (case 12): os2sel4 answers 50 for both. It is a
+# temporary deviation of os2sel4, not IBM semantics (D-219).
+desvio nombre.con_nombre 50      # D-219
+desvio nombre.compartido 50      # D-219
+# Raw PID that DosQueryMutexSem writes (ArcaOS 20.45: 0x4D, the PID of the
+# process there; os2sel4: the index of its procid). It differs by nature between
+# systems (D-246). Only the 13 fields that hold a real PID are excluded, by
+# exact name: the ones that are 0xEEEEEEEE in ArcaOS (the sentinel, nothing
+# written: estado.q_libre_pid, anidar.q_fin_pid, cierre_doble.q_pid and
+# tid_plazo.q_pid) stay compared exactly, and so do all the *_pid_nz.
+excluir estado.q_pid
+excluir anidar.q65535_pid
+excluir anidar.q_mas_pid
+excluir no_dueno.q_tras_otro_pid
+excluir cierre_propio.q_pid
+excluir cierre_otro.q_pid
+excluir muerto_sin.q_antes_pid
+excluir muerto_sin.q_despues_pid
+excluir muerto_sin.q_libre_pid
+excluir muerto_dos.q_pid
+excluir muerto_dos.q_tras_a_pid
+excluir muerto_dos.q_fin_pid
+excluir tid_dueno.q_pid
+# Order in which the two waits of muerto_dos run after both get 105: the replies
+# leave in the order of the queue, but who writes first depends on the
+# scheduler, and the order of wake-up is provisional (D-217).
+excluir variable muerto_dos.a_orden   # D-217
+excluir variable muerto_dos.b_orden   # D-217
+# Outcome counts of the race (case 10). They depend on the clock and on the
+# deadline (a finite wait is not rounded to the tick, D-247, and the order of
+# wake-up is provisional, D-217). The properties stay exact: iteraciones, otro,
+# mal, ocupado and colgado.
+excluir variable carrera.con_0        # D-217, D-247
+excluir variable carrera.con_640      # D-217, D-247
 # Case orden_prio (variant PRIO, SEMMTXP.EXE): informative, ArcaOS only.
 # os2sel4 has no DosSetPriority and the wake-up order is provisional (D-217),
 # so nothing of it is compared.

@@ -33,8 +33,9 @@
  *   os2: arranque terminado
  * With OS2_SEM_ESTADISTICAS (SM image), after every end and before the
  * statistics of the memory:
- *   os2: sem esperas=<n> alarma=<instant>   (waits queued in all the mutexes
- *        and instant armed in time, 0 if none: both must be 0 at rest, D-218)
+ *   os2: sem esperas=<n> alarma=<instant> banco=<b>   (waits queued in all the
+ *        mutexes, instant armed in time (0 if none) and deferred replies in
+ *        use: all three must be 0 at rest, D-218, Spec SM R5)
  * With OS2_ESTADISTICAS (S6b and S10 test images), after every end also
  *   os2: estadisticas vmctl=<free>,<used>,<spaces> tablas=<t>,<t>,<t>,<t>,<t>
  *        objetos=<used>,<procs> consola=<refs> tareas=<free>,<tasks> piso=<x>
@@ -195,6 +196,8 @@ static void estadisticas(void)
 #endif
 
 static void lanzar(void);
+static void sem_hilo_fin(const struct os2exec_proc *p, struct os2sem_quien q);
+static void sem_proceso_fin(uint32_t slot, uint64_t proc);
 
 /*
  * Ends p through proc with the reason of its fin and, when proc answers,
@@ -202,7 +205,8 @@ static void lanzar(void);
  */
 static void terminar(struct os2exec_proc *p, const struct fin *f)
 {
-    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo, nfichas, i;
+    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo, nfichas, i, slot;
+    uint64_t procid;
     uint64_t fichas[OS2EXEC_MAX_HILOS];
     char modulo[OS2EXEC_MAX_NOMBRE];
     enum os_status st;
@@ -218,9 +222,13 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
      * answers, with the threads already stopped.
      */
     nfichas = os2exec_fichas_proceso(p, fichas);
+    slot = (uint32_t)(p - x.procs);
+    procid = os_procid_v(p->proc);
     st = os2exec_terminar(&x, p, motivo, codigo);
     for (i = 0; i < nfichas; i++)
         gen_defer_drop(fichas[i]);
+    /* The mutex waits of the stopped threads are dropped the same way, and the alarm is recalculated (Spec SM, R5). */
+    sem_proceso_fin(slot, procid);
     kal42_puts("os2: fin pid=");
     kal42_put_dec(pid);
     switch (f->motivo) {
@@ -265,6 +273,8 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     kal42_put_dec(os2sem_esperas(&sems));
     kal42_puts(" alarma=");
     kal42_put_dec(sems.alarma);
+    kal42_puts(" banco=");
+    kal42_put_dec(kal42_defer_in_use());
     kal42_puts("\n");
 #endif
 #ifdef OS2_ESTADISTICAS
@@ -347,6 +357,7 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
     struct os2exec_respuesta r[OS2EXEC_MAX_HILOS];
     struct os2exec_hilo *h;
     struct os2exec_error e;
+    struct os2sem_quien qs;
     uint64_t drop = 0;
     uint32_t n, i;
 
@@ -357,6 +368,9 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
         fin_exit(p, result);
         return;
     }
+    qs.pid = pid_de(p);
+    qs.tid = h->tid;
+    qs.gen = h->generacion;   /* before os2exec_hilo_salir grows it */
     n = os2exec_hilo_salir(&x, p, caller->tid, r, &drop, &e);
     if (n == OS2EXEC_HILO_INTERNO) {
         fallo_hilo(p, &e);
@@ -366,6 +380,7 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
         gen_os2proc_wait_thread_reply(r[i].ficha, 0, r[i].tid);
     if (drop != 0)
         gen_defer_drop(drop);
+    sem_hilo_fin(p, qs);   /* owner died for its mutexes (D-246, 1) */
 }
 
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,
@@ -778,6 +793,13 @@ static void responder_pedido(void *ctx, uint64_t ficha, uint32_t rc)
     gen_os2sem_request_mutex_reply(ficha, rc);
 }
 
+/* Drops the token of a wait whose thread is gone: no reply (D-209). */
+static void descartar_pedido(void *ctx, uint64_t ficha)
+{
+    (void)ctx;
+    gen_defer_drop(ficha);
+}
+
 /* The clock of the deadlines: the base of the monitor.sem_deadline conversion (D-190). */
 static bool reloj_sem(void *ctx, uint64_t *t)
 {
@@ -797,6 +819,30 @@ static bool armar_alarma(void *ctx, uint64_t instante)
     return gen_time_alarm(os_instant(instante)) == OS_OK;
 }
 
+/* The operations of os2sem on this server; ctx is the calling thread, or 0 outside a request. */
+static struct os2sem_ops ops_sem(void *ctx)
+{
+    const struct os2sem_ops o = { ctx, guardar_pedido, responder_pedido, reloj_sem, armar_alarma, descartar_pedido };
+
+    return o;
+}
+
+/* The thread q of p ended and the process goes on (R5; D-246, 1): owner died for what it owned. */
+static void sem_hilo_fin(const struct os2exec_proc *p, struct os2sem_quien q)
+{
+    const struct os2sem_ops o = ops_sem(0);
+
+    os2sem_hilo_fin(&sems, ranura_de(p), os_procid_v(p->proc), q, &o);
+}
+
+/* The process in slot ended (R5; D-209): its table, waits and deadlines go, with no replies. */
+static void sem_proceso_fin(uint32_t slot, uint64_t proc)
+{
+    const struct os2sem_ops o = ops_sem(0);
+
+    os2sem_proceso_fin(&sems, slot, proc, &o);
+}
+
 /*
  * DosRequestMutexSem (Spec SM; D-217, D-218). deadline is 0 (immediate), the
  * maximum instant (indefinite) or an absolute instant that the monitor
@@ -807,7 +853,7 @@ uint32_t os2sem_request_mutex(const struct gen_caller *caller, uint32_t hmtx, os
 {
     struct os2sem_quien q;
     struct os2exec_proc *p = quien_llama(caller, &q);
-    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido, reloj_sem, armar_alarma };
+    const struct os2sem_ops o = ops_sem((void *)caller);
 
     if (p == 0)
         return ERROR_INVALID_HANDLE;
@@ -819,7 +865,7 @@ uint32_t os2sem_release_mutex(const struct gen_caller *caller, uint32_t hmtx)
 {
     struct os2sem_quien q;
     struct os2exec_proc *p = quien_llama(caller, &q);
-    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido, reloj_sem, armar_alarma };
+    const struct os2sem_ops o = ops_sem((void *)caller);
 
     if (p == 0)
         return ERROR_INVALID_HANDLE;
@@ -874,7 +920,7 @@ void srv_notify(uint64_t bits)
  */
 void srv_on_alarm(void)
 {
-    const struct os2sem_ops o = { 0, guardar_pedido, responder_pedido, reloj_sem, armar_alarma };
+    const struct os2sem_ops o = ops_sem(0);
 
     os2sem_vencer(&sems, &o);
 }

@@ -9,10 +9,12 @@
 #
 # Requires the image of scripts/build.sh B sm. Exits with code 0 when
 # scripts/sm_comprobar.py accepts COM2 (serial.log) and COM1 (com1.log):
-# the servers ready, SEMTEST.EXE ended with motivo=exit codigo=0 followed by
-# «os2: sem esperas=0 alarma=0», the counters of memory back in the last line
+# the servers ready, SEMMTX.EXE, SEMMTXU.EXE (exit 33, D-210) and SEMTEST.EXE
+# ended, each followed by «os2: sem esperas=0 alarma=0 banco=0», the counters of memory back in the last line
 # of statistics, «os2: arranque terminado» and the COM1 lines of the cases
-# (exact counter, deadlines answered 640, the 200 races of case 10).
+# (exact counter, deadlines answered 640, the 200 races of case 10 and the cases
+# of R5); then the lines of SEMMTX and SEMMTXU must match their ArcaOS references
+# (test/fixtures/s0/SEMMTX.txt and SEMMTX-UNO.txt, with test/s0/semmtx/reglas.txt).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -45,6 +47,10 @@ esperar() {
             salida=$(comprobar) || rc=$?
             if [ "$rc" -eq 0 ]; then
                 time_ok "$LOG" "$CONFIG" >&2 || return 1
+                # SEMMTX.EXE (run 1) and SEMMTXU.EXE (run 2) are the dual probe of the
+                # mutex semaphores: their lines against the ArcaOS references (R5).
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 1 "$ROOT/test/fixtures/s0/SEMMTX.txt" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia 2 "$ROOT/test/fixtures/s0/SEMMTX-UNO.txt" "$COM1_LOG" >&2 || return 1
                 echo "test-sm: $salida, en $((SECONDS - start)) s"
                 return 0
             fi

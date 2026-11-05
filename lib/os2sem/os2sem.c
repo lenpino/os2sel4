@@ -328,3 +328,70 @@ void os2sem_vencer(struct os2sem *s, const struct os2sem_ops *o)
     }
     rearmar(s, o);
 }
+
+void os2sem_hilo_fin(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q,
+                     const struct os2sem_ops *o)
+{
+    struct os2sem_proceso *t;
+    uint64_t fichas[OS2SEM_MAX_ESPERAS];
+    uint32_t k, j, n;
+
+    if (slot >= OS2SEM_MAX_PROCS || proc == 0 || s->p[slot].proc != proc)
+        return;   /* no table: the process never created a mutex */
+    t = &s->p[slot];
+    for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+        struct os2sem_entrada *e = &t->e[k];
+
+        if (!e->usada)
+            continue;
+        /* Its own waits first: out of the queue, tokens dropped without a reply. */
+        for (j = 0, n = 0; j < e->nesperas; j++) {
+            if (mismo(e->espera[j].quien, q))
+                fichas[n++] = e->espera[j].ficha;
+            else
+                e->espera[j - n] = e->espera[j];
+        }
+        e->nesperas -= n;
+        for (j = 0; j < n; j++)
+            o->descartar(o->ctx, fichas[j]);
+        if (e->estado != OS2SEM_POSEIDO || !mismo(e->dueno, q))
+            continue;
+        /* Owner died: the history stays by value, and every wait gets 105 once, out of the queue first. */
+        e->estado = OS2SEM_DUENO_MUERTO;
+        e->cuenta = 1;
+        n = e->nesperas;
+        for (j = 0; j < n; j++)
+            fichas[j] = e->espera[j].ficha;
+        e->nesperas = 0;
+        for (j = 0; j < n; j++)
+            o->responder(o->ctx, fichas[j], ERROR_SEM_OWNER_DIED);
+    }
+    rearmar(s, o);
+}
+
+void os2sem_proceso_fin(struct os2sem *s, uint32_t slot, uint64_t proc, const struct os2sem_ops *o)
+{
+    struct os2sem_proceso *t;
+    uint32_t k, j;
+
+    if (slot >= OS2SEM_MAX_PROCS || proc == 0 || s->p[slot].proc != proc)
+        return;
+    t = &s->p[slot];
+    for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+        struct os2sem_entrada *e = &t->e[k];
+        uint32_t n = e->nesperas;
+        uint64_t fichas[OS2SEM_MAX_ESPERAS];
+
+        e->nesperas = 0;   /* out of the queue and the deadlines before the tokens are dropped */
+        for (j = 0; j < n; j++)
+            fichas[j] = e->espera[j].ficha;
+        for (j = 0; j < n; j++)
+            o->descartar(o->ctx, fichas[j]);
+        e->usada = 0;
+        e->gen = 0;
+        e->estado = OS2SEM_LIBRE;
+        e->cuenta = 0;
+    }
+    t->proc = 0;
+    rearmar(s, o);
+}

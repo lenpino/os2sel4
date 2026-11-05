@@ -78,7 +78,9 @@ struct os2sem_espera {
  * or 0 if the bank of deferred replies is full; responder sends the APIRET of a
  * deferred reply; ahora reads the clock (clock_now) and returns false if it
  * fails; armar calls time.alarm with an instant (0 cancels) and returns false
- * if it fails. A wait leaves the queue and the deadlines before it is answered.
+ * if it fails; descartar drops the token of a wait without answering it (the
+ * thread that held it is gone, R5). A wait leaves the queue and the deadlines
+ * before it is answered or dropped.
  */
 struct os2sem_ops {
     void *ctx;
@@ -86,6 +88,7 @@ struct os2sem_ops {
     void (*responder)(void *ctx, uint64_t ficha, uint32_t rc);
     bool (*ahora)(void *ctx, uint64_t *t);
     bool (*armar)(void *ctx, uint64_t instante);
+    void (*descartar)(void *ctx, uint64_t ficha);
 };
 
 /* One handle and its object (in SM the object has a single reference, D-219, 1). */
@@ -197,3 +200,23 @@ uint64_t os2sem_proximo_plazo(const struct os2sem *s);
 
 /* Waits queued in all the mutexes of all the processes (the counter of the SM image, D-218). */
 uint32_t os2sem_esperas(const struct os2sem *s);
+
+/*
+ * The thread q of the process in slot ended without ending the process
+ * (EXIT_THREAD, Spec SM R5; D-246, 1). Every mutex that q owns passes to owner
+ * died for good: PID, TID and generation of q stay as history (by value) with
+ * count 1, and each of its waits leaves the queue and the deadlines and is
+ * answered 105 exactly once; nobody becomes the owner. The waits of q itself
+ * (a thread that is stopped while it waits) leave the queue and their tokens
+ * are dropped with o->descartar, unanswered. Then the alarm is recalculated.
+ */
+void os2sem_hilo_fin(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q,
+                     const struct os2sem_ops *o);
+
+/*
+ * The process proc of slot ended (Spec SM, R5; D-209, D-246). Its table is
+ * released: the tokens of all its waits are dropped with o->descartar without
+ * a reply, the waits leave the deadlines and the alarm is recalculated. Does
+ * nothing if the slot holds another process or none.
+ */
+void os2sem_proceso_fin(struct os2sem *s, uint32_t slot, uint64_t proc, const struct os2sem_ops *o);
