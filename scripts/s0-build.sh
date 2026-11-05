@@ -291,6 +291,10 @@ exe_c REUSO.EXE reuso.o reusoe.o
 cc "$ROOT/test/s10w/esperas.c"
 exe_c ESPERAS.EXE esperas.o
 
+# SEMTEST (Spec SM, R4; test/sm/README.md): mutex semaphores in the SM image.
+cc "$ROOT/test/sm/semtest.c"
+exe_c SEMTEST.EXE semtest.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

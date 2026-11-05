@@ -23,6 +23,8 @@ void os2sem_init(struct os2sem *s)
             s->p[i].e[k].nesperas = 0;
         }
     }
+    s->alarma = 0;          /* the slot in time starts empty */
+    s->alarma_valida = 1;
 }
 
 /* Table of slot for procid proc, cleared if another process used the slot; 0 if there is no slot. */
@@ -132,6 +134,69 @@ static int mismo(struct os2sem_quien a, struct os2sem_quien b)
     return a.pid == b.pid && a.tid == b.tid && a.gen == b.gen;
 }
 
+/* A finite deadline that the instant t has reached. */
+static int vencida(const struct os2sem_espera *w, uint64_t t)
+{
+    return w->plazo != OS2SEM_PLAZO_INDEFINIDO && w->plazo <= t;
+}
+
+uint64_t os2sem_proximo_plazo(const struct os2sem *s)
+{
+    uint64_t min = 0;
+    uint32_t i, k, j;
+
+    for (i = 0; i < OS2SEM_MAX_PROCS; i++) {
+        if (s->p[i].proc == 0)
+            continue;   /* a table never used has no entries */
+        for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+            const struct os2sem_entrada *e = &s->p[i].e[k];
+
+            if (!e->usada)
+                continue;
+            for (j = 0; j < e->nesperas; j++) {
+                uint64_t d = e->espera[j].plazo;
+
+                if (d != OS2SEM_PLAZO_INDEFINIDO && (min == 0 || d < min))
+                    min = d;
+            }
+        }
+    }
+    return min;
+}
+
+uint32_t os2sem_esperas(const struct os2sem *s)
+{
+    uint32_t n = 0, i, k;
+
+    for (i = 0; i < OS2SEM_MAX_PROCS; i++) {
+        if (s->p[i].proc == 0)
+            continue;
+        for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+            if (s->p[i].e[k].usada)
+                n += s->p[i].e[k].nesperas;
+        }
+    }
+    return n;
+}
+
+/*
+ * Leaves the alarm at the nearest deadline (0 cancels it). It does not call
+ * armar if that is already the armed instant (D-218, 3).
+ */
+static void rearmar(struct os2sem *s, const struct os2sem_ops *o)
+{
+    uint64_t p = os2sem_proximo_plazo(s);
+
+    if (s->alarma_valida && s->alarma == p)
+        return;
+    if (o->armar(o->ctx, p)) {
+        s->alarma = p;
+        s->alarma_valida = 1;
+    } else {
+        s->alarma_valida = 0;
+    }
+}
+
 uint32_t os2sem_pedir(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q, uint32_t hmtx,
                       uint64_t plazo, const struct os2sem_ops *o)
 {
@@ -166,6 +231,8 @@ uint32_t os2sem_pedir(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2
     e->espera[e->nesperas].ficha = ficha;
     e->espera[e->nesperas].plazo = plazo;
     e->nesperas++;
+    if (plazo != OS2SEM_PLAZO_INDEFINIDO)
+        rearmar(s, o);
     return OS2SEM_DIFERIDA;
 }
 
@@ -175,7 +242,8 @@ uint32_t os2sem_liberar(struct os2sem *s, uint32_t slot, uint64_t proc, struct o
     struct os2sem_proceso *t = tabla(s, slot, proc);
     struct os2sem_entrada *e = t != 0 ? buscar(t, hmtx) : 0;
     struct os2sem_espera w;
-    uint32_t i;
+    uint64_t reloj = 0;
+    uint32_t i, finito = 0;
 
     if (e == 0)
         return ERROR_INVALID_HANDLE;
@@ -190,13 +258,73 @@ uint32_t os2sem_liberar(struct os2sem *s, uint32_t slot, uint64_t proc, struct o
         e->dueno = (struct os2sem_quien){ 0, 0, 0 };
         return 0;
     }
-    /* The first waiter leaves the queue and owns the mutex before it is answered. */
-    w = e->espera[0];
-    for (i = 1; i < e->nesperas; i++)
-        e->espera[i - 1] = e->espera[i];
-    e->nesperas--;
-    e->dueno = w.quien;
-    e->cuenta = 1;
-    o->responder(o->ctx, w.ficha, 0);
+    /*
+     * The waiters leave the queue one by one, each before its reply: the ones
+     * that have expired get 640 and the first that has not becomes the owner
+     * with count 1 (D-218, 4). The clock is read once, and only if some wait has
+     * a finite deadline.
+     */
+    for (i = 0; i < e->nesperas; i++) {
+        if (e->espera[i].plazo != OS2SEM_PLAZO_INDEFINIDO) {
+            finito = 1;
+            break;
+        }
+    }
+    if (finito && !o->ahora(o->ctx, &reloj))
+        finito = 0;
+    e->estado = OS2SEM_LIBRE;
+    e->dueno = (struct os2sem_quien){ 0, 0, 0 };
+    e->cuenta = 0;
+    while (e->nesperas > 0) {
+        w = e->espera[0];
+        for (i = 1; i < e->nesperas; i++)
+            e->espera[i - 1] = e->espera[i];
+        e->nesperas--;
+        if (finito && vencida(&w, reloj)) {
+            o->responder(o->ctx, w.ficha, ERROR_TIMEOUT);
+            continue;
+        }
+        e->estado = OS2SEM_POSEIDO;
+        e->dueno = w.quien;
+        e->cuenta = 1;
+        o->responder(o->ctx, w.ficha, 0);
+        break;
+    }
+    rearmar(s, o);   /* waiters left the queue: the nearest deadline may have changed */
     return 0;
+}
+
+void os2sem_vencer(struct os2sem *s, const struct os2sem_ops *o)
+{
+    uint64_t t = 0;
+    uint32_t i, k, j, n;
+    uint64_t fichas[OS2SEM_MAX_ESPERAS];
+
+    s->alarma = 0;   /* the alarm that went off left the slot empty */
+    s->alarma_valida = 1;
+    if (!o->ahora(o->ctx, &t)) {
+        s->alarma_valida = 0;
+        return;
+    }
+    for (i = 0; i < OS2SEM_MAX_PROCS; i++) {
+        if (s->p[i].proc == 0)
+            continue;
+        for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+            struct os2sem_entrada *e = &s->p[i].e[k];
+
+            if (!e->usada || e->nesperas == 0)
+                continue;
+            /* Out of the queue first (the rest keep their order), then the replies. */
+            for (j = 0, n = 0; j < e->nesperas; j++) {
+                if (vencida(&e->espera[j], t))
+                    fichas[n++] = e->espera[j].ficha;
+                else
+                    e->espera[j - n] = e->espera[j];
+            }
+            e->nesperas -= n;
+            for (j = 0; j < n; j++)
+                o->responder(o->ctx, fichas[j], ERROR_TIMEOUT);
+        }
+    }
+    rearmar(s, o);
 }

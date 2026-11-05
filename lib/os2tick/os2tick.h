@@ -38,5 +38,23 @@ bool tick_deadline(os_instant_t now, uint32_t ms, os_instant_t *deadline);
  */
 bool tick_sleep_deadline(enum os_status (*now)(os_instant_t *), uint32_t ms, os_instant_t *deadline);
 
+/*
+ * Deadline of DosRequestMutexSem(ms) with ms other than 0 and 0xFFFFFFFF (Spec
+ * SM; D-218, D-247): the first instant the clock can represent that is not
+ * before now + ms milliseconds. The instants of the clock are nanoseconds, so
+ * that is now + ms * 1e6, with no rounding to the tick grid (it is not the
+ * rule of DosSleep). false, with *deadline unchanged, if the sum does not fit
+ * in 64 bits or lands on UINT64_MAX, which means "indefinite".
+ */
+bool sem_deadline(os_instant_t now, uint32_t ms, os_instant_t *deadline);
+
+/*
+ * The conversion monitor.sem_deadline for a finite ms: reads the clock once
+ * with now (clock_now in the monitor) and computes sem_deadline. false if the
+ * clock fails or the deadline overflows; the dispatch then reports an internal
+ * error (D-92).
+ */
+bool sem_wait_deadline(enum os_status (*now)(os_instant_t *), uint32_t ms, os_instant_t *deadline);
+
 /* QSV_MS_COUNT: the milliseconds of the last tick, modulo 2^32 (D-215). */
 uint32_t tick_ms_count(os_instant_t now);

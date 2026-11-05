@@ -1,5 +1,5 @@
 /*
- * Host tests of lib/os2sem (Spec SM, R2): the table of handles, Create, Close
+ * Host tests of lib/os2sem (Spec SM, R2 to R4): the table of handles, Create, Close
  * and Query, with sentinels in every output (D-246, 4): an output that the API
  * does not write must come back with the value it had. The state of owner
  * died is set by hand, because what leads to it (the end of the owner thread)
@@ -252,7 +252,33 @@ static void responder(void *ctx, uint64_t ficha, uint32_t rc)
     nresp++;
 }
 
-static const struct os2sem_ops OPS = { 0, guardar, responder };
+/* Simulated clock and time server: the clock, the failure switches and the alarm slot of the server. */
+static uint64_t reloj_t;
+static int reloj_ok;
+static int armar_ok;
+static uint64_t alarma_sim;     /* instant armed in time, 0 if none */
+static unsigned armadas;        /* calls to armar */
+
+static bool ahora(void *ctx, uint64_t *t)
+{
+    (void)ctx;
+    if (!reloj_ok)
+        return false;
+    *t = reloj_t;
+    return true;
+}
+
+static bool armar(void *ctx, uint64_t instante)
+{
+    (void)ctx;
+    armadas++;
+    if (!armar_ok)
+        return false;
+    alarma_sim = instante;
+    return true;
+}
+
+static const struct os2sem_ops OPS = { 0, guardar, responder, ahora, armar };
 
 static void reiniciar(void)
 {
@@ -261,6 +287,11 @@ static void reiniciar(void)
     banco_lleno = 0;
     nresp = 0;
     dadas = 0;
+    reloj_t = 1000;
+    reloj_ok = 1;
+    armar_ok = 1;
+    alarma_sim = 0;
+    armadas = 0;
 }
 
 static uint32_t pedir(struct os2sem_quien q, uint32_t h, uint64_t plazo)
@@ -571,6 +602,410 @@ static uint32_t azar(uint32_t n)
     return (uint32_t)(semilla >> 33) % n;
 }
 
+/* --- R4: deadlines and the alarm (D-218) --------------------------------------------- */
+
+/* The time server fires the alarm when the clock reaches it: the slot is emptied, then os2sem is told. */
+static void disparar_vencidas(void)
+{
+    unsigned vueltas;
+
+    /* Bounded: an alarm that is armed again for an instant already reached would loop for ever. */
+    for (vueltas = 0; vueltas < 8 && alarma_sim != 0 && alarma_sim <= reloj_t; vueltas++) {
+        alarma_sim = 0;
+        os2sem_vencer(&s, &OPS);
+    }
+    CHECK(alarma_sim == 0 || alarma_sim > reloj_t);
+}
+
+static void plazo_arma_la_alarma(void)
+{
+    uint32_t h = 0;
+    struct os2sem_quien b = { 5, 4, 1 }, c = { 5, 5, 1 };
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(alarma_sim, 0);
+    CHECK_EQ(pedir(OTRO, h, 5000), OS2SEM_DIFERIDA);
+    CHECK_EQ(alarma_sim, 5000);
+    CHECK_EQ(armadas, 1);
+    CHECK_EQ(pedir(b, h, 3000), OS2SEM_DIFERIDA);     /* nearer: replaces it */
+    CHECK_EQ(alarma_sim, 3000);
+    CHECK_EQ(armadas, 2);
+    CHECK_EQ(pedir(c, h, 4000), OS2SEM_DIFERIDA);     /* not the nearest: the call is saved */
+    CHECK_EQ(alarma_sim, 3000);
+    CHECK_EQ(armadas, 2);
+    CHECK_EQ(os2sem_proximo_plazo(&s), 3000);
+    /* An indefinite wait and the one of 0 do not touch the alarm. */
+    CHECK_EQ(pedir(YO, h, OS2SEM_PLAZO_INMEDIATO), 0);
+    CHECK_EQ(armadas, 2);
+    CHECK_EQ(nresp, 0);
+}
+
+static void indefinido_no_arma(void)
+{
+    uint32_t h = 0;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(armadas, 0);
+    CHECK_EQ(alarma_sim, 0);
+    CHECK_EQ(os2sem_proximo_plazo(&s), 0);
+    reloj_t = UINT64_MAX - 1;                          /* the clock never expires it */
+    os2sem_vencer(&s, &OPS);
+    CHECK_EQ(nresp, 0);
+}
+
+static void vencimiento_en_orden(void)
+{
+    uint32_t h = 0, tid, cnt;
+    struct os2sem_quien b = { 5, 4, 1 }, c = { 5, 5, 1 };
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 1500), OS2SEM_DIFERIDA);   /* token 1 */
+    CHECK_EQ(pedir(b, h, 2500), OS2SEM_DIFERIDA);      /* token 2 */
+    CHECK_EQ(pedir(c, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);   /* token 3 */
+    CHECK_EQ(alarma_sim, 1500);
+    /* A spurious notification before any deadline: nothing is answered and the alarm is armed again. */
+    alarma_sim = 0;
+    os2sem_vencer(&s, &OPS);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(alarma_sim, 1500);
+    /* The first one expires: 640, out of the queue, and the alarm goes to the next. */
+    reloj_t = 1500;
+    disparar_vencidas();
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(resp[0].ficha, 1);
+    CHECK_EQ(resp[0].rc, ERROR_TIMEOUT);
+    CHECK_EQ(alarma_sim, 2500);
+    CHECK_EQ(s.p[SLOT_A].e[(h & 0xFFFFu) - 1u].nesperas, 2);
+    /* Both remaining ones are in the past at once: only the finite one expires; no alarm is left. */
+    reloj_t = 9000;
+    disparar_vencidas();
+    CHECK_EQ(nresp, 2);
+    CHECK_EQ(resp[1].ficha, 2);
+    CHECK_EQ(resp[1].rc, ERROR_TIMEOUT);
+    CHECK_EQ(alarma_sim, 0);
+    /* An expired wait cannot also get the mutex: the owner releases and the indefinite one gets it. */
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(nresp, 3);
+    CHECK_EQ(resp[2].ficha, 3);
+    CHECK_EQ(resp[2].rc, 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, c.tid);
+    /* Another notification: nothing happens. */
+    disparar_vencidas();
+    os2sem_vencer(&s, &OPS);
+    CHECK_EQ(nresp, 3);
+    CHECK_EQ(alarma_sim, 0);
+}
+
+static void liberar_con_vencidas(void)
+{
+    uint32_t h = 0, tid, cnt;
+    struct os2sem_quien b = { 5, 4, 1 }, c = { 5, 5, 1 };
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 1500), OS2SEM_DIFERIDA);   /* 1 */
+    CHECK_EQ(pedir(b, h, 6000), OS2SEM_DIFERIDA);      /* 2 */
+    CHECK_EQ(pedir(c, h, 1600), OS2SEM_DIFERIDA);      /* 3 */
+    /* The clock passes the first and the third before the owner releases; the alarm has not run yet. */
+    reloj_t = 2000;
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(nresp, 2);
+    CHECK_EQ(resp[0].ficha, 1);
+    CHECK_EQ(resp[0].rc, ERROR_TIMEOUT);              /* expired before the one that gets it */
+    CHECK_EQ(resp[1].ficha, 2);
+    CHECK_EQ(resp[1].rc, 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, b.tid);
+    CHECK_EQ(cnt, 1);
+    /* The third one, expired and still queued behind the owner, is left for the alarm: it is due now. */
+    CHECK_EQ(alarma_sim, 1600);
+    disparar_vencidas();
+    CHECK_EQ(nresp, 3);
+    CHECK_EQ(resp[2].ficha, 3);
+    CHECK_EQ(resp[2].rc, ERROR_TIMEOUT);
+    CHECK_EQ(alarma_sim, 0);
+    /* All expired: the mutex ends free, with nobody answered 0. */
+    CHECK_EQ(pedir(YO, h, 3000), OS2SEM_DIFERIDA);     /* 4 */
+    reloj_t = 4000;
+    CHECK_EQ(liberar(b, h), 0);
+    CHECK_EQ(nresp, 4);
+    CHECK_EQ(resp[3].ficha, 4);
+    CHECK_EQ(resp[3].rc, ERROR_TIMEOUT);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(cnt, 0);
+    CHECK_EQ(alarma_sim, 0);
+}
+
+static void reloj_y_alarma_que_fallan(void)
+{
+    uint32_t h = 0;
+    struct os2sem_quien b = { 5, 4, 1 };
+
+    /* No clock when the owner releases: the first waiter wins and the alarm still follows the queue. */
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 1500), OS2SEM_DIFERIDA);
+    CHECK_EQ(pedir(b, h, 6000), OS2SEM_DIFERIDA);
+    reloj_ok = 0;
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(resp[0].ficha, 1);
+    CHECK_EQ(resp[0].rc, 0);
+    CHECK_EQ(alarma_sim, 6000);
+    /* No clock when the alarm goes off: nothing is resolved, and the next change arms it again. */
+    alarma_sim = 0;
+    os2sem_vencer(&s, &OPS);
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(s.alarma_valida, 0);
+    reloj_ok = 1;
+    reloj_t = 7000;
+    CHECK_EQ(liberar(OTRO, h), 0);                      /* b expired: 640, free mutex, alarm cancelled */
+    CHECK_EQ(nresp, 2);
+    CHECK_EQ(resp[1].rc, ERROR_TIMEOUT);
+    CHECK_EQ(alarma_sim, 0);
+    CHECK_EQ(s.alarma_valida, 1);
+    /* time.alarm fails: the state is not valid and the next change retries. */
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    armar_ok = 0;
+    CHECK_EQ(pedir(OTRO, h, 9000), OS2SEM_DIFERIDA);
+    CHECK_EQ(s.alarma_valida, 0);
+    CHECK_EQ(alarma_sim, 0);
+    armar_ok = 1;
+    CHECK_EQ(pedir(b, h, 9500), OS2SEM_DIFERIDA);
+    CHECK_EQ(alarma_sim, 9000);
+    CHECK_EQ(s.alarma_valida, 1);
+}
+
+/*
+ * Exactly one resolution per wait, with a simulated clock, time server and
+ * replies (D-218, 3 and 4). Two mutexes, five threads, random requests with an
+ * immediate, an indefinite or a finite deadline, releases and jumps of the
+ * clock; the alarm goes off when the clock reaches it, as time does. A model of
+ * the queues says, after every step, which tokens must have been answered and
+ * with what; every token is answered once, and with no wait left no alarm is
+ * armed (and with some, the alarm is the nearest finite deadline).
+ */
+#define SEQ_PLAZOS 100000u
+
+struct mod_cola {
+    int dueno;
+    uint32_t cuenta;
+    unsigned n;
+    int hilo[HILOS];
+    uint64_t ficha[HILOS];
+    uint64_t plazo[HILOS];
+};
+
+static uint64_t mod_proximo(const struct mod_cola m[2])
+{
+    uint64_t min = 0;
+    unsigned k, i;
+
+    for (k = 0; k < 2; k++) {
+        for (i = 0; i < m[k].n; i++) {
+            if (m[k].plazo[i] != OS2SEM_PLAZO_INDEFINIDO && (min == 0 || m[k].plazo[i] < min))
+                min = m[k].plazo[i];
+        }
+    }
+    return min;
+}
+
+static void mod_quitar(struct mod_cola *m, unsigned i)
+{
+    for (; i + 1 < m->n; i++) {
+        m->hilo[i] = m->hilo[i + 1];
+        m->ficha[i] = m->ficha[i + 1];
+        m->plazo[i] = m->plazo[i + 1];
+    }
+    m->n--;
+}
+
+/* Expected answers since `antes`, then checked in order; `esp` collects them. */
+struct esperada {
+    uint64_t ficha;
+    uint32_t rc;
+};
+
+static void verificar_respuestas(unsigned antes, const struct esperada *e, unsigned n)
+{
+    unsigned i;
+
+    CHECK_EQ(nresp, antes + n);
+    for (i = 0; i < n && antes + i < sizeof resp / sizeof resp[0]; i++) {
+        CHECK_EQ(resp[antes + i].ficha, e[i].ficha);
+        CHECK_EQ(resp[antes + i].rc, e[i].rc);
+    }
+}
+
+/* Fires the alarms due and checks the answers they produce against the model. */
+static void modelo_disparar(struct mod_cola m[2], int *espera)
+{
+    unsigned guard;
+
+    for (guard = 0; guard < 4 && alarma_sim != 0 && alarma_sim <= reloj_t; guard++) {
+        struct esperada e[2 * HILOS];
+        unsigned n = 0, k, i, antes = nresp;
+
+        for (k = 0; k < 2; k++) {
+            for (i = 0; i < m[k].n;) {
+                if (m[k].plazo[i] != OS2SEM_PLAZO_INDEFINIDO && m[k].plazo[i] <= reloj_t) {
+                    e[n].ficha = m[k].ficha[i];
+                    e[n++].rc = ERROR_TIMEOUT;
+                    espera[m[k].hilo[i]] = -1;
+                    mod_quitar(&m[k], i);
+                } else {
+                    i++;
+                }
+            }
+        }
+        alarma_sim = 0;
+        os2sem_vencer(&s, &OPS);
+        verificar_respuestas(antes, e, n);
+    }
+}
+
+static void propiedad_de_plazos(void)
+{
+    unsigned seq, paso;
+
+    for (seq = 0; seq < SEQ_PLAZOS; seq++) {
+        struct mod_cola m[2] = { { -1, 0, 0, { 0 }, { 0 }, { 0 } }, { -1, 0, 0, { 0 }, { 0 }, { 0 } } };
+        int espera[HILOS];
+        uint32_t h[2] = { 0, 0 };
+        unsigned t, k;
+
+        reiniciar();
+        CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h[0]), 0);
+        CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h[1]), 0);
+        for (t = 0; t < HILOS; t++)
+            espera[t] = -1;
+        for (paso = 0; paso < 40; paso++) {
+            struct os2sem_quien q;
+            unsigned op = azar(8);
+
+            t = azar(HILOS);
+            k = azar(2);
+            q = (struct os2sem_quien){ 5, 10 + t, 1 + t };
+            if (op == 0) {
+                /* The clock moves; the alarm goes off if it was reached, as in the time server. */
+                reloj_t += 1 + azar(3) * azar(400);
+                modelo_disparar(m, espera);
+            } else if (op == 1) {
+                /* A spurious notification: nothing expired, nothing answered. */
+                unsigned antes = nresp;
+                struct esperada e[1] = { { 0, 0 } };
+
+                alarma_sim = 0;
+                os2sem_vencer(&s, &OPS);
+                verificar_respuestas(antes, e, 0);
+            } else if (espera[t] >= 0) {
+                continue;
+            } else if (op < 5) {
+                uint32_t modo = azar(4), rc;
+                uint64_t plazo = modo == 0 ? OS2SEM_PLAZO_INMEDIATO : modo == 1 ? OS2SEM_PLAZO_INDEFINIDO : reloj_t + 1 + azar(700);
+                unsigned antes = nresp;
+
+                rc = pedir(q, h[k], plazo);
+                CHECK_EQ(nresp, antes);
+                if (m[k].dueno < 0) {
+                    CHECK_EQ(rc, 0);
+                    m[k].dueno = (int)t;
+                    m[k].cuenta = 1;
+                } else if (m[k].dueno == (int)t) {
+                    CHECK_EQ(rc, 0);
+                    m[k].cuenta++;
+                } else if (plazo == OS2SEM_PLAZO_INMEDIATO) {
+                    CHECK_EQ(rc, ERROR_TIMEOUT);
+                } else {
+                    CHECK_EQ(rc, OS2SEM_DIFERIDA);
+                    m[k].hilo[m[k].n] = (int)t;
+                    m[k].ficha[m[k].n] = sig_ficha;
+                    m[k].plazo[m[k].n++] = plazo;
+                    espera[t] = (int)k;
+                }
+            } else {
+                unsigned antes = nresp;
+                uint32_t rc = liberar(q, h[k]);
+                struct esperada e[HILOS];
+                unsigned n = 0;
+
+                if (m[k].dueno != (int)t) {
+                    CHECK_EQ(rc, ERROR_NOT_OWNER);
+                    CHECK_EQ(nresp, antes);
+                } else {
+                    CHECK_EQ(rc, 0);
+                    if (--m[k].cuenta == 0) {
+                        m[k].dueno = -1;
+                        /* Expired ones at the front are answered 640; the first not expired owns it. */
+                        while (m[k].n > 0) {
+                            int w = m[k].hilo[0];
+                            int vencida = m[k].plazo[0] != OS2SEM_PLAZO_INDEFINIDO && m[k].plazo[0] <= reloj_t;
+
+                            e[n].ficha = m[k].ficha[0];
+                            e[n++].rc = vencida ? ERROR_TIMEOUT : 0;
+                            espera[w] = -1;
+                            mod_quitar(&m[k], 0);
+                            if (!vencida) {
+                                m[k].dueno = w;
+                                m[k].cuenta = 1;
+                                break;
+                            }
+                        }
+                    }
+                    verificar_respuestas(antes, e, n);
+                }
+            }
+            /* Invariants after the step, once the alarms that were due have gone off. */
+            modelo_disparar(m, espera);
+            CHECK_EQ(s.alarma_valida, 1);
+            CHECK_EQ(s.alarma, mod_proximo(m));
+            CHECK_EQ(alarma_sim, mod_proximo(m));           /* no wait: no alarm */
+            CHECK_EQ(os2sem_proximo_plazo(&s), mod_proximo(m));
+            CHECK_EQ(os2sem_esperas(&s), m[0].n + m[1].n);
+            for (k = 0; k < 2; k++) {
+                unsigned i;
+
+                CHECK_EQ(s.p[SLOT_A].e[(h[k] & 0xFFFFu) - 1u].nesperas, m[k].n);
+                for (i = 0; i < m[k].n; i++)
+                    CHECK(m[k].plazo[i] == OS2SEM_PLAZO_INDEFINIDO || m[k].plazo[i] > reloj_t);
+            }
+        }
+        /* Drain: the clock passes every deadline, the owners release, and no token is left. */
+        reloj_t += 100000;
+        modelo_disparar(m, espera);
+        for (k = 0; k < 2; k++) {
+            while (m[k].dueno >= 0) {
+                struct os2sem_quien q = { 5, 10 + (uint32_t)m[k].dueno, 1 + (uint32_t)m[k].dueno };
+
+                CHECK_EQ(liberar(q, h[k]), 0);
+                if (--m[k].cuenta == 0) {
+                    m[k].dueno = -1;
+                    if (m[k].n > 0) {
+                        m[k].dueno = m[k].hilo[0];
+                        m[k].cuenta = 1;
+                        mod_quitar(&m[k], 0);
+                    }
+                }
+            }
+        }
+        CHECK_EQ(nresp, dadas);                  /* every token handed out was answered... */
+        CHECK_EQ(alarma_sim, 0);
+        {
+            unsigned i, j;
+
+            for (i = 0; i < nresp && i < sizeof resp / sizeof resp[0]; i++) {
+                for (j = 0; j < i; j++)
+                    CHECK(resp[j].ficha != resp[i].ficha);   /* ... exactly once */
+            }
+        }
+    }
+}
+
 /*
  * Random creates, closes and queries of two processes against a reference
  * model: the handles each one holds, and whether they are owned. A handle
@@ -656,5 +1091,11 @@ int main(void)
     PRUEBA(dueno_muerto_pedir_y_liberar);
     PRUEBA(invalidos_y_banco_lleno);
     PRUEBA(propiedad_de_espera);
+    PRUEBA(plazo_arma_la_alarma);
+    PRUEBA(indefinido_no_arma);
+    PRUEBA(vencimiento_en_orden);
+    PRUEBA(liberar_con_vencidas);
+    PRUEBA(reloj_y_alarma_que_fallan);
+    PRUEBA(propiedad_de_plazos);
     return PRUEBA_FIN();
 }

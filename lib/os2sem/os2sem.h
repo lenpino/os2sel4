@@ -3,9 +3,9 @@
  * D-246). Standalone C, without seL4: the OS/2 server calls it, and the host
  * tests call it directly. R2 has the table of handles per process,
  * DosCreateMutexSem, DosCloseMutexSem and DosQueryMutexSem; R3 adds
- * DosRequestMutexSem and DosReleaseMutexSem without a finite deadline (0 and
- * the indefinite one), with the waits as deferred replies; the deadlines come
- * in R4 and the end of threads and processes in R5.
+ * DosRequestMutexSem and DosReleaseMutexSem with the waits as deferred replies;
+ * R4 adds the deadlines and the single alarm that serves them (D-218); the end
+ * of threads and processes comes in R5.
  *
  * The HMTX is opaque (D-113, D-217): (generation << 16) | (index + 1) in a
  * table of the calling process, separate from the handles of objects. The
@@ -25,6 +25,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "gen_cspace.h"
@@ -61,8 +62,9 @@ enum os2sem_estado {
 /*
  * A wait, by value (D-219, 2): the thread (PID, TID and generation of its
  * record), the token of its deferred reply (with the generation of D-200) and
- * its deadline. In R3 the deadline is only 0 or indefinite; the wait of 0 never
- * gets here.
+ * its deadline: an absolute instant, or OS2SEM_PLAZO_INDEFINIDO. A wait of 0
+ * never gets here. The deadline belongs to the wait, never to the alarm
+ * (D-218, 3): the alarm only wakes the server up.
  */
 struct os2sem_espera {
     struct os2sem_quien quien;
@@ -74,12 +76,16 @@ struct os2sem_espera {
  * What os2sem needs from the server (a simulated one in the host tests):
  * guardar defers the request in progress and returns the token of its reply,
  * or 0 if the bank of deferred replies is full; responder sends the APIRET of a
- * deferred reply. A wait leaves the queue before it is answered.
+ * deferred reply; ahora reads the clock (clock_now) and returns false if it
+ * fails; armar calls time.alarm with an instant (0 cancels) and returns false
+ * if it fails. A wait leaves the queue and the deadlines before it is answered.
  */
 struct os2sem_ops {
     void *ctx;
     uint64_t (*guardar)(void *ctx);
     void (*responder)(void *ctx, uint64_t ficha, uint32_t rc);
+    bool (*ahora)(void *ctx, uint64_t *t);
+    bool (*armar)(void *ctx, uint64_t instante);
 };
 
 /* One handle and its object (in SM the object has a single reference, D-219, 1). */
@@ -100,6 +106,13 @@ struct os2sem_proceso {
 
 struct os2sem {
     struct os2sem_proceso p[OS2SEM_MAX_PROCS];
+    /*
+     * The alarm of the server in time (D-218, 2): the instant last armed, 0 if
+     * none, valid only if alarma_valida. After a failed call to armar it is not
+     * valid, and the next change of the waits arms it again.
+     */
+    uint64_t alarma;
+    uint32_t alarma_valida;
 };
 
 void os2sem_init(struct os2sem *s);
@@ -143,7 +156,8 @@ uint32_t os2sem_consultar(struct os2sem *s, uint32_t slot, uint64_t proc, uint32
  * count 1 (0); one that q owns grows its count (0), up to OS2SEM_CUENTA_MAX,
  * and one more gives 103; one owned by someone else answers 640 at once if
  * plazo is OS2SEM_PLAZO_INMEDIATO, and otherwise the wait is deferred
- * (OS2SEM_DIFERIDA): o->guardar returns its token, which is queued with q.
+ * (OS2SEM_DIFERIDA): o->guardar returns its token, which is queued with q and
+ * its deadline, and the alarm is armed if the new deadline is the nearest.
  * 8 if the bank of deferred replies or the queue is full (an implementation
  * error: stubgen sizes the bank for one wait per thread).
  */
@@ -156,7 +170,30 @@ uint32_t os2sem_pedir(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2
  * of the owner: the generation differs). While the count stays above 0 that is
  * all. At 0 the first waiter, if any, leaves the queue, becomes the owner with
  * count 1 and its deferred reply is answered 0 (o->responder), exactly once;
- * without waiters the mutex is free.
+ * without waiters the mutex is free. Before that, with the clock read once, the
+ * waiters whose deadline has passed are taken out and answered 640 (D-218, 4),
+ * and the alarm is recalculated. If the clock fails the first waiter wins.
  */
 uint32_t os2sem_liberar(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q, uint32_t hmtx,
                         const struct os2sem_ops *o);
+
+/*
+ * The alarm went off (D-218, 3; srv_on_alarm). The slot of the server in time is
+ * empty now. Reads the clock, answers 640 to every wait whose deadline has
+ * passed, in all the processes, taking each out of its queue before the reply,
+ * and only then arms the alarm for the nearest pending deadline, or cancels it
+ * if none remains. A notification with nothing expired changes nothing but
+ * re-arms the alarm. If the clock fails nothing is resolved and the alarm stays
+ * unarmed until the next change of the waits.
+ */
+void os2sem_vencer(struct os2sem *s, const struct os2sem_ops *o);
+
+/*
+ * The nearest finite deadline among all the waits, or 0 if there is none (the
+ * instant the alarm must have, D-218, 3). For the tests and for the invariant
+ * "no alarm without waits".
+ */
+uint64_t os2sem_proximo_plazo(const struct os2sem *s);
+
+/* Waits queued in all the mutexes of all the processes (the counter of the SM image, D-218). */
+uint32_t os2sem_esperas(const struct os2sem *s);

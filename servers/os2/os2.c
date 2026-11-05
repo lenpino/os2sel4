@@ -31,6 +31,10 @@
  *   os2: banco de esperas lleno pid=<n>   (D-209: an implementation error;
  *        DosWaitThread gives 8)
  *   os2: arranque terminado
+ * With OS2_SEM_ESTADISTICAS (SM image), after every end and before the
+ * statistics of the memory:
+ *   os2: sem esperas=<n> alarma=<instant>   (waits queued in all the mutexes
+ *        and instant armed in time, 0 if none: both must be 0 at rest, D-218)
  * With OS2_ESTADISTICAS (S6b and S10 test images), after every end also
  *   os2: estadisticas vmctl=<free>,<used>,<spaces> tablas=<t>,<t>,<t>,<t>,<t>
  *        objetos=<used>,<procs> consola=<refs> tareas=<free>,<tasks> piso=<x>
@@ -67,6 +71,7 @@
 #include "gen_os2sem_demux.h"
 #include "gen_os2sys_demux.h"
 #include "gen_task_client.h"
+#include "gen_time_client.h"
 #include "gen_vmctl_client.h"
 #include "os2exec.h"
 #include "os2mem.h"
@@ -255,6 +260,13 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         kal42_puts(os_status_name(st));
         kal42_puts("\n");
     }
+#ifdef OS2_SEM_ESTADISTICAS
+    kal42_puts("os2: sem esperas=");
+    kal42_put_dec(os2sem_esperas(&sems));
+    kal42_puts(" alarma=");
+    kal42_put_dec(sems.alarma);
+    kal42_puts("\n");
+#endif
 #ifdef OS2_ESTADISTICAS
     estadisticas();
 #endif
@@ -766,16 +778,36 @@ static void responder_pedido(void *ctx, uint64_t ficha, uint32_t rc)
     gen_os2sem_request_mutex_reply(ficha, rc);
 }
 
+/* The clock of the deadlines: the base of the monitor.sem_deadline conversion (D-190). */
+static bool reloj_sem(void *ctx, uint64_t *t)
+{
+    os_instant_t now = os_instant(0);
+
+    (void)ctx;
+    if (clock_now(&now) != OS_OK)
+        return false;
+    *t = os_instant_v(now);
+    return true;
+}
+
+/* time.alarm for the nearest deadline of all the waits; 0 cancels (D-218, 2). */
+static bool armar_alarma(void *ctx, uint64_t instante)
+{
+    (void)ctx;
+    return gen_time_alarm(os_instant(instante)) == OS_OK;
+}
+
 /*
- * DosRequestMutexSem (Spec SM, R3; D-217, D-218). deadline is 0 or the
- * maximum instant: the monitor sends no other until R4. A wait is deferred
- * (OS2SEM_DIFERIDA is ignored: the generated demultiplexer does not answer).
+ * DosRequestMutexSem (Spec SM; D-217, D-218). deadline is 0 (immediate), the
+ * maximum instant (indefinite) or an absolute instant that the monitor
+ * computed (D-247). A wait is deferred (OS2SEM_DIFERIDA is ignored: the
+ * generated demultiplexer does not answer).
  */
 uint32_t os2sem_request_mutex(const struct gen_caller *caller, uint32_t hmtx, os_instant_t deadline)
 {
     struct os2sem_quien q;
     struct os2exec_proc *p = quien_llama(caller, &q);
-    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido };
+    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido, reloj_sem, armar_alarma };
 
     if (p == 0)
         return ERROR_INVALID_HANDLE;
@@ -787,7 +819,7 @@ uint32_t os2sem_release_mutex(const struct gen_caller *caller, uint32_t hmtx)
 {
     struct os2sem_quien q;
     struct os2exec_proc *p = quien_llama(caller, &q);
-    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido };
+    const struct os2sem_ops o = { (void *)caller, guardar_pedido, responder_pedido, reloj_sem, armar_alarma };
 
     if (p == 0)
         return ERROR_INVALID_HANDLE;
@@ -834,13 +866,17 @@ void srv_notify(uint64_t bits)
 }
 
 /*
- * Alarm hook (srv_loop; Spec SM, R1; D-218): the OS/2 server is a client of
- * time.alarm. Until the semaphore facade arms alarms (SM, R4) there is no
- * deadline to resolve, so a notification has no effect, as the rule for stale
- * notifications requires.
+ * Alarm hook (srv_loop; Spec SM; D-218): the OS/2 server is a client of
+ * time.alarm. The notification does not say which wait expired: os2sem reads
+ * the clock, resolves every expired wait (640) and then arms the alarm again
+ * for the nearest deadline that remains, or cancels it. A stale or spurious
+ * notification finds nothing expired and has no other effect.
  */
 void srv_on_alarm(void)
 {
+    const struct os2sem_ops o = { 0, guardar_pedido, responder_pedido, reloj_sem, armar_alarma };
+
+    os2sem_vencer(&sems, &o);
 }
 
 #ifdef OS2_MEDIDAS

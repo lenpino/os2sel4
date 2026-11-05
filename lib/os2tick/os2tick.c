@@ -35,6 +35,26 @@ bool tick_sleep_deadline(enum os_status (*now)(os_instant_t *), uint32_t ms, os_
     return tick_deadline(t, ms, deadline);
 }
 
+bool sem_deadline(os_instant_t now, uint32_t ms, os_instant_t *deadline)
+{
+    uint64_t d = (uint64_t)ms * OS2TICK_NS_PER_MS;
+    uint64_t v = os_instant_v(now);
+
+    if (v > UINT64_MAX - d || v + d == UINT64_MAX)
+        return false;
+    *deadline = os_instant(v + d);
+    return true;
+}
+
+bool sem_wait_deadline(enum os_status (*now)(os_instant_t *), uint32_t ms, os_instant_t *deadline)
+{
+    os_instant_t t = os_instant(0);
+
+    if (now(&t) != OS_OK)
+        return false;
+    return sem_deadline(t, ms, deadline);
+}
+
 uint32_t tick_ms_count(os_instant_t now)
 {
     return (uint32_t)(os_instant_v(tick_floor(now)) / OS2TICK_NS_PER_MS);

@@ -4,7 +4,8 @@
  * (strictly after now + ms, also when it falls exactly on a tick; ms widened
  * before scaling; overflow detected, R2), tick_sleep_deadline with a
  * simulated clock (one read per request; clock failure, R2) and
- * tick_ms_count (modulo 2^32).
+ * tick_ms_count (modulo 2^32). Spec SM R4 (D-247): sem_deadline is exactly
+ * now + ms, with no rounding to the tick.
  */
 
 #include "os2tick.h"
@@ -155,6 +156,68 @@ static void cuenta_de_milisegundos(void)
     CHECK_EQ((uint32_t)(cuenta(k * T) - cuenta((k - 1) * T)), 31);
 }
 
+/* Deadline of a mutex wait, or 0 on overflow (a real one is always after now). */
+static uint64_t plazo_sem(uint64_t v, uint32_t ms)
+{
+    os_instant_t d = os_instant(0);
+
+    return sem_deadline(os_instant(v), ms, &d) ? os_instant_v(d) : 0;
+}
+
+static void sem_plazo_exacto(void)
+{
+    uint64_t v;
+
+    /* now + ms in nanoseconds, whatever the grid: the values SEMMTX measured (D-247). */
+    CHECK_EQ(plazo_sem(5 * MS, 1), 6 * MS);
+    CHECK_EQ(plazo_sem(5 * MS, 10), 15 * MS);
+    CHECK_EQ(plazo_sem(5 * MS + 123, 31), 36 * MS + 123);
+    CHECK_EQ(plazo_sem(1, 100), 100 * MS + 1);
+    /* Never earlier than now + ms, and not later either: the first representable. */
+    for (v = 1; v < 5000000ull; v += 99991ull) {
+        uint32_t ms;
+
+        for (ms = 1; ms < 200; ms += 17) {
+            CHECK_EQ(plazo_sem(v, ms), v + (uint64_t)ms * MS);
+        }
+    }
+    /* ms is widened before scaling: 2^32 - 2 ms is 4.29e15 ns, not a wrapped value. */
+    CHECK_EQ(plazo_sem(0, 0xFFFFFFFEu), 0xFFFFFFFEull * MS);
+}
+
+static void sem_plazo_desbordado(void)
+{
+    os_instant_t d = os_instant(7);
+
+    CHECK_EQ(plazo_sem(UINT64_MAX - 5, 1), 0);
+    CHECK_EQ(plazo_sem(UINT64_MAX - MS + 1, 1), 0);   /* the sum does not fit */
+    CHECK_EQ(plazo_sem(UINT64_MAX - MS, 1), 0);       /* lands on UINT64_MAX: that is "indefinite" */
+    CHECK(!sem_deadline(os_instant(UINT64_MAX), 1, &d));
+    CHECK_EQ(os_instant_v(d), 7);
+    /* One nanosecond less than that does fit. */
+    CHECK_EQ(plazo_sem(UINT64_MAX - MS - 1, 1), UINT64_MAX - 1);
+}
+
+static void sem_plazo_con_reloj_simulado(void)
+{
+    os_instant_t d = os_instant(7);
+
+    reloj_v = 40 * MS + 5;
+    reloj_estado = OS_OK;
+    reloj_lecturas = 0;
+    CHECK(sem_wait_deadline(reloj, 1, &d));
+    CHECK_EQ(os_instant_v(d), 41 * MS + 5);
+    CHECK_EQ(reloj_lecturas, 1);   /* one read per request */
+    reloj_estado = OS_NOT_SUPPORTED;
+    d = os_instant(7);
+    CHECK(!sem_wait_deadline(reloj, 1, &d));
+    CHECK_EQ(os_instant_v(d), 7);
+    reloj_estado = OS_OK;
+    reloj_v = UINT64_MAX - 5;
+    CHECK(!sem_wait_deadline(reloj, 1, &d));
+    CHECK_EQ(os_instant_v(d), 7);
+}
+
 int main(void)
 {
     PRUEBA(periodo);
@@ -164,5 +227,8 @@ int main(void)
     PRUEBA(plazo_desbordado);
     PRUEBA(plazo_con_reloj_simulado);
     PRUEBA(cuenta_de_milisegundos);
+    PRUEBA(sem_plazo_exacto);
+    PRUEBA(sem_plazo_desbordado);
+    PRUEBA(sem_plazo_con_reloj_simulado);
     return PRUEBA_FIN();
 }

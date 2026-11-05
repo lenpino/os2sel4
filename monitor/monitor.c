@@ -477,13 +477,16 @@ bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
 
 /*
  * Conversion monitor.sem_deadline (Spec SM; D-218, D-247): ulTimeout of
- * DosRequestMutexSem to an instant. The two reserved values are the whole of R3:
- * 0 is SEM_IMMEDIATE_RETURN and 0xFFFFFFFF is SEM_INDEFINITE_WAIT. The finite
- * deadline (now + ms, no rounding to the tick) comes in R4; until then it is
- * not converted, and the dispatch reports it as an internal error (D-92).
+ * DosRequestMutexSem to an instant. 0 is SEM_IMMEDIATE_RETURN and 0xFFFFFFFF
+ * is SEM_INDEFINITE_WAIT; any other value is the first instant of the clock not
+ * before now + ms, with no rounding to the tick (not the rule of DosSleep). The
+ * clock is read once per request with lib/clock. A clock failure or an overflow
+ * returns false, which the dispatch reports as an internal error (D-92).
  */
 bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
 {
+    os_instant_t d;
+
     if (ms == 0u) {
         *out = 0;
         return true;
@@ -492,7 +495,10 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
         *out = UINT64_MAX;
         return true;
     }
-    return false;
+    if (!sem_wait_deadline(clock_now, ms, &d))
+        return false;
+    *out = os_instant_v(d);
+    return true;
 }
 
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
