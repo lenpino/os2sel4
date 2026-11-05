@@ -214,6 +214,21 @@ void os2sem_hilo_fin(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2s
                      const struct os2sem_ops *o);
 
 /*
+ * Phase 1 of the termination of the process proc of slot (Spec S13, R1;
+ * D-250, 5, and D-251, 4 and 5), with its threads already stopped. Every wait
+ * of the process leaves its queue and the deadlines, and its token is dropped
+ * with o->descartar, unanswered (a wait of uno included). Every mutex that a
+ * thread other than uno owns passes to uno with its count: no owner died, no
+ * moment without an owner and no reply to anyone. The mutexes of uno and the
+ * ones already in owner died stay as they are (the latter provisional, not
+ * observed). Then the alarm is recalculated. The table stays: it is released
+ * in phase 3 (os2sem_proceso_fin). Does nothing if the slot holds another
+ * process or none.
+ */
+void os2sem_terminando(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien uno,
+                       const struct os2sem_ops *o);
+
+/*
  * The process proc of slot ended (Spec SM, R5; D-209, D-246). Its table is
  * released: the tokens of all its waits are dropped with o->descartar without
  * a reply, the waits leave the deadlines and the alarm is recalculated. Does

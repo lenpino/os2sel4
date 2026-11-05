@@ -1266,6 +1266,84 @@ static void fin_del_proceso(void)
     CHECK_EQ(alarma_sim, 0);
 }
 
+/*
+ * Phase 1 of the termination (Spec S13, R1; D-250, 5; D-251, 4 and 5): with
+ * the threads stopped, every wait of the process is dropped unanswered and
+ * every mutex of another thread passes to thread 1 with its count, under the
+ * identity (PID, TID 1 and the generation of its record) that runs the
+ * routines. No owner died, no reply, the alarm recalculated.
+ */
+static void terminacion_transfiere(void)
+{
+    const struct os2sem_quien UNO = { 5, 1, 4 }, UNO_OTRA_GEN = { 5, 1, 5 }, MUERE = { 5, 6, 2 };
+    const struct os2sem_quien B1 = { 6, 2, 1 }, B2 = { 6, 3, 1 };
+    uint32_t h1 = 0, h2 = 0, h3 = 0, h4 = 0, h5 = 0, hb = 0, pid = SENT, tid = SENT, cnt = SENT;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, OTRO, 1, &h1), 0);
+    CHECK_EQ(pedir(OTRO, h1, OS2SEM_PLAZO_INMEDIATO), 0);                   /* count 2 */
+    CHECK_EQ(crear(SLOT_A, PROC_A, UNO, 1, &h2), 0);
+    CHECK_EQ(pedir(TRES, h2, 4000), OS2SEM_DIFERIDA);                       /* token 1 */
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h3), 0);
+    CHECK_EQ(pedir(UNO, h3, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);     /* token 2: thread 1 waited */
+    CHECK_EQ(crear(SLOT_A, PROC_A, MUERE, 1, &h4), 0);
+    os2sem_hilo_fin(&s, SLOT_A, PROC_A, MUERE, &OPS);                       /* owner died before the end */
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h5), 0);
+    CHECK_EQ(crear(SLOT_B, PROC_B, B1, 1, &hb), 0);
+    CHECK_EQ(os2sem_pedir(&s, SLOT_B, PROC_B, B2, hb, 6000, &OPS), OS2SEM_DIFERIDA);   /* token 3 */
+    CHECK_EQ(alarma_sim, 4000);
+    nresp = 0;
+
+    os2sem_terminando(&s, SLOT_A, PROC_A, UNO, &OPS);
+    /* The waits of the process are dropped, none answered; the other process keeps its wait and the alarm. */
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(soltadas_de(1), 1);
+    CHECK_EQ(soltadas_de(2), 1);
+    CHECK_EQ(soltadas_de(3), 0);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(alarma_sim, 6000);
+    /* h1 is of thread 1 with the count of its owner. */
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h1, SENT, SENT, SENT, &pid, &tid, &cnt), 0);
+    CHECK_EQ(pid, 5);
+    CHECK_EQ(tid, 1);
+    CHECK_EQ(cnt, 2);
+    /* h2 was already of thread 1; h3, of another thread whose waiter was thread 1. */
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h2, SENT, SENT, SENT, &pid, &tid, &cnt), 0);
+    CHECK_EQ(tid, 1);
+    CHECK_EQ(cnt, 1);
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h3, SENT, SENT, SENT, &pid, &tid, &cnt), 0);
+    CHECK_EQ(tid, 1);
+    CHECK_EQ(cnt, 1);
+    /* Owner died stays; a free one stays free. */
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h4, SENT, SENT, SENT, &pid, &tid, &cnt), ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(tid, 6);
+    pid = tid = cnt = SENT;
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, PROC_A, h5, SENT, SENT, SENT, &pid, &tid, &cnt), 0);
+    CHECK_EQ(tid, SENT);
+    CHECK_EQ(cnt, 0);
+    /* The identity is the one of the record of thread 1: another generation is not the owner. */
+    CHECK_EQ(liberar(UNO_OTRA_GEN, h1), ERROR_NOT_OWNER);
+    CHECK_EQ(liberar(OTRO, h1), ERROR_NOT_OWNER);
+    CHECK_EQ(pedir(UNO, h1, OS2SEM_PLAZO_INMEDIATO), 0);                    /* count 3, as in DLLTERM case 8 */
+    CHECK_EQ(liberar(UNO, h1), 0);
+    CHECK_EQ(liberar(UNO, h1), 0);
+    CHECK_EQ(liberar(UNO, h1), 0);
+    CHECK_EQ(liberar(UNO, h1), ERROR_NOT_OWNER);
+    CHECK_EQ(liberar(UNO, h3), 0);
+    CHECK_EQ(nresp, 0);
+    /* Again, or a slot of another process, does nothing more. */
+    os2sem_terminando(&s, SLOT_A, PROC_A, UNO, &OPS);
+    os2sem_terminando(&s, SLOT_B, PROC_A, UNO, &OPS);
+    CHECK_EQ(soltadas_de(3), 0);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    /* Phase 3 releases the table. */
+    os2sem_proceso_fin(&s, SLOT_A, PROC_A, &OPS);
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h1), ERROR_INVALID_HANDLE);
+    os2sem_proceso_fin(&s, SLOT_B, PROC_B, &OPS);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(alarma_sim, 0);
+}
+
 static void fin_con_fallo_de_alarma(void)
 {
     uint32_t h = 0;
@@ -1465,6 +1543,7 @@ int main(void)
     PRUEBA(fin_de_hilo_con_cuenta);
     PRUEBA(fin_de_hilo_ajeno);
     PRUEBA(fin_del_proceso);
+    PRUEBA(terminacion_transfiere);
     PRUEBA(fin_con_fallo_de_alarma);
     PRUEBA(ultimo_handle);
     PRUEBA(vuelta_de_generacion);

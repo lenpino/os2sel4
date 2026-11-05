@@ -299,6 +299,22 @@ uint32_t os2proc_wait_thread(const struct gen_caller *caller, uint32_t tid, uint
     falla("os2proc.wait_thread inesperado", caller->pid);
 }
 
+/* The private termination protocol (Spec S13, R1): its guests have no DLL with a termination routine. */
+uint32_t os2proc_term_next(const struct gen_caller *caller, uint32_t hecha, uint32_t *kind, uint32_t *hmod,
+                           uint32_t *entry)
+{
+    (void)hecha;
+    (void)kind;
+    (void)hmod;
+    (void)entry;
+    falla("os2proc.term_next inesperado", caller->pid);
+}
+
+void os2proc_term_done(const struct gen_caller *caller)
+{
+    falla("os2proc.term_done inesperado", caller->pid);
+}
+
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
 {
     uint32_t st;

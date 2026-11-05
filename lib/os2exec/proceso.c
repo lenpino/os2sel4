@@ -13,6 +13,7 @@
 #define KIND_OS2 1u
 #define HANDLES_INICIALES 3u    /* 0, 1 and 2 towards the console (D-126) */
 #define ORD_THREAD_ENTRY 0xFFF3u   /* DOS_THREAD_ENTRY, exported by DOSCALLS (Spec S10, R7) */
+#define ORD_TERM_ENTRY 0xFFF6u     /* DOS_TERM_ENTRY, exported by DOSCALLS (Spec S13, R1) */
 #define PILA_HILO 8u               /* [top - 8] = pfn, [top - 4] = param (DOS_THREAD_ENTRY) */
 
 static enum os_status fallar(struct os2exec_error *e, enum os_status st, const char *detalle, uint32_t valor)
@@ -288,7 +289,9 @@ static uint32_t entrada_privada(const struct os2exec *x, const struct os2exec_pr
  * DOS_TRAMPOLINE: entry 0xFFF2 of the DOSCALLS instance of p; and, since
  * Spec S10 (R7), DOS_THREAD_ENTRY (0xFFF3) for the threads of
  * DosCreateThread, in p->eip_hilo (0 if that DOSCALLS lacks it: then no
- * created thread can start).
+ * created thread can start); and, since Spec S13 (R1), DOS_TERM_ENTRY
+ * (0xFFF6), the entry of thread 1 for the exit routines, in p->eip_term (0
+ * if that DOSCALLS lacks it).
  */
 static enum os_status trampolin(const struct os2exec *x, struct os2exec_proc *p, uint32_t *eip,
                                 struct os2exec_error *e)
@@ -296,6 +299,7 @@ static enum os_status trampolin(const struct os2exec *x, struct os2exec_proc *p,
     if ((*eip = entrada_privada(x, p, OS2EXEC_ORD_TRAMPOLINE)) == 0)
         return fallar(e, OS_NOT_FOUND, "DOS_TRAMPOLINE", OS2EXEC_ORD_TRAMPOLINE);
     p->eip_hilo = entrada_privada(x, p, ORD_THREAD_ENTRY);
+    p->eip_term = entrada_privada(x, p, ORD_TERM_ENTRY);
     return OS_OK;
 }
 
@@ -472,12 +476,17 @@ enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32
 {
     struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, tid);
 
-    if (h == 0 || h->estado != OS2EXEC_HILO_ARRANCADO || (h == &p->hilos[0] && p->estado != OS2EXEC_CREADO))
+    if (h == 0 || h->estado != OS2EXEC_HILO_ARRANCADO ||
+        (h == &p->hilos[0] && p->estado != OS2EXEC_CREADO && !p->en_term))
         return OS_INVALID_ARGUMENT;
     /* (TCB index, OS/2 TID of the TIB) must be the pair of the registry (D-213, B1; D-208). */
     if (h->tid_tib != h->tid)
         return OS_INTERNAL;
-    if (h == &p->hilos[0]) {
+    if (h == &p->hilos[0] && p->en_term) {
+        /* Restarted for the exit routines (Spec S13, R1): the top of the stack of the EXE. */
+        *eip = p->eip_term;
+        *esp = p->esp0 + 4;
+    } else if (h == &p->hilos[0]) {
         *eip = p->eip0;
         *esp = p->esp0;
         p->estado = OS2EXEC_ARRANCANDO;
@@ -708,6 +717,61 @@ uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     return n;
 }
 
+enum os_status os2exec_detener(struct os2exec *x, struct os2exec_proc *p, uint64_t *f, uint32_t *nf,
+                               struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    enum os_status st;
+    uint32_t k;
+
+    limpiar_error(e);
+    *nf = 0;
+    /* The other threads first and thread 1 last (D-251, 5). */
+    for (k = 1; k <= OS2EXEC_MAX_HILOS; k++) {
+        struct os2exec_hilo *h = &p->hilos[k % OS2EXEC_MAX_HILOS];
+
+        if (h->estado == OS2EXEC_HILO_LIBRE || h->estado == OS2EXEC_HILO_DETENIDO)
+            continue;
+        if ((st = o->task_stop_thread(o->ctx, p->proc, h->tcb)) != OS_OK)
+            return fallar(e, st, "task.stop_thread", h->tcb);
+        h->estado = OS2EXEC_HILO_DETENIDO;
+        if (h->esperando)
+            f[(*nf)++] = h->ficha;
+        h->esperando = 0;
+        st = o->time_cancel(o->ctx, p->proc, h->tcb);
+        if (st != OS_OK && st != OS_NOT_FOUND)
+            return fallar(e, st, "time.cancel", h->tcb);
+    }
+    return OS_OK;
+}
+
+enum os_status os2exec_reiniciar_uno(struct os2exec *x, struct os2exec_proc *p, struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    struct os2exec_hilo *h = &p->hilos[0];
+    enum os_status st;
+
+    limpiar_error(e);
+    if (h->estado != OS2EXEC_HILO_DETENIDO || p->eip_term == 0)
+        return fallar(e, OS_INTERNAL, "reinicio del hilo 1", h->estado);
+    if ((st = o->epoch_clear(o->ctx, p->proc, h->tcb)) != OS_OK)
+        return fallar(e, st, "vmctl.epoch_clear", h->tcb);
+    if ((st = o->task_create_thread(o->ctx, p->proc, h->tcb, h->prio)) != OS_OK)
+        return fallar(e, st, "task.create_thread", h->tcb);
+    h->estado = OS2EXEC_HILO_ARRANCADO;
+    p->en_term = 1;
+    if ((st = o->task_start_thread(o->ctx, p->proc, h->tcb)) != OS_OK)
+        return fallar(e, st, "task.start_thread", h->tcb);
+    return OS_OK;
+}
+
+uint32_t os2exec_entrada_de_hmod(const struct os2exec *x, uint32_t hmod)
+{
+    int m = os2exec_mod_de_hmod(x, hmod);
+
+    return m < 0 ? 0 : entrada_de(x, (uint32_t)m);
+}
+
 uint32_t os2exec_fichas_proceso(struct os2exec_proc *p, uint64_t *f)
 {
     uint32_t i, n = 0;
@@ -779,6 +843,7 @@ enum os_status os2exec_start_fail(struct os2exec *x, struct os2exec_proc *p, uin
             in->inicializada = k < i;
     }
     *mod = (uint32_t)m;
+    p->llamadas = i + 1;            /* hmod and the ones before it were called (D-250, 7) */
     p->estado = OS2EXEC_INICIADO;   /* no further startup call is valid */
     return OS_OK;
 }
@@ -792,6 +857,7 @@ enum os_status os2exec_start_done(struct os2exec *x, struct os2exec_proc *p)
         return OS_INVALID_ARGUMENT;
     for (i = 0; i < p->n; i++)
         p->inst[i].inicializada = 1;
+    p->llamadas = p->n_init;
     p->estado = OS2EXEC_INICIADO;
     if (os2mem_objeto_liberar(&p->arena, &p->vm, p->bloque) != 0)
         return OS_INTERNAL;

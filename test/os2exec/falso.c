@@ -55,6 +55,8 @@ void falso_init(void)
     memset(falso_prio, 0, sizeof falso_prio);
     falso_arrancados = 0;
     falso_cancelados = 0;
+    falso_epocas_limpiadas = 0;
+    falso_epoca_falla = 0;
     memset(creados, 0, sizeof creados);
     memset(detenidos, 0, sizeof detenidos);
     falso_avisos[0] = 0;
@@ -298,12 +300,15 @@ static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t ti
     return OS_OK;
 }
 
-/* Spec S10, R9: task.stop_thread marks the TCB index stopped; time.cancel finds no wait. */
+/*
+ * Spec S10, R9: task.stop_thread marks the TCB index stopped; time.cancel finds
+ * no wait. Since Spec S13 (R1; D-251, 1) TCB index 1 too.
+ */
 static enum os_status task_stop_thread(void *ctx, os_procid_t proc, uint32_t tid)
 {
     (void)ctx;
     anotar("stop_thread", os_procid_v(proc));
-    if (tid <= 1 || tid >= 16 || !(creados[os_procid_v(proc) & 0xFF] & 1u << tid) ||
+    if (tid == 0 || tid >= 16 || !(creados[os_procid_v(proc) & 0xFF] & 1u << tid) ||
         (detenidos[os_procid_v(proc) & 0xFF] & 1u << tid))
         return OS_INVALID_ARGUMENT;
     detenidos[os_procid_v(proc) & 0xFF] |= 1u << tid;
@@ -322,6 +327,22 @@ static enum os_status time_cancel(void *ctx, os_procid_t proc, uint32_t tid)
     (void)proc;
     falso_cancelados |= 1u << tid;
     return OS_NOT_FOUND;
+}
+
+/* Spec S13, R1 (D-251, 3): vmctl.epoch_clear, logged; it fails if falso_epoca_falla. */
+uint32_t falso_epocas_limpiadas;
+int falso_epoca_falla;
+
+static enum os_status epoch_clear(void *ctx, os_procid_t proc, uint32_t k)
+{
+    (void)ctx;
+    anotar("epoch_clear", os_procid_v(proc));
+    if (falso_epoca_falla)
+        return OS_INTERNAL;
+    if (k >= 16)
+        return OS_INVALID_ARGUMENT;
+    falso_epocas_limpiadas |= 1u << k;
+    return OS_OK;
 }
 
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
@@ -357,6 +378,7 @@ const struct os2exec_ops falso_ops = {
     .task_start_thread = task_start_thread,
     .task_stop_thread = task_stop_thread,
     .time_cancel = time_cancel,
+    .epoch_clear = epoch_clear,
     .space_create = space_create,
     .reserve = reserve,
     .commit = commit,

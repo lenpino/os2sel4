@@ -129,6 +129,13 @@ void mapeo_invalidar(struct mapeo_proc *m);
  */
 uint32_t mapeo_recuperar(struct mapeo_proc *m);
 
+/*
+ * B2 of D-213 (Spec S13, R1; D-251, 3): S[k] = 0 in the epoch page of the
+ * guest space m, whose TCB k the caller stopped for good. INVALID_ARGUMENT for
+ * a space without epoch pages (native) or k >= EPOCH_SLOTS.
+ */
+enum os_status mapeo_epoca_limpiar(struct mapeo_proc *m, uint32_t k);
+
 /* Object of the frame mapped at vaddr, or 0. */
 uint32_t mapeo_frame(const struct mapeo_proc *m, uint64_t vaddr);
 

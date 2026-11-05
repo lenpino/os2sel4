@@ -72,3 +72,11 @@ mano.
 
 Pruebas: `test/os2sem/` (ASan, UBSan, autonomía y una propiedad contra un
 modelo de referencia con semilla fija).
+
+Terminación de DLL (Spec S13, R1; D-250, 5; D-251, 4 y 5):
+`os2sem_terminando` es el paso de la fase 1 con los hilos ya detenidos.
+Descarta sin responder todas las esperas del proceso, incluida una del hilo
+1, y pasa al hilo 1, con su conteo, cada mutex de otro hilo, sin *owner died*
+intermedio ni despertar esperas. Los mutex del hilo 1 y los que ya estaban en
+*owner died* quedan como estaban; este último caso es provisional y no está
+observado. La tabla se libera en la fase 3 con `os2sem_proceso_fin`.

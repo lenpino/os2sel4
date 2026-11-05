@@ -355,6 +355,9 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->hilos[0] = (struct os2exec_hilo){ .tcb = 1, .tid = 1, .estado = OS2EXEC_HILO_ARRANCADO,
                                              .ulpri = OS2EXEC_TIB2_PRI };
         p->n_init = 0;
+        p->llamadas = 0;
+        p->eip_term = 0;
+        p->en_term = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;
         p->vm.reserve = vm_reserve;

@@ -382,3 +382,28 @@ kind = "private"
 op = "os2proc.start_done"
 on_bad_pointer = "error"
 source = "Spec S6b, «Bloque de arranque y trampolín» (protocolo privado; no es dato de compatibilidad)"
+
+# Private termination protocol (Spec S13, R1): DOS_TERM_NEXT and DOS_TERM_DONE.
+# DOS_TERM_ENTRY (0xFFF6) is exported by the hand-written link file of
+# guest/doscalls/ when the trampoline gets its termination entry (R2).
+[[export]]
+ordinal = 0xFFF4
+name = "DOS_TERM_NEXT"
+kind = "private"
+op = "os2proc.term_next"
+on_bad_pointer = "error"
+source = "Spec S13, «Protocolo con el trampolín de DOSCALLS» (protocolo privado; no es dato de compatibilidad)"
+params = [
+  { name = "hecha",  type = "u32", to = "hecha" },
+  { name = "pkind",  type = "ptr", dir = "out", size = 4, from = "kind" },
+  { name = "phmod",  type = "ptr", dir = "out", size = 4, from = "hmod" },
+  { name = "pentry", type = "ptr", dir = "out", size = 4, from = "entry" },
+]
+
+[[export]]
+ordinal = 0xFFF5
+name = "DOS_TERM_DONE"
+kind = "private"
+op = "os2proc.term_done"
+on_bad_pointer = "error"
+source = "Spec S13, «Protocolo con el trampolín de DOSCALLS» (protocolo privado; no es dato de compatibilidad)"

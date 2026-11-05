@@ -48,6 +48,12 @@ static enum os_status task_stop_thread(void *ctx, os_procid_t proc, uint32_t tid
     return gen_task_stop_thread(proc, tid);
 }
 
+static enum os_status epoch_clear(void *ctx, os_procid_t proc, uint32_t k)
+{
+    (void)ctx;
+    return gen_vmctl_epoch_clear(proc, k);
+}
+
 static enum os_status time_cancel(void *ctx, os_procid_t proc, uint32_t tid)
 {
     (void)ctx;
@@ -145,6 +151,7 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .task_start_thread = task_start_thread,
     .task_stop_thread = task_stop_thread,
     .time_cancel = time_cancel,
+    .epoch_clear = epoch_clear,
     .space_create = space_create,
     .reserve = reserve,
     .commit = commit,

@@ -718,13 +718,123 @@ static void protocolo(void)
     CHECK_EQ(os2exec_start_fail(&x, p, 77, &mod), OS_INVALID_ARGUMENT);
     CHECK_EQ(os2exec_start_fail(&x, p, os2exec_hmod((uint32_t)indice("DOSCALLS.DLL")), &mod), OS_INVALID_ARGUMENT);
     /* The second one fails: the first stays initialized, the rest do not. */
+    CHECK_EQ(p->llamadas, 0);
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[1], &mod), OS_OK);
+    CHECK_EQ(p->llamadas, 2);   /* the failed one and the one before it (D-250, 7) */
     CHECK_EQ(mod, indice("INI2.DLL"));
     CHECK_EQ(p->inst[2].mod, indice("INI.DLL"));
     CHECK(p->inst[2].inicializada);
     CHECK(!p->inst[1].inicializada);   /* INI2 */
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[1], &mod), OS_INVALID_ARGUMENT);   /* repeated */
     CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
+/*
+ * Phase 1 of the termination (Spec S13, R1; D-250, 4; D-251, 4 and 5): every
+ * thread stopped, thread 1 last, without the end of a thread: TID,
+ * generation, stack, TIB and regions stay; the pending waits are handed back
+ * to be dropped. Then the restart of thread 1 (D-251, 2 and 3): epoch_clear
+ * of its slot, its stopped TCB reused and the termination entry in its
+ * thread_start, with the same identity.
+ */
+static void terminacion_fase1(void)
+{
+    uint64_t f[OS2EXEC_MAX_HILOS];
+    struct os2exec_proc *p = 0;
+    uint32_t eip, esp, tib, pgdir, tlm, tid = 0, nf = 99, regiones, i, gen[6];
+    uint64_t pid;
+
+    preparar();
+    banco_capacidad = GEN_DEFERRED_SLOTS_OS2;
+    banco_ocupadas = 0;
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    pid = os_procid_v(p->proc);
+    CHECK_EQ(p->llamadas, 0);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
+    CHECK_EQ(p->llamadas, p->n_init);
+    /* TIDs 2 to 4 started, TID 5 created with CREATE_SUSPENDED. */
+    for (i = 0; i < 3; i++)
+        CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, OS2EXEC_CREATE_SUSPENDED, 0x1000, &tid, &err), 0);
+    CHECK_EQ(tid, 5);
+    /* Thread 3 waits for thread 2 (token 1) and thread 1 for any thread (token 2). */
+    CHECK_EQ(esperar(p, 3, 2, 0), OS2EXEC_ESPERA_DIFERIDA);
+    CHECK_EQ(esperar(p, 1, 0, 0), OS2EXEC_ESPERA_DIFERIDA);
+    p->hilos[2].generacion = 7;   /* as if TCB 3 had been reused before */
+    for (i = 0; i < 5; i++)
+        gen[i] = os2exec_hilo_de_tcb(p, i + 1)->generacion;
+    regiones = (uint32_t)falso_regiones_de(pid);
+    falso_cancelados = 0;
+
+    CHECK_EQ(os2exec_detener(&x, p, f, &nf, &err), OS_OK);
+    CHECK_EQ(nf, 2);
+    CHECK(f[0] == 1 && f[1] == 2);   /* the token of thread 3, then the one of thread 1, stopped last */
+    CHECK_EQ(falso_detenidos(pid) & 0x3E, 0x3E);
+    CHECK_EQ(falso_cancelados & 0x3E, 0x3E);
+    for (i = 0; i < 5; i++) {
+        const struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, i + 1);
+
+        CHECK(h != NULL);
+        if (h == NULL)
+            continue;
+        CHECK_EQ(h->estado, OS2EXEC_HILO_DETENIDO);
+        CHECK_EQ(h->tid, i + 1);
+        CHECK_EQ(h->generacion, gen[i]);   /* not the end of a thread (D-251, 4) */
+        CHECK_EQ(h->esperando, 0);
+        CHECK_EQ(leer32(pid, h->tib + 0x18), i + 1);   /* its TIB block stays */
+    }
+    CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones);   /* no stack nor region released */
+    CHECK_EQ(internas_de(pid, 2), 3);
+    /* Stopping again stops nothing more. */
+    falso_log[0] = 0;
+    CHECK_EQ(os2exec_detener(&x, p, f, &nf, &err), OS_OK);
+    CHECK_EQ(nf, 0);
+    CHECK(strstr(falso_log, "stop_thread") == NULL);
+    /* The stopped slots are not free: no later thread can take them (D-250, 4). */
+    CHECK(os2exec_hilo_de_tcb(p, 2) != NULL);
+
+    /* The restart needs DOS_TERM_ENTRY: without it, an internal error. */
+    p->eip_term = 0;
+    CHECK_EQ(os2exec_reiniciar_uno(&x, p, &err), OS_INTERNAL);
+    CHECK_EQ(falso_epocas_limpiadas, 0);
+    p->eip_term = 0x1C0F1234;
+    falso_epoca_falla = 1;
+    CHECK_EQ(os2exec_reiniciar_uno(&x, p, &err), OS_INTERNAL);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "vmctl.epoch_clear") == 0);
+    CHECK_EQ(p->hilos[0].estado, OS2EXEC_HILO_DETENIDO);
+    falso_epoca_falla = 0;
+    falso_arrancados = 0;
+    CHECK_EQ(os2exec_reiniciar_uno(&x, p, &err), OS_OK);
+    CHECK_EQ(falso_epocas_limpiadas, 1u << 1);
+    CHECK_EQ(falso_detenidos(pid) & 1u << 1, 0);   /* TCB 1 reused by task.create_thread */
+    CHECK_EQ(falso_arrancados, 1u << 1);
+    CHECK_EQ(p->hilos[0].estado, OS2EXEC_HILO_ARRANCADO);
+    CHECK_EQ(p->hilos[0].tid, 1);
+    CHECK_EQ(p->hilos[0].generacion, gen[0]);
+    /* Its thread_start: the termination entry, the top of the stack of the EXE, its own TIB. */
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(eip, 0x1C0F1234);
+    CHECK_EQ(esp, p->esp0 + 4);
+    CHECK_EQ(tib, p->hilos[0].tib);
+    CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(1));
+    /* Once per start; the other threads stay stopped. */
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+
+    /* An exception inside a routine: thread 1 is stopped and restarted again (D-250, 6). */
+    falso_log[0] = 0;
+    CHECK_EQ(os2exec_detener(&x, p, f, &nf, &err), OS_OK);
+    CHECK_EQ(nf, 0);
+    CHECK_EQ(strncmp(falso_log, "stop_thread ", 12), 0);
+    CHECK_EQ(p->hilos[0].estado, OS2EXEC_HILO_DETENIDO);
+    falso_hilo_falla = 1;   /* task.create_thread fails: D-251 (7) */
+    CHECK_EQ(os2exec_reiniciar_uno(&x, p, &err), OS_NO_MEMORY);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "task.create_thread") == 0);
+    falso_hilo_falla = 0;
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
@@ -956,6 +1066,7 @@ void pruebas_arranque(void)
     PRUEBA(tib_y_entorno);
     PRUEBA(limite_global);
     PRUEBA(protocolo);
+    PRUEBA(terminacion_fase1);
     PRUEBA(secuencias);
     PRUEBA(limite_de_procesos);
     PRUEBA(doscalls_implicita);

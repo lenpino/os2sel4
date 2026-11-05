@@ -38,6 +38,10 @@ out = [
 # Spec S10, R9 (D-208): on a slot stopped with stop_thread, it reuses its
 # TCB, vCPU, caps, stacks and IPC buffer, rewrites its registers and zeroes
 # the IPC buffer; on a live slot it still gives ALREADY_EXISTS.
+# Spec S13, R1 (D-251, 2): slot 1 too, once stopped, restarted through
+# kal42_thread_entry (not _start: the initialization of the task is not run
+# again) with its monitor stack below the initial page of sel4runtime, which
+# is not reused.
 [[op]]
 name = "create_thread"
 id = 3
@@ -64,6 +68,7 @@ in = [
 # Spec S10, R9 (D-208): stops thread tid of proc for good. Suspends its
 # TCB, cancels the pending sends with its badges, empties its notification
 # and marks the slot as stopped; replies after that. Only the personality.
+# Since Spec S13, R1 (D-251, 1), thread 1 too (phase 1 of the termination).
 # INVALID_ARGUMENT: tid 0, tid out of range or a slot without a live thread.
 [[op]]
 name = "stop_thread"

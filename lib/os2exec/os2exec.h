@@ -97,6 +97,11 @@ struct os2exec_ops {
     /* Spec S10, R9 (D-208): task.stop_thread, and time.cancel of the wait of thread tid (NOT_FOUND if none). */
     enum os_status (*task_stop_thread)(void *ctx, os_procid_t proc, uint32_t tid);
     enum os_status (*time_cancel)(void *ctx, os_procid_t proc, uint32_t tid);
+    /*
+     * Spec S13, R1 (D-251, 3): vmctl.epoch_clear, S[k] = 0 for the TCB index k
+     * of proc, which task.stop_thread already stopped for good (B2 of D-213).
+     */
+    enum os_status (*epoch_clear)(void *ctx, os_procid_t proc, uint32_t k);
     /* vmctl.space_create (kind 1, guest with EPT). */
     enum os_status (*space_create)(void *ctx, os_procid_t proc, uint32_t kind);
     /* vmctl (Spec S8, «Memoria»): addr and size in bytes of the guest. */
@@ -192,6 +197,12 @@ enum os2exec_hilo_estado {
     OS2EXEC_HILO_SUSPENDIDO = 1,        /* created with CREATE_SUSPENDED, never started */
     OS2EXEC_HILO_ARRANCADO = 2,         /* task.start_thread done, thread_start pending */
     OS2EXEC_HILO_VIVO = 3,              /* thread_start answered: it runs in the guest */
+    /*
+     * Spec S13, R1 (D-251, 4): stopped by phase 1 of the termination, with
+     * its identity, generation, stack, TIB and regions kept; thread 1 is
+     * restarted from here for the exit routines.
+     */
+    OS2EXEC_HILO_DETENIDO = 4,
 };
 
 struct os2exec_hilo {
@@ -226,6 +237,15 @@ struct os2exec_proc {
     struct os2exec_hilo hilos[OS2EXEC_MAX_HILOS];   /* hilos[0] is thread 1 */
     uint32_t n_init;
     uint32_t orden[OS2EXEC_MAX_INSTANCIAS];   /* hmod of the DLLs with entry routine, in init order */
+    /*
+     * Spec S13, R1 (D-250, 7): how many entry routines of orden were called,
+     * the failed one included: n_init after start_done, the position of hmod
+     * plus 1 after start_fail, 0 before (the server does not know which ones
+     * the trampoline called before an exception during the startup).
+     */
+    uint32_t llamadas;
+    uint32_t eip_term;                  /* DOS_TERM_ENTRY of its DOSCALLS, or 0 (Spec S13) */
+    uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
 };
 
 struct os2exec {
@@ -324,7 +344,8 @@ uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_pro
  * Spec S10 (R3; D-205, D-206), the per-thread block (pgdir) and the
  * thread-local page (tlm). Thread 1: EIP = DOS_TRAMPOLINE and ESP = exe_esp -
  * 4 (where the address of the startup block is), only while the process is
- * OS2EXEC_CREADO. A thread of DosCreateThread (R7): EIP = DOS_THREAD_ENTRY and
+ * OS2EXEC_CREADO; once restarted for the exit routines (Spec S13, R1),
+ * EIP = DOS_TERM_ENTRY and ESP = exe_esp, the top of the stack of the EXE. A thread of DosCreateThread (R7): EIP = DOS_THREAD_ENTRY and
  * ESP = top of its stack - 8, with [ESP] = pfn and [ESP+4] = param. Once per
  * started thread; a TCB index without a started thread in the registry gives
  * INVALID_ARGUMENT. The TID written in its TIB must be the TID of the
@@ -432,6 +453,36 @@ uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t 
  */
 uint32_t os2exec_fichas_proceso(struct os2exec_proc *p, uint64_t *f);
 
+/*
+ * Phase 1 of the termination (Spec S13, R1; D-250, 4; D-251, 4 and 5): every
+ * thread of p that is neither free nor already stopped gets task.stop_thread,
+ * thread 1 last, and time.cancel of its TCB index (NOT_FOUND is normal); the
+ * tokens of its pending DosWaitThread go to f (room for OS2EXEC_MAX_HILOS),
+ * no longer pending, with their count in *nf, to be dropped unanswered. The
+ * threads stay as OS2EXEC_HILO_DETENIDO with their TID, generation, stack,
+ * TIB block and internal regions: this is not the end of a thread
+ * (os2exec_hilo_salir). Returns OK, or the status of the first failure, with
+ * the detail in *e (D-251, 7: then phase 3 follows with no routines).
+ */
+enum os_status os2exec_detener(struct os2exec *x, struct os2exec_proc *p, uint64_t *f, uint32_t *nf,
+                               struct os2exec_error *e);
+
+/*
+ * Restart of thread 1 for the exit routines (Spec S13, R1; D-251, 2 and 3):
+ * thread 1 must be OS2EXEC_HILO_DETENIDO and p must have DOS_TERM_ENTRY.
+ * vmctl.epoch_clear of its TCB index, task.create_thread on its stopped slot
+ * (the root task reuses it with kal42_thread_entry) and task.start_thread;
+ * its next thread_start gets the termination entry. Its identity does not
+ * change. Returns OK or the status of the failure, with the detail in *e.
+ */
+enum os_status os2exec_reiniciar_uno(struct os2exec *x, struct os2exec_proc *p, struct os2exec_error *e);
+
+/*
+ * Address of the entry routine of the DLL hmod in the registry, or 0 (the
+ * routine that term_next hands to the trampoline, Spec S13).
+ */
+uint32_t os2exec_entrada_de_hmod(const struct os2exec *x, uint32_t hmod);
+
 /* Registry entry of p whose TCB index is tcb, or 0. */
 struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb);
 
@@ -440,7 +491,8 @@ struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb);
  * server's copy of the initialization order. The modules before hmod stay
  * initialized and the rest do not; leaves the registry index of hmod in *mod.
  * Returns OK (the caller ends the process with reason 295) or
- * INVALID_ARGUMENT (startup protocol violated: exception kind 6).
+ * INVALID_ARGUMENT (startup protocol violated: exception kind 6). The
+ * routines called, the failed one included, are counted in p->llamadas.
  */
 enum os_status os2exec_start_fail(struct os2exec *x, struct os2exec_proc *p, uint32_t hmod, uint32_t *mod);
 

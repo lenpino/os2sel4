@@ -53,6 +53,9 @@ class Contenido(unittest.TestCase):
         self.assertEqual(clases.pop("DOSCALLS.455"), "local")
         self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65521"), "private")
+        # Spec S13, R1: the private termination protocol.
+        self.assertEqual(clases.pop("DOSCALLS.65524"), "private")
+        self.assertEqual(clases.pop("DOSCALLS.65525"), "private")
         self.assertEqual(set(clases.values()), {"remote"})
 
     def test_division_de_la_idl(self):
@@ -154,7 +157,11 @@ class Contenido(unittest.TestCase):
             # Diagnostics of the pool (Spec S10, R4), only for the personality.
             "pool_stats": (10, [], [("untyped_actual", "u32"), ("untyped_total", "u32"), ("untyped_bytes", "u64"),
                                     ("untyped_used", "u64")]),
+            # B2 of D-213 (Spec S13, R1; D-251, 3), only for the personality.
+            "epoch_clear": (11, p + [("k", "u32")], []),
         })
+        self.assertEqual(self.ops["vmctl"]["epoch_clear"].callers, ["personality"])
+        self.assertEqual(self.ops["vmctl"]["epoch_clear"].errores, ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT"])
         self.assertEqual(self.ops["vmctl"]["pool_stats"].callers, ["personality"])
         self.assertEqual(self.ops["vmctl"]["space_stats"].callers, ["personality"])
         self.assertIn("INVALID_ARGUMENT", self.ops["vmctl"]["release"].errores)
@@ -218,12 +225,16 @@ class Contenido(unittest.TestCase):
             "os2proc.start_fail": (5, False, []),
             "os2proc.start_done": (6, True, []),
             # S10, R7 (D-208).
+            # ERROR_INVALID_FUNCTION while the process terminates (Spec S13, R1; D-250, 4).
             "os2proc.create_thread": (7, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_MAX_THRDS_REACHED",
-                                                "ERROR_INVALID_PARAMETER"]),
+                                                "ERROR_INVALID_PARAMETER", "ERROR_INVALID_FUNCTION"]),
             "os2proc.resume_thread": (8, True, ["ERROR_NOT_FROZEN", "ERROR_INVALID_THREADID"]),
             # S10, R8 (D-209); 87 since the precision of D-209 of 2 November 2026.
             "os2proc.wait_thread": (9, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER",
                                               "ERROR_THREAD_NOT_TERMINATED", "ERROR_INVALID_THREADID"]),
+            # Spec S13, R1: the private termination protocol.
+            "os2proc.term_next": (10, True, []),
+            "os2proc.term_done": (11, False, []),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -244,6 +255,10 @@ class Contenido(unittest.TestCase):
         self.assertEqual(forma(ops["os2proc.resume_thread"]), ([("tid", "u32")], []))
         self.assertEqual(forma(ops["os2proc.wait_thread"]), ([("tid", "u32"), ("option", "u32")], [("ended", "u32")]))
         self.assertTrue(ops["os2proc.wait_thread"].deferred)
+        # Spec S13, R1.
+        self.assertEqual(forma(ops["os2proc.term_next"]),
+                         ([("hecha", "u32")], [("kind", "u32"), ("hmod", "u32"), ("entry", "u32")]))
+        self.assertEqual(forma(ops["os2proc.term_done"]), ([], []))
 
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
@@ -254,9 +269,12 @@ class Contenido(unittest.TestCase):
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
+            0xFFF4: "os2proc.term_next", 0xFFF5: "os2proc.term_done",   # Spec S13, R1
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
-                         {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private")})
+                         {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private"),
+                          0xFFF4: ("DOS_TERM_NEXT", "private"), 0xFFF5: ("DOS_TERM_DONE", "private")})
+        self.assertEqual([p.to for p in self.dos[0xFFF4].params], ["hecha", None, None, None])
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
         # Spec ST (D-191): DosSleep(0) -> monitor.yield; QUOTA_EXCEEDED -> 8 (decision 4).
         sleep = self.dos[229]

@@ -69,6 +69,9 @@ make -s -C "$ROOT/test/clock" run
 echo "== semáforos mutex de la personalidad (test/os2sem, Spec SM): lib/os2sem con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2sem" run
 
+echo "== fases y orden de la terminación (test/os2term, Spec S13): lib/os2term con ASan, UBSan, autonomía y la propiedad contra el modelo"
+make -s -C "$ROOT/test/os2term" run
+
 echo "== cuadrícula de tics OS/2 (test/os2tick, enmienda E1 de ST): lib/os2tick con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2tick" run
 

@@ -369,6 +369,34 @@ void os2sem_hilo_fin(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2s
     rearmar(s, o);
 }
 
+void os2sem_terminando(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien uno,
+                       const struct os2sem_ops *o)
+{
+    struct os2sem_proceso *t;
+    uint32_t k, j;
+
+    if (slot >= OS2SEM_MAX_PROCS || proc == 0 || s->p[slot].proc != proc)
+        return;
+    t = &s->p[slot];
+    for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+        struct os2sem_entrada *e = &t->e[k];
+        uint32_t n = e->nesperas;
+        uint64_t fichas[OS2SEM_MAX_ESPERAS];
+
+        if (!e->usada)
+            continue;
+        e->nesperas = 0;   /* out of the queue and the deadlines before the tokens are dropped */
+        for (j = 0; j < n; j++)
+            fichas[j] = e->espera[j].ficha;
+        for (j = 0; j < n; j++)
+            o->descartar(o->ctx, fichas[j]);
+        /* The owner passes to thread 1 with its count: a single change, no owner died (D-250, 5). */
+        if (e->estado == OS2SEM_POSEIDO && !mismo(e->dueno, uno))
+            e->dueno = uno;
+    }
+    rearmar(s, o);
+}
+
 void os2sem_proceso_fin(struct os2sem *s, uint32_t slot, uint64_t proc, const struct os2sem_ops *o)
 {
     struct os2sem_proceso *t;

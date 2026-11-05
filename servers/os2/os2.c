@@ -56,6 +56,22 @@
  * Startup protocol (D-150): the startup block is untrusted memory; the server
  * never reads it and validates start_fail and start_done with its own copy
  * (lib/os2exec). Any other use ends the process with tipo=6.
+ *
+ * Termination (Spec S13; D-150 precision, D-250, D-251): three phases with
+ * their state in lib/os2term, one struct os2term per process. Phase 1, in a
+ * single handler after the reply: if the list of exit routines is empty (no
+ * DLL with an entry routine was called, or the cause is not one that runs
+ * them, or DOSCALLS has no DOS_TERM_ENTRY yet) it goes straight to phase 3,
+ * the same path as before S13. Otherwise every thread stops (thread 1 last),
+ * the waits are dropped unanswered, the mutexes of the other threads pass to
+ * thread 1 and thread 1 restarts at DOS_TERM_ENTRY (D-251, 5). Phase 2: the
+ * trampoline asks for the routines with term_next and ends with term_done; an
+ * exception or a DosExit of thread 1 inside a routine counts it as run and
+ * restarts thread 1 for the next one (D-250, 6). Phase 3: proc.terminate and
+ * the release of the state of the personality, as before. A failure of the
+ * services or of the protocol logs
+ *   os2: terminacion falla pid=<n> <detail> <value>
+ * and goes to phase 3 with no more routines (D-251, 7; D-92).
  */
 
 #include <sel4/sel4.h>
@@ -77,6 +93,7 @@
 #include "os2exec.h"
 #include "os2mem.h"
 #include "os2sem.h"
+#include "os2term.h"
 #include "kal42_boot.h"
 #include "os2tick.h"
 #include "servicios.h"
@@ -109,6 +126,15 @@ static struct fin {
     int mod;                   /* registry index of the module, or -1 */
     uint32_t off;
 } fines[OS2EXEC_MAX_PROCS];
+
+/*
+ * Termination of each process (Spec S13): its phases, the cause of its first
+ * start (for phase 3 and «os2: fin») and an event of phase 2 that waits for
+ * the end of the reply that brought it.
+ */
+static struct os2term terms[OS2EXEC_MAX_PROCS];
+static struct fin causas[OS2EXEC_MAX_PROCS];
+static enum { EV_NINGUNO, EV_INTERRUMPIDA, EV_LIBERAR, EV_FALLO } eventos[OS2EXEC_MAX_PROCS];
 
 /* Startup list (D-147): next entry and whether «os2: arranque terminado» was logged. */
 static unsigned siguiente;
@@ -212,6 +238,12 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     enum os_status st;
 
     copiar_modulo(f->mod, modulo, sizeof modulo);
+    /* Phase 3 only (Spec S13): no resource of the process before the end of phase 2. */
+    if (!os2term_liberable(&terms[p - x.procs])) {
+        kal42_puts("os2: terminacion falla pid=");
+        kal42_put_dec(pid);
+        kal42_puts(" liberacion antes de la fase 3 0\n");
+    }
     if (f->motivo == FIN_EXCEPCION)
         motivo = OS2EXEC_FAULT;
     else if (f->motivo == FIN_INIT)
@@ -225,6 +257,8 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     slot = (uint32_t)(p - x.procs);
     procid = os_procid_v(p->proc);
     st = os2exec_terminar(&x, p, motivo, codigo);
+    os2term_init(&terms[slot]);
+    eventos[slot] = EV_NINGUNO;
     for (i = 0; i < nfichas; i++)
         gen_defer_drop(fichas[i]);
     /* The mutex waits of the stopped threads are dropped the same way, and the alarm is recalculated (Spec SM, R5). */
@@ -282,6 +316,119 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
 #endif
 }
 
+/* D-251 (7) and D-92: logs the failure and goes to phase 3 with no more routines. */
+static void fallo_terminacion(struct os2exec_proc *p, const char *detalle, uint32_t valor)
+{
+    uint32_t k = (uint32_t)(p - x.procs);
+
+    kal42_puts("os2: terminacion falla pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" ");
+    kal42_puts(detalle);
+    kal42_puts(" ");
+    kal42_put_dec(valor);
+    kal42_puts("\n");
+    os2term_fallo(&terms[k]);
+    terminar(p, &causas[k]);
+}
+
+static void fallo_os2exec(struct os2exec_proc *p, const struct os2exec_error *e)
+{
+    fallo_terminacion(p, e->detalle != 0 ? e->detalle : os_status_name(e->estado), e->valor);
+}
+
+/* The cause runs the exit routines: an exit, a failed initialization or an exception of the program (D-250, 6). */
+static int con_rutinas(const struct fin *f)
+{
+    return f->motivo != FIN_EXCEPCION || f->codigo == 1u || f->codigo == 2u;   /* os2proc.exception kinds 1 and 2 */
+}
+
+/* The identity under which the routines run: PID, TID 1 and the generation of its record (D-251, 4). */
+static struct os2sem_quien hilo_uno(const struct os2exec_proc *p)
+{
+    struct os2sem_quien q = { pid_de(p), p->hilos[0].tid, p->hilos[0].generacion };
+
+    return q;
+}
+
+static void sem_terminando(const struct os2exec_proc *p);
+
+/*
+ * Stops every thread that is not stopped yet, drops their pending waits and
+ * restarts thread 1 at DOS_TERM_ENTRY. Returns 1, or 0 after a failure (then
+ * phase 3 already ran).
+ */
+static int reiniciar_uno(struct os2exec_proc *p)
+{
+    uint64_t fichas[OS2EXEC_MAX_HILOS];
+    struct os2exec_error e;
+    uint32_t nf = 0, i;
+
+    if (os2exec_detener(&x, p, fichas, &nf, &e) != OS_OK) {
+        for (i = 0; i < nf; i++)
+            gen_defer_drop(fichas[i]);
+        fallo_os2exec(p, &e);
+        return 0;
+    }
+    for (i = 0; i < nf; i++)
+        gen_defer_drop(fichas[i]);
+    sem_terminando(p);
+    if (os2exec_reiniciar_uno(&x, p, &e) != OS_OK) {
+        fallo_os2exec(p, &e);
+        return 0;
+    }
+    return 1;
+}
+
+/*
+ * Phase 1 (D-251, 5): the list first, which has no side effect; an empty one
+ * goes straight to phase 3, the path of every process before S13. Otherwise
+ * the threads stop (thread 1 last), the waits are dropped unanswered, the
+ * mutexes pass to thread 1 and thread 1 restarts for phase 2.
+ */
+static void iniciar_terminacion(struct os2exec_proc *p, const struct fin *f)
+{
+    uint32_t k = (uint32_t)(p - x.procs), llamadas = 0;
+
+    if (!os2term_iniciar(&terms[k]))
+        return;
+    causas[k] = *f;
+    /* Without DOS_TERM_ENTRY in its DOSCALLS no routine can run: the list is empty (Spec S13, R1). */
+    if (con_rutinas(f) && p->eip_term != 0)
+        llamadas = p->llamadas;
+    os2term_preparar(&terms[k], p->orden, p->n_init, llamadas);
+    if (terms[k].n == 0) {
+        os2term_empezar(&terms[k]);
+        terminar(p, f);
+        return;
+    }
+    os2term_empezar(&terms[k]);
+    reiniciar_uno(p);
+}
+
+/* An event of phase 2, after the reply that brought it. */
+static void evento_terminacion(struct os2exec_proc *p, int ev)
+{
+    uint32_t k = (uint32_t)(p - x.procs);
+
+    switch (ev) {
+    case EV_INTERRUMPIDA:
+        /* An exception or a DosExit of thread 1 inside a routine: it counts as run (D-250, 6). */
+        if (os2term_interrumpida(&terms[k]) != OS2TERM_OK) {
+            fallo_terminacion(p, "rutina interrumpida sin rutina en curso", 0);
+            return;
+        }
+        reiniciar_uno(p);
+        return;
+    case EV_LIBERAR:
+        terminar(p, &causas[k]);
+        return;
+    default:
+        fallo_terminacion(p, "evento en la fase 2", (uint32_t)ev);
+        return;
+    }
+}
+
 /* After the reply: ends the processes with a pending fin and goes on with the startup list. */
 static void terminar_pendientes(void)
 {
@@ -289,21 +436,45 @@ static void terminar_pendientes(void)
 
     for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
         struct fin f = fines[k];
+        int ev = eventos[k];
 
-        if (!f.pendiente)
-            continue;
-        fines[k].pendiente = 0;
-        if (x.procs[k].vivo)
-            terminar(&x.procs[k], &f);
+        if (f.pendiente) {
+            fines[k].pendiente = 0;
+            if (x.procs[k].vivo)
+                iniciar_terminacion(&x.procs[k], &f);
+        }
+        if (ev != EV_NINGUNO) {
+            eventos[k] = EV_NINGUNO;
+            if (x.procs[k].vivo)
+                evento_terminacion(&x.procs[k], ev);
+        }
     }
     lanzar();
 }
 
-/* Schedules the end of p, unless one is already scheduled. */
+/* An event of phase 2 for p, handled after the reply; a failure wins over the rest. */
+static void programar_evento(struct os2exec_proc *p, int ev)
+{
+    uint32_t k = (uint32_t)(p - x.procs);
+
+    if (eventos[k] != EV_FALLO)
+        eventos[k] = ev;
+    srv_after_reply(terminar_pendientes);
+}
+
+/*
+ * Schedules the end of p, unless one is already scheduled. While p terminates
+ * (Spec S13), it is an event of phase 2 instead: an exit or an exception of
+ * the program inside a routine interrupts it; anything else is a failure.
+ */
 static void programar(struct os2exec_proc *p, const struct fin *f)
 {
     struct fin *g = &fines[p - x.procs];
 
+    if (os2term_activa(&terms[p - x.procs])) {
+        programar_evento(p, con_rutinas(f) && f->motivo != FIN_INIT ? EV_INTERRUMPIDA : EV_FALLO);
+        return;
+    }
     if (g->pendiente)
         return;
     *g = *f;
@@ -439,6 +610,8 @@ uint32_t os2proc_create_thread(const struct gen_caller *caller, uint32_t pfn, ui
     *tid = 0;
     if (p == 0)
         return ERROR_NOT_ENOUGH_MEMORY;
+    if (os2term_activa(&terms[p - x.procs]))
+        return ERROR_INVALID_FUNCTION;   /* no new threads while terminating (D-250, 4; DLLTERM, case 10) */
     r = os2exec_crear_hilo(&x, p, caller->tid, pfn, param, flag, stack, tid, &e);
     if (r != OS2EXEC_HILO_INTERNO)
         return r;
@@ -525,6 +698,53 @@ uint32_t os2proc_start_done(const struct gen_caller *caller)
     if ((st = os2exec_start_done(&x, p)) != OS_OK)
         fin_excepcion(p, st == OS_INVALID_ARGUMENT ? TIPO_PROTOCOLO : TIPO_INTERNO, 0, 0);
     return 0;
+}
+
+/*
+ * term_next (Spec S13, R1): the next exit routine for thread 1, which reports
+ * the one it just ran. Anything that does not match the server's copy is a
+ * protocol failure (D-92): no more routines, phase 3.
+ */
+uint32_t os2proc_term_next(const struct gen_caller *caller, uint32_t hecha, uint32_t *kind, uint32_t *hmod,
+                           uint32_t *entry)
+{
+    struct os2exec_proc *p = proceso(caller);
+    uint32_t clase = OS2TERM_NINGUNA, id = 0;
+    enum os2term_resultado r;
+
+    *kind = OS2TERM_NINGUNA;
+    *hmod = 0;
+    *entry = 0;
+    if (p == 0)
+        return 0;
+    if (os2exec_hilo_de_tcb(p, caller->tid) != &p->hilos[0])
+        r = OS2TERM_PROTOCOLO;
+    else
+        r = os2term_siguiente(&terms[p - x.procs], hecha, &clase, &id);
+    if (r == OS2TERM_OK && (*entry = os2exec_entrada_de_hmod(&x, id)) == 0)
+        r = OS2TERM_PROTOCOLO;
+    if (r == OS2TERM_PROTOCOLO) {
+        *entry = 0;
+        if (os2term_activa(&terms[p - x.procs]))
+            programar_evento(p, EV_FALLO);
+        return 0;
+    }
+    *kind = clase;
+    *hmod = id;
+    return 0;
+}
+
+/* term_done (Spec S13, R1): every routine ran; phase 3 after the reply. */
+void os2proc_term_done(const struct gen_caller *caller)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    if (p == 0 || !os2term_activa(&terms[p - x.procs]))
+        return;
+    if (os2exec_hilo_de_tcb(p, caller->tid) == &p->hilos[0] && os2term_terminar(&terms[p - x.procs]) == OS2TERM_OK)
+        programar_evento(p, EV_LIBERAR);
+    else
+        programar_evento(p, EV_FALLO);
 }
 
 /* --- os2mem, over lib/os2mem with the global limit (D-157) ----------------------------- */
@@ -835,6 +1055,18 @@ static void sem_hilo_fin(const struct os2exec_proc *p, struct os2sem_quien q)
     os2sem_hilo_fin(&sems, ranura_de(p), os_procid_v(p->proc), q, &o);
 }
 
+/*
+ * Phase 1 of the termination (Spec S13, R1; D-250, 5): the waits of p dropped
+ * unanswered, and the mutexes of its stopped threads to thread 1 with their
+ * count, under the identity of its record.
+ */
+static void sem_terminando(const struct os2exec_proc *p)
+{
+    const struct os2sem_ops o = ops_sem(0);
+
+    os2sem_terminando(&sems, ranura_de(p), os_procid_v(p->proc), hilo_uno(p), &o);
+}
+
 /* The process in slot ended (R5; D-209): its table, waits and deadlines go, with no replies. */
 static void sem_proceso_fin(uint32_t slot, uint64_t proc)
 {
@@ -1028,6 +1260,8 @@ int main(void)
 {
     os2exec_init(&x, &os2exec_ops_sel4);
     os2sem_init(&sems);
+    for (unsigned k = 0; k < OS2EXEC_MAX_PROCS; k++)
+        os2term_init(&terms[k]);
     /* Bank of DosWaitThread: os2_max_procs × (max_threads − 1), computed by stubgen (D-209). */
     srv_defer_init(GEN_DEFERRED_SLOTS_OS2);
     gen_task_ready();

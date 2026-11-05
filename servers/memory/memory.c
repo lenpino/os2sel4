@@ -493,6 +493,22 @@ enum os_status kal42_ipc_vmctl_space_stats(const struct gen_caller *caller, os_p
     return OS_OK;
 }
 
+/*
+ * B2 of D-213 (Spec S13, R1; D-251, 3): S[k] = 0 for a TCB of proc that the
+ * personality stopped for good. Memory cannot check the suspension: it is the
+ * precondition of the caller (task.stop_thread answered).
+ */
+enum os_status kal42_ipc_vmctl_epoch_clear(const struct gen_caller *caller, os_procid_t proc, uint32_t k)
+{
+    struct espacio *e;
+
+    if (!es_personalidad(caller))
+        return OS_ACCESS_DENIED;
+    if ((e = espacio_de(proc)) == NULL)
+        return OS_NOT_FOUND;
+    return mapeo_epoca_limpiar(&e->m, k);
+}
+
 /* Diagnostics of the pool (Spec S10, R4): the Untyped in use and how much of it was handed out. */
 enum os_status kal42_ipc_vmctl_pool_stats(const struct gen_caller *caller, uint32_t *untyped_actual,
                                           uint32_t *untyped_total, uint64_t *untyped_bytes, uint64_t *untyped_used)

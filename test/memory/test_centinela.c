@@ -15,6 +15,10 @@
  *
  * Every batch operation is one entry of LOTES; the retirement of D-213
  * (R5b) is added there as one more batch.
+ *
+ * Since Spec S13 (R1; D-251, 3), also vmctl.epoch_clear (B2 of D-213): only
+ * the personality, only a live guest space and only k < EPOCH_SLOTS, and it
+ * sets S[k] to 0 without touching the other slots.
  */
 
 #include <stdio.h>
@@ -24,6 +28,7 @@
 #include "gen_proclife_demux.h"
 #include "gen_vm_demux.h"
 #include "gen_vmctl_demux.h"
+#include "epoch.h"
 #include "kal42_boot.h"
 #include "mapeo.h"
 #include "objetos.h"
@@ -278,6 +283,8 @@ static const struct {
 
 /* --- Cases ----------------------------------------------------------------------------- */
 
+static void limpiar_epocas(void);
+
 static void espacio_invitado(void)
 {
     unsigned i, desde = n_eventos;
@@ -291,6 +298,7 @@ static void espacio_invitado(void)
     }
     for (i = 0; i < sizeof LOTES / sizeof LOTES[0]; i++)
         LOTES[i].lote();
+    limpiar_epocas();
     /* The destruction returns the sentinel without mapping it again. */
     desde = n_eventos;
     exigir("proclife.exit", kal42_ipc_proclife_exit(&PROC, invitado), OS_OK);
@@ -299,6 +307,41 @@ static void espacio_invitado(void)
             falla("la destrucción mapeó un frame en 0x%llx", (unsigned long long)eventos[i].dir);
     }
     revisar_lote("destrucción", desde, 0, 0);
+}
+
+/* S[k] of the space of PID pid: the epoch slots follow the page maps (mapeo.c, EPOCA_MEMORIA). */
+static _Atomic uint64_t *ranura(uint32_t pid, uint32_t k)
+{
+    struct epoch_slots *s = (struct epoch_slots *)(MAPA_MEMORIA + (uint64_t)GEN_MAX_TASKS * KAL42_PAGE_MAP_SIZE +
+                                                   (uint64_t)pid * 0x2000u + 0x1000u);
+
+    return &s->s[k];
+}
+
+/* vmctl.epoch_clear (Spec S13, R1; D-251, 3). */
+static void limpiar_epocas(void)
+{
+    *ranura(1, 1) = 7;   /* TCB 1 stopped inside a span */
+    *ranura(1, 3) = 9;
+    *ranura(1, EPOCH_SLOTS - 1) = 5;
+    exigir("epoch_clear de proc", kal42_ipc_vmctl_epoch_clear(&PROC, invitado, 1), OS_ACCESS_DENIED);
+    exigir("epoch_clear sin espacio", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, os_procid_make(5, 0), 1),
+           OS_NOT_FOUND);
+    exigir("epoch_clear de otra generación", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, os_procid_make(1, 1), 1),
+           OS_NOT_FOUND);
+    exigir("epoch_clear fuera de la página", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, invitado, EPOCH_SLOTS),
+           OS_INVALID_ARGUMENT);
+    if (*ranura(1, 1) != 7 || *ranura(1, 3) != 9)
+        falla("un epoch_clear rechazado cambió una ranura");
+    exigir("epoch_clear", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, invitado, 1), OS_OK);
+    if (*ranura(1, 1) != 0 || *ranura(1, 3) != 9)
+        falla("epoch_clear de 1: S[1] = %llu, S[3] = %llu", (unsigned long long)*ranura(1, 1),
+              (unsigned long long)*ranura(1, 3));
+    exigir("epoch_clear de la última", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, invitado, EPOCH_SLOTS - 1), OS_OK);
+    exigir("epoch_clear repetido", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, invitado, 1), OS_OK);
+    if (*ranura(1, EPOCH_SLOTS - 1) != 0)
+        falla("epoch_clear de la última ranura no la puso en 0");
+    *ranura(1, 3) = 0;
 }
 
 static void espacio_nativo(void)
@@ -316,6 +359,8 @@ static void espacio_nativo(void)
                                                       os_size(0x1000), PROT_RW, FLAG_EXACT | FLAG_INTERNAL, &b),
            OS_INVALID_ARGUMENT);
     exigir("vm.release", kal42_ipc_vm_release(&nativo, os_vaddr(MAPEO_NATIVO_BASE)), OS_OK);
+    /* A native space has no epoch pages (Spec S13, R1). */
+    exigir("epoch_clear nativo", kal42_ipc_vmctl_epoch_clear(&PERSONALIDAD, proc, 1), OS_INVALID_ARGUMENT);
     exigir("proclife.exit nativo", kal42_ipc_proclife_exit(&PROC, proc), OS_OK);
     for (i = desde; i < n_eventos; i++) {
         if (eventos[i].tipo == EV_MAPA_INVITADO)

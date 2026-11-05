@@ -154,3 +154,20 @@ out = [
   { name = "untyped_bytes",  type = "u64" },
   { name = "untyped_used",   type = "u64" },
 ]
+
+# Spec S13, R1 (D-251, 3; B2 of D-213): the owner of the space sets the epoch
+# slot S[k] of proc to 0 (QUIESCENT). Precondition, on the caller: the TCB of
+# slot k is stopped for good, that is, task.stop_thread already answered;
+# memory cannot check it. The personality calls it only then and before it
+# restarts the slot. NOT_FOUND: no space of proc; INVALID_ARGUMENT: a space
+# without epoch pages (a native one) or k >= EPOCH_SLOTS.
+[[op]]
+name = "epoch_clear"
+id = 11
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "k",    type = "u32" },
+]

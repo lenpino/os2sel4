@@ -36,8 +36,8 @@ kind = "layer"
 text = "The kal42 layer does not include or link anything of the OS/2 layer (D-97, D-205 (3), D-214)."
 roots = ["roottask", "servers/memory", "servers/objects", "servers/proc", "servers/time", "servers/console"]
 library_prefix = "kal42_"
-forbidden_targets = ["os2sel4_os2mem", "os2sel4_os2exec", "os2sel4_os2exec_sel4", "os2sel4_lx", "os2sel4_guestmem", "os2sel4_os2tick", "os2sem"]
-forbidden_paths = ["lib/os2mem", "lib/os2exec", "lib/os2tick", "lib/os2sem", "lib/lx", "lib/guestmem", "idl/os2", "api"]
+forbidden_targets = ["os2sel4_os2mem", "os2sel4_os2exec", "os2sel4_os2exec_sel4", "os2sel4_lx", "os2sel4_guestmem", "os2sel4_os2tick", "os2sem", "os2term"]
+forbidden_paths = ["lib/os2mem", "lib/os2exec", "lib/os2tick", "lib/os2sem", "lib/os2term", "lib/lx", "lib/guestmem", "idl/os2", "api"]
 forbidden_include = '(^|/)gen_os2'
 
   [[rule.exception]]
@@ -48,7 +48,7 @@ forbidden_include = '(^|/)gen_os2'
 [[rule]]
 id = "A2"
 kind = "link"
-text = "lib/os2mem, lib/os2exec and lib/lx are linked only by servers/os2 and by the declared test personalities; lib/guestmem only by the monitor; lib/os2tick by the monitor and servers/os2 (D-131, D-154, D-215); lib/os2sem only by servers/os2 (D-217)."
+text = "lib/os2mem, lib/os2exec and lib/lx are linked only by servers/os2 and by the declared test personalities; lib/guestmem only by the monitor; lib/os2tick by the monitor and servers/os2 (D-131, D-154, D-215); lib/os2sem only by servers/os2 (D-217); lib/os2term only by servers/os2 (Spec S13, R1)."
 
   [[rule.restrict]]
   targets = ["os2sel4_os2mem", "os2sel4_os2exec", "os2sel4_os2exec_sel4", "os2sel4_lx"]
@@ -64,6 +64,10 @@ text = "lib/os2mem, lib/os2exec and lib/lx are linked only by servers/os2 and by
 
   [[rule.restrict]]
   targets = ["os2sem"]
+  allowed = ["os2"]
+
+  [[rule.restrict]]
+  targets = ["os2term"]
   allowed = ["os2"]
 
 [[rule]]

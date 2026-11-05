@@ -80,6 +80,11 @@ target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include
 add_library(os2sem STATIC os2sem/os2sem.c)
 target_include_directories(os2sem PUBLIC os2sem ${OS2SEL4_GEN}/include)
 
+# Phases and order of the termination of a process (Spec S13, R1): neutral,
+# without seL4 nor the 32-bit ABI; only the OS/2 server links it.
+add_library(os2term STATIC os2term/os2term.c)
+target_include_directories(os2term PUBLIC os2term)
+
 # Epochs v1 (Spec S10, R5; D-213): monitor (through lib/guestmem) and memory.
 # Neutral C11 atomics.
 add_library(kal42_epoch STATIC epoch/epoch.c)
@@ -189,7 +194,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2sem
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2sem os2term
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

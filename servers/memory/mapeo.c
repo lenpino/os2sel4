@@ -276,6 +276,13 @@ static enum os_status crear_epocas(struct mapeo_proc *m, uint32_t pid)
     return OS_OK;
 }
 
+enum os_status mapeo_epoca_limpiar(struct mapeo_proc *m, uint32_t k)
+{
+    if (m->kind != MAPEO_INVITADO || m->epoca_s == 0)
+        return OS_INVALID_ARGUMENT;
+    return epoch_clear(epoca_ranuras(m->pid), k) ? OS_OK : OS_INVALID_ARGUMENT;
+}
+
 enum os_status mapeo_crear(struct mapeo_proc *m, uint32_t pid, uint32_t kind)
 {
     enum os_status st;

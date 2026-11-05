@@ -624,7 +624,10 @@ static seL4_Error notificacion(struct tarea *t, uint32_t tid, seL4_CPtr tcb)
  * Reuse of a stopped slot (Spec S10, R9; D-208, step 5): the same TCB,
  * vCPU, caps, stacks and IPC buffer, nothing of their identity or state.
  * The IPC buffer is zeroed through a copy of its frame cap, the registers
- * are written again and the priority is the new one.
+ * are written again and the priority is the new one. Slot 1 (Spec S13, R1;
+ * D-251, 2) enters through kal42_thread_entry too, not _start, so the
+ * initialization of the task does not run again; its stack starts below the
+ * initial page of sel4runtime (pila_inicial), which is not reused.
  */
 static enum os_status hilo_reutilizar(struct tarea *t, uint32_t tid, uint32_t prio)
 {
@@ -646,7 +649,8 @@ static enum os_status hilo_reutilizar(struct tarea *t, uint32_t tid, uint32_t pr
         v[i] = 0;
     ventana_cerrar(tmp);
     seL4_CNode_Delete(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH);
-    err = sel4arch_thread_regs(&regs, t->thread_entry, KAL42_STACK_TOP(tid), tid);
+    err = sel4arch_thread_regs(&regs, t->thread_entry,
+                               tid == 1 ? KAL42_STACK_TOP(tid) - ELF_PAGE : KAL42_STACK_TOP(tid), tid);
     if (err == seL4_NoError)
         err = sel4arch_thread_write(h->tcb, &regs);
     if (err == seL4_NoError)
@@ -667,8 +671,11 @@ enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio)
 
     if (tid >= GEN_MAX_THREADS || (tid > 1 && t->thread_entry == 0))
         return OS_INVALID_ARGUMENT;
-    if (t->hilos[tid].creado && t->hilos[tid].detenido && tid > 1)
+    if (t->hilos[tid].creado && t->hilos[tid].detenido) {
+        if (t->thread_entry == 0)
+            return OS_INVALID_ARGUMENT;   /* slot 1 of a task without kal42_thread_entry */
         return hilo_reutilizar(t, tid, prio);
+    }
     if (t->hilos[tid].creado)
         return OS_ALREADY_EXISTS;
     if ((err = tarea_obj(t, seL4_TCBObject, 0, &tcb)) != seL4_NoError)
@@ -763,7 +770,8 @@ enum os_status hilo_detener(struct tarea *t, uint32_t tid)
 {
     struct hilo *h;
 
-    if (tid <= 1 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->hilos[tid].detenido || t->quieta)
+    /* Thread 1 too since Spec S13, R1 (D-251, 1). */
+    if (tid == 0 || tid >= GEN_MAX_THREADS || !t->hilos[tid].creado || t->hilos[tid].detenido || t->quieta)
         return OS_INVALID_ARGUMENT;
     h = &t->hilos[tid];
     seL4_TCB_Suspend(h->tcb);

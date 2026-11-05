@@ -50,6 +50,9 @@ extern uint32_t falso_arrancados;
 /* Spec S10, R9: TCB indexes with a time.cancel, and the ones of proc stopped by task.stop_thread. */
 extern uint32_t falso_cancelados;
 uint32_t falso_detenidos(uint64_t proc);
+/* Spec S13, R1: TCB indexes cleared by vmctl.epoch_clear; it fails with INTERNAL if falso_epoca_falla. */
+extern uint32_t falso_epocas_limpiadas;
+extern int falso_epoca_falla;
 /* Spec S10, R8: the warnings of ops->aviso, one per line. */
 extern char falso_avisos[512];
 extern const struct os2exec_ops falso_ops;
