@@ -166,6 +166,37 @@ local del monitor (D-191).
   inicialización fallida (295). Las decisiones de implementación están en
   `docs/specs/S6b.md`, `S9.md` y `S10.md`.
 
+## Semáforos mutex y alarma (SM)
+
+- `lib/os2sem` es C neutro, independiente del ABI de 32 bits: el HMTX es
+  opaco, `(generación << 16) | (índice + 1)`, y el dueño y las esperas se
+  guardan por valor (PID, TID y generación del registro del hilo), nunca como
+  punteros (D-219). Lo específico del ABI (el cálculo del plazo) vive solo en
+  `monitor.sem_deadline` y en el mapa (D-247). El servidor OS/2 la usa en su
+  bucle único (D-201): una espera es una respuesta diferida (D-200) y quien
+  libera responde a la espera que recibe el mutex. El orden de entrega es FIFO
+  solo de forma provisional (D-217).
+- Plazos (D-218, D-247): `monitor.sem_deadline` convierte 0 en inmediato,
+  `0xFFFFFFFF` en indefinido y otro valor en `ahora + n` ms exactos, sin la
+  cuadrícula de tics de `DosSleep`. Los plazos pertenecen a las esperas. El
+  servidor mantiene una sola alarma en `time.alarm` (una ranura por servidor
+  cliente, 0 la cancela, un instante pasado señala de inmediato), siempre en el
+  plazo finito más próximo y cancelada si no hay esperas con plazo. El aviso
+  llega por `transport_signal` de `lib/transport-sel4`, nunca por `seL4_Signal`
+  desde el servidor.
+- Terminación (D-246): al terminar el dueño, el mutex pasa a *owner died* hasta
+  su cierre, cada espera recibe 105 exactamente una vez y las peticiones,
+  liberaciones y consultas posteriores dan 105. Al terminar el proceso se
+  libera su tabla y se descartan, sin responder, sus esperas y sus plazos.
+- Una espera se resuelve exactamente una vez: sale de la cola y de los plazos
+  antes de recibir su respuesta, y la propiedad se verifica en el host con
+  intercalaciones aleatorias de petición, liberación, vencimiento,
+  notificación obsoleta y terminación de hilos (`test/os2sem`).
+- La imagen `sm` (solo B) ejecuta `SEMMTX.EXE` y `SEMMTXU.EXE`, que se comparan
+  con las salidas de ArcaOS 20.45 del 4 de noviembre de 2026
+  (`test/s0/semmtx/reglas.txt`), y `SEMTEST.EXE`. Las decisiones de
+  implementación están en `docs/specs/SM.md`.
+
 ## Memoria del invitado
 
 ![Espacio lineal del invitado y vistas del host](arquitectura/memoria-invitado.svg)
@@ -269,7 +300,7 @@ excepciones solo disminuyen. Hay tres niveles vigentes y uno diferido.
 | Nivel | Qué es | Cuándo corre | ¿Bloquea? |
 | --- | --- | --- | --- |
 | N1. Construcción y arquitectura | `-Wall -Wextra -Werror` en el código propio (D-231); `gcc -fanalyzer` y `cppcheck` con listas de excepciones (D-231, D-238); las pruebas del host con ASan y UBSan; reglas de arquitectura A1 a A8.2 de `docs/reglas-arquitectura.toml`, comprobadas por `scripts/check_arquitectura.py` (D-232, D-239) | `scripts/ci.sh`, en cada commit | Sí |
-| N2. Métricas, cobertura y mutación | `scripts/metricas.sh` (líneas, binarios, excepciones, estilo de `cppcheck`, cobertura gcov, costos por hilo y por espacio) y `scripts/mutar.sh` (mutador propio con cuatro operadores sobre `servers/memory`, `monitor/paginacion.c`, `lib/os2mem` y el cierre de hilos); `out/calidad/` | A mano, al cerrar una spec; no forman parte de `ci.sh` | No. Solo miden; los umbrales se fijan al cerrar SM (D-233, D-240) |
+| N2. Métricas, cobertura y mutación | `scripts/metricas.sh` (líneas, binarios, excepciones, estilo de `cppcheck`, cobertura gcov, costos por hilo y por espacio) y `scripts/mutar.sh` (mutador propio con cuatro operadores sobre `servers/memory`, `monitor/paginacion.c`, `lib/os2mem`, `lib/os2sem` y el cierre de hilos); `out/calidad/` | A mano, al cerrar una spec; no forman parte de `ci.sh` | No. Solo miden; los umbrales se fijan al cerrar SM (D-233, D-240) |
 | N3. Revisión independiente | `scripts/revisar.sh` con Codex (D-234, D-241, D-242) | Diferido (D-243): los scripts, el prompt y el esquema quedan en el repositorio sin usarse en `ci.sh`; se retoma en una spec propia | No aplica |
 | N4. Utilidad con programas reales | Lugar reservado: `docs/revisiones/<hito>-utilidad.md` | En los hitos; lo define H5 | Criterio del hito |
 
@@ -302,4 +333,5 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Nomenclatura `kal42` de la capa entre el kernel y las personalidades (D-214, D-229) | Implementado (SK) |
 | Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10, cerrada el 2 de noviembre de 2026): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
 | Calidad del código (D-230 a D-236, D-238 a D-243) | Implementado (SQ, cerrada el 3 de noviembre de 2026): N1 en `ci.sh`, N2 con `metricas.sh` y `mutar.sh`, N4 reservado; N3 diferido (D-243) |
-| Semáforo mutex (SM, D-216 a D-219 y D-244), terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; SM, S11 y H5a aprobadas, S12 y S13 por diseñar |
+| Semáforo mutex y alarma de `time` (SM, D-216 a D-219, D-244, D-246 a D-248) | Implementado (SM): `DosCreateMutexSem`, `DosCloseMutexSem`, `DosQueryMutexSem`, `DosRequestMutexSem` con plazo y `DosReleaseMutexSem`; `time.alarm`; *owner died* y terminación; sonda dual `SEMMTX`; imagen `sm` |
+| Terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; S11 y H5a aprobadas, S12 y S13 por diseñar |

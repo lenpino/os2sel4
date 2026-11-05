@@ -74,6 +74,10 @@ ningún servidor (`calls` vacío, D-201).
   reemplazó o canceló mientras la señal viajaba): el gancho del cliente
   compara con su estado vigente. Las señales de seL4 se acumulan en la palabra
   de la notificación, así que no se pierden.
+  Retraso medido (imagen `st`, segundo cliente `stsrv`, alarma a 30 ms con
+  `lib/clock`, VMware Fusion, nueve corridas del 5 de noviembre de 2026): la
+  señal llegó entre 84 y 150 µs después del instante armado. Es una medida de
+  esta máquina, no un contrato; la prueba tolera 20 ms.
 - `proclife.exit(procid)` (solo `proc`; `exit_order` = 0, antes de `objects` y
   de memoria): descarta las esperas del proceso sin responder
   (`gen_defer_drop`, precisión de D-200) e informa `OK`, también para un
