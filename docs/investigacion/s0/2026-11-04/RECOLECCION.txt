@@ -1,0 +1,15 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-04
+recolectada=2026-11-05T10:20:50Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=SEMMTX-PNULOC.TXT lineas=7
+salida=SEMMTX-PNULOQ.TXT lineas=10
+salida=SEMMTX-PRIO.TXT lineas=13
+salida=SEMMTX-UNO.TXT lineas=4
+salida=SEMMTX.TXT lineas=227
+resumen=DLLSCAN-RESUMEN.txt
+ordinales=DOSCALL1-ORDINALES.txt
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/EXEPAKG.EXE bytes=69037
+fixture=exepack/exepkg1.exe bytes=50881
+fixture=exepack/exepkg2.exe bytes=27305
