@@ -42,8 +42,8 @@ el estado de esa spec o del MVP, y no se actualizan.
   `scripts/check-kal42.sh` lo verifica.
 - Hito 5: un proceso multihilo con DLL de usuario, memoria y archivos sobre un
   servidor `files` en RAM, en B y en C (D-139 a D-142, D-226 a D-228).
-  Orden de las specs que faltan: SQ → SM → S13 → S11 → S12 → H5 (D-225,
-  modificada por D-230).
+  Orden de las specs que faltan: SQ → SM → S13 → H5a → S11 → S12 → H5b
+  (D-225, modificada por D-230; H5a antes de diseñar S12, D-226).
 - Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
   captura serie desde el iMac; plan con equipo pendiente (D-135 a D-138).
 - Genode se descarta como marco y queda como referencia (enmienda de D-09).
