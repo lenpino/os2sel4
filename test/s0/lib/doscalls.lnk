@@ -45,3 +45,5 @@ import DosKillProcess DOSCALLS.235
 import DosWaitChild DOSCALLS.280
 import DosExitList DOSCALLS.296
 import DosGetNamedSharedMem DOSCALLS.301
+# «DosGetInfoBlocks» (Spec S13, R0):
+import DosGetInfoBlocks DOSCALLS.312

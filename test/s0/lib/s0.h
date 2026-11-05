@@ -134,6 +134,8 @@ APIRET __syscall DosGetNamedSharedMem(void **ppb, const char *pszName, ULONG fla
 APIRET __syscall DosWaitChild(ULONG action, ULONG option, RESULTCODES *pres, ULONG *ppid, ULONG pid);
 APIRET __syscall DosKillProcess(ULONG action, ULONG pid);
 APIRET __syscall DosExitList(ULONG ordercode, void (__syscall *pfn)(ULONG));
+/* Row «DosGetInfoBlocks» (Spec S13, R0; variant of case 14 of DLLTERM). */
+APIRET __syscall DosGetInfoBlocks(void **pptib, void **pppib);
 
 #define XCPT_ACCESS_VIOLATION 0xC0000005u
 #define EH_UNWINDING 0x02u

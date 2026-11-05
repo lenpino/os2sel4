@@ -9,7 +9,8 @@
  * that the child and its DLLs left in the memory, in the order they were
  * written, with the fields that someone wrote.
  *
- * Argument: a case number runs only that case; none runs all of them.
+ * Arguments: a list of case numbers (for example «14 17») runs only those
+ * cases; none runs all of them.
  */
 
 /* The launcher only reads the records. */
@@ -22,13 +23,14 @@
 static const char *const nombres[DT_NCASOS + 1] = {
     "",           "orden",       "contexto", "exit_uno",     "exit_otro", "hilo1_thread",
     "no_ultimo",  "vivos",       "mutex_otro", "mutex_propio", "recursos",  "retorno",
-    "xcpt_rutina", "xcpt_exe",   "cadena",   "exitlist",     "no_vuelve"
+    "xcpt_rutina", "xcpt_exe",   "cadena",   "exitlist",     "no_vuelve", "division"
 };
 
 static const char *const campos[] = {
     "tipo", "modulo", "tid", "esp", "pila_base", "pila_tope", "a4", "a8", "efl", "fs", "eax", "ebx", "ecx",
-    "edx",  "esi",    "edi", "ebp", "wrc", "wcb", "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9",
-    "x10",  "x11"
+    "edx",  "esi",    "edi", "ebp", "wrc", "wcb", "n_init", "n_term", "n_mem", "dir_mem", "reabierta",
+    "rc_reabrir", "hmod_init", "dir_inst", "pid", "ppid", "hmte", "x0", "x1", "x2", "x3", "x4", "x5", "x6",
+    "x7", "x8", "x9", "x10", "x11"
 };
 
 static DT_MEM *mem;
@@ -74,6 +76,10 @@ static void volcar(const char *n)
 
     s0_dec(n, "registros", mem->n);
     s0_dec(n, "perdidos", mem->perdidos);
+    s0_dec(n, "llamadas_a", mem->llamadas[0]);
+    s0_dec(n, "llamadas_b", mem->llamadas[1]);
+    s0_dec(n, "llamadas_c", mem->llamadas[2]);
+    s0_dec(n, "llamadas_f", mem->llamadas[3]);
     for (k = 0; k < mem->n && k < DT_MAX_REG; k++) {
         p = (const ULONG *)&mem->reg[k];
         nombre_reg(n, k + 1);
@@ -123,6 +129,7 @@ static void correr(ULONG c, const S0_ENTRADA *e)
         return;
     }
     pid = res.codeTerminate;
+    s0_hex(n, "pid", pid);
     for (;;) {
         fin.codeTerminate = fin.codeResult = DT_NADA;
         pid_fin = 0;
@@ -149,21 +156,43 @@ static void correr(ULONG c, const S0_ENTRADA *e)
     volcar(n);
 }
 
+/* 1 if the case c is in the list of arguments (an empty list takes all). */
+static int pedido(const char *v, ULONG c)
+{
+    ULONG k;
+    int hay = 0;
+
+    for (;;) {
+        while (*v == ' ')
+            v++;
+        if (*v < '0' || *v > '9')
+            return !hay;
+        hay = 1;
+        k = 0;
+        while (*v >= '0' && *v <= '9')
+            k = k * 10 + (ULONG)(*v++ - '0');
+        if (k == c)
+            return 1;
+    }
+}
+
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     const char *v = s0_args(e->linea);
-    ULONG uno = 0, c;
+    void *tib = 0;
+    ULONG *pib = 0;
+    ULONG c;
     APIRET rc;
 
     s0_ini("DLLTERM");
-    while (*v >= '0' && *v <= '9')
-        uno = uno * 10 + (ULONG)(*v++ - '0');
+    if (DosGetInfoBlocks(&tib, (void **)&pib) == 0 && pib)
+        s0_hex("lanzador", "pid", pib[DT_PIB_PID]);
     rc = DosAllocSharedMem((void **)&mem, DT_NOMBRE, DT_TAM, PAG_READ | PAG_WRITE | PAG_COMMIT);
     s0_dec("memoria", "apiret", rc);
     if (rc != 0)
         return 1;
     for (c = 1; c <= DT_NCASOS; c++)
-        if (uno == 0 || uno == c)
+        if (pedido(v, c))
             correr(c, e);
     DosDelete(s0_temporal(e->entorno, "DLLTERM.TMP"));
     return 0;

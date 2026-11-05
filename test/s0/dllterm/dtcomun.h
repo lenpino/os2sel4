@@ -41,6 +41,15 @@ typedef struct {
     ULONG efl, fs;
     ULONG eax, ebx, ecx, edx, esi, edi, ebp;
     ULONG wrc, wcb; /* DosWrite of the routine: APIRET and bytes written */
+    /* Calls of the routine (variant of case 14, D-250 (7)). DLL records only. */
+    ULONG n_init, n_term; /* calls seen by this instance: counters in its own data */
+    ULONG n_mem;          /* termination calls of this letter: counter in the shared memory */
+    ULONG dir_mem;        /* the instance pointer to the shared memory at entry (0 = missing) */
+    ULONG reabierta;      /* 1 if the pointer was missing and the memory was opened again */
+    ULONG rc_reabrir;     /* APIRET of that DosGetNamedSharedMem */
+    ULONG hmod_init;      /* [ESP+4] saved by this instance at its initialization */
+    ULONG dir_inst;       /* address of the instance counters */
+    ULONG pid, ppid, hmte; /* PIB: saved at initialization, or read with DosGetInfoBlocks when reopened */
     ULONG x[DT_NX];
 } DT_REG;
 
@@ -53,6 +62,7 @@ typedef struct {
     ULONG hmtx;              /* cases 8 and 9 */
     volatile ULONG hilo_term; /* case 10: written by the thread created in a termination routine */
     char ruta[64];            /* case 10: temporary file */
+    ULONG llamadas[4];        /* termination calls of DTA, DTB, DTC and DTF (variant of case 14) */
     DT_REG reg[DT_MAX_REG];
 } DT_MEM;
 
@@ -64,6 +74,12 @@ typedef struct {
 #define DT_TIB_PSTACK 0x04u
 #define DT_TIB_PSTACKLIMIT 0x08u
 #define DT_TIB_PTIB2 0x0Cu
+
+/* PIB, in ULONGs (bsetib.inc of the Toolkit 4.5: pib_ulpid, pib_ulppid,
+ * pib_hmte; docs/fuentes.md, «DosGetInfoBlocks»). */
+#define DT_PIB_PID 0
+#define DT_PIB_PPID 1
+#define DT_PIB_HMTE 2
 
 #ifndef DT_SIN_REGISTRO
 /* Takes the next record, filled with DT_NADA; 0 when the table is full.
@@ -110,7 +126,8 @@ static DT_REG *dt_nuevo(DT_MEM *m, ULONG tipo, ULONG modulo)
 #define DT_CADENA 14u
 #define DT_EXITLIST 15u
 #define DT_NO_VUELVE 16u
-#define DT_NCASOS 16u
+#define DT_DIVISION 17u
+#define DT_NCASOS 17u
 
 /* Exit code of the EXE in each case: 40 + case. */
 #define DT_SALIDA(c) (40u + (c))

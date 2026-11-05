@@ -108,6 +108,9 @@ call agregar 'H', 'SEMMTX',    'PNULOQ',   'SEMMTXN.EXE QUERY',     'AMBOS'
 /* Group I (Spec S13, R0): DLLTERM runs each of its 16 cases in a child of its
    own (DTEXE.EXE or DTFEXE.EXE) and waits at most 30 s for each one. */
 call agregar 'I', 'DLLTERM',   '',         'DLLTERM.EXE',           'AMBOS'
+/* Variant of D-250 (7): case 14 counting every termination call per
+   instance, and case 17, a division by zero not handled. */
+call agregar 'I', 'DLLTERM',   'CADENA',   'DLLTERM.EXE 14 17',     'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I'
 corridas = 0

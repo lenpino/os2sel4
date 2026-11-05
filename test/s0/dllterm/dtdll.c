@@ -9,6 +9,15 @@
  * the case asks (only DTA and DTB have case actions) and, last, writes a
  * line with DosWrite and stores its APIRET in the record (D-228: DosWrite is
  * an additional channel, not the evidence).
+ *
+ * Calls (variant of case 14, D-250 (7)): every call counts itself in the
+ * data of its instance (n_init, n_term) and every termination also in the
+ * shared memory (llamadas[]). The instance keeps its hmod and the PIB of
+ * its process from its initialization. If a termination finds no pointer to
+ * the shared memory, it opens the memory again with DosGetNamedSharedMem,
+ * reads the PIB with DosGetInfoBlocks and records the call anyway (field
+ * «reabierta»); it does not keep that pointer and does no case action. The
+ * DosWrite line carries the instance counter and whether it reopened.
  */
 
 #include "dtcomun.h"
@@ -24,6 +33,19 @@ typedef struct {
 } DT_ENTRADA;
 
 static DT_MEM *mem;
+
+/* Data of the instance (D-148: private to each process). */
+static ULONG n_init, n_term, hmod_init, pid_init, ppid_init, hmte_init;
+
+#if DT_LETRA == 'A'
+#define DT_IDX 0
+#elif DT_LETRA == 'B'
+#define DT_IDX 1
+#elif DT_LETRA == 'C'
+#define DT_IDX 2
+#else
+#define DT_IDX 3
+#endif
 
 #if DT_LETRA == 'A'
 ULONG __syscall DtcFun(void);
@@ -43,10 +65,52 @@ ULONG __syscall DT_FUN(void)
 #endif
 }
 
-static const char linea_init[] = { 'S', '0', ' ', 'D', 'L', 'L', 'T', 'E', 'R', 'M', '.', 'd', 'l', 'l', DT_LETRA,
-                                   ' ', 'i', 'n', 'i', 't', '=', '1', '\r', '\n' };
-static const char linea_term[] = { 'S', '0', ' ', 'D', 'L', 'L', 'T', 'E', 'R', 'M', '.', 'd', 'l', 'l', DT_LETRA,
-                                   ' ', 't', 'e', 'r', 'm', '=', '1', '\r', '\n' };
+static char linea[64];
+
+/* «S0 DLLTERM.dll<L> <que>=<n>[ reab=<r>]» with CR LF; returns its length. */
+static ULONG armar(const char *que, ULONG n, ULONG reab)
+{
+    static const char cabeza[] = "S0 DLLTERM.dll";
+    char t[10];
+    ULONG k = 0, i;
+
+    for (i = 0; cabeza[i]; i++)
+        linea[k++] = cabeza[i];
+    linea[k++] = DT_LETRA;
+    linea[k++] = ' ';
+    while (*que)
+        linea[k++] = *que++;
+    linea[k++] = '=';
+    i = 0;
+    do {
+        t[i++] = (char)('0' + n % 10);
+        n /= 10;
+    } while (n);
+    while (i)
+        linea[k++] = t[--i];
+    if (reab != DT_NADA) {
+        for (i = 0; " reab="[i]; i++)
+            linea[k++] = " reab="[i];
+        linea[k++] = (char)('0' + reab);
+    }
+    linea[k++] = '\r';
+    linea[k++] = '\n';
+    return k;
+}
+
+/* pid, ppid and hmte of the PIB (bsetib: +0, +4, +8). */
+static void leer_pib(ULONG *v)
+{
+    void *tib = 0;
+    ULONG *pib = 0;
+
+    v[0] = v[1] = v[2] = DT_NADA;
+    if (DosGetInfoBlocks(&tib, (void **)&pib) == 0 && pib) {
+        v[0] = pib[DT_PIB_PID];
+        v[1] = pib[DT_PIB_PPID];
+        v[2] = pib[DT_PIB_HMTE];
+    }
+}
 
 static void contexto(DT_REG *r, const DT_ENTRADA *e)
 {
@@ -161,20 +225,32 @@ static void acciones_a(DT_REG *r)
 
 ULONG __syscall DtEntrada(DT_ENTRADA *e)
 {
+    DT_MEM *m;
     DT_REG *r;
-    APIRET rc;
+    ULONG v[3], reab = 0, rc_reabrir = DT_NADA, n_mem, dir_mem = (ULONG)mem;
 
     if (e->flag == 0) {
-        rc = DosGetNamedSharedMem((void **)&mem, DT_NOMBRE, PAG_READ | PAG_WRITE);
-        if (rc != 0 || mem->magia != DT_MAGIA) {
+        n_init++;
+        hmod_init = e->hmod;
+        leer_pib(v);
+        pid_init = v[0];
+        ppid_init = v[1];
+        hmte_init = v[2];
+        if (DosGetNamedSharedMem((void **)&mem, DT_NOMBRE, PAG_READ | PAG_WRITE) != 0 || mem->magia != DT_MAGIA)
             mem = 0;
-            escribir(0, linea_init, sizeof linea_init);
-        } else {
-            r = dt_nuevo(mem, DT_INIT, DT_LETRA);
-            if (r)
-                contexto(r, e);
-            escribir(r, linea_init, sizeof linea_init);
+        r = dt_nuevo(mem, DT_INIT, DT_LETRA);
+        if (r) {
+            contexto(r, e);
+            r->n_init = n_init;
+            r->n_term = n_term;
+            r->dir_mem = dir_mem;
+            r->hmod_init = hmod_init;
+            r->dir_inst = (ULONG)&n_init;
+            r->pid = pid_init;
+            r->ppid = ppid_init;
+            r->hmte = hmte_init;
         }
+        escribir(r, linea, armar("init", n_init, DT_NADA));
 #if DT_LETRA == 'F'
         return 0;
 #else
@@ -182,20 +258,46 @@ ULONG __syscall DtEntrada(DT_ENTRADA *e)
 #endif
     }
 
-    r = dt_nuevo(mem, DT_TERM, DT_LETRA);
-    if (r)
+    n_term++;
+    m = mem;
+    if (m == 0) {
+        reab = 1;
+        rc_reabrir = DosGetNamedSharedMem((void **)&m, DT_NOMBRE, PAG_READ | PAG_WRITE);
+        if (rc_reabrir != 0 || m == 0 || m->magia != DT_MAGIA)
+            m = 0;
+        leer_pib(v);
+    } else {
+        v[0] = pid_init;
+        v[1] = ppid_init;
+        v[2] = hmte_init;
+    }
+    n_mem = m ? ++m->llamadas[DT_IDX] : DT_NADA;
+    r = dt_nuevo(m, DT_TERM, DT_LETRA);
+    if (r) {
         contexto(r, e);
+        r->n_init = n_init;
+        r->n_term = n_term;
+        r->n_mem = n_mem;
+        r->dir_mem = dir_mem;
+        r->reabierta = reab;
+        r->rc_reabrir = rc_reabrir;
+        r->hmod_init = hmod_init;
+        r->dir_inst = (ULONG)&n_init;
+        r->pid = v[0];
+        r->ppid = v[1];
+        r->hmte = v[2];
+    }
 #if DT_LETRA == 'A'
-    if (r)
+    if (r && !reab)
         acciones_a(r);
 #endif
 #if DT_LETRA == 'B'
-    if (mem && mem->caso == DT_XCPT_RUTINA)
+    if (!reab && mem->caso == DT_XCPT_RUTINA)
         *(volatile ULONG *)0 = 1;
 #endif
-    escribir(r, linea_term, sizeof linea_term);
+    escribir(r, linea, armar("term", n_term, reab));
 #if DT_LETRA == 'B'
-    if (mem && mem->caso == DT_RETORNO)
+    if (!reab && mem->caso == DT_RETORNO)
         return 0;
 #endif
     return 1;

@@ -27,7 +27,7 @@ escribieron.
   registra su contexto y escribe una línea por `DosWrite`.
 - En la terminación, la DLL registra su contexto **solo con escrituras en
   la memoria**, sin llamar a ninguna API. Después hace lo que pide el caso
-  y, al final, escribe `S0 DLLTERM.dll<L> term=1` por `DosWrite` y guarda su
+  y, al final, escribe `S0 DLLTERM.dll<L> term=<n> reab=<r>` por `DosWrite` y guarda su
   APIRET en el registro (`wrc`, `wcb`). Así, si falta el registro, la
   rutina no se ejecutó; si falta solo la línea, `DosWrite` no funcionó
   (D-228).
@@ -48,6 +48,12 @@ Por registro (`<caso>_r<k>`):
 | `tid`, `pila_base`, `pila_tope` | `tib2_ultid`, `tib_pstack` y `tib_pstacklimit` del hilo que escribe |
 | `esp`, `a4`, `a8`, `efl`, `fs`, `eax` … `ebp` | En una rutina de DLL: ESP al entrar (la dirección de la de retorno), `[ESP+4]`, `[ESP+8]`, EFLAGS, FS y los registros generales al entrar |
 | `wrc`, `wcb` | APIRET y bytes de la línea por `DosWrite` de la rutina |
+| `n_init`, `n_term` | Solo en las DLL: llamadas a la inicialización y a la terminación que vio esta instancia, contadas en sus propios datos (variante de D-250, 7) |
+| `n_mem` | Solo en las terminaciones: llamadas a la terminación de esa letra, contadas en la memoria compartida |
+| `dir_mem` | Puntero de la instancia a la memoria compartida al entrar (0 = falta) |
+| `reabierta`, `rc_reabrir` | 1 si faltaba el puntero y la rutina reabrió la memoria con `DosGetNamedSharedMem`, y el APIRET de esa llamada. Una rutina que reabre no conserva el puntero ni hace acciones del caso |
+| `hmod_init`, `dir_inst` | El `[ESP+4]` que guardó la instancia en su inicialización y la dirección de sus contadores |
+| `pid`, `ppid`, `hmte` | Del PIB: los que guardó la instancia en su inicialización o, si reabrió, los que lee en ese momento con `DosGetInfoBlocks` |
 | `x0` … `x11` | Datos del caso (abajo) |
 
 Eventos del EXE (`tipo` = 3, `x0`): 1 inicio (`x1` caso, `x2` y `x3` valores
@@ -59,11 +65,18 @@ momento); 5 `DosCreateThread` (`x1` APIRET, `x2` TID); 6
 `DosCreateMutexSem` (`x1` APIRET, `x2` HMTX); 7 `DosExitList(EXLST_ADD)`
 (`x1` APIRET); 8 `DosSetExceptionHandler` (`x1` APIRET); 9 el hilo
 secundario del caso 8 es dueño (`x1` APIRET); 10 volvió la petición del
-hilo que espera en el caso 7 (`x1` APIRET).
+hilo que espera en el caso 7 (`x1` APIRET); 11 la división del caso 17 no
+lanzó la excepción (`x1` cociente).
 
 ## Casos
 
-El código de salida del EXE es 40 + el número del caso.
+El código de salida del EXE es 40 + el número del caso. Con argumentos
+(por ejemplo, `DLLTERM.EXE 14 17`), el lanzador corre solo esos casos; la
+variante `DLLTERM-CADENA` de `S0.CMD` corre los casos 14 y 17 (D-250, 7).
+Cada caso escribe además el PID del hijo (`pid`), y la salida empieza con el
+del lanzador. Cada línea de `DosWrite` de una DLL lleva el contador de su
+instancia (`term=<n>`) y, en la terminación, si reabrió la memoria
+(`reab=<0|1>`).
 
 | N.º | Caso | Qué hace el hijo | Datos del caso |
 | --- | --- | --- | --- |
@@ -83,13 +96,15 @@ El código de salida del EXE es 40 + el número del caso.
 | 14 | `cadena` | `DTFEXE.EXE`: `DTF` devuelve 0 en su inicialización | Si `DTA` y `DTC` reciben su terminación; `terminate` y `result` |
 | 15 | `exitlist` | Registra una rutina con `DosExitList(EXLST_ADD)`, orden 0, y vuelve de su entrada | Informativo (no se implementa en S13): orden relativo de la rutina (`tipo` = 4, `x0` = `[ESP+4]`) y de las terminaciones, y el hilo de cada una |
 | 16 | `no_vuelve` | Vuelve de su entrada | `DTA`: `x0` instante de `QSV_MS_COUNT` antes de `DosSleep(10000)`; el registro de `tipo` = 6 lleva el APIRET (`x0`) y el instante después (`x1`). Si ArcaOS espera, interrumpe o mata el proceso |
+| 17 | `division` | El hilo 1 divide por cero, con el manejador de los casos 12 y 13 | Si `result` toma la parte baja de `XCPT_INTEGER_DIVIDE_BY_ZERO` (`0xC000009B`), como el 5 del caso 13 tras `0xC0000005`. El evento 11 solo aparece si la división no lanzó la excepción |
 
 - **Dual:** no (D-160). Varios casos terminan el proceso con una
   excepción o no vuelven.
 - **Importaciones:** las de `lib/doscalls.lnk` que cada módulo usa. Son
   nuevas `DosKillProcess` (235), `DosWaitChild` (280), `DosExitList` (296)
   y `DosGetNamedSharedMem` (301), en la fila «Terminación de DLL» de
-  `docs/fuentes.md`. Las demás ya tenían su fila.
+  `docs/fuentes.md`, y `DosGetInfoBlocks` (312), en su propia fila. Las
+  demás ya tenían su fila.
 - **Riesgo en ArcaOS:** las excepciones no atendidas de los casos 12 y 13
   pueden mostrar el volcado de registros de OS/2 en la pantalla. No sé
   si ese volcado detiene al hijo; si lo detiene, el límite de 30 s lo mata

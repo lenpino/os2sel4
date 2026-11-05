@@ -5,6 +5,8 @@
  * (initialization returns 0; it imports DTA) and DTA, and never reaches
  * sonda() if the loader honours the failure.
  *
+ * Case 17 divides by zero without handling it.
+ *
  * The EXE writes its own events in the shared memory (DT_EXE records) and
  * ends in the way its case asks; the exit code is 40 + case.
  */
@@ -29,9 +31,11 @@ ULONG __syscall DtbFun(void);
 #define EV_HANDLER 8u   /* DosSetExceptionHandler; x[1] APIRET */
 #define EV_DUENO 9u     /* case 8: the secondary thread owns the mutex; x[1] APIRET */
 #define EV_PEDIDO 10u   /* case 7: the request of the waiting thread returned; x[1] APIRET */
+#define EV_DIVISION 11u /* case 17: the division by zero raised no exception; x[1] quotient */
 
 static DT_MEM *mem;
 static volatile ULONG dueno;
+static volatile ULONG cero;
 
 static DT_REG *evento(ULONG ev)
 {
@@ -189,7 +193,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
 #endif
     }
 
-    if (caso == DT_XCPT_RUTINA || caso == DT_XCPT_EXE) {
+    if (caso == DT_XCPT_RUTINA || caso == DT_XCPT_EXE || caso == DT_DIVISION) {
         reg.prev_structure = 0;
         reg.ExceptionHandler = manejador;
         evento1(EV_HANDLER, DosSetExceptionHandler(&reg));
@@ -251,6 +255,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     case DT_XCPT_EXE:
         evento(EV_SALE);
         *(volatile ULONG *)0 = 1;
+        break;
+    case DT_DIVISION:
+        /* XCPT_INTEGER_DIVIDE_BY_ZERO (0xC000009B), not handled: does
+         * «result» take the low part of the code, as 5 after 0xC0000005? */
+        evento(EV_SALE);
+        i = 1u / cero;
+        evento1(EV_DIVISION, i);
         break;
     case DT_EXITLIST:
         evento1(EV_EXITLIST, DosExitList(EXLST_ADD, salida));
