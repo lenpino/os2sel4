@@ -52,6 +52,7 @@ esperar() {
             fi
         fi
         if [ "$rc" -eq 2 ]; then
+            conservar_intento "$salida" "$LOG" "$COM1_LOG" | sed "s/^/test-s9p: /" >&2
             sleep 2
             echo "test-s9p: $(comprobar || true)" >&2
             return 1

@@ -106,7 +106,12 @@ step_run() {
     for suite in "$@"; do
         echo "== scripts/test-$suite.sh $config"
         img="$ROOT/out/$config-$suite"
+        rm -f "$img"/*.intento1
         "$ROOT/scripts/test-$suite.sh" "$config" </dev/null || {
+            # The first failed attempt of a checker that was run again (conservar_intento).
+            for f in "$img"/*.intento1; do
+                [ -f "$f" ] && cp "$f" "$CI_DIR/serial/$config-$suite.$(basename "$f")"
+            done
             cp "$img/com1.log" "$CI_DIR/serial/$config-$suite.com1.log" 2>/dev/null || true
             cp "$img/serial.log" "$CI_DIR/serial/$config-$suite.com2.log" 2>/dev/null || true
             return 1

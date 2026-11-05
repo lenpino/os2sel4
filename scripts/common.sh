@@ -19,6 +19,18 @@ container_exec() {
         "$IMAGE" "scripts/$(basename "$script")" "$@"
 }
 
+# Keeps the first failed attempt of a checker before it is run again (Spec SM,
+# R6): the logs are copied to <file>.intento1 and the message of that attempt is
+# printed. A later run of the checker may give another result on the same log.
+# Usage: conservar_intento <message> <file>...
+conservar_intento() {
+    local mensaje=$1 f; shift
+    for f in "$@"; do
+        [ -f "$f" ] && cp "$f" "$f.intento1"
+    done
+    echo "primer intento fallido: $mensaje (registros guardados como *.intento1)"
+}
+
 die() { echo "error: $*" >&2; exit 1; }
 
 # Validates the configuration name (A or B).
