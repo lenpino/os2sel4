@@ -1,0 +1,38 @@
+# DLLSCAN (Spec S0, R7b): ordinales de DOSCALL1.DLL por tipo de entrada, solo metadatos LX (D-162)
+ultimo_ordinal=999
+tipo=01h cantidad=12 ordinales=414,855-865
+tipo=02h cantidad=265 ordinales=12,29-31,137-144,146-153,157,161-164,195-196,201,266-268,375-376,383-385,389,391-394,399-413,420-424,549-553,568,570,573-577,583-585,587-589,649,673-854,878,998-999
+tipo=03h cantidad=273 ordinales=110-117,209-212,218-265,269-294,296-312,316-358,360,362-368,371-374,377-382,386-388,390,395-398,415-418,425-426,428-436,440-442,444,447-448,453-455,460,546-548,557-564,572,578-582,586,590-596,600,621,636-646,661-672,866-877,976,981-990,995-997
+tipo=04h cantidad=5 ordinales=449-452,567
+nombre ordinal=29 tipo=02h tabla=residente nombre=DOSTIMERASYNC
+nombre ordinal=30 tipo=02h tabla=residente nombre=DOSTIMERSTART
+nombre ordinal=31 tipo=02h tabla=residente nombre=DOSTIMERSTOP
+nombre ordinal=137 tipo=02h tabla=residente nombre=DOSREAD
+nombre ordinal=138 tipo=02h tabla=residente nombre=DOSWRITE
+nombre ordinal=139 tipo=02h tabla=residente nombre=DOSERRCLASS
+nombre ordinal=140 tipo=02h tabla=residente nombre=DOSSEMREQUEST
+nombre ordinal=141 tipo=02h tabla=residente nombre=DOSSEMCLEAR
+nombre ordinal=142 tipo=02h tabla=residente nombre=DOSSEMWAIT
+nombre ordinal=143 tipo=02h tabla=residente nombre=DOSSEMSET
+nombre ordinal=144 tipo=02h tabla=residente nombre=DOSEXECPGM
+nombre ordinal=146 tipo=02h tabla=residente nombre=DOSSUBSET
+nombre ordinal=147 tipo=02h tabla=residente nombre=DOSSUBALLOC
+nombre ordinal=148 tipo=02h tabla=residente nombre=DOSSUBFREE
+nombre ordinal=149 tipo=02h tabla=residente nombre=DOSREADASYNC
+nombre ordinal=150 tipo=02h tabla=residente nombre=DOSWRITEASYNC
+nombre ordinal=151 tipo=02h tabla=residente nombre=DOSSEARCHPATH
+nombre ordinal=152 tipo=02h tabla=residente nombre=DOSSCANENV
+nombre ordinal=153 tipo=02h tabla=residente nombre=DOSSETCP
+nombre ordinal=157 tipo=02h tabla=residente nombre=DOSCALLBACK
+nombre ordinal=161 tipo=02h tabla=residente nombre=DOSFSRAMSEMREQUEST
+nombre ordinal=162 tipo=02h tabla=residente nombre=DOSFSRAMSEMCLEAR
+nombre ordinal=163 tipo=02h tabla=residente nombre=DOSQAPPTYPE
+nombre ordinal=164 tipo=02h tabla=residente nombre=DOSSETPROCCP
+nombre ordinal=195 tipo=02h tabla=residente nombre=DOSLOGREGISTER
+nombre ordinal=196 tipo=02h tabla=residente nombre=DOSLOGREAD
+nombre ordinal=201 tipo=02h tabla=residente nombre=DOSCOPY
+nombre ordinal=574 tipo=02h tabla=residente nombre=DOSPMSEMWAIT
+nombre ordinal=575 tipo=02h tabla=residente nombre=DOSPMMUXSEMWAIT
+nombre ordinal=878 tipo=02h tabla=residente nombre=DOSSGQUERYTOPMOST
+nombre ordinal=998 tipo=02h tabla=residente nombre=DOSSETEXTLIBPATH
+nombre ordinal=999 tipo=02h tabla=residente nombre=DOSQUERYEXTLIBPATH
