@@ -49,6 +49,7 @@ MODULES = [
     {"nombre": "monitor/paginacion", "archivos": ["monitor/paginacion.c"], "pruebas": "test/monitor"},
     {"nombre": "lib/os2mem", "archivos": sorted(str(p.relative_to(ROOT)) for p in (ROOT / "lib/os2mem").glob("*.c")),
      "pruebas": "test/os2mem"},
+    {"nombre": "lib/os2sem", "archivos": ["lib/os2sem/os2sem.c"], "pruebas": "test/os2sem"},
     {"nombre": "cierre de hilos (os2exec_hilo_salir)", "archivos": ["lib/os2exec/proceso.c"],
      "funciones": ["os2exec_hilo_salir"], "pruebas": "test/os2exec"},
 ]

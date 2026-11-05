@@ -259,9 +259,12 @@ static int armar_ok;
 static uint64_t alarma_sim;     /* instant armed in time, 0 if none */
 static unsigned armadas;        /* calls to armar */
 
+static unsigned relojes;        /* reads of the clock */
+
 static bool ahora(void *ctx, uint64_t *t)
 {
     (void)ctx;
+    relojes++;
     if (!reloj_ok)
         return false;
     *t = reloj_t;
@@ -298,6 +301,7 @@ static void reiniciar(void)
     banco_lleno = 0;
     nresp = 0;
     nsoltadas = 0;
+    relojes = 0;
     dadas = 0;
     reloj_t = 1000;
     reloj_ok = 1;
@@ -1280,6 +1284,158 @@ static void fin_con_fallo_de_alarma(void)
     CHECK_EQ(alarma_sim, 4000);
 }
 
+/* --- R6: tests for the boundaries and the guards that the mutants of lib/os2sem showed --- */
+
+/* The last handle of a full table is a handle like any other (idx == os2_max_sems). */
+static void ultimo_handle(void)
+{
+    uint32_t h[OS2SEM_MAX_SEMS], tid, cnt, i;
+
+    reiniciar();
+    for (i = 0; i < OS2SEM_MAX_SEMS; i++)
+        CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h[i]), 0);
+    CHECK_EQ(h[OS2SEM_MAX_SEMS - 1] & 0xFFFFu, OS2SEM_MAX_SEMS);
+    CHECK_EQ(pedir(YO, h[OS2SEM_MAX_SEMS - 1], OS2SEM_PLAZO_INDEFINIDO), 0);
+    consulta(h[OS2SEM_MAX_SEMS - 1], &tid, &cnt);
+    CHECK_EQ(tid, YO.tid);
+    CHECK_EQ(cnt, 1);
+    CHECK_EQ(liberar(YO, h[OS2SEM_MAX_SEMS - 1]), 0);
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h[OS2SEM_MAX_SEMS - 1]), 0);
+    CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h[OS2SEM_MAX_SEMS - 1]), ERROR_INVALID_HANDLE);
+}
+
+/* The generation of an entry counts 1 to 0xFFFF and then starts again at 1, never 0. */
+static void vuelta_de_generacion(void)
+{
+    uint32_t h = 0, i, previo = 0;
+
+    reiniciar();
+    for (i = 0; i < 0xFFFFu + 3u; i++) {
+        CHECK_EQ(crear(SLOT_A, PROC_A, YO, 0, &h), 0);
+        CHECK_EQ(h & 0xFFFFu, 1);
+        CHECK_EQ(h >> 16, i % 0xFFFFu + 1u);
+        if (i > 0)
+            CHECK(os2sem_cerrar(&s, SLOT_A, PROC_A, previo) == ERROR_INVALID_HANDLE);   /* the old one stays dead */
+        CHECK_EQ(os2sem_cerrar(&s, SLOT_A, PROC_A, h), 0);
+        previo = h;
+    }
+}
+
+/* A process whose procid is 1 is a process like any other for the scans of all the tables. */
+static void procid_uno(void)
+{
+    uint32_t h = 0;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, 1, YO, 1, &h), 0);
+    CHECK_EQ(os2sem_pedir(&s, SLOT_A, 1, OTRO, h, 5000, &OPS), OS2SEM_DIFERIDA);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(os2sem_proximo_plazo(&s), 5000);
+    CHECK_EQ(alarma_sim, 5000);
+    reloj_t = 6000;
+    alarma_sim = 0;
+    os2sem_vencer(&s, &OPS);
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(resp[0].rc, ERROR_TIMEOUT);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+}
+
+/* Without a finite deadline among the waits the release does not read the clock (D-218). */
+static void liberar_sin_plazos_no_lee_el_reloj(void)
+{
+    static const struct os2sem_quien TRES = { 5, 4, 1 };
+    uint32_t h = 0;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(pedir(TRES, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    s.p[SLOT_A].e[0].espera[2].plazo = 0;   /* a stale entry just past the queue must not count */
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(relojes, 0);
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(resp[0].rc, 0);
+    CHECK_EQ(armadas, 0);
+}
+
+/*
+ * A full queue (OS2SEM_MAX_ESPERAS waits) in the last entry of the last table:
+ * every pass over the queue stops at its count. The tests run under ASan, which
+ * sees a read or a write one past the end of the queue or of the local arrays.
+ */
+static uint32_t cola_llena(uint32_t slot, uint64_t proc, uint32_t *h)
+{
+    uint32_t i, ultimo = 0;
+
+    for (i = 0; i < OS2SEM_MAX_SEMS; i++)
+        CHECK_EQ(os2sem_crear(&s, slot, proc, YO, 0, 0, 0, SENT, &ultimo), 0);
+    *h = ultimo;                                          /* the last entry of the table */
+    CHECK_EQ(os2sem_pedir(&s, slot, proc, YO, ultimo, OS2SEM_PLAZO_INDEFINIDO, &OPS), 0);
+    for (i = 0; i < OS2SEM_MAX_ESPERAS; i++) {
+        struct os2sem_quien q = { 5, 100 + i, 1 };
+
+        CHECK_EQ(os2sem_pedir(&s, slot, proc, q, ultimo, OS2SEM_PLAZO_INDEFINIDO, &OPS), OS2SEM_DIFERIDA);
+    }
+    CHECK_EQ(os2sem_esperas(&s), OS2SEM_MAX_ESPERAS);
+    return OS2SEM_MAX_ESPERAS;
+}
+
+static void cola_llena_liberar_y_terminar(void)
+{
+    uint32_t h = 0, n;
+
+    /* Release: the first waiter owns it, the others stay in order. */
+    reiniciar();
+    n = cola_llena(OS2SEM_MAX_PROCS - 1u, PROC_A, &h);
+    CHECK_EQ(os2sem_liberar(&s, OS2SEM_MAX_PROCS - 1u, PROC_A, YO, h, &OPS), 0);
+    CHECK_EQ(nresp, 1);
+    CHECK_EQ(resp[0].rc, 0);
+    CHECK_EQ(os2sem_esperas(&s), n - 1u);
+    CHECK_EQ(s.p[OS2SEM_MAX_PROCS - 1u].e[OS2SEM_MAX_SEMS - 1u].espera[0].quien.tid, 101);
+    /* The end of the owner: every wait gets 105 once. */
+    reiniciar();
+    n = cola_llena(OS2SEM_MAX_PROCS - 1u, PROC_A, &h);
+    os2sem_hilo_fin(&s, OS2SEM_MAX_PROCS - 1u, PROC_A, YO, &OPS);
+    CHECK_EQ(nresp, n);
+    CHECK_EQ(nsoltadas, 0);
+    CHECK_EQ(resp[n - 1u].rc, ERROR_SEM_OWNER_DIED);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    /* The end of the process: every token is dropped, none is answered. */
+    reiniciar();
+    n = cola_llena(OS2SEM_MAX_PROCS - 1u, PROC_A, &h);
+    os2sem_proceso_fin(&s, OS2SEM_MAX_PROCS - 1u, PROC_A, &OPS);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(nsoltadas, n);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+}
+
+/* A slot outside the table and a procid of 0 are no process: the ends change nothing, not even the alarm. */
+static void fin_de_lo_que_no_existe(void)
+{
+    static const struct os2sem_quien tres = { 5, 4, 1 };
+    uint32_t h = 0, antes;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 5000), OS2SEM_DIFERIDA);
+    /* The slot just past the table: the word that follows the tables is the armed instant, 5000. */
+    os2sem_hilo_fin(&s, OS2SEM_MAX_PROCS, 5000, YO, &OPS);
+    os2sem_proceso_fin(&s, OS2SEM_MAX_PROCS, 5000, &OPS);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(nsoltadas, 0);
+    /* A free slot with procid 0, with the alarm unarmed after a failure: nothing re-arms it. */
+    armar_ok = 0;
+    CHECK_EQ(pedir(tres, h, 4000), OS2SEM_DIFERIDA);   /* the nearest deadline changes: arming fails */
+    CHECK_EQ(s.alarma_valida, 0);
+    armar_ok = 1;
+    antes = armadas;
+    os2sem_hilo_fin(&s, SLOT_B, 0, YO, &OPS);
+    os2sem_proceso_fin(&s, SLOT_B, 0, &OPS);
+    CHECK_EQ(armadas, antes);
+    CHECK_EQ(s.alarma_valida, 0);
+}
+
 int main(void)
 {
     PRUEBA(formato_del_handle);
@@ -1310,5 +1466,11 @@ int main(void)
     PRUEBA(fin_de_hilo_ajeno);
     PRUEBA(fin_del_proceso);
     PRUEBA(fin_con_fallo_de_alarma);
+    PRUEBA(ultimo_handle);
+    PRUEBA(vuelta_de_generacion);
+    PRUEBA(procid_uno);
+    PRUEBA(liberar_sin_plazos_no_lee_el_reloj);
+    PRUEBA(cola_llena_liberar_y_terminar);
+    PRUEBA(fin_de_lo_que_no_existe);
     return PRUEBA_FIN();
 }
