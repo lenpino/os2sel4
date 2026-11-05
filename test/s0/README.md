@@ -32,6 +32,7 @@ comparan con la salida de ArcaOS.
 | F, tiempo, hilos y procesos | `EXECERR` (S9), `TIEMPO` (ST), `TLM` (S10) | `TIEMPO`, `TLM` |
 | G, hilos | `HILOS` (S10) | `HILOS` |
 | H, semáforos | `SEMMTX` (SM) | `SEMMTX` |
+| I, terminación | `DLLTERM` (S13) | — |
 
 ## Uso
 

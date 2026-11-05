@@ -123,6 +123,18 @@ APIRET __syscall DosRequestMutexSem(ULONG hmtx, ULONG ulTimeout);
 APIRET __syscall DosReleaseMutexSem(ULONG hmtx);
 APIRET __syscall DosQueryMutexSem(ULONG hmtx, ULONG *ppid, ULONG *ptid, ULONG *pulCount);
 
+/* Row «Terminación de DLL» (Spec S13, R0): bsedos.h of the Toolkit 4.5,
+ * cp1.inf and the ordinal table of SG24-4640. Only DLLTERM imports them. */
+#define EXEC_ASYNCRESULT 2u
+#define DCWA_PROCESS 0u
+#define DKP_PROCESS 1u
+#define EXLST_ADD 1u
+#define EXLST_EXIT 3u
+APIRET __syscall DosGetNamedSharedMem(void **ppb, const char *pszName, ULONG flag);
+APIRET __syscall DosWaitChild(ULONG action, ULONG option, RESULTCODES *pres, ULONG *ppid, ULONG pid);
+APIRET __syscall DosKillProcess(ULONG action, ULONG pid);
+APIRET __syscall DosExitList(ULONG ordercode, void (__syscall *pfn)(ULONG));
+
 #define XCPT_ACCESS_VIOLATION 0xC0000005u
 #define EH_UNWINDING 0x02u
 #define EH_EXIT_UNWIND 0x04u

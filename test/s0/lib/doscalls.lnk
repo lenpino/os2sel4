@@ -40,3 +40,8 @@ import DosCloseMutexSem DOSCALLS.333
 import DosRequestMutexSem DOSCALLS.334
 import DosReleaseMutexSem DOSCALLS.335
 import DosQueryMutexSem DOSCALLS.336
+# «Terminación de DLL» (Spec S13, R0; DLLTERM):
+import DosKillProcess DOSCALLS.235
+import DosWaitChild DOSCALLS.280
+import DosExitList DOSCALLS.296
+import DosGetNamedSharedMem DOSCALLS.301

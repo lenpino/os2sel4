@@ -268,6 +268,31 @@ exe_c SEMMTXP.EXE semmtxp.o
 $WCC -dSEMMTX_PNULO -fo="$OBJ/semmtxn.o" "$S0/semmtx/semmtx.c"
 exe_c SEMMTXN.EXE semmtxn.o xcpt.o
 
+# --- Group I ------------------------------------------------------------------
+
+# DLLTERM: termination of the DLLs of a process (Spec S13, R0). DTEXE imports
+# DTA (which imports DTC) and DTB; DTFEXE imports DTF (initialization returns
+# 0; it imports DTA, so DTA initializes first) and DTA. Every DLL has the
+# entry routine of dtent.asm and per-process termination (D-148).
+as "$S0/dllterm/dtent.asm"
+for v in A:DtaFun C:DtcFun B:DtbFun F:DtfFun; do
+    l=${v%%:*}
+    $WCC -i="$S0/dllterm" -dDT_LETRA=$(printf '%d' "'$l") -dDT_FUN="${v#*:}" \
+        -fo="$OBJ/dtdll$l.o" "$S0/dllterm/dtdll.c"
+done
+dll DTC.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/dtdllC.o" "file $OBJ/cpu.o" "export DtcFun.1"
+dll DTA.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/dtdllA.o" "file $OBJ/cpu.o" "import DtcFun DTC.1" \
+    "export DtaFun.1"
+dll DTB.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/dtdllB.o" "file $OBJ/cpu.o" "export DtbFun.1"
+dll DTF.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/dtdllF.o" "file $OBJ/cpu.o" "import DtaFun DTA.1" \
+    "export DtfFun.1"
+$WCC -i="$S0/dllterm" -fo="$OBJ/dtexe.o" "$S0/dllterm/dtexe.c"
+link DTEXE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/dtexe.o" "$LIB" "import DtaFun DTA.1" "import DtbFun DTB.1"
+$WCC -i="$S0/dllterm" -dDT_EXE_CADENA -fo="$OBJ/dtfexe.o" "$S0/dllterm/dtexe.c"
+link DTFEXE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/dtfexe.o" "$LIB" "import DtfFun DTF.1" "import DtaFun DTA.1"
+$WCC -i="$S0/dllterm" -fo="$OBJ/dllterm.o" "$S0/dllterm/dllterm.c"
+exe_c DLLTERM.EXE dllterm.o
+
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 
 # HILOSB and HILOSBN (Spec S10, R7; test/s10/README.md, case 4): threads that

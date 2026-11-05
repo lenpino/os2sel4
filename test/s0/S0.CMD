@@ -1,5 +1,5 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|<PROBE> ...]   (no arguments: every group)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|<PROBE> ...]   (no arguments: every group)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -105,7 +105,11 @@ call agregar 'H', 'SEMMTX',    'PRIO',     'SEMMTXP.EXE',           'AMBOS'
 call agregar 'H', 'SEMMTX',    'PNULOC',   'SEMMTXN.EXE CREATE',    'AMBOS'
 call agregar 'H', 'SEMMTX',    'PNULOQ',   'SEMMTXN.EXE QUERY',     'AMBOS'
 
-if pedidos = '' then pedidos = 'A B C D E F G H'
+/* Group I (Spec S13, R0): DLLTERM runs each of its 16 cases in a child of its
+   own (DTEXE.EXE or DTFEXE.EXE) and waits at most 30 s for each one. */
+call agregar 'I', 'DLLTERM',   '',         'DLLTERM.EXE',           'AMBOS'
+
+if pedidos = '' then pedidos = 'A B C D E F G H I'
 corridas = 0
 do i = 1 to n
     if wordpos(t.i.grupo, pedidos) = 0 & wordpos(t.i.sonda, pedidos) = 0 then
