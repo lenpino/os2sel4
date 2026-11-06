@@ -94,9 +94,13 @@ struct os2exec_ops {
     /* task (Spec S8, «Root task»): threads of the OS/2 processes. */
     enum os_status (*task_create_thread)(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio);
     enum os_status (*task_start_thread)(void *ctx, os_procid_t proc, uint32_t tid);
-    /* Spec S10, R9 (D-208): task.stop_thread, and time.cancel of the wait of thread tid (NOT_FOUND if none). */
+    /*
+     * Spec S10, R9 (D-208): task.stop_thread; and, since Spec S13 (R3; D-252),
+     * time.drop of the wait of the stopped thread tid, without an answer
+     * (NOT_FOUND if none, an expected result).
+     */
     enum os_status (*task_stop_thread)(void *ctx, os_procid_t proc, uint32_t tid);
-    enum os_status (*time_cancel)(void *ctx, os_procid_t proc, uint32_t tid);
+    enum os_status (*time_drop)(void *ctx, os_procid_t proc, uint32_t tid);
     /*
      * Spec S13, R1 (D-251, 3): vmctl.epoch_clear, S[k] = 0 for the TCB index k
      * of proc, which task.stop_thread already stopped for good (B2 of D-213).
@@ -382,8 +386,9 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
 /*
  * DosResumeThread(tid), limited (Spec S10, R7; D-208): a thread created with
  * CREATE_SUSPENDED that never ran gets task.start_thread (0); another live
- * thread or the caller, ERROR_NOT_FROZEN; a TID without a thread,
- * ERROR_INVALID_THREADID. OS2EXEC_HILO_INTERNO if task.start_thread fails.
+ * thread or the caller, ERROR_NOT_FROZEN; a TID without a thread, or a thread
+ * stopped by phase 1 of the termination (Spec S13, R3; provisional, not
+ * observed in ArcaOS), ERROR_INVALID_THREADID. OS2EXEC_HILO_INTERNO if task.start_thread fails.
  */
 uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, struct os2exec_error *e);
 
@@ -439,7 +444,7 @@ uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2ex
  * (Spec S10, R9; D-210 and the steps of D-208): (2) task.stop_thread; (3)
  * every wait for its TID or for any thread gets a reply in r (room for
  * OS2EXEC_MAX_HILOS), its own pending wait, if any, goes to *drop to be
- * dropped, time.cancel of its wait and the generation of its slot grows; (4)
+ * dropped, time.drop of its wait (D-252) and the generation of its slot grows; (4)
  * its stack and its internal regions are released (their frames are
  * reclaimed by epochs, D-213) and its TIB block is zeroed; (5) the slot is
  * free. Returns how many replies, or OS2EXEC_HILO_INTERNO with the detail in
@@ -458,7 +463,7 @@ uint32_t os2exec_fichas_proceso(struct os2exec_proc *p, uint64_t *f);
 /*
  * Phase 1 of the termination (Spec S13, R1; D-250, 4; D-251, 4 and 5): every
  * thread of p that is neither free nor already stopped gets task.stop_thread,
- * thread 1 last, and time.cancel of its TCB index (NOT_FOUND is normal); the
+ * thread 1 last, and time.drop of its TCB index (D-252; NOT_FOUND is normal); the
  * tokens of its pending DosWaitThread go to f (room for OS2EXEC_MAX_HILOS),
  * no longer pending, with their count in *nf, to be dropped unanswered. The
  * threads stay as OS2EXEC_HILO_DETENIDO with their TID, generation, stack,

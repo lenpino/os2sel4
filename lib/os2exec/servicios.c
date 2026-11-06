@@ -54,10 +54,11 @@ static enum os_status epoch_clear(void *ctx, os_procid_t proc, uint32_t k)
     return gen_vmctl_epoch_clear(proc, k);
 }
 
-static enum os_status time_cancel(void *ctx, os_procid_t proc, uint32_t tid)
+/* D-252 (Spec S13, R3): the wait of a thread stopped for good, without an answer. */
+static enum os_status time_drop(void *ctx, os_procid_t proc, uint32_t tid)
 {
     (void)ctx;
-    return gen_time_cancel(proc, tid);
+    return gen_time_drop(proc, tid);
 }
 
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
@@ -150,7 +151,7 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
     .task_stop_thread = task_stop_thread,
-    .time_cancel = time_cancel,
+    .time_drop = time_drop,
     .epoch_clear = epoch_clear,
     .space_create = space_create,
     .reserve = reserve,

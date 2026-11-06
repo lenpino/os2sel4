@@ -706,9 +706,9 @@ uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     if (h->esperando)
         *drop = h->ficha;
     h->esperando = 0;
-    st = o->time_cancel(o->ctx, p->proc, tcb);
+    st = o->time_drop(o->ctx, p->proc, tcb);
     if (st != OS_OK && st != OS_NOT_FOUND) {
-        fallar(e, st, "time.cancel", tcb);
+        fallar(e, st, "time.drop", tcb);
         return OS2EXEC_HILO_INTERNO;
     }
     h->generacion++;
@@ -748,9 +748,9 @@ enum os_status os2exec_detener(struct os2exec *x, struct os2exec_proc *p, uint64
         if (h->esperando)
             f[(*nf)++] = h->ficha;
         h->esperando = 0;
-        st = o->time_cancel(o->ctx, p->proc, h->tcb);
+        st = o->time_drop(o->ctx, p->proc, h->tcb);
         if (st != OS_OK && st != OS_NOT_FOUND)
-            return fallar(e, st, "time.cancel", h->tcb);
+            return fallar(e, st, "time.drop", h->tcb);
     }
     return OS_OK;
 }
@@ -806,7 +806,8 @@ uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32
     for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
         struct os2exec_hilo *h = &p->hilos[i];
 
-        if (h->estado == OS2EXEC_HILO_LIBRE || h->tid != tid)
+        /* A thread stopped by phase 1 answers as one that ended (Spec S13, R3; provisional). */
+        if (!esperable(h) || h->tid != tid)
             continue;
         if (h->estado != OS2EXEC_HILO_SUSPENDIDO)
             return ERROR_NOT_FROZEN;

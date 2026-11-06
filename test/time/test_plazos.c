@@ -1,6 +1,9 @@
 /*
  * Host tests of the deadline queue of the time server (Spec ST, R3):
- * order, cancellation, proclife and full queue.
+ * order, cancellation, proclife and full queue. Since Spec S13 (R3; D-252),
+ * the drop of the wait of a thread stopped for good, against a model of the
+ * bank of deferred replies: every token leaves the bank exactly once, by a
+ * reply or by a drop, and drop never answers.
  */
 
 #include "plazos.h"
@@ -130,11 +133,161 @@ static void cola_llena(void)
     CHECK_EQ(x.ficha, 0x99);
 }
 
+/* --- time.drop (Spec S13, R3; D-252) --------------------------------------------------- */
+
+/* The bank of deferred replies: 1 while a token is held; 2 once it left (answered or dropped). */
+static uint8_t banco[32];
+static unsigned respondidas, soltadas, dobles;
+
+static void guardar(uint64_t ficha)
+{
+    CHECK_EQ(banco[ficha], 0);
+    banco[ficha] = 1;
+}
+
+static void salir_del_banco(uint64_t ficha)
+{
+    if (banco[ficha] != 1)
+        dobles++;
+    banco[ficha] = 2;
+}
+
+/* What the time server does with a wait that is due: answers it. */
+static void responder(uint64_t ficha)
+{
+    salir_del_banco(ficha);
+    respondidas++;
+}
+
+/* gen_defer_drop of the server, as soltar of plazos_descartar_hilo. */
+static void soltar(void *ctx, uint64_t ficha)
+{
+    CHECK(ctx == &banco);
+    salir_del_banco(ficha);
+    soltadas++;
+}
+
+static void esperar(uint64_t vence, uint32_t pid, uint32_t tid, uint64_t ficha)
+{
+    guardar(ficha);
+    agregar(vence, OS2, pid, tid, ficha);
+}
+
+static unsigned retenidas(void)
+{
+    unsigned i, n = 0;
+
+    for (i = 0; i < sizeof banco; i++)
+        n += banco[i] == 1;
+    return n;
+}
+
+static void reiniciar_banco(void)
+{
+    unsigned i;
+
+    for (i = 0; i < sizeof banco; i++)
+        banco[i] = 0;
+    respondidas = soltadas = dobles = 0;
+    plazos_init(&q, mem, 8);
+}
+
+static uint32_t descartar(uint32_t pid, uint32_t tid)
+{
+    return plazos_descartar_hilo(&q, SERVIDOR, pid, tid, soltar, &banco);
+}
+
+/* A thread stopped while it sleeps: its wait leaves without an answer; the others stay. */
+static void descarte_durmiendo(void)
+{
+    struct plazo p;
+    uint64_t v = 0;
+
+    reiniciar_banco();
+    esperar(5000, 7, 1, 1);    /* thread 1 of process 7 sleeps a long time */
+    esperar(9000, 7, 2, 2);
+    esperar(100, 8, 1, 3);     /* another process */
+    CHECK_EQ(descartar(7, 1), 1);
+    CHECK_EQ(soltadas, 1);
+    CHECK_EQ(respondidas, 0);
+    CHECK_EQ(banco[1], 2);
+    /* The rest of the queue is intact and the earliest deadline is the one of process 8. */
+    CHECK_EQ(plazos_proximo(&q, &v), 1);
+    CHECK_EQ(v, 100);
+    /* The deadline of the dropped wait comes and nothing answers it. */
+    while (plazos_sacar_vencido(&q, 6000, &p))
+        responder(p.ficha);
+    CHECK_EQ(respondidas, 1);   /* only process 8 */
+    CHECK_EQ(banco[3], 2);
+    CHECK_EQ(dobles, 0);
+}
+
+/* The deadline expired before the drop: answered once, and the drop finds nothing (NOT_FOUND). */
+static void vencido_antes(void)
+{
+    struct plazo p;
+
+    reiniciar_banco();
+    esperar(100, 7, 1, 1);
+    CHECK_EQ(plazos_sacar_vencido(&q, 150, &p), 1);
+    responder(p.ficha);
+    CHECK_EQ(descartar(7, 1), 0);
+    CHECK_EQ(respondidas, 1);
+    CHECK_EQ(soltadas, 0);
+    CHECK_EQ(dobles, 0);
+}
+
+/* A thread without a wait, an unknown process and a server with the same pid and tid: nothing. */
+static void sin_espera(void)
+{
+    reiniciar_banco();
+    esperar(100, 7, 2, 1);
+    guardar(2);
+    agregar(100, SERVIDOR, 7, 1, 2);   /* a server is never a thread of a process */
+    CHECK_EQ(descartar(7, 1), 0);
+    CHECK_EQ(descartar(9, 2), 0);
+    CHECK_EQ(soltadas, 0);
+    CHECK_EQ(retenidas(), 2);
+}
+
+/*
+ * Several waits of the process (phase 1 stops every thread, then drops each
+ * one): all of them leave exactly once, none answered, and the bank ends
+ * empty, also after a second drop of the same threads.
+ */
+static void varias_del_proceso(void)
+{
+    struct plazo p;
+    uint32_t tid;
+
+    reiniciar_banco();
+    for (tid = 1; tid <= 5; tid++)
+        esperar(1000 * tid, 7, tid, tid);
+    esperar(2500, 8, 1, 6);
+    for (tid = 1; tid <= 5; tid++)
+        CHECK_EQ(descartar(7, tid), 1);
+    for (tid = 1; tid <= 5; tid++)
+        CHECK_EQ(descartar(7, tid), 0);
+    CHECK_EQ(soltadas, 5);
+    CHECK_EQ(respondidas, 0);
+    CHECK_EQ(retenidas(), 1);
+    while (plazos_sacar_vencido(&q, ~0ull, &p))
+        responder(p.ficha);
+    CHECK_EQ(respondidas, 1);
+    CHECK_EQ(retenidas(), 0);   /* no leak of the bank */
+    CHECK_EQ(dobles, 0);
+    CHECK_EQ(plazos_proximo(&q, &(uint64_t){ 0 }), 0);
+}
+
 int main(void)
 {
     PRUEBA(orden);
     PRUEBA(cancelacion);
     PRUEBA(proclife);
     PRUEBA(cola_llena);
+    PRUEBA(descarte_durmiendo);
+    PRUEBA(vencido_antes);
+    PRUEBA(sin_espera);
+    PRUEBA(varias_del_proceso);
     return PRUEBA_FIN();
 }

@@ -22,7 +22,7 @@ uint32_t falso_reserva_falla;
 int falso_hilo_falla;
 uint32_t falso_prio[16];
 uint32_t falso_arrancados;
-uint32_t falso_cancelados;
+uint32_t falso_descartados;
 /* Per process (pid & 0xFF): TCB indexes created and stopped (Spec S10, R9). */
 static uint32_t creados[256], detenidos[256];
 
@@ -54,7 +54,7 @@ void falso_init(void)
     falso_hilo_falla = 0;
     memset(falso_prio, 0, sizeof falso_prio);
     falso_arrancados = 0;
-    falso_cancelados = 0;
+    falso_descartados = 0;
     falso_epocas_limpiadas = 0;
     falso_epoca_falla = 0;
     memset(creados, 0, sizeof creados);
@@ -301,7 +301,7 @@ static enum os_status task_start_thread(void *ctx, os_procid_t proc, uint32_t ti
 }
 
 /*
- * Spec S10, R9: task.stop_thread marks the TCB index stopped; time.cancel finds
+ * Spec S10, R9: task.stop_thread marks the TCB index stopped; time.drop finds
  * no wait. Since Spec S13 (R1; D-251, 1) TCB index 1 too.
  */
 static enum os_status task_stop_thread(void *ctx, os_procid_t proc, uint32_t tid)
@@ -321,11 +321,11 @@ uint32_t falso_detenidos(uint64_t proc)
     return detenidos[proc & 0xFF];
 }
 
-static enum os_status time_cancel(void *ctx, os_procid_t proc, uint32_t tid)
+static enum os_status time_drop(void *ctx, os_procid_t proc, uint32_t tid)
 {
     (void)ctx;
     (void)proc;
-    falso_cancelados |= 1u << tid;
+    falso_descartados |= 1u << tid;
     return OS_NOT_FOUND;
 }
 
@@ -377,7 +377,7 @@ const struct os2exec_ops falso_ops = {
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
     .task_stop_thread = task_stop_thread,
-    .time_cancel = time_cancel,
+    .time_drop = time_drop,
     .epoch_clear = epoch_clear,
     .space_create = space_create,
     .reserve = reserve,

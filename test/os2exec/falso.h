@@ -47,8 +47,8 @@ extern int falso_hilo_falla;
  * mask of the TCB indexes started by task.start_thread (TCB indexes 1 to 15). */
 extern uint32_t falso_prio[16];
 extern uint32_t falso_arrancados;
-/* Spec S10, R9: TCB indexes with a time.cancel, and the ones of proc stopped by task.stop_thread. */
-extern uint32_t falso_cancelados;
+/* Spec S10, R9: TCB indexes with a time.drop (since S13, R3; D-252), and the ones of proc stopped by task.stop_thread. */
+extern uint32_t falso_descartados;
 uint32_t falso_detenidos(uint64_t proc);
 /* Spec S13, R1: TCB indexes cleared by vmctl.epoch_clear; it fails with INTERNAL if falso_epoca_falla. */
 extern uint32_t falso_epocas_limpiadas;

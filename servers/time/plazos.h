@@ -48,6 +48,14 @@ int plazos_sacar_vencido(struct plazos *q, uint64_t ahora, struct plazo *p);
  * or 0 (cancel). */
 int plazos_quitar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid, struct plazo *p);
 
+/*
+ * time.drop (Spec S13, R3; D-252): every wait of thread tid of process pid (a
+ * caller that is not a server) leaves the queue and then its token goes to
+ * soltar, unanswered. Returns how many (0: none, NOT_FOUND).
+ */
+uint32_t plazos_descartar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
+                               void (*soltar)(void *ctx, uint64_t ficha), void *ctx);
+
 /* Takes out one wait of process pid (not a server): 1 and the entry in *p,
  * or 0 when none is left (proclife.exit). */
 int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid, struct plazo *p);

@@ -544,13 +544,13 @@ static void salida_y_reutilizacion(void)
     CHECK_EQ(os2exec_hilo_salir(&x, p, 9, r, &drop, &err), OS2EXEC_HILO_INTERNO);   /* not in the registry */
     falso_log[0] = 0;
     n = os2exec_hilo_salir(&x, p, 2, r, &drop, &err);
-    /* (2) stopped; (3) both waits answered once with TID 2, time.cancel, generation 1. */
+    /* (2) stopped; (3) both waits answered once with TID 2, time.drop, generation 1. */
     CHECK_EQ(n, 2);
     CHECK(r[0].ficha == 2 && r[0].tid == 2 && r[1].ficha == 1 && r[1].tid == 2);   /* in registry order */
     CHECK_EQ(drop, 0);
     CHECK(strncmp(falso_log, "stop_thread ", 12) == 0);
     CHECK(falso_detenidos(pid) & 1u << 2);
-    CHECK(falso_cancelados & 1u << 2);
+    CHECK(falso_descartados & 1u << 2);
     CHECK_EQ(os2exec_hilo_de_tcb(p, 3)->esperando, 0);
     CHECK_EQ(os2exec_hilo_de_tcb(p, 1)->esperando, 0);
     /* (4) the stack and the three internal regions released, the TIB block in zero; (5) the slot free. */
@@ -768,13 +768,13 @@ static void terminacion_fase1(void)
     for (i = 0; i < 5; i++)
         gen[i] = os2exec_hilo_de_tcb(p, i + 1)->generacion;
     regiones = (uint32_t)falso_regiones_de(pid);
-    falso_cancelados = 0;
+    falso_descartados = 0;
 
     CHECK_EQ(os2exec_detener(&x, p, f, &nf, &err), OS_OK);
     CHECK_EQ(nf, 2);
     CHECK(f[0] == 1 && f[1] == 2);   /* the token of thread 3, then the one of thread 1, stopped last */
     CHECK_EQ(falso_detenidos(pid) & 0x3E, 0x3E);
-    CHECK_EQ(falso_cancelados & 0x3E, 0x3E);
+    CHECK_EQ(falso_descartados & 0x3E, 0x3E);
     for (i = 0; i < 5; i++) {
         const struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, i + 1);
 
@@ -835,6 +835,9 @@ static void terminacion_fase1(void)
     CHECK_EQ(esperar(p, 1, 0, OS2EXEC_DCWW_NOWAIT), ERROR_INVALID_THREADID);
     CHECK_EQ(banco_ocupadas, 0);
     CHECK_EQ(p->hilos[0].esperando, 0);
+    /* DosResumeThread on a stopped thread too: 309, as for one that ended (Spec S13, R3; provisional). */
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 5, &err), ERROR_INVALID_THREADID);   /* the suspended one */
+    CHECK_EQ(os2exec_reanudar_hilo(&x, p, 2, &err), ERROR_INVALID_THREADID);
 
     /* An exception inside a routine: thread 1 is stopped and restarted again (D-250, 6). */
     falso_log[0] = 0;

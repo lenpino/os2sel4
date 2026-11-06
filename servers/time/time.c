@@ -15,8 +15,9 @@
  * interval of arch/) and every interrupt answers the waits that are due and
  * arms it again. A deadline already reached answers at once; the timer may
  * fire a little early (its clock is not the counter's), in which case it is
- * armed again for the rest. cancel answers INTERRUPTED; proclife.exit drops
- * the waits of the process without answering (gen_defer_drop).
+ * armed again for the rest. cancel answers INTERRUPTED; drop (Spec S13, R3;
+ * D-252) drops the wait of a thread stopped for good and proclife.exit the
+ * waits of the process, both without answering (gen_defer_drop).
  */
 
 #include <sel4/sel4.h>
@@ -240,6 +241,26 @@ enum os_status kal42_ipc_time_cancel(const struct gen_caller *caller, os_procid_
     if (!plazos_quitar_hilo(&plazos, GEN_KIND_SERVER, os_procid_index(proc), tid, &p))
         return OS_NOT_FOUND;
     responder(&p, OS_INTERRUPTED);
+    programar();
+    return OS_OK;
+}
+
+static void soltar(void *ctx, uint64_t ficha)
+{
+    (void)ctx;
+    gen_defer_drop(ficha);
+}
+
+/*
+ * D-252 (Spec S13, R3): the wait of a thread that task.stop_thread already
+ * stopped for good goes without an answer (its reply cap is gone, D-200).
+ * Only personality and proc (callers of the IDL).
+ */
+enum os_status kal42_ipc_time_drop(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    (void)caller;
+    if (plazos_descartar_hilo(&plazos, GEN_KIND_SERVER, os_procid_index(proc), tid, soltar, 0) == 0)
+        return OS_NOT_FOUND;
     programar();
     return OS_OK;
 }

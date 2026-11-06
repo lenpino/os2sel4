@@ -68,6 +68,20 @@ int plazos_quitar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, u
     return 0;
 }
 
+uint32_t plazos_descartar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
+                               void (*soltar)(void *ctx, uint64_t ficha), void *ctx)
+{
+    struct plazo p;
+    uint32_t n = 0;
+
+    /* Out of the queue first, so no later expiry answers it; then the token, once. */
+    while (plazos_quitar_hilo(q, kind_servidor, pid, tid, &p)) {
+        soltar(ctx, p.ficha);
+        n++;
+    }
+    return n;
+}
+
 int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid, struct plazo *p)
 {
     uint32_t i;

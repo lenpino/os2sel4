@@ -59,6 +59,23 @@ in = [
   { name = "tid",  type = "u32" },
 ]
 
+# D-252 (Spec S13, R3): the pending wait of thread tid of process proc, a
+# thread stopped for good (task.stop_thread already answered), leaves the
+# queue and its token is dropped (gen_defer_drop) without an answer: the
+# reply cap of a suspended TCB is gone (D-200). The alarm is recalculated.
+# NOT_FOUND if there is no pending wait. The same callers as cancel, which
+# keeps its contract (it answers INTERRUPTED to a thread that goes on).
+[[op]]
+name = "drop"
+id = 7
+reply = true
+callers = ["personality", "proc"]
+errors = ["ACCESS_DENIED", "NOT_FOUND"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
+
 # Arms the alarm of the calling server (D-218): time signals the notification
 # of that server (KAL42_NOTIFY_ALARM) at the instant. One slot per client
 # server; every call replaces the alarm in force; instant = 0 cancels it; an

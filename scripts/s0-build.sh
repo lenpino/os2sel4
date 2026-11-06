@@ -316,6 +316,28 @@ exe_c REUSO.EXE reuso.o reusoe.o
 cc "$ROOT/test/s10w/esperas.c"
 exe_c ESPERAS.EXE esperas.o
 
+# The S13 image (Spec S13, R3; test/s13/README.md): S13A imports S13C, S13F
+# imports S13A and fails its initialization; the entry routine is the one of
+# DLLTERM (dtent.o). S13UNO to S13XCP import S13A and S13B; S13CAD imports
+# S13F and S13A.
+$WCC -i="$ROOT/test/s13" -fo="$OBJ/s13sal.o" "$ROOT/test/s13/s13sal.c"
+for l in A B C F; do
+    $WCC -i="$ROOT/test/s13" -dS13_LETRA=$(printf '%d' "'$l") -fo="$OBJ/s13dll$l.o" "$ROOT/test/s13/s13dll.c"
+done
+dll S13C.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/s13dllC.o" "file $OBJ/s13sal.o" "$LIB" "export S13CFun.1"
+dll S13A.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/s13dllA.o" "file $OBJ/s13sal.o" "$LIB" "import S13CFun S13C.1" \
+    "export S13AFun.1" "export S13Poner.2"
+dll S13B.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/s13dllB.o" "file $OBJ/s13sal.o" "$LIB" "export S13BFun.1"
+dll S13F.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/s13dllF.o" "file $OBJ/s13sal.o" "$LIB" "import S13AFun S13A.1" "export S13FFun.1"
+for c in UNO OTRO HIL1 MTX XCP; do
+    $WCC -i="$ROOT/test/s13" -dS13_$c -fo="$OBJ/s13$c.o" "$ROOT/test/s13/s13exe.c"
+    link S13$c.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/s13$c.o" "file $OBJ/s13sal.o" "$LIB" "import S13Poner S13A.2" \
+        "import S13BFun S13B.1"
+done
+$WCC -i="$ROOT/test/s13" -dS13_CAD -fo="$OBJ/s13CAD.o" "$ROOT/test/s13/s13exe.c"
+link S13CAD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/s13CAD.o" "file $OBJ/s13sal.o" "$LIB" "import S13FFun S13F.1" \
+    "import S13Poner S13A.2"
+
 # SEMTEST (Spec SM, R4; test/sm/README.md): mutex semaphores in the SM image.
 cc "$ROOT/test/sm/semtest.c"
 exe_c SEMTEST.EXE semtest.o

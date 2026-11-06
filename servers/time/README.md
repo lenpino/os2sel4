@@ -57,6 +57,12 @@ ningún servidor (`calls` vacío, D-201).
   ningún plazo responde antes de tiempo.
 - `cancel(procid, tid)` (solo la personalidad y `proc`, `callers`): la espera
   de ese hilo responde `INTERRUPTED`; sin espera, `NOT_FOUND`.
+- `drop(procid, tid)` (desde S13, R3; D-252; los mismos `callers`): la espera
+  pendiente de un hilo detenido para siempre (`task.stop_thread` ya
+  respondió) sale de la cola y su ficha se libera con `gen_defer_drop`, sin
+  responder, porque el kernel ya borró la cap de respuesta de un TCB
+  suspendido (D-200); se recalcula el temporizador. Sin espera, `NOT_FOUND`.
+  La lógica es `plazos_descartar_hilo` (`plazos.c`), probada en el host.
 - `alarm(instant)` (Spec SM, R1; D-218; solo la personalidad, `callers`; nunca
   difiere): arma la alarma del servidor que llama, que se identifica por su id.
   Cada llamada reemplaza la alarma vigente de ese servidor; `instant` = 0 la
