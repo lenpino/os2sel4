@@ -446,3 +446,54 @@ class SondasParalelasS10(unittest.TestCase):
         base = self.sondas(*self.A)
         nueva = "S0 FIN.fin ok=1\nS0 SYSINFO.todo q14=789\n" + "".join(f"S0 ESPERAS.esperas {c}\n" for c in self.A)
         self.assertEqual(self.comparar(base, nueva)[0], 1)
+
+
+class CarreraSemtest(unittest.TestCase):
+    """S13, R1 (D-217, D-247): con_0 and con_640 of SEMTEST.carrera in their format; mal and the rest exact."""
+
+    def carrera(self, con0, con640, mal="0"):
+        return (f"S0 SEMTEST.carrera con_0={con0}\nS0 SEMTEST.carrera con_640={con640}\n"
+                f"S0 SEMTEST.carrera mal={mal}\nS0 SEMTEST.fin ok=1\n")
+
+    def comparar(self, base, nueva):
+        return Com1.comparar(self, base, nueva, "B-sm.com1.log")
+
+    def test_conteos_variables(self):
+        self.assertEqual(self.comparar(self.carrera(82, 118), self.carrera(77, 123))[0], 0)
+
+    def test_mal_exacto(self):
+        self.assertEqual(self.comparar(self.carrera(82, 118), self.carrera(82, 118, mal="1"))[0], 1)
+
+    def test_valor_no_numerico(self):
+        self.assertEqual(self.comparar(self.carrera(82, 118), self.carrera("x", 118))[0], 1)
+
+    def test_otra_prueba(self):
+        base = "S0 SEMMTXB.carrera con_0=82\n"
+        self.assertEqual(self.comparar(base, base.replace("82", "77"))[0], 1)
+
+
+class TerminacionS13(unittest.TestCase):
+    """S13, R2 (D-228): the lines of the exit routines are removed from both runs and counted; the rest stays exact."""
+
+    BASE = ("S1 OK B seL4=16.0.0 untypeds=94\nos2: exec DLLENT.EXE pid=7 hmod=8\n"
+            "os2: fin pid=7 motivo=exit codigo=0\n")
+    NUEVA = ("S1 OK B seL4=16.0.0 untypeds=94\nos2: exec DLLENT.EXE pid=7 hmod=8\n"
+             "os2: terminacion pid=7 modulo=DLLENTA hmod=9\nos2: terminacion pid=7 modulo=DLLENTL hmod=11 interrumpida\n"
+             "os2: terminacion pid=7 rutinas=2\nos2: fin pid=7 motivo=exit codigo=0\n")
+
+    def comparar(self, base, nueva):
+        return Com1.comparar(self, base, nueva, "B-s6b.com2.log")
+
+    def test_quitadas_y_contadas(self):
+        r, salida = self.comparar(self.BASE, self.NUEVA)
+        self.assertEqual(r, 0)
+        self.assertIn("quitadas «os2: terminacion modulo=DLLENTA»: base 0, nueva 1 (líneas de D-228, S13)", salida)
+        self.assertIn("quitadas «os2: terminacion modulo=DLLENTL interrumpida»: base 0, nueva 1", salida)
+        self.assertIn("quitadas «os2: terminacion rutinas=2»: base 0, nueva 1", salida)
+
+    def test_otra_linea_difiere(self):
+        nueva = self.NUEVA.replace("os2: terminacion pid=7 rutinas=2", "os2: terminacion falla pid=7 x 0")
+        self.assertEqual(self.comparar(self.BASE, nueva)[0], 1)
+
+    def test_el_fin_sigue_exacto(self):
+        self.assertEqual(self.comparar(self.BASE, self.NUEVA.replace("codigo=0", "codigo=1"))[0], 1)

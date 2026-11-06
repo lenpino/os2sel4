@@ -22,6 +22,10 @@
 ;
 ; Since Spec S10 (R7), DOS_THREAD_ENTRY is the entry of the threads of
 ; DosCreateThread; it never reads the startup block.
+;
+; Since Spec S13 (R2), DOS_TERM_ENTRY is the entry of thread 1 restarted for
+; the exit routines of the termination (D-250, D-251); it never reads the
+; startup block either.
 
 .386p
 .model flat
@@ -35,6 +39,8 @@ LIMPIEZA        equ 64
 extrn DosExit:near
 extrn DOS_START_FAIL:near
 extrn DOS_START_DONE:near
+extrn DOS_TERM_NEXT:near
+extrn DOS_TERM_DONE:near
 
 _DATA segment dword public use32 'DATA'
 tr_bloque       dd 0        ; address of the startup block
@@ -42,6 +48,12 @@ tr_esp          dd 0        ; exe_esp - 4: ESP before every entry routine
 tr_i            dd 0        ; next element of init[]
 tr_hmod         dd 0        ; hmod of the routine being called
 tr_dest         dd 0        ; entry routine, then entry of the EXE
+; Termination (Spec S13, R2): the outputs of term_next and the state between routines.
+tt_clase        dd 0        ; class of the routine (1 = TERMINSTANCE, 0 = none left)
+tt_hmod         dd 0        ; its module handle
+tt_entrada      dd 0        ; its entry routine
+tt_hecha        dd 0        ; hmod of the routine that ran last, 0 before the first
+tt_eax          dd 0        ; EAX that the routine returned, for the next one
 _DATA ends
 
 _TEXT segment dword public use32 'CODE'
@@ -178,6 +190,57 @@ DOS_THREAD_EXIT proc near
 hilo_salir:
     jmp hilo_salir
 DOS_THREAD_EXIT endp
+
+; Entry of thread 1 restarted for the exit routines (Spec S13, R2; D-250, 2;
+; D-251), exported at the private ordinal 0xFFF6. Entry state
+; (os2proc.thread_start): ESP = exe_esp, the top of the stack of the EXE,
+; EAX to EDI and EBP in 0, FS = TIB of thread 1. It asks the server for the
+; routines one at a time with DOS_TERM_NEXT (0xFFF4), which reports the one
+; that ran last, and ends with DOS_TERM_DONE (0xFFF5). Each TERMINSTANCE
+; routine is called near with [ESP+4] = hmod and [ESP+8] = 1, as observed in
+; DLLTERM: the first one with ESP = exe_esp - 20, the ESP of the entry of the
+; EXE (D-37), and every later one 8 bytes lower, because its two arguments
+; are not popped; EAX = what the previous routine returned (0 for the
+; first), EBX, ECX, EDX, ESI, EDI and EBP in 0 and EFLAGS = 0x206. What a
+; routine returns does not stop the others (DLLTERM, case 11). After a
+; restart (an exception inside a routine) the next routine starts again at
+; exe_esp - 20 with EAX = 0.
+public DOS_TERM_ENTRY
+DOS_TERM_ENTRY proc near
+    fninit
+    sub esp, 8                      ; with the two arguments and the return: exe_esp - 20
+    mov tt_hecha, 0
+    mov tt_eax, 0
+term_siguiente:
+    push offset tt_entrada
+    push offset tt_hmod
+    push offset tt_clase
+    push tt_hecha
+    call DOS_TERM_NEXT
+    add esp, 16
+    cmp tt_clase, 1                 ; OS2TERM_TERMINSTANCE
+    jne term_fin
+    mov eax, tt_hmod
+    mov tt_hecha, eax
+    push 1
+    push eax
+    xor ebx, ebx
+    xor ecx, ecx
+    xor edx, edx
+    xor esi, esi
+    xor edi, edi
+    xor ebp, ebp
+    push 206h
+    popfd
+    mov eax, tt_eax
+    call dword ptr tt_entrada
+    mov tt_eax, eax
+    jmp term_siguiente              ; its arguments stay: the next routine is 8 bytes lower
+term_fin:
+    call DOS_TERM_DONE
+term_parar:
+    jmp term_parar
+DOS_TERM_ENTRY endp
 
 _TEXT ends
 end

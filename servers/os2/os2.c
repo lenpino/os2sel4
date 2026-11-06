@@ -31,6 +31,11 @@
  *   os2: banco de esperas lleno pid=<n>   (D-209: an implementation error;
  *        DosWaitThread gives 8)
  *   os2: arranque terminado
+ *   os2: terminacion pid=<n> modulo=<M> hmod=<h>[ interrumpida]   (Spec S13,
+ *        D-228: one per exit routine run, interrumpida if an exception or a
+ *        DosExit ended it)
+ *   os2: terminacion pid=<n> rutinas=<k>   (before «os2: fin», if the process
+ *        had exit routines to run)
  * With OS2_SEM_ESTADISTICAS (SM image), after every end and before the
  * statistics of the memory:
  *   os2: sem esperas=<n> alarma=<instant> banco=<b>   (waits queued in all the
@@ -135,6 +140,7 @@ static struct fin {
 static struct os2term terms[OS2EXEC_MAX_PROCS];
 static struct fin causas[OS2EXEC_MAX_PROCS];
 static enum { EV_NINGUNO, EV_INTERRUMPIDA, EV_LIBERAR, EV_FALLO } eventos[OS2EXEC_MAX_PROCS];
+static uint32_t ejecutadas[OS2EXEC_MAX_PROCS];   /* routines logged (D-228) */
 
 /* Startup list (D-147): next entry and whether «os2: arranque terminado» was logged. */
 static unsigned siguiente;
@@ -257,8 +263,16 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     slot = (uint32_t)(p - x.procs);
     procid = os_procid_v(p->proc);
     st = os2exec_terminar(&x, p, motivo, codigo);
+    if (terms[slot].n > 0) {
+        kal42_puts("os2: terminacion pid=");
+        kal42_put_dec(pid);
+        kal42_puts(" rutinas=");
+        kal42_put_dec(ejecutadas[slot]);
+        kal42_puts("\n");
+    }
     os2term_init(&terms[slot]);
     eventos[slot] = EV_NINGUNO;
+    ejecutadas[slot] = 0;
     for (i = 0; i < nfichas; i++)
         gen_defer_drop(fichas[i]);
     /* The mutex waits of the stopped threads are dropped the same way, and the alarm is recalculated (Spec SM, R5). */
@@ -314,6 +328,24 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
 #ifdef OS2_ESTADISTICAS
     estadisticas();
 #endif
+}
+
+/* D-228: the line of an exit routine that ran, with its module and hmod. */
+static void rutina_ejecutada(struct os2exec_proc *p, uint32_t hmod, int interrumpida)
+{
+    char modulo[OS2EXEC_MAX_NOMBRE];
+
+    copiar_modulo(os2exec_mod_de_hmod(&x, hmod), modulo, sizeof modulo);
+    ejecutadas[p - x.procs]++;
+    kal42_puts("os2: terminacion pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" modulo=");
+    kal42_puts(modulo);
+    kal42_puts(" hmod=");
+    kal42_put_dec(hmod);
+    if (interrumpida)
+        kal42_puts(" interrumpida");
+    kal42_puts("\n");
 }
 
 /* D-251 (7) and D-92: logs the failure and goes to phase 3 with no more routines. */
@@ -418,6 +450,7 @@ static void evento_terminacion(struct os2exec_proc *p, int ev)
             fallo_terminacion(p, "rutina interrumpida sin rutina en curso", 0);
             return;
         }
+        rutina_ejecutada(p, terms[k].id[terms[k].sig - 1], 1);
         reiniciar_uno(p);
         return;
     case EV_LIBERAR:
@@ -721,6 +754,8 @@ uint32_t os2proc_term_next(const struct gen_caller *caller, uint32_t hecha, uint
         r = OS2TERM_PROTOCOLO;
     else
         r = os2term_siguiente(&terms[p - x.procs], hecha, &clase, &id);
+    if (r != OS2TERM_PROTOCOLO && hecha != 0)
+        rutina_ejecutada(p, hecha, 0);   /* the report matched the routine in progress */
     if (r == OS2TERM_OK && (*entry = os2exec_entrada_de_hmod(&x, id)) == 0)
         r = OS2TERM_PROTOCOLO;
     if (r == OS2TERM_PROTOCOLO) {

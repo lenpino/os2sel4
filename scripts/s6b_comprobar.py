@@ -35,6 +35,14 @@ the reason and code of the spec (exit → 0 and the code; excepcion → 1 and
 the kind; init → 0 and 295), every «os2: carga … falla» after proc.create
 one with START_FAILED (3, code 0), and no «proc: fin» may be left over.
 
+Since Spec S13 (R2; D-228, D-250) the exit routines run before «os2: fin»:
+every process logs its lines «os2: terminacion pid=<n> modulo=<M>
+hmod=<h>» and then «os2: terminacion pid=<n> rutinas=<k>», right before its
+«os2: fin». INITFAIL gets its own routine after the failure (D-250, 7) and
+DLLENT and DLLENTP get DLLENTA, DLLENTL and DLLENTB, the reverse of their
+initialization (DLLENTB, DLLENTL, DLLENTA: the reverse of the load order);
+every other process gets none, and no routine is interrumpida.
+
 Exits with 0 if COM2 (serial.log) and COM1 meet the table of cases and the
 leak checks, 1 if they are still incomplete and 2 on a failure (the reason
 goes to standard output).
@@ -146,6 +154,45 @@ def fines_de_proc(serial):
         raise Falla(f"«proc: fin» sin su línea del servidor OS/2: {pendientes}")
 
 
+# Spec S13, R2 (D-228): the exit routines of each program of the image, in order.
+TERMINACIONES = {"INITFAIL.EXE": ["INITFAIL"], "DLLENT.EXE": ["DLLENTA", "DLLENTL", "DLLENTB"],
+                 "DLLENTP.EXE": ["DLLENTA", "DLLENTL", "DLLENTB"]}
+
+
+def terminaciones(serial):
+    """The lines of D-228 of every process: its routines and their count, right before its «os2: fin»."""
+    programa = {}
+    rutinas = {}
+    for i, l in enumerate(serial):
+        m = re.match(r"os2: exec (\S+) pid=(\d+) ", l)
+        if m:
+            programa[m.group(2)] = m.group(1)
+            rutinas[m.group(2)] = []
+            continue
+        m = re.fullmatch(r"os2: terminacion pid=(\d+) modulo=(\S+) hmod=\d+", l)
+        if m:
+            rutinas.setdefault(m.group(1), []).append(m.group(2))
+            continue
+        m = re.fullmatch(r"os2: terminacion pid=(\d+) rutinas=(\d+)", l)
+        if m:
+            pid, k = m.group(1), int(m.group(2))
+            if k != len(rutinas.get(pid, [])):
+                raise Falla(f"«{l}» tras {rutinas.get(pid)}")
+            if i + 1 >= len(serial) or not serial[i + 1].startswith(f"os2: fin pid={pid} "):
+                raise Falla(f"«{l}» no va seguida de «os2: fin pid={pid}»")
+            continue
+        if l.startswith("os2: terminacion"):
+            raise Falla(l)
+        m = re.match(r"os2: fin pid=(\d+) ", l)
+        if m and m.group(1) in programa:
+            pid = m.group(1)
+            esperado = TERMINACIONES.get(programa[pid], [])
+            if rutinas[pid] != esperado:
+                raise Falla(f"{programa[pid]}: rutinas de terminación {rutinas[pid]}, se esperaban {esperado}")
+            if esperado and not (i > 0 and serial[i - 1] == f"os2: terminacion pid={pid} rutinas={len(esperado)}"):
+                raise Falla(f"{programa[pid]}: sin «os2: terminacion pid={pid} rutinas={len(esperado)}»")
+
+
 def comprobar(serial, com1, hasta, dos_objetos, entrada):
     m = re.search(r"os2: exec WNULO\.EXE pid=(\d+) ", "\n".join(serial)) if hasta >= CASO_EXCEPCION else None
     excepcion = f"os2: fin pid={m.group(1)} motivo=excepcion" if m else None
@@ -188,6 +235,7 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
     if not lec.buscar(r"os2: arranque terminado"):
         return False
     fines_de_proc(serial)
+    terminaciones(serial)
 
     # Leaks: after every case the counters are those of the first one; the
     # handle table of the process is empty; the floor does not change after

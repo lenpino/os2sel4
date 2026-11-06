@@ -184,6 +184,27 @@ Rules:
     order between processes depends on timing. Only those lines are compared
     as a multiset (sorted, at the end); every other line of COM1, and the
     values, are compared exactly and in order.
+  - SM race of SEMTEST (Spec S13, R1; D-217, D-247): case carrera of
+    SEMTEST.EXE (image sm) releases a mutex from 0 to 80 ms after another
+    thread starts a wait of 40 ms, 200 times, so how many waits end with 0
+    and how many with 640 depends on timing. Only in COM1, the values of
+    «S0 SEMTEST.carrera con_0=<n>» and «… con_640=<n>» become «<variable>»
+    if they are decimal numbers; a malformed value keeps its raw value and
+    differs. «carrera mal=<n>» and every other line are compared exactly.
+    test-sm.sh still requires con_0 + con_640 = 200, mal = 0 and both
+    outcomes seen. (The same fields of SEMMTX are excluded by the rule
+    «excluir variable» of test/s0/semmtx/reglas.txt.)
+  - S13 lines of D-228 (Spec S13, R2; «Regresión» of the spec admits them):
+    the OS/2 server logs in COM2 one line per exit routine run, «os2:
+    terminacion pid=<n> modulo=<M> hmod=<h>[ interrumpida]», and «os2:
+    terminacion pid=<n> rutinas=<k>» before the «os2: fin» of a process
+    with exit routines. They are removed from both runs, like the S9 end
+    lines, and the comparator prints how many it removed of each kind, by
+    module (with interrumpida) and by count. That they are right is checked
+    by the tests: s6b_comprobar.py requires the exact lines of each process
+    of the image s6b (INITFAIL: its own routine after the failure, D-250, 7;
+    DLLENT and DLLENTP: DLLENTA, DLLENTL and DLLENTB, the reverse of their
+    initialization) and none for the others.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -268,6 +289,9 @@ def presupuestos_coherentes(line):
 CONTADAS = (
     (re.compile(r"^proc: fin pid=\d+ (motivo=\d+ codigo=\d+)$"), "proc: fin {}"),
     (re.compile(r"^S3 eco memoria: proclife\.exit pid=\d+$"), "S3 eco memoria: proclife.exit"),
+    # S13, R2 (D-228): the exit routines run and their count.
+    (re.compile(r"^os2: terminacion pid=\d+ (modulo=\S+) hmod=\d+( interrumpida)?$"), "os2: terminacion {}{}"),
+    (re.compile(r"^os2: terminacion pid=\d+ (rutinas=\d+)$"), "os2: terminacion {}"),
 )
 
 # S9: free bytes of the root task in «os2: estadisticas», relative to the first one.
@@ -330,7 +354,7 @@ def contar(out, cuenta):
         for patron, clave in CONTADAS:
             m = patron.match(line)
             if m:
-                clave = clave.format(*m.groups())
+                clave = clave.format(*(g or "" for g in m.groups()))
                 cuenta[clave] = cuenta.get(clave, 0) + 1
                 break
         else:
@@ -509,6 +533,15 @@ PARALELOS = ("B-s10w",)
 ESPERAS_S0 = "S0 ESPERAS.esperas "
 
 
+# Spec S13, R1 (D-217, D-247): the counts of carrera of SEMTEST depend on timing.
+CARRERA_SEMTEST = re.compile(r"^(S0 SEMTEST\.carrera con_(?:0|640)=)(\d+)$")
+
+
+def carrera_semtest(out):
+    """The values of con_0 and con_640 of SEMTEST.carrera as <variable>, if they are numbers."""
+    return [CARRERA_SEMTEST.sub(r"\1<variable>", line) for line in out]
+
+
 def sin_orden_paralelo(out):
     """The ESPERAS_S0 lines of out, sorted and moved to the end (multiset comparison)."""
     return [l for l in out if not l.startswith(ESPERAS_S0)] + sorted(l for l in out if l.startswith(ESPERAS_S0))
@@ -521,6 +554,7 @@ def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
         if tramp is not None:
             out = p0_relativo(out, tramp)
         out = sondas_com1(out, path.name)
+        out = carrera_semtest(out)
         return sin_orden_paralelo(out) if path.name.startswith(PARALELOS) else out
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)
@@ -586,8 +620,9 @@ def main():
             cuenta_a, cuenta_b = {}, {}
             a, b = contar(a, cuenta_a), contar(b, cuenta_b)
             for clave in sorted(set(cuenta_a) | set(cuenta_b)):
+                regla = "líneas de D-228, S13" if clave.startswith("os2: terminacion") else "máscara de S9"
                 print(f"{f.name}: quitadas «{clave}»: base {cuenta_a.get(clave, 0)}, nueva {cuenta_b.get(clave, 0)}"
-                      " (máscara de S9)")
+                      f" ({regla})")
         diff = list(difflib.unified_diff(a, b, f"base/{f.name}", f"nueva/{f.name}", lineterm="", n=0))
         print(f"{f.name}: {len(a)} líneas, {'iguales' if not diff else 'DIFIEREN'}")
         if diff:

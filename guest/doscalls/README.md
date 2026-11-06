@@ -14,9 +14,18 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   `DosCreateThread`: ejecuta `FNINIT` (palabra de control `0x037F`, observada
   en `HILOS`), deja `[ESP]` = `DOS_THREAD_EXIT` y `[ESP+4]` = `param`, pone en
   0 de EAX a EDI y EBP, EFLAGS = `0x202`, y entra a `pfn` con un `ret`.
-  `DOS_THREAD_EXIT` llama a `DosExit(EXIT_THREAD, EAX)` con el EAX de `pfn`. Guarda su estado
-  en el objeto de datos de DOSCALLS, privado de cada proceso; nunca confía en
-  el bloque de arranque.
+  `DOS_THREAD_EXIT` llama a `DosExit(EXIT_THREAD, EAX)` con el EAX de `pfn`.
+  Desde S13 (R2; D-250 y D-251), también `DOS_TERM_ENTRY`, la entrada del
+  hilo 1 reiniciado para las rutinas de terminación: pide cada rutina con
+  `DOS_TERM_NEXT` (`0xFFF4`, `os2proc.term_next`), informando la que acaba de
+  ejecutar, y termina con `DOS_TERM_DONE` (`0xFFF5`). Llama cada rutina
+  `TERMINSTANCE` con `[ESP+4]` = hmod y `[ESP+8]` = 1: la primera con ESP =
+  `exe_esp` − 20 (el de la entrada del EXE) y cada siguiente 8 bytes más
+  abajo, porque no saca sus dos argumentos; EAX = lo que devolvió la anterior
+  (0 en la primera), los demás registros en 0 y EFLAGS = `0x206`, como en
+  `DLLTERM`. Ejecuta `FNINIT` al entrar. Guarda su estado en el objeto de
+  datos de DOSCALLS, privado de cada proceso; nunca confía en el bloque de
+  arranque.
 - `tlm.c` (escrito a mano, Open Watcom C sin runtime; S10, R6; D-43,
   D-193): `DosAllocThreadLocalMemory` (454) y `DosFreeThreadLocalMemory`
   (455), locales, sin VMCALL. Dos mapas de bits de 31 bits en el objeto de
@@ -28,8 +37,9 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal
-  privado `0xFFF2` y, desde S10 (R7), `DOS_THREAD_ENTRY` en `0xFFF3`, para que
-  el servidor encuentre sus direcciones en la tabla de entradas. El cargador rechaza toda importación del rango `0xFF00`–`0xFFFF`.
+  privado `0xFFF2`, desde S10 (R7) `DOS_THREAD_ENTRY` en `0xFFF3` y desde S13
+  (R2) `DOS_TERM_ENTRY` en `0xFFF6`, para que el servidor encuentre sus
+  direcciones en la tabla de entradas. El cargador rechaza toda importación del rango `0xFF00`–`0xFFFF`.
 
 Enlace (S6a, R5; D-70; S6b, D-148): base 0x1C000000, distinta de la del EXE
 (0x10000), con los fixups internos conservados y sin el indicador 10h de LX

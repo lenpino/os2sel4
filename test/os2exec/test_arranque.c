@@ -824,6 +824,17 @@ static void terminacion_fase1(void)
     /* Once per start; the other threads stay stopped. */
     CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
     CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    /*
+     * DosWaitThread from a routine (Spec S13, R2; provisional, not observed): a
+     * stopped thread answers as one that ended, 309 at once, without a token.
+     */
+    banco_ocupadas = 0;
+    CHECK_EQ(esperar(p, 1, 2, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 1, 5, OS2EXEC_DCWW_NOWAIT), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 1, 0, 0), ERROR_INVALID_THREADID);
+    CHECK_EQ(esperar(p, 1, 0, OS2EXEC_DCWW_NOWAIT), ERROR_INVALID_THREADID);
+    CHECK_EQ(banco_ocupadas, 0);
+    CHECK_EQ(p->hilos[0].esperando, 0);
 
     /* An exception inside a routine: thread 1 is stopped and restarted again (D-250, 6). */
     falso_log[0] = 0;

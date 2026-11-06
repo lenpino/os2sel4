@@ -603,12 +603,22 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
 /* --- DosWaitThread (Spec S10, R8; D-209) ---------------------------------------------------- */
 
 /* Registry entry of the live thread tid of p, or 0. */
+/*
+ * A thread that DosWaitThread can wait for: neither free nor stopped by phase
+ * 1 of the termination, which answers as for a thread that ended (Spec S13,
+ * R2; provisional, not observed in ArcaOS).
+ */
+static int esperable(const struct os2exec_hilo *h)
+{
+    return h->estado != OS2EXEC_HILO_LIBRE && h->estado != OS2EXEC_HILO_DETENIDO;
+}
+
 static struct os2exec_hilo *hilo_de_tid(struct os2exec_proc *p, uint32_t tid)
 {
     uint32_t i;
 
     for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
-        if (p->hilos[i].estado != OS2EXEC_HILO_LIBRE && p->hilos[i].tid == tid)
+        if (esperable(&p->hilos[i]) && p->hilos[i].tid == tid)
             return &p->hilos[i];
     }
     return 0;
@@ -636,7 +646,7 @@ uint32_t os2exec_esperar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_
         for (i = 0; i < OS2EXEC_MAX_HILOS; i++) {
             const struct os2exec_hilo *o = &p->hilos[i];
 
-            otros += o->estado != OS2EXEC_HILO_LIBRE && o != h && o->tid != 1;
+            otros += esperable(o) && o != h && o->tid != 1;
         }
         if (otros == 0)
             return ERROR_INVALID_THREADID;

@@ -412,7 +412,9 @@ struct os2exec_diferir {
  * full (an implementation error, since it holds one wait per thread) it
  * warns through ops->aviso and returns ERROR_NOT_ENOUGH_MEMORY. A caller not
  * in the registry, or one that already waits, gives OS2EXEC_HILO_INTERNO.
- * A thread created with CREATE_SUSPENDED counts as alive (D-210).
+ * A thread created with CREATE_SUSPENDED counts as alive (D-210). A thread
+ * stopped by phase 1 of the termination counts as ended: 309 for its TID and
+ * not counted for tid = 0 (Spec S13, R2; provisional, not observed in ArcaOS).
  */
 uint32_t os2exec_esperar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, uint32_t tid, uint32_t option,
                               const struct os2exec_diferir *d, struct os2exec_error *e);

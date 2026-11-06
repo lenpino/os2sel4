@@ -531,6 +531,33 @@ static void privadas(void)
 
     /* 0xFFF2 (DOS_TRAMPOLINE) is not in the map: unknown ordinal. */
     CHECK(!gen_dispatch_known((DOSCALLS << 16) | 0xFFF2u));
+
+    /*
+     * Spec S13, R1 and R2: 0xFFF4 -> os2proc.term_next(hecha), its three
+     * outputs (class, hmod and entry) written through the pointers of the
+     * trampoline; 0xFFF5 -> os2proc.term_done, without reply.
+     */
+    preparar();
+    RESPUESTA(0, 1, 0x12, 0x1C0F0040u);
+    CHECK_EQ(LLAMAR(0xFFF4, 0x34, SALIDA, SALIDA + 4, SALIDA + 8), 0);
+    CHECK_EQ(ft_n_call, 1);
+    CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OS2);
+    CHECK_EQ(ft_registros[0].msg.label, 0x030A);
+    CHECK_EQ(ft_registros[0].msg.nwords, 1);
+    CHECK_EQ(ft_registros[0].msg.w[0], 0x34);
+    CHECK_EQ(fg_leer32(SALIDA), 1);
+    CHECK_EQ(fg_leer32(SALIDA + 4), 0x12);
+    CHECK_EQ(fg_leer32(SALIDA + 8), 0x1C0F0040u);
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFF4u));
+    preparar();
+    CHECK_EQ(LLAMAR(0xFFF5, 0), 0);
+    CHECK_EQ(ft_n_call, 0);
+    CHECK_EQ(ft_registros[0].envio, 1);
+    CHECK_EQ(ft_registros[0].msg.label, 0x030B);
+    CHECK_EQ(ft_registros[0].msg.nwords, 0);
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFF5u));
+    /* 0xFFF6 (DOS_TERM_ENTRY) is not in the map either. */
+    CHECK(!gen_dispatch_known((DOSCALLS << 16) | 0xFFF6u));
 }
 
 int main(void)
