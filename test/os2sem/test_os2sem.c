@@ -1514,6 +1514,67 @@ static void fin_de_lo_que_no_existe(void)
     CHECK_EQ(s.alarma_valida, 0);
 }
 
+/* os2sem_terminando, the slot just past the table: the word after the tables is the armed instant, 5000. */
+static void terminando_indice_fuera_de_rango(void)
+{
+    static const struct os2sem_quien UNO = { 5, 1, 4 };
+    uint32_t h = 0, antes;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 5000), OS2SEM_DIFERIDA);
+    antes = armadas;
+    os2sem_terminando(&s, OS2SEM_MAX_PROCS, 5000, UNO, &OPS);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(nsoltadas, 0);
+    CHECK_EQ(armadas, antes);
+    CHECK_EQ(alarma_sim, 5000);
+}
+
+/* os2sem_terminando: a procid of 1 is a process like any other; a procid of 0 is none. */
+static void terminando_procid_uno(void)
+{
+    static const struct os2sem_quien UNO = { 5, 1, 4 };
+    uint32_t h = 0, pid = SENT, tid = SENT, cnt = SENT, antes;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, 1, YO, 1, &h), 0);
+    CHECK_EQ(os2sem_pedir(&s, SLOT_A, 1, OTRO, h, 5000, &OPS), OS2SEM_DIFERIDA);
+    CHECK_EQ(alarma_sim, 5000);
+    os2sem_terminando(&s, SLOT_A, 1, UNO, &OPS);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(nsoltadas, 1);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(alarma_sim, 0);
+    CHECK_EQ(os2sem_consultar(&s, SLOT_A, 1, h, SENT, SENT, SENT, &pid, &tid, &cnt), 0);
+    CHECK_EQ(tid, 1);
+    CHECK_EQ(cnt, 1);
+    /* A free slot with procid 0: nothing is re-armed. */
+    antes = armadas;
+    os2sem_terminando(&s, SLOT_B, 0, UNO, &OPS);
+    CHECK_EQ(armadas, antes);
+}
+
+/* os2sem_terminando with a full queue in the last entry of the last table: ASan sees a pass beyond its count. */
+static void terminando_cola_llena(void)
+{
+    static const struct os2sem_quien UNO = { 5, 1, 4 };
+    uint32_t h = 0, n, i, pid = SENT, tid = SENT, cnt = SENT;
+
+    reiniciar();
+    n = cola_llena(OS2SEM_MAX_PROCS - 1u, PROC_A, &h);
+    os2sem_terminando(&s, OS2SEM_MAX_PROCS - 1u, PROC_A, UNO, &OPS);
+    CHECK_EQ(nresp, 0);
+    CHECK_EQ(nsoltadas, n);
+    for (i = 1; i <= n; i++)
+        CHECK_EQ(soltadas_de(i), 1);
+    CHECK_EQ(os2sem_esperas(&s), 0);
+    CHECK_EQ(os2sem_consultar(&s, OS2SEM_MAX_PROCS - 1u, PROC_A, h, SENT, SENT, SENT, &pid, &tid, &cnt), 0);
+    CHECK_EQ(tid, 1);
+    CHECK_EQ(cnt, 1);
+}
+
 int main(void)
 {
     PRUEBA(formato_del_handle);
@@ -1551,5 +1612,8 @@ int main(void)
     PRUEBA(liberar_sin_plazos_no_lee_el_reloj);
     PRUEBA(cola_llena_liberar_y_terminar);
     PRUEBA(fin_de_lo_que_no_existe);
+    PRUEBA(terminando_indice_fuera_de_rango);
+    PRUEBA(terminando_procid_uno);
+    PRUEBA(terminando_cola_llena);
     return PRUEBA_FIN();
 }

@@ -19,6 +19,9 @@ What it measures:
   avisos       anomalies of the measurement itself (a test that fails under
                coverage, a missing input)
 
+test/review is excluded from every measure (REVIEW_TESTS): those tests belong
+to the review agent and fail on purpose until the fixes that precede H5b.
+
 The images and the host tests must be built (scripts/ci.sh does). Runs in the
 container (scripts/metricas.sh).
 """
@@ -39,7 +42,12 @@ import check_analisis as ca  # noqa: E402
 import check_arquitectura as car  # noqa: E402
 
 ROOT = ca.ROOT
-EXCLUDE = ("kernel", "out", "docs", ".git")
+# test/review holds the reproductions of the review agent (docs/revision-bugs/).
+# They are not part of the suite: they express the correct behavior and fail on
+# purpose until the bugs are fixed, just before H5b. They count neither as code
+# nor as host tests for coverage.
+REVIEW_TESTS = "test/review"
+EXCLUDE = ("kernel", "out", "docs", ".git", REVIEW_TESTS)
 CODE_DIRS = ("lib", "servers", "monitor", "roottask")
 GEN_COMPONENT = "out/gen"
 
@@ -140,6 +148,12 @@ def estilo(avisos):
             "por_componente": dict(sorted(por_comp.items()))}
 
 
+def makefiles_de_pruebas():
+    """The Makefiles of the host tests that the coverage step runs (without REVIEW_TESTS)."""
+    return [mk for mk in sorted((ROOT / "test").glob("*/Makefile"))
+            if mk.parent.relative_to(ROOT).as_posix() != REVIEW_TESTS]
+
+
 def ejecutar_pruebas_con_cobertura(avisos):
     """Builds and runs every host test with gcov instrumentation, in out/cobertura/<test>."""
     base = ROOT / "out" / "cobertura"
@@ -151,7 +165,7 @@ def ejecutar_pruebas_con_cobertura(avisos):
     wrapper.write_text('#!/bin/sh\nfor a in "$@"; do case "$a" in -ffreestanding|-nostdlib) exec gcc "$@";; esac; done\n'
                        'exec gcc --coverage "$@"\n')
     wrapper.chmod(0o755)
-    for mk in sorted((ROOT / "test").glob("*/Makefile")):
+    for mk in makefiles_de_pruebas():
         name = mk.parent.name
         out_dir = base / name
         out_dir.mkdir(parents=True)

@@ -37,6 +37,16 @@ class Lineas(unittest.TestCase):
                          ["lib/lx", "servers/os2", "monitor", "roottask", "scripts"])
 
 
+class Exclusiones(unittest.TestCase):
+    def test_review_no_cuenta_como_codigo(self):
+        self.assertFalse([f for f in m.tracked_files() if f.startswith("test/review/")])
+
+    def test_review_no_corre_con_cobertura(self):
+        dirs = {mk.parent.name for mk in m.makefiles_de_pruebas()}
+        self.assertNotIn("review", dirs)
+        self.assertIn("os2sem", dirs)
+
+
 class Comparacion(unittest.TestCase):
     def test_diferencias_y_nuevos(self):
         ahora = {"lineas": {"a": 10, "b": 5}, "x": {"y": 2}, "texto": "z"}

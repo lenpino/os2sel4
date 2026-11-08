@@ -199,6 +199,36 @@ local del monitor (D-191).
   (`test/s0/semmtx/reglas.txt`), y `SEMTEST.EXE`. Las decisiones de
   implementación están en `docs/specs/SM.md`.
 
+## Terminación de DLL (S13)
+
+- La terminación de un proceso OS/2 pasa por tres fases, con su estado en
+  `lib/os2term`, un módulo C neutro que no depende de seL4 ni del ABI de 32
+  bits. Fase 1: el proceso queda marcado como «terminando», los hilos se
+  detienen sin liberar nada y sus esperas se descartan sin responder. Fase 2:
+  el hilo 1, reiniciado en el trampolín de DOSCALLS con su pila reiniciada,
+  ejecuta las rutinas de terminación. Fase 3: `proc.terminate` y la liberación
+  del estado de la personalidad, incluido `os2sem` (D-150, D-250, D-251).
+- Ningún recurso del proceso se libera antes del fin de la fase 2, y cada
+  rutina se ejecuta como mucho una vez por proceso y DLL, aunque la terminación
+  se inicie por varios caminos. Las pruebas del host lo comprueban contra un
+  modelo de referencia (`test/os2term`).
+- Protocolo privado: `os2proc.term_next` entrega las rutinas de a una y
+  `os2proc.term_done` lleva a la fase 3; lo que no coincide con la copia del
+  servidor es un error interno (D-92). La subfase de `DosExitList` está
+  prevista antes de `TERMINSTANCE` y no está implementada (D-250, 1).
+- El orden es el inverso al de inicialización (D-250, 1). En os2sel4, la
+  inicialización sigue el inverso del orden de carga (S6b), distinto del de
+  ArcaOS; D-174 registra que no se debe depender de ese orden.
+- Los mutex de los hilos detenidos pasan al hilo 1 con su conteo durante la
+  terminación, sin *owner died* intermedio (D-250, 5); D-246 sigue rigiendo el
+  fin individual de un hilo.
+- `time.drop` descarta sin responder la espera de un hilo detenido para
+  siempre (D-252); `time.cancel` no cambia.
+- Cada rutina ejecutada escribe una línea en COM2 (D-228). La imagen `s13`
+  (solo B) cubre las situaciones de D-225 y lo que fijó la revisión de
+  `DLLTERM`. Las decisiones de implementación y lo provisional están en
+  `docs/specs/S13.md`.
+
 ## Memoria del invitado
 
 ![Espacio lineal del invitado y vistas del host](arquitectura/memoria-invitado.svg)
@@ -302,7 +332,7 @@ excepciones solo disminuyen. Hay tres niveles vigentes y uno diferido.
 | Nivel | Qué es | Cuándo corre | ¿Bloquea? |
 | --- | --- | --- | --- |
 | N1. Construcción y arquitectura | `-Wall -Wextra -Werror` en el código propio (D-231); `gcc -fanalyzer` y `cppcheck` con listas de excepciones (D-231, D-238); las pruebas del host con ASan y UBSan; reglas de arquitectura A1 a A8.2 de `docs/reglas-arquitectura.toml`, comprobadas por `scripts/check_arquitectura.py` (D-232, D-239) | `scripts/ci.sh`, en cada commit | Sí |
-| N2. Métricas, cobertura y mutación | `scripts/metricas.sh` (líneas, binarios, excepciones, estilo de `cppcheck`, cobertura gcov, costos por hilo y por espacio) y `scripts/mutar.sh` (mutador propio con cuatro operadores sobre `servers/memory`, `monitor/paginacion.c`, `lib/os2mem`, `lib/os2sem` y el cierre de hilos); `out/calidad/` | A mano, al cerrar una spec; no forman parte de `ci.sh` | No. Solo miden; los umbrales se fijan al cerrar SM (D-233, D-240) |
+| N2. Métricas, cobertura y mutación | `scripts/metricas.sh` (líneas, binarios, excepciones, estilo de `cppcheck`, cobertura gcov, costos por hilo y por espacio) y `scripts/mutar.sh` (mutador propio con cuatro operadores sobre `servers/memory`, `monitor/paginacion.c`, `lib/os2mem`, `lib/os2sem`, `lib/os2term` y el cierre de hilos); `out/calidad/` | A mano, al cerrar una spec; no forman parte de `ci.sh` | No. Solo miden; los umbrales se fijan al cerrar SM (D-233, D-240) |
 | N3. Revisión independiente | `scripts/revisar.sh` con Codex (D-234, D-241, D-242) | Diferido (D-243): los scripts, el prompt y el esquema quedan en el repositorio sin usarse en `ci.sh`; se retoma en una spec propia | No aplica |
 | N4. Utilidad con programas reales | Lugar reservado: `docs/revisiones/<hito>-utilidad.md` | En los hitos; lo define H5 | Criterio del hito |
 
@@ -336,4 +366,5 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Hilos y memoria: paginación por hilo, centinela de la EPT, épocas, presupuestos, memoria local de hilo, `DosQueryMem` y las API de hilos (D-193, D-205 a D-213, D-237) | Implementado (S10, cerrada el 2 de noviembre de 2026): `DosCreateThread`, `DosResumeThread` (limitada), `DosWaitThread`, `DosExit(EXIT_THREAD)` con reutilización de ranuras, `DosAllocThreadLocalMemory` y `DosFreeThreadLocalMemory`; sondas duales `TLM`, `HILOS` y `QUERYMEM` |
 | Calidad del código (D-230 a D-236, D-238 a D-243) | Implementado (SQ, cerrada el 3 de noviembre de 2026): N1 en `ci.sh`, N2 con `metricas.sh` y `mutar.sh`, N4 reservado; N3 diferido (D-243) |
 | Semáforo mutex y alarma de `time` (SM, D-216 a D-219, D-244, D-246 a D-248) | Implementado (SM): `DosCreateMutexSem`, `DosCloseMutexSem`, `DosQueryMutexSem`, `DosRequestMutexSem` con plazo y `DosReleaseMutexSem`; `time.alarm`; *owner died* y terminación; sonda dual `SEMMTX`; imagen `sm` |
-| Terminación de DLL (S13), ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; S13, S11 y H5a aprobadas, S12 por diseñar |
+| Terminación de DLL (S13, D-150, D-225, D-228, D-250 a D-252) | Implementado (S13): tres fases en `lib/os2term`, `TERMINSTANCE` en el trampolín de DOSCALLS, `time.drop`, sonda dual `DLLTERM` e imagen `s13` |
+| Ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | Pendientes, en ese orden; S11 y H5a aprobadas, S12 por diseñar |
