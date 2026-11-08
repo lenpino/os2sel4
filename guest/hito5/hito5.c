@@ -10,6 +10,11 @@
 
 #include "hito5.h"
 
+/* The informative variant HITO5BM.EXE (D-227): C runtime and _beginthread. */
+#ifdef H5_BM
+#include <process.h>
+#endif
+
 #define CB_LECTURA 131072u
 #define CB_ESCRITURA 81920u
 #define CB_CHICO 441u
@@ -95,6 +100,26 @@ static void __syscall hilo_escritor(ULONG hilo)
         }
     }
 }
+
+#ifdef H5_BM
+static void hilo_bm(void *hilo)
+{
+    hilo_escritor((ULONG)hilo);
+}
+
+static APIRET crear_hilo(ULONG *ptid, ULONG hilo)
+{
+    int tid = _beginthread(hilo_bm, 0, PILA_HILO, (void *)hilo);
+
+    *ptid = (ULONG)tid;
+    return tid == -1;
+}
+#else
+static APIRET crear_hilo(ULONG *ptid, ULONG hilo)
+{
+    return DosCreateThread(ptid, hilo_escritor, hilo, CREATE_READY | STACK_COMMITTED, PILA_HILO);
+}
+#endif
 
 static int verificar_registro(const ULONG *r)
 {
@@ -215,7 +240,7 @@ ULONG __syscall h5_main(void)
                 OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0) != 0)
         return F_ABRIR;
     for (i = 0; i < H5_HILOS; i++)
-        if (DosCreateThread(&tid[i], hilo_escritor, i, CREATE_READY | STACK_COMMITTED, PILA_HILO) != 0)
+        if (crear_hilo(&tid[i], i) != 0)
             return F_CREAR_HILO;
     for (i = 0; i < H5_HILOS; i++)
         if (DosWaitThread(&tid[i], DCWW_WAIT) != 0)
@@ -247,3 +272,10 @@ ULONG __syscall h5_main(void)
         return F_RESUMEN;
     return 0;
 }
+
+#ifdef H5_BM
+int main(void)
+{
+    return (int)h5_main();
+}
+#endif

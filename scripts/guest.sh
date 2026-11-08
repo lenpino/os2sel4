@@ -10,6 +10,7 @@
 #   LIBERA.EXE     test guest of the S10 image (test/s10/)
 #   HITO5.EXE and HITO5.DLL: the acceptance program of hito 5 (guest/hito5/,
 #                  Spec H5, R0); no test image uses them yet
+#   HITO5BM.EXE    its informative variant with the C runtime (Spec H5, R1)
 #   out/tools/lxdump: lxdump with lib/lx, for the check
 #   DOSCALLS.lxdump.txt: lxdump of DOSCALLS.DLL (Spec S10, R6b; ci.sh copies
 #                  it next to the serial logs for compare-baseline.py)
@@ -127,6 +128,17 @@ file $OUT/hito5.o
 @$H5/hito5.lnk
 LNK
 wlink @"$OUT/hito5.lnk"
+# HITO5BM.EXE (Spec H5, R1; D-227): the same program with the C runtime and
+# _beginthread, only for its import dump; it is not part of the map of hito 5.
+wcc386 -q -bt=os2 -bm -s -ox -wx -we -i="$H5" -dH5_BM -fo="$OUT/hito5bm.o" "$H5/hito5.c"
+cat > "$OUT/hito5bm.lnk" <<LNK
+system os2v2
+option quiet
+name $OUT/HITO5BM.EXE
+file $OUT/hito5bm.o
+@$H5/hito5.lnk
+LNK
+wlink @"$OUT/hito5bm.lnk"
 
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.

@@ -1,0 +1,38 @@
+# lxdump (S6a): HITO5.EXE
+modulo HITO5.EXE
+tipo EXE
+flags 00000200
+eip 1:00000000
+esp 3:00008000
+objeto 1 base=00010000 tamano=0000065D flags=00002005 paginas=1+1
+objeto 2 base=00020000 tamano=0000007C flags=00002003 paginas=2+1
+objeto 3 base=00030000 tamano=00008000 flags=00002003 paginas=3+0
+importa 1 DOSCALLS
+importa 2 HITO5
+pagina 1:1 fnv=77C6D5AA
+pagina 2:1 fnv=E4DB0EBA
+pagina 3:1 fnv=76EFDDC5
+pagina 3:2 fnv=76EFDDC5
+pagina 3:3 fnv=76EFDDC5
+pagina 3:4 fnv=76EFDDC5
+pagina 3:5 fnv=76EFDDC5
+pagina 3:6 fnv=76EFDDC5
+pagina 3:7 fnv=76EFDDC5
+pagina 3:8 fnv=76EFDDC5
+import DOSCALLS.234
+import DOSCALLS.256
+import DOSCALLS.257
+import DOSCALLS.273
+import DOSCALLS.281
+import DOSCALLS.282
+import DOSCALLS.299
+import DOSCALLS.304
+import DOSCALLS.311
+import DOSCALLS.331
+import DOSCALLS.333
+import DOSCALLS.334
+import DOSCALLS.335
+import DOSCALLS.336
+import DOSCALLS.349
+import HITO5.1
+import HITO5.2

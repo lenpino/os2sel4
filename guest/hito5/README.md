@@ -5,6 +5,10 @@ H5a; D-139, D-226 a D-228). C de Open Watcom sin biblioteca C (`-zl`), LX de
 32 bits, con importaciones explícitas en `hito5.lnk` y en `scripts/guest.sh`.
 Lo compila `scripts/guest.sh` en `out/guest/`.
 
+Con `-dH5_BM` y `-bm`, `hito5.c` da la variante informativa `HITO5BM.EXE`, con
+la biblioteca C y `_beginthread` (D-227). Solo se vuelca: no entra al mapa del
+hito 5 ni se ejecuta en os2sel4.
+
 | Archivo | Contenido |
 | --- | --- |
 | `hito5.h` | Tipos, constantes y firmas de las APIs usadas. |
