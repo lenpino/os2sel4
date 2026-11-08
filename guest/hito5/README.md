@@ -16,6 +16,7 @@ hito 5 ni se ejecuta en os2sel4.
 | `hito5.c` | El programa. |
 | `hito5dll.c` | La DLL: inicialización y terminación por proceso y función de registro. |
 | `hito5.lnk` | Importaciones del EXE. |
+| `HITO5.CMD` | Corrida de referencia en ArcaOS; lo copia `scripts/h5-paquete.sh`. |
 
 La salida correcta por el handle 1 es la línea
 `hito5: hilos=4 registros=4000 bytes=210361 dll=ok` y, en ArcaOS, después la
