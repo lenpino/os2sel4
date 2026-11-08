@@ -8,6 +8,8 @@
 #   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
 #                  guests of the S6b image (test/s6b/)
 #   LIBERA.EXE     test guest of the S10 image (test/s10/)
+#   HITO5.EXE and HITO5.DLL: the acceptance program of hito 5 (guest/hito5/,
+#                  Spec H5, R0); no test image uses them yet
 #   out/tools/lxdump: lxdump with lib/lx, for the check
 #   DOSCALLS.lxdump.txt: lxdump of DOSCALLS.DLL (Spec S10, R6b; ci.sh copies
 #                  it next to the serial logs for compare-baseline.py)
@@ -97,6 +99,34 @@ wasm -q -fo="$OUT/libera.o" "$ROOT/test/s10/libera.asm"
 printf 'system os2v2\noption quiet\nname %s\nfile %s\nimport DosAllocMem DOSCALLS.299\nimport DosFreeMem DOSCALLS.304\nimport DosWrite DOSCALLS.282\nimport DosExit DOSCALLS.234\n' \
     "$OUT/LIBERA.EXE" "$OUT/libera.o" > "$OUT/libera.lnk"
 wlink @"$OUT/libera.lnk"
+
+# The acceptance program of hito 5 (Spec H5, R0; D-227): no C runtime, explicit
+# imports; the DLL has per-process initialization and termination (D-148).
+H5="$ROOT/guest/hito5"
+H5WCC="$WCC -wx -we -i=$H5"
+$H5WCC -fo="$OUT/hito5.o" "$H5/hito5.c"
+$H5WCC -fo="$OUT/hito5dll.o" "$H5/hito5dll.c"
+wasm -q -fo="$OUT/h5ini.o" "$H5/h5ini.asm"
+cat > "$OUT/hito5dll.lnk" <<LNK
+system os2v2_dll initinstance terminstance
+$DLL_OPTS
+option start=H5Entrada
+name $OUT/HITO5.DLL
+file $OUT/hito5dll.o
+import DosWrite DOSCALLS.282
+export H5Registro.1
+export H5Consulta.2
+LNK
+wlink @"$OUT/hito5dll.lnk"
+cat > "$OUT/hito5.lnk" <<LNK
+system os2v2
+option quiet
+name $OUT/HITO5.EXE
+file $OUT/h5ini.o
+file $OUT/hito5.o
+@$H5/hito5.lnk
+LNK
+wlink @"$OUT/hito5.lnk"
 
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.

@@ -1,0 +1,64 @@
+# `guest/hito5`
+
+Programa de aceptación del hito 5: `HITO5.EXE` y `HITO5.DLL` (Spec H5, parte
+H5a; D-139, D-226 a D-228). C de Open Watcom sin biblioteca C (`-zl`), LX de
+32 bits, con importaciones explícitas en `hito5.lnk` y en `scripts/guest.sh`.
+Lo compila `scripts/guest.sh` en `out/guest/`.
+
+| Archivo | Contenido |
+| --- | --- |
+| `hito5.h` | Tipos, constantes y firmas de las APIs usadas. |
+| `h5ini.asm` | Entrada del EXE (D-37) y su pila. |
+| `hito5.c` | El programa. |
+| `hito5dll.c` | La DLL: inicialización y terminación por proceso y función de registro. |
+| `hito5.lnk` | Importaciones del EXE. |
+
+La salida correcta por el handle 1 es la línea
+`hito5: hilos=4 registros=4000 bytes=210361 dll=ok` y, en ArcaOS, después la
+línea `hito5.dll: terminacion` de la DLL. El orden de los hilos no aparece en
+ninguna salida.
+
+## Códigos de salida
+
+`HITO5.EXE` termina con `DosExit(EXIT_PROCESS, código)`: 0 si todo es correcto
+o el código fijo de la primera comprobación que falló.
+
+| Código | Comprobación fallida |
+| --- | --- |
+| 1 | `DosAllocMem` del búfer de lectura |
+| 2 | `DosAllocMem` del búfer de escritura |
+| 3 | `DosCreateMutexSem` |
+| 4 | `DosOpen` de `HITO5.DAT` |
+| 5 | `DosCreateThread` |
+| 6 | `DosWaitThread` |
+| 7 | `DosRequestMutexSem` en un hilo |
+| 8 | `DosWrite` de un registro |
+| 9 | Cantidad escrita de un registro distinta de 32 |
+| 10 | `DosReleaseMutexSem` en un hilo |
+| 11 | `DosWrite` de 441 bytes |
+| 12 | Cantidad escrita distinta de 441 |
+| 13 | `DosWrite` de 81 920 bytes |
+| 14 | Cantidad escrita distinta de 81 920 |
+| 15 | `DosSetFilePtr` |
+| 16 | Posición distinta de 0 tras `DosSetFilePtr` |
+| 17 | Primer `DosRead` |
+| 18 | Cantidad leída distinta de 131 072 |
+| 19 | Segundo `DosRead` |
+| 20 | Cantidad leída distinta de 79 289 |
+| 21 | Tercer `DosRead` |
+| 22 | Cantidad leída distinta de 0 en el tercer `DosRead` |
+| 23 | Número de hilo fuera de rango en un registro |
+| 24 | Índice fuera de orden dentro de un hilo |
+| 25 | Patrón incorrecto en un registro |
+| 26 | Un hilo sin sus 1000 registros |
+| 27 | Contador de la DLL distinto del calculado |
+| 28 | Suma de la DLL distinta de la calculada |
+| 29 | Contenido de la escritura de 441 bytes |
+| 30 | Contenido de la escritura de 81 920 bytes |
+| 31 | `DosClose` |
+| 32 | `DosQueryMutexSem` |
+| 33 | Mutex con dueño (conteo distinto de 0) |
+| 34 | `DosCloseMutexSem` |
+| 35 | `DosFreeMem` del búfer de lectura |
+| 36 | `DosFreeMem` del búfer de escritura |
+| 37 | `DosWrite` del resumen o cantidad escrita distinta |

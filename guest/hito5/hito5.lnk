@@ -1,0 +1,18 @@
+# Imports of HITO5.EXE (Spec H5, H5a; D-227, D-228; docs/fuentes.md).
+import DosExit DOSCALLS.234
+import DosSetFilePtr DOSCALLS.256
+import DosClose DOSCALLS.257
+import DosOpen DOSCALLS.273
+import DosRead DOSCALLS.281
+import DosWrite DOSCALLS.282
+import DosAllocMem DOSCALLS.299
+import DosFreeMem DOSCALLS.304
+import DosCreateThread DOSCALLS.311
+import DosCreateMutexSem DOSCALLS.331
+import DosCloseMutexSem DOSCALLS.333
+import DosRequestMutexSem DOSCALLS.334
+import DosReleaseMutexSem DOSCALLS.335
+import DosQueryMutexSem DOSCALLS.336
+import DosWaitThread DOSCALLS.349
+import H5Registro HITO5.1
+import H5Consulta HITO5.2
