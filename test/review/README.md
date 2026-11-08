@@ -1,0 +1,42 @@
+# Reproducciones de la revisión incremental
+
+Pruebas dirigidas de [docs/revision-bugs](../../docs/revision-bugs/README.md).
+Ejecutan código real con servicios externos simulados. No modifican el código
+de producción ni arrancan invitados. Las aserciones expresan el comportamiento
+correcto: actualmente las cuatro ejecuciones fallan.
+
+Desde macOS, con Docker disponible y la imagen del proyecto construida:
+
+```sh
+scripts/test-host.sh
+docker run --rm -v "$PWD:/os2sel4" -w /os2sel4 os2sel4-build make -C test/review all
+docker run --rm -v "$PWD:/os2sel4" -w /os2sel4 os2sel4-build python3 test/review/run.py
+```
+
+La primera instrucción prepara código generado y fixtures y ejecuta la suite
+existente. Si ya se ejecutó sobre la misma revisión, bastan las otras dos.
+En el contenedor se puede usar directamente:
+
+```sh
+make -C test/review all
+python3 test/review/run.py
+```
+
+El ejecutor guarda logs y códigos en `out/review/`. Devuelve 1 si algún caso
+falla y 0 solamente si todos pasan. Una terminación por SIGABRT aparece como
+-6 en el JSON de Python; ThreadSanitizer usa 66. Una falla de infraestructura
+también puede producir un código distinto de cero: revisar siempre el log.
+
+| Comando individual, dentro del contenedor | Hallazgo |
+| --- | --- |
+| `out/review/exec_terminate` | BUG-001 |
+| `out/review/objects_retry close` | BUG-002, cierre |
+| `out/review/objects_retry exit` | BUG-002, salida |
+| `TSAN_OPTIONS=halt_on_error=1:exitcode=66 out/review/objclient_race` | BUG-003 |
+
+`objects_retry.c` incluye los handlers reales para preparar su tabla privada;
+los demultiplexores tienen sustitutos que abortan si llegan a ejecutarse.
+La prueba llama directamente a los handlers y usa `tabla.c` y `objref.c`
+reales. `exec_terminate.c` reutiliza los servicios simulados y fixtures de
+`test/os2exec`. La prueba concurrente usa pthreads y compila con ThreadSanitizer;
+las otras usan AddressSanitizer y UndefinedBehaviorSanitizer.

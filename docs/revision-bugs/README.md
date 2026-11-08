@@ -1,0 +1,88 @@
+# Revisión incremental de bugs
+
+Primera pasada: 7 de noviembre de 2026, sobre el commit
+`560c8f7634f8c3a9722bd25b7bee148f08e5d2a7`.
+
+Se confirmaron tres hallazgos mediante cuatro ejecuciones: dos errores de
+manejo de estado y una carrera en un contador diagnóstico. No se modificó
+código de producción. Esta revisión no evalúa la arquitectura.
+
+## Índice por componente
+
+| Componente | Estado de esta pasada | Hallazgos | Evidencia |
+| --- | --- | --- | --- |
+| Carga y ciclo de vida OS/2, `lib/os2exec` | Se reprodujo la terminación fallida | BUG-001, P2 | [Ficha](componentes/os2exec.md) |
+| Handles y referencias, `servers/objects`, `lib/objref` | Se reprodujeron cierre y salida fallidos | BUG-002, P2 | [Ficha](componentes/objects.md) |
+| Caché de rutas, `lib/objclient` | Se ejecutó una prueba concurrente con ThreadSanitizer | BUG-003, P3 | [Ficha](componentes/objclient.md) |
+| Memoria, `servers/memory`, `lib/os2mem`, `lib/guestmem`, `lib/epoch` | Lectura inicial y suite existente | Sin hallazgo confirmado en esta pasada | `out/review-baseline.log` |
+| Procesos nativos, `servers/proc` | Lectura de la máquina de estados y suite existente | Sin hallazgo confirmado en esta pasada | `out/review-baseline.log` |
+| Tiempo y mutex, `servers/time`, `lib/clock`, `lib/os2tick`, `lib/os2sem`, `lib/os2term` | Lectura inicial y suite existente | Sin hallazgo confirmado en esta pasada | `out/review-baseline.log` |
+| Parser de ejecutables, `lib/lx` | Lectura parcial y suite existente | Pendiente de revisión dirigida completa | `out/review-baseline.log` |
+| Monitor | Lectura parcial y suite existente | Pendiente de revisión dirigida completa | `out/review-baseline.log` |
+| Root task y arranque | Lectura parcial de ELF, CPIO, servicios y runtime | Pendiente de pruebas dirigidas | Sin reproducción nueva |
+| Transporte y bucle de servicios | Lectura inicial y suite existente del banco de respuestas | Pendiente de entradas malformadas y concurrencia del transporte | `out/review-baseline.log` |
+| Generador de stubs y validación IDL | Lectura parcial y suite existente | Pendiente de revisión dirigida completa | `out/review-baseline.log` |
+| DLL del invitado, consola y scripts | Exploración inicial | Pendiente de revisión dirigida completa | Sin reproducción nueva |
+
+P2 indica un fallo funcional que requiere un error previo del servicio.
+P3 indica un problema de menor impacto, limitado aquí al contador diagnóstico.
+«Sin hallazgo confirmado» no significa que el componente esté libre de bugs.
+El código de terceros en `kernel/` no se auditó.
+
+## Verificación
+
+`scripts/test-host.sh` terminó con código 0 dentro de `os2sel4-build`.
+Pasaron los dos grupos de 258 pruebas Python, las suites C, los controles
+de autonomía y las pruebas de épocas con ThreadSanitizer. Log completo:
+`out/review-baseline.log`.
+
+Se añadieron pruebas dirigidas en [test/review](../../test/review/README.md).
+Usan la implementación real del componente y simulan los servicios externos.
+Los resultados finales están en `out/review/results.json` y los logs individuales.
+`out/` está ignorado por Git; las fichas conservan los resultados observados
+y las fuentes versionables permiten regenerarlos.
+
+| Reproducción | Resultado observado |
+| --- | --- |
+| `exec_terminate` | Aserción fallida, SIGABRT, código Python -6 |
+| `objects_close` | Aserción fallida, SIGABRT, código Python -6 |
+| `objects_exit` | Aserción fallida, SIGABRT, código Python -6 |
+| `objclient_race` | ThreadSanitizer detectó una carrera, código 66 |
+
+Las pruebas nuevas expresan el comportamiento correcto y fallan con el código
+actual. El ejecutor devuelve 1 si alguna falla. No se incorporaron a la suite
+normal para mantener separadas la revisión y las correcciones futuras.
+No se ejecutaron imágenes completas en QEMU ni VMware Fusion.
+
+## Cómo continuar
+
+Desde el 7 de noviembre de 2026, las revisiones siguientes se centran en los
+diffs del proyecto, buscando bugs introducidos por los cambios. Se conserva
+esta primera pasada como antecedente, sin convertirla en una revisión de
+arquitectura.
+
+Cada ficha mantiene por separado ubicación, contrato local, reproducción,
+observación e impacto. Para añadir una pasada, conservar los IDs existentes,
+registrar el commit revisado y actualizar la cobertura del índice. Para cerrar
+un hallazgo, registrar la corrección y volver a ejecutar su prueba dirigida y
+la suite del componente.
+
+### Coordinación con otros agentes
+
+- El agente de revisión confirma sus archivos con pathspecs limitados a
+  `docs/revision-bugs/` y `test/review/`. Antes del commit verifica que el diff
+  corresponda a su trabajo y no incluye cambios de otros agentes.
+- Las operaciones que modifican el índice se ejecutan secuencialmente. Si Git
+  informa que existe `index.lock`, el agente espera y reintenta; nunca borra
+  un lock que no creó. Si el conflicto persiste, lo informa al usuario.
+- Cada hallazgo que coincida con una spec en curso identifica la spec y el
+  requisito o fase afectados. La decisión de corregirlo dentro de esa spec
+  o diferirlo queda explícitamente pendiente hasta que se resuelva.
+
+BUG-001 coincide con **S13, fase 3**. Está pendiente decidir si se corrige
+en S13 o antes de H5b; véase su [ficha](componentes/os2exec.md).
+
+La siguiente pasada debe priorizar reutilización de memoria mientras otro hilo
+mantiene un tramo de acceso abierto, fallos intermedios al crear o detener
+hilos, y longitudes y punteros del código generado. Esas rutas todavía no
+tienen una conclusión en este informe.
