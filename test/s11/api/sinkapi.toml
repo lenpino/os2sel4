@@ -18,3 +18,14 @@ params = [
   { name = "cb",        type = "u32" },
   { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "n", range_error = "INTERNAL" },
 ]
+
+[[export]]
+ordinal = 2
+name = "SinkCero"
+kind = "remote"
+op = "sinkctl.cero"
+on_bad_pointer = "error"
+source = "prueba de la Spec S11"
+params = [
+  { name = "pCero", type = "ptr", dir = "out", size = 4, from = "es_cero" },
+]

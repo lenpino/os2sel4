@@ -34,5 +34,13 @@ cronometrar; se toman 51 lotes por tamaño. Los resultados salen por COM1, en ci
 `scripts/s11_medidas.py` los convierte con la frecuencia de la línea
 «time: tsc hz» de COM2.
 
+Vida útil y terminación (R4; D-223, D-251): `SKVIDA.EXE` hace pasar 100 hilos
+por la misma ranura, cada uno con su marca, mientras otro escribe sin parar; cada
+hilo ve su ventana en cero (`SinkCero`) y `sink` cuenta toda petición que no
+tenga una sola marca. `SKFINO.EXE` y `SKFINU.EXE` terminan con una escritura en
+curso, con `EXIT_PROCESS` desde otro hilo y desde el hilo 1, y la rutina de
+terminación de `SKTERM.DLL` escribe por la ventana del hilo 1. `SKVER.EXE`
+informa los contadores de `sink`, que deben ser 0 mezclas y 2 rutinas.
+
 - Construcción: `scripts/build.sh B s11`.
 - Prueba: `scripts/test-s11.sh B`, con `scripts/s11_comprobar.py`.

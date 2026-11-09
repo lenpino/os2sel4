@@ -9,6 +9,7 @@
 #include "gen_task_client.h"
 #include "gen_time_client.h"
 #include "gen_vmctl_client.h"
+#include "gen_xfer_client.h"
 #include "kal42_boot.h"
 #include "servicios.h"
 
@@ -59,6 +60,35 @@ static enum os_status time_drop(void *ctx, os_procid_t proc, uint32_t tid)
 {
     (void)ctx;
     return gen_time_drop(proc, tid);
+}
+
+/* Spec S11 (D-221, D-223). */
+static enum os_status window_create(void *ctx, os_procid_t proc, uint32_t k, uint32_t *creada)
+{
+    (void)ctx;
+    return gen_vmctl_window_create(proc, k, creada);
+}
+
+static enum os_status window_destroy(void *ctx, os_procid_t proc, uint32_t k)
+{
+    (void)ctx;
+    return gen_vmctl_window_destroy(proc, k);
+}
+
+/* xfer.drain in every server with window; the next step starts when all answered. */
+static enum os_status xfer_drain(void *ctx, os_procid_t proc, uint32_t k)
+{
+    static const uint32_t servidores[GEN_WINDOW_N + 1] = GEN_WINDOW_SERVERS;
+    static const uint32_t n = GEN_WINDOW_N;   /* a variable: -Wtype-limits with GEN_WINDOW_N = 0 */
+    uint32_t i;
+    enum os_status st;
+
+    (void)ctx;
+    for (i = 0; i < n; i++) {
+        if ((st = gen_xfer_drain(servidores[i], proc, k)) != OS_OK)
+            return st;
+    }
+    return OS_OK;
 }
 
 static enum os_status space_create(void *ctx, os_procid_t proc, uint32_t kind)
@@ -162,6 +192,9 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .task_stop_thread = task_stop_thread,
     .time_drop = time_drop,
     .epoch_clear = epoch_clear,
+    .window_create = window_create,
+    .window_destroy = window_destroy,
+    .xfer_drain = xfer_drain,
     .space_create = space_create,
     .reserve = reserve,
     .commit = commit,

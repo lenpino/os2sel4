@@ -185,8 +185,7 @@ class OffsetDoscallsS10(unittest.TestCase):
         otra = self.COM2.format(0x1FFD0000 + 0x64, 0x64)
         self.assertEqual(self.comparar(self.linea(0x57), otra, self.lxdump(self.H), self.lxdump(self.R7))[0], 1)
 
-if __name__ == "__main__":
-    unittest.main()
+
 
 
 def estadisticas(libres, usados, espacios, tablas=None):
@@ -497,3 +496,31 @@ class TerminacionS13(unittest.TestCase):
 
     def test_el_fin_sigue_exacto(self):
         self.assertEqual(self.comparar(self.BASE, self.NUEVA.replace("codigo=0", "codigo=1"))[0], 1)
+
+
+class ReglasExactas(unittest.TestCase):
+    """Spec S11, R4: the differences are declared line by line, with their exact value."""
+
+    def correr(self, base, nueva):
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp, "base"), Path(tmp, "nueva")
+            a.mkdir()
+            b.mkdir()
+            (a / "B-s10.com1.log").write_text(base)
+            (b / "B-s10.com1.log").write_text(nueva)
+            return subprocess.run([sys.executable, str(COMPARE), str(a), str(b)], capture_output=True, text=True)
+
+    def test_valor_declarado(self):
+        r = self.correr("S0 HILOSB.usados por_hilo=9\n", "S0 HILOSB.usados por_hilo=25\n")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("líneas declaradas", r.stdout)
+
+    def test_otro_valor_difiere(self):
+        self.assertNotEqual(self.correr("S0 HILOSB.usados por_hilo=9\n", "S0 HILOSB.usados por_hilo=26\n").returncode, 0)
+
+    def test_linea_no_declarada_difiere(self):
+        self.assertNotEqual(self.correr("S0 HILOSB.otro=1\n", "S0 HILOSB.otro=2\n").returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

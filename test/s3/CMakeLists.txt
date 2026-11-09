@@ -5,7 +5,8 @@
 
 os2sel4_task(s3echo_mem SERVER memory s3echo_mem.c ${OS2SEL4_GEN}/servers/memory/gen_echo_mem_demux.c
     ${OS2SEL4_GEN}/servers/memory/gen_proclife_demux.c)
-os2sel4_task(s3echo_con SERVER console s3echo_con.c ${OS2SEL4_GEN}/servers/console/gen_echo_con_demux.c)
+os2sel4_task(s3echo_con SERVER console s3echo_con.c ${OS2SEL4_GEN}/servers/console/gen_echo_con_demux.c
+    ${OS2SEL4_GEN}/servers/console/gen_proclife_demux.c ${OS2SEL4_GEN}/servers/console/gen_xfer_demux.c)
 target_link_libraries(s3echo_con kal42_uart)
 os2sel4_task(s3echo_os2 SERVER os2 s3echo_os2.c ${OS2SEL4_GEN}/servers/os2/gen_echo_os2_demux.c)
 os2sel4_task(s3child s3child.c)

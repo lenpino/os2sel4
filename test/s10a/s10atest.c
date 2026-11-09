@@ -72,8 +72,9 @@
 #define FINAS 100u             /* objects of the critical reserve released one at a time (case 4) */
 #define MAPA_FRAMES 64u        /* D-86: page map of a guest space */
 #define EPOCA_FRAMES 2u        /* epoch pages of a guest space (Spec S10, R5b) */
-#define CUOTA 8u               /* frames, test/s10a/servers.toml */
-#define RESTO 20u              /* frames of the slots of the shared rest */
+#define VENTANA GEN_WINDOW_PAGES /* frames of the transfer window of a thread (Spec S11; D-221) */
+#define CUOTA (8u + HILOS_B * VENTANA)  /* frames, test/s10a/servers.toml */
+#define RESTO (2u * CUOTA + 4u)  /* frames of the slots of the shared rest */
 #define PILA PAGINA            /* cbStack of the threads */
 #define HILOS_B 4u             /* threads of B in case 1 */
 /*
@@ -82,7 +83,7 @@
  * directory and table, thread-local frame) and tables of the space. The TIB
  * block shares the TIB page of thread 1.
  */
-#define HILO_USUARIO 1u
+#define HILO_USUARIO (1u + VENTANA)  /* its stack and its window */
 #define HILO_INTERNO 5u
 #define HILO_TABLAS 0u
 
@@ -290,7 +291,7 @@ static struct os2exec_proc *a, *b, *c;
 static void caso_1(void)
 {
     struct cuenta k, antes;
-    uint32_t tid, n, i;
+    uint32_t tid, n, i, quedan;
 
     caso_actual = 1;
     a = crear("crear A");
@@ -319,11 +320,27 @@ static void caso_1(void)
             (i > 0 && k.tablas != antes.tablas + HILO_TABLAS))
             falla("costo de un hilo", (uint64_t)(k.interno - antes.interno) << 32 | (k.usuario - antes.usuario));
     }
-    if ((n = comprometer(b, 0)) != CUOTA - 1 - HILOS_B * HILO_USUARIO)
+    /*
+     * Spec S11 (R4; D-221): a thread whose stack still fits and whose window does
+     * not: 8 and nothing kept. The quota leaves one frame; the commit of that
+     * frame makes memory evaluate (E) for the retired stack.
+     */
+    quedan = CUOTA - 1 - HILOS_B * HILO_USUARIO;
+    for (i = 0; i + 1 < quedan; i++)
+        exigir("página de B", pagina(b, USUARIO + i * PAGINA), OS_OK);
+    antes = cuenta(b);
+    exigir("DosCreateThread sin la ventana", hilo(b, &tid), ERROR_NOT_ENOUGH_MEMORY);
+    if (cuenta(b).causa != CAUSA_CUOTA)
+        falla("causa del fallo en la ventana", cuenta(b).causa);
+    exigir("evaluación de (E) y último frame de B", pagina(b, USUARIO + (quedan - 1) * PAGINA), OS_OK);
+    k = cuenta(b);
+    if (k.usuario != antes.usuario + 1 || k.interno != antes.interno || k.tablas != antes.tablas)
+        falla("cuentas de B tras fallar en la ventana", (uint64_t)k.interno << 32 | k.usuario);
+    if ((n = comprometer(b, quedan)) != 0)
         falla("frames de B dentro de la cuota tras sus hilos", n);
     informar_causa("B", b, CAUSA_CUOTA);
     /* One more thread with the quota exhausted: 8, cause quota, nothing kept. */
-    hilo_sin_memoria("B", b, CAUSA_CUOTA, USUARIO + n * PAGINA);
+    hilo_sin_memoria("B", b, CAUSA_CUOTA, USUARIO + quedan * PAGINA);
     /* With the quota of A exhausted, C is created with its sentinel. */
     c = crear("crear C con la cuota de A agotada");
     k = cuenta(c);
@@ -483,8 +500,12 @@ int main(void)
     caso_5();
     caso_actual = 6;
     fin = contar();
+    /*
+     * The level 2 table of the windows of every server with window is global and
+     * permanent once created (Spec S11; D-221): the only difference allowed.
+     */
     if (fin.usados != inicio.usados || fin.espacios != inicio.espacios ||
-        fin.libres_y_retenidas != inicio.libres_y_retenidas) {
+        fin.libres_y_retenidas + GEN_WINDOW_N != inicio.libres_y_retenidas) {
         kal42_puts("S10A contadores libres=");
         kal42_put_dec(inicio.libres);
         kal42_puts("/");

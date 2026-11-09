@@ -60,7 +60,7 @@ presupuestos_ok() {
 import re, sys
 lineas = open(sys.argv[1], "rb").read().decode("utf-8", "replace").replace("\r", "").split("\n")
 p = [l for l in lineas if l.startswith("memoria: presupuestos ")]
-if len(p) != 1 or not re.search(r" critica=1000,192470 cuota=8 ", p[0]):
+if len(p) != 1 or not re.search(r" critica=1000,192214 cuota=72 ", p[0]):
     print(f"test-s10a: línea de presupuestos incorrecta: {p}")
     sys.exit(1)
 i = lineas.index("S10A centinela: intento")

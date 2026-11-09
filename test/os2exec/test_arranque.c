@@ -900,7 +900,7 @@ static void secuencias(void)
     CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
     if (p == 0)
         return;
-    CHECK(strcmp(falso_log, "create 1 space_create 1 install 1 install 1 install 1 create_thread 1 "
+    CHECK(strcmp(falso_log, "create 1 space_create 1 install 1 install 1 install 1 window_create 1 create_thread 1 "
                             "start_thread 1 ") == 0);
     /* 2 EXE objects, TIB, environment, block, GDT, per-thread block (2), 2 of DOSCALLS and NLS. */
     CHECK_EQ(falso_regiones_de(1), 11);
@@ -1073,6 +1073,92 @@ static void consulta_mem(void)
 
 void pruebas_arranque(void);
 
+/*
+ * The transfer window of a thread (Spec S11, R4; D-221, D-223): created with
+ * the thread, a failure undoes everything; drained before the slot is reused;
+ * drained before thread 1 restarts for the exit routines (D-251, precision of
+ * 9 November 2026), and a failed drain stops the restart.
+ */
+static void ventana_hilos(void)
+{
+    uint64_t f[OS2EXEC_MAX_HILOS];
+    struct os2exec_proc *p = 0;
+    struct os2exec_respuesta r[OS2EXEC_MAX_HILOS];
+    uint64_t drop;
+    uint32_t eip, esp, tib, pgdir, tlm, tid = 0, nf, regiones;
+    uint64_t pid;
+
+    preparar();
+    falso_ventanas = falso_drenados = 0;
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    pid = os_procid_v(p->proc);
+    /* Thread 1 got its window before it started. */
+    CHECK_EQ(falso_ventanas, 1u << 1);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
+
+    /* A window that fails: 8 and nothing left of the thread. */
+    regiones = (uint32_t)falso_regiones_de(pid);
+    falso_ventana_falla = 1;
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), ERROR_NOT_ENOUGH_MEMORY);
+    falso_ventana_falla = 0;
+    CHECK_EQ(tid, 0);
+    CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones);
+    CHECK_EQ(falso_ventanas, 1u << 1);
+
+    /* task.create_thread fails after a new window: the window is undone too. */
+    falso_hilo_falla = 1;
+    CHECK(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err) != 0);
+    falso_hilo_falla = 0;
+    CHECK_EQ(falso_ventanas, 1u << 1);
+    CHECK_EQ((uint32_t)falso_regiones_de(pid), regiones);
+
+    /* A thread gets its window; ending it drains its slot before the slot is free. */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+    CHECK_EQ(tid, 2);
+    CHECK_EQ(falso_ventanas, 1u << 1 | 1u << 2);
+    CHECK_EQ(os2exec_hilo_salir(&x, p, 2, r, &drop, &err), 0);
+    CHECK_EQ(falso_drenados, 1u << 2);
+    /* The window stays with the slot (D-221): the next thread on it does not make a new one. */
+    CHECK_EQ(falso_ventanas, 1u << 1 | 1u << 2);
+
+    /* Termination: the drain of slot 1 is a barrier before the restart (D-251, precision). */
+    p->eip_term = 0x1C0F1234;
+    CHECK_EQ(os2exec_detener(&x, p, f, &nf, &err), OS_OK);
+    falso_drenados = 0;
+    falso_drenaje_falla = 1;
+    falso_epocas_limpiadas = 0;
+    CHECK_EQ(os2exec_reiniciar_uno(&x, p, &err), OS_INTERNAL);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "xfer.drain") == 0);
+    CHECK_EQ(falso_epocas_limpiadas, 0);   /* the restart did not go on: D-251 (7) */
+    falso_drenaje_falla = 0;
+    falso_log[0] = 0;
+    CHECK_EQ(os2exec_reiniciar_uno(&x, p, &err), OS_OK);
+    CHECK(strstr(falso_log, "xfer_drain") != NULL && strstr(falso_log, "epoch_clear") != NULL &&
+          strstr(falso_log, "xfer_drain") < strstr(falso_log, "epoch_clear"));
+    CHECK_EQ(falso_drenados, 1u << 1);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+
+    /* A failed drain at the end of a thread: internal error, the slot is not freed. */
+    preparar();
+    falso_ventanas = falso_drenados = 0;
+    p = 0;
+    CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
+    falso_drenaje_falla = 1;
+    CHECK_EQ(os2exec_hilo_salir(&x, p, 2, r, &drop, &err), OS2EXEC_HILO_INTERNO);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "xfer.drain") == 0);
+    CHECK(os2exec_hilo_de_tcb(p, 2) != NULL);
+    falso_drenaje_falla = 0;
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
 void pruebas_arranque(void)
 {
     PRUEBA(desplazamientos);
@@ -1089,4 +1175,5 @@ void pruebas_arranque(void)
     PRUEBA(esperas);
     PRUEBA(banco_de_esperas);
     PRUEBA(salida_y_reutilizacion);
+    PRUEBA(ventana_hilos);
 }

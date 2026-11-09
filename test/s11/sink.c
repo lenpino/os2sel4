@@ -32,6 +32,11 @@
 #define CTL_SUMA 2
 #define CTL_SUMA_SI 3
 #define CTL_SUMA_NO 4
+#define CTL_UNIFORME_SI 5
+#define CTL_UNIFORME_NO 6
+#define CTL_MEZCLAS 7
+#define CTL_DD 8
+#define MARCA_RUTINA 0xDDu   /* the exit routine of SKTERM.DLL */
 
 static struct objref_ent refs[MAX_REFS];
 static uint32_t vigente[GEN_MAX_TASKS];
@@ -40,7 +45,8 @@ static struct objref_tabla tabla;
 static uint32_t posicion;     /* next byte of the read pattern */
 static uint32_t escrituras;   /* io.write calls since the last CTL_RESET */
 static uint32_t suma;         /* sum of the bytes received, with CTL_SUMA_SI */
-static int con_suma;
+static int con_suma, uniforme;
+static uint32_t mezclas, dd;   /* requests of mixed bytes and of the exit routine (R4; D-223) */
 
 static int es_objects(const struct gen_caller *c)
 {
@@ -96,6 +102,13 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
         for (i = 0; i < buf_len; i++)
             suma += buf[i];
     }
+    if (uniforme && buf_len > 0) {
+        for (i = 1; i < buf_len && buf[i] == buf[0]; i++)
+            ;
+        if (i < buf_len)
+            mezclas++;
+        dd += buf[0] == MARCA_RUTINA;
+    }
     *written = os_size(buf_len);
     return OS_OK;
 }
@@ -125,6 +138,22 @@ enum os_status kal42_ipc_sinkctl_read(const struct gen_caller *caller, uint32_t 
     return OS_OK;
 }
 
+/* Spec S11, R4 (D-221): 1 if the window of the caller is all zero. */
+enum os_status kal42_ipc_sinkctl_cero(const struct gen_caller *caller, uint32_t *es_cero)
+{
+    const uint8_t *v = (const uint8_t *)GEN_WINDOW_SERVER(caller->pid, caller->tid);
+    uint32_t i;
+
+    *es_cero = 1;
+    for (i = 0; i < GEN_WINDOW_BYTES; i++) {
+        if (v[i] != 0) {
+            *es_cero = 0;
+            break;
+        }
+    }
+    return OS_OK;
+}
+
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
 {
     return validar(caller, h, OBJREF_WRITE);
@@ -144,6 +173,7 @@ enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h,
         escrituras = 0;
         suma = 0;
         posicion = 0;
+        mezclas = dd = 0;
         break;
     case CTL_ESCRITURAS:
         r = escrituras;
@@ -156,6 +186,18 @@ enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h,
         break;
     case CTL_SUMA_NO:
         con_suma = 0;
+        break;
+    case CTL_UNIFORME_SI:
+        uniforme = 1;
+        break;
+    case CTL_UNIFORME_NO:
+        uniforme = 0;
+        break;
+    case CTL_MEZCLAS:
+        r = mezclas;
+        break;
+    case CTL_DD:
+        r = dd;
         break;
     default:
         return OS_INVALID_ARGUMENT;

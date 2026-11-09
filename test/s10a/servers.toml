@@ -3,15 +3,17 @@
 # tests. The CPIO also holds the monitor (task.create of the OS/2 processes;
 # their threads never start).
 
-# Small budgets (D-211): a critical reserve of 1000 objects, a quota of 8
-# frames per space and 40 slots for the shared rest (20 frames): every object
+# Small budgets (D-211): a critical reserve of 1000 objects, a quota of 72
+# frames per space and 296 slots for the shared rest (148 frames): every object
 # takes two slots, and with cnode_bits = 18 and load_window_bits = 28 memory
 # has 96 255 objects, 192 510 slots (servers/memory/README.md), so
-# critical_slots = 192 510 - 40.
+# critical_slots = 192 510 - 296. The quota is the 8 of the original test plus
+# the transfer windows of the four threads of B (16 frames each, Spec S11;
+# D-221); the rest is twice the quota plus the 4 frames of case 2.
 [memory_policy]
 critical_reserve = { bytes = 4096000 }
-space_quota = { bytes = 32768 }
-critical_slots = { slots = 192470 }
+space_quota = { bytes = 294912 }
+critical_slots = { slots = 192214 }
 
 [root]
 id = 4                       # fixed; server of the IDL "root"

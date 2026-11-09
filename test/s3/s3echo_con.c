@@ -9,6 +9,8 @@
 
 #include "gen_cspace.h"
 #include "gen_echo_con_demux.h"
+#include "gen_proclife_demux.h"
+#include "gen_xfer_demux.h"
 #include "gen_task_client.h"
 #include "kal42_boot.h"
 #include "srvloop.h"
@@ -33,8 +35,26 @@ enum os_status kal42_ipc_echo_con_ping(const struct gen_caller *caller, uint32_t
     return OS_OK;
 }
 
+/* Spec S11 (D-223): this echo holds no window state; both operations are nominal. */
+enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
+{
+    (void)caller;
+    (void)proc;
+    (void)slot;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    (void)caller;
+    (void)proc;
+    return OS_OK;
+}
+
 static const struct srv_service servicios[] = {
     { 251, gen_echo_con_demux },
+    { 13, gen_proclife_demux },
+    { 16, gen_xfer_demux },
 };
 
 int main(void)
@@ -48,5 +68,5 @@ int main(void)
     else
         kal42_puts("S3 FALLA permiso: task.create no devolvió ACCESS_DENIED\n");
     gen_task_ready();
-    srv_loop(servicios, 1);
+    srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
 }

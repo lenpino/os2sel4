@@ -375,6 +375,25 @@ def reglas_s0(sonda, variante, cache={}):
     return cache[clave]
 
 
+# Spec S11 (R4; precision of D-221): the differences against out/baseline-S11 that
+# the transfer windows cause, declared line by line with their measured value
+# (test/s11/reglas-comparacion.txt). A base line that is listed is replaced by
+# its declared new line; any other line must still match exactly.
+REGLAS_EXACTAS = Path(__file__).resolve().parents[1] / "test" / "s11" / "reglas-comparacion.txt"
+
+
+def reglas_exactas():
+    """{log: {base line: new line}} of the declared differences (Spec S11)."""
+    tabla = {}
+    for linea in REGLAS_EXACTAS.read_text().splitlines():
+        if not linea.strip() or linea.startswith("#"):
+            continue
+        log, resto = linea.split(" | ", 1)
+        vieja, nueva = resto.split(" => ", 1)
+        tabla.setdefault(log, {})[vieja] = nueva
+    return tabla
+
+
 # S10: SYSINFO fields compared only in their format (free memory, D-212).
 SYSINFO_FORMATO = ("todo.q17", "todo.q19", "q17.valor", "q19.valor")
 
@@ -589,6 +608,7 @@ def main():
         print(f"compare-baseline: no hay archivos en {args.base} que contengan «{args.only}»")
         return 1
     differ = 0
+    declaradas = reglas_exactas()
     for f in files:
         g = args.new / f.name
         if not g.exists():
@@ -623,6 +643,11 @@ def main():
                 regla = "líneas de D-228, S13" if clave.startswith("os2: terminacion") else "máscara de S9"
                 print(f"{f.name}: quitadas «{clave}»: base {cuenta_a.get(clave, 0)}, nueva {cuenta_b.get(clave, 0)}"
                       f" ({regla})")
+        reemplazos = declaradas.get(f.name, {})
+        a2 = [reemplazos.get(x, x) for x in a]
+        if a2 != a:
+            print(f"{f.name}: {sum(x != y for x, y in zip(a, a2))} líneas declaradas (test/s11/reglas-comparacion.txt)")
+        a = a2
         diff = list(difflib.unified_diff(a, b, f"base/{f.name}", f"nueva/{f.name}", lineterm="", n=0))
         print(f"{f.name}: {len(a)} líneas, {'iguales' if not diff else 'DIFIEREN'}")
         if diff:

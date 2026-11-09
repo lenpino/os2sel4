@@ -102,5 +102,5 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)
-startup = ["SINKMED.EXE"]
+startup = ["SINKMED.EXE", "SKVIDA.EXE", "SKFINO.EXE", "SKFINU.EXE", "SKVER.EXE"]
 calls = ["root", "proc", "objects", "memory", "console", "sink", "time"]

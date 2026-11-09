@@ -811,6 +811,11 @@ static void caso_3(void)
     crear(3, codigo_3, sizeof codigo_3, args_3, sizeof args_3);
     /* Thread 2 of the same priority, on the same core, while thread 1 sleeps. */
     exigir("os2exec_reservar_hilo 2", os2exec_reservar_hilo(&x, actual, 2, &e), OS_OK);
+    {
+        uint32_t creada = 0;   /* Spec S11: the monitor zeroes the window of the slot before entering */
+
+        exigir("vmctl.window_create 2", gen_vmctl_window_create(proc_actual, 2, &creada), OS_OK);
+    }
     exigir("task.create_thread 2", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
     exigir("task.start_thread 2", gen_task_start_thread(proc_actual, 2), OS_OK);
     atender(2);
@@ -1038,6 +1043,11 @@ static void caso_10(void)
     exigir("os2exec_proc_crear de C", os2exec_proc_crear(&x, &config, &proc_c, &e), OS_OK);
     crear(10, codigo_10, sizeof codigo_10, args_10, sizeof args_10);
     exigir("os2exec_reservar_hilo 2", os2exec_reservar_hilo(&x, actual, 2, &e), OS_OK);
+    {
+        uint32_t creada = 0;   /* Spec S11: the monitor zeroes the window of the slot before entering */
+
+        exigir("vmctl.window_create 2", gen_vmctl_window_create(proc_actual, 2, &creada), OS_OK);
+    }
     exigir("task.create_thread 2", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
     exigir("task.start_thread 2", gen_task_start_thread(proc_actual, 2), OS_OK);
     atender(2);
@@ -1121,6 +1131,11 @@ static void caso_11(void)
     dir_x = allocs_11 = 0;
     crear(11, codigo_11, sizeof codigo_11, args_11, sizeof args_11);
     exigir("os2exec_reservar_hilo 2", os2exec_reservar_hilo(&x, actual, 2, &e), OS_OK);
+    {
+        uint32_t creada = 0;   /* Spec S11: the monitor zeroes the window of the slot before entering */
+
+        exigir("vmctl.window_create 2", gen_vmctl_window_create(proc_actual, 2, &creada), OS_OK);
+    }
     exigir("task.create_thread 2", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
     exigir("task.start_thread 2", gen_task_start_thread(proc_actual, 2), OS_OK);
     atender(2);

@@ -20,3 +20,13 @@ out = [
   { name = "buf", type = "bytes", max = 1048576, window = true, count = "n" },
   { name = "n",   type = "size" },
 ]
+
+# 1 if the window of the caller is all zero (Spec S11, R4; D-221).
+[[op]]
+name = "cero"
+id = 2
+reply = true
+errors = []
+out = [
+  { name = "es_cero", type = "u32" },
+]

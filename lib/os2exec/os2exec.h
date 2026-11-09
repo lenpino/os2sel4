@@ -106,6 +106,14 @@ struct os2exec_ops {
      * of proc, which task.stop_thread already stopped for good (B2 of D-213).
      */
     enum os_status (*epoch_clear)(void *ctx, os_procid_t proc, uint32_t k);
+    /*
+     * Spec S11 (D-221, D-223): vmctl.window_create of slot k (*creada = 1 if it
+     * made it), vmctl.window_destroy of a window just created, and xfer.drain
+     * of slot k in every server with window, as a barrier.
+     */
+    enum os_status (*window_create)(void *ctx, os_procid_t proc, uint32_t k, uint32_t *creada);
+    enum os_status (*window_destroy)(void *ctx, os_procid_t proc, uint32_t k);
+    enum os_status (*xfer_drain)(void *ctx, os_procid_t proc, uint32_t k);
     /* vmctl.space_create (kind 1, guest with EPT). */
     enum os_status (*space_create)(void *ctx, os_procid_t proc, uint32_t kind);
     /* vmctl (Spec S8, «Memoria»): addr and size in bytes of the guest. */

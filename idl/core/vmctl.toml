@@ -177,13 +177,13 @@ in = [
 # task and in every server with window = true, charged to the quota of the
 # space (D-211). If it already exists it does nothing and created = 0; created
 # = 1 means this call made it. A failure leaves nothing created. Called by the
-# personality for its threads and by proc for the initial thread of a native
-# process. NOT_FOUND: no space; INVALID_ARGUMENT: k out of 1 .. max_threads - 1.
+# personality for its threads and by whoever creates the space of a native
+# process, right after vmctl.space_create (Spec S11, R4; D-222). NOT_FOUND: no space; INVALID_ARGUMENT: k out of 1 .. max_threads - 1.
 [[op]]
 name = "window_create"
 id = 12
 reply = true
-callers = ["personality", "proc"]
+callers = ["personality"]
 errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "NO_MEMORY", "INTERNAL"]
 in = [
   { name = "proc", type = "procid" },

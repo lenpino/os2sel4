@@ -50,6 +50,10 @@ extern uint32_t falso_arrancados;
 /* Spec S10, R9: TCB indexes with a time.drop (since S13, R3; D-252), and the ones of proc stopped by task.stop_thread. */
 extern uint32_t falso_descartados;
 uint32_t falso_detenidos(uint64_t proc);
+/* Spec S11: windows and drains: bitmasks per TCB index; a failure can be injected. */
+extern int falso_ventana_falla, falso_drenaje_falla;
+extern uint32_t falso_ventanas, falso_drenados;
+
 /* Spec S13, R1: TCB indexes cleared by vmctl.epoch_clear; it fails with INTERNAL if falso_epoca_falla. */
 extern uint32_t falso_epocas_limpiadas;
 extern int falso_epoca_falla;

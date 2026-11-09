@@ -48,12 +48,20 @@ terminado»; no line may start with «memoria: », «objetos: », «consola: »,
 
 import re
 import sys
+from pathlib import Path
 
 SERVIDORES = ["time", "memory", "objects", "proc", "console", "os2"]
 PRESUPUESTOS = "memoria: presupuestos pool="
 FALLOS = ("memoria: ", "objetos: ", "consola: ", "srvloop: ", "S3 FALLO SERVIDOR", "S3 arranque detenido")
 EXEC = re.compile(r"^os2: exec (\S+) pid=(\d+) hmod=\d+$")
 FIN = re.compile(r"^os2: fin pid=(\d+) motivo=(\S+)(.*)$")
+
+
+def ventana_paginas():
+    """Frames of a transfer window (Spec S11; precision of D-221), from the constant generated for the s10 image."""
+    cabecera = Path(__file__).resolve().parents[1] / "out" / "gen-s10" / "include" / "gen_cspace.h"
+    m = re.search(r"#define GEN_WINDOW_BITS (\d+)", cabecera.read_text())
+    return (1 << int(m.group(1))) // 0x1000
 
 
 def lineas(ruta):
@@ -114,9 +122,10 @@ def hilosb_esperado():
     for k in range(4, 16):
         e[("hilos", f"crear_{k:02d}")] = "0"
         e[("hilos", f"tid_{k:02d}")] = str(k)
-    # Every thread: 3 frames of the per-thread block (term of baseline-S10-C), 2 of its GDT and 4 of its
-    # stack (cbStack = 0x4000); the TIB block shares the page of thread 1 (D-165).
-    e.update({("usados", "antes"): None, ("usados", "despues"): None, ("usados", "por_hilo"): "9",
+    # Every thread: 3 frames of the per-thread block (term of baseline-S10-C), 2 of its GDT, 4 of its
+    # stack (cbStack = 0x4000) and those of its transfer window (Spec S11; precision of D-221, generated
+    # by stubgen); the TIB block shares the page of thread 1 (D-165).
+    e.update({("usados", "antes"): None, ("usados", "despues"): None, ("usados", "por_hilo"): str(9 + ventana_paginas()),
               ("usados", "resto"): "0", ("hilos", "tids_en_orden"): "1", ("hilos", "listos"): "1",
               ("hilos", "crear_16"): "164", ("hilos", "tid_16"): "0x00000000",
               # cbStack = 0 gives 87 (precision of D-208 of 1 November 2026).

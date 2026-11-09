@@ -329,6 +329,39 @@ static enum os_status time_drop(void *ctx, os_procid_t proc, uint32_t tid)
     return OS_NOT_FOUND;
 }
 
+/* Spec S11 (D-221, D-223): windows and drains, logged; each one can be made to fail. */
+int falso_ventana_falla, falso_drenaje_falla;
+uint32_t falso_ventanas, falso_drenados;
+
+static enum os_status window_create(void *ctx, os_procid_t proc, uint32_t k, uint32_t *creada)
+{
+    (void)ctx;
+    anotar("window_create", os_procid_v(proc));
+    if (falso_ventana_falla)
+        return OS_NO_MEMORY;
+    *creada = (falso_ventanas & 1u << k) == 0;
+    falso_ventanas |= 1u << k;
+    return OS_OK;
+}
+
+static enum os_status window_destroy(void *ctx, os_procid_t proc, uint32_t k)
+{
+    (void)ctx;
+    anotar("window_destroy", os_procid_v(proc));
+    falso_ventanas &= ~(1u << k);
+    return OS_OK;
+}
+
+static enum os_status xfer_drain(void *ctx, os_procid_t proc, uint32_t k)
+{
+    (void)ctx;
+    anotar("xfer_drain", os_procid_v(proc));
+    if (falso_drenaje_falla)
+        return OS_INTERNAL;
+    falso_drenados |= 1u << k;
+    return OS_OK;
+}
+
 /* Spec S13, R1 (D-251, 3): vmctl.epoch_clear, logged; it fails if falso_epoca_falla. */
 uint32_t falso_epocas_limpiadas;
 int falso_epoca_falla;
@@ -379,6 +412,9 @@ const struct os2exec_ops falso_ops = {
     .task_stop_thread = task_stop_thread,
     .time_drop = time_drop,
     .epoch_clear = epoch_clear,
+    .window_create = window_create,
+    .window_destroy = window_destroy,
+    .xfer_drain = xfer_drain,
     .space_create = space_create,
     .reserve = reserve,
     .commit = commit,

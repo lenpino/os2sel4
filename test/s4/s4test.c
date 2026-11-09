@@ -541,6 +541,11 @@ static void verificar_17(void)
         falla("error del kind 5", exc.error);
     esperando_centinela = 1;
     centinela_visto = 0;
+    {
+        uint32_t creada = 0;   /* Spec S11: the monitor zeroes the window of the slot before entering */
+
+        exigir("vmctl.window_create centinela", gen_vmctl_window_create(proc_actual, 2, &creada), OS_OK);
+    }
     exigir("task.create_thread centinela", gen_task_create_thread(proc_actual, 2, PRIO_MONITOR), OS_OK);
     exigir("task.start_thread centinela", gen_task_start_thread(proc_actual, 2), OS_OK);
     atender(centinela);

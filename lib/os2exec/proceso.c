@@ -361,7 +361,7 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
                                     struct os2exec_error *e)
 {
     const struct os2exec_ops *o = x->ops;
-    uint32_t i;
+    uint32_t i, creada = 0;
     enum os_status st;
 
     /* GDT and per-thread block of thread 1, reserved by the facade (D-131, D-205). */
@@ -373,6 +373,9 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
         if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
             return fallar(e, st, "objects.install", i);
     }
+    /* Spec S11 (D-221): the transfer window of thread 1, before it starts. */
+    if ((st = o->window_create(o->ctx, p->proc, h->tcb, &creada)) != OS_OK)
+        return fallar(e, st, "vmctl.window_create", h->tcb);
     if ((st = o->task_create_thread(o->ctx, p->proc, h->tcb, cfg->prioridad)) != OS_OK)
         return fallar(e, st, "task.create_thread", h->tcb);
     if ((st = o->task_start_thread(o->ctx, p->proc, h->tcb)) != OS_OK)
@@ -544,7 +547,7 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     const struct os2exec_hilo *c = os2exec_hilo_de_tcb(p, creador);
     struct os2exec_hilo *h = 0, n = { 0 };
     uint8_t pila[PILA_HILO];
-    uint32_t i, st;
+    uint32_t i, st, creada = 0;
     enum os_status s;
 
     limpiar_error(e);
@@ -584,8 +587,13 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     poner32(pila + 4, param);
     if (p->tib == 0)
         s = OS_INTERNAL;
-    else if ((s = escribir_tib(x, p, &n)) == OS_OK && (s = escribir(x, p, n.tope - PILA_HILO, pila, PILA_HILO)) == OS_OK)
+    else if ((s = escribir_tib(x, p, &n)) == OS_OK && (s = escribir(x, p, n.tope - PILA_HILO, pila, PILA_HILO)) == OS_OK &&
+             /* Spec S11 (D-221): the window of the slot; a failure undoes everything. */
+             (s = o->window_create(o->ctx, p->proc, n.tcb, &creada)) == OS_OK) {
         s = o->task_create_thread(o->ctx, p->proc, n.tcb, n.prio);
+        if (s != OS_OK && creada)
+            o->window_destroy(o->ctx, p->proc, n.tcb);
+    }
     if (s != OS_OK) {
         os2mem_objeto_liberar(&p->arena, &p->vm, n.pila);
         liberar_internas(x, p, n.tcb, NINTERNAS);
@@ -701,6 +709,11 @@ uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t 
         fallar(e, st, "task.stop_thread", tcb);
         return OS2EXEC_HILO_INTERNO;
     }
+    /* Spec S11 (D-223): no operation can reach its transfer window before the slot is reused. */
+    if ((st = o->xfer_drain(o->ctx, p->proc, tcb)) != OS_OK) {
+        fallar(e, st, "xfer.drain", tcb);
+        return OS2EXEC_HILO_INTERNO;
+    }
     /* (3) Deferred replies, pending operations and identity. */
     n = os2exec_hilo_termino(p, h->tid, r);
     if (h->esperando)
@@ -764,6 +777,9 @@ enum os_status os2exec_reiniciar_uno(struct os2exec *x, struct os2exec_proc *p, 
     limpiar_error(e);
     if (h->estado != OS2EXEC_HILO_DETENIDO || p->eip_term == 0)
         return fallar(e, OS_INTERNAL, "reinicio del hilo 1", h->estado);
+    /* D-251, precision of 9 November 2026 (S11): the drain is a barrier before the restart. */
+    if ((st = o->xfer_drain(o->ctx, p->proc, h->tcb)) != OS_OK)
+        return fallar(e, st, "xfer.drain", h->tcb);
     if ((st = o->epoch_clear(o->ctx, p->proc, h->tcb)) != OS_OK)
         return fallar(e, st, "vmctl.epoch_clear", h->tcb);
     if ((st = o->task_create_thread(o->ctx, p->proc, h->tcb, h->prio)) != OS_OK)

@@ -23,10 +23,14 @@ void gen_call(enum gen_server server, const struct gen_msg *req, struct gen_msg 
     }
 }
 
-/* Spec S11 (D-101, D-224): only a native task has a window of its own. */
-uint8_t *gen_client_window(void)
+/*
+ * Spec S11 (D-101, D-224): by default a client has no window (a server, or a
+ * native process without a space). A native program with a window links
+ * ventana_nativa.c, whose strong definition replaces this one.
+ */
+uint8_t * __attribute__((weak)) gen_client_window(void)
 {
-    return kal42_boot()->kind == GEN_KIND_NATIVE ? (uint8_t *)GEN_WINDOW_TASK(kal42_tid()) : 0;
+    return 0;
 }
 
 void gen_send(enum gen_server server, const struct gen_msg *msg)

@@ -19,8 +19,8 @@ TIB de los hilos nuevos van en ella (D-165). En R4, un hilo se emulaba con
 | Presupuesto | Valor | Efectivo |
 | --- | --- | --- |
 | `critical_reserve` | `{ bytes = 4096000 }` | 1000 objetos |
-| `space_quota` | `{ bytes = 32768 }` | 8 frames por espacio |
-| `critical_slots` | `{ slots = 192470 }` | 40 ranuras para el resto, es decir, 20 frames |
+| `space_quota` | `{ bytes = 294912 }` | 72 frames por espacio |
+| `critical_slots` | `{ slots = 192214 }` | 296 ranuras para el resto, es decir, 148 frames |
 
 Con `cnode_bits = 18` y `load_window_bits = 28`, memoria tiene 96 255
 objetos y 192 510 ranuras de objetos (`servers/memory/README.md`).
@@ -29,8 +29,8 @@ objetos y 192 510 ranuras de objetos (`servers/memory/README.md`).
 
 | Caso | Qué hace | Qué exige |
 | --- | --- | --- |
-| 1 `cuota` | A compromete páginas hasta el primer fallo. B reserva su página TIB, crea cuatro hilos y compromete hasta el primer fallo. Un quinto hilo de B. Con la cuota de A agotada se crea C. | A compromete 8 frames y su causa es la cuota. Cada hilo de B cuesta 1 frame de aplicación (su pila), 5 internos y ninguna tabla, salvo el primero, que crea las 5 tablas de las regiones de la GDT y del bloque por hilo («S10A hilo costo»). Después, B compromete 3 frames (8 − 1 de la página TIB − 4 pilas) y su causa es la cuota. El quinto hilo da 8 con causa cuota, y los frames de usuario, los internos y las tablas de B quedan como antes del intento. C tiene 67 frames internos: el mapa de páginas, las dos páginas de épocas (desde R5b) y el centinela. |
-| 2 `ranuras` | C compromete páginas hasta el primer fallo. | C compromete 4 frames (20 menos los 16 de A y B) y su causa son las ranuras. Su cuota no está agotada y el pool tiene frames libres. |
+| 1 `cuota` | A compromete páginas hasta el primer fallo. B reserva su página TIB, crea cuatro hilos y compromete hasta el primer fallo. Un quinto hilo de B. Con la cuota de A agotada se crea C. | A compromete 72 frames y su causa es la cuota. Cada hilo de B cuesta 17 frames de aplicación (su pila y los 16 de su ventana de transferencia, Spec S11), 5 internos y ninguna tabla, salvo el primero, que crea las 5 tablas de las regiones de la GDT y del bloque por hilo y las de las ventanas («S10A hilo costo»). Después, B compromete 3 frames (72 − 1 de la página TIB − 4 × 17) y su causa es la cuota. Un hilo que aún puede tomar su pila pero no su ventana da 8 y deja las cuentas como estaban (Spec S11, R4). El quinto hilo da 8 con causa cuota, y los frames de usuario, los internos y las tablas de B quedan como antes del intento. C tiene 67 frames internos: el mapa de páginas, las dos páginas de épocas (desde R5b) y el centinela. |
+| 2 `ranuras` | C compromete páginas hasta el primer fallo. | C compromete 4 frames (148 menos los 144 de A y B) y su causa son las ranuras. Su cuota no está agotada y el pool tiene frames libres. |
 | 3 `tres` | D compromete, llena con páginas internas la reserva crítica, crea un hilo, vuelve a comprometer y crea un proceso. Después terminan A, B, C y D. | El primer compromiso falla por las ranuras y el relleno por la reserva crítica. `DosCreateThread` da 8 con causa reserva crítica y el aviso de memoria entre «S10A hilo de D: intento» y «S10A hilo de D: NO_MEMORY», y las cuentas de D quedan como antes del intento. El segundo compromiso falla por las ranuras y la creación del proceso con `NO_MEMORY`. Desde R7, `s10a` ya no crea 15 hilos: el límite lo prueba la imagen `s10` (caso 4). |
 | 4 `centinela` | H llena la reserva crítica; las últimas 100 páginas son reservas propias. Devuelve una por vez hasta que un proceso cabe, lo termina y vuelve a tomar una página. | La creación siguiente da `NO_MEMORY` (8 en la fachada), y el único aviso de memoria entre «S10A centinela: intento» y «S10A centinela: NO_MEMORY» es `para=centinela`. |
 | 5 `tablas` | T compromete y libera una página cada 2 MB hasta el primer fallo. | El fallo es de la reserva crítica: no caben más tablas. |

@@ -347,6 +347,18 @@ exe_c SEMTEST.EXE semtest.o
 cc "$ROOT/test/s11/sinkmed.c"
 as "$ROOT/test/s11/sinke.asm"
 link SINKMED.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sinkmed.o" "file $OBJ/sinke.o" "$LIB" "import SinkRead SINKAPI.1"
+# SKVIDA, SKFINO, SKFINU, SKTERM.DLL and SKVER (Spec S11, R4; D-223, D-251).
+cc "$ROOT/test/s11/skvida.c"
+link SKVIDA.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/skvida.o" "$LIB" "import SinkCero SINKAPI.2"
+cc "$ROOT/test/s11/skver.c"
+exe_c SKVER.EXE skver.o
+cc "$ROOT/test/s11/skterm.c"
+dll SKTERM.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/skterm.o" "$LIB" "export SkNada.1"
+for c in OTRO UNO; do
+    n=$(echo ${c:0:1} | tr '[:upper:]' '[:upper:]')
+    $WCC -dSKFIN_$c -fo="$OBJ/skfin$n.o" "$ROOT/test/s11/skfin.c"
+    link SKFIN$n.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/skfin$n.o" "$LIB" "import SkNada SKTERM.1"
+done
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"

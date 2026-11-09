@@ -216,10 +216,26 @@ static void comprobar_paginacion(struct hilo *h, uint32_t pgdir)
         interno(h, "CR3 releído", 0, VMCS_CR3);
 }
 
+/*
+ * Spec S11 (D-221, D-223; D-251, precision of 9 November 2026): the transfer
+ * window of this slot is zeroed before the first guest entry, after the drain
+ * the personality did before reassigning the slot.
+ */
+static void ventana_cero(uint32_t k)
+{
+    uint64_t *v = (uint64_t *)GEN_WINDOW_TASK(k);
+    uint32_t i;
+
+    for (i = 0; i < GEN_WINDOW_BYTES / sizeof *v; i++)
+        v[i] = 0;
+}
+
 static void preparar(struct hilo *h, uint32_t esp, uint32_t tib, uint32_t pgdir, uint32_t tlm)
 {
     uint64_t *gdt = (uint64_t *)(kal42_boot()->guest_window + gdt_base(h->tid));
     unsigned i;
+
+    ventana_cero(h->tid);
 
     /* D-88 GDT through the host window; in the EPT it is read-only (D-76). */
     gdt_llenar(gdt, tib);
