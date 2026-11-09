@@ -26,16 +26,23 @@ requiere y `HITO5.EXE` no usa:
 
 | Ordinal | API | Estado |
 | --- | --- | --- |
-| 231 | No identificada en esta revisión | Sin fila en `docs/fuentes.md` |
-| 324 | No identificada en esta revisión | Sin fila en `docs/fuentes.md` |
-| 326 | No identificada en esta revisión | Sin fila en `docs/fuentes.md` |
-| 328 | No identificada en esta revisión | Sin fila en `docs/fuentes.md` |
-| 329 | No identificada en esta revisión | Sin fila en `docs/fuentes.md` |
+| 231 | `DosDevConfig` | osFree, bloque 255 |
+| 324 | `DosCreateEventSem` | osFree, bloque 348 |
+| 326 | `DosCloseEventSem` | osFree, bloque 350 |
+| 328 | `DosPostEventSem` | osFree, bloque 352 |
+| 329 | `DosWaitEventSem` | osFree, bloque 353 |
 | 348 | `DosQuerySysInfo` | Fila «Nombres de las 11 importaciones» |
 
-Los nombres de esos cinco ordinales no se buscaron hasta agotar el corpus,
-porque la variante es solo informativa. Si alguna spec la llega a usar, hay
-que documentarlos antes.
+Los cinco nombres de osFree vienen de la tabla de DOSCALLS
+(`osfree/OF-004_os2_modules_doscalls.html` del corpus local, sección
+«DOSCALLS › Entry points»), verificada con `os2_search` en modo literal el 9
+de noviembre de 2026. Es evidencia secundaria de terceros (enmienda de D-04):
+solo se usan nombres y ordinales. Esos cinco ordinales no tienen fila en
+`docs/fuentes.md`, porque la variante es solo informativa. Si alguna spec la
+llega a usar, hay que documentarlos antes con su fila.
+
+La biblioteca multihilo de Open Watcom usa semáforos de evento, que quedaron
+fuera de SM (D-216). La variante sigue sin entrar en el mapa.
 
 ## Referencia en ArcaOS
 
@@ -65,6 +72,11 @@ archivo no se versiona: el orden de sus registros depende de los hilos. Su
 SHA-256 en esta corrida fue
 `ec67bc8af49bf3e82b4ee758fe2c51d54ec5669b48cdc3b1aadb00db3296c224`, que
 identifica solo esta corrida.
+
+**Observación informativa.** En `HITO5.DAT`, los registros consecutivos
+cambian de hilo 3999 veces de 3999 posibles, porque los hilos se alternaron
+estrictamente bajo el mutex. No es un requisito para os2sel4, porque la
+comparación no depende del orden.
 
 **Binarios ejecutados.** SHA-256 de `HITO5.EXE`:
 `0db7f69f345664811c64b7c04b79b93f8a7e13a186489c54e96ba7e3f1994451`. SHA-256

@@ -16,9 +16,10 @@ HITO5.DAT is not compared, so nothing here depends on the order of the
 threads. Required:
   - in the reference and in an ArcaOS run: exactly the summary and then the
     line of the DLL, code 0 and a HITO5.DAT of 210361 bytes;
-  - in os2sel4: the «hito5: » lines of the reference in COM1. The line of the
-    DLL may be missing there, its absence proves nothing (D-228); the evidence
-    is COM2: one «os2: terminacion pid=<p> modulo=HITO5 hmod=<h>», not
+  - in os2sel4: the summary and then the line of the DLL in COM1, because
+    DosWrite works inside a termination routine on ArcaOS and on os2sel4
+    (D-250, case 10, and test-s13; this makes the warning of D-228 precise);
+    and, in COM2, one «os2: terminacion pid=<p> modulo=HITO5 hmod=<h>», not
     interrupted, then «os2: terminacion pid=<p> rutinas=<k>» with k equal to
     the routines logged for p, then «os2: fin pid=<p> motivo=exit codigo=0»,
     and no «os2: terminacion falla».
@@ -125,13 +126,8 @@ def comprobar_com2(com2):
 def comparar_os2sel4(ref_salida, com1, com2):
     """Differences of an os2sel4 run from the reference."""
     errores = []
-    esperadas = [l for l in de_hito5(ref_salida) if l.startswith(PREFIJO_EXE)]
-    obtenidas = [l for l in de_hito5(com1) if l.startswith(PREFIJO_EXE)]
-    if obtenidas != esperadas:
-        errores.append(f"COM1: las líneas de hito5 difieren de la referencia: {obtenidas}")
-    dll = [l for l in de_hito5(com1) if l.startswith(PREFIJO_DLL)]
-    if dll not in ([], [TERMINACION]):
-        errores.append(f"COM1: líneas inesperadas de la DLL: {dll}")
+    if de_hito5(com1) != de_hito5(ref_salida):
+        errores.append(f"COM1: las líneas de hito5 difieren de la referencia: {de_hito5(com1)}")
     return errores + comprobar_com2(com2)
 
 

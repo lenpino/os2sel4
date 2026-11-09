@@ -14,7 +14,7 @@ REFERENCIA = RAIZ / "docs" / "investigacion" / "h5" / "2026-11-08"
 RESUMEN = "hito5: hilos=4 registros=4000 bytes=210361 dll=ok"
 TERMINACION = "hito5.dll: terminacion"
 
-COM1 = f"S7 consola\n{RESUMEN}\nS7 fin\n"
+COM1 = f"S7 consola\n{RESUMEN}\n{TERMINACION}\nS7 fin\n"
 COM2 = """\
 os2: arranque terminado
 os2: terminacion pid=3 modulo=HITO5 hmod=7
@@ -111,17 +111,23 @@ class Os2sel4(Base):
         r = self.correr()
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_la_linea_de_la_dll_es_opcional_en_com1(self):
-        self.assertEqual(self.correr(com1=f"{RESUMEN}\n{TERMINACION}\n").returncode, 0)
+    def test_falta_la_linea_de_la_dll(self):
+        self.difiere(com1=f"S7 consola\n{RESUMEN}\n")
+
+    def test_linea_de_la_dll_antes_del_resumen(self):
+        self.difiere(com1=f"{TERMINACION}\n{RESUMEN}\n")
 
     def test_linea_de_la_dll_desconocida(self):
         self.difiere(com1=f"{RESUMEN}\nhito5.dll: otra\n")
 
+    def test_linea_de_la_dll_doble(self):
+        self.difiere(com1=f"{RESUMEN}\n{TERMINACION}\n{TERMINACION}\n")
+
     def test_falta_el_resumen(self):
-        self.difiere(com1="S7 consola\n")
+        self.difiere(com1=f"S7 consola\n{TERMINACION}\n")
 
     def test_resumen_doble(self):
-        self.difiere(com1=f"{RESUMEN}\n{RESUMEN}\n")
+        self.difiere(com1=f"{RESUMEN}\n{RESUMEN}\n{TERMINACION}\n")
 
     def test_resumen_alterado(self):
         self.difiere(com1=COM1.replace("dll=ok", "dll=mal"))
