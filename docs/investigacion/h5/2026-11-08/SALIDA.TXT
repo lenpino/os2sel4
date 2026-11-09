@@ -1,0 +1,2 @@
+hito5: hilos=4 registros=4000 bytes=210361 dll=ok
+hito5.dll: terminacion
