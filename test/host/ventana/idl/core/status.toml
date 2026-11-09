@@ -1,0 +1,75 @@
+# Neutral statuses of the core services (D-110, D-128). stubgen generates
+# enum os_status (out/gen/include/os_tipos.h). The values are not APIRETs: the
+# facade translates them with api/errors.toml and the map.
+
+[[status]]
+name = "OK"
+value = 0
+description = "sin error"
+
+[[status]]
+name = "NO_MEMORY"
+value = 1
+description = "sin memoria"
+
+[[status]]
+name = "INVALID_ARGUMENT"
+value = 2
+description = "argumento inválido o mensaje mal formado"
+
+[[status]]
+name = "INVALID_ADDRESS"
+value = 3
+description = "dirección inválida"
+
+[[status]]
+name = "ACCESS_DENIED"
+value = 4
+description = "llamador o derecho no autorizado"
+
+[[status]]
+name = "NOT_FOUND"
+value = 5
+description = "no existe"
+
+[[status]]
+name = "ALREADY_EXISTS"
+value = 6
+description = "ya existe"
+
+[[status]]
+name = "QUOTA_EXCEEDED"
+value = 7
+description = "límite agotado"
+
+[[status]]
+name = "BUSY"
+value = 8
+description = "ocupado"
+
+[[status]]
+name = "INTERRUPTED"
+value = 9
+description = "interrumpido"
+
+[[status]]
+name = "NOT_SUPPORTED"
+value = 10
+description = "operación no admitida"
+
+[[status]]
+name = "INTERNAL"
+value = 11
+description = "error interno"
+
+[[status]]
+name = "INVALID_HANDLE"
+value = 12
+description = "handle inválido"
+
+# Refinement of D-128 (Spec S8, decision 22): device failure while writing or
+# flushing, such as the console UART failing.
+[[status]]
+name = "IO_ERROR"
+value = 13
+description = "error de entrada/salida del dispositivo"

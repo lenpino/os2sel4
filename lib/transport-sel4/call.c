@@ -23,6 +23,12 @@ void gen_call(enum gen_server server, const struct gen_msg *req, struct gen_msg 
     }
 }
 
+/* Spec S11 (D-101, D-224): only a native task has a window of its own. */
+uint8_t *gen_client_window(void)
+{
+    return kal42_boot()->kind == GEN_KIND_NATIVE ? (uint8_t *)GEN_WINDOW_TASK(kal42_tid()) : 0;
+}
+
 void gen_send(enum gen_server server, const struct gen_msg *msg)
 {
     seL4_Send(GEN_SLOT_SERVER(kal42_tid(), server), transport_encode(msg));

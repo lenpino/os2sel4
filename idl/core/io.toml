@@ -14,7 +14,8 @@ name = "io"
 id = 9
 protocol = true
 
-# Right WRITE. No byte translation (D-63); fragments per message (D-134).
+# Right WRITE. No byte translation (D-63). buf goes by the transfer window above
+# the threshold, at most 2^window_bits per chunk (Spec S11; D-134, D-224).
 # IO_ERROR: device failure (decision 22).
 [[op]]
 name = "write"
@@ -25,7 +26,7 @@ fragment = { sum = "written" }
 errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR"]
 in = [
   { name = "h",   type = "handle" },
-  { name = "buf", type = "bytes", max = 65536 },
+  { name = "buf", type = "bytes", max = 65536, window = true },
 ]
 out = [
   { name = "written", type = "size" },

@@ -24,7 +24,8 @@ import modelo  # noqa: E402
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Generador de stubs de os2sel4 (S2)")
     ap.add_argument("--idl", required=True, action="append", help="directorio de la IDL (idl/, con core/ y os2/); se repite")
-    ap.add_argument("--api", required=True, help="directorio del mapa y errors.toml (api/)")
+    ap.add_argument("--api", required=True, action="append",
+                    help="directorio del mapa; el primero con errors.toml (api/); se repite")
     ap.add_argument("--servers", help="servidores (por omisión servers.toml de la primera --idl)")
     ap.add_argument("--out", help="directorio de salida (out/gen/); sin él solo valida")
     args = ap.parse_args(argv)

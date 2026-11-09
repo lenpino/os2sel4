@@ -286,6 +286,13 @@ void gen_send(enum gen_server server, const struct gen_msg *msg);
 uint32_t gen_max_bytes(void);
 
 /*
+ * Spec S11 (D-101, D-224): ventana de transferencia del hilo cliente nativo, o
+ * NULL si no tiene (un servidor). lib/transport-sel4/ la implementa; test/host/,
+ * en falso.
+ */
+uint8_t *gen_client_window(void);
+
+/*
  * Búfer del hilo actual para el segmento i (0 o 1), de gen_max_bytes() bytes.
  * Los dos están disponibles a la vez. El contenido es válido hasta la
  * siguiente gen_call o gen_send del mismo hilo; la respuesta llega en el
@@ -589,6 +596,7 @@ class _Api:
         lee = [p for p in ptrs if p.dir in ("in", "inout")]
         escribe = [p for p in ptrs if p.dir in ("out", "inout")]
         frag = op.suma is not None
+        vent = op.ventana
         # Capacity (outputs) or size (inputs) of every ptr with a bytes.
         cap = {p.nombre: f"cap_{p.nombre}" for p in escribe if op.campo_out(p.desde).tipo == "bytes"}
         tam = {p.nombre: f"len_{p.nombre}" for p in lee if op.campo_in(p.to).tipo == "bytes"}
@@ -610,7 +618,7 @@ class _Api:
             self.e(f"    uint32_t o_{p.nombre};")
         for c in tablas_in:
             self.e(f"    gen_word_t w_{c.nombre};")
-        if frag:
+        if frag or vent is not None:
             self.e("    uint64_t suma;")
         if op.reply or exp.especiales:
             self.e("    uint32_t ret;")
@@ -636,11 +644,16 @@ class _Api:
                 self.e(f"    if (!gen_ptr_ok({dirp}, {tam[p.nombre]}))")
                 self.e(f"        {self.mala(dirp)}")
                 if not frag:
-                    self.e(f"    if ({tam[p.nombre]} > gen_min({campo.max}u, gen_max_bytes()))")
+                    limite = "GEN_WINDOW_BYTES" if vent is not None else "gen_max_bytes()"
+                    self.e(f"    if ({tam[p.nombre]} > gen_min({campo.max}u, {limite}))")
                     self.e("        return ERROR_INVALID_PARAMETER;")
             if p.nombre in cap:
                 campo = op.campo_out(p.desde)
-                self.e(f"    {cap[p.nombre]} = gen_min(gen_min({self.size(p)}, {campo.max}u), gen_max_bytes());")
+                if campo.window and frag:
+                    self.e(f"    {cap[p.nombre]} = {self.size(p)};")   # Spec S11: by window chunks
+                else:
+                    limite = "GEN_WINDOW_BYTES" if campo.window else "gen_max_bytes()"
+                    self.e(f"    {cap[p.nombre]} = gen_min(gen_min({self.size(p)}, {campo.max}u), {limite});")
                 self.e(f"    if (!gen_ptr_ok({dirp}, {cap[p.nombre]}))")
                 self.e(f"        {self.mala(dirp)}")
             if p.nombre not in tam and p.nombre not in cap:
@@ -653,7 +666,7 @@ class _Api:
             dirp = self.arg(p.nombre)
             if p.nombre in val:
                 self.e(f"    if (gen_guest_read({dirp}, &{val[p.nombre]}, 4) != 0)")
-            elif frag:
+            elif frag or vent is not None:
                 self.e(f"    if (gen_guest_check({dirp}, {tam[p.nombre]}, 0) != 0)")
             else:
                 s = self.segs[p.to]
@@ -678,6 +691,8 @@ class _Api:
                 self.e(f"    req.nsegs = {s + 1};")
             else:
                 self.e(f"    req.w[req.nwords++] = {expr[c.nombre]};")
+        if vent is not None:
+            self.e("    req.w[req.nwords++] = 0;  /* longitud por la ventana (Spec S11, D-224) */")
         for c in op.salidas:
             if c.tipo == "bytes":
                 s = self.segs[c.nombre]
@@ -692,7 +707,9 @@ class _Api:
             self.e("}")
             return "\n".join(self.l)
 
-        if frag:
+        if vent is not None:
+            self.emitir_ventana(tam, cap)
+        elif frag:
             self.emitir_fragmentos(lee, tam)
         else:
             self.llamada()
@@ -710,6 +727,8 @@ class _Api:
         for p in escribe:
             dirp = self.arg(p.nombre)
             campo = op.campo_out(p.desde)
+            if campo.tipo == "bytes" and campo.window:
+                continue   # copied chunk by chunk (emitir_ventana)
             if campo.tipo == "bytes":
                 s = self.segs[campo.nombre]
                 self.e(f"    if (rep.seg_len[{s}] < {cap[p.nombre]})")
@@ -718,13 +737,69 @@ class _Api:
                 self.e(f"        gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
                 self.e(f"        {self.mala(dirp)}")
                 self.e("    }")
-            elif frag and campo.nombre == op.suma:
+            elif (frag and campo.nombre == op.suma) or (vent is not None and campo.nombre == vent.cuenta):
                 self.salida(p, campo, "suma")
             else:
                 self.salida(p, campo, f"rep.w[{self.wout[campo.nombre]}]")
         self.e("    return ret;")
         self.e("}")
         return "\n".join(self.l)
+
+    def emitir_ventana(self, tam, cap):
+        """Spec S11 (D-220, D-224): the window field, chunk by chunk of at most the
+        window; above the threshold by the window, otherwise in the message. The
+        copies are gen_guest_* (one epoch span each, closed before the IPC)."""
+        op, exp = self.op, self.exp
+        c = op.ventana
+        entrada = c in op.entradas
+        p = next(q for q in exp.params if (q.to if entrada else q.desde) == c.nombre)
+        s = self.segs[c.nombre]
+        w = len(self.win)
+        total = tam[p.nombre] if entrada else cap[p.nombre]
+        nombre_cuenta = op.suma or c.cuenta
+        palabra = self.wout[nombre_cuenta] if nombre_cuenta else None
+        continua = op.suma is not None
+        addr = self.arg(p.nombre)
+        self.e("    {")
+        self.e("        uint8_t *ven = GEN_WINDOW_TASK_PTR(gen_ventana_k);")
+        self.e("        uint32_t hecho = 0, n;")
+        self.e("        uint64_t parte;")
+        self.e("        int via;")
+        self.e("")
+        self.e("        suma = 0;")
+        self.e("        do {")
+        self.e(f"            n = {total} - hecho < GEN_WINDOW_BYTES ? {total} - hecho : GEN_WINDOW_BYTES;")
+        self.e("            via = n > GEN_WINDOW_THRESHOLD;")
+        if entrada:
+            self.e(f"            if (gen_guest_read({addr} + hecho, via ? ven : gen_seg_buf({s}), n) != 0) {{")
+            self.e("                if (hecho == 0)")
+            self.e(f"                    {self.mala(addr)}")
+            self.e(f"                gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
+            self.e(f"                {self.mala(addr + ' + hecho')}")
+            self.e("            }")
+        self.e(f"            req.w[{w}] = via ? n : 0;")
+        self.e(f"            req.seg_len[{s}] = via ? 0 : n;")
+        self.llamada(12)
+        if palabra is None:
+            self.e("            parte = n;")
+        else:
+            self.e(f"            parte = rep.nwords > {palabra} ? rep.w[{palabra}] : 0;")
+        if not entrada:
+            self.e("            if (rep.nwords != 0 && rep.w[0] == 0) {")
+            self.e("                if (parte > n)")
+            self.e(f"                    {self.interno('OS_INTERNAL')}")
+            self.e(f"                if (gen_guest_write({addr} + hecho, via ? ven : gen_seg_buf({s}), (uint32_t)parte) != 0) {{")
+            self.e(f"                    gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
+            self.e(f"                    {self.mala(addr + ' + hecho')}")
+            self.e("                }")
+            self.e("            }")
+        self.e("            suma += parte;")
+        self.e("            hecho += n;")
+        cond_palabra = f"rep.nwords > {palabra}" if palabra is not None else "rep.nwords != 0"
+        condicion = (f"{cond_palabra} && rep.w[0] == 0 && parte >= n && hecho < {total}"
+                     if continua else "0")
+        self.e(f"        }} while ({condicion});")
+        self.e("    }")
 
     def emitir_fragmentos(self, lee, tam):
         """Fragmentation (D-24): successive calls that add up the `sum` field."""
@@ -828,8 +903,12 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         '#include "gen_guest.h"',
         '#include "gen_route.h"',
         "",
+        '#include "gen_cspace.h"',
+        "",
         "static uint32_t gen_guest_limit = GEN_GUEST_LIMIT_DEFAULT;",
         "",
+        *(["/* Spec S11: ranura de ventana del hilo que despacha (D-221). */",
+           "static uint32_t gen_ventana_k;", ""] if any(e.op.ventana is not None for d, e in remotas) else []),
         "void gen_set_guest_limit(uint32_t limit)",
         "{",
         "    gen_guest_limit = limit;",
@@ -877,7 +956,8 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
     c += [
         "uint32_t gen_dispatch(const struct gen_caller *caller, uint32_t eax, uint32_t edx)",
         "{",
-        "    (void)caller; /* el transporte identifica al llamador por el badge (D-13) */",
+        *(["    gen_ventana_k = caller->tid;"] if any(e.op.ventana is not None for d, e in remotas) else
+          ["    (void)caller; /* el transporte identifica al llamador por el badge (D-13) */"]),
         "    switch (eax) {",
         *casos,
         "    default:",
@@ -922,7 +1002,9 @@ def _prototipo_impl(op):
             args.append(f"{_ctipo(c.tipo)} {c.nombre}")
     for c in op.salidas:
         if c.tipo == "bytes":
-            args += [f"uint8_t *{c.nombre}", f"uint32_t {c.nombre}_cap", f"uint32_t *{c.nombre}_len"]
+            args += [f"uint8_t *{c.nombre}", f"uint32_t {c.nombre}_cap"]
+            if not c.window:   # with window the amount is the output named by count (D-224)
+                args.append(f"uint32_t *{c.nombre}_len")
         else:
             args.append(f"{_ctipo(c.tipo)} *{c.nombre}")
     return f"{_tipo_ret(op)} {_nombre_impl(op)}({', '.join(args)})"
@@ -942,7 +1024,9 @@ def _prototipo_cliente(op):
             args.append(f"{_ctipo(c.tipo)} {c.nombre}")
     for c in op.salidas:
         if c.tipo == "bytes":
-            args += [f"void *{c.nombre}", f"uint32_t {c.nombre}_cap", f"uint32_t *{c.nombre}_len"]
+            args += [f"void *{c.nombre}", f"uint32_t {c.nombre}_cap"]
+            if not c.window:
+                args.append(f"uint32_t *{c.nombre}_len")
         else:
             args.append(f"{_ctipo(c.tipo)} *{c.nombre}")
     return f"{_tipo_ret(op)} gen_{s.nombre}_{op.nombre}({', '.join(args) or 'void'})"
@@ -1039,6 +1123,18 @@ def _demux(s, servidor, srv):
         "}",
         "",
     ]
+    if any(op.ventana is not None for op in s.operaciones):
+        c += [
+            '#include "gen_cspace.h"',
+            "",
+            "/* Spec S11 (D-222): only an OS/2 thread or a native process, with a slot of its own, has a window. */",
+            "static inline int gen_ventana_valida(const struct gen_caller *caller)",
+            "{",
+            "    return (caller->kind == GEN_KIND_OS2 || caller->kind == GEN_KIND_NATIVE) && caller->pid != 0 &&",
+            "           caller->pid < GEN_MAX_TASKS && caller->tid != 0 && caller->tid < GEN_MAX_THREADS;",
+            "}",
+            "",
+        ]
     c += _declarados(s)
     c += [
         f"int gen_{s.nombre}_demux(const struct gen_caller *caller, const struct gen_msg *req, struct gen_msg *rep)",
@@ -1052,11 +1148,17 @@ def _demux(s, servidor, srv):
     for op in s.operaciones:
         segs = _segmentos(op)
         wout = _palabras_out(op)
-        nin = sum(x.tipo != "bytes" for x in op.entradas)
+        vent = op.ventana
+        nin = sum(x.tipo != "bytes" for x in op.entradas) + (1 if vent is not None else 0)
         nsegs = len(segs)
         c.append(f"    case 0x{op.etiqueta:04X}u: {{ /* {op.nombre_completo} */")
+        if vent is not None:
+            c.append(f"        uint8_t *{vent.nombre}_v;")
+            c.append(f"        uint32_t {vent.nombre}_n;")
         for x in op.salidas:
-            if x.tipo == "bytes":
+            if x.tipo == "bytes" and x.window:
+                pass
+            elif x.tipo == "bytes":
                 c.append(f"        uint32_t {x.nombre}_len = 0;")
                 c.append(f"        uint32_t {x.nombre}_cap;")
             elif x.tipo in TIPOS_SEMANTICOS:
@@ -1078,26 +1180,42 @@ def _demux(s, servidor, srv):
         for x in op.entradas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]
-                cond.append(f"req->seg_len[{i}] > {x.max}u || req->seg_len[{i}] > gen_max_bytes()")
+                if not x.window:
+                    cond.append(f"req->seg_len[{i}] > {x.max}u || req->seg_len[{i}] > gen_max_bytes()")
             else:
                 fuera = _fuera(x.tipo, f"req->w[{k}]")
                 if fuera:
                     cond.append(fuera)
                 k += 1
+        if vent is not None:
+            i = segs[vent.nombre]
+            w = k
+            # Spec S11 (D-222, D-224): the window comes from the badge, never from the message.
+            cond.append(f"req->w[{w}] > GEN_WINDOW_BYTES")
+            cond.append(f"(req->w[{w}] != 0 && (req->seg_len[{i}] != 0 || !gen_ventana_valida(caller)))")
+            cond.append(f"(req->w[{w}] == 0 && (req->seg_len[{i}] > {vent.max}u || req->seg_len[{i}] > gen_max_bytes()))")
         c.append(f"        if ({' || '.join(cond)})")
         c.append("            " + (f"return responder(req, rep, {mal}, 1);"
                                    if op.reply else "return GEN_DEMUX_NO_REPLY;"))
+        if vent is not None:
+            i = segs[vent.nombre]
+            c.append(f"        {vent.nombre}_v = req->w[{k}] != 0 ? (uint8_t *)GEN_WINDOW_SERVER(caller->pid, caller->tid) : req->seg[{i}];")
+            c.append(f"        {vent.nombre}_n = req->w[{k}] != 0 ? (uint32_t)req->w[{k}] : req->seg_len[{i}];")
         args = ["caller"]
         k = 0
         for x in op.entradas:
-            if x.tipo == "bytes":
+            if x.tipo == "bytes" and x.window:
+                args += [f"{x.nombre}_v", f"{x.nombre}_n"]
+            elif x.tipo == "bytes":
                 i = segs[x.nombre]
                 args += [f"req->seg[{i}]", f"req->seg_len[{i}]"]
             else:
                 args.append(_de_palabra(x.tipo, f"req->w[{k}]"))
                 k += 1
         for x in op.salidas:
-            if x.tipo == "bytes":
+            if x.tipo == "bytes" and x.window:
+                args += [f"{x.nombre}_v", f"{x.nombre}_n"]
+            elif x.tipo == "bytes":
                 i = segs[x.nombre]
                 c.append(f"        {x.nombre}_cap = req->seg_len[{i}] < {x.max}u ? req->seg_len[{i}] : {x.max}u;")
                 c.append(f"        if ({x.nombre}_cap > gen_max_bytes())")
@@ -1120,7 +1238,12 @@ def _demux(s, servidor, srv):
         c.append("            gen_status_undeclared(req->label, (uint32_t)st);")
         c.append("#endif")
         for x in op.salidas:
-            if x.tipo == "bytes":
+            if x.tipo == "bytes" and x.window:
+                i = segs[x.nombre]
+                cuenta = op.campo_out(x.cuenta)
+                valor = _a_palabra(cuenta.tipo, cuenta.nombre)
+                c.append(f"        rep->seg_len[{i}] = req->w[{w}] != 0 ? 0 : ({valor} < {x.nombre}_n ? (uint32_t){valor} : {x.nombre}_n);")
+            elif x.tipo == "bytes":
                 i = segs[x.nombre]
                 c.append(f"        rep->seg_len[{i}] = {x.nombre}_len < {x.nombre}_cap ? {x.nombre}_len : {x.nombre}_cap;")
             else:
@@ -1192,6 +1315,8 @@ def _cliente(s):
         f'#include "{nombre_h}"',
         '#include "gen_errors.h"',
     ]
+    if any(op.ventana is not None for op in s.operaciones):
+        c.append('#include "gen_cspace.h"')
     if usa_ruta:
         c.append('#include "gen_route.h"')
     con_bytes = any(x.tipo == "bytes" for op in s.operaciones for x in op.entradas + op.salidas)
@@ -1236,6 +1361,9 @@ def _cliente(s):
             "",
         ]
     for op in s.operaciones:
+        if op.ventana is not None:
+            c += _cliente_ventana(s, op)
+            continue
         segs = _segmentos(op)
         win = _palabras_in(op)
         wout = _palabras_out(op)
@@ -1321,6 +1449,80 @@ def _cliente(s):
         f"{base}.h": _h(nombre_h, "\n".join(h), ('"gen_transport.h"',)),
         f"{base}.c": "\n".join(c).rstrip("\n") + "\n",
     }
+
+
+def _cliente_ventana(s, op):
+    """Client stub of an operation with window (Spec S11; D-101, D-224): the same
+    chunks as the monitor, on the window of the calling native thread."""
+    vent = op.ventana
+    entrada = vent in op.entradas
+    segs = _segmentos(op)
+    win = _palabras_in(op)
+    wout = _palabras_out(op)
+    i = segs[vent.nombre]
+    w = len(win)
+    nombre_cuenta = op.suma or vent.cuenta
+    palabra = wout[nombre_cuenta] if nombre_cuenta else None
+    mal = _st(op, "INVALID_ARGUMENT")
+    roto = _st(op, "INTERNAL")
+    total = f"{vent.nombre}_len" if entrada else f"{vent.nombre}_cap"
+    c = [_prototipo_cliente(op), "{", "    struct gen_msg req, rep;", "    uint8_t *v_ven = gen_client_window();",
+         "    uint64_t v_suma = 0, v_parte;", "    uint32_t v_hecho = 0, v_n;", "    int v_via;", ""]
+    if not op.suma:
+        c += [f"    if ({total} > GEN_WINDOW_BYTES)", f"        return {mal};"]
+    c.append(f"    iniciar(&req, 0x{op.etiqueta:04X}u);")
+    for x in op.entradas:
+        if x.tipo == "bytes":
+            continue
+        if x.nombre == op.route:
+            c.append(f"    req.w[req.nwords++] = 0;  /* handle de {x.nombre}: lo completa gen_call_route */")
+        else:
+            c.append(f"    req.w[req.nwords++] = {_a_palabra(x.tipo, x.nombre)};")
+    c += [f"    req.w[req.nwords++] = 0;  /* longitud por la ventana (D-224) */",
+          f"    req.seg[{i}] = gen_seg_buf({i});", f"    req.nsegs = {len(segs)};", "    do {",
+          f"        v_n = {total} - v_hecho < GEN_WINDOW_BYTES ? {total} - v_hecho : GEN_WINDOW_BYTES;",
+          "        v_via = v_n > GEN_WINDOW_THRESHOLD;", "        if (v_via && v_ven == 0)", f"            return {mal};"]
+    if entrada:
+        c.append(f"        copiar(v_via ? v_ven : req.seg[{i}], (const uint8_t *){vent.nombre} + v_hecho, v_n);")
+    c += [f"        req.w[{w}] = v_via ? v_n : 0;", f"        req.seg_len[{i}] = v_via ? 0 : v_n;"]
+    if s.protocolo and not op.route:
+        c.append("        gen_call((enum gen_server)server, &req, &rep);")
+    elif s.protocolo:
+        c.append(f"        gen_call_route({op.route}, {win[op.route]}, {RUTA_DUENO}, &req, &rep);")
+    else:
+        c.append(f"        gen_call({_servidor_c(s.servidor)}, &req, &rep);")
+    c += ["        if (rep.nwords == 0)", f"            return {roto};"]
+    if palabra is None:
+        c.append("        v_parte = v_n;")
+    else:
+        c.append(f"        v_parte = rep.nwords > {palabra} ? rep.w[{palabra}] : 0;")
+    if not entrada:
+        c += ["        if (rep.w[0] == 0) {", "            if (v_parte > v_n)", f"                return {roto};",
+              f"            copiar((uint8_t *){vent.nombre} + v_hecho, v_via ? v_ven : gen_seg_buf({i}), (uint32_t)v_parte);",
+              "        }"]
+    c += ["        v_suma += v_parte;", "        v_hecho += v_n;"]
+    if op.suma:
+        cond = f"rep.nwords > {palabra} && rep.w[0] == 0 && v_parte >= v_n && v_hecho < {total}"
+    else:
+        cond = "0"
+    c += [f"    }} while ({cond});"]
+    if op.neutra:
+        c.append(f"    if (rep.w[0] > 0x7FFFFFFFu)")
+    else:
+        c.append(f"    if (rep.w[0] > 0xFFFFFFFFu)")
+    c.append(f"        return {roto};")
+    if op.neutra:
+        c += ["    if (rep.w[0] != 0)", f"        return ({_tipo_ret(op)})rep.w[0];"]
+    for x in op.salidas:
+        if x.tipo == "bytes":
+            continue
+        c.append(f"    if ({x.nombre})")
+        valor = "v_suma" if x.nombre == nombre_cuenta else f"rep.w[{wout[x.nombre]}]"
+        c.append(f"        *{x.nombre} = {_de_palabra(x.tipo, valor)};")
+    if op.invalida:
+        c += ["    if (rep.w[0] == 0)", f"        objclient_forget(os_handle_index({op.invalida}));  /* D-123 */"]
+    c += [f"    return ({_tipo_ret(op)})rep.w[0];", "}", ""]
+    return c
 
 
 def servicios(m):
@@ -1436,6 +1638,8 @@ def cspace(m):
 #define GEN_WINDOW_TASK(k) (GEN_WINDOW_TASK_BASE + (uint64_t)(k) * GEN_WINDOW_STEP)
 #define GEN_WINDOW_SERVER(pid, k) \\
     (GEN_WINDOW_SERVER_BASE + ((uint64_t)(pid) * GEN_MAX_THREADS + (uint64_t)(k)) * GEN_WINDOW_STEP)
+#define GEN_WINDOW_TASK_PTR(k) ((uint8_t *)GEN_WINDOW_TASK(k))
+#define GEN_WINDOW_THRESHOLD {srv.window_threshold}u  /* hasta aquí, en el mensaje (D-224) */
 #define GEN_WINDOW_N {len(srv.con_ventana())}
 #define GEN_WINDOW_SERVERS {{ {ventanas} }}
 #define GEN_SLOT_WINDOW_VSPACE(id) ({reg["WINDOW_VSPACE"][0]} + (id))

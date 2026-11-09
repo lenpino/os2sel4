@@ -18,6 +18,12 @@ posición devuelta es el resultado:
 | 3 | Activa la suma de los bytes | 0 |
 | 4 | Desactiva la suma | 0 |
 
+`sink` también implementa `sinkctl.read` (`test/s11/idl/core/sinkctl.toml`),
+una lectura de prueba con salida por ventana (D-224): devuelve el patrón de
+bytes `(pos × 13 + 1) & 0xFF`, y con un argumento `ulCorte` distinto de 0 no pasa
+de esa posición, para probar el corte. El invitado la llama con `SinkRead` de la
+DLL de prueba `SINKAPI.DLL` (`test/s11/api/sinkapi.toml`).
+
 `SINKMED.EXE` (compilado por `scripts/s0-build.sh`) mide `DosWrite` con los
 tamaños de D-224 (1, 64, 440, 441 bytes, 4, 16 y 64 KB y 1 MB), verifica el
 contenido por suma y mide `DosCreateThread` con `DosWaitThread`. Cada muestra

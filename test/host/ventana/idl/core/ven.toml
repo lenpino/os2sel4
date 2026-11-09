@@ -1,0 +1,45 @@
+# Test service of the host tests of the transfer window (Spec S11, R3). Not the real IDL.
+
+[service]
+name = "ven"
+id = 20
+server = "srv"
+
+[[op]]
+name = "escribir"
+id = 1
+reply = true
+fragment = { sum = "escritos" }
+errors = ["IO_ERROR"]
+in = [
+  { name = "h",   type = "u32" },
+  { name = "buf", type = "bytes", max = 2000000, window = true },
+]
+out = [
+  { name = "escritos", type = "size" },
+]
+
+[[op]]
+name = "leer"
+id = 2
+reply = true
+fragment = { sum = "leidos" }
+errors = ["IO_ERROR"]
+in = [
+  { name = "corte", type = "u32" },
+]
+out = [
+  { name = "buf",    type = "bytes", max = 2000000, window = true, count = "leidos" },
+  { name = "leidos", type = "size" },
+]
+
+# No fragment: a single chunk, of at most the window.
+[[op]]
+name = "una"
+id = 3
+reply = true
+errors = []
+out = [
+  { name = "buf", type = "bytes", max = 100000, window = true, count = "m" },
+  { name = "m",   type = "u32" },
+]

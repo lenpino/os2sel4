@@ -1,0 +1,22 @@
+# Test service of the s11 image (Spec S11, R3; D-224): read with an output by
+# the transfer window. corte: 0, or the position the data must not pass (a
+# short read). fragment.sum is also the amount of the window output.
+
+[service]
+name = "sinkctl"
+id = 17
+server = "sink"
+
+[[op]]
+name = "read"
+id = 1
+reply = true
+fragment = { sum = "n" }
+errors = []
+in = [
+  { name = "corte", type = "u32" },
+]
+out = [
+  { name = "buf", type = "bytes", max = 1048576, window = true, count = "n" },
+  { name = "n",   type = "size" },
+]

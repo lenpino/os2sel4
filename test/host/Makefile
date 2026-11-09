@@ -61,12 +61,30 @@ $(OUT)/test_ejemplo: $(SELLO_EJEMPLO) test_ejemplo.c $(FALSOS) *.h
 		$(GEN_EJEMPLO)/monitor/gen_dispatch.c $(GEN_EJEMPLO)/client/gen_route.c \
 		$(GEN_EJEMPLO)/loader/gen_constants.c
 
-ejemplo-bin: $(OUT)/test_dispatch $(OUT)/test_demux $(OUT)/test_ejemplo
+# Spec S11, R3: the code generated for the transfer window, with its own fixtures.
+GEN_VENTANA := $(OUT)/gen-ventana
+SELLO_VENTANA := $(GEN_VENTANA)/.generado
+FUENTES_VENTANA := $(shell find ventana -name '*.toml') $(wildcard $(RAIZ)/tools/stubgen/*.py)
+# UBSan only: the windows are at fixed addresses that fall in the shadow memory of ASan.
+CFLAGS_VENTANA := -std=gnu11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -DGEN_CHECK_STATUS -I. \
+	-I$(GEN_VENTANA)/include -I$(GEN_VENTANA)/monitor -I$(GEN_VENTANA)/client -I$(GEN_VENTANA)/servers/srv
+
+$(SELLO_VENTANA): $(FUENTES_VENTANA)
+	$(PYTHON) $(STUBGEN) --idl ventana/idl --api ventana/api --out $(GEN_VENTANA)
+	@touch $@
+
+$(OUT)/test_ventana_gen: $(SELLO_VENTANA) test_ventana_gen.c $(FALSOS) *.h
+	$(CC) $(CFLAGS_VENTANA) -o $@ test_ventana_gen.c $(FALSOS) \
+		$(GEN_VENTANA)/monitor/gen_dispatch.c $(GEN_VENTANA)/client/gen_route.c \
+		$(GEN_VENTANA)/client/gen_ven_client.c $(GEN_VENTANA)/servers/srv/*.c
+
+ejemplo-bin: $(OUT)/test_dispatch $(OUT)/test_demux $(OUT)/test_ejemplo $(OUT)/test_ventana_gen
 
 ejemplo: ejemplo-bin
 	$(OUT)/test_dispatch
 	$(OUT)/test_demux
 	$(OUT)/test_ejemplo
+	$(OUT)/test_ventana_gen
 
 # --- With idl/ and api/ ----------------------------------------------------------
 

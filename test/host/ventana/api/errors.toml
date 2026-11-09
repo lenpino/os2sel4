@@ -1,0 +1,187 @@
+# Errors of the OS/2 facade (Spec S2; amendments S3 and S8). Values per the
+# Control Program API, with their row in docs/fuentes.md.
+
+[[error]]
+name = "ERROR_INVALID_FUNCTION"
+value = 1
+source = "fuentes.md, «Valores de error»: Control Program API, p. 85"
+
+[[error]]
+name = "ERROR_FILE_NOT_FOUND"
+value = 2
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, p. 64 (DosClose)"
+
+[[error]]
+name = "ERROR_ACCESS_DENIED"
+value = 5
+source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 64"
+
+[[error]]
+name = "ERROR_INVALID_HANDLE"
+value = 6
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 64, 84-85, 90, 96 y 154"
+
+[[error]]
+name = "ERROR_NOT_ENOUGH_MEMORY"
+value = 8
+source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 186"
+
+[[error]]
+name = "ERROR_SEEK"
+value = 25
+source = "fuentes.md, «Observado en ArcaOS 5.0.8, sonda SEEK»: posición resultante mayor que 0x7FFFFFFF (D-173)"
+
+[[error]]
+name = "ERROR_WRITE_FAULT"
+value = 29
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, p. 90 (DosWrite)"
+
+[[error]]
+name = "ERROR_INVALID_PARAMETER"
+value = 87
+source = "fuentes.md, «Valores de error»: Control Program API, p. 156"
+
+[[error]]
+name = "ERROR_NOT_FROZEN"
+value = 90
+source = "fuentes.md, «DosResumeThread»: cp1.inf, «DosResumeThread Return Value» (nodo toc:1497); «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
+
+[[error]]
+name = "ERROR_INTERRUPT"
+value = 95
+source = "fuentes.md, «DosAllocMem y DosFreeMem»: Control Program API, pp. 163-164 y 165-166"
+
+[[error]]
+name = "ERROR_BUFFER_OVERFLOW"
+value = 111
+source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Program API, p. 109"
+
+[[error]]
+name = "ERROR_NEGATIVE_SEEK"
+value = 131
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 84-85 (DosSetFilePtr)"
+
+[[error]]
+name = "ERROR_SEEK_ON_DEVICE"
+value = 132
+source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, pp. 84-85 (DosSetFilePtr)"
+
+[[error]]
+name = "ERROR_MAX_THRDS_REACHED"
+value = 164
+source = "fuentes.md, «DosCreateThread»: cp1.inf, «DosCreateThread Return Value» (nodo toc:292); límite de la implementación de D-208"
+
+[[error]]
+name = "ERROR_CPLIST_TOO_SMALL"
+value = 473
+source = "fuentes.md, «Errores de DosQueryCp y DosQuerySysInfo»: Control Program API, p. 206"
+
+[[error]]
+name = "ERROR_CP_NOT_MOVED"
+value = 474
+source = "fuentes.md, «DosQueryCp»: Control Program API, pp. 205-206"
+
+[[error]]
+name = "ERROR_THREAD_NOT_TERMINATED"
+value = 294
+source = "fuentes.md, «DosWaitThread»: cp1.inf, «DosWaitThread Return Value» (nodo toc:1988); «Observado en ArcaOS 5.0.8, variante TIBHILO-VIVO» (D-209)"
+
+[[error]]
+name = "ERROR_INVALID_THREADID"
+value = 309
+source = "fuentes.md, «DosResumeThread»: cp1.inf, «DosResumeThread Return Value» (nodo toc:1497); «Observado en ArcaOS 5.0.8, 29 de octubre de 2026, sonda HILOS» (D-208)"
+
+[[error]]
+name = "ERROR_INVALID_ADDRESS"
+value = 487
+source = "fuentes.md, «Valores de error»: Control Program API, p. 165"
+
+# Default translation of the neutral statuses (D-128; Spec S8, «Estados y
+# traducción»). ALREADY_EXISTS, QUOTA_EXCEEDED and BUSY have none: the API that
+# may receive them declares it. INTERNAL is not translated.
+
+[[status_map]]
+status = "NO_MEMORY"
+apiret = "ERROR_NOT_ENOUGH_MEMORY"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»"
+
+[[status_map]]
+status = "INVALID_ARGUMENT"
+apiret = "ERROR_INVALID_PARAMETER"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error»"
+
+[[status_map]]
+status = "INVALID_ADDRESS"
+apiret = "ERROR_INVALID_ADDRESS"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error»"
+
+[[status_map]]
+status = "ACCESS_DENIED"
+apiret = "ERROR_ACCESS_DENIED"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»"
+
+[[status_map]]
+status = "INVALID_HANDLE"
+apiret = "ERROR_INVALID_HANDLE"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Errores de las APIs de handles»"
+
+[[status_map]]
+status = "NOT_FOUND"
+apiret = "ERROR_FILE_NOT_FOUND"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Errores de las APIs de handles» (DosClose, p. 64)"
+
+[[status_map]]
+status = "NOT_SUPPORTED"
+apiret = "ERROR_INVALID_FUNCTION"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «Valores de error»"
+
+[[status_map]]
+status = "IO_ERROR"
+apiret = "ERROR_WRITE_FAULT"
+source = "Spec S8, decisión 22 (precisión de D-128); valor en fuentes.md, «Errores de las APIs de handles» (DosWrite, p. 90)"
+
+[[status_map]]
+status = "INTERRUPTED"
+apiret = "ERROR_INTERRUPT"
+source = "Spec S8, «Estados y traducción»; valor en fuentes.md, «DosAllocMem y DosFreeMem» (DosAllocMem, p. 164)"
+
+# Semaphores (Spec SM, R2; D-217 to D-219). 105, 290 and 301 per the rows of
+# DosCreateMutexSem, DosQueryMutexSem and DosCloseMutexSem in docs/fuentes.md.
+[[error]]
+name = "ERROR_SEM_OWNER_DIED"
+value = 105
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem y DosQueryMutexSem"
+
+[[error]]
+name = "ERROR_TOO_MANY_HANDLES"
+value = 290
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosCreateMutexSem"
+
+[[error]]
+name = "ERROR_SEM_BUSY"
+value = 301
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosCloseMutexSem"
+
+# 50 is a temporary deviation of os2sel4 for names and DC_SEM_SHARED, not a
+# code that DosCreateMutexSem returns in OS/2 (D-219, 6).
+[[error]]
+name = "ERROR_NOT_SUPPORTED"
+value = 50
+source = "fuentes.md, «ERROR_NOT_SUPPORTED» (SM, R2): bseerr.h del Toolkit 4.5, líneas 105 a 149; desviación temporal de os2sel4 para DosCreateMutexSem (D-219)"
+
+# DosRequestMutexSem and DosReleaseMutexSem (Spec SM, R3; D-217): 103, 288 and 640
+# per the row «Semáforo mutex» of docs/fuentes.md (cp1.inf, «Return Value»).
+[[error]]
+name = "ERROR_TOO_MANY_SEM_REQUESTS"
+value = 103
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem; observado: 103 con la petición 65 536 (SEMMTX, ArcaOS 20.45)"
+
+[[error]]
+name = "ERROR_NOT_OWNER"
+value = 288
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosReleaseMutexSem"
+
+[[error]]
+name = "ERROR_TIMEOUT"
+value = 640
+source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem"

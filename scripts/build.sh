@@ -151,10 +151,27 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s11 ]; then
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ]; then
     # The S10 and SM images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
+elif [ "$IMAGE" = s11 ]; then
+    # The S11 image adds the test service sinkctl and the test API SINKAPI (Spec S11, R3).
+    python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --idl "$ROOT/test/s11/idl" --api "$ROOT/api" \
+        --api "$ROOT/test/s11/api" --servers "$ROOT/test/s11/servers.toml" --out "$GEN"
+    # SINKAPI.DLL: only the stubs, like the DLLs of scripts/guest.sh.
+    wasm -q -fo="$ROOT/out/guest/sinkapi_stubs.o" "$GEN/guest/sinkapi_stubs.asm"
+    cat > "$ROOT/out/guest/sinkapi.lnk" <<LNK
+system os2v2_dll
+option quiet
+option internalrelocs
+option togglerelocs
+option offset=0x1E800000
+name $ROOT/out/guest/SINKAPI.DLL
+file $ROOT/out/guest/sinkapi_stubs.o
+@$GEN/guest/sinkapi_exports.lnk
+LNK
+    wlink @"$ROOT/out/guest/sinkapi.lnk"
 elif [ "$IMAGE" = s9p ]; then
     # The image s9p uses the production IDL with test/s9p/servers.toml (S9, R7).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \

@@ -63,7 +63,8 @@ class VentanaLimites(unittest.TestCase):
             self.assertIn("limits.window_bits", err)
 
     def test_sin_window(self):
-        codigo, err, h, _ = generar(("idl/servers.toml", "window = true ", "window = false "))
+        codigo, err, h, _ = generar(("idl/servers.toml", "window = true ", "window = false "),
+                                    ("idl/core/io.toml", ", window = true", ""))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_N 0", h)
 
@@ -102,6 +103,151 @@ class Xfer(unittest.TestCase):
             tabla = Path(tmp, "out/servers/proc/gen_proc_table.c").read_text()
         orden = tabla[tabla.index("gen_proclife_order"):]
         self.assertLess(orden.index("GEN_SERVER_CONSOLE"), orden.index("GEN_SERVER_MEMORY"))
+
+
+class VentanaIdl(unittest.TestCase):
+    """Spec S11, R3 (D-224): the window key of a bytes field."""
+
+    def test_salida_sin_count(self):
+        toml = """
+[service]
+name = "pruebasal"
+id = 40
+server = "console"
+
+[[op]]
+name = "leer"
+id = 1
+reply = true
+errors = []
+out = [
+  { name = "buf", type = "bytes", max = 100000, window = true },
+  { name = "n", type = "u32" },
+]
+"""
+        codigo, err = self.con_toml(toml)
+        self.assertEqual(codigo, 1)
+        self.assertIn("campo de cantidad", err)
+
+    def test_window_en_capa_os2(self):
+        toml = """
+[service]
+name = "pruebaos2"
+id = 41
+server = "personality"
+
+[[op]]
+name = "leer"
+id = 1
+reply = true
+errors = []
+in = [
+  { name = "buf", type = "bytes", max = 100000, window = true },
+]
+"""
+        codigo, err = self.con_toml(toml, capa="os2")
+        self.assertEqual(codigo, 1)
+        self.assertIn("window solo se admite en core", err)
+
+    def test_window_en_api_local(self):
+        import textwrap
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ("idl", "api"):
+                shutil.copytree(RAIZ / d, Path(tmp, d))
+            api = Path(tmp, "api/doscalls.toml").read_text()
+            api = api.replace('[dll]\nname = "DOSCALLS"', textwrap.dedent("""\
+                [[export]]
+                ordinal = 777
+                name = "Ptest"
+                kind = "local"
+                impl = "x"
+                source = "x"
+                params = [{ name = "p", type = "ptr", dir = "in", size = 4, window = true }]
+
+                [dll]
+                name = "DOSCALLS\""""))
+            Path(tmp, "api/doscalls.toml").write_text(api)
+            r = subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                                "api"], cwd=tmp, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("clave desconocida", r.stderr)
+
+    def test_servidor_de_op_sin_window(self):
+        toml = """
+[service]
+name = "pruebasw"
+id = 42
+server = "objects"
+
+[[op]]
+name = "w"
+id = 1
+reply = true
+errors = []
+in = [
+  { name = "buf", type = "bytes", max = 100000, window = true },
+]
+"""
+        codigo, err = self.con_toml(toml)
+        self.assertEqual(codigo, 1)
+        self.assertIn("no tiene window", err)
+
+    def test_window_fragment_y_umbral(self):
+        toml = """
+[service]
+name = "pruebaok"
+id = 43
+server = "console"
+
+[[op]]
+name = "lee"
+id = 1
+reply = true
+fragment = { sum = "n" }
+errors = []
+out = [
+  { name = "buf", type = "bytes", max = 100000, window = true, count = "n" },
+  { name = "n", type = "size" },
+]
+"""
+        codigo, err = self.con_toml(toml)
+        self.assertEqual((codigo, err), (0, ""))
+        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 16", "window_bits = 14\nwindow_threshold = 100"))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_WINDOW_THRESHOLD 100u", h)
+
+    def test_fragment_salida_sum_distinto_de_count(self):
+        toml = """
+[service]
+name = "pruebafr"
+id = 44
+server = "console"
+
+[[op]]
+name = "lee"
+id = 1
+reply = true
+fragment = { sum = "m" }
+errors = []
+out = [
+  { name = "buf", type = "bytes", max = 100000, window = true, count = "n" },
+  { name = "n", type = "size" },
+  { name = "m", type = "size" },
+]
+"""
+        codigo, err = self.con_toml(toml)
+        self.assertEqual(codigo, 1)
+        self.assertIn("sum", err)
+
+    @staticmethod
+    def con_toml(toml, capa="core"):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ("idl", "api"):
+                shutil.copytree(RAIZ / d, Path(tmp, d))
+            Path(tmp, f"idl/{capa}/prueba.toml").write_text(toml)
+            r = subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                                "api"], cwd=tmp, capture_output=True, text=True)
+        return r.returncode, r.stderr.strip()
 
 
 class Solapes(unittest.TestCase):

@@ -16,6 +16,7 @@
 #include "gen_io_demux.h"
 #include "gen_objref_demux.h"
 #include "gen_proclife_demux.h"
+#include "gen_sinkctl_demux.h"
 #include "gen_xfer_demux.h"
 #include "gen_task_client.h"
 #include "kal42_boot.h"
@@ -36,6 +37,7 @@ static struct objref_ent refs[MAX_REFS];
 static uint32_t vigente[GEN_MAX_TASKS];
 static struct objref_tabla tabla;
 
+static uint32_t posicion;     /* next byte of the read pattern */
 static uint32_t escrituras;   /* io.write calls since the last CTL_RESET */
 static uint32_t suma;         /* sum of the bytes received, with CTL_SUMA_SI */
 static int con_suma;
@@ -98,6 +100,31 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     return OS_OK;
 }
 
+/*
+ * Test read with an output by window (Spec S11, R3; D-224): writes up to
+ * buf_cap bytes of the pattern, continuing where the last call stopped (from
+ * byte 0 after CTL_RESET); with corte != 0, never past position corte, which
+ * tests the short read. The amount is in *n.
+ */
+enum os_status kal42_ipc_sinkctl_read(const struct gen_caller *caller, uint32_t corte, uint8_t *buf, uint32_t buf_cap,
+                                      os_size_t *n)
+{
+    uint32_t c = buf_cap, i;
+
+    (void)caller;
+    if (corte != 0) {
+        uint32_t resto = corte > posicion ? corte - posicion : 0;
+
+        if (c > resto)
+            c = resto;
+    }
+    for (i = 0; i < c; i++)
+        buf[i] = (uint8_t)((posicion + i) * 13u + 1u);
+    posicion += c;
+    *n = os_size(c);
+    return OS_OK;
+}
+
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
 {
     return validar(caller, h, OBJREF_WRITE);
@@ -116,6 +143,7 @@ enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h,
     case CTL_RESET:
         escrituras = 0;
         suma = 0;
+        posicion = 0;
         break;
     case CTL_ESCRITURAS:
         r = escrituras;
@@ -179,6 +207,7 @@ static const struct srv_service servicios[] = {
     { 9, gen_io_demux },
     { 10, gen_objref_demux },
     { 16, gen_xfer_demux },
+    { 17, gen_sinkctl_demux },
     { 13, gen_proclife_demux },
 };
 

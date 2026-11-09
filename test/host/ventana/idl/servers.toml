@@ -1,0 +1,45 @@
+# Servers of the fixtures of the transfer window (Spec S11, R3). It does not
+# describe an image.
+[root]
+id = 4
+clients = ["server"]
+
+[limits]
+max_tasks = 64
+max_threads = 16
+task_untyped_bits = 22
+max_handles = 32
+max_procs = 20
+os2_max_procs = 4
+
+[[server]]
+name = "srv"
+id = 3
+elf = "srv"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["xfer", "proclife"]
+exit_order = 1
+window = true
+
+[[server]]
+name = "pers"
+id = 1
+elf = "pers"
+boot_order = 2
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true
+bootfs = true
+calls = ["srv"]
+
+[[server]]
+name = "proc"
+id = 7
+elf = "proc"
+boot_order = 3
+priority = 200
+clients = ["native", "server"]
+calls = ["srv"]
+deferred_slots = 4

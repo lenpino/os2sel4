@@ -1,0 +1,20 @@
+# Test API of the s11 image (Spec S11, R3): SinkRead calls sinkctl.read, the
+# read with an output by the transfer window (test/s11/README.md).
+
+[dll]
+name = "SINKAPI"
+id = 99
+
+[[export]]
+ordinal = 1
+name = "SinkRead"
+kind = "remote"
+op = "sinkctl.read"
+on_bad_pointer = "error"
+source = "prueba de la Spec S11"
+params = [
+  { name = "ulCorte",   type = "u32", to = "corte" },
+  { name = "pBuf",      type = "ptr", dir = "out", size = "cb", from = "buf" },
+  { name = "cb",        type = "u32" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "n", range_error = "INTERNAL" },
+]

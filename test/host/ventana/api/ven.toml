@@ -1,0 +1,46 @@
+# Map of the fixtures of the transfer window (Spec S11, R3).
+
+[dll]
+name = "VEN"
+id = 30
+
+[[export]]
+ordinal = 1
+name = "VenEscribir"
+kind = "remote"
+op = "ven.escribir"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "h",    type = "u32", to = "h" },
+  { name = "p",    type = "ptr", dir = "in", size = "cb", to = "buf" },
+  { name = "cb",   type = "u32" },
+  { name = "pcb",  type = "ptr", dir = "out", size = 4, from = "escritos", range_error = "INTERNAL" },
+]
+
+[[export]]
+ordinal = 2
+name = "VenLeer"
+kind = "remote"
+op = "ven.leer"
+on_bad_pointer = "exception"
+source = "prueba en el host"
+params = [
+  { name = "corte", type = "u32", to = "corte" },
+  { name = "p",     type = "ptr", dir = "out", size = "cb", from = "buf" },
+  { name = "cb",    type = "u32" },
+  { name = "pcb",   type = "ptr", dir = "out", size = 4, from = "leidos", range_error = "INTERNAL" },
+]
+
+[[export]]
+ordinal = 3
+name = "VenUna"
+kind = "remote"
+op = "ven.una"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "p",   type = "ptr", dir = "out", size = "cb", from = "buf" },
+  { name = "cb",  type = "u32" },
+  { name = "pm",  type = "ptr", dir = "out", size = 4, from = "m" },
+]

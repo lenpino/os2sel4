@@ -1,0 +1,503 @@
+/*
+ * Tests of the code generated for the transfer window (Spec S11, R3; D-224):
+ * monitor dispatch, demultiplexer and native client, with the fixtures of
+ * test/host/ventana/ and fake transport and guest memory. The window of the
+ * task and of the server are real memory at their fixed addresses.
+ */
+
+#include <string.h>
+#include <sys/mman.h>
+
+#include "falso_guest.h"
+#include "falso_objclient.h"
+#include "falso_transporte.h"
+#include "gen_cspace.h"
+#include "gen_dispatch.h"
+#include "gen_errors.h"
+#include "gen_proclife_demux.h"
+#include "gen_ven_client.h"
+#include "gen_ven_demux.h"
+#include "gen_xfer_demux.h"
+#include "prueba.h"
+
+int prueba_fallas;
+int prueba_checks;
+
+#define VEN 30u
+#define ARGS 0x00100000u
+#define DATOS 0x00200000u
+#define DATOS_TAM 0x200000u
+#define SOLO_LECTURA 0x00500000u
+#define SALIDA 0x00600000u
+
+static const struct gen_caller llamador = { GEN_KIND_OS2, 7, 3 };
+static const uint32_t PID = 7, K = 3;
+
+static int n_tardias, n_internos, n_excepciones;
+static uint32_t ultimo_interno;
+
+void gen_log_unknown(uint32_t a, uint32_t b) { (void)a; (void)b; }
+void gen_log_late_fault(uint32_t a, uint32_t b) { (void)a; (void)b; n_tardias++; }
+uint32_t gen_raise_exception(uint32_t a, uint32_t b, uint32_t c) { (void)a; (void)b; (void)c; n_excepciones++; return 0x4000; }
+uint32_t gen_internal_error(uint32_t a, uint32_t b, uint32_t st) { (void)a; (void)b; ultimo_interno = st; n_internos++; return 0x5000; }
+void gen_monitor_yield(void) {}
+bool gen_monitor_tick_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
+bool gen_monitor_sem_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
+
+static uint8_t *ventana_tarea(void) { return (uint8_t *)GEN_WINDOW_TASK(K); }
+static uint8_t *ventana_servidor(void) { return (uint8_t *)GEN_WINDOW_SERVER(PID, K); }
+
+static uint8_t ven_nativa[GEN_WINDOW_BYTES];
+uint8_t *gen_client_window(void) { return ven_nativa; }
+
+/* --- Responders of the fake transport ---------------------------------------- */
+
+#define MAX_TROZOS 64
+static struct { uint32_t por_ventana, en_mensaje, len_max; uint64_t suma; } trozo[MAX_TROZOS];
+static unsigned n_trozos;
+static int falla_en = -1;         /* chunk that answers IO_ERROR */
+static int responde_de_mas = -1;  /* chunk that returns n + 1 */
+static int responde_corto = -1;   /* chunk that returns n / 2 */
+static int proteger_en = -1;      /* chunk whose answer leaves DATOS read-only */
+static uint32_t patron_pos;
+
+/* The word of the window is the last of the request. */
+static uint64_t palabra_ventana(const struct gen_msg *req)
+{
+    return req->w[req->nwords - 1];
+}
+
+static void anotar(const struct gen_msg *req)
+{
+    trozo[n_trozos].por_ventana = (uint32_t)palabra_ventana(req);
+    trozo[n_trozos].en_mensaje = req->seg_len[0];
+    n_trozos++;
+}
+
+/* escribir: the server receives the bytes by window or in the message and sums them. */
+static void responder_escribir(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    uint32_t n = palabra_ventana(req) != 0 ? (uint32_t)palabra_ventana(req) : req->seg_len[0], i;
+    const uint8_t *d = palabra_ventana(req) != 0 ? ventana_tarea() : req->seg[0];
+    uint64_t sum = 0;
+
+    (void)s;
+    anotar(req);
+    for (i = 0; i < n; i++)
+        sum += d[i];
+    trozo[n_trozos - 1].suma = sum;
+    rep->label = req->label;
+    if ((int)n_trozos - 1 == falla_en) {
+        rep->nwords = 1;
+        rep->w[0] = OS_IO_ERROR;
+        return;
+    }
+    rep->nwords = 2;
+    rep->w[0] = OS_OK;
+    rep->w[1] = n;
+}
+
+/* leer: a pattern into the window or the message, the amount the test says. */
+static void responder_leer(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    uint32_t n = palabra_ventana(req) != 0 ? (uint32_t)palabra_ventana(req) : req->seg_len[0], c = n, i, k = n_trozos;
+    uint8_t *d = palabra_ventana(req) != 0 ? ventana_tarea() : req->seg[0];
+
+    (void)s;
+    anotar(req);
+    if ((int)k == responde_corto)
+        c = n / 2;
+    if ((int)k == falla_en) {
+        rep->nwords = 1;
+        rep->label = req->label;
+        rep->w[0] = OS_IO_ERROR;
+        return;
+    }
+    if ((int)k == proteger_en)
+        fg_escribible(DATOS, 0);
+    for (i = 0; i < c; i++)
+        d[i] = (uint8_t)(patron_pos++ * 3u + 7u);
+    rep->label = req->label;
+    rep->nwords = 2;
+    rep->w[0] = OS_OK;
+    rep->w[1] = (int)k == responde_de_mas ? (uint64_t)n + 1 : c;
+}
+
+static void preparar(void)
+{
+    uint32_t i;
+
+    ft_reiniciar();
+    fg_reiniciar();
+    fo_reiniciar();
+    n_trozos = 0;
+    falla_en = responde_de_mas = responde_corto = proteger_en = -1;
+    patron_pos = 0;
+    n_tardias = n_internos = n_excepciones = 0;
+    memset(ventana_tarea(), 0xEE, GEN_WINDOW_BYTES);
+    fg_mapear(ARGS, 0x1000, 1);
+    {
+        uint8_t *d = fg_mapear(DATOS, DATOS_TAM, 1);
+
+        for (i = 0; i < DATOS_TAM; i++)
+            d[i] = (uint8_t)(i * 5u + 1u);
+    }
+    fg_mapear(SOLO_LECTURA, 0x20000, 0);
+    fg_mapear(SALIDA, 0x1000, 1);
+}
+
+static void args4(uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+{
+    fg_escribir32(ARGS, a);
+    fg_escribir32(ARGS + 4, b);
+    fg_escribir32(ARGS + 8, c);
+    fg_escribir32(ARGS + 12, d);
+}
+
+static uint32_t llamar(uint32_t ordinal)
+{
+    return gen_dispatch(&llamador, (VEN << 16) | ordinal, ARGS);
+}
+
+static uint64_t suma_guest(uint32_t tam)
+{
+    uint64_t s = 0;
+    uint32_t i;
+
+    for (i = 0; i < tam; i++)
+        s += (uint8_t)(i * 5u + 1u);
+    return s;
+}
+
+/* --- Monitor: inputs --------------------------------------------------------- */
+
+static void umbral_entrada(void)
+{
+    preparar();
+    ft_responder = responder_escribir;
+    args4(1, DATOS, GEN_WINDOW_THRESHOLD, SALIDA);
+    CHECK_EQ(llamar(1), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(trozo[0].por_ventana, 0);
+    CHECK_EQ(trozo[0].en_mensaje, GEN_WINDOW_THRESHOLD);
+    CHECK_EQ(fg_leer32(SALIDA), GEN_WINDOW_THRESHOLD);
+
+    preparar();
+    ft_responder = responder_escribir;
+    args4(1, DATOS, GEN_WINDOW_THRESHOLD + 1, SALIDA);
+    CHECK_EQ(llamar(1), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(trozo[0].por_ventana, GEN_WINDOW_THRESHOLD + 1);
+    CHECK_EQ(trozo[0].en_mensaje, 0);
+    CHECK_EQ(trozo[0].suma, suma_guest(GEN_WINDOW_THRESHOLD + 1));
+}
+
+static void trozos_entrada(void)
+{
+    uint32_t total = 2 * GEN_WINDOW_BYTES + 100;   /* three chunks; the last, small, goes in the message */
+
+    preparar();
+    ft_responder = responder_escribir;
+    args4(1, DATOS, total, SALIDA);
+    CHECK_EQ(llamar(1), 0);
+    CHECK_EQ(n_trozos, 3);
+    CHECK_EQ(trozo[0].por_ventana, GEN_WINDOW_BYTES);
+    CHECK_EQ(trozo[1].por_ventana, GEN_WINDOW_BYTES);
+    CHECK_EQ(trozo[2].por_ventana, 0);
+    CHECK_EQ(trozo[2].en_mensaje, 100);
+    CHECK_EQ(trozo[0].suma + trozo[1].suma + trozo[2].suma, suma_guest(total));
+    CHECK_EQ(fg_leer32(SALIDA), total);
+}
+
+/* A chunk after the first fails: the error and no output (D-128, provisional). */
+static void falla_posterior(void)
+{
+    preparar();
+    ft_responder = responder_escribir;
+    falla_en = 1;
+    fg_escribir32(SALIDA, 0xCAFE);
+    args4(1, DATOS, 2 * GEN_WINDOW_BYTES, SALIDA);
+    CHECK(llamar(1) != 0);
+    CHECK_EQ(n_trozos, 2);
+    CHECK_EQ(fg_leer32(SALIDA), 0xCAFE);
+}
+
+/* --- Monitor: outputs -------------------------------------------------------- */
+
+static int igual_patron(uint32_t dir, uint32_t n)
+{
+    uint32_t i;
+    const uint8_t *p = fg_ptr(dir);
+
+    for (i = 0; i < n; i++) {
+        if (p[i] != (uint8_t)(i * 3u + 7u))
+            return 0;
+    }
+    return 1;
+}
+
+static void lectura(void)
+{
+    uint32_t total = 2 * GEN_WINDOW_BYTES + 1000;
+
+    preparar();
+    ft_responder = responder_leer;
+    args4(0, DATOS, total, SALIDA);
+    CHECK_EQ(llamar(2), 0);
+    CHECK_EQ(n_trozos, 3);
+    CHECK_EQ(trozo[0].por_ventana, GEN_WINDOW_BYTES);
+    CHECK(igual_patron(DATOS, total));
+    CHECK_EQ(fg_leer32(SALIDA), total);
+}
+
+/* n < chunk ends the walk; only the bytes returned are written. */
+static void lectura_corta(void)
+{
+    uint8_t centinela;
+
+    preparar();
+    ft_responder = responder_leer;
+    responde_corto = 0;
+    centinela = *fg_ptr(DATOS + GEN_WINDOW_BYTES / 2);
+    args4(0, DATOS, 3 * GEN_WINDOW_BYTES, SALIDA);
+    CHECK_EQ(llamar(2), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(fg_leer32(SALIDA), GEN_WINDOW_BYTES / 2);
+    CHECK_EQ(*fg_ptr(DATOS + GEN_WINDOW_BYTES / 2), centinela);
+}
+
+/* n > asked: INTERNAL (D-92). */
+static void lectura_de_mas(void)
+{
+    preparar();
+    ft_responder = responder_leer;
+    responde_de_mas = 0;
+    args4(0, DATOS, GEN_WINDOW_BYTES, SALIDA);
+    CHECK_EQ(llamar(2), 0x5000);
+    CHECK_EQ(n_internos, 1);
+}
+
+/* A failure in a later chunk: error, no output count; earlier bytes already copied. */
+static void lectura_falla_posterior(void)
+{
+    preparar();
+    ft_responder = responder_leer;
+    falla_en = 1;
+    fg_escribir32(SALIDA, 0xCAFE);
+    args4(0, DATOS, 2 * GEN_WINDOW_BYTES, SALIDA);
+    CHECK(llamar(2) != 0);
+    CHECK_EQ(n_trozos, 2);
+    CHECK_EQ(fg_leer32(SALIDA), 0xCAFE);
+}
+
+/* Late failure copying to the guest after the reply: gen_log_late_fault and the map action. */
+static void falla_tardia(void)
+{
+    preparar();
+    ft_responder = responder_leer;
+    proteger_en = 0;
+    args4(0, DATOS, 2 * GEN_WINDOW_BYTES, SALIDA);
+    CHECK_EQ(llamar(2), 0x4000);   /* on_bad_pointer = exception of VenLeer */
+    CHECK_EQ(n_tardias, 1);
+    CHECK_EQ(n_excepciones, 1);
+    CHECK_EQ(n_trozos, 1);
+}
+
+/* --- Output without fragment --------------------------------------------------- */
+
+static void una_sola(void)
+{
+    preparar();
+    ft_responder = responder_leer;
+    fg_escribir32(ARGS, DATOS);
+    fg_escribir32(ARGS + 4, GEN_WINDOW_BYTES);
+    fg_escribir32(ARGS + 8, SALIDA);
+    CHECK_EQ(llamar(3), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(fg_leer32(SALIDA), GEN_WINDOW_BYTES);
+    /* More than the window: the output is cut to the window (no fragment). */
+    preparar();
+    ft_responder = responder_leer;
+    fg_escribir32(ARGS, DATOS);
+    fg_escribir32(ARGS + 4, GEN_WINDOW_BYTES + 1);
+    fg_escribir32(ARGS + 8, SALIDA);
+    CHECK_EQ(llamar(3), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(fg_leer32(SALIDA), GEN_WINDOW_BYTES);
+}
+
+/* --- Demultiplexer -------------------------------------------------------------- */
+
+static const uint8_t *visto;
+static uint32_t visto_n;
+
+enum os_status kal42_ipc_ven_escribir(const struct gen_caller *c, uint32_t h, const uint8_t *buf, uint32_t n, os_size_t *e)
+{
+    (void)c;
+    (void)h;
+    visto = buf;
+    visto_n = n;
+    *e = os_size(n);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_ven_leer(const struct gen_caller *c, uint32_t corte, uint8_t *buf, uint32_t cap, os_size_t *n)
+{
+    (void)c;
+    (void)corte;
+    visto = buf;
+    visto_n = cap;
+    *n = os_size(cap);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_ven_una(const struct gen_caller *c, uint8_t *buf, uint32_t cap, uint32_t *m)
+{
+    (void)c;
+    (void)buf;
+    *m = cap;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_xfer_drain(const struct gen_caller *c, os_procid_t p, uint32_t s)
+{
+    (void)c;
+    (void)p;
+    (void)s;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *c, os_procid_t p)
+{
+    (void)c;
+    (void)p;
+    return OS_OK;
+}
+
+void gen_status_undeclared(uint32_t l, uint32_t s)
+{
+    printf("estado no declarado %x %x\n", l, s);
+    prueba_fallas++;
+}
+
+static int demux(const struct gen_caller *c, uint32_t label, uint64_t win, uint32_t seg_len, struct gen_msg *rep)
+{
+    static struct gen_msg req;
+
+    memset(&req, 0, sizeof req);
+    req.label = label;
+    req.nwords = 2;
+    req.nsegs = 1;
+    req.seg[0] = gen_seg_buf(0);
+    req.seg_len[0] = seg_len;
+    req.w[0] = 1;
+    req.w[1] = win;
+    return gen_ven_demux(c, &req, rep);
+}
+
+static void demultiplexor(void)
+{
+    static const struct gen_caller servidor = { GEN_KIND_SERVER, 3, 0 }, sin_ranura = { GEN_KIND_OS2, 7, 0 };
+    static const struct gen_caller nativo = { GEN_KIND_NATIVE, 7, 3 };
+    struct gen_msg rep;
+
+    ft_reiniciar();
+    /* The window comes from the badge. */
+    demux(&llamador, 0x1401, 5000, 0, &rep);
+    CHECK_EQ(rep.w[0], OS_OK);
+    CHECK(visto == ventana_servidor());
+    CHECK_EQ(visto_n, 5000);
+    demux(&nativo, 0x1401, 5000, 0, &rep);
+    CHECK(visto == ventana_servidor());
+    /* A small one, in the message. */
+    demux(&llamador, 0x1401, 0, 100, &rep);
+    CHECK(visto == gen_seg_buf(0));
+    CHECK_EQ(visto_n, 100);
+    /* Over the window: INVALID_ARGUMENT. */
+    demux(&llamador, 0x1401, GEN_WINDOW_BYTES + 1, 0, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    /* A window and a message segment at once. */
+    demux(&llamador, 0x1401, 5000, 10, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    /* A server, or a thread without a slot, has no window. */
+    demux(&servidor, 0x1401, 5000, 0, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    demux(&sin_ranura, 0x1401, 5000, 0, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    /* An output by window: no bytes in the reply. */
+    {
+        static struct gen_msg req;
+
+        memset(&req, 0, sizeof req);
+        req.label = 0x1402;
+        req.nwords = 2;
+        req.nsegs = 1;
+        req.seg[0] = gen_seg_buf(0);
+        req.w[1] = 4096;
+        gen_ven_demux(&llamador, &req, &rep);
+        CHECK(visto == ventana_servidor());
+        CHECK_EQ(rep.seg_len[0], 0);
+        CHECK_EQ(rep.w[1], 4096);
+    }
+}
+
+/* --- Native client ------------------------------------------------------------- */
+
+static uint32_t cliente_suma;
+
+static void responder_cliente(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    uint32_t n = req->w[1] != 0 ? (uint32_t)req->w[1] : req->seg_len[0], i;
+    const uint8_t *d = req->w[1] != 0 ? ven_nativa : req->seg[0];
+
+    (void)s;
+    n_trozos++;
+    for (i = 0; i < n; i++)
+        cliente_suma += d[i];
+    rep->nwords = 2;
+    rep->w[0] = OS_OK;
+    rep->w[1] = n;
+}
+
+static void cliente(void)
+{
+    static uint8_t datos[2 * GEN_WINDOW_BYTES + 3];
+    os_size_t e = os_size(0);
+    uint32_t i, s = 0;
+
+    for (i = 0; i < sizeof datos; i++) {
+        datos[i] = (uint8_t)(i + 1u);
+        s += datos[i];
+    }
+    ft_reiniciar();
+    ft_responder = responder_cliente;
+    n_trozos = 0;
+    cliente_suma = 0;
+    CHECK_EQ(gen_ven_escribir(1, datos, sizeof datos, &e), OS_OK);
+    CHECK_EQ(n_trozos, 3);
+    CHECK_EQ(cliente_suma, s);
+    CHECK_EQ(os_size_v(e), sizeof datos);
+}
+
+int main(void)
+{
+    void *v = mmap((void *)GEN_WINDOW_TASK_BASE, 0x1000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+    void *w = mmap((void *)GEN_WINDOW_SERVER_BASE, 0x4000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+
+    if (v != (void *)GEN_WINDOW_TASK_BASE || w != (void *)GEN_WINDOW_SERVER_BASE) {
+        perror("mmap de las ventanas");
+        return 2;
+    }
+    PRUEBA(umbral_entrada);
+    PRUEBA(trozos_entrada);
+    PRUEBA(falla_posterior);
+    PRUEBA(lectura);
+    PRUEBA(lectura_corta);
+    PRUEBA(lectura_de_mas);
+    PRUEBA(lectura_falla_posterior);
+    PRUEBA(falla_tardia);
+    PRUEBA(una_sola);
+    PRUEBA(demultiplexor);
+    PRUEBA(cliente);
+    return PRUEBA_FIN();
+}

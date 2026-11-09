@@ -1,0 +1,21 @@
+# Drain of the transfer windows (Spec S11, R2; D-223). Implemented by every
+# server with window = true. drain answers only when no operation of the caller
+# (proc, slot) can still access its window. A single-loop server meets it just
+# by receiving the message, for its synchronous operations; deferred operations
+# that use the window are not allowed yet (D-223, D-252).
+
+[service]
+name = "xfer"
+id = 16
+protocol = true
+callers = ["personality"]
+
+[[op]]
+name = "drain"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED", "INTERNAL"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "slot", type = "u32" },
+]

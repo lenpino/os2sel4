@@ -346,7 +346,7 @@ exe_c SEMTEST.EXE semtest.o
 # the sink server in the S11 image.
 cc "$ROOT/test/s11/sinkmed.c"
 as "$ROOT/test/s11/sinke.asm"
-exe_c SINKMED.EXE sinkmed.o sinke.o
+link SINKMED.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sinkmed.o" "file $OBJ/sinke.o" "$LIB" "import SinkRead SINKAPI.1"
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"

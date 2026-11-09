@@ -33,10 +33,13 @@
 #define CTL_SUMA_NO 4
 
 ULONG __syscall sk_rdtsc(void);
+/* Test API of the s11 image (test/s11/api/sinkapi.toml). */
+APIRET __syscall SinkRead(ULONG ulCorte, void *pBuf, ULONG cb, ULONG *pcbActual);
 
 static const ULONG tamanos[] = { 1u, 64u, 440u, 441u, 4096u, 16384u, 65536u, 1048576u };
 static const char *const casos[] = { "m1", "m64", "m440", "m441", "m4k", "m16k", "m64k", "m1m" };
 static const char *const sumas[] = { "s1", "s64", "s440", "s441", "s4k", "s16k", "s64k", "s1m" };
+static const char *const lecturas[] = { "l1", "l64", "l440", "l441", "l4k", "l16k", "l64k", "l1m" };
 #define NT (sizeof tamanos / sizeof tamanos[0])
 
 static UCHAR *buf;
@@ -114,6 +117,33 @@ static void verificar(const char *caso, ULONG tam)
     s0_dec(caso, "obtenida", obtenida);
 }
 
+/* Reads tam bytes with SinkRead (corte, or 0 for all) and checks the amount and the pattern. */
+static void leer(const char *caso, ULONG tam, ULONG corte)
+{
+    ULONG i, n = 0xFFFFFFFFu, esperado = corte != 0 && corte < tam ? corte : tam;
+    APIRET r;
+
+    for (i = 0; i < MAX_TAM; i++)
+        buf[i] = 0;
+    ctl(CTL_RESET);
+    r = SinkRead(corte, buf, tam, &n);
+    if (r != 0 || n != esperado)
+        fallas++;
+    for (i = 0; i < esperado; i++) {
+        if (buf[i] != (UCHAR)(i * 13u + 1u)) {
+            fallas++;
+            break;
+        }
+    }
+    /* A short read leaves the rest of the buffer untouched. */
+    for (i = esperado; i < esperado + 16u && i < MAX_TAM; i++) {
+        if (buf[i] != 0)
+            fallas++;
+    }
+    s0_dec(caso, "leidos", n);
+    s0_dec(caso, "error", r);
+}
+
 static void __syscall hilo(ULONG a)
 {
     (void)a;
@@ -156,6 +186,14 @@ static void costo_hilo(void)
     s0_dec("hilo", "p95_c", muestra[P95]);
 }
 
+static void rellenar(void)
+{
+    ULONG i;
+
+    for (i = 0; i < MAX_TAM; i++)
+        buf[i] = (UCHAR)(i * 13u + (i >> 8) + 1u);
+}
+
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     ULONG i, n;
@@ -166,8 +204,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         s0_dec("alloc", "falla", 1);
         return 1;
     }
-    for (i = 0; i < MAX_TAM; i++)
-        buf[i] = (UCHAR)(i * 13u + (i >> 8) + 1u);
+    rellenar();
     /* The first write fills the route cache of the monitor. */
     if (DosWrite(H_SINK, buf, 1, &n) != 0)
         fallas++;
@@ -175,6 +212,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         serie(casos[i], tamanos[i]);
     for (i = 0; i < NT; i++)
         verificar(sumas[i], tamanos[i]);
+    /* The reads zero the buffer: verificar runs first; the writes after them refill it. */
+    for (i = 0; i < NT; i++)
+        leer(lecturas[i], tamanos[i], 0);
+    leer("corte0", 0x20000u, 440u);
+    leer("corte1", 0x20000u, 5000u);
+    leer("corte2", 0x20000u, 0x12000u);
+    leer("corte3", 0x100u, 100u);
     costo_hilo();
     s0_dec("fin", "fallas", fallas);
     return fallas == 0 ? 0u : 1u;

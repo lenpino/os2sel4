@@ -118,6 +118,12 @@ uint32_t gen_max_bytes(void)
     return ft_max_bytes;
 }
 
+/* Weak: the tests of the transfer window define their own (Spec S11). */
+uint8_t * __attribute__((weak)) gen_client_window(void)
+{
+    return NULL;
+}
+
 uint8_t *gen_seg_buf(unsigned i)
 {
     return i < GEN_MSG_SEGS ? buf_seg[i] : NULL;

@@ -95,6 +95,8 @@ class Campo:
     nombre: str
     tipo: str
     max: int | None = None
+    window: bool = False  # Spec S11: travels by the transfer window above the threshold (D-224)
+    cuenta: str | None = None  # Spec S11: output field with the effective amount of a window output
 
 
 @dataclass
@@ -125,6 +127,11 @@ class Operacion:
     def neutra(self):
         """True if it replies with a neutral status (core) and not an APIRET (os2)."""
         return self.servicio.capa == "core"
+
+    @property
+    def ventana(self):
+        """The window field (Spec S11), or None."""
+        return next((c for c in self.entradas + self.salidas if c.window), None)
 
     def campo_in(self, nombre):
         return next((c for c in self.entradas if c.nombre == nombre), None)
@@ -358,6 +365,7 @@ class Servidores:
     memory_policy: dict = field(default_factory=lambda: dict(POLITICA_POR_OMISION))
     os2_max_sems: int = 64  # Spec SM, R2: mutex semaphores per process of the personality (D-217)
     window_bits: int = VENTANA_BITS  # Spec S11: size of a transfer window (D-221)
+    window_threshold: int = MAX_BYTES  # Spec S11: above this, a window field goes by the window (D-224)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -506,7 +514,7 @@ def _cargar_estados(rutas):
 
 
 def _cargar_campo(t, archivo, clave):
-    _claves(t, archivo, clave, ("name", "type"), ("max",))
+    _claves(t, archivo, clave, ("name", "type"), ("max", "window", "count"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_NOMBRE_IDL)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_IDL)
@@ -517,7 +525,15 @@ def _cargar_campo(t, archivo, clave):
         maximo = _entero(t["max"], archivo, f"{clave}.max", 1, U32_MAX)
     elif "max" in t:
         raise ErrorEsquema(archivo, f"{clave}.max", f"max solo se admite en bytes, no en {tipo}")
-    return Campo(nombre, tipo, maximo)
+    ventana = _bool(t.get("window", False), archivo, f"{clave}.window")
+    cuenta = t.get("count")
+    if ventana and tipo != "bytes":
+        raise ErrorEsquema(archivo, f"{clave}.window", f"window solo se admite en bytes, no en {tipo}")
+    if cuenta is not None:
+        cuenta = _texto(cuenta, archivo, f"{clave}.count", RE_NOMBRE_IDL)
+    if "count" in t and not ventana:
+        raise ErrorEsquema(archivo, f"{clave}.count", "count solo se admite con window")
+    return Campo(nombre, tipo, maximo, ventana, cuenta)
 
 
 def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombres_error):
@@ -547,7 +563,8 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
 
     if not reply and salidas:
         raise ErrorEsquema(archivo, f"{clave}.out", "una operación sin respuesta no tiene salidas")
-    palabras_in = sum(c.tipo != "bytes" for c in entradas)
+    # Spec S11 (D-224): one word of the request with the length of the window.
+    palabras_in = sum(c.tipo != "bytes" for c in entradas) + sum(c.window for c in entradas + salidas)
     palabras_out = sum(c.tipo != "bytes" for c in salidas) + (1 if reply else 0)
     segmentos = sum(c.tipo == "bytes" for c in entradas + salidas)
     if palabras_in > MAX_PALABRAS:
@@ -566,21 +583,48 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
         destino = next((c for c in salidas if c.nombre == suma), None)
         if destino is None or destino.tipo not in ("u32", "size"):
             raise ErrorEsquema(archivo, f"{clave}.fragment.sum", f"«{suma}» no es una salida u32 o size")
-        if sum(c.tipo == "bytes" for c in entradas) != 1:
-            raise ErrorEsquema(
-                archivo, f"{clave}.fragment", "una operación fragmentable lleva exactamente un bytes de entrada"
-            )
-        if any(c.tipo == "bytes" for c in salidas):
-            raise ErrorEsquema(archivo, f"{clave}.fragment", "una operación fragmentable no lleva bytes de salida")
+        # Spec S11 (D-224): with window, a fragmentable output is possible.
+        ventana_salida = [c for c in salidas if c.window]
+        if ventana_salida:
+            if entradas and any(c.tipo == "bytes" for c in entradas):
+                raise ErrorEsquema(archivo, f"{clave}.fragment", "una operación con salida por ventana lleva un solo bytes")
+            if ventana_salida[0].cuenta != suma:
+                raise ErrorEsquema(archivo, f"{clave}.fragment.sum", "el campo de cantidad de la salida por ventana es sum")
+        else:
+            if sum(c.tipo == "bytes" for c in entradas) != 1:
+                raise ErrorEsquema(
+                    archivo, f"{clave}.fragment", "una operación fragmentable lleva exactamente un bytes de entrada"
+                )
+            if any(c.tipo == "bytes" for c in salidas):
+                raise ErrorEsquema(archivo, f"{clave}.fragment", "una operación fragmentable no lleva bytes de salida")
     else:
-        # Without fragmentation, every bytes travels in a single message (D-62).
+        # Without fragmentation, every bytes travels in a single message (D-62);
+        # a window field is limited by the window instead (Spec S11).
         for lado, lista in (("in", entradas), ("out", salidas)):
             for c in lista:
-                if c.tipo == "bytes" and c.max > MAX_BYTES:
+                if c.tipo == "bytes" and not c.window and c.max > MAX_BYTES:
                     raise ErrorEsquema(
                         archivo, f"{clave}.{lado}[{c.nombre}].max",
                         f"{c.max} supera gen_max_bytes() = {MAX_BYTES} y la operación no lleva fragment",
                     )
+
+    con_ventana = [c for c in entradas + salidas if c.window]
+    if con_ventana:
+        if capa != "core":
+            raise ErrorEsquema(archivo, clave, "window solo se admite en core/ (D-222)")
+        if len(con_ventana) > 1 or sum(c.tipo == "bytes" for c in entradas + salidas) != 1:
+            raise ErrorEsquema(archivo, clave, "una operación con window lleva exactamente un bytes (D-224)")
+        if not reply:
+            raise ErrorEsquema(archivo, clave, "una operación con window tiene respuesta")
+        if con_ventana[0] in salidas:
+            cuenta = next((c for c in salidas if c.nombre == con_ventana[0].cuenta), None)
+            if cuenta is None or cuenta.tipo not in ("u32", "size"):
+                raise ErrorEsquema(archivo, f"{clave}.out[{con_ventana[0].nombre}].count",
+                                   "una salida con window nombra su campo de cantidad (out u32 o size, D-224)")
+        elif con_ventana[0].cuenta is not None:
+            raise ErrorEsquema(archivo, f"{clave}.in[{con_ventana[0].nombre}].count", "count solo se admite en una salida")
+        if t.get("deferred"):
+            raise ErrorEsquema(archivo, clave, "una operación con window no se difiere (D-223)")
 
     op = Operacion(nombre, ident, reply, suma, entradas, salidas)
 
@@ -1147,10 +1191,12 @@ def _verificar_traduccion(exp, archivo, por_omision):
             raise ErrorEsquema(archivo, clave, f"falta la traducción de «{e}» ({exp.op.nombre_completo})")
 
 
-def _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision):
+def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision):
+    """Reads the map of DLLs of the directories `dirs_api` (test images add their own)."""
     dlls = []
     por_nombre, por_id = {}, {}
-    for ruta in sorted(Path(dir_api).glob("*.toml")):
+    rutas = [r for d in dirs_api for r in sorted(Path(d).glob("*.toml"))]
+    for ruta in rutas:
         if ruta.name == ARCHIVO_ERRORES:
             continue
         archivo = str(ruta)
@@ -1345,7 +1391,7 @@ def _cargar_servidores(ruta):
     lim = doc["limits"]
     _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"),
             ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval", "os2_max_sems",
-             "window_bits"))
+             "window_bits", "window_threshold"))
     max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
     max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
     bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
@@ -1361,6 +1407,7 @@ def _cargar_servidores(ruta):
     os2_max_sems = _entero(lim.get("os2_max_sems", OS2_MAX_SEMS), archivo, "limits.os2_max_sems",
                            *RANGO_OS2_MAX_SEMS)
     window_bits = _entero(lim.get("window_bits", VENTANA_BITS), archivo, "limits.window_bits", *RANGO_VENTANA_BITS)
+    window_threshold = _entero(lim.get("window_threshold", MAX_BYTES), archivo, "limits.window_threshold", 0, MAX_BYTES)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1485,7 +1532,7 @@ def _cargar_servidores(ruta):
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
                      max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo),
-                     os2_max_sems, window_bits)
+                     os2_max_sems, window_bits, window_threshold)
     _verificar_cspace(srv)
     _verificar_ventanas(srv)
     return srv
@@ -1615,8 +1662,14 @@ def _verificar_s9(servicios, srv):
                                    f"implementa {PROTOCOLO_CICLO} sin estar por debajo de {SERVIDOR_PROC} (D-198)")
 
 
-def _verificar_s11(srv):
-    """Spec S11 (D-223): every server with window implements xfer and proclife, and memory is the last in proclife."""
+def _verificar_s11(servicios, srv):
+    """Spec S11 (D-223): every server with window implements xfer and proclife, memory is the last in proclife,
+    and every server of an operation with window has window."""
+    for svc in servicios:
+        if any(op.ventana is not None for op in svc.operaciones):
+            for n in svc.servidores():
+                if not srv.por_nombre(n).window:
+                    raise ErrorEsquema(svc.archivo, "service", f"el servidor «{n}» no tiene window (D-222)")
     for s in srv.con_ventana():
         for p in (PROTOCOLO_XFER, PROTOCOLO_CICLO):
             if p not in s.implements:
@@ -1757,27 +1810,30 @@ def _cargar_errores(dir_api, nombres_estado):
     return errores, traducciones
 
 
-def cargar(dirs_idl, dir_api, archivo_servidores=None):
+def cargar(dirs_idl, dirs_api, archivo_servidores=None):
     """Loads and validates the inputs; returns a `Modelo`.
 
     `dirs_idl` is a directory or a list of directories that are combined (E6);
-    `core/` and `os2/` are read from each (D-130). Without `archivo_servidores`
-    the `servers.toml` of the first directory is used.
+    `core/` and `os2/` are read from each (D-130). `dirs_api` likewise, the
+    first one with errors.toml. Without `archivo_servidores` the `servers.toml`
+    of the first directory is used.
     """
     if isinstance(dirs_idl, (str, Path)):
         dirs_idl = [dirs_idl]
+    if isinstance(dirs_api, (str, Path)):
+        dirs_api = [dirs_api]
     if archivo_servidores is None:
         archivo_servidores = Path(dirs_idl[0]) / ARCHIVO_SERVIDORES
     servidores = _cargar_servidores(archivo_servidores)
     rutas_estados, rutas_servicios = _rutas_idl(dirs_idl)
     estados = _cargar_estados(rutas_estados)
     nombres_estado = tuple(e.nombre for e in estados)
-    errores, traducciones = _cargar_errores(dir_api, nombres_estado)
+    errores, traducciones = _cargar_errores(dirs_api[0], nombres_estado)
     nombres_error = tuple(sorted(e.nombre for e in errores))
     servicios = _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas_servicios)
     _verificar_s9(servicios, servidores)
-    _verificar_s11(servidores)
+    _verificar_s11(servicios, servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
-    dlls = _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision)
+    dlls = _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision)
     return Modelo(servicios, dlls, errores, servidores, estados, traducciones)
