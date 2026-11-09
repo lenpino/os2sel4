@@ -11,12 +11,22 @@ dir = filespec('D', yo) || strip(filespec('P', yo), 'T', '\')
 call directory dir
 /* HITO5.DLL is next to the EXE. */
 'SET BEGINLIBPATH=' || dir
+/* The interactive shell may be 4OS2, which reports its own version: the
+   second line asks CMD.EXE too. */
 'VER /R > VERSION.TXT 2>&1'
-'IF NOT EXIST TRABAJO\NUL MD TRABAJO'
-'IF EXIST TRABAJO\*.* DEL /N TRABAJO\*.*'
+'CMD /C VER /R >> VERSION.TXT 2>&1'
+/* «IF NOT EXIST TRABAJO\NUL» does not tell a folder on the shared drive
+   (S0.CMD, copiar_dll): MD runs always and its error, when the folder
+   exists, is ignored. HITO5.DAT is the only file the program leaves. */
+'MD TRABAJO >NUL 2>&1'
+'IF EXIST TRABAJO\HITO5.DAT DEL TRABAJO\HITO5.DAT'
 'IF EXIST SALIDA.TXT DEL SALIDA.TXT'
 'IF EXIST RESULTADO.TXT DEL RESULTADO.TXT'
-call directory dir || '\TRABAJO'
+trabajo = dir || '\TRABAJO'
+if translate(directory(trabajo)) \= translate(trabajo) then do
+    say 'hito5: no se pudo entrar en' trabajo
+    exit 1
+end
 '..\HITO5.EXE > ..\SALIDA.TXT'
 codigo = rc
 tamano = stream('HITO5.DAT', 'c', 'query size')
