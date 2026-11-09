@@ -1,0 +1,96 @@
+"""Tests of the stubgen changes of Spec S11: [limits] window_bits, the server
+key window, the constants and the checks of the transfer windows (D-221,
+D-222). They run on the real idl/, api/ and servers.toml, changing one thing
+per test."""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+RAIZ = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(RAIZ / "tools" / "stubgen"))
+
+import modelo  # noqa: E402
+
+LIMITS = "max_handles = 256            # handle indices per process: 0 .. 255 (D-124)\n"
+
+
+def generar(*cambios):
+    """Runs stubgen on a copy of idl/ and api/; returns (code, stderr, gen_cspace.h, boot table)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        for d in ("idl", "api"):
+            shutil.copytree(RAIZ / d, Path(tmp, d))
+        for archivo, viejo, nuevo in cambios:
+            ruta = Path(tmp, archivo)
+            texto = ruta.read_text()
+            assert viejo in texto, "el cambio no se aplica"
+            ruta.write_text(texto.replace(viejo, nuevo, 1))
+        r = subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                            "api", "--out", "out"], cwd=tmp, capture_output=True, text=True)
+        h = c = ""
+        if r.returncode == 0:
+            h = Path(tmp, "out/include/gen_cspace.h").read_text()
+            c = Path(tmp, "out/roottask/gen_boot_table.c").read_text()
+    return r.returncode, r.stderr.strip(), h, c
+
+
+class VentanaLimites(unittest.TestCase):
+    def test_produccion(self):
+        codigo, err, h, c = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_WINDOW_BITS 16", h)
+        self.assertIn("#define GEN_WINDOW_N 1", h)
+        self.assertIn("#define GEN_WINDOW_SERVERS { 3 }", h)
+        self.assertIn("#define GEN_WINDOW_TASK_BASE 0x1200000000ull", h)
+        self.assertIn("#define GEN_WINDOW_SERVER_BASE 0x6000000000ull", h)
+        self.assertIn("#define GEN_WINDOW_STEP 0x20000ull", h)
+        self.assertIn("#define GEN_SLOT_WINDOW_VSPACE(id) (576 + (id))", h)
+        self.assertIn(".window = 1,", c)
+
+    def test_window_bits_14(self):
+        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 16", "window_bits = 14"))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_WINDOW_BITS 14", h)
+
+    def test_window_bits_fuera_de_rango(self):
+        for n in (11, 17):
+            codigo, err, _, _ = generar(("idl/servers.toml", "window_bits = 16", f"window_bits = {n}"))
+            self.assertEqual(codigo, 1, n)
+            self.assertIn("limits.window_bits", err)
+
+    def test_sin_window(self):
+        codigo, err, h, _ = generar(("idl/servers.toml", "window = true ", "window = false "))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_WINDOW_N 0", h)
+
+    def test_window_no_booleano(self):
+        codigo, err, _, _ = generar(("idl/servers.toml", "window = true ", "window = 1 "))
+        self.assertEqual(codigo, 1)
+        self.assertIn("window", err)
+
+
+class Solapes(unittest.TestCase):
+    def test_rangos(self):
+        srv = mock.Mock(max_threads=16, max_tasks=64)
+        rangos = modelo.rangos_ventanas(srv)
+        self.assertEqual(rangos[0][1:], (0x12_0000_0000, 0x12_0020_0000))
+        self.assertEqual(rangos[1][1:], (0x60_0000_0000, 0x60_0800_0000))
+
+    def test_solape_rechazado(self):
+        srv = mock.Mock(max_threads=16, max_tasks=64, archivo="servers.toml")
+        with mock.patch.object(modelo, "REGIONES_OCUPADAS", [("x", 0x12_0000_0000, 0x12_0000_1000)]):
+            with self.assertRaises(modelo.ErrorEsquema) as e:
+                modelo._verificar_ventanas(srv)
+        self.assertIn("se solapan", str(e.exception))
+
+    def test_produccion_sin_solape(self):
+        srv = mock.Mock(max_threads=16, max_tasks=256, archivo="servers.toml")
+        modelo._verificar_ventanas(srv)
+
+
+if __name__ == "__main__":
+    unittest.main()

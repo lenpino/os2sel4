@@ -30,8 +30,8 @@ SIM_FUENTES := $(MEM)/memory.c $(MEM)/mapeo.c $(MEM)/presupuesto.c $(MEM)/reserv
 SIM_OBJ := $(OUT)/sim/memory.o $(OUT)/sim/mapeo.o $(OUT)/sim/presupuesto.o $(OUT)/sim/reservas.o $(OUT)/sim/sim.o \
 	$(OUT)/sim/epoch.o
 
-.PHONY: all run autonomia
-all: $(OUT)/test_reservas $(OUT)/test_centinela $(OUT)/test_presupuesto $(OUT)/test_liberacion
+.PHONY: all run autonomia ventana_n2
+all: $(OUT)/test_reservas $(OUT)/test_centinela $(OUT)/test_presupuesto $(OUT)/test_liberacion $(OUT)/test_ventana
 
 $(OUT)/test_reservas: test_reservas.c $(MEM)/reservas.c $(MEM)/reservas.h
 	@mkdir -p $(OUT)
@@ -57,6 +57,19 @@ $(OUT)/test_presupuesto: test_presupuesto.c $(SIM_OBJ)
 $(OUT)/test_liberacion: test_liberacion.c $(SIM_OBJ)
 	$(CC) $(SIM) -o $@ test_liberacion.c $(SIM_OBJ)
 
+# Spec S11, R1: transfer windows, with the servers of idl/servers.toml.
+$(OUT)/test_ventana: test_ventana.c $(SIM_OBJ)
+	$(CC) $(SIM) -o $@ test_ventana.c $(SIM_OBJ)
+
+# Spec S11, R1: the same test with the generated code of test/s11/servers.toml:
+# two servers with window, the extra copies of a frame.
+ventana_n2:
+	@mkdir -p $(OUT)/n2
+	@python3 $(RAIZ)/tools/stubgen/stubgen.py --idl $(RAIZ)/idl --api $(RAIZ)/api \
+		--servers $(RAIZ)/test/s11/servers.toml --out $(OUT)/n2/gen
+	@$(MAKE) -s GEN=$(OUT)/n2/gen OUT=$(OUT)/n2 $(OUT)/n2/test_ventana
+	$(OUT)/n2/test_ventana
+
 autonomia:
 	@mkdir -p $(OUT)
 	@$(CC) $(AUTONOMO) -O2 -c $(MEM)/reservas.c -o $(OUT)/reservas-autonomo.o
@@ -64,8 +77,9 @@ autonomia:
 	if [ -n "$$u" ]; then echo "autonomía (reservas.c): símbolos externos: $$u"; exit 1; fi; \
 	echo "autonomía (reservas.c): nm -u vacío"
 
-run: all autonomia
+run: all autonomia ventana_n2
 	$(OUT)/test_reservas
 	$(OUT)/test_centinela
 	$(OUT)/test_presupuesto
 	$(OUT)/test_liberacion
+	$(OUT)/test_ventana

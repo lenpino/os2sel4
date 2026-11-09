@@ -144,3 +144,5 @@ void tarea_soltar(seL4_CPtr s);
  * is nothing to copy.
  */
 seL4_Error copiar_vspace_personalidad(void);
+/* Spec S11 (D-222): copies the VSpace of a server with window = true to the CNode of memory. */
+seL4_Error copiar_vspace_ventana(const struct servidor *srv);

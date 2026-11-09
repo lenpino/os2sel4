@@ -66,6 +66,10 @@ MAX_BYTES = (MSG_MAX_MRS - CABECERA_MRS) * 8 // MAX_SEGMENTOS
 # Retired service ids (D-126: 1 was `handle`).
 IDS_RETIRADOS = {1: "handle"}
 
+# Spec S11 (D-221): window_bits of [limits]; 2^window_bits fits in a slot step.
+VENTANA_BITS = 16
+RANGO_VENTANA_BITS = (12, 16)
+
 U32_MAX = 0xFFFFFFFF
 U64_MAX = 0xFFFFFFFFFFFFFFFF
 RE_NOMBRE_IDL = re.compile(r"[a-z][a-z0-9_]*\Z")
@@ -313,6 +317,7 @@ class Servidor:
     exit_order: int | None = None  # Spec S9: order in the proclife sequence (D-198)
     deferred_slots: int = 0  # Spec S9: bank of deferred replies (D-200)
     startup_mode: str = "serial"  # Spec S9: startup in series or in parallel (D-201)
+    window: bool = False  # Spec S11: maps the transfer windows of its callers (D-222)
 
 
 @dataclass
@@ -350,6 +355,7 @@ class Servidores:
     # Spec S10, R4 (D-211): [memory_policy], budget name -> Presupuesto.
     memory_policy: dict = field(default_factory=lambda: dict(POLITICA_POR_OMISION))
     os2_max_sems: int = 64  # Spec SM, R2: mutex semaphores per process of the personality (D-217)
+    window_bits: int = VENTANA_BITS  # Spec S11: size of a transfer window (D-221)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -366,6 +372,10 @@ class Servidores:
         """Process server (Spec S9), or None."""
         return next((s for s in self.servidores if s.nombre == SERVIDOR_PROC), None)
 
+    def con_ventana(self):
+        """Servers with `window` (Spec S11, D-222), sorted by id."""
+        return sorted((s for s in self.servidores if s.window), key=lambda s: s.id)
+
 
 @dataclass
 class Modelo:
@@ -378,6 +388,25 @@ class Modelo:
 
     def protocolos(self):
         return [s for s in self.servicios if s.protocolo]
+
+
+# Spec S11 (D-221, D-222): transfer window of a slot. In the task, every slot
+# takes VENTANA_PASO bytes from VENTANA_TAREA (the window and the rest as a
+# guard); in a server with window = true, one step per (pid, slot) from
+# VENTANA_SERVIDOR.
+VENTANA_TAREA = 0x12_0000_0000
+VENTANA_SERVIDOR = 0x60_0000_0000
+VENTANA_PASO = 0x2_0000
+# Regions of a task or server that the windows must not touch (D-77, D-82,
+# D-86, D-213, S5 and the memory windows).
+REGIONES_OCUPADAS = [
+    ("ventana host", 0x10_0000_0000, 0x11_0000_0000),
+    ("mapa de páginas y épocas", 0x11_0000_0000, 0x12_0000_0000),
+    ("ventana de carga", 0x20_0000_0000, 0x30_0000_0000),
+    ("ventana temporal de memoria", 0x30_0000_0000, 0x40_0000_0000),
+    ("mapas de memoria", 0x40_0000_0000, 0x50_0000_0000),
+    ("VSpace nativo", 0x50_0000_0000, 0x51_0000_0000),
+]
 
 
 # --- Validation helpers ------------------------------------------------------
@@ -1312,7 +1341,8 @@ def _cargar_servidores(ruta):
 
     lim = doc["limits"]
     _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"),
-            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval", "os2_max_sems"))
+            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval", "os2_max_sems",
+             "window_bits"))
     max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
     max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
     bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
@@ -1327,6 +1357,7 @@ def _cargar_servidores(ruta):
                         *RANGO_OS2_TIMER_INTERVAL)
     os2_max_sems = _entero(lim.get("os2_max_sems", OS2_MAX_SEMS), archivo, "limits.os2_max_sems",
                            *RANGO_OS2_MAX_SEMS)
+    window_bits = _entero(lim.get("window_bits", VENTANA_BITS), archivo, "limits.window_bits", *RANGO_VENTANA_BITS)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1334,7 +1365,7 @@ def _cargar_servidores(ruta):
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "irq", "personality", "bootfs", "cnode_bits", "untyped_bits",
-                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode"))
+                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -1400,6 +1431,8 @@ def _cargar_servidores(ruta):
                                    "el banco de la personalidad lo calcula stubgen: os2_max_procs × "
                                    "(max_threads − 1) (D-209)")
             s.deferred_slots = _entero(t["deferred_slots"], archivo, f"{clave}.deferred_slots", 0, DEFERRED_MAX)
+        if "window" in t:
+            s.window = _bool(t["window"], archivo, f"{clave}.window")
         if "startup_mode" in t:
             if not s.personality:
                 raise ErrorEsquema(archivo, f"{clave}.startup_mode",
@@ -1449,9 +1482,25 @@ def _cargar_servidores(ruta):
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
                      max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo),
-                     os2_max_sems)
+                     os2_max_sems, window_bits)
     _verificar_cspace(srv)
+    _verificar_ventanas(srv)
     return srv
+
+
+def rangos_ventanas(srv):
+    """Spec S11 (D-221, D-222): (name, first address, end) of the transfer windows of a task and of a server."""
+    tarea = VENTANA_TAREA + srv.max_threads * VENTANA_PASO
+    servidor = VENTANA_SERVIDOR + srv.max_tasks * srv.max_threads * VENTANA_PASO
+    return [("ventanas de la tarea", VENTANA_TAREA, tarea), ("ventanas del servidor", VENTANA_SERVIDOR, servidor)]
+
+
+def _verificar_ventanas(srv):
+    """The windows do not overlap the other regions of a VSpace (Spec S11)."""
+    for nombre, ini, fin in rangos_ventanas(srv):
+        for otra, a, b in REGIONES_OCUPADAS:
+            if ini < b and a < fin:
+                raise ErrorEsquema(srv.archivo, "limits", f"las {nombre} se solapan con la región {otra}")
 
 
 def hilos_posibles(servidores, max_tasks, max_threads):
@@ -1621,6 +1670,8 @@ def regiones_cspace(srv):
         ("NOTIFY_OWNER", 544, 544 + 15),
         # time only: notification of every alarm client server, by id (SM, R1; D-218)
         ("NOTIFY_ALARM", 560, 560 + 15),
+        # memory only: VSpace of every server with window = true, by id (Spec S11, D-222)
+        ("WINDOW_VSPACE", 576, 576 + 15),
         ("PROC", 1024, 1024 + p * 2 - 1),
         ("POOL", 2048, 2048 + POOL_MAX - 1),  # memory only
         ("DEFERRED", 3072, 3072 + DEFERRED_MAX - 1),  # bank of deferred replies (Spec S9, D-200)

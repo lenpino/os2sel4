@@ -509,6 +509,41 @@ enum os_status kal42_ipc_vmctl_epoch_clear(const struct gen_caller *caller, os_p
     return mapeo_epoca_limpiar(&e->m, k);
 }
 
+/*
+ * Transfer windows (Spec S11, R1; D-221, D-222). callers (personality and proc)
+ * is checked by the demultiplexer.
+ */
+enum os_status kal42_ipc_vmctl_window_create(const struct gen_caller *caller, os_procid_t proc, uint32_t k,
+                                             uint32_t *created)
+{
+    struct espacio *e;
+    enum os_status st;
+
+    (void)caller;
+    if ((e = espacio_de(proc)) == NULL)
+        return OS_NOT_FOUND;
+    if (k == 0 || k >= GEN_MAX_THREADS)
+        return OS_INVALID_ARGUMENT;
+    recuperar_todo();
+    st = mapeo_ventana_crear(&e->m, k, created);
+    if (st == OS_NO_MEMORY && recuperar_todo() > 0)
+        st = mapeo_ventana_crear(&e->m, k, created);
+    return st;
+}
+
+enum os_status kal42_ipc_vmctl_window_destroy(const struct gen_caller *caller, os_procid_t proc, uint32_t k)
+{
+    struct espacio *e;
+
+    (void)caller;
+    if ((e = espacio_de(proc)) == NULL)
+        return OS_NOT_FOUND;
+    if (k == 0 || k >= GEN_MAX_THREADS)
+        return OS_INVALID_ARGUMENT;
+    mapeo_ventana_quitar(&e->m, k);
+    return OS_OK;
+}
+
 /* Diagnostics of the pool (Spec S10, R4): the Untyped in use and how much of it was handed out. */
 enum os_status kal42_ipc_vmctl_pool_stats(const struct gen_caller *caller, uint32_t *untyped_actual,
                                           uint32_t *untyped_total, uint64_t *untyped_bytes, uint64_t *untyped_used)

@@ -170,6 +170,9 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
     /* Memory slot 6: VSpace of the personality (amendment S5, D-82). */
     if ((srv->pool_percent != 0 || srv->personality) && copiar_vspace_personalidad() != seL4_NoError)
         detener("VSpace de la personalidad en memoria");
+    /* Spec S11 (D-222): memory maps the transfer windows in this server. */
+    if (srv->window && copiar_vspace_ventana(&servidores[i]) != seL4_NoError)
+        detener("VSpace del servidor con ventana en memoria");
     if (hilo_crear(t, 0, srv->priority) != 0 || hilo_arrancar(t, 0) != 0)
         detener("hilo del servidor");
     servir(srv->id);

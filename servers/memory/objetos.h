@@ -23,7 +23,15 @@
 #define RANURAS_MEMORIA (1u << GEN_CNODE_BITS_MEMORY)
 #define VENTANA_PAGINAS (1u << (GEN_LOAD_WINDOW_BITS - 12))
 #define RANURA_VENTANA 4096u                              /* + load window page */
-#define RANURA_OBJETOS (RANURA_VENTANA + VENTANA_PAGINAS)  /* + 2k y + 2k + 1 */
+/*
+ * Spec S11 (D-222): every frame of a transfer window is mapped once per server
+ * with window = true; the first uses the host copy, each other server has its
+ * own copy in this region: one slot per page, window and extra server.
+ */
+#define RANURA_XFER (RANURA_VENTANA + VENTANA_PAGINAS)
+#define XFER_EXTRA (GEN_WINDOW_N > 1 ? GEN_WINDOW_N - 1u : 0u)
+#define XFER_RANURAS ((uint32_t)GEN_MAX_TASKS * GEN_MAX_THREADS * GEN_WINDOW_PAGES * XFER_EXTRA)
+#define RANURA_OBJETOS (RANURA_XFER + XFER_RANURAS)  /* + 2k y + 2k + 1 */
 #define OBJ_MAX ((RANURAS_MEMORIA - RANURA_OBJETOS) / 2)
 
 _Static_assert(RANURA_OBJETOS < RANURAS_MEMORIA, "la ventana de carga no deja ranuras para objetos");

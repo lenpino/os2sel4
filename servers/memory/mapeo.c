@@ -50,6 +50,12 @@ static struct region {
 static uint16_t regiones_libres[MAX_REGIONES];
 static uint32_t n_regiones_libres, regiones_usadas;
 
+/* Spec S11 (D-222): level 2 table of each server with window, global, created on first use. */
+static uint32_t xfer_srv_table_2[GEN_WINDOW_N + 1];
+static const uint32_t xfer_servidores[GEN_WINDOW_N + 1] = GEN_WINDOW_SERVERS;
+/* A variable, not the constant: a loop up to GEN_WINDOW_N = 0 trips -Wtype-limits. */
+static const uint32_t xfer_n = GEN_WINDOW_N;
+
 /* Page map in the memory VSpace (D-86): one 256 KB block per PID. */
 #define MAPA_MEMORIA 0x0000004000000000ull
 static uint32_t mapa_table_2;
@@ -442,6 +448,159 @@ void mapeo_quitar(struct mapeo_proc *m, uint64_t vaddr)
     m->invalidar = 1;
 }
 
+/* --- Transfer windows (Spec S11, R1; D-220 to D-222) --------------------------------------- */
+
+/* Slot of the copy of a window page for server number s >= 1 (objetos.h). */
+static seL4_CPtr xfer_copia(uint32_t pid, uint32_t k, uint32_t pag, uint32_t s)
+{
+    uint64_t v = ((uint64_t)pid * GEN_MAX_THREADS + k) * GEN_WINDOW_PAGES + pag;
+
+    return RANURA_XFER + (seL4_CPtr)(v * XFER_EXTRA + (s - 1));
+}
+
+/* Tables of the task (once) and of the server number s for the windows of m->pid. */
+static enum os_status xfer_tablas(struct mapeo_proc *m, uint32_t k)
+{
+    uint32_t pid = m->pid, s;
+    enum os_status st;
+
+    if ((st = tabla(&m->xfer_table_2, OBJ_HOST_TABLE_2, pid, GEN_SLOT_PROC_VSPACE(pid),
+                    GEN_WINDOW_TASK_BASE & ~(uint64_t)(TABLE2_BYTES - 1), "PD de las ventanas en la tarea")) != OS_OK ||
+        (st = tabla(&m->xfer_table_1, OBJ_HOST_TABLE_1, pid, GEN_SLOT_PROC_VSPACE(pid),
+                    GEN_WINDOW_TASK_BASE & ~(uint64_t)(TABLE1_BYTES - 1), "PT de las ventanas en la tarea")) != OS_OK)
+        return st;
+    for (s = 0; s < xfer_n; s++) {
+        seL4_CPtr vspace = GEN_SLOT_WINDOW_VSPACE(xfer_servidores[s]);
+        uint64_t ini = GEN_WINDOW_SERVER(pid, 0) & ~(uint64_t)(TABLE1_BYTES - 1);
+        uint64_t dir = GEN_WINDOW_SERVER(pid, k) & ~(uint64_t)(TABLE1_BYTES - 1);
+
+        if ((st = tabla(&xfer_srv_table_2[s], OBJ_HOST_TABLE_2, 0, vspace,
+                        GEN_WINDOW_SERVER_BASE & ~(uint64_t)(TABLE2_BYTES - 1), "PD de las ventanas en el servidor")) != OS_OK ||
+            (st = tabla(&m->xfer_srv_table_1[s][dir != ini], OBJ_HOST_TABLE_1, pid, vspace, dir,
+                        "PT de las ventanas en el servidor")) != OS_OK)
+            return st;
+    }
+    return OS_OK;
+}
+
+/*
+ * Unmaps page pag of the window of slot k from the servers number s < n and,
+ * with task, from the task; deletes the extra copies. Each mapping was
+ * completed (an empty slot must not be invoked: «null cap» in the debug kernel).
+ */
+static void xfer_desmapear(const struct mapeo_proc *m, uint32_t k, uint32_t pag, uint32_t f, uint32_t n, int task)
+{
+    uint32_t s;
+
+    for (s = n; s-- > 1;) {
+        seL4_CPtr c = xfer_copia(m->pid, k, pag, s);
+
+        sel4arch_page_unmap(c);
+        seL4_CNode_Delete(GEN_SLOT_CNODE, c, seL4_WordBits);
+    }
+    if (n >= 1)
+        sel4arch_page_unmap(obj_cap_host(f));
+    if (task)
+        sel4arch_page_unmap(obj_cap(f));
+}
+
+/* Maps frame f as page pag of the window of slot k in the task and in every server. */
+static enum os_status xfer_mapear(const struct mapeo_proc *m, uint32_t k, uint32_t pag, uint32_t f)
+{
+    uint64_t desp = (uint64_t)pag * PAGINA;
+    uint32_t s;
+    seL4_Error err;
+
+    err = sel4arch_page_map(obj_cap(f), GEN_SLOT_PROC_VSPACE(m->pid), GEN_WINDOW_TASK(k) + desp, seL4_ReadWrite);
+    if (err != seL4_NoError) {
+        memoria_error("mapear ventana de transferencia", err);
+        return estado_de(err);
+    }
+    for (s = 0; s < xfer_n; s++) {
+        seL4_CPtr c = s == 0 ? obj_cap_host(f) : xfer_copia(m->pid, k, pag, s);
+
+        err = s == 0 ? seL4_NoError
+                     : seL4_CNode_Copy(GEN_SLOT_CNODE, c, seL4_WordBits, GEN_SLOT_CNODE, obj_cap_host(f), seL4_WordBits,
+                                       seL4_ReadWrite);
+        if (err == seL4_NoError) {
+            err = sel4arch_page_map(c, GEN_SLOT_WINDOW_VSPACE(xfer_servidores[s]), GEN_WINDOW_SERVER(m->pid, k) + desp,
+                                    seL4_ReadWrite);
+            if (err != seL4_NoError && s > 0)
+                seL4_CNode_Delete(GEN_SLOT_CNODE, c, seL4_WordBits);
+        }
+        if (err != seL4_NoError) {
+            xfer_desmapear(m, k, pag, f, s, 1);
+            memoria_error("mapear ventana de transferencia", err);
+            return estado_de(err);
+        }
+    }
+    return OS_OK;
+}
+
+/* With no window left in m, its tables go back to their lists. */
+static void xfer_tablas_soltar(struct mapeo_proc *m)
+{
+    uint32_t k, s, i;
+
+    for (k = 0; k < GEN_MAX_THREADS; k++) {
+        if (m->xfer[k][0] != 0)
+            return;
+    }
+    desmapear_tabla(OBJ_HOST_TABLE_1, m->xfer_table_1);
+    desmapear_tabla(OBJ_HOST_TABLE_2, m->xfer_table_2);
+    m->xfer_table_1 = m->xfer_table_2 = 0;
+    for (s = 0; s < xfer_n; s++) {
+        for (i = 0; i < MAPEO_TABLAS_XFER_SERVIDOR; i++) {
+            desmapear_tabla(OBJ_HOST_TABLE_1, m->xfer_srv_table_1[s][i]);
+            m->xfer_srv_table_1[s][i] = 0;
+        }
+    }
+}
+
+void mapeo_ventana_quitar(struct mapeo_proc *m, uint32_t k)
+{
+    uint32_t p;
+
+    for (p = 0; p < GEN_WINDOW_PAGES; p++) {
+        uint32_t f = m->xfer[k][p];
+
+        if (f == 0)
+            continue;
+        xfer_desmapear(m, k, p, f, xfer_n, 1);
+        pres_soltar(f);
+        m->xfer[k][p] = 0;
+    }
+    xfer_tablas_soltar(m);
+}
+
+enum os_status mapeo_ventana_crear(struct mapeo_proc *m, uint32_t k, uint32_t *creada)
+{
+    enum os_status st;
+    uint32_t p, f;
+
+    *creada = 0;
+    if (m->xfer[k][0] != 0)
+        return OS_OK;
+    if ((st = xfer_tablas(m, k)) != OS_OK) {
+        xfer_tablas_soltar(m);
+        return st;
+    }
+    for (p = 0; p < GEN_WINDOW_PAGES; p++) {
+        if ((st = pres_nuevo(OBJ_FRAME, m->pid, PRES_USUARIO, "ventana de transferencia", &f)) == OS_OK) {
+            st = xfer_mapear(m, k, p, f);
+            if (st != OS_OK)
+                pres_soltar(f);
+        }
+        if (st != OS_OK) {
+            mapeo_ventana_quitar(m, k);
+            return st;
+        }
+        m->xfer[k][p] = f;
+    }
+    *creada = 1;
+    return OS_OK;
+}
+
 enum os_status mapeo_centinela(struct mapeo_proc *m)
 {
     uint64_t v = MAPEO_CENTINELA;
@@ -580,6 +739,9 @@ void mapeo_destruir(struct mapeo_proc *m)
         soltar_retirado(sacar_retirado(m));
         m->recuperados++;
     }
+    /* Spec S11 (D-223): the windows go after the drain of every owner, done in proclife before this exit. */
+    for (r = 0; r < GEN_MAX_THREADS; r++)
+        mapeo_ventana_quitar(m, r);
     if (m->epoca_g != 0)
         soltar_frame(m->epoca_g);
     if (m->epoca_s != 0)

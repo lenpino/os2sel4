@@ -78,6 +78,7 @@ priority = 200
 clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
 implements = ["io", "objref"]
+window = true                # Spec S11, D-222
 
 # Test server (Spec S11, R0; D-224): discards io.write; owner of handle 3.
 [[server]]
@@ -88,6 +89,7 @@ boot_order = 6
 priority = 200
 clients = ["os2", "native", "server"]
 implements = ["io", "objref"]
+window = true                # Spec S11, D-222
 
 [[server]]
 name = "os2"

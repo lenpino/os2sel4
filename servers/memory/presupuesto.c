@@ -70,6 +70,8 @@ uint64_t pres_minimo(void)
         paginas += (rangos[i].tam + PAGINA - 1) / PAGINA;
     /* EPT root and the two tables of the page map in the task, plus those of every 2 MB and 1 GB touched. */
     tablas = 1 + MAPEO_TABLAS_MAPA_TAREA + bloques(REGION, 0) + bloques(REGION, 1) + bloques(GB, 0) + bloques(GB, 1);
+    /* Spec S11 (D-221): the tables of the transfer window of a thread: of the task and, per server, levels 2 and 1. */
+    tablas += MAPEO_TABLAS_XFER_TAREA + GEN_WINDOW_N * 2u;
     return OBJ_TABLAS_INICIALES + mapeo_tablas_permanentes() + MAPEO_TABLAS_VENTANA_MIN + paginas + tablas;
 }
 

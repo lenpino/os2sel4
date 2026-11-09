@@ -8,8 +8,8 @@ returns a dict {relative path: text}.
 """
 
 from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
-                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME,
-                    TIPOS_SEMANTICOS, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
+                    ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
+                    VENTANA_TAREA, TIPOS_SEMANTICOS, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
@@ -1347,6 +1347,7 @@ def cspace(m):
         f"#define GEN_POLICY_{nombres[k]}_MIN {p.minimo}ull\n"
         f"#define GEN_POLICY_{nombres[k]}_MAX {p.maximo:#x}ull"
         for k, p in srv.memory_policy.items())
+    ventanas = ", ".join(str(s.id) for s in srv.con_ventana()) or "0"
     irqs = "\n".join(f"#define GEN_IRQ_IOAPIC_{s.nombre.upper()} {s.irq[0]}\n#define GEN_IRQ_PIN_{s.nombre.upper()} {s.irq[1]}"
                      for s in srv.servidores if s.irq) or "/* (ningún servidor declara irq) */"
     h = f"""\
@@ -1421,6 +1422,25 @@ def cspace(m):
 #define GEN_OS2_TIMER_INTERVAL {srv.os2_timer_interval}
 
 /*
+ * Spec S11 (D-221, D-222): ventana de transferencia de una ranura de hilo: en la
+ * tarea, GEN_WINDOW_TASK(k); en un servidor con window, GEN_WINDOW_SERVER(pid, k).
+ * GEN_WINDOW_N servidores con window, sus ids en GEN_WINDOW_SERVERS y su VSpace
+ * en memoria en GEN_SLOT_WINDOW_VSPACE(id).
+ */
+#define GEN_WINDOW_BITS {srv.window_bits}
+#define GEN_WINDOW_BYTES (1u << GEN_WINDOW_BITS)
+#define GEN_WINDOW_PAGES (GEN_WINDOW_BYTES / 0x1000u)
+#define GEN_WINDOW_STEP {VENTANA_PASO:#x}ull
+#define GEN_WINDOW_TASK_BASE {VENTANA_TAREA:#x}ull
+#define GEN_WINDOW_SERVER_BASE {VENTANA_SERVIDOR:#x}ull
+#define GEN_WINDOW_TASK(k) (GEN_WINDOW_TASK_BASE + (uint64_t)(k) * GEN_WINDOW_STEP)
+#define GEN_WINDOW_SERVER(pid, k) \\
+    (GEN_WINDOW_SERVER_BASE + ((uint64_t)(pid) * GEN_MAX_THREADS + (uint64_t)(k)) * GEN_WINDOW_STEP)
+#define GEN_WINDOW_N {len(srv.con_ventana())}
+#define GEN_WINDOW_SERVERS {{ {ventanas} }}
+#define GEN_SLOT_WINDOW_VSPACE(id) ({reg["WINDOW_VSPACE"][0]} + (id))
+
+/*
  * Spec S10, R4 (D-211): presupuestos de [memory_policy] para memoria. Valor
  * efectivo = min(max(base × PERCENT / 100, MIN), MAX); CRITICAL y QUOTA en
  * bytes, SLOTS en ranuras.
@@ -1473,6 +1493,7 @@ struct gen_boot_server {
     uint32_t clock_writer;     /* Spec ST: escribe la página de hora (servidor time, D-190) */
     uint32_t personality;
     uint32_t alarm_client;     /* SM, R1: puede llamar a time.alarm (D-218); time recibe su aviso */
+    uint32_t window;           /* Spec S11: memoria mapea en él las ventanas de sus llamadores (D-222) */
     uint32_t bootfs;
     uint32_t cnode_bits;       /* radix de su CNode (enmienda S5) */
     uint32_t untyped_bits;     /* tamaño de su Untyped propio (enmienda S5) */
@@ -1529,6 +1550,7 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
             f"        .clock_writer = {int(s.nombre == SERVIDOR_TIME)},",
             f"        .personality = {int(s.personality)},",
             f"        .alarm_client = {int(s.nombre in alarma)},",
+            f"        .window = {int(s.window)},",
             f"        .bootfs = {int(s.bootfs)},",
             f"        .cnode_bits = {s.cnode_bits},",
             f"        .untyped_bits = {s.untyped_bits},",

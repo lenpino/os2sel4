@@ -20,6 +20,7 @@
 
 #include <stdint.h>
 
+#include "gen_cspace.h"
 #include "os_tipos.h"
 
 #define MAPEO_GB 4u                /* size of a space: 4 GB */
@@ -28,6 +29,9 @@
 #define MAPEO_TABLAS_MAPA_TAREA 2u /* its tables in the task, levels 2 and 1 */
 #define MAPEO_TABLAS_VENTANA_MIN 2u /* load window: its level 2 table and one of level 1 */
 #define MAPEO_EPOCA_FRAMES 2u      /* epoch pages of a guest space: G and the slots (Spec S10, R5b) */
+#define MAPEO_TABLAS_XFER_TAREA 2u /* transfer windows: level 2 and level 1 tables in the task (Spec S11) */
+/* Tables of a server with window per space, level 1 (one more if the windows of a PID straddle 2 MB). */
+#define MAPEO_TABLAS_XFER_SERVIDOR 2u
 
 /* Backends (kind of vmctl.space_create). */
 #define MAPEO_INVITADO 1u
@@ -68,6 +72,14 @@ struct mapeo_proc {
     uint32_t pendientes;
     uint32_t retirados, retirados_fin;
     uint32_t n_retirados, recuperados;
+    /*
+     * Transfer windows (Spec S11, R1; D-221, D-222): for every thread slot, the
+     * frames of its window (0 = no window), and the tables of the task and, per
+     * server with window, of level 1.
+     */
+    uint32_t xfer[GEN_MAX_THREADS][GEN_WINDOW_PAGES];
+    uint32_t xfer_table_2, xfer_table_1;
+    uint32_t xfer_srv_table_1[GEN_WINDOW_N + 1][MAPEO_TABLAS_XFER_SERVIDOR];
 };
 
 /*
@@ -135,6 +147,18 @@ uint32_t mapeo_recuperar(struct mapeo_proc *m);
  * a space without epoch pages (native) or k >= EPOCH_SLOTS.
  */
 enum os_status mapeo_epoca_limpiar(struct mapeo_proc *m, uint32_t k);
+
+/*
+ * Spec S11, R1 (D-221): creates the transfer window of slot k of m and maps it,
+ * read-write, in the task and in every server with window = true, charged to
+ * the quota of the space (D-211). With a window already there, it does nothing
+ * (*creada = 0); with a new one, *creada = 1. Returns OS_OK, OS_NO_MEMORY or
+ * OS_INTERNAL; on failure nothing of this call is left.
+ */
+enum os_status mapeo_ventana_crear(struct mapeo_proc *m, uint32_t k, uint32_t *creada);
+
+/* Unmaps the window of slot k everywhere and returns its frames; no window: nothing (D-221). */
+void mapeo_ventana_quitar(struct mapeo_proc *m, uint32_t k);
 
 /* Object of the frame mapped at vaddr, or 0. */
 uint32_t mapeo_frame(const struct mapeo_proc *m, uint64_t vaddr);

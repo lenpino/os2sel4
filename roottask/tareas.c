@@ -245,6 +245,17 @@ seL4_Error copiar_vspace_personalidad(void)
                            p->t.vspace, ROOT_DEPTH, seL4_AllRights);
 }
 
+/* Spec S11 (D-222): VSpace of server srv, with window = true, in the CNode of memory. */
+seL4_Error copiar_vspace_ventana(const struct servidor *srv)
+{
+    struct servidor *mem = servidor_pool();
+
+    if (mem == NULL || !mem->t.viva || !srv->t.viva)
+        return seL4_NoError;
+    return seL4_CNode_Copy(mem->t.cnode, GEN_SLOT_WINDOW_VSPACE(srv->t.srv->id), mem->t.cnode_bits, seL4_CapInitThreadCNode,
+                           srv->t.vspace, ROOT_DEPTH, seL4_AllRights);
+}
+
 /* Id that goes in the task badge: the PID, or the server id (D-55). */
 static uint32_t id_badge(const struct tarea *t)
 {

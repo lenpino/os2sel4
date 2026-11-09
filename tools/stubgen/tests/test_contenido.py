@@ -159,6 +159,8 @@ class Contenido(unittest.TestCase):
                                     ("untyped_used", "u64")]),
             # B2 of D-213 (Spec S13, R1; D-251, 3), only for the personality.
             "epoch_clear": (11, p + [("k", "u32")], []),
+        "window_create": (12, p + [("k", "u32")], [("created", "u32")]),
+        "window_destroy": (13, p + [("k", "u32")], []),
         })
         self.assertEqual(self.ops["vmctl"]["epoch_clear"].callers, ["personality"])
         self.assertEqual(self.ops["vmctl"]["epoch_clear"].errores, ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT"])

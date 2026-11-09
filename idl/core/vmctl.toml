@@ -171,3 +171,39 @@ in = [
   { name = "proc", type = "procid" },
   { name = "k",    type = "u32" },
 ]
+
+# Spec S11, R1 (D-221, D-222): transfer window of a thread slot. window_create
+# creates the zeroed frames of the window of slot k of proc and maps them in the
+# task and in every server with window = true, charged to the quota of the
+# space (D-211). If it already exists it does nothing and created = 0; created
+# = 1 means this call made it. A failure leaves nothing created. Called by the
+# personality for its threads and by proc for the initial thread of a native
+# process. NOT_FOUND: no space; INVALID_ARGUMENT: k out of 1 .. max_threads - 1.
+[[op]]
+name = "window_create"
+id = 12
+reply = true
+callers = ["personality", "proc"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "NO_MEMORY", "INTERNAL"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "k",    type = "u32" },
+]
+out = [
+  { name = "created", type = "u32" },
+]
+
+# Spec S11, R1 (D-221): undoes a window_create that returned created = 1, when
+# the creation of the thread fails before the thread ever ran (no operation can
+# use the window). Unmaps it everywhere and returns its frames. A slot without
+# window is not an error.
+[[op]]
+name = "window_destroy"
+id = 13
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "k",    type = "u32" },
+]

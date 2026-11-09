@@ -126,6 +126,12 @@ static void minimo(void)
     arrancar(&PRODUCCION);
     exigir("space_create", crear(1), OS_OK);
     exigir("internas del hilo 1", internas(1, 1), OS_OK);
+    /* Spec S11 (D-221): the tables of the transfer window of thread 1. */
+    {
+        uint32_t creada = 0;
+
+        exigir("window_create del hilo 1", kal42_ipc_vmctl_window_create(&PERSONALIDAD, invitado(1), 1, &creada), OS_OK);
+    }
     exigir("load_map", kal42_ipc_vmctl_load_map(&PERSONALIDAD, invitado(1), os_vaddr(OS2EXEC_GDT(1)),
                                                 os_size(PAGINA), &off),
            OS_OK);
