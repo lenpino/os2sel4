@@ -23,6 +23,8 @@ PROTOCOLO_CICLO = "proclife"
 # Spec ST: the time server is the only writer of the clock page (D-190).
 SERVIDOR_TIME = "time"
 OP_ALARMA = "alarm"  # time.alarm (SM, R1; D-218)
+PROTOCOLO_XFER = "xfer"  # Spec S11: drain of the transfer windows (D-223)
+SERVIDOR_MEMORIA = "memory"
 MODOS_STARTUP = ("serial", "parallel")
 ARCHIVO_SERVIDORES = "servers.toml"
 ARCHIVO_ESTADOS = "status.toml"
@@ -739,7 +741,8 @@ def _enlazar_protocolos(servicios, servidores):
                 )
             protocolos[p].implementadores.append(srv.nombre)
     for p in protocolos.values():
-        if not p.implementadores:
+        # Spec S11 (D-223): xfer has implementers only in the images with a server with window.
+        if not p.implementadores and p.nombre != PROTOCOLO_XFER:
             raise ErrorEsquema(p.archivo, "service.protocol", f"el protocolo «{p.nombre}» no tiene implementadores")
 
 
@@ -1612,6 +1615,21 @@ def _verificar_s9(servicios, srv):
                                    f"implementa {PROTOCOLO_CICLO} sin estar por debajo de {SERVIDOR_PROC} (D-198)")
 
 
+def _verificar_s11(srv):
+    """Spec S11 (D-223): every server with window implements xfer and proclife, and memory is the last in proclife."""
+    for s in srv.con_ventana():
+        for p in (PROTOCOLO_XFER, PROTOCOLO_CICLO):
+            if p not in s.implements:
+                raise ErrorEsquema(srv.archivo, f"server[{s.nombre}].implements",
+                                   f"un servidor con window implementa {p} (D-223)")
+    mem = next((s for s in srv.servidores if s.nombre == SERVIDOR_MEMORIA), None)
+    if mem is not None and mem.exit_order is not None:
+        ultimo = max(s.exit_order for s in srv.servidores if s.exit_order is not None)
+        if mem.exit_order != ultimo:
+            raise ErrorEsquema(srv.archivo, f"server[{SERVIDOR_MEMORIA}].exit_order",
+                               "memoria es la última en proclife (D-223)")
+
+
 def _resolver_callers(nombres, svc, srv, por_nombre, pers, archivo, clave):
     """Checks a callers list: existing servers that call the server of the service."""
     for n in nombres:
@@ -1758,6 +1776,7 @@ def cargar(dirs_idl, dir_api, archivo_servidores=None):
     nombres_error = tuple(sorted(e.nombre for e in errores))
     servicios = _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas_servicios)
     _verificar_s9(servicios, servidores)
+    _verificar_s11(servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
     dlls = _cargar_mapa(dir_api, ops, nombres_error, nombres_estado, por_omision)

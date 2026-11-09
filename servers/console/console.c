@@ -14,6 +14,8 @@
 #include "gen_cspace.h"
 #include "gen_io_demux.h"
 #include "gen_objref_demux.h"
+#include "gen_proclife_demux.h"
+#include "gen_xfer_demux.h"
 #include "gen_task_client.h"
 #include "objref.h"
 #include "kal42_boot.h"
@@ -142,6 +144,26 @@ enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_pro
     return OS_OK;
 }
 
+/*
+ * --- xfer and proclife (Spec S11, R2; D-223): a single-loop server, with only
+ * synchronous operations: receiving the message is the drain (no operation of
+ * the caller can still access its window).
+ */
+enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
+{
+    (void)caller;
+    (void)proc;
+    (void)slot;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    (void)caller;
+    (void)proc;
+    return OS_OK;
+}
+
 /* --- io: by handle, validated with the references (D-122) ------------------------------ */
 
 /* The badge gives the PID index; a server has no references. */
@@ -212,6 +234,8 @@ static const struct srv_service servicios[] = {
     { 6, gen_console_demux },
     { 9, gen_io_demux },
     { 10, gen_objref_demux },
+    { 16, gen_xfer_demux },
+    { 13, gen_proclife_demux },
 };
 
 int main(void)

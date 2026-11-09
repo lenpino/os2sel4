@@ -4,7 +4,8 @@
 # towards sink. OS2_ESTADISTICAS: the counters after every process.
 
 os2sel4_task(sink SERVER sink sink.c ${OS2SEL4_GEN}/servers/sink/gen_io_demux.c
-    ${OS2SEL4_GEN}/servers/sink/gen_objref_demux.c)
+    ${OS2SEL4_GEN}/servers/sink/gen_objref_demux.c ${OS2SEL4_GEN}/servers/sink/gen_xfer_demux.c
+    ${OS2SEL4_GEN}/servers/sink/gen_proclife_demux.c)
 target_link_libraries(sink kal42_objref)
 target_compile_definitions(sink PRIVATE GEN_CHECK_STATUS)
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)

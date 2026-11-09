@@ -39,7 +39,7 @@ untyped_pool_percent = 50    # Untyped pool (D-54)
 cnode_bits = 18              # slots for frames and tables (D-83)
 untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
 implements = ["proclife"]    # vmctl.space_destroy on exit (Spec S9, D-198)
-exit_order = 2
+exit_order = 3
 
 [[server]]
 name = "objects"
@@ -60,7 +60,7 @@ elf = "proc"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-calls = ["root", "objects", "memory", "time"]
+calls = ["root", "objects", "memory", "console", "time"]
 deferred_slots = 63              # wait of every process (D-200)
 
 [[server]]
@@ -71,7 +71,9 @@ boot_order = 5
 priority = 200
 clients = ["os2", "native", "server"]   # io for OS/2 threads (decision 42)
 ioports = [[0x3F8, 0x3FF]]   # COM1
-implements = ["io", "objref"]
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 2               # before memory (Spec S11, D-223)
+window = true                # transfer windows of its callers (Spec S11, D-222)
 
 [[server]]
 name = "os2"

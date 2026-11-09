@@ -76,6 +76,7 @@ class Contenido(unittest.TestCase):
             "proc": (12, "core", "proc", False),       # Spec S9 (D-197)
             "proclife": (13, "core", None, True),      # Spec S9 (D-198)
             "time": (14, "core", "time", False),       # Spec ST (D-188)
+            "xfer": (16, "core", None, True),          # Spec S11 (D-223)
         })
         self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
         for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
@@ -348,10 +349,10 @@ class Contenido(unittest.TestCase):
                           ("os2", 1, 6)])
         # Spec S9 (D-198 to D-201): call graph, participants, bank and limits.
         self.assertEqual({s.nombre: s.calls for s in srv.servidores if s.calls},
-                         {"objects": ["console"], "proc": ["root", "objects", "memory", "time"],
+                         {"objects": ["console"], "proc": ["root", "objects", "memory", "console", "time"],
                           "os2": ["root", "proc", "objects", "memory", "console", "time"]})
         self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order is not None},
-                         {"time": 0, "objects": 1, "memory": 2})
+                         {"time": 0, "objects": 1, "console": 2, "memory": 3})
         # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
                          {"proc": 63, "time": 1024, "os2": 240})
@@ -365,7 +366,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
-                          "console": ["io", "objref"]})
+                          "console": ["io", "objref", "xfer", "proclife"]})
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))

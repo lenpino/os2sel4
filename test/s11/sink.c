@@ -15,6 +15,8 @@
 #include "gen_cspace.h"
 #include "gen_io_demux.h"
 #include "gen_objref_demux.h"
+#include "gen_proclife_demux.h"
+#include "gen_xfer_demux.h"
 #include "gen_task_client.h"
 #include "kal42_boot.h"
 #include "objref.h"
@@ -145,6 +147,22 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h
     return OS_OK;
 }
 
+/* --- xfer and proclife (Spec S11, R2; D-223): the message itself is the drain (a single-loop server). */
+enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
+{
+    (void)caller;
+    (void)proc;
+    (void)slot;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    (void)caller;
+    (void)proc;
+    return OS_OK;
+}
+
 #ifdef GEN_CHECK_STATUS
 /* An undeclared status is a test failure (D-128): «sink: » on COM2. */
 void gen_status_undeclared(uint32_t label, uint32_t status)
@@ -160,6 +178,8 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 static const struct srv_service servicios[] = {
     { 9, gen_io_demux },
     { 10, gen_objref_demux },
+    { 16, gen_xfer_demux },
+    { 13, gen_proclife_demux },
 };
 
 int main(void)

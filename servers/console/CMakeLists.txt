@@ -4,6 +4,7 @@
 # (D-128).
 
 os2sel4_task(console SERVER console console.c ${OS2SEL4_GEN}/servers/console/gen_console_demux.c
-    ${OS2SEL4_GEN}/servers/console/gen_io_demux.c ${OS2SEL4_GEN}/servers/console/gen_objref_demux.c)
+    ${OS2SEL4_GEN}/servers/console/gen_io_demux.c ${OS2SEL4_GEN}/servers/console/gen_objref_demux.c
+    ${OS2SEL4_GEN}/servers/console/gen_xfer_demux.c ${OS2SEL4_GEN}/servers/console/gen_proclife_demux.c)
 target_link_libraries(console kal42_uart kal42_objref)
 target_compile_definitions(console PRIVATE GEN_CHECK_STATUS)

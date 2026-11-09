@@ -208,11 +208,11 @@ class Proclife(Base):
 
     def test_participante_indirecto(self):
         # Reachable through another server (proc → memory → console) is below proc.
-        cambios = {"idl/servers.toml": ('implements = ["io"]\n', 'implements = ["io", "proclife"]\nexit_order = 2\n'),
+        cambios = {"idl/servers.toml": ('implements = ["io"]\n', 'implements = ["io", "proclife"]\nexit_order = 0\n'),
                    "idl/core/proclife.toml": ('callers = ["proc"]\n', "")}
         srv = SERVERS_S9.replace("exit_order = 1\n", 'exit_order = 1\ncalls = ["console"]\n')
         self.assertEqual(self.correr(cambios, extra={"idl/servers.toml": srv.replace(
-            'implements = ["io"]\n', 'implements = ["io", "proclife"]\nexit_order = 2\n')},)[:2], (0, ""))
+            'implements = ["io"]\n', 'implements = ["io", "proclife"]\nexit_order = 0\n')},)[:2], (0, ""))
 
     def test_sin_servidor_proc(self):
         srv = SERVERS.replace("untyped_pool_percent = 50\n",

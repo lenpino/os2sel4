@@ -73,6 +73,37 @@ class VentanaLimites(unittest.TestCase):
         self.assertIn("window", err)
 
 
+class Xfer(unittest.TestCase):
+    """Spec S11, R2 (D-223): xfer, proclife and the place of memory in proclife."""
+
+    def test_window_sin_xfer(self):
+        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]',
+                                     'implements = ["io", "objref", "proclife"]'))
+        self.assertEqual(codigo, 1)
+        self.assertIn("implementa xfer", err)
+
+    def test_window_sin_proclife(self):
+        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 2               # before memory (Spec S11, D-223)\n',
+                                     'implements = ["io", "objref", "xfer"]\n'))
+        self.assertEqual(codigo, 1)
+        self.assertIn("implementa proclife", err)
+
+    def test_memoria_no_al_final(self):
+        codigo, err, _, _ = generar(("idl/servers.toml", "exit_order = 2               # before memory", "exit_order = 4               # before memory"))
+        self.assertEqual(codigo, 1)
+        self.assertIn("última en proclife", err)
+
+    def test_orden_de_salida_con_memoria_al_final(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d in ("idl", "api"):
+                shutil.copytree(RAIZ / d, Path(tmp, d))
+            subprocess.run([sys.executable, str(RAIZ / "tools" / "stubgen" / "stubgen.py"), "--idl", "idl", "--api",
+                            "api", "--out", "out"], cwd=tmp, capture_output=True, text=True, check=True)
+            tabla = Path(tmp, "out/servers/proc/gen_proc_table.c").read_text()
+        orden = tabla[tabla.index("gen_proclife_order"):]
+        self.assertLess(orden.index("GEN_SERVER_CONSOLE"), orden.index("GEN_SERVER_MEMORY"))
+
+
 class Solapes(unittest.TestCase):
     def test_rangos(self):
         srv = mock.Mock(max_threads=16, max_tasks=64)
