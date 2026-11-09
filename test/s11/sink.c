@@ -1,0 +1,170 @@
+/*
+ * Test server sink (Spec S11, R0; D-224). Owner of object 1 of the s11 image,
+ * which the personality installs as handle 3 (OS2_HANDLE_SINK): io.write
+ * discards the data and returns the length, so the measurements do not depend
+ * on the console. It is not part of production.
+ *
+ * io.seek is its control channel, reachable from the guest as DosSetFilePtr;
+ * off selects the action (CTL_*) and the result is returned as the position.
+ * The references objects registers are kept with lib/objref/, as in the
+ * console (D-122).
+ */
+
+#include <sel4/sel4.h>
+
+#include "gen_cspace.h"
+#include "gen_io_demux.h"
+#include "gen_objref_demux.h"
+#include "gen_task_client.h"
+#include "kal42_boot.h"
+#include "objref.h"
+#include "srvloop.h"
+
+#define OBJ_SINK 1u
+#define MAX_REFS 256u
+
+/* Actions of io.seek (test/s11/README.md). */
+#define CTL_RESET 0
+#define CTL_ESCRITURAS 1
+#define CTL_SUMA 2
+#define CTL_SUMA_SI 3
+#define CTL_SUMA_NO 4
+
+static struct objref_ent refs[MAX_REFS];
+static uint32_t vigente[GEN_MAX_TASKS];
+static struct objref_tabla tabla;
+
+static uint32_t escrituras;   /* io.write calls since the last CTL_RESET */
+static uint32_t suma;         /* sum of the bytes received, with CTL_SUMA_SI */
+static int con_suma;
+
+static int es_objects(const struct gen_caller *c)
+{
+    return c->kind == GEN_KIND_SERVER && c->tid == 0 && c->pid == GEN_SERVER_OBJECTS;
+}
+
+enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
+                                    uint32_t rights)
+{
+    enum os_status st;
+
+    if (!es_objects(caller))
+        return OS_ACCESS_DENIED;
+    if (os_objid_v(obj) != OBJ_SINK)
+        return OS_NOT_FOUND;
+    st = objref_alta(&tabla, proc, h, obj, rights);
+    return st == OS_INVALID_ARGUMENT ? OS_ACCESS_DENIED : st;
+}
+
+enum os_status kal42_ipc_objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)
+{
+    if (es_objects(caller))
+        objref_baja(&tabla, proc, h);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_procid_t proc)
+{
+    if (es_objects(caller))
+        objref_baja_total(&tabla, proc);
+    return OS_OK;
+}
+
+static enum os_status validar(const struct gen_caller *c, os_handle_t h, uint32_t derecho)
+{
+    os_objid_t obj;
+
+    if (c->kind != GEN_KIND_OS2 && c->kind != GEN_KIND_NATIVE)
+        return OS_INVALID_HANDLE;
+    return objref_validar(&tabla, c->pid, h, derecho, &obj);
+}
+
+enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
+                                  os_size_t *written)
+{
+    enum os_status st = validar(caller, h, OBJREF_WRITE);
+    uint32_t i;
+
+    if (st != OS_OK)
+        return st;
+    escrituras++;
+    if (con_suma) {
+        for (i = 0; i < buf_len; i++)
+            suma += buf[i];
+    }
+    *written = os_size(buf_len);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
+{
+    return validar(caller, h, OBJREF_WRITE);
+}
+
+enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,
+                                 os_offset_t *pos)
+{
+    enum os_status st = validar(caller, h, 0);
+    uint32_t r = 0;
+
+    (void)whence;
+    if (st != OS_OK)
+        return st;
+    switch (os_offset_v(off)) {
+    case CTL_RESET:
+        escrituras = 0;
+        suma = 0;
+        break;
+    case CTL_ESCRITURAS:
+        r = escrituras;
+        break;
+    case CTL_SUMA:
+        r = suma;
+        break;
+    case CTL_SUMA_SI:
+        con_suma = 1;
+        break;
+    case CTL_SUMA_NO:
+        con_suma = 0;
+        break;
+    default:
+        return OS_INVALID_ARGUMENT;
+    }
+    *pos = os_offset((int64_t)r);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags)
+{
+    enum os_status st = validar(caller, h, OBJREF_QUERY);
+
+    if (st != OS_OK)
+        return st;
+    *class = 2u;
+    *flags = 2u;
+    return OS_OK;
+}
+
+#ifdef GEN_CHECK_STATUS
+/* An undeclared status is a test failure (D-128): «sink: » on COM2. */
+void gen_status_undeclared(uint32_t label, uint32_t status)
+{
+    kal42_puts("sink: estado no declarado etiqueta=");
+    kal42_put_hex(label);
+    kal42_puts(" estado=");
+    kal42_put_dec(status);
+    kal42_puts("\n");
+}
+#endif
+
+static const struct srv_service servicios[] = {
+    { 9, gen_io_demux },
+    { 10, gen_objref_demux },
+};
+
+int main(void)
+{
+    objref_init(&tabla, refs, MAX_REFS, vigente, GEN_MAX_TASKS);
+    gen_task_ready();
+    srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
+}

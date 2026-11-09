@@ -1,0 +1,17 @@
+# S11 image (Spec S11; B only): the servers of production, the test server
+# sink and the measurement guest SINKMED.EXE, built by scripts/s0-build.sh
+# (test/s11/README.md). OS2_HANDLE_SINK: the personality installs handle 3
+# towards sink. OS2_ESTADISTICAS: the counters after every process.
+
+os2sel4_task(sink SERVER sink sink.c ${OS2SEL4_GEN}/servers/sink/gen_io_demux.c
+    ${OS2SEL4_GEN}/servers/sink/gen_objref_demux.c)
+target_link_libraries(sink kal42_objref)
+target_compile_definitions(sink PRIVATE GEN_CHECK_STATUS)
+target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
+target_compile_definitions(os2sel4_os2exec_sel4 PRIVATE OS2_HANDLE_SINK)
+
+set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
+set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
+os2sel4_cpio(time memory objects proc console sink monitor os2 FILES
+    ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${S0}/SINKMED.EXE)
+set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

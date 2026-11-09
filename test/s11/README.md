@@ -1,0 +1,32 @@
+# Imagen S11 (solo B)
+
+Prueba y medición de la Spec S11 (ventana de transferencia; D-220 a D-224).
+La imagen tiene los servidores de producción y el servidor de prueba `sink`,
+dueño del objeto 1, que la personalidad instala como handle 3 con
+`OS2_HANDLE_SINK` (`lib/os2exec/servicios.c`). `sink` no va en producción.
+
+`sink` implementa `io` y `objref`. `io.write` descarta los datos y devuelve la
+longitud. `io.seek` es su canal de control, que el invitado alcanza con
+`DosSetFilePtr` sobre el handle 3. El desplazamiento elige la acción y la
+posición devuelta es el resultado:
+
+| Acción | Efecto | Resultado |
+| --- | --- | --- |
+| 0 | Pone a cero los contadores | 0 |
+| 1 | Consulta las llamadas a `io.write` desde el último 0 | Llamadas |
+| 2 | Consulta la suma de los bytes recibidos desde el último 0 | Suma |
+| 3 | Activa la suma de los bytes | 0 |
+| 4 | Desactiva la suma | 0 |
+
+`SINKMED.EXE` (compilado por `scripts/s0-build.sh`) mide `DosWrite` con los
+tamaños de D-224 (1, 64, 440, 441 bytes, 4, 16 y 64 KB y 1 MB), verifica el
+contenido por suma y mide `DosCreateThread` con `DosWaitThread`. Cada muestra
+es un lote de llamadas de al menos 330 millones de ciclos (unos 100 ms en esta
+máquina), porque en Fusion el contador de ciclos avanza en saltos gruesos al
+salir de la máquina virtual (ver D-201) y una llamada sola no se puede
+cronometrar; se toman 51 lotes por tamaño. Los resultados salen por COM1, en ciclos;
+`scripts/s11_medidas.py` los convierte con la frecuencia de la línea
+«time: tsc hz» de COM2.
+
+- Construcción: `scripts/build.sh B s11`.
+- Prueba: `scripts/test-s11.sh B`, con `scripts/s11_comprobar.py`.

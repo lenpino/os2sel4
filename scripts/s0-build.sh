@@ -342,6 +342,12 @@ link S13CAD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/s13CAD.o" "file $OBJ/s13sa
 cc "$ROOT/test/sm/semtest.c"
 exe_c SEMTEST.EXE semtest.o
 
+# SINKMED (Spec S11, R0; test/s11/README.md): measurement of DosWrite towards
+# the sink server in the S11 image.
+cc "$ROOT/test/s11/sinkmed.c"
+as "$ROOT/test/s11/sinke.asm"
+exe_c SINKMED.EXE sinkmed.o sinke.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

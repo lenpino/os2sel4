@@ -132,6 +132,15 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     os_handle_t h;
 
     (void)ctx;
+#ifdef OS2_HANDLE_SINK
+    /* Image s11 (Spec S11, R0): handle 3 reaches the sink server (test/s11/README.md). */
+    if (index == 2) {
+        enum os_status st = gen_objects_install(proc, 3, GEN_SERVER_SINK, os_objid(1), DER_WRITE | DER_QUERY, &h);
+
+        if (st != OS_OK)
+            return st;
+    }
+#endif
     return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, &h);
 }
 
