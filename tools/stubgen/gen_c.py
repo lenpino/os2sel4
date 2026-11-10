@@ -782,6 +782,9 @@ class _Api:
         self.e(f"            req.w[{w}] = via ? n : 0;")
         self.e(f"            req.seg_len[{s}] = via ? 0 : n;")
         self.llamada(12)
+        # BUG-005: with OK, every output word must be in the reply (D-128).
+        self.e(f"            if (rep.nwords != 0 && rep.w[0] == 0 && rep.nwords < {1 + len(self.wout)})")
+        self.e(f"                {self.interno('OS_INTERNAL')}")
         if palabra is None:
             self.e("            parte = n;")
         else:
@@ -1492,7 +1495,14 @@ def _cliente_ventana(s, op):
         c.append(f"        gen_call_route({op.route}, {win[op.route]}, {RUTA_DUENO}, &req, &rep);")
     else:
         c.append(f"        gen_call({_servidor_c(s.servidor)}, &req, &rep);")
-    c += ["        if (rep.nwords == 0)", f"            return {roto};"]
+    # BUG-005: no status or, with OK, missing outputs, as in _cliente (D-128).
+    cond = ["rep.nwords == 0", f"(rep.w[0] == 0 && rep.nwords < {1 + len(wout)})"]
+    for x in op.salidas:
+        if x.tipo != "bytes":
+            fuera = _fuera(x.tipo, f"rep.w[{wout[x.nombre]}]")
+            if fuera:
+                cond.append(f"(rep.nwords > {wout[x.nombre]} && {fuera})")
+    c += [f"        if ({' || '.join(cond)})", f"            return {roto};"]
     if palabra is None:
         c.append("        v_parte = v_n;")
     else:

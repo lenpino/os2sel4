@@ -416,6 +416,39 @@ static void carrera(void)
     CHECK_EQ(distintos, 0);
 }
 
+/* --- Reply without its outputs (BUG-005) ----------------------------------------- */
+
+/* OK with only the status word: the count of the output is missing (D-128). */
+static void responder_sin_salidas(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    (void)s;
+    rep->label = req->label;
+    rep->nwords = 1;
+    rep->w[0] = OS_OK;
+}
+
+static void sin_salidas(void)
+{
+    static const uint32_t tam[] = { GEN_WINDOW_THRESHOLD + 1, 100 };   /* by window and in the message */
+    static uint8_t datos[GEN_WINDOW_THRESHOLD + 1];
+    unsigned i;
+
+    for (i = 0; i < 2; i++) {
+        os_size_t e = os_size(0xCAFE);
+
+        preparar();
+        ft_responder = responder_sin_salidas;
+        fg_escribir32(SALIDA, 0xCAFE);
+        args4(1, DATOS, tam[i], SALIDA);
+        CHECK_EQ(llamar(1), 0x5000);
+        CHECK_EQ(n_internos, 1);
+        CHECK_EQ(ultimo_interno, OS_INTERNAL);
+        CHECK_EQ(fg_leer32(SALIDA), 0xCAFE);
+        CHECK_EQ(gen_ven_escribir(1, datos, tam[i], &e), OS_INTERNAL);
+        CHECK_EQ(os_size_v(e), 0xCAFE);
+    }
+}
+
 /* --- Demultiplexer -------------------------------------------------------------- */
 
 static const uint8_t *visto;
@@ -588,6 +621,7 @@ int main(void)
     PRUEBA(falla_tardia);
     PRUEBA(una_sola);
     PRUEBA(carrera);
+    PRUEBA(sin_salidas);
     PRUEBA(demultiplexor);
     PRUEBA(cliente);
     return PRUEBA_FIN();
