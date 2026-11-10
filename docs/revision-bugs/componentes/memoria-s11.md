@@ -2,8 +2,10 @@
 
 ## BUG-007 — P2: con 8 ranuras, dos procesos compiten por la misma tabla del servidor
 
-Estado: confirmado con backend simulado y comprobación adicional de la
-precondición del kernel; sin corrección. Introducido en `d0f46c2`, S11 R1.
+Estado actual: **cerrado y verificado en host**, corregido en `5fd1297`.
+Véase la [verificación de cierre](../cierre-s11-2026-11-10.md).
+La evidencia que sigue corresponde a `31b572c`, antes de la corrección.
+Introducido en `d0f46c2`, S11 R1.
 Cruce con spec: S11 R1, creación de ventanas, y configuración admitida por
 `stubgen`. No falla el control con las 16 ranuras de la configuración actual.
 

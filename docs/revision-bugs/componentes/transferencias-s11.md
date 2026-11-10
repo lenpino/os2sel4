@@ -1,9 +1,13 @@
 # Transferencias generadas de S11
 
 Los tres hallazgos de esta ficha se introducen en `f1b00f6`, S11 R3.
-Estado: confirmados en host, sin corrección. Cruce con spec: S11 R3 y sus
-contratos de R4 sobre aislamiento y vida de la ventana. Se revisó hasta
-`31b572c`; las correcciones quedan pendientes de planificación.
+Estado actual: **BUG-004, BUG-005 y BUG-006 cerrados y verificados en host**
+sobre `5fd1297`. Correcciones: `d4209f7`, `0fdfb16` y `388af0c`,
+respectivamente. Véase la [verificación de cierre](../cierre-s11-2026-11-10.md).
+
+Cruce con spec: S11 R3 y sus contratos de R4 sobre aislamiento y vida de la
+ventana. La descripción y las líneas que siguen conservan la evidencia
+histórica de la revisión de `31b572c`, anterior a las correcciones.
 
 ## BUG-004 — P1: la ranura global permite copiar en la ventana de otro hilo
 

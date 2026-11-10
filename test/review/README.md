@@ -43,6 +43,12 @@ las otras usan AddressSanitizer y UndefinedBehaviorSanitizer.
 
 ## Revisión incremental de S11
 
+Estado en `5fd1297`: las cuatro reproducciones del generador y los dos casos
+de tablas pasan sin modificar los reproductores. La
+[verificación de cierre](../../docs/revision-bugs/cierre-s11-2026-11-10.md)
+conserva los resultados y los logs. La tabla de abajo muestra el estado
+histórico en `31b572c`.
+
 Las pruebas de S11 se ejecutan por separado de BUG-001 a BUG-003. Generan su
 propio código en `out/review-s11/gen`, sin editar la implementación de producción.
 Desde la raíz del repositorio en macOS:

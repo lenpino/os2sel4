@@ -9,6 +9,9 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
+- [Verificación de cierre de S11, 10 de noviembre de 2026](cierre-s11-2026-11-10.md):
+  BUG-004 a BUG-007 cerrados, con reproducciones originales en verde sobre
+  `5fd1297`. No se encontraron hallazgos nuevos en el diff de corrección.
 - [S11, 10 de noviembre de 2026](s11-2026-11-10.md): diff hasta `31b572c`;
   BUG-004 a BUG-007, cuatro hallazgos nuevos con reproducciones. La carrera
   de ranura de BUG-004 tiene prioridad P1. Los otros tres tienen prioridad P2;
