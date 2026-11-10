@@ -1,5 +1,5 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|<PROBE> ...]   (no arguments: every group)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|<PROBE> ...]   (no arguments: every group)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -112,7 +112,17 @@ call agregar 'I', 'DLLTERM',   '',         'DLLTERM.EXE',           'AMBOS'
    instance, and case 17, a division by zero not handled. */
 call agregar 'I', 'DLLTERM',   'CADENA',   'DLLTERM.EXE 14 17',     'AMBOS'
 
-if pedidos = '' then pedidos = 'A B C D E F G H I'
+/* Group J (Spec S12, R0): ARCHIVOS, one process per variant, on files of
+   the folder S0ARCH of %TMP% (or C:\), which correr creates and empties.
+   LLENO runs only if S0_LLENO names a small drive (SET S0_LLENO=A:); else
+   correr records the case as a gap of the experiment. */
+call agregar 'J', 'ARCHIVOS',  'BASICOS',   'ARCHIVOS.EXE BASICOS',   'AMBOS'
+call agregar 'J', 'ARCHIVOS',  'COMPARTIR', 'ARCHIVOS.EXE COMPARTIR', 'AMBOS'
+call agregar 'J', 'ARCHIVOS',  'HILOS',     'ARCHIVOS.EXE HILOS',     'AMBOS'
+call agregar 'J', 'ARCHIVOS',  'PROCESOS',  'ARCHIVOS.EXE PROCESOS',  'AMBOS'
+call agregar 'J', 'ARCHIVOS',  'LLENO',     'ARCHIVOS.EXE LLENO',     'AMBOS'
+
+if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0
 do i = 1 to n
     if wordpos(t.i.grupo, pedidos) = 0 & wordpos(t.i.sonda, pedidos) = 0 then
@@ -140,6 +150,21 @@ correr:
         return
     end
     programa = word(t.k.comando, 1)
+    if t.k.sonda = 'ARCHIVOS' then do
+        call preparar_archivos
+        if t.k.variante = 'LLENO' then do
+            unidad = strip(value('S0_LLENO', , 'OS2ENVIRONMENT'))
+            if unidad = '' then do
+                'IF EXIST' archivo 'DEL' archivo
+                call lineout archivo, 'S0 ARCHIVOS.lleno hueco=1'
+                call lineout archivo, 'S0 ARCHIVOS.lleno sin_unidad=1'
+                call lineout archivo, 'S0 ARCHIVOS.fin errorlevel=0'
+                call lineout archivo
+                return
+            end
+            t.k.comando = t.k.comando unidad
+        end
+    end
     if stream(programa, 'C', 'QUERY EXISTS') = '' then do
         'IF EXIST' archivo 'DEL' archivo
         call lineout archivo, 'S0' t.k.sonda || '.ausente programa="' || programa || '"'
@@ -159,6 +184,17 @@ correr:
     codigo = rc
     call lineout archivo, 'S0' t.k.sonda || '.fin errorlevel=' || codigo
     call lineout archivo
+    return
+
+/* Working folder of ARCHIVOS: <TMP>\S0ARCH (or C:\S0ARCH), created if it
+   is missing and emptied of the *.TMP files of an earlier run (S0,
+   implementation decision 10: never on Y:). */
+preparar_archivos:
+    tmp = value('TMP', , 'OS2ENVIRONMENT')
+    if tmp = '' then tmp = 'C:'
+    trabajo = strip(tmp, 'T', '\') || '\S0ARCH'
+    'IF NOT EXIST' trabajo || '\NUL MD' trabajo
+    'IF EXIST' trabajo || '\*.TMP DEL' trabajo || '\*.TMP >NUL 2>&1'
     return
 
 copiar_dll:

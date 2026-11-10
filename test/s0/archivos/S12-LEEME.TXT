@@ -1,0 +1,22 @@
+Sonda ARCHIVOS (Spec S12, R0; grupo J de S0.CMD)
+
+1. Unidad de trabajo. Los casos BASICOS, COMPARTIR, HILOS y PROCESOS
+   escriben en %TMP%\S0ARCH (o C:\S0ARCH si TMP no existe). Anota el
+   sistema de archivos de esa unidad (JFS, HPFS o FAT): lo observado vale
+   solo para ese sistema de archivos.
+
+2. Caso 6 (LLENO), disco casi lleno. S12-LLENO.IMG es una imagen vacia de
+   disquete de 1,44 MB con formato FAT.
+   a. Con la VM apagada o en caliente, conecta S12-LLENO.IMG a la VM como
+      disquete (unidad A:). Usa una copia si quieres conservar la vacia:
+      la sonda borra su archivo al terminar, pero la imagen se modifica.
+   b. En la ventana de comandos de ArcaOS, antes de S0.CMD:
+         SET S0_LLENO=A:
+   c. Ejecuta S0.CMD J (o S0.CMD ARCHIVOS).
+   Lo observado en el caso 6 vale para FAT en un disquete de 1,44 MB.
+   Si S0_LLENO no esta definida, S0.CMD no ejecuta el caso y escribe
+   "hueco=1" y "sin_unidad=1" en OUT\ARCHIVOS-LLENO.TXT.
+
+3. Salidas: OUT\ARCHIVOS-BASICOS.TXT, -COMPARTIR, -HILOS, -PROCESOS y
+   -LLENO. HILOS y PROCESOS repiten cada fase 20 veces con un hilo de carga
+   de CPU; pueden tardar algunos minutos.

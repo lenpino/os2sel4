@@ -20,6 +20,9 @@ if ! in_container; then
     [ ${#lx[@]} -eq 0 ] || cp "${lx[@]}" "$S0_SHARED/S0/"
     # hello.exe is the printf variant of CRLF (S0, implementation decision 11).
     cp "$ROOT/test/fixtures/hello.exe" "$S0_SHARED/S0/HELLO.EXE"
+    # ARCHIVOS, case 6: the diskette image and its instructions (Spec S12, R0).
+    cp "$OUT/S12-LLENO.IMG" "$S0_SHARED/S0/S12-LLENO.IMG"
+    sed 's/$/\r/' "$S0/archivos/S12-LEEME.TXT" > "$S0_SHARED/S0/S12-LEEME.TXT"
     # CMD.EXE and REXX expect CR LF line ends.
     sed 's/$/\r/' "$S0/S0.CMD" > "$S0_SHARED/S0/S0.CMD"
     echo "s0: sondas copiadas a $S0_SHARED/S0/"
@@ -292,6 +295,16 @@ $WCC -i="$S0/dllterm" -dDT_EXE_CADENA -fo="$OBJ/dtfexe.o" "$S0/dllterm/dtexe.c"
 link DTFEXE.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/dtfexe.o" "$LIB" "import DtfFun DTF.1" "import DtaFun DTA.1"
 $WCC -i="$S0/dllterm" -fo="$OBJ/dllterm.o" "$S0/dllterm/dllterm.c"
 exe_c DLLTERM.EXE dllterm.o
+
+# --- Group J ------------------------------------------------------------------
+
+# ARCHIVOS: regular files on ArcaOS (Spec S12, R0; D-254). One EXE; the
+# variant comes from the argument, and ABRIR and ESCRITOR are its children.
+cc "$S0/archivos/archivos.c"
+exe_c ARCHIVOS.EXE archivos.o
+# Case 6 (LLENO): an empty FAT image of a 1.44 MB diskette, attached to the
+# VM as drive A: (test/s0/archivos/S12-LEEME.TXT).
+mformat -C -f 1440 -v S12LLENO -i "$OUT/S12-LLENO.IMG" ::
 
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 

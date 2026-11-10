@@ -33,6 +33,7 @@ comparan con la salida de ArcaOS.
 | G, hilos | `HILOS` (S10) | `HILOS` |
 | H, semáforos | `SEMMTX` (SM) | `SEMMTX` |
 | I, terminación | `DLLTERM` (S13) | — |
+| J, archivos | `ARCHIVOS` (S12) | — |
 
 ## Uso
 
