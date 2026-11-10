@@ -1,0 +1,252 @@
+{
+  "certification_changed": false,
+  "checked_at": "2026-11-10T21:48:25.768736+00:00",
+  "generator": {
+    "code_sha256": "sha256:6babed74f83c0ad2523d0e8c39839b1b17c40419165d6b5fa1ab0ad775ba4de4",
+    "input_sha256": "sha256:c09332b9c4b7389d3c6258ba9f5f1b884fb47c79381a5776d3c83965f6f40b6c",
+    "name": "context_e7.research/1.0.0"
+  },
+  "results": [
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosWrite-disco-lleno-sin-bytes",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "then DosWrite does not write any bytes"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "DosWrite Remarks: without space for all cbWrite bytes, no byte is written and pcbActual is zero",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosWrite-pcbActual-cero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "Upon return to the caller, pcbActual contains zero."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "Companion sentence of the no-space rule",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosWrite-cero-no-error",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "A value of zero for cbWrite is not considered an error."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "cbWrite 0 is not an error and has no effect on file or pointer",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 684,
+      "claim_id": "S12-DosWrite-puntero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "DosWrite begins to write at the current file-pointer position."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "Write starts at the current file pointer",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 684,
+      "claim_id": "S12-DosRead-menos",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "The requested number of bytes might not be read."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:1421",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv46kVdqybm9RvChSVvmotGWs75HoDc0w6ZikMWfy6TdhX9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzAc8m_dns-gj0V2X_hTmNIZHkBLc-6qFvcyscNASVVDjDepHGXmMYZDFVVNGrP3l8ktK_gMlHtkMTd7qrnDRhw.ae2760f2f4049172",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "DosRead may return fewer bytes than requested",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 684,
+      "claim_id": "S12-DosRead-fin",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "If the value returned in pcbActual is zero, the process tried to read from the end of the file."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:1421",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv46kVdqybm9RvChSVvmotGWs75HoDc0w6ZikMWfy6TdhX9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzAc8m_dns-gj0V2X_hTmNIZHkBLc-6qFvcyscNASVVDjDepHGXmMYZDFVVNGrP3l8ktK_gMlHtkMTd7qrnDRhw.ae2760f2f4049172",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "pcbActual 0 means read at end of file",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 684,
+      "claim_id": "S12-DosRead-cero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "A value of zero for cbRead is not considered an error."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:1421",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv46kVdqybm9RvChSVvmotGWs75HoDc0w6ZikMWfy6TdhX9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzAc8m_dns-gj0V2X_hTmNIZHkBLc-6qFvcyscNASVVDjDepHGXmMYZDFVVNGrP3l8ktK_gMlHtkMTd7qrnDRhw.ae2760f2f4049172",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "cbRead 0 is a null operation",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 409,
+      "claim_id": "S12-DosOpen-truncado",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "File existed and was changed to a given size (file was replaced)."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:758",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv4_j8bMjky6SITQQoBzx9wNHY71kQCxBx07NnK45a1Mmw9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzfhaVgYNUyB4qDm--ejfVeBYJaSANMmp-e2vY4jEPdK58CfSpUi2NEpxcnurDlBuJRQAxOrzxW3AeKnMFA3zwk.c591c59970688b43",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "pulAction 3 FILE_TRUNCATED on replacement",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 681,
+      "claim_id": "S12-DosOpen-handle-cero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "A file handle of zero is valid."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:766",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv45oSJGwEnn_jLAHTJh0DZefBZzC9kjVSJA4X-jNJDQkq9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6ryD7cZnbr6oF9K1SRk_Qmr3P0FCWJE5Jy3w5ygDc0Zo5_xp1KW1j-cS-yxdL1LHI0fy-Ez1XljtwTPSEf0K3I3R.0a5bc4fec01b36d6",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "A file handle of zero is valid",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1367,
+      "claim_id": "S12-DosOpen-cbFile-existente",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve exact INF node, compare literal quote; read the whole node and assess applicability to a RAM file system manually",
+        "kind": "quote",
+        "quote": "If an existing file is opened, cbFile is ignored."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:766",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv45oSJGwEnn_jLAHTJh0DZefBZzC9kjVSJA4X-jNJDQkq9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6ryD7cZnbr6oF9K1SRk_Qmr3P0FCWJE5Jy3w5ygDc0Zo5_xp1KW1j-cS-yxdL1LHI0fy-Ez1XljtwTPSEf0K3I3R.0a5bc4fec01b36d6",
+        "title": "Control Program Guide and Reference / cp1.inf",
+        "version": "unknown; Toolkit 4.5 attribution in docs/fuentes.md requires primary review"
+      },
+      "statement": "cbFile ignored when opening an existing file",
+      "status": "VERIFIED"
+    }
+  ],
+  "schema_version": "e7.verification-result.v1"
+}

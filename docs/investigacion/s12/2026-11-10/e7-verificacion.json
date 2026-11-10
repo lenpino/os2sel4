@@ -1,0 +1,636 @@
+{
+  "certification_changed": false,
+  "checked_at": "2026-11-10T21:47:58.498207+00:00",
+  "generator": {
+    "code_sha256": "sha256:6babed74f83c0ad2523d0e8c39839b1b17c40419165d6b5fa1ab0ad775ba4de4",
+    "input_sha256": "sha256:6000da3acd62c3d4c7d15a75de8cc0897d45957abf9b539ffd7d7910a645ab19",
+    "name": "context_e7.research/1.0.0"
+  },
+  "results": [
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosWrite-sin-espacio-cp1",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "If there is not enough space on the disk or diskette to write all of the bytes specified by cbWrite then DosWrite does not write any bytes. Upon return to the caller, pcbActual contains zero."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1296,
+      "claim_id": "S12-DosWrite-sin-espacio-addendum",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "If there is not enough space on the disk or diskette to write all of the bytes specified by cbWrite, the DosWrite does not write any bytes. An error is returned and pcbActual is set to zero."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:66",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ2c8eMlsZVV-bMx7udu4RoYuFfypZb3q1rpAvH7Md98TRq5538grHoCH1eXPCxYBN8ZeGoE0vp2GadljTJkWm2exSMgZlj1POMlFOzrGZscSLKGhZuvL8fYIIXq_eaySk8n0b33hxtcaYJsC_eMGZK6LXN52k2tdHg9un-VjQmJVMuV6Gp077lqA9Vm4qfyTeLYs2b1nsyBKzQjD4CvrC6Q.16dea4a0ef078a88",
+        "title": "addendum.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "addendum.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosWrite-cbWrite-cero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "A value of zero for cbWrite is not considered an error. No data transfer occurs, and there is no effect on the file or the file pointer."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 684,
+      "claim_id": "S12-DosWrite-puntero-actual",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "DosWrite begins to write at the current file-pointer position."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosWrite-solo-lectura",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "If the file is read-only, the write operation to the file is not performed."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:2002",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv444a-00W6PySa6YheOXN0jkcvest5m054r1Tx6UyTmoZ9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rwlGPlxzmjQLuDsBwOoXS-7g2wtgFJzibvhuiQUZ0psZj4Bz_74yC1SBphkIMP8VrkTiI3HDJM_DFcm4YqJvnvu.10a76c5894a7f55a",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 684,
+      "claim_id": "S12-DosRead-lectura-corta-y-fin",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "The requested number of bytes might not be read. If the value returned in pcbActual is zero, the process tried to read from the end of the file."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:1421",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv46kVdqybm9RvChSVvmotGWs75HoDc0w6ZikMWfy6TdhX9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzAc8m_dns-gj0V2X_hTmNIZHkBLc-6qFvcyscNASVVDjDepHGXmMYZDFVVNGrP3l8ktK_gMlHtkMTd7qrnDRhw.ae2760f2f4049172",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1361,
+      "claim_id": "S12-DosRead-cbRead-cero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "A value of zero for cbRead is not considered an error. In such a case, the system treats the request as a null operation."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:1421",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv46kVdqybm9RvChSVvmotGWs75HoDc0w6ZikMWfy6TdhX9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzAc8m_dns-gj0V2X_hTmNIZHkBLc-6qFvcyscNASVVDjDepHGXmMYZDFVVNGrP3l8ktK_gMlHtkMTd7qrnDRhw.ae2760f2f4049172",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 409,
+      "claim_id": "S12-DosOpen-pulAction-creado",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "File was created."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:758",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv4_j8bMjky6SITQQoBzx9wNHY71kQCxBx07NnK45a1Mmw9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzfhaVgYNUyB4qDm--ejfVeBYJaSANMmp-e2vY4jEPdK58CfSpUi2NEpxcnurDlBuJRQAxOrzxW3AeKnMFA3zwk.c591c59970688b43",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 409,
+      "claim_id": "S12-DosOpen-pulAction-reemplazado",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "File existed and was changed to a given size (file was replaced)."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:758",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv4_j8bMjky6SITQQoBzx9wNHY71kQCxBx07NnK45a1Mmw9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzfhaVgYNUyB4qDm--ejfVeBYJaSANMmp-e2vY4jEPdK58CfSpUi2NEpxcnurDlBuJRQAxOrzxW3AeKnMFA3zwk.c591c59970688b43",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 348,
+      "claim_id": "S12-DosOpen-cbFile-solo-lectura",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "It is an error to create or replace a file with a nonzero length if the fsOpenMode Access-Mode flag is set to read-only."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:759",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv4yNrxK793LLkUfeqSjjqZF3ed71NO4MixfPgXh9TMEfF9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rzyGQcbztjkjSonVjo1pZmKJnCjDxBQnTetCmXxSHo8ODILqlwBjFCZ6w0k7ixIkGPLn4OHNHuIVxu48yr2WJDU.8080d7ed4e740807",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 740,
+      "claim_id": "S12-DosOpen-fsOpenFlags-crear",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "Create the file if the file does not exist."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:761",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv45ShcGxbBNA4AYAN9k4f5xc9Qxhd4NVYUEs4w_sgUkuY9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rznJhZPZsh7MGlUa8W9IAc91EDSLKqxTQ66ifY7D-OFGi5fULa7tNmUpa8nM4coGz1bON0e18rayEaDbD_Sq-eE.e70562379c14ded2",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 740,
+      "claim_id": "S12-DosOpen-fsOpenFlags-reemplazar",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "Replace the file if it already exists."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:761",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv45ShcGxbBNA4AYAN9k4f5xc9Qxhd4NVYUEs4w_sgUkuY9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rznJhZPZsh7MGlUa8W9IAc91EDSLKqxTQ66ifY7D-OFGi5fULa7tNmUpa8nM4coGz1bON0e18rayEaDbD_Sq-eE.e70562379c14ded2",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 2399,
+      "claim_id": "S12-DosOpen-fsOpenMode-primer-pasaje",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "011 OPEN_FLAGS_RANDOMSEQUENTIAL (0x00000300)"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:762",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv4zk6f9bbYYKokE9GY0XE4w5jFuGqufTMlzdAPxxUMces9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6ryq1Z9pmanuoe1G7DWvN9EYNIbnKx5X5mO40iQEAOD1Ol0zaXwRcyTaE2s3TUUTBOaO3l3flO0Gyz-HmWe1P0L4.335af118ac827c06",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 658,
+      "claim_id": "S12-DosOpen-fsOpenMode-otros-procesos-cp1",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "This field defines any restrictions to file access placed by the caller on other processes."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:762",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv44KNhm4ThMIAKsu8ApnEfItp5Ed8-9eYxoDdEBS-58N79e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rxr1RXtMRf5KWIjLy-A9tdjruaTbL-2mkczapMKlkBdS4Jl0zVO5AV8Uf6EG4NtzQ_FsWxf1PXrXRZlQc3t6gUF.d3650c357a36b283",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 2170,
+      "claim_id": "S12-DosOpen-fsOpenMode-deny-write-cp1",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "However, if the file is open with a sharing mode of Deny Write, the process is denied access."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:762",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv44KNhm4ThMIAKsu8ApnEfItp5Ed8-9eYxoDdEBS-58N79e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rxr1RXtMRf5KWIjLy-A9tdjruaTbL-2mkczapMKlkBdS4Jl0zVO5AV8Uf6EG4NtzQ_FsWxf1PXrXRZlQc3t6gUF.d3650c357a36b283",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 2170,
+      "claim_id": "S12-DosOpen-fsOpenMode-herencia-cp1",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "If the file is inherited by a child process, all sharing and access restrictions also are inherited."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:762",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv44KNhm4ThMIAKsu8ApnEfItp5Ed8-9eYxoDdEBS-58N79e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6rxr1RXtMRf5KWIjLy-A9tdjruaTbL-2mkczapMKlkBdS4Jl0zVO5AV8Uf6EG4NtzQ_FsWxf1PXrXRZlQc3t6gUF.d3650c357a36b283",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 681,
+      "claim_id": "S12-DosOpen-handle-cero",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "A file handle of zero is valid. The read/write pointer is set at the first byte of the file."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:766",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv45oSJGwEnn_jLAHTJh0DZefBZzC9kjVSJA4X-jNJDQkq9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6ryD7cZnbr6oF9K1SRk_Qmr3P0FCWJE5Jy3w5ygDc0Zo5_xp1KW1j-cS-yxdL1LHI0fy-Ez1XljtwTPSEf0K3I3R.0a5bc4fec01b36d6",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1367,
+      "claim_id": "S12-DosOpen-cbFile-ignorado",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "If an existing file is opened, cbFile is ignored."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:766",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3tSQbDYx7-xmbLzsB1f52n2KgGX38Nf_WKMrUdnFZv45oSJGwEnn_jLAHTJh0DZefBZzC9kjVSJA4X-jNJDQkq9e2O1ujxZRekera_Yo2vUYK3Gg3rrQH1e5o4HUMf6ryD7cZnbr6oF9K1SRk_Qmr3P0FCWJE5Jy3w5ygDc0Zo5_xp1KW1j-cS-yxdL1LHI0fy-Ez1XljtwTPSEf0K3I3R.0a5bc4fec01b36d6",
+        "title": "cp1.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "cp1.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 656,
+      "claim_id": "S12-DosOpen-compartir-otros-procesos-addendum",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "This field defines any restrictions to file access placed by the caller on other processes."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:35",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ2c8eMlsZVV-bMx7udu4RoYuFfypZb3q1rpAvH7Md98TV5gU7PvBHYCDOnPuNksyOKw_gedkyJ5b_I909PqUhnlxSMgZlj1POMlFOzrGZscSLKGhZuvL8fYIIXq_eaySk97zOfG_Y-_ToTKh-YX0CYo_aHaw0h3kWm9NbOTIjRzISaf3CHgX2MBtVbs2cir8FXGj4cxOrIJ2_U8DsdQclSo.a3787b20832288e8",
+        "title": "addendum.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "addendum.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1308,
+      "claim_id": "S12-DosOpen-denynone-addendum",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "100 OPEN_SHARE_DENYNONE (0x00000040)"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:35",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ2c8eMlsZVV-bMx7udu4RoYuFfypZb3q1rpAvH7Md98TV5gU7PvBHYCDOnPuNksyOKw_gedkyJ5b_I909PqUhnlxSMgZlj1POMlFOzrGZscSLKGhZuvL8fYIIXq_eaySk97zOfG_Y-_ToTKh-YX0CYo_aHaw0h3kWm9NbOTIjRzISaf3CHgX2MBtVbs2cir8FXGj4cxOrIJ2_U8DsdQclSo.a3787b20832288e8",
+        "title": "addendum.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "addendum.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 2352,
+      "claim_id": "S12-DosOpen-cierre-quita-restriccion",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "Any sharing restrictions placed on a file opened by a process are removed when the process closes the file with a DosClose request."
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "toc:35",
+        "provenance": "unknown",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ2c8eMlsZVV-bMx7udu4RoYuFfypZb3q1rpAvH7Md98TV5gU7PvBHYCDOnPuNksyOKw_gedkyJ5b_I909PqUhnlxSMgZlj1POMlFOzrGZscSLKGhZuvL8fYIIXq_eaySk97zOfG_Y-_ToTKh-YX0CYo_aHaw0h3kWm9NbOTIjRzISaf3CHgX2MBtVbs2cir8FXGj4cxOrIJ2_U8DsdQclSo.a3787b20832288e8",
+        "title": "addendum.inf",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "addendum.inf contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 714,
+      "claim_id": "S12-bsedos-OPEN_SHARE_DENYREADWRITE",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "OPEN_SHARE_DENYREADWRITE       0x0010"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "lines 705-762",
+        "provenance": "ibm_official",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3v1I4uobgFvv928gflv_XQJVjjwuCT8h1ClAa-RICYctYm0TJ9ISeQwW4OelsPvy5i7HlMzNHlZMswRFEXHk2FZ4nD9Q3rkPHnPDJRKOMLl8FbNwJsGLFueIgjlRYRJdD7gBxwuW13bjtE1MVMS_clGaefK0YVXmrzL7H_jPHuIoqDLzot5fIetJZv06Ud1v1yc1iftMzXpraMr-gcDjlH.6ea6443986f03480",
+        "title": "bsedos.h",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "bsedos.h contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 714,
+      "claim_id": "S12-bsedos-OPEN_FLAGS_NOINHERIT",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "OPEN_FLAGS_NOINHERIT           0x0080"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "lines 705-762",
+        "provenance": "ibm_official",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3v1I4uobgFvv928gflv_XQJVjjwuCT8h1ClAa-RICYctYm0TJ9ISeQwW4OelsPvy5i7HlMzNHlZMswRFEXHk2FZ4nD9Q3rkPHnPDJRKOMLl8FbNwJsGLFueIgjlRYRJdD7gBxwuW13bjtE1MVMS_clGaefK0YVXmrzL7H_jPHuIoqDLzot5fIetJZv06Ud1v1yc1iftMzXpraMr-gcDjlH.6ea6443986f03480",
+        "title": "bsedos.h",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "bsedos.h contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 1423,
+      "claim_id": "S12-bsedos-OPEN_FLAGS_FAIL_ON_ERROR",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "OPEN_FLAGS_FAIL_ON_ERROR       0x2000"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "lines 705-762",
+        "provenance": "ibm_official",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3v1I4uobgFvv928gflv_XQJVjjwuCT8h1ClAa-RICYctYm0TJ9ISeQwW4OelsPvy5i7HlMzNHlZMswRFEXHk2FZ4nD9Q3rkPHnPDJRKOMLl8FbNwJsGLFueIgjlRYRJdD7gBxwuW13bjtE1MVMS_clGaefK0YVXmrzL7H_jPHuIoqDLzot5fIetJZv06Ud1v1yc1iftMzXpraMr-gcDjlH.6ea6443986f03480",
+        "title": "bsedos.h",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "bsedos.h contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 2406,
+      "claim_id": "S12-bsedos-FILE_TRUNCATED",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "#define FILE_TRUNCATED  0x0003"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "lines 650-704",
+        "provenance": "ibm_official",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3v1I4uobgFvv928gflv_XQJVjjwuCT8h1ClAa-RICYchclE07a8sRoZwoSGLoYkfTePAldm739wKvNg0csxSDNZ4nD9Q3rkPHnPDJRKOMLl8FbNwJsGLFueIgjlRYRJdAgiaiF5cHzfCAZWUW8Jz6FfTAoYoRKAXUvJaWXeWRRn_ae4zs6TFk33bAfG1lZzDsWoQ79azlkRusOvcFPffQF.6bebcdebf6890180",
+        "title": "bsedos.h",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "bsedos.h contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    },
+    {
+      "actual_index_generation": "sha256:eb1e02f39244f99f763bcf6aa50be70c0cd19ca6f014d4442936dcc39f07289d",
+      "certification": "not_verified",
+      "certification_changed": false,
+      "characters_inspected": 2406,
+      "claim_id": "S12-bsedos-OPEN_ACTION_FAIL_IF_NEW",
+      "details": [],
+      "predicate": "source identity, locator, provenance, generation and exact quote",
+      "procedure": {
+        "instructions": "Retrieve the exact passage and compare the literal quote; semantics are reviewed separately",
+        "kind": "quote",
+        "quote": "OPEN_ACTION_FAIL_IF_NEW        0x0000"
+      },
+      "semantic_check": "NOT_RUN",
+      "source": {
+        "locator": "lines 650-704",
+        "provenance": "ibm_official",
+        "reference": "os2e:v1:6x4C85JE-Z92O89qpQvnDAzRnKbwFNREKTbcw58HKJ3v1I4uobgFvv928gflv_XQJVjjwuCT8h1ClAa-RICYchclE07a8sRoZwoSGLoYkfTePAldm739wKvNg0csxSDNZ4nD9Q3rkPHnPDJRKOMLl8FbNwJsGLFueIgjlRYRJdAgiaiF5cHzfCAZWUW8Jz6FfTAoYoRKAXUvJaWXeWRRn_ae4zs6TFk33bAfG1lZzDsWoQ79azlkRusOvcFPffQF.6bebcdebf6890180",
+        "title": "bsedos.h",
+        "version": "unknown; Toolkit 4.5 copy in the corpus"
+      },
+      "statement": "bsedos.h contains the exact quoted text; no behavior beyond the quote is inferred",
+      "status": "VERIFIED"
+    }
+  ],
+  "schema_version": "e7.verification-result.v1"
+}
