@@ -5,6 +5,7 @@
  * task and of the server are real memory at their fixed addresses.
  */
 
+#include <pthread.h>
 #include <string.h>
 #include <sys/mman.h>
 
@@ -29,6 +30,7 @@ int prueba_checks;
 #define DATOS_TAM 0x200000u
 #define SOLO_LECTURA 0x00500000u
 #define SALIDA 0x00600000u
+#define ARGS_B 0x00700000u
 
 static const struct gen_caller llamador = { GEN_KIND_OS2, 7, 3 };
 static const uint32_t PID = 7, K = 3;
@@ -325,6 +327,95 @@ static void una_sola(void)
     CHECK_EQ(fg_leer32(SALIDA), GEN_WINDOW_BYTES);
 }
 
+/* --- Two dispatching threads (BUG-004) ------------------------------------------ */
+
+/*
+ * Thread A (TID 1) writes by window and stops in gen_guest_check, after the
+ * dispatch chose its slot and before it copies; thread B (TID 2) dispatches a
+ * write of 0 bytes meanwhile. A's bytes must land in window 1 and window 2
+ * must stay untouched: the slot belongs to the call (D-222, D-223).
+ */
+static pthread_mutex_t carrera_m = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t carrera_c = PTHREAD_COND_INITIALIZER;
+static int carrera_pausado, carrera_sigue;
+static _Thread_local int es_hilo_a;
+static uint32_t ret_a;
+
+static void pausar_a(uint32_t addr, uint32_t n, int write)
+{
+    (void)n;
+    (void)write;
+    if (!es_hilo_a || addr != DATOS)
+        return;
+    pthread_mutex_lock(&carrera_m);
+    carrera_pausado = 1;
+    pthread_cond_broadcast(&carrera_c);
+    while (!carrera_sigue)
+        pthread_cond_wait(&carrera_c, &carrera_m);
+    pthread_mutex_unlock(&carrera_m);
+}
+
+static void *despachar_a(void *x)
+{
+    static const struct gen_caller tid1 = { GEN_KIND_OS2, 7, 1 };
+
+    (void)x;
+    es_hilo_a = 1;
+    ret_a = gen_dispatch(&tid1, (VEN << 16) | 1, ARGS);
+    return NULL;
+}
+
+static void responder_cantidad(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    (void)s;
+    rep->label = req->label;
+    rep->nwords = 2;
+    rep->w[0] = OS_OK;
+    rep->w[1] = palabra_ventana(req) != 0 ? palabra_ventana(req) : req->seg_len[0];
+}
+
+static void carrera(void)
+{
+    static const struct gen_caller tid2 = { GEN_KIND_OS2, 7, 2 };
+    const uint8_t *uno = (const uint8_t *)GEN_WINDOW_TASK(1), *dos = (const uint8_t *)GEN_WINDOW_TASK(2);
+    uint32_t n = GEN_WINDOW_THRESHOLD + 1, i, distintos = 0;
+    pthread_t a;
+
+    preparar();
+    memset((void *)GEN_WINDOW_TASK(1), 0xEE, GEN_WINDOW_BYTES);
+    memset((void *)GEN_WINDOW_TASK(2), 0xEE, GEN_WINDOW_BYTES);
+    fg_mapear(ARGS_B, 0x1000, 1);
+    ft_responder = responder_cantidad;
+    args4(1, DATOS, n, SALIDA);
+    fg_escribir32(ARGS_B, 1);
+    fg_escribir32(ARGS_B + 4, DATOS);
+    fg_escribir32(ARGS_B + 8, 0);
+    fg_escribir32(ARGS_B + 12, SALIDA + 0x100);
+    carrera_pausado = carrera_sigue = 0;
+    fg_al_comprobar = pausar_a;
+    CHECK_EQ(pthread_create(&a, NULL, despachar_a, NULL), 0);
+    pthread_mutex_lock(&carrera_m);
+    while (!carrera_pausado)
+        pthread_cond_wait(&carrera_c, &carrera_m);
+    pthread_mutex_unlock(&carrera_m);
+    CHECK_EQ(gen_dispatch(&tid2, (VEN << 16) | 1, ARGS_B), 0);
+    pthread_mutex_lock(&carrera_m);
+    carrera_sigue = 1;
+    pthread_cond_broadcast(&carrera_c);
+    pthread_mutex_unlock(&carrera_m);
+    CHECK_EQ(pthread_join(a, NULL), 0);
+    fg_al_comprobar = NULL;
+    CHECK_EQ(ret_a, 0);
+    CHECK_EQ(fg_leer32(SALIDA), n);
+    CHECK_EQ(fg_leer32(SALIDA + 0x100), 0);
+    for (i = 0; i < n; i++)
+        distintos += uno[i] != (uint8_t)(i * 5u + 1u);
+    CHECK_EQ(distintos, 0);
+    for (i = 0; i < GEN_WINDOW_BYTES; i++)
+        distintos += dos[i] != 0xEE;
+    CHECK_EQ(distintos, 0);
+}
+
 /* --- Demultiplexer -------------------------------------------------------------- */
 
 static const uint8_t *visto;
@@ -496,6 +587,7 @@ int main(void)
     PRUEBA(lectura_falla_posterior);
     PRUEBA(falla_tardia);
     PRUEBA(una_sola);
+    PRUEBA(carrera);
     PRUEBA(demultiplexor);
     PRUEBA(cliente);
     return PRUEBA_FIN();

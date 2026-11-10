@@ -17,6 +17,8 @@ struct region {
 static struct region regiones[MAX_REGIONES];
 static int n_regiones;
 
+void (*fg_al_comprobar)(uint32_t addr, uint32_t n, int write);
+
 void fg_reiniciar(void)
 {
     int i;
@@ -24,6 +26,7 @@ void fg_reiniciar(void)
     for (i = 0; i < n_regiones; i++)
         free(regiones[i].datos);
     n_regiones = 0;
+    fg_al_comprobar = NULL;
 }
 
 uint8_t *fg_mapear(uint32_t base, uint32_t tam, int escribible)
@@ -120,5 +123,7 @@ int gen_guest_write(uint32_t addr, const void *buf, uint32_t n)
 
 int gen_guest_check(uint32_t addr, uint32_t n, int write)
 {
+    if (fg_al_comprobar)
+        fg_al_comprobar(addr, n, write);
     return recorrer(addr, NULL, n, write, 0);
 }

@@ -607,7 +607,9 @@ class _Api:
                                                or next(q for q in exp.params if q.to == c.nombre).conversion)]
 
         self.e(f"/* {self.dll.nombre}.{exp.ordinal} {exp.nombre} -> {op.nombre_completo} */")
-        self.e(f"static uint32_t {self.fn}(uint32_t args)")
+        # Spec S11 (D-222, D-223): the window slot belongs to the call, never to a
+        # global shared by the monitor threads (BUG-004).
+        self.e(f"static uint32_t {self.fn}(uint32_t args{', uint32_t ranura' if vent is not None else ''})")
         self.e("{")
         n = len(exp.params)
         if n:
@@ -761,7 +763,7 @@ class _Api:
         continua = op.suma is not None
         addr = self.arg(p.nombre)
         self.e("    {")
-        self.e("        uint8_t *ven = GEN_WINDOW_TASK_PTR(gen_ventana_k);")
+        self.e("        uint8_t *ven = GEN_WINDOW_TASK_PTR(ranura);")
         self.e("        uint32_t hecho = 0, n;")
         self.e("        uint64_t parte;")
         self.e("        int via;")
@@ -907,8 +909,6 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "",
         "static uint32_t gen_guest_limit = GEN_GUEST_LIMIT_DEFAULT;",
         "",
-        *(["/* Spec S11: ranura de ventana del hilo que despacha (D-221). */",
-           "static uint32_t gen_ventana_k;", ""] if any(e.op.ventana is not None for d, e in remotas) else []),
         "void gen_set_guest_limit(uint32_t limit)",
         "{",
         "    gen_guest_limit = limit;",
@@ -952,11 +952,12 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         api = _Api(m, d, e)
         c.append(api.emitir())
         c.append("")
-        casos.append(f"    case 0x{(d.id << 16) | e.ordinal:08X}u: return {api.fn}(edx);")
+        ranura = ", caller->tid" if e.op.ventana is not None else ""
+        casos.append(f"    case 0x{(d.id << 16) | e.ordinal:08X}u: return {api.fn}(edx{ranura});")
     c += [
         "uint32_t gen_dispatch(const struct gen_caller *caller, uint32_t eax, uint32_t edx)",
         "{",
-        *(["    gen_ventana_k = caller->tid;"] if any(e.op.ventana is not None for d, e in remotas) else
+        *([] if any(e.op.ventana is not None for d, e in remotas) else
           ["    (void)caller; /* el transporte identifica al llamador por el badge (D-13) */"]),
         "    switch (eax) {",
         *casos,

@@ -74,7 +74,7 @@ $(SELLO_VENTANA): $(FUENTES_VENTANA)
 	@touch $@
 
 $(OUT)/test_ventana_gen: $(SELLO_VENTANA) test_ventana_gen.c $(FALSOS) *.h
-	$(CC) $(CFLAGS_VENTANA) -o $@ test_ventana_gen.c $(FALSOS) \
+	$(CC) $(CFLAGS_VENTANA) -pthread -o $@ test_ventana_gen.c $(FALSOS) \
 		$(GEN_VENTANA)/monitor/gen_dispatch.c $(GEN_VENTANA)/client/gen_route.c \
 		$(GEN_VENTANA)/client/gen_ven_client.c $(GEN_VENTANA)/servers/srv/*.c
 
