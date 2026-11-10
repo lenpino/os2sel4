@@ -1,0 +1,15 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-10
+recolectada=2026-11-10T23:11:22Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=ARCHIVOS-BASICOS.TXT lineas=82
+salida=ARCHIVOS-COMPARTIR.TXT lineas=676
+salida=ARCHIVOS-HILOS.TXT lineas=2781
+salida=ARCHIVOS-LLENO.TXT lineas=31
+salida=ARCHIVOS-PROCESOS.TXT lineas=1479
+resumen=DLLSCAN-RESUMEN.txt
+ordinales=DOSCALL1-ORDINALES.txt
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/EXEPAKG.EXE bytes=69037
+fixture=exepack/exepkg1.exe bytes=50881
+fixture=exepack/exepkg2.exe bytes=27305
