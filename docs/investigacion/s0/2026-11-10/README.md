@@ -7,8 +7,8 @@ de ArcaOS, no documentación de IBM, y no establece Warp 3, Warp 4 ni
 os2sel4.
 
 - **Sistemas de archivos.** Los casos 1 a 5 y 7 corrieron en
-  `C:\var\temp\S0ARCH\`. El usuario debe anotar el sistema de archivos de
-  esa unidad (JFS, HPFS o FAT); hasta entonces queda **pendiente**. El caso 6
+  `C:\var\temp\S0ARCH\`, sobre JFS (dato del usuario, 10 de noviembre de
+  2026). El caso 6
   corrió en FAT, sobre la imagen de disquete de 1,44 MB `S12-LLENO.IMG`
   conectada como `A:`. Lo observado vale solo para esos sistemas de archivos
   y para archivos regulares (D-254, 5).
@@ -45,7 +45,8 @@ ningún byte y `pcbActual` vuelve en cero»). Contradice a `addendum.inf`, que
 agrega «se devuelve un error», aunque esa entrada describe el sistema de
 archivos crudo. ArcaOS no devolvió 112 (`ERROR_DISK_FULL`).
 
-**Lo que no se sabe.** Si JFS o HPFS se comportan igual que FAT. Si un
+**Lo que no se sabe.** Si JFS, la unidad de los demás casos, o HPFS se
+comportan igual que FAT. Si un
 escritor que no comprueba `pcbActual` puede distinguir esta situación de
 otra con APIRET 0.
 
