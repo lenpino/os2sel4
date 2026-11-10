@@ -13,7 +13,10 @@
 #   --limpio      the builds start from scratch
 #                 (scripts/build.sh --limpio). The baseline of each spec and
 #                 the closing run use it (D-245); without it the builds are
-#                 incremental.
+#                 incremental. Before the first step it also deletes the
+#                 generated code of out/gen and the build directory of every
+#                 suite that scripts/test-host.sh runs (the OUT of its
+#                 Makefile), so every step builds from scratch (D-245, 7).
 #
 # Steps:
 #   test-host   scripts/test-host.sh
@@ -80,6 +83,20 @@ STEPS=(test-host build-A build-B analisis arquitectura)
 CI_DIR="$ROOT/out/ci"
 rm -rf "$CI_DIR"
 mkdir -p "$CI_DIR"
+
+# D-245, 7: --limpio also starts the host tests from scratch. Their build
+# directories are the OUT of the Makefile of every suite of test-host.sh; the
+# test DLL, out/guest and out/tools are already rebuilt from scratch every time.
+if [ ${#LIMPIO[@]} -gt 0 ]; then
+    suites=$(sed -n 's|^make -s -C "\$ROOT/\(test/[a-z0-9]*\)" run$|\1|p' "$ROOT/scripts/test-host.sh")
+    [ -n "$suites" ] || die "no se encontraron los conjuntos de scripts/test-host.sh"
+    for suite in $suites; do
+        dir=$(sed -n 's|^OUT ?= \$(RAIZ)/\(out/[A-Za-z0-9_-]*\)$|\1|p' "$ROOT/$suite/Makefile")
+        [ -n "$dir" ] || die "$suite/Makefile no declara «OUT ?= \$(RAIZ)/out/...»"
+        rm -rf "${ROOT:?}/$dir"
+    done
+    rm -rf "$ROOT/out/gen"
+fi
 
 # The steps run inside «if run_step», where bash ignores set -e: every command
 # that can fail returns explicitly.

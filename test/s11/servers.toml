@@ -6,12 +6,7 @@
 id = 4                       # fixed; server of the IDL "root"
 clients = ["server"]         # caller kinds that receive its endpoint
 
-[limits]
-max_tasks = 64               # valid PIDs: 1 .. max_tasks - 1
-max_threads = 16             # valid TIDs: 1 .. max_threads - 1 (0 = server thread)
-task_untyped_bits = 22       # own Untyped of each task (D-54)
-load_window_bits = 28        # load window of the personality, 256 MB (D-82)
-max_handles = 256            # handle indices per process: 0 .. 255 (D-124)
+# [limits] comes from idl/servers.toml (D-245, 8).
 
 # Time server with the id and boot order of production (Spec ST, R2), as proc
 # since S9: boot_order starts at 1, so the other servers moved one place.

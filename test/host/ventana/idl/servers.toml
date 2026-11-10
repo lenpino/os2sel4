@@ -11,6 +11,11 @@ task_untyped_bits = 22
 max_handles = 32
 max_procs = 20
 os2_max_procs = 4
+load_window_bits = 28
+os2_timer_interval = 310
+os2_max_sems = 64
+window_bits = 14
+window_threshold = 440
 
 [[server]]
 name = "srv"

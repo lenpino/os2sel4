@@ -163,6 +163,14 @@ clients = ["server"]
 max_tasks = 64
 max_threads = 16
 task_untyped_bits = 22
+load_window_bits = 28
+max_handles = 256
+max_procs = 63
+os2_max_procs = 16
+os2_timer_interval = 310
+os2_max_sems = 64
+window_bits = 14
+window_threshold = 440
 
 [[server]]
 name = "memory"
@@ -559,7 +567,7 @@ class EsquemaServidores(unittest.TestCase):
     def test_load_window_bits_fuera_de_rango(self):
         self.rechaza(
             "idl/servers.toml:limits.load_window_bits: 31 fuera del rango 16..30",
-            {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 22\nload_window_bits = 31")},
+            {"idl/servers.toml": ("load_window_bits = 28", "load_window_bits = 31")},
         )
 
     def test_servers_por_argumento(self):
@@ -570,6 +578,20 @@ class EsquemaServidores(unittest.TestCase):
                         extra={"otro/servers.toml": SERVERS}, args=args),
             (0, ""),
         )
+
+    # D-245, 8: a servers file without [limits] takes them from the first --idl.
+
+    def test_servers_sin_limits_toma_los_de_la_primera_idl(self):
+        args = ("--idl", "idl", "--api", "api", "--servers", "otro/servers.toml")
+        sin_limits = SERVERS[:SERVERS.index("[limits]")] + SERVERS[SERVERS.index("[[server]]"):]
+        self.assertEqual(self.correr(extra={"otro/servers.toml": sin_limits}, args=args), (0, ""))
+        codigo, err = self.correr(cambios={"idl/servers.toml": ("window_bits = 14", "window_bits = 11")},
+                                  extra={"otro/servers.toml": sin_limits}, args=args)
+        self.assertEqual((codigo, err), (1, "idl/servers.toml:limits.window_bits: 11 fuera del rango 12..16"))
+
+    def test_sin_limits_en_la_primera_idl(self):
+        limits = SERVERS[SERVERS.index("[limits]"):SERVERS.index("[[server]]")]
+        self.rechaza("idl/servers.toml:(raíz).limits: falta la clave obligatoria", {"idl/servers.toml": (limits, "")})
 
     def test_varias_idl_se_combinan(self):
         args = ("--idl", "idl", "--idl", "idl2", "--api", "api")
@@ -585,7 +607,7 @@ class EsquemaServidores(unittest.TestCase):
     def test_max_handles_fuera_de_rango(self):
         self.rechaza(
             "idl/servers.toml:limits.max_handles: 2 fuera del rango 3..65536",
-            {"idl/servers.toml": ("task_untyped_bits = 22", "task_untyped_bits = 22\nmax_handles = 2")},
+            {"idl/servers.toml": ("max_handles = 256", "max_handles = 2")},
         )
 
     def test_implements_de_un_protocolo_inexistente(self):

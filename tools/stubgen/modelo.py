@@ -68,9 +68,8 @@ MAX_BYTES = (MSG_MAX_MRS - CABECERA_MRS) * 8 // MAX_SEGMENTOS
 # Retired service ids (D-126: 1 was `handle`).
 IDS_RETIRADOS = {1: "handle"}
 
-# Spec S11 (D-221): window_bits of [limits]; 2^window_bits fits in a slot step.
-# The default is the value of idl/servers.toml (D-253), for the test images.
-VENTANA_BITS = 14
+# Spec S11 (D-221): range of window_bits of [limits]; 2^window_bits fits in a
+# slot step. The value is only written in idl/servers.toml (D-245, 8).
 RANGO_VENTANA_BITS = (12, 16)
 
 U32_MAX = 0xFFFFFFFF
@@ -357,16 +356,18 @@ class Servidores:
     max_threads: int
     task_untyped_bits: int
     archivo: str
-    load_window_bits: int = 28  # amendment S5: load window (D-82)
-    max_handles: int = 256  # amendment S8: indices 0 .. max_handles - 1 (D-124)
-    max_procs: int = 63  # Spec S9: processes of proc (D-199)
-    os2_max_procs: int = 16  # Spec S9: processes of the personality (D-199)
-    os2_timer_interval: int = 310  # ST E1: OS/2 tick in tenths of ms (D-215)
+    # The values of [limits] have no default here nor in the loader: they are
+    # written once, in the [limits] of the file (D-245, 8).
+    load_window_bits: int  # amendment S5: load window (D-82)
+    max_handles: int  # amendment S8: indices 0 .. max_handles - 1 (D-124)
+    max_procs: int  # Spec S9: processes of proc (D-199)
+    os2_max_procs: int  # Spec S9: processes of the personality (D-199)
+    os2_timer_interval: int  # ST E1: OS/2 tick in tenths of ms (D-215)
     # Spec S10, R4 (D-211): [memory_policy], budget name -> Presupuesto.
-    memory_policy: dict = field(default_factory=lambda: dict(POLITICA_POR_OMISION))
-    os2_max_sems: int = 64  # Spec SM, R2: mutex semaphores per process of the personality (D-217)
-    window_bits: int = VENTANA_BITS  # Spec S11: size of a transfer window (D-221)
-    window_threshold: int = MAX_BYTES  # Spec S11: above this, a window field goes by the window (D-224)
+    memory_policy: dict
+    os2_max_sems: int  # Spec SM, R2: mutex semaphores per process of the personality (D-217)
+    window_bits: int  # Spec S11: size of a transfer window (D-221)
+    window_threshold: int  # Spec S11: above this, a window field goes by the window (D-224)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -1233,7 +1234,9 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision):
 
 # --- Servers (amendment S3, E1 and E2) ------------------------------------------
 
-# Ranges of the limits (E2).
+# Keys of [limits], all of them required (D-245, 8), and their ranges (E2).
+LIMITES = ("max_tasks", "max_threads", "task_untyped_bits", "load_window_bits", "max_handles", "max_procs",
+           "os2_max_procs", "os2_timer_interval", "os2_max_sems", "window_bits", "window_threshold")
 RANGO_MAX_TASKS = (2, 256)
 RANGO_MAX_THREADS = (2, 16)
 RANGO_UNTYPED_BITS = (16, 28)
@@ -1248,18 +1251,15 @@ RANGO_LOAD_WINDOW_BITS = (16, 30)
 SLOT_BITS = 5  # seL4_SlotBits on x86_64: 32 bytes per slot
 # Amendment S8 (D-124): handle indices per process.
 RANGO_MAX_HANDLES = (3, 65536)
-# Spec S9 (D-199, D-200): processes of proc and of the personality, bank of
-# deferred replies (DEFERRED region of the CSpace) and exit order.
-MAX_PROCS = 63
-OS2_MAX_PROCS = 16
-OS2_MAX_SEMS = 64   # mutex semaphores per OS/2 process (Spec SM, R2; D-217)
+# Spec S9 (D-199, D-200): bank of deferred replies (DEFERRED region of the
+# CSpace) and exit order. Spec SM, R2 (D-217): mutex semaphores per OS/2 process.
 RANGO_OS2_MAX_SEMS = (1, 4096)   # the HMTX holds index + 1 in 16 bits
 DEFERRED_MAX = 1024
 IOPORT_MAX = 4  # Spec ST: I/O port ranges per server (slot 5 and IOPORT_EXTRA)
 RANGO_EXIT_ORDER = (0, 255)  # Spec ST: time has 0 (absence is None, not 0)
 # ST amendment E1 (D-215): interval of the OS/2 tick in tenths of ms, the
-# only source of QSV_TIMER_INTERVAL and of the period of the tick grid.
-OS2_TIMER_INTERVAL = 310
+# only source of QSV_TIMER_INTERVAL and of the period of the tick grid; its
+# value is limits.os2_timer_interval.
 RANGO_OS2_TIMER_INTERVAL = (1, 10000)
 # Spec S10, R4 (D-211): budgets of [memory_policy], with their unit (the key of
 # the absolute form), and the initial values of experimentation.
@@ -1373,13 +1373,31 @@ def _politica(valor, archivo):
     return politica
 
 
-def _cargar_servidores(ruta):
+def _limites(doc, archivo, ruta_limites):
+    """[limits] of the file or, when it has none, of `ruta_limites` (D-245, 8):
+    the test images take every limit from idl/servers.toml. Returns the table
+    and the file it comes from."""
+    if "limits" in doc:
+        return doc["limits"], archivo
+    if ruta_limites is None or Path(ruta_limites).resolve() == Path(archivo).resolve():
+        raise ErrorEsquema(archivo, "(raíz).limits", "falta la clave obligatoria")
+    ruta_limites = Path(ruta_limites)
+    archivo_limites = str(ruta_limites)
+    if not ruta_limites.is_file():
+        raise ErrorEsquema(archivo_limites, "-", "no existe")
+    otro = _leer_toml(ruta_limites, archivo_limites)
+    if "limits" not in otro:
+        raise ErrorEsquema(archivo_limites, "(raíz).limits", "falta la clave obligatoria")
+    return otro["limits"], archivo_limites
+
+
+def _cargar_servidores(ruta, ruta_limites=None):
     ruta = Path(ruta)
     archivo = str(ruta)
     if not ruta.is_file():
         raise ErrorEsquema(archivo, "-", "no existe")
     doc = _leer_toml(ruta, archivo)
-    _claves(doc, archivo, "(raíz)", ("root", "limits", "server"), ("boot_task", "memory_policy"))
+    _claves(doc, archivo, "(raíz)", ("root", "server"), ("limits", "boot_task", "memory_policy"))
 
     r = doc["root"]
     _claves(r, archivo, "root", ("id", "clients"))
@@ -1389,26 +1407,20 @@ def _cargar_servidores(ruta):
         _clientes(r["clients"], archivo, "root.clients"),
     )
 
-    lim = doc["limits"]
-    _claves(lim, archivo, "limits", ("max_tasks", "max_threads", "task_untyped_bits"),
-            ("load_window_bits", "max_handles", "max_procs", "os2_max_procs", "os2_timer_interval", "os2_max_sems",
-             "window_bits", "window_threshold"))
-    max_tasks = _entero(lim["max_tasks"], archivo, "limits.max_tasks", *RANGO_MAX_TASKS)
-    max_threads = _entero(lim["max_threads"], archivo, "limits.max_threads", *RANGO_MAX_THREADS)
-    bits = _entero(lim["task_untyped_bits"], archivo, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
-    ventana = _entero(lim.get("load_window_bits", 28), archivo, "limits.load_window_bits", *RANGO_LOAD_WINDOW_BITS)
-    max_handles = _entero(lim.get("max_handles", 256), archivo, "limits.max_handles", *RANGO_MAX_HANDLES)
+    lim, al = _limites(doc, archivo, ruta_limites)
+    _claves(lim, al, "limits", LIMITES)
+    max_tasks = _entero(lim["max_tasks"], al, "limits.max_tasks", *RANGO_MAX_TASKS)
+    max_threads = _entero(lim["max_threads"], al, "limits.max_threads", *RANGO_MAX_THREADS)
+    bits = _entero(lim["task_untyped_bits"], al, "limits.task_untyped_bits", *RANGO_UNTYPED_BITS)
+    ventana = _entero(lim["load_window_bits"], al, "limits.load_window_bits", *RANGO_LOAD_WINDOW_BITS)
+    max_handles = _entero(lim["max_handles"], al, "limits.max_handles", *RANGO_MAX_HANDLES)
     # Spec S9 (D-199): at most max_tasks - 1 processes (PID 0 is not used).
-    max_procs = _entero(lim.get("max_procs", min(MAX_PROCS, max_tasks - 1)), archivo, "limits.max_procs",
-                        1, max_tasks - 1)
-    os2_max_procs = _entero(lim.get("os2_max_procs", min(OS2_MAX_PROCS, max_procs)), archivo,
-                            "limits.os2_max_procs", 1, max_procs)
-    intervalo = _entero(lim.get("os2_timer_interval", OS2_TIMER_INTERVAL), archivo, "limits.os2_timer_interval",
-                        *RANGO_OS2_TIMER_INTERVAL)
-    os2_max_sems = _entero(lim.get("os2_max_sems", OS2_MAX_SEMS), archivo, "limits.os2_max_sems",
-                           *RANGO_OS2_MAX_SEMS)
-    window_bits = _entero(lim.get("window_bits", VENTANA_BITS), archivo, "limits.window_bits", *RANGO_VENTANA_BITS)
-    window_threshold = _entero(lim.get("window_threshold", MAX_BYTES), archivo, "limits.window_threshold", 0, MAX_BYTES)
+    max_procs = _entero(lim["max_procs"], al, "limits.max_procs", 1, max_tasks - 1)
+    os2_max_procs = _entero(lim["os2_max_procs"], al, "limits.os2_max_procs", 1, max_procs)
+    intervalo = _entero(lim["os2_timer_interval"], al, "limits.os2_timer_interval", *RANGO_OS2_TIMER_INTERVAL)
+    os2_max_sems = _entero(lim["os2_max_sems"], al, "limits.os2_max_sems", *RANGO_OS2_MAX_SEMS)
+    window_bits = _entero(lim["window_bits"], al, "limits.window_bits", *RANGO_VENTANA_BITS)
+    window_threshold = _entero(lim["window_threshold"], al, "limits.window_threshold", 0, MAX_BYTES)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1817,7 +1829,8 @@ def cargar(dirs_idl, dirs_api, archivo_servidores=None):
     `dirs_idl` is a directory or a list of directories that are combined (E6);
     `core/` and `os2/` are read from each (D-130). `dirs_api` likewise, the
     first one with errors.toml. Without `archivo_servidores` the `servers.toml`
-    of the first directory is used.
+    of the first directory is used; a servers file without [limits] takes
+    them from that one (D-245, 8).
     """
     if isinstance(dirs_idl, (str, Path)):
         dirs_idl = [dirs_idl]
@@ -1825,7 +1838,8 @@ def cargar(dirs_idl, dirs_api, archivo_servidores=None):
         dirs_api = [dirs_api]
     if archivo_servidores is None:
         archivo_servidores = Path(dirs_idl[0]) / ARCHIVO_SERVIDORES
-    servidores = _cargar_servidores(archivo_servidores)
+    # A servers file without [limits] takes them from the first directory (D-245, 8).
+    servidores = _cargar_servidores(archivo_servidores, Path(dirs_idl[0]) / ARCHIVO_SERVIDORES)
     rutas_estados, rutas_servicios = _rutas_idl(dirs_idl)
     estados = _cargar_estados(rutas_estados)
     nombres_estado = tuple(e.nombre for e in estados)

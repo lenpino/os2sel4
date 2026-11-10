@@ -20,6 +20,7 @@ os2_max_procs = 16           # processes of the personality (D-199)
 os2_timer_interval = 310     # OS/2 tick, tenths of ms: QSV_TIMER_INTERVAL and grid period (D-215)
 os2_max_sems = 64            # mutex semaphores per OS/2 process; the 65th gives 290 (Spec SM, R2; D-217). Initial value, not architecture
 window_bits = 14             # transfer window of 2^window_bits bytes per thread slot (Spec S11, D-221; 16 KB, D-253)
+window_threshold = 440       # window fields up to this many bytes go in the message (Spec S11, D-224; D-253)
 
 # Budgets of the memory server (Spec S10, R4; D-211): the critical reserve of
 # the infrastructure (tables, internal regions, page maps, sentinel), the

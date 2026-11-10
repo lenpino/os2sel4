@@ -1,9 +1,12 @@
 """Metrics of N2 (Spec SQ, R5; D-233, D-238): out/calidad/metricas.json.
 
-Usage: python3 -I scripts/metricas.py [--out FILE] [--previous FILE] [--skip-coverage] [--skip-style]
+Usage: python3 -I scripts/metricas.py [--out FILE] [--previous FILE] [--serial DIR] [--skip-coverage]
+                                      [--skip-style]
   Measures, and only measures: no threshold fails (the thresholds are set at
   the close of SM, D-233). Prints a summary and, with --previous, the
   numeric differences from that file (the metrics of the previous spec).
+  --serial is the directory of the serial logs of the run it analyzes (by
+  default out/ci/serial, the one of scripts/ci.sh --run).
 
 What it measures:
   lineas       lines of code per component (without comments or blank lines;
@@ -14,7 +17,11 @@ What it measures:
   estilo       cppcheck style findings of the own code (they do not block, D-238)
   cobertura    line and branch coverage (gcov) of the host tests, per component,
                and the source files no host test compiles
-  costo        cost per thread and per space, taken from out/baseline-SQ
+  costo        cost per thread and per space, measured in the serial logs of
+               the run it analyzes (D-249, 10). A previous file without
+               «registros» in costo (the closes of SM and S13, which took it
+               from out/baseline-SQ) has those values as not measured: they
+               are left out of the comparison.
   mutacion     score of scripts/mutar.py (out/calidad/mutacion.json), if it exists
   avisos       anomalies of the measurement itself (a test that fails under
                coverage, a missing input)
@@ -227,10 +234,10 @@ def cobertura(avisos):
     return {"componentes": out, "archivos_sin_prueba_del_host": sin}
 
 
-def costo(avisos):
-    """Cost per thread (s10a lines) and per space (vmctl of os2: estadisticas) from out/baseline-SQ."""
-    serial = ROOT / "out" / "baseline-SQ" / "serial"
-    out = {}
+def costo(serial, avisos):
+    """Cost per thread (s10a lines) and per space (vmctl of os2: estadisticas) in
+    the serial logs of the analyzed run (D-249, 10)."""
+    out = {"registros": rel(serial)}
     hilo = serial / "B-s10a.com2.log"
     if hilo.exists():
         rows = re.findall(r"^S10A hilo costo tid=(\d+) usuario=(\d+) interno=(\d+) tablas=(\d+)", hilo.read_text(), re.M)
@@ -239,7 +246,7 @@ def costo(avisos):
             out["por_hilo"] = {"frames_usuario": steady[0][0], "frames_internos": steady[0][1], "tablas": steady[0][2],
                                "fuente": "B-s10a.com2.log, S10A hilo costo (hilos sin tablas nuevas)"}
     else:
-        avisos.append("costo: falta out/baseline-SQ/serial/B-s10a.com2.log")
+        avisos.append(f"costo: falta {rel(hilo)}")
     stats = []
     for f in sorted(serial.glob("*.com2.log")):
         for m in re.finditer(r"^os2: estadisticas vmctl=(\d+),(\d+),(\d+)", f.read_text(), re.M):
@@ -250,7 +257,7 @@ def costo(avisos):
             by_file.setdefault(fa.removesuffix(".com2.log"), []).append(ua - ub)
     if by_file:
         out["por_espacio"] = {"frames_vmctl_usados": {k: int(statistics.median(v)) for k, v in sorted(by_file.items())},
-                              "fuente": "líneas «os2: estadisticas vmctl=libres,usados,espacios» de out/baseline-SQ/serial, "
+                              "fuente": f"líneas «os2: estadisticas vmctl=libres,usados,espacios» de {rel(serial)}, "
                                         "mediana por imagen de la diferencia de «usados» entre corridas con un espacio más"}
     else:
         avisos.append("costo: no hay pares consecutivos de líneas «os2: estadisticas» para el costo por espacio")
@@ -265,8 +272,16 @@ def flatten(d, prefix=""):
             yield f"{prefix}{k}", v
 
 
+def rel(path):
+    path = Path(path).resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)
+
+
 def compare(now, before):
     a, b = dict(flatten(now)), dict(flatten(before))
+    # D-249, 10: costs without «registros» were not measured in their run.
+    if "registros" not in (before.get("costo") or {}):
+        a = {k: v for k, v in a.items() if not k.startswith("costo.")}
     return [f"{k}: {b[k]} -> {a[k]}" for k in sorted(a) if k in b and a[k] != b[k]] + \
            [f"{k}: nuevo ({a[k]})" for k in sorted(a) if k not in b]
 
@@ -275,6 +290,7 @@ def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(ROOT / "out/calidad/metricas.json"))
     ap.add_argument("--previous")
+    ap.add_argument("--serial", default=str(ROOT / "out/ci/serial"))
     ap.add_argument("--skip-coverage", action="store_true")
     ap.add_argument("--skip-style", action="store_true")
     args = ap.parse_args(argv[1:])
@@ -283,7 +299,7 @@ def main(argv):
                                        text=True).stdout.strip() or None,
               "lineas": lineas(files), "binarios": binarios(avisos), "excepciones": excepciones(files),
               "estilo": None if args.skip_style else estilo(avisos),
-              "cobertura": None if args.skip_coverage else cobertura(avisos), "costo": costo(avisos)}
+              "cobertura": None if args.skip_coverage else cobertura(avisos), "costo": costo(Path(args.serial), avisos)}
     mut = ROOT / "out/calidad/mutacion.json"
     result["mutacion"] = json.loads(mut.read_text()) if mut.exists() else None
     result["avisos"] = avisos
@@ -300,6 +316,8 @@ def main(argv):
         before = json.loads(Path(args.previous).read_text())
         diffs = compare(result, before)
         print(f"metricas: {len(diffs)} diferencias con {args.previous}")
+        if "registros" not in (before.get("costo") or {}):
+            print("metricas: el costo por hilo y por espacio no se midió en esa corrida; no se compara (D-249, 10)")
         for d in diffs:
             print(f"  {d}")
     return 0

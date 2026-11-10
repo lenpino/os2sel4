@@ -212,7 +212,7 @@ out = [
 """
         codigo, err = self.con_toml(toml)
         self.assertEqual((codigo, err), (0, ""))
-        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 14", "window_bits = 14\nwindow_threshold = 100"))
+        codigo, err, h, _ = generar(("idl/servers.toml", "window_threshold = 440", "window_threshold = 100"))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_THRESHOLD 100u", h)
 

@@ -292,22 +292,21 @@ class Diferida(Base):
 class Limites(Base):
     def test_max_procs_mayor_que_max_tasks(self):
         self.rechaza("idl/servers.toml:limits.max_procs: 64 fuera del rango 1..63",
-                     {"idl/servers.toml": ("max_tasks = 64\n", "max_tasks = 64\nmax_procs = 64\n")})
+                     {"idl/servers.toml": ("max_procs = 63\n", "max_procs = 64\n")})
 
     def test_os2_max_procs_mayor_que_max_procs(self):
         self.rechaza("idl/servers.toml:limits.os2_max_procs: 9 fuera del rango 1..8",
-                     {"idl/servers.toml": ("max_tasks = 64\n", "max_tasks = 64\nmax_procs = 8\nos2_max_procs = 9\n")})
+                     {"idl/servers.toml": ("max_procs = 63\nos2_max_procs = 16\n", "max_procs = 8\nos2_max_procs = 9\n")})
 
-    def test_valores_por_omision(self):
+    def test_valores_del_archivo(self):
         _, _, g = self.correr(salida=("include/gen_cspace.h",))
         self.assertIn("#define GEN_MAX_PROCS 63\n", g["include/gen_cspace.h"])
         self.assertIn("#define GEN_OS2_MAX_PROCS 16\n", g["include/gen_cspace.h"])
 
-    def test_omision_acotada_por_max_tasks(self):
-        _, _, g = self.correr({"idl/servers.toml": ("max_tasks = 64\n", "max_tasks = 8\n")},
-                              salida=("include/gen_cspace.h",))
-        self.assertIn("#define GEN_MAX_PROCS 7\n", g["include/gen_cspace.h"])
-        self.assertIn("#define GEN_OS2_MAX_PROCS 7\n", g["include/gen_cspace.h"])
+    def test_sin_valor_por_omision(self):
+        # D-245, 8: the limits are written once, in [limits]; stubgen has no default.
+        self.rechaza("idl/servers.toml:limits.max_procs: falta la clave obligatoria",
+                     {"idl/servers.toml": ("max_procs = 63\n", "")})
 
     def test_startup_mode_fuera_de_la_personalidad(self):
         self.rechaza("idl/servers.toml:server[proc].startup_mode: startup_mode solo se admite en el servidor con "

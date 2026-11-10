@@ -61,7 +61,7 @@ class AlarmaTime(unittest.TestCase):
 
 
 class LimiteDeSemaforos(unittest.TestCase):
-    """Spec SM, R2 (D-217): os2_max_sems of [limits], by default 64, in 1..4096 (the HMTX keeps index + 1 in 16 bits)."""
+    """Spec SM, R2 (D-217): os2_max_sems of [limits], required (D-245, 8), in 1..4096 (the HMTX keeps index + 1 in 16 bits)."""
 
     def test_valor_de_produccion(self):
         codigo, err, gen = generar()
@@ -73,10 +73,10 @@ class LimiteDeSemaforos(unittest.TestCase):
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_OS2_MAX_SEMS 8", gen["include/gen_cspace.h"])
 
-    def test_sin_la_clave_vale_64(self):
-        codigo, err, gen = generar(("idl/servers.toml", "os2_max_sems = 64", "# sin os2_max_sems"))
-        self.assertEqual((codigo, err), (0, ""))
-        self.assertIn("#define GEN_OS2_MAX_SEMS 64", gen["include/gen_cspace.h"])
+    def test_sin_la_clave_falla(self):
+        codigo, err, _ = generar(("idl/servers.toml", "os2_max_sems = 64", "# sin os2_max_sems"))
+        self.assertNotEqual(codigo, 0)
+        self.assertEqual(err, "idl/servers.toml:limits.os2_max_sems: falta la clave obligatoria")
 
     def test_fuera_de_rango(self):
         for valor in ("0", "4097"):

@@ -5,6 +5,14 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   cada `--idl` se leen `core/` y `os2/` (D-130); varias se combinan (enmienda
   S3, E6). Sin `--servers` se usa el `servers.toml` de la primera. Ante un
   error escribe `archivo:clave: motivo` y termina con código 1.
+- `[limits]` no tiene valores por omisión (D-245, 8): cada constante se
+  escribe una sola vez, en `[limits]` de `idl/servers.toml`, y todas sus
+  claves son obligatorias. Un archivo de `--servers` sin `[limits]` las toma
+  del `servers.toml` de la primera `--idl`; así compilan las imágenes de
+  prueba de `scripts/build.sh`, y `test/host/test_limites.py` falla si una
+  compila con un valor distinto. `modelo.py` conserva solo los rangos
+  válidos. Las IDL de ejemplo de `test/host/` escriben su propio `[limits]`
+  completo.
 - `gen_c.py`: tipos y estados (`include/os_tipos.h`, D-127 y D-128),
   interfaces, despacho con traducción declarativa (D-129), demultiplexores
   (uno por implementador en los protocolos, D-125), stubs cliente, llamada
