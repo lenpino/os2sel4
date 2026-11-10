@@ -7,7 +7,17 @@ Se confirmaron tres hallazgos mediante cuatro ejecuciones: dos errores de
 manejo de estado y una carrera en un contador diagnóstico. No se modificó
 código de producción. Esta revisión no evalúa la arquitectura.
 
+## Revisiones posteriores
+
+- [S11, 10 de noviembre de 2026](s11-2026-11-10.md): diff hasta `31b572c`;
+  BUG-004 a BUG-007, cuatro hallazgos nuevos con reproducciones. La carrera
+  de ranura de BUG-004 tiene prioridad P1. Los otros tres tienen prioridad P2;
+  BUG-007 depende de usar menos ranuras que las 16 de la configuración actual.
+
 ## Índice por componente
+
+La tabla siguiente conserva la cobertura de la primera pasada. La cobertura
+y los resultados de S11 están en su informe enlazado arriba.
 
 | Componente | Estado de esta pasada | Hallazgos | Evidencia |
 | --- | --- | --- | --- |

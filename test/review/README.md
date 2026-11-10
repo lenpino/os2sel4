@@ -40,3 +40,41 @@ La prueba llama directamente a los handlers y usa `tabla.c` y `objref.c`
 reales. `exec_terminate.c` reutiliza los servicios simulados y fixtures de
 `test/os2exec`. La prueba concurrente usa pthreads y compila con ThreadSanitizer;
 las otras usan AddressSanitizer y UndefinedBehaviorSanitizer.
+
+## Revisión incremental de S11
+
+Las pruebas de S11 se ejecutan por separado de BUG-001 a BUG-003. Generan su
+propio código en `out/review-s11/gen`, sin editar la implementación de producción.
+Desde la raíz del repositorio en macOS:
+
+```sh
+docker run --rm -v "$PWD:/os2sel4" -w /os2sel4 os2sel4-build make -C test/review -f s11.mk run
+docker run --rm -v "$PWD:/os2sel4" -w /os2sel4 os2sel4-build python3 test/review/s11_tables.py
+```
+
+Son comandos independientes: el primero devuelve un error de Make mientras
+alguna de sus cuatro reproducciones falle; el segundo devuelve 1 mientras
+falle alguno de los dos casos de mapeo. Ambos guardan logs y JSON de resultados
+en `out/review-s11/`. Una falla de compilación o infraestructura también da
+error: revisar siempre el log antes de atribuirlo a un bug.
+
+| Caso | Hallazgo | Resultado en `31b572c` |
+| --- | --- | --- |
+| `race` | BUG-004 | Falla: A escribe en la ventana de B |
+| `native-short` | BUG-005 | Falla: acepta `OK` sin el contador |
+| `monitor-truncated` | BUG-006 | Falla: copia residuos sin segmento de salida |
+| `native-truncated` | BUG-006 | Falla: copia residuos sin segmento de salida |
+| `tables-8` | BUG-007 | Falla: colisión de tablas con dos procesos |
+| `tables-16` | Control de BUG-007 | Pasa |
+
+Para ejecutar un caso del generador después de compilarlo:
+
+```sh
+out/review-s11/s11_generated race
+```
+
+El caso concurrente usa mutex y condición para reproducir exactamente el
+intercalado de dos llamadas válidas. `s11_tables.py` compila la implementación
+real de memoria con la IDL actual en configuraciones de 16 y 8 ranuras. El
+backend simulado incorpora en el reproductor la comprobación de tabla ya
+ocupada del kernel; no cambia el simulador original. Todo se compila con UBSan.
