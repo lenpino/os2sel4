@@ -61,6 +61,8 @@ static int falla_en = -1;         /* chunk that answers IO_ERROR */
 static int responde_de_mas = -1;  /* chunk that returns n + 1 */
 static int responde_corto = -1;   /* chunk that returns n / 2 */
 static int proteger_en = -1;      /* chunk whose answer leaves DATOS read-only */
+static int seg_respuesta = -1;    /* bytes the reply carries in the message (-1: all of them) */
+static int sin_segmentos;         /* the reply carries no segment */
 static uint32_t patron_pos;
 
 /* The word of the window is the last of the request. */
@@ -119,6 +121,11 @@ static void responder_leer(enum gen_server s, const struct gen_msg *req, struct 
         fg_escribible(DATOS, 0);
     for (i = 0; i < c; i++)
         d[i] = (uint8_t)(patron_pos++ * 3u + 7u);
+    /* In the message, like the generated demultiplexer: the bytes go in the segment. */
+    if (palabra_ventana(req) == 0)
+        rep->seg_len[0] = seg_respuesta >= 0 ? (uint32_t)seg_respuesta : c;
+    if (sin_segmentos)
+        rep->nsegs = 0;
     rep->label = req->label;
     rep->nwords = 2;
     rep->w[0] = OS_OK;
@@ -131,7 +138,8 @@ static void preparar(void)
     fg_reiniciar();
     fo_reiniciar();
     n_trozos = 0;
-    falla_en = responde_de_mas = responde_corto = proteger_en = -1;
+    falla_en = responde_de_mas = responde_corto = proteger_en = seg_respuesta = -1;
+    sin_segmentos = 0;
     patron_pos = 0;
     n_tardias = n_internos = n_excepciones = 0;
     memset(ventana_tarea(), 0xEE, GEN_WINDOW_BYTES);
@@ -449,6 +457,57 @@ static void sin_salidas(void)
     }
 }
 
+/* --- Small output without its bytes (BUG-006) ------------------------------------ */
+
+/*
+ * A read below the threshold travels in the message: the reply says 100 bytes
+ * but carries no segment, or a shorter one. Nothing is copied, the count is
+ * not written and the call is INTERNAL (D-224, 2; D-128).
+ */
+static void truncada(void)
+{
+    static const struct { int sin, seg; } casos[] = { { 1, 0 }, { 0, 0 }, { 0, 50 } };
+    static uint8_t buf[100];
+    unsigned i;
+
+    for (i = 0; i < sizeof casos / sizeof casos[0]; i++) {
+        os_size_t e = os_size(0xCAFE);
+        uint8_t centinela;
+
+        preparar();
+        ft_responder = responder_leer;
+        sin_segmentos = casos[i].sin;
+        seg_respuesta = casos[i].seg;
+        memset(gen_seg_buf(0), 0xEE, 100);
+        centinela = *fg_ptr(DATOS);
+        fg_escribir32(SALIDA, 0xCAFE);
+        args4(0, DATOS, 100, SALIDA);
+        CHECK_EQ(llamar(2), 0x5000);
+        CHECK_EQ(ultimo_interno, OS_INTERNAL);
+        CHECK_EQ(*fg_ptr(DATOS), centinela);
+        CHECK_EQ(fg_leer32(SALIDA), 0xCAFE);
+        memset(buf, 0xA1, sizeof buf);
+        CHECK_EQ(gen_ven_leer(0, buf, sizeof buf, &e), OS_INTERNAL);
+        CHECK_EQ(buf[0], 0xA1);
+        CHECK_EQ(os_size_v(e), 0xCAFE);
+    }
+    /* Control: the reply carries the 100 bytes. */
+    {
+        os_size_t e = os_size(0xCAFE);
+
+        preparar();
+        ft_responder = responder_leer;
+        args4(0, DATOS, 100, SALIDA);
+        CHECK_EQ(llamar(2), 0);
+        CHECK(igual_patron(DATOS, 100));
+        CHECK_EQ(fg_leer32(SALIDA), 100);
+        patron_pos = 0;
+        CHECK_EQ(gen_ven_leer(0, buf, sizeof buf, &e), OS_OK);
+        CHECK_EQ(buf[99], (uint8_t)(99u * 3u + 7u));
+        CHECK_EQ(os_size_v(e), 100);
+    }
+}
+
 /* --- Demultiplexer -------------------------------------------------------------- */
 
 static const uint8_t *visto;
@@ -622,6 +681,7 @@ int main(void)
     PRUEBA(una_sola);
     PRUEBA(carrera);
     PRUEBA(sin_salidas);
+    PRUEBA(truncada);
     PRUEBA(demultiplexor);
     PRUEBA(cliente);
     return PRUEBA_FIN();

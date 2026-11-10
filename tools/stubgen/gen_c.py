@@ -791,7 +791,8 @@ class _Api:
             self.e(f"            parte = rep.nwords > {palabra} ? rep.w[{palabra}] : 0;")
         if not entrada:
             self.e("            if (rep.nwords != 0 && rep.w[0] == 0) {")
-            self.e("                if (parte > n)")
+            # BUG-006: in the message, only the bytes the reply carries are copied.
+            self.e(f"                if (parte > n || (!via && (rep.nsegs <= {s} || rep.seg_len[{s}] < parte)))")
             self.e(f"                    {self.interno('OS_INTERNAL')}")
             self.e(f"                if (gen_guest_write({addr} + hecho, via ? ven : gen_seg_buf({s}), (uint32_t)parte) != 0) {{")
             self.e(f"                    gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
@@ -1508,7 +1509,10 @@ def _cliente_ventana(s, op):
     else:
         c.append(f"        v_parte = rep.nwords > {palabra} ? rep.w[{palabra}] : 0;")
     if not entrada:
-        c += ["        if (rep.w[0] == 0) {", "            if (v_parte > v_n)", f"                return {roto};",
+        # BUG-006: in the message, only the bytes the reply carries are copied.
+        c += ["        if (rep.w[0] == 0) {",
+              f"            if (v_parte > v_n || (!v_via && (rep.nsegs <= {i} || rep.seg_len[{i}] < v_parte)))",
+              f"                return {roto};",
               f"            copiar((uint8_t *){vent.nombre} + v_hecho, v_via ? v_ven : gen_seg_buf({i}), (uint32_t)v_parte);",
               "        }"]
     c += ["        v_suma += v_parte;", "        v_hecho += v_n;"]
