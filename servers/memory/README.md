@@ -15,7 +15,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 | `reservas.c` | Reservas de un espacio: rangos de 64 bits alineados a página, dirección exacta o primer hueco desde una cota con una alineación, 128 por espacio. C autónomo, probado en el host (`test/memory/`). |
 | `objetos.c` | Pool de Untyped (D-54), ranuras, listas libres por tipo, conteo de referencias de frames y puesta en cero (D-83). Tipos neutros en `objetos.h` (Spec SP, R6): `OBJ_FRAME`, `OBJ_HOST_TABLE_1/2` y `OBJ_GUEST_TABLE_1/2/3`, por espacio y nivel contado desde la hoja (una tabla de nivel n mapea 2^(12 + 9·n) bytes). |
 | `presupuesto.c` | Presupuestos de D-211 (Spec S10, R4): reserva crítica, cuota por espacio y resto compartido, con sus objetos y sus ranuras; contabilidad por espacio y causa del último `NO_MEMORY`. Todo objeto de un espacio pasa por `pres_nuevo` y `pres_soltar`. Ver «Presupuestos». |
-| `mapeo.c` | Backends: espacio del invitado y ventana host (invitado) o VSpace de la tarea (nativo); ventana de carga y mapa de páginas de cada invitado (D-18, D-77, D-82, D-84, D-86). Código neutro: los frames del host se mapean con `lib/sel4arch`; las tablas y los frames del invitado, con `arch.h`. |
+| `mapeo.c` | Backends: espacio del invitado y ventana host (invitado) o VSpace de la tarea (nativo); ventana de carga y mapa de páginas de cada invitado (D-18, D-77, D-82, D-84, D-86); desde S11, ventanas de transferencia (D-221). Código neutro: los frames del host se mapean con `lib/sel4arch`; las tablas y los frames del invitado, con `arch.h`. |
 | `memory.c` | Espacios por `procid`, permisos y operaciones de `vm` y `vmctl` (desde S13, R1, también `epoch_clear`: la B2 de D-213, `S[k]` = 0 para un TCB que la personalidad detuvo de forma definitiva, con `mapeo_epoca_limpiar`; D-251, 3). Sin invitados (`arch_guest_supported()` = 0, configuración A), `space_create` de un invitado responde `NOT_SUPPORTED`. |
 | `arch.h` | Interfaz de arquitectura (Spec SP, R6; D-181, D-182): `arch_guest_supported()`, `arch_obj_type`, `arch_table_map`, `arch_table_unmap` y `arch_guest_page_map` (devuelven `seL4_Error`, precisión de D-182). |
 | `arch/x86_64/arch.c` | Tipos de seL4 de cada tipo neutro; tablas del invitado en la EPT (PDPT, PD y PT, solo con VT-x) y del host (PD y PT) con `lib/sel4arch`; frames en la EPT con R y X siempre (D-81). |
@@ -56,7 +56,12 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - **`proclife.exit(proc)` (D-84, D-198; antes `vmctl.space_destroy`, retirada en S9):** solo `proc` (`callers`), idempotente. Retira la ventana de carga,
   desmapea frames y tablas (frames primero, luego PT, PD y PDPT), los
   devuelve a sus listas y borra el espacio. Va entre `task.quiesce` y
-  `task.destroy`.
+  `task.destroy`. Desde S11 también quita las ventanas de transferencia del
+  proceso. Memoria es el último servidor de `exit_order`, así que los demás
+  dueños de ventana ya las drenaron (D-223).
+- **`vmctl.window_create(proc, k) → created` y `window_destroy(proc, k)`
+  (Spec S11; D-221, D-222):** solo la personalidad (`callers`). Ver
+  «Ventanas de transferencia».
 - **`vmctl.stats() → free_frames, used_frames, spaces, tables`:** frames en
   la lista libre más los que aún caben en el pool y en las ranuras; frames
   entregados; espacios vivos; y, desde S10 (R1), por cada tipo de tabla
@@ -153,6 +158,51 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 - **Pruebas:** `test/memory/test_presupuesto.c` (backend simulado: mínimo,
   contabilidad contra `vmctl.stats`, cálculo y cada causa) y la imagen de
   agotamiento `s10a` (`test/s10a/`).
+
+## Ventanas de transferencia (Spec S11; D-220 a D-223, D-253)
+
+- **Tamaño:** `2^window_bits` bytes por ranura de hilo, con `window_bits`
+  en `[limits]` de `idl/servers.toml` (14, es decir, 16 KB y 4 frames;
+  D-253). Memoria toma el tamaño de `GEN_WINDOW_BYTES` y `GEN_WINDOW_PAGES`,
+  que genera `stubgen`, nunca de la personalidad (regla A1).
+- **Direcciones (D-221):** en la tarea, `GEN_WINDOW_TASK(k)` =
+  `0x12_0000_0000 + k × 0x2_0000`. En cada servidor con `window = true`,
+  `GEN_WINDOW_SERVER(pid, k)` = `0x60_0000_0000 + (pid × max_threads + k) ×
+  0x2_0000`. El resto de los 128 KB de cada paso queda sin mapear como
+  guarda. Hoy solo la consola tiene `window = true` (`GEN_WINDOW_SERVERS`).
+- **`window_create(proc, k)`:** crea los frames de la ranura `k` (1 a
+  `max_threads − 1`), en cero, y los mapea en la tarea y en cada servidor con
+  ventana. El primer servidor usa la cap de la ventana host del frame y los
+  demás, copias en `RANURA_XFER` (`objetos.h`). Si la ventana ya existe, no
+  hace nada y devuelve `created` = 0. Una falla deshace todo lo que creó, de
+  modo que no queda nada a medias. Antes intenta recuperar frames retirados
+  (E) y lo vuelve a intentar una vez si la primera falla con `NO_MEMORY`.
+- **`window_destroy(proc, k)`:** deshace un `window_create` que devolvió
+  `created` = 1 cuando la creación del hilo falla antes de que el hilo
+  corra. Una ranura sin ventana no es un error.
+- **Vida (D-221, D-223):** la ventana es de la ranura, no del hilo: la crea
+  el primer hilo de la ranura y la reutilizan los siguientes. Se quita en
+  `proclife.exit`, con el espacio. Quien la pide es la personalidad
+  (`lib/os2exec`): al crear el hilo 1 y en `DosCreateThread`, atómicamente
+  con el hilo. En un proceso nativo la pide quien crea su espacio, justo
+  después de `space_create` y antes de que exista su hilo (Spec S11, R4).
+- **Contabilidad (precisión de D-221):** los frames de la ventana son frames
+  de la aplicación: cuentan contra la cuota del espacio (D-211) y en
+  `used_frames` de `vmctl.stats`, sin una categoría aparte. Las tablas son
+  infraestructura y se cargan a la reserva crítica. En la tarea, cada
+  proceso con ventanas usa una tabla de nivel 2 y una de nivel 1. En cada
+  servidor con ventana, cada proceso usa una o dos tablas de nivel 1, según
+  si sus ranuras cruzan un límite de 2 MB, y hay una tabla de nivel 2
+  permanente (espacio 0) desde la primera ventana. Las tablas de un proceso
+  vuelven a su lista libre cuando quita su última ventana.
+- **Aislamiento (D-222):** un servidor con `window = true` tiene mapeadas
+  las ventanas de todos los procesos. Uno defectuoso podría acceder a
+  cualquiera de ellas. El servidor deduce la ventana de una petición solo
+  del badge (pid y tid).
+- **Pruebas:** `test/memory/test_ventana.c` (backend simulado: creación
+  idempotente, contabilidad, reversión ante falla y desmapeo en
+  `proclife.exit`, con una y dos ventanas por servidor) y las imágenes
+  `s11` y `s11n` (`test/s11/`, `test/s11n/`).
 
 ## Épocas (D-207, D-213; Spec S10, R5b)
 
@@ -254,7 +304,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   (D-212 y, desde R3, las regiones `internal` de D-205) con `memory.c`,
   `mapeo.c` y `reservas.c` sobre el backend simulado de `test/memory/sim/`;
   desde R4, `test_presupuesto` (D-211) sobre el mismo backend, con
-  `presupuesto.c`.
+  `presupuesto.c`; desde S11, `test_ventana` (D-221).
 - Imagen S5 (`scripts/build.sh A|B s5`, `scripts/test-s5.sh A [--tcg] | B`):
   ver `test/s5/`. En A, la parte nativa; en B, además, la fachada OS/2 de
   `s5test` con `s5probe`.

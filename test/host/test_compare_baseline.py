@@ -501,6 +501,11 @@ class TerminacionS13(unittest.TestCase):
 class ReglasExactas(unittest.TestCase):
     """Spec S11, R4: the differences are declared line by line, with their exact value."""
 
+    BASE = "S0 HILOSB.usados por_hilo=9"
+    # The declared value, from the rules themselves: it depends on window_bits (D-253).
+    DECLARADA = next(l.split(" => ")[1] for l in (RAIZ / "test/s11/reglas-comparacion.txt").read_text().splitlines()
+                     if "| S0 HILOSB.usados por_hilo=9 => " in l)
+
     def correr(self, base, nueva):
         with tempfile.TemporaryDirectory() as tmp:
             a, b = Path(tmp, "base"), Path(tmp, "nueva")
@@ -511,12 +516,13 @@ class ReglasExactas(unittest.TestCase):
             return subprocess.run([sys.executable, str(COMPARE), str(a), str(b)], capture_output=True, text=True)
 
     def test_valor_declarado(self):
-        r = self.correr("S0 HILOSB.usados por_hilo=9\n", "S0 HILOSB.usados por_hilo=25\n")
+        r = self.correr(self.BASE + "\n", self.DECLARADA + "\n")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("líneas declaradas", r.stdout)
 
     def test_otro_valor_difiere(self):
-        self.assertNotEqual(self.correr("S0 HILOSB.usados por_hilo=9\n", "S0 HILOSB.usados por_hilo=26\n").returncode, 0)
+        otra = self.DECLARADA.rsplit("=", 1)[0] + "=" + str(int(self.DECLARADA.rsplit("=", 1)[1]) + 1)
+        self.assertNotEqual(self.correr(self.BASE + "\n", otra + "\n").returncode, 0)
 
     def test_linea_no_declarada_difiere(self):
         self.assertNotEqual(self.correr("S0 HILOSB.otro=1\n", "S0 HILOSB.otro=2\n").returncode, 0)

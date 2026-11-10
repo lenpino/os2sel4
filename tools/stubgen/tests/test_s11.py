@@ -42,7 +42,7 @@ class VentanaLimites(unittest.TestCase):
     def test_produccion(self):
         codigo, err, h, c = generar()
         self.assertEqual((codigo, err), (0, ""))
-        self.assertIn("#define GEN_WINDOW_BITS 16", h)
+        self.assertIn("#define GEN_WINDOW_BITS 14", h)
         self.assertIn("#define GEN_WINDOW_N 1", h)
         self.assertIn("#define GEN_WINDOW_SERVERS { 3 }", h)
         self.assertIn("#define GEN_WINDOW_TASK_BASE 0x1200000000ull", h)
@@ -51,14 +51,14 @@ class VentanaLimites(unittest.TestCase):
         self.assertIn("#define GEN_SLOT_WINDOW_VSPACE(id) (576 + (id))", h)
         self.assertIn(".window = 1,", c)
 
-    def test_window_bits_14(self):
-        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 16", "window_bits = 14"))
+    def test_window_bits_16(self):
+        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 14", "window_bits = 16"))
         self.assertEqual((codigo, err), (0, ""))
-        self.assertIn("#define GEN_WINDOW_BITS 14", h)
+        self.assertIn("#define GEN_WINDOW_BITS 16", h)
 
     def test_window_bits_fuera_de_rango(self):
         for n in (11, 17):
-            codigo, err, _, _ = generar(("idl/servers.toml", "window_bits = 16", f"window_bits = {n}"))
+            codigo, err, _, _ = generar(("idl/servers.toml", "window_bits = 14", f"window_bits = {n}"))
             self.assertEqual(codigo, 1, n)
             self.assertIn("limits.window_bits", err)
 
@@ -212,7 +212,7 @@ out = [
 """
         codigo, err = self.con_toml(toml)
         self.assertEqual((codigo, err), (0, ""))
-        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 16", "window_bits = 14\nwindow_threshold = 100"))
+        codigo, err, h, _ = generar(("idl/servers.toml", "window_bits = 14", "window_bits = 14\nwindow_threshold = 100"))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_THRESHOLD 100u", h)
 

@@ -69,7 +69,8 @@ MAX_BYTES = (MSG_MAX_MRS - CABECERA_MRS) * 8 // MAX_SEGMENTOS
 IDS_RETIRADOS = {1: "handle"}
 
 # Spec S11 (D-221): window_bits of [limits]; 2^window_bits fits in a slot step.
-VENTANA_BITS = 16
+# The default is the value of idl/servers.toml (D-253), for the test images.
+VENTANA_BITS = 14
 RANGO_VENTANA_BITS = (12, 16)
 
 U32_MAX = 0xFFFFFFFF

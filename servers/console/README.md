@@ -3,7 +3,9 @@
 Servidor nativo que escribe la salida de usuario en COM1 y es dueño del
 objeto consola (Spec S7 y S8; D-36, D-59 a D-66, D-122, D-125). Atiende
 `console` (`idl/core/console.toml`, id 6), el protocolo `io` (id 9) sobre el
-objeto consola y `objref` (id 10), con un solo hilo.
+objeto consola y `objref` (id 10), con un solo hilo. Desde S11 atiende
+también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
+(`window = true` en `servers.toml`).
 
 - **Puertos (D-61):** es el único que escribe en COM1 (0x3F8), con la cap de
   puertos E/S que le da `servers.toml` (`ioports`). El kernel y
@@ -20,6 +22,18 @@ objeto consola y `objref` (id 10), con un solo hilo.
   antes de cada uno. Un solo hilo atiende un mensaje a la vez, de modo que dos
   mensajes nunca se intercalan. Si el UART falla, `IO_ERROR` (decisión 22 de
   S8) y lo registra en COM2 con «consola: ».
+- **Ventana (Spec S11; D-220 a D-224, D-253):** `io.write` acepta hasta
+  16 KB por petición por la ventana de transferencia del hilo que llama.
+  Memoria la mapea en `GEN_WINDOW_SERVER(pid, k)`, y el demultiplexor
+  generado la deduce solo del badge (D-222). Las escrituras más largas
+  llegan en varios trozos, y cada trozo es una petición; un mensaje sigue
+  sin intercalarse con otro, pero una escritura de varios trozos sí puede
+  intercalarse con la de otro hilo (D-224, 4). `console.write` no usa la
+  ventana.
+- **`xfer.drain` y `proclife.exit` (D-223):** responden `OK` sin hacer nada.
+  La consola tiene un solo bucle y solo operaciones síncronas: cuando recibe
+  `drain`, ninguna operación del llamador puede estar usando su ventana. Va
+  en `exit_order` 2, antes de memoria (3), que quita las ventanas.
 - **`console` (servidores y procesos nativos):** `write(buf) → written`,
   `query() → flags` (bit 0 caracteres, bit 1 salida, bit 2 entrada; `0x3`,
   D-60) y `stats() → refs`. Un hilo OS/2 tiene endpoint a la consola para

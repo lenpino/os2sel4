@@ -163,8 +163,9 @@ static void tabla_de_arranque(void)
     CHECK_EQ(GEN_OS2_MAX_PROCS, 16);
     CHECK_EQ(GEN_DEFERRED_SLOTS_PROC, 63);
     CHECK_EQ(GEN_SLOT_DEFERRED(GEN_DEFERRED_SLOTS_PROC - 1), 3134);
-    CHECK_EQ(GEN_IMPLEMENTS_PROCLIFE,
-             (1u << GEN_SERVER_MEMORY) | (1u << GEN_SERVER_OBJECTS) | (1u << GEN_SERVER_TIME));
+    /* Spec S11 (D-223): the console has a window, so it implements proclife. */
+    CHECK_EQ(GEN_IMPLEMENTS_PROCLIFE, (1u << GEN_SERVER_MEMORY) | (1u << GEN_SERVER_OBJECTS) | (1u << GEN_SERVER_TIME)
+                                      | (1u << GEN_SERVER_CONSOLE));
     /* Spec ST: one wait per thread of every task, the whole DEFERRED region. */
     CHECK_EQ(GEN_DEFERRED_SLOTS_TIME, GEN_MAX_TASKS * GEN_MAX_THREADS);
     CHECK_EQ(GEN_SLOT_DEFERRED(GEN_DEFERRED_SLOTS_TIME - 1), 4095);

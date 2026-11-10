@@ -510,8 +510,8 @@ enum os_status kal42_ipc_vmctl_epoch_clear(const struct gen_caller *caller, os_p
 }
 
 /*
- * Transfer windows (Spec S11, R1; D-221, D-222). callers (personality and proc)
- * is checked by the demultiplexer.
+ * Transfer windows (Spec S11, R1; D-221, D-222). callers (the personality) is
+ * checked by the demultiplexer.
  */
 enum os_status kal42_ipc_vmctl_window_create(const struct gen_caller *caller, os_procid_t proc, uint32_t k,
                                              uint32_t *created)

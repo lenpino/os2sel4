@@ -21,6 +21,7 @@ B).
 | `monitor.c`; desde SM (R3), `gen_monitor_sem_deadline` (conversión `monitor.sem_deadline` de `ulTimeout` de `DosRequestMutexSem`: 0 → 0, `0xFFFFFFFF` → `UINT64_MAX`, otro valor → primer instante del reloj no anterior a `ahora + n` ms con `sem_wait_deadline` de `lib/os2tick`, sin redondear al tic; `false`, y error interno de D-92, si el reloj falla o el cálculo desborda; D-247) | Arranque del hilo, bucle de salidas y ganchos del despacho generado; desde ST, `gen_monitor_yield` (`DosSleep(0)`, `seL4_Yield` sin IPC, D-191); desde la enmienda E1, `gen_monitor_tick_deadline` (vencimiento de `DosSleep(n > 0)` en la cuadrícula de tics con `tick_sleep_deadline` de `lib/os2tick` y `clock_now`; `false`, y error interno de D-92, si el reloj falla o el cálculo desborda; D-215) y, con `OS2_MEDIDAS` (imagen `s9p`), el instante del envío de `DosQuerySysInfo` con `lib/clock` («monitor: medida query_sysinfo pid=<n> envio_ns=<t>», registrado después de la llamada). |
 | `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94); desde S10 (R3), con la página de memoria local de cada hilo traducida a su frame (D-205). |
 | `lib/objclient/` | Caché de rutas índice → (dueño, handle) que usa la llamada enrutada generada (D-123). El hilo 1 la inicializa en `main` con `objects.query`. |
+| `lib/transport-sel4/` | Transporte de seL4. Desde S11, `gen_client_window` da la ventana de transferencia del hilo que llama (`GEN_WINDOW_TASK(tid)`, D-221). |
 
 ## Arranque de un hilo
 
@@ -30,7 +31,11 @@ B).
 2. `os2proc.thread_start` devuelve EIP, ESP y el bloque TIB (D-78, D-90);
    desde S10 (R2), también `pgdir` (bloque por hilo de D-205) y `tlm`
    (página de memoria local).
-3. Escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; la
+3. Desde S11 (R4; D-221, D-223), pone en cero la ventana de transferencia
+   de su ranura (`ventana_cero`), antes de la primera entrada al invitado.
+   La ranura pudo ser de un hilo anterior, pero la personalidad ya drenó con
+   `xfer.drain` a todos los servidores con ventana, así que nadie más la
+   usa. Después escribe su GDT en `0xF000_0000 + tid × 0x2000` por la ventana host; la
    región la reserva la personalidad con `vmctl` (D-131), en la EPT es de
    solo lectura (D-76) y los descriptores llevan el bit accessed (D-15).
 4. Escribe el directorio (`pgdir`) y la tabla (`pgdir + 0x1000`) por la
@@ -81,6 +86,24 @@ Las APIs de handles (`DosWrite`, `DosSetFilePtr`, `DosQueryHType`,
 `objects.close`, con el handle completo de la caché. El reintento único ante
 `INVALID_HANDLE` lo hace `gen_call_route` (generado).
 
+## Ventana de transferencia (Spec S11; D-220 a D-224, D-253)
+
+- Los parámetros `bytes` con `window = true` de la IDL (hoy, `buf` de
+  `io.write`) viajan en el búfer de IPC hasta `GEN_MAX_BYTES` (440). Por
+  encima, viajan por la ventana de 16 KB del hilo (`window_bits` = 14),
+  en trozos de hasta `GEN_WINDOW_BYTES`. Un último trozo de 440 bytes o
+  menos va en el mensaje (D-224, 1). La longitud de un trozo por ventana va
+  en la última palabra de la petición.
+- La copia entre el invitado y la ventana la hace el código generado con
+  `gen_guest_read` y `gen_guest_write`, dentro de tramos de época que
+  cierran antes de cada IPC (regla A8; D-207). El monitor nunca mapea
+  memoria del invitado en un servidor (D-77, D-220).
+- Una salida por ventana copia al invitado exactamente los n bytes que
+  devolvió el servidor, y solo con `OK`. Un n mayor que lo pedido es
+  `INTERNAL` (D-92), y un n menor termina el recorrido (D-224, 2). Si falla
+  un trozo posterior al primero, rige D-128: se informa el error y no se
+  escriben salidas (provisional, D-224, 3).
+
 ## Transporte (D-92, D-94)
 
 El monitor usa `lib/transport-sel4/` sin cambios, sin plazo de espera. Un
@@ -100,3 +123,6 @@ páginas; no hay copia entre tareas.
   invitado.
 - Imagen S10P (`scripts/build.sh B s10p`, `scripts/test-s10p.sh B`): CR3 y
   paginación por hilo (S10, R2); ver `test/s10p/`.
+- Imagen S11 (`scripts/build.sh B s11`, `scripts/test-s11.sh B`): escrituras
+  por la ventana, vida útil de la ranura y terminación con una escritura en
+  curso; ver `test/s11/`.

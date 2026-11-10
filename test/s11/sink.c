@@ -36,6 +36,7 @@
 #define CTL_UNIFORME_NO 6
 #define CTL_MEZCLAS 7
 #define CTL_DD 8
+#define CTL_VENTANA 9   /* the size of a window, GEN_WINDOW_BYTES (D-253, 3) */
 #define MARCA_RUTINA 0xDDu   /* the exit routine of SKTERM.DLL */
 
 static struct objref_ent refs[MAX_REFS];
@@ -198,6 +199,9 @@ enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h,
         break;
     case CTL_DD:
         r = dd;
+        break;
+    case CTL_VENTANA:
+        r = GEN_WINDOW_BYTES;
         break;
     default:
         return OS_INVALID_ARGUMENT;

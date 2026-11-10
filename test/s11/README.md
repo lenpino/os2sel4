@@ -40,7 +40,10 @@ hilo ve su ventana en cero (`SinkCero`) y `sink` cuenta toda petición que no
 tenga una sola marca. `SKFINO.EXE` y `SKFINU.EXE` terminan con una escritura en
 curso, con `EXIT_PROCESS` desde otro hilo y desde el hilo 1, y la rutina de
 terminación de `SKTERM.DLL` escribe por la ventana del hilo 1. `SKVER.EXE`
-informa los contadores de `sink`, que deben ser 0 mezclas y 2 rutinas.
+informa los contadores de `sink`: 0 mezclas y, de las dos rutinas, una
+petición por cada ventana que ocupan sus 64 KB. `sink` informa el tamaño de la
+ventana (`GEN_WINDOW_BYTES`, generado por `stubgen`) y `SKVER` calcula con él
+las peticiones esperadas (D-253, 3); con 16 KB son 8.
 
 - Construcción: `scripts/build.sh B s11`.
 - Prueba: `scripts/test-s11.sh B`, con `scripts/s11_comprobar.py`.

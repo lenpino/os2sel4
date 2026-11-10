@@ -12,7 +12,7 @@
 # the six servers ready, cases 1 to 5 of s10atest with the causes of their
 # failures and «S10A OK B»; if memory logged its budgets once («memoria:
 # presupuestos ...») with a critical reserve of 1000 objects and the quota of
-# 8 frames; if case 4 failed exactly at the sentinel (the warning «memoria:
+# 24 frames (test/s10a/servers.toml); if case 4 failed exactly at the sentinel (the warning «memoria:
 # reserva crítica agotada pid=<n> para=centinela ...» right before «S10A
 # centinela: NO_MEMORY»); since Spec S10 (R7), if the DosCreateThread of case
 # 3 got a warning of an exhausted critical reserve between «S10A hilo de D:
@@ -60,7 +60,7 @@ presupuestos_ok() {
 import re, sys
 lineas = open(sys.argv[1], "rb").read().decode("utf-8", "replace").replace("\r", "").split("\n")
 p = [l for l in lineas if l.startswith("memoria: presupuestos ")]
-if len(p) != 1 or not re.search(r" critica=1000,192214 cuota=72 ", p[0]):
+if len(p) != 1 or not re.search(r" critica=1000,192406 cuota=24 ", p[0]):
     print(f"test-s10a: línea de presupuestos incorrecta: {p}")
     sys.exit(1)
 i = lineas.index("S10A centinela: intento")

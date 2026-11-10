@@ -207,7 +207,7 @@ static int sin_frames(int n, const struct recursos *base)
 int main(void)
 {
     const struct pres_politica pol = { { 12, 0, UINT64_MAX }, { 80, 0, UINT64_MAX }, { 12, 0, UINT64_MAX } };
-    void *mapa = mmap((void *)MAPA_MEMORIA, (size_t)GEN_MAX_TASKS * (KAL42_PAGE_MAP_SIZE + EPOCA_BLOQUE),
+    const void *mapa = mmap((void *)MAPA_MEMORIA, (size_t)GEN_MAX_TASKS * (KAL42_PAGE_MAP_SIZE + EPOCA_BLOQUE),
                       PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
     struct recursos base;
     uint32_t i;
@@ -221,14 +221,21 @@ int main(void)
     exigir("obj_init", obj_init(), OS_OK);
     exigir("pres_init_con", pres_init_con(&pol), OS_OK);
     exigir("mapeo_init", mapeo_init(), OS_OK);
-    /* Warm-up: the level 2 table of every server is permanent once created. */
+    /*
+     * Warm-up: the level 2 table of every server is permanent once created. It
+     * uses a PID that no case uses, so the tables of a process that are not
+     * returned to their lists stay visible in the cases.
+     */
     {
-        os_procid_t p = nuevo(1, MAPEO_NATIVO);
+        os_procid_t p = nuevo(GEN_MAX_TASKS - 1, MAPEO_NATIVO);
 
         crear("calentamiento", p, 1, 1);
         acabar(p);
     }
     base = medir();
+    /* The account of an index out of range is the one of space 0 (a guard). */
+    if (pres_cuenta(GEN_MAX_TASKS) != pres_cuenta(0))
+        falla("pres_cuenta(%u) no es la cuenta del espacio 0", GEN_MAX_TASKS);
     for (i = 0; i < sizeof kinds / sizeof kinds[0]; i++)
         ciclo(kinds[i], &base);
     rechazos(&base);

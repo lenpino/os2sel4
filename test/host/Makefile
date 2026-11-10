@@ -99,7 +99,7 @@ $(OUT)/test_constantes: test_constantes.c $(GEN)/loader/gen_constants.c *.h
 	$(CC) $(CFLAGS) -I$(GEN)/loader -o $@ test_constantes.c $(GEN)/loader/gen_constants.c
 
 # Amendment S3 (E3 to E5): CSpace layout and boot table.
-$(OUT)/test_cspace: test_cspace.c $(GEN)/roottask/gen_boot_table.c *.h
+$(OUT)/test_cspace: test_cspace.c $(GEN)/roottask/gen_boot_table.c $(GEN)/include/*.h *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/roottask -I$(RAIZ)/lib/boot -o $@ test_cspace.c $(GEN)/roottask/gen_boot_table.c
 

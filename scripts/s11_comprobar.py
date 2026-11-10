@@ -11,11 +11,14 @@ line, none of the warnings of the debug kernel about a reply to a stopped
 thread, and the same frames in use after every program: no window retained.
 COM1: «S0 SINKMED.fin fallas=0», for every size the expected and the received
 sum of the bytes, «S0 SKVIDA.vida» with sin_cero and fallas in 0 and «S0
-SKVER.fin» with no mixed request and the two exit routines.
+SKVER.fin» with no mixed request and the requests of the two exit routines:
+64 KB each, in chunks of one window (D-253, 3: derived from the constant that
+stubgen generates for the s11 image).
 """
 
 import re
 import sys
+from pathlib import Path
 
 SERVIDORES = ["time", "memory", "objects", "proc", "console", "sink", "os2"]
 FALLOS = ("memoria: ", "objetos: ", "consola: ", "sink: ", "srvloop: ", "os2: hilo falla",
@@ -27,6 +30,14 @@ TAMANOS = ["s1", "s64", "s440", "s441", "s4k", "s16k", "s64k", "s1m"]
 
 class Falla(Exception):
     pass
+
+
+def rutinas_esperadas():
+    """Requests of the two exit routines of SKTERM.DLL (64 KB each), from GEN_WINDOW_BITS of the s11 image."""
+    cabecera = Path(__file__).resolve().parents[1] / "out" / "gen-s11" / "include" / "gen_cspace.h"
+    m = re.search(r"#define GEN_WINDOW_BITS (\d+)", cabecera.read_text())
+    ventana = 1 << int(m.group(1))
+    return 2 * -(-0x10000 // ventana)
 
 
 def lineas(ruta):
@@ -72,7 +83,9 @@ def com1_ok(com1):
         obtenida = next((l.split("=")[1] for l in com1 if l.startswith(f"S0 SINKMED.{caso} obtenida=")), None)
         if esperada is None or esperada != obtenida:
             raise Falla(f"suma de {caso}: esperada {esperada}, obtenida {obtenida}")
-    for linea in ("S0 SKVIDA.vida sin_cero=0", "S0 SKVIDA.vida fallas=0", "S0 SKVER.fin mezclas=0", "S0 SKVER.fin rutinas=2"):
+    rutinas = rutinas_esperadas()
+    for linea in ("S0 SKVIDA.vida sin_cero=0", "S0 SKVIDA.vida fallas=0", "S0 SKVER.fin mezclas=0",
+                  f"S0 SKVER.fin rutinas={rutinas}", f"S0 SKVER.fin esperadas={rutinas}"):
         if linea not in com1:
             if any(l.startswith(linea.split("=")[0]) for l in com1):
                 raise Falla(f"falta «{linea}»: {[l for l in com1 if l.startswith(linea.split('=')[0])]}")

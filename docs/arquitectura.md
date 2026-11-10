@@ -85,6 +85,10 @@ el estado de esa spec o del MVP, y no se actualizan.
    (D-122, D-123).
 4. La respuesta vuelve en EAX; las salidas se escriben en un tramo nuevo.
 
+Desde S11, si `DosWrite` lleva más de 440 bytes, el monitor copia los datos
+a la ventana de transferencia de su hilo, en trozos de hasta 16 KB, y la
+consola los lee en su propia vista de esa ventana (D-220 a D-224, D-253).
+
 Excepción: las APIs locales se resuelven en la DLL del invitado sin `VMCALL`,
 como `DosQueryDBCSEnv` en `NLS.DLL` y `DosAllocThreadLocalMemory` en
 `DOSCALLS.DLL` (D-43 enmendada, D-46, D-193). `DosSleep(0)` es una acción
@@ -229,6 +233,30 @@ local del monitor (D-191).
   `DLLTERM`. Las decisiones de implementación y lo provisional están en
   `docs/specs/S13.md`.
 
+## Ventana de transferencia (S11)
+
+- Cada ranura de hilo tiene una ventana de `2^window_bits` bytes: 16 KB,
+  con `window_bits` = 14 en `[limits]` de `idl/servers.toml` (D-221,
+  D-253). Memoria la crea con el hilo, atómicamente, y la mapea en la tarea
+  y en cada servidor con `window = true` (hoy, la consola). Sus frames
+  cuentan como memoria usada del espacio y contra su cuota (precisión de
+  D-221).
+- Un parámetro `bytes` con `window = true` viaja en el búfer de IPC hasta
+  `GEN_MAX_BYTES` (440) y, por encima, por la ventana, en trozos de hasta
+  16 KB. El monitor copia entre el invitado y la ventana dentro de tramos de
+  época que cierran antes de la IPC (D-207, D-224). Ningún servidor toca
+  memoria del invitado (D-220), y el servidor deduce la ventana solo del
+  badge (D-222).
+- Antes de reutilizar una ranura, y antes de reiniciar el hilo 1 para las
+  rutinas de terminación, la personalidad pide `xfer.drain` a cada servidor
+  con ventana. El monitor pone la ventana en cero antes de la primera
+  entrada del hilo nuevo. Memoria quita las ventanas en `proclife.exit`, al
+  final del `exit_order` (D-223, precisión de D-251).
+- Con 16 KB, un `DosWrite` de 64 KB tarda 151,5 µs en B, frente a 549,6 µs
+  con la fragmentación anterior. Las mediciones, los costos de memoria y
+  las decisiones de implementación están en `docs/specs/S11.md`,
+  «Resultado».
+
 ## Memoria del invitado
 
 ![Espacio lineal del invitado y vistas del host](arquitectura/memoria-invitado.svg)
@@ -367,4 +395,5 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Calidad del código (D-230 a D-236, D-238 a D-243) | Implementado (SQ, cerrada el 3 de noviembre de 2026): N1 en `ci.sh`, N2 con `metricas.sh` y `mutar.sh`, N4 reservado; N3 diferido (D-243) |
 | Semáforo mutex y alarma de `time` (SM, D-216 a D-219, D-244, D-246 a D-248) | Implementado (SM): `DosCreateMutexSem`, `DosCloseMutexSem`, `DosQueryMutexSem`, `DosRequestMutexSem` con plazo y `DosReleaseMutexSem`; `time.alarm`; *owner died* y terminación; sonda dual `SEMMTX`; imagen `sm` |
 | Terminación de DLL (S13, D-150, D-225, D-228, D-250 a D-252) | Implementado (S13): tres fases en `lib/os2term`, `TERMINSTANCE` en el trampolín de DOSCALLS, `time.drop`, sonda `DLLTERM` (solo ArcaOS, D-160) e imagen `s13` |
-| Ventana de transferencia (S11, D-220 a D-224), archivos (S12) y hito 5 (H5, D-225 a D-228) | H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S11 aprobada, S12 por diseñar y H5b pendientes, en ese orden |
+| Ventana de transferencia (S11, D-220 a D-224, D-253) | Implementado (S11): ventana de 16 KB por ranura de hilo, `vmctl.window_create`, `xfer` y `proclife` en la consola, `io.write` por la ventana y cliente nativo; imágenes `s11` y `s11n` |
+| Archivos (S12) y hito 5 (H5, D-225 a D-228) | H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S12 por diseñar y H5b pendientes, en ese orden |

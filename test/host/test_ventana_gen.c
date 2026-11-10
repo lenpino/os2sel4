@@ -53,7 +53,7 @@ uint8_t *gen_client_window(void) { return ven_nativa; }
 /* --- Responders of the fake transport ---------------------------------------- */
 
 #define MAX_TROZOS 64
-static struct { uint32_t por_ventana, en_mensaje, len_max; uint64_t suma; } trozo[MAX_TROZOS];
+static struct { uint32_t por_ventana, en_mensaje; uint64_t suma; } trozo[MAX_TROZOS];
 static unsigned n_trozos;
 static int falla_en = -1;         /* chunk that answers IO_ERROR */
 static int responde_de_mas = -1;  /* chunk that returns n + 1 */
@@ -125,8 +125,6 @@ static void responder_leer(enum gen_server s, const struct gen_msg *req, struct 
 
 static void preparar(void)
 {
-    uint32_t i;
-
     ft_reiniciar();
     fg_reiniciar();
     fo_reiniciar();
@@ -138,6 +136,7 @@ static void preparar(void)
     fg_mapear(ARGS, 0x1000, 1);
     {
         uint8_t *d = fg_mapear(DATOS, DATOS_TAM, 1);
+        uint32_t i;
 
         for (i = 0; i < DATOS_TAM; i++)
             d[i] = (uint8_t)(i * 5u + 1u);
@@ -481,8 +480,8 @@ static void cliente(void)
 
 int main(void)
 {
-    void *v = mmap((void *)GEN_WINDOW_TASK_BASE, 0x1000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
-    void *w = mmap((void *)GEN_WINDOW_SERVER_BASE, 0x4000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+    const void *v = mmap((void *)GEN_WINDOW_TASK_BASE, 0x1000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+    const void *w = mmap((void *)GEN_WINDOW_SERVER_BASE, 0x4000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
 
     if (v != (void *)GEN_WINDOW_TASK_BASE || w != (void *)GEN_WINDOW_SERVER_BASE) {
         perror("mmap de las ventanas");
