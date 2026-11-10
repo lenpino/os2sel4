@@ -193,8 +193,16 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
   proceso con ventanas usa una tabla de nivel 2 y una de nivel 1. En cada
   servidor con ventana, cada proceso usa una o dos tablas de nivel 1, según
   si sus ranuras cruzan un límite de 2 MB, y hay una tabla de nivel 2
-  permanente (espacio 0) desde la primera ventana. Las tablas de un proceso
-  vuelven a su lista libre cuando quita su última ventana.
+  permanente (espacio 0) desde la primera ventana. Las tablas de la tarea
+  vuelven a su lista libre cuando el proceso quita su última ventana.
+- **Tablas del servidor por región (BUG-007):** cada tabla de nivel 1 de un
+  servidor con ventana pertenece a su región de 2 MB, con la cuenta de los
+  espacios que la usan. La crea el primero y se desmapea cuando la suelta el
+  último. Con 16 ranuras, el bloque de un PID ocupa una región entera: la
+  tabla es de un solo espacio y se le carga a él, como antes. Con menos
+  ranuras, las ventanas de varios PID comparten una región, que el kernel
+  admite con una sola tabla, y esa tabla se carga al espacio 0. Las
+  direcciones de D-221 no cambian.
 - **Aislamiento (D-222):** un servidor con `window = true` tiene mapeadas
   las ventanas de todos los procesos. Uno defectuoso podría acceder a
   cualquiera de ellas. El servidor deduce la ventana de una petición solo

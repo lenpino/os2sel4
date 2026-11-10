@@ -5,7 +5,8 @@
  * window = true, charge to the quota of the space, full undo on any failure,
  * window_destroy and the unmapping when the space is destroyed. It is run for
  * the generated code of idl/servers.toml (one server with window) and of
- * test/s11/servers.toml (two: test/memory/Makefile).
+ * test/s11/servers.toml (two: test/memory/Makefile), and with 8 thread slots,
+ * where the windows of two PIDs share a 2 MB region of a server (BUG-007).
  */
 
 #include <stdio.h>
@@ -140,6 +141,30 @@ static void rechazos(const struct recursos *base)
     igual("rechazos", base);
 }
 
+/*
+ * Two spaces with a window each, ended in both orders (BUG-007). With 8 slots
+ * their windows share a level 1 table of every server: it stays while either
+ * space uses it and goes when the last one ends.
+ */
+static void dos_espacios(const struct recursos *base)
+{
+    unsigned orden;
+
+    for (orden = 0; orden < 2; orden++) {
+        os_procid_t a = nuevo(2, MAPEO_NATIVO), b = nuevo(3, MAPEO_INVITADO);
+
+        crear("espacio 2", a, 1, 1);
+        crear("espacio 3", b, 1, 1);
+        mapeada("espacio 2", a, 1, 1);
+        mapeada("espacio 3", b, 1, 1);
+        acabar(orden == 0 ? a : b);
+        mapeada("el otro sigue", orden == 0 ? b : a, 1, 1);
+        crear("el otro, ranura 2", orden == 0 ? b : a, 2, 1);
+        acabar(orden == 0 ? b : a);
+        igual("dos espacios", base);
+    }
+}
+
 /* Failure at the n-th seL4 operation of op; returns 0 when the injection no longer fires. */
 static int con_error(enum sim_op op, unsigned n, const struct recursos *base)
 {
@@ -239,6 +264,7 @@ int main(void)
     for (i = 0; i < sizeof kinds / sizeof kinds[0]; i++)
         ciclo(kinds[i], &base);
     rechazos(&base);
+    dos_espacios(&base);
     errores(&base);
     for (n = 0; n < 200 && sin_frames(n, &base); n++)
         ;

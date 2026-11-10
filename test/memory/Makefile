@@ -70,6 +70,20 @@ ventana_n2:
 	@$(MAKE) -s GEN=$(OUT)/n2/gen OUT=$(OUT)/n2 $(OUT)/n2/test_ventana
 	$(OUT)/n2/test_ventana
 
+# BUG-007: the same test with 8 thread slots, so the windows of two PIDs share a
+# 2 MB region of the server. The servers are those of test/s11/servers.toml and
+# the limits those of idl/servers.toml with max_threads = 8.
+ventana_t8:
+	@mkdir -p $(OUT)/t8
+	@{ cat $(RAIZ)/test/s11/servers.toml; echo; \
+	   sed -n '/^\[limits\]/,/^$$/p' $(RAIZ)/idl/servers.toml | sed 's/^max_threads = [0-9]*/max_threads = 8/'; \
+	 } > $(OUT)/t8/servers.toml
+	@grep -q '^max_threads = 8' $(OUT)/t8/servers.toml
+	@python3 $(RAIZ)/tools/stubgen/stubgen.py --idl $(RAIZ)/idl --api $(RAIZ)/api \
+		--servers $(OUT)/t8/servers.toml --out $(OUT)/t8/gen
+	@$(MAKE) -s GEN=$(OUT)/t8/gen OUT=$(OUT)/t8 $(OUT)/t8/test_ventana
+	$(OUT)/t8/test_ventana
+
 autonomia:
 	@mkdir -p $(OUT)
 	@$(CC) $(AUTONOMO) -O2 -c $(MEM)/reservas.c -o $(OUT)/reservas-autonomo.o
@@ -77,7 +91,7 @@ autonomia:
 	if [ -n "$$u" ]; then echo "autonomía (reservas.c): símbolos externos: $$u"; exit 1; fi; \
 	echo "autonomía (reservas.c): nm -u vacío"
 
-run: all autonomia ventana_n2
+run: all autonomia ventana_n2 ventana_t8
 	$(OUT)/test_reservas
 	$(OUT)/test_centinela
 	$(OUT)/test_presupuesto

@@ -302,7 +302,12 @@ seL4_Error arch_table_map(enum obj_tipo t, seL4_CPtr cap, seL4_CPtr raiz, seL4_W
 {
     seL4_Error err = inyectado(SIM_TABLA);
 
-    (void)t;
+    /*
+     * Like the kernel (decodeX86PageTableInvocation and its siblings): a table
+     * where one of its level is already present fails with DeleteFirst (BUG-007).
+     */
+    if (err == seL4_NoError && sim_tablas_en(t, raiz, dir) != 0)
+        err = seL4_DeleteFirst;
     if (err == seL4_NoError)
         mapeo_poner(cap, raiz, dir, 1, (uint32_t)t);
     return err;

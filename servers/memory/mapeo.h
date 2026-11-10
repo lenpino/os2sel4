@@ -30,7 +30,10 @@
 #define MAPEO_TABLAS_VENTANA_MIN 2u /* load window: its level 2 table and one of level 1 */
 #define MAPEO_EPOCA_FRAMES 2u      /* epoch pages of a guest space: G and the slots (Spec S10, R5b) */
 #define MAPEO_TABLAS_XFER_TAREA 2u /* transfer windows: level 2 and level 1 tables in the task (Spec S11) */
-/* Tables of a server with window per space, level 1 (one more if the windows of a PID straddle 2 MB). */
+/*
+ * Level 1 tables of a server with window that a space uses (one more if the
+ * windows of a PID straddle 2 MB); they belong to the 2 MB region (mapeo.c).
+ */
 #define MAPEO_TABLAS_XFER_SERVIDOR 2u
 
 /* Backends (kind of vmctl.space_create). */
@@ -74,12 +77,13 @@ struct mapeo_proc {
     uint32_t n_retirados, recuperados;
     /*
      * Transfer windows (Spec S11, R1; D-221, D-222): for every thread slot, the
-     * frames of its window (0 = no window), and the tables of the task and, per
-     * server with window, of level 1.
+     * frames of its window (0 = no window), the tables of the task and, per
+     * server with window, the 2 MB regions whose level 1 table it uses
+     * (region + 1, 0 = none; BUG-007).
      */
     uint32_t xfer[GEN_MAX_THREADS][GEN_WINDOW_PAGES];
     uint32_t xfer_table_2, xfer_table_1;
-    uint32_t xfer_srv_table_1[GEN_WINDOW_N + 1][MAPEO_TABLAS_XFER_SERVIDOR];
+    uint32_t xfer_srv_region[GEN_WINDOW_N + 1][MAPEO_TABLAS_XFER_SERVIDOR];
 };
 
 /*

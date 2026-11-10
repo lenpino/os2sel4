@@ -52,6 +52,22 @@ static uint32_t n_regiones_libres, regiones_usadas;
 
 /* Spec S11 (D-222): level 2 table of each server with window, global, created on first use. */
 static uint32_t xfer_srv_table_2[GEN_WINDOW_N + 1];
+/*
+ * Level 1 tables of each server with window, one per 2 MB region of
+ * GEN_WINDOW_SERVER (D-221), with the number of spaces that use it. With
+ * fewer than 16 thread slots the windows of several PIDs share a region, so
+ * the table belongs to the region, not to the space (BUG-007): it is created
+ * by the first space and unmapped by the last one. A region holds the
+ * windows of one PID only when the block of a PID is a whole number of
+ * regions; then the table is charged to that space, otherwise to space 0.
+ */
+#define XFER_SRV_BASE (GEN_WINDOW_SERVER_BASE & ~(uint64_t)(TABLE1_BYTES - 1))
+#define XFER_SRV_REGIONES \
+    ((GEN_WINDOW_SERVER(GEN_MAX_TASKS, 0) - XFER_SRV_BASE + TABLE1_BYTES - 1) / TABLE1_BYTES)
+#define XFER_REGION_PROPIA ((GEN_MAX_THREADS * GEN_WINDOW_STEP) % TABLE1_BYTES == 0)
+static struct {
+    uint32_t tabla, usos;
+} xfer_srv_reg[GEN_WINDOW_N + 1][XFER_SRV_REGIONES];
 static const uint32_t xfer_servidores[GEN_WINDOW_N + 1] = GEN_WINDOW_SERVERS;
 /* A variable, not the constant: a loop up to GEN_WINDOW_N = 0 trips -Wtype-limits. */
 static const uint32_t xfer_n = GEN_WINDOW_N;
@@ -473,12 +489,18 @@ static enum os_status xfer_tablas(struct mapeo_proc *m, uint32_t k)
         seL4_CPtr vspace = GEN_SLOT_WINDOW_VSPACE(xfer_servidores[s]);
         uint64_t ini = GEN_WINDOW_SERVER(pid, 0) & ~(uint64_t)(TABLE1_BYTES - 1);
         uint64_t dir = GEN_WINDOW_SERVER(pid, k) & ~(uint64_t)(TABLE1_BYTES - 1);
+        uint32_t r = (uint32_t)((dir - XFER_SRV_BASE) / TABLE1_BYTES), *ref = &m->xfer_srv_region[s][dir != ini];
 
         if ((st = tabla(&xfer_srv_table_2[s], OBJ_HOST_TABLE_2, 0, vspace,
-                        GEN_WINDOW_SERVER_BASE & ~(uint64_t)(TABLE2_BYTES - 1), "PD de las ventanas en el servidor")) != OS_OK ||
-            (st = tabla(&m->xfer_srv_table_1[s][dir != ini], OBJ_HOST_TABLE_1, pid, vspace, dir,
+                        GEN_WINDOW_SERVER_BASE & ~(uint64_t)(TABLE2_BYTES - 1), "PD de las ventanas en el servidor")) != OS_OK)
+            return st;
+        if (*ref != 0)
+            continue;
+        if ((st = tabla(&xfer_srv_reg[s][r].tabla, OBJ_HOST_TABLE_1, XFER_REGION_PROPIA ? pid : 0, vspace, dir,
                         "PT de las ventanas en el servidor")) != OS_OK)
             return st;
+        xfer_srv_reg[s][r].usos++;
+        *ref = r + 1;
     }
     return OS_OK;
 }
@@ -551,8 +573,15 @@ static void xfer_tablas_soltar(struct mapeo_proc *m)
     m->xfer_table_1 = m->xfer_table_2 = 0;
     for (s = 0; s < xfer_n; s++) {
         for (i = 0; i < MAPEO_TABLAS_XFER_SERVIDOR; i++) {
-            desmapear_tabla(OBJ_HOST_TABLE_1, m->xfer_srv_table_1[s][i]);
-            m->xfer_srv_table_1[s][i] = 0;
+            uint32_t r = m->xfer_srv_region[s][i];
+
+            if (r == 0)
+                continue;
+            m->xfer_srv_region[s][i] = 0;
+            if (--xfer_srv_reg[s][r - 1].usos == 0) {
+                desmapear_tabla(OBJ_HOST_TABLE_1, xfer_srv_reg[s][r - 1].tabla);
+                xfer_srv_reg[s][r - 1].tabla = 0;
+            }
         }
     }
 }
