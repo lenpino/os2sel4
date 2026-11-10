@@ -188,12 +188,14 @@ correr:
 
 /* Working folder of ARCHIVOS: <TMP>\S0ARCH (or C:\S0ARCH), created if it
    is missing and emptied of the *.TMP files of an earlier run (S0,
-   implementation decision 10: never on Y:). */
+   implementation decision 10: never on Y:). As in copiar_dll, MD runs
+   always and its error, when the folder exists, is ignored: in the first
+   run of 10 November 2026 «IF NOT EXIST <folder>\NUL» did not create it. */
 preparar_archivos:
     tmp = value('TMP', , 'OS2ENVIRONMENT')
     if tmp = '' then tmp = 'C:'
     trabajo = strip(tmp, 'T', '\') || '\S0ARCH'
-    'IF NOT EXIST' trabajo || '\NUL MD' trabajo
+    'MD' trabajo '>NUL 2>&1'
     'IF EXIST' trabajo || '\*.TMP DEL' trabajo || '\*.TMP >NUL 2>&1'
     return
 

@@ -626,11 +626,17 @@ static void compartir(void)
 static void basico_abrir(const char *caso, const char *r, ULONG flags, ULONG modo, ULONG cb, ULONG *h)
 {
     ULONG a = NADA;
+    APIRET rc;
 
     *h = NADA;
-    s0_dec(caso, "apiret", DosOpen(r, h, &a, cb, FILE_NORMAL, flags, modo | OPEN_FLAGS_NOINHERIT, 0));
+    rc = DosOpen(r, h, &a, cb, FILE_NORMAL, flags, modo | OPEN_FLAGS_NOINHERIT, 0);
+    s0_dec(caso, "apiret", rc);
     s0_hex(caso, "accion", a);
     s0_hex(caso, "handle", *h);
+    /* A failed DosOpen may still write *phf (ArcaOS writes 0, the first
+     * run of 10 November 2026): the APIRET decides, never the handle. */
+    if (rc != 0)
+        *h = NADA;
 }
 
 static void basico_rw(const char *caso, ULONG h, int escribir, const void *b, ULONG n)
@@ -810,6 +816,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         lleno(w);
         return 0;
     }
+    /* The working folder comes from S0.CMD; without it every case would only
+     * give ERROR_PATH_NOT_FOUND. */
+    rc = vaciar(en_trabajo("PRUEBA.TMP"));
+    s0_dec("trabajo", "prueba", rc);
+    if (rc != 0)
+        return 2;
+    DosDelete(ruta);
     if (s0_es(v, "BASICOS")) {
         basicos();
         return 0;
