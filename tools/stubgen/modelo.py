@@ -259,7 +259,8 @@ CONVERSIONES = {
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
     "monitor.sem_deadline": Conversion("monitor.sem_deadline", "u32", "instant", "gen_monitor_sem_deadline"),
     "monitor.file_name": Conversion("monitor.file_name", "addr", "bytes", "gen_monitor_file_name",
-                                    ("OK", "VACIO", "UNIDAD", "RUTA", "COMODIN", "CARACTER", "LARGO", "FALLA")),
+                                    ("OK", "VACIO", "UNIDAD", "RUTA", "COMODIN", "CARACTER", "LARGO", "DIRECTORIO",
+                                     "FALLA")),
 }
 
 
@@ -291,6 +292,9 @@ class Export:
     # Spec S12, R4 (D-256): `fixed_server`, input field -> server whose id it
     # carries (the owner of DosOpen), not a guest parameter.
     fijos: dict[str, str] = field(default_factory=dict)
+    # Spec S12, R4: a fixed server that this configuration (servers.toml) does
+    # not have; the monitor does not dispatch the export (unknown ordinal, D-23).
+    sin_servidor: str | None = None
 
     @property
     def despachada(self):
@@ -1028,6 +1032,20 @@ def _validar_entrada(p, campo, cp, archivo, op):
                                f"completar «{p.to}» con la caché exige que {op.nombre_completo} declare INVALID_HANDLE")
 
 
+def _validar_comprobacion(p, cp, archivo):
+    """Spec S12, R4: a `values` table on a u32 without `to` only checks the
+    value (peaop2 of DosOpen must be null); a value without a row gives `else`."""
+    if p.tipo != "u32" or not p.values:
+        raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}", "una tabla requiere to o from "
+                           "(sin ellos, solo una tabla values de un u32, que comprueba el valor)")
+    if p.values.defecto is not None or p.values.otro is None:
+        raise ErrorEsquema(archivo, f"{cp}.values.else", "una tabla de comprobación declara else, sin else_value")
+    if p.values.otro == INTERNO:
+        raise ErrorEsquema(archivo, f"{cp}.values.else",
+                           "INTERNAL solo se admite en una salida: una entrada la elige el invitado")
+    _sin_repetir(p.values, 0, archivo, f"{cp}.values")
+
+
 def _validar_salida(p, campo, cp, archivo):
     """Conversion of `campo` towards an output ptr (D-129)."""
     clave = f"{cp}.from"
@@ -1037,6 +1055,11 @@ def _validar_salida(p, campo, cp, archivo):
             raise ErrorEsquema(archivo, clave, f"«{p.desde}» es {campo.tipo} y el parámetro requiere {esperado}")
         if p.tabla or p.range_error:
             raise ErrorEsquema(archivo, clave, "bytes no lleva tabla ni range_error")
+        return
+    if campo.tipo == "handle":
+        # Spec S12, R4 (D-124): the guest sees the index of the handle (HFILE).
+        if p.tabla or p.range_error:
+            raise ErrorEsquema(archivo, clave, "un handle sale como su índice, sin tabla ni range_error")
         return
     if p.tabla:
         if campo.tipo not in SALIDA_DIRECTA + ("u64", "vaddr", "size"):
@@ -1080,7 +1103,7 @@ def _enlazar(exp, op, claves, archivo, clave):
         lee = p.tipo != "ptr" or p.dir in ("in", "inout")
         escribe = p.tipo == "ptr" and p.dir in ("out", "inout")
         if p.tabla and p.to is None and p.desde is None:
-            raise ErrorEsquema(archivo, f"{cp}.{p.tabla.clase}", "una tabla requiere to o from")
+            _validar_comprobacion(p, cp, archivo)
         if p.range_error and p.desde is None:
             raise ErrorEsquema(archivo, f"{cp}.range_error", "range_error solo se admite con from")
         if p.to is not None and p.desde is not None and (p.tabla or p.range_error):
@@ -1164,10 +1187,11 @@ def _cargar_especiales(t, archivo, clave, exp, ops):
 
 
 def _cargar_fijos(t, archivo, clave, op, servidores):
-    """fixed_server = { field = "server" } (Spec S12, R4; D-256): a u32 input with the id of a server."""
+    """fixed_server = { field = "server" } (Spec S12, R4; D-256): a u32 input with the id of a server.
+    Returns (fields, the first server missing from this configuration or None)."""
     if not isinstance(t, dict) or not t:
         raise ErrorEsquema(archivo, f"{clave}.fixed_server", "se esperaba una tabla no vacía")
-    fijos = {}
+    fijos, falta = {}, None
     for campo in sorted(t):
         c = op.campo_in(campo)
         if c is None:
@@ -1175,10 +1199,10 @@ def _cargar_fijos(t, archivo, clave, op, servidores):
         if c.tipo != "u32":
             raise ErrorEsquema(archivo, f"{clave}.fixed_server.{campo}", f"«{campo}» es {c.tipo}, no u32")
         nombre = _texto(t[campo], archivo, f"{clave}.fixed_server.{campo}", RE_IDENT)
-        if servidores.por_nombre(nombre) is None:
-            raise ErrorEsquema(archivo, f"{clave}.fixed_server.{campo}", f"servidor «{nombre}» no existe")
+        if servidores.por_nombre(nombre) is None and falta is None:
+            falta = nombre
         fijos[campo] = nombre
-    return fijos
+    return fijos, falta
 
 
 def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
@@ -1247,7 +1271,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
             exp.bad_pointer_error = _opcion(t["bad_pointer_error"], archivo, f"{clave}.bad_pointer_error",
                                             nombres_error)
         if "fixed_server" in t:
-            exp.fijos = _cargar_fijos(t["fixed_server"], archivo, clave, op, servidores)
+            exp.fijos, exp.sin_servidor = _cargar_fijos(t["fixed_server"], archivo, clave, op, servidores)
             for p in exp.params:
                 if p.to in exp.fijos:
                     raise ErrorEsquema(archivo, f"{claves[p.nombre]}.to", f"«{p.to}» ya es fixed_server")

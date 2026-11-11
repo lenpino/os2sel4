@@ -555,6 +555,15 @@ class _Api:
             return "0 /* lo completa gen_call_route */"
         return f"(gen_word_t){fuente}"
 
+    def comprobar(self, p):
+        """Spec S12, R4: a values table without `to` only checks the value."""
+        self.e(f"    /* {p.nombre}: values, only checked ({p.values.source}) */")
+        self.e(f"    switch ({self.arg(p.nombre)}) {{")
+        for os2, _ in p.values.pares:
+            self.e(f"    case 0x{os2:X}u: break;")
+        self.e(f"    default: return {p.values.otro};")
+        self.e("    }")
+
     def convertir_bytes(self, p):
         """Spec S12, R4: the monitor reads the guest memory at p and converts it into
         the bytes input; every reason has its APIRET in the map (D-129)."""
@@ -609,6 +618,9 @@ class _Api:
             self.e("    } else {")
             self.e(f"        o_{p.nombre} = (uint32_t){valor};")
             self.e("    }")
+        elif campo.tipo == "handle":
+            # Spec S12, R4 (D-124): the HFILE is the index; the generation stays in objects.
+            self.e(f"    o_{p.nombre} = os_handle_index(os_handle({valor}));")
         else:
             self.e(f"    o_{p.nombre} = (uint32_t){valor};")
         self.e(f"    if (gen_guest_write({dirp}, &o_{p.nombre}, 4) != 0) {{")
@@ -725,10 +737,15 @@ class _Api:
             self.e(f"    if (gen_guest_check({dirp}, {cap.get(p.nombre, self.size(p))}, 1) != 0)")
             self.e(f"        {self.mala(dirp)}")
 
+        # Checked-only values, then input conversions (D-129) and, last, the
+        # bytes conversions: ArcaOS rejects the modes of DosOpen (87) before
+        # looking at the name (Spec S12, R4).
+        for q in exp.params:
+            if q.values and q.to is None and q.desde is None:
+                self.comprobar(q)
+        expr = {c.nombre: self.entrada(c) for c in op.entradas if c.tipo != "bytes"}
         for q in conv_bytes:
             self.convertir_bytes(q)
-        # Input conversions (D-129) and request.
-        expr = {c.nombre: self.entrada(c) for c in op.entradas if c.tipo != "bytes"}
         self.e()
         self.e(f"    gen_msg_init(&req, 0x{op.etiqueta:04X}u);")
         for c in op.entradas:
@@ -897,7 +914,10 @@ class _Api:
 
 
 def despacho(m):
-    remotas = [(d, e) for d in m.dlls for e in d.exports if e.despachada]
+    # Spec S12, R4: an export whose fixed server is not in this configuration
+    # stays out of the table (unknown ordinal, D-23); its hooks are still declared.
+    todas = [(d, e) for d in m.dlls for e in d.exports if e.despachada]
+    remotas = [(d, e) for d, e in todas if e.sin_servidor is None]
     h = """\
 /*
  * Despacho del monitor (Spec S2, R4; enmienda S8; D-22, D-23, D-32, D-51,
@@ -963,7 +983,7 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
 """
     # Spec S12, R4: the hook of a bytes conversion is declared only if the map uses it.
     usadas = []
-    for d, e in remotas:
+    for d, e in todas:
         for p in e.params:
             if p.conversion is not None and p.conversion.a_bytes and p.conversion not in usadas:
                 usadas.append(p.conversion)

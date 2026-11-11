@@ -89,10 +89,10 @@ ejemplo: ejemplo-bin
 # --- With idl/ and api/ ----------------------------------------------------------
 
 # Amendment S8, R2: dispatch of the real DOSCALLS map.
-$(OUT)/test_doscalls: test_doscalls.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c *.h
+$(OUT)/test_doscalls: test_doscalls.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(RAIZ)/lib/os2name/os2name.c *.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -I$(GEN)/monitor -o $@ test_doscalls.c $(FALSOS) \
-		$(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c
+	$(CC) $(CFLAGS) -I$(GEN)/monitor -I$(RAIZ)/lib/os2name -o $@ test_doscalls.c $(FALSOS) \
+		$(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c $(RAIZ)/lib/os2name/os2name.c
 
 $(OUT)/test_constantes: test_constantes.c $(GEN)/loader/gen_constants.c *.h
 	@mkdir -p $(OUT)

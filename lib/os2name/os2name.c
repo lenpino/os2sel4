@@ -43,7 +43,7 @@ enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint
             return OS2NAME_CARACTER;
     }
     if (in[i] == '.' && (comp == 1 || (comp == 2 && in[i + 1] == '.')))
-        return OS2NAME_RUTA;
+        return OS2NAME_DIRECTORIO;
     if (comp > OS2NAME_CCHMAXPATHCOMP - 1u)
         return OS2NAME_LARGO;
     out[0] = '\\';

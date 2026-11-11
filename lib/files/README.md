@@ -14,7 +14,9 @@ UBSan, y es autónomo: no usa más símbolos externos que `lib/objref`.
   handle) que `objects` reservó y la registra con `lib/objref`. Los
   parámetros usan la disposición de bits de la API observada
   (`docs/fuentes.md`, filas de S12 R0) como codificación neutra. Valida los
-  modos antes de buscar el nombre, aplica las acciones y comprueba compartir
+  modos antes de buscar el nombre (acceso o compartir inválidos,
+  `INVALID_ARGUMENT`; `OPEN_FLAGS_DASD`, `NOT_SUPPORTED`; los bits 3, 7, 8,
+  9, 12, 13, 14, 16 y 18 se aceptan sin efecto, fila «Errores de DosOpen»), aplica las acciones y comprueba compartir
   en los dos sentidos contra todos los objetos abiertos del archivo, sean del
   mismo proceso o de otro (D-254, 2). Una apertura fallida no deja objeto ni
   referencia.

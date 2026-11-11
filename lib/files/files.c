@@ -278,6 +278,9 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
 
     if (!flags_validos(flags) || !modo_valido(modo) || largo == 0 || largo > FILES_NOMBRE_MAX)
         return OS_INVALID_ARGUMENT;
+    /* Observed in ArcaOS: DASD with a file name gives 3, after the modes. */
+    if (modo & FILES_MODO_DASD)
+        return OS_NOT_SUPPORTED;
     /* Observed in ArcaOS (first run of ARCHIVOS, the path missing): a replace
      * with cbFile and read-only access gives 5 before the name is looked up. */
     if ((flags & 0x0Fu) == FILES_SI_EXISTE_REEMPLAZA && acc == FILES_ACCESO_LECTURA && cbfile != 0)

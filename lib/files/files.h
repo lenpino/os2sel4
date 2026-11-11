@@ -45,8 +45,11 @@
 #define FILES_SI_EXISTE_ABRE 0x01u
 #define FILES_SI_EXISTE_REEMPLAZA 0x02u
 
-/* Modes: access in bits 2-0, sharing in bits 6-4; bits 7 (no inheritance)
- * and 13 (errors to the caller) are accepted without effect in RAM. */
+/* Modes: access in bits 2-0, sharing in bits 6-4. Bits 3, 7 (no inheritance),
+ * 8, 9, 12, 13 (errors to the caller), 14, 16 and 18 are accepted without
+ * effect in RAM, as ArcaOS accepts them (docs/fuentes.md, «Errores de
+ * DosOpen»); bit 15 (DASD) opens a volume, not a file: NOT_SUPPORTED. The map
+ * rejects the other bits before the name (87); here they are INVALID_ARGUMENT. */
 #define FILES_ACCESO_LECTURA 0x0u
 #define FILES_ACCESO_ESCRITURA 0x1u
 #define FILES_ACCESO_LECTURA_ESCRITURA 0x2u
@@ -54,7 +57,9 @@
 #define FILES_NIEGA_ESCRITURA 0x20u
 #define FILES_NIEGA_LECTURA 0x30u
 #define FILES_NIEGA_NADA 0x40u
-#define FILES_MODO_ACEPTADOS (0x7u | 0x70u | 0x80u | 0x2000u)
+#define FILES_MODO_SIN_EFECTO 0x57388u
+#define FILES_MODO_DASD 0x8000u
+#define FILES_MODO_ACEPTADOS (0x7u | 0x70u | FILES_MODO_SIN_EFECTO | FILES_MODO_DASD)
 
 /* Results of an open (pulAction). */
 #define FILES_EXISTIA 1u
@@ -107,7 +112,7 @@ void files_init(struct files_fs *fs, uint64_t limite, uint8_t *datos, uint32_t *
 /*
  * objref.open (D-256): opens nombre for (proc, h) and registers the reference.
  * Returns OS_OK with *obj, *derechos and *accion, or: OS_INVALID_ARGUMENT
- * (invalid flags, modes or name), OS_ACCESS_DENIED (create or replace with
+ * (invalid flags, modes or name), OS_NOT_SUPPORTED (DASD), OS_ACCESS_DENIED (create or replace with
  * cbfile != 0 and read-only access), OS_NOT_FOUND (missing file without
  * create), OS_ALREADY_EXISTS (existing file with «fail if exists»), OS_BUSY
  * (sharing, D-254, 2), OS_NO_MEMORY (no space for cbfile or no free file

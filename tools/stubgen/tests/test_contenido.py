@@ -35,13 +35,13 @@ class Contenido(unittest.TestCase):
         # since R6b (D-237) DosQueryMem (306), since R7 (D-208) DosResumeThread (237) and
         # DosCreateThread (311), since R8 (D-209) DosWaitThread (349) and since Spec SM (R2; D-217)
         # DosCreateMutexSem (331), DosCloseMutexSem (333), DosRequestMutexSem (334), DosReleaseMutexSem (335)
-        # (R3) and DosQueryMutexSem (336), and since Spec S12 (R4) DosRead (281).
+        # (R3) and DosQueryMutexSem (336), and since Spec S12 (R4) DosRead (281) and DosOpen (273).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
                                            "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.334", "DOSCALLS.335",
-                                           "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281",
+                                           "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281", "DOSCALLS.273",
                                            "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
@@ -283,7 +283,7 @@ class Contenido(unittest.TestCase):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
-            281: "io.read", 282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
+            273: "objects.open", 281: "io.read", 282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",

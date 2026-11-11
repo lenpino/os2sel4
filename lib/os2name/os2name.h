@@ -8,8 +8,11 @@
  * provisional until the code page is decided (Spec S12, «Modelo»).
  *
  * The functions return a neutral reason; the APIRET of each reason belongs to
- * the map (D-129) and waits for the variant FACHADA of ARCHIVOS. Neutral code
- * with no external symbols.
+ * the map (D-129, convert_errors of DosOpen), from the variant FACHADA of
+ * ARCHIVOS. ArcaOS limits the full path to CCHMAXPATH - 1 characters; here the
+ * path is C:\ and one component, so the limit of the component
+ * (CCHMAXPATHCOMP - 1, inferred, not observed) is the stricter one. Neutral
+ * code with no external symbols.
  */
 
 #pragma once
@@ -31,10 +34,11 @@ enum os2name_motivo {
     OS2NAME_OK = 0,
     OS2NAME_VACIO,      /* no name: "", «C:», «\» or «C:\» */
     OS2NAME_UNIDAD,     /* a drive other than C: */
-    OS2NAME_RUTA,       /* a subdirectory, «.» or «..» */
+    OS2NAME_RUTA,       /* a subdirectory */
     OS2NAME_COMODIN,    /* «*» or «?» */
     OS2NAME_CARACTER,   /* a control character, «"», «<», «>», «|» or «:» */
     OS2NAME_LARGO,      /* component over CCHMAXPATHCOMP - 1, or no NUL within CCHMAXPATH */
+    OS2NAME_DIRECTORIO, /* «.» or «..»: a directory, not a file */
     OS2NAME_FALLA,      /* the guest string cannot be read (os2name_leer only) */
 };
 

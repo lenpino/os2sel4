@@ -53,8 +53,8 @@ static void motivos(void)
     CHECK_EQ(c("C:\\DIR\\X.TMP"), OS2NAME_RUTA);
     CHECK_EQ(c("DIR/X"), OS2NAME_RUTA);
     CHECK_EQ(c("\\\\X"), OS2NAME_RUTA);
-    CHECK_EQ(c("."), OS2NAME_RUTA);
-    CHECK_EQ(c("C:\\.."), OS2NAME_RUTA);
+    CHECK_EQ(c("."), OS2NAME_DIRECTORIO);
+    CHECK_EQ(c("C:\\.."), OS2NAME_DIRECTORIO);
     CHECK(igual("...", "\\..."));
     CHECK_EQ(c("A*.TMP"), OS2NAME_COMODIN);
     CHECK_EQ(c("A?.TMP"), OS2NAME_COMODIN);

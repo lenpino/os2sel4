@@ -70,7 +70,7 @@ on_bad_pointer = "error"
 source = "prueba en el host"
 fixed_server = { dueno = "pers" }
 params = [
-  { name = "psz",  type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_ACCESS_DENIED", RUTA = "ERROR_INVALID_HANDLE", COMODIN = "ERROR_NOT_ENOUGH_MEMORY", CARACTER = "ERROR_SEEK", LARGO = "ERROR_WRITE_FAULT" } },
+  { name = "psz",  type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_ACCESS_DENIED", RUTA = "ERROR_INVALID_HANDLE", COMODIN = "ERROR_NOT_ENOUGH_MEMORY", CARACTER = "ERROR_SEEK", LARGO = "ERROR_WRITE_FAULT", DIRECTORIO = "ERROR_INVALID_FUNCTION" } },
   { name = "ph",   type = "ptr", dir = "out", size = 4, from = "h" },
   { name = "modo", type = "u32", to = "modo" },
 ]

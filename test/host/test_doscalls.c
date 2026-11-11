@@ -12,6 +12,8 @@
 #include "falso_transporte.h"
 #include "gen_dispatch.h"
 #include "gen_errors.h"
+#include "gen_guest.h"
+#include "os2name.h"
 #include "prueba.h"
 
 int prueba_fallas;
@@ -74,6 +76,25 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
     if (sem_ok)
         *out = sem_valor;
     return sem_ok;
+}
+
+/* monitor.file_name (Spec S12, R4): the same hook as monitor.c, with lib/os2name
+ * on the fake guest memory. */
+static unsigned n_nombre;
+
+uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
+{
+    char canon[OS2NAME_CANON_MAX];
+    uint32_t largo = 0, i;
+    enum os2name_motivo m = os2name_leer(gen_guest_read, addr, canon, &largo);
+
+    n_nombre++;
+    if (m != OS2NAME_OK)
+        return (uint32_t)m;
+    *len = largo;
+    for (i = 0; i < largo && largo <= cap; i++)
+        buf[i] = (uint8_t)canon[i];
+    return GEN_MONITOR_FILE_NAME_OK;
 }
 
 static unsigned n_excepciones;
@@ -560,6 +581,104 @@ static void privadas(void)
     CHECK(!gen_dispatch_known((DOSCALLS << 16) | 0xFFF6u));
 }
 
+/*
+ * DosOpen (273) -> objects.open with files as the owner (Spec S12, R4; row
+ * «Errores de DosOpen» of docs/fuentes.md). Arguments: pszFileName, phf,
+ * pulAction, cbFile, ulAttribute, fsOpenFlags, fsOpenMode, peaop2.
+ */
+#define NOMBRE DATOS
+#define PHF SALIDA
+#define PACC (SALIDA + 4)
+
+static uint32_t abrir(const char *nombre, uint32_t flags, uint32_t modo, uint32_t peaop2)
+{
+    memcpy(fg_ptr(NOMBRE), nombre, strlen(nombre) + 1);
+    return LLAMAR(273, NOMBRE, PHF, PACC, 100, 0x27, flags, modo, peaop2);
+}
+
+static void dos_open(void)
+{
+    static const struct { const char *nombre; uint32_t apiret; } nombres[] = {
+        { "", ERROR_FILE_NOT_FOUND }, { "A*.TMP", ERROR_FILE_NOT_FOUND }, { "Q:\\X", ERROR_INVALID_DRIVE },
+        { "DIR\\X", ERROR_PATH_NOT_FOUND }, { "A<B", ERROR_INVALID_NAME }, { "\x01", ERROR_INVALID_NAME },
+        { ".", ERROR_ACCESS_DENIED }, { "..", ERROR_ACCESS_DENIED },
+    };
+    static const struct { uint64_t estado; uint32_t apiret; } estados[] = {
+        { OS_INVALID_ARGUMENT, 12 }, { OS_ACCESS_DENIED, 5 }, { OS_NOT_FOUND, 110 }, { OS_ALREADY_EXISTS, 110 },
+        { OS_BUSY, 32 }, { OS_NO_MEMORY, 112 }, { OS_QUOTA_EXCEEDED, 4 }, { OS_NOT_SUPPORTED, 3 },
+    };
+    static char largo[300];
+    unsigned i;
+
+    /* OK: owner files, flags, mode and cbFile as given, the canonical name in
+     * the message; the HFILE is the index of the handle (D-124). */
+    preparar();
+    RESPUESTA(OS_OK, 0x500000007ull, 2);
+    CHECK_EQ(abrir("c:\\abc.tmp", 0x12, 0x2042, 0), 0);
+    CHECK_EQ(ft_n_call, 1);
+    CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OBJECTS);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0806);
+    CHECK_EQ(ft_registros[0].msg.w[0], GEN_SERVER_FILES);
+    CHECK_EQ(ft_registros[0].msg.w[1], 0x12);
+    CHECK_EQ(ft_registros[0].msg.w[2], 0x2042);
+    CHECK_EQ(ft_registros[0].msg.w[3], 100);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 8);
+    CHECK(memcmp(ft_registros[0].datos[0], "\\ABC.TMP", 8) == 0);
+    CHECK_EQ(fg_leer32(PHF), 7);
+    CHECK_EQ(fg_leer32(PACC), 2);
+    CHECK_EQ(n_internos, 0);
+
+    /* 87 before the name: fsOpenFlags, fsOpenMode and peaop2 (the name is invalid too). */
+    for (i = 0; i < 32; i++) {
+        uint32_t b = 1u << i;
+
+        preparar();
+        n_nombre = 0;
+        CHECK_EQ(abrir("Q:\\X", 0x01 | b, 0x42, 0),
+                 b == 0x01 || b == 0x10 ? ERROR_INVALID_DRIVE : ERROR_INVALID_PARAMETER);
+        preparar();
+        CHECK_EQ(abrir("Q:\\X", 0x01, 0x42 | b, 0),
+                 (b & 0x5F3FFu) ? ERROR_INVALID_DRIVE : ERROR_INVALID_PARAMETER);
+    }
+    preparar();
+    n_nombre = 0;
+    CHECK_EQ(abrir("X", 0x00, 0x42, 0), ERROR_INVALID_PARAMETER);   /* inferred, not observed */
+    CHECK_EQ(abrir("X", 0x01, 0x42, 0x1000), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(n_nombre, 0);
+    CHECK_EQ(ft_n, 0);
+
+    /* The reasons of the name, without calling objects. */
+    for (i = 0; i < sizeof nombres / sizeof nombres[0]; i++) {
+        preparar();
+        CHECK_EQ(abrir(nombres[i].nombre, 0x01, 0x42, 0), nombres[i].apiret);
+        CHECK_EQ(ft_n, 0);
+    }
+    /* A component of 255 characters works; of 256, 206 (inferred). */
+    memset(largo, 'N', sizeof largo);
+    largo[255] = 0;
+    preparar();
+    RESPUESTA(OS_OK, 3, 1);
+    CHECK_EQ(abrir(largo, 0x01, 0x42, 0), 0);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 256);
+    largo[255] = 'N';
+    largo[256] = 0;
+    preparar();
+    CHECK_EQ(abrir(largo, 0x01, 0x42, 0), ERROR_FILENAME_EXCED_RANGE);
+    /* An invalid pszFileName: 487 (provisional). */
+    preparar();
+    CHECK_EQ(LLAMAR(273, 0x1000, PHF, PACC, 0, 0, 0x01, 0x42, 0), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(ft_n, 0);
+
+    /* The statuses of objects and files; outputs untouched on error. */
+    for (i = 0; i < sizeof estados / sizeof estados[0]; i++) {
+        preparar();
+        fg_escribir32(PHF, 0xEEEEEEEEu);
+        RESPUESTA(estados[i].estado, 0, 0);
+        CHECK_EQ(abrir("X", 0x01, 0x42, 0), estados[i].apiret);
+        CHECK_EQ(fg_leer32(PHF), 0xEEEEEEEEu);
+    }
+}
+
 int main(void)
 {
     PRUEBA(dos_write);
@@ -573,5 +692,6 @@ int main(void)
     PRUEBA(dos_sleep);
     PRUEBA(dos_mutex);
     PRUEBA(privadas);
+    PRUEBA(dos_open);
     return PRUEBA_FIN();
 }

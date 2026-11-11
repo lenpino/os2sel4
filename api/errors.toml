@@ -11,6 +11,53 @@ name = "ERROR_FILE_NOT_FOUND"
 value = 2
 source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, p. 64 (DosClose)"
 
+# DosOpen (Spec S12, R4): 3, 4, 12, 15, 32, 110, 112, 123 and 206, per the row
+# «Errores de DosOpen» of docs/fuentes.md (observed in ArcaOS; names in bseerr.h).
+[[error]]
+name = "ERROR_PATH_NOT_FOUND"
+value = 3
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 62; cp1.inf, toc:764"
+
+[[error]]
+name = "ERROR_TOO_MANY_OPEN_FILES"
+value = 4
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 63; cp1.inf, toc:764"
+
+[[error]]
+name = "ERROR_INVALID_ACCESS"
+value = 12
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 71; cp1.inf, toc:764"
+
+[[error]]
+name = "ERROR_INVALID_DRIVE"
+value = 15
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 73; observado en ArcaOS (no está en cp1.inf, toc:764)"
+
+[[error]]
+name = "ERROR_SHARING_VIOLATION"
+value = 32
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 89; cp1.inf, toc:764"
+
+[[error]]
+name = "ERROR_OPEN_FAILED"
+value = 110
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 162; cp1.inf, toc:764"
+
+[[error]]
+name = "ERROR_DISK_FULL"
+value = 112
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 164; cp1.inf, toc:764"
+
+[[error]]
+name = "ERROR_INVALID_NAME"
+value = 123
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 175; observado en ArcaOS (no está en cp1.inf, toc:764)"
+
+[[error]]
+name = "ERROR_FILENAME_EXCED_RANGE"
+value = 206
+source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 255; cp1.inf, toc:764"
+
 [[error]]
 name = "ERROR_ACCESS_DENIED"
 value = 5

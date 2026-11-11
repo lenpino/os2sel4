@@ -150,6 +150,27 @@ static void modos_invalidos(void)
     CHECK_EQ(abrir(P1, 4, "C:\\NOEXISTE", FILES_SI_EXISTE_ABRE, FILES_NIEGA_NADA | 3u, 0, 0), OS_INVALID_ARGUMENT);
     /* Bits 7 (no inheritance) and 13 (errors to the caller) are accepted. */
     CHECK_EQ(abrir(P1, 4, "C:\\X", FILES_SI_EXISTE_ABRE, RW | 0x80u | 0x2000u, 0, 0), OS_OK);
+    /* FACHADA (docs/investigacion/s0/2026-11-11/): bits 3, 8, 9, 12, 14, 16 and
+     * 18 alone over 0x40 are accepted; 15 (DASD) gives 3: NOT_SUPPORTED, after
+     * the modes; 10, 11, 17 and 19 to 31 give 87 in the map, here
+     * INVALID_ARGUMENT. Each accepted open is closed so the next sees no change. */
+    {
+        static const uint32_t sin_efecto[] = { 3, 8, 9, 12, 14, 16, 18 };
+        static const uint32_t rechazados[] = { 10, 11, 17, 19, 28, 30, 31 };
+        unsigned i;
+
+        for (i = 0; i < sizeof sin_efecto / sizeof sin_efecto[0]; i++) {
+            CHECK_EQ(abrir(P1, 6, "C:\\X", FILES_SI_EXISTE_ABRE, RW | (1u << sin_efecto[i]), 0, 0), OS_OK);
+            files_cerrar(&fs, P1, hd(6));
+        }
+        for (i = 0; i < sizeof rechazados / sizeof rechazados[0]; i++)
+            CHECK_EQ(abrir(P1, 6, "C:\\X", FILES_SI_EXISTE_ABRE, RW | (1u << rechazados[i]), 0, 0),
+                     OS_INVALID_ARGUMENT);
+        CHECK_EQ(abrir(P1, 6, "C:\\X", FILES_SI_EXISTE_ABRE, RW | FILES_MODO_DASD, 0, 0), OS_NOT_SUPPORTED);
+        CHECK_EQ(abrir(P1, 6, "C:\\NOEXISTE", FILES_SI_EXISTE_ABRE, RW | FILES_MODO_DASD, 0, 0), OS_NOT_SUPPORTED);
+        CHECK_EQ(abrir(P1, 6, "C:\\X", FILES_SI_EXISTE_ABRE, FILES_NIEGA_NADA | 3u | FILES_MODO_DASD, 0, 0),
+                 OS_INVALID_ARGUMENT);
+    }
     /* Invalid actions. */
     CHECK_EQ(abrir(P1, 5, "C:\\X", 0x03u, RW, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 5, "C:\\X", 0x21u, RW, 0, 0), OS_INVALID_ARGUMENT);

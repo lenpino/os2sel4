@@ -128,6 +128,39 @@ params = [
   { name = "hFile", type = "u32", to = "h" },
 ]
 
+# DosOpen (Spec S12, R4; D-254, D-256): objects.open with files as the owner;
+# objects reserves the index and files decides. Every value below is from the
+# row «Errores de DosOpen» of fuentes.md (observed in ArcaOS, FACHADA variant
+# of ARCHIVOS, approved in the review of the R4 stop). Order: the tables of
+# fsOpenFlags, fsOpenMode and peaop2 (87) come before the name, as in ArcaOS;
+# then the name (convert_errors) and, in files, access and sharing (12), DASD
+# (3), the actions (110), sharing with other opens (32), the table (4) and the
+# space (112). Inferred, not observed: fsOpenFlags = 0x00 -> 87 (only single
+# bits over 0x01 were observed) and a component over 255 characters -> 206
+# (only the path was observed: 259 works, 260 gives 206). Provisional, without
+# observation: an invalid pszFileName -> 487, as the other APIs; ulAttribute
+# is ignored; peaop2 other than null -> 87. 15 and 123 are not in the return
+# list of cp1.inf (toc:764) but ArcaOS gives them.
+[[export]]
+ordinal = 273
+name = "DosOpen"
+kind = "remote"
+op = "objects.open"
+on_bad_pointer = "error"
+fixed_server = { owner = "files" }
+source = "fuentes.md, «DosOpen, ordinal 273» (firma, cp1.inf toc:759 a toc:764); «Errores de DosOpen» (S12 R4)"
+status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL" }
+params = [
+  { name = "pszFileName", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_INVALID_DRIVE", RUTA = "ERROR_PATH_NOT_FOUND", COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_INVALID_NAME", LARGO = "ERROR_FILENAME_EXCED_RANGE", DIRECTORIO = "ERROR_ACCESS_DENIED" } },
+  { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h" },
+  { name = "pulAction",   type = "ptr", dir = "out", size = 4, from = "action" },
+  { name = "cbFile",      type = "u32", to = "cbfile" },
+  { name = "ulAttribute", type = "u32" },
+  { name = "fsOpenFlags", type = "u32", to = "flags", values = { tabla = [[0x01, 0x01], [0x02, 0x02], [0x10, 0x10], [0x11, 0x11], [0x12, 0x12]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «DosOpen, fsOpenFlags» (cp1.inf toc:761) y «Errores de DosOpen»: otro valor -> 87 (observado con bits sueltos; 0x00 inferido)" } },
+  { name = "fsOpenMode",  type = "u32", to = "mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); los demás pasan a files" } },
+  { name = "peaop2",      type = "u32", values = { tabla = [[0, 0]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: peaop2 distinto de nulo -> 87, provisional (revisión de la detención de R4)" } },
+]
+
 # DosRead (Spec S12, R4): io.read by the transfer window, in chunks; a chunk
 # shorter than asked for (end of file) ends the call (D-224, 2). The console
 # answers NOT_SUPPORTED -> 1 and a device failure IO_ERROR -> 26, both

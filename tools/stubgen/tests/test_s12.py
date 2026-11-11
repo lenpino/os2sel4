@@ -195,6 +195,101 @@ out = [
         self.assertIn("req.w[req.nwords++] = 0;  /* desde */", cliente)
 
 
+
+class DosOpenEnElMapa(unittest.TestCase):
+    """DosOpen (273) of api/doscalls.toml (Spec S12, R4; review of the R4 stop)."""
+
+    @classmethod
+    def setUpClass(cls):
+        codigo, err, t = generar()
+        assert (codigo, err) == (0, ""), err
+        cls.f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_273(")
+
+    def test_tablas_antes_del_nombre(self):
+        # ArcaOS gives 87 for the modes before it looks at the name.
+        f = self.f
+        orden = [f.index("switch (a[7])"), f.index("switch (a[5])"), f.index("if ((a[6] & ~0x5F3FFu) != 0)"),
+                 f.index("motivo = gen_monitor_file_name(a[0]"), f.index("gen_call(GEN_SERVER_OBJECTS")]
+        self.assertEqual(orden, sorted(orden))
+
+    def test_peaop2_nulo(self):
+        self.assertIn("    switch (a[7]) {\n    case 0x0u: break;\n    default: return ERROR_INVALID_PARAMETER;", self.f)
+
+    def test_flags_y_modo(self):
+        for v in (0x1, 0x2, 0x10, 0x11, 0x12):
+            self.assertIn(f"case 0x{v:X}u: w_flags = 0x{v:X}u; break;", self.f)
+        self.assertNotIn("case 0x0u: w_flags", self.f)
+        # Bits 10, 11, 17 and 19 to 31 give 87; 15 (DASD) goes to files.
+        self.assertEqual(0x5F3FF, sum(1 << b for b in list(range(10)) + [12, 13, 14, 15, 16, 18]))
+
+    def test_motivos_del_nombre(self):
+        for motivo, apiret in (("VACIO", "ERROR_FILE_NOT_FOUND"), ("UNIDAD", "ERROR_INVALID_DRIVE"),
+                               ("RUTA", "ERROR_PATH_NOT_FOUND"), ("COMODIN", "ERROR_FILE_NOT_FOUND"),
+                               ("CARACTER", "ERROR_INVALID_NAME"), ("LARGO", "ERROR_FILENAME_EXCED_RANGE"),
+                               ("DIRECTORIO", "ERROR_ACCESS_DENIED"), ("FALLA", "ERROR_INVALID_ADDRESS")):
+            self.assertIn(f"case GEN_MONITOR_FILE_NAME_{motivo}: return {apiret};", self.f)
+
+    def test_estados(self):
+        for estado, apiret in (("INVALID_ARGUMENT", "ERROR_INVALID_ACCESS"), ("ACCESS_DENIED", "ERROR_ACCESS_DENIED"),
+                               ("NOT_FOUND", "ERROR_OPEN_FAILED"), ("ALREADY_EXISTS", "ERROR_OPEN_FAILED"),
+                               ("BUSY", "ERROR_SHARING_VIOLATION"), ("NO_MEMORY", "ERROR_DISK_FULL"),
+                               ("QUOTA_EXCEEDED", "ERROR_TOO_MANY_OPEN_FILES"), ("NOT_SUPPORTED", "ERROR_PATH_NOT_FOUND")):
+            self.assertIn(f"case OS_{estado}: ret = {apiret}; break;", self.f)
+
+    def test_dueno_fijo_y_salidas(self):
+        self.assertIn("req.w[req.nwords++] = (gen_word_t)GEN_SERVER_FILES;", self.f)
+        # D-124: the HFILE is the index of the handle; the action is copied.
+        self.assertIn("o_phf = os_handle_index(os_handle(rep.w[1]));", self.f)
+        self.assertIn("o_pulAction = (uint32_t)rep.w[2];", self.f)
+        # ulAttribute (a[4]) is ignored.
+        self.assertNotIn("a[4]", self.f)
+
+
+class ComprobacionYHandle(unittest.TestCase):
+    """A values table without `to` and a handle output (Spec S12, R4)."""
+
+    def rechaza(self, texto, *cambios):
+        codigo, err, _ = con_apertura(*cambios)
+        self.assertEqual(codigo, 1, err)
+        self.assertIn(texto, err)
+
+    def test_comprobacion_genera(self):
+        codigo, err, t = con_apertura(('{ name = "mo", type = "u32", to = "mode" },',
+                                       '{ name = "mo", type = "u32", to = "mode" },\n  { name = "ea", type = "u32", '
+                                       'values = { tabla = [[0, 0], [7, 7]], else = "ERROR_INVALID_PARAMETER", source = "prueba" } },'))
+        self.assertEqual((codigo, err), (0, ""))
+        f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_777(")
+        self.assertIn("    switch (a[5]) {\n    case 0x0u: break;\n    case 0x7u: break;\n"
+                      "    default: return ERROR_INVALID_PARAMETER;", f)
+
+    def test_comprobacion_con_bits(self):
+        self.rechaza("solo una tabla values de un u32", ('{ name = "mo", type = "u32", to = "mode" },',
+                     '{ name = "mo", type = "u32", to = "mode" },\n  { name = "ea", type = "u32", '
+                     'bits = { tabla = [[0, 0]], else = "ERROR_INVALID_PARAMETER", source = "prueba" } },'))
+
+    def test_comprobacion_con_else_value(self):
+        self.rechaza("una tabla de comprobación declara else", ('{ name = "mo", type = "u32", to = "mode" },',
+                     '{ name = "mo", type = "u32", to = "mode" },\n  { name = "ea", type = "u32", '
+                     'values = { tabla = [[0, 0]], else_value = 1, source = "prueba" } },'))
+
+    def test_comprobacion_repetida(self):
+        self.rechaza("0 repetido", ('{ name = "mo", type = "u32", to = "mode" },',
+                     '{ name = "mo", type = "u32", to = "mode" },\n  { name = "ea", type = "u32", '
+                     'values = { tabla = [[0, 0], [0, 1]], else = "ERROR_INVALID_PARAMETER", source = "prueba" } },'))
+
+    def test_handle_genera_indice(self):
+        codigo, err, t = con_apertura(('{ name = "pac",', '{ name = "phf", type = "ptr", dir = "out", size = 4, '
+                                                         'from = "h" },\n  { name = "pac",'))
+        self.assertEqual((codigo, err), (0, ""))
+        f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_777(")
+        self.assertIn("o_phf = os_handle_index(os_handle(rep.w[1]));", f)
+
+    def test_handle_con_tabla(self):
+        self.rechaza("un handle sale como su índice", ('{ name = "pac",', '{ name = "phf", type = "ptr", dir = "out", '
+                     'size = 4, from = "h", values = { tabla = [[0, 0]], else = "INTERNAL", source = "prueba" } },'
+                     '\n  { name = "pac",'))
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -202,7 +297,7 @@ if __name__ == "__main__":
 # Spec S12, R4: an export with fixed_server and the conversion monitor.file_name,
 # on objects.open. The APIRETs are test values, not those of DosOpen.
 MOTIVOS = ('{ VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_FILE_NOT_FOUND", RUTA = "ERROR_FILE_NOT_FOUND", '
-           'COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_FILE_NOT_FOUND", LARGO = "ERROR_FILE_NOT_FOUND" }')
+           'COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_FILE_NOT_FOUND", LARGO = "ERROR_FILE_NOT_FOUND", DIRECTORIO = "ERROR_FILE_NOT_FOUND" }')
 APERTURA = f'''[[export]]
 ordinal = 777
 name = "Pabrir"
@@ -246,8 +341,11 @@ class FijoYNombre(unittest.TestCase):
         self.assertIn("req.seg_len[0] = len_psz;", f)
 
     def test_gancho_solo_si_se_usa(self):
-        # Production does not use the conversion yet: the monitor need not implement it.
-        codigo, err, t = generar()
+        # Without DosOpen, no export uses the conversion: the monitor need not implement it.
+        texto = (RAIZ / "api" / "doscalls.toml").read_text()
+        inicio = texto.index("[[export]]\nordinal = 273")
+        fin = texto.index("\n# DosRead", inicio)
+        codigo, err, t = generar(("api/doscalls.toml", texto[inicio:fin], ""))
         self.assertEqual((codigo, err), (0, ""))
         self.assertNotIn("gen_monitor_file_name", t["monitor/gen_dispatch.c"])
 
@@ -256,8 +354,15 @@ class FijoYNombre(unittest.TestCase):
         self.assertEqual(codigo, 1, err)
         self.assertIn(texto, err)
 
-    def test_servidor_inexistente(self):
-        self.rechaza("servidor «nadie» no existe", ('owner = "files"', 'owner = "nadie"'))
+    def test_servidor_de_otra_configuracion(self):
+        # A fixed server missing from servers.toml (an image without files): the
+        # export is not dispatched, as an unknown ordinal (D-23); the hook stays declared.
+        codigo, err, t = con_apertura(('owner = "files"', 'owner = "nadie"'))
+        self.assertEqual((codigo, err), (0, ""))
+        d = t["monitor/gen_dispatch.c"]
+        self.assertNotIn("api_doscalls_777", d)
+        self.assertNotIn("0x00010309u", d)
+        self.assertIn("api_doscalls_273", d)
 
     def test_campo_inexistente(self):
         self.rechaza("«dueno» no existe en objects.open.in", ('{ owner = "files" }', '{ dueno = "files" }'))

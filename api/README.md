@@ -34,7 +34,19 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
 - Desde la Spec S12 (R4; D-256): `fixed_server = { campo = "servidor" }` en
   una entrada llena una entrada `u32` de la operación con el id del
   servidor (el dueño de `DosOpen`), sin parámetro del invitado. El campo no
-  puede estar enlazado también con `to`.
+  puede estar enlazado también con `to`. Si el `servers.toml` de una imagen no tiene
+  ese servidor, el monitor de esa imagen no despacha la entrada: la trata
+  como un ordinal desconocido (D-23). El gancho de la conversión se declara
+  igual.
+- Desde la Spec S12 (R4): una tabla `values` en un `u32` sin `to` solo
+  comprueba el valor; uno sin fila da el APIRET de `else` (`peaop2` de
+  `DosOpen` debe ser nulo). Esas comprobaciones y las tablas de entrada van
+  antes de la conversión a bytes, porque ArcaOS rechaza los modos de
+  `DosOpen` antes de mirar el nombre. Un campo `handle` de salida llega al
+  invitado como su índice (D-124), sin tabla ni `range_error`.
+- `DosOpen` (273, S12 R4) → `objects.open` con `files` como dueño fijo;
+  las tablas, los motivos del nombre y los estados son los de la fila
+  «Errores de DosOpen» de `docs/fuentes.md`.
 - `DosRead` (281, S12 R4) → `io.read` por la ventana de transferencia, en
   trozos; `NOT_SUPPORTED` → 1 e `IO_ERROR` → 26, provisionales.
   `DosSetFilePtr` traduce `INVALID_REQUEST` (método inválido sobre un

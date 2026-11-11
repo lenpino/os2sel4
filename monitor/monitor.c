@@ -41,6 +41,7 @@
 #include "objclient.h"
 #include "paginacion.h"
 #include "kal42_boot.h"
+#include "os2name.h"
 #include "os2tick.h"
 #include "salidas.h"
 #include "vmcs.h"
@@ -515,6 +516,36 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
         return false;
     *out = os_instant_v(d);
     return true;
+}
+
+/* lib/os2name and the map share the reasons, in the same order (modelo.py). */
+_Static_assert(OS2NAME_OK == GEN_MONITOR_FILE_NAME_OK, "os2name");
+_Static_assert(OS2NAME_VACIO == GEN_MONITOR_FILE_NAME_VACIO, "os2name");
+_Static_assert(OS2NAME_UNIDAD == GEN_MONITOR_FILE_NAME_UNIDAD, "os2name");
+_Static_assert(OS2NAME_RUTA == GEN_MONITOR_FILE_NAME_RUTA, "os2name");
+_Static_assert(OS2NAME_COMODIN == GEN_MONITOR_FILE_NAME_COMODIN, "os2name");
+_Static_assert(OS2NAME_CARACTER == GEN_MONITOR_FILE_NAME_CARACTER, "os2name");
+_Static_assert(OS2NAME_LARGO == GEN_MONITOR_FILE_NAME_LARGO, "os2name");
+_Static_assert(OS2NAME_DIRECTORIO == GEN_MONITOR_FILE_NAME_DIRECTORIO, "os2name");
+_Static_assert(OS2NAME_FALLA == GEN_MONITOR_FILE_NAME_FALLA, "os2name");
+
+/*
+ * Conversion monitor.file_name (Spec S12, R4; D-116, D-254, 4): pszFileName of
+ * DosOpen to the canonical name of files, read from the guest with lib/os2name.
+ * A name longer than cap is not copied: the dispatch reports it as internal.
+ */
+uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
+{
+    char canon[OS2NAME_CANON_MAX];
+    uint32_t largo = 0, i;
+    enum os2name_motivo m = os2name_leer(gen_guest_read, addr, canon, &largo);
+
+    if (m != OS2NAME_OK)
+        return (uint32_t)m;
+    *len = largo;
+    for (i = 0; i < largo && largo <= cap; i++)
+        buf[i] = (uint8_t)canon[i];
+    return GEN_MONITOR_FILE_NAME_OK;
 }
 
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)

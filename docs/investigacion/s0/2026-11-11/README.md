@@ -49,17 +49,23 @@ En cada una, un escritor vio al otro en curso al empezar y terminado al
 terminar, y el otro lo vio sin empezar al empezar y en curso al terminar:
 el primero en marcar «en curso» terminó antes que el segundo.
 
-**Lo que se infiere, sin demostrar.** Que ArcaOS serializa cada
-`DosWrite` completo sobre un archivo, hasta 1 MB, entre hilos y entre
-procesos: el segundo escritor queda detrás del primero, nunca entre medio.
-Es evidencia, no prueba (D-254, 6): la marca «en curso» se pone justo antes
-de la llamada, y el solapamiento de las marcas no garantiza que las dos
-llamadas compitieran dentro del sistema de archivos. Entre hilos hubo solo
-3 corridas con solapamiento de 84.
+**Qué casos distinguen serializar de intercalar.** Solo el solapamiento
+con el mismo handle, es decir, la única corrida de `mismo_1m`. Con handles
+propios, los dos escritores escriben desde 0 el mismo tamaño: el que
+termina último cubre todo el archivo tanto si las llamadas se serializan
+como si se intercalan por trozos, así que esas 33 corridas no distinguen
+los dos modelos (corrección de la revisión de la detención de R4).
 
-**Consecuencia para la spec.** «Riesgos y preguntas abiertas» de S12: si
-la corrida con dos o más procesadores muestra solapamiento sin
-intercalado, se reabre D-255 (4). Es lo observado.
+**Lo que se infiere, sin demostrar.** Que ArcaOS no intercaló las dos
+escrituras de 1 MB con el mismo handle de la corrida de `mismo_1m`. Es
+una sola corrida y evidencia, no prueba (D-254, 6): la marca «en curso» se
+pone justo antes de la llamada, y el solapamiento de las marcas no
+garantiza que las dos llamadas compitieran dentro del sistema de archivos.
+
+**Consecuencia para la spec.** «Riesgos y preguntas abiertas» de S12 pedía
+reabrir D-255 (4) con solapamiento sin intercalado. La revisión de la
+detención de R4 mantiene D-255 (4), la atomicidad por trozo, y el chat de
+diseño registra esta evidencia en D-255.
 
 ## Variante `FACHADA` (R4)
 
