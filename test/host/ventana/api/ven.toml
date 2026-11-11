@@ -44,3 +44,17 @@ params = [
   { name = "cb",  type = "u32" },
   { name = "pm",  type = "ptr", dir = "out", size = 4, from = "m" },
 ]
+
+[[export]]
+ordinal = 4
+name = "VenPartes"
+kind = "remote"
+op = "ven.partes"
+on_bad_pointer = "error"
+source = "prueba en el host"
+params = [
+  { name = "h",    type = "u32", to = "h" },
+  { name = "p",    type = "ptr", dir = "in", size = "cb", to = "buf" },
+  { name = "cb",   type = "u32" },
+  { name = "pcb",  type = "ptr", dir = "out", size = 4, from = "escritos", range_error = "INTERNAL" },
+]

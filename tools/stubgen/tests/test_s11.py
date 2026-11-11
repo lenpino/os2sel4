@@ -63,8 +63,11 @@ class VentanaLimites(unittest.TestCase):
             self.assertIn("limits.window_bits", err)
 
     def test_sin_window(self):
+        # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
         codigo, err, h, _ = generar(("idl/servers.toml", "window = true ", "window = false "),
-                                    ("idl/core/io.toml", ", window = true", ""))
+                                    ("idl/core/io.toml", ", window = true", ""),
+                                    ("idl/core/io.toml", 'fragment = { sum = "n" }\n', ""),
+                                    ("idl/core/io.toml", 'max = 65536, window = true, count = "n"', "max = 440"))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_N 0", h)
 

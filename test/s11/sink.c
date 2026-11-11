@@ -91,11 +91,13 @@ static enum os_status validar(const struct gen_caller *c, os_handle_t h, uint32_
 }
 
 enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
-                                  os_size_t *written)
+                                  os_size_t total, os_size_t chunk_off, os_size_t *written)
 {
     enum os_status st = validar(caller, h, OBJREF_WRITE);
     uint32_t i;
 
+    (void)total;       /* accepted and not used (Spec S12, R1; D-255, 2) */
+    (void)chunk_off;
     if (st != OS_OK)
         return st;
     escrituras++;
@@ -153,6 +155,18 @@ enum os_status kal42_ipc_sinkctl_cero(const struct gen_caller *caller, uint32_t 
         }
     }
     return OS_OK;
+}
+
+enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, uint8_t *buf, uint32_t buf_cap,
+                                 os_size_t *n)
+{
+    enum os_status st = validar(caller, h, 0);
+
+    (void)buf;
+    (void)buf_cap;
+    (void)n;
+    /* Its read is sinkctl.read; io.read is not for sink (Spec S12, R1). */
+    return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)

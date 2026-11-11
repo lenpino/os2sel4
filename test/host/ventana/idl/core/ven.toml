@@ -43,3 +43,18 @@ out = [
   { name = "buf", type = "bytes", max = 100000, window = true, count = "m" },
   { name = "m",   type = "u32" },
 ]
+
+# Spec S12, R1 (D-255, 2): every chunk carries the total of the call and its offset.
+[[op]]
+name = "partes"
+id = 4
+reply = true
+fragment = { sum = "escritos", total = "total", offset = "desde" }
+errors = ["IO_ERROR"]
+in = [
+  { name = "h",   type = "u32" },
+  { name = "buf", type = "bytes", max = 2000000, window = true },
+]
+out = [
+  { name = "escritos", type = "size" },
+]

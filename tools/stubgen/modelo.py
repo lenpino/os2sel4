@@ -113,6 +113,10 @@ class Operacion:
     invalida: str | None = None  # handle input removed from the cache after OK
     deferred: bool = False  # Spec S9: the reply may be deferred (D-200)
     callers: list[str] | None = None  # Spec S9: allowed servers (D-201), None = by clients
+    # Spec S12, R1 (D-255, 2): names of the total length of the call and of the
+    # offset of each chunk within it, or None. Two request words after the
+    # window word; the caller fills them in every chunk.
+    extension: tuple[str, str] | None = None
 
     @property
     def etiqueta(self):
@@ -565,8 +569,24 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
 
     if not reply and salidas:
         raise ErrorEsquema(archivo, f"{clave}.out", "una operación sin respuesta no tiene salidas")
+    # Spec S12, R1 (D-255, 2): fragment.total and fragment.offset name the total
+    # length of the call and the offset of every chunk; both or neither.
+    extension = None
+    if isinstance(t.get("fragment"), dict) and ("total" in t["fragment"] or "offset" in t["fragment"]):
+        f = t["fragment"]
+        if "total" not in f or "offset" not in f:
+            raise ErrorEsquema(archivo, f"{clave}.fragment", "total y offset van juntos (D-255, 2)")
+        total = _texto(f["total"], archivo, f"{clave}.fragment.total", RE_NOMBRE_IDL)
+        offset = _texto(f["offset"], archivo, f"{clave}.fragment.offset", RE_NOMBRE_IDL)
+        if total == offset:
+            raise ErrorEsquema(archivo, f"{clave}.fragment.offset", f"«{offset}» repite el nombre de total")
+        for k, n in (("total", total), ("offset", offset)):
+            if n in campos:
+                raise ErrorEsquema(archivo, f"{clave}.fragment.{k}", f"«{n}» ya es un campo de la operación")
+        extension = (total, offset)
     # Spec S11 (D-224): one word of the request with the length of the window.
     palabras_in = sum(c.tipo != "bytes" for c in entradas) + sum(c.window for c in entradas + salidas)
+    palabras_in += 2 if extension else 0
     palabras_out = sum(c.tipo != "bytes" for c in salidas) + (1 if reply else 0)
     segmentos = sum(c.tipo == "bytes" for c in entradas + salidas)
     if palabras_in > MAX_PALABRAS:
@@ -580,7 +600,7 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
 
     suma = None
     if "fragment" in t:
-        _claves(t["fragment"], archivo, f"{clave}.fragment", ("sum",))
+        _claves(t["fragment"], archivo, f"{clave}.fragment", ("sum",), ("total", "offset"))
         suma = _texto(t["fragment"]["sum"], archivo, f"{clave}.fragment.sum")
         destino = next((c for c in salidas if c.nombre == suma), None)
         if destino is None or destino.tipo not in ("u32", "size"):
@@ -628,7 +648,7 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
         if t.get("deferred"):
             raise ErrorEsquema(archivo, clave, "una operación con window no se difiere (D-223)")
 
-    op = Operacion(nombre, ident, reply, suma, entradas, salidas)
+    op = Operacion(nombre, ident, reply, suma, entradas, salidas, extension=extension)
 
     # core/ declares neutral statuses; os2/, the APIRETs of errors.toml it can
     # return today (D-128; refinement of the R1 amendment).

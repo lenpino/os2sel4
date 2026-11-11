@@ -47,6 +47,15 @@ def _palabras_in(op):
     return {c.nombre: i for i, c in enumerate(escalares)}
 
 
+def _palabra_total(op):
+    """Spec S12, R1 (D-255, 2): request word of the total length of the call (the
+    offset of the chunk is the next one), after the scalar inputs and the
+    window word; None without fragment.total."""
+    if op.extension is None:
+        return None
+    return len(_palabras_in(op)) + (1 if op.ventana is not None else 0)
+
+
 def _palabras_out(op):
     """Reply word index of every scalar output; word 0 is the status."""
     escalares = [c for c in op.salidas if c.tipo != "bytes"]
@@ -695,6 +704,9 @@ class _Api:
                 self.e(f"    req.w[req.nwords++] = {expr[c.nombre]};")
         if vent is not None:
             self.e("    req.w[req.nwords++] = 0;  /* longitud por la ventana (Spec S11, D-224) */")
+        if op.extension:
+            self.e(f"    req.w[req.nwords++] = 0;  /* {op.extension[0]}: total de la llamada (Spec S12, D-255) */")
+            self.e(f"    req.w[req.nwords++] = 0;  /* {op.extension[1]}: desplazamiento del trozo */")
         for c in op.salidas:
             if c.tipo == "bytes":
                 s = self.segs[c.nombre]
@@ -781,6 +793,7 @@ class _Api:
             self.e("            }")
         self.e(f"            req.w[{w}] = via ? n : 0;")
         self.e(f"            req.seg_len[{s}] = via ? 0 : n;")
+        self.extension(total)
         self.llamada(12)
         # BUG-005: with OK, every output word must be in the reply (D-128).
         self.e(f"            if (rep.nwords != 0 && rep.w[0] == 0 && rep.nwords < {1 + len(self.wout)})")
@@ -807,6 +820,13 @@ class _Api:
         self.e(f"        }} while ({condicion});")
         self.e("    }")
 
+    def extension(self, total):
+        """Spec S12, R1 (D-255, 2): every chunk carries the total of the call and its offset."""
+        t = _palabra_total(self.op)
+        if t is not None:
+            self.e(f"            req.w[{t}] = {total};")
+            self.e(f"            req.w[{t + 1}] = hecho;")
+
     def emitir_fragmentos(self, lee, tam):
         """Fragmentation (D-24): successive calls that add up the `sum` field."""
         op = self.op
@@ -829,6 +849,7 @@ class _Api:
         self.e(f"                {self.mala(self.arg(p.nombre) + ' + hecho')}")
         self.e("            }")
         self.e(f"            req.seg_len[{s}] = n;")
+        self.extension(total)
         self.llamada(12)
         self.e(f"            parte = rep.nwords > {palabra} ? rep.w[{palabra}] : 0;")
         self.e("            suma += parte;")
@@ -1005,6 +1026,8 @@ def _prototipo_impl(op):
             args += [f"const uint8_t *{c.nombre}", f"uint32_t {c.nombre}_len"]
         else:
             args.append(f"{_ctipo(c.tipo)} {c.nombre}")
+    if op.extension:
+        args += [f"{_ctipo('size')} {n}" for n in op.extension]   # Spec S12, R1 (D-255, 2)
     for c in op.salidas:
         if c.tipo == "bytes":
             args += [f"uint8_t *{c.nombre}", f"uint32_t {c.nombre}_cap"]
@@ -1155,6 +1178,7 @@ def _demux(s, servidor, srv):
         wout = _palabras_out(op)
         vent = op.ventana
         nin = sum(x.tipo != "bytes" for x in op.entradas) + (1 if vent is not None else 0)
+        nin += 2 if op.extension else 0
         nsegs = len(segs)
         c.append(f"    case 0x{op.etiqueta:04X}u: {{ /* {op.nombre_completo} */")
         if vent is not None:
@@ -1199,6 +1223,15 @@ def _demux(s, servidor, srv):
             cond.append(f"req->w[{w}] > GEN_WINDOW_BYTES")
             cond.append(f"(req->w[{w}] != 0 && (req->seg_len[{i}] != 0 || !gen_ventana_valida(caller)))")
             cond.append(f"(req->w[{w}] == 0 && (req->seg_len[{i}] > {vent.max}u || req->seg_len[{i}] > gen_max_bytes()))")
+        t = _palabra_total(op)
+        if t is not None:
+            # Spec S12, R1 (D-255, 2): the chunk lies inside the call.
+            if vent is not None:
+                largo = f"(req->w[{k}] != 0 ? req->w[{k}] : (gen_word_t)req->seg_len[{segs[vent.nombre]}])"
+            else:
+                bytes_in = next(x for x in op.entradas if x.tipo == "bytes")
+                largo = f"(gen_word_t)req->seg_len[{segs[bytes_in.nombre]}]"
+            cond.append(f"req->w[{t + 1}] > req->w[{t}] || {largo} > req->w[{t}] - req->w[{t + 1}]")
         c.append(f"        if ({' || '.join(cond)})")
         c.append("            " + (f"return responder(req, rep, {mal}, 1);"
                                    if op.reply else "return GEN_DEMUX_NO_REPLY;"))
@@ -1217,6 +1250,8 @@ def _demux(s, servidor, srv):
             else:
                 args.append(_de_palabra(x.tipo, f"req->w[{k}]"))
                 k += 1
+        if t is not None:
+            args += [_de_palabra("size", f"req->w[{t}]"), _de_palabra("size", f"req->w[{t + 1}]")]
         for x in op.salidas:
             if x.tipo == "bytes" and x.window:
                 args += [f"{x.nombre}_v", f"{x.nombre}_n"]
@@ -1396,6 +1431,11 @@ def _cliente(s):
                 c.append(f"    req.w[req.nwords++] = 0;  /* handle de {x.nombre}: lo completa gen_call_route */")
             else:
                 c.append(f"    req.w[req.nwords++] = {_a_palabra(x.tipo, x.nombre)};")
+        if op.extension:
+            # Spec S12, R1 (D-255, 2): a single message is a single chunk.
+            bytes_in = next(x for x in op.entradas if x.tipo == "bytes")
+            c.append(f"    req.w[req.nwords++] = {bytes_in.nombre}_len;  /* {op.extension[0]} */")
+            c.append(f"    req.w[req.nwords++] = 0;  /* {op.extension[1]} */")
         for x in op.salidas:
             if x.tipo == "bytes":
                 i = segs[x.nombre]
@@ -1483,13 +1523,19 @@ def _cliente_ventana(s, op):
             c.append(f"    req.w[req.nwords++] = 0;  /* handle de {x.nombre}: lo completa gen_call_route */")
         else:
             c.append(f"    req.w[req.nwords++] = {_a_palabra(x.tipo, x.nombre)};")
-    c += [f"    req.w[req.nwords++] = 0;  /* longitud por la ventana (D-224) */",
-          f"    req.seg[{i}] = gen_seg_buf({i});", f"    req.nsegs = {len(segs)};", "    do {",
+    c.append(f"    req.w[req.nwords++] = 0;  /* longitud por la ventana (D-224) */")
+    t = _palabra_total(op)
+    if t is not None:
+        c += [f"    req.w[req.nwords++] = {total};  /* {op.extension[0]}: total de la llamada (Spec S12, D-255) */",
+              f"    req.w[req.nwords++] = 0;  /* {op.extension[1]}: desplazamiento del trozo */"]
+    c += [f"    req.seg[{i}] = gen_seg_buf({i});", f"    req.nsegs = {len(segs)};", "    do {",
           f"        v_n = {total} - v_hecho < GEN_WINDOW_BYTES ? {total} - v_hecho : GEN_WINDOW_BYTES;",
           "        v_via = v_n > GEN_WINDOW_THRESHOLD;", "        if (v_via && v_ven == 0)", f"            return {mal};"]
     if entrada:
         c.append(f"        copiar(v_via ? v_ven : req.seg[{i}], (const uint8_t *){vent.nombre} + v_hecho, v_n);")
     c += [f"        req.w[{w}] = v_via ? v_n : 0;", f"        req.seg_len[{i}] = v_via ? 0 : v_n;"]
+    if t is not None:
+        c.append(f"        req.w[{t + 1}] = v_hecho;")
     if s.protocolo and not op.route:
         c.append("        gen_call((enum gen_server)server, &req, &rep);")
     elif s.protocolo:

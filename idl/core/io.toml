@@ -6,7 +6,7 @@
 #      process and of h. Without a valid reference, INVALID_HANDLE.
 #   2. Operation: if the object does not support the operation (seek on a
 #      character device), NOT_SUPPORTED, whether or not the right is held.
-#   3. Right (WRITE, SEEK or QUERY): if missing, ACCESS_DENIED.
+#   3. Right (READ, WRITE, SEEK or QUERY): if missing, ACCESS_DENIED.
 # Only then is the operation performed (IO_ERROR if the device fails).
 
 [service]
@@ -16,13 +16,16 @@ protocol = true
 
 # Right WRITE. No byte translation (D-63). buf goes by the transfer window above
 # the threshold, at most 2^window_bits per chunk (Spec S11; D-134, D-224).
-# IO_ERROR: device failure (decision 22).
+# Every chunk carries the total length of the call and its own offset within
+# it (Spec S12, R1; D-255, 2): the caller fills them, and the operation is
+# the one of the (process, slot) of the caller. IO_ERROR: device failure
+# (decision 22).
 [[op]]
 name = "write"
 id = 1
 reply = true
 route = "h"
-fragment = { sum = "written" }
+fragment = { sum = "written", total = "total", offset = "chunk_off" }
 errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR"]
 in = [
   { name = "h",   type = "handle" },
@@ -59,6 +62,27 @@ in = [
 ]
 out = [
   { name = "pos", type = "offset" },
+]
+
+# Right READ (Spec S12, R1; D-224, 1 and 2). buf goes out by the transfer window
+# above the threshold, in chunks of at most 2^window_bits; the owner writes at
+# most the length asked for and returns the effective amount n, and a chunk
+# with n below the length asked for (end of file) ends the call. A device
+# without input (the console, D-141) answers NOT_SUPPORTED. IO_ERROR: device
+# failure.
+[[op]]
+name = "read"
+id = 5
+reply = true
+route = "h"
+fragment = { sum = "n" }
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR"]
+in = [
+  { name = "h", type = "handle" },
+]
+out = [
+  { name = "buf", type = "bytes", max = 65536, window = true, count = "n" },
+  { name = "n",   type = "size" },
 ]
 
 # Right QUERY. class: 1 file, 2 character device, 3 pipe (deliberately different

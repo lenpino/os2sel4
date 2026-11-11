@@ -177,16 +177,33 @@ static enum os_status validar(const struct gen_caller *c, os_handle_t h, uint32_
 }
 
 enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len,
-                                  os_size_t *written)
+                                  os_size_t total, os_size_t chunk_off, os_size_t *written)
 {
     enum os_status st = validar(caller, h, OBJREF_WRITE);
     uint32_t n = 0;
 
+    /* Every chunk goes out as it comes: the console has no space to reserve
+     * (Spec S12, R1; D-255, 2). */
+    (void)total;
+    (void)chunk_off;
     if (st != OS_OK)
         return st;
     st = escribir_todo(buf, buf_len, &n, "io.write");
     *written = os_size(n);
     return st;
+}
+
+enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, uint8_t *buf, uint32_t buf_cap,
+                                 os_size_t *n)
+{
+    enum os_status st = validar(caller, h, 0);
+
+    (void)buf;
+    (void)buf_cap;
+    (void)n;
+    /* Keyboard input is milestone 6 (D-141): NOT_SUPPORTED with any right
+     * (Spec S12, R1). */
+    return st != OS_OK ? st : OS_NOT_SUPPORTED;
 }
 
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)

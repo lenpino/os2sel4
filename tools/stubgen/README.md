@@ -44,7 +44,15 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
 
 Mensajes (D-127): palabras `gen_word_t` de 64 bits (`seL4_Word`), 8 palabras
 y 2 segmentos; `GEN_MAX_BYTES` = (120 - 10) x 8 / 2 = 440 bytes por segmento.
-Un `bytes` sin `fragment` no puede superar ese valor. Cada operación
+Un `bytes` sin `fragment` no puede superar ese valor. Desde S12 (R1; D-255,
+2), `fragment` admite además `total` y `offset`, juntas: nombran dos
+parámetros `size` que el manejador del servidor recibe después de las
+entradas, con la longitud total de la llamada y el desplazamiento del trozo
+dentro de ella. Van en dos palabras de la petición, después de la de la
+ventana; las llenan en cada trozo el despacho del monitor y el cliente
+nativo, sin campos en el mapa, y el demultiplexor rechaza con
+`INVALID_ARGUMENT` un trozo que termine después del total. `io.write` las
+declara como `total` y `chunk_off`. Cada operación
 declara en `errors` lo que puede devolver: estados neutros en `core/` y APIRET
 de `api/errors.toml` en `os2/`. En el despacho, lo no declarado, una
 respuesta mal formada y `range_error` o `else` = `"INTERNAL"` van a

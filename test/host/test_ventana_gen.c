@@ -218,6 +218,79 @@ static void trozos_entrada(void)
     CHECK_EQ(fg_leer32(SALIDA), total);
 }
 
+/* --- Monitor: total and offset of every chunk (Spec S12, R1; D-255, 2) ---------- */
+
+/* Words of ven.partes: 0 h, 1 window length, 2 total, 3 offset. */
+static struct { uint64_t total, desde, n; } parte[MAX_TROZOS];
+
+static void responder_partes(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    uint32_t n = req->w[1] != 0 ? (uint32_t)req->w[1] : req->seg_len[0];
+
+    (void)s;
+    CHECK_EQ(req->nwords, 4);
+    parte[n_trozos].total = req->w[2];
+    parte[n_trozos].desde = req->w[3];
+    parte[n_trozos].n = n;
+    n_trozos++;
+    rep->label = req->label;
+    rep->nwords = 2;
+    rep->w[0] = OS_OK;
+    rep->w[1] = n;
+}
+
+static void partes_varias_ventanas(void)
+{
+    uint32_t total = 3 * GEN_WINDOW_BYTES + 100, k;   /* four chunks; the last goes in the message */
+
+    preparar();
+    ft_responder = responder_partes;
+    args4(1, DATOS, total, SALIDA);
+    CHECK_EQ(llamar(4), 0);
+    CHECK_EQ(n_trozos, 4);
+    for (k = 0; k < 4; k++) {
+        CHECK_EQ(parte[k].total, total);
+        CHECK_EQ(parte[k].desde, (uint64_t)k * GEN_WINDOW_BYTES);
+    }
+    CHECK_EQ(parte[3].n, 100);
+    CHECK_EQ(fg_leer32(SALIDA), total);
+
+    /* A single chunk in the message, and cbWrite = 0: one chunk, total 0. */
+    preparar();
+    ft_responder = responder_partes;
+    args4(1, DATOS, 10, SALIDA);
+    CHECK_EQ(llamar(4), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(parte[0].total, 10);
+    CHECK_EQ(parte[0].desde, 0);
+    preparar();
+    ft_responder = responder_partes;
+    args4(1, DATOS, 0, SALIDA);
+    CHECK_EQ(llamar(4), 0);
+    CHECK_EQ(n_trozos, 1);
+    CHECK_EQ(parte[0].total, 0);
+    CHECK_EQ(parte[0].desde, 0);
+}
+
+/* A short chunk ends the walk: the offsets seen are those of the chunks sent. */
+static void responder_partes_corto(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    responder_partes(s, req, rep);
+    if (n_trozos == 2)
+        rep->w[1] = 7;
+}
+
+static void partes_corto(void)
+{
+    preparar();
+    ft_responder = responder_partes_corto;
+    args4(1, DATOS, 3 * GEN_WINDOW_BYTES, SALIDA);
+    CHECK_EQ(llamar(4), 0);
+    CHECK_EQ(n_trozos, 2);
+    CHECK_EQ(parte[1].desde, GEN_WINDOW_BYTES);
+    CHECK_EQ(fg_leer32(SALIDA), GEN_WINDOW_BYTES + 7);
+}
+
 /* A chunk after the first fails: the error and no output (D-128, provisional). */
 static void falla_posterior(void)
 {
@@ -541,6 +614,21 @@ enum os_status kal42_ipc_ven_una(const struct gen_caller *c, uint8_t *buf, uint3
     return OS_OK;
 }
 
+static uint64_t visto_total, visto_desde;
+
+enum os_status kal42_ipc_ven_partes(const struct gen_caller *c, uint32_t h, const uint8_t *buf, uint32_t n,
+                                    os_size_t total, os_size_t desde, os_size_t *e)
+{
+    (void)c;
+    (void)h;
+    visto = buf;
+    visto_n = n;
+    visto_total = os_size_v(total);
+    visto_desde = os_size_v(desde);
+    *e = os_size(n);
+    return OS_OK;
+}
+
 enum os_status kal42_ipc_xfer_drain(const struct gen_caller *c, os_procid_t p, uint32_t s)
 {
     (void)c;
@@ -623,6 +711,68 @@ static void demultiplexor(void)
     }
 }
 
+/* ven.partes: the demultiplexer passes total and offset, and rejects a chunk
+ * outside the call (Spec S12, R1; D-255, 2). */
+static void demux_partes_uno(uint64_t win, uint32_t seg_len, uint64_t total, uint64_t desde, struct gen_msg *rep)
+{
+    static struct gen_msg req;
+
+    memset(&req, 0, sizeof req);
+    req.label = 0x1404;
+    req.nwords = 4;
+    req.nsegs = 1;
+    req.seg[0] = gen_seg_buf(0);
+    req.seg_len[0] = seg_len;
+    req.w[0] = 1;
+    req.w[1] = win;
+    req.w[2] = total;
+    req.w[3] = desde;
+    gen_ven_demux(&llamador, &req, rep);
+}
+
+static void demux_partes(void)
+{
+    struct gen_msg rep;
+
+    ft_reiniciar();
+    visto_total = visto_desde = 0;
+    demux_partes_uno(5000, 0, 20000, 15000, &rep);   /* the last chunk, by the window */
+    CHECK_EQ(rep.w[0], OS_OK);
+    CHECK_EQ(visto_total, 20000);
+    CHECK_EQ(visto_desde, 15000);
+    CHECK_EQ(visto_n, 5000);
+    demux_partes_uno(0, 100, 100, 0, &rep);           /* a single chunk, in the message */
+    CHECK_EQ(rep.w[0], OS_OK);
+    CHECK_EQ(visto_total, 100);
+    CHECK_EQ(visto_desde, 0);
+    demux_partes_uno(0, 0, 0, 0, &rep);               /* cbWrite = 0 */
+    CHECK_EQ(rep.w[0], OS_OK);
+    /* Offset past the total, or a chunk that ends past it: INVALID_ARGUMENT. */
+    visto_total = 0;
+    demux_partes_uno(5000, 0, 20000, 20001, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    demux_partes_uno(5000, 0, 20000, 15001, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    demux_partes_uno(0, 100, 99, 0, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    demux_partes_uno(5000, 0, 0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull, &rep);
+    CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    CHECK_EQ(visto_total, 0);   /* the handler did not run */
+    /* Without the two words: INVALID_ARGUMENT, as any wrong word count. */
+    {
+        static struct gen_msg req;
+
+        memset(&req, 0, sizeof req);
+        req.label = 0x1404;
+        req.nwords = 2;
+        req.nsegs = 1;
+        req.seg[0] = gen_seg_buf(0);
+        req.w[1] = 5000;
+        gen_ven_demux(&llamador, &req, &rep);
+        CHECK_EQ(rep.w[0], OS_INVALID_ARGUMENT);
+    }
+}
+
 /* --- Native client ------------------------------------------------------------- */
 
 static uint32_t cliente_suma;
@@ -659,6 +809,18 @@ static void cliente(void)
     CHECK_EQ(n_trozos, 3);
     CHECK_EQ(cliente_suma, s);
     CHECK_EQ(os_size_v(e), sizeof datos);
+
+    /* ven.partes: total and offset in every chunk (Spec S12, R1; D-255, 2). */
+    ft_reiniciar();
+    ft_responder = responder_partes;
+    n_trozos = 0;
+    CHECK_EQ(gen_ven_partes(1, datos, sizeof datos, &e), OS_OK);
+    CHECK_EQ(n_trozos, 3);
+    for (i = 0; i < 3; i++) {
+        CHECK_EQ(parte[i].total, sizeof datos);
+        CHECK_EQ(parte[i].desde, (uint64_t)i * GEN_WINDOW_BYTES);
+    }
+    CHECK_EQ(os_size_v(e), sizeof datos);
 }
 
 int main(void)
@@ -673,6 +835,8 @@ int main(void)
     PRUEBA(umbral_entrada);
     PRUEBA(trozos_entrada);
     PRUEBA(falla_posterior);
+    PRUEBA(partes_varias_ventanas);
+    PRUEBA(partes_corto);
     PRUEBA(lectura);
     PRUEBA(lectura_corta);
     PRUEBA(lectura_de_mas);
@@ -683,6 +847,7 @@ int main(void)
     PRUEBA(sin_salidas);
     PRUEBA(truncada);
     PRUEBA(demultiplexor);
+    PRUEBA(demux_partes);
     PRUEBA(cliente);
     return PRUEBA_FIN();
 }

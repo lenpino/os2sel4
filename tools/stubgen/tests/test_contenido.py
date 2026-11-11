@@ -195,9 +195,15 @@ class Contenido(unittest.TestCase):
             "flush": (2, [("h", "handle")], []),
             "seek": (3, [("h", "handle"), ("off", "offset"), ("whence", "u32")], [("pos", "offset")]),
             "query": (4, [("h", "handle")], [("class", "u32"), ("flags", "u32")]),
+            # Spec S12, R1 (D-224, 1 and 2): an output by the transfer window.
+            "read": (5, [("h", "handle")], [("buf", "bytes"), ("n", "size")]),
         })
         self.assertTrue(all(op.route == "h" for op in io.values()))
         self.assertEqual(io["write"].suma, "written")
+        # Spec S12, R1 (D-255, 2): every chunk of io.write carries the total and its offset.
+        self.assertEqual(io["write"].extension, ("total", "chunk_off"))
+        self.assertEqual(io["read"].suma, "n")
+        self.assertIsNone(io["read"].extension)
         self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["objref"].items()}, {
             "add": (1, [("proc", "procid"), ("h", "handle"), ("obj", "objid"), ("rights", "u32")], []),
             "drop": (2, [("proc", "procid"), ("h", "handle")], []),
