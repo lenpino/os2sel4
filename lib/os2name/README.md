@@ -1,0 +1,32 @@
+# lib/os2name
+
+Nombres de archivo de `DosOpen` en la fachada OS/2 (Spec S12, R4; D-116,
+D-254, 4). El monitor lee `pszFileName` del invitado y `files` recibe el
+nombre canónico. Código neutro, sin símbolos externos.
+
+| Archivo | Contenido |
+| --- | --- |
+| `os2name.h` | `OS2NAME_CCHMAXPATH`, `OS2NAME_CCHMAXPATHCOMP`, `enum os2name_motivo`, `os2name_canonico()` y `os2name_leer()`. |
+| `os2name.c` | Código neutro. |
+
+- **Forma canónica:** `\NOMBRE`, con las minúsculas ASCII pasadas a
+  mayúsculas, sin unidad y relativa a la raíz de `files`. La única unidad
+  es `C:` y el directorio actual es `C:\` (D-254, 4): `NOMBRE`, `\NOMBRE`,
+  `C:NOMBRE` y `C:\NOMBRE` dan el mismo archivo. Los bytes fuera de ASCII
+  se copian sin cambios, de forma provisional hasta decidir la página de
+  códigos (Spec S12, «Modelo»). `\` y `/` son separadores.
+- **Motivos:** `VACIO` (sin nombre: `""`, `C:`, `\` o `C:\`), `UNIDAD`
+  (otra letra), `RUTA` (un subdirectorio, `.` o `..`), `COMODIN` (`*`,
+  `?`), `CARACTER` (un carácter de control, `"`, `<`, `>`, `|` o `:`, o una
+  «unidad» que no es letra), `LARGO` (componente de más de
+  `CCHMAXPATHCOMP` − 1 caracteres, o sin NUL dentro de `CCHMAXPATH` bytes)
+  y `FALLA` (la cadena no se puede leer). Los límites son los de `bsedos.h`
+  (fila «CCHMAXPATH y CCHMAXPATHCOMP» de `docs/fuentes.md`).
+- **APIRET:** el de cada motivo lo declara el mapa (D-129) con la variante
+  `FACHADA` de `ARCHIVOS` (revisión de la detención de R4). Esta biblioteca
+  no conoce APIRET.
+- **Lectura:** `os2name_leer()` lee con la función del monitor
+  (`gen_guest_read`) página por página, sin cruzar una página de 4 KB, hasta
+  el NUL o hasta `CCHMAXPATH` bytes. Una cadena corta al final de la última
+  página legible no falla.
+- Pruebas del host en `test/os2name/`.

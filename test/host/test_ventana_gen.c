@@ -2,7 +2,8 @@
  * Tests of the code generated for the transfer window (Spec S11, R3; D-224):
  * monitor dispatch, demultiplexer and native client, with the fixtures of
  * test/host/ventana/ and fake transport and guest memory. The window of the
- * task and of the server are real memory at their fixed addresses.
+ * task and of the server are real memory at their fixed addresses. Spec S12,
+ * R4: fixed_server and the bytes conversion monitor.file_name (VenAbrir).
  */
 
 #include <pthread.h>
@@ -45,6 +46,22 @@ uint32_t gen_internal_error(uint32_t a, uint32_t b, uint32_t st) { (void)a; (voi
 void gen_monitor_yield(void) {}
 bool gen_monitor_tick_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
 bool gen_monitor_sem_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
+
+/* Fake of the conversion monitor.file_name (Spec S12, R4): the reason the test
+ * sets and, with OK, the name «\X» (or len_nombre bytes). */
+static uint32_t motivo_nombre, len_nombre, addr_nombre, cap_nombre, n_nombre;
+uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
+{
+    n_nombre++;
+    addr_nombre = addr;
+    cap_nombre = cap;
+    if (motivo_nombre == GEN_MONITOR_FILE_NAME_OK) {
+        buf[0] = '\\';
+        buf[1] = 'X';
+        *len = len_nombre;
+    }
+    return motivo_nombre;
+}
 
 static uint8_t *ventana_tarea(void) { return (uint8_t *)GEN_WINDOW_TASK(K); }
 static uint8_t *ventana_servidor(void) { return (uint8_t *)GEN_WINDOW_SERVER(PID, K); }
@@ -616,6 +633,18 @@ enum os_status kal42_ipc_ven_una(const struct gen_caller *c, uint8_t *buf, uint3
 
 static uint64_t visto_total, visto_desde;
 
+enum os_status kal42_ipc_ven_abrir(const struct gen_caller *c, uint32_t dueno, uint32_t modo, const uint8_t *name,
+                                   uint32_t name_len, uint32_t *h)
+{
+    (void)c;
+    (void)dueno;
+    (void)modo;
+    (void)name;
+    (void)name_len;
+    *h = 0;
+    return OS_IO_ERROR;
+}
+
 enum os_status kal42_ipc_ven_partes(const struct gen_caller *c, uint32_t h, const uint8_t *buf, uint32_t n,
                                     os_size_t total, os_size_t desde, os_size_t *e)
 {
@@ -823,6 +852,78 @@ static void cliente(void)
     CHECK_EQ(os_size_v(e), sizeof datos);
 }
 
+/* --- Spec S12, R4: fixed_server and monitor.file_name ------------------------ */
+
+static void responder_abrir(enum gen_server s, const struct gen_msg *req, struct gen_msg *rep)
+{
+    (void)s;
+    (void)req;
+    rep->label = req->label;
+    rep->nwords = 2;
+    rep->w[0] = OS_OK;
+    rep->w[1] = 0x1234;
+}
+
+static void abrir_con(uint32_t motivo)
+{
+    preparar();
+    ft_responder = responder_abrir;
+    motivo_nombre = motivo;
+    len_nombre = 2;
+    n_nombre = 0;
+    fg_escribir32(SALIDA, 0);
+    args4(0x00123456u, SALIDA, 0x42, 0);
+}
+
+static void abrir_nombre(void)
+{
+    static const struct { uint32_t motivo, apiret; } motivos[] = {
+        { GEN_MONITOR_FILE_NAME_VACIO, ERROR_FILE_NOT_FOUND },
+        { GEN_MONITOR_FILE_NAME_UNIDAD, ERROR_ACCESS_DENIED },
+        { GEN_MONITOR_FILE_NAME_RUTA, ERROR_INVALID_HANDLE },
+        { GEN_MONITOR_FILE_NAME_COMODIN, ERROR_NOT_ENOUGH_MEMORY },
+        { GEN_MONITOR_FILE_NAME_CARACTER, ERROR_SEEK },
+        { GEN_MONITOR_FILE_NAME_LARGO, ERROR_WRITE_FAULT },
+        { GEN_MONITOR_FILE_NAME_FALLA, ERROR_INVALID_ADDRESS },
+    };
+    unsigned i;
+
+    /* OK: the owner is the id of the fixed server, the name goes in the message. */
+    abrir_con(GEN_MONITOR_FILE_NAME_OK);
+    CHECK_EQ(llamar(5), 0);
+    CHECK_EQ(n_nombre, 1);
+    CHECK_EQ(addr_nombre, 0x00123456u);
+    CHECK_EQ(cap_nombre, 260);
+    CHECK_EQ(ft_n_call, 1);
+    CHECK_EQ(ft_registros[0].msg.nwords, 2);
+    CHECK_EQ(ft_registros[0].msg.w[0], GEN_SERVER_PERS);
+    CHECK_EQ(ft_registros[0].msg.w[1], 0x42);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 2);
+    CHECK(memcmp(ft_registros[0].datos[0], "\\X", 2) == 0);
+    CHECK_EQ(fg_leer32(SALIDA), 0x1234);
+    /* Every other reason: its APIRET of the map, without IPC nor outputs. */
+    for (i = 0; i < sizeof motivos / sizeof motivos[0]; i++) {
+        abrir_con(motivos[i].motivo);
+        CHECK_EQ(llamar(5), motivos[i].apiret);
+        CHECK_EQ(ft_n_call, 0);
+        CHECK_EQ(fg_leer32(SALIDA), 0);
+    }
+    /* A reason outside the list, or a length over the capacity: internal error. */
+    abrir_con(GEN_MONITOR_FILE_NAME_FALLA + 1u);
+    CHECK_EQ(llamar(5), 0x5000);
+    CHECK_EQ(ultimo_interno, OS_INTERNAL);
+    CHECK_EQ(ft_n_call, 0);
+    abrir_con(GEN_MONITOR_FILE_NAME_OK);
+    len_nombre = 261;
+    CHECK_EQ(llamar(5), 0x5000);
+    CHECK_EQ(ft_n_call, 0);
+    /* The output pointer is checked before reading the name. */
+    abrir_con(GEN_MONITOR_FILE_NAME_OK);
+    args4(0x00123456u, 0, 0x42, 0);
+    CHECK_EQ(llamar(5), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(n_nombre, 0);
+}
+
 int main(void)
 {
     const void *v = mmap((void *)GEN_WINDOW_TASK_BASE, 0x1000000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
@@ -849,5 +950,6 @@ int main(void)
     PRUEBA(demultiplexor);
     PRUEBA(demux_partes);
     PRUEBA(cliente);
+    PRUEBA(abrir_nombre);
     return PRUEBA_FIN();
 }

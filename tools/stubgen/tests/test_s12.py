@@ -102,9 +102,11 @@ class Produccion(unittest.TestCase):
         self.assertIn("enum os_status gen_io_read(uint32_t h, void *buf, uint32_t buf_cap, os_size_t *n);",
                       self.t["client/gen_io_client.h"])
 
-    def test_io_read_sin_api_en_el_mapa(self):
-        # R1 does not map DosRead: the monitor has no code for io.read.
-        self.assertNotIn("0x0905u", self.t["monitor/gen_dispatch.c"])
+    def test_dosread_por_la_ventana(self):
+        # R4 maps DosRead to io.read: by the window, with the slot of the call.
+        d = self.t["monitor/gen_dispatch.c"]
+        self.assertIn("gen_msg_init(&req, 0x0905u);", d)
+        self.assertIn("case 0x00010119u: return api_doscalls_281(edx, caller->tid);", d)
 
 
 class Esquema(unittest.TestCase):
@@ -195,3 +197,94 @@ out = [
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Spec S12, R4: an export with fixed_server and the conversion monitor.file_name,
+# on objects.open. The APIRETs are test values, not those of DosOpen.
+MOTIVOS = ('{ VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_FILE_NOT_FOUND", RUTA = "ERROR_FILE_NOT_FOUND", '
+           'COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_FILE_NOT_FOUND", LARGO = "ERROR_FILE_NOT_FOUND" }')
+APERTURA = f'''[[export]]
+ordinal = 777
+name = "Pabrir"
+kind = "remote"
+op = "objects.open"
+on_bad_pointer = "error"
+source = "prueba"
+fixed_server = {{ owner = "files" }}
+status_map = {{ ALREADY_EXISTS = "ERROR_ACCESS_DENIED", BUSY = "ERROR_ACCESS_DENIED", QUOTA_EXCEEDED = "ERROR_ACCESS_DENIED" }}
+params = [
+  {{ name = "psz", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = {MOTIVOS} }},
+  {{ name = "pac", type = "ptr", dir = "out", size = 4, from = "action" }},
+  {{ name = "cb", type = "u32", to = "cbfile" }},
+  {{ name = "fl", type = "u32", to = "flags" }},
+  {{ name = "mo", type = "u32", to = "mode" }},
+]
+
+[dll]
+name = "DOSCALLS"'''
+
+
+def con_apertura(*cambios):
+    """generar() with APERTURA in api/doscalls.toml, after the changes to it."""
+    texto = APERTURA
+    for viejo, nuevo in cambios:
+        assert viejo in texto, "el cambio no se aplica"
+        texto = texto.replace(viejo, nuevo, 1)
+    return generar(("api/doscalls.toml", '[dll]\nname = "DOSCALLS"', texto))
+
+
+class FijoYNombre(unittest.TestCase):
+    """fixed_server and the bytes conversion monitor.file_name (Spec S12, R4)."""
+
+    def test_genera(self):
+        codigo, err, t = con_apertura()
+        self.assertEqual((codigo, err), (0, ""))
+        f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_777(")
+        self.assertIn("req.w[req.nwords++] = (gen_word_t)GEN_SERVER_FILES;", f)
+        self.assertIn("motivo = gen_monitor_file_name(a[0], gen_seg_buf(0), gen_min(260u, gen_max_bytes()), &len_psz);", f)
+        self.assertIn("case GEN_MONITOR_FILE_NAME_FALLA: return ERROR_INVALID_ADDRESS;", f)
+        self.assertIn("req.seg_len[0] = len_psz;", f)
+
+    def test_gancho_solo_si_se_usa(self):
+        # Production does not use the conversion yet: the monitor need not implement it.
+        codigo, err, t = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertNotIn("gen_monitor_file_name", t["monitor/gen_dispatch.c"])
+
+    def rechaza(self, texto, *cambios):
+        codigo, err, _ = con_apertura(*cambios)
+        self.assertEqual(codigo, 1, err)
+        self.assertIn(texto, err)
+
+    def test_servidor_inexistente(self):
+        self.rechaza("servidor «nadie» no existe", ('owner = "files"', 'owner = "nadie"'))
+
+    def test_campo_inexistente(self):
+        self.rechaza("«dueno» no existe en objects.open.in", ('{ owner = "files" }', '{ dueno = "files" }'))
+
+    def test_campo_no_u32(self):
+        self.rechaza("«cbfile» es size, no u32", ('{ owner = "files" }', '{ owner = "files", cbfile = "files" }'))
+
+    def test_campo_fijo_y_enlazado(self):
+        self.rechaza("«owner» ya es fixed_server", ('to = "mode"', 'to = "owner"'))
+
+    def test_sin_fijo(self):
+        self.rechaza("la entrada «owner» de objects.open no está enlazada", ('fixed_server = { owner = "files" }\n', ''))
+
+    def test_falta_un_motivo(self):
+        self.rechaza("falta el APIRET de LARGO", (', LARGO = "ERROR_FILE_NOT_FOUND"', ''))
+
+    def test_motivo_sin_apiret_propio(self):
+        # OK and FALLA have no APIRET of the map: OK is success, FALLA is on_bad_pointer.
+        self.rechaza("convert_errors", ('{ VACIO', '{ FALLA = "ERROR_FILE_NOT_FOUND", VACIO'))
+
+    def test_sin_convert_errors(self):
+        self.rechaza("falta el APIRET de VACIO", (f', convert_errors = {MOTIVOS}', ''))
+
+    def test_convert_errors_sin_conversion_a_bytes(self):
+        self.rechaza("convert_errors solo acompaña a una conversión a bytes",
+                     ('to = "mode" }', f'to = "mode", convert_errors = {MOTIVOS} }}'))
+
+    def test_desde_u32(self):
+        self.rechaza("monitor.file_name va de un parámetro addr a bytes, no de u32 a bytes",
+                     ('name = "psz", type = "addr"', 'name = "psz", type = "u32"'))

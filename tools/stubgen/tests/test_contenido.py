@@ -35,13 +35,13 @@ class Contenido(unittest.TestCase):
         # since R6b (D-237) DosQueryMem (306), since R7 (D-208) DosResumeThread (237) and
         # DosCreateThread (311), since R8 (D-209) DosWaitThread (349) and since Spec SM (R2; D-217)
         # DosCreateMutexSem (331), DosCloseMutexSem (333), DosRequestMutexSem (334), DosReleaseMutexSem (335)
-        # (R3) and DosQueryMutexSem (336).
+        # (R3) and DosQueryMutexSem (336), and since Spec S12 (R4) DosRead (281).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
                                            "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.334", "DOSCALLS.335",
-                                           "DOSCALLS.336", "DOSCALLS.349",
+                                           "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281",
                                            "DOSCALLS.454", "DOSCALLS.455"})
 
     def test_clases_segun_d47(self):
@@ -87,7 +87,10 @@ class Contenido(unittest.TestCase):
             ("OK", 0), ("NO_MEMORY", 1), ("INVALID_ARGUMENT", 2), ("INVALID_ADDRESS", 3), ("ACCESS_DENIED", 4),
             ("NOT_FOUND", 5), ("ALREADY_EXISTS", 6), ("QUOTA_EXCEEDED", 7), ("BUSY", 8), ("INTERRUPTED", 9),
             ("NOT_SUPPORTED", 10), ("INTERNAL", 11), ("INVALID_HANDLE", 12), ("IO_ERROR", 13),
+            # Refinement of D-128 of 11 November 2026 (Spec S12, R4): 14 stays free.
+            ("INVALID_REQUEST", 15),
         ])
+        self.assertEqual(self.ops["io"]["seek"].errores[-1], "INVALID_REQUEST")
         # IO_ERROR (decision 22): device failure while writing or flushing.
         self.assertIn("IO_ERROR", self.ops["console"]["write"].errores)
         self.assertIn("IO_ERROR", self.ops["io"]["write"].errores)
@@ -280,7 +283,7 @@ class Contenido(unittest.TestCase):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
         self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
-            282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
+            281: "io.read", 282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
@@ -316,7 +319,8 @@ class Contenido(unittest.TestCase):
         e = self.dos[256]
         p = {x.nombre: x for x in e.params}
         self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_SEEK_ON_DEVICE",
-                                        "INVALID_ARGUMENT": "ERROR_NEGATIVE_SEEK"})
+                                        "INVALID_ARGUMENT": "ERROR_NEGATIVE_SEEK",
+                                        "INVALID_REQUEST": "ERROR_INVALID_FUNCTION"})
         self.assertEqual(p["method"].values.pares, [(0, 0), (1, 1), (2, 2)])
         self.assertIsNone(p["method"].values.otro)
         self.assertEqual(p["method"].values.defecto, 3)
@@ -325,6 +329,12 @@ class Contenido(unittest.TestCase):
         # DosWrite: written <= cbWrite by contract (decision 18).
         p = {x.nombre: x for x in self.dos[282].params}
         self.assertEqual(p["pcbActual"].range_error, "INTERNAL")
+        # DosRead (Spec S12, R4): NOT_SUPPORTED -> 1 and IO_ERROR -> 26, provisional.
+        e = self.dos[281]
+        self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_INVALID_FUNCTION", "IO_ERROR": "ERROR_NOT_DOS_DISK"})
+        self.assertEqual([(x.nombre, x.to, x.desde) for x in e.params],
+                         [("hFile", "h", None), ("pBuffer", None, "buf"), ("cbRead", None, None),
+                          ("pcbActual", None, "n")])
 
     def test_traduccion_por_omision(self):
         valores = {e.nombre: e.valor for e in self.m.errores}

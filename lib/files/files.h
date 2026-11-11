@@ -143,7 +143,8 @@ enum os_status files_leer(struct files_fs *fs, uint32_t pid, os_handle_t h, uint
 
 /*
  * io.seek: whence 0 start, 1 current, 2 end. OS_INVALID_ARGUMENT if the
- * result is negative or whence is invalid. The position may pass the end.
+ * result is negative, OS_INVALID_REQUEST if whence is invalid (refinement of
+ * D-128 of 11 November 2026). The position may pass the end.
  */
 enum os_status files_mover(struct files_fs *fs, uint32_t pid, os_handle_t h, int64_t off, uint32_t whence,
                            int64_t *pos);

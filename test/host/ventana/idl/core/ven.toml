@@ -58,3 +58,19 @@ in = [
 out = [
   { name = "escritos", type = "size" },
 ]
+
+# Spec S12, R4: a bytes input that the monitor reads with a conversion and a
+# u32 input with the id of a server (fixed_server), as objects.open.
+[[op]]
+name = "abrir"
+id = 5
+reply = true
+errors = ["IO_ERROR"]
+in = [
+  { name = "dueno", type = "u32" },
+  { name = "modo",  type = "u32" },
+  { name = "name",  type = "bytes", max = 260 },
+]
+out = [
+  { name = "h", type = "u32" },
+]

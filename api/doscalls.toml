@@ -105,8 +105,11 @@ source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 84–8
 # (fuentes.md, «Errores de las APIs de handles», pp. 84–85). D-173 (observed,
 # SEEK): an invalid method goes to the owner as the neutral value 3
 # («invalid»; a device answers NOT_SUPPORTED -> 132, as every method) and a
-# resulting position above 0x7FFFFFFF gives 25 (ERROR_SEEK).
-status_map = { NOT_SUPPORTED = "ERROR_SEEK_ON_DEVICE", INVALID_ARGUMENT = "ERROR_NEGATIVE_SEEK" }
+# resulting position above 0x7FFFFFFF gives 25 (ERROR_SEEK). On a file, files
+# answers INVALID_REQUEST to the invalid method -> 1 (refinement of D-128 of
+# 11 November 2026; «Observado en ArcaOS 5.0.8, sonda SEEK»: method 3 or
+# 0xFFFFFFFF -> 1).
+status_map = { NOT_SUPPORTED = "ERROR_SEEK_ON_DEVICE", INVALID_ARGUMENT = "ERROR_NEGATIVE_SEEK", INVALID_REQUEST = "ERROR_INVALID_FUNCTION" }
 params = [
   { name = "hFile",    type = "u32", to = "h" },
   { name = "ib",       type = "i32", to = "off" },
@@ -123,6 +126,26 @@ on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, p. 64; «Nombres de las 11 importaciones»"
 params = [
   { name = "hFile", type = "u32", to = "h" },
+]
+
+# DosRead (Spec S12, R4): io.read by the transfer window, in chunks; a chunk
+# shorter than asked for (end of file) ends the call (D-224, 2). The console
+# answers NOT_SUPPORTED -> 1 and a device failure IO_ERROR -> 26, both
+# provisional, from the return list of DosRead (fuentes.md, «DosRead, ordinal
+# 281»: 0, 1, 5, 6, 26, 33, 232 and 234); review of the R4 stop.
+[[export]]
+ordinal = 281
+name = "DosRead"
+kind = "remote"
+op = "io.read"
+on_bad_pointer = "error"
+source = "fuentes.md, «APIs de las sondas de S0, segunda entrega» (firma y ordinal, Control Program API, pp. 79–80); «DosRead, ordinal 281» (retornos, cp1.inf toc:1420)"
+status_map = { NOT_SUPPORTED = "ERROR_INVALID_FUNCTION", IO_ERROR = "ERROR_NOT_DOS_DISK" }
+params = [
+  { name = "hFile",     type = "u32", to = "h" },
+  { name = "pBuffer",   type = "ptr", dir = "out", size = "cbRead", from = "buf" },
+  { name = "cbRead",    type = "u32" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "n", range_error = "INTERNAL" },
 ]
 
 [[export]]

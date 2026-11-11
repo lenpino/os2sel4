@@ -525,7 +525,7 @@ static void validacion_e_io(void)
     CHECK_EQ(clase, FILES_CLASE_ARCHIVO);
     CHECK_EQ(files_vaciar(&fs, pid(P1), hd(3)), OS_OK);
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), -1, 0, &pos), OS_INVALID_ARGUMENT);
-    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0, 3, &pos), OS_INVALID_ARGUMENT);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0, 3, &pos), OS_INVALID_REQUEST);
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0x7FFFFFFF, 0, &pos), OS_OK);
     CHECK_EQ(pos, 0x7FFFFFFF);
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), INT64_MAX, 1, &pos), OS_INVALID_ARGUMENT);

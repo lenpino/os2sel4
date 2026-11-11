@@ -27,3 +27,6 @@ UBSan, y es autónomo: no usa más símbolos externos que `lib/objref`.
   libre, responde `IO_ERROR` (D-255, 5).
 - **Posición:** por objeto abierto. Puede pasar el fin del archivo; una
   escritura allí rellena el hueco con ceros y lo cuenta como crecimiento.
+  `files_mover` con un `whence` fuera de 0 a 2 responde `INVALID_REQUEST`,
+  que `DosSetFilePtr` traduce a 1, y con una posición resultante negativa,
+  `INVALID_ARGUMENT` (precisión de D-128 del 11 de noviembre de 2026).

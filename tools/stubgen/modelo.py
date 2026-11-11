@@ -197,6 +197,8 @@ class Parametro:
     range_max: int | None = None  # highest value without range_error (default 0xFFFFFFFF; D-173)
     escala: int | None = None  # Spec ST: `scale` key, integer factor of a u32 towards u64 or duration
     conversion: "Conversion | None" = None  # ST E1: `convert` key, reserved conversion of the monitor
+    # Spec S12, R4: `convert_errors`, APIRET of every reason of a bytes conversion.
+    errores_conv: dict[str, str] = field(default_factory=dict)
 
     @property
     def tabla(self):
@@ -230,6 +232,19 @@ class Conversion:
     origen: str  # type of the map parameter
     destino: str  # IDL type of the input field
     funcion: str
+    # Spec S12, R4: a conversion towards bytes returns a reason, its index in
+    # this tuple. The first is OK and the last FALLA (the guest memory cannot
+    # be read: on_bad_pointer); the map gives the APIRET of the others
+    # (`convert_errors`, D-129). The hook is `uint32_t <funcion>(uint32_t addr,
+    # uint8_t *buf, uint32_t cap, uint32_t *len)`.
+    motivos: tuple = ()
+
+    @property
+    def a_bytes(self):
+        return self.destino == "bytes"
+
+    def motivos_con_apiret(self):
+        return self.motivos[1:-1]
 
 
 # ST amendment E1 (D-215): closed table of the conversions of the map.
@@ -237,9 +252,14 @@ class Conversion:
 # first point of the tick grid strictly after now + msec (lib/os2tick).
 # monitor.sem_deadline (Spec SM, R3 and R4; D-218, D-247): DosRequestMutexSem(ulTimeout)
 # -> the instant of the expiry, 0 or UINT64_MAX for the two reserved values.
+# monitor.file_name (Spec S12, R4; D-116, D-254, 4): pszFileName of DosOpen ->
+# the canonical name of files (lib/os2name, whose enum os2name_motivo has the
+# same reasons in the same order).
 CONVERSIONES = {
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
     "monitor.sem_deadline": Conversion("monitor.sem_deadline", "u32", "instant", "gen_monitor_sem_deadline"),
+    "monitor.file_name": Conversion("monitor.file_name", "addr", "bytes", "gen_monitor_file_name",
+                                    ("OK", "VACIO", "UNIDAD", "RUTA", "COMODIN", "CARACTER", "LARGO", "FALLA")),
 }
 
 
@@ -268,6 +288,9 @@ class Export:
     valor: int | None = None
     status_map: dict[str, str] = field(default_factory=dict)
     especiales: list[Especial] = field(default_factory=list)
+    # Spec S12, R4 (D-256): `fixed_server`, input field -> server whose id it
+    # carries (the owner of DosOpen), not a guest parameter.
+    fijos: dict[str, str] = field(default_factory=dict)
 
     @property
     def despachada(self):
@@ -863,7 +886,8 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
 
 def _cargar_param(t, archivo, clave, local, nombres_error):
     _claves(t, archivo, clave, ("name", "type"),
-            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert"))
+            ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert",
+             "convert_errors"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
@@ -882,7 +906,7 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         for k in ("dir", "size"):
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
-    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert"):
+    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert", "convert_errors"):
         if k in t and local:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
     for k in ("to", "from"):
@@ -914,6 +938,20 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
                 raise ErrorEsquema(archivo, f"{clave}.convert", f"convert no se combina con {k}")
         if "to" not in t:
             raise ErrorEsquema(archivo, f"{clave}.convert", "convert va con to (un campo de entrada)")
+    if "convert_errors" in t:
+        if p.conversion is None or not p.conversion.a_bytes:
+            raise ErrorEsquema(archivo, f"{clave}.convert_errors", "convert_errors solo acompaña a una conversión a bytes")
+        ce = t["convert_errors"]
+        if not isinstance(ce, dict):
+            raise ErrorEsquema(archivo, f"{clave}.convert_errors", "se esperaba una tabla")
+        for motivo in sorted(ce):
+            _opcion(motivo, archivo, f"{clave}.convert_errors", p.conversion.motivos_con_apiret())
+            p.errores_conv[motivo] = _opcion(ce[motivo], archivo, f"{clave}.convert_errors.{motivo}", nombres_error)
+    if p.conversion is not None and p.conversion.a_bytes:
+        # Spec S12, R4: every reason of the conversion has its APIRET (D-129).
+        faltan = [m for m in p.conversion.motivos_con_apiret() if m not in p.errores_conv]
+        if faltan:
+            raise ErrorEsquema(archivo, f"{clave}.convert_errors", f"falta el APIRET de {', '.join(faltan)}")
     return p, clave
 
 
@@ -926,6 +964,17 @@ def _validar_entrada(p, campo, cp, archivo, op):
     """Conversion of an input parameter towards `campo` (D-129)."""
     clave = f"{cp}.to"
     es_bytes = not _es_escalar_4(p)
+    if p.conversion is not None and p.conversion.a_bytes:
+        # Spec S12, R4: an address read by the monitor towards a bytes field in the message.
+        conv = p.conversion
+        if p.tipo != conv.origen or campo.tipo != "bytes":
+            raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va de un parámetro {conv.origen} a "
+                               f"bytes, no de {p.tipo} a {campo.tipo}")
+        if campo.window or op.suma is not None:
+            raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va a un bytes del mensaje, sin window ni fragment")
+        if not op.reply:
+            raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} requiere una operación con respuesta")
+        return
     if campo.tipo == "bytes" or es_bytes:
         if campo.tipo != "bytes" or not es_bytes:
             esperado = "bytes" if es_bytes else {"ptr": "u32", "addr": "u32"}.get(p.tipo, p.tipo)
@@ -1025,7 +1074,7 @@ def _sin_repetir(tabla, lado, archivo, clave):
 
 def _enlazar(exp, op, claves, archivo, clave):
     """Validates `to`/`from` and the conversions of a remote API against its operation."""
-    enlaces_in, enlaces_out = {}, {}
+    enlaces_in, enlaces_out = {c: "fixed_server" for c in exp.fijos}, {}
     for p in exp.params:
         cp = claves[p.nombre]
         lee = p.tipo != "ptr" or p.dir in ("in", "inout")
@@ -1114,7 +1163,25 @@ def _cargar_especiales(t, archivo, clave, exp, ops):
     return especiales
 
 
-def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
+def _cargar_fijos(t, archivo, clave, op, servidores):
+    """fixed_server = { field = "server" } (Spec S12, R4; D-256): a u32 input with the id of a server."""
+    if not isinstance(t, dict) or not t:
+        raise ErrorEsquema(archivo, f"{clave}.fixed_server", "se esperaba una tabla no vacía")
+    fijos = {}
+    for campo in sorted(t):
+        c = op.campo_in(campo)
+        if c is None:
+            raise ErrorEsquema(archivo, f"{clave}.fixed_server", f"«{campo}» no existe en {op.nombre_completo}.in")
+        if c.tipo != "u32":
+            raise ErrorEsquema(archivo, f"{clave}.fixed_server.{campo}", f"«{campo}» es {c.tipo}, no u32")
+        nombre = _texto(t[campo], archivo, f"{clave}.fixed_server.{campo}", RE_IDENT)
+        if servidores.por_nombre(nombre) is None:
+            raise ErrorEsquema(archivo, f"{clave}.fixed_server.{campo}", f"servidor «{nombre}» no existe")
+        fijos[campo] = nombre
+    return fijos
+
+
+def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
     if not isinstance(t, dict):
         raise ErrorEsquema(archivo, "export", "se esperaba una tabla")
     ordinal = _entero(t.get("ordinal"), archivo, "export.ordinal", 1, 0xFFFF)
@@ -1131,7 +1198,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
     comunes = ("ordinal", "name", "kind", "source")
     if clase in ("remote", "private"):
         _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"),
-                ("params", "status_map", "special", "bad_pointer_error"))
+                ("params", "status_map", "special", "bad_pointer_error", "fixed_server"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
     else:
@@ -1179,6 +1246,11 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado):
                                    "bad_pointer_error solo se admite con on_bad_pointer = \"error\"")
             exp.bad_pointer_error = _opcion(t["bad_pointer_error"], archivo, f"{clave}.bad_pointer_error",
                                             nombres_error)
+        if "fixed_server" in t:
+            exp.fijos = _cargar_fijos(t["fixed_server"], archivo, clave, op, servidores)
+            for p in exp.params:
+                if p.to in exp.fijos:
+                    raise ErrorEsquema(archivo, f"{claves[p.nombre]}.to", f"«{p.to}» ya es fixed_server")
         _enlazar(exp, op, claves, archivo, clave)
         if "status_map" in t:
             exp.status_map = _cargar_status_map(t["status_map"], archivo, clave, op, nombres_error, nombres_estado)
@@ -1214,7 +1286,7 @@ def _verificar_traduccion(exp, archivo, por_omision):
             raise ErrorEsquema(archivo, clave, f"falta la traducción de «{e}» ({exp.op.nombre_completo})")
 
 
-def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision):
+def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores):
     """Reads the map of DLLs of the directories `dirs_api` (test images add their own)."""
     dlls = []
     por_nombre, por_id = {}, {}
@@ -1238,7 +1310,7 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision):
         dll = Dll(nombre, ident, [], archivo)
         ordinales, nombres = set(), set()
         for t in _lista(doc.get("export", []), archivo, "export"):
-            exp = _cargar_export(t, archivo, ops, nombres_error, nombres_estado)
+            exp = _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores)
             if exp.ordinal in ordinales:
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].ordinal", f"ordinal {exp.ordinal} duplicado")
             if exp.nombre in nombres:
@@ -1876,5 +1948,5 @@ def cargar(dirs_idl, dirs_api, archivo_servidores=None):
     _verificar_s11(servicios, servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
-    dlls = _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision)
+    dlls = _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores)
     return Modelo(servicios, dlls, errores, servidores, estados, traducciones)

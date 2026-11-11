@@ -489,7 +489,8 @@ enum os_status files_mover(struct files_fs *fs, uint32_t pid, os_handle_t h, int
         base = (int64_t)fs->arch[o->archivo].tam;
         break;
     default:
-        return OS_INVALID_ARGUMENT;
+        /* Invalid method: its own status (refinement of D-128; D-173). */
+        return OS_INVALID_REQUEST;
     }
     if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
         return OS_INVALID_ARGUMENT;

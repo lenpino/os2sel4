@@ -27,8 +27,8 @@ class DllDePrueba(unittest.TestCase):
         # Since Spec ST, DosSleep (229); since S10 (R6b), DosQueryMem (306); since R7,
         # DosResumeThread (237) and DosCreateThread (311); since R8, DosWaitThread (349).
         # Since Spec SM, DosCreateMutexSem (331), DosCloseMutexSem (333), DosRequestMutexSem (334),
-        # DosReleaseMutexSem (335) and DosQueryMutexSem (336).
-        self.assertEqual(len(remotos), 20)
+        # DosReleaseMutexSem (335) and DosQueryMutexSem (336). Since Spec S12 (R4), DosRead (281).
+        self.assertEqual(len(remotos), 21)
         # Since Spec S10 (R6; D-193) also the local thread-local memory APIs (guest/doscalls/tlm.c).
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
         self.assertEqual(locales, [454, 455])

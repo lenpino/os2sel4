@@ -73,3 +73,11 @@ description = "handle inválido"
 name = "IO_ERROR"
 value = 13
 description = "error de entrada/salida del dispositivo"
+
+# Refinement of D-128 of 11 November 2026 (Spec S12, R4; closes the pending
+# point of D-173): invalid method or operation. files returns it in io.seek
+# with whence 3; DosSetFilePtr translates it to 1. Value 14 stays free.
+[[status]]
+name = "INVALID_REQUEST"
+value = 15
+description = "método u operación inválidos"

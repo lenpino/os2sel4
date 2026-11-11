@@ -22,3 +22,20 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
   de la cuadrícula estrictamente posterior a `ahora + msec`, calculado una vez
   por solicitud; si el reloj falla o el cálculo desborda, es un error interno
   (D-92). `DosSleep(0)` → `monitor.yield`.
+- Desde la Spec S12 (R4): la conversión `monitor.file_name` va de un
+  parámetro `addr` a un campo `bytes` del mensaje (sin `window` ni
+  `fragment`). El monitor lee la cadena del invitado y la convierte con
+  `lib/os2name` en el nombre canónico de `files`. El gancho devuelve un
+  motivo: `OK`, `FALLA` (no se puede leer la cadena: se aplica
+  `on_bad_pointer`) o uno de `VACIO`, `UNIDAD`, `RUTA`, `COMODIN`,
+  `CARACTER` y `LARGO`, cuyo APIRET declara el parámetro en
+  `convert_errors` (D-129); `stubgen` exige uno para cada motivo. El gancho
+  se declara en `gen_dispatch.h` solo si el mapa usa la conversión.
+- Desde la Spec S12 (R4; D-256): `fixed_server = { campo = "servidor" }` en
+  una entrada llena una entrada `u32` de la operación con el id del
+  servidor (el dueño de `DosOpen`), sin parámetro del invitado. El campo no
+  puede estar enlazado también con `to`.
+- `DosRead` (281, S12 R4) → `io.read` por la ventana de transferencia, en
+  trozos; `NOT_SUPPORTED` → 1 e `IO_ERROR` → 26, provisionales.
+  `DosSetFilePtr` traduce `INVALID_REQUEST` (método inválido sobre un
+  archivo) → 1 (precisión de D-128 del 11 de noviembre de 2026).

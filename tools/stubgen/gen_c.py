@@ -35,6 +35,11 @@ def _servidor_c(servidor):
     return f"GEN_SERVER_{servidor.upper()}"
 
 
+def _motivo_c(conv, motivo):
+    """Constant of a reason of a bytes conversion (Spec S12, R4)."""
+    return f"{conv.funcion.upper()}_{motivo}"
+
+
 def _segmentos(op):
     """Segment index of every bytes field: inputs first, then outputs."""
     campos = [c for c in op.entradas if c.tipo == "bytes"] + [c for c in op.salidas if c.tipo == "bytes"]
@@ -505,6 +510,9 @@ class _Api:
 
     def entrada(self, c):
         """Emits the conversion of the parameter towards scalar input `c`; returns the expression."""
+        if c.nombre in self.exp.fijos:
+            # Spec S12, R4 (D-256): the id of a server, not a guest parameter.
+            return f"(gen_word_t){_servidor_c(self.exp.fijos[c.nombre])}"
         p = next(q for q in self.exp.params if q.to == c.nombre)
         fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
         if p.escala is not None:
@@ -546,6 +554,27 @@ class _Api:
         if c.tipo == "handle":
             return "0 /* lo completa gen_call_route */"
         return f"(gen_word_t){fuente}"
+
+    def convertir_bytes(self, p):
+        """Spec S12, R4: the monitor reads the guest memory at p and converts it into
+        the bytes input; every reason has its APIRET in the map (D-129)."""
+        conv, campo = p.conversion, self.op.campo_in(p.to)
+        s = self.segs[p.to]
+        dirp = self.arg(p.nombre)
+        pref = _motivo_c(conv, "")
+        self.e(f"    /* {p.nombre}: convert {conv.nombre} (Spec S12, R4) */")
+        self.e(f"    motivo = {conv.funcion}({dirp}, gen_seg_buf({s}), gen_min({campo.max}u, gen_max_bytes()), "
+               f"&len_{p.nombre});")
+        self.e("    switch (motivo) {")
+        self.e(f"    case {pref}{conv.motivos[0]}:")
+        self.e(f"        if (len_{p.nombre} > gen_min({campo.max}u, gen_max_bytes()))")
+        self.e(f"            {self.interno('OS_INTERNAL')}")
+        self.e("        break;")
+        for m in conv.motivos_con_apiret():
+            self.e(f"    case {pref}{m}: return {p.errores_conv[m]};")
+        self.e(f"    case {pref}{conv.motivos[-1]}: {self.mala(dirp)}")
+        self.e(f"    default: {self.interno('OS_INTERNAL')}")
+        self.e("    }")
 
     def salida(self, p, campo, valor):
         """Emits the write of scalar output `campo` (word `valor`) into ptr `p`."""
@@ -611,9 +640,14 @@ class _Api:
         tam = {p.nombre: f"len_{p.nombre}" for p in lee if op.campo_in(p.to).tipo == "bytes"}
         val = {p.nombre: f"v_{p.nombre}" for p in lee if op.campo_in(p.to).tipo != "bytes"}
         escalares_out = [p for p in escribe if p.nombre not in cap]
+        enlazado = {q.to: q for q in exp.params if q.to is not None}
         tablas_in = [c for c in op.entradas
-                     if c.tipo != "bytes" and (next(q for q in exp.params if q.to == c.nombre).tabla
-                                               or next(q for q in exp.params if q.to == c.nombre).conversion)]
+                     if c.tipo != "bytes" and c.nombre in enlazado
+                     and (enlazado[c.nombre].tabla or enlazado[c.nombre].conversion)]
+        # Spec S12, R4: an address that the monitor reads and converts into a bytes input.
+        conv_bytes = [q for q in exp.params if q.conversion is not None and q.conversion.a_bytes]
+        for q in conv_bytes:
+            tam[q.nombre] = f"len_{q.nombre}"
 
         self.e(f"/* {self.dll.nombre}.{exp.ordinal} {exp.nombre} -> {op.nombre_completo} */")
         # Spec S11 (D-222, D-223): the window slot belongs to the call, never to a
@@ -629,6 +663,8 @@ class _Api:
             self.e(f"    uint32_t o_{p.nombre};")
         for c in tablas_in:
             self.e(f"    gen_word_t w_{c.nombre};")
+        if conv_bytes:
+            self.e("    uint32_t motivo;")
         if frag or vent is not None:
             self.e("    uint64_t suma;")
         if op.reply or exp.especiales:
@@ -689,6 +725,8 @@ class _Api:
             self.e(f"    if (gen_guest_check({dirp}, {cap.get(p.nombre, self.size(p))}, 1) != 0)")
             self.e(f"        {self.mala(dirp)}")
 
+        for q in conv_bytes:
+            self.convertir_bytes(q)
         # Input conversions (D-129) and request.
         expr = {c.nombre: self.entrada(c) for c in op.entradas if c.tipo != "bytes"}
         self.e()
@@ -923,6 +961,23 @@ uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
  */
 uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
 """
+    # Spec S12, R4: the hook of a bytes conversion is declared only if the map uses it.
+    usadas = []
+    for d, e in remotas:
+        for p in e.params:
+            if p.conversion is not None and p.conversion.a_bytes and p.conversion not in usadas:
+                usadas.append(p.conversion)
+    for conv in usadas:
+        h += f"""
+/*
+ * Conversión {conv.nombre} (Spec S12, R4): lee la memoria del invitado en addr
+ * y deja en buf, de capacidad cap, los *len bytes de la entrada. Devuelve uno
+ * de los motivos; el mapa declara el APIRET de cada uno (convert_errors, D-129)
+ * y {_motivo_c(conv, conv.motivos[-1])} aplica on_bad_pointer.
+ */
+"""
+        h += "".join(f"#define {_motivo_c(conv, m)} {i}u\n" for i, m in enumerate(conv.motivos))
+        h += f"uint32_t {conv.funcion}(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len);\n"
     c = [
         CABECERA,
         '#include "gen_dispatch.h"',

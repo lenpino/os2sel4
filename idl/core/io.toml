@@ -48,13 +48,14 @@ in = [
 
 # Right SEEK. whence: 0 start, 1 current, 2 end, 3 invalid (an origin outside
 # 0 to 2 that the facade passes on, D-173; the owner answers it per its kind:
-# a device NOT_SUPPORTED, as with every whence).
+# a device NOT_SUPPORTED, as with every whence; a file INVALID_REQUEST,
+# refinement of D-128 of 11 November 2026). INVALID_ARGUMENT: negative result.
 [[op]]
 name = "seek"
 id = 3
 reply = true
 route = "h"
-errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "INVALID_ARGUMENT"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "INVALID_ARGUMENT", "INVALID_REQUEST"]
 in = [
   { name = "h",      type = "handle" },
   { name = "off",    type = "offset" },

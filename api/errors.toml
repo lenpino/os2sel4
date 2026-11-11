@@ -32,6 +32,11 @@ value = 25
 source = "fuentes.md, «Observado en ArcaOS 5.0.8, sonda SEEK»: posición resultante mayor que 0x7FFFFFFF (D-173)"
 
 [[error]]
+name = "ERROR_NOT_DOS_DISK"
+value = 26
+source = "fuentes.md, «DosRead, ordinal 281»: cp1.inf, nodo toc:1420 (retornos de DosRead); nombre en cp1.inf, nodo toc:1110"
+
+[[error]]
 name = "ERROR_WRITE_FAULT"
 value = 29
 source = "fuentes.md, «Errores de las APIs de handles»: Control Program API, p. 90 (DosWrite)"

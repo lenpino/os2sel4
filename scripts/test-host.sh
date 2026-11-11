@@ -75,6 +75,9 @@ make -s -C "$ROOT/test/os2term" run
 echo "== cuadrícula de tics OS/2 (test/os2tick, enmienda E1 de ST): lib/os2tick con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2tick" run
 
+echo "== nombres de archivo de la fachada (test/os2name, Spec S12): lib/os2name con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2name" run
+
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run
 
