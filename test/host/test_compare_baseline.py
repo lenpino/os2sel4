@@ -90,6 +90,30 @@ class Com1(unittest.TestCase):
         rc, _ = self.comparar("Hola desde OS/2 sobre seL4\n", "Hola desde OS/2 sobre seL5\n")
         self.assertEqual(rc, 1)
 
+    SINKMED = """\
+S0 SINKMED.m440 tam=440
+S0 SINKMED.m440 lote=4096
+S0 SINKMED.m440 muestras=51
+S0 SINKMED.m440 mediana_c=123249
+S0 SINKMED.m440 p95_c=128370
+S0 SINKMED.m440 escrituras=208896
+S0 SINKMED.m440 esperada=123
+S0 SINKMED.m440 obtenida=123
+"""
+
+    def test_sinkmed_fuera_de_s0(self):
+        # Spec S12, R1: the rules of test/s11/sinkmed/reglas.txt (a program
+        # outside test/s0/): the clock fields are variables, the rest exact.
+        nueva = (self.SINKMED.replace("lote=4096", "lote=2048").replace("mediana_c=123249", "mediana_c=193682")
+                 .replace("p95_c=128370", "p95_c=218471").replace("escrituras=208896", "escrituras=104448"))
+        rc, out = self.comparar(self.SINKMED, nueva, "B-s11.com1.log")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("B-s11.com1.log: excluidas como variables: base 4, nueva 4", out)
+        for viejo, nuevo in (("tam=440", "tam=441"), ("muestras=51", "muestras=50"), ("obtenida=123", "obtenida=124")):
+            rc, out = self.comparar(self.SINKMED, self.SINKMED.replace(viejo, nuevo), "B-s11.com1.log")
+            self.assertEqual(rc, 1)
+            self.assertIn("+S0 SINKMED.m440 " + nuevo, out)
+
 
 
 class OffsetDoscallsS10(unittest.TestCase):

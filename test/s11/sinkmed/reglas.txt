@@ -1,0 +1,18 @@
+# Comparison rules of SINKMED (test/s11/sinkmed.c), for scripts/compare-baseline.py
+# (Spec S12, R1). SINKMED is not a probe of test/s0/: compare-baseline.py finds
+# these rules through REGLAS_FUERA_DE_S0. Same syntax as test/s0/<probe>/reglas.txt.
+#
+# The cycles of every series and of the thread series, and the batch size
+# chosen from them, depend on the clock and on the load of the machine; so does
+# escrituras, which is lote × muestras × requests per call. D-253 (3) asks the
+# comparator rules to declare exact measured values; these four fields cannot
+# be exact between two runs. The run that showed it: the close of S11
+# (out/s11-r6/ci/serial) against out/baseline-S12, without code changes,
+# differs only in these fields of B-s11.com1.log (for example m1 mediana_c
+# 100226 and 108319, m440 lote 1024 and 4096). The requests per call, which do
+# not depend on the clock, are checked exactly by scripts/s11_comprobar.py,
+# derived from window_bits and the threshold that stubgen generates.
+excluir variable *.mediana_c     # D-253 (3)
+excluir variable *.p95_c         # D-253 (3)
+excluir variable *.lote          # D-253 (3)
+excluir variable *.escrituras    # D-253 (3)

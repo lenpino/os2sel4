@@ -362,16 +362,23 @@ def contar(out, cuenta):
     return res
 
 
+# Spec S12, R1: programs that write S0 lines but are not probes of test/s0/
+# keep their rules next to their source, in <dir>/<program>/reglas.txt, with
+# the same syntax.
+REGLAS_FUERA_DE_S0 = {"SINKMED": RAIZ / "test" / "s11"}
+
+
 def reglas_s0(sonda, variante, cache={}):
     """(minimos, desvios, variables) of a probe, or None if it has no rules (Spec ST)."""
     clave = (sonda, variante)
     if clave not in cache:
-        if not (REGLAS_S0 / sonda.lower() / "reglas.txt").is_file():
+        raiz = REGLAS_FUERA_DE_S0.get(sonda, REGLAS_S0)
+        if not (raiz / sonda.lower() / "reglas.txt").is_file():
             cache[clave] = None
         else:
-            cache[clave] = (s0.leer_desvios(REGLAS_S0, sonda, variante, "minimo"),
-                            s0.leer_desvios(REGLAS_S0, sonda, variante),
-                            s0.leer_variables(REGLAS_S0, sonda, variante))
+            cache[clave] = (s0.leer_desvios(raiz, sonda, variante, "minimo"),
+                            s0.leer_desvios(raiz, sonda, variante),
+                            s0.leer_variables(raiz, sonda, variante))
     return cache[clave]
 
 
@@ -648,6 +655,10 @@ def main():
         if a2 != a:
             print(f"{f.name}: {sum(x != y for x, y in zip(a, a2))} líneas declaradas (test/s11/reglas-comparacion.txt)")
         a = a2
+        # «excluir variable» (Spec ST; S12, R1): how many lines each side had replaced.
+        va, vb = sum("=<variable>" in x for x in a), sum("=<variable>" in x for x in b)
+        if va or vb:
+            print(f"{f.name}: excluidas como variables: base {va}, nueva {vb} (reglas de las sondas)")
         diff = list(difflib.unified_diff(a, b, f"base/{f.name}", f"nueva/{f.name}", lineterm="", n=0))
         print(f"{f.name}: {len(a)} líneas, {'iguales' if not diff else 'DIFIEREN'}")
         if diff:
