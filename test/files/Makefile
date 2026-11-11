@@ -1,4 +1,4 @@
-# Host tests of lib/files/ (Spec S12, R2): the core of the files server with
+# Host tests of lib/files/ (Spec S12, R2 and R3): the core of the files server with
 # ASan and UBSan, and the autonomy test of files.c.
 # Usage: make -C test/files [GEN=out/gen] [OUT=out/test-files] run
 
@@ -15,11 +15,15 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(OBJREF) -I$(GEN)/include
 
 .PHONY: all run autonomia
-all: $(OUT)/test_files
+all: $(OUT)/test_files $(OUT)/test_compartir
 
 $(OUT)/test_files: test_files.c $(LIB)/files.c $(LIB)/files.h $(OBJREF)/objref.c $(OBJREF)/objref.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_files.c $(LIB)/files.c $(OBJREF)/objref.c
+
+$(OUT)/test_compartir: test_compartir.c $(LIB)/files.c $(LIB)/files.h $(OBJREF)/objref.c $(OBJREF)/objref.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ test_compartir.c $(LIB)/files.c $(OBJREF)/objref.c
 
 autonomia:
 	@mkdir -p $(OUT)
@@ -30,3 +34,4 @@ autonomia:
 
 run: all autonomia
 	$(OUT)/test_files
+	$(OUT)/test_compartir
