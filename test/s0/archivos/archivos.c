@@ -62,6 +62,7 @@
  * (QSV_MS_COUNT = 14). */
 #define ERROR_CHILD_NOT_COMPLETE 129u
 #define QSV_MS_COUNT 14u
+#define QSV_NUMPROCESSORS 26u   /* row «DosQuerySysInfo: índices 1 a 26» */
 
 #define NOMBRE_MEM "\\SHAREMEM\\S0ARCH.MEM"
 #define NADA 0xEEEEEEEEu
@@ -1045,6 +1046,11 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     if (s0_es(v, "ESCRITOR"))
         return hijo_escritor();
     s0_ini("ARCHIVOS");
+    /* Processors of the VM: overlap of two writers needs more than one
+     * (README of the run of 10 November 2026). */
+    rc = 0;
+    DosQuerySysInfo(QSV_NUMPROCESSORS, QSV_NUMPROCESSORS, &rc, sizeof rc);
+    s0_dec("sistema", "procesadores", rc);
     poner(dir_trabajo, s0_temporal(e->entorno, "S0ARCH\\"));
     s0_texto("trabajo", "dir", dir_trabajo, 64);
     if (s0_es(v, "LLENO")) {

@@ -83,6 +83,9 @@ otras, las llamadas no compitieron.
 
 ## Salida
 
+- **Sistema:** `sistema procesadores`, el índice 26 de `DosQuerySysInfo`
+  (`QSV_NUMPROCESSORS`), al empezar cada variante. Sin más de un procesador,
+  dos escritores difícilmente se solapan.
 - **Por fase** (`<fase>_<tamaño>`, y `_c<n>` en las repeticiones):
   `w1_*` y `w2_*` con `rc_open`, `rc`, `pcb` (bytes escritos según
   `DosWrite`), `pos` (posición del handle después de la fase, por
