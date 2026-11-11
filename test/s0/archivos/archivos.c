@@ -21,6 +21,11 @@
  *   LLENO <d:>   case 6: fills the drive d: in writes of 64 KB, 4 KB, 512
  *                bytes and 1 byte, and records the first write of each size
  *                that does not complete.
+ *   FACHADA [d:] for the facade of S12 R4: every bit of fsOpenMode and of
+ *                fsOpenFlags alone on an existing file; a missing drive and
+ *                folder, long names, an empty name and wildcards; case;
+ *                repeated opens until one fails; and, with d:, a new file with
+ *                cbFile larger than the free space of the drive.
  *   ABRIR, ESCRITOR  the children of COMPARTIR and PROCESOS; they read what
  *                to do from the shared memory and write nothing to the output.
  *
@@ -792,12 +797,247 @@ static void lleno(const char *unidad)
     s0_dec("lleno", "borrar", DosDelete(ruta));
 }
 
+/* --- FACHADA: what the facade of S12 R4 must translate --------------------- */
+
+#define MAX_ABIERTOS 10000u  /* repeated opens: stop here if none fails */
+#define CB_LLENO 0x200000u   /* 2 MB: more than a 1.44 MB diskette holds */
+
+static char largo[600];
+
+/* "<d:>\<archivo>" in ruta, from the first word of unidad. */
+static const char *en_unidad(const char *unidad, const char *archivo)
+{
+    char *p = ruta;
+    ULONG i;
+
+    for (i = 0; unidad[i] && unidad[i] != ' ' && i < 3; i++)
+        *p++ = unidad[i];
+    poner(poner(p, "\\"), archivo);
+    return ruta;
+}
+
+/* The existing file BITS.TMP with 10 bytes, closed. */
+static APIRET preparar_bits(void)
+{
+    ULONG h, a, cb;
+    APIRET rc = abrir(en_trabajo("BITS.TMP"), &h, &a, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
+                      OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE);
+
+    if (rc != 0)
+        return rc;
+    DosWrite(h, "0123456789", 10, &cb);
+    DosClose(h);
+    return 0;
+}
+
+/* DosOpen of r with flags and modo; records apiret and accion (and the size
+ * of an opened file), then closes it. */
+static void abrir_registrar(const char *caso, const char *r, ULONG flags, ULONG modo, ULONG cb)
+{
+    ULONG h = NADA, a = NADA, tam = NADA;
+    APIRET rc = DosOpen(r, &h, &a, cb, FILE_NORMAL, flags, modo, 0);
+
+    s0_hex(caso, "flags", flags);
+    s0_hex(caso, "modo", modo);
+    s0_dec(caso, "apiret", rc);
+    s0_hex(caso, "accion", a);
+    if (rc == 0) {
+        DosSetFilePtr(h, 0, FILE_END, &tam);
+        s0_hex(caso, "tam", tam);
+        s0_dec(caso, "cerrar", DosClose(h));
+    }
+}
+
+/* Every bit of fsOpenMode, then of fsOpenFlags, alone over a base that opens
+ * the existing file: OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY and
+ * OPEN_ACTION_OPEN_IF_EXISTS. A bit already in the base repeats it. */
+static void bits(void)
+{
+    const ULONG base_modo = OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY;
+    const ULONG base_flags = OPEN_ACTION_FAIL_IF_NEW | OPEN_ACTION_OPEN_IF_EXISTS;
+    ULONG b;
+    APIRET rc;
+
+    for (b = 0; b < 64; b++) {
+        rc = preparar_bits();
+        if (b < 32)
+            nombre2(nombre, "modo_bit", "", b, 1);
+        else
+            nombre2(nombre, "flags_bit", "", b - 32, 1);
+        if (rc != 0) {
+            s0_dec(nombre, "preparar", rc);
+            continue;
+        }
+        if (b < 32)
+            abrir_registrar(nombre, ruta, base_flags, base_modo | (1u << b), 0);
+        else
+            abrir_registrar(nombre, ruta, base_flags | (1u << (b - 32)), base_modo, 0);
+    }
+    s0_dec("bits", "borrar", DosDelete(en_trabajo("BITS.TMP")));
+}
+
+/* A new file in the working folder whose last component has n characters:
+ * the length of the whole path goes with it. */
+static void nombre_largo(const char *caso, ULONG n)
+{
+    ULONG i, a = NADA, h = NADA, largo_ruta;
+    char *p = poner(largo, dir_trabajo);
+    APIRET rc;
+
+    for (i = 0; i < n; i++)
+        *p++ = (char)('A' + i % 26);
+    *p = 0;
+    largo_ruta = (ULONG)(p - largo);
+    rc = DosOpen(largo, &h, &a, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
+                 OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
+    s0_dec(caso, "componente", n);
+    s0_dec(caso, "largo_ruta", largo_ruta);
+    s0_dec(caso, "apiret", rc);
+    s0_hex(caso, "accion", a);
+    if (rc == 0) {
+        DosClose(h);
+        s0_dec(caso, "borrar", DosDelete(largo));
+    }
+}
+
+/* abrir_registrar creating r, which is deleted if it was created. */
+static void crear_borrar(const char *caso, const char *r)
+{
+    ULONG h = NADA, a = NADA;
+    APIRET rc = DosOpen(r, &h, &a, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
+                        OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
+
+    s0_dec(caso, "apiret", rc);
+    s0_hex(caso, "accion", a);
+    if (rc == 0) {
+        DosClose(h);
+        s0_dec(caso, "borrar", DosDelete(r));
+    }
+}
+
+static void nombres(void)
+{
+    static const ULONG componentes[] = {255u, 256u, 260u, 261u};
+    ULONG i, dir = 0;
+    const ULONG crear = OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS;
+    const ULONG modo = OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE;
+
+    abrir_registrar("unidad_q", "Q:\\X", crear, modo, 0);
+    abrir_registrar("carpeta_inexistente", en_trabajo("NOEXISTE\\X.TMP"), crear, modo, 0);
+    abrir_registrar("nombre_vacio", "", crear, modo, 0);
+    abrir_registrar("comodin_asterisco", en_trabajo("A*.TMP"), crear, modo, 0);
+    abrir_registrar("comodin_pregunta", en_trabajo("A?.TMP"), crear, modo, 0);
+    /* «/» as a separator, and characters that a name may not hold. */
+    crear_borrar("barra_carpeta_inexistente", en_trabajo("NOEXISTE/X.TMP"));
+    crear_borrar("barra_final", en_trabajo("B.TMP/"));
+    crear_borrar("caracter_menor", en_trabajo("A<B.TMP"));
+    crear_borrar("caracter_mayor", en_trabajo("A>B.TMP"));
+    crear_borrar("caracter_barra_vertical", en_trabajo("A|B.TMP"));
+    crear_borrar("caracter_comillas", en_trabajo("A\"B.TMP"));
+    crear_borrar("caracter_dos_puntos", en_trabajo("A:B.TMP"));
+    crear_borrar("caracter_control", en_trabajo("A\x01B.TMP"));
+    crear_borrar("punto", en_trabajo("."));
+    crear_borrar("punto_punto", en_trabajo(".."));
+    for (i = 0; i < 4; i++)
+        nombre_largo(nombre2(nombre, "componente_", "", componentes[i], 1), componentes[i]);
+    /* Whole paths of 259, 260 and 261 characters: the component fills the
+     * rest after the working folder. */
+    while (dir_trabajo[dir])
+        dir++;
+    for (i = 259; i <= 261; i++)
+        nombre_largo(nombre2(nombre, "ruta_", "", i, 1), i - dir);
+}
+
+/* abc.tmp created, ABC.TMP opened. */
+static void mayusculas(void)
+{
+    ULONG h, a;
+    APIRET rc = abrir(en_trabajo("abc.tmp"), &h, &a, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
+                      OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE);
+
+    s0_dec("minusculas_crear", "apiret", rc);
+    s0_hex("minusculas_crear", "accion", a);
+    if (rc != 0)
+        return;
+    DosClose(h);
+    abrir_registrar("mayusculas_abrir", en_trabajo("ABC.TMP"), OPEN_ACTION_FAIL_IF_NEW | OPEN_ACTION_OPEN_IF_EXISTS,
+                    OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
+    s0_dec("mayusculas", "borrar", DosDelete(en_trabajo("ABC.TMP")));
+}
+
+/* The same file opened with OPEN_SHARE_DENYNONE until a DosOpen fails. */
+static void repetidas(void)
+{
+    ULONG *hs = 0, n, a;
+    APIRET rc = vaciar(en_trabajo("REP.TMP"));
+
+    if (rc != 0) {
+        s0_dec("repetidas", "vaciar", rc);
+        return;
+    }
+    if (DosAllocMem((void **)&hs, MAX_ABIERTOS * 4, PAG_READ | PAG_WRITE | PAG_COMMIT) != 0) {
+        s0_dec("memoria", "apiret", 8);
+        return;
+    }
+    for (n = 0; n < MAX_ABIERTOS; n++) {
+        rc = abrir(ruta, &hs[n], &a, OPEN_ACTION_OPEN_IF_EXISTS, OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY);
+        if (rc != 0)
+            break;
+    }
+    s0_dec("repetidas", "abiertas", n);
+    s0_dec("repetidas", "apiret", rc);
+    if (n == MAX_ABIERTOS)
+        s0_dec("repetidas", "limite", 1);
+    while (n)
+        DosClose(hs[--n]);
+    s0_dec("repetidas", "borrar", DosDelete(ruta));
+}
+
+/* A new file on the drive unidad with cbFile larger than its free space;
+ * then whether the file exists, and its size. */
+static void sin_espacio(const char *unidad)
+{
+    const char *r;
+
+    if (*unidad == 0) {
+        s0_dec("sin_espacio", "sin_unidad", 1);
+        return;
+    }
+    r = en_unidad(unidad, "S0CBFILE.TMP");
+    s0_texto("sin_espacio", "ruta", r, 32);
+    DosDelete(r);
+    abrir_registrar("sin_espacio", r, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_FAIL_IF_EXISTS,
+                    OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, CB_LLENO);
+    s0_hex("sin_espacio", "cb_file", CB_LLENO);
+    abrir_registrar("sin_espacio_despues", r, OPEN_ACTION_FAIL_IF_NEW | OPEN_ACTION_OPEN_IF_EXISTS,
+                    OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY, 0);
+    s0_dec("sin_espacio", "borrar", DosDelete(r));
+}
+
+static void fachada(const char *unidad)
+{
+    bits();
+    nombres();
+    mayusculas();
+    repetidas();
+    sin_espacio(unidad);
+}
+
 /* --- Entry ------------------------------------------------------------------ */
+
+/* The word after the variant in the command line, or "". */
+static const char *segunda_palabra(const char *v)
+{
+    while (*v && *v != ' ')
+        v++;
+    while (*v == ' ')
+        v++;
+    return v;
+}
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     const char *v = s0_args(e->linea);
-    const char *w;
     APIRET rc;
 
     if (s0_es(v, "ABRIR"))
@@ -808,12 +1048,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     poner(dir_trabajo, s0_temporal(e->entorno, "S0ARCH\\"));
     s0_texto("trabajo", "dir", dir_trabajo, 64);
     if (s0_es(v, "LLENO")) {
-        w = v;
-        while (*w && *w != ' ')
-            w++;
-        while (*w == ' ')
-            w++;
-        lleno(w);
+        lleno(segunda_palabra(v));
         return 0;
     }
     /* The working folder comes from S0.CMD; without it every case would only
@@ -825,6 +1060,10 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     DosDelete(ruta);
     if (s0_es(v, "BASICOS")) {
         basicos();
+        return 0;
+    }
+    if (s0_es(v, "FACHADA")) {
+        fachada(segunda_palabra(v));
         return 0;
     }
     rc = DosAllocSharedMem((void **)&mem, NOMBRE_MEM, sizeof *mem, PAG_READ | PAG_WRITE | PAG_COMMIT);

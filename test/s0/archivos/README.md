@@ -41,6 +41,7 @@ Cada variante es un proceso propio y deja su salida en
 | `HILOS` | 2, 3 y 5 | Fases `mismo` (dos hilos, el mismo handle) y `propios_cero` (dos handles propios, ambos desde la posición 0), con 64 KB y 1 MB por escritor; después, 20 repeticiones de las cuatro con un hilo de carga de CPU |
 | `PROCESOS` | 4 y 5 | Fase `proceso_cero`: como `propios_cero`, con el segundo escritor en un hijo (`ESCRITOR`), con 64 KB y 1 MB; después, 20 repeticiones con el hilo de carga |
 | `LLENO` | 6 | Con la variable `S0_LLENO` de la sesión (`SET S0_LLENO=A:`) y la imagen `S12-LLENO.IMG` del paquete conectada como disquete. Llena la unidad con escrituras de 64 KB, 4 KB, 512 bytes y 1 byte, y registra la primera de cada tamaño que no se completa. Solo si la variable no está definida, `S0.CMD` registra el caso como hueco del experimento, sin ejecutar la sonda |
+| `FACHADA` | R4 | Para la fachada de R4 (revisión de la detención de R4): cada bit de `fsOpenMode` y de `fsOpenFlags` por separado sobre un archivo existente de 10 bytes, con la base `OPEN_SHARE_DENYNONE \| OPEN_ACCESS_READONLY` y `OPEN_ACTION_OPEN_IF_EXISTS` (un bit que ya está en la base la repite); la unidad `Q:` inexistente, una carpeta inexistente, el nombre vacío, los comodines `*` y `?`, `/` como separador, `.`, `..` y los caracteres `<`, `>`, `|`, `"`, `:` y 0x01 en un nombre; componentes de 255, 256, 260 y 261 caracteres y rutas completas de 259, 260 y 261; `abc.tmp` creado y `ABC.TMP` abierto; aperturas repetidas con `OPEN_SHARE_DENYNONE` hasta que una falle (tope 10000); con `S0_LLENO`, un archivo nuevo con `cbFile` de 2 MB en esa unidad |
 
 Cada fase empieza con el archivo vacío, de modo que los dos escritores
 parten de la posición 0. No hay una fase que mueva antes el puntero al fin
@@ -105,6 +106,17 @@ otras, las llamadas no compitieron.
   `<modo>_<acceso>__<modo>_<acceso>` (primer handle, segunda apertura) y el
   APIRET. Modos: `drw`, `dw`, `dr`, `dn` (`OPEN_SHARE_DENY*`); accesos: `r`,
   `w`, `rw`.
+- **Fachada:** por caso (`modo_bit<n>`, `flags_bit<n>`, `unidad_q`,
+  `carpeta_inexistente`, `nombre_vacio`, `comodin_*`, `barra_*`,
+  `caracter_*`, `punto`, `punto_punto`, `componente_<n>`,
+  `ruta_<n>`, `mayusculas_abrir`, `sin_espacio`, `sin_espacio_despues`):
+  `flags` y `modo` usados, `apiret`, `accion` (`pulAction`; `0xEEEEEEEE` si
+  `DosOpen` no lo escribió) y, si abrió, `tam` y `cerrar`. Los nombres largos
+  registran `componente` y `largo_ruta`. `repetidas` registra `abiertas`
+  (aperturas logradas antes de la que falló) y `apiret`. Sin `S0_LLENO`,
+  `sin_espacio sin_unidad=1`. Con la carpeta de trabajo en `%TMP%`, un
+  componente de 255 caracteres ya da una ruta de más de 260: la sonda no
+  separa los dos límites si la carpeta es larga.
 - **Disco lleno:** `lleno_<tamaño>` con `escrituras` (las completas de ese
   tamaño antes de la que falló), `apiret`, `pcb`, `pos_antes`, `pos` y `tam`
   (tamaño del archivo).

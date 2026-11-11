@@ -121,6 +121,9 @@ call agregar 'J', 'ARCHIVOS',  'COMPARTIR', 'ARCHIVOS.EXE COMPARTIR', 'AMBOS'
 call agregar 'J', 'ARCHIVOS',  'HILOS',     'ARCHIVOS.EXE HILOS',     'AMBOS'
 call agregar 'J', 'ARCHIVOS',  'PROCESOS',  'ARCHIVOS.EXE PROCESOS',  'AMBOS'
 call agregar 'J', 'ARCHIVOS',  'LLENO',     'ARCHIVOS.EXE LLENO',     'AMBOS'
+/* Variant for the facade of S12 R4: bits of DosOpen, names, case, repeated
+   opens and, if S0_LLENO is set, cbFile larger than the free space. */
+call agregar 'J', 'ARCHIVOS',  'FACHADA',   'ARCHIVOS.EXE FACHADA',   'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0
@@ -164,6 +167,8 @@ correr:
             end
             t.k.comando = t.k.comando unidad
         end
+        if t.k.variante = 'FACHADA' then
+            t.k.comando = t.k.comando strip(value('S0_LLENO', , 'OS2ENVIRONMENT'))
     end
     if stream(programa, 'C', 'QUERY EXISTS') = '' then do
         'IF EXIST' archivo 'DEL' archivo

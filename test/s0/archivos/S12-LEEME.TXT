@@ -20,3 +20,11 @@ Sonda ARCHIVOS (Spec S12, R0; grupo J de S0.CMD)
 3. Salidas: OUT\ARCHIVOS-BASICOS.TXT, -COMPARTIR, -HILOS, -PROCESOS y
    -LLENO. HILOS y PROCESOS repiten cada fase 20 veces con un hilo de carga
    de CPU; pueden tardar algunos minutos.
+
+4. Variante FACHADA (S12 R4). Ejecuta S0.CMD ARCHIVOS o S0.CMD J; si solo
+   quieres esta variante, la salida es OUT\ARCHIVOS-FACHADA.TXT y las
+   demas se pueden ignorar. Prueba cada bit de fsOpenMode y fsOpenFlags,
+   la unidad Q: (debe no existir), una carpeta inexistente, nombres largos,
+   el nombre vacio, comodines, mayusculas y aperturas repetidas. Si
+   S0_LLENO esta definida (paso 2), crea ademas en esa unidad un archivo
+   con cbFile de 2 MB, mas que el espacio libre del disquete.
