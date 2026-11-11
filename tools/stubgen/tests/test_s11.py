@@ -43,8 +43,8 @@ class VentanaLimites(unittest.TestCase):
         codigo, err, h, c = generar()
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_BITS 14", h)
-        self.assertIn("#define GEN_WINDOW_N 1", h)
-        self.assertIn("#define GEN_WINDOW_SERVERS { 3 }", h)
+        self.assertIn("#define GEN_WINDOW_N 2", h)   # console and files (Spec S12, R2)
+        self.assertIn("#define GEN_WINDOW_SERVERS { 3, 9 }", h)
         self.assertIn("#define GEN_WINDOW_TASK_BASE 0x1200000000ull", h)
         self.assertIn("#define GEN_WINDOW_SERVER_BASE 0x6000000000ull", h)
         self.assertIn("#define GEN_WINDOW_STEP 0x20000ull", h)
@@ -64,7 +64,9 @@ class VentanaLimites(unittest.TestCase):
 
     def test_sin_window(self):
         # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
+        # The console and files (Spec S12, R2) lose the window.
         codigo, err, h, _ = generar(("idl/servers.toml", "window = true ", "window = false "),
+                                    ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/core/io.toml", ", window = true", ""),
                                     ("idl/core/io.toml", 'fragment = { sum = "n" }\n', ""),
                                     ("idl/core/io.toml", 'max = 65536, window = true, count = "n"', "max = 440"))
@@ -93,7 +95,8 @@ class Xfer(unittest.TestCase):
         self.assertIn("implementa proclife", err)
 
     def test_memoria_no_al_final(self):
-        codigo, err, _, _ = generar(("idl/servers.toml", "exit_order = 2               # before memory", "exit_order = 4               # before memory"))
+        # Memory is 4 since Spec S12, R2 (files is 3): the console after it.
+        codigo, err, _, _ = generar(("idl/servers.toml", "exit_order = 2               # before memory", "exit_order = 5               # before memory"))
         self.assertEqual(codigo, 1)
         self.assertIn("última en proclife", err)
 

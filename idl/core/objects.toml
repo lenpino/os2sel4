@@ -56,6 +56,33 @@ in = [
 
 # id 4 retired: proc_exit became proclife.exit of objects (Spec S9, D-198).
 
+# Spec S12, R2 (D-256): opens an object of owner for the calling process
+# (badge), as close does. Reserves the lowest free index, calls objref.open of
+# the owner with name, flags, mode and cbfile as opaque data and publishes
+# the handle with the object and rights the owner returns; if the owner
+# rejects, the reservation is cancelled and its status returned. action is
+# the one of the owner (for files: 1 existed, 2 created, 3 replaced).
+# NOT_FOUND: the caller has no table; QUOTA_EXCEEDED: the table is full;
+# INVALID_ARGUMENT: owner does not implement objref; INTERNAL: the owner did
+# not answer properly.
+[[op]]
+name = "open"
+id = 6
+reply = true
+errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "BUSY", "NO_MEMORY",
+          "QUOTA_EXCEEDED", "NOT_SUPPORTED", "INTERNAL"]
+in = [
+  { name = "owner",  type = "u32" },
+  { name = "flags",  type = "u32" },
+  { name = "mode",   type = "u32" },
+  { name = "cbfile", type = "size" },
+  { name = "name",   type = "bytes", max = 260 },
+]
+out = [
+  { name = "h",      type = "handle" },
+  { name = "action", type = "u32" },
+]
+
 # Counters for the leak tests; personality only.
 [[op]]
 name = "stats"

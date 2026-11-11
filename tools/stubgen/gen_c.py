@@ -1701,6 +1701,7 @@ def cspace(m):
     (GEN_WINDOW_SERVER_BASE + ((uint64_t)(pid) * GEN_MAX_THREADS + (uint64_t)(k)) * GEN_WINDOW_STEP)
 #define GEN_WINDOW_TASK_PTR(k) ((uint8_t *)GEN_WINDOW_TASK(k))
 #define GEN_WINDOW_THRESHOLD {srv.window_threshold}u  /* hasta aquí, en el mensaje (D-224) */
+#define GEN_FILES_SPACE {srv.files_space}ull  /* bytes de datos del servidor files (Spec S12, D-255) */
 #define GEN_WINDOW_N {len(srv.con_ventana())}
 #define GEN_WINDOW_SERVERS {{ {ventanas} }}
 #define GEN_SLOT_WINDOW_VSPACE(id) ({reg["WINDOW_VSPACE"][0]} + (id))

@@ -21,6 +21,7 @@ os2_timer_interval = 310     # OS/2 tick, tenths of ms: QSV_TIMER_INTERVAL and g
 os2_max_sems = 64            # mutex semaphores per OS/2 process; the 65th gives 290 (Spec SM, R2; D-217). Initial value, not architecture
 window_bits = 14             # transfer window of 2^window_bits bytes per thread slot (Spec S11, D-221; 16 KB, D-253)
 window_threshold = 440       # window fields up to this many bytes go in the message (Spec S11, D-224; D-253)
+files_space = 1048576        # bytes of file data of the files server (Spec S12, R2; D-255, 3). Initial value, not architecture
 
 # Budgets of the memory server (Spec S10, R4; D-211): the critical reserve of
 # the infrastructure (tables, internal regions, page maps, sentinel), the
@@ -63,7 +64,7 @@ untyped_pool_percent = 50    # Untyped pool (D-54)
 cnode_bits = 18              # slots for frames and tables (D-83)
 untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
 implements = ["proclife"]    # vmctl.space_destroy on exit (D-198)
-exit_order = 3
+exit_order = 4               # the last one (Spec S11, D-223)
 
 # Per-process handle tables (D-124). OS/2 threads use them through the monitor
 # (query and close), native processes directly and the personality to install.
@@ -74,7 +75,7 @@ elf = "objects"
 boot_order = 3
 priority = 200
 clients = ["os2", "native", "server"]
-calls = ["console"]          # objref
+calls = ["console", "files"] # objref; objref.open of files (Spec S12, D-256)
 implements = ["proclife"]    # objref.drop_all and the table on exit (D-198)
 exit_order = 1
 
@@ -88,7 +89,7 @@ elf = "proc"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-calls = ["root", "objects", "memory", "console", "time"]
+calls = ["root", "objects", "memory", "console", "files", "time"]  # files: proclife (Spec S12)
 deferred_slots = 63
 
 # Owner of the console object (D-125): OS/2 threads reach it through io. clients
@@ -107,13 +108,27 @@ implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 2               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
 
+# Files in RAM (Spec S12, R2; D-140, D-255, D-256): owner of the open files,
+# which objects opens with objref.open. It calls no server and answers every
+# request synchronously (D-255, 4).
+[[server]]
+name = "files"
+id = 9
+elf = "files"
+boot_order = 6
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 3               # before memory (D-223)
+window = true                # transfer windows of its callers (D-222)
+
 [[server]]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 6
+boot_order = 7
 priority = 190
 clients = ["os2", "native", "server"]
-calls = ["root", "proc", "objects", "memory", "console", "time"]
+calls = ["root", "proc", "objects", "memory", "console", "files", "time"]  # files: xfer.drain (Spec S12)
 personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)

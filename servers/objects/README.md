@@ -32,6 +32,17 @@ Arranca después de memoria y antes de la consola (`boot_order` 2).
   `INVALID_HANDLE`), llama a `objref.drop` en el dueño y libera la entrada;
   su generación crece. Tras `OK`, el cliente borra el índice de su caché
   (`invalidates`, D-123).
+- **`open(owner, flags, mode, cbfile, name) → h, action`** (Spec S12, R2;
+  D-256; el proceso del badge, como `close`): toma el `procid` de la tabla
+  viva del índice del badge (sin tabla, o un llamador que es servidor,
+  `NOT_FOUND`), reserva el menor índice libre (tabla llena,
+  `QUOTA_EXCEEDED`) y llama a `objref.open` en `owner` con los parámetros de
+  apertura como datos opacos, que `objects` no lee. Publica la entrada con el
+  objeto y los derechos del dueño; si el dueño rechaza, cancela la reserva y
+  devuelve su estado. Un dueño que no implementa `objref` da
+  `INVALID_ARGUMENT`. Si el dueño responde `OK` con derechos reservados,
+  `objects` cancela la reserva, le pide `objref.drop` y devuelve `INTERNAL`.
+  No hay `objref.add` después de una apertura.
 - **`proclife.exit(proc)`** (Spec S9, D-198; antes `objects.proc_exit`,
   retirada en S9): solo `proc` (`callers`), idempotente. `objref.drop_all(proc)`
   en cada dueño con entradas del proceso y borra la tabla.

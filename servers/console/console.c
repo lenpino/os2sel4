@@ -144,6 +144,25 @@ enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_pro
     return OS_OK;
 }
 
+/* Spec S12, R2 (D-256): there is nothing to open here. */
+enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, uint32_t flags,
+                                     uint32_t mode, os_size_t cbfile, const uint8_t *name, uint32_t name_len,
+                                     os_objid_t *obj, uint32_t *rights, uint32_t *action)
+{
+    (void)caller;
+    (void)proc;
+    (void)h;
+    (void)flags;
+    (void)mode;
+    (void)cbfile;
+    (void)name;
+    (void)name_len;
+    (void)obj;
+    (void)rights;
+    (void)action;
+    return OS_NOT_SUPPORTED;
+}
+
 /*
  * --- xfer and proclife (Spec S11, R2; D-223): a single-loop server, with only
  * synchronous operations: receiving the message is the drain (no operation of

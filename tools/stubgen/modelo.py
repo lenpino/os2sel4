@@ -372,6 +372,7 @@ class Servidores:
     os2_max_sems: int  # Spec SM, R2: mutex semaphores per process of the personality (D-217)
     window_bits: int  # Spec S11: size of a transfer window (D-221)
     window_threshold: int  # Spec S11: above this, a window field goes by the window (D-224)
+    files_space: int  # Spec S12, R2: bytes of file data of the files server (D-255, 3)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -1254,9 +1255,13 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision):
 
 # --- Servers (amendment S3, E1 and E2) ------------------------------------------
 
+# Spec S12, R2: bytes of file data of the files server; from one block to
+# 64 MB (the server keeps them in its own memory, D-140).
+RANGO_FILES_SPACE = (4096, 1 << 26)
+
 # Keys of [limits], all of them required (D-245, 8), and their ranges (E2).
 LIMITES = ("max_tasks", "max_threads", "task_untyped_bits", "load_window_bits", "max_handles", "max_procs",
-           "os2_max_procs", "os2_timer_interval", "os2_max_sems", "window_bits", "window_threshold")
+           "os2_max_procs", "os2_timer_interval", "os2_max_sems", "window_bits", "window_threshold", "files_space")
 RANGO_MAX_TASKS = (2, 256)
 RANGO_MAX_THREADS = (2, 16)
 RANGO_UNTYPED_BITS = (16, 28)
@@ -1441,6 +1446,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
     os2_max_sems = _entero(lim["os2_max_sems"], al, "limits.os2_max_sems", *RANGO_OS2_MAX_SEMS)
     window_bits = _entero(lim["window_bits"], al, "limits.window_bits", *RANGO_VENTANA_BITS)
     window_threshold = _entero(lim["window_threshold"], al, "limits.window_threshold", 0, MAX_BYTES)
+    files_space = _entero(lim["files_space"], al, "limits.files_space", *RANGO_FILES_SPACE)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -1565,7 +1571,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
                      max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo),
-                     os2_max_sems, window_bits, window_threshold)
+                     os2_max_sems, window_bits, window_threshold, files_space)
     _verificar_cspace(srv)
     _verificar_ventanas(srv)
     return srv

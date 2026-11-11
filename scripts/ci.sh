@@ -23,8 +23,8 @@
 #   build-A     scripts/build.sh A with the variants s1, s3, s5, s7, s8, s9, st,
 #               s10n and s11n
 #   build-B     scripts/build.sh B with the variants s1, s3, s4, s5, s6b, s7,
-#               s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11 and
-#               s11n
+#               s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11,
+#               s11n and s12
 #   analisis    scripts/check-analisis.sh (Spec SQ, R2; D-231, D-238): gcc
 #               -fanalyzer and cppcheck over the own code of the images and of
 #               the host tests, with an exception list each; it needs the two
@@ -73,7 +73,7 @@ done
 [ "$RUN" = 1 ] || container_exec "$0" "$@"
 
 VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n s11n)
-VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n)
+VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12)
 TESTS_A=(s3 s5 s7 s8 s9 st s10n s11n)
 TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n)
 

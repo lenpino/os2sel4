@@ -1,7 +1,8 @@
 /*
  * objects server (Spec S8, R6; D-111, D-113, D-119, D-122 to D-124). Owner of
  * one handle table per process (tabla.c). install, proc_exit and stats belong
- * to the personality; query and close, to the calling process (badge). Every
+ * to the personality; query, close and open (Spec S12, D-256), to the
+ * calling process (badge). Every
  * reference is registered in the owner server with objref synchronously: an
  * entry is published only after the owner accepts the add and freed only
  * after it answers the drop. A single thread and one request at a time; no
@@ -121,6 +122,58 @@ enum os_status kal42_ipc_objects_close(const struct gen_caller *caller, os_handl
         return OS_INTERNAL;
     }
     return OS_OK;
+}
+
+/*
+ * Spec S12, R2 (D-256): open for the calling process (badge), as close. The
+ * procid is the one of the live table of the PID index of the badge; the
+ * open parameters go to the owner without being read here. The entry is
+ * published only after the owner accepts, and cancelled otherwise; with OK
+ * but rights out of range, the owner is told to drop the reference.
+ */
+enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t owner, uint32_t flags, uint32_t mode,
+                                      os_size_t cbfile, const uint8_t *name, uint32_t name_len, os_handle_t *h,
+                                      uint32_t *action)
+{
+    os_procid_t proc;
+    os_objid_t obj = os_objid(0);
+    uint32_t rights = 0;
+    enum os_status st;
+
+    if (!es_proceso(caller) || caller->pid >= tabla.max_procs || !tabla.p[caller->pid].viva)
+        return OS_NOT_FOUND;
+    if (!dueno_valido(owner))
+        return OS_INVALID_ARGUMENT;
+    proc = tabla.p[caller->pid].proc;
+    if ((st = tabla_reservar(&tabla, proc, TABLA_MENOR_LIBRE, h)) != OS_OK)
+        return st;
+    st = gen_objref_open(owner, proc, *h, flags, mode, cbfile, name, name_len, &obj, &rights, action);
+    switch (st) {
+    case OS_OK:
+        if ((rights & ~DERECHOS) != 0) {
+            tabla_cancelar(&tabla, proc, *h);
+            registrar("objref.open con derechos reservados", owner, rights);
+            if (gen_objref_drop(owner, proc, *h) != OS_OK)
+                registrar("objref.drop sin respuesta válida del dueño", owner, 0);
+            return OS_INTERNAL;
+        }
+        tabla_publicar(&tabla, proc, *h, owner, obj, rights);
+        return OS_OK;
+    case OS_INVALID_ARGUMENT:
+    case OS_ACCESS_DENIED:
+    case OS_NOT_FOUND:
+    case OS_ALREADY_EXISTS:
+    case OS_BUSY:
+    case OS_NO_MEMORY:
+    case OS_QUOTA_EXCEEDED:
+    case OS_NOT_SUPPORTED:
+        tabla_cancelar(&tabla, proc, *h);
+        return st;   /* the owner rejected the open */
+    default:
+        tabla_cancelar(&tabla, proc, *h);
+        registrar("objref.open sin respuesta válida del dueño", owner, st);
+        return OS_INTERNAL;
+    }
 }
 
 /* objref.drop_all on every owner of proc, then deletes its table. NOT_FOUND: no table. */

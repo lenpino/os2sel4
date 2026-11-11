@@ -181,6 +181,9 @@ class Contenido(unittest.TestCase):
             "close": (3, [("h", "handle")], []),
             # id 4 (proc_exit) retired: proclife.exit of objects (Spec S9, D-198).
             "stats": (5, [], [("used", "u32"), ("procs", "u32")]),
+            # Spec S12, R2 (D-256): the open delegated to the owner.
+            "open": (6, [("owner", "u32"), ("flags", "u32"), ("mode", "u32"), ("cbfile", "size"),
+                         ("name", "bytes")], [("h", "handle"), ("action", "u32")]),
         })
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")
         self.assertEqual(set(self.ops["objects"]["install"].errores),
@@ -208,9 +211,13 @@ class Contenido(unittest.TestCase):
             "add": (1, [("proc", "procid"), ("h", "handle"), ("obj", "objid"), ("rights", "u32")], []),
             "drop": (2, [("proc", "procid"), ("h", "handle")], []),
             "drop_all": (3, [("proc", "procid")], []),
+            "open": (4, [("proc", "procid"), ("h", "handle"), ("flags", "u32"), ("mode", "u32"), ("cbfile", "size"),
+                         ("name", "bytes")], [("obj", "objid"), ("rights", "u32"), ("action", "u32")]),
         })
-        self.assertEqual(self.svc["io"].implementadores, ["console"])
-        self.assertEqual(self.svc["objref"].implementadores, ["console"])
+        # Spec S12, R2 (D-256): objref.open; files implements io and objref.
+        self.assertEqual(self.ops["objref"]["open"].id, 4)
+        self.assertEqual(self.svc["io"].implementadores, ["console", "files"])
+        self.assertEqual(self.svc["objref"].implementadores, ["console", "files"])
 
     def test_console(self):
         # Spec S7, R1 (D-62) and amendment S8: new stats; id 3 stays reserved (D-64).
@@ -352,13 +359,14 @@ class Contenido(unittest.TestCase):
         self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits, srv.max_handles), (64, 16, 22, 256))
         self.assertEqual([(s.nombre, s.id, s.boot_order) for s in srv.servidores],
                          [("time", 7, 1), ("memory", 2, 2), ("objects", 5, 3), ("proc", 6, 4), ("console", 3, 5),
-                          ("os2", 1, 6)])
+                          ("files", 9, 6), ("os2", 1, 7)])
         # Spec S9 (D-198 to D-201): call graph, participants, bank and limits.
         self.assertEqual({s.nombre: s.calls for s in srv.servidores if s.calls},
-                         {"objects": ["console"], "proc": ["root", "objects", "memory", "console", "time"],
-                          "os2": ["root", "proc", "objects", "memory", "console", "time"]})
+                         {"objects": ["console", "files"],
+                          "proc": ["root", "objects", "memory", "console", "files", "time"],
+                          "os2": ["root", "proc", "objects", "memory", "console", "files", "time"]})
         self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order is not None},
-                         {"time": 0, "objects": 1, "console": 2, "memory": 3})
+                         {"time": 0, "objects": 1, "console": 2, "files": 3, "memory": 4})
         # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
                          {"proc": 63, "time": 1024, "os2": 240})
@@ -372,13 +380,15 @@ class Contenido(unittest.TestCase):
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
-                          "console": ["io", "objref", "xfer", "proclife"]})
+                          "console": ["io", "objref", "xfer", "proclife"],
+                          "files": ["io", "objref", "xfer", "proclife"]})   # Spec S12, R2
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
-            {"time": (12, 22), "memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "os2": (12, 22)},
+            {"time": (12, 22), "memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "files": (12, 22),
+             "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)
         # Production startup list is empty; the test images set their own (S6b).

@@ -38,3 +38,29 @@ errors = []
 in = [
   { name = "proc", type = "procid" },
 ]
+
+# Spec S12, R2 (D-256): objects asks the owner to open an object for (proc, h),
+# a handle it has reserved; the owner registers the reference itself (there is
+# no objref.add afterwards). name, flags, mode and cbfile are opaque to
+# objects: the owner validates them. On OK the owner returns the object, the
+# rights the handle gets and the action taken; on any other status it keeps no
+# reference and no object. An owner without files answers NOT_SUPPORTED.
+[[op]]
+name = "open"
+id = 4
+reply = true
+errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "BUSY", "NO_MEMORY",
+          "QUOTA_EXCEEDED", "NOT_SUPPORTED"]
+in = [
+  { name = "proc",   type = "procid" },
+  { name = "h",      type = "handle" },
+  { name = "flags",  type = "u32" },
+  { name = "mode",   type = "u32" },
+  { name = "cbfile", type = "size" },
+  { name = "name",   type = "bytes", max = 260 },
+]
+out = [
+  { name = "obj",    type = "objid" },
+  { name = "rights", type = "u32" },
+  { name = "action", type = "u32" },
+]

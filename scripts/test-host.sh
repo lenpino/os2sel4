@@ -78,6 +78,9 @@ make -s -C "$ROOT/test/os2tick" run
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run
 
+echo "== núcleo del servidor files (test/files, Spec S12): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/files" run
+
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run
 

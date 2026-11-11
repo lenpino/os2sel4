@@ -123,6 +123,11 @@ target_link_libraries(os2sel4_os2exec_sel4 PUBLIC os2sel4_os2exec os2sel4_client
 add_library(kal42_objref STATIC objref/objref.c)
 target_include_directories(kal42_objref PUBLIC objref ${OS2SEL4_GEN}/include)
 
+# Core of the files server (Spec S12, R2): standalone C, tested in the host (test/files/).
+add_library(kal42_files STATIC files/files.c)
+target_include_directories(kal42_files PUBLIC files ${OS2SEL4_GEN}/include)
+target_link_libraries(kal42_files PUBLIC kal42_objref)
+
 # Client route cache (Spec S8, R7; D-123): monitor and native processes.
 add_library(kal42_objclient STATIC objclient/objclient.c)
 target_include_directories(kal42_objclient PUBLIC objclient ${OS2SEL4_GEN}/include)
@@ -196,7 +201,7 @@ endfunction()
 
 foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2sem os2term
         os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_objclient os2sel4_lx os2sel4_os2exec
+        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})

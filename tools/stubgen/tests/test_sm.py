@@ -45,7 +45,7 @@ class AlarmaTime(unittest.TestCase):
         c = gen["roottask/gen_boot_table.c"]
         bloques = re.findall(r'\.name = "(\w+)",.*?\.alarm_client = (\d)', c, re.S)
         self.assertEqual(sorted(n for n, v in bloques if v == "1"), ["os2"])
-        self.assertEqual(len(bloques), 6)
+        self.assertEqual(len(bloques), 7)   # files since Spec S12, R2
 
     def test_sin_acceso_denegado(self):
         codigo, err, _ = generar(("idl/core/time.toml", 'callers = ["personality"]\nerrors = ["ACCESS_DENIED"]',
