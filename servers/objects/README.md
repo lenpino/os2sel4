@@ -29,9 +29,10 @@ Arranca después de memoria y antes de la consola (`boot_order` 2).
   ocupada; libre o reservada, `INVALID_HANDLE`; fuera de rango,
   `INVALID_ARGUMENT`; sin tabla (o un llamador que es servidor), `NOT_FOUND`.
 - **`close(h)`** (el proceso del badge): valida índice y generación (si no,
-  `INVALID_HANDLE`), llama a `objref.drop` en el dueño y libera la entrada;
-  su generación crece. Tras `OK`, el cliente borra el índice de su caché
-  (`invalidates`, D-123).
+  `INVALID_HANDLE`), llama a `objref.drop` en el dueño y, si el dueño
+  acepta, libera la entrada; su generación crece. Si la baja falla, la
+  entrada se conserva y el cierre puede repetirse (BUG-002). Tras `OK`, el
+  cliente borra el índice de su caché (`invalidates`, D-123).
 - **`open(owner, flags, mode, cbfile, name) → h, action`** (Spec S12, R2;
   D-256; el proceso del badge, como `close`): toma el `procid` de la tabla
   viva del índice del badge (sin tabla, o un llamador que es servidor,
@@ -40,19 +41,27 @@ Arranca después de memoria y antes de la consola (`boot_order` 2).
   apertura como datos opacos, que `objects` no lee. Publica la entrada con el
   objeto y los derechos del dueño; si el dueño rechaza, cancela la reserva y
   devuelve su estado. Un dueño que no implementa `objref` da
-  `INVALID_ARGUMENT`. Si el dueño responde `OK` con derechos reservados,
-  `objects` cancela la reserva, le pide `objref.drop` y devuelve `INTERNAL`.
+  `INVALID_ARGUMENT`. Si el dueño responde `OK` con derechos reservados, o
+  una respuesta inválida, `objects` le pide `objref.drop` (un handle que el
+  dueño no conoce no cambia nada) y devuelve `INTERNAL`. Si la baja
+  procede, cancela la reserva; si falla, la entrada queda pendiente con su
+  dueño: no es visible para `query` ni `close`, conserva el índice y
+  `proclife.exit` la incluye (BUG-002).
   No hay `objref.add` después de una apertura.
 - **`proclife.exit(proc)`** (Spec S9, D-198; antes `objects.proc_exit`,
   retirada en S9): solo `proc` (`callers`), idempotente. `objref.drop_all(proc)`
-  en cada dueño con entradas del proceso y borra la tabla.
+  en cada dueño con entradas ocupadas o pendientes del proceso. Las entradas
+  de un dueño se liberan cuando acepta; la tabla se borra cuando todos
+  aceptaron. Si alguno falla, devuelve `INTERNAL` y conserva la tabla con
+  las entradas de ese dueño: `proc` deja el proceso en `CLEANUP_PENDING` y
+  el reintento repite solo esas bajas (D-198, BUG-002). Sin tabla, `OK`.
 - **`stats() → used, procs`** (solo la personalidad): entradas ocupadas y
   tablas vivas, para las pruebas de fugas.
 - Derechos neutros: bit 0 `READ`, bit 1 `WRITE`, bit 2 `SEEK`, bit 3
   `QUERY`.
-- Un dueño que no responde bien a `objref` da `INTERNAL` (la entrada
-  reservada se cancela; en `close` y `proc_exit`, la entrada se libera igual)
-  y se registra con «objetos: ». Con `GEN_CHECK_STATUS`, un estado no
+- Un dueño que no responde bien a `objref` da `INTERNAL` y se registra con
+  «objetos: ». En `install`, la entrada reservada se cancela; en `close`,
+  `open` y `proclife.exit`, la entrada se conserva como se describe arriba. Con `GEN_CHECK_STATUS`, un estado no
   declarado también.
 
 ## Orden y concurrencia (D-119)

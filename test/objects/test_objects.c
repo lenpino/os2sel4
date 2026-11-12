@@ -203,10 +203,11 @@ static void respuesta_invalida(void)
     os_handle_t h, hq;
     uint32_t accion, owner, rights;
 
-    /* An unexpected status: INTERNAL, nothing published. */
+    /* An unexpected status: INTERNAL, nothing published, and the owner is told to drop (BUG-002). */
     preparar();
     open_st = OS_IO_ERROR;
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
+    CHECK_EQ(ult.n_drop, 1);
     CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
     /* OK with reserved rights: INTERNAL, and the owner is told to drop the reference. */
     preparar();
@@ -336,26 +337,93 @@ static void duenos_invalidos(void)
     os_handle_t h, hq;
     uint32_t accion, owner, rights;
 
-    /* close: the owner fails the drop; the handle is freed anyway and the answer is INTERNAL. */
+    /* close (BUG-002): the owner fails the drop; INTERNAL and the entry stays, so the close can be repeated. */
     preparar();
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
     drop_st = OS_IO_ERROR;
     CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_INTERNAL);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_OK);
+    CHECK_EQ(os_handle_v(hq), os_handle_v(h));
+    drop_st = OS_OK;
+    CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_OK);
+    CHECK_EQ(ult.n_drop, 2);
     CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
-    /* open with reserved rights and a failing drop: still INTERNAL, nothing published. */
+    CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_INVALID_HANDLE);
+    CHECK_EQ(ult.n_drop, 2);
+}
+
+/* BUG-002: an open undone with a failing drop leaves a pending entry that proclife.exit drops. */
+static void apertura_pendiente(void)
+{
+    static const enum os_status fallas[] = { OS_OK, OS_IO_ERROR };   /* reserved rights; invalid reply */
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights, usados = 0, n = 0, i;
+
+    for (i = 0; i < sizeof fallas / sizeof fallas[0]; i++) {
+        preparar();
+        open_st = fallas[i];
+        open_rights = fallas[i] == OS_OK ? 0x10u : 0xFu;
+        drop_st = OS_IO_ERROR;
+        CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
+        CHECK_EQ(ult.n_drop, 1);
+        CHECK_EQ(ult.server, DUENO_ARCHIVOS);
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+        CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+        CHECK_EQ(usados, 3);
+        /* The index stays taken: the next open gets 4. */
+        open_st = OS_OK;
+        open_rights = 0xFu;
+        drop_st = OS_OK;
+        CHECK_EQ(abrir(&proceso, DUENO_CONSOLA, &h, &accion), OS_OK);
+        CHECK_EQ(os_handle_index(h), 4);
+        /* proclife.exit reaches files although its only entry is the pending one. */
+        CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_OK);
+        CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_OK);
+        CHECK_EQ(ult.n_drop_all, 2);
+        CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+        CHECK_EQ(usados, 0);
+        CHECK_EQ(n, 0);
+    }
+    /* With a drop that works, nothing stays: the index is free again. */
     preparar();
-    open_rights = 0x10u;
-    drop_st = OS_IO_ERROR;
+    open_st = OS_IO_ERROR;
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
     CHECK_EQ(ult.n_drop, 1);
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
-    /* proclife.exit: a failing drop_all of one owner is INTERNAL; the table is gone anyway. */
+    open_st = OS_OK;
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(os_handle_index(h), 3);
+}
+
+/* BUG-002, D-198: a failing drop_all keeps that owner and the table; the retry repeats only it. */
+static void salida_pendiente(void)
+{
+    os_handle_t h;
+    uint32_t accion, usados = 0, n = 0;
+
     preparar();
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
     drop_all_st = OS_IO_ERROR;
     CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_INTERNAL);
     CHECK_EQ(ult.n_drop_all, 2);
+    /* The console entries are gone; the one of files and the table stay. */
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 1);
+    CHECK_EQ(n, 1);
+    /* A retry that fails again changes nothing. */
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_INTERNAL);
+    CHECK_EQ(ult.n_drop_all, 3);
+    CHECK_EQ(ult.drop_all_servers[2], DUENO_ARCHIVOS);
+    drop_all_st = OS_OK;
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_OK);
+    CHECK_EQ(ult.n_drop_all, 4);
+    CHECK_EQ(ult.drop_all_servers[3], DUENO_ARCHIVOS);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 0);
+    CHECK_EQ(n, 0);
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_NOT_FOUND);
+    /* Idempotent once complete. */
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_OK);
+    CHECK_EQ(ult.n_drop_all, 4);
 }
 
 static void estadisticas(void)
@@ -384,6 +452,8 @@ int main(void)
     fin_de_proceso();
     install_rechazado();
     duenos_invalidos();
+    apertura_pendiente();
+    salida_pendiente();
     estadisticas();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;

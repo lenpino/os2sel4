@@ -109,6 +109,18 @@ void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h)
     }
 }
 
+void tabla_pendiente(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner)
+{
+    struct tabla_proc *tp = tabla_de(t, proc);
+    struct tabla_ent *e = tp ? entrada(tp, t->max_handles, h, TABLA_RESERVADA) : 0;
+
+    if (e == 0)
+        return;
+    e->estado = TABLA_PENDIENTE;
+    e->owner = owner;
+    e->rights = 0;
+}
+
 enum os_status tabla_consultar(const struct tabla *t, uint32_t pid, uint32_t index, const struct tabla_ent **e,
                                os_handle_t *h)
 {
@@ -159,7 +171,7 @@ uint32_t tabla_duenos(const struct tabla_proc *tp, uint32_t max_handles, uint32_
     uint32_t k, j, n = 0;
 
     for (k = 0; k < max_handles; k++) {
-        if (tp->e[k].estado != TABLA_OCUPADA)
+        if (tp->e[k].estado != TABLA_OCUPADA && tp->e[k].estado != TABLA_PENDIENTE)
             continue;
         for (j = 0; j < n && owners[j] != tp->e[k].owner; j++)
             ;
@@ -167,6 +179,24 @@ uint32_t tabla_duenos(const struct tabla_proc *tp, uint32_t max_handles, uint32_
             owners[n++] = tp->e[k].owner;
     }
     return n;
+}
+
+void tabla_soltar_dueno(struct tabla *t, struct tabla_proc *tp, uint32_t owner)
+{
+    uint32_t k;
+
+    for (k = 0; k < t->max_handles; k++) {
+        struct tabla_ent *e = &tp->e[k];
+
+        if (e->owner != owner || (e->estado != TABLA_OCUPADA && e->estado != TABLA_PENDIENTE))
+            continue;
+        if (e->estado == TABLA_OCUPADA) {
+            t->usados--;
+            e->gen++;
+        }
+        e->estado = TABLA_LIBRE;
+        tp->n--;
+    }
 }
 
 void tabla_borrar(struct tabla *t, struct tabla_proc *tp)

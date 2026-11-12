@@ -8,7 +8,9 @@
  * An entry goes through three states: free, reserved (while objects waits for
  * the reply of the owner's objref.add) and occupied (published). Only an
  * occupied one is visible to query and close (D-119: it is published after
- * the owner accepts).
+ * the owner accepts). A fourth state, pending, keeps the owner of a
+ * reference that objects could not drop after an open (BUG-002): invisible
+ * to query and close, it is dropped with objref.drop_all at proclife.exit.
  */
 
 #pragma once
@@ -23,6 +25,7 @@ enum tabla_estado {
     TABLA_LIBRE = 0,
     TABLA_RESERVADA,
     TABLA_OCUPADA,
+    TABLA_PENDIENTE,
 };
 
 struct tabla_ent {
@@ -69,6 +72,12 @@ void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t o
 void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h);
 
 /*
+ * open, second part: the owner keeps a reference that objects could not
+ * drop; the reserved entry becomes pending with its owner (BUG-002).
+ */
+void tabla_pendiente(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner);
+
+/*
  * query: occupied entry of the index in the table of PID index pid (badge).
  * Returns OS_OK with *e, OS_NOT_FOUND (no table), OS_INVALID_ARGUMENT (index
  * out of range) or OS_INVALID_HANDLE (entry not occupied).
@@ -90,10 +99,17 @@ void tabla_liberar(struct tabla *t, uint32_t pid, os_handle_t h);
 struct tabla_proc *tabla_de(struct tabla *t, os_procid_t proc);
 
 /*
- * proc_exit: distinct owners with occupied entries in table tp, in owners
- * (up to max); returns how many.
+ * proc_exit: distinct owners with occupied or pending entries in table tp, in
+ * owners (up to max); returns how many.
  */
 uint32_t tabla_duenos(const struct tabla_proc *tp, uint32_t max_handles, uint32_t *owners, uint32_t max);
+
+/*
+ * proc_exit: the owner accepted objref.drop_all; frees the occupied and
+ * pending entries of owner in tp. The table stays, so a retry still finds
+ * the owners whose drop failed (D-198, BUG-002).
+ */
+void tabla_soltar_dueno(struct tabla *t, struct tabla_proc *tp, uint32_t owner);
 
 /* proc_exit, end: deletes the table of proc. The generations are kept. */
 void tabla_borrar(struct tabla *t, struct tabla_proc *tp);

@@ -5,7 +5,8 @@
  * calling process (badge). Every
  * reference is registered in the owner server with objref synchronously: an
  * entry is published only after the owner accepts the add and freed only
- * after it answers the drop. A single thread and one request at a time; no
+ * after it accepts the drop; otherwise it stays, so the close or the
+ * proclife.exit can be repeated (D-198, BUG-002). A single thread and one request at a time; no
  * objref implementer calls objects while serving it, so the call cannot
  * deadlock in a cycle (D-119).
  * Unexpected errors are logged on COM2 with «objetos: ».
@@ -116,20 +117,38 @@ enum os_status kal42_ipc_objects_close(const struct gen_caller *caller, os_handl
         return st;
     owner = e->owner;
     st = gen_objref_drop(owner, tabla.p[caller->pid].proc, h);
-    tabla_liberar(&tabla, caller->pid, h);
     if (st != OS_OK) {
         registrar("objref.drop sin respuesta válida del dueño", owner, st);
-        return OS_INTERNAL;
+        return OS_INTERNAL;   /* the entry stays: the close can be repeated */
     }
+    tabla_liberar(&tabla, caller->pid, h);
     return OS_OK;
+}
+
+/*
+ * An open that failed after the owner may have taken the reference (OK with
+ * reserved rights, or an invalid reply): the owner is told to drop it (a
+ * drop of an unknown handle changes nothing). If the drop fails, the entry
+ * stays pending with its owner for proclife.exit (BUG-002).
+ */
+static void deshacer_apertura(os_procid_t proc, os_handle_t h, uint32_t owner)
+{
+    enum os_status st = gen_objref_drop(owner, proc, h);
+
+    if (st == OS_OK) {
+        tabla_cancelar(&tabla, proc, h);
+        return;
+    }
+    tabla_pendiente(&tabla, proc, h, owner);
+    registrar("objref.drop sin respuesta válida del dueño", owner, st);
 }
 
 /*
  * Spec S12, R2 (D-256): open for the calling process (badge), as close. The
  * procid is the one of the live table of the PID index of the badge; the
  * open parameters go to the owner without being read here. The entry is
- * published only after the owner accepts, and cancelled otherwise; with OK
- * but rights out of range, the owner is told to drop the reference.
+ * published only after the owner accepts, and cancelled if it rejects; with
+ * OK but rights out of range, or an invalid reply, the open is undone.
  */
 enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t owner, uint32_t flags, uint32_t mode,
                                       os_size_t cbfile, const uint8_t *name, uint32_t name_len, os_handle_t *h,
@@ -151,10 +170,8 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
     switch (st) {
     case OS_OK:
         if ((rights & ~DERECHOS) != 0) {
-            tabla_cancelar(&tabla, proc, *h);
             registrar("objref.open con derechos reservados", owner, rights);
-            if (gen_objref_drop(owner, proc, *h) != OS_OK)
-                registrar("objref.drop sin respuesta válida del dueño", owner, 0);
+            deshacer_apertura(proc, *h, owner);
             return OS_INTERNAL;
         }
         tabla_publicar(&tabla, proc, *h, owner, obj, rights);
@@ -170,13 +187,17 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
         tabla_cancelar(&tabla, proc, *h);
         return st;   /* the owner rejected the open */
     default:
-        tabla_cancelar(&tabla, proc, *h);
         registrar("objref.open sin respuesta válida del dueño", owner, st);
+        deshacer_apertura(proc, *h, owner);
         return OS_INTERNAL;
     }
 }
 
-/* objref.drop_all on every owner of proc, then deletes its table. NOT_FOUND: no table. */
+/*
+ * objref.drop_all on every owner of proc. The entries of an owner are freed
+ * when it accepts; the table is deleted only when every owner accepted, so a
+ * retry from proc (D-198) repeats only the failed ones. NOT_FOUND: no table.
+ */
 static enum os_status salida(os_procid_t proc)
 {
     struct tabla_proc *tp;
@@ -192,9 +213,12 @@ static enum os_status salida(os_procid_t proc)
         if (r != OS_OK) {
             registrar("objref.drop_all sin respuesta válida del dueño", owners[i], r);
             st = OS_INTERNAL;
+        } else {
+            tabla_soltar_dueno(&tabla, tp, owners[i]);
         }
     }
-    tabla_borrar(&tabla, tp);
+    if (st == OS_OK)
+        tabla_borrar(&tabla, tp);
     return st;
 }
 

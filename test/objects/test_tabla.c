@@ -1,7 +1,8 @@
 /*
  * Host tests of servers/objects/tabla.c (Spec S8, R6; D-124): lowest free,
  * exact index, occupied, full table, generation on reuse, cancelled
- * reservation, query, close and proc_exit.
+ * reservation, query, close and proc_exit; pending entries and the
+ * proc_exit by owner (BUG-002).
  */
 
 #include "prueba.h"
@@ -163,6 +164,51 @@ static void proc_exit(void)
     CHECK_EQ(os_handle_gen(h), 1);
 }
 
+/* BUG-002: a pending entry is invisible, keeps its index and its owner, and is freed by owner. */
+static void pendiente_y_salida_por_dueno(void)
+{
+    os_procid_t p = os_procid_make(3, 1);
+    const struct tabla_ent *e;
+    struct tabla_proc *tp;
+    uint32_t owners[4];
+    os_handle_t h, hp, q;
+
+    preparar();
+    CHECK_EQ(instalar(p, 0, CONSOLA, &h), OS_OK);
+    CHECK_EQ(tabla_reservar(&t, p, TABLA_MENOR_LIBRE, &hp), OS_OK);
+    tabla_pendiente(&t, p, hp, DISCO);
+    CHECK_EQ(os_handle_index(hp), 1);
+    CHECK_EQ(tabla_consultar(&t, 3, 1, &e, &q), OS_INVALID_HANDLE);
+    CHECK_EQ(tabla_validar(&t, 3, hp, &e), OS_INVALID_HANDLE);
+    CHECK_EQ(t.usados, 1);
+    /* Its index is not free; a second pending of the same handle changes nothing. */
+    CHECK_EQ(tabla_reservar(&t, p, TABLA_MENOR_LIBRE, &h), OS_OK);
+    CHECK_EQ(os_handle_index(h), 2);
+    tabla_cancelar(&t, p, h);
+    tabla_pendiente(&t, p, hp, CONSOLA);
+    tp = tabla_de(&t, p);
+    CHECK_EQ(tabla_duenos(tp, HANDLES, owners, 4), 2);
+    CHECK_EQ(owners[0], CONSOLA);
+    CHECK_EQ(owners[1], DISCO);
+    /* The console accepts its drop_all: its entry goes, the pending one of the disk stays. */
+    tabla_soltar_dueno(&t, tp, CONSOLA);
+    CHECK_EQ(t.usados, 0);
+    CHECK_EQ(tp->n, 1);
+    CHECK_EQ(tabla_duenos(tp, HANDLES, owners, 4), 1);
+    CHECK_EQ(owners[0], DISCO);
+    CHECK(tabla_de(&t, p) == tp);
+    tabla_soltar_dueno(&t, tp, DISCO);
+    CHECK_EQ(tp->n, 0);
+    CHECK_EQ(tabla_duenos(tp, HANDLES, owners, 4), 0);
+    tabla_borrar(&t, tp);
+    CHECK_EQ(t.procs, 0);
+    /* The freed occupied entry got a new generation; the pending one, never published, did not. */
+    CHECK_EQ(instalar(os_procid_make(3, 2), 0, CONSOLA, &h), OS_OK);
+    CHECK_EQ(os_handle_gen(h), 1);
+    CHECK_EQ(instalar(os_procid_make(3, 2), 1, CONSOLA, &h), OS_OK);
+    CHECK_EQ(os_handle_gen(h), 0);
+}
+
 int main(void)
 {
     PRUEBA(menor_libre_y_exacto);
@@ -172,5 +218,6 @@ int main(void)
     PRUEBA(reserva_cancelada);
     PRUEBA(consultar);
     PRUEBA(proc_exit);
+    PRUEBA(pendiente_y_salida_por_dueno);
     return PRUEBA_FIN();
 }
