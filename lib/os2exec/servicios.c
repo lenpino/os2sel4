@@ -30,6 +30,15 @@ static enum os_status proc_terminate(void *ctx, os_procid_t proc, uint32_t reaso
     return gen_proc_terminate(proc, reason, code);
 }
 
+static enum os_status proc_query(void *ctx, os_procid_t proc, uint32_t *state)
+{
+    os_procid_t parent = os_procid(0);
+    uint32_t reason = 0, code = 0;
+
+    (void)ctx;
+    return gen_proc_query(proc, state, &parent, &reason, &code);
+}
+
 static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)
 {
     (void)ctx;
@@ -187,6 +196,7 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .ctx = 0,
     .proc_create = proc_create,
     .proc_terminate = proc_terminate,
+    .proc_query = proc_query,
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
     .task_stop_thread = task_stop_thread,

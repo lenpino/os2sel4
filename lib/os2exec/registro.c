@@ -93,7 +93,7 @@ void os2exec_init(struct os2exec *x, const struct os2exec_ops *ops)
     x->nmod = 0;
     x->sig_ordinal = 1;
     for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
-        x->procs[i].vivo = 0;
+        x->procs[i].vivo = x->procs[i].liberando = 0;
 }
 
 int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod)
@@ -342,6 +342,7 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         if (p->vivo)
             continue;
         p->vivo = 1;
+        p->liberando = 0;
         p->proc = proc;
         p->x = x;
         p->n = 0;
@@ -379,6 +380,7 @@ void os2exec_descargar(struct os2exec *x, struct os2exec_proc *p)
     p->n = 0;
     arena_init_global(&p->arena, &x->global);
     p->vivo = 0;
+    p->liberando = 0;
 }
 
 static int instanciado(const struct os2exec_proc *p, uint32_t mod)

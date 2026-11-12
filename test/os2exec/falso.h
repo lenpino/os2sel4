@@ -57,6 +57,15 @@ extern uint32_t falso_ventanas, falso_drenados;
 /* Spec S13, R1: TCB indexes cleared by vmctl.epoch_clear; it fails with INTERNAL if falso_epoca_falla. */
 extern uint32_t falso_epocas_limpiadas;
 extern int falso_epoca_falla;
+/*
+ * BUG-001 (precision of D-198): status of proc.terminate (OK by default; any
+ * other keeps the regions, as proc in CLEANUP_PENDING), and the answer of
+ * proc.query (status and state; OK and EXITED by default) with its count.
+ * An OK with EXITED, or NOT_FOUND, destroys the regions: proc ended.
+ */
+extern enum os_status falso_terminar_st, falso_query_st;
+extern uint32_t falso_query_estado;
+extern int falso_queries;
 /* Spec S10, R8: the warnings of ops->aviso, one per line. */
 extern char falso_avisos[512];
 extern const struct os2exec_ops falso_ops;

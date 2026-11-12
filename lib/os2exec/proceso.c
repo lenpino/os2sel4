@@ -310,8 +310,33 @@ enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint3
     const struct os2exec_ops *o = x->ops;
     enum os_status st = o->proc_terminate(o->ctx, p->proc, reason, code);
 
-    os2exec_descargar(x, p);
+    if (st == OS_OK)
+        os2exec_descargar(x, p);
+    else
+        p->liberando = 1;   /* entry, instance counters and slot stay (BUG-001) */
     return st;
+}
+
+void os2exec_liberar_pendientes(struct os2exec *x)
+{
+    const struct os2exec_ops *o = x->ops;
+    uint32_t i, estado;
+
+    for (i = 0; i < OS2EXEC_MAX_PROCS; i++) {
+        struct os2exec_proc *p = &x->procs[i];
+        enum os_status st;
+
+        if (!p->vivo || !p->liberando)
+            continue;
+        estado = 0;
+        st = o->proc_query(o->ctx, p->proc, &estado);
+        if ((st == OS_OK && estado == OS2EXEC_PROC_EXITED) || st == OS_NOT_FOUND) {
+            o->aviso(o->ctx, "os2: liberacion completada pid=", os_procid_index(p->proc));
+            os2exec_descargar(x, p);
+        } else if (st == OS_OK && estado == OS2EXEC_PROC_RUNNING) {
+            o->aviso(o->ctx, "os2: liberacion pendiente con proc RUNNING pid=", os_procid_index(p->proc));
+        }
+    }
 }
 
 _Static_assert(OS2EXEC_INTERNA_R == OS2EXEC_PROT_R, "derechos de internas.h");
@@ -413,6 +438,20 @@ static void limpiar_error(struct os2exec_error *e)
     e->valor = 0;
 }
 
+/*
+ * A startup failure before the slot exists (precision of D-198, BUG-001):
+ * there is no local entry to keep; a status other than OK goes to COM2 and
+ * only proc retries.
+ */
+static void terminar_sin_entrada(struct os2exec *x, os_procid_t proc)
+{
+    const struct os2exec_ops *o = x->ops;
+    enum os_status st = o->proc_terminate(o->ctx, proc, OS2EXEC_START_FAILED, 0);
+
+    if (st != OS_OK)
+        o->aviso(o->ctx, "os2: arranque fallido, proc.terminate estado=", (uint32_t)st);
+}
+
 enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config *cfg, struct os2exec_proc **pp,
                                   struct os2exec_error *e)
 {
@@ -427,12 +466,12 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
     /* After proc.create every failure ends the process with START_FAILED (Spec S9). */
     if ((st = o->space_create(o->ctx, proc, KIND_OS2)) != OS_OK) {
         fallar(e, st, "vmctl.space_create", 0);
-        o->proc_terminate(o->ctx, proc, OS2EXEC_START_FAILED, 0);
+        terminar_sin_entrada(x, proc);
         return st;
     }
     if ((p = os2exec_proc_nuevo(x, proc)) == 0) {
         fallar(e, OS_QUOTA_EXCEEDED, "procesos", OS2EXEC_MAX_PROCS);
-        o->proc_terminate(o->ctx, proc, OS2EXEC_START_FAILED, 0);
+        terminar_sin_entrada(x, proc);
         return OS_QUOTA_EXCEEDED;
     }
     p->hilos[0].prio = cfg->prioridad;   /* the seL4 priority of thread 1, inherited by its threads */

@@ -244,6 +244,8 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     enum os_status st;
 
     copiar_modulo(f->mod, modulo, sizeof modulo);
+    /* A later termination: one pass over the processes in pending release (BUG-001). */
+    os2exec_liberar_pendientes(&x);
     /* Phase 3 only (Spec S13): no resource of the process before the end of phase 2. */
     if (!os2term_liberable(&terms[p - x.procs])) {
         kal42_puts("os2: terminacion falla pid=");
@@ -473,12 +475,12 @@ static void terminar_pendientes(void)
 
         if (f.pendiente) {
             fines[k].pendiente = 0;
-            if (x.procs[k].vivo)
+            if (x.procs[k].vivo && !x.procs[k].liberando)
                 iniciar_terminacion(&x.procs[k], &f);
         }
         if (ev != EV_NINGUNO) {
             eventos[k] = EV_NINGUNO;
-            if (x.procs[k].vivo)
+            if (x.procs[k].vivo && !x.procs[k].liberando)
                 evento_terminacion(&x.procs[k], ev);
         }
     }
@@ -537,10 +539,12 @@ static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, i
 
 /* --- os2proc (D-155) ---------------------------------------------------------------- */
 
-/* Process of an OS/2 thread, or 0. */
+/* Live process of an OS/2 thread, or 0; one in pending release does not run (BUG-001). */
 static struct os2exec_proc *proceso(const struct gen_caller *c)
 {
-    return c->kind == GEN_KIND_OS2 ? os2exec_proc_de(&x, c->pid) : 0;
+    struct os2exec_proc *p = c->kind == GEN_KIND_OS2 ? os2exec_proc_de(&x, c->pid) : 0;
+
+    return p != 0 && !p->liberando ? p : 0;
 }
 
 #define EXIT_THREAD 0u   /* fuentes.md, «DosExit»: action = 0 ends the thread */
@@ -1165,7 +1169,7 @@ static void fallos_notificados(void)
         if (gen_task_fault_info(&proc, &tid, &tipo, &ip, &dir) != OS_OK || os_procid_v(proc) == 0)
             return;
         for (k = 0; k < OS2EXEC_MAX_PROCS; k++) {
-            if (x.procs[k].vivo && os_procid_v(x.procs[k].proc) == os_procid_v(proc))
+            if (x.procs[k].vivo && !x.procs[k].liberando && os_procid_v(x.procs[k].proc) == os_procid_v(proc))
                 fin_excepcion(&x.procs[k], TIPO_INTERNO, (uint32_t)ip, 0);
         }
     }
@@ -1218,6 +1222,8 @@ static int os2_exec(const char *ruta)
 
     while (ruta[len] != 0)
         len++;
+    /* A later load: one pass over the processes in pending release (BUG-001). */
+    os2exec_liberar_pendientes(&x);
     st = os2exec_crear(&x, &config, ruta, len, &p, &e);
 #ifdef OS2_MEDIDAS
     if (st == OS_OK && pid_de(p) < GEN_MAX_TASKS)
@@ -1255,13 +1261,13 @@ static int os2_exec(const char *ruta)
     return 1;
 }
 
-/* Live processes of the personality. */
+/* Live processes of the personality; one in pending release already ended (BUG-001). */
 static unsigned vivos(void)
 {
     unsigned k, n = 0;
 
     for (k = 0; k < OS2EXEC_MAX_PROCS; k++)
-        n += x.procs[k].vivo != 0;
+        n += x.procs[k].vivo && !x.procs[k].liberando;
     return n;
 }
 

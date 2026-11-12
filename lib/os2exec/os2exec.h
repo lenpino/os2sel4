@@ -49,6 +49,9 @@
 #define OS2EXEC_EXIT 0u
 #define OS2EXEC_FAULT 1u
 #define OS2EXEC_START_FAILED 3u
+/* States of proc.query (idl/core/proc.toml): the ones the release of a pending process reads. */
+#define OS2EXEC_PROC_RUNNING 1u
+#define OS2EXEC_PROC_EXITED 3u
 
 /* LX flags used by the loader. */
 #define OS2EXEC_LX_INITINSTANCE 0x00000004u
@@ -91,6 +94,8 @@ struct os2exec_ops {
      */
     enum os_status (*proc_create)(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc);
     enum os_status (*proc_terminate)(void *ctx, os_procid_t proc, uint32_t reason, uint32_t code);
+    /* proc.query (precision of D-198, BUG-001): only the state; it retries the pending cleanup first. */
+    enum os_status (*proc_query)(void *ctx, os_procid_t proc, uint32_t *state);
     /* task (Spec S8, «Root task»): threads of the OS/2 processes. */
     enum os_status (*task_create_thread)(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio);
     enum os_status (*task_start_thread)(void *ctx, os_procid_t proc, uint32_t tid);
@@ -235,6 +240,12 @@ struct os2exec_hilo {
 
 struct os2exec_proc {
     int vivo;
+    /*
+     * Pending release (precision of D-198, BUG-001): proc.terminate did not
+     * answer OK. The slot, its entry (regions and modules) and the instance
+     * counters stay until os2exec_liberar_pendientes sees the end in proc.
+     */
+    int liberando;
     os_procid_t proc;
     struct arena arena;                 /* private arena, tied to the global floor */
     struct os2mem_vm vm;                /* vmctl operations of lib/os2mem on proc */
@@ -522,11 +533,24 @@ enum os_status os2exec_start_done(struct os2exec *x, struct os2exec_proc *p);
  * Termination (Spec S9; D-197, D-198): proc.terminate with reason and code,
  * then os2exec_descargar (the state of the personality is freed when proc
  * answers, with the threads already stopped). Returns the status of
- * proc.terminate (BUSY: the process stays in CLEANUP_PENDING in proc).
+ * proc.terminate. With any status but OK (BUSY: the process stays in
+ * CLEANUP_PENDING in proc), p stays in pending release (p->liberando,
+ * precision of D-198, BUG-001) and is not unloaded.
  */
 enum os_status os2exec_terminar(struct os2exec *x, struct os2exec_proc *p, uint32_t reason, uint32_t code);
 
-/* Live process whose PID index is pid, or 0. */
+/*
+ * One pass over the processes in pending release (precision of D-198,
+ * BUG-001), run by the personality at each later termination or load: one
+ * proc.query per process. OK with EXITED, or NOT_FOUND (the procid carries
+ * its generation, D-132), frees it with os2exec_descargar and warns «os2:
+ * liberacion completada pid=». CLEANUP_PENDING or an error of proc.query
+ * keeps it; RUNNING keeps it too and warns of the anomaly. Without later
+ * activity of the personality there is no progress (as in proc, D-198).
+ */
+void os2exec_liberar_pendientes(struct os2exec *x);
+
+/* Process whose PID index is pid, live or in pending release, or 0. */
 struct os2exec_proc *os2exec_proc_de(struct os2exec *x, uint32_t pid);
 
 /* Module handle of a registry entry (Spec S6b, implementation decision 6). */

@@ -962,6 +962,111 @@ static void limite_de_procesos(void)
     CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_OK);   /* room again */
 }
 
+/* --- Pending release (precision of D-198, BUG-001) ---------------------------------------------- */
+
+static uint32_t instancias_totales(void)
+{
+    uint32_t i, n = 0;
+
+    for (i = 0; i < x.nmod; i++)
+        n += x.mod[i].instancias;
+    return n;
+}
+
+/*
+ * proc.terminate without OK keeps the entry, its regions, the instance
+ * counters and the slot; each pass makes one proc.query and touches no
+ * thread (the exit routines never run again). CLEANUP_PENDING, an error or
+ * RUNNING keep it (RUNNING warns); EXITED or NOT_FOUND free it.
+ */
+static void liberacion_pendiente(void)
+{
+    static const struct { enum os_status st; uint32_t estado; } conservan[] = {
+        { OS_OK, 2 /* CLEANUP_PENDING */ }, { OS_INTERNAL, 0 }, { OS_ACCESS_DENIED, 0 }, { OS_OK, OS2EXEC_PROC_RUNNING },
+    };
+    static const struct { enum os_status st; uint32_t estado; } liberan[] = {
+        { OS_OK, OS2EXEC_PROC_EXITED }, { OS_NOT_FOUND, 0 },
+    };
+    struct os2exec_proc *p = 0, *q = 0;
+    uint32_t pid, regiones, instancias, arrancados, k, j;
+    char esperado[96];
+
+    for (j = 0; j < sizeof liberan / sizeof liberan[0]; j++) {
+        preparar();
+        CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+        pid = os_procid_index(p->proc);
+        regiones = (uint32_t)falso_regiones_de(os_procid_v(p->proc));
+        instancias = instancias_totales();
+        CHECK(instancias > 0);
+        falso_terminar_st = OS_BUSY;
+        CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_BUSY);
+        CHECK(os2exec_proc_de(&x, pid) == p);
+        CHECK(p->vivo && p->liberando);
+        CHECK_EQ((uint32_t)falso_regiones_de(os_procid_v(p->proc)), regiones);
+        CHECK_EQ(instancias_totales(), instancias);
+        /* The slot is not reused while pending; a termination in os2exec makes no query by itself. */
+        falso_terminar_st = OS_OK;
+        CHECK_EQ(crear("HELLO.EXE", &config, &q), OS_OK);
+        CHECK(q != p);
+        CHECK_EQ(os2exec_terminar(&x, q, OS2EXEC_EXIT, 0), OS_OK);
+        CHECK_EQ(instancias_totales(), instancias);
+        CHECK_EQ(falso_queries, 0);
+        arrancados = falso_arrancados;
+        for (k = 0; k < sizeof conservan / sizeof conservan[0]; k++) {
+            falso_query_st = conservan[k].st;
+            falso_query_estado = conservan[k].estado;
+            falso_log[0] = 0;
+            falso_avisos[0] = 0;
+            os2exec_liberar_pendientes(&x);
+            CHECK_EQ(falso_queries, (int)k + 1);
+            snprintf(esperado, sizeof esperado, "query %llu ", (unsigned long long)os_procid_v(p->proc));
+            CHECK(strcmp(falso_log, esperado) == 0);
+            CHECK(os2exec_proc_de(&x, pid) == p && p->liberando);
+            CHECK_EQ(instancias_totales(), instancias);
+            if (conservan[k].estado == OS2EXEC_PROC_RUNNING && conservan[k].st == OS_OK)
+                snprintf(esperado, sizeof esperado, "os2: liberacion pendiente con proc RUNNING pid=%u\n", pid);
+            else
+                esperado[0] = 0;
+            CHECK(strcmp(falso_avisos, esperado) == 0);
+        }
+        falso_query_st = liberan[j].st;
+        falso_query_estado = liberan[j].estado;
+        falso_avisos[0] = 0;
+        os2exec_liberar_pendientes(&x);
+        CHECK_EQ(falso_queries, (int)k + 1);
+        CHECK(os2exec_proc_de(&x, pid) == 0);
+        CHECK(!p->vivo && !p->liberando);
+        CHECK_EQ(instancias_totales(), 0);
+        snprintf(esperado, sizeof esperado, "os2: liberacion completada pid=%u\n", pid);
+        CHECK(strcmp(falso_avisos, esperado) == 0);
+        /* No thread was created or started by the passes. */
+        CHECK_EQ(falso_arrancados, arrancados);
+        /* Nothing pending: the next pass makes no query. */
+        os2exec_liberar_pendientes(&x);
+        CHECK_EQ(falso_queries, (int)k + 1);
+    }
+}
+
+/* A startup failure before the slot exists: no entry to keep; the status of proc.terminate goes to COM2. */
+static void arranque_fallido_sin_entrada(void)
+{
+    struct os2exec_proc *p = 0;
+    struct os2exec_error e;
+    char esperado[96];
+    unsigned i;
+
+    preparar();
+    for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
+        CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_OK);
+    CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_QUOTA_EXCEEDED);
+    CHECK_EQ(falso_avisos[0], 0);   /* OK: nothing logged */
+    falso_terminar_st = OS_BUSY;
+    CHECK_EQ(os2exec_proc_crear(&x, &config, &p, &e), OS_QUOTA_EXCEEDED);
+    snprintf(esperado, sizeof esperado, "os2: arranque fallido, proc.terminate estado=%u\n", (unsigned)OS_BUSY);
+    CHECK(strcmp(falso_avisos, esperado) == 0);
+    CHECK_EQ(falso_queries, 0);
+}
+
 /* --- Implicit DOSCALLS (implementation decision 7) --------------------------------------------- */
 
 static void doscalls_implicita(void)
@@ -1169,6 +1274,8 @@ void pruebas_arranque(void)
     PRUEBA(terminacion_fase1);
     PRUEBA(secuencias);
     PRUEBA(limite_de_procesos);
+    PRUEBA(liberacion_pendiente);
+    PRUEBA(arranque_fallido_sin_entrada);
     PRUEBA(doscalls_implicita);
     PRUEBA(consulta_mem);
     PRUEBA(hilos);

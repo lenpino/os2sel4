@@ -60,6 +60,10 @@ void falso_init(void)
     memset(creados, 0, sizeof creados);
     memset(detenidos, 0, sizeof detenidos);
     falso_avisos[0] = 0;
+    falso_terminar_st = OS_OK;
+    falso_query_st = OS_OK;
+    falso_query_estado = OS2EXEC_PROC_EXITED;
+    falso_queries = 0;
 }
 
 static void anotar(const char *op, uint64_t proc)
@@ -268,9 +272,23 @@ static enum os_status proc_terminate(void *ctx, os_procid_t proc, uint32_t reaso
     (void)ctx;
     snprintf(t, sizeof falso_log - (size_t)(t - falso_log), "terminate %llu %u,%u ",
              (unsigned long long)os_procid_v(proc), reason, code);
+    if (falso_terminar_st != OS_OK)
+        return falso_terminar_st;
     falso_destruir(os_procid_v(proc));
     creados[os_procid_v(proc) & 0xFF] = detenidos[os_procid_v(proc) & 0xFF] = 0;
     return OS_OK;
+}
+
+/* proc.query (BUG-001): «query <pid>» and the configured answer. */
+static enum os_status proc_query(void *ctx, os_procid_t proc, uint32_t *state)
+{
+    (void)ctx;
+    anotar("query", os_procid_v(proc));
+    falso_queries++;
+    *state = falso_query_st == OS_OK ? falso_query_estado : 0;
+    if ((falso_query_st == OS_OK && falso_query_estado == OS2EXEC_PROC_EXITED) || falso_query_st == OS_NOT_FOUND)
+        falso_destruir(os_procid_v(proc));
+    return falso_query_st;
 }
 
 static enum os_status task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)
@@ -394,6 +412,9 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
 
 /* Spec S10, R8: the warnings, as text («<texto><valor>\n»). */
 char falso_avisos[512];
+enum os_status falso_terminar_st = OS_OK, falso_query_st = OS_OK;
+uint32_t falso_query_estado = OS2EXEC_PROC_EXITED;
+int falso_queries;
 
 static void aviso(void *ctx, const char *texto, uint32_t valor)
 {
@@ -407,6 +428,7 @@ const struct os2exec_ops falso_ops = {
     .ctx = 0,
     .proc_create = proc_create,
     .proc_terminate = proc_terminate,
+    .proc_query = proc_query,
     .task_create_thread = task_create_thread,
     .task_start_thread = task_start_thread,
     .task_stop_thread = task_stop_thread,
