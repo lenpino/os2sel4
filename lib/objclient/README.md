@@ -1,1 +1,3 @@
 Caché de rutas del cliente, índice de handle → (dueño, handle completo), llenada con `objects.query` (Spec S8, R7; D-123). Implementa `objclient_route` y `objclient_forget` de `gen_route.h`; el reintento único ante `INVALID_HANDLE` está en `gen_call_route` (generado). C autónomo, probado en el host (`test/objclient/`); la usan el monitor y los procesos nativos.
+
+Los hilos del proceso comparten la caché con un cerrojo de espera activa; la consulta a `objects` se hace fuera del cerrojo. El contador de consultas (`objclient_queries`, para las pruebas) se incrementa y se lee con operaciones atómicas (BUG-003, `docs/revision-bugs/componentes/objclient.md`). `test/objclient/test_estres.c` lo comprueba con cuatro hilos, con ThreadSanitizer y con ASan y UBSan.

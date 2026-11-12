@@ -87,7 +87,7 @@ make -s -C "$ROOT/test/files" run
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run
 
-echo "== caché de rutas (test/objclient, Spec S8): ASan, UBSan y autonomía"
+echo "== caché de rutas (test/objclient, Spec S8): ASan, UBSan, estrés con ThreadSanitizer (BUG-003) y autonomía"
 make -s -C "$ROOT/test/objclient" run
 
 echo "== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía"

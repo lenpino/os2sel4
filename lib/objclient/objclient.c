@@ -54,7 +54,7 @@ enum os_status objclient_route(uint32_t index, uint32_t *server, os_handle_t *h)
         return OS_OK;
     }
     soltar();
-    consultas++;
+    __atomic_fetch_add(&consultas, 1u, __ATOMIC_RELAXED);   /* threads miss outside the lock */
     st = consultar(index, &nuevo, &owner, &rights);
     if (st == OS_INVALID_ARGUMENT || st == OS_NOT_FOUND)
         st = OS_INVALID_HANDLE;   /* for the router, the index does not exist */
@@ -81,5 +81,5 @@ void objclient_forget(uint32_t index)
 
 uint32_t objclient_queries(void)
 {
-    return consultas;
+    return __atomic_load_n(&consultas, __ATOMIC_RELAXED);
 }
