@@ -298,6 +298,35 @@ class MedidasS10(unittest.TestCase):
         self.assertEqual(self.comparar(base, base.replace("n=10000", "n=1000"))[0], 1)  # another n
 
 
+class S12(unittest.TestCase):
+    """S12, R6: the segment lines of S12ARCH and the «S12N med» lines are dropped;
+    the other lines of the phases are compared with their rules."""
+
+    FASE = ("S0 S12ARCH.propios_cero_64k segmentos=1\n"
+            "S0 S12ARCH.propios_cero_64k tag1_bytes=0x00010000\n"
+            "S0 S12ARCH.propios_cero_64k_s0 tag=2\n"
+            "S0 S12ARCH.propios_cero_64k_s0 off=0x00000000\n"
+            "S0 S12ARCH.propios_cero_64k tam_final=0x00010000\n")
+
+    def test_segmentos_se_descartan(self):
+        nueva = (self.FASE.replace("segmentos=1", "segmentos=2").replace("tag1_bytes=0x00010000", "tag1_bytes=0x00008000")
+                 .replace("tag=2", "tag=1") + "S0 S12ARCH.propios_cero_64k_s1 tag=2\n")
+        self.assertEqual(Com1.comparar(self, self.FASE, nueva, "B-s12.com1.log")[0], 0)
+
+    def test_tamano_final_exacto(self):
+        rc, out = Com1.comparar(self, self.FASE, self.FASE.replace("tam_final=0x00010000", "tam_final=0x00014000"),
+                                "B-s12.com1.log")
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 S12ARCH.propios_cero_64k tam_final=0x00014000", out)
+
+    def test_medidas_de_s12n(self):
+        base = "S1 OK B\nS12N med solo lote=8192 abrir_mediana_ns=10350\nS12N OK B\n"
+        nueva = "S1 OK B\nS12N med solo lote=4096 abrir_mediana_ns=9925\nS12N OK B\n"
+        self.assertEqual(Com1.comparar(self, base, nueva, "B-s12n.com2.log")[0], 0)
+        rc, _ = Com1.comparar(self, base, nueva.replace("S12N OK B", "S12N FALLA x"), "B-s12n.com2.log")
+        self.assertEqual(rc, 1)
+
+
 class AlarmaSM(unittest.TestCase):
     """SM, R1 (D-218): the line «ST caso 7 alarma OK» of the image st is dropped; no other new ST line is."""
 

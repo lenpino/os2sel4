@@ -44,7 +44,9 @@ A mide cada `objects.open` y cada `objects.close` de un archivo existente
 
 Cada serie sale en COM2 como «`S12N med <serie> lote= muestras=
 abrir_mediana_ns= abrir_p95_ns= cerrar_mediana_ns= cerrar_p95_ns=`». B informa
-sus vueltas con «`S12N med carga vueltas=`».
+sus vueltas con «`S12N med carga vueltas=`». `scripts/compare-baseline.py`
+quita las líneas «`S12N med`», como las demás mediciones, y `test-s12n.sh`
+exige las tres.
 
 La máquina virtual tiene un procesador (`numvcpus = "1"`). `objects` y
 `files` tienen prioridad 200 y los procesos nativos, 100. Por eso, un

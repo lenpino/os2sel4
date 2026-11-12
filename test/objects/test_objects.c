@@ -53,7 +53,7 @@ static struct {
     uint32_t drop_all_servers[8];
 } ult;
 
-static enum os_status open_st = OS_OK;
+static enum os_status open_st = OS_OK, add_st = OS_OK, drop_st = OS_OK, drop_all_st = OS_OK;
 static uint32_t open_rights = 0xFu, open_action = 2;
 static uint64_t open_obj = 5;
 
@@ -65,7 +65,7 @@ enum os_status gen_objref_add(uint32_t server, os_procid_t proc, os_handle_t h, 
     ult.server = server;
     ult.proc = proc;
     ult.h = h;
-    return OS_OK;
+    return add_st;
 }
 
 enum os_status gen_objref_drop(uint32_t server, os_procid_t proc, os_handle_t h)
@@ -74,7 +74,7 @@ enum os_status gen_objref_drop(uint32_t server, os_procid_t proc, os_handle_t h)
     ult.server = server;
     ult.proc = proc;
     ult.h = h;
-    return OS_OK;
+    return drop_st;
 }
 
 enum os_status gen_objref_drop_all(uint32_t server, os_procid_t proc)
@@ -83,7 +83,7 @@ enum os_status gen_objref_drop_all(uint32_t server, os_procid_t proc)
         ult.drop_all_servers[ult.n_drop_all] = server;
     ult.n_drop_all++;
     ult.proc = proc;
-    return OS_OK;
+    return server == DUENO_ARCHIVOS ? drop_all_st : OS_OK;
 }
 
 enum os_status gen_objref_open(uint32_t server, os_procid_t proc, os_handle_t h, uint32_t flags, uint32_t mode,
@@ -122,13 +122,13 @@ static void preparar(void)
     os_handle_t h;
     uint32_t i;
 
+    open_st = add_st = drop_st = drop_all_st = OS_OK;
     if (setjmp(salida_bucle) == 0)
         objects_main();
     P = os_procid_make(3, 7);
     for (i = 0; i < 3; i++)
         CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, i, DUENO_CONSOLA, os_objid(1), 0xAu, &h), OS_OK);
     memset(&ult, 0, sizeof ult);
-    open_st = OS_OK;
     open_rights = 0xFu;
     open_action = 2;
     open_obj = 5;
@@ -306,6 +306,73 @@ static void fin_de_proceso(void)
     CHECK_EQ(ult.n_drop_all, 2);
 }
 
+/* --- Invalid or rejecting answers of the owners, and stats (S12, R6) ----------------- */
+
+static void install_rechazado(void)
+{
+    static const enum os_status rechazos[] = { OS_NOT_FOUND, OS_ACCESS_DENIED, OS_QUOTA_EXCEEDED };
+    os_handle_t h, hq;
+    uint32_t owner, rights, i;
+
+    for (i = 0; i < sizeof rechazos / sizeof rechazos[0]; i++) {
+        preparar();
+        add_st = rechazos[i];
+        CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h),
+                 rechazos[i]);
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    }
+    /* An undeclared answer: INTERNAL, and the reserved index is free again. */
+    preparar();
+    add_st = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h),
+             OS_INTERNAL);
+    add_st = OS_OK;
+    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h), OS_OK);
+    CHECK_EQ(os_handle_index(h), 3);
+}
+
+static void duenos_invalidos(void)
+{
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights;
+
+    /* close: the owner fails the drop; the handle is freed anyway and the answer is INTERNAL. */
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    drop_st = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_INTERNAL);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    /* open with reserved rights and a failing drop: still INTERNAL, nothing published. */
+    preparar();
+    open_rights = 0x10u;
+    drop_st = OS_IO_ERROR;
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
+    CHECK_EQ(ult.n_drop, 1);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    /* proclife.exit: a failing drop_all of one owner is INTERNAL; the table is gone anyway. */
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    drop_all_st = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_INTERNAL);
+    CHECK_EQ(ult.n_drop_all, 2);
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_NOT_FOUND);
+}
+
+static void estadisticas(void)
+{
+    os_handle_t h;
+    uint32_t accion, usados = 0, n = 0;
+
+    preparar();
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 3);
+    CHECK_EQ(n, 1);
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 4);
+    CHECK_EQ(kal42_ipc_objects_stats(&proceso, &usados, &n), OS_ACCESS_DENIED);
+}
+
 int main(void)
 {
     abre_y_publica();
@@ -315,6 +382,9 @@ int main(void)
     install_igual();
     close_igual();
     fin_de_proceso();
+    install_rechazado();
+    duenos_invalidos();
+    estadisticas();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

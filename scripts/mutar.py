@@ -51,6 +51,8 @@ MODULES = [
      "pruebas": "test/os2mem"},
     {"nombre": "lib/os2sem", "archivos": ["lib/os2sem/os2sem.c"], "pruebas": "test/os2sem"},
     {"nombre": "lib/os2term", "archivos": ["lib/os2term/os2term.c"], "pruebas": "test/os2term"},
+    # Spec S12, N2: the pure module of files that decides sharing, space and positions.
+    {"nombre": "lib/files", "archivos": ["lib/files/files.c"], "pruebas": "test/files"},
     {"nombre": "cierre de hilos (os2exec_hilo_salir)", "archivos": ["lib/os2exec/proceso.c"],
      "funciones": ["os2exec_hilo_salir"], "pruebas": "test/os2exec"},
 ]

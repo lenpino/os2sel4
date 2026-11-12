@@ -16,12 +16,13 @@ excluir variable *.lote          # D-253 (3)
 # writers (D-255, 4): the segments, their count and, with the shared handle,
 # the jumps and the words outside their offset; with own handles, how many
 # bytes each writer kept. s12_comprobar.py checks what does not depend on the
-# order: whole chunks, total bytes and positions.
+# order: whole chunks, total bytes and positions. The segment lines
+# themselves («<phase>_s<k>») are dropped by compare-baseline.py (Spec S12, R6),
+# because their number changes between runs.
 excluir variable *.w?_t0
 excluir variable *.w?_t1
 excluir variable *.w?_otro_al_empezar
 excluir variable *.w?_otro_al_terminar
-excluir variable *_s[0-9]*
 excluir variable *.segmentos
 excluir variable *.tag?_segmentos
 excluir variable mismo_*.saltos

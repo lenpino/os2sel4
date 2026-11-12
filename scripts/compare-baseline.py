@@ -205,6 +205,16 @@ Rules:
     of the image s6b (INITFAIL: its own routine after the failure, D-250, 7;
     DLLENT and DLLENTP: DLLENTA, DLLENTL and DLLENTB, the reverse of their
     initialization) and none for the others.
+  - S12 (Spec S12, R6): in COM1, the lines «S0 S12ARCH.<phase>_s<k> <field>=…»
+    (the segments of the writers of cases 2 and 3) are dropped: their number
+    depends on the order of the chunks of the two writers (D-255, 4), and the
+    rest of their values are already excluded as variables. «<phase>
+    segmentos» is excluded by test/s12/s12arch/reglas.txt, and
+    scripts/s12_comprobar.py checks every segment (whole chunks, positions
+    and bytes). In COM2, the lines «S12N med …» of the image s12n (the
+    measurement of D-256, 4) are dropped like the other measurements:
+    test-s12n.sh requires the three of them and prints them, with no
+    threshold.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -239,6 +249,7 @@ DROPPED = (
     re.compile(r"^time: aviso: el contador no es invariante$"),
     re.compile(r"^time: irq pin=\d+ observada$"),
     re.compile(r"^ST medida "),
+    re.compile(r"^S12N med "),
     re.compile(r"^ST caso 7 alarma OK$"),
     re.compile(r"^(os2|monitor): medida "),
     re.compile(latin1(r"^monitor: falla tardía dll=0x1 ordinal=0xe0$")),
@@ -564,6 +575,16 @@ ESPERAS_S0 = "S0 ESPERAS.esperas "
 CARRERA_SEMTEST = re.compile(r"^(S0 SEMTEST\.carrera con_(?:0|640)=)(\d+)$")
 
 
+# Spec S12, R6: the segments of the phases of S12ARCH, one line per field and
+# segment; how many there are depends on the order of the chunks (D-255, 4).
+SEGMENTO_S12 = re.compile(r"^S0 S12ARCH\.\w+_s\d+ ")
+
+
+def sin_segmentos_s12(out):
+    """out without the segment lines of S12ARCH."""
+    return [line for line in out if not SEGMENTO_S12.match(line)]
+
+
 def carrera_semtest(out):
     """The values of con_0 and con_640 of SEMTEST.carrera as <variable>, if they are numbers."""
     return [CARRERA_SEMTEST.sub(r"\1<variable>", line) for line in out]
@@ -582,6 +603,7 @@ def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
             out = p0_relativo(out, tramp)
         out = sondas_com1(out, path.name)
         out = carrera_semtest(out)
+        out = sin_segmentos_s12(out)
         return sin_orden_paralelo(out) if path.name.startswith(PARALELOS) else out
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)

@@ -84,7 +84,8 @@ son los mismos después de cada programa: ninguna ventana quedó retenida
 
 Las reglas de `scripts/compare-baseline.py` están en `s12arch/reglas.txt` y
 `s12ver/reglas.txt`. Excluyen como variables las mediciones y lo que depende
-del orden de los trozos.
+del orden de los trozos. Las líneas de los segmentos (`<fase>_s<k>`) se
+quitan en el comparador, porque su número cambia entre corridas.
 
 - Construcción: `scripts/build.sh B s12`.
 - Prueba: `scripts/test-s12.sh B`.

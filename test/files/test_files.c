@@ -573,6 +573,94 @@ static void hueco(void)
     CHECK(memcmp(leido + 10, b1, 10) == 0);
 }
 
+/* --- Edges found by mutation (S12, R6) ------------------------------------------------- */
+
+static void bordes_de_apertura(void)
+{
+    static const os_procid_t P8 = { 0x100000008ull };   /* PID index 8: outside the PIDS of the table */
+    static char largo[FILES_NOMBRE_MAX];                  /* no terminator: exactly 260 bytes are read */
+    os_objid_t obj;
+    uint32_t der, acc, i;
+
+    preparar(LIMITE);
+    /* The name: 0 bytes no, 1 and 260 yes, 261 no. */
+    CHECK_EQ(files_abrir(&fs, P1, hd(3), "X", 0, CREA, RW, 0, &obj, &der, &acc), OS_INVALID_ARGUMENT);
+    CHECK_EQ(abrir(P1, 3, "Y", CREA, RW, 0, 0), OS_OK);
+    memset(largo, 'L', sizeof largo);
+    CHECK_EQ(files_abrir(&fs, P1, hd(4), largo, FILES_NOMBRE_MAX, CREA, RW, 0, &obj, &der, &acc), OS_OK);
+    CHECK_EQ(files_abrir(&fs, P1, hd(5), largo, FILES_NOMBRE_MAX + 1, CREA, RW, 0, &obj, &der, &acc),
+             OS_INVALID_ARGUMENT);
+    /* Replace with read-only access: only cbFile = 0 is admitted; 1 already gives ACCESS_DENIED. */
+    CHECK_EQ(abrir(P1, 5, "Y", FILES_SI_EXISTE_REEMPLAZA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 1, 0),
+             OS_ACCESS_DENIED);
+    CHECK_EQ(abrir(P1, 5, "Y", FILES_SI_EXISTE_REEMPLAZA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 0, &acc), OS_OK);
+    CHECK_EQ(acc, FILES_REEMPLAZADO);
+    /* Create with read-only access and cbFile: ACCESS_DENIED (cp1.inf, toc:759), nothing created. */
+    CHECK_EQ(abrir(P1, 6, "NUEVO", CREA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 100, 0), OS_ACCESS_DENIED);
+    CHECK_EQ(abrir(P1, 6, "NUEVO", FILES_SI_EXISTE_ABRE, RW, 0, 0), OS_NOT_FOUND);
+    /* cbFile exactly the free space fits. */
+    preparar(LIMITE);
+    CHECK_EQ(abrir(P1, 3, "Z", CREA, RW, LIMITE, 0), OS_OK);
+    CHECK_EQ(files_libre(&fs), 0);
+    /* A process outside the reference table: INVALID_ARGUMENT from objref, not QUOTA_EXCEEDED. */
+    preparar(LIMITE);
+    CHECK_EQ(abrir(P8, 3, "Z", CREA, RW, 0, 0), OS_INVALID_ARGUMENT);
+    /* Every open object in use: QUOTA_EXCEEDED. */
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++)
+        CHECK_EQ(abrir(P1, i, "Z", CREA, RW, 0, 0), OS_OK);
+    CHECK_EQ(abrir(P2, 0, "Z", CREA, RW, 0, 0), OS_QUOTA_EXCEEDED);
+}
+
+static void bordes_de_io(void)
+{
+    enum os_status st;
+    uint64_t e, n;
+    int64_t pos;
+    uint32_t i;
+
+    /* One byte is written and read (the copy loops with n = 1). */
+    preparar(LIMITE);
+    CHECK_EQ(abrir(P1, 3, "X", CREA, RW, 0, 0), OS_OK);
+    b1[0] = 0xA5;
+    CHECK_EQ(escribir(P1, 1, 3, b1, 1, 16384, &st), 1);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0, 0, &pos), OS_OK);
+    leido[0] = 0;
+    CHECK_EQ(files_leer(&fs, pid(P1), hd(3), leido, 1, &n), OS_OK);
+    CHECK_EQ(n, 1);
+    CHECK_EQ(leido[0], 0xA5);
+    /* A slot outside the table: INVALID_ARGUMENT, nothing written. */
+    CHECK_EQ(files_escribir(&fs, pid(P1), RANURAS, hd(3), b1, 1, 1, 0, &e), OS_INVALID_ARGUMENT);
+    CHECK_EQ(e, 0);
+    /* Draining a slot outside the table frees nothing (and reads no other slot). */
+    CHECK_EQ(files_escribir(&fs, pid(P1), 0, hd(3), b1, 16, 32, 0, &e), OS_OK);   /* first chunk: reserves 16 */
+    CHECK_EQ(fs.reservado, 16);
+    files_drenar(&fs, pid(P1) - 1, RANURAS);   /* the slot after the last one of PID 0 is slot 0 of PID 1 */
+    files_drenar(&fs, PIDS, 0);
+    CHECK_EQ(fs.reservado, 16);
+    files_drenar(&fs, pid(P1), 0);
+    CHECK_EQ(fs.reservado, 0);
+    /* Replacing a full file gives its blocks back: written whole again, three times. */
+    preparar(LIMITE);
+    llenar(b1, LIMITE, 3);
+    for (i = 0; i < 3; i++) {
+        CHECK_EQ(abrir(P1, 3, "X", FILES_SI_NUEVO_CREA | FILES_SI_EXISTE_REEMPLAZA, RW, 0, 0), OS_OK);
+        CHECK_EQ(escribir(P1, 1, 3, b1, LIMITE, 16384, &st), LIMITE);
+        CHECK_EQ(st, OS_OK);
+        files_cerrar(&fs, P1, hd(3));
+    }
+    /* Seek edges: back to exactly 0, up to exactly INT64_MAX, and one past it. */
+    CHECK_EQ(abrir(P1, 3, "X", FILES_SI_EXISTE_ABRE, RW, 0, 0), OS_OK);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 5, 0, &pos), OS_OK);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), -5, 1, &pos), OS_OK);
+    CHECK_EQ(pos, 0);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), -1, 1, &pos), OS_INVALID_ARGUMENT);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 1, 0, &pos), OS_OK);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), INT64_MAX - 1, 1, &pos), OS_OK);
+    CHECK_EQ(pos, INT64_MAX);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 1, 1, &pos), OS_INVALID_ARGUMENT);
+    CHECK_EQ(pos_de(P1, 3), INT64_MAX);
+}
+
 int main(void)
 {
     accion_crear_abrir_reemplazar();
@@ -595,6 +683,8 @@ int main(void)
     tablas_llenas();
     validacion_e_io();
     hueco();
+    bordes_de_apertura();
+    bordes_de_io();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }
