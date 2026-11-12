@@ -84,3 +84,30 @@ intercalado de dos llamadas válidas. `s11_tables.py` compila la implementación
 real de memoria con la IDL actual en configuraciones de 16 y 8 ranuras. El
 backend simulado incorpora en el reproductor la comprobación de tabla ya
 ocupada del kernel; no cambia el simulador original. Todo se compila con UBSan.
+
+## Revisión incremental de S12
+
+[BUG-008](../../docs/revision-bugs/componentes/objects-s12.md) se reproduce con
+los handlers y la tabla reales de `objects`, y el entorno simulado existente
+de `test/objects/test_objects.c`. El dueño rechaza una apertura legítima por
+archivo inexistente y está preparado para aceptar la siguiente.
+
+```sh
+docker run --rm -v "$PWD:/os2sel4" -w /os2sel4 os2sel4-build make -C test/review -f s12.mk run
+```
+
+El código generado y los ejecutables se guardan en `out/review-s12/`.
+La prueba compila con ASan y UBSan. En `292399f`, el control sin rechazo
+devuelve `OK`, pero el caso con rechazo devuelve `NOT_FOUND` también en la
+apertura siguiente, sin contactar otra vez al dueño. Resultado: 24
+comprobaciones y 2 fallas; el ejecutable devuelve 1 y Make, 2.
+
+La ejecución puede registrarse desde el contenedor con:
+
+```sh
+make -C test/review -f s12.mk run > out/review-s12-objects.log 2>&1
+```
+
+Las comprobaciones expresan el comportamiento correcto y deben pasar tras
+una corrección. Una falla de compilación o infraestructura también produce
+un retorno distinto de cero; comprobar siempre el log.

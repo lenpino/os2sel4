@@ -9,6 +9,9 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
+- [S12, 12 de noviembre de 2026](s12-2026-11-12.md): BUG-008, P2,
+  confirmado al rechazar una apertura después de cerrar todos los handles.
+  La suite existente pasa y el reproducible dirigido falla.
 - [Verificación de cierre de S11, 10 de noviembre de 2026](cierre-s11-2026-11-10.md):
   BUG-004 a BUG-007 cerrados, con reproducciones originales en verde sobre
   `5fd1297`. No se encontraron hallazgos nuevos en el diff de corrección.
