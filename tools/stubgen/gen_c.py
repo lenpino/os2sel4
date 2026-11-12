@@ -664,7 +664,9 @@ class _Api:
         self.e(f"/* {self.dll.nombre}.{exp.ordinal} {exp.nombre} -> {op.nombre_completo} */")
         # Spec S11 (D-222, D-223): the window slot belongs to the call, never to a
         # global shared by the monitor threads (BUG-004).
-        self.e(f"static uint32_t {self.fn}(uint32_t args{', uint32_t ranura' if vent is not None else ''})")
+        en_error = [p for p in exp.params if p.en_error is not None]
+        firma = f"(uint32_t args{', uint32_t ranura' if vent is not None else ''})"
+        self.e(f"static uint32_t {self.fn}{'_cuerpo' if en_error else ''}{firma}")
         self.e("{")
         n = len(exp.params)
         if n:
@@ -812,7 +814,37 @@ class _Api:
                 self.salida(p, campo, f"rep.w[{self.wout[campo.nombre]}]")
         self.e("    return ret;")
         self.e("}")
+        if en_error:
+            self.emitir_en_error(en_error, firma, vent is not None)
         return "\n".join(self.l)
+
+    def emitir_en_error(self, en_error, firma, vent):
+        """Spec S12, R5 (precision of D-128): with a listed APIRET, whatever path
+        produced it, the fixed value goes to the output and nothing else is
+        written (the body writes outputs only with 0)."""
+        self.e()
+        self.e(f"static uint32_t {self.fn}{firma}")
+        self.e("{")
+        self.e(f"    uint32_t ret = {self.fn}_cuerpo(args{', ranura' if vent else ''});")
+        self.e("    uint32_t dir, valor;")
+        self.e()
+        for p in en_error:
+            self.e(f"    /* {p.nombre}: on_error = 0x{p.en_error.valor:X} (precision of D-128) */")
+            self.e("    switch (ret) {")
+            self.e(f"    {' '.join(f'case {n}:' for n in p.en_error.nombres)}")
+            self.e(f"        if (gen_guest_read(args + {4 * self.idx[p.nombre]}u, &dir, 4) != 0)")
+            self.e("            return ret;")
+            self.e(f"        valor = 0x{p.en_error.valor:X}u;")
+            self.e("        if (gen_guest_write(dir, &valor, 4) != 0) {")
+            self.e(f"            gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
+            self.e(f"            {self.mala('dir')}")
+            self.e("        }")
+            self.e("        break;")
+            self.e("    default:")
+            self.e("        break;")
+            self.e("    }")
+        self.e("    return ret;")
+        self.e("}")
 
     def emitir_ventana(self, tam, cap):
         """Spec S11 (D-220, D-224): the window field, chunk by chunk of at most the

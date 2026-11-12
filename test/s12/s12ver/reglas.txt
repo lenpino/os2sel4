@@ -1,0 +1,7 @@
+# Comparison rules of S12VER (test/s12/s12ver.c), for scripts/compare-baseline.py
+# (Spec S12, R5), found through REGLAS_FUERA_DE_S0.
+#
+# The size of FIN.TMP is what S12FIN wrote before its end, which depends on
+# the moment of EXIT_PROCESS; scripts/s12_comprobar.py checks that it is a
+# whole number of windows and at most half the limit.
+excluir variable abrir.tam

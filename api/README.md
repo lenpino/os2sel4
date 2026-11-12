@@ -44,6 +44,19 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
   antes de la conversión a bytes, porque ArcaOS rechaza los modos de
   `DosOpen` antes de mirar el nombre. Un campo `handle` de salida llega al
   invitado como su índice (D-124), sin tabla ni `range_error`.
+- Desde la Spec S12 (R5; precisión de D-128): `on_error = { value = <v>,
+  status = [<APIRET>, ...] }` en una salida escalar de 4 bytes. Si el APIRET
+  resultante está en la lista, sea cual sea el camino que lo produjo, el
+  monitor escribe `<v>` en esa salida y no escribe ninguna otra. Con otro
+  APIRET rige D-128 y no se escribe. La lista es obligatoria y `stubgen`
+  exige que cada APIRET sea alcanzable desde la entrada. Solo se admite en
+  una operación de `core/` con respuesta, y si ninguna otra salida de la
+  entrada puede dar un APIRET después de escribirse ni se escribe por trozos
+  de la ventana. El despacho generado es la función de la entrada con el
+  sufijo `_cuerpo` más una envoltura que aplica la lista. Se usa solo con lo
+  observado en ArcaOS: `pcbActual` de `DosWrite` con 5 y `phf` de `DosOpen`
+  con 5, 12 y 110 (fila «Salidas con un valor fijo en un error» de
+  `docs/fuentes.md`).
 - `DosOpen` (273, S12 R4) → `objects.open` con `files` como dueño fijo;
   las tablas, los motivos del nombre y los estados son los de la fila
   «Errores de DosOpen» de `docs/fuentes.md`.

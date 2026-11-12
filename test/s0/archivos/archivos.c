@@ -25,7 +25,8 @@
  *                fsOpenFlags alone on an existing file; a missing drive and
  *                folder, long names, an empty name and wildcards; case;
  *                repeated opens until one fails; and, with d:, a new file with
- *                cbFile larger than the free space of the drive.
+ *                cbFile larger than the free space of the drive. Every failed
+ *                open also records phf (S12 R5, precision of D-128).
  *   ABRIR, ESCRITOR  the children of COMPARTIR and PROCESOS; they read what
  *                to do from the shared memory and write nothing to the output.
  *
@@ -846,6 +847,8 @@ static void abrir_registrar(const char *caso, const char *r, ULONG flags, ULONG 
         DosSetFilePtr(h, 0, FILE_END, &tam);
         s0_hex(caso, "tam", tam);
         s0_dec(caso, "cerrar", DosClose(h));
+    } else {
+        s0_hex(caso, "handle", h);   /* phf of a failed DosOpen (S12 R5) */
     }
 }
 
@@ -898,6 +901,8 @@ static void nombre_largo(const char *caso, ULONG n)
     if (rc == 0) {
         DosClose(h);
         s0_dec(caso, "borrar", DosDelete(largo));
+    } else {
+        s0_hex(caso, "handle", h);
     }
 }
 
@@ -913,6 +918,8 @@ static void crear_borrar(const char *caso, const char *r)
     if (rc == 0) {
         DosClose(h);
         s0_dec(caso, "borrar", DosDelete(r));
+    } else {
+        s0_hex(caso, "handle", h);
     }
 }
 
@@ -958,8 +965,10 @@ static void mayusculas(void)
 
     s0_dec("minusculas_crear", "apiret", rc);
     s0_hex("minusculas_crear", "accion", a);
-    if (rc != 0)
+    if (rc != 0) {
+        s0_hex("minusculas_crear", "handle", h);
         return;
+    }
     DosClose(h);
     abrir_registrar("mayusculas_abrir", en_trabajo("ABC.TMP"), OPEN_ACTION_FAIL_IF_NEW | OPEN_ACTION_OPEN_IF_EXISTS,
                     OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
@@ -989,6 +998,8 @@ static void repetidas(void)
     s0_dec("repetidas", "apiret", rc);
     if (n == MAX_ABIERTOS)
         s0_dec("repetidas", "limite", 1);
+    else
+        s0_hex("repetidas", "handle", hs[n]);
     while (n)
         DosClose(hs[--n]);
     s0_dec("repetidas", "borrar", DosDelete(ruta));

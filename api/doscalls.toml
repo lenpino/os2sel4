@@ -152,7 +152,7 @@ source = "fuentes.md, «DosOpen, ordinal 273» (firma, cp1.inf toc:759 a toc:764
 status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL" }
 params = [
   { name = "pszFileName", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_INVALID_DRIVE", RUTA = "ERROR_PATH_NOT_FOUND", COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_INVALID_NAME", LARGO = "ERROR_FILENAME_EXCED_RANGE", DIRECTORIO = "ERROR_ACCESS_DENIED" } },
-  { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h" },
+  { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h", on_error = { value = 0, status = [5, 12, 110] } },
   { name = "pulAction",   type = "ptr", dir = "out", size = 4, from = "action" },
   { name = "cbFile",      type = "u32", to = "cbfile" },
   { name = "ulAttribute", type = "u32" },
@@ -193,7 +193,7 @@ params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },
   { name = "cbWrite",   type = "u32" },
-  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "INTERNAL" },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "INTERNAL", on_error = { value = 0, status = [5] } },
 ]
 
 [[export]]

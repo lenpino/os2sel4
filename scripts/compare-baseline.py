@@ -364,8 +364,9 @@ def contar(out, cuenta):
 
 # Spec S12, R1: programs that write S0 lines but are not probes of test/s0/
 # keep their rules next to their source, in <dir>/<program>/reglas.txt, with
-# the same syntax.
-REGLAS_FUERA_DE_S0 = {"SINKMED": RAIZ / "test" / "s11"}
+# the same syntax. S12, R5: S12ARCH and S12VER of the s12 image.
+REGLAS_FUERA_DE_S0 = {"SINKMED": RAIZ / "test" / "s11", "S12ARCH": RAIZ / "test" / "s12",
+                      "S12VER": RAIZ / "test" / "s12"}
 
 
 def reglas_s0(sonda, variante, cache={}):

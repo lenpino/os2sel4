@@ -199,10 +199,24 @@ class Parametro:
     conversion: "Conversion | None" = None  # ST E1: `convert` key, reserved conversion of the monitor
     # Spec S12, R4: `convert_errors`, APIRET of every reason of a bytes conversion.
     errores_conv: dict[str, str] = field(default_factory=dict)
+    # Spec S12, R5 (precision of D-128): `on_error`, fixed value of an output with
+    # the listed APIRETs.
+    en_error: "EnError | None" = None
 
     @property
     def tabla(self):
         return self.values or self.bits
+
+
+@dataclass
+class EnError:
+    """`on_error = { value, status }` of a 4-byte output (Spec S12, R5; precision of
+    D-128): if the resulting APIRET is in `status`, the monitor writes `valor`
+    there and no other output; with any other APIRET, D-128 applies."""
+
+    valor: int
+    status: list[int]
+    nombres: list[str] = field(default_factory=list)  # APIRET names, filled when validated
 
 
 @dataclass
@@ -891,7 +905,7 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
 def _cargar_param(t, archivo, clave, local, nombres_error):
     _claves(t, archivo, clave, ("name", "type"),
             ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert",
-             "convert_errors"))
+             "convert_errors", "on_error"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
@@ -910,7 +924,8 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         for k in ("dir", "size"):
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
-    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert", "convert_errors"):
+    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert", "convert_errors",
+              "on_error"):
         if k in t and local:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
     for k in ("to", "from"):
@@ -956,7 +971,27 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
         faltan = [m for m in p.conversion.motivos_con_apiret() if m not in p.errores_conv]
         if faltan:
             raise ErrorEsquema(archivo, f"{clave}.convert_errors", f"falta el APIRET de {', '.join(faltan)}")
+    if "on_error" in t:
+        p.en_error = _cargar_en_error(t["on_error"], archivo, f"{clave}.on_error")
     return p, clave
+
+
+def _cargar_en_error(t, archivo, clave):
+    """on_error = { value = <u32>, status = [<APIRET>, ...] } (Spec S12, R5;
+    precision of D-128). The list is required; the export checks it."""
+    if not isinstance(t, dict):
+        raise ErrorEsquema(archivo, clave, "se esperaba una tabla")
+    _claves(t, archivo, clave, ("value", "status"))
+    valor = _entero(t["value"], archivo, f"{clave}.value", 0, U32_MAX)
+    status = []
+    for i, s in enumerate(_lista(t["status"], archivo, f"{clave}.status")):
+        v = _entero(s, archivo, f"{clave}.status[{i}]", 1, U32_MAX)
+        if v in status:
+            raise ErrorEsquema(archivo, f"{clave}.status", f"{v} repetido")
+        status.append(v)
+    if not status:
+        raise ErrorEsquema(archivo, f"{clave}.status", "la lista de APIRET es obligatoria")
+    return EnError(valor, status)
 
 
 def _es_escalar_4(p):
@@ -1310,7 +1345,58 @@ def _verificar_traduccion(exp, archivo, por_omision):
             raise ErrorEsquema(archivo, clave, f"falta la traducción de «{e}» ({exp.op.nombre_completo})")
 
 
-def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores):
+def apirets_de_export(exp, por_omision):
+    """Names of the APIRETs that the dispatch of `exp` can return (Spec S12, R5)."""
+    res = set()
+    for op in [exp.op] + [e.op for e in exp.especiales]:
+        if isinstance(op, AccionLocal):
+            continue
+        if op.neutra:
+            res.update(exp.status_map.get(e, por_omision.get(e)) for e in op.estados() if e != "INTERNAL")
+        else:
+            res.update(op.estados())
+    if exp.on_bad_pointer == "error":
+        res.add(exp.bad_pointer_error or "ERROR_INVALID_ADDRESS")
+    for p in exp.params:
+        if p.tabla and p.tabla.otro not in (None, INTERNO):
+            res.add(p.tabla.otro)
+        if p.range_error not in (None, INTERNO):
+            res.add(p.range_error)
+        res.update(p.errores_conv.values())
+        if (p.tipo == "ptr" and p.to is not None and p.conversion is None and exp.op.suma is None
+                and exp.op.campo_in(p.to).tipo == "bytes"):
+            res.add("ERROR_INVALID_PARAMETER")   # size above the field or the window
+    return res
+
+
+def _verificar_en_error(exp, archivo, por_omision, valores_error):
+    """on_error (Spec S12, R5; precision of D-128): only on a 4-byte output of a
+    core/ operation with reply, whose other outputs never set an APIRET after
+    being written; every listed APIRET is reachable from this export."""
+    for p in exp.params:
+        if p.en_error is None:
+            continue
+        clave = f"export[{exp.ordinal}].params[{p.nombre}].on_error"
+        if p.tipo != "ptr" or p.dir != "out" or p.size != 4 or p.desde is None:
+            raise ErrorEsquema(archivo, clave, "on_error va en un ptr de salida de 4 bytes con from")
+        if not exp.op.neutra or not exp.op.reply:
+            raise ErrorEsquema(archivo, clave, "on_error solo se admite en una operación de core/ con respuesta")
+        for q in exp.params:
+            otro = (q.tabla.otro if q.desde is not None and q.values else None) or q.range_error
+            if otro not in (None, INTERNO):
+                raise ErrorEsquema(archivo, clave, f"«{q.nombre}» da un APIRET después de escribirse")
+            if q.desde is not None and exp.op.campo_out(q.desde).window:
+                raise ErrorEsquema(archivo, clave, f"«{q.nombre}» se escribe por trozos de la ventana")
+        alcanzables = apirets_de_export(exp, por_omision)
+        p.en_error.nombres = []
+        for v in p.en_error.status:
+            nombres = sorted(n for n in alcanzables if valores_error.get(n) == v)
+            if not nombres:
+                raise ErrorEsquema(archivo, f"{clave}.status", f"{v} no es un APIRET que pueda dar {exp.nombre}")
+            p.en_error.nombres.append(nombres[0])
+
+
+def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores, valores_error):
     """Reads the map of DLLs of the directories `dirs_api` (test images add their own)."""
     dlls = []
     por_nombre, por_id = {}, {}
@@ -1341,6 +1427,7 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].name", f"nombre «{exp.nombre}» duplicado")
             if exp.despachada:
                 _verificar_traduccion(exp, archivo, por_omision)
+                _verificar_en_error(exp, archivo, por_omision, valores_error)
             ordinales.add(exp.ordinal)
             nombres.add(exp.nombre)
             dll.exports.append(exp)
@@ -1972,5 +2059,6 @@ def cargar(dirs_idl, dirs_api, archivo_servidores=None):
     _verificar_s11(servicios, servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
-    dlls = _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores)
+    dlls = _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores,
+                        {e.nombre: e.valor for e in errores})
     return Modelo(servicios, dlls, errores, servidores, estados, traducciones)

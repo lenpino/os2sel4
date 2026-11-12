@@ -1,0 +1,30 @@
+# Comparison rules of S12ARCH (test/s12/s12arch.c), for scripts/compare-baseline.py
+# (Spec S12, R5). S12ARCH is not a probe of test/s0/: compare-baseline.py finds
+# these rules through REGLAS_FUERA_DE_S0. Same syntax as test/s0/<probe>/reglas.txt.
+#
+# Every other field is exact. scripts/s12_comprobar.py checks the exact values
+# against the ArcaOS run (cases 7 and 1) and derives from files_space and
+# GEN_WINDOW_BITS the ones that depend on them (cases 2, 3 and 6; D-253, 3).
+#
+# The measurements depend on the clock and on the load of the machine, as in
+# SINKMED (test/s11/sinkmed/reglas.txt).
+excluir variable *.mediana_c     # D-253 (3)
+excluir variable *.p95_c         # D-253 (3)
+excluir variable *.lote          # D-253 (3)
+# Cases 2 and 3: the times and the states that each writer saw of the other
+# depend on the scheduling, and so does the order of the chunks of the two
+# writers (D-255, 4): the segments, their count and, with the shared handle,
+# the jumps and the words outside their offset; with own handles, how many
+# bytes each writer kept. s12_comprobar.py checks what does not depend on the
+# order: whole chunks, total bytes and positions.
+excluir variable *.w?_t0
+excluir variable *.w?_t1
+excluir variable *.w?_otro_al_empezar
+excluir variable *.w?_otro_al_terminar
+excluir variable *_s[0-9]*
+excluir variable *.segmentos
+excluir variable *.tag?_segmentos
+excluir variable mismo_*.saltos
+excluir variable mismo_*.desalineadas
+excluir variable propios_cero_*.saltos
+excluir variable propios_cero_*.tag?_bytes

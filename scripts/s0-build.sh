@@ -373,6 +373,17 @@ for c in OTRO UNO; do
     link SKFIN$n.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/skfin$n.o" "$LIB" "import SkNada SKTERM.1"
 done
 
+# S12ARCH, S12FIN and S12VER (Spec S12, R5; test/s12/README.md): the sizes
+# derive from files_space of idl/servers.toml (D-253, 3).
+S12_LIMITE=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["limits"]["files_space"])' \
+    "$ROOT/idl/servers.toml")
+for p in s12arch s12fin s12ver; do
+    $WCC -dS12_LIMITE=${S12_LIMITE}u -fo="$OBJ/$p.o" "$ROOT/test/s12/$p.c"
+done
+link S12ARCH.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/s12arch.o" "file $OBJ/sinke.o" "$LIB"
+exe_c S12FIN.EXE s12fin.o
+exe_c S12VER.EXE s12ver.o
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

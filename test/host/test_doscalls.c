@@ -204,6 +204,20 @@ static void dos_write(void)
     CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);   /* no partial write (D-128) */
     CHECK_EQ(ERROR_WRITE_FAULT, 29);
 
+    /* A read-only handle: 5 with pcbActual = 0 (on_error, precision of D-128;
+     * ArcaOS, escribir_solo_lectura). */
+    preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    RESPUESTA(OS_ACCESS_DENIED);
+    CHECK_EQ(LLAMAR(282, 1, DATOS, 9, SALIDA), ERROR_ACCESS_DENIED);
+    CHECK_EQ(ERROR_ACCESS_DENIED, 5);
+    CHECK_EQ(fg_leer32(SALIDA), 0);
+    /* 6 (an unknown handle) is not in the list: pcbActual untouched. */
+    preparar();
+    fg_escribir32(SALIDA, 0xEEEEEEEEu);
+    CHECK_EQ(LLAMAR(282, 7, DATOS, 9, SALIDA), ERROR_INVALID_HANDLE);
+    CHECK_EQ(fg_leer32(SALIDA), 0xEEEEEEEEu);
+
     /* written > cbWrite breaks the io.write contract (decision 18). */
     preparar();
     RESPUESTA(OS_OK, 0x100000000ull);
@@ -628,7 +642,12 @@ static void dos_open(void)
     CHECK_EQ(fg_leer32(PACC), 2);
     CHECK_EQ(n_internos, 0);
 
-    /* 87 before the name: fsOpenFlags, fsOpenMode and peaop2 (the name is invalid too). */
+    /* 87 before the name: fsOpenFlags, fsOpenMode and peaop2 (the name is invalid too).
+     * 87 is not in the on_error list of phf: phf untouched. */
+    preparar();
+    fg_escribir32(PHF, 0xEEEEEEEEu);
+    CHECK_EQ(abrir("X", 0x01, 0x42, 0x1000), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(fg_leer32(PHF), 0xEEEEEEEEu);
     for (i = 0; i < 32; i++) {
         uint32_t b = 1u << i;
 
@@ -647,11 +666,14 @@ static void dos_open(void)
     CHECK_EQ(n_nombre, 0);
     CHECK_EQ(ft_n, 0);
 
-    /* The reasons of the name, without calling objects. */
+    /* The reasons of the name, without calling objects; phf is 0 only with an
+     * APIRET of its on_error list (5 for «.» and «..»), whatever the path. */
     for (i = 0; i < sizeof nombres / sizeof nombres[0]; i++) {
         preparar();
+        fg_escribir32(PHF, 0xEEEEEEEEu);
         CHECK_EQ(abrir(nombres[i].nombre, 0x01, 0x42, 0), nombres[i].apiret);
         CHECK_EQ(ft_n, 0);
+        CHECK_EQ(fg_leer32(PHF), nombres[i].apiret == ERROR_ACCESS_DENIED ? 0 : 0xEEEEEEEEu);
     }
     /* A component of 255 characters works; of 256, 206 (inferred). */
     memset(largo, 'N', sizeof largo);
@@ -669,13 +691,19 @@ static void dos_open(void)
     CHECK_EQ(LLAMAR(273, 0x1000, PHF, PACC, 0, 0, 0x01, 0x42, 0), ERROR_INVALID_ADDRESS);
     CHECK_EQ(ft_n, 0);
 
-    /* The statuses of objects and files; outputs untouched on error. */
+    /* The statuses of objects and files: phf is 0 with 5, 12 and 110 (on_error,
+     * precision of D-128; observed in ArcaOS) and untouched with the others;
+     * pulAction is never written on error. */
     for (i = 0; i < sizeof estados / sizeof estados[0]; i++) {
+        uint32_t a = estados[i].apiret;
+
         preparar();
         fg_escribir32(PHF, 0xEEEEEEEEu);
+        fg_escribir32(PACC, 0xEEEEEEEEu);
         RESPUESTA(estados[i].estado, 0, 0);
-        CHECK_EQ(abrir("X", 0x01, 0x42, 0), estados[i].apiret);
-        CHECK_EQ(fg_leer32(PHF), 0xEEEEEEEEu);
+        CHECK_EQ(abrir("X", 0x01, 0x42, 0), a);
+        CHECK_EQ(fg_leer32(PHF), a == 5 || a == 12 || a == 110 ? 0 : 0xEEEEEEEEu);
+        CHECK_EQ(fg_leer32(PACC), 0xEEEEEEEEu);
     }
 }
 

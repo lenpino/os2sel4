@@ -77,7 +77,7 @@ class Produccion(unittest.TestCase):
         self.assertIn("buf_v, buf_n, os_size(req->w[2]), os_size(req->w[3]), &written);", c)
 
     def test_monitor_llena_cada_trozo(self):
-        c = funcion(self.t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_282(")
+        c = funcion(self.t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_282_cuerpo(")
         bucle = c[c.index("do {"):c.index("} while")]
         self.assertIn("req.w[2] = len_pBuffer;", bucle)
         self.assertIn("req.w[3] = hecho;", bucle)
@@ -203,7 +203,7 @@ class DosOpenEnElMapa(unittest.TestCase):
     def setUpClass(cls):
         codigo, err, t = generar()
         assert (codigo, err) == (0, ""), err
-        cls.f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_273(")
+        cls.f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_273_cuerpo(")
 
     def test_tablas_antes_del_nombre(self):
         # ArcaOS gives 87 for the modes before it looks at the name.
@@ -393,3 +393,78 @@ class FijoYNombre(unittest.TestCase):
     def test_desde_u32(self):
         self.rechaza("monitor.file_name va de un parámetro addr a bytes, no de u32 a bytes",
                      ('name = "psz", type = "addr"', 'name = "psz", type = "u32"'))
+
+
+MAPA = "api/doscalls.toml"
+PCB_WRITE = 'from = "written", range_error = "INTERNAL", on_error = { value = 0, status = [5] }'
+PHF = 'from = "h", on_error = { value = 0, status = [5, 12, 110] }'
+
+
+class EnError(unittest.TestCase):
+    """on_error (Spec S12, R5; precision of D-128): a fixed value in an output
+    with the listed APIRETs, whatever path produced them."""
+
+    def rechaza(self, texto, *cambios):
+        codigo, err, _ = generar(*((MAPA, viejo, nuevo) for viejo, nuevo in cambios))
+        self.assertEqual(codigo, 1, err)
+        self.assertIn(texto, err)
+
+    def test_produccion(self):
+        codigo, err, t = generar()
+        self.assertEqual((codigo, err), (0, ""))
+        d = t["monitor/gen_dispatch.c"]
+        # DosWrite: the body keeps D-128 (outputs only with 0) and the wrapper applies the list.
+        cuerpo = funcion(d, "static uint32_t api_doscalls_282_cuerpo(uint32_t args, uint32_t ranura)")
+        self.assertIn("    if (ret != 0)\n        return ret;", cuerpo)
+        f = funcion(d, "static uint32_t api_doscalls_282(uint32_t args, uint32_t ranura)")
+        self.assertIn("uint32_t ret = api_doscalls_282_cuerpo(args, ranura);", f)
+        self.assertIn("    case ERROR_ACCESS_DENIED:\n        if (gen_guest_read(args + 12u, &dir, 4) != 0)", f)
+        self.assertIn("valor = 0x0u;", f)
+        self.assertIn("return gen_raise_exception(1u, 282u, dir);", f)   # on_bad_pointer = "exception"
+        # DosOpen: phf is the second parameter; 487 on a late fault (on_bad_pointer = "error").
+        f = funcion(d, "static uint32_t api_doscalls_273(uint32_t args)")
+        self.assertIn("    case ERROR_ACCESS_DENIED: case ERROR_INVALID_ACCESS: case ERROR_OPEN_FAILED:", f)
+        self.assertIn("gen_guest_read(args + 4u, &dir, 4)", f)
+        self.assertIn("return ERROR_INVALID_ADDRESS;", f)
+        # The dispatch table calls the wrapper; an export without on_error has no body.
+        self.assertNotIn("api_doscalls_281_cuerpo", d)
+
+    def test_sin_on_error(self):
+        codigo, err, t = generar((MAPA, PCB_WRITE, 'from = "written", range_error = "INTERNAL"'))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertNotIn("api_doscalls_282_cuerpo", t["monitor/gen_dispatch.c"])
+
+    def test_apiret_inalcanzable(self):
+        # 32 is not an APIRET of DosWrite.
+        self.rechaza("32 no es un APIRET que pueda dar DosWrite", (PCB_WRITE, PCB_WRITE.replace("[5]", "[5, 32]")))
+
+    def test_apiret_de_otra_via(self):
+        # 87 of DosOpen comes from the tables, not from objects.open: it is reachable.
+        codigo, err, t = generar((MAPA, PHF, PHF.replace("[5, 12, 110]", "[87]")))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("case ERROR_INVALID_PARAMETER:", funcion(t["monitor/gen_dispatch.c"],
+                                                                "static uint32_t api_doscalls_273(uint32_t args)"))
+
+    def test_lista_obligatoria(self):
+        self.rechaza("la lista de APIRET es obligatoria", (PCB_WRITE, PCB_WRITE.replace("[5]", "[]")))
+        self.rechaza("on_error", (PCB_WRITE, PCB_WRITE.replace(", status = [5]", "")))
+
+    def test_repetido(self):
+        self.rechaza("5 repetido", (PCB_WRITE, PCB_WRITE.replace("[5]", "[5, 5]")))
+
+    def test_solo_salida_de_4_bytes(self):
+        self.rechaza("on_error va en un ptr de salida de 4 bytes con from",
+                     ('{ name = "hFile",     type = "u32", to = "h" },',
+                      '{ name = "hFile",     type = "u32", to = "h", on_error = { value = 0, status = [5] } },'))
+
+    def test_salida_por_ventana(self):
+        # DosRead writes its buffer chunk by chunk: on_error would not be the only output.
+        self.rechaza("«pBuffer» se escribe por trozos de la ventana",
+                     ('from = "n", range_error = "INTERNAL" }',
+                      'from = "n", range_error = "INTERNAL", on_error = { value = 0, status = [5] } }'))
+
+    def test_otra_salida_da_apiret(self):
+        # An output whose range_error is an APIRET is written before that APIRET.
+        self.rechaza("«pcbActual» da un APIRET después de escribirse",
+                     (PCB_WRITE, 'from = "written", range_error = "ERROR_INVALID_PARAMETER", '
+                                 'on_error = { value = 0, status = [5] }'))

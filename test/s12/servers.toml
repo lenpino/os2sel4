@@ -1,6 +1,6 @@
 # Servers of the S12 image (Spec S12, R2 and R5; B only): the servers of
-# production with the files server, as in idl/servers.toml. The programs of
-# the guest come in R5 (test/s12/README.md).
+# production with the files server, as in idl/servers.toml, and the programs
+# of the guest of R5 (test/s12/README.md).
 
 [root]
 id = 4                       # fixed; server of the IDL "root"
@@ -97,6 +97,6 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 bootfs = true                # receives the CPIO read-only (D-53)
-# Until R5, hello.exe of the fixtures, so that the startup list is not empty.
-startup = ["HELLO.EXE"]
+# The programs of R5, in this order (test/s12/README.md).
+startup = ["S12ARCH.EXE", "S12FIN.EXE", "S12VER.EXE"]
 calls = ["root", "proc", "objects", "memory", "console", "files", "time"]

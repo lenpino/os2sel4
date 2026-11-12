@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Integration test of the S12 image (Spec S12, R2 and R5; D-140, D-254 to
-# D-256; B only): the servers of production with the files server
-# (test/s12/README.md).
+# D-256; B only): the servers of production with the files server and the
+# guest programs S12ARCH, S12FIN and S12VER (test/s12/README.md).
 #
 # Usage: scripts/test-s12.sh B
-#   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 120 s limit.
+#   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 300 s limit.
 #       There is no VT-x in A.
 #
 # Requires the image of scripts/build.sh B s12. Exits with code 0 when
-# scripts/s12_comprobar.py accepts COM2 (serial.log) and COM1 (com1.log).
+# scripts/s12_comprobar.py accepts COM2 (serial.log) and COM1 (com1.log). At
+# the end it prints the summary of scripts/s12_medidas.py, with no threshold.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -70,9 +71,13 @@ echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"
 trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true' EXIT
 touch "$LOG" "$COM1_LOG"
 rc=0
-esperar 120 || rc=$?
+esperar 300 || rc=$?
 echo "== COM2 (serial.log)"
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
 echo "== COM1 (com1.log)"
 tr -d '\r' < "$COM1_LOG" | grep -av '^\s*$'
+if [ "$rc" -eq 0 ]; then
+    echo "== Medidas (scripts/s12_medidas.py)"
+    python3 "$ROOT/scripts/s12_medidas.py" "$LOG" "$COM1_LOG" || true
+fi
 exit $rc
