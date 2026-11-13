@@ -14,6 +14,10 @@ binarios: `WDUMP.EXE`, `EXE2BIN.EXE` y `WTOUCH.EXE` de Open Watcom
 - Los programas corren sin argumentos: `os2_exec` no los recibe (D-147).
   `N4.CMD` los corre igual en ArcaOS.
 
+`scripts/ci.sh` compila la imagen en el paso `build-B`, pero
+`scripts/test-n4.sh` no entra en `ci.sh --run` (decisión 9 de H5b en
+`docs/specs/H5.md`). La corrida es manual.
+
 `scripts/test-n4.sh B` arranca la imagen y termina cuando aparece
 `os2: arranque terminado`. No comprueba el resultado de los programas: N4 es
 un inventario informativo y su criterio es que el informe esté completo
