@@ -426,6 +426,35 @@ static void salida_pendiente(void)
     CHECK_EQ(ult.n_drop_all, 4);
 }
 
+/* BUG-008: a rejected open on an empty table keeps it; the next open reaches the owner. */
+static void rechazo_con_tabla_vacia(void)
+{
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights, i, usados = 0, n = 0;
+
+    preparar();
+    for (i = 0; i < 3; i++) {
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, i, &hq, &owner, &rights), OS_OK);
+        CHECK_EQ(kal42_ipc_objects_close(&proceso, hq), OS_OK);
+    }
+    open_st = OS_NOT_FOUND;
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 0);
+    CHECK_EQ(n, 1);
+    open_st = OS_OK;
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(ult.n_open, 2);
+    CHECK_EQ(os_handle_index(h), 0);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 0, &hq, &owner, &rights), OS_OK);
+    CHECK_EQ(owner, DUENO_ARCHIVOS);
+    /* proclife.exit still finds the table and its owner. */
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_OK);
+    CHECK_EQ(ult.n_drop_all, 1);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(n, 0);
+}
+
 static void estadisticas(void)
 {
     os_handle_t h;
@@ -454,6 +483,7 @@ int main(void)
     duenos_invalidos();
     apertura_pendiente();
     salida_pendiente();
+    rechazo_con_tabla_vacia();
     estadisticas();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;

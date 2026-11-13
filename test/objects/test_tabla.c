@@ -2,7 +2,8 @@
  * Host tests of servers/objects/tabla.c (Spec S8, R6; D-124): lowest free,
  * exact index, occupied, full table, generation on reuse, cancelled
  * reservation, query, close and proc_exit; pending entries and the
- * proc_exit by owner (BUG-002).
+ * proc_exit by owner (BUG-002); a cancelled reservation keeps an existing
+ * empty table (BUG-008).
  */
 
 #include "prueba.h"
@@ -209,6 +210,35 @@ static void pendiente_y_salida_por_dueno(void)
     CHECK_EQ(os_handle_gen(h), 0);
 }
 
+/* BUG-008: cancelling a reservation keeps a table that existed before it, even empty. */
+static void cancelar_en_tabla_vacia(void)
+{
+    os_procid_t p = os_procid_make(3, 1);
+    os_handle_t h;
+
+    preparar();
+    CHECK_EQ(instalar(p, 0, CONSOLA, &h), OS_OK);
+    tabla_liberar(&t, 3, h);
+    CHECK_EQ(procs[3].n, 0);
+    CHECK_EQ(t.procs, 1);
+    CHECK_EQ(tabla_reservar(&t, p, TABLA_MENOR_LIBRE, &h), OS_OK);
+    tabla_cancelar(&t, p, h);
+    CHECK(tabla_de(&t, p) == &procs[3]);
+    CHECK_EQ(t.procs, 1);
+    CHECK_EQ(procs[3].n, 0);
+    /* The next reservation finds the same table. */
+    CHECK_EQ(tabla_reservar(&t, p, TABLA_MENOR_LIBRE, &h), OS_OK);
+    CHECK_EQ(os_handle_index(h), 0);
+    CHECK_EQ(os_handle_gen(h), 1);
+    CHECK_EQ(t.procs, 1);
+    /* A table created and emptied by a cancelled reservation still goes away. */
+    CHECK_EQ(tabla_reservar(&t, os_procid_make(5, 1), 0, &h), OS_OK);
+    CHECK_EQ(t.procs, 2);
+    tabla_cancelar(&t, os_procid_make(5, 1), h);
+    CHECK_EQ(t.procs, 1);
+    CHECK(tabla_de(&t, os_procid_make(5, 1)) == 0);
+}
+
 int main(void)
 {
     PRUEBA(menor_libre_y_exacto);
@@ -219,5 +249,6 @@ int main(void)
     PRUEBA(consultar);
     PRUEBA(proc_exit);
     PRUEBA(pendiente_y_salida_por_dueno);
+    PRUEBA(cancelar_en_tabla_vacia);
     return PRUEBA_FIN();
 }

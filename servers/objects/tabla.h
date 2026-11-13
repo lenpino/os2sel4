@@ -38,6 +38,7 @@ struct tabla_ent {
 
 struct tabla_proc {
     int viva;
+    int nueva;              /* created by the reservation in flight (BUG-008) */
     os_procid_t proc;
     uint32_t n;             /* reserved or occupied entries */
     struct tabla_ent *e;    /* max_handles entries */
@@ -68,7 +69,11 @@ enum os_status tabla_reservar(struct tabla *t, os_procid_t proc, uint32_t index,
 void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner, os_objid_t obj,
                     uint32_t rights);
 
-/* install, second part: the owner rejected; the reserved entry goes back to free. */
+/*
+ * install or open, second part: the owner rejected; the reserved entry goes
+ * back to free. The table is deleted only if this reservation created it; a
+ * table that existed before, even empty, stays (BUG-008).
+ */
 void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h);
 
 /*

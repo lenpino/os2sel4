@@ -17,6 +17,7 @@ void tabla_init(struct tabla *t, struct tabla_proc *p, struct tabla_ent *ents, u
     t->usados = t->procs = 0;
     for (i = 0; i < max_procs; i++) {
         p[i].viva = 0;
+        p[i].nueva = 0;
         p[i].n = 0;
         p[i].e = &ents[(uint64_t)i * max_handles];
     }
@@ -61,6 +62,7 @@ enum os_status tabla_reservar(struct tabla *t, os_procid_t proc, uint32_t index,
         tp->viva = 1;
         tp->proc = proc;
         tp->n = 0;
+        tp->nueva = 1;
         t->procs++;
     }
     tp->e[k].estado = TABLA_RESERVADA;
@@ -87,6 +89,7 @@ void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t o
 
     if (e == 0)
         return;
+    tp->nueva = 0;
     e->estado = TABLA_OCUPADA;
     e->owner = owner;
     e->obj = obj;
@@ -103,10 +106,11 @@ void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h)
         return;
     e->estado = TABLA_LIBRE;   /* never published: the generation does not change */
     tp->n--;
-    if (tp->n == 0) {
-        tp->viva = 0;          /* the table was created for this install */
+    if (tp->n == 0 && tp->nueva) {
+        tp->viva = 0;          /* the table was created for this reservation */
         t->procs--;
     }
+    tp->nueva = 0;
 }
 
 void tabla_pendiente(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner)
@@ -116,6 +120,7 @@ void tabla_pendiente(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t 
 
     if (e == 0)
         return;
+    tp->nueva = 0;
     e->estado = TABLA_PENDIENTE;
     e->owner = owner;
     e->rights = 0;

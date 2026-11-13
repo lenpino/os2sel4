@@ -47,6 +47,10 @@ Arranca después de memoria y antes de la consola (`boot_order` 2).
   procede, cancela la reserva; si falla, la entrada queda pendiente con su
   dueño: no es visible para `query` ni `close`, conserva el índice y
   `proclife.exit` la incluye (BUG-002).
+  Cancelar una reserva no elimina la tabla del proceso, aunque quede vacía:
+  solo se elimina la tabla que esa misma reserva creó, como en un `install`
+  rechazado. Después de un rechazo, la apertura siguiente vuelve a llamar al
+  dueño (BUG-008).
   No hay `objref.add` después de una apertura.
 - **`proclife.exit(proc)`** (Spec S9, D-198; antes `objects.proc_exit`,
   retirada en S9): solo `proc` (`callers`), idempotente. `objref.drop_all(proc)`
