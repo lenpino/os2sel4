@@ -1,0 +1,9 @@
+
+4OS2  3.09     OS/2 Version is 4.50
+Build 3.09.168 (May 13 2019 19:46:04)
+Copyright (c) 1988-2002 JP Software, Inc -- http://jpsoft.com/
+Netlabs Edition http://4os2.netlabs.org/ -- not supported by JP Software, Inc.
+Built with Open Watcom C/C++ -- http://www.openwatcom.org/
+
+The Operating System/2 Version is 4.50 
+Revision 14.103 

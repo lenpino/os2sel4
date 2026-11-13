@@ -1,0 +1,14 @@
+Open Watcom EXE to Binary Converter
+Version 2.0 beta Oct  1 2026 06:28:50 (32-bit)
+Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+Portions Copyright (c) 2001-2002 Sybase, Inc. All Rights Reserved.
+Source code is available under the Sybase Open Watcom Public License.
+See https://github.com/open-watcom/open-watcom-v2#readme for details.
+
+Usage:   exe2bin [options] exe_file[.exe] [bin_file]
+Options: -q        suppress informational messages
+         -h        display exe-header
+         -r        display relocations
+         -l=<seg>  relocate exe_file to segment <seg>
+         -x        extended behaviour, e.g. files > 64KB
+

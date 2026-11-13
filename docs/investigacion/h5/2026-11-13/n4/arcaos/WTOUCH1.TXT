@@ -1,0 +1,24 @@
+Open Watcom Touch Utility Version 2.0 beta Oct  1 2026 06:29:13 (32-bit)
+Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+Portions Copyright (c) 1988-2002 Sybase, Inc. All Rights Reserved.
+Source code is available under the Sybase Open Watcom Public License.
+See https://github.com/open-watcom/open-watcom-v2#readme for details.
+
+Usage:   wtouch [<options>] <file_names>
+ 
+Options: ('/' may be used instead of '-' to specify options)
+-?        display this help screen
+-c        do not create files that do not exist
+-d <date> specify date part of the time-stamp explicitly
+-f <file> use date-time from <file>
+-i        increment time stamp before touching <file_names>
+-q        suppress informational messages
+-r        touch file even if it is marked read only
+-s        recurse through subdirectories
+-t <time> specify time part of the time-stamp explicitly
+-u        use USA date/time format regardless of country
+
+where: <date> is of the form "mm-dd-yy"
+       <time> is of the form "hh:mm:ss"
+       (<time> may be followed by either 'a' or 'p'
+        indicating A.M. or P.M. respectively)

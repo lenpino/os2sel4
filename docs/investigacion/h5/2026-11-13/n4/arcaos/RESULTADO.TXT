@@ -1,0 +1,4 @@
+n4: wdump codigo=1
+n4: exe2bin codigo=255
+n4: wtouch codigo=1
+n4: archivos en TRABAJO=0

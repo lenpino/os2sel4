@@ -1,0 +1,57 @@
+# lxdump (S6a): exe2bin.exe
+modulo EXE2BIN.EXE
+tipo EXE
+flags 00000200
+eip 2:00002906
+esp 3:00012770
+objeto 1 base=00010000 tamano=00000068 flags=00001005 paginas=1+1
+objeto 2 base=00020000 tamano=0000609F flags=00002005 paginas=2+7
+objeto 3 base=00030000 tamano=00012770 flags=00002003 paginas=9+1
+importa 1 DOSCALLS
+importa 2 KBDCALLS
+importa 3 VIOCALLS
+importa 4 NLS
+pagina 1:1 fnv=F36A35B5
+fixups 1:1 LX_E_UNSUPPORTED
+pagina 2:1 fnv=F9BDB988
+pagina 2:2 fnv=7D92D69B
+pagina 2:3 fnv=D4C402E7
+pagina 2:4 fnv=CE4E7B84
+pagina 2:5 fnv=6DAC4FA9
+pagina 2:6 fnv=98195CE3
+fixups 2:6 LX_E_UNSUPPORTED
+pagina 2:7 fnv=1FD2EC1E
+pagina 3:1 fnv=EC8272F7
+pagina 3:2 fnv=76EFDDC5
+pagina 3:3 fnv=76EFDDC5
+pagina 3:4 fnv=76EFDDC5
+pagina 3:5 fnv=76EFDDC5
+pagina 3:6 fnv=76EFDDC5
+pagina 3:7 fnv=76EFDDC5
+pagina 3:8 fnv=76EFDDC5
+pagina 3:9 fnv=76EFDDC5
+pagina 3:10 fnv=76EFDDC5
+pagina 3:11 fnv=76EFDDC5
+pagina 3:12 fnv=76EFDDC5
+pagina 3:13 fnv=76EFDDC5
+pagina 3:14 fnv=76EFDDC5
+pagina 3:15 fnv=76EFDDC5
+pagina 3:16 fnv=76EFDDC5
+pagina 3:17 fnv=76EFDDC5
+pagina 3:18 fnv=76EFDDC5
+pagina 3:19 fnv=76EFDDC5
+import DOSCALLS.224
+import DOSCALLS.234
+import DOSCALLS.254
+import DOSCALLS.256
+import DOSCALLS.257
+import DOSCALLS.259
+import DOSCALLS.273
+import DOSCALLS.281
+import DOSCALLS.282
+import DOSCALLS.299
+import DOSCALLS.304
+import DOSCALLS.319
+import DOSCALLS.321
+import DOSCALLS.348
+import DOSCALLS.382

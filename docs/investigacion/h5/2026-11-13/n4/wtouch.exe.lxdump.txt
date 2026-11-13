@@ -1,0 +1,71 @@
+# lxdump (S6a): wtouch.exe
+modulo WTOUCH.EXE
+tipo EXE
+flags 00000200
+eip 2:00002446
+esp 3:000128E0
+objeto 1 base=00010000 tamano=00000068 flags=00001005 paginas=1+1
+objeto 2 base=00020000 tamano=00008BCB flags=00002005 paginas=2+9
+objeto 3 base=00030000 tamano=000128E0 flags=00002003 paginas=11+1
+importa 1 DOSCALLS
+importa 2 NLS
+importa 3 KBDCALLS
+importa 4 VIOCALLS
+pagina 1:1 fnv=F36A35B5
+fixups 1:1 LX_E_UNSUPPORTED
+pagina 2:1 fnv=A147AB80
+pagina 2:2 fnv=56A30589
+pagina 2:3 fnv=39648606
+pagina 2:4 fnv=E1E7B15B
+pagina 2:5 fnv=AF8FD067
+pagina 2:6 fnv=82BAF57E
+pagina 2:7 fnv=07F788FC
+pagina 2:8 fnv=AD72A124
+pagina 2:9 fnv=6F501B84
+fixups 2:9 LX_E_UNSUPPORTED
+pagina 3:1 fnv=06D7734A
+pagina 3:2 fnv=76EFDDC5
+pagina 3:3 fnv=76EFDDC5
+pagina 3:4 fnv=76EFDDC5
+pagina 3:5 fnv=76EFDDC5
+pagina 3:6 fnv=76EFDDC5
+pagina 3:7 fnv=76EFDDC5
+pagina 3:8 fnv=76EFDDC5
+pagina 3:9 fnv=76EFDDC5
+pagina 3:10 fnv=76EFDDC5
+pagina 3:11 fnv=76EFDDC5
+pagina 3:12 fnv=76EFDDC5
+pagina 3:13 fnv=76EFDDC5
+pagina 3:14 fnv=76EFDDC5
+pagina 3:15 fnv=76EFDDC5
+pagina 3:16 fnv=76EFDDC5
+pagina 3:17 fnv=76EFDDC5
+pagina 3:18 fnv=76EFDDC5
+pagina 3:19 fnv=76EFDDC5
+import DOSCALLS.218
+import DOSCALLS.219
+import DOSCALLS.223
+import DOSCALLS.224
+import DOSCALLS.230
+import DOSCALLS.234
+import DOSCALLS.254
+import DOSCALLS.256
+import DOSCALLS.257
+import DOSCALLS.263
+import DOSCALLS.264
+import DOSCALLS.265
+import DOSCALLS.273
+import DOSCALLS.274
+import DOSCALLS.275
+import DOSCALLS.279
+import DOSCALLS.281
+import DOSCALLS.282
+import DOSCALLS.291
+import DOSCALLS.299
+import DOSCALLS.304
+import DOSCALLS.319
+import DOSCALLS.321
+import DOSCALLS.348
+import DOSCALLS.382
+import NLS.5
+import NLS.6
