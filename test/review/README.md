@@ -87,6 +87,11 @@ ocupada del kernel; no cambia el simulador original. Todo se compila con UBSan.
 
 ## Revisión incremental de S12
 
+Estado en `9c48bfc`: el reproductor original de BUG-008 pasa sin cambios,
+con 24 comprobaciones y 0 fallas. Véase la
+[verificación de cierre](../../docs/revision-bugs/cierre-bug008-2026-11-13.md).
+Los resultados de `292399f` descritos debajo conservan la evidencia histórica.
+
 [BUG-008](../../docs/revision-bugs/componentes/objects-s12.md) se reproduce con
 los handlers y la tabla reales de `objects`, y el entorno simulado existente
 de `test/objects/test_objects.c`. El dueño rechaza una apertura legítima por

@@ -9,6 +9,8 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
+- [Cierre de BUG-008, 13 de noviembre de 2026](cierre-bug008-2026-11-13.md):
+  corregido en `9c48bfc`; pasan la reproducción original y la suite de `objects`.
 - [S12, 12 de noviembre de 2026](s12-2026-11-12.md): BUG-008, P2,
   confirmado al rechazar una apertura después de cerrar todos los handles.
   La suite existente pasa y el reproducible dirigido falla.

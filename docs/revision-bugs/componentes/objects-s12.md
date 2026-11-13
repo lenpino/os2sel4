@@ -2,10 +2,13 @@
 
 ## BUG-008 — P2: una apertura rechazada elimina la tabla vacía de un proceso vivo
 
-Estado: confirmado en host, sin corrección. Introducido por la apertura
-dinámica de S12 R2 (`cf00973`). Se verificó sobre `292399f`, después de la
-corrección de BUG-002. Cruce con spec: **S12 R2, apertura y cancelación de
-handles, D-256**. La corrección queda pendiente de planificación.
+Estado actual: **cerrado y verificado en host**, corregido en `9c48bfc`.
+Véase la [verificación de cierre](../cierre-bug008-2026-11-13.md).
+
+Introducido por la apertura dinámica de S12 R2 (`cf00973`). Cruce con spec:
+**S12 R2, apertura y cancelación de handles, D-256**. La descripción y las
+líneas que siguen conservan la evidencia histórica de `292399f`, anterior
+a la corrección.
 
 Ubicación del diff: [servers/objects/objects.c:187](../../../servers/objects/objects.c#L187),
 llamada a `tabla_cancelar` ante un rechazo del dueño. Esa función preexistente
