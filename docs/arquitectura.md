@@ -41,7 +41,8 @@ el estado de esa spec o del MVP, y no se actualizan.
   variables del build conservan sus nombres; la regla estática
   `scripts/check-kal42.sh` lo verifica.
 - Hito 5: un proceso multihilo con DLL de usuario, memoria y archivos sobre un
-  servidor `files` en RAM, en B y en C (D-139 a D-142, D-226 a D-228).
+  servidor `files` en RAM, en B y en C (D-139 a D-142, D-226 a D-228); aceptado
+  en B con H5b y abierto en C (D-257).
   Orden de las specs que faltan: SQ → SM → S13 → H5a → S11 → corrección
   de S11 → S12 → corrección de bugs → H5b (D-225, modificada por D-230 y su
   precisión del 10 de noviembre de 2026; H5a antes de diseñar S12, D-226).
@@ -388,7 +389,7 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Contratos: ejecución OS/2 y servicios internos (D-96 a D-121) | Aprobados; IDL revisada (D-122 a D-134) |
 | Servicios núcleo v1: IDL nueva, `objects`, `io`, memoria neutra con backend nativo, caché de rutas (D-122 a D-134) | Implementado (S8) |
 | Servidor OS/2: registro global de módulos, trampolín y `os2_exec` (D-147 a D-157); `hello.exe` imprime y termina | Implementado (S6b); hito 4 en B |
-| Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente |
+| Configuración C (hardware Intel real; D-135 a D-138) | Plan; equipo pendiente. Criterio del hito 5 en C abierto (D-257): la corrida de `h5` en C lo cierra cuando exista el equipo |
 | Laboratorio S0: sondas duales en ArcaOS (D-158 a D-164) | En uso: grupos A a G corridos en ArcaOS 5.0.8; comparación dual en las imágenes `s6b` y `s10` |
 | Servidor de procesos `proc`, respuesta diferida y servidor OS/2 en bucle único (D-196 a D-202) | Implementado (S9): `create`, `terminate`, `exit`, `wait` diferida, `query` y `cancel`; `proclife` en `objects` y memoria; `boot_task` lanzados por `proc`; `callers` y grafo de `calls` en `stubgen`; procesos OS/2 creados y terminados por `proc`, en serie o en paralelo hasta `os2_max_procs` = 16 |
 | Portabilidad: regla estática, `arch/` y build AArch64 (D-143 a D-146, D-180 a D-185) | Implementado (SP): `lib/sel4arch/` y `arch/x86_64/` de la root task, `lib/boot`, `lib/uart` y memoria; regla ampliada (D-183) con la lista de excepciones vacía; `scripts/ci.sh` y `ci.sh --run`. Build AArch64 diferido (D-180) |
@@ -399,4 +400,4 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Semáforo mutex y alarma de `time` (SM, D-216 a D-219, D-244, D-246 a D-248) | Implementado (SM): `DosCreateMutexSem`, `DosCloseMutexSem`, `DosQueryMutexSem`, `DosRequestMutexSem` con plazo y `DosReleaseMutexSem`; `time.alarm`; *owner died* y terminación; sonda dual `SEMMTX`; imagen `sm` |
 | Terminación de DLL (S13, D-150, D-225, D-228, D-250 a D-252) | Implementado (S13): tres fases en `lib/os2term`, `TERMINSTANCE` en el trampolín de DOSCALLS, `time.drop`, sonda `DLLTERM` (solo ArcaOS, D-160) e imagen `s13` |
 | Ventana de transferencia (S11, D-220 a D-224, D-253) | Implementado (S11): ventana de 16 KB por ranura de hilo, `vmctl.window_create`, `xfer` y `proclife` en la consola, `io.write` por la ventana y cliente nativo; imágenes `s11` y `s11n` |
-| Archivos (S12, D-254 a D-256) y hito 5 (H5, D-225 a D-228) | H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S12 implementada: servidor `files` en RAM con el límite `files_space`, núcleo puro `lib/files` (compartir en dos sentidos, reserva del crecimiento por operación, atomicidad por trozo), `objects.open` y `objref.open`, `DosOpen`, `DosRead`, `DosWrite`, `DosSetFilePtr` y `DosClose` sobre archivos, `on_error` en el mapa (precisión de D-128), sonda dual `ARCHIVOS` e imágenes `s12` y `s12n`. H5b pendiente, después de la corrección de bugs |
+| Archivos (S12, D-254 a D-256) y hito 5 (H5, D-225 a D-228, D-257 a D-259) | H5b R2 cerrada en B (13 de noviembre de 2026): imagen `h5` con tres corridas de `hito5` sin fugas; criterio en C abierto (D-257); R3 (N4) pendiente. Corrección de `hito5` por D-259 (`0f00c49`). H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S12 implementada: servidor `files` en RAM con el límite `files_space`, núcleo puro `lib/files` (compartir en dos sentidos, reserva del crecimiento por operación, atomicidad por trozo), `objects.open` y `objref.open`, `DosOpen`, `DosRead`, `DosWrite`, `DosSetFilePtr` y `DosClose` sobre archivos, `on_error` en el mapa (precisión de D-128), sonda dual `ARCHIVOS` e imágenes `s12` y `s12n`. |

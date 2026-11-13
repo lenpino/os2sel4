@@ -215,6 +215,14 @@ Rules:
     measurement of D-256, 4) are dropped like the other measurements:
     test-s12n.sh requires the three of them and prints them, with no
     threshold.
+  - H5b (Spec H5, R2; D-259, 3): in COM1 of B-h5, the values of the
+    diagnostic line «hito5: esperas cero=<a> invalido=<b>» become
+    «<variable>»: they depend on the scheduling (R1 gave 1/3 in its three
+    runs, the close 1/3, 2/2 and 1/3). The line keeps its form: a missing
+    line, a renamed field or a value that is not a number differs. a + b = 4
+    is checked by scripts/h5-compare.py. The S0 rules of
+    REGLAS_FUERA_DE_S0 do not cover it: they apply only to lines «S0
+    <PROBE>.<case> <field>=<value>», one field per line.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -580,6 +588,20 @@ CARRERA_SEMTEST = re.compile(r"^(S0 SEMTEST\.carrera con_(?:0|640)=)(\d+)$")
 SEGMENTO_S12 = re.compile(r"^S0 S12ARCH\.\w+_s\d+ ")
 
 
+# Spec H5, R2 (D-259, 3): the values of the diagnostic line of hito5 in COM1 of B-h5.
+ESPERAS_H5 = re.compile(r"^hito5: esperas cero=\d+ invalido=\d+$")
+ESPERAS_H5_VARIABLE = "hito5: esperas cero=<variable> invalido=<variable>"
+ARCHIVOS_H5 = ("B-h5.",)
+
+
+def esperas_h5(out, nombre):
+    """out with the values of the well-formed diagnostic lines of hito5 as
+    <variable>, only in the logs of ARCHIVOS_H5."""
+    if not nombre.startswith(ARCHIVOS_H5):
+        return out
+    return [ESPERAS_H5_VARIABLE if ESPERAS_H5.match(line) else line for line in out]
+
+
 def sin_segmentos_s12(out):
     """out without the segment lines of S12ARCH."""
     return [line for line in out if not SEGMENTO_S12.match(line)]
@@ -604,6 +626,7 @@ def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
         out = sondas_com1(out, path.name)
         out = carrera_semtest(out)
         out = sin_segmentos_s12(out)
+        out = esperas_h5(out, path.name)
         return sin_orden_paralelo(out) if path.name.startswith(PARALELOS) else out
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)

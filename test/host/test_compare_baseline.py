@@ -327,6 +327,41 @@ class S12(unittest.TestCase):
         self.assertEqual(rc, 1)
 
 
+class EsperasH5(unittest.TestCase):
+    """H5, R2 (D-259, 3): in COM1 of B-h5, only the values of «hito5: esperas» are variable."""
+
+    COM1 = ("S7 consola\nhito5: esperas cero=1 invalido=3\n"
+            "hito5: hilos=4 registros=4000 bytes=210361 dll=ok\nhito5.dll: terminacion\n")
+
+    def comparar(self, nueva, nombre="B-h5.com1.log"):
+        return Com1.comparar(self, self.COM1, nueva, nombre)
+
+    def test_solo_cambian_los_valores(self):
+        rc, out = self.comparar(self.COM1.replace("cero=1 invalido=3", "cero=2 invalido=2"))
+        self.assertEqual(rc, 0, out)
+        self.assertIn("excluidas como variables: base 1, nueva 1", out)
+
+    def test_falta_la_linea(self):
+        self.assertEqual(self.comparar(self.COM1.replace("hito5: esperas cero=1 invalido=3\n", ""))[0], 1)
+
+    def test_campo_renombrado(self):
+        for nueva in ("hito5: esperas ceros=1 invalido=3", "hito5: esperas cero=1 invalidos=3",
+                      "hito5: espera cero=1 invalido=3", "hito5: esperas cero=x invalido=3"):
+            with self.subTest(nueva):
+                self.assertEqual(self.comparar(self.COM1.replace("hito5: esperas cero=1 invalido=3", nueva))[0], 1)
+
+    def test_otra_linea_cambia(self):
+        for vieja, nueva in (("registros=4000", "registros=3999"), ("S7 consola", "S7 otra"),
+                             ("hito5.dll: terminacion", "hito5.dll: otra")):
+            with self.subTest(nueva):
+                self.assertEqual(self.comparar(self.COM1.replace(vieja, nueva).replace("cero=1 invalido=3",
+                                                                                      "cero=2 invalido=2"))[0], 1)
+
+    def test_solo_en_b_h5(self):
+        nueva = self.COM1.replace("cero=1 invalido=3", "cero=2 invalido=2")
+        self.assertEqual(self.comparar(nueva, "B-s12.com1.log")[0], 1)
+
+
 class AlarmaSM(unittest.TestCase):
     """SM, R1 (D-218): the line «ST caso 7 alarma OK» of the image st is dropped; no other new ST line is."""
 
