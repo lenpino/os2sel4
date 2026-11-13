@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -52,6 +52,9 @@
 #   s12         the OS/2 server of production with the files server (Spec
 #               S12, R2; test/s12/); B only; generated code in out/gen-s12/;
 #               images in out/B-s12/
+#   h5          the OS/2 server of production with the files server and three
+#               runs of HITO5.EXE (Spec H5, H5b R1; test/h5/); B only; generated
+#               code in out/gen-h5/; images in out/B-h5/
 #   s11n        native image of Spec S11: the sink server, the personality s11ntest
 #               and its native processes (Spec S11, R4; test/s11n/); generated
 #               code in out/gen-s11n/; images in out/<config>-s11n/
@@ -116,7 +119,9 @@ case "$IMAGE" in
     s12n) SUFFIX="-s12n"; GEN="$ROOT/out/gen-s12n" ;;
     s12) SUFFIX="-s12"; GEN="$ROOT/out/gen-s12"
         [ "$CONFIG" = B ] || die "la imagen s12 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n u omítala)" ;;
+    h5) SUFFIX="-h5"; GEN="$ROOT/out/gen-h5"
+        [ "$CONFIG" = B ] || die "la imagen h5 solo existe en B (el monitor necesita VT-x)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -164,8 +169,8 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ]; then
-    # The S10, SM, S13 and S12 images use the production IDL with test/<image>/servers.toml.
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ]; then
+    # The S10, SM, S13, S12 and h5 images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s11n ]; then
