@@ -1,0 +1,13 @@
+# lxdump (S6a): HITO5.DLL
+modulo HITO5.DLL
+tipo DLL
+flags 40008004
+eip 1:00000000
+objeto 1 base=00010000 tamano=000000AE flags=00002005 paginas=1+1
+objeto 2 base=00020000 tamano=0000003C flags=00002003 paginas=2+1
+importa 1 DOSCALLS
+pagina 1:1 fnv=067A9F5D
+pagina 2:1 fnv=ADABC6F8
+import DOSCALLS.282
+entrada 1 obj=1 off=00000040 flags=01
+entrada 2 obj=1 off=0000007D flags=01

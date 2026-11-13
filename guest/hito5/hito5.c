@@ -6,6 +6,12 @@
  * back and verifies it. The summary does not depend on the order of the
  * threads. The result is 0, or the fixed code of the first failed check
  * (guest/hito5/README.md).
+ *
+ * D-259: a thread may end before thread 1 waits for it, and then
+ * DosWaitThread gives 309 (D-209). Each thread sets its done flag under the
+ * mutex after its last record; thread 1 accepts 309 only if that flag, read
+ * under the mutex, is set. The flag means that the thread completed its work,
+ * not that it ended.
  */
 
 #include "hito5.h"
@@ -39,10 +45,16 @@ enum {
 
 static const char nombre_archivo[] = "HITO5.DAT";
 static const char resumen[] = "hito5: hilos=4 registros=4000 bytes=210361 dll=ok\r\n";
+/* D-259, 3: the digits after cero= and invalido= are filled in (at most H5_HILOS). */
+static char esperas[] = "hito5: esperas cero=0 invalido=0\r\n";
+#define ESPERAS_CERO 20u
+#define ESPERAS_INVALIDO 31u
 
 static ULONG hmtx;
 static ULONG harchivo;
 static ULONG fallo[H5_HILOS];
+/* Done flags (D-259, 1): written and read only with the mutex held. */
+static volatile ULONG hecho[H5_HILOS];
 
 /* What the verification has seen so far. */
 static ULONG posicion;
@@ -92,6 +104,8 @@ static void __syscall hilo_escritor(ULONG hilo)
             f = F_CANTIDAD_REG;
         else
             H5Registro(hilo, (const UCHAR *)r, H5_CB_REGISTRO);
+        if (f == 0 && i == H5_REGISTROS - 1u)
+            hecho[hilo] = 1;
         if (DosReleaseMutexSem(hmtx) != 0 && f == 0)
             f = F_LIBERAR_MUTEX;
         if (f != 0) {
@@ -120,6 +134,19 @@ static APIRET crear_hilo(ULONG *ptid, ULONG hilo)
     return DosCreateThread(ptid, hilo_escritor, hilo, CREATE_READY | STACK_COMMITTED, PILA_HILO);
 }
 #endif
+
+/* 1 if the done flag of the thread is set, read with the mutex held (D-259, 2). */
+static int marca_puesta(ULONG hilo)
+{
+    ULONG puesta;
+
+    if (DosRequestMutexSem(hmtx, SEM_INDEFINITE_WAIT) != 0)
+        return 0;
+    puesta = hecho[hilo];
+    if (DosReleaseMutexSem(hmtx) != 0)
+        return 0;
+    return puesta != 0;
+}
 
 static int verificar_registro(const ULONG *r)
 {
@@ -226,7 +253,7 @@ static int leer_y_verificar(UCHAR *lee)
 ULONG __syscall h5_main(void)
 {
     void *lee, *esc;
-    ULONG tid[H5_HILOS], i, accion, pid, id, conteo, n;
+    ULONG tid[H5_HILOS], i, accion, pid, id, conteo, n, rc, cero = 0, invalido = 0;
     int f;
 
     if (DosAllocMem(&lee, CB_LECTURA, PAG_READ | PAG_WRITE | PAG_COMMIT) != 0)
@@ -239,12 +266,20 @@ ULONG __syscall h5_main(void)
                 OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
                 OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0) != 0)
         return F_ABRIR;
-    for (i = 0; i < H5_HILOS; i++)
+    for (i = 0; i < H5_HILOS; i++) {
+        hecho[i] = 0;
         if (crear_hilo(&tid[i], i) != 0)
             return F_CREAR_HILO;
-    for (i = 0; i < H5_HILOS; i++)
-        if (DosWaitThread(&tid[i], DCWW_WAIT) != 0)
+    }
+    for (i = 0; i < H5_HILOS; i++) {
+        rc = DosWaitThread(&tid[i], DCWW_WAIT);
+        if (rc == 0)
+            cero++;
+        else if (rc == ERROR_INVALID_THREADID && marca_puesta(i))
+            invalido++;
+        else
             return F_ESPERAR_HILO;
+    }
     for (i = 0; i < H5_HILOS; i++)
         if (fallo[i] != 0)
             return fallo[i];
@@ -268,6 +303,10 @@ ULONG __syscall h5_main(void)
         return F_LIBERAR_LECTURA;
     if (DosFreeMem(esc) != 0)
         return F_LIBERAR_ESCRITURA;
+    esperas[ESPERAS_CERO] = (char)('0' + cero);
+    esperas[ESPERAS_INVALIDO] = (char)('0' + invalido);
+    if (DosWrite(1, esperas, sizeof esperas - 1, &n) != 0 || n != sizeof esperas - 1)
+        return F_RESUMEN;
     if (DosWrite(1, resumen, sizeof resumen - 1, &n) != 0 || n != sizeof resumen - 1)
         return F_RESUMEN;
     return 0;

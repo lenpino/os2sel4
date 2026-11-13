@@ -37,6 +37,8 @@ void __syscall H5Consulta(ULONG hilo, ULONG *pcuenta, ULONG *psuma);
 #define STACK_COMMITTED 2u
 #define DCWW_WAIT 0u
 #define SEM_INDEFINITE_WAIT 0xFFFFFFFFu
+/* DosWaitThread on a thread that already ended (D-209, D-259). */
+#define ERROR_INVALID_THREADID 309u
 
 APIRET __syscall DosWrite(ULONG hFile, const void *pBuffer, ULONG cbWrite, ULONG *pcbActual);
 APIRET __syscall DosRead(ULONG hFile, void *pBuffer, ULONG cbRead, ULONG *pcbActual);
