@@ -1,0 +1,24 @@
+# DLLSCAN (Spec S0, grupo E): resumen agregado de metadatos LX (D-162)
+archivos=219
+entradas_tipo_01h=1177
+entradas_tipo_02h=1548
+entradas_tipo_03h=17055
+entradas_tipo_04h=1510
+init_global=35
+init_por_proceso=108
+lx=203
+modulos_con_entradas_tipo_01h=55
+modulos_con_entradas_tipo_02h=21
+modulos_con_entradas_tipo_03h=135
+modulos_con_entradas_tipo_04h=29
+modulos_con_forwarders=29
+modulos_con_objeto_compartido=150
+modulos_con_ordinales_saltados_00h=61
+no_lx NE=6
+no_lx sin MZ=10
+objetos=826
+objetos_compartidos=346
+ordinales_saltados_00h=51406
+sin_rutina_de_entrada=60
+term_global=41
+term_por_proceso=102

@@ -1,0 +1,14 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-14
+recolectada=2026-11-14T15:33:37Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=VIOKBD-MANUAL-PANTALLA.TXT lineas=134
+salida=VIOKBD-MANUAL-VENTANA.TXT lineas=134
+salida=VIOKBD-PANTALLA.TXT lineas=1269
+salida=VIOKBD-VENTANA.TXT lineas=1269
+resumen=DLLSCAN-RESUMEN.txt
+ordinales=DOSCALL1-ORDINALES.txt
+fixture=exepack/EXEPACK.EXE bytes=19721
+fixture=exepack/EXEPAKG.EXE bytes=69037
+fixture=exepack/exepkg1.exe bytes=50881
+fixture=exepack/exepkg2.exe bytes=27305

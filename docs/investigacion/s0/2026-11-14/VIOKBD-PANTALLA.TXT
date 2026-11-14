@@ -1,0 +1,1269 @@
+S0 VIOKBD.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 VIOKBD.ctx variante="AUTO"
+S0 VIOKBD.htype1 apiret=0
+S0 VIOKBD.htype1 tipo=0x00000001
+S0 VIOKBD.htype1 attr=0x00008083
+S0 VIOKBD.manejador apiret=0
+S0 VIOKBD.bloque apiret=0
+S0 VIOKBD.ctx bloque=0x00080000
+S0 VIOKBD.ctx pila16=0x00080000
+S0 VIOKBD.ctx zona=0x00090000
+S0 VIOKBD.ctx dir16=0xFFF63F0D
+S0 VIOKBD.ctx dir16=0xFFF63EF7
+S0 VIOKBD.ctx dir16=0xFFF63F18
+S0 VIOKBD.ctx dir16=0xFFF63FD7
+S0 VIOKBD.ctx dir16=0xFFF63FB6
+S0 VIOKBD.ctx dir16=0xFFF63FCC
+S0 VIOKBD.ctx dir16=0xFFF63F8A
+S0 VIOKBD.ctx dir16=0xFFF640C6
+S0 VIOKBD.ctx dir16=0xFFF640FD
+S0 VIOKBD.ctx dir16=0xFFF640F2
+S0 VIOKBD.ctx dir16=0xFFF6252C
+S0 VIOKBD.ctx dir16=0xFFF6231C
+S0 VIOKBD.ctx dir16=0xFFF622EA
+S0 VIOKBD.ctx dir16=0xFFF62308
+S0 VIOKBD.autoprueba apiret=0
+S0 VIOKBD.autoprueba fila=24
+S0 VIOKBD.autoprueba col=0
+S0 VIOKBD.autoprueba canarios=1
+S0 VIOKBD.ansi_inicial valor=1
+S0 VIOKBD.modo apiret=0
+S0 VIOKBD.modo cb=34
+S0 VIOKBD.modo bytes="22 00 01 04 50 00 19 00 D0 02 90 01 00 01 00 80 0B 00 A0 0F 00 00 A0 1F 00 00 A0 1F 00 00 00 00 00 00 EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo tipo=1
+S0 VIOKBD.modo colores=4
+S0 VIOKBD.modo columnas=80
+S0 VIOKBD.modo filas=25
+S0 VIOKBD.modo_cb0 apiret=438
+S0 VIOKBD.modo_cb0 cb=0
+S0 VIOKBD.modo_cb0 bytes="00 00 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo_cb2 apiret=0
+S0 VIOKBD.modo_cb2 cb=34
+S0 VIOKBD.modo_cb2 bytes="22 00 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo_cb3 apiret=0
+S0 VIOKBD.modo_cb3 cb=3
+S0 VIOKBD.modo_cb3 bytes="03 00 01 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo_cb12 apiret=0
+S0 VIOKBD.modo_cb12 cb=12
+S0 VIOKBD.modo_cb12 bytes="0C 00 01 04 50 00 19 00 D0 02 90 01 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo_cb14 apiret=0
+S0 VIOKBD.modo_cb14 cb=14
+S0 VIOKBD.modo_cb14 bytes="0E 00 01 04 50 00 19 00 D0 02 90 01 00 01 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo_cb30 apiret=0
+S0 VIOKBD.modo_cb30 cb=30
+S0 VIOKBD.modo_cb30 bytes="1E 00 01 04 50 00 19 00 D0 02 90 01 00 01 00 80 0B 00 A0 0F 00 00 A0 1F 00 00 A0 1F 00 00 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.modo_cb40 apiret=0
+S0 VIOKBD.modo_cb40 cb=12
+S0 VIOKBD.modo_cb40 bytes="0C 00 01 04 50 00 19 00 D0 02 90 01 EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.setcurpos apiret=0
+S0 VIOKBD.setcurpos fila=1
+S0 VIOKBD.setcurpos col=2
+S0 VIOKBD.setcurpos_ultima apiret=0
+S0 VIOKBD.setcurpos_ultima fila=24
+S0 VIOKBD.setcurpos_ultima col=79
+S0 VIOKBD.setcurpos_fila apiret=358
+S0 VIOKBD.setcurpos_fila fila=0
+S0 VIOKBD.setcurpos_fila col=0
+S0 VIOKBD.setcurpos_col apiret=359
+S0 VIOKBD.setcurpos_col fila=0
+S0 VIOKBD.setcurpos_col col=0
+S0 VIOKBD.setcurpos_ffff_fila apiret=358
+S0 VIOKBD.setcurpos_ffff_fila fila=0
+S0 VIOKBD.setcurpos_ffff_fila col=0
+S0 VIOKBD.setcurpos_ffff_col apiret=359
+S0 VIOKBD.setcurpos_ffff_col fila=0
+S0 VIOKBD.setcurpos_ffff_col col=0
+S0 VIOKBD.handle_getcurpos apiret=436
+S0 VIOKBD.handle_wrttty apiret=436
+S0 VIOKBD.handle_kbdgetstatus apiret=445
+S0 VIOKBD.handle_kbdcharin apiret=445
+S0 VIOKBD.wrtcharstr apiret=0
+S0 VIOKBD.wrtcharstr cursor_movido=0
+S0 VIOKBD.wrtcharstr cursor_fila=1
+S0 VIOKBD.wrtcharstr cursor_col=1
+S0 VIOKBD.wrtcharstr dif="2.77*1=411E 2.78*1=421E 2.79*1=431E 3.0*1=441E 3.1*1=451E"
+S0 VIOKBD.wrtcharstr celdas=5
+S0 VIOKBD.wrtcharstr tramos=5
+S0 VIOKBD.wrtcharstr_fin apiret=0
+S0 VIOKBD.wrtcharstr_fin cursor_movido=0
+S0 VIOKBD.wrtcharstr_fin cursor_fila=1
+S0 VIOKBD.wrtcharstr_fin cursor_col=1
+S0 VIOKBD.wrtcharstr_fin dif="24.77*1=411E 24.78*1=421E 24.79*1=431E"
+S0 VIOKBD.wrtcharstr_fin celdas=3
+S0 VIOKBD.wrtcharstr_fin tramos=3
+S0 VIOKBD.wrtcharstr_fila apiret=358
+S0 VIOKBD.wrtcharstr_fila cursor_movido=0
+S0 VIOKBD.wrtcharstr_fila cursor_fila=1
+S0 VIOKBD.wrtcharstr_fila cursor_col=1
+S0 VIOKBD.wrtcharstr_fila celdas=0
+S0 VIOKBD.wrtcharstr_fila tramos=0
+S0 VIOKBD.wrtcharstr_col apiret=359
+S0 VIOKBD.wrtcharstr_col cursor_movido=0
+S0 VIOKBD.wrtcharstr_col cursor_fila=1
+S0 VIOKBD.wrtcharstr_col cursor_col=1
+S0 VIOKBD.wrtcharstr_col celdas=0
+S0 VIOKBD.wrtcharstr_col tramos=0
+S0 VIOKBD.wrtcellstr apiret=0
+S0 VIOKBD.wrtcellstr cursor_movido=0
+S0 VIOKBD.wrtcellstr cursor_fila=1
+S0 VIOKBD.wrtcellstr cursor_col=1
+S0 VIOKBD.wrtcellstr dif="4.78*1=414F 4.79*1=422F 5.0*1=435F"
+S0 VIOKBD.wrtcellstr celdas=3
+S0 VIOKBD.wrtcellstr tramos=3
+S0 VIOKBD.wrtcellstr_impar apiret=0
+S0 VIOKBD.wrtcellstr_impar cursor_movido=0
+S0 VIOKBD.wrtcellstr_impar cursor_fila=1
+S0 VIOKBD.wrtcellstr_impar cursor_col=1
+S0 VIOKBD.wrtcellstr_impar dif="5.0*1=414F 5.1*1=422F"
+S0 VIOKBD.wrtcellstr_impar celdas=2
+S0 VIOKBD.wrtcellstr_impar tramos=2
+S0 VIOKBD.wrtcellstr_fin apiret=0
+S0 VIOKBD.wrtcellstr_fin cursor_movido=0
+S0 VIOKBD.wrtcellstr_fin cursor_fila=1
+S0 VIOKBD.wrtcellstr_fin cursor_col=1
+S0 VIOKBD.wrtcellstr_fin dif="24.78*1=414F 24.79*1=422F"
+S0 VIOKBD.wrtcellstr_fin celdas=2
+S0 VIOKBD.wrtcellstr_fin tramos=2
+S0 VIOKBD.readcellstr apiret=0
+S0 VIOKBD.readcellstr cb=8
+S0 VIOKBD.readcellstr bytes="63 1E 63 1E 63 1E 63 1E EE EE EE EE EE EE EE EE"
+S0 VIOKBD.readcellstr_impar apiret=0
+S0 VIOKBD.readcellstr_impar cb=6
+S0 VIOKBD.readcellstr_impar bytes="63 1E 63 1E 63 1E EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.readcellstr_cero apiret=0
+S0 VIOKBD.readcellstr_cero cb=0
+S0 VIOKBD.readcellstr_cero bytes="EE EE EE EE EE EE EE EE"
+S0 VIOKBD.readcellstr_fila apiret=0
+S0 VIOKBD.readcellstr_fila cb=8
+S0 VIOKBD.readcellstr_fila bytes="63 1E 63 1E 64 1E 64 1E EE EE EE EE EE EE EE EE"
+S0 VIOKBD.readcellstr_fin apiret=0
+S0 VIOKBD.readcellstr_fin cb=4
+S0 VIOKBD.readcellstr_fin bytes="79 1E 79 1E EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.readcellstr_fuera apiret=358
+S0 VIOKBD.readcellstr_fuera cb=8
+S0 VIOKBD.readcellstr_fuera bytes="EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.scrollup apiret=0
+S0 VIOKBD.scrollup dif="1.1*5=631E 2.1*5=641E 3.1*5=784E"
+S0 VIOKBD.scrollup celdas=15
+S0 VIOKBD.scrollup tramos=3
+S0 VIOKBD.scrollup_cero apiret=0
+S0 VIOKBD.scrollup_cero celdas=0
+S0 VIOKBD.scrollup_cero tramos=0
+S0 VIOKBD.scrollup_ffff apiret=0
+S0 VIOKBD.scrollup_ffff dif="1.1*5=784E 2.1*5=784E 3.1*5=784E"
+S0 VIOKBD.scrollup_ffff celdas=15
+S0 VIOKBD.scrollup_ffff tramos=3
+S0 VIOKBD.scrollup_pantalla apiret=0
+S0 VIOKBD.scrollup_pantalla dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*80=791E 24.0*80=784E"
+S0 VIOKBD.scrollup_pantalla celdas=2000
+S0 VIOKBD.scrollup_pantalla tramos=25
+S0 VIOKBD.scrollup_invertido apiret=358
+S0 VIOKBD.scrollup_invertido celdas=0
+S0 VIOKBD.scrollup_invertido tramos=0
+S0 VIOKBD.scrollup_fuera apiret=0
+S0 VIOKBD.scrollup_fuera dif="24.0*11=784E"
+S0 VIOKBD.scrollup_fuera celdas=11
+S0 VIOKBD.scrollup_fuera tramos=1
+S0 VIOKBD.cr_dw_on ansi_apiret=0
+S0 VIOKBD.cr_dw_on apiret=0
+S0 VIOKBD.cr_dw_on escritos=4
+S0 VIOKBD.cr_dw_on fila=2
+S0 VIOKBD.cr_dw_on col=1
+S0 VIOKBD.cr_dw_on dif="2.0*1=6307 2.5*1=6107 2.6*1=6207"
+S0 VIOKBD.cr_dw_on celdas=3
+S0 VIOKBD.cr_dw_on tramos=3
+S0 VIOKBD.cr_dw_off ansi_apiret=0
+S0 VIOKBD.cr_dw_off apiret=0
+S0 VIOKBD.cr_dw_off escritos=4
+S0 VIOKBD.cr_dw_off fila=2
+S0 VIOKBD.cr_dw_off col=1
+S0 VIOKBD.cr_dw_off dif="2.5*1=611E 2.6*1=621E"
+S0 VIOKBD.cr_dw_off celdas=2
+S0 VIOKBD.cr_dw_off tramos=2
+S0 VIOKBD.cr_tty_on ansi_apiret=0
+S0 VIOKBD.cr_tty_on apiret=0
+S0 VIOKBD.cr_tty_on fila=2
+S0 VIOKBD.cr_tty_on col=1
+S0 VIOKBD.cr_tty_on dif="2.0*1=6307 2.5*1=6107 2.6*1=6207"
+S0 VIOKBD.cr_tty_on celdas=3
+S0 VIOKBD.cr_tty_on tramos=3
+S0 VIOKBD.cr_tty_off ansi_apiret=0
+S0 VIOKBD.cr_tty_off apiret=0
+S0 VIOKBD.cr_tty_off fila=2
+S0 VIOKBD.cr_tty_off col=1
+S0 VIOKBD.cr_tty_off dif="2.5*1=611E 2.6*1=621E"
+S0 VIOKBD.cr_tty_off celdas=2
+S0 VIOKBD.cr_tty_off tramos=2
+S0 VIOKBD.lf_dw_on ansi_apiret=0
+S0 VIOKBD.lf_dw_on apiret=0
+S0 VIOKBD.lf_dw_on escritos=4
+S0 VIOKBD.lf_dw_on fila=3
+S0 VIOKBD.lf_dw_on col=8
+S0 VIOKBD.lf_dw_on dif="2.5*1=6107 2.6*1=6207 3.7*1=6307"
+S0 VIOKBD.lf_dw_on celdas=3
+S0 VIOKBD.lf_dw_on tramos=3
+S0 VIOKBD.lf_dw_off ansi_apiret=0
+S0 VIOKBD.lf_dw_off apiret=0
+S0 VIOKBD.lf_dw_off escritos=4
+S0 VIOKBD.lf_dw_off fila=3
+S0 VIOKBD.lf_dw_off col=8
+S0 VIOKBD.lf_dw_off dif="2.5*1=611E 2.6*1=621E 3.7*1=631E"
+S0 VIOKBD.lf_dw_off celdas=3
+S0 VIOKBD.lf_dw_off tramos=3
+S0 VIOKBD.lf_tty_on ansi_apiret=0
+S0 VIOKBD.lf_tty_on apiret=0
+S0 VIOKBD.lf_tty_on fila=3
+S0 VIOKBD.lf_tty_on col=8
+S0 VIOKBD.lf_tty_on dif="2.5*1=6107 2.6*1=6207 3.7*1=6307"
+S0 VIOKBD.lf_tty_on celdas=3
+S0 VIOKBD.lf_tty_on tramos=3
+S0 VIOKBD.lf_tty_off ansi_apiret=0
+S0 VIOKBD.lf_tty_off apiret=0
+S0 VIOKBD.lf_tty_off fila=3
+S0 VIOKBD.lf_tty_off col=8
+S0 VIOKBD.lf_tty_off dif="2.5*1=611E 2.6*1=621E 3.7*1=631E"
+S0 VIOKBD.lf_tty_off celdas=3
+S0 VIOKBD.lf_tty_off tramos=3
+S0 VIOKBD.crlf_dw_on ansi_apiret=0
+S0 VIOKBD.crlf_dw_on apiret=0
+S0 VIOKBD.crlf_dw_on escritos=5
+S0 VIOKBD.crlf_dw_on fila=3
+S0 VIOKBD.crlf_dw_on col=1
+S0 VIOKBD.crlf_dw_on dif="2.5*1=6107 2.6*1=6207 3.0*1=6307"
+S0 VIOKBD.crlf_dw_on celdas=3
+S0 VIOKBD.crlf_dw_on tramos=3
+S0 VIOKBD.crlf_dw_off ansi_apiret=0
+S0 VIOKBD.crlf_dw_off apiret=0
+S0 VIOKBD.crlf_dw_off escritos=5
+S0 VIOKBD.crlf_dw_off fila=3
+S0 VIOKBD.crlf_dw_off col=1
+S0 VIOKBD.crlf_dw_off dif="2.5*1=611E 2.6*1=621E 3.0*1=631E"
+S0 VIOKBD.crlf_dw_off celdas=3
+S0 VIOKBD.crlf_dw_off tramos=3
+S0 VIOKBD.crlf_tty_on ansi_apiret=0
+S0 VIOKBD.crlf_tty_on apiret=0
+S0 VIOKBD.crlf_tty_on fila=3
+S0 VIOKBD.crlf_tty_on col=1
+S0 VIOKBD.crlf_tty_on dif="2.5*1=6107 2.6*1=6207 3.0*1=6307"
+S0 VIOKBD.crlf_tty_on celdas=3
+S0 VIOKBD.crlf_tty_on tramos=3
+S0 VIOKBD.crlf_tty_off ansi_apiret=0
+S0 VIOKBD.crlf_tty_off apiret=0
+S0 VIOKBD.crlf_tty_off fila=3
+S0 VIOKBD.crlf_tty_off col=1
+S0 VIOKBD.crlf_tty_off dif="2.5*1=611E 2.6*1=621E 3.0*1=631E"
+S0 VIOKBD.crlf_tty_off celdas=3
+S0 VIOKBD.crlf_tty_off tramos=3
+S0 VIOKBD.tab_c0_dw_on ansi_apiret=0
+S0 VIOKBD.tab_c0_dw_on apiret=0
+S0 VIOKBD.tab_c0_dw_on escritos=2
+S0 VIOKBD.tab_c0_dw_on fila=2
+S0 VIOKBD.tab_c0_dw_on col=9
+S0 VIOKBD.tab_c0_dw_on dif="2.0*8=2007 2.8*1=7807"
+S0 VIOKBD.tab_c0_dw_on celdas=9
+S0 VIOKBD.tab_c0_dw_on tramos=2
+S0 VIOKBD.tab_c0_dw_off ansi_apiret=0
+S0 VIOKBD.tab_c0_dw_off apiret=0
+S0 VIOKBD.tab_c0_dw_off escritos=2
+S0 VIOKBD.tab_c0_dw_off fila=2
+S0 VIOKBD.tab_c0_dw_off col=9
+S0 VIOKBD.tab_c0_dw_off dif="2.0*8=201E 2.8*1=781E"
+S0 VIOKBD.tab_c0_dw_off celdas=9
+S0 VIOKBD.tab_c0_dw_off tramos=2
+S0 VIOKBD.tab_c0_tty_on ansi_apiret=0
+S0 VIOKBD.tab_c0_tty_on apiret=0
+S0 VIOKBD.tab_c0_tty_on fila=2
+S0 VIOKBD.tab_c0_tty_on col=9
+S0 VIOKBD.tab_c0_tty_on dif="2.0*8=2007 2.8*1=7807"
+S0 VIOKBD.tab_c0_tty_on celdas=9
+S0 VIOKBD.tab_c0_tty_on tramos=2
+S0 VIOKBD.tab_c0_tty_off ansi_apiret=0
+S0 VIOKBD.tab_c0_tty_off apiret=0
+S0 VIOKBD.tab_c0_tty_off fila=2
+S0 VIOKBD.tab_c0_tty_off col=9
+S0 VIOKBD.tab_c0_tty_off dif="2.0*8=201E 2.8*1=781E"
+S0 VIOKBD.tab_c0_tty_off celdas=9
+S0 VIOKBD.tab_c0_tty_off tramos=2
+S0 VIOKBD.tab_c3_dw_on ansi_apiret=0
+S0 VIOKBD.tab_c3_dw_on apiret=0
+S0 VIOKBD.tab_c3_dw_on escritos=2
+S0 VIOKBD.tab_c3_dw_on fila=2
+S0 VIOKBD.tab_c3_dw_on col=9
+S0 VIOKBD.tab_c3_dw_on dif="2.3*5=2007 2.8*1=7807"
+S0 VIOKBD.tab_c3_dw_on celdas=6
+S0 VIOKBD.tab_c3_dw_on tramos=2
+S0 VIOKBD.tab_c3_dw_off ansi_apiret=0
+S0 VIOKBD.tab_c3_dw_off apiret=0
+S0 VIOKBD.tab_c3_dw_off escritos=2
+S0 VIOKBD.tab_c3_dw_off fila=2
+S0 VIOKBD.tab_c3_dw_off col=9
+S0 VIOKBD.tab_c3_dw_off dif="2.3*5=201E 2.8*1=781E"
+S0 VIOKBD.tab_c3_dw_off celdas=6
+S0 VIOKBD.tab_c3_dw_off tramos=2
+S0 VIOKBD.tab_c3_tty_on ansi_apiret=0
+S0 VIOKBD.tab_c3_tty_on apiret=0
+S0 VIOKBD.tab_c3_tty_on fila=2
+S0 VIOKBD.tab_c3_tty_on col=9
+S0 VIOKBD.tab_c3_tty_on dif="2.3*5=2007 2.8*1=7807"
+S0 VIOKBD.tab_c3_tty_on celdas=6
+S0 VIOKBD.tab_c3_tty_on tramos=2
+S0 VIOKBD.tab_c3_tty_off ansi_apiret=0
+S0 VIOKBD.tab_c3_tty_off apiret=0
+S0 VIOKBD.tab_c3_tty_off fila=2
+S0 VIOKBD.tab_c3_tty_off col=9
+S0 VIOKBD.tab_c3_tty_off dif="2.3*5=201E 2.8*1=781E"
+S0 VIOKBD.tab_c3_tty_off celdas=6
+S0 VIOKBD.tab_c3_tty_off tramos=2
+S0 VIOKBD.tab_c7_dw_on ansi_apiret=0
+S0 VIOKBD.tab_c7_dw_on apiret=0
+S0 VIOKBD.tab_c7_dw_on escritos=2
+S0 VIOKBD.tab_c7_dw_on fila=2
+S0 VIOKBD.tab_c7_dw_on col=9
+S0 VIOKBD.tab_c7_dw_on dif="2.7*1=2007 2.8*1=7807"
+S0 VIOKBD.tab_c7_dw_on celdas=2
+S0 VIOKBD.tab_c7_dw_on tramos=2
+S0 VIOKBD.tab_c7_dw_off ansi_apiret=0
+S0 VIOKBD.tab_c7_dw_off apiret=0
+S0 VIOKBD.tab_c7_dw_off escritos=2
+S0 VIOKBD.tab_c7_dw_off fila=2
+S0 VIOKBD.tab_c7_dw_off col=9
+S0 VIOKBD.tab_c7_dw_off dif="2.7*1=201E 2.8*1=781E"
+S0 VIOKBD.tab_c7_dw_off celdas=2
+S0 VIOKBD.tab_c7_dw_off tramos=2
+S0 VIOKBD.tab_c7_tty_on ansi_apiret=0
+S0 VIOKBD.tab_c7_tty_on apiret=0
+S0 VIOKBD.tab_c7_tty_on fila=2
+S0 VIOKBD.tab_c7_tty_on col=9
+S0 VIOKBD.tab_c7_tty_on dif="2.7*1=2007 2.8*1=7807"
+S0 VIOKBD.tab_c7_tty_on celdas=2
+S0 VIOKBD.tab_c7_tty_on tramos=2
+S0 VIOKBD.tab_c7_tty_off ansi_apiret=0
+S0 VIOKBD.tab_c7_tty_off apiret=0
+S0 VIOKBD.tab_c7_tty_off fila=2
+S0 VIOKBD.tab_c7_tty_off col=9
+S0 VIOKBD.tab_c7_tty_off dif="2.7*1=201E 2.8*1=781E"
+S0 VIOKBD.tab_c7_tty_off celdas=2
+S0 VIOKBD.tab_c7_tty_off tramos=2
+S0 VIOKBD.tab_c8_dw_on ansi_apiret=0
+S0 VIOKBD.tab_c8_dw_on apiret=0
+S0 VIOKBD.tab_c8_dw_on escritos=2
+S0 VIOKBD.tab_c8_dw_on fila=2
+S0 VIOKBD.tab_c8_dw_on col=17
+S0 VIOKBD.tab_c8_dw_on dif="2.8*8=2007 2.16*1=7807"
+S0 VIOKBD.tab_c8_dw_on celdas=9
+S0 VIOKBD.tab_c8_dw_on tramos=2
+S0 VIOKBD.tab_c8_dw_off ansi_apiret=0
+S0 VIOKBD.tab_c8_dw_off apiret=0
+S0 VIOKBD.tab_c8_dw_off escritos=2
+S0 VIOKBD.tab_c8_dw_off fila=2
+S0 VIOKBD.tab_c8_dw_off col=17
+S0 VIOKBD.tab_c8_dw_off dif="2.8*8=201E 2.16*1=781E"
+S0 VIOKBD.tab_c8_dw_off celdas=9
+S0 VIOKBD.tab_c8_dw_off tramos=2
+S0 VIOKBD.tab_c8_tty_on ansi_apiret=0
+S0 VIOKBD.tab_c8_tty_on apiret=0
+S0 VIOKBD.tab_c8_tty_on fila=2
+S0 VIOKBD.tab_c8_tty_on col=17
+S0 VIOKBD.tab_c8_tty_on dif="2.8*8=2007 2.16*1=7807"
+S0 VIOKBD.tab_c8_tty_on celdas=9
+S0 VIOKBD.tab_c8_tty_on tramos=2
+S0 VIOKBD.tab_c8_tty_off ansi_apiret=0
+S0 VIOKBD.tab_c8_tty_off apiret=0
+S0 VIOKBD.tab_c8_tty_off fila=2
+S0 VIOKBD.tab_c8_tty_off col=17
+S0 VIOKBD.tab_c8_tty_off dif="2.8*8=201E 2.16*1=781E"
+S0 VIOKBD.tab_c8_tty_off celdas=9
+S0 VIOKBD.tab_c8_tty_off tramos=2
+S0 VIOKBD.tab_fin_dw_on ansi_apiret=0
+S0 VIOKBD.tab_fin_dw_on apiret=0
+S0 VIOKBD.tab_fin_dw_on escritos=2
+S0 VIOKBD.tab_fin_dw_on fila=3
+S0 VIOKBD.tab_fin_dw_on col=1
+S0 VIOKBD.tab_fin_dw_on dif="2.77*3=2007 3.0*1=7807"
+S0 VIOKBD.tab_fin_dw_on celdas=4
+S0 VIOKBD.tab_fin_dw_on tramos=2
+S0 VIOKBD.tab_fin_dw_off ansi_apiret=0
+S0 VIOKBD.tab_fin_dw_off apiret=0
+S0 VIOKBD.tab_fin_dw_off escritos=2
+S0 VIOKBD.tab_fin_dw_off fila=3
+S0 VIOKBD.tab_fin_dw_off col=1
+S0 VIOKBD.tab_fin_dw_off dif="2.77*3=201E 3.0*1=781E"
+S0 VIOKBD.tab_fin_dw_off celdas=4
+S0 VIOKBD.tab_fin_dw_off tramos=2
+S0 VIOKBD.tab_fin_tty_on ansi_apiret=0
+S0 VIOKBD.tab_fin_tty_on apiret=0
+S0 VIOKBD.tab_fin_tty_on fila=3
+S0 VIOKBD.tab_fin_tty_on col=1
+S0 VIOKBD.tab_fin_tty_on dif="2.77*3=2007 3.0*1=7807"
+S0 VIOKBD.tab_fin_tty_on celdas=4
+S0 VIOKBD.tab_fin_tty_on tramos=2
+S0 VIOKBD.tab_fin_tty_off ansi_apiret=0
+S0 VIOKBD.tab_fin_tty_off apiret=0
+S0 VIOKBD.tab_fin_tty_off fila=3
+S0 VIOKBD.tab_fin_tty_off col=1
+S0 VIOKBD.tab_fin_tty_off dif="2.77*3=201E 3.0*1=781E"
+S0 VIOKBD.tab_fin_tty_off celdas=4
+S0 VIOKBD.tab_fin_tty_off tramos=2
+S0 VIOKBD.bs_c0_dw_on ansi_apiret=0
+S0 VIOKBD.bs_c0_dw_on apiret=0
+S0 VIOKBD.bs_c0_dw_on escritos=2
+S0 VIOKBD.bs_c0_dw_on fila=3
+S0 VIOKBD.bs_c0_dw_on col=0
+S0 VIOKBD.bs_c0_dw_on dif="2.79*1=7807"
+S0 VIOKBD.bs_c0_dw_on celdas=1
+S0 VIOKBD.bs_c0_dw_on tramos=1
+S0 VIOKBD.bs_c0_dw_off ansi_apiret=0
+S0 VIOKBD.bs_c0_dw_off apiret=0
+S0 VIOKBD.bs_c0_dw_off escritos=2
+S0 VIOKBD.bs_c0_dw_off fila=3
+S0 VIOKBD.bs_c0_dw_off col=0
+S0 VIOKBD.bs_c0_dw_off dif="2.79*1=781E"
+S0 VIOKBD.bs_c0_dw_off celdas=1
+S0 VIOKBD.bs_c0_dw_off tramos=1
+S0 VIOKBD.bs_c0_tty_on ansi_apiret=0
+S0 VIOKBD.bs_c0_tty_on apiret=0
+S0 VIOKBD.bs_c0_tty_on fila=3
+S0 VIOKBD.bs_c0_tty_on col=0
+S0 VIOKBD.bs_c0_tty_on dif="2.79*1=7807"
+S0 VIOKBD.bs_c0_tty_on celdas=1
+S0 VIOKBD.bs_c0_tty_on tramos=1
+S0 VIOKBD.bs_c0_tty_off ansi_apiret=0
+S0 VIOKBD.bs_c0_tty_off apiret=0
+S0 VIOKBD.bs_c0_tty_off fila=3
+S0 VIOKBD.bs_c0_tty_off col=0
+S0 VIOKBD.bs_c0_tty_off dif="2.79*1=781E"
+S0 VIOKBD.bs_c0_tty_off celdas=1
+S0 VIOKBD.bs_c0_tty_off tramos=1
+S0 VIOKBD.bs_medio_dw_on ansi_apiret=0
+S0 VIOKBD.bs_medio_dw_on apiret=0
+S0 VIOKBD.bs_medio_dw_on escritos=5
+S0 VIOKBD.bs_medio_dw_on fila=2
+S0 VIOKBD.bs_medio_dw_on col=8
+S0 VIOKBD.bs_medio_dw_on dif="2.5*1=6107 2.6*1=6207 2.7*1=7807"
+S0 VIOKBD.bs_medio_dw_on celdas=3
+S0 VIOKBD.bs_medio_dw_on tramos=3
+S0 VIOKBD.bs_medio_dw_off ansi_apiret=0
+S0 VIOKBD.bs_medio_dw_off apiret=0
+S0 VIOKBD.bs_medio_dw_off escritos=5
+S0 VIOKBD.bs_medio_dw_off fila=2
+S0 VIOKBD.bs_medio_dw_off col=8
+S0 VIOKBD.bs_medio_dw_off dif="2.5*1=611E 2.6*1=621E 2.7*1=781E"
+S0 VIOKBD.bs_medio_dw_off celdas=3
+S0 VIOKBD.bs_medio_dw_off tramos=3
+S0 VIOKBD.bs_medio_tty_on ansi_apiret=0
+S0 VIOKBD.bs_medio_tty_on apiret=0
+S0 VIOKBD.bs_medio_tty_on fila=2
+S0 VIOKBD.bs_medio_tty_on col=8
+S0 VIOKBD.bs_medio_tty_on dif="2.5*1=6107 2.6*1=6207 2.7*1=7807"
+S0 VIOKBD.bs_medio_tty_on celdas=3
+S0 VIOKBD.bs_medio_tty_on tramos=3
+S0 VIOKBD.bs_medio_tty_off ansi_apiret=0
+S0 VIOKBD.bs_medio_tty_off apiret=0
+S0 VIOKBD.bs_medio_tty_off fila=2
+S0 VIOKBD.bs_medio_tty_off col=8
+S0 VIOKBD.bs_medio_tty_off dif="2.5*1=611E 2.6*1=621E 2.7*1=781E"
+S0 VIOKBD.bs_medio_tty_off celdas=3
+S0 VIOKBD.bs_medio_tty_off tramos=3
+S0 VIOKBD.bel_dw_on ansi_apiret=0
+S0 VIOKBD.bel_dw_on apiret=0
+S0 VIOKBD.bel_dw_on escritos=3
+S0 VIOKBD.bel_dw_on fila=2
+S0 VIOKBD.bel_dw_on col=7
+S0 VIOKBD.bel_dw_on dif="2.5*1=6107 2.6*1=6207"
+S0 VIOKBD.bel_dw_on celdas=2
+S0 VIOKBD.bel_dw_on tramos=2
+S0 VIOKBD.bel_dw_off ansi_apiret=0
+S0 VIOKBD.bel_dw_off apiret=0
+S0 VIOKBD.bel_dw_off escritos=3
+S0 VIOKBD.bel_dw_off fila=2
+S0 VIOKBD.bel_dw_off col=7
+S0 VIOKBD.bel_dw_off dif="2.5*1=611E 2.6*1=621E"
+S0 VIOKBD.bel_dw_off celdas=2
+S0 VIOKBD.bel_dw_off tramos=2
+S0 VIOKBD.bel_tty_on ansi_apiret=0
+S0 VIOKBD.bel_tty_on apiret=0
+S0 VIOKBD.bel_tty_on fila=2
+S0 VIOKBD.bel_tty_on col=7
+S0 VIOKBD.bel_tty_on dif="2.5*1=6107 2.6*1=6207"
+S0 VIOKBD.bel_tty_on celdas=2
+S0 VIOKBD.bel_tty_on tramos=2
+S0 VIOKBD.bel_tty_off ansi_apiret=0
+S0 VIOKBD.bel_tty_off apiret=0
+S0 VIOKBD.bel_tty_off fila=2
+S0 VIOKBD.bel_tty_off col=7
+S0 VIOKBD.bel_tty_off dif="2.5*1=611E 2.6*1=621E"
+S0 VIOKBD.bel_tty_off celdas=2
+S0 VIOKBD.bel_tty_off tramos=2
+S0 VIOKBD.nul_dw_on ansi_apiret=0
+S0 VIOKBD.nul_dw_on apiret=0
+S0 VIOKBD.nul_dw_on escritos=3
+S0 VIOKBD.nul_dw_on fila=2
+S0 VIOKBD.nul_dw_on col=8
+S0 VIOKBD.nul_dw_on dif="2.5*1=6107 2.6*1=0007 2.7*1=6207"
+S0 VIOKBD.nul_dw_on celdas=3
+S0 VIOKBD.nul_dw_on tramos=3
+S0 VIOKBD.nul_dw_off ansi_apiret=0
+S0 VIOKBD.nul_dw_off apiret=0
+S0 VIOKBD.nul_dw_off escritos=3
+S0 VIOKBD.nul_dw_off fila=2
+S0 VIOKBD.nul_dw_off col=8
+S0 VIOKBD.nul_dw_off dif="2.5*1=611E 2.6*1=001E 2.7*1=621E"
+S0 VIOKBD.nul_dw_off celdas=3
+S0 VIOKBD.nul_dw_off tramos=3
+S0 VIOKBD.nul_tty_on ansi_apiret=0
+S0 VIOKBD.nul_tty_on apiret=0
+S0 VIOKBD.nul_tty_on fila=2
+S0 VIOKBD.nul_tty_on col=8
+S0 VIOKBD.nul_tty_on dif="2.5*1=6107 2.6*1=0007 2.7*1=6207"
+S0 VIOKBD.nul_tty_on celdas=3
+S0 VIOKBD.nul_tty_on tramos=3
+S0 VIOKBD.nul_tty_off ansi_apiret=0
+S0 VIOKBD.nul_tty_off apiret=0
+S0 VIOKBD.nul_tty_off fila=2
+S0 VIOKBD.nul_tty_off col=8
+S0 VIOKBD.nul_tty_off dif="2.5*1=611E 2.6*1=001E 2.7*1=621E"
+S0 VIOKBD.nul_tty_off celdas=3
+S0 VIOKBD.nul_tty_off tramos=3
+S0 VIOKBD.esc_solo_dw_on ansi_apiret=0
+S0 VIOKBD.esc_solo_dw_on apiret=0
+S0 VIOKBD.esc_solo_dw_on escritos=3
+S0 VIOKBD.esc_solo_dw_on fila=2
+S0 VIOKBD.esc_solo_dw_on col=7
+S0 VIOKBD.esc_solo_dw_on dif="2.5*1=6107 2.6*1=6207"
+S0 VIOKBD.esc_solo_dw_on celdas=2
+S0 VIOKBD.esc_solo_dw_on tramos=2
+S0 VIOKBD.esc_solo_dw_off ansi_apiret=0
+S0 VIOKBD.esc_solo_dw_off apiret=0
+S0 VIOKBD.esc_solo_dw_off escritos=3
+S0 VIOKBD.esc_solo_dw_off fila=2
+S0 VIOKBD.esc_solo_dw_off col=8
+S0 VIOKBD.esc_solo_dw_off dif="2.5*1=611E 2.6*1=1B1E 2.7*1=621E"
+S0 VIOKBD.esc_solo_dw_off celdas=3
+S0 VIOKBD.esc_solo_dw_off tramos=3
+S0 VIOKBD.esc_solo_tty_on ansi_apiret=0
+S0 VIOKBD.esc_solo_tty_on apiret=0
+S0 VIOKBD.esc_solo_tty_on fila=2
+S0 VIOKBD.esc_solo_tty_on col=7
+S0 VIOKBD.esc_solo_tty_on dif="2.5*1=6107 2.6*1=6207"
+S0 VIOKBD.esc_solo_tty_on celdas=2
+S0 VIOKBD.esc_solo_tty_on tramos=2
+S0 VIOKBD.esc_solo_tty_off ansi_apiret=0
+S0 VIOKBD.esc_solo_tty_off apiret=0
+S0 VIOKBD.esc_solo_tty_off fila=2
+S0 VIOKBD.esc_solo_tty_off col=8
+S0 VIOKBD.esc_solo_tty_off dif="2.5*1=611E 2.6*1=1B1E 2.7*1=621E"
+S0 VIOKBD.esc_solo_tty_off celdas=3
+S0 VIOKBD.esc_solo_tty_off tramos=3
+S0 VIOKBD.ultima_col_dw_on ansi_apiret=0
+S0 VIOKBD.ultima_col_dw_on apiret=0
+S0 VIOKBD.ultima_col_dw_on escritos=2
+S0 VIOKBD.ultima_col_dw_on fila=4
+S0 VIOKBD.ultima_col_dw_on col=1
+S0 VIOKBD.ultima_col_dw_on dif="3.79*1=5807 4.0*1=5907"
+S0 VIOKBD.ultima_col_dw_on celdas=2
+S0 VIOKBD.ultima_col_dw_on tramos=2
+S0 VIOKBD.ultima_col_dw_off ansi_apiret=0
+S0 VIOKBD.ultima_col_dw_off apiret=0
+S0 VIOKBD.ultima_col_dw_off escritos=2
+S0 VIOKBD.ultima_col_dw_off fila=4
+S0 VIOKBD.ultima_col_dw_off col=1
+S0 VIOKBD.ultima_col_dw_off dif="3.79*1=581E 4.0*1=591E"
+S0 VIOKBD.ultima_col_dw_off celdas=2
+S0 VIOKBD.ultima_col_dw_off tramos=2
+S0 VIOKBD.ultima_col_tty_on ansi_apiret=0
+S0 VIOKBD.ultima_col_tty_on apiret=0
+S0 VIOKBD.ultima_col_tty_on fila=4
+S0 VIOKBD.ultima_col_tty_on col=1
+S0 VIOKBD.ultima_col_tty_on dif="3.79*1=5807 4.0*1=5907"
+S0 VIOKBD.ultima_col_tty_on celdas=2
+S0 VIOKBD.ultima_col_tty_on tramos=2
+S0 VIOKBD.ultima_col_tty_off ansi_apiret=0
+S0 VIOKBD.ultima_col_tty_off apiret=0
+S0 VIOKBD.ultima_col_tty_off fila=4
+S0 VIOKBD.ultima_col_tty_off col=1
+S0 VIOKBD.ultima_col_tty_off dif="3.79*1=581E 4.0*1=591E"
+S0 VIOKBD.ultima_col_tty_off celdas=2
+S0 VIOKBD.ultima_col_tty_off tramos=2
+S0 VIOKBD.ultima_celda_dw_on ansi_apiret=0
+S0 VIOKBD.ultima_celda_dw_on apiret=0
+S0 VIOKBD.ultima_celda_dw_on escritos=2
+S0 VIOKBD.ultima_celda_dw_on fila=24
+S0 VIOKBD.ultima_celda_dw_on col=1
+S0 VIOKBD.ultima_celda_dw_on dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*79=791E 23.79*1=5807 24.0*1=5907 24.1*79=2007"
+S0 VIOKBD.ultima_celda_dw_on celdas=2000
+S0 VIOKBD.ultima_celda_dw_on tramos=27
+S0 VIOKBD.ultima_celda_dw_off ansi_apiret=0
+S0 VIOKBD.ultima_celda_dw_off apiret=0
+S0 VIOKBD.ultima_celda_dw_off escritos=2
+S0 VIOKBD.ultima_celda_dw_off fila=24
+S0 VIOKBD.ultima_celda_dw_off col=1
+S0 VIOKBD.ultima_celda_dw_off dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*79=791E 23.79*1=581E 24.0*1=591E 24.1*79=201E"
+S0 VIOKBD.ultima_celda_dw_off celdas=2000
+S0 VIOKBD.ultima_celda_dw_off tramos=27
+S0 VIOKBD.ultima_celda_tty_on ansi_apiret=0
+S0 VIOKBD.ultima_celda_tty_on apiret=0
+S0 VIOKBD.ultima_celda_tty_on fila=24
+S0 VIOKBD.ultima_celda_tty_on col=1
+S0 VIOKBD.ultima_celda_tty_on dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*79=791E 23.79*1=5807 24.0*1=5907 24.1*79=2007"
+S0 VIOKBD.ultima_celda_tty_on celdas=2000
+S0 VIOKBD.ultima_celda_tty_on tramos=27
+S0 VIOKBD.ultima_celda_tty_off ansi_apiret=0
+S0 VIOKBD.ultima_celda_tty_off apiret=0
+S0 VIOKBD.ultima_celda_tty_off fila=24
+S0 VIOKBD.ultima_celda_tty_off col=1
+S0 VIOKBD.ultima_celda_tty_off dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*79=791E 23.79*1=581E 24.0*1=591E 24.1*79=201E"
+S0 VIOKBD.ultima_celda_tty_off celdas=2000
+S0 VIOKBD.ultima_celda_tty_off tramos=27
+S0 VIOKBD.lf_ultima_fila_dw_on ansi_apiret=0
+S0 VIOKBD.lf_ultima_fila_dw_on apiret=0
+S0 VIOKBD.lf_ultima_fila_dw_on escritos=3
+S0 VIOKBD.lf_ultima_fila_dw_on fila=24
+S0 VIOKBD.lf_ultima_fila_dw_on col=7
+S0 VIOKBD.lf_ultima_fila_dw_on dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*5=791E 23.5*1=6107 23.6*74=791E 24.0*6=2007 24.6*1=6207 24.7*73=2007"
+S0 VIOKBD.lf_ultima_fila_dw_on celdas=2000
+S0 VIOKBD.lf_ultima_fila_dw_on tramos=29
+S0 VIOKBD.lf_ultima_fila_dw_off ansi_apiret=0
+S0 VIOKBD.lf_ultima_fila_dw_off apiret=0
+S0 VIOKBD.lf_ultima_fila_dw_off escritos=3
+S0 VIOKBD.lf_ultima_fila_dw_off fila=24
+S0 VIOKBD.lf_ultima_fila_dw_off col=7
+S0 VIOKBD.lf_ultima_fila_dw_off dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*5=791E 23.5*1=611E 23.6*74=791E 24.0*6=201E 24.6*1=621E 24.7*73=201E"
+S0 VIOKBD.lf_ultima_fila_dw_off celdas=2000
+S0 VIOKBD.lf_ultima_fila_dw_off tramos=29
+S0 VIOKBD.lf_ultima_fila_tty_on ansi_apiret=0
+S0 VIOKBD.lf_ultima_fila_tty_on apiret=0
+S0 VIOKBD.lf_ultima_fila_tty_on fila=24
+S0 VIOKBD.lf_ultima_fila_tty_on col=7
+S0 VIOKBD.lf_ultima_fila_tty_on dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*5=791E 23.5*1=6107 23.6*74=791E 24.0*6=2007 24.6*1=6207 24.7*73=2007"
+S0 VIOKBD.lf_ultima_fila_tty_on celdas=2000
+S0 VIOKBD.lf_ultima_fila_tty_on tramos=29
+S0 VIOKBD.lf_ultima_fila_tty_off ansi_apiret=0
+S0 VIOKBD.lf_ultima_fila_tty_off apiret=0
+S0 VIOKBD.lf_ultima_fila_tty_off fila=24
+S0 VIOKBD.lf_ultima_fila_tty_off col=7
+S0 VIOKBD.lf_ultima_fila_tty_off dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*5=791E 23.5*1=611E 23.6*74=791E 24.0*6=201E 24.6*1=621E 24.7*73=201E"
+S0 VIOKBD.lf_ultima_fila_tty_off celdas=2000
+S0 VIOKBD.lf_ultima_fila_tty_off tramos=29
+S0 VIOKBD.sgr_sin_dw_on ansi_apiret=0
+S0 VIOKBD.sgr_sin_dw_on apiret=0
+S0 VIOKBD.sgr_sin_dw_on escritos=4
+S0 VIOKBD.sgr_sin_dw_on fila=2
+S0 VIOKBD.sgr_sin_dw_on col=6
+S0 VIOKBD.sgr_sin_dw_on dif="2.5*1=5A07"
+S0 VIOKBD.sgr_sin_dw_on celdas=1
+S0 VIOKBD.sgr_sin_dw_on tramos=1
+S0 VIOKBD.sgr_sin_dw_off ansi_apiret=0
+S0 VIOKBD.sgr_sin_dw_off apiret=0
+S0 VIOKBD.sgr_sin_dw_off escritos=4
+S0 VIOKBD.sgr_sin_dw_off fila=2
+S0 VIOKBD.sgr_sin_dw_off col=9
+S0 VIOKBD.sgr_sin_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=6D1E 2.8*1=5A1E"
+S0 VIOKBD.sgr_sin_dw_off celdas=4
+S0 VIOKBD.sgr_sin_dw_off tramos=4
+S0 VIOKBD.sgr_sin_tty_on ansi_apiret=0
+S0 VIOKBD.sgr_sin_tty_on apiret=0
+S0 VIOKBD.sgr_sin_tty_on fila=2
+S0 VIOKBD.sgr_sin_tty_on col=6
+S0 VIOKBD.sgr_sin_tty_on dif="2.5*1=5A07"
+S0 VIOKBD.sgr_sin_tty_on celdas=1
+S0 VIOKBD.sgr_sin_tty_on tramos=1
+S0 VIOKBD.sgr_sin_tty_off ansi_apiret=0
+S0 VIOKBD.sgr_sin_tty_off apiret=0
+S0 VIOKBD.sgr_sin_tty_off fila=2
+S0 VIOKBD.sgr_sin_tty_off col=9
+S0 VIOKBD.sgr_sin_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=6D1E 2.8*1=5A1E"
+S0 VIOKBD.sgr_sin_tty_off celdas=4
+S0 VIOKBD.sgr_sin_tty_off tramos=4
+S0 VIOKBD.sgr_uno_dw_on ansi_apiret=0
+S0 VIOKBD.sgr_uno_dw_on apiret=0
+S0 VIOKBD.sgr_uno_dw_on escritos=5
+S0 VIOKBD.sgr_uno_dw_on fila=2
+S0 VIOKBD.sgr_uno_dw_on col=6
+S0 VIOKBD.sgr_uno_dw_on dif="2.5*1=5A0F"
+S0 VIOKBD.sgr_uno_dw_on celdas=1
+S0 VIOKBD.sgr_uno_dw_on tramos=1
+S0 VIOKBD.sgr_uno_dw_off ansi_apiret=0
+S0 VIOKBD.sgr_uno_dw_off apiret=0
+S0 VIOKBD.sgr_uno_dw_off escritos=5
+S0 VIOKBD.sgr_uno_dw_off fila=2
+S0 VIOKBD.sgr_uno_dw_off col=10
+S0 VIOKBD.sgr_uno_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=311E 2.8*1=6D1E 2.9*1=5A1E"
+S0 VIOKBD.sgr_uno_dw_off celdas=5
+S0 VIOKBD.sgr_uno_dw_off tramos=5
+S0 VIOKBD.sgr_uno_tty_on ansi_apiret=0
+S0 VIOKBD.sgr_uno_tty_on apiret=0
+S0 VIOKBD.sgr_uno_tty_on fila=2
+S0 VIOKBD.sgr_uno_tty_on col=6
+S0 VIOKBD.sgr_uno_tty_on dif="2.5*1=5A0F"
+S0 VIOKBD.sgr_uno_tty_on celdas=1
+S0 VIOKBD.sgr_uno_tty_on tramos=1
+S0 VIOKBD.sgr_uno_tty_off ansi_apiret=0
+S0 VIOKBD.sgr_uno_tty_off apiret=0
+S0 VIOKBD.sgr_uno_tty_off fila=2
+S0 VIOKBD.sgr_uno_tty_off col=10
+S0 VIOKBD.sgr_uno_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=311E 2.8*1=6D1E 2.9*1=5A1E"
+S0 VIOKBD.sgr_uno_tty_off celdas=5
+S0 VIOKBD.sgr_uno_tty_off tramos=5
+S0 VIOKBD.sgr_dos_dw_on ansi_apiret=0
+S0 VIOKBD.sgr_dos_dw_on apiret=0
+S0 VIOKBD.sgr_dos_dw_on escritos=8
+S0 VIOKBD.sgr_dos_dw_on fila=2
+S0 VIOKBD.sgr_dos_dw_on col=6
+S0 VIOKBD.sgr_dos_dw_on dif="2.5*1=5A0C"
+S0 VIOKBD.sgr_dos_dw_on celdas=1
+S0 VIOKBD.sgr_dos_dw_on tramos=1
+S0 VIOKBD.sgr_dos_dw_off ansi_apiret=0
+S0 VIOKBD.sgr_dos_dw_off apiret=0
+S0 VIOKBD.sgr_dos_dw_off escritos=8
+S0 VIOKBD.sgr_dos_dw_off fila=2
+S0 VIOKBD.sgr_dos_dw_off col=13
+S0 VIOKBD.sgr_dos_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=311E 2.8*1=3B1E 2.9*1=331E 2.10*1=311E 2.11*1=6D1E 2.12*1=5A1E"
+S0 VIOKBD.sgr_dos_dw_off celdas=8
+S0 VIOKBD.sgr_dos_dw_off tramos=8
+S0 VIOKBD.sgr_dos_tty_on ansi_apiret=0
+S0 VIOKBD.sgr_dos_tty_on apiret=0
+S0 VIOKBD.sgr_dos_tty_on fila=2
+S0 VIOKBD.sgr_dos_tty_on col=6
+S0 VIOKBD.sgr_dos_tty_on dif="2.5*1=5A0C"
+S0 VIOKBD.sgr_dos_tty_on celdas=1
+S0 VIOKBD.sgr_dos_tty_on tramos=1
+S0 VIOKBD.sgr_dos_tty_off ansi_apiret=0
+S0 VIOKBD.sgr_dos_tty_off apiret=0
+S0 VIOKBD.sgr_dos_tty_off fila=2
+S0 VIOKBD.sgr_dos_tty_off col=13
+S0 VIOKBD.sgr_dos_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=311E 2.8*1=3B1E 2.9*1=331E 2.10*1=311E 2.11*1=6D1E 2.12*1=5A1E"
+S0 VIOKBD.sgr_dos_tty_off celdas=8
+S0 VIOKBD.sgr_dos_tty_off tramos=8
+S0 VIOKBD.sgr_rango_dw_on ansi_apiret=0
+S0 VIOKBD.sgr_rango_dw_on apiret=0
+S0 VIOKBD.sgr_rango_dw_on escritos=6
+S0 VIOKBD.sgr_rango_dw_on fila=2
+S0 VIOKBD.sgr_rango_dw_on col=6
+S0 VIOKBD.sgr_rango_dw_on dif="2.5*1=5A07"
+S0 VIOKBD.sgr_rango_dw_on celdas=1
+S0 VIOKBD.sgr_rango_dw_on tramos=1
+S0 VIOKBD.sgr_rango_dw_off ansi_apiret=0
+S0 VIOKBD.sgr_rango_dw_off apiret=0
+S0 VIOKBD.sgr_rango_dw_off escritos=6
+S0 VIOKBD.sgr_rango_dw_off fila=2
+S0 VIOKBD.sgr_rango_dw_off col=11
+S0 VIOKBD.sgr_rango_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*2=391E 2.9*1=6D1E 2.10*1=5A1E"
+S0 VIOKBD.sgr_rango_dw_off celdas=6
+S0 VIOKBD.sgr_rango_dw_off tramos=5
+S0 VIOKBD.sgr_rango_tty_on ansi_apiret=0
+S0 VIOKBD.sgr_rango_tty_on apiret=0
+S0 VIOKBD.sgr_rango_tty_on fila=2
+S0 VIOKBD.sgr_rango_tty_on col=6
+S0 VIOKBD.sgr_rango_tty_on dif="2.5*1=5A07"
+S0 VIOKBD.sgr_rango_tty_on celdas=1
+S0 VIOKBD.sgr_rango_tty_on tramos=1
+S0 VIOKBD.sgr_rango_tty_off ansi_apiret=0
+S0 VIOKBD.sgr_rango_tty_off apiret=0
+S0 VIOKBD.sgr_rango_tty_off fila=2
+S0 VIOKBD.sgr_rango_tty_off col=11
+S0 VIOKBD.sgr_rango_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*2=391E 2.9*1=6D1E 2.10*1=5A1E"
+S0 VIOKBD.sgr_rango_tty_off celdas=6
+S0 VIOKBD.sgr_rango_tty_off tramos=5
+S0 VIOKBD.cup_sin_dw_on ansi_apiret=0
+S0 VIOKBD.cup_sin_dw_on apiret=0
+S0 VIOKBD.cup_sin_dw_on escritos=4
+S0 VIOKBD.cup_sin_dw_on fila=0
+S0 VIOKBD.cup_sin_dw_on col=1
+S0 VIOKBD.cup_sin_dw_on dif="0.0*1=5A07"
+S0 VIOKBD.cup_sin_dw_on celdas=1
+S0 VIOKBD.cup_sin_dw_on tramos=1
+S0 VIOKBD.cup_sin_dw_off ansi_apiret=0
+S0 VIOKBD.cup_sin_dw_off apiret=0
+S0 VIOKBD.cup_sin_dw_off escritos=4
+S0 VIOKBD.cup_sin_dw_off fila=2
+S0 VIOKBD.cup_sin_dw_off col=9
+S0 VIOKBD.cup_sin_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=481E 2.8*1=5A1E"
+S0 VIOKBD.cup_sin_dw_off celdas=4
+S0 VIOKBD.cup_sin_dw_off tramos=4
+S0 VIOKBD.cup_sin_tty_on ansi_apiret=0
+S0 VIOKBD.cup_sin_tty_on apiret=0
+S0 VIOKBD.cup_sin_tty_on fila=0
+S0 VIOKBD.cup_sin_tty_on col=1
+S0 VIOKBD.cup_sin_tty_on dif="0.0*1=5A07"
+S0 VIOKBD.cup_sin_tty_on celdas=1
+S0 VIOKBD.cup_sin_tty_on tramos=1
+S0 VIOKBD.cup_sin_tty_off ansi_apiret=0
+S0 VIOKBD.cup_sin_tty_off apiret=0
+S0 VIOKBD.cup_sin_tty_off fila=2
+S0 VIOKBD.cup_sin_tty_off col=9
+S0 VIOKBD.cup_sin_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=481E 2.8*1=5A1E"
+S0 VIOKBD.cup_sin_tty_off celdas=4
+S0 VIOKBD.cup_sin_tty_off tramos=4
+S0 VIOKBD.cup_uno_dw_on ansi_apiret=0
+S0 VIOKBD.cup_uno_dw_on apiret=0
+S0 VIOKBD.cup_uno_dw_on escritos=5
+S0 VIOKBD.cup_uno_dw_on fila=4
+S0 VIOKBD.cup_uno_dw_on col=1
+S0 VIOKBD.cup_uno_dw_on dif="4.0*1=5A07"
+S0 VIOKBD.cup_uno_dw_on celdas=1
+S0 VIOKBD.cup_uno_dw_on tramos=1
+S0 VIOKBD.cup_uno_dw_off ansi_apiret=0
+S0 VIOKBD.cup_uno_dw_off apiret=0
+S0 VIOKBD.cup_uno_dw_off escritos=5
+S0 VIOKBD.cup_uno_dw_off fila=2
+S0 VIOKBD.cup_uno_dw_off col=10
+S0 VIOKBD.cup_uno_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=481E 2.9*1=5A1E"
+S0 VIOKBD.cup_uno_dw_off celdas=5
+S0 VIOKBD.cup_uno_dw_off tramos=5
+S0 VIOKBD.cup_uno_tty_on ansi_apiret=0
+S0 VIOKBD.cup_uno_tty_on apiret=0
+S0 VIOKBD.cup_uno_tty_on fila=4
+S0 VIOKBD.cup_uno_tty_on col=1
+S0 VIOKBD.cup_uno_tty_on dif="4.0*1=5A07"
+S0 VIOKBD.cup_uno_tty_on celdas=1
+S0 VIOKBD.cup_uno_tty_on tramos=1
+S0 VIOKBD.cup_uno_tty_off ansi_apiret=0
+S0 VIOKBD.cup_uno_tty_off apiret=0
+S0 VIOKBD.cup_uno_tty_off fila=2
+S0 VIOKBD.cup_uno_tty_off col=10
+S0 VIOKBD.cup_uno_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=481E 2.9*1=5A1E"
+S0 VIOKBD.cup_uno_tty_off celdas=5
+S0 VIOKBD.cup_uno_tty_off tramos=5
+S0 VIOKBD.cup_dos_dw_on ansi_apiret=0
+S0 VIOKBD.cup_dos_dw_on apiret=0
+S0 VIOKBD.cup_dos_dw_on escritos=8
+S0 VIOKBD.cup_dos_dw_on fila=4
+S0 VIOKBD.cup_dos_dw_on col=10
+S0 VIOKBD.cup_dos_dw_on dif="4.9*1=5A07"
+S0 VIOKBD.cup_dos_dw_on celdas=1
+S0 VIOKBD.cup_dos_dw_on tramos=1
+S0 VIOKBD.cup_dos_dw_off ansi_apiret=0
+S0 VIOKBD.cup_dos_dw_off apiret=0
+S0 VIOKBD.cup_dos_dw_off escritos=8
+S0 VIOKBD.cup_dos_dw_off fila=2
+S0 VIOKBD.cup_dos_dw_off col=13
+S0 VIOKBD.cup_dos_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=3B1E 2.9*1=311E 2.10*1=301E 2.11*1=481E 2.12*1=5A1E"
+S0 VIOKBD.cup_dos_dw_off celdas=8
+S0 VIOKBD.cup_dos_dw_off tramos=8
+S0 VIOKBD.cup_dos_tty_on ansi_apiret=0
+S0 VIOKBD.cup_dos_tty_on apiret=0
+S0 VIOKBD.cup_dos_tty_on fila=4
+S0 VIOKBD.cup_dos_tty_on col=10
+S0 VIOKBD.cup_dos_tty_on dif="4.9*1=5A07"
+S0 VIOKBD.cup_dos_tty_on celdas=1
+S0 VIOKBD.cup_dos_tty_on tramos=1
+S0 VIOKBD.cup_dos_tty_off ansi_apiret=0
+S0 VIOKBD.cup_dos_tty_off apiret=0
+S0 VIOKBD.cup_dos_tty_off fila=2
+S0 VIOKBD.cup_dos_tty_off col=13
+S0 VIOKBD.cup_dos_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=3B1E 2.9*1=311E 2.10*1=301E 2.11*1=481E 2.12*1=5A1E"
+S0 VIOKBD.cup_dos_tty_off celdas=8
+S0 VIOKBD.cup_dos_tty_off tramos=8
+S0 VIOKBD.cup_rango_dw_on ansi_apiret=0
+S0 VIOKBD.cup_rango_dw_on apiret=0
+S0 VIOKBD.cup_rango_dw_on escritos=10
+S0 VIOKBD.cup_rango_dw_on fila=24
+S0 VIOKBD.cup_rango_dw_on col=0
+S0 VIOKBD.cup_rango_dw_on dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*79=791E 23.79*1=5A07 24.0*80=2007"
+S0 VIOKBD.cup_rango_dw_on celdas=2000
+S0 VIOKBD.cup_rango_dw_on tramos=26
+S0 VIOKBD.cup_rango_dw_off ansi_apiret=0
+S0 VIOKBD.cup_rango_dw_off apiret=0
+S0 VIOKBD.cup_rango_dw_off escritos=10
+S0 VIOKBD.cup_rango_dw_off fila=2
+S0 VIOKBD.cup_rango_dw_off col=15
+S0 VIOKBD.cup_rango_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*2=391E 2.9*1=3B1E 2.10*1=311E 2.11*2=391E 2.13*1=481E 2.14*1=5A1E"
+S0 VIOKBD.cup_rango_dw_off celdas=10
+S0 VIOKBD.cup_rango_dw_off tramos=8
+S0 VIOKBD.cup_rango_tty_on ansi_apiret=0
+S0 VIOKBD.cup_rango_tty_on apiret=0
+S0 VIOKBD.cup_rango_tty_on fila=24
+S0 VIOKBD.cup_rango_tty_on col=0
+S0 VIOKBD.cup_rango_tty_on dif="0.0*80=621E 1.0*80=631E 2.0*80=641E 3.0*80=651E 4.0*80=661E 5.0*80=671E 6.0*80=681E 7.0*80=691E 8.0*80=6A1E 9.0*80=6B1E 10.0*80=6C1E 11.0*80=6D1E 12.0*80=6E1E 13.0*80=6F1E 14.0*80=701E 15.0*80=711E 16.0*80=721E 17.0*80=731E 18.0*80=741E 19.0*80=751E 20.0*80=761E 21.0*80=771E 22.0*80=781E 23.0*79=791E 23.79*1=5A07 24.0*80=2007"
+S0 VIOKBD.cup_rango_tty_on celdas=2000
+S0 VIOKBD.cup_rango_tty_on tramos=26
+S0 VIOKBD.cup_rango_tty_off ansi_apiret=0
+S0 VIOKBD.cup_rango_tty_off apiret=0
+S0 VIOKBD.cup_rango_tty_off fila=2
+S0 VIOKBD.cup_rango_tty_off col=15
+S0 VIOKBD.cup_rango_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*2=391E 2.9*1=3B1E 2.10*1=311E 2.11*2=391E 2.13*1=481E 2.14*1=5A1E"
+S0 VIOKBD.cup_rango_tty_off celdas=10
+S0 VIOKBD.cup_rango_tty_off tramos=8
+S0 VIOKBD.hvp_dos_dw_on ansi_apiret=0
+S0 VIOKBD.hvp_dos_dw_on apiret=0
+S0 VIOKBD.hvp_dos_dw_on escritos=8
+S0 VIOKBD.hvp_dos_dw_on fila=4
+S0 VIOKBD.hvp_dos_dw_on col=10
+S0 VIOKBD.hvp_dos_dw_on dif="4.9*1=5A07"
+S0 VIOKBD.hvp_dos_dw_on celdas=1
+S0 VIOKBD.hvp_dos_dw_on tramos=1
+S0 VIOKBD.hvp_dos_dw_off ansi_apiret=0
+S0 VIOKBD.hvp_dos_dw_off apiret=0
+S0 VIOKBD.hvp_dos_dw_off escritos=8
+S0 VIOKBD.hvp_dos_dw_off fila=2
+S0 VIOKBD.hvp_dos_dw_off col=13
+S0 VIOKBD.hvp_dos_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=3B1E 2.9*1=311E 2.10*1=301E 2.11*1=661E 2.12*1=5A1E"
+S0 VIOKBD.hvp_dos_dw_off celdas=8
+S0 VIOKBD.hvp_dos_dw_off tramos=8
+S0 VIOKBD.hvp_dos_tty_on ansi_apiret=0
+S0 VIOKBD.hvp_dos_tty_on apiret=0
+S0 VIOKBD.hvp_dos_tty_on fila=4
+S0 VIOKBD.hvp_dos_tty_on col=10
+S0 VIOKBD.hvp_dos_tty_on dif="4.9*1=5A07"
+S0 VIOKBD.hvp_dos_tty_on celdas=1
+S0 VIOKBD.hvp_dos_tty_on tramos=1
+S0 VIOKBD.hvp_dos_tty_off ansi_apiret=0
+S0 VIOKBD.hvp_dos_tty_off apiret=0
+S0 VIOKBD.hvp_dos_tty_off fila=2
+S0 VIOKBD.hvp_dos_tty_off col=13
+S0 VIOKBD.hvp_dos_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=3B1E 2.9*1=311E 2.10*1=301E 2.11*1=661E 2.12*1=5A1E"
+S0 VIOKBD.hvp_dos_tty_off celdas=8
+S0 VIOKBD.hvp_dos_tty_off tramos=8
+S0 VIOKBD.ed_sin_dw_on ansi_apiret=0
+S0 VIOKBD.ed_sin_dw_on apiret=0
+S0 VIOKBD.ed_sin_dw_on escritos=4
+S0 VIOKBD.ed_sin_dw_on fila=0
+S0 VIOKBD.ed_sin_dw_on col=1
+S0 VIOKBD.ed_sin_dw_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_sin_dw_on celdas=2000
+S0 VIOKBD.ed_sin_dw_on tramos=26
+S0 VIOKBD.ed_sin_dw_off ansi_apiret=0
+S0 VIOKBD.ed_sin_dw_off apiret=0
+S0 VIOKBD.ed_sin_dw_off escritos=4
+S0 VIOKBD.ed_sin_dw_off fila=2
+S0 VIOKBD.ed_sin_dw_off col=9
+S0 VIOKBD.ed_sin_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=4A1E 2.8*1=5A1E"
+S0 VIOKBD.ed_sin_dw_off celdas=4
+S0 VIOKBD.ed_sin_dw_off tramos=4
+S0 VIOKBD.ed_sin_tty_on ansi_apiret=0
+S0 VIOKBD.ed_sin_tty_on apiret=0
+S0 VIOKBD.ed_sin_tty_on fila=0
+S0 VIOKBD.ed_sin_tty_on col=1
+S0 VIOKBD.ed_sin_tty_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_sin_tty_on celdas=2000
+S0 VIOKBD.ed_sin_tty_on tramos=26
+S0 VIOKBD.ed_sin_tty_off ansi_apiret=0
+S0 VIOKBD.ed_sin_tty_off apiret=0
+S0 VIOKBD.ed_sin_tty_off fila=2
+S0 VIOKBD.ed_sin_tty_off col=9
+S0 VIOKBD.ed_sin_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=4A1E 2.8*1=5A1E"
+S0 VIOKBD.ed_sin_tty_off celdas=4
+S0 VIOKBD.ed_sin_tty_off tramos=4
+S0 VIOKBD.ed_uno_dw_on ansi_apiret=0
+S0 VIOKBD.ed_uno_dw_on apiret=0
+S0 VIOKBD.ed_uno_dw_on escritos=5
+S0 VIOKBD.ed_uno_dw_on fila=0
+S0 VIOKBD.ed_uno_dw_on col=1
+S0 VIOKBD.ed_uno_dw_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_uno_dw_on celdas=2000
+S0 VIOKBD.ed_uno_dw_on tramos=26
+S0 VIOKBD.ed_uno_dw_off ansi_apiret=0
+S0 VIOKBD.ed_uno_dw_off apiret=0
+S0 VIOKBD.ed_uno_dw_off escritos=5
+S0 VIOKBD.ed_uno_dw_off fila=2
+S0 VIOKBD.ed_uno_dw_off col=10
+S0 VIOKBD.ed_uno_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=321E 2.8*1=4A1E 2.9*1=5A1E"
+S0 VIOKBD.ed_uno_dw_off celdas=5
+S0 VIOKBD.ed_uno_dw_off tramos=5
+S0 VIOKBD.ed_uno_tty_on ansi_apiret=0
+S0 VIOKBD.ed_uno_tty_on apiret=0
+S0 VIOKBD.ed_uno_tty_on fila=0
+S0 VIOKBD.ed_uno_tty_on col=1
+S0 VIOKBD.ed_uno_tty_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_uno_tty_on celdas=2000
+S0 VIOKBD.ed_uno_tty_on tramos=26
+S0 VIOKBD.ed_uno_tty_off ansi_apiret=0
+S0 VIOKBD.ed_uno_tty_off apiret=0
+S0 VIOKBD.ed_uno_tty_off fila=2
+S0 VIOKBD.ed_uno_tty_off col=10
+S0 VIOKBD.ed_uno_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=321E 2.8*1=4A1E 2.9*1=5A1E"
+S0 VIOKBD.ed_uno_tty_off celdas=5
+S0 VIOKBD.ed_uno_tty_off tramos=5
+S0 VIOKBD.ed_dos_dw_on ansi_apiret=0
+S0 VIOKBD.ed_dos_dw_on apiret=0
+S0 VIOKBD.ed_dos_dw_on escritos=7
+S0 VIOKBD.ed_dos_dw_on fila=0
+S0 VIOKBD.ed_dos_dw_on col=1
+S0 VIOKBD.ed_dos_dw_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_dos_dw_on celdas=2000
+S0 VIOKBD.ed_dos_dw_on tramos=26
+S0 VIOKBD.ed_dos_dw_off ansi_apiret=0
+S0 VIOKBD.ed_dos_dw_off apiret=0
+S0 VIOKBD.ed_dos_dw_off escritos=7
+S0 VIOKBD.ed_dos_dw_off fila=2
+S0 VIOKBD.ed_dos_dw_off col=12
+S0 VIOKBD.ed_dos_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=321E 2.8*1=3B1E 2.9*1=331E 2.10*1=4A1E 2.11*1=5A1E"
+S0 VIOKBD.ed_dos_dw_off celdas=7
+S0 VIOKBD.ed_dos_dw_off tramos=7
+S0 VIOKBD.ed_dos_tty_on ansi_apiret=0
+S0 VIOKBD.ed_dos_tty_on apiret=0
+S0 VIOKBD.ed_dos_tty_on fila=0
+S0 VIOKBD.ed_dos_tty_on col=1
+S0 VIOKBD.ed_dos_tty_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_dos_tty_on celdas=2000
+S0 VIOKBD.ed_dos_tty_on tramos=26
+S0 VIOKBD.ed_dos_tty_off ansi_apiret=0
+S0 VIOKBD.ed_dos_tty_off apiret=0
+S0 VIOKBD.ed_dos_tty_off fila=2
+S0 VIOKBD.ed_dos_tty_off col=12
+S0 VIOKBD.ed_dos_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=321E 2.8*1=3B1E 2.9*1=331E 2.10*1=4A1E 2.11*1=5A1E"
+S0 VIOKBD.ed_dos_tty_off celdas=7
+S0 VIOKBD.ed_dos_tty_off tramos=7
+S0 VIOKBD.ed_rango_dw_on ansi_apiret=0
+S0 VIOKBD.ed_rango_dw_on apiret=0
+S0 VIOKBD.ed_rango_dw_on escritos=6
+S0 VIOKBD.ed_rango_dw_on fila=0
+S0 VIOKBD.ed_rango_dw_on col=1
+S0 VIOKBD.ed_rango_dw_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_rango_dw_on celdas=2000
+S0 VIOKBD.ed_rango_dw_on tramos=26
+S0 VIOKBD.ed_rango_dw_off ansi_apiret=0
+S0 VIOKBD.ed_rango_dw_off apiret=0
+S0 VIOKBD.ed_rango_dw_off escritos=6
+S0 VIOKBD.ed_rango_dw_off fila=2
+S0 VIOKBD.ed_rango_dw_off col=11
+S0 VIOKBD.ed_rango_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*2=391E 2.9*1=4A1E 2.10*1=5A1E"
+S0 VIOKBD.ed_rango_dw_off celdas=6
+S0 VIOKBD.ed_rango_dw_off tramos=5
+S0 VIOKBD.ed_rango_tty_on ansi_apiret=0
+S0 VIOKBD.ed_rango_tty_on apiret=0
+S0 VIOKBD.ed_rango_tty_on fila=0
+S0 VIOKBD.ed_rango_tty_on col=1
+S0 VIOKBD.ed_rango_tty_on dif="0.0*1=5A07 0.1*79=2007 1.0*80=2007 2.0*80=2007 3.0*80=2007 4.0*80=2007 5.0*80=2007 6.0*80=2007 7.0*80=2007 8.0*80=2007 9.0*80=2007 10.0*80=2007 11.0*80=2007 12.0*80=2007 13.0*80=2007 14.0*80=2007 15.0*80=2007 16.0*80=2007 17.0*80=2007 18.0*80=2007 19.0*80=2007 20.0*80=2007 21.0*80=2007 22.0*80=2007 23.0*80=2007 24.0*80=2007"
+S0 VIOKBD.ed_rango_tty_on celdas=2000
+S0 VIOKBD.ed_rango_tty_on tramos=26
+S0 VIOKBD.ed_rango_tty_off ansi_apiret=0
+S0 VIOKBD.ed_rango_tty_off apiret=0
+S0 VIOKBD.ed_rango_tty_off fila=2
+S0 VIOKBD.ed_rango_tty_off col=11
+S0 VIOKBD.ed_rango_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*2=391E 2.9*1=4A1E 2.10*1=5A1E"
+S0 VIOKBD.ed_rango_tty_off celdas=6
+S0 VIOKBD.ed_rango_tty_off tramos=5
+S0 VIOKBD.el_sin_dw_on ansi_apiret=0
+S0 VIOKBD.el_sin_dw_on apiret=0
+S0 VIOKBD.el_sin_dw_on escritos=4
+S0 VIOKBD.el_sin_dw_on fila=2
+S0 VIOKBD.el_sin_dw_on col=11
+S0 VIOKBD.el_sin_dw_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_sin_dw_on celdas=70
+S0 VIOKBD.el_sin_dw_on tramos=2
+S0 VIOKBD.el_sin_dw_off ansi_apiret=0
+S0 VIOKBD.el_sin_dw_off apiret=0
+S0 VIOKBD.el_sin_dw_off escritos=4
+S0 VIOKBD.el_sin_dw_off fila=2
+S0 VIOKBD.el_sin_dw_off col=14
+S0 VIOKBD.el_sin_dw_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*1=4B1E 2.13*1=5A1E"
+S0 VIOKBD.el_sin_dw_off celdas=4
+S0 VIOKBD.el_sin_dw_off tramos=4
+S0 VIOKBD.el_sin_tty_on ansi_apiret=0
+S0 VIOKBD.el_sin_tty_on apiret=0
+S0 VIOKBD.el_sin_tty_on fila=2
+S0 VIOKBD.el_sin_tty_on col=11
+S0 VIOKBD.el_sin_tty_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_sin_tty_on celdas=70
+S0 VIOKBD.el_sin_tty_on tramos=2
+S0 VIOKBD.el_sin_tty_off ansi_apiret=0
+S0 VIOKBD.el_sin_tty_off apiret=0
+S0 VIOKBD.el_sin_tty_off fila=2
+S0 VIOKBD.el_sin_tty_off col=14
+S0 VIOKBD.el_sin_tty_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*1=4B1E 2.13*1=5A1E"
+S0 VIOKBD.el_sin_tty_off celdas=4
+S0 VIOKBD.el_sin_tty_off tramos=4
+S0 VIOKBD.el_uno_dw_on ansi_apiret=0
+S0 VIOKBD.el_uno_dw_on apiret=0
+S0 VIOKBD.el_uno_dw_on escritos=5
+S0 VIOKBD.el_uno_dw_on fila=2
+S0 VIOKBD.el_uno_dw_on col=11
+S0 VIOKBD.el_uno_dw_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_uno_dw_on celdas=70
+S0 VIOKBD.el_uno_dw_on tramos=2
+S0 VIOKBD.el_uno_dw_off ansi_apiret=0
+S0 VIOKBD.el_uno_dw_off apiret=0
+S0 VIOKBD.el_uno_dw_off escritos=5
+S0 VIOKBD.el_uno_dw_off fila=2
+S0 VIOKBD.el_uno_dw_off col=15
+S0 VIOKBD.el_uno_dw_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*1=301E 2.13*1=4B1E 2.14*1=5A1E"
+S0 VIOKBD.el_uno_dw_off celdas=5
+S0 VIOKBD.el_uno_dw_off tramos=5
+S0 VIOKBD.el_uno_tty_on ansi_apiret=0
+S0 VIOKBD.el_uno_tty_on apiret=0
+S0 VIOKBD.el_uno_tty_on fila=2
+S0 VIOKBD.el_uno_tty_on col=11
+S0 VIOKBD.el_uno_tty_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_uno_tty_on celdas=70
+S0 VIOKBD.el_uno_tty_on tramos=2
+S0 VIOKBD.el_uno_tty_off ansi_apiret=0
+S0 VIOKBD.el_uno_tty_off apiret=0
+S0 VIOKBD.el_uno_tty_off fila=2
+S0 VIOKBD.el_uno_tty_off col=15
+S0 VIOKBD.el_uno_tty_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*1=301E 2.13*1=4B1E 2.14*1=5A1E"
+S0 VIOKBD.el_uno_tty_off celdas=5
+S0 VIOKBD.el_uno_tty_off tramos=5
+S0 VIOKBD.el_dos_dw_on ansi_apiret=0
+S0 VIOKBD.el_dos_dw_on apiret=0
+S0 VIOKBD.el_dos_dw_on escritos=7
+S0 VIOKBD.el_dos_dw_on fila=2
+S0 VIOKBD.el_dos_dw_on col=11
+S0 VIOKBD.el_dos_dw_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_dos_dw_on celdas=70
+S0 VIOKBD.el_dos_dw_on tramos=2
+S0 VIOKBD.el_dos_dw_off ansi_apiret=0
+S0 VIOKBD.el_dos_dw_off apiret=0
+S0 VIOKBD.el_dos_dw_off escritos=7
+S0 VIOKBD.el_dos_dw_off fila=2
+S0 VIOKBD.el_dos_dw_off col=17
+S0 VIOKBD.el_dos_dw_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*1=311E 2.13*1=3B1E 2.14*1=321E 2.15*1=4B1E 2.16*1=5A1E"
+S0 VIOKBD.el_dos_dw_off celdas=7
+S0 VIOKBD.el_dos_dw_off tramos=7
+S0 VIOKBD.el_dos_tty_on ansi_apiret=0
+S0 VIOKBD.el_dos_tty_on apiret=0
+S0 VIOKBD.el_dos_tty_on fila=2
+S0 VIOKBD.el_dos_tty_on col=11
+S0 VIOKBD.el_dos_tty_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_dos_tty_on celdas=70
+S0 VIOKBD.el_dos_tty_on tramos=2
+S0 VIOKBD.el_dos_tty_off ansi_apiret=0
+S0 VIOKBD.el_dos_tty_off apiret=0
+S0 VIOKBD.el_dos_tty_off fila=2
+S0 VIOKBD.el_dos_tty_off col=17
+S0 VIOKBD.el_dos_tty_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*1=311E 2.13*1=3B1E 2.14*1=321E 2.15*1=4B1E 2.16*1=5A1E"
+S0 VIOKBD.el_dos_tty_off celdas=7
+S0 VIOKBD.el_dos_tty_off tramos=7
+S0 VIOKBD.el_rango_dw_on ansi_apiret=0
+S0 VIOKBD.el_rango_dw_on apiret=0
+S0 VIOKBD.el_rango_dw_on escritos=6
+S0 VIOKBD.el_rango_dw_on fila=2
+S0 VIOKBD.el_rango_dw_on col=11
+S0 VIOKBD.el_rango_dw_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_rango_dw_on celdas=70
+S0 VIOKBD.el_rango_dw_on tramos=2
+S0 VIOKBD.el_rango_dw_off ansi_apiret=0
+S0 VIOKBD.el_rango_dw_off apiret=0
+S0 VIOKBD.el_rango_dw_off escritos=6
+S0 VIOKBD.el_rango_dw_off fila=2
+S0 VIOKBD.el_rango_dw_off col=16
+S0 VIOKBD.el_rango_dw_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*2=391E 2.14*1=4B1E 2.15*1=5A1E"
+S0 VIOKBD.el_rango_dw_off celdas=6
+S0 VIOKBD.el_rango_dw_off tramos=5
+S0 VIOKBD.el_rango_tty_on ansi_apiret=0
+S0 VIOKBD.el_rango_tty_on apiret=0
+S0 VIOKBD.el_rango_tty_on fila=2
+S0 VIOKBD.el_rango_tty_on col=11
+S0 VIOKBD.el_rango_tty_on dif="2.10*1=5A07 2.11*69=2007"
+S0 VIOKBD.el_rango_tty_on celdas=70
+S0 VIOKBD.el_rango_tty_on tramos=2
+S0 VIOKBD.el_rango_tty_off ansi_apiret=0
+S0 VIOKBD.el_rango_tty_off apiret=0
+S0 VIOKBD.el_rango_tty_off fila=2
+S0 VIOKBD.el_rango_tty_off col=16
+S0 VIOKBD.el_rango_tty_off dif="2.10*1=1B1E 2.11*1=5B1E 2.12*2=391E 2.14*1=4B1E 2.15*1=5A1E"
+S0 VIOKBD.el_rango_tty_off celdas=6
+S0 VIOKBD.el_rango_tty_off tramos=5
+S0 VIOKBD.desconocida_dw_on ansi_apiret=0
+S0 VIOKBD.desconocida_dw_on apiret=0
+S0 VIOKBD.desconocida_dw_on escritos=5
+S0 VIOKBD.desconocida_dw_on fila=2
+S0 VIOKBD.desconocida_dw_on col=7
+S0 VIOKBD.desconocida_dw_on dif="2.5*1=7A07 2.6*1=5A07"
+S0 VIOKBD.desconocida_dw_on celdas=2
+S0 VIOKBD.desconocida_dw_on tramos=2
+S0 VIOKBD.desconocida_dw_off ansi_apiret=0
+S0 VIOKBD.desconocida_dw_off apiret=0
+S0 VIOKBD.desconocida_dw_off escritos=5
+S0 VIOKBD.desconocida_dw_off fila=2
+S0 VIOKBD.desconocida_dw_off col=10
+S0 VIOKBD.desconocida_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=7A1E 2.9*1=5A1E"
+S0 VIOKBD.desconocida_dw_off celdas=5
+S0 VIOKBD.desconocida_dw_off tramos=5
+S0 VIOKBD.desconocida_tty_on ansi_apiret=0
+S0 VIOKBD.desconocida_tty_on apiret=0
+S0 VIOKBD.desconocida_tty_on fila=2
+S0 VIOKBD.desconocida_tty_on col=7
+S0 VIOKBD.desconocida_tty_on dif="2.5*1=7A07 2.6*1=5A07"
+S0 VIOKBD.desconocida_tty_on celdas=2
+S0 VIOKBD.desconocida_tty_on tramos=2
+S0 VIOKBD.desconocida_tty_off ansi_apiret=0
+S0 VIOKBD.desconocida_tty_off apiret=0
+S0 VIOKBD.desconocida_tty_off fila=2
+S0 VIOKBD.desconocida_tty_off col=10
+S0 VIOKBD.desconocida_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=351E 2.8*1=7A1E 2.9*1=5A1E"
+S0 VIOKBD.desconocida_tty_off celdas=5
+S0 VIOKBD.desconocida_tty_off tramos=5
+S0 VIOKBD.desconocida_priv_dw_on ansi_apiret=0
+S0 VIOKBD.desconocida_priv_dw_on apiret=0
+S0 VIOKBD.desconocida_priv_dw_on escritos=6
+S0 VIOKBD.desconocida_priv_dw_on fila=2
+S0 VIOKBD.desconocida_priv_dw_on col=6
+S0 VIOKBD.desconocida_priv_dw_on dif="2.5*1=5A07"
+S0 VIOKBD.desconocida_priv_dw_on celdas=1
+S0 VIOKBD.desconocida_priv_dw_on tramos=1
+S0 VIOKBD.desconocida_priv_dw_off ansi_apiret=0
+S0 VIOKBD.desconocida_priv_dw_off apiret=0
+S0 VIOKBD.desconocida_priv_dw_off escritos=6
+S0 VIOKBD.desconocida_priv_dw_off fila=2
+S0 VIOKBD.desconocida_priv_dw_off col=11
+S0 VIOKBD.desconocida_priv_dw_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=3F1E 2.8*1=371E 2.9*1=681E 2.10*1=5A1E"
+S0 VIOKBD.desconocida_priv_dw_off celdas=6
+S0 VIOKBD.desconocida_priv_dw_off tramos=6
+S0 VIOKBD.desconocida_priv_tty_on ansi_apiret=0
+S0 VIOKBD.desconocida_priv_tty_on apiret=0
+S0 VIOKBD.desconocida_priv_tty_on fila=2
+S0 VIOKBD.desconocida_priv_tty_on col=6
+S0 VIOKBD.desconocida_priv_tty_on dif="2.5*1=5A07"
+S0 VIOKBD.desconocida_priv_tty_on celdas=1
+S0 VIOKBD.desconocida_priv_tty_on tramos=1
+S0 VIOKBD.desconocida_priv_tty_off ansi_apiret=0
+S0 VIOKBD.desconocida_priv_tty_off apiret=0
+S0 VIOKBD.desconocida_priv_tty_off fila=2
+S0 VIOKBD.desconocida_priv_tty_off col=11
+S0 VIOKBD.desconocida_priv_tty_off dif="2.5*1=1B1E 2.6*1=5B1E 2.7*1=3F1E 2.8*1=371E 2.9*1=681E 2.10*1=5A1E"
+S0 VIOKBD.desconocida_priv_tty_off celdas=6
+S0 VIOKBD.desconocida_priv_tty_off tramos=6
+S0 VIOKBD.cortada_dw_on ansi_apiret=0
+S0 VIOKBD.cortada_dw_on apiret=0
+S0 VIOKBD.cortada_dw_on escritos=7
+S0 VIOKBD.cortada_dw_on apiret=0
+S0 VIOKBD.cortada_dw_on escritos=3
+S0 VIOKBD.cortada_dw_on fila=2
+S0 VIOKBD.cortada_dw_on col=8
+S0 VIOKBD.cortada_dw_on dif="2.5*1=6107 2.6*1=6207 2.7*1=5A0C"
+S0 VIOKBD.cortada_dw_on celdas=3
+S0 VIOKBD.cortada_dw_on tramos=3
+S0 VIOKBD.cortada_dw_off ansi_apiret=0
+S0 VIOKBD.cortada_dw_off apiret=0
+S0 VIOKBD.cortada_dw_off escritos=7
+S0 VIOKBD.cortada_dw_off apiret=0
+S0 VIOKBD.cortada_dw_off escritos=3
+S0 VIOKBD.cortada_dw_off fila=2
+S0 VIOKBD.cortada_dw_off col=15
+S0 VIOKBD.cortada_dw_off dif="2.5*1=611E 2.6*1=621E 2.7*1=1B1E 2.8*1=5B1E 2.9*1=311E 2.10*1=3B1E 2.11*1=331E 2.12*1=311E 2.13*1=6D1E 2.14*1=5A1E"
+S0 VIOKBD.cortada_dw_off celdas=10
+S0 VIOKBD.cortada_dw_off tramos=10
+S0 VIOKBD.cortada_tty_on ansi_apiret=0
+S0 VIOKBD.cortada_tty_on apiret=0
+S0 VIOKBD.cortada_tty_on apiret=0
+S0 VIOKBD.cortada_tty_on fila=2
+S0 VIOKBD.cortada_tty_on col=8
+S0 VIOKBD.cortada_tty_on dif="2.5*1=6107 2.6*1=6207 2.7*1=5A0C"
+S0 VIOKBD.cortada_tty_on celdas=3
+S0 VIOKBD.cortada_tty_on tramos=3
+S0 VIOKBD.cortada_tty_off ansi_apiret=0
+S0 VIOKBD.cortada_tty_off apiret=0
+S0 VIOKBD.cortada_tty_off apiret=0
+S0 VIOKBD.cortada_tty_off fila=2
+S0 VIOKBD.cortada_tty_off col=15
+S0 VIOKBD.cortada_tty_off dif="2.5*1=611E 2.6*1=621E 2.7*1=1B1E 2.8*1=5B1E 2.9*1=311E 2.10*1=3B1E 2.11*1=331E 2.12*1=311E 2.13*1=6D1E 2.14*1=5A1E"
+S0 VIOKBD.cortada_tty_off celdas=10
+S0 VIOKBD.cortada_tty_off tramos=10
+S0 VIOKBD.kbdflushbuffer apiret=0
+S0 VIOKBD.kbdcharin_nowait apiret=0
+S0 VIOKBD.kbdcharin_nowait bytes="EE EE 00 EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.kbdpeek apiret=0
+S0 VIOKBD.kbdpeek bytes="EE EE 00 EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.kbdgetstatus apiret=0
+S0 VIOKBD.kbdgetstatus bytes="0A 00 09 00 0D 00 00 00 00 00 EE EE EE EE EE EE"
+S0 VIOKBD.kbdgetstatus_cb0 apiret=376
+S0 VIOKBD.kbdgetstatus_cb0 bytes="00 00 EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.kbdgetstatus_cb8 apiret=376
+S0 VIOKBD.kbdgetstatus_cb8 bytes="08 00 EE EE EE EE EE EE EE EE EE EE EE EE EE EE"
+S0 VIOKBD.kbdgetstatus_cb12 apiret=0
+S0 VIOKBD.kbdgetstatus_cb12 bytes="0C 00 09 00 0D 00 00 00 00 00 EE EE EE EE EE EE"
+S0 VIOKBD.kbdcharin_wait5 apiret=375
+S0 VIOKBD.ansi_final valor=1
+S0 VIOKBD.fin ok=1
+S0 VIOKBD.fin errorlevel=0
