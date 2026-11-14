@@ -16,3 +16,11 @@ params = [
   { name = "pcc",  type = "ptr", dir = "in",  size = 8 },
   { name = "pBuf", type = "ptr", dir = "out", size = "cb" },
 ]
+
+# Provisional entry of N4 (Spec H6, R2; decision 5 of H6): exported with a
+# stub, not dispatched (D-23). Name and ordinal from os2386.lib.
+[[export]]
+ordinal = 5
+name = "DosQueryCtryInfo"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"

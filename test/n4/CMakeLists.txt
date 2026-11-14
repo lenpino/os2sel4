@@ -4,6 +4,8 @@
 # toolchain.lock; they are not versioned). They are copied with the names in
 # uppercase of the startup list, because os2sel4_cpio keeps the file name.
 # OS2_ESTADISTICAS and OS2_SEM_ESTADISTICAS: as in h5.
+# Since H6 (R2): VIOCALLS.DLL and KBDCALLS.DLL without exports, which exe2bin
+# and wtouch declare (decision 4 of H6).
 
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS OS2_SEM_ESTADISTICAS)
 
@@ -20,5 +22,5 @@ endforeach()
 
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 os2sel4_cpio(time memory objects proc console files monitor os2 FILES
-    ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${N4_FILES})
+    ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${GUEST}/VIOCALLS.DLL ${GUEST}/KBDCALLS.DLL ${N4_FILES})
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

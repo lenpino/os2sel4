@@ -9,6 +9,9 @@ binarios: `WDUMP.EXE`, `EXE2BIN.EXE` y `WTOUCH.EXE` de Open Watcom
   `$WATCOM/binp/` del contenedor, con el nombre en mayúsculas de la lista
   `startup`, porque `os2sel4_cpio` conserva el nombre del archivo.
   `scripts/n4-paquete.sh` arma el paquete de ArcaOS desde el mismo lugar.
+- Desde H6 (R2): `VIOCALLS.DLL` y `KBDCALLS.DLL` sin exportaciones
+  (decisión 4 de H6) y las entradas provisionales de DOSCALLS y NLS
+  (decisión 5), para que los tres programas carguen.
 - Servidores y límites: los de la imagen `h5`. La personalidad se compila
   con `OS2_ESTADISTICAS` y `OS2_SEM_ESTADISTICAS`.
 - Los programas corren sin argumentos: `os2_exec` no los recibe (D-147).

@@ -412,6 +412,103 @@ params = [
   { name = "pulCount", type = "ptr", dir = "inout", size = 4, to = "count_in", from = "count" },
 ]
 
+# Provisional entries of N4 (Spec H6, R2; decision 5 of H6): the ordinals
+# that the three N4 programs import and os2sel4 does not implement. The DLL
+# exports them with a stub so that the programs load; the monitor does not
+# dispatch them, so a call returns ERROR_INVALID_FUNCTION and logs the module
+# and the ordinal (D-23). Only names and ordinals, from os2386.lib; the ones
+# that the programs call are decided at the stop of R2.
+
+[[export]]
+ordinal = 218
+name = "DosSetFileInfo"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 219
+name = "DosSetPathInfo"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 223
+name = "DosQueryPathInfo"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 230
+name = "DosGetDateTime"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 259
+name = "DosDelete"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 263
+name = "DosFindClose"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 264
+name = "DosFindFirst"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 265
+name = "DosFindNext"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 274
+name = "DosQueryCurrentDir"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 275
+name = "DosQueryCurrentDisk"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 279
+name = "DosQueryFileInfo"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 319
+name = "DosQueryModuleHandle"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 321
+name = "DosQueryProcAddr"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 357
+name = "DosUnwindException"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+[[export]]
+ordinal = 382
+name = "DosSetRelMaxFH"
+kind = "provisional"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
 # Private ordinals (Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen»):
 # protocol between the OS/2 server and the DOSCALLS trampoline, not part of
 # the OS/2 ABI. stubgen generates their stubs (D-22) but leaves them out of

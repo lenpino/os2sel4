@@ -348,8 +348,18 @@ static void vmcall(struct hilo *h)
 #endif
 
     if (!gen_dispatch_known(eax)) {
+        const char *dll = gen_dll_name(eax >> 16);
+
         hex("monitor: VMCALL desconocido eax=", eax);
         hex(" eip=", h->eip);
+        /* Spec H6, R2: a DLL of the map (a provisional entry) is named with
+         * its ordinal, so that the D-23 line identifies the call. */
+        if (dll != 0) {
+            kal42_puts(" ");
+            kal42_puts(dll);
+            kal42_puts(".");
+            kal42_put_dec(eax & 0xFFFFu);
+        }
         kal42_puts("\n");
     }
 #ifdef OS2_MEDIDAS

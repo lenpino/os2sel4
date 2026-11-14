@@ -2,7 +2,18 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
 
 - `doscalls.toml`, `nls.toml`: una entrada `[[export]]` por ordinal, con
   `kind` `remote` (despachada por el monitor), `local` (resuelta en la DLL
-  del invitado), `const` (constante absoluta, D-42) o `private`.
+  del invitado), `const` (constante absoluta, D-42), `private` o
+  `provisional`.
+- `viocalls.toml`, `kbdcalls.toml` (Spec H6, R2; decisión 4 de H6): los
+  módulos existen sin exportaciones, para que cargue un programa que solo
+  los declara. Sus ordinales de 16 bits llegan en la etapa 2.
+- `provisional` (Spec H6, R2; decisión 5 de H6): solo `ordinal`, `name`,
+  `kind` y `source`. La DLL del invitado la exporta con un stub igual al de
+  una `remote`, pero el monitor no la despacha: la llamada sigue el camino
+  de D-23, devuelve `ERROR_INVALID_FUNCTION` y registra
+  `monitor: VMCALL desconocido eax=… eip=… <DLL>.<ordinal>`. Son las 16
+  entradas de N4 que os2sel4 no implementa (fila «Exportaciones de N4» de
+  `docs/fuentes.md`).
 - `private` (S6b): ordinal del rango `0xFF00`–`0xFFFF`, despachado como
   `remote` pero sin exportar (`stubgen` no lo agrega a `<dll>_exports.lnk`).
   Es el protocolo entre el servidor OS/2 y el trampolín de DOSCALLS

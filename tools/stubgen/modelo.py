@@ -37,7 +37,10 @@ TIPOS_IDL = ("u32", "i32", "u64", *TIPOS_SEMANTICOS, "status", "bytes")
 TIPOS_64 = ("u64", *TIPOS_SEMANTICOS)
 TIPOS_PARAM = ("u32", "i32", "addr", "ptr")
 DIRECCIONES = ("in", "out", "inout")
-CLASES = ("remote", "private", "local", "const")
+# Spec H6, R2 (decision 5 of H6): "provisional" is exported by the guest DLL
+# with a stub, but the monitor does not dispatch it: the call takes the
+# unknown-ordinal path of D-23.
+CLASES = ("remote", "private", "local", "const", "provisional")
 # Private ordinals (Spec S6b, R1): protocol between the server and the
 # DOSCALLS trampoline. Generated like the remote ones but not exported.
 ORDINAL_PRIVADO_MIN = 0xFF00
@@ -314,6 +317,11 @@ class Export:
     def despachada(self):
         """True if the monitor dispatches it (remote or private, Spec S6b)."""
         return self.clase in ("remote", "private")
+
+    @property
+    def con_stub(self):
+        """True if the guest DLL has a VMCALL stub for it (dispatched or provisional, Spec H6, R2)."""
+        return self.despachada or self.clase == "provisional"
 
 
 @dataclass
@@ -1260,6 +1268,8 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
                 ("params", "status_map", "special", "bad_pointer_error", "fixed_server"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
+    elif clase == "provisional":
+        _claves(t, archivo, clave, comunes)
     else:
         _claves(t, archivo, clave, comunes + ("value",))
     exp = Export(
@@ -1270,6 +1280,8 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
     )
     if clase == "const":
         exp.valor = _entero(t["value"], archivo, f"{clave}.value", 0, U32_MAX)
+        return exp
+    if clase == "provisional":
         return exp
     if clase == "local":
         exp.impl = _texto(t["impl"], archivo, f"{clave}.impl", RE_IDENT)

@@ -27,7 +27,11 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   de prueba; las de `os2/` conservan `<servicio>_<op>`. El cliente
   (`gen_<servicio>_<op>`), `_defer`/`_reply` y el demultiplexor no cambian.
 - `gen_guest.py`: stubs del invitado y exportaciones de wlink (R3). Las
-  entradas `private` (S6b) tienen stub pero no se exportan.
+  entradas `private` (S6b) tienen stub pero no se exportan. Las
+  `provisional` (Spec H6, R2) tienen stub y se exportan, pero no entran en
+  el despacho del monitor (D-23); `gen_dispatch` genera además
+  `gen_dll_name`, que el monitor usa para nombrar la DLL y el ordinal en la
+  línea de D-23.
 - `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
   el mapa y `api/errors.toml` (R1, E2 y enmiendas S8 y S6b). Desde S10 (R6b;
   D-237), una exportación remota o privada con `on_bad_pointer = "error"`

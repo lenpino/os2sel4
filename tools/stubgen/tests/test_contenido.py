@@ -36,7 +36,9 @@ class Contenido(unittest.TestCase):
         # DosCreateThread (311), since R8 (D-209) DosWaitThread (349) and since Spec SM (R2; D-217)
         # DosCreateMutexSem (331), DosCloseMutexSem (333), DosRequestMutexSem (334), DosReleaseMutexSem (335)
         # (R3) and DosQueryMutexSem (336), and since Spec S12 (R4) DosRead (281) and DosOpen (273).
-        mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports if e.clase != "private"}
+        # Since Spec H6 (R2), the provisional entries of N4 are left out too (test_h6).
+        mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports
+                if e.clase not in ("private", "provisional")}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
@@ -56,6 +58,13 @@ class Contenido(unittest.TestCase):
         # Spec S13, R1: the private termination protocol.
         self.assertEqual(clases.pop("DOSCALLS.65524"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65525"), "private")
+        # Spec H6, R2 (decision 5 of H6): the 16 provisional entries of N4.
+        provisionales = sorted(k for k, v in clases.items() if v == "provisional")
+        self.assertEqual(provisionales, sorted(
+            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 263, 264, 265, 274, 275, 279, 319, 321, 357, 382)]
+            + ["NLS.5"]))
+        for k in provisionales:
+            clases.pop(k)
         self.assertEqual(set(clases.values()), {"remote"})
 
     def test_division_de_la_idl(self):
@@ -281,7 +290,8 @@ class Contenido(unittest.TestCase):
 
     def test_mapa_de_doscalls(self):
         # Spec S8, «Mapa de DOSCALLS» (D-126).
-        self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items() if e.clase != "local"}, {
+        self.assertEqual({o: e.op.nombre_completo for o, e in self.dos.items()
+                          if e.clase not in ("local", "provisional")}, {
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             273: "objects.open", 281: "io.read", 282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",

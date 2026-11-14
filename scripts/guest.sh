@@ -4,7 +4,10 @@
 #   DOSCALLS.DLL   generated stubs (public and private), trampoline,
 #                  DOS_EXIT_STUB and, since S10 (R6), the local thread-local
 #                  memory APIs (guest/doscalls/), base 0x1C000000
-#   NLS.DLL        local DosQueryDBCSEnv (guest/nls/), base 0x1D000000
+#   NLS.DLL        local DosQueryDBCSEnv (guest/nls/) and, since H6 (R2), the
+#                  stub of the provisional NLS 5, base 0x1D000000
+#   VIOCALLS.DLL and KBDCALLS.DLL: modules without exports (guest/vacia/;
+#                  Spec H6, R2), bases 0x1D400000 and 0x1D800000
 #   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
 #                  guests of the S6b image (test/s6b/)
 #   LIBERA.EXE     test guest of the S10 image (test/s10/)
@@ -57,17 +60,34 @@ wlink @"$OUT/doscalls.lnk"
 # (the p0 lines of ENTRADA and DLLENT relative to DOS_TRAMPOLINE).
 "$TOOLS/lxdump" "$OUT/DOSCALLS.DLL" > "$OUT/DOSCALLS.lxdump.txt"
 
-# NLS: no entry routine either.
+# NLS: no entry routine either. Since H6 (R2) the map has a provisional entry
+# of NLS, with its generated stub.
 $WCC -fo="$OUT/nls.o" "$ROOT/guest/nls/nls.c"
+wasm -q -fo="$OUT/nls_stubs.o" "$GEN/guest/nls_stubs.asm"
 cat > "$OUT/nls.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
 option offset=0x1D000000
 name $OUT/NLS.DLL
 file $OUT/nls.o
+file $OUT/nls_stubs.o
 @$GEN/guest/nls_exports.lnk
 LNK
 wlink @"$OUT/nls.lnk"
+
+# VIOCALLS and KBDCALLS (Spec H6, R2; decision 4 of H6): no exports and no
+# entry routine; their 16-bit ordinals arrive in the stage 2.
+wasm -q -fo="$OUT/vacia.o" "$ROOT/guest/vacia/vacia.asm"
+for m in VIOCALLS:0x1D400000 KBDCALLS:0x1D800000; do
+    cat > "$OUT/${m%%:*}.lnk" <<LNK
+system os2v2_dll
+$DLL_OPTS
+option offset=${m#*:}
+name $OUT/${m%%:*}.DLL
+file $OUT/vacia.o
+LNK
+    wlink @"$OUT/${m%%:*}.lnk"
+done
 
 # Test guests of the S6b image.
 for f in initfail initfdll noexist wnulo wcero; do
@@ -143,7 +163,7 @@ wlink @"$OUT/hito5bm.lnk"
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.
 python3 "$ROOT/tools/lxdump/d148.py" "$TOOLS/lxdump" "$OUT"/*.DLL
-echo "guest: DOSCALLS.DLL, NLS.DLL e invitados de prueba en out/guest/"
+echo "guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL e invitados de prueba en out/guest/"
 
 # S0 probes: ENTRADA and DLLENT are compared cases of the S6b image (E7).
 "$ROOT/scripts/s0-build.sh"

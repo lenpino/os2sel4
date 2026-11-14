@@ -620,16 +620,18 @@ static void nombres_hello(void)
     CHECK_EQ(lx_export_by_name(&m, "HELLO.EXE", 9, &ord), LX_E_RANGE);
 }
 
-/* Test DOSCALLS: eleven 32-bit entries in object 1 (DosSleep, 0xE5, since
- * Spec ST), separated by unused bundles (wdump listing). */
+/* Test DOSCALLS: 32-bit entries in object 1 (DosSleep, 0xE5, since Spec ST;
+ * the provisional entries since Spec H6, R2), separated by unused bundles
+ * (wdump listing). */
 static void entradas_doscalls(void)
 {
     static const struct { uint32_t ord, off; } esperadas[] = {
         /* Since Spec S10 (R7) also DosResumeThread (0xED) and DosCreateThread (0x137); since Spec S12
-         * (R4), DosOpen (0x111) and DosRead (0x119). */
-        { 0xE0, 0x00 }, { 0xE5, 0x0D }, { 0xEA, 0x1A }, { 0xED, 0x27 }, { 0xFE, 0x34 }, { 0x100, 0x41 },
-        { 0x101, 0x4E }, { 0x111, 0x5B }, { 0x119, 0x68 }, { 0x11A, 0x75 }, { 0x123, 0x82 }, { 0x12B, 0x8F },
-        { 0x130, 0x9C }, { 0x137, 0xB6 },
+         * (R4), DosOpen (0x111) and DosRead (0x119). Since Spec H6 (R2) the stubs of the provisional
+         * entries (0xDA, 0xDB, 0xDF, 0xE6, ...) come first in ordinal order, 13 bytes each. */
+        { 0xDA, 0x00 }, { 0xE0, 0x27 }, { 0xE5, 0x34 }, { 0xEA, 0x4E }, { 0xED, 0x5B }, { 0xFE, 0x68 },
+        { 0x100, 0x75 }, { 0x101, 0x82 }, { 0x111, 0xC3 }, { 0x119, 0xF7 }, { 0x11A, 0x104 }, { 0x123, 0x111 },
+        { 0x12B, 0x11E }, { 0x130, 0x12B }, { 0x137, 0x145 },
     };
     struct lx_module m;
     struct lx_entry e;
@@ -656,7 +658,7 @@ static void entradas_doscalls(void)
     }
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 24);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281 */
+    CHECK_EQ(total, 39);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries */
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);

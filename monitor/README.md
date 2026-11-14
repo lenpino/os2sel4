@@ -65,7 +65,7 @@ B).
 
 | Salida | Acción |
 | --- | --- |
-| `VMCALL` (18), largo 3 | `gen_dispatch({1, pid, tid}, EAX, EDX)`; si `gen_dispatch_known(EAX)` es falso registra `monitor: VMCALL desconocido eax=… eip=…`; EAX = resultado y EIP + 3 |
+| `VMCALL` (18), largo 3 | `gen_dispatch({1, pid, tid}, EAX, EDX)`; si `gen_dispatch_known(EAX)` es falso registra `monitor: VMCALL desconocido eax=… eip=…`, seguido de `<DLL>.<ordinal>` si el id de DLL está en el mapa (entradas provisionales, Spec H6, R2); EAX = resultado y EIP + 3 |
 | `CPUID` (10) | `CPUID` del host con EAX y ECX del invitado, sin los bits de hipervisor ni VMX (D-91); EIP + largo |
 | Excepción (0) | `#GP` con código distinto de 0: `monitor: selector … eip=…` (D-21); `exception(kind = 1)`; en un `#PF` (desde S10, R2), `addr` = dirección lineal (la cualificación) |
 | Violación de EPT (48) | `exception(kind = 2)`, `addr` = dirección física, `error` = cualificación |

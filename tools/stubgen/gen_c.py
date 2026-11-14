@@ -975,6 +975,12 @@ int gen_dispatch_known(uint32_t eax);
 /* Ordinal ausente del mapa (D-23). */
 void gen_log_unknown(uint32_t id_dll, uint32_t ordinal);
 
+/*
+ * Nombre de la DLL de id id_dll en el mapa, o 0 si no está (Spec H6, R2): el
+ * registro de D-23 identifica el módulo y el ordinal.
+ */
+const char *gen_dll_name(uint32_t id_dll);
+
 /* Falla al escribir salidas cuando el servidor ya respondió. */
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal);
 
@@ -1104,6 +1110,15 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "    switch (eax) {",
         *[f"    case 0x{(d.id << 16) | e.ordinal:08X}u:" for d, e in remotas],
         *(["        return 1;"] if remotas else []),
+        "    default:",
+        "        return 0;",
+        "    }",
+        "}",
+        "",
+        "const char *gen_dll_name(uint32_t id_dll)",
+        "{",
+        "    switch (id_dll) {",
+        *[f'    case {d.id}u: return "{d.nombre}";' for d in m.dlls],
         "    default:",
         "        return 0;",
         "    }",

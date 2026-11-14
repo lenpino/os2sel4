@@ -32,7 +32,10 @@ class DllDePrueba(unittest.TestCase):
         # Since Spec S10 (R6; D-193) also the local thread-local memory APIs (guest/doscalls/tlm.c).
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
         self.assertEqual(locales, [454, 455])
-        self.assertEqual(exportados, sorted(remotos + locales))
+        # Since Spec H6 (R2), the provisional entries of N4 (decision 5 of H6).
+        provisionales = sorted(e.ordinal for e in doscalls.exports if e.clase == "provisional")
+        self.assertEqual(len(provisionales), 15)
+        self.assertEqual(exportados, sorted(remotos + locales + provisionales))
 
 
 if __name__ == "__main__":

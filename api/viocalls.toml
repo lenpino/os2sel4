@@ -1,0 +1,8 @@
+# VIOCALLS map (Spec H6, R2; decision 4 of H6): the module exists in the stage
+# 1 without exports, so that a program that only declares it loads (exe2bin
+# and wtouch of N4). Its 16-bit ordinals arrive in the stage 2 (H6b): a
+# 32-bit LX that calls them needs 16:16 fixups, which D-69 rejects.
+
+[dll]
+name = "VIOCALLS"
+id = 3
