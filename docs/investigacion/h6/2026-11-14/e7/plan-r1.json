@@ -1,0 +1,78 @@
+{
+  "constraints": [],
+  "documentary_hits": [],
+  "e5_coverage": "not_checked",
+  "e5_fiches": [],
+  "e5_generation": null,
+  "e5_index_generation": null,
+  "e5_results_truncated": false,
+  "e5_stale": null,
+  "e7_version": "1.0.0",
+  "evaluation_date": "2026-11-14",
+  "generation": {
+    "generator": "context_e7/1.0.0",
+    "method": "deterministic routing; optional bounded MCP metadata",
+    "sources": [
+      "context-e7/router/areas.yaml",
+      "context-e7/router/tasks.yaml"
+    ]
+  },
+  "mcp_index_generation": null,
+  "mcp_version": null,
+  "query": "VIOCALLS KBDCALLS 16-bit thunk tiled selector",
+  "recipes": [
+    "compare-runtime-behavior",
+    "verify-api-contract"
+  ],
+  "related_findings": [],
+  "required_checks": [
+    "check_extraction_integrity",
+    "compare_versions",
+    "confirm_target_scope",
+    "preserve_D-04",
+    "read_full_quote",
+    "report_unknowns",
+    "resolve_evidence"
+  ],
+  "resources": [
+    {
+      "path": "context-e7/recipes/compare-runtime-behavior.md",
+      "reason": "Procedure selected by task and route; load only when needed",
+      "title": "compare-runtime-behavior"
+    },
+    {
+      "path": "context-e7/recipes/verify-api-contract.md",
+      "reason": "Procedure selected by task and route; load only when needed",
+      "title": "verify-api-contract"
+    }
+  ],
+  "route_reasons": [
+    {
+      "reason": "Task-type fallback; thematic coverage is not established",
+      "route_id": "api.doscalls"
+    }
+  ],
+  "routes": [
+    "api.doscalls"
+  ],
+  "rules_hash": "sha256:f60e277e8c67395eef0198c0e67817f3d8cc04a54b2a3a71b34ea8b608f15ca1",
+  "schema_version": "e7.context-plan.v1",
+  "subsystem": null,
+  "success": true,
+  "suggested_queries": [
+    "VIOCALLS KBDCALLS 16-bit thunk tiled selector",
+    "VIOCALLS KBDCALLS 16-bit thunk tiled selector syntax",
+    "VIOCALLS KBDCALLS 16-bit thunk tiled selector ordinal"
+  ],
+  "target_platform": "x86",
+  "target_version": "unknown",
+  "task_id": "h6-r1-fuentes-viokbd",
+  "task_type": "api_contract",
+  "warnings": [
+    "A resolved reference may still contain truncated, uncertain or unreviewed text",
+    "Check edition/platform; keep documentation, observation and third-party code separate.",
+    "MCP unavailable/timeout: MCP initialization failed: Expecting value: line 1 column 1 (char 0); OS2 MCP startup failed: query_timeout\n; generation remains unknown",
+    "Navigation terms do not establish IBM nomenclature or applicability.",
+    "Routes, recipes and findings guide navigation; they do not certify facts"
+  ]
+}
