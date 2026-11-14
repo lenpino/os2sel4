@@ -102,7 +102,10 @@ static uint64_t ahora_ns(void)
  * IRQ probe (Spec ST, R2): arms the timer once and waits, polling the
  * notification, until its bit arrives or SONDA_LIMITE_NS pass. Before arming
  * it disarms the timer and drains whatever was pending (the firmware may have
- * left channel 0 periodic).
+ * left channel 0 periodic). Since H6 (decision of the stop of R2), an
+ * interrupt that arrives before SONDA_NS is acknowledged and dropped, with
+ * the line «time: irq temprana descartada», and the probe keeps waiting for
+ * one that arrives on time: an early one went through the drain twice in B.
  */
 static void sonda_irq(void)
 {
@@ -122,15 +125,22 @@ static void sonda_irq(void)
         detener();
     }
     t0 = ahora_ns();
-    do {
+    for (;;) {
         bits = 0;
         seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
         t = ahora_ns();
-    } while (!(bits & KAL42_NOTIFY_IRQ) && t - t0 < SONDA_LIMITE_NS);
+        if ((bits & KAL42_NOTIFY_IRQ) && !plazos_irq_a_tiempo(t0, t, SONDA_NS)) {
+            kal42_puts("time: irq temprana descartada\n");
+            seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+            bits = 0;
+        }
+        if ((bits & KAL42_NOTIFY_IRQ) || t - t0 >= SONDA_LIMITE_NS)
+            break;
+    }
     kal42_puts("time: irq pin=");
     kal42_put_dec(GEN_IRQ_PIN_TIME);
     if (bits & KAL42_NOTIFY_IRQ) {
-        kal42_puts(t - t0 >= SONDA_NS ? " observada\n" : " observada antes del plazo\n");
+        kal42_puts(" observada\n");
         seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
     } else {
         kal42_puts(" sin interrupción en 100 ms\n");

@@ -279,6 +279,17 @@ static void varias_del_proceso(void)
     CHECK_EQ(plazos_proximo(&q, &(uint64_t){ 0 }), 0);
 }
 
+/* Spec H6 (decision of the stop of R2): the IRQ probe drops an interrupt that
+ * arrives before the armed interval; exactly the interval is on time. */
+static void irq_a_tiempo(void)
+{
+    CHECK_EQ(plazos_irq_a_tiempo(1000, 1000, 1000000), 0);
+    CHECK_EQ(plazos_irq_a_tiempo(1000, 1000999, 1000000), 0);
+    CHECK_EQ(plazos_irq_a_tiempo(1000, 1001000, 1000000), 1);
+    CHECK_EQ(plazos_irq_a_tiempo(1000, 50000000, 1000000), 1);
+    CHECK_EQ(plazos_irq_a_tiempo(UINT64_MAX - 10, 999989, 1000000), 1);   /* the counter wraps */
+}
+
 int main(void)
 {
     PRUEBA(orden);
@@ -289,5 +300,6 @@ int main(void)
     PRUEBA(vencido_antes);
     PRUEBA(sin_espera);
     PRUEBA(varias_del_proceso);
+    PRUEBA(irq_a_tiempo);
     return PRUEBA_FIN();
 }

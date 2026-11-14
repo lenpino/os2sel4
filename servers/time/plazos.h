@@ -59,3 +59,8 @@ uint32_t plazos_descartar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_
 /* Takes out one wait of process pid (not a server): 1 and the entry in *p,
  * or 0 when none is left (proclife.exit). */
 int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid, struct plazo *p);
+
+/* IRQ probe (Spec H6, decision of the stop of R2): 1 if an interrupt seen
+ * at ahora arrived on time for a timer armed at armado for intervalo ns, 0 if
+ * it is early (a stale interrupt, which the probe acknowledges and drops). */
+int plazos_irq_a_tiempo(uint64_t armado, uint64_t ahora, uint64_t intervalo);

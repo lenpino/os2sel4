@@ -6,6 +6,8 @@ Exits with 0 and prints one summary line if the COM2 log holds, in this
 order and once each:
   «time: tsc hz=<n> bootinfo_mhz=<n> invariante=<0|1>» with n > 0,
   «time: aviso: el contador no es invariante» if and only if invariante=0,
+  «time: irq temprana descartada» zero or more times (Spec H6, decision of
+  the stop of R2: the IRQ probe drops an interrupt that arrives early),
   «time: irq pin=<p> observada» with p the pin expected for the configuration,
   «S3 servidor time listo»,
 and no other line starting with «time: ». In B the counter must be invariant
@@ -19,6 +21,7 @@ import sys
 TSC = re.compile(r"^time: tsc hz=(\d+) bootinfo_mhz=(\d+) invariante=([01])$")
 AVISO = "time: aviso: el contador no es invariante"
 IRQ = re.compile(r"^time: irq pin=(\d+) observada$")
+DESCARTE = "time: irq temprana descartada"
 LISTO = "S3 servidor time listo"
 
 # Pin of IRQ 0 of the PIT in the IOAPIC, by configuration (servers.toml; ISA
@@ -46,6 +49,8 @@ def verificar(texto, config):
     resto = lineas[len(esperadas):]
     if lineas[:len(esperadas)] != esperadas:
         return "el aviso de contador no invariante no corresponde a invariante=" + m.group(3)
+    while resto and resto[0] == DESCARTE:
+        resto = resto[1:]
     if not resto or not IRQ.match(resto[0]):
         return "falta «time: irq pin=<n> observada» después de la calibración"
     pin = int(IRQ.match(resto[0]).group(1))

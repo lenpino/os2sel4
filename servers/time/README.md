@@ -37,8 +37,13 @@ ningún servidor (`calls` vacío, D-201).
    `time: aviso: el contador no es invariante` y sigue (D-189).
 2. Sonda de la IRQ: desarma el canal 0, descarta lo pendiente, lo arma a
    1 ms y espera el bit de la notificación hasta 100 ms. Registra
-   `time: irq pin=<pin> observada` (o `observada antes del plazo`, o
-   `sin interrupción en 100 ms`).
+   `time: irq pin=<pin> observada` o `sin interrupción en 100 ms`. Desde H6
+   (decisión de la detención de R2), una interrupción que llega antes de
+   1 ms se confirma y se descarta, con la línea `time: irq temprana
+   descartada`, y la sonda sigue esperando una que llegue a tiempo
+   (`plazos_irq_a_tiempo`). Antes registraba `observada antes del plazo`,
+   que apareció dos veces en B (intento 1 de la línea base de H6 y `sm` en
+   la corrida de R3).
 3. `task.ready` y `srv_loop`.
 
 ## Servicio

@@ -256,6 +256,9 @@ DROPPED = (
     re.compile(r"^time: tsc hz=\d+ bootinfo_mhz=\d+ invariante=[01]$"),
     re.compile(r"^time: aviso: el contador no es invariante$"),
     re.compile(r"^time: irq pin=\d+ observada$"),
+    # Spec H6 (decision of the stop of R2): an early interrupt that the IRQ
+    # probe of time acknowledges and drops before the one that arrives on time.
+    re.compile(r"^time: irq temprana descartada$"),
     re.compile(r"^ST medida "),
     re.compile(r"^S12N med "),
     re.compile(r"^ST caso 7 alarma OK$"),

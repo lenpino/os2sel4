@@ -94,3 +94,8 @@ int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid
     }
     return 0;
 }
+
+int plazos_irq_a_tiempo(uint64_t armado, uint64_t ahora, uint64_t intervalo)
+{
+    return ahora - armado >= intervalo;
+}
