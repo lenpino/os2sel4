@@ -50,6 +50,11 @@ el estado de esa spec o del MVP, y no se actualizan.
   afectan a mecanismos de los que depende la spec siguiente se corrigen antes
   de su línea base (BUG-004 a BUG-007, antes de S12) y los demás, justo antes
   de H5b.
+- Hito 6: consola de texto (D-260 a D-266). API de VIO y KBD de 32 bits con el
+  contrato de 32TEXT y PPC, y shims de 16 bits de OS/2 para Intel 4.5 generados
+  sin lógica (D-02, D-261); `console` pasa a servidor neutral de sesión de
+  texto con búfer de celdas (D-263). Dos etapas (D-262). Los procesos pasan al
+  hito 7 (D-260). Spec: `docs/specs/H6.md` (esbozo).
 - Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
   captura serie desde el iMac; plan con equipo pendiente (D-135 a D-138).
 - Genode se descarta como marco y queda como referencia (enmienda de D-09).
