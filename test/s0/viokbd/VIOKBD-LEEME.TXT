@@ -13,29 +13,31 @@ terminar. Su salida va a un archivo de OUT, no a la pantalla.
    - S0.CMD exige la variable S0_SESION, que dice en que tipo de sesion
      corre la sonda: PANTALLA (pantalla completa) o VENTANA. La sonda no lo
      averigua. Sin la variable, S0.CMD no la ejecuta y escribe "hueco=1".
+   - Las salidas de la primera corrida (14 de noviembre de 2026) quedan en
+     OUT con el sufijo -1; no las borres.
 
-2. Pantalla completa
-   a. Abre una sesion "OS/2 pantalla completa" (OS/2 Full Screen).
-   b. Y:
-      CD \S0
-      SET S0_SESION=PANTALLA
-      S0 K
-   c. Cuando termine, el caso manual de teclado:
-      S0 KM
-      La sonda pide una tecla por vez ("VIOKBD: pulse ..."). Pulsa solo esa
-      tecla, una vez, sin mantenerla. Son 18 teclas: espacio, !, 0, a, A,
-      ~, Intro, Retroceso, Ctrl+Retroceso, Tab, las cuatro flechas y F1 a
-      F4. Si una tecla no existe en tu teclado, anota cual pulsaste.
-   d. Salidas: OUT\VIOKBD-PANTALLA.TXT y OUT\VIOKBD-MANUAL-PANTALLA.TXT.
-
-3. Ventana
+2. Segunda corrida: solo en ventana
    a. Abre una "Ventana OS/2" (OS/2 Window).
    b. Y:
       CD \S0
       SET S0_SESION=VENTANA
       S0 K
+      No toques el teclado hasta que termine.
+   c. Pon la distribucion de teclado de EE. UU. en esa misma ventana:
+      KEYB US
+   d. El caso manual de teclado:
       S0 KM
-   c. Salidas: OUT\VIOKBD-VENTANA.TXT y OUT\VIOKBD-MANUAL-VENTANA.TXT.
+      La sonda pide una tecla por vez ("VIOKBD: pulse ..."). Pulsa solo esa
+      tecla, una vez, sin mantenerla. Son 18 teclas: espacio, !, 0, a, A,
+      ~, Intro, Retroceso, Ctrl+Retroceso, Tab, las cuatro flechas y F1 a
+      F4. Para "~" pulsa Mayusculas y la tecla que esta a la izquierda del
+      1 (codigo de exploracion 0x29). Si una tecla no da lo esperado,
+      anota cual pulsaste.
+   e. Salidas: OUT\VIOKBD-VENTANA.TXT y OUT\VIOKBD-MANUAL-VENTANA.TXT.
+   f. Si quieres volver a la distribucion anterior, usa KEYB con su codigo
+      despues de terminar.
+
+3. Esta vez no hace falta correr la sonda en pantalla completa.
 
 4. Cada salida termina con "S0 VIOKBD.fin errorlevel=<n>". 0 es normal;
    2 indica que la autoprueba de la llamada a 16 bits fallo; 3, una

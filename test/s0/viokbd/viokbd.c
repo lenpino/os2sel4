@@ -339,7 +339,23 @@ static UCHAR fondo(ULONG fila)
     return (UCHAR)('a' + fila % 26);
 }
 
-/* Every row r filled with the character fondo(r) and FONDO_ATTR. */
+/* With fondo_variable set (case «atributo»), every row has its own
+ * attribute and the first and last cells of the last row have two more, so
+ * that the attribute of a new row tells where it comes from. */
+static int fondo_variable;
+
+static UCHAR fondo_attr(ULONG fila, ULONG col)
+{
+    if (!fondo_variable)
+        return FONDO_ATTR;
+    if (fila == filas - 1 && col == 0)
+        return 0x6B;
+    if (fila == filas - 1 && col == cols - 1)
+        return 0x5A;
+    return (UCHAR)(0x10 + fila);
+}
+
+/* Every cell (r, c) filled with the character fondo(r) and fondo_attr(r, c). */
 static void llenar_fondo(void)
 {
     ULONG r, c;
@@ -350,7 +366,7 @@ static void llenar_fondo(void)
         b = b16(cols * 2);
         for (c = 0; c < cols; c++) {
             b[2 * c] = fondo(r);
-            b[2 * c + 1] = FONDO_ATTR;
+            b[2 * c + 1] = fondo_attr(r, c);
         }
         if (v_wrtstr(V16_WRTCELLSTR, b, cols * 2, r, 0) != 0)
             fallo("fondo", r);
@@ -440,7 +456,7 @@ static void diferencias(const char *c)
             return;
         }
         for (k = 0; k < cols;) {
-            if (b[2 * k] == fondo(r) && b[2 * k + 1] == FONDO_ATTR) {
+            if (b[2 * k] == fondo(r) && b[2 * k + 1] == fondo_attr(r, k)) {
                 k++;
                 continue;
             }
@@ -653,6 +669,37 @@ static void desplazamientos(void)
     desplazar("scrollup_fuera", filas, 0, filas + 2, 10, 1);
 }
 
+/* VioGetMode with every cb from 0 to 40: apiret, the cb it leaves and how
+ * many bytes it filled (the last byte that is no longer 0xEE). */
+static void barrido_modo(void)
+{
+    static char campo[16];
+    UCHAR *m;
+    ULONG cb, rc, llenos, n;
+    const char *c;
+
+    for (cb = 0; cb <= 40; cb++) {
+        b16_libre();
+        m = b16(48);
+        m[0] = (UCHAR)cb;
+        m[1] = 0;
+        rc = v_getmode(m, 0);
+        for (llenos = 48; llenos > 2 && m[llenos - 1] == 0xEE; llenos--)
+            ;
+        n = 0;
+        campo[n++] = 'c';
+        campo[n++] = 'b';
+        campo[n++] = (char)('0' + cb / 10);
+        campo[n++] = (char)('0' + cb % 10);
+        campo[n] = 0;
+        c = caso("modo_barrido", campo, 0);
+        s0_dec(c, "apiret", rc);
+        s0_dec(c, "cb", leer16(m));
+        s0_dec(c, "llenos", llenos);
+        s0_bytes(c, "bytes", m, 48);
+    }
+}
+
 /* --- Bytes through DosWrite to handle 1 and VioWrtTTY (R0, point 4) ------------------ */
 
 typedef struct {
@@ -721,6 +768,45 @@ static void escribir_metodo(const char *c, int vio, const char *s, ULONG n)
         s0_dec(c, "apiret", rc);
         s0_dec(c, "escritos", w);
     }
+}
+
+/* Where the attribute of the new row comes from when the screen scrolls
+ * (review of the second stop of R1): background with one attribute per row
+ * (0x10 + row) and, in the last row, 0x6B in column 0 and 0x5A in the last
+ * column; writes past the last cell and LF in the last row, by both paths
+ * and with ANSI on and off, and VioScrollUp of the whole screen. */
+static void atributo(void)
+{
+    static const char *const nombres[] = { "atr_ultima_celda", "atr_lf_ultima_fila" };
+    static const char *const datos[] = { "XY", "a\nb" };
+    UCHAR *celda;
+    ULONG i;
+    int vio, ansi;
+    const char *c;
+
+    fondo_variable = 1;
+    for (i = 0; i < 2; i++) {
+        for (vio = 0; vio < 2; vio++) {
+            for (ansi = 1; ansi >= 0; ansi--) {
+                c = caso(nombres[i], vio ? "tty" : "dw", ansi ? "on" : "off");
+                llenar_fondo();
+                s0_dec(c, "ansi_apiret", v_setansi(ansi ? ANSI_ON : ANSI_OFF));
+                v_setcurpos(filas - 1, i == 0 ? cols - 1 : 5);
+                escribir_metodo(c, vio, datos[i], i == 0 ? 2 : 3);
+                cursor(c, "fila", "col");
+                diferencias(c);
+                restaurar(c);
+            }
+        }
+    }
+    llenar_fondo();
+    b16_libre();
+    celda = b16(2);
+    celda[0] = 'x';
+    celda[1] = 0x4E;
+    s0_dec("atr_scrollup_pantalla", "apiret", v_scrollup(0, 0, 0xFFFF, 0xFFFF, 1, celda));
+    diferencias("atr_scrollup_pantalla");
+    fondo_variable = 0;
 }
 
 static void bytes(void)
@@ -797,7 +883,7 @@ static void manual(void)
         { "cero", "0 de la fila de numeros" },
         { "a", "a minuscula" },
         { "a_mayus", "A mayuscula (Mayus y a)" },
-        { "tilde", "~ (0x7E)" },
+        { "tilde", "~ (Mayus y la tecla a la izquierda del 1)" },
         { "intro", "Intro" },
         { "retroceso", "Retroceso" },
         { "ctrl_retroceso", "Ctrl y Retroceso" },
@@ -936,6 +1022,10 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         lecturas();
         s0_xcpt_caso("desplazamientos");
         desplazamientos();
+        s0_xcpt_caso("modo_barrido");
+        barrido_modo();
+        s0_xcpt_caso("atributo");
+        atributo();
         s0_xcpt_caso("bytes");
         bytes();
         s0_xcpt_caso("teclado");

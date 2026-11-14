@@ -84,6 +84,8 @@ filas y columnas salen de `VioGetMode`.
 | Escrituras | `VioWrtCharStr` y `VioWrtCellStr` que cruzan el fin de línea y el fin de pantalla, fuera de rango y con `cb` impar; registra si el cursor se movió |
 | Lecturas | `VioReadCellStr` con `cb` de 8, 7 y 0, al final de una fila, al final de la pantalla y fuera de rango |
 | Desplazamiento | `VioScrollUp` de un rectángulo interior con 1, 0 y 0xFFFF líneas, de toda la pantalla, con el rectángulo invertido y fuera de rango |
+| Barrido de modo | `VioGetMode` con cada `cb` de 0 a 40: `apiret`, `cb` devuelto, `llenos` (bytes escritos contando desde el offset 0, con el propio `cb`) y los 48 bytes |
+| Atributo de la fila nueva | fondo con un atributo por fila (0x10 + fila) y, en la última fila, 0x6B en la columna 0 y 0x5A en la última; `XY` desde la última celda y `a` LF `b` en la última fila, por los dos caminos y con ANSI activo e inactivo; `VioScrollUp` de toda la pantalla |
 | Bytes | 36 casos, cada uno por `DosWrite` (`dw`) y por `VioWrtTTY` (`tty`), con ANSI activo (`on`) e inactivo (`off`): CR, LF, CR LF, tabulación desde las columnas 0, 3, 7, 8 y antepenúltima, retroceso en la columna 0 y en medio, campana, NUL, ESC suelta, última columna, última celda, LF en la última fila; `ESC[…m`, `ESC[…H`, `ESC[…f`, `ESC[…J` y `ESC[…K` sin parámetro, con uno, con dos y fuera de rango; dos secuencias desconocidas y una cortada al final de la escritura, que sigue en una segunda escritura |
 | Teclado | `KbdFlushBuffer`, `KbdCharIn` sin espera, `KbdPeek`, `KbdGetStatus` con `cb` de 10, 0, 8 y 12, y `KbdCharIn` con `fWait` = 5 |
 | Manual (KM) | 18 teclas de la decisión 7, una por pregunta: `KbdCharIn` con espera y, después, sin espera para ver si la tecla dejó algo más. Es una observación manual |
