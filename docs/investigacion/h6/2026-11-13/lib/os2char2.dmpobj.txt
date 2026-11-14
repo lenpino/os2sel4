@@ -1,0 +1,1233 @@
+Open Watcom OMF Dump Utility Version 2.0 beta Oct  1 2026 06:38:15 (64-bit)
+Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+Portions Copyright (c) 1984-2002 Sybase, Inc. All Rights Reserved.
+Source code is available under the Sybase Open Watcom Public License.
+See https://github.com/open-watcom/open-watcom-v2#readme for details.
+
+LIBHEAD(f0) recnum:1, offset:00000000h, len:000dh, chksum:00h(e8)
+    Page size        : 16
+    Dictionary Offset: 00001600h
+    Dictionary Size  : 0005h
+    Case-Sensitive   : No
+    00000000 00|00 00|00 00                                  <.....>
+
+THEADR(80) recnum:2, offset:00000010h, len:000dh, chksum:00h(29)
+    'KbdStringIn'
+
+COMENT(88) recnum:3, offset:00000020h, len:001ch, chksum:00h(00)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdStringIn'.'OS2CHAR2' @68
+
+MODEND(8a) recnum:4, offset:0000003fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:5, offset:00000050h, len:000dh, chksum:00h(1f)
+    'VioModeUndo'
+
+COMENT(88) recnum:6, offset:00000060h, len:001ch, chksum:00h(28)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioModeUndo'.'OS2CHAR2' @18
+
+MODEND(8a) recnum:7, offset:0000007fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:8, offset:00000090h, len:000dh, chksum:00h(43)
+    'VioCreatePS'
+
+COMENT(88) recnum:9, offset:000000a0h, len:001ch, chksum:00h(5a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioCreatePS'.'OS2CHAR2' @4
+
+MODEND(8a) recnum:10, offset:000000bfh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:11, offset:000000d0h, len:000dh, chksum:00h(20)
+    'VioModeWait'
+
+COMENT(88) recnum:12, offset:000000e0h, len:001ch, chksum:00h(28)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioModeWait'.'OS2CHAR2' @19
+
+MODEND(8a) recnum:13, offset:000000ffh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:14, offset:00000110h, len:000eh, chksum:00h(c2)
+    'VioGetConfig'
+
+COMENT(88) recnum:15, offset:00000121h, len:001dh, chksum:00h(d3)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetConfig'.'OS2CHAR2' @10
+
+MODEND(8a) recnum:16, offset:00000141h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:17, offset:00000150h, len:000dh, chksum:00h(19)
+    'VioGetState'
+
+COMENT(88) recnum:18, offset:00000160h, len:001ch, chksum:00h(23)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetState'.'OS2CHAR2' @17
+
+MODEND(8a) recnum:19, offset:0000017fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:20, offset:00000190h, len:000dh, chksum:00h(0d)
+    'VioSetState'
+
+COMENT(88) recnum:21, offset:000001a0h, len:001ch, chksum:00h(fd)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetState'.'OS2CHAR2' @43
+
+MODEND(8a) recnum:22, offset:000001bfh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:23, offset:000001d0h, len:000dh, chksum:00h(2f)
+    'VioWrtNCell'
+
+COMENT(88) recnum:24, offset:000001e0h, len:001ch, chksum:00h(18)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtNCell'.'OS2CHAR2' @50
+
+MODEND(8a) recnum:25, offset:000001ffh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:26, offset:00000210h, len:000dh, chksum:00h(31)
+    'VioWrtNChar'
+
+COMENT(88) recnum:27, offset:00000220h, len:001ch, chksum:00h(19)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtNChar'.'OS2CHAR2' @51
+
+MODEND(8a) recnum:28, offset:0000023fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:29, offset:00000250h, len:000dh, chksum:00h(2f)
+    'VioEndPopUp'
+
+COMENT(88) recnum:30, offset:00000260h, len:001ch, chksum:00h(43)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioEndPopUp'.'OS2CHAR2' @7
+
+MODEND(8a) recnum:31, offset:0000027fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:32, offset:00000290h, len:000eh, chksum:00h(b7)
+    'KbdGetLayout'
+
+COMENT(88) recnum:33, offset:000002a1h, len:001dh, chksum:00h(8b)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdGetLayout'.'OS2CHAR2' @71
+
+MODEND(8a) recnum:34, offset:000002c1h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:35, offset:000002d0h, len:000eh, chksum:00h(ab)
+    'KbdSetLayout'
+
+COMENT(88) recnum:36, offset:000002e1h, len:001dh, chksum:00h(7e)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdSetLayout'.'OS2CHAR2' @72
+
+MODEND(8a) recnum:37, offset:00000301h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:38, offset:00000310h, len:000eh, chksum:00h(b0)
+    'VioGetOrigin'
+
+COMENT(88) recnum:39, offset:00000321h, len:001dh, chksum:00h(bb)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetOrigin'.'OS2CHAR2' @16
+
+MODEND(8a) recnum:40, offset:00000341h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:41, offset:00000350h, len:000dh, chksum:00h(06)
+    'VioScrollUp'
+
+COMENT(88) recnum:42, offset:00000360h, len:001ch, chksum:00h(ff)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioScrollUp'.'OS2CHAR2' @34
+
+MODEND(8a) recnum:43, offset:0000037fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:44, offset:00000390h, len:000eh, chksum:00h(a4)
+    'VioSetOrigin'
+
+COMENT(88) recnum:45, offset:000003a1h, len:001dh, chksum:00h(95)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetOrigin'.'OS2CHAR2' @42
+
+MODEND(8a) recnum:46, offset:000003c1h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:47, offset:000003d0h, len:000eh, chksum:00h(bc)
+    'VioGetCurPos'
+
+COMENT(88) recnum:48, offset:000003e1h, len:001dh, chksum:00h(cb)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetCurPos'.'OS2CHAR2' @12
+
+MODEND(8a) recnum:49, offset:00000401h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:50, offset:00000410h, len:000eh, chksum:00h(b0)
+    'VioSetCurPos'
+
+COMENT(88) recnum:51, offset:00000421h, len:001dh, chksum:00h(a5)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetCurPos'.'OS2CHAR2' @38
+
+MODEND(8a) recnum:52, offset:00000441h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:53, offset:00000450h, len:000eh, chksum:00h(c4)
+    'VioScrUnLock'
+
+COMENT(88) recnum:54, offset:00000461h, len:001dh, chksum:00h(bc)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioScrUnLock'.'OS2CHAR2' @35
+
+MODEND(8a) recnum:55, offset:00000481h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:56, offset:00000490h, len:000eh, chksum:00h(b1)
+    'KbdGetStatus'
+
+COMENT(88) recnum:57, offset:000004a1h, len:001dh, chksum:00h(8c)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdGetStatus'.'OS2CHAR2' @64
+
+MODEND(8a) recnum:58, offset:000004c1h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:59, offset:000004d0h, len:000eh, chksum:00h(a5)
+    'KbdSetStatus'
+
+COMENT(88) recnum:60, offset:000004e1h, len:001dh, chksum:00h(7d)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdSetStatus'.'OS2CHAR2' @67
+
+MODEND(8a) recnum:61, offset:00000501h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:62, offset:00000510h, len:000dh, chksum:00h(14)
+    'VioWrtNAttr'
+
+COMENT(88) recnum:63, offset:00000520h, len:001ch, chksum:00h(fe)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtNAttr'.'OS2CHAR2' @49
+
+MODEND(8a) recnum:64, offset:0000053fh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:65, offset:00000550h, len:000eh, chksum:00h(9c)
+    'VioAssociate'
+
+COMENT(88) recnum:66, offset:00000561h, len:001dh, chksum:00h(b6)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioAssociate'.'OS2CHAR2' @1
+
+MODEND(8a) recnum:67, offset:00000581h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:68, offset:00000590h, len:000eh, chksum:00h(91)
+    'MouRemovePtr'
+
+COMENT(88) recnum:69, offset:000005a1h, len:001dh, chksum:00h(51)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouRemovePtr'.'OS2CHAR2' @91
+
+MODEND(8a) recnum:70, offset:000005c1h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:71, offset:000005d0h, len:000eh, chksum:00h(ad)
+    'MouGetPtrPos'
+
+COMENT(88) recnum:72, offset:000005e1h, len:001dh, chksum:00h(72)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetPtrPos'.'OS2CHAR2' @86
+
+MODEND(8a) recnum:73, offset:00000601h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:74, offset:00000610h, len:000eh, chksum:00h(ab)
+    'VioDestroyPS'
+
+COMENT(88) recnum:75, offset:00000621h, len:001dh, chksum:00h(c0)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioDestroyPS'.'OS2CHAR2' @6
+
+MODEND(8a) recnum:76, offset:00000641h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:77, offset:00000650h, len:000eh, chksum:00h(a1)
+    'MouSetPtrPos'
+
+COMENT(88) recnum:78, offset:00000661h, len:001dh, chksum:00h(5e)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouSetPtrPos'.'OS2CHAR2' @94
+
+MODEND(8a) recnum:79, offset:00000681h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:80, offset:00000690h, len:000eh, chksum:00h(ce)
+    'VioWrtTTYUni'
+
+COMENT(88) recnum:81, offset:000006a1h, len:001dh, chksum:00h(b3)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtTTYUni'.'OS2CHAR2' @54
+
+MODEND(8a) recnum:82, offset:000006c1h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:83, offset:000006d0h, len:000fh, chksum:00h(3c)
+    'VioScrollLeft'
+
+COMENT(88) recnum:84, offset:000006e2h, len:001eh, chksum:00h(37)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioScrollLeft'.'OS2CHAR2' @32
+
+MODEND(8a) recnum:85, offset:00000703h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:86, offset:00000710h, len:000fh, chksum:00h(36)
+    'VioRedrawSize'
+
+COMENT(88) recnum:87, offset:00000722h, len:001eh, chksum:00h(36)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioRedrawSize'.'OS2CHAR2' @27
+
+MODEND(8a) recnum:88, offset:00000743h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:89, offset:00000750h, len:000fh, chksum:00h(2f)
+    'VioScrollDown'
+
+COMENT(88) recnum:90, offset:00000762h, len:001eh, chksum:00h(2b)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioScrollDown'.'OS2CHAR2' @31
+
+MODEND(8a) recnum:91, offset:00000783h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:92, offset:00000790h, len:000fh, chksum:00h(40)
+    'VioWrtCellStr'
+
+COMENT(88) recnum:93, offset:000007a2h, len:001eh, chksum:00h(2d)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtCellStr'.'OS2CHAR2' @46
+
+MODEND(8a) recnum:94, offset:000007c3h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:95, offset:000007d0h, len:000fh, chksum:00h(42)
+    'VioWrtCharStr'
+
+COMENT(88) recnum:96, offset:000007e2h, len:001eh, chksum:00h(2e)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtCharStr'.'OS2CHAR2' @47
+
+MODEND(8a) recnum:97, offset:00000803h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:98, offset:00000810h, len:000fh, chksum:00h(4a)
+    'VioGetCurType'
+
+COMENT(88) recnum:99, offset:00000822h, len:001eh, chksum:00h(58)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetCurType'.'OS2CHAR2' @13
+
+MODEND(8a) recnum:100, offset:00000843h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:101, offset:00000850h, len:000fh, chksum:00h(16)
+    'VioQueryFonts'
+
+COMENT(88) recnum:102, offset:00000862h, len:001eh, chksum:00h(1a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioQueryFonts'.'OS2CHAR2' @23
+
+MODEND(8a) recnum:103, offset:00000883h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:104, offset:00000890h, len:000fh, chksum:00h(3e)
+    'VioSetCurType'
+
+COMENT(88) recnum:105, offset:000008a2h, len:001eh, chksum:00h(32)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetCurType'.'OS2CHAR2' @39
+
+MODEND(8a) recnum:106, offset:000008c3h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:107, offset:000008d0h, len:0010h, chksum:00h(08)
+    'VioDeleteSetId'
+
+COMENT(88) recnum:108, offset:000008e3h, len:001fh, chksum:00h(1e)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioDeleteSetId'.'OS2CHAR2' @5
+
+MODEND(8a) recnum:109, offset:00000905h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:110, offset:00000910h, len:0010h, chksum:00h(f7)
+    'KbdStringInUni'
+
+COMENT(88) recnum:111, offset:00000923h, len:001fh, chksum:00h(c7)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdStringInUni'.'OS2CHAR2' @75
+
+MODEND(8a) recnum:112, offset:00000945h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:113, offset:00000950h, len:0010h, chksum:00h(ff)
+    'VioReadCellStr'
+
+COMENT(88) recnum:114, offset:00000963h, len:001fh, chksum:00h(01)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioReadCellStr'.'OS2CHAR2' @25
+
+MODEND(8a) recnum:115, offset:00000985h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:116, offset:00000990h, len:0010h, chksum:00h(f2)
+    'KbdConvertChar'
+
+COMENT(88) recnum:117, offset:000009a3h, len:001fh, chksum:00h(c7)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdConvertChar'.'OS2CHAR2' @70
+
+MODEND(8a) recnum:118, offset:000009c5h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:119, offset:000009d0h, len:0010h, chksum:00h(f5)
+    'KbdFlushBuffer'
+
+COMENT(88) recnum:120, offset:000009e3h, len:001fh, chksum:00h(d3)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdFlushBuffer'.'OS2CHAR2' @61
+
+MODEND(8a) recnum:121, offset:00000a05h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:122, offset:00000a10h, len:0010h, chksum:00h(01)
+    'VioReadCharStr'
+
+COMENT(88) recnum:123, offset:00000a23h, len:001fh, chksum:00h(02)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioReadCharStr'.'OS2CHAR2' @26
+
+MODEND(8a) recnum:124, offset:00000a45h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:125, offset:00000a50h, len:0010h, chksum:00h(e6)
+    'VioPrtScToggle'
+
+COMENT(88) recnum:126, offset:00000a63h, len:001fh, chksum:00h(eb)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioPrtScToggle'.'OS2CHAR2' @22
+
+MODEND(8a) recnum:127, offset:00000a85h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:128, offset:00000a90h, len:0010h, chksum:00h(c7)
+    'VioScrollRight'
+
+COMENT(88) recnum:129, offset:00000aa3h, len:001fh, chksum:00h(c1)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioScrollRight'.'OS2CHAR2' @33
+
+MODEND(8a) recnum:130, offset:00000ac5h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:131, offset:00000ad0h, len:0010h, chksum:00h(ea)
+    'MouGetPtrShape'
+
+COMENT(88) recnum:132, offset:00000ae3h, len:001fh, chksum:00h(ae)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetPtrShape'.'OS2CHAR2' @87
+
+MODEND(8a) recnum:133, offset:00000b05h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:134, offset:00000b10h, len:0010h, chksum:00h(de)
+    'MouSetPtrShape'
+
+COMENT(88) recnum:135, offset:00000b23h, len:001fh, chksum:00h(9a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouSetPtrShape'.'OS2CHAR2' @95
+
+MODEND(8a) recnum:136, offset:00000b45h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:137, offset:00000b50h, len:0010h, chksum:00h(d2)
+    'VioQuerySetIds'
+
+COMENT(88) recnum:138, offset:00000b63h, len:001fh, chksum:00h(d5)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioQuerySetIds'.'OS2CHAR2' @24
+
+MODEND(8a) recnum:139, offset:00000b85h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:140, offset:00000b90h, len:0010h, chksum:00h(05)
+    'MouGetNumQueEl'
+
+COMENT(88) recnum:141, offset:00000ba3h, len:001fh, chksum:00h(cb)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetNumQueEl'.'OS2CHAR2' @85
+
+MODEND(8a) recnum:142, offset:00000bc5h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:143, offset:00000bd0h, len:0011h, chksum:00h(86)
+    'MouReadEventQue'
+
+COMENT(88) recnum:144, offset:00000be4h, len:0020h, chksum:00h(47)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouReadEventQue'.'OS2CHAR2' @90
+
+MODEND(8a) recnum:145, offset:00000c07h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:146, offset:00000c10h, len:0012h, chksum:00h(32)
+    'VioCheckCharType'
+
+COMENT(88) recnum:147, offset:00000c25h, len:0021h, chksum:00h(4b)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioCheckCharType'.'OS2CHAR2' @2
+
+MODEND(8a) recnum:148, offset:00000c49h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:149, offset:00000c50h, len:0011h, chksum:00h(85)
+    'KbdGetLayoutUni'
+
+COMENT(88) recnum:150, offset:00000c64h, len:0020h, chksum:00h(57)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdGetLayoutUni'.'OS2CHAR2' @73
+
+MODEND(8a) recnum:151, offset:00000c87h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:152, offset:00000c90h, len:0011h, chksum:00h(79)
+    'KbdSetLayoutUni'
+
+COMENT(88) recnum:153, offset:00000ca4h, len:0020h, chksum:00h(4a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdSetLayoutUni'.'OS2CHAR2' @74
+
+MODEND(8a) recnum:154, offset:00000cc7h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:155, offset:00000cd0h, len:0011h, chksum:00h(88)
+    'VioCharWidthUni'
+
+COMENT(88) recnum:156, offset:00000ce4h, len:0020h, chksum:00h(6e)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioCharWidthUni'.'OS2CHAR2' @53
+
+MODEND(8a) recnum:157, offset:00000d07h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:158, offset:00000d10h, len:0012h, chksum:00h(23)
+    'VioCreateLogFont'
+
+COMENT(88) recnum:159, offset:00000d25h, len:0021h, chksum:00h(3b)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioCreateLogFont'.'OS2CHAR2' @3
+
+MODEND(8a) recnum:160, offset:00000d49h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:161, offset:00000d50h, len:0011h, chksum:00h(a9)
+    'MouGetScaleFact'
+
+COMENT(88) recnum:162, offset:00000d64h, len:0020h, chksum:00h(6c)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetScaleFact'.'OS2CHAR2' @88
+
+MODEND(8a) recnum:163, offset:00000d87h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:164, offset:00000d90h, len:0011h, chksum:00h(9d)
+    'MouSetScaleFact'
+
+COMENT(88) recnum:165, offset:00000da4h, len:0020h, chksum:00h(58)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouSetScaleFact'.'OS2CHAR2' @96
+
+MODEND(8a) recnum:166, offset:00000dc7h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:167, offset:00000dd0h, len:0011h, chksum:00h(81)
+    'MouGetEventMask'
+
+COMENT(88) recnum:168, offset:00000de4h, len:0020h, chksum:00h(4a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetEventMask'.'OS2CHAR2' @82
+
+MODEND(8a) recnum:169, offset:00000e07h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:170, offset:00000e10h, len:0011h, chksum:00h(75)
+    'MouSetEventMask'
+
+COMENT(88) recnum:171, offset:00000e24h, len:0020h, chksum:00h(33)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouSetEventMask'.'OS2CHAR2' @93
+
+MODEND(8a) recnum:172, offset:00000e47h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:173, offset:00000e50h, len:0011h, chksum:00h(6c)
+    'MouGetDevStatus'
+
+COMENT(88) recnum:174, offset:00000e64h, len:0020h, chksum:00h(36)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetDevStatus'.'OS2CHAR2' @81
+
+MODEND(8a) recnum:175, offset:00000e87h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:176, offset:00000e90h, len:0011h, chksum:00h(60)
+    'MouSetDevStatus'
+
+COMENT(88) recnum:177, offset:00000ea4h, len:0020h, chksum:00h(1f)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouSetDevStatus'.'OS2CHAR2' @92
+
+MODEND(8a) recnum:178, offset:00000ec7h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:179, offset:00000ed0h, len:0012h, chksum:00h(e4)
+    'VioQueryFontsUni'
+
+COMENT(88) recnum:180, offset:00000ee5h, len:0021h, chksum:00h(c8)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioQueryFontsUni'.'OS2CHAR2' @55
+
+MODEND(8a) recnum:181, offset:00000f09h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:182, offset:00000f10h, len:0012h, chksum:00h(08)
+    'MouGetNumMickeys'
+
+COMENT(88) recnum:183, offset:00000f25h, len:0021h, chksum:00h(cf)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetNumMickeys'.'OS2CHAR2' @84
+
+MODEND(8a) recnum:184, offset:00000f49h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:185, offset:00000f50h, len:0013h, chksum:00h(a5)
+    'VioSaveRedrawWait'
+
+COMENT(88) recnum:186, offset:00000f66h, len:0022h, chksum:00h(a3)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSaveRedrawWait'.'OS2CHAR2' @29
+
+MODEND(8a) recnum:187, offset:00000f8bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:188, offset:00000f90h, len:0012h, chksum:00h(ee)
+    'MouGetNumButtons'
+
+COMENT(88) recnum:189, offset:00000fa5h, len:0021h, chksum:00h(b6)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouGetNumButtons'.'OS2CHAR2' @83
+
+MODEND(8a) recnum:190, offset:00000fc9h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:191, offset:00000fd0h, len:0013h, chksum:00h(a4)
+    'VioSaveRedrawUndo'
+
+COMENT(88) recnum:192, offset:00000fe6h, len:0022h, chksum:00h(a3)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSaveRedrawUndo'.'OS2CHAR2' @28
+
+MODEND(8a) recnum:193, offset:0000100bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:194, offset:00001010h, len:0013h, chksum:00h(9f)
+    'VioWrtCharStrAttr'
+
+COMENT(88) recnum:195, offset:00001026h, len:0022h, chksum:00h(8a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtCharStrAttr'.'OS2CHAR2' @48
+
+MODEND(8a) recnum:196, offset:0000104bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:197, offset:00001050h, len:0009h, chksum:00h(da)
+    'KbdPeek'
+
+COMENT(88) recnum:198, offset:0000105ch, len:0018h, chksum:00h(b4)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdPeek'.'OS2CHAR2' @65
+
+MODEND(8a) recnum:199, offset:00001077h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:200, offset:00001080h, len:000ah, chksum:00h(8a)
+    'KbdGetCp'
+
+COMENT(88) recnum:201, offset:0000108dh, len:0019h, chksum:00h(67)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdGetCp'.'OS2CHAR2' @62
+
+MODEND(8a) recnum:202, offset:000010a9h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:203, offset:000010b0h, len:000ah, chksum:00h(7e)
+    'KbdSetCp'
+
+COMENT(88) recnum:204, offset:000010bdh, len:0019h, chksum:00h(57)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdSetCp'.'OS2CHAR2' @66
+
+MODEND(8a) recnum:205, offset:000010d9h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:206, offset:000010e0h, len:000ah, chksum:00h(5f)
+    'KbdXlate'
+
+COMENT(88) recnum:207, offset:000010edh, len:0019h, chksum:00h(35)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdXlate'.'OS2CHAR2' @69
+
+MODEND(8a) recnum:208, offset:00001109h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:209, offset:00001110h, len:000ah, chksum:00h(6d)
+    'VioGetCp'
+
+COMENT(88) recnum:210, offset:0000111dh, len:0019h, chksum:00h(7d)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetCp'.'OS2CHAR2' @11
+
+MODEND(8a) recnum:211, offset:00001139h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:212, offset:00001140h, len:000ah, chksum:00h(61)
+    'VioSetCp'
+
+COMENT(88) recnum:213, offset:0000114dh, len:0019h, chksum:00h(57)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetCp'.'OS2CHAR2' @37
+
+MODEND(8a) recnum:214, offset:00001169h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:215, offset:00001170h, len:000bh, chksum:00h(26)
+    'KbdCharIn'
+
+COMENT(88) recnum:216, offset:0000117eh, len:001ah, chksum:00h(05)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdCharIn'.'OS2CHAR2' @60
+
+MODEND(8a) recnum:217, offset:0000119bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:218, offset:000011a0h, len:000ah, chksum:00h(54)
+    'VioPrtSc'
+
+COMENT(88) recnum:219, offset:000011adh, len:0019h, chksum:00h(5a)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioPrtSc'.'OS2CHAR2' @21
+
+MODEND(8a) recnum:220, offset:000011c9h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:221, offset:000011d0h, len:000ah, chksum:00h(4c)
+    'VioPopUp'
+
+COMENT(88) recnum:222, offset:000011ddh, len:0019h, chksum:00h(53)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioPopUp'.'OS2CHAR2' @20
+
+MODEND(8a) recnum:223, offset:000011f9h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:224, offset:00001200h, len:000bh, chksum:00h(01)
+    'VioGetBuf'
+
+COMENT(88) recnum:225, offset:0000120eh, len:001ah, chksum:00h(13)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetBuf'.'OS2CHAR2' @9
+
+MODEND(8a) recnum:226, offset:0000122bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:227, offset:00001230h, len:000bh, chksum:00h(fa)
+    'VioShowPS'
+
+COMENT(88) recnum:228, offset:0000123eh, len:001ah, chksum:00h(e8)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioShowPS'.'OS2CHAR2' @45
+
+MODEND(8a) recnum:229, offset:0000125bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:230, offset:00001260h, len:000bh, chksum:00h(00)
+    'VioWrtTTY'
+
+COMENT(88) recnum:231, offset:0000126eh, len:001ah, chksum:00h(e7)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioWrtTTY'.'OS2CHAR2' @52
+
+MODEND(8a) recnum:232, offset:0000128bh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:233, offset:00001290h, len:000ch, chksum:00h(0d)
+    'KbdGetHWID'
+
+COMENT(88) recnum:234, offset:0000129fh, len:001bh, chksum:00h(e9)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdGetHWID'.'OS2CHAR2' @63
+
+MODEND(8a) recnum:235, offset:000012bdh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:236, offset:000012d0h, len:000ch, chksum:00h(a1)
+    'KbdSetRate'
+
+COMENT(88) recnum:237, offset:000012dfh, len:001bh, chksum:00h(6d)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'KbdSetRate'.'OS2CHAR2' @79
+
+MODEND(8a) recnum:238, offset:000012fdh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:239, offset:00001310h, len:000ch, chksum:00h(91)
+    'VioGetAnsi'
+
+COMENT(88) recnum:240, offset:0000131fh, len:001bh, chksum:00h(a4)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetAnsi'.'OS2CHAR2' @8
+
+MODEND(8a) recnum:241, offset:0000133dh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:242, offset:00001350h, len:000ch, chksum:00h(85)
+    'VioSetAnsi'
+
+COMENT(88) recnum:243, offset:0000135fh, len:001bh, chksum:00h(7c)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetAnsi'.'OS2CHAR2' @36
+
+MODEND(8a) recnum:244, offset:0000137dh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:245, offset:00001390h, len:000ch, chksum:00h(97)
+    'VioGetMode'
+
+COMENT(88) recnum:246, offset:0000139fh, len:001bh, chksum:00h(a3)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetMode'.'OS2CHAR2' @15
+
+MODEND(8a) recnum:247, offset:000013bdh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:248, offset:000013d0h, len:000ch, chksum:00h(8b)
+    'VioSetMode'
+
+COMENT(88) recnum:249, offset:000013dfh, len:001bh, chksum:00h(7d)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetMode'.'OS2CHAR2' @41
+
+MODEND(8a) recnum:250, offset:000013fdh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:251, offset:00001410h, len:000ch, chksum:00h(8b)
+    'VioScrLock'
+
+COMENT(88) recnum:252, offset:0000141fh, len:001bh, chksum:00h(88)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioScrLock'.'OS2CHAR2' @30
+
+MODEND(8a) recnum:253, offset:0000143dh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:254, offset:00001450h, len:0016h, chksum:00h(9d)
+    'VioGetDeviceCellSize'
+
+COMENT(88) recnum:255, offset:00001469h, len:0025h, chksum:00h(aa)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioGetDeviceCellSize'.'OS2CHAR2' @14
+
+MODEND(8a) recnum:256, offset:00001491h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:257, offset:000014a0h, len:0016h, chksum:00h(91)
+    'VioSetDeviceCellSize'
+
+COMENT(88) recnum:258, offset:000014b9h, len:0025h, chksum:00h(84)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioSetDeviceCellSize'.'OS2CHAR2' @40
+
+MODEND(8a) recnum:259, offset:000014e1h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:260, offset:000014f0h, len:000ch, chksum:00h(7e)
+    'VioShowBuf'
+
+COMENT(88) recnum:261, offset:000014ffh, len:001bh, chksum:00h(6d)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'VioShowBuf'.'OS2CHAR2' @44
+
+MODEND(8a) recnum:262, offset:0000151dh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:263, offset:00001530h, len:0016h, chksum:00h(9e)
+    'WinDefAVioWindowProc'
+
+COMENT(88) recnum:264, offset:00001549h, len:0025h, chksum:00h(7e)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'WinDefAVioWindowProc'.'OS2CHAR2' @59
+
+MODEND(8a) recnum:265, offset:00001571h, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+THEADR(80) recnum:266, offset:00001580h, len:000ch, chksum:00h(75)
+    'MouDrawPtr'
+
+COMENT(88) recnum:267, offset:0000158fh, len:001bh, chksum:00h(40)
+    type 00h, class a0h
+    OMF Extension
+    DLL Import by Ordinal
+    'MouDrawPtr'.'OS2CHAR2' @80
+
+MODEND(8a) recnum:268, offset:000015adh, len:0002h, chksum:00h(74)
+    mod type:non-main module 
+
+LIBTAIL(f1) recnum:269, offset:000015c0h, len:003dh, chksum:00h(d2)
+
+Dictionary Block 0000h:
+    Buckets:
+    00h:0026h  01h:       02h:0056h  03h:013ch  04h:0046h  05h:00c8h
+    06h:0066h  07h:       08h:0036h  09h:       0ah:00dah  0bh:0154h
+    0ch:       0dh:       0eh:       0fh:0124h  10h:0100h  11h:     
+    12h:       13h:       14h:00b6h  15h:       16h:0148h  17h:     
+    18h:0130h  19h:0112h  1ah:       1bh:       1ch:       1dh:0076h
+    1eh:       1fh:0086h  20h:00a6h  21h:       22h:       23h:0096h
+    24h:00ech
+    Free Byte: 0162h
+    Entries:
+    0026h: 'VioGetConfig' Page 0011h
+    0036h: 'VioGetCurPos' Page 003dh
+    0046h: 'VioSetCurPos' Page 0041h
+    0056h: 'MouGetPtrPos' Page 005dh
+    0066h: 'VioDestroyPS' Page 0061h
+    0076h: 'MouSetPtrPos' Page 0065h
+    0086h: 'VioScrollLeft' Page 006dh
+    0096h: 'VioGetCurType' Page 0081h
+    00a6h: 'VioSetCurType' Page 0089h
+    00b6h: 'VioReadCellStr' Page 0095h
+    00c8h: 'KbdConvertChar' Page 0099h
+    00dah: 'MouGetNumQueEl' Page 00b9h
+    00ech: 'VioCreateLogFont' Page 00d1h
+    0100h: 'MouGetScaleFact' Page 00d5h
+    0112h: 'MouSetDevStatus' Page 00e9h
+    0124h: 'KbdXlate' Page 010eh
+    0130h: 'VioPrtSc' Page 011ah
+    013ch: 'VioShowPS' Page 0123h
+    0148h: 'VioWrtTTY' Page 0126h
+    0154h: 'MouDrawPtr' Page 0158h
+
+Dictionary Block 0001h:
+    Buckets:
+    00h:       01h:0054h  02h:012ah  03h:0044h  04h:       05h:0034h
+    06h:       07h:0074h  08h:       09h:       0ah:       0bh:     
+    0ch:0064h  0dh:       0eh:       0fh:       10h:00deh  11h:     
+    12h:0026h  13h:       14h:0154h  15h:00bah  16h:0162h  17h:00a8h
+    18h:       19h:00cch  1ah:0096h  1bh:0102h  1ch:0138h  1dh:     
+    1eh:       1fh:0116h  20h:0146h  21h:       22h:00f0h  23h:     
+    24h:0084h
+    Free Byte: 0170h
+    Entries:
+    0026h: 'VioModeUndo' Page 0005h
+    0034h: 'KbdSetLayout' Page 002dh
+    0044h: 'MouRemovePtr' Page 0059h
+    0054h: 'VioWrtTTYUni' Page 0069h
+    0064h: 'VioRedrawSize' Page 0071h
+    0074h: 'VioScrollDown' Page 0075h
+    0084h: 'KbdStringInUni' Page 0091h
+    0096h: 'VioPrtScToggle' Page 00a5h
+    00a8h: 'MouGetPtrShape' Page 00adh
+    00bah: 'VioQuerySetIds' Page 00b5h
+    00cch: 'MouReadEventQue' Page 00bdh
+    00deh: 'MouGetEventMask' Page 00ddh
+    00f0h: 'MouSetEventMask' Page 00e1h
+    0102h: 'MouGetNumButtons' Page 00f9h
+    0116h: 'VioSaveRedrawUndo' Page 00fdh
+    012ah: 'KbdSetRate' Page 012dh
+    0138h: 'VioGetMode' Page 0139h
+    0146h: 'VioSetMode' Page 013dh
+    0154h: 'VioScrLock' Page 0141h
+    0162h: 'VioShowBuf' Page 014fh
+
+Dictionary Block 0002h:
+    Buckets:
+    00h:       01h:       02h:00b2h  03h:       04h:       05h:0118h
+    06h:010ah  07h:00a0h  08h:       09h:00e4h  0ah:00d8h  0bh:00f0h
+    0ch:       0dh:0034h  0eh:       0fh:0050h  10h:       11h:0130h
+    12h:0148h  13h:008eh  14h:00fch  15h:       16h:       17h:     
+    18h:       19h:       1ah:0026h  1bh:00c4h  1ch:       1dh:     
+    1eh:005eh  1fh:       20h:0042h  21h:       22h:006eh  23h:     
+    24h:007eh
+    Free Byte: 0160h
+    Entries:
+    0026h: 'KbdStringIn' Page 0001h
+    0034h: 'VioGetState' Page 0015h
+    0042h: 'VioSetState' Page 0019h
+    0050h: 'VioEndPopUp' Page 0025h
+    005eh: 'VioGetOrigin' Page 0031h
+    006eh: 'VioSetOrigin' Page 0039h
+    007eh: 'VioWrtCellStr' Page 0079h
+    008eh: 'VioDeleteSetId' Page 008dh
+    00a0h: 'KbdFlushBuffer' Page 009dh
+    00b2h: 'VioCharWidthUni' Page 00cdh
+    00c4h: 'MouGetNumMickeys' Page 00f1h
+    00d8h: 'KbdGetCp' Page 0108h
+    00e4h: 'KbdSetCp' Page 010bh
+    00f0h: 'KbdCharIn' Page 0117h
+    00fch: 'VioGetAnsi' Page 0131h
+    010ah: 'VioSetAnsi' Page 0135h
+    0118h: 'VioGetDeviceCellSize' Page 0145h
+    0130h: 'VioSetDeviceCellSize' Page 014ah
+    0148h: 'WinDefAVioWindowProc' Page 0153h
+
+Dictionary Block 0003h:
+    Buckets:
+    00h:0100h  01h:       02h:       03h:       04h:0070h  05h:     
+    06h:       07h:0082h  08h:       09h:0026h  0ah:       0bh:     
+    0ch:00bah  0dh:00deh  0eh:00f4h  0fh:       10h:00e8h  11h:00a8h
+    12h:0050h  13h:       14h:0034h  15h:010ch  16h:       17h:     
+    18h:       19h:0060h  1ah:       1bh:       1ch:       1dh:00cch
+    1eh:       1fh:       20h:       21h:       22h:0042h  23h:0096h
+    24h:     
+    Free Byte: 011ah
+    Entries:
+    0026h: 'VioCreatePS' Page 0009h
+    0034h: 'VioWrtNCell' Page 001dh
+    0042h: 'VioWrtNChar' Page 0021h
+    0050h: 'KbdGetLayout' Page 0029h
+    0060h: 'VioWrtCharStr' Page 007dh
+    0070h: 'MouSetPtrShape' Page 00b1h
+    0082h: 'VioCheckCharType' Page 00c1h
+    0096h: 'KbdGetLayoutUni' Page 00c5h
+    00a8h: 'KbdSetLayoutUni' Page 00c9h
+    00bah: 'MouSetScaleFact' Page 00d9h
+    00cch: 'MouGetDevStatus' Page 00e5h
+    00deh: 'KbdPeek' Page 0105h
+    00e8h: 'VioGetCp' Page 0111h
+    00f4h: 'VioSetCp' Page 0114h
+    0100h: 'VioGetBuf' Page 0120h
+    010ch: 'KbdGetHWID' Page 0129h
+
+Dictionary Block 0004h:
+    Buckets:
+    00h:       01h:0052h  02h:       03h:       04h:0080h  05h:0062h
+    06h:       07h:       08h:       09h:       0ah:00ech  0bh:0090h
+    0ch:       0dh:0072h  0eh:0100h  0fh:00a0h  10h:00b2h  11h:0034h
+    12h:       13h:       14h:00d8h  15h:       16h:       17h:     
+    18h:       19h:       1ah:0026h  1bh:       1ch:       1dh:     
+    1eh:       1fh:       20h:       21h:0042h  22h:       23h:     
+    24h:00c4h
+    Free Byte: 010ch
+    Entries:
+    0026h: 'VioModeWait' Page 000dh
+    0034h: 'VioScrollUp' Page 0035h
+    0042h: 'VioScrUnLock' Page 0045h
+    0052h: 'KbdGetStatus' Page 0049h
+    0062h: 'KbdSetStatus' Page 004dh
+    0072h: 'VioWrtNAttr' Page 0051h
+    0080h: 'VioAssociate' Page 0055h
+    0090h: 'VioQueryFonts' Page 0085h
+    00a0h: 'VioReadCharStr' Page 00a1h
+    00b2h: 'VioScrollRight' Page 00a9h
+    00c4h: 'VioQueryFontsUni' Page 00edh
+    00d8h: 'VioSaveRedrawWait' Page 00f5h
+    00ech: 'VioWrtCharStrAttr' Page 0101h
+    0100h: 'VioPopUp' Page 011dh
+
+total padding=0000028ch

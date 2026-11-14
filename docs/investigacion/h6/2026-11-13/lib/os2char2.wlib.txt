@@ -1,0 +1,357 @@
+KbdCharIn.............................................................KbdCharIn
+KbdConvertChar...................................................KbdConvertChar
+KbdFlushBuffer...................................................KbdFlushBuffer
+KbdGetCp...............................................................KbdGetCp
+KbdGetHWID...........................................................KbdGetHWID
+KbdGetLayout.......................................................KbdGetLayout
+KbdGetLayoutUni.................................................KbdGetLayoutUni
+KbdGetStatus.......................................................KbdGetStatus
+KbdPeek.................................................................KbdPeek
+KbdSetCp...............................................................KbdSetCp
+KbdSetLayout.......................................................KbdSetLayout
+KbdSetLayoutUni.................................................KbdSetLayoutUni
+KbdSetRate...........................................................KbdSetRate
+KbdSetStatus.......................................................KbdSetStatus
+KbdStringIn.........................................................KbdStringIn
+KbdStringInUni...................................................KbdStringInUni
+KbdXlate...............................................................KbdXlate
+MouDrawPtr...........................................................MouDrawPtr
+MouGetDevStatus.................................................MouGetDevStatus
+MouGetEventMask.................................................MouGetEventMask
+MouGetNumButtons...............................................MouGetNumButtons
+MouGetNumMickeys...............................................MouGetNumMickeys
+MouGetNumQueEl...................................................MouGetNumQueEl
+MouGetPtrPos.......................................................MouGetPtrPos
+MouGetPtrShape...................................................MouGetPtrShape
+MouGetScaleFact.................................................MouGetScaleFact
+MouReadEventQue.................................................MouReadEventQue
+MouRemovePtr.......................................................MouRemovePtr
+MouSetDevStatus.................................................MouSetDevStatus
+MouSetEventMask.................................................MouSetEventMask
+MouSetPtrPos.......................................................MouSetPtrPos
+MouSetPtrShape...................................................MouSetPtrShape
+MouSetScaleFact.................................................MouSetScaleFact
+VioAssociate.......................................................VioAssociate
+VioCharWidthUni.................................................VioCharWidthUni
+VioCheckCharType...............................................VioCheckCharType
+VioCreateLogFont...............................................VioCreateLogFont
+VioCreatePS.........................................................VioCreatePS
+VioDeleteSetId...................................................VioDeleteSetId
+VioDestroyPS.......................................................VioDestroyPS
+VioEndPopUp.........................................................VioEndPopUp
+VioGetAnsi...........................................................VioGetAnsi
+VioGetBuf.............................................................VioGetBuf
+VioGetConfig.......................................................VioGetConfig
+VioGetCp...............................................................VioGetCp
+VioGetCurPos.......................................................VioGetCurPos
+VioGetCurType.....................................................VioGetCurType
+VioGetDeviceCellSize.......................................VioGetDeviceCellSize
+VioGetMode...........................................................VioGetMode
+VioGetOrigin.......................................................VioGetOrigin
+VioGetState.........................................................VioGetState
+VioModeUndo.........................................................VioModeUndo
+VioModeWait.........................................................VioModeWait
+VioPopUp...............................................................VioPopUp
+VioPrtSc...............................................................VioPrtSc
+VioPrtScToggle...................................................VioPrtScToggle
+VioQueryFonts.....................................................VioQueryFonts
+VioQueryFontsUni...............................................VioQueryFontsUni
+VioQuerySetIds...................................................VioQuerySetIds
+VioReadCellStr...................................................VioReadCellStr
+VioReadCharStr...................................................VioReadCharStr
+VioRedrawSize.....................................................VioRedrawSize
+VioSaveRedrawUndo.............................................VioSaveRedrawUndo
+VioSaveRedrawWait.............................................VioSaveRedrawWait
+VioScrLock...........................................................VioScrLock
+VioScrUnLock.......................................................VioScrUnLock
+VioScrollDown.....................................................VioScrollDown
+VioScrollLeft.....................................................VioScrollLeft
+VioScrollRight...................................................VioScrollRight
+VioScrollUp.........................................................VioScrollUp
+VioSetAnsi...........................................................VioSetAnsi
+VioSetCp...............................................................VioSetCp
+VioSetCurPos.......................................................VioSetCurPos
+VioSetCurType.....................................................VioSetCurType
+VioSetDeviceCellSize.......................................VioSetDeviceCellSize
+VioSetMode...........................................................VioSetMode
+VioSetOrigin.......................................................VioSetOrigin
+VioSetState.........................................................VioSetState
+VioShowBuf...........................................................VioShowBuf
+VioShowPS.............................................................VioShowPS
+VioWrtCellStr.....................................................VioWrtCellStr
+VioWrtCharStr.....................................................VioWrtCharStr
+VioWrtCharStrAttr.............................................VioWrtCharStrAttr
+VioWrtNAttr.........................................................VioWrtNAttr
+VioWrtNCell.........................................................VioWrtNCell
+VioWrtNChar.........................................................VioWrtNChar
+VioWrtTTY.............................................................VioWrtTTY
+VioWrtTTYUni.......................................................VioWrtTTYUni
+WinDefAVioWindowProc.......................................WinDefAVioWindowProc
+ 
+KbdStringIn Offset=00000010H
+    KbdStringIn
+ 
+VioModeUndo Offset=00000050H
+    VioModeUndo
+ 
+VioCreatePS Offset=00000090H
+    VioCreatePS
+ 
+VioModeWait Offset=000000d0H
+    VioModeWait
+ 
+VioGetConfig Offset=00000110H
+    VioGetConfig
+ 
+VioGetState Offset=00000150H
+    VioGetState
+ 
+VioSetState Offset=00000190H
+    VioSetState
+ 
+VioWrtNCell Offset=000001d0H
+    VioWrtNCell
+ 
+VioWrtNChar Offset=00000210H
+    VioWrtNChar
+ 
+VioEndPopUp Offset=00000250H
+    VioEndPopUp
+ 
+KbdGetLayout Offset=00000290H
+    KbdGetLayout
+ 
+KbdSetLayout Offset=000002d0H
+    KbdSetLayout
+ 
+VioGetOrigin Offset=00000310H
+    VioGetOrigin
+ 
+VioScrollUp Offset=00000350H
+    VioScrollUp
+ 
+VioSetOrigin Offset=00000390H
+    VioSetOrigin
+ 
+VioGetCurPos Offset=000003d0H
+    VioGetCurPos
+ 
+VioSetCurPos Offset=00000410H
+    VioSetCurPos
+ 
+VioScrUnLock Offset=00000450H
+    VioScrUnLock
+ 
+KbdGetStatus Offset=00000490H
+    KbdGetStatus
+ 
+KbdSetStatus Offset=000004d0H
+    KbdSetStatus
+ 
+VioWrtNAttr Offset=00000510H
+    VioWrtNAttr
+ 
+VioAssociate Offset=00000550H
+    VioAssociate
+ 
+MouRemovePtr Offset=00000590H
+    MouRemovePtr
+ 
+MouGetPtrPos Offset=000005d0H
+    MouGetPtrPos
+ 
+VioDestroyPS Offset=00000610H
+    VioDestroyPS
+ 
+MouSetPtrPos Offset=00000650H
+    MouSetPtrPos
+ 
+VioWrtTTYUni Offset=00000690H
+    VioWrtTTYUni
+ 
+VioScrollLeft Offset=000006d0H
+    VioScrollLeft
+ 
+VioRedrawSize Offset=00000710H
+    VioRedrawSize
+ 
+VioScrollDown Offset=00000750H
+    VioScrollDown
+ 
+VioWrtCellStr Offset=00000790H
+    VioWrtCellStr
+ 
+VioWrtCharStr Offset=000007d0H
+    VioWrtCharStr
+ 
+VioGetCurType Offset=00000810H
+    VioGetCurType
+ 
+VioQueryFonts Offset=00000850H
+    VioQueryFonts
+ 
+VioSetCurType Offset=00000890H
+    VioSetCurType
+ 
+VioDeleteSetId Offset=000008d0H
+    VioDeleteSetId
+ 
+KbdStringInUni Offset=00000910H
+    KbdStringInUni
+ 
+VioReadCellStr Offset=00000950H
+    VioReadCellStr
+ 
+KbdConvertChar Offset=00000990H
+    KbdConvertChar
+ 
+KbdFlushBuffer Offset=000009d0H
+    KbdFlushBuffer
+ 
+VioReadCharStr Offset=00000a10H
+    VioReadCharStr
+ 
+VioPrtScToggle Offset=00000a50H
+    VioPrtScToggle
+ 
+VioScrollRight Offset=00000a90H
+    VioScrollRight
+ 
+MouGetPtrShape Offset=00000ad0H
+    MouGetPtrShape
+ 
+MouSetPtrShape Offset=00000b10H
+    MouSetPtrShape
+ 
+VioQuerySetIds Offset=00000b50H
+    VioQuerySetIds
+ 
+MouGetNumQueEl Offset=00000b90H
+    MouGetNumQueEl
+ 
+MouReadEventQue Offset=00000bd0H
+    MouReadEventQue
+ 
+VioCheckCharType Offset=00000c10H
+    VioCheckCharType
+ 
+KbdGetLayoutUni Offset=00000c50H
+    KbdGetLayoutUni
+ 
+KbdSetLayoutUni Offset=00000c90H
+    KbdSetLayoutUni
+ 
+VioCharWidthUni Offset=00000cd0H
+    VioCharWidthUni
+ 
+VioCreateLogFont Offset=00000d10H
+    VioCreateLogFont
+ 
+MouGetScaleFact Offset=00000d50H
+    MouGetScaleFact
+ 
+MouSetScaleFact Offset=00000d90H
+    MouSetScaleFact
+ 
+MouGetEventMask Offset=00000dd0H
+    MouGetEventMask
+ 
+MouSetEventMask Offset=00000e10H
+    MouSetEventMask
+ 
+MouGetDevStatus Offset=00000e50H
+    MouGetDevStatus
+ 
+MouSetDevStatus Offset=00000e90H
+    MouSetDevStatus
+ 
+VioQueryFontsUni Offset=00000ed0H
+    VioQueryFontsUni
+ 
+MouGetNumMickeys Offset=00000f10H
+    MouGetNumMickeys
+ 
+VioSaveRedrawWait Offset=00000f50H
+    VioSaveRedrawWait
+ 
+MouGetNumButtons Offset=00000f90H
+    MouGetNumButtons
+ 
+VioSaveRedrawUndo Offset=00000fd0H
+    VioSaveRedrawUndo
+ 
+VioWrtCharStrAttr Offset=00001010H
+    VioWrtCharStrAttr
+ 
+KbdPeek Offset=00001050H
+    KbdPeek
+ 
+KbdGetCp Offset=00001080H
+    KbdGetCp
+ 
+KbdSetCp Offset=000010b0H
+    KbdSetCp
+ 
+KbdXlate Offset=000010e0H
+    KbdXlate
+ 
+VioGetCp Offset=00001110H
+    VioGetCp
+ 
+VioSetCp Offset=00001140H
+    VioSetCp
+ 
+KbdCharIn Offset=00001170H
+    KbdCharIn
+ 
+VioPrtSc Offset=000011a0H
+    VioPrtSc
+ 
+VioPopUp Offset=000011d0H
+    VioPopUp
+ 
+VioGetBuf Offset=00001200H
+    VioGetBuf
+ 
+VioShowPS Offset=00001230H
+    VioShowPS
+ 
+VioWrtTTY Offset=00001260H
+    VioWrtTTY
+ 
+KbdGetHWID Offset=00001290H
+    KbdGetHWID
+ 
+KbdSetRate Offset=000012d0H
+    KbdSetRate
+ 
+VioGetAnsi Offset=00001310H
+    VioGetAnsi
+ 
+VioSetAnsi Offset=00001350H
+    VioSetAnsi
+ 
+VioGetMode Offset=00001390H
+    VioGetMode
+ 
+VioSetMode Offset=000013d0H
+    VioSetMode
+ 
+VioScrLock Offset=00001410H
+    VioScrLock
+ 
+VioGetDeviceCellSize Offset=00001450H
+    VioGetDeviceCellSize
+ 
+VioSetDeviceCellSize Offset=000014a0H
+    VioSetDeviceCellSize
+ 
+VioShowBuf Offset=000014f0H
+    VioShowBuf
+ 
+WinDefAVioWindowProc Offset=00001530H
+    WinDefAVioWindowProc
+ 
+MouDrawPtr Offset=00001580H
+    MouDrawPtr
+ 
