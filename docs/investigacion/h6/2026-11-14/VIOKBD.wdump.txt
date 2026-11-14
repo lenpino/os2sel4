@@ -1,0 +1,1048 @@
+Open Watcom Executable Image Dump Utility
+Version 2.0 beta Oct  1 2026 06:38:11 (64-bit)
+Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+Portions Copyright (c) 1984-2002 Sybase, Inc. All Rights Reserved.
+Source code is available under the Sybase Open Watcom Public License.
+See https://github.com/open-watcom/open-watcom-v2#readme for details.
+
+                                DOS EXE Header                                
+==============================================================================
+length of load module mod 200H                       =     0080H
+number of 200H pages in load module                  =     0001H
+number of relocation items                           =     0000H
+size of header in paragraphs                         =     0004H
+minimum number of paragraphs required above load mod =     0000H
+maximum number of paragraphs required above load mod =     FFFFH
+offset of stack segment in load module               =     0000H
+initial value of SP                                  =     00B8H
+checksum                                             =     0000H
+initial value of IP                                  =     0000H
+offset of code segment within load module (segment)  =     0000H
+file offset of first relocation item                 =     0040H
+overlay number                                       =     0000H
+load module length                                   = 00000080H
+
+load module =
+0000:  0E 1F BA 0E 00 B4 09 CD  21 B8 01 4C CD 21 54 68            !  L !Th
+0010:  69 73 20 69 73 20 61 6E  20 4F 53 2F 32 20 33 32    is is an OS/2 32
+0020:  2D 62 69 74 20 65 78 65  63 75 74 61 62 6C 65 0D    -bit executable 
+0030:  0A 24 00 00 00 00 00 00  00 00 00 00 00 00 00 00     $              
+
+
+                      Linear EXE Header (OS/2 V2.x) - LX                      
+==============================================================================
+file offset = 00000080H
+
+byte order (0==little endian, 1==big endian)      =       00H
+word order       "                "               =       00H
+linear EXE format level                           = 00000000H
+cpu type                                          =     0002H
+os type (1==OS/2, 2==Windows, 3==DOS4, 4==Win386) =     0001H
+module version                                    = 00000000H
+module flags                                      = 00000200H
+# module pages                                    = 00000005H
+object # for initial EIP                          = 00000001H
+initial EIP                                       = 00000000H
+object # for initial ESP                          = 00000003H
+initial ESP                                       = 00008000H
+page size                                         = 00001000H
+last page size (LE)/page shift (LX)               = 00000000H
+fixup section size                                = 000000E6H
+fixup section checksum                            = 00000000H
+loader section size                               = 00000097H
+loader section checksum                           = 00000000H
+object table offset                               = 000000C4H
+# of objects in module                            = 00000004H
+object page map offset                            = 00000124H
+object iterated data map offset                   = 00000000H
+offset of resource table                          = 0000014CH
+# of resource entries                             = 00000000H
+offset of resident name table                     = 0000014CH
+offset of entry table                             = 0000015AH
+offset of module directive table                  = 00000000H
+# of module directives                            = 00000000H
+offset of fixup page table                        = 0000015BH
+offset of fixup record table                      = 00000173H
+offset of import module name table                = 00000225H
+# of entries in import module name table          = 00000003H
+offset of import procedure name table             = 00000240H
+offset of per-page checksum table                 = 00000000H
+offset of enumerated data pages                   = 000002C4H
+# of pre-load pages                               = 00000000H
+offset of non-resident names table (rel file)     = 00000000H
+size of non-resident names table                  = 00000000H
+non-resident names table checksum                 = 00000000H
+object # for automatic data object                = 00000002H
+offset of the debugging information               = 00000000H
+size of the debugging information                 = 00000000H
+# of instance pages in the preload section        = 00000000H
+# of instance pages in the demand load section    = 00000000H
+size of heap (for 16-bit apps)                    = 00000000H
+size of stack                                     = 00008000H
+
+Module Flags = 00000200: PROGRAM | WINDOWCOMPAT
+
+                                 Object Table                                 
+==============================================================================
+object  1: virtual memory size             = 000026E0H
+          relocation base address          = 00010000H
+          object flag bits                 = 00002005H
+          object page table index          = 00000001H
+          # of object page table entries   = 00000003H
+          reserved                         = 00000000H
+          flags = 00002005: READABLE | EXECUTABLE | BIG
+    page #   1  map page = 00000000H size = 1000H flgs = 00H ValidValid
+
+segment # 1   offset: 000002C4
+===========
+0000:  8B 44 24 04 A3 00 00 02  00 8B 44 24 0C A3 04 00     D$       D$    
+0010:  02 00 8B 44 24 10 A3 08  00 02 00 68 00 00 02 00       D$      h    
+0020:  E8 58 18 00 00 83 C4 04  50 6A 01 E8 00 00 00 00     X      Pj      
+0030:  EB FE 51 52 50 68 F7 03  02 00 E8 F0 21 00 00 83      QRPh      !   
+0040:  C4 0C 6A 03 6A 01 E8 00  00 00 00 83 C4 08 59 C3      j j         Y 
+0050:  51 89 D1 C1 E9 08 88 48  01 89 D1 88 10 C1 E9 10    Q      H        
+0060:  C1 EA 18 88 48 02 88 50  03 59 C3 51 52 0F B6 48        H  P Y QR  H
+0070:  01 0F B6 10 C1 E1 08 09  D1 0F B6 50 02 0F B6 40               P   @
+0080:  03 C1 E2 10 C1 E0 18 09  CA 09 D0 5A 59 C3 53 51               ZY SQ
+0090:  52 56 57 89 C1 83 C0 03  8B 1D A8 10 02 00 24 FC    RVW           $ 
+00A0:  83 C3 04 8D 78 08 83 3D  A0 10 02 00 10 0F 84 7F        x  =        
+00B0:  00 00 00 A1 A8 10 02 00  01 F8 3D 00 00 01 00 77              =    w
+00C0:  71 BA 7B E1 A3 C5 A1 A4  10 02 00 83 C1 03 03 05    q {             
+00D0:  A8 10 02 00 80 E1 FC E8  74 FF FF FF 51 A1 A4 10            t   Q   
+00E0:  02 00 68 EE 00 00 00 01  D8 50 89 CE E8 C0 24 00      h      P    $ 
+00F0:  00 A1 A4 10 02 00 83 C4  0C 01 D8 BA 7B E1 A3 C5                {   
+0100:  01 F0 E8 49 FF FF FF A1  A0 10 02 00 40 89 1C 85       I        @   
+0110:  58 10 02 00 89 34 85 18  10 02 00 A3 A0 10 02 00    X    4          
+0120:  A1 A4 10 02 00 01 3D A8  10 02 00 01 D8 E9 D5 04          =         
+0130:  00 00 B8 FD 03 02 00 89  CA E8 F4 FE FF FF EB 81                    
+0140:  51 52 31 C9 31 D2 3B 0D  A0 10 02 00 72 08 B8 01    QR1 1 ;     r   
+0150:  00 00 00 5A 59 C3 A1 A4  10 02 00 03 82 5C 10 02       ZY        \  
+0160:  00 83 E8 04 E8 02 FF FF  FF 3D 7B E1 A3 C5 74 05             ={   t 
+0170:  31 C0 5A 59 C3 A1 A4 10  02 00 03 82 5C 10 02 00    1 ZY        \   
+0180:  03 82 1C 10 02 00 E8 E0  FE FF FF 3D 7B E1 A3 C5               ={   
+0190:  75 DE 83 C2 04 41 EB AE  51 4B 83 FB FF 74 B5 8A    u    A  QK   t  
+01A0:  0A 42 88 08 40 EB F2 51  8B 48 20 83 E9 02 89 48     B  @  Q H     H
+01B0:  20 88 14 01 C1 EA 08 88  D1 8B 50 20 88 4C 02 01              P  L  
+01C0:  59 C3 51 89 C1 89 D8 89  D3 81 FA 00 00 00 20 73    Y Q            s
+01D0:  35 81 E2 FF FF 00 00 01  D0 3D 00 00 01 00 77 26    5        =    w&
+01E0:  89 D8 C1 E8 0D 89 DA 0C  07 81 E2 FF FF 00 00 C1                    
+01F0:  E0 10 09 C2 8B 41 20 83  E8 04 89 41 20 01 C8 E8         A     A    
+0200:  4C FE FF FF 59 C3 B8 02  04 02 00 89 DA E8 20 FE    L   Y           
+0210:  FF FF EB CC 53 51 56 89  C3 89 D6 52 E8 4B 1A 00        SQV    R K  
+0220:  00 83 C4 04 89 C1 85 C0  75 0C B8 0A 04 02 00 89            u       
+0230:  F2 E8 FC FD FF FF B8 20  00 00 00 8B 53 20 29 D0                S ) 
+0240:  50 01 D3 53 51 E8 59 1A  00 00 83 C4 0C 89 C3 E8    P  SQ Y         
+0250:  EC FE FF FF 85 C0 74 06  89 D8 5E 59 5B C3 B8 11          t   ^Y[   
+0260:  04 02 00 89 F2 E8 C8 FD  FF FF EB EC 53 51 83 EC                SQ  
+0270:  24 89 D1 BB 22 00 00 00  89 C2 89 E0 C7 44 24 20    $   "        D$ 
+0280:  20 00 00 00 E8 39 FF FF  FF 89 E0 89 CA E8 15 FF         9          
+0290:  FF FF 89 E0 31 D2 E8 79  FF FF FF 83 C4 24 59 5B        1  y     $Y[
+02A0:  C3 51 56 83 EC 24 89 D6  89 D9 BB 02 00 00 00 89     QV  $          
+02B0:  C2 89 E0 C7 44 24 20 20  00 00 00 E8 02 FF FF FF        D$          
+02C0:  BB 02 00 00 00 89 E0 89  F2 E8 F4 FE FF FF 89 E0                    
+02D0:  89 CA E8 D0 FE FF FF BA  01 00 00 00 89 E0 E8 31                   1
+02E0:  FF FF FF 83 C4 24 5E 59  C3 51 83 EC 24 89 D1 89         $^Y Q  $   
+02F0:  C2 89 E0 C7 44 24 20 20  00 00 00 E8 A7 FE FF FF        D$          
+0300:  89 E0 89 CA E8 9E FE FF  FF 89 E0 31 D2 E8 95 FE               1    
+0310:  FF FF BA 02 00 00 00 89  E0 E8 F6 FE FF FF 83 C4                    
+0320:  24 59 C3 51 56 83 EC 24  89 D1 89 DE 89 D3 89 C2    $Y QV  $        
+0330:  89 E0 C7 44 24 20 20 00  00 00 E8 83 FE FF FF 89       D$           
+0340:  E0 89 CA E8 5F FE FF FF  89 E0 89 F2 E8 56 FE FF        _        V  
+0350:  FF BA 03 00 00 00 EB 84  56 57 83 EC 24 89 C7 89            VW  $   
+0360:  DE 89 E0 C7 44 24 20 20  00 00 00 E8 52 FE FF FF        D$      R   
+0370:  89 E0 89 F2 E8 2E FE FF  FF 89 E0 89 CA E8 25 FE         .        % 
+0380:  FF FF 8B 54 24 30 89 E0  E8 1A FE FF FF 89 E0 31       T$0         1
+0390:  D2 E8 11 FE FF FF 89 E0  89 FA E8 75 FE FF FF 83               u    
+03A0:  C4 24 5F 5E C2 04 00 56  57 83 EC 24 89 D6 89 DF     $_^   VW  $    
+03B0:  C7 44 24 20 20 00 00 00  0F B6 5A 01 C1 E3 08 0F     D$       Z     
+03C0:  B6 12 09 D3 89 C2 89 E0  E8 F5 FD FF FF BB 02 00                    
+03D0:  00 00 89 E0 89 F2 E8 E7  FD FF FF 89 E0 89 FA E8                    
+03E0:  C3 FD FF FF 89 E0 89 CA  E8 BA FD FF FF 89 E0 31                   1
+03F0:  D2 E8 B1 FD FF FF BA 06  00 00 00 89 E0 E8 12 FE                    
+0400:  FF FF 83 C4 24 5F 5E C3  56 83 EC 24 89 D6 89 C2        $_^ V  $    
+0410:  89 E0 C7 44 24 20 20 00  00 00 E8 88 FD FF FF 89       D$           
+0420:  E0 89 F2 E8 7F FD FF FF  89 E0 89 DA E8 76 FD FF                 v  
+0430:  FF 89 E0 89 CA E8 6D FD  FF FF 8B 54 24 2C 89 E0          m    T$,  
+0440:  BB 02 00 00 00 E8 5D FD  FF FF 8B 54 24 30 89 E0          ]    T$0  
+0450:  E8 6D FD FF FF 89 E0 31  D2 E8 49 FD FF FF BA 07     m     1  I     
+0460:  00 00 00 89 E0 E8 AA FD  FF FF 83 C4 24 5E C2 08                $^  
+0470:  00 53 52 83 EC 24 BB 02  00 00 00 89 C2 89 E0 C7     SR  $          
+0480:  44 24 20 20 00 00 00 E8  36 FD FF FF 89 E0 31 D2    D$      6     1 
+0490:  E8 12 FD FF FF BA 08 00  00 00 89 E0 E8 73 FD FF                 s  
+04A0:  FF 83 C4 24 5A 5B C3 52  83 EC 24 89 C2 89 E0 C7       $Z[ R  $     
+04B0:  44 24 20 20 00 00 00 E8  EB FC FF FF 89 E0 31 D2    D$            1 
+04C0:  E8 E2 FC FF FF BA 09 00  00 00 89 E0 E8 43 FD FF                 C  
+04D0:  FF 83 C4 24 5A C3 51 56  83 EC 24 89 D6 89 D9 BB       $Z QV  $     
+04E0:  0A 00 00 00 89 C2 89 E0  C7 44 24 20 20 00 00 00             D$     
+04F0:  E8 CD FC FF FF 89 E0 89  F2 E8 A9 FC FF FF 89 E0                    
+0500:  89 CA E8 A0 FC FF FF BA  0A 00 00 00 E9 CB FD FF                    
+0510:  FF 53 52 83 EC 24 BB 0A  00 00 00 89 C2 89 E0 C7     SR  $          
+0520:  44 24 20 20 00 00 00 E8  96 FC FF FF 89 E0 31 D2    D$            1 
+0530:  E8 72 FC FF FF BA 0B 00  00 00 E9 5B FF FF FF 52     r         [   R
+0540:  83 EC 24 89 E0 31 D2 C7  44 24 20 20 00 00 00 E8      $  1  D$      
+0550:  53 FC FF FF BA 0C 00 00  00 E9 6C FF FF FF 51 83    S         l   Q 
+0560:  EC 24 89 D9 89 D3 89 C2  89 E0 C7 44 24 20 20 00     $         D$   
+0570:  00 00 E8 4B FC FF FF 89  E0 89 CA E8 27 FC FF FF       K        '   
+0580:  BA 0D 00 00 00 E9 8D FD  FF FF 51 56 89 C6 31 C0              QV  1 
+0590:  8A 0E 84 C9 74 0F 83 F8  3F 73 0A 40 46 88 88 DB        t   ?s @F   
+05A0:  0F 02 00 EB EB 85 D2 74  1D 40 C6 80 DB 0F 02 00           t @      
+05B0:  5F 8A 0A 84 C9 74 0F 83  F8 3F 73 0A 40 42 88 88    _    t   ?s @B  
+05C0:  DB 0F 02 00 EB EB 85 DB  74 1D 40 C6 80 DB 0F 02            t @     
+05D0:  00 5F 8A 13 84 D2 74 0F  83 F8 3F 73 0A 40 43 88     _    t   ?s @C 
+05E0:  90 DB 0F 02 00 EB EB C6  80 DC 0F 02 00 00 B8 DC                    
+05F0:  0F 02 00 5E 59 C3 53 51  52 56 57 55 31 F6 3B 35       ^Y SQRVWU1 ;5
+0600:  AC 10 02 00 72 07 5D 5F  5E 5A 59 5B C3 BB 1A 00        r ]_^ZY[    
+0610:  00 00 31 D2 A1 B4 10 02  00 89 15 A8 10 02 00 01      1             
+0620:  C0 89 15 A0 10 02 00 E8  62 FA FF FF 89 C7 89 C5            b       
+0630:  89 F0 F7 F3 31 C9 8D 5A  61 89 F8 8B 3D B4 10 02        1  Za   =   
+0640:  00 39 F9 73 0C C6 40 01  1E 41 88 18 83 C0 02 EB     9 s  @  A      
+0650:  EA 6A 00 B8 05 00 00 00  89 F1 89 EA 8D 1C 3F E8     j            ? 
+0660:  F4 FC FF FF 85 C0 75 03  46 EB 93 B8 19 04 02 00          u F       
+0670:  89 F2 E8 BB F9 FF FF EB  EF 51 56 57 55 83 EC 08             QVWU   
+0680:  89 C6 89 54 24 04 89 1C  24 31 C0 A3 A8 10 02 00       T$   $1      
+0690:  A3 A0 10 02 00 B8 02 00  00 00 E8 EF F9 FF FF 89                    
+06A0:  C1 89 C7 B8 02 00 00 00  31 DB E8 DF F9 FF FF 89            1       
+06B0:  C5 89 C2 89 C8 E8 E7 FB  FF FF 85 C0 75 3F 0F B6                u?  
+06C0:  47 01 0F B6 0F C1 E0 08  09 C8 50 8B 4C 24 08 51    G         P L$ Q
+06D0:  56 E8 96 1B 00 00 0F B6  45 01 0F B6 4D 00 C1 E0    V       E   M   
+06E0:  08 83 C4 0C 09 C8 50 8B  5C 24 04 53 56 E8 7A 1B          P \$ SV z 
+06F0:  00 00 83 C4 0C 83 C4 08  5D 5F 5E 59 C3 50 68 1F            ]_^Y Ph 
+0700:  04 02 00 56 E8 63 1B 00  00 83 C4 0C EB B0 53 51       V c        SQ
+0710:  52 8B 15 9C 10 02 00 85  D2 75 04 5A 59 5B C3 52    R        u ZY[ R
+0720:  68 DC 0D 02 00 68 30 04  02 00 50 31 DB E8 55 1B    h    h0   P1  U 
+0730:  00 00 83 C4 10 89 1D 9C  10 02 00 5A 59 5B C3 51               ZY[ Q
+0740:  56 57 83 EC 0C 89 C6 89  D0 89 DA 31 C9 85 C0 74    VW         1   t
+0750:  33 89 D8 C1 E0 02 89 D1  83 E8 04 4A 85 C9 7E 61    3          J  ~a
+0760:  88 C1 89 F7 D3 EF 8B 0D  9C 10 02 00 83 E7 0F 41                   A
+0770:  8A 9F A8 08 02 00 89 0D  9C 10 02 00 88 99 DB 0D                    
+0780:  02 00 EB D2 BF 0A 00 00  00 89 F0 31 D2 F7 F7 8D               1    
+0790:  42 30 31 D2 88 04 0C 89  F0 F7 F7 41 89 C6 85 C0    B01        A    
+07A0:  75 E7 85 C9 74 1B A1 9C  10 02 00 8D 50 01 89 15    u   t       P   
+07B0:  9C 10 02 00 8A 54 0C FF  49 88 90 DC 0D 02 00 EB         T  I       
+07C0:  E1 83 C4 0C 5F 5E 59 C3  56 57 89 D7 89 DE 81 3D        _^Y VW     =
+07D0:  9C 10 02 00 90 01 00 00  0F 87 9B 00 00 00 8B 1D                    
+07E0:  9C 10 02 00 85 DB 74 0F  8D 43 01 C6 83 DC 0D 02          t  C      
+07F0:  00 20 A3 9C 10 02 00 89  F8 31 DB 31 D2 E8 3D FF             1 1  = 
+0800:  FF FF A1 9C 10 02 00 40  31 DB 31 D2 C6 80 DB 0D           @1 1     
+0810:  02 00 2E A3 9C 10 02 00  89 F0 E8 20 FF FF FF A1      .             
+0820:  9C 10 02 00 40 31 DB 31  D2 C6 80 DB 0D 02 00 2A        @1 1       *
+0830:  A3 9C 10 02 00 89 C8 E8  03 FF FF FF A1 9C 10 02                    
+0840:  00 40 BB 02 00 00 00 BA  01 00 00 00 C6 80 DB 0D     @              
+0850:  02 00 3D A3 9C 10 02 00  8B 44 24 0C E8 DE FE FF      =      D$     
+0860:  FF BB 02 00 00 00 BA 01  00 00 00 8B 44 24 10 E8                D$  
+0870:  CB FE FF FF 5F 5E C2 08  00 E8 90 FE FF FF E9 5B        _^         [
+0880:  FF FF FF 53 51 52 56 57  55 83 EC 18 50 31 C0 89       SQRVWU   P1  
+0890:  44 24 14 89 44 24 10 A3  9C 10 02 00 89 44 24 0C    D$  D$       D$ 
+08A0:  8B 44 24 0C 3B 05 AC 10  02 00 0F 83 48 01 00 00     D$ ;       H   
+08B0:  31 C9 A1 B4 10 02 00 89  0D A8 10 02 00 01 C0 89    1               
+08C0:  0D A0 10 02 00 E8 C4 F7  FF FF 89 C5 89 C7 B8 02                    
+08D0:  00 00 00 E8 B6 F7 FF FF  89 C6 89 44 24 08 A0 B4               D$   
+08E0:  10 02 00 00 C0 88 06 A1  B4 10 02 00 01 C0 8B 5C                   \
+08F0:  24 0C C1 E8 08 89 F2 88  46 01 89 E8 E8 A6 FA FF    $       F       
+0900:  FF 89 C5 85 C0 75 3E 0F  B6 46 01 0F B6 16 C1 E0         u>  F      
+0910:  08 09 C2 A1 B4 10 02 00  01 C0 39 C2 75 27 BD 1A              9 u'  
+0920:  00 00 00 31 C2 8B 44 24  0C F7 F5 83 C2 61 31 F6       1  D$     a1 
+0930:  89 54 24 18 3B 35 B4 10  02 00 72 47 FF 44 24 0C     T$ ;5    rG D$ 
+0940:  E9 5B FF FF FF 55 68 34  04 02 00 8B 74 24 08 56     [   Uh4    t$ V
+0950:  E8 17 19 00 00 83 C4 0C  8B 54 24 08 8B 44 24 08             T$  D$ 
+0960:  0F B6 52 01 0F B6 00 C1  E2 08 09 D0 50 68 40 04      R         Ph@ 
+0970:  02 00 56 E8 F4 18 00 00  83 C4 0C 83 C4 1C E9 83      V             
+0980:  FC FF FF 8D 04 36 01 F8  8A 54 24 18 3A 10 74 25         6   T$ : t%
+0990:  89 F5 8D 14 36 01 FA 89  D0 3B 35 B4 10 02 00 73        6    ;5    s
+09A0:  20 8A 18 3A 1A 75 1A 8A  58 01 3A 5A 01 75 12 83       : u  X :Z u  
+09B0:  C0 02 46 EB E4 80 78 01  1E 75 D5 46 E9 73 FF FF      F   x  u F s  
+09C0:  FF 89 E8 0F B6 54 47 01  52 0F B6 04 47 50 89 F0         TG R   GP  
+09D0:  89 EB 29 E8 8B 54 24 14  89 44 24 0C 89 C1 8B 44      )  T$  D$    D
+09E0:  24 08 E8 E1 FD FF FF 8B  44 24 04 FF 44 24 10 01    $       D$  D$  
+09F0:  44 24 14 E9 3C FF FF FF  8B 04 24 8B 7C 24 14 E8    D$  <     $ |$  
+0A00:  0A FD FF FF 57 68 48 04  02 00 8B 6C 24 08 55 E8        WhH    l$ U 
+0A10:  58 18 00 00 83 C4 0C 8B  44 24 10 50 68 4F 04 02    X       D$ PhO  
+0A20:  00 55 E9 4C FF FF FF 51  52 31 C0 A3 A8 10 02 00     U L   QR1      
+0A30:  A3 A0 10 02 00 B8 02 00  00 00 E8 4F F6 FF FF 89               O    
+0A40:  C1 E8 2B FA FF FF 85 C0  75 0F 0F B6 41 01 C1 E0      +     u   A   
+0A50:  08 0F B6 09 09 C8 5A 59  C3 89 C2 B8 56 04 02 00          ZY    V   
+0A60:  E8 CD F5 FF FF EB E3 53  51 56 57 89 C7 89 D1 31           SQVW    1
+0A70:  C0 A3 A8 10 02 00 A3 A0  10 02 00 89 D0 89 D3 E8                    
+0A80:  0A F6 FF FF 89 FA 89 C6  E8 0B F7 FF FF 89 CA 89                    
+0A90:  F0 31 DB E8 8B F8 FF FF  5F 5E 59 5B C3 53 51 52     1      _^Y[ SQR
+0AA0:  83 EC 04 89 C3 B8 01 00  00 00 BA 04 00 00 00 E8                    
+0AB0:  F3 F9 FF FF B8 B9 08 02  00 E8 A9 FF FF FF 89 E0                    
+0AC0:  50 6A 04 68 B9 08 02 00  6A 01 E8 00 00 00 00 83    Pj h    j       
+0AD0:  C4 10 A1 B0 10 02 00 E8  CB F9 FF FF E8 46 FF FF                 F  
+0AE0:  FF 3B 05 B0 10 02 00 75  07 83 C4 04 5A 59 5B C3     ;     u    ZY[ 
+0AF0:  6A 01 68 5E 04 02 00 53  E8 6F 17 00 00 83 C4 0C    j h^   S o      
+0B00:  EB E7 53 51 52 56 57 55  83 EC 04 31 C0 31 F6 89      SQRVWU   1 1  
+0B10:  04 24 31 D2 B8 30 00 00  00 89 15 A8 10 02 00 89     $1  0          
+0B20:  15 A0 10 02 00 E8 64 F5  FF FF 89 C3 89 C7 8A 86          d         
+0B30:  BE 08 02 00 88 03 89 D8  C6 43 01 00 E8 2B F7 FF             C   +  
+0B40:  FF 50 68 71 04 02 00 89  C5 8B 86 DE 08 02 00 50     Phq           P
+0B50:  E8 17 17 00 00 0F B6 53  01 0F B6 03 C1 E2 08 83           S        
+0B60:  C4 0C 09 D0 50 68 78 04  02 00 8B 96 DE 08 02 00        Phx         
+0B70:  52 E8 F6 16 00 00 83 C4  0C 6A 30 53 68 7B 04 02    R        j0Sh{  
+0B80:  00 8B 8E DE 08 02 00 51  E8 19 17 00 00 83 C4 10           Q        
+0B90:  83 3C 24 00 0F 85 9A 00  00 00 85 ED 74 0C B8 81     <$         t   
+0BA0:  04 02 00 89 EA E8 88 F4  FF FF 8D 5F 04 0F B6 6B               _   k
+0BB0:  01 C1 E5 08 0F B6 1B 09  EB 89 1D B4 10 02 00 8D                    
+0BC0:  5F 06 0F B6 6B 01 C1 E5  08 0F B6 1B 09 EB 89 1D    _   k           
+0BD0:  AC 10 02 00 0F B6 5F 02  53 68 89 04 02 00 68 28          _ Sh    h(
+0BE0:  00 02 00 E8 84 16 00 00  83 C4 0C 0F B6 5F 03 53                 _ S
+0BF0:  68 8E 04 02 00 68 28 00  02 00 E8 6D 16 00 00 83    h    h(    m    
+0C00:  C4 0C 8B 3D B4 10 02 00  57 68 96 04 02 00 68 28       =    Wh    h(
+0C10:  00 02 00 E8 54 16 00 00  83 C4 0C 8B 2D AC 10 02        T       -   
+0C20:  00 55 68 9F 04 02 00 68  28 00 02 00 E8 3B 16 00     Uh    h(    ;  
+0C30:  00 83 C4 0C 8B 04 24 40  83 C6 04 89 04 24 83 F8          $@     $  
+0C40:  08 0F 82 CB FE FF FF 8B  0D AC 10 02 00 85 C9 74                   t
+0C50:  22 81 F9 80 00 00 00 77  1A 8B 35 B4 10 02 00 85    "      w  5     
+0C60:  F6 74 10 81 FE 00 01 00  00 77 08 83 C4 04 E9 93     t       w      
+0C70:  F9 FF FF 8B 15 AC 10 02  00 C1 E2 10 B8 A5 04 02                    
+0C80:  00 0B 15 B4 10 02 00 E8  A6 F3 FF FF EB DD 51 56                  QV
+0C90:  89 C6 89 D1 31 D2 31 C0  E8 4C F6 FF FF 89 DA 89        1 1  L      
+0CA0:  C8 E8 43 F6 FF FF 50 68  71 04 02 00 56 BB B1 04      C   Phq   V   
+0CB0:  02 00 E8 B5 15 00 00 83  C4 0C BA B5 04 02 00 89                    
+0CC0:  F0 E8 B3 F9 FF FF 5E 59  C3 53 52 BB 02 00 00 00          ^Y SR     
+0CD0:  BA 01 00 00 00 B8 BA 04  02 00 E8 AF FF FF FF B8                    
+0CE0:  C4 04 02 00 8B 1D B4 10  02 00 8B 15 AC 10 02 00                    
+0CF0:  4B 4A E8 97 FF FF FF B8  D5 04 02 00 8B 15 AC 10    KJ              
+0D00:  02 00 31 DB E8 85 FF FF  FF B8 E4 04 02 00 8B 1D      1             
+0D10:  B4 10 02 00 31 D2 E8 73  FF FF FF BA FF FF 00 00        1  s        
+0D20:  B8 F2 04 02 00 31 DB E8  62 FF FF FF BB FF FF 00         1  b       
+0D30:  00 B8 06 05 02 00 31 D2  E8 51 FF FF FF 5A 5B C3          1  Q   Z[ 
+0D40:  53 51 52 56 31 C0 A3 A8  10 02 00 A3 A0 10 02 00    SQRV1           
+0D50:  B8 02 00 00 00 E8 34 F3  FF FF 89 C1 B8 02 00 00          4         
+0D60:  00 BB 01 00 00 00 E8 23  F3 FF FF 89 C2 89 C8 E8           #        
+0D70:  2D F5 FF FF 50 68 71 04  02 00 68 19 05 02 00 BB    -   Phq   h     
+0D80:  01 00 00 00 E8 E3 14 00  00 B8 04 00 00 00 BA 2A                   *
+0D90:  05 02 00 31 C9 83 C4 0C  89 0D A8 10 02 00 89 0D       1            
+0DA0:  A0 10 02 00 E8 E5 F2 FF  FF 89 C1 E8 E8 F3 FF FF                    
+0DB0:  BB 01 00 00 00 89 C8 89  DA E8 65 F5 FF FF 50 68              e   Ph
+0DC0:  71 04 02 00 68 2C 05 02  00 31 F6 BB 01 00 00 00    q   h,   1      
+0DD0:  E8 97 14 00 00 B8 0A 00  00 00 83 C4 0C 89 35 A8                  5 
+0DE0:  10 02 00 89 35 A0 10 02  00 E8 A0 F2 FF FF C6 00        5           
+0DF0:  0A BA 0A 00 00 00 C6 40  01 00 E8 5F F7 FF FF 50           @   _   P
+0E00:  68 71 04 02 00 68 3A 05  02 00 BB 01 00 00 00 E8    hq   h:         
+0E10:  58 14 00 00 B8 0A 00 00  00 83 C4 0C 89 35 A8 10    X            5  
+0E20:  02 00 89 35 A0 10 02 00  89 DA E8 5F F2 FF FF E8       5       _    
+0E30:  A2 F6 FF FF 50 68 71 04  02 00 68 4E 05 02 00 E8        Phq   hN    
+0E40:  28 14 00 00 83 C4 0C 5E  5A 59 5B C3 56 57 55 83    (      ^ZY[ VWU 
+0E50:  EC 0C 50 52 53 89 CE BA  01 00 00 00 E8 95 F7 FF      PRS           
+0E60:  FF 89 D0 E8 81 F4 FF FF  31 C0 A3 A8 10 02 00 A3            1       
+0E70:  A0 10 02 00 B8 02 00 00  00 E8 10 F2 FF FF 89 C7                    
+0E80:  B8 02 00 00 00 31 DB E8  02 F2 FF FF 89 C5 89 C2         1          
+0E90:  89 F8 E8 0A F4 FF FF 89  C8 8B 14 24 E8 ED F1 FF               $    
+0EA0:  FF 89 CB 8B 4C 24 2C 89  44 24 0C E8 E8 F2 FF FF        L$, D$      
+0EB0:  8B 54 24 0C 8B 44 24 04  51 89 F3 8B 4C 24 2C E8     T$  D$ Q   L$, 
+0EC0:  94 F4 FF FF 50 68 71 04  02 00 8B 5C 24 10 53 E8        Phq    \$ S 
+0ED0:  98 13 00 00 83 C4 0C B8  02 00 00 00 E8 AD F1 FF                    
+0EE0:  FF 89 C6 89 44 24 10 B8  02 00 00 00 31 DB E8 9B        D$      1   
+0EF0:  F1 FF FF 89 C1 89 44 24  14 89 C2 89 F0 E8 9F F3          D$        
+0F00:  FF FF 0F B6 47 01 C1 E0  08 0F B6 3F 09 C7 0F B6        G      ?    
+0F10:  46 01 C1 E0 08 0F B6 36  09 F0 39 C7 75 1D 0F B6    F      6  9 u   
+0F20:  45 01 0F B6 75 00 C1 E0  08 09 C6 0F B6 41 01 C1    E   u        A  
+0F30:  E0 08 0F B6 09 09 C8 39  C6 74 6E B9 01 00 00 00           9 tn     
+0F40:  51 68 5F 05 02 00 8B 74  24 10 56 E8 1C 13 00 00    Qh_    t$ V     
+0F50:  83 C4 0C 8B 4C 24 10 8B  44 24 10 0F B6 49 01 0F        L$  D$   I  
+0F60:  B6 00 C1 E1 08 09 C8 50  68 6D 05 02 00 56 E8 F9           Phm   V  
+0F70:  12 00 00 83 C4 0C 8B 44  24 14 8B 4C 24 14 0F B6           D$  L$   
+0F80:  40 01 0F B6 09 C1 E0 08  09 C8 50 68 79 05 02 00    @         Phy   
+0F90:  56 E8 D6 12 00 00 83 C4  0C 89 F0 E8 E3 F8 FF FF    V               
+0FA0:  83 C4 18 5D 5F 5E C2 08  00 31 C9 EB 93 53 51 52       ]_^   1   SQR
+0FB0:  A1 B4 10 02 00 83 E8 03  50 B9 05 00 00 00 BB 84            P       
+0FC0:  05 02 00 6A 02 BA 04 00  00 00 B8 8A 05 02 00 E8       j            
+0FD0:  78 FE FF FF A1 B4 10 02  00 83 E8 03 50 A1 AC 10    x           P   
+0FE0:  02 00 B9 05 00 00 00 48  BB 84 05 02 00 50 BA 04           H     P  
+0FF0:  00 00 00 B8 95 05 02 00  E8 4F FE FF FF 6A 00 B9             O   j  
+
+
+    page #   2  map page = 00001000H size = 1000H flgs = 00H ValidValid
+
+segment # 2   offset: 000012C4
+===========
+0000:  05 00 00 00 A1 AC 10 02  00 BB 84 05 02 00 50 BA                  P 
+0010:  04 00 00 00 B8 A4 05 02  00 E8 2E FE FF FF 8B 15              .     
+0020:  B4 10 02 00 52 B9 05 00  00 00 BB 84 05 02 00 6A        R          j
+0030:  00 B8 B4 05 02 00 BA 04  00 00 00 E8 0C FE FF FF                    
+0040:  A1 B4 10 02 00 83 E8 02  50 B9 06 00 00 00 BB FE            P       
+0050:  08 02 00 6A 04 BA 05 00  00 00 B8 C3 05 02 00 E8       j            
+0060:  E8 FD FF FF 6A 00 B9 05  00 00 00 BB FE 08 02 00        j           
+0070:  6A 05 B8 CE 05 02 00 89  CA E8 CE FD FF FF A1 B4    j               
+0080:  10 02 00 83 E8 02 50 A1  AC 10 02 00 B9 06 00 00          P         
+0090:  00 48 BB FE 08 02 00 50  BA 05 00 00 00 B8 DF 05     H     P        
+00A0:  02 00 E8 A5 FD FF FF 5A  59 5B C3 56 57 55 83 EC           ZY[ VWU  
+00B0:  04 89 C5 31 C0 A3 A8 10  02 00 A3 A0 10 02 00 8D       1            
+00C0:  42 08 89 04 24 E8 C4 EF  FF FF 89 C7 B8 02 00 00    B   $           
+00D0:  00 E8 B8 EF FF FF 88 10  C1 EA 08 89 C6 88 50 01                  P 
+00E0:  89 C2 89 F8 E8 BE F2 FF  FF 50 68 71 04 02 00 55             Phq   U
+00F0:  E8 77 11 00 00 0F B6 46  01 0F B6 16 C1 E0 08 83     w     F        
+0100:  C4 0C 09 D0 50 68 78 04  02 00 55 E8 5C 11 00 00        Phx   U \   
+0110:  83 C4 0C 8B 04 24 50 57  68 7B 04 02 00 55 E8 83         $PWh{   U  
+0120:  11 00 00 83 C4 10 83 C4  04 5D 5F 5E C3 53 51 52             ]_^ SQR
+0130:  E8 C1 F4 FF FF BB 02 00  00 00 BA 08 00 00 00 B8                    
+0140:  EE 05 02 00 31 C9 E8 60  FF FF FF BB 02 00 00 00        1  `        
+0150:  BA 07 00 00 00 B8 FA 05  02 00 31 C9 E8 4A FF FF              1  J  
+0160:  FF BB 02 00 00 00 B8 0C  06 02 00 31 C9 31 D2 E8               1 1  
+0170:  37 FF FF FF BB 02 00 00  00 BA 08 00 00 00 8B 0D    7               
+0180:  B4 10 02 00 B8 1D 06 02  00 83 E9 02 E8 1A FF FF                    
+0190:  FF BA 14 00 00 00 B8 2E  06 02 00 8B 0D B4 10 02           .        
+01A0:  00 8B 1D AC 10 02 00 83  E9 02 4B E8 FB FE FF FF              K     
+01B0:  BA 08 00 00 00 B8 3E 06  02 00 8B 1D AC 10 02 00          >         
+01C0:  31 C9 E8 E4 FE FF FF 5A  59 5B C3 56 57 55 89 C6    1      ZY[ VWU  
+01D0:  89 D7 89 DA 89 CB E8 1B  F4 FF FF 31 C0 A3 A8 10               1    
+01E0:  02 00 A3 A0 10 02 00 B8  02 00 00 00 8B 6C 24 14                 l$ 
+01F0:  E8 99 EE FF FF 50 8B 4C  24 14 C6 00 78 55 C6 40         P L$   xU @
+0200:  01 4E 89 F8 E8 FF F1 FF  FF 50 68 71 04 02 00 56     N       Phq   V
+0210:  E8 57 10 00 00 83 C4 0C  89 F0 E8 64 F6 FF FF E9     W         d    
+0220:  7F FD FF FF 53 51 52 6A  01 B9 03 00 00 00 BB 01        SQRj        
+0230:  00 00 00 6A 05 B8 50 06  02 00 89 DA E8 8A FF FF       j  P         
+0240:  FF 6A 00 B9 03 00 00 00  BB 01 00 00 00 6A 05 B8     j           j  
+0250:  59 06 02 00 89 DA E8 70  FF FF FF 68 FF FF 00 00    Y      p   h    
+0260:  B9 03 00 00 00 BB 01 00  00 00 6A 05 B8 67 06 02              j  g  
+0270:  00 89 DA E8 53 FF FF FF  6A 01 B9 FF FF 00 00 B8        S   j       
+0280:  75 06 02 00 68 FF FF 00  00 31 DB 31 D2 E8 39 FF    u   h    1 1  9 
+0290:  FF FF 6A 01 B9 02 00 00  00 BA 05 00 00 00 6A 0A      j           j 
+02A0:  B8 87 06 02 00 31 DB E8  1F FF FF FF 6A 01 B8 9A         1      j   
+02B0:  06 02 00 8B 0D AC 10 02  00 8B 15 AC 10 02 00 6A                   j
+02C0:  0A 31 DB 83 C1 02 E8 00  FF FF FF 5A 59 5B C3 56     1         ZY[ V
+02D0:  57 83 EC 04 89 C7 89 D6  89 DA C7 04 24 EE EE EE    W           $   
+02E0:  EE 85 F6 74 3E 31 DB 89  C8 89 1D A8 10 02 00 89       t>1          
+02F0:  1D A0 10 02 00 E8 94 ED  FF FF 89 CB 89 C6 E8 95                    
+0300:  EE FF FF 89 CA 89 F0 31  DB E8 15 F0 FF FF 50 68           1      Ph
+0310:  71 04 02 00 57 E8 52 0F  00 00 83 C4 0C 83 C4 04    q   W R         
+0320:  5F 5E C3 89 E0 50 51 53  6A 01 E8 00 00 00 00 83    _^   PQSj       
+0330:  C4 10 50 68 71 04 02 00  57 E8 2E 0F 00 00 83 C4      Phq   W .     
+0340:  0C 8B 14 24 52 68 A9 06  02 00 EB C8 53 51 52 56       $Rh      SQRV
+0350:  57 55 83 EC 24 31 C0 89  04 24 89 44 24 04 8B 7C    WU  $1   $ D$  |
+0360:  24 04 31 C9 8B 87 0D 09  02 00 89 4C 24 1C 89 44    $ 1        L$  D
+0370:  24 10 8B 87 09 09 02 00  89 FD 89 44 24 0C 8B 87    $          D$   
+0380:  05 09 02 00 89 7C 24 18  89 44 24 08 C7 44 24 20         |$  D$  D$ 
+0390:  01 00 00 00 B8 B2 06 02  00 89 C3 83 7C 24 1C 00                |$  
+03A0:  0F 84 04 01 00 00 BA B9  06 02 00 8B 44 24 08 E8                D$  
+03B0:  D6 F1 FF FF 89 C6 8B 85  19 09 02 00 85 C0 0F 8C                    
+03C0:  F0 00 00 00 89 44 24 14  8B 44 24 18 8B 88 1D 09         D$  D$     
+03D0:  02 00 85 C9 0F 8C EA 00  00 00 89 CB E8 15 F2 FF                    
+03E0:  FF 83 7C 24 20 00 0F 95  C0 0F B6 C0 E8 B6 F0 FF      |$            
+03F0:  FF 50 68 C0 06 02 00 56  E8 6F 0E 00 00 83 C4 0C     Ph    V o      
+0400:  89 DA 8B 44 24 14 8B 4C  24 10 8B 5C 24 0C E8 D6       D$  L$  \$   
+0410:  EE FF FF 8B 54 24 1C 89  F0 E8 B1 FE FF FF 83 BF        T$          
+0420:  11 09 02 00 00 74 17 8B  54 24 1C 89 F0 8B 8F 15         t  T$      
+0430:  09 02 00 8B 9F 11 09 02  00 E8 91 FE FF FF BB B1                    
+0440:  04 02 00 BA B5 04 02 00  89 F0 E8 2A F2 FF FF 89               *    
+0450:  F0 8B 5C 24 20 E8 29 F4  FF FF 89 F0 4B E8 3B F6      \$  )     K ; 
+0460:  FF FF 89 5C 24 20 85 DB  7C 2D 0F 85 24 FF FF FF       \$   |-  $   
+0470:  B8 B5 06 02 00 E9 1F FF  FF FF 8B 1C 24 43 83 44                $C D
+0480:  24 04 1C 89 1C 24 83 FB  24 0F 85 CF FE FF FF 83    $    $  $       
+0490:  C4 24 E9 6F F1 FF FF 8B  44 24 1C 40 89 44 24 1C     $ o    D$ @ D$ 
+04A0:  83 F8 02 7D D5 E9 E2 FE  FF FF BA BD 06 02 00 E9       }            
+04B0:  F7 FE FF FF A1 AC 10 02  00 03 85 19 09 02 00 E9                    
+04C0:  00 FF FF FF 8B 54 24 18  A1 B4 10 02 00 8B 9A 1D         T$         
+04D0:  09 02 00 01 C3 E9 02 FF  FF FF 53 51 52 56 57 E8              SQRVW 
+04E0:  5B F0 FF FF 50 68 71 04  02 00 68 CC 06 02 00 31    [   Phq   h    1
+04F0:  DB E8 76 0D 00 00 31 C0  83 C4 0C A3 A8 10 02 00      v   1         
+0500:  A3 A0 10 02 00 B8 10 00  00 00 BA 01 00 00 00 E8                    
+0510:  7A EB FF FF 89 C6 E8 BB  EF FF FF 50 68 71 04 02    z          Phq  
+0520:  00 68 DB 06 02 00 E8 41  0D 00 00 83 C4 0C 6A 10     h     A      j 
+0530:  56 68 7B 04 02 00 68 DB  06 02 00 E8 66 0D 00 00    Vh{   h     f   
+0540:  B8 10 00 00 00 31 C9 83  C4 10 89 0D A8 10 02 00         1          
+0550:  89 0D A0 10 02 00 E8 33  EB FF FF 89 C6 E8 AF EF           3        
+0560:  FF FF 50 68 71 04 02 00  68 EC 06 02 00 E8 FA 0C      Phq   h       
+0570:  00 00 83 C4 0C 6A 10 56  68 7B 04 02 00 68 EC 06         j Vh{   h  
+0580:  02 00 31 F6 E8 1D 0D 00  00 83 C4 10 B8 10 00 00      1             
+0590:  00 31 FF BA 10 00 00 00  89 3D A8 10 02 00 89 3D     1       =     =
+05A0:  A0 10 02 00 E8 E5 EA FF  FF 89 C7 8A 86 F5 0C 02                    
+05B0:  00 31 DB 88 07 89 F8 C6  47 01 00 E8 9E EF FF FF     1      G       
+05C0:  50 68 71 04 02 00 8B 86  05 0D 02 00 50 E8 9A 0C    Phq         P   
+05D0:  00 00 83 C4 0C 6A 10 57  68 7B 04 02 00 8B 96 05         j Wh{      
+05E0:  0D 02 00 52 83 C6 04 E8  BA 0C 00 00 83 C4 10 83       R            
+05F0:  FE 10 75 98 B8 0A 00 00  00 BA 05 00 00 00 31 C9      u           1 
+0600:  31 DB 89 0D A8 10 02 00  89 0D A0 10 02 00 E8 7B    1              {
+0610:  EA FF FF E8 BE EE FF FF  50 68 71 04 02 00 68 F4            Phq   h 
+0620:  06 02 00 E8 44 0C 00 00  83 C4 0C E9 D7 EF FF FF        D           
+0630:  56 89 C6 51 52 50 E8 31  0C 00 00 83 C4 0C 6A 0A    V  QRP 1      j 
+0640:  53 68 7B 04 02 00 56 E8  5A 0C 00 00 83 C4 10 5E    Sh{   V Z      ^
+0650:  C3 53 51 52 56 57 55 31  C0 E8 49 EE FF FF 31 C0     SQRVWU1  I   1 
+0660:  BA 10 00 00 00 A3 A8 10  02 00 A3 A0 10 02 00 B8                    
+0670:  10 00 00 00 31 DB E8 13  EA FF FF C6 00 0A 89 C6        1           
+0680:  C6 40 01 00 E8 D5 EE FF  FF 50 68 71 04 02 00 68     @       Phq   h
+0690:  04 07 02 00 E8 D3 0B 00  00 83 C4 0C 6A 10 56 68                j Vh
+06A0:  7B 04 02 00 68 04 07 02  00 31 F6 E8 F6 0B 00 00    {   h    1      
+06B0:  83 C4 10 BA 10 00 00 00  B8 A5 0D 02 00 E8 A5 F3                    
+06C0:  FF FF 8B 86 19 0D 02 00  31 D2 80 38 00 74 04 40            1  8 t @
+06D0:  42 EB F7 8B 86 19 0D 02  00 E8 89 F3 FF FF 8B AE    B               
+06E0:  15 0D 02 00 31 C9 BA 0E  00 00 00 B8 B6 0D 02 00        1           
+06F0:  31 DB E8 70 F3 FF FF E8  43 EE FF FF B8 0A 00 00    1  p    C       
+0700:  00 89 0D A8 10 02 00 89  0D A0 10 02 00 E8 7C E9                  | 
+0710:  FF FF 31 D2 89 C7 E8 BB  ED FF FF 89 C1 89 EA 31      1            1
+0720:  DB B8 12 07 02 00 E8 5F  EE FF FF BA 71 04 02 00           _    q   
+0730:  89 FB E8 F9 FE FF FF B8  0A 00 00 00 BA 01 00 00                    
+0740:  00 31 FF 31 DB 89 3D A8  10 02 00 89 3D A0 10 02     1 1  =     =   
+0750:  00 E8 38 E9 FF FF 89 C7  E8 79 ED FF FF BB 18 07      8      y      
+0760:  02 00 89 C1 89 EA B8 12  07 02 00 E8 1A EE FF FF                    
+0770:  BA 71 04 02 00 89 FB 83  C6 08 E8 B1 FE FF FF 81     q              
+0780:  FE 90 00 00 00 0F 85 28  FF FF FF A1 B0 10 02 00           (        
+0790:  E8 12 ED FF FF E9 6C EE  FF FF 53 51 52 56 57 31          l   SQRVW1
+07A0:  C0 A3 A8 10 02 00 A3 A0  10 02 00 B8 02 00 00 00                    
+07B0:  E8 D9 E8 FF FF 89 C6 B8  02 00 00 00 31 DB E8 CB                1   
+07C0:  E8 FF FF 89 C7 89 C2 89  F0 E8 D3 EA FF FF 50 68                  Ph
+07D0:  71 04 02 00 68 1E 07 02  00 89 C3 E8 8C 0A 00 00    q   h           
+07E0:  0F B6 56 01 0F B6 06 C1  E2 08 83 C4 0C 09 D0 50      V            P
+07F0:  68 B5 04 02 00 68 1E 07  02 00 E8 6D 0A 00 00 0F    h    h     m    
+0800:  B6 47 01 0F B6 17 C1 E0  08 83 C4 0C 09 D0 50 68     G            Ph
+0810:  B1 04 02 00 68 1E 07 02  00 E8 4E 0A 00 00 83 C4        h     N     
+0820:  0C E8 1A E9 FF FF 50 68  29 07 02 00 68 1E 07 02          Ph)   h   
+0830:  00 E8 36 0A 00 00 83 C4  0C 85 DB 74 07 31 C0 E9      6        t 1  
+0840:  C3 ED FF FF E8 F7 E8 FF  FF 85 C0 74 F0 0F B6 46               t   F
+0850:  01 0F B6 16 C1 E0 08 09  D0 3D EE EE 00 00 74 DD             =    t 
+0860:  0F B6 5F 01 0F B6 07 C1  E3 08 09 D8 3D EE EE 00      _         =   
+0870:  00 74 CA B8 01 00 00 00  E9 8A ED FF FF 53 56 57     t           SVW
+0880:  55 89 E5 83 EC 1C 8B 45  14 8B 50 08 52 E8 B4 0C    U      E  P R   
+0890:  00 00 83 C4 04 89 C6 31  C9 31 D2 89 4D EC 89 4D           1 1  M  M
+08A0:  F4 89 4D F8 89 4D FC 8A  18 84 DB 75 13 C6 82 B8      M  M     u    
+08B0:  10 02 00 00 8D 04 32 80  38 20 75 1B 40 42 EB F7          2 8 u @B  
+08C0:  80 FB 20 74 E8 81 FA 03  01 00 00 73 E0 42 40 88       t       s B@ 
+08D0:  9A B7 10 02 00 EB D0 68  32 07 02 00 50 E8 93 0C           h2   P   
+08E0:  00 00 89 C3 83 C4 08 89  C6 80 3D B8 10 02 00 00              =     
+08F0:  75 0C B8 01 00 00 00 89  EC 5D 5F 5E 5B C3 6A 00    u        ]_^[ j 
+0900:  6A 42 6A 12 6A 00 6A 00  8D 45 F0 50 8D 45 EC 50    jBj j j  E P E P
+0910:  68 B8 10 02 00 E8 00 00  00 00 83 C4 20 85 C0 75    h              u
+0920:  D1 8B 7D EC 57 E8 6F 07  00 00 83 C4 04 68 39 07      } W o      h9 
+0930:  02 00 E8 6C 07 00 00 83  C4 04 6A 08 85 DB 0F 84       l      j     
+0940:  60 02 00 00 B8 32 07 02  00 50 68 45 07 02 00 68    `    2   PhE   h
+0950:  4E 07 02 00 E8 2E 09 00  00 83 C4 10 8D 45 F8 50    N    .       E P
+0960:  8D 45 F4 50 6A 01 E8 00  00 00 00 83 C4 0C 50 68     E Pj         Ph
+0970:  71 04 02 00 68 52 07 02  00 E8 EE 08 00 00 83 C4    q   hR          
+0980:  0C 8B 45 F4 50 68 89 04  02 00 68 52 07 02 00 E8      E Ph    hR    
+0990:  9B 08 00 00 83 C4 0C 8B  55 F8 52 68 59 07 02 00            U RhY   
+09A0:  68 52 07 02 00 E8 85 08  00 00 83 C4 0C 68 5E 07    hR           h^ 
+09B0:  02 00 E8 6F 03 00 00 83  C4 04 8D 45 E4 31 C9 50       o       E 1 P
+09C0:  C7 45 E8 30 1D 01 00 89  4D E4 E8 00 00 00 00 83     E 0    M       
+09D0:  C4 04 50 68 71 04 02 00  68 65 07 02 00 E8 8A 08      Phq   he      
+09E0:  00 00 83 C4 0C 6A 53 68  00 00 03 00 8D 45 FC 50         jSh     E P
+09F0:  E8 00 00 00 00 83 C4 0C  50 68 71 04 02 00 68 6F            Phq   ho
+0A00:  07 02 00 89 C3 E8 62 08  00 00 83 C4 0C 85 DB 0F          b         
+0A10:  85 99 01 00 00 8B 7D FC  57 68 6F 07 02 00 8B 5D          } Who    ]
+0A20:  FC 68 4E 07 02 00 81 C3  FF FF 00 00 E8 FE 07 00     hN             
+0A30:  00 83 C4 0C 66 31 DB 53  68 76 07 02 00 68 4E 07        f1 Shv   hN 
+0A40:  02 00 E8 E8 07 00 00 83  C4 0C 8D 83 00 00 01 00                    
+0A50:  50 68 FD 03 02 00 68 4E  07 02 00 E8 CF 07 00 00    Ph    hN        
+0A60:  8D 83 00 00 02 00 83 C4  0C 3D 00 00 00 20 0F 87             =      
+0A70:  44 01 00 00 53 E8 06 02  00 00 81 C3 00 00 01 00    D   S           
+0A80:  83 C4 04 89 1D A4 10 02  00 31 DB 53 E8 DB 01 00             1 S    
+0A90:  00 83 C4 04 50 68 89 07  02 00 68 4E 07 02 00 43        Ph    hN   C
+0AA0:  E8 8A 07 00 00 83 C4 0C  83 FB 0E 72 DE E8 E8 FC               r    
+0AB0:  FF FF 85 C0 0F 84 0F 01  00 00 E8 68 EF FF FF 50               h   P
+0AC0:  68 8F 07 02 00 68 95 07  02 00 A3 B0 10 02 00 E8    h    h          
+0AD0:  98 07 00 00 83 C4 0C 68  28 00 02 00 E8 45 02 00           h(    E  
+0AE0:  00 83 C4 04 E8 19 F0 FF  FF 85 F6 0F 84 F6 00 00                    
+0AF0:  00 68 A2 07 02 00 E8 2B  02 00 00 83 C4 04 E8 4E     h     +       N
+0B00:  FB FF FF A1 B0 10 02 00  E8 9A E9 FF FF 31 C0 A3                 1  
+0B10:  A8 10 02 00 A3 A0 10 02  00 A1 A4 10 02 00 8A 15                    
+0B20:  C5 0D 02 00 88 10 A1 A4  10 02 00 8A 15 C6 0D 02                    
+0B30:  00 88 50 01 8B 0D A4 10  02 00 51 31 D2 68 FF FF      P       Q1 h  
+0B40:  00 00 B9 FF FF 00 00 31  C0 89 CB E8 B8 E8 FF FF           1        
+0B50:  31 D2 31 C0 E8 90 E7 FF  FF E8 C9 EE FF FF 50 68    1 1           Ph
+0B60:  8F 07 02 00 68 E6 07 02  00 E8 FE 06 00 00 83 C4        h           
+0B70:  0C 8D 45 E4 50 E8 00 00  00 00 83 C4 04 8B 5D FC      E P         ] 
+0B80:  53 E8 00 00 00 00 83 C4  04 6A 01 68 F1 07 02 00    S        j h    
+0B90:  68 F4 07 02 00 E8 D2 06  00 00 83 C4 0C 31 C0 E9    h            1  
+0BA0:  53 FD FF FF B8 40 07 02  00 E9 9B FD FF FF B8 02    S    @          
+0BB0:  00 00 00 E9 3F FD FF FF  B8 7D 07 02 00 89 DA E8        ?    }      
+0BC0:  6E E4 FF FF E9 AB FE FF  FF 6A 01 68 F7 03 02 00    n        j h    
+0BD0:  68 1E 07 02 00 E8 92 06  00 00 B8 02 00 00 00 83    h               
+0BE0:  C4 0C E9 10 FD FF FF 68  A9 07 02 00 E8 35 01 00           h     5  
+0BF0:  00 83 C4 04 E8 D0 F0 FF  FF 68 B2 07 02 00 E8 23             h     #
+0C00:  01 00 00 83 C4 04 E8 35  F1 FF FF 68 BA 07 02 00           5   h    
+0C10:  E8 11 01 00 00 83 C4 04  E8 90 F3 FF FF 68 C5 07                 h  
+0C20:  02 00 E8 FF 00 00 00 83  C4 04 E8 FE F4 FF FF 68                   h
+0C30:  CE 07 02 00 E8 ED 00 00  00 83 C4 04 E8 E3 F5 FF                    
+0C40:  FF 68 7B 04 02 00 E8 DB  00 00 00 83 C4 04 E8 F9     h{             
+0C50:  F6 FF FF 68 DE 07 02 00  E8 C9 00 00 00 83 C4 04       h            
+0C60:  E8 75 F8 FF FF E9 99 FE  FF FF 00 00 8B 4C 24 04     u           L$ 
+0C70:  33 C0 83 F9 0E 73 08 B8  00 00 04 00 8B 04 88 C3    3    s          
+0C80:  8B 44 24 04 A3 0C 00 02  00 B8 38 00 04 00 8B 00     D$       8     
+0C90:  0F B7 C8 89 0D 10 00 02  00 C1 E8 10 66 A3 14 00                f   
+0CA0:  02 00 C3 55 53 56 57 1E  06 0F A0 0F A8 8B 15 0C       USVW         
+0CB0:  00 02 00 8D BA F0 FF 00  00 8B 44 24 24 89 47 FC              D$$ G 
+0CC0:  33 C0 66 8C C8 89 47 F8  C7 47 F4 08 1D 01 00 8B    3 f   G  G      
+0CD0:  4C 24 2C 8B 74 24 28 83  EF 0C 2B F9 8B DF FC F3    L$, t$(   +     
+0CE0:  A4 89 25 16 00 02 00 66  8C 15 1A 00 02 00 8B C2      %    f        
+0CF0:  C1 E8 0D 83 C8 07 2B DA  BD EC FF 00 00 66 8E D0          +      f  
+0D00:  8B E3 FF 2D 10 00 02 00  66 2E 8E 15 1A 00 02 00       -    f.      
+0D10:  2E 8B 25 16 00 02 00 0F  B7 C0 0F A9 0F A1 07 1F    . %             
+0D20:  5F 5E 5B 5D FC C3 8B 44  24 04 A3 1C 00 02 00 C3    _^[]   D$       
+0D30:  53 56 57 55 8B 5C 24 14  83 3D BC 11 02 00 00 75    SVWU \$  =     u
+0D40:  06 F6 43 04 06 74 07 31  C0 5D 5F 5E 5B C3 C7 05      C  t 1 ]_^[   
+0D50:  BC 11 02 00 01 00 00 00  8B 0B 51 68 F8 07 02 00              Qh    
+0D60:  8B 35 1C 00 02 00 56 E8  C3 04 00 00 83 C4 0C 8B     5    V         
+0D70:  7B 0C 57 68 FD 07 02 00  8B 2D 1C 00 02 00 55 E8    { Wh     -    U 
+0D80:  AB 04 00 00 83 C4 0C 83  7B 10 01 72 18 8B 53 14            {  r  S 
+0D90:  52 68 01 08 02 00 8B 0D  1C 00 02 00 51 E8 8D 04    Rh          Q   
+0DA0:  00 00 83 C4 0C 83 7B 10  02 72 18 8B 7B 18 57 68          {  r  { Wh
+0DB0:  07 08 02 00 8B 2D 1C 00  02 00 55 E8 6F 04 00 00         -    U o   
+0DC0:  83 C4 0C 6A 63 6A 01 E8  00 00 00 00 83 C4 08 E9       jcj          
+0DD0:  73 FF FF FF 53 52 8A 10  84 D2 74 20 88 D3 8B 15    s   SR    t     
+0DE0:  18 14 02 00 40 81 FA 56  02 00 00 73 E9 42 88 9A        @  V   s B  
+0DF0:  BF 11 02 00 89 15 18 14  02 00 EB DA 5A 5B C3 53                Z[ S
+0E00:  51 56 57 89 C6 89 D3 A1  18 14 02 00 3D 56 02 00    QVW         =V  
+0E10:  00 72 4B 8B 15 18 14 02  00 81 FA 56 02 00 00 72     rK        V   r
+0E20:  4C 89 D8 C1 E0 02 89 DA  83 E8 04 4B 85 D2 7E 4E    L          K  ~N
+0E30:  88 C1 89 F2 D3 EA 83 E2  0F 8B 3D 18 14 02 00 8A              =     
+0E40:  8A C8 0D 02 00 81 FF 56  02 00 00 73 D9 8D 57 01           V   s  W 
+0E50:  88 8F C0 11 02 00 89 15  18 14 02 00 EB C8 40 C6                  @ 
+0E60:  80 BF 11 02 00 30 A3 18  14 02 00 EB A6 8D 42 01         0        B 
+0E70:  C6 82 C0 11 02 00 78 A3  18 14 02 00 EB A3 5F 5E          x       _^
+0E80:  59 5B C3 53 51 52 56 83  EC 0C 89 C3 BE 0A 00 00    Y[ SQRV         
+0E90:  00 31 C9 89 D8 31 D2 F7  F6 83 C2 30 89 D8 88 14     1   1     0    
+0EA0:  0C 31 D2 F7 F6 41 89 C3  85 C0 75 E7 85 C9 74 22     1   A    u   t"
+0EB0:  A1 18 14 02 00 8A 54 0C  FF 49 3D 56 02 00 00 73          T  I=V   s
+0EC0:  EB 8D 58 01 88 90 C0 11  02 00 89 1D 18 14 02 00      X             
+0ED0:  EB DA 83 C4 0C 5E 5A 59  5B C3 53 51 56 57 55 89         ^ZY[ SQVWU 
+0EE0:  C1 89 D3 A1 18 14 02 00  3D 56 02 00 00 72 4A 4B            =V   rJK
+0EF0:  83 FB FF 0F 84 DA 00 00  00 8A 21 84 E4 0F 84 D0              !     
+0F00:  00 00 00 88 E0 41 80 FC  20 72 3A 80 FC 7F 73 35         A   r:   s5
+0F10:  80 FC 22 74 30 80 FC 5C  74 2B 8B 35 18 14 02 00      "t0  \t+ 5    
+0F20:  81 FE 56 02 00 00 73 C7  8D 56 01 88 A6 C0 11 02      V   s  V      
+0F30:  00 89 15 18 14 02 00 EB  B6 8D 50 01 C6 80 C0 11              P     
+0F40:  02 00 22 EB EC 8B 35 18  14 02 00 81 FE 56 02 00      "   5      V  
+0F50:  00 73 10 8D 56 01 C6 86  C0 11 02 00 5C 89 15 18     s  V       \   
+0F60:  14 02 00 8B 3D 18 14 02  00 81 FF 56 02 00 00 73        =      V   s
+0F70:  10 8D 57 01 C6 87 C0 11  02 00 78 89 15 18 14 02      W       x     
+0F80:  00 0F B6 D0 C1 FA 04 8B  2D 18 14 02 00 8A A2 C8            -       
+0F90:  0D 02 00 81 FD 56 02 00  00 73 0F 8D 55 01 88 A5         V   s  U   
+0FA0:  C0 11 02 00 89 15 18 14  02 00 24 0F 0F B6 D0 8A              $     
+0FB0:  82 C8 0D 02 00 8B 15 18  14 02 00 81 FA 56 02 00                 V  
+0FC0:  00 0F 83 28 FF FF FF 42  88 82 BF 11 02 00 E9 5E       (   B       ^
+0FD0:  FF FF FF 8B 15 18 14 02  00 81 FA 56 02 00 00 72               V   r
+0FE0:  06 5D 5F 5E 59 5B C3 42  C6 82 BF 11 02 00 22 89     ]_^Y[ B      " 
+0FF0:  15 18 14 02 00 EB EA 53  51 56 57 89 C1 31 C0 A3           SQVW  1  
+
+
+    page #   3  map page = 00002000H size = 06E0H flgs = 00H ValidValid
+
+segment # 3   offset: 000022C4
+===========
+0000:  18 14 02 00 B8 12 08 02  00 E8 C6 FD FF FF A1 20                    
+0010:  00 02 00 E8 BC FD FF FF  8B 1D 18 14 02 00 81 FB                    
+0020:  56 02 00 00 73 0F 8D 43  01 C6 83 C0 11 02 00 2E    V   s  C       .
+0030:  A3 18 14 02 00 89 C8 E8  98 FD FF FF 8B 35 18 14                 5  
+0040:  02 00 81 FE 56 02 00 00  73 0F 8D 46 01 C6 86 C0        V   s  F    
+0050:  11 02 00 20 A3 18 14 02  00 89 D0 E8 74 FD FF FF                t   
+0060:  8B 3D 18 14 02 00 81 FF  56 02 00 00 72 05 5F 5E     =      V   r _^
+0070:  59 5B C3 8D 47 01 C6 87  C0 11 02 00 3D A3 18 14    Y[  G       =   
+0080:  02 00 5F 5E 59 5B C3 40  C6 80 BF 11 02 00 0D A3      _^Y[ @        
+0090:  18 14 02 00 E9 89 03 00  00 8B 44 24 04 A3 24 00              D$  $ 
+00A0:  02 00 C3 53 56 83 EC 2C  8B 44 24 38 6A 0C A3 20       SV  , D$8j   
+00B0:  00 02 00 8D 44 24 24 50  6A 0D 6A 0B E8 00 00 00        D$$Pj j     
+00C0:  00 83 C4 10 89 C3 85 C0  74 0E 31 C0 89 44 24 28            t 1  D$(
+00D0:  89 44 24 24 89 44 24 20  89 E0 50 6A 00 E8 BE 05     D$$ D$   Pj    
+00E0:  00 00 83 C4 08 8B 44 24  04 89 44 24 10 8B 44 24          D$  D$  D$
+00F0:  0C 31 F6 89 44 24 14 8B  44 24 08 BA 16 08 02 00     1  D$  D$      
+0100:  89 44 24 18 B8 20 08 02  00 89 74 24 1C E8 E5 FE     D$       t$    
+0110:  FF FF 8B 44 24 20 E8 68  FD FF FF B8 29 08 02 00       D$  h    )   
+0120:  E8 AF FC FF FF 8B 44 24  24 E8 55 FD FF FF B8 35          D$$ U    5
+0130:  08 02 00 E8 9C FC FF FF  8B 44 24 28 E8 42 FD FF             D$( B  
+0140:  FF B8 3F 08 02 00 E8 89  FC FF FF 89 D8 E8 31 FD      ?           1 
+0150:  FF FF B8 48 08 02 00 BA  0C 00 00 00 E8 73 FC FF       H         s  
+0160:  FF 8D 44 24 10 E8 70 FD  FF FF 89 E0 50 6A 01 E8      D$  p     Pj  
+0170:  2C 05 00 00 83 C4 08 B8  4E 08 02 00 BA 08 00 00    ,       N       
+0180:  00 E8 4E FC FF FF 8B 04  24 E8 71 FC FF FF B8 59      N     $ q    Y
+0190:  08 02 00 BA 08 00 00 00  E8 37 FC FF FF 8B 44 24             7    D$
+01A0:  08 E8 59 FC FF FF B8 64  08 02 00 BA 08 00 00 00      Y    d        
+01B0:  E8 1F FC FF FF 8B 44 24  0C E8 41 FC FF FF 89 E0          D$  A     
+01C0:  50 68 00 00 00 80 E8 D5  04 00 00 B8 6F 08 02 00    Ph          o   
+01D0:  83 C4 08 BA 08 00 00 00  8B 0C 24 E8 F4 FB FF FF              $     
+01E0:  89 C8 E8 18 FC FF FF B8  79 08 02 00 E8 E3 FB FF            y       
+01F0:  FF 81 F9 01 00 00 80 72  2A 89 E0 50 68 01 00 00           r*  Ph   
+0200:  80 E8 9A 04 00 00 83 C4  08 8B 44 24 0C C1 E8 14              D$    
+0210:  83 E0 01 E8 6B FC FF FF  E8 EF 01 00 00 83 C4 2C        k          ,
+0220:  5E 5B C3 B8 7E 08 02 00  E8 A7 FB FF FF EB E9 8B    ^[  ~           
+0230:  54 24 08 8B 44 24 04 E8  BB FD FF FF BA 08 00 00    T$  D$          
+0240:  00 8B 44 24 0C E8 B5 FB  FF FF E9 BD 01 00 00 8B      D$            
+0250:  54 24 08 8B 44 24 04 E8  9B FD FF FF 8B 44 24 0C    T$  D$       D$ 
+0260:  BA 04 00 00 00 25 FF FF  00 00 EB D9 8B 54 24 08         %       T$ 
+0270:  8B 44 24 04 E8 7E FD FF  FF 8B 44 24 0C E8 01 FC     D$  ~    D$    
+0280:  FF FF E9 85 01 00 00 8B  54 24 08 8B 44 24 04 E8            T$  D$  
+0290:  63 FD FF FF 8B 54 24 10  8B 44 24 0C E8 39 FC FF    c    T$  D$  9  
+02A0:  FF E9 66 01 00 00 53 56  57 55 8B 74 24 20 8B 54      f   SVWU t$  T
+02B0:  24 18 8B 44 24 14 E8 3C  FD FF FF A1 18 14 02 00    $  D$  <        
+02C0:  8B 4C 24 1C 3D 56 02 00  00 0F 82 75 00 00 00 89     L$ =V     u    
+02D0:  C8 31 D2 39 F2 0F 83 8C  00 00 00 85 D2 74 1C 8B     1 9         t  
+02E0:  0D 18 14 02 00 81 F9 56  02 00 00 73 0E 41 C6 81           V   s A  
+02F0:  BF 11 02 00 20 89 0D 18  14 02 00 0F B6 08 C1 F9                    
+0300:  04 8B 3D 18 14 02 00 8A  99 C8 0D 02 00 81 FF 56      =            V
+0310:  02 00 00 73 0F 8D 4F 01  88 9F C0 11 02 00 89 0D       s  O         
+0320:  18 14 02 00 8A 08 80 E1  0F 0F B6 C9 8B 2D 18 14                 -  
+0330:  02 00 8A 99 C8 0D 02 00  81 FD 56 02 00 00 72 16              V   r 
+0340:  40 42 EB 8F 40 C6 80 BF  11 02 00 22 A3 18 14 02    @B  @      "    
+0350:  00 E9 79 FF FF FF 8D 4D  01 88 9D C0 11 02 00 89      y    M        
+0360:  0D 18 14 02 00 EB D9 8B  15 18 14 02 00 81 FA 56                   V
+0370:  02 00 00 73 0F 8D 42 01  C6 82 C0 11 02 00 22 A3       s  B       " 
+0380:  18 14 02 00 E8 83 00 00  00 5D 5F 5E 5B C3 BA 89             ]_^[   
+0390:  08 02 00 B8 8E 08 02 00  E8 5A FC FF FF A1 18 14             Z      
+03A0:  02 00 3D 56 02 00 00 73  0D 40 C6 80 BF 11 02 00      =V   s @      
+03B0:  22 A3 18 14 02 00 BA 08  00 00 00 8B 44 24 04 E8    "           D$  
+03C0:  3B FA FF FF 8B 15 18 14  02 00 81 FA 56 02 00 00    ;           V   
+03D0:  73 0F 8D 42 01 C6 82 C0  11 02 00 20 A3 18 14 02    s  B            
+03E0:  00 BA 08 00 00 00 8B 44  24 08 E8 10 FA FF FF 8B           D$       
+03F0:  0D 18 14 02 00 81 F9 56  02 00 00 73 0F 8D 41 01           V   s  A 
+0400:  C6 81 C0 11 02 00 22 A3  18 14 02 00 53 51 52 83          "     SQR 
+0410:  EC 04 A1 18 14 02 00 3D  56 02 00 00 0F 82 65 FC           =V     e 
+0420:  FF FF 8B 15 18 14 02 00  81 FA 56 02 00 00 73 0F              V   s 
+0430:  8D 42 01 C6 82 C0 11 02  00 0A A3 18 14 02 00 89     B              
+0440:  E0 50 8B 0D 18 14 02 00  51 68 C0 11 02 00 8B 1D     P      Qh      
+0450:  24 00 02 00 53 E8 00 00  00 00 83 C4 10 83 C4 04    $   S           
+0460:  5A 59 5B C3 53 BA 92 08  02 00 B8 8E 08 02 00 E8    ZY[ S           
+0470:  83 FB FF FF A1 18 14 02  00 3D 56 02 00 00 73 0D             =V   s 
+0480:  40 C6 80 BF 11 02 00 22  A3 18 14 02 00 8B 44 24    @      "      D$
+0490:  08 E8 3E F9 FF FF 8B 15  18 14 02 00 81 FA 56 02      >           V 
+04A0:  00 00 73 0F 8D 42 01 C6  82 C0 11 02 00 20 A3 18      s  B          
+04B0:  14 02 00 BA 08 00 00 00  8B 44 24 0C E8 3E F9 FF             D$  >  
+04C0:  FF 8B 0D 18 14 02 00 81  F9 56 02 00 00 73 0F 8D             V   s  
+04D0:  41 01 C6 81 C0 11 02 00  20 A3 18 14 02 00 BA 08    A               
+04E0:  00 00 00 8B 44 24 10 E8  13 F9 FF FF 8B 1D 18 14        D$          
+04F0:  02 00 81 FB 56 02 00 00  73 0F 8D 43 01 C6 83 C0        V   s  C    
+0500:  11 02 00 22 A3 18 14 02  00 E8 FE FE FF FF 5B C3       "          [ 
+0510:  BA 99 08 02 00 B8 8E 08  02 00 E8 D8 FA FF FF A1                    
+0520:  18 14 02 00 3D 56 02 00  00 73 0D 40 C6 80 BF 11        =V   s @    
+0530:  02 00 22 A3 18 14 02 00  8B 44 24 04 E8 93 F8 FF      "      D$     
+0540:  FF E9 7E FE FF FF 8B 44  24 04 85 C0 74 0C 8D 50      ~    D$   t  P
+0550:  01 80 38 00 74 0A 89 D0  EB F4 B8 9E 08 02 00 C3      8 t           
+0560:  89 D0 80 38 20 75 F8 40  EB F8 3C 61 72 06 3C 7A       8 u @  <ar <z
+0570:  77 02 2C 20 C3 53 8B 54  24 08 8B 4C 24 0C 8A 02    w ,  S T$  L$   
+0580:  84 C0 74 04 3C 20 75 0B  80 39 00 0F 94 C0 0F B6      t < u  9      
+0590:  C0 5B C3 0F B6 C0 E8 CF  FF FF FF 88 C3 0F B6 01     [              
+05A0:  E8 C5 FF FF FF 38 C3 75  04 42 41 EB D1 31 C0 5B         8 u BA  1 [
+05B0:  C3 53 8A 5C 24 0C 8B 54  24 10 8B 44 24 08 4A 83     S \$  T$  D$ J 
+05C0:  FA FF 74 CD 88 18 40 EB  F5 53 56 8B 54 24 0C 8B      t   @  SV T$  
+05D0:  74 24 10 85 D2 74 1B 30  FF 3A 3A 74 15 89 F1 3A    t$   t 0 ::t   :
+05E0:  39 75 14 3A 39 74 2A 8D  42 01 3A 3A 74 2E 89 C2    9u :9t* B ::t.  
+05F0:  EB F5 31 C0 5E 5B C3 0F  B6 02 E8 6B FF FF FF 88      1 ^[     k    
+0600:  C3 0F B6 01 E8 61 FF FF  FF 38 C3 75 D6 41 42 EB         a   8 u AB 
+0610:  CE 80 3A 3D 75 D1 8D 42  01 5E 5B C3 89 C2 EB B9      :=u  B ^[     
+0620:  53 8B 5C 24 0C 68 9F 08  02 00 8B 44 24 0C 50 E8    S \$ h     D$ P 
+0630:  95 FF FF FF 89 C1 83 C4  08 89 C2 31 C0 85 C9 75               1   u
+0640:  1C BA A3 08 02 00 8A 0A  84 C9 74 18 3D F0 00 00              t =   
+0650:  00 73 11 40 42 88 88 1B  14 02 00 EB E9 80 39 00     s @B         9 
+0660:  74 DF EB E2 85 C0 76 09  80 B8 1B 14 02 00 5C 75    t     v       \u
+0670:  17 8A 33 84 F6 74 1B 3D  03 01 00 00 73 14 40 43      3  t =    s @C
+0680:  88 B0 1B 14 02 00 EB E9  40 C6 80 1B 14 02 00 5C            @      \
+0690:  EB DF C6 80 1C 14 02 00  00 B8 1C 14 02 00 5B C3                  [ 
+06A0:  53 57 8B 44 24 0C 8B 7C  24 10 33 C9 0F A2 89 07    SW D$  |$ 3     
+06B0:  89 5F 04 89 4F 08 89 57  0C 5F 5B C3 8B 44 24 04     _  O  W _[  D$ 
+06C0:  64 8B 00 C3 83 EC 08 0F  01 04 24 8B 4C 24 0C 0F    d         $ L$  
+06D0:  B7 04 24 89 01 8B 44 24  02 89 41 04 83 C4 08 C3      $   D$  A     
+
+
+
+object  2: virtual memory size             = 00001520H
+          relocation base address          = 00020000H
+          object flag bits                 = 00002003H
+          object page table index          = 00000004H
+          # of object page table entries   = 00000001H
+          reserved                         = 00000000H
+          flags = 00002003: READABLE | WRITABLE | BIG
+    page #   4  map page = 000026E0H size = 0DD9H flgs = 00H ValidValid
+
+segment # 4   offset: 000029A4
+===========
+0000:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00                    
+0010:  00 00 00 00 00 00 00 00  00 00 00 00 F8 07 02 00                    
+0020:  10 08 02 00 01 00 00 00  6D 6F 64 6F 00 6D 6F 64            modo mod
+0030:  6F 5F 63 62 30 00 6D 6F  64 6F 5F 63 62 32 00 6D    o_cb0 modo_cb2 m
+0040:  6F 64 6F 5F 63 62 33 00  6D 6F 64 6F 5F 63 62 31    odo_cb3 modo_cb1
+0050:  32 00 6D 6F 64 6F 5F 63  62 31 34 00 6D 6F 64 6F    2 modo_cb14 modo
+0060:  5F 63 62 33 30 00 6D 6F  64 6F 5F 63 62 34 30 00    _cb30 modo_cb40 
+0070:  63 72 00 61 62 0D 63 00  6C 66 00 61 62 0A 63 00    cr ab c lf ab c 
+0080:  63 72 6C 66 00 61 62 0D  0A 63 00 74 61 62 5F 63    crlf ab  c tab_c
+0090:  30 00 09 78 00 74 61 62  5F 63 33 00 74 61 62 5F    0  x tab_c3 tab_
+00A0:  63 37 00 74 61 62 5F 63  38 00 74 61 62 5F 66 69    c7 tab_c8 tab_fi
+00B0:  6E 00 62 73 5F 63 30 00  08 78 00 62 73 5F 6D 65    n bs_c0  x bs_me
+00C0:  64 69 6F 00 61 62 63 08  78 00 62 65 6C 00 61 07    dio abc x bel a 
+00D0:  62 00 6E 75 6C 00 61 00  62 00 65 73 63 5F 73 6F    b nul a b esc_so
+00E0:  6C 6F 00 61 1B 62 00 75  6C 74 69 6D 61 5F 63 6F    lo a b ultima_co
+00F0:  6C 00 58 59 00 75 6C 74  69 6D 61 5F 63 65 6C 64    l XY ultima_celd
+0100:  61 00 6C 66 5F 75 6C 74  69 6D 61 5F 66 69 6C 61    a lf_ultima_fila
+0110:  00 61 0A 62 00 73 67 72  5F 73 69 6E 00 1B 5B 6D     a b sgr_sin  [m
+0120:  5A 00 73 67 72 5F 75 6E  6F 00 1B 5B 31 6D 5A 00    Z sgr_uno  [1mZ 
+0130:  73 67 72 5F 64 6F 73 00  1B 5B 31 3B 33 31 6D 5A    sgr_dos  [1;31mZ
+0140:  00 73 67 72 5F 72 61 6E  67 6F 00 1B 5B 39 39 6D     sgr_rango  [99m
+0150:  5A 00 63 75 70 5F 73 69  6E 00 1B 5B 48 5A 00 63    Z cup_sin  [HZ c
+0160:  75 70 5F 75 6E 6F 00 1B  5B 35 48 5A 00 63 75 70    up_uno  [5HZ cup
+0170:  5F 64 6F 73 00 1B 5B 35  3B 31 30 48 5A 00 63 75    _dos  [5;10HZ cu
+0180:  70 5F 72 61 6E 67 6F 00  1B 5B 39 39 3B 31 39 39    p_rango  [99;199
+0190:  48 5A 00 68 76 70 5F 64  6F 73 00 1B 5B 35 3B 31    HZ hvp_dos  [5;1
+01A0:  30 66 5A 00 65 64 5F 73  69 6E 00 1B 5B 4A 5A 00    0fZ ed_sin  [JZ 
+01B0:  65 64 5F 75 6E 6F 00 1B  5B 32 4A 5A 00 65 64 5F    ed_uno  [2JZ ed_
+01C0:  64 6F 73 00 1B 5B 32 3B  33 4A 5A 00 65 64 5F 72    dos  [2;3JZ ed_r
+01D0:  61 6E 67 6F 00 1B 5B 39  39 4A 5A 00 65 6C 5F 73    ango  [99JZ el_s
+01E0:  69 6E 00 1B 5B 4B 5A 00  65 6C 5F 75 6E 6F 00 1B    in  [KZ el_uno  
+01F0:  5B 30 4B 5A 00 65 6C 5F  64 6F 73 00 1B 5B 31 3B    [0KZ el_dos  [1;
+0200:  32 4B 5A 00 65 6C 5F 72  61 6E 67 6F 00 1B 5B 39    2KZ el_rango  [9
+0210:  39 4B 5A 00 64 65 73 63  6F 6E 6F 63 69 64 61 00    9KZ desconocida 
+0220:  1B 5B 35 7A 5A 00 64 65  73 63 6F 6E 6F 63 69 64     [5zZ desconocid
+0230:  61 5F 70 72 69 76 00 1B  5B 3F 37 68 5A 00 63 6F    a_priv  [?7hZ co
+0240:  72 74 61 64 61 00 61 62  1B 5B 31 3B 33 00 31 6D    rtada ab [1;3 1m
+0250:  5A 00 6B 62 64 67 65 74  73 74 61 74 75 73 00 6B    Z kbdgetstatus k
+0260:  62 64 67 65 74 73 74 61  74 75 73 5F 63 62 30 00    bdgetstatus_cb0 
+0270:  6B 62 64 67 65 74 73 74  61 74 75 73 5F 63 62 38    kbdgetstatus_cb8
+0280:  00 6B 62 64 67 65 74 73  74 61 74 75 73 5F 63 62     kbdgetstatus_cb
+0290:  31 32 00 65 73 70 61 63  69 6F 00 6C 61 20 62 61    12 espacio la ba
+02A0:  72 72 61 20 65 73 70 61  63 69 61 64 6F 72 61 00    rra espaciadora 
+02B0:  65 78 63 6C 61 6D 61 63  69 6F 6E 00 21 20 28 4D    exclamacion ! (M
+02C0:  61 79 75 73 20 79 20 31  20 65 6E 20 65 6C 20 74    ayus y 1 en el t
+02D0:  65 63 6C 61 64 6F 20 64  65 20 45 45 2E 20 55 55    eclado de EE. UU
+02E0:  2E 29 00 63 65 72 6F 00  30 20 64 65 20 6C 61 20    .) cero 0 de la 
+02F0:  66 69 6C 61 20 64 65 20  6E 75 6D 65 72 6F 73 00    fila de numeros 
+0300:  61 00 61 20 6D 69 6E 75  73 63 75 6C 61 00 61 5F    a a minuscula a_
+0310:  6D 61 79 75 73 00 41 20  6D 61 79 75 73 63 75 6C    mayus A mayuscul
+0320:  61 20 28 4D 61 79 75 73  20 79 20 61 29 00 74 69    a (Mayus y a) ti
+0330:  6C 64 65 00 7E 20 28 30  78 37 45 29 00 69 6E 74    lde ~ (0x7E) int
+0340:  72 6F 00 49 6E 74 72 6F  00 72 65 74 72 6F 63 65    ro Intro retroce
+0350:  73 6F 00 52 65 74 72 6F  63 65 73 6F 00 63 74 72    so Retroceso ctr
+0360:  6C 5F 72 65 74 72 6F 63  65 73 6F 00 43 74 72 6C    l_retroceso Ctrl
+0370:  20 79 20 52 65 74 72 6F  63 65 73 6F 00 74 61 62     y Retroceso tab
+0380:  00 54 61 62 00 61 72 72  69 62 61 00 66 6C 65 63     Tab arriba flec
+0390:  68 61 20 61 72 72 69 62  61 00 61 62 61 6A 6F 00    ha arriba abajo 
+03A0:  66 6C 65 63 68 61 20 61  62 61 6A 6F 00 64 65 72    flecha abajo der
+03B0:  65 63 68 61 00 66 6C 65  63 68 61 20 64 65 72 65    echa flecha dere
+03C0:  63 68 61 00 69 7A 71 75  69 65 72 64 61 00 66 6C    cha izquierda fl
+03D0:  65 63 68 61 20 69 7A 71  75 69 65 72 64 61 00 66    echa izquierda f
+03E0:  31 00 46 31 00 66 32 00  46 32 00 66 33 00 46 33    1 F1 f2 F2 f3 F3
+03F0:  00 66 34 00 46 34 00 66  61 6C 6C 6F 00 7A 6F 6E     f4 F4 fallo zon
+0400:  61 00 70 75 6E 74 65 72  6F 00 69 6E 64 69 63 65    a puntero indice
+0410:  00 63 61 6E 61 72 69 6F  00 66 6F 6E 64 6F 00 67     canario fondo g
+0420:  65 74 63 75 72 70 6F 73  5F 61 70 69 72 65 74 00    etcurpos_apiret 
+0430:  64 69 66 00 6C 65 65 72  5F 61 70 69 72 65 74 00    dif leer_apiret 
+0440:  6C 65 65 72 5F 63 62 00  63 65 6C 64 61 73 00 74    leer_cb celdas t
+0450:  72 61 6D 6F 73 00 67 65  74 61 6E 73 69 00 61 6E    ramos getansi an
+0460:  73 69 5F 6E 6F 5F 72 65  73 74 61 75 72 61 64 6F    si_no_restaurado
+0470:  00 61 70 69 72 65 74 00  63 62 00 62 79 74 65 73     apiret cb bytes
+0480:  00 67 65 74 6D 6F 64 65  00 74 69 70 6F 00 63 6F     getmode tipo co
+0490:  6C 6F 72 65 73 00 63 6F  6C 75 6D 6E 61 73 00 66    lores columnas f
+04A0:  69 6C 61 73 00 64 69 6D  65 6E 73 69 6F 6E 65 73    ilas dimensiones
+04B0:  00 63 6F 6C 00 66 69 6C  61 00 73 65 74 63 75 72     col fila setcur
+04C0:  70 6F 73 00 73 65 74 63  75 72 70 6F 73 5F 75 6C    pos setcurpos_ul
+04D0:  74 69 6D 61 00 73 65 74  63 75 72 70 6F 73 5F 66    tima setcurpos_f
+04E0:  69 6C 61 00 73 65 74 63  75 72 70 6F 73 5F 63 6F    ila setcurpos_co
+04F0:  6C 00 73 65 74 63 75 72  70 6F 73 5F 66 66 66 66    l setcurpos_ffff
+0500:  5F 66 69 6C 61 00 73 65  74 63 75 72 70 6F 73 5F    _fila setcurpos_
+0510:  66 66 66 66 5F 63 6F 6C  00 68 61 6E 64 6C 65 5F    ffff_col handle_
+0520:  67 65 74 63 75 72 70 6F  73 00 68 00 68 61 6E 64    getcurpos h hand
+0530:  6C 65 5F 77 72 74 74 74  79 00 68 61 6E 64 6C 65    le_wrttty handle
+0540:  5F 6B 62 64 67 65 74 73  74 61 74 75 73 00 68 61    _kbdgetstatus ha
+0550:  6E 64 6C 65 5F 6B 62 64  63 68 61 72 69 6E 00 63    ndle_kbdcharin c
+0560:  75 72 73 6F 72 5F 6D 6F  76 69 64 6F 00 63 75 72    ursor_movido cur
+0570:  73 6F 72 5F 66 69 6C 61  00 63 75 72 73 6F 72 5F    sor_fila cursor_
+0580:  63 6F 6C 00 41 42 43 44  45 00 77 72 74 63 68 61    col ABCDE wrtcha
+0590:  72 73 74 72 00 77 72 74  63 68 61 72 73 74 72 5F    rstr wrtcharstr_
+05A0:  66 69 6E 00 77 72 74 63  68 61 72 73 74 72 5F 66    fin wrtcharstr_f
+05B0:  69 6C 61 00 77 72 74 63  68 61 72 73 74 72 5F 63    ila wrtcharstr_c
+05C0:  6F 6C 00 77 72 74 63 65  6C 6C 73 74 72 00 77 72    ol wrtcellstr wr
+05D0:  74 63 65 6C 6C 73 74 72  5F 69 6D 70 61 72 00 77    tcellstr_impar w
+05E0:  72 74 63 65 6C 6C 73 74  72 5F 66 69 6E 00 72 65    rtcellstr_fin re
+05F0:  61 64 63 65 6C 6C 73 74  72 00 72 65 61 64 63 65    adcellstr readce
+0600:  6C 6C 73 74 72 5F 69 6D  70 61 72 00 72 65 61 64    llstr_impar read
+0610:  63 65 6C 6C 73 74 72 5F  63 65 72 6F 00 72 65 61    cellstr_cero rea
+0620:  64 63 65 6C 6C 73 74 72  5F 66 69 6C 61 00 72 65    dcellstr_fila re
+0630:  61 64 63 65 6C 6C 73 74  72 5F 66 69 6E 00 72 65    adcellstr_fin re
+0640:  61 64 63 65 6C 6C 73 74  72 5F 66 75 65 72 61 00    adcellstr_fuera 
+0650:  73 63 72 6F 6C 6C 75 70  00 73 63 72 6F 6C 6C 75    scrollup scrollu
+0660:  70 5F 63 65 72 6F 00 73  63 72 6F 6C 6C 75 70 5F    p_cero scrollup_
+0670:  66 66 66 66 00 73 63 72  6F 6C 6C 75 70 5F 70 61    ffff scrollup_pa
+0680:  6E 74 61 6C 6C 61 00 73  63 72 6F 6C 6C 75 70 5F    ntalla scrollup_
+0690:  69 6E 76 65 72 74 69 64  6F 00 73 63 72 6F 6C 6C    invertido scroll
+06A0:  75 70 5F 66 75 65 72 61  00 65 73 63 72 69 74 6F    up_fuera escrito
+06B0:  73 00 6F 6E 00 6F 66 66  00 74 74 79 00 64 77 00    s on off tty dw 
+06C0:  61 6E 73 69 5F 61 70 69  72 65 74 00 6B 62 64 66    ansi_apiret kbdf
+06D0:  6C 75 73 68 62 75 66 66  65 72 00 6B 62 64 63 68    lushbuffer kbdch
+06E0:  61 72 69 6E 5F 6E 6F 77  61 69 74 00 6B 62 64 70    arin_nowait kbdp
+06F0:  65 65 6B 00 6B 62 64 63  68 61 72 69 6E 5F 77 61    eek kbdcharin_wa
+0700:  69 74 35 00 6D 61 6E 75  61 6C 5F 65 73 74 61 64    it5 manual_estad
+0710:  6F 00 74 65 63 6C 61 00  72 65 73 74 6F 00 61 75    o tecla resto au
+0720:  74 6F 70 72 75 65 62 61  00 63 61 6E 61 72 69 6F    toprueba canario
+0730:  73 00 4D 41 4E 55 41 4C  00 56 49 4F 4B 42 44 00    s MANUAL VIOKBD 
+0740:  41 55 54 4F 00 76 61 72  69 61 6E 74 65 00 63 74    AUTO variante ct
+0750:  78 00 68 74 79 70 65 31  00 61 74 74 72 00 76 69    x htype1 attr vi
+0760:  6F 6B 62 64 00 6D 61 6E  65 6A 61 64 6F 72 00 62    okbd manejador b
+0770:  6C 6F 71 75 65 00 70 69  6C 61 31 36 00 62 6C 6F    loque pila16 blo
+0780:  71 75 65 5F 61 6C 74 6F  00 64 69 72 31 36 00 76    que_alto dir16 v
+0790:  61 6C 6F 72 00 61 6E 73  69 5F 69 6E 69 63 69 61    alor ansi_inicia
+07A0:  6C 00 6D 61 6E 75 61 6C  00 70 6F 73 69 63 69 6F    l manual posicio
+07B0:  6E 00 68 61 6E 64 6C 65  73 00 65 73 63 72 69 74    n handles escrit
+07C0:  75 72 61 73 00 6C 65 63  74 75 72 61 73 00 64 65    uras lecturas de
+07D0:  73 70 6C 61 7A 61 6D 69  65 6E 74 6F 73 00 74 65    splazamientos te
+07E0:  63 6C 61 64 6F 00 61 6E  73 69 5F 66 69 6E 61 6C    clado ansi_final
+07F0:  00 6F 6B 00 66 69 6E 00  78 63 70 74 00 64 69 72     ok fin xcpt dir
+0800:  00 69 6E 66 6F 30 00 69  6E 66 6F 31 00 00 00 00     info0 info1    
+0810:  3F 00 53 30 20 00 76 65  72 5F 6D 61 6A 6F 72 00    ? S0  ver_major 
+0820:  63 61 62 65 63 65 72 61  00 20 76 65 72 5F 6D 69    cabecera  ver_mi
+0830:  6E 6F 72 3D 00 20 76 65  72 5F 72 65 76 3D 00 20    nor=  ver_rev=  
+0840:  61 70 69 72 65 74 3D 00  20 63 70 75 3D 00 20 63    apiret=  cpu=  c
+0850:  70 75 31 5F 65 61 78 3D  00 20 63 70 75 31 5F 65    pu1_eax=  cpu1_e
+0860:  63 78 3D 00 20 63 70 75  31 5F 65 64 78 3D 00 20    cx=  cpu1_edx=  
+0870:  63 70 75 5F 65 78 74 3D  00 20 6E 78 3D 00 22 73    cpu_ext=  nx= "s
+0880:  69 6E 5F 68 6F 6A 61 22  00 70 69 6C 61 00 63 74    in_hoja" pila ct
+0890:  78 00 6D 6F 64 75 6C 6F  00 68 6D 6F 64 00 00 54    x modulo hmod  T
+08A0:  4D 50 00 43 3A 00 00 00  30 31 32 33 34 35 36 37    MP C:   01234567
+08B0:  38 39 41 42 43 44 45 46  00 1B 5B 30 6D 00 22 00    89ABCDEF  [0m " 
+08C0:  00 00 00 00 00 00 02 00  00 00 03 00 00 00 0C 00                    
+08D0:  00 00 0E 00 00 00 1E 00  00 00 28 00 00 00 28 00              (   ( 
+08E0:  02 00 2D 00 02 00 36 00  02 00 3F 00 02 00 48 00      -   6   ?   H 
+08F0:  02 00 52 00 02 00 5C 00  02 00 66 00 02 00 41 4F      R   \   f   AO
+0900:  42 2F 43 5F 00 70 00 02  00 73 00 02 00 04 00 00    B/C_ p   s      
+0910:  00 00 00 00 00 00 00 00  00 02 00 00 00 05 00 00                    
+0920:  00 78 00 02 00 7B 00 02  00 04 00 00 00 00 00 00     x   {          
+0930:  00 00 00 00 00 02 00 00  00 05 00 00 00 80 00 02                    
+0940:  00 85 00 02 00 05 00 00  00 00 00 00 00 00 00 00                    
+0950:  00 02 00 00 00 05 00 00  00 8B 00 02 00 92 00 02                    
+0960:  00 02 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+0970:  00 00 00 00 00 95 00 02  00 92 00 02 00 02 00 00                    
+0980:  00 00 00 00 00 00 00 00  00 02 00 00 00 03 00 00                    
+0990:  00 9C 00 02 00 92 00 02  00 02 00 00 00 00 00 00                    
+09A0:  00 00 00 00 00 02 00 00  00 07 00 00 00 A3 00 02                    
+09B0:  00 92 00 02 00 02 00 00  00 00 00 00 00 00 00 00                    
+09C0:  00 02 00 00 00 08 00 00  00 AA 00 02 00 92 00 02                    
+09D0:  00 02 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+09E0:  00 FD FF FF FF B2 00 02  00 B8 00 02 00 02 00 00                    
+09F0:  00 00 00 00 00 00 00 00  00 03 00 00 00 00 00 00                    
+0A00:  00 BB 00 02 00 C4 00 02  00 05 00 00 00 00 00 00                    
+0A10:  00 00 00 00 00 02 00 00  00 05 00 00 00 CA 00 02                    
+0A20:  00 CE 00 02 00 03 00 00  00 00 00 00 00 00 00 00                    
+0A30:  00 02 00 00 00 05 00 00  00 D2 00 02 00 D6 00 02                    
+0A40:  00 03 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+0A50:  00 05 00 00 00 DA 00 02  00 E3 00 02 00 03 00 00                    
+0A60:  00 00 00 00 00 00 00 00  00 02 00 00 00 05 00 00                    
+0A70:  00 E7 00 02 00 F2 00 02  00 02 00 00 00 00 00 00                    
+0A80:  00 00 00 00 00 03 00 00  00 FF FF FF FF F5 00 02                    
+0A90:  00 F2 00 02 00 02 00 00  00 00 00 00 00 00 00 00                    
+0AA0:  00 FF FF FF FF FF FF FF  FF 02 01 02 00 11 01 02                    
+0AB0:  00 03 00 00 00 00 00 00  00 00 00 00 00 FF FF FF                    
+0AC0:  FF 05 00 00 00 15 01 02  00 1D 01 02 00 04 00 00                    
+0AD0:  00 00 00 00 00 00 00 00  00 02 00 00 00 05 00 00                    
+0AE0:  00 22 01 02 00 2A 01 02  00 05 00 00 00 00 00 00     "   *          
+0AF0:  00 00 00 00 00 02 00 00  00 05 00 00 00 30 01 02                 0  
+0B00:  00 38 01 02 00 08 00 00  00 00 00 00 00 00 00 00     8              
+0B10:  00 02 00 00 00 05 00 00  00 41 01 02 00 4B 01 02             A   K  
+0B20:  00 06 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+0B30:  00 05 00 00 00 52 01 02  00 5A 01 02 00 04 00 00         R   Z      
+0B40:  00 00 00 00 00 00 00 00  00 02 00 00 00 05 00 00                    
+0B50:  00 5F 01 02 00 67 01 02  00 05 00 00 00 00 00 00     _   g          
+0B60:  00 00 00 00 00 02 00 00  00 05 00 00 00 6D 01 02                 m  
+0B70:  00 75 01 02 00 08 00 00  00 00 00 00 00 00 00 00     u              
+0B80:  00 02 00 00 00 05 00 00  00 7E 01 02 00 88 01 02             ~      
+0B90:  00 0A 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+0BA0:  00 05 00 00 00 93 01 02  00 9B 01 02 00 08 00 00                    
+0BB0:  00 00 00 00 00 00 00 00  00 02 00 00 00 05 00 00                    
+0BC0:  00 A4 01 02 00 AB 01 02  00 04 00 00 00 00 00 00                    
+0BD0:  00 00 00 00 00 02 00 00  00 05 00 00 00 B0 01 02                    
+0BE0:  00 B7 01 02 00 05 00 00  00 00 00 00 00 00 00 00                    
+0BF0:  00 02 00 00 00 05 00 00  00 BD 01 02 00 C4 01 02                    
+0C00:  00 07 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+0C10:  00 05 00 00 00 CC 01 02  00 D5 01 02 00 06 00 00                    
+0C20:  00 00 00 00 00 00 00 00  00 02 00 00 00 05 00 00                    
+0C30:  00 DC 01 02 00 E3 01 02  00 04 00 00 00 00 00 00                    
+0C40:  00 00 00 00 00 02 00 00  00 0A 00 00 00 E8 01 02                    
+0C50:  00 EF 01 02 00 05 00 00  00 00 00 00 00 00 00 00                    
+0C60:  00 02 00 00 00 0A 00 00  00 F5 01 02 00 FC 01 02                    
+0C70:  00 07 00 00 00 00 00 00  00 00 00 00 00 02 00 00                    
+0C80:  00 0A 00 00 00 04 02 02  00 0D 02 02 00 06 00 00                    
+0C90:  00 00 00 00 00 00 00 00  00 02 00 00 00 0A 00 00                    
+0CA0:  00 14 02 02 00 20 02 02  00 05 00 00 00 00 00 00                    
+0CB0:  00 00 00 00 00 02 00 00  00 05 00 00 00 26 02 02                 &  
+0CC0:  00 37 02 02 00 06 00 00  00 00 00 00 00 00 00 00     7              
+0CD0:  00 02 00 00 00 05 00 00  00 3E 02 02 00 46 02 02             >   F  
+0CE0:  00 07 00 00 00 4E 02 02  00 03 00 00 00 02 00 00         N          
+0CF0:  00 05 00 00 00 0A 00 00  00 00 00 00 00 08 00 00                    
+0D00:  00 0C 00 00 00 52 02 02  00 5F 02 02 00 70 02 02         R   _   p  
+0D10:  00 81 02 02 00 93 02 02  00 9B 02 02 00 B0 02 02                    
+0D20:  00 BC 02 02 00 E3 02 02  00 E8 02 02 00 00 03 02                    
+0D30:  00 02 03 02 00 0E 03 02  00 16 03 02 00 2E 03 02                 .  
+0D40:  00 34 03 02 00 3D 03 02  00 43 03 02 00 49 03 02     4   =   C   I  
+0D50:  00 53 03 02 00 5D 03 02  00 6C 03 02 00 7D 03 02     S   ]   l   }  
+0D60:  00 81 03 02 00 85 03 02  00 8C 03 02 00 9A 03 02                    
+0D70:  00 A0 03 02 00 AD 03 02  00 B5 03 02 00 C4 03 02                    
+0D80:  00 CE 03 02 00 DF 03 02  00 E2 03 02 00 E5 03 02                    
+0D90:  00 E8 03 02 00 EB 03 02  00 EE 03 02 00 F1 03 02                    
+0DA0:  00 F4 03 02 00 0D 0A 56  49 4F 4B 42 44 3A 20 70           VIOKBD: p
+0DB0:  75 6C 73 65 20 00 20 79  20 6E 61 64 61 20 6D 61    ulse   y nada ma
+0DC0:  73 2E 0D 0A 00 20 07 00  30 31 32 33 34 35 36 37    s.      01234567
+0DD0:  38 39 41 42 43 44 45 46  00                         89ABCDEF 
+
+
+
+object  3: virtual memory size             = 00008000H
+          relocation base address          = 00030000H
+          object flag bits                 = 00002003H
+          object page table index          = 00000005H
+          # of object page table entries   = 00000000H
+          reserved                         = 00000000H
+          flags = 00002003: READABLE | WRITABLE | BIG
+
+object  4: virtual memory size             = 00000041H
+          relocation base address          = 00040000H
+          object flag bits                 = 00001005H
+          object page table index          = 00000005H
+          # of object page table entries   = 00000001H
+          reserved                         = 00000000H
+          flags = 00001005: READABLE | EXECUTABLE | 16:16_ALIAS
+    page #   5  map page = 000034B9H size = 0041H flgs = 00H ValidValid
+
+segment # 5   offset: 0000377D
+===========
+0000:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00                    
+0010:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00                    
+0020:  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00                    
+0030:  00 00 00 00 00 00 00 00  04 00 00 00 FF 5E 00 66                 ^ f
+0040:  CB                                                   
+
+
+
+                             Resident Names Table                             
+==============================================================================
+0: VIOKBD.EXE
+
+                               Fixup Page Table                               
+==============================================================================
+  0:00000000       1:00000013       2:00000049       3:00000057
+  4:00000057       5:000000B2
+
+                              Fixup Record Table                              
+==============================================================================
+Source  Target
+  type  flags
+  ====  ====
+   08    81   src off = 002C   mod ord #   = 03   import ord #     = EA
+   08    81   src off = 0047   mod ord #   = 03   import ord #     = EA
+   08    01   src off = 0ACB   mod ord #   = 03   import ord #     = 011A
+   08    01   src off = 032B   mod ord #   = 03   import ord #     = 011A
+   08    01   src off = 0916   mod ord #   = 03   import ord #     = 0111
+   08    81   src off = 0967   mod ord #   = 03   import ord #     = E0
+   08    01   src off = 09CB   mod ord #   = 03   import ord #     = 0162
+   08    01   src off = 09F1   mod ord #   = 03   import ord #     = 012B
+   08    01   src off = 0B76   mod ord #   = 03   import ord #     = 0163
+   08    01   src off = 0B82   mod ord #   = 03   import ord #     = 0130
+   08    81   src off = 0DC8   mod ord #   = 03   import ord #     = EA
+   08    01   src off = 00BD   mod ord #   = 03   import ord #     = 015C
+   08    01   src off = 0456   mod ord #   = 03   import ord #     = 011A
+   13    81   src off = 0000   mod ord #   = 01   import ord #     = 15
+   13    81   src off = 0004   mod ord #   = 01   import ord #     = 09
+   13    81   src off = 0008   mod ord #   = 01   import ord #     = 0F
+   13    81   src off = 000C   mod ord #   = 01   import ord #     = 13
+   13    81   src off = 0010   mod ord #   = 01   import ord #     = 0D
+   13    81   src off = 0014   mod ord #   = 01   import ord #     = 0A
+   13    81   src off = 0018   mod ord #   = 01   import ord #     = 18
+   13    81   src off = 001C   mod ord #   = 01   import ord #     = 07
+   13    81   src off = 0020   mod ord #   = 01   import ord #     = 03
+   13    81   src off = 0024   mod ord #   = 01   import ord #     = 05
+   13    81   src off = 0028   mod ord #   = 02   import ord #     = 04
+   13    81   src off = 002C   mod ord #   = 02   import ord #     = 16
+   13    81   src off = 0030   mod ord #   = 02   import ord #     = 0D
+   13    81   src off = 0034   mod ord #   = 02   import ord #     = 0A
+   13    00   src off = 0038   object #    = 04   target off       = 003C
+
+                           Import Module Name Table                           
+==============================================================================
+VIOCALLS
+KBDCALLS
+DOSCALLS
+
+                           Nonresident Names Table                            
+==============================================================================

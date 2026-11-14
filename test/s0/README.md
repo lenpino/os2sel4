@@ -18,6 +18,8 @@ comparan con la salida de ArcaOS.
   - `xcpt.c`: manejador de excepciones de los casos riesgosos (D-160).
   - `doscalls.lnk`, `nls.lnk`: importaciones, cada una con su fila en
     `docs/fuentes.md`.
+  - `thunk16.asm`, `thunk16.h`: llamada a una entrada `_Far16 _Pascal` de
+    16 bits sin runtime (Spec H6, R1); la usa `VIOKBD`.
 - `plantilla/`: esqueleto de una sonda nueva.
 - Un directorio por sonda, con su README (qué observa, importaciones, si es
   dual y qué se excluye de la comparación) y, si es dual, `reglas.txt`.
@@ -34,6 +36,7 @@ comparan con la salida de ArcaOS.
 | H, semáforos | `SEMMTX` (SM) | `SEMMTX` |
 | I, terminación | `DLLTERM` (S13) | — |
 | J, archivos | `ARCHIVOS` (S12) | — |
+| K, consola de texto | `VIOKBD` (H6; grupo KM, su caso manual de teclado) | — |
 
 ## Uso
 

@@ -1,0 +1,67 @@
+Sonda VIOKBD (Spec H6, R1; grupos K y KM de S0.CMD)
+
+Observa la VIO y el KBD de 16 bits de ArcaOS: el subconjunto de la etapa 1
+y lo que DosWrite al handle 1 y VioWrtTTY hacen con cada byte, con ANSI
+activo e inactivo. La sonda dibuja en la pantalla y la deja en blanco al
+terminar. Su salida va a un archivo de OUT, no a la pantalla.
+
+1. Antes de empezar
+   - Corre la sonda en una sesion de comandos que solo tenga la sonda: no
+     uses la sesion para otra cosa mientras corre.
+   - No toques el teclado durante el grupo K: la sonda vacia el bufer del
+     teclado y lee sin esperar; una tecla pulsada cambiaria lo observado.
+   - S0.CMD exige la variable S0_SESION, que dice en que tipo de sesion
+     corre la sonda: PANTALLA (pantalla completa) o VENTANA. La sonda no lo
+     averigua. Sin la variable, S0.CMD no la ejecuta y escribe "hueco=1".
+
+2. Pantalla completa
+   a. Abre una sesion "OS/2 pantalla completa" (OS/2 Full Screen).
+   b. Y:
+      CD \S0
+      SET S0_SESION=PANTALLA
+      S0 K
+   c. Cuando termine, el caso manual de teclado:
+      S0 KM
+      La sonda pide una tecla por vez ("VIOKBD: pulse ..."). Pulsa solo esa
+      tecla, una vez, sin mantenerla. Son 18 teclas: espacio, !, 0, a, A,
+      ~, Intro, Retroceso, Ctrl+Retroceso, Tab, las cuatro flechas y F1 a
+      F4. Si una tecla no existe en tu teclado, anota cual pulsaste.
+   d. Salidas: OUT\VIOKBD-PANTALLA.TXT y OUT\VIOKBD-MANUAL-PANTALLA.TXT.
+
+3. Ventana
+   a. Abre una "Ventana OS/2" (OS/2 Window).
+   b. Y:
+      CD \S0
+      SET S0_SESION=VENTANA
+      S0 K
+      S0 KM
+   c. Salidas: OUT\VIOKBD-VENTANA.TXT y OUT\VIOKBD-MANUAL-VENTANA.TXT.
+
+4. Cada salida termina con "S0 VIOKBD.fin errorlevel=<n>". 0 es normal;
+   2 indica que la autoprueba de la llamada a 16 bits fallo; 3, una
+   comprobacion de la sonda (buffer, canario o dimensiones, en la linea
+   "fallo"); 99, una excepcion (lineas "xcpt" y "dir"). Con 2, 3 o 99 no
+   repitas: avisa con el archivo.
+
+5. Paquete 32TEXT (textmode.zip; D-270). No lo descomprimas en la VM ni
+   ejecutes nada de el todavia.
+   a. Deja el archivo textmode.zip original, sin cambios, en la carpeta
+      compartida del Mac, en S0/TEXTMODE/textmode.zip
+      (~/os2lab/compartida/S0/TEXTMODE/ si no cambiaste S0_SHARED).
+   b. En el Mac se comprueban por SHA-256, contra el corpus, estos tres
+      archivos del paquete (el readme se llama readme.t32 en la lista del
+      propio readme, lineas 24 a 37; el corpus lo guarda como readme.32t;
+      el paquete puede traerlos dentro de text32.zip):
+        readme (readme.t32 o readme.32t)
+          290748e99da20b9cbf5d83831bd57f46e0ba100f2a4ce864295f649467befabc
+        bsesub.h
+          5338e3f17347fa4ec6cc1ac767174c00e433cf026b9efffe08733bb4ab493f38
+        os2char2.lib
+          7cd57eae80ab8acf14432e14dcb3e37a59e3a60ab368a52fdadbd4144ca7e1a9
+   c. Procedimiento (lo hace Claude Code en el Mac, no en la VM): copiar
+      textmode.zip a una carpeta vacia de out/, descomprimir alli (y
+      text32.zip si esta dentro), calcular "shasum -a 256" de los tres
+      archivos y comparar. os2char2.dll no se abre ni se lee: solo se
+      registra su SHA-256 y su tamano. Si un hash difiere, o falta un
+      archivo, se detiene y se pregunta (D-270, 1).
+   d. Nada del paquete se versiona en el repositorio.

@@ -1,5 +1,7 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|<PROBE> ...]   (no arguments: every group)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|<PROBE> ...]
+   (no arguments: groups A to J; K and KM draw on the screen and run only
+   when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -20,7 +22,9 @@ call directory dir
    alone in OUT\<name>.TXT (CRLF-HELLO, S0 implementation decision 11);
    COPIA = no program: copies \OS2\DLL\*.DLL and \OS2\*.DLL of the boot
    drive to DLLSCAN\ for scripts/s0-dllscan.py on the Mac (D-162; they are
-   never versioned). A program that does not exist (EXEPK1.EXE and
+   never versioned); ARCHIVO = no redirection: handle 1 stays on the screen
+   and the probe receives OUT\<name>-<S0_SESION>.TXT as its first argument
+   (VIOKBD, Spec H6, R1). A program that does not exist (EXEPK1.EXE and
    EXEPK2.EXE until they are made, README of EXEPACK) leaves the line
    «S0 <PROBE>.ausente programa="<name>"». */
 n = 0
@@ -125,6 +129,12 @@ call agregar 'J', 'ARCHIVOS',  'LLENO',     'ARCHIVOS.EXE LLENO',     'AMBOS'
    opens and, if S0_LLENO is set, cbFile larger than the free space. */
 call agregar 'J', 'ARCHIVOS',  'FACHADA',   'ARCHIVOS.EXE FACHADA',   'AMBOS'
 
+/* Group K (Spec H6, R1): VIOKBD, the 16-bit VIO and KBD; KM is its manual
+   keyboard case, one key per question. S0_SESION (PANTALLA or VENTANA)
+   names the type of session; without it, correr records a gap. */
+call agregar 'K',  'VIOKBD',    '',          'VIOKBD.EXE',             'ARCHIVO'
+call agregar 'KM', 'VIOKBD',    'MANUAL',    'VIOKBD.EXE MANUAL',      'ARCHIVO'
+
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0
 do i = 1 to n
@@ -151,6 +161,18 @@ correr:
     if t.k.redir = 'COPIA' then do
         call copiar_dll archivo, t.k.sonda
         return
+    end
+    if t.k.redir = 'ARCHIVO' then do
+        sesion = translate(strip(value('S0_SESION', , 'OS2ENVIRONMENT')))
+        if sesion = '' then do
+            'IF EXIST' archivo 'DEL' archivo
+            call lineout archivo, 'S0' t.k.sonda || '.sesion hueco=1'
+            call lineout archivo, 'S0' t.k.sonda || '.fin errorlevel=0'
+            call lineout archivo
+            return
+        end
+        archivo = 'OUT\' || nombre || '-' || sesion || '.TXT'
+        t.k.comando = word(t.k.comando, 1) archivo subword(t.k.comando, 2)
     end
     programa = word(t.k.comando, 1)
     if t.k.sonda = 'ARCHIVOS' then do
@@ -184,6 +206,7 @@ correr:
             r = '>OUT\' || nombre || '.BIN'
             'IF EXIST' archivo 'DEL' archivo
         end
+        when t.k.redir = 'ARCHIVO' then r = ''
     end
     t.k.comando r
     codigo = rc

@@ -23,6 +23,9 @@ if ! in_container; then
     # ARCHIVOS, case 6: the diskette image and its instructions (Spec S12, R0).
     cp "$OUT/S12-LLENO.IMG" "$S0_SHARED/S0/S12-LLENO.IMG"
     sed 's/$/\r/' "$S0/archivos/S12-LEEME.TXT" > "$S0_SHARED/S0/S12-LEEME.TXT"
+    # VIOKBD: its instructions and the folder for textmode.zip (Spec H6, R1; D-270).
+    sed 's/$/\r/' "$S0/viokbd/VIOKBD-LEEME.TXT" > "$S0_SHARED/S0/VIOKBD-LEEME.TXT"
+    mkdir -p "$S0_SHARED/S0/TEXTMODE"
     # CMD.EXE and REXX expect CR LF line ends.
     sed 's/$/\r/' "$S0/S0.CMD" > "$S0_SHARED/S0/S0.CMD"
     echo "s0: sondas copiadas a $S0_SHARED/S0/"
@@ -305,6 +308,17 @@ exe_c ARCHIVOS.EXE archivos.o
 # Case 6 (LLENO): an empty FAT image of a 1.44 MB diskette, attached to the
 # VM as drive A: (test/s0/archivos/S12-LEEME.TXT).
 mformat -C -f 1440 -v S12LLENO -i "$OUT/S12-LLENO.IMG" ::
+
+# --- Group K ------------------------------------------------------------------
+
+# VIOKBD: the 16-bit VIO and KBD of ArcaOS (Spec H6, R1) through the own
+# 16-bit transition of lib/thunk16.asm, without runtime. viokbd16.lnk binds
+# the 16-bit imports of the USE16 segment to VIOCALLS and KBDCALLS.
+as "$S0/lib/thunk16.asm"
+as "$S0/viokbd/viokbd16.asm"
+cc "$S0/viokbd/viokbd.c"
+link VIOKBD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbd.o" "file $OBJ/viokbd16.o" "file $OBJ/thunk16.o" \
+    "file $OBJ/xcpt.o" "$LIB" "@$S0/viokbd/viokbd16.lnk"
 
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 
