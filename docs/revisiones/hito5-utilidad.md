@@ -151,3 +151,13 @@ proceso OS/2. Ningún servidor escribió una línea de falla.
 - El nombre de NLS 5 (sin fuente en el corpus consultado).
 - Si ArcaOS rechaza la carga cuando falta un módulo declarado sin
   importaciones.
+
+## Corrección (14 de noviembre de 2026)
+
+`exe2bin` y `wtouch` sí importan `KBDCALLS.4` (`KbdCharIn`) y
+`VIOCALLS.19` (`VioWrtTTY`), desde un objeto `16:16_ALIAS` con fixups 13h
+(16:16 con alias) y 06h (16:32). `lxdump` no listó esas importaciones porque
+salta las páginas con fixups que no admite (`LX_E_UNSUPPORTED`). Por eso
+este informe dijo que los dos programas declaran esos módulos «pero ningún
+fixup los usa». Evidencia: `docs/investigacion/h6/2026-11-14/r2/` (Spec H6,
+R2).
