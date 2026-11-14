@@ -809,6 +809,54 @@ static void atributo(void)
     fondo_variable = 0;
 }
 
+/* Sweep of ESC[...m (decision 1 of R4), only as input of the interpreter:
+ * from the normal attribute (ESC[0m), each parameter from 0 to 49 alone and
+ * some combinations, then «Z» by VioWrtTTY with ANSI on; records the
+ * attribute of that cell. */
+static void sgr(void)
+{
+    static const char *const combinadas[] = {
+        "1;31", "31;44", "37;40", "30;47", "1;32;45", "7;31", "31;7", "5;1;36;41", "0;33", "1;0;34",
+        "8;32", "1;5;7", "44;1", "39;49", "2;31", "22;1",
+    };
+    static char sec[24], etiqueta[24];
+    UCHAR *b, *pcb;
+    ULONG i, n, k;
+    const char *c, *t;
+
+    for (i = 0; i < 50 + sizeof combinadas / sizeof combinadas[0]; i++) {
+        n = 0;
+        sec[n++] = '\x1b';
+        sec[n++] = '[';
+        if (i < 50) {
+            if (i >= 10)
+                sec[n++] = (char)('0' + i / 10);
+            sec[n++] = (char)('0' + i % 10);
+        } else {
+            for (t = combinadas[i - 50]; *t; t++)
+                sec[n++] = *t;
+        }
+        sec[n++] = 'm';
+        sec[n++] = 'Z';
+        for (k = 2; k < n - 2; k++)
+            etiqueta[k - 2] = sec[k] == ';' ? '_' : sec[k];
+        etiqueta[n - 4] = 0;
+        c = caso("sgr", etiqueta, 0);
+        v_setansi(ANSI_ON);
+        tty("\x1b[0m", 4);
+        v_setcurpos(2, 5);
+        tty(sec, n);
+        b16_libre();
+        b = b16(2);
+        pcb = b16(2);
+        pcb[0] = 2;
+        pcb[1] = 0;
+        v_readcellstr(b, pcb, 2, 5);
+        s0_hex(c, "celda", (ULONG)b[0] << 8 | b[1]);
+        restaurar(c);
+    }
+}
+
 static void bytes(void)
 {
     ULONG i, f, k;
@@ -875,33 +923,19 @@ static void tecla_registrar(const char *c, const char *campo, UCHAR *p, ULONG rc
     s0_bytes(c, "bytes", p, KBDKEYINFO16);
 }
 
+/* Second review of R2 (decision 2 of R4): the 95 printable characters 0x20 to
+ * 0x7E, typed as one given line with KEYB US and read one by one; each read
+ * records the expected character and the KBDKEYINFO. The 18 keys of decision
+ * 7 were observed in the runs of 14 November 2026. */
 static void manual(void)
 {
-    static const char *const teclas[][2] = {
-        { "espacio", "la barra espaciadora" },
-        { "exclamacion", "! (Mayus y 1 en el teclado de EE. UU.)" },
-        { "cero", "0 de la fila de numeros" },
-        { "a", "a minuscula" },
-        { "a_mayus", "A mayuscula (Mayus y a)" },
-        { "tilde", "~ (Mayus y la tecla a la izquierda del 1)" },
-        { "intro", "Intro" },
-        { "retroceso", "Retroceso" },
-        { "ctrl_retroceso", "Ctrl y Retroceso" },
-        { "tab", "Tab" },
-        { "arriba", "flecha arriba" },
-        { "abajo", "flecha abajo" },
-        { "derecha", "flecha derecha" },
-        { "izquierda", "flecha izquierda" },
-        { "f1", "F1" },
-        { "f2", "F2" },
-        { "f3", "F3" },
-        { "f4", "F4" },
-    };
-    static const char pre[] = "\r\nVIOKBD: pulse ";
-    static const char post[] = " y nada mas.\r\n";
+    static const char pre[] = "\r\nVIOKBD: escriba exactamente esta linea de 95 caracteres, sin Intro:\r\n";
+    static const char post[] = "\r\n";
+    static char linea95[95];
+    static char campo[8];
+    static const char d[] = "0123456789ABCDEF";
     UCHAR *p;
-    ULONG i, n;
-    const char *t;
+    ULONG i;
 
     v_setansi(ANSI_OFF);
     b16_libre();
@@ -910,20 +944,21 @@ static void manual(void)
     p[1] = 0;
     s0_dec("manual_estado", "apiret", k_getstatus(p, 16, 0));
     s0_bytes("manual_estado", "bytes", p, 16);
-    for (i = 0; i < sizeof teclas / sizeof teclas[0]; i++) {
-        tty(pre, sizeof pre - 1);
-        for (t = teclas[i][1], n = 0; t[n]; n++)
-            ;
-        tty(teclas[i][1], n);
-        tty(post, sizeof post - 1);
-        k_flush();
+    for (i = 0; i < 95; i++)
+        linea95[i] = (char)(0x20 + i);
+    tty(pre, sizeof pre - 1);
+    tty(linea95, sizeof linea95);
+    tty(post, sizeof post - 1);
+    k_flush();
+    for (i = 0; i < 95; i++) {
+        campo[0] = d[(0x20 + i) >> 4];
+        campo[1] = d[(0x20 + i) & 0xF];
+        campo[2] = 0;
         b16_libre();
         p = b16(KBDKEYINFO16);
-        tecla_registrar(caso("tecla", teclas[i][0], 0), "apiret", p, k_charin(p, IO_WAIT, 0));
-        /* Whatever the same key left behind (a second byte, for example). */
-        b16_libre();
-        p = b16(KBDKEYINFO16);
-        tecla_registrar(caso("tecla", teclas[i][0], "resto"), "apiret", p, k_charin(p, IO_NOWAIT, 0));
+        tecla_registrar(caso("car", campo, 0), "apiret", p, k_charin(p, IO_WAIT, 0));
+        if (p[0] != 0x20 + i)
+            s0_hex(caso("car", campo, 0), "distinto", p[0]);
     }
     v_setansi(ansi_inicial);
 }
@@ -1026,6 +1061,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         barrido_modo();
         s0_xcpt_caso("atributo");
         atributo();
+        s0_xcpt_caso("sgr");
+        sgr();
         s0_xcpt_caso("bytes");
         bytes();
         s0_xcpt_caso("teclado");
