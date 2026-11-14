@@ -705,12 +705,12 @@ static void teclado(void)
     /* Unknown sequences: dropped and counted, the next key arrives. */
     ENTRADA("\x1b[5~x\x1b[1;5Ay\x1bOZz\x1bqw\x01v\x1b[?25hu\x1b[0~\x1b[9~");
     CHECK_EQ(s.secuencias_descartadas, 8);
-    CHECK(sacar('x', 0, 0, 0));
-    CHECK(sacar('y', 0, 0, 0));
-    CHECK(sacar('z', 0, 0, 0));
-    CHECK(sacar('w', 0, 0, 0));
-    CHECK(sacar('v', 0, 0, 0));
-    CHECK(sacar('u', 0, 0, 0));
+    CHECK(sacar('x', 0x2D, 0, 0));
+    CHECK(sacar('y', 0x15, 0, 0));
+    CHECK(sacar('z', 0x2C, 0, 0));
+    CHECK(sacar('w', 0x11, 0, 0));
+    CHECK(sacar('v', 0x2F, 0, 0));
+    CHECK(sacar('u', 0x16, 0, 0));
 
     /* Cut sequences: completed by the next input. */
     ENTRADA("\x1b");
@@ -736,6 +736,119 @@ static void teclado(void)
     CHECK(!textses_tecla_sacar(&s, &t));
 }
 
+/* The 66 rows of the sweep of ESC[...m of 14 November 2026
+ * (docs/investigacion/s0/2026-11-14c/VIOKBD-VENTANA.TXT, sgr_*): from
+ * ESC[0m, «ESC[<p>mZ» leaves Z with this attribute. */
+static void sgr_barrido(void)
+{
+    static const struct {
+        const char *p;
+        unsigned atr;
+    } filas[] = {
+        { "0", 0x07u },
+        { "1", 0x0Fu },
+        { "2", 0x07u },
+        { "3", 0x07u },
+        { "4", 0x01u },
+        { "5", 0x87u },
+        { "6", 0x07u },
+        { "7", 0x70u },
+        { "8", 0x00u },
+        { "9", 0x07u },
+        { "10", 0x07u },
+        { "11", 0x07u },
+        { "12", 0x07u },
+        { "13", 0x07u },
+        { "14", 0x07u },
+        { "15", 0x07u },
+        { "16", 0x07u },
+        { "17", 0x07u },
+        { "18", 0x07u },
+        { "19", 0x07u },
+        { "20", 0x07u },
+        { "21", 0x07u },
+        { "22", 0x07u },
+        { "23", 0x07u },
+        { "24", 0x07u },
+        { "25", 0x07u },
+        { "26", 0x07u },
+        { "27", 0x07u },
+        { "28", 0x07u },
+        { "29", 0x07u },
+        { "30", 0x00u },
+        { "31", 0x04u },
+        { "32", 0x02u },
+        { "33", 0x06u },
+        { "34", 0x01u },
+        { "35", 0x05u },
+        { "36", 0x03u },
+        { "37", 0x07u },
+        { "38", 0x07u },
+        { "39", 0x07u },
+        { "40", 0x07u },
+        { "41", 0x47u },
+        { "42", 0x27u },
+        { "43", 0x67u },
+        { "44", 0x17u },
+        { "45", 0x57u },
+        { "46", 0x37u },
+        { "47", 0x77u },
+        { "48", 0x07u },
+        { "49", 0x07u },
+        { "1;31", 0x0Cu },
+        { "31;44", 0x14u },
+        { "37;40", 0x07u },
+        { "30;47", 0x70u },
+        { "1;32;45", 0x5Au },
+        { "7;31", 0x74u },
+        { "31;7", 0x70u },
+        { "5;1;36;41", 0xCBu },
+        { "0;33", 0x06u },
+        { "1;0;34", 0x01u },
+        { "8;32", 0x02u },
+        { "1;5;7", 0xF8u },
+        { "44;1", 0x1Fu },
+        { "39;49", 0x07u },
+        { "2;31", 0x04u },
+        { "22;1", 0x0Fu },
+    };
+    char sec[32];
+    uint32_t i, n;
+
+    for (i = 0; i < sizeof filas / sizeof filas[0]; i++) {
+        fondo(2, 5, 1);
+        n = (uint32_t)strlen(filas[i].p);
+        sec[0] = 0x1B;
+        sec[1] = '[';
+        memcpy(sec + 2, filas[i].p, n);
+        sec[n + 2] = 'm';
+        sec[n + 3] = 'Z';
+        tty(sec, n + 4);
+        CHECK_EQ(cel(2, 5), 'Z' << 8 | filas[i].atr);
+    }
+}
+
+/* Scan codes of the table (observed with KEYB US) and the US shift state. */
+static void imprimibles(void)
+{
+    static const struct {
+        char c;
+        uint8_t scan;
+        uint16_t estado;
+    } filas[] = {
+        { '@', 0x03, 1 }, { '$', 0x05, 1 }, { '_', 0x0C, 1 }, { '-', 0x0C, 0 }, { '9', 0x0A, 0 },
+        { '/', 0x35, 0 }, { '?', 0x35, 1 }, { '[', 0x1A, 0 }, { '}', 0x1B, 1 }, { '\\', 0x2B, 0 },
+        { 'q', 0x10, 0 }, { 'Z', 0x2C, 1 }, { 'm', 0x32, 0 },
+    };
+    uint32_t i;
+
+    textses_init(&s);
+    for (i = 0; i < sizeof filas / sizeof filas[0]; i++) {
+        entrada(&filas[i].c, 1);
+        CHECK(sacar((uint8_t)filas[i].c, filas[i].scan, filas[i].estado, 0));
+    }
+}
+
 int main(void)
 {
     PRUEBA(controles);
@@ -745,5 +858,7 @@ int main(void)
     PRUEBA(modos);
     PRUEBA(dibujo);
     PRUEBA(teclado);
+    PRUEBA(sgr_barrido);
+    PRUEBA(imprimibles);
     return PRUEBA_FIN();
 }

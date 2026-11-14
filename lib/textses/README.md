@@ -27,8 +27,9 @@ observed» en el código; la lista está abajo.
   desplazamiento en la última fila. Con ANSI activo la celda toma el
   atributo de ANSI; con ANSI inactivo conserva el suyo, y la fila nueva del
   desplazamiento toma el atributo de la columna 0 de la última fila.
-- **ANSI** (lista cerrada de la decisión 2): `ESC[…m` por tabla (hoy los
-  parámetros observados 0, 1 y 31; el barrido de R4 completa la tabla),
+- **ANSI** (lista cerrada de la decisión 2): `ESC[…m` por la tabla del
+  barrido de R4 (fila «`ESC[…m` en ArcaOS» de `docs/fuentes.md`): 0, 1, 4,
+  5, 7, 8, 30 a 37 y 40 a 47; los demás no cambian el atributo;
   `ESC[f;cH` y `ESC[f;cf` desde 1 y recortados, cualquier `ESC[…J` (toda la
   pantalla y el origen) y cualquier `ESC[…K` (hasta el final de la fila).
   Un final desconocido descarta los parámetros y escribe el byte final;
@@ -47,9 +48,11 @@ observed» en el código; la lista está abajo.
   COM1 sin cambios, D-63). En pantalla emite, la primera vez, el prefijo fijo
   `ESC[0m ESC[2J` y todas las celdas; después, solo las columnas cambiadas
   de cada fila, y al final la posición del cursor.
-- **Teclado** (decisión 7): ASCII imprimible con su scan code y estado (hoy
-  los seis caracteres observados; la línea de 95 caracteres de R4 completa
-  la tabla), Intro, retroceso (0x7F y 0x08 dan 0x08 con scan 0x0E), Tab,
+- **Teclado** (decisión 7): ASCII imprimible con su scan code observado
+  con `KEYB US` (fila «Scan codes de ASCII imprimible en ArcaOS») y el
+  estado 0x0001 si necesita Mayúsculas (decisión 3 de R4); `"`, `#`, `'`,
+  `+`, `:`, `;`, `=`, `` ` `` y `|` no tienen observación y van con scan 0;
+  Intro, retroceso (0x7F y 0x08 dan 0x08 con scan 0x0E), Tab,
   las cuatro flechas (0xE0 y el scan) y F1 a F4 (0x00 y el scan). Esc sola
   abre siempre una secuencia; una desconocida se descarta y se cuenta. La
   cola es de `TEXTSES_COLA` teclas; una llena descarta la nueva y la cuenta.
@@ -81,3 +84,5 @@ propone el informe de R4:
   rango en `VioReadCellStr` y columna izquierda mayor que la derecha en
   `VioScrollUp`: estado de columna.
 - Cola de teclado llena: se pierde la tecla nueva y se cuenta.
+- `ESC[4m` y `ESC[8m` solo se observaron desde 0x07: la tabla cambia solo el
+  frente (inferencia).

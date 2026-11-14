@@ -143,16 +143,31 @@ static void control_o_caracter(struct textses *s, uint8_t b)
     s->cursor_movido = 1;
 }
 
-/* ESC[...m (decision 1 of R4): attribute = (attribute & ~mask) | value. The
- * rows are the observed parameters («Secuencias ANSI»); the sweep of R4 adds
- * the rest. An unknown parameter does not change the attribute (ESC[99m). */
+/*
+ * ESC[...m (decision 1 of R4): attribute = (attribute & ~mask) | value, one
+ * parameter after another. Sweep of VIOKBD of 14 November 2026
+ * (docs/investigacion/s0/2026-11-14c/; docs/fuentes.md, «ESC[...m en
+ * ArcaOS»): 0 normal; 1 intensity; 5 blink; 7 reverse, which leaves
+ * foreground 0 and background 7 and keeps bits 3 and 7 (7;31 0x74, 31;7 0x70,
+ * 1;5;7 0xF8); 30 to 37 foreground and 40 to 47 background with the VGA
+ * colour. 4 and 8 were seen only from 0x07 (0x01 and 0x00): the row keeps the
+ * narrowest mask that gives that (inference). Any other parameter (2, 3, 6, 9
+ * to 29, 38, 39, 48, 49, 99) does not change the attribute.
+ */
 static const struct {
     uint16_t param;
     uint8_t mask, valor;
 } sgr[] = {
     { 0, 0xFF, TEXTSES_ATRIBUTO_NORMAL },
     { 1, 0x08, 0x08 },
-    { 31, 0x07, 0x04 },
+    { 4, 0x07, 0x01 },
+    { 5, 0x80, 0x80 },
+    { 7, 0x77, 0x70 },
+    { 8, 0x07, 0x00 },
+    { 30, 0x07, 0x00 }, { 31, 0x07, 0x04 }, { 32, 0x07, 0x02 }, { 33, 0x07, 0x06 },
+    { 34, 0x07, 0x01 }, { 35, 0x07, 0x05 }, { 36, 0x07, 0x03 }, { 37, 0x07, 0x07 },
+    { 40, 0x70, 0x00 }, { 41, 0x70, 0x40 }, { 42, 0x70, 0x20 }, { 43, 0x70, 0x60 },
+    { 44, 0x70, 0x10 }, { 45, 0x70, 0x50 }, { 46, 0x70, 0x30 }, { 47, 0x70, 0x70 },
 };
 
 static void aplicar_sgr(struct textses *s, uint16_t p)
@@ -575,21 +590,51 @@ void textses_dibujar(struct textses *s, textses_emisor emitir, void *arg)
 /* --- Keyboard (decision 7) ------------------------------------------------------------ */
 
 /*
- * Printable ASCII (0x20 to 0x7E): scan code and shift state. Observed rows
- * («Teclas»); the line of 95 characters of R4 completes the table. A
- * character with scan 0 and state 0 has no observation yet.
+ * Printable ASCII (0x20 to 0x7E): scan code and shift state with the US
+ * layout of the session (decision 2 of R4). Scan codes observed with
+ * KEYB US in the VIOKBD runs of 14 November 2026 (docs/fuentes.md,
+ * «Scan codes de ASCII imprimible en ArcaOS»). State: 0x0001
+ * (KBDSTF_RIGHTSHIFT) for a character that needs Shift, 0 otherwise
+ * (decision 3 of R4). A character with scan 0 has no observation yet.
  */
+#define S 0x0001u
 static const struct {
     uint8_t scan;
     uint16_t estado;
 } imprimibles[0x5F] = {
-    [' ' - 0x20] = { 0x39, 0x0000 },
-    ['!' - 0x20] = { 0x02, 0x0001 },
-    ['0' - 0x20] = { 0x0B, 0x0000 },
-    ['A' - 0x20] = { 0x1E, 0x0001 },
-    ['a' - 0x20] = { 0x1E, 0x0000 },
-    ['~' - 0x20] = { 0x29, 0x0001 },
+    [' ' - 0x20] = { 0x39, 0 },
+    ['!' - 0x20] = { 0x02, S }, ['@' - 0x20] = { 0x03, S }, ['$' - 0x20] = { 0x05, S },
+    ['%' - 0x20] = { 0x06, S }, ['^' - 0x20] = { 0x07, S }, ['&' - 0x20] = { 0x08, S },
+    ['*' - 0x20] = { 0x09, S }, ['(' - 0x20] = { 0x0A, S }, [')' - 0x20] = { 0x0B, S },
+    ['_' - 0x20] = { 0x0C, S }, ['-' - 0x20] = { 0x0C, 0 },
+    ['1' - 0x20] = { 0x02, 0 }, ['2' - 0x20] = { 0x03, 0 }, ['3' - 0x20] = { 0x04, 0 },
+    ['4' - 0x20] = { 0x05, 0 }, ['5' - 0x20] = { 0x06, 0 }, ['6' - 0x20] = { 0x07, 0 },
+    ['7' - 0x20] = { 0x08, 0 }, ['8' - 0x20] = { 0x09, 0 }, ['9' - 0x20] = { 0x0A, 0 },
+    ['0' - 0x20] = { 0x0B, 0 },
+    [',' - 0x20] = { 0x33, 0 }, ['.' - 0x20] = { 0x34, 0 }, ['/' - 0x20] = { 0x35, 0 },
+    ['<' - 0x20] = { 0x33, S }, ['>' - 0x20] = { 0x34, S }, ['?' - 0x20] = { 0x35, S },
+    ['[' - 0x20] = { 0x1A, 0 }, [']' - 0x20] = { 0x1B, 0 }, ['\\' - 0x20] = { 0x2B, 0 },
+    ['{' - 0x20] = { 0x1A, S }, ['}' - 0x20] = { 0x1B, S }, ['~' - 0x20] = { 0x29, S },
+    ['a' - 0x20] = { 0x1E, 0 }, ['b' - 0x20] = { 0x30, 0 }, ['c' - 0x20] = { 0x2E, 0 },
+    ['d' - 0x20] = { 0x20, 0 }, ['e' - 0x20] = { 0x12, 0 }, ['f' - 0x20] = { 0x21, 0 },
+    ['g' - 0x20] = { 0x22, 0 }, ['h' - 0x20] = { 0x23, 0 }, ['i' - 0x20] = { 0x17, 0 },
+    ['j' - 0x20] = { 0x24, 0 }, ['k' - 0x20] = { 0x25, 0 }, ['l' - 0x20] = { 0x26, 0 },
+    ['m' - 0x20] = { 0x32, 0 }, ['n' - 0x20] = { 0x31, 0 }, ['o' - 0x20] = { 0x18, 0 },
+    ['p' - 0x20] = { 0x19, 0 }, ['q' - 0x20] = { 0x10, 0 }, ['r' - 0x20] = { 0x13, 0 },
+    ['s' - 0x20] = { 0x1F, 0 }, ['t' - 0x20] = { 0x14, 0 }, ['u' - 0x20] = { 0x16, 0 },
+    ['v' - 0x20] = { 0x2F, 0 }, ['w' - 0x20] = { 0x11, 0 }, ['x' - 0x20] = { 0x2D, 0 },
+    ['y' - 0x20] = { 0x15, 0 }, ['z' - 0x20] = { 0x2C, 0 },
+    ['A' - 0x20] = { 0x1E, S }, ['B' - 0x20] = { 0x30, S }, ['C' - 0x20] = { 0x2E, S },
+    ['D' - 0x20] = { 0x20, S }, ['E' - 0x20] = { 0x12, S }, ['F' - 0x20] = { 0x21, S },
+    ['G' - 0x20] = { 0x22, S }, ['H' - 0x20] = { 0x23, S }, ['I' - 0x20] = { 0x17, S },
+    ['J' - 0x20] = { 0x24, S }, ['K' - 0x20] = { 0x25, S }, ['L' - 0x20] = { 0x26, S },
+    ['M' - 0x20] = { 0x32, S }, ['N' - 0x20] = { 0x31, S }, ['O' - 0x20] = { 0x18, S },
+    ['P' - 0x20] = { 0x19, S }, ['Q' - 0x20] = { 0x10, S }, ['R' - 0x20] = { 0x13, S },
+    ['S' - 0x20] = { 0x1F, S }, ['T' - 0x20] = { 0x14, S }, ['U' - 0x20] = { 0x16, S },
+    ['V' - 0x20] = { 0x2F, S }, ['W' - 0x20] = { 0x11, S }, ['X' - 0x20] = { 0x2D, S },
+    ['Y' - 0x20] = { 0x15, S }, ['Z' - 0x20] = { 0x2C, S },
 };
+#undef S
 
 static void encolar(struct textses *s, uint8_t caracter, uint8_t scan, uint16_t estado, uint8_t no_caracter,
                     uint64_t ms)
