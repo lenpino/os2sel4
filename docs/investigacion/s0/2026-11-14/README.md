@@ -166,6 +166,27 @@ línea 94). `fsState` 0x0001 es `KBDSTF_RIGHTSHIFT`, 0x0004 es
 - `ucUniChar` y `VKey` de 32 bits no existen en 16 bits: siguen sin
   observación hasta R8, sobre `os2char2.dll` (D-270).
 
+## Decisiones de la revisión de la segunda detención
+
+- **Regla general:** donde la pantalla completa y la ventana difieren,
+  os2sel4 sigue la ventana. Una sesión de os2sel4 es un búfer lógico sin
+  hardware de video ni foco, como una ventana VIO de PM y como OS2CHAR en
+  PPC (D-263). Fuente en PPC: «Full screen sessions are in fact just PM
+  Windows with no border» (*A First Look*, sección 4.3.4.1, p. impresa
+  102, física 124; el pie de la página física 124 dice «102»). Relación con
+  OS/2 PPC: sigue PPC. Se aplica a `hres` (640), a `full_length` y
+  `partial_length` (4000, derivados de las dimensiones), a `VioGetMode` con
+  `cb` = 0 (0) y a `KbdGetStatus` con `cb` = 12 (escribe `cb` = 10).
+- Atributo con ANSI inactivo: lo observado, la celda conserva su atributo
+  (D-261, 5).
+- KBD con handle distinto de 0: 439.
+- `KbdCharIn` sin espera y `KbdPeek` sin tecla: solo `fbStatus` = 0. Es
+  una excepción a la regla general, porque los demás bytes que escribe la
+  ventana no tienen un valor reproducible.
+- Teclas: se repite el caso manual con `KEYB US`, solo en ventana, junto
+  con el grupo K ampliado (`61d4a58`). La propuesta se cierra con esa
+  corrida.
+
 ## Pendientes
 
 - Paquete `textmode.zip`: no estaba en `S0/TEXTMODE/` al recolectar.
