@@ -1,0 +1,12 @@
+importa 1 DOSCALLS
+importa 2 KBDCALLS
+importa 3 VIOCALLS
+importa 4 NLS
+fixups 1:1 LX_E_UNSUPPORTED
+fixups 2:6 LX_E_UNSUPPORTED
+importa 1 DOSCALLS
+importa 2 NLS
+importa 3 KBDCALLS
+importa 4 VIOCALLS
+fixups 1:1 LX_E_UNSUPPORTED
+fixups 2:9 LX_E_UNSUPPORTED

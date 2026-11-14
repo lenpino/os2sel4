@@ -1,0 +1,102 @@
+# wdump -a WTOUCH.EXE (Open Watcom 2.0 beta del 1 de octubre de 2026): objetos, módulos importados y tabla de fixups
+object  1: virtual memory size             = 00000068H
+          flags = 00001005: READABLE | EXECUTABLE | 16:16_ALIAS
+object  2: virtual memory size             = 00008BCBH
+          flags = 00002005: READABLE | EXECUTABLE | BIG
+object  3: virtual memory size             = 000128E0H
+          flags = 00002003: READABLE | WRITABLE | BIG
+                              Fixup Record Table                              
+==============================================================================
+Source  Target
+  type  flags
+  ====  ====
+   06    00   src off = 000B   object #    = 02   target off       = 8A0D
+   06    00   src off = 001C   object #    = 02   target off       = 8B37
+   06    00   src off = 002E   object #    = 02   target off       = 8AAB
+   06    00   src off = 003F   object #    = 02   target off       = 8A5B
+   06    00   src off = 0050   object #    = 02   target off       = 8B8A
+   06    00   src off = 0062   object #    = 02   target off       = 8AF7
+   08    81   src off = 0085   mod ord #   = 02   import ord #     = 05
+   08    01   src off = 0408   mod ord #   = 01   import ord #     = 0113
+   08    01   src off = 048B   mod ord #   = 01   import ord #     = 0108
+   08    01   src off = 04E6   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 0587   mod ord #   = 01   import ord #     = 0113
+   08    01   src off = 0A1F   mod ord #   = 01   import ord #     = 0111
+   08    01   src off = 0A3D   mod ord #   = 01   import ord #     = 0117
+   08    81   src off = 0BC0   mod ord #   = 01   import ord #     = DA
+   08    01   src off = 0BD1   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 0BF1   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 0C0F   mod ord #   = 01   import ord #     = 0101
+   08    81   src off = 0C47   mod ord #   = 01   import ord #     = DF
+   08    81   src off = 0C72   mod ord #   = 01   import ord #     = DB
+   08    01   src off = 0E7F   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 0F43   mod ord #   = 01   import ord #     = 0108
+   08    01   src off = 0F61   mod ord #   = 01   import ord #     = 0107
+   08    01   src off = 00F0   mod ord #   = 01   import ord #     = 0109
+   08    81   src off = 03E2   mod ord #   = 01   import ord #     = DF
+   08    01   src off = 05B2   mod ord #   = 01   import ord #     = 0123
+   08    81   src off = 0BB6   mod ord #   = 01   import ord #     = DF
+   08    81   src off = 0C0B   mod ord #   = 01   import ord #     = DF
+   08    01   src off = 0E60   mod ord #   = 01   import ord #     = 0111
+   08    01   src off = 0E79   mod ord #   = 01   import ord #     = 0101
+   08    81   src off = 0F64   mod ord #   = 01   import ord #     = E0
+   08    01   src off = 0027   mod ord #   = 01   import ord #     = 0117
+   08    01   src off = 0E3E   mod ord #   = 01   import ord #     = 015C
+   08    81   src off = 0EA6   mod ord #   = 01   import ord #     = EA
+   08    01   src off = 0FB0   mod ord #   = 01   import ord #     = 012B
+   08    01   src off = 00A9   mod ord #   = 01   import ord #     = 012B
+   08    01   src off = 00CD   mod ord #   = 01   import ord #     = 0130
+   08    81   src off = 042C   mod ord #   = 01   import ord #     = E6
+   08    01   src off = 07F8   mod ord #   = 01   import ord #     = 0101
+   08    01   src off = 0A98   mod ord #   = 01   import ord #     = 0112
+   08    01   src off = 0AB4   mod ord #   = 01   import ord #     = 0113
+   08    01   src off = 0B72   mod ord #   = 01   import ord #     = 013F
+   08    01   src off = 0B98   mod ord #   = 01   import ord #     = 0141
+   08    01   src off = 0BC5   mod ord #   = 01   import ord #     = 0141
+   08    01   src off = 0BE1   mod ord #   = 01   import ord #     = 0141
+   08    01   src off = 0C1E   mod ord #   = 01   import ord #     = 0141
+   08    81   src off = 0C91   mod ord #   = 01   import ord #     = E0
+   08    01   src off = 0DB5   mod ord #   = 01   import ord #     = 017E
+   08    01   src off = 0FB4   mod ord #   = 01   import ord #     = 0130
+   08    01   src off = 044C   mod ord #   = 01   import ord #     = 011A
+   08    01   src off = 0467   mod ord #   = 01   import ord #     = 011A
+   08    01   src off = 051B   mod ord #   = 01   import ord #     = 0100
+   08    81   src off = 0545   mod ord #   = 01   import ord #     = FE
+   08    01   src off = 059E   mod ord #   = 01   import ord #     = 0100
+   08    01   src off = 05B2   mod ord #   = 01   import ord #     = 011A
+   08    81   src off = 075B   mod ord #   = 02   import ord #     = 06
+   08    01   src off = 0787   mod ord #   = 01   import ord #     = 0123
+   08    01   src off = 089C   mod ord #   = 01   import ord #     = 017E
+   08    01   src off = 0C8B   mod ord #   = 01   import ord #     = 0119
+   13    81   src off = 07B0   mod ord #   = 03   import ord #     = 04
+   13    81   src off = 0848   mod ord #   = 04   import ord #     = 13
+   13    00   src off = 0A09   object #    = 01   target off       = 0000
+   13    00   src off = 0A57   object #    = 01   target off       = 0034
+   13    00   src off = 0AA7   object #    = 01   target off       = 0022
+   13    00   src off = 0AF3   object #    = 01   target off       = 0056
+   13    00   src off = 0B33   object #    = 01   target off       = 0011
+   13    00   src off = 0B86   object #    = 01   target off       = 0045
+   08    01   src off = 09FA   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0A2C   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0A48   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0A91   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0A9C   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0AC1   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0ADD   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0AE8   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0B24   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0B4B   mod ord #   = 01   import ord #     = 01AA
+   08    01   src off = 0B5B   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0B77   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0B9E   mod ord #   = 01   import ord #     = 01AA
+   08    01   src off = 0BA7   mod ord #   = 01   import ord #     = 01A9
+   08    01   src off = 0BB0   mod ord #   = 01   import ord #     = 01AA
+
+                           Import Module Name Table                           
+==============================================================================
+DOSCALLS
+NLS
+KBDCALLS
+VIOCALLS
+
+                           Nonresident Names Table                            
