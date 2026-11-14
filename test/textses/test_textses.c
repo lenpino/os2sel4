@@ -1,0 +1,749 @@
+/*
+ * Host tests of lib/textses (Spec H6, R4): every row of «Lo observado en R1»
+ * of docs/specs/H6.md, the closed list of ANSI sequences and the unknown
+ * ones, the wrap at the last column and the scroll at the last row, the mode
+ * machine of decision 3, the drawing of changed regions checked with a
+ * decoder of the closed list that rebuilds the screen, and every key of
+ * decision 7 with the unknown and cut sequences.
+ */
+
+#include <stdint.h>
+#include <string.h>
+
+#include "prueba.h"
+#include "textses.h"
+
+int prueba_fallas;
+int prueba_checks;
+
+#define FONDO 0x1Eu
+
+static struct textses s;
+
+/* Like the probe: row r filled with 'a' + r and FONDO; cursor at (f, c). */
+static void fondo(uint32_t f, uint32_t c, int ansi)
+{
+    uint32_t r, k;
+
+    textses_init(&s);
+    for (r = 0; r < TEXTSES_FILAS; r++)
+        for (k = 0; k < TEXTSES_COLUMNAS; k++) {
+            s.celda[r * TEXTSES_COLUMNAS + k].c = (uint8_t)('a' + r % 26);
+            s.celda[r * TEXTSES_COLUMNAS + k].a = FONDO;
+        }
+    s.fila = f;
+    s.col = c;
+    textses_vio_poner_ansi(&s, ansi);
+}
+
+static void tty(const char *t, uint32_t n)
+{
+    textses_escribir(&s, (const uint8_t *)t, n);
+}
+
+#define TTY(t) tty(t, sizeof t - 1)
+
+/* Character and attribute of a cell as 0xCCAA. */
+static unsigned cel(uint32_t f, uint32_t c)
+{
+    return (unsigned)s.celda[f * TEXTSES_COLUMNAS + c].c << 8 | s.celda[f * TEXTSES_COLUMNAS + c].a;
+}
+
+#define CURSOR(f, c)                                                          \
+    do {                                                                      \
+        CHECK_EQ(s.fila, (f));                                                \
+        CHECK_EQ(s.col, (c));                                                 \
+    } while (0)
+
+/* Attribute of the written cells: ANSI (0x07) when on, the cell's own when off. */
+static unsigned atr(int ansi)
+{
+    return ansi ? TEXTSES_ATRIBUTO_NORMAL : FONDO;
+}
+
+/* «Controles»: the same with ANSI on and off, but for the attribute. */
+static void controles(void)
+{
+    int ansi;
+
+    for (ansi = 1; ansi >= 0; ansi--) {
+        unsigned a = atr(ansi);
+
+        fondo(2, 5, ansi);
+        TTY("ab\rc");
+        CHECK_EQ(cel(2, 0), 'c' << 8 | a);
+        CHECK_EQ(cel(2, 5), 'a' << 8 | a);
+        CHECK_EQ(cel(2, 6), 'b' << 8 | a);
+        CURSOR(2, 1);
+
+        fondo(2, 5, ansi);
+        TTY("ab\nc");
+        CHECK_EQ(cel(3, 7), 'c' << 8 | a);
+        CHECK_EQ(cel(3, 0), 'd' << 8 | FONDO);
+        CURSOR(3, 8);
+
+        fondo(2, 5, ansi);
+        TTY("ab\r\nc");
+        CHECK_EQ(cel(3, 0), 'c' << 8 | a);
+
+        /* Tabs from columns 0, 3, 7 and 8: x at 8, 8, 8 and 16. */
+        {
+            static const uint32_t desde[] = { 0, 3, 7, 8 }, x[] = { 8, 8, 8, 16 };
+            uint32_t i, k;
+
+            for (i = 0; i < 4; i++) {
+                fondo(2, desde[i], ansi);
+                TTY("\tx");
+                for (k = desde[i]; k < x[i]; k++)
+                    CHECK_EQ(cel(2, k), ' ' << 8 | a);
+                CHECK_EQ(cel(2, x[i]), 'x' << 8 | a);
+                CURSOR(2, x[i] + 1);
+            }
+        }
+        fondo(2, 77, ansi);
+        TTY("\tx");
+        CHECK_EQ(cel(2, 77), ' ' << 8 | a);
+        CHECK_EQ(cel(2, 79), ' ' << 8 | a);
+        CHECK_EQ(cel(3, 0), 'x' << 8 | a);
+        CURSOR(3, 1);
+
+        fondo(3, 0, ansi);
+        TTY("\bx");
+        CHECK_EQ(cel(2, 79), 'x' << 8 | a);
+        CURSOR(3, 0);
+
+        fondo(2, 1, ansi);                 /* from column 1: column 0 */
+        TTY("\bx");
+        CHECK_EQ(cel(2, 0), 'x' << 8 | a);
+        fondo(1, 0, ansi);                 /* from row 1: the last column of row 0 */
+        TTY("\bx");
+        CHECK_EQ(cel(0, 79), 'x' << 8 | a);
+        fondo(0, 0, ansi);                 /* at (0, 0): stays (not observed) */
+        TTY("\bx");
+        CHECK_EQ(cel(0, 0), 'x' << 8 | a);
+
+        fondo(2, 5, ansi);
+        TTY("abc\bx");
+        CHECK_EQ(cel(2, 7), 'x' << 8 | a);
+        CURSOR(2, 8);
+
+        fondo(2, 5, ansi);
+        TTY("a\ab");
+        CHECK_EQ(cel(2, 6), 'b' << 8 | a);
+        CHECK_EQ(cel(2, 7), 'c' << 8 | FONDO);
+        CURSOR(2, 7);
+
+        fondo(2, 5, ansi);
+        tty("a\0b", 3);
+        CHECK_EQ(cel(2, 6), 0x00u << 8 | a);
+        CHECK_EQ(cel(2, 7), 'b' << 8 | a);
+
+        fondo(2, 5, ansi);
+        TTY("a\x1b" "b");
+        if (ansi) {
+            CHECK_EQ(cel(2, 6), 'b' << 8 | a);
+            CURSOR(2, 7);
+        } else {
+            CHECK_EQ(cel(2, 6), 0x1Bu << 8 | a);
+            CHECK_EQ(cel(2, 7), 'b' << 8 | a);
+        }
+
+        fondo(3, 79, ansi);
+        TTY("XY");
+        CHECK_EQ(cel(3, 79), 'X' << 8 | a);
+        CHECK_EQ(cel(4, 0), 'Y' << 8 | a);
+        CURSOR(4, 1);
+    }
+}
+
+/* «Última celda» and «LF en la última fila»: the screen goes up one row;
+ * «Atributo»: the new row takes the attribute of ANSI when it is on, and the
+ * attribute of column 0 of the last row before the scroll when it is off. */
+static void desplazamiento(void)
+{
+    int ansi;
+    uint32_t k;
+
+    for (ansi = 1; ansi >= 0; ansi--) {
+        unsigned nueva = ansi ? TEXTSES_ATRIBUTO_NORMAL : FONDO;
+
+        fondo(24, 79, ansi);
+        TTY("XY");
+        CHECK_EQ(cel(0, 0), 'b' << 8 | FONDO);
+        CHECK_EQ(cel(23, 79), 'X' << 8 | atr(ansi));
+        CHECK_EQ(cel(24, 0), 'Y' << 8 | (ansi ? TEXTSES_ATRIBUTO_NORMAL : FONDO));
+        for (k = 1; k < TEXTSES_COLUMNAS; k++)
+            CHECK_EQ(cel(24, k), ' ' << 8 | nueva);
+        CURSOR(24, 1);
+
+        fondo(24, 5, ansi);
+        TTY("a\nb");
+        CHECK_EQ(cel(23, 5), 'a' << 8 | atr(ansi));
+        CHECK_EQ(cel(24, 6), 'b' << 8 | nueva);
+        CHECK_EQ(cel(24, 0), ' ' << 8 | nueva);
+        CURSOR(24, 7);
+    }
+
+    /* Case atr_*: one attribute per row, 0x6B in column 0 and 0x5A in the
+     * last column of the last row. */
+    for (ansi = 1; ansi >= 0; ansi--) {
+        uint32_t r, i;
+
+        for (i = 0; i < 2; i++) {
+            fondo(24, i == 0 ? 79 : 5, ansi);
+            for (r = 0; r < TEXTSES_FILAS; r++)
+                for (k = 0; k < TEXTSES_COLUMNAS; k++)
+                    s.celda[r * TEXTSES_COLUMNAS + k].a = (uint8_t)(0x10 + r);
+            s.celda[24 * TEXTSES_COLUMNAS].a = 0x6B;
+            s.celda[24 * TEXTSES_COLUMNAS + 79].a = 0x5A;
+            if (i == 0)
+                TTY("XY");
+            else
+                TTY("a\nb");
+            for (k = i == 0 ? 1 : 7; k < TEXTSES_COLUMNAS; k++)
+                CHECK_EQ(s.celda[24 * TEXTSES_COLUMNAS + k].a, ansi ? 0x07u : 0x6Bu);
+            CHECK_EQ(s.celda[23 * TEXTSES_COLUMNAS].a, 0x6Bu);
+            CHECK_EQ(s.celda[23 * TEXTSES_COLUMNAS + 79].a, i == 0 ? (ansi ? 0x07u : 0x5Au) : 0x5Au);
+        }
+    }
+}
+
+/* «Secuencias ANSI» with ANSI on, from (2, 5) (2, 10 for K). */
+static void secuencias(void)
+{
+    uint32_t k;
+
+    fondo(2, 5, 1);
+    TTY("\x1b[mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x07u);
+    CURSOR(2, 6);
+    fondo(2, 5, 1);
+    TTY("\x1b[1mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x0Fu);
+    fondo(2, 5, 1);
+    TTY("\x1b[1;31mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x0Cu);
+    fondo(2, 5, 1);
+    TTY("\x1b[99mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x07u);
+
+    fondo(2, 5, 1);
+    TTY("\x1b[HZ");
+    CHECK_EQ(cel(0, 0), 'Z' << 8 | 0x07u);
+    CURSOR(0, 1);
+    fondo(2, 5, 1);
+    TTY("\x1b[5HZ");
+    CHECK_EQ(cel(4, 0), 'Z' << 8 | 0x07u);
+    fondo(2, 5, 1);
+    TTY("\x1b[5;10HZ");
+    CHECK_EQ(cel(4, 9), 'Z' << 8 | 0x07u);
+    CURSOR(4, 10);
+    fondo(2, 5, 1);
+    TTY("\x1b[5;10fZ");
+    CHECK_EQ(cel(4, 9), 'Z' << 8 | 0x07u);
+    fondo(2, 5, 1);
+    TTY("\x1b[99;199HZ");
+    CHECK_EQ(cel(23, 79), 'Z' << 8 | 0x07u);
+    CURSOR(24, 0);
+
+    {
+        static const char *const ed[] = { "\x1b[JZ", "\x1b[2JZ", "\x1b[2;3JZ", "\x1b[99JZ" };
+        static const char *const el[] = { "\x1b[KZ", "\x1b[0KZ", "\x1b[1;2KZ", "\x1b[99KZ" };
+        uint32_t i;
+
+        for (i = 0; i < 4; i++) {
+            fondo(2, 5, 1);
+            tty(ed[i], (uint32_t)strlen(ed[i]));
+            CHECK_EQ(cel(0, 0), 'Z' << 8 | 0x07u);
+            CHECK_EQ(cel(0, 1), ' ' << 8 | 0x07u);
+            CHECK_EQ(cel(24, 79), ' ' << 8 | 0x07u);
+            CURSOR(0, 1);
+            fondo(2, 10, 1);
+            tty(el[i], (uint32_t)strlen(el[i]));
+            CHECK_EQ(cel(2, 9), 'c' << 8 | FONDO);
+            CHECK_EQ(cel(2, 10), 'Z' << 8 | 0x07u);
+            for (k = 11; k < TEXTSES_COLUMNAS; k++)
+                CHECK_EQ(cel(2, k), ' ' << 8 | 0x07u);
+            CHECK_EQ(cel(3, 0), 'd' << 8 | FONDO);
+            CURSOR(2, 11);
+        }
+    }
+
+    /* Parameters: one sequence after another, an empty first one, more than
+     * TEXTSES_ANSI_PARAMS (the rest is dropped) and values over 9999. */
+    fondo(2, 5, 1);
+    TTY("\x1b[1m\x1b[31mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x0Cu);
+    fondo(2, 5, 1);
+    TTY("\x1b[1m\x1b[mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x07u);
+    fondo(2, 5, 1);
+    TTY("\x1b[;5HZ");
+    CHECK_EQ(cel(0, 4), 'Z' << 8 | 0x07u);
+    fondo(2, 5, 1);
+    TTY("\x1b[1;1;1;1;1;1;1;1;31mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x0Fu);
+    fondo(2, 5, 1);
+    TTY("\x1b[1;1;1;1;1;1;1;31mZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x0Cu);
+    /* The ninth parameter must not touch the rest of the session (mode). */
+    fondo(2, 5, 1);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 2, 5), TEXTSES_OK);
+    TTY("\x1b[1;1;1;1;1;1;1;1;1;1;1;31mZ");
+    CHECK_EQ(s.modo, TEXTSES_PANTALLA);
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x0Fu);
+    fondo(2, 5, 1);
+    TTY("\x1b[65537;3HZ");
+    CHECK_EQ(cel(24, 2), 'Z' << 8 | 0x07u);   /* 9999, clipped to row 25 (a wrap of 16 bits gives row 1) */
+    CURSOR(24, 3);
+
+    /* Unknown final byte: the parameters go, the byte is written. */
+    fondo(2, 5, 1);
+    TTY("\x1b[5zZ");
+    CHECK_EQ(cel(2, 5), 'z' << 8 | 0x07u);
+    CHECK_EQ(cel(2, 6), 'Z' << 8 | 0x07u);
+    /* ESC[?7h: dropped whole. */
+    fondo(2, 5, 1);
+    TTY("\x1b[?7hZ");
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x07u);
+    CURSOR(2, 6);
+    /* Cut at the end of a write: completed by the next one. */
+    fondo(2, 5, 1);
+    TTY("ab\x1b[1;3");
+    CURSOR(2, 7);
+    TTY("1mZ");
+    CHECK_EQ(cel(2, 7), 'Z' << 8 | 0x0Cu);
+    CURSOR(2, 8);
+
+    /* ANSI off: every byte is a character, ESC included. */
+    fondo(2, 5, 0);
+    TTY("\x1b[mZ");
+    CHECK_EQ(cel(2, 5), 0x1Bu << 8 | FONDO);
+    CHECK_EQ(cel(2, 6), '[' << 8 | FONDO);
+    CHECK_EQ(cel(2, 7), 'm' << 8 | FONDO);
+    CHECK_EQ(cel(2, 8), 'Z' << 8 | FONDO);
+    CURSOR(2, 9);
+}
+
+/* «Contrato de las funciones»: VioSetCurPos, VioWrtCharStr, VioWrtCellStr,
+ * VioReadCellStr and VioScrollUp. */
+static void vio(void)
+{
+    static const uint8_t celdas[] = { 'A', 0x4F, 'B', 0x2F, 'C', 0x5F };
+    static const uint8_t x[2] = { 'x', 0x4E };
+    uint8_t b[64];
+    uint32_t cb, f, c, k;
+
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 25, 0), TEXTSES_FILA);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 0, 80), TEXTSES_COLUMNA);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 0xFFFF, 0), TEXTSES_FILA);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 0, 0xFFFF), TEXTSES_COLUMNA);
+    textses_vio_cursor(&s, &f, &c);
+    CHECK_EQ(f, 1);
+    CHECK_EQ(c, 1);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 24, 79), TEXTSES_OK);
+    CURSOR(24, 79);
+
+    /* Characters across the end of a row, and at the end of the screen. */
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"ABCDE", 5, 2, 77), TEXTSES_OK);
+    CHECK_EQ(cel(2, 79), 'C' << 8 | FONDO);
+    CHECK_EQ(cel(3, 0), 'D' << 8 | FONDO);
+    CHECK_EQ(cel(3, 1), 'E' << 8 | FONDO);
+    CURSOR(1, 1);
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"ABCDE", 5, 24, 77), TEXTSES_OK);
+    CHECK_EQ(cel(24, 79), 'C' << 8 | FONDO);
+    CHECK_EQ(cel(0, 0), 'a' << 8 | FONDO);
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"A", 1, 25, 0), TEXTSES_FILA);
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"A", 1, 0, 80), TEXTSES_COLUMNA);
+
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_celdas(&s, celdas, 6, 4, 78), TEXTSES_OK);
+    CHECK_EQ(cel(4, 78), 'A' << 8 | 0x4Fu);
+    CHECK_EQ(cel(4, 79), 'B' << 8 | 0x2Fu);
+    CHECK_EQ(cel(5, 0), 'C' << 8 | 0x5Fu);
+    CURSOR(1, 1);
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_celdas(&s, celdas, 5, 5, 0), TEXTSES_OK);   /* odd: 2 cells */
+    CHECK_EQ(cel(5, 1), 'B' << 8 | 0x2Fu);
+    CHECK_EQ(cel(5, 2), 'f' << 8 | FONDO);
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_celdas(&s, celdas, 6, 24, 78), TEXTSES_OK);  /* cut, no scroll */
+    CHECK_EQ(cel(24, 79), 'B' << 8 | 0x2Fu);
+    CHECK_EQ(cel(0, 0), 'a' << 8 | FONDO);
+
+    fondo(1, 1, 1);
+    cb = 8;
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 2, 0), TEXTSES_OK);
+    CHECK_EQ(cb, 8);
+    CHECK_EQ(b[0], 'c');
+    CHECK_EQ(b[1], FONDO);
+    cb = 7;
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 2, 0), TEXTSES_OK);
+    CHECK_EQ(cb, 6);
+    cb = 0;
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 2, 0), TEXTSES_OK);
+    CHECK_EQ(cb, 0);
+    cb = 8;
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 2, 78), TEXTSES_OK);
+    CHECK_EQ(b[4], 'd');                                           /* next row */
+    cb = 20;
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 24, 78), TEXTSES_OK);
+    CHECK_EQ(cb, 4);
+    cb = 8;
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 25, 0), TEXTSES_FILA);
+    CHECK_EQ(cb, 8);
+
+    /* Scroll of an inner rectangle (1, 1)-(3, 5). */
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_desplazar(&s, 1, 1, 3, 5, 1, x), TEXTSES_OK);
+    CHECK_EQ(cel(1, 1), 'c' << 8 | FONDO);
+    CHECK_EQ(cel(2, 5), 'd' << 8 | FONDO);
+    CHECK_EQ(cel(3, 1), 'x' << 8 | 0x4Eu);
+    CHECK_EQ(cel(3, 6), 'd' << 8 | FONDO);
+    CHECK_EQ(cel(1, 0), 'b' << 8 | FONDO);
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_desplazar(&s, 1, 1, 3, 5, 0, x), TEXTSES_OK);
+    CHECK_EQ(cel(3, 1), 'd' << 8 | FONDO);
+    CHECK_EQ(s.modo, TEXTSES_FLUJO);                                /* nothing changed */
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_desplazar(&s, 1, 1, 3, 5, 0xFFFF, x), TEXTSES_OK);
+    CHECK_EQ(cel(1, 1), 'x' << 8 | 0x4Eu);
+    CHECK_EQ(cel(3, 5), 'x' << 8 | 0x4Eu);
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_desplazar(&s, 0, 0, 0xFFFF, 0xFFFF, 1, x), TEXTSES_OK);
+    CHECK_EQ(cel(0, 0), 'b' << 8 | FONDO);
+    for (k = 0; k < TEXTSES_COLUMNAS; k++)
+        CHECK_EQ(cel(24, k), 'x' << 8 | 0x4Eu);
+    fondo(1, 1, 1);
+    CHECK_EQ(textses_vio_desplazar(&s, 5, 0, 2, 10, 1, x), TEXTSES_FILA);
+    CHECK_EQ(textses_vio_desplazar(&s, 0, 10, 3, 2, 1, x), TEXTSES_COLUMNA);   /* not observed */
+    CHECK_EQ(textses_vio_desplazar(&s, 0, 5, 3, 5, 1, x), TEXTSES_OK);         /* one column */
+    CHECK_EQ(cel(3, 5), 'x' << 8 | 0x4Eu);
+    CHECK_EQ(cel(0, 5), 'b' << 8 | FONDO);
+    fondo(1, 1, 1);
+    CHECK_EQ(cel(0, 2), 'a' << 8 | FONDO);
+    CHECK_EQ(textses_vio_desplazar(&s, 25, 0, 27, 10, 1, x), TEXTSES_OK);   /* clipped to row 24 */
+    CHECK_EQ(cel(24, 10), 'x' << 8 | 0x4Eu);
+    CHECK_EQ(cel(24, 11), 'y' << 8 | FONDO);
+    CHECK_EQ(cel(23, 0), 'x' << 8 | FONDO);
+}
+
+/* Decision 3: stream until the first VIO call that changes the screen or
+ * the cursor; then screen, for good. */
+static uint8_t salida[1 << 16];
+static uint32_t largo_salida;
+
+static void juntar(void *arg, const uint8_t *p, uint32_t n)
+{
+    (void)arg;
+    if (largo_salida + n <= sizeof salida) {
+        memcpy(salida + largo_salida, p, n);
+        largo_salida += n;
+    }
+}
+
+static void dibujar(void)
+{
+    largo_salida = 0;
+    textses_dibujar(&s, juntar, NULL);
+}
+
+static void modos(void)
+{
+    uint8_t b[4];
+    uint32_t cb = 4, f, c;
+    static const uint8_t x[2] = { 'x', 0x07 };
+
+    textses_init(&s);
+    CHECK_EQ(s.modo, TEXTSES_FLUJO);
+    TTY("hola\r\n");                         /* io.write: still stream */
+    CHECK_EQ(s.modo, TEXTSES_FLUJO);
+    CHECK_EQ(cel(0, 0), 'h' << 8 | 0x07u);   /* but the buffer follows it */
+    dibujar();
+    CHECK_EQ(largo_salida, 0);               /* nothing is drawn in stream */
+    textses_vio_cursor(&s, &f, &c);
+    CHECK_EQ(textses_vio_leer(&s, b, &cb, 0, 0), TEXTSES_OK);
+    textses_vio_poner_ansi(&s, 0);
+    textses_vio_poner_ansi(&s, 1);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 30, 0), TEXTSES_FILA);
+    CHECK_EQ(textses_vio_desplazar(&s, 0, 0, 3, 3, 0, x), TEXTSES_OK);
+    CHECK_EQ(textses_vio_tty(&s, b, 0), TEXTSES_OK);
+    CHECK_EQ(s.modo, TEXTSES_FLUJO);         /* queries, ANSI and failures do not count */
+    CHECK_EQ(textses_vio_poner_cursor(&s, 3, 4), TEXTSES_OK);
+    CHECK_EQ(s.modo, TEXTSES_PANTALLA);
+    dibujar();
+    CHECK(largo_salida > textses_prefijo_largo);
+    CHECK_EQ(memcmp(salida, textses_prefijo, textses_prefijo_largo), 0);
+    TTY("x");
+    dibujar();
+    CHECK(memcmp(salida, textses_prefijo, textses_prefijo_largo) != 0);   /* the prefix only once */
+    CHECK_EQ(s.modo, TEXTSES_PANTALLA);
+
+    /* Each switching call. */
+    {
+        uint32_t i;
+
+        for (i = 0; i < 4; i++) {
+            textses_init(&s);
+            if (i == 0)
+                textses_vio_tty(&s, (const uint8_t *)"a", 1);
+            else if (i == 1)
+                textses_vio_caracteres(&s, (const uint8_t *)"a", 1, 0, 0);
+            else if (i == 2)
+                textses_vio_celdas(&s, x, 2, 0, 0);
+            else
+                textses_vio_desplazar(&s, 0, 0, 3, 3, 1, x);
+            CHECK_EQ(s.modo, TEXTSES_PANTALLA);
+        }
+    }
+}
+
+/* Decoder of the closed list (ESC[0m, ESC[2J, ESC[f;cH, ESC[...m and
+ * printable ASCII): rebuilds the screen that the terminal shows. */
+static struct textses_celda pantalla[TEXTSES_CELDAS];
+static uint32_t pf, pc;
+static uint8_t patr;
+
+static uint8_t vga(uint32_t ansi)
+{
+    return (uint8_t)(((ansi & 1u) << 2) | (ansi & 2u) | ((ansi & 4u) >> 2));
+}
+
+static int decodificar(const uint8_t *p, uint32_t n)
+{
+    uint32_t i = 0, k;
+
+    while (i < n) {
+        uint32_t par[8], np = 0, v = 0, hay = 0;
+        uint8_t fin;
+
+        if (p[i] != 0x1B) {
+            if (p[i] < 0x20 || p[i] > 0x7E || pf >= TEXTSES_FILAS || pc >= TEXTSES_COLUMNAS)
+                return 0;
+            pantalla[pf * TEXTSES_COLUMNAS + pc].c = p[i];
+            pantalla[pf * TEXTSES_COLUMNAS + pc].a = patr;
+            pc++;
+            i++;
+            continue;
+        }
+        if (i + 1 >= n || p[i + 1] != '[')
+            return 0;
+        for (i += 2; i < n && ((p[i] >= '0' && p[i] <= '9') || p[i] == ';'); i++) {
+            if (p[i] == ';') {
+                par[np++] = v;
+                v = 0;
+                hay = 0;
+            } else {
+                v = v * 10 + (p[i] - '0');
+                hay = 1;
+            }
+            if (np >= 7)
+                return 0;
+        }
+        if (hay || np)
+            par[np++] = v;
+        if (i >= n)
+            return 0;
+        fin = p[i++];
+        if (fin == 'H') {
+            if (np != 2 || par[0] < 1 || par[1] < 1)
+                return 0;
+            pf = par[0] - 1;
+            pc = par[1] - 1;
+        } else if (fin == 'J') {
+            if (np != 1 || par[0] != 2)
+                return 0;
+            for (k = 0; k < TEXTSES_CELDAS; k++) {
+                pantalla[k].c = ' ';
+                pantalla[k].a = patr;
+            }
+        } else if (fin == 'm') {
+            for (k = 0; k < np; k++) {
+                if (par[k] == 0)
+                    patr = 0x07;
+                else if (par[k] == 1)
+                    patr |= 0x08;
+                else if (par[k] == 5)
+                    patr |= 0x80;
+                else if (par[k] >= 30 && par[k] <= 37)
+                    patr = (uint8_t)((patr & ~0x07u) | vga(par[k] - 30));
+                else if (par[k] >= 40 && par[k] <= 47)
+                    patr = (uint8_t)((patr & ~0x70u) | vga(par[k] - 40) << 4);
+                else
+                    return 0;
+            }
+        } else {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+/* The decoded screen and cursor equal the buffer (non-ASCII drawn as '?'). */
+static int igual_al_buffer(void)
+{
+    uint32_t k;
+
+    for (k = 0; k < TEXTSES_CELDAS; k++) {
+        uint8_t c = s.celda[k].c >= 0x20 && s.celda[k].c <= 0x7E ? s.celda[k].c : '?';
+
+        if (pantalla[k].c != c || pantalla[k].a != s.celda[k].a)
+            return 0;
+    }
+    return pf == s.fila && pc == s.col;
+}
+
+static void dibujo(void)
+{
+    static const uint8_t celdas[] = { 'A', 0x4F, 'B', 0x2F, 'C', 0xDF, 0x00, 0x1E };
+    static const uint8_t x[2] = { 0xB0, 0x4E };
+    uint32_t i, completo;
+
+    memset(pantalla, 0, sizeof pantalla);
+    patr = 0;
+    pf = pc = 0;
+    textses_init(&s);
+    TTY("antes del cambio de modo\r\n");
+    dibujar();
+    CHECK_EQ(largo_salida, 0);
+    textses_vio_celdas(&s, celdas, sizeof celdas, 10, 78);
+    TTY("\x1b[1;31mrojo\x1b[0m normal\x1b[5;10H");
+    dibujar();
+    completo = largo_salida;
+    CHECK(decodificar(salida, largo_salida));
+    CHECK(igual_al_buffer());
+
+    /* A small change: only its region. */
+    textses_vio_caracteres(&s, (const uint8_t *)"Q", 1, 20, 40);
+    dibujar();
+    CHECK(largo_salida < 40);
+    CHECK(decodificar(salida, largo_salida));
+    CHECK(igual_al_buffer());
+
+    /* No change: nothing. */
+    dibujar();
+    CHECK_EQ(largo_salida, 0);
+
+    /* A cursor move alone: one ESC[f;cH. */
+    textses_vio_poner_cursor(&s, 7, 3);
+    dibujar();
+    CHECK_EQ(largo_salida, 6);
+    CHECK(decodificar(salida, largo_salida));
+    CHECK(igual_al_buffer());
+
+    /* A scroll redraws every row; a pseudo-random sequence of operations. */
+    for (i = 0; i < 200; i++) {
+        uint8_t t[3] = { (uint8_t)('a' + i % 26), (uint8_t)(i * 7), (uint8_t)'\n' };
+
+        if (i % 5 == 0)
+            textses_vio_desplazar(&s, i % 7, i % 11, 24, 79, 1 + i % 3, x);
+        else if (i % 5 == 1)
+            textses_vio_celdas(&s, t, 2, i % 25, (i * 13) % 80);
+        else
+            textses_vio_tty(&s, t, 3);
+        if (i % 3 == 0) {
+            dibujar();
+            CHECK(decodificar(salida, largo_salida));
+            CHECK(igual_al_buffer());
+            CHECK(largo_salida < completo * 4);
+        }
+    }
+    dibujar();
+    CHECK(decodificar(salida, largo_salida));
+    CHECK(igual_al_buffer());
+}
+
+/* Decision 7 and «Teclas» (observed values). */
+static int sacar(uint8_t c, uint8_t scan, uint16_t estado, uint8_t no_caracter)
+{
+    struct textses_tecla t;
+
+    return textses_tecla_sacar(&s, &t) && t.caracter == c && t.scan == scan && t.estado == estado &&
+           t.no_caracter == no_caracter && t.tiempo == 77;
+}
+
+static void entrada(const char *p, uint32_t n)
+{
+    textses_entrada(&s, (const uint8_t *)p, n, 77);
+}
+
+#define ENTRADA(p) entrada(p, sizeof p - 1)
+
+static void teclado(void)
+{
+    struct textses_tecla t;
+    uint32_t i;
+
+    textses_init(&s);
+    ENTRADA(" !0aA~");
+    CHECK(sacar(0x20, 0x39, 0x0000, 0));
+    CHECK(sacar(0x21, 0x02, 0x0001, 0));
+    CHECK(sacar(0x30, 0x0B, 0x0000, 0));
+    CHECK(sacar(0x61, 0x1E, 0x0000, 0));
+    CHECK(sacar(0x41, 0x1E, 0x0001, 0));
+    CHECK(sacar(0x7E, 0x29, 0x0001, 0));
+    ENTRADA("\r\x7f\b\t");
+    CHECK(sacar(0x0D, 0x1C, 0, 0));
+    CHECK(sacar(0x08, 0x0E, 0, 0));
+    CHECK(sacar(0x08, 0x0E, 0, 0));
+    CHECK(sacar(0x09, 0x0F, 0, 0));
+    ENTRADA("\x1b[A\x1b[B\x1b[C\x1b[D");
+    CHECK(sacar(0xE0, 0x48, 0, 1));
+    CHECK(sacar(0xE0, 0x50, 0, 1));
+    CHECK(sacar(0xE0, 0x4D, 0, 1));
+    CHECK(sacar(0xE0, 0x4B, 0, 1));
+    ENTRADA("\x1bOP\x1bOQ\x1bOR\x1bOS");
+    CHECK(sacar(0x00, 0x3B, 0, 1));
+    CHECK(sacar(0x00, 0x3C, 0, 1));
+    CHECK(sacar(0x00, 0x3D, 0, 1));
+    CHECK(sacar(0x00, 0x3E, 0, 1));
+    CHECK(!textses_tecla_ver(&s, &t));
+
+    /* Unknown sequences: dropped and counted, the next key arrives. */
+    ENTRADA("\x1b[5~x\x1b[1;5Ay\x1bOZz\x1bqw\x01v\x1b[?25hu\x1b[0~\x1b[9~");
+    CHECK_EQ(s.secuencias_descartadas, 8);
+    CHECK(sacar('x', 0, 0, 0));
+    CHECK(sacar('y', 0, 0, 0));
+    CHECK(sacar('z', 0, 0, 0));
+    CHECK(sacar('w', 0, 0, 0));
+    CHECK(sacar('v', 0, 0, 0));
+    CHECK(sacar('u', 0, 0, 0));
+
+    /* Cut sequences: completed by the next input. */
+    ENTRADA("\x1b");
+    CHECK(!textses_tecla_ver(&s, &t));     /* Esc alone is outside: it waits */
+    ENTRADA("[");
+    ENTRADA("C");
+    CHECK(sacar(0xE0, 0x4D, 0, 1));
+    ENTRADA("\x1bO");
+    ENTRADA("S");
+    CHECK(sacar(0x00, 0x3E, 0, 1));
+
+    /* Peek does not remove; flush empties; a full queue drops and counts. */
+    ENTRADA("a");
+    CHECK(textses_tecla_ver(&s, &t));
+    CHECK(textses_tecla_ver(&s, &t));
+    textses_teclado_vaciar(&s);
+    CHECK(!textses_tecla_ver(&s, &t));
+    for (i = 0; i < TEXTSES_COLA + 3; i++)
+        ENTRADA("a");
+    CHECK_EQ(s.teclas_perdidas, 3);
+    for (i = 0; i < TEXTSES_COLA; i++)
+        CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(!textses_tecla_sacar(&s, &t));
+}
+
+int main(void)
+{
+    PRUEBA(controles);
+    PRUEBA(desplazamiento);
+    PRUEBA(secuencias);
+    PRUEBA(vio);
+    PRUEBA(modos);
+    PRUEBA(dibujo);
+    PRUEBA(teclado);
+    return PRUEBA_FIN();
+}

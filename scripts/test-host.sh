@@ -78,6 +78,9 @@ make -s -C "$ROOT/test/os2tick" run
 echo "== nombres de archivo de la fachada (test/os2name, Spec S12): lib/os2name con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2name" run
 
+echo "== sesión de texto (test/textses, Spec H6, R4): lib/textses con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/textses" run
+
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run
 

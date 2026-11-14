@@ -1,0 +1,83 @@
+# lib/textses
+
+Núcleo puro de la sesión de texto (Spec H6, R4; D-263, D-266). Código
+neutro: sin seL4, sin cabeceras de OS/2 (regla A1) y sin símbolos externos.
+El servidor `console` lo usará en R5 y R6; la fachada `TEXT32` traduce sus
+estados a APIRET en R7.
+
+| Archivo | Contenido |
+| --- | --- |
+| `textses.h` | Dimensiones (`TEXTSES_FILAS` × `TEXTSES_COLUMNAS`, 25 × 80, definidas solo aquí), `struct textses`, estados neutros y la interfaz. |
+| `textses.c` | Búfer, escritura TTY e intérprete ANSI, operaciones de VIO, máquina de modos, dibujo y teclado. |
+
+Pruebas del host: `test/textses/` (ASan, UBSan y autonomía), en
+`scripts/test-host.sh` y en `scripts/mutar.sh` (N2).
+
+## Comportamiento
+
+Cada regla sigue una fila de «Lo observado en R1» de `docs/specs/H6.md` y
+cita esa fila en el código. Lo que la sonda no observó está marcado «not
+observed» en el código; la lista está abajo.
+
+- **Escritura TTY** (`textses_escribir` para `io.write` y
+  `textses_vio_tty` para `VioWrtTTY`): el mismo intérprete en los dos
+  caminos. CR, LF sin volver a la columna 0, tabulación hasta el siguiente
+  múltiplo de 8, retroceso no destructivo que sube a la fila anterior,
+  campana sin efecto, NUL como carácter, ajuste en la última columna y
+  desplazamiento en la última fila. Con ANSI activo la celda toma el
+  atributo de ANSI; con ANSI inactivo conserva el suyo, y la fila nueva del
+  desplazamiento toma el atributo de la columna 0 de la última fila.
+- **ANSI** (lista cerrada de la decisión 2): `ESC[…m` por tabla (hoy los
+  parámetros observados 0, 1 y 31; el barrido de R4 completa la tabla),
+  `ESC[f;cH` y `ESC[f;cf` desde 1 y recortados, cualquier `ESC[…J` (toda la
+  pantalla y el origen) y cualquier `ESC[…K` (hasta el final de la fila).
+  Un final desconocido descarta los parámetros y escribe el byte final;
+  `ESC[?…` se descarta entera; ESC seguida de algo que no es `[` se
+  descarta y el byte siguiente se escribe; una secuencia cortada sigue en
+  la escritura siguiente.
+- **VIO:** cursor, escritura de caracteres y de celdas sin mover el cursor
+  (siguen en la fila siguiente y se recortan al final de la pantalla),
+  lectura con `cb` redondeado hacia abajo, desplazamiento de un rectángulo
+  con recorte al máximo, y el indicador de ANSI.
+- **Modos** (decisión 3): la sesión empieza en flujo. La primera llamada de
+  VIO que cambia la pantalla o el cursor y termina bien la pasa a pantalla,
+  para siempre. Las consultas, `VioSetAnsi`, las llamadas que fallan y las
+  que no cambian nada (0 bytes, 0 líneas) no cuentan.
+- **Dibujo** (`textses_dibujar`): en flujo no emite nada (los bytes fueron a
+  COM1 sin cambios, D-63). En pantalla emite, la primera vez, el prefijo fijo
+  `ESC[0m ESC[2J` y todas las celdas; después, solo las columnas cambiadas
+  de cada fila, y al final la posición del cursor.
+- **Teclado** (decisión 7): ASCII imprimible con su scan code y estado (hoy
+  los seis caracteres observados; la línea de 95 caracteres de R4 completa
+  la tabla), Intro, retroceso (0x7F y 0x08 dan 0x08 con scan 0x0E), Tab,
+  las cuatro flechas (0xE0 y el scan) y F1 a F4 (0x00 y el scan). Esc sola
+  abre siempre una secuencia; una desconocida se descarta y se cuenta. La
+  cola es de `TEXTSES_COLA` teclas; una llena descarta la nueva y la cuenta.
+
+## Decisiones de os2sel4 sobre el terminal (no son datos de OS/2)
+
+El dibujo por COM1 usa ANSI estándar de terminal (VT100 y sucesores). Lo
+propone el informe de R4:
+
+- Atributo: siempre la secuencia completa `ESC[0;…;3<f>;4<b>m`, con `1` si
+  el bit 3 (intensidad del frente) está encendido y `5` si el bit 7 lo está.
+  El color VGA (bit 0 azul, 1 verde, 2 rojo) se convierte al índice ANSI
+  (bit 0 rojo, 1 verde, 2 azul). Empezar con `0` deja al terminal en un
+  estado conocido sin seguir su estado anterior.
+- Caracteres: ASCII imprimible tal cual; cualquier otro byte se dibuja como
+  `?` hasta que se decida la página de códigos (por ejemplo, CP850 a UTF-8).
+  Así ningún byte de una celda se interpreta como control del terminal
+  (C0 o C1).
+
+## No observado (elecciones provisionales)
+
+- Retroceso en (0, 0): el cursor no cambia.
+- Bytes de control distintos de CR, LF, BS, TAB, BEL y NUL: se escriben como
+  carácter, igual que NUL.
+- Un byte final de `ESC[` que no es letra: se escribe, igual que `z`.
+- Más de `TEXTSES_ANSI_PARAMS` parámetros: se descartan los que sobran;
+  un valor mayor que 9999 queda en 9999.
+- Fila y columna fuera de rango a la vez: gana la fila. Columna fuera de
+  rango en `VioReadCellStr` y columna izquierda mayor que la derecha en
+  `VioScrollUp`: estado de columna.
+- Cola de teclado llena: se pierde la tecla nueva y se cuenta.
