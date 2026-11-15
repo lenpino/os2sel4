@@ -1,0 +1,45 @@
+H6 en ArcaOS (Spec H6, R8): referencia del programa de aceptacion del
+hito 6 sobre os2char2.dll de IBM (D-270).
+
+Contenido de esta carpeta (Y:\H6):
+  H6.EXE         el programa, enlazado contra OS2CHAR2.LIB
+  H6.CMD         lo ejecuta y deja su codigo de salida en RESULTADO.TXT
+  os2char2.dll   la DLL de IBM del paquete 32TEXT (textmode.zip),
+                 comprobada por SHA-256. No se copia al repositorio.
+La sonda VIOKBD32 (grupo K32) esta en Y:\S0, con otra copia de
+os2char2.dll al lado.
+
+Condiciones (D-270, 3)
+  - Una sola sesion de consola, en ventana: abre "Ventana OS/2" y cierra
+    cualquier otra ventana o pantalla completa de OS/2 antes de empezar.
+  - La ventana de 80 x 25, el tamano por omision.
+  - Teclado KEYB US, como en las corridas de VIOKBD.
+
+Como se encuentra la DLL
+  S0.CMD y H6.CMD ponen SET BEGINLIBPATH=<su carpeta> antes de ejecutar,
+  asi que basta con que os2char2.dll este en la misma carpeta que el EXE.
+  Si ejecutas H6.EXE a mano, haz antes, en la misma ventana:
+      SET BEGINLIBPATH=Y:\H6
+  o asegurate de que LIBPATH del CONFIG.SYS empiece con ".;".
+
+Orden
+  1. Sonda VIOKBD32, en la ventana:
+         Y:
+         CD \S0
+         SET S0_SESION=VENTANA
+         S0 K32
+     La primera corrida pide cuatro teclas, una por pregunta: la letra a,
+     Intro, la flecha hacia arriba y F1. Pulsa solo la que pide. Las otras
+     cuatro corridas prueban punteros invalidos y no piden nada; es normal
+     que terminen con errorlevel 99.
+     Deja OUT\VIOKBD32-VENTANA.TXT y OUT\VIOKBD32-<variante>-VENTANA.TXT.
+  2. H6, en la misma ventana:
+         CD \H6
+         H6
+     El programa borra la ventana, escribe en ella y muestra en la fila 21:
+         H6: pulse en orden: a, Intro, flecha arriba, F1
+     Pulsa esas cuatro teclas en ese orden. Al terminar deja la ventana
+     llena de letras de colores y vuelve al indicador; H6.CMD escribe
+     "h6: codigo=<n>" en RESULTADO.TXT y en la pantalla.
+  3. Avisa con el codigo que salio. Si no es 0, el numero identifica la
+     primera comprobacion que fallo (guest/h6/README.md); no repitas.

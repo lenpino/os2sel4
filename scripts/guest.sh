@@ -12,6 +12,10 @@
 #                  D-268), base 0x1DC00000
 #   TEXT32.LIB and OS2CHAR2.LIB: its import libraries, generated from the
 #                  map with wlib and checked against it (D-268, D-270)
+#   H6.EXE and H6ARCA.EXE: the acceptance program of hito 6 (guest/h6/,
+#                  Spec H6, R8), linked against TEXT32.LIB for os2sel4 and
+#                  against OS2CHAR2.LIB for ArcaOS; H6.imports.txt and
+#                  H6ARCA.imports.txt are their import dumps (D-39)
 #   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
 #                  guests of the S6b image (test/s6b/)
 #   LIBERA.EXE     test guest of the S10 image (test/s10/)
@@ -182,6 +186,26 @@ file $OUT/hito5bm.o
 @$H5/hito5.lnk
 LNK
 wlink @"$OUT/hito5bm.lnk"
+
+# The acceptance program of hito 6 (Spec H6, R8; D-268, D-270): the same
+# objects linked twice, against TEXT32.LIB for os2sel4 and against
+# OS2CHAR2.LIB for the reference on ArcaOS, with their import dumps (D-39).
+H6="$ROOT/guest/h6"
+$WCC -wx -we -i="$H6" -fo="$OUT/h6.o" "$H6/h6.c"
+wasm -q -fo="$OUT/h6ini.o" "$H6/h6ini.asm"
+for v in H6:TEXT32 H6ARCA:OS2CHAR2; do
+    cat > "$OUT/${v%%:*}.lnk" <<LNK
+system os2v2
+option quiet
+name $OUT/${v%%:*}.EXE
+file $OUT/h6ini.o
+file $OUT/h6.o
+library $OUT/${v#*:}.LIB
+@$H6/h6.lnk
+LNK
+    wlink @"$OUT/${v%%:*}.lnk"
+    python3 "$ROOT/tools/lxdump/lxdump.py" "$OUT/${v%%:*}.EXE" > "$OUT/${v%%:*}.imports.txt"
+done
 
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.

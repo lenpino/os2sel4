@@ -320,6 +320,13 @@ cc "$S0/viokbd/viokbd.c"
 link VIOKBD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbd.o" "file $OBJ/viokbd16.o" "file $OBJ/thunk16.o" \
     "file $OBJ/xcpt.o" "$LIB" "@$S0/viokbd/viokbd16.lnk"
 
+# VIOKBD32 (group K32; Spec H6, R8): the 32-bit API of 32TEXT on ArcaOS,
+# linked against OS2CHAR2.LIB, the import library that scripts/guest.sh
+# generates from the map (D-268); text32.h is the one of H6.EXE.
+$WCC -i="$ROOT/guest/h6" -fo="$OBJ/viokbd32.o" "$S0/viokbd32/viokbd32.c"
+link VIOKBD32.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbd32.o" "file $OBJ/xcpt.o" "$LIB" \
+    "library $ROOT/out/guest/OS2CHAR2.LIB"
+
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 
 # HILOSB and HILOSBN (Spec S10, R7; test/s10/README.md, case 4): threads that

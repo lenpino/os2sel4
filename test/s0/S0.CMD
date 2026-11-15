@@ -1,7 +1,7 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|<PROBE> ...]
-   (no arguments: groups A to J; K, KM and KM9 draw on the screen and run
-   only when named)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|<PROBE> ...]
+   (no arguments: groups A to J; K, KM, KM9 and K32 draw on the screen and
+   run only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -136,6 +136,16 @@ call agregar 'J', 'ARCHIVOS',  'FACHADA',   'ARCHIVOS.EXE FACHADA',   'AMBOS'
 call agregar 'K',  'VIOKBD',    '',          'VIOKBD.EXE',             'ARCHIVO'
 call agregar 'KM', 'VIOKBD',    'MANUAL',    'VIOKBD.EXE MANUAL',      'ARCHIVO'
 call agregar 'KM9', 'VIOKBD',   'MANUAL9',   'VIOKBD.EXE MANUAL9',     'ARCHIVO'
+/* Group K32 (Spec H6, R8): VIOKBD32, the 32-bit API of 32TEXT through
+   os2char2.dll of IBM (D-270), which must be next to this file (the probe
+   DLLs are found through BEGINLIBPATH). The first run has the keys pressed
+   by hand; each of the other four tries an invalid pointer under the
+   exception handler, in a process of its own. */
+call agregar 'K32', 'VIOKBD32',  '',          'VIOKBD32.EXE',           'ARCHIVO'
+call agregar 'K32', 'VIOKBD32',  'PNULO',     'VIOKBD32.EXE PNULO',     'ARCHIVO'
+call agregar 'K32', 'VIOKBD32',  'P1000',     'VIOKBD32.EXE P1000',     'ARCHIVO'
+call agregar 'K32', 'VIOKBD32',  'KNULO',     'VIOKBD32.EXE KNULO',     'ARCHIVO'
+call agregar 'K32', 'VIOKBD32',  'ORDEN',     'VIOKBD32.EXE ORDEN',     'ARCHIVO'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0

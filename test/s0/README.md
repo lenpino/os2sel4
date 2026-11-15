@@ -37,6 +37,7 @@ comparan con la salida de ArcaOS.
 | I, terminación | `DLLTERM` (S13) | — |
 | J, archivos | `ARCHIVOS` (S12) | — |
 | K, consola de texto | `VIOKBD` (H6; grupo KM, su caso manual de teclado) | — |
+| K32, consola de 32 bits | `VIOKBD32` (H6, R8; solo ArcaOS, sobre `os2char2.dll`) | — |
 
 ## Uso
 

@@ -1,0 +1,103 @@
+# Servers of the h6 image (Spec H6, R8; B only): the servers of production,
+# as in idl/servers.toml, and one run of H6.EXE (test/h6/README.md).
+
+[root]
+id = 4                       # fixed; server of the IDL "root"
+clients = ["server"]         # caller kinds that receive its endpoint
+
+# [limits] comes from idl/servers.toml (D-245, 8).
+
+# Time server with the id and boot order of production (Spec ST, R2), as proc
+# since S9: boot_order starts at 1, so the other servers moved one place.
+[[server]]
+name = "time"
+id = 7
+elf = "time"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x40, 0x43], [0x61, 0x61]]
+irq = { ioapic = 0, pin = 2 }
+implements = ["proclife"]    # drops the waits of an ended process (D-190)
+exit_order = 0               # before objects (1) and memory (2)
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
+
+[[server]]
+name = "memory"
+id = 2
+elf = "memory"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50    # Untyped pool (D-54)
+cnode_bits = 18              # slots for frames and tables (D-83)
+untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
+implements = ["proclife"]    # vmctl.space_destroy on exit (Spec S9, D-198)
+exit_order = 4
+
+# Per-process handle tables (D-124). OS/2 threads use them through the monitor
+# (query and close), native processes directly and the personality to install.
+[[server]]
+name = "objects"
+id = 5
+elf = "objects"
+boot_order = 3
+priority = 200
+clients = ["os2", "native", "server"]
+calls = ["console", "files"] # objref; objref.open of files (Spec S12, D-256)
+implements = ["proclife"]    # objref.drop_all and the table on exit (Spec S9, D-198)
+exit_order = 1
+
+# Process server (Spec S9; D-197): life cycle of every process.
+[[server]]
+name = "proc"
+id = 6
+elf = "proc"
+boot_order = 4
+priority = 200
+clients = ["native", "server"]
+calls = ["root", "objects", "memory", "console", "files", "time"]
+deferred_slots = 63              # wait of every process (D-200)
+
+# Owner of the console object (D-125): OS/2 threads reach it through io. clients
+# grants the endpoint per server, so it includes os2; console.write, query and
+# stats reject an OS/2 thread in code (per service, not per endpoint; S8
+# decision 42).
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 5
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x3F8, 0x3FF]]   # COM1
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 2               # before memory (Spec S11, D-223)
+window = true                # transfer windows of its callers (Spec S11, D-222)
+deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
+irq = { ioapic = 0, pin = 4 } # COM1 receive interrupt: the keys of H6.EXE (Spec H6, R6)
+
+# Files in RAM (Spec S12, R2; D-140, D-255, D-256), as in idl/servers.toml.
+[[server]]
+name = "files"
+id = 9
+elf = "files"
+boot_order = 6
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 3               # before memory (D-223)
+window = true                # transfer windows of its callers (D-222)
+
+[[server]]
+name = "os2"
+id = 1
+elf = "os2"
+boot_order = 7
+priority = 190
+clients = ["os2", "native", "server"]
+personality = true           # may use task.create and the following operations
+bootfs = true                # receives the CPIO read-only (D-53)
+# The acceptance program of hito 6, once (Spec H6, R8).
+startup = ["H6.EXE"]
+calls = ["root", "proc", "objects", "memory", "console", "files", "time"]

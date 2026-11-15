@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Bridge of COM1 of the image h6s (Spec H6, R6): the host side of the
-keyboard of the text session.
+"""Bridge of COM1 of the images h6s (Spec H6, R6) and h6 (R8): the host side
+of the keyboard of the text session.
 
-Usage: scripts/h6s_puente.py SOCKET COM1_LOG SERIAL_LOG
+Usage: scripts/h6s_puente.py SOCKET COM1_LOG SERIAL_LOG [h6]
 
 Connects to the Unix socket of COM1 of the machine (QEMU in A, VMware Fusion
 in B), copies every byte the machine sends to COM1_LOG and, when a marker
@@ -11,6 +11,10 @@ line appears in SERIAL_LOG (COM2), sends its input to COM1:
   «H6S carga humano listo» CARGA_HUMANO letters and CR, one every 100 ms
   «H6S carga linea listo»  CARGA_LINEA letters and CR, at once
 The letters are 'a' + i % 26, the sequence h6snat checks (test/h6s/h6s.h).
+With «h6» there is one marker, and it comes on COM1: H6.EXE draws the list
+of keys to press (H6_LISTA of guest/h6/h6.h) on the screen, and when that
+text appears in what the machine sent, the bridge sends «a», CR, ESC[A
+(arrow up) and ESC O P (F1) at once, as a user would press them on ArcaOS.
 Prints «puente: …» lines with what it sent. Ends when the socket closes.
 """
 
@@ -25,11 +29,18 @@ RITMO_HUMANO = 0.1   # s between keys: ten keys per second
 def letras(n):
     return bytes(ord("a") + i % 26 for i in range(n)) + b"\r"
 
-MARCAS = [
-    ("H6S teclado listo", b"oK\r\x1b[A", 0.0),
-    ("H6S carga humano listo", letras(CARGA_HUMANO), RITMO_HUMANO),
-    ("H6S carga linea listo", letras(CARGA_LINEA), 0.0),
-]
+# (marker, port where it appears, bytes, interval between bytes)
+MARCAS = {
+    "h6s": [
+        ("H6S teclado listo", "com2", b"oK\r\x1b[A", 0.0),
+        ("H6S carga humano listo", "com2", letras(CARGA_HUMANO), RITMO_HUMANO),
+        ("H6S carga linea listo", "com2", letras(CARGA_LINEA), 0.0),
+    ],
+    # guest/h6/h6.h, H6_LISTA.
+    "h6": [
+        ("H6: pulse en orden: a, Intro, flecha arriba, F1", "com1", b"a\r\x1b[A\x1bOP", 0.0),
+    ],
+}
 
 
 def conectar(ruta, limite=60.0):
@@ -46,13 +57,15 @@ def conectar(ruta, limite=60.0):
 
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in MARCAS):
         print(__doc__, file=sys.stderr)
         return 2
-    ruta, com1, serial = sys.argv[1:]
+    ruta, com1, serial = sys.argv[1:4]
+    imagen = sys.argv[4] if len(sys.argv) == 5 else "h6s"
     s = conectar(ruta)
     s.setblocking(False)
-    pendientes = list(MARCAS)
+    pendientes = list(MARCAS[imagen])
+    recibido = bytearray()
     envio = None   # (data, interval, next index, next time, name)
     with open(com1, "wb") as salida:
         while True:
@@ -62,16 +75,20 @@ def main():
                     break
                 salida.write(d)
                 salida.flush()
+                recibido += d
             except BlockingIOError:
                 pass
             except OSError:
                 break
             if envio is None and pendientes:
-                try:
-                    texto = open(serial, "rb").read().decode("latin-1")
-                except OSError:
-                    texto = ""
-                marca, datos, ritmo = pendientes[0]
+                marca, puerto, datos, ritmo = pendientes[0]
+                if puerto == "com1":
+                    texto = recibido.decode("latin-1")
+                else:
+                    try:
+                        texto = open(serial, "rb").read().decode("latin-1")
+                    except OSError:
+                        texto = ""
                 if marca in texto:
                     pendientes.pop(0)
                     envio = [datos, ritmo, 0, time.time(), marca]

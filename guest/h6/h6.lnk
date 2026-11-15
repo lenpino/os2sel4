@@ -1,0 +1,6 @@
+# Imports of H6.EXE besides the subset (Spec H6, R8): DosWrite and DosExit
+# («Nombres de las 11 importaciones» of docs/fuentes.md). The fourteen
+# functions come from the import library given to wlink: TEXT32.LIB on
+# os2sel4 and OS2CHAR2.LIB on ArcaOS (D-268).
+import DosExit DOSCALLS.234
+import DosWrite DOSCALLS.282
