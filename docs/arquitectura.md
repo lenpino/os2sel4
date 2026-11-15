@@ -1,4 +1,4 @@
-# Arquitectura (estado al 3 de noviembre de 2026)
+# Arquitectura (estado al 15 de noviembre de 2026)
 
 Vista resumida de las decisiones D-01 a D-244. La fuente de verdad sigue siendo
 `docs/decisiones.md`; si este documento la contradice, prevalece el registro.
@@ -50,7 +50,7 @@ el estado de esa spec o del MVP, y no se actualizan.
   afectan a mecanismos de los que depende la spec siguiente se corrigen antes
   de su línea base (BUG-004 a BUG-007, antes de S12) y los demás, justo antes
   de H5b.
-- Hito 6: consola de texto (D-260 a D-270). API de VIO y KBD de 32 bits con el
+- Hito 6: consola de texto (D-260 a D-271). API de VIO y KBD de 32 bits con el
   contrato de 32TEXT y PPC, en el módulo `TEXT32.DLL` con los ordinales de
   `os2char2.lib` (D-268), y shims de 16 bits de OS/2 para Intel 4.5 generados
   sin lógica (D-02, D-261); `console` pasa a servidor neutral de sesión de
@@ -268,6 +268,70 @@ local del monitor (D-191).
   las decisiones de implementación están en `docs/specs/S11.md`,
   «Resultado».
 
+## Consola de texto: VIO y KBD (hito 6, H6)
+
+![Consola de texto: VIO y KBD](arquitectura/consola-texto.svg)
+
+Etapa 1 en curso (spec `docs/specs/H6.md`). El diagrama muestra con línea
+discontinua lo que llega en la etapa 2 (`H6b`).
+
+- **Dos APIs, una implementación (D-261, D-262).** La API principal es la de
+  32 bits de 32TEXT, en `TEXT32.DLL`, con los ordinales de `os2char2.lib` de
+  IBM (D-268). La etapa 1 tiene catorce funciones: `VioGetMode`,
+  `VioGetCurPos`, `VioSetCurPos`, `VioWrtTTY`, `VioWrtCharStr`,
+  `VioWrtCellStr`, `VioReadCellStr`, `VioScrollUp`, `VioGetAnsi`,
+  `VioSetAnsi`, `KbdCharIn`, `KbdPeek`, `KbdFlushBuffer` y `KbdGetStatus`.
+  `VIOCALLS` y `KBDCALLS` de 16 bits existen sin exportaciones; en la etapa
+  2 serán shims generados que corren en el invitado y llegan al mismo
+  despacho del monitor, sin otra petición (D-261, 2; D-271, 4).
+- **Fachada (`api/text32.toml`).** `stubgen` arma `VIOMODEINFO`,
+  `KBDKEYINFO` y `KBDINFO` con la disposición de `os2powerpc/bsesub.h`
+  (D-267), aplica la regla de `cb` de `VioGetMode` observada en ArcaOS y
+  escribe solo `fbStatus` cuando no hay tecla. Un handle distinto de 0 da
+  436 o 439 sin petición. Los valores propios de OS/2, como 640 × 400, son
+  constantes del mapa, no datos del servidor. Siete valores siguen
+  provisionales hasta la referencia sobre `os2char2.dll` (R8; D-270).
+- **Servicio `text` (id 18) en `console`.** Una petición por llamada: la
+  pantalla completa (4000 bytes) cabe en la ventana de 16 KB, y el build lo
+  comprueba; el monitor copia una sola vez (D-220, D-271). `VioWrtTTY` de
+  más de 16 KB se trocea como `io.write`. `key_read` es una respuesta
+  diferida (D-200), con un banco de `max_tasks × max_threads` fichas, de
+  modo que nunca se llena.
+- **Un solo dueño de la pantalla (D-263).** `io.write` sobre los handles 0
+  a 2 y las llamadas VIO escriben el mismo búfer. `console.write`, el
+  camino de diagnóstico de servidores y procesos nativos, va directo a COM1
+  y obliga a un redibujo completo después.
+- **`lib/textses`** (neutral y puro) reproduce lo observado en ArcaOS con
+  la sonda `VIOKBD` (R1): `DosWrite` al handle 1 y `VioWrtTTY` dejan las
+  mismas celdas; LF baja sin volver a la columna 0 (D-63); ANSI con la
+  lista cerrada de atributo, posición y borrado. Donde la pantalla completa
+  y la ventana difieren, sigue la ventana, porque en PPC «full screen
+  sessions are in fact just PM Windows with no border» (*A First Look*,
+  impresa 102).
+- **Dibujo por COM1.** Modo flujo hasta la primera llamada VIO que cambia
+  la pantalla o el cursor: los bytes de `io.write` salen como hoy, y las
+  imágenes anteriores no cambian. Después, modo pantalla: un redibujo
+  completo con prefijo fijo y, por cada petición, una sola ráfaga con las
+  celdas que difieren de la sombra del terminal (D-271, 3). Las secuencias
+  son ANSI estándar, una decisión de os2sel4 (decisión 8 de H6); fuera de
+  0x20 a 0x7E se dibuja `?` hasta decidir la página de códigos.
+- **Teclado (D-64, D-266).** Entra por la IRQ 4. Una sola función de
+  drenaje (`lib/uart`) sirve a la IRQ y a la espera del transmisor, que
+  tiene un límite de 10 ms por byte: vacía el FIFO y cuenta desbordes y
+  cola llena (32 teclas), sin pérdidas silenciosas (D-271, 6). El traductor
+  convierte las secuencias en eventos con el scan code observado en ArcaOS
+  para los 95 caracteres imprimibles (distribución de EE. UU.), Intro,
+  retroceso, tabulación, flechas y F1 a F4.
+- **Mediciones (D-271, 7).** Un redibujo de una pantalla uniforme son 2190
+  bytes; el peor caso, con un atributo distinto por celda, 29 838 bytes,
+  unos 2,6 s calculados para un UART real de 115 200 baudios. Sin pérdidas
+  de teclado a ritmo humano con redibujos continuos. La transmisión no se
+  desacopla en la etapa 1; se revisa en la configuración C, con un UART
+  físico.
+- **Pruebas.** Las imágenes `h6s` y `h6` usan COM1 como socket, con el
+  puente `scripts/h6s_puente.py`, para inyectar teclas. La referencia en
+  ArcaOS corre `h6.exe` sobre `os2char2.dll` de IBM (D-270).
+
 ## Memoria del invitado
 
 ![Espacio lineal del invitado y vistas del host](arquitectura/memoria-invitado.svg)
@@ -408,3 +472,4 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Terminación de DLL (S13, D-150, D-225, D-228, D-250 a D-252) | Implementado (S13): tres fases en `lib/os2term`, `TERMINSTANCE` en el trampolín de DOSCALLS, `time.drop`, sonda `DLLTERM` (solo ArcaOS, D-160) e imagen `s13` |
 | Ventana de transferencia (S11, D-220 a D-224, D-253) | Implementado (S11): ventana de 16 KB por ranura de hilo, `vmctl.window_create`, `xfer` y `proclife` en la consola, `io.write` por la ventana y cliente nativo; imágenes `s11` y `s11n` |
 | Archivos (S12, D-254 a D-256) y hito 5 (H5, D-225 a D-228, D-257 a D-259) | H5b cerrada en B (13 de noviembre de 2026): imagen `h5` con tres corridas de `hito5` sin fugas; criterio en C abierto (D-257); N4 en `docs/revisiones/hito5-utilidad.md` (imagen `n4`: los tres programas de terceros fallan en la carga en os2sel4). Corrección de `hito5` por D-259 (`0f00c49`). H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S12 implementada: servidor `files` en RAM con el límite `files_space`, núcleo puro `lib/files` (compartir en dos sentidos, reserva del crecimiento por operación, atomicidad por trozo), `objects.open` y `objref.open`, `DosOpen`, `DosRead`, `DosWrite`, `DosSetFilePtr` y `DosClose` sobre archivos, `on_error` en el mapa (precisión de D-128), sonda dual `ARCHIVOS` e imágenes `s12` y `s12n`. |
+| Consola de texto (H6, D-260 a D-271) | Etapa 1 en curso: R0 a R7 cerrados (sonda `VIOKBD`, entradas provisionales de N4, `lib/textses`, servicio `text` en `console`, teclado por la IRQ 4 y `TEXT32.DLL`); R8 (`h6.exe` y referencia en ArcaOS) y R9 (N4 y cierre) pendientes. Etapa 2 en `H6b` |
