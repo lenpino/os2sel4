@@ -15,5 +15,8 @@ Recepción (Spec H6, R6; D-271, 6):
     la misma lectura.
   - Pruebas del host en `test/uart/`.
 - `uart_leer`, `uart_escribir_thr` y `uart_rx_activar` (IER y OUT2) son las
-  primitivas de `arch/` que usa la consola. `uart_putc`, con su espera sin
-  límite, queda solo para el eco de S3.
+  primitivas de `arch/` que usa la consola.
+- `uart_putc` espera LSR.THRE sin límite. Solo la usa la prueba S3
+  (`test/s3/s3echo_con.c`). La consola no la usa: espera THRE con su propio
+  límite de 10 ms por byte, drena el FIFO de recepción mientras espera y
+  responde `IO_ERROR` al superarlo (D-271, 6).
