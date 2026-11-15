@@ -20,6 +20,8 @@
 #define LCR_DLAB 0x80       /* divisor access */
 #define FCR_FIFO 0x07       /* FIFO enabled, receive and transmit cleared */
 #define MCR_DTR_RTS 0x03
+#define MCR_OUT2 0x08       /* gates the interrupt line on the PC */
+#define IER_RDA 0x01        /* received data available */
 #define LSR_THRE 0x20       /* transmit holding register empty */
 #define DIVISOR_115200 1
 
@@ -42,6 +44,26 @@ seL4_Error uart_init(const struct uart_dev *dev)
             return err;
     }
     return seL4_NoError;
+}
+
+seL4_Error uart_leer(const struct uart_dev *dev, uint32_t reg, uint8_t *v)
+{
+    seL4_X86_IOPort_In8_t r = seL4_X86_IOPort_In8(dev->cap, dev->base + reg);
+
+    *v = (uint8_t)r.result;
+    return r.error;
+}
+
+seL4_Error uart_escribir_thr(const struct uart_dev *dev, uint8_t c)
+{
+    return seL4_X86_IOPort_Out8(dev->cap, dev->base + REG_THR, c);
+}
+
+seL4_Error uart_rx_activar(const struct uart_dev *dev)
+{
+    seL4_Error err = seL4_X86_IOPort_Out8(dev->cap, dev->base + REG_MCR, MCR_DTR_RTS | MCR_OUT2);
+
+    return err != seL4_NoError ? err : seL4_X86_IOPort_Out8(dev->cap, dev->base + REG_IER, IER_RDA);
 }
 
 seL4_Error uart_putc(const struct uart_dev *dev, uint8_t c)

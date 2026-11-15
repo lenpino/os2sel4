@@ -405,7 +405,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports},
                          {"time": [(0x40, 0x43), (0x61, 0x61)], "console": [(0x3F8, 0x3FF)]})
         # Spec ST (D-189): IRQ 0 of the PIT through pin 2 of the IOAPIC.
-        self.assertEqual({s.nombre: s.irq for s in srv.servidores if s.irq}, {"time": (0, 2)})
+        self.assertEqual({s.nombre: s.irq for s in srv.servidores if s.irq}, {"time": (0, 2), "console": (0, 4)})   # IRQ 4 of COM1 (Spec H6, R6)
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},

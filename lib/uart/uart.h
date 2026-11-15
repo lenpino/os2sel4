@@ -35,8 +35,23 @@ seL4_Error uart_init(const struct uart_dev *dev);
 
 /*
  * Waits for LSR.THRE by polling and writes c (D-63). Returns seL4_NoError or
- * the error of the LSR read or of the write, without retrying.
+ * the error of the LSR read or of the write, without retrying. The wait has
+ * no limit: only the S3 echo uses it; the console waits with a limit and
+ * drains the receive FIFO meanwhile (Spec H6, R6; D-271, 6).
  */
 seL4_Error uart_putc(const struct uart_dev *dev, uint8_t c);
+
+/* Spec H6, R6 (D-271, 6): the primitives of the receive path and of the
+ * bounded wait of the transmitter. reg is an offset from the base, as in
+ * uart_rx.h. */
+seL4_Error uart_leer(const struct uart_dev *dev, uint32_t reg, uint8_t *v);
+seL4_Error uart_escribir_thr(const struct uart_dev *dev, uint8_t c);
+
+/*
+ * Enables the receive interrupt: IER = received data available, and OUT2 in
+ * MCR besides DTR and RTS (OUT2 gates the interrupt line of the 16550 on the
+ * PC). The FIFO stays as uart_init left it.
+ */
+seL4_Error uart_rx_activar(const struct uart_dev *dev);
 
 #endif

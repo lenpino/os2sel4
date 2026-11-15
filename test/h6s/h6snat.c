@@ -16,6 +16,7 @@
 #include "gen_io_client.h"
 #include "gen_objects_client.h"
 #include "gen_text_client.h"
+#include "gen_time_client.h"
 #include "kal42_boot.h"
 #include "objclient.h"
 #include "h6s.h"
@@ -161,7 +162,8 @@ static void redibujo(void)
 }
 
 /* 4. One request per call (D-271, 1): twelve calls, twelve requests; the bytes
- * of COM1 and the time of the client of each one. */
+ * of COM1 and the time of the client of each one. The keyboard ones do not
+ * wait (no key has come yet). */
 static void una_peticion(void)
 {
     static const uint8_t celdas[4] = { 'C', 0x1E, 'D', 0x1E };
@@ -193,13 +195,11 @@ static void una_peticion(void)
         case 9: nombre = "mode"; st = gen_text_mode(&f, &c); break;
         case 10:
             nombre = "key_read";
-            st = gen_text_key_read(1, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]);
-            esperado = OS_NOT_SUPPORTED;   /* R6 */
+            st = gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]);
             break;
         default:
             nombre = "key_peek";
             st = gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5]);
-            esperado = OS_NOT_SUPPORTED;
             break;
         }
         t1 = ahora_ns();
@@ -323,15 +323,72 @@ static void diagnostico(void)
     caso(10, "diagnostico");
 }
 
-/* 11. Keyboard (R6): the four operations answer NOT_SUPPORTED, without waiting. */
+/* 11. Keyboard without keys (R6): key_read without waiting, key_peek,
+ * key_flush and key_status answer at once with nothing. */
 static void teclado(void)
 {
-    uint32_t x[6];
+    uint32_t x[6] = { 9, 9, 9, 9, 9, 9 };
 
-    exigir("key_read", gen_text_key_read(1, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_NOT_SUPPORTED);
-    exigir("key_flush", gen_text_key_flush(), OS_NOT_SUPPORTED);
-    exigir("key_status", gen_text_key_status(&x[0]), OS_NOT_SUPPORTED);
+    exigir("key_read", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_read present", x[0], 0);
+    exigir("key_peek", gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_peek present", x[0], 0);
+    exigir("key_flush", gen_text_key_flush(), OS_OK);
+    exigir("key_status", gen_text_key_status(&x[0]), OS_OK);
+    exigir("key_status state", x[0], 0);
     caso(11, "teclado");
+}
+
+/* One key with key_read; wait = 1 defers the reply until it comes (D-200). */
+static void tecla(uint32_t espera, uint32_t c, uint32_t scan, uint32_t estado, uint32_t ext)
+{
+    uint32_t x[6] = { 0, 0, 0, 0, 0, 0 };
+
+    exigir("key_read", gen_text_key_read(espera, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("tecla present", x[0], 1);
+    exigir("tecla caracter", x[1], c);
+    exigir("tecla scan", x[2], scan);
+    exigir("tecla estado", x[3], estado);
+    exigir("tecla ext", x[4], ext);
+}
+
+/*
+ * 13. Keys from the host (the check of R6 that the configuration can send
+ * bytes to COM1 of the machine): after «H6S teclado listo» the test sends
+ * «oK» CR and ESC[A. The first key_read waits (deferred, woken by the IRQ 4);
+ * key_peek sees the next key without removing it; key_flush empties the
+ * rest after the arrow. Values: «Teclas» and «Scan codes de ASCII
+ * imprimible en ArcaOS» (docs/fuentes.md).
+ */
+static void teclas(void)
+{
+    struct est a, b;
+    uint32_t x[6] = { 0, 0, 0, 0, 0, 0 }, ks[7];
+
+    exigir("key_stats", gen_text_key_stats(&ks[0], &ks[1], &ks[2], &ks[3], &ks[4], &ks[5], &ks[6]), OS_OK);
+    leer(&a);
+    kal42_puts("H6S teclado listo\n");
+    tecla(1, 'o', 0x18, 0, 0);
+    tecla(1, 'K', 0x25, 1, 0);
+    exigir("key_peek", gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    if (x[0] == 1)
+        exigir("peek caracter", x[1], 0x0D);
+    tecla(1, 0x0D, 0x1C, 0, 0);
+    tecla(1, 0xE0, 0x48, 0, 1);
+    leer(&b);
+    exigir("teclas peticiones", b.pet - a.pet, 5);
+    exigir("key_flush", gen_text_key_flush(), OS_OK);
+    exigir("key_read vacia", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("vacia present", x[0], 0);
+    {
+        uint32_t k2[7];
+
+        exigir("key_stats", gen_text_key_stats(&k2[0], &k2[1], &k2[2], &k2[3], &k2[4], &k2[5], &k2[6]), OS_OK);
+        exigir("teclas bytes", k2[0] - ks[0], 6);
+        exigir("teclas perdidas", k2[3] - ks[3], 0);
+        exigir("teclas desbordes", k2[1] - ks[1], 0);
+    }
+    caso(13, "teclas");
 }
 
 /* «H6S med <name> bytes=<COM1> us=<client> uart_real_us=<bytes × 10 / 115200>». */
@@ -394,6 +451,117 @@ static void peor_caso(void)
     caso(12, "peor_caso");
 }
 
+/* Counters of the receive path (text.key_stats). */
+struct rxest {
+    uint32_t bytes, desbordes, errores, perdidas, descartadas, irq_vacias, tx_agotadas;
+};
+
+static void leer_rx(struct rxest *e)
+{
+    exigir("text.key_stats", gen_text_key_stats(&e->bytes, &e->desbordes, &e->errores, &e->perdidas, &e->descartadas,
+                                                &e->irq_vacias, &e->tx_agotadas),
+           OS_OK);
+}
+
+/* Takes every key in the queue without waiting; CR ends the sequence. The
+ * letters must come in order when orden is set ('a' + i % 26). */
+static void tomar(uint32_t *recibidos, int *fin, int *orden_ok)
+{
+    uint32_t x[6];
+
+    for (;;) {
+        exigir("key_read", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+        if (x[0] == 0)
+            return;
+        if (x[1] == 0x0D)
+            *fin = 1;
+        else if (x[1] != 'a' + *recibidos % 26)
+            *orden_ok = 0;
+        (*recibidos)++;
+    }
+}
+
+/*
+ * 14 and 15. Load of D-271 (7): continuous worst-case redraws (case 12,
+ * every cell changes in each one) while scripts/h6s_puente.py sends
+ * enviados - 1 letters and CR, after «H6S carga <name> listo». The client
+ * takes the keys between redraws. At the end it waits until no byte arrives
+ * for 300 ms. Accounting (D-271, 6, C): the bytes the UART gave are the keys
+ * read plus the keys lost because the queue was full, and every byte sent
+ * arrived unless an overrun was counted. humano (one key every 100 ms): no
+ * loss and the letters in order.
+ */
+static void carga(unsigned n, const char *nombre, uint32_t enviados, int sin_perdidas)
+{
+    uint32_t recibidos = 0, redibujos = 0, i, quietos = 0, ultimo;
+    int fin = 0, orden_ok = 1;
+    struct rxest ra, rb;
+    struct est a, b;
+    uint64_t t0;
+
+    leer_rx(&ra);
+    leer(&a);
+    kal42_puts("H6S carga ");
+    kal42_puts(nombre);
+    kal42_puts(" listo\n");
+    t0 = ahora_ns();
+    while (!fin && ahora_ns() - t0 < 30000000000ull) {
+        for (i = 0; i < FILAS * COLUMNAS; i++)
+            pantalla[2 * i + 1] = (i + i / COLUMNAS + redibujos) % 2 ? 0xFEu : 0xFFu;
+        exigir("text.write_cells", gen_text_write_cells(0, 0, pantalla, sizeof pantalla), OS_OK);
+        redibujos++;
+        tomar(&recibidos, &fin, &orden_ok);
+    }
+    /* Settle: no new byte for 300 ms. */
+    leer_rx(&rb);
+    ultimo = rb.bytes;
+    while (quietos < 3) {
+        gen_time_wait_for(os_duration(100000000u));
+        tomar(&recibidos, &fin, &orden_ok);
+        leer_rx(&rb);
+        quietos = rb.bytes == ultimo ? quietos + 1 : 0;
+        ultimo = rb.bytes;
+    }
+    tomar(&recibidos, &fin, &orden_ok);
+    leer_rx(&rb);
+    leer(&b);
+    kal42_puts("H6S med carga ");
+    kal42_puts(nombre);
+    kal42_puts(" enviados=");
+    kal42_put_dec(enviados);
+    kal42_puts(" recibidos_uart=");
+    kal42_put_dec(rb.bytes - ra.bytes);
+    kal42_puts(" teclas=");
+    kal42_put_dec(recibidos);
+    kal42_puts(" perdidas_cola=");
+    kal42_put_dec(rb.perdidas - ra.perdidas);
+    kal42_puts(" desbordes=");
+    kal42_put_dec(rb.desbordes - ra.desbordes);
+    kal42_puts(" errores_linea=");
+    kal42_put_dec(rb.errores - ra.errores);
+    kal42_puts(" irq_vacias=");
+    kal42_put_dec(rb.irq_vacias - ra.irq_vacias);
+    kal42_puts(" tx_agotadas=");
+    kal42_put_dec(rb.tx_agotadas - ra.tx_agotadas);
+    kal42_puts(" redibujos=");
+    kal42_put_dec(redibujos);
+    kal42_puts(" com1=");
+    kal42_put_dec(b.com1 - a.com1);
+    kal42_puts(" ocupado_max_us=");
+    kal42_put_dec(b.ocupado);
+    kal42_puts("\n");
+    exigir("carga contabilidad", rb.bytes - ra.bytes, recibidos + (rb.perdidas - ra.perdidas) +
+                                                         (rb.descartadas - ra.descartadas));
+    if (rb.bytes - ra.bytes != enviados && rb.desbordes == ra.desbordes)
+        falla("carga perdida sin contar", rb.bytes - ra.bytes);
+    exigir("carga tx_agotadas", rb.tx_agotadas - ra.tx_agotadas, 0);
+    if (sin_perdidas) {
+        exigir("carga humano teclas", recibidos, enviados);
+        exigir("carga humano orden", (uint32_t)orden_ok, 1);
+    }
+    caso(n, nombre);
+}
+
 int main(void)
 {
     struct est e;
@@ -411,6 +579,9 @@ int main(void)
     diagnostico();
     teclado();
     peor_caso();
+    teclas();
+    carga(14, "humano", H6S_CARGA_HUMANO + 1u, 1);
+    carga(15, "linea", H6S_CARGA_LINEA + 1u, 0);
     leer(&e);
     kal42_puts("H6S med total peticiones=");
     kal42_put_dec(e.pet);

@@ -66,7 +66,28 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
   - **Contadores:** `text.stats` (solo servidores y procesos nativos) da las
     peticiones, los bytes de COM1, la ráfaga máxima, el tiempo máximo de
     ocupación en µs (con `lib/clock`) y los redibujos completos (D-271, 7).
-  - **Teclado:** las cuatro operaciones responden `NOT_SUPPORTED` hasta R6.
+  - **Teclado (R6; D-64, D-266, D-271, 5 y 6):** con `irq = { ioapic = 0,
+    pin = 4 }` en `servers.toml`, el servidor activa la interrupción de
+    recepción del UART (IER y OUT2). La IRQ 4 drena el FIFO, lo confirma y
+    vuelve a drenar, y los bytes van al traductor y a la cola de
+    `lib/textses`. Una IRQ que encuentra el FIFO vacío se confirma sin error
+    y se cuenta.
+    - `key_read` con la cola vacía y `wait` distinto de 0 guarda al
+      llamador (D-200). Los hilos que esperan se responden en el orden en
+      que llegaron, cuando llega una tecla, sin sondeo. `proclife.exit`
+      suelta las esperas del proceso.
+    - Las imágenes sin `irq` en `console` no activan la recepción.
+  - **Un solo camino de recepción (D-271, 6):** la IRQ 4 y la espera del
+    transmisor usan la misma función, `uart_rx_drenar` de
+    `lib/uart/uart_rx.c`, con la misma cola y los mismos contadores.
+    - La espera de LSR.THRE antes de cada byte drena el FIFO y tiene un
+      límite de 10 ms (`ESPERA_TX_MAX_NS`). Al superarlo, la operación
+      responde `IO_ERROR` y registra «consola: espera del transmisor
+      agotada en …».
+    - `text.key_stats` (solo servidores y procesos nativos) da los bytes
+      recibidos, los desbordes, los errores de línea, las teclas perdidas
+      por cola llena, las secuencias descartadas, las IRQ con el FIFO vacío
+      y las esperas agotadas.
   - Se prueba con la imagen `h6s` (`test/h6s/`).
 
 Los mensajes mal formados los rechaza el demultiplexor generado con

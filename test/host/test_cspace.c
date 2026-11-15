@@ -151,7 +151,10 @@ static void tabla_de_arranque(void)
     CHECK_EQ(s[4].n_ioports, 1);
     CHECK_EQ(s[4].ioports[0].first, 0x3F8);
     CHECK_EQ(s[4].ioports[0].last, 0x3FF);
-    CHECK_EQ(s[4].has_irq, 0);
+    /* Spec H6, R6: the IRQ 4 of COM1, for the keyboard. */
+    CHECK_EQ(s[4].has_irq, 1);
+    CHECK_EQ(s[4].irq_ioapic, 0);
+    CHECK_EQ(s[4].irq_pin, 4);
     CHECK_EQ(s[4].clients, todos);   /* io for OS/2 threads (S8 decision 42) */
     /* Spec S12, R2: files, with a window and without ports nor IRQ. */
     CHECK(strcmp(s[5].name, "files") == 0);

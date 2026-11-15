@@ -10,11 +10,15 @@
 #
 # Requires the image of scripts/build.sh <config> h6s. Exits with code 0 if
 # the markers of serial.log (COM2), the lines starting with «S3 servidor »,
-# «H6S caso » or «H6S OK», are exactly: the six servers ready, the twelve
+# «H6S caso » or «H6S OK», are exactly: the six servers ready, the
 # cases of h6snat in order (test/h6s/README.md) and «H6S OK <config>»; and if
 # no line starts with «H6S FALLA», «memoria: » (other than the budgets line,
 # Spec S11), «objetos: », «consola: » nor «srvloop: ». The measurements «H6S
 # med …» (D-271, 7) are printed at the end, without a threshold.
+# COM1 is a Unix socket (Spec H6, R6): QEMU with -serial unix:…,server and
+# Fusion with serial0.fileType = "pipe". scripts/h6s_puente.py connects to
+# it, writes com1.log and sends the keys of the cases when their markers
+# appear on COM2.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -46,6 +50,9 @@ H6S caso 9 errores OK
 H6S caso 10 diagnostico OK
 H6S caso 11 teclado OK
 H6S caso 12 peor_caso OK
+H6S caso 13 teclas OK
+H6S caso 14 humano OK
+H6S caso 15 linea OK
 H6S OK $CONFIG"
 
 marcadores() {
@@ -111,17 +118,21 @@ if [ "$CONFIG" = A ]; then
         || die "faltan imágenes en out/A-h6s; ejecute scripts/build.sh A h6s"
     LOG="$IMG/serial.log"
     COM1_LOG="$IMG/com1.log"
+    SOCK="$IMG/com1.sock"
     : > "$LOG"
     : > "$COM1_LOG"
+    rm -f "$SOCK"
     echo "QEMU: $QEMU ($("$QEMU" --version | head -1))"
     "$QEMU" "${ACCEL[@]}" -m 1G -nographic -no-reboot \
         -kernel "$IMG/kernel.elf32" -append "$KERNEL_CMDLINE" -initrd "$IMG/roottask.elf" \
-        -serial "file:$COM1_LOG" -serial "file:$LOG" -monitor none </dev/null >/dev/null 2>&1 &
+        -serial "unix:$SOCK,server=on,wait=off" -serial "file:$LOG" -monitor none </dev/null >/dev/null 2>&1 &
     QEMU_PID=$!
+    python3 "$ROOT/scripts/h6s_puente.py" "$SOCK" "$COM1_LOG" "$LOG" &
+    PUENTE_PID=$!
     tail -n +1 -f "$LOG" &
     TAIL_PID=$!
-    trap 'kill "$QEMU_PID" "$TAIL_PID" 2>/dev/null || true; wait "$QEMU_PID" "$TAIL_PID" 2>/dev/null || true' EXIT
-    esperar "$LOG" "$TIMEOUT" "$QEMU_PID"
+    trap 'kill "$QEMU_PID" "$TAIL_PID" "$PUENTE_PID" 2>/dev/null || true; wait "$QEMU_PID" "$TAIL_PID" "$PUENTE_PID" 2>/dev/null || true' EXIT
+    esperar "$LOG" "$((TIMEOUT + 60))" "$QEMU_PID"
     exit $?
 fi
 
@@ -135,19 +146,28 @@ VM_DIR="$ROOT/out/B-h6s/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B-h6s/serial.log"
 COM1_LOG="$ROOT/out/B-h6s/com1.log"
+SOCK="$ROOT/out/B-h6s/com1.sock"
 if "$VMRUN" -T fusion list | grep -qF "$VMX"; then
     "$VMRUN" -T fusion stop "$VMX" hard
 fi
 rm -rf "$VM_DIR"
 mkdir -p "$VM_DIR"
-rm -f "$LOG" "$COM1_LOG"
-sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" -e "s|@COM1_LOG@|$COM1_LOG|" \
+rm -f "$LOG" "$COM1_LOG" "$SOCK"
+# COM1 as a Unix socket served by Fusion (Spec H6, R6).
+sed -e "s|@ISO@|$ISO|" -e "s|@SERIAL_LOG@|$LOG|" \
+    -e 's|^serial0.fileType = "file"$|serial0.fileType = "pipe"|' \
+    -e "s|^serial0.fileName = \"@COM1_LOG@\"$|serial0.fileName = \"$SOCK\"|" \
     "$ROOT/scripts/fusion/os2sel4.vmx.in" > "$VMX"
+echo 'serial0.pipe.endPoint = "server"' >> "$VMX"
+grep -q "^serial0.fileName = \"$SOCK\"$" "$VMX" || die "no se pudo poner COM1 como socket en $VMX"
+grep -q '^serial0.pipe.endPoint = "server"$' "$VMX" || die "no se pudo poner COM1 como socket en $VMX"
 echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"
 "$VMRUN" -T fusion start "$VMX" nogui
-trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true' EXIT
 touch "$LOG" "$COM1_LOG"
+python3 "$ROOT/scripts/h6s_puente.py" "$SOCK" "$COM1_LOG" "$LOG" &
+PUENTE_PID=$!
+trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true; kill "$PUENTE_PID" 2>/dev/null || true' EXIT
 rc=0
-esperar "$LOG" 60 || rc=$?
+esperar "$LOG" 120 || rc=$?
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
 exit $rc

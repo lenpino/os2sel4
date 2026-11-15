@@ -60,7 +60,7 @@ target_link_libraries(kal42_sel4arch PUBLIC sel4 sel4_autoconf)
 # 16550 UART: console server and console echo (S7; D-63, D-65). Through I/O
 # ports in uart/arch/x86_64/ (Spec SP, R5; D-181).
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/uart OS2SEL4_UART_ARCH)
-add_library(kal42_uart STATIC ${OS2SEL4_UART_ARCH}/uart.c)
+add_library(kal42_uart STATIC ${OS2SEL4_UART_ARCH}/uart.c uart/uart_rx.c)
 target_include_directories(kal42_uart PUBLIC uart)
 target_link_libraries(kal42_uart PUBLIC sel4 sel4_autoconf)
 

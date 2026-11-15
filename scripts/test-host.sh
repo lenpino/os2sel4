@@ -80,6 +80,8 @@ make -s -C "$ROOT/test/os2name" run
 
 echo "== sesión de texto (test/textses, Spec H6, R4): lib/textses con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/textses" run
+echo "== recepción del UART (test/uart, Spec H6, R6): lib/uart/uart_rx con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/uart" run
 
 echo "== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objref" run

@@ -139,17 +139,19 @@ out = [
   { name = "cols", type = "u32" },
 ]
 
-# First key of the queue, removed. wait = 1 with an empty queue defers the
-# reply until a key arrives (D-200; D-271, 5); wait = 0 answers present = 0.
-# ext = 1 for an arrow or a function key; state: shift state (decision 3 of
-# R4); ms: arrival time in ms. The bank of deferred replies has one slot per
-# thread, so it is never full. NOT_SUPPORTED until R6.
+# First key of the queue, removed. wait other than 0 with an empty queue
+# defers the reply until a key arrives, woken by the IRQ 4 without polling
+# (D-200; D-271, 5); the waiting threads are answered in the order they came.
+# wait = 0 answers present = 0. ext = 1 for an arrow or a function key;
+# state: shift state (decision 3 of R4); ms: arrival time in ms. The bank of
+# deferred replies has one slot per thread, so it is never full
+# (QUOTA_EXCEEDED would mean a broken invariant).
 [[op]]
 name = "key_read"
 id = 11
 reply = true
 deferred = true
-errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+errors = ["ACCESS_DENIED", "QUOTA_EXCEEDED"]
 in = [
   { name = "wait", type = "u32" },
 ]
@@ -162,13 +164,12 @@ out = [
   { name = "ms",      type = "u32" },
 ]
 
-# Like key_read without waiting and without removing the key. NOT_SUPPORTED
-# until R6.
+# Like key_read without waiting and without removing the key.
 [[op]]
 name = "key_peek"
 id = 12
 reply = true
-errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+errors = ["ACCESS_DENIED"]
 out = [
   { name = "present", type = "u32" },
   { name = "character", type = "u32" },
@@ -178,19 +179,20 @@ out = [
   { name = "ms",      type = "u32" },
 ]
 
-# Empties the keyboard queue. NOT_SUPPORTED until R6.
+# Empties the keyboard queue.
 [[op]]
 name = "key_flush"
 id = 13
 reply = true
-errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+errors = ["ACCESS_DENIED"]
 
-# Shift state of the keyboard. NOT_SUPPORTED until R6.
+# Shift state of the keyboard: 0 while no key holds a state (the terminal
+# sends characters, not presses).
 [[op]]
 name = "key_status"
 id = 14
 reply = true
-errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+errors = ["ACCESS_DENIED"]
 out = [
   { name = "state", type = "u32" },
 ]
@@ -210,4 +212,24 @@ out = [
   { name = "burst_max",   type = "u32" },
   { name = "busy_max_us", type = "u32" },
   { name = "redraws",     type = "u32" },
+]
+
+# Counters of the receive path (Spec H6, R6; D-271, 6 and 7): bytes received,
+# overruns and line errors of the UART, keys lost because the queue was full,
+# unknown input sequences dropped, interrupts that found the FIFO empty, and
+# waits of the transmitter that reached their limit. Only servers and native
+# processes.
+[[op]]
+name = "key_stats"
+id = 16
+reply = true
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "rx_bytes",     type = "u32" },
+  { name = "overruns",     type = "u32" },
+  { name = "line_errors",  type = "u32" },
+  { name = "keys_lost",    type = "u32" },
+  { name = "seq_dropped",  type = "u32" },
+  { name = "irq_empty",    type = "u32" },
+  { name = "tx_timeouts",  type = "u32" },
 ]

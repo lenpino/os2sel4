@@ -1,0 +1,41 @@
+time: tsc hz=3312060051 bootinfo_mhz=3311 invariante=1
+H6S caso 1 flujo OK
+H6S caso 2 consultas OK
+H6S med redibujo bytes=2190 us=17858
+H6S med redibujo ocupado_max_us=17801 rafaga_max=2190
+H6S caso 3 redibujo OK
+H6S med cursor_get bytes=0 us=15
+H6S med cursor_set bytes=6 us=50
+H6S med write_chars bytes=15 us=51
+H6S med write_cells bytes=26 us=50
+H6S med read_cells bytes=0 us=19
+H6S med scroll_up bytes=0 us=20
+H6S med tty bytes=23 us=50
+H6S med ansi_set bytes=0 us=15
+H6S med ansi_get bytes=0 us=15
+H6S med mode bytes=0 us=15
+H6S med key_read bytes=0 us=21
+H6S med key_peek bytes=0 us=20
+H6S caso 4 una_peticion OK
+H6S caso 5 sin_cambio OK
+H6S caso 6 una_celda OK
+H6S med tty_16k bytes=2181 us=18687
+H6S caso 7 tty_largo OK
+H6S caso 8 io_pantalla OK
+H6S caso 9 errores OK
+H6S caso 10 diagnostico OK
+H6S caso 11 teclado OK
+H6S med peor_region bytes=29838 us=265800 uart_real_us=2590104
+H6S med peor_redibujo bytes=29846 us=260781 uart_real_us=2590798
+H6S med peor_redibujo ocupado_max_us=265723 rafaga_max=29846
+H6S caso 12 peor_caso OK
+H6S teclado listo
+H6S caso 13 teclas OK
+H6S carga humano listo
+H6S med carga humano enviados=61 recibidos_uart=61 teclas=61 perdidas_cola=0 desbordes=0 errores_linea=0 irq_vacias=19 tx_agotadas=0 redibujos=20 com1=566656 ocupado_max_us=275745
+H6S caso 14 humano OK
+H6S carga linea listo
+H6S med carga linea enviados=2001 recibidos_uart=2001 teclas=32 perdidas_cola=1969 desbordes=0 errores_linea=0 irq_vacias=1 tx_agotadas=0 redibujos=89 com1=2654336 ocupado_max_us=1055809
+H6S caso 15 linea OK
+H6S med total peticiones=365 com1=3287435 rafaga_max=29846 ocupado_max_us=1055809 redibujos=3
+H6S OK B

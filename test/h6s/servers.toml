@@ -65,6 +65,7 @@ boot_order = 5
 priority = 200
 clients = ["os2", "native", "server"]   # io for OS/2 threads (decision 42)
 ioports = [[0x3F8, 0x3FF]]   # COM1
+irq = { ioapic = 0, pin = 4 }   # IRQ 4 of COM1: keyboard (D-64, D-266; Spec H6, R6)
 implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 2               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)

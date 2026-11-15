@@ -31,6 +31,7 @@
 #include "srvloop.h"
 #include "textses.h"
 #include "uart.h"
+#include "uart_rx.h"
 
 /* Neutral properties of console.query (D-60). */
 #define FLAG_CARACTERES 0x1u
@@ -60,19 +61,6 @@ static struct {
     uint32_t peticiones, com1, rafaga_max, ocupado_max_us, redibujos;
 } cont;
 
-/* Writes n bytes to COM1. Returns those written before the first error. */
-static uint32_t escribir(const uint8_t *buf, uint32_t n, seL4_Error *err)
-{
-    uint32_t i;
-
-    *err = seL4_NoError;
-    for (i = 0; i < n; i++) {
-        *err = uart_putc(&uart, buf[i]);
-        if (*err != seL4_NoError)
-            break;
-    }
-    return i;
-}
 
 /* The UART error is logged on COM2 (seL4_DebugPutChar). */
 static void registrar_error(const char *donde, seL4_Error err)
@@ -84,32 +72,124 @@ static void registrar_error(const char *donde, seL4_Error err)
     kal42_puts("\n");
 }
 
-/* --- Bursts of the text session ------------------------------------------------------- */
-
-/* One burst: bytes sent and the first UART error. */
-struct rafaga {
-    uint32_t n;
-    seL4_Error err;
-};
-
-static void emitir(void *arg, const uint8_t *p, uint32_t n)
-{
-    struct rafaga *r = arg;
-    uint32_t i;
-
-    for (i = 0; i < n && r->err == seL4_NoError; i++) {
-        r->err = uart_putc(&uart, p[i]);
-        if (r->err == seL4_NoError)
-            r->n++;
-    }
-}
-
 static uint64_t ahora_ns(void)
 {
     os_instant_t t = os_instant(0);
 
     return clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
 }
+
+/* --- The UART: a single receive path and the bounded wait (D-271, 6) ------------------ */
+
+/* Limit of the wait for LSR.THRE before one byte (not observed: a choice of
+ * os2sel4, about 115 bytes at 115 200 baud; a 16550 that works empties its
+ * holding register in 87 µs). Beyond it, IO_ERROR (decision 22 of S8). */
+#define ESPERA_TX_MAX_NS 10000000u
+
+static struct uart_rx_cont rx;
+static uint32_t tx_agotadas, irq_vacias;
+
+static void despertar(void);
+
+/* Threads waiting in text.key_read (Spec H6, R6): one slot per thread of every
+ * task, as the bank of deferred replies; answered in the order they came. */
+static struct espera {
+    gen_token_t ficha;
+    uint32_t kind, pid;
+} esperas[GEN_DEFERRED_SLOTS_CONSOLE];
+static uint32_t esperas_ini, esperas_n;
+static seL4_Error rx_err;   /* error of the last register read that failed */
+
+static int leer_registro(void *arg, uint32_t reg, uint8_t *v)
+{
+    seL4_Error err = uart_leer(&uart, reg, v);
+
+    (void)arg;
+    if (err != seL4_NoError)
+        rx_err = err;
+    return err != seL4_NoError;
+}
+
+static void entregar(void *arg, const uint8_t *p, uint32_t n)
+{
+    os_instant_t t = os_instant(0);
+
+    (void)arg;
+    clock_now(&t);
+    textses_entrada(&sesion, p, n, clock_ms_count(t));
+}
+
+/*
+ * The single drain (D-271, 6, A): used by the IRQ 4 and by the wait of the
+ * transmitter, with the same queue and counters. *lsr gets the last LSR.
+ * Returns seL4_NoError or the error of the read that failed.
+ */
+static seL4_Error drenar(uint8_t *lsr)
+{
+    rx_err = seL4_NoError;
+    return uart_rx_drenar(leer_registro, 0, entregar, 0, &rx, lsr) < 0 ? rx_err : seL4_NoError;
+}
+
+/* One burst: bytes sent, the first UART error and whether the wait of the
+ * transmitter reached its limit. */
+struct rafaga {
+    uint32_t n;
+    seL4_Error err;
+    int agotada;
+};
+
+/* Waits for THRE draining the receive FIFO meanwhile (D-271, 6), with a limit,
+ * and writes c. */
+static void enviar(struct rafaga *r, uint8_t c)
+{
+    uint64_t t0 = 0;
+    uint8_t lsr = 0;
+
+    for (;;) {
+        r->err = drenar(&lsr);
+        if (r->err != seL4_NoError)
+            return;
+        if (lsr & UART_RX_LSR_THRE)
+            break;
+        if (t0 == 0) {
+            t0 = ahora_ns();
+        } else if (ahora_ns() - t0 > ESPERA_TX_MAX_NS) {
+            r->agotada = 1;
+            tx_agotadas++;
+            return;
+        }
+    }
+    r->err = uart_escribir_thr(&uart, c);
+    if (r->err == seL4_NoError)
+        r->n++;
+}
+
+static void emitir(void *arg, const uint8_t *p, uint32_t n)
+{
+    struct rafaga *r = arg;
+    uint32_t i;
+
+    for (i = 0; i < n && r->err == seL4_NoError && !r->agotada; i++)
+        enviar(r, p[i]);
+}
+
+/* The failure of a burst, on COM2: the seL4 error or the exhausted wait. */
+static int fallo_rafaga(const struct rafaga *r, const char *donde)
+{
+    if (r->agotada) {
+        kal42_puts("consola: espera del transmisor agotada en ");
+        kal42_puts(donde);
+        kal42_puts("\n");
+        return 1;
+    }
+    if (r->err != seL4_NoError) {
+        registrar_error(donde, r->err);
+        return 1;
+    }
+    return 0;
+}
+
+/* --- Bursts of the text session ------------------------------------------------------- */
 
 /* Bytes of one request to COM1, for the counters. */
 static void contar_bytes(uint32_t n)
@@ -135,32 +215,31 @@ static void contar_ocupado(uint64_t t0)
  */
 static enum os_status dibujar(uint64_t t0, const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError };
+    struct rafaga r = { 0, seL4_NoError, 0 };
 
     if (sesion.modo == TEXTSES_PANTALLA && sesion.prefijo)
         cont.redibujos++;
     textses_dibujar(&sesion, emitir, &r);
     contar_bytes(r.n);
     contar_ocupado(t0);
-    if (r.err != seL4_NoError) {
-        registrar_error(donde, r.err);
+    despertar();   /* keys drained while waiting for the transmitter */
+    if (fallo_rafaga(&r, donde)) {
         textses_desalinear(&sesion);
         return OS_IO_ERROR;
     }
     return OS_OK;
 }
 
-/* Writes the whole buf; IO_ERROR if the UART fails (S8 decision 22). */
+/* Writes the whole buf; IO_ERROR if the UART fails or the wait of the
+ * transmitter reaches its limit (S8 decision 22; D-271, 6, C). */
 static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *escritos, const char *donde)
 {
-    seL4_Error err;
+    struct rafaga r = { 0, seL4_NoError, 0 };
 
-    *escritos = escribir(buf, n, &err);
-    if (err != seL4_NoError) {
-        registrar_error(donde, err);
-        return OS_IO_ERROR;
-    }
-    return OS_OK;
+    emitir(&r, buf, n);
+    *escritos = r.n;
+    despertar();
+    return fallo_rafaga(&r, donde) ? OS_IO_ERROR : OS_OK;
 }
 
 /* --- console: servers and native processes (D-125; S8 decision 42) ------------------- */
@@ -257,9 +336,10 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
 }
 
 /*
- * --- xfer and proclife (Spec S11, R2; D-223): a single-loop server, with only
- * synchronous operations: receiving the message is the drain (no operation of
- * the caller can still access its window).
+ * --- xfer and proclife (Spec S11, R2; D-223): a single-loop server whose
+ * operations with a window are all synchronous (text.key_read, the only
+ * deferred one, has no window): receiving the message is the drain (no
+ * operation of the caller can still access its window).
  */
 enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
 {
@@ -269,10 +349,22 @@ enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t
     return OS_OK;
 }
 
+/* proclife.exit (D-198): drops the keyboard waits of the process without
+ * answering (D-200, gen_defer_drop), keeping the order of the others. */
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
+    uint32_t i, n = esperas_n, quedan = 0;
+
     (void)caller;
-    (void)proc;
+    for (i = 0; i < n; i++) {
+        struct espera e = esperas[(esperas_ini + i) % GEN_DEFERRED_SLOTS_CONSOLE];
+
+        if (e.kind != GEN_KIND_SERVER && e.pid == os_procid_index(proc))
+            gen_defer_drop(e.ficha);
+        else
+            esperas[(esperas_ini + quedan++) % GEN_DEFERRED_SLOTS_CONSOLE] = e;
+    }
+    esperas_n = quedan;
     return OS_OK;
 }
 
@@ -307,7 +399,7 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     if (sesion.modo == TEXTSES_FLUJO) {
         st = escribir_todo(buf, buf_len, &n, "io.write");
         contar_bytes(n);
-        struct rafaga nada = { 0, seL4_NoError };
+        struct rafaga nada = { 0, seL4_NoError, 0 };
 
         textses_escribir(&sesion, buf, n);
         textses_dibujar(&sesion, emitir, &nada);   /* stream: forgets the changes, emits nothing */
@@ -508,50 +600,150 @@ enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *ro
     return OS_OK;
 }
 
-/* Keyboard: R6 (IRQ 4, the queue and the deferred wait of key_read). */
+/*
+ * --- Keyboard (Spec H6, R6; D-266, D-271, 5): the IRQ 4 drains the FIFO into the
+ * queue of lib/textses; key_read with an empty queue defers its reply (D-200)
+ * and the waiting threads are answered in the order they came, when a key
+ * arrives, without polling.
+ */
+
+static void tecla_a_salidas(const struct textses_tecla *t, uint32_t *character, uint32_t *scan, uint32_t *state,
+                            uint32_t *ext, uint32_t *ms)
+{
+    *character = t->caracter;
+    *scan = t->scan;
+    *state = t->estado;
+    *ext = t->no_caracter;
+    *ms = (uint32_t)t->tiempo;
+}
+
+/* Answers the waiting threads while there are keys. */
+static void despertar(void)
+{
+    struct textses_tecla t;
+    uint32_t c, sc, st, ext, ms;
+
+    while (esperas_n > 0 && textses_tecla_sacar(&sesion, &t)) {
+        struct espera *e = &esperas[esperas_ini];
+
+        esperas_ini = (esperas_ini + 1) % GEN_DEFERRED_SLOTS_CONSOLE;
+        esperas_n--;
+        tecla_a_salidas(&t, &c, &sc, &st, &ext, &ms);
+        gen_text_key_read_reply(e->ficha, OS_OK, 1, c, sc, st, ext, ms);
+    }
+}
+
+/* Drains what came during the request and answers the waiting threads. */
+static void tras_peticion(void)
+{
+    uint8_t lsr;
+
+    drenar(&lsr);
+    despertar();
+}
+
 enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t wait, uint32_t *present,
                                        uint32_t *character, uint32_t *scan, uint32_t *state, uint32_t *ext,
                                        uint32_t *ms)
 {
+    struct textses_tecla t;
+    gen_token_t ficha;
     uint64_t t0;
 
-    (void)wait;
-    (void)present;
-    (void)character;
-    (void)scan;
-    (void)state;
-    (void)ext;
-    (void)ms;
-    return recibir(caller, &t0) ? OS_NOT_SUPPORTED : OS_ACCESS_DENIED;
+    if (!recibir(caller, &t0))
+        return OS_ACCESS_DENIED;
+    tras_peticion();
+    if (esperas_n == 0 && textses_tecla_sacar(&sesion, &t)) {
+        *present = 1;
+        tecla_a_salidas(&t, character, scan, state, ext, ms);
+        return OS_OK;
+    }
+    *present = *character = *scan = *state = *ext = *ms = 0;
+    if (wait == 0)
+        return OS_OK;
+    ficha = esperas_n < GEN_DEFERRED_SLOTS_CONSOLE ? gen_text_key_read_defer(caller) : 0;
+    if (ficha == 0) {
+        /* stubgen sizes the bank for every possible thread: this should never happen. */
+        kal42_puts("consola: aviso: banco de esperas de teclado lleno\n");
+        return OS_QUOTA_EXCEEDED;
+    }
+    esperas[(esperas_ini + esperas_n) % GEN_DEFERRED_SLOTS_CONSOLE] =
+        (struct espera){ ficha, caller->kind, caller->pid };
+    esperas_n++;
+    return OS_OK;   /* ignored: the demultiplexer sees the deferral */
 }
 
 enum os_status kal42_ipc_text_key_peek(const struct gen_caller *caller, uint32_t *present, uint32_t *character,
                                        uint32_t *scan, uint32_t *state, uint32_t *ext, uint32_t *ms)
 {
+    struct textses_tecla t;
     uint64_t t0;
 
-    (void)present;
-    (void)character;
-    (void)scan;
-    (void)state;
-    (void)ext;
-    (void)ms;
-    return recibir(caller, &t0) ? OS_NOT_SUPPORTED : OS_ACCESS_DENIED;
+    if (!recibir(caller, &t0))
+        return OS_ACCESS_DENIED;
+    tras_peticion();
+    *present = (uint32_t)textses_tecla_ver(&sesion, &t);
+    if (*present)
+        tecla_a_salidas(&t, character, scan, state, ext, ms);
+    else
+        *character = *scan = *state = *ext = *ms = 0;
+    return OS_OK;
 }
 
 enum os_status kal42_ipc_text_key_flush(const struct gen_caller *caller)
 {
     uint64_t t0;
 
-    return recibir(caller, &t0) ? OS_NOT_SUPPORTED : OS_ACCESS_DENIED;
+    if (!recibir(caller, &t0))
+        return OS_ACCESS_DENIED;
+    tras_peticion();
+    textses_teclado_vaciar(&sesion);
+    return OS_OK;
 }
 
 enum os_status kal42_ipc_text_key_status(const struct gen_caller *caller, uint32_t *state)
 {
     uint64_t t0;
 
-    (void)state;
-    return recibir(caller, &t0) ? OS_NOT_SUPPORTED : OS_ACCESS_DENIED;
+    if (!recibir(caller, &t0))
+        return OS_ACCESS_DENIED;
+    *state = 0;
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_t *rx_bytes, uint32_t *overruns,
+                                        uint32_t *line_errors, uint32_t *keys_lost, uint32_t *seq_dropped,
+                                        uint32_t *irq_empty, uint32_t *tx_timeouts)
+{
+    if (!puede_console(caller))
+        return OS_ACCESS_DENIED;
+    *rx_bytes = rx.bytes;
+    *overruns = rx.desbordes;
+    *line_errors = rx.errores;
+    *keys_lost = sesion.teclas_perdidas;
+    *seq_dropped = sesion.secuencias_descartadas;
+    *irq_empty = irq_vacias;
+    *tx_timeouts = tx_agotadas;
+    return OS_OK;
+}
+
+/* IRQ 4: drain, acknowledge, drain again (a byte that came between the drain
+ * and the acknowledgement gives no new edge), and answer the waiting threads.
+ * An interrupt with the FIFO empty is acknowledged without error and counted
+ * (D-271, 6, A). */
+void srv_notify(uint64_t bits)
+{
+    uint32_t antes = rx.vacias;
+    uint8_t lsr;
+
+    if ((bits & KAL42_NOTIFY_IRQ) == 0)
+        return;
+    drenar(&lsr);
+    if (rx.vacias != antes)
+        irq_vacias++;
+    seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+    drenar(&lsr);
+    despertar();
 }
 
 /* Servers and native processes, as console.stats (S8 decision 42). */
@@ -593,15 +785,21 @@ int main(void)
 {
     static const char saludo[] = "S7 consola\r\n";
     seL4_Error err;
+    uint32_t n;
 
+    textses_init(&sesion);   /* before the first drain */
     err = uart_init(&uart);
     if (err != seL4_NoError)
         registrar_error("uart_init", err);
-    escribir((const uint8_t *)saludo, sizeof saludo - 1, &err);
+    escribir_todo((const uint8_t *)saludo, sizeof saludo - 1, &n, "saludo");
+#ifdef GEN_IRQ_PIN_CONSOLE
+    /* Keyboard by the IRQ 4 (D-64, D-266), in the images whose servers.toml
+     * gives console the interrupt. */
+    err = uart_rx_activar(&uart);
     if (err != seL4_NoError)
-        registrar_error("saludo", err);
+        registrar_error("uart_rx_activar", err);
+#endif
     objref_init(&tabla, refs, MAX_REFS, vigente, GEN_MAX_TASKS);
-    textses_init(&sesion);
     srv_defer_init(GEN_DEFERRED_SLOTS_CONSOLE);
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
