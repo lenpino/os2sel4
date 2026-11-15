@@ -50,9 +50,8 @@ observed» en el código; la lista está abajo.
   de cada fila, y al final la posición del cursor.
 - **Teclado** (decisión 7): ASCII imprimible con su scan code observado
   con `KEYB US` (fila «Scan codes de ASCII imprimible en ArcaOS») y el
-  estado 0x0001 si necesita Mayúsculas (decisión 3 de R4); `"`, `#`, `'`,
-  `+`, `:`, `;`, `=`, `` ` `` y `|` no tienen observación y van con scan 0;
-  Intro, retroceso (0x7F y 0x08 dan 0x08 con scan 0x0E), Tab,
+  estado 0x0001 si necesita Mayúsculas (decisión 3 de R4); los 95 tienen
+  scan observado; Intro, retroceso (0x7F y 0x08 dan 0x08 con scan 0x0E), Tab,
   las cuatro flechas (0xE0 y el scan) y F1 a F4 (0x00 y el scan). Esc sola
   abre siempre una secuencia; una desconocida se descarta y se cuenta. La
   cola es de `TEXTSES_COLA` teclas; una llena descarta la nueva y la cuenta.

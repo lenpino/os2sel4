@@ -839,13 +839,24 @@ static void imprimibles(void)
         { '@', 0x03, 1 }, { '$', 0x05, 1 }, { '_', 0x0C, 1 }, { '-', 0x0C, 0 }, { '9', 0x0A, 0 },
         { '/', 0x35, 0 }, { '?', 0x35, 1 }, { '[', 0x1A, 0 }, { '}', 0x1B, 1 }, { '\\', 0x2B, 0 },
         { 'q', 0x10, 0 }, { 'Z', 0x2C, 1 }, { 'm', 0x32, 0 },
+        /* The nine of the KM9 run (15 November 2026). */
+        { '"', 0x28, 1 }, { '#', 0x04, 1 }, { '\'', 0x28, 0 }, { '+', 0x0D, 1 }, { ':', 0x27, 1 },
+        { ';', 0x27, 0 }, { '=', 0x0D, 0 }, { '`', 0x29, 0 }, { '|', 0x2B, 1 },
     };
+    struct textses_tecla t;
     uint32_t i;
+    char c;
 
     textses_init(&s);
     for (i = 0; i < sizeof filas / sizeof filas[0]; i++) {
         entrada(&filas[i].c, 1);
         CHECK(sacar((uint8_t)filas[i].c, filas[i].scan, filas[i].estado, 0));
+    }
+    /* All 95 have an observed scan code. */
+    for (c = 0x20; c <= 0x7E; c++) {
+        entrada(&c, 1);
+        CHECK(textses_tecla_sacar(&s, &t));
+        CHECK(t.caracter == (uint8_t)c && t.scan != 0);
     }
 }
 

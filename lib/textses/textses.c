@@ -592,10 +592,10 @@ void textses_dibujar(struct textses *s, textses_emisor emitir, void *arg)
 /*
  * Printable ASCII (0x20 to 0x7E): scan code and shift state with the US
  * layout of the session (decision 2 of R4). Scan codes observed with
- * KEYB US in the VIOKBD runs of 14 November 2026 (docs/fuentes.md,
- * «Scan codes de ASCII imprimible en ArcaOS»). State: 0x0001
- * (KBDSTF_RIGHTSHIFT) for a character that needs Shift, 0 otherwise
- * (decision 3 of R4). A character with scan 0 has no observation yet.
+ * KEYB US in the VIOKBD runs of 14 and 15 November 2026 (docs/fuentes.md,
+ * «Scan codes de ASCII imprimible en ArcaOS»): all 95 are observed. State:
+ * 0x0001 (KBDSTF_RIGHTSHIFT) for a character that needs Shift, 0 otherwise
+ * (decision 3 of R4).
  */
 #define S 0x0001u
 static const struct {
@@ -615,6 +615,9 @@ static const struct {
     ['<' - 0x20] = { 0x33, S }, ['>' - 0x20] = { 0x34, S }, ['?' - 0x20] = { 0x35, S },
     ['[' - 0x20] = { 0x1A, 0 }, [']' - 0x20] = { 0x1B, 0 }, ['\\' - 0x20] = { 0x2B, 0 },
     ['{' - 0x20] = { 0x1A, S }, ['}' - 0x20] = { 0x1B, S }, ['~' - 0x20] = { 0x29, S },
+    ['`' - 0x20] = { 0x29, 0 }, ['|' - 0x20] = { 0x2B, S }, ['#' - 0x20] = { 0x04, S },
+    [';' - 0x20] = { 0x27, 0 }, [':' - 0x20] = { 0x27, S }, ['\'' - 0x20] = { 0x28, 0 },
+    ['"' - 0x20] = { 0x28, S }, ['=' - 0x20] = { 0x0D, 0 }, ['+' - 0x20] = { 0x0D, S },
     ['a' - 0x20] = { 0x1E, 0 }, ['b' - 0x20] = { 0x30, 0 }, ['c' - 0x20] = { 0x2E, 0 },
     ['d' - 0x20] = { 0x20, 0 }, ['e' - 0x20] = { 0x12, 0 }, ['f' - 0x20] = { 0x21, 0 },
     ['g' - 0x20] = { 0x22, 0 }, ['h' - 0x20] = { 0x23, 0 }, ['i' - 0x20] = { 0x17, 0 },
