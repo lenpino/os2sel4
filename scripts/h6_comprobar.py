@@ -12,10 +12,16 @@ Complete: the line «os2: fin pid=<n> …» of H6.EXE in COM2. Correct:
   - COM2 has no failure line of a server nor a warning of the kernel (the
     rules of scripts/h5_comprobar.py);
   - COM1, decoded from the last redraw prefix ESC[0m ESC[2J with the closed
-    list of decision 8 of the spec, gives the final screen of H6.EXE and the
-    cursor at (0, 0). The expected screen is derived from the dimensions of
-    lib/textses/textses.h (TEXTSES_FILAS, TEXTSES_COLUMNAS) and the formula
-    of H6_CAR and H6_ATR of guest/h6/h6.h.
+    list of decision 8 of the spec, gives the final screen of H6.EXE with
+    its report on top: the report is written with DosWrite to handle 2,
+    which on os2sel4 goes to the screen, one row per line from (0, 0) and
+    with the attribute 0x07 of ANSI, and the cursor ends below it. The
+    expected screen is derived from the dimensions of lib/textses/textses.h
+    (TEXTSES_FILAS, TEXTSES_COLUMNAS) and the formula of H6_CAR and H6_ATR of
+    guest/h6/h6.h;
+  - the report has every case with the result of os2sel4 (D-272, 5): «ok»
+    in the cases of class O, and the value of os2sel4 in the documented
+    differences (class D) and in the unresolved cases (class S).
 """
 
 import re
@@ -26,6 +32,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h5_comprobar  # noqa: E402  (failure rules of COM2)
 
 RAIZ = Path(__file__).resolve().parents[1]
+# The cases of guest/h6/h6.h: H6_CASOS, and the classes D and S with the
+# value of os2sel4 (h6.h, H6_CB_OS2SEL4 and H6_WAIT5_OS2SEL4; the S cases are
+# KbdGetStatus, unresolved on os2char2.dll, D-272, 4). Every other case is O.
+CASOS = 51
+ESPERADO_OS2SEL4 = {2: ("D", "36"), 42: ("D", "375"), 38: ("S", "0"), 39: ("S", "0009000D")}
+TOKEN = re.compile(r"(\d+)([ODS?])=(\S+)")
 PREFIJO = b"\x1b[0m\x1b[2J"
 FIN = re.compile(r"os2: fin pid=(\d+) (.*)")
 SECUENCIA = re.compile(rb"\x1b\[([0-9;]*)([A-Za-z])")
@@ -110,6 +122,40 @@ def decodificar(datos, filas, cols):
     return pantalla, (f, c)
 
 
+def informe(pantalla, cols):
+    """Lines of the report on the decoded screen: the rows from the top that
+    start with «h6:», without the last column, which keeps the final
+    screen."""
+    lineas = []
+    for fila in pantalla:
+        texto = bytes(ch for ch, _ in fila[:cols - 1]).decode("latin-1")
+        if not texto.startswith("h6:"):
+            break
+        lineas.append(texto)
+    return lineas
+
+
+def con_informe(esperada_final, lineas, cols):
+    """The final screen with the report lines on top (attribute 0x07)."""
+    p = [list(f) for f in esperada_final]
+    for f, texto in enumerate(lineas):
+        for c in range(cols - 1):
+            p[f][c] = (ord(texto[c]) if c < len(texto) else 0x20, 0x07)
+    return p
+
+
+def casos_del_informe(lineas):
+    """{case: (class, value)} of the report, and the value of «primero»."""
+    if not lineas or not lineas[0].startswith("h6: informe primero="):
+        raise ValueError("el informe no empieza con «h6: informe primero=»")
+    primero = lineas[0].split("=", 1)[1].strip()
+    casos = {}
+    for l in lineas[1:]:
+        for m in TOKEN.finditer(l):
+            casos[int(m.group(1))] = (m.group(2), m.group(3))
+    return primero, casos
+
+
 def comprobar(serial_texto, com1):
     """(code, message) of the run (see the module docstring)."""
     serial = [l.strip("\r") for l in serial_texto.splitlines() if l.strip()]
@@ -127,13 +173,27 @@ def comprobar(serial_texto, com1):
         pantalla, cursor = decodificar(com1, filas, cols)
     except ValueError as e:
         return 2, f"COM1: {e}"
-    if cursor != (0, 0):
-        return 2, f"COM1: cursor final en {cursor}, se esperaba (0, 0)"
-    for f, (fila, otra) in enumerate(zip(pantalla, esperada(filas, cols))):
+    lineas = informe(pantalla, cols)
+    if cursor != (len(lineas), 0):
+        return 2, f"COM1: cursor final en {cursor}, se esperaba ({len(lineas)}, 0), debajo del informe"
+    for f, (fila, otra) in enumerate(zip(pantalla, con_informe(esperada(filas, cols), lineas, cols))):
         for c, (celda, buena) in enumerate(zip(fila, otra)):
             if celda != buena:
                 return 2, f"COM1: celda ({f}, {c}) = {celda}, se esperaba {buena}"
-    return 0, f"h6: codigo=0, pantalla final de {filas} x {cols} igual a la esperada"
+    try:
+        primero, casos = casos_del_informe(lineas)
+    except ValueError as e:
+        return 2, f"COM1: {e}"
+    if primero != "0":
+        return 2, f"informe: primero={primero}"
+    for n in range(1, CASOS + 1):
+        esperado = ESPERADO_OS2SEL4.get(n, ("O", "ok"))
+        if casos.get(n) != esperado:
+            return 2, f"informe: caso {n} = {casos.get(n)}, se esperaba {esperado}"
+    if set(casos) != set(range(1, CASOS + 1)):
+        return 2, f"informe: casos de más: {sorted(set(casos) - set(range(1, CASOS + 1)))}"
+    return 0, (f"h6: codigo=0, {CASOS} casos con el resultado de os2sel4, pantalla final de {filas} x {cols} "
+               f"con el informe igual a la esperada")
 
 
 def main():

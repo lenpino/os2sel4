@@ -1,6 +1,6 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|<PROBE> ...]
-   (no arguments: groups A to J; K, KM, KM9 and K32 draw on the screen and
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|<PROBE> ...]
+   (no arguments: groups A to J; K, KM, KM9, K32 and K32B draw on the screen and
    run only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
@@ -146,6 +146,12 @@ call agregar 'K32', 'VIOKBD32',  'PNULO',     'VIOKBD32.EXE PNULO',     'ARCHIVO
 call agregar 'K32', 'VIOKBD32',  'P1000',     'VIOKBD32.EXE P1000',     'ARCHIVO'
 call agregar 'K32', 'VIOKBD32',  'KNULO',     'VIOKBD32.EXE KNULO',     'ARCHIVO'
 call agregar 'K32', 'VIOKBD32',  'ORDEN',     'VIOKBD32.EXE ORDEN',     'ARCHIVO'
+/* Group K32B (Spec H6, R8; D-272): the second run. TECLAS2 asks for the
+   other eight keys of decision 7; ESTADO is KbdGetStatus over four
+   structures and two cb, in 32 bits (VIOKBD32) and in 16 bits (VIOKBD). */
+call agregar 'K32B', 'VIOKBD32', 'TECLAS2',   'VIOKBD32.EXE TECLAS2',   'ARCHIVO'
+call agregar 'K32B', 'VIOKBD32', 'ESTADO',    'VIOKBD32.EXE ESTADO',    'ARCHIVO'
+call agregar 'K32B', 'VIOKBD',   'ESTADO',    'VIOKBD.EXE ESTADO',      'ARCHIVO'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0

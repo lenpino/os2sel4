@@ -679,7 +679,10 @@ class _Api:
             self.e(f"    switch ({palabra}) {{   /* {c.nombre} <- {c.desde} ({c.values.source}) */")
             for os2, nucleo in c.values.pares:
                 self.e(f"    case 0x{nucleo:X}u: v = 0x{os2:X}u; break;")
-            self.e(f"    default: {self.interno('OS_INTERNAL')}")
+            if c.values.defecto is not None:
+                self.e(f"    default: v = 0x{c.values.defecto:X}u; break;")
+            else:
+                self.e(f"    default: {self.interno('OS_INTERNAL')}")
             self.e("    }")
             return
         self.e(f"    /* {c.nombre} <- {c.desde} */")

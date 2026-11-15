@@ -1009,6 +1009,34 @@ static void manual9(void)
     v_setansi(ansi_inicial);
 }
 
+/* Spec H6, R8 (D-272, 4): KbdGetStatus over the same structures as the
+ * variant ESTADO of VIOKBD32, to tell whether fsMask is a validated input:
+ * zeroed, zeroed with fsMask 0x0009 (the value observed), zeroed with fsMask
+ * 0xEEEE, and all 0xEE as in the run of R1; each with cb 10 and 12. */
+static void estado_r8(void)
+{
+    static const char *const nombres[] = { "cero", "mascara9", "mascaraee", "todoee" };
+    static const ULONG cbs[] = { KBDINFO16, 12 };
+    UCHAR *p;
+    ULONG i, j;
+
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 2; j++) {
+            b16_libre();
+            p = b16(16);
+            if (i != 3)
+                s0_llenar(p, 0, 16);
+            if (i == 1)
+                p[2] = 0x09;
+            if (i == 2)
+                p[2] = p[3] = 0xEE;
+            p[0] = (UCHAR)cbs[j];
+            p[1] = 0;
+            s0_dec(caso("estado", nombres[i], j ? "cb12" : "cb10"), "apiret", k_getstatus(p, 16, 0));
+            s0_bytes(caso("estado", nombres[i], j ? "cb12" : "cb10"), "bytes", p, 16);
+        }
+}
+
 /* --- Entry ------------------------------------------------------------------------ */
 
 static ULONG autoprueba(void)
@@ -1035,7 +1063,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     const char *arg = s0_args(e->linea);
     ULONG h = 0, accion, n = 0, i, tipo = 0, attr = 0, base;
     void *bloque = 0;
-    int es_manual, es_manual9;
+    int es_manual, es_manual9, es_estado;
     APIRET rc;
 
     while (arg[n] && arg[n] != ' ' && n < sizeof ruta - 1) {
@@ -1047,6 +1075,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         n++;
     es_manual = s0_es(arg + n, "MANUAL");
     es_manual9 = s0_es(arg + n, "MANUAL9");
+    es_estado = s0_es(arg + n, "ESTADO");
     if (ruta[0] == 0)
         return 1;
     rc = DosOpen(ruta, &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
@@ -1055,7 +1084,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         return 1;
     s0_salida(h);
     s0_ini("VIOKBD");
-    s0_texto("ctx", "variante", es_manual9 ? "MANUAL9" : es_manual ? "MANUAL" : "AUTO", 8);
+    s0_texto("ctx", "variante", es_estado ? "ESTADO" : es_manual9 ? "MANUAL9" : es_manual ? "MANUAL" : "AUTO", 8);
     s0_dec("htype1", "apiret", DosQueryHType(1, &tipo, &attr));
     s0_hex("htype1", "tipo", tipo);
     s0_hex("htype1", "attr", attr);
@@ -1090,7 +1119,10 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("ansi_inicial", "valor", ansi_inicial);
     s0_xcpt_caso("modo");
     modo();
-    if (es_manual9) {
+    if (es_estado) {
+        s0_xcpt_caso("estado");
+        estado_r8();
+    } else if (es_manual9) {
         s0_xcpt_caso("manual9");
         manual9();
     } else if (es_manual) {

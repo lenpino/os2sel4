@@ -37,13 +37,43 @@ def codificar(pantalla, cursor=(0, 0)):
     return bytes(out)
 
 
+def lineas_os2sel4(cambio=None):
+    """The report of H6.EXE on os2sel4: primero=0 and eight cases per line."""
+    casos = []
+    for n in range(1, h6_comprobar.CASOS + 1):
+        clase, valor = h6_comprobar.ESPERADO_OS2SEL4.get(n, ("O", "ok"))
+        if cambio and n == cambio[0]:
+            valor = cambio[1]
+        casos.append(f" {n}{clase}={valor}")
+    lineas = ["h6: informe primero=0"]
+    for i in range(0, len(casos), 8):
+        lineas.append("h6:" + "".join(casos[i:i + 8]))
+    return lineas
+
+
+def com1_os2sel4(cambio=None, pantalla=None, cursor=None):
+    lineas = lineas_os2sel4(cambio)
+    final = pantalla or h6_comprobar.esperada(FILAS, COLS)
+    return codificar(h6_comprobar.con_informe(final, lineas, COLS), cursor or (len(lineas), 0))
+
+
 class Comprobar(unittest.TestCase):
     def test_dimensiones_de_textses(self):
         self.assertEqual((FILAS, COLS), (25, 80))
 
     def test_pantalla_esperada(self):
-        codigo, msj = h6_comprobar.comprobar(FIN_OK, codificar(h6_comprobar.esperada(FILAS, COLS)))
+        codigo, msj = h6_comprobar.comprobar(FIN_OK, com1_os2sel4())
         self.assertEqual(codigo, 0, msj)
+
+    def test_caso_con_otro_valor(self):
+        # The value of os2char2.dll is accepted by H6.EXE, but on os2sel4 the
+        # report must have the one of os2sel4.
+        codigo, msj = h6_comprobar.comprobar(FIN_OK, com1_os2sel4((2, "34")))
+        self.assertEqual(codigo, 2)
+        self.assertIn("caso 2", msj)
+        codigo, msj = h6_comprobar.comprobar(FIN_OK, com1_os2sel4((17, "no")))
+        self.assertEqual(codigo, 2)
+        self.assertIn("caso 17", msj)
 
     def test_sin_fin(self):
         codigo, _ = h6_comprobar.comprobar("S1 OK\nos2: exec H6.EXE pid=1 hmod=1\n", b"")
@@ -56,18 +86,18 @@ class Comprobar(unittest.TestCase):
 
     def test_celda_distinta(self):
         p = h6_comprobar.esperada(FILAS, COLS)
-        p[3][7] = (p[3][7][0], p[3][7][1] ^ 0x80)
-        codigo, msj = h6_comprobar.comprobar(FIN_OK, codificar(p))
+        p[13][7] = (p[13][7][0], p[13][7][1] ^ 0x80)
+        codigo, msj = h6_comprobar.comprobar(FIN_OK, com1_os2sel4(pantalla=p))
         self.assertEqual(codigo, 2)
-        self.assertIn("(3, 7)", msj)
+        self.assertIn("(13, 7)", msj)
 
     def test_cursor(self):
-        codigo, msj = h6_comprobar.comprobar(FIN_OK, codificar(h6_comprobar.esperada(FILAS, COLS), (2, 0)))
+        codigo, msj = h6_comprobar.comprobar(FIN_OK, com1_os2sel4(cursor=(0, 0)))
         self.assertEqual(codigo, 2)
         self.assertIn("cursor", msj)
 
     def test_fuera_de_la_lista(self):
-        datos = codificar(h6_comprobar.esperada(FILAS, COLS)) + b"\x1b[5A"
+        datos = com1_os2sel4() + b"\x1b[5A"
         codigo, msj = h6_comprobar.comprobar(FIN_OK, datos)
         self.assertEqual(codigo, 2)
         self.assertIn("lista cerrada", msj)

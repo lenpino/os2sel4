@@ -292,14 +292,15 @@ static void kbd_get_status(void)
 }
 
 /* key_read and key_peek reply: present, character, unicode, scan, state, ext, ms. */
-static void comprobar_tecla(uint32_t chr, uint32_t uni, uint32_t scan, uint32_t fb, uint32_t estado, uint32_t ms)
+static void comprobar_tecla(uint32_t chr, uint32_t uni, uint32_t scan, uint32_t fb, uint32_t estado, uint32_t ms,
+                            uint32_t vkey)
 {
     CHECK_EQ(leer16(SALIDA + 0), uni);       /* ucUniChar */
     CHECK_EQ(leer16(SALIDA + 2), chr);       /* chChar */
     CHECK_EQ(fg_ptr(SALIDA)[4], scan);       /* chScan */
     CHECK_EQ(fg_ptr(SALIDA)[5], fb);         /* fbStatus */
     CHECK_EQ(leer16(SALIDA + 6), estado);    /* fsState */
-    CHECK_EQ(leer16(SALIDA + 8), 0);         /* VKey, provisional */
+    CHECK_EQ(leer16(SALIDA + 8), vkey);      /* VKey, by scan code (D-272, 2) */
     CHECK_EQ(fg_ptr(SALIDA)[10], 0);         /* bNlsShift */
     CHECK_EQ(fg_ptr(SALIDA)[11], 0);         /* resv */
     CHECK_EQ(fg_leer32(SALIDA + 12), ms);    /* time */
@@ -315,12 +316,17 @@ static void kbd_char_in(void)
     RESPUESTA(OS_OK, 1, 'A', 'A', 0x1E, 1, 0, 1234);
     CHECK_EQ(LLAMAR(60, SALIDA, 0, 0), 0);
     CHECK_EQ(ft_registros[0].msg.label, 0x120B);
-    comprobar_tecla('A', 'A', 0x1E, 0x40, 1, 1234);
-    /* An arrow: 0xE0, fbStatus 0x42, ucUniChar 0 (provisional). */
+    comprobar_tecla('A', 'A', 0x1E, 0x40, 1, 1234, 0);
+    /* An arrow: 0xE0, fbStatus 0x42, ucUniChar 0 and VKey 0x16 (VIOKBD32). */
     preparar();
     RESPUESTA(OS_OK, 1, 0xE0, 0, 0x48, 0, 1, 99);
     CHECK_EQ(LLAMAR(60, SALIDA, 1, 0), 0);
-    comprobar_tecla(0xE0, 0, 0x48, 0x42, 0, 99);
+    comprobar_tecla(0xE0, 0, 0x48, 0x42, 0, 99, 0x16);
+    /* F1: 0x00, VKey 0x20. */
+    preparar();
+    RESPUESTA(OS_OK, 1, 0, 0, 0x3B, 0, 1, 5);
+    CHECK_EQ(LLAMAR(60, SALIDA, 0, 0), 0);
+    comprobar_tecla(0, 0, 0x3B, 0x42, 0, 5, 0x20);
     /* Without a key: only fbStatus = 0. */
     preparar();
     RESPUESTA(OS_OK, 0, 0, 0, 0, 0, 0, 0);
@@ -363,7 +369,7 @@ static void kbd_peek(void)
     RESPUESTA(OS_OK, 1, 0x0D, 0x0D, 0x1C, 0, 0, 7);
     CHECK_EQ(LLAMAR(65, SALIDA, 0), 0);
     CHECK_EQ(ft_registros[0].msg.label, 0x120C);
-    comprobar_tecla(0x0D, 0x0D, 0x1C, 0x40, 0, 7);
+    comprobar_tecla(0x0D, 0x0D, 0x1C, 0x40, 0, 7, 0x08);
     preparar();
     RESPUESTA(OS_OK, 0, 0, 0, 0, 0, 0, 0);
     CHECK_EQ(LLAMAR(65, SALIDA, 0), 0);

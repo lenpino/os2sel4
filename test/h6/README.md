@@ -22,6 +22,9 @@ Aceptación del hito 6 en os2sel4 (Spec H6, R8): una corrida de `H6.EXE`
 - COM2 no tiene líneas de falla de un servidor ni avisos del kernel (las
   reglas de `scripts/h5_comprobar.py`);
 - COM1, decodificado desde el último prefijo de redibujo con la lista
-  cerrada de la decisión 8, da la pantalla final de `H6.EXE` y el cursor
-  en (0, 0). La pantalla esperada sale de las dimensiones de
-  `lib/textses/textses.h` y de la fórmula de `guest/h6/h6.h`.
+  cerrada de la decisión 8, da la pantalla final de `H6.EXE` con su
+  informe arriba (el handle 2, una fila por línea) y el cursor debajo del
+  informe. La pantalla esperada sale de las dimensiones de
+  `lib/textses/textses.h` y de la fórmula de `guest/h6/h6.h`;
+- el informe tiene en cada caso el resultado de os2sel4: `ok` en los casos
+  de clase O y el valor de os2sel4 en los de clase D y S (D-272, 5).

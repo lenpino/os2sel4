@@ -12,7 +12,8 @@
  *
  * Like VIOKBD, S0.CMD runs it with ARCHIVO: the first argument is the
  * output file and handle 1 stays on the screen. The second argument names
- * the variant: none, PNULO, P1000, KNULO or ORDEN. Each variant with an
+ * the variant: none, PNULO, P1000, KNULO, ORDEN, or, for the second run
+ * (D-272), TECLAS2 and ESTADO. Each variant with an
  * invalid pointer runs in a process of its own, because the handler ends
  * the process (S0_XCPT_SALIDA, 99).
  */
@@ -197,6 +198,65 @@ static void manual(void)
     }
 }
 
+/* Variant TECLAS2 (D-272, 2): the other keys of decision 7 without a
+ * character or with a VKey to observe, one per question. */
+static void manual2(void)
+{
+    static const char *const teclas[][2] = {
+        { "retroceso", "Retroceso (la tecla de borrar hacia atras)" },
+        { "tab", "Tab" },
+        { "flecha_abajo", "la flecha hacia abajo" },
+        { "flecha_izquierda", "la flecha hacia la izquierda" },
+        { "flecha_derecha", "la flecha hacia la derecha" },
+        { "f2", "F2" },
+        { "f3", "F3" },
+        { "f4", "F4" },
+    };
+    ULONG i;
+
+    for (i = 0; i < sizeof teclas / sizeof teclas[0]; i++) {
+        pantalla("\r\nVIOKBD32: pulse ");
+        pantalla(teclas[i][1]);
+        pantalla(" y nada mas.\r\n");
+        KbdFlushBuffer(0);
+        llenar();
+        tecla(teclas[i][0], KbdCharIn(b, IO_WAIT, 0));
+        llenar();
+        s0_dec(caso("resto2_", i), "apiret", KbdCharIn(b, IO_NOWAIT, 0));
+        s0_bytes(caso("resto2_", i), "bytes", b, KBDKEYINFO_CB);
+    }
+}
+
+/* Variant ESTADO (D-272, 4): KbdGetStatus over a zeroed structure, a zeroed
+ * one with fsMask 0x0009 (the value observed in 16 bits), a zeroed one with
+ * fsMask 0xEEEE, and all 0xEE as in the first run; each with cb 10 and 12.
+ * VIOKBD ESTADO does the same in 16 bits. */
+static void estado_r8(void)
+{
+    static const char *const nombres[] = { "estado_cero_cb", "estado_mascara9_cb", "estado_mascaraee_cb",
+                                           "estado_todoee_cb" };
+    static const ULONG cbs[] = { KBDINFO_CB, 12 };
+    const char *c;
+    ULONG i, j;
+
+    for (i = 0; i < 4; i++)
+        for (j = 0; j < 2; j++) {
+            if (i == 3)
+                llenar();
+            else
+                s0_llenar(b, 0, sizeof b);
+            if (i == 1)
+                b[KI_MASK] = 0x09;
+            if (i == 2)
+                b[KI_MASK] = b[KI_MASK + 1] = 0xEE;
+            b[KI_CB] = (UCHAR)cbs[j];
+            b[KI_CB + 1] = 0;
+            c = caso(nombres[i], cbs[j]);
+            s0_dec(c, "apiret", KbdGetStatus(b, 0));
+            s0_bytes(c, "bytes", b, 16);
+        }
+}
+
 /* Invalid pointers: each variant in its own process (D-160). */
 static void puntero(const char *v)
 {
@@ -247,7 +307,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     reg.ExceptionHandler = s0_xcpt_manejador;
     s0_dec("manejador", "apiret", DosSetExceptionHandler(&reg));
 
-    if (variante[0]) {
+    if (s0_es(variante, "ESTADO")) {
+        s0_xcpt_caso("estado");
+        estado_r8();
+    } else if (s0_es(variante, "TECLAS2")) {
+        s0_xcpt_caso("teclas2");
+        manual2();
+    } else if (variante[0]) {
         puntero(variante);
     } else {
         s0_xcpt_caso("modo");

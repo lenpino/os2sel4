@@ -52,7 +52,9 @@ fields = [
 # «KBDKEYINFO de 32 bits». fbStatus 0x40 for a character and 0x42 for an
 # arrow or a function key, as observed (fuentes.md «fbStatus de las teclas en
 # ArcaOS»; D-269). Without a key, only fbStatus = 0 («Lo observado en R1»).
-# ucUniChar of an extended key and VKey: 0, provisional.
+# ucUniChar of an extended key: 0, as observed on os2char2.dll. VKey: the
+# value observed on os2char2.dll by scan code, 0 for the other keys (D-272,
+# 2); the keys not observed yet keep 0 until the second run of K32.
 [[struct]]
 name = "KBDKEYINFO"
 size = 16
@@ -63,7 +65,7 @@ fields = [
   { name = "chScan",    offset = 4,  type = "u8",  from = "scan", range_error = "INTERNAL" },
   { name = "fbStatus",  offset = 5,  type = "u8",  from = "ext", values = { tabla = [[0x40, 0], [0x42, 1]], else = "INTERNAL", source = "fuentes.md, «fbStatus de las teclas en ArcaOS» (H6 R1)" } },
   { name = "fsState",   offset = 6,  type = "u16", from = "state", range_error = "INTERNAL" },
-  { name = "VKey",      offset = 8,  type = "u16", value = 0 },
+  { name = "VKey",      offset = 8,  type = "u16", from = "scan", values = { tabla = [[0x08, 0x1C], [0x16, 0x48], [0x20, 0x3B]], else_value = 0, source = "fuentes.md, «VKey en os2char2.dll» (H6 R8; D-272, 2)" } },
   { name = "bNlsShift", offset = 10, type = "u8",  value = 0 },
   { name = "resv",      offset = 11, type = "u8",  value = 0 },
   { name = "time",      offset = 12, type = "u32", from = "ms" },

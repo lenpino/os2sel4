@@ -30,5 +30,5 @@ cp "$DLL" "$S0_SHARED/H6/os2char2.dll"
 # CMD.EXE and REXX expect CR LF line ends.
 sed 's/$/\r/' "$ROOT/guest/h6/H6.CMD" > "$S0_SHARED/H6/H6.CMD"
 sed 's/$/\r/' "$ROOT/guest/h6/H6-LEEME.TXT" > "$S0_SHARED/H6/H6-LEEME.TXT"
-rm -f "$S0_SHARED/H6/RESULTADO.TXT" "$S0_SHARED/H6/VERSION.TXT"
+rm -f "$S0_SHARED/H6/RESULTADO.TXT" "$S0_SHARED/H6/VERSION.TXT" "$S0_SHARED/H6/INFORME.TXT"
 echo "h6-paquete: copiado en $S0_SHARED/H6/ y $S0_SHARED/S0/ (en ArcaOS: Y:\\H6\\H6-LEEME.TXT)"

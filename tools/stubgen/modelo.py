@@ -1157,9 +1157,14 @@ def _cargar_struct(t, archivo, nombres_error):
                 raise ErrorEsquema(archivo, f"{cc}.{k}", f"{k} solo acompaña a from")
         if "values" in ct:
             c.values = _cargar_tabla(ct["values"], archivo, f"{cc}.values", "values", nombres_error)
-            if c.values.defecto is not None or c.values.otro != INTERNO:
+            # Spec H6, R8 (D-272, 2): else = "INTERNAL", or else_value, the
+            # value of the field for the rows not listed (VKey: 0).
+            if c.values.defecto is None and c.values.otro != INTERNO:
                 raise ErrorEsquema(archivo, f"{cc}.values.else",
-                                   "la tabla de un campo declara else = \"INTERNAL\" (salida de un servidor neutral)")
+                                   "la tabla de un campo declara else = \"INTERNAL\" (salida de un servidor neutral) "
+                                   "o else_value")
+            if c.values.defecto is not None and c.values.defecto > maximo:
+                raise ErrorEsquema(archivo, f"{cc}.values.else_value", f"valor fuera de {c.tipo}")
             if any(os2 > maximo for os2, _ in c.values.pares):
                 raise ErrorEsquema(archivo, f"{cc}.values", f"valor fuera de {c.tipo}")
             if any(v > U32_MAX for _, v in c.values.pares):

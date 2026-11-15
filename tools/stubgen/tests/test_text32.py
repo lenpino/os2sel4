@@ -108,6 +108,14 @@ class Produccion(unittest.TestCase):
             self.assertIn("case 0x0u: v = 0x40u; break;", f)
             self.assertIn("case 0x1u: v = 0x42u; break;", f)
 
+    def test_vkey_por_scan(self):
+        # D-272, 2: VKey from the scan code, 0 for the keys not in the table.
+        f = funcion(self.c, 60)
+        self.assertIn("case 0x1Cu: v = 0x8u; break;", f)
+        self.assertIn("case 0x48u: v = 0x16u; break;", f)
+        self.assertIn("case 0x3Bu: v = 0x20u; break;", f)
+        self.assertIn("default: v = 0x0u; break;", f)
+
     def test_kbd_char_in_flag(self):
         f = funcion(self.c, 60)
         self.assertIn("case 0x0u: w_how = 0x1u; break;", f)
@@ -164,6 +172,10 @@ class Esquema(unittest.TestCase):
         self.falla(cambio('[[0x40, 0], [0x42, 1]], else = "INTERNAL"',
                           '[[0x40, 0], [0x42, 1]], else = "ERROR_KBD_INVALID_IOWAIT"'),
                    clave="else = \"INTERNAL\"")
+
+    def test_tabla_else_value_fuera_del_ancho(self):
+        self.falla(cambio('else_value = 0, source = "fuentes.md, «VKey', 'else_value = 0x10000, source = "fuentes.md, «VKey'),
+                   clave="else_value")
 
     def test_tabla_fuera_del_ancho(self):
         self.falla(cambio('[[0x40, 0], [0x42, 1]]', '[[0x140, 0], [0x42, 1]]'), clave="valor fuera de u8")

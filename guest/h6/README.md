@@ -20,12 +20,37 @@ Sus volcados de importaciones (método de D-39) quedan en
 | `h6ini.asm` | Entrada del EXE (D-37) y su pila. |
 | `h6.c` | El programa. |
 | `h6.lnk` | Importaciones de `DOSCALLS`; las catorce vienen de la biblioteca. |
-| `H6.CMD` | Corrida de referencia en ArcaOS: deja el código de salida en `RESULTADO.TXT`. |
+| `H6.CMD` | Corrida de referencia en ArcaOS: deja el código de salida en `RESULTADO.TXT` y el informe en `INFORME.TXT`. |
 | `H6-LEEME.TXT` | Instrucciones para ArcaOS. |
 
-Lo que espera es «Lo observado en R1» de `docs/specs/H6.md`. No comprueba
-los valores provisionales de R7: los observa la sonda `VIOKBD32`.
-`VioGetMode` se llama solo con el `cb` completo, 36.
+Lo que espera es «Lo observado en R1» de `docs/specs/H6.md` y la corrida
+de `VIOKBD32` (`ucUniChar` y `VKey` de las cuatro teclas). `VioGetMode` se
+llama solo con el `cb` completo, 36.
+
+## Clases e informe (D-272, 5)
+
+Cada caso tiene una clase:
+
+- **O, compatibilidad obligatoria:** el mismo resultado en ArcaOS y en
+  os2sel4.
+- **D, diferencia documentada:** se acepta solo el valor de cada
+  referencia, de la lista cerrada del criterio 5 de la spec: el caso 2
+  (`cb` devuelto, 36 en os2sel4 y 34 en `os2char2.dll`) y el caso 42
+  (`Wait` = 5, 375 en os2sel4 y 0 en `os2char2.dll`).
+- **S, sin resolver:** se informa y queda fuera de la aceptación: los
+  casos 38 y 39, `KbdGetStatus`.
+
+El programa corre todos los casos, también después de un fallo, salvo
+cuando `VioGetMode` no da dimensiones utilizables. Al final escribe el
+informe con `DosWrite` al handle 2: la línea `h6: informe primero=<n>` y
+líneas `h6: <n><clase>=<valor> …`, ocho casos por línea. El valor de un
+caso O es `ok` o `no`; el de un D o un S, el número (el 39, `fsMask` y
+`chTurnAround` en hexadecimal); un caso que no corrió aparece como
+`<n>?=-`. Cada línea ocupa una fila: se completa con espacios hasta el
+ancho menos uno y termina en CR LF. En ArcaOS, `H6.CMD` redirige el handle 2
+a `INFORME.TXT`; en os2sel4 el informe queda en la pantalla, arriba de la
+pantalla final, y `scripts/h6_comprobar.py` lo lee de COM1. El handle 1 no
+se redirige nunca, porque es parte de lo que se prueba.
 
 ## Pasos
 
@@ -57,12 +82,13 @@ los valores provisionales de R7: los observa la sonda `VIOKBD32`.
 
 ## Códigos de salida
 
-`H6.EXE` termina con `DosExit(EXIT_PROCESS, código)`: 0 si todo es correcto
-o el código de la primera comprobación que falló.
+`H6.EXE` termina con `DosExit(EXIT_PROCESS, código)`: 0 si cada caso cumple
+su contrato, o el número del primer caso que no lo cumple. Un caso S nunca
+da un código.
 
-| Código | Comprobación fallida |
+| Caso | Comprobación |
 | --- | --- |
-| 1 a 4 | `VioGetMode`: APIRET, `cb`, dimensiones, `buf_length` |
+| 1 a 4 | `VioGetMode`: APIRET, `cb` (clase D), dimensiones, `buf_length` |
 | 5 a 8 | modo flujo: `VioGetCurPos`, `DosWrite`, cursor, celdas |
 | 9, 10 | ANSI al empezar; cambio con `VioSetAnsi` |
 | 11, 12 | handle 1: 436 en VIO, 439 en KBD |
@@ -77,9 +103,9 @@ o el código de la primera comprobación que falló.
 | 32, 33 | `VioScrollUp` de un rectángulo: APIRET, celdas |
 | 34 a 36 | `DosWrite` en modo pantalla: APIRET, celdas, cursor |
 | 37 | `KbdFlushBuffer` |
-| 38, 39 | `KbdGetStatus`: APIRET, valores |
+| 38, 39 | `KbdGetStatus`: APIRET, valores (clase S) |
 | 40, 41 | sin tecla: `KbdCharIn` sin espera, `KbdPeek` |
-| 42 | `KbdCharIn` con `Wait` = 5 no dio 375 |
+| 42 | `KbdCharIn` con `Wait` = 5 (clase D) |
 | 43 | escribir la lista de teclas |
-| 44 a 48 | teclas: `a`, Intro con `KbdPeek`, Intro sin espera, flecha arriba, F1 |
+| 44 a 48 | teclas: `a`, Intro con `KbdPeek`, Intro sin espera, flecha arriba, F1; con `ucUniChar` y `VKey` |
 | 49 a 51 | pantalla final: APIRET, lectura, cursor |

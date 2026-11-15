@@ -22,17 +22,19 @@ Como se encuentra la DLL
       SET BEGINLIBPATH=Y:\H6
   o asegurate de que LIBPATH del CONFIG.SYS empiece con ".;".
 
-Orden
-  1. Sonda VIOKBD32, en la ventana:
+Orden (segunda corrida, D-272)
+  La primera corrida (S0 K32 y H6) ya esta recogida; no la repitas.
+  1. Sonda, en la ventana:
          Y:
          CD \S0
          SET S0_SESION=VENTANA
-         S0 K32
-     La primera corrida pide cuatro teclas, una por pregunta: la letra a,
-     Intro, la flecha hacia arriba y F1. Pulsa solo la que pide. Las otras
-     cuatro corridas prueban punteros invalidos y no piden nada; es normal
-     que terminen con errorlevel 99.
-     Deja OUT\VIOKBD32-VENTANA.TXT y OUT\VIOKBD32-<variante>-VENTANA.TXT.
+         S0 K32B
+     Son tres corridas. La primera, VIOKBD32 TECLAS2, pide ocho teclas,
+     una por pregunta: Retroceso, Tab, flecha abajo, flecha izquierda,
+     flecha derecha, F2, F3 y F4. Pulsa solo la que pide. Las otras dos
+     (VIOKBD32 ESTADO y VIOKBD ESTADO) no piden nada.
+     Deja OUT\VIOKBD32-TECLAS2-VENTANA.TXT, OUT\VIOKBD32-ESTADO-VENTANA.TXT
+     y OUT\VIOKBD-ESTADO-VENTANA.TXT.
   2. H6, en la misma ventana:
          CD \H6
          H6
@@ -40,6 +42,8 @@ Orden
          H6: pulse en orden: a, Intro, flecha arriba, F1
      Pulsa esas cuatro teclas en ese orden. Al terminar deja la ventana
      llena de letras de colores y vuelve al indicador; H6.CMD escribe
-     "h6: codigo=<n>" en RESULTADO.TXT y en la pantalla.
-  3. Avisa con el codigo que salio. Si no es 0, el numero identifica la
-     primera comprobacion que fallo (guest/h6/README.md); no repitas.
+     "h6: codigo=<n>" en RESULTADO.TXT y en la pantalla, y el informe de
+     cada caso queda en INFORME.TXT.
+  3. Avisa cuando termines; el codigo y el informe se leen de la carpeta
+     compartida. Un codigo distinto de 0 es el numero del primer caso que
+     no cumplio su contrato (guest/h6/README.md); no repitas.
