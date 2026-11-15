@@ -81,3 +81,10 @@ significa que algunos `DosSleep(1)` despertaron un tic tarde.
 - La CI de R5, el mismo día, había dado 9920.
 - **Inferido:** la variación es del entorno de B, no de R6. No sé qué la
   cambió durante el día.
+
+**Resolución, después del cierre de R6.** Durante la CI de R6 estaba
+abierta en Fusion la máquina virtual de ArcaOS. Con esa máquina en pausa,
+tres corridas de `test-s6b.sh B` sobre el código del cierre de R6 dieron
+`S0 TIEMPO.paso suma=9920`, y `compare-baseline.py out/baseline-H6 …
+--only B-s6b` dio 0 archivos con diferencias en las tres. La diferencia era
+un efecto del host.
