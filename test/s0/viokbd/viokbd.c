@@ -5,7 +5,7 @@
  * decisions 2, 6 and 7). Only runs on ArcaOS: os2sel4 has no 16-bit VIO
  * until the stage 2.
  *
- * Usage: VIOKBD <file> [MANUAL]
+ * Usage: VIOKBD <file> [MANUAL | MANUAL9]
  * Handle 1 is the observed object, so the S0 lines go to <file>
  * (s0_salida). Without MANUAL it runs the automatic cases; with MANUAL, the
  * manual keyboard case (decision 7), which asks for one key at a time.
@@ -963,6 +963,52 @@ static void manual(void)
     v_setansi(ansi_inicial);
 }
 
+/* Review of the stop of R4: the nine printable characters without a scan code
+ * after the line of 95 («"», «#», «'», «+», «:», «;», «=», «`» and «|»), one
+ * per question like the 18 keys, with KEYB US. The prompt names the physical
+ * key of a Spanish Mac keyboard (VIOKBD-LEEME.TXT); whatever pair arrives is
+ * recorded. */
+static void manual9(void)
+{
+    static const char *const teclas[][3] = {
+        { "comillas", "\"", "Mayus y la tecla a la derecha de la enie" },
+        { "numeral", "#", "Mayus y 3" },
+        { "apostrofo", "'", "la tecla a la derecha de la enie" },
+        { "mas", "+", "Mayus y la tecla de los signos de apertura de exclamacion e interrogacion" },
+        { "dos_puntos", ":", "Mayus y la enie" },
+        { "punto_y_coma", ";", "la enie" },
+        { "igual", "=", "la tecla de los signos de apertura de exclamacion e interrogacion" },
+        { "acento_grave", "`", "la tecla a la izquierda del 1, sin Mayus" },
+        { "barra", "|", "Mayus y la tecla a la izquierda de Intro (la de la c cedilla)" },
+    };
+    static const char pre[] = "\r\nVIOKBD: para obtener ";
+    static const char medio[] = " pulse ";
+    static const char post[] = " y nada mas.\r\n";
+    UCHAR *p;
+    ULONG i, n;
+
+    v_setansi(ANSI_OFF);
+    for (i = 0; i < sizeof teclas / sizeof teclas[0]; i++) {
+        tty(pre, sizeof pre - 1);
+        tty(teclas[i][1], 1);
+        tty(medio, sizeof medio - 1);
+        for (n = 0; teclas[i][2][n]; n++)
+            ;
+        tty(teclas[i][2], n);
+        tty(post, sizeof post - 1);
+        k_flush();
+        b16_libre();
+        p = b16(KBDKEYINFO16);
+        tecla_registrar(caso("tecla", teclas[i][0], 0), "apiret", p, k_charin(p, IO_WAIT, 0));
+        if (p[0] != (UCHAR)teclas[i][1][0])
+            s0_hex(caso("tecla", teclas[i][0], 0), "distinto", p[0]);
+        b16_libre();
+        p = b16(KBDKEYINFO16);
+        tecla_registrar(caso("tecla", teclas[i][0], "resto"), "apiret", p, k_charin(p, IO_NOWAIT, 0));
+    }
+    v_setansi(ansi_inicial);
+}
+
 /* --- Entry ------------------------------------------------------------------------ */
 
 static ULONG autoprueba(void)
@@ -989,7 +1035,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     const char *arg = s0_args(e->linea);
     ULONG h = 0, accion, n = 0, i, tipo = 0, attr = 0, base;
     void *bloque = 0;
-    int es_manual;
+    int es_manual, es_manual9;
     APIRET rc;
 
     while (arg[n] && arg[n] != ' ' && n < sizeof ruta - 1) {
@@ -1000,6 +1046,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     while (arg[n] == ' ')
         n++;
     es_manual = s0_es(arg + n, "MANUAL");
+    es_manual9 = s0_es(arg + n, "MANUAL9");
     if (ruta[0] == 0)
         return 1;
     rc = DosOpen(ruta, &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
@@ -1008,7 +1055,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         return 1;
     s0_salida(h);
     s0_ini("VIOKBD");
-    s0_texto("ctx", "variante", es_manual ? "MANUAL" : "AUTO", 8);
+    s0_texto("ctx", "variante", es_manual9 ? "MANUAL9" : es_manual ? "MANUAL" : "AUTO", 8);
     s0_dec("htype1", "apiret", DosQueryHType(1, &tipo, &attr));
     s0_hex("htype1", "tipo", tipo);
     s0_hex("htype1", "attr", attr);
@@ -1043,7 +1090,10 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("ansi_inicial", "valor", ansi_inicial);
     s0_xcpt_caso("modo");
     modo();
-    if (es_manual) {
+    if (es_manual9) {
+        s0_xcpt_caso("manual9");
+        manual9();
+    } else if (es_manual) {
         s0_xcpt_caso("manual");
         manual();
     } else {

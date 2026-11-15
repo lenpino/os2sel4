@@ -1,7 +1,7 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|<PROBE> ...]
-   (no arguments: groups A to J; K and KM draw on the screen and run only
-   when named)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|<PROBE> ...]
+   (no arguments: groups A to J; K, KM and KM9 draw on the screen and run
+   only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -130,10 +130,12 @@ call agregar 'J', 'ARCHIVOS',  'LLENO',     'ARCHIVOS.EXE LLENO',     'AMBOS'
 call agregar 'J', 'ARCHIVOS',  'FACHADA',   'ARCHIVOS.EXE FACHADA',   'AMBOS'
 
 /* Group K (Spec H6, R1): VIOKBD, the 16-bit VIO and KBD; KM is its manual
-   keyboard case, one key per question. S0_SESION (PANTALLA or VENTANA)
-   names the type of session; without it, correr records a gap. */
+   keyboard case and KM9 the nine characters left after it (review of the
+   stop of R4). S0_SESION (PANTALLA or VENTANA) names the type of session;
+   without it, correr records a gap. */
 call agregar 'K',  'VIOKBD',    '',          'VIOKBD.EXE',             'ARCHIVO'
 call agregar 'KM', 'VIOKBD',    'MANUAL',    'VIOKBD.EXE MANUAL',      'ARCHIVO'
+call agregar 'KM9', 'VIOKBD',   'MANUAL9',   'VIOKBD.EXE MANUAL9',     'ARCHIVO'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0

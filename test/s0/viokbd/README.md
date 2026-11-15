@@ -23,7 +23,7 @@ R1» de `docs/specs/H6.md`.
 
 ## Uso
 
-`VIOKBD <archivo> [MANUAL]`. El handle 1 es el objeto observado, así que
+`VIOKBD <archivo> [MANUAL | MANUAL9]`. El handle 1 es el objeto observado, así que
 las líneas `S0 VIOKBD.…` van a `<archivo>`. `S0.CMD` le pasa
 `OUT\VIOKBD-<sesión>.TXT` (grupo K) u `OUT\VIOKBD-MANUAL-<sesión>.TXT`
 (grupo KM), con `<sesión>` tomada de la variable `S0_SESION` (`PANTALLA` o
@@ -90,6 +90,7 @@ filas y columnas salen de `VioGetMode`.
 | Bytes | 36 casos, cada uno por `DosWrite` (`dw`) y por `VioWrtTTY` (`tty`), con ANSI activo (`on`) e inactivo (`off`): CR, LF, CR LF, tabulación desde las columnas 0, 3, 7, 8 y antepenúltima, retroceso en la columna 0 y en medio, campana, NUL, ESC suelta, última columna, última celda, LF en la última fila; `ESC[…m`, `ESC[…H`, `ESC[…f`, `ESC[…J` y `ESC[…K` sin parámetro, con uno, con dos y fuera de rango; dos secuencias desconocidas y una cortada al final de la escritura, que sigue en una segunda escritura |
 | Teclado | `KbdFlushBuffer`, `KbdCharIn` sin espera, `KbdPeek`, `KbdGetStatus` con `cb` de 10, 0, 8 y 12, y `KbdCharIn` con `fWait` = 5 |
 | Manual (KM) | Desde la revisión de R2: los 95 caracteres de 0x20 a 0x7E escritos como una línea dada con `KEYB US`, cada uno leído con `KbdCharIn` con espera (`car_<hex>`, y `distinto` si no coincide). Las 18 teclas de la decisión 7 se observaron en las corridas del 14 de noviembre de 2026 (`61d4a58` y anteriores). Es una observación manual |
+| Manual (KM9) | Revisión de la detención de R4: los nueve caracteres sin scan code después de la línea de 95 (`"`, `#`, `'`, `+`, `:`, `;`, `=`, `` ` `` y `\|`), uno por pregunta, con `KbdCharIn` con espera y después sin espera (`tecla_*`, y `distinto` si llega otro carácter). Es una observación manual |
 
 Después de cada caso de bytes, la sonda restaura el atributo con `ESC[0m`
 por los dos caminos (con ANSI activo) y el estado inicial de ANSI, y
