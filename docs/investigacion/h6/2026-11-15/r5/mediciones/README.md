@@ -15,6 +15,23 @@ COM2. En A corre QEMU con hvf y en B, VMware Fusion.
 | `tty` de 16 387 bytes en dos trozos: bytes de COM1 | 2181 | 2181 |
 | `tty` de 16 387 bytes: tiempo del cliente, en µs | 46 100 | 35 581 |
 
+## Peor caso (pedido en la revisión de la detención de R5)
+
+Caso 12 `peor_caso` de `h6snat`, en una corrida posterior de
+`scripts/test-h6s.sh` con el código del cierre de R5. Cada celda tiene un
+atributo distinto del de sus vecinas, alternando 0xFF y 0xFE, así que cada
+una lleva su propia secuencia de atributo, de 14 bytes. El tiempo de un
+UART real se calcula como bytes × 10 / 115 200.
+
+| Medida | Bytes | A, en µs | B, en µs | UART real calculado, en µs |
+| --- | --- | --- | --- | --- |
+| Pantalla entera como región (`write_cells` de 4000 bytes) | 29 838 | 588 986 | 457 716 | 2 590 104 |
+| Redibujo completo forzado con `console.write` | 29 846 | 589 816 | 452 669 | 2 590 798 |
+
+`A-serial.txt` y `B-serial.txt` son ahora los de esa corrida. En ella, el
+redibujo de una pantalla de espacios volvió a dar 2190 bytes, con 47 828 µs
+en A y 35 864 µs en B.
+
 ## Bytes de COM1 por operación (paso 4 de `h6snat`, modo pantalla)
 
 | Operación | Bytes | Tiempo del cliente en B, en µs |

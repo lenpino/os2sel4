@@ -30,6 +30,7 @@ struct est {
 
 static struct objclient_ent rutas[GEN_MAX_HANDLES];
 static uint8_t largo[LARGO_TTY];
+static uint8_t pantalla[FILAS * COLUMNAS * 2];
 static int fallo;
 
 static void falla(const char *paso, uint64_t valor)
@@ -333,6 +334,66 @@ static void teclado(void)
     caso(11, "teclado");
 }
 
+/* «H6S med <name> bytes=<COM1> us=<client> uart_real_us=<bytes × 10 / 115200>». */
+static void medida_real(const char *nombre, const struct est *a, const struct est *b, uint64_t t0, uint64_t t1)
+{
+    uint64_t bytes = b->com1 - a->com1;
+
+    kal42_puts("H6S med ");
+    kal42_puts(nombre);
+    kal42_puts(" bytes=");
+    kal42_put_dec(bytes);
+    kal42_puts(" us=");
+    kal42_put_dec((t1 - t0) / 1000u);
+    kal42_puts(" uart_real_us=");
+    kal42_put_dec(bytes * 10u * 1000000u / 115200u);
+    kal42_puts("\n");
+}
+
+/* 12. Worst case of D-271 (7): every cell differs from its neighbours in
+ * attribute (0xFF and 0xFE alternate: intensity, blink and both colours, the
+ * longest attribute sequence), so each cell carries its own sequence. First
+ * the whole screen as a region, then a full redraw forced by console.write
+ * (decision C). */
+static void peor_caso(void)
+{
+    static const char t[] = "H6S peor caso\r\n";
+    uint32_t i, n = 0, f = 0, c = 0;
+    struct est a, b;
+    uint64_t t0, t1;
+
+    for (i = 0; i < FILAS * COLUMNAS; i++) {
+        pantalla[2 * i] = (uint8_t)('A' + i % 26);
+        pantalla[2 * i + 1] = (i + i / COLUMNAS) % 2 ? 0xFEu : 0xFFu;
+    }
+    leer(&a);
+    t0 = ahora_ns();
+    exigir("text.write_cells", gen_text_write_cells(0, 0, pantalla, sizeof pantalla), OS_OK);
+    t1 = ahora_ns();
+    leer(&b);
+    exigir("peor region peticiones", b.pet - a.pet, 1);
+    if (b.com1 - a.com1 < FILAS * COLUMNAS * 14u)
+        falla("peor region com1", b.com1 - a.com1);
+    medida_real("peor_region", &a, &b, t0, t1);
+    exigir("console.write", gen_console_write(t, sizeof t - 1, &n), OS_OK);
+    exigir("text.cursor_get", gen_text_cursor_get(&f, &c), OS_OK);
+    leer(&a);
+    t0 = ahora_ns();
+    exigir("text.cursor_set", gen_text_cursor_set(f, c), OS_OK);
+    t1 = ahora_ns();
+    leer(&b);
+    exigir("peor redibujos", b.red - a.red, 1);
+    if (b.com1 - a.com1 < FILAS * COLUMNAS * 14u)
+        falla("peor redibujo com1", b.com1 - a.com1);
+    medida_real("peor_redibujo", &a, &b, t0, t1);
+    kal42_puts("H6S med peor_redibujo ocupado_max_us=");
+    kal42_put_dec(b.ocupado);
+    kal42_puts(" rafaga_max=");
+    kal42_put_dec(b.rafaga);
+    kal42_puts("\n");
+    caso(12, "peor_caso");
+}
+
 int main(void)
 {
     struct est e;
@@ -349,6 +410,7 @@ int main(void)
     errores();
     diagnostico();
     teclado();
+    peor_caso();
     leer(&e);
     kal42_puts("H6S med total peticiones=");
     kal42_put_dec(e.pet);

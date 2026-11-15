@@ -10,7 +10,7 @@
 #
 # Requires the image of scripts/build.sh <config> h6s. Exits with code 0 if
 # the markers of serial.log (COM2), the lines starting with «S3 servidor »,
-# «H6S caso » or «H6S OK», are exactly: the six servers ready, the eleven
+# «H6S caso » or «H6S OK», are exactly: the six servers ready, the twelve
 # cases of h6snat in order (test/h6s/README.md) and «H6S OK <config>»; and if
 # no line starts with «H6S FALLA», «memoria: » (other than the budgets line,
 # Spec S11), «objetos: », «consola: » nor «srvloop: ». The measurements «H6S
@@ -45,6 +45,7 @@ H6S caso 8 io_pantalla OK
 H6S caso 9 errores OK
 H6S caso 10 diagnostico OK
 H6S caso 11 teclado OK
+H6S caso 12 peor_caso OK
 H6S OK $CONFIG"
 
 marcadores() {

@@ -25,6 +25,7 @@ bytes de COM1, ráfaga máxima, tiempo máximo de ocupación y redibujos.
 | 9 `errores` | Fila o columna fuera de rango dan `INVALID_ROW` e `INVALID_COLUMN` y no emiten nada (decisión A). |
 | 10 `diagnostico` | `console.write` va directo a COM1, y lo siguiente que se dibuja es un redibujo completo (decisión C). |
 | 11 `teclado` | `key_read`, `key_flush` y `key_status` responden `NOT_SUPPORTED`, sin esperar (R6). |
+| 12 `peor_caso` | Peor caso de D-271 (7): cada celda tiene un atributo distinto del de sus vecinas (0xFF y 0xFE alternados), así que cada una lleva su secuencia de atributo. Se mide primero la pantalla entera como región y después un redibujo completo forzado con `console.write`. La línea `H6S med` agrega el tiempo de un UART real, bytes × 10 / 115 200. |
 
 Las líneas `H6S med …` son las mediciones de D-271 (7), sin umbral: los
 bytes de COM1 y el tiempo del cliente de cada operación, y los contadores
