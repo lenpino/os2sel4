@@ -656,6 +656,81 @@ static void dibujo(void)
     CHECK(igual_al_buffer());
 }
 
+/* D-271 (3): writing the same content again sends nothing; a changed cell
+ * among equal ones sends only that cell (and the cursor). */
+static void sin_cambio(void)
+{
+    static const uint8_t celdas[4] = { 'C', 0x1E, 'D', 0x1E };
+
+    textses_init(&s);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 2, 0), TEXTSES_OK);
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"abcdef", 6, 3, 0), TEXTSES_OK);
+    CHECK_EQ(textses_vio_celdas(&s, celdas, sizeof celdas, 4, 0), TEXTSES_OK);
+    dibujar();
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"abcdef", 6, 3, 0), TEXTSES_OK);
+    CHECK_EQ(textses_vio_celdas(&s, celdas, sizeof celdas, 4, 0), TEXTSES_OK);
+    dibujar();
+    CHECK_EQ(largo_salida, 0);
+    /* The same character at the cursor: only the cursor moves. */
+    CHECK_EQ(textses_vio_poner_cursor(&s, 3, 0), TEXTSES_OK);
+    dibujar();
+    TTY("a");
+    dibujar();
+    CHECK_EQ(largo_salida, 6);                          /* ESC[4;2H */
+    CHECK_EQ(memcmp(salida, "\x1b[4;2H", 6), 0);
+    /* One different cell in the middle of a rewritten run. */
+    CHECK_EQ(textses_vio_caracteres(&s, (const uint8_t *)"abXdef", 6, 3, 0), TEXTSES_OK);
+    dibujar();
+    CHECK_EQ(largo_salida, 6 + 1 + 6);                  /* ESC[4;3H X ESC[4;2H */
+    CHECK_EQ(memcmp(salida, "\x1b[4;3HX\x1b[4;2H", 13), 0);
+}
+
+/* console.write in screen mode (decision C of the IDL of R5): the next drawing
+ * is a full redraw; in stream mode nothing is drawn. */
+static void desalineado(void)
+{
+    memset(pantalla, 0, sizeof pantalla);
+    patr = 0;
+    pf = pc = 0;
+    textses_init(&s);
+    TTY("flujo");
+    textses_desalinear(&s);
+    dibujar();
+    CHECK_EQ(largo_salida, 0);
+    CHECK_EQ(textses_vio_poner_cursor(&s, 2, 2), TEXTSES_OK);
+    dibujar();
+    CHECK(decodificar(salida, largo_salida));
+    dibujar();
+    CHECK_EQ(largo_salida, 0);
+    textses_desalinear(&s);
+    dibujar();
+    CHECK(largo_salida > textses_prefijo_largo);
+    CHECK_EQ(memcmp(salida, textses_prefijo, textses_prefijo_largo), 0);
+    memset(pantalla, 0, sizeof pantalla);
+    CHECK(decodificar(salida, largo_salida));
+    CHECK(igual_al_buffer());
+    dibujar();
+    CHECK_EQ(largo_salida, 0);
+}
+
+/* VioWrtTTY longer than the window (decision B of the IDL of R5): the chunks
+ * arrive as separate writes and a sequence cut at the 16 KB border is
+ * completed by the next chunk. */
+static void tty_trozos(void)
+{
+    static uint8_t t[16384 + 3];
+    uint32_t i;
+
+    textses_init(&s);
+    for (i = 0; i < 16384 - 5; i++)
+        t[i] = 'a';
+    memcpy(t + 16384 - 5, "\x1b[1;31mZ", 8);
+    CHECK_EQ(textses_vio_tty(&s, t, 16384), TEXTSES_OK);
+    CHECK_EQ(textses_vio_tty(&s, t + 16384, 3), TEXTSES_OK);
+    CHECK_EQ(s.col, (16384 - 5) % 80 + 1);
+    CHECK_EQ(cel(s.fila, s.col - 1), 'Z' << 8 | 0x0Cu);
+}
+
 /* Decision 7 and «Teclas» (observed values). */
 static int sacar(uint8_t c, uint8_t scan, uint16_t estado, uint8_t no_caracter)
 {
@@ -871,5 +946,8 @@ int main(void)
     PRUEBA(teclado);
     PRUEBA(sgr_barrido);
     PRUEBA(imprimibles);
+    PRUEBA(sin_cambio);
+    PRUEBA(desalineado);
+    PRUEBA(tty_trozos);
     return PRUEBA_FIN();
 }

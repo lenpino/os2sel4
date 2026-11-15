@@ -75,6 +75,7 @@ ioports = [[0x3F8, 0x3FF]]   # COM1
 implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 2               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
+deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
 
 # Files in RAM (Spec S12, R2; D-140, D-255, D-256), as in idl/servers.toml.
 [[server]]

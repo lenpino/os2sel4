@@ -1,0 +1,29 @@
+time: tsc hz=3312141831 bootinfo_mhz=3311 invariante=1
+H6S caso 1 flujo OK
+H6S caso 2 consultas OK
+H6S med redibujo bytes=2190 us=37860
+H6S med redibujo ocupado_max_us=37787 rafaga_max=2190
+H6S caso 3 redibujo OK
+H6S med cursor_get bytes=0 us=16
+H6S med cursor_set bytes=6 us=51
+H6S med write_chars bytes=15 us=51
+H6S med write_cells bytes=26 us=51
+H6S med read_cells bytes=0 us=20
+H6S med scroll_up bytes=0 us=22
+H6S med tty bytes=23 us=51
+H6S med ansi_set bytes=0 us=15
+H6S med ansi_get bytes=0 us=26
+H6S med mode bytes=0 us=16
+H6S med key_read bytes=0 us=18
+H6S med key_peek bytes=0 us=15
+H6S caso 4 una_peticion OK
+H6S caso 5 sin_cambio OK
+H6S caso 6 una_celda OK
+H6S med tty_16k bytes=2181 us=35581
+H6S caso 7 tty_largo OK
+H6S caso 8 io_pantalla OK
+H6S caso 9 errores OK
+H6S caso 10 diagnostico OK
+H6S caso 11 teclado OK
+H6S med total peticiones=35 com1=6744 rafaga_max=2236 ocupado_max_us=37787 redibujos=2
+H6S OK B

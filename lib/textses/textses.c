@@ -544,9 +544,23 @@ static uint8_t visible(uint8_t c)
     return c >= 0x20 && c <= 0x7E ? c : '?';
 }
 
+/* The cell shows on the terminal as it is in the buffer (drawn as visible()). */
+static int igual_a_sombra(const struct textses *s, uint32_t f, uint32_t c)
+{
+    const struct textses_celda *x = &s->celda[f * TEXTSES_COLUMNAS + c], *y = &s->sombra[f * TEXTSES_COLUMNAS + c];
+
+    return x->c == y->c && x->a == y->a;
+}
+
+void textses_desalinear(struct textses *s)
+{
+    if (s->modo == TEXTSES_PANTALLA)
+        s->prefijo = 1;
+}
+
 void textses_dibujar(struct textses *s, textses_emisor emitir, void *arg)
 {
-    uint32_t f, c, ini, hubo = 0;
+    uint32_t f, c, ini, hubo = 0, completo = 0;
     uint8_t texto[TEXTSES_COLUMNAS];
 
     if (s->modo == TEXTSES_FLUJO) {
@@ -559,12 +573,18 @@ void textses_dibujar(struct textses *s, textses_emisor emitir, void *arg)
         emitir(arg, textses_prefijo, textses_prefijo_largo);
         s->atr_terminal = 0xFFFFu;
         s->prefijo = 0;
+        completo = 1;   /* the shadow is not valid: every cell is drawn */
         for (f = 0; f < TEXTSES_FILAS; f++) {
             s->desde[f] = 0;
             s->hasta[f] = TEXTSES_COLUMNAS;
         }
     }
     for (f = 0; f < TEXTSES_FILAS; f++) {
+        /* D-271 (3): only the cells that differ from what the terminal shows. */
+        while (!completo && s->desde[f] < s->hasta[f] && igual_a_sombra(s, f, s->desde[f]))
+            s->desde[f]++;
+        while (!completo && s->hasta[f] > s->desde[f] && igual_a_sombra(s, f, s->hasta[f] - 1u))
+            s->hasta[f]--;
         if (s->desde[f] == s->hasta[f])
             continue;
         hubo = 1;
@@ -576,8 +596,10 @@ void textses_dibujar(struct textses *s, textses_emisor emitir, void *arg)
                 emitir_atributo(emitir, arg, a);
                 s->atr_terminal = a;
             }
-            for (ini = c; c < s->hasta[f] && celda(s, f, c)->a == a; c++)
+            for (ini = c; c < s->hasta[f] && celda(s, f, c)->a == a; c++) {
                 texto[c - ini] = visible(celda(s, f, c)->c);
+                s->sombra[f * TEXTSES_COLUMNAS + c] = *celda(s, f, c);
+            }
             emitir(arg, texto, c - ini);
         }
         s->desde[f] = s->hasta[f] = 0;

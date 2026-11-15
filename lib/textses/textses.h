@@ -76,6 +76,10 @@ struct textses {
     uint8_t prefijo;                    /* the full redraw is pending */
     uint8_t cursor_movido;              /* the terminal cursor must be placed */
     uint16_t atr_terminal;              /* attribute the terminal has; 0xFFFF unknown */
+    /* What the terminal shows after the last drawing (valid when prefijo is 0):
+     * a region is trimmed to the cells that differ, so writing the same content
+     * again sends nothing (D-271, 3). */
+    struct textses_celda sombra[TEXTSES_CELDAS];
     /* Changed region of each row: columns [desde, hasta); empty if equal. */
     uint8_t desde[TEXTSES_FILAS], hasta[TEXTSES_FILAS];
     /* Keyboard. */
@@ -121,6 +125,11 @@ typedef void (*textses_emisor)(void *arg, const uint8_t *p, uint32_t n);
  * pending. In stream mode it only forgets the changes (the bytes went to COM1
  * unchanged). */
 void textses_dibujar(struct textses *s, textses_emisor emitir, void *arg);
+
+/* Bytes reached COM1 without the buffer (console.write, decision C of the IDL
+ * of R5): in screen mode the terminal no longer matches the buffer, so the next
+ * drawing is a full redraw. In stream mode nothing changes. */
+void textses_desalinear(struct textses *s);
 
 /* Fixed prefix of the full redraw (decision 3). */
 extern const uint8_t textses_prefijo[];

@@ -20,12 +20,16 @@ LIMITS = "max_handles = 256            # handle indices per process: 0 .. 255 (D
 
 
 def generar(*cambios):
-    """Runs stubgen on a copy of idl/ and api/; returns (code, stderr, gen_cspace.h, boot table)."""
+    """Runs stubgen on a copy of idl/ and api/; returns (code, stderr, gen_cspace.h, boot table).
+    A change (file, None, None) removes the file."""
     with tempfile.TemporaryDirectory() as tmp:
         for d in ("idl", "api"):
             shutil.copytree(RAIZ / d, Path(tmp, d))
         for archivo, viejo, nuevo in cambios:
             ruta = Path(tmp, archivo)
+            if viejo is None:   # the file goes away
+                ruta.unlink()
+                continue
             texto = ruta.read_text()
             assert viejo in texto, "el cambio no se aplica"
             ruta.write_text(texto.replace(viejo, nuevo, 1))
@@ -64,8 +68,10 @@ class VentanaLimites(unittest.TestCase):
 
     def test_sin_window(self):
         # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
-        # The console and files (Spec S12, R2) lose the window.
-        codigo, err, h, _ = generar(("idl/servers.toml", "window = true ", "window = false "),
+        # The console and files (Spec S12, R2) lose the window, and the console
+        # the text service, whose cells go by the window (Spec H6, R5).
+        codigo, err, h, _ = generar(("idl/core/text.toml", None, None),
+                                    ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/core/io.toml", ", window = true", ""),
                                     ("idl/core/io.toml", 'fragment = { sum = "n" }\n', ""),

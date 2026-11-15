@@ -1,0 +1,213 @@
+# Text session service (Spec H6, R5; D-263, D-266, D-271; IDL approved at the
+# first stop of R5, docs/investigacion/h6/2026-11-15/r5/README.md). Served by
+# console over lib/textses: one session of rows x columns cells, its cursor,
+# the ANSI interpreter of the closed list and the keyboard queue. No OS/2
+# semantics: the facade TEXT32 (R7) checks hvio and hkbd, builds the OS/2
+# structures and translates the statuses. Callers: OS/2 threads and native
+# processes; stats only servers and native processes (as console.stats).
+# Every VIO or KBD call is one request while its data fits in the transfer
+# window (D-271, 1, with decision B of the IDL); rows and columns count from 0.
+
+[service]
+name = "text"
+id = 18
+server = "console"
+
+# TTY write with the controls and the ANSI interpreter (decision 2). Beyond the
+# window it goes in chunks, like io.write (decision B): an ANSI sequence cut
+# between chunks is completed by the next one, and two threads may interleave
+# between chunks (D-224, 4). written = bytes taken (all of them on OK).
+[[op]]
+name = "tty"
+id = 1
+reply = true
+fragment = { sum = "written" }
+errors = ["ACCESS_DENIED", "IO_ERROR"]
+in = [
+  { name = "buf", type = "bytes", max = 65536, window = true },
+]
+out = [
+  { name = "written", type = "size" },
+]
+
+# Characters from (row, col) without moving the cursor; they go on in the next
+# row and are cut at the end of the screen. max = the window (D-271, 1).
+[[op]]
+name = "write_chars"
+id = 2
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ROW", "INVALID_COLUMN", "IO_ERROR"]
+in = [
+  { name = "row", type = "u32" },
+  { name = "col", type = "u32" },
+  { name = "buf", type = "bytes", max = 16384, window = true },
+]
+
+# Cells (character, attribute) from (row, col), like write_chars; an odd last
+# byte is dropped.
+[[op]]
+name = "write_cells"
+id = 3
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ROW", "INVALID_COLUMN", "IO_ERROR"]
+in = [
+  { name = "row", type = "u32" },
+  { name = "col", type = "u32" },
+  { name = "buf", type = "bytes", max = 16384, window = true },
+]
+
+# Cells from (row, col): the length asked for rounded down to even and cut at
+# the end of the screen; n = bytes written.
+[[op]]
+name = "read_cells"
+id = 4
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ROW", "INVALID_COLUMN"]
+in = [
+  { name = "row", type = "u32" },
+  { name = "col", type = "u32" },
+]
+out = [
+  { name = "buf", type = "bytes", max = 16384, window = true, count = "n" },
+  { name = "n",   type = "u32" },
+]
+
+# Scrolls the rectangle up by lines (values above the maximum are cut); the new
+# rows take cell (character, attribute). INVALID_ARGUMENT: cell is not 2 bytes.
+[[op]]
+name = "scroll_up"
+id = 5
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ROW", "INVALID_COLUMN", "IO_ERROR", "INVALID_ARGUMENT"]
+in = [
+  { name = "top",    type = "u32" },
+  { name = "left",   type = "u32" },
+  { name = "bottom", type = "u32" },
+  { name = "right",  type = "u32" },
+  { name = "lines",  type = "u32" },
+  { name = "cell",   type = "bytes", max = 2 },
+]
+
+[[op]]
+name = "cursor_get"
+id = 6
+reply = true
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "row", type = "u32" },
+  { name = "col", type = "u32" },
+]
+
+[[op]]
+name = "cursor_set"
+id = 7
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ROW", "INVALID_COLUMN", "IO_ERROR"]
+in = [
+  { name = "row", type = "u32" },
+  { name = "col", type = "u32" },
+]
+
+# on: 1 the ANSI interpreter is active (the default), 0 inactive.
+[[op]]
+name = "ansi_get"
+id = 8
+reply = true
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "on", type = "u32" },
+]
+
+# Any value other than 0 activates it; the facade checks the OS/2 values.
+[[op]]
+name = "ansi_set"
+id = 9
+reply = true
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "on", type = "u32" },
+]
+
+# Dimensions of the session (D-266).
+[[op]]
+name = "mode"
+id = 10
+reply = true
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "rows", type = "u32" },
+  { name = "cols", type = "u32" },
+]
+
+# First key of the queue, removed. wait = 1 with an empty queue defers the
+# reply until a key arrives (D-200; D-271, 5); wait = 0 answers present = 0.
+# ext = 1 for an arrow or a function key; state: shift state (decision 3 of
+# R4); ms: arrival time in ms. The bank of deferred replies has one slot per
+# thread, so it is never full. NOT_SUPPORTED until R6.
+[[op]]
+name = "key_read"
+id = 11
+reply = true
+deferred = true
+errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+in = [
+  { name = "wait", type = "u32" },
+]
+out = [
+  { name = "present", type = "u32" },
+  { name = "character", type = "u32" },
+  { name = "scan",    type = "u32" },
+  { name = "state",   type = "u32" },
+  { name = "ext",     type = "u32" },
+  { name = "ms",      type = "u32" },
+]
+
+# Like key_read without waiting and without removing the key. NOT_SUPPORTED
+# until R6.
+[[op]]
+name = "key_peek"
+id = 12
+reply = true
+errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+out = [
+  { name = "present", type = "u32" },
+  { name = "character", type = "u32" },
+  { name = "scan",    type = "u32" },
+  { name = "state",   type = "u32" },
+  { name = "ext",     type = "u32" },
+  { name = "ms",      type = "u32" },
+]
+
+# Empties the keyboard queue. NOT_SUPPORTED until R6.
+[[op]]
+name = "key_flush"
+id = 13
+reply = true
+errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+
+# Shift state of the keyboard. NOT_SUPPORTED until R6.
+[[op]]
+name = "key_status"
+id = 14
+reply = true
+errors = ["ACCESS_DENIED", "NOT_SUPPORTED"]
+out = [
+  { name = "state", type = "u32" },
+]
+
+# Counters of the service (D-271, 7): requests of text (not stats), bytes sent
+# to COM1 by text, io.write and console.write, longest burst in bytes, longest
+# time from receiving a request to the end of its burst in µs, and full
+# redraws. Only servers and native processes.
+[[op]]
+name = "stats"
+id = 15
+reply = true
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "requests",    type = "u32" },
+  { name = "com1_bytes",  type = "u32" },
+  { name = "burst_max",   type = "u32" },
+  { name = "busy_max_us", type = "u32" },
+  { name = "redraws",     type = "u32" },
+]

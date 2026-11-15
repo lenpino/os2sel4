@@ -49,6 +49,25 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
   (`QUERY`) da `class` = 2 y los `flags` de D-60.
 - **Sin entrada (D-64):** la operación 3 de `console` queda reservada para la
   lectura.
+- **Sesión de texto (Spec H6, R5; D-263, D-271):** atiende el servicio
+  `text` (`idl/core/text.toml`, id 18) sobre una sesión de `lib/textses`, con
+  `deferred_slots` = `max_tasks` × `max_threads` para `key_read`.
+  - **`io.write`:** en modo flujo envía los bytes a COM1 sin cambios y además
+    los aplica al búfer. Desde la primera llamada de VIO que cambia la
+    pantalla o el cursor (decisión 3), cada petición de `text` o de
+    `io.write` termina con a lo sumo una ráfaga dibujada desde el búfer, solo
+    con lo que cambió (D-271, 3).
+  - **`console.write`** sigue yendo directo a COM1, como camino de
+    diagnóstico. En modo pantalla, lo siguiente que se dibuja es un redibujo
+    completo (decisión C de la IDL de R5).
+  - **Ventana:** los datos de las celdas se procesan en la ventana de
+    transferencia, sin copia intermedia (D-271, 2). Un `_Static_assert`
+    comprueba que la pantalla completa cabe en una ventana (D-271, 1).
+  - **Contadores:** `text.stats` (solo servidores y procesos nativos) da las
+    peticiones, los bytes de COM1, la ráfaga máxima, el tiempo máximo de
+    ocupación en µs (con `lib/clock`) y los redibujos completos (D-271, 7).
+  - **Teclado:** las cuatro operaciones responden `NOT_SUPPORTED` hasta R6.
+  - Se prueba con la imagen `h6s` (`test/h6s/`).
 
 Los mensajes mal formados los rechaza el demultiplexor generado con
 `INVALID_ARGUMENT`. Se compila con `GEN_CHECK_STATUS`. Se prueba con las

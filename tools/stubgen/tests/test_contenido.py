@@ -86,6 +86,7 @@ class Contenido(unittest.TestCase):
             "proclife": (13, "core", None, True),      # Spec S9 (D-198)
             "time": (14, "core", "time", False),       # Spec ST (D-188)
             "xfer": (16, "core", None, True),          # Spec S11 (D-223)
+            "text": (18, "core", "console", False),    # Spec H6, R5 (D-263); 17 is sinkctl of the S11 tests
         })
         self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
         for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
@@ -98,6 +99,8 @@ class Contenido(unittest.TestCase):
             ("NOT_SUPPORTED", 10), ("INTERNAL", 11), ("INVALID_HANDLE", 12), ("IO_ERROR", 13),
             # Refinement of D-128 of 11 November 2026 (Spec S12, R4): 14 stays free.
             ("INVALID_REQUEST", 15),
+            # Refinement of D-128 of 15 November 2026 (Spec H6, R5, decision A).
+            ("INVALID_ROW", 16), ("INVALID_COLUMN", 17),
         ])
         self.assertEqual(self.ops["io"]["seek"].errores[-1], "INVALID_REQUEST")
         # IO_ERROR (decision 22): device failure while writing or flushing.
@@ -358,6 +361,8 @@ class Contenido(unittest.TestCase):
             "NOT_SUPPORTED": ("ERROR_INVALID_FUNCTION", 1),
             "INTERRUPTED": ("ERROR_INTERRUPT", 95),
             "IO_ERROR": ("ERROR_WRITE_FAULT", 29),
+            "INVALID_ROW": ("ERROR_VIO_ROW", 358),         # Spec H6, R5 (decision A)
+            "INVALID_COLUMN": ("ERROR_VIO_COL", 359),
         })
         self.assertTrue(all(t.source for t in self.m.traducciones))
         self.assertEqual(valores["ERROR_SEEK_ON_DEVICE"], 132)
@@ -389,7 +394,12 @@ class Contenido(unittest.TestCase):
                          {"time": 0, "objects": 1, "console": 2, "files": 3, "memory": 4})
         # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
-                         {"proc": 63, "time": 1024, "os2": 240})
+                         {"proc": 63, "time": 1024, "os2": 240, "console": 1024})
+        # Spec H6, R5: the banks of time and console are max_tasks × max_threads, so a
+        # wait of every thread fits and text.key_read never answers QUOTA_EXCEEDED.
+        for nombre in ("time", "console"):
+            self.assertEqual(next(s for s in srv.servidores if s.nombre == nombre).deferred_slots,
+                             srv.max_tasks * srv.max_threads, nombre)
         self.assertEqual((srv.max_procs, srv.os2_max_procs), (63, 16))
         self.assertEqual([s.nombre for s in srv.servidores if s.pool_percent], ["memory"])
         self.assertEqual({s.nombre: s.ioports for s in srv.servidores if s.ioports},

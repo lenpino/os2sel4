@@ -116,3 +116,35 @@ class Esquema(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Texto(unittest.TestCase):
+    """Spec H6, R5 (D-271, 1, with decision B of the IDL): the text service."""
+
+    def setUp(self):
+        sys.path.insert(0, str(RAIZ / "tools" / "stubgen"))
+        import modelo
+
+        self.m = modelo.cargar(RAIZ / "idl", RAIZ / "api")
+        self.ops = {op.nombre: op for op in next(s for s in self.m.servicios if s.nombre == "text").operaciones}
+
+    def test_una_peticion_por_llamada(self):
+        # The cells and characters fit in one window: no fragment, max = the
+        # window. Only tty goes in chunks, beyond the window (decision B).
+        ventana = 1 << self.m.servidores.window_bits
+        for nombre in ("write_chars", "write_cells", "read_cells"):
+            op = self.ops[nombre]
+            self.assertIsNone(op.suma, nombre)
+            self.assertEqual(op.ventana.max, ventana, nombre)
+        self.assertEqual(self.ops["tty"].suma, "written")
+        self.assertTrue(self.ops["tty"].ventana.window)
+        self.assertEqual([op.nombre for op in self.ops.values() if op.suma], ["tty"])
+
+    def test_lectura_diferida(self):
+        self.assertEqual([op.nombre for op in self.ops.values() if op.deferred], ["key_read"])
+        self.assertIsNone(self.ops["key_read"].ventana)   # D-223: no deferral with a window
+
+    def test_fila_y_columna(self):
+        for nombre in ("write_chars", "write_cells", "read_cells", "scroll_up", "cursor_set"):
+            self.assertIn("INVALID_ROW", self.ops[nombre].errores, nombre)
+            self.assertIn("INVALID_COLUMN", self.ops[nombre].errores, nombre)

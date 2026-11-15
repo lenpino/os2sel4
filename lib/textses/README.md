@@ -46,8 +46,12 @@ observed» en el código; la lista está abajo.
   que no cambian nada (0 bytes, 0 líneas) no cuentan.
 - **Dibujo** (`textses_dibujar`): en flujo no emite nada (los bytes fueron a
   COM1 sin cambios, D-63). En pantalla emite, la primera vez, el prefijo fijo
-  `ESC[0m ESC[2J` y todas las celdas; después, solo las columnas cambiadas
-  de cada fila, y al final la posición del cursor.
+  `ESC[0m ESC[2J` y todas las celdas. Después emite solo el tramo de cada
+  fila entre la primera y la última celda que difieren de lo que muestra el
+  terminal (la copia `sombra`), y al final la posición del cursor. Así,
+  reescribir el mismo contenido no emite nada (D-271, 3).
+  `textses_desalinear` (decisión C de la IDL de R5) hace que el siguiente
+  dibujo sea un redibujo completo.
 - **Teclado** (decisión 7): ASCII imprimible con su scan code observado
   con `KEYB US` (fila «Scan codes de ASCII imprimible en ArcaOS») y el
   estado 0x0001 si necesita Mayúsculas (decisión 3 de R4); los 95 tienen

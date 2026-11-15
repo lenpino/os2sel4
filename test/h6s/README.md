@@ -1,0 +1,32 @@
+# Imagen de la sesión de texto (A y B)
+
+Prueba del servicio `text` del servidor `console` (Spec H6, R5; D-263,
+D-271; decisiones 3 y 8 de la spec y decisiones A a C de la IDL de R5). Usa
+los servidores de producción, `h6stest` como personalidad y su proceso
+nativo `h6snat`. `scripts/build.sh <config> h6s` arma la imagen y
+`scripts/test-h6s.sh A|B` la corre.
+
+`h6stest` crea el espacio y la ventana de `h6snat` antes de que exista su
+hilo, como `s11ntest`. Instala el handle 1 sobre el objeto consola para
+probar `io.write` y espera la falta en `H6S_DIR_FALLO` con la que termina el
+proceso. `h6snat` lee `text.stats` antes y después de cada paso: peticiones,
+bytes de COM1, ráfaga máxima, tiempo máximo de ocupación y redibujos.
+
+| Caso | Qué se comprueba |
+| --- | --- |
+| 1 `flujo` | `io.write` en modo flujo envía a COM1 exactamente sus bytes y además los aplica al búfer. No cuenta como petición de `text` ni redibuja. |
+| 2 `consultas` | `mode`, `cursor_get` y `ansi_get` son una petición cada una, no emiten nada y no cambian el modo. |
+| 3 `redibujo` | El primer `cursor_set` pasa a modo pantalla con un redibujo completo de al menos 2000 bytes. |
+| 4 `una_peticion` | Doce llamadas dan exactamente doce peticiones (D-271, 1), incluidas las de teclado, que responden `NOT_SUPPORTED` hasta R6. |
+| 5 `sin_cambio` | Reescribir el mismo contenido no emite nada (D-271, 3). |
+| 6 `una_celda` | Cambiar una celda emite una ráfaga corta, de 24 bytes como máximo. |
+| 7 `tty_largo` | Una `tty` de 16 387 bytes va en dos trozos. Una secuencia ANSI cortada en el borde de la ventana se completa con el segundo trozo (decisión B). |
+| 8 `io_pantalla` | En modo pantalla, `io.write` pasa por el búfer y se dibuja. |
+| 9 `errores` | Fila o columna fuera de rango dan `INVALID_ROW` e `INVALID_COLUMN` y no emiten nada (decisión A). |
+| 10 `diagnostico` | `console.write` va directo a COM1, y lo siguiente que se dibuja es un redibujo completo (decisión C). |
+| 11 `teclado` | `key_read`, `key_flush` y `key_status` responden `NOT_SUPPORTED`, sin esperar (R6). |
+
+Las líneas `H6S med …` son las mediciones de D-271 (7), sin umbral: los
+bytes de COM1 y el tiempo del cliente de cada operación, y los contadores
+totales del servidor. `scripts/compare-baseline.py` las descarta, como las
+otras mediciones.
