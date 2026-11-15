@@ -1,0 +1,9 @@
+# Recolección de S0 (copia manual, solo la sonda VIOKBD32; Spec H6, R8)
+fecha=2026-11-15
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+binario=VIOKBD32.EXE sha256=1305d128a4b19d8a9a1e6fe7285432bfd2a7aec80f4b0d58cad23bd686e76165 commit=911adcc
+salida=VIOKBD32-VENTANA.TXT
+salida=VIOKBD32-PNULO-VENTANA.TXT
+salida=VIOKBD32-P1000-VENTANA.TXT
+salida=VIOKBD32-KNULO-VENTANA.TXT
+salida=VIOKBD32-ORDEN-VENTANA.TXT
