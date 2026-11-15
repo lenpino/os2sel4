@@ -94,6 +94,16 @@ $(OUT)/test_doscalls: test_doscalls.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(
 	$(CC) $(CFLAGS) -I$(GEN)/monitor -I$(RAIZ)/lib/os2name -o $@ test_doscalls.c $(FALSOS) \
 		$(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c $(RAIZ)/lib/os2name/os2name.c
 
+# Spec H6, R7: dispatch of the real TEXT32 map (structures, E1 to E5). UBSan
+# only, like test_ventana_gen: the window is at a fixed address that falls in
+# the shadow memory of ASan.
+CFLAGS_TEXT32 := -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined -fno-sanitize-recover=all \
+	-I$(GEN)/include -I.
+$(OUT)/test_text32: test_text32.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(RAIZ)/lib/os2name/os2name.c *.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS_TEXT32) -I$(GEN)/monitor -I$(RAIZ)/lib/os2name -o $@ test_text32.c $(FALSOS) \
+		$(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c $(RAIZ)/lib/os2name/os2name.c
+
 $(OUT)/test_constantes: test_constantes.c $(GEN)/loader/gen_constants.c *.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/loader -o $@ test_constantes.c $(GEN)/loader/gen_constants.c
@@ -118,10 +128,11 @@ $(OUT)/test_task_callers: test_task_callers.c $(GEN)/servers/root/gen_task_demux
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/servers/root -o $@ test_task_callers.c $(GEN)/servers/root/gen_task_demux.c
 
-real-bin: $(OUT)/test_doscalls $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
+real-bin: $(OUT)/test_doscalls $(OUT)/test_text32 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
 
 real: real-bin
 	$(OUT)/test_doscalls
+	$(OUT)/test_text32
 	$(OUT)/test_constantes
 	$(OUT)/test_cspace
 	$(OUT)/test_cpio_elf $(OUT)/elf_minimo

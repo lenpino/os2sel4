@@ -184,6 +184,81 @@ class Tabla:
     defecto: int | None = None  # `else_value`: core value of the rows not listed (input values, D-173)
 
 
+# Spec H6, R7 (E1): widths of the fields of a map structure.
+ANCHOS_CAMPO = {"u8": 1, "u16": 2, "u32": 4}
+# Spec H6, R7 (E2): closed rules of the length in the first field.
+REGLAS_LONGITUD = ("truncate", "minimum")
+
+
+@dataclass
+class CampoStruct:
+    """Field of a map structure (Spec H6, R7, E1): `from` an output of the
+    operation, optionally through a `values` table, or a constant `value`. The
+    length field of E2 has neither."""
+
+    nombre: str
+    offset: int
+    tipo: str
+    desde: str | None = None
+    valor: int | None = None
+    values: Tabla | None = None
+    range_error: str | None = None   # only INTERNAL: a narrowing that does not fit
+
+    @property
+    def ancho(self):
+        return ANCHOS_CAMPO[self.tipo]
+
+    @property
+    def fin(self):
+        return self.offset + self.ancho
+
+
+@dataclass
+class Longitud:
+    """`length` of a structure (Spec H6, R7, E2): its field holds the length
+    that the caller gives and receives.
+
+    truncate: below the width of the field nothing is written; equal to it,
+    only the size goes to the field; up to the size, the length is rounded
+    down to the end of the last complete field and those bytes are written;
+    above the size, `over` bytes are written. minimum: below the size the
+    APIRET of `error` is returned and nothing is written; otherwise the whole
+    structure is written and the field gets the size."""
+
+    campo: str
+    regla: str
+    source: str
+    over: int | None = None
+    error: str | None = None
+
+
+@dataclass
+class Struct:
+    """Structure of the guest written by the dispatch (Spec H6, R7, E1)."""
+
+    nombre: str
+    size: int
+    source: str
+    campos: list[CampoStruct]
+    longitud: Longitud | None = None
+
+    def campo(self, nombre):
+        return next((c for c in self.campos if c.nombre == nombre), None)
+
+    def fines(self):
+        """Ends of the fields, ascending, without repeats (E2, truncate)."""
+        return sorted({c.fin for c in self.campos})
+
+
+@dataclass
+class Ausente:
+    """`absent` of a structure parameter (Spec H6, R7, E3): if the output
+    `cuando` is 0, only the listed fields are written, with these values."""
+
+    cuando: str
+    escribe: dict[str, int]
+
+
 @dataclass
 class Parametro:
     """Parameter of a map API, in stack order."""
@@ -205,6 +280,11 @@ class Parametro:
     # Spec S12, R5 (precision of D-128): `on_error`, fixed value of an output with
     # the listed APIRETs.
     en_error: "EnError | None" = None
+    # Spec H6, R7: `struct` (E1, E2) instead of `size`, its `absent` (E3) and
+    # `truncate` (E5), the source of cutting an input to the max of its field.
+    struct: Struct | None = None
+    ausente: Ausente | None = None
+    recorte: str | None = None
 
     @property
     def tabla(self):
@@ -312,6 +392,8 @@ class Export:
     # Spec S12, R4: a fixed server that this configuration (servers.toml) does
     # not have; the monitor does not dispatch the export (unknown ordinal, D-23).
     sin_servidor: str | None = None
+    # Spec H6, R7 (E4): inout ptrs whose value is the size of another ptr.
+    tamanos_ptr: set[str] = field(default_factory=set)
 
     @property
     def despachada(self):
@@ -910,10 +992,10 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
     return Tabla(clase, pares, otro, _texto(t["source"], archivo, f"{clave}.source"), defecto)
 
 
-def _cargar_param(t, archivo, clave, local, nombres_error):
+def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
     _claves(t, archivo, clave, ("name", "type"),
             ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert",
-             "convert_errors", "on_error"))
+             "convert_errors", "on_error", "struct", "absent", "truncate"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
@@ -921,17 +1003,32 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
     if tipo == "ptr":
         if "dir" not in t:
             raise ErrorEsquema(archivo, f"{clave}.dir", "ptr sin dir")
-        if "size" not in t:
+        if "size" not in t and "struct" not in t:
             raise ErrorEsquema(archivo, f"{clave}.size", "ptr sin size")
+        if "size" in t and "struct" in t:
+            raise ErrorEsquema(archivo, f"{clave}.struct", "un ptr lleva size o struct, no los dos")
         p.dir = _opcion(t["dir"], archivo, f"{clave}.dir", DIRECCIONES)
-        if isinstance(t["size"], str):
+        if "struct" in t:
+            _cargar_param_struct(p, t, archivo, clave, local, structs or {})
+        elif isinstance(t["size"], str):
             p.size = _texto(t["size"], archivo, f"{clave}.size", RE_IDENT)
         else:
             p.size = _entero(t["size"], archivo, f"{clave}.size", 1, U32_MAX)
     else:
-        for k in ("dir", "size"):
+        for k in ("dir", "size", "struct"):
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en ptr")
+    if "absent" in t and p.struct is None:
+        raise ErrorEsquema(archivo, f"{clave}.absent", "absent solo acompaña a struct")
+    if "truncate" in t:
+        # Spec H6, R7 (E5): only an input ptr towards a bytes field, with its source.
+        if tipo != "ptr" or p.dir != "in" or "to" not in t or local:
+            raise ErrorEsquema(archivo, f"{clave}.truncate", "truncate solo se admite en un ptr de entrada con to")
+        tr = t["truncate"]
+        if not isinstance(tr, dict):
+            raise ErrorEsquema(archivo, f"{clave}.truncate", "se esperaba una tabla")
+        _claves(tr, archivo, f"{clave}.truncate", ("source",))
+        p.recorte = _texto(tr["source"], archivo, f"{clave}.truncate.source")
     for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert", "convert_errors",
               "on_error"):
         if k in t and local:
@@ -982,6 +1079,132 @@ def _cargar_param(t, archivo, clave, local, nombres_error):
     if "on_error" in t:
         p.en_error = _cargar_en_error(t["on_error"], archivo, f"{clave}.on_error")
     return p, clave
+
+
+def _cargar_param_struct(p, t, archivo, clave, local, structs):
+    """Spec H6, R7 (E1 to E3): a ptr whose memory is a structure of the map."""
+    if local:
+        raise ErrorEsquema(archivo, f"{clave}.struct", "una API local no lleva struct")
+    nombre = _texto(t["struct"], archivo, f"{clave}.struct", RE_IDENT)
+    p.struct = structs.get(nombre)
+    if p.struct is None:
+        raise ErrorEsquema(archivo, f"{clave}.struct", f"struct «{nombre}» no existe en este archivo")
+    for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert", "convert_errors",
+              "on_error", "truncate"):
+        if k in t:
+            raise ErrorEsquema(archivo, f"{clave}.{k}", f"un ptr con struct no lleva {k}")
+    esperado = "inout" if p.struct.longitud else "out"
+    if p.dir != esperado:
+        raise ErrorEsquema(archivo, f"{clave}.dir", f"struct «{nombre}» va en un ptr {esperado}"
+                           + (" (lee su longitud)" if p.struct.longitud else ""))
+    if "absent" in t:
+        a = t["absent"]
+        ca = f"{clave}.absent"
+        if not isinstance(a, dict):
+            raise ErrorEsquema(archivo, ca, "se esperaba una tabla")
+        _claves(a, archivo, ca, ("when", "write"))
+        if p.struct.longitud:
+            raise ErrorEsquema(archivo, ca, "absent no se combina con length")
+        cuando = _texto(a["when"], archivo, f"{ca}.when", RE_NOMBRE_IDL)
+        w = a["write"]
+        if not isinstance(w, dict) or not w:
+            raise ErrorEsquema(archivo, f"{ca}.write", "se esperaba una tabla no vacía")
+        escribe = {}
+        for campo in sorted(w):
+            c = p.struct.campo(campo)
+            if c is None:
+                raise ErrorEsquema(archivo, f"{ca}.write", f"«{campo}» no es un campo de {nombre}")
+            escribe[campo] = _entero(w[campo], archivo, f"{ca}.write.{campo}", 0, (1 << (8 * c.ancho)) - 1)
+        p.ausente = Ausente(cuando, escribe)
+
+
+def _cargar_struct(t, archivo, nombres_error):
+    """[[struct]] of a map file (Spec H6, R7, E1 and E2)."""
+    if not isinstance(t, dict):
+        raise ErrorEsquema(archivo, "struct", "se esperaba una tabla")
+    nombre = _texto(t.get("name"), archivo, "struct.name", RE_IDENT)
+    clave = f"struct[{nombre}]"
+    _claves(t, archivo, clave, ("name", "size", "source", "fields"), ("length",))
+    size = _entero(t["size"], archivo, f"{clave}.size", 1, 4096)
+    st = Struct(nombre, size, _texto(t["source"], archivo, f"{clave}.source"), [])
+    ocupado = [None] * size
+    for i, ct in enumerate(_lista(t["fields"], archivo, f"{clave}.fields")):
+        cc = f"{clave}.fields[{i}]"
+        if not isinstance(ct, dict):
+            raise ErrorEsquema(archivo, cc, "se esperaba una tabla")
+        _claves(ct, archivo, cc, ("name", "offset", "type"), ("from", "value", "values", "range_error"))
+        cn = _texto(ct["name"], archivo, f"{cc}.name", RE_IDENT)
+        cc = f"{clave}.fields[{cn}]"
+        if st.campo(cn) is not None:
+            raise ErrorEsquema(archivo, cc, f"campo «{cn}» duplicado")
+        c = CampoStruct(cn, _entero(ct["offset"], archivo, f"{cc}.offset", 0, size - 1),
+                        _opcion(ct["type"], archivo, f"{cc}.type", tuple(ANCHOS_CAMPO)))
+        if c.fin > size:
+            raise ErrorEsquema(archivo, f"{cc}.offset", f"el campo termina en {c.fin}, después de size {size}")
+        for b in range(c.offset, c.fin):
+            if ocupado[b] is not None:
+                raise ErrorEsquema(archivo, f"{cc}.offset", f"se solapa con «{ocupado[b]}»")
+            ocupado[b] = cn
+        if "from" in ct and "value" in ct:
+            raise ErrorEsquema(archivo, cc, "un campo lleva from o value, no los dos")
+        maximo = (1 << (8 * c.ancho)) - 1
+        if "value" in ct:
+            c.valor = _entero(ct["value"], archivo, f"{cc}.value", 0, maximo)
+        if "from" in ct:
+            c.desde = _texto(ct["from"], archivo, f"{cc}.from", RE_NOMBRE_IDL)
+        for k in ("values", "range_error"):
+            if k in ct and c.desde is None:
+                raise ErrorEsquema(archivo, f"{cc}.{k}", f"{k} solo acompaña a from")
+        if "values" in ct:
+            c.values = _cargar_tabla(ct["values"], archivo, f"{cc}.values", "values", nombres_error)
+            if c.values.defecto is not None or c.values.otro != INTERNO:
+                raise ErrorEsquema(archivo, f"{cc}.values.else",
+                                   "la tabla de un campo declara else = \"INTERNAL\" (salida de un servidor neutral)")
+            if any(os2 > maximo for os2, _ in c.values.pares):
+                raise ErrorEsquema(archivo, f"{cc}.values", f"valor fuera de {c.tipo}")
+            if any(v > U32_MAX for _, v in c.values.pares):
+                raise ErrorEsquema(archivo, f"{cc}.values", "valor del núcleo fuera de u32")
+            _sin_repetir(c.values, 1, archivo, f"{cc}.values")
+        if "range_error" in ct:
+            c.range_error = _opcion(ct["range_error"], archivo, f"{cc}.range_error", (INTERNO,))
+            if c.values or c.tipo == "u32":
+                raise ErrorEsquema(archivo, f"{cc}.range_error", "range_error solo se admite al reducir sin tabla")
+        if c.desde is not None and c.tipo != "u32" and not c.values and c.range_error is None:
+            raise ErrorEsquema(archivo, f"{cc}.range_error", f"reducir a {c.tipo} requiere range_error")
+        st.campos.append(c)
+    st.campos.sort(key=lambda c: c.offset)
+    if not st.campos:
+        raise ErrorEsquema(archivo, f"{clave}.fields", "una struct tiene al menos un campo")
+    if "length" in t:
+        st.longitud = _cargar_longitud(t["length"], archivo, f"{clave}.length", st, nombres_error)
+    for c in st.campos:
+        if c.desde is None and c.valor is None and (st.longitud is None or c.nombre != st.longitud.campo):
+            raise ErrorEsquema(archivo, f"{clave}.fields[{c.nombre}]", "un campo lleva from o value")
+    return st
+
+
+def _cargar_longitud(t, archivo, clave, st, nombres_error):
+    if not isinstance(t, dict):
+        raise ErrorEsquema(archivo, clave, "se esperaba una tabla")
+    regla = _opcion(t.get("rule"), archivo, f"{clave}.rule", REGLAS_LONGITUD)
+    if regla == "truncate":
+        _claves(t, archivo, clave, ("field", "rule", "over", "source"))
+    else:
+        _claves(t, archivo, clave, ("field", "rule", "error", "source"))
+    nombre = _texto(t["field"], archivo, f"{clave}.field", RE_IDENT)
+    c = st.campo(nombre)
+    if c is None:
+        raise ErrorEsquema(archivo, f"{clave}.field", f"«{nombre}» no es un campo de {st.nombre}")
+    if c.offset != 0 or c.tipo == "u8" or c.desde is not None or c.valor is not None:
+        raise ErrorEsquema(archivo, f"{clave}.field", "la longitud es el primer campo, u16 o u32, sin from ni value")
+    lon = Longitud(nombre, regla, _texto(t["source"], archivo, f"{clave}.source"))
+    if regla == "truncate":
+        lon.over = _entero(t["over"], archivo, f"{clave}.over", c.fin + 1, st.size)
+        if lon.over not in st.fines():
+            raise ErrorEsquema(archivo, f"{clave}.over", f"{lon.over} no es el final de un campo")
+    else:
+        lon.error = _opcion(t["error"], archivo, f"{clave}.error", nombres_error)
+    return lon
 
 
 def _cargar_en_error(t, archivo, clave):
@@ -1143,6 +1366,9 @@ def _enlazar(exp, op, claves, archivo, clave):
     enlaces_in, enlaces_out = {c: "fixed_server" for c in exp.fijos}, {}
     for p in exp.params:
         cp = claves[p.nombre]
+        if p.struct is not None:
+            _enlazar_struct(p, op, cp, archivo, enlaces_out)
+            continue
         lee = p.tipo != "ptr" or p.dir in ("in", "inout")
         escribe = p.tipo == "ptr" and p.dir in ("out", "inout")
         if p.tabla and p.to is None and p.desde is None:
@@ -1161,7 +1387,7 @@ def _enlazar(exp, op, claves, archivo, clave):
             if p.to in enlaces_in:
                 raise ErrorEsquema(archivo, f"{cp}.to", f"«{p.to}» ya está enlazado con {enlaces_in[p.to]}")
             enlaces_in[p.to] = p.nombre
-        elif p.tipo == "ptr" and lee:
+        elif p.tipo == "ptr" and lee and p.nombre not in exp.tamanos_ptr:
             raise ErrorEsquema(archivo, f"{cp}.to", "un ptr de entrada necesita to")
         if p.desde is not None:
             if not escribe:
@@ -1184,6 +1410,29 @@ def _enlazar(exp, op, claves, archivo, clave):
             )
     if op.route and claves_tipo(exp, op.route) != "u32":
         raise ErrorEsquema(archivo, f"{clave}.params", f"el handle de route «{op.route}» se enlaza con un u32")
+
+
+def _enlazar_struct(p, op, cp, archivo, enlaces_out):
+    """Spec H6, R7 (E1, E3): every field `from` and the `when` of absent are
+    u32 outputs of a core/ operation with reply; outputs are written only with
+    OK (D-128). A structure may use an output in several fields."""
+    if not op.neutra or not op.reply:
+        raise ErrorEsquema(archivo, f"{cp}.struct", "struct solo se admite con una operación de core/ con respuesta")
+    usadas = []
+    for c in p.struct.campos:
+        if c.desde is not None:
+            usadas.append((c.desde, f"fields[{c.nombre}].from"))
+    if p.ausente is not None:
+        usadas.append((p.ausente.cuando, "absent.when"))
+    for nombre, donde in usadas:
+        campo = op.campo_out(nombre)
+        if campo is None:
+            raise ErrorEsquema(archivo, f"{cp}.struct", f"{donde}: «{nombre}» no existe en {op.nombre_completo}.out")
+        if campo.tipo != "u32":
+            raise ErrorEsquema(archivo, f"{cp}.struct", f"{donde}: «{nombre}» es {campo.tipo}, no u32")
+        if enlaces_out.get(nombre, p.nombre) != p.nombre:
+            raise ErrorEsquema(archivo, f"{cp}.struct", f"«{nombre}» ya está enlazado con {enlaces_out[nombre]}")
+        enlaces_out[nombre] = p.nombre
 
 
 def claves_tipo(exp, campo):
@@ -1248,7 +1497,7 @@ def _cargar_fijos(t, archivo, clave, op, servidores):
     return fijos, falta
 
 
-def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
+def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, structs=None):
     if not isinstance(t, dict):
         raise ErrorEsquema(archivo, "export", "se esperaba una tabla")
     ordinal = _entero(t.get("ordinal"), archivo, "export.ordinal", 1, 0xFFFF)
@@ -1288,7 +1537,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
 
     claves = {}
     for i, pt in enumerate(_lista(t.get("params", []), archivo, f"{clave}.params")):
-        p, cp = _cargar_param(pt, archivo, f"{clave}.params[{i}]", clase == "local", nombres_error)
+        p, cp = _cargar_param(pt, archivo, f"{clave}.params[{i}]", clase == "local", nombres_error, structs)
         if p.nombre in claves:
             raise ErrorEsquema(archivo, cp, f"nombre «{p.nombre}» duplicado")
         claves[p.nombre] = cp
@@ -1299,7 +1548,13 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
             otro = por_nombre.get(p.size)
             if otro is None:
                 raise ErrorEsquema(archivo, f"{claves[p.nombre]}.size", f"«{p.size}» no es un parámetro de la API")
-            if otro.tipo != "u32":
+            if otro.tipo == "ptr":
+                # Spec H6, R7 (E4): the value of an inout ptr of 4 bytes, read first.
+                if clase == "local" or otro.dir != "inout" or otro.size != 4 or "to" in _crudo(t, otro.nombre):
+                    raise ErrorEsquema(archivo, f"{claves[p.nombre]}.size",
+                                       f"«{p.size}» es un ptr: solo uno inout de 4 bytes sin to da el tamaño")
+                exp.tamanos_ptr.add(otro.nombre)
+            elif otro.tipo != "u32":
                 raise ErrorEsquema(
                     archivo, f"{claves[p.nombre]}.size", f"«{p.size}» es {otro.tipo}, no u32"
                 )
@@ -1328,6 +1583,11 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores):
         if "special" in t:
             exp.especiales = _cargar_especiales(t["special"], archivo, clave, exp, ops)
     return exp
+
+
+def _crudo(t, nombre):
+    """The TOML table of the parameter `nombre` of export `t`."""
+    return next(q for q in t.get("params", []) if q.get("name") == nombre)
 
 
 def estados_de_export(exp):
@@ -1376,8 +1636,10 @@ def apirets_de_export(exp, por_omision):
             res.add(p.range_error)
         res.update(p.errores_conv.values())
         if (p.tipo == "ptr" and p.to is not None and p.conversion is None and exp.op.suma is None
-                and exp.op.campo_in(p.to).tipo == "bytes"):
+                and p.recorte is None and exp.op.campo_in(p.to).tipo == "bytes"):
             res.add("ERROR_INVALID_PARAMETER")   # size above the field or the window
+        if p.struct is not None and p.struct.longitud is not None and p.struct.longitud.error is not None:
+            res.add(p.struct.longitud.error)     # Spec H6, R7 (E2): rule minimum
     return res
 
 
@@ -1418,7 +1680,7 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
             continue
         archivo = str(ruta)
         doc = _leer_toml(ruta, archivo)
-        _claves(doc, archivo, "(raíz)", ("dll",), ("export",))
+        _claves(doc, archivo, "(raíz)", ("dll",), ("export", "struct"))
         d = doc["dll"]
         _claves(d, archivo, "dll", ("name", "id"))
         nombre = _texto(d["name"], archivo, "dll.name", RE_DLL)
@@ -1430,9 +1692,18 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
         por_nombre[nombre] = por_id[ident] = archivo
 
         dll = Dll(nombre, ident, [], archivo)
+        # Spec H6, R7 (E1): the structures of a map file are its own.
+        structs = {}
+        for st in _lista(doc.get("struct", []), archivo, "struct"):
+            st = _cargar_struct(st, archivo, nombres_error)
+            if st.nombre in structs:
+                raise ErrorEsquema(archivo, f"struct[{st.nombre}].name", f"struct «{st.nombre}» duplicada")
+            structs[st.nombre] = st
+        usadas = set()
         ordinales, nombres = set(), set()
         for t in _lista(doc.get("export", []), archivo, "export"):
-            exp = _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores)
+            exp = _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, structs)
+            usadas.update(p.struct.nombre for p in exp.params if p.struct is not None)
             if exp.ordinal in ordinales:
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].ordinal", f"ordinal {exp.ordinal} duplicado")
             if exp.nombre in nombres:
@@ -1443,6 +1714,8 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
             ordinales.add(exp.ordinal)
             nombres.add(exp.nombre)
             dll.exports.append(exp)
+        for nombre_st in sorted(set(structs) - usadas):
+            raise ErrorEsquema(archivo, f"struct[{nombre_st}]", "struct sin uso")
         dll.exports.sort(key=lambda e: e.ordinal)
         dlls.append(dll)
     return dlls

@@ -589,7 +589,8 @@ enum os_status kal42_ipc_text_ansi_set(const struct gen_caller *caller, uint32_t
     return OS_OK;
 }
 
-enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *rows, uint32_t *cols)
+enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *rows, uint32_t *cols,
+                                   uint32_t *buf_bytes)
 {
     uint64_t t0;
 
@@ -597,6 +598,7 @@ enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *ro
         return OS_ACCESS_DENIED;
     *rows = TEXTSES_FILAS;
     *cols = TEXTSES_COLUMNAS;
+    *buf_bytes = TEXTSES_CELDAS * 2u;
     return OS_OK;
 }
 
@@ -607,10 +609,13 @@ enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *ro
  * arrives, without polling.
  */
 
-static void tecla_a_salidas(const struct textses_tecla *t, uint32_t *character, uint32_t *scan, uint32_t *state,
-                            uint32_t *ext, uint32_t *ms)
+/* The keys of decision 7 are ASCII: their code point is the character itself;
+ * an arrow or a function key has none (Spec H6, R7). */
+static void tecla_a_salidas(const struct textses_tecla *t, uint32_t *character, uint32_t *unicode, uint32_t *scan,
+                            uint32_t *state, uint32_t *ext, uint32_t *ms)
 {
     *character = t->caracter;
+    *unicode = t->no_caracter ? 0u : t->caracter;
     *scan = t->scan;
     *state = t->estado;
     *ext = t->no_caracter;
@@ -621,15 +626,15 @@ static void tecla_a_salidas(const struct textses_tecla *t, uint32_t *character, 
 static void despertar(void)
 {
     struct textses_tecla t;
-    uint32_t c, sc, st, ext, ms;
+    uint32_t c, u, sc, st, ext, ms;
 
     while (esperas_n > 0 && textses_tecla_sacar(&sesion, &t)) {
         struct espera *e = &esperas[esperas_ini];
 
         esperas_ini = (esperas_ini + 1) % GEN_DEFERRED_SLOTS_CONSOLE;
         esperas_n--;
-        tecla_a_salidas(&t, &c, &sc, &st, &ext, &ms);
-        gen_text_key_read_reply(e->ficha, OS_OK, 1, c, sc, st, ext, ms);
+        tecla_a_salidas(&t, &c, &u, &sc, &st, &ext, &ms);
+        gen_text_key_read_reply(e->ficha, OS_OK, 1, c, u, sc, st, ext, ms);
     }
 }
 
@@ -642,24 +647,33 @@ static void tras_peticion(void)
     despertar();
 }
 
-enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t wait, uint32_t *present,
-                                       uint32_t *character, uint32_t *scan, uint32_t *state, uint32_t *ext,
-                                       uint32_t *ms)
+/* how of text.key_read (Spec H6, R7). */
+#define KEY_SIN_ESPERA 0u
+#define KEY_CON_ESPERA 1u
+#define KEY_VER 2u
+
+enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t how, uint32_t *present,
+                                       uint32_t *character, uint32_t *unicode, uint32_t *scan, uint32_t *state,
+                                       uint32_t *ext, uint32_t *ms)
 {
     struct textses_tecla t;
     gen_token_t ficha;
     uint64_t t0;
 
+    if (how == KEY_VER)
+        return kal42_ipc_text_key_peek(caller, present, character, unicode, scan, state, ext, ms);
     if (!recibir(caller, &t0))
         return OS_ACCESS_DENIED;
+    if (how != KEY_SIN_ESPERA && how != KEY_CON_ESPERA)
+        return OS_INVALID_ARGUMENT;
     tras_peticion();
     if (esperas_n == 0 && textses_tecla_sacar(&sesion, &t)) {
         *present = 1;
-        tecla_a_salidas(&t, character, scan, state, ext, ms);
+        tecla_a_salidas(&t, character, unicode, scan, state, ext, ms);
         return OS_OK;
     }
-    *present = *character = *scan = *state = *ext = *ms = 0;
-    if (wait == 0)
+    *present = *character = *unicode = *scan = *state = *ext = *ms = 0;
+    if (how == KEY_SIN_ESPERA)
         return OS_OK;
     ficha = esperas_n < GEN_DEFERRED_SLOTS_CONSOLE ? gen_text_key_read_defer(caller) : 0;
     if (ficha == 0) {
@@ -674,7 +688,8 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
 }
 
 enum os_status kal42_ipc_text_key_peek(const struct gen_caller *caller, uint32_t *present, uint32_t *character,
-                                       uint32_t *scan, uint32_t *state, uint32_t *ext, uint32_t *ms)
+                                       uint32_t *unicode, uint32_t *scan, uint32_t *state, uint32_t *ext,
+                                       uint32_t *ms)
 {
     struct textses_tecla t;
     uint64_t t0;
@@ -684,9 +699,9 @@ enum os_status kal42_ipc_text_key_peek(const struct gen_caller *caller, uint32_t
     tras_peticion();
     *present = (uint32_t)textses_tecla_ver(&sesion, &t);
     if (*present)
-        tecla_a_salidas(&t, character, scan, state, ext, ms);
+        tecla_a_salidas(&t, character, unicode, scan, state, ext, ms);
     else
-        *character = *scan = *state = *ext = *ms = 0;
+        *character = *unicode = *scan = *state = *ext = *ms = 0;
     return OS_OK;
 }
 

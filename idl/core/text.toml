@@ -128,43 +128,49 @@ in = [
   { name = "on", type = "u32" },
 ]
 
-# Dimensions of the session (D-266).
+# Dimensions of the session (D-266) and the bytes of its buffer of cells,
+# rows x cols x 2 (Spec H6, R7: buf_length of VioGetMode).
 [[op]]
 name = "mode"
 id = 10
 reply = true
 errors = ["ACCESS_DENIED"]
 out = [
-  { name = "rows", type = "u32" },
-  { name = "cols", type = "u32" },
+  { name = "rows",      type = "u32" },
+  { name = "cols",      type = "u32" },
+  { name = "buf_bytes", type = "u32" },
 ]
 
-# First key of the queue, removed. wait other than 0 with an empty queue
-# defers the reply until a key arrives, woken by the IRQ 4 without polling
-# (D-200; D-271, 5); the waiting threads are answered in the order they came.
-# wait = 0 answers present = 0. ext = 1 for an arrow or a function key;
-# state: shift state (decision 3 of R4); ms: arrival time in ms. The bank of
-# deferred replies has one slot per thread, so it is never full
-# (QUOTA_EXCEEDED would mean a broken invariant).
+# First key of the queue. how: 0 removes it without waiting (present = 0 with
+# an empty queue); 1 removes it and, with an empty queue, defers the reply
+# until a key arrives, woken by the IRQ 4 without polling (D-200; D-271, 5),
+# answering the waiting threads in the order they came; 2 returns it without
+# removing it and without waiting (Spec H6, R7: IO_PEEK of KbdCharIn). Another
+# value is INVALID_ARGUMENT. ext = 1 for an arrow or a function key; unicode:
+# the code point of the key, 0 for an arrow or a function key; state: shift
+# state (decision 3 of R4); ms: arrival time in ms. The bank of deferred
+# replies has one slot per thread, so it is never full (QUOTA_EXCEEDED would
+# mean a broken invariant).
 [[op]]
 name = "key_read"
 id = 11
 reply = true
 deferred = true
-errors = ["ACCESS_DENIED", "QUOTA_EXCEEDED"]
+errors = ["ACCESS_DENIED", "QUOTA_EXCEEDED", "INVALID_ARGUMENT"]
 in = [
-  { name = "wait", type = "u32" },
+  { name = "how", type = "u32" },
 ]
 out = [
   { name = "present", type = "u32" },
   { name = "character", type = "u32" },
+  { name = "unicode", type = "u32" },
   { name = "scan",    type = "u32" },
   { name = "state",   type = "u32" },
   { name = "ext",     type = "u32" },
   { name = "ms",      type = "u32" },
 ]
 
-# Like key_read without waiting and without removing the key.
+# Like key_read with how = 2: without waiting and without removing the key.
 [[op]]
 name = "key_peek"
 id = 12
@@ -173,6 +179,7 @@ errors = ["ACCESS_DENIED"]
 out = [
   { name = "present", type = "u32" },
   { name = "character", type = "u32" },
+  { name = "unicode", type = "u32" },
   { name = "scan",    type = "u32" },
   { name = "state",   type = "u32" },
   { name = "ext",     type = "u32" },

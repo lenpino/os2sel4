@@ -69,8 +69,9 @@ class VentanaLimites(unittest.TestCase):
     def test_sin_window(self):
         # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
         # The console and files (Spec S12, R2) lose the window, and the console
-        # the text service, whose cells go by the window (Spec H6, R5).
-        codigo, err, h, _ = generar(("idl/core/text.toml", None, None),
+        # the text service, whose cells go by the window (Spec H6, R5), with its
+        # map TEXT32 (R7).
+        codigo, err, h, _ = generar(("idl/core/text.toml", None, None), ("api/text32.toml", None, None),
                                     ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/core/io.toml", ", window = true", ""),

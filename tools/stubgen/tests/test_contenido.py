@@ -36,9 +36,10 @@ class Contenido(unittest.TestCase):
         # DosCreateThread (311), since R8 (D-209) DosWaitThread (349) and since Spec SM (R2; D-217)
         # DosCreateMutexSem (331), DosCloseMutexSem (333), DosRequestMutexSem (334), DosReleaseMutexSem (335)
         # (R3) and DosQueryMutexSem (336), and since Spec S12 (R4) DosRead (281) and DosOpen (273).
-        # Since Spec H6 (R2), the provisional entries of N4 are left out too (test_h6).
+        # Since Spec H6 (R2), the provisional entries of N4 are left out too (test_h6),
+        # and since R7 the module TEXT32, which hello.exe does not import (test_h6).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports
-                if e.clase not in ("private", "provisional")}
+                if e.clase not in ("private", "provisional") and d.nombre != "TEXT32"}
         esperado = importaciones_de_hello()
         self.assertEqual(len(esperado), 11)
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",

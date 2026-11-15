@@ -32,6 +32,13 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   el despacho del monitor (D-23); `gen_dispatch` genera además
   `gen_dll_name`, que el monitor usa para nombrar la DLL y el ordinal en la
   línea de D-23.
+- Desde la Spec H6 (R7): estructuras del mapa (`[[struct]]`, E1), su longitud
+  en el primer campo (`length`, E2), la escritura sin dato (`absent`, E3),
+  `size` desde un `ptr` `inout` (E4) y el recorte de una entrada a su máximo
+  (`truncate`, E5); el detalle está en `api/README.md`. `gen_c.py` genera
+  `validar_struct` antes de la petición y `escribir_struct` después, con
+  `gen_le_get` y `gen_le_put`. Pruebas en `tests/test_text32.py` y, sobre el
+  despacho compilado, en `test/host/test_text32.c`.
 - `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
   el mapa y `api/errors.toml` (R1, E2 y enmiendas S8 y S6b). Desde S10 (R6b;
   D-237), una exportación remota o privada con `on_bad_pointer = "error"`

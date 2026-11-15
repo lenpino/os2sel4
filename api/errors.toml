@@ -159,6 +159,33 @@ name = "ERROR_VIO_COL"
 value = 359
 source = "fuentes.md, «Errores de fila y columna de VIO» (H6 R5): vio.doc, líneas 2362 y 2363; bseerr.h, línea 474"
 
+# TEXT32 (Spec H6, R7): handle other than 0, Flag of KbdCharIn, cb of
+# KbdGetStatus and fAnsi of VioSetAnsi.
+[[error]]
+name = "ERROR_KBD_INVALID_IOWAIT"
+value = 375
+source = "fuentes.md, «Errores de TEXT32» (H6 R7): kbd.doc, línea 46; bseerr.h, línea 494"
+
+[[error]]
+name = "ERROR_KBD_INVALID_LENGTH"
+value = 376
+source = "fuentes.md, «Errores de TEXT32» (H6 R7): kbd.doc, línea 244; bseerr.h, línea 495"
+
+[[error]]
+name = "ERROR_VIO_INVALID_PARMS"
+value = 421
+source = "fuentes.md, «Errores de TEXT32» (H6 R7): vio.doc, línea 2268; bseerr.h, línea 545"
+
+[[error]]
+name = "ERROR_VIO_INVALID_HANDLE"
+value = 436
+source = "fuentes.md, «Errores de TEXT32» (H6 R7): vio.doc, RETURNS de las diez funciones de VIO; bseerr.h, línea 560"
+
+[[error]]
+name = "ERROR_KBD_INVALID_HANDLE"
+value = 439
+source = "fuentes.md, «Errores de TEXT32» (H6 R7): kbd.doc, RETURNS de las cuatro funciones de KBD; bseerr.h, línea 563"
+
 # Default translation of the neutral statuses (D-128; Spec S8, «Estados y
 # traducción»). ALREADY_EXISTS, QUOTA_EXCEEDED and BUSY have none: the API that
 # may receive them declares it. INTERNAL is not translated.

@@ -75,3 +75,36 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
   trozos; `NOT_SUPPORTED` → 1 e `IO_ERROR` → 26, provisionales.
   `DosSetFilePtr` traduce `INVALID_REQUEST` (método inválido sobre un
   archivo) → 1 (precisión de D-128 del 11 de noviembre de 2026).
+- `text32.toml` (Spec H6, R7; D-268): `TEXT32.DLL`, id 5, con las catorce
+  funciones de 32 bits del subconjunto sobre el servicio `text`, con los
+  ordinales de `os2char2.lib`. Cada función comprueba primero que su
+  handle sea 0 (436 en VIO, 439 en KBD). Los valores que solo R8 puede
+  confirmar sobre `os2char2.dll` están en la fila «Valores provisionales
+  de `TEXT32`» de `docs/fuentes.md`. `scripts/guest.sh` arma la DLL y sus
+  dos bibliotecas de importación, `TEXT32.LIB` y `OS2CHAR2.LIB`, con
+  `tools/implib/implib.py`.
+- Desde la Spec H6 (R7), extensiones aprobadas en la detención de R7
+  (`docs/investigacion/h6/2026-11-15/r7/README.md`):
+  - **E1.** `[[struct]]` en un archivo del mapa: `name`, `size`, `source`
+    y `fields`. Cada campo tiene `name`, `offset` y `type` (`u8`, `u16` o
+    `u32`) y toma su valor de una salida `u32` de la operación (`from`) o
+    de una constante (`value`). Un campo `from` puede llevar una tabla
+    `values` con `else = "INTERNAL"`. Reducir a `u8` o `u16` sin tabla
+    exige `range_error = "INTERNAL"`. Un `ptr` lleva `struct = "<nombre>"`
+    en lugar de `size`, solo con una operación de `core/` con respuesta.
+    El monitor arma la estructura en little-endian y la escribe solo con
+    `OK` (D-128).
+  - **E2.** `length = { field, rule, source, … }` en la estructura: el
+    primer campo, `u16` o `u32`, es la longitud que da y recibe el
+    llamador, y el `ptr` es `inout`. La regla `truncate` (con `over`) es
+    la de `VioGetMode`; `minimum` (con `error`), la de `KbdGetStatus`.
+    Solo se valida y escribe lo que la regla elige.
+  - **E3.** `absent = { when = "<salida>", write = { <campo> = <valor> } }`
+    en el `ptr`: si la salida vale 0, el monitor escribe solo esos campos.
+  - **E4.** `size` puede nombrar un `ptr` `inout` de 4 bytes sin `to`: el
+    monitor lee su valor antes que los demás punteros y después escribe en
+    él su `from` (`pcb` de `VioReadCellStr`).
+  - **E5.** `truncate = { source = "…" }` en un `ptr` de entrada sin
+    `fragment`: una longitud mayor que el máximo del campo envía solo los
+    primeros bytes, en lugar de devolver 87. Solo lo usan `VioWrtCharStr` y
+    `VioWrtCellStr`, que recortan al final de la pantalla.

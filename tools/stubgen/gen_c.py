@@ -450,7 +450,10 @@ class _Api:
         return f"a[{self.idx[nombre]}]"
 
     def size(self, p):
-        return f"{p.size}u" if isinstance(p.size, int) else self.arg(p.size)
+        if isinstance(p.size, int):
+            return f"{p.size}u"
+        # Spec H6, R7 (E4): the size is the value of an inout ptr, read first.
+        return f"v_{p.size}" if p.size in self.exp.tamanos_ptr else self.arg(p.size)
 
     def mala(self, direccion):
         """Statement that applies on_bad_pointer (D-51)."""
@@ -628,6 +631,94 @@ class _Api:
         self.e(f"        {self.mala(dirp)}")
         self.e("    }")
 
+    def validar_struct(self, p):
+        """Spec H6, R7 (E1, E2): before the request, the bytes that the call will
+        write (n_<p>) and, with a length, the value of its field (c_<p>)."""
+        st, dirp = p.struct, self.arg(p.nombre)
+        lon = st.longitud
+        self.e(f"    /* {p.nombre}: struct {st.nombre}, {st.size} bytes ({st.source}) */")
+        if lon is None:
+            self.e(f"    n_{p.nombre} = {st.size}u;")
+        else:
+            c = st.campo(lon.campo)
+            self.e(f"    /* length {lon.campo}, rule {lon.regla} ({lon.source}) */")
+            self.e(f"    if (!gen_ptr_ok({dirp}, {c.ancho}u) || gen_guest_read({dirp}, s_{p.nombre}, {c.ancho}u) != 0)")
+            self.e(f"        {self.mala(dirp)}")
+            self.e(f"    l_{p.nombre} = gen_le_get(s_{p.nombre}, {c.ancho}u);")
+            if lon.regla == "minimum":
+                self.e(f"    if (l_{p.nombre} < {st.size}u)")
+                self.e(f"        return {lon.error};")
+                self.e(f"    n_{p.nombre} = c_{p.nombre} = {st.size}u;")
+            else:
+                self.e(f"    if (l_{p.nombre} < {c.ancho}u)")
+                self.e(f"        n_{p.nombre} = c_{p.nombre} = 0;   /* nothing is written */")
+                self.e(f"    else if (l_{p.nombre} == {c.ancho}u) {{")
+                self.e(f"        n_{p.nombre} = {c.ancho}u;   /* only the size */")
+                self.e(f"        c_{p.nombre} = {st.size}u;")
+                self.e(f"    }} else if (l_{p.nombre} > {st.size}u)")
+                self.e(f"        n_{p.nombre} = c_{p.nombre} = {lon.over}u;")
+                fines = [f for f in reversed(st.fines()) if f > c.ancho]
+                for f in fines:
+                    self.e(f"    else if (l_{p.nombre} >= {f}u)")
+                    self.e(f"        n_{p.nombre} = c_{p.nombre} = {f}u;")
+                self.e("    else")
+                self.e(f"        n_{p.nombre} = c_{p.nombre} = {c.ancho}u;")
+        self.e(f"    if (!gen_ptr_ok({dirp}, n_{p.nombre}))")
+        self.e(f"        {self.mala(dirp)}")
+
+    def valor_campo(self, p, c):
+        """Statements that leave in `v` the value of field `c` of the structure."""
+        if c.valor is not None:
+            self.e(f"    v = 0x{c.valor:X}u;   /* {c.nombre} */")
+            return
+        if c.desde is None:
+            self.e(f"    v = c_{p.nombre};   /* {c.nombre}: length */")
+            return
+        palabra = f"rep.w[{self.wout[c.desde]}]"
+        if c.values:
+            self.e(f"    switch ({palabra}) {{   /* {c.nombre} <- {c.desde} ({c.values.source}) */")
+            for os2, nucleo in c.values.pares:
+                self.e(f"    case 0x{nucleo:X}u: v = 0x{os2:X}u; break;")
+            self.e(f"    default: {self.interno('OS_INTERNAL')}")
+            self.e("    }")
+            return
+        self.e(f"    /* {c.nombre} <- {c.desde} */")
+        if c.tipo != "u32":   # a u32 output goes as it is, like a scalar output
+            self.e(f"    if ({palabra} > 0x{(1 << (8 * c.ancho)) - 1:X}u)")
+            self.e(f"        {self.interno('OS_INTERNAL')}")
+        self.e(f"    v = (uint32_t){palabra};")
+
+    def escribir_struct(self, p):
+        """Spec H6, R7 (E1 to E3): builds the structure little-endian, as the
+        guest reads it, and writes its first n_<p> bytes; with absent and the
+        output at 0, only the listed fields."""
+        st, dirp = p.struct, self.arg(p.nombre)
+        self.e("    {")
+        self.e("    uint32_t v, i;")
+        self.e("")
+        self.e(f"    for (i = 0; i < {st.size}u; i++)")
+        self.e(f"        s_{p.nombre}[i] = 0;")
+        if p.ausente is not None:
+            a = p.ausente
+            self.e(f"    if (rep.w[{self.wout[a.cuando]}] == 0) {{   /* absent: {a.cuando} = 0 */")
+            for nombre, valor in a.escribe.items():
+                c = st.campo(nombre)
+                self.e(f"        gen_le_put(s_{p.nombre} + {c.offset}u, 0x{valor:X}u, {c.ancho}u);")
+                self.e(f"        if (gen_guest_write({dirp} + {c.offset}u, s_{p.nombre} + {c.offset}u, {c.ancho}u) != 0) {{")
+                self.e(f"            gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
+                self.e(f"            {self.mala(dirp)}")
+                self.e("        }")
+            self.e("        return ret;")
+            self.e("    }")
+        for c in st.campos:
+            self.valor_campo(p, c)
+            self.e(f"    gen_le_put(s_{p.nombre} + {c.offset}u, v, {c.ancho}u);")
+        self.e(f"    if (n_{p.nombre} != 0 && gen_guest_write({dirp}, s_{p.nombre}, n_{p.nombre}) != 0) {{")
+        self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
+        self.e(f"        {self.mala(dirp)}")
+        self.e("    }")
+        self.e("    }")
+
     def llamada(self, sangria=4):
         """Statement that sends req and receives rep, routed when needed (D-123)."""
         s = " " * sangria
@@ -642,8 +733,11 @@ class _Api:
 
     def emitir(self):
         exp, op = self.exp, self.op
-        ptrs = [p for p in exp.params if p.tipo == "ptr"]
-        lee = [p for p in ptrs if p.dir in ("in", "inout")]
+        # Spec H6, R7: a structure (E1 to E3) has its own validation and writing,
+        # and a ptr that gives a size (E4) is read before the others.
+        estructuras = [p for p in exp.params if p.struct is not None]
+        ptrs = [p for p in exp.params if p.tipo == "ptr" and p.struct is None]
+        lee = [p for p in ptrs if p.dir in ("in", "inout") and p.nombre not in exp.tamanos_ptr]
         escribe = [p for p in ptrs if p.dir in ("out", "inout")]
         frag = op.suma is not None
         vent = op.ventana
@@ -671,8 +765,14 @@ class _Api:
         n = len(exp.params)
         if n:
             self.e(f"    uint32_t a[{n}];")
-        for v in list(tam.values()) + list(cap.values()) + list(val.values()):
+        for v in (list(tam.values()) + list(cap.values()) + list(val.values())
+                  + [f"v_{q}" for q in sorted(exp.tamanos_ptr)]):
             self.e(f"    uint32_t {v};")
+        for p in estructuras:
+            self.e(f"    uint8_t s_{p.nombre}[{p.struct.size}];")
+            self.e(f"    uint32_t n_{p.nombre};")
+            if p.struct.longitud:
+                self.e(f"    uint32_t l_{p.nombre}, c_{p.nombre};")
         for p in escalares_out:
             self.e(f"    uint32_t o_{p.nombre};")
         for c in tablas_in:
@@ -694,6 +794,13 @@ class _Api:
             self.e("    (void)args;")
         for esp in exp.especiales:
             self.emitir_especial(esp)
+        for q in sorted(exp.tamanos_ptr):
+            dirq = self.arg(q)
+            self.e(f"    /* {q}: inout ptr, its value is a size (Spec H6, R7, E4) */")
+            self.e(f"    if (!gen_ptr_ok({dirq}, 4) || gen_guest_read({dirq}, &v_{q}, 4) != 0)")
+            self.e(f"        {self.mala(dirq)}")
+        for p in estructuras:
+            self.validar_struct(p)
 
         # Rules 1 to 4 of "Validación generada", per ptr in stack order.
         for p in ptrs:
@@ -701,11 +808,15 @@ class _Api:
             self.e(f"    /* {p.nombre}: ptr {p.dir}, size {p.size} */")
             if p.nombre in tam:
                 campo = op.campo_in(p.to)
+                limite = "GEN_WINDOW_BYTES" if vent is not None else "gen_max_bytes()"
                 self.e(f"    {tam[p.nombre]} = {self.size(p)};")
+                if p.recorte is not None and not frag:
+                    # Spec H6, R7 (E5): only the first max bytes count.
+                    self.e(f"    /* truncate: {p.recorte} */")
+                    self.e(f"    {tam[p.nombre]} = gen_min({tam[p.nombre]}, gen_min({campo.max}u, {limite}));")
                 self.e(f"    if (!gen_ptr_ok({dirp}, {tam[p.nombre]}))")
                 self.e(f"        {self.mala(dirp)}")
-                if not frag:
-                    limite = "GEN_WINDOW_BYTES" if vent is not None else "gen_max_bytes()"
+                if not frag and p.recorte is None:
                     self.e(f"    if ({tam[p.nombre]} > gen_min({campo.max}u, {limite}))")
                     self.e("        return ERROR_INVALID_PARAMETER;")
             if p.nombre in cap:
@@ -737,6 +848,10 @@ class _Api:
         for p in escribe:
             dirp = self.arg(p.nombre)
             self.e(f"    if (gen_guest_check({dirp}, {cap.get(p.nombre, self.size(p))}, 1) != 0)")
+            self.e(f"        {self.mala(dirp)}")
+        for p in estructuras:
+            dirp = self.arg(p.nombre)
+            self.e(f"    if (gen_guest_check({dirp}, n_{p.nombre}, 1) != 0)")
             self.e(f"        {self.mala(dirp)}")
 
         # Checked-only values, then input conversions (D-129) and, last, the
@@ -792,9 +907,11 @@ class _Api:
 
         # Outputs: in core/, only with status OK (D-128: DosWrite does not report
         # partial writes); in os2/, with any APIRET, as in S2.
-        if op.neutra and escribe:
+        if op.neutra and (escribe or estructuras):
             self.e("    if (ret != 0)")
             self.e("        return ret;")
+        for p in estructuras:
+            self.escribir_struct(p)
         for p in escribe:
             dirp = self.arg(p.nombre)
             campo = op.campo_out(p.desde)
@@ -1085,6 +1202,27 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "}",
         "",
     ]
+    if any(p.struct is not None for d, e in remotas for p in e.params):
+        c += [
+            "/* Spec H6, R7 (E1, E2): fields of a guest structure, little-endian. */",
+            "static inline uint32_t gen_le_get(const uint8_t *b, uint32_t ancho)",
+            "{",
+            "    uint32_t v = 0;",
+            "",
+            "    while (ancho-- > 0)",
+            "        v = v << 8 | b[ancho];",
+            "    return v;",
+            "}",
+            "",
+            "static inline void gen_le_put(uint8_t *b, uint32_t v, uint32_t ancho)",
+            "{",
+            "    uint32_t i;",
+            "",
+            "    for (i = 0; i < ancho; i++)",
+            "        b[i] = (uint8_t)(v >> (8 * i));",
+            "}",
+            "",
+        ]
     casos = []
     for d, e in remotas:
         api = _Api(m, d, e)

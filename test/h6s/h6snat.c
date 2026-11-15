@@ -123,9 +123,10 @@ static void consultas(void)
     struct est a, b;
 
     leer(&a);
-    exigir("text.mode", gen_text_mode(&f, &c), OS_OK);
+    exigir("text.mode", gen_text_mode(&f, &c, &on), OS_OK);
     exigir("filas", f, FILAS);
     exigir("columnas", c, COLUMNAS);
+    exigir("bytes del buffer", on, FILAS * COLUMNAS * 2u);
     exigir("text.cursor_get", gen_text_cursor_get(&f, &c), OS_OK);
     exigir("cursor", (uint64_t)f << 32 | c, (uint64_t)1 << 32);   /* after «H6S flujo» CR LF: (1, 0) */
     exigir("text.ansi_get", gen_text_ansi_get(&on), OS_OK);
@@ -169,7 +170,7 @@ static void una_peticion(void)
     static const uint8_t celdas[4] = { 'C', 0x1E, 'D', 0x1E };
     static const uint8_t relleno[2] = { ' ', 0x07 };
     uint8_t b6[6];
-    uint32_t f, c, on, n, x[6];
+    uint32_t f, c, on, n, x[7];
     os_size_t w = os_size(0);
     struct est ini, a, b;
     uint64_t t0, t1;
@@ -192,14 +193,14 @@ static void una_peticion(void)
         case 6: nombre = "tty"; st = gen_text_tty("x\r\n", 3, &w); break;
         case 7: nombre = "ansi_set"; st = gen_text_ansi_set(1); break;
         case 8: nombre = "ansi_get"; st = gen_text_ansi_get(&on); break;
-        case 9: nombre = "mode"; st = gen_text_mode(&f, &c); break;
+        case 9: nombre = "mode"; st = gen_text_mode(&f, &c, &n); break;
         case 10:
             nombre = "key_read";
-            st = gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]);
+            st = gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]);
             break;
         default:
             nombre = "key_peek";
-            st = gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5]);
+            st = gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]);
             break;
         }
         t1 = ahora_ns();
@@ -324,15 +325,20 @@ static void diagnostico(void)
 }
 
 /* 11. Keyboard without keys (R6): key_read without waiting, key_peek,
- * key_flush and key_status answer at once with nothing. */
+ * key_read with how = 2 (R7), key_flush and key_status answer at once with
+ * nothing; how = 3 is INVALID_ARGUMENT. */
 static void teclado(void)
 {
-    uint32_t x[6] = { 9, 9, 9, 9, 9, 9 };
+    uint32_t x[7] = { 9, 9, 9, 9, 9, 9, 9 };
 
-    exigir("key_read", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_read", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
     exigir("key_read present", x[0], 0);
-    exigir("key_peek", gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_peek", gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
     exigir("key_peek present", x[0], 0);
+    exigir("key_read ver", gen_text_key_read(2, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
+    exigir("key_read ver present", x[0], 0);
+    exigir("key_read how 3", gen_text_key_read(3, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]),
+           OS_INVALID_ARGUMENT);
     exigir("key_flush", gen_text_key_flush(), OS_OK);
     exigir("key_status", gen_text_key_status(&x[0]), OS_OK);
     exigir("key_status state", x[0], 0);
@@ -342,43 +348,47 @@ static void teclado(void)
 /* One key with key_read; wait = 1 defers the reply until it comes (D-200). */
 static void tecla(uint32_t espera, uint32_t c, uint32_t scan, uint32_t estado, uint32_t ext)
 {
-    uint32_t x[6] = { 0, 0, 0, 0, 0, 0 };
+    uint32_t x[7] = { 0, 0, 0, 0, 0, 0, 0 };
 
-    exigir("key_read", gen_text_key_read(espera, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_read", gen_text_key_read(espera, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
     exigir("tecla present", x[0], 1);
     exigir("tecla caracter", x[1], c);
-    exigir("tecla scan", x[2], scan);
-    exigir("tecla estado", x[3], estado);
-    exigir("tecla ext", x[4], ext);
+    exigir("tecla unicode", x[2], ext ? 0 : c);
+    exigir("tecla scan", x[3], scan);
+    exigir("tecla estado", x[4], estado);
+    exigir("tecla ext", x[5], ext);
 }
 
 /*
  * 13. Keys from the host (the check of R6 that the configuration can send
  * bytes to COM1 of the machine): after «H6S teclado listo» the test sends
  * «oK» CR and ESC[A. The first key_read waits (deferred, woken by the IRQ 4);
- * key_peek sees the next key without removing it; key_flush empties the
+ * key_peek and key_read with how = 2 (R7) see the next key without removing it; key_flush empties the
  * rest after the arrow. Values: «Teclas» and «Scan codes de ASCII
  * imprimible en ArcaOS» (docs/fuentes.md).
  */
 static void teclas(void)
 {
     struct est a, b;
-    uint32_t x[6] = { 0, 0, 0, 0, 0, 0 }, ks[7];
+    uint32_t x[7] = { 0, 0, 0, 0, 0, 0, 0 }, ks[7];
 
     exigir("key_stats", gen_text_key_stats(&ks[0], &ks[1], &ks[2], &ks[3], &ks[4], &ks[5], &ks[6]), OS_OK);
     leer(&a);
     kal42_puts("H6S teclado listo\n");
     tecla(1, 'o', 0x18, 0, 0);
     tecla(1, 'K', 0x25, 1, 0);
-    exigir("key_peek", gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_peek", gen_text_key_peek(&x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
     if (x[0] == 1)
         exigir("peek caracter", x[1], 0x0D);
+    exigir("key_read ver", gen_text_key_read(2, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
+    if (x[0] == 1)
+        exigir("ver caracter", x[1], 0x0D);
     tecla(1, 0x0D, 0x1C, 0, 0);
     tecla(1, 0xE0, 0x48, 0, 1);
     leer(&b);
-    exigir("teclas peticiones", b.pet - a.pet, 5);
+    exigir("teclas peticiones", b.pet - a.pet, 6);
     exigir("key_flush", gen_text_key_flush(), OS_OK);
-    exigir("key_read vacia", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+    exigir("key_read vacia", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
     exigir("vacia present", x[0], 0);
     {
         uint32_t k2[7];
@@ -467,10 +477,10 @@ static void leer_rx(struct rxest *e)
  * letters must come in order when orden is set ('a' + i % 26). */
 static void tomar(uint32_t *recibidos, int *fin, int *orden_ok)
 {
-    uint32_t x[6];
+    uint32_t x[7];
 
     for (;;) {
-        exigir("key_read", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5]), OS_OK);
+        exigir("key_read", gen_text_key_read(0, &x[0], &x[1], &x[2], &x[3], &x[4], &x[5], &x[6]), OS_OK);
         if (x[0] == 0)
             return;
         if (x[1] == 0x0D)

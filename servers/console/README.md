@@ -72,10 +72,15 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
     vuelve a drenar, y los bytes van al traductor y a la cola de
     `lib/textses`. Una IRQ que encuentra el FIFO vacío se confirma sin error
     y se cuenta.
-    - `key_read` con la cola vacía y `wait` distinto de 0 guarda al
-      llamador (D-200). Los hilos que esperan se responden en el orden en
-      que llegaron, cuando llega una tecla, sin sondeo. `proclife.exit`
-      suelta las esperas del proceso.
+    - `key_read` con la cola vacía y `how` = 1 guarda al llamador (D-200).
+      Los hilos que esperan se responden en el orden en que llegaron, cuando
+      llega una tecla, sin sondeo. `proclife.exit` suelta las esperas del
+      proceso. Desde R7, `how` = 2 devuelve la tecla sin retirarla, como
+      `key_peek` (`IO_PEEK` de `KbdCharIn`); otro valor que no sea 0, 1 o 2
+      da `INVALID_ARGUMENT`.
+    - Desde R7, `key_read` y `key_peek` dan también `unicode`, el punto de
+      código de la tecla (0 en una flecha o una tecla de función), y
+      `text.mode` da `buf_bytes`, filas × columnas × 2.
     - Las imágenes sin `irq` en `console` no activan la recepción.
   - **Un solo camino de recepción (D-271, 6):** la IRQ 4 y la espera del
     transmisor usan la misma función, `uart_rx_drenar` de

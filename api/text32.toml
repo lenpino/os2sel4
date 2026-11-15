@@ -1,0 +1,282 @@
+# TEXT32 map (Spec H6, R7; D-261, D-267 to D-269): the fourteen 32-bit
+# functions of the subset over the neutral service text (idl/core/text.toml).
+# Ordinals of os2char2.lib (D-268, fuentes.md «Ordinales de TEXT32»);
+# signatures of os2powerpc/bsesub.h (fuentes.md «Firmas de 32 bits del
+# subconjunto»). Every function checks its handle first: only 0 is valid
+# (436 for VIO, 439 for KBD). The dispatch validates the pointers before the
+# handle; the order in OS/2 is not observed (uncertainty of R7, to be seen in
+# R8). A bad pointer raises an exception, provisional until R8 (decision 4 of
+# the R7 stop). Values that only R8 can confirm on os2char2.dll (D-270) are
+# marked «provisional» (fuentes.md «Valores provisionales de TEXT32»).
+#
+# Statuses without a VIO or KBD return code keep their default translation and
+# cannot happen from an OS/2 thread with a valid call: ACCESS_DENIED (the
+# caller is always an OS/2 thread), IO_ERROR (the transmitter wait of the
+# console reached its limit, D-271, 6) and INVALID_ARGUMENT (the tables of the
+# map give only valid values). QUOTA_EXCEEDED of key_read means a broken
+# invariant (one deferred slot per thread); it goes to 8, like DosSleep.
+
+[dll]
+name = "TEXT32"
+id = 5
+
+# VIOMODEINFO of 32 bits (D-267): offsets of fuentes.md «VIOMODEINFO de 32
+# bits». cb follows the rule observed in the 16-bit VIO, applied to these
+# fields («Lo observado en R1»); above the size, 12 bytes (up to vres), as in
+# 16 bits, provisional. The values are those observed in a window
+# (fuentes.md «VioGetMode en ventana»); buf_addr and resvd provisional.
+[[struct]]
+name = "VIOMODEINFO"
+size = 36
+source = "fuentes.md, «VIOMODEINFO de 32 bits» (D-267); «VioGetMode en ventana» (H6 R7)"
+length = { field = "cb", rule = "truncate", over = 12, source = "spec H6, «Lo observado en R1», VioGetMode y cb; más de 36: 12, provisional (fuentes.md, «Valores provisionales de TEXT32»)" }
+fields = [
+  { name = "cb",             offset = 0,  type = "u16" },
+  { name = "fbType",         offset = 2,  type = "u8",  value = 1 },
+  { name = "color",          offset = 3,  type = "u8",  value = 4 },
+  { name = "col",            offset = 4,  type = "u16", from = "cols", range_error = "INTERNAL" },
+  { name = "row",            offset = 6,  type = "u16", from = "rows", range_error = "INTERNAL" },
+  { name = "hres",           offset = 8,  type = "u16", value = 640 },
+  { name = "vres",           offset = 10, type = "u16", value = 400 },
+  { name = "fmt_ID",         offset = 12, type = "u8",  value = 0 },
+  { name = "attrib",         offset = 13, type = "u8",  value = 1 },
+  { name = "resvd",          offset = 14, type = "u16", value = 0 },
+  { name = "buf_addr",       offset = 16, type = "u32", value = 0xB8000 },
+  { name = "buf_length",     offset = 20, type = "u32", from = "buf_bytes" },
+  { name = "full_length",    offset = 24, type = "u32", from = "buf_bytes" },
+  { name = "partial_length", offset = 28, type = "u32", from = "buf_bytes" },
+  { name = "ext_data_addr",  offset = 32, type = "u32", value = 0 },
+]
+
+# KBDKEYINFO of 32 bits (D-267, VKey USHORT): offsets of fuentes.md
+# «KBDKEYINFO de 32 bits». fbStatus 0x40 for a character and 0x42 for an
+# arrow or a function key, as observed (fuentes.md «fbStatus de las teclas en
+# ArcaOS»; D-269). Without a key, only fbStatus = 0 («Lo observado en R1»).
+# ucUniChar of an extended key and VKey: 0, provisional.
+[[struct]]
+name = "KBDKEYINFO"
+size = 16
+source = "fuentes.md, «KBDKEYINFO de 32 bits» (D-267); «fbStatus de las teclas en ArcaOS» (H6 R1)"
+fields = [
+  { name = "ucUniChar", offset = 0,  type = "u16", from = "unicode", range_error = "INTERNAL" },
+  { name = "chChar",    offset = 2,  type = "u16", from = "character", range_error = "INTERNAL" },
+  { name = "chScan",    offset = 4,  type = "u8",  from = "scan", range_error = "INTERNAL" },
+  { name = "fbStatus",  offset = 5,  type = "u8",  from = "ext", values = { tabla = [[0x40, 0], [0x42, 1]], else = "INTERNAL", source = "fuentes.md, «fbStatus de las teclas en ArcaOS» (H6 R1)" } },
+  { name = "fsState",   offset = 6,  type = "u16", from = "state", range_error = "INTERNAL" },
+  { name = "VKey",      offset = 8,  type = "u16", value = 0 },
+  { name = "bNlsShift", offset = 10, type = "u8",  value = 0 },
+  { name = "resv",      offset = 11, type = "u8",  value = 0 },
+  { name = "time",      offset = 12, type = "u32", from = "ms" },
+]
+
+# KBDINFO of 32 bits (D-267): five USHORT, cb = 10 (kbd.doc, line 233). A cb
+# below 10 gives 376 and writes nothing; otherwise the 10 bytes are written
+# and cb gets 10 (observed in a window, «Lo observado en R1»). fsMask,
+# chTurnAround and fsInterim are the values observed.
+[[struct]]
+name = "KBDINFO"
+size = 10
+source = "fuentes.md, «KBDINFO de 32 bits» (D-267); «KbdGetStatus en ventana» (H6 R7)"
+length = { field = "cb", rule = "minimum", error = "ERROR_KBD_INVALID_LENGTH", source = "spec H6, «Lo observado en R1»: cb = 0 y 8 dan 376; cb = 12 escribe cb = 10" }
+fields = [
+  { name = "cb",           offset = 0, type = "u16" },
+  { name = "fsMask",       offset = 2, type = "u16", value = 0x0009 },
+  { name = "chTurnAround", offset = 4, type = "u16", value = 0x000D },
+  { name = "fsInterim",    offset = 6, type = "u16", value = 0 },
+  { name = "fsState",      offset = 8, type = "u16", from = "state", range_error = "INTERNAL" },
+]
+
+[[export]]
+ordinal = 8
+name = "VioGetAnsi"
+kind = "remote"
+op = "text.ansi_get"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 506"
+params = [
+  { name = "pfAnsi", type = "ptr", dir = "out", size = 4, from = "on" },
+  { name = "hvio",   type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 12
+name = "VioGetCurPos"
+kind = "remote"
+op = "text.cursor_get"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 515"
+params = [
+  { name = "pusRow",    type = "ptr", dir = "out", size = 4, from = "row" },
+  { name = "pusColumn", type = "ptr", dir = "out", size = 4, from = "col" },
+  { name = "hvio",      type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 15
+name = "VioGetMode"
+kind = "remote"
+op = "text.mode"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 522"
+params = [
+  { name = "pvioModeInfo", type = "ptr", dir = "inout", struct = "VIOMODEINFO" },
+  { name = "hvio",         type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+# pcb is the length asked for and receives the length read (E4); an odd
+# length is rounded down by the server.
+[[export]]
+ordinal = 25
+name = "VioReadCellStr"
+kind = "remote"
+op = "text.read_cells"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, líneas 552 y 553"
+params = [
+  { name = "pchCellStr", type = "ptr", dir = "out",   size = "pcb", from = "buf" },
+  { name = "pcb",        type = "ptr", dir = "inout", size = 4,     from = "n" },
+  { name = "ulRow",      type = "u32", to = "row" },
+  { name = "ulColumn",   type = "u32", to = "col" },
+  { name = "hvio",       type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 34
+name = "VioScrollUp"
+kind = "remote"
+op = "text.scroll_up"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, líneas 583 a 585"
+params = [
+  { name = "ulTopRow",   type = "u32", to = "top" },
+  { name = "ulLeftCol",  type = "u32", to = "left" },
+  { name = "ulBotRow",   type = "u32", to = "bottom" },
+  { name = "ulRightCol", type = "u32", to = "right" },
+  { name = "cbLines",    type = "u32", to = "lines" },
+  { name = "pCell",      type = "ptr", dir = "in", size = 2, to = "cell" },
+  { name = "hvio",       type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+# fAnsi other than ANSI_ON (1) and ANSI_OFF (0): 421, the parameter error of
+# the RETURNS of VioSetAnsi; not observed, provisional.
+[[export]]
+ordinal = 36
+name = "VioSetAnsi"
+kind = "remote"
+op = "text.ansi_set"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 589"
+params = [
+  { name = "fAnsi", type = "u32", to = "on", values = { tabla = [[0, 0], [1, 1]], else = "ERROR_VIO_INVALID_PARMS", source = "fuentes.md, «Firmas de 32 bits del subconjunto» (ANSI_ON y ANSI_OFF); «Errores de TEXT32»" } },
+  { name = "hvio",  type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 38
+name = "VioSetCurPos"
+kind = "remote"
+op = "text.cursor_set"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 593"
+params = [
+  { name = "ulRow",    type = "u32", to = "row" },
+  { name = "ulColumn", type = "u32", to = "col" },
+  { name = "hvio",     type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+# Cells beyond the window are beyond the end of the screen too: the call cuts
+# there (E5).
+[[export]]
+ordinal = 46
+name = "VioWrtCellStr"
+kind = "remote"
+op = "text.write_cells"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, líneas 610 y 611"
+params = [
+  { name = "pchCellStr", type = "ptr", dir = "in", size = "cb", to = "buf", truncate = { source = "spec H6, «Lo observado en R1»: al final de la pantalla se recortan sin desplazar; la pantalla cabe en la ventana (console.c)" } },
+  { name = "cb",         type = "u32" },
+  { name = "ulRow",      type = "u32", to = "row" },
+  { name = "ulColumn",   type = "u32", to = "col" },
+  { name = "hvio",       type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 47
+name = "VioWrtCharStr"
+kind = "remote"
+op = "text.write_chars"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, líneas 613 y 614"
+params = [
+  { name = "pchStr",   type = "ptr", dir = "in", size = "cb", to = "buf", truncate = { source = "spec H6, «Lo observado en R1»: al final de la pantalla se recortan sin desplazar; la pantalla cabe en la ventana (console.c)" } },
+  { name = "cb",       type = "u32" },
+  { name = "ulRow",    type = "u32", to = "row" },
+  { name = "ulColumn", type = "u32", to = "col" },
+  { name = "hvio",     type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+# Beyond the window, in chunks like DosWrite (decision B of the IDL of R5).
+[[export]]
+ordinal = 52
+name = "VioWrtTTY"
+kind = "remote"
+op = "text.tty"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 629"
+params = [
+  { name = "pch",  type = "ptr", dir = "in", size = "cb", to = "buf" },
+  { name = "cb",   type = "u32" },
+  { name = "hvio", type = "u32", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+# Flag: IO_WAIT (0), IO_NOWAIT (1) and IO_PEEK (2) of 32TEXT (D-269); another
+# value gives 375.
+[[export]]
+ordinal = 60
+name = "KbdCharIn"
+kind = "remote"
+op = "text.key_read"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 207"
+status_map = { QUOTA_EXCEEDED = "ERROR_NOT_ENOUGH_MEMORY" }
+params = [
+  { name = "CharData", type = "ptr", dir = "out", struct = "KBDKEYINFO", absent = { when = "present", write = { fbStatus = 0 } } },
+  { name = "Wait",     type = "u32", to = "how", values = { tabla = [[0, 1], [1, 0], [2, 2]], else = "ERROR_KBD_INVALID_IOWAIT", source = "fuentes.md, «Firmas de 32 bits del subconjunto» (IO_WAIT, IO_NOWAIT, IO_PEEK); kbd.doc, líneas 35 a 39; «Errores de TEXT32»" } },
+  { name = "hkbd",     type = "u32", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 61
+name = "KbdFlushBuffer"
+kind = "remote"
+op = "text.key_flush"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 212"
+params = [
+  { name = "hkbd", type = "u32", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 64
+name = "KbdGetStatus"
+kind = "remote"
+op = "text.key_status"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 222"
+params = [
+  { name = "pkbdinfo", type = "ptr", dir = "inout", struct = "KBDINFO" },
+  { name = "hkbd",     type = "u32", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]
+
+[[export]]
+ordinal = 65
+name = "KbdPeek"
+kind = "remote"
+op = "text.key_peek"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de TEXT32»; «Firmas de 32 bits del subconjunto»: bsesub.h, línea 224"
+params = [
+  { name = "pkbci", type = "ptr", dir = "out", struct = "KBDKEYINFO", absent = { when = "present", write = { fbStatus = 0 } } },
+  { name = "hkbd",  type = "u32", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "fuentes.md, «Errores de TEXT32»" } },
+]

@@ -8,6 +8,10 @@
 #                  stub of the provisional NLS 5, base 0x1D000000
 #   VIOCALLS.DLL and KBDCALLS.DLL: modules without exports (guest/vacia/;
 #                  Spec H6, R2), bases 0x1D400000 and 0x1D800000
+#   TEXT32.DLL     generated stubs of the 32-bit console API (Spec H6, R7;
+#                  D-268), base 0x1DC00000
+#   TEXT32.LIB and OS2CHAR2.LIB: its import libraries, generated from the
+#                  map with wlib and checked against it (D-268, D-270)
 #   INITFAIL.EXE, INITFAIL.DLL, NOEXIST.EXE, WNULO.EXE and WCERO.EXE: test
 #                  guests of the S6b image (test/s6b/)
 #   LIBERA.EXE     test guest of the S10 image (test/s10/)
@@ -89,6 +93,25 @@ LNK
     wlink @"$OUT/${m%%:*}.lnk"
 done
 
+# TEXT32 (Spec H6, R7; D-268): only the generated stubs, no entry routine.
+wasm -q -fo="$OUT/text32_stubs.o" "$GEN/guest/text32_stubs.asm"
+cat > "$OUT/text32.lnk" <<LNK
+system os2v2_dll
+$DLL_OPTS
+option offset=0x1DC00000
+name $OUT/TEXT32.DLL
+file $OUT/text32_stubs.o
+@$GEN/guest/text32_exports.lnk
+LNK
+wlink @"$OUT/text32.lnk"
+# Its two import libraries, from the map: TEXT32 for os2sel4 and OS2CHAR2 for
+# the reference on ArcaOS (D-268, D-270); each one is read back and compared
+# with the map.
+for m in TEXT32 OS2CHAR2; do
+    python3 "$ROOT/tools/implib/implib.py" crear "$ROOT/api/text32.toml" "$m" "$OUT/$m.LIB"
+    python3 "$ROOT/tools/implib/implib.py" comprobar "$ROOT/api/text32.toml" "$m" "$OUT/$m.LIB"
+done
+
 # Test guests of the S6b image.
 for f in initfail initfdll noexist wnulo wcero; do
     wasm -q -fo="$OUT/$f.o" "$ROOT/test/s6b/$f.asm"
@@ -163,7 +186,7 @@ wlink @"$OUT/hito5bm.lnk"
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.
 python3 "$ROOT/tools/lxdump/d148.py" "$TOOLS/lxdump" "$OUT"/*.DLL
-echo "guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL e invitados de prueba en out/guest/"
+echo "guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL, TEXT32.DLL, sus bibliotecas e invitados de prueba en out/guest/"
 
 # S0 probes: ENTRADA and DLLENT are compared cases of the S6b image (E7).
 "$ROOT/scripts/s0-build.sh"

@@ -199,3 +199,17 @@ E2; `fsMask` 0x0009, `chTurnAround` 0x000D y `fsInterim` 0, observados;
 Cuando se aprueben, implemento las extensiones con sus pruebas de
 `stubgen`, el mapa `api/text32.toml`, las filas de fuentes y las dos
 bibliotecas de importación con `wlib`, y cierro R7.
+
+## Respuesta a la detención
+
+- E1 a E5 aprobadas. E5 se limita a `VioWrtCharStr` y `VioWrtCellStr`;
+  `VioWrtTTY` sigue troceándose.
+- IDL `text`: `buf_bytes`, `how` y `unicode` aprobados. `width_px` y
+  `height_px` no: 640 y 400 son valores observados de OS/2 y van en el mapa
+  como constantes, con su fila de fuentes (D-263, regla A1).
+- Valores provisionales aprobados. La spec los registra como lista
+  explícita que R8 confirma sobre `os2char2.dll`.
+- Puntero inválido: excepción, provisional.
+- `fbStatus`: sigue lo observado y el nombre del encabezado.
+
+La implementación está en el commit «H6 R7: cierre».
