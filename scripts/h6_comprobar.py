@@ -21,7 +21,7 @@ Complete: the line «os2: fin pid=<n> …» of H6.EXE in COM2. Correct:
     guest/h6/h6.h;
   - the report has every case with the result of os2sel4 (D-272, 5): «ok»
     in the cases of class O, and the value of os2sel4 in the documented
-    differences (class D) and in the unresolved cases (class S).
+    differences (class D).
 """
 
 import re
@@ -32,11 +32,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import h5_comprobar  # noqa: E402  (failure rules of COM2)
 
 RAIZ = Path(__file__).resolve().parents[1]
-# The cases of guest/h6/h6.h: H6_CASOS, and the classes D and S with the
-# value of os2sel4 (h6.h, H6_CB_OS2SEL4 and H6_WAIT5_OS2SEL4; the S cases are
-# KbdGetStatus, unresolved on os2char2.dll, D-272, 4). Every other case is O.
+# The cases of guest/h6/h6.h: H6_CASOS, and the documented differences
+# (class D) with the value of os2sel4 (h6.h: H6_CB_OS2SEL4, H6_WAIT5_OS2SEL4,
+# H6_STATUS_OS2SEL4 and H6_VALORES_OS2SEL4; D-272). Every other case is O.
 CASOS = 51
-ESPERADO_OS2SEL4 = {2: ("D", "36"), 42: ("D", "375"), 38: ("S", "0"), 39: ("S", "0009000D")}
+ESPERADO_OS2SEL4 = {2: ("D", "36"), 42: ("D", "375"), 38: ("D", "0"), 39: ("D", "0009000D")}
 TOKEN = re.compile(r"(\d+)([ODS?])=(\S+)")
 PREFIJO = b"\x1b[0m\x1b[2J"
 FIN = re.compile(r"os2: fin pid=(\d+) (.*)")

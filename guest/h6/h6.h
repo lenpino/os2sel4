@@ -37,7 +37,7 @@ void __syscall DosExit(ULONG action, ULONG result);
 /* Classes of the cases (D-272, 5): O, the same result in every reference;
  * D, a documented difference, where only the value defined for each
  * reference is accepted (closed list of the spec); S, unresolved, reported
- * and outside the acceptance. */
+ * and outside the acceptance (since the close of R8 no case is S). */
 #define H6_O 'O'
 #define H6_D 'D'
 #define H6_S 'S'
@@ -75,5 +75,12 @@ enum {
 #define H6_CB_OS2CHAR2 34u      /* the same call on os2char2.dll */
 #define H6_WAIT5_OS2SEL4 375u   /* KbdCharIn, Wait = 5: kbd.doc and the 16-bit API */
 #define H6_WAIT5_OS2CHAR2 0u    /* the same call on os2char2.dll */
+/* KbdGetStatus with cb = 10 over a KBDINFO filled with 0xEE (D-272, 4): 0 with
+ * fsMask 0x0009 and chTurnAround 0x000D on os2sel4 (kbd.doc and the 16-bit
+ * API); 378 without writing on os2char2.dll, which validates fsMask. */
+#define H6_STATUS_OS2SEL4 0u
+#define H6_STATUS_OS2CHAR2 378u
+#define H6_VALORES_OS2SEL4 0x0009000Du
+#define H6_VALORES_OS2CHAR2 0u
 
 #endif

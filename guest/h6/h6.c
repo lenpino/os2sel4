@@ -79,14 +79,6 @@ static void caso_d(ULONG n, ULONG v, ULONG os2sel4, ULONG os2char2)
         primero = n;
 }
 
-/* Case n of class S: only reported. */
-static void caso_s(ULONG n, ULONG v)
-{
-    clase[n] = H6_S;
-    corrio[n] = 1;
-    valor[n] = v;
-}
-
 /* 1 if the n cells at (f, c) have the characters of s and, when at is not 0,
  * the attribute at. */
 static int ver(ULONG f, ULONG c, const char *s, UCHAR at)
@@ -257,15 +249,16 @@ static void teclado(void)
     APIRET rc;
 
     caso_o(H6_FLUSH, KbdFlushBuffer(0) == 0);
-    /* KbdGetStatus: unresolved on os2char2.dll (D-272, 4). The value of 38
-     * is the APIRET; the one of 39, fsMask in the high half and
-     * chTurnAround in the low one, when the call gives 0. */
+    /* KbdGetStatus: a documented difference (D-272, 4). The value of 38 is
+     * the APIRET; the one of 39, fsMask in the high half and chTurnAround
+     * in the low one when the call gives 0, else 0. */
     llenar(info, 0xEE, sizeof info);
     info[KI_CB] = KBDINFO_CB;
     info[KI_CB + 1] = 0;
     rc = KbdGetStatus(info, 0);
-    caso_s(H6_STATUS, rc);
-    caso_s(H6_STATUS_VALORES, rc == 0 ? le16(info + KI_MASK) << 16 | le16(info + KI_TURNAROUND) : 0);
+    caso_d(H6_STATUS, rc, H6_STATUS_OS2SEL4, H6_STATUS_OS2CHAR2);
+    caso_d(H6_STATUS_VALORES, rc == 0 ? le16(info + KI_MASK) << 16 | le16(info + KI_TURNAROUND) : 0,
+           H6_VALORES_OS2SEL4, H6_VALORES_OS2CHAR2);
     caso_o(H6_NOWAIT_VACIA, KbdCharIn(tecla_vacia(), IO_NOWAIT, 0) == 0 && info[KKI_STATUS] == 0);
     caso_o(H6_PEEK_VACIA, KbdPeek(tecla_vacia(), 0) == 0 && info[KKI_STATUS] == 0);
     caso_d(H6_IOWAIT, KbdCharIn(tecla_vacia(), 5, 0), H6_WAIT5_OS2SEL4, H6_WAIT5_OS2CHAR2);

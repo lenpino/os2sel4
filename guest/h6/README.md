@@ -37,8 +37,10 @@ Cada caso tiene una clase:
   referencia, de la lista cerrada del criterio 5 de la spec: el caso 2
   (`cb` devuelto, 36 en os2sel4 y 34 en `os2char2.dll`) y el caso 42
   (`Wait` = 5, 375 en os2sel4 y 0 en `os2char2.dll`).
-- **S, sin resolver:** se informa y queda fuera de la aceptación: los
-  casos 38 y 39, `KbdGetStatus`.
+  Desde el cierre de R8 también los casos 38 y 39, `KbdGetStatus` (0 y
+  0009000D en os2sel4; 378 y 0 en `os2char2.dll`).
+- **S, sin resolver:** se informaría y quedaría fuera de la aceptación;
+  desde el cierre de R8 no hay ninguno.
 
 El programa corre todos los casos, también después de un fallo, salvo
 cuando `VioGetMode` no da dimensiones utilizables. Al final escribe el
@@ -103,7 +105,7 @@ da un código.
 | 32, 33 | `VioScrollUp` de un rectángulo: APIRET, celdas |
 | 34 a 36 | `DosWrite` en modo pantalla: APIRET, celdas, cursor |
 | 37 | `KbdFlushBuffer` |
-| 38, 39 | `KbdGetStatus`: APIRET, valores (clase S) |
+| 38, 39 | `KbdGetStatus`: APIRET, valores (clase D) |
 | 40, 41 | sin tecla: `KbdCharIn` sin espera, `KbdPeek` |
 | 42 | `KbdCharIn` con `Wait` = 5 (clase D) |
 | 43 | escribir la lista de teclas |
