@@ -272,7 +272,8 @@ local del monitor (D-191).
 
 ![Consola de texto: VIO y KBD](arquitectura/consola-texto.svg)
 
-Etapa 1 en curso (spec `docs/specs/H6.md`). El diagrama muestra con línea
+Etapa 1 cerrada el 16 de noviembre de 2026 (spec `docs/specs/H6.md`,
+«Resultado»). El diagrama muestra con línea
 discontinua lo que llega en la etapa 2 (`H6b`).
 
 - **Dos APIs, una implementación (D-261, D-262).** La API principal es la de
@@ -289,8 +290,11 @@ discontinua lo que llega en la etapa 2 (`H6b`).
   (D-267), aplica la regla de `cb` de `VioGetMode` observada en ArcaOS y
   escribe solo `fbStatus` cuando no hay tecla. Un handle distinto de 0 da
   436 o 439 sin petición. Los valores propios de OS/2, como 640 × 400, son
-  constantes del mapa, no datos del servidor. Siete valores siguen
-  provisionales hasta la referencia sobre `os2char2.dll` (R8; D-270).
+  constantes del mapa, no datos del servidor. La referencia sobre `os2char2.dll`
+  (D-270) se interpreta con D-272: tres referencias sin primacía automática;
+  `h6.exe` da 0 en ArcaOS y en os2sel4, con una lista cerrada de
+  diferencias documentadas (`cb` de `VioGetMode`, `Wait` = 5 y
+  `KbdGetStatus`, desviaciones de la beta).
 - **Servicio `text` (id 18) en `console`.** Una petición por llamada: la
   pantalla completa (4000 bytes) cabe en la ventana de 16 KB, y el build lo
   comprueba; el monitor copia una sola vez (D-220, D-271). `VioWrtTTY` de
@@ -330,7 +334,11 @@ discontinua lo que llega en la etapa 2 (`H6b`).
   físico.
 - **Pruebas.** Las imágenes `h6s` y `h6` usan COM1 como socket, con el
   puente `scripts/h6s_puente.py`, para inyectar teclas. La referencia en
-  ArcaOS corre `h6.exe` sobre `os2char2.dll` de IBM (D-270).
+  ArcaOS corre `h6.exe` sobre `os2char2.dll` de IBM (D-270, D-272).
+- **N4 del hito 6** (`docs/revisiones/hito6-utilidad.md`): `wdump` carga y
+  da la salida y el código de ArcaOS; `exe2bin` y `wtouch` no cargan porque
+  su runtime llama a la VIO y KBD de 16 bits con fixups 16:16 y 16:32, y
+  pasan a la etapa 2.
 
 ## Memoria del invitado
 
@@ -472,4 +480,4 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Terminación de DLL (S13, D-150, D-225, D-228, D-250 a D-252) | Implementado (S13): tres fases en `lib/os2term`, `TERMINSTANCE` en el trampolín de DOSCALLS, `time.drop`, sonda `DLLTERM` (solo ArcaOS, D-160) e imagen `s13` |
 | Ventana de transferencia (S11, D-220 a D-224, D-253) | Implementado (S11): ventana de 16 KB por ranura de hilo, `vmctl.window_create`, `xfer` y `proclife` en la consola, `io.write` por la ventana y cliente nativo; imágenes `s11` y `s11n` |
 | Archivos (S12, D-254 a D-256) y hito 5 (H5, D-225 a D-228, D-257 a D-259) | H5b cerrada en B (13 de noviembre de 2026): imagen `h5` con tres corridas de `hito5` sin fugas; criterio en C abierto (D-257); N4 en `docs/revisiones/hito5-utilidad.md` (imagen `n4`: los tres programas de terceros fallan en la carga en os2sel4). Corrección de `hito5` por D-259 (`0f00c49`). H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S12 implementada: servidor `files` en RAM con el límite `files_space`, núcleo puro `lib/files` (compartir en dos sentidos, reserva del crecimiento por operación, atomicidad por trozo), `objects.open` y `objref.open`, `DosOpen`, `DosRead`, `DosWrite`, `DosSetFilePtr` y `DosClose` sobre archivos, `on_error` en el mapa (precisión de D-128), sonda dual `ARCHIVOS` e imágenes `s12` y `s12n`. |
-| Consola de texto (H6, D-260 a D-271) | Etapa 1 en curso: R0 a R7 cerrados (sonda `VIOKBD`, entradas provisionales de N4, `lib/textses`, servicio `text` en `console`, teclado por la IRQ 4 y `TEXT32.DLL`); R8 (`h6.exe` y referencia en ArcaOS) y R9 (N4 y cierre) pendientes. Etapa 2 en `H6b` |
+| Consola de texto (H6, D-260 a D-272) | Etapa 1 cerrada en A y B (16 de noviembre de 2026, `3466734`): `TEXT32.DLL` con catorce funciones, servicio `text` en `console` sobre `lib/textses`, teclado por la IRQ 4, `h6.exe` con código 0 en ArcaOS y os2sel4, `wdump` de N4 igual que en ArcaOS. Etapa 2 (shims de 16 bits) en `H6b` |
