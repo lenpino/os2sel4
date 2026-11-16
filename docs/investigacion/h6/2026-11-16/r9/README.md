@@ -72,3 +72,13 @@ sobre la alerta de D-249 (80 %). Los demás módulos tienen la misma
 puntuación que en el cierre de S13, salvo `servers/memory` (79,8 % → 81,2 %)
 y el cierre de hilos (87,5 % → 90,0 %); `lib/files` (83,8 %) no estaba en
 S13.
+
+## Corrección: la VM de VirtualBox
+
+La VM de ArcaOS corre en VirtualBox, y `vmrun list` no la muestra. Con
+ella en pausa (`VBoxManage showvminfo "ArcaOS 5.0.8" --machinereadable`:
+`VMState="paused"`), tres corridas de `test-s6b.sh B` dieron
+`S0 TIEMPO.paso suma=9920`, y `compare-baseline.py --only B-s6b` no encontró
+diferencias en ninguna. La diferencia de la CI y de las corridas anteriores
+de esta sección venía de esa VM en marcha. La inferencia de arriba, que no
+depende de otra VM, queda corregida: sí depende.
