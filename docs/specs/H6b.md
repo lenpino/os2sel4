@@ -42,11 +42,13 @@ y se diseña desde la documentación de x86 y D-02 (D-261, 2).
    descriptor (tipo, `B`, DPL y límite; D-15), cuándo se llena y quién lo
    escribe, y cómo se marcan como código los selectores de los objetos con
    `16:16_ALIAS`.
-2. **Cargador y fixups (modifica D-69).** Orígenes 13h (16:16 con alias),
-   06h (16:32) y, si aparecen, 12h (selector con alias), solo dentro de
-   objetos `16:16_ALIAS`, con destino interno o importación por ordinal de
-   `VIOCALLS` y `KBDCALLS`. `lxdump` y `lib/lx` los rechazan hoy
-   (`LX_E_UNSUPPORTED`); los fixups encadenados siguen rechazados.
+2. **Cargador y fixups: D-273** (modifica D-69). 13h en cualquier objeto
+   hacia un objeto `16:16_ALIAS` o hacia `VIOCALLS` y `KBDCALLS` por ordinal;
+   06h solo dentro de un objeto `16:16_ALIAS` hacia código de 32 bits;
+   destino menor que 64 KB; validación completa antes de aplicar, y
+   validación del formato separada de la del destino ejecutable. (El esbozo
+   decía que los 13h estaban solo dentro de los objetos `16:16_ALIAS`; R0
+   mostró que en `exe2bin` y `wtouch` están en el código de 32 bits.)
 3. **Shims generados (D-261, 2; D-32).** `VIOCALLS` y `KBDCALLS` reciben las
    catorce entradas del subconjunto con los ordinales de `os2286.lib`, como
    código USE16 que `stubgen` genera: lee los argumentos `_Pascal` de la
@@ -62,6 +64,35 @@ y se diseña desde la documentación de x86 y D-02 (D-261, 2).
    registro (D-21).
 5. **Semántica.** La de la VIO y KBD nativas observada en R1 (`VIOKBD`),
    con D-272 para lo que solo existe en 32 bits.
+
+## Decisiones de R0
+
+- **D-273 y D-274:** aprobadas (ver arriba y `docs/decisiones.md`).
+- **LDT (D3 del informe de R0):** el monitor la escribe (D-77, sin cambios).
+  Cuándo y cómo se llena queda abierto hasta la sonda `LDT`. Criterio del
+  usuario: segmentación y EPT resuelven problemas distintos; un selector
+  inválido produce #GP al cargarse, y un selector válido sin memoria detrás
+  produce un fallo de página, y las dos cosas son observables por el
+  programa. Primero se mide qué selectores son válidos en OS/2, con qué
+  base, límite y atributos; después se elige la estrategia de llenado más
+  simple que reproduzca esos resultados. No se declaran válidos todos los
+  selectores sin comprobar sus efectos.
+- **Descriptores de código (D4):** opción a del informe, con el tipo y el
+  bit D confirmados por la sonda.
+- **`DosFlatToSel` y `DosSelToFlat` (D2):** sin firma hasta la sonda, que
+  determina su convención efectiva sin suponerla: valores distintos en EAX
+  y en la pila; resultado en EAX y en los demás registros; indicadores;
+  cambio de ESP y argumentos consumidos; direcciones válidas, en el borde de
+  64 KB y no representables; selectores devueltos con su descriptor (`LAR`
+  y `LSL`). No se da por hecho que sean APIs ordinarias de DOSCALLS.
+- **D5:** opción a; no se leen las exportaciones de `VIOCALLS.DLL` de
+  ArcaOS mientras no haya una pregunta concreta que las bibliotecas de IBM
+  no respondan.
+- **D7:** opción a, solo en las líneas de registro que ya existen para
+  eventos anormales (D-21, excepciones y D-23). El camino normal del
+  `VMCALL` no registra nada; un registro detallado de cada salida, si hace
+  falta, va en un modo de diagnóstico explícito, nunca activo en las
+  mediciones.
 
 ## Pruebas (punto 11 de R0 de H6)
 
