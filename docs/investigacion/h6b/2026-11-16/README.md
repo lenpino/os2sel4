@@ -411,3 +411,78 @@ un objeto USE16 mínimo para obtener un puntero 16:16 a código. Escribe con
   en el proyecto ni en el corpus consultado.
 - Si la LDT puede ser común a todos los procesos (pregunta abierta del
   esbozo): con la opción a de D3 no, porque cada proceso tiene sus objetos.
+
+## 6. Resultados de la sonda `LDT` (16 de noviembre de 2026)
+
+ArcaOS 20.45, en ventana. `LDT.EXE` del commit `104e482` (SHA-256
+`99d0a1ae…64cd0a73`). Salidas en `docs/investigacion/s0/2026-11-16b/`; las
+seis terminaron con errorlevel 0.
+
+**Cómo se lee `LAR`** (SG24-4640, §1.3.5; fila «Descriptores de la LDT»):
+el byte de acceso está en los bits 8 a 15 del valor (P, DPL, S y tipo, con A
+en el bit 8) y G, D/B y AVL en los bits 20 a 23. 0xF200 es P = 1, DPL 3,
+datos de lectura y escritura, A = 0, G = 0, B = 0. 0xF000 es lo mismo, de
+solo lectura. 0xFA00 es código de ejecución y lectura, no conforme, A = 0 y
+D = 0.
+
+### 6.1 Selectores
+
+| Caso | Dirección | Selector | `LAR` | `LSL` | Tamaño del objeto en el tile |
+| --- | --- | --- | --- | --- | --- |
+| Datos de 64 KB comprometidos, sin `OBJ_TILE` | 0x70000 | 0x3F | 0xF200 | 0xFFFF | 64 KB |
+| Lo mismo, con `OBJ_TILE` | 0x80000 | 0x47 | 0xF200 | 0xFFFF | 64 KB |
+| 192 KB reservados, sin comprometer: los tres tiles | 0x90000 | 0x4F, 0x57 y 0x5F | ZF = 0 | ZF = 0 | — |
+| Solo lectura, comprometido | 0xC0000 | 0x67 | 0xF000 | 0xFFFF | 64 KB |
+| Pila del hilo 1 (objeto 3 del EXE) | 0x37FB8 | 0x1F | 0xF200 | 0x7FFF | 0x8000 |
+| Objeto `16:16_ALIAS` (objeto 4), por su fixup 13h | 0x40000 | 0x27 | 0xFA00 | 0x4 | 5 bytes |
+| Código de 32 bits (objeto 1, con `BIG`) | 0x10106 | 0x0F | 0xFA00 | 0xFF3 | 0xFF4 |
+| Tile de un objeto recién liberado | 0xD0000 | 0x6F | ZF = 0 | ZF = 0 | — |
+| Selector 0x0007 (tile 0) | — | 0x07 | 0xF000 | 0xFFFF | — |
+
+Tamaños de los objetos: `wdump -a` de `out/s0/LDT.EXE`.
+
+- **Verificado:** el selector del objeto `16:16_ALIAS`, que fija el
+  cargador, es el del mapeo tiled: 0x27 para 0x40000.
+- **Verificado:** un objeto comprometido tiene un descriptor por tile,
+  `OBJ_TILE` o no. El tipo sigue la protección: datos de lectura y escritura
+  (0xF2), datos de solo lectura (0xF0), y código (0xFA) para los objetos
+  ejecutables. El límite es el tamaño del objeto en ese tile menos uno: 64
+  KB, 0x8000, 5 y 0xFF4 bytes. G = 0 y B o D = 0 en todos.
+- **Verificado:** un objeto reservado sin comprometer y un tile liberado no
+  tienen un descriptor visible desde el anillo 3. `LAR` y `LSL` dejan ZF
+  apagado.
+- **Verificado:** el código de 32 bits, con el indicador `BIG` (2000h),
+  tiene un descriptor de código con D = 0, igual que el objeto USE16.
+  Contradice la suposición de D4 (el bit D según 2000h).
+- **Verificado:** el bit A está apagado en todos los descriptores.
+- **Verificado, sin explicación:** el selector 0x0007 (tile 0, dirección 0)
+  es un descriptor presente de datos de solo lectura con límite 0xFFFF.
+- **No medido:** la base de cada descriptor. `LAR` y `LSL` no la dan. Que sea
+  la del mapeo tiled es una inferencia que coincide con `DosSelToFlat` (6.2)
+  y con el selector del objeto `16:16_ALIAS`.
+- **No observado:** qué pasa al comprometer después una parte de un objeto
+  reservado. La sonda no importa `DosSetMem`.
+
+### 6.2 `DosFlatToSel` (425) y `DosSelToFlat` (426)
+
+| Variante | EAX de entrada | Pila de entrada | EAX de salida | EFLAGS |
+| --- | --- | --- | --- | --- |
+| `F2S` | 0x00071234 | 0x00095678 | 0x003F1234 | 0x206 |
+| `F2SBORDE` | 0x0007FFFF | 0x00080000 | 0x003FFFFF | 0x206 |
+| `F2SALTO` | 0x30000000 | 0x7FFF0000 | 0x00000000 | 0x206 |
+| `S2F` | 0x003F1234 | 0x004F5678 | 0x00071234 | 0x202 |
+| `S2FMAL` | 0xFFFF0000 | 0x00070000 | 0x1FFF0000 | 0xA06 |
+
+- **Verificado:** las dos toman su argumento en EAX y devuelven el resultado
+  en EAX. El valor de la pila no influye, y no retiran nada de la pila (0
+  bytes en los cinco casos). EBX, ECX, EDX, ESI, EDI y EBP salen con el
+  valor que tenían. CF sale apagado en los cinco casos (entró encendido).
+- **Verificado:** `DosFlatToSel` da `selector << 16 | desplazamiento` con el
+  selector del mapeo tiled (0x3F para 0x71234), también en el borde de 64 KB
+  (0x7FFFF da 0x003F:FFFF). Para una dirección de 512 MB o más da 0.
+- **Verificado:** `DosSelToFlat` da la dirección del mapeo, (selector >> 3)
+  × 64 KB + desplazamiento, sin validar el selector: 0xFFFF:0000 da
+  0x1FFF0000, y 0x004F (un tile sin descriptor) no se probó en EAX.
+- **No son APIs `_System`:** no reciben argumentos en la pila ni devuelven
+  un APIRET. Los otros indicadores (PF y, en `S2FMAL`, OF) parecen restos de
+  la aritmética; no hay fuente que los fije.

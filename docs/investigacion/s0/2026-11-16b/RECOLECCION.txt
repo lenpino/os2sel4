@@ -1,0 +1,10 @@
+# Recolección de S0 (copia manual, solo la sonda LDT; Spec H6b, R0)
+fecha=2026-11-16
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+binario=LDT.EXE sha256=99d0a1ae7f0e3a039b8b68972e812b078b3bfefac166cfbe1dc6ff7764cd0a73 commit=104e482
+salida=LDT-F2S.TXT lineas=30
+salida=LDT-F2SALTO.TXT lineas=30
+salida=LDT-F2SBORDE.TXT lineas=30
+salida=LDT-S2F.TXT lineas=20
+salida=LDT-S2FMAL.TXT lineas=20
+salida=LDT.TXT lineas=79
