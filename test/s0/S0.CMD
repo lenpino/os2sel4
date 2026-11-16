@@ -68,6 +68,15 @@ call agregar 'D', 'NX',        'PILA',     'NX.EXE PILA',           'AMBOS'
 call agregar 'D', 'NX',        'EXEC',     'NX.EXE EXEC',           'AMBOS'
 call agregar 'D', 'GDT',       '',         'GDT.EXE',               'AMBOS'
 call agregar 'D', 'GDT',       'LECTURA',  'GDT.EXE LECTURA',       'AMBOS'
+/* LDT (Spec H6b, R0): the selectors of the process, and DosFlatToSel and
+   DosSelToFlat (DOSCALLS 425 and 426), without a documented signature, one
+   process per call under the exception handler. */
+call agregar 'D', 'LDT',       '',         'LDT.EXE',               'AMBOS'
+call agregar 'D', 'LDT',       'F2S',      'LDT.EXE F2S',           'AMBOS'
+call agregar 'D', 'LDT',       'F2SBORDE', 'LDT.EXE F2SBORDE',      'AMBOS'
+call agregar 'D', 'LDT',       'F2SALTO',  'LDT.EXE F2SALTO',       'AMBOS'
+call agregar 'D', 'LDT',       'S2F',      'LDT.EXE S2F',           'AMBOS'
+call agregar 'D', 'LDT',       'S2FMAL',   'LDT.EXE S2FMAL',        'AMBOS'
 /* QUERYMEM (Spec S10, R6b; D-237) with its DLL QMDLL; pcb and pFlag NULL,
    one process each under the exception handler. */
 call agregar 'D', 'QUERYMEM',  '',         'QUERYMEM.EXE',          'AMBOS'

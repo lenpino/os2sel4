@@ -198,6 +198,11 @@ $WCC -dQM_INVALIDO -fo="$OBJ/querymi.o" "$S0/querymem/querymem.c"
 exe_c QUERYMI.EXE querymi.o xcpt.o
 cc "$S0/gdt/gdt.c"
 exe_c GDT.EXE gdt.o xcpt.o
+# LDT (Spec H6b, R0): LAR and LSL of the selectors of the process, and the
+# calls to DOSCALLS 425 and 426 with their registers recorded (ldtasm.asm).
+as "$S0/ldt/ldtasm.asm"
+cc "$S0/ldt/ldt.c"
+exe_c LDT.EXE ldt.o ldtasm.o xcpt.o
 
 # --- Group E ------------------------------------------------------------------
 

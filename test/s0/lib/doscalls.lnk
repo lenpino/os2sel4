@@ -47,3 +47,7 @@ import DosExitList DOSCALLS.296
 import DosGetNamedSharedMem DOSCALLS.301
 # «DosGetInfoBlocks» (Spec S13, R0):
 import DosGetInfoBlocks DOSCALLS.312
+# «DosFlatToSel y DosSelToFlat» (Spec H6b, R0): name and ordinal of
+# os2386.lib, signature without source; only the probe LDT imports them.
+import DosFlatToSel DOSCALLS.425
+import DosSelToFlat DOSCALLS.426

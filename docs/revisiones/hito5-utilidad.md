@@ -161,3 +161,14 @@ salta las páginas con fixups que no admite (`LX_E_UNSUPPORTED`). Por eso
 este informe dijo que los dos programas declaran esos módulos «pero ningún
 fixup los usa». Evidencia: `docs/investigacion/h6/2026-11-14/r2/` (Spec H6,
 R2).
+
+## Corrección (16 de noviembre de 2026)
+
+`exe2bin` y `wtouch` importan además DOSCALLS 425 (`DosFlatToSel`), 12
+veces, y 426 (`DosSelToFlat`), 3 veces (nombres de `os2386.lib`; fila
+«`DosFlatToSel` y `DosSelToFlat`» de `docs/fuentes.md`). Este informe no
+los listó porque salió de `lxdump`, que salta la página con fixups que no
+admite, y esas importaciones están en esa misma página. Tampoco están en la
+lista de entradas provisionales de la decisión 5 de H6. Evidencia:
+`wdump -a` de los dos programas, en
+`docs/investigacion/h6b/2026-11-16/README.md`, sección 2.2 (Spec H6b, R0).

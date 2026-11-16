@@ -3,6 +3,12 @@
 ;                      ECX, EDX; preserves EBX and EDI
 ;   s0_fs(off)         returns the doubleword at fs:[off] (thread block)
 ;   s0_sgdt(p)         SGDT: p[0] = limit, p[1] = base
+;   s0_lar(sel, r)     LAR on the selector sel: r[0] = the access rights
+;                      (the doubleword LAR loads, already masked by the
+;                      CPU), returns 1 if ZF was set (the descriptor is
+;                      visible), 0 otherwise (Spec H6b, R0, probe LDT)
+;   s0_lsl(sel, r)     LSL on the selector sel: r[0] = the limit, returns
+;                      1 if ZF was set
 .586p
 .model flat
 _TEXT segment dword public use32 'CODE'
@@ -42,5 +48,29 @@ s0_sgdt proc near
     add esp, 8
     ret
 s0_sgdt endp
+
+public s0_lar
+s0_lar proc near
+    mov ecx, [esp + 4]
+    xor eax, eax
+    lar eax, ecx
+    mov edx, [esp + 8]
+    mov [edx], eax
+    setz al
+    movzx eax, al
+    ret
+s0_lar endp
+
+public s0_lsl
+s0_lsl proc near
+    mov ecx, [esp + 4]
+    xor eax, eax
+    lsl eax, ecx
+    mov edx, [esp + 8]
+    mov [edx], eax
+    setz al
+    movzx eax, al
+    ret
+s0_lsl endp
 _TEXT ends
 end
