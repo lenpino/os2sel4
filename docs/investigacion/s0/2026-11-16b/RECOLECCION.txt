@@ -8,3 +8,5 @@ salida=LDT-F2SBORDE.TXT lineas=30
 salida=LDT-S2F.TXT lineas=20
 salida=LDT-S2FMAL.TXT lineas=20
 salida=LDT.TXT lineas=79
+binario=LDT.EXE sha256=de72a9f39f967f2c7e40d116afc530603594a3d186d67339f0a9aac954e933b3 commit=6c8d404 (corrida LDT2)
+salida=LDT2.TXT lineas=60

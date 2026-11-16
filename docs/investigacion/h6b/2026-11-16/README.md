@@ -486,3 +486,42 @@ Tamaños de los objetos: `wdump -a` de `out/s0/LDT.EXE`.
 - **No son APIs `_System`:** no reciben argumentos en la pila ni devuelven
   un APIRET. Los otros indicadores (PF y, en `S2FMAL`, OF) parecen restos de
   la aritmética; no hay fuente que los fije.
+
+### 6.3 Corrida `LDT2` (D-275, 8)
+
+ArcaOS 20.45, 16 de noviembre de 2026, en ventana. `LDT.EXE` del commit
+`6c8d404`, variante `LDT2`; salida `LDT2.TXT`, errorlevel 0.
+
+| Caso | Dirección | Selector | `LAR` | `LSL` |
+| --- | --- | --- | --- | --- |
+| 192 KB comprometidos, tile 0 | 0x70000 | 0x3F | 0xF200 | 0xFFFF |
+| Tile 1 | 0x80000 | 0x47 | 0xF200 | 0xFFFF |
+| Tile 2 | 0x90000 | 0x4F | 0xF200 | 0xFFFF |
+| 100 KB comprometidos, tile 0 | 0xA0000 | 0x57 | 0xF200 | 0xFFFF |
+| Tile 1, parcial (0x9000 bytes) | 0xB0000 | 0x5F | 0xF200 | 0x8FFF |
+| `PAG_EXECUTE \| PAG_READ` | 0xC0000 | 0x67 | 0xF000 | 0xFFFF |
+| `PAG_EXECUTE \| PAG_READ \| PAG_WRITE` | 0xD0000 | 0x6F | 0xF200 | 0xFFFF |
+
+Lectura de la base, plana y por el selector tiled en ES:
+
+| Dirección | Plana | Por el selector |
+| --- | --- | --- |
+| 0x70010 (tile 0) | 0x88817A73 | 0x88817A73 |
+| 0x81234 (tile 1) | 0xA39C958E | 0xA39C958E |
+| 0x9FFF0 (tile 2) | 0xE6DFD8D1 | 0xE6DFD8D1 |
+| 0xB8FF0 (tile parcial) | 0x5C4F4235 | 0x5C4F4235 |
+
+- **Verificado, confirma D-275 (1) y (2):** cada tile de un objeto de varios
+  tiles tiene su descriptor con límite 0xFFFF, y el último tile parcial
+  tiene el tamaño del objeto en ese tile menos uno (0x8FFF).
+- **Verificado, confirma D-275 (1):** la base es índice × 64 KB. Las cuatro
+  lecturas por el selector coinciden con las planas, también en el tile
+  parcial y cerca del final de un tile.
+- **Verificado, ajusta D-275 (3):** un objeto de `DosAllocMem` con
+  `PAG_EXECUTE` recibe un descriptor de datos, no de código: 0xF0 con
+  `PAG_EXECUTE | PAG_READ` y 0xF2 con `PAG_WRITE`. El descriptor de código
+  0xFA solo se observó en los objetos ejecutables de un módulo cargado (el
+  código de 32 bits y el objeto `16:16_ALIAS` de la sonda, sección 6.1). Es
+  coherente con la documentación de `PAG_EXECUTE`: «igual que `PAG_READ` en
+  la arquitectura Intel 386» (fila «`DosAllocMem` y `DosFreeMem`» de
+  `docs/fuentes.md`).
