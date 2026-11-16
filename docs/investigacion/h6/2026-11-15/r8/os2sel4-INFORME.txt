@@ -1,0 +1,8 @@
+h6: informe primero=0
+h6: 1O=ok 2D=36 3O=ok 4O=ok 5O=ok 6O=ok 7O=ok 8O=ok
+h6: 9O=ok 10O=ok 11O=ok 12O=ok 13O=ok 14O=ok 15O=ok 16O=ok
+h6: 17O=ok 18O=ok 19O=ok 20O=ok 21O=ok 22O=ok 23O=ok 24O=ok
+h6: 25O=ok 26O=ok 27O=ok 28O=ok 29O=ok 30O=ok 31O=ok 32O=ok
+h6: 33O=ok 34O=ok 35O=ok 36O=ok 37O=ok 38S=0 39S=0009000D 40O=ok
+h6: 41O=ok 42D=375 43O=ok 44O=ok 45O=ok 46O=ok 47O=ok 48O=ok
+h6: 49O=ok 50O=ok 51O=ok

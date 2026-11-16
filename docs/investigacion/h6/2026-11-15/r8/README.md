@@ -111,3 +111,13 @@ están en la tabla del mapa.
   (`KbdGetStatus`, líneas 244 y 245, lista 376 y 439).
 - **Inferido:** `os2char2.dll` se comporta como si `KbdGetStatus` hiciera el
   trabajo de `KbdSetStatus`, que sí tiene `fsMask` como entrada.
+
+**`H6.EXE` en os2sel4, imagen `h6` en B, commit `cd44132`:** código 0. El
+informe, leído de COM1 (`os2sel4-INFORME.txt`), tiene `primero=0`, los 47
+casos O en `ok`, 2D=36, 42D=375, 38S=0 y 39S=0009000D. La pantalla final con
+el informe es la esperada.
+
+**Comparación.** Los dos sistemas dan código 0 y cada caso cumple el
+contrato de su referencia (criterio 5). Los 47 casos O coinciden. Los
+casos D tienen el valor de cada referencia. Los casos S son los únicos con
+resultados que todavía no se clasificaron.
