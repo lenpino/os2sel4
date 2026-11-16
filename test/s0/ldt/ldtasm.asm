@@ -9,6 +9,10 @@
 ; cual = 0 calls DosFlatToSel and 1 DosSelToFlat. ESP and the registers of
 ; the caller are restored from memory afterwards, whatever the call did.
 ;
+; ldt_leer(sel, off) (corrida LDT2, D-275, 8) loads sel in ES, reads the
+; doubleword at ES:off and restores ES: the base of the descriptor is
+; compared with a flat read of the same bytes, which are the probe's own.
+;
 ; s0_ptr16() returns the 16:16 pointer to rutina16, fixed by the loader
 ; with a 16:16 fixup with the alias flag: its selector is the one of the
 ; 16:16_ALIAS object of this probe.
@@ -46,6 +50,17 @@ s0_ptr16 proc near
     mov eax, [eax]
     ret
 s0_ptr16 endp
+
+public ldt_leer
+ldt_leer proc near
+    mov ecx, [esp + 4]
+    mov edx, [esp + 8]
+    push es
+    mov es, cx
+    mov eax, es:[edx]
+    pop es
+    ret
+ldt_leer endp
 
 public ldt_llamar
 ldt_llamar proc near

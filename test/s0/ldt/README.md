@@ -31,6 +31,18 @@ de R0» de `docs/specs/H6b.md`.
   - `F2SALTO`: dos direcciones que el mapeo no representa (≥ 512 MB).
   - `S2F`: los 16:16 de dos direcciones válidas.
   - `S2FMAL`: dos selectores sin descriptor de un objeto.
+- **`LDT2`** (`S0 LDT2`, salida `OUT\LDT2.TXT`): los puntos «a confirmar»
+  de D-275 (8), en un proceso bajo el manejador de excepciones.
+  - `LAR` y `LSL` de los tres tiles de un objeto de 192 KB comprometido
+    entero, y de los dos de uno de 100 KB (el último, parcial, de 0x9000
+    bytes).
+  - El tipo de descriptor de dos objetos de `DosAllocMem` con
+    `PAG_EXECUTE | PAG_READ` y con `PAG_EXECUTE | PAG_READ | PAG_WRITE`.
+  - La base: la sonda llena sus propios objetos con bytes conocidos y lee
+    cuatro dobles palabras planas y por el selector tiled cargado en ES
+    (`ldt_leer` de `ldtasm.asm`), en tiles 0, 1 y 2 y en el tile parcial.
+    Si las dos lecturas coinciden, la base es índice × 64 KB. Solo lee
+    memoria de la propia sonda (D-162).
 - **Importaciones:** `DosWrite` (282), `DosQuerySysInfo` (348), `DosExit`
   (234), `DosSetExceptionHandler` (354), `DosUnsetExceptionHandler` (355),
   `DosAllocMem` (299), `DosFreeMem` (304), `DosFlatToSel` (425) y

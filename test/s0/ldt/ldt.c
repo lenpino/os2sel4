@@ -19,6 +19,11 @@
  *   F2SALTO   two addresses that the mapping cannot represent (>= 512 MB)
  *   S2F       EAX and the stack hold the 16:16 of two valid addresses
  *   S2FMAL    two selectors without a descriptor of an object
+ *   LDT2      the points «a confirmar» of D-275 (8): the three tiles of a
+ *             committed 192 KB object, the last partial tile of a 100 KB
+ *             one, the type of objects with PAG_EXECUTE, and the base: the
+ *             probe's own bytes read through a tiled selector loaded in ES
+ *             and compared with a flat read
  * The result is also measured with LAR and LSL when its halves can be
  * selectors.
  */
@@ -31,6 +36,7 @@
 /* ldtasm.asm. */
 ULONG __syscall s0_ptr16(void);
 void __syscall ldt_llamar(ULONG cual, ULONG eax_in, ULONG pila_in, ULONG *out);
+ULONG __syscall ldt_leer(ULONG sel, ULONG off);
 
 static ULONG sel_de(ULONG dir)
 {
@@ -98,6 +104,60 @@ static void selectores(void)
     medir("sel_000F", 0x000F);
 }
 
+/* The tiles of an object of cb bytes, with names <c>_t<i>. */
+static void tiles(const char *c, void *p, ULONG cb)
+{
+    static char nombre[24];
+    ULONG i, n;
+
+    for (i = 0; p != 0 && i * K64 < cb; i++) {
+        for (n = 0; c[n] && n < sizeof nombre - 4; n++)
+            nombre[n] = c[n];
+        nombre[n++] = '_';
+        nombre[n++] = 't';
+        nombre[n++] = (char)('0' + i);
+        nombre[n] = 0;
+        medir(nombre, sel_de((ULONG)p + i * K64));
+    }
+}
+
+/* The doubleword at flat address dir, read flat and through its tiled
+ * selector: equal if the base of the descriptor is index × 64 KB. */
+static void base(const char *c, ULONG dir)
+{
+    s0_hex(c, "dir", dir);
+    s0_hex(c, "plano", *(volatile const ULONG *)dir);
+    s0_hex(c, "por_selector", ldt_leer(sel_de(dir), dir & 0xFFFFu));
+}
+
+static void ldt2(void)
+{
+    UCHAR *a, *b;
+    void *x, *y;
+    ULONG i;
+
+    a = reservar("c192", 3 * K64, PAG_READ | PAG_WRITE | PAG_COMMIT);
+    tiles("c192", a, 3 * K64);
+    b = reservar("c100", 100u * 1024u, PAG_READ | PAG_WRITE | PAG_COMMIT);
+    tiles("c100", b, 100u * 1024u);
+    x = reservar("exec_lectura", K64, PAG_EXECUTE | PAG_READ | PAG_COMMIT);
+    medir("exec_lectura", sel_de((ULONG)x));
+    y = reservar("exec_escritura", K64, PAG_EXECUTE | PAG_READ | PAG_WRITE | PAG_COMMIT);
+    medir("exec_escritura", sel_de((ULONG)y));
+    if (a == 0 || b == 0)
+        return;
+    /* Known bytes: each one a function of its offset in the object. */
+    for (i = 0; i < 3 * K64; i++)
+        a[i] = (UCHAR)(i * 7u + (i >> 16) * 31u + 3u);
+    for (i = 0; i < 100u * 1024u; i++)
+        b[i] = (UCHAR)(i * 13u + 5u);
+    s0_xcpt_caso("base");
+    base("base_c192_t0", (ULONG)a + 0x10u);
+    base("base_c192_t1", (ULONG)a + K64 + 0x1234u);
+    base("base_c192_t2", (ULONG)a + 2 * K64 + 0xFFF0u);
+    base("base_c100_t1", (ULONG)b + K64 + 0x8FF0u);
+}
+
 static void llamada(const char *c, ULONG cual, ULONG eax_in, ULONG pila_in)
 {
     static const char *const regs[] = { "eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "eflags", "pila_retirada" };
@@ -122,6 +182,11 @@ static void conversion(const char *v)
     void *a, *b;
     ULONG pa, pb;
 
+    if (s0_es(v, "LDT2")) {
+        s0_xcpt_caso(v);
+        ldt2();
+        return;
+    }
     a = reservar("obj_a", 2 * K64, PAG_READ | PAG_WRITE | PAG_COMMIT);
     b = reservar("obj_b", K64, PAG_READ | PAG_WRITE | PAG_COMMIT);
     pa = (ULONG)a;
