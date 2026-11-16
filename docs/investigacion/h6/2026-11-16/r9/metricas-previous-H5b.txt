@@ -1,0 +1,1711 @@
+metricas: 59762 líneas, 2393 binarios, estilo 209, cobertura 87.0 % de líneas y 76.7 % de ramas, 0 avisos (detalle en /os2sel4/out/calidad/metricas.json)
+metricas: 1709 diferencias con out/calidad/metricas-cierre-H5b.json
+  binarios.A-h6s/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6s/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.A-h6s/servers/console/CMakeFiles/console.dir/console.c.obj: 63392 -> 63832
+  binarios.A-h6s/servers/console/console: 197416 -> 197696
+  binarios.A-h6s/test/h6s/CMakeFiles/h6snat.dir/h6snat.c.obj: 43488 -> 44320
+  binarios.A-h6s/test/h6s/h6snat: 138696 -> 138968
+  binarios.A-s10n/images/roottask-image-x86_64-pc99: 557704 -> 583384
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/__/out/gen-s10n/servers/root/gen_task_demux.c.obj: 15656 -> 15752
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41056 -> 41152
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66000 -> 66096
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75192 -> 75288
+  binarios.A-s10n/roottask/roottask: 557704 -> 583384
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_xfer_demux.c.obj: 7824 -> 7920
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/console.c.obj: 25968 -> 63600
+  binarios.A-s10n/servers/console/console: 130000 -> 197680
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10n/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10n/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10n/servers/memory/gen_vmctl_demux.c.obj: 19736 -> 19824
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57624 -> 57720
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33640 -> 33736
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.A-s10n/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.A-s10n/servers/memory/memory: 207720 -> 207856
+  binarios.A-s10n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10n/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.A-s10n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10n/servers/objects/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.A-s10n/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23600 -> 23696
+  binarios.A-s10n/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.A-s10n/servers/objects/objects: 116392 -> 116496
+  binarios.A-s10n/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s10n/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.A-s10n/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34832
+  binarios.A-s10n/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.A-s10n/servers/proc/proc: 129224 -> 129320
+  binarios.A-s10n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10n/servers/time/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.A-s10n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10n/servers/time/gen_time_demux.c.obj: 15440 -> 15528
+  binarios.A-s10n/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.A-s10n/servers/time/CMakeFiles/time.dir/time.c.obj: 40592 -> 40936
+  binarios.A-s10n/servers/time/time: 139024 -> 139408
+  binarios.A-s10n/test/s10n/CMakeFiles/s10nlibera.dir/s10nlibera.c.obj: 7392 -> 7480
+  binarios.A-s10n/test/s10n/CMakeFiles/s10ntest.dir/s10ntest.c.obj: 20120 -> 20216
+  binarios.A-s10n/test/s10n/archive.o: 335080 -> 360680
+  binarios.A-s10n/test/s10n/archive_4k.o: 335080 -> 360680
+  binarios.A-s10n/test/s10n/cpio/console: 47376 -> 72920
+  binarios.A-s10n/test/s10n/cpio/time: 48784 -> 48824
+  binarios.A-s10n/test/s10n/s10nlibera: 73408 -> 73464
+  binarios.A-s10n/test/s10n/s10ntest: 100096 -> 100176
+  binarios.A-s11n/images/roottask-image-x86_64-pc99: 648368 -> 674048
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/__/out/gen-s11n/servers/root/gen_task_demux.c.obj: 15704 -> 15800
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41104 -> 41200
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66048 -> 66136
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75192 -> 75288
+  binarios.A-s11n/roottask/roottask: 648368 -> 674048
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_xfer_demux.c.obj: 7872 -> 7968
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/console.c.obj: 26008 -> 63648
+  binarios.A-s11n/servers/console/console: 130048 -> 197728
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11n/servers/memory/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11n/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11n/servers/memory/gen_vmctl_demux.c.obj: 19776 -> 19872
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57648 -> 57744
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33640 -> 33736
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.A-s11n/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.A-s11n/servers/memory/memory: 207760 -> 207896
+  binarios.A-s11n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s11n/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.A-s11n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s11n/servers/objects/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.A-s11n/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23672 -> 23768
+  binarios.A-s11n/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.A-s11n/servers/objects/objects: 116448 -> 116552
+  binarios.A-s11n/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s11n/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.A-s11n/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34880
+  binarios.A-s11n/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.A-s11n/servers/proc/proc: 129264 -> 129368
+  binarios.A-s11n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s11n/servers/time/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.A-s11n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s11n/servers/time/gen_time_demux.c.obj: 15480 -> 15576
+  binarios.A-s11n/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.A-s11n/servers/time/CMakeFiles/time.dir/time.c.obj: 40592 -> 40936
+  binarios.A-s11n/servers/time/time: 139064 -> 139448
+  binarios.A-s11n/test/s11n/CMakeFiles/s11nnat.dir/s11nnat.c.obj: 14352 -> 14448
+  binarios.A-s11n/test/s11n/CMakeFiles/s11nsin.dir/s11nsin.c.obj: 8064 -> 8160
+  binarios.A-s11n/test/s11n/CMakeFiles/s11ntest.dir/s11ntest.c.obj: 15944 -> 16040
+  binarios.A-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.A-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.A-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.A-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_sinkctl_demux.c.obj: 9056 -> 9152
+  binarios.A-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_xfer_demux.c.obj: 7864 -> 7960
+  binarios.A-s11n/test/s11n/CMakeFiles/sink.dir/__/s11/sink.c.obj: 25144 -> 25232
+  binarios.A-s11n/test/s11n/archive.o: 425704 -> 451304
+  binarios.A-s11n/test/s11n/archive_4k.o: 425704 -> 451304
+  binarios.A-s11n/test/s11n/cpio/console: 47376 -> 72920
+  binarios.A-s11n/test/s11n/cpio/time: 48784 -> 48824
+  binarios.A-s11n/test/s11n/s11nnat: 97832 -> 97936
+  binarios.A-s11n/test/s11n/s11nsin: 88560 -> 88648
+  binarios.A-s11n/test/s11n/s11ntest: 114064 -> 114184
+  binarios.A-s11n/test/s11n/sink: 120096 -> 120224
+  binarios.A-s12n/images/roottask-image-x86_64-pc99: 653488 -> 679168
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/__/out/gen-s12n/servers/root/gen_task_demux.c.obj: 15704 -> 15800
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41104 -> 41200
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66048 -> 66136
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75192 -> 75288
+  binarios.A-s12n/roottask/roottask: 653488 -> 679168
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_proclife_demux.c.obj: 7840 -> 7928
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_xfer_demux.c.obj: 7872 -> 7968
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/console.c.obj: 26008 -> 63648
+  binarios.A-s12n/servers/console/console: 130048 -> 197728
+  binarios.A-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.A-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.A-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.A-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_xfer_demux.c.obj: 7872 -> 7960
+  binarios.A-s12n/servers/files/CMakeFiles/files.dir/servidor.c.obj: 24168 -> 24256
+  binarios.A-s12n/servers/files/files: 137048 -> 137176
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12n/servers/memory/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12n/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12n/servers/memory/gen_vmctl_demux.c.obj: 19776 -> 19872
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57648 -> 57744
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33640 -> 33736
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.A-s12n/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.A-s12n/servers/memory/memory: 207760 -> 207896
+  binarios.A-s12n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s12n/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.A-s12n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s12n/servers/objects/gen_proclife_demux.c.obj: 7840 -> 7928
+  binarios.A-s12n/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23672 -> 23768
+  binarios.A-s12n/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.A-s12n/servers/objects/objects: 116448 -> 116552
+  binarios.A-s12n/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s12n/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.A-s12n/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34880
+  binarios.A-s12n/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.A-s12n/servers/proc/proc: 129264 -> 129376
+  binarios.A-s12n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s12n/servers/time/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.A-s12n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s12n/servers/time/gen_time_demux.c.obj: 15480 -> 15576
+  binarios.A-s12n/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.A-s12n/servers/time/CMakeFiles/time.dir/time.c.obj: 40592 -> 40936
+  binarios.A-s12n/servers/time/time: 139064 -> 139448
+  binarios.A-s12n/test/s12n/CMakeFiles/s12na.dir/s12nnat.c.obj: 18648 -> 18744
+  binarios.A-s12n/test/s12n/CMakeFiles/s12nb.dir/s12nnat.c.obj: 13872 -> 13968
+  binarios.A-s12n/test/s12n/CMakeFiles/s12ntest.dir/s12ntest.c.obj: 14064 -> 14152
+  binarios.A-s12n/test/s12n/archive.o: 430824 -> 456424
+  binarios.A-s12n/test/s12n/archive_4k.o: 430824 -> 456424
+  binarios.A-s12n/test/s12n/cpio/console: 47376 -> 72920
+  binarios.A-s12n/test/s12n/cpio/time: 48784 -> 48824
+  binarios.A-s12n/test/s12n/s12na: 97776 -> 97872
+  binarios.A-s12n/test/s12n/s12nb: 88568 -> 88648
+  binarios.A-s12n/test/s12n/s12ntest: 102232 -> 102336
+  binarios.A-s3/images/roottask-image-x86_64-pc99: 574576 -> 574664
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/__/out/gen-s3/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/main.c.obj: 41048 -> 41144
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 65984 -> 66080
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75184 -> 75272
+  binarios.A-s3/roottask/roottask: 574576 -> 574664
+  binarios.A-s3/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s3/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.A-s3/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s3/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s3/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.A-s3/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.A-s3/servers/objects/objects: 116368 -> 116472
+  binarios.A-s3/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s3/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.A-s3/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34536 -> 34824
+  binarios.A-s3/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.A-s3/servers/proc/proc: 129200 -> 129296
+  binarios.A-s3/servers/time/CMakeFiles/time.dir/__/__/out/gen-s3/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.A-s3/servers/time/CMakeFiles/time.dir/__/__/out/gen-s3/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.A-s3/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.A-s3/servers/time/CMakeFiles/time.dir/time.c.obj: 40576 -> 40920
+  binarios.A-s3/servers/time/time: 139000 -> 139384
+  binarios.A-s3/test/s3/CMakeFiles/s3child.dir/s3child.c.obj: 4944 -> 5032
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_con.dir/__/__/out/gen-s3/servers/console/gen_echo_con_demux.c.obj: 6616 -> 6712
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_con.dir/__/__/out/gen-s3/servers/console/gen_proclife_demux.c.obj: 7192 -> 7288
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_con.dir/__/__/out/gen-s3/servers/console/gen_xfer_demux.c.obj: 7232 -> 7320
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_con.dir/s3echo_con.c.obj: 14512 -> 14608
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s3/servers/memory/gen_echo_mem_demux.c.obj: 8640 -> 8736
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s3/servers/memory/gen_proclife_demux.c.obj: 7192 -> 7280
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_mem.dir/s3echo_mem.c.obj: 17824 -> 17912
+  binarios.A-s3/test/s3/CMakeFiles/s3echo_os2.dir/s3echo_os2.c.obj: 23736 -> 23832
+  binarios.A-s3/test/s3/CMakeFiles/s3mon.dir/s3mon.c.obj: 9288 -> 9384
+  binarios.A-s3/test/s3/CMakeFiles/s3test.dir/s3test.c.obj: 12416 -> 12504
+  binarios.A-s3/test/s3/cpio/s3echo_con: 37288 -> 37408
+  binarios.A-s3/test/s3/cpio/time: 48784 -> 48824
+  binarios.A-s3/test/s3/s3child: 78648 -> 78712
+  binarios.A-s3/test/s3/s3echo_con: 103608 -> 104304
+  binarios.A-s3/test/s3/s3echo_mem: 98272 -> 98352
+  binarios.A-s3/test/s3/s3echo_os2: 109560 -> 109648
+  binarios.A-s3/test/s3/s3mon: 78200 -> 78256
+  binarios.A-s3/test/s3/s3test: 84424 -> 84488
+  binarios.A-s5/images/roottask-image-x86_64-pc99: 580720 -> 606408
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/__/out/gen-s5/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/main.c.obj: 41048 -> 41144
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 65984 -> 66080
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75184 -> 75272
+  binarios.A-s5/roottask/roottask: 580720 -> 606408
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63584
+  binarios.A-s5/servers/console/console: 129968 -> 197648
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s5/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s5/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s5/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57608 -> 57704
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33616 -> 33704
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.A-s5/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.A-s5/servers/memory/memory: 207688 -> 207832
+  binarios.A-s5/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s5/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.A-s5/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s5/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s5/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.A-s5/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.A-s5/servers/objects/objects: 116368 -> 116472
+  binarios.A-s5/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s5/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.A-s5/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34536 -> 34824
+  binarios.A-s5/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.A-s5/servers/proc/proc: 129200 -> 129296
+  binarios.A-s5/servers/time/CMakeFiles/time.dir/__/__/out/gen-s5/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.A-s5/servers/time/CMakeFiles/time.dir/__/__/out/gen-s5/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.A-s5/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.A-s5/servers/time/CMakeFiles/time.dir/time.c.obj: 40576 -> 40920
+  binarios.A-s5/servers/time/time: 139000 -> 139384
+  binarios.A-s5/test/s5/CMakeFiles/s5probe.dir/s5probe.c.obj: 10536 -> 10624
+  binarios.A-s5/test/s5/CMakeFiles/s5test.dir/s5test.c.obj: 41224 -> 41320
+  binarios.A-s5/test/s5/archive.o: 358120 -> 383720
+  binarios.A-s5/test/s5/archive_4k.o: 358120 -> 383720
+  binarios.A-s5/test/s5/cpio/console: 47376 -> 72920
+  binarios.A-s5/test/s5/cpio/time: 48784 -> 48824
+  binarios.A-s5/test/s5/s5probe: 89664 -> 89728
+  binarios.A-s5/test/s5/s5test: 132696 -> 132784
+  binarios.A-s7/images/roottask-image-x86_64-pc99: 553072 -> 578760
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/__/out/gen-s7/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/main.c.obj: 41048 -> 41144
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 65984 -> 66080
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75184 -> 75272
+  binarios.A-s7/roottask/roottask: 553072 -> 578760
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63584
+  binarios.A-s7/servers/console/console: 129968 -> 197648
+  binarios.A-s7/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s7/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.A-s7/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s7/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s7/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.A-s7/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.A-s7/servers/objects/objects: 116368 -> 116472
+  binarios.A-s7/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s7/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.A-s7/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34536 -> 34824
+  binarios.A-s7/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.A-s7/servers/proc/proc: 129200 -> 129296
+  binarios.A-s7/servers/time/CMakeFiles/time.dir/__/__/out/gen-s7/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.A-s7/servers/time/CMakeFiles/time.dir/__/__/out/gen-s7/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.A-s7/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.A-s7/servers/time/CMakeFiles/time.dir/time.c.obj: 40576 -> 40920
+  binarios.A-s7/servers/time/time: 139000 -> 139384
+  binarios.A-s7/test/s7/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s7/servers/memory/gen_echo_mem_demux.c.obj: 8640 -> 8736
+  binarios.A-s7/test/s7/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s7/servers/memory/gen_proclife_demux.c.obj: 7192 -> 7280
+  binarios.A-s7/test/s7/CMakeFiles/s3echo_mem.dir/__/s3/s3echo_mem.c.obj: 17824 -> 17912
+  binarios.A-s7/test/s7/CMakeFiles/s3echo_os2.dir/__/s3/s3echo_os2.c.obj: 23736 -> 23832
+  binarios.A-s7/test/s7/CMakeFiles/s7peer.dir/s7peer.c.obj: 7072 -> 7168
+  binarios.A-s7/test/s7/CMakeFiles/s7test.dir/s7test.c.obj: 12328 -> 12416
+  binarios.A-s7/test/s7/archive.o: 330472 -> 356072
+  binarios.A-s7/test/s7/archive_4k.o: 330472 -> 356072
+  binarios.A-s7/test/s7/cpio/console: 47376 -> 72920
+  binarios.A-s7/test/s7/cpio/time: 48784 -> 48824
+  binarios.A-s7/test/s7/s3echo_mem: 98272 -> 98352
+  binarios.A-s7/test/s7/s3echo_os2: 109560 -> 109648
+  binarios.A-s7/test/s7/s7peer: 80224 -> 80288
+  binarios.A-s7/test/s7/s7test: 81832 -> 81904
+  binarios.A-s8/images/roottask-image-x86_64-pc99: 573040 -> 598728
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/__/out/gen-s8/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/main.c.obj: 41048 -> 41144
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 65984 -> 66080
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75184 -> 75272
+  binarios.A-s8/roottask/roottask: 573040 -> 598728
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63584
+  binarios.A-s8/servers/console/console: 129968 -> 197648
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s8/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s8/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s8/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57608 -> 57704
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33616 -> 33704
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.A-s8/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.A-s8/servers/memory/memory: 207688 -> 207832
+  binarios.A-s8/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s8/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.A-s8/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s8/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s8/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.A-s8/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.A-s8/servers/objects/objects: 116368 -> 116472
+  binarios.A-s8/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s8/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.A-s8/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34536 -> 34824
+  binarios.A-s8/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.A-s8/servers/proc/proc: 129200 -> 129296
+  binarios.A-s8/servers/time/CMakeFiles/time.dir/__/__/out/gen-s8/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.A-s8/servers/time/CMakeFiles/time.dir/__/__/out/gen-s8/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.A-s8/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.A-s8/servers/time/CMakeFiles/time.dir/time.c.obj: 40576 -> 40920
+  binarios.A-s8/servers/time/time: 139000 -> 139384
+  binarios.A-s8/test/s8/CMakeFiles/s8native.dir/s8native.c.obj: 13456 -> 13552
+  binarios.A-s8/test/s8/CMakeFiles/s8test.dir/s8test.c.obj: 23800 -> 23896
+  binarios.A-s8/test/s8/archive.o: 350440 -> 376040
+  binarios.A-s8/test/s8/archive_4k.o: 350440 -> 376040
+  binarios.A-s8/test/s8/cpio/console: 47376 -> 72920
+  binarios.A-s8/test/s8/cpio/time: 48784 -> 48824
+  binarios.A-s8/test/s8/s8native: 99944 -> 100056
+  binarios.A-s8/test/s8/s8test: 115400 -> 115512
+  binarios.A-s9/images/roottask-image-x86_64-pc99: 657520 -> 683208
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/__/out/gen-s9/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/main.c.obj: 41048 -> 41144
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 65984 -> 66080
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75184 -> 75272
+  binarios.A-s9/roottask/roottask: 657520 -> 683208
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63584
+  binarios.A-s9/servers/console/console: 129968 -> 197648
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57608 -> 57704
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33616 -> 33704
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.A-s9/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.A-s9/servers/memory/memory: 207688 -> 207832
+  binarios.A-s9/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s9/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.A-s9/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s9/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-s9/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.A-s9/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.A-s9/servers/objects/objects: 116368 -> 116472
+  binarios.A-s9/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s9/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.A-s9/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34536 -> 34824
+  binarios.A-s9/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.A-s9/servers/proc/proc: 129200 -> 129296
+  binarios.A-s9/servers/time/CMakeFiles/time.dir/__/__/out/gen-s9/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.A-s9/servers/time/CMakeFiles/time.dir/__/__/out/gen-s9/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.A-s9/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.A-s9/servers/time/CMakeFiles/time.dir/time.c.obj: 40576 -> 40920
+  binarios.A-s9/servers/time/time: 139000 -> 139384
+  binarios.A-s9/test/s9/CMakeFiles/s9cancela.dir/s9cancela.c.obj: 7896 -> 7992
+  binarios.A-s9/test/s9/CMakeFiles/s9srv.dir/s9srv.c.obj: 12936 -> 13032
+  binarios.A-s9/test/s9/CMakeFiles/s9test.dir/s9test.c.obj: 17888 -> 17984
+  binarios.A-s9/test/s9/archive.o: 434920 -> 460520
+  binarios.A-s9/test/s9/archive_4k.o: 434920 -> 460520
+  binarios.A-s9/test/s9/cpio/console: 47376 -> 72920
+  binarios.A-s9/test/s9/cpio/time: 48784 -> 48824
+  binarios.A-s9/test/s9/s9cancela: 81464 -> 81520
+  binarios.A-s9/test/s9/s9hijo: 77760 -> 77800
+  binarios.A-s9/test/s9/s9srv: 116992 -> 117096
+  binarios.A-s9/test/s9/s9test: 85088 -> 85144
+  binarios.A-st/images/roottask-image-x86_64-pc99: 604784 -> 630472
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/__/out/gen-st/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/main.c.obj: 41048 -> 41144
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 65984 -> 66080
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75184 -> 75272
+  binarios.A-st/roottask/roottask: 604784 -> 630472
+  binarios.A-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.A-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.A-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.A-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.A-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.A-st/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63584
+  binarios.A-st/servers/console/console: 129968 -> 197648
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-st/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-st/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-st/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57608 -> 57704
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33616 -> 33704
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.A-st/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.A-st/servers/memory/memory: 207688 -> 207832
+  binarios.A-st/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-st/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.A-st/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-st/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.A-st/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.A-st/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.A-st/servers/objects/objects: 116368 -> 116472
+  binarios.A-st/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-st/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.A-st/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34536 -> 34824
+  binarios.A-st/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.A-st/servers/proc/proc: 129200 -> 129296
+  binarios.A-st/servers/time/CMakeFiles/time.dir/__/__/out/gen-st/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.A-st/servers/time/CMakeFiles/time.dir/__/__/out/gen-st/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.A-st/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.A-st/servers/time/CMakeFiles/time.dir/time.c.obj: 40576 -> 40920
+  binarios.A-st/servers/time/time: 139000 -> 139384
+  binarios.A-st/test/st/CMakeFiles/stespera.dir/stespera.c.obj: 5472 -> 5568
+  binarios.A-st/test/st/CMakeFiles/stsrv.dir/stsrv.c.obj: 15112 -> 15208
+  binarios.A-st/test/st/CMakeFiles/sttest.dir/sttest.c.obj: 23888 -> 23984
+  binarios.A-st/test/st/archive.o: 382184 -> 407784
+  binarios.A-st/test/st/archive_4k.o: 382184 -> 407784
+  binarios.A-st/test/st/cpio/console: 47376 -> 72920
+  binarios.A-st/test/st/cpio/time: 48784 -> 48824
+  binarios.A-st/test/st/stespera: 82376 -> 82456
+  binarios.A-st/test/st/stsrv: 111216 -> 111304
+  binarios.A-st/test/st/sttest: 99024 -> 99104
+  binarios.A/images/roottask-image-x86_64-pc99: 208344 -> 208408
+  binarios.A/roottask/CMakeFiles/roottask.dir/__/out/gen/servers/root/gen_task_demux.c.obj: 15680 -> 15776
+  binarios.A/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66008 -> 66096
+  binarios.A/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75160 -> 75256
+  binarios.A/roottask/roottask: 208344 -> 208408
+  binarios.B-h5/images/roottask-image-x86_64-pc99: 771800 -> 814888
+  binarios.B-h5/monitor/CMakeFiles/monitor.dir/__/out/gen-h5/monitor/gen_dispatch.c.obj: 53488 -> 90800
+  binarios.B-h5/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48584 -> 49080
+  binarios.B-h5/monitor/monitor: 168288 -> 193768
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/__/out/gen-h5/servers/root/gen_task_demux.c.obj: 15696 -> 15792
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/main.c.obj: 41144 -> 41232
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66080 -> 66168
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-h5/roottask/roottask: 771800 -> 814888
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/__/__/out/gen-h5/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/__/__/out/gen-h5/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/__/__/out/gen-h5/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/__/__/out/gen-h5/servers/console/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/__/__/out/gen-h5/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/__/__/out/gen-h5/servers/console/gen_xfer_demux.c.obj: 7864 -> 7960
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/console.c.obj: 26000 -> 63680
+  binarios.B-h5/servers/console/console: 130384 -> 198064
+  binarios.B-h5/servers/files/CMakeFiles/files.dir/__/__/out/gen-h5/servers/files/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-h5/servers/files/CMakeFiles/files.dir/__/__/out/gen-h5/servers/files/gen_objref_demux.c.obj: 11136 -> 11232
+  binarios.B-h5/servers/files/CMakeFiles/files.dir/__/__/out/gen-h5/servers/files/gen_proclife_demux.c.obj: 7824 -> 7912
+  binarios.B-h5/servers/files/CMakeFiles/files.dir/__/__/out/gen-h5/servers/files/gen_xfer_demux.c.obj: 7864 -> 7952
+  binarios.B-h5/servers/files/CMakeFiles/files.dir/servidor.c.obj: 24152 -> 24240
+  binarios.B-h5/servers/files/files: 137072 -> 137200
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h5/servers/memory/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h5/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h5/servers/memory/gen_vmctl_demux.c.obj: 19768 -> 19864
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57664 -> 57760
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-h5/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-h5/servers/memory/memory: 218568 -> 218712
+  binarios.B-h5/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h5/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-h5/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h5/servers/objects/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-h5/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23656 -> 23752
+  binarios.B-h5/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-h5/servers/objects/objects: 116472 -> 116576
+  binarios.B-h5/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 82480 -> 82728
+  binarios.B-h5/servers/os2/os2: 338424 -> 338640
+  binarios.B-h5/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h5/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-h5/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34912
+  binarios.B-h5/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-h5/servers/proc/proc: 129304 -> 129416
+  binarios.B-h5/servers/time/CMakeFiles/time.dir/__/__/out/gen-h5/servers/time/gen_proclife_demux.c.obj: 7824 -> 7912
+  binarios.B-h5/servers/time/CMakeFiles/time.dir/__/__/out/gen-h5/servers/time/gen_time_demux.c.obj: 15472 -> 15568
+  binarios.B-h5/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-h5/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-h5/servers/time/time: 139416 -> 139800
+  binarios.B-h5/test/h5/archive.o: 534760 -> 577768
+  binarios.B-h5/test/h5/archive_4k.o: 534760 -> 577768
+  binarios.B-h5/test/h5/cpio/console: 47376 -> 72920
+  binarios.B-h5/test/h5/cpio/monitor: 66392 -> 83408
+  binarios.B-h5/test/h5/cpio/time: 48784 -> 48824
+  binarios.B-h6s/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6s/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-h6s/servers/console/CMakeFiles/console.dir/console.c.obj: 63432 -> 63880
+  binarios.B-h6s/servers/console/console: 197792 -> 198064
+  binarios.B-h6s/test/h6s/CMakeFiles/h6snat.dir/h6snat.c.obj: 43488 -> 44320
+  binarios.B-h6s/test/h6s/h6snat: 138744 -> 139016
+  binarios.B-n4/images/roottask-image-x86_64-pc99: 998104 -> 1042216
+  binarios.B-n4/monitor/CMakeFiles/monitor.dir/__/out/gen-n4/monitor/gen_dispatch.c.obj: 53488 -> 90800
+  binarios.B-n4/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48584 -> 49080
+  binarios.B-n4/monitor/monitor: 168288 -> 193768
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/__/out/gen-n4/servers/root/gen_task_demux.c.obj: 15696 -> 15792
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/main.c.obj: 41144 -> 41232
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66080 -> 66168
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-n4/roottask/roottask: 998104 -> 1042216
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/__/__/out/gen-n4/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/__/__/out/gen-n4/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/__/__/out/gen-n4/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/__/__/out/gen-n4/servers/console/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/__/__/out/gen-n4/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/__/__/out/gen-n4/servers/console/gen_xfer_demux.c.obj: 7864 -> 7960
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/console.c.obj: 26000 -> 63680
+  binarios.B-n4/servers/console/console: 130384 -> 198064
+  binarios.B-n4/servers/files/CMakeFiles/files.dir/__/__/out/gen-n4/servers/files/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-n4/servers/files/CMakeFiles/files.dir/__/__/out/gen-n4/servers/files/gen_objref_demux.c.obj: 11136 -> 11232
+  binarios.B-n4/servers/files/CMakeFiles/files.dir/__/__/out/gen-n4/servers/files/gen_proclife_demux.c.obj: 7824 -> 7912
+  binarios.B-n4/servers/files/CMakeFiles/files.dir/__/__/out/gen-n4/servers/files/gen_xfer_demux.c.obj: 7864 -> 7952
+  binarios.B-n4/servers/files/CMakeFiles/files.dir/servidor.c.obj: 24152 -> 24240
+  binarios.B-n4/servers/files/files: 137072 -> 137200
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-n4/servers/memory/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-n4/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-n4/servers/memory/gen_vmctl_demux.c.obj: 19768 -> 19864
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57664 -> 57760
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-n4/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-n4/servers/memory/memory: 218568 -> 218712
+  binarios.B-n4/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-n4/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-n4/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-n4/servers/objects/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-n4/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23656 -> 23752
+  binarios.B-n4/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-n4/servers/objects/objects: 116472 -> 116576
+  binarios.B-n4/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 82480 -> 82728
+  binarios.B-n4/servers/os2/os2: 338424 -> 338640
+  binarios.B-n4/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-n4/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-n4/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34912
+  binarios.B-n4/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-n4/servers/proc/proc: 129304 -> 129416
+  binarios.B-n4/servers/time/CMakeFiles/time.dir/__/__/out/gen-n4/servers/time/gen_proclife_demux.c.obj: 7824 -> 7912
+  binarios.B-n4/servers/time/CMakeFiles/time.dir/__/__/out/gen-n4/servers/time/gen_time_demux.c.obj: 15472 -> 15568
+  binarios.B-n4/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-n4/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-n4/servers/time/time: 139416 -> 139800
+  binarios.B-n4/test/n4/archive.o: 761064 -> 805096
+  binarios.B-n4/test/n4/archive_4k.o: 761064 -> 805096
+  binarios.B-n4/test/n4/cpio/console: 47376 -> 72920
+  binarios.B-n4/test/n4/cpio/monitor: 66392 -> 83408
+  binarios.B-n4/test/n4/cpio/time: 48784 -> 48824
+  binarios.B-s10/images/roottask-image-x86_64-pc99: 768184 -> 811784
+  binarios.B-s10/monitor/CMakeFiles/monitor.dir/__/out/gen-s10/monitor/gen_dispatch.c.obj: 47648 -> 84952
+  binarios.B-s10/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48592 -> 49088
+  binarios.B-s10/monitor/monitor: 162488 -> 187960
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/__/out/gen-s10/servers/root/gen_task_demux.c.obj: 15656 -> 15744
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41192
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66040 -> 66128
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75232 -> 75328
+  binarios.B-s10/roottask/roottask: 768184 -> 811784
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10/servers/console/gen_console_demux.c.obj: 8352 -> 8440
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10/servers/console/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10/servers/console/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10/servers/console/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10/servers/console/gen_xfer_demux.c.obj: 7824 -> 7912
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/console.c.obj: 25960 -> 63640
+  binarios.B-s10/servers/console/console: 130344 -> 198032
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7872
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10/servers/memory/gen_vm_demux.c.obj: 9520 -> 9616
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10/servers/memory/gen_vmctl_demux.c.obj: 19728 -> 19824
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57664 -> 57760
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40056 -> 40144
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33680 -> 33776
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23816 -> 23912
+  binarios.B-s10/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10280
+  binarios.B-s10/servers/memory/memory: 218544 -> 218680
+  binarios.B-s10/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10/servers/objects/gen_objects_demux.c.obj: 12768 -> 12856
+  binarios.B-s10/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10/servers/objects/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23592 -> 23688
+  binarios.B-s10/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16040
+  binarios.B-s10/servers/objects/objects: 116424 -> 116528
+  binarios.B-s10/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 81864 -> 82120
+  binarios.B-s10/servers/os2/os2: 338328 -> 338544
+  binarios.B-s10/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s10/servers/proc/gen_proc_demux.c.obj: 13064 -> 13160
+  binarios.B-s10/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34624 -> 34872
+  binarios.B-s10/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s10/servers/proc/proc: 129280 -> 129376
+  binarios.B-s10/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10/servers/time/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s10/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10/servers/time/gen_time_demux.c.obj: 15432 -> 15528
+  binarios.B-s10/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s10/servers/time/CMakeFiles/time.dir/time.c.obj: 40632 -> 40976
+  binarios.B-s10/servers/time/time: 139384 -> 139768
+  binarios.B-s10/test/s10/archive.o: 531176 -> 574696
+  binarios.B-s10/test/s10/archive_4k.o: 531176 -> 574696
+  binarios.B-s10/test/s10/cpio/console: 47376 -> 72920
+  binarios.B-s10/test/s10/cpio/monitor: 62160 -> 79176
+  binarios.B-s10/test/s10/cpio/time: 48784 -> 48824
+  binarios.B-s10a/images/roottask-image-x86_64-pc99: 669360 -> 712456
+  binarios.B-s10a/monitor/CMakeFiles/monitor.dir/__/out/gen-s10a/monitor/gen_dispatch.c.obj: 47648 -> 84960
+  binarios.B-s10a/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48600 -> 49104
+  binarios.B-s10a/monitor/monitor: 162504 -> 187976
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/__/out/gen-s10a/servers/root/gen_task_demux.c.obj: 15656 -> 15752
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/main.c.obj: 41104 -> 41200
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66048 -> 66136
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75240 -> 75336
+  binarios.B-s10a/roottask/roottask: 669360 -> 712456
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10a/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10a/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10a/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10a/servers/console/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10a/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10a/servers/console/gen_xfer_demux.c.obj: 7824 -> 7920
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/console.c.obj: 25968 -> 63648
+  binarios.B-s10a/servers/console/console: 130360 -> 198048
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10a/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10a/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10a/servers/memory/gen_vmctl_demux.c.obj: 19736 -> 19824
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57672 -> 57760
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33688 -> 33784
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.B-s10a/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.B-s10a/servers/memory/memory: 218560 -> 218696
+  binarios.B-s10a/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10a/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.B-s10a/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10a/servers/objects/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10a/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23600 -> 23696
+  binarios.B-s10a/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.B-s10a/servers/objects/objects: 116440 -> 116544
+  binarios.B-s10a/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s10a/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.B-s10a/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34880
+  binarios.B-s10a/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s10a/servers/proc/proc: 129288 -> 129384
+  binarios.B-s10a/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10a/servers/time/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10a/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10a/servers/time/gen_time_demux.c.obj: 15440 -> 15528
+  binarios.B-s10a/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s10a/servers/time/CMakeFiles/time.dir/time.c.obj: 40640 -> 40984
+  binarios.B-s10a/servers/time/time: 139400 -> 139784
+  binarios.B-s10a/test/s10a/CMakeFiles/s10atest.dir/s10atest.c.obj: 41088 -> 41184
+  binarios.B-s10a/test/s10a/archive.o: 432360 -> 475368
+  binarios.B-s10a/test/s10a/archive_4k.o: 432360 -> 475368
+  binarios.B-s10a/test/s10a/cpio/console: 47376 -> 72920
+  binarios.B-s10a/test/s10a/cpio/monitor: 62160 -> 79176
+  binarios.B-s10a/test/s10a/cpio/time: 48784 -> 48824
+  binarios.B-s10a/test/s10a/s10atest: 244640 -> 244816
+  binarios.B-s10n/images/roottask-image-x86_64-pc99: 576688 -> 602376
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/__/out/gen-s10n/servers/root/gen_task_demux.c.obj: 15656 -> 15752
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41104 -> 41200
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66048 -> 66136
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75240 -> 75336
+  binarios.B-s10n/roottask/roottask: 576688 -> 602376
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10n/servers/console/gen_xfer_demux.c.obj: 7824 -> 7920
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/console.c.obj: 25968 -> 63648
+  binarios.B-s10n/servers/console/console: 130360 -> 198048
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10n/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10n/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10n/servers/memory/gen_vmctl_demux.c.obj: 19736 -> 19824
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57672 -> 57760
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33688 -> 33784
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.B-s10n/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.B-s10n/servers/memory/memory: 218560 -> 218696
+  binarios.B-s10n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10n/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.B-s10n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10n/servers/objects/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10n/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23600 -> 23696
+  binarios.B-s10n/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.B-s10n/servers/objects/objects: 116440 -> 116544
+  binarios.B-s10n/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s10n/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.B-s10n/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34880
+  binarios.B-s10n/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s10n/servers/proc/proc: 129288 -> 129384
+  binarios.B-s10n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10n/servers/time/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10n/servers/time/gen_time_demux.c.obj: 15440 -> 15528
+  binarios.B-s10n/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s10n/servers/time/CMakeFiles/time.dir/time.c.obj: 40640 -> 40984
+  binarios.B-s10n/servers/time/time: 139400 -> 139784
+  binarios.B-s10n/test/s10n/CMakeFiles/s10nlibera.dir/s10nlibera.c.obj: 7392 -> 7480
+  binarios.B-s10n/test/s10n/CMakeFiles/s10ntest.dir/s10ntest.c.obj: 20168 -> 20256
+  binarios.B-s10n/test/s10n/archive.o: 339688 -> 365288
+  binarios.B-s10n/test/s10n/archive_4k.o: 339688 -> 365288
+  binarios.B-s10n/test/s10n/cpio/console: 47376 -> 72920
+  binarios.B-s10n/test/s10n/cpio/time: 48784 -> 48824
+  binarios.B-s10n/test/s10n/s10nlibera: 73456 -> 73512
+  binarios.B-s10n/test/s10n/s10ntest: 100144 -> 100224
+  binarios.B-s10p/images/roottask-image-x86_64-pc99: 701616 -> 744200
+  binarios.B-s10p/monitor/CMakeFiles/monitor.dir/__/out/gen-s10p/monitor/gen_dispatch.c.obj: 47648 -> 84960
+  binarios.B-s10p/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 50440 -> 50936
+  binarios.B-s10p/monitor/monitor: 167792 -> 193280
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/__/out/gen-s10p/servers/root/gen_task_demux.c.obj: 15656 -> 15752
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/main.c.obj: 41104 -> 41200
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66048 -> 66136
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75240 -> 75336
+  binarios.B-s10p/roottask/roottask: 701616 -> 744200
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10p/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10p/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10p/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10p/servers/console/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10p/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10p/servers/console/gen_xfer_demux.c.obj: 7824 -> 7920
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/console.c.obj: 25968 -> 63648
+  binarios.B-s10p/servers/console/console: 130360 -> 198048
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10p/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10p/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10p/servers/memory/gen_vmctl_demux.c.obj: 19736 -> 19824
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 59592 -> 59688
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33688 -> 33784
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.B-s10p/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.B-s10p/servers/memory/memory: 218968 -> 219104
+  binarios.B-s10p/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10p/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.B-s10p/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10p/servers/objects/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10p/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23600 -> 23696
+  binarios.B-s10p/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.B-s10p/servers/objects/objects: 116440 -> 116544
+  binarios.B-s10p/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s10p/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.B-s10p/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34880
+  binarios.B-s10p/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s10p/servers/proc/proc: 129288 -> 129384
+  binarios.B-s10p/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10p/servers/time/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10p/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10p/servers/time/gen_time_demux.c.obj: 15440 -> 15528
+  binarios.B-s10p/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s10p/servers/time/CMakeFiles/time.dir/time.c.obj: 40640 -> 40984
+  binarios.B-s10p/servers/time/time: 139400 -> 139784
+  binarios.B-s10p/test/s10p/CMakeFiles/s10ptest.dir/s10ptest.c.obj: 83560 -> 83648
+  binarios.B-s10p/test/s10p/archive.o: 464616 -> 507112
+  binarios.B-s10p/test/s10p/archive_4k.o: 464616 -> 507112
+  binarios.B-s10p/test/s10p/cpio/console: 47376 -> 72920
+  binarios.B-s10p/test/s10p/cpio/monitor: 66432 -> 83456
+  binarios.B-s10p/test/s10p/cpio/time: 48784 -> 48824
+  binarios.B-s10p/test/s10p/s10ptest: 297304 -> 297504
+  binarios.B-s10w/images/roottask-image-x86_64-pc99: 715456 -> 758552
+  binarios.B-s10w/monitor/CMakeFiles/monitor.dir/__/out/gen-s10w/monitor/gen_dispatch.c.obj: 47648 -> 84960
+  binarios.B-s10w/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48600 -> 49104
+  binarios.B-s10w/monitor/monitor: 162504 -> 187976
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/__/out/gen-s10w/servers/root/gen_task_demux.c.obj: 15656 -> 15752
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/main.c.obj: 41104 -> 41200
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66048 -> 66136
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75240 -> 75336
+  binarios.B-s10w/roottask/roottask: 715456 -> 758552
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10w/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10w/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10w/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10w/servers/console/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10w/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/__/__/out/gen-s10w/servers/console/gen_xfer_demux.c.obj: 7824 -> 7920
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/console.c.obj: 25968 -> 63648
+  binarios.B-s10w/servers/console/console: 130360 -> 198048
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10w/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10w/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s10w/servers/memory/gen_vmctl_demux.c.obj: 19736 -> 19824
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57672 -> 57760
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33688 -> 33784
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.B-s10w/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.B-s10w/servers/memory/memory: 218560 -> 218696
+  binarios.B-s10w/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10w/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.B-s10w/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s10w/servers/objects/gen_proclife_demux.c.obj: 7792 -> 7880
+  binarios.B-s10w/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23600 -> 23696
+  binarios.B-s10w/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.B-s10w/servers/objects/objects: 116440 -> 116544
+  binarios.B-s10w/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 81848 -> 82096
+  binarios.B-s10w/servers/os2/os2: 338328 -> 338544
+  binarios.B-s10w/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s10w/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.B-s10w/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34632 -> 34880
+  binarios.B-s10w/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s10w/servers/proc/proc: 129288 -> 129384
+  binarios.B-s10w/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10w/servers/time/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s10w/servers/time/CMakeFiles/time.dir/__/__/out/gen-s10w/servers/time/gen_time_demux.c.obj: 15440 -> 15528
+  binarios.B-s10w/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s10w/servers/time/CMakeFiles/time.dir/time.c.obj: 40640 -> 40984
+  binarios.B-s10w/servers/time/time: 139400 -> 139784
+  binarios.B-s10w/test/s10w/archive.o: 478440 -> 521448
+  binarios.B-s10w/test/s10w/archive_4k.o: 478440 -> 521448
+  binarios.B-s10w/test/s10w/cpio/console: 47376 -> 72920
+  binarios.B-s10w/test/s10w/cpio/monitor: 62160 -> 79176
+  binarios.B-s10w/test/s10w/cpio/time: 48784 -> 48824
+  binarios.B-s11/images/roottask-image-x86_64-pc99: 783072 -> 826160
+  binarios.B-s11/monitor/CMakeFiles/monitor.dir/__/out/gen-s11/monitor/gen_dispatch.c.obj: 51224 -> 88592
+  binarios.B-s11/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48592 -> 49088
+  binarios.B-s11/monitor/monitor: 167816 -> 193304
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/__/out/gen-s11/servers/root/gen_task_demux.c.obj: 15704 -> 15792
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/main.c.obj: 41144 -> 41240
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66080 -> 66176
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75232 -> 75328
+  binarios.B-s11/roottask/roottask: 783072 -> 826160
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11/servers/console/gen_console_demux.c.obj: 8352 -> 8440
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11/servers/console/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11/servers/console/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11/servers/console/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11/servers/console/gen_xfer_demux.c.obj: 7872 -> 7960
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/console.c.obj: 26000 -> 63688
+  binarios.B-s11/servers/console/console: 130392 -> 198080
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11/servers/memory/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11/servers/memory/gen_vm_demux.c.obj: 9520 -> 9616
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11/servers/memory/gen_vmctl_demux.c.obj: 19776 -> 19864
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57688 -> 57784
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40056 -> 40144
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33680 -> 33776
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23816 -> 23912
+  binarios.B-s11/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10280
+  binarios.B-s11/servers/memory/memory: 218584 -> 218720
+  binarios.B-s11/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s11/servers/objects/gen_objects_demux.c.obj: 12768 -> 12856
+  binarios.B-s11/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s11/servers/objects/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s11/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23664 -> 23760
+  binarios.B-s11/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16040
+  binarios.B-s11/servers/objects/objects: 116480 -> 116584
+  binarios.B-s11/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 81864 -> 82120
+  binarios.B-s11/servers/os2/os2: 338456 -> 338672
+  binarios.B-s11/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s11/servers/proc/gen_proc_demux.c.obj: 13064 -> 13160
+  binarios.B-s11/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34672 -> 34920
+  binarios.B-s11/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s11/servers/proc/proc: 129320 -> 129424
+  binarios.B-s11/servers/time/CMakeFiles/time.dir/__/__/out/gen-s11/servers/time/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-s11/servers/time/CMakeFiles/time.dir/__/__/out/gen-s11/servers/time/gen_time_demux.c.obj: 15480 -> 15568
+  binarios.B-s11/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s11/servers/time/CMakeFiles/time.dir/time.c.obj: 40632 -> 40976
+  binarios.B-s11/servers/time/time: 139424 -> 139808
+  binarios.B-s11/test/s11/CMakeFiles/sink.dir/__/__/out/gen-s11/servers/sink/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-s11/test/s11/CMakeFiles/sink.dir/__/__/out/gen-s11/servers/sink/gen_objref_demux.c.obj: 11144 -> 11232
+  binarios.B-s11/test/s11/CMakeFiles/sink.dir/__/__/out/gen-s11/servers/sink/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-s11/test/s11/CMakeFiles/sink.dir/__/__/out/gen-s11/servers/sink/gen_sinkctl_demux.c.obj: 9048 -> 9144
+  binarios.B-s11/test/s11/CMakeFiles/sink.dir/__/__/out/gen-s11/servers/sink/gen_xfer_demux.c.obj: 7864 -> 7952
+  binarios.B-s11/test/s11/CMakeFiles/sink.dir/sink.c.obj: 25136 -> 25232
+  binarios.B-s11/test/s11/archive.o: 546024 -> 589032
+  binarios.B-s11/test/s11/archive_4k.o: 546024 -> 589032
+  binarios.B-s11/test/s11/cpio/console: 47376 -> 72920
+  binarios.B-s11/test/s11/cpio/monitor: 66328 -> 83352
+  binarios.B-s11/test/s11/cpio/time: 48784 -> 48824
+  binarios.B-s11/test/s11/sink: 120136 -> 120264
+  binarios.B-s11n/images/roottask-image-x86_64-pc99: 667344 -> 693032
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/__/out/gen-s11n/servers/root/gen_task_demux.c.obj: 15704 -> 15800
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41152 -> 41248
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66088 -> 66184
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75240 -> 75336
+  binarios.B-s11n/roottask/roottask: 667344 -> 693032
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s11n/servers/console/gen_xfer_demux.c.obj: 7872 -> 7968
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/console.c.obj: 26008 -> 63696
+  binarios.B-s11n/servers/console/console: 130408 -> 198096
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11n/servers/memory/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11n/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s11n/servers/memory/gen_vmctl_demux.c.obj: 19776 -> 19872
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57696 -> 57784
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33688 -> 33784
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.B-s11n/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.B-s11n/servers/memory/memory: 218600 -> 218736
+  binarios.B-s11n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s11n/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.B-s11n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s11n/servers/objects/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s11n/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23672 -> 23768
+  binarios.B-s11n/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.B-s11n/servers/objects/objects: 116496 -> 116600
+  binarios.B-s11n/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s11n/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.B-s11n/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34672 -> 34928
+  binarios.B-s11n/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s11n/servers/proc/proc: 129328 -> 129432
+  binarios.B-s11n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s11n/servers/time/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s11n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s11n/servers/time/gen_time_demux.c.obj: 15480 -> 15576
+  binarios.B-s11n/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s11n/servers/time/CMakeFiles/time.dir/time.c.obj: 40640 -> 40984
+  binarios.B-s11n/servers/time/time: 139440 -> 139824
+  binarios.B-s11n/test/s11n/CMakeFiles/s11nnat.dir/s11nnat.c.obj: 14352 -> 14448
+  binarios.B-s11n/test/s11n/CMakeFiles/s11nsin.dir/s11nsin.c.obj: 8064 -> 8160
+  binarios.B-s11n/test/s11n/CMakeFiles/s11ntest.dir/s11ntest.c.obj: 15944 -> 16040
+  binarios.B-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_sinkctl_demux.c.obj: 9056 -> 9152
+  binarios.B-s11n/test/s11n/CMakeFiles/sink.dir/__/__/out/gen-s11n/servers/sink/gen_xfer_demux.c.obj: 7864 -> 7960
+  binarios.B-s11n/test/s11n/CMakeFiles/sink.dir/__/s11/sink.c.obj: 25144 -> 25232
+  binarios.B-s11n/test/s11n/archive.o: 430312 -> 455912
+  binarios.B-s11n/test/s11n/archive_4k.o: 430312 -> 455912
+  binarios.B-s11n/test/s11n/cpio/console: 47376 -> 72920
+  binarios.B-s11n/test/s11n/cpio/time: 48784 -> 48824
+  binarios.B-s11n/test/s11n/s11nnat: 97872 -> 97976
+  binarios.B-s11n/test/s11n/s11nsin: 88600 -> 88696
+  binarios.B-s11n/test/s11n/s11ntest: 114112 -> 114232
+  binarios.B-s11n/test/s11n/sink: 120152 -> 120280
+  binarios.B-s12/images/roottask-image-x86_64-pc99: 786144 -> 829232
+  binarios.B-s12/monitor/CMakeFiles/monitor.dir/__/out/gen-s12/monitor/gen_dispatch.c.obj: 53496 -> 90808
+  binarios.B-s12/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48592 -> 49088
+  binarios.B-s12/monitor/monitor: 168304 -> 193784
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/__/out/gen-s12/servers/root/gen_task_demux.c.obj: 15704 -> 15792
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/main.c.obj: 41144 -> 41240
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66088 -> 66176
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75232 -> 75328
+  binarios.B-s12/roottask/roottask: 786144 -> 829232
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12/servers/console/gen_console_demux.c.obj: 8352 -> 8440
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12/servers/console/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12/servers/console/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12/servers/console/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12/servers/console/gen_xfer_demux.c.obj: 7872 -> 7960
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/console.c.obj: 26008 -> 63688
+  binarios.B-s12/servers/console/console: 130400 -> 198080
+  binarios.B-s12/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12/servers/files/gen_io_demux.c.obj: 13672 -> 13760
+  binarios.B-s12/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12/servers/files/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s12/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12/servers/files/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-s12/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12/servers/files/gen_xfer_demux.c.obj: 7864 -> 7960
+  binarios.B-s12/servers/files/CMakeFiles/files.dir/servidor.c.obj: 24160 -> 24248
+  binarios.B-s12/servers/files/files: 137088 -> 137216
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12/servers/memory/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12/servers/memory/gen_vm_demux.c.obj: 9520 -> 9616
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12/servers/memory/gen_vmctl_demux.c.obj: 19776 -> 19864
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57688 -> 57784
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40056 -> 40144
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33680 -> 33776
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23816 -> 23912
+  binarios.B-s12/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10280
+  binarios.B-s12/servers/memory/memory: 218584 -> 218720
+  binarios.B-s12/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s12/servers/objects/gen_objects_demux.c.obj: 12768 -> 12856
+  binarios.B-s12/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s12/servers/objects/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s12/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23664 -> 23760
+  binarios.B-s12/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16040
+  binarios.B-s12/servers/objects/objects: 116480 -> 116584
+  binarios.B-s12/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 81864 -> 82120
+  binarios.B-s12/servers/os2/os2: 338392 -> 338616
+  binarios.B-s12/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s12/servers/proc/gen_proc_demux.c.obj: 13064 -> 13160
+  binarios.B-s12/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34672 -> 34920
+  binarios.B-s12/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s12/servers/proc/proc: 129320 -> 129424
+  binarios.B-s12/servers/time/CMakeFiles/time.dir/__/__/out/gen-s12/servers/time/gen_proclife_demux.c.obj: 7824 -> 7920
+  binarios.B-s12/servers/time/CMakeFiles/time.dir/__/__/out/gen-s12/servers/time/gen_time_demux.c.obj: 15480 -> 15568
+  binarios.B-s12/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s12/servers/time/CMakeFiles/time.dir/time.c.obj: 40632 -> 40976
+  binarios.B-s12/servers/time/time: 139424 -> 139808
+  binarios.B-s12/test/s12/archive.o: 549096 -> 592104
+  binarios.B-s12/test/s12/archive_4k.o: 549096 -> 592104
+  binarios.B-s12/test/s12/cpio/console: 47376 -> 72920
+  binarios.B-s12/test/s12/cpio/monitor: 66392 -> 83408
+  binarios.B-s12/test/s12/cpio/time: 48784 -> 48824
+  binarios.B-s12n/images/roottask-image-x86_64-pc99: 672472 -> 698152
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/__/out/gen-s12n/servers/root/gen_task_demux.c.obj: 15704 -> 15800
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41152 -> 41248
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66096 -> 66184
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75240 -> 75336
+  binarios.B-s12n/roottask/roottask: 672472 -> 698152
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_console_demux.c.obj: 8352 -> 8448
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_io_demux.c.obj: 13680 -> 13768
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_objref_demux.c.obj: 11152 -> 11248
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_proclife_demux.c.obj: 7840 -> 7928
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_text_demux.c.obj: 24480 -> 24824
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/__/__/out/gen-s12n/servers/console/gen_xfer_demux.c.obj: 7872 -> 7968
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/console.c.obj: 26008 -> 63696
+  binarios.B-s12n/servers/console/console: 130408 -> 198096
+  binarios.B-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s12n/servers/files/CMakeFiles/files.dir/__/__/out/gen-s12n/servers/files/gen_xfer_demux.c.obj: 7872 -> 7960
+  binarios.B-s12n/servers/files/CMakeFiles/files.dir/servidor.c.obj: 24168 -> 24256
+  binarios.B-s12n/servers/files/files: 137096 -> 137224
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12n/servers/memory/gen_proclife_demux.c.obj: 7832 -> 7928
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12n/servers/memory/gen_vm_demux.c.obj: 9528 -> 9616
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s12n/servers/memory/gen_vmctl_demux.c.obj: 19776 -> 19872
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57696 -> 57784
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40064 -> 40152
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33688 -> 33784
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23824 -> 23912
+  binarios.B-s12n/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10288
+  binarios.B-s12n/servers/memory/memory: 218600 -> 218736
+  binarios.B-s12n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s12n/servers/objects/gen_objects_demux.c.obj: 12768 -> 12864
+  binarios.B-s12n/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s12n/servers/objects/gen_proclife_demux.c.obj: 7840 -> 7928
+  binarios.B-s12n/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23672 -> 23768
+  binarios.B-s12n/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16048
+  binarios.B-s12n/servers/objects/objects: 116496 -> 116600
+  binarios.B-s12n/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s12n/servers/proc/gen_proc_demux.c.obj: 13072 -> 13160
+  binarios.B-s12n/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34680 -> 34928
+  binarios.B-s12n/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s12n/servers/proc/proc: 129328 -> 129440
+  binarios.B-s12n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s12n/servers/time/gen_proclife_demux.c.obj: 7832 -> 7920
+  binarios.B-s12n/servers/time/CMakeFiles/time.dir/__/__/out/gen-s12n/servers/time/gen_time_demux.c.obj: 15480 -> 15576
+  binarios.B-s12n/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s12n/servers/time/CMakeFiles/time.dir/time.c.obj: 40640 -> 40984
+  binarios.B-s12n/servers/time/time: 139440 -> 139824
+  binarios.B-s12n/test/s12n/CMakeFiles/s12na.dir/s12nnat.c.obj: 18648 -> 18744
+  binarios.B-s12n/test/s12n/CMakeFiles/s12nb.dir/s12nnat.c.obj: 13872 -> 13968
+  binarios.B-s12n/test/s12n/CMakeFiles/s12ntest.dir/s12ntest.c.obj: 14064 -> 14152
+  binarios.B-s12n/test/s12n/archive.o: 435432 -> 461032
+  binarios.B-s12n/test/s12n/archive_4k.o: 435432 -> 461032
+  binarios.B-s12n/test/s12n/cpio/console: 47376 -> 72920
+  binarios.B-s12n/test/s12n/cpio/time: 48784 -> 48824
+  binarios.B-s12n/test/s12n/s12na: 97824 -> 97920
+  binarios.B-s12n/test/s12n/s12nb: 88608 -> 88688
+  binarios.B-s12n/test/s12n/s12ntest: 102280 -> 102384
+  binarios.B-s13/images/roottask-image-x86_64-pc99: 757432 -> 800520
+  binarios.B-s13/monitor/CMakeFiles/monitor.dir/__/out/gen-s13/monitor/gen_dispatch.c.obj: 47648 -> 84952
+  binarios.B-s13/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48592 -> 49088
+  binarios.B-s13/monitor/monitor: 162488 -> 187960
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/__/out/gen-s13/servers/root/gen_task_demux.c.obj: 15656 -> 15744
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41192
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66040 -> 66128
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75232 -> 75328
+  binarios.B-s13/roottask/roottask: 757432 -> 800520
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/__/__/out/gen-s13/servers/console/gen_console_demux.c.obj: 8352 -> 8440
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/__/__/out/gen-s13/servers/console/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/__/__/out/gen-s13/servers/console/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/__/__/out/gen-s13/servers/console/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/__/__/out/gen-s13/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/__/__/out/gen-s13/servers/console/gen_xfer_demux.c.obj: 7824 -> 7912
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/console.c.obj: 25960 -> 63640
+  binarios.B-s13/servers/console/console: 130344 -> 198032
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s13/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7872
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s13/servers/memory/gen_vm_demux.c.obj: 9520 -> 9616
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s13/servers/memory/gen_vmctl_demux.c.obj: 19728 -> 19824
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57664 -> 57760
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40056 -> 40144
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33680 -> 33776
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23816 -> 23912
+  binarios.B-s13/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10280
+  binarios.B-s13/servers/memory/memory: 218544 -> 218680
+  binarios.B-s13/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s13/servers/objects/gen_objects_demux.c.obj: 12768 -> 12856
+  binarios.B-s13/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s13/servers/objects/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s13/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23592 -> 23688
+  binarios.B-s13/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16040
+  binarios.B-s13/servers/objects/objects: 116424 -> 116528
+  binarios.B-s13/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 82488 -> 82736
+  binarios.B-s13/servers/os2/os2: 338376 -> 338600
+  binarios.B-s13/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s13/servers/proc/gen_proc_demux.c.obj: 13064 -> 13160
+  binarios.B-s13/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34624 -> 34872
+  binarios.B-s13/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s13/servers/proc/proc: 129280 -> 129376
+  binarios.B-s13/servers/time/CMakeFiles/time.dir/__/__/out/gen-s13/servers/time/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s13/servers/time/CMakeFiles/time.dir/__/__/out/gen-s13/servers/time/gen_time_demux.c.obj: 15432 -> 15528
+  binarios.B-s13/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s13/servers/time/CMakeFiles/time.dir/time.c.obj: 40632 -> 40976
+  binarios.B-s13/servers/time/time: 139384 -> 139768
+  binarios.B-s13/test/s13/archive.o: 520424 -> 563432
+  binarios.B-s13/test/s13/archive_4k.o: 520424 -> 563432
+  binarios.B-s13/test/s13/cpio/console: 47376 -> 72920
+  binarios.B-s13/test/s13/cpio/monitor: 62160 -> 79176
+  binarios.B-s13/test/s13/cpio/time: 48784 -> 48824
+  binarios.B-s3/images/roottask-image-x86_64-pc99: 588960 -> 589040
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/__/out/gen-s3/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-s3/roottask/roottask: 588960 -> 589040
+  binarios.B-s3/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s3/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-s3/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s3/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s3/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-s3/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-s3/servers/objects/objects: 116416 -> 116520
+  binarios.B-s3/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s3/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-s3/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-s3/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-s3/servers/proc/proc: 129264 -> 129360
+  binarios.B-s3/servers/time/CMakeFiles/time.dir/__/__/out/gen-s3/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-s3/servers/time/CMakeFiles/time.dir/__/__/out/gen-s3/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-s3/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-s3/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-s3/servers/time/time: 139376 -> 139760
+  binarios.B-s3/test/s3/CMakeFiles/s3child.dir/s3child.c.obj: 4944 -> 5032
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_con.dir/__/__/out/gen-s3/servers/console/gen_echo_con_demux.c.obj: 6616 -> 6712
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_con.dir/__/__/out/gen-s3/servers/console/gen_proclife_demux.c.obj: 7192 -> 7288
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_con.dir/__/__/out/gen-s3/servers/console/gen_xfer_demux.c.obj: 7232 -> 7320
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_con.dir/s3echo_con.c.obj: 14512 -> 14608
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s3/servers/memory/gen_echo_mem_demux.c.obj: 8640 -> 8736
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s3/servers/memory/gen_proclife_demux.c.obj: 7192 -> 7280
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_mem.dir/s3echo_mem.c.obj: 17872 -> 17960
+  binarios.B-s3/test/s3/CMakeFiles/s3echo_os2.dir/s3echo_os2.c.obj: 23784 -> 23880
+  binarios.B-s3/test/s3/CMakeFiles/s3mon.dir/s3mon.c.obj: 9336 -> 9424
+  binarios.B-s3/test/s3/CMakeFiles/s3test.dir/s3test.c.obj: 12416 -> 12504
+  binarios.B-s3/test/s3/cpio/s3echo_con: 37288 -> 37408
+  binarios.B-s3/test/s3/cpio/time: 48784 -> 48824
+  binarios.B-s3/test/s3/s3child: 78688 -> 78760
+  binarios.B-s3/test/s3/s3echo_con: 103968 -> 104672
+  binarios.B-s3/test/s3/s3echo_mem: 98328 -> 98408
+  binarios.B-s3/test/s3/s3echo_os2: 109616 -> 109704
+  binarios.B-s3/test/s3/s3mon: 78248 -> 78304
+  binarios.B-s3/test/s3/s3test: 84472 -> 84536
+  binarios.B-s4/images/roottask-image-x86_64-pc99: 685216 -> 727792
+  binarios.B-s4/monitor/CMakeFiles/monitor.dir/__/out/gen-s4/monitor/gen_dispatch.c.obj: 47640 -> 84944
+  binarios.B-s4/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48584 -> 49080
+  binarios.B-s4/monitor/monitor: 162480 -> 187944
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/__/out/gen-s4/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-s4/roottask/roottask: 685216 -> 727792
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/__/__/out/gen-s4/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/__/__/out/gen-s4/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/__/__/out/gen-s4/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/__/__/out/gen-s4/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/__/__/out/gen-s4/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/__/__/out/gen-s4/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-s4/servers/console/console: 130336 -> 198016
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s4/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s4/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s4/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57656 -> 57752
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-s4/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-s4/servers/memory/memory: 218528 -> 218664
+  binarios.B-s4/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s4/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-s4/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s4/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s4/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-s4/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-s4/servers/objects/objects: 116416 -> 116520
+  binarios.B-s4/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s4/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-s4/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-s4/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-s4/servers/proc/proc: 129264 -> 129360
+  binarios.B-s4/servers/time/CMakeFiles/time.dir/__/__/out/gen-s4/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-s4/servers/time/CMakeFiles/time.dir/__/__/out/gen-s4/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-s4/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-s4/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-s4/servers/time/time: 139376 -> 139760
+  binarios.B-s4/test/s4/CMakeFiles/s4test.dir/s4test.c.obj: 61368 -> 61464
+  binarios.B-s4/test/s4/archive.o: 448232 -> 490728
+  binarios.B-s4/test/s4/archive_4k.o: 448232 -> 490728
+  binarios.B-s4/test/s4/cpio/console: 47376 -> 72920
+  binarios.B-s4/test/s4/cpio/monitor: 62160 -> 79176
+  binarios.B-s4/test/s4/cpio/time: 48784 -> 48824
+  binarios.B-s4/test/s4/s4test: 280464 -> 280656
+  binarios.B-s5/images/roottask-image-x86_64-pc99: 600224 -> 625904
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/__/out/gen-s5/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-s5/roottask/roottask: 600224 -> 625904
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/__/__/out/gen-s5/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-s5/servers/console/console: 130336 -> 198016
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s5/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s5/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s5/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57656 -> 57752
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-s5/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-s5/servers/memory/memory: 218528 -> 218664
+  binarios.B-s5/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s5/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-s5/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s5/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s5/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-s5/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-s5/servers/objects/objects: 116416 -> 116520
+  binarios.B-s5/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s5/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-s5/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-s5/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-s5/servers/proc/proc: 129264 -> 129360
+  binarios.B-s5/servers/time/CMakeFiles/time.dir/__/__/out/gen-s5/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-s5/servers/time/CMakeFiles/time.dir/__/__/out/gen-s5/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-s5/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-s5/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-s5/servers/time/time: 139376 -> 139760
+  binarios.B-s5/test/s5/CMakeFiles/s5probe.dir/s5probe.c.obj: 10536 -> 10624
+  binarios.B-s5/test/s5/CMakeFiles/s5test.dir/s5test.c.obj: 41272 -> 41368
+  binarios.B-s5/test/s5/archive.o: 363240 -> 388840
+  binarios.B-s5/test/s5/archive_4k.o: 363240 -> 388840
+  binarios.B-s5/test/s5/cpio/console: 47376 -> 72920
+  binarios.B-s5/test/s5/cpio/time: 48784 -> 48824
+  binarios.B-s5/test/s5/s5probe: 89704 -> 89768
+  binarios.B-s5/test/s5/s5test: 132744 -> 132840
+  binarios.B-s6b/images/roottask-image-x86_64-pc99: 940216 -> 983304
+  binarios.B-s6b/monitor/CMakeFiles/monitor.dir/__/out/gen-s6b/monitor/gen_dispatch.c.obj: 47648 -> 84952
+  binarios.B-s6b/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48592 -> 49088
+  binarios.B-s6b/monitor/monitor: 162488 -> 187960
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/__/out/gen-s6b/servers/root/gen_task_demux.c.obj: 15656 -> 15744
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41192
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66040 -> 66128
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75232 -> 75328
+  binarios.B-s6b/roottask/roottask: 940216 -> 983304
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/__/__/out/gen-s6b/servers/console/gen_console_demux.c.obj: 8352 -> 8440
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/__/__/out/gen-s6b/servers/console/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/__/__/out/gen-s6b/servers/console/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/__/__/out/gen-s6b/servers/console/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/__/__/out/gen-s6b/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/__/__/out/gen-s6b/servers/console/gen_xfer_demux.c.obj: 7824 -> 7912
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/console.c.obj: 25960 -> 63640
+  binarios.B-s6b/servers/console/console: 130344 -> 198032
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s6b/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7872
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s6b/servers/memory/gen_vm_demux.c.obj: 9520 -> 9616
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s6b/servers/memory/gen_vmctl_demux.c.obj: 19728 -> 19824
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57664 -> 57760
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40056 -> 40144
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33680 -> 33776
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23816 -> 23912
+  binarios.B-s6b/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10280
+  binarios.B-s6b/servers/memory/memory: 218544 -> 218680
+  binarios.B-s6b/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s6b/servers/objects/gen_objects_demux.c.obj: 12768 -> 12856
+  binarios.B-s6b/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s6b/servers/objects/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s6b/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23592 -> 23688
+  binarios.B-s6b/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16040
+  binarios.B-s6b/servers/objects/objects: 116424 -> 116528
+  binarios.B-s6b/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 81864 -> 82120
+  binarios.B-s6b/servers/os2/os2: 338328 -> 338544
+  binarios.B-s6b/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s6b/servers/proc/gen_proc_demux.c.obj: 13064 -> 13160
+  binarios.B-s6b/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34624 -> 34872
+  binarios.B-s6b/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s6b/servers/proc/proc: 129280 -> 129376
+  binarios.B-s6b/servers/time/CMakeFiles/time.dir/__/__/out/gen-s6b/servers/time/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s6b/servers/time/CMakeFiles/time.dir/__/__/out/gen-s6b/servers/time/gen_time_demux.c.obj: 15432 -> 15528
+  binarios.B-s6b/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s6b/servers/time/CMakeFiles/time.dir/time.c.obj: 40632 -> 40976
+  binarios.B-s6b/servers/time/time: 139384 -> 139768
+  binarios.B-s6b/test/s6b/archive.o: 703208 -> 746216
+  binarios.B-s6b/test/s6b/archive_4k.o: 703208 -> 746216
+  binarios.B-s6b/test/s6b/cpio/console: 47376 -> 72920
+  binarios.B-s6b/test/s6b/cpio/monitor: 62160 -> 79176
+  binarios.B-s6b/test/s6b/cpio/time: 48784 -> 48824
+  binarios.B-s7/images/roottask-image-x86_64-pc99: 567456 -> 593136
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/__/out/gen-s7/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-s7/roottask/roottask: 567456 -> 593136
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/__/__/out/gen-s7/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-s7/servers/console/console: 130336 -> 198016
+  binarios.B-s7/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s7/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-s7/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s7/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s7/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-s7/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-s7/servers/objects/objects: 116416 -> 116520
+  binarios.B-s7/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s7/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-s7/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-s7/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-s7/servers/proc/proc: 129264 -> 129360
+  binarios.B-s7/servers/time/CMakeFiles/time.dir/__/__/out/gen-s7/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-s7/servers/time/CMakeFiles/time.dir/__/__/out/gen-s7/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-s7/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-s7/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-s7/servers/time/time: 139376 -> 139760
+  binarios.B-s7/test/s7/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s7/servers/memory/gen_echo_mem_demux.c.obj: 8640 -> 8736
+  binarios.B-s7/test/s7/CMakeFiles/s3echo_mem.dir/__/__/out/gen-s7/servers/memory/gen_proclife_demux.c.obj: 7192 -> 7280
+  binarios.B-s7/test/s7/CMakeFiles/s3echo_mem.dir/__/s3/s3echo_mem.c.obj: 17872 -> 17960
+  binarios.B-s7/test/s7/CMakeFiles/s3echo_os2.dir/__/s3/s3echo_os2.c.obj: 23784 -> 23880
+  binarios.B-s7/test/s7/CMakeFiles/s7peer.dir/s7peer.c.obj: 7072 -> 7168
+  binarios.B-s7/test/s7/CMakeFiles/s7test.dir/s7test.c.obj: 12368 -> 12464
+  binarios.B-s7/test/s7/archive.o: 330472 -> 356072
+  binarios.B-s7/test/s7/archive_4k.o: 330472 -> 356072
+  binarios.B-s7/test/s7/cpio/console: 47376 -> 72920
+  binarios.B-s7/test/s7/cpio/time: 48784 -> 48824
+  binarios.B-s7/test/s7/s3echo_mem: 98328 -> 98408
+  binarios.B-s7/test/s7/s3echo_os2: 109616 -> 109704
+  binarios.B-s7/test/s7/s7peer: 80264 -> 80336
+  binarios.B-s7/test/s7/s7test: 81880 -> 81960
+  binarios.B-s8/images/roottask-image-x86_64-pc99: 592032 -> 617712
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/__/out/gen-s8/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-s8/roottask/roottask: 592032 -> 617712
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/__/__/out/gen-s8/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-s8/servers/console/console: 130336 -> 198016
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s8/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s8/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s8/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57656 -> 57752
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-s8/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-s8/servers/memory/memory: 218528 -> 218664
+  binarios.B-s8/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s8/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-s8/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s8/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s8/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-s8/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-s8/servers/objects/objects: 116416 -> 116520
+  binarios.B-s8/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s8/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-s8/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-s8/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-s8/servers/proc/proc: 129264 -> 129360
+  binarios.B-s8/servers/time/CMakeFiles/time.dir/__/__/out/gen-s8/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-s8/servers/time/CMakeFiles/time.dir/__/__/out/gen-s8/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-s8/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-s8/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-s8/servers/time/time: 139376 -> 139760
+  binarios.B-s8/test/s8/CMakeFiles/s8native.dir/s8native.c.obj: 13456 -> 13552
+  binarios.B-s8/test/s8/CMakeFiles/s8test.dir/s8test.c.obj: 23848 -> 23936
+  binarios.B-s8/test/s8/archive.o: 355048 -> 380648
+  binarios.B-s8/test/s8/archive_4k.o: 355048 -> 380648
+  binarios.B-s8/test/s8/cpio/console: 47376 -> 72920
+  binarios.B-s8/test/s8/cpio/time: 48784 -> 48824
+  binarios.B-s8/test/s8/s8native: 99984 -> 100104
+  binarios.B-s8/test/s8/s8test: 115448 -> 115568
+  binarios.B-s9/images/roottask-image-x86_64-pc99: 676512 -> 702192
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/__/out/gen-s9/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-s9/roottask/roottask: 676512 -> 702192
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-s9/servers/console/console: 130336 -> 198016
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57656 -> 57752
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-s9/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-s9/servers/memory/memory: 218528 -> 218664
+  binarios.B-s9/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s9/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-s9/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s9/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s9/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-s9/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-s9/servers/objects/objects: 116416 -> 116520
+  binarios.B-s9/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s9/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-s9/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-s9/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-s9/servers/proc/proc: 129264 -> 129360
+  binarios.B-s9/servers/time/CMakeFiles/time.dir/__/__/out/gen-s9/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-s9/servers/time/CMakeFiles/time.dir/__/__/out/gen-s9/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-s9/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-s9/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-s9/servers/time/time: 139376 -> 139760
+  binarios.B-s9/test/s9/CMakeFiles/s9cancela.dir/s9cancela.c.obj: 7944 -> 8032
+  binarios.B-s9/test/s9/CMakeFiles/s9srv.dir/s9srv.c.obj: 12936 -> 13032
+  binarios.B-s9/test/s9/CMakeFiles/s9test.dir/s9test.c.obj: 17936 -> 18024
+  binarios.B-s9/test/s9/archive.o: 439528 -> 465128
+  binarios.B-s9/test/s9/archive_4k.o: 439528 -> 465128
+  binarios.B-s9/test/s9/cpio/console: 47376 -> 72920
+  binarios.B-s9/test/s9/cpio/time: 48784 -> 48824
+  binarios.B-s9/test/s9/s9cancela: 81512 -> 81568
+  binarios.B-s9/test/s9/s9hijo: 77808 -> 77848
+  binarios.B-s9/test/s9/s9srv: 117048 -> 117152
+  binarios.B-s9/test/s9/s9test: 85144 -> 85200
+  binarios.B-s9p/images/roottask-image-x86_64-pc99: 731832 -> 771336
+  binarios.B-s9p/monitor/CMakeFiles/monitor.dir/__/out/gen-s9p/monitor/gen_dispatch.c.obj: 47648 -> 84952
+  binarios.B-s9p/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 49984 -> 50488
+  binarios.B-s9p/monitor/monitor: 167136 -> 188520
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/__/out/gen-s9p/servers/root/gen_task_demux.c.obj: 15656 -> 15744
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41192
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66040 -> 66128
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75232 -> 75328
+  binarios.B-s9p/roottask/roottask: 731832 -> 771336
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9p/servers/console/gen_console_demux.c.obj: 8352 -> 8440
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9p/servers/console/gen_io_demux.c.obj: 13672 -> 13768
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9p/servers/console/gen_objref_demux.c.obj: 11152 -> 11240
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9p/servers/console/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9p/servers/console/gen_text_demux.c.obj: 24472 -> 24824
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/__/__/out/gen-s9p/servers/console/gen_xfer_demux.c.obj: 7824 -> 7912
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/console.c.obj: 25960 -> 63640
+  binarios.B-s9p/servers/console/console: 130344 -> 198032
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9p/servers/memory/gen_proclife_demux.c.obj: 7784 -> 7872
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9p/servers/memory/gen_vm_demux.c.obj: 9520 -> 9616
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-s9p/servers/memory/gen_vmctl_demux.c.obj: 19728 -> 19824
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57664 -> 57760
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40056 -> 40144
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33680 -> 33776
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23816 -> 23912
+  binarios.B-s9p/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10192 -> 10280
+  binarios.B-s9p/servers/memory/memory: 218544 -> 218680
+  binarios.B-s9p/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s9p/servers/objects/gen_objects_demux.c.obj: 12768 -> 12856
+  binarios.B-s9p/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-s9p/servers/objects/gen_proclife_demux.c.obj: 7784 -> 7880
+  binarios.B-s9p/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23592 -> 23688
+  binarios.B-s9p/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15952 -> 16040
+  binarios.B-s9p/servers/objects/objects: 116424 -> 116528
+  binarios.B-s9p/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 84392 -> 84632
+  binarios.B-s9p/servers/os2/os2: 339088 -> 339312
+  binarios.B-s9p/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-s9p/servers/proc/gen_proc_demux.c.obj: 13064 -> 13160
+  binarios.B-s9p/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34624 -> 34872
+  binarios.B-s9p/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21288
+  binarios.B-s9p/servers/proc/proc: 129280 -> 129376
+  binarios.B-s9p/servers/time/CMakeFiles/time.dir/__/__/out/gen-s9p/servers/time/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-s9p/servers/time/CMakeFiles/time.dir/__/__/out/gen-s9p/servers/time/gen_time_demux.c.obj: 15432 -> 15528
+  binarios.B-s9p/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8960 -> 9464
+  binarios.B-s9p/servers/time/CMakeFiles/time.dir/time.c.obj: 40632 -> 40976
+  binarios.B-s9p/servers/time/time: 139384 -> 139768
+  binarios.B-s9p/test/s9p/archive.o: 494824 -> 534248
+  binarios.B-s9p/test/s9p/archive_4k.o: 494824 -> 534248
+  binarios.B-s9p/test/s9p/cpio/console: 47376 -> 72920
+  binarios.B-s9p/test/s9p/cpio/monitor: 66352 -> 79280
+  binarios.B-s9p/test/s9p/cpio/time: 48784 -> 48824
+  binarios.B-sm/images/roottask-image-x86_64-pc99: 734384 -> 777472
+  binarios.B-sm/monitor/CMakeFiles/monitor.dir/__/out/gen-sm/monitor/gen_dispatch.c.obj: 47640 -> 84944
+  binarios.B-sm/monitor/CMakeFiles/monitor.dir/monitor.c.obj: 48584 -> 49080
+  binarios.B-sm/monitor/monitor: 162480 -> 187944
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/__/out/gen-sm/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-sm/roottask/roottask: 734384 -> 777472
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/__/__/out/gen-sm/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/__/__/out/gen-sm/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/__/__/out/gen-sm/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/__/__/out/gen-sm/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/__/__/out/gen-sm/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/__/__/out/gen-sm/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-sm/servers/console/console: 130336 -> 198016
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-sm/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-sm/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-sm/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57656 -> 57752
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-sm/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-sm/servers/memory/memory: 218528 -> 218664
+  binarios.B-sm/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-sm/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-sm/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-sm/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-sm/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-sm/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-sm/servers/objects/objects: 116416 -> 116520
+  binarios.B-sm/servers/os2/CMakeFiles/os2.dir/os2.c.obj: 82480 -> 82728
+  binarios.B-sm/servers/os2/os2: 338352 -> 338576
+  binarios.B-sm/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-sm/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-sm/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-sm/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-sm/servers/proc/proc: 129264 -> 129360
+  binarios.B-sm/servers/time/CMakeFiles/time.dir/__/__/out/gen-sm/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-sm/servers/time/CMakeFiles/time.dir/__/__/out/gen-sm/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-sm/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-sm/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-sm/servers/time/time: 139376 -> 139760
+  binarios.B-sm/test/sm/archive.o: 497384 -> 540392
+  binarios.B-sm/test/sm/archive_4k.o: 497384 -> 540392
+  binarios.B-sm/test/sm/cpio/console: 47376 -> 72920
+  binarios.B-sm/test/sm/cpio/monitor: 62160 -> 79176
+  binarios.B-sm/test/sm/cpio/time: 48784 -> 48824
+  binarios.B-st/images/roottask-image-x86_64-pc99: 623776 -> 649456
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/__/out/gen-st/servers/root/gen_task_demux.c.obj: 15648 -> 15744
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/main.c.obj: 41096 -> 41184
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66032 -> 66120
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75224 -> 75320
+  binarios.B-st/roottask/roottask: 623776 -> 649456
+  binarios.B-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_console_demux.c.obj: 8344 -> 8440
+  binarios.B-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_io_demux.c.obj: 13664 -> 13760
+  binarios.B-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_objref_demux.c.obj: 11144 -> 11240
+  binarios.B-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_text_demux.c.obj: 24472 -> 24816
+  binarios.B-st/servers/console/CMakeFiles/console.dir/__/__/out/gen-st/servers/console/gen_xfer_demux.c.obj: 7816 -> 7912
+  binarios.B-st/servers/console/CMakeFiles/console.dir/console.c.obj: 25952 -> 63632
+  binarios.B-st/servers/console/console: 130336 -> 198016
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-st/servers/memory/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-st/servers/memory/gen_vm_demux.c.obj: 9520 -> 9608
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-st/servers/memory/gen_vmctl_demux.c.obj: 19720 -> 19816
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: 57656 -> 57752
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/memory.c.obj: 40048 -> 40144
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: 33664 -> 33752
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: 23808 -> 23904
+  binarios.B-st/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: 10184 -> 10280
+  binarios.B-st/servers/memory/memory: 218528 -> 218664
+  binarios.B-st/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-st/servers/objects/gen_objects_demux.c.obj: 12760 -> 12856
+  binarios.B-st/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-st/servers/objects/gen_proclife_demux.c.obj: 7776 -> 7872
+  binarios.B-st/servers/objects/CMakeFiles/objects.dir/objects.c.obj: 23584 -> 23680
+  binarios.B-st/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: 15944 -> 16040
+  binarios.B-st/servers/objects/objects: 116416 -> 116520
+  binarios.B-st/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-st/servers/proc/gen_proc_demux.c.obj: 13056 -> 13152
+  binarios.B-st/servers/proc/CMakeFiles/proc.dir/proc.c.obj: 34584 -> 34864
+  binarios.B-st/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: 21192 -> 21280
+  binarios.B-st/servers/proc/proc: 129264 -> 129360
+  binarios.B-st/servers/time/CMakeFiles/time.dir/__/__/out/gen-st/servers/time/gen_proclife_demux.c.obj: 7776 -> 7864
+  binarios.B-st/servers/time/CMakeFiles/time.dir/__/__/out/gen-st/servers/time/gen_time_demux.c.obj: 15424 -> 15520
+  binarios.B-st/servers/time/CMakeFiles/time.dir/plazos.c.obj: 8952 -> 9464
+  binarios.B-st/servers/time/CMakeFiles/time.dir/time.c.obj: 40624 -> 40968
+  binarios.B-st/servers/time/time: 139376 -> 139760
+  binarios.B-st/test/st/CMakeFiles/stespera.dir/stespera.c.obj: 5472 -> 5568
+  binarios.B-st/test/st/CMakeFiles/stsrv.dir/stsrv.c.obj: 15112 -> 15208
+  binarios.B-st/test/st/CMakeFiles/sttest.dir/sttest.c.obj: 23936 -> 24032
+  binarios.B-st/test/st/archive.o: 386792 -> 412392
+  binarios.B-st/test/st/archive_4k.o: 386792 -> 412392
+  binarios.B-st/test/st/cpio/console: 47376 -> 72920
+  binarios.B-st/test/st/cpio/time: 48784 -> 48824
+  binarios.B-st/test/st/stespera: 82424 -> 82496
+  binarios.B-st/test/st/stsrv: 111264 -> 111360
+  binarios.B-st/test/st/sttest: 99080 -> 99160
+  binarios.B/images/roottask-image-x86_64-pc99: 222720 -> 222784
+  binarios.B/roottask/CMakeFiles/roottask.dir/__/out/gen/servers/root/gen_task_demux.c.obj: 15680 -> 15776
+  binarios.B/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66056 -> 66144
+  binarios.B/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75208 -> 75296
+  binarios.B/roottask/roottask: 222720 -> 222784
+  cobertura.componentes.lib/os2mem.porcentaje_ramas: 94.2 -> 94.7
+  cobertura.componentes.lib/os2mem.ramas_cubiertas: 195 -> 196
+  cobertura.componentes.out/gen.cubiertas: 619 -> 1116
+  cobertura.componentes.out/gen.lineas: 1116 -> 1778
+  cobertura.componentes.out/gen.porcentaje: 55.5 -> 62.8
+  cobertura.componentes.out/gen.porcentaje_ramas: 42.1 -> 47.0
+  cobertura.componentes.out/gen.ramas: 912 -> 1379
+  cobertura.componentes.out/gen.ramas_cubiertas: 384 -> 648
+  cobertura.componentes.servers/time.cubiertas: 78 -> 80
+  cobertura.componentes.servers/time.lineas: 78 -> 80
+  cobertura.componentes.total.cubiertas: 4824 -> 5761
+  cobertura.componentes.total.lineas: 5518 -> 6624
+  cobertura.componentes.total.porcentaje: 87.4 -> 87.0
+  cobertura.componentes.total.porcentaje_ramas: 77.7 -> 76.7
+  cobertura.componentes.total.ramas: 4096 -> 4803
+  cobertura.componentes.total.ramas_cubiertas: 3183 -> 3682
+  estilo.total: 0 -> 209
+  lineas.guest: 429 -> 832
+  lineas.lib/uart: 55 -> 135
+  lineas.monitor: 679 -> 686
+  lineas.scripts: 5005 -> 5298
+  lineas.servers/console: 218 -> 605
+  lineas.servers/time: 534 -> 546
+  lineas.test/host: 6710 -> 7312
+  lineas.test/s0: 4637 -> 5873
+  lineas.test/time: 367 -> 376
+  lineas.tools/stubgen: 6613 -> 7339
+  lineas.total: 53700 -> 59762
+  binarios.B-h6/images/kernel-x86_64-pc99: nuevo (3279676)
+  binarios.B-h6/images/roottask-image-x86_64-pc99: nuevo (818472)
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/__/out/gen-h6/monitor/gen_dispatch.c.obj: nuevo (90800)
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/gdt.c.obj: nuevo (4528)
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/monitor.c.obj: nuevo (49080)
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/paginacion.c.obj: nuevo (4232)
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/salidas.c.obj: nuevo (6608)
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/vmcs.c.obj: nuevo (6600)
+  binarios.B-h6/monitor/monitor: nuevo (193768)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/__/out/gen-h6/roottask/gen_boot_table.c.obj: nuevo (5944)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/__/out/gen-h6/servers/root/gen_task_demux.c.obj: nuevo (15792)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/alloc.c.obj: nuevo (28736)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: nuevo (34552)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/arch/x86_64/soporte.c.obj: nuevo (4096)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/arch/x86_64/vtx_probe.c.obj: nuevo (26688)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/cpio.c.obj: nuevo (7440)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/elf.c.obj: nuevo (11944)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/main.c.obj: nuevo (41232)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/servicio.c.obj: nuevo (66168)
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/tareas.c.obj: nuevo (75320)
+  binarios.B-h6/roottask/roottask: nuevo (818472)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6/servers/console/gen_console_demux.c.obj: nuevo (8440)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6/servers/console/gen_io_demux.c.obj: nuevo (13760)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6/servers/console/gen_objref_demux.c.obj: nuevo (11240)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6/servers/console/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6/servers/console/gen_text_demux.c.obj: nuevo (24816)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/__/__/out/gen-h6/servers/console/gen_xfer_demux.c.obj: nuevo (7960)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/console.c.obj: nuevo (63920)
+  binarios.B-h6/servers/console/console: nuevo (198096)
+  binarios.B-h6/servers/files/CMakeFiles/files.dir/__/__/out/gen-h6/servers/files/gen_io_demux.c.obj: nuevo (13760)
+  binarios.B-h6/servers/files/CMakeFiles/files.dir/__/__/out/gen-h6/servers/files/gen_objref_demux.c.obj: nuevo (11232)
+  binarios.B-h6/servers/files/CMakeFiles/files.dir/__/__/out/gen-h6/servers/files/gen_proclife_demux.c.obj: nuevo (7912)
+  binarios.B-h6/servers/files/CMakeFiles/files.dir/__/__/out/gen-h6/servers/files/gen_xfer_demux.c.obj: nuevo (7952)
+  binarios.B-h6/servers/files/CMakeFiles/files.dir/servidor.c.obj: nuevo (24240)
+  binarios.B-h6/servers/files/files: nuevo (137200)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h6/servers/memory/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h6/servers/memory/gen_vm_demux.c.obj: nuevo (9608)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h6/servers/memory/gen_vmctl_demux.c.obj: nuevo (19864)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/arch/x86_64/arch.c.obj: nuevo (26632)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/arch/x86_64/soporte.c.obj: nuevo (4112)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: nuevo (57760)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/memory.c.obj: nuevo (40144)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: nuevo (33752)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: nuevo (23904)
+  binarios.B-h6/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: nuevo (10280)
+  binarios.B-h6/servers/memory/memory: nuevo (218712)
+  binarios.B-h6/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h6/servers/objects/gen_objects_demux.c.obj: nuevo (12856)
+  binarios.B-h6/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h6/servers/objects/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.B-h6/servers/objects/CMakeFiles/objects.dir/objects.c.obj: nuevo (23752)
+  binarios.B-h6/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: nuevo (16040)
+  binarios.B-h6/servers/objects/objects: nuevo (116576)
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6/roottask/gen_boot_table.c.obj: nuevo (5944)
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6/servers/os2/gen_os2mem_demux.c.obj: nuevo (7504)
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6/servers/os2/gen_os2proc_demux.c.obj: nuevo (13848)
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6/servers/os2/gen_os2sem_demux.c.obj: nuevo (11280)
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6/servers/os2/gen_os2sys_demux.c.obj: nuevo (7384)
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/os2.c.obj: nuevo (82728)
+  binarios.B-h6/servers/os2/os2: nuevo (338640)
+  binarios.B-h6/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h6/servers/proc/gen_proc_demux.c.obj: nuevo (13152)
+  binarios.B-h6/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h6/servers/proc/gen_proc_table.c.obj: nuevo (4224)
+  binarios.B-h6/servers/proc/CMakeFiles/proc.dir/proc.c.obj: nuevo (34912)
+  binarios.B-h6/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: nuevo (21280)
+  binarios.B-h6/servers/proc/proc: nuevo (129416)
+  binarios.B-h6/servers/time/CMakeFiles/time.dir/__/__/out/gen-h6/servers/time/gen_proclife_demux.c.obj: nuevo (7912)
+  binarios.B-h6/servers/time/CMakeFiles/time.dir/__/__/out/gen-h6/servers/time/gen_time_demux.c.obj: nuevo (15568)
+  binarios.B-h6/servers/time/CMakeFiles/time.dir/alarmas.c.obj: nuevo (5688)
+  binarios.B-h6/servers/time/CMakeFiles/time.dir/arch/x86_64/pit.c.obj: nuevo (21736)
+  binarios.B-h6/servers/time/CMakeFiles/time.dir/plazos.c.obj: nuevo (9464)
+  binarios.B-h6/servers/time/CMakeFiles/time.dir/time.c.obj: nuevo (40968)
+  binarios.B-h6/servers/time/time: nuevo (139800)
+  binarios.B-h6/test/h6/archive.o: nuevo (581352)
+  binarios.B-h6/test/h6/archive_4k.o: nuevo (581352)
+  binarios.B-h6/test/h6/cpio/console: nuevo (72920)
+  binarios.B-h6/test/h6/cpio/files: nuevo (51952)
+  binarios.B-h6/test/h6/cpio/memory: nuevo (86640)
+  binarios.B-h6/test/h6/cpio/monitor: nuevo (83408)
+  binarios.B-h6/test/h6/cpio/objects: nuevo (42616)
+  binarios.B-h6/test/h6/cpio/os2: nuevo (133760)
+  binarios.B-h6/test/h6/cpio/proc: nuevo (47760)
+  binarios.B-h6/test/h6/cpio/time: nuevo (48824)
+  cobertura.componentes.lib/textses.cubiertas: nuevo (412)
+  cobertura.componentes.lib/textses.lineas: nuevo (416)
+  cobertura.componentes.lib/textses.porcentaje: nuevo (99.0)
+  cobertura.componentes.lib/textses.porcentaje_ramas: nuevo (97.7)
+  cobertura.componentes.lib/textses.ramas: nuevo (218)
+  cobertura.componentes.lib/textses.ramas_cubiertas: nuevo (213)
+  cobertura.componentes.lib/uart.cubiertas: nuevo (26)
+  cobertura.componentes.lib/uart.lineas: nuevo (26)
+  cobertura.componentes.lib/uart.porcentaje: nuevo (100.0)
+  cobertura.componentes.lib/uart.porcentaje_ramas: nuevo (95.5)
+  cobertura.componentes.lib/uart.ramas: nuevo (22)
+  cobertura.componentes.lib/uart.ramas_cubiertas: nuevo (21)
+  costo.por_espacio.frames_vmctl_usados.B-s10w: nuevo (287)
+  costo.por_espacio.frames_vmctl_usados.B-s9p: nuevo (132)
+  costo.por_hilo.frames_internos: nuevo (5)
+  costo.por_hilo.frames_usuario: nuevo (5)
+  costo.por_hilo.tablas: nuevo (0)
+  estilo.por_componente.lib/clock: nuevo (1)
+  estilo.por_componente.lib/files: nuevo (5)
+  estilo.por_componente.lib/lx: nuevo (1)
+  estilo.por_componente.lib/objref: nuevo (1)
+  estilo.por_componente.lib/os2exec: nuevo (15)
+  estilo.por_componente.lib/os2name: nuevo (1)
+  estilo.por_componente.lib/os2sem: nuevo (1)
+  estilo.por_componente.lib/textses: nuevo (1)
+  estilo.por_componente.out: nuevo (128)
+  estilo.por_componente.servers/memory: nuevo (6)
+  estilo.por_componente.servers/proc: nuevo (5)
+  estilo.por_componente.test/guestmem: nuevo (2)
+  estilo.por_componente.test/host: nuevo (3)
+  estilo.por_componente.test/lx: nuevo (3)
+  estilo.por_componente.test/memory: nuevo (8)
+  estilo.por_componente.test/os2exec: nuevo (10)
+  estilo.por_componente.test/os2sem: nuevo (4)
+  estilo.por_componente.test/s12n: nuevo (5)
+  estilo.por_componente.test/s5: nuevo (2)
+  estilo.por_componente.test/textses: nuevo (4)
+  estilo.por_componente.test/time: nuevo (3)
+  estilo.por_comprobacion.badBitmaskCheck: nuevo (1)
+  estilo.por_comprobacion.constParameterCallback: nuevo (1)
+  estilo.por_comprobacion.constParameterPointer: nuevo (8)
+  estilo.por_comprobacion.constVariable: nuevo (5)
+  estilo.por_comprobacion.constVariablePointer: nuevo (31)
+  estilo.por_comprobacion.knownConditionTrueFalse: nuevo (59)
+  estilo.por_comprobacion.shadowVariable: nuevo (1)
+  estilo.por_comprobacion.unassignedVariable: nuevo (1)
+  estilo.por_comprobacion.unreadVariable: nuevo (5)
+  estilo.por_comprobacion.unsignedLessThanZero: nuevo (8)
+  estilo.por_comprobacion.unusedStructMember: nuevo (1)
+  estilo.por_comprobacion.variableScope: nuevo (88)
+  lineas.lib/textses: nuevo (700)
+  lineas.test/h6s: nuevo (572)
+  lineas.test/textses: nuevo (807)
+  lineas.test/uart: nuevo (158)
+  lineas.tools/implib: nuevo (70)
+  mutacion.modulos.cierre de hilos (os2exec_hilo_salir).invalidos: nuevo (1)
+  mutacion.modulos.cierre de hilos (os2exec_hilo_salir).muertos: nuevo (9)
+  mutacion.modulos.cierre de hilos (os2exec_hilo_salir).mutantes: nuevo (11)
+  mutacion.modulos.cierre de hilos (os2exec_hilo_salir).puntuacion: nuevo (90.0)
+  mutacion.modulos.cierre de hilos (os2exec_hilo_salir).sin_cobertura: nuevo (0)
+  mutacion.modulos.cierre de hilos (os2exec_hilo_salir).sobrevivientes: nuevo (1)
+  mutacion.modulos.lib/files.invalidos: nuevo (10)
+  mutacion.modulos.lib/files.muertos: nuevo (93)
+  mutacion.modulos.lib/files.mutantes: nuevo (121)
+  mutacion.modulos.lib/files.puntuacion: nuevo (83.8)
+  mutacion.modulos.lib/files.sin_cobertura: nuevo (32)
+  mutacion.modulos.lib/files.sobrevivientes: nuevo (18)
+  mutacion.modulos.lib/os2mem.invalidos: nuevo (9)
+  mutacion.modulos.lib/os2mem.muertos: nuevo (107)
+  mutacion.modulos.lib/os2mem.mutantes: nuevo (158)
+  mutacion.modulos.lib/os2mem.puntuacion: nuevo (71.8)
+  mutacion.modulos.lib/os2mem.sin_cobertura: nuevo (11)
+  mutacion.modulos.lib/os2mem.sobrevivientes: nuevo (42)
+  mutacion.modulos.lib/os2sem.invalidos: nuevo (14)
+  mutacion.modulos.lib/os2sem.muertos: nuevo (113)
+  mutacion.modulos.lib/os2sem.mutantes: nuevo (128)
+  mutacion.modulos.lib/os2sem.puntuacion: nuevo (99.1)
+  mutacion.modulos.lib/os2sem.sin_cobertura: nuevo (3)
+  mutacion.modulos.lib/os2sem.sobrevivientes: nuevo (1)
+  mutacion.modulos.lib/os2term.invalidos: nuevo (2)
+  mutacion.modulos.lib/os2term.muertos: nuevo (20)
+  mutacion.modulos.lib/os2term.mutantes: nuevo (24)
+  mutacion.modulos.lib/os2term.puntuacion: nuevo (90.9)
+  mutacion.modulos.lib/os2term.sin_cobertura: nuevo (1)
+  mutacion.modulos.lib/os2term.sobrevivientes: nuevo (2)
+  mutacion.modulos.lib/textses.invalidos: nuevo (6)
+  mutacion.modulos.lib/textses.muertos: nuevo (71)
+  mutacion.modulos.lib/textses.mutantes: nuevo (86)
+  mutacion.modulos.lib/textses.puntuacion: nuevo (88.8)
+  mutacion.modulos.lib/textses.sin_cobertura: nuevo (27)
+  mutacion.modulos.lib/textses.sobrevivientes: nuevo (9)
+  mutacion.modulos.monitor/paginacion.invalidos: nuevo (0)
+  mutacion.modulos.monitor/paginacion.muertos: nuevo (13)
+  mutacion.modulos.monitor/paginacion.mutantes: nuevo (14)
+  mutacion.modulos.monitor/paginacion.puntuacion: nuevo (92.9)
+  mutacion.modulos.monitor/paginacion.sin_cobertura: nuevo (1)
+  mutacion.modulos.monitor/paginacion.sobrevivientes: nuevo (1)
+  mutacion.modulos.servers/memory.invalidos: nuevo (24)
+  mutacion.modulos.servers/memory.muertos: nuevo (336)
+  mutacion.modulos.servers/memory.mutantes: nuevo (438)
+  mutacion.modulos.servers/memory.puntuacion: nuevo (81.2)
+  mutacion.modulos.servers/memory.sin_cobertura: nuevo (157)
+  mutacion.modulos.servers/memory.sobrevivientes: nuevo (78)
+  mutacion.total.invalidos: nuevo (66)
+  mutacion.total.muertos: nuevo (762)
+  mutacion.total.mutantes: nuevo (980)
+  mutacion.total.puntuacion: nuevo (83.4)
+  mutacion.total.sin_cobertura: nuevo (232)
+  mutacion.total.sobrevivientes: nuevo (152)

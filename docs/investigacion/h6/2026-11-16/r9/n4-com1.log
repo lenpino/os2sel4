@@ -1,0 +1,37 @@
+S7 consola
+Open Watcom Executable Image Dump Utility
+Version 2.0 beta Oct  1 2026 06:38:14 (32-bit)
+Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+Portions Copyright (c) 1984-2002 Sybase, Inc. All Rights Reserved.
+Source code is available under the Sybase Open Watcom Public License.
+See https://github.com/open-watcom/open-watcom-v2#readme for details.
+
+Usage: wdump [-?abdefipqrsx] [-A<num>] [-B<off>] [-D<opt>] [-S<num>] <file>
+  <file> is a DOS EXE file, a Windows or OS/2 executable or DLL,
+     a PharLap executable, NLM, a QNX executable, an ELF executable,
+     shared library or object file, or a COFF object.
+  options:
+    -a causes all segment, resource and fixup info to be dumped
+    -A<segnum> like -a but only applies to segment <segnum>
+    -b causes binary dump of the entire file
+    -B<hexoff> causes binary dump beginning at offset in hex
+    -d causes debugging information to be dumped
+    -D<opts> controls debugging information to be dumped
+       a : show addr infomation
+       g : show global infomation
+       l : show locals (only if m specified)
+       m : show module informatiom
+       n : show line numbers (only if m specified)
+       t : show types (only if m specified)
+       x : show all information
+    -e causes executable information to be dumped as well
+    -f causes fixup information to be dumped
+    -i dump export information for PE DLLs
+    -p causes LE/LX page map to be dumped
+    -q quiet dump - don't write banner
+    -r causes more resource information to be dumped
+    -R dump NE resources to files
+    -s causes segments' data to be dumped
+    -S<segnum> like -s but only applies to segment <segnum>
+    -t show only active bits
+    -x dump export information for NE/LX DLLs in .DEF format

@@ -1,0 +1,161 @@
+servers/memory: 336 muertos, 78 sobrevivientes, 24 inválidos, 157 sin cobertura, puntuación 81.2 %
+monitor/paginacion: 13 muertos, 1 sobrevivientes, 0 inválidos, 1 sin cobertura, puntuación 92.9 %
+lib/os2mem: 107 muertos, 42 sobrevivientes, 9 inválidos, 11 sin cobertura, puntuación 71.8 %
+lib/os2sem: 113 muertos, 1 sobrevivientes, 14 inválidos, 3 sin cobertura, puntuación 99.1 %
+lib/os2term: 20 muertos, 2 sobrevivientes, 2 inválidos, 1 sin cobertura, puntuación 90.9 %
+lib/files: 93 muertos, 18 sobrevivientes, 10 inválidos, 32 sin cobertura, puntuación 83.8 %
+lib/textses: 71 muertos, 9 sobrevivientes, 6 inválidos, 27 sin cobertura, puntuación 88.8 %
+cierre de hilos (os2exec_hilo_salir): 9 muertos, 1 sobrevivientes, 1 inválidos, 0 sin cobertura, puntuación 90.0 %
+
+servers/memory/mapeo.c:156 [LIM] 0 -> 1    if (k == 0)
+servers/memory/mapeo.c:225 [REL] < -> <=    for (i = 0; i < sizeof mapa_table_1 / sizeof mapa_table_1[0]; i++) {
+servers/memory/mapeo.c:284 [REL] == -> !=    if (i == 0)
+servers/memory/mapeo.c:284 [LIM] 0 -> 1    if (i == 0)
+servers/memory/mapeo.c:303 [LIM] 0 -> 1    if (m->kind != MAPEO_INVITADO || m->epoca_s == 0)
+servers/memory/mapeo.c:367 [REL] == -> !=    if (m->kind == MAPEO_NATIVO) {
+servers/memory/mapeo.c:492 [REL] != -> ==    uint32_t r = (uint32_t)((dir - XFER_SRV_BASE) / TABLE1_BYTES), *ref = &m->xfer_srv_region[s][dir != ini];
+servers/memory/mapeo.c:520 [DEL] sel4arch_page_unmap(c); -> ;    sel4arch_page_unmap(c);
+servers/memory/mapeo.c:574 [REL] < -> <=    for (s = 0; s < xfer_n; s++) {
+servers/memory/mapeo.c:596 [LIM] 0 -> 1    if (f == 0)
+servers/memory/mapeo.c:675 [LIM] 0 -> 1    if (!m->invalidar || m->centinela == 0)
+servers/memory/mapeo.c:682 [LIM] 0 -> 1    if (m->pendientes == 0)
+servers/memory/mapeo.c:719 [LIM] 0 -> 1    while (m->retirados != 0 && t_de[m->retirados] == t) {
+servers/memory/mapeo.c:756 [LIM] 0 -> 1    if (m->centinela != 0)
+servers/memory/mapeo.c:774 [LIM] 0 -> 1    if (m->epoca_g != 0)
+servers/memory/mapeo.c:776 [LIM] 0 -> 1    if (m->epoca_s != 0)
+servers/memory/mapeo.c:785 [REL] < -> <=    for (i = 0; i < 512 && reg->n > 0; i++) {
+servers/memory/mapeo.c:785 [LIM] 512 -> 513    for (i = 0; i < 512 && reg->n > 0; i++) {
+servers/memory/mapeo.c:806 [LIM] 0 -> 1    if (m->mapa[i] != 0)
+servers/memory/mapeo.c:820 [DEL] sel4arch_page_unmap(RANURA_VENTANA + p); -> ;    sel4arch_page_unmap(RANURA_VENTANA + p);
+servers/memory/memory.c:92 [REL] >= -> >    if (i == 0 || i >= GEN_MAX_TASKS || !espacios[i].vivo || os_procid_v(espacios[i].proc) != os_procid_v(proc))
+servers/memory/memory.c:100 [LIM] 0 -> 1    if (c->pid == 0 || c->pid >= GEN_MAX_TASKS || !espacios[c->pid].vivo || espacios[c->pid].m.kind != MAPEO_NATIVO)
+servers/memory/memory.c:100 [REL] >= -> >    if (c->pid == 0 || c->pid >= GEN_MAX_TASKS || !espacios[c->pid].vivo || espacios[c->pid].m.kind != MAPEO_NATIVO)
+servers/memory/memory.c:139 [REL] == -> !=    if (marca == 0)
+servers/memory/memory.c:139 [LIM] 0 -> 1    if (marca == 0)
+servers/memory/memory.c:145 [LIM] 0 -> 1    if (st == OS_OK && (k = mapeo_frame(&e->m, addr + off)) != 0)
+servers/memory/memory.c:150 [REL] < -> <=    for (hecho = 0; hecho < off; hecho += PAGINA) {
+servers/memory/memory.c:152 [LIM] 0 -> 1    if (k != 0 && compromiso_de[k] == marca) {
+servers/memory/memory.c:166 [REL] < -> <=    for (off = 0; off < r.size; off += PAGINA)
+servers/memory/memory.c:201 [REL] < -> <=    return e->m.kind == MAPEO_INVITADO && a <= MAPEO_CENTINELA && MAPEO_CENTINELA - a < n;
+servers/memory/memory.c:211 [LIM] 0 -> 1    if ((prot & ~PROT_TODOS) != 0 || prot == 0 || (flags & ~FLAG_INTERNAL) != 0 || a % PAGINA != 0 ||
+servers/memory/memory.c:212 [LIM] 0 -> 1    os_size_v(size) == 0 || n == 0 || toca_centinela(e, a, n))
+servers/memory/memory.c:212 [LIM] 0 -> 1    os_size_v(size) == 0 || n == 0 || toca_centinela(e, a, n))
+servers/memory/memory.c:218 [REL] != -> ==    return comprometer(e, a, n, prot, flags != 0);
+servers/memory/memory.c:218 [LIM] 0 -> 1    return comprometer(e, a, n, prot, flags != 0);
+servers/memory/memory.c:278 [REL] == -> !=    if (e->m.kind == MAPEO_INVITADO)
+servers/memory/memory.c:293 [REL] >= -> >    if (i == 0 || i >= GEN_MAX_TASKS || (os_procid_v(proc) >> 24 & 0xFFu) != 0 ||
+servers/memory/memory.c:296 [REL] == -> !=    if (kind == MAPEO_INVITADO && !arch_guest_supported())
+servers/memory/memory.c:335 [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+servers/memory/memory.c:361 [REL] == -> !=    if (st == OS_NO_MEMORY && recuperar_todo() > 0) {
+servers/memory/memory.c:361 [LIM] 0 -> 1    if (st == OS_NO_MEMORY && recuperar_todo() > 0) {
+servers/memory/memory.c:381 [REL] == -> !=    if (st == OS_NO_MEMORY && recuperar_todo() > 0) {
+servers/memory/memory.c:381 [LIM] 0 -> 1    if (st == OS_NO_MEMORY && recuperar_todo() > 0) {
+servers/memory/memory.c:414 [LIM] 0 -> 1    if (e->m.kind != MAPEO_INVITADO || a % PAGINA != 0 || n % PAGINA != 0 || n == 0)
+servers/memory/memory.c:419 [LIM] 0 -> 1    if (mapeo_frame(&e->m, a + p) == 0)
+servers/memory/memory.c:423 [REL] == -> !=    if (st == OS_OK)
+servers/memory/memory.c:436 [REL] == -> !=    if (e->m.kind == MAPEO_INVITADO)
+servers/memory/memory.c:527 [DEL] recuperar_todo(); -> ;    recuperar_todo();
+servers/memory/memory.c:529 [REL] == -> !=    if (st == OS_NO_MEMORY && recuperar_todo() > 0)
+servers/memory/memory.c:529 [LIM] 0 -> 1    if (st == OS_NO_MEMORY && recuperar_todo() > 0)
+servers/memory/presupuesto.c:58 [REL] < -> <=    if (j == n && n < sizeof vistos / sizeof vistos[0])
+servers/memory/presupuesto.c:84 [REL] < -> <=    if (x < r->min)
+servers/memory/presupuesto.c:86 [REL] > -> >=    return x > r->max ? r->max : x;
+servers/memory/presupuesto.c:95 [REL] < -> <=    x->capacidad = pool < objetos ? pool : objetos;
+servers/memory/presupuesto.c:98 [REL] < -> <=    if (x->critica < x->minimo)
+servers/memory/presupuesto.c:101 [REL] < -> <=    if (x->critica_ranuras < 2 * x->minimo)
+servers/memory/presupuesto.c:101 [LIM] 2 -> 3    if (x->critica_ranuras < 2 * x->minimo)
+servers/memory/presupuesto.c:203 [REL] > -> >=    return 2 * (critica_usada + 1) > v.critica_ranuras ? PRES_CRITICA_RANURAS : PRES_NINGUNA;
+servers/memory/presupuesto.c:208 [REL] < -> <=    struct pres_cuenta *e = &cuentas[espacio < GEN_MAX_TASKS ? espacio : 0];
+servers/memory/presupuesto.c:245 [LIM] 0 -> 1    if (k == 0 || k >= OBJ_MAX)
+servers/memory/presupuesto.c:245 [REL] >= -> >    if (k == 0 || k >= OBJ_MAX)
+servers/memory/presupuesto.c:267 [REL] < -> <=    if (espacio < GEN_MAX_TASKS)
+servers/memory/reservas.c:16 [REL] > -> >=    if (size > ~0ull - (RESERVAS_PAGINA - 1))
+servers/memory/reservas.c:25 [REL] > -> >=    while (i > 0 && rs->r[i - 1].base > base) {
+servers/memory/reservas.c:41 [REL] < -> <=    if (base < rs->r[i].base + rs->r[i].size && rs->r[i].base < base + size)
+servers/memory/reservas.c:56 [REL] < -> <=    if (!exacta && addr < rs->ini)
+servers/memory/reservas.c:80 [REL] <= -> <    if (i < rs->n && rs->r[i].base + rs->r[i].size <= ini)
+servers/memory/reservas.c:82 [REL] > -> >=    if (ini > ~0ull - (align - 1))
+servers/memory/reservas.c:85 [REL] < -> <=    if (cand < fin && fin - cand >= res) {
+servers/memory/reservas.c:85 [REL] >= -> >    if (cand < fin && fin - cand >= res) {
+servers/memory/reservas.c:90 [REL] < -> <=    if (i < rs->n && rs->r[i].base + rs->r[i].size > ini)
+servers/memory/reservas.c:90 [REL] > -> >=    if (i < rs->n && rs->r[i].base + rs->r[i].size > ini)
+servers/memory/reservas.c:113 [REL] < -> <=    for (i = 0; i < rs->n; i++) {
+servers/memory/reservas.c:116 [REL] < -> <=    if (addr >= r->base && addr - r->base < r->size && size <= r->size - (addr - r->base))
+servers/memory/reservas.c:126 [REL] < -> <=    if (i < 0 || (uint32_t)i >= rs->n)
+servers/memory/reservas.c:126 [LIM] 0 -> 1    if (i < 0 || (uint32_t)i >= rs->n)
+servers/memory/reservas.c:126 [REL] >= -> >    if (i < 0 || (uint32_t)i >= rs->n)
+servers/memory/reservas.c:128 [REL] < -> <=    for (k = (uint32_t)i; k + 1 < rs->n; k++)
+monitor/paginacion.c:15 [REL] > -> >=    if (pgdir == 0 || pgdir % PAGINA != 0 || tlm % PAGINA != 0 || limite % BLOQUE_4M != 0 || limite > PAG_GDT_REGION ||
+lib/os2mem/arena.c:11 [REL] > -> >=    return size > 0xFFFFFFFFu - (ARENA_GRANO - 1) ? 0 : (size + ARENA_GRANO - 1) & ~(ARENA_GRANO - 1);
+lib/os2mem/arena.c:16 [REL] > -> >=    return size > 0xFFFFFFFFu - (ARENA_PAGINA - 1) ? 0 : (size + ARENA_PAGINA - 1) & ~(ARENA_PAGINA - 1);
+lib/os2mem/arena.c:32 [REL] >= -> >    if (g->tlm != 0 && g->piso >= g->tlm + ARENA_GRANO)
+lib/os2mem/arena.c:46 [REL] > -> >=    if (a->r[i].origen != ARENA_ORIGEN_TLM && a->r[i].base + a->r[i].size > techo)
+lib/os2mem/arena.c:57 [REL] < -> <=    uint32_t fin = i < a->n && a->r[i].base < lim ? a->r[i].base : lim;
+lib/os2mem/arena.c:59 [REL] > -> >=    if (fin > ini && fin - ini > mayor)
+lib/os2mem/arena.c:59 [REL] > -> >=    if (fin > ini && fin - ini > mayor)
+lib/os2mem/arena.c:61 [REL] < -> <=    if (i < a->n && a->r[i].base + a->r[i].size > ini)
+lib/os2mem/arena.c:61 [REL] > -> >=    if (i < a->n && a->r[i].base + a->r[i].size > ini)
+lib/os2mem/arena.c:84 [LIM] 0 -> 1    if (g->tlm != 0 && nuevo < g->tlm + ARENA_GRANO && g->piso > g->tlm) {
+lib/os2mem/arena.c:84 [REL] > -> >=    if (g->tlm != 0 && nuevo < g->tlm + ARENA_GRANO && g->piso > g->tlm) {
+lib/os2mem/arena.c:85 [REL] > -> >=    if (res > g->tlm - ARENA_BASE)
+lib/os2mem/arena.c:102 [REL] > -> >=    while (i > 0 && a->r[i - 1].base > base) {
+lib/os2mem/arena.c:111 [REL] == -> !=    a->r[i].bytes = origen == ARENA_ORIGEN_TLM ? ARENA_TLM_BYTES : committed;
+lib/os2mem/arena.c:112 [REL] == -> !=    a->r[i].atrib = origen == ARENA_ORIGEN_TLM ? PAG_READ | PAG_WRITE : flags & (PAG_READ | PAG_WRITE | PAG_EXECUTE | PAG_GUARD);
+lib/os2mem/arena.c:123 [LIM] 0 -> 1    if (*com > *res || (committed != 0 && *com == 0))
+lib/os2mem/arena.c:126 [REL] < -> <=    if (*res == 0 || lim < ARENA_BASE || *res > lim - ARENA_BASE)
+lib/os2mem/arena.c:146 [REL] < -> <=    uint32_t fin = i < a->n && a->r[i].base < lim ? a->r[i].base : lim;
+lib/os2mem/arena.c:148 [REL] >= -> >    if (fin >= ini && fin - ini >= res) {
+lib/os2mem/arena.c:153 [REL] < -> <=    if (i < a->n && a->r[i].base + a->r[i].size > ini)
+lib/os2mem/arena.c:153 [REL] > -> >=    if (i < a->n && a->r[i].base + a->r[i].size > ini)
+lib/os2mem/arena.c:163 [REL] >= -> >    if (fin >= ini && fin - ini >= res) {
+lib/os2mem/arena.c:168 [REL] < -> <=    if (i > 0 && a->r[i - 1].base < fin)
+lib/os2mem/arena.c:180 [REL] >= -> >    if (base % ARENA_GRANO != 0 || base < ARENA_BASE || base >= ARENA_TOPE)
+lib/os2mem/arena.c:183 [REL] > -> >=    if (st == ERROR_NOT_ENOUGH_MEMORY || (st == 0 && res > ARENA_TOPE - base))
+lib/os2mem/arena.c:187 [REL] >= -> >    if (base >= lim || res > lim - base)
+lib/os2mem/arena.c:216 [REL] < -> <=    for (i = 0; i < a->n; i++) {
+lib/os2mem/arena.c:219 [REL] < -> <=    if (addr >= r->base && addr - r->base < r->committed && size <= r->committed - (addr - r->base))
+lib/os2mem/arena.c:229 [REL] < -> <=    for (i = 0; i < a->n; i++) {
+lib/os2mem/arena.c:230 [REL] >= -> >    if (addr >= a->r[i].base && addr - a->r[i].base < a->r[i].size)
+lib/os2mem/arena.c:230 [REL] < -> <=    if (addr >= a->r[i].base && addr - a->r[i].base < a->r[i].size)
+lib/os2mem/os2mem.c:74 [REL] < -> <=    if (i < 0 || a->r[i].origen != ARENA_ORIGEN_ALLOC)
+lib/os2mem/os2mem.c:74 [LIM] 0 -> 1    if (i < 0 || a->r[i].origen != ARENA_ORIGEN_ALLOC)
+lib/os2mem/os2mem.c:113 [REL] < -> <=    if (i < 0 || a->r[i].origen != ARENA_ORIGEN_MAP)
+lib/os2mem/os2mem.c:113 [LIM] 0 -> 1    if (i < 0 || a->r[i].origen != ARENA_ORIGEN_MAP)
+lib/os2mem/os2mem.c:131 [REL] != -> ==    v.comprometido = r->committed != 0 || r->origen == ARENA_ORIGEN_TLM;
+lib/os2mem/os2mem.c:131 [LIM] 0 -> 1    v.comprometido = r->committed != 0 || r->origen == ARENA_ORIGEN_TLM;
+lib/os2mem/os2mem.c:131 [REL] == -> !=    v.comprometido = r->committed != 0 || r->origen == ARENA_ORIGEN_TLM;
+lib/os2mem/os2mem.c:132 [REL] == -> !=    v.compartido = r->origen == ARENA_ORIGEN_TLM;
+lib/os2mem/os2mem.c:140 [REL] < -> <=    if (addr - o->base < comprometidos) {
+lib/os2mem/os2mem.c:148 [REL] == -> !=    if ((addr & ~(ARENA_PAGINA - 1)) == o->base)
+lib/os2mem/os2mem.c:150 [REL] < -> <=    *len = fin - addr < size ? fin - addr : size;
+lib/os2sem/os2sem.c:159 [REL] < -> <=    if (d != OS2SEM_PLAZO_INDEFINIDO && (min == 0 || d < min))
+lib/os2term/os2term.c:36 [REL] > -> >=    if (llamadas > n)
+lib/os2term/os2term.c:42 [REL] < -> <=    for (k = llamadas; k > 0 && t->n < OS2TERM_MAX_RUTINAS; k--) {
+lib/files/files.c:39 [REL] > -> >=    uint32_t ultimo, i, falta = nb > a->bloques ? nb - a->bloques : 0, b = fs->libre;
+lib/files/files.c:41 [REL] < -> <=    for (i = 0; i < falta; i++) {
+lib/files/files.c:85 [REL] <= -> <    if (tam <= a->tam)
+lib/files/files.c:115 [REL] < -> <=    m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
+lib/files/files.c:130 [REL] < -> <=    m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
+lib/files/files.c:159 [REL] < -> <=    sig[i] = i + 1 < fs->nbloques ? i + 1 : FILES_NADA;
+lib/files/files.c:317 [REL] > -> >=    if (cbfile > antes && cbfile - antes > files_libre(fs))
+lib/files/files.c:380 [REL] < -> <=    if (e->usada && os_procid_v(e->proc) == os_procid_v(proc) && os_objid_v(e->obj) < FILES_MAX_ABIERTOS)
+lib/files/files.c:384 [REL] < -> <=    for (i = 0; i < fs->max_ranuras; i++)
+lib/files/files.c:398 [REL] >= -> >    if (os_objid_v(obj) >= FILES_MAX_ABIERTOS || !fs->ab[os_objid_v(obj)].usado)
+lib/files/files.c:425 [REL] > -> >=    crece = o->pos + total > a->tam ? o->pos + total - a->tam : 0;
+lib/files/files.c:432 [REL] > -> >=    crece = fin > a->tam ? fin - a->tam : 0;
+lib/files/files.c:433 [REL] < -> <=    de_reserva = crece < *r ? crece : *r;
+lib/files/files.c:466 [REL] < -> <=    quedan = o->pos < a->tam ? a->tam - o->pos : 0;
+lib/files/files.c:467 [REL] < -> <=    *n = quedan < cap ? quedan : cap;
+lib/files/files.c:498 [REL] < -> <=    if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
+lib/files/files.c:498 [LIM] 0 -> 1    if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
+lib/files/files.c:498 [REL] > -> >=    if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
+lib/textses/textses.c:26 [REL] < -> <=    if (desde < s->desde[fila])
+lib/textses/textses.c:28 [REL] > -> >=    if (hasta > s->hasta[fila])
+lib/textses/textses.c:189 [REL] > -> >=    return v > max ? max : v;
+lib/textses/textses.c:278 [REL] > -> >=    a->p[a->n - 1] = (uint16_t)(v > 9999u ? 9999u : v);
+lib/textses/textses.c:286 [REL] < -> <=    if (a->n < TEXTSES_ANSI_PARAMS)
+lib/textses/textses.c:295 [REL] > -> >=    if (a->n > TEXTSES_ANSI_PARAMS)
+lib/textses/textses.c:371 [REL] > -> >=    if (cuenta > TEXTSES_CELDAS - inicio)
+lib/textses/textses.c:409 [REL] > -> >=    if (cuenta > TEXTSES_CELDAS - inicio)
+lib/textses/textses.c:421 [REL] > -> >=    return v > max ? max : v;
+lib/os2exec/proceso.c:762 [REL] != -> ==    if (st != OS_OK && st != OS_NOT_FOUND) {

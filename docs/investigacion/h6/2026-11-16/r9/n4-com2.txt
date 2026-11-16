@@ -1,0 +1,21 @@
+S3 servidor time listo
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor files listo
+S3 servidor os2 listo
+os2: exec WDUMP.EXE pid=1 hmod=1
+monitor: VMCALL desconocido eax=0x1017e eip=0x1ffe01dd DOSCALLS.382
+monitor: VMCALL desconocido eax=0x1013f eip=0x1ffe015b DOSCALLS.319
+proc: fin pid=1 motivo=0 codigo=1
+os2: fin pid=1 motivo=exit codigo=1
+os2: sem esperas=0 alarma=0 banco=0
+os2: estadisticas vmctl=94171,0,0 tablas=0/1/1,0/2/2,0/5/5,5/4/9,11/8/19 objetos=0,0 consola=0 tareas=488443904,0 piso=0x1ffd0000
+proc: fin pid=2 motivo=3 codigo=0
+os2: carga EXE2BIN.EXE falla INVALID_ARGUMENT LX EXE2BIN.EXE 3
+os2: estadisticas vmctl=94171,0,0 tablas=0/1/1,0/2/2,0/5/5,5/4/9,11/8/19 objetos=0,0 consola=0 tareas=488443904,0 piso=0x1ffb0000
+proc: fin pid=3 motivo=3 codigo=0
+os2: carga WTOUCH.EXE falla INVALID_ARGUMENT LX WTOUCH.EXE 3
+os2: estadisticas vmctl=94171,0,0 tablas=0/1/1,0/2/2,0/5/5,5/4/9,11/8/19 objetos=0,0 consola=0 tareas=488443904,0 piso=0x1ffb0000
+os2: arranque terminado
