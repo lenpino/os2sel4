@@ -1,0 +1,8 @@
+# Recolección de S0 (copia manual, grupo K32B; Spec H6, R8; D-272)
+fecha=2026-11-16
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+binario=VIOKBD32.EXE sha256=ec9d48cbedaf9730b98743bcd95b2a61b85b5d3c7a0e889e1ae95aa33f49f906 commit=f8687b2
+binario=VIOKBD.EXE sha256=aede75d9a194c007b172002ea119c81c909e9bedc54921f192aee771717e9d53 commit=f8687b2
+salida=VIOKBD32-TECLAS2-VENTANA.TXT
+salida=VIOKBD32-ESTADO-VENTANA.TXT
+salida=VIOKBD-ESTADO-VENTANA.TXT

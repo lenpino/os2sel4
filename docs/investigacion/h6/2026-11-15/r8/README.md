@@ -72,3 +72,42 @@ si esperó.
 bytes, con `fbStatus` = 0 y el resto sin valor reproducible. Es lo mismo que
 la ventana de 16 bits; os2sel4 escribe solo `fbStatus` (excepción aprobada
 en R1).
+
+## Segunda corrida (D-272), 16 de noviembre de 2026
+
+Grupo `K32B` (`docs/investigacion/s0/2026-11-16/`) y `H6.EXE` del commit
+`f8687b2` (`arcaos2/`).
+
+**`H6.EXE` en ArcaOS: código 0.** El informe (`arcaos2/INFORME.TXT`) tiene
+`primero=0`, los 47 casos de clase O en `ok`, y:
+
+| Caso | Clase | ArcaOS | os2sel4 (esperado) |
+| --- | --- | --- | --- |
+| 2, `cb` de `VioGetMode` | D | 34 | 36 |
+| 38, APIRET de `KbdGetStatus` | S | 378 | 0 |
+| 39, `fsMask` y `chTurnAround` | S | 0 (no se informan con APIRET distinto de 0) | 0x0009 y 0x000D |
+| 42, `Wait` = 5 | D | 0 | 375 |
+
+**`VKey`.** Las ocho teclas de `TECLAS2` dan retroceso 0x0005, Tab 0x0006,
+flecha abajo 0x0018, izquierda 0x0015, derecha 0x0017, F2 0x0021, F3 0x0022
+y F4 0x0023 (fila «`VKey` en `os2char2.dll`» de `docs/fuentes.md`). Ya
+están en la tabla del mapa.
+
+**`KbdGetStatus`, 32 bits contra 16 bits**, con `cb` 10 y 12:
+
+| Estructura de entrada | 32 bits (`os2char2.dll`) | 16 bits (VIO nativa) |
+| --- | --- | --- |
+| En cero | 0, no escribe nada (`cb` 12 queda en 12) | 0, escribe `cb` = 10, `fsMask` 0x0009, `chTurnAround` 0x000D |
+| En cero con `fsMask` 0x0009 | 0, no escribe nada | 0, lo mismo |
+| En cero con `fsMask` 0xEEEE | 378, no escribe nada | 0, lo mismo |
+| Todo 0xEE | 378, no escribe nada | 0, escribe los 10 bytes |
+
+- **Verificado:** en 16 bits, `fsMask` no es una entrada: con cualquier
+  valor, la llamada lo ignora y escribe el estado.
+- **Verificado:** en 32 bits, `os2char2.dll` valida `fsMask` como entrada
+  (378 con 0xEEEE) y, cuando la acepta, devuelve 0 sin escribir el
+  estado.
+- **Verificado:** 378 no está en las secciones RETURNS de `kbd.doc` de PPC
+  (`KbdGetStatus`, líneas 244 y 245, lista 376 y 439).
+- **Inferido:** `os2char2.dll` se comporta como si `KbdGetStatus` hiciera el
+  trabajo de `KbdSetStatus`, que sí tiene `fsMask` como entrada.
