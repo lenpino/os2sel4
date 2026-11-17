@@ -310,6 +310,21 @@ uint32_t os2proc_term_next(const struct gen_caller *caller, uint32_t hecha, uint
     falla("os2proc.term_next inesperado", caller->pid);
 }
 
+/* os2proc.ldt_objects (Spec H6b, R3): the LDT list of the current process. */
+uint32_t os2proc_ldt_objects(const struct gen_caller *caller, uint32_t desde, uint32_t *hay, uint32_t *indice,
+                             uint32_t *addr, uint32_t *size, uint32_t *clase, uint32_t *dueno)
+{
+    struct os2exec_ldt_obj o = { 0 };
+
+    *indice = 0;
+    *hay = es_actual(caller) && actual != 0 && os2exec_ldt_objeto(actual, desde, indice, &o);
+    *addr = o.dir;
+    *size = o.tam;
+    *clase = o.clase;
+    *dueno = o.dueno;
+    return 0;
+}
+
 void os2proc_term_done(const struct gen_caller *caller)
 {
     falla("os2proc.term_done inesperado", caller->pid);
@@ -321,7 +336,7 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
 
     if (!es_actual(caller))
         return ERROR_INVALID_PARAMETER;
-    st = os2mem_dos_alloc(&actual->arena, &actual->vm, size, flags, addr);
+    st = os2exec_dos_alloc(&x, actual, size, flags, addr);
     /* Case 10: DosAllocMem hands out X again every time. */
     if (caso_actual == 11 && st == 0)
         remapeo_alloc(*addr);
@@ -334,13 +349,14 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
     return st;
 }
 
-uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
+uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr, uint32_t *size)
 {
     uint32_t st;
 
+    *size = 0;
     if (!es_actual(caller))
         return ERROR_INVALID_ADDRESS;
-    st = os2mem_dos_free(&actual->arena, &actual->vm, addr);
+    st = os2exec_dos_free(actual, addr, size);
     /* Case 10: X is retired; process C asks for a page, which may get its frame. */
     if (caso_actual == 10 && st == 0)
         paso_c();

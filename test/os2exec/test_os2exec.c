@@ -46,9 +46,14 @@ static void preparar(void)
     memset(&err, 0, sizeof err);
 }
 
+/* A process slot with its LDT region, as os2exec_proc_crear leaves it (Spec H6b, R3). */
 static struct os2exec_proc *nuevo(uint64_t pid)
 {
-    return os2exec_proc_nuevo(&x, os_procid(pid));
+    struct os2exec_proc *p = os2exec_proc_nuevo(&x, os_procid(pid));
+
+    if (p != 0)
+        CHECK_EQ(os2exec_ldt_crear(&x, p, &err), OS_OK);
+    return p;
 }
 
 static enum os_status cargar(struct os2exec_proc *p, const char *ruta)
@@ -330,7 +335,7 @@ static void importaciones(void)
     CHECK_EQ(p->n, 3);
     CHECK_EQ(p->inst[1].mod, indice("DOSCALLS.DLL"));
     CHECK_EQ(p->inst[2].mod, indice("NLS.DLL"));
-    CHECK_EQ(falso_regiones_de(1), 5);   /* 2 EXE objects (os2mem), 2 of DOSCALLS and 1 of NLS */
+    CHECK_EQ(falso_regiones_de(1), 6);   /* 2 EXE objects (os2mem), 2 of DOSCALLS, 1 of NLS and the LDT */
     terminar(p);
 }
 

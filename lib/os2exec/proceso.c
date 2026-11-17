@@ -22,6 +22,7 @@ static enum os_status fallar(struct os2exec_error *e, enum os_status st, const c
     e->detalle = detalle;
     e->modulo[0] = 0;
     e->valor = valor;
+    e->direccion = 0;
     return st;
 }
 
@@ -114,6 +115,10 @@ static enum os_status crear_tib(struct os2exec *x, struct os2exec_proc *p, uint3
 
     if ((st = objeto(p, OS2EXEC_TIB_RESERVA, &p->tib, e, "bloque TIB")) != OS_OK)
         return st;
+    /* Spec H6b, R3: the TIB blocks of every thread share this reservation, so
+     * it is an object of the process, never retired with one thread. */
+    if ((st = os2exec_ldt_agregar(x, p, p->tib, OS2EXEC_TIB_RESERVA, OS2EXEC_LDT_DATOS, 0)) != OS_OK)
+        return fallar(e, st, "LDT", p->tib);
     h->tib = p->tib;
     h->pila = pila;
     h->tope = tope;
@@ -184,6 +189,8 @@ static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, c
         return fallar(e, OS_INVALID_ARGUMENT, "entorno", 0);
     if ((st = objeto(p, len, &p->entorno, e, "bloque de entorno")) != OS_OK)
         return st;
+    if ((st = os2exec_ldt_agregar(x, p, p->entorno, len, OS2EXEC_LDT_DATOS, 0)) != OS_OK)   /* Spec H6b, R3 */
+        return fallar(e, st, "LDT", p->entorno);
     if ((st = escribir(x, p, p->entorno, b, len)) != OS_OK)
         return fallar(e, st, "bloque de entorno", 0);
     *linea = p->entorno + off;
@@ -476,6 +483,11 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
         return OS_QUOTA_EXCEEDED;
     }
     p->hilos[0].prio = cfg->prioridad;   /* the seL4 priority of thread 1, inherited by its threads */
+    /* Spec H6b, R3 (D-275): the LDT region, its page 0 and the selector 0x0007. */
+    if ((st = os2exec_ldt_crear(x, p, e)) != OS_OK) {
+        os2exec_terminar(x, p, OS2EXEC_START_FAILED, 0);
+        return st;
+    }
     *pp = p;
     return OS_OK;
 }
@@ -588,6 +600,7 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     struct os2exec_hilo *h = 0, n = { 0 };
     uint8_t pila[PILA_HILO];
     uint32_t i, st, creada = 0;
+    int listada;
     enum os_status s;
 
     limpiar_error(e);
@@ -625,9 +638,10 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
     n.tope = n.pila + cb;
     poner32(pila, pfn);
     poner32(pila + 4, param);
-    if (p->tib == 0)
-        s = OS_INTERNAL;
-    else if ((s = escribir_tib(x, p, &n)) == OS_OK && (s = escribir(x, p, n.tope - PILA_HILO, pila, PILA_HILO)) == OS_OK &&
+    /* Spec H6b, R3: its stack, listed for the LDT with the thread as owner; undone on a failure. */
+    s = p->tib == 0 ? OS_INTERNAL : os2exec_ldt_agregar(x, p, n.pila, cb, OS2EXEC_LDT_DATOS, n.tcb);
+    listada = s == OS_OK;
+    if (s == OS_OK && (s = escribir_tib(x, p, &n)) == OS_OK && (s = escribir(x, p, n.tope - PILA_HILO, pila, PILA_HILO)) == OS_OK &&
              /* Spec S11 (D-221): the window of the slot; a failure undoes everything. */
              (s = o->window_create(o->ctx, p->proc, n.tcb, &creada)) == OS_OK) {
         s = o->task_create_thread(o->ctx, p->proc, n.tcb, n.prio);
@@ -635,6 +649,8 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
             o->window_destroy(o->ctx, p->proc, n.tcb);
     }
     if (s != OS_OK) {
+        if (listada)
+            os2exec_ldt_deshacer(p);
         os2mem_objeto_liberar(&p->arena, &p->vm, n.pila);
         liberar_internas(x, p, n.tcb, NINTERNAS);
         return fallo_hilo(e, s, p->tib == 0 ? "bloque TIB" : "task.create_thread", n.tcb);

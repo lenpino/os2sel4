@@ -48,6 +48,31 @@ void gen_monitor_yield(void)
     n_yield++;
 }
 
+/* Hooks of the LDT (Spec H6b, R3): the calls and their arguments. */
+static unsigned n_ldt_alloc, n_ldt_free, n_ldt_exit;
+static uint32_t ldt_args[3];
+
+void gen_monitor_ldt_alloc(uint32_t addr, uint32_t size, uint32_t flags)
+{
+    n_ldt_alloc++;
+    ldt_args[0] = addr;
+    ldt_args[1] = size;
+    ldt_args[2] = flags;
+}
+
+void gen_monitor_ldt_free(uint32_t addr, uint32_t size)
+{
+    n_ldt_free++;
+    ldt_args[0] = addr;
+    ldt_args[1] = size;
+}
+
+void gen_monitor_ldt_exit(uint32_t action)
+{
+    n_ldt_exit++;
+    ldt_args[0] = action;
+}
+
 /* Conversion monitor.tick_deadline (ST amendment E1, D-215): simulated. */
 static unsigned n_plazo;
 static uint32_t plazo_msec;
@@ -380,12 +405,18 @@ static void dos_reset_buffer(void)
 /* Cases 8, 9 and 16: DosAllocMem and DosFreeMem through os2mem. */
 static void dos_alloc_free(void)
 {
+    /* Spec H6b, R3: the hook monitor.ldt_alloc only with APIRET 0, with addr, cb and flag. */
+    n_ldt_alloc = n_ldt_free = 0;
     preparar();
     RESPUESTA(0, 0x00010000u);
     CHECK_EQ(LLAMAR(299, SALIDA, 0x10000, 0x13), 0);
     CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OS2);
     CHECK_EQ(ft_registros[0].msg.label, 0x0B01);
     CHECK_EQ(fg_leer32(SALIDA), 0x00010000u);
+    CHECK_EQ(n_ldt_alloc, 1);
+    CHECK_EQ(ldt_args[0], 0x00010000u);
+    CHECK_EQ(ldt_args[1], 0x10000u);
+    CHECK_EQ(ldt_args[2], 0x13u);
     preparar();
     CHECK_EQ(LLAMAR(299, 0, 0x10000, 0x13), ERROR_INVALID_ADDRESS);
     CHECK_EQ(ft_n, 0);
@@ -396,17 +427,35 @@ static void dos_alloc_free(void)
     RESPUESTA(ERROR_INVALID_HANDLE, 0);   /* not declared by os2mem.alloc */
     CHECK_EQ(LLAMAR(299, SALIDA, 0x10000, 0x13), 0xBEEFu);
     CHECK_EQ(ultimo_estado, ERROR_INVALID_HANDLE);
+    CHECK_EQ(n_ldt_alloc, 1);
+    /* monitor.ldt_free with the size of the reply, only with APIRET 0. */
     preparar();
-    RESPUESTA(0);
+    RESPUESTA(0, 0x5000u);
     CHECK_EQ(LLAMAR(304, 0x00010000u), 0);
     CHECK_EQ(ft_registros[0].msg.label, 0x0B02);
     CHECK_EQ(ft_registros[0].msg.w[0], 0x00010000u);
+    CHECK_EQ(n_ldt_free, 1);
+    CHECK_EQ(ldt_args[0], 0x00010000u);
+    CHECK_EQ(ldt_args[1], 0x5000u);
+    preparar();
+    RESPUESTA(ERROR_INVALID_ADDRESS, 0);
+    CHECK_EQ(LLAMAR(304, 0x00010000u), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(n_ldt_free, 1);
+    /* A reply 0 without size is malformed: internal error, no hook. */
+    preparar();
+    RESPUESTA(0);
+    CHECK_EQ(LLAMAR(304, 0x00010000u), 0xBEEFu);
+    CHECK_EQ(n_ldt_free, 1);
 }
 
 static void dos_exit(void)
 {
+    /* Spec H6b, R3: monitor.ldt_exit with the action, before the request. */
+    n_ldt_exit = 0;
     preparar();
     CHECK_EQ(LLAMAR(234, 1, 42), 0);
+    CHECK_EQ(n_ldt_exit, 1);
+    CHECK_EQ(ldt_args[0], 1);
     CHECK_EQ(ft_n_call, 0);
     CHECK_EQ(ft_registros[0].envio, 1);
     CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OS2);

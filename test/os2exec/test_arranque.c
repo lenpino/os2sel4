@@ -14,6 +14,7 @@
 #include "falso.h"
 #include "flags.h"
 #include "gen_errors.h"
+#include "internas.h"
 #include "os2exec.h"
 #include "prueba.h"
 
@@ -902,8 +903,9 @@ static void secuencias(void)
         return;
     CHECK(strcmp(falso_log, "create 1 space_create 1 install 1 install 1 install 1 window_create 1 create_thread 1 "
                             "start_thread 1 ") == 0);
-    /* 2 EXE objects, TIB, environment, block, GDT, per-thread block (2), 2 of DOSCALLS and NLS. */
-    CHECK_EQ(falso_regiones_de(1), 11);
+    /* 2 EXE objects, TIB, environment, block, GDT, per-thread block (2), 2 of DOSCALLS and NLS,
+     * and the LDT (Spec H6b, R3). */
+    CHECK_EQ(falso_regiones_de(1), 12);
     CHECK(falso_mem(1, OS2EXEC_GDT(1), OS2EXEC_GDT_TAM) != NULL);
     internas(1);
     falso_log[0] = 0;
@@ -1264,6 +1266,95 @@ static void ventana_hilos(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
+/*
+ * LDT of the process in the personality (Spec H6b, R3; D-275): the list of
+ * os2proc.ldt_objects, the pages of the LDT region and DosAllocMem and
+ * DosFreeMem with the LDT.
+ */
+static void ldt_lista(void)
+{
+    struct os2exec_proc *p = 0;
+    struct os2exec_ldt_obj o;
+    uint32_t i, n, tid = 0, dir = 0, sz = 0, primero = 0, codigo = 0, lectura = 0, datos = 0;
+    struct os2exec_hilo *h;
+
+    preparar();
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    /* Index 0: the selector 0x0007 (D-275, 4), read-only, of the process; page 0 committed. */
+    CHECK(os2exec_ldt_objeto(p, 0, &i, &o));
+    CHECK_EQ(i, 0);
+    CHECK_EQ(o.dir, 0);
+    CHECK_EQ(o.tam, 0x10000);
+    CHECK_EQ(o.clase, OS2EXEC_LDT_LECTURA);
+    CHECK_EQ(o.dueno, 0);
+    CHECK(p->ldt_paginas & 1u);
+    /* The objects of the 3 modules (2 + 2 + 1), the TIB reservation and the environment; not the startup block. */
+    n = p->ldt_siguiente;
+    CHECK_EQ(n, 1 + 5 + 2);
+    for (i = 1; i < n; i++) {
+        o = p->ldt[i];
+        CHECK_EQ(o.dueno, 0);
+        CHECK(o.dir != p->bloque);
+        codigo += o.clase == OS2EXEC_LDT_CODIGO;
+        lectura += o.clase == OS2EXEC_LDT_LECTURA;
+        datos += o.clase == OS2EXEC_LDT_DATOS;
+        /* Every object has the page of its strip committed. */
+        CHECK(p->ldt_paginas & 1u << (o.dir / OS2EXEC_LDT_FRANJA));
+    }
+    CHECK(codigo >= 3);   /* the code object of each module */
+    CHECK_EQ(codigo + lectura + datos, n - 1);
+    CHECK(p->ldt_paginas & 1u << (0x1E000000u / OS2EXEC_LDT_FRANJA) || p->ldt_paginas != 1u);
+    /* A thread: its stack, owned by its TCB index; nothing more. */
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0x12345, 0, 0, 0x3000, &tid, &err), 0);
+    h = os2exec_hilo_de_tcb(p, 2);
+    CHECK(h != NULL);
+    CHECK_EQ(p->ldt_siguiente, n + 1);
+    if (h != NULL) {
+        o = p->ldt[n];
+        CHECK_EQ(o.dir, h->pila);
+        CHECK_EQ(o.tam, 0x3000);
+        CHECK_EQ(o.clase, OS2EXEC_LDT_DATOS);
+        CHECK_EQ(o.dueno, 2);
+    }
+    /* desde drops the entries below it, and never goes past the end. */
+    CHECK(os2exec_ldt_objeto(p, n, &i, &o));
+    CHECK_EQ(i, n);
+    CHECK_EQ(p->ldt_primero, n);
+    CHECK(os2exec_ldt_objeto(p, 0, &i, &o));   /* an older desde does not bring them back */
+    CHECK_EQ(i, n);
+    CHECK(!os2exec_ldt_objeto(p, n + 5, &i, &o));
+    CHECK_EQ(p->ldt_primero, n + 1);
+    /* DosAllocMem with PAG_COMMIT: the pages of its strips, before the reply. */
+    p->ldt_paginas = primero = 0;   /* as if none were committed yet */
+    CHECK_EQ(os2exec_dos_alloc(&x, p, 0x1800001u, PAG_READ | PAG_WRITE | PAG_COMMIT, &dir), 0);
+    CHECK(p->ldt_paginas != primero);
+    for (i = dir / OS2EXEC_LDT_FRANJA; i <= (dir + 0x1800000u) / OS2EXEC_LDT_FRANJA; i++)
+        CHECK(p->ldt_paginas & 1u << i);
+    CHECK_EQ(p->ldt_paginas >> ((dir + 0x1800000u) / OS2EXEC_LDT_FRANJA + 1), 0);
+    /* DosFreeMem: the committed bytes; 0 on an error. */
+    CHECK_EQ(os2exec_dos_free(p, dir, &sz), 0);
+    CHECK_EQ(sz, 0x1801000u);   /* rounded to pages */
+    CHECK_EQ(os2exec_dos_free(p, dir, &sz), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(sz, 0);
+    /* Only reserved: no descriptors, size 0. */
+    CHECK_EQ(os2exec_dos_alloc(&x, p, 0x1000, PAG_READ, &dir), 0);
+    CHECK_EQ(os2exec_dos_free(p, dir, &sz), 0);
+    CHECK_EQ(sz, 0);
+    /* A full list: QUOTA_EXCEEDED, and deshacer drops only the last entry. */
+    n = p->ldt_siguiente;
+    p->ldt_primero = n - OS2EXEC_LDT_OBJETOS + 1;
+    CHECK_EQ(os2exec_ldt_agregar(&x, p, 0x100000, 0x1000, OS2EXEC_LDT_DATOS, 0), OS_OK);
+    CHECK_EQ(os2exec_ldt_agregar(&x, p, 0x110000, 0x1000, OS2EXEC_LDT_DATOS, 0), OS_QUOTA_EXCEEDED);
+    os2exec_ldt_deshacer(p);
+    CHECK_EQ(p->ldt_siguiente, n);
+    /* Above 512 MB: nothing listed. */
+    CHECK_EQ(os2exec_ldt_agregar(&x, p, 0x20000000u, 0x1000, OS2EXEC_LDT_DATOS, 0), OS_OK);
+    CHECK_EQ(p->ldt_siguiente, n);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
 void pruebas_arranque(void)
 {
     PRUEBA(desplazamientos);
@@ -1283,4 +1374,5 @@ void pruebas_arranque(void)
     PRUEBA(banco_de_esperas);
     PRUEBA(salida_y_reutilizacion);
     PRUEBA(ventana_hilos);
+    PRUEBA(ldt_lista);
 }

@@ -25,6 +25,22 @@
 #define OS2EXEC_BLOQUE_TLM 0x2000u   /* offset of the thread-local frame */
 #define OS2EXEC_TLM 0x1BC00000u
 
+/*
+ * LDT of the process (D-76; Spec H6b, R3; D-275): an internal region of 64 KB,
+ * read-only in the EPT, that the monitor writes through the host window. The
+ * facade commits page 0 when it creates the process (the selector 0x0007 and
+ * the low objects) and the page of every strip of 32 MB the first time an
+ * object falls in it (OS2EXEC_LDT_FRANJA bytes of tiles per page).
+ */
+#define OS2EXEC_LDT_BASE 0xFFFF0000u
+#define OS2EXEC_LDT_TAM 0x10000u
+#define OS2EXEC_LDT_FRANJA 0x2000000u
+
+/* Class of an object of os2proc.ldt_objects (D-275, 3), shared with monitor/ldt.h. */
+#define OS2EXEC_LDT_DATOS 0u     /* read and write data */
+#define OS2EXEC_LDT_LECTURA 1u   /* read-only data */
+#define OS2EXEC_LDT_CODIGO 2u    /* execute and read code: executable objects of a loaded module */
+
 /* Rights of the internal regions (those of vmctl: bit 0 R, bit 1 W). */
 #define OS2EXEC_INTERNA_R 0x1u
 #define OS2EXEC_INTERNA_RW 0x3u

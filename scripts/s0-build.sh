@@ -203,6 +203,11 @@ exe_c GDT.EXE gdt.o xcpt.o
 as "$S0/ldt/ldtasm.asm"
 cc "$S0/ldt/ldt.c"
 exe_c LDT.EXE ldt.o ldtasm.o xcpt.o
+# LDTD (Spec H6b, R3): the dual variant, without the exception handler nor
+# DOSCALLS 425 and 426; it runs in ArcaOS and in the image h6b.
+$WASM -dLDT_DUAL -fo="$OBJ/ldtdasm.o" "$S0/ldt/ldtasm.asm"
+$WCC -dLDT_DUAL -fo="$OBJ/ldtd.o" "$S0/ldt/ldt.c"
+exe_c LDTD.EXE ldtd.o ldtdasm.o
 
 # --- Group E ------------------------------------------------------------------
 

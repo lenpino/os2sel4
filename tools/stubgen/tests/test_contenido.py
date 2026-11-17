@@ -267,6 +267,7 @@ class Contenido(unittest.TestCase):
             # Spec S13, R1: the private termination protocol.
             "os2proc.term_next": (10, True, []),
             "os2proc.term_done": (11, False, []),
+            "os2proc.ldt_objects": (12, True, []),   # Spec H6b, R3
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -274,7 +275,8 @@ class Contenido(unittest.TestCase):
             "os2mem.query": (3, True, ["ERROR_INVALID_PARAMETER", "ERROR_INVALID_ADDRESS"]),   # S10, R6b (D-237)
         })
         self.assertEqual(forma(ops["os2mem.alloc"]), ([("size", "u32"), ("flags", "u32")], [("addr", "u32")]))
-        self.assertEqual(forma(ops["os2mem.free"]), ([("addr", "u32")], []))
+        # Spec H6b, R3: size, the bytes with LDT descriptors of the freed object.
+        self.assertEqual(forma(ops["os2mem.free"]), ([("addr", "u32")], [("size", "u32")]))
         self.assertEqual(forma(ops["os2mem.query"]), ([("addr", "u32"), ("size", "u32")],
                                                       [("len", "u32"), ("flags", "u32")]))
         self.assertEqual(forma(ops["os2proc.flush_all"]), ([], []))

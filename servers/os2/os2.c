@@ -786,6 +786,22 @@ void os2proc_term_done(const struct gen_caller *caller)
         programar_evento(p, EV_FALLO);
 }
 
+/* os2proc.ldt_objects (Spec H6b, R3): the list of the LDT of the process, from desde. */
+uint32_t os2proc_ldt_objects(const struct gen_caller *caller, uint32_t desde, uint32_t *hay, uint32_t *indice,
+                             uint32_t *addr, uint32_t *size, uint32_t *clase, uint32_t *dueno)
+{
+    struct os2exec_proc *p = proceso(caller);
+    struct os2exec_ldt_obj o = { 0 };
+
+    *indice = 0;
+    *hay = p != 0 && os2exec_ldt_objeto(p, desde, indice, &o);
+    *addr = o.dir;
+    *size = o.tam;
+    *clase = o.clase;
+    *dueno = o.dueno;
+    return 0;
+}
+
 /* --- os2mem, over lib/os2mem with the global limit (D-157) ----------------------------- */
 
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)
@@ -794,16 +810,17 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
 
     if (p == 0)
         return ERROR_INVALID_PARAMETER;
-    return os2mem_dos_alloc(&p->arena, &p->vm, size, flags, addr);
+    return os2exec_dos_alloc(&x, p, size, flags, addr);   /* with the LDT (Spec H6b, R3) */
 }
 
-uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
+uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr, uint32_t *size)
 {
     struct os2exec_proc *p = proceso(caller);
 
+    *size = 0;
     if (p == 0)
         return ERROR_INVALID_ADDRESS;
-    return os2mem_dos_free(&p->arena, &p->vm, addr);
+    return os2exec_dos_free(p, addr, size);   /* size: the bytes with LDT descriptors (Spec H6b, R3) */
 }
 
 /* DosQueryMem (Spec S10, R6b; D-237): from the registry of the facade, without vmctl. */

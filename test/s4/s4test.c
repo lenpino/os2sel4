@@ -197,6 +197,21 @@ uint32_t os2proc_term_next(const struct gen_caller *caller, uint32_t hecha, uint
     falla("os2proc.term_next inesperado", caller->pid);
 }
 
+/* os2proc.ldt_objects (Spec H6b, R3): the LDT list of the current process. */
+uint32_t os2proc_ldt_objects(const struct gen_caller *caller, uint32_t desde, uint32_t *hay, uint32_t *indice,
+                             uint32_t *addr, uint32_t *size, uint32_t *clase, uint32_t *dueno)
+{
+    struct os2exec_ldt_obj o = { 0 };
+
+    *indice = 0;
+    *hay = es_actual(caller) && actual != 0 && os2exec_ldt_objeto(actual, desde, indice, &o);
+    *addr = o.dir;
+    *size = o.tam;
+    *clase = o.clase;
+    *dueno = o.dueno;
+    return 0;
+}
+
 void os2proc_term_done(const struct gen_caller *caller)
 {
     falla("os2proc.term_done inesperado", caller->pid);
@@ -211,14 +226,15 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
     /* Case 17: an APIRET that os2mem.alloc does not declare (8 and 87 only). */
     if (caso_actual == CASO_INTERNO)
         return ERROR_INVALID_HANDLE;
-    return os2mem_dos_alloc(&actual->arena, &actual->vm, size, flags, addr);
+    return os2exec_dos_alloc(&x, actual, size, flags, addr);
 }
 
-uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
+uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr, uint32_t *size)
 {
+    *size = 0;
     if (!es_actual(caller))
         return ERROR_INVALID_ADDRESS;
-    return os2mem_dos_free(&actual->arena, &actual->vm, addr);
+    return os2exec_dos_free(actual, addr, size);
 }
 
 /* DosQueryMem (Spec S10, R6b): not used by this image. */

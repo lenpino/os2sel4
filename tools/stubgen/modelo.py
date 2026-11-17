@@ -362,6 +362,31 @@ CONVERSIONES = {
 
 
 @dataclass
+class Gancho:
+    """Hook of the generated dispatch that the monitor implements (Spec H6b,
+    R3; D-275, 9). With `antes`, it is called once the arguments are read and
+    converted, before the request is sent; otherwise, after a reply with
+    APIRET 0 and before the outputs are written. Its arguments are the u32
+    fields `campos` of the operation (inputs or outputs), in that order."""
+
+    nombre: str
+    funcion: str
+    antes: bool
+    campos: tuple
+
+
+# Spec H6b, R3: closed table of the hooks of the map. monitor.ldt_alloc and
+# monitor.ldt_free publish and retire the LDT descriptors of an object of
+# DosAllocMem and DosFreeMem; monitor.ldt_exit retires those of the thread
+# that ends, before DosExit is sent (rule A8.2; D-277).
+GANCHOS = {
+    "monitor.ldt_alloc": Gancho("monitor.ldt_alloc", "gen_monitor_ldt_alloc", False, ("addr", "size", "flags")),
+    "monitor.ldt_free": Gancho("monitor.ldt_free", "gen_monitor_ldt_free", False, ("addr", "size")),
+    "monitor.ldt_exit": Gancho("monitor.ldt_exit", "gen_monitor_ldt_exit", True, ("action",)),
+}
+
+
+@dataclass
 class Especial:
     """Special value rule (D-129): if `param` equals `valor`, `op` is called."""
 
@@ -394,6 +419,8 @@ class Export:
     sin_servidor: str | None = None
     # Spec H6, R7 (E4): inout ptrs whose value is the size of another ptr.
     tamanos_ptr: set[str] = field(default_factory=set)
+    # Spec H6b, R3: hook of the monitor (GANCHOS), or None.
+    gancho: "Gancho | None" = None
 
     @property
     def despachada(self):
@@ -1519,7 +1546,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
     comunes = ("ordinal", "name", "kind", "source")
     if clase in ("remote", "private"):
         _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"),
-                ("params", "status_map", "special", "bad_pointer_error", "fixed_server"))
+                ("params", "status_map", "special", "bad_pointer_error", "fixed_server", "hook"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
     elif clase == "provisional":
@@ -1587,7 +1614,29 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
             exp.status_map = _cargar_status_map(t["status_map"], archivo, clave, op, nombres_error, nombres_estado)
         if "special" in t:
             exp.especiales = _cargar_especiales(t["special"], archivo, clave, exp, ops)
+        if "hook" in t:
+            exp.gancho = _cargar_gancho(t["hook"], archivo, clave, op)
     return exp
+
+
+def _cargar_gancho(valor, archivo, clave, op):
+    """Spec H6b, R3: `hook`, a name of GANCHOS whose fields are u32 fields of
+    op (inputs only for a hook before the request), on an operation without
+    window or fragments, and with reply for a hook after it."""
+    g = GANCHOS.get(_opcion(valor, archivo, f"{clave}.hook", tuple(GANCHOS)))
+    if (not op.reply and not g.antes) or op.ventana is not None or op.suma is not None:
+        raise ErrorEsquema(archivo, f"{clave}.hook",
+                           f"{g.nombre} requiere una operación sin ventana ni fragmentos"
+                           + ("" if g.antes else " y con respuesta"))
+    for c in g.campos:
+        campo = next((x for x in op.entradas if x.nombre == c), None)
+        if campo is None and not g.antes:
+            campo = next((x for x in op.salidas if x.nombre == c), None)
+        if campo is None or campo.tipo != "u32":
+            raise ErrorEsquema(archivo, f"{clave}.hook",
+                               f"{g.nombre} necesita el campo u32 «{c}» de {op.nombre_completo}"
+                               + (" entre sus entradas" if g.antes else ""))
+    return g
 
 
 def _crudo(t, nombre):

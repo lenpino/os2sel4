@@ -19,6 +19,12 @@
 #define SEL_TIB 0x150Bu
 #define SEL_TR 0x08u
 #define TIB_LIMITE 0x30u
+/*
+ * LDT of the process (Spec H6b, R3; D-275): a system entry of every GDT, the
+ * selector that LDTR holds. Sin fuente: the value OS/2 uses; the LDT probe
+ * records SLDT in ArcaOS (docs/fuentes.md, «Selector de la LDT»).
+ */
+#define SEL_LDT 0x28u
 
 /* Address of the GDT of thread tid in the guest space. */
 static inline uint32_t gdt_base(uint32_t tid)
@@ -35,6 +41,7 @@ uint64_t gdt_descriptor(uint32_t base, uint32_t limite, uint32_t acceso, uint32_
 /*
  * Fills the 1024 entries of the D-88 GDT: flat 0x5B and 0x53 with DPL 3 and
  * 0x150B data with base tib, limit 0x30 and byte granularity, all with the
- * accessed bit (D-15). The rest stays zero.
+ * accessed bit (D-15); and SEL_LDT, the LDT of the process (LDT_BASE, limit
+ * LDT_LIMITE, DPL 0; Spec H6b, R3). The rest stays zero.
  */
 void gdt_llenar(uint64_t gdt[GDT_ENTRADAS], uint32_t tib);

@@ -115,7 +115,7 @@ target_include_directories(os2sel4_lx PUBLIC lx)
 
 # OS/2 process loading and life cycle (Spec S6b; D-154): the OS/2 server and,
 # since R7, s4test. Uses the generated constant table of the map (D-42).
-add_library(os2sel4_os2exec STATIC os2exec/registro.c os2exec/proceso.c ${OS2SEL4_GEN}/loader/gen_constants.c)
+add_library(os2sel4_os2exec STATIC os2exec/registro.c os2exec/proceso.c os2exec/ldt.c ${OS2SEL4_GEN}/loader/gen_constants.c)
 target_include_directories(os2sel4_os2exec PUBLIC os2exec ${OS2SEL4_GEN}/loader)
 # EPOCH_SLOTS bounds the TCB index of a new thread (Spec S10, R7; D-213, B1).
 target_include_directories(os2sel4_os2exec PRIVATE epoch selectores)

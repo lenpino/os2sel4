@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "gdt.h"
+#include "ldt.h"
 #include "paginacion.h"
 #include "salidas.h"
 #include "vmcs.h"
@@ -38,11 +39,12 @@ static void gdt_del_hilo(void)
     CHECK_EQ(gdt[11], 0x00CFFB000000FFFFull);   /* 0x5B */
     CHECK_EQ(gdt[10], 0x00CFF3000000FFFFull);   /* 0x53 */
     CHECK_EQ(gdt[673], 0x0040F30200000030ull);  /* 0x150B: base 0x20000, limit 0x30, no G */
+    CHECK_EQ(gdt[5], 0xFF0082FF0000FFFFull);    /* SEL_LDT 0x28: base 0xFFFF0000, limit 0xFFFF, LDT */
     CHECK_EQ(gdt[1], 0);                        /* TR 0x08: only in the VMCS */
     CHECK_EQ(gdt[0], 0);
     for (i = 0; i < GDT_ENTRADAS; i++)
         distintas += gdt[i] != 0;
-    CHECK_EQ(distintas, 3);
+    CHECK_EQ(distintas, 4);
     /* Accessed bit (D-15) in all three: bit 40. */
     CHECK(gdt[11] >> 40 & 1);
     CHECK(gdt[10] >> 40 & 1);
@@ -50,6 +52,173 @@ static void gdt_del_hilo(void)
     CHECK_EQ(gdt_base(1), 0xF0002000u);
     CHECK_EQ(gdt_base(15), 0xF001E000u);
     CHECK_EQ(sizeof gdt, 0x2000);
+}
+
+/* --- LDT of the process (Spec H6b, R3; D-275) ----------------------------------------- */
+
+static uint64_t tabla_ldt[LDT_ENTRADAS];
+static int cedidas;
+
+static void ceder(void)
+{
+    cedidas++;
+}
+
+static void nueva_ldt(struct ldt *l)
+{
+    memset(l, 0, sizeof *l);
+    memset(tabla_ldt, 0, sizeof tabla_ldt);
+    l->ldt_ventana = tabla_ldt;
+    l->ceder = ceder;
+}
+
+static uint32_t no_vacias(void)
+{
+    uint32_t i, n = 0;
+
+    for (i = 0; i < LDT_ENTRADAS; i++)
+        n += tabla_ldt[i] != 0;
+    return n;
+}
+
+/* Descriptor fields: limit, base, access byte and the high nibble (G, D/B, L, AVL). */
+static uint32_t limite_de(uint64_t d)
+{
+    return (uint32_t)(d & 0xFFFFu) | (uint32_t)(d >> 48 & 0xFu) << 16;
+}
+
+static uint32_t base_de(uint64_t d)
+{
+    return (uint32_t)(d >> 16 & 0xFFFFFFu) | (uint32_t)(d >> 56) << 24;
+}
+
+static void ldt_descriptores(void)
+{
+    uint32_t p, u;
+
+    /* D-275 (3) and (5): access bytes with A set. */
+    CHECK_EQ(ldt_acceso(LDT_DATOS), 0xF3u);
+    CHECK_EQ(ldt_acceso(LDT_LECTURA), 0xF1u);
+    CHECK_EQ(ldt_acceso(LDT_CODIGO), 0xFBu);
+    /* D-275 (2): an object of 5 bytes has limit 4; base = index × 64 KB; D, B and G are 0. */
+    CHECK_EQ(ldt_descriptor(3, 0x30000, 5, 0xF3), 0x0000F30300000004ull);
+    /* 0x9000 bytes: limit 0x8FFF (LDT2). */
+    CHECK_EQ(limite_de(ldt_descriptor(3, 0x30000, 0x9000, 0xF3)), 0x8FFFu);
+    /* Three tiles: full, full and 0x10 bytes. */
+    CHECK_EQ(limite_de(ldt_descriptor(0x100, 0x1000000, 0x20010, 0xF3)), 0xFFFFu);
+    CHECK_EQ(limite_de(ldt_descriptor(0x101, 0x1000000, 0x20010, 0xF3)), 0xFFFFu);
+    CHECK_EQ(limite_de(ldt_descriptor(0x102, 0x1000000, 0x20010, 0xF3)), 0x000Fu);
+    CHECK_EQ(base_de(ldt_descriptor(0x102, 0x1000000, 0x20010, 0xF3)), 0x1020000u);
+    CHECK_EQ(ldt_descriptor(0x102, 0x1000000, 0x20010, 0xF3) >> 52 & 0xFu, 0);
+    /* Base high byte: tile 0x1FFF is at 0x1FFF0000. */
+    CHECK_EQ(base_de(ldt_descriptor(0x1FFF, 0x1FFF0000, 0x10000, 0xF1)), 0x1FFF0000u);
+    /* An object that does not start on a tile: the limit counts from the tile base. */
+    CHECK_EQ(limite_de(ldt_descriptor(2, 0x20100, 0x100, 0xF3)), 0x1FFu);
+    /* Selector 0x0007 (D-275, 4): tile 0, read-only data, limit 0xFFFF. */
+    CHECK_EQ(ldt_descriptor(0, 0, 0x10000, 0xF1), 0x0000F1000000FFFFull);
+    /* Tiles: only below 512 MB. */
+    CHECK(ldt_tiles(0x1FFF0000, 0x20000, &p, &u) && p == 0x1FFF && u == 0x1FFF);
+    CHECK(!ldt_tiles(0x20000000, 0x1000, &p, &u));
+    CHECK(!ldt_tiles(0x30000, 0, &p, &u));
+}
+
+static void ldt_franjas(void)
+{
+    struct ldt l;
+    uint32_t i;
+
+    /* An object across the boundary of two pages of the LDT (32 MB, 512 descriptors). */
+    nueva_ldt(&l);
+    ldt_publicar(&l, 0x01FF0000, 0x20000, LDT_DATOS);
+    CHECK_EQ(no_vacias(), 2);
+    CHECK_EQ(base_de(tabla_ldt[LDT_POR_PAGINA - 1]), 0x01FF0000u);
+    CHECK_EQ(base_de(tabla_ldt[LDT_POR_PAGINA]), 0x02000000u);
+    /* A large object: 64 MB of tiles, then retired; the neighbours stay. */
+    ldt_publicar(&l, 0x04000000, 0x04000000, LDT_LECTURA);
+    CHECK_EQ(no_vacias(), 2 + 1024);
+    for (i = 0x400; i < 0x800; i++)
+        CHECK_EQ(tabla_ldt[i] >> 40 & 0xFFu, 0xF1u);
+    ldt_retirar(&l, 0x04000000, 0x04000000);
+    CHECK_EQ(no_vacias(), 2);
+    ldt_retirar(&l, 0x01FF0000, 0x20000);
+    CHECK_EQ(no_vacias(), 0);
+    CHECK_EQ(l.cerrojo, 0);
+    CHECK_EQ(cedidas, 0);
+}
+
+/* Spec H6b, section 3: os2proc.ldt_objects with a cursor; nothing lost, nothing twice. */
+static void ldt_cursor(void)
+{
+    struct ldt l;
+    struct ldt_objeto lista[10];
+    uint32_t i;
+
+    for (i = 0; i < 10; i++)
+        lista[i] = (struct ldt_objeto){ i, 0x100000u + i * 0x10000u, 0x1000, LDT_DATOS,
+                                        i % 4 == 1 ? 3u : i % 4 == 3 ? 4u : 0u };
+    /* Both threads read the cursor 0 without the lock: A got 0 to 6 (the list
+     * had 7 entries then) and B, later, 0 to 9. B publishes first. */
+    nueva_ldt(&l);
+    CHECK_EQ(ldt_publicar_lista(&l, lista, 10), 0);
+    CHECK_EQ(ldt_publicar_lista(&l, lista, 7), 0);
+    CHECK_EQ(l.cursor, 10);
+    CHECK_EQ(no_vacias(), 10);
+    CHECK_EQ(l.n_propios[3], 3);    /* 1, 5 and 9, each once */
+    CHECK_EQ(l.n_propios[4], 2);    /* 3 and 7 */
+    /* A publishes first: B adds only 7 to 9. */
+    nueva_ldt(&l);
+    CHECK_EQ(ldt_publicar_lista(&l, lista, 7), 0);
+    CHECK_EQ(l.cursor, 7);
+    CHECK_EQ(ldt_publicar_lista(&l, lista, 10), 0);
+    CHECK_EQ(no_vacias(), 10);
+    CHECK_EQ(l.n_propios[3], 3);
+    CHECK_EQ(l.n_propios[4], 2);
+    /* The end of thread 3 retires only its own; a stale batch does not bring them back. */
+    ldt_retirar_hilo(&l, 3);
+    CHECK_EQ(no_vacias(), 7);
+    CHECK_EQ(tabla_ldt[0x11], 0);
+    CHECK_EQ(ldt_publicar_lista(&l, lista, 10), 0);
+    CHECK_EQ(no_vacias(), 7);
+    CHECK_EQ(l.n_propios[3], 0);
+    CHECK_EQ(l.n_propios[4], 2);
+    /* Thread 0 (the process) is never retired. */
+    ldt_retirar_hilo(&l, 0);
+    CHECK_EQ(no_vacias(), 7);
+    CHECK_EQ(tabla_ldt[0x10], 0x0000F31000000FFFull);
+}
+
+static void ldt_hilos(void)
+{
+    struct ldt l;
+    struct ldt_objeto o[6];
+    uint32_t i;
+
+    /* The reused slot: its second thread publishes and retires its own objects. */
+    nueva_ldt(&l);
+    o[0] = (struct ldt_objeto){ 0, 0, 0x10000, LDT_LECTURA, 0 };          /* selector 0x0007 */
+    o[1] = (struct ldt_objeto){ 1, 0x200000, 0x2000, LDT_DATOS, 5 };      /* stack of TCB 5 */
+    o[2] = (struct ldt_objeto){ 2, 0x210000, 0x1000, LDT_DATOS, 5 };      /* its block */
+    CHECK_EQ(ldt_publicar_lista(&l, o, 3), 0);
+    CHECK_EQ(tabla_ldt[0], 0x0000F1000000FFFFull);
+    ldt_retirar_hilo(&l, 5);
+    CHECK_EQ(tabla_ldt[0x20], 0);
+    CHECK_EQ(tabla_ldt[0x21], 0);
+    o[3] = (struct ldt_objeto){ 3, 0x200000, 0x3000, LDT_DATOS, 5 };
+    CHECK_EQ(ldt_publicar_lista(&l, o + 3, 1), 0);
+    CHECK_EQ(limite_de(tabla_ldt[0x20]), 0x2FFFu);
+    ldt_retirar_hilo(&l, 5);
+    CHECK_EQ(no_vacias(), 1);
+    /* More own objects than LDT_PROPIOS, or an owner out of range: reported, still published. */
+    for (i = 0; i < 5; i++)
+        o[i] = (struct ldt_objeto){ 10 + i, 0x300000u + i * 0x10000u, 0x1000, LDT_DATOS, 2 };
+    o[5] = (struct ldt_objeto){ 15, 0x400000, 0x1000, LDT_DATOS, LDT_DUENOS };
+    CHECK_EQ(ldt_publicar_lista(&l, o, 6), 1);
+    CHECK_EQ(l.n_propios[2], LDT_PROPIOS);
+    CHECK_EQ(no_vacias(), 7);
+    /* Code of a module (D-275, 3). */
+    o[0] = (struct ldt_objeto){ 16, 0x10000, 0x1234, LDT_CODIGO, 0 };
+    CHECK_EQ(ldt_publicar_lista(&l, o, 1), 0);
+    CHECK_EQ(tabla_ldt[1], 0x0000FB0100001233ull);
 }
 
 /* --- VMCS (D-87) --------------------------------------------------------------- */
@@ -66,7 +235,7 @@ static const struct vmcs_campo esperado[] = {
     { 0x0804, 0x53 }, { 0x680A, 0 }, { 0x4804, 0xFFFFFFFF }, { 0x4818, 0xC0F3 },              /* SS */
     { 0x0808, 0x150B }, { 0x680E, 0x20000 }, { 0x4808, 0x30 }, { 0x481C, 0x40F3 },            /* FS */
     { 0x080A, 0 }, { 0x6810, 0 }, { 0x480A, 0 }, { 0x481E, 0x10000 },                         /* GS */
-    { 0x080C, 0 }, { 0x6812, 0 }, { 0x480C, 0 }, { 0x4820, 0x10000 },                         /* LDTR */
+    { 0x080C, 0x28 }, { 0x6812, 0xFFFF0000 }, { 0x480C, 0xFFFF }, { 0x4820, 0x82 },           /* LDTR (H6b R3) */
     { 0x080E, 0x08 }, { 0x6814, 0 }, { 0x480E, 0x67 }, { 0x4822, 0x8B },                      /* TR */
     { 0x6816, 0xF0004000 }, { 0x4810, 0x1FFF },                                               /* GDTR, tid 2 */
     { 0x6818, 0 }, { 0x4812, 0 },                                                             /* IDTR */
@@ -238,6 +407,10 @@ int main(void)
 {
     PRUEBA(descriptores);
     PRUEBA(gdt_del_hilo);
+    PRUEBA(ldt_descriptores);
+    PRUEBA(ldt_franjas);
+    PRUEBA(ldt_cursor);
+    PRUEBA(ldt_hilos);
     PRUEBA(vmcs_de_d87);
     PRUEBA(vmcs_con_paginacion);
     PRUEBA(paginacion);

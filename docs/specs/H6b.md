@@ -316,7 +316,24 @@ y comprobada con `VBoxManage list runningvms`.
    sección 1, con pruebas del host: cada combinación admitida y rechazada,
    un rechazo sin imagen modificada, y las dos validaciones. `exe2bin` y
    `wtouch` pasan la validación del formato.
-3. **R3. LDT (D-275).** `monitor/ldt.c`, el LDTR, las páginas en la
+3. **R3. LDT (D-275).** En curso: implementación en el commit «H6b R3:
+   LDT del proceso», detenida en la comparación dual. Decisiones de la
+   implementación, pendientes de revisión en la detención:
+   - La reserva de 64 KB de los bloques TIB es un objeto del proceso, porque
+     los bloques de todos los hilos la comparten (D-165). Un hilo solo es
+     dueño de su pila, y su fin retira solo la pila.
+   - El bloque de arranque no entra en la lista: se libera en `start_done`
+     y su descriptor quedaría apuntando a memoria liberada.
+   - `size` de `os2mem.free` son los bytes comprometidos del objeto, los
+     únicos con descriptores; es 0 para un objeto solo reservado.
+   - El selector de la LDT en la GDT es `0x0028`, sin fuente; la sonda
+     registra `SLDT` en ArcaOS (fila «Selector de la LDT en la GDT»).
+   - Las páginas de la LDT son internas y se cargan a la reserva crítica;
+     su mínimo (D-211) cuenta solo la página 0.
+   - La sonda dual es `LDTD.EXE` (`LDT_DUAL`), en la imagen nueva `h6b`
+     (`scripts/test-h6b.sh`), con la medición del cerrojo
+     (`OS2_LDT_MEDIDA`).
+   Texto original: `monitor/ldt.c`, el LDTR, las páginas en la
    personalidad, el gancho de `DosAllocMem` y `DosFreeMem` (con `size` en
    `os2mem.free`), `os2proc.ldt_objects`, la retirada al terminar un hilo y
    el cerrojo, según las secciones 2 a 4. Pruebas del host de los

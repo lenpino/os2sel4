@@ -3,10 +3,12 @@
  */
 
 #include "gdt.h"
+#include "ldt.h"
 
 /* Access byte: P = 1, DPL = 3, S = 1 and the type with the accessed bit (D-15). */
 #define ACCESO_CODIGO 0xFBu   /* code, read, accessed */
 #define ACCESO_DATOS 0xF3u    /* data, write, accessed */
+#define ACCESO_LDT 0x82u      /* system, LDT, DPL 0, present */
 /* High bits: G (4 KB granularity) and D/B (32 bits). */
 #define FLAGS_PLANO 0xCu
 #define FLAGS_BYTE 0x4u
@@ -26,4 +28,5 @@ void gdt_llenar(uint64_t gdt[GDT_ENTRADAS], uint32_t tib)
     gdt[SEL_CODIGO >> 3] = gdt_descriptor(0, 0xFFFFFu, ACCESO_CODIGO, FLAGS_PLANO);
     gdt[SEL_DATOS >> 3] = gdt_descriptor(0, 0xFFFFFu, ACCESO_DATOS, FLAGS_PLANO);
     gdt[SEL_TIB >> 3] = gdt_descriptor(tib, TIB_LIMITE, ACCESO_DATOS, FLAGS_BYTE);
+    gdt[SEL_LDT >> 3] = gdt_descriptor(LDT_BASE, LDT_LIMITE, ACCESO_LDT, 0);
 }

@@ -22,10 +22,18 @@
 ; s0_ptr16() returns the 16:16 pointer to rutina16, fixed by the loader
 ; with a 16:16 fixup with the alias flag: its selector is the one of the
 ; 16:16_ALIAS object of this probe.
+;
+; s0_sldt() (LDTD, Spec H6b, R3) returns the selector that LDTR holds, with
+; SLDT; it is not privileged while CR4.UMIP is 0.
+;
+; With LDT_DUAL (LDTD.EXE, the dual variant of R3) ldt_llamar and its imports
+; are left out: os2sel4 has no DOSCALLS 425 and 426 before R4.
 .386p
 .model flat
+ifndef LDT_DUAL
 extrn DosFlatToSel:near
 extrn DosSelToFlat:near
+endif
 
 _TEXT16 segment word public use16 'CODE'
 ptr16 dd rutina16
@@ -92,6 +100,14 @@ ldt_leer proc near
     ret
 ldt_leer endp
 
+public s0_sldt
+s0_sldt proc near
+    xor eax, eax
+    sldt ax
+    ret
+s0_sldt endp
+
+ifndef LDT_DUAL
 public ldt_llamar
 ldt_llamar proc near
     push ebp
@@ -152,5 +168,6 @@ despues:
     pop ebp
     ret
 ldt_llamar endp
+endif
 _TEXT ends
 end

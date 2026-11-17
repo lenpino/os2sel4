@@ -7,6 +7,7 @@
 #include "flags.h"
 #include "gen_constants.h"
 #include "gen_errors.h"
+#include "internas.h"
 #include "os2exec.h"
 #include "selectores.h"
 
@@ -638,6 +639,15 @@ static enum os_status cargar_modulo(struct os2exec *x, struct os2exec_proc *p, u
             return fallar(e, OS_INVALID_ARGUMENT, "LX", m->ruta, m->ruta_len, (uint32_t)r);
         if (st != OS_OK)
             return fallar(e, st, "vmctl.load_unmap", m->ruta, m->ruta_len, i);
+        /* Spec H6b, R3 (D-275, 1 and 3): listed for the LDT of the process, as
+         * code if executable (0004h), else read-write or read-only data. */
+        st = os2exec_ldt_agregar(x, p, dir, o.vsize,
+                                 (o.flags & OS2EXEC_LX_OBJ_EXEC)    ? OS2EXEC_LDT_CODIGO
+                                 : (o.flags & OS2EXEC_LX_OBJ_WRITE) ? OS2EXEC_LDT_DATOS
+                                                                    : OS2EXEC_LDT_LECTURA,
+                                 0);
+        if (st != OS_OK)
+            return fallar(e, st, "LDT", m->ruta, m->ruta_len, i);
     }
     return OS_OK;
 }

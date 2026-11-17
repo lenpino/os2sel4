@@ -48,6 +48,12 @@ uint32_t os2mem_dos_alloc(struct arena *a, const struct os2mem_vm *vm, uint32_t 
 uint32_t os2mem_dos_free(struct arena *a, const struct os2mem_vm *vm, uint32_t addr);
 
 /*
+ * Committed bytes of the reservation whose base is addr, or 0 (Spec H6b, R3:
+ * the size output of os2mem.free, the bytes that had LDT descriptors).
+ */
+uint32_t os2mem_comprometido(const struct arena *a, uint32_t addr);
+
+/*
  * Facade object at a given address (image, stack, TIB): reserves [addr, addr
  * + size rounded to 64 KB) and commits size rounded to 4 KB with the rights
  * of flags (implicit PAG_COMMIT). DosFreeMem does not free it. Returns 0, 8,

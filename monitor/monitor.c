@@ -14,7 +14,8 @@
  * D-128).
  *
  * Modules: gdt.c (D-88), vmcs.c (D-87), salidas.c (D-89, D-91),
- * paginacion.c (Spec S10, R2; D-205) and lib/guestmem (D-86, D-94). The COM2
+ * paginacion.c (Spec S10, R2; D-205), ldt.c (Spec H6b, R3; D-275, D-277) and
+ * lib/guestmem (D-86, D-94). The COM2
  * log lines start with «monitor: ».
  *
  * Spec S10, R2 and R3 (D-204, D-205): the monitor writes the directory and
@@ -31,6 +32,7 @@
 #include <sel4/arch/vmenter.h>
 
 #include "clock.h"
+#include "flags.h"
 #include "gdt.h"
 #include "gen_cspace.h"
 #include "gen_dispatch.h"
@@ -38,6 +40,7 @@
 #include "gen_objects_client.h"
 #include "gen_os2proc_client.h"
 #include "guestmem.h"
+#include "ldt.h"
 #include "objclient.h"
 #include "paginacion.h"
 #include "kal42_boot.h"
@@ -231,6 +234,26 @@ static void ventana_cero(uint32_t k)
         v[i] = 0;
 }
 
+/*
+ * LDT of the process (Spec H6b, R3; D-275, D-277), shared by its monitor
+ * threads. ldt_ventana is formed in preparar at every thread start, once the
+ * host window is valid (A8.1); the writers of ldt.c are named in A8.2.
+ */
+static void ceder(void)
+{
+    seL4_Yield();
+}
+
+static uint64_t ahora_ns(void)
+{
+    os_instant_t t = os_instant(0);
+
+    return clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
+}
+
+static struct ldt ldt = { .ceder = ceder, .reloj = ahora_ns };
+_Static_assert(GEN_MAX_THREADS <= LDT_DUENOS, "ldt.h: one owner per TCB index");
+
 static void preparar(struct hilo *h, uint32_t esp, uint32_t tib, uint32_t pgdir, uint32_t tlm)
 {
     uint64_t *gdt = (uint64_t *)(kal42_boot()->guest_window + gdt_base(h->tid));
@@ -240,6 +263,8 @@ static void preparar(struct hilo *h, uint32_t esp, uint32_t tib, uint32_t pgdir,
 
     /* D-88 GDT through the host window; in the EPT it is read-only (D-76). */
     gdt_llenar(gdt, tib);
+    /* D-277 (1): the pointer to the LDT, formed again at every thread start. */
+    ldt.ldt_ventana = (volatile uint64_t *)(kal42_boot()->guest_window + LDT_BASE);
     paginar(h, pgdir, tlm);
     h->n_vmcs = vmcs_inicial(h->tid, h->eip, esp, tib, pgdir, h->vmcs);
     for (i = 0; i < h->n_vmcs; i++) {
@@ -449,6 +474,33 @@ static struct hilo hilos[GEN_MAX_THREADS];
 /* Route cache shared by the threads of the process (D-123). */
 static struct objclient_ent rutas[GEN_MAX_HANDLES];
 
+/*
+ * thread_start (Spec H6b, section 3): the objects of os2proc.ldt_objects from
+ * the cursor on, asked without the lock (IPC), then published under it.
+ */
+#define LOTE_LDT 16u
+
+static void publicar_objetos(struct hilo *h)
+{
+    struct ldt_objeto lote[LOTE_LDT];
+    uint32_t desde = __atomic_load_n(&ldt.cursor, __ATOMIC_ACQUIRE), n, hay, st;
+
+    do {
+        for (n = 0; n < LOTE_LDT; n++) {
+            struct ldt_objeto *o = &lote[n];
+
+            st = gen_os2proc_ldt_objects(desde, &hay, &o->indice, &o->dir, &o->tam, &o->clase, &o->dueno);
+            if (st != 0)
+                interno(h, "os2proc.ldt_objects", (int)st, desde);
+            if (!hay)
+                break;
+            desde = o->indice + 1;
+        }
+        if (ldt_publicar_lista(&ldt, lote, n) != 0)
+            interno(h, "ldt_publicar_lista", 0, desde);
+    } while (n == LOTE_LDT);
+}
+
 static void hilo(uint32_t tid) __attribute__((noreturn));
 static void hilo(uint32_t tid)
 {
@@ -466,6 +518,7 @@ static void hilo(uint32_t tid)
         esperar_siempre();
     }
     preparar(h, esp, tib, pgdir, tlm);
+    publicar_objetos(h);
     bucle(h);
 }
 
@@ -599,6 +652,51 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
     kal42_put_dec(status);
     kal42_puts("\n");
     informar(h, KIND_INTERNO, status, id_dll << 16 | ordinal, 0, 0);
+}
+
+/* --- Hooks of the LDT (Spec H6b, R3; D-275, 9; rule A8.2) ------------------------------ */
+
+#define EXIT_THREAD 0u   /* fuentes.md, «DosExit»: action = 0 ends the thread */
+
+#ifdef OS2_LDT_MEDIDA
+/* Spec H6b, R3: the longest hold of the lock, logged after an object of 16 MB or more. */
+static void medida_ldt(const char *op, uint32_t size, uint64_t ns)
+{
+    if (size < 0x1000000u)
+        return;
+    kal42_puts("monitor: ldt cerrojo ");
+    kal42_puts(op);
+    kal42_puts(" bytes=");
+    kal42_put_dec(size);
+    kal42_puts(" ns=");
+    kal42_put_dec(ns);
+    kal42_puts("\n");
+}
+#endif
+
+void gen_monitor_ldt_alloc(uint32_t addr, uint32_t size, uint32_t flags)
+{
+    /* D-275 (1) and (3): only committed objects; data by PAG_WRITE, also with PAG_EXECUTE. */
+    if (!(flags & PAG_COMMIT))
+        return;
+    ldt_publicar(&ldt, addr, size, (flags & PAG_WRITE) ? LDT_DATOS : LDT_LECTURA);
+#ifdef OS2_LDT_MEDIDA
+    medida_ldt("publicar", size, ldt.max_publicar);
+#endif
+}
+
+void gen_monitor_ldt_free(uint32_t addr, uint32_t size)
+{
+    ldt_retirar(&ldt, addr, size);
+#ifdef OS2_LDT_MEDIDA
+    medida_ldt("retirar", size, ldt.max_retirar);
+#endif
+}
+
+void gen_monitor_ldt_exit(uint32_t action)
+{
+    if (action == EXIT_THREAD)
+        ldt_retirar_hilo(&ldt, kal42_tid());
 }
 
 /* --- Entries --------------------------------------------------------------------------- */

@@ -9,7 +9,7 @@ INC := -I$(GEN)/include -I$(GEN)/client -I$(ROOT)/test/host
 EXEC := $(ROOT)/lib/os2exec
 MEM := $(ROOT)/lib/os2mem
 LX := $(ROOT)/lib/lx
-EXEC_SRC := $(EXEC)/registro.c $(EXEC)/proceso.c $(MEM)/arena.c $(MEM)/flags.c $(MEM)/os2mem.c $(LX)/lx.c
+EXEC_SRC := $(EXEC)/registro.c $(EXEC)/proceso.c $(EXEC)/ldt.c $(MEM)/arena.c $(MEM)/flags.c $(MEM)/os2mem.c $(LX)/lx.c
 
 .PHONY: all
 all: $(OUT)/exec_terminate $(OUT)/objects_retry $(OUT)/objclient_race

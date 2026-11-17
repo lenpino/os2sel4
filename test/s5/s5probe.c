@@ -54,7 +54,7 @@ static void llenar(uint32_t dir, uint32_t n)
 static int probar(void)
 {
     volatile uint32_t *obj = invitado(S5_OBJ_DIR);
-    uint32_t i, addr = 0, addr2 = 0, addr3 = 0, a = 0, espacios, n_mem;
+    uint32_t i, addr = 0, addr2 = 0, addr3 = 0, a = 0, sz = 0, espacios, n_mem;
     uint64_t libres, usados;
     uint8_t mem[60];
 
@@ -79,8 +79,10 @@ static int probar(void)
         gen_os2mem_alloc(0x1000, PAG_READ | PAG_GUARD, &a) != ERROR_INVALID_PARAMETER)
         return 5;
     /* 6. free only of the base of an alloc reservation. */
-    if (gen_os2mem_free(addr + 0x1000) != ERROR_INVALID_ADDRESS || gen_os2mem_free(addr) != 0 ||
-        gen_os2mem_free(addr) != ERROR_INVALID_ADDRESS || gen_os2mem_free(S5_OBJ_DIR) != ERROR_INVALID_ADDRESS)
+    /* Spec H6b, R3: size is 0 on an error (the committed bytes on success). */
+    if (gen_os2mem_free(addr + 0x1000, &sz) != ERROR_INVALID_ADDRESS || sz != 0 || gen_os2mem_free(addr, &sz) != 0 ||
+        gen_os2mem_free(addr, &sz) != ERROR_INVALID_ADDRESS || sz != 0 ||
+        gen_os2mem_free(S5_OBJ_DIR, &sz) != ERROR_INVALID_ADDRESS || sz != 0)
         return 6;
     /* 7. Reuse: the same address, with a zeroed frame. */
     if (gen_os2mem_alloc(0x1000, RW | PAG_COMMIT, &addr3) != 0 || addr3 != addr || !en_cero(addr3, 0x1000))

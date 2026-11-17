@@ -866,6 +866,11 @@ class _Api:
         expr = {c.nombre: self.entrada(c) for c in op.entradas if c.tipo != "bytes"}
         for q in conv_bytes:
             self.convertir_bytes(q)
+        g = exp.gancho
+        if g is not None and g.antes:
+            # Spec H6b, R3: the arguments are readable; nothing is sent yet.
+            args = ", ".join(f"(uint32_t)({expr[x]})" for x in g.campos)
+            self.e(f"    {g.funcion}({args});  /* hook {g.nombre} */")
         self.e()
         self.e(f"    gen_msg_init(&req, 0x{op.etiqueta:04X}u);")
         for c in op.entradas:
@@ -907,6 +912,16 @@ class _Api:
             p = next(q for q in exp.params if q.to == op.invalida)
             self.e("    if (ret == 0)")
             self.e(f"        objclient_forget({self.arg(p.nombre)});  /* D-123 */")
+        if g is not None and not g.antes:
+            # Spec H6b, R3: only with APIRET 0, before the outputs reach the guest.
+            ent = {x.nombre for x in op.entradas}
+            args = ", ".join(f"(uint32_t)({expr[x]})" if x in ent else f"(uint32_t)rep.w[{self.wout[x]}]"
+                             for x in g.campos)
+            self.e(f"    if (ret == 0) {{  /* hook {g.nombre} */")
+            self.e(f"        if (rep.nwords < {1 + len(self.wout)})")
+            self.e(f"            {self.interno('OS_INTERNAL')}")
+            self.e(f"        {g.funcion}({args});")
+            self.e("    }")
 
         # Outputs: in core/, only with status OK (D-128: DosWrite does not report
         # partial writes); in os2/, with any APIRET, as in S2.
@@ -1126,6 +1141,16 @@ bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out);
  * el valor no se puede convertir: error interno (D-92), como en tick_deadline.
  */
 bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);
+
+/*
+ * Ganchos de la LDT (Spec H6b, R3; D-275, 9; regla A8.2): ldt_alloc tras un
+ * DosAllocMem con APIRET 0 (addr, size y flags), ldt_free tras un DosFreeMem
+ * con APIRET 0 (addr y size, los bytes con descriptor del objeto liberado) y
+ * ldt_exit con la acción de DosExit, leída antes de enviar la petición.
+ */
+void gen_monitor_ldt_alloc(uint32_t addr, uint32_t size, uint32_t flags);
+void gen_monitor_ldt_free(uint32_t addr, uint32_t size);
+void gen_monitor_ldt_exit(uint32_t action);
 
 /* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);

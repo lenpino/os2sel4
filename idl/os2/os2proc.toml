@@ -176,3 +176,30 @@ out = [
 name = "term_done"
 id = 11
 reply = false
+
+# LDT objects of the process (Spec H6b, R3; D-275, 9): the first object of
+# the list of the process whose index is at or after desde. The list holds
+# the objects with descriptors that the personality creates outside the hook
+# of DosAllocMem: the selector 0x0007 (tile 0), the objects of the loaded
+# modules, the blocks of the facade, and the stack and block of every thread.
+# It only grows and an index never changes. hay = 0 when there is none; then
+# the other outputs are 0. clase: 0 read-write data, 1 read-only data, 2 code
+# (monitor/ldt.h). dueno: 0 for the process, the TCB index for a thread.
+# Every monitor thread asks from its cursor at thread_start, before it enters
+# the guest; desde also tells the server that the entries below were published.
+[[op]]
+name = "ldt_objects"
+id = 12
+reply = true
+errors = []
+in = [
+  { name = "desde", type = "u32" },
+]
+out = [
+  { name = "hay",    type = "u32" },
+  { name = "indice", type = "u32" },
+  { name = "addr",   type = "u32" },
+  { name = "size",   type = "u32" },
+  { name = "clase",  type = "u32" },
+  { name = "dueno",  type = "u32" },
+]

@@ -7,12 +7,12 @@ RAIZ := $(abspath ../..)
 OUT ?= $(RAIZ)/out/test-monitor
 CC ?= gcc
 MON := $(RAIZ)/monitor
-MODULOS := gdt vmcs salidas paginacion
+MODULOS := gdt vmcs salidas paginacion ldt
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
-CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(MON) -I$(RAIZ)/lib/selectores -I$(RAIZ)/test/host
+CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(MON) -I$(RAIZ)/lib/selectores -I$(RAIZ)/lib/os2exec -I$(RAIZ)/test/host
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
-	-fno-tree-loop-distribute-patterns -I$(MON) -I$(RAIZ)/lib/selectores
+	-fno-tree-loop-distribute-patterns -I$(MON) -I$(RAIZ)/lib/selectores -I$(RAIZ)/lib/os2exec
 
 .PHONY: all run autonomia
 all: $(OUT)/test_monitor

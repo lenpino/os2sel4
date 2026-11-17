@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -58,6 +58,10 @@
 #   h6          the OS/2 server of production with H6.EXE and TEXT32.DLL, and
 #               COM1 as a socket for the keys (Spec H6, R8; test/h6/); B only;
 #               generated code in out/gen-h6/; images in out/B-h6/
+#   h6b         the OS/2 server of production with the dual LDT probe
+#               LDTD.EXE and the monitor with OS2_LDT_MEDIDA (Spec H6b, R3;
+#               test/h6b/); B only; generated code in out/gen-h6b/; images in
+#               out/B-h6b/
 #   n4          the OS/2 server of production with the files server and the
 #               three third-party programs of N4 (Spec H5, H5b R3; test/n4/); B
 #               only; generated code in out/gen-n4/; images in out/B-n4/
@@ -134,9 +138,11 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h5 solo existe en B (el monitor necesita VT-x)" ;;
     h6) SUFFIX="-h6"; GEN="$ROOT/out/gen-h6"
         [ "$CONFIG" = B ] || die "la imagen h6 solo existe en B (el monitor necesita VT-x)" ;;
+    h6b) SUFFIX="-h6b"; GEN="$ROOT/out/gen-h6b"
+        [ "$CONFIG" = B ] || die "la imagen h6b solo existe en B (el monitor necesita VT-x)" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6 u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -184,8 +190,8 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h6 ]; then
-    # The S10, SM, S13, S12, h5, n4, h6s and h6 images use the production IDL with test/<image>/servers.toml.
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ]; then
+    # The S10, SM, S13, S12, h5, n4, h6s, h6 and h6b images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s11n ]; then

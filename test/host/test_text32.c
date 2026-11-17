@@ -49,6 +49,25 @@ void gen_monitor_yield(void)
 {
 }
 
+/* Hooks of the LDT (Spec H6b, R3): not exercised here. */
+void gen_monitor_ldt_alloc(uint32_t addr, uint32_t size, uint32_t flags)
+{
+    (void)addr;
+    (void)size;
+    (void)flags;
+}
+
+void gen_monitor_ldt_free(uint32_t addr, uint32_t size)
+{
+    (void)addr;
+    (void)size;
+}
+
+void gen_monitor_ldt_exit(uint32_t action)
+{
+    (void)action;
+}
+
 bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
 {
     (void)msec;

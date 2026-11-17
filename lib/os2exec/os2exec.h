@@ -242,6 +242,17 @@ struct os2exec_hilo {
     uint32_t generacion;
 };
 
+/*
+ * An object of the LDT list of a process (Spec H6b, R3; os2proc.ldt_objects):
+ * clase is one of OS2EXEC_LDT_DATOS, _LECTURA and _CODIGO (internas.h), dueno 0 for the
+ * process or the TCB index of the thread whose stack it is.
+ */
+struct os2exec_ldt_obj {
+    uint32_t dir, tam, clase, dueno;
+};
+
+#define OS2EXEC_LDT_OBJETOS 320u   /* kept entries: every module object, the blocks and two per thread */
+
 struct os2exec_proc {
     int vivo;
     /*
@@ -273,6 +284,15 @@ struct os2exec_proc {
     uint32_t llamadas;
     uint32_t eip_term;                  /* DOS_TERM_ENTRY of its DOSCALLS, or 0 (Spec S13) */
     uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
+    /*
+     * LDT (Spec H6b, R3): the committed pages of the LDT region (bit k, page
+     * k) and the list of os2proc.ldt_objects. It only grows; entry i is at
+     * ldt[i % OS2EXEC_LDT_OBJETOS] while ldt_primero <= i < ldt_siguiente.
+     * Entries below the desde of a request were published and are dropped.
+     */
+    uint32_t ldt_paginas;
+    uint32_t ldt_primero, ldt_siguiente;
+    struct os2exec_ldt_obj ldt[OS2EXEC_LDT_OBJETOS];
 };
 
 struct os2exec {
@@ -512,6 +532,45 @@ enum os_status os2exec_reiniciar_uno(struct os2exec *x, struct os2exec_proc *p, 
  * routine that term_next hands to the trampoline, Spec S13).
  */
 uint32_t os2exec_entrada_de_hmod(const struct os2exec *x, uint32_t hmod);
+
+/*
+ * LDT of the process (Spec H6b, R3; D-275). os2exec_ldt_crear reserves the
+ * internal region, commits its page 0 and lists the selector 0x0007; the
+ * creation of the process calls it. os2exec_ldt_cubrir commits the pages of
+ * the LDT that [dir, dir + tam) needs below 512 MB, before the monitor writes
+ * them. os2exec_ldt_agregar does that and lists the object; the loader, the
+ * facade blocks and DosCreateThread call it. They return OS_OK, the status of
+ * vmctl, or OS_QUOTA_EXCEEDED if the list is full.
+ */
+enum os_status os2exec_ldt_crear(struct os2exec *x, struct os2exec_proc *p, struct os2exec_error *e);
+enum os_status os2exec_ldt_cubrir(struct os2exec *x, struct os2exec_proc *p, uint32_t dir, uint32_t tam);
+enum os_status os2exec_ldt_agregar(struct os2exec *x, struct os2exec_proc *p, uint32_t dir, uint32_t tam,
+                                   uint32_t clase, uint32_t dueno);
+
+/*
+ * Drops the last listed object, added by the request in progress, which
+ * failed afterwards: no monitor asked for it yet (one request at a time).
+ */
+void os2exec_ldt_deshacer(struct os2exec_proc *p);
+
+/*
+ * DosAllocMem and DosFreeMem of p with the LDT (Spec H6b, R3): with
+ * PAG_COMMIT, the pages of the LDT that the hook monitor.ldt_alloc writes are
+ * committed before the reply (without them, the object is freed and the
+ * result is ERROR_NOT_ENOUGH_MEMORY); os2exec_dos_free leaves in *size the
+ * committed bytes of the freed object, 0 on an error. The APIRETs are those
+ * of os2mem_dos_alloc and os2mem_dos_free.
+ */
+uint32_t os2exec_dos_alloc(struct os2exec *x, struct os2exec_proc *p, uint32_t size, uint32_t flags,
+                           uint32_t *addr);
+uint32_t os2exec_dos_free(struct os2exec_proc *p, uint32_t addr, uint32_t *size);
+
+/*
+ * os2proc.ldt_objects(desde): the first listed object with index >= desde, in
+ * *o with its index in *indice; returns 0 if there is none. The entries below
+ * desde were published and are dropped.
+ */
+int os2exec_ldt_objeto(struct os2exec_proc *p, uint32_t desde, uint32_t *indice, struct os2exec_ldt_obj *o);
 
 /* Registry entry of p whose TCB index is tcb, or 0. */
 struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb);

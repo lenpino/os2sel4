@@ -143,11 +143,19 @@ uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t f
     return os2mem_dos_alloc(&arena_actual, &vm, size, flags, addr);
 }
 
-uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr)
+/* Spec H6b, R3: size, the committed bytes; this image has no monitor nor LDT. */
+uint32_t os2mem_free(const struct gen_caller *caller, uint32_t addr, uint32_t *size)
 {
+    uint32_t st;
+
+    *size = 0;
     if (!es_actual(caller))
         return ERROR_INVALID_ADDRESS;
-    return os2mem_dos_free(&arena_actual, &vm, addr);
+    *size = os2mem_comprometido(&arena_actual, addr);
+    st = os2mem_dos_free(&arena_actual, &vm, addr);
+    if (st != 0)
+        *size = 0;
+    return st;
 }
 
 /* DosQueryMem (Spec S10, R6b): not used by this image. */

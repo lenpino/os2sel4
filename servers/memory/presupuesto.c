@@ -41,6 +41,7 @@ static const struct {
 #define INTERNA(base, paso, tam, prot, nombre) { (uint64_t)(base) + (paso), (tam), 1 },
     OS2EXEC_INTERNAS(INTERNA)   /* thread 1 */
 #undef INTERNA
+    { OS2EXEC_LDT_BASE, PAGINA, 1 },   /* page 0 of the LDT of the process (Spec H6b, R3) */
 };
 #define N_RANGOS (sizeof rangos / sizeof rangos[0])
 

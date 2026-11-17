@@ -8,6 +8,7 @@
  */
 
 #include "gdt.h"
+#include "ldt.h"
 #include "vmcs.h"
 
 /* VMCS access rights: type, S, DPL, P, D/B and G (access byte and high nibble). */
@@ -15,6 +16,7 @@
 #define AR_DATOS 0xC0F3u
 #define AR_TIB 0x40F3u
 #define AR_TSS_OCUPADO 0x8Bu   /* busy 32-bit TSS, present */
+#define AR_LDT 0x82u           /* LDT, present (Spec H6b, R3) */
 #define TR_LIMITE 0x67u
 #define LIMITE_PLANO 0xFFFFFFFFu
 #define RFLAGS_INICIAL 0x202u  /* IF and reserved bit 1 */
@@ -46,7 +48,7 @@ unsigned vmcs_inicial(uint32_t tid, uint32_t eip, uint32_t esp, uint32_t tib, ui
     n = segmento(c, n, SEG_SS, SEL_DATOS, 0, LIMITE_PLANO, AR_DATOS);
     n = segmento(c, n, SEG_FS, SEL_TIB, tib, TIB_LIMITE, AR_TIB);
     n = segmento(c, n, SEG_GS, 0, 0, 0, VMCS_ACCESO_INUTILIZABLE);
-    n = segmento(c, n, SEG_LDTR, 0, 0, 0, VMCS_ACCESO_INUTILIZABLE);
+    n = segmento(c, n, SEG_LDTR, SEL_LDT, LDT_BASE, LDT_LIMITE, AR_LDT);
     n = segmento(c, n, SEG_TR, SEL_TR, 0, TR_LIMITE, AR_TSS_OCUPADO);
     c[n++] = (struct vmcs_campo){ VMCS_GDTR_BASE, gdt_base(tid) };
     c[n++] = (struct vmcs_campo){ VMCS_GDTR_LIMIT, GDT_LIMITE };

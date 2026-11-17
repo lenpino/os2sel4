@@ -79,6 +79,13 @@ uint32_t os2mem_dos_free(struct arena *a, const struct os2mem_vm *vm, uint32_t a
     return st == 0 ? 0 : OS2MEM_INTERNO;
 }
 
+uint32_t os2mem_comprometido(const struct arena *a, uint32_t addr)
+{
+    int i = arena_buscar(a, addr);
+
+    return i < 0 ? 0 : a->r[i].committed;
+}
+
 uint32_t os2mem_objeto(struct arena *a, const struct os2mem_vm *vm, uint32_t addr, uint32_t size, uint32_t flags)
 {
     struct flags_mem f;

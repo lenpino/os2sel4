@@ -126,6 +126,18 @@ static void minimo(void)
     arrancar(&PRODUCCION);
     exigir("space_create", crear(1), OS_OK);
     exigir("internas del hilo 1", internas(1, 1), OS_OK);
+    /* Spec H6b, R3: the LDT region of the process and its page 0, as lib/os2exec reserves them. */
+    {
+        os_vaddr_t b = os_vaddr(0);
+
+        exigir("reserva de la LDT", kal42_ipc_vmctl_reserve(&PERSONALIDAD, invitado(1), os_vaddr(OS2EXEC_LDT_BASE),
+                                                            os_size(OS2EXEC_LDT_TAM), os_size(PAGINA), PROT_R,
+                                                            FLAG_INTERNAL | FLAG_EXACT, &b),
+               OS_OK);
+        exigir("página 0 de la LDT", kal42_ipc_vmctl_commit(&PERSONALIDAD, invitado(1), os_vaddr(OS2EXEC_LDT_BASE),
+                                                            os_size(PAGINA), PROT_R, FLAG_INTERNAL),
+               OS_OK);
+    }
     /* Spec S11 (D-221): the tables of the transfer window of thread 1. */
     {
         uint32_t creada = 0;

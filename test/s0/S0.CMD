@@ -80,6 +80,8 @@ call agregar 'D', 'LDT',       'S2FMAL',   'LDT.EXE S2FMAL',        'AMBOS'
 /* LDT2 (D-275, 8): the points to confirm before completing H6b; it runs
    alone with «S0 LDT2» and leaves OUT\LDT2.TXT. */
 call agregar 'D', 'LDT2',      '',         'LDT.EXE LDT2',          'AMBOS'
+/* LDTD (Spec H6b, R3): the dual variant, compared with the image h6b. */
+call agregar 'D', 'LDTD',      '',         'LDTD.EXE',              'AMBOS'
 /* QUERYMEM (Spec S10, R6b; D-237) with its DLL QMDLL; pcb and pFlag NULL,
    one process each under the exception handler. */
 call agregar 'D', 'QUERYMEM',  '',         'QUERYMEM.EXE',          'AMBOS'
