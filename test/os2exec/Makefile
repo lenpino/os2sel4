@@ -19,7 +19,7 @@ FUENTES := $(LIB)/registro.c $(LIB)/proceso.c $(MEM)/arena.c $(MEM)/flags.c $(ME
 CABECERAS := $(LIB)/os2exec.h $(LIB)/arranque.h $(MEM)/arena.h $(MEM)/os2mem.h $(LX)/lx.h
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
-INC := -I$(LIB) -I$(MEM) -I$(LX) -I$(GEN)/include -I$(GEN)/loader -I$(RAIZ)/lib/epoch
+INC := -I$(LIB) -I$(MEM) -I$(LX) -I$(GEN)/include -I$(GEN)/loader -I$(RAIZ)/lib/epoch -I$(RAIZ)/lib/selectores
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) $(INC) -I$(HOST) -I$(OUT)
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns $(INC)
@@ -39,7 +39,7 @@ all: $(OUT)/test_os2exec $(OUT)/test_mutacion
 
 fixtures: $(FIX)/.hecho
 
-$(FIX)/.hecho: Makefile prog.asm nada.asm fwd.py inv.c nomb.c cica.c cicb.c ini.c ini2.c \
+$(FIX)/.hecho: Makefile prog.asm nada.asm p16.asm vio16.asm fwd.py inv.c nomb.c cica.c cicb.c ini.c ini2.c \
 		$(RAIZ)/out/guest/DOSCALLS.DLL $(RAIZ)/out/guest/NLS.DLL
 	@rm -rf $(FIX) && mkdir -p $(FIX)
 	@cd $(FIX) && for f in prog nada; do wasm -q -fo=$$f.o $(CURDIR)/$$f.asm || exit 1; done
@@ -63,6 +63,17 @@ $(FIX)/.hecho: Makefile prog.asm nada.asm fwd.py inv.c nomb.c cica.c cicb.c ini.
 		wlink @$$n.lnk || exit 1; \
 	done
 	@cd $(FIX) && printf 'system os2v2\noption quiet\nname PNADA.EXE\nfile nada.o\n' > PNADA.lnk && wlink @PNADA.lnk
+	@# Spec H6b, R2 (D-273): a fake VIOCALLS with one USE16 entry, the same
+	@# module named OTRA16, and the EXE with 13h and 06h fixups bound to each.
+	@cd $(FIX) && wasm -q -fo=p16.o $(CURDIR)/p16.asm && wasm -q -fo=vio16.o $(CURDIR)/vio16.asm
+	@cd $(FIX) && for d in VIOCALLS:0x1E900000 OTRA16:0x1EA00000; do \
+		n=$${d%%:*}; printf 'system os2v2_dll\n$(DLL_OPTS)\noption offset=%s\nname %s.DLL\nfile vio16.o\nexport Vio16Fun.21\n' \
+			$${d##*:} $$n > $$n.lnk && wlink @$$n.lnk || exit 1; \
+	done
+	@cd $(FIX) && for e in P16V:VIOCALLS P16O:OTRA16; do \
+		printf 'system os2v2\noption quiet\nname %s.EXE\nfile p16.o\nimport Vio16 %s.21\n' $${e%%:*} $${e##*:} > $${e%%:*}.lnk && \
+		wlink @$${e%%:*}.lnk || exit 1; \
+	done
 	@python3 fwd.py $(FIX)/FWD.DLL
 	@# The real guest DLLs (scripts/guest.sh), also for the mutations (test 8).
 	@cp $(RAIZ)/out/guest/DOSCALLS.DLL $(RAIZ)/out/guest/NLS.DLL $(FIX)/

@@ -26,6 +26,8 @@ static const char *const bootfs[][2] = {
     { "PCONST.EXE", "PCONST.EXE" }, { "PNOORD.EXE", "PNOORD.EXE" }, { "PNOMOD.EXE", "PNOMOD.EXE" },
     { "PPRIV.EXE", "PPRIV.EXE" }, { "PPRIVN.EXE", "PPRIVN.EXE" }, { "PCIC.EXE", "PCIC.EXE" }, { "PFWD.EXE", "PFWD.EXE" },
     { "P16.EXE", "P16.EXE" }, { "PINI.EXE", "PINI.EXE" }, { "PNONAME.EXE", "PNONAME.EXE" },
+    { "P16V.EXE", "P16V.EXE" }, { "P16O.EXE", "P16O.EXE" }, { "VIOCALLS.DLL", "VIOCALLS.DLL" },
+    { "OTRA16.DLL", "OTRA16.DLL" },
     { "HELLO.EXE", "HELLO.EXE" },
     /* Case is ignored when looking modules up (D-149). */
     { "INV.DLL", "inv.dll" }, { "NOMB.DLL", "Nomb.Dll" }, { "CICA.DLL", "CICA.DLL" }, { "CICB.DLL", "CICB.DLL" },
@@ -333,13 +335,19 @@ static void importaciones(void)
 }
 
 /* Patches INI.DLL in the bootfs. */
-static uint8_t *ini(struct lx_module *m)
+/* The bootfs copy of a fixture, opened, to patch it before a load. */
+static uint8_t *fixture(const char *nombre, struct lx_module *m)
 {
     size_t tam;
-    uint8_t *d = falso_archivo("INI.DLL", &tam);
+    uint8_t *d = falso_archivo(nombre, &tam);
 
     CHECK(d != NULL && lx_open(m, d, tam) == LX_OK);
     return d;
+}
+
+static uint8_t *ini(struct lx_module *m)
+{
+    return fixture("INI.DLL", m);
 }
 
 static void rechazo(const char *ruta, const char *detalle, const char *mod)
@@ -425,6 +433,77 @@ static void rechazos(void)
     rechazo("PNOMOD.EXE", "tipo de módulo", "AUSENTE.DLL");
 }
 
+/*
+ * Spec H6b, R2 (D-273): the 16-bit fixups of p16.asm. Object 1 of P16V.EXE is
+ * the USE16 one, at its link base 0x10000: a 13h to VIOCALLS.21, a 13h to its
+ * own routine at offset 0x0E and a 06h to the 32-bit code at 0x20000.
+ */
+static uint32_t le32(const uint8_t *p)
+{
+    uint32_t v;
+
+    memcpy(&v, p, 4);
+    return v;
+}
+
+static void fixups16(void)
+{
+    const struct os2exec_modulo *vio;
+    const uint8_t *c;
+    struct lx_module m;
+    uint8_t *d;
+    uint32_t entrada, v;
+
+    preparar();
+    {
+        struct os2exec_proc *p = nuevo(1);
+
+        CHECK_EQ(cargar(p, "P16V.EXE"), OS_OK);
+        c = falso_mem(os_procid_v(p->proc), 0x10000, 14);
+        vio = modulo("VIOCALLS.DLL");
+        CHECK(c != NULL && vio != NULL);
+        if (c != NULL && vio != NULL) {
+            entrada = vio->base;   /* the entry is at offset 0 of its only object */
+            CHECK_EQ(le32(c), ((entrada >> 13) | 7u) << 16 | (entrada & 0xFFFFu));
+            CHECK_EQ(le32(c + 4), ((0x1000Eu >> 13) | 7u) << 16 | 0x000Eu);
+            CHECK_EQ(le32(c + 8), 0x20000u);
+            CHECK_EQ(c[12] | c[13] << 8, 0x5Bu);
+        }
+        terminar(p);
+    }
+
+    /* A 13h may import only from VIOCALLS and KBDCALLS (D-273). */
+    preparar();
+    rechazo("P16O.EXE", "importación de 16 bits", "OTRA16.DLL");
+
+    /* The executable target: the entry of VIOCALLS in an object of more than
+     * 64 KB, and the internal routine in an object without 0004h. */
+    preparar();
+    d = fixture("VIOCALLS.DLL", &m);
+    v = 0x10001u;
+    memcpy(d + m.obj_tbl, &v, 4);
+    rechazo("P16V.EXE", "destino de 16 bits", "VIOCALLS.DLL");
+    preparar();
+    d = fixture("P16V.EXE", &m);
+    memcpy(&v, d + m.obj_tbl + 8, 4);
+    v &= ~(uint32_t)OS2EXEC_LX_OBJ_EXEC;
+    memcpy(d + m.obj_tbl + 8, &v, 4);
+    rechazo("P16V.EXE", "destino de 16 bits", "P16V.EXE");
+    /* D-273 (1): the rejection comes before any object of the module is
+     * reserved or written. */
+    CHECK_EQ(falso_n_load_map, 0);
+
+    /* Without the alias flag on object 1, its 06h is a format rejection, also
+     * before anything is written. */
+    preparar();
+    d = fixture("P16V.EXE", &m);
+    memcpy(&v, d + m.obj_tbl + 8, 4);
+    v &= ~(uint32_t)LX_OBJ_ALIAS16;
+    memcpy(d + m.obj_tbl + 8, &v, 4);
+    rechazo("P16V.EXE", "LX", "P16V.EXE");
+    CHECK_EQ(falso_n_load_map, 0);
+}
+
 void pruebas_arranque(void);
 
 int main(void)
@@ -433,6 +512,7 @@ int main(void)
     PRUEBA(invariancia);
     PRUEBA(importaciones);
     PRUEBA(rechazos);
+    PRUEBA(fixups16);
     pruebas_arranque();
     falso_init();
     return PRUEBA_FIN();

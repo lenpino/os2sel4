@@ -2,5 +2,5 @@
 # creates every OS/2 task with that CPIO image. It only exists with VT-x (B).
 
 os2sel4_task(monitor monitor.c gdt.c vmcs.c salidas.c paginacion.c ${OS2SEL4_GEN}/monitor/gen_dispatch.c)
-target_include_directories(monitor PRIVATE ${OS2SEL4_GEN}/monitor)
+target_include_directories(monitor PRIVATE ${OS2SEL4_GEN}/monitor ${CMAKE_SOURCE_DIR}/lib/selectores)
 target_link_libraries(monitor os2sel4_guestmem kal42_objclient kal42_clock os2sel4_os2tick os2name)

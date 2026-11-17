@@ -8,14 +8,14 @@
 
 #include <stdint.h>
 
+#include "selectores.h"   /* SEL_DATOS and SEL_CODIGO (D-88) */
+
 #define GDT_BASE 0xF0000000u      /* + tid × GDT_PASO (D-76) */
 #define GDT_PASO 0x2000u
 #define GDT_ENTRADAS 1024u        /* two pages (D-17) */
 #define GDT_LIMITE 0x1FFFu        /* GDTR.limit */
 
-/* D-17 selectors and D-87 TR. */
-#define SEL_DATOS 0x53u
-#define SEL_CODIGO 0x5Bu
+/* D-17 selectors (the flat ones in lib/selectores) and D-87 TR. */
 #define SEL_TIB 0x150Bu
 #define SEL_TR 0x08u
 #define TIB_LIMITE 0x30u

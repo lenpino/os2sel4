@@ -91,6 +91,11 @@ struct lx_entry {
     uint32_t value;  /* LX_ENTRY_FWD: ordinal or name offset, per flags */
 };
 
+/* Object flags of LX §3.4 used by the 16-bit fixups (Spec H6b, R2; D-273). */
+#define LX_OBJ_EXEC 0x0004u
+#define LX_OBJ_ALIAS16 0x1000u   /* 16:16 Alias Required */
+#define LX_OBJ_BIG 0x2000u       /* Big/Default Bit Setting */
+
 /*
  * Relocation of a module: real base of every object (bases[obj - 1], with at
  * least lx_object_count elements) and import resolution. resolve receives
@@ -98,12 +103,24 @@ struct lx_entry {
  * not null, without terminator) or the ordinal (name null); it leaves in
  * *value the final address or the absolute constant of D-42 and returns 0,
  * or its own non-zero code on failure.
+ *
+ * Spec H6b, R2 (D-273): the 16-bit fixups need the caller too, because their
+ * values depend on the executable target and not only on the format.
+ *   alias16  for a source 13h (16:16 with the alias flag): flat is the
+ *            target address (imp = 0 for an internal target, else the index
+ *            of the imported module); it checks the executable target and
+ *            leaves in *selofs selector << 16 | offset, returning 0, or its
+ *            own non-zero code. Null: 13h is rejected (LX_E_UNSUPPORTED).
+ *   sel32    the selector written by a source 06h (16:32); 0: 06h is
+ *            rejected (LX_E_UNSUPPORTED).
  */
 struct lx_reloc {
     const uint32_t *bases;
     int (*resolve)(void *arg, uint32_t mod, const char *name, size_t nlen,
                    uint32_t ordinal, uint32_t *value);
     void *arg;
+    int (*alias16)(void *arg, uint32_t imp, uint32_t flat, uint32_t *selofs);
+    uint32_t sel32;
 };
 
 /* Validates the module (LX §2.1 and §2.2) and leaves m ready for the other functions. */
@@ -122,11 +139,26 @@ int lx_page(const struct lx_module *m, uint32_t obj, uint32_t page,
             uint8_t dst[LX_PAGE_SIZE]);
 
 /* Applies the fixups of the page on dst, which already holds the expanded
- * page (LX §2.11, §2.12). *resolve_err stays 0, or holds the resolve code if
- * the function returns LX_E_RESOLVE. On error, dst may be partially
- * applied. */
+ * page (LX §2.11, §2.12). *resolve_err stays 0, or holds the resolve or
+ * alias16 code if the function returns LX_E_RESOLVE. On error, dst may be
+ * partially applied: lx_check_fixups validates a whole module first.
+ *
+ * Admitted sources (D-69, modified by D-273): 07h and 08h in any object;
+ * 13h (16:16 with the alias flag) in any object, with an internal target in
+ * an object with LX_OBJ_ALIAS16 at an offset below 64 KB or an import by
+ * ordinal; 06h (16:32) only inside an object with LX_OBJ_ALIAS16, with an
+ * internal target in an object with LX_OBJ_EXEC and LX_OBJ_BIG and without
+ * LX_OBJ_ALIAS16. Any other 16-bit source and the chained fixups give
+ * LX_E_UNSUPPORTED. */
 int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page,
               const struct lx_reloc *r, uint8_t dst[LX_PAGE_SIZE], int *resolve_err);
+
+/* Spec H6b, R2 (D-273, 1): validates every fixup of every page of the module,
+ * resolving its targets with r, without writing anything, so that a module
+ * that would be rejected leaves no image half fixed up. On error, *obj and
+ * *page name where it happened. */
+int lx_check_fixups(const struct lx_module *m, const struct lx_reloc *r, int *resolve_err,
+                    uint32_t *obj, uint32_t *page);
 
 int lx_entry(const struct lx_module *m, uint32_t ordinal, struct lx_entry *e);
 int lx_export_by_name(const struct lx_module *m, const char *name, size_t len,

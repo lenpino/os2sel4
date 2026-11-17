@@ -72,6 +72,9 @@
 
 /* Name of the module that holds the private ordinals (Spec S6b, R1). */
 #define OS2EXEC_DOSCALLS "DOSCALLS.DLL"
+/* The two modules whose entries a 16:16 fixup may import (Spec H6b, R2; D-273). */
+#define OS2EXEC_VIOCALLS "VIOCALLS.DLL"
+#define OS2EXEC_KBDCALLS "KBDCALLS.DLL"
 
 /* A file of the bootfs root (as a CPIO entry: name without terminator). */
 struct os2exec_archivo {

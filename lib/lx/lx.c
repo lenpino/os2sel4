@@ -727,6 +727,8 @@ static int buscar_entrada(const struct lx_module *m, uint32_t ordinal, struct lx
 
 /* SRC (LX §2.12). */
 #define S_TYPE_MASK 0x0Fu
+#define S_PTR1616 0x03u   /* 16:16 Pointer fixup (Spec H6b, R2) */
+#define S_PTR1632 0x06u   /* 16:32 Pointer fixup (Spec H6b, R2) */
 #define S_OFF32 0x07u
 #define S_REL32 0x08u
 #define S_ALIAS 0x10u
@@ -760,15 +762,16 @@ static int leer(struct cursor *c, unsigned bytes, uint32_t *v)
     return LX_OK;
 }
 
-/* Writes v at site off (signed, relative to the page): only the bytes that
- * fall inside dst (LX §2.12, fixups crossing pages). */
-static int escribir(uint8_t *dst, int32_t off, uint32_t v)
+/* Writes the n bytes of v (little-endian, v holding the low eight) at site
+ * off (signed, relative to the page): only the bytes that fall inside dst
+ * (LX §2.12, fixups crossing pages). dst null only checks the site. */
+static int escribir(uint8_t *dst, int32_t off, uint64_t v, int n)
 {
     int i;
 
-    if (off <= -4 || off >= (int32_t)LX_PAGE_SIZE)
+    if (off <= -n || off >= (int32_t)LX_PAGE_SIZE)
         return LX_E_CORRUPT;
-    for (i = 0; i < 4; i++) {
+    for (i = 0; dst != 0 && i < n; i++) {
         int32_t d = off + i;
 
         if (d >= 0 && d < (int32_t)LX_PAGE_SIZE)
@@ -793,8 +796,11 @@ static int nombre_importado(const struct lx_module *m, uint32_t off, const char 
     return LX_OK;
 }
 
-/* Target value of a record (without the additive). */
-static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, uint32_t *valor, int *resolve_err)
+/* Target value of a record (without the additive). *tobj gets the target
+ * object of an internal target (0 otherwise) and *imp the imported module of
+ * an import (0 otherwise). */
+static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, uint32_t *valor, int *resolve_err,
+                   uint32_t *tobj, uint32_t *toff, uint32_t *imp)
 {
     const struct lx_module *m = c->m;
     unsigned ancho_obj = flags & T_OBJ16 ? 2 : 1, ancho_off = flags & T_OFF32 ? 4 : 2;
@@ -804,12 +810,15 @@ static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, u
     struct lx_entry ent;
     int e, err;
 
+    *tobj = *toff = *imp = 0;
     switch (flags & T_TYPE_MASK) {
     case T_INTERNAL:
         if ((e = leer(c, ancho_obj, &obj)) != LX_OK || (e = leer(c, ancho_off, &off)) != LX_OK)
             return e;
         if (obj == 0 || obj > m->nobjs)
             return LX_E_CORRUPT;
+        *tobj = obj;
+        *toff = off;
         *valor = r->bases[obj - 1] + off;
         return LX_OK;
     case T_ORDINAL:
@@ -818,6 +827,7 @@ static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, u
             return e;
         if (mod == 0 || mod > m->nimports)
             return LX_E_CORRUPT;
+        *imp = mod;
         err = r->resolve(r->arg, mod, 0, 0, ord, valor);
         break;
     case T_NAME:
@@ -825,6 +835,7 @@ static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, u
             return e;
         if (mod == 0 || mod > m->nimports)
             return LX_E_CORRUPT;
+        *imp = mod;
         if ((e = nombre_importado(m, off, &nombre, &largo)) != LX_OK)
             return e;
         err = r->resolve(r->arg, mod, nombre, largo, 0, valor);
@@ -850,8 +861,48 @@ static int destino(struct cursor *c, uint32_t flags, const struct lx_reloc *r, u
     return LX_OK;
 }
 
-int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const struct lx_reloc *r,
-              uint8_t dst[LX_PAGE_SIZE], int *resolve_err)
+/* Flags of object obj, or 0 if it does not exist. */
+static uint32_t banderas(const struct lx_module *m, uint32_t obj)
+{
+    struct lx_object o;
+
+    return lx_object(m, obj, &o) == LX_OK ? o.flags : 0;
+}
+
+/*
+ * Kind of a record (D-69 and D-273): 0 for 07h and 08h, S_PTR1616 for 13h
+ * and S_PTR1632 for 06h, after checking the source object and the target
+ * type; LX_E_UNSUPPORTED for anything else.
+ */
+static int clase_fixup(const struct lx_module *m, uint32_t obj, uint32_t src, uint32_t flags, uint32_t *clase)
+{
+    uint32_t tipo = src & S_TYPE_MASK, objetivo = flags & T_TYPE_MASK;
+
+    if ((flags & T_CHAINED) != 0)
+        return LX_E_UNSUPPORTED;
+    if ((src & S_ALIAS) == 0 && (tipo == S_OFF32 || tipo == S_REL32)) {
+        *clase = 0;
+        return LX_OK;
+    }
+    if ((src & S_ALIAS) != 0 && tipo == S_PTR1616 && (objetivo == T_INTERNAL || objetivo == T_ORDINAL)) {
+        *clase = S_PTR1616;
+        return LX_OK;
+    }
+    if ((src & S_ALIAS) == 0 && tipo == S_PTR1632 && objetivo == T_INTERNAL &&
+        (banderas(m, obj) & LX_OBJ_ALIAS16) != 0) {
+        *clase = S_PTR1632;
+        return LX_OK;
+    }
+    return LX_E_UNSUPPORTED;  /* the rest of 16 bits and 16:16/16:32 (D-02, D-273) */
+}
+
+/*
+ * The records of page page of object obj: validated and resolved and, with
+ * dst not null, written on it. The same walk serves lx_fixups and
+ * lx_check_fixups, so that what is checked is what is applied.
+ */
+static int recorrer(const struct lx_module *m, uint32_t obj, uint32_t page, const struct lx_reloc *r,
+                    uint8_t *dst, int *resolve_err)
 {
     struct pagina pg;
     struct cursor c;
@@ -872,17 +923,15 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
     base_pagina = r->bases[obj - 1] + (page - 1) * LX_PAGE_SIZE;
 
     while (c.p < c.fin) {
-        uint32_t src, flags, n, off = 0, valor = 0, aditivo = 0, i;
+        uint32_t src, flags, n, off = 0, valor = 0, aditivo = 0, i, clase, tobj, toff, imp, selofs = 0;
         size_t lista = 0;
 
         if ((e = leer(&c, 1, &src)) != LX_OK || (e = leer(&c, 1, &flags)) != LX_OK)
             return e;
         if ((src & (uint32_t)~(S_TYPE_MASK | S_ALIAS | S_LIST)) != 0)
             return LX_E_CORRUPT;
-        if ((src & S_TYPE_MASK) != S_OFF32 && (src & S_TYPE_MASK) != S_REL32)
-            return LX_E_UNSUPPORTED;  /* 16 bits and 16:16/16:32 (D-02) */
-        if ((src & S_ALIAS) != 0 || (flags & T_CHAINED) != 0)
-            return LX_E_UNSUPPORTED;
+        if ((e = clase_fixup(m, obj, src, flags, &clase)) != LX_OK)
+            return e;
         if (src & S_LIST) {
             if ((e = leer(&c, 1, &n)) != LX_OK)
                 return e;
@@ -891,7 +940,7 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
             if ((e = leer(&c, 2, &off)) != LX_OK)
                 return e;
         }
-        if ((e = destino(&c, flags, r, &valor, resolve_err)) != LX_OK)
+        if ((e = destino(&c, flags, r, &valor, resolve_err, &tobj, &toff, &imp)) != LX_OK)
             return e;
         if ((flags & T_ADDITIVE) && (e = leer(&c, flags & T_ADD32 ? 4 : 2, &aditivo)) != LX_OK)
             return e;
@@ -902,18 +951,68 @@ int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const stru
             c.p += (size_t)2 * n;
         }
         valor += aditivo;
+        if (clase == S_PTR1616) {
+            /* An internal target must be a 16:16 alias object, below 64 KB
+             * (LX §3.12, «Fixup to Alias Flag»; D-273). */
+            if (tobj != 0 && ((banderas(m, tobj) & LX_OBJ_ALIAS16) == 0 || toff + aditivo >= 0x10000u))
+                return LX_E_UNSUPPORTED;
+            if (r->alias16 == 0)
+                return LX_E_UNSUPPORTED;
+            if ((*resolve_err = r->alias16(r->arg, imp, valor, &selofs)) != 0)
+                return LX_E_RESOLVE;
+        } else if (clase == S_PTR1632) {
+            uint32_t b = banderas(m, tobj);
+
+            if ((b & LX_OBJ_EXEC) == 0 || (b & LX_OBJ_BIG) == 0 || (b & LX_OBJ_ALIAS16) != 0 || r->sel32 == 0)
+                return LX_E_UNSUPPORTED;
+        }
         for (i = 0; i < n; i++) {
             int32_t sitio;
-            uint32_t v = valor;
 
             if (src & S_LIST)
                 off = rd16(m, lista + (size_t)2 * i);
             /* Signed 16 bits (LX §2.12). */
             sitio = off >= 0x8000u ? (int32_t)off - 0x10000 : (int32_t)off;
-            if ((src & S_TYPE_MASK) == S_REL32)
-                v -= base_pagina + (uint32_t)sitio + 4;
-            if ((e = escribir(dst, sitio, v)) != LX_OK)
+            if (clase == S_PTR1616)
+                e = escribir(dst, sitio, selofs, 4);
+            else if (clase == S_PTR1632)
+                e = escribir(dst, sitio, (uint64_t)r->sel32 << 32 | valor, 6);
+            else if ((src & S_TYPE_MASK) == S_REL32)
+                e = escribir(dst, sitio, valor - (base_pagina + (uint32_t)sitio + 4), 4);
+            else
+                e = escribir(dst, sitio, valor, 4);
+            if (e != LX_OK)
                 return e;
+        }
+    }
+    return LX_OK;
+}
+
+int lx_fixups(const struct lx_module *m, uint32_t obj, uint32_t page, const struct lx_reloc *r,
+              uint8_t dst[LX_PAGE_SIZE], int *resolve_err)
+{
+    return recorrer(m, obj, page, r, dst, resolve_err);
+}
+
+int lx_check_fixups(const struct lx_module *m, const struct lx_reloc *r, int *resolve_err, uint32_t *obj,
+                    uint32_t *page)
+{
+    struct lx_object o;
+    uint32_t i, k, n;
+    int e;
+
+    *resolve_err = 0;
+    *obj = *page = 0;
+    for (i = 1; i <= m->nobjs; i++) {
+        if ((e = lx_object(m, i, &o)) != LX_OK)
+            return e;
+        n = (uint32_t)(((uint64_t)o.vsize + LX_PAGE_SIZE - 1) / LX_PAGE_SIZE);
+        for (k = 1; k <= n; k++) {
+            if ((e = recorrer(m, i, k, r, 0, resolve_err)) != LX_OK) {
+                *obj = i;
+                *page = k;
+                return e;
+            }
         }
     }
     return LX_OK;

@@ -31,6 +31,7 @@ del objeto queda vacío.
 | `lx_kind`, `lx_object_count`, `lx_object`, `lx_start` | Tipo (`LX_EXE`, `LX_DLL`), objetos y EIP/ESP | §2.2, §2.4 |
 | `lx_page` | Expande una página en un búfer de 4 KB de quien llama | §2.4, §2.5, §2.17 |
 | `lx_fixups` | Aplica los fixups de una página expandida | §2.11, §2.12 |
+| `lx_check_fixups` | Valida y resuelve todos los fixups del módulo sin escribir nada (D-273, 1) | §2.11, §2.12 |
 | `lx_entry` | Entrada de 32 bits (objeto 0 = valor absoluto) o *forwarder* sin resolver | §2.8 |
 | `lx_export_by_name` | Ordinal de un nombre exportado (residentes, luego no residentes) | §2.7 |
 | `lx_module_name`, `lx_import_count`, `lx_import_module`, `lx_import_proc` | Nombre del módulo, módulos y procedimientos importados | §2.7, §2.13, §2.14 |
@@ -60,12 +61,20 @@ fuente): `LX_E_TRUNC` (lectura fuera del búfer), `LX_E_MAGIC`,
   confirma `EXEPK2.EXE`), con los mismos límites que D-176; 04h es
   `LX_E_UNSUPPORTED`. Las páginas posteriores a las entradas de un objeto
   siguen a su última entrada (§2.4).
-- **Fixups (D-69, D-70):** orígenes 07h y 08h, con lista de orígenes y
-  offsets con signo (cruce de página); destinos interno, por ordinal, por
-  nombre y por la tabla de entradas, con aditivo. Se rechazan los orígenes de
-  16 bits y 16:16/16:32 (D-02), los alias y los fixups encadenados. El parser
-  aplica cualquier desplazamiento de base: las DLL del invitado conservan sus
-  fixups internos (D-70).
+- **Fixups (D-69, D-70, D-273):** orígenes 07h y 08h, con lista de orígenes
+  y offsets con signo (cruce de página); destinos interno, por ordinal, por
+  nombre y por la tabla de entradas, con aditivo. Desde H6b (R2; D-273),
+  además, el origen 13h (16:16 con el indicador de alias) en cualquier
+  objeto, hacia un objeto con 1000h (`LX_OBJ_ALIAS16`) con offset menor que
+  64 KB o hacia una importación por ordinal, y el origen 06h (16:32) solo
+  dentro de un objeto con 1000h, hacia un objeto con 0004h y 2000h sin
+  1000h. El valor del 13h lo da quien llama (`alias16` de `struct
+  lx_reloc`, que valida el destino ejecutable) y el selector del 06h también
+  (`sel32`); sin ellos, los dos se rechazan. Se rechazan los demás orígenes
+  de 16 bits (D-02), los alias en otros orígenes y los fixups encadenados.
+  `lx_fixups` y `lx_check_fixups` usan el mismo recorrido, así que se aplica
+  lo mismo que se validó. El parser aplica cualquier desplazamiento de base:
+  las DLL del invitado conservan sus fixups internos (D-70).
 - **Tablas expuestas (D-73):** objetos y páginas, EIP y ESP, módulos y
   procedimientos importados, entradas y nombres. Los nombres se comparan byte
   a byte (§2.7: *case sensitive*); se confirma con S0 antes de S6b.

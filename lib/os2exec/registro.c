@@ -8,6 +8,7 @@
 #include "gen_constants.h"
 #include "gen_errors.h"
 #include "os2exec.h"
+#include "selectores.h"
 
 #define PAGINA 0x1000u
 
@@ -472,6 +473,51 @@ static int resolver(void *arg, uint32_t imp, const char *nombre, size_t nlen, ui
     return 0;
 }
 
+/*
+ * Spec H6b, R2 (D-273, 2): the executable target of a 16:16 fixup with the
+ * alias flag. The target must be in an executable 16:16 alias object (an
+ * internal one, or one of the imported VIOCALLS or KBDCALLS) that starts on
+ * a 64 KB boundary and is at most 64 KB long, so that its tiled selector and
+ * the offset make a valid far call. The value is selector << 16 | offset
+ * with the compatibility mapping (docs/fuentes.md, «Transición a 16 bits de
+ * las sondas»).
+ */
+#define TILE 0x10000u
+#define REGION_TILED 0x20000000u   /* 512 MB (D-16) */
+
+static int alias16(void *arg, uint32_t imp, uint32_t flat, uint32_t *selofs)
+{
+    struct resolucion *r = arg;
+    struct os2exec *x = r->x;
+    const struct os2exec_modulo *m = &x->mod[r->mod], *t;
+    uint32_t dmod = r->mod, i, base;
+    struct lx_object o;
+
+    if (imp != 0) {
+        if (imp > m->ndeps)
+            return fallar(r->e, OS_INVALID_ARGUMENT, "módulo importado", m->ruta, m->ruta_len, imp);
+        dmod = m->deps[imp - 1];
+        t = &x->mod[dmod];
+        if (!iguales_sin_mayusculas(t->ruta, t->ruta_len, OS2EXEC_VIOCALLS, sizeof OS2EXEC_VIOCALLS - 1) &&
+            !iguales_sin_mayusculas(t->ruta, t->ruta_len, OS2EXEC_KBDCALLS, sizeof OS2EXEC_KBDCALLS - 1))
+            return fallar(r->e, OS_INVALID_ARGUMENT, "importación de 16 bits", t->ruta, t->ruta_len, imp);
+    }
+    t = &x->mod[dmod];
+    for (i = 1; i <= lx_object_count(&t->lx); i++) {
+        if (lx_object(&t->lx, i, &o) != LX_OK)
+            break;
+        base = os2exec_base_objeto(x, dmod, i);
+        if (flat < base || flat - base >= o.vsize)
+            continue;
+        if ((o.flags & (LX_OBJ_ALIAS16 | LX_OBJ_EXEC)) != (LX_OBJ_ALIAS16 | LX_OBJ_EXEC) || base % TILE != 0 ||
+            o.vsize > TILE || base >= REGION_TILED)
+            return fallar(r->e, OS_INVALID_ARGUMENT, "destino de 16 bits", t->ruta, t->ruta_len, i);
+        *selofs = ((flat >> 13) | 7u) << 16 | (flat & 0xFFFFu);
+        return 0;
+    }
+    return fallar(r->e, OS_INVALID_ARGUMENT, "destino de 16 bits", t->ruta, t->ruta_len, 0);
+}
+
 /* --- Pages (Spec S6b, «Carga de una instancia», step 5) ------------------------------- */
 
 /* Rights of an object: R and X always (D-81), W with 0002h. */
@@ -526,6 +572,16 @@ static enum os_status cargar_modulo(struct os2exec *x, struct os2exec_proc *p, u
     reloc.bases = bases;
     reloc.resolve = resolver;
     reloc.arg = &res;
+    reloc.alias16 = alias16;
+    reloc.sel32 = SEL_CODIGO;   /* 06h: back to the flat 32-bit code (D-88, D-273) */
+    /* D-273 (1): every fixup of the module is validated before any object is
+     * reserved or written, so that a rejection leaves nothing half done. */
+    rerr = 0;
+    r = lx_check_fixups(&m->lx, &reloc, &rerr, &i, &k);
+    if (r == LX_E_RESOLVE)
+        return (enum os_status)rerr;   /* resolver or alias16 already filled *e */
+    if (r != LX_OK)
+        return fallar(e, OS_INVALID_ARGUMENT, "LX", m->ruta, m->ruta_len, (uint32_t)r);
     for (i = 1; i <= n; i++) {
         if (lx_object(&m->lx, i, &o) != LX_OK)
             return fallar(e, OS_INVALID_ARGUMENT, "objeto", m->ruta, m->ruta_len, i);

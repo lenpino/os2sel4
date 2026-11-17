@@ -87,7 +87,7 @@ static void ejercitar(const uint8_t *img, size_t len)
     for (i = 0; i < MAX_BASES; i++)
         bases[i] = 0x10000u * (i + 1);
     for (obj = 0; obj <= nobjs + 1 && obj <= MAX_OBJS_RECORRIDOS; obj++) {
-        struct lx_reloc r = { bases, resolver, NULL };
+        struct lx_reloc r = { bases, resolver, NULL, 0, 0 };
 
         e = lx_object(&m, obj, &o);
         error_valido(e);

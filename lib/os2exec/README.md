@@ -12,6 +12,15 @@ Carga y ciclo de vida de los procesos OS/2 (Spec S6b; D-148 a D-157), común al 
 - Una DLL recibe en su primera carga una región de la arena compartida (`lib/os2mem`, `arena_global_asignar`) que conserva la disposición relativa de sus objetos: un único `delta` la reubica. La dirección no se reutiliza en la sesión y la entrada sobrevive con `instancias` = 0; una recarga usa la misma base.
 - El EXE se registra sin dirección global: se ubica en sus bases de enlace con reservas exactas de `lib/os2mem` en la arena privada del proceso, atada al piso global.
 - Orden de carga: recorrido en profundidad desde el EXE por la tabla de módulos importados; un módulo ya instanciado no se recarga (se admiten ciclos). El orden de inicialización es el inverso (*Control Program API*, p. 10).
+- Fixups de 16 bits (Spec H6b, R2; D-273): antes de reservar o escribir
+  cualquier objeto de un módulo, `cargar_modulo` valida todos sus fixups con
+  `lx_check_fixups`. El destino de un 13h lo comprueba `alias16`: un objeto
+  `16:16_ALIAS` ejecutable que empieza en un límite de 64 KB y no pasa de
+  64 KB, propio o de `VIOCALLS` o `KBDCALLS`; el valor es el selector del
+  mapeo tiled y el offset. El 06h recibe `SEL_CODIGO` de
+  `lib/selectores/selectores.h` (D-88). `wlink` y la arena ya colocan los
+  objetos en límites de 64 KB; el cargador lo comprueba en lugar de
+  recolocarlos.
 - Invariante: los fixups solo dependen de direcciones globales, así que los bytes de una DLL reubicada son idénticos en todo proceso (prueba 2).
 
 ## Arranque (D-150)

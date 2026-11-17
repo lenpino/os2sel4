@@ -44,6 +44,23 @@ struct importacion {
 static struct importacion imports[MAX_IMPORTS];
 static size_t nimports;
 
+/*
+ * Spec H6b, R2 (D-273): the 16-bit fixups are validated like in the loader,
+ * so that their pages are dumped and their imports listed. The values
+ * written only change the page hashes: the compatibility mapping (row
+ * «Transición a 16 bits de las sondas» of docs/fuentes.md) on the link
+ * bases, and any non-zero selector for 06h.
+ */
+#define SEL32_VOLCADO 1u
+
+static int alias16(void *arg, uint32_t imp, uint32_t flat, uint32_t *selofs)
+{
+    (void)arg;
+    (void)imp;
+    *selofs = ((flat >> 13) | 7u) << 16 | (flat & 0xFFFFu);
+    return 0;
+}
+
 static int registrar(void *arg, uint32_t mod, const char *name, size_t nlen, uint32_t ordinal, uint32_t *value)
 {
     size_t i;
@@ -174,7 +191,7 @@ int main(int argc, char **argv)
 
     /* Expanded pages and fixups with the link bases. */
     for (obj = 1; obj <= nobjs; obj++) {
-        struct lx_reloc r = { bases, registrar, NULL };
+        struct lx_reloc r = { bases, registrar, NULL, alias16, SEL32_VOLCADO };
 
         lx_object(&m, obj, &o);
         for (p = 1; p <= (o.vsize + (uint64_t)LX_PAGE_SIZE - 1) / LX_PAGE_SIZE && p <= MAX_PAGINAS_OBJ; p++) {

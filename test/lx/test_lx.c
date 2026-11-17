@@ -14,8 +14,9 @@
 int prueba_fallas;
 int prueba_checks;
 
-static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint, *exepack, *exepk1, *exepk2;
-static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len,
+static uint8_t *hello, *doscalls, *hello_iter, *reloc_b1, *reloc_b2, *doscalls_b2, *sint, *exepack, *exepk1, *exepk2,
+    *sint16;
+static size_t hello_len, doscalls_len, hello_iter_len, reloc_b1_len, reloc_b2_len, doscalls_b2_len, sint_len, sint16_len,
     exepack_len, exepk1_len, exepk2_len;
 
 #define B1 0x1D000000u  /* test bases of test/lx/Makefile */
@@ -377,7 +378,7 @@ static void fixups_hello(void)
     };
     static const uint32_t bases[2] = { 0x10000, 0x20000 };
     struct registro_resolve reg = { 0 };
-    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_reloc r = { bases, resolver, &reg, 0, 0 };
     struct lx_module m;
     uint8_t crudo[LX_PAGE_SIZE], fijo[LX_PAGE_SIZE];
     uint32_t page, i, cambiados = 0;
@@ -432,7 +433,7 @@ static uint32_t reubica(const uint8_t *b1, size_t l1, const uint8_t *b2, size_t 
     struct lx_object o;
     uint32_t bases2[8], obj, page;
     uint8_t p1[LX_PAGE_SIZE], p2[LX_PAGE_SIZE], p2f[LX_PAGE_SIZE];
-    struct lx_reloc r = { bases2, resolver, &reg };
+    struct lx_reloc r = { bases2, resolver, &reg, 0, 0 };
     int err;
 
     CHECK_EQ(lx_open(&m1, b1, l1), LX_OK);
@@ -462,7 +463,7 @@ static void reubicacion(void)
     struct lx_module m;
     uint8_t p1[LX_PAGE_SIZE], p2[LX_PAGE_SIZE];
     uint32_t bases[3] = { B1, B1 + 0x10000, B1 + 0x20000 };
-    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_reloc r = { bases, resolver, &reg, 0, 0 };
     int err;
 
     /* In reloc only the inter-object relative 08h (offset 18h of object 1),
@@ -487,7 +488,7 @@ static void fixups_sintetico(void)
 {
     static const uint32_t bases[2] = { SB1, SB2 };
     struct registro_resolve reg = { 0 };
-    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_reloc r = { bases, resolver, &reg, 0, 0 };
     struct lx_module m;
     uint8_t pag[LX_PAGE_SIZE];
     int err = -1, i;
@@ -532,7 +533,7 @@ static int fixup_variante(size_t off, uint8_t valor, int fallar, int *err)
 {
     static const uint32_t bases[2] = { SB1, SB2 };
     struct registro_resolve reg = { 0 };
-    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_reloc r = { bases, resolver, &reg, 0, 0 };
     struct lx_module m;
     uint8_t *b = ASIGNADO(malloc(sint_len)), pag[LX_PAGE_SIZE];
     int e;
@@ -553,7 +554,7 @@ static void rechazos_fixup(void)
     struct lx_module m;
     static const uint32_t bases[2] = { 0x10000, 0x20000 };
     struct registro_resolve reg = { 0 };
-    struct lx_reloc r = { bases, resolver, &reg };
+    struct lx_reloc r = { bases, resolver, &reg, 0, 0 };
     uint8_t *b = copia_hello(), pag[LX_PAGE_SIZE];
     size_t primero = HDR + 0x136;  /* FIXUP RECORD TABLE OFF of hello.exe */
     int err;
@@ -588,6 +589,139 @@ static void rechazos_fixup(void)
     err = 0;
     CHECK_EQ(fixup_variante(SIN_R_LISTA, 0x27, 42, &err), LX_E_RESOLVE);            /* resolve fails */
     CHECK_EQ(err, 42);
+}
+
+/* --- Spec H6b, R2 (D-273): 16-bit fixups -------------------------------------- */
+
+#include "sintetico16.h"
+
+static const uint32_t bases16[3] = { 0x10000, 0x20000, 0x30000 };
+static int alias_llamadas, alias_imp, alias_falla;
+static uint32_t alias_flat;
+
+/* The compatibility mapping, as lib/os2exec computes it (test value). */
+static int alias16(void *arg, uint32_t imp, uint32_t flat, uint32_t *selofs)
+{
+    (void)arg;
+    alias_llamadas++;
+    alias_imp = (int)imp;
+    alias_flat = flat;
+    if (alias_falla)
+        return alias_falla;
+    *selofs = ((flat >> 13) | 7u) << 16 | (flat & 0xFFFFu);
+    return 0;
+}
+
+static int resolver16(void *arg, uint32_t mod, const char *name, size_t nlen, uint32_t ordinal, uint32_t *value)
+{
+    (void)arg;
+    (void)name;
+    (void)nlen;
+    (void)mod;
+    *value = 0x00440000u + ordinal;
+    return 0;
+}
+
+/* Applies the fixups of one page of a copy of sintetico16.dll with byte off
+ * set to valor (off 0: unchanged). */
+static int pagina16(size_t off, uint8_t valor, uint32_t obj, uint8_t pag[LX_PAGE_SIZE], int *err, int con_alias,
+                    uint32_t sel32)
+{
+    struct lx_module m;
+    struct lx_reloc r = { bases16, resolver16, 0, con_alias ? alias16 : 0, sel32 };
+    uint8_t *b = ASIGNADO(malloc(sint16_len));
+    int e;
+
+    memcpy(b, sint16, sint16_len);
+    if (off != 0)
+        b[off] = valor;
+    memset(pag, 0, LX_PAGE_SIZE);
+    e = lx_open(&m, b, sint16_len);
+    if (e == LX_OK)
+        e = lx_fixups(&m, obj, 1, &r, pag, err);
+    free(b);
+    return e;
+}
+
+static uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static void fixups16(void)
+{
+    uint8_t pag[LX_PAGE_SIZE];
+    int err = 0;
+
+    /* 13h, internal and by ordinal: the value of alias16 at the site. */
+    alias_llamadas = 0;
+    CHECK_EQ(pagina16(0, 0, 1, pag, &err, 1, 0x5B), LX_OK);
+    CHECK_EQ(alias_llamadas, 2);
+    CHECK_EQ(le32(pag + 0x10), (((0x20010u >> 13) | 7u) << 16) | 0x0010u);
+    CHECK_EQ(le32(pag + 0x20), (((0x440004u >> 13) | 7u) << 16) | 0x0004u);
+    CHECK_EQ(alias_imp, 1);
+    /* 06h inside the alias object: 32-bit offset and the selector. */
+    CHECK_EQ(pagina16(0, 0, 2, pag, &err, 1, 0x5B), LX_OK);
+    CHECK_EQ(le32(pag + 0x08), 0x10123u);
+    CHECK_EQ(pag[0x0C] | pag[0x0D] << 8, 0x5Bu);
+    CHECK_EQ(pag[0x0E], 0);
+}
+
+static void rechazos16(void)
+{
+    uint8_t pag[LX_PAGE_SIZE];
+    int err = 0;
+
+    /* Without the callbacks of the caller, nothing of 16 bits is admitted. */
+    CHECK_EQ(pagina16(0, 0, 1, pag, &err, 0, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(0, 0, 2, pag, &err, 1, 0), LX_E_UNSUPPORTED);
+    /* 13h to an object without the alias flag, and at 64 KB. */
+    CHECK_EQ(pagina16(S16_R13_INT + 4, 3, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R13_INT + 7, 1, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);   /* offset 0x10010 */
+    /* Other sources: 12h (selector with alias), 03h without alias, 05h, and chained. */
+    CHECK_EQ(pagina16(S16_R13_INT, 0x12, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R13_INT, 0x03, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R13_INT, 0x05, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R13_INT + 1, 0x18, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    /* 13h to an import by name and to an entry. */
+    CHECK_EQ(pagina16(S16_R13_ORD + 1, 0x02, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R13_ORD + 1, 0x03, 1, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    /* 06h with alias, to data, to the alias object itself, and outside an alias object. */
+    CHECK_EQ(pagina16(S16_R06, 0x16, 2, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R06 + 4, 3, 2, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_R06 + 4, 2, 2, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    CHECK_EQ(pagina16(S16_O_OBJ + 24 + 9, 0x00, 2, pag, &err, 1, 0x5B), LX_E_UNSUPPORTED);
+    /* The caller rejects the executable target: LX_E_RESOLVE with its code. */
+    alias_falla = 77;
+    CHECK_EQ(pagina16(0, 0, 1, pag, &err, 1, 0x5B), LX_E_RESOLVE);
+    CHECK_EQ(err, 77);
+    alias_falla = 0;
+}
+
+/* D-273 (1): lx_check_fixups walks the whole module without writing and
+ * names where the first rejection is. */
+static void verificar16(void)
+{
+    struct lx_module m;
+    struct lx_reloc r = { bases16, resolver16, 0, alias16, 0x5B };
+    uint8_t *b = ASIGNADO(malloc(sint16_len));
+    uint32_t obj, page;
+    int err;
+
+    memcpy(b, sint16, sint16_len);
+    CHECK_EQ(lx_open(&m, b, sint16_len), LX_OK);
+    CHECK_EQ(lx_check_fixups(&m, &r, &err, &obj, &page), LX_OK);
+    CHECK_EQ(obj, 0);
+    /* The 06h of object 2 to data: rejected at object 2, page 1. */
+    b[S16_R06 + 4] = 3;
+    CHECK_EQ(lx_open(&m, b, sint16_len), LX_OK);
+    CHECK_EQ(lx_check_fixups(&m, &r, &err, &obj, &page), LX_E_UNSUPPORTED);
+    CHECK_EQ(obj, 2);
+    CHECK_EQ(page, 1);
+    /* The module image does not change: the check writes nothing. */
+    b[S16_R06 + 4] = 1;
+    CHECK(memcmp(b, sint16, sint16_len) == 0);
+    free(b);
 }
 
 /* --- R4: entries, names and imports -------------------------------------------- */
@@ -953,9 +1087,9 @@ static void exepack2_limites(void)
 
 int main(int argc, char **argv)
 {
-    if (argc != 11) {
+    if (argc != 12) {
         printf("uso: test_lx hello.exe DOSCALLS.DLL hello_iter.exe reloc_b1.dll reloc_b2.dll doscalls_b2.dll "
-               "sintetico.dll EXEPACK.EXE EXEPK1.EXE EXEPK2.EXE\n");
+               "sintetico.dll sintetico16.dll EXEPACK.EXE EXEPK1.EXE EXEPK2.EXE\n");
         return 2;
     }
     hello = cargar(argv[1], &hello_len);
@@ -965,9 +1099,10 @@ int main(int argc, char **argv)
     reloc_b2 = cargar(argv[5], &reloc_b2_len);
     doscalls_b2 = cargar(argv[6], &doscalls_b2_len);
     sint = cargar(argv[7], &sint_len);
-    exepack = cargar(argv[8], &exepack_len);
-    exepk1 = cargar(argv[9], &exepk1_len);
-    exepk2 = cargar(argv[10], &exepk2_len);
+    sint16 = cargar(argv[8], &sint16_len);
+    exepack = cargar(argv[9], &exepack_len);
+    exepk1 = cargar(argv[10], &exepk1_len);
+    exepk2 = cargar(argv[11], &exepk2_len);
 
     PRUEBA(abre_hello);
     PRUEBA(abre_doscalls);
@@ -984,6 +1119,9 @@ int main(int argc, char **argv)
     PRUEBA(reubicacion);
     PRUEBA(fixups_sintetico);
     PRUEBA(rechazos_fixup);
+    PRUEBA(fixups16);
+    PRUEBA(rechazos16);
+    PRUEBA(verificar16);
     PRUEBA(nombres_hello);
     PRUEBA(entradas_doscalls);
     PRUEBA(entradas_sintetico);

@@ -19,10 +19,10 @@ LX_FREESTANDING := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-
 # and EXEPK2.EXE with EXEPACK:2, made by lxLite on ArcaOS).
 EXEPACK := $(RAIZ)/test/fixtures/s0/exepack
 
-.PHONY: all run autonomia comparar mutacion fixture exepack
+.PHONY: all run autonomia comparar mutacion fixture exepack n4
 all: $(OUT)/test_lx
 
-$(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h
+$(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h $(OUT)/sintetico16.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(OUT) -o $@ test_lx.c $(LX)/lx.c
 
@@ -30,6 +30,11 @@ $(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h
 $(OUT)/sintetico.dll $(OUT)/sintetico.h: sintetico.py
 	@mkdir -p $(OUT)
 	python3 sintetico.py $(OUT)/sintetico.dll $(OUT)/sintetico.h
+
+# Spec H6b, R2 (D-273): the 16-bit fixups 13h and 06h with a 16:16 alias object.
+$(OUT)/sintetico16.dll $(OUT)/sintetico16.h: sintetico16.py
+	@mkdir -p $(OUT)
+	python3 sintetico16.py $(OUT)/sintetico16.dll $(OUT)/sintetico16.h
 
 autonomia:
 	@mkdir -p $(OUT)
@@ -69,7 +74,7 @@ $(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o $(RAIZ)/out/test-d
 	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
 	wlink @$@.lnk
 
-DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll
+DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll $(OUT)/sintetico16.dll
 
 # R6: lxdump with lib/lx (also under ASan and UBSan) and mutation test 5.
 $(OUT)/lxdump: $(RAIZ)/tools/lxdump/lxdump.c $(LX)/lx.c $(LX)/lx.h
@@ -107,6 +112,19 @@ exepack: $(OUT)/lxdump
 	done
 	@echo "exepack: lxdump da las mismas páginas en EXEPK1 y EXEPK2 ($$(wc -l < $(OUT)/EXEPACK.paginas)) y en EXEPKG1 y EXEPKG2 ($$(wc -l < $(OUT)/EXEPAKG.paginas))"
 
-run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion exepack
+# Spec H6b, R2 (D-273): exe2bin and wtouch of N4 (the Open Watcom snapshot of
+# toolchain.lock) pass the format validation: lxdump rejects no page and lists
+# their 16-bit imports and DOSCALLS 425 and 426, which it skipped before.
+N4_BINP := $(WATCOM)/binp
+n4: $(OUT)/lxdump
+	@for f in exe2bin wtouch; do \
+		d=$$($(OUT)/lxdump $(N4_BINP)/$$f.exe) || exit 1; \
+		if echo "$$d" | grep -q '^fixups '; then echo "n4: $$f: página rechazada"; echo "$$d" | grep '^fixups '; exit 1; fi; \
+		for i in KBDCALLS.4 VIOCALLS.19 DOSCALLS.425 DOSCALLS.426; do \
+			echo "$$d" | grep -qx "import $$i" || { echo "n4: $$f: falta import $$i"; exit 1; }; \
+		done; \
+	done; echo "n4: exe2bin y wtouch pasan la validación del formato, con KBDCALLS.4, VIOCALLS.19 y DOSCALLS 425 y 426"
+
+run: all autonomia $(OUT)/hello_iter.exe $(DLLS) comparar mutacion exepack n4
 	$(OUT)/test_lx $(RAIZ)/test/fixtures/hello.exe $(RAIZ)/out/test-dll/DOSCALLS.DLL $(OUT)/hello_iter.exe \
 		$(DLLS) $(EXEPACK)/EXEPACK.EXE $(EXEPACK)/EXEPK1.EXE $(EXEPACK)/EXEPK2.EXE

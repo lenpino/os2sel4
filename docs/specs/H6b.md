@@ -64,9 +64,11 @@ y se diseña desde la documentación de x86 y D-02 (D-261, 2).
   selector del código plano de la GDT de os2sel4 (`monitor/gdt.h`,
   `SEL_CODIGO`); el valor de OS/2 no importa al programa, que solo vuelve por
   él.
-- **Disposición:** el registro de módulos (`lib/os2exec`, D-70) coloca cada
-  objeto `16:16_ALIAS` en un límite de 64 KB, como OS/2 coloca los objetos
-  tiled (*The Design of OS/2*, §10.9).
+- **Disposición:** cada objeto `16:16_ALIAS` empieza en un límite de 64 KB,
+  como OS/2 coloca los objetos tiled (*The Design of OS/2*, §10.9). `wlink`
+  ya los enlaza así y la arena reubica las DLL con grano de 64 KB, de modo que
+  el registro no los mueve: el cargador lo comprueba al validar el destino
+  ejecutable y rechaza el módulo si no se cumple (R2).
 - **Importación por ordinal de una entrada de 16 bits** (D5 de R0): `wlink`
   exporta los shims como entradas de 32 bits (tipo 03h). El cargador resuelve
   el 13h por el objeto de la entrada, que debe ser `16:16_ALIAS`, sin mirar
@@ -298,7 +300,16 @@ y comprobada con `VBoxManage list runningvms`.
    comparación dual de `QUERYMEM`. Texto original: `ci.sh --run --limpio` y copia de
    `out/ci/serial` en `out/baseline-H6b/`. Filas de `docs/fuentes.md` que
    falten para los tipos `pascal16`, el marco y los offsets de 16 bits.
-2. **R2. Fixups (D-273).** `lib/lx`, `lib/os2exec` y `lxdump` según la
+2. **R2. Fixups (D-273).** Hecho (commit «H6b R2»). `lx_check_fixups`
+   valida el módulo entero antes de escribir; `alias16` de `lib/os2exec`
+   valida el destino ejecutable; `SEL_CODIGO` pasa a
+   `lib/selectores/selectores.h`, compartido con el monitor. Pruebas:
+   `test/lx` (módulo sintético de 16 bits: cada combinación admitida y
+   rechazada, y `lx_check_fixups` sin escribir), `test/os2exec` (fixtures
+   reales de `wlink`: valores escritos, importación solo de `VIOCALLS` o
+   `KBDCALLS`, destino no ejecutable o de más de 64 KB, y ningún `load_map`
+   antes de un rechazo) y `make -C test/lx n4` (`exe2bin` y `wtouch` sin
+   páginas rechazadas). Texto original: `lib/lx`, `lib/os2exec` y `lxdump` según la
    sección 1, con pruebas del host: cada combinación admitida y rechazada,
    un rechazo sin imagen modificada, y las dos validaciones. `exe2bin` y
    `wtouch` pasan la validación del formato.
