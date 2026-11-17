@@ -1302,7 +1302,13 @@ static void ldt_lista(void)
         datos += o.clase == OS2EXEC_LDT_DATOS;
         /* Every object has the page of its strip committed. */
         CHECK(p->ldt_paginas & 1u << (o.dir / OS2EXEC_LDT_FRANJA));
+        /* D-278 (1): the environment block, by its committed pages. */
+        if (o.dir == p->entorno) {
+            CHECK(o.tam != 0 && o.tam % 0x1000u == 0);
+            sz = o.tam;
+        }
     }
+    CHECK(sz != 0);   /* the environment is listed */
     CHECK(codigo >= 3);   /* the code object of each module */
     CHECK_EQ(codigo + lectura + datos, n - 1);
     CHECK(p->ldt_paginas & 1u << (0x1E000000u / OS2EXEC_LDT_FRANJA) || p->ldt_paginas != 1u);

@@ -59,7 +59,11 @@ uint64_t ldt_descriptor(uint32_t t, uint32_t dir, uint32_t tam, uint32_t acceso)
 /* First and last tile of [dir, dir + tam) inside the tiled region; returns 0 if none. */
 int ldt_tiles(uint32_t dir, uint32_t tam, uint32_t *primero, uint32_t *ultimo);
 
-/* DosAllocMem with success and PAG_COMMIT: the descriptors of the new object. */
+/*
+ * DosAllocMem with success and PAG_COMMIT: the descriptors of the new object.
+ * tam is the requested size; the descriptors cover the committed size, tam
+ * rounded up to 4 KB (D-278, 1).
+ */
 void ldt_publicar(struct ldt *l, uint32_t dir, uint32_t tam, enum ldt_clase c);
 
 /* DosFreeMem with success: clears the descriptors of the freed object. */

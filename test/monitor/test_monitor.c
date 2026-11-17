@@ -39,7 +39,8 @@ static void gdt_del_hilo(void)
     CHECK_EQ(gdt[11], 0x00CFFB000000FFFFull);   /* 0x5B */
     CHECK_EQ(gdt[10], 0x00CFF3000000FFFFull);   /* 0x53 */
     CHECK_EQ(gdt[673], 0x0040F30200000030ull);  /* 0x150B: base 0x20000, limit 0x30, no G */
-    CHECK_EQ(gdt[5], 0xFF0082FF0000FFFFull);    /* SEL_LDT 0x28: base 0xFFFF0000, limit 0xFFFF, LDT */
+    CHECK_EQ(gdt[0x2A5], 0xFF0082FF0000FFFFull); /* SEL_LDT 0x1528 (D-278): base 0xFFFF0000, limit 0xFFFF, LDT */
+    CHECK_EQ(gdt[5], 0);
     CHECK_EQ(gdt[1], 0);                        /* TR 0x08: only in the VMCS */
     CHECK_EQ(gdt[0], 0);
     for (i = 0; i < GDT_ENTRADAS; i++)
@@ -142,6 +143,14 @@ static void ldt_franjas(void)
     CHECK_EQ(no_vacias(), 2);
     ldt_retirar(&l, 0x01FF0000, 0x20000);
     CHECK_EQ(no_vacias(), 0);
+    /* D-278 (1): DosAllocMem of 5000 bytes has the limit of its committed 0x2000; 4096 keeps 0xFFF. */
+    ldt_publicar(&l, 0x00100000, 5000, LDT_DATOS);
+    CHECK_EQ(limite_de(tabla_ldt[0x10]), 0x1FFFu);
+    ldt_publicar(&l, 0x00110000, 0x1000, LDT_DATOS);
+    CHECK_EQ(limite_de(tabla_ldt[0x11]), 0xFFFu);
+    ldt_retirar(&l, 0x00100000, 0x2000);
+    ldt_retirar(&l, 0x00110000, 0x1000);
+    CHECK_EQ(no_vacias(), 0);
     CHECK_EQ(l.cerrojo, 0);
     CHECK_EQ(cedidas, 0);
 }
@@ -235,7 +244,7 @@ static const struct vmcs_campo esperado[] = {
     { 0x0804, 0x53 }, { 0x680A, 0 }, { 0x4804, 0xFFFFFFFF }, { 0x4818, 0xC0F3 },              /* SS */
     { 0x0808, 0x150B }, { 0x680E, 0x20000 }, { 0x4808, 0x30 }, { 0x481C, 0x40F3 },            /* FS */
     { 0x080A, 0 }, { 0x6810, 0 }, { 0x480A, 0 }, { 0x481E, 0x10000 },                         /* GS */
-    { 0x080C, 0x28 }, { 0x6812, 0xFFFF0000 }, { 0x480C, 0xFFFF }, { 0x4820, 0x82 },           /* LDTR (H6b R3) */
+    { 0x080C, 0x1528 }, { 0x6812, 0xFFFF0000 }, { 0x480C, 0xFFFF }, { 0x4820, 0x82 },         /* LDTR (H6b R3) */
     { 0x080E, 0x08 }, { 0x6814, 0 }, { 0x480E, 0x67 }, { 0x4822, 0x8B },                      /* TR */
     { 0x6816, 0xF0004000 }, { 0x4810, 0x1FFF },                                               /* GDTR, tid 2 */
     { 0x6818, 0 }, { 0x4812, 0 },                                                             /* IDTR */
@@ -298,14 +307,16 @@ static void paginacion(void)
     CHECK_EQ(dir[0x6F], 0xF4005027u);
     /* GDT: P PS A D, supervisor and read-only = 0xE1. */
     CHECK_EQ(dir[0x3C0], 0xF00000E1u);
+    /* LDT (Spec H6b, R3): the same, for the block of 0xFFFF0000. */
+    CHECK_EQ(dir[0x3FF], 0xFFC000E1u);
     /* Above the limit and the rest of the system region: not present. */
     CHECK_EQ(dir[0x100], 0);
     CHECK_EQ(dir[0x3C1], 0);
-    CHECK_EQ(dir[0x3FF], 0);
+    CHECK_EQ(dir[0x3FE], 0);
     for (i = 0; i < PAG_ENTRADAS; i++) {
         if (i < 0x100 && i != 0x6F)
             CHECK_EQ(dir[i], i << 22 | 0xE7u);
-        else if (i != 0x6F && i != 0x3C0)
+        else if (i != 0x6F && i != 0x3C0 && i != 0x3FF)
             CHECK_EQ(dir[i], 0);
     }
     /* Table: identity P RW US A D = 0x67, except the thread-local page. */

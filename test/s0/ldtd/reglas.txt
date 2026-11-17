@@ -1,10 +1,10 @@
-# Comparison rules of LDTD (scripts/s0-compare.py; Spec H6b, R3; D-275). The
-# sources are those of LDT (test/s0/ldt/, LDT_DUAL). The probe writes no
-# address nor any selector taken from one: LAR without the accessed bit,
-# LSL, ZF and sizes are compared exactly. Provisional until the first
-# comparison with ArcaOS (stop of R3).
+# Comparison rules of LDTD (scripts/s0-compare.py; Spec H6b, R3; D-275,
+# D-278). The sources are those of LDT (test/s0/ldt/, LDT_DUAL). The probe
+# writes no address nor any selector taken from one: LAR without the
+# accessed bit, LSL, ZF and sizes are compared exactly.
 # D-275 (5): os2sel4 sets the accessed bit, OS/2 leaves it clear.
 desvio *.lar_a 1                        # D-275
-# The selector that LDTR holds has no source (docs/fuentes.md, «Selector de
-# la LDT en la GDT»): reviewed at the stop of R3.
-desvio sldt.selector 0x0028             # D-275
+# DosWaitThread on a thread that already ended returns 309 (docs/fuentes.md,
+# TIBHILO) and 0 on a live one: which one depends on the order in which the
+# scheduler runs the two threads, not on the LDT.
+excluir *.wait_apiret

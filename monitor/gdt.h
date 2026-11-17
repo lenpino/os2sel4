@@ -20,11 +20,11 @@
 #define SEL_TR 0x08u
 #define TIB_LIMITE 0x30u
 /*
- * LDT of the process (Spec H6b, R3; D-275): a system entry of every GDT, the
- * selector that LDTR holds. Sin fuente: the value OS/2 uses; the LDT probe
- * records SLDT in ArcaOS (docs/fuentes.md, «Selector de la LDT»).
+ * LDT of the process (Spec H6b, R3; D-275, D-278): a system entry of every
+ * GDT, the selector that LDTR holds. Observed with SLDT in ArcaOS, probe LDTD
+ * (docs/fuentes.md, «Selector de la LDT en la GDT»).
  */
-#define SEL_LDT 0x28u
+#define SEL_LDT 0x1528u
 
 /* Address of the GDT of thread tid in the guest space. */
 static inline uint32_t gdt_base(uint32_t tid)

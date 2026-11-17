@@ -71,6 +71,8 @@ void ldt_publicar(struct ldt *l, uint32_t dir, uint32_t tam, enum ldt_clase c)
 {
     uint64_t t0;
 
+    /* D-278 (1): the limit is that of the committed size, whole pages. */
+    tam = tam > 0xFFFFF000u ? 0xFFFFF000u : (tam + 0xFFFu) & ~0xFFFu;
     tomar(l);
     t0 = ahora(l);
     ldt_escribir_tiles(l, dir, tam, ldt_acceso(c));

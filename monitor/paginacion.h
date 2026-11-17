@@ -21,6 +21,12 @@
 
 /* GDT region (D-205): 0xF000_0000 – 0xF03F_FFFF, supervisor, read-only. */
 #define PAG_GDT_REGION 0xF0000000u
+/*
+ * Block of the LDT (Spec H6b, R3; D-275): 0xFFC0_0000 – 0xFFFF_FFFF,
+ * supervisor and read-only like the GDT, so that the CPU reads the
+ * descriptors at LDT_BASE (ldt.h). The EPT only has the LDT region in it.
+ */
+#define PAG_LDT_REGION 0xFFC00000u
 
 /* Offsets inside the per-thread block of os2proc.thread_start (D-205). */
 #define PAG_BLOQUE_TABLA 0x1000u
@@ -33,7 +39,8 @@
  *   the 4 MB block of tlm: PDE to tabla (at pgdir + 0x1000), P RW US A, and
  *     PTEs P RW US A D, identity except tlm -> pgdir + 0x2000;
  *   0xF000_0000 – 0xF03F_FFFF: PDE of 4 MB, P PS A D (US = 0, RW = 0);
- *   the rest (LDT block and the rest of the system region): not present.
+ *   0xFFC0_0000 – 0xFFFF_FFFF (the LDT, Spec H6b, R3): the same;
+ *   the rest of the system region: not present.
  * Returns 0, or -1 if pgdir is 0, pgdir or tlm are not page aligned, tlm is
  * not below limite or limite is not a multiple of 4 MB at most 0xF000_0000.
  */

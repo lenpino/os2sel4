@@ -38,8 +38,12 @@
  *                requested size, the committed one (DosQueryMem) and LSL
  *                (condition 3 of the approval of H6b)
  *   c192, c100, exec_lectura, exec_escritura   as in LDT2
- *   hilo2, hilo3 the stack of a thread from inside it, and from thread 1
- *                once it ended; hilo3 reuses the slot of hilo2
+ *   entorno      the environment block (DosGetInfoBlocks): committed bytes
+ *                and the bytes its selector covers from it (D-278, 1)
+ *   hilo2, hilo3 the stack of a thread measured by the thread itself, with
+ *                SLDT from that thread (D-278, 2), and from thread 1 once
+ *                it ended; hilo3 tells whether it got the stack selector of
+ *                hilo2 (mismo_selector), without writing it
  *   grande       DosAllocMem and DosFreeMem of 32 MB committed (os2sel4
  *                logs the hold of the lock of the LDT)
  *   base_*       as in LDT2, last: a wrong base faults
@@ -228,40 +232,79 @@ static void pequeno(const char *c, ULONG cb)
     medir(c, sel_de((ULONG)p));
 }
 
-/* The stack selector of a thread, measured from inside it (thread 1 waits). */
-static volatile ULONG sel_hilo;
+/* The environment block (D-278, 1): the bytes its selector covers from the
+ * block, and the committed bytes from its page (DosQueryMem). */
+#define PIB_PCHENV 4u   /* in ULONGs: +0x10 (bsetib.inc; docs/fuentes.md, «DosGetInfoBlocks») */
+
+static void entorno(void)
+{
+    void *tib = 0;
+    ULONG *pib = 0, env, len = K64, fl = 0, r = 0, ok;
+
+    s0_dec("entorno", "info_apiret", DosGetInfoBlocks(&tib, (void **)&pib));
+    if (pib == 0)
+        return;
+    env = pib[PIB_PCHENV];
+    s0_dec("entorno", "query_apiret", DosQueryMem((void *)env, &len, &fl));
+    s0_hex("entorno", "comprometido", len);
+    medir("entorno", sel_de(env));
+    ok = s0_lsl(sel_de(env), &r);
+    s0_hex("entorno", "alcance", ok ? r + 1u - (env & 0xFFFFu) : 0);
+}
+
+/* What a thread measures from inside, on its own stack (thread 1 waits). */
+static volatile ULONG h_corrio, h_sel, h_sldt, h_lar_zf, h_lar, h_lsl_zf, h_lsl;
 
 static void __syscall hilo(ULONG arg)
 {
     UCHAR local = 0;
+    ULONG sel = sel_de((ULONG)&local), r = 0;
 
     (void)arg;
-    sel_hilo = sel_de((ULONG)&local);
+    h_lar_zf = s0_lar(sel, &r);
+    h_lar = h_lar_zf ? r & ~0x100u : 0;
+    h_lsl_zf = s0_lsl(sel, &r);
+    h_lsl = h_lsl_zf ? r : 0;
+    h_sldt = s0_sldt();
+    h_sel = sel;
+    h_corrio = 1;
 }
 
-static void retirada(const char *c, const char *despues)
+/* A thread: its stack from inside it (<c>), then from thread 1 once it
+ * ended (<despues>). *previo is the stack selector of the previous thread,
+ * compared and never written; it gets the one of this thread. */
+static void retirada(const char *c, const char *despues, ULONG *previo)
 {
-    ULONG tid = 0, r = 0;
+    ULONG tid = 0;
 
-    sel_hilo = 0;
+    h_corrio = h_sel = h_sldt = h_lar_zf = h_lar = h_lsl_zf = h_lsl = 0;
     s0_dec(c, "create_apiret", DosCreateThread(&tid, hilo, 0, CREATE_READY | STACK_COMMITTED, 0x2000));
     s0_dec(c, "wait_apiret", DosWaitThread(&tid, DCWW_WAIT));
-    /* In the thread, before it ended: the selector had its descriptor. */
-    s0_dec(c, "en_el_hilo", sel_hilo != 0 && s0_lar(sel_hilo, &r));
-    medir(despues, sel_hilo);
+    s0_dec(c, "corrio", h_corrio);
+    s0_hex4(c, "sldt", h_sldt);
+    s0_dec(c, "lar_zf", h_lar_zf);
+    s0_hex(c, "lar", h_lar);
+    s0_dec(c, "lsl_zf", h_lsl_zf);
+    s0_hex(c, "lsl", h_lsl);
+    if (*previo != 0)
+        s0_dec(c, "mismo_selector", h_sel == *previo);
+    *previo = h_sel;
+    medir(despues, h_sel);
 }
 
 static void dual(void)
 {
     void *g;
+    ULONG previo = 0;
 
     s0_hex4("sldt", "selector", s0_sldt());
     selectores();
     pequeno("a4096", 4096);
     pequeno("a5000", 5000);
+    entorno();
     ldt2_objetos();
-    retirada("hilo2", "hilo2_fin");
-    retirada("hilo3", "hilo3_fin");   /* the slot of hilo2, reused */
+    retirada("hilo2", "hilo2_fin", &previo);
+    retirada("hilo3", "hilo3_fin", &previo);   /* the slot of hilo2, reused */
     g = reservar("grande", 0x2000000u, PAG_READ | PAG_WRITE | PAG_COMMIT);
     if (g != 0)
         s0_dec("grande", "free_apiret", DosFreeMem(g));

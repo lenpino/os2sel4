@@ -1,4 +1,4 @@
-Imagen de la sonda dual `LDTD` (Spec H6b, R3; D-275, D-277). Solo existe en B,
+Imagen de la sonda dual `LDTD` (Spec H6b, R3; D-275, D-277, D-278). Solo existe en B,
 porque el monitor necesita VT-x.
 
 - **Contenido:** el servidor OS/2 de producción con `startup = ["LDTD.EXE"]`.
@@ -15,4 +15,7 @@ porque el monitor necesita VT-x.
   «os2: arranque terminado» en COM2. Si existe la referencia de ArcaOS
   `test/fixtures/s0/LDTD.txt`, la compara con `scripts/s0-compare.py`; si no,
   muestra la salida y termina con código 3.
-- **Referencia de ArcaOS:** `S0 LDTD` en ArcaOS deja `OUT\LDTD.TXT`.
+- **Referencia de ArcaOS:** `S0 LDTD` en ArcaOS deja `OUT\LDTD.TXT` y, en un
+  segundo proceso, `OUT\LDTD-SEGUNDA.TXT`. La segunda salida sirve para
+  comprobar que `SLDT` no varía entre ejecuciones (D-278, 2); la referencia
+  de la comparación es la primera.
