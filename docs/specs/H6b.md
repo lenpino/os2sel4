@@ -1,6 +1,7 @@
 # Spec H6b: consola de texto, etapa 2 (shims de 16 bits)
 
-- Estado: **completa, pendiente de aprobación** (16 de noviembre de 2026).
+- Estado: **aprobada** (16 de noviembre de 2026, `3934682`, con las
+  condiciones de la aprobación incorporadas en «Diseño», «Pruebas» y R3).
   R0 hecho (`80d416f`, `104e482`, `dbdee4d`, `6c8d404` y `e5dcbfc`; informe
   en `docs/investigacion/h6b/2026-11-16/README.md`).
 - Depende de: etapa 1 de H6 cerrada (`3466734`).
@@ -116,7 +117,9 @@ Evaluación pedida en R0: primero el gancho del despacho generado.
   descriptores existen antes de que el invitado vea la dirección. Costo: el
   monitor necesita el tamaño del objeto al liberar. `os2mem.free` agrega a su
   respuesta la salida `size` (los bytes del objeto liberado), cambio de la
-  IDL de `os2/`, de modo que el monitor no lleva una tabla propia.
+  IDL de `os2/`, de modo que el monitor no lleva una tabla propia. `size` se
+  devuelve solo si la liberación tuvo éxito, y el gancho solo actúa con
+  respuesta 0 (condición 5 de la aprobación).
 - **Camino de la carga de módulos y de los objetos que crea la
   personalidad** (objetos de los módulos, pila y bloque del hilo 1, entorno,
   y la pila de cada `DosCreateThread`): `os2proc.ldt_objects(desde)`, una
@@ -126,27 +129,75 @@ Evaluación pedida en R0: primero el gancho del despacho generado.
   la consulta en `thread_start`, antes de entrar al invitado. El hilo 1 ve
   los módulos y su pila; un hilo nuevo ve su pila. La personalidad registra
   esos objetos en una lista por proceso, sin duplicar lo que el gancho ya
-  cubre.
+  cubre. Cada entrada lleva su índice en la lista y el hilo dueño (0 para
+  los objetos del proceso, el TID para la pila y el bloque de un hilo).
+- **Por qué ningún objeto se pierde ni se duplica** (condición 5 de la
+  aprobación):
+  - La lista es por proceso y solo crece. Se le agregan entradas en el bucle
+    único del servidor OS/2, que atiende una petición por vez. Una entrada
+    nunca cambia de índice.
+  - El monitor guarda un cursor por proceso, compartido por sus hilos y
+    protegido por el cerrojo de la sección 4. El cursor solo avanza.
+  - Un hilo del monitor pide las entradas con índice mayor o igual que el
+    cursor, sin el cerrojo, porque es una IPC (sección 4). Después toma el
+    cerrojo y publica solo las entradas con índice mayor o igual que el
+    cursor de ese momento, y deja el cursor en el índice siguiente a la
+    última.
+  - Si otro hilo ya publicó una entrada, su índice está por debajo del
+    cursor y se salta: no se duplica. Una entrada no se publica antes de
+    existir en la lista, y el cursor no pasa de lo publicado: no se pierde.
+  - Una entrada ya retirada (sección 4b) tiene un índice por debajo del
+    cursor y no se vuelve a publicar, aunque otro hilo la haya pedido antes
+    de que se retirara.
 - **Alternativa descartada:** que el monitor consulte a la personalidad
   después de cada `DosAllocMem` y `DosFreeMem`. Agrega una petición por
   llamada sin aportar datos que la llamada no tenga.
 - Lo que no existe hoy (`DosSetMem`, memoria compartida y `DosLoadModule`)
   agrega su gancho o su entrada en la lista al implementarse (D-275, 7).
 
-### 4. Serialización de las escrituras en la LDT (D-275, 9)
+### 4. Publicar, retirar y serializar (D-275, 9; condiciones 1, 2 y 4 de la aprobación)
 
-- Todos los hilos del monitor de un proceso comparten la LDT por la ventana
-  host. Un cerrojo de giro del monitor (como `lib/objclient`) protege la
-  escritura de los descriptores de un objeto y el cursor de
-  `os2proc.ldt_objects`.
+**a) Publicar y retirar son simétricos.** Cada camino que publica tiene el
+suyo que retira, y toda retirada ocurre antes de que la dirección o el
+selector se puedan reutilizar:
+
+| Publica | Retira |
+| --- | --- |
+| `monitor.ldt_alloc` (gancho de `DosAllocMem`) | `monitor.ldt_free` (gancho de `DosFreeMem` y de las liberaciones futuras que vuelven al llamador): el monitor borra con la respuesta, antes de devolver el control al invitado |
+| `os2proc.ldt_objects`, entrada de un hilo (su pila y su bloque) | el monitor de ese hilo, al recibir `DosExit(EXIT_THREAD)` con argumentos legibles: borra los descriptores de su pila y de su bloque antes de enviar la llamada, porque la personalidad lo detiene con `task.stop_thread` (D-209) y el hilo no vuelve |
+| `os2proc.ldt_objects`, entrada del proceso (módulos, entorno) | nadie: al terminar el proceso, la LDT desaparece con el espacio |
+
+**b) El hilo que termina.** El monitor recuerda las entradas de las que su
+hilo es dueño. Si `DosExit` no se puede enviar (argumentos ilegibles), el
+despacho devuelve un error y no se retira nada, porque el monitor lee
+`action` antes de retirar. Con `EXIT_PROCESS`, nada se retira: se va el
+espacio entero.
+
+**c) Cerrojo.** Todos los hilos del monitor de un proceso comparten la LDT
+por la ventana host.
+- Un cerrojo del monitor protege la escritura de los descriptores de un
+  objeto, el cursor de `os2proc.ldt_objects` y la memoria de las entradas
+  de cada hilo.
+- Mientras espera, cede con `seL4_Yield`.
+- Mientras se tiene: nada de IPC, ni esperas diferidas, ni operaciones que
+  dependan de otro hilo. La sección crítica solo actualiza la LDT y sus
+  metadatos.
+- Precondición actual: los hilos de un proceso tienen la misma prioridad,
+  porque no hay `DosSetPriority`. Se revisa cuando exista.
+- R3 mide el tiempo máximo de retención al crear y al liberar un objeto
+  grande.
+
+**d) Escrituras y acceso concurrente** (condición 4 de la aprobación).
 - Cada descriptor se escribe con una sola escritura alineada de 8 bytes.
-  **Sin fuente:** que la CPU lea el descriptor entero de una vez; un hilo del
-  invitado que carga un selector de un objeto que otro hilo libera en ese
-  momento obtiene el descriptor viejo o ninguno, igual que en OS/2.
+  **Sin fuente:** que la CPU lea el descriptor entero de una vez.
 - Un objeto nuevo tiene sus descriptores antes de que el `VMCALL` vuelva, y
   ningún otro hilo conoce su dirección antes. Un objeto liberado pierde los
-  suyos antes de que `DosFreeMem` vuelva. Un registro de segmento ya cargado
-  conserva su copia del descriptor, como en el hardware.
+  suyos antes de que `DosFreeMem` vuelva.
+- Usar un selector de un objeto mientras otro hilo lo libera es un acceso a
+  memoria liberada, no garantizado, como en OS/2. El cerrojo hace coherentes
+  la publicación y la retirada de cada objeto, pero no las vuelve atómicas
+  para un acceso concurrente. Un registro de segmento ya cargado conserva su
+  copia del descriptor, como en el hardware.
 
 ### 5. Shims y despacho de 16 bits (D-274)
 
@@ -243,10 +294,22 @@ y comprobada con `VBoxManage list runningvms`.
    `wtouch` pasan la validación del formato.
 3. **R3. LDT (D-275).** `monitor/ldt.c`, el LDTR, las páginas en la
    personalidad, el gancho de `DosAllocMem` y `DosFreeMem` (con `size` en
-   `os2mem.free`), `os2proc.ldt_objects` y el cerrojo, según las secciones
-   2 a 4. Pruebas del host de los descriptores y de las franjas. Sonda `LDT`
-   dual: sus selectores corren en os2sel4 y se comparan con ArcaOS con una
-   regla de desvío para el bit A (D-275, 5). *Detención:* con la comparación.
+   `os2mem.free`), `os2proc.ldt_objects`, la retirada al terminar un hilo y
+   el cerrojo, según las secciones 2 a 4. Pruebas del host de los
+   descriptores, de las franjas y del cursor (sin pérdidas ni duplicados).
+   Medición del tiempo máximo de retención del cerrojo al crear y al liberar
+   un objeto grande. Sonda `LDT` dual: sus selectores corren en os2sel4 y se
+   comparan con ArcaOS con una regla de desvío para el bit A (D-275, 5).
+   - La sonda agrega objetos de `DosAllocMem` de 4096 y de 5000 bytes, y
+     registra el tamaño pedido, el comprometido (`DosQueryMem`) y el límite.
+     **El límite de un objeto de `DosAllocMem` queda sin confirmar** hasta
+     esa comparación; si difiere de lo esperado (tamaño menos uno al byte,
+     D-275, 2), se detiene (condición 3 de la aprobación).
+   - Prueba de la retirada: tras terminar un hilo, el selector de su pila no
+     tiene descriptor, también después de reutilizar su ranura con otro
+     hilo (condición 1).
+
+   *Detención:* con la comparación.
 4. **R4. `DosFlatToSel` y `DosSelToFlat` (D-276).** Las variantes de
    conversión de la sonda `LDT`, duales, con la misma regla.
 5. **R5. Monitor con CS de 16 bits.** Secciones 5 (marco y retorno) y 7.
@@ -270,15 +333,14 @@ y comprobada con `VBoxManage list runningvms`.
   thunk (`test/s0/lib/thunk16.asm`) ejercita los fixups, la LDT, los shims y
   el marco. La salida se compara con la de ArcaOS en ventana con
   `reglas.txt`, que excluye lo que R1 de H6 distingue (pantalla completa y
-  ventana, bytes sin valor reproducible). **Canal de salida en os2sel4, a
-  decidir al aprobar:** la sonda escribe a un archivo que recibe como
-  argumento, y `startup` no pasa argumentos (D-147).
-  - **Opción a (recomendada):** sin argumento, la sonda escribe en
-    `VIOKBD.TXT` del directorio actual, en el servidor `files`; un proceso
-    nativo de prueba de la imagen lo lee al terminar la sonda y lo copia a
-    COM2. Solo cambia código de prueba.
-  - **Opción b:** escribir al final por el handle 2 y decodificar las líneas
-    desde COM1, con el desplazamiento de la pantalla; más frágil.
+  ventana, bytes sin valor reproducible). **Canal de salida en os2sel4**
+  (aprobado, opción a): la sonda escribe a un archivo que recibe como
+  argumento, y `startup` no pasa argumentos (D-147). Sin argumento, escribe
+  en `VIOKBD.TXT` del directorio actual, en el servidor `files`. Un proceso
+  nativo de prueba de la imagen, al terminar la sonda, comprueba que el
+  archivo existe y que termina con la línea `fin errorlevel=`, y lo copia a
+  COM2 entero, comprobando que no se trunca nada (bytes leídos igual al
+  tamaño del archivo). Solo cambia código de prueba.
 - **ABI segmentado controlado** (R6), con las condiciones de D-274. Un
   programa de prueba propio, LX de 32 bits con un objeto USE16 como el de la
   sonda, llama a entradas de una DLL de prueba de 16 bits generada por
@@ -307,7 +369,10 @@ y comprobada con `VBoxManage list runningvms`.
 2. Las imágenes existentes no cambian COM1 ni COM2 (`compare-baseline.py`),
    salvo las diferencias explicadas en R8.
 3. La sonda `LDT` y sus variantes de conversión dan en os2sel4 lo mismo que
-   en ArcaOS, salvo el bit A (D-275, 5).
+   en ArcaOS, salvo el bit A (D-275, 5), incluidos los límites de los
+   objetos de `DosAllocMem` de 4096 y 5000 bytes. Tras terminar un hilo, el
+   selector de su pila no tiene descriptor, también con la ranura
+   reutilizada.
 4. La prueba del ABI segmentado cumple A, B y C de D-274.
 5. `VIOKBD` da en os2sel4 lo mismo que en ArcaOS en ventana, según
    `reglas.txt`.
