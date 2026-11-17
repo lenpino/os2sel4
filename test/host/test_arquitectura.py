@@ -1,5 +1,5 @@
 """Tests of the architecture check of N1 (Spec SQ, R4; D-230, D-232): a negative
-control for each rule A1 to A7, run with the data of the real
+control for each rule A1 to A8.2 (the LDT writers of D-277 included), run with the data of the real
 docs/reglas-arquitectura.toml on a small tree written under a temporary
 directory, and the behaviour of the exception list (a new finding fails, an
 exception without finding fails, an exception without reason fails)."""
@@ -159,6 +159,75 @@ class A8VentanaDelInvitado(Arbol):
         self.pon("monitor/monitor.c", MONITOR)
         self.pon("monitor/paginacion.c", "int paginacion_llenar(void *p) { return 0; }\n")
         self.assertEqual(self.hallazgos("A8.2"), set())
+
+
+# D-277: the LDT writers of monitor/ldt.c and their callers, as R3 writes them.
+LDT_H = ("struct ldt { volatile unsigned long long *ldt_ventana; unsigned cursor; };\n"
+         "void ldt_publicar(struct ldt *l, unsigned dir, unsigned tam, unsigned clase);\n"
+         "void ldt_retirar(struct ldt *l, unsigned dir, unsigned tam);\n"
+         "void ldt_publicar_lista(struct ldt *l, const void *e, unsigned n, unsigned primero);\n"
+         "void ldt_retirar_hilo(struct ldt *l, unsigned tid);\n")
+LDT_C = ("static void ldt_escribir_tiles(struct ldt *l, unsigned dir, unsigned tam, unsigned acceso)\n"
+         "{ l->ldt_ventana[dir >> 16] = acceso; }\n"
+         "void ldt_publicar(struct ldt *l, unsigned dir, unsigned tam, unsigned clase) { ldt_escribir_tiles(l, dir, tam, clase); }\n"
+         "void ldt_retirar(struct ldt *l, unsigned dir, unsigned tam) { ldt_escribir_tiles(l, dir, tam, 0); }\n"
+         "void ldt_publicar_lista(struct ldt *l, const void *e, unsigned n, unsigned primero) { ldt_escribir_tiles(l, 0, n, 1); }\n"
+         "void ldt_retirar_hilo(struct ldt *l, unsigned tid) { ldt_escribir_tiles(l, tid, 0, 0); }\n")
+LDT_MONITOR = ("static struct ldt ldt;\n"
+               "static void preparar(void) { ldt.ldt_ventana = (void *)(kal42_boot()->guest_window + 0xFFFF0000u); }\n"
+               "unsigned gen_monitor_ldt_alloc(unsigned d, unsigned t, unsigned f) { ldt_publicar(&ldt, d, t, f); return 0; }\n"
+               "unsigned gen_monitor_ldt_free(unsigned d, unsigned t) { ldt_retirar(&ldt, d, t); return 0; }\n"
+               "static void publicar_objetos(void) { ldt_publicar_lista(&ldt, 0, 0, 0); }\n"
+               "unsigned gen_monitor_ldt_exit(unsigned tid) { ldt_retirar_hilo(&ldt, tid); return 0; }\n")
+
+
+class A82EscritorDeLaLdt(Arbol):
+    def setUp(self):
+        super().setUp()
+        self.pon("monitor/ldt.h", LDT_H)
+        self.pon("monitor/ldt.c", LDT_C)
+
+    def test_escritores_y_llamadores_nombrados(self):
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR)
+        self.assertEqual(self.hallazgos("A8.2"), set())
+
+    def test_llamador_no_listado(self):
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR + "static void otra(void) { ldt_publicar(&ldt, 0, 1, 0); }\n")
+        self.pon("monitor/salidas.c", "void f(struct ldt *l) { ldt_retirar(l, 0, 1); }\n")
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/monitor.c", "ldt_publicar en otra"),
+                                                  ("monitor/salidas.c", "ldt_retirar en f")})
+
+    def test_llamador_listado_con_otro_escritor(self):
+        # The end of a thread retires only its own objects: neither the
+        # writer of DosFreeMem nor the whole LDT through ldt_escribir_tiles.
+        monitor = LDT_MONITOR.replace("ldt_retirar_hilo(&ldt, tid);",
+                                      "ldt_retirar(&ldt, 0, 0x10000000u); ldt_escribir_tiles(&ldt, 0, ~0u, 0);")
+        self.pon("monitor/monitor.c", MONITOR + monitor)
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/monitor.c", "ldt_retirar en gen_monitor_ldt_exit"),
+                                                  ("monitor/monitor.c", "ldt_escribir_tiles en gen_monitor_ldt_exit")})
+
+    def test_funcion_no_nombrada_de_ldt_c_que_escribe(self):
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR)
+        self.pon("monitor/ldt.c", LDT_C + "void ldt_limpiar(struct ldt *l) { l->ldt_ventana[0] = 0; }\n"
+                 "static void ayuda(struct ldt *l) { ldt_escribir_tiles(l, 0, 1, 0); }\n")
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/ldt.c", "ldt_ventana en ldt_limpiar"),
+                                                  ("monitor/ldt.c", "ldt_escribir_tiles en ayuda")})
+
+    def test_puntero_formado_fuera_de_preparar(self):
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR + "static void hilo(void) { ldt.ldt_ventana = 0; }\n")
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/monitor.c", "ldt_ventana en hilo")})
+
+    def test_cuerpo_de_funcion_en_ldt_h(self):
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR)
+        self.pon("monitor/ldt.h", LDT_H + "static inline void ldt_borrar(struct ldt *l) { l->ldt_ventana[1] = 0; }\n")
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/ldt.h", "ldt_ventana en ldt_borrar")})
+
+    def test_uses_fuera_de_los_identificadores_de_la_regla(self):
+        self.pon("reglas.toml", 'exclude = []\n[[rule]]\nid = "A9"\nkind = "functions"\ndir = "monitor"\n'
+                 "identifiers = '\\b(a|b)\\b'\nallowed = [{ file = \"monitor/m.c\", function = \"f\", uses = [\"c\"] }]\n")
+        _, errores = ca.read_rules(self.raiz / "reglas.toml")
+        self.assertEqual(len(errores), 1)
+        self.assertIn("«c»", errores[0])
 
 
 class A6IdlCore(Arbol):

@@ -20,7 +20,12 @@
 #   idl      no key or string of the TOML files under «dir» matches «pattern».
 #   functions  the regular expression in «identifiers» (comments and strings
 #            stripped) may only appear, in the files under «dir», inside the
-#            functions listed in «allowed» (file and function name).
+#            functions listed in «allowed» (file and function name). An
+#            «allowed» entry with «uses» admits only those identifiers in
+#            that function (D-277); «event» and «operation» document why.
+#            The function «<fuera de funciones>» stands for declarations
+#            outside any function body. The name of a function in its own
+#            definition is not a use.
 #   server_headers  a file of servers/<s>/ does not include a header of
 #            servers/<t>/ with t != s.
 #
@@ -157,7 +162,7 @@ servers = "servers"
 [[rule]]
 id = "A8.1"
 kind = "functions"
-text = "In monitor/, the host window of the guest memory is only reached through lib/guestmem (gen_guest_*) and the two functions that hand a pointer to the page and descriptor-table writers (D-86, D-94, D-239). A8.1 holds because no other function of the monitor forms a pointer into the guest. It detects named routes, not a pointer obtained another way."
+text = "In monitor/, the host window of the guest memory is only reached through lib/guestmem (gen_guest_*) and the two functions that hand a pointer to the page and descriptor-table writers (D-86, D-94, D-239). A8.1 holds because no other function of the monitor forms a pointer into the guest. It detects named routes, not a pointer obtained another way. The pointer to the LDT of the process (D-277, 1) is formed only in preparar and kept in the state of the monitor (field ldt_ventana); only the functions of monitor/ldt.c named in A8.2 use it, and no other function forms or keeps a pointer into the guest. Its invariants: (a) it is set only once the window behind it is prepared and valid; (b) it is used only while that mapping stays valid; (c) it is invalidated before any use after the space is destroyed or replaced: preparar forms it again at every thread start and it is never inherited from an earlier use of the slot (D-208 to D-210). A8.2 checks who uses ldt_ventana."
 dir = "monitor"
 identifiers = '\b(guest_window|KAL42_GUEST_WINDOW)\b'
 allowed = [
@@ -173,11 +178,25 @@ allowed = [
 [[rule]]
 id = "A8.2"
 kind = "functions"
-text = "In monitor/, the direct writes through the host window to the control structures of the guest happen in gdt_llenar (monitor/gdt.c) and paginacion_llenar (monitor/paginacion.c), and only paginar and preparar feed them (D-82, D-205, D-239)."
+text = "In monitor/, the direct writes through the host window to the control structures of the guest happen in gdt_llenar (monitor/gdt.c), paginacion_llenar (monitor/paginacion.c) and the functions of monitor/ldt.c named here one by one, each with its operation (D-82, D-205, D-239, D-277). There is no general authorization for monitor/ldt.c: another function of that file that uses ldt_ventana or calls a writer is a finding. Each writer has its callers, with file and function, for one event: DosAllocMem with success publishes the descriptors of the object; DosFreeMem with success retires those of the freed object; thread_start publishes the objects that os2proc.ldt_objects lists; the end of a thread, before DosExit(EXIT_THREAD) is sent, retires only the objects that go with that thread (its stack and its block), never the whole LDT, which belongs to the space of the process and the other threads use. The writers keep the serialization approved in H6b: a lock that yields, no IPC while it is held, one aligned 8-byte write per descriptor; A8.2 creates no other write path."
 dir = "monitor"
-identifiers = '\b(gdt_llenar|paginacion_llenar)\b'
+identifiers = '\b(gdt_llenar|paginacion_llenar|ldt_ventana|ldt_escribir_tiles|ldt_publicar_lista|ldt_publicar|ldt_retirar_hilo|ldt_retirar)\b'
 ignore_files = ["monitor/gdt.c", "monitor/gdt.h", "monitor/paginacion.c", "monitor/paginacion.h"]
 allowed = [
-  { file = "monitor/monitor.c", function = "paginar" },
-  { file = "monitor/monitor.c", function = "preparar" },
+  { file = "monitor/monitor.c", function = "paginar", uses = ["paginacion_llenar"], event = "thread start", operation = "fills the directory and the table of the thread (D-205)" },
+  { file = "monitor/monitor.c", function = "preparar", uses = ["gdt_llenar", "ldt_ventana"], event = "thread start", operation = "fills the GDT of the thread (D-88) and forms the pointer to the LDT (D-277, 1)" },
+  # D-277 (2): event -> caller -> writer -> operation.
+  { file = "monitor/monitor.c", function = "gen_monitor_ldt_alloc", uses = ["ldt_publicar"], event = "DosAllocMem with success (hook of the generated dispatch)", operation = "publishes the descriptors of the new object" },
+  { file = "monitor/monitor.c", function = "gen_monitor_ldt_free", uses = ["ldt_retirar"], event = "DosFreeMem with success (hook of the generated dispatch)", operation = "retires the descriptors of the freed object" },
+  { file = "monitor/monitor.c", function = "publicar_objetos", uses = ["ldt_publicar_lista"], event = "thread_start", operation = "publishes the objects of os2proc.ldt_objects from the cursor on" },
+  { file = "monitor/monitor.c", function = "gen_monitor_ldt_exit", uses = ["ldt_retirar_hilo"], event = "DosExit(EXIT_THREAD) with readable arguments, before it is sent", operation = "retires only the stack and the block of the thread" },
+  # The writers of monitor/ldt.c: each one writes through ldt_escribir_tiles,
+  # the only function that uses ldt_ventana.
+  { file = "monitor/ldt.c", function = "ldt_publicar", uses = ["ldt_escribir_tiles"], event = "DosAllocMem with success", operation = "writes the descriptors of every tile of one object" },
+  { file = "monitor/ldt.c", function = "ldt_retirar", uses = ["ldt_escribir_tiles"], event = "DosFreeMem with success", operation = "clears the descriptors of every tile of one object" },
+  { file = "monitor/ldt.c", function = "ldt_publicar_lista", uses = ["ldt_escribir_tiles"], event = "thread_start", operation = "writes the descriptors of the listed objects at or after the cursor, and advances it" },
+  { file = "monitor/ldt.c", function = "ldt_retirar_hilo", uses = ["ldt_escribir_tiles"], event = "end of a thread", operation = "clears the descriptors of the objects that thread owns" },
+  { file = "monitor/ldt.c", function = "ldt_escribir_tiles", uses = ["ldt_ventana"], event = "any of the four above, with the lock held", operation = "one aligned 8-byte write per descriptor" },
+  # Declarations: the field of the state and the prototypes of the writers.
+  { file = "monitor/ldt.h", function = "<fuera de funciones>", uses = ["ldt_ventana", "ldt_publicar", "ldt_retirar", "ldt_publicar_lista", "ldt_retirar_hilo"], event = "none", operation = "declarations only; a function body in ldt.h is a finding" },
 ]

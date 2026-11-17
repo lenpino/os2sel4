@@ -243,7 +243,9 @@ def check_server_headers(repo, rule):
 
 
 def function_spans(text):
-    """[(name, start, end)] of the function bodies of a C text without comments or strings."""
+    """[(name, start, end, name_at)] of the function bodies of a C text without comments or strings.
+
+    name_at is where the name of the function starts in its definition."""
     depth, at_start = 0, {}
     for i, c in enumerate(text):
         if c == "{":
@@ -262,22 +264,35 @@ def function_spans(text):
             if depth == 0:
                 break
             i += 1
-        spans.append((m.group(1), open_at, i))
+        spans.append((m.group(1), open_at, i, m.start(1)))
     return spans
 
 
+OUTSIDE_FUNCTIONS = "<fuera de funciones>"
+
+
 def check_functions(repo, rule):
-    """A8.1, A8.2: an identifier appears, under a directory, only inside the allowed functions."""
+    """A8.1, A8.2: an identifier appears, under a directory, only inside the allowed functions.
+
+    An «allowed» entry with «uses» admits only those identifiers in its
+    function (D-277); without it, every identifier of the rule. The name of a
+    function in its own definition is not a use."""
     pattern, found = re.compile(rule["identifiers"]), set()
-    allowed = {(a["file"], a["function"]) for a in rule["allowed"]}
+    allowed = {}
+    for a in rule["allowed"]:
+        allowed.setdefault((a["file"], a["function"]), set()).update(a.get("uses", [None]))
     for f in repo.files:
         if not f.endswith(SOURCE_SUFFIXES) or not under(f, [rule["dir"]]) or f in rule.get("ignore_files", []):
             continue
         text = strip_lexical(repo.read(f))
         spans = function_spans(text)
+        heads = {at for _, _, _, at in spans}
         for m in pattern.finditer(text):
-            name = next((n for n, a, b in spans if a < m.start() < b), "<fuera de funciones>")
-            if (f, name) not in allowed:
+            if m.start() in heads:
+                continue
+            name = next((n for n, a, b, _ in spans if a < m.start() < b), OUTSIDE_FUNCTIONS)
+            uses = allowed.get((f, name), set())
+            if None not in uses and m.group(0) not in uses:
                 found.add((f, f"{m.group(0)} en {name}"))
     return found
 
@@ -300,6 +315,11 @@ def read_rules(path):
         ids.add(rid)
         if r.get("kind") not in KINDS:
             errors.append(f"regla {rid}: tipo desconocido «{r.get('kind')}»")
+        if r.get("kind") == "functions":
+            for a in r.get("allowed", []):
+                for u in a.get("uses", []):
+                    if not re.fullmatch(r["identifiers"], u):
+                        errors.append(f"regla {rid}: «{u}» de {a.get('file')}:{a.get('function')} no es un identificador de la regla")
         for e in r.get("exception", []):
             if not str(e.get("reason", "")).strip() or "file" not in e or ("detail" not in e and "symbols" not in e):
                 errors.append(f"regla {rid}: excepción sin archivo, detalle o justificación: {e}")
