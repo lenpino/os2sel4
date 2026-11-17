@@ -287,8 +287,11 @@ y comprobada con `VBoxManage list runningvms`.
 0. **R0. Evidencia y alcance.** Hecho (ver «Estado»).
 1. **R1. Línea base y fuentes.** Hecho (commit «H6b R1»): `ci.sh --run
    --limpio` en verde con la VM de ArcaOS en pausa, y `out/baseline-H6b/`.
-   La comparación con `out/baseline-H6` da una diferencia, `TIEMPO.paso
-   suma` de B-s6b (10 354 en lugar de 9920), pendiente de decisión.
+   La comparación con `out/baseline-H6` daba una diferencia, `TIEMPO.paso
+   suma` de B-s6b (10 354 en lugar de 9920). `compare-baseline.py` trata
+   ahora la suma y la media de los pasos de B-s6b como variables, alineado
+   con la regla dual de `TIEMPO` (`fa8e78f`; D-215, D-259); contra
+   `out/baseline-H6` y `out/baseline-H6b` da 0 diferencias.
    Corrige una regresión de R0: `s0_lar` y `s0_lsl` pasan de
    `test/s0/lib/cpu.asm` a la sonda `LDT`, porque en la biblioteca común
    cambiaban el tamaño del código de las demás sondas y rompían la
