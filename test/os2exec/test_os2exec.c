@@ -476,13 +476,25 @@ static void fixups16(void)
     preparar();
     rechazo("P16O.EXE", "importación de 16 bits", "OTRA16.DLL");
 
-    /* The executable target: the entry of VIOCALLS in an object of more than
-     * 64 KB, and the internal routine in an object without 0004h. */
+    /* An alias object of more than 64 KB (the one of VIOCALLS), and an
+     * executable target without 0004h (the internal routine). */
     preparar();
     d = fixture("VIOCALLS.DLL", &m);
     v = 0x10001u;
     memcpy(d + m.obj_tbl, &v, 4);
-    rechazo("P16V.EXE", "destino de 16 bits", "VIOCALLS.DLL");
+    rechazo("P16V.EXE", "objeto 16:16 de más de 64 KB", "VIOCALLS.DLL");
+    CHECK_EQ(err.valor, 1);
+
+    /* D-277 (4): an alias object off a 64 KB boundary is rejected, with the
+     * module, the object and the base found, before anything is written. */
+    preparar();
+    d = fixture("P16V.EXE", &m);
+    v = 0x10100u;
+    memcpy(d + m.obj_tbl + 4, &v, 4);
+    rechazo("P16V.EXE", "objeto 16:16 desalineado", "P16V.EXE");
+    CHECK_EQ(err.valor, 1);
+    CHECK_EQ(err.direccion, 0x10100u);
+    CHECK_EQ(falso_n_load_map, 0);
     preparar();
     d = fixture("P16V.EXE", &m);
     memcpy(&v, d + m.obj_tbl + 8, 4);

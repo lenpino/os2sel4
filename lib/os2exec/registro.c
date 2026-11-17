@@ -53,6 +53,7 @@ static enum os_status fallar(struct os2exec_error *e, enum os_status st, const c
     e->detalle = detalle;
     copiar_nombre(e->modulo, modulo ? modulo : "", modulo ? len : 0);
     e->valor = valor;
+    e->direccion = 0;
     return st;
 }
 
@@ -476,11 +477,11 @@ static int resolver(void *arg, uint32_t imp, const char *nombre, size_t nlen, ui
 /*
  * Spec H6b, R2 (D-273, 2): the executable target of a 16:16 fixup with the
  * alias flag. The target must be in an executable 16:16 alias object (an
- * internal one, or one of the imported VIOCALLS or KBDCALLS) that starts on
- * a 64 KB boundary and is at most 64 KB long, so that its tiled selector and
- * the offset make a valid far call. The value is selector << 16 | offset
- * with the compatibility mapping (docs/fuentes.md, «Transición a 16 bits de
- * las sondas»).
+ * internal one, or one of the imported VIOCALLS or KBDCALLS). Its layout was
+ * checked when its module was loaded (alias_alineados), so its tiled
+ * selector and the offset make a valid far call. The value is
+ * selector << 16 | offset with the compatibility mapping (docs/fuentes.md,
+ * «Transición a 16 bits de las sondas»).
  */
 #define TILE 0x10000u
 #define REGION_TILED 0x20000000u   /* 512 MB (D-16) */
@@ -509,13 +510,39 @@ static int alias16(void *arg, uint32_t imp, uint32_t flat, uint32_t *selofs)
         base = os2exec_base_objeto(x, dmod, i);
         if (flat < base || flat - base >= o.vsize)
             continue;
-        if ((o.flags & (LX_OBJ_ALIAS16 | LX_OBJ_EXEC)) != (LX_OBJ_ALIAS16 | LX_OBJ_EXEC) || base % TILE != 0 ||
-            o.vsize > TILE || base >= REGION_TILED)
+        if ((o.flags & (LX_OBJ_ALIAS16 | LX_OBJ_EXEC)) != (LX_OBJ_ALIAS16 | LX_OBJ_EXEC))
             return fallar(r->e, OS_INVALID_ARGUMENT, "destino de 16 bits", t->ruta, t->ruta_len, i);
         *selofs = ((flat >> 13) | 7u) << 16 | (flat & 0xFFFFu);
         return 0;
     }
     return fallar(r->e, OS_INVALID_ARGUMENT, "destino de 16 bits", t->ruta, t->ruta_len, 0);
+}
+
+/*
+ * D-277 (4): every 16:16 alias object of the module starts on a 64 KB
+ * boundary below 512 MB and is at most 64 KB long, so that one tiled
+ * selector covers it. A misaligned object is rejected, not moved: it is a
+ * limitation of this loader, not a rule of OS/2 (Spec H6b, «Preguntas
+ * abiertas»). The rejection names the module, the object and the base.
+ */
+static enum os_status alias_alineados(const struct os2exec_modulo *m, const uint32_t *bases, uint32_t n,
+                                      struct os2exec_error *e)
+{
+    struct lx_object o;
+    uint32_t i;
+
+    for (i = 1; i <= n; i++) {
+        if (lx_object(&m->lx, i, &o) != LX_OK || !(o.flags & LX_OBJ_ALIAS16))
+            continue;
+        if (bases[i - 1] % TILE != 0 || bases[i - 1] >= REGION_TILED) {
+            fallar(e, OS_INVALID_ARGUMENT, "objeto 16:16 desalineado", m->ruta, m->ruta_len, i);
+            e->direccion = bases[i - 1];
+            return OS_INVALID_ARGUMENT;
+        }
+        if (o.vsize > TILE)
+            return fallar(e, OS_INVALID_ARGUMENT, "objeto 16:16 de más de 64 KB", m->ruta, m->ruta_len, i);
+    }
+    return OS_OK;
 }
 
 /* --- Pages (Spec S6b, «Carga de una instancia», step 5) ------------------------------- */
@@ -576,6 +603,8 @@ static enum os_status cargar_modulo(struct os2exec *x, struct os2exec_proc *p, u
     reloc.sel32 = SEL_CODIGO;   /* 06h: back to the flat 32-bit code (D-88, D-273) */
     /* D-273 (1): every fixup of the module is validated before any object is
      * reserved or written, so that a rejection leaves nothing half done. */
+    if ((st = alias_alineados(m, bases, n, e)) != OS_OK)
+        return st;
     rerr = 0;
     r = lx_check_fixups(&m->lx, &reloc, &rerr, &i, &k);
     if (r == LX_E_RESOLVE)
@@ -623,6 +652,7 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     e->detalle = 0;
     e->modulo[0] = 0;
     e->valor = 0;
+    e->direccion = 0;
     if ((st = registrar(x, ruta, len, LX_EXE, &exe, e)) != OS_OK)
         return st;
     if ((st = instanciar(x, p, exe, e)) != OS_OK)

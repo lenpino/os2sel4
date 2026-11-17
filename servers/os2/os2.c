@@ -1245,6 +1245,10 @@ static int os2_exec(const char *ruta)
         }
         kal42_puts(" ");
         kal42_put_dec(e.valor);
+        if (e.direccion != 0) {   /* the base of a misaligned 16:16 object (D-277, 4) */
+            kal42_puts(" dir=");
+            kal42_put_hex(e.direccion);
+        }
         kal42_puts("\n");
 #ifdef OS2_ESTADISTICAS
         estadisticas();

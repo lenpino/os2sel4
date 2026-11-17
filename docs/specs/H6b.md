@@ -67,8 +67,9 @@ y se diseña desde la documentación de x86 y D-02 (D-261, 2).
 - **Disposición:** cada objeto `16:16_ALIAS` empieza en un límite de 64 KB,
   como OS/2 coloca los objetos tiled (*The Design of OS/2*, §10.9). `wlink`
   ya los enlaza así y la arena reubica las DLL con grano de 64 KB, de modo que
-  el registro no los mueve: el cargador lo comprueba al validar el destino
-  ejecutable y rechaza el módulo si no se cumple (R2).
+  el registro no los mueve: el cargador comprueba cada objeto `16:16_ALIAS`
+  del módulo antes de escribir memoria y, si no se cumple, rechaza el módulo
+  (R2; D-277, 4; limitación en «Preguntas abiertas»).
 - **Importación por ordinal de una entrada de 16 bits** (D5 de R0): `wlink`
   exporta los shims como entradas de 32 bits (tipo 03h). El cargador resuelve
   el 13h por el objeto de la entrada, que debe ser `16:16_ALIAS`, sin mirar
@@ -301,8 +302,10 @@ y comprobada con `VBoxManage list runningvms`.
    `out/ci/serial` en `out/baseline-H6b/`. Filas de `docs/fuentes.md` que
    falten para los tipos `pascal16`, el marco y los offsets de 16 bits.
 2. **R2. Fixups (D-273).** Hecho (commit «H6b R2»). `lx_check_fixups`
-   valida el módulo entero antes de escribir; `alias16` de `lib/os2exec`
-   valida el destino ejecutable; `SEL_CODIGO` pasa a
+   valida el módulo entero antes de escribir; `lib/os2exec` comprueba la
+   alineación de cada objeto `16:16_ALIAS` con un diagnóstico que nombra el
+   módulo, el objeto y la dirección (D-277, 4), y `alias16` valida el
+   destino ejecutable; `SEL_CODIGO` pasa a
    `lib/selectores/selectores.h`, compartido con el monitor. Pruebas:
    `test/lx` (módulo sintético de 16 bits: cada combinación admitida y
    rechazada, y `lx_check_fixups` sin escribir), `test/os2exec` (fixtures
@@ -436,6 +439,14 @@ R0 terminó con sus detenciones; esta spec se completó con sus resultados.
 
 - Si EMX entra como segundo runtime de aceptación: no hay un binario de EMX
   en el proyecto ni en el corpus consultado.
+- Objetos `16:16_ALIAS` desalineados (D-277, 4): el cargador rechaza un
+  objeto `16:16_ALIAS` que no empieza en un límite de 64 KB, o que pasa de
+  64 KB, en lugar de recolocarlo. Es una limitación explícita de esta
+  implementación, no una regla de OS/2: que `wlink` alinee esos objetos no
+  prueba que todo LX válido lo esté. El diagnóstico nombra el módulo, el
+  objeto y la dirección encontrada (`os2: carga ... objeto 16:16
+  desalineado <módulo> <objeto> dir=<dirección>`). Se revisa si aparece un
+  programa real desalineado.
 - Qué hace la VIO de 16 bits de ArcaOS con un búfer cuyo rango pasa del
   límite de su segmento: la prueba del ABI fija el rechazo por la LDT, y
   `VIOKBD` dual lo confirmaría si se le agrega el caso.

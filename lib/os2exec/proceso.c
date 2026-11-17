@@ -436,6 +436,7 @@ static void limpiar_error(struct os2exec_error *e)
     e->detalle = 0;
     e->modulo[0] = 0;
     e->valor = 0;
+    e->direccion = 0;
 }
 
 /*

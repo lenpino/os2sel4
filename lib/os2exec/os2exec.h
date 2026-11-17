@@ -168,6 +168,7 @@ struct os2exec_error {
     const char *detalle;                /* static text; 0 if there was no failure */
     char modulo[OS2EXEC_MAX_NOMBRE];    /* module concerned, or empty */
     uint32_t valor;                     /* ordinal, object or LX error, per detalle */
+    uint32_t direccion;                 /* base found of a misaligned 16:16 object (D-277, 4), or 0 */
 };
 
 /* Entry of the global registry. */
