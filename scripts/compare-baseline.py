@@ -224,6 +224,18 @@ Rules:
     is checked by scripts/h5-compare.py. The S0 rules of
     REGLAS_FUERA_DE_S0 do not cover it: they apply only to lines «S0
     <PROBE>.<case> <field>=<value>», one field per line.
+  - TIEMPO in B-s6b (Spec H6b, R1; ST amendment E1, D-215; precedent of
+    D-259): in COM1 of B-s6b, the values of «S0 TIEMPO.paso suma=<n>» and
+    «… media_c=<n>» become «<variable>» if they are decimal numbers, as the
+    single steps p01 to p20 already are by the rule «excluir variable» of
+    test/s0/tiempo/reglas.txt. The dual rule excludes the sum and the mean
+    since E1, because they depend on how many DosSleep(1) wake up one tick
+    late, which depends on the scheduling of the host; values that depend on
+    the scheduling are not compared (D-259). The median of the step is still
+    compared exactly. Before H6b the sum and the mean were compared exactly
+    against the baseline (Spec S10, R0: equal in three runs); in H6 and H6b
+    they gave 9920, 10354 and 10416 with the same code («Temporizador en B»,
+    a pending item outside H6).
 Any other difference, including the order of the lines, counts.
 """
 
@@ -599,6 +611,19 @@ ESPERAS_H5_VARIABLE = "hito5: esperas cero=<variable> invalido=<variable>"
 ARCHIVOS_H5 = ("B-h5.",)
 
 
+# Spec H6b, R1 (D-215, D-259): the sum and the mean of the steps of TIEMPO in COM1 of B-s6b.
+PASO_TIEMPO = re.compile(r"^(S0 TIEMPO\.paso (?:suma|media_c)=)\d+$")
+ARCHIVOS_TIEMPO = ("B-s6b.",)
+
+
+def paso_tiempo(out, nombre):
+    """out with the values of the sum and the mean of the steps of TIEMPO as
+    <variable>, if they are numbers, only in the logs of ARCHIVOS_TIEMPO."""
+    if not nombre.startswith(ARCHIVOS_TIEMPO):
+        return out
+    return [PASO_TIEMPO.sub(r"\1<variable>", line) for line in out]
+
+
 def esperas_h5(out, nombre):
     """out with the values of the well-formed diagnostic lines of hito5 as
     <variable>, only in the logs of ARCHIVOS_H5."""
@@ -632,6 +657,7 @@ def lines(path, com2, tablas_ambos=False, tramp=None, lx=None, motivos=None):
         out = carrera_semtest(out)
         out = sin_segmentos_s12(out)
         out = esperas_h5(out, path.name)
+        out = paso_tiempo(out, path.name)
         return sin_orden_paralelo(out) if path.name.startswith(PARALELOS) else out
     if com2:
         start = next((i for i, line in enumerate(out) if line.startswith("S1 OK")), 0)

@@ -52,10 +52,22 @@ class Com1(unittest.TestCase):
                  .replace("p01=31", "p01=62").replace("dif=31", "dif=62"))
         self.assertEqual(self.comparar(TIEMPO, nueva)[0], 0)
 
-    def test_suma_y_media_exactas(self):
-        # Spec S10, R0: the sum and the mean of the steps are plain «excluir».
+    def test_suma_y_media_variables_en_s6b(self):
+        # Spec H6b, R1 (D-215, D-259): in B-s6b the sum and the mean of the
+        # steps depend on the scheduling and are not compared.
+        nueva = TIEMPO.replace("suma=9920", "suma=10354").replace("media_c=3100", "media_c=3235")
+        rc, out = self.comparar(TIEMPO, nueva)
+        self.assertEqual(rc, 0, out)
+
+    def test_suma_mal_formada_en_s6b(self):
+        rc, out = self.comparar(TIEMPO, TIEMPO.replace("suma=9920", "suma=x"))
+        self.assertEqual(rc, 1)
+        self.assertIn("+S0 TIEMPO.paso suma=x", out)
+
+    def test_suma_y_media_exactas_fuera_de_s6b(self):
+        # Only B-s6b runs TIEMPO; elsewhere the sum and the mean stay exact.
         for viejo, nuevo in (("suma=9920", "suma=9951"), ("media_c=3100", "media_c=3109")):
-            rc, out = self.comparar(TIEMPO, TIEMPO.replace(viejo, nuevo))
+            rc, out = self.comparar(TIEMPO, TIEMPO.replace(viejo, nuevo), "B-s10.com1.log")
             self.assertEqual(rc, 1)
             self.assertIn("+S0 TIEMPO.paso " + nuevo, out)
 
