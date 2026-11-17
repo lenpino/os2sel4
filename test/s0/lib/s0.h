@@ -227,10 +227,5 @@ void __syscall s0_cpuid(ULONG hoja, ULONG *r);
 ULONG __syscall s0_fs(ULONG off);
 /* SGDT: p[0] = limit (16 bits), p[1] = base (lib/cpu.asm). */
 void __syscall s0_sgdt(ULONG *p);
-/* LAR and LSL on a selector (lib/cpu.asm; Spec H6b, R0, probe LDT): *r gets
- * the access rights or the limit; 1 if ZF was set (the descriptor is
- * visible to ring 3), 0 if not. Neither reads memory. */
-ULONG __syscall s0_lar(ULONG sel, ULONG *r);
-ULONG __syscall s0_lsl(ULONG sel, ULONG *r);
 
 #endif

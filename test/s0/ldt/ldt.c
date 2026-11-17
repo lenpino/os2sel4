@@ -33,7 +33,10 @@
 #define OBJ_TILE 0x40u
 #define K64 0x10000u
 
-/* ldtasm.asm. */
+/* ldtasm.asm. s0_lar and s0_lsl: LAR and LSL on a selector; *r gets the
+ * access rights or the limit; 1 if ZF was set, 0 if not. */
+ULONG __syscall s0_lar(ULONG sel, ULONG *r);
+ULONG __syscall s0_lsl(ULONG sel, ULONG *r);
 ULONG __syscall s0_ptr16(void);
 void __syscall ldt_llamar(ULONG cual, ULONG eax_in, ULONG pila_in, ULONG *out);
 ULONG __syscall ldt_leer(ULONG sel, ULONG off);

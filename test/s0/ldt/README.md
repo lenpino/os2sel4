@@ -7,7 +7,7 @@ comportan `DosFlatToSel` y `DosSelToFlat`. Su diseño está en la sección 4 de
 `docs/investigacion/h6b/2026-11-16/README.md`, ampliado según «Decisiones
 de R0» de `docs/specs/H6b.md`.
 
-- **Sin argumentos:** `LAR` y `LSL` (`lib/cpu.asm`), con el estado de ZF, de
+- **Sin argumentos:** `LAR` y `LSL` (`ldtasm.asm`), con el estado de ZF, de
   los selectores de:
   - un objeto de datos de 64 KB comprometido, con `OBJ_TILE` y sin él;
   - los tres tiles de un objeto de 192 KB solo reservado;

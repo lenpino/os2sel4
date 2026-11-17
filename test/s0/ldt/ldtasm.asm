@@ -13,6 +13,12 @@
 ; doubleword at ES:off and restores ES: the base of the descriptor is
 ; compared with a flat read of the same bytes, which are the probe's own.
 ;
+; s0_lar(sel, r) and s0_lsl(sel, r): LAR and LSL on the selector sel; r[0]
+; gets the access rights (as LAR loads them) or the limit; they return 1 if
+; ZF was set (the descriptor is visible from ring 3) and 0 if not. Neither
+; reads memory. They live here, not in lib/cpu.asm, so that the other probes
+; keep their code unchanged (their dual references compare code sizes).
+;
 ; s0_ptr16() returns the 16:16 pointer to rutina16, fixed by the loader
 ; with a 16:16 fixup with the alias flag: its selector is the one of the
 ; 16:16_ALIAS object of this probe.
@@ -50,6 +56,30 @@ s0_ptr16 proc near
     mov eax, [eax]
     ret
 s0_ptr16 endp
+
+public s0_lar
+s0_lar proc near
+    mov ecx, [esp + 4]
+    xor eax, eax
+    lar eax, ecx
+    mov edx, [esp + 8]
+    mov [edx], eax
+    setz al
+    movzx eax, al
+    ret
+s0_lar endp
+
+public s0_lsl
+s0_lsl proc near
+    mov ecx, [esp + 4]
+    xor eax, eax
+    lsl eax, ecx
+    mov edx, [esp + 8]
+    mov [edx], eax
+    setz al
+    movzx eax, al
+    ret
+s0_lsl endp
 
 public ldt_leer
 ldt_leer proc near

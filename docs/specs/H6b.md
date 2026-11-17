@@ -285,7 +285,14 @@ que cierra un requisito; antes de cada prueba en B, la VM de ArcaOS en pausa
 y comprobada con `VBoxManage list runningvms`.
 
 0. **R0. Evidencia y alcance.** Hecho (ver «Estado»).
-1. **R1. Línea base y fuentes.** `ci.sh --run --limpio` y copia de
+1. **R1. Línea base y fuentes.** Hecho (commit «H6b R1»): `ci.sh --run
+   --limpio` en verde con la VM de ArcaOS en pausa, y `out/baseline-H6b/`.
+   La comparación con `out/baseline-H6` da una diferencia, `TIEMPO.paso
+   suma` de B-s6b (10 354 en lugar de 9920), pendiente de decisión.
+   Corrige una regresión de R0: `s0_lar` y `s0_lsl` pasan de
+   `test/s0/lib/cpu.asm` a la sonda `LDT`, porque en la biblioteca común
+   cambiaban el tamaño del código de las demás sondas y rompían la
+   comparación dual de `QUERYMEM`. Texto original: `ci.sh --run --limpio` y copia de
    `out/ci/serial` en `out/baseline-H6b/`. Filas de `docs/fuentes.md` que
    falten para los tipos `pascal16`, el marco y los offsets de 16 bits.
 2. **R2. Fixups (D-273).** `lib/lx`, `lib/os2exec` y `lxdump` según la
