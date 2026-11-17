@@ -1,0 +1,7 @@
+# Recolección de S0 (copia manual, solo la sonda LDTD; Spec H6b, R3; D-278)
+fecha=2026-11-17
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+binario=LDTD.EXE sha256=0769035bdacc9983601b19f2338fc40db821117be57af09b8c18aa5acff3f53e commit=a96d989
+salida=LDTD.TXT lineas=167
+salida=LDTD-SEGUNDA.TXT lineas=167
+segunda=idéntica a LDTD.TXT (diff sin diferencias)

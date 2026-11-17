@@ -38,8 +38,9 @@
  *                requested size, the committed one (DosQueryMem) and LSL
  *                (condition 3 of the approval of H6b)
  *   c192, c100, exec_lectura, exec_escritura   as in LDT2
- *   entorno      the environment block (DosGetInfoBlocks): committed bytes
- *                and the bytes its selector covers from it (D-278, 1)
+ *   entorno      the environment block, from the entry of the EXE: the
+ *                bytes DosQueryMem gives from it, those its selector covers
+ *                from it, and the relations between them (D-278, 1)
  *   hilo2, hilo3 the stack of a thread measured by the thread itself, with
  *                SLDT from that thread (D-278, 2), and from thread 1 once
  *                it ended; hilo3 tells whether it got the stack selector of
@@ -232,24 +233,23 @@ static void pequeno(const char *c, ULONG cb)
     medir(c, sel_de((ULONG)p));
 }
 
-/* The environment block (D-278, 1): the bytes its selector covers from the
- * block, and the committed bytes from its page (DosQueryMem). */
-#define PIB_PCHENV 4u   /* in ULONGs: +0x10 (bsetib.inc; docs/fuentes.md, «DosGetInfoBlocks») */
-
-static void entorno(void)
+/* The environment block (D-278, 1), from the entry of the EXE. Its sizes
+ * depend on the contents of the environment, which differ between the two
+ * systems: they are written, and the comparison uses only the relations
+ * «limit + 1 = size of the block» (from the block, by DosQueryMem) and
+ * whether the limit ends on a page boundary. */
+static void entorno(const char *env)
 {
-    void *tib = 0;
-    ULONG *pib = 0, env, len = K64, fl = 0, r = 0, ok;
+    ULONG dir = (ULONG)env, len = K64, fl = 0, r = 0, ok, alcance;
 
-    s0_dec("entorno", "info_apiret", DosGetInfoBlocks(&tib, (void **)&pib));
-    if (pib == 0)
-        return;
-    env = pib[PIB_PCHENV];
     s0_dec("entorno", "query_apiret", DosQueryMem((void *)env, &len, &fl));
     s0_hex("entorno", "comprometido", len);
-    medir("entorno", sel_de(env));
-    ok = s0_lsl(sel_de(env), &r);
-    s0_hex("entorno", "alcance", ok ? r + 1u - (env & 0xFFFFu) : 0);
+    medir("entorno", sel_de(dir));
+    ok = s0_lsl(sel_de(dir), &r);
+    alcance = ok ? r + 1u - (dir & 0xFFFFu) : 0;
+    s0_hex("entorno", "alcance", alcance);
+    s0_dec("entorno", "limite_es_tamano", ok && alcance == len);
+    s0_dec("entorno", "limite_en_borde", ok && (r & 0xFFFu) == 0xFFFu);
 }
 
 /* What a thread measures from inside, on its own stack (thread 1 waits). */
@@ -292,7 +292,7 @@ static void retirada(const char *c, const char *despues, ULONG *previo)
     medir(despues, h_sel);
 }
 
-static void dual(void)
+static void dual(const S0_ENTRADA *e)
 {
     void *g;
     ULONG previo = 0;
@@ -301,7 +301,7 @@ static void dual(void)
     selectores();
     pequeno("a4096", 4096);
     pequeno("a5000", 5000);
-    entorno();
+    entorno(e->entorno);
     ldt2_objetos();
     retirada("hilo2", "hilo2_fin", &previo);
     retirada("hilo3", "hilo3_fin", &previo);   /* the slot of hilo2, reused */
@@ -313,9 +313,8 @@ static void dual(void)
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
-    (void)e;
     s0_ini("LDTD");
-    dual();
+    dual(e);
     s0_dec("fin", "ok", 1);
     return 0;
 }

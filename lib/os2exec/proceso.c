@@ -189,8 +189,8 @@ static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, c
         return fallar(e, OS_INVALID_ARGUMENT, "entorno", 0);
     if ((st = objeto(p, len, &p->entorno, e, "bloque de entorno")) != OS_OK)
         return st;
-    /* Spec H6b, R3; D-278 (1): the limit is that of the committed pages. */
-    if ((st = os2exec_ldt_agregar(x, p, p->entorno, (len + PAGINA - 1) & ~(PAGINA - 1), OS2EXEC_LDT_DATOS, 0)) != OS_OK)
+    /* Spec H6b, R3; D-278 (1): the limit is exact to the byte, like a module object. */
+    if ((st = os2exec_ldt_agregar(x, p, p->entorno, len, OS2EXEC_LDT_DATOS, 0)) != OS_OK)
         return fallar(e, st, "LDT", p->entorno);
     if ((st = escribir(x, p, p->entorno, b, len)) != OS_OK)
         return fallar(e, st, "bloque de entorno", 0);

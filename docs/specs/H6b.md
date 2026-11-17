@@ -336,9 +336,10 @@ y comprobada con `VBoxManage list runningvms`.
      (`scripts/test-h6b.sh`), con la medición del cerrojo
      (`OS2_LDT_MEDIDA`).
    Cambios de D-278 aplicados después de la primera comparación:
-   - El límite de un objeto de `DosAllocMem` y del bloque de entorno es el
-     tamaño comprometido menos uno; los objetos de módulo conservan el
-     límite exacto al byte (D-278, 1).
+   - El límite de un objeto de `DosAllocMem`, de una pila y de la reserva
+     TIB es el tamaño comprometido menos uno. Los objetos de módulo y el
+     bloque de entorno tienen el límite exacto al byte (D-278, 1, precisado
+     con la segunda corrida, `docs/investigacion/s0/2026-11-17b/`).
    - El bloque de 4 MB de la LDT se mapea en la paginación de cada hilo
      como el de la GDT (D-278, 4), y la imagen `h6b` está en la lista de
      imágenes del root task.
@@ -346,7 +347,14 @@ y comprobada con `VBoxManage list runningvms`.
      con `SLDT` desde ese hilo, e indica si `hilo3` reutilizó el selector
      de `hilo2` sin escribirlo. Mide también el bloque de entorno. `S0
      LDTD` la ejecuta dos veces; la segunda deja `OUT\LDTD-SEGUNDA.TXT`
-     (condición de D-278, 2).
+     (condición de D-278, 2). Del entorno compara solo las relaciones
+     «límite + 1 = tamaño del bloque» y «el límite termina en un borde de
+     página»; sus tamaños crudos dependen del contenido del entorno, que
+     difiere entre los dos sistemas.
+   - **Pendiente de `os2mem`, fuera de H6b (D-278, 1):** en os2sel4,
+     `DosQueryMem` sobre el bloque de entorno da el tamaño redondeado a
+     página. ArcaOS da el tamaño exacto (0xA37), igual al límite + 1 de su
+     propio `LSL`. La regla de `LDTD` lo registra como desvío.
    - La comparación excluye `wait_apiret`: `DosWaitThread` devuelve 309
      sobre un hilo ya terminado y 0 sobre uno vivo, según el orden de
      planificación.

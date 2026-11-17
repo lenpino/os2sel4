@@ -1302,9 +1302,9 @@ static void ldt_lista(void)
         datos += o.clase == OS2EXEC_LDT_DATOS;
         /* Every object has the page of its strip committed. */
         CHECK(p->ldt_paginas & 1u << (o.dir / OS2EXEC_LDT_FRANJA));
-        /* D-278 (1): the environment block, by its committed pages. */
+        /* D-278 (1): the environment block, exact to the byte (not a whole page). */
         if (o.dir == p->entorno) {
-            CHECK(o.tam != 0 && o.tam % 0x1000u == 0);
+            CHECK(o.tam != 0 && o.tam % 0x1000u != 0);
             sz = o.tam;
         }
     }

@@ -8,3 +8,12 @@ desvio *.lar_a 1                        # D-275
 # TIBHILO) and 0 on a live one: which one depends on the order in which the
 # scheduler runs the two threads, not on the LDT.
 excluir *.wait_apiret
+# D-278 (1): the sizes of the environment block depend on its contents,
+# which differ between the two systems; only limite_es_tamano and
+# limite_en_borde are compared.
+excluir entorno.comprometido
+excluir entorno.lsl
+excluir entorno.alcance
+# D-278 (1), pending of os2mem outside H6b: DosQueryMem on the environment
+# gives the size rounded to a page in os2sel4, so its limit + 1 is not it.
+desvio entorno.limite_es_tamano 0       # D-278
