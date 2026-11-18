@@ -316,8 +316,12 @@ y comprobada con `VBoxManage list runningvms`.
    sección 1, con pruebas del host: cada combinación admitida y rechazada,
    un rechazo sin imagen modificada, y las dos validaciones. `exe2bin` y
    `wtouch` pasan la validación del formato.
-3. **R3. LDT (D-275).** En curso: implementación en el commit «H6b R3:
-   LDT del proceso», detenida en la comparación dual. La primera
+3. **R3. LDT (D-275).** Hecho (commits «H6b R3: LDT del proceso»,
+   «resultados de LDTD aplicados» y «entorno con límite exacto»). La
+   comparación dual de `LDTD` coincide con ArcaOS con la tercera corrida
+   (`docs/investigacion/s0/2026-11-18/`); el cerrojo se retuvo como máximo
+   28,8 µs al publicar y 10,9 µs al retirar un objeto de 32 MB en esa
+   corrida (`out/test-h6b-d278c.log`). La primera
    comparación de `LDTD` (`docs/investigacion/s0/2026-11-17/`) dio lugar a
    D-278. Decisiones de la implementación, aprobadas en D-278:
    - La reserva de 64 KB de los bloques TIB es un objeto del proceso, porque
