@@ -1,0 +1,278 @@
+id	linea_en_corte	perfil	marcas	redacciones_R2	enmiendas_en_corte
+D-01	10	prosa		1	0
+D-02	11	prosa		1	0
+D-03	12	prosa		1	0
+D-04	13	prosa		2	1
+D-05	14	prosa		1	0
+D-06	15	prosa		1	0
+D-07	16	prosa		1	0
+D-08	17	prosa		1	0
+D-09	18	prosa		3	1
+D-10	19	prosa		1	0
+D-11	25	prosa		1	0
+D-12	26	prosa		1	0
+D-13	27	prosa		1	0
+D-14	28	prosa		1	0
+D-15	29	prosa		1	0
+D-16	30	prosa		2	0
+D-17	31	prosa		1	0
+D-18	32	prosa		1	0
+D-19	33	prosa		1	0
+D-20	34	prosa		1	0
+D-21	35	prosa		1	0
+D-22	36	prosa		1	0
+D-23	37	prosa		1	0
+D-24	38	prosa		2	0
+D-25	39	prosa		1	0
+D-26	40	prosa		1	0
+D-27	41	prosa		1	0
+D-28	42	prosa		1	0
+D-29	43	prosa		1	0
+D-30	44	prosa		1	0
+D-31	45	prosa		1	0
+D-32	46	prosa		1	0
+D-33	47	prosa		1	0
+D-34	48	prosa		1	0
+D-35	55	prosa		1	0
+D-36	56	prosa		1	0
+D-37	57	prosa		1	0
+D-38	58	prosa		1	0
+D-39	59	prosa		1	0
+D-40	60	prosa		2	0
+D-41	61	prosa		1	0
+D-42	62	prosa		1	0
+D-43	63	prosa		2	1
+D-44	64	prosa		1	0
+D-45	65	prosa		1	0
+D-46	67	prosa		2	0
+D-47	68	prosa		1	0
+D-48	69	prosa		2	0
+D-50	70	prosa		2	0
+D-51	71	prosa		2	0
+D-52	72	prosa		2	0
+D-53	73	prosa		1	0
+D-54	74	prosa		2	0
+D-55	75	prosa		1	0
+D-56	76	prosa		1	0
+D-57	77	prosa		1	0
+D-58	78	prosa		1	0
+D-59	79	prosa		1	0
+D-60	80	prosa		2	0
+D-61	81	prosa		2	0
+D-62	82	prosa		2	0
+D-63	83	prosa		2	0
+D-64	84	prosa		1	0
+D-65	85	prosa		1	0
+D-66	86	prosa		1	0
+D-67	87	prosa		1	0
+D-68	88	prosa		1	0
+D-69	89	prosa		2	0
+D-70	90	prosa		1	0
+D-71	91	prosa		1	0
+D-72	92	prosa		1	0
+D-73	93	prosa		1	0
+D-74	94	prosa		1	0
+D-75	95	prosa		1	0
+D-76	96	prosa		2	0
+D-77	97	prosa		1	0
+D-78	98	prosa		1	0
+D-79	99	prosa		2	0
+D-80	100	prosa		2	0
+D-81	101	prosa		1	0
+D-82	102	prosa		1	0
+D-83	103	prosa		1	0
+D-84	104	prosa		1	0
+D-85	105	prosa		3	0
+D-86	106	prosa		1	0
+D-87	107	prosa		1	0
+D-88	108	prosa		1	0
+D-89	109	numeros ambiguos		1	0
+D-90	110	prosa		1	0
+D-91	111	prosa		1	0
+D-92	112	prosa		1	0
+D-93	113	prosa		1	0
+D-94	114	prosa		1	0
+D-95	115	prosa		1	0
+D-96	127	prosa		1	0
+D-97	128	prosa		1	0
+D-98	129	prosa		1	0
+D-99	130	prosa		1	0
+D-100	131	prosa		1	0
+D-101	132	prosa		1	0
+D-102	133	prosa		1	0
+D-103	134	prosa		2	0
+D-104	135	prosa		2	0
+D-105	136	prosa		1	0
+D-106	137	prosa		1	0
+D-107	138	prosa		2	0
+D-108	139	prosa		1	0
+D-109	140	prosa		1	0
+D-110	141	prosa		1	0
+D-111	142	prosa		1	0
+D-112	143	prosa		1	0
+D-113	144	prosa		1	0
+D-114	145	prosa		1	0
+D-115	146	prosa		1	0
+D-116	147	prosa		1	0
+D-117	148	prosa		1	0
+D-118	149	prosa		1	0
+D-119	150	prosa		1	0
+D-120	151	prosa		2	0
+D-121	152	prosa		1	0
+D-122	160	prosa		1	0
+D-123	161	prosa		1	0
+D-124	162	prosa		1	0
+D-125	163	prosa		1	0
+D-126	164	prosa		1	0
+D-127	165	prosa		1	0
+D-128	166	numeros ambiguos		4	0
+D-129	167	prosa		1	0
+D-130	168	prosa		1	0
+D-131	169	prosa		1	0
+D-132	170	prosa		1	0
+D-133	171	prosa		2	0
+D-134	172	prosa		2	0
+D-135	181	prosa		1	0
+D-136	182	prosa		1	0
+D-137	183	prosa		1	0
+D-138	184	prosa		1	0
+D-139	185	prosa		1	0
+D-140	186	prosa		1	0
+D-141	187	prosa		1	0
+D-142	188	prosa		2	0
+D-143	189	numeros ambiguos		1	0
+D-144	190	prosa		2	0
+D-145	191	prosa		2	0
+D-146	192	prosa		2	0
+D-147	201	prosa		1	0
+D-148	202	prosa		1	0
+D-149	203	prosa		1	0
+D-150	204	numeros ambiguos		2	0
+D-151	205	prosa		1	0
+D-152	206	prosa		1	0
+D-153	207	prosa		2	0
+D-154	208	prosa		1	0
+D-155	209	prosa		1	0
+D-156	210	prosa		1	0
+D-157	211	prosa		1	0
+D-158	219	prosa		1	0
+D-159	220	prosa		1	0
+D-160	221	prosa		1	0
+D-161	222	prosa		1	0
+D-162	223	prosa		1	0
+D-163	224	prosa		2	0
+D-164	225	prosa		1	0
+D-165	235	prosa		1	0
+D-166	236	prosa		1	0
+D-167	237	prosa		1	0
+D-168	238	prosa		1	0
+D-169	239	prosa		1	0
+D-170	240	prosa		2	0
+D-171	241	prosa		1	0
+D-172	251	prosa		1	0
+D-173	252	prosa		2	0
+D-174	253	prosa		1	0
+D-175	254	prosa		1	0
+D-176	255	secuencia	1,2	1	0
+D-177	256	numeros ambiguos		1	0
+D-178	264	numeros ambiguos		4	0
+D-179	265	prosa		1	0
+D-180	276	prosa		1	0
+D-181	277	numeros ambiguos		1	0
+D-182	278	prosa		2	0
+D-183	279	prosa		1	0
+D-184	280	prosa		1	0
+D-185	281	prosa		1	0
+D-187	295	prosa		1	0
+D-188	296	prosa		1	0
+D-189	297	prosa		1	0
+D-190	298	prosa		1	0
+D-191	299	numeros ambiguos		2	0
+D-192	300	prosa		2	0
+D-49	310	prosa		2	0
+D-193	311	prosa		4	0
+D-194	312	prosa		1	0
+D-195	313	prosa		1	0
+D-196	331	prosa		1	0
+D-197	332	prosa		4	0
+D-198	333	prosa		2	0
+D-199	334	prosa		1	0
+D-200	335	prosa		2	0
+D-201	336	numeros ambiguos		4	0
+D-202	337	prosa		2	0
+D-203	349	prosa		1	0
+D-186	357	prosa		2	0
+D-204	381	prosa		1	0
+D-205	382	secuencia	1,2,3,4	3	0
+D-206	383	prosa		2	0
+D-207	384	prosa		1	0
+D-208	385	numeros ambiguos		3	0
+D-209	386	numeros ambiguos	2	3	0
+D-210	387	numeros ambiguos	2,3	2	0
+D-211	388	numeros ambiguos		4	0
+D-212	389	prosa		3	0
+D-213	390	secuencia	1,2,3	4	0
+D-214	400	secuencia	1,2,3,4,5,6	2	0
+D-215	413	secuencia	1,2,3,4,5,6	2	0
+D-216	442	prosa		2	0
+D-217	443	prosa		1	0
+D-218	444	secuencia	1,2,3,4	1	0
+D-219	445	secuencia	1,2,3,4,5,6	1	0
+D-220	465	prosa		1	0
+D-221	466	secuencia	1,2,3,4,5	2	0
+D-222	467	prosa		1	0
+D-223	468	numeros ambiguos		1	0
+D-224	469	secuencia	1,2,3,4,5	1	0
+D-225	487	prosa		2	0
+D-226	488	prosa		1	0
+D-227	489	prosa		1	0
+D-228	490	numeros ambiguos		2	0
+D-229	499	numeros ambiguos		1	0
+D-230	505	prosa		2	0
+D-231	506	prosa		1	0
+D-232	507	prosa		1	0
+D-233	508	prosa		1	0
+D-234	509	numeros ambiguos		3	0
+D-235	510	prosa		1	0
+D-236	511	prosa		1	0
+D-238	512	secuencia	1,2,3,4	1	0
+D-239	513	numeros ambiguos	2,3,4,5	1	0
+D-240	514	secuencia	1,2,3,4,5,6,7	1	0
+D-241	515	secuencia	1,2,3,4,5	1	0
+D-242	516	secuencia	1,2,3,4,5,6	1	0
+D-243	517	secuencia	1,2,3,4,5	1	0
+D-244	518	secuencia	1,2,3,4,5	1	0
+D-245	519	secuencia	1,2,3,4,5,6,7,8	3	0
+D-246	520	numeros ambiguos	2,3,4,5,6	2	0
+D-247	521	prosa		1	0
+D-248	522	prosa		1	0
+D-249	523	secuencia	1,2,3,4,5,6,7,8,9,10	2	0
+D-250	524	secuencia	1,2,3,4,5,6,7,8	2	0
+D-251	525	secuencia	1,2,3,4,5,6,7	2	0
+D-252	526	secuencia	1,2,3,4,5	1	0
+D-253	527	numeros ambiguos	2,3,4	1	0
+D-254	528	secuencia	1,2,3,4,5,6	3	0
+D-255	529	secuencia	1,2,3,4,5	2	0
+D-256	530	secuencia	1,2,3,4,5	1	0
+D-257	531	prosa		1	0
+D-258	532	secuencia	1,2,3,4,5	1	0
+D-259	533	secuencia	1,2,3,4,5,6	1	0
+D-237	541	numeros ambiguos	1,2,3,4,5,6,2	3	0
+D-260	549	prosa		1	0
+D-261	550	secuencia	1,2,3,4,5	2	0
+D-262	551	prosa		1	0
+D-263	552	prosa		1	0
+D-264	553	prosa		2	0
+D-265	554	prosa		1	0
+D-266	555	secuencia	1,2,3,4	2	0
+D-267	569	numeros ambiguos		1	0
+D-268	570	prosa		1	0
+D-269	571	numeros ambiguos		1	0
+D-270	572	numeros ambiguos		1	0
+D-271	573	secuencia	1,2,3,4,5,6,7	1	0
+D-272	574	numeros ambiguos	2,3,4,5	1	0
+D-273	583	numeros ambiguos		1	0
+D-274	584	prosa		1	0
+D-275	585	secuencia	1,2,3,4,5,6,7,8,9	3	0
+D-276	586	numeros ambiguos		1	0
+D-277	587	secuencia	1,2,3,4	2	0

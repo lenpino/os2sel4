@@ -1,0 +1,927 @@
+estado_R2	ruta	objeto	bytes	clase	prioridad	motivo_R2	ids_D_literales_en_blob	citas_directas_R2_al_corte
+excluded	.gitignore	5e82ddeba010a4f102a7552b951b84ce2cc7b4e1	191	configuracion	por subsistema	outside_document_and_manifest_parsers	D-32,D-34	-
+excluded	.gitmodules	19f1f23b6fe1c6a3e3d08505d52eef890521305c	297	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	CMakeLists.txt	2e79ef3b435acafab32fbe239e50aea3223604be	10834	configuracion	por subsistema	outside_document_and_manifest_parsers	D-09,D-181	-
+excluded	build/Dockerfile	3f69aeff7f8faa04fa155d0a79dc8fe3968e71e3	1787	configuracion	por subsistema	outside_document_and_manifest_parsers	D-231,D-238,D-31	-
+excluded	configs/A.cmake	ca865cf81fb14dcdc56fe631ac06ca97c50ff39d	633	configuracion	por subsistema	outside_document_and_manifest_parsers		docs/specs/S1.md:141
+excluded	configs/B.cmake	ad2f30023037d80eafa9be048a950464a58cfc9a	579	configuracion	por subsistema	outside_document_and_manifest_parsers		docs/decisiones.md:184,docs/specs/S1.md:142
+excluded	docs/arquitectura/capas-contratos.svg	9a3305c9efabc34fdd782e08f663a113aa7d965e	6004	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-96,D-97,D-98,D-99	docs/contratos/ejecucion-os2.md:14,docs/contratos/servicios-internos.md:12
+excluded	docs/arquitectura/consola-texto.svg	debd9383dd086122731449ef1ff0ac6a595b5eab	7927	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-220,D-263,D-267,D-271,D-32	-
+excluded	docs/arquitectura/ejecucion-mvp.svg	55595328cd42b8d8b74f995b73281bca0e07b0e1	6156	diagrama	diferible para el piloto	outside_document_and_manifest_parsers		-
+excluded	docs/arquitectura/ejecucion.svg	0f572a3bf8674a03daceaac6f936d3df147a1d9c	14614	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-213	-
+excluded	docs/arquitectura/generacion-stubs.svg	eaa2543123009d129ed512bba2ec80efbd5843a4	4017	diagrama	diferible para el piloto	outside_document_and_manifest_parsers		docs/specs/S2.md:14
+excluded	docs/arquitectura/memoria-invitado-s5.svg	a96667ae80f058e978ec018bed0be07867b2ebe6	3862	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-70,D-75	docs/specs/S5.md:14
+excluded	docs/arquitectura/memoria-invitado.svg	060d72225395467d01f7554cf5d24f6694a288a0	13204	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-11,D-148,D-157,D-193,D-205,D-206,D-212,D-213,D-237,D-80,D-82,D-86	-
+excluded	docs/arquitectura/monitor-s4.svg	f8f57bc06bd544177b1400a437c70d6e83c11a6d	3571	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-21	docs/specs/S4.md:15
+excluded	docs/arquitectura/monitor.svg	60bcdac4303e5d7788e34d082b0d9205bbe19a79	12628	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-207,D-210,D-90	-
+excluded	docs/arquitectura/root-task-s3.svg	fe472dd73192855ce7da3280e72355e02a9a30aa	4631	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-09,D-11,D-12,D-29	docs/specs/S3.md:15
+excluded	docs/arquitectura/servicios-s8.svg	e89f3f7faeb5f890396a1362a1ac96a6456b76d9	12735	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-122,D-134	docs/specs/S8.md:20
+excluded	docs/arquitectura/servidores.svg	ea221715a75ea2b288105782836b057a34bc41f3	13943	diagrama	diferible para el piloto	outside_document_and_manifest_parsers	D-198	-
+pending	docs/investigacion/h5/2026-11-08/HITO5.DLL.lxdump.txt	35f4f26e6d7177c67c021252eb1240acce65cd7a	377	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-08/HITO5.EXE.lxdump.txt	66d22dbd21ab3eb95316f26727369049d0da567b	900	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-08/HITO5BM.EXE.lxdump.txt	28a2f1269112d4e52226af7509f5bf0e78e6f9b1	1206	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-08/RESULTADO.TXT	54e6f69b123424a972f37e08b3333e4cf41b7d6a	36	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-08/SALIDA.TXT	513f556ae7393be004c9234f6c21a047eac040e9	75	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-08/VERSION.TXT	1b245f49d398faf9054e15bcbc47e21f47e09803	343	version del entorno	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/HITO5.DLL.lxdump.txt	35f4f26e6d7177c67c021252eb1240acce65cd7a	377	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/HITO5.EXE.lxdump.txt	e886b95be19e5db051e095d3b7a60381f6f08de1	900	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/HITO5BM.EXE.lxdump.txt	d5a62288f41b41ea63b0765106d260969a4960e9	1206	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/RESULTADO.TXT	54e6f69b123424a972f37e08b3333e4cf41b7d6a	36	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/SALIDA.TXT	706c5b08f0150fa4bfb49b44a2470133616a3f0d	109	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/VERSION.TXT	1b245f49d398faf9054e15bcbc47e21f47e09803	343	version del entorno	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/EXE2BIN1.TXT	86d15c4cbc2372fbd26ab821b69a8fb9076b50eb	673	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/EXE2BIN2.TXT	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	resultado de ejecucion (vacio)	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/RESULTADO.TXT	4b47152b33d186cbf8cd925ab02afa996e502cfb	92	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/VERSION.TXT	1b245f49d398faf9054e15bcbc47e21f47e09803	343	version del entorno	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/WDUMP1.TXT	c5d0fa5ede325b21925d9e706cb6bfe3245f0599	1798	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/WDUMP2.TXT	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	resultado de ejecucion (vacio)	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/WTOUCH1.TXT	f318b28dedab55d423ab82acf9f86e42e9b20fb3	1148	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/arcaos/WTOUCH2.TXT	e69de29bb2d1d6434b8b29ae775ad8c2e48c5391	0	resultado de ejecucion (vacio)	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/exe2bin.exe.lxdump.txt	afa52588e9515394594f406789fcc2545b13157d	1384	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/wdump.exe.lxdump.txt	f70acd6fcd713d72d8eb4dd8965190b31ff9da76	2024	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h5/2026-11-13/n4/wtouch.exe.lxdump.txt	4e24ee2ad46735065001bee9e2f3eb27dde59a47	1657	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-13/lib/impdef.py	fbe367c96ad7af7cc3c9c83da60d87d3fa7c2dec	522	lector de importaciones	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-13/lib/os2286.impdef.tsv	5f09d5ff225a6d583e754a819640a87c89bab910	156291	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-13/lib/os2386.impdef.tsv	d2e3b410606a523b9b99162b78bfab9fc60b974e	249058	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:169
+pending	docs/investigacion/h6/2026-11-13/lib/os2char2.dmpobj.txt	2e155d55e323058fbda7f6b241f387c24052d72c	38116	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-13/lib/os2char2.impdef.tsv	610ef7d95bc1d1ad1ccf6683e9a2a0595bbc421e	3064	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser		docs/decisiones.md:570,docs/fuentes.md:161
+pending	docs/investigacion/h6/2026-11-13/lib/os2char2.wlib.txt	8df07ab5caf385ab6bfb166620a6fab5753bbde1	11577	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/VIOKBD.lxdump.txt	35d6d76dfc089db76dcee3be886fb20d1c70d346	976	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/VIOKBD.wdump.txt	fc4c62365873ee0db39e75d79f44dee5dc3d68ce	74655	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/r2/EXE2BIN.fixups.txt	e33efbee02de654001dfad39d4c18b459e0ab7db	5060	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/r2/WTOUCH.fixups.txt	a426ea75501d09154ab0743dc8ac2ec68de0ced7	6891	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/r2/lxdump-rechazos.txt	f9ca8f367670874d83f5db77130930561629c340	254	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/r2/n4-com1.log	05595d370c70d2d0163aee302950c8beeb86fed8	1810	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-14/r2/n4-com2.txt	6a6960103d276ecd3d04e8f3f5ea16c41cf7a3c7	455	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r5/mediciones/A-serial.txt	956056ca3ba77aec30a0e01353ca6e8782140e20	1136	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r5/mediciones/B-serial.txt	dbc43f38f56a7218daef99831ada21877030134d	1139	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r6/A-serial.txt	9147db50000c3255517da058903e9eca7e9c2d4b	1632	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r6/B-serial.txt	bbd7bbe413c1bd36c1eb95c9583e6f5a7c8927e2	1638	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r8/arcaos/RESULTADO.TXT	00625a211cd8d8addd38870d7ab31fbe85f2c5a0	14	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r8/arcaos/VERSION.TXT	3d964a5d97304ac773442c4b805dec427f9ed5d1	122	version del entorno	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r8/arcaos2/INFORME.TXT	1a96fc08abfa744711b0f3ab21b6336212b49ad2	648	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r8/arcaos2/RESULTADO.TXT	4b22ed35cba663ee49fb172206570d49da0cb44a	14	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r8/arcaos2/VERSION.TXT	3d964a5d97304ac773442c4b805dec427f9ed5d1	122	version del entorno	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-15/r8/os2sel4-INFORME.txt	b3f53c91bc344285fac4fe0a6075003ea68ab705	404	resultado de ejecucion	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-16/r9/compare-baseline.txt	a14a619abc67b87c50f6aa858175e0229e7571f4	8965	resultado de calidad	por subsistema	raw_evidence_without_r2_parser	D-228	-
+pending	docs/investigacion/h6/2026-11-16/r9/metricas-previous-H5b.txt	4b66f4caa6aa3064d896d8460c15f75d5ee8b104	144655	resultado de calidad	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-16/r9/mutacion.txt	8c0c84f08c590814552bbd08b1d683947ed3983e	14970	resultado de calidad	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-16/r9/n4-com1.log	05595d370c70d2d0163aee302950c8beeb86fed8	1810	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/h6/2026-11-16/r9/n4-com2.txt	5cc9629fc0faac8a94d08d0bee65707c1a6ba8be	1050	registro serie	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/CODEPAGE.TXT	37e05cef22f663728d316fe8c79440980bcc23fe	2981	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/DLLENT.TXT	31679fda4a2d62a23fac4d28c7f5e6a4925033ca	1576	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/ENTRADA.TXT	5a9dd2d269834934003c64ddc47fb17817f1a336	1888	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:88
+pending	docs/investigacion/s0/2026-10-18/HTYPE-ERR.TXT	daa72edc842e026b8e5aaa2a768ad8d142ecbf0d	434	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/HTYPE-OUT.TXT	fad1233d5887b26fb063ac0c4966c5970f815394	434	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/IMPNOMBRE.TXT	cb31c62bfdc804194ebf97c87399c3aeea2021ae	660	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/INITRET-CADENA.TXT	453e1b086f1113c9db92c94f1d5c77c030943fd8	376	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/INITRET-CARGA.TXT	aa3ee0ea3747f8d78c6967d5ec9e947f28de982d	556	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/INITRET-EXEC.TXT	1c498b3c6e77d21aeb1c52cd9fac1b30e7544322	324	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/RECOLECCION.txt	0c1c7751c6419404394d620e318c2c1ec31bbf93	484	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-18/SYSINFO.TXT	6d619ee3299fa90970256b00972169c5c1eadab2	3865	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/specs/S10.md:530
+pending	docs/investigacion/s0/2026-10-18/TIBHILO.TXT	b73c6f391fccd23f0ed5d3ec535a6e7d6c75a7f0	1031	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/ALLOCORD.TXT	03cf1cdb583c507168d37bc9e6e701013f468af9	1136	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/CODEPAGE-DBCS64.TXT	a48fd27e706dafe837634604013bfae818672242	1593	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/CRLF-HELLO.BIN	155cf0c6174e1f0ce06429d487f92a5d0acd7aea	28	muestra de bytes	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/CRLF-HELLO.BIN.hex	71e6b1d4e04c9e4a7ae9620b74b36977dc3ff2e2	84	muestra de bytes	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/CRLF-HELLO.TXT	7f3f338f88210100e196ad89d6ddfdc7565a6c86	26	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/CRLF.TXT	e3d3ea0634cd7b13b0b9c548df141cc6d10992e3	399	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/DLLENT-PROPIA.TXT	fd02ed9b6efb44da1fc6a31964a31cf4c48ef352	3451	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/DLLSCAN-RESUMEN.txt	cd05e4c4523f4b4b1f5bb8bc9a413084b0dec288	808	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-19/DLLSCAN.TXT	2984a5ee963160dbba7ef4f5da0b292fa7373273	77	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/EXEPACK-1.TXT	8cf922a8c98d9b0188fca580aceca2536b64e2ad	42	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/EXEPACK-2.TXT	e5e0be5d1544e7f4e289dab7c7aac036a87de797	42	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/EXEPACK.TXT	1c021bb7d28b4762dc3d5017a866a6baa1a66912	728	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/GDT-LECTURA.TXT	7e1df33d9a9917ed7623e02c57f44016f861b1d6	403	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/GDT.TXT	4c6879982a9c96386825cf216a577ab3e14d87f2	246	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/NX-DATOS.TXT	52d98db9d31a36dba1886d775710fab226716849	287	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/NX-EXEC.TXT	bea41232983a9c821d777081b16872717185abfb	284	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/NX-PILA.TXT	6ba14344b3758574b1b2b26836a92acba60e66f7	263	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-S1000.TXT	e452570b37196489bad94cfbb789610cc447a5b1	374	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-SALTO.TXT	81b320e63ba96b21294f5ac489762600a59ed34f	374	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-SNULO.TXT	4cf2068067954ca29daa5c7157e6d2a070a7c09d	374	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-W1000.TXT	52245753c9b65ca26cea79c321c2f780dff1eb86	404	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-WALTO.TXT	8c5047a24f1bdb2d8241e46fef79ae225cc55ad7	404	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-WNULO0.TXT	5933e3320a7ed56005853f3d00ec737e52fa2e9f	390	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-WNULO5.TXT	5413c4c626ccb0f5ea92ee01a3b50726b086a270	408	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/PUNTEROS-WPCBNULO.TXT	d6a450a3c5be9cc8f6490a9818d41da048ca912f	416	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/RECOLECCION.txt	4e1036f25dae8d53e5fdcb5e405b3436544da5ce	986	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/SEEK.TXT	512d2955d16843178399f6dd067d0638161cc450	1135	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-19/TIBHILO-VIVO.TXT	f21a00d2f13d40fd67133977bdf6f4b56cc19f78	1210	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20/EXEPACK-1.TXT	1c021bb7d28b4762dc3d5017a866a6baa1a66912	728	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:105
+pending	docs/investigacion/s0/2026-10-20/EXEPACK-2.TXT	1c021bb7d28b4762dc3d5017a866a6baa1a66912	728	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:107
+pending	docs/investigacion/s0/2026-10-20/EXEPACK.TXT	1c021bb7d28b4762dc3d5017a866a6baa1a66912	728	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20/RECOLECCION.txt	b03d4fcba5c5350e393be1fe0c72f19671fbdff6	443	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/CODEPAGE-DBCS64.TXT	a48fd27e706dafe837634604013bfae818672242	1593	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/CRLF-HELLO.BIN	155cf0c6174e1f0ce06429d487f92a5d0acd7aea	28	muestra de bytes	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/CRLF-HELLO.BIN.hex	71e6b1d4e04c9e4a7ae9620b74b36977dc3ff2e2	84	muestra de bytes	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/CRLF-HELLO.TXT	7f3f338f88210100e196ad89d6ddfdc7565a6c86	26	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/CRLF.TXT	e3d3ea0634cd7b13b0b9c548df141cc6d10992e3	399	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/DLLENT-PROPIA.TXT	beaba6a96cc74084640b283456ab82f63c49e0c6	3451	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/DLLSCAN.TXT	2984a5ee963160dbba7ef4f5da0b292fa7373273	77	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/EXEPACK-1.TXT	8cf922a8c98d9b0188fca580aceca2536b64e2ad	42	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/EXEPACK-2.TXT	e5e0be5d1544e7f4e289dab7c7aac036a87de797	42	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/EXEPACK-G.TXT	4b3ead09faa9cd2d443ff4957562dc80f76a2d87	2264	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/EXEPACK-G1.TXT	4b3ead09faa9cd2d443ff4957562dc80f76a2d87	2264	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/EXEPACK-G2.TXT	4b3ead09faa9cd2d443ff4957562dc80f76a2d87	2264	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/EXEPACK.TXT	1c021bb7d28b4762dc3d5017a866a6baa1a66912	728	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-D1000.TXT	ce81372c8e7fa3681ba95f9b6a79b88c27ece902	410	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-S1000.TXT	465b565c9e07926c892f8100a6a4050f6281ea13	410	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-S20000000.TXT	7366a7cf37ed07fbdc00b54b7c622e9c960bf2b5	426	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-S7FFFF000.TXT	b524df932ed3bbbeea1d2ef2db35800ec9de9e93	426	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-SALTO.TXT	96d11aa51c812dbd935a08c729a3e46d7741b033	410	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-SBFFFF000.TXT	2d1176436dbc6af59722f1ce927062cb4d89159d	426	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-SNULO.TXT	368d57657e31e656a9e8b987b97cc2dbaec5eb8c	410	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-W1000.TXT	551003b7adb24af284b3209214402e9e27169ded	440	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-WALTO.TXT	f0c2e4ef7d883fbc3d4f709408ab0415af3f8b09	440	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-WNULO0.TXT	021017b7e5971a7782a753997e1b260282c1e349	426	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-WNULO5.TXT	520a48418272b0bf1203e71b01566f26dacde963	444	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/PUNTEROS-WPCBNULO.TXT	b39ddb438e74dcbc62aa8f1fb4f3cb473c888f78	452	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/RECOLECCION.txt	26de68d2e6516c7c3d691be0608ac81dd30c9c3f	1545	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/SEEK.TXT	512d2955d16843178399f6dd067d0638161cc450	1135	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20b/TIBHILO-VIVO.TXT	6900e596ca6a5b954f22f88b54d3e7f9d57ac763	1210	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20c/DLLSCAN.TXT	2984a5ee963160dbba7ef4f5da0b292fa7373273	77	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-20c/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	docs/fuentes.md:103,docs/fuentes.md:104
+pending	docs/investigacion/s0/2026-10-20c/RECOLECCION.txt	138f6fab2c5c5fc7d3bb56743baebd6b2fb311fa	791	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-20c/SYSINFO-Q31.TXT	827227c3c663582405b7fb5265c983ef5fffb6f8	3691	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:109
+pending	docs/investigacion/s0/2026-10-20c/SYSINFO.TXT	94d70752cadd4175417ec62a9ca85cd1324fb921	3873	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/specs/S10.md:531
+pending	docs/investigacion/s0/2026-10-20d/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-20d/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-20d/EXECERR.TXT	00df9f6122b180620757a52e7538172dd85cd594	1055	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:113
+pending	docs/investigacion/s0/2026-10-20d/RECOLECCION.txt	834d3a46897f76b4aa11435ed924f3adb17dff62	393	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-25/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-25/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-25/EXECERR.TXT	00df9f6122b180620757a52e7538172dd85cd594	1055	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-25/RECOLECCION.txt	95336d3e4c3518af4b96a4181890053fa32f3444	420	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-25/TIEMPO.TXT	0896835d7a0f85eec9a6d2898cd358d1ef4c59ca	947	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:110
+pending	docs/investigacion/s0/2026-10-25b/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-25b/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-25b/EXECERR.TXT	00df9f6122b180620757a52e7538172dd85cd594	1055	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-25b/RECOLECCION.txt	ed580e2590f726d5d338badbadecc1a520643cb9	421	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-25b/TIEMPO.TXT	92c5dcaebc653197ce2f08f02605ab13760bdba3	1358	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:111
+pending	docs/investigacion/s0/2026-10-26/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-26/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-26/RECOLECCION.txt	b23371153631a8155c6c8e9b7a4fb9f85fb6023b	392	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-26/TIEMPO.TXT	a25c40a2b4ee9081cb384373e941edd17bc794df	7256	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:112
+pending	docs/investigacion/s0/2026-10-29/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-29/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-29/EXECERR.TXT	f833b432a35e0d51d20f0ba16c7f05f28991fbff	1055	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/HILOS-NPFN.TXT	4c7762d62df93c9ef23d832b8bdac2154eef5424	223	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/HILOS-NPTID.TXT	a369a76a694b1270f47666d09f41415df8592ab1	369	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/HILOS-PADRE.TXT	e5e4af4778e68138593026711a076992629dc94e	1221	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/HILOS-RETORNO.TXT	ec9df2b9cf7e844eee6ffd00b9b6f84ff044a13a	268	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/HILOS-UNO.TXT	ec9df2b9cf7e844eee6ffd00b9b6f84ff044a13a	268	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/HILOS.TXT	3a0132cce247e3ecc338086023ef181388994142	5365	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:115
+pending	docs/investigacion/s0/2026-10-29/RECOLECCION.txt	7aaf8fb896bdc59618d6da2a0331cf33d3547da5	665	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/TIEMPO.TXT	bdba40c38b83cdfeb3036dcbb435c8c8e4b5b6b6	7256	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/TLM-PADRE.TXT	6e70efb44aa66230628ab43ad3ad9dbdc083a8fd	2785	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29/TLM.TXT	43389095cd4749b2af4c0c2fb4a069de60daa3bf	1926	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:114
+pending	docs/investigacion/s0/2026-10-29b/ALLOCORD.TXT	03cf1cdb583c507168d37bc9e6e701013f468af9	1136	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-29b/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-29b/EXECERR.TXT	f833b432a35e0d51d20f0ba16c7f05f28991fbff	1055	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/GDT-LECTURA.TXT	7e1df33d9a9917ed7623e02c57f44016f861b1d6	403	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/GDT.TXT	4c6879982a9c96386825cf216a577ab3e14d87f2	246	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/NX-DATOS.TXT	52d98db9d31a36dba1886d775710fab226716849	287	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/NX-EXEC.TXT	bea41232983a9c821d777081b16872717185abfb	284	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/NX-PILA.TXT	6ba14344b3758574b1b2b26836a92acba60e66f7	263	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/QUERYMEM-FLAG.TXT	8089afd85a18f107bfc3fb6505287eb134448345	330	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/QUERYMEM-PCB.TXT	b474853185c5c33d010cc4f79c230983023b8320	330	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/QUERYMEM.TXT	b28fcdbbffbf45b28e535dd6e35f932e5836836c	4918	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:118
+pending	docs/investigacion/s0/2026-10-29b/RECOLECCION.txt	a3d0f95ee0bf35d5dc08d2b0aa8918c097084e3c	748	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/TIEMPO.TXT	48e7fc87626d42396c13299732bb2ff3956055bf	7255	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/TLM-PADRE.TXT	ebe1c5da9d6fd1fed1d97dc3b0f24ea3aec8b6e2	3736	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29b/TLM.TXT	1375a20cd10400f75984236e1c6096d08971634c	2877	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:119
+pending	docs/investigacion/s0/2026-10-29c/ALLOCORD.TXT	03cf1cdb583c507168d37bc9e6e701013f468af9	1136	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-29c/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-10-29c/GDT-LECTURA.TXT	7e1df33d9a9917ed7623e02c57f44016f861b1d6	403	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/GDT.TXT	4c6879982a9c96386825cf216a577ab3e14d87f2	246	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/NX-DATOS.TXT	52d98db9d31a36dba1886d775710fab226716849	287	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/NX-EXEC.TXT	bea41232983a9c821d777081b16872717185abfb	284	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/NX-PILA.TXT	6ba14344b3758574b1b2b26836a92acba60e66f7	263	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM-FLAG.TXT	8089afd85a18f107bfc3fb6505287eb134448345	330	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM-FLAGLIBRE.TXT	acad111eaad16c4f4cd7498fe96513f15730c45a	446	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM-FLAGRO.TXT	e6a027d576e613051ae8b05b959e6a705f3ead70	437	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM-PCB.TXT	b474853185c5c33d010cc4f79c230983023b8320	330	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM-PCBLIBRE.TXT	3ddbeb2e577350e7a104c39f9d1c929b6d0ab702	443	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM-PCBRO.TXT	0ba3b75f58dbda9240225046de725fb362b0b4c4	434	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-10-29c/QUERYMEM.TXT	f765788dd994aea332a8635b95229c13583cdfda	5257	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:120
+pending	docs/investigacion/s0/2026-10-29c/RECOLECCION.txt	4166441c2252e8d1f587ec9349da2cd031e64dc3	785	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-01/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-01/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-01/HILOS-NPFN.TXT	4c7762d62df93c9ef23d832b8bdac2154eef5424	223	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-01/HILOS-NPTID.TXT	a369a76a694b1270f47666d09f41415df8592ab1	369	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-01/HILOS-PADRE.TXT	e5e4af4778e68138593026711a076992629dc94e	1221	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-01/HILOS-RETORNO.TXT	ec9df2b9cf7e844eee6ffd00b9b6f84ff044a13a	268	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-01/HILOS-UNO.TXT	ec9df2b9cf7e844eee6ffd00b9b6f84ff044a13a	268	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-01/HILOS.TXT	59050f3ef7c9d3a60dcb776d5ba315ff3f1ead4a	8677	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:116
+pending	docs/investigacion/s0/2026-11-01/RECOLECCION.txt	3c8994184c5300250aa79a6c630bae73f44d9f3e	551	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-02/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-02/HILOS-NPFN.TXT	4c7762d62df93c9ef23d832b8bdac2154eef5424	223	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/HILOS-NPTID.TXT	a369a76a694b1270f47666d09f41415df8592ab1	369	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/HILOS-PADRE.TXT	e5e4af4778e68138593026711a076992629dc94e	1221	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/HILOS-RETORNO.TXT	ec9df2b9cf7e844eee6ffd00b9b6f84ff044a13a	268	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/HILOS-UNO.TXT	ec9df2b9cf7e844eee6ffd00b9b6f84ff044a13a	268	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/HILOS-WPTID.TXT	15d6aafb3a86f286cb6fd1df86eaa9966aa27fda	498	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-02/HILOS.TXT	0ebcccdb00dacf8e16b1a5a6bc2c7a3e9790924a	12492	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:117
+pending	docs/investigacion/s0/2026-11-02/RECOLECCION.txt	bc583ea45b38700564d21213ce8382ae6acef5e5	584	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-04/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-04/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-04/RECOLECCION.txt	6d5d0fd73ee0127dfb41c79f3352398fbe709297	525	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-04/SEMMTX-PNULOC.TXT	c9ff3c816b55820c0d1226c9a580be2c1ac5178a	388	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-04/SEMMTX-PNULOQ.TXT	38fb03d0e5d0bde722fc86d4df8bfea4b4368152	503	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-04/SEMMTX-PRIO.TXT	b4bb6b9c1df543d1d10f0bc1a15cf782e58b80d2	553	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-04/SEMMTX-UNO.TXT	09d500189e707b300284ec5c446dc9ecf1552e6e	242	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-04/SEMMTX.TXT	589e751708e29383b2e59bb1303531e01ea994ca	8119	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-05/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-05/DLLTERM.TXT	f06edc3313b016969d996fd6eae1545b044e8ae5	97715	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/decisiones.md:524,docs/fuentes.md:126
+pending	docs/investigacion/s0/2026-11-05/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-05/RECOLECCION.txt	c0a962adc860351cf0fe09789a3903b1dde07bbd	394	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-05b/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-05b/DLLTERM-CADENA.TXT	ed40d510c69c2815455b36eaac6ac6dba9c51692	18714	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/decisiones.md:524
+pending	docs/investigacion/s0/2026-11-05b/DLLTERM.TXT	35577654bc31210cb1644c0d39ae9a3cf2cc6008	149170	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-05b/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-05b/RECOLECCION.txt	b3a468f15d3dda744e04bbd5c1e779b943af5e5d	432	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/ARCHIVOS-BASICOS.TXT	216d5cbe91ae8df418701462b7c8b225812c5450	3414	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/ARCHIVOS-COMPARTIR.TXT	93c9236304ce75544a6b47f2992975a4f7a31f8b	24638	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/ARCHIVOS-HILOS.TXT	21d240e4f84e3f0deb019985e2b6a65a32070244	123933	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/ARCHIVOS-LLENO.TXT	afbd44d05012a0fea59e7876a136984ba1cadf36	1297	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/ARCHIVOS-PROCESOS.TXT	e08bd0bed21ad415385e86319abfdf9dd521756a	71020	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/RECOLECCION.txt	b9da248e0de396f472850899479b3c65b120d623	557	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-10/corrida1/ARCHIVOS-LLENO.TXT	afbd44d05012a0fea59e7876a136984ba1cadf36	1297	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-11/ARCHIVOS-BASICOS.TXT	b5867ee0176380cd386bb55259999e96360af02e	3450	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-11/ARCHIVOS-COMPARTIR.TXT	40efad452df33853a54aca734ea27c30c4b4418f	24674	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-11/ARCHIVOS-FACHADA.TXT	b22f31f065a7fdd15ab9b3bf05aecf28766c17de	15290	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-11/ARCHIVOS-HILOS.TXT	72e31f818b50963d1cdcc84c7be75c40b9e0c5ac	123633	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-11/ARCHIVOS-LLENO.TXT	fa32b0be739a5f1fd0339c7c3d8ed067f6b50329	1333	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-11/ARCHIVOS-PROCESOS.TXT	a44a9b943625831c1c9b1cc842278ddc79da175d	70888	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-14/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-14/RECOLECCION.txt	d72bce8f5f1f05fef47704098fdac76b1cc48739	529	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14/VIOKBD-MANUAL-PANTALLA.TXT	61f4d90fd253ed1f482b229e0e14f84eaac61984	6770	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14/VIOKBD-MANUAL-VENTANA.TXT	c8808b255c89c33ab5b9ccce11c4fd28f5eeb28c	6768	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14/VIOKBD-PANTALLA.TXT	2352687a966822031fa380eb97ff8bf35f92f5bf	57192	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14/VIOKBD-VENTANA.TXT	ce891f21c11bbf298c462a54f79c1d04d8993cff	57190	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14b/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-14b/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-14b/RECOLECCION.txt	cb0c0827c32a3d9d3b7704a10fd406368d8cb150	446	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14b/VIOKBD-MANUAL-VENTANA.TXT	f02ddd778358c20a72225d6a97f63a9bb035a1e5	6768	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14b/VIOKBD-VENTANA.TXT	cf33c14d32f04108e91a085446dd73cab523cc13	75374	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:184
+pending	docs/investigacion/s0/2026-11-14c/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-14c/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-14c/RECOLECCION.txt	1422cdbba8508433995dcdde4c1dec8c4970e68d	446	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-14c/VIOKBD-MANUAL-VENTANA.TXT	17818ecf84e96844cfe03d378f1a22a2afa3a658	14579	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:181
+pending	docs/investigacion/s0/2026-11-14c/VIOKBD-VENTANA.TXT	c443c26b74ea3eea0a30080f9fa0a27690102b46	77721	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:180
+pending	docs/investigacion/s0/2026-11-15/DLLSCAN-RESUMEN.txt	43cdff657b0079b6936de07862b4bd7d40539b37	604	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-15/DOSCALL1-ORDINALES.txt	2f34acc2938f4a1a2b7741c786e78e6febbcf67e	2717	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162	-
+pending	docs/investigacion/s0/2026-11-15/RECOLECCION.txt	6f4c92ce5cd5d290686281f79ccefd10f75d0d53	407	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15/VIOKBD-MANUAL9-VENTANA.TXT	4668efc3ae8be0992da0f38b2c284b28f4c37547	4933	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15b/RECOLECCION.txt	605c85884451afcbb6e9f03659b6a4f8ae84b449	409	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15b/VIOKBD32-KNULO-VENTANA.TXT	1f36976cd80e6a9dfad63bc0926e6d3179ea52a9	514	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15b/VIOKBD32-ORDEN-VENTANA.TXT	fe75ea7ade3a11b8928bf9e5ab731146b110eeb3	514	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15b/VIOKBD32-P1000-VENTANA.TXT	111b50c4e7e313fc24bc87c598412d390b67c634	514	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15b/VIOKBD32-PNULO-VENTANA.TXT	02822871c41f54aa8cf6e5b0748a162a32e5ac7f	514	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-15b/VIOKBD32-VENTANA.TXT	f568bf47b9d55527eacdb44e3a2f72e1ec92311e	8178	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:188
+pending	docs/investigacion/s0/2026-11-16/RECOLECCION.txt	9c80d6a9a839e767eb940a5a72b1ac3a47a32eb9	450	manifiesto de corrida	por subsistema	raw_evidence_without_r2_parser	D-272	-
+pending	docs/investigacion/s0/2026-11-16/VIOKBD-ESTADO-VENTANA.TXT	f15c266b7283792d58e5a8e67f7e52ac2746ceac	4058	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16/VIOKBD32-ESTADO-VENTANA.TXT	4004d3da05d3037faf5171208d68ee0602c28019	1443	salida de sonda	por subsistema	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16/VIOKBD32-TECLAS2-VENTANA.TXT	ba4d9a88f75eb899dc84a6679cd626983350831c	3960	salida de sonda	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:188
+pending	docs/investigacion/s0/2026-11-16b/LDT-F2S.TXT	e1a96f5b4caf599c19b8da310f83af16cbc7ac18	991	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16b/LDT-F2SALTO.TXT	78c78f5bb6503b67d7a92fcaddd8c8328a980aed	1050	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16b/LDT-F2SBORDE.TXT	095aaea28b4db589b538bd544e680d92c37ed35b	1062	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16b/LDT-S2F.TXT	0fb11bfaced3f28b1ea5de9a17a9566821e9c187	693	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16b/LDT-S2FMAL.TXT	52307af8adf99c8fc525217518ed718c5570ab07	740	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16b/LDT.TXT	374f37bad3e77886fd015aeedb4b93b3341c8cb0	2379	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-16b/LDT2.TXT	d9e57c5d2a007602d84916272981af6346e83766	2044	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		docs/decisiones.md:585
+pending	docs/investigacion/s0/2026-11-16b/RECOLECCION.txt	543d653c468ed391c6485d9fec0f4ad26b2542c6	562	manifiesto de corrida	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-17/LDTD.TXT	6c8ec25e49bc2f84adb8efcfec533e33600eb8d0	4471	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		docs/fuentes.md:179
+pending	docs/investigacion/s0/2026-11-17/RECOLECCION.txt	b13eba87b446e336319afb3b1104717c052d85f8	265	manifiesto de corrida	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT	ae8e19e022aa8135ec06f8efdc42499e34966452	5046	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-17b/LDTD.TXT	ae8e19e022aa8135ec06f8efdc42499e34966452	5046	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-17b/RECOLECCION.txt	0415e3f4b20ea5fc89821233c63a7639e5ccedb0	359	manifiesto de corrida	piloto LDT	raw_evidence_without_r2_parser	D-278	-
+pending	docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT	f6ab5c0cc20168159075bd5c62d32581882151c3	5086	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-18/LDTD.TXT	f6ab5c0cc20168159075bd5c62d32581882151c3	5086	salida de sonda	piloto LDT	raw_evidence_without_r2_parser		-
+pending	docs/investigacion/s0/2026-11-18/RECOLECCION.txt	06f9c41717e92aa696f3ec8dca1709e12ff171a0	359	manifiesto de corrida	piloto LDT	raw_evidence_without_r2_parser	D-278	-
+pending	docs/investigacion/s12/2026-10-21/OS2386-L.txt	9fea574fc1ad8d4f82b5e60da8246de446bb642e	1679	inventario de importaciones o exportaciones	por subsistema	raw_evidence_without_r2_parser	D-162,D-178	docs/fuentes.md:104
+excluded	docs/revisiones/criticos.txt	38695b4c384b9551ed26735ab5a908aaf010ab34	765	alcance N3 diferido	diferible para el piloto	outside_document_and_manifest_parsers	D-234	docs/specs/SQ.md:412
+excluded	guest/doscalls/arranque.inc	7b8c16035d2e81026b5eb996e725b124270a99d8	810	implementacion	por subsistema	outside_document_and_manifest_parsers	D-150	docs/specs/S6b.md:157
+excluded	guest/doscalls/privadas.lnk	b7f559b74627173a4f2c281376a51667d1e31cf8	551	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	guest/doscalls/tlm.c	f25dd8c576b941fccf946a206c2907f21b63e50e	3380	implementacion	por subsistema	outside_document_and_manifest_parsers	D-148,D-193,D-205,D-206,D-43	docs/specs/S10.md:1119
+excluded	guest/doscalls/trampolin.asm	c4ead7d74f317db0ea3af909991d720061869fa7	7832	implementacion	por subsistema	outside_document_and_manifest_parsers	D-148,D-150,D-171,D-208,D-250,D-251,D-28,D-37	docs/specs/S13.md:353
+excluded	guest/h6/H6-LEEME.TXT	eb05df1f5c0d5f028d1c5ffcc54423344ff7c796	2335	condiciones de la prueba	condicion de evidencia en su ambito	outside_document_and_manifest_parsers	D-270,D-272	-
+excluded	guest/h6/H6.CMD	eacadd6310a8a10599873576b91890ae1eb78d56	1341	implementacion	por subsistema	outside_document_and_manifest_parsers	D-270	-
+excluded	guest/h6/h6.c	b999e0ddab22a44e1e54fba46b71eebb16ecba89	13386	implementacion	por subsistema	outside_document_and_manifest_parsers	D-261,D-270,D-272	-
+excluded	guest/h6/h6.h	3abb881652b400fa68cae2f0d93af049c1cf0a67	3628	implementacion	por subsistema	outside_document_and_manifest_parsers	D-272	-
+excluded	guest/h6/h6.lnk	2d3c459755c6d0c26a8b6c4fa5f02f23dd5595d6	322	configuracion	por subsistema	outside_document_and_manifest_parsers	D-268	-
+excluded	guest/h6/h6ini.asm	694091fd56eb44981d7239af9721ebb18690e0ea	532	implementacion	por subsistema	outside_document_and_manifest_parsers	D-37	-
+excluded	guest/h6/text32.h	bcfe141477e74fa8b89208b7200de8e7c895c369	2818	implementacion	por subsistema	outside_document_and_manifest_parsers	D-261,D-267,D-268,D-270	-
+excluded	guest/hello/hello.c	770c869df4c44bb05f617025162993079e686e58	228	implementacion	por subsistema	outside_document_and_manifest_parsers	D-39	docs/specs/S1.md:180
+excluded	guest/hito5/HITO5.CMD	29c4156f2d097258f350a7b553e476fc1925d801	1610	implementacion	por subsistema	outside_document_and_manifest_parsers	D-226	-
+excluded	guest/hito5/h5ini.asm	71bbff2448a825a3a4b01402aab423a572846747	515	implementacion	por subsistema	outside_document_and_manifest_parsers	D-227,D-37	-
+excluded	guest/hito5/hito5.c	b0ac94148b7f3eb1e9a71a84e3e370ce0c69b0aa	9743	implementacion	por subsistema	outside_document_and_manifest_parsers	D-139,D-209,D-227,D-228,D-246,D-259	-
+excluded	guest/hito5/hito5.h	0caec9a7b7a61e849dd60d0486d5cfcc8e2910ec	2428	implementacion	por subsistema	outside_document_and_manifest_parsers	D-209,D-227,D-228,D-259	-
+excluded	guest/hito5/hito5.lnk	91eb3da6e90d327a4c26c4cdb208fed0984de0d4	621	configuracion	por subsistema	outside_document_and_manifest_parsers	D-227,D-228	-
+excluded	guest/hito5/hito5dll.c	3e0d30340da896c492e9ffdade394d1927be9fa5	1354	implementacion	por subsistema	outside_document_and_manifest_parsers	D-228,D-250	-
+excluded	guest/nls/nls.c	4c9765c4b6cf489e69d58ac198ca5a10d9bdb1e7	1558	implementacion	por subsistema	outside_document_and_manifest_parsers	D-148,D-166,D-46,D-47	-
+excluded	guest/vacia/vacia.asm	1049829ac87c5ca21ab37d8d6eaafd7131d5fa40	310	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	kernel/seL4	6e7c3b733d296cfd88d5fbf635c96e447a882374		gitlink	diferible para el piloto	commit_entry		-
+excluded	kernel/seL4_tools	7dd5ba144b1fecf1358a12d2bef3eb365aab35c7		gitlink	diferible para el piloto	commit_entry		-
+excluded	kernel/sel4runtime	86489cf6efab9f314964e79468c036e9035394c7		gitlink	diferible para el piloto	commit_entry		-
+excluded	knowledge/reports/T0-R0/E0.1-inventario.md	dff5afccd8789ab70da2a3752a899477b1736815	10246	metodo T0	diferible para el piloto	t0_output	D-01,D-04,D-09,D-2,D-278,D-43	-
+excluded	knowledge/reports/T0-R0/E0.2-diagnostico.md	9fe87e59c9cf1341a266a67ce8d747078d53e16f	6798	metodo T0	diferible para el piloto	t0_output	D-04,D-186,D-232,D-243,D-256,D-257,D-275,D-276,D-277,D-278,D-30	-
+excluded	knowledge/reports/T0-R0/E0.3-vigencia.md	ae0143b737050a72f70180d85f120f5ad51953a2	9690	metodo T0	diferible para el piloto	t0_output	D-03,D-103,D-15,D-163,D-165,D-178,D-205,D-208,D-210,D-211,D-217,D-219,D-232,D-239,D-246,D-274,D-275,D-276,D-277,D-278,D-76,D-77	-
+excluded	knowledge/reports/T0-R0/E0.4-esquema.md	a7abb00fbd01e4f8817e5ab138f613e761811352	6609	metodo T0	diferible para el piloto	t0_output	D-04,D-163,D-178,D-205,D-211,D-278	-
+excluded	knowledge/reports/T0-R0/E0.5-tecnica.md	e96f53d36c19ed7a9bdd5ea9955b33c5711ee992	8461	metodo T0	diferible para el piloto	t0_output	D-243,D-277,D-278	-
+excluded	knowledge/reports/T0-R0/E0.6-riesgos.md	40436ee37728e60af73039d71d10cc09a0583aea	10212	metodo T0	diferible para el piloto	t0_output	D-04,D-178,D-2,D-205,D-243,D-275,D-277,D-278	-
+excluded	knowledge/reports/T0-R0/E0.7-plan-R1.md	ee33ee8c715d147f5bf5cc528a26a61ab7727b53	6819	metodo T0	diferible para el piloto	t0_output	D-163,D-178,D-205,D-211,D-275,D-276,D-277,D-278	-
+excluded	knowledge/reports/T0-R1/resultado.md	9acad478fca86783a6bd586b6468e2c0b50e6fd6	7460	metodo T0	diferible para el piloto	t0_output	D-278	-
+excluded	knowledge/schema/v1/batch.schema.json	3b3bc40f5b9f29e8b0f4b2cf8b4a43464706b757	7130	metodo T0	diferible para el piloto	t0_output		-
+excluded	knowledge/schema/v1/candidates.schema.json	d9b6bc971994872d6360620e146d333e82388209	1620	metodo T0	diferible para el piloto	t0_output		-
+excluded	knowledge/tests/synthetic.py	67af8a9643a21584b16171c31d00ecf89878401d	7621	metodo T0	diferible para el piloto	t0_output	D-163,D-178,D-211,D-277,D-278	-
+excluded	knowledge/tests/test_v1.py	77bedb9471e710708f14bc655b0fbf1cc220ebf3	14762	metodo T0	diferible para el piloto	t0_output	D-163,D-211,D-277,D-278,D-999	-
+excluded	knowledge/validation/evolution.py	4325e6ce0a0094015ddfd185662dc2924ed25003	7976	metodo T0	diferible para el piloto	t0_output		-
+excluded	knowledge/validation/storage.py	ec31d481cde011c4ecb4769bef499c0d9f5f2cd9	4354	metodo T0	diferible para el piloto	t0_output		-
+excluded	knowledge/validation/validate.py	6e65c40b353d8e17ddf51657ccb2016506bbe217	15413	metodo T0	diferible para el piloto	t0_output		-
+excluded	lib/CMakeLists.txt	327ecd8f3ed36d8a51aaf08cc7e1b701688eab54	10962	configuracion	por subsistema	outside_document_and_manifest_parsers	D-122,D-123,D-131,D-154,D-181,D-190,D-200,D-213,D-215,D-216,D-219,D-246,D-263,D-42,D-53,D-63,D-65,D-66,D-67,D-86	docs/specs/S7.md:212,docs/specs/S7.md:218,docs/specs/SK.md:116,docs/specs/SK.md:146,docs/specs/SK.md:147,docs/specs/SK.md:148,docs/specs/SK.md:149,docs/specs/SK.md:150,docs/specs/SK.md:156,docs/specs/SK.md:159
+excluded	lib/boot/arch/x86_64/thread_entry.S	eceb70f9a564d8c14139c1b3aac5cab2273be3b9	578	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181	docs/specs/SK.md:116,docs/specs/SP.md:300
+excluded	lib/boot/boot.c	4d5b3c43341a53084e5867149d5446322176cc10	2101	implementacion	por subsistema	outside_document_and_manifest_parsers	D-27,D-93	docs/decisiones.md:279,docs/decisiones.md:513,docs/specs/S10.md:955,docs/specs/S4.md:256,docs/specs/SQ.md:126
+excluded	lib/boot/kal42_boot.h	6144228123b8df98d2f64fea0a86048f739d85fa	5086	implementacion	por subsistema	outside_document_and_manifest_parsers	D-132,D-18,D-189,D-190,D-213,D-218,D-25,D-53,D-55,D-58,D-82,D-86	docs/specs/SK.md:139,docs/specs/SK.md:244,docs/specs/SK.md:275
+excluded	lib/boot/rt.c	aa772b4bba83237c27054d5fb01d00b9b3ce734d	2176	implementacion	por subsistema	outside_document_and_manifest_parsers	D-09	docs/specs/S3.md:343,docs/specs/SK.md:147
+excluded	lib/boot/segmentos.cmake	47fecef6ae4f0d1766f448bbc2d2cc4419173d01	1358	configuracion	por subsistema	outside_document_and_manifest_parsers	D-66	docs/specs/S7.md:214
+excluded	lib/clock/arch/x86_64/counter.c	d34d80fa8b3f105d2fc19fdab5507cc847bd4235	344	implementacion	por subsistema	outside_document_and_manifest_parsers	D-189	-
+excluded	lib/clock/clock.c	7d0e6e5be99ca3187b3efb2525e6b434d80777ca	2622	implementacion	por subsistema	outside_document_and_manifest_parsers	D-190	-
+excluded	lib/clock/clock.h	afc1a83362bc10818a17bc88e80abeb0e483bfc7	4081	implementacion	por subsistema	outside_document_and_manifest_parsers	D-190,D-191	-
+excluded	lib/epoch/epoch.c	32922a99eedd35fa8a91c01e547e3cb2f2f3cfa4	1483	implementacion	por subsistema	outside_document_and_manifest_parsers	D-213	-
+excluded	lib/epoch/epoch.h	20b9e1ddc96d4808e80570163d0166fbcbc49635	4769	implementacion	por subsistema	outside_document_and_manifest_parsers	D-207,D-208,D-212,D-213,D-92	docs/specs/S10.md:925
+excluded	lib/files/files.c	10e690555b2e2cfb5eabec95399c3c017b9503d2	16028	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-173,D-254,D-255,D-256	-
+excluded	lib/files/files.h	b897dcbe70ab3afcc250f73af4f63a69aa852c4e	7233	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-140,D-254,D-255,D-256	-
+excluded	lib/guestmem/guestmem.c	5e40f90c464241e5474c5703001ff4e5d9f12134	5861	implementacion	por subsistema	outside_document_and_manifest_parsers	D-205,D-213,D-86,D-94	-
+excluded	lib/guestmem/guestmem.h	9b9ced5bf7f433659a085566ed1e8dbf85c22c66	2971	implementacion	por subsistema	outside_document_and_manifest_parsers	D-18,D-205,D-207,D-213,D-52,D-86,D-94	-
+excluded	lib/lx/lx.c	0396d564c2108833b899c56a0e7a63d488130f25	34915	implementacion	por subsistema	outside_document_and_manifest_parsers	D-02,D-176,D-177,D-273,D-48,D-67,D-69,D-72,D-74	-
+excluded	lib/lx/lx.h	00ffc64240241f1b2382f9d6abba22ebc823990c	7700	implementacion	por subsistema	outside_document_and_manifest_parsers	D-273,D-42,D-67,D-68,D-69,D-72,D-74	docs/specs/S6a.md:204,docs/specs/S6a.md:45,docs/specs/SK.md:167
+excluded	lib/objclient/objclient.c	9b44c1a87e2c257c4a8004b6b1effd21856af95d	2065	implementacion	por subsistema	outside_document_and_manifest_parsers	D-123	-
+excluded	lib/objclient/objclient.h	1c05938b45f7374b21df808770b913d4d9c6d15a	1712	implementacion	por subsistema	outside_document_and_manifest_parsers	D-122,D-123	-
+excluded	lib/objref/objref.c	64c88308e529b4fb9d644a1c8d39541f04ff1d7e	2705	implementacion	por subsistema	outside_document_and_manifest_parsers	D-122	-
+excluded	lib/objref/objref.h	e9dc6bd708fd1f98d1b51e9e36cd7a395e8fc11e	2525	implementacion	por subsistema	outside_document_and_manifest_parsers	D-122,D-124,D-125,D-132,D-55	-
+excluded	lib/os2exec/arranque.h	db2b014d1f0e2367798f068eb79b3684249ade15	3583	implementacion	por subsistema	outside_document_and_manifest_parsers	D-116,D-131,D-150,D-151,D-152,D-165,D-205,D-211,D-38,D-40,D-41,D-76	docs/specs/S6b.md:156
+excluded	lib/os2exec/internas.h	e9fe08327948c1148fd1ee8af90b0da2dcbdf10e	2805	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-205,D-206,D-211,D-275,D-76	docs/decisiones.md:513,docs/specs/S10.md:808,docs/specs/SQ.md:124,docs/specs/SQ.md:540
+excluded	lib/os2exec/ldt.c	aee16cc7c45f40e2cbde07f2ab65922e02200921	4281	implementacion	por subsistema	outside_document_and_manifest_parsers	D-03,D-275,D-76,D-77	-
+excluded	lib/os2exec/os2exec.h	a9c491e28111ddff9a8cb7d42b55df7dbdff2d93	32956	implementacion	por subsistema	outside_document_and_manifest_parsers	D-126,D-131,D-132,D-133,D-148,D-149,D-150,D-152,D-154,D-157,D-165,D-197,D-198,D-199,D-200,D-205,D-206,D-208,D-209,D-210,D-213,D-221,D-223,D-237,D-250,D-251,D-252,D-27,D-273,D-275,D-277,D-40,D-41,D-52,D-55,D-68,D-90	docs/specs/SK.md:207
+excluded	lib/os2exec/proceso.c	2a8bc09b7e18f461020f571b3ff0d2a3b2603b1f	35568	implementacion	por subsistema	outside_document_and_manifest_parsers	D-126,D-131,D-133,D-150,D-151,D-152,D-155,D-165,D-169,D-198,D-205,D-208,D-209,D-211,D-213,D-221,D-223,D-250,D-251,D-27,D-275,D-278,D-38,D-40,D-41	docs/specs/S10.md:1210,docs/specs/S10.md:958,docs/specs/SQ.md:344
+excluded	lib/os2exec/registro.c	43eea47b46feeb1a77fd546c5ab04af7284dec7e	27244	implementacion	por subsistema	outside_document_and_manifest_parsers	D-148,D-149,D-150,D-157,D-16,D-237,D-273,D-275,D-277,D-42,D-81,D-88	-
+excluded	lib/os2exec/servicios.c	98bc17f217fe94653fd364d87d1af409427f6fbf	6275	implementacion	por subsistema	outside_document_and_manifest_parsers	D-197,D-208,D-221,D-223,D-252,D-53	docs/specs/S11.md:469,docs/specs/S6b.md:677,docs/specs/SK.md:208
+excluded	lib/os2exec/servicios.h	a083d7bdd4fb5a826b5196aeae82da7d3a97a693	374	implementacion	por subsistema	outside_document_and_manifest_parsers	D-154,D-53,D-82	-
+excluded	lib/os2mem/arena.c	7e8a10147b98c09156e4ae9bea56350d59c2bedf	7710	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-157,D-206,D-80	-
+excluded	lib/os2mem/arena.h	6dd0214a54d194423c459974c6f63b159b2c765b	7070	implementacion	por subsistema	outside_document_and_manifest_parsers	D-03,D-131,D-157,D-16,D-193,D-206,D-237,D-80,D-81	-
+excluded	lib/os2mem/flags.c	a8adb2074d962e825885fd17df02a2bc65dfafa9	825	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-81	-
+excluded	lib/os2mem/flags.h	7307950100316c8a03d0fce4e51d9fd043b6efde	1280	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-237,D-80,D-81	-
+excluded	lib/os2mem/os2mem.c	b05964a4be48ce0dd484d61e3adc0b0335e2afaf	4838	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-193,D-237,D-80,D-81	docs/specs/S10.md:458,docs/specs/S10.md:837,docs/specs/S8.md:722
+excluded	lib/os2mem/os2mem.h	8025568a96502706546e9a2c7cd5d7dc5fab1788	4295	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-131,D-237,D-80,D-81	-
+excluded	lib/os2name/os2name.c	c6b5052f503ec2ec989229684ba772729106b8dd	2329	implementacion	por subsistema	outside_document_and_manifest_parsers	D-254	-
+excluded	lib/os2name/os2name.h	3e2568cd45c449e4958ebef58b58bb127b57513e	2791	implementacion	por subsistema	outside_document_and_manifest_parsers	D-116,D-129,D-143,D-254	-
+excluded	lib/os2sem/os2sem.c	94bb50af22949130440c85ef0f8caad191282821	13466	implementacion	por subsistema	outside_document_and_manifest_parsers	D-218,D-219,D-246,D-250	docs/specs/S13.md:484
+excluded	lib/os2sem/os2sem.h	c89806bfddfdff223383e67008bc737688849bea	11798	implementacion	por subsistema	outside_document_and_manifest_parsers	D-113,D-199,D-200,D-208,D-209,D-216,D-217,D-218,D-219,D-246,D-247,D-250,D-251	-
+excluded	lib/os2term/os2term.c	8e7c9f39e6258c713237b1936be143eaf066d863	2606	implementacion	por subsistema	outside_document_and_manifest_parsers	D-250	-
+excluded	lib/os2term/os2term.h	1268ee2c23e931958740d10ffa142ce60876dede	5531	implementacion	por subsistema	outside_document_and_manifest_parsers	D-150,D-225,D-228,D-250,D-251,D-92	-
+excluded	lib/os2tick/os2tick.c	71a80aa63c74e61e5d0ab7d02e178ecdb291975d	1549	implementacion	por subsistema	outside_document_and_manifest_parsers	D-215	-
+excluded	lib/os2tick/os2tick.h	5810aefc91ed68860e69e171c1d9a20b9de3ac3a	2560	implementacion	por subsistema	outside_document_and_manifest_parsers	D-190,D-215,D-218,D-247,D-92	-
+excluded	lib/sel4arch/arch/x86_64/sel4arch.c	c0f0f01f5437d184824e187da98cd46c223dd68a	3407	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181	docs/specs/SP.md:330
+excluded	lib/sel4arch/arch/x86_64/sel4arch_arch.h	5f115b8f1409d83462897da94177edddc32232eb	243	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	lib/sel4arch/sel4arch.h	d527a64ef810b4383e698cdedcda88e404fa5550	2468	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181,D-182	docs/specs/SP.md:68
+excluded	lib/selectores/selectores.h	11e3cd5766614c0aec7e7f1f6b4ba441682a60dc	419	implementacion	por subsistema	outside_document_and_manifest_parsers	D-17,D-273,D-88	docs/specs/H6b.md:309
+excluded	lib/srvloop/defer.c	f9d66b71d1bdc43ff726e6c51f10bf7e6a9ca863	3069	implementacion	por subsistema	outside_document_and_manifest_parsers	D-200	-
+excluded	lib/srvloop/srvloop.c	4473b74ac4a5dd5a92f3b16fa0aed48ea09b4d4f	3329	implementacion	por subsistema	outside_document_and_manifest_parsers	D-25	docs/specs/S11.md:305
+excluded	lib/srvloop/srvloop.h	16c72f56afec97fc0efb6bce20cd2e267dbcafd2	2212	implementacion	por subsistema	outside_document_and_manifest_parsers	D-13,D-133,D-200,D-218,D-25,D-55	-
+excluded	lib/textses/textses.c	2744b3676f3cfa6b233f09d90f2016ff0800f3e0	25267	implementacion	por subsistema	outside_document_and_manifest_parsers	D-271	docs/fuentes.md:181
+excluded	lib/textses/textses.h	f60c1ef933564b66dd9bf79431860307de99aff4	6731	implementacion	por subsistema	outside_document_and_manifest_parsers	D-263,D-266,D-271,D-63	-
+excluded	lib/transport-sel4/call.c	1b2ae46e8b9c8b63fddcb490fb1951d9e9889079	1185	implementacion	por subsistema	outside_document_and_manifest_parsers	D-101,D-224	docs/specs/S4.md:242,docs/specs/SK.md:147
+excluded	lib/transport-sel4/transport.c	41114f05498d889ea3def7a378ee7f20d83c50bc	3126	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	lib/transport-sel4/transport_sel4.h	bdf0389a07182f8075e65b566a31580761a66a7b	2738	implementacion	por subsistema	outside_document_and_manifest_parsers	D-127,D-200,D-24,D-244,D-52	-
+excluded	lib/transport-sel4/ventana_nativa.c	ca6f229667e5769e007bc465d76a5a45fd2a8331	515	implementacion	por subsistema	outside_document_and_manifest_parsers	D-101	-
+excluded	lib/uart/arch/x86_64/uart.c	0f0208ada10bee6b3a4c08cacc284fe50250f154	2611	implementacion	por subsistema	outside_document_and_manifest_parsers	D-63,D-65	docs/specs/H6.md:182
+excluded	lib/uart/uart.h	ded5188b696cb2b324bbdd695cecb597c095d4ef	1997	implementacion	por subsistema	outside_document_and_manifest_parsers	D-182,D-271,D-61,D-63,D-65	docs/specs/S6b.md:274,docs/specs/SK.md:130,docs/specs/SP.md:111,docs/specs/SP.md:98
+excluded	lib/uart/uart_rx.c	e3df74a1abfc094ce93765822d4d8b96b90e5f22	1192	implementacion	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	lib/uart/uart_rx.h	a5a780d4c985d804443a9b36685c03ed79152b18	2194	implementacion	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	monitor/CMakeLists.txt	f295c6701fbb3b55e81c41eabda2fe3c6cc5f5f3	658	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	monitor/gdt.c	ed5968696fda9d81911789b50f447f7a75d4b3f0	1259	implementacion	por subsistema	outside_document_and_manifest_parsers	D-15,D-17,D-88	docs/specs/S4.md:167,docs/specs/S4.md:51,docs/specs/SQ.md:132
+excluded	monitor/gdt.h	b8203474ef0ce54adf32225ed26b0a630872cab3	1614	implementacion	por subsistema	outside_document_and_manifest_parsers	D-15,D-17,D-275,D-278,D-76,D-87,D-88	docs/fuentes.md:179,docs/specs/H6b.md:64
+excluded	monitor/ldt.c	532d6f3c0ed4b779264365f2e024d076032f7048	3815	implementacion	por subsistema	outside_document_and_manifest_parsers	D-15,D-275,D-277,D-278	docs/decisiones.md:587,docs/specs/H6b.md:365,docs/specs/H6b.md:396,docs/specs/H6b.md:451,docs/specs/H6b.md:95
+excluded	monitor/ldt.h	f7f542d8dfb4d3f6f60dd3bfce32e19af195382e	3585	implementacion	por subsistema	outside_document_and_manifest_parsers	D-03,D-15,D-275,D-277,D-278,D-76,D-77	-
+excluded	monitor/monitor.c	1ff657afba2da2afd5a84e54db160130f1545139	25228	implementacion	por subsistema	outside_document_and_manifest_parsers	D-105,D-11,D-116,D-123,D-128,D-13,D-172,D-18,D-190,D-191,D-201,D-204,D-205,D-207,D-208,D-21,D-210,D-213,D-215,D-218,D-221,D-223,D-23,D-247,D-251,D-254,D-275,D-277,D-51,D-58,D-75,D-76,D-86,D-87,D-88,D-89,D-90,D-91,D-92,D-94,D-95	docs/decisiones.md:513,docs/specs/S10.md:986,docs/specs/SQ.md:131,docs/specs/SQ.md:132,docs/specs/SQ.md:301
+excluded	monitor/paginacion.c	d175684909c8a45afa4729e66a744f06f770e634	1301	implementacion	por subsistema	outside_document_and_manifest_parsers	D-205	docs/decisiones.md:508,docs/specs/SQ.md:132,docs/specs/SQ.md:343,docs/specs/SQ.md:75
+excluded	monitor/paginacion.h	a7e72bc8d599db4f4fffc132c300e73128141391	2017	implementacion	por subsistema	outside_document_and_manifest_parsers	D-16,D-205,D-275,D-49	-
+excluded	monitor/salidas.c	92d2530330c25c3d621c08201900ac63c89c891b	1818	implementacion	por subsistema	outside_document_and_manifest_parsers	D-205,D-21,D-22,D-89,D-91	-
+excluded	monitor/salidas.h	ba062562b5f229c975ed37810dc7be06604fa8a1	2286	implementacion	por subsistema	outside_document_and_manifest_parsers	D-172,D-205,D-21,D-89,D-90,D-91	-
+excluded	monitor/vmcs.c	a805b0c6a836c10772b2d76b57e4a7f2e1db499a	3230	implementacion	por subsistema	outside_document_and_manifest_parsers	D-205,D-75,D-87	docs/specs/S4.md:167
+excluded	monitor/vmcs.h	fdd73ce37b839f830e50900e5bc92861e17725f7	3006	implementacion	por subsistema	outside_document_and_manifest_parsers	D-205,D-208,D-75,D-87	-
+excluded	roottask/CMakeLists.txt	35b3b306bbac243c1acb60f745ce993cc4774ea0	1954	configuracion	por subsistema	outside_document_and_manifest_parsers	D-09,D-12,D-181	docs/specs/H5.md:363,docs/specs/S13.md:440,docs/specs/SK.md:158,docs/specs/SK.md:159
+excluded	roottask/alloc.c	6384973363c08548c5df258f62a7c8a9058f4242	4293	implementacion	por subsistema	outside_document_and_manifest_parsers	D-54	-
+excluded	roottask/alloc.h	0ae1b1edbae6e7408eb1673244659ef59c69aad1	1857	implementacion	por subsistema	outside_document_and_manifest_parsers	D-12,D-54	-
+excluded	roottask/arch.h	1c9411af08686cae68ad77ddc459614bfb6953d5	2084	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181,D-182,D-189,D-95	docs/specs/SP.md:111,docs/specs/SP.md:203,docs/specs/SP.md:90
+excluded	roottask/arch/x86_64/arch.c	4a1a9046eaf7b8f8370bed4636e3f88eb9d2b601	3082	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181,D-95	-
+excluded	roottask/arch/x86_64/soporte.c	50657a7f2a7402a5fc250b91bdd1f953bad646a0	262	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	roottask/arch/x86_64/vtx_probe.c	7d329642910727748fc05cb5e455e8577059caea	2835	implementacion	por subsistema	outside_document_and_manifest_parsers		docs/decisiones.md:513,docs/specs/SQ.md:128
+excluded	roottask/arch/x86_64/vtx_probe.h	2998039e4a8ef7d1df8a3466172f3d4bcecb6a81	129	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	roottask/cpio.c	6a094f7c7c9c6f226bea181863689178e4b3aa45	2643	implementacion	por subsistema	outside_document_and_manifest_parsers	D-53	-
+excluded	roottask/cpio.h	c4904a68a2ef0736f34774fa9dac480d76d23a01	810	implementacion	por subsistema	outside_document_and_manifest_parsers	D-53	-
+excluded	roottask/debug.h	b2f24a68638f069c45a66cd6fd952fb34c358a19	173	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	roottask/elf.c	de8303f50d4bcae4d8f0132623992a50488d1f6c	5994	implementacion	por subsistema	outside_document_and_manifest_parsers	D-53	docs/specs/S6b.md:273,docs/specs/S6b.md:505,docs/specs/SP.md:255
+excluded	roottask/elf.h	b606b8a3d2a72c085cc8d5ca896b2e5f20c7edc1	2534	implementacion	por subsistema	outside_document_and_manifest_parsers	D-53	-
+excluded	roottask/main.c	1b6cd86b365f73a04bcdfd23c8f2e4f718609f88	8604	implementacion	por subsistema	outside_document_and_manifest_parsers	D-09,D-12,D-197,D-218,D-222,D-53,D-82	docs/specs/S6b.md:273,docs/specs/SK.md:159
+excluded	roottask/servicio.c	ff95c95ca47557b83d07ec37342f4f9626a9b2dc	11589	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-132,D-197,D-201,D-208,D-55,D-58	docs/specs/SK.md:188
+excluded	roottask/servicio.h	174f8cffa009352256e5383ed8c44ef993ee9ecb	624	implementacion	por subsistema	outside_document_and_manifest_parsers	D-56,D-58	-
+excluded	roottask/tareas.c	8bb120c2357388a174740974a86978b1ca5c051c	27571	implementacion	por subsistema	outside_document_and_manifest_parsers	D-123,D-128,D-132,D-190,D-197,D-208,D-222,D-25,D-251,D-54,D-55,D-58,D-92	docs/decisiones.md:279,docs/specs/S10.md:952,docs/specs/S6b.md:272,docs/specs/SP.md:85
+excluded	roottask/tareas.h	772048e6d7d1bde9e12baa5dc03090ea64cd304b	5530	implementacion	por subsistema	outside_document_and_manifest_parsers	D-11,D-12,D-128,D-132,D-197,D-208,D-222,D-25,D-53,D-56,D-58,D-82	docs/specs/S6b.md:501
+excluded	scripts/build.sh	6acef903e8bf1d15f9f51b684b84c3253aef034c	15794	herramienta	por subsistema	outside_document_and_manifest_parsers	D-204,D-209,D-211,D-245	docs/decisiones.md:519,docs/specs/S13.md:438,docs/specs/S2.md:274,docs/specs/S3.md:276
+excluded	scripts/check-analisis.sh	35a11029eb94906ca3dc41dfb11077bb454aedf6	1373	herramienta	por subsistema	outside_document_and_manifest_parsers	D-230,D-231,D-235,D-238	docs/specs/S13.md:452,docs/specs/SQ.md:235
+excluded	scripts/check-arquitectura.sh	0a5aa538055683e52c1fc55873c6119a4d33360f	1048	herramienta	por subsistema	outside_document_and_manifest_parsers	D-230,D-232	-
+excluded	scripts/check-kal42.sh	e06fd80df2b7d6ec10052163c4e7afccbe0bf5f4	2149	herramienta	por subsistema	outside_document_and_manifest_parsers	D-214	docs/decisiones.md:499,docs/specs/SK.md:247
+excluded	scripts/check-portability.sh	8ae9d5e2930de3faf92d64a6e9576003f19bd940	1547	herramienta	por subsistema	outside_document_and_manifest_parsers	D-143,D-145,D-183,D-184	docs/specs/S6b.md:269,docs/specs/S6b.md:324,docs/specs/SP.md:142,docs/specs/SP.md:220,docs/specs/SP.md:326
+excluded	scripts/check_analisis.py	a3d4d00b77a1848feaf5ba856b1cb902b856a8db	10808	herramienta	por subsistema	outside_document_and_manifest_parsers	D-230,D-231,D-235,D-238	-
+excluded	scripts/check_arquitectura.py	b50f7104b225cecbff4faa40e18e496e4444aa19	16180	herramienta	por subsistema	outside_document_and_manifest_parsers	D-230,D-232,D-277	docs/decisiones.md:507,docs/specs/SQ.md:155,docs/specs/SQ.md:292,docs/specs/SQ.md:58
+excluded	scripts/check_kal42.py	e78298ab966cfb72d59f87228dc70aeac9283572	5985	herramienta	por subsistema	outside_document_and_manifest_parsers	D-214	docs/specs/SK.md:248,docs/specs/SK.md:264
+excluded	scripts/check_portability.py	c42315550d542c1f0afc2cb25d001c7508d932d6	5588	herramienta	por subsistema	outside_document_and_manifest_parsers	D-143,D-145,D-183,D-184	docs/specs/SP.md:250
+excluded	scripts/ci.sh	7393ac2fca3464abde48606167ec0a6c9dcd6187	9058	herramienta	por subsistema	outside_document_and_manifest_parsers	D-145,D-185,D-231,D-232,D-238,D-245,D-258	docs/decisiones.md:191,docs/decisiones.md:276,docs/decisiones.md:281,docs/decisiones.md:400,docs/decisiones.md:519,docs/specs/H5.md:148,docs/specs/H5.md:152,docs/specs/H5.md:377,docs/specs/H5.md:392,docs/specs/H5.md:398,docs/specs/H6.md:210,docs/specs/H6b.md:286,docs/specs/S11.md:313,docs/specs/S11.md:397,docs/specs/S12.md:214,docs/specs/S9.md:395,docs/specs/SK.md:248,docs/specs/SK.md:75,docs/specs/SP.md:11,docs/specs/SP.md:156,docs/specs/SP.md:172,docs/specs/SP.md:195,docs/specs/SP.md:26,docs/specs/SP.md:304,docs/specs/SP.md:33,docs/specs/SQ.md:234
+excluded	scripts/com1_lineas.py	ec845df68f3049c1efd1f19adc5628bbd39a3e7e	3035	herramienta	por subsistema	outside_document_and_manifest_parsers		docs/specs/S7.md:230
+excluded	scripts/common.sh	afdfe59cc721d724bef8a00baef88e82beaa6eae	2854	herramienta	por subsistema	outside_document_and_manifest_parsers	D-211,D-61	docs/specs/S10.md:873,docs/specs/S7.md:202,docs/specs/ST.md:220
+excluded	scripts/compare-baseline.py	6739dd4a865f2386e1beddcc0fa21848076f2ce8	38443	herramienta	por subsistema	outside_document_and_manifest_parsers	D-201,D-211,D-212,D-213,D-215,D-217,D-218,D-221,D-228,D-247,D-250,D-255,D-256,D-259,D-271,D-83	docs/specs/S10.md:295,docs/specs/S10.md:377,docs/specs/S11.md:212,docs/specs/S12.md:229,docs/specs/S13.md:372,docs/specs/S13.md:390,docs/specs/S6b.md:489,docs/specs/S9.md:210,docs/specs/SM.md:250,docs/specs/ST.md:141,docs/specs/ST.md:217
+excluded	scripts/cppcheck-exceptions.txt	1cf8e98052c521e99df0b43d928d512b076ecc7e	946	lista de excepciones	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-230,D-231,D-235,D-238	docs/specs/SQ.md:243
+excluded	scripts/dump-imports.sh	c32788c1c16bd8bfe65549a8cd8a2273c890c714	1826	herramienta	por subsistema	outside_document_and_manifest_parsers	D-39,D-44	docs/specs/H6.md:417,docs/specs/S1.md:182
+excluded	scripts/fanalyzer-exceptions.txt	87c6c14ca6d14f89f3d97624944e8258449e9a42	1407	lista de excepciones	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-230,D-231,D-235,D-238	docs/specs/SQ.md:242
+excluded	scripts/fusion/os2sel4.vmx.in	5443bc2c0168aeb372911678c7656369bddb06c2	1090	herramienta	por subsistema	outside_document_and_manifest_parsers	D-61	docs/specs/S7.md:48,docs/specs/SK.md:140,docs/specs/SK.md:161
+excluded	scripts/gdb-A.sh	a232c96e380439a691fa76e17fe737e3df95a95c	809	herramienta	por subsistema	outside_document_and_manifest_parsers		docs/specs/S1.md:175
+excluded	scripts/gdb-B.sh	d0650516f965fe65d1262531f676e81bd1a3fee6	888	herramienta	por subsistema	outside_document_and_manifest_parsers	D-21	docs/specs/S1.md:175
+excluded	scripts/guest.sh	aacb60b6eb1b59825f43f6364d95d75a40c50881	8485	herramienta	por subsistema	outside_document_and_manifest_parsers	D-148,D-227,D-268,D-270,D-39,D-70	docs/specs/H5.md:137,docs/specs/H5.md:39,docs/specs/H6.md:377,docs/specs/S6b.md:433,docs/specs/S6b.md:615
+excluded	scripts/h5-compare.py	af993d4ecd617284bb0b8d60f88966e1d1db2472	9848	herramienta	por subsistema	outside_document_and_manifest_parsers	D-147,D-228,D-250,D-259	docs/specs/H5.md:121
+excluded	scripts/h5-paquete.sh	aaafd3a6ead2b854721969eddddc209551e1197e	872	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/h5_comprobar.py	95f8c9361b6f9ed632818786678ffe911a16641d	7541	herramienta	por subsistema	outside_document_and_manifest_parsers	D-223	docs/specs/H5.md:211
+excluded	scripts/h6-paquete.sh	fcf6b496eb04d565b52493e99edb6e5749d6e024	1824	herramienta	por subsistema	outside_document_and_manifest_parsers	D-270	-
+excluded	scripts/h6_comprobar.py	9fe07f022b527262b294529f25eba33d9dea3c31	8349	herramienta	por subsistema	outside_document_and_manifest_parsers	D-272	docs/specs/H6.md:403,docs/specs/H6.md:414,docs/specs/H6.md:504
+excluded	scripts/h6s_puente.py	862e1bc27300fb49fa70f1e5a48d6eb955187957	4477	herramienta	por subsistema	outside_document_and_manifest_parsers		docs/specs/H6.md:299,docs/specs/H6.md:727
+excluded	scripts/kal42-exceptions.txt	1245ad12450e0d7a181c03c41e294d35bb309676	1545	lista de excepciones	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-214	docs/specs/SK.md:250,docs/specs/SQ.md:23
+excluded	scripts/latencia.py	1784abf797d314317b8c9b71e15e132d019e3131	2566	herramienta	por subsistema	outside_document_and_manifest_parsers	D-201	docs/specs/ST.md:308
+excluded	scripts/memoria_comprobar.py	aa2ddf48befbabe5de33f0af01b16cd2ffa9adfb	1395	herramienta	por subsistema	outside_document_and_manifest_parsers	D-211	docs/specs/S10.md:874
+excluded	scripts/metricas.py	bec3fb4063820b66f4b7bbd622ba599339a02d13	15842	herramienta	por subsistema	outside_document_and_manifest_parsers	D-233,D-238,D-249	docs/decisiones.md:512,docs/decisiones.md:514,docs/decisiones.md:523,docs/specs/S11.md:454,docs/specs/S13.md:452,docs/specs/S13.md:487,docs/specs/SQ.md:157,docs/specs/SQ.md:338,docs/specs/SQ.md:63
+excluded	scripts/metricas.sh	1ed7ace0398501280a0850f3cc9da8299f8552a9	779	herramienta	por subsistema	outside_document_and_manifest_parsers	D-233,D-238	docs/decisiones.md:523,docs/specs/SQ.md:310
+excluded	scripts/mutar.py	1997fb20009f0e9c220361e8f458c42aaf17af42	12973	herramienta	por subsistema	outside_document_and_manifest_parsers	D-233	docs/decisiones.md:508,docs/specs/S13.md:452,docs/specs/S13.md:486,docs/specs/SQ.md:159,docs/specs/SQ.md:72
+excluded	scripts/mutar.sh	b6a541eab5e3842a4b00031581200b50ffb7060b	805	herramienta	por subsistema	outside_document_and_manifest_parsers	D-233	docs/decisiones.md:518,docs/specs/S13.md:452,docs/specs/SM.md:290,docs/specs/SQ.md:342
+excluded	scripts/n4-paquete.sh	b72e50a6862dd220ded7cdf226c96d6a025fd214	1203	herramienta	por subsistema	outside_document_and_manifest_parsers	D-258	-
+excluded	scripts/portability-exceptions.txt	fadff5172b2396616ddb8507728e3e92b5650edc	403	lista de excepciones	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-143,D-146,D-183,D-184	docs/decisiones.md:280,docs/specs/S6b.md:272,docs/specs/S6b.md:505,docs/specs/S6b.md:716,docs/specs/SP.md:219,docs/specs/SP.md:325,docs/specs/SQ.md:22
+excluded	scripts/querymem_tamanos.py	495ae9f8fd6f678f6a2743916552a953375630ec	2503	herramienta	por subsistema	outside_document_and_manifest_parsers	D-237	docs/specs/S10.md:1182
+excluded	scripts/revisar.py	799f09df2b0f3ffa303e57ff04142ae4d4d73afc	28128	herramienta	por subsistema	outside_document_and_manifest_parsers	D-234,D-241,D-242	docs/decisiones.md:516,docs/decisiones.md:517,docs/specs/SQ.md:409
+excluded	scripts/revisar.sh	0f6ff9eb194d584c27b5e1f96622c5729650ab17	483	herramienta	por subsistema	outside_document_and_manifest_parsers	D-234	docs/decisiones.md:509,docs/decisiones.md:515,docs/decisiones.md:517,docs/specs/SQ.md:164,docs/specs/SQ.md:408,docs/specs/SQ.md:85,docs/specs/SQ.md:93
+excluded	scripts/run-fusion.sh	16e32f7a06562969d9b29e7e91a49a3b932714eb	2848	herramienta	por subsistema	outside_document_and_manifest_parsers	D-61	docs/specs/S1.md:172,docs/specs/SK.md:140
+excluded	scripts/run-qemu.sh	f9899b22b9e157fb27414322abadf9d23574118c	3308	herramienta	por subsistema	outside_document_and_manifest_parsers	D-61	docs/specs/S1.md:166
+excluded	scripts/s0-build.sh	f35ec920432fa058573c1a3216e69d36b7d79341	19179	herramienta	por subsistema	outside_document_and_manifest_parsers	D-148,D-159,D-160,D-191,D-193,D-202,D-206,D-208,D-209,D-210,D-216,D-219,D-223,D-237,D-251,D-253,D-254,D-268,D-270,D-51	-
+excluded	scripts/s0-collect.sh	577c8e4dc09debce79eef740986097486e86eee2	5615	herramienta	por subsistema	outside_document_and_manifest_parsers	D-160,D-161,D-162,D-178,D-44	docs/specs/S0.md:184,docs/specs/S0.md:46
+excluded	scripts/s0-compare.py	e7e02a86d00b02eda681a519b5ed87854b5233b6	14851	herramienta	piloto LDT	outside_document_and_manifest_parsers	D-158	docs/specs/S0.md:58,docs/specs/S9.md:378,docs/specs/ST.md:262
+excluded	scripts/s0-dllscan.py	b2b40f24cb4b6ad6184651c934c3248a5a6cd795	10099	herramienta	por subsistema	outside_document_and_manifest_parsers	D-148,D-162,D-178	-
+excluded	scripts/s0-dual.sh	b294c8d7b6d6919eaa5f14ee56cdd6158ef7e8ec	3434	herramienta	por subsistema	outside_document_and_manifest_parsers	D-158	docs/specs/S0.md:56
+excluded	scripts/s0-env.sh	47421ad22bac34a62daf17eb7cb9d188e45f323b	258	herramienta	por subsistema	outside_document_and_manifest_parsers		docs/specs/S0.md:40
+excluded	scripts/s10_comprobar.py	47edc19a303f5ed8955964225dc4dcc1e362d018	15103	herramienta	por subsistema	outside_document_and_manifest_parsers	D-165,D-193,D-206,D-208,D-209,D-210,D-211,D-212,D-221,D-237	docs/decisiones.md:466,docs/decisiones.md:533,docs/specs/S10.md:566,docs/specs/S11.md:340
+excluded	scripts/s10w_comprobar.py	15c091e1dac440e47d74742f0e0e679eaf5e4d85	4862	herramienta	por subsistema	outside_document_and_manifest_parsers	D-209	docs/specs/S10.md:642
+excluded	scripts/s11_comprobar.py	f253bd655f9155de2f9fedf69eff52a5da1311ad	6760	herramienta	por subsistema	outside_document_and_manifest_parsers	D-253	docs/specs/S11.md:338
+excluded	scripts/s11_medidas.py	669d695504be35f9f6d0ae67c74b3997d4590b57	1846	herramienta	por subsistema	outside_document_and_manifest_parsers	D-224	-
+excluded	scripts/s12_comprobar.py	a71f77a858440df91c203e1d0724d832fe15fab7	12136	herramienta	por subsistema	outside_document_and_manifest_parsers	D-128,D-223,D-245,D-253,D-255	docs/specs/H5.md:202,docs/specs/H5.md:350
+excluded	scripts/s12_medidas.py	08cbd3e31ae04174b958fadff38ac9d561989e4a	2050	herramienta	por subsistema	outside_document_and_manifest_parsers	D-253,D-256	-
+excluded	scripts/s13_comprobar.py	aaef3da35ca4635aa8078fa034dc50623e3a83c9	9517	herramienta	por subsistema	outside_document_and_manifest_parsers	D-228,D-250,D-251,D-252	docs/specs/S13.md:426
+excluded	scripts/s6b_comprobar.py	9341f84138fb273a0cce18a61907a39225128050	18976	herramienta	por subsistema	outside_document_and_manifest_parsers	D-150,D-169,D-171,D-172,D-211,D-215,D-228,D-250,D-37,D-38	docs/specs/S6b.md:652
+excluded	scripts/s9p_comprobar.py	c3c6f698e4ffdfc6b2f9485dc5317654f93f1d59	4464	herramienta	por subsistema	outside_document_and_manifest_parsers	D-199,D-201,D-211	-
+excluded	scripts/sm_comprobar.py	b4fe0f7179acc682ea35d59582ff42fd23f395a0	8509	herramienta	por subsistema	outside_document_and_manifest_parsers	D-218,D-246,D-247	-
+excluded	scripts/stubgen.sh	62387218a3661e87fbf980fc4badf55b8b4b6e2d	1689	herramienta	por subsistema	outside_document_and_manifest_parsers	D-148,D-70	docs/specs/S6b.md:264
+excluded	scripts/test-h5.sh	2baa8e7e573e572c3a4116582029fb9cda028765	3557	herramienta	por subsistema	outside_document_and_manifest_parsers	D-226,D-257,D-259	-
+excluded	scripts/test-h6.sh	c7355cfb1d0e712363d6c6f11690d44359c607c2	3195	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-h6b.sh	44bc45b7e12ba4591196fd60ca3cbc3b55cafe3d	3354	herramienta	piloto LDT	outside_document_and_manifest_parsers	D-275	docs/specs/H6b.md:340
+excluded	scripts/test-h6s.sh	1fc4f67f27995f3fa28f67f479e5c1cc831b7587	6583	herramienta	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	scripts/test-host.sh	1e028fd1e88b076568deea7aac7c76bf9a71dd97	5414	herramienta	por subsistema	outside_document_and_manifest_parsers	D-145,D-213,D-214,D-231	docs/specs/S13.md:452,docs/specs/S2.md:276,docs/specs/S2.md:284,docs/specs/S2.md:463,docs/specs/S3.md:291,docs/specs/S4.md:185,docs/specs/S5.md:208,docs/specs/S6a.md:212,docs/specs/S6a.md:218,docs/specs/S6b.md:352,docs/specs/S7.md:142,docs/specs/S7.md:150,docs/specs/S8.md:455,docs/specs/SP.md:160
+excluded	scripts/test-n4.sh	22d07f4d4de94478606a7af299dbb3967729c41e	2282	herramienta	por subsistema	outside_document_and_manifest_parsers	D-258	docs/specs/H5.md:378,docs/specs/H5.md:501
+excluded	scripts/test-s10.sh	a658e181289d90b3e991540944f56ab2e9992c4a	4373	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s10a.sh	0e2bcef4e745602186004bd5eb889423498451e6	5835	herramienta	por subsistema	outside_document_and_manifest_parsers	D-211	-
+excluded	scripts/test-s10n.sh	dcf7615951cc2f1eebce4c38ad9b8b9e0f3f6ab6	5129	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s10p.sh	4b56e28ba198f510f4e7776d1f398107f98f6af6	9573	herramienta	por subsistema	outside_document_and_manifest_parsers	D-204,D-205	docs/specs/S10.md:1067
+excluded	scripts/test-s10w.sh	66fcc608c9137975ab6cba8c4c8af7d027618c60	3052	herramienta	por subsistema	outside_document_and_manifest_parsers	D-209	-
+excluded	scripts/test-s11.sh	f1454f136efe29bceaddbd4d43b63e10d40b4a41	2749	herramienta	por subsistema	outside_document_and_manifest_parsers	D-224	-
+excluded	scripts/test-s11n.sh	2dedc9f684891541ae930eb6a3619f88e46e77a2	5205	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s12.sh	5f7ba3d0ea75dccd57126db8bf7ba19bae1073f5	2901	herramienta	por subsistema	outside_document_and_manifest_parsers	D-140,D-254,D-256	-
+excluded	scripts/test-s12n.sh	0e496a45aab9cf336a052d91b965f9f873c97a0f	5653	herramienta	por subsistema	outside_document_and_manifest_parsers	D-101,D-254,D-256	-
+excluded	scripts/test-s13.sh	35485e52d231e1121648535e51d9b3b47bbe301d	2837	herramienta	por subsistema	outside_document_and_manifest_parsers	D-228,D-250,D-251	docs/specs/S13.md:441
+excluded	scripts/test-s3.sh	22acdce0bbc62c630e83f8a235ec165d9522846d	6185	herramienta	por subsistema	outside_document_and_manifest_parsers		docs/specs/S7.md:143
+excluded	scripts/test-s4.sh	18dccf3f1d34216d43d71a2363513b78317c22f6	4158	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s5.sh	839f5632951c212b93ebb86ce3dae9039cda7761	5327	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s6b.sh	70b8f403e1af268edbbd914dea5df67bdd4d0a60	5656	herramienta	por subsistema	outside_document_and_manifest_parsers	D-150,D-172,D-37	-
+excluded	scripts/test-s7.sh	7b28fc5b2093c22f7b98206154ca3d83b8848d4b	5134	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s8.sh	0e352b4f4a3e4b301605170cafcff76a8bffdc14	5566	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s9.sh	bb9731e83de490a6659e95ef24041a854740053f	5402	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/test-s9p.sh	6eaed167e8fa636b3538c39feef4e56c26a33998	3457	herramienta	por subsistema	outside_document_and_manifest_parsers	D-201	-
+excluded	scripts/test-sm.sh	e9751bfc7a7fe434337a74ebaa742738cf89fff5	3567	herramienta	por subsistema	outside_document_and_manifest_parsers	D-210,D-218,D-247	-
+excluded	scripts/test-st.sh	6d26728bd0de4a65de132830c0947d941db33bc2	6774	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	scripts/time_comprobar.py	0647f55c30ed7f98d3c7c4fe8ddd428ffb9ff9a3	3456	herramienta	por subsistema	outside_document_and_manifest_parsers		docs/specs/ST.md:219
+excluded	servers/console/CMakeLists.txt	63c760da1fefda40d0800b4f4d94a71515bd2c44	765	configuracion	por subsistema	outside_document_and_manifest_parsers	D-128	-
+excluded	servers/console/console.c	7fa42fc6825f46e093599a0b8b8ecc551cef559c	26496	implementacion	por subsistema	outside_document_and_manifest_parsers	D-122,D-125,D-128,D-141,D-173,D-198,D-200,D-223,D-255,D-256,D-263,D-266,D-271,D-60,D-61,D-63,D-64,D-65	docs/specs/SK.md:189
+excluded	servers/files/CMakeLists.txt	c574f7213acd2bbf53d18785919e7d4137f9b9b8	690	configuracion	por subsistema	outside_document_and_manifest_parsers	D-128,D-140,D-254,D-256	-
+excluded	servers/files/servidor.c	93b682bf371bb2195d16673bb2c190426e67e0e7	6034	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-140,D-222,D-223,D-254,D-255,D-256	-
+excluded	servers/memory/CMakeLists.txt	8ae4fc425c31a5012128ce012026e9b696d820d5	1087	configuracion	por subsistema	outside_document_and_manifest_parsers	D-128,D-181,D-211	-
+excluded	servers/memory/arch.h	562e8e4b5c8a629a6cacae0bf1d05756ce7a7c94	1490	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181,D-182,D-81	docs/specs/SP.md:102,docs/specs/SP.md:111,docs/specs/SP.md:209
+excluded	servers/memory/arch/x86_64/arch.c	a023e41eac569e5419ba0f5623c3913abfc91ab8	2352	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181	-
+excluded	servers/memory/arch/x86_64/soporte.c	2fa23185b844e1b71781cccbece61b85057439af	283	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	servers/memory/mapeo.c	13883855ca82ea0942eb2cb7312753a18a86ba47	33115	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-18,D-211,D-212,D-213,D-220,D-221,D-222,D-223,D-81,D-82,D-84,D-86	docs/specs/S11.md:467,docs/specs/S6b.md:275
+excluded	servers/memory/mapeo.h	67d26963311d07f6729f6b37c89bada5f59bd9c0	8391	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131,D-18,D-205,D-211,D-212,D-213,D-221,D-222,D-251,D-56,D-75,D-77,D-81,D-82,D-84,D-86	docs/specs/S6b.md:276
+excluded	servers/memory/memory.c	8731d543e2057a5e737339aa19e2f94dfe299b00	20356	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-131,D-132,D-198,D-205,D-211,D-212,D-213,D-221,D-222,D-251,D-54,D-75,D-77,D-81,D-84,D-86	docs/specs/S6b.md:276,docs/specs/S6b.md:506,docs/specs/SK.md:190
+excluded	servers/memory/objetos.c	1975635b2de6df27f80757de3dd4326f6c03279b	6213	implementacion	por subsistema	outside_document_and_manifest_parsers	D-211,D-54,D-83	docs/specs/S6b.md:274
+excluded	servers/memory/objetos.h	053ffd61b3b4a8ca3cde15488521d2840e6c3e18	4481	implementacion	por subsistema	outside_document_and_manifest_parsers	D-182,D-211,D-222,D-54,D-83	docs/specs/S6b.md:275
+excluded	servers/memory/presupuesto.c	11640cb4f19378d346586a701e25e61af98d964e	9683	implementacion	por subsistema	outside_document_and_manifest_parsers	D-211,D-212,D-221	docs/decisiones.md:513,docs/specs/S11.md:232,docs/specs/SQ.md:124,docs/specs/SQ.md:540
+excluded	servers/memory/presupuesto.h	f4c7a3dc4ecebd8a6ca5541678a29fbbbce0f1e6	5038	implementacion	por subsistema	outside_document_and_manifest_parsers	D-205,D-211,D-212,D-83,D-86	-
+excluded	servers/memory/reservas.c	b95b553e0e52685a9698cc0d29d4b6a498dda2c3	3535	implementacion	por subsistema	outside_document_and_manifest_parsers	D-131	docs/specs/S8.md:694
+excluded	servers/memory/reservas.h	2a479f1b199ca29c816d1d2b696b006e4ea3e6a8	2079	implementacion	por subsistema	outside_document_and_manifest_parsers	D-109,D-131	-
+excluded	servers/objects/CMakeLists.txt	546949aaf8a9c3d9e7610aa3093a9e33f66235f5	441	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	servers/objects/objects.c	d151cd1d1805204a8a8ff9a56b109012a3d7bcfa	8896	implementacion	por subsistema	outside_document_and_manifest_parsers	D-111,D-113,D-119,D-122,D-124,D-125,D-128,D-198,D-256	docs/decisiones.md:530,docs/specs/SK.md:191
+excluded	servers/objects/tabla.c	f3c4cc49dad6a316a84ee600d6f1ea3649f15fc9	6235	implementacion	por subsistema	outside_document_and_manifest_parsers	D-113,D-124	docs/specs/S8.md:160,docs/specs/S8.md:365,docs/specs/S8.md:63
+excluded	servers/objects/tabla.h	6cb93f8d4b457ad6719fcd8d0bfbdc323c02e76b	4844	implementacion	por subsistema	outside_document_and_manifest_parsers	D-111,D-113,D-119,D-122,D-124,D-198	-
+excluded	servers/os2/CMakeLists.txt	2d33748fbd9404e64e11fef8fd712f5cb4de0e97	827	configuracion	por subsistema	outside_document_and_manifest_parsers	D-147,D-154,D-155	-
+excluded	servers/os2/os2.c	29c813d338398ee8c5d3f38a68c568004d0645f8	46582	implementacion	por subsistema	outside_document_and_manifest_parsers	D-11,D-133,D-147,D-150,D-153,D-155,D-157,D-16,D-167,D-170,D-178,D-179,D-190,D-197,D-198,D-200,D-201,D-202,D-208,D-209,D-210,D-215,D-217,D-218,D-219,D-228,D-237,D-246,D-247,D-25,D-250,D-251,D-277,D-58,D-89,D-90,D-92	docs/specs/H5.md:269,docs/specs/H5.md:418,docs/specs/S10.md:382
+excluded	servers/proc/CMakeLists.txt	b4ba2bd7643096fab52b5b0e1c4ce783a335b3eb	424	configuracion	por subsistema	outside_document_and_manifest_parsers	D-128	-
+excluded	servers/proc/proc.c	dccfd0f970dd1d4c1d7e91ad9650195e28583b20	7160	implementacion	por subsistema	outside_document_and_manifest_parsers	D-112,D-128,D-197,D-201	docs/decisiones.md:513,docs/specs/SK.md:192,docs/specs/SQ.md:126
+excluded	servers/proc/procesos.c	9719325d3a9023eaf69b5d5771ef6458e11f7941	10911	implementacion	por subsistema	outside_document_and_manifest_parsers	D-197,D-198,D-55	-
+excluded	servers/proc/procesos.h	19a5d1f3a70bcd331535fd590deca5759d6c37c9	6289	implementacion	por subsistema	outside_document_and_manifest_parsers	D-112,D-128,D-132,D-197,D-198,D-199,D-200	docs/specs/SK.md:207
+excluded	servers/time/CMakeLists.txt	e62fd82fccdf0c13b3f5dbcae397d2f2270f74f9	685	configuracion	por subsistema	outside_document_and_manifest_parsers	D-128,D-181,D-188	-
+excluded	servers/time/alarmas.c	2320545e30b90635c8b567188004d838e0194a89	1278	implementacion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	servers/time/alarmas.h	354bad823cf781e71af13460edff041a45b4697a	1400	implementacion	por subsistema	outside_document_and_manifest_parsers	D-218	-
+excluded	servers/time/arch.h	38709755a19da6bb32fe349d125a38c1bd9da4bd	1467	implementacion	por subsistema	outside_document_and_manifest_parsers	D-181,D-189	-
+excluded	servers/time/arch/x86_64/pit.c	8c9ced2b6014ad46c0e293cb7ec3c422c1ccfb9e	4448	implementacion	por subsistema	outside_document_and_manifest_parsers	D-189	-
+excluded	servers/time/plazos.c	643661f32d0d70789b8d128fec2c0ce7537867b5	2405	implementacion	por subsistema	outside_document_and_manifest_parsers		docs/specs/S13.md:401
+excluded	servers/time/plazos.h	bd115f44695ce29e0f5e1d8ca7050f6cf2a8ae55	2851	implementacion	por subsistema	outside_document_and_manifest_parsers	D-189,D-190,D-200,D-252	-
+excluded	servers/time/time.c	a3e6d51cd1e01da4732306506661a66c2df5c51a	11418	implementacion	por subsistema	outside_document_and_manifest_parsers	D-128,D-187,D-191,D-198,D-200,D-218,D-252	docs/decisiones.md:513,docs/specs/SK.md:193,docs/specs/SQ.md:126
+excluded	test/clock/Makefile	83b5f1b89e9fce83728ca6e74c97eba405338860	1462	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/clock/test_clock.c	be5c5121d2904bc18271456c4c669493e7bcb541	6049	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/epoch/Makefile	1215d2caaa3a85b2aef992f76f644df7d724d9f4	2469	configuracion	por subsistema	outside_document_and_manifest_parsers	D-213	-
+excluded	test/epoch/test_epoch.c	734277c790472682edf5b87c78b1abb4ba642a9a	4582	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-213	-
+excluded	test/epoch/test_estres.c	bc507783261eda19c983a047b6acdeb00a8a847f	4378	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-213	docs/specs/S10.md:926
+excluded	test/files/Makefile	e1d2e46537712d472c1a6b721f158ecc15e1c164	1515	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/files/test_compartir.c	70ef1000f7c8c65f975f4917764131b8fbebba70	6003	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-132,D-254	-
+excluded	test/files/test_files.c	8bff4c9a3759b23563480044f2f3db830f0e30fa	29778	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-132,D-254,D-255,D-256	-
+pending	test/fixtures/hello.exe	aafcd36718167f8a125e996cf693d16f2ba45b98	11777	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		docs/specs/S0.md:254,docs/specs/S6a.md:38
+pending	test/fixtures/hello.imports.txt	5ab68d7b8abc5bf29d298924438b43c565b27b19	250	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		docs/decisiones.md:68,docs/specs/S1.md:183,docs/specs/S2.md:250
+pending	test/fixtures/hello.lxdump.txt	e33cccfb3338d1d8979e2c124eac8f0bea28fb8b	963	volcado de estructura	por subsistema	raw_evidence_without_r2_parser		docs/specs/S6a.md:178
+pending	test/fixtures/s0/ALLOCORD.txt	c909251555d70cd4ee1b6a20f967c5334f5ba03c	987	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/CODEPAGE-DBCS64.txt	a47f70ba7a58f802be27585e45036ff0f2a00320	1689	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/CODEPAGE.txt	8ece377a640ded0cc1ad28cdd66206f2142d86c2	3025	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/DLLENT-PROPIA.txt	d7de51bf5345485b55000dfe49168ba29ab11f5c	3259	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/DLLENT.txt	de5cfce4405c8b894ffce895d7cc41e550dd46fa	1550	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/ENTRADA.txt	8aec3307cc98ac64100d3fb5486f2387047a5418	1418	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/EXEPACK-1.txt	807b5bead6d2ec8b24406ff7d094f2ec0aaf8b75	810	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/EXEPACK-2.txt	b1342f9dbdb752614bb5373003db7547071099e2	810	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/EXEPACK-G.txt	5226cc88916b24459384a580be3aa9a0acb516b3	2311	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/EXEPACK-G1.txt	da11c1c9fd07cdeeb23992096db982fd043833ef	2313	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/EXEPACK-G2.txt	504c37a8bc4bd03a338474aac9950919ec32b567	2313	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/EXEPACK.txt	80f0632e57ffb4d4f78ff4d038a0f8bca5fb83b5	806	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HILOS-NPFN.txt	81699663d5fe93bc2ca7307c3bdc33231bc7e648	321	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HILOS-NPTID.txt	d2273f87dbeecb1202934b4043b536189b48d8b5	464	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HILOS-RETORNO.txt	a509c843e95677a16e1b3320de79a946b3878a29	369	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HILOS-UNO.txt	40f46f432c92268a458f50604d35bc552bb037e7	361	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HILOS-WPTID.txt	49f2a6e797b8b9ee4db575a361c13d9445c9a2b5	589	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HILOS.txt	abcd7bdfbaecf88143d510a2b7d476499dfb2b35	11729	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HTYPE-ERR.txt	5c19f508642bc51bce40a224ef1c60ea66752122	445	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/HTYPE-OUT.txt	55a3b46d5e1fa64837023b578190327dc048aacb	445	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/LDTD.txt	43220264a8906ab5a922a322f332f75d49ac73b5	4545	referencia normalizada	piloto LDT	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM-FLAG.txt	f07a827c36faee6813c5c9f25177efb5096e57c2	429	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM-FLAGLIBRE.txt	39f72ecb72ae4d03559ec8e15f945d8eec5a00d8	551	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM-FLAGRO.txt	469c17f43ba213cdc47065ecf9f1396517af2ae2	536	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM-PCB.txt	f146a103c876cc865ddb1815d84bd85bd46058f1	427	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM-PCBLIBRE.txt	02a0e56223770ff3bd92bb633959064afc81d2cb	546	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM-PCBRO.txt	a6564795120dcaaa1d17bba77c4b93f3e71400e1	531	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/QUERYMEM.txt	aa412b1978f39730307a602e5191d5a0fac25a7b	5208	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SEMMTX-PNULOC.txt	b16ab51999255b831942129b0cd4202addf298e1	480	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SEMMTX-PNULOQ.txt	0cefd28b25632e5535856c69ccc3d2a449aa51ff	552	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SEMMTX-PRIO.txt	ce99a5af5e8d5a00ea7852fc558e45e3fe6da12f	297	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SEMMTX-UNO.txt	37f232a957035fc6ee3b0221544727ae2b47711d	337	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SEMMTX.txt	c0f17e8d117abb0e2919eac1e406a28352a4d55f	6667	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SYSINFO-Q31.txt	cc93ca5fa6fe5ee9545a0e089fce6de2d90365db	2967	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/SYSINFO.txt	dab1e959f8e5b53f491d21d9d27b7c589e2dbfd7	3262	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/TIEMPO.txt	3e5fe8f2926feed627d84203c137788b5fd5163e	3695	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		docs/fuentes.md:112
+pending	test/fixtures/s0/TLM-LOCAL.txt	7c65e85437cf2264c8e656fa33fd21cdecaa811a	2118	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		docs/specs/S10.md:1134
+pending	test/fixtures/s0/TLM.txt	d2e2d3440093e6a6ac215d65d31b2aa4c35db2d4	2701	referencia normalizada	por subsistema	raw_evidence_without_r2_parser		docs/specs/S10.md:1512
+pending	test/fixtures/s0/exepack/EXEPACK.EXE	f77fbcfa4ba85ee5cd86de900ca0fcff30df6c40	19721	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/exepack/EXEPAKG.EXE	0b7740b6ef38b187a14571aaabee29f9ac5531a8	69037	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/exepack/EXEPK1.EXE	0495aeb82177bd6a4366a6b6017a8f32cef6af3c	9520	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		docs/fuentes.md:105
+pending	test/fixtures/s0/exepack/EXEPK2.EXE	76bcf327c6f61453a2fde52ce0eec7e56055ebc1	8873	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/exepack/EXEPKG1.EXE	e428de32a0a5350ca907c8a4a3b6604dd520aaff	50881	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		-
+pending	test/fixtures/s0/exepack/EXEPKG2.EXE	09c4395d4b6d49cae96743df94096cba134607f3	27305	ejecutable de prueba	diferible para el piloto	raw_evidence_without_r2_parser		-
+excluded	test/guestmem/Makefile	c8584b63ee87e964565436c70f0aefd8dbb93e54	2164	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/guestmem/test_guestmem.c	a479ff8ddafd0e5565c4863ce17d4b9e75bfe82f	10660	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-205,D-213,D-86	docs/specs/S10.md:732
+excluded	test/h5/CMakeLists.txt	1a7011175342116ab820592abfb337bb5f736888	707	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/h6/CMakeLists.txt	b85ef475470c3c5f73201c5b1fcd36c611445a26	644	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/h6b/CMakeLists.txt	83271407f98966c3d9b6add273f9507abbcea5d7	808	configuracion	piloto LDT	outside_document_and_manifest_parsers		-
+excluded	test/h6s/CMakeLists.txt	f8796e9c7f7256edba8e554a96a0f51fdef7b8a5	636	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/h6s/h6s.h	5e4081dc7ce14e4dc03fe62a1c95beaa6c7405ce	527	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	test/h6s/h6snat.c	24a4e42eeae2a00f92be590e3e9122130adda1ef	21170	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-200,D-263,D-271	-
+excluded	test/h6s/h6stest.c	27fde8f0bb0cb2627ea9284deaf172de22df1594	3109	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-197,D-263,D-271	-
+excluded	test/host/Makefile	c0f76fda869d78a68fea50463efb4930a93504be	6938	configuracion	por subsistema	outside_document_and_manifest_parsers	D-125,D-128,D-231	docs/specs/S11.md:364,docs/specs/SQ.md:273
+excluded	test/host/elf_minimo.c	29d7f7a52f34ae3412aa1fa92c8f2af7b224f543	379	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/falso_guest.c	eec7c07f5e77648cb58e9447716a6d47518ab266	2899	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/falso_guest.h	05e8fa6e66129dd4f3d7d6c116f207ceaa83f7f8	901	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/falso_objclient.c	469d8fd006844bd9158cf344ae60f13ded023db9	1207	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-123	-
+excluded	test/host/falso_objclient.h	77fa4dad6fc9db1ad8ab7a7f0589df582784af8b	896	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-123	-
+excluded	test/host/falso_transporte.c	a5e1a1edabd5c8616e8cb8b1079c2a1b118f84ad	3190	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-52	-
+excluded	test/host/falso_transporte.h	9d7c560c7a375759a9dc7166099f37b6ba76708d	1696	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-200,D-52	-
+excluded	test/host/prueba.h	e8a5abbdd1f513e846cd0d2fde3a3c217032bf76	2645	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/SQ.md:261
+excluded	test/host/test_analisis.py	15a0809bbcd99beff036d88c80e8dd828a9f1f25	6068	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-230,D-235,D-238	docs/specs/SQ.md:246
+excluded	test/host/test_arquitectura.py	8724db3f8a6bc523062e6222440738669eef5f17	17409	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-230,D-232,D-277	docs/specs/SQ.md:295
+excluded	test/host/test_com1_lineas.py	98f354ac3f3295895420cfe58b49fa70a54a328c	2780	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/S7.md:230
+excluded	test/host/test_compare_baseline.py	0818613c8d7c95631a2d301a0d6ea6cc32e02876	31756	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-211,D-212,D-215,D-217,D-218,D-228,D-247,D-253,D-259,D-83	docs/specs/H5.md:376,docs/specs/S10.md:597,docs/specs/S10.md:768,docs/specs/S10.md:871,docs/specs/S11.md:395,docs/specs/SQ.md:226,docs/specs/ST.md:297
+excluded	test/host/test_constantes.c	85ce87c99b6fc322054c1f4cb77fb8b6051bb537	526	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/test_cpio_elf.c	641cc0da0dca20ebf98d3b715a96f16f505a0e0c	9698	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/test_cspace.c	a20020605f375333747a769d091ff340574f332c	8791	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-124,D-125,D-188,D-197,D-199,D-200,D-218,D-223,D-256,D-82,D-83,D-95	docs/specs/S11.md:362,docs/specs/S6b.md:503,docs/specs/SP.md:183
+excluded	test/host/test_d148.py	aacef3a4e65abfebf0d2b1479c9b340a0e6afe47	3161	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-148	-
+excluded	test/host/test_demux.c	5617059ebd08430f2dc694a375dbb4202629c1ac	26583	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-123,D-125,D-127,D-128,D-13,D-200,D-201,D-62	docs/specs/SK.md:194,docs/specs/SK.md:203
+excluded	test/host/test_dispatch.c	5ec4faee64b4185c2ebcff03a93e491ba0cd8868	23500	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-123,D-128,D-129,D-24,D-92	docs/specs/S8.md:811
+excluded	test/host/test_doscalls.c	08579b4bea273bfd5d6d6fe493d0f5ced32cf589	25832	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-124,D-126,D-128,D-129,D-168,D-172,D-173,D-191,D-215,D-218,D-51,D-92	docs/specs/S8.md:853,docs/specs/ST.md:451
+excluded	test/host/test_ejemplo.c	b0b5814b2831d9ceccd8a9070dc26985fe46ad46	2302	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/test_epocas.py	bcb524f49a9b9a9bc393d5687fc591614feed4d9	11306	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-213	docs/specs/S10.md:878
+excluded	test/host/test_h5_compare.py	b35ca4730b240cb30e743261b33b75430d7535b9	13269	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-259	-
+excluded	test/host/test_h5_comprobar.py	ac28921f7320c59c3e5a681341c57945aed314d2	8590	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-245	-
+excluded	test/host/test_h6_comprobar.py	5fec03e048c32d6abb8d8bd6745de1f9e3c97089	4269	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/test_implib.py	0034a2d9305306c863872f466c150069a799b565	3119	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-268	docs/specs/H6.md:376
+excluded	test/host/test_intento.py	bed17b1e4e7bd862cab14d190165131a0bf97230	2532	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/SM.md:379
+excluded	test/host/test_kal42.py	6ca45d8167ff0f8948e114f9d50e56e79242deb1	6441	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-214	docs/specs/SK.md:264,docs/specs/SK.md:288
+excluded	test/host/test_latencia.py	6af074c85cc40e25947f29586e2a0ca3387eee4c	1541	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-201	docs/specs/ST.md:309
+excluded	test/host/test_limites.py	c434084de5913660411152760b49712f931aa1d0	3920	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-245	-
+excluded	test/host/test_metricas.py	de749267d441d12af2ec9cf2bee790ca64791ddb	4537	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-233,D-249	docs/specs/S13.md:452
+excluded	test/host/test_mutar.py	703452231b1a2af445611047931236de8e16aa56	4523	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-233	docs/specs/SQ.md:356
+excluded	test/host/test_portability.py	0763f43f00205c1c7616555fa52a1f5189a0f834	6854	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-145,D-146,D-183,D-184	docs/specs/SP.md:251
+excluded	test/host/test_revisar.py	fb483e1c624f770c3306d4804a444b37420f966e	26007	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-1,D-211,D-234	docs/specs/SQ.md:423
+excluded	test/host/test_s0_compare.py	6f4369700348d2b95b4dce7f540a873022cf6626	16644	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-179,D-190,D-191	-
+excluded	test/host/test_s0_dllscan.py	3afe7bcf3c41343c9b817f86ac89b4d0bf927644	6567	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/host/test_sanitizadores.py	5a41e94f29e5d43a65e36740e4c7e46d0e7057ab	2627	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-231	docs/specs/SQ.md:279
+excluded	test/host/test_task_callers.c	7fa2af1df25569c5af8ace2f2b32741a5854db18	4868	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-197,D-201	docs/specs/SK.md:194
+excluded	test/host/test_text32.c	1626defb9b28a08c14b2a65891c9571ac0fbbed0	17996	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-267,D-272	docs/specs/H6.md:375,docs/specs/H6.md:739
+excluded	test/host/test_time_comprobar.py	8d693d4cc5db277ea05ba11b1e3a4f5aea21fc8f	2678	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/ST.md:221
+excluded	test/host/test_ventana_gen.c	e3adb6036a3557f5a0df05f73896d5e1c053b8d3	30489	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-128,D-222,D-223,D-224,D-255,D-92	docs/specs/S11.md:394
+excluded	test/lx/Makefile	5c84e21cf5f5c37e0a45edcafefad1f2cfd82d90	6013	configuracion	por subsistema	outside_document_and_manifest_parsers	D-273,D-70	-
+excluded	test/lx/comparar.sh	a8a2ce923027328a2064769e8b8f61f6a88d692e	1083	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-74	-
+excluded	test/lx/iterar.py	6daee80ebeca22b7affc2221bb4efe94171c4866	3357	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/S6a.md:328
+excluded	test/lx/reloc/otra.c	2d71f3880320cf88fae683d00f850780aa7010ec	274	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/lx/reloc/reloc.c	077ae13c77bda86d1aadc66710a66ab52a1898a9	889	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-70	-
+excluded	test/lx/sintetico.py	cd61e9cbd3cd8e4f9de48f00a29877dd976c230f	6520	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/S6a.md:353
+excluded	test/lx/sintetico16.py	20015b2b50c3552070bd60e327585e76c9734986	4311	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-273	-
+excluded	test/lx/test_lx.c	ea3c33393e2b8fae08c698ad2e3d72a6e062ceee	45761	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-176,D-177,D-273,D-70	-
+excluded	test/lx/test_mutacion.c	d682f70dd600a0adf20597f039a6ba81b9b85c8b	6657	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-72	-
+excluded	test/lx/wdump_resumen.py	bdf3d9445bb467c4d9786a0e10d545a372bb536c	2354	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/memory/Makefile	93e861c37c2559d2e3b7aed5f4dcc9e49c384b67	4830	configuracion	por subsistema	outside_document_and_manifest_parsers	D-211,D-212,D-240	docs/specs/SQ.md:286
+excluded	test/memory/sim/sel4/sel4.h	066a0cbec53aa769c72cc73ef938fab47bef2bd9	1267	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/memory/sim/sel4arch_arch.h	69de4a275a5c2b523fbc682584fc08da8005c234	133	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/memory/sim/sim.c	d9e513dbfd9944ca062429ef3fd0bdca5e0f8a0b	11804	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/memory/sim/sim.h	41828fa8ea8b77e3df2050ae8b4ed88e3cecc2d8	2975	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-240	-
+excluded	test/memory/test_centinela.c	da6694845a5c03e0137250f243ef499b5391cc11	17912	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-205,D-212,D-213,D-251,D-86	docs/specs/S13.md:342
+excluded	test/memory/test_liberacion.c	342fecf59a7e3d0bea24fdd08b8acbcc5a087d07	27038	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-213,D-240,D-84	docs/specs/SQ.md:368
+excluded	test/memory/test_presupuesto.c	e20744c361d8177420000c4b48d9c7d5b69ba21b	24964	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-211,D-213,D-221	docs/specs/S10.md:1285,docs/specs/S10.md:810
+excluded	test/memory/test_reservas.c	edc1693991384b81570966c5d3289b3476eba715	5316	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-131	-
+excluded	test/memory/test_ventana.c	ec513c341c0c1f0fde24c349018627129efdd942	9638	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-221,D-222	docs/specs/S11.md:324,docs/specs/S11.md:394,docs/specs/S11.md:473
+excluded	test/monitor/Makefile	b324f09fd71b259c3fee6ecc405321993350590e	1333	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/monitor/test_monitor.c	e3d58a3675558fea7e05ae60ba87ef3bd59f40b7	17068	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-15,D-16,D-205,D-208,D-275,D-278,D-87,D-88,D-89	docs/specs/S10.md:757
+excluded	test/n4/CMakeLists.txt	f8f91fae664a84d7a0df3db4470a214ab4569fa5	1259	configuracion	por subsistema	outside_document_and_manifest_parsers	D-258	-
+excluded	test/n4/N4.CMD	a6e9279d5f4774148543207a1563025bc617bdb4	2434	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-236,D-258	-
+excluded	test/objclient/Makefile	2423c6a4d60c4183876c1038a8862a03f811ce46	2199	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/objclient/test_estres.c	e6417fa2e57627c371d651485d42cfd82ea12831	1793	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/objclient/test_objclient.c	5a77d2c52505655192ec43943fa1890a511e3f2c	4794	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-123	-
+excluded	test/objects/Makefile	2e461ec1d1a23333db5dc9558ddfd6f6cbc615a9	1796	configuracion	por subsistema	outside_document_and_manifest_parsers	D-256	-
+excluded	test/objects/stub/sel4/sel4.h	d678a3ad669f9ffd12feeb8b3ad0f8c0f5d2eff0	74	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/objects/test_objects.c	c1f209a402d26ffb672a64837f22abbf651fb664	18473	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-126,D-198,D-256	-
+excluded	test/objects/test_tabla.c	93a3d9bd3a0085f0797f85140920f562d93d9c7c	8673	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-119,D-124	docs/specs/SK.md:209
+excluded	test/objref/Makefile	9022c11561d11ac1631e65e07b14fdd865b1dc6e	1126	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/objref/test_objref.c	96f4f3183d2211fcf5be0c4ed114c8600e203627	4798	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-122	-
+excluded	test/os2exec/Makefile	6111789bf306a7596b6ea680b8631eb504c88626	5774	configuracion	por subsistema	outside_document_and_manifest_parsers	D-273	-
+excluded	test/os2exec/cica.c	0030e8fa351281999a7a76f2b1a962805fb8b01c	162	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/cicb.c	2bc364bcea7934f5246e2fca78bdb7c94dcc7ab1	163	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/falso.c	826edc0ccbcd931f68b6f07271743918ff721d29	14778	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-221,D-223,D-251,D-42	docs/specs/SK.md:208
+excluded	test/os2exec/falso.h	d60132bbb10d5524912aca850c67eb3441a8583c	3907	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-198,D-252,D-42	-
+excluded	test/os2exec/fwd.py	5f70ba405eceed712e65081512bfa07fdd23fe8d	2530	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/ini.c	0515c7b6e68fa5307804a2f308efadc05f5d77fa	315	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-148,D-150	-
+excluded	test/os2exec/ini2.c	dc08d0d4e89d72a80a8b673218d2305de1650702	354	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/inv.c	cd19cfac059a60f7ac7d262b53ef50fd7733f2ef	621	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/nada.asm	a91921b50cd6e2195c8be9eed3a40216b3df0356	305	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/nomb.c	dbd916f3890b71ce6b596e6ba6ca1d233c8c06c6	209	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/p16.asm	361218332588b3ce3baf30786d27f928509e35bd	646	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-273	-
+excluded	test/os2exec/prog.asm	ce546efc0bf98b729f153df1858e38c08abec85c	378	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/test_arranque.c	02ecea04c4bcadc6a2c1012ebd4df14b56eb10f5	59773	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-133,D-150,D-152,D-165,D-169,D-198,D-199,D-205,D-206,D-208,D-209,D-210,D-221,D-223,D-237,D-250,D-251,D-275,D-278,D-38,D-41	docs/specs/S10.md:1174,docs/specs/S10.md:1203,docs/specs/S10.md:1400,docs/specs/S10.md:1460,docs/specs/S10.md:976,docs/specs/SQ.md:255
+excluded	test/os2exec/test_mutacion.c	5032887a5f1419d88ca5bf504d1adb46666a0afb	3794	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2exec/test_os2exec.c	fdae4b7e7efad1838008837d410b730f8f64caa6	17262	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-133,D-148,D-149,D-150,D-157,D-273,D-277,D-42	-
+excluded	test/os2exec/vio16.asm	79cf59b1e171012833cf5cf56f282f21f7b27df9	362	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2mem/Makefile	9b58234f67bdee90cac773f1dfa8d854d5645835	2037	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2mem/test_arena.c	df428f34533896fe159f19e196c2516f0db59596	16582	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-157,D-193,D-206,D-80,D-81	-
+excluded	test/os2mem/test_os2mem.c	0aafe3494fe134345094d1478f205b4cd3280415	6859	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-131,D-193,D-80,D-81	-
+excluded	test/os2name/Makefile	cb7fc947358a87410c52e355dc8874f56b342c90	1132	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/os2name/test_os2name.c	7f5d2ea0997aa9e3fde1c5ef80e06c1c4750ca8e	5386	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-253,D-254	-
+excluded	test/os2sem/Makefile	f1b082527595bf2228cb4796fa74405665f292b1	1298	configuracion	por subsistema	outside_document_and_manifest_parsers	D-217,D-219,D-246	-
+excluded	test/os2sem/test_os2sem.c	58b9e93866e30c26a2e598c273dda87e293db35b	61762	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-218,D-219,D-246,D-250,D-251	docs/specs/S13.md:484
+excluded	test/os2term/Makefile	65a7da756a6ed6f5731c59cb644d265b3940bf39	1190	configuracion	por subsistema	outside_document_and_manifest_parsers	D-250,D-251	-
+excluded	test/os2term/test_os2term.c	34df27a095882fa1043dc6a69801604edbc4c7ed	14582	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-250,D-251,D-92	-
+excluded	test/os2tick/Makefile	9f1464d7dbb4323c3ba40127f0016b100f1c15c7	1369	configuracion	por subsistema	outside_document_and_manifest_parsers	D-215	-
+excluded	test/os2tick/test_os2tick.c	80649dbb5a45b93df4d47dfa657c285b5329368a	7569	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-215,D-247	-
+excluded	test/proc/Makefile	002b4a6bddd17369447d7de1ed8c92359f70a1ff	1190	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/proc/test_procesos.c	24a11172d39b3b2e98a285fe291747731bb7bed9	19468	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-197,D-198,D-200	docs/specs/SK.md:209
+excluded	test/review/Makefile	be97288483079eaab5f336a4cb4bfab54f0ee251	1501	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/exec_terminate.c	862532b418576e7837a46010500fec856f8f2e87	1291	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/objclient_race.c	40b12ae7df08037a1752acc2c90451638282f8cd	1304	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/objects_retry.c	eadba0aa5fef41143c81e691036b6f8ccb30d111	2655	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/run.py	d9fab86e3dc13d4bcdecedc979dcdce57acc0628	1199	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s11.mk	516bb87e410decf0ccd7df3b19678659def00f4c	832	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s11_generated.c	9c39e5dd657736c363ada6444211a025b1a635ea	5539	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s11_run.py	980b04ca827b44f4329b1b96600b0e86fde849ec	705	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s11_tables.c	653bd47e9c6f7cc34eedfab096ddec3632630813	1763	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s11_tables.py	8261618d3ce78c7f59c1c12702c8a621488b43b2	2292	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s12.mk	d49739ff6d8ed48db8a95b0bc986071610898395	1317	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/review/s12_objects.c	92bebc38987339c55b91cc546cbb7e7f90a90208	1767	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/S0.CMD	5fd9b7c099bed0eca5985b45b108ec46093ac775	16026	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-161,D-162,D-191,D-193,D-202,D-206,D-208,D-210,D-215,D-216,D-219,D-237,D-250,D-270,D-272,D-275,D-278,D-51	-
+excluded	test/s0/allocord/allocord.c	958e01004d52059e737308d2ca92d83197275cba	1674	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/allocord/reglas.txt	a77b9c01c0e43854ba9b6abf9380b3554340459a	172	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers		-
+excluded	test/s0/archivos/S12-LEEME.TXT	7c54739ff06dab3f3c9ad529dd07b8f0c019aa69	1646	condiciones de la prueba	condicion de evidencia en su ambito	outside_document_and_manifest_parsers		-
+excluded	test/s0/archivos/archivos.c	717f4a9b8591bd48bf856f9e74168e6cd734b0de	38944	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-128,D-160,D-254	-
+excluded	test/s0/codepage/codepage.c	2e90dd658007128de5fbd9fe11e7f9b8487f4a77	3112	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-153,D-46	-
+excluded	test/s0/codepage/reglas.txt	4b0b32b435baff17bb88fc5a7dc922a854d08e11	142	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers		-
+excluded	test/s0/crlf/crlf.c	7bdf6090e40f18381903a0555d2172c2c4f173f0	1407	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-63	-
+excluded	test/s0/dllent/dllent.c	dcff4fa2cfc6980266b62742049e4c5276e3e916	2769	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-150	-
+excluded	test/s0/dllent/dllentl.asm	a733a7f8d1aec708d09f694f5dd6fd3a14e1fefa	1436	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/dllent/dllentx.asm	1e4fb0a8f9599d8d3ff18ba9bf61ed1ccd86bf2d	1563	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/dllent/estado.inc	d71c1401eed061d797a6b0811f81d0e14c7f18a6	868	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-150	-
+excluded	test/s0/dllent/reglas.txt	ceb613aa81de82984b5301492337506e719bd413	743	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-174	docs/specs/S6b.md:468
+excluded	test/s0/dllscan/exportaciones.txt	0933d4be7647094ea1caea5d9041cc4dbd6f399a	815	alcance de sonda	condicion de evidencia en su ambito	outside_document_and_manifest_parsers	D-178,D-47	-
+excluded	test/s0/dllterm/dllterm.c	f233bb9aaad8c5b18b72d92df11a067afa711800	5815	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160	-
+excluded	test/s0/dllterm/dtcomun.h	a12022ede0fa3e572e441756018337f984be5902	5017	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-151,D-228,D-250	-
+excluded	test/s0/dllterm/dtdll.c	677fc8d52da7dff5bc86cd3f388a4abbed7d1ce7	8225	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-148,D-228,D-250	-
+excluded	test/s0/dllterm/dtent.asm	65f5b6e91627e08c76affc0fd63282e67e657441	894	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/dllterm/dtexe.c	4e246e3161569be61f1ae8e909933a5f8c2ada9e	6971	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/entrada/entrada.asm	6407a3c1c0c9936ef3a4e4ee6d1f3cfe32e4b44a	2226	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-151,D-37,D-40,D-41	-
+excluded	test/s0/entrada/informe.c	445ce0986c6d8063501253880082532ee2a9f60f	3702	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-38,D-40	-
+excluded	test/s0/entrada/reglas.txt	a27143ca10733528413fd8caff8a0a465b4fb8b7	604	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-41	-
+excluded	test/s0/execerr/execerr.c	0e1aa3d9fcee4117b8ac0698a4023b764ed50422	1442	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-202	-
+excluded	test/s0/exepack/datos.py	091b621e55c8f0683a285a61b8d7fe4282a84940	6498	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/exepack/exepack.c	6fc603de6ac50193ac37e0d4a2a492ac6926375d	1830	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-177,D-44,D-48	-
+excluded	test/s0/exepack/reglas.txt	95153266f97e5aeed9300f7b71ed73e879dfd4fd	121	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers		-
+excluded	test/s0/gdt/gdt.c	32e838e850360f56d8e5b9b317866f3a4920f619	1056	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-04,D-104,D-160,D-162	-
+excluded	test/s0/hilos/hilent.asm	0f1925336644f9002138eb8b7ff3a5c81324745d	1581	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-208	-
+excluded	test/s0/hilos/hilos.c	0371c4cff63c4a173c8017e0a5366863c5658e82	22297	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-208,D-210,D-237	-
+excluded	test/s0/hilos/reglas.txt	f6a6bd2a6921785ca35378b1f5ed815b4570fbd4	4009	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-208,D-209,D-210	docs/specs/S10.md:1514
+excluded	test/s0/htype/htype.c	d693a9516f95c4410b9dd90fece2f6a68989d33f	984	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-126,D-60	-
+excluded	test/s0/htype/reglas.txt	6e721a133773fcf086fffcabb9410636927a3510	186	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers		-
+excluded	test/s0/impnombre/impn.asm	e490c0632e44b80b378b00f16c2dfc90e93483cf	274	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/impnombre/impnhijo.asm	515ede578b78dc6adc78e2716c57f7cf46249c7c	554	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/impnombre/impnombre.c	77324583d8dcdc7e19a658e0ae0c47c0afcc11da	1186	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160	-
+excluded	test/s0/initret/initret.c	62c081db4e69c9701c6ba15a304f680bb00afed0	2118	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-150,D-160	-
+excluded	test/s0/initret/ircad.asm	ef264ea2b642221d254d96e8b86b23bac0ea2dc2	377	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/initret/iret.asm	cd6b27aad7cde05175a58824f3fec3dac4808167	449	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-150	-
+excluded	test/s0/initret/irexe0.asm	399210de76210787d7002a98fc78ad723123c7c9	430	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/initret/irterm.asm	7b20b1461e9684012d71494f52912e541853f4c6	923	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/ldt/ldt.c	0976ac8acbbb31e025eb54a29e9d493e45cb9317	13479	implementacion de prueba	piloto LDT	outside_document_and_manifest_parsers	D-03,D-04,D-160,D-162,D-273,D-274,D-275,D-278,D-76	-
+excluded	test/s0/ldt/ldtasm.asm	e76ead2d9fb149fef8ec20251e80dc4fffb77ab7	4007	implementacion de prueba	piloto LDT	outside_document_and_manifest_parsers	D-275	-
+excluded	test/s0/ldtd/reglas.txt	b7f96b1865f27b863739b256a7f313cff8e3d6d1	1052	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-275,D-278	-
+excluded	test/s0/lib/cpu.asm	87a8383040e67e3fdbe8e564347d8cee55209b81	1004	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/H6b.md:299
+excluded	test/s0/lib/doscalls.lnk	79b103755cd92c897519b966b6507825a9dd9fbf	2232	configuracion	por subsistema	outside_document_and_manifest_parsers		docs/specs/S0.md:224
+excluded	test/s0/lib/inicio.asm	a3602d2d164f69cbba50ea4afc8b550c71e1e94f	844	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-37	-
+excluded	test/s0/lib/nls.lnk	e7f8d068b824f3b02567c4609c5192224d23309a	173	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/lib/s0.c	4ead6998a318563f0ae954b51d5b4d4991dfde29	5773	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-158	-
+excluded	test/s0/lib/s0.h	4bcb10834bb7928ec6cf2391a32ddff51f31e40c	10554	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-158,D-160,D-37,D-38	-
+excluded	test/s0/lib/thunk16.asm	188001be0507ba74624cc1066b98f934a4f13714	3642	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/H6b.md:403
+excluded	test/s0/lib/thunk16.h	02789147bf3d1948648772b1e840299514eaae08	961	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-03	-
+excluded	test/s0/lib/xcpt.c	91b96753254a850dd8db13ba8eceb1d166947544	1165	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160	docs/specs/S0.md:233
+excluded	test/s0/nx/nx.c	01008ac24804f43bc2d2a178af4ec021e3e05513	1681	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-81	-
+excluded	test/s0/plantilla/plantilla.c	7b3893f36adb2ebea33b975b950fb18665b259b2	800	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-158,D-162	-
+excluded	test/s0/punteros/punteros.c	19d8f18df7f62a7ea459a1fe1f9309632e109c2c	4030	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-04,D-160,D-162,D-51	-
+excluded	test/s0/querymem/qmdll.c	43f6bb17f571aa74f8e26e1c3f9e4be289180d2d	606	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-148,D-237	-
+excluded	test/s0/querymem/querymem.c	cfc16ff427f32aa9202d4b2c89b822de3ccb372d	10124	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-237	-
+excluded	test/s0/querymem/reglas.txt	59b8f1e7d2a33e7f843f92c365dc3e7f3854a4f8	762	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-237	-
+excluded	test/s0/seek/seek.c	edda5f1923aaa95fea7b5ca52b724767c25d9ede	2470	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/semmtx/reglas.txt	6da9da2ff10f481b01f8f514f6b8a0e3995c2ba8	3084	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-113,D-217,D-219,D-246,D-247,D-248	docs/specs/SM.md:337,docs/specs/SM.md:350
+excluded	test/s0/semmtx/semmtx.c	263b94b85588af195ce5748b4e1b638f11a77ed5	22196	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-216,D-217,D-219,D-51	-
+excluded	test/s0/sysinfo/reglas.txt	544151907f2fda76b89726cb3814b78b91ee2e8f	1712	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-170,D-179,D-191,D-199	-
+excluded	test/s0/sysinfo/sysinfo.c	cab393de659f02305eeae5e23d4ed5c763418c3b	3673	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-153,D-169,D-178	-
+excluded	test/s0/tibhilo/tibhilo.c	a60d29fa75924898b649fb4bdfb22c9f1f6fe96a	3789	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-40,D-45	-
+excluded	test/s0/tiempo/reglas.txt	9d3a60ba4f305ccd0f043235611e081c68fb8faf	1233	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-190,D-215	docs/specs/S10.md:306
+excluded	test/s0/tiempo/tiempo.c	6e6db38bfba13737c20129a070042011e43f26c0	3892	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-169,D-191,D-215	-
+excluded	test/s0/tlm/reglas.txt	bdeaf259747ac4c08c3c6658a7713d94b16bec2c	1264	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-193,D-206,D-209	docs/specs/S10.md:1136,docs/specs/S10.md:1514
+excluded	test/s0/tlm/tlm.c	31f3bfcb69959108f2958a1d03ce8ce413034cd5	11431	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-193,D-206	-
+excluded	test/s0/viokbd/VIOKBD-LEEME.TXT	63084464935dd4ebe8bb81ce6619333c3fedc67c	3844	condiciones de la prueba	condicion de evidencia en su ambito	outside_document_and_manifest_parsers	D-270	-
+excluded	test/s0/viokbd/viokbd.c	c113d000c1e2133c61f48649efe5ca4987cd81c9	33567	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-261,D-272	-
+excluded	test/s0/viokbd/viokbd16.asm	935145d96b9838fa801cf2842369f042eb1ae52a	1629	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/viokbd/viokbd16.lnk	c63206532e724934aa2e0f2b800577e1290369bd	602	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s0/viokbd32/viokbd32.c	d75f0c50596849f94e53d7cb7e66e7316de3de5a	10080	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-160,D-172,D-268,D-270,D-272	-
+excluded	test/s10/CMakeLists.txt	3fc308a01b9ee1d4c587b4e2972b58a3c6f4a6ae	1360	configuracion	por subsistema	outside_document_and_manifest_parsers	D-209	-
+excluded	test/s10/hilosb.c	b5104a0a2b2f561b9ea8cc97d1780a6a8d1b5bc0	11065	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-208,D-209	-
+excluded	test/s10/hilosbe.asm	4d7c5f6ca5bbca1216dc2fbb86056c7e14e244da	1571	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-208	-
+excluded	test/s10/libera.asm	2dbc25babb3d1f611ab0d6ad793deb9ff389ae37	1800	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-212	-
+excluded	test/s10/reuso.c	87a5d9fd6637400095b4368ed792de57063783da	6597	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-208,D-210	-
+excluded	test/s10/reusoe.asm	14785e5bb1b6794e73549ac67d5a67bb16a434f5	1427	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-208	-
+excluded	test/s10a/CMakeLists.txt	7539299a7fb20d3ae8567e1a8069ce20946cd310	686	configuracion	por subsistema	outside_document_and_manifest_parsers	D-211	-
+excluded	test/s10a/s10atest.c	2fb0e053fe658d48a807e038fa2fb871e3a5f49a	20534	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-165,D-211,D-221,D-83,D-86	-
+excluded	test/s10n/CMakeLists.txt	a7c4a25e1d23040906af080f04a38836cb3042ad	400	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s10n/s10n.h	90d6c1e5aa7b62ec74ccfdae698bbf97048381c1	275	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s10n/s10nlibera.c	6b2c7553c4fb57e08beae1aa3d09c2a06e3c2013	1551	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-107,D-212	-
+excluded	test/s10n/s10ntest.c	3dbc3cde24898165179f90abbc9129fa6a29a8da	4272	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-107,D-197	-
+excluded	test/s10p/CMakeLists.txt	d38536241ee8f234aad849184a397b110c8db2d8	1553	configuracion	por subsistema	outside_document_and_manifest_parsers	D-205	-
+excluded	test/s10p/s10ptest.c	2a84db55989abec44757aace3849304327b734ac	51865	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-16,D-204,D-205,D-213,D-83	-
+excluded	test/s10w/CMakeLists.txt	0eb79e061d47e7fe0b7f1cb23797471a3792f66e	620	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s10w/esperas.c	3c001b214910b6ef6af58faac68b22ac0885836c	2031	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-209	docs/decisiones.md:533
+excluded	test/s11/CMakeLists.txt	0a54112097953a8cd44f71d7f81be13cfbb826cf	1179	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s11/reglas-comparacion.txt	d0080eda2ce14e77ccfb7bf95caed9575b6755de	22573	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-221,D-253	docs/specs/S11.md:385
+excluded	test/s11/sink.c	e6495f21a9b4580ef25af277536e8c39cd87dd12	8586	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-122,D-128,D-221,D-223,D-224,D-253,D-255,D-256	-
+excluded	test/s11/sinke.asm	19e3c847c60b91f82a657e483a8eddd9abd01c96	268	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s11/sinkmed.c	f5289b2560633a58f862fc3940ff7eece4ef17cc	6782	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-201,D-224	-
+excluded	test/s11/sinkmed/reglas.txt	1096bdf54a875c4ebc00b7d770908acf7ab5ddae	1186	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-253	docs/specs/S12.md:317
+excluded	test/s11/skfin.c	5906c990b1f8e45948bd0c05ebc71bcb8b5647a4	1301	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-251	-
+excluded	test/s11/skterm.c	19f9c40f04e65d3e34a1fd7254f995f079c4f710	760	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-251	-
+excluded	test/s11/skver.c	39f9a8d87f3778867415933abecf0bf99b551fdb	1247	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-223,D-253	-
+excluded	test/s11/skvida.c	e0bc4e220adc252470f850c3927ab077d57df94e	2327	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-223	-
+excluded	test/s11n/CMakeLists.txt	78251e9e7fabb2939dbb0d5bc09d5f0b2a8ff060	1130	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s11n/s11n.h	badeba4959999a653dece8da868306d6fad77f4f	500	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-222	-
+excluded	test/s11n/s11nnat.c	a94e4dcae2e6c216d3112a5067b93c000628d28d	2453	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101	-
+excluded	test/s11n/s11nsin.c	6971ac86c3451d8fcacdd9b2385f38ce6b24c960	1334	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/S11.md:326
+excluded	test/s11n/s11ntest.c	784da8ceedc57f7401658baf90dbdfeabb5e13bf	4399	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-197,D-222	-
+excluded	test/s12/CMakeLists.txt	30d4d11ad198666189e770f83f72ad021982ff43	636	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s12/s12arch.c	e67aed4f74533bccb15400e8cfb4ced7c6327897	22826	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-253,D-254,D-256	-
+excluded	test/s12/s12arch/reglas.txt	cc870c8b386fec72b4bc4cead4392d1558c8b9dd	1655	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers	D-253,D-255	-
+excluded	test/s12/s12fin.c	c76750fb24a2cf30c65aaa952ed7dececc654ad4	1714	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-223,D-255	-
+excluded	test/s12/s12ver.c	112bc2dd3c66551d5f3620217f340254eb2cb324	2301	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-223,D-253,D-254,D-255	-
+excluded	test/s12/s12ver/reglas.txt	2cca8f0d7193bde56d00f3c4469aa1ffae5f5103	368	regla de comparacion	control obligatorio en su ambito	outside_document_and_manifest_parsers		-
+excluded	test/s12n/CMakeLists.txt	a1cede5a34bc3e846a14fa1a2c76ae89b8126d28	869	configuracion	por subsistema	outside_document_and_manifest_parsers	D-256	-
+excluded	test/s12n/s12n.h	2e79fe32cf8b5bc69a95c920dbc4408958e94a2b	828	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-254,D-256	-
+excluded	test/s12n/s12nnat.c	c31a42c90e7946425c26de4f03b9d1037e3f7353	10426	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-254,D-256	-
+excluded	test/s12n/s12ntest.c	aa53157c773085946ee3488a5726fc5c5ea0350d	3678	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-197,D-254,D-256	-
+excluded	test/s13/CMakeLists.txt	e622a00c08b24d5ee64168b54a83d942a72c83a5	825	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s13/s13dll.c	ba12af270ea95e37847ab1d2c0848cbf41bca9cf	3952	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-151,D-250	-
+excluded	test/s13/s13exe.c	6fa8d52aec04046fb40bbafe95458d49681ce562	3298	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-210,D-252,D-37	-
+excluded	test/s13/s13sal.c	7e1baf4956902af2dddf0524e932ca103b9166ed	1293	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s13/s13sal.h	935834e7216b53101b63b17498aee7589dfe0328	636	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s3/CMakeLists.txt	b261006093f37e5176db69a70e66f4590ba12750	1287	configuracion	por subsistema	outside_document_and_manifest_parsers	D-53	-
+excluded	test/s3/s3child.c	68d77b0b251a9d4cd48e8141ed8e47330d5b0829	342	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s3/s3echo_con.c	8308039f225c28ed40b9f173f02efc568559a301	1990	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-223,D-61,D-65	docs/specs/SK.md:202
+excluded	test/s3/s3echo_mem.c	ecef1ec048b534d8229c3005bac5ac4903f5bfa9	2293	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/S6b.md:503,docs/specs/SK.md:194,docs/specs/SK.md:202,docs/specs/SP.md:184
+excluded	test/s3/s3echo_os2.c	0309427b5a462abef66e166240d60ca9c2cc6f9e	4585	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-132,D-197	docs/specs/S6b.md:504
+excluded	test/s3/s3mon.c	cd91ca1ef851a22ef19e7e316e3ed81f18c98ddd	697	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s3/s3test.c	6783cdc60a0f90cd32cec4e6bf4aefb40f68771a	2627	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		docs/specs/SP.md:185
+excluded	test/s4/CMakeLists.txt	110fd071adb42e5472d972884ce26d24e0fbe21b	684	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s4/s4test.c	e199071f79b5c17869068de068a76b750b92762b	24277	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-126,D-128,D-129,D-131,D-133,D-154,D-157,D-205,D-22,D-40,D-90,D-92	-
+excluded	test/s5/CMakeLists.txt	b102b85f49b42b55ec239b929e9c9adeb3eeb8eb	885	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s5/s5.h	c2aa73edd878a83daa221221cd01b93ae571faee	351	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s5/s5probe.c	c5b5bdc1dee5894277cef1f4fe7ea3e718635e61	4591	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-131,D-16,D-18,D-76,D-81,D-86	-
+excluded	test/s5/s5test.c	c1a69cc8324d7a915da53c1ca975e9215c04f854	16304	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-131,D-132,D-133,D-197,D-211,D-58,D-76,D-82,D-83	docs/specs/S10.md:838,docs/specs/SK.md:209,docs/specs/SP.md:186
+excluded	test/s6b/CMakeLists.txt	217c53ff553a557ebf6d44234f65924104a5b51b	1831	configuracion	por subsistema	outside_document_and_manifest_parsers	D-149	-
+excluded	test/s6b/initfail.asm	6f34823f0c183734a2946e94781f8f4ba605552b	717	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s6b/initfdll.asm	f2be8be178748e4d857a9668d1a3d1836c213b96	422	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-148	-
+excluded	test/s6b/noexist.asm	2b73b16a95ce6473d74cd45412a8d9cbcdd3b123	378	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s6b/wcero.asm	49ed7223ce4858d3a56282fde9ac4263d325f4b8	729	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-172	-
+excluded	test/s6b/wnulo.asm	3cf3e0c3070327010e57b0b51bdddd984e40acd9	647	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-172	-
+excluded	test/s7/CMakeLists.txt	a3e60d0aacb6cbe8c537dc1bb7919a60fa466b1f	662	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s7/s7peer.c	82727e3821d5cb8de55e1281048fc5f7bc2c99c1	1372	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s7/s7test.c	4fd7cec4b24f9a8a461b7eebad71243cfc6f7b52	2893	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s8/CMakeLists.txt	347585353bf9005c45fea32275ca608cfd807582	432	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s8/s8.h	566598978af98263a11ad5ca4652f5279a920746	467	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-126	-
+excluded	test/s8/s8native.c	d313c6efce298bf3c1b3adf88d6f9c7bd2f413b3	3912	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101	docs/specs/S11.md:328
+excluded	test/s8/s8test.c	96e2c267342f3b322745f18fe7dfa576ed04a51a	5705	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-133,D-197	-
+excluded	test/s9/CMakeLists.txt	35dcede118443cc03eb8895d137069036ac06f55	632	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s9/s9cancela.c	4e6f67b5eb6ec6dfda9de6d5f0c7b7f296ad2c11	578	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s9/s9falla.c	a3930fcd6889986ea31be0e58ca1d96d90e882ba	201	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s9/s9hijo.c	3402094a8761d7a6738877a6e381940f021df08c	190	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/s9/s9srv.c	c65e048d73947a759bc69c6296141c5dea7b9bc0	1680	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-197	-
+excluded	test/s9/s9test.c	a79fa8464aac86b7af2aa43b7ee0af02790c8da0	5574	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-197,D-200	-
+excluded	test/s9p/CMakeLists.txt	bd6a3f74cfb056e6a6077259c8048cc60db95a90	927	configuracion	por subsistema	outside_document_and_manifest_parsers	D-149,D-201	-
+excluded	test/sm/CMakeLists.txt	c0b43b94a83c505a3d133a46ccf71f4aa13a7530	718	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/sm/semtest.c	1304aac2becf3499458d731ac20c707b80581156	15852	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-209,D-216,D-219,D-246,D-247	-
+excluded	test/srvloop/Makefile	eaf608556d9b71f1d21de84491cd9e42db17ed71	852	configuracion	por subsistema	outside_document_and_manifest_parsers	D-200	-
+excluded	test/srvloop/falso/sel4/sel4.h	84cbb2b2768e7cbb860386f4f2a1a016642b8b76	643	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/srvloop/test_defer.c	bca98796e17fb901e93f45696bb2331d7c2df8b1	4267	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-200	-
+excluded	test/st/CMakeLists.txt	f160eb4e845279f7ba6d6ad3c0fd6c84dd154a7c	608	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/st/stespera.c	d15df08a2bbb4b51f9fe10d2170438d87a9e0843	442	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/st/stsrv.c	01f28fd9e8f8b34c579bb378a1aeed5f22219643	2618	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-197,D-218	-
+excluded	test/st/sttest.c	1023616cfac47b12c41399b8ddfede4375e2d9a4	8700	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-101,D-190,D-197,D-201,D-218	docs/specs/SK.md:159
+excluded	test/textses/Makefile	8bb7e3594991565285384fd3ceda45acde53ca75	1131	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/textses/test_textses.c	07ab17c29125481928adc6723e366dcb28eeb281	31261	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	test/time/Makefile	a3b1d0743c530351fd2a5ef0dee430ce02d94a43	1454	configuracion	por subsistema	outside_document_and_manifest_parsers		-
+excluded	test/time/test_alarmas.c	0458cffc10571306752d22fa6d6c1ffb06647303	5653	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-218	-
+excluded	test/time/test_plazos.c	02598ea4e70263feaf2b9b6aab201c7cd6c4a17d	8960	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-252	docs/specs/S13.md:406
+excluded	test/uart/Makefile	c425b798d3a6c2afe7510c5bf378b011b1442b8a	1294	configuracion	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	test/uart/test_uart.c	2078a6e86dc44edb5509d228294ffc5aead47980	5047	implementacion de prueba	por subsistema	outside_document_and_manifest_parsers	D-271	-
+excluded	tools/implib/implib.py	e96688bc7b86b5bac6f53034c37ff665cc332ace	3253	herramienta	por subsistema	outside_document_and_manifest_parsers	D-268,D-270	docs/specs/H6.md:378,docs/specs/H6.md:742
+excluded	tools/lxdump/d148.py	7110f5b0361855f89b56cbcf340bf1db1e024be8	2141	herramienta	por subsistema	outside_document_and_manifest_parsers	D-148	docs/specs/H5.md:42,docs/specs/S6b.md:617
+excluded	tools/lxdump/lxdump.c	bf9a350e745c6ba81d686ac101ed31f70bd71c02	7737	herramienta	por subsistema	outside_document_and_manifest_parsers	D-273,D-74	-
+excluded	tools/lxdump/lxdump.py	b91eb2294bbe757a56735369d227b64317249021	3736	herramienta	por subsistema	outside_document_and_manifest_parsers	D-44	docs/specs/H6.md:684
+excluded	tools/stubgen/gen_c.py	480851f050b3ceb58d55224005772627daa42150	97620	herramienta	por subsistema	outside_document_and_manifest_parsers	D-101,D-109,D-110,D-122,D-123,D-124,D-125,D-127,D-128,D-129,D-13,D-132,D-147,D-152,D-16,D-172,D-18,D-190,D-191,D-197,D-198,D-199,D-200,D-201,D-209,D-211,D-214,D-215,D-218,D-22,D-220,D-221,D-222,D-223,D-224,D-23,D-24,D-247,D-255,D-256,D-275,D-32,D-42,D-51,D-52,D-53,D-55,D-56,D-57,D-82,D-83,D-92,D-95	docs/specs/SK.md:128
+excluded	tools/stubgen/gen_guest.py	9ada9aa1b37f8626162c40d2a8497eb20b0d4aec	2712	herramienta	por subsistema	outside_document_and_manifest_parsers	D-22,D-23,D-43	-
+excluded	tools/stubgen/modelo.py	132e149fdeacf68b913cef6068e600afb555da33	116255	herramienta	por subsistema	outside_document_and_manifest_parsers	D-116,D-123,D-124,D-125,D-126,D-127,D-128,D-129,D-130,D-140,D-147,D-152,D-173,D-190,D-191,D-197,D-198,D-199,D-200,D-201,D-209,D-211,D-213,D-215,D-217,D-218,D-221,D-222,D-223,D-224,D-23,D-237,D-245,D-247,D-254,D-255,D-256,D-272,D-275,D-277,D-51,D-52,D-55,D-57,D-62,D-64,D-77,D-82,D-83,D-86,D-95	docs/specs/S11.md:332
+excluded	tools/stubgen/stubgen.py	10576ae0e88439de5ed0e5abd71290102e131e54	3054	herramienta	por subsistema	outside_document_and_manifest_parsers	D-130,D-245,D-30,D-31,D-32	-
+excluded	tools/stubgen/tests/test_contenido.py	f311a64a1d0a6347b1c5011922c0fce88f17d07d	27967	herramienta	por subsistema	outside_document_and_manifest_parsers	D-122,D-124,D-125,D-126,D-128,D-130,D-131,D-134,D-153,D-168,D-173,D-188,D-189,D-191,D-193,D-197,D-198,D-201,D-205,D-208,D-209,D-211,D-213,D-215,D-217,D-223,D-224,D-237,D-250,D-251,D-255,D-256,D-263,D-43,D-46,D-47,D-62,D-64,D-95	-
+excluded	tools/stubgen/tests/test_determinismo.py	775072c1a4c339152f5930d9b3c27c510aab6a5e	2219	herramienta	por subsistema	outside_document_and_manifest_parsers		-
+excluded	tools/stubgen/tests/test_dll_prueba.py	69d8735960d605604969766404fb2c5bdb96199c	2069	herramienta	por subsistema	outside_document_and_manifest_parsers	D-193	-
+excluded	tools/stubgen/tests/test_esquema.py	18ac6992a0b3300a4ce49736d2e52b4338467d01	52937	herramienta	por subsistema	outside_document_and_manifest_parsers	D-123,D-124,D-125,D-126,D-127,D-128,D-129,D-130,D-147,D-245,D-64,D-82,D-83	-
+excluded	tools/stubgen/tests/test_h6.py	02038ab766e09c66995800829251c9483d658f60	6376	herramienta	por subsistema	outside_document_and_manifest_parsers	D-223,D-23,D-271	-
+excluded	tools/stubgen/tests/test_h6b.py	a6e5639e9934aa7eb89dbf81f7d75600d2defe9e	3573	herramienta	por subsistema	outside_document_and_manifest_parsers	D-275	-
+excluded	tools/stubgen/tests/test_incremental.py	2d5f3da52031535d5b59cbaf25d316de21c99c38	2053	herramienta	por subsistema	outside_document_and_manifest_parsers	D-245	-
+excluded	tools/stubgen/tests/test_s10.py	87760717c30d283c20a0ba1e49eea5a2aab04f69	11835	herramienta	por subsistema	outside_document_and_manifest_parsers	D-209,D-211,D-213,D-237,D-51	docs/specs/S10.md:1011,docs/specs/S10.md:1175,docs/specs/S10.md:1350
+excluded	tools/stubgen/tests/test_s11.py	ab69609cb02ae14a95ce56634f517b5126ea1d6a	10761	herramienta	por subsistema	outside_document_and_manifest_parsers	D-124,D-221,D-222,D-223,D-224	-
+excluded	tools/stubgen/tests/test_s12.py	66b12e9c5e3617c7cfb636de76efda0de01d566a	23659	herramienta	por subsistema	outside_document_and_manifest_parsers	D-124,D-128,D-224,D-23,D-24,D-255	-
+excluded	tools/stubgen/tests/test_s9.py	65342a6258846c188d9dc9944285880d3662bcaf	20337	herramienta	por subsistema	outside_document_and_manifest_parsers	D-197,D-198,D-200,D-201,D-245	-
+excluded	tools/stubgen/tests/test_sk.py	1a2f7631bd7cc769a05b6afe4ef99acc4a7eca5f	3097	herramienta	por subsistema	outside_document_and_manifest_parsers	D-214	-
+excluded	tools/stubgen/tests/test_sm.py	0f823186f19f46ab331b309e77de16144351c30a	7811	herramienta	por subsistema	outside_document_and_manifest_parsers	D-172,D-217,D-218,D-245,D-248,D-51	-
+excluded	tools/stubgen/tests/test_st.py	0bf3b9b96406ea9d0c6ac0ab4cab68e3a1a7d6ac	11213	herramienta	por subsistema	outside_document_and_manifest_parsers	D-191,D-215	docs/specs/ST.md:253,docs/specs/ST.md:450
+excluded	tools/stubgen/tests/test_text32.py	4e458cd58ad9dd2f555281ea9369df5a46a0d9f5	11496	herramienta	por subsistema	outside_document_and_manifest_parsers	D-268,D-272	docs/specs/H6.md:374
+excluded	tools/stubgen/tests/test_tipos.py	6d8e9db18ec8f6677e62bbaa1f0942bfa7df61de	4964	herramienta	por subsistema	outside_document_and_manifest_parsers	D-127,D-128	-
