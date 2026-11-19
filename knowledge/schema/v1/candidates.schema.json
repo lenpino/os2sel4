@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "T0 — inferencias separadas v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "revision", "candidates"],
+  "properties": {
+    "schema_version": {"type": "integer", "enum": [1]},
+    "revision": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "origin", "target", "type", "provenance", "validation", "citation", "reason"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+          "origin": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._/@-]*$"},
+          "target": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._/@-]*$"},
+          "type": {
+            "type": "string",
+            "enum": [
+              "depends_on",
+              "affects",
+              "refines",
+              "supersedes",
+              "contradicts",
+              "implements",
+              "verifies",
+              "closes",
+              "evidenced_by",
+              "belongs_to",
+              "related_to",
+              "introduced_by",
+              "reported_in"
+            ]
+          },
+          "provenance": {"type": "string", "enum": ["inferred"]},
+          "validation": {"type": "string", "enum": ["pending_review"]},
+          "citation": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+          "reason": {"type": "string", "pattern": "\\S"}
+        }
+      }
+    }
+  }
+}

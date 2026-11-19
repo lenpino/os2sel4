@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "T0 — lote aceptado v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "revision", "citations", "entities", "provisions", "relations", "issues"],
+  "properties": {
+    "schema_version": {"type": "integer", "enum": [1]},
+    "revision": {"$ref": "#/$defs/commit"},
+    "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}},
+    "entities": {"type": "array", "items": {"$ref": "#/$defs/entity"}},
+    "provisions": {"type": "array", "items": {"$ref": "#/$defs/provision"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}},
+    "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}}
+  },
+  "$defs": {
+    "token": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._-]*$"},
+    "ref": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9._/@-]*$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "commit": {"type": "string", "pattern": "^[a-f0-9]{40}$"},
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "stage"],
+      "properties": {
+        "subject": {"$ref": "#/$defs/ref"},
+        "stage": {"type": "string", "enum": ["implementation", "verification", "closure"]}
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "commit", "path", "quote", "authority"],
+      "properties": {
+        "id": {"$ref": "#/$defs/token"},
+        "commit": {"$ref": "#/$defs/commit"},
+        "path": {"$ref": "#/$defs/text"},
+        "quote": {"$ref": "#/$defs/text"},
+        "resolves": {"$ref": "#/$defs/token"},
+        "authority": {"type": "string", "enum": ["normative", "approved_spec", "evidence", "implementation", "proposal", "historical"]},
+        "attestation": {"$ref": "#/$defs/attestation"},
+        "whole_decision_replacement": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["prior", "successor"],
+          "properties": {"prior": {"$ref": "#/$defs/token"}, "successor": {"$ref": "#/$defs/token"}}
+        }
+      }
+    },
+    "alias": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "citation"],
+      "properties": {"name": {"$ref": "#/$defs/text"}, "citation": {"$ref": "#/$defs/token"}}
+    },
+    "round": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spec", "number"],
+      "properties": {
+        "spec": {"$ref": "#/$defs/token"},
+        "variant": {"$ref": "#/$defs/token"},
+        "number": {"type": "string", "pattern": "^R[0-9]+[a-z]?$"}
+      }
+    },
+    "entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "id", "type", "title", "status", "citation"],
+      "properties": {
+        "schema_version": {"type": "integer", "enum": [1]},
+        "id": {"$ref": "#/$defs/ref"},
+        "type": {
+          "type": "string",
+          "enum": [
+            "concept",
+            "subsystem",
+            "spec",
+            "round",
+            "decision",
+            "rule",
+            "contract",
+            "evidence",
+            "test",
+            "bug",
+            "artifact",
+            "source"
+          ]
+        },
+        "title": {"$ref": "#/$defs/text"},
+        "status": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "approved",
+            "proposed",
+            "rejected",
+            "historical",
+            "active",
+            "closed",
+            "implemented",
+            "verified",
+            "open",
+            "fixed",
+            "confirmed",
+            "observed"
+          ]
+        },
+        "citation": {"$ref": "#/$defs/token"},
+        "status_text": {"$ref": "#/$defs/text"},
+        "aliases": {"type": "array", "items": {"$ref": "#/$defs/alias"}},
+        "round": {"$ref": "#/$defs/round"}
+      }
+    },
+    "provision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "id", "owner", "decision", "key", "revision", "scopes", "status", "citation"],
+      "properties": {
+        "schema_version": {"type": "integer", "enum": [1]},
+        "id": {"$ref": "#/$defs/ref"},
+        "owner": {"$ref": "#/$defs/token"},
+        "decision": {"$ref": "#/$defs/token"},
+        "key": {"$ref": "#/$defs/token"},
+        "revision": {"$ref": "#/$defs/commit"},
+        "scopes": {"type": "array", "items": {"$ref": "#/$defs/token"}},
+        "status": {"type": "string", "enum": ["approved", "provisional", "proposed", "rejected", "historical", "unknown"]},
+        "citation": {"$ref": "#/$defs/token"}
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "origin", "target", "citation", "provenance", "validation"],
+      "properties": {
+        "id": {"$ref": "#/$defs/token"},
+        "type": {
+          "type": "string",
+          "enum": [
+            "depends_on",
+            "affects",
+            "refines",
+            "supersedes",
+            "contradicts",
+            "implements",
+            "verifies",
+            "closes",
+            "evidenced_by",
+            "belongs_to",
+            "related_to",
+            "introduced_by",
+            "reported_in"
+          ]
+        },
+        "origin": {"$ref": "#/$defs/ref"},
+        "target": {"$ref": "#/$defs/ref"},
+        "citation": {"$ref": "#/$defs/token"},
+        "provenance": {"type": "string", "enum": ["explicit", "derived"]},
+        "validation": {"type": "string", "enum": ["accepted"]},
+        "scopes": {"type": "array", "items": {"$ref": "#/$defs/token"}},
+        "extent": {"type": "string", "enum": ["partial", "whole_provision", "whole_decision"]},
+        "derivation": {"type": "string", "enum": ["round-parent.v1"]},
+        "basis": {"$ref": "#/$defs/token"}
+      }
+    },
+    "issue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "severity", "status", "subjects", "scopes", "reason", "citation"],
+      "properties": {
+        "id": {"$ref": "#/$defs/token"},
+        "kind": {
+          "type": "string",
+          "enum": [
+            "possible_conflict",
+            "confirmed_conflict",
+            "resolved_documentary_difference",
+            "implementation_difference",
+            "experimental_difference",
+            "unresolved_reference",
+            "ambiguous_identity",
+            "incomplete_source"
+          ]
+        },
+        "severity": {"type": "string", "enum": ["blocking", "review_required", "informational"]},
+        "status": {"type": "string", "enum": ["open", "resolved"]},
+        "subjects": {"type": "array", "items": {"$ref": "#/$defs/ref"}},
+        "scopes": {"type": "array", "items": {"$ref": "#/$defs/token"}},
+        "reason": {"$ref": "#/$defs/text"},
+        "unresolved": {"$ref": "#/$defs/text"},
+        "citation": {"$ref": "#/$defs/token"},
+        "resolution": {"$ref": "#/$defs/token"}
+      }
+    }
+  }
+}
