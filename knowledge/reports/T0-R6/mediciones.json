@@ -1,0 +1,256 @@
+{
+  "codificacion": "o200k_base",
+  "consultas": {
+    "atribucion": {
+      "cambios_verificados_en_metadata": 0,
+      "documental": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 5,
+        "omisiones": [],
+        "rutas": 5,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 5,
+        "rutas_obligatorias_recuperadas": 5,
+        "testigos": 5,
+        "testigos_esperados": 5,
+        "tokens": 18923
+      },
+      "estados_verificados_en_metadata": 0,
+      "metadata": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 6,
+        "omisiones": [],
+        "rutas": 5,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 5,
+        "rutas_obligatorias_recuperadas": 5,
+        "testigos": 5,
+        "testigos_esperados": 5,
+        "tokens": 2476
+      },
+      "relaciones_entregadas_en_metadata": 4
+    },
+    "limites": {
+      "cambios_verificados_en_metadata": 3,
+      "documental": {
+        "capturas": 2,
+        "capturas_esperadas": 2,
+        "documentos_por_revision": 10,
+        "omisiones": [],
+        "rutas": 7,
+        "rutas_adicionales": [
+          "docs/investigacion/s0/2026-11-16b/LDT2.TXT",
+          "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt"
+        ],
+        "rutas_obligatorias": 5,
+        "rutas_obligatorias_recuperadas": 5,
+        "testigos": 7,
+        "testigos_esperados": 7,
+        "tokens": 20291
+      },
+      "estados_verificados_en_metadata": 7,
+      "metadata": {
+        "capturas": 2,
+        "capturas_esperadas": 2,
+        "documentos_por_revision": 14,
+        "omisiones": [],
+        "rutas": 11,
+        "rutas_adicionales": [
+          "docs/investigacion/s0/2026-11-16b/LDT2.TXT",
+          "docs/investigacion/s0/2026-11-17/RECOLECCION.txt",
+          "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt",
+          "docs/investigacion/s0/2026-11-18/RECOLECCION.txt",
+          "test/fixtures/s0/LDTD.txt",
+          "test/h6b/README.md"
+        ],
+        "rutas_obligatorias": 5,
+        "rutas_obligatorias_recuperadas": 5,
+        "testigos": 7,
+        "testigos_esperados": 7,
+        "tokens": 11421
+      },
+      "relaciones_entregadas_en_metadata": 7
+    },
+    "medicion": {
+      "cambios_verificados_en_metadata": 0,
+      "documental": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 11,
+        "omisiones": [],
+        "rutas": 7,
+        "rutas_adicionales": [
+          "docs/investigacion/s0/2026-11-18/RECOLECCION.txt"
+        ],
+        "rutas_obligatorias": 6,
+        "rutas_obligatorias_recuperadas": 6,
+        "testigos": 14,
+        "testigos_esperados": 14,
+        "tokens": 23180
+      },
+      "estados_verificados_en_metadata": 2,
+      "metadata": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 15,
+        "omisiones": [],
+        "rutas": 12,
+        "rutas_adicionales": [
+          "docs/fuentes.md",
+          "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+          "docs/investigacion/s0/2026-11-17/RECOLECCION.txt",
+          "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt",
+          "docs/investigacion/s0/2026-11-18/RECOLECCION.txt",
+          "docs/reglas-arquitectura.toml"
+        ],
+        "rutas_obligatorias": 6,
+        "rutas_obligatorias_recuperadas": 6,
+        "testigos": 14,
+        "testigos_esperados": 14,
+        "tokens": 7775
+      },
+      "relaciones_entregadas_en_metadata": 3
+    },
+    "paginacion": {
+      "cambios_verificados_en_metadata": 3,
+      "documental": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 5,
+        "omisiones": [],
+        "rutas": 2,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 2,
+        "rutas_obligatorias_recuperadas": 2,
+        "testigos": 5,
+        "testigos_esperados": 5,
+        "tokens": 14512
+      },
+      "estados_verificados_en_metadata": 8,
+      "metadata": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 5,
+        "omisiones": [],
+        "rutas": 2,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 2,
+        "rutas_obligatorias_recuperadas": 2,
+        "testigos": 5,
+        "testigos_esperados": 5,
+        "tokens": 4647
+      },
+      "relaciones_entregadas_en_metadata": 3
+    },
+    "reserva": {
+      "cambios_verificados_en_metadata": 1,
+      "documental": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 6,
+        "omisiones": [],
+        "rutas": 2,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 2,
+        "rutas_obligatorias_recuperadas": 2,
+        "testigos": 5,
+        "testigos_esperados": 5,
+        "tokens": 13342
+      },
+      "estados_verificados_en_metadata": 2,
+      "metadata": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 6,
+        "omisiones": [],
+        "rutas": 2,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 2,
+        "rutas_obligatorias_recuperadas": 2,
+        "testigos": 5,
+        "testigos_esperados": 5,
+        "tokens": 5160
+      },
+      "relaciones_entregadas_en_metadata": 5
+    },
+    "retirada": {
+      "cambios_verificados_en_metadata": 1,
+      "documental": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 7,
+        "omisiones": [],
+        "rutas": 3,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 3,
+        "rutas_obligatorias_recuperadas": 3,
+        "testigos": 9,
+        "testigos_esperados": 9,
+        "tokens": 19022
+      },
+      "estados_verificados_en_metadata": 3,
+      "metadata": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 6,
+        "omisiones": [],
+        "rutas": 3,
+        "rutas_adicionales": [],
+        "rutas_obligatorias": 3,
+        "rutas_obligatorias_recuperadas": 3,
+        "testigos": 9,
+        "testigos_esperados": 9,
+        "tokens": 5971
+      },
+      "relaciones_entregadas_en_metadata": 1
+    },
+    "selector": {
+      "cambios_verificados_en_metadata": 1,
+      "documental": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 11,
+        "omisiones": [],
+        "rutas": 8,
+        "rutas_adicionales": [
+          "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+          "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+          "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt"
+        ],
+        "rutas_obligatorias": 5,
+        "rutas_obligatorias_recuperadas": 5,
+        "testigos": 6,
+        "testigos_esperados": 6,
+        "tokens": 66918
+      },
+      "estados_verificados_en_metadata": 2,
+      "metadata": {
+        "capturas": 0,
+        "capturas_esperadas": 0,
+        "documentos_por_revision": 14,
+        "omisiones": [],
+        "rutas": 12,
+        "rutas_adicionales": [
+          "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+          "docs/investigacion/s0/2026-11-17/RECOLECCION.txt",
+          "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+          "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+          "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt",
+          "docs/investigacion/s0/2026-11-18/RECOLECCION.txt",
+          "test/h6b/README.md"
+        ],
+        "rutas_obligatorias": 5,
+        "rutas_obligatorias_recuperadas": 5,
+        "testigos": 6,
+        "testigos_esperados": 6,
+        "tokens": 7170
+      },
+      "relaciones_entregadas_en_metadata": 3
+    }
+  },
+  "corte": "28c3608688ddc9df467828ae3b99958f97ef2553",
+  "modelo": "gpt-4o",
+  "tokenizador": "gpt-tokenizer 3.4.0"
+}

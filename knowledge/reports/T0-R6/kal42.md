@@ -1,0 +1,13 @@
+# Decisión pendiente sobre kal42
+
+Se solicita al arquitecto elegir una vía de integración. Recomiendo publicar las transcripciones en una ubicación documental versionada y migrar juntas las rutas de publicación y consumo. La reserva sigue afectando el cierre final de T0. [Caso mínimo y fuentes del diagnóstico](../T0-R4/resultado.md)
+
+La regla de SK comprueba texto y rutas fuera de las ubicaciones que reconoce como documentales o generadas. El JSON publicado de R2 cae en ese alcance y conserva ortografías históricas que el registro debe preservar. El mismo extracto mínimo falla bajo el área de metadata y pasa en la ubicación documental de control. La variante C de control falla. Esta diferencia permite evaluar las tres alternativas manteniendo el objetivo de detectar identificadores obsoletos en código. [Spec SK](../../../docs/specs/SK.md) · [Auditor reproducible](../T0-R4/auditar.py)
+
+| Alternativa | Qué preserva | Impacto y condición de aceptación |
+| --- | --- | --- |
+| **1. Ubicación documental versionada** | Conserva los bytes, los esquemas y los commits de origen. Los cortes históricos siguen recuperables en Git. | Acordar una ruta documental dedicada y mover las publicaciones afectadas junto con sus consumidores, documentando la migración. Comparar SHA-256 y referencias antes y después. Comprobar que la transcripción está en la ubicación aprobada y que la regla sigue rechazando el control de código. |
+| **2. Localizadores con recuperación literal** | Conserva ruta, commit, posición, longitud e identidad del documento fuente. Recupera el texto original al consultar. | Requiere versionar el formato, migrar productores y consumidores y definir cómo se recuperan los blobs desde clones incompletos o exportaciones. Verificar la igualdad de cada cita obtenida y el comportamiento ante un objeto Git ausente antes de reemplazar una publicación. |
+| **3. Excepción acotada a artefacto y corte** | Conserva el artefacto literal en su ruta actual. | Requiere una autorización que identifique ruta, commit y contenido exactos, y una prueba de que el control sigue protegiendo el código y detecta artefactos nuevos. Cada regeneración que cambie los bytes vuelve a requerir revisión de la excepción. |
+
+La alternativa 1 tiene el menor impacto en la fidelidad literal y en el formato de los consumidores. Su aceptación depende de aprobar la ubicación y la migración de rutas y de ejecutar la CI general con los controles originales. Las alternativas 2 y 3 requieren, respectivamente, un cambio de contrato de publicación o una excepción explícita. La decisión y su implementación siguen pendientes.

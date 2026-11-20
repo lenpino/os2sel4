@@ -39,7 +39,7 @@ class ContextR5(unittest.TestCase):
         rule = self.provider.collect("entidad", ["A8.2"])
         self.assertEqual(rule["required_context"]["rules"][0]["id"], "A8.2")
         with self.assertRaisesRegex(Invalid, "fuera del piloto"):
-            self.provider.collect("entidad", ["D-214"])
+            self.provider.collect("entidad", ["D-999999"])
 
     def test_topics_preserve_known_and_disputed_scopes(self):
         result = self.provider.collect("incertidumbres", ["LDT", "BUG-001"])
@@ -50,6 +50,32 @@ class ContextR5(unittest.TestCase):
         self.assertEqual(candidate["validation"], "pending_review")
         self.assertNotIn(candidate["id"], {e["id"] for e in result["required_context"]["dependencies"]})
         self.assertTrue(all(p["scope"] != "retirada-hilo" for p in result["required_context"]["obligations"]))
+
+    def test_coverage_distinguishes_pilot_extraction_inventory_and_pending(self):
+        for target, level in [
+            ("D-278", "pilot_semantic"),
+            ("BUG-001", "pilot_evidence"),
+            ("D-214", "extracted_uninterpreted"),
+            ("monitor/ldt.c", "pilot_semantic"),
+            (".gitignore", "inventoried"),
+            ("docs/investigacion/h5/2026-11-08/HITO5.DLL.lxdump.txt", "pending_source"),
+        ]:
+            with self.subTest(target=target):
+                packet = self.provider.collect("vigencia", [target])
+                self.assertEqual(packet["coverage"]["targets"][0]["level"], level)
+                self.assertTrue(packet["coverage"]["absence"])
+                if level in {"extracted_uninterpreted", "inventoried", "pending_source"}:
+                    source = packet["coverage"]["targets"][0]["source"]
+                    self.assertTrue(self.sources.blob(source["commit"], source["path"]))
+                    self.assertFalse(packet["required_context"]["obligations"])
+
+    def test_mixed_scope_does_not_promote_extracted_decisions(self):
+        packet = self.provider.collect("preparar", ["D-278", "D-214"], "Evaluar límites del alcance")
+        self.assertEqual([t["level"] for t in packet["coverage"]["targets"]],
+                         ["extracted_uninterpreted", "pilot_semantic"])
+        self.assertTrue(packet["required_context"]["obligations"])
+        self.assertTrue(all(not p["id"].startswith("D-214/")
+                            for p in packet["required_context"]["obligations"]))
 
     def test_required_conditions_cannot_be_promoted_to_optional(self):
         for topic, cid in [("retirada", "argumentos-retiro"), ("medicion", "precondicion-cerrojo"),
@@ -84,7 +110,7 @@ class ContextR5(unittest.TestCase):
             first = dest.read_bytes()
             subprocess.run(cmd + query, cwd=ROOT, check=True)
             self.assertEqual(first, dest.read_bytes())
-            query[1] = "D-214"
+            query[1] = "D-999999"
             invalid = subprocess.run(cmd + query, cwd=ROOT, capture_output=True)
             self.assertNotEqual(invalid.returncode, 0)
             self.assertEqual(first, dest.read_bytes())

@@ -295,6 +295,72 @@
           }
         }
       }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "targets",
+        "normative_scope",
+        "absence",
+        "extraction"
+      ],
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "target",
+              "level"
+            ],
+            "properties": {
+              "target": {
+                "$ref": "#/$defs/token"
+              },
+              "level": {
+                "type": "string",
+                "enum": [
+                  "pilot_semantic",
+                  "pilot_evidence",
+                  "extracted_uninterpreted",
+                  "inventoried",
+                  "pending_source"
+                ]
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "commit",
+                  "path"
+                ],
+                "properties": {
+                  "commit": {
+                    "$ref": "#/$defs/commit"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/token"
+                  }
+                }
+              },
+              "inventory_reason": {
+                "$ref": "#/$defs/token"
+              }
+            }
+          }
+        },
+        "normative_scope": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "absence": {
+          "$ref": "#/$defs/token"
+        },
+        "extraction": {
+          "$ref": "#/$defs/commit"
+        }
+      }
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -527,6 +593,10 @@
           "$ref": "#/$defs/token"
         }
       }
+    },
+    "commit": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
     }
   }
 }

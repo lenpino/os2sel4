@@ -1,6 +1,5 @@
-"""Local T0-R5 queries over the approved LDT dossier."""
+"""Local T0 queries over the approved LDT dossier and R2 coverage."""
 import argparse
-import hashlib
 import json
 import sys
 from collections import defaultdict
@@ -9,7 +8,7 @@ from pathlib import Path
 KNOWLEDGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KNOWLEDGE / "pilot"))
 
-from ldt import CANDIDATES, ROOT, TOPICS, OUTPUT, query
+from ldt import CANDIDATES, ROOT, TOPICS, OUTPUT, R2, git, query
 from storage import Sources, atomic_json, check_shape, require
 
 PILOT = "8f407b1c27800e051d22c02f43cf72deb1cfe406"
@@ -40,7 +39,7 @@ PENDING_SCOPES = {"lx-sin-medir", "desvio-os2mem", "compromiso-parcial"}
 
 
 class Context:
-    def __init__(self, doc, candidates, sources):
+    def __init__(self, doc, candidates, sources, extraction):
         self.doc = doc
         self.batch = doc["batch"]
         self.candidates = candidates["candidates"]
@@ -48,16 +47,33 @@ class Context:
         self.provisions = {p["id"]: p for p in self.batch["provisions"]}
         self.entities = {e["id"]: e for e in self.batch["entities"]}
         self.citations = {c["id"]: c for c in self.batch["citations"]}
+        self.extracted = {e["id"]: e for e in extraction["batch"]["entities"]}
+        self.extracted_citations = {c["id"]: c for c in extraction["batch"]["citations"]}
+        self.inventory = {row["path"]: row for row in extraction["inventory"]}
         self.states = defaultdict(dict)
         for row in doc["indexes"]["provision_scopes"]:
             self.states[row["provision"]][row["scope"]] = row["state"]
 
     @classmethod
     def approved(cls, sources):
-        from ldt import git
         dossier = git(sources, "show", f"{PILOT}:{OUTPUT.relative_to(ROOT)}")
         candidates = git(sources, "show", f"{PILOT}:{CANDIDATES.relative_to(ROOT)}")
-        return cls(json.loads(dossier), json.loads(candidates), sources)
+        extraction = git(sources, "show", f"{R2}:knowledge/records/T0-R2/extraction.json")
+        return cls(json.loads(dossier), json.loads(candidates), sources, json.loads(extraction))
+
+    def target_coverage(self, target, topics, provisions):
+        if topics or provisions or target in self.entities:
+            kind = self.entities.get(target, {}).get("type")
+            level = "pilot_evidence" if target in {"atribucion", "LDTD"} or kind in {"bug", "evidence"} else "pilot_semantic"
+            return {"target": target, "level": level}
+        if target in self.extracted:
+            citation = self.extracted_citations[self.extracted[target]["citation"]]
+            return {"target": target, "level": "extracted_uninterpreted",
+                    "source": {k: citation[k] for k in ("commit", "path")}}
+        item = self.inventory[target]
+        level = {"processed": "extracted_uninterpreted", "pending": "pending_source", "excluded": "inventoried"}[item["state"]]
+        return {"target": target, "level": level, "inventory_reason": item["rule"],
+                "source": {"commit": self.batch["revision"], "path": target}}
 
     def topics_for(self, target):
         if target in TOPICS:
@@ -70,7 +86,8 @@ class Context:
         direct = {pid for pid, p in self.provisions.items()
                   if (p["owner"] == key or pid.split("@")[0] == key)
                   and p["revision"].startswith(revision)}
-        require(direct or target in self.entities, f"identificador fuera del piloto: {target}")
+        require(direct or target in self.entities or target in self.extracted or target in self.inventory,
+                f"identificador fuera del piloto y sin cobertura conocida: {target}")
         topics = {t for t, ids in self.doc["topics"].items() if direct.intersection(ids)}
         # An individual provision can carry no topic of its own.
         if direct and not topics:
@@ -92,11 +109,12 @@ class Context:
             require(len(targets) == 1 and targets[0] not in TOPICS, "indique una entidad o disposición")
         if action == "preparar":
             require(objective and objective.strip(), "falta el objetivo de desarrollo")
-        topics, direct = set(), set()
-        for target in targets:
+        topics, direct, coverage = set(), set(), []
+        for target in sorted(set(targets)):
             matched_topics, matched_provisions = self.topics_for(target)
             topics.update(matched_topics)
             direct.update(matched_provisions)
+            coverage.append(self.target_coverage(target, matched_topics, matched_provisions))
 
         selected, required, links, issues = set(direct), set(), {}, {}
         support = defaultdict(set)
@@ -180,7 +198,8 @@ class Context:
             anchors = {pid for topic in topics for pid in self.doc["topics"].get(topic, [])}
         focus = {}
         if action == "entidad":
-            focus["matches"] = sorted(set(targets) & (self.entities.keys() | VIEWS.keys()) or direct)
+            known = self.entities.keys() | VIEWS.keys() | self.extracted.keys() | self.inventory.keys()
+            focus["matches"] = sorted(set(targets) & known or direct)
         elif action == "vigencia":
             focus["provisions"] = sorted(anchors & self.provisions.keys())
             focus["changes"] = sorted(r["id"] for r in links.values()
@@ -215,6 +234,12 @@ class Context:
             "schema_version": 1,
             "request": {"query": action, "targets": sorted(set(targets)), "objective": objective or ""},
             "focus": focus,
+            "coverage": {
+                "targets": coverage,
+                "normative_scope": ["D-205", "D-211", "D-275", "D-277", "D-278"],
+                "absence": "Un resultado vacío o parcial no descarta obligaciones, dependencias ni incertidumbres fuera del alcance validado.",
+                "extraction": R2,
+            },
             "repository": {"commit": self.batch["revision"], "pilot": PILOT},
             "required_context": {
                 "decisions": grouped["decision"], "rules": grouped["rule"], "contracts": grouped["contract"],
