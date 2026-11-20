@@ -185,10 +185,16 @@ def validate_conditions(sources, spec, close):
 
 def check_publication_cuts(published, base):
     kind = published.get("kind")
-    require(published.get("manifest_version") == 1 and published.get("knowledge_schema_version") == 1
-            and kind in ("spec_close", "audit_followup"), "formato de publicación base no reconocido")
-    parent = published.get("range" if kind == "spec_close" else "base")
-    require(isinstance(parent, dict), "publicación base sin corte de avance")
-    advance = parent.get("to_commit" if kind == "spec_close" else "advance_commit")
+    require(published.get("manifest_version") == 1 and published.get("knowledge_schema_version") == 1,
+            "formato de publicación base no reconocido")
+    if kind == "baseline":
+        advance = published.get("advance_commit")
+        require((advance, published.get("source_cut")) == (T0_ADVANCE, T0),
+                "cortes restaurados de T0 incorrectos")
+    else:
+        require(kind in ("spec_close", "audit_followup"), "formato de publicación base no reconocido")
+        parent = published.get("range" if kind == "spec_close" else "base")
+        require(isinstance(parent, dict), "publicación base sin corte de avance")
+        advance = parent.get("to_commit" if kind == "spec_close" else "advance_commit")
     require((advance, published.get("source_cut")) == (base["advance_commit"], base["source_cut"]),
             "cortes de la base difieren del manifiesto publicado")

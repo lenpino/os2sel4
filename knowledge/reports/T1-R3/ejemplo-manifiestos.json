@@ -1,0 +1,253 @@
+{
+  "baseline": {
+    "base": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "commit": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+      "manifest": {
+        "path": "knowledge/reports/T0-integracion/manifiesto.json",
+        "sha256": "992cd3071b99db6c4a3913204d353674236e080542093e884add5755dd715717"
+      },
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+    },
+    "manifest": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "artifacts": {
+        "candidates": {
+          "path": "candidates.json",
+          "sha256": "44cae2b1be763dfd4961cf1ce53d8cbb3e0b77ffa9baa1d93286aed0578db7bf"
+        },
+        "dependencies": {
+          "path": "annotations.json",
+          "sha256": "150059b944d5758a72edf631e4955a850231a06277a93ae956f9ab6cc41aef9e"
+        },
+        "knowledge": {
+          "path": "knowledge.json",
+          "sha256": "8231762bcbdeaec1885cddf9278df313220dc122666322da57263b640af87aba"
+        }
+      },
+      "kind": "baseline",
+      "knowledge_schema_version": 1,
+      "manifest_version": 1,
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+    },
+    "publication": {
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+      "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce"
+    },
+    "record": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "approval": null,
+      "catalog": {
+        "commit": "59e13744c91d1d16429e19876d60b2c062ec7ae1",
+        "path": "knowledge/records/T0-R2/extraction.json",
+        "sha256": "fe8a96c8c4181206a0e8618a9aa8338e9560f3dd9c866cd667f937f3ce47b4a6"
+      },
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce",
+      "manifest": {
+        "path": "knowledge/reports/T0-integracion/manifiesto.json",
+        "sha256": "992cd3071b99db6c4a3913204d353674236e080542093e884add5755dd715717"
+      },
+      "operation": "baseline",
+      "predecessor": null,
+      "request": null,
+      "restored_from": null,
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+      "version": 1
+    }
+  },
+  "published": {
+    "base": {
+      "advance_commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+      "commit": "2c978bfb2b69048f0b4107d0a1251c316526a6ae",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "dbdcec9cf5dd6d6f031728bc2c5860629bddd03998c630ba13f450914d63c1ca"
+      },
+      "source_cut": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d"
+    },
+    "manifest": {
+      "artifacts": {
+        "candidates": {
+          "path": "candidates.json",
+          "sha256": "1eb22b32b2e8fcb9f40101a0dc2eb8c006ac436a23479e2c9cfb68e71ce98c7a"
+        },
+        "delta": {
+          "path": "delta.json",
+          "sha256": "f4cd310337f10ccff6c9802dfd87ab8255c4a0e017797bf92fb0656604b41de3"
+        },
+        "dependencies": {
+          "path": "annotations.json",
+          "sha256": "d70bb41124cb0a8e628b40e2875dc2e70e8594c60595ce92a20eb8f1c528db72"
+        },
+        "knowledge": {
+          "path": "knowledge.json",
+          "sha256": "8268fd391ada4db6711be9a109547fd56f5c283170a9390b805419b1948a9e29"
+        },
+        "validation": {
+          "path": "validation.json",
+          "sha256": "a7f5161c56bbf9ba13a1d0306c77c58b90be233483a7e5990b1bab8af0fef891"
+        }
+      },
+      "audit": {
+        "report": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "# Informe Codex S20"
+        },
+        "reviewed_commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+        "scope": "S20",
+        "state": "recorded"
+      },
+      "base": {
+        "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+        "commit": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+        "manifest": {
+          "path": "knowledge/reports/T0-integracion/manifiesto.json",
+          "sha256": "992cd3071b99db6c4a3913204d353674236e080542093e884add5755dd715717"
+        },
+        "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+      },
+      "kind": "spec_close",
+      "knowledge_schema_version": 1,
+      "manifest_version": 1,
+      "missing_sources": [
+        {
+          "critical": true,
+          "reason": "fuente ausente",
+          "scope": "reserva",
+          "source": "docs/investigacion/t1-r2/fuente-critica.md"
+        }
+      ],
+      "range": {
+        "from_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+        "to_commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff"
+      },
+      "source_cut": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+      "spec": {
+        "approval": {
+          "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+          "path": "docs/specs/S20.md",
+          "quote": "El arquitecto aprueba y cierra definitivamente la Spec S20 sintética."
+        },
+        "approved_version": {
+          "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+          "path": "docs/specs/S20.md",
+          "quote": "# Spec S20 sintética"
+        },
+        "closure": {
+          "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+          "path": "docs/specs/S20.md",
+          "quote": "El arquitecto aprueba y cierra definitivamente la Spec S20 sintética."
+        },
+        "closure_commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+        "conditions": [],
+        "id": "S20",
+        "scope": "S20"
+      }
+    },
+    "publication": {
+      "content": "content-011083e8509e31af3035218f63c45d570345150374a5c59822f6a117de82ba35",
+      "git": "2c978bfb2b69048f0b4107d0a1251c316526a6ae",
+      "id": "pub-3f5fb3efd21ab8c97d59ae29afbac4eb28a2498ed916ff791bd0fcbdf6813f66"
+    },
+    "record": {
+      "advance_commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+      "approval": {
+        "path": "approval.json",
+        "sha256": "053375e7274141a929d296185765a889c89d496136980290d3bb5f7b38785581"
+      },
+      "catalog": {
+        "commit": "59e13744c91d1d16429e19876d60b2c062ec7ae1",
+        "path": "knowledge/records/T0-R2/extraction.json",
+        "sha256": "fe8a96c8c4181206a0e8618a9aa8338e9560f3dd9c866cd667f937f3ce47b4a6"
+      },
+      "content": "content-011083e8509e31af3035218f63c45d570345150374a5c59822f6a117de82ba35",
+      "id": "pub-3f5fb3efd21ab8c97d59ae29afbac4eb28a2498ed916ff791bd0fcbdf6813f66",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "dbdcec9cf5dd6d6f031728bc2c5860629bddd03998c630ba13f450914d63c1ca"
+      },
+      "operation": "publish",
+      "predecessor": {
+        "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+        "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+        "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce"
+      },
+      "request": "request-56d7df6be5f940ab161fbb24b672c38d7ebacbfbcada625dc6ec61728fecf680",
+      "restored_from": null,
+      "source_cut": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+      "version": 1
+    }
+  },
+  "recovered": {
+    "base": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "commit": "c4bed639f1138ca1b5e6c7048270dfae58099358",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "09e900d783eb3271f3e7d22779420963007bdf8a59dd00ea7d5d179d0e3c9af8"
+      },
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+    },
+    "manifest": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "artifacts": {
+        "candidates": {
+          "path": "candidates.json",
+          "sha256": "44cae2b1be763dfd4961cf1ce53d8cbb3e0b77ffa9baa1d93286aed0578db7bf"
+        },
+        "dependencies": {
+          "path": "annotations.json",
+          "sha256": "150059b944d5758a72edf631e4955a850231a06277a93ae956f9ab6cc41aef9e"
+        },
+        "knowledge": {
+          "path": "knowledge.json",
+          "sha256": "8231762bcbdeaec1885cddf9278df313220dc122666322da57263b640af87aba"
+        }
+      },
+      "kind": "baseline",
+      "knowledge_schema_version": 1,
+      "manifest_version": 1,
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+    },
+    "publication": {
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "c4bed639f1138ca1b5e6c7048270dfae58099358",
+      "id": "pub-a491e27975552c57dd1ac887a9c80a741452f42e230b5c0356cc29cc0717209a"
+    },
+    "record": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "approval": {
+        "path": "approval.json",
+        "sha256": "87037ab355dcc8efc7fb1fb9c6c9b0f0c3f23fc77c48f6426011fbb5f68e6aec"
+      },
+      "catalog": {
+        "commit": "59e13744c91d1d16429e19876d60b2c062ec7ae1",
+        "path": "knowledge/records/T0-R2/extraction.json",
+        "sha256": "fe8a96c8c4181206a0e8618a9aa8338e9560f3dd9c866cd667f937f3ce47b4a6"
+      },
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "id": "pub-a491e27975552c57dd1ac887a9c80a741452f42e230b5c0356cc29cc0717209a",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "09e900d783eb3271f3e7d22779420963007bdf8a59dd00ea7d5d179d0e3c9af8"
+      },
+      "operation": "recover",
+      "predecessor": {
+        "content": "content-011083e8509e31af3035218f63c45d570345150374a5c59822f6a117de82ba35",
+        "git": "2c978bfb2b69048f0b4107d0a1251c316526a6ae",
+        "id": "pub-3f5fb3efd21ab8c97d59ae29afbac4eb28a2498ed916ff791bd0fcbdf6813f66"
+      },
+      "request": "request-3e909dea76d2b78696cc7518d3e505589a04d138e6f2052bfb21c0d715549b9a",
+      "restored_from": {
+        "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+        "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+        "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce"
+      },
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+      "version": 1
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Local T0 queries over the approved LDT dossier and R2 coverage."""
+"""Local queries pinned to a single current knowledge publication."""
 import argparse
 import json
 import sys
@@ -7,8 +7,10 @@ from pathlib import Path
 
 KNOWLEDGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KNOWLEDGE / "pilot"))
+sys.path.insert(0, str(KNOWLEDGE / "publication"))
 
-from ldt import CANDIDATES, ROOT, TOPICS, OUTPUT, R2, git, query
+from ldt import ROOT, TOPICS, query
+from publication_store import Store, T0
 from storage import Sources, atomic_json, check_shape, require
 
 PILOT = "8f407b1c27800e051d22c02f43cf72deb1cfe406"
@@ -36,19 +38,28 @@ DOCUMENTARY = {
     "alternativas", "presentacion", "resultados", "configuracion-inicial", "medicion-cerrojo",
 }
 PENDING_SCOPES = {"lx-sin-medir", "desvio-os2mem", "compromiso-parcial"}
+PILOT_DECISIONS = ["D-205", "D-211", "D-275", "D-277", "D-278"]
 
 
 class Context:
-    def __init__(self, doc, candidates, sources, extraction):
+    def __init__(self, doc, candidates, sources, extraction, entry, updates):
         self.doc = doc
         self.batch = doc["batch"]
         self.candidates = candidates["candidates"]
         self.sources = sources
+        self.entry = entry
+        self.updates = updates
+        self.qualifications = {row["relation"]: row for update in updates for row in update["evidence"]}
+        self.reviewed = defaultdict(list)
+        for update in updates:
+            for row in update["scope_coverage"]:
+                self.reviewed[row["provision"]].append(row)
         self.provisions = {p["id"]: p for p in self.batch["provisions"]}
         self.entities = {e["id"]: e for e in self.batch["entities"]}
         self.citations = {c["id"]: c for c in self.batch["citations"]}
         self.extracted = {e["id"]: e for e in extraction["batch"]["entities"]}
         self.extracted_citations = {c["id"]: c for c in extraction["batch"]["citations"]}
+        self.extraction_cut = extraction["batch"]["revision"]
         self.inventory = {row["path"]: row for row in extraction["inventory"]}
         self.states = defaultdict(dict)
         for row in doc["indexes"]["provision_scopes"]:
@@ -56,16 +67,23 @@ class Context:
 
     @classmethod
     def approved(cls, sources):
-        dossier = git(sources, "show", f"{PILOT}:{OUTPUT.relative_to(ROOT)}")
-        candidates = git(sources, "show", f"{PILOT}:{CANDIDATES.relative_to(ROOT)}")
-        extraction = git(sources, "show", f"{R2}:knowledge/records/T0-R2/extraction.json")
-        return cls(json.loads(dossier), json.loads(candidates), sources, json.loads(extraction))
+        store = Store(sources.repository)
+        entry = store.current()
+        snapshot = store.snapshot(entry)
+        return cls(snapshot.data("knowledge"), snapshot.data("candidates"), sources,
+                   store.catalog(entry), entry, snapshot.data("dependencies")["updates"])
 
     def target_coverage(self, target, topics, provisions):
+        reviewed = [row for pid in sorted(provisions) for row in self.reviewed.get(pid, [])]
+        if reviewed and not topics:
+            citation = self.citations[self.provisions[reviewed[0]["provision"]]["citation"]]
+            return {"target": target, "level": "extracted_uninterpreted",
+                    "source": {k: citation[k] for k in ("commit", "path")},
+                    "reviewed_scopes": reviewed}
         if topics or provisions or target in self.entities:
             kind = self.entities.get(target, {}).get("type")
             level = "pilot_evidence" if target in {"atribucion", "LDTD"} or kind in {"bug", "evidence"} else "pilot_semantic"
-            return {"target": target, "level": level}
+            return {"target": target, "level": level} | ({"reviewed_scopes": reviewed} if reviewed else {})
         if target in self.extracted:
             citation = self.extracted_citations[self.extracted[target]["citation"]]
             return {"target": target, "level": "extracted_uninterpreted",
@@ -73,7 +91,7 @@ class Context:
         item = self.inventory[target]
         level = {"processed": "extracted_uninterpreted", "pending": "pending_source", "excluded": "inventoried"}[item["state"]]
         return {"target": target, "level": level, "inventory_reason": item["rule"],
-                "source": {"commit": self.batch["revision"], "path": target}}
+                "source": {"commit": self.extraction_cut, "path": target}}
 
     def topics_for(self, target):
         if target in TOPICS:
@@ -118,6 +136,8 @@ class Context:
 
         selected, required, links, issues = set(direct), set(), {}, {}
         support = defaultdict(set)
+        scoped_support = defaultdict(set)
+        scoped_conditions = defaultdict(set)
         application_context = defaultdict(set)
         for topic in sorted(topics):
             packet = query(self.doc, topic)
@@ -126,11 +146,25 @@ class Context:
             conditions = set(CONDITIONS.get(topic, ()))
             required.update(conditions)
             for pid in ids:
-                application_context[pid].update(conditions)
+                if pid not in self.reviewed:
+                    application_context[pid].update(conditions)
             for row in packet["relations"]:
                 links[row["id"]] = row
             for row in packet["uncertainties"]:
                 issues[row["id"]] = row
+
+        if self.updates:
+            evolution = defaultdict(set)
+            for row in self.batch["relations"]:
+                if row["type"] in {"refines", "supersedes"}:
+                    a, b = row["origin"], row["target"]
+                    evolution[a].add(b)
+                    evolution[b].add(a)
+            queue = list(selected)
+            while queue:
+                for endpoint in evolution[queue.pop()] - selected:
+                    selected.add(endpoint)
+                    queue.append(endpoint)
 
         # Close the graph across the selected scopes, retaining the direction of each recorded edge.
         nodes = selected | set(targets)
@@ -139,8 +173,20 @@ class Context:
                 links[row["id"]] = row
         for row in links.values():
             required.add(row["citation"])
+            qualifier = self.qualifications.get(row["id"])
+            if qualifier:
+                conditions = set(qualifier["conditions"] + qualifier["exceptions"])
+                required.update(conditions | set(qualifier["run"].values()))
+                for scope in qualifier["scopes"]:
+                    subject = row["origin"] if row["type"] == "evidenced_by" else row["target"]
+                    scoped_conditions[subject, scope].update(conditions)
             if row["type"] == "evidenced_by":
-                support[row["origin"]].add(self.entities[row["target"]]["citation"])
+                cid = self.entities[row["target"]]["citation"]
+                if qualifier:
+                    for scope in qualifier["scopes"]:
+                        scoped_support[row["origin"], scope].add(cid)
+                else:
+                    support[row["origin"]].add(cid)
             selected.update({row["origin"], row["target"]} & self.provisions.keys())
         for issue in self.batch["issues"]:
             if set(issue["subjects"]).intersection(selected | nodes):
@@ -159,8 +205,11 @@ class Context:
             documentary = provision["key"] in DOCUMENTARY or (
                 key == "D-275/medicion-tiles" and provision["revision"].startswith("5828ac6"))
             for scope, state in sorted(self.states[pid].items()):
+                supported = support[pid] | scoped_support[pid, scope]
+                conditions = application_context[pid] | scoped_conditions[pid, scope]
+                required.update(supported)
                 entry = {"id": pid, "scope": scope, "state": state, "citation": cid,
-                         "support": sorted(support[pid]), "application_context": sorted(application_context[pid])}
+                         "support": sorted(supported), "application_context": sorted(conditions)}
                 note = self.doc["documentary_qualifications"].get(pid)
                 if note:
                     entry["qualification"] = note
@@ -170,9 +219,10 @@ class Context:
                     history.append(entry)
                 elif documentary or scope in {"lx-sin-medir", "desvio-os2mem", "antecedentes", "comparacion-entorno"}:
                     evidence.append(entry)
-                else:
+                elif not self.updates or state == "current":
                     obligations.append(entry)
-                if state == "provisional" or scope in PENDING_SCOPES:
+                if (state == "provisional" or scope in PENDING_SCOPES
+                        or self.updates and state in {"proposed", "unknown"}):
                     pending.append({"id": pid, "scope": scope, "citation": cid, "qualification": note})
 
         represented = {self.provisions[p]["owner"] for p in selected}
@@ -236,15 +286,17 @@ class Context:
             "focus": focus,
             "coverage": {
                 "targets": coverage,
-                "normative_scope": ["D-205", "D-211", "D-275", "D-277", "D-278"],
+                "normative_scope": PILOT_DECISIONS,
                 "absence": "Un resultado vacío o parcial no descarta obligaciones, dependencias ni incertidumbres fuera del alcance validado.",
-                "extraction": R2,
+                "extraction": self.entry.record["catalog"]["commit"],
             },
-            "repository": {"commit": self.batch["revision"], "pilot": PILOT},
+            "repository": {"commit": self.batch["revision"],
+                           "pilot": PILOT if self.entry.git == T0 else self.entry.git},
             "required_context": {
                 "decisions": grouped["decision"], "rules": grouped["rule"], "contracts": grouped["contract"],
                 "specifications": grouped["spec"], "obligations": obligations, "historical": history,
-                "conditions": sorted({c for t in topics for c in CONDITIONS.get(t, ())}),
+                "conditions": sorted({c for t in topics for c in CONDITIONS.get(t, ())}
+                                     | set().union(*scoped_conditions.values())),
                 "evidence": evidence, "dependencies": [links[r] for r in sorted(links)],
             },
             "related_context": {
@@ -266,19 +318,26 @@ def main():
     parser.add_argument("objetivos", nargs="+", metavar="ENTIDAD_O_TEMA")
     parser.add_argument("--objetivo", help="Objetivo de la nueva Spec o del cambio")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--repo", type=Path, default=ROOT)
+    parser.add_argument("--with-publication", action="store_true")
     args = parser.parse_args()
     try:
-        sources = Sources(ROOT)
-        result = Context.approved(sources).collect(args.consulta, args.objetivos, args.objetivo)
+        root = args.repo.resolve()
+        sources = Sources(root)
+        reader = Context.approved(sources)
+        result = reader.collect(args.consulta, args.objetivos, args.objetivo)
+        if args.with_publication:
+            result = dict(publication=reader.entry.describe(),
+                          restored_from=reader.entry.record["restored_from"], context=result)
         if args.output:
             path = args.output.resolve()
-            require(not path.is_relative_to(ROOT) or path.is_relative_to(ROOT / "out"),
+            require(not path.is_relative_to(root) or path.is_relative_to(root / "out"),
                     "destino de paquete dentro de Git. Use out/ o un directorio externo")
             atomic_json(path, result)
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
-    except (ValueError, OSError) as error:
-        parser.exit(1, f"T0-R5: {error}\n")
+    except (ValueError, OSError, KeyError, TypeError, AttributeError) as error:
+        parser.exit(1, f"consulta de conocimiento: {error}\n")
 
 
 if __name__ == "__main__":
