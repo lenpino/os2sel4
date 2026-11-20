@@ -1,0 +1,259 @@
+{
+  "audit": {
+    "events": [
+      {
+        "authorization": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "El responsable autoriza diferir BUG-100."
+        },
+        "basis": null,
+        "bug": "BUG-100",
+        "id": "evt-100-deferred",
+        "revision": null,
+        "source": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "BUG-100 permanece diferido para una actualización posterior."
+        },
+        "stage": "deferred",
+        "unit": "audit"
+      },
+      {
+        "authorization": null,
+        "basis": null,
+        "bug": "BUG-100",
+        "id": "evt-100-detection",
+        "revision": null,
+        "source": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "Detección individual de BUG-100 en el banco de prueba."
+        },
+        "stage": "detection",
+        "unit": "audit"
+      },
+      {
+        "authorization": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "El responsable aprueba el cierre de BUG-099 tras la verificación individual."
+        },
+        "basis": "evt-verification",
+        "bug": "BUG-099",
+        "id": "evt-closure",
+        "revision": null,
+        "source": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "Registro individual del cierre de BUG-099 en la auditoría."
+        },
+        "stage": "closure",
+        "unit": "audit"
+      },
+      {
+        "authorization": null,
+        "basis": null,
+        "bug": "BUG-099",
+        "id": "evt-detection",
+        "revision": null,
+        "source": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "Detección individual de BUG-099 en el banco de prueba."
+        },
+        "stage": "detection",
+        "unit": "audit"
+      },
+      {
+        "authorization": null,
+        "basis": null,
+        "bug": "BUG-099",
+        "id": "evt-implementation",
+        "revision": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+        "source": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "Corrección individual para BUG-099 aplicada en el corte revisado."
+        },
+        "stage": "implementation",
+        "unit": "audit"
+      },
+      {
+        "authorization": null,
+        "basis": "evt-implementation",
+        "bug": "BUG-099",
+        "id": "evt-verification",
+        "revision": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+        "source": {
+          "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+          "path": "docs/revision-bugs/t1-r2-audit.md",
+          "quote": "Verificación individual de BUG-099: el caso dirigido pasó en host."
+        },
+        "stage": "verification",
+        "unit": "audit"
+      }
+    ],
+    "record": {
+      "report": {
+        "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+        "path": "docs/revision-bugs/t1-r2-audit.md",
+        "quote": "# Informe Codex S20"
+      },
+      "reviewed_commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+      "scope": "S20",
+      "state": "recorded"
+    }
+  },
+  "base": {
+    "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+    "commit": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+    "manifest": {
+      "path": "knowledge/reports/T0-integracion/manifiesto.json",
+      "sha256": "992cd3071b99db6c4a3913204d353674236e080542093e884add5755dd715717"
+    },
+    "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+  },
+  "delta_sha256": "f4cd310337f10ccff6c9802dfd87ab8255c4a0e017797bf92fb0656604b41de3",
+  "evidence": [
+    {
+      "conditions": [
+        "condition-env"
+      ],
+      "exceptions": [
+        "exception-env"
+      ],
+      "relation": "env-evidence",
+      "run": {
+        "result": "observed-env"
+      },
+      "scopes": [
+        "entorno"
+      ],
+      "unit": "normative"
+    },
+    {
+      "conditions": [],
+      "exceptions": [],
+      "relation": "evt-verification",
+      "run": {
+        "environment": "cite-audit-evt-verification",
+        "program": "cite-audit-evt-verification",
+        "result": "cite-audit-evt-verification"
+      },
+      "scopes": [
+        "S20"
+      ],
+      "unit": "audit"
+    }
+  ],
+  "full_candidate_sha256": "d5ca6539e00e99b0ac4dc1096e12a1bc8945a990c416a5acccb97bcfad46d9fe",
+  "inherited_open_issues": [
+    "A8.2-D278",
+    "BUG001-BUG008"
+  ],
+  "review": {
+    "commit": "d2cad1c53cd2ec797e893b2b4158a4bc74af69f1",
+    "path": "t1-r2-review.json",
+    "sha256": "80e00795370eb9a7fa3b296f58aab8212cde2ef70ebe8f69b68f7b7f19d8bf41"
+  },
+  "scope_coverage": [
+    {
+      "change": "60fe3e57a4d899da30a2889523215deff65462ef8ac5765847722b33c24f6d26",
+      "level": "reviewed_provision",
+      "origin": "delta",
+      "provision": "D-278/limites-descriptores@bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+      "scope": "entorno",
+      "unit": "normative"
+    },
+    {
+      "dependency": "D-214",
+      "level": "reviewed_provision",
+      "origin": "historical",
+      "provision": "D-214/criterio@f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "scope": "criterio-citado",
+      "unit": "historic"
+    }
+  ],
+  "status": "provisional",
+  "units": [
+    {
+      "id": "audit",
+      "state": "integrated",
+      "uncertainties": []
+    },
+    {
+      "id": "historic",
+      "state": "integrated",
+      "uncertainties": []
+    },
+    {
+      "id": "missing",
+      "state": "deferred",
+      "uncertainties": [
+        {
+          "reason": "El registro carece de una fuente para D-999",
+          "source": "D-999"
+        },
+        {
+          "reason": "fuente crítica declarada ausente",
+          "source": "docs/investigacion/t1-r2/fuente-critica.md"
+        }
+      ]
+    },
+    {
+      "id": "normative",
+      "state": "integrated",
+      "uncertainties": []
+    }
+  ],
+  "vigency": {
+    "changes": [
+      {
+        "after": {
+          "changed_by": [
+            "D-278/limites-descriptores@bed4ba57a6cedee77a0d75920a76301b7c8364ff"
+          ],
+          "open_conflicts": [],
+          "provision": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "scope": "entorno",
+          "state": "refined"
+        },
+        "automatic_conflict": false,
+        "before": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "scope": "entorno",
+          "state": "current"
+        },
+        "review_unit": "normative"
+      },
+      {
+        "after": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-214/criterio@f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+          "scope": "criterio-citado",
+          "state": "current"
+        },
+        "automatic_conflict": false,
+        "before": null,
+        "review_unit": "historic"
+      },
+      {
+        "after": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-278/limites-descriptores@bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+          "scope": "entorno",
+          "state": "current"
+        },
+        "automatic_conflict": false,
+        "before": null,
+        "review_unit": "normative"
+      }
+    ],
+    "preserved_count": 72
+  }
+}

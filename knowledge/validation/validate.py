@@ -182,20 +182,23 @@ def check_relations(relations, nodes, entities, citations, issues, sources):
     return events
 
 
+def attested_bug_status(stages, relations):
+    verified_fixes = {relations[r]["basis"] for r in stages["verification"]}
+    closed_verifications = {relations[r]["basis"] for r in stages["closure"]}
+    if stages["implementation"] - verified_fixes:
+        return "fixed"
+    if stages["verification"] - closed_verifications:
+        return "verified"
+    if stages["closure"]:
+        return "closed"
+    return None
+
+
 def check_bug_states(entities, events, relations):
     for eid, entity in entities.items():
         if entity["type"] != "bug":
             continue
-        stages = events[eid]
-        verified_fixes = {relations[r]["basis"] for r in stages["verification"]}
-        closed_verifications = {relations[r]["basis"] for r in stages["closure"]}
-        actual = None
-        if stages["implementation"] - verified_fixes:
-            actual = "fixed"
-        elif stages["verification"] - closed_verifications:
-            actual = "verified"
-        elif stages["closure"]:
-            actual = "closed"
+        actual = attested_bug_status(events[eid], relations)
         if actual or entity["status"] in {"fixed", "verified", "closed"}:
             require(actual == entity["status"], f"{eid}: estado sin su cadena de evidencia")
 
@@ -212,9 +215,9 @@ def canonical(value):
     return value
 
 
-def validate(batch, repository, candidates=None):
+def validate(batch, repository, candidates=None, *, sources=None):
     check_shape(batch, "batch")
-    sources = Sources(repository)
+    sources = sources or Sources(repository)
     citations = by_id(batch["citations"], "cita")
     entities = by_id(batch["entities"], "entidad")
     provisions = by_id(batch["provisions"], "disposición")

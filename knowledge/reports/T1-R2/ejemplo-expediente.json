@@ -1,0 +1,345 @@
+{
+  "delta_sha256": "f4cd310337f10ccff6c9802dfd87ab8255c4a0e017797bf92fb0656604b41de3",
+  "units": [
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "60fe3e57a4d899da30a2889523215deff65462ef8ac5765847722b33c24f6d26",
+        "1aca1fef5bbc8a8fef01858c55333440259827e06f5a2e216f6bded5b6fd56eb"
+      ],
+      "dependencies": [],
+      "evidence": [
+        {
+          "conditions": [
+            "condition-env"
+          ],
+          "exceptions": [
+            "exception-env"
+          ],
+          "relation": "env-evidence",
+          "run": {
+            "result": "observed-env"
+          },
+          "scopes": [
+            "entorno"
+          ]
+        }
+      ],
+      "id": "normative",
+      "impacts": [
+        {
+          "provision": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "scope": "entorno",
+          "state": "refined"
+        }
+      ],
+      "records": {
+        "citations": [
+          {
+            "authority": "normative",
+            "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "id": "exact-env",
+            "path": "docs/decisiones.md",
+            "quote": "En el banco sintético, D-278 precisa el límite exacto del entorno a 2048 bytes."
+          },
+          {
+            "authority": "evidence",
+            "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "id": "observed-env",
+            "path": "docs/investigacion/t1-r2/sintetico.md",
+            "quote": "Resultado: el límite fue 2048 bytes exclusivamente en el banco sintético."
+          },
+          {
+            "authority": "evidence",
+            "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "id": "condition-env",
+            "path": "docs/investigacion/t1-r2/sintetico.md",
+            "quote": "Precondición: dos hilos con la misma prioridad y escritor final bajo cerrojo."
+          },
+          {
+            "authority": "evidence",
+            "commit": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "id": "exception-env",
+            "path": "docs/investigacion/t1-r2/sintetico.md",
+            "quote": "Exclusión: la medición no compara resultados crudos de LDTD."
+          }
+        ],
+        "entities": [
+          {
+            "citation": "observed-env",
+            "id": "trial-env",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "trial-env",
+            "type": "evidence"
+          }
+        ],
+        "issues": [],
+        "provisions": [
+          {
+            "citation": "exact-env",
+            "decision": "D-278",
+            "id": "D-278/limites-descriptores@bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "key": "limites-descriptores",
+            "owner": "D-278",
+            "revision": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "schema_version": 1,
+            "scopes": [
+              "entorno"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": [
+          {
+            "citation": "exact-env",
+            "extent": "partial",
+            "id": "env-precision",
+            "origin": "D-278/limites-descriptores@bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "provenance": "explicit",
+            "scopes": [
+              "entorno"
+            ],
+            "target": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "observed-env",
+            "id": "env-evidence",
+            "origin": "D-278/limites-descriptores@bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+            "provenance": "explicit",
+            "target": "trial-env",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    },
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "ee1e7b9a177714092e6784ee8ad36bd4c18b2ea22a46df3ecb349c3fe978eb02"
+      ],
+      "dependencies": [
+        {
+          "kind": "identifier",
+          "reason": "Revisión de una disposición del registro en la prueba",
+          "scopes": [
+            "criterio-citado"
+          ],
+          "source": {
+            "commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+            "path": "docs/decisiones.md",
+            "quote": "| D-214 | Nomenclatura `kal42`. (1) `kal42` es la capa entre el kernel y las personalidades: la root task, los servidores neutros (memoria, `objects`, `proc`, `time`, consola), las bibliotecas que no son de OS/2 (`srvloop`, `transport-sel4`, `clock`, `boot`, `uart`, `sel4arch`, `objclient`, `objref` y, desde S10, `epoch`) y los servicios de `idl/core/`. El OS Native ABI (D-98) es su contrato público y lleva su nombre. (2) Público: `kal42_` en funciones y tipos y `KAL42_` en macros y constantes, declarados solo en `include/kal42/`, con versión; hoy no hay nada público y los nombres se reservan hasta especificar el ABI. (3) Interno: `kal42_ipc_<servicio>_<op>` en los stubs generados de `idl/core/` (el IPC generado es interno y puede cambiar, D-98) y `kal42_` sin `ipc` en lo interno escrito a mano (página de arranque, página de hora, notificaciones, badges, salida de depuración). Ningún encabezado interno se instala en `include/kal42/`; la regla que impide a un programa cliente del ABI incluir encabezados internos se implementa cuando exista el ABI (hoy los programas nativos de prueba son clientes internos). (4) No cambian: la fachada OS/2 (`os2mem`, `os2proc`, `os2sys`, `lib/os2exec`), la capa de ejecución OS/2 (monitor, invitado, `lib/lx`, `lib/guestmem`), los directorios, el espacio del generador (`GEN_`, `gen_`), las variables del build del proyecto y el nombre del proyecto y del repositorio (`os2sel4`). (5) El registro conserva los nombres históricos de las decisiones anteriores; la tabla de equivalencias completa queda en `docs/specs/SK.md` (por ejemplo, `os2sel4_boot()` → `kal42_boot()`, `OS2SEL4_CLOCK_PAGE` → `KAL42_CLOCK_PAGE`, `OS2SEL4_NOTIFY_*` → `KAL42_NOTIFY_*`, `io_write` → `kal42_ipc_io_write`). (6) Verificación: 0 diferencias contra la línea base con `compare-baseline.py`, regla estática en `scripts/ci.sh` (ningún identificador `os2sel4_`/`OS2SEL4_` en la capa `kal42` ni stub de `idl/core/` sin `kal42_ipc_`) y `ci.sh --run` en verde. | Cerrada (implementada en SK; precisada por D-229) |"
+          },
+          "status": "reviewed",
+          "target": "D-214"
+        }
+      ],
+      "evidence": [],
+      "id": "historic",
+      "impacts": [],
+      "records": {
+        "citations": [
+          {
+            "authority": "normative",
+            "commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+            "id": "row-d214",
+            "path": "docs/decisiones.md",
+            "quote": "| D-214 | Nomenclatura `kal42`. (1) `kal42` es la capa entre el kernel y las personalidades: la root task, los servidores neutros (memoria, `objects`, `proc`, `time`, consola), las bibliotecas que no son de OS/2 (`srvloop`, `transport-sel4`, `clock`, `boot`, `uart`, `sel4arch`, `objclient`, `objref` y, desde S10, `epoch`) y los servicios de `idl/core/`. El OS Native ABI (D-98) es su contrato público y lleva su nombre. (2) Público: `kal42_` en funciones y tipos y `KAL42_` en macros y constantes, declarados solo en `include/kal42/`, con versión; hoy no hay nada público y los nombres se reservan hasta especificar el ABI. (3) Interno: `kal42_ipc_<servicio>_<op>` en los stubs generados de `idl/core/` (el IPC generado es interno y puede cambiar, D-98) y `kal42_` sin `ipc` en lo interno escrito a mano (página de arranque, página de hora, notificaciones, badges, salida de depuración). Ningún encabezado interno se instala en `include/kal42/`; la regla que impide a un programa cliente del ABI incluir encabezados internos se implementa cuando exista el ABI (hoy los programas nativos de prueba son clientes internos). (4) No cambian: la fachada OS/2 (`os2mem`, `os2proc`, `os2sys`, `lib/os2exec`), la capa de ejecución OS/2 (monitor, invitado, `lib/lx`, `lib/guestmem`), los directorios, el espacio del generador (`GEN_`, `gen_`), las variables del build del proyecto y el nombre del proyecto y del repositorio (`os2sel4`). (5) El registro conserva los nombres históricos de las decisiones anteriores; la tabla de equivalencias completa queda en `docs/specs/SK.md` (por ejemplo, `os2sel4_boot()` → `kal42_boot()`, `OS2SEL4_CLOCK_PAGE` → `KAL42_CLOCK_PAGE`, `OS2SEL4_NOTIFY_*` → `KAL42_NOTIFY_*`, `io_write` → `kal42_ipc_io_write`). (6) Verificación: 0 diferencias contra la línea base con `compare-baseline.py`, regla estática en `scripts/ci.sh` (ningún identificador `os2sel4_`/`OS2SEL4_` en la capa `kal42` ni stub de `idl/core/` sin `kal42_ipc_`) y `ci.sh --run` en verde. | Cerrada (implementada en SK; precisada por D-229) |"
+          },
+          {
+            "authority": "normative",
+            "commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+            "id": "clause-d214",
+            "path": "docs/decisiones.md",
+            "quote": "Nomenclatura `kal42`. (1) `kal42` es la capa entre el kernel y las personalidades: la root task, los servidores neutros (memoria, `objects`, `proc`, `time`, consola), las bibliotecas que no son de OS/2 (`srvloop`, `transport-sel4`, `clock`, `boot`, `uart`, `sel4arch`, `objclient`, `objref` y, desde S10, `epoch`) y los servicios de `idl/core/`. El OS Native ABI (D-98) es su contrato público y lleva su nombre. (2) Público: `kal42_` en funciones y tipos y `KAL42_` en macros y constantes, declarados solo en `include/kal42/`, con versión; hoy no hay nada público y los nombres se reservan hasta especificar el ABI. (3) Interno: `kal42_ipc_<servicio>_<op>` en los stubs generados de `idl/core/` (el IPC generado es interno y puede cambiar, D-98) y `kal42_` sin `ipc` en lo interno escrito a mano (página de arranque, página de hora, notificaciones, badges, salida de depuración). Ningún encabezado interno se instala en `include/kal42/`; la regla que impide a un programa cliente del ABI incluir encabezados internos se implementa cuando exista el ABI (hoy los programas nativos de prueba son clientes internos). (4) No cambian: la fachada OS/2 (`os2mem`, `os2proc`, `os2sys`, `lib/os2exec`), la capa de ejecución OS/2 (monitor, invitado, `lib/lx`, `lib/guestmem`), los directorios, el espacio del generador (`GEN_`, `gen_`), las variables del build del proyecto y el nombre del proyecto y del repositorio (`os2sel4`). (5) El registro conserva los nombres históricos de las decisiones anteriores; la tabla de equivalencias completa queda en `docs/specs/SK.md` (por ejemplo, `os2sel4_boot()` → `kal42_boot()`, `OS2SEL4_CLOCK_PAGE` → `KAL42_CLOCK_PAGE`, `OS2SEL4_NOTIFY_*` → `KAL42_NOTIFY_*`, `io_write` → `kal42_ipc_io_write`). (6) Verificación: 0 diferencias contra la línea base con `compare-baseline.py`, regla estática en `scripts/ci.sh` (ningún identificador `os2sel4_`/`OS2SEL4_` en la capa `kal42` ni stub de `idl/core/` sin `kal42_ipc_`) y `ci.sh --run` en verde."
+          }
+        ],
+        "entities": [
+          {
+            "citation": "row-d214",
+            "id": "D-214",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "D-214",
+            "type": "decision"
+          }
+        ],
+        "issues": [],
+        "provisions": [
+          {
+            "citation": "clause-d214",
+            "decision": "D-214",
+            "id": "D-214/criterio@f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+            "key": "criterio",
+            "owner": "D-214",
+            "revision": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+            "schema_version": 1,
+            "scopes": [
+              "criterio-citado"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": []
+      },
+      "requires": []
+    },
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "ee1e7b9a177714092e6784ee8ad36bd4c18b2ea22a46df3ecb349c3fe978eb02"
+      ],
+      "dependencies": [
+        {
+          "kind": "identifier",
+          "reason": "El registro carece de una fuente para D-999",
+          "scopes": [
+            "reserva"
+          ],
+          "source": null,
+          "status": "unresolved",
+          "target": "D-999"
+        }
+      ],
+      "evidence": [],
+      "id": "missing",
+      "impacts": [],
+      "records": {
+        "citations": [],
+        "entities": [],
+        "issues": [],
+        "provisions": [],
+        "relations": []
+      },
+      "requires": [
+        "docs/investigacion/t1-r2/fuente-critica.md"
+      ]
+    },
+    {
+      "audit_events": [
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-099",
+          "id": "evt-detection",
+          "revision": null,
+          "source": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "Detección individual de BUG-099 en el banco de prueba."
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-099",
+          "id": "evt-implementation",
+          "revision": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+          "source": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "Corrección individual para BUG-099 aplicada en el corte revisado."
+          },
+          "stage": "implementation"
+        },
+        {
+          "authorization": null,
+          "basis": "evt-implementation",
+          "bug": "BUG-099",
+          "id": "evt-verification",
+          "revision": "bed4ba57a6cedee77a0d75920a76301b7c8364ff",
+          "source": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "Verificación individual de BUG-099: el caso dirigido pasó en host."
+          },
+          "stage": "verification"
+        },
+        {
+          "authorization": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "El responsable aprueba el cierre de BUG-099 tras la verificación individual."
+          },
+          "basis": "evt-verification",
+          "bug": "BUG-099",
+          "id": "evt-closure",
+          "revision": null,
+          "source": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "Registro individual del cierre de BUG-099 en la auditoría."
+          },
+          "stage": "closure"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-100",
+          "id": "evt-100-detection",
+          "revision": null,
+          "source": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "Detección individual de BUG-100 en el banco de prueba."
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "El responsable autoriza diferir BUG-100."
+          },
+          "basis": null,
+          "bug": "BUG-100",
+          "id": "evt-100-deferred",
+          "revision": null,
+          "source": {
+            "commit": "f268261d94b8801dcc6ee70c698c7c14d2b39b4d",
+            "path": "docs/revision-bugs/t1-r2-audit.md",
+            "quote": "BUG-100 permanece diferido para una actualización posterior."
+          },
+          "stage": "deferred"
+        }
+      ],
+      "candidates": [],
+      "changes": [],
+      "dependencies": [],
+      "evidence": [
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "evt-verification",
+          "run": {
+            "environment": "cite-audit-evt-verification",
+            "program": "cite-audit-evt-verification",
+            "result": "cite-audit-evt-verification"
+          },
+          "scopes": [
+            "S20"
+          ]
+        }
+      ],
+      "id": "audit",
+      "impacts": [],
+      "records": {
+        "citations": [],
+        "entities": [],
+        "issues": [],
+        "provisions": [],
+        "relations": []
+      },
+      "requires": []
+    }
+  ],
+  "version": 1
+}
