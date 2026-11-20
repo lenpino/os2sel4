@@ -1,0 +1,47 @@
+consulta	numero	que_acredita_y_que_falta
+limites	1	La enumeración antigua sitúa el entorno en el grupo redondeado. Solo tiene sentido como redacción histórica.
+limites	2	La nueva redacción da límite exacto al entorno. El cambio queda acotado por la frase que conserva los otros tipos de objeto.
+limites	3	El caso solo reservado carece de descriptor. No establece el valor de un límite cuando sí existe descriptor.
+limites	4	H6b relaciona el retorno de free con bytes comprometidos. La unidad de prueba es el párrafo completo, que también contempla size cero.
+limites	5	La observación cruda prueba LSL. Para probar la igualdad hay que exigir además el valor de DosQueryMem y los indicadores de éxito. El paquete actual los contiene.
+limites	6	La sonda mide LSL para un pedido de 5000. Asociar también los campos pedido y comprometido de la misma captura, presentes en el paquete.
+limites	7	La regla excluye una magnitud cruda del entorno. La decisión completa necesita además las otras dos exclusiones y el desvío.
+selector	1	D-278 documenta el reemplazo del valor sin fuente. El literal no convierte el valor antiguo en contrato de D-275.
+selector	2	0x0007 pertenece a la LDT y su existencia se conserva. La función es diferente de la del selector de GDT.
+selector	3	El pendiente de fuentes.md registra el estado en esa ficha. Debe leerse con el resultado posterior de D-278 (6).
+selector	4	Una observación del hilo 2 en la tercera campaña. No identifica por sí misma la primera campaña que confirmó la condición.
+selector	5	Una observación del hilo 3 en la segunda ejecución de esa tercera campaña. Confirmar también el hilo inicial, la pareja de 17b y su manifiesto.
+selector	6	H6b explica a qué selector se refiere SLDT. El literal citado es débil aislado del valor y del contexto del párrafo.
+retirada	1	El punto (1) asigna a preparar la formación del puntero. Ello no implica que sea el único escritor.
+retirada	2	D-277 (3) prohíbe IPC bajo el cerrojo. Comprobar también la escritura alineada y la precondición de la Spec.
+retirada	3	La fila anterior nombra pila y bloque. Constituye uno de los extremos de la discrepancia.
+retirada	4	D-278 nombra solo la pila y atribuye la reserva TIB al proceso. La referencia no autoriza resolver A8.2.
+retirada	5	La regla muestra que conserva la otra formulación. También se necesita la tabla allowed para atribuir la escritura efectiva dentro del monitor.
+retirada	6	El resultado de H6b R3 respalda solo pila, mientras H6b §4 sigue diciendo pila y bloque. Deben ser recuperables los dos pasajes.
+paginacion	1	La frase de partida en D-205 (1) es condicional. Se coteja con el mapeo del bloque en D-278 (4).
+paginacion	2	Se altera provisionalmente la EPT de directorio y tabla del hilo. Esta es una excepción específica.
+paginacion	3	El intervalo delimita el bloque de paginación de 4 MB. D-278 explica para qué acceso de la CPU se usa.
+paginacion	4	La Spec sitúa la LDT propiamente dicha en una región diferente del bloque de paginación.
+paginacion	5	H6b confirma el mapeo por hilo. Falta una expectativa que rechace presentar la GDT como único uso supervisor implícito.
+reserva	1	El punto (1) define un mínimo general. Para atribuirle una partida LDT hace falta D-278.
+reserva	2	D-278 identifica la página inicial que forma parte del mínimo. La reserva sigue pagando las restantes bajo demanda.
+reserva	3	La falta al cargar páginas de LDT puede causar error 8 en DosAllocMem. Es específico de la operación.
+reserva	4	D-211 protege la cuota de aplicación al contabilizar el centinela. Es antecedente, no la fuente de la partida LDT.
+reserva	5	H6b confirma cuál es la página que cuenta para el mínimo y remite expresamente a D-211.
+medicion	1	D-278 registra la primera pareja de tiempos en microsegundos para 32 MB. Son mediciones de VM.
+medicion	2	La revisión agrega la segunda pareja. Comprobar la unidad y el orden publicar/retirar con la cláusula completa.
+medicion	3	H6b documenta la tercera pareja y referencia el log. No hay un umbral general ni una corrida nueva en R4.
+medicion	4	La directiva exige el valor de desvío para el bit A del sistema probado, en vez de comparar ese bit con ArcaOS.
+medicion	5	La espera depende del orden de planificación. Este campo queda fuera de la comparación.
+medicion	6	Se excluye el tamaño comprometido crudo del entorno. Sobreviven las relaciones verificables.
+medicion	7	Se excluye el LSL crudo del entorno en la comparación entre sistemas.
+medicion	8	Se excluye el alcance crudo del entorno en la comparación entre sistemas.
+medicion	9	La regla exige cero para la relación de tamaño en el sistema probado y conserva la diferencia documentada.
+medicion	10	El literal está en el docstring del comparador. El comportamiento puede comprobarse además en las condiciones ejecutables y en la normalización.
+medicion	11	La variante dual carece de manejador de excepciones. Leer también los límites de esta variante, la imagen y los dos puertos.
+medicion	12	El fixture fija cero para el borde de página del entorno. Es evidencia normalizada de referencia, no por sí solo prueba de la ejecución dual.
+atribucion	1	La bitácora atribuye la implementación a un commit y agrupa la verificación. Falta respaldo individual para los actos posteriores de BUG-001.
+atribucion	2	El informe individual declara el cierre y la verificación de BUG-008 en host. Las dos atribuciones tienen antecedentes distinguibles.
+atribucion	3	El README del arreglo nombra explícitamente BUG-001. El diff del mismo commit permite atribuir implementación.
+atribucion	4	La mención del dueño en el README es demasiado corta aislada. El párrafo describe la cancelación y el diff individualiza el arreglo de BUG-008.
+atribucion	5	La ficha conserva su estado anterior. No prueba que la corrección posterior nunca ocurriera.

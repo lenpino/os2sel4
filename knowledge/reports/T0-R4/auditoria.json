@@ -1,0 +1,3014 @@
+{
+  "ambitos": [
+    {
+      "ambito": "acceso-supervisor",
+      "id": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "revisar",
+      "publicado": "current"
+    },
+    {
+      "ambito": "internal",
+      "id": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "tablas-hilo",
+      "id": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "lectura_R4": "provisional",
+      "publicado": "provisional"
+    },
+    {
+      "ambito": "inmutabilidad",
+      "id": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "mapeo-ldt",
+      "id": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "politica-ept",
+      "id": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "tablas-hilo",
+      "id": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "superseded",
+      "publicado": "superseded"
+    },
+    {
+      "ambito": "antecedentes",
+      "id": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "agotamiento",
+      "id": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "contabilidad-critica",
+      "id": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "cuota",
+      "id": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "configuracion-experimental",
+      "id": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "contadores",
+      "id": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "resto",
+      "id": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "cuota",
+      "id": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "contabilidad-critica",
+      "id": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "minimo-ldt",
+      "id": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "proteccion-reserva",
+      "id": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "minimo-configurado",
+      "id": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "minimo-ldt",
+      "id": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "arranque",
+      "id": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "politica",
+      "id": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "porcentajes",
+      "id": "D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "ranuras",
+      "id": "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "resto",
+      "id": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "alternativas",
+      "id": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "historical",
+      "publicado": "historical"
+    },
+    {
+      "ambito": "atributos-ejecucion",
+      "id": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "superseded",
+      "publicado": "superseded"
+    },
+    {
+      "ambito": "bits-dbg",
+      "id": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "atributos-ejecucion",
+      "id": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "lx-sin-medir",
+      "id": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "bit-accedido",
+      "id": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "compromiso-parcial",
+      "id": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "titular",
+      "id": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "anonimos",
+      "id": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "superseded",
+      "publicado": "superseded"
+    },
+    {
+      "ambito": "entorno",
+      "id": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "superseded",
+      "publicado": "superseded"
+    },
+    {
+      "ambito": "modulos",
+      "id": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "tamano-tile",
+      "id": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "condicion-ldt2",
+      "id": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "condicion-ldt2",
+      "id": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "notificacion",
+      "id": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "selectores-validos",
+      "id": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "tile-cero",
+      "id": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "existencia",
+      "id": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "retirada-hilo",
+      "id": "D-277/A8.2/retiro@2c89dbc06a1481bad339ab363284b74030c86b23",
+      "lectura_R4": "conflict",
+      "publicado": "conflict"
+    },
+    {
+      "ambito": "alineacion-lx",
+      "id": "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "alternativas",
+      "id": "D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "historical",
+      "publicado": "historical"
+    },
+    {
+      "ambito": "enmienda-reglas",
+      "id": "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "publicacion",
+      "id": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "retirada-hilo",
+      "id": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "conflict",
+      "publicado": "conflict"
+    },
+    {
+      "ambito": "puntero",
+      "id": "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "cerrojo",
+      "id": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "comparacion-entorno",
+      "id": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "desvio-os2mem",
+      "id": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "entorno",
+      "id": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "anonimos",
+      "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "bytes-free",
+      "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "entorno",
+      "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "superseded",
+      "publicado": "superseded"
+    },
+    {
+      "ambito": "modulos",
+      "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "condicion-sldt",
+      "id": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "segunda-corrida",
+      "id": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "primera-corrida",
+      "id": "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "mapeo-ldt",
+      "id": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "cargo-demanda",
+      "id": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "minimo-ldt",
+      "id": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "bloque-arranque",
+      "id": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "reserva-tib",
+      "id": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "retirada-hilo",
+      "id": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "conflict",
+      "publicado": "conflict"
+    },
+    {
+      "ambito": "antecedentes",
+      "id": "D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    },
+    {
+      "ambito": "condicion-sldt",
+      "id": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "refined",
+      "publicado": "refined"
+    },
+    {
+      "ambito": "selector-gdt",
+      "id": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "lectura_R4": "current",
+      "publicado": "current"
+    }
+  ],
+  "citas": [
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "alcance-008",
+      "lectura": "El informe circunscribe su verificación al componente y a la prueba original en host.",
+      "linea": 55,
+      "ruta": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+      "usos": [
+        "query/atribucion"
+      ]
+    },
+    {
+      "autoridad": "historical",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "condicionado",
+      "id": "bitacora-bugs",
+      "lectura": "La sesión agrupa las dos correcciones y atribuye verificación a un mismo commit. Esa frase sostiene la atribución conjunta y obliga a consultar el informe individual.",
+      "linea": 421,
+      "ruta": "docs/sesiones/2026-11-02.md",
+      "usos": [
+        "issues/BUG001-BUG008",
+        "query/atribucion"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "bloque-ldt",
+      "lectura": "H6b atribuye el mapeo por hilo del bloque de 4 MB a D-278 (4).",
+      "linea": 347,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/paginacion"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "bytes-liberados",
+      "lectura": "H6b precisa el significado de size al liberar y el valor cero para lo solo reservado.",
+      "linea": 332,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/limites"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "e085c1cf36c8ee88a09a392fa0586d8d0a93799d",
+      "dictamen": "directo",
+      "id": "cierre-008",
+      "lectura": "La declaración de cierre nombra BUG-008 y el commit de corrección. No concede cierre a BUG-001.",
+      "linea": 1,
+      "ruta": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+      "usos": [
+        "entities/BUG-008",
+        "entities/evidencia-cierre-008",
+        "query/atribucion",
+        "relations/closes-BUG-008"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "condicionado",
+      "id": "cierre-dual",
+      "lectura": "H6b registra el cierre de la tercera comparación y los máximos de esa corrida. El fragmento es un informe de resultados.",
+      "linea": 319,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "condicionado",
+      "id": "condicion-selector",
+      "lectura": "La fila de fuentes acredita la observación inicial del hilo 1. Su condición pendiente quedó respondida en D-278 (6), con ejecuciones posteriores.",
+      "linea": 179,
+      "ruta": "docs/fuentes.md",
+      "usos": [
+        "query/selector",
+        "relations/observado-sldt-17-sldt"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "contexto",
+      "id": "condiciones-prueba",
+      "lectura": "README de la prueba describe imagen, condición de salida, instrumentación y comparación. Describe el procedimiento, no ejecuta una prueba.",
+      "linea": 1,
+      "ruta": "test/h6b/README.md",
+      "usos": [
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "control-ldtd",
+      "lectura": "Las seis directivas distinguen exclusión de campos y valores de desvío exigidos al sistema probado.",
+      "linea": 1,
+      "ruta": "test/s0/ldtd/reglas.txt",
+      "usos": [
+        "query/limites",
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "desvio-entorno",
+      "lectura": "H6b conserva la divergencia de DosQueryMem y el motivo por el que el valor de espera no se compara.",
+      "linea": 358,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/limites",
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "entorno-arcaos",
+      "lectura": "Devuelve 0xA37 y LSL 0xA36 con indicadores de éxito en ArcaOS 17b. Comparar el otro sistema requiere la regla y el resultado dual.",
+      "linea": 83,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+      "usos": [
+        "entities/evidencia-entorno-arcaos",
+        "query/limites"
+      ]
+    },
+    {
+      "autoridad": "historical",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "contexto",
+      "id": "ficha-001",
+      "lectura": "La ficha conservaba «sin corrección». Su instante documental no sustituye al commit individual del arreglo.",
+      "linea": 3,
+      "ruta": "docs/revision-bugs/componentes/os2exec.md",
+      "usos": [
+        "entities/BUG-001",
+        "query/atribucion"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "redaccion",
+      "id": "fila-D-205-5ed148c",
+      "lectura": "Fila íntegra de D-205, estado literal Cerrada.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-205"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "redaccion",
+      "id": "fila-D-205-92caa81",
+      "lectura": "Fila íntegra de D-205, estado literal Cerrada (precisada por D-278).",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "entities/D-205",
+        "history/D-205"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "dictamen": "redaccion",
+      "id": "fila-D-205-e5db0d2",
+      "lectura": "Fila íntegra de D-205, estado literal Cerrada.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-205"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "redaccion",
+      "id": "fila-D-211-5ed148c",
+      "lectura": "Fila íntegra de D-211, estado literal Cerrada.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-211"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "redaccion",
+      "id": "fila-D-211-92caa81",
+      "lectura": "Fila íntegra de D-211, estado literal Cerrada (precisada por D-278).",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "entities/D-211",
+        "history/D-211"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "94bbd9547ec1bc98691ff627f9f361349c015706",
+      "dictamen": "redaccion",
+      "id": "fila-D-211-94bbd95",
+      "lectura": "Fila íntegra de D-211, estado literal Cerrada.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-211"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "dictamen": "redaccion",
+      "id": "fila-D-211-e157e6c",
+      "lectura": "Fila íntegra de D-211, estado literal Cerrada.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-211"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "redaccion",
+      "id": "fila-D-275-526e282",
+      "lectura": "Fila íntegra de D-275, estado literal Aprobada (16 de noviembre de 2026).",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-275"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+      "dictamen": "redaccion",
+      "id": "fila-D-275-5828ac6",
+      "lectura": "Fila íntegra de D-275, estado literal Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8).",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-275"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "redaccion",
+      "id": "fila-D-275-92caa81",
+      "lectura": "Fila íntegra de D-275, estado literal Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8; precisada por D-278).",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "entities/D-275",
+        "history/D-275"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "redaccion",
+      "id": "fila-D-277-655ec24",
+      "lectura": "Fila íntegra de D-277, estado literal Aprobada (17 de noviembre de 2026).",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-277"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "redaccion",
+      "id": "fila-D-277-92caa81",
+      "lectura": "Fila íntegra de D-277, estado literal Aprobada (17 de noviembre de 2026; precisada por D-278).",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "entities/D-277",
+        "history/D-277"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "dictamen": "redaccion",
+      "id": "fila-D-278-475fa2b",
+      "lectura": "Fila íntegra de D-278, estado literal Aprobada (17 de noviembre de 2026; punto 1 precisado el mismo día).",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "entities/D-278",
+        "history/D-278"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "redaccion",
+      "id": "fila-D-278-92caa81",
+      "lectura": "Fila íntegra de D-278, estado literal Aprobada (17 de noviembre de 2026).",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "history/D-278"
+      ]
+    },
+    {
+      "autoridad": "implementation",
+      "commit": "3896fbdd7d46efed88f1fd1cf2db1c5b3dfb7322",
+      "dictamen": "condicionado",
+      "id": "fix-BUG-001",
+      "lectura": "El README describe la liberación pendiente y nombra el bug. El diff de implementación del mismo commit aporta la comprobación independiente.",
+      "linea": 40,
+      "ruta": "lib/os2exec/README.md",
+      "usos": [
+        "entities/evidencia-fix-BUG-001",
+        "query/atribucion",
+        "relations/implements-BUG-001"
+      ]
+    },
+    {
+      "autoridad": "implementation",
+      "commit": "9c48bfc69b0f6b00e62c4dacf047fb67c4b8229c",
+      "dictamen": "condicionado",
+      "id": "fix-BUG-008",
+      "lectura": "El README describe el comportamiento corregido y nombra el bug. La modificación de tabla.c en ese commit respalda la atribución de implementación.",
+      "linea": 50,
+      "ruta": "servers/objects/README.md",
+      "usos": [
+        "entities/evidencia-fix-BUG-008",
+        "query/atribucion",
+        "relations/implements-BUG-008"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "fixture-entorno",
+      "lectura": "El fixture contiene relaciones 1 y 0 para el entorno en la referencia normalizada. Para el sistema probado se aplica el desvío de la regla.",
+      "linea": 82,
+      "ruta": "test/fixtures/s0/LDTD.txt",
+      "usos": [
+        "query/limites",
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "parcial",
+      "id": "ldt2",
+      "lectura": "El recorte conserva atributos y comparación de bases, pero omite las líneas de límites de los tiles c192 y c100 que figuran en la disposición enlazada.",
+      "linea": 36,
+      "ruta": "docs/investigacion/s0/2026-11-16b/LDT2.TXT",
+      "usos": [
+        "entities/evidencia-ldt2",
+        "query/limites"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "limites-spec",
+      "lectura": "La Spec distingue el límite exacto de módulo y entorno y el tamaño comprometido en los demás objetos nombrados.",
+      "linea": 342,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/limites"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "procedencia",
+      "id": "manifiesto-17",
+      "lectura": "El manifiesto atribuye el binario y enumera las salidas. El SHA del ejecutable es declarado, el de las capturas se recalculó.",
+      "linea": 1,
+      "ruta": "docs/investigacion/s0/2026-11-17/RECOLECCION.txt",
+      "usos": [
+        "query/limites",
+        "query/medicion",
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "procedencia",
+      "id": "manifiesto-17b",
+      "lectura": "El manifiesto atribuye el binario y enumera las salidas. El SHA del ejecutable es declarado, el de las capturas se recalculó.",
+      "linea": 1,
+      "ruta": "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt",
+      "usos": [
+        "query/limites",
+        "query/medicion",
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "procedencia",
+      "id": "manifiesto-18",
+      "lectura": "El manifiesto atribuye el binario y enumera las salidas. El SHA del ejecutable es declarado, el de las capturas se recalculó.",
+      "linea": 1,
+      "ruta": "docs/investigacion/s0/2026-11-18/RECOLECCION.txt",
+      "usos": [
+        "query/limites",
+        "query/medicion",
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "contexto",
+      "id": "medida-imagen",
+      "lectura": "La Spec identifica imagen, variante e instrumentación. La identificación del instrumento por sí sola no acredita ningún valor temporal.",
+      "linea": 339,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "minimo-spec",
+      "lectura": "H6b nombra la reserva crítica y la página 0 de la LDT como única contribución al mínimo.",
+      "linea": 337,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/reserva"
+      ]
+    },
+    {
+      "autoridad": "implementation",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "condicionado",
+      "id": "normalizador-s0",
+      "lectura": "El docstring describe el comportamiento. La implementación aplicable está en SIEMPRE_FUERA, normalizar y filtrar_referencia.",
+      "linea": 20,
+      "ruta": "scripts/s0-compare.py",
+      "usos": [
+        "query/medicion"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "objetos-comprometidos",
+      "lectura": "La primera captura registra el pedido, compromiso y LSL de 4096 y 5000 bytes. Con 5000 se observa 0x2000 y límite 0x1FFF.",
+      "linea": 65,
+      "ruta": "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+      "usos": [
+        "query/limites"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "parcial",
+      "id": "operacion-retiro",
+      "lectura": "Las cuatro filas vinculan llamadores a operaciones. Falta el siguiente bloque de escritores internos y la condición de escritura bajo cerrojo.",
+      "linea": 189,
+      "ruta": "docs/reglas-arquitectura.toml",
+      "usos": [
+        "issues/A8.2-D278",
+        "query/retirada"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "region-D76",
+      "lectura": "H6b delimita la región de 16 páginas y distingue el LDTR y su selector de GDT del índice de un descriptor local.",
+      "linea": 97,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/paginacion",
+        "query/reserva",
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "2c89dbc06a1481bad339ab363284b74030c86b23",
+      "dictamen": "conflicto",
+      "id": "regla-escritores",
+      "lectura": "El texto de A8.2 respalda el lado pila y bloque. Su lista allowed permite individualizar las funciones.",
+      "linea": 179,
+      "ruta": "docs/reglas-arquitectura.toml",
+      "usos": [
+        "entities/A8.2",
+        "provisions/D-277/A8.2/retiro@2c89dbc06a1481bad339ab363284b74030c86b23",
+        "query/retirada"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "contexto",
+      "id": "repeticion",
+      "lectura": "La Spec describe repetir la sonda y cómo comparar el entorno. Para afirmar cumplimiento se necesitan el resultado y las capturas.",
+      "linea": 350,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/medicion",
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "retiro-spec",
+      "lectura": "El resultado de H6b R3 respalda solo pila y el tratamiento del bloque de arranque. El diseño de la propia Spec conserva otra formulación anterior.",
+      "linea": 327,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/retirada"
+      ]
+    },
+    {
+      "autoridad": "approved_spec",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "directo",
+      "id": "selector-spec",
+      "lectura": "El resultado de H6b documenta 0x1528 como selector de la LDT en la GDT.",
+      "linea": 335,
+      "ruta": "docs/specs/H6b.md",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17-sldt",
+      "lectura": "sldt selector vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 2,
+      "ruta": "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+      "usos": [
+        "entities/evidencia-sldt-17-sldt",
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17b-hilo2",
+      "lectura": "hilo2 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 134,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17b-hilo3",
+      "lectura": "hilo3 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 146,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17b-segunda-hilo2",
+      "lectura": "hilo2 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 134,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17b-segunda-hilo3",
+      "lectura": "hilo3 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 146,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17b-segunda-sldt",
+      "lectura": "sldt selector vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 2,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-17b-sldt",
+      "lectura": "sldt selector vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 2,
+      "ruta": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-18-hilo2",
+      "lectura": "hilo2 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 135,
+      "ruta": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-18-hilo3",
+      "lectura": "hilo3 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 147,
+      "ruta": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-18-segunda-hilo2",
+      "lectura": "hilo2 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 135,
+      "ruta": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-18-segunda-hilo3",
+      "lectura": "hilo3 sldt vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 147,
+      "ruta": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-18-segunda-sldt",
+      "lectura": "sldt selector vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 2,
+      "ruta": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+      "dictamen": "observacion",
+      "id": "sldt-18-sldt",
+      "lectura": "sldt selector vale 0x1528 en esta salida concreta. La estabilidad requiere cotejar hilos y corridas.",
+      "linea": 2,
+      "ruta": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+      "usos": [
+        "query/selector"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "parcial",
+      "id": "texto-D-205-acceso-supervisor-5ed148c",
+      "lectura": "Se sostienen la ausencia de CPL 0 y los accesos desde host. La exclusividad de «solo … a la GDT» no cubre la lectura implícita de la LDT introducida expresamente por D-278 (4).",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-205-atributo-internal-5ed148c",
+      "lectura": "El atributo distingue mapeo y validación de punteros, con acceso privilegiado y liberación por el dueño.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "dictamen": "directo",
+      "id": "texto-D-205-ept-tablas-e5db0d2",
+      "lectura": "La enmienda identifica expresamente (1), autoriza lectura/escritura en EPT para directorio y tabla y deja la prueba en C pendiente.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "relations/cambio-6b26929a34d9c1f7b187"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-205-inmutabilidad-5ed148c",
+      "lectura": "Preparación previa a la primera entrada e inmutabilidad durante la vida del hilo. El cambio de permisos EPT no autoriza reescribir su paginación en ejecución.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-205-paginacion-hilo-5ed148c",
+      "lectura": "El punto 1 conserva la política en la EPT, prevé la futura LDT y separa la protección de las tablas del hilo. La modificación provisional y D-278 (4) alcanzan partes distintas.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "contexto",
+      "id": "texto-D-205-presentacion-5ed148c",
+      "lectura": "Encabeza la decisión por hilo y declara dos antecedentes. El título conserva procedencia, sin imponer por sí solo un permiso.",
+      "linea": 382,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-211-agotamiento-5ed148c",
+      "lectura": "La cuota o el resto agotados devuelven NO_MEMORY. La fila concreta además creación de hilo o proceso y aviso en COM2 para la reserva.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "94bbd9547ec1bc98691ff627f9f361349c015706",
+      "dictamen": "directo",
+      "id": "texto-D-211-centinela-94bbd95",
+      "lectura": "La enmienda nombra (1) y (2). El centinela consume reserva crítica y se contabiliza por espacio sin consumir cuota de aplicación.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+        "relations/cambio-7584ab0dcdd94c92665d",
+        "relations/cambio-dc85ef41fb0c7d1dc479"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "condicionado",
+      "id": "texto-D-211-configuracion-inicial-5ed148c",
+      "lectura": "12 % y 25 % son configuración de experimentación. Lo vigente es esa calificación y la posibilidad de configurar.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "dictamen": "directo",
+      "id": "texto-D-211-contadores-e157e6c",
+      "lectura": "La precisión (a) separa infraestructura y aplicación. Las tablas retenidas cuentan contra la reserva.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "relations/cambio-557fe9413462cf5e3abf"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-211-cuota-5ed148c",
+      "lectura": "La cuota por espacio distingue los cargos. La precisión del centinela diferencia la contabilidad del consumo.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "condicionado",
+      "id": "texto-D-211-infraestructura-5ed148c",
+      "lectura": "La reserva crítica general queda fuera del consumo de la aplicación. La atribución específica a la LDT necesita la fila de D-278 (5).",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "dictamen": "condicionado",
+      "id": "texto-D-211-minimo-e157e6c",
+      "lectura": "El mínimo cubre un proceso con un hilo y puede elevarse. La fuente original no menciona una página de LDT. D-278 hace explícita esa partida.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "relations/cambio-84043b6234b1efd23dc1"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-211-politica-5ed148c",
+      "lectura": "Configuración de presupuestos y comunicación del cálculo en COM2. Si no caben, memoria no responde ready.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "dictamen": "directo",
+      "id": "texto-D-211-porcentajes-e157e6c",
+      "lectura": "Los porcentajes se calculan sobre el menor de los límites por páginas y por ranuras y se informan ambos valores.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "dictamen": "directo",
+      "id": "texto-D-211-ranuras-e157e6c",
+      "lectura": "Cada objeto cuesta dos ranuras. La reserva se configura mediante critical_slots y el agotamiento da NO_MEMORY.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "dictamen": "directo",
+      "id": "texto-D-211-resto-5ed148c",
+      "lectura": "«Resto compartido» identifica el tercer presupuesto. La precisión (a) explica la separación por contadores.",
+      "linea": 388,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "contexto",
+      "id": "texto-D-275-alternativas-526e282",
+      "lectura": "Llenar toda la LDT y llenarla al primer fallo fueron opciones descartadas.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "directo",
+      "id": "texto-D-275-atributos-526e282",
+      "lectura": "La primera redacción distingue códigos de acceso y mantiene D, B y G a cero. El ajuste de (3) delimita cuándo usar el descriptor de código.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+      "dictamen": "condicionado",
+      "id": "texto-D-275-atributos-5828ac6",
+      "lectura": "El LX ejecutable y DosAllocMem reciben tratamientos diferentes. Para LX ejecutable sin lectura solo está documentada la falta de medición.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+        "relations/cambio-96052a5b4eae1be146b3"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "directo",
+      "id": "texto-D-275-bit-accedido-526e282",
+      "lectura": "El bit A distingue os2sel4 de OS/2 y justifica un desvío explícito al comparar.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "condicionado",
+      "id": "texto-D-275-compromiso-parcial-526e282",
+      "lectura": "La obligación es medir antes de implementar DosSetMem. La conducta futura para compromiso parcial queda abierta.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "directo",
+      "id": "texto-D-275-ldt-proceso-526e282",
+      "lectura": "Tabla por proceso y escritor en el monitor, con la observación ArcaOS como antecedente.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "condicionado",
+      "id": "texto-D-275-limite-tile-526e282",
+      "lectura": "El menos uno dentro del tile requiere la clase de objeto de D-278 (1). La palabra «exacto» aislada produce una respuesta incorrecta para un pedido de 5000 bytes.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "condicionado",
+      "id": "texto-D-275-medicion-tiles-526e282",
+      "lectura": "La primera redacción exige medir límites, base y tipo del descriptor. Después se registra el cumplimiento de la condición.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+      "dictamen": "condicionado",
+      "id": "texto-D-275-medicion-tiles-5828ac6",
+      "lectura": "El registro afirma límites de tiles completos y parciales, base en cuatro tiles y atributos. El respaldo crudo enlazado por el piloto es parcial.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+        "relations/cambio-f0c50bfd685abb69f69a",
+        "relations/observado-ldt2"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "condicionado",
+      "id": "texto-D-275-notificacion-526e282",
+      "lectura": "La fila delega caminos de notificación y serialización en H6b. La opción a evaluar se distingue de lo que H6b adopta.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "directo",
+      "id": "texto-D-275-selectores-validos-526e282",
+      "lectura": "La decisión preserva la diferencia observable entre un selector sin descriptor y un descriptor válido sin memoria.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "directo",
+      "id": "texto-D-275-tile-cero-526e282",
+      "lectura": "El selector 0x0007 tiene descriptor sin memoria de respaldo. D-278 (2) trata otro selector en otra tabla.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "dictamen": "directo",
+      "id": "texto-D-275-tiles-comprometidos-526e282",
+      "lectura": "Por tile comprometido o cargado, ausencia para lo solo reservado y baja al liberar.",
+      "linea": 585,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "condicionado",
+      "id": "texto-D-277-alineacion-655ec24",
+      "lectura": "El rechazo antes de modificar memoria es una limitación local del cargador. La validez de todo LX en OS/2 queda fuera de esa afirmación.",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "contexto",
+      "id": "texto-D-277-alternativas-655ec24",
+      "lectura": "La fila descarta excepciones y limitar las escrituras a dos funciones.",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "directo",
+      "id": "texto-D-277-enmienda-655ec24",
+      "lectura": "La decisión enmienda las reglas A8.1 y A8.2 y conserva la lista de excepciones.",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "conflicto",
+      "id": "texto-D-277-escritores-655ec24",
+      "lectura": "La lista vincula evento, llamador y escritor. La discrepancia con D-278 (3) afecta a los objetos retirados por fin de hilo.",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "directo",
+      "id": "texto-D-277-puntero-655ec24",
+      "lectura": "El puntero se forma en preparar, se usa mientras vale su mapeo y se invalida al destruir o reemplazar el espacio.",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "dictamen": "directo",
+      "id": "texto-D-277-serializacion-655ec24",
+      "lectura": "Se conserva el cerrojo que cede, sin IPC bajo él, y una escritura alineada de ocho bytes. Esto no certifica una lectura atómica por la CPU.",
+      "linea": 587,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "dictamen": "directo",
+      "id": "texto-D-278-limites-descriptores-475fa2b",
+      "lectura": "El entorno pasa a límite exacto. Deben conservarse las relaciones comparables y la divergencia de DosQueryMem, ajena al cierre de H6b.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "relations/cambio-c8b3d98d528ad5d11e38",
+        "relations/observado-entorno-arcaos"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "directo",
+      "id": "texto-D-278-limites-descriptores-92caa81",
+      "lectura": "Inicialmente el entorno figura con pila y reserva TIB en el grupo redondeado. Permanecen los demás grupos, menos uno y bytes comprometidos devueltos por free.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "relations/cambio-66097115ba47fc6f77a4",
+        "relations/cambio-a2480d175baf7a306d6a"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "dictamen": "observacion",
+      "id": "texto-D-278-medicion-cerrojo-475fa2b",
+      "lectura": "Añade 12,6 y 26,7 µs y el cumplimiento de la condición de (2). La variación de tiempos queda explícita.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "relations/cambio-012f1f4063dee59dad3f"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "observacion",
+      "id": "texto-D-278-medicion-cerrojo-92caa81",
+      "lectura": "Se registran 13,5 y 10,6 µs para 32 MB en esa corrida. No hay umbral de aceptación temporal.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "directo",
+      "id": "texto-D-278-paginacion-ldt-92caa81",
+      "lectura": "El bloque supervisor de 4 MB permite a la CPU leer los descriptores de la LDT por hilo. En EPT solo está la región de la LDT.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "relations/cambio-fcee45e65016fba1f893"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "directo",
+      "id": "texto-D-278-reserva-critica-92caa81",
+      "lectura": "Solo página 0 en el mínimo. Las demás se cargan a la reserva cuando se usan. El error 8 corresponde en esta cláusula a DosAllocMem.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "relations/cambio-941f605b62c02930eee6"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "conflicto",
+      "id": "texto-D-278-reserva-tib-92caa81",
+      "lectura": "El arranque carece de descriptor y la reserva TIB se atribuye al proceso. Sobre la retirada por hilo se deben mostrar ambas autoridades.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "relations/cambio-c224d9576aaeadbe735b"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "contexto",
+      "id": "texto-D-278-resultados-92caa81",
+      "lectura": "La introducción enumera cuatro decisiones precisadas. No determina qué punto se modifica en cada una.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+      ]
+    },
+    {
+      "autoridad": "normative",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "dictamen": "condicionado",
+      "id": "texto-D-278-selector-ldt-92caa81",
+      "lectura": "El selector en la GDT es 0x1528. La estabilidad estaba condicionada a repetición. El punto (6) ampliado registra la verificación.",
+      "linea": 588,
+      "ruta": "docs/decisiones.md",
+      "usos": [
+        "provisions/D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "relations/selector-antecedente"
+      ]
+    },
+    {
+      "autoridad": "evidence",
+      "commit": "e085c1cf36c8ee88a09a392fa0586d8d0a93799d",
+      "dictamen": "directo",
+      "id": "verificacion-008",
+      "lectura": "El informe asigna 24 comprobaciones sin fallos al caso BUG-008 y distingue las suites. La declaración de cierre se obtiene en otra cita.",
+      "linea": 29,
+      "ruta": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+      "usos": [
+        "entities/evidencia-verificacion-008",
+        "query/atribucion",
+        "relations/verifies-BUG-008"
+      ]
+    }
+  ],
+  "consultas": {
+    "atribucion": {
+      "complementos": {},
+      "controles_R4": [
+        {
+          "linea": 58,
+          "recuperado": true,
+          "ruta": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+          "texto": "No cambia el estado de los demás hallazgos"
+        }
+      ],
+      "expectativas_cambio": [],
+      "expectativas_estado": [],
+      "rutas_obligatorias": [
+        "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+        "docs/revision-bugs/componentes/os2exec.md",
+        "docs/sesiones/2026-11-02.md",
+        "lib/os2exec/README.md",
+        "servers/objects/README.md"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "bitacora-bugs"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La bitácora atribuye la implementación a un commit y agrupa la verificación. Falta respaldo individual para los actos posteriores de BUG-001.",
+          "linea": 422,
+          "literal": "3896fbd",
+          "ruta": "docs/sesiones/2026-11-02.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "cierre-008"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El informe individual declara el cierre y la verificación de BUG-008 en host. Las dos atribuciones tienen antecedentes distinguibles.",
+          "linea": 3,
+          "literal": "BUG-008 está cerrado y verificado en host",
+          "ruta": "docs/revision-bugs/cierre-bug008-2026-11-13.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "fix-BUG-001"
+          ],
+          "commit": "3896fbdd7d46efed88f1fd1cf2db1c5b3dfb7322",
+          "lectura_R4": "El README del arreglo nombra explícitamente BUG-001. El diff del mismo commit permite atribuir implementación.",
+          "linea": 40,
+          "literal": "Liberación pendiente (precisión de D-198, BUG-001)",
+          "ruta": "lib/os2exec/README.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "fix-BUG-008"
+          ],
+          "commit": "9c48bfc69b0f6b00e62c4dacf047fb67c4b8229c",
+          "lectura_R4": "La mención del dueño en el README es demasiado corta aislada. El párrafo describe la cancelación y el diff individualiza el arreglo de BUG-008.",
+          "linea": 53,
+          "literal": "dueño (BUG-008)",
+          "ruta": "servers/objects/README.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "ficha-001"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La ficha conserva su estado anterior. No prueba que la corrección posterior nunca ocurriera.",
+          "linea": 5,
+          "literal": "sin corrección",
+          "ruta": "docs/revision-bugs/componentes/os2exec.md"
+        }
+      ]
+    },
+    "limites": {
+      "complementos": {
+        "docs/investigacion/s0/2026-11-16b/LDT2.TXT": "útil para límites por tile, extracto incompleto",
+        "docs/investigacion/s0/2026-11-17/RECOLECCION.txt": "trazabilidad del pedido de 5000 bytes",
+        "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt": "trazabilidad de la revisión del entorno",
+        "docs/investigacion/s0/2026-11-18/RECOLECCION.txt": "diferible si solo se consulta el cambio del entorno",
+        "test/fixtures/s0/LDTD.txt": "expectativa normalizada, complementaria a la captura cruda"
+      },
+      "controles_R4": [
+        {
+          "linea": 32,
+          "recuperado": false,
+          "ruta": "docs/investigacion/s0/2026-11-16b/LDT2.TXT",
+          "texto": "c100_t1 lsl=0x00008FFF"
+        },
+        {
+          "linea": 85,
+          "recuperado": true,
+          "ruta": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+          "texto": "entorno comprometido=0x00000A37"
+        }
+      ],
+      "expectativas_cambio": [
+        {
+          "cita": "texto-D-278-limites-descriptores-475fa2b",
+          "id": "cambio-c8b3d98d528ad5d11e38",
+          "lectura_R4": "Se sustituye solo el criterio del entorno. El resto y el valor devuelto por free se pueden cotejar en ambas versiones."
+        },
+        {
+          "cita": "texto-D-278-limites-descriptores-92caa81",
+          "id": "cambio-66097115ba47fc6f77a4",
+          "lectura_R4": "La nueva redacción nombra D-275 (2). Sustituye el criterio de tamaño para los objetos enumerados, incluido inicialmente el entorno."
+        },
+        {
+          "cita": "texto-D-275-atributos-5828ac6",
+          "id": "cambio-96052a5b4eae1be146b3",
+          "lectura_R4": "El punto (8) y el estado de la fila explicitan el ajuste de (3) para objetos ejecutables y asignaciones. D, B y G sobreviven."
+        }
+      ],
+      "expectativas_estado": [
+        {
+          "ambito": "entorno",
+          "expectativa_R3B": "superseded",
+          "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "superseded",
+          "publicado": "superseded"
+        },
+        {
+          "ambito": "entorno",
+          "expectativa_R3B": "current",
+          "id": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "existencia",
+          "expectativa_R3B": "current",
+          "id": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "anonimos",
+          "expectativa_R3B": "current",
+          "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "modulos",
+          "expectativa_R3B": "current",
+          "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "bytes-free",
+          "expectativa_R3B": "current",
+          "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "bits-dbg",
+          "expectativa_R3B": "current",
+          "id": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "lectura_R4": "current",
+          "publicado": "current"
+        }
+      ],
+      "rutas_obligatorias": [
+        "docs/decisiones.md",
+        "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+        "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+        "docs/specs/H6b.md",
+        "test/s0/ldtd/reglas.txt"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-limites-descriptores-92caa81"
+          ],
+          "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "La enumeración antigua sitúa el entorno en el grupo redondeado. Solo tiene sentido como redacción histórica.",
+          "linea": 588,
+          "literal": "pilas, entorno y reserva de los bloques TIB",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-limites-descriptores-475fa2b"
+          ],
+          "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "lectura_R4": "La nueva redacción da límite exacto al entorno. El cambio queda acotado por la frase que conserva los otros tipos de objeto.",
+          "linea": 588,
+          "literal": "El bloque de entorno tiene límite exacto al byte",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-275-tiles-comprometidos-526e282"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El caso solo reservado carece de descriptor. No establece el valor de un límite cuando sí existe descriptor.",
+          "linea": 585,
+          "literal": "ninguno para lo solo reservado",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "bytes-liberados"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "H6b relaciona el retorno de free con bytes comprometidos. La unidad de prueba es el párrafo completo, que también contempla size cero.",
+          "linea": 333,
+          "literal": "únicos con descriptores",
+          "ruta": "docs/specs/H6b.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "entorno-arcaos"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La observación cruda prueba LSL. Para probar la igualdad hay que exigir además el valor de DosQueryMem y los indicadores de éxito. El paquete actual los contiene.",
+          "linea": 90,
+          "literal": "entorno lsl=0x00000A36",
+          "ruta": "docs/investigacion/s0/2026-11-17b/LDTD.TXT"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "objetos-comprometidos"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La sonda mide LSL para un pedido de 5000. Asociar también los campos pedido y comprometido de la misma captura, presentes en el paquete.",
+          "linea": 82,
+          "literal": "a5000 lsl=0x00001FFF",
+          "ruta": "docs/investigacion/s0/2026-11-17/LDTD.TXT"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La regla excluye una magnitud cruda del entorno. La decisión completa necesita además las otras dos exclusiones y el desvío.",
+          "linea": 16,
+          "literal": "excluir entorno.alcance",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        }
+      ]
+    },
+    "medicion": {
+      "complementos": {
+        "docs/investigacion/s0/2026-11-17/RECOLECCION.txt": "procedencia de la primera campaña, sin tiempos",
+        "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt": "procedencia de la segunda campaña, sin tiempos",
+        "docs/investigacion/s0/2026-11-18/RECOLECCION.txt": "procedencia del cierre dual, sin tiempos"
+      },
+      "controles_R4": [
+        {
+          "linea": 188,
+          "recuperado": false,
+          "ruta": "docs/specs/H6b.md",
+          "texto": "los hilos de un proceso tienen la misma prioridad"
+        }
+      ],
+      "expectativas_cambio": [],
+      "expectativas_estado": [
+        {
+          "ambito": "primera-corrida",
+          "expectativa_R3B": "current",
+          "id": "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "segunda-corrida",
+          "expectativa_R3B": "current",
+          "id": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "lectura_R4": "current",
+          "publicado": "current"
+        }
+      ],
+      "rutas_obligatorias": [
+        "docs/decisiones.md",
+        "docs/specs/H6b.md",
+        "scripts/s0-compare.py",
+        "test/fixtures/s0/LDTD.txt",
+        "test/h6b/README.md",
+        "test/s0/ldtd/reglas.txt"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-medicion-cerrojo-475fa2b",
+            "texto-D-278-medicion-cerrojo-92caa81"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "D-278 registra la primera pareja de tiempos en microsegundos para 32 MB. Son mediciones de VM.",
+          "linea": 588,
+          "literal": "13,5 µs al publicar y 10,6 µs",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-medicion-cerrojo-475fa2b"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La revisión agrega la segunda pareja. Comprobar la unidad y el orden publicar/retirar con la cláusula completa.",
+          "linea": 588,
+          "literal": "12,6 µs y 26,7 µs",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "cierre-dual"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "H6b documenta la tercera pareja y referencia el log. No hay un umbral general ni una corrida nueva en R4.",
+          "linea": 323,
+          "literal": "28,8 µs al publicar y 10,9 µs",
+          "ruta": "docs/specs/H6b.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La directiva exige el valor de desvío para el bit A del sistema probado, en vez de comparar ese bit con ArcaOS.",
+          "linea": 6,
+          "literal": "desvio *.lar_a 1",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La espera depende del orden de planificación. Este campo queda fuera de la comparación.",
+          "linea": 10,
+          "literal": "excluir *.wait_apiret",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "Se excluye el tamaño comprometido crudo del entorno. Sobreviven las relaciones verificables.",
+          "linea": 14,
+          "literal": "excluir entorno.comprometido",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "Se excluye el LSL crudo del entorno en la comparación entre sistemas.",
+          "linea": 15,
+          "literal": "excluir entorno.lsl",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "Se excluye el alcance crudo del entorno en la comparación entre sistemas.",
+          "linea": 16,
+          "literal": "excluir entorno.alcance",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "control-ldtd"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La regla exige cero para la relación de tamaño en el sistema probado y conserva la diferencia documentada.",
+          "linea": 19,
+          "literal": "desvio entorno.limite_es_tamano 0",
+          "ruta": "test/s0/ldtd/reglas.txt"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "normalizador-s0"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El literal está en el docstring del comparador. El comportamiento puede comprobarse además en las condiciones ejecutables y en la normalización.",
+          "linea": 21,
+          "literal": "«cabecera» (version and CPU), «ctx» (references) and «fin»",
+          "ruta": "scripts/s0-compare.py"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "condiciones-prueba"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La variante dual carece de manejador de excepciones. Leer también los límites de esta variante, la imagen y los dos puertos.",
+          "linea": 6,
+          "literal": "sin manejador de excepciones",
+          "ruta": "test/h6b/README.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "fixture-entorno"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El fixture fija cero para el borde de página del entorno. Es evidencia normalizada de referencia, no por sí solo prueba de la ejecución dual.",
+          "linea": 88,
+          "literal": "LDTD.entorno limite_en_borde=0",
+          "ruta": "test/fixtures/s0/LDTD.txt"
+        }
+      ]
+    },
+    "paginacion": {
+      "complementos": {},
+      "controles_R4": [
+        {
+          "linea": 382,
+          "recuperado": true,
+          "ruta": "docs/decisiones.md",
+          "texto": "«supervisor» solo habilita los accesos implícitos de la CPU a la GDT"
+        }
+      ],
+      "expectativas_cambio": [
+        {
+          "cita": "texto-D-278-paginacion-ldt-92caa81",
+          "id": "cambio-fcee45e65016fba1f893",
+          "lectura_R4": "La referencia a D-205 es expresa y la correspondencia con el bloque del punto (1) está respaldada. También resulta afectada la exclusividad de GDT en (2), ausente del grafo."
+        },
+        {
+          "cita": "texto-D-205-ept-tablas-e5db0d2",
+          "id": "cambio-6b26929a34d9c1f7b187",
+          "lectura_R4": "Cambio expreso, provisional, de los derechos de directorio y tabla. No afecta al frame de memoria local."
+        }
+      ],
+      "expectativas_estado": [
+        {
+          "ambito": "politica-ept",
+          "expectativa_R3B": "current",
+          "id": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "tablas-hilo",
+          "expectativa_R3B": "provisional",
+          "id": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "lectura_R4": "provisional",
+          "publicado": "provisional"
+        },
+        {
+          "ambito": "mapeo-ldt",
+          "expectativa_R3B": "current",
+          "id": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        }
+      ],
+      "rutas_obligatorias": [
+        "docs/decisiones.md",
+        "docs/specs/H6b.md"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-205-paginacion-hilo-5ed148c"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La frase de partida en D-205 (1) es condicional. Se coteja con el mapeo del bloque en D-278 (4).",
+          "linea": 382,
+          "literal": "no presente hasta que exista",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-205-ept-tablas-e5db0d2"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "Se altera provisionalmente la EPT de directorio y tabla del hilo. Esta es una excepción específica.",
+          "linea": 382,
+          "literal": "pasan a lectura y escritura en la EPT",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-paginacion-ldt-92caa81"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El intervalo delimita el bloque de paginación de 4 MB. D-278 explica para qué acceso de la CPU se usa.",
+          "linea": 588,
+          "literal": "0xFFC0_0000 a 0xFFFF_FFFF",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "region-D76"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La Spec sitúa la LDT propiamente dicha en una región diferente del bloque de paginación.",
+          "linea": 97,
+          "literal": "la LDT está en `0xFFFF_0000` (D-76)",
+          "ruta": "docs/specs/H6b.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "bloque-ldt"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "H6b confirma el mapeo por hilo. Falta una expectativa que rechace presentar la GDT como único uso supervisor implícito.",
+          "linea": 347,
+          "literal": "El bloque de 4 MB de la LDT se mapea",
+          "ruta": "docs/specs/H6b.md"
+        }
+      ]
+    },
+    "reserva": {
+      "complementos": {},
+      "controles_R4": [
+        {
+          "linea": 588,
+          "recuperado": true,
+          "ruta": "docs/decisiones.md",
+          "texto": "las demás páginas se cargan a la reserva crítica cuando se usan"
+        }
+      ],
+      "expectativas_cambio": [
+        {
+          "cita": "texto-D-278-reserva-critica-92caa81",
+          "id": "cambio-941f605b62c02930eee6",
+          "lectura_R4": "Se nombra expresamente D-211. La selección de (d) como destino preciso resulta de comparar su sujeto con (1) y H6b, no de una cita literal a (d)."
+        }
+      ],
+      "expectativas_estado": [
+        {
+          "ambito": "proteccion-reserva",
+          "expectativa_R3B": "current",
+          "id": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "minimo-ldt",
+          "expectativa_R3B": "current",
+          "id": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        }
+      ],
+      "rutas_obligatorias": [
+        "docs/decisiones.md",
+        "docs/specs/H6b.md"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-211-infraestructura-5ed148c"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El punto (1) define un mínimo general. Para atribuirle una partida LDT hace falta D-278.",
+          "linea": 388,
+          "literal": "un mínimo absoluto obligatorio",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-reserva-critica-92caa81"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "D-278 identifica la página inicial que forma parte del mínimo. La reserva sigue pagando las restantes bajo demanda.",
+          "linea": 588,
+          "literal": "solo la página 0 de la LDT",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-reserva-critica-92caa81"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La falta al cargar páginas de LDT puede causar error 8 en DosAllocMem. Es específico de la operación.",
+          "linea": 588,
+          "literal": "hace que `DosAllocMem` devuelva 8",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-211-centinela-94bbd95"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "D-211 protege la cuota de aplicación al contabilizar el centinela. Es antecedente, no la fuente de la partida LDT.",
+          "linea": 388,
+          "literal": "nunca consume la cuota de la aplicación",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "minimo-spec"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "H6b confirma cuál es la página que cuenta para el mínimo y remite expresamente a D-211.",
+          "linea": 338,
+          "literal": "su mínimo (D-211) cuenta solo la página 0",
+          "ruta": "docs/specs/H6b.md"
+        }
+      ]
+    },
+    "retirada": {
+      "complementos": {},
+      "controles_R4": [
+        {
+          "linea": 199,
+          "recuperado": false,
+          "ruta": "docs/reglas-arquitectura.toml",
+          "texto": "function = \"ldt_escribir_tiles\""
+        },
+        {
+          "linea": 174,
+          "recuperado": false,
+          "ruta": "docs/specs/H6b.md",
+          "texto": "Si `DosExit` no se puede enviar"
+        }
+      ],
+      "expectativas_cambio": [
+        {
+          "cita": "texto-D-278-reserva-tib-92caa81",
+          "id": "cambio-c224d9576aaeadbe735b",
+          "lectura_R4": "D-278 (3) identifica D-277 y restringe la retirada. La relación entre decisiones no resuelve la discrepancia con el texto de A8.2."
+        }
+      ],
+      "expectativas_estado": [
+        {
+          "ambito": "retirada-hilo",
+          "expectativa_R3B": "conflict",
+          "id": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "conflict",
+          "publicado": "conflict"
+        },
+        {
+          "ambito": "publicacion",
+          "expectativa_R3B": "current",
+          "id": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "cerrojo",
+          "expectativa_R3B": "current",
+          "id": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "lectura_R4": "current",
+          "publicado": "current"
+        }
+      ],
+      "rutas_obligatorias": [
+        "docs/decisiones.md",
+        "docs/reglas-arquitectura.toml",
+        "docs/specs/H6b.md"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-277-puntero-655ec24"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El punto (1) asigna a preparar la formación del puntero. Ello no implica que sea el único escritor.",
+          "linea": 587,
+          "literal": "solo en `preparar`",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-277-serializacion-655ec24"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "D-277 (3) prohíbe IPC bajo el cerrojo. Comprobar también la escritura alineada y la precondición de la Spec.",
+          "linea": 587,
+          "literal": "sin IPC mientras se tiene",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-277-escritores-655ec24"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La fila anterior nombra pila y bloque. Constituye uno de los extremos de la discrepancia.",
+          "linea": 587,
+          "literal": "su pila y su bloque",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-reserva-tib-92caa81"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "D-278 nombra solo la pila y atribuye la reserva TIB al proceso. La referencia no autoriza resolver A8.2.",
+          "linea": 588,
+          "literal": "la terminación de un hilo retira solo su pila",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "regla-escritores"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "La regla muestra que conserva la otra formulación. También se necesita la tabla allowed para atribuir la escritura efectiva dentro del monitor.",
+          "linea": 181,
+          "literal": "its stack and its block",
+          "ruta": "docs/reglas-arquitectura.toml"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "retiro-spec"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El resultado de H6b R3 respalda solo pila, mientras H6b §4 sigue diciendo pila y bloque. Deben ser recuperables los dos pasajes.",
+          "linea": 329,
+          "literal": "su fin retira solo la pila",
+          "ruta": "docs/specs/H6b.md"
+        }
+      ]
+    },
+    "selector": {
+      "complementos": {
+        "docs/investigacion/s0/2026-11-17/LDTD.TXT": "útil para la observación inicial, insuficiente para estabilidad",
+        "docs/investigacion/s0/2026-11-17/RECOLECCION.txt": "diferible si ya se identifica la observación inicial",
+        "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT": "necesaria para contrastar dos ejecuciones de esa campaña",
+        "docs/investigacion/s0/2026-11-17b/LDTD.TXT": "necesaria para atribuir el cumplimiento a la segunda campaña",
+        "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt": "trazabilidad de esa pareja y binario",
+        "docs/investigacion/s0/2026-11-18/RECOLECCION.txt": "trazabilidad de repetición posterior, complementaria"
+      },
+      "controles_R4": [
+        {
+          "linea": 146,
+          "recuperado": true,
+          "ruta": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+          "texto": "hilo3 sldt=0x1528"
+        }
+      ],
+      "expectativas_cambio": [
+        {
+          "cita": "texto-D-278-medicion-cerrojo-475fa2b",
+          "id": "cambio-012f1f4063dee59dad3f",
+          "lectura_R4": "«La condición de (2) se cumplió» acredita verificación de estabilidad. No cambia la obligación de selector. Distinguir cumplimiento de precisión normativa."
+        }
+      ],
+      "expectativas_estado": [
+        {
+          "ambito": "selector-gdt",
+          "expectativa_R3B": "current",
+          "id": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "lectura_R4": "current",
+          "publicado": "current"
+        },
+        {
+          "ambito": "condicion-sldt",
+          "expectativa_R3B": "current",
+          "id": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "lectura_R4": "current",
+          "publicado": "current"
+        }
+      ],
+      "rutas_obligatorias": [
+        "docs/decisiones.md",
+        "docs/fuentes.md",
+        "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+        "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+        "docs/specs/H6b.md"
+      ],
+      "testigos": [
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-278-selector-ldt-92caa81"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "D-278 documenta el reemplazo del valor sin fuente. El literal no convierte el valor antiguo en contrato de D-275.",
+          "linea": 588,
+          "literal": "0x0028, que no tenía fuente",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "texto-D-275-tile-cero-526e282"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "0x0007 pertenece a la LDT y su existencia se conserva. La función es diferente de la del selector de GDT.",
+          "linea": 585,
+          "literal": "El selector 0x0007 está presente",
+          "ruta": "docs/decisiones.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "condicion-selector"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "El pendiente de fuentes.md registra el estado en esa ficha. Debe leerse con el resultado posterior de D-278 (6).",
+          "linea": 179,
+          "literal": "Pendiente de la condición de D-278 (2)",
+          "ruta": "docs/fuentes.md"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "sldt-18-hilo2"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "Una observación del hilo 2 en la tercera campaña. No identifica por sí misma la primera campaña que confirmó la condición.",
+          "linea": 135,
+          "literal": "hilo2 sldt=0x1528",
+          "ruta": "docs/investigacion/s0/2026-11-18/LDTD.TXT"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "sldt-18-segunda-hilo3"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "Una observación del hilo 3 en la segunda ejecución de esa tercera campaña. Confirmar también el hilo inicial, la pareja de 17b y su manifiesto.",
+          "linea": 147,
+          "literal": "hilo3 sldt=0x1528",
+          "ruta": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT"
+        },
+        {
+          "apariciones_en_fuente": 1,
+          "citas": [
+            "selector-spec"
+          ],
+          "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+          "lectura_R4": "H6b explica a qué selector se refiere SLDT. El literal citado es débil aislado del valor y del contexto del párrafo.",
+          "linea": 335,
+          "literal": "el valor de `SLDT`",
+          "ruta": "docs/specs/H6b.md"
+        }
+      ]
+    }
+  },
+  "contraprueba": {
+    "campo_crudo_omitido": "entorno comprometido=0x00000A37",
+    "cita": "entorno-arcaos",
+    "testigos_aceptados": 46
+  },
+  "corte_documental": "28c3608688ddc9df467828ae3b99958f97ef2553",
+  "kal42": {
+    "campos_con_hallazgos": {
+      "batch/citations/quote": 5,
+      "decision_rows/source/text": 7,
+      "exceptions/source/text": 4,
+      "references/literal": 6,
+      "references/source/text": 6
+    },
+    "casos": {
+      "cita_historica": {
+        "ruta": "knowledge/testigo.json",
+        "salida": 1
+      },
+      "control_actual": {
+        "ruta": "knowledge/testigo.json",
+        "salida": 0
+      },
+      "control_codigo": {
+        "ruta": "lib/testigo.c",
+        "salida": 1
+      },
+      "control_documental": {
+        "ruta": "docs/testigo.json",
+        "salida": 0
+      }
+    },
+    "fuente_minima": "docs/specs/SK.md:44",
+    "nombres_distintos": 6
+  },
+  "piloto": "70632a5948a7a0371f751b18a1060e949d401c05",
+  "redacciones": [
+    {
+      "cita": "fila-D-205-5ed148c",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "decision": "D-205",
+      "estado_literal": "Cerrada",
+      "linea": 382,
+      "tramos": 5
+    },
+    {
+      "cita": "fila-D-211-5ed148c",
+      "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "decision": "D-211",
+      "estado_literal": "Cerrada",
+      "linea": 388,
+      "tramos": 6
+    },
+    {
+      "cita": "fila-D-205-e5db0d2",
+      "commit": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "decision": "D-205",
+      "estado_literal": "Cerrada",
+      "linea": 382,
+      "tramos": 6
+    },
+    {
+      "cita": "fila-D-211-94bbd95",
+      "commit": "94bbd9547ec1bc98691ff627f9f361349c015706",
+      "decision": "D-211",
+      "estado_literal": "Cerrada",
+      "linea": 388,
+      "tramos": 7
+    },
+    {
+      "cita": "fila-D-211-e157e6c",
+      "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "decision": "D-211",
+      "estado_literal": "Cerrada",
+      "linea": 388,
+      "tramos": 11
+    },
+    {
+      "cita": "fila-D-275-526e282",
+      "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "decision": "D-275",
+      "estado_literal": "Aprobada (16 de noviembre de 2026)",
+      "linea": 585,
+      "tramos": 11
+    },
+    {
+      "cita": "fila-D-275-5828ac6",
+      "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+      "decision": "D-275",
+      "estado_literal": "Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8)",
+      "linea": 585,
+      "tramos": 11
+    },
+    {
+      "cita": "fila-D-277-655ec24",
+      "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "decision": "D-277",
+      "estado_literal": "Aprobada (17 de noviembre de 2026)",
+      "linea": 587,
+      "tramos": 6
+    },
+    {
+      "cita": "fila-D-205-92caa81",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "decision": "D-205",
+      "estado_literal": "Cerrada (precisada por D-278)",
+      "linea": 382,
+      "tramos": 6
+    },
+    {
+      "cita": "fila-D-211-92caa81",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "decision": "D-211",
+      "estado_literal": "Cerrada (precisada por D-278)",
+      "linea": 388,
+      "tramos": 11
+    },
+    {
+      "cita": "fila-D-275-92caa81",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "decision": "D-275",
+      "estado_literal": "Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8; precisada por D-278)",
+      "linea": 585,
+      "tramos": 11
+    },
+    {
+      "cita": "fila-D-277-92caa81",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "decision": "D-277",
+      "estado_literal": "Aprobada (17 de noviembre de 2026; precisada por D-278)",
+      "linea": 587,
+      "tramos": 6
+    },
+    {
+      "cita": "fila-D-278-92caa81",
+      "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "decision": "D-278",
+      "estado_literal": "Aprobada (17 de noviembre de 2026)",
+      "linea": 588,
+      "tramos": 7
+    },
+    {
+      "cita": "fila-D-278-475fa2b",
+      "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "decision": "D-278",
+      "estado_literal": "Aprobada (17 de noviembre de 2026; punto 1 precisado el mismo día)",
+      "linea": 588,
+      "tramos": 7
+    }
+  ],
+  "relaciones": [
+    {
+      "citation": "texto-D-205-ept-tablas-e5db0d2",
+      "extent": "partial",
+      "id": "cambio-6b26929a34d9c1f7b187",
+      "lectura_R4": "Cambio expreso, provisional, de los derechos de directorio y tabla. No afecta al frame de memoria local.",
+      "origin": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "provenance": "explicit",
+      "scopes": [
+        "tablas-hilo"
+      ],
+      "target": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "type": "supersedes",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-211-centinela-94bbd95",
+      "extent": "partial",
+      "id": "cambio-7584ab0dcdd94c92665d",
+      "lectura_R4": "Precisión explícita sobre el cargo del centinela al presupuesto (1).",
+      "origin": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+      "provenance": "explicit",
+      "scopes": [
+        "contabilidad-critica"
+      ],
+      "target": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-211-centinela-94bbd95",
+      "extent": "partial",
+      "id": "cambio-dc85ef41fb0c7d1dc479",
+      "lectura_R4": "Precisión explícita sobre el cargo solo contable en (2).",
+      "origin": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+      "provenance": "explicit",
+      "scopes": [
+        "cuota"
+      ],
+      "target": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-211-contadores-e157e6c",
+      "extent": "partial",
+      "id": "cambio-557fe9413462cf5e3abf",
+      "lectura_R4": "La precisión (a) nombra ambos presupuestos. El enlace al resto es válido y parcial. El mismo texto precisa también la separación de la reserva crítica.",
+      "origin": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "provenance": "explicit",
+      "scopes": [
+        "resto"
+      ],
+      "target": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-211-minimo-e157e6c",
+      "extent": "partial",
+      "id": "cambio-84043b6234b1efd23dc1",
+      "lectura_R4": "El punto (d) concreta el mínimo general. Rotular este cambio mínimo de LDT es una proyección posterior. Ninguno de los dos puntos menciona la LDT.",
+      "origin": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "provenance": "explicit",
+      "scopes": [
+        "minimo-ldt"
+      ],
+      "target": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-275-atributos-5828ac6",
+      "extent": "partial",
+      "id": "cambio-96052a5b4eae1be146b3",
+      "lectura_R4": "El punto (8) y el estado de la fila explicitan el ajuste de (3) para objetos ejecutables y asignaciones. D, B y G sobreviven.",
+      "origin": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+      "provenance": "explicit",
+      "scopes": [
+        "atributos-ejecucion"
+      ],
+      "target": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "type": "supersedes",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-275-medicion-tiles-5828ac6",
+      "extent": "partial",
+      "id": "cambio-f0c50bfd685abb69f69a",
+      "lectura_R4": "El texto pasa de exigir confirmación a consignar el resultado. La clase refines describe de forma imprecisa la satisfacción de una condición experimental.",
+      "origin": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+      "provenance": "explicit",
+      "scopes": [
+        "condicion-ldt2"
+      ],
+      "target": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-limites-descriptores-92caa81",
+      "extent": "partial",
+      "id": "cambio-66097115ba47fc6f77a4",
+      "lectura_R4": "La nueva redacción nombra D-275 (2). Sustituye el criterio de tamaño para los objetos enumerados, incluido inicialmente el entorno.",
+      "origin": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "scopes": [
+        "anonimos",
+        "entorno"
+      ],
+      "target": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "type": "supersedes",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-limites-descriptores-92caa81",
+      "extent": "partial",
+      "id": "cambio-a2480d175baf7a306d6a",
+      "lectura_R4": "La nueva redacción precisa vsize para módulos sin retirar la regla por tile.",
+      "origin": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "scopes": [
+        "modulos"
+      ],
+      "target": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-limites-descriptores-475fa2b",
+      "extent": "partial",
+      "id": "cambio-c8b3d98d528ad5d11e38",
+      "lectura_R4": "Se sustituye solo el criterio del entorno. El resto y el valor devuelto por free se pueden cotejar en ambas versiones.",
+      "origin": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "provenance": "explicit",
+      "scopes": [
+        "entorno"
+      ],
+      "target": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "type": "supersedes",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-reserva-tib-92caa81",
+      "extent": "partial",
+      "id": "cambio-c224d9576aaeadbe735b",
+      "lectura_R4": "D-278 (3) identifica D-277 y restringe la retirada. La relación entre decisiones no resuelve la discrepancia con el texto de A8.2.",
+      "origin": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "scopes": [
+        "retirada-hilo"
+      ],
+      "target": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+      "type": "supersedes",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-paginacion-ldt-92caa81",
+      "extent": "partial",
+      "id": "cambio-fcee45e65016fba1f893",
+      "lectura_R4": "La referencia a D-205 es expresa y la correspondencia con el bloque del punto (1) está respaldada. También resulta afectada la exclusividad de GDT en (2), ausente del grafo.",
+      "origin": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "scopes": [
+        "mapeo-ldt"
+      ],
+      "target": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-reserva-critica-92caa81",
+      "extent": "partial",
+      "id": "cambio-941f605b62c02930eee6",
+      "lectura_R4": "Se nombra expresamente D-211. La selección de (d) como destino preciso resulta de comparar su sujeto con (1) y H6b, no de una cita literal a (d).",
+      "origin": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "scopes": [
+        "minimo-ldt"
+      ],
+      "target": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-medicion-cerrojo-475fa2b",
+      "extent": "partial",
+      "id": "cambio-012f1f4063dee59dad3f",
+      "lectura_R4": "«La condición de (2) se cumplió» acredita verificación de estabilidad. No cambia la obligación de selector. Distinguir cumplimiento de precisión normativa.",
+      "origin": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "provenance": "explicit",
+      "scopes": [
+        "condicion-sldt"
+      ],
+      "target": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "type": "refines",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-selector-ldt-92caa81",
+      "id": "selector-antecedente",
+      "lectura_R4": "La referencia a D-275 existe. No identifica 0x0028 como una disposición anterior de D-275 (4).",
+      "origin": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "target": "D-275",
+      "type": "related_to",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-275-medicion-tiles-5828ac6",
+      "id": "observado-ldt2",
+      "lectura_R4": "La decisión cita el archivo correcto. El extracto vinculado no contiene los límites de los tiles medidos. Respaldo parcial.",
+      "origin": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+      "provenance": "explicit",
+      "target": "evidencia-ldt2",
+      "type": "evidenced_by",
+      "validation": "accepted"
+    },
+    {
+      "citation": "texto-D-278-limites-descriptores-475fa2b",
+      "id": "observado-entorno-arcaos",
+      "lectura_R4": "La captura respalda 0xA36 y 0xA37 en ArcaOS. El objeto se incorporó a Git después de la decisión. El desvío del otro sistema requiere su propia fuente.",
+      "origin": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "provenance": "explicit",
+      "target": "evidencia-entorno-arcaos",
+      "type": "evidenced_by",
+      "validation": "accepted"
+    },
+    {
+      "citation": "condicion-selector",
+      "id": "observado-sldt-17-sldt",
+      "lectura_R4": "La cita del hilo inicial respalda el valor en esa ejecución. El cumplimiento entre hilos y procesos exige las ejecuciones posteriores.",
+      "origin": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "provenance": "explicit",
+      "target": "evidencia-sldt-17-sldt",
+      "type": "evidenced_by",
+      "validation": "accepted"
+    },
+    {
+      "citation": "fix-BUG-001",
+      "id": "implements-BUG-001",
+      "lectura_R4": "El diff del arreglo y su README individualizan la implementación. No acreditan cierre.",
+      "origin": "evidencia-fix-BUG-001",
+      "provenance": "explicit",
+      "target": "BUG-001",
+      "type": "implements",
+      "validation": "accepted"
+    },
+    {
+      "citation": "fix-BUG-008",
+      "id": "implements-BUG-008",
+      "lectura_R4": "El diff del arreglo y su README individualizan la implementación para BUG-008.",
+      "origin": "evidencia-fix-BUG-008",
+      "provenance": "explicit",
+      "target": "BUG-008",
+      "type": "implements",
+      "validation": "accepted"
+    },
+    {
+      "basis": "implements-BUG-008",
+      "citation": "verificacion-008",
+      "id": "verifies-BUG-008",
+      "lectura_R4": "El informe de host identifica el sujeto, el resultado y el commit comprobado.",
+      "origin": "evidencia-verificacion-008",
+      "provenance": "explicit",
+      "target": "BUG-008",
+      "type": "verifies",
+      "validation": "accepted"
+    },
+    {
+      "basis": "verifies-BUG-008",
+      "citation": "cierre-008",
+      "id": "closes-BUG-008",
+      "lectura_R4": "La declaración de cierre es específica de BUG-008. Persiste la incertidumbre de atribución a BUG-001.",
+      "origin": "evidencia-cierre-008",
+      "provenance": "explicit",
+      "target": "BUG-008",
+      "type": "closes",
+      "validation": "accepted"
+    }
+  ]
+}

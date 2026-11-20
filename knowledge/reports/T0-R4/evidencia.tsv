@@ -1,0 +1,29 @@
+cita	dictamen	afirmacion_y_limite
+alcance-008	directo	El informe circunscribe su verificación al componente y a la prueba original en host.
+bitacora-bugs	condicionado	La sesión agrupa las dos correcciones y atribuye verificación a un mismo commit. Esa frase sostiene la atribución conjunta y obliga a consultar el informe individual.
+bloque-ldt	directo	H6b atribuye el mapeo por hilo del bloque de 4 MB a D-278 (4).
+bytes-liberados	directo	H6b precisa el significado de size al liberar y el valor cero para lo solo reservado.
+cierre-008	directo	La declaración de cierre nombra BUG-008 y el commit de corrección. No concede cierre a BUG-001.
+cierre-dual	condicionado	H6b registra el cierre de la tercera comparación y los máximos de esa corrida. El fragmento es un informe de resultados.
+condicion-selector	condicionado	La fila de fuentes acredita la observación inicial del hilo 1. Su condición pendiente quedó respondida en D-278 (6), con ejecuciones posteriores.
+condiciones-prueba	contexto	README de la prueba describe imagen, condición de salida, instrumentación y comparación. Describe el procedimiento, no ejecuta una prueba.
+control-ldtd	directo	Las seis directivas distinguen exclusión de campos y valores de desvío exigidos al sistema probado.
+desvio-entorno	directo	H6b conserva la divergencia de DosQueryMem y el motivo por el que el valor de espera no se compara.
+entorno-arcaos	observacion	Devuelve 0xA37 y LSL 0xA36 con indicadores de éxito en ArcaOS 17b. Comparar el otro sistema requiere la regla y el resultado dual.
+ficha-001	contexto	La ficha conservaba «sin corrección». Su instante documental no sustituye al commit individual del arreglo.
+fix-BUG-001	condicionado	El README describe la liberación pendiente y nombra el bug. El diff de implementación del mismo commit aporta la comprobación independiente.
+fix-BUG-008	condicionado	El README describe el comportamiento corregido y nombra el bug. La modificación de tabla.c en ese commit respalda la atribución de implementación.
+fixture-entorno	observacion	El fixture contiene relaciones 1 y 0 para el entorno en la referencia normalizada. Para el sistema probado se aplica el desvío de la regla.
+ldt2	parcial	El recorte conserva atributos y comparación de bases, pero omite las líneas de límites de los tiles c192 y c100 que figuran en la disposición enlazada.
+limites-spec	directo	La Spec distingue el límite exacto de módulo y entorno y el tamaño comprometido en los demás objetos nombrados.
+medida-imagen	contexto	La Spec identifica imagen, variante e instrumentación. La identificación del instrumento por sí sola no acredita ningún valor temporal.
+minimo-spec	directo	H6b nombra la reserva crítica y la página 0 de la LDT como única contribución al mínimo.
+normalizador-s0	condicionado	El docstring describe el comportamiento. La implementación aplicable está en SIEMPRE_FUERA, normalizar y filtrar_referencia.
+objetos-comprometidos	observacion	La primera captura registra el pedido, compromiso y LSL de 4096 y 5000 bytes. Con 5000 se observa 0x2000 y límite 0x1FFF.
+operacion-retiro	parcial	Las cuatro filas vinculan llamadores a operaciones. Falta el siguiente bloque de escritores internos y la condición de escritura bajo cerrojo.
+region-D76	directo	H6b delimita la región de 16 páginas y distingue el LDTR y su selector de GDT del índice de un descriptor local.
+regla-escritores	conflicto	El texto de A8.2 respalda el lado pila y bloque. Su lista allowed permite individualizar las funciones.
+repeticion	contexto	La Spec describe repetir la sonda y cómo comparar el entorno. Para afirmar cumplimiento se necesitan el resultado y las capturas.
+retiro-spec	directo	El resultado de H6b R3 respalda solo pila y el tratamiento del bloque de arranque. El diseño de la propia Spec conserva otra formulación anterior.
+selector-spec	directo	El resultado de H6b documenta 0x1528 como selector de la LDT en la GDT.
+verificacion-008	directo	El informe asigna 24 comprobaciones sin fallos al caso BUG-008 y distingue las suites. La declaración de cierre se obtiene en otra cita.

@@ -1,0 +1,23 @@
+origen	destino	tipo	lectura
+D-205/ept-tablas	D-205/paginacion-hilo	supersedes	Cambio expreso, provisional, de los derechos de directorio y tabla. No afecta al frame de memoria local.
+D-211/centinela	D-211/infraestructura	refines	Precisión explícita sobre el cargo del centinela al presupuesto (1).
+D-211/centinela	D-211/cuota	refines	Precisión explícita sobre el cargo solo contable en (2).
+D-211/contadores	D-211/resto	refines	La precisión (a) nombra ambos presupuestos. El enlace al resto es válido y parcial. El mismo texto precisa también la separación de la reserva crítica.
+D-211/minimo	D-211/infraestructura	refines	El punto (d) concreta el mínimo general. Rotular este cambio mínimo de LDT es una proyección posterior. Ninguno de los dos puntos menciona la LDT.
+D-275/atributos@5828ac6	D-275/atributos@526e282	supersedes	El punto (8) y el estado de la fila explicitan el ajuste de (3) para objetos ejecutables y asignaciones. D, B y G sobreviven.
+D-275/medicion-tiles@5828ac6	D-275/medicion-tiles@526e282	refines	El texto pasa de exigir confirmación a consignar el resultado. La clase refines describe de forma imprecisa la satisfacción de una condición experimental.
+D-278/limites-descriptores@92caa81	D-275/limite-tile	supersedes	La nueva redacción nombra D-275 (2). Sustituye el criterio de tamaño para los objetos enumerados, incluido inicialmente el entorno.
+D-278/limites-descriptores@92caa81	D-275/limite-tile	refines	La nueva redacción precisa vsize para módulos sin retirar la regla por tile.
+D-278/limites-descriptores@475fa2b	D-278/limites-descriptores@92caa81	supersedes	Se sustituye solo el criterio del entorno. El resto y el valor devuelto por free se pueden cotejar en ambas versiones.
+D-278/reserva-tib	D-277/escritores	supersedes	D-278 (3) identifica D-277 y restringe la retirada. La relación entre decisiones no resuelve la discrepancia con el texto de A8.2.
+D-278/paginacion-ldt	D-205/paginacion-hilo	refines	La referencia a D-205 es expresa y la correspondencia con el bloque del punto (1) está respaldada. También resulta afectada la exclusividad de GDT en (2), ausente del grafo.
+D-278/reserva-critica	D-211/minimo	refines	Se nombra expresamente D-211. La selección de (d) como destino preciso resulta de comparar su sujeto con (1) y H6b, no de una cita literal a (d).
+D-278/medicion-cerrojo@475fa2b	D-278/selector-ldt	refines	«La condición de (2) se cumplió» acredita verificación de estabilidad. No cambia la obligación de selector. Distinguir cumplimiento de precisión normativa.
+D-278/selector-ldt	D-275	related_to	La referencia a D-275 existe. No identifica 0x0028 como una disposición anterior de D-275 (4).
+D-275/medicion-tiles@5828ac6	evidencia-ldt2	evidenced_by	La decisión cita el archivo correcto. El extracto vinculado no contiene los límites de los tiles medidos. Respaldo parcial.
+D-278/limites-descriptores@475fa2b	evidencia-entorno-arcaos	evidenced_by	La captura respalda 0xA36 y 0xA37 en ArcaOS. El objeto se incorporó a Git después de la decisión. El desvío del otro sistema requiere su propia fuente.
+D-278/selector-ldt	evidencia-sldt-17-sldt	evidenced_by	La cita del hilo inicial respalda el valor en esa ejecución. El cumplimiento entre hilos y procesos exige las ejecuciones posteriores.
+evidencia-fix-BUG-001	BUG-001	implements	El diff del arreglo y su README individualizan la implementación. No acreditan cierre.
+evidencia-fix-BUG-008	BUG-008	implements	El diff del arreglo y su README individualizan la implementación para BUG-008.
+evidencia-verificacion-008	BUG-008	verifies	El informe de host identifica el sujeto, el resultado y el commit comprobado.
+evidencia-cierre-008	BUG-008	closes	La declaración de cierre es específica de BUG-008. Persiste la incertidumbre de atribución a BUG-001.

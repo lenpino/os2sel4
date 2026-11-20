@@ -1,0 +1,47 @@
+clave	estados_por_ambito	dictamen	lectura_del_original
+D-205/presentacion	antecedentes:current	contexto	Encabeza la decisión por hilo y declara dos antecedentes. El título conserva procedencia, sin imponer por sí solo un permiso.
+D-205/paginacion-hilo	mapeo-ldt:refined politica-ept:current tablas-hilo:superseded	directo	El punto 1 conserva la política en la EPT, prevé la futura LDT y separa la protección de las tablas del hilo. La modificación provisional y D-278 (4) alcanzan partes distintas.
+D-205/acceso-supervisor	acceso-supervisor:revisar	parcial	Se sostienen la ausencia de CPL 0 y los accesos desde host. La exclusividad de «solo … a la GDT» no cubre la lectura implícita de la LDT introducida expresamente por D-278 (4).
+D-205/atributo-internal	internal:current	directo	El atributo distingue mapeo y validación de punteros, con acceso privilegiado y liberación por el dueño.
+D-205/inmutabilidad	inmutabilidad:current	directo	Preparación previa a la primera entrada e inmutabilidad durante la vida del hilo. El cambio de permisos EPT no autoriza reescribir su paginación en ejecución.
+D-205/ept-tablas	tablas-hilo:provisional	directo	La enmienda identifica expresamente (1), autoriza lectura/escritura en EPT para directorio y tabla y deja la prueba en C pendiente.
+D-211/politica	arranque:current politica:current	directo	Configuración de presupuestos y comunicación del cálculo en COM2. Si no caben, memoria no responde ready.
+D-211/infraestructura	contabilidad-critica:refined minimo-ldt:refined proteccion-reserva:current	condicionado	La reserva crítica general queda fuera del consumo de la aplicación. La atribución específica a la LDT necesita la fila de D-278 (5).
+D-211/cuota	cuota:refined	directo	La cuota por espacio distingue los cargos. La precisión del centinela diferencia la contabilidad del consumo.
+D-211/resto	resto:refined	directo	«Resto compartido» identifica el tercer presupuesto. La precisión (a) explica la separación por contadores.
+D-211/agotamiento	agotamiento:current	directo	La cuota o el resto agotados devuelven NO_MEMORY. La fila concreta además creación de hilo o proceso y aviso en COM2 para la reserva.
+D-211/configuracion-inicial	configuracion-experimental:current	condicionado	12 % y 25 % son configuración de experimentación. Lo vigente es esa calificación y la posibilidad de configurar.
+D-211/centinela	contabilidad-critica:current cuota:current	directo	La enmienda nombra (1) y (2). El centinela consume reserva crítica y se contabiliza por espacio sin consumir cuota de aplicación.
+D-211/contadores	contadores:current resto:current	directo	La precisión (a) separa infraestructura y aplicación. Las tablas retenidas cuentan contra la reserva.
+D-211/ranuras	ranuras:current	directo	Cada objeto cuesta dos ranuras. La reserva se configura mediante critical_slots y el agotamiento da NO_MEMORY.
+D-211/porcentajes	porcentajes:current	directo	Los porcentajes se calculan sobre el menor de los límites por páginas y por ranuras y se informan ambos valores.
+D-211/minimo	minimo-configurado:current minimo-ldt:refined	condicionado	El mínimo cubre un proceso con un hilo y puede elevarse. La fuente original no menciona una página de LDT. D-278 hace explícita esa partida.
+D-275/ldt-proceso	titular:current	directo	Tabla por proceso y escritor en el monitor, con la observación ArcaOS como antecedente.
+D-275/tiles-comprometidos	existencia:current	directo	Por tile comprometido o cargado, ausencia para lo solo reservado y baja al liberar.
+D-275/limite-tile	anonimos:superseded entorno:superseded modulos:refined tamano-tile:current	condicionado	El menos uno dentro del tile requiere la clase de objeto de D-278 (1). La palabra «exacto» aislada produce una respuesta incorrecta para un pedido de 5000 bytes.
+D-275/atributos@526e282	atributos-ejecucion:superseded bits-dbg:current	directo	La primera redacción distingue códigos de acceso y mantiene D, B y G a cero. El ajuste de (3) delimita cuándo usar el descriptor de código.
+D-275/atributos@5828ac6	atributos-ejecucion:current lx-sin-medir:current	condicionado	El LX ejecutable y DosAllocMem reciben tratamientos diferentes. Para LX ejecutable sin lectura solo está documentada la falta de medición.
+D-275/tile-cero	tile-cero:current	directo	El selector 0x0007 tiene descriptor sin memoria de respaldo. D-278 (2) trata otro selector en otra tabla.
+D-275/bit-accedido	bit-accedido:current	directo	El bit A distingue os2sel4 de OS/2 y justifica un desvío explícito al comparar.
+D-275/selectores-validos	selectores-validos:current	directo	La decisión preserva la diferencia observable entre un selector sin descriptor y un descriptor válido sin memoria.
+D-275/compromiso-parcial	compromiso-parcial:current	condicionado	La obligación es medir antes de implementar DosSetMem. La conducta futura para compromiso parcial queda abierta.
+D-275/medicion-tiles@526e282	condicion-ldt2:refined	condicionado	La primera redacción exige medir límites, base y tipo del descriptor. Después se registra el cumplimiento de la condición.
+D-275/medicion-tiles@5828ac6	condicion-ldt2:current	condicionado	El registro afirma límites de tiles completos y parciales, base en cuatro tiles y atributos. El respaldo crudo enlazado por el piloto es parcial.
+D-275/notificacion	notificacion:current	condicionado	La fila delega caminos de notificación y serialización en H6b. La opción a evaluar se distingue de lo que H6b adopta.
+D-275/alternativas	alternativas:historical	contexto	Llenar toda la LDT y llenarla al primer fallo fueron opciones descartadas.
+D-277/enmienda	enmienda-reglas:current	directo	La decisión enmienda las reglas A8.1 y A8.2 y conserva la lista de excepciones.
+D-277/puntero	puntero:current	directo	El puntero se forma en preparar, se usa mientras vale su mapeo y se invalida al destruir o reemplazar el espacio.
+D-277/escritores	publicacion:current retirada-hilo:conflict	conflicto	La lista vincula evento, llamador y escritor. La discrepancia con D-278 (3) afecta a los objetos retirados por fin de hilo.
+D-277/serializacion	cerrojo:current	directo	Se conserva el cerrojo que cede, sin IPC bajo él, y una escritura alineada de ocho bytes. Esto no certifica una lectura atómica por la CPU.
+D-277/alineacion	alineacion-lx:current	condicionado	El rechazo antes de modificar memoria es una limitación local del cargador. La validez de todo LX en OS/2 queda fuera de esa afirmación.
+D-277/alternativas	alternativas:historical	contexto	La fila descarta excepciones y limitar las escrituras a dos funciones.
+D-277/A8.2/retiro	retirada-hilo:conflict	conflicto	El texto de la regla conserva pila y bloque. La fila posterior y H6b R3 dicen solo pila. La regla exige leer además su lista de operaciones.
+D-278/resultados	antecedentes:current	contexto	La introducción enumera cuatro decisiones precisadas. No determina qué punto se modifica en cada una.
+D-278/limites-descriptores@92caa81	anonimos:current bytes-free:current entorno:superseded modulos:current	directo	Inicialmente el entorno figura con pila y reserva TIB en el grupo redondeado. Permanecen los demás grupos, menos uno y bytes comprometidos devueltos por free.
+D-278/limites-descriptores@475fa2b	comparacion-entorno:current desvio-os2mem:current entorno:current	directo	El entorno pasa a límite exacto. Deben conservarse las relaciones comparables y la divergencia de DosQueryMem, ajena al cierre de H6b.
+D-278/selector-ldt	condicion-sldt:refined selector-gdt:current	condicionado	El selector en la GDT es 0x1528. La estabilidad estaba condicionada a repetición. El punto (6) ampliado registra la verificación.
+D-278/reserva-tib	bloque-arranque:current reserva-tib:current retirada-hilo:conflict	conflicto	El arranque carece de descriptor y la reserva TIB se atribuye al proceso. Sobre la retirada por hilo se deben mostrar ambas autoridades.
+D-278/paginacion-ldt	mapeo-ldt:current	directo	El bloque supervisor de 4 MB permite a la CPU leer los descriptores de la LDT por hilo. En EPT solo está la región de la LDT.
+D-278/reserva-critica	cargo-demanda:current minimo-ldt:current	directo	Solo página 0 en el mínimo. Las demás se cargan a la reserva cuando se usan. El error 8 corresponde en esta cláusula a DosAllocMem.
+D-278/medicion-cerrojo@92caa81	primera-corrida:current	observacion	Se registran 13,5 y 10,6 µs para 32 MB en esa corrida. No hay umbral de aceptación temporal.
+D-278/medicion-cerrojo@475fa2b	condicion-sldt:current segunda-corrida:current	observacion	Añade 12,6 y 26,7 µs y el cumplimiento de la condición de (2). La variación de tiempos queda explícita.
