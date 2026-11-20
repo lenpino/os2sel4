@@ -1,0 +1,43 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+--- últimas líneas de out/ci/build-B.log
+[131/154] Linking C static library lib/libkal42_objclient.a
+[132/154] Linking C static library lib/libkal42_srvloop.a
+[133/154] Building C object roottask/CMakeFiles/roottask.dir/servicio.c.obj
+[134/154] Building C object roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj
+[135/154] Building C object roottask/CMakeFiles/roottask.dir/arch/x86_64/vtx_probe.c.obj
+[136/154] Generating from generated/sel4/shared_types.bf.pbf
+[137/154] Creating C input file for preprocessor
+[138/154] Building C object roottask/CMakeFiles/roottask.dir/tareas.c.obj
+[139/154] Creating C input file for preprocessor
+[140/154] Building C object kernel/CMakeFiles/linker_ld_wrapper_temp_lib.dir/linker_ld_wrapper_temp.c.obj
+[141/154] Generating linker.lds_pp
+[142/154] Linking C executable roottask/roottask
+[143/154] Building C object kernel/CMakeFiles/kernel_i_wrapper_temp_lib.dir/kernel_all_copy.c.obj
+[144/154] Generating kernel_all.i
+[145/154] Generating circular_includes_valid
+[146/154] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/64/machine_asm.S.obj
+[147/154] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/multiboot.S.obj
+[148/154] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/64/head.S.obj
+[149/154] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/idle.S.obj
+[150/154] Building ASM object kernel/CMakeFiles/kernel.elf.dir/src/arch/x86/64/traps.S.obj
+[151/154] Building C object kernel/CMakeFiles/kernel.elf.dir/kernel_all.c.obj
+[152/154] Linking C executable kernel/kernel.elf
+/usr/bin/ld: warning: kernel/kernel.elf has a LOAD segment with RWX permissions
+[153/154] Generating ../images/roottask-image-x86_64-pc99
+[154/154] objcopy kernel into bootable elf
+error: unable to normalize alternate object path: /Users/lenpino/os2sel4/.git/objects
+error: unable to normalize alternate object path: /Users/lenpino/os2sel4/.git/objects
+error: unable to normalize alternate object path: /Users/lenpino/os2sel4/.git/objects
+error: unable to normalize alternate object path: /Users/lenpino/os2sel4/.git/objects
+fatal: bad object HEAD
+ci: test-host ok 137
+sanitizadores: ok, 23 de 23 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 174
+ci: build-B falla 15
+ci: analisis omitido 0
+ci: arquitectura omitido 0
+ci: run-A omitido 0
+ci: run-B omitido 0
+ci: FALLA

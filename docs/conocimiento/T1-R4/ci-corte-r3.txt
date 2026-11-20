@@ -1,0 +1,14 @@
+== ci: test-host (salida en out/ci/test-host.log)
+--- últimas líneas de out/ci/test-host.log
+== regla de portabilidad (Spec S6b, R0; D-145)
+portabilidad: sin apariciones fuera de las zonas de D-143 (0 excepciones)
+== regla de nombres kal42 (Spec SK, R4; D-214)
+kal42: knowledge/reports/T1-R2/ejemplo-expediente.json usa OS2SEL4_ OS2SEL4_CLOCK_PAGE OS2SEL4_NOTIFY_ os2sel4_ os2sel4_boot
+ci: test-host falla 8
+ci: build-A omitido 0
+ci: build-B omitido 0
+ci: analisis omitido 0
+ci: arquitectura omitido 0
+ci: run-A omitido 0
+ci: run-B omitido 0
+ci: FALLA

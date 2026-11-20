@@ -1,0 +1,57 @@
+{
+  "executions": [
+    {
+      "complete_incremental_cost": null,
+      "documentary_bytes": 665301,
+      "documentary_documents": 10,
+      "documentary_witnesses": 17,
+      "equivalent_complete_documentary_cost": null,
+      "estimate": null,
+      "measured_ns": {
+        "documentary_retrieval_and_checks": 1886130059,
+        "extended_source_cut": 903297072,
+        "historical_current_rejection": 376013835,
+        "historical_cut": 686584838,
+        "isolated_bootstrap_and_r1_diagnostics_total": 7101383232
+      },
+      "unmeasured": [
+        "extraction",
+        "semantic_integration",
+        "candidate_validation",
+        "architect_review",
+        "historical_publication",
+        "historical_queries",
+        "historical_recovery",
+        "token_cost"
+      ]
+    },
+    {
+      "complete_incremental_cost": null,
+      "documentary_bytes": 665301,
+      "documentary_documents": 10,
+      "documentary_witnesses": 17,
+      "equivalent_complete_documentary_cost": null,
+      "estimate": null,
+      "measured_ns": {
+        "documentary_retrieval_and_checks": 1809467514,
+        "extended_source_cut": 939087283,
+        "historical_current_rejection": 294784133,
+        "historical_cut": 634079423,
+        "isolated_bootstrap_and_r1_diagnostics_total": 4450719640
+      },
+      "unmeasured": [
+        "extraction",
+        "semantic_integration",
+        "candidate_validation",
+        "architect_review",
+        "historical_publication",
+        "historical_queries",
+        "historical_recovery",
+        "token_cost"
+      ]
+    }
+  ],
+  "regression_tests": 133,
+  "regression_wall_seconds": 461.496,
+  "scope": "S12 documentary retrieval, bootstrap diagnostics and knowledge regressions"
+}

@@ -1,0 +1,18 @@
+ci: test-host ok 99
+sanitizadores: ok, 23 de 23 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 58
+ci: build-B ok 399
+ci: analisis ok 255
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 95
+ci: run-B falla 93
+ci: FALLA
+
+Extracto de la detención de run-B
+== scripts/test-s10n.sh B
+time: falta «time: irq pin=<n> observada» después de la calibración
+time: irq pin=2 sin interrupción en 100 ms
+S10N OK B
