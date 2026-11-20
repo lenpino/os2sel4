@@ -12,9 +12,9 @@
 # the six servers ready, cases 1 to 5 of s10atest with the causes of their
 # failures and «S10A OK B»; if memory logged its budgets once («memoria:
 # presupuestos ...») with a critical reserve of 1000 objects and the quota of
-# 24 frames (test/s10a/servers.toml); if case 4 failed exactly at the sentinel (the warning «memoria:
-# reserva crítica agotada pid=<n> para=centinela ...» right before «S10A
-# centinela: NO_MEMORY»); since Spec S10 (R7), if the DosCreateThread of case
+# 24 frames (test/s10a/servers.toml); if case 4 logged separate critical
+# reserve warnings for the LDT commit and the sentinel, between their own
+# attempt and NO_MEMORY markers; since Spec S10 (R7), if the DosCreateThread of case
 # 3 got a warning of an exhausted critical reserve between «S10A hilo de D:
 # intento» and «S10A hilo de D: NO_MEMORY», and if the four «S10A hilo costo»
 # lines of case 1 are there; and if no line starts with «S10A FALLA»,
@@ -54,7 +54,7 @@ marcadores() {
     tr -d '\r' < "$1" | grep -aE '^(S3 servidor |S10A caso |S10A causa |S10A contadores|S10A OK)' || true
 }
 
-# The budgets line, once, and the failure of case 4 exactly at the sentinel.
+# The budgets line and the separate LDT and sentinel failures in case 4.
 presupuestos_ok() {
     python3 - "$1" <<'PY'
 import re, sys
@@ -63,12 +63,21 @@ p = [l for l in lineas if l.startswith("memoria: presupuestos ")]
 if len(p) != 1 or not re.search(r" critica=1000,192406 cuota=24 ", p[0]):
     print(f"test-s10a: línea de presupuestos incorrecta: {p}")
     sys.exit(1)
-i = lineas.index("S10A centinela: intento")
-j = lineas.index("S10A centinela: NO_MEMORY")
-avisos = [l for l in lineas[i + 1:j] if l.startswith("memoria: reserva crítica agotada ")]
-if len(avisos) != 1 or " para=centinela " not in avisos[0]:
-    print(f"test-s10a: la creación del caso 4 no falló en el centinela: {avisos}")
-    sys.exit(1)
+def aviso_alta(etapa, recurso):
+    inicio = f"S10A {etapa}: intento"
+    fin = f"S10A {etapa}: NO_MEMORY"
+    if lineas.count(inicio) != 1 or lineas.count(fin) != 1:
+        sys.exit(f"test-s10a: marcadores incorrectos para {etapa}")
+    i, j = lineas.index(inicio), lineas.index(fin)
+    avisos = [l for l in lineas[i + 1:j] if l.startswith("memoria: reserva crítica agotada ")]
+    if len(avisos) != 1 or f" para={recurso} " not in avisos[0]:
+        sys.exit(f"test-s10a: agotamiento incorrecto en {etapa}: {avisos}")
+    return i, j
+
+_, fin_ldt = aviso_alta("LDT", "región interna")
+inicio_centinela, _ = aviso_alta("centinela", "centinela")
+if fin_ldt >= inicio_centinela:
+    sys.exit("test-s10a: el caso 4 debe comprobar LDT antes del centinela")
 # Spec S10, R7: DosCreateThread with the critical reserve exhausted (case 3).
 i = lineas.index("S10A hilo de D: intento")
 j = lineas.index("S10A hilo de D: NO_MEMORY")

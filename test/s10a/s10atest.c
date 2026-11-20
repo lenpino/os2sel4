@@ -16,8 +16,8 @@
  *                thread gives 8 with cause quota, and the space_stats of B do
  *                not change. «S10A hilo costo» logs the measured cost of each
  *                thread. With the quota of A exhausted, a new process C is
- *                still created, with its sentinel (internal frames of C: page
- *                map, epoch pages and sentinel).
+ *                still created. Verify internal frames after space creation,
+ *                LDT reservation and the page-zero commit: 67, 67 and 68.
  *   2 ranuras    C commits until the slots of the shared rest run out: 4
  *                frames, NO_MEMORY with cause slots, with its quota not
  *                exhausted and free frames in the pool. «S10A causa <P>=<c>»
@@ -31,9 +31,8 @@
  *                and «S10A hilo de D: NO_MEMORY», and its space_stats
  *                unchanged), commits again (NO_MEMORY, slots) and creates a
  *                process (NO_MEMORY, critical reserve). Then all of them end.
- *   4 centinela  a critical reserve one object short for the sentinel: the
- *                process creation fails with NO_MEMORY (8 in the facade) and
- *                memory warns «... para=centinela».
+ *   4 alta     one object short fails at the initial LDT commit; two short
+ *                fail at the sentinel. Both attempts roll back their space.
  *   5 tablas     one page every 2 MB, committed and released, until the
  *                critical reserve has no room for more tables.
  * At the end the counters of vmctl.stats are back to their initial values:
@@ -72,6 +71,10 @@
 #define FINAS 100u             /* objects of the critical reserve released one at a time (case 4) */
 #define MAPA_FRAMES 64u        /* D-86: page map of a guest space */
 #define EPOCA_FRAMES 2u        /* epoch pages of a guest space (Spec S10, R5b) */
+#define CENTINELA_FRAMES 1u    /* D-212 */
+#define LDT_INICIAL_FRAMES 1u  /* D-278 (5): only page 0 is committed at creation */
+#define ESPACIO_INTERNO (MAPA_FRAMES + EPOCA_FRAMES + CENTINELA_FRAMES)
+#define PROCESO_INTERNO (ESPACIO_INTERNO + LDT_INICIAL_FRAMES)
 #define VENTANA GEN_WINDOW_PAGES /* frames of the transfer window of a thread (Spec S11; D-221) */
 #define CUOTA (8u + HILOS_B * VENTANA)  /* frames, test/s10a/servers.toml */
 #define RESTO (2u * CUOTA + 4u)  /* frames of the slots of the shared rest */
@@ -190,14 +193,97 @@ static int iguales(const struct cuenta *a, const struct cuenta *b)
     return a->usuario == b->usuario && a->interno == b->interno && a->tablas == b->tablas;
 }
 
+static enum os_status leer_cuenta(os_procid_t proc, struct cuenta *c)
+{
+    return gen_vmctl_space_stats(proc, &c->usuario, &c->interno, &c->tablas, &c->causa,
+                                 &c->retirados, &c->recuperados);
+}
+
 static struct cuenta cuenta(struct os2exec_proc *p)
 {
     struct cuenta c;
 
-    exigir("vmctl.space_stats", gen_vmctl_space_stats(p->proc, &c.usuario, &c.interno, &c.tablas, &c.causa,
-                                                      &c.retirados, &c.recuperados),
-           OS_OK);
+    exigir("vmctl.space_stats", leer_cuenta(p->proc, &c), OS_OK);
     return c;
+}
+
+enum fase_alta { ALTA_INICIAL, ALTA_ESPACIO, ALTA_RESERVA_LDT, ALTA_COMMIT_LDT };
+
+struct alta {
+    enum fase_alta fase;
+    enum os_status estado;
+    os_procid_t proc;
+};
+
+/* Test callbacks delegate first and then read counters for the selected creation. */
+static struct alta *alta_en_prueba;
+
+static void medir_alta(enum fase_alta anterior, enum fase_alta fase, os_procid_t proc, enum os_status estado)
+{
+    struct cuenta c;
+    uint32_t internos = ESPACIO_INTERNO;
+
+    if (alta_en_prueba == 0)
+        return;
+    if (alta_en_prueba->fase != anterior ||
+        (anterior != ALTA_INICIAL &&
+         (alta_en_prueba->estado != OS_OK || os_procid_v(alta_en_prueba->proc) != os_procid_v(proc))))
+        falla("secuencia de creación del espacio y de la LDT", fase);
+    *alta_en_prueba = (struct alta){ fase, estado, proc };
+    if (fase == ALTA_ESPACIO && estado != OS_OK)
+        return;
+    if (fase == ALTA_COMMIT_LDT && estado == OS_OK)
+        internos += LDT_INICIAL_FRAMES;
+    exigir("vmctl.space_stats durante el alta", leer_cuenta(proc, &c), OS_OK);
+    if (c.usuario != 0 || c.interno != internos || c.retirados != 0)
+        falla("contabilidad por etapa del alta", (uint64_t)c.interno << 32 | c.usuario);
+    if (caso_actual == 1) {
+        kal42_puts("S10A alta C etapa=");
+        kal42_put_dec(fase);
+        kal42_puts(" internos=");
+        kal42_put_dec(c.interno);
+        kal42_puts(" usuario=");
+        kal42_put_dec(c.usuario);
+        kal42_puts("\n");
+    }
+    if (fase == ALTA_COMMIT_LDT && estado == OS_NO_MEMORY)
+        exigir("causa del compromiso de la LDT", c.causa, CAUSA_CRITICA);
+}
+
+static enum os_status medir_espacio(void *ctx, os_procid_t proc, uint32_t kind)
+{
+    enum os_status st = os2exec_ops_sel4.space_create(ctx, proc, kind);
+
+    medir_alta(ALTA_INICIAL, ALTA_ESPACIO, proc, st);
+    return st;
+}
+
+static enum os_status medir_reserva(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
+                                    uint32_t prot, uint32_t flags)
+{
+    enum os_status st;
+
+    if (alta_en_prueba != 0 &&
+        (addr != OS2EXEC_LDT_BASE || size != OS2EXEC_LDT_TAM || flags != (INTERNAL | EXACT) || prot != PROT_R))
+        falla("reserva inicial de la LDT", addr);
+    st = os2exec_ops_sel4.reserve(ctx, proc, addr, size, align, prot, flags);
+
+    medir_alta(ALTA_ESPACIO, ALTA_RESERVA_LDT, proc, st);
+    return st;
+}
+
+static enum os_status medir_commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot,
+                                   uint32_t flags)
+{
+    enum os_status st;
+
+    if (alta_en_prueba != 0 &&
+        (addr != OS2EXEC_LDT_BASE || size != PAGINA || flags != INTERNAL || prot != PROT_R))
+        falla("compromiso inicial de la LDT", addr);
+    st = os2exec_ops_sel4.commit(ctx, proc, addr, size, prot, flags);
+
+    medir_alta(ALTA_RESERVA_LDT, ALTA_COMMIT_LDT, proc, st);
+    return st;
 }
 
 static const char *nombre_causa(uint32_t c)
@@ -277,6 +363,77 @@ static struct contadores contar(void)
     return c;
 }
 
+static void sin_espacio(os_procid_t proc)
+{
+    struct cuenta ignorada;
+
+    exigir("espacio destruido", leer_cuenta(proc, &ignorada), OS_NOT_FOUND);
+}
+
+static void terminar_c(struct os2exec_proc *p)
+{
+    os_procid_t proc = p->proc;
+    struct cuenta cargo = cuenta(p);
+    struct contadores antes = contar(), despues;
+    uint64_t devueltos = (uint64_t)cargo.interno + cargo.usuario;
+
+    if (cargo.interno != PROCESO_INTERNO || cargo.retirados != 0)
+        falla("cargo de C antes de destruir", cargo.interno);
+    terminar(p);
+    sin_espacio(proc);
+    despues = contar();
+    if (despues.usados + devueltos != antes.usados || despues.espacios + 1 != antes.espacios ||
+        despues.activas + cargo.tablas != antes.activas ||
+        despues.libres_y_retenidas != antes.libres_y_retenidas + devueltos + cargo.tablas)
+        falla("devolución de frames y tablas de C", despues.usados);
+    kal42_puts("S10A liberar C usados=");
+    kal42_put_dec(antes.usados);
+    kal42_puts("/");
+    kal42_put_dec(despues.usados);
+    kal42_puts(" espacios=");
+    kal42_put_dec(antes.espacios);
+    kal42_puts("/");
+    kal42_put_dec(despues.espacios);
+    kal42_puts(" internos=");
+    kal42_put_dec(cargo.interno);
+    kal42_puts(" usuario=");
+    kal42_put_dec(cargo.usuario);
+    kal42_puts(" tablas=");
+    kal42_put_dec(cargo.tablas);
+    kal42_puts(" activas=");
+    kal42_put_dec(antes.activas);
+    kal42_puts("/");
+    kal42_put_dec(despues.activas);
+    kal42_puts(" libres_y_retenidas=");
+    kal42_put_dec(antes.libres_y_retenidas);
+    kal42_puts("/");
+    kal42_put_dec(despues.libres_y_retenidas);
+    kal42_puts("\n");
+}
+
+static void alta_sin_reserva(enum fase_alta esperada)
+{
+    struct alta alta = {0};
+    struct os2exec_proc *p = 0;
+    struct os2exec_error e;
+    struct contadores antes = contar(), despues;
+    enum os_status st;
+
+    alta_en_prueba = &alta;
+    st = os2exec_proc_crear(&x, &config, &p, &e);
+    alta_en_prueba = 0;
+    exigir("creación sin reserva crítica", st, OS_NO_MEMORY);
+    if (p != 0 || alta.fase != esperada || alta.estado != OS_NO_MEMORY)
+        falla("etapa de agotamiento de la creación", alta.fase);
+    if (esperada == ALTA_COMMIT_LDT && e.valor != OS2EXEC_LDT_BASE)
+        falla("dirección de la página LDT agotada", e.valor);
+    sin_espacio(alta.proc);
+    despues = contar();
+    if (despues.usados != antes.usados || despues.espacios != antes.espacios ||
+        despues.activas != antes.activas || despues.libres_y_retenidas != antes.libres_y_retenidas)
+        falla("rollback de la creación sin reserva", despues.usados);
+}
+
 static void caso_ok(unsigned n)
 {
     kal42_puts("S10A caso ");
@@ -290,6 +447,7 @@ static struct os2exec_proc *a, *b, *c;
 
 static void caso_1(void)
 {
+    struct alta alta = {0};
     struct cuenta k, antes;
     uint32_t tid, n, i, quedan;
 
@@ -342,10 +500,13 @@ static void caso_1(void)
     /* One more thread with the quota exhausted: 8, cause quota, nothing kept. */
     hilo_sin_memoria("B", b, CAUSA_CUOTA, USUARIO + quedan * PAGINA);
     /* With the quota of A exhausted, C is created with its sentinel. */
+    alta_en_prueba = &alta;
     c = crear("crear C con la cuota de A agotada");
+    alta_en_prueba = 0;
     k = cuenta(c);
-    if (k.interno != MAPA_FRAMES + EPOCA_FRAMES + 1 || k.usuario != 0)
-        falla("frames internos de C (mapa, épocas y centinela)", k.interno);
+    if (alta.fase != ALTA_COMMIT_LDT || alta.estado != OS_OK ||
+        k.interno != PROCESO_INTERNO || k.usuario != 0 || k.retirados != 0)
+        falla("frames internos de C (mapa, épocas, centinela y LDT)", k.interno);
     caso_ok(1);
 }
 
@@ -391,7 +552,7 @@ static void caso_3(void)
     terminar(d);
     terminar(a);
     terminar(b);
-    terminar(c);
+    terminar_c(c);
     caso_ok(3);
 }
 
@@ -422,8 +583,9 @@ static void caso_4(void)
     /*
      * One page back at a time until a process fits. A failed attempt leaves
      * its tables retained (charged), so the first success is tight; ended,
-     * that process leaves its tables retained and gives back its frames, and
-     * with one object less the next creation fails exactly at the sentinel.
+     * that process leaves its tables retained and gives back its frames.
+     * The initial LDT page comes after the sentinel. Take back one object
+     * to fail at LDT commit, then one more to fail at the sentinel.
      */
     for (i = sueltas; st != OS_OK && i > 0;) {
         i--;
@@ -432,12 +594,16 @@ static void caso_4(void)
         if (st != OS_OK)
             exigir("creación sin reserva crítica", st, OS_NO_MEMORY);
     }
-    if (st != OS_OK || i + 1 == sueltas)
-        falla("el proceso cupo al primer intento o no cupo nunca", i);
+    if (st != OS_OK || i + 2 > sueltas)
+        falla("no se aislaron dos objetos para comprobar ambos límites", i);
     terminar(p);
-    exigir("una página interna más", interna(h, SUELTAS + i * PAGINA), OS_OK);
+    exigir("retener el objeto de la LDT", interna(h, SUELTAS + i * PAGINA), OS_OK);
+    kal42_puts("S10A LDT: intento\n");
+    alta_sin_reserva(ALTA_COMMIT_LDT);
+    kal42_puts("S10A LDT: NO_MEMORY\n");
+    exigir("retener el objeto del centinela", interna(h, SUELTAS + (i + 1) * PAGINA), OS_OK);
     kal42_puts("S10A centinela: intento\n");
-    exigir("creación un objeto corta", os2exec_proc_crear(&x, &config, &p, &e), OS_NO_MEMORY);
+    alta_sin_reserva(ALTA_ESPACIO);
     kal42_puts("S10A centinela: NO_MEMORY\n");
     terminar(h);
     caso_ok(4);
@@ -488,8 +654,12 @@ static void calentar_ventana(void)
 int main(void)
 {
     struct contadores inicio, fin;
+    struct os2exec_ops ops = os2exec_ops_sel4;
 
-    os2exec_init(&x, &os2exec_ops_sel4);
+    ops.space_create = medir_espacio;
+    ops.reserve = medir_reserva;
+    ops.commit = medir_commit;
+    os2exec_init(&x, &ops);
     gen_task_ready();
     calentar_ventana();
     inicio = contar();
