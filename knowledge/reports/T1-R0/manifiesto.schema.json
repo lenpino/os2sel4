@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "T1 — Manifiesto candidato incremental",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version", "knowledge_schema_version", "kind", "base", "spec",
+    "range", "source_cut", "audit", "missing_sources", "artifacts"
+  ],
+  "properties": {
+    "manifest_version": { "const": 1 },
+    "knowledge_schema_version": { "const": 1 },
+    "kind": { "enum": ["spec_close", "audit_followup"] },
+    "base": { "$ref": "#/$defs/publication" },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "approved_version", "scope", "closure_commit", "approval", "closure", "conditions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/text" },
+        "approved_version": { "$ref": "#/$defs/citation" },
+        "scope": { "$ref": "#/$defs/text" },
+        "closure_commit": { "$ref": "#/$defs/commit" },
+        "approval": { "$ref": "#/$defs/citation" },
+        "closure": { "$ref": "#/$defs/citation" },
+        "conditions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["condition", "disposition", "evidence"],
+            "properties": {
+              "condition": { "$ref": "#/$defs/citation" },
+              "disposition": { "enum": ["fulfilled", "authorized_exception"] },
+              "evidence": { "$ref": "#/$defs/citation" }
+            }
+          }
+        }
+      }
+    },
+    "range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from_commit", "to_commit"],
+      "properties": {
+        "from_commit": { "$ref": "#/$defs/commit" },
+        "to_commit": { "$ref": "#/$defs/commit" }
+      }
+    },
+    "source_cut": { "$ref": "#/$defs/commit" },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "scope"],
+      "properties": {
+        "state": { "enum": ["pending", "recorded"] },
+        "scope": { "$ref": "#/$defs/text" },
+        "reason": { "$ref": "#/$defs/text" },
+        "report": { "$ref": "#/$defs/citation" },
+        "reviewed_commit": { "$ref": "#/$defs/commit" }
+      },
+      "oneOf": [
+        {
+          "properties": { "state": { "const": "pending" } },
+          "required": ["reason"],
+          "not": { "anyOf": [{ "required": ["report"] }, { "required": ["reviewed_commit"] }] }
+        },
+        {
+          "properties": { "state": { "const": "recorded" } },
+          "required": ["report", "reviewed_commit"],
+          "not": { "required": ["reason"] }
+        }
+      ]
+    },
+    "followup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin_publication", "authorization"],
+      "properties": {
+        "origin_publication": { "$ref": "#/$defs/commit" },
+        "authorization": { "$ref": "#/$defs/citation" }
+      }
+    },
+    "missing_sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "scope", "reason", "critical"],
+        "properties": {
+          "source": { "$ref": "#/$defs/text" },
+          "scope": { "$ref": "#/$defs/text" },
+          "reason": { "$ref": "#/$defs/text" },
+          "critical": { "type": "boolean" }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delta", "dependencies", "knowledge", "candidates", "validation"],
+      "properties": {
+        "delta": { "$ref": "#/$defs/artifact" },
+        "dependencies": { "$ref": "#/$defs/artifact" },
+        "knowledge": { "$ref": "#/$defs/artifact" },
+        "candidates": { "$ref": "#/$defs/artifact" },
+        "validation": { "$ref": "#/$defs/artifact" }
+      }
+    }
+  },
+  "if": { "properties": { "kind": { "const": "audit_followup" } } },
+  "then": {
+    "required": ["followup"],
+    "properties": { "audit": { "type": "object", "properties": { "state": { "const": "recorded" } } } }
+  },
+  "else": { "not": { "required": ["followup"] } },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "path", "quote"],
+      "properties": {
+        "commit": { "$ref": "#/$defs/commit" },
+        "path": { "$ref": "#/$defs/text" },
+        "quote": { "$ref": "#/$defs/text" }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/text" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commit", "manifest", "advance_commit", "source_cut"],
+      "properties": {
+        "commit": { "$ref": "#/$defs/commit" },
+        "manifest": { "$ref": "#/$defs/artifact" },
+        "advance_commit": { "$ref": "#/$defs/commit" },
+        "source_cut": { "$ref": "#/$defs/commit" }
+      }
+    }
+  }
+}
