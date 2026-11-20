@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "revision": "28c3608688ddc9df467828ae3b99958f97ef2553",
+  "candidates": [
+    {
+      "id": "candidato-bloque-arranque",
+      "origin": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "target": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "type": "refines",
+      "provenance": "inferred",
+      "validation": "pending_review",
+      "citation": "texto-D-278-reserva-tib-92caa81",
+      "reason": "El bloque de arranque excluido podría precisar la regla de publicación por objeto. D-278 (3) nombra D-277. Falta respaldo explícito para asignar el cambio a D-275 (1)."
+    }
+  ]
+}
