@@ -13,7 +13,8 @@ from extract import BASE
 
 REPO = KNOWLEDGE.parent
 EXTRACT = KNOWLEDGE / "extraction" / "extract.py"
-PUBLISHED = KNOWLEDGE / "records" / "T0-R2" / "extraction.json"
+PUBLISHED = REPO / "docs" / "conocimiento" / "T0-R2" / "extraction.json"
+ORIGINAL = "59e1374:knowledge/records/T0-R2/extraction.json"
 
 
 class ExtractionR2(unittest.TestCase):
@@ -71,6 +72,9 @@ class ExtractionR2(unittest.TestCase):
             subprocess.run(cli, check=True, capture_output=True)
             accepted = output.read_bytes()
             self.assertEqual(accepted, PUBLISHED.read_bytes())
+            self.assertEqual(accepted, subprocess.check_output(
+                ["git", "--no-replace-objects", "show", ORIGINAL], cwd=REPO
+            ))
             failed = subprocess.run(cli + ["--revision", "0" * 40], capture_output=True)
             self.assertNotEqual(0, failed.returncode)
             self.assertEqual(accepted, output.read_bytes())

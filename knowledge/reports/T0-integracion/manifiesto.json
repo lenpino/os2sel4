@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "decision": "60334d60cc90687fcd2ad13c296df47dd0004787",
+  "referencia_r6": "79309275f58456fbcb654d633baed1a5827f6b00",
+  "artefacto_r2": {
+    "ruta_actual": "docs/conocimiento/T0-R2/extraction.json",
+    "ruta_historica": "knowledge/records/T0-R2/extraction.json",
+    "publicacion_original": "59e13744c91d1d16429e19876d60b2c062ec7ae1",
+    "corte_documental": "28c3608688ddc9df467828ae3b99958f97ef2553",
+    "bytes": 5320416,
+    "blob": "a39669cd947edfa4653777934f2f527ca125b691",
+    "sha256": "fe8a96c8c4181206a0e8618a9aa8338e9560f3dd9c866cd667f937f3ce47b4a6"
+  },
+  "pruebas_conocimiento": 71,
+  "comando_ci": "scripts/ci.sh --run",
+  "resultado_ci": {
+    "test-host": "ok",
+    "build-A": "ok",
+    "build-B": "ok",
+    "analisis": "ok",
+    "arquitectura": "ok",
+    "run-A": "ok",
+    "run-B": "falla en s10a, caso 1, reproducida en 60334d6"
+  }
+}
