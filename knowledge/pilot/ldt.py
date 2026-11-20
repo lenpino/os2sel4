@@ -19,7 +19,7 @@ from validate import validate
 BASE = "28c3608688ddc9df467828ae3b99958f97ef2553"
 R2 = "59e13744c91d1d16429e19876d60b2c062ec7ae1"
 REGISTER = "docs/decisiones.md"
-OUTPUT = KNOWLEDGE / "records/T0-R3-B/ldt.json"
+OUTPUT = KNOWLEDGE / "records/T0-R4C/ldt.json"
 CANDIDATES = KNOWLEDGE / "records/T0-R3-B/candidates.json"
 SPEC = "docs/specs/H6b.md"
 RAW = "docs/investigacion/s0/"
@@ -152,6 +152,8 @@ class Pilot:
     def evidence(self):
         for name, start, end, topics in [
             ("region-D76",97,106,"paginacion reserva selector"),
+            ("argumentos-retiro",173,177,"retirada"),
+            ("precondicion-cerrojo",188,191,"medicion"),
             ("cierre-dual",319,326,"medicion"), ("retiro-spec",327,331,"retirada"),
             ("bytes-liberados",332,334,"limites"), ("selector-spec",335,336,"selector"),
             ("minimo-spec",337,338,"reserva"), ("medida-imagen",339,341,"medicion"),
@@ -165,10 +167,10 @@ class Pilot:
         self.extract("condiciones-prueba", "test/h6b/README.md", 1, 21, "evidence", "medicion")
         self.extract("condicion-selector", "docs/fuentes.md", 179, 179, "evidence", "selector")
         self.extract("fixture-entorno", "test/fixtures/s0/LDTD.txt", 82, 88, "evidence", "medicion limites")
-        self.extract("ldt2", RAW+"2026-11-16b/LDT2.TXT", 36, 58, "evidence", "limites")
+        self.extract("ldt2", RAW+"2026-11-16b/LDT2.TXT", 3, 58, "evidence", "limites")
         self.extract("regla-escritores", "docs/reglas-arquitectura.toml", 179, 181, "normative", "retirada",
                      full(self.sources, "2c89dbc"))
-        self.extract("operacion-retiro", "docs/reglas-arquitectura.toml", 189, 192, "normative", "retirada")
+        self.extract("operacion-retiro", "docs/reglas-arquitectura.toml", 189, 199, "normative", "retirada")
         self.extract("bitacora-bugs", "docs/sesiones/2026-11-02.md", 421, 423, "historical", "atribucion")
         self.extract("ficha-001", "docs/revision-bugs/componentes/os2exec.md", 3, 5, "historical", "atribucion")
         review = full(self.sources, "e085c1c")

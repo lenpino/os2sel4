@@ -9,7 +9,9 @@ LAYOUT = {
     "D-205": [
         ("presentacion", "Paginación del invitado", "antecedentes", ""),
         ("paginacion-hilo", "(1) La paginación", "mapeo-ldt politica-ept tablas-hilo", "paginacion"),
-        ("acceso-supervisor", "(2) En el invitado", "acceso-supervisor", "paginacion"),
+        ("invitado-sin-cpl0", "(2) En el invitado", "sin-cpl0", "paginacion"),
+        ("acceso-supervisor", "«supervisor» solo habilita", "acceso-supervisor", "paginacion"),
+        ("acceso-host", "El monitor, la personalidad y memoria acceden", "acceso-host", "paginacion"),
         ("atributo-internal", "(3) Atributo neutral", "internal", ""),
         ("inmutabilidad", "(4) Invariante", "inmutabilidad", "paginacion"),
         ("ept-tablas", "Modificación provisional", "tablas-hilo", "paginacion"),
@@ -53,7 +55,7 @@ LAYOUT = {
         ("limites-descriptores", "(1) Límite", "entorno anonimos modulos bytes-free", "limites"),
         ("selector-ldt", "(2) Selector", "selector-gdt condicion-sldt", "selector"),
         ("reserva-tib", "(3) D-277:", "retirada-hilo bloque-arranque reserva-tib", "retirada"),
-        ("paginacion-ldt", "(4) D-205:", "mapeo-ldt", "paginacion"),
+        ("paginacion-ldt", "(4) D-205:", "mapeo-ldt acceso-supervisor", "paginacion"),
         ("reserva-critica", "(5) D-211:", "minimo-ldt cargo-demanda", "reserva"),
         ("medicion-cerrojo", "(6) Medido:", "primera-corrida", "medicion selector"),
     ],
@@ -82,6 +84,7 @@ EDGES = [
     ("D-278/limites-descriptores@475fa2b", "D-278/limites-descriptores@92caa81", "supersedes", "entorno"),
     ("D-278/reserva-tib", "D-277/escritores", "supersedes", "retirada-hilo"),
     ("D-278/paginacion-ldt", "D-205/paginacion-hilo", "refines", "mapeo-ldt"),
+    ("D-278/paginacion-ldt", "D-205/acceso-supervisor", "supersedes", "acceso-supervisor"),
     ("D-278/reserva-critica", "D-211/minimo", "refines", "minimo-ldt"),
     ("D-278/medicion-cerrojo@475fa2b", "D-278/selector-ldt", "refines", "condicion-sldt"),
 ]

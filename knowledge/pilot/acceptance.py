@@ -8,7 +8,21 @@ from pathlib import Path
 from ldt import BASE, KNOWLEDGE, TOPICS, full, query
 from storage import require
 
-ORACLE = KNOWLEDGE / "reports/T0-R3-B/referencia.toml"
+ORACLE = KNOWLEDGE / "reports/T0-R4C/referencia.toml"
+
+
+def check_capture(doc, packet, sources, expected):
+    path = expected["ruta"]
+    original = sources.blob(BASE, path)
+    lines = set(expected["lineas"])
+    require(sum(s.startswith(expected["cabecera"]) for s in original.splitlines()) == 1
+            and lines <= set(original.splitlines()), f"captura primaria incoherente: {path}")
+    targets = {r["target"] for r in packet["relations"] if r["type"] == "evidenced_by"
+               and r["origin"].startswith(expected["disposicion"])}
+    citations = {e["citation"] for e in doc["batch"]["entities"] if e["id"] in targets}
+    require(any(r["id"] in citations and r["path"] == path and r["commit"] == BASE
+                and r["quote"] in original and lines <= set(r["quote"].splitlines())
+                for r in packet["sources"]), f"captura insuficiente para acreditar una misma ejecución: {path}")
 
 
 def assess(doc, sources, reference=ORACLE):
@@ -20,6 +34,8 @@ def assess(doc, sources, reference=ORACLE):
         packet = query(doc, topic)
         duration = time.perf_counter_ns() - start
         records = packet["sources"]
+        for capture in expected.get("capturas", []):
+            check_capture(doc, packet, sources, capture)
         for path, literal, *version in expected["testigos"]:
             revision = full(sources, version[0]) if version else BASE
             require(literal in sources.blob(revision, path), f"{topic}: testigo ausente del original: {literal}")

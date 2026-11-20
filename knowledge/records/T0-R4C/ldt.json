@@ -1,0 +1,3512 @@
+{
+  "batch": {
+    "citations": [
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "alcance-008",
+        "path": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+        "quote": "\nNo se ejecutó la suite completa del proyecto ni nuevas corridas en QEMU o\nFusion. La verificación cubre la reproducción original y el componente\nmodificado. No cambia el estado de los demás hallazgos."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "argumentos-retiro",
+        "path": "docs/specs/H6b.md",
+        "quote": "**b) El hilo que termina.** El monitor recuerda las entradas de las que su\nhilo es dueño. Si `DosExit` no se puede enviar (argumentos ilegibles), el\ndespacho devuelve un error y no se retira nada, porque el monitor lee\n`action` antes de retirar. Con `EXIT_PROCESS`, nada se retira: se va el\nespacio entero."
+      },
+      {
+        "authority": "historical",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "bitacora-bugs",
+        "path": "docs/sesiones/2026-11-02.md",
+        "quote": "- **Corrección de bugs cerrada (13 de noviembre de 2026):** BUG-001\n  (`3896fbd`) y BUG-008 (`9c48bfc`), verificados por el agente de revisión\n  en `e085c1c`. Siguiente: H5b."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "bloque-ldt",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - El bloque de 4 MB de la LDT se mapea en la paginación de cada hilo\n     como el de la GDT (D-278, 4), y la imagen `h6b` está en la lista de\n     imágenes del root task."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "bytes-liberados",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - `size` de `os2mem.free` son los bytes comprometidos del objeto, los\n     únicos con descriptores; es 0 para un objeto solo reservado\n     (D-278, 1)."
+      },
+      {
+        "attestation": {
+          "stage": "closure",
+          "subject": "BUG-008"
+        },
+        "authority": "evidence",
+        "commit": "e085c1cf36c8ee88a09a392fa0586d8d0a93799d",
+        "id": "cierre-008",
+        "path": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+        "quote": "# Verificación de cierre de BUG-008 — 13 de noviembre de 2026\n\n**BUG-008 está cerrado y verificado en host** sobre\n`9c48bfc69b0f6b00e62c4dacf047fb67c4b8229c`. No se encontraron hallazgos\nnuevos en el diff de corrección. No se modificó código de producción."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "cierre-dual",
+        "path": "docs/specs/H6b.md",
+        "quote": "3. **R3. LDT (D-275).** Hecho (commits «H6b R3: LDT del proceso»,\n   «resultados de LDTD aplicados» y «entorno con límite exacto»). La\n   comparación dual de `LDTD` coincide con ArcaOS con la tercera corrida\n   (`docs/investigacion/s0/2026-11-18/`); el cerrojo se retuvo como máximo\n   28,8 µs al publicar y 10,9 µs al retirar un objeto de 32 MB en esa\n   corrida (`out/test-h6b-d278c.log`). La primera\n   comparación de `LDTD` (`docs/investigacion/s0/2026-11-17/`) dio lugar a\n   D-278. Decisiones de la implementación, aprobadas en D-278:"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "condicion-selector",
+        "path": "docs/fuentes.md",
+        "quote": "| Selector de la LDT en la GDT (H6b R3; D-278, 2). **Observado** en ArcaOS 20.45, 17 de noviembre de 2026, sonda `LDTD`: `SLDT` desde el hilo 1 devuelve `0x1528`. os2sel4 usa ese valor (`SEL_LDT`, `monitor/gdt.h`): la entrada 0x2A5 de cada GDT, de sistema y de tipo LDT, con base `0xFFFF0000` y límite `0xFFFF` (D-76) y DPL 0. Un programa lo ve con `SLDT`, que no es privilegiada con CR4.UMIP en 0. **Pendiente de la condición de D-278 (2):** la sonda corregida registra `SLDT` también desde un segundo hilo y en una segunda ejecución (`LDTD-SEGUNDA.TXT`); si el valor varía, se registra como diferencia documentada. La búsqueda en el corpus no localizó el valor: consultas «LDT selector GDT» y «LDT descriptor GDT selector value system» (modo `words`, 17 de noviembre de 2026); la tabla 164 del *OS/2 Debugging Handbook, Vol. 4* no está indexada como texto. | `docs/investigacion/s0/2026-11-17/LDTD.TXT` | H6b R3, D-76, D-275, D-278 |"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "condiciones-prueba",
+        "path": "test/h6b/README.md",
+        "quote": "Imagen de la sonda dual `LDTD` (Spec H6b, R3; D-275, D-277, D-278). Solo existe en B,\nporque el monitor necesita VT-x.\n\n- **Contenido:** el servidor OS/2 de producción con `startup = [\"LDTD.EXE\"]`.\n  `LDTD.EXE` es la variante dual de la sonda `LDT`: las mismas fuentes de\n  `test/s0/ldt/` con `LDT_DUAL`, sin manejador de excepciones y sin\n  DOSCALLS 425 ni 426. Sus casos están en el comentario de\n  `test/s0/ldt/ldt.c`; sus reglas de comparación, en\n  `test/s0/ldtd/reglas.txt`.\n- **Monitor:** con `OS2_LDT_MEDIDA`, que escribe en COM2 «monitor: ldt\n  cerrojo publicar|retirar bytes=<n> ns=<t>» después de un objeto de 16 MB o\n  más. Es la medición del tiempo máximo de retención del cerrojo que pide R3;\n  el caso `grande` de la sonda crea y libera un objeto de 32 MB.\n- **Prueba:** `scripts/test-h6b.sh B` espera el fin de la sonda en COM1 y\n  «os2: arranque terminado» en COM2. Si existe la referencia de ArcaOS\n  `test/fixtures/s0/LDTD.txt`, la compara con `scripts/s0-compare.py`; si no,\n  muestra la salida y termina con código 3.\n- **Referencia de ArcaOS:** `S0 LDTD` en ArcaOS deja `OUT\\LDTD.TXT` y, en un\n  segundo proceso, `OUT\\LDTD-SEGUNDA.TXT`. La segunda salida sirve para\n  comprobar que `SLDT` no varía entre ejecuciones (D-278, 2); la referencia\n  de la comparación es la primera."
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "control-ldtd",
+        "path": "test/s0/ldtd/reglas.txt",
+        "quote": "# Comparison rules of LDTD (scripts/s0-compare.py; Spec H6b, R3; D-275,\n# D-278). The sources are those of LDT (test/s0/ldt/, LDT_DUAL). The probe\n# writes no address nor any selector taken from one: LAR without the\n# accessed bit, LSL, ZF and sizes are compared exactly.\n# D-275 (5): os2sel4 sets the accessed bit, OS/2 leaves it clear.\ndesvio *.lar_a 1                        # D-275\n# DosWaitThread on a thread that already ended returns 309 (docs/fuentes.md,\n# TIBHILO) and 0 on a live one: which one depends on the order in which the\n# scheduler runs the two threads, not on the LDT.\nexcluir *.wait_apiret\n# D-278 (1): the sizes of the environment block depend on its contents,\n# which differ between the two systems; only limite_es_tamano and\n# limite_en_borde are compared.\nexcluir entorno.comprometido\nexcluir entorno.lsl\nexcluir entorno.alcance\n# D-278 (1), pending of os2mem outside H6b: DosQueryMem on the environment\n# gives the size rounded to a page in os2sel4, so its limit + 1 is not it.\ndesvio entorno.limite_es_tamano 0       # D-278"
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "desvio-entorno",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - **Pendiente de `os2mem`, fuera de H6b (D-278, 1):** en os2sel4,\n     `DosQueryMem` sobre el bloque de entorno da el tamaño redondeado a\n     página. ArcaOS da el tamaño exacto (0xA37), igual al límite + 1 de su\n     propio `LSL`. La regla de `LDTD` lo registra como desvío.\n   - La comparación excluye `wait_apiret`: `DosWaitThread` devuelve 309\n     sobre un hilo ya terminado y 0 sobre uno vivo, según el orden de\n     planificación."
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "entorno-arcaos",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+        "quote": "S0 LDTD.entorno info_apiret=0\r\nS0 LDTD.entorno query_apiret=0\r\nS0 LDTD.entorno comprometido=0x00000A37\r\nS0 LDTD.entorno lar_zf=1\r\nS0 LDTD.entorno lar=0x0000F200\r\nS0 LDTD.entorno lar_a=0\r\nS0 LDTD.entorno lsl_zf=1\r\nS0 LDTD.entorno lsl=0x00000A36\r\nS0 LDTD.entorno alcance=0x00000A37"
+      },
+      {
+        "authority": "historical",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "ficha-001",
+        "path": "docs/revision-bugs/componentes/os2exec.md",
+        "quote": "## BUG-001 — P2: una terminación pendiente borra el registro local\n\nEstado: confirmado en host con servicios simulados, sin corrección."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "fila-D-205-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "| D-205 | Paginación del invitado por hilo (concreta D-49; modifica D-104). (1) La paginación del invitado nunca expresa la política de protección de la aplicación, que sigue en la EPT por páginas de 4 KB (D-11, D-81); solo redirige la página de memoria local, separa usuario de supervisor y oculta la región de sistema. Toda paginación es de identidad. Regiones: hasta el límite de la memoria alta (D-16), PDE de 4 MB con P, RW, US, PS, A y D; el bloque de 4 MB de la página de memoria local (D-206), PDE hacia una tabla de 4 KB del hilo, identidad con P, RW, US, A y D salvo esa página, que apunta al frame del hilo; `0xF000_0000`–`0xF03F_FFFF` (GDT), PDE de 4 MB con P, PS, A y D, US = 0 y RW = 0; el bloque de la LDT, no presente hasta que exista (entonces supervisor y solo lectura, con tabla de 4 KB si convive con otras páginas); el resto de la región de sistema, no presente. Toda región futura que necesite diferir dentro de un bloque de 4 MB usa una tabla de 4 KB, con decisión propia. Bloque por hilo en `0xF400_0000 + tid × 0x4000` (directorio en +0, tabla en +0x1000, frame de memoria local en +0x2000); directorio y tabla en solo lectura en la EPT, frame de memoria local en lectura y escritura. (2) En el invitado no se ejecuta código con CPL 0 (D-08); «supervisor» solo habilita los accesos implícitos de la CPU a la GDT. El monitor, la personalidad y memoria acceden a la GDT y a las tablas solo desde el host (ventana host del monitor, D-77; ventana de carga de la personalidad, D-82). Consecuencia: el invitado ya no puede leer su GDT (#PF), como en ArcaOS (sonda `GDT`), y desaparece la desviación de D-104. (3) Atributo neutral `internal` de `vmctl` («memoria interna del entorno de ejecución»): la región se compromete y se mapea en el espacio del invitado con los derechos indicados, pero se excluye del mapa de validación de punteros (D-86), de modo que un puntero de aplicación hacia ella da `INVALID_ADDRESS`; solo el dueño del espacio la crea y la libera, con el atributo explícito; `commit`, `release` y los cambios de derechos sin el atributo la rechazan; las vías privilegiadas (ventana host, `load_map`) sí la alcanzan. `vmctl` no conoce su contenido: solo la fachada (`lib/os2mem`) sabe que es la GDT, un bloque por hilo o el TIB. (4) Invariante: la paginación del invitado de un hilo es inmutable durante su vida; el monitor la escribe antes de la primera entrada al invitado. Comprometer, liberar o cambiar derechos solo modifica la EPT compartida (D-212 para su invalidación). seL4 no ofrece INVVPID al usuario: un cambio de la paginación después del arranque del hilo requiere una decisión nueva. `os2proc.thread_start` devuelve además `pgdir` y `tlm`; el monitor fija CR0.PG, CR4.PSE y CR3 y traduce la página de memoria local en `gen_guest_*`. Un #PF llega a `os2proc.exception` con el vector 14 y la dirección (D-90). Se mide con `lib/clock` el costo de la paginación (un `VMCALL` y un bucle de memoria, con y sin paginación); solo se informa. | Cerrada |"
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "fila-D-205-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "| D-205 | Paginación del invitado por hilo (concreta D-49; modifica D-104). (1) La paginación del invitado nunca expresa la política de protección de la aplicación, que sigue en la EPT por páginas de 4 KB (D-11, D-81); solo redirige la página de memoria local, separa usuario de supervisor y oculta la región de sistema. Toda paginación es de identidad. Regiones: hasta el límite de la memoria alta (D-16), PDE de 4 MB con P, RW, US, PS, A y D; el bloque de 4 MB de la página de memoria local (D-206), PDE hacia una tabla de 4 KB del hilo, identidad con P, RW, US, A y D salvo esa página, que apunta al frame del hilo; `0xF000_0000`–`0xF03F_FFFF` (GDT), PDE de 4 MB con P, PS, A y D, US = 0 y RW = 0; el bloque de la LDT, no presente hasta que exista (entonces supervisor y solo lectura, con tabla de 4 KB si convive con otras páginas); el resto de la región de sistema, no presente. Toda región futura que necesite diferir dentro de un bloque de 4 MB usa una tabla de 4 KB, con decisión propia. Bloque por hilo en `0xF400_0000 + tid × 0x4000` (directorio en +0, tabla en +0x1000, frame de memoria local en +0x2000); directorio y tabla en solo lectura en la EPT, frame de memoria local en lectura y escritura. (2) En el invitado no se ejecuta código con CPL 0 (D-08); «supervisor» solo habilita los accesos implícitos de la CPU a la GDT. El monitor, la personalidad y memoria acceden a la GDT y a las tablas solo desde el host (ventana host del monitor, D-77; ventana de carga de la personalidad, D-82). Consecuencia: el invitado ya no puede leer su GDT (#PF), como en ArcaOS (sonda `GDT`), y desaparece la desviación de D-104. (3) Atributo neutral `internal` de `vmctl` («memoria interna del entorno de ejecución»): la región se compromete y se mapea en el espacio del invitado con los derechos indicados, pero se excluye del mapa de validación de punteros (D-86), de modo que un puntero de aplicación hacia ella da `INVALID_ADDRESS`; solo el dueño del espacio la crea y la libera, con el atributo explícito; `commit`, `release` y los cambios de derechos sin el atributo la rechazan; las vías privilegiadas (ventana host, `load_map`) sí la alcanzan. `vmctl` no conoce su contenido: solo la fachada (`lib/os2mem`) sabe que es la GDT, un bloque por hilo o el TIB. (4) Invariante: la paginación del invitado de un hilo es inmutable durante su vida; el monitor la escribe antes de la primera entrada al invitado. Comprometer, liberar o cambiar derechos solo modifica la EPT compartida (D-212 para su invalidación). seL4 no ofrece INVVPID al usuario: un cambio de la paginación después del arranque del hilo requiere una decisión nueva. `os2proc.thread_start` devuelve además `pgdir` y `tlm`; el monitor fija CR0.PG, CR4.PSE y CR3 y traduce la página de memoria local en `gen_guest_*`. Un #PF llega a `os2proc.exception` con el vector 14 y la dirección (D-90). Se mide con `lib/clock` el costo de la paginación (un `VMCALL` y un bucle de memoria, con y sin paginación); solo se informa. Modificación provisional del 27 de octubre de 2026 (R2 de S10): directorio y tabla del bloque por hilo pasan a lectura y escritura en la EPT para continuar S10. En B, con solo lectura, se observa una violación de EPT con calificación 0xab sobre el directorio antes de la primera instrucción (`out/s10-r2/solo-lectura.log`), consistente con un acceso de lectura y escritura del recorrido de páginas del invitado, aunque todas las entradas llevan A y D. seL4 16.0.0 desactiva los bits A/D de la EPT (`vcpu.c`, `vmx_eptp_new`, flags = 0), lo que no descarta operaciones sobre los bits A/D de las tablas del invitado; no se sabe si el comportamiento depende de la virtualización anidada. Consecuencia: el aislamiento frente a escrituras en esas páginas es más débil. Siguen no presentes en la paginación del invitado y sin CPL 0 (D-08), pero la EPT ya no impide escrituras de la CPU. Compensación parcial (detecta, no previene): la prueba de R2 relee desde el host directorio y tabla después de ejecutar y exige que no hayan cambiado; si algo cambia, informa la entrada y los bits. Pendiente: caracterizar en la configuración C (D-138) con solo lectura y decidir la forma definitiva; hasta entonces este punto de D-205 (1) queda provisional. | Cerrada (precisada por D-278) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "id": "fila-D-205-e5db0d2",
+        "path": "docs/decisiones.md",
+        "quote": "| D-205 | Paginación del invitado por hilo (concreta D-49; modifica D-104). (1) La paginación del invitado nunca expresa la política de protección de la aplicación, que sigue en la EPT por páginas de 4 KB (D-11, D-81); solo redirige la página de memoria local, separa usuario de supervisor y oculta la región de sistema. Toda paginación es de identidad. Regiones: hasta el límite de la memoria alta (D-16), PDE de 4 MB con P, RW, US, PS, A y D; el bloque de 4 MB de la página de memoria local (D-206), PDE hacia una tabla de 4 KB del hilo, identidad con P, RW, US, A y D salvo esa página, que apunta al frame del hilo; `0xF000_0000`–`0xF03F_FFFF` (GDT), PDE de 4 MB con P, PS, A y D, US = 0 y RW = 0; el bloque de la LDT, no presente hasta que exista (entonces supervisor y solo lectura, con tabla de 4 KB si convive con otras páginas); el resto de la región de sistema, no presente. Toda región futura que necesite diferir dentro de un bloque de 4 MB usa una tabla de 4 KB, con decisión propia. Bloque por hilo en `0xF400_0000 + tid × 0x4000` (directorio en +0, tabla en +0x1000, frame de memoria local en +0x2000); directorio y tabla en solo lectura en la EPT, frame de memoria local en lectura y escritura. (2) En el invitado no se ejecuta código con CPL 0 (D-08); «supervisor» solo habilita los accesos implícitos de la CPU a la GDT. El monitor, la personalidad y memoria acceden a la GDT y a las tablas solo desde el host (ventana host del monitor, D-77; ventana de carga de la personalidad, D-82). Consecuencia: el invitado ya no puede leer su GDT (#PF), como en ArcaOS (sonda `GDT`), y desaparece la desviación de D-104. (3) Atributo neutral `internal` de `vmctl` («memoria interna del entorno de ejecución»): la región se compromete y se mapea en el espacio del invitado con los derechos indicados, pero se excluye del mapa de validación de punteros (D-86), de modo que un puntero de aplicación hacia ella da `INVALID_ADDRESS`; solo el dueño del espacio la crea y la libera, con el atributo explícito; `commit`, `release` y los cambios de derechos sin el atributo la rechazan; las vías privilegiadas (ventana host, `load_map`) sí la alcanzan. `vmctl` no conoce su contenido: solo la fachada (`lib/os2mem`) sabe que es la GDT, un bloque por hilo o el TIB. (4) Invariante: la paginación del invitado de un hilo es inmutable durante su vida; el monitor la escribe antes de la primera entrada al invitado. Comprometer, liberar o cambiar derechos solo modifica la EPT compartida (D-212 para su invalidación). seL4 no ofrece INVVPID al usuario: un cambio de la paginación después del arranque del hilo requiere una decisión nueva. `os2proc.thread_start` devuelve además `pgdir` y `tlm`; el monitor fija CR0.PG, CR4.PSE y CR3 y traduce la página de memoria local en `gen_guest_*`. Un #PF llega a `os2proc.exception` con el vector 14 y la dirección (D-90). Se mide con `lib/clock` el costo de la paginación (un `VMCALL` y un bucle de memoria, con y sin paginación); solo se informa. Modificación provisional del 27 de octubre de 2026 (R2 de S10): directorio y tabla del bloque por hilo pasan a lectura y escritura en la EPT para continuar S10. En B, con solo lectura, se observa una violación de EPT con calificación 0xab sobre el directorio antes de la primera instrucción (`out/s10-r2/solo-lectura.log`), consistente con un acceso de lectura y escritura del recorrido de páginas del invitado, aunque todas las entradas llevan A y D. seL4 16.0.0 desactiva los bits A/D de la EPT (`vcpu.c`, `vmx_eptp_new`, flags = 0), lo que no descarta operaciones sobre los bits A/D de las tablas del invitado; no se sabe si el comportamiento depende de la virtualización anidada. Consecuencia: el aislamiento frente a escrituras en esas páginas es más débil. Siguen no presentes en la paginación del invitado y sin CPL 0 (D-08), pero la EPT ya no impide escrituras de la CPU. Compensación parcial (detecta, no previene): la prueba de R2 relee desde el host directorio y tabla después de ejecutar y exige que no hayan cambiado; si algo cambia, informa la entrada y los bits. Pendiente: caracterizar en la configuración C (D-138) con solo lectura y decidir la forma definitiva; hasta entonces este punto de D-205 (1) queda provisional. | Cerrada |"
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "fila-D-211-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "| D-211 | Reservas y cuotas de memoria (precisa D-54 y D-83; cierra el pendiente de D-142). Política configurable en `[memory_policy]` de `servers.toml`; cada presupuesto admite `{ percent = p }`, `{ bytes = n }` o `{ percent = p, min = a, max = b }`. Al arrancar, memoria calcula los valores efectivos y los informa en COM2; si no caben en el pool, no responde `ready` y el arranque se detiene con un mensaje claro. Presupuestos, cada uno con su parte de frames y de ranuras de caps: (1) reserva de infraestructura crítica con un mínimo absoluto obligatorio (tablas de la EPT y de la ventana host, regiones `internal` de D-205, páginas de épocas de D-213 y mapas de páginas de D-86), que un `commit` de la aplicación nunca consume; (2) cuota por espacio para los compromisos de la aplicación, absoluta o relativa, con cargo separado de frames de usuario, frames `internal` y tablas; (3) resto compartido. Exceder la cuota o el resto da `NO_MEMORY` (8 en la fachada); agotar la reserva crítica da 8 en `DosCreateThread` y en la creación de procesos, con aviso en COM2. Los valores iniciales (12 % para tablas, 25 % de cuota por espacio) son solo configuración de experimentación, no arquitectura. | Cerrada |"
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "fila-D-211-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "| D-211 | Reservas y cuotas de memoria (precisa D-54 y D-83; cierra el pendiente de D-142). Política configurable en `[memory_policy]` de `servers.toml`; cada presupuesto admite `{ percent = p }`, `{ bytes = n }` o `{ percent = p, min = a, max = b }`. Al arrancar, memoria calcula los valores efectivos y los informa en COM2; si no caben en el pool, no responde `ready` y el arranque se detiene con un mensaje claro. Presupuestos, cada uno con su parte de frames y de ranuras de caps: (1) reserva de infraestructura crítica con un mínimo absoluto obligatorio (tablas de la EPT y de la ventana host, regiones `internal` de D-205, páginas de épocas de D-213 y mapas de páginas de D-86), que un `commit` de la aplicación nunca consume; (2) cuota por espacio para los compromisos de la aplicación, absoluta o relativa, con cargo separado de frames de usuario, frames `internal` y tablas; (3) resto compartido. Exceder la cuota o el resto da `NO_MEMORY` (8 en la fachada); agotar la reserva crítica da 8 en `DosCreateThread` y en la creación de procesos, con aviso en COM2. Los valores iniciales (12 % para tablas, 25 % de cuota por espacio) son solo configuración de experimentación, no arquitectura. Precisión del 28 de octubre de 2026 (R4 de S10): el frame centinela de D-212 se carga a la reserva de infraestructura crítica (1), como las regiones `internal` de D-205, y figura en el cargo de frames `internal` de su espacio (2) solo como contabilidad; nunca consume la cuota de la aplicación. Su tabla de la EPT ya estaba cubierta por (1). Precisión del 28 de octubre de 2026 (R4 de S10): (a) la reserva crítica y el resto se separan por contadores; la infraestructura (tablas, regiones `internal`, mapas de páginas, centinela y páginas de épocas) solo se carga a la reserva crítica y la aplicación solo al resto; un frame de la lista libre se carga al presupuesto que lo pide, y las tablas retenidas en la lista libre (D-83) cuentan contra la reserva crítica mientras estén retenidas. (b) Cada objeto cuesta dos ranuras; la parte de ranuras de la reserva crítica se configura con `critical_slots`, y la de la aplicación es el resto; agotar las ranuras da `NO_MEMORY`. (c) Los porcentajes se calculan sobre la capacidad de objetos, el menor entre las páginas del pool y los objetos que caben en las ranuras, y COM2 informa ambas cifras. (d) El mínimo absoluto de la reserva crítica lo calcula memoria a partir de la infraestructura de un proceso invitado con un hilo; la configuración puede subirlo, no bajarlo, y si el valor efectivo no alcanza, memoria no responde `ready`. | Cerrada (precisada por D-278) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "94bbd9547ec1bc98691ff627f9f361349c015706",
+        "id": "fila-D-211-94bbd95",
+        "path": "docs/decisiones.md",
+        "quote": "| D-211 | Reservas y cuotas de memoria (precisa D-54 y D-83; cierra el pendiente de D-142). Política configurable en `[memory_policy]` de `servers.toml`; cada presupuesto admite `{ percent = p }`, `{ bytes = n }` o `{ percent = p, min = a, max = b }`. Al arrancar, memoria calcula los valores efectivos y los informa en COM2; si no caben en el pool, no responde `ready` y el arranque se detiene con un mensaje claro. Presupuestos, cada uno con su parte de frames y de ranuras de caps: (1) reserva de infraestructura crítica con un mínimo absoluto obligatorio (tablas de la EPT y de la ventana host, regiones `internal` de D-205, páginas de épocas de D-213 y mapas de páginas de D-86), que un `commit` de la aplicación nunca consume; (2) cuota por espacio para los compromisos de la aplicación, absoluta o relativa, con cargo separado de frames de usuario, frames `internal` y tablas; (3) resto compartido. Exceder la cuota o el resto da `NO_MEMORY` (8 en la fachada); agotar la reserva crítica da 8 en `DosCreateThread` y en la creación de procesos, con aviso en COM2. Los valores iniciales (12 % para tablas, 25 % de cuota por espacio) son solo configuración de experimentación, no arquitectura. Precisión del 28 de octubre de 2026 (R4 de S10): el frame centinela de D-212 se carga a la reserva de infraestructura crítica (1), como las regiones `internal` de D-205, y figura en el cargo de frames `internal` de su espacio (2) solo como contabilidad; nunca consume la cuota de la aplicación. Su tabla de la EPT ya estaba cubierta por (1). | Cerrada |"
+      },
+      {
+        "authority": "normative",
+        "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "id": "fila-D-211-e157e6c",
+        "path": "docs/decisiones.md",
+        "quote": "| D-211 | Reservas y cuotas de memoria (precisa D-54 y D-83; cierra el pendiente de D-142). Política configurable en `[memory_policy]` de `servers.toml`; cada presupuesto admite `{ percent = p }`, `{ bytes = n }` o `{ percent = p, min = a, max = b }`. Al arrancar, memoria calcula los valores efectivos y los informa en COM2; si no caben en el pool, no responde `ready` y el arranque se detiene con un mensaje claro. Presupuestos, cada uno con su parte de frames y de ranuras de caps: (1) reserva de infraestructura crítica con un mínimo absoluto obligatorio (tablas de la EPT y de la ventana host, regiones `internal` de D-205, páginas de épocas de D-213 y mapas de páginas de D-86), que un `commit` de la aplicación nunca consume; (2) cuota por espacio para los compromisos de la aplicación, absoluta o relativa, con cargo separado de frames de usuario, frames `internal` y tablas; (3) resto compartido. Exceder la cuota o el resto da `NO_MEMORY` (8 en la fachada); agotar la reserva crítica da 8 en `DosCreateThread` y en la creación de procesos, con aviso en COM2. Los valores iniciales (12 % para tablas, 25 % de cuota por espacio) son solo configuración de experimentación, no arquitectura. Precisión del 28 de octubre de 2026 (R4 de S10): el frame centinela de D-212 se carga a la reserva de infraestructura crítica (1), como las regiones `internal` de D-205, y figura en el cargo de frames `internal` de su espacio (2) solo como contabilidad; nunca consume la cuota de la aplicación. Su tabla de la EPT ya estaba cubierta por (1). Precisión del 28 de octubre de 2026 (R4 de S10): (a) la reserva crítica y el resto se separan por contadores; la infraestructura (tablas, regiones `internal`, mapas de páginas, centinela y páginas de épocas) solo se carga a la reserva crítica y la aplicación solo al resto; un frame de la lista libre se carga al presupuesto que lo pide, y las tablas retenidas en la lista libre (D-83) cuentan contra la reserva crítica mientras estén retenidas. (b) Cada objeto cuesta dos ranuras; la parte de ranuras de la reserva crítica se configura con `critical_slots`, y la de la aplicación es el resto; agotar las ranuras da `NO_MEMORY`. (c) Los porcentajes se calculan sobre la capacidad de objetos, el menor entre las páginas del pool y los objetos que caben en las ranuras, y COM2 informa ambas cifras. (d) El mínimo absoluto de la reserva crítica lo calcula memoria a partir de la infraestructura de un proceso invitado con un hilo; la configuración puede subirlo, no bajarlo, y si el valor efectivo no alcanza, memoria no responde `ready`. | Cerrada |"
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "fila-D-275-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "| D-275 | LDT tiled del proceso (concreta D-03 y D-76; D-77 sin cambios: la escribe el monitor). Reproduce lo medido en ArcaOS con la sonda `LDT` (`docs/investigacion/s0/2026-11-16b/`). (1) Un descriptor por cada tile de 64 KB de un objeto comprometido o cargado, con el selector del mapeo tiled y la base `índice × 64 KB`; ninguno para lo solo reservado; el descriptor se borra al liberar el objeto. (2) Límite: el tamaño del objeto en ese tile menos uno, exacto al byte (objeto de 5 bytes → límite 4). (3) Atributos: datos de lectura y escritura 0xF2 o de solo lectura 0xF0 según la protección; código de ejecución y lectura 0xFA; D, B y G en 0 en todos, también en el código de 32 bits. (4) El selector 0x0007 está presente, como datos de solo lectura con límite 0xFFFF, aunque el tile 0 no tiene memoria: cargarlo funciona y acceder da un fallo de página, como en OS/2. (5) El bit A va encendido (D-15, porque la LDT es de solo lectura en la EPT); en OS/2 está apagado; es una diferencia documentada, visible con `LAR`. (6) Criterio: un selector sin descriptor (#GP al cargarlo) y uno válido sin memoria (fallo de página) son observables por el programa, por eso no se declaran válidos selectores que OS/2 no da. (7) Compromiso parcial: no ocurre hoy, porque os2sel4 no tiene `DosSetMem`; antes de implementarla se mide en ArcaOS. (8) A confirmar con la corrida `LDT2` antes de completar H6b: el límite de cada tile de un objeto de varios tiles y de un último tile parcial, el tipo de descriptor de un objeto de `DosAllocMem` con `PAG_EXECUTE` y la base, leyendo memoria propia por un selector; si difiere, esta decisión se ajusta. (9) La spec H6b define cómo se entera el monitor de cada objeto (evaluando primero un gancho del despacho generado sobre la respuesta de `DosAllocMem` y `DosFreeMem`, y un camino para la carga de módulos) y cómo se serializan las escrituras de los monitores de varios hilos en la LDT del proceso. Opciones descartadas: llenar las 8192 entradas al crear el proceso (da selectores válidos donde OS/2 no los da) y llenarlas al ocurrir la falla (una salida de VM por primer uso). Relación con OS/2 PPC: no aplica (D-261, 2). | Aprobada (16 de noviembre de 2026) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+        "id": "fila-D-275-5828ac6",
+        "path": "docs/decisiones.md",
+        "quote": "| D-275 | LDT tiled del proceso (concreta D-03 y D-76; D-77 sin cambios: la escribe el monitor). Reproduce lo medido en ArcaOS con la sonda `LDT` (`docs/investigacion/s0/2026-11-16b/`). (1) Un descriptor por cada tile de 64 KB de un objeto comprometido o cargado, con el selector del mapeo tiled y la base `índice × 64 KB`; ninguno para lo solo reservado; el descriptor se borra al liberar el objeto. (2) Límite: el tamaño del objeto en ese tile menos uno, exacto al byte (objeto de 5 bytes → límite 4). (3) Atributos: código de ejecución y lectura 0xFA solo en los objetos ejecutables de un módulo cargado (indicador 0004h del objeto LX); todo objeto de `DosAllocMem`, con o sin `PAG_EXECUTE`, recibe datos de lectura y escritura 0xF2 o de solo lectura 0xF0 según `PAG_WRITE` (medido en `LDT2`; coincide con «`PAG_EXECUTE` igual que `PAG_READ`» en Intel 386); D, B y G en 0 en todos, también en el código de 32 bits. Sin medir: un objeto de módulo ejecutable sin el indicador de lectura (0004h sin 0001h), que ningún binario del proyecto tiene. (4) El selector 0x0007 está presente, como datos de solo lectura con límite 0xFFFF, aunque el tile 0 no tiene memoria: cargarlo funciona y acceder da un fallo de página, como en OS/2. (5) El bit A va encendido (D-15, porque la LDT es de solo lectura en la EPT); en OS/2 está apagado; es una diferencia documentada, visible con `LAR`. (6) Criterio: un selector sin descriptor (#GP al cargarlo) y uno válido sin memoria (fallo de página) son observables por el programa, por eso no se declaran válidos selectores que OS/2 no da. (7) Compromiso parcial: no ocurre hoy, porque os2sel4 no tiene `DosSetMem`; antes de implementarla se mide en ArcaOS. (8) Confirmado con la corrida `LDT2` (`docs/investigacion/s0/2026-11-16b/LDT2.TXT`, `e5dcbfc`): límite 0xFFFF en cada tile completo y el resto menos uno en el último tile parcial (0x8FFF para 0x9000 bytes); base `índice × 64 KB`, leyendo memoria propia por el selector cargado en ES en cuatro tiles; y el ajuste del punto 3 para `PAG_EXECUTE`. (9) La spec H6b define cómo se entera el monitor de cada objeto (evaluando primero un gancho del despacho generado sobre la respuesta de `DosAllocMem` y `DosFreeMem`, y un camino para la carga de módulos) y cómo se serializan las escrituras de los monitores de varios hilos en la LDT del proceso. Opciones descartadas: llenar las 8192 entradas al crear el proceso (da selectores válidos donde OS/2 no los da) y llenarlas al ocurrir la falla (una salida de VM por primer uso). Relación con OS/2 PPC: no aplica (D-261, 2). | Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "fila-D-275-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "| D-275 | LDT tiled del proceso (concreta D-03 y D-76; D-77 sin cambios: la escribe el monitor). Reproduce lo medido en ArcaOS con la sonda `LDT` (`docs/investigacion/s0/2026-11-16b/`). (1) Un descriptor por cada tile de 64 KB de un objeto comprometido o cargado, con el selector del mapeo tiled y la base `índice × 64 KB`; ninguno para lo solo reservado; el descriptor se borra al liberar el objeto. (2) Límite: el tamaño del objeto en ese tile menos uno, exacto al byte (objeto de 5 bytes → límite 4). (3) Atributos: código de ejecución y lectura 0xFA solo en los objetos ejecutables de un módulo cargado (indicador 0004h del objeto LX); todo objeto de `DosAllocMem`, con o sin `PAG_EXECUTE`, recibe datos de lectura y escritura 0xF2 o de solo lectura 0xF0 según `PAG_WRITE` (medido en `LDT2`; coincide con «`PAG_EXECUTE` igual que `PAG_READ`» en Intel 386); D, B y G en 0 en todos, también en el código de 32 bits. Sin medir: un objeto de módulo ejecutable sin el indicador de lectura (0004h sin 0001h), que ningún binario del proyecto tiene. (4) El selector 0x0007 está presente, como datos de solo lectura con límite 0xFFFF, aunque el tile 0 no tiene memoria: cargarlo funciona y acceder da un fallo de página, como en OS/2. (5) El bit A va encendido (D-15, porque la LDT es de solo lectura en la EPT); en OS/2 está apagado; es una diferencia documentada, visible con `LAR`. (6) Criterio: un selector sin descriptor (#GP al cargarlo) y uno válido sin memoria (fallo de página) son observables por el programa, por eso no se declaran válidos selectores que OS/2 no da. (7) Compromiso parcial: no ocurre hoy, porque os2sel4 no tiene `DosSetMem`; antes de implementarla se mide en ArcaOS. (8) Confirmado con la corrida `LDT2` (`docs/investigacion/s0/2026-11-16b/LDT2.TXT`, `e5dcbfc`): límite 0xFFFF en cada tile completo y el resto menos uno en el último tile parcial (0x8FFF para 0x9000 bytes); base `índice × 64 KB`, leyendo memoria propia por el selector cargado en ES en cuatro tiles; y el ajuste del punto 3 para `PAG_EXECUTE`. (9) La spec H6b define cómo se entera el monitor de cada objeto (evaluando primero un gancho del despacho generado sobre la respuesta de `DosAllocMem` y `DosFreeMem`, y un camino para la carga de módulos) y cómo se serializan las escrituras de los monitores de varios hilos en la LDT del proceso. Opciones descartadas: llenar las 8192 entradas al crear el proceso (da selectores válidos donde OS/2 no los da) y llenarlas al ocurrir la falla (una salida de VM por primer uso). Relación con OS/2 PPC: no aplica (D-261, 2). | Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8; precisada por D-278) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "fila-D-277-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "| D-277 | Escritor de la LDT en las reglas A8.1 y A8.2 (precisa D-239; H6b R3). Es una enmienda del texto de las reglas, no una excepción: la lista de excepciones no crece y el criterio 7 de H6b se cumple. (1) A8.1: el puntero a la LDT del proceso se forma solo en `preparar` y se guarda en el estado del monitor; solo lo usan las funciones nombradas de `monitor/ldt.c`. Ninguna otra función forma ni guarda un puntero al invitado. Invariantes del puntero: (a) se inicializa solo cuando la ventana que lo respalda está preparada y es válida; (b) solo se usa mientras ese mapeo sigue válido; (c) al destruir o reemplazar el espacio se invalida antes de poder usarse otra vez; en particular, `preparar` lo vuelve a formar en cada arranque de hilo y nunca se hereda de un uso anterior de la ranura (D-208 a D-210). (2) A8.2: los escritores son `gdt_llenar`, `paginacion_llenar` y las funciones de `monitor/ldt.c` nombradas una por una, cada una con su operación; no hay autorización general para `monitor/ldt.c`. La regla vincula evento, función y operación: `DosAllocMem` con éxito → publicar los descriptores del objeto; `DosFreeMem` con éxito → retirar los del objeto liberado; `thread_start` → publicar los objetos que lista `os2proc.ldt_objects`; terminación de un hilo, antes de `DosExit(EXIT_THREAD)` → retirar solo los objetos que se liberan con ese hilo (su pila y su bloque). Nunca se retira la LDT entera por la terminación de un hilo: pertenece al espacio del proceso y la usan los demás hilos. Cada llamador se nombra en la regla con su archivo y su función. (3) Los escritores autorizados conservan el protocolo de serialización aprobado en H6b (cerrojo que cede, sin IPC mientras se tiene, una escritura alineada de 8 bytes por descriptor); A8.2 no crea caminos alternativos de escritura. (4) Relacionado, aprobado con R2: el cargador comprueba que cada objeto `16:16_ALIAS` esté alineado a 64 KB y, si no lo está, rechaza el módulo antes de modificar memoria, con un diagnóstico que nombra el módulo, el objeto y la dirección encontrada. No se recoloca. Es una limitación explícita de la implementación, no una regla certificada de OS/2 (que `wlink` alinee no prueba que todo LX válido lo esté); se revisa si aparece un programa real desalineado. Opciones descartadas: excepciones a A8.1 y A8.2 (incumplen el criterio 7) y escribir la LDT solo desde `paginar` o `preparar` (fuerza el diseño). Relación con OS/2 PPC: no aplica. | Aprobada (17 de noviembre de 2026) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "fila-D-277-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "| D-277 | Escritor de la LDT en las reglas A8.1 y A8.2 (precisa D-239; H6b R3). Es una enmienda del texto de las reglas, no una excepción: la lista de excepciones no crece y el criterio 7 de H6b se cumple. (1) A8.1: el puntero a la LDT del proceso se forma solo en `preparar` y se guarda en el estado del monitor; solo lo usan las funciones nombradas de `monitor/ldt.c`. Ninguna otra función forma ni guarda un puntero al invitado. Invariantes del puntero: (a) se inicializa solo cuando la ventana que lo respalda está preparada y es válida; (b) solo se usa mientras ese mapeo sigue válido; (c) al destruir o reemplazar el espacio se invalida antes de poder usarse otra vez; en particular, `preparar` lo vuelve a formar en cada arranque de hilo y nunca se hereda de un uso anterior de la ranura (D-208 a D-210). (2) A8.2: los escritores son `gdt_llenar`, `paginacion_llenar` y las funciones de `monitor/ldt.c` nombradas una por una, cada una con su operación; no hay autorización general para `monitor/ldt.c`. La regla vincula evento, función y operación: `DosAllocMem` con éxito → publicar los descriptores del objeto; `DosFreeMem` con éxito → retirar los del objeto liberado; `thread_start` → publicar los objetos que lista `os2proc.ldt_objects`; terminación de un hilo, antes de `DosExit(EXIT_THREAD)` → retirar solo los objetos que se liberan con ese hilo (su pila y su bloque). Nunca se retira la LDT entera por la terminación de un hilo: pertenece al espacio del proceso y la usan los demás hilos. Cada llamador se nombra en la regla con su archivo y su función. (3) Los escritores autorizados conservan el protocolo de serialización aprobado en H6b (cerrojo que cede, sin IPC mientras se tiene, una escritura alineada de 8 bytes por descriptor); A8.2 no crea caminos alternativos de escritura. (4) Relacionado, aprobado con R2: el cargador comprueba que cada objeto `16:16_ALIAS` esté alineado a 64 KB y, si no lo está, rechaza el módulo antes de modificar memoria, con un diagnóstico que nombra el módulo, el objeto y la dirección encontrada. No se recoloca. Es una limitación explícita de la implementación, no una regla certificada de OS/2 (que `wlink` alinee no prueba que todo LX válido lo esté); se revisa si aparece un programa real desalineado. Opciones descartadas: excepciones a A8.1 y A8.2 (incumplen el criterio 7) y escribir la LDT solo desde `paginar` o `preparar` (fuerza el diseño). Relación con OS/2 PPC: no aplica. | Aprobada (17 de noviembre de 2026; precisada por D-278) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "id": "fila-D-278-475fa2b",
+        "path": "docs/decisiones.md",
+        "quote": "| D-278 | Resultados de la sonda dual `LDTD` en R3 de H6b (precisa D-205, D-211, D-275 y D-277; `docs/investigacion/s0/2026-11-17/`, el mismo binario en ArcaOS y en os2sel4). (1) Límite (D-275, 2): exacto al byte (vsize) en los objetos de un módulo cargado; en los objetos de `DosAllocMem`, en las pilas y en la reserva de los bloques TIB, el tamaño comprometido, múltiplo de 4 KB, menos uno (ArcaOS: 0x0FFF para 4096 bytes y 0x1FFF para 5000 bytes comprometidos en 0x2000). El bloque de entorno tiene límite exacto al byte, como los objetos de un módulo (precisión del 17 de noviembre de 2026, con la segunda corrida de `LDTD`, `docs/investigacion/s0/2026-11-17b/`: en ArcaOS, `LSL` 0xA36 y `DosQueryMem` 0xA37); la comparación dual usa la relación «límite + 1 = tamaño del bloque» y si el límite termina en un borde de página, no los tamaños crudos, porque el contenido del entorno difiere entre los dos sistemas. Pendiente de `os2mem`, fuera de H6b: en os2sel4, `DosQueryMem` sobre el entorno da el tamaño redondeado a página, a diferencia de ArcaOS y de su propio `LSL`. `os2mem.free` devuelve en `size` los bytes comprometidos, los únicos con descriptor. (2) Selector de la LDT en la GDT (D-275): 0x1528, el valor de SLDT en ArcaOS, en lugar de 0x0028, que no tenía fuente; la entrada 0x2A5 cabe en la GDT de cada hilo y no choca con 0x08, 0x53, 0x5B ni 0x150B. Condición: la sonda corregida comprueba que es estable en un segundo hilo y en una segunda ejecución; si varía, se registra como diferencia documentada. (3) D-277: la reserva de 64 KB que guarda los bloques TIB de todos los hilos es un objeto del proceso, porque comparten tile; la terminación de un hilo retira solo su pila. El bloque de arranque, interno de os2sel4 y liberado en `start_done`, no recibe descriptor. (4) D-205: el bloque de 4 MB de la LDT (0xFFC0_0000 a 0xFFFF_FFFF) se mapea en la paginación de cada hilo como el de la GDT, de supervisor y de solo lectura, para que la CPU lea los descriptores; la protección sigue en la EPT, donde solo está la región de la LDT. (5) D-211: el mínimo de la reserva crítica cuenta solo la página 0 de la LDT; las demás páginas se cargan a la reserva crítica cuando se usan, y su falta hace que `DosAllocMem` devuelva 8. (6) Medido: el cerrojo de la LDT se retuvo 13,5 µs al publicar y 10,6 µs al retirar un objeto de 32 MB, y 12,6 µs y 26,7 µs en la segunda corrida (condición 2 de la aprobación de H6b; los tiempos dentro de una VM varían). La condición de (2) se cumplió: SLDT da 0x1528 desde el hilo 1, desde dos hilos nuevos y en dos ejecuciones de ArcaOS, y lo mismo en os2sel4. Relación con OS/2 PPC: no aplica. | Aprobada (17 de noviembre de 2026; punto 1 precisado el mismo día) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "fila-D-278-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "| D-278 | Resultados de la sonda dual `LDTD` en R3 de H6b (precisa D-205, D-211, D-275 y D-277; `docs/investigacion/s0/2026-11-17/`, el mismo binario en ArcaOS y en os2sel4). (1) Límite (D-275, 2): exacto al byte (vsize) en los objetos de un módulo cargado; en los objetos de `DosAllocMem` y en los que crea la personalidad (pilas, entorno y reserva de los bloques TIB), el tamaño comprometido, múltiplo de 4 KB, menos uno (ArcaOS: 0x0FFF para 4096 bytes y 0x1FFF para 5000 bytes comprometidos en 0x2000). `os2mem.free` devuelve en `size` los bytes comprometidos, los únicos con descriptor. El bloque de entorno se mide con la sonda corregida. (2) Selector de la LDT en la GDT (D-275): 0x1528, el valor de SLDT en ArcaOS, en lugar de 0x0028, que no tenía fuente; la entrada 0x2A5 cabe en la GDT de cada hilo y no choca con 0x08, 0x53, 0x5B ni 0x150B. Condición: la sonda corregida comprueba que es estable en un segundo hilo y en una segunda ejecución; si varía, se registra como diferencia documentada. (3) D-277: la reserva de 64 KB que guarda los bloques TIB de todos los hilos es un objeto del proceso, porque comparten tile; la terminación de un hilo retira solo su pila. El bloque de arranque, interno de os2sel4 y liberado en `start_done`, no recibe descriptor. (4) D-205: el bloque de 4 MB de la LDT (0xFFC0_0000 a 0xFFFF_FFFF) se mapea en la paginación de cada hilo como el de la GDT, de supervisor y de solo lectura, para que la CPU lea los descriptores; la protección sigue en la EPT, donde solo está la región de la LDT. (5) D-211: el mínimo de la reserva crítica cuenta solo la página 0 de la LDT; las demás páginas se cargan a la reserva crítica cuando se usan, y su falta hace que `DosAllocMem` devuelva 8. (6) Medido: el cerrojo de la LDT se retuvo 13,5 µs al publicar y 10,6 µs al retirar un objeto de 32 MB (condición 2 de la aprobación de H6b). Relación con OS/2 PPC: no aplica. | Aprobada (17 de noviembre de 2026) |"
+      },
+      {
+        "attestation": {
+          "stage": "implementation",
+          "subject": "BUG-001"
+        },
+        "authority": "implementation",
+        "commit": "3896fbdd7d46efed88f1fd1cf2db1c5b3dfb7322",
+        "id": "fix-BUG-001",
+        "path": "lib/os2exec/README.md",
+        "quote": "   - Liberación pendiente (precisión de D-198, BUG-001). Si `proc.terminate` responde otro estado (`BUSY`: el proceso queda en `CLEANUP_PENDING` en `proc`), el proceso queda con `p->liberando`. Se conservan la entrada del registro local (regiones y módulos), los contadores de instancias de las DLL y la ranura, que no se reutiliza. El servidor descarta igual las fichas de `DosWaitThread`, las esperas de mutex y el estado de las rutinas de terminación, sin responder (D-252, 5); las rutinas no se vuelven a ejecutar."
+      },
+      {
+        "attestation": {
+          "stage": "implementation",
+          "subject": "BUG-008"
+        },
+        "authority": "implementation",
+        "commit": "9c48bfc69b0f6b00e62c4dacf047fb67c4b8229c",
+        "id": "fix-BUG-008",
+        "path": "servers/objects/README.md",
+        "quote": "  Cancelar una reserva no elimina la tabla del proceso, aunque quede vacía:\n  solo se elimina la tabla que esa misma reserva creó, como en un `install`\n  rechazado. Después de un rechazo, la apertura siguiente vuelve a llamar al\n  dueño (BUG-008)."
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "fixture-entorno",
+        "path": "test/fixtures/s0/LDTD.txt",
+        "quote": "S0 LDTD.entorno query_apiret=0\nS0 LDTD.entorno lar_zf=1\nS0 LDTD.entorno lar=0x0000F200\nS0 LDTD.entorno lar_a=0\nS0 LDTD.entorno lsl_zf=1\nS0 LDTD.entorno limite_es_tamano=1\nS0 LDTD.entorno limite_en_borde=0"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "ldt2",
+        "path": "docs/investigacion/s0/2026-11-16b/LDT2.TXT",
+        "quote": "S0 LDT.manejador apiret=0\r\nS0 LDT.c192 apiret=0\r\nS0 LDT.c192 dir=0x00070000\r\nS0 LDT.c192_t0 selector=0x003F\r\nS0 LDT.c192_t0 lar_zf=1\r\nS0 LDT.c192_t0 lar=0x0000F200\r\nS0 LDT.c192_t0 lsl_zf=1\r\nS0 LDT.c192_t0 lsl=0x0000FFFF\r\nS0 LDT.c192_t1 selector=0x0047\r\nS0 LDT.c192_t1 lar_zf=1\r\nS0 LDT.c192_t1 lar=0x0000F200\r\nS0 LDT.c192_t1 lsl_zf=1\r\nS0 LDT.c192_t1 lsl=0x0000FFFF\r\nS0 LDT.c192_t2 selector=0x004F\r\nS0 LDT.c192_t2 lar_zf=1\r\nS0 LDT.c192_t2 lar=0x0000F200\r\nS0 LDT.c192_t2 lsl_zf=1\r\nS0 LDT.c192_t2 lsl=0x0000FFFF\r\nS0 LDT.c100 apiret=0\r\nS0 LDT.c100 dir=0x000A0000\r\nS0 LDT.c100_t0 selector=0x0057\r\nS0 LDT.c100_t0 lar_zf=1\r\nS0 LDT.c100_t0 lar=0x0000F200\r\nS0 LDT.c100_t0 lsl_zf=1\r\nS0 LDT.c100_t0 lsl=0x0000FFFF\r\nS0 LDT.c100_t1 selector=0x005F\r\nS0 LDT.c100_t1 lar_zf=1\r\nS0 LDT.c100_t1 lar=0x0000F200\r\nS0 LDT.c100_t1 lsl_zf=1\r\nS0 LDT.c100_t1 lsl=0x00008FFF\r\nS0 LDT.exec_lectura apiret=0\r\nS0 LDT.exec_lectura dir=0x000C0000\r\nS0 LDT.exec_lectura selector=0x0067\r\nS0 LDT.exec_lectura lar_zf=1\r\nS0 LDT.exec_lectura lar=0x0000F000\r\nS0 LDT.exec_lectura lsl_zf=1\r\nS0 LDT.exec_lectura lsl=0x0000FFFF\r\nS0 LDT.exec_escritura apiret=0\r\nS0 LDT.exec_escritura dir=0x000D0000\r\nS0 LDT.exec_escritura selector=0x006F\r\nS0 LDT.exec_escritura lar_zf=1\r\nS0 LDT.exec_escritura lar=0x0000F200\r\nS0 LDT.exec_escritura lsl_zf=1\r\nS0 LDT.exec_escritura lsl=0x0000FFFF\r\nS0 LDT.base_c192_t0 dir=0x00070010\r\nS0 LDT.base_c192_t0 plano=0x88817A73\r\nS0 LDT.base_c192_t0 por_selector=0x88817A73\r\nS0 LDT.base_c192_t1 dir=0x00081234\r\nS0 LDT.base_c192_t1 plano=0xA39C958E\r\nS0 LDT.base_c192_t1 por_selector=0xA39C958E\r\nS0 LDT.base_c192_t2 dir=0x0009FFF0\r\nS0 LDT.base_c192_t2 plano=0xE6DFD8D1\r\nS0 LDT.base_c192_t2 por_selector=0xE6DFD8D1\r\nS0 LDT.base_c100_t1 dir=0x000B8FF0\r\nS0 LDT.base_c100_t1 plano=0x5C4F4235\r\nS0 LDT.base_c100_t1 por_selector=0x5C4F4235"
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "limites-spec",
+        "path": "docs/specs/H6b.md",
+        "quote": "   Cambios de D-278 aplicados después de la primera comparación:\n   - El límite de un objeto de `DosAllocMem`, de una pila y de la reserva\n     TIB es el tamaño comprometido menos uno. Los objetos de módulo y el\n     bloque de entorno tienen el límite exacto al byte (D-278, 1, precisado\n     con la segunda corrida, `docs/investigacion/s0/2026-11-17b/`)."
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "manifiesto-17",
+        "path": "docs/investigacion/s0/2026-11-17/RECOLECCION.txt",
+        "quote": "# Recolección de S0 (copia manual, solo la sonda LDTD; Spec H6b, R3)\nfecha=2026-11-17\norigen=/Users/lenpino/os2lab/compartida/S0/OUT\nbinario=LDTD.EXE sha256=b52aca191efed3cb6379e9e8e882f27c654369b1c57c36db8b231a280f659314 commit=d7dfe40\nsalida=LDTD.TXT lineas=147"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "manifiesto-17b",
+        "path": "docs/investigacion/s0/2026-11-17b/RECOLECCION.txt",
+        "quote": "# Recolección de S0 (copia manual, solo la sonda LDTD; Spec H6b, R3; D-278)\nfecha=2026-11-17\norigen=/Users/lenpino/os2lab/compartida/S0/OUT\nbinario=LDTD.EXE sha256=0769035bdacc9983601b19f2338fc40db821117be57af09b8c18aa5acff3f53e commit=a96d989\nsalida=LDTD.TXT lineas=167\nsalida=LDTD-SEGUNDA.TXT lineas=167\nsegunda=idéntica a LDTD.TXT (diff sin diferencias)"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "manifiesto-18",
+        "path": "docs/investigacion/s0/2026-11-18/RECOLECCION.txt",
+        "quote": "# Recolección de S0 (copia manual, solo la sonda LDTD; Spec H6b, R3; D-278)\nfecha=2026-11-18\norigen=/Users/lenpino/os2lab/compartida/S0/OUT\nbinario=LDTD.EXE sha256=5ffaac27c04719de63124518af6e3794405ce8137b806150b1ca73c0ce802ee2 commit=8452be5\nsalida=LDTD.TXT lineas=168\nsalida=LDTD-SEGUNDA.TXT lineas=168\nsegunda=idéntica a LDTD.TXT (diff sin diferencias)"
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "medida-imagen",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - La sonda dual es `LDTD.EXE` (`LDT_DUAL`), en la imagen nueva `h6b`\n     (`scripts/test-h6b.sh`), con la medición del cerrojo\n     (`OS2_LDT_MEDIDA`)."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "minimo-spec",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - Las páginas de la LDT son internas y se cargan a la reserva crítica;\n     su mínimo (D-211) cuenta solo la página 0 (D-278, 5)."
+      },
+      {
+        "authority": "implementation",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "normalizador-s0",
+        "path": "scripts/s0-compare.py",
+        "quote": "Lines: «S0 <PROBE>.<case> <field>=<value>». Normalization:\n  - the cases «cabecera» (version and CPU), «ctx» (references) and «fin»\n    (ERRORLEVEL, which only S0.CMD writes) are always dropped;\n  - «excluir <pattern>» drops the fields variable by nature;\n    «excluir variable <pattern>» (Spec ST) drops them the same way here and\n    also marks them as variable between two runs of os2sel4:\n    scripts/compare-baseline.py does not compare only those (the other\n    exclusions are compared exactly against the baseline);\n  - «desvio <pattern> <value> # D-nnn» (Spec S9, R7): a documented\n    deviation of os2sel4 from ArcaOS. When comparing an output with its\n    reference, the field is not compared with the reference: the output must\n    hold exactly <value> (or one of «<a>|<b>|…», Spec ST), and the field must\n    appear in the output. Every line\n    cites its decision; normalizing an ArcaOS output ignores these rules;"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "objetos-comprometidos",
+        "path": "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+        "quote": "S0 LDTD.a4096 apiret=0\r\nS0 LDTD.a4096 pedido=0x00001000\r\nS0 LDTD.a4096 query_apiret=0\r\nS0 LDTD.a4096 comprometido=0x00001000\r\nS0 LDTD.a4096 lar_zf=1\r\nS0 LDTD.a4096 lar=0x0000F200\r\nS0 LDTD.a4096 lar_a=0\r\nS0 LDTD.a4096 lsl_zf=1\r\nS0 LDTD.a4096 lsl=0x00000FFF\r\nS0 LDTD.a5000 apiret=0\r\nS0 LDTD.a5000 pedido=0x00001388\r\nS0 LDTD.a5000 query_apiret=0\r\nS0 LDTD.a5000 comprometido=0x00002000\r\nS0 LDTD.a5000 lar_zf=1\r\nS0 LDTD.a5000 lar=0x0000F200\r\nS0 LDTD.a5000 lar_a=0\r\nS0 LDTD.a5000 lsl_zf=1\r\nS0 LDTD.a5000 lsl=0x00001FFF"
+      },
+      {
+        "authority": "normative",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "operacion-retiro",
+        "path": "docs/reglas-arquitectura.toml",
+        "quote": "  { file = \"monitor/monitor.c\", function = \"gen_monitor_ldt_alloc\", uses = [\"ldt_publicar\"], event = \"DosAllocMem with success (hook of the generated dispatch)\", operation = \"publishes the descriptors of the new object\" },\n  { file = \"monitor/monitor.c\", function = \"gen_monitor_ldt_free\", uses = [\"ldt_retirar\"], event = \"DosFreeMem with success (hook of the generated dispatch)\", operation = \"retires the descriptors of the freed object\" },\n  { file = \"monitor/monitor.c\", function = \"publicar_objetos\", uses = [\"ldt_publicar_lista\"], event = \"thread_start\", operation = \"publishes the objects of os2proc.ldt_objects from the cursor on\" },\n  { file = \"monitor/monitor.c\", function = \"gen_monitor_ldt_exit\", uses = [\"ldt_retirar_hilo\"], event = \"DosExit(EXIT_THREAD) with readable arguments, before it is sent\", operation = \"retires only the stack and the block of the thread\" },\n  # The writers of monitor/ldt.c: each one writes through ldt_escribir_tiles,\n  # the only function that uses ldt_ventana.\n  { file = \"monitor/ldt.c\", function = \"ldt_publicar\", uses = [\"ldt_escribir_tiles\"], event = \"DosAllocMem with success\", operation = \"writes the descriptors of every tile of one object\" },\n  { file = \"monitor/ldt.c\", function = \"ldt_retirar\", uses = [\"ldt_escribir_tiles\"], event = \"DosFreeMem with success\", operation = \"clears the descriptors of every tile of one object\" },\n  { file = \"monitor/ldt.c\", function = \"ldt_publicar_lista\", uses = [\"ldt_escribir_tiles\"], event = \"thread_start\", operation = \"writes the descriptors of the listed objects at or after the cursor, and advances it\" },\n  { file = \"monitor/ldt.c\", function = \"ldt_retirar_hilo\", uses = [\"ldt_escribir_tiles\"], event = \"end of a thread\", operation = \"clears the descriptors of the objects that thread owns\" },\n  { file = \"monitor/ldt.c\", function = \"ldt_escribir_tiles\", uses = [\"ldt_ventana\"], event = \"any of the four above, with the lock held\", operation = \"one aligned 8-byte write per descriptor\" },"
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "precondicion-cerrojo",
+        "path": "docs/specs/H6b.md",
+        "quote": "- Precondición actual: los hilos de un proceso tienen la misma prioridad,\n  porque no hay `DosSetPriority`. Se revisa cuando exista.\n- R3 mide el tiempo máximo de retención al crear y al liberar un objeto\n  grande."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "region-D76",
+        "path": "docs/specs/H6b.md",
+        "quote": "- **Páginas:** la LDT está en `0xFFFF_0000` (D-76). Cada página de 4 KB\n  tiene 512 descriptores y cubre 32 MB del espacio tiled. La personalidad\n  (`lib/os2exec`, como la GDT por D-131) reserva las 16 páginas al crear el\n  proceso, compromete la página 0 (selector 0x0007 y los objetos bajos) y\n  compromete la página de cada franja de 32 MB la primera vez que un objeto\n  cae en ella, antes de responder. El monitor nunca mapea (D-77). Las páginas\n  son de solo lectura para el invitado en la EPT.\n- **LDTR:** cada vCPU recibe en el VMCS la LDT con base `0xFFFF_0000`,\n  límite 0xFFFF y un selector de LDT de la GDT del hilo (una entrada de\n  sistema nueva de `gdt.c`)."
+      },
+      {
+        "authority": "normative",
+        "commit": "2c89dbc06a1481bad339ab363284b74030c86b23",
+        "id": "regla-escritores",
+        "path": "docs/reglas-arquitectura.toml",
+        "quote": "id = \"A8.2\"\nkind = \"functions\"\ntext = \"In monitor/, the direct writes through the host window to the control structures of the guest happen in gdt_llenar (monitor/gdt.c), paginacion_llenar (monitor/paginacion.c) and the functions of monitor/ldt.c named here one by one, each with its operation (D-82, D-205, D-239, D-277). There is no general authorization for monitor/ldt.c: another function of that file that uses ldt_ventana or calls a writer is a finding. Each writer has its callers, with file and function, for one event: DosAllocMem with success publishes the descriptors of the object; DosFreeMem with success retires those of the freed object; thread_start publishes the objects that os2proc.ldt_objects lists; the end of a thread, before DosExit(EXIT_THREAD) is sent, retires only the objects that go with that thread (its stack and its block), never the whole LDT, which belongs to the space of the process and the other threads use. The writers keep the serialization approved in H6b: a lock that yields, no IPC while it is held, one aligned 8-byte write per descriptor; A8.2 creates no other write path.\""
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "repeticion",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - La sonda corregida mide la pila de cada hilo desde dentro del hilo,\n     con `SLDT` desde ese hilo, e indica si `hilo3` reutilizó el selector\n     de `hilo2` sin escribirlo. Mide también el bloque de entorno. `S0\n     LDTD` la ejecuta dos veces; la segunda deja `OUT\\LDTD-SEGUNDA.TXT`\n     (condición de D-278, 2). Del entorno compara solo las relaciones\n     «límite + 1 = tamaño del bloque» y «el límite termina en un borde de\n     página»; sus tamaños crudos dependen del contenido del entorno, que\n     difiere entre los dos sistemas."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "retiro-spec",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - La reserva de 64 KB de los bloques TIB es un objeto del proceso, porque\n     los bloques de todos los hilos la comparten (D-165). Un hilo solo es\n     dueño de su pila, y su fin retira solo la pila (D-278, 3).\n   - El bloque de arranque no entra en la lista: se libera en `start_done`\n     y su descriptor quedaría apuntando a memoria liberada (D-278, 3)."
+      },
+      {
+        "authority": "approved_spec",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "selector-spec",
+        "path": "docs/specs/H6b.md",
+        "quote": "   - El selector de la LDT en la GDT es `0x1528`, el valor de `SLDT` en\n     ArcaOS (D-278, 2; fila «Selector de la LDT en la GDT»)."
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17-sldt",
+        "path": "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+        "quote": "S0 LDTD.sldt selector=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17b-hilo2",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+        "quote": "S0 LDTD.hilo2 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17b-hilo3",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+        "quote": "S0 LDTD.hilo3 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17b-segunda-hilo2",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+        "quote": "S0 LDTD.hilo2 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17b-segunda-hilo3",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+        "quote": "S0 LDTD.hilo3 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17b-segunda-sldt",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+        "quote": "S0 LDTD.sldt selector=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-17b-sldt",
+        "path": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+        "quote": "S0 LDTD.sldt selector=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-18-hilo2",
+        "path": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+        "quote": "S0 LDTD.hilo2 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-18-hilo3",
+        "path": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+        "quote": "S0 LDTD.hilo3 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-18-segunda-hilo2",
+        "path": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+        "quote": "S0 LDTD.hilo2 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-18-segunda-hilo3",
+        "path": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+        "quote": "S0 LDTD.hilo3 sldt=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-18-segunda-sldt",
+        "path": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+        "quote": "S0 LDTD.sldt selector=0x1528"
+      },
+      {
+        "authority": "evidence",
+        "commit": "28c3608688ddc9df467828ae3b99958f97ef2553",
+        "id": "sldt-18-sldt",
+        "path": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+        "quote": "S0 LDTD.sldt selector=0x1528"
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-acceso-host-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "El monitor, la personalidad y memoria acceden a la GDT y a las tablas solo desde el host (ventana host del monitor, D-77; ventana de carga de la personalidad, D-82). Consecuencia: el invitado ya no puede leer su GDT (#PF), como en ArcaOS (sonda `GDT`), y desaparece la desviación de D-104."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-acceso-supervisor-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "«supervisor» solo habilita los accesos implícitos de la CPU a la GDT."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-atributo-internal-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(3) Atributo neutral `internal` de `vmctl` («memoria interna del entorno de ejecución»): la región se compromete y se mapea en el espacio del invitado con los derechos indicados, pero se excluye del mapa de validación de punteros (D-86), de modo que un puntero de aplicación hacia ella da `INVALID_ADDRESS`; solo el dueño del espacio la crea y la libera, con el atributo explícito; `commit`, `release` y los cambios de derechos sin el atributo la rechazan; las vías privilegiadas (ventana host, `load_map`) sí la alcanzan. `vmctl` no conoce su contenido: solo la fachada (`lib/os2mem`) sabe que es la GDT, un bloque por hilo o el TIB."
+      },
+      {
+        "authority": "normative",
+        "commit": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "id": "texto-D-205-ept-tablas-e5db0d2",
+        "path": "docs/decisiones.md",
+        "quote": "Modificación provisional del 27 de octubre de 2026 (R2 de S10): directorio y tabla del bloque por hilo pasan a lectura y escritura en la EPT para continuar S10. En B, con solo lectura, se observa una violación de EPT con calificación 0xab sobre el directorio antes de la primera instrucción (`out/s10-r2/solo-lectura.log`), consistente con un acceso de lectura y escritura del recorrido de páginas del invitado, aunque todas las entradas llevan A y D. seL4 16.0.0 desactiva los bits A/D de la EPT (`vcpu.c`, `vmx_eptp_new`, flags = 0), lo que no descarta operaciones sobre los bits A/D de las tablas del invitado; no se sabe si el comportamiento depende de la virtualización anidada. Consecuencia: el aislamiento frente a escrituras en esas páginas es más débil. Siguen no presentes en la paginación del invitado y sin CPL 0 (D-08), pero la EPT ya no impide escrituras de la CPU. Compensación parcial (detecta, no previene): la prueba de R2 relee desde el host directorio y tabla después de ejecutar y exige que no hayan cambiado; si algo cambia, informa la entrada y los bits. Pendiente: caracterizar en la configuración C (D-138) con solo lectura y decidir la forma definitiva; hasta entonces este punto de D-205 (1) queda provisional."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-inmutabilidad-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(4) Invariante: la paginación del invitado de un hilo es inmutable durante su vida; el monitor la escribe antes de la primera entrada al invitado. Comprometer, liberar o cambiar derechos solo modifica la EPT compartida (D-212 para su invalidación). seL4 no ofrece INVVPID al usuario: un cambio de la paginación después del arranque del hilo requiere una decisión nueva. `os2proc.thread_start` devuelve además `pgdir` y `tlm`; el monitor fija CR0.PG, CR4.PSE y CR3 y traduce la página de memoria local en `gen_guest_*`. Un #PF llega a `os2proc.exception` con el vector 14 y la dirección (D-90). Se mide con `lib/clock` el costo de la paginación (un `VMCALL` y un bucle de memoria, con y sin paginación); solo se informa."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-invitado-sin-cpl0-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(2) En el invitado no se ejecuta código con CPL 0 (D-08);"
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-paginacion-hilo-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(1) La paginación del invitado nunca expresa la política de protección de la aplicación, que sigue en la EPT por páginas de 4 KB (D-11, D-81); solo redirige la página de memoria local, separa usuario de supervisor y oculta la región de sistema. Toda paginación es de identidad. Regiones: hasta el límite de la memoria alta (D-16), PDE de 4 MB con P, RW, US, PS, A y D; el bloque de 4 MB de la página de memoria local (D-206), PDE hacia una tabla de 4 KB del hilo, identidad con P, RW, US, A y D salvo esa página, que apunta al frame del hilo; `0xF000_0000`–`0xF03F_FFFF` (GDT), PDE de 4 MB con P, PS, A y D, US = 0 y RW = 0; el bloque de la LDT, no presente hasta que exista (entonces supervisor y solo lectura, con tabla de 4 KB si convive con otras páginas); el resto de la región de sistema, no presente. Toda región futura que necesite diferir dentro de un bloque de 4 MB usa una tabla de 4 KB, con decisión propia. Bloque por hilo en `0xF400_0000 + tid × 0x4000` (directorio en +0, tabla en +0x1000, frame de memoria local en +0x2000); directorio y tabla en solo lectura en la EPT, frame de memoria local en lectura y escritura."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-205-presentacion-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "Paginación del invitado por hilo (concreta D-49; modifica D-104)."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-211-agotamiento-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "Exceder la cuota o el resto da `NO_MEMORY` (8 en la fachada); agotar la reserva crítica da 8 en `DosCreateThread` y en la creación de procesos, con aviso en COM2."
+      },
+      {
+        "authority": "normative",
+        "commit": "94bbd9547ec1bc98691ff627f9f361349c015706",
+        "id": "texto-D-211-centinela-94bbd95",
+        "path": "docs/decisiones.md",
+        "quote": "Precisión del 28 de octubre de 2026 (R4 de S10): el frame centinela de D-212 se carga a la reserva de infraestructura crítica (1), como las regiones `internal` de D-205, y figura en el cargo de frames `internal` de su espacio (2) solo como contabilidad; nunca consume la cuota de la aplicación. Su tabla de la EPT ya estaba cubierta por (1)."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-211-configuracion-inicial-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "Los valores iniciales (12 % para tablas, 25 % de cuota por espacio) son solo configuración de experimentación, no arquitectura."
+      },
+      {
+        "authority": "normative",
+        "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "id": "texto-D-211-contadores-e157e6c",
+        "path": "docs/decisiones.md",
+        "quote": "Precisión del 28 de octubre de 2026 (R4 de S10): (a) la reserva crítica y el resto se separan por contadores; la infraestructura (tablas, regiones `internal`, mapas de páginas, centinela y páginas de épocas) solo se carga a la reserva crítica y la aplicación solo al resto; un frame de la lista libre se carga al presupuesto que lo pide, y las tablas retenidas en la lista libre (D-83) cuentan contra la reserva crítica mientras estén retenidas."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-211-cuota-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(2) cuota por espacio para los compromisos de la aplicación, absoluta o relativa, con cargo separado de frames de usuario, frames `internal` y tablas;"
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-211-infraestructura-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(1) reserva de infraestructura crítica con un mínimo absoluto obligatorio (tablas de la EPT y de la ventana host, regiones `internal` de D-205, páginas de épocas de D-213 y mapas de páginas de D-86), que un `commit` de la aplicación nunca consume;"
+      },
+      {
+        "authority": "normative",
+        "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "id": "texto-D-211-minimo-e157e6c",
+        "path": "docs/decisiones.md",
+        "quote": "(d) El mínimo absoluto de la reserva crítica lo calcula memoria a partir de la infraestructura de un proceso invitado con un hilo; la configuración puede subirlo, no bajarlo, y si el valor efectivo no alcanza, memoria no responde `ready`."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-211-politica-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "Reservas y cuotas de memoria (precisa D-54 y D-83; cierra el pendiente de D-142). Política configurable en `[memory_policy]` de `servers.toml`; cada presupuesto admite `{ percent = p }`, `{ bytes = n }` o `{ percent = p, min = a, max = b }`. Al arrancar, memoria calcula los valores efectivos y los informa en COM2; si no caben en el pool, no responde `ready` y el arranque se detiene con un mensaje claro. Presupuestos, cada uno con su parte de frames y de ranuras de caps:"
+      },
+      {
+        "authority": "normative",
+        "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "id": "texto-D-211-porcentajes-e157e6c",
+        "path": "docs/decisiones.md",
+        "quote": "(c) Los porcentajes se calculan sobre la capacidad de objetos, el menor entre las páginas del pool y los objetos que caben en las ranuras, y COM2 informa ambas cifras."
+      },
+      {
+        "authority": "normative",
+        "commit": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "id": "texto-D-211-ranuras-e157e6c",
+        "path": "docs/decisiones.md",
+        "quote": "(b) Cada objeto cuesta dos ranuras; la parte de ranuras de la reserva crítica se configura con `critical_slots`, y la de la aplicación es el resto; agotar las ranuras da `NO_MEMORY`."
+      },
+      {
+        "authority": "normative",
+        "commit": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "id": "texto-D-211-resto-5ed148c",
+        "path": "docs/decisiones.md",
+        "quote": "(3) resto compartido."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-alternativas-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "Opciones descartadas: llenar las 8192 entradas al crear el proceso (da selectores válidos donde OS/2 no los da) y llenarlas al ocurrir la falla (una salida de VM por primer uso). Relación con OS/2 PPC: no aplica (D-261, 2)."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-atributos-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(3) Atributos: datos de lectura y escritura 0xF2 o de solo lectura 0xF0 según la protección; código de ejecución y lectura 0xFA; D, B y G en 0 en todos, también en el código de 32 bits."
+      },
+      {
+        "authority": "normative",
+        "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+        "id": "texto-D-275-atributos-5828ac6",
+        "path": "docs/decisiones.md",
+        "quote": "(3) Atributos: código de ejecución y lectura 0xFA solo en los objetos ejecutables de un módulo cargado (indicador 0004h del objeto LX); todo objeto de `DosAllocMem`, con o sin `PAG_EXECUTE`, recibe datos de lectura y escritura 0xF2 o de solo lectura 0xF0 según `PAG_WRITE` (medido en `LDT2`; coincide con «`PAG_EXECUTE` igual que `PAG_READ`» en Intel 386); D, B y G en 0 en todos, también en el código de 32 bits. Sin medir: un objeto de módulo ejecutable sin el indicador de lectura (0004h sin 0001h), que ningún binario del proyecto tiene."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-bit-accedido-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(5) El bit A va encendido (D-15, porque la LDT es de solo lectura en la EPT); en OS/2 está apagado; es una diferencia documentada, visible con `LAR`."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-compromiso-parcial-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(7) Compromiso parcial: no ocurre hoy, porque os2sel4 no tiene `DosSetMem`; antes de implementarla se mide en ArcaOS."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-ldt-proceso-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "LDT tiled del proceso (concreta D-03 y D-76; D-77 sin cambios: la escribe el monitor). Reproduce lo medido en ArcaOS con la sonda `LDT` (`docs/investigacion/s0/2026-11-16b/`)."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-limite-tile-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(2) Límite: el tamaño del objeto en ese tile menos uno, exacto al byte (objeto de 5 bytes → límite 4)."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-medicion-tiles-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(8) A confirmar con la corrida `LDT2` antes de completar H6b: el límite de cada tile de un objeto de varios tiles y de un último tile parcial, el tipo de descriptor de un objeto de `DosAllocMem` con `PAG_EXECUTE` y la base, leyendo memoria propia por un selector; si difiere, esta decisión se ajusta."
+      },
+      {
+        "authority": "normative",
+        "commit": "5828ac6b6968ece865cc45e689413a391b27a438",
+        "id": "texto-D-275-medicion-tiles-5828ac6",
+        "path": "docs/decisiones.md",
+        "quote": "(8) Confirmado con la corrida `LDT2` (`docs/investigacion/s0/2026-11-16b/LDT2.TXT`, `e5dcbfc`): límite 0xFFFF en cada tile completo y el resto menos uno en el último tile parcial (0x8FFF para 0x9000 bytes); base `índice × 64 KB`, leyendo memoria propia por el selector cargado en ES en cuatro tiles; y el ajuste del punto 3 para `PAG_EXECUTE`."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-notificacion-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(9) La spec H6b define cómo se entera el monitor de cada objeto (evaluando primero un gancho del despacho generado sobre la respuesta de `DosAllocMem` y `DosFreeMem`, y un camino para la carga de módulos) y cómo se serializan las escrituras de los monitores de varios hilos en la LDT del proceso."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-selectores-validos-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(6) Criterio: un selector sin descriptor (#GP al cargarlo) y uno válido sin memoria (fallo de página) son observables por el programa, por eso no se declaran válidos selectores que OS/2 no da."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-tile-cero-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(4) El selector 0x0007 está presente, como datos de solo lectura con límite 0xFFFF, aunque el tile 0 no tiene memoria: cargarlo funciona y acceder da un fallo de página, como en OS/2."
+      },
+      {
+        "authority": "normative",
+        "commit": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "id": "texto-D-275-tiles-comprometidos-526e282",
+        "path": "docs/decisiones.md",
+        "quote": "(1) Un descriptor por cada tile de 64 KB de un objeto comprometido o cargado, con el selector del mapeo tiled y la base `índice × 64 KB`; ninguno para lo solo reservado; el descriptor se borra al liberar el objeto."
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "texto-D-277-alineacion-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "(4) Relacionado, aprobado con R2: el cargador comprueba que cada objeto `16:16_ALIAS` esté alineado a 64 KB y, si no lo está, rechaza el módulo antes de modificar memoria, con un diagnóstico que nombra el módulo, el objeto y la dirección encontrada. No se recoloca. Es una limitación explícita de la implementación, no una regla certificada de OS/2 (que `wlink` alinee no prueba que todo LX válido lo esté); se revisa si aparece un programa real desalineado."
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "texto-D-277-alternativas-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "Opciones descartadas: excepciones a A8.1 y A8.2 (incumplen el criterio 7) y escribir la LDT solo desde `paginar` o `preparar` (fuerza el diseño). Relación con OS/2 PPC: no aplica."
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "texto-D-277-enmienda-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "Escritor de la LDT en las reglas A8.1 y A8.2 (precisa D-239; H6b R3). Es una enmienda del texto de las reglas, no una excepción: la lista de excepciones no crece y el criterio 7 de H6b se cumple."
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "texto-D-277-escritores-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "(2) A8.2: los escritores son `gdt_llenar`, `paginacion_llenar` y las funciones de `monitor/ldt.c` nombradas una por una, cada una con su operación; no hay autorización general para `monitor/ldt.c`. La regla vincula evento, función y operación: `DosAllocMem` con éxito → publicar los descriptores del objeto; `DosFreeMem` con éxito → retirar los del objeto liberado; `thread_start` → publicar los objetos que lista `os2proc.ldt_objects`; terminación de un hilo, antes de `DosExit(EXIT_THREAD)` → retirar solo los objetos que se liberan con ese hilo (su pila y su bloque). Nunca se retira la LDT entera por la terminación de un hilo: pertenece al espacio del proceso y la usan los demás hilos. Cada llamador se nombra en la regla con su archivo y su función."
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "texto-D-277-puntero-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "(1) A8.1: el puntero a la LDT del proceso se forma solo en `preparar` y se guarda en el estado del monitor; solo lo usan las funciones nombradas de `monitor/ldt.c`. Ninguna otra función forma ni guarda un puntero al invitado. Invariantes del puntero: (a) se inicializa solo cuando la ventana que lo respalda está preparada y es válida; (b) solo se usa mientras ese mapeo sigue válido; (c) al destruir o reemplazar el espacio se invalida antes de poder usarse otra vez; en particular, `preparar` lo vuelve a formar en cada arranque de hilo y nunca se hereda de un uso anterior de la ranura (D-208 a D-210)."
+      },
+      {
+        "authority": "normative",
+        "commit": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "id": "texto-D-277-serializacion-655ec24",
+        "path": "docs/decisiones.md",
+        "quote": "(3) Los escritores autorizados conservan el protocolo de serialización aprobado en H6b (cerrojo que cede, sin IPC mientras se tiene, una escritura alineada de 8 bytes por descriptor); A8.2 no crea caminos alternativos de escritura."
+      },
+      {
+        "authority": "normative",
+        "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "id": "texto-D-278-limites-descriptores-475fa2b",
+        "path": "docs/decisiones.md",
+        "quote": "(1) Límite (D-275, 2): exacto al byte (vsize) en los objetos de un módulo cargado; en los objetos de `DosAllocMem`, en las pilas y en la reserva de los bloques TIB, el tamaño comprometido, múltiplo de 4 KB, menos uno (ArcaOS: 0x0FFF para 4096 bytes y 0x1FFF para 5000 bytes comprometidos en 0x2000). El bloque de entorno tiene límite exacto al byte, como los objetos de un módulo (precisión del 17 de noviembre de 2026, con la segunda corrida de `LDTD`, `docs/investigacion/s0/2026-11-17b/`: en ArcaOS, `LSL` 0xA36 y `DosQueryMem` 0xA37); la comparación dual usa la relación «límite + 1 = tamaño del bloque» y si el límite termina en un borde de página, no los tamaños crudos, porque el contenido del entorno difiere entre los dos sistemas. Pendiente de `os2mem`, fuera de H6b: en os2sel4, `DosQueryMem` sobre el entorno da el tamaño redondeado a página, a diferencia de ArcaOS y de su propio `LSL`. `os2mem.free` devuelve en `size` los bytes comprometidos, los únicos con descriptor."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-limites-descriptores-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "(1) Límite (D-275, 2): exacto al byte (vsize) en los objetos de un módulo cargado; en los objetos de `DosAllocMem` y en los que crea la personalidad (pilas, entorno y reserva de los bloques TIB), el tamaño comprometido, múltiplo de 4 KB, menos uno (ArcaOS: 0x0FFF para 4096 bytes y 0x1FFF para 5000 bytes comprometidos en 0x2000). `os2mem.free` devuelve en `size` los bytes comprometidos, los únicos con descriptor. El bloque de entorno se mide con la sonda corregida."
+      },
+      {
+        "authority": "normative",
+        "commit": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "id": "texto-D-278-medicion-cerrojo-475fa2b",
+        "path": "docs/decisiones.md",
+        "quote": "(6) Medido: el cerrojo de la LDT se retuvo 13,5 µs al publicar y 10,6 µs al retirar un objeto de 32 MB, y 12,6 µs y 26,7 µs en la segunda corrida (condición 2 de la aprobación de H6b; los tiempos dentro de una VM varían). La condición de (2) se cumplió: SLDT da 0x1528 desde el hilo 1, desde dos hilos nuevos y en dos ejecuciones de ArcaOS, y lo mismo en os2sel4. Relación con OS/2 PPC: no aplica."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-medicion-cerrojo-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "(6) Medido: el cerrojo de la LDT se retuvo 13,5 µs al publicar y 10,6 µs al retirar un objeto de 32 MB (condición 2 de la aprobación de H6b). Relación con OS/2 PPC: no aplica."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-paginacion-ldt-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "(4) D-205: el bloque de 4 MB de la LDT (0xFFC0_0000 a 0xFFFF_FFFF) se mapea en la paginación de cada hilo como el de la GDT, de supervisor y de solo lectura, para que la CPU lea los descriptores; la protección sigue en la EPT, donde solo está la región de la LDT."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-reserva-critica-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "(5) D-211: el mínimo de la reserva crítica cuenta solo la página 0 de la LDT; las demás páginas se cargan a la reserva crítica cuando se usan, y su falta hace que `DosAllocMem` devuelva 8."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-reserva-tib-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "(3) D-277: la reserva de 64 KB que guarda los bloques TIB de todos los hilos es un objeto del proceso, porque comparten tile; la terminación de un hilo retira solo su pila. El bloque de arranque, interno de os2sel4 y liberado en `start_done`, no recibe descriptor."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-resultados-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "Resultados de la sonda dual `LDTD` en R3 de H6b (precisa D-205, D-211, D-275 y D-277; `docs/investigacion/s0/2026-11-17/`, el mismo binario en ArcaOS y en os2sel4)."
+      },
+      {
+        "authority": "normative",
+        "commit": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "id": "texto-D-278-selector-ldt-92caa81",
+        "path": "docs/decisiones.md",
+        "quote": "(2) Selector de la LDT en la GDT (D-275): 0x1528, el valor de SLDT en ArcaOS, en lugar de 0x0028, que no tenía fuente; la entrada 0x2A5 cabe en la GDT de cada hilo y no choca con 0x08, 0x53, 0x5B ni 0x150B. Condición: la sonda corregida comprueba que es estable en un segundo hilo y en una segunda ejecución; si varía, se registra como diferencia documentada."
+      },
+      {
+        "attestation": {
+          "stage": "verification",
+          "subject": "BUG-008"
+        },
+        "authority": "evidence",
+        "commit": "e085c1cf36c8ee88a09a392fa0586d8d0a93799d",
+        "id": "verificacion-008",
+        "path": "docs/revision-bugs/cierre-bug008-2026-11-13.md",
+        "quote": "Ambos comandos terminaron con código 0, con ASan y UBSan.\n\n| Comprobación | Resultado |\n| --- | --- |\n| Reproductor original de BUG-008 | 24 comprobaciones, 0 fallas |\n| Suite de la tabla de handles | 99 comprobaciones, 0 fallas |\n| Suite de handlers de `objects` | 534 comprobaciones, 0 fallas |"
+      }
+    ],
+    "entities": [
+      {
+        "citation": "regla-escritores",
+        "id": "A8.2",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "A8.2",
+        "type": "rule"
+      },
+      {
+        "citation": "ficha-001",
+        "id": "BUG-001",
+        "schema_version": 1,
+        "status": "fixed",
+        "title": "BUG-001",
+        "type": "bug"
+      },
+      {
+        "citation": "cierre-008",
+        "id": "BUG-008",
+        "schema_version": 1,
+        "status": "closed",
+        "title": "BUG-008",
+        "type": "bug"
+      },
+      {
+        "citation": "fila-D-205-92caa81",
+        "id": "D-205",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-205",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-211-92caa81",
+        "id": "D-211",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-211",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-275-92caa81",
+        "id": "D-275",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-275",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-277-92caa81",
+        "id": "D-277",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-277",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-278-475fa2b",
+        "id": "D-278",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-278",
+        "type": "decision"
+      },
+      {
+        "citation": "cierre-008",
+        "id": "evidencia-cierre-008",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-cierre-008",
+        "type": "evidence"
+      },
+      {
+        "citation": "entorno-arcaos",
+        "id": "evidencia-entorno-arcaos",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-entorno-arcaos",
+        "type": "evidence"
+      },
+      {
+        "citation": "fix-BUG-001",
+        "id": "evidencia-fix-BUG-001",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-fix-BUG-001",
+        "type": "evidence"
+      },
+      {
+        "citation": "fix-BUG-008",
+        "id": "evidencia-fix-BUG-008",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-fix-BUG-008",
+        "type": "evidence"
+      },
+      {
+        "citation": "ldt2",
+        "id": "evidencia-ldt2",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-ldt2",
+        "type": "evidence"
+      },
+      {
+        "citation": "sldt-17-sldt",
+        "id": "evidencia-sldt-17-sldt",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-sldt-17-sldt",
+        "type": "evidence"
+      },
+      {
+        "citation": "verificacion-008",
+        "id": "evidencia-verificacion-008",
+        "schema_version": 1,
+        "status": "observed",
+        "title": "evidencia-verificacion-008",
+        "type": "evidence"
+      }
+    ],
+    "issues": [
+      {
+        "citation": "operacion-retiro",
+        "id": "A8.2-D278",
+        "kind": "possible_conflict",
+        "reason": "A8.2 conserva pila y bloque; D-278 (3) retira solo la pila.",
+        "scopes": [
+          "retirada-hilo"
+        ],
+        "severity": "blocking",
+        "status": "open",
+        "subjects": [
+          "D-277/A8.2/retiro@2c89dbc06a1481bad339ab363284b74030c86b23",
+          "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+          "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ]
+      },
+      {
+        "citation": "bitacora-bugs",
+        "id": "BUG001-BUG008",
+        "kind": "incomplete_source",
+        "reason": "La bitácora agrupa ambos. El informe individual verifica y cierra BUG-008. Para BUG-001 falta respaldo individual para esos dos actos.",
+        "scopes": [
+          "atribucion-verificacion"
+        ],
+        "severity": "review_required",
+        "status": "open",
+        "subjects": [
+          "BUG-001",
+          "BUG-008"
+        ]
+      }
+    ],
+    "provisions": [
+      {
+        "citation": "texto-D-205-acceso-host-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "acceso-host",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "acceso-host"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-205-acceso-supervisor-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "acceso-supervisor",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "acceso-supervisor"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-205-atributo-internal-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "atributo-internal",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "internal"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-205-ept-tablas-e5db0d2",
+        "decision": "D-205",
+        "id": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "key": "ept-tablas",
+        "owner": "D-205",
+        "revision": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "schema_version": 1,
+        "scopes": [
+          "tablas-hilo"
+        ],
+        "status": "provisional"
+      },
+      {
+        "citation": "texto-D-205-inmutabilidad-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "inmutabilidad",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "inmutabilidad"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-205-invitado-sin-cpl0-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "invitado-sin-cpl0",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "sin-cpl0"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-205-paginacion-hilo-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "paginacion-hilo",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "mapeo-ldt",
+          "politica-ept",
+          "tablas-hilo"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-205-presentacion-5ed148c",
+        "decision": "D-205",
+        "id": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "presentacion",
+        "owner": "D-205",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "antecedentes"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-agotamiento-5ed148c",
+        "decision": "D-211",
+        "id": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "agotamiento",
+        "owner": "D-211",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "agotamiento"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-centinela-94bbd95",
+        "decision": "D-211",
+        "id": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+        "key": "centinela",
+        "owner": "D-211",
+        "revision": "94bbd9547ec1bc98691ff627f9f361349c015706",
+        "schema_version": 1,
+        "scopes": [
+          "contabilidad-critica",
+          "cuota"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-configuracion-inicial-5ed148c",
+        "decision": "D-211",
+        "id": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "configuracion-inicial",
+        "owner": "D-211",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "configuracion-experimental"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-contadores-e157e6c",
+        "decision": "D-211",
+        "id": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "key": "contadores",
+        "owner": "D-211",
+        "revision": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "schema_version": 1,
+        "scopes": [
+          "contadores",
+          "resto"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-cuota-5ed148c",
+        "decision": "D-211",
+        "id": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "cuota",
+        "owner": "D-211",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "cuota"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-infraestructura-5ed148c",
+        "decision": "D-211",
+        "id": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "infraestructura",
+        "owner": "D-211",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "contabilidad-critica",
+          "minimo-ldt",
+          "proteccion-reserva"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-minimo-e157e6c",
+        "decision": "D-211",
+        "id": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "key": "minimo",
+        "owner": "D-211",
+        "revision": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "schema_version": 1,
+        "scopes": [
+          "minimo-configurado",
+          "minimo-ldt"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-politica-5ed148c",
+        "decision": "D-211",
+        "id": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "politica",
+        "owner": "D-211",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "arranque",
+          "politica"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-porcentajes-e157e6c",
+        "decision": "D-211",
+        "id": "D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "key": "porcentajes",
+        "owner": "D-211",
+        "revision": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "schema_version": 1,
+        "scopes": [
+          "porcentajes"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-ranuras-e157e6c",
+        "decision": "D-211",
+        "id": "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "key": "ranuras",
+        "owner": "D-211",
+        "revision": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "schema_version": 1,
+        "scopes": [
+          "ranuras"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-211-resto-5ed148c",
+        "decision": "D-211",
+        "id": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "key": "resto",
+        "owner": "D-211",
+        "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "schema_version": 1,
+        "scopes": [
+          "resto"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-alternativas-526e282",
+        "decision": "D-275",
+        "id": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "alternativas",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "alternativas"
+        ],
+        "status": "historical"
+      },
+      {
+        "citation": "texto-D-275-atributos-526e282",
+        "decision": "D-275",
+        "id": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "atributos",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "atributos-ejecucion",
+          "bits-dbg"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-atributos-5828ac6",
+        "decision": "D-275",
+        "id": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+        "key": "atributos",
+        "owner": "D-275",
+        "revision": "5828ac6b6968ece865cc45e689413a391b27a438",
+        "schema_version": 1,
+        "scopes": [
+          "atributos-ejecucion",
+          "lx-sin-medir"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-bit-accedido-526e282",
+        "decision": "D-275",
+        "id": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "bit-accedido",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "bit-accedido"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-compromiso-parcial-526e282",
+        "decision": "D-275",
+        "id": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "compromiso-parcial",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "compromiso-parcial"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-ldt-proceso-526e282",
+        "decision": "D-275",
+        "id": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "ldt-proceso",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "titular"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-limite-tile-526e282",
+        "decision": "D-275",
+        "id": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "limite-tile",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "anonimos",
+          "entorno",
+          "modulos",
+          "tamano-tile"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-medicion-tiles-526e282",
+        "decision": "D-275",
+        "id": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "medicion-tiles",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "condicion-ldt2"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-medicion-tiles-5828ac6",
+        "decision": "D-275",
+        "id": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+        "key": "medicion-tiles",
+        "owner": "D-275",
+        "revision": "5828ac6b6968ece865cc45e689413a391b27a438",
+        "schema_version": 1,
+        "scopes": [
+          "condicion-ldt2"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-notificacion-526e282",
+        "decision": "D-275",
+        "id": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "notificacion",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "notificacion"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-selectores-validos-526e282",
+        "decision": "D-275",
+        "id": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "selectores-validos",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "selectores-validos"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-tile-cero-526e282",
+        "decision": "D-275",
+        "id": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "tile-cero",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "tile-cero"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-275-tiles-comprometidos-526e282",
+        "decision": "D-275",
+        "id": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "key": "tiles-comprometidos",
+        "owner": "D-275",
+        "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "schema_version": 1,
+        "scopes": [
+          "existencia"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "regla-escritores",
+        "decision": "D-277",
+        "id": "D-277/A8.2/retiro@2c89dbc06a1481bad339ab363284b74030c86b23",
+        "key": "retiro",
+        "owner": "A8.2",
+        "revision": "2c89dbc06a1481bad339ab363284b74030c86b23",
+        "schema_version": 1,
+        "scopes": [
+          "retirada-hilo"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-277-alineacion-655ec24",
+        "decision": "D-277",
+        "id": "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7",
+        "key": "alineacion",
+        "owner": "D-277",
+        "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "schema_version": 1,
+        "scopes": [
+          "alineacion-lx"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-277-alternativas-655ec24",
+        "decision": "D-277",
+        "id": "D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7",
+        "key": "alternativas",
+        "owner": "D-277",
+        "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "schema_version": 1,
+        "scopes": [
+          "alternativas"
+        ],
+        "status": "historical"
+      },
+      {
+        "citation": "texto-D-277-enmienda-655ec24",
+        "decision": "D-277",
+        "id": "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+        "key": "enmienda",
+        "owner": "D-277",
+        "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "schema_version": 1,
+        "scopes": [
+          "enmienda-reglas"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-277-escritores-655ec24",
+        "decision": "D-277",
+        "id": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+        "key": "escritores",
+        "owner": "D-277",
+        "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "schema_version": 1,
+        "scopes": [
+          "publicacion",
+          "retirada-hilo"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-277-puntero-655ec24",
+        "decision": "D-277",
+        "id": "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+        "key": "puntero",
+        "owner": "D-277",
+        "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "schema_version": 1,
+        "scopes": [
+          "puntero"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-277-serializacion-655ec24",
+        "decision": "D-277",
+        "id": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+        "key": "serializacion",
+        "owner": "D-277",
+        "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+        "schema_version": 1,
+        "scopes": [
+          "cerrojo"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-limites-descriptores-475fa2b",
+        "decision": "D-278",
+        "id": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "key": "limites-descriptores",
+        "owner": "D-278",
+        "revision": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "schema_version": 1,
+        "scopes": [
+          "comparacion-entorno",
+          "desvio-os2mem",
+          "entorno"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-limites-descriptores-92caa81",
+        "decision": "D-278",
+        "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "limites-descriptores",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "anonimos",
+          "bytes-free",
+          "entorno",
+          "modulos"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-medicion-cerrojo-475fa2b",
+        "decision": "D-278",
+        "id": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "key": "medicion-cerrojo",
+        "owner": "D-278",
+        "revision": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "schema_version": 1,
+        "scopes": [
+          "condicion-sldt",
+          "segunda-corrida"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-medicion-cerrojo-92caa81",
+        "decision": "D-278",
+        "id": "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "medicion-cerrojo",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "primera-corrida"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-paginacion-ldt-92caa81",
+        "decision": "D-278",
+        "id": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "paginacion-ldt",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "acceso-supervisor",
+          "mapeo-ldt"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-reserva-critica-92caa81",
+        "decision": "D-278",
+        "id": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "reserva-critica",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "cargo-demanda",
+          "minimo-ldt"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-reserva-tib-92caa81",
+        "decision": "D-278",
+        "id": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "reserva-tib",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "bloque-arranque",
+          "reserva-tib",
+          "retirada-hilo"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-resultados-92caa81",
+        "decision": "D-278",
+        "id": "D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "resultados",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "antecedentes"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "texto-D-278-selector-ldt-92caa81",
+        "decision": "D-278",
+        "id": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "key": "selector-ldt",
+        "owner": "D-278",
+        "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "schema_version": 1,
+        "scopes": [
+          "condicion-sldt",
+          "selector-gdt"
+        ],
+        "status": "approved"
+      }
+    ],
+    "relations": [
+      {
+        "citation": "texto-D-278-medicion-cerrojo-475fa2b",
+        "extent": "partial",
+        "id": "cambio-012f1f4063dee59dad3f",
+        "origin": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "provenance": "explicit",
+        "scopes": [
+          "condicion-sldt"
+        ],
+        "target": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-paginacion-ldt-92caa81",
+        "extent": "partial",
+        "id": "cambio-13159ba44839a163a1c7",
+        "origin": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "scopes": [
+          "acceso-supervisor"
+        ],
+        "target": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "supersedes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-211-contadores-e157e6c",
+        "extent": "partial",
+        "id": "cambio-557fe9413462cf5e3abf",
+        "origin": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "provenance": "explicit",
+        "scopes": [
+          "resto"
+        ],
+        "target": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-limites-descriptores-92caa81",
+        "extent": "partial",
+        "id": "cambio-66097115ba47fc6f77a4",
+        "origin": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "scopes": [
+          "anonimos",
+          "entorno"
+        ],
+        "target": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "type": "supersedes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-205-ept-tablas-e5db0d2",
+        "extent": "partial",
+        "id": "cambio-6b26929a34d9c1f7b187",
+        "origin": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "provenance": "explicit",
+        "scopes": [
+          "tablas-hilo"
+        ],
+        "target": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "supersedes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-211-centinela-94bbd95",
+        "extent": "partial",
+        "id": "cambio-7584ab0dcdd94c92665d",
+        "origin": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+        "provenance": "explicit",
+        "scopes": [
+          "contabilidad-critica"
+        ],
+        "target": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-211-minimo-e157e6c",
+        "extent": "partial",
+        "id": "cambio-84043b6234b1efd23dc1",
+        "origin": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "provenance": "explicit",
+        "scopes": [
+          "minimo-ldt"
+        ],
+        "target": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-reserva-critica-92caa81",
+        "extent": "partial",
+        "id": "cambio-941f605b62c02930eee6",
+        "origin": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "scopes": [
+          "minimo-ldt"
+        ],
+        "target": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-275-atributos-5828ac6",
+        "extent": "partial",
+        "id": "cambio-96052a5b4eae1be146b3",
+        "origin": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+        "provenance": "explicit",
+        "scopes": [
+          "atributos-ejecucion"
+        ],
+        "target": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "type": "supersedes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-limites-descriptores-92caa81",
+        "extent": "partial",
+        "id": "cambio-a2480d175baf7a306d6a",
+        "origin": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "scopes": [
+          "modulos"
+        ],
+        "target": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-reserva-tib-92caa81",
+        "extent": "partial",
+        "id": "cambio-c224d9576aaeadbe735b",
+        "origin": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "scopes": [
+          "retirada-hilo"
+        ],
+        "target": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+        "type": "supersedes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-limites-descriptores-475fa2b",
+        "extent": "partial",
+        "id": "cambio-c8b3d98d528ad5d11e38",
+        "origin": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "provenance": "explicit",
+        "scopes": [
+          "entorno"
+        ],
+        "target": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "type": "supersedes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-211-centinela-94bbd95",
+        "extent": "partial",
+        "id": "cambio-dc85ef41fb0c7d1dc479",
+        "origin": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+        "provenance": "explicit",
+        "scopes": [
+          "cuota"
+        ],
+        "target": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-275-medicion-tiles-5828ac6",
+        "extent": "partial",
+        "id": "cambio-f0c50bfd685abb69f69a",
+        "origin": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+        "provenance": "explicit",
+        "scopes": [
+          "condicion-ldt2"
+        ],
+        "target": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-paginacion-ldt-92caa81",
+        "extent": "partial",
+        "id": "cambio-fcee45e65016fba1f893",
+        "origin": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "scopes": [
+          "mapeo-ldt"
+        ],
+        "target": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "type": "refines",
+        "validation": "accepted"
+      },
+      {
+        "basis": "verifies-BUG-008",
+        "citation": "cierre-008",
+        "id": "closes-BUG-008",
+        "origin": "evidencia-cierre-008",
+        "provenance": "explicit",
+        "target": "BUG-008",
+        "type": "closes",
+        "validation": "accepted"
+      },
+      {
+        "citation": "fix-BUG-001",
+        "id": "implements-BUG-001",
+        "origin": "evidencia-fix-BUG-001",
+        "provenance": "explicit",
+        "target": "BUG-001",
+        "type": "implements",
+        "validation": "accepted"
+      },
+      {
+        "citation": "fix-BUG-008",
+        "id": "implements-BUG-008",
+        "origin": "evidencia-fix-BUG-008",
+        "provenance": "explicit",
+        "target": "BUG-008",
+        "type": "implements",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-limites-descriptores-475fa2b",
+        "id": "observado-entorno-arcaos",
+        "origin": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "provenance": "explicit",
+        "target": "evidencia-entorno-arcaos",
+        "type": "evidenced_by",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-275-medicion-tiles-5828ac6",
+        "id": "observado-ldt2",
+        "origin": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+        "provenance": "explicit",
+        "target": "evidencia-ldt2",
+        "type": "evidenced_by",
+        "validation": "accepted"
+      },
+      {
+        "citation": "condicion-selector",
+        "id": "observado-sldt-17-sldt",
+        "origin": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "target": "evidencia-sldt-17-sldt",
+        "type": "evidenced_by",
+        "validation": "accepted"
+      },
+      {
+        "citation": "texto-D-278-selector-ldt-92caa81",
+        "id": "selector-antecedente",
+        "origin": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "provenance": "explicit",
+        "target": "D-275",
+        "type": "related_to",
+        "validation": "accepted"
+      },
+      {
+        "basis": "implements-BUG-008",
+        "citation": "verificacion-008",
+        "id": "verifies-BUG-008",
+        "origin": "evidencia-verificacion-008",
+        "provenance": "explicit",
+        "target": "BUG-008",
+        "type": "verifies",
+        "validation": "accepted"
+      }
+    ],
+    "revision": "28c3608688ddc9df467828ae3b99958f97ef2553",
+    "schema_version": 1
+  },
+  "bug_evidence": {
+    "BUG-001": {
+      "closure": null,
+      "implementation": {
+        "citation": "fix-BUG-001",
+        "commit": "3896fbdd7d46efed88f1fd1cf2db1c5b3dfb7322",
+        "subject": "Corrección de bugs, BUG-001: liberación pendiente en la personalidad"
+      },
+      "verification": null
+    },
+    "BUG-008": {
+      "closure": "cierre-008",
+      "implementation": {
+        "citation": "fix-BUG-008",
+        "commit": "9c48bfc69b0f6b00e62c4dacf047fb67c4b8229c",
+        "subject": "Corrección de bugs, BUG-008: una apertura rechazada conserva la tabla del proceso"
+      },
+      "verification": "verificacion-008"
+    }
+  },
+  "documentary_qualifications": {
+    "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844": "Permiso EPT provisional de directorio y tabla. Sigue pendiente caracterizar la configuración C.",
+    "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438": "El caso de objeto LX ejecutable sin indicador de lectura quedó sin medir.",
+    "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5": "La decisión exige medir antes de implementar DosSetMem.",
+    "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438": "La corrida LDT2 cumple la condición del punto (8) y ajusta el punto (3).",
+    "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7": "Limitación declarada del cargador. La fila deja abierta su revisión ante un programa desalineado.",
+    "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0": "El entorno tiene límite exacto. La divergencia de DosQueryMem en os2sel4 queda pendiente fuera de H6b.",
+    "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195": "La inclusión del entorno entre los objetos redondeados es histórica. Siguen los criterios para módulo, pila, reserva TIB, DosAllocMem y los bytes de os2mem.free.",
+    "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0": "La condición sobre SLDT se cumplió en las ejecuciones observadas. Ambas parejas de tiempos son mediciones en VM.",
+    "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195": "La condición de repetición tiene resultado en el punto (6) de la segunda redacción."
+  },
+  "history": [
+    {
+      "citation": "fila-D-205-5ed148c",
+      "decision": "D-205",
+      "line": 382,
+      "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "status": "Cerrada",
+      "witnesses": [
+        {
+          "canonical": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 65
+        },
+        {
+          "canonical": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 77,
+          "id": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 1133
+        },
+        {
+          "canonical": "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1211,
+          "id": "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 57
+        },
+        {
+          "canonical": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1269,
+          "id": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 69
+        },
+        {
+          "canonical": "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1339,
+          "id": "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 289
+        },
+        {
+          "canonical": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1629,
+          "id": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 634
+        },
+        {
+          "canonical": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 2264,
+          "id": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 719
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-211-5ed148c",
+      "decision": "D-211",
+      "line": 388,
+      "revision": "5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "status": "Cerrada",
+      "witnesses": [
+        {
+          "canonical": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 474
+        },
+        {
+          "canonical": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 486,
+          "id": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 247
+        },
+        {
+          "canonical": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 734,
+          "id": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 150
+        },
+        {
+          "canonical": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 885,
+          "id": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 21
+        },
+        {
+          "canonical": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 907,
+          "id": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 162
+        },
+        {
+          "canonical": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1070,
+          "id": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "length": 127
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-205-e5db0d2",
+      "decision": "D-205",
+      "line": 382,
+      "revision": "e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "status": "Cerrada",
+      "witnesses": [
+        {
+          "canonical": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-205/presentacion@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 65
+        },
+        {
+          "canonical": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 77,
+          "id": "D-205/paginacion-hilo@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 1133
+        },
+        {
+          "canonical": "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1211,
+          "id": "D-205/invitado-sin-cpl0@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 57
+        },
+        {
+          "canonical": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1269,
+          "id": "D-205/acceso-supervisor@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 69
+        },
+        {
+          "canonical": "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1339,
+          "id": "D-205/acceso-host@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 289
+        },
+        {
+          "canonical": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1629,
+          "id": "D-205/atributo-internal@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 634
+        },
+        {
+          "canonical": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 2264,
+          "id": "D-205/inmutabilidad@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 719
+        },
+        {
+          "canonical": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "column": 2984,
+          "id": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "length": 1237
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-211-94bbd95",
+      "decision": "D-211",
+      "line": 388,
+      "revision": "94bbd9547ec1bc98691ff627f9f361349c015706",
+      "status": "Cerrada",
+      "witnesses": [
+        {
+          "canonical": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-211/politica@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 474
+        },
+        {
+          "canonical": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 486,
+          "id": "D-211/infraestructura@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 247
+        },
+        {
+          "canonical": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 734,
+          "id": "D-211/cuota@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 150
+        },
+        {
+          "canonical": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 885,
+          "id": "D-211/resto@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 21
+        },
+        {
+          "canonical": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 907,
+          "id": "D-211/agotamiento@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 162
+        },
+        {
+          "canonical": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1070,
+          "id": "D-211/configuracion-inicial@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 127
+        },
+        {
+          "canonical": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "column": 1198,
+          "id": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "length": 341
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-211-e157e6c",
+      "decision": "D-211",
+      "line": 388,
+      "revision": "e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "status": "Cerrada",
+      "witnesses": [
+        {
+          "canonical": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-211/politica@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 474
+        },
+        {
+          "canonical": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 486,
+          "id": "D-211/infraestructura@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 247
+        },
+        {
+          "canonical": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 734,
+          "id": "D-211/cuota@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 150
+        },
+        {
+          "canonical": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 885,
+          "id": "D-211/resto@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 21
+        },
+        {
+          "canonical": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 907,
+          "id": "D-211/agotamiento@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 162
+        },
+        {
+          "canonical": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1070,
+          "id": "D-211/configuracion-inicial@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 127
+        },
+        {
+          "canonical": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "column": 1198,
+          "id": "D-211/centinela@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 341
+        },
+        {
+          "canonical": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 1540,
+          "id": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 445
+        },
+        {
+          "canonical": "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 1986,
+          "id": "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 182
+        },
+        {
+          "canonical": "D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 2169,
+          "id": "D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 167
+        },
+        {
+          "canonical": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 2337,
+          "id": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "length": 238
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-275-526e282",
+      "decision": "D-275",
+      "line": 585,
+      "revision": "526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "status": "Aprobada (16 de noviembre de 2026)",
+      "witnesses": [
+        {
+          "canonical": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 11,
+          "id": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 175
+        },
+        {
+          "canonical": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 187,
+          "id": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 214
+        },
+        {
+          "canonical": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 402,
+          "id": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 102
+        },
+        {
+          "canonical": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 505,
+          "id": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 185
+        },
+        {
+          "canonical": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 691,
+          "id": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 183
+        },
+        {
+          "canonical": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 875,
+          "id": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 149
+        },
+        {
+          "canonical": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1025,
+          "id": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 192
+        },
+        {
+          "canonical": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1218,
+          "id": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 117
+        },
+        {
+          "canonical": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1336,
+          "id": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 300
+        },
+        {
+          "canonical": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1637,
+          "id": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 296
+        },
+        {
+          "canonical": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1934,
+          "id": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "length": 223
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-275-5828ac6",
+      "decision": "D-275",
+      "line": 585,
+      "revision": "5828ac6b6968ece865cc45e689413a391b27a438",
+      "status": "Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8)",
+      "witnesses": [
+        {
+          "canonical": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 11,
+          "id": "D-275/ldt-proceso@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 175
+        },
+        {
+          "canonical": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 187,
+          "id": "D-275/tiles-comprometidos@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 214
+        },
+        {
+          "canonical": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 402,
+          "id": "D-275/limite-tile@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 102
+        },
+        {
+          "canonical": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+          "column": 505,
+          "id": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 541
+        },
+        {
+          "canonical": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1047,
+          "id": "D-275/tile-cero@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 183
+        },
+        {
+          "canonical": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1231,
+          "id": "D-275/bit-accedido@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 149
+        },
+        {
+          "canonical": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1381,
+          "id": "D-275/selectores-validos@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 192
+        },
+        {
+          "canonical": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1574,
+          "id": "D-275/compromiso-parcial@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 117
+        },
+        {
+          "canonical": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+          "column": 1692,
+          "id": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 343
+        },
+        {
+          "canonical": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 2036,
+          "id": "D-275/notificacion@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 296
+        },
+        {
+          "canonical": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 2333,
+          "id": "D-275/alternativas@5828ac6b6968ece865cc45e689413a391b27a438",
+          "length": 223
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-277-655ec24",
+      "decision": "D-277",
+      "line": 587,
+      "revision": "655ec24994100051f85f91169cd928e5ef2278d7",
+      "status": "Aprobada (17 de noviembre de 2026)",
+      "witnesses": [
+        {
+          "canonical": "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 11,
+          "id": "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+          "length": 195
+        },
+        {
+          "canonical": "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 207,
+          "id": "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+          "length": 605
+        },
+        {
+          "canonical": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 813,
+          "id": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+          "length": 756
+        },
+        {
+          "canonical": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 1570,
+          "id": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "length": 231
+        },
+        {
+          "canonical": "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 1802,
+          "id": "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "length": 458
+        },
+        {
+          "canonical": "D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 2261,
+          "id": "D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7",
+          "length": 179
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-205-92caa81",
+      "decision": "D-205",
+      "line": 382,
+      "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "status": "Cerrada (precisada por D-278)",
+      "witnesses": [
+        {
+          "canonical": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-205/presentacion@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 65
+        },
+        {
+          "canonical": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 77,
+          "id": "D-205/paginacion-hilo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 1133
+        },
+        {
+          "canonical": "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1211,
+          "id": "D-205/invitado-sin-cpl0@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 57
+        },
+        {
+          "canonical": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1269,
+          "id": "D-205/acceso-supervisor@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 69
+        },
+        {
+          "canonical": "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1339,
+          "id": "D-205/acceso-host@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 289
+        },
+        {
+          "canonical": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1629,
+          "id": "D-205/atributo-internal@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 634
+        },
+        {
+          "canonical": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 2264,
+          "id": "D-205/inmutabilidad@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 719
+        },
+        {
+          "canonical": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+          "column": 2984,
+          "id": "D-205/ept-tablas@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 1237
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-211-92caa81",
+      "decision": "D-211",
+      "line": 388,
+      "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "status": "Cerrada (precisada por D-278)",
+      "witnesses": [
+        {
+          "canonical": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 11,
+          "id": "D-211/politica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 474
+        },
+        {
+          "canonical": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 486,
+          "id": "D-211/infraestructura@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 247
+        },
+        {
+          "canonical": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 734,
+          "id": "D-211/cuota@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 150
+        },
+        {
+          "canonical": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 885,
+          "id": "D-211/resto@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 21
+        },
+        {
+          "canonical": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 907,
+          "id": "D-211/agotamiento@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 162
+        },
+        {
+          "canonical": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+          "column": 1070,
+          "id": "D-211/configuracion-inicial@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 127
+        },
+        {
+          "canonical": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+          "column": 1198,
+          "id": "D-211/centinela@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 341
+        },
+        {
+          "canonical": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 1540,
+          "id": "D-211/contadores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 445
+        },
+        {
+          "canonical": "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 1986,
+          "id": "D-211/ranuras@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 182
+        },
+        {
+          "canonical": "D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 2169,
+          "id": "D-211/porcentajes@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 167
+        },
+        {
+          "canonical": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+          "column": 2337,
+          "id": "D-211/minimo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 238
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-275-92caa81",
+      "decision": "D-275",
+      "line": 585,
+      "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "status": "Aprobada (16 de noviembre de 2026; punto 3 ajustado con `LDT2` según su punto 8; precisada por D-278)",
+      "witnesses": [
+        {
+          "canonical": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 11,
+          "id": "D-275/ldt-proceso@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 175
+        },
+        {
+          "canonical": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 187,
+          "id": "D-275/tiles-comprometidos@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 214
+        },
+        {
+          "canonical": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 402,
+          "id": "D-275/limite-tile@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 102
+        },
+        {
+          "canonical": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+          "column": 505,
+          "id": "D-275/atributos@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 541
+        },
+        {
+          "canonical": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1047,
+          "id": "D-275/tile-cero@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 183
+        },
+        {
+          "canonical": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1231,
+          "id": "D-275/bit-accedido@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 149
+        },
+        {
+          "canonical": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1381,
+          "id": "D-275/selectores-validos@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 192
+        },
+        {
+          "canonical": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 1574,
+          "id": "D-275/compromiso-parcial@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 117
+        },
+        {
+          "canonical": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+          "column": 1692,
+          "id": "D-275/medicion-tiles@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 343
+        },
+        {
+          "canonical": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 2036,
+          "id": "D-275/notificacion@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 296
+        },
+        {
+          "canonical": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+          "column": 2333,
+          "id": "D-275/alternativas@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 223
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-277-92caa81",
+      "decision": "D-277",
+      "line": 587,
+      "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "status": "Aprobada (17 de noviembre de 2026; precisada por D-278)",
+      "witnesses": [
+        {
+          "canonical": "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 11,
+          "id": "D-277/enmienda@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 195
+        },
+        {
+          "canonical": "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 207,
+          "id": "D-277/puntero@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 605
+        },
+        {
+          "canonical": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 813,
+          "id": "D-277/escritores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 756
+        },
+        {
+          "canonical": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 1570,
+          "id": "D-277/serializacion@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 231
+        },
+        {
+          "canonical": "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 1802,
+          "id": "D-277/alineacion@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 458
+        },
+        {
+          "canonical": "D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7",
+          "column": 2261,
+          "id": "D-277/alternativas@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 179
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-278-92caa81",
+      "decision": "D-278",
+      "line": 588,
+      "revision": "92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "status": "Aprobada (17 de noviembre de 2026)",
+      "witnesses": [
+        {
+          "canonical": "D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 11,
+          "id": "D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 164
+        },
+        {
+          "canonical": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 176,
+          "id": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 468
+        },
+        {
+          "canonical": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 645,
+          "id": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 359
+        },
+        {
+          "canonical": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1005,
+          "id": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 264
+        },
+        {
+          "canonical": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1270,
+          "id": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 263
+        },
+        {
+          "canonical": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1534,
+          "id": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 188
+        },
+        {
+          "canonical": "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1723,
+          "id": "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "length": 175
+        }
+      ]
+    },
+    {
+      "citation": "fila-D-278-475fa2b",
+      "decision": "D-278",
+      "line": 588,
+      "revision": "475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "status": "Aprobada (17 de noviembre de 2026; punto 1 precisado el mismo día)",
+      "witnesses": [
+        {
+          "canonical": "D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 11,
+          "id": "D-278/resultados@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 164
+        },
+        {
+          "canonical": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "column": 176,
+          "id": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 984
+        },
+        {
+          "canonical": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1161,
+          "id": "D-278/selector-ldt@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 359
+        },
+        {
+          "canonical": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1521,
+          "id": "D-278/reserva-tib@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 264
+        },
+        {
+          "canonical": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 1786,
+          "id": "D-278/paginacion-ldt@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 263
+        },
+        {
+          "canonical": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+          "column": 2050,
+          "id": "D-278/reserva-critica@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 188
+        },
+        {
+          "canonical": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "column": 2239,
+          "id": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+          "length": 397
+        }
+      ]
+    }
+  ],
+  "indexes": {
+    "by_target": {
+      "BUG-001": [
+        "implements-BUG-001"
+      ],
+      "BUG-008": [
+        "closes-BUG-008",
+        "implements-BUG-008",
+        "verifies-BUG-008"
+      ],
+      "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b": [
+        "cambio-13159ba44839a163a1c7"
+      ],
+      "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b": [
+        "cambio-6b26929a34d9c1f7b187",
+        "cambio-fcee45e65016fba1f893"
+      ],
+      "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b": [
+        "cambio-dc85ef41fb0c7d1dc479"
+      ],
+      "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b": [
+        "cambio-7584ab0dcdd94c92665d",
+        "cambio-84043b6234b1efd23dc1"
+      ],
+      "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124": [
+        "cambio-941f605b62c02930eee6"
+      ],
+      "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b": [
+        "cambio-557fe9413462cf5e3abf"
+      ],
+      "D-275": [
+        "selector-antecedente"
+      ],
+      "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5": [
+        "cambio-96052a5b4eae1be146b3"
+      ],
+      "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5": [
+        "cambio-66097115ba47fc6f77a4",
+        "cambio-a2480d175baf7a306d6a"
+      ],
+      "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5": [
+        "cambio-f0c50bfd685abb69f69a"
+      ],
+      "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7": [
+        "cambio-c224d9576aaeadbe735b"
+      ],
+      "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195": [
+        "cambio-c8b3d98d528ad5d11e38"
+      ],
+      "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195": [
+        "cambio-012f1f4063dee59dad3f"
+      ],
+      "evidencia-entorno-arcaos": [
+        "observado-entorno-arcaos"
+      ],
+      "evidencia-ldt2": [
+        "observado-ldt2"
+      ],
+      "evidencia-sldt-17-sldt": [
+        "observado-sldt-17-sldt"
+      ]
+    },
+    "concept_by_alias": {},
+    "provision_scopes": [
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "acceso-host",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [],
+        "provision": "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "acceso-supervisor",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/atributo-internal@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "internal",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+        "scope": "tablas-hilo",
+        "state": "provisional"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "inmutabilidad",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "sin-cpl0",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [],
+        "provision": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "mapeo-ldt",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "politica-ept",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844"
+        ],
+        "open_conflicts": [],
+        "provision": "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "tablas-hilo",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-205/presentacion@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "antecedentes",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "agotamiento",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+        "scope": "contabilidad-critica",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+        "scope": "cuota",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/configuracion-inicial@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "configuracion-experimental",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "scope": "contadores",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "scope": "resto",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706"
+        ],
+        "open_conflicts": [],
+        "provision": "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "cuota",
+        "state": "refined"
+      },
+      {
+        "changed_by": [
+          "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706"
+        ],
+        "open_conflicts": [],
+        "provision": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "contabilidad-critica",
+        "state": "refined"
+      },
+      {
+        "changed_by": [
+          "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124"
+        ],
+        "open_conflicts": [],
+        "provision": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "minimo-ldt",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "proteccion-reserva",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "scope": "minimo-configurado",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [],
+        "provision": "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "scope": "minimo-ldt",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "arranque",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "politica",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/porcentajes@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "scope": "porcentajes",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+        "scope": "ranuras",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124"
+        ],
+        "open_conflicts": [],
+        "provision": "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+        "scope": "resto",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/alternativas@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "alternativas",
+        "state": "historical"
+      },
+      {
+        "changed_by": [
+          "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438"
+        ],
+        "open_conflicts": [],
+        "provision": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "atributos-ejecucion",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "bits-dbg",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+        "scope": "atributos-ejecucion",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+        "scope": "lx-sin-medir",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "bit-accedido",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "compromiso-parcial",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "titular",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [],
+        "provision": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "anonimos",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [
+          "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [],
+        "provision": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "entorno",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [
+          "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [],
+        "provision": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "modulos",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "tamano-tile",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438"
+        ],
+        "open_conflicts": [],
+        "provision": "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "condicion-ldt2",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+        "scope": "condicion-ldt2",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "notificacion",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "selectores-validos",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "tile-cero",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+        "scope": "existencia",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [
+          "A8.2-D278"
+        ],
+        "provision": "D-277/A8.2/retiro@2c89dbc06a1481bad339ab363284b74030c86b23",
+        "scope": "retirada-hilo",
+        "state": "conflict"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-277/alineacion@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "alineacion-lx",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-277/alternativas@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "alternativas",
+        "state": "historical"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "enmienda-reglas",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "publicacion",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+        ],
+        "open_conflicts": [
+          "A8.2-D278"
+        ],
+        "provision": "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "retirada-hilo",
+        "state": "conflict"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "puntero",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+        "scope": "cerrojo",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "scope": "comparacion-entorno",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "scope": "desvio-os2mem",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "scope": "entorno",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "anonimos",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "bytes-free",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0"
+        ],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "entorno",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "modulos",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "scope": "condicion-sldt",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+        "scope": "segunda-corrida",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "primera-corrida",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "acceso-supervisor",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "mapeo-ldt",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "cargo-demanda",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "minimo-ldt",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "bloque-arranque",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "reserva-tib",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [
+          "A8.2-D278"
+        ],
+        "provision": "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "retirada-hilo",
+        "state": "conflict"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/resultados@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "antecedentes",
+        "state": "current"
+      },
+      {
+        "changed_by": [
+          "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0"
+        ],
+        "open_conflicts": [],
+        "provision": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "condicion-sldt",
+        "state": "refined"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+        "scope": "selector-gdt",
+        "state": "current"
+      }
+    ]
+  },
+  "ldt_runs": [
+    {
+      "binary_commit": "d7dfe40a27b09284b2ed3fec677469392e16c8d5",
+      "binary_sha256_declared": "b52aca191efed3cb6379e9e8e882f27c654369b1c57c36db8b231a280f659314",
+      "manifest": "manifiesto-17",
+      "outputs": [
+        {
+          "lines": 147,
+          "path": "docs/investigacion/s0/2026-11-17/LDTD.TXT",
+          "sha256": "44c10906bb7ae8035bae5e0f0be7f3f967df28d8f09e4f9ea86dc730778440ee"
+        }
+      ]
+    },
+    {
+      "binary_commit": "a96d989768063674a25e33448b021d8501c9994a",
+      "binary_sha256_declared": "0769035bdacc9983601b19f2338fc40db821117be57af09b8c18aa5acff3f53e",
+      "manifest": "manifiesto-17b",
+      "outputs": [
+        {
+          "lines": 167,
+          "path": "docs/investigacion/s0/2026-11-17b/LDTD.TXT",
+          "sha256": "a50d3499a0850ab685d17867a33c08b186ac3bc76adb2a57382907d0f83f550d"
+        },
+        {
+          "lines": 167,
+          "path": "docs/investigacion/s0/2026-11-17b/LDTD-SEGUNDA.TXT",
+          "sha256": "a50d3499a0850ab685d17867a33c08b186ac3bc76adb2a57382907d0f83f550d"
+        }
+      ]
+    },
+    {
+      "binary_commit": "8452be5979b3aae41ee71fc04479442eff264ef7",
+      "binary_sha256_declared": "5ffaac27c04719de63124518af6e3794405ce8137b806150b1ca73c0ce802ee2",
+      "manifest": "manifiesto-18",
+      "outputs": [
+        {
+          "lines": 168,
+          "path": "docs/investigacion/s0/2026-11-18/LDTD.TXT",
+          "sha256": "a38af4148f58cd264fbd196bb1bd9125039ccb41e13bb65d7fa5ef515fedadfa"
+        },
+        {
+          "lines": 168,
+          "path": "docs/investigacion/s0/2026-11-18/LDTD-SEGUNDA.TXT",
+          "sha256": "a38af4148f58cd264fbd196bb1bd9125039ccb41e13bb65d7fa5ef515fedadfa"
+        }
+      ]
+    }
+  ],
+  "normalized_fixture": {
+    "lines": 160,
+    "path": "test/fixtures/s0/LDTD.txt",
+    "sha256": "08b1313ed2fa71c4402945c1edb17cfe38282df3202c459aba25fa23b0fc82d2"
+  },
+  "sources_by_topic": {
+    "atribucion": [
+      "bitacora-bugs",
+      "ficha-001",
+      "cierre-008",
+      "verificacion-008",
+      "alcance-008",
+      "fix-BUG-001",
+      "fix-BUG-008"
+    ],
+    "limites": [
+      "bytes-liberados",
+      "limites-spec",
+      "desvio-entorno",
+      "control-ldtd",
+      "objetos-comprometidos",
+      "fixture-entorno",
+      "ldt2",
+      "manifiesto-17",
+      "manifiesto-17b",
+      "entorno-arcaos",
+      "manifiesto-18"
+    ],
+    "medicion": [
+      "precondicion-cerrojo",
+      "cierre-dual",
+      "medida-imagen",
+      "repeticion",
+      "desvio-entorno",
+      "control-ldtd",
+      "normalizador-s0",
+      "condiciones-prueba",
+      "fixture-entorno",
+      "manifiesto-17",
+      "manifiesto-17b",
+      "manifiesto-18"
+    ],
+    "paginacion": [
+      "region-D76",
+      "bloque-ldt"
+    ],
+    "reserva": [
+      "region-D76",
+      "minimo-spec"
+    ],
+    "retirada": [
+      "argumentos-retiro",
+      "retiro-spec",
+      "regla-escritores",
+      "operacion-retiro"
+    ],
+    "selector": [
+      "region-D76",
+      "selector-spec",
+      "repeticion",
+      "condicion-selector",
+      "manifiesto-17",
+      "sldt-17-sldt",
+      "manifiesto-17b",
+      "sldt-17b-sldt",
+      "sldt-17b-hilo2",
+      "sldt-17b-hilo3",
+      "sldt-17b-segunda-sldt",
+      "sldt-17b-segunda-hilo2",
+      "sldt-17b-segunda-hilo3",
+      "manifiesto-18",
+      "sldt-18-sldt",
+      "sldt-18-hilo2",
+      "sldt-18-hilo3",
+      "sldt-18-segunda-sldt",
+      "sldt-18-segunda-hilo2",
+      "sldt-18-segunda-hilo3"
+    ]
+  },
+  "topics": {
+    "limites": [
+      "D-275/atributos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/atributos@5828ac6b6968ece865cc45e689413a391b27a438",
+      "D-275/compromiso-parcial@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/limite-tile@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/medicion-tiles@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/medicion-tiles@5828ac6b6968ece865cc45e689413a391b27a438",
+      "D-275/tiles-comprometidos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-278/limites-descriptores@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "D-278/limites-descriptores@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+    ],
+    "medicion": [
+      "D-275/bit-accedido@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+      "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+    ],
+    "paginacion": [
+      "D-205/acceso-host@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-205/acceso-supervisor@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-205/ept-tablas@e5db0d229616dd46f14ec4fb6852cace95b13844",
+      "D-205/inmutabilidad@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-205/invitado-sin-cpl0@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-205/paginacion-hilo@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-278/paginacion-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+    ],
+    "reserva": [
+      "D-211/agotamiento@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-211/centinela@94bbd9547ec1bc98691ff627f9f361349c015706",
+      "D-211/contadores@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "D-211/cuota@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-211/infraestructura@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-211/minimo@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "D-211/politica@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-211/ranuras@e157e6cd6f0981e80d2f794b99b7f0af42886124",
+      "D-211/resto@5ed148c47bd73a886fbfee7481b6f41db1961e7b",
+      "D-278/reserva-critica@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+    ],
+    "retirada": [
+      "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/notificacion@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-277/A8.2/retiro@2c89dbc06a1481bad339ab363284b74030c86b23",
+      "D-277/enmienda@655ec24994100051f85f91169cd928e5ef2278d7",
+      "D-277/escritores@655ec24994100051f85f91169cd928e5ef2278d7",
+      "D-277/puntero@655ec24994100051f85f91169cd928e5ef2278d7",
+      "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+      "D-278/reserva-tib@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+    ],
+    "selector": [
+      "D-275/ldt-proceso@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/selectores-validos@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-275/tile-cero@526e282b64e95ea311088fef275e4bfc9df9fbc5",
+      "D-278/medicion-cerrojo@475fa2b5ecfed11dbb6c2d75df897968ef6f8da0",
+      "D-278/medicion-cerrojo@92caa819947f506dcf7cdd079bc09a2d4eaab195",
+      "D-278/selector-ldt@92caa819947f506dcf7cdd079bc09a2d4eaab195"
+    ]
+  }
+}

@@ -58,6 +58,66 @@ class LdtPilot(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, "omisión documental"):
             assess(doc, self.sources)
 
+    def test_gdt_exclusivity_cannot_reappear_as_current(self):
+        doc = copy.deepcopy(self.doc)
+        row = next(r for r in doc["indexes"]["provision_scopes"]
+                   if r["provision"].startswith("D-205/acceso-supervisor@"))
+        self.assertEqual(row["state"], "superseded")
+        row["state"] = "current"
+        with self.assertRaisesRegex(Invalid, "estado incorrecto.*acceso-supervisor"):
+            assess(doc, self.sources)
+
+    def test_original_ldt2_excerpt_does_not_accredit_tile_limits(self):
+        doc = copy.deepcopy(self.doc)
+        citation = next(c for c in doc["batch"]["citations"] if c["id"] == "ldt2")
+        lines = self.sources.blob(citation["commit"], citation["path"]).splitlines(keepends=True)
+        citation["quote"] = "".join(lines[35:58]).rstrip("\r\n")
+        with self.assertRaisesRegex(Invalid, "captura insuficiente.*LDT2"):
+            assess(doc, self.sources)
+
+    def test_both_environment_values_are_required_and_exact(self):
+        for value in ("0x00000A36", "0x00000A37"):
+            for replacement in (None, "0x00000000"):
+                with self.subTest(value=value, replacement=replacement):
+                    doc = copy.deepcopy(self.doc)
+                    citation = next(c for c in doc["batch"]["citations"] if c["id"] == "entorno-arcaos")
+                    if replacement is None:
+                        citation["quote"] = "".join(line for line in citation["quote"].splitlines(keepends=True)
+                                                    if value not in line)
+                    else:
+                        citation["quote"] = citation["quote"].replace(value, replacement)
+                    with self.assertRaisesRegex(Invalid, "misma ejecución"):
+                        assess(doc, self.sources)
+
+    def test_values_from_other_execution_cannot_complete_environment_citation(self):
+        doc = copy.deepcopy(self.doc)
+        citation = next(c for c in doc["batch"]["citations"] if c["id"] == "entorno-arcaos")
+        # The second capture has identical fields but represents a distinct execution.
+        alternate = citation | {"id": "otro-entorno", "path": citation["path"].replace("LDTD.TXT", "LDTD-SEGUNDA.TXT")}
+        doc["batch"]["citations"].append(alternate)
+        doc["sources_by_topic"]["limites"].append(alternate["id"])
+        citation["quote"] = citation["quote"].split("S0 LDTD.entorno lsl_zf=1", 1)[0].rstrip()
+        with self.assertRaisesRegex(Invalid, "misma ejecución"):
+            assess(doc, self.sources)
+
+    def test_retirement_needs_final_writer_and_readable_arguments(self):
+        for cid in ("operacion-retiro", "argumentos-retiro"):
+            with self.subTest(citation=cid):
+                doc = copy.deepcopy(self.doc)
+                if cid == "operacion-retiro":
+                    citation = next(c for c in doc["batch"]["citations"] if c["id"] == cid)
+                    citation["quote"] = "\n".join(citation["quote"].splitlines()[:4])
+                else:
+                    doc["sources_by_topic"]["retirada"].remove(cid)
+                with self.assertRaisesRegex(Invalid, "omisión documental"):
+                    assess(doc, self.sources)
+
+    def test_measurement_requires_equal_priority_precondition(self):
+        doc = copy.deepcopy(self.doc)
+        doc["sources_by_topic"]["medicion"].remove("precondicion-cerrojo")
+        with self.assertRaisesRegex(Invalid, "omisión documental.*misma prioridad"):
+            assess(doc, self.sources)
+
     def test_current_historical_environment_is_rejected(self):
         doc = copy.deepcopy(self.doc)
         row = next(r for r in doc["indexes"]["provision_scopes"]
