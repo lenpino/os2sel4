@@ -1,5 +1,7 @@
 # Publicaciones documentales de T0
 
+**T0 está cerrada y aprobada sobre `f7276d6`.** El acta reúne el resultado de integración, la cobertura del piloto LDT y el traspaso para una futura decisión sobre T1. [Cierre y traspaso de T0](../../knowledge/reports/T0-integracion/cierre-T0.md)
+
 La transcripción literal de R2 se publica en [T0-R2/extraction.json](T0-R2/extraction.json). Su corte documental es `28c3608`. El artefacto original de `59e1374` conserva su ruta histórica y sigue disponible en Git.
 
 ```sh
