@@ -46,6 +46,24 @@ def locator(revision, path, number, line, literal=None, offset=0):
             "text": line if literal is None else literal}
 
 
+def decision_declarations(source, match):
+    for change in CHANGE.finditer(match[3]):
+        offset = match.start(3) + change.start(0) + (1 if change[0].startswith("(") else 0)
+        claim = source | {"column": offset + 1, "text": f"{change[1]} {change[2]}"}
+        for target in IDENTIFIER.findall(change[2]):
+            yield dict(origin=match[1], target=target, verb=change[1].lower(),
+                       kind="decision_declaration", source=claim)
+
+
+def d278_clauses(body):
+    points = list(re.finditer(r"(?:^|(?<=\. ))\(([1-6])\) ", body))
+    if [int(p[1]) for p in points] != list(D278_KEYS):
+        return
+    for index, point in enumerate(points):
+        end = points[index + 1].start() if index + 1 < len(points) else len(body)
+        yield D278_KEYS[int(point[1])], point.start(), body[point.start():end].rstrip()
+
+
 def disposition(path):
     if path.startswith("knowledge/"):
         return "excluded", "t0_output"
@@ -59,7 +77,7 @@ def disposition(path):
 
 
 class Extraction:
-    def __init__(self, sources, revision):
+    def __init__(self, sources, revision, *, index_history=True):
         self.sources = sources
         self.revision = revision
         self.inventory = {}
@@ -73,7 +91,7 @@ class Extraction:
         self.references = []
         self.exceptions = []
         self.history = []
-        self.commits = command(sources, "rev-list", revision).decode().splitlines()
+        self.commits = command(sources, "rev-list", revision).decode().splitlines() if index_history else []
         self.path_history = {}
         self.contracts = []
         self.bug_claims = []
@@ -137,7 +155,7 @@ class Extraction:
                 if not match:
                     self.problem("unsupported_decision_row", source, line)
                     continue
-                eid, label, body, status = match.groups()
+                eid, label, _, status = match.groups()
                 key = eid, label or ""
                 if key in current:
                     self.problem("ambiguous_decision_row", source, eid)
@@ -148,12 +166,7 @@ class Extraction:
                 record = dict(decision=eid, label=key[1], status_text=status.strip(), source=source)
                 current[key] = record
                 self.decision_rows.append(record)
-                for change in CHANGE.finditer(body):
-                    start = match.start(3) + change.start(0) + (1 if change[0].startswith("(") else 0)
-                    claim = locator(commit, REGISTER, n, line, f"{change[1]} {change[2]}", start)
-                    for target in IDENTIFIER.findall(change[2]):
-                        self.declarations.append(dict(origin=eid, target=target, verb=change[1].lower(),
-                                                      kind="decision_declaration", source=claim))
+                self.declarations.extend(decision_declarations(source, match))
                 if eid == "D-278" and label is None:
                     self.split_d278(record, match)
             removed = [{"decision": key[0], "label": key[1], "previous_source": previous[key]["source"]}
@@ -167,18 +180,14 @@ class Extraction:
             self.problem("dispositions_pending", previous[eid, ""]["source"], eid)
 
     def split_d278(self, record, match):
-        body = match[3]
-        points = list(re.finditer(r"(?:^|(?<=\. ))\(([1-6])\) ", body))
-        if [int(p[1]) for p in points] != list(D278_KEYS):
+        clauses = list(d278_clauses(match[3]))
+        if not clauses:
             self.problem("unsupported_dispositions", record["source"], "D-278")
             return
-        for idx, point in enumerate(points):
-            end = points[idx + 1].start() if idx + 1 < len(points) else len(body)
-            text = body[point.start():end].rstrip()
+        for key, _, text in clauses:
             source = record["source"]
             cite = self.cite(source | {"text": text})
             rev = source["commit"]
-            key = D278_KEYS[int(point[1])]
             self.provisions.append(dict(schema_version=1, id=f"D-278/{key}@{rev}", owner="D-278",
                                         decision="D-278", key=key, revision=rev, scopes=[key],
                                         status="unknown", citation=cite))
@@ -194,28 +203,31 @@ class Extraction:
                 continue
             for number, line in enumerate(lines, 1):
                 self.scan_references(locator(self.revision, path, number, line))
-            if path.startswith("docs/specs/") and path.endswith(".md"):
-                self.spec(path, lines)
-            elif path.startswith("docs/revision-bugs/componentes/"):
-                for n, line in enumerate(lines, 1):
-                    if match := re.match(r"^## (BUG-\d+) — (.+)", line):
-                        self.entity(match[1], "bug", locator(self.revision, path, n, line), title=match[2])
-            elif path.startswith("docs/revision-bugs/cierre-"):
-                for n, line in enumerate(lines, 1):
-                    if match := re.match(r"^\*\*(BUG-\d+) está cerrado y verificado en host\*\*", line):
-                        for stage in ("verification", "closure"):
-                            self.bug_claims.append(dict(subject=match[1], stage=stage,
-                                                        source=locator(self.revision, path, n, line)))
-            elif path in {"docs/reglas-arquitectura.toml", "idl/servers.toml"}:
-                self.manifest(path, lines)
-            elif path.startswith(("idl/", "api/")) and path.endswith(".toml"):
-                self.interfaces(path, lines)
-            elif path.startswith("docs/contratos/") and path.endswith(".md"):
-                self.entity("contract." + Path(path).stem, "contract",
-                            locator(self.revision, path, 1, lines[0]))
+            self.scan_file(path, lines)
         # Older changed rows keep their distinct mentions and link locations.
         for record in self.decision_rows:
             self.scan_references(record["source"])
+
+    def scan_file(self, path, lines):
+        if path.startswith("docs/specs/") and path.endswith(".md"):
+            self.spec(path, lines)
+        elif path.startswith("docs/revision-bugs/componentes/"):
+            for n, line in enumerate(lines, 1):
+                if match := re.match(r"^## (BUG-\d+) — (.+)", line):
+                    self.entity(match[1], "bug", locator(self.revision, path, n, line), title=match[2])
+        elif path.startswith("docs/revision-bugs/cierre-"):
+            for n, line in enumerate(lines, 1):
+                if match := re.match(r"^\*\*(BUG-\d+) está cerrado y verificado en host\*\*", line):
+                    for stage in ("verification", "closure"):
+                        self.bug_claims.append(dict(subject=match[1], stage=stage,
+                                                    source=locator(self.revision, path, n, line)))
+        elif path in {"docs/reglas-arquitectura.toml", "idl/servers.toml"}:
+            self.manifest(path, lines)
+        elif path.startswith(("idl/", "api/")) and path.endswith(".toml"):
+            self.interfaces(path, lines)
+        elif path.startswith("docs/contratos/") and path.endswith(".md"):
+            self.entity("contract." + Path(path).stem, "contract",
+                        locator(self.revision, path, 1, lines[0]))
 
     def spec(self, path, lines):
         eid = Path(path).stem

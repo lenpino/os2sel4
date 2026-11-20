@@ -1,0 +1,121 @@
+{
+  "audit": {
+    "reason": "informe pendiente",
+    "scope": "S20 completa",
+    "state": "pending"
+  },
+  "base": {
+    "advance_commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+    "commit": "e7c0b090155c61c820450638e682b3e2bbe50af2",
+    "manifest": {
+      "path": "base.json",
+      "sha256": "63f2c9e832074721615f9a27b90b4d655aa3488cf56352555bcbe66c8a1a9458"
+    },
+    "source_cut": "7fab0e579d892c756526ae31e8ff14d6fdc5f089"
+  },
+  "missing_sources": [
+    {
+      "critical": true,
+      "reason": "declarada ausente",
+      "scope": "S20",
+      "source": "docs/missing.md"
+    }
+  ],
+  "scope": [
+    {
+      "category": "spec",
+      "new_path": "docs/decisiones.md",
+      "old_path": "docs/decisiones.md",
+      "reason": "Ámbito sintético spec"
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/specs/S20.md",
+      "old_path": null,
+      "reason": "Ámbito sintético spec"
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/sesiones/s20.md",
+      "old_path": null,
+      "reason": "Ámbito sintético related_documentation"
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/clock.toml",
+      "old_path": "idl/clock.toml",
+      "reason": "Ámbito sintético spec"
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/new/deep/conditions.md",
+      "old_path": "docs/old/conditions.md",
+      "reason": "Ámbito sintético related_documentation"
+    },
+    {
+      "category": "independent",
+      "new_path": null,
+      "old_path": "docs/removed.md",
+      "reason": "Ámbito sintético independent"
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/foreign.md",
+      "old_path": "docs/foreign.md",
+      "reason": "Ámbito sintético other_spec"
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/sample.bin",
+      "old_path": null,
+      "reason": "Ámbito sintético spec"
+    }
+  ],
+  "source_cut": "f1fdcb7c2d34f45abdba18f7a9d4fa67c5975d17",
+  "spec": {
+    "approval": {
+      "kind": "conditional",
+      "scope": "S20 completa",
+      "source": {
+        "commit": "60619bead17d7126b80446775e05c840997269e1",
+        "path": "docs/sesiones/s20.md",
+        "quote": "El arquitecto aprueba S20 completa con condición C1."
+      },
+      "spec": "S20"
+    },
+    "approved_version": {
+      "commit": "60619bead17d7126b80446775e05c840997269e1",
+      "path": "docs/specs/S20.md",
+      "quote": "# Spec S20"
+    },
+    "closure": {
+      "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+      "kind": "definitive",
+      "scope": "S20 completa",
+      "source": {
+        "commit": "f1fdcb7c2d34f45abdba18f7a9d4fa67c5975d17",
+        "path": "docs/sesiones/s20.md",
+        "quote": "El arquitecto declara el cierre definitivo de S20 completa en d231f2499b22f7ad0b012e2d030d578db80761e4."
+      },
+      "spec": "S20"
+    },
+    "conditions": [
+      {
+        "condition": {
+          "commit": "60619bead17d7126b80446775e05c840997269e1",
+          "path": "docs/sesiones/s20.md",
+          "quote": "C1: conservar la prueba."
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+          "path": "docs/sesiones/s20.md",
+          "quote": "C1 cumplida mediante la prueba registrada."
+        }
+      }
+    ],
+    "id": "S20",
+    "scope": "S20 completa"
+  },
+  "version": 1
+}

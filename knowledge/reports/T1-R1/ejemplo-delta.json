@@ -1,0 +1,212 @@
+{
+  "authorization": {
+    "commit": "3c943af98ab177bf737a984abbe09f750ef0ee7f",
+    "path": "authorization.json",
+    "sha256": "8e1752c77630bc72a139aca4f61355d6dd80ab73ccc95593a742780f2226dc78"
+  },
+  "coverage": {
+    "files_by_kind": {
+      "added": 4,
+      "deleted": 1,
+      "modified": 3,
+      "renamed": 1
+    },
+    "files_by_scope": {
+      "ambiguous": 1,
+      "independent": 1,
+      "other_spec": 1,
+      "related_documentation": 2,
+      "spec": 4
+    },
+    "gaps": 1,
+    "side_readers": {
+      "absent": 5,
+      "binary": 1,
+      "text": 12
+    }
+  },
+  "delta_version": 1,
+  "full_delta_sha256": "4f030560a9fc191a64ae4796a07a4f13fc76ed128e9f796d8a0251e6f244c240",
+  "partial_change": {
+    "evidence_sources": [],
+    "identical_dispositions": [
+      "D-278/medicion-cerrojo",
+      "D-278/paginacion-ldt",
+      "D-278/reserva-critica",
+      "D-278/reserva-tib",
+      "D-278/selector-ldt"
+    ],
+    "lines_after": [
+      {
+        "column": 1,
+        "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+        "line": 2,
+        "path": "docs/decisiones.md",
+        "text": "| D-278 | (1) Límite nuevo (precisa D-200). (2) Selector fijo. (3) Reserva fija. (4) Mapeo fijo. (5) Reserva crítica. (6) Medición existente. | Aprobada |"
+      }
+    ],
+    "lines_before": [
+      {
+        "column": 1,
+        "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+        "line": 2,
+        "path": "docs/decisiones.md",
+        "text": "| D-278 | (1) Límite inicial. (2) Selector fijo. (3) Reserva fija. (4) Mapeo fijo. (5) Reserva crítica. (6) Medición existente. | Aprobada |"
+      }
+    ],
+    "potentially_affected": [
+      {
+        "after": {
+          "decision": "D-278",
+          "kind": "decision",
+          "source": {
+            "column": 1,
+            "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+            "line": 2,
+            "path": "docs/decisiones.md",
+            "text": "| D-278 | (1) Límite nuevo (precisa D-200). (2) Selector fijo. (3) Reserva fija. (4) Mapeo fijo. (5) Reserva crítica. (6) Medición existente. | Aprobada |"
+          },
+          "status_text": "Aprobada"
+        },
+        "before": {
+          "decision": "D-278",
+          "kind": "decision",
+          "source": {
+            "column": 1,
+            "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+            "line": 2,
+            "path": "docs/decisiones.md",
+            "text": "| D-278 | (1) Límite inicial. (2) Selector fijo. (3) Reserva fija. (4) Mapeo fijo. (5) Reserva crítica. (6) Medición existente. | Aprobada |"
+          },
+          "status_text": "Aprobada"
+        },
+        "change": "modified",
+        "id": "D-278",
+        "kind": "decision"
+      },
+      {
+        "after": {
+          "decision": "D-278",
+          "kind": "provision",
+          "source": {
+            "column": 11,
+            "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+            "line": 2,
+            "path": "docs/decisiones.md",
+            "text": "(1) Límite nuevo (precisa D-200)."
+          }
+        },
+        "before": {
+          "decision": "D-278",
+          "kind": "provision",
+          "source": {
+            "column": 11,
+            "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+            "line": 2,
+            "path": "docs/decisiones.md",
+            "text": "(1) Límite inicial."
+          }
+        },
+        "change": "modified",
+        "id": "D-278/limites-descriptores",
+        "kind": "provision"
+      }
+    ]
+  },
+  "pending_changes": [
+    {
+      "change": "90ae331f9e27570abdadee49043ea65d2635b3ad5b32006c865b3ad058579ed0",
+      "scope": {
+        "category": "ambiguous",
+        "new_path": "docs/unknown.md",
+        "old_path": null,
+        "reason": "sin atribución acreditada"
+      }
+    },
+    {
+      "change": "cd281b476305f279014b9f7c6487667593aebb8084119697a0efaff693354908",
+      "scope": {
+        "category": "other_spec",
+        "new_path": "docs/foreign.md",
+        "old_path": "docs/foreign.md",
+        "reason": "Ámbito sintético other_spec"
+      }
+    },
+    {
+      "change": "461ceedff00604890c1c554de9c97a8573fe38a40c57bfa1c89f7af6991a87ef",
+      "scope": {
+        "category": "independent",
+        "new_path": null,
+        "old_path": "docs/removed.md",
+        "reason": "Ámbito sintético independent"
+      }
+    }
+  ],
+  "range": {
+    "from_commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+    "to_commit": "d231f2499b22f7ad0b012e2d030d578db80761e4"
+  },
+  "rename": {
+    "after": {
+      "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+      "mode": "100644",
+      "object": "c20ca959130e4436361569b2a62d6c135f8fe992",
+      "path": "docs/new/deep/conditions.md"
+    },
+    "before": {
+      "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+      "mode": "100644",
+      "object": "c20ca959130e4436361569b2a62d6c135f8fe992",
+      "path": "docs/old/conditions.md"
+    },
+    "documentary": {
+      "references": [
+        {
+          "kind": "link",
+          "literal": "../source.md",
+          "resolution": {
+            "at_base": {
+              "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+              "path": "docs/source.md"
+            },
+            "at_source": {
+              "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+              "path": "docs/source.md"
+            },
+            "coverage": "source_located",
+            "state": "historical",
+            "target": "docs/source.md"
+          },
+          "source": {
+            "column": 10,
+            "commit": "7fab0e579d892c756526ae31e8ff14d6fdc5f089",
+            "line": 3,
+            "path": "docs/old/conditions.md",
+            "text": "../source.md"
+          }
+        },
+        {
+          "kind": "link",
+          "literal": "../source.md",
+          "resolution": {
+            "at_base": null,
+            "at_source": null,
+            "coverage": "unknown",
+            "state": "unresolved",
+            "target": "docs/new/source.md"
+          },
+          "source": {
+            "column": 10,
+            "commit": "d231f2499b22f7ad0b012e2d030d578db80761e4",
+            "line": 3,
+            "path": "docs/new/deep/conditions.md",
+            "text": "../source.md"
+          }
+        }
+      ],
+      "relations": []
+    },
+    "kind": "renamed",
+    "similarity": 100
+  }
+}
