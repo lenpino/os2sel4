@@ -20,6 +20,6 @@ Los informes y manifiestos aprobados describen sus cortes originales. Abra esos 
 
 ## Expediente de T1
 
-D-T1-CIERRE aprobó el cierre técnico de T1 en `a8ce24e`. La habilitación del canal oficial y la primera publicación quedan pendientes de decisiones expresas. T0 sigue siendo la publicación oficial vigente. [Expediente de cierre](T1-cierre/expediente.md) · [Guía para futuras Specs](T1-cierre/operacion.md) · [Propuesta del canal oficial](T1-cierre/canal-oficial.md)
+D-T1-CIERRE aprobó el cierre técnico de T1 en `a8ce24e`. La decisión de operación local habilita el uso de T1 con aprobación arquitectónica por publicación. T0 es la base de arranque. El propietario se encarga de la sincronización manual con Bitbucket. [Expediente de cierre](T1-cierre/expediente.md) · [Guía para futuras Specs](T1-cierre/operacion.md)
 
-D-T1-CANAL autorizó un ensayo independiente. El laboratorio comprobó la publicación y recuperación en Git bare. Los permisos y las políticas del canal oficial siguen pendientes de acreditación. [Acta del ensayo](T1-cierre/acta-canal.md)
+D-T1-CANAL documenta el ensayo previo en Git bare. La acreditación de escritura remota automatizada queda fuera del modelo operativo local. [Acta del ensayo](T1-cierre/acta-canal.md) · [Propuesta histórica del canal compartido](T1-cierre/canal-oficial.md)

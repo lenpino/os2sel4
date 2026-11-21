@@ -1,6 +1,6 @@
 # T1 · Expediente de cierre técnico
 
-**Estado.** D-T1-CIERRE aprueba el cierre técnico de T1 en `a8ce24e` y acepta el expediente documental `a76abe0`. La aprobación abarca R0–R4. La habilitación del canal oficial, el uso del publicador en ese canal y la incorporación automática de nuevas decisiones quedan fuera del cierre técnico. T0 sigue siendo la publicación oficial vigente.
+**Estado.** D-T1-CIERRE aprueba el cierre técnico de T1 en `a8ce24e` y acepta el expediente documental `a76abe0`. La aprobación abarca R0–R4. La decisión posterior de operación local autoriza el uso del publicador en Git local con aprobación arquitectónica por candidato. T0 es la base de arranque y conserva su vigencia hasta la primera activación local aprobada. [Guía operativa](operacion.md)
 
 ## Cortes y expediente aprobados
 
@@ -46,11 +46,11 @@ La preparación de este expediente comprobó los nueve commits de referencia y s
 - Los tiempos de máquina se registraron por fase y fuera de los artefactos canónicos. Cada ejecución distingue el costo de construir y acreditar la base, el procesamiento incremental instrumentado y el tiempo total con contrapruebas. La comparación documental verifica el ámbito común con una salida operacional distinta. Tokens y revisión humana quedan como datos no disponibles. S12 acredita el funcionamiento en ese caso. La economía de ciclos recurrentes queda por medir. [Mediciones de S12](../T1-R4/mediciones-integrales-s12.json)
 - A8.2/D-278 y BUG-001/BUG-008 siguen abiertos. La autoridad de sus fuentes permanece registrada. El primer fallo de IRQ en `s10n` se conserva como observación de estabilidad con causa indeterminada. Su ejecución satisfactoria posterior acredita la corrida de CI aceptada. [Expedientes T0](../../../knowledge/reports/T0-integracion/cierre-T0.md) · [Fallo observado](../T1-R4/ci-diagnostico.txt)
 - El flujo entregado produce y publica candidatos ordinarios de tipo `spec_close`. El modelo prevé un seguimiento de auditoría con el mismo cierre, pero el publicador actual genera `spec_close` y R1 exige avance del cierre en su flujo ordinario. Queda pendiente acreditar un itinerario completo para ese seguimiento. Mientras tanto se conserva el informe posterior con su procedencia y la cobertura pendiente. [Límite documentado en R3](../../../knowledge/reports/T1-R3/resultado.md#límites-y-riesgos-pendientes)
-- Permanecen pendientes el repositorio compartido, los permisos efectivos, la conservación operativa de las fuentes y la comparación atómica bajo las condiciones del canal que se designe. La reconstrucción histórica fuera de las dependencias necesarias conserva su propia autorización.
+- La sincronización remota depende de la confirmación manual del propietario para la publicación exacta. Cada repositorio local conserva su estado de vigencia. La reconstrucción histórica fuera de las dependencias necesarias conserva su propia autorización.
 
-## Decisiones posteriores pendientes
+## Operación posterior al cierre
 
-1. **Acreditación del canal.** Aprobar el diseño y, si procede, autorizar por separado su ensayo en un entorno homólogo. La decisión de habilitación queda sujeta a los resultados y al acta de acreditación.
-2. **Primera publicación oficial.** Tras la habilitación, acreditar una Spec ordinaria posterior al corte de avance de T0 y aprobar el manifiesto exacto del candidato junto con su predecesora.
+1. **Publicación local.** Para la primera actualización, acreditar una Spec ordinaria posterior al corte de avance de T0. Para cada actualización, el arquitecto aprueba el candidato exacto y su predecesora antes de la activación. Siguen vigentes la concurrencia, la trazabilidad y la recuperación locales.
+2. **Sincronización.** El propietario revisa los cambios y realiza manualmente el `push`. Los agentes operan con Git local y tienen prohibido usar credenciales remotas, hacer `push` a Bitbucket o automatizar publicaciones. La acreditación de escritura remota automatizada queda fuera del camino crítico.
 
-[Guía para futuras Specs](operacion.md) · [Propuesta de acreditación del canal oficial](canal-oficial.md)
+[Guía para futuras Specs](operacion.md) · [Antecedente del ensayo de canal compartido](acta-canal.md)

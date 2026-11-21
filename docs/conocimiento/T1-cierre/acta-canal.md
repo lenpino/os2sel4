@@ -1,5 +1,7 @@
 # T1 · Acta del ensayo D-T1-CANAL
 
+La decisión posterior de operación local deja la acreditación de escritura remota automatizada fuera del camino crítico. Esta acta conserva las observaciones y la recomendación del ensayo original. [Guía operativa vigente](operacion.md)
+
 **Resultado del 21 de noviembre de 2026.** Calificación técnica local. Sigue pendiente la acreditación del canal compartido oficial. D-T1-CIERRE conserva el corte técnico `a8ce24e699649e94f9c39c3070c22a3f26e22d91`. D-T1-CANAL autorizó el ensayo por separado. La publicación oficial sigue siendo T0 en `da0c55ca53b6c129c5b247dbc63033ba88c164aa`. [Expediente de cierre](expediente.md) · [Propuesta del canal](canal-oficial.md)
 
 ## Configuración comprobada

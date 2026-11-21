@@ -1,14 +1,14 @@
 # T1 · Guía operativa para futuras Specs
 
-El agente prepara y valida el expediente a partir de fuentes persistidas. El arquitecto acredita el cierre y el alcance de la Spec y aprueba el candidato exacto. Codex aporta el informe de auditoría. El operador autorizado ejecuta la transición después de habilitarse el canal. Las fuentes originales conservan la autoridad normativa. [Contrato operativo](../../../knowledge/reports/T1-R0/contrato.md)
+El agente prepara y valida el expediente a partir de fuentes persistidas. El arquitecto acredita el cierre y el alcance de la Spec y aprueba el candidato exacto antes de cada publicación. Codex aporta el informe de auditoría. El operador autorizado ejecuta la transición en Git local. El propietario realiza la sincronización manual con Bitbucket después de aceptar los cambios. Los agentes tienen prohibido usar credenciales remotas, hacer `push` a Bitbucket o automatizar publicaciones. Las fuentes originales conservan la autoridad normativa. [Contrato operativo](../../../knowledge/reports/T1-R0/contrato.md)
 
 ## Antes y durante la Spec
 
-1. Consultar la publicación vigente, su identidad, el corte de avance y los ámbitos que interesan a la nueva Spec. Usar `entidad`, `vigencia`, `dependencias`, `impacto`, `preparar` o `incertidumbres`. Revisar los avisos de cobertura, las precondiciones y las fuentes primarias. Durante la preparación actual estas consultas se pueden ejecutar sobre el T0 oficial recuperable en el clon del proyecto.
+1. Consultar la publicación local vigente, su identidad, el corte de avance y los ámbitos que interesan a la nueva Spec. Usar `entidad`, `vigencia`, `dependencias`, `impacto`, `preparar` o `incertidumbres`. Revisar los avisos de cobertura, las precondiciones y las fuentes primarias. Si `refs/knowledge/current` está ausente, la consulta resuelve el T0 aprobado. Una referencia presente e inválida devuelve error.
 2. Registrar las decisiones y disposiciones aprobadas en sus fuentes originales, con ámbitos precisados, sustituidos y supervivientes. Mantener las observaciones, exclusiones y excepciones junto con el resultado y su entorno.
 3. Conservar los actos de auditoría por sujeto. La detección, corrección, verificación y cierre tienen evidencias y autoridades propias. Para BUG-008 se consulta la evidencia individual. El expediente BUG-001/BUG-008 sigue abierto. [Guía de consultas T0](../../../knowledge/reports/T0-R6/guia.md)
 
-Ejecutar los ejemplos desde el árbol de herramientas aprobado. `T1_REPO` identifica el repositorio que contiene la publicación y sus objetos Git. Antes de habilitar el canal, escoger el clon del proyecto para las consultas de T0 o un laboratorio autorizado para pruebas.
+Ejecutar los ejemplos desde el árbol de herramientas aprobado. `T1_REPO` identifica el repositorio Git local elegido para la operación. Las sesiones que compitan por una misma referencia deben usar ese mismo repositorio. Cada clon tiene su propia referencia. Las consultas funcionan con los objetos Git locales y sin conexión a Bitbucket.
 
 ```sh
 python3 -B knowledge/publication/publish.py --repo "$T1_REPO" current
@@ -46,13 +46,13 @@ python3 -B knowledge/publication/publish.py --repo "$T1_REPO" --timings prepare 
 
 ## Antes de activar
 
-- Comparar con la predecesora los ámbitos, la vigencia, las redacciones históricas, la calificación de evidencia y las incertidumbres. Identificar los cambios exactos esperados en las consultas. Ejecutar los controles aplicables y comprobar reproducibilidad en una ejecución limpia. `prepare` regenera R2 y verifica los bytes del candidato y la base vigente.
+- Comparar con la predecesora los ámbitos, la vigencia, las redacciones históricas, la calificación de evidencia y las incertidumbres. Identificar los cambios exactos esperados en las consultas. Ejecutar los controles aplicables y comprobar reproducibilidad en una ejecución limpia. `prepare` regenera R2 y verifica los bytes del lote y la identidad de su base. `publish` comprueba que esa base siga vigente.
 - Registrar el acto del arquitecto en Git, después de la revisión R2, con `base_publication_id` y el `candidate_sha256` emitidos por `prepare`. El recibo identifica la operación `publish`, la predecesora, la huella exacta como `target` y la cita del acto. Cada cambio de base o de bytes requiere nueva revisión y aprobación.
-- Verificar que el canal designado está habilitado para el operador y que el expediente conserva los actos de aprobación, las fuentes y las huellas. Una actualización con auditoría pendiente conserva el motivo y requiere aceptación expresa de ese alcance. Un informe llegado después del cierre se archiva con su corte y su sujeto. La publicación de un seguimiento con el mismo cierre requiere un flujo acreditado para tal fin. [Procedimiento de aprobación R3](../../../knowledge/reports/T1-R3/resultado.md)
+- Verificar el repositorio local elegido y que el expediente conserva los actos de aprobación, las fuentes y las huellas. Una actualización con auditoría pendiente conserva el motivo y requiere aceptación expresa de ese alcance. Un informe llegado después del cierre se archiva con su corte y su sujeto. La publicación de un seguimiento con el mismo cierre requiere un flujo acreditado para tal fin. [Procedimiento de aprobación R3](../../../knowledge/reports/T1-R3/resultado.md)
 
 ## Activación y verificación posterior
 
-Esta fase corresponde a una operación futura sobre un canal habilitado y un candidato específicamente aprobado.
+Ejecutar la activación local cuando el arquitecto haya aprobado el candidato exacto y la predecesora. El publicador verifica la vigencia de la base y activa la revisión completa mediante la actualización atómica de la referencia local.
 
 ```sh
 python3 -B knowledge/publication/publish.py --repo "$T1_REPO" --timings publish \
@@ -74,7 +74,17 @@ Confirmar la identidad aceptada, su predecesora y la resolución de sus artefact
 | Retirada de una publicación | Fijar identidad vigente, destino anterior e integridad comprobada. Obtener un acto específico de recuperación y usar `recover` con esa base, destino y recibo. Verificar identidad nueva y contenido restaurado. |
 | Referencia inválida o repositorio inaccesible | Detener la publicación y registrar el fallo del canal. Verificar las fuentes y el historial recuperable con el operador. |
 
-[Recuperación R3](../../../knowledge/reports/T1-R3/resultado.md#recuperación-y-consultas) · [Propuesta de canal](canal-oficial.md)
+[Recuperación R3](../../../knowledge/reports/T1-R3/resultado.md#recuperación-y-consultas)
+
+## Sincronización manual por el propietario
+
+El operador entrega al propietario la identidad de publicación, el OID Git exacto de `refs/knowledge/current` y el expediente aprobado. El propietario revisa los cambios y realiza manualmente el `push`. Registrar por separado la activación local y la confirmación del propietario de que se transfirió la referencia de publicación con ese OID.
+
+Los commits de publicación cuelgan de `refs/knowledge/current`. Un `push` convencional de `main` y el refspec habitual de ramas pueden omitir esa referencia. Si el propietario decide distribuir la publicación por Git, debe transferir explícitamente la referencia y sus objetos y confirmar el OID disponible en el destino. Si el remoto rechaza esa referencia o existe una divergencia, conservar el estado local y registrar la sincronización como pendiente. Evitar sobrescribir una referencia divergente.
+
+En un clon receptor, la publicación queda disponible cuando se incorpora la referencia explícita y `current` devuelve la misma identidad de publicación y el mismo OID. La confirmación del `push` establece la disponibilidad en el destino confirmado. Cada clon receptor verifica su propio estado antes de utilizarlo como vigente.
+
+Una comprobación sobre dos repositorios aislados reprodujo el caso: el clon de ramas resolvió T0 y la transferencia explícita de `refs/knowledge/current` recuperó la misma identidad, el mismo OID y los mismos bytes que el repositorio publicador.
 
 ## Reanudación y medición
 

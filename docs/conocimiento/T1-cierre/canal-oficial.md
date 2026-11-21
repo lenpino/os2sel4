@@ -1,5 +1,7 @@
 # T1 · Propuesta de acreditación del canal oficial
 
+Propuesta histórica. La decisión posterior de operación local autoriza el publicador en Git local y reserva al propietario la sincronización manual con Bitbucket. [Guía operativa vigente](operacion.md)
+
 **Estado.** Diseño para decisión arquitectónica. La referencia oficial, el repositorio designado y los permisos efectivos están pendientes de acreditación. `bitbucket` es el nombre del remoto configurado en el clon de trabajo. Ese dato identifica una configuración local. La publicación oficial vigente sigue siendo T0. [Expediente de cierre](expediente.md)
 
 ## Diseño propuesto
