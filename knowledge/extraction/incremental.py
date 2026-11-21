@@ -15,7 +15,7 @@ from urllib.parse import unquote
 from extract import (DECISION, REGISTER, Extraction, command, d278_clauses, decision_declarations,
                      disposition, locator)
 from storage import Invalid, Sources, require
-from t1_authorization import T0, commits_at, read_authorization
+from t1_authorization import T0, commits_at, read_authorization, read_trial
 
 HUNK = re.compile(rb"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 FILE_STATUS = {"A": "added", "M": "modified", "D": "deleted", "R": "renamed", "T": "type_changed"}
@@ -387,9 +387,11 @@ def process_file(sources, row, resolver):
     }
 
 
-def extract_delta(repository, authorization_commit, authorization_path):
+def extract_delta(repository, authorization_commit, authorization_path, trial=None):
     sources = Sources(repository)
-    receipt, scopes = read_authorization(sources, authorization_commit, authorization_path)
+    if trial:
+        trial = read_trial(sources, trial["receipt_commit"], trial["receipt_path"])
+    receipt, scopes = read_authorization(sources, authorization_commit, authorization_path, trial)
     base, spec = receipt["base"], receipt["spec"]
     start, end = base["advance_commit"], spec["closure"]["commit"]
     resolver = References(sources, start, base["commit"] == T0)
@@ -428,9 +430,13 @@ def main():
     parser.add_argument("--repo", type=Path, default=Path.cwd())
     parser.add_argument("--authorization-commit", required=True)
     parser.add_argument("--authorization-path", required=True)
+    parser.add_argument("--trial-commit")
+    parser.add_argument("--trial-path")
     args = parser.parse_args()
     try:
-        delta = extract_delta(args.repo, args.authorization_commit, args.authorization_path)
+        trial = (dict(receipt_commit=args.trial_commit, receipt_path=args.trial_path)
+                 if args.trial_commit is not None or args.trial_path is not None else None)
+        delta = extract_delta(args.repo, args.authorization_commit, args.authorization_path, trial)
         data = json.dumps(delta, ensure_ascii=False, sort_keys=True, indent=2)
     except (Invalid, OSError, ValueError) as error:
         parser.exit(1, f"T1-R1: {error}\n")

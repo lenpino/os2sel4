@@ -12,6 +12,7 @@ sys.path.insert(0, str(KNOWLEDGE / "publication"))
 from ldt import ROOT, TOPICS, query
 from publication_store import Store, T0
 from storage import Sources, atomic_json, check_shape, require
+from t1_authorization import read_trial
 
 PILOT = "8f407b1c27800e051d22c02f43cf72deb1cfe406"
 ACTIONS = ("entidad", "vigencia", "dependencias", "impacto", "preparar", "incertidumbres")
@@ -49,6 +50,7 @@ class Context:
         self.sources = sources
         self.entry = entry
         self.updates = updates
+        self.trial = "trial" in entry.record
         self.qualifications = {row["relation"]: row for update in updates for row in update["evidence"]}
         self.reviewed = defaultdict(list)
         for update in updates:
@@ -66,8 +68,8 @@ class Context:
             self.states[row["provision"]][row["scope"]] = row["state"]
 
     @classmethod
-    def approved(cls, sources):
-        store = Store(sources.repository)
+    def approved(cls, sources, trial=None):
+        store = Store(sources.repository, trial)
         entry = store.current()
         snapshot = store.snapshot(entry)
         return cls(snapshot.data("knowledge"), snapshot.data("candidates"), sources,
@@ -75,6 +77,9 @@ class Context:
 
     def target_coverage(self, target, topics, provisions):
         reviewed = [row for pid in sorted(provisions) for row in self.reviewed.get(pid, [])]
+        if self.trial and provisions and not reviewed:
+            reviewed = [dict(provision=pid, scope=scope, level="historical_reconstruction")
+                        for pid in sorted(provisions) for scope in sorted(self.states[pid])]
         if reviewed and not topics:
             citation = self.citations[self.provisions[reviewed[0]["provision"]]["citation"]]
             return {"target": target, "level": "extracted_uninterpreted",
@@ -94,11 +99,11 @@ class Context:
                 "source": {"commit": self.extraction_cut, "path": target}}
 
     def topics_for(self, target):
-        if target in TOPICS:
+        if not self.trial and target in TOPICS:
             return {target}, set()
-        if target in VIEWS:
+        if not self.trial and target in VIEWS:
             return set(VIEWS[target][2]), set()
-        if target in {"BUG-001", "BUG-008"}:
+        if not self.trial and target in {"BUG-001", "BUG-008"}:
             return {"atribucion"}, set()
         key, _, revision = target.partition("@")
         direct = {pid for pid, p in self.provisions.items()
@@ -153,7 +158,7 @@ class Context:
             for row in packet["uncertainties"]:
                 issues[row["id"]] = row
 
-        if self.updates:
+        if self.updates or self.trial:
             evolution = defaultdict(set)
             for row in self.batch["relations"]:
                 if row["type"] in {"refines", "supersedes"}:
@@ -219,11 +224,12 @@ class Context:
                     history.append(entry)
                 elif documentary or scope in {"lx-sin-medir", "desvio-os2mem", "antecedentes", "comparacion-entorno"}:
                     evidence.append(entry)
-                elif not self.updates or state == "current":
+                elif not (self.updates or self.trial) or state == "current":
                     obligations.append(entry)
                 if (state == "provisional" or scope in PENDING_SCOPES
-                        or self.updates and state in {"proposed", "unknown"}):
-                    pending.append({"id": pid, "scope": scope, "citation": cid, "qualification": note})
+                        or (self.updates or self.trial) and state in {"proposed", "unknown"}):
+                    pending.append({"id": pid, "scope": scope, "citation": cid,
+                                    "qualification": note or f"Estado registrado: {state}."})
 
         represented = {self.provisions[p]["owner"] for p in selected}
         for row in links.values():
@@ -286,7 +292,7 @@ class Context:
             "focus": focus,
             "coverage": {
                 "targets": coverage,
-                "normative_scope": PILOT_DECISIONS,
+                "normative_scope": [] if self.trial else PILOT_DECISIONS,
                 "absence": "Un resultado vacío o parcial no descarta obligaciones, dependencias ni incertidumbres fuera del alcance validado.",
                 "extraction": self.entry.record["catalog"]["commit"],
             },
@@ -320,11 +326,14 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--repo", type=Path, default=ROOT)
     parser.add_argument("--with-publication", action="store_true")
+    parser.add_argument("--trial-commit")
+    parser.add_argument("--trial-path")
     args = parser.parse_args()
     try:
         root = args.repo.resolve()
         sources = Sources(root)
-        reader = Context.approved(sources)
+        trial = read_trial(sources, args.trial_commit, args.trial_path)
+        reader = Context.approved(sources, trial)
         result = reader.collect(args.consulta, args.objetivos, args.objetivo)
         if args.with_publication:
             result = dict(publication=reader.entry.describe(),

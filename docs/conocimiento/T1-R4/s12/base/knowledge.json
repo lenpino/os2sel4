@@ -1,0 +1,273 @@
+{
+  "batch": {
+    "citations": [
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "base-drenaje",
+        "path": "docs/decisiones.md",
+        "quote": "ninguna ventana se reutiliza, se pone en cero ni se desmapea mientras exista una operación que pueda acceder a ella."
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "base-espacio",
+        "path": "docs/decisiones.md",
+        "quote": "(1) Contrato de `DosWrite` en archivos regulares: si no hay espacio para todos los bytes pedidos, no se escribe ninguno, `pcbActual` = 0 y se devuelve un error (`cp1.inf`, «DosWrite - Remarks», `toc:2002`; `addendum.inf`, `toc:66`, que agrega que se devuelve un error). El código de error lo fija la sonda `ARCHIVOS`; el mecanismo (por ejemplo, reservar el espacio de toda la escritura antes del primer trozo), la spec. Reemplaza el provisional de D-224 (3) para la falta de espacio; los demás fallos de un trozo posterior siguen D-224 (3) hasta que la sonda o una decisión los cubra."
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "base-parciales",
+        "path": "docs/decisiones.md",
+        "quote": "(3) Terminaciones parciales: si un trozo posterior al primero falla, rige la regla actual de D-128 (el estado de error se informa y no se escriben salidas, aunque trozos anteriores se hayan completado), como provisional; S12 la revisa con evidencia de OS/2."
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "base-plan-atomicidad",
+        "path": "docs/decisiones.md",
+        "quote": "(3) La atomicidad de una escritura de varios trozos entre hilos y entre procesos, y si `files` necesita respuestas diferidas (con D-252, 5, y el drenaje de D-223), se deciden con la sonda. Se prefiere un servidor síncrono si la evidencia lo permite."
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "base-responsabilidad-atomicidad",
+        "path": "docs/decisiones.md",
+        "quote": "(4) Una sola ventana no garantiza atomicidad de escritura respecto de otras escrituras; la serialización por archivo corresponde al servidor dueño y a S12."
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "base-tamano-ventana",
+        "path": "docs/decisiones.md",
+        "quote": "(1) `window_bits` = 14, es decir, 16 KB por ranura (4 frames)."
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "fila-D-223",
+        "path": "docs/decisiones.md",
+        "quote": "| D-223 | Épocas y vida útil (responde a B3 de D-213 y a D-212). Las ventanas no participan en las épocas: no contienen frames del invitado, y el monitor deja de acceder al invitado antes de la IPC. No están en la EPT, así que no requieren el centinela de D-212; desmapear en el host invalida su TLB. Invariante propia: **ninguna ventana se reutiliza, se pone en cero ni se desmapea mientras exista una operación que pueda acceder a ella.** Protocolo: (1) una ventana se asocia a una sola operación a la vez; su uso empieza cuando el monitor (o la biblioteca nativa) escribe la petición y termina cuando recibe la respuesta y completa la copia de salida; (2) protocolo nuevo `xfer` que implementan los servidores con `window = true`: `drain(proc, slot)` responde solo cuando ninguna operación de ese llamador puede acceder a su ventana; un servidor de bucle único lo cumple al recibir el mensaje para las operaciones síncronas, y debe liberar antes las diferidas que usen la ventana; (3) detención de un hilo (D-208, paso 2): la personalidad llama `xfer.drain` en cada servidor con `window = true` antes de reutilizar la ranura; (4) fin del proceso: los servidores con `window = true` implementan `proclife` (drenaje de todas sus ranuras) con `exit_order` anterior al de memoria, que pasa a ser el último; (5) una respuesta tardía a un hilo detenido no tiene efecto (D-200), y las fichas diferidas se invalidan por generación. Sin infraestructura nueva de épocas. | Cerrada |"
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "fila-D-224",
+        "path": "docs/decisiones.md",
+        "quote": "| D-224 | IDL, semántica de transferencia y mediciones. (1) Un parámetro `bytes` admite `window = true`, de entrada o de salida (levanta la prohibición de salidas en operaciones fragmentables). Hasta `GEN_MAX_BYTES` (440 hoy) viaja en el búfer de IPC; por encima, en un trozo por ventana; más allá del tamaño de la ventana, en trozos de ventana con la regla `sum` vigente. (2) Salidas: el servidor escribe a lo sumo la longitud pedida y devuelve la cantidad efectiva n; solo los n primeros bytes son válidos; n mayor que lo pedido es `INTERNAL` (D-92); el monitor copia exactamente n bytes al invitado y solo con estado `OK` (D-128); un trozo con n menor que lo pedido (por ejemplo, fin de archivo) termina el recorrido; una falla tardía al copiar al invitado sigue la regla actual (`gen_log_late_fault` y la acción del mapa). (3) Terminaciones parciales: si un trozo posterior al primero falla, rige la regla actual de D-128 (el estado de error se informa y no se escriben salidas, aunque trozos anteriores se hayan completado), como provisional; S12 la revisa con evidencia de OS/2. (4) Una sola ventana no garantiza atomicidad de escritura respecto de otras escrituras; la serialización por archivo corresponde al servidor dueño y a S12. (5) Mediciones antes de fijar el tamaño y el umbral: servidor `sink` de prueba (implementa `io` y una operación de lectura de prueba; no se mide con la consola); tamaños 1, 64, 440, 441, 4 K, 16 K, 64 K y 1 MB; fragmentación actual y ventana de 16, 32 y 64 KB (`window_bits` en `[limits]`, 16 por omisión); mediana y p95 por llamada, IPC por llamada, bytes por µs y costo agregado a `DosCreateThread`. La implementación se detiene con los resultados; el tamaño y el umbral se fijan en una decisión posterior. APIs del hito 5 que la usan: `DosWrite` (`io.write`, desde S11) y `DosRead` (`io.read`, que define S12). | Cerrada (tamaño y umbral pendientes de las mediciones) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "fila-D-253",
+        "path": "docs/decisiones.md",
+        "quote": "| D-253 | Tamaño y umbral de la ventana (cierra los pendientes de D-224; S11, R5). Mediciones de S11 R5 (`out/s11-r5/`, configuración B, mediana de 51 lotes; referencia de la fragmentación en `out/s11-r0/`): `DosWrite` de 64 KB, 549,6 µs con la fragmentación, 151,5 µs con 16 KB, 149,4 µs con 32 KB y 148,8 µs con 64 KB; de 1 MB, 8291,2, 1910,9, 1870,3 y 1858,7 µs. Decisión: (1) `window_bits` = 14, es decir, 16 KB por ranura (4 frames). (2) `GEN_MAX_BYTES` sigue en 440: una escritura de 441 bytes por la ventana (34,7 µs) no es más lenta que una de 440 por el mensaje (36,4 µs). Motivo: 16 KB es 1,8 % más lenta que 64 KB a 64 KB y 2,8 % a 1 MB, con la cuarta parte de la memoria (en B-s10w, 900 frames en lugar de 3600) y 7,8 µs agregados a la creación de un hilo en lugar de 19,4 µs; S11 prefiere el menor tamaño que rinde igual. La decisión es reversible: `window_bits` se define una sola vez en `[limits]` de `idl/servers.toml`. S12 vuelve a medir con las lecturas de `files`. (3) Toda expectativa de las pruebas que dependa del tamaño (peticiones por escritura, frames por hilo) se deriva de la constante que genera `stubgen`; los valores de las reglas del comparador se toman de la corrida de cierre con este tamaño, no de un cálculo. (4) Restricción de extensión (D-186): `window_bits` no es menor que el tamaño de página de la arquitectura; con páginas de 4 KB no cambia nada, y una arquitectura con páginas de 64 KB necesitaría 16 bits. No se implementa nada para eso ahora. Precisa D-228 en el número de trozos de las escrituras y lecturas grandes de `hito5`. Relación con OS/2 PPC: no aplica (parámetro interno del transporte). | Cerrada (9 de noviembre de 2026) |"
+      },
+      {
+        "authority": "normative",
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "id": "fila-D-254",
+        "path": "docs/decisiones.md",
+        "quote": "| D-254 | Plan de S12, archivos (aprobada el 10 de noviembre de 2026). Documentación, observación e implementación se mantienen separadas (guía E7). (1) Contrato de `DosWrite` en archivos regulares: si no hay espacio para todos los bytes pedidos, no se escribe ninguno, `pcbActual` = 0 y se devuelve un error (`cp1.inf`, «DosWrite - Remarks», `toc:2002`; `addendum.inf`, `toc:66`, que agrega que se devuelve un error). El código de error lo fija la sonda `ARCHIVOS`; el mecanismo (por ejemplo, reservar el espacio de toda la escritura antes del primer trozo), la spec. Reemplaza el provisional de D-224 (3) para la falta de espacio; los demás fallos de un trozo posterior siguen D-224 (3) hasta que la sonda o una decisión los cubra. (2) Modos de compartir, hipótesis documentada en dos sentidos: una apertura nueva procede solo si los modos de compartir de los handles abiertos sobre el archivo permiten el acceso que pide, y si su propio modo permite los accesos que esos handles ya tienen. Valores de los modos: `addendum.inf`, `toc:35` (el nodo `fsOpenMode` de `cp1.inf`, `toc:762`, llega truncado en el corpus). `addendum.inf` dice que el modo restringe a «otros procesos»; según una advertencia de `dos12.hlp`, que no está en el corpus y no se verificó, también afecta a las aperturas del propio proceso: la sonda prueba los dos casos. `OPEN_SHARE_DENYLEGACY` queda fuera (D-178). (3) La atomicidad de una escritura de varios trozos entre hilos y entre procesos, y si `files` necesita respuestas diferidas (con D-252, 5, y el drenaje de D-223), se deciden con la sonda. Se prefiere un servidor síncrono si la evidencia lo permite. (4) El directorio actual es `C:\\` para las rutas relativas mientras `DosQueryCurrentDir` y `DosSetCurrentDir` estén fuera del mapa. (5) Lo medido vale solo para archivos regulares; no se extiende a pipes ni a dispositivos. (6) La sonda produce evidencia, no una prueba de atomicidad: una ausencia de intercalado en un número finito de repeticiones no demuestra que sea imposible. Relación con OS/2 PPC: la aplicación llama a la API y la biblioteca LIBFS envía la petición al servidor de File Services (*OS/2 for the PowerPC: A First Look*, página física 63, impresa 41; procedencia inferida), como D-140. | Aprobada |"
+      }
+    ],
+    "entities": [
+      {
+        "citation": "fila-D-223",
+        "id": "D-223",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-223",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-224",
+        "id": "D-224",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-224",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-253",
+        "id": "D-253",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-253",
+        "type": "decision"
+      },
+      {
+        "citation": "fila-D-254",
+        "id": "D-254",
+        "schema_version": 1,
+        "status": "approved",
+        "title": "D-254",
+        "type": "decision"
+      }
+    ],
+    "issues": [],
+    "provisions": [
+      {
+        "citation": "base-drenaje",
+        "decision": "D-223",
+        "id": "D-223/drenaje@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "key": "drenaje",
+        "owner": "D-223",
+        "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "schema_version": 1,
+        "scopes": [
+          "ventana"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "base-parciales",
+        "decision": "D-224",
+        "id": "D-224/parciales@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "key": "parciales",
+        "owner": "D-224",
+        "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "schema_version": 1,
+        "scopes": [
+          "fallo-tardio",
+          "falta-espacio"
+        ],
+        "status": "provisional"
+      },
+      {
+        "citation": "base-responsabilidad-atomicidad",
+        "decision": "D-224",
+        "id": "D-224/responsabilidad-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "key": "responsabilidad-atomicidad",
+        "owner": "D-224",
+        "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "schema_version": 1,
+        "scopes": [
+          "atomicidad-por-trozo"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "base-tamano-ventana",
+        "decision": "D-253",
+        "id": "D-253/tamano-ventana@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "key": "tamano-ventana",
+        "owner": "D-253",
+        "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "schema_version": 1,
+        "scopes": [
+          "ventana"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "base-espacio",
+        "decision": "D-254",
+        "id": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "key": "espacio",
+        "owner": "D-254",
+        "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "schema_version": 1,
+        "scopes": [
+          "falta-espacio"
+        ],
+        "status": "approved"
+      },
+      {
+        "citation": "base-plan-atomicidad",
+        "decision": "D-254",
+        "id": "D-254/plan-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "key": "plan-atomicidad",
+        "owner": "D-254",
+        "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "schema_version": 1,
+        "scopes": [
+          "atomicidad-por-trozo"
+        ],
+        "status": "provisional"
+      }
+    ],
+    "relations": [
+      {
+        "citation": "base-espacio",
+        "extent": "partial",
+        "id": "s12-origen-espacio",
+        "origin": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "provenance": "explicit",
+        "scopes": [
+          "falta-espacio"
+        ],
+        "target": "D-224/parciales@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "type": "supersedes",
+        "validation": "accepted"
+      }
+    ],
+    "revision": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+    "schema_version": 1
+  },
+  "documentary_qualifications": {},
+  "indexes": {
+    "by_target": {
+      "D-224/parciales@8b742bb2f294c7420eb3d704de932f52ea870e90": [
+        "s12-origen-espacio"
+      ]
+    },
+    "concept_by_alias": {},
+    "provision_scopes": [
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-223/drenaje@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "ventana",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-224/parciales@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "fallo-tardio",
+        "state": "provisional"
+      },
+      {
+        "changed_by": [
+          "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90"
+        ],
+        "open_conflicts": [],
+        "provision": "D-224/parciales@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "falta-espacio",
+        "state": "superseded"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-224/responsabilidad-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "atomicidad-por-trozo",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-253/tamano-ventana@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "ventana",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "falta-espacio",
+        "state": "current"
+      },
+      {
+        "changed_by": [],
+        "open_conflicts": [],
+        "provision": "D-254/plan-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "scope": "atomicidad-por-trozo",
+        "state": "provisional"
+      }
+    ]
+  },
+  "sources_by_topic": {},
+  "topics": {}
+}

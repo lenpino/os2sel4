@@ -1,0 +1,62 @@
+{
+  "human_review_ns": null,
+  "incremental_steps": [
+    "before_queries_ns",
+    "extraction_ns",
+    "review_packet_preparation_ns",
+    "semantic_integration_and_v1_ns",
+    "publication_validation_and_rebuild_ns",
+    "candidate_review_receipt_ns",
+    "publication_with_concurrent_retry_ns",
+    "after_queries_ns"
+  ],
+  "retrospective_steps": [
+    "historical_source_recovery_ns",
+    "retrospective_reconstruction_and_v1_ns",
+    "root_accreditation_ns",
+    "root_validation_ns"
+  ],
+  "runs_ns": [
+    {
+      "after_queries_ns": 4100358482,
+      "before_queries_ns": 2004636205,
+      "candidate_review_receipt_ns": 432903215,
+      "derived_incremental_instrumented_ns": 65702933775,
+      "derived_retrospective_base_ns": 3792879801,
+      "documentary_reference_ns": 2756298404,
+      "experiment_wall_ns": 161360576045,
+      "extraction_ns": 16098479615,
+      "historical_source_recovery_ns": 1422873376,
+      "publication_validation_and_rebuild_ns": 19927182369,
+      "publication_with_concurrent_retry_ns": 5962706167,
+      "recovered_queries_ns": 4819358595,
+      "recovery_ns": 2521138132,
+      "retrospective_reconstruction_and_v1_ns": 212027748,
+      "review_packet_preparation_ns": 162164806,
+      "root_accreditation_ns": 757803461,
+      "root_validation_ns": 1400175216,
+      "semantic_integration_and_v1_ns": 17014502916
+    },
+    {
+      "after_queries_ns": 5151729016,
+      "before_queries_ns": 1205511625,
+      "candidate_review_receipt_ns": 582702009,
+      "derived_incremental_instrumented_ns": 64114015905,
+      "derived_retrospective_base_ns": 4658060496,
+      "documentary_reference_ns": 3690314461,
+      "experiment_wall_ns": 191436183628,
+      "extraction_ns": 13350923027,
+      "historical_source_recovery_ns": 2667891025,
+      "publication_validation_and_rebuild_ns": 22564900263,
+      "publication_with_concurrent_retry_ns": 6533435453,
+      "recovered_queries_ns": 5326984505,
+      "recovery_ns": 3668537227,
+      "retrospective_reconstruction_and_v1_ns": 223942261,
+      "review_packet_preparation_ns": 106266655,
+      "root_accreditation_ns": 816763900,
+      "root_validation_ns": 949463310,
+      "semantic_integration_and_v1_ns": 14618547857
+    }
+  ],
+  "tokens": null
+}

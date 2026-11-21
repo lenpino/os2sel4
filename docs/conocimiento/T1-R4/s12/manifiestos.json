@@ -1,0 +1,287 @@
+{
+  "base": {
+    "base": {
+      "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "commit": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97"
+      },
+      "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90"
+    },
+    "manifest": {
+      "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "artifacts": {
+        "candidates": {
+          "path": "candidates.json",
+          "sha256": "4d3f2d85a6601eb542c334602d68c03eb02c4d65d6aacc9456cb18beeacb22cc"
+        },
+        "catalog": {
+          "path": "catalog.json",
+          "sha256": "55bc80a0af1200c71eaab949f71a16c88ff283a1de5972b2965d5f1f43066c17"
+        },
+        "dependencies": {
+          "path": "annotations.json",
+          "sha256": "150059b944d5758a72edf631e4955a850231a06277a93ae956f9ab6cc41aef9e"
+        },
+        "knowledge": {
+          "path": "knowledge.json",
+          "sha256": "8496d9c93711ea28738a5f249d851848c711f19ebf0d3d75e0095385634e9210"
+        }
+      },
+      "kind": "retrospective",
+      "knowledge_schema_version": 1,
+      "manifest_version": 1,
+      "reconstruction": {
+        "limitations": [
+          "Reconstrucción retrospectiva de ensayo; el corte no tenía publicación propia.",
+          "Solo falta de espacio, fallos tardíos, atomicidad y dependencias D-223 y D-253.",
+          "El catálogo es vacío y la ausencia de otras entidades no acredita cobertura.",
+          "La base carece de resultados y de estados de bugs posteriores al corte."
+        ],
+        "sources": [
+          {
+            "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+            "path": "docs/decisiones.md",
+            "sha256": "48984a770a6f0d0804320e2250a56e8859d0679eeff4fba50550272d8712d63d"
+          }
+        ]
+      },
+      "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "target": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+    },
+    "publication": {
+      "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+      "git": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+      "id": "pub-adcc36e4c44b6adb358fd90f761c2a286ba33f2f496d5b1e6f3d90d925b87103"
+    },
+    "record": {
+      "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "approval": {
+        "commit": "1e6add97e7d5f6d2e3b33cab285fd7f281199eb6",
+        "path": "acreditacion-retrospectiva.json"
+      },
+      "catalog": {
+        "commit": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+        "path": "catalog.json",
+        "sha256": "55bc80a0af1200c71eaab949f71a16c88ff283a1de5972b2965d5f1f43066c17"
+      },
+      "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+      "id": "pub-adcc36e4c44b6adb358fd90f761c2a286ba33f2f496d5b1e6f3d90d925b87103",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97"
+      },
+      "operation": "retrospective",
+      "predecessor": null,
+      "request": null,
+      "restored_from": null,
+      "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "trial": "s12-r4",
+      "version": 1
+    }
+  },
+  "published": {
+    "base": {
+      "advance_commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+      "commit": "7fde39d6263c53fde81afe94c25b198b6ea55882",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "8a821fc3ebb1af525588686007efc1f86dba46b8a003c2567a83e122b9ac20d6"
+      },
+      "source_cut": "7a8e37c21748c641a1409b43a439d634fa695aea"
+    },
+    "manifest": {
+      "artifacts": {
+        "candidates": {
+          "path": "candidates.json",
+          "sha256": "47aec102af3a1ae3e2c166d7acfc39a079ff1505ad9eb7cb42a4c7db5466227f"
+        },
+        "delta": {
+          "path": "delta.json",
+          "sha256": "819eb91b0b26590878c397cfc6f21845978b25c66f4ae37f4895ffa072863d42"
+        },
+        "dependencies": {
+          "path": "annotations.json",
+          "sha256": "3a1c6ed74051111682e42e95fa92f4a84370e1e9994c1260e247408f7c934892"
+        },
+        "knowledge": {
+          "path": "knowledge.json",
+          "sha256": "8383e49a100d1a794cee933ba8125a62f0305cd0abfd64b9cc5b02df80530ccc"
+        },
+        "validation": {
+          "path": "validation.json",
+          "sha256": "95aec8cf26ff086f6cd28d5d9b96d459217b2d1b993dec3854c799d966536394"
+        }
+      },
+      "audit": {
+        "reason": "La revisión de BUG-008 tiene su propio corte posterior",
+        "scope": "S12 al cierre",
+        "state": "pending"
+      },
+      "base": {
+        "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "commit": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+        "manifest": {
+          "path": "manifest.json",
+          "sha256": "cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97"
+        },
+        "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90"
+      },
+      "kind": "spec_close",
+      "knowledge_schema_version": 1,
+      "manifest_version": 1,
+      "missing_sources": [],
+      "range": {
+        "from_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "to_commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+      },
+      "source_cut": "7a8e37c21748c641a1409b43a439d634fa695aea",
+      "spec": {
+        "approval": {
+          "commit": "3eb0201190a3167edb32248946e2071b9f4c0207",
+          "path": "docs/specs/S12.md",
+          "quote": "R1 a R6 aprobados para implementar (10 de noviembre de 2026), con D-255."
+        },
+        "approved_version": {
+          "commit": "3eb0201190a3167edb32248946e2071b9f4c0207",
+          "path": "docs/specs/S12.md",
+          "quote": "R1 a R6 aprobados para implementar (10 de noviembre de 2026), con D-255."
+        },
+        "closure": {
+          "commit": "7a8e37c21748c641a1409b43a439d634fa695aea",
+          "path": "docs/sesiones/2026-11-02.md",
+          "quote": "**S12 cerrada (12 de noviembre de 2026; `42e46bb`, `80fdde2`):**"
+        },
+        "closure_commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+        "conditions": [],
+        "id": "S12",
+        "scope": "S12 completa"
+      }
+    },
+    "publication": {
+      "content": "content-5866f724505af07b2a0959da9ca1d2806d1bc0bdef5ba94ed2243c13366b6913",
+      "git": "7fde39d6263c53fde81afe94c25b198b6ea55882",
+      "id": "pub-083ed8d53e0af0c114586c2d30420c48d36c991bcd120b5026d03fe75b00099f"
+    },
+    "record": {
+      "advance_commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+      "approval": {
+        "path": "approval.json",
+        "sha256": "17e154cfe06191b6969773eb54ed8efbd0b4d88c1a78c8a9c7107bbc7725aa12"
+      },
+      "catalog": {
+        "commit": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+        "path": "catalog.json",
+        "sha256": "55bc80a0af1200c71eaab949f71a16c88ff283a1de5972b2965d5f1f43066c17"
+      },
+      "content": "content-5866f724505af07b2a0959da9ca1d2806d1bc0bdef5ba94ed2243c13366b6913",
+      "id": "pub-083ed8d53e0af0c114586c2d30420c48d36c991bcd120b5026d03fe75b00099f",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "8a821fc3ebb1af525588686007efc1f86dba46b8a003c2567a83e122b9ac20d6"
+      },
+      "operation": "publish",
+      "predecessor": {
+        "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+        "git": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+        "id": "pub-adcc36e4c44b6adb358fd90f761c2a286ba33f2f496d5b1e6f3d90d925b87103"
+      },
+      "request": "request-8ec4bfccfe9bc76b1c91242761d8e3316d79377db1a9df96f2bb74715cea0d84",
+      "restored_from": null,
+      "source_cut": "7a8e37c21748c641a1409b43a439d634fa695aea",
+      "trial": "s12-r4",
+      "version": 1
+    }
+  },
+  "restored": {
+    "base": {
+      "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "commit": "cb71dcc05e35a0ae3362a31d2640eee8fbfc9f4a",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97"
+      },
+      "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90"
+    },
+    "manifest": {
+      "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "artifacts": {
+        "candidates": {
+          "path": "candidates.json",
+          "sha256": "4d3f2d85a6601eb542c334602d68c03eb02c4d65d6aacc9456cb18beeacb22cc"
+        },
+        "catalog": {
+          "path": "catalog.json",
+          "sha256": "55bc80a0af1200c71eaab949f71a16c88ff283a1de5972b2965d5f1f43066c17"
+        },
+        "dependencies": {
+          "path": "annotations.json",
+          "sha256": "150059b944d5758a72edf631e4955a850231a06277a93ae956f9ab6cc41aef9e"
+        },
+        "knowledge": {
+          "path": "knowledge.json",
+          "sha256": "8496d9c93711ea28738a5f249d851848c711f19ebf0d3d75e0095385634e9210"
+        }
+      },
+      "kind": "retrospective",
+      "knowledge_schema_version": 1,
+      "manifest_version": 1,
+      "reconstruction": {
+        "limitations": [
+          "Reconstrucción retrospectiva de ensayo; el corte no tenía publicación propia.",
+          "Solo falta de espacio, fallos tardíos, atomicidad y dependencias D-223 y D-253.",
+          "El catálogo es vacío y la ausencia de otras entidades no acredita cobertura.",
+          "La base carece de resultados y de estados de bugs posteriores al corte."
+        ],
+        "sources": [
+          {
+            "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+            "path": "docs/decisiones.md",
+            "sha256": "48984a770a6f0d0804320e2250a56e8859d0679eeff4fba50550272d8712d63d"
+          }
+        ]
+      },
+      "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "target": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+    },
+    "publication": {
+      "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+      "git": "cb71dcc05e35a0ae3362a31d2640eee8fbfc9f4a",
+      "id": "pub-b2068c1ee9ce23f1c5ae66bd708b95c244c70f7cfdcb49376fea2d70fdb78fc9"
+    },
+    "record": {
+      "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "approval": {
+        "path": "approval.json",
+        "sha256": "57e518f8c4ae173b8710b364a5d32bcea5934715f40b1bad8101981ad2e351a9"
+      },
+      "catalog": {
+        "commit": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+        "path": "catalog.json",
+        "sha256": "55bc80a0af1200c71eaab949f71a16c88ff283a1de5972b2965d5f1f43066c17"
+      },
+      "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+      "id": "pub-b2068c1ee9ce23f1c5ae66bd708b95c244c70f7cfdcb49376fea2d70fdb78fc9",
+      "manifest": {
+        "path": "manifest.json",
+        "sha256": "cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97"
+      },
+      "operation": "recover",
+      "predecessor": {
+        "content": "content-5866f724505af07b2a0959da9ca1d2806d1bc0bdef5ba94ed2243c13366b6913",
+        "git": "7fde39d6263c53fde81afe94c25b198b6ea55882",
+        "id": "pub-083ed8d53e0af0c114586c2d30420c48d36c991bcd120b5026d03fe75b00099f"
+      },
+      "request": "request-98f61bf8f2642a7386b548ae7b950de66f1fe07c479bdae42141533e65429ca0",
+      "restored_from": {
+        "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+        "git": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+        "id": "pub-adcc36e4c44b6adb358fd90f761c2a286ba33f2f496d5b1e6f3d90d925b87103"
+      },
+      "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "trial": "s12-r4",
+      "version": 1
+    }
+  }
+}

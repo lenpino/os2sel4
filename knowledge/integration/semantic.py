@@ -11,7 +11,8 @@ import sys
 from provenance import (UnitSources, commit, digest, fields, json_bytes,
                         load_base, load_inputs, same_location, text, unique_citation, unique_list)
 from evolution import CONFLICTS, ELIGIBLE, NORMATIVE, reachable
-from storage import Invalid, by_id, check_shape, read_json, require
+from storage import Invalid, Sources, by_id, check_shape, read_json, require
+from t1_authorization import read_trial
 from validate import STAGES, STAGE_AUTHORITY, attested_bug_status, canonical, validate
 
 RECORDS = ("citations", "entities", "provisions", "relations", "issues")
@@ -244,9 +245,9 @@ def compare_vigency(before, after, impacts, generated):
     return dict(changes=changes, preserved_count=len(old) - len(actual))
 
 
-def integrate(repository, delta, plan_commit, plan_path):
-    sources, delta, plan, review = load_inputs(repository, delta, plan_commit, plan_path)
-    dossier, base_candidates = load_base(sources, delta["base"])
+def integrate(repository, delta, plan_commit, plan_path, trial=None):
+    sources, delta, plan, review = load_inputs(repository, delta, plan_commit, plan_path, trial)
+    dossier, base_candidates = load_base(sources, delta["base"], trial)
     revision = delta["source_cut"]
     original = dossier["batch"]
     tables = {name: by_id(original[name], name) for name in RECORDS}
@@ -338,9 +339,12 @@ def main():
     parser.add_argument("--delta", type=Path, required=True)
     parser.add_argument("--review-commit", required=True)
     parser.add_argument("--review-path", required=True)
+    parser.add_argument("--trial-commit")
+    parser.add_argument("--trial-path")
     args = parser.parse_args()
     try:
-        result = integrate(args.repo, read_json(args.delta), args.review_commit, args.review_path)
+        trial = read_trial(Sources(args.repo), args.trial_commit, args.trial_path)
+        result = integrate(args.repo, read_json(args.delta), args.review_commit, args.review_path, trial)
     except (Invalid, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         parser.exit(1, f"T1-R2: {error}\n")
     sys.stdout.buffer.write(json_bytes(result))

@@ -11,8 +11,8 @@ from publication_store import (APPROVAL, ARTIFACT_FILES, MANIFEST, Entry, Store,
                                artifact, content_identity, identity, named)
 from provenance import digest, json_bytes, read_object
 from semantic import integrate
-from storage import Invalid, read_json, require
-from t1_authorization import commit, fields, unique_citation
+from storage import Invalid, Sources, read_json, require
+from t1_authorization import commit, fields, read_trial, unique_citation
 from validate import validate
 
 REPORTS = ("vigency", "scope_coverage", "evidence", "units", "audit", "pending_changes",
@@ -34,7 +34,7 @@ class Prepared:
 
 def prepare(store, delta, provisional):
     review = fields(provisional.get("review"), "commit path sha256", "expediente R2")
-    rebuilt = integrate(store.sources.repository, delta, review["commit"], review["path"])
+    rebuilt = integrate(store.sources.repository, delta, review["commit"], review["path"], store.trial)
     require(json_bytes(provisional) == json_bytes(rebuilt),
             "el candidato difiere del lote provisional R2 reproducido")
     base = store.entry(rebuilt["base"]["commit"])
@@ -118,6 +118,8 @@ def change(store, operation, base, target, manifest, files, catalog, approval, r
         advance_commit=manifest["range"]["to_commit"] if manifest["kind"] == "spec_close"
         else manifest["advance_commit"], content=content_identity(manifest, catalog),
     )
+    if store.trial:
+        record["trial"] = store.trial["id"]
     record["id"] = identity(record)
     written = store.materialize(payload, record, base, approval["source"]["commit"])
     store.snapshot(written)
@@ -167,6 +169,8 @@ def publication_info(store, entry):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
+    parser.add_argument("--trial-commit")
+    parser.add_argument("--trial-path")
     parser.add_argument("--timings", action="store_true", help="emite mediciones volátiles en stderr")
     subcommands = parser.add_subparsers(dest="command", required=True)
     subcommands.add_parser("current")
@@ -192,7 +196,8 @@ def main():
             sys.stderr.buffer.write(json_bytes(data))
 
     try:
-        store = Store(args.repo)
+        trial = read_trial(Sources(args.repo), args.trial_commit, args.trial_path)
+        store = Store(args.repo, trial)
         if args.command == "current":
             result = publication_info(store, store.current())
         elif args.command == "show":

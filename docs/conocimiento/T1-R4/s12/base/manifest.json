@@ -1,0 +1,41 @@
+{
+  "advance_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+  "artifacts": {
+    "candidates": {
+      "path": "candidates.json",
+      "sha256": "4d3f2d85a6601eb542c334602d68c03eb02c4d65d6aacc9456cb18beeacb22cc"
+    },
+    "catalog": {
+      "path": "catalog.json",
+      "sha256": "55bc80a0af1200c71eaab949f71a16c88ff283a1de5972b2965d5f1f43066c17"
+    },
+    "dependencies": {
+      "path": "annotations.json",
+      "sha256": "150059b944d5758a72edf631e4955a850231a06277a93ae956f9ab6cc41aef9e"
+    },
+    "knowledge": {
+      "path": "knowledge.json",
+      "sha256": "8496d9c93711ea28738a5f249d851848c711f19ebf0d3d75e0095385634e9210"
+    }
+  },
+  "kind": "retrospective",
+  "knowledge_schema_version": 1,
+  "manifest_version": 1,
+  "reconstruction": {
+    "limitations": [
+      "Reconstrucción retrospectiva de ensayo; el corte no tenía publicación propia.",
+      "Solo falta de espacio, fallos tardíos, atomicidad y dependencias D-223 y D-253.",
+      "El catálogo es vacío y la ausencia de otras entidades no acredita cobertura.",
+      "La base carece de resultados y de estados de bugs posteriores al corte."
+    ],
+    "sources": [
+      {
+        "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+        "path": "docs/decisiones.md",
+        "sha256": "48984a770a6f0d0804320e2250a56e8859d0679eeff4fba50550272d8712d63d"
+      }
+    ]
+  },
+  "source_cut": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+  "target": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+}

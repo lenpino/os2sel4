@@ -1,0 +1,12 @@
+{
+  "authority": {
+    "commit": "3e805dd586a4a3847110fb0a4a144487597a4d1a",
+    "path": "acto.txt",
+    "quote": "Acto explícito del ensayo s12-r4 autorizado en T1-R4. Acredita la raíz retrospectiva 221148ceb6d482cd78bc36eb26170de84abdc29d para S12 80fdde2a525a0aa731a2b6c1255f1373e108a7d7 con manifiesto cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97."
+  },
+  "id": "s12-r4",
+  "manifest_sha256": "cc45ddbd6956605770976aee515cf3ad03bcc9cd52cff55443fd852d7a079b97",
+  "root": "221148ceb6d482cd78bc36eb26170de84abdc29d",
+  "target": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+  "version": 1
+}

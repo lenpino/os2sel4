@@ -1,0 +1,11 @@
+{
+  "authority": {
+    "commit": "b8e49e1a074601435399f54fcee20343c3eaa653",
+    "path": "acto.txt",
+    "quote": "Autorización de ejecución aislada de publish en s12-r4, base pub-adcc36e4c44b6adb358fd90f761c2a286ba33f2f496d5b1e6f3d90d925b87103, destino 8a821fc3ebb1af525588686007efc1f86dba46b8a003c2567a83e122b9ac20d6."
+  },
+  "base_publication_id": "pub-adcc36e4c44b6adb358fd90f761c2a286ba33f2f496d5b1e6f3d90d925b87103",
+  "operation": "publish",
+  "target": "8a821fc3ebb1af525588686007efc1f86dba46b8a003c2567a83e122b9ac20d6",
+  "version": 1
+}

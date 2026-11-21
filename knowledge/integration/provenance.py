@@ -33,11 +33,11 @@ def read_object(sources, revision, path, sha256=None):
     return value, digest(raw)
 
 
-def load_inputs(repository, delta, plan_commit, plan_path):
+def load_inputs(repository, delta, plan_commit, plan_path, trial=None):
     sources = Sources(repository)
     require(isinstance(delta, dict), "delta debe ser un objeto")
     authorization = fields(delta.get("authorization"), "commit path sha256", "autorización R1")
-    regenerated = extract_delta(repository, authorization["commit"], authorization["path"])
+    regenerated = extract_delta(repository, authorization["commit"], authorization["path"], trial)
     require(json_bytes(delta) == json_bytes(regenerated), "el delta difiere del extractor R1 acreditado")
     commit(sources, plan_commit)
     require(sources.ancestor(authorization["commit"], plan_commit),
@@ -49,8 +49,10 @@ def load_inputs(repository, delta, plan_commit, plan_path):
     return sources, regenerated, plan, dict(commit=plan_commit, path=plan_path, sha256=sha)
 
 
-def load_base(sources, base):
+def load_base(sources, base, trial=None):
     manifest, _ = read_object(sources, base["commit"], base["manifest"]["path"], base["manifest"]["sha256"])
+    if manifest.get("kind") == "retrospective":
+        require(trial and manifest == trial["manifest"], "dossier retrospectivo sin acreditación")
     if base["commit"] == T0:
         require(manifest["referencia_r6"] == T0_R6, "referencia de R6 incompatible")
         refs, _ = read_object(sources, T0_R6, "knowledge/reports/T0-R6/manifiesto.json")

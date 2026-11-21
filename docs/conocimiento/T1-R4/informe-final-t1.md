@@ -1,5 +1,7 @@
 # T1 · Informe de entrega a la puerta arquitectónica
 
+Este informe registra el corte inicial `0b0991f`. El [informe del ensayo retrospectivo](continuacion.md) contiene la continuación autorizada y su resultado.
+
 **Estado.** T1 tiene R0–R3 aprobadas. R4 presenta evidencia parcial y dos impedimentos para el cierre. El ensayo histórico de S12 carece de una base de conocimiento anterior admisible. La CI del corte aprobado de R3 falló por la ubicación de un ejemplo documental. T0 sigue siendo la línea base oficial. [Resultado de R4](resultado.md)
 
 ## Entregas acreditadas

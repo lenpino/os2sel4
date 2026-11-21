@@ -12,7 +12,7 @@ KNOWLEDGE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(KNOWLEDGE / "integration"))
 from provenance import (T0, T0_CANDIDATES, T0_DOSSIER, T0_R6, digest, json_bytes, read_object)
 from storage import Sources, require, unique_keys
-from t1_authorization import OID, T0_ADVANCE, T0_MANIFEST, fields, unique_citation
+from t1_authorization import OID, T0_ADVANCE, T0_MANIFEST, fields, read_trial, unique_citation
 
 CURRENT = "refs/knowledge/current"
 ZERO = "0" * 40
@@ -74,17 +74,20 @@ class Snapshot:
 
 
 class Store:
-    def __init__(self, repo):
+    def __init__(self, repo, trial=None):
         self.sources = Sources(repo)
+        self.trial = read_trial(self.sources, trial["receipt_commit"], trial["receipt_path"]) if trial else None
+        self.initial = self.trial["root"] if self.trial else T0
+        self.channel = f'refs/knowledge/trials/{self.trial["id"]}/current' if self.trial else CURRENT
 
     def ref(self):
-        sym = self.sources.git("symbolic-ref", "-q", CURRENT)
+        sym = self.sources.git("symbolic-ref", "-q", self.channel)
         require(sym.returncode == 1, "la referencia de publicación debe ser directa")
-        exists = self.sources.git("show-ref", "--exists", CURRENT)
+        exists = self.sources.git("show-ref", "--exists", self.channel)
         if exists.returncode == 2:
             return None
         require(exists.returncode == 0, "referencia de publicación ilegible")
-        resolved = self.sources.git("show-ref", "--verify", "--hash", CURRENT)
+        resolved = self.sources.git("show-ref", "--verify", "--hash", self.channel)
         oid = resolved.stdout.decode().strip()
         require(resolved.returncode == 0 and OID.fullmatch(oid),
                 "la referencia de publicación no resuelve a un objeto")
@@ -92,8 +95,8 @@ class Store:
 
     def current(self):
         oid = self.ref()
-        require(oid != T0, "una referencia vigente debe apuntar a un registro de publicación")
-        return self.entry(oid or T0)
+        require(oid != self.initial, "una referencia vigente debe apuntar a un registro de publicación")
+        return self.entry(oid or self.initial)
 
     def blob(self, oid, descriptor):
         _, sha = read_object(self.sources, oid, descriptor["path"], descriptor["sha256"])
@@ -102,6 +105,20 @@ class Store:
 
     @lru_cache(maxsize=4)
     def baseline(self):
+        if self.trial:
+            trial, root = self.trial, self.initial
+            manifest = trial["manifest"]
+            artifacts = manifest["artifacts"]
+            files = {ARTIFACT_FILES[key]: self.blob(root, artifacts[key]) for key in CONTENT_FILES}
+            files[MANIFEST] = self.sources.blob(root, MANIFEST).encode()
+            catalog = artifacts["catalog"] | {"commit": root}
+            record = dict(version=1, operation="retrospective", predecessor=None, restored_from=None,
+                          request=None, approval=dict(commit=trial["receipt_commit"], path=trial["receipt_path"]),
+                          advance_commit=manifest["advance_commit"], source_cut=manifest["source_cut"],
+                          catalog=catalog, manifest=artifact(MANIFEST, files[MANIFEST]),
+                          content=content_identity(manifest, catalog), trial=trial["id"])
+            record["id"] = identity(record)
+            return Snapshot(Entry(root, record), manifest, files)
         integration, manifest_sha = read_object(self.sources, T0, T0_MANIFEST)
         require(integration["referencia_r6"] == T0_R6, "referencia R6 inválida")
         inventory, _ = read_object(self.sources, T0_R6, "knowledge/reports/T0-R6/manifiesto.json")
@@ -130,12 +147,15 @@ class Store:
 
     @lru_cache(maxsize=64)
     def entry(self, oid):
-        if oid == T0:
+        if oid == self.initial:
             return self.baseline().entry
         self.sources.commit(oid)
         record, _ = read_object(self.sources, oid, RECORD)
+        expected_trial = self.trial["id"] if self.trial else None
+        require(record.get("trial") == expected_trial and ("trial" in record) == bool(self.trial),
+                "publicación de ensayo fuera de su canal")
         fields(record, "version id operation predecessor restored_from request approval advance_commit "
-               "source_cut catalog manifest content", "registro de publicación")
+               "source_cut catalog manifest content" + (" trial" if self.trial else ""), "registro de publicación")
         require(record["version"] == 1 and record["operation"] in ("publish", "recover")
                 and record["id"] == identity(record), "identidad de publicación inválida")
         parent = fields(record["predecessor"], "id content git", "publicación predecesora")
@@ -169,7 +189,7 @@ class Store:
         return Entry(oid, record)
 
     def snapshot(self, entry):
-        if entry.git == T0:
+        if entry.git == self.initial:
             return self.baseline()
         record = entry.record
         manifest, _ = read_object(self.sources, entry.git, MANIFEST, record["manifest"]["sha256"])
@@ -181,9 +201,9 @@ class Store:
             if record["operation"] == "publish":
                 require(manifest["base"]["commit"] == record["predecessor"]["git"],
                         "el manifiesto pertenece a otra predecesora")
-        elif manifest["kind"] == "baseline":
+        elif manifest["kind"] in ("baseline", "retrospective"):
             require(record["operation"] == "recover" and manifest == self.baseline().manifest,
-                    "manifiesto de restauración T0 no reconocido")
+                    "manifiesto de restauración inicial no reconocido")
             advance = manifest["advance_commit"]
             expected = CONTENT_FILES
         else:
@@ -191,9 +211,11 @@ class Store:
         require((advance, manifest["source_cut"]) == (record["advance_commit"], record["source_cut"]),
                 "cortes inconsistentes en la publicación")
         descriptors = manifest["artifacts"]
-        require(descriptors.keys() == expected, "publicación incompleta")
+        extra = {"catalog"} if manifest["kind"] == "retrospective" else set()
+        require(descriptors.keys() == expected | extra, "publicación incompleta")
         files = {}
-        for key, desc in descriptors.items():
+        for key in expected:
+            desc = descriptors[key]
             require(desc["path"] == ARTIFACT_FILES[key], "ruta de artefacto incorrecta")
             files[desc["path"]] = self.blob(entry.git, desc)
         require(content_identity(manifest, record["catalog"]) == record["content"],
@@ -263,5 +285,9 @@ class Store:
         return self.entry(oid)
 
     def activate(self, entry, predecessor):
-        expected = ZERO if predecessor.git == T0 else predecessor.git
-        return self.git_write("update-ref", "--no-deref", CURRENT, entry.git, expected)
+        if self.trial:
+            require(self.channel == f'refs/knowledge/trials/{self.trial["id"]}/current' and
+                    self.sources.git("show-ref", "--exists", CURRENT).returncode == 2,
+                    "la publicación retrospectiva debe quedar fuera del canal oficial")
+        expected = ZERO if predecessor.git == self.initial else predecessor.git
+        return self.git_write("update-ref", "--no-deref", self.channel, entry.git, expected)

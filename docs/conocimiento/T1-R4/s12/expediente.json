@@ -1,0 +1,286 @@
+{
+  "delta_sha256": "819eb91b0b26590878c397cfc6f21845978b25c66f4ae37f4895ffa072863d42",
+  "units": [
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "a2f3e910db02c196a5c7197fdbebeae5b9f68ef00c89a6c8a3eaf0df6983d4f7",
+        "a510471bd559a0d26f2c5bb320a07055aa89a70f50983a4935a901cdb38c28ad",
+        "8275c62d5bc6041c31cea55a8d3f43ccca84eab5eee19a72c00a0ecf96a345ff"
+      ],
+      "dependencies": [
+        {
+          "kind": "identifier",
+          "reason": "Solo el tamaño de ventana aplicable a los trozos de S12",
+          "scopes": [
+            "ventana"
+          ],
+          "source": {
+            "commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+            "path": "docs/decisiones.md",
+            "quote": "| D-253 | Tamaño y umbral de la ventana (cierra los pendientes de D-224; S11, R5). Mediciones de S11 R5 (`out/s11-r5/`, configuración B, mediana de 51 lotes; referencia de la fragmentación en `out/s11-r0/`): `DosWrite` de 64 KB, 549,6 µs con la fragmentación, 151,5 µs con 16 KB, 149,4 µs con 32 KB y 148,8 µs con 64 KB; de 1 MB, 8291,2, 1910,9, 1870,3 y 1858,7 µs. Decisión: (1) `window_bits` = 14, es decir, 16 KB por ranura (4 frames). (2) `GEN_MAX_BYTES` sigue en 440: una escritura de 441 bytes por la ventana (34,7 µs) no es más lenta que una de 440 por el mensaje (36,4 µs). Motivo: 16 KB es 1,8 % más lenta que 64 KB a 64 KB y 2,8 % a 1 MB, con la cuarta parte de la memoria (en B-s10w, 900 frames en lugar de 3600) y 7,8 µs agregados a la creación de un hilo en lugar de 19,4 µs; S11 prefiere el menor tamaño que rinde igual. La decisión es reversible: `window_bits` se define una sola vez en `[limits]` de `idl/servers.toml`. S12 vuelve a medir con las lecturas de `files`. (3) Toda expectativa de las pruebas que dependa del tamaño (peticiones por escritura, frames por hilo) se deriva de la constante que genera `stubgen`; los valores de las reglas del comparador se toman de la corrida de cierre con este tamaño, no de un cálculo. (4) Restricción de extensión (D-186): `window_bits` no es menor que el tamaño de página de la arquitectura; con páginas de 4 KB no cambia nada, y una arquitectura con páginas de 64 KB necesitaría 16 bits. No se implementa nada para eso ahora. Precisa D-228 en el número de trozos de las escrituras y lecturas grandes de `hito5`. Relación con OS/2 PPC: no aplica (parámetro interno del transporte). | Cerrada (9 de noviembre de 2026) |"
+          },
+          "status": "reviewed",
+          "target": "D-253"
+        }
+      ],
+      "evidence": [
+        {
+          "conditions": [
+            "archivos-config"
+          ],
+          "exceptions": [
+            "archivos-exclusion",
+            "archivos-fuera-fat"
+          ],
+          "relation": "observacion-falta-espacio",
+          "run": {
+            "configuration": "archivos-config",
+            "environment": "archivos-entorno",
+            "program": "archivos-entorno",
+            "result": "archivos-lleno",
+            "revision": "archivos-revision"
+          },
+          "scopes": [
+            "falta-espacio"
+          ]
+        },
+        {
+          "conditions": [
+            "archivos-config"
+          ],
+          "exceptions": [
+            "archivos-exclusion",
+            "archivos-limite",
+            "archivos-caso"
+          ],
+          "relation": "observacion-atomicidad-por-trozo",
+          "run": {
+            "configuration": "archivos-config",
+            "environment": "archivos-entorno",
+            "program": "archivos-entorno",
+            "result": "archivos-solapamiento",
+            "revision": "archivos-revision"
+          },
+          "scopes": [
+            "atomicidad-por-trozo"
+          ]
+        }
+      ],
+      "id": "s12-ventana-files",
+      "impacts": [
+        {
+          "provision": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+          "scope": "falta-espacio",
+          "state": "refined"
+        },
+        {
+          "provision": "D-254/plan-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+          "scope": "atomicidad-por-trozo",
+          "state": "refined"
+        }
+      ],
+      "records": {
+        "citations": [
+          {
+            "authority": "normative",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "fila-D-255",
+            "path": "docs/decisiones.md",
+            "quote": "| D-255 | Falta de espacio, protocolo de trozos y atomicidad de `files` (S12, después de R0; cierra D-254, 1 y 3; precisa D-224, 1 a 4). Evidencia: sonda `ARCHIVOS` en ArcaOS 20.45, 10 de noviembre de 2026 (`docs/investigacion/s0/2026-11-10/`, fila «Observado» de `docs/fuentes.md`). (1) **Falta de espacio, contrato de compatibilidad.** Si no cabe la escritura completa, `DosWrite` devuelve 0 con `pcbActual` = 0 y no cambian ni el archivo ni la posición, como ArcaOS en FAT sobre un disquete de 1,44 MB (escrituras de 64 KB, 4 KB, 512 bytes y 1 byte; dos corridas; coincide con `cp1.inf`, `toc:2002`; `addendum.inf`, `toc:66`, que agrega un error, describe el sistema de archivos crudo). No se devuelve 112. `files` no distingue ese resultado ni reintenta. Provisional para JFS y HPFS, que no se observaron. (2) **Protocolo de trozos.** Un atributo genérico de `fragment` en la IDL hace que cada trozo de una operación fragmentada lleve la longitud total de la llamada y su desplazamiento dentro de ella; los genera `stubgen` y los llena el monitor, sin campos en el mapa. La operación se identifica por el proceso y la ranura del hilo que la recibe (el despacho del servidor ya la usa para ubicar la ventana, D-221): un hilo tiene a lo sumo una llamada en curso, porque su llamada al monitor es síncrona y el monitor envía los trozos en orden. No se agrega un identificador de operación. La longitud del trozo es la del búfer. (3) **Reserva, contrato interno.** Con el trozo de desplazamiento 0, `files` descuenta del límite de espacio el crecimiento que la llamada necesita: cuánto pasaría el final de la escritura (posición del handle en ese momento más la longitud total) del tamaño actual del archivo, o 0. No se reserva el total, para no rechazar una sobrescritura que no crece. Si el crecimiento no cabe, responde según (1) sin escribir. La reserva pertenece a la operación (proceso y ranura) y se libera con el último trozo, con un nuevo trozo de desplazamiento 0 de la misma ranura (llamada abandonada), con `xfer.drain` de la ranura y con `proclife` del proceso. El «todo o nada» cubre solo la falta de espacio: una falla tardía al copiar desde el invitado sigue D-224 (3). (4) **Atomicidad (cierra D-254, 3).** `files` es síncrono, de bucle único y sin respuestas diferidas. Garantiza, por trozo de hasta `2^window_bits` bytes: la exclusión durante la escritura del trozo y el avance de la posición del handle, la integridad del archivo, la cuenta exacta de los bytes escritos y la liberación de los recursos de la operación aunque termine el hilo o el proceso. Una `DosWrite` de varios trozos puede intercalarse con otro escritor del mismo archivo: es una desviación provisional. La sonda no aportó evidencia (en 126 corridas las dos llamadas nunca estuvieron en curso a la vez; la VM tenía un procesador, inferencia por `SYSINFO`). Se revisa con una corrida de `ARCHIVOS` en una VM con dos o más procesadores, que no bloquea S12. Si muestra solapamiento sin intercalado, se reabre: (2) permite serializar la llamada completa dentro de `files` sin cambiar el protocolo. (5) **Límites documentados.** Con el mismo handle, dos escritores intercalados cerca del límite: la posición puede avanzar por el otro y un trozo posterior necesitar más crecimiento que el reservado; ese trozo usa el espacio libre y, si no hay, la llamada termina en parcial según D-224 (3). Riesgo inferido: en ArcaOS con un procesador, una `DosWrite` de 1 MB terminó sin ceder la CPU a un hilo de igual prioridad; un programa podría depender de eso sin saberlo. Relación con OS/2 PPC: no aplica a (2) a (5), que son mecanismos internos; (1) es comportamiento de la API de 32 bits. Revisión externa del 10 de noviembre de 2026 considerada: se adoptan la reserva efectiva por operación, los dos contratos y las garantías por trozo; se descarta el identificador de operación por redundante. Precisión del 11 de noviembre de 2026 (S12 R4; reapertura prevista en (4)): la sonda `ARCHIVOS` corrió en la VM con 4 procesadores (`docs/investigacion/s0/2026-11-11/`, `2a9a7f0`). Hubo solapamiento en 3 de 84 corridas entre hilos y en 31 de 42 entre procesos, todas con todos los bytes escritos y sin saltos de índice. Solo el solapamiento con el mismo handle (`mismo_1m`, un caso) distingue serializar de intercalar, y dejó dos segmentos enteros; con handles propios los dos escriben desde 0 y el que termina último cubre todo en los dos casos. Lectura: indicio, no demostración, de que ArcaOS serializa cada `DosWrite` completo (D-254, 6). Decisión: se mantiene la atomicidad por trozo de (4) como desviación documentada. Motivos: las escrituras de hasta `2^window_bits` bytes ya son atómicas; la serialización completa exige respuestas diferidas en `files` (D-252, 5 y D-223); `hito5` escribe bajo un mutex. Se pasa a serializar la llamada completa si un programa real de H5b o de N4 muestra el problema; (2) lo permite sin cambiar el monitor. Evidencia adicional útil, no exigida: repeticiones con el mismo handle y varios procesadores. | Aprobada (10 de noviembre de 2026; precisada el 11 de noviembre de 2026) |"
+          },
+          {
+            "authority": "normative",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "s12-espacio",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Falta de espacio, contrato de compatibilidad.** Si no cabe la escritura completa, `DosWrite` devuelve 0 con `pcbActual` = 0 y no cambian ni el archivo ni la posición, como ArcaOS en FAT sobre un disquete de 1,44 MB (escrituras de 64 KB, 4 KB, 512 bytes y 1 byte; dos corridas; coincide con `cp1.inf`, `toc:2002`; `addendum.inf`, `toc:66`, que agrega un error, describe el sistema de archivos crudo). No se devuelve 112. `files` no distingue ese resultado ni reintenta. Provisional para JFS y HPFS, que no se observaron."
+          },
+          {
+            "authority": "normative",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "s12-atomicidad",
+            "path": "docs/decisiones.md",
+            "quote": "se mantiene la atomicidad por trozo de (4) como desviación documentada"
+          },
+          {
+            "authority": "normative",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-fuera-fat",
+            "path": "docs/decisiones.md",
+            "quote": "Provisional para JFS y HPFS, que no se observaron."
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-entorno",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "Grupo J completo (`S0.CMD J`) en ArcaOS 20.45, con la VM en **4\nprocesadores**"
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-config",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "Unidad de trabajo `C:` con JFS; disquete FAT de 1,44 MB en `A:`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-exclusion",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "solo para archivos regulares (D-254, 5)"
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-limite",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "el solapamiento de las marcas no\ngarantiza que las dos llamadas compitieran dentro del sistema de archivos"
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-caso",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "con el mismo handle, es decir, la única corrida de `mismo_1m`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-revision",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "Sonda en el commit `ff3af76`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-lleno",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "El resultado es el mismo: APIRET 0 con\n  `pcbActual` = 0, sin cambios en el tamaño ni en la posición."
+          },
+          {
+            "authority": "evidence",
+            "commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "id": "archivos-solapamiento",
+            "path": "docs/investigacion/s0/2026-11-11/README.md",
+            "quote": "En las 34 corridas con solapamiento, todas las llamadas\ndevolvieron 0 con todos los bytes, y ninguna tuvo intercalado"
+          }
+        ],
+        "entities": [
+          {
+            "citation": "fila-D-255",
+            "id": "D-255",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "D-255",
+            "type": "decision"
+          },
+          {
+            "citation": "archivos-lleno",
+            "id": "ensayo-archivos-lleno",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "ensayo-archivos-lleno",
+            "type": "evidence"
+          },
+          {
+            "citation": "archivos-solapamiento",
+            "id": "ensayo-archivos-hilos",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "ensayo-archivos-hilos",
+            "type": "evidence"
+          }
+        ],
+        "issues": [],
+        "provisions": [
+          {
+            "citation": "s12-espacio",
+            "decision": "D-255",
+            "id": "D-255/espacio@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "key": "espacio",
+            "owner": "D-255",
+            "revision": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "schema_version": 1,
+            "scopes": [
+              "falta-espacio"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "s12-atomicidad",
+            "decision": "D-255",
+            "id": "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "key": "atomicidad",
+            "owner": "D-255",
+            "revision": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "schema_version": 1,
+            "scopes": [
+              "atomicidad-por-trozo"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": [
+          {
+            "citation": "s12-espacio",
+            "extent": "partial",
+            "id": "precision-falta-espacio",
+            "origin": "D-255/espacio@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "provenance": "explicit",
+            "scopes": [
+              "falta-espacio"
+            ],
+            "target": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "archivos-lleno",
+            "id": "observacion-falta-espacio",
+            "origin": "D-255/espacio@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "provenance": "explicit",
+            "target": "ensayo-archivos-lleno",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "s12-atomicidad",
+            "extent": "partial",
+            "id": "precision-atomicidad-por-trozo",
+            "origin": "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "provenance": "explicit",
+            "scopes": [
+              "atomicidad-por-trozo"
+            ],
+            "target": "D-254/plan-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "archivos-solapamiento",
+            "id": "observacion-atomicidad-por-trozo",
+            "origin": "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "provenance": "explicit",
+            "target": "ensayo-archivos-hilos",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "fila-D-255",
+            "id": "atomicidad-ventana",
+            "origin": "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+            "provenance": "explicit",
+            "target": "D-253/tamano-ventana@8b742bb2f294c7420eb3d704de932f52ea870e90",
+            "type": "depends_on",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    }
+  ],
+  "version": 1
+}

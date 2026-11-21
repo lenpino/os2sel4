@@ -1,0 +1,140 @@
+{
+  "audit": {
+    "events": [],
+    "record": {
+      "reason": "La revisión de BUG-008 tiene su propio corte posterior",
+      "scope": "S12 al cierre",
+      "state": "pending"
+    }
+  },
+  "coherent_reader": true,
+  "concurrent_results": [
+    "already_accepted",
+    "published"
+  ],
+  "delta": {
+    "dependency_observations": 89,
+    "files": 112,
+    "pending_files": 109,
+    "range": {
+      "from_commit": "8b742bb2f294c7420eb3d704de932f52ea870e90",
+      "to_commit": "80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+    }
+  },
+  "evidence": {
+    "atomicidad-por-trozo": {
+      "application_context": [
+        "archivos-caso",
+        "archivos-config",
+        "archivos-exclusion",
+        "archivos-limite"
+      ],
+      "citation": "s12-atomicidad",
+      "id": "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+      "scope": "atomicidad-por-trozo",
+      "state": "current",
+      "support": [
+        "archivos-solapamiento"
+      ]
+    },
+    "falta-espacio": {
+      "application_context": [
+        "archivos-config",
+        "archivos-exclusion",
+        "archivos-fuera-fat"
+      ],
+      "citation": "s12-espacio",
+      "id": "D-255/espacio@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+      "scope": "falta-espacio",
+      "state": "current",
+      "support": [
+        "archivos-lleno"
+      ]
+    }
+  },
+  "negative_controls": {
+    "bad_approval": "archivo regular ausente",
+    "late": "fuente retrospectiva posterior",
+    "official": "fuera de su canal",
+    "official_publish": "base retrospectiva fuera",
+    "official_target": "fuera del canal oficial",
+    "stale": "base obsoleta",
+    "tampered": "difiere del lote",
+    "unaccredited": "base retrospectiva fuera",
+    "withdrawn": "retirada por recuperación"
+  },
+  "recovered": {
+    "content": "content-7f16702032d6e375b3ed75d9fa2b2df8b3768a6a899a548292203cb21ce4236f",
+    "git": "cb71dcc05e35a0ae3362a31d2640eee8fbfc9f4a",
+    "id": "pub-b2068c1ee9ce23f1c5ae66bd708b95c244c70f7cfdcb49376fea2d70fdb78fc9"
+  },
+  "vigency": {
+    "changes": [
+      {
+        "after": {
+          "changed_by": [
+            "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+          ],
+          "open_conflicts": [],
+          "provision": "D-254/plan-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+          "scope": "atomicidad-por-trozo",
+          "state": "refined"
+        },
+        "automatic_conflict": false,
+        "before": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-254/plan-atomicidad@8b742bb2f294c7420eb3d704de932f52ea870e90",
+          "scope": "atomicidad-por-trozo",
+          "state": "provisional"
+        },
+        "review_unit": "s12-ventana-files"
+      },
+      {
+        "after": {
+          "changed_by": [
+            "D-255/espacio@80fdde2a525a0aa731a2b6c1255f1373e108a7d7"
+          ],
+          "open_conflicts": [],
+          "provision": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+          "scope": "falta-espacio",
+          "state": "refined"
+        },
+        "automatic_conflict": false,
+        "before": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-254/espacio@8b742bb2f294c7420eb3d704de932f52ea870e90",
+          "scope": "falta-espacio",
+          "state": "current"
+        },
+        "review_unit": "s12-ventana-files"
+      },
+      {
+        "after": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-255/atomicidad@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+          "scope": "atomicidad-por-trozo",
+          "state": "current"
+        },
+        "automatic_conflict": false,
+        "before": null,
+        "review_unit": "s12-ventana-files"
+      },
+      {
+        "after": {
+          "changed_by": [],
+          "open_conflicts": [],
+          "provision": "D-255/espacio@80fdde2a525a0aa731a2b6c1255f1373e108a7d7",
+          "scope": "falta-espacio",
+          "state": "current"
+        },
+        "automatic_conflict": false,
+        "before": null,
+        "review_unit": "s12-ventana-files"
+      }
+    ],
+    "preserved_count": 5
+  }
+}

@@ -1,0 +1,17 @@
+ci: test-host ok 126
+sanitizadores: ok, 23 de 23 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 149
+ci: build-B ok 404
+ci: analisis ok 269
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 93
+ci: run-B ok 382
+ci: OK
+
+Ejecución sobre 6ca598e, scripts/ci.sh --run
+Suites de QEMU: 10
+Suites de VMware Fusion: 23
+test-s10n: «S10N OK B» con todos los casos, en 4 s
