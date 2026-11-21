@@ -1,0 +1,44 @@
+# T1 · Expediente para decisión de cierre
+
+**Estado.** R0–R4 aprobadas. El cierre técnico de T1 y la habilitación del canal oficial están pendientes de decisiones arquitectónicas expresas. La publicación oficial vigente es T0. Este expediente se presenta bajo la decisión que aprobó R4 y autorizó la preparación documental.
+
+## Corte sometido a aceptación
+
+| Referencia | OID Git completo | Significado |
+| --- | --- | --- |
+| Corte técnico propuesto de T1 | `a8ce24e699649e94f9c39c3070c22a3f26e22d91` | Mecanismo, adaptación retrospectiva, pruebas y artefactos de R4. |
+| Corte de la CI funcional aceptada | `6ca598e283b60c23c7e0541a0afbf898970fcbc4` | Traslado documental de R2, con `scripts/ci.sh --run` en verde. |
+| Corte técnico de T0 | `f7276d649c5a58cb0b6927d87bd9e4b9078bc05a` | Corte de avance inicial de conocimiento ordinario. |
+| Acta y base oficial de T0 | `da0c55ca53b6c129c5b247dbc63033ba88c164aa` | Acredita la publicación vigente y los artefactos históricos que la componen. |
+
+Entre el corte de CI y el corte técnico propuesto se incorporaron herramientas y pruebas de conocimiento y documentos del ensayo. La CI registrada corresponde a `6ca598e`. Para el corte técnico se aceptaron las 135 pruebas de conocimiento, las verificaciones adicionales de consultas y el control de nombres `kal42`. El expediente documental es posterior y conserva `a8ce24e` como corte técnico propuesto. [Resultado R4](../T1-R4/continuacion.md) · [CI aceptada](../T1-R4/ci-despues-traslado.txt) · [Acta T0](../../../knowledge/reports/T0-integracion/cierre-T0.md)
+
+## Evidencia aprobada por ronda
+
+| Ronda | Commit de entrega | Resultado |
+| --- | --- | --- |
+| R0 | `a39e9da` | Contrato operativo, estados, manifiesto, separación de autoridad y pruebas previstas. |
+| R1 | `b7e8c18` | Delta determinista de una Spec acreditada con procedencia, delimitación de alcance y dependencias. |
+| R2 | `b91b3d0` | Lote provisional v1 con vigencia por disposición, cobertura acotada, evidencia condicionada e incertidumbres. El caso sintético de D-278 conservó 72 ámbitos previos. |
+| R3 | `7ec90ff` | Publicación por comparación atómica de la referencia Git, identidad independiente del contenido, recuperación, historial verificable y consultas fijadas a un commit. |
+| R4 | `6ca598e` y `a8ce24e` | Traslado documental con blob idéntico. En el ensayo aislado de S12 se acreditó una base retrospectiva, se precisaron dos ámbitos de D-254 y se conservaron cinco. El corte histórico registra auditoría pendiente. La publicación, la recuperación y el rechazo de una base obsoleta se verificaron. Dos ejecuciones reprodujeron los 12 artefactos byte a byte. |
+
+[Contrato R0](../../../knowledge/reports/T1-R0/contrato.md) · [Extracción R1](../../../knowledge/reports/T1-R1/resultado.md) · [Integración R2](../../../knowledge/reports/T1-R2/resultado.md) · [Publicación R3](../../../knowledge/reports/T1-R3/resultado.md) · [Huellas de R4](../T1-R4/s12/huellas.json)
+
+La preparación de este expediente comprobó los nueve commits de referencia y su ascendencia, las 12 huellas de R4, el blob del traslado y el resumen de CI. La lectura local de la publicación vigente resolvió el acta de T0. En este repositorio local `refs/knowledge/current` está ausente. Estas comprobaciones de expediente reutilizan la evidencia aprobada de pruebas y CI. [Manifiestos de S12](../T1-R4/s12/manifiestos.json)
+
+## Cobertura, medición y riesgos
+
+- La cobertura semántica oficial sigue limitada al piloto LDT de T0, con D-205, D-211, D-275, D-277 y D-278 dentro de sus ámbitos acreditados. Los niveles del inventario y la extracción siguen siendo consultables. Un ámbito ausente o vacío conserva su incertidumbre. Los resultados retrospectivos de S12 pertenecen al ensayo aislado. [Cobertura T0](../../../knowledge/reports/T0-integracion/cierre-T0.md) · [Manifiesto de la base de ensayo](../T1-R4/s12/base/manifest.json)
+- Los tiempos de máquina se registraron por fase y fuera de los artefactos canónicos. Cada ejecución distingue el costo de construir y acreditar la base, el procesamiento incremental instrumentado y el tiempo total con contrapruebas. La comparación documental verifica el ámbito común con una salida operacional distinta. Tokens y revisión humana quedan como datos no disponibles. S12 acredita el funcionamiento en ese caso. La economía de ciclos recurrentes queda por medir. [Mediciones de S12](../T1-R4/mediciones-integrales-s12.json)
+- A8.2/D-278 y BUG-001/BUG-008 siguen abiertos. La autoridad de sus fuentes permanece registrada. El primer fallo de IRQ en `s10n` se conserva como observación de estabilidad con causa indeterminada. Su ejecución satisfactoria posterior acredita la corrida de CI aceptada. [Expedientes T0](../../../knowledge/reports/T0-integracion/cierre-T0.md) · [Fallo observado](../T1-R4/ci-diagnostico.txt)
+- El flujo entregado produce y publica candidatos ordinarios de tipo `spec_close`. El modelo prevé un seguimiento de auditoría con el mismo cierre, pero el publicador actual genera `spec_close` y R1 exige avance del cierre en su flujo ordinario. Queda pendiente acreditar un itinerario completo para ese seguimiento. Mientras tanto se conserva el informe posterior con su procedencia y la cobertura pendiente. [Límite documentado en R3](../../../knowledge/reports/T1-R3/resultado.md#límites-y-riesgos-pendientes)
+- Permanecen pendientes el repositorio compartido, los permisos efectivos, la conservación operativa de las fuentes y la comparación atómica bajo las condiciones del canal que se designe. La reconstrucción histórica fuera de las dependencias necesarias conserva su propia autorización.
+
+## Decisiones solicitadas
+
+1. **Cierre técnico de T1.** Decidir la aceptación de `a8ce24e699649e94f9c39c3070c22a3f26e22d91` con la evidencia de R0–R4, el alcance de pruebas y CI consignado y los límites operativos de este expediente.
+2. **Acreditación del canal.** Aprobar el diseño y, si procede, autorizar por separado su ensayo en un entorno homólogo. La decisión de habilitación queda sujeta a los resultados y al acta de acreditación.
+3. **Primera publicación oficial.** Tras la habilitación, acreditar una Spec ordinaria posterior al corte de avance de T0 y aprobar el manifiesto exacto del candidato junto con su predecesora. La aprobación del mecanismo y la del canal dejan este acto bajo su propia autoridad.
+
+[Guía para futuras Specs](operacion.md) · [Propuesta de acreditación del canal oficial](canal-oficial.md)

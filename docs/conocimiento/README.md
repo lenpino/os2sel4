@@ -17,3 +17,7 @@ cmp /tmp/os2-t0-r2-verificacion.json docs/conocimiento/T0-R2/extraction.json
 ```
 
 Los informes y manifiestos aprobados describen sus cortes originales. Abra esos cortes para seguir sus rutas. El manifiesto de R6 se verifica en `7930927`. [Decisión de integración](../../knowledge/reports/T0-integracion/decision-kal42.md)
+
+## Expediente de T1
+
+R0–R4 están aprobadas. El cierre técnico y la habilitación del canal oficial requieren decisiones expresas. [Expediente de cierre](T1-cierre/expediente.md) · [Guía para futuras Specs](T1-cierre/operacion.md) · [Propuesta del canal oficial](T1-cierre/canal-oficial.md)
