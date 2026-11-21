@@ -18,7 +18,7 @@ R2 vuelve a ejecutar el extractor a partir de la autorización fijada en el delt
 
 ### Expediente revisado
 
-El objeto contiene `version`, `delta_sha256` y `units`. Cada unidad tiene un ID estable y declara lo siguiente. El [ejemplo sintético](ejemplo-expediente.json) incluye un cambio parcial, una recuperación histórica acotada, una unidad diferida y una auditoría documentada.
+El objeto contiene `version`, `delta_sha256` y `units`. Cada unidad tiene un ID estable y declara lo siguiente. El [ejemplo sintético](../../../docs/conocimiento/T1-R2/ejemplo-expediente.json) incluye un cambio parcial, una recuperación histórica acotada, una unidad diferida y una auditoría documentada. El blob original se conserva en `b91b3d0:knowledge/reports/T1-R2/ejemplo-expediente.json`.
 
 | Campo | Control |
 | --- | --- |
@@ -76,7 +76,8 @@ with tempfile.TemporaryDirectory() as root:
     assert result.returncode == 0, result.stderr
     example = json.loads((report / "ejemplo-lote.json").read_bytes())
     assert digest(result.stdout) == example["full_candidate_sha256"]
-    assert (repo / REVIEW).read_bytes() == (report / "ejemplo-expediente.json").read_bytes()
+    archived = Path("docs/conocimiento/T1-R2/ejemplo-expediente.json")
+    assert (repo / REVIEW).read_bytes() == archived.read_bytes()
     print(example["full_candidate_sha256"])
 PY
 ```
