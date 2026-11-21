@@ -1,0 +1,147 @@
+{
+  "base": {
+    "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce",
+    "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+    "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+  },
+  "git": "git version 2.50.1 (Apple Git-155)",
+  "uid_de_los_procesos": 501,
+  "ref": "refs/knowledge/current",
+  "backend": "files",
+  "candidatos": [
+    "dbdcec9cf5dd6d6f031728bc2c5860629bddd03998c630ba13f450914d63c1ca",
+    "d15ccb6edfe71ec30031e2a0dc064036b9e0bdb09557860a9547c2a0d3aae6b0"
+  ],
+  "servicios": {
+    "lectura_anunciada": true,
+    "escritura": "ERR service not enabled: /compartido.git"
+  },
+  "rechazos_previos": {
+    "sin_aprobacion_rc": 2,
+    "aprobacion_ajena": "la aprobación corresponde a otra operación, base o candidato"
+  },
+  "interrupcion_antes": {
+    "salida": 73,
+    "estado_consultado": {
+      "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce",
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+    }
+  },
+  "carrera": [
+    {
+      "outcome": "rejected",
+      "error": "base obsoleta tras el cambio concurrente: vigente pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+      "candidato": 0,
+      "pid": 15321,
+      "commits_materializados": [
+        "ec3bd7727e3da2a0579c5f1978fbf8506eb403b8"
+      ]
+    },
+    {
+      "outcome": "published",
+      "publication": {
+        "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+        "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+        "git": "579c7d5551630f7751df659252411530e17e78f1"
+      },
+      "current": {
+        "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+        "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+        "git": "579c7d5551630f7751df659252411530e17e78f1"
+      },
+      "candidato": 1,
+      "pid": 15322,
+      "commits_materializados": [
+        "579c7d5551630f7751df659252411530e17e78f1"
+      ]
+    }
+  ],
+  "reintento_publicacion": {
+    "outcome": "already_accepted",
+    "publication": {
+      "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+      "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+      "git": "579c7d5551630f7751df659252411530e17e78f1"
+    },
+    "current": {
+      "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+      "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+      "git": "579c7d5551630f7751df659252411530e17e78f1"
+    }
+  },
+  "respuesta_perdida": {
+    "salida": 74,
+    "ref_anunciada": [
+      "d984b22b6669e53a9a77cb9b0e4386a0d6244d5a",
+      "refs/knowledge/current"
+    ],
+    "restaurada": {
+      "id": "pub-7414a73e14c0d0350734f8aa6a09886707f34d00fde697a6a83ab802a979a92b",
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "d984b22b6669e53a9a77cb9b0e4386a0d6244d5a"
+    },
+    "origen": {
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+      "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce"
+    },
+    "predecesora": {
+      "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+      "git": "579c7d5551630f7751df659252411530e17e78f1",
+      "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60"
+    }
+  },
+  "coherencia": {
+    "lector_fijado": {
+      "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+      "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+      "git": "579c7d5551630f7751df659252411530e17e78f1"
+    },
+    "lector_nuevo": {
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "d984b22b6669e53a9a77cb9b0e4386a0d6244d5a",
+      "id": "pub-7414a73e14c0d0350734f8aa6a09886707f34d00fde697a6a83ab802a979a92b"
+    },
+    "sha256_consulta_previa": "33c9fbb088c96a5e48dc230fd545b6d07d0f7235267f309643d12955c94d80b5",
+    "sha256_consulta_posterior": "6ce6e8503ace735de525298503550c0252c51bf1ed9eae062ced1ca6a3524412"
+  },
+  "reintento_recuperacion": {
+    "outcome": "already_accepted",
+    "publication": {
+      "id": "pub-7414a73e14c0d0350734f8aa6a09886707f34d00fde697a6a83ab802a979a92b",
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "d984b22b6669e53a9a77cb9b0e4386a0d6244d5a"
+    },
+    "current": {
+      "id": "pub-7414a73e14c0d0350734f8aa6a09886707f34d00fde697a6a83ab802a979a92b",
+      "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+      "git": "d984b22b6669e53a9a77cb9b0e4386a0d6244d5a"
+    }
+  },
+  "rechazos_posteriores": {
+    "perdedor": "base obsoleta: esperaba pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce, vigente pub-7414a73e14c0d0350734f8aa6a09886707f34d00fde697a6a83ab802a979a92b",
+    "retirado": "publicación retirada por recuperación: pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60"
+  },
+  "clon_independiente": {
+    "historial": [
+      {
+        "id": "pub-7414a73e14c0d0350734f8aa6a09886707f34d00fde697a6a83ab802a979a92b",
+        "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+        "git": "d984b22b6669e53a9a77cb9b0e4386a0d6244d5a"
+      },
+      {
+        "id": "pub-f7a649997e76b6b5071367a5e1e749295cecb9132622ec7f51e4c3e89fe4dd60",
+        "content": "content-df99377756f982706d8e95ca03926a8faed51ecac65a404452180d4e54adeac0",
+        "git": "579c7d5551630f7751df659252411530e17e78f1"
+      },
+      {
+        "id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce",
+        "content": "content-50407d707a07f0cfd190da504903dc37c19168290ef9205674fbbb4129c2c7c5",
+        "git": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+      }
+    ],
+    "fsck": "ok",
+    "alternates": false
+  }
+}
