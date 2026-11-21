@@ -1,17 +1,30 @@
-# T1 · Expediente para decisión de cierre
+# T1 · Expediente de cierre técnico
 
-**Estado.** R0–R4 aprobadas. El cierre técnico de T1 y la habilitación del canal oficial están pendientes de decisiones arquitectónicas expresas. La publicación oficial vigente es T0. Este expediente se presenta bajo la decisión que aprobó R4 y autorizó la preparación documental.
+**Estado.** D-T1-CIERRE aprueba el cierre técnico de T1 en `a8ce24e` y acepta el expediente documental `a76abe0`. La aprobación abarca R0–R4. La habilitación del canal oficial, el uso del publicador en ese canal y la incorporación automática de nuevas decisiones quedan fuera del cierre técnico. T0 sigue siendo la publicación oficial vigente.
 
-## Corte sometido a aceptación
+## Cortes y expediente aprobados
 
 | Referencia | OID Git completo | Significado |
 | --- | --- | --- |
-| Corte técnico propuesto de T1 | `a8ce24e699649e94f9c39c3070c22a3f26e22d91` | Mecanismo, adaptación retrospectiva, pruebas y artefactos de R4. |
+| Corte técnico de T1 | `a8ce24e699649e94f9c39c3070c22a3f26e22d91` | Mecanismo, adaptación retrospectiva, pruebas y artefactos de R4. |
 | Corte de la CI funcional aceptada | `6ca598e283b60c23c7e0541a0afbf898970fcbc4` | Traslado documental de R2, con `scripts/ci.sh --run` en verde. |
+| Expediente documental aceptado | `a76abe011ad77f4ff2e0eb7d8bcf13b39924ceb8` | Consolidación de R0–R4, guía operativa y propuesta de acreditación del canal. |
 | Corte técnico de T0 | `f7276d649c5a58cb0b6927d87bd9e4b9078bc05a` | Corte de avance inicial de conocimiento ordinario. |
 | Acta y base oficial de T0 | `da0c55ca53b6c129c5b247dbc63033ba88c164aa` | Acredita la publicación vigente y los artefactos históricos que la componen. |
 
-Entre el corte de CI y el corte técnico propuesto se incorporaron herramientas y pruebas de conocimiento y documentos del ensayo. La CI registrada corresponde a `6ca598e`. Para el corte técnico se aceptaron las 135 pruebas de conocimiento, las verificaciones adicionales de consultas y el control de nombres `kal42`. El expediente documental es posterior y conserva `a8ce24e` como corte técnico propuesto. [Resultado R4](../T1-R4/continuacion.md) · [CI aceptada](../T1-R4/ci-despues-traslado.txt) · [Acta T0](../../../knowledge/reports/T0-integracion/cierre-T0.md)
+## Cobertura de la CI funcional entre cortes
+
+La ejecución completa de `scripts/ci.sh --run` corresponde a `6ca598e`. Git confirma que ese commit es ancestro de `a8ce24e` y que sus 27 cambios de archivo se limitan a las herramientas y pruebas de `knowledge/` y a la documentación, el ensayo y los artefactos de `docs/conocimiento/T1-R4/`. Permanecen idénticos el código funcional, los identificadores de submódulos, la cadena de herramientas fijada, las entradas de compilación, las pruebas funcionales y los scripts de CI. Esa identidad de entradas conserva la validez de la cobertura de las compilaciones A y B, las pruebas de host, el análisis y las 10 suites de QEMU y 23 de VMware Fusion de la corrida aceptada. [CI aceptada](../T1-R4/ci-despues-traslado.txt)
+
+El control de nombres `kal42` examina también rutas versionadas fuera de los directorios excluidos. Se verificó directamente contra el árbol de `a8ce24e` con resultado satisfactorio. Las 135 pruebas de conocimiento, las verificaciones adicionales de consultas y la reproducción de las doce huellas aportan la evidencia específica del mecanismo en el corte técnico. [Resultado R4](../T1-R4/continuacion.md) · [Huellas de R4](../T1-R4/s12/huellas.json)
+
+```sh
+git merge-base --is-ancestor 6ca598e a8ce24e
+git diff --exit-code 6ca598e a8ce24e -- . \
+  ':(exclude)knowledge/**' ':(exclude)docs/conocimiento/T1-R4/**'
+git ls-tree -r -z --name-only a8ce24e |
+  python3 -I scripts/check_kal42.py names scripts/kal42-exceptions.txt
+```
 
 ## Evidencia aprobada por ronda
 
@@ -35,10 +48,9 @@ La preparación de este expediente comprobó los nueve commits de referencia y s
 - El flujo entregado produce y publica candidatos ordinarios de tipo `spec_close`. El modelo prevé un seguimiento de auditoría con el mismo cierre, pero el publicador actual genera `spec_close` y R1 exige avance del cierre en su flujo ordinario. Queda pendiente acreditar un itinerario completo para ese seguimiento. Mientras tanto se conserva el informe posterior con su procedencia y la cobertura pendiente. [Límite documentado en R3](../../../knowledge/reports/T1-R3/resultado.md#límites-y-riesgos-pendientes)
 - Permanecen pendientes el repositorio compartido, los permisos efectivos, la conservación operativa de las fuentes y la comparación atómica bajo las condiciones del canal que se designe. La reconstrucción histórica fuera de las dependencias necesarias conserva su propia autorización.
 
-## Decisiones solicitadas
+## Decisiones posteriores pendientes
 
-1. **Cierre técnico de T1.** Decidir la aceptación de `a8ce24e699649e94f9c39c3070c22a3f26e22d91` con la evidencia de R0–R4, el alcance de pruebas y CI consignado y los límites operativos de este expediente.
-2. **Acreditación del canal.** Aprobar el diseño y, si procede, autorizar por separado su ensayo en un entorno homólogo. La decisión de habilitación queda sujeta a los resultados y al acta de acreditación.
-3. **Primera publicación oficial.** Tras la habilitación, acreditar una Spec ordinaria posterior al corte de avance de T0 y aprobar el manifiesto exacto del candidato junto con su predecesora. La aprobación del mecanismo y la del canal dejan este acto bajo su propia autoridad.
+1. **Acreditación del canal.** Aprobar el diseño y, si procede, autorizar por separado su ensayo en un entorno homólogo. La decisión de habilitación queda sujeta a los resultados y al acta de acreditación.
+2. **Primera publicación oficial.** Tras la habilitación, acreditar una Spec ordinaria posterior al corte de avance de T0 y aprobar el manifiesto exacto del candidato junto con su predecesora.
 
 [Guía para futuras Specs](operacion.md) · [Propuesta de acreditación del canal oficial](canal-oficial.md)

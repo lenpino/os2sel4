@@ -20,4 +20,4 @@ Los informes y manifiestos aprobados describen sus cortes originales. Abra esos 
 
 ## Expediente de T1
 
-R0–R4 están aprobadas. El cierre técnico y la habilitación del canal oficial requieren decisiones expresas. [Expediente de cierre](T1-cierre/expediente.md) · [Guía para futuras Specs](T1-cierre/operacion.md) · [Propuesta del canal oficial](T1-cierre/canal-oficial.md)
+D-T1-CIERRE aprobó el cierre técnico de T1 en `a8ce24e`. La habilitación del canal oficial y la primera publicación quedan pendientes de decisiones expresas. T0 sigue siendo la publicación oficial vigente. [Expediente de cierre](T1-cierre/expediente.md) · [Guía para futuras Specs](T1-cierre/operacion.md) · [Propuesta del canal oficial](T1-cierre/canal-oficial.md)
