@@ -444,13 +444,13 @@ y comprobada con `VBoxManage list runningvms`.
      antes y después (debe quedar igual) y la del camino de 16 bits.
    Texto original: secciones 5 (marco y retorno) y 7. Pruebas del host del
    cálculo del marco y de las líneas de registro.
-6. **R6. Shims y despacho de 16 bits (D-274).** Detenido en la detención
-   prevista (commit «H6b R6: shims y despacho de 16 bits» y el de la prueba
-   del ABI). `stubgen` admite `pascal16`, `u16`, `ptr16` y `retf n`; los
+6. **R6. Shims y despacho de 16 bits (D-274).** Hecho (commits «H6b R6:
+   shims y despacho de 16 bits», «prueba del ABI segmentado y mediciones» y
+   la validación). `stubgen` admite `pascal16`, `u16`, `ptr16` y `retf n`; los
    mapas tienen las catorce entradas; `test/host/test_viokbd16.c` prueba el
    despacho generado (262 comprobaciones). Decisiones de la implementación
-   (D-279 y la opción b, aprobadas; la consola como servidor de prueba y la
-   elección por argv0, por validar en esta detención):
+   aprobadas por el arquitecto (D-279, la opción b y, en la validación de
+   R6, la consola como servidor de prueba y la elección por argv0):
    - **D-279 (1) a (3):** `ldt_leer` es el único lector de la LDT, con carga
      atómica de 64 bits y nombrado en A8.2; `on_bad_pointer = "exception"`
      es provisional en las catorce entradas; `gen_id16` es una máscara
@@ -464,7 +464,9 @@ y comprobada con `VBoxManage list runningvms`.
      registra lo que recibe es la consola compilada con
      `OS2_TEXT_REGISTRO`, porque el IDL fija `text` en el servidor
      `console`; la marca solo existe en la imagen `h6ba`
-     (`test/h6ba/README.md`).
+     (`test/h6ba/README.md`). Es instrumentación pura: registra las entradas
+     en COM2 y no cambia las respuestas, los estados ni el orden de
+     procesamiento (aprobado en la validación de R6).
    - **Variantes de falla:** la excepción termina el proceso (D-105 es del
      hito 7), así que cada caso inválido corre en su propio proceso. Son el
      mismo binario con otro nombre, elegido por argv0 (D-169), porque
@@ -504,6 +506,12 @@ y comprobada con `VBoxManage list runningvms`.
      violación de EPT (tipo 2, con la calificación como error), no como
      fallo de página del invitado (vector 14), porque el tile 0 no tiene
      memoria. La línea lleva `cs=` y `lineal=`, como pide la sección 7.
+   - **Pendiente para D-105 (hito 7):** «D-105 deberá traducir las
+     violaciones de EPT que correspondan a accesos inválidos del invitado a
+     la excepción arquitectónica observable que produciría OS/2. El vector y
+     los detalles deberán determinarse según la causa del acceso y la
+     evidencia disponible. No se establece una equivalencia universal EPT →
+     #PF.» El caso observado es la lectura por 0x0007 (tile 0 sin memoria).
    - **Fallas de puntero (D-279, 2):** un selector sin descriptor, uno no
      presente, una salida en un segmento de solo lectura y un rango que
      pasa del límite dan hoy la misma excepción de puntero. En OS/2 pueden
@@ -550,6 +558,17 @@ y comprobada con `VBoxManage list runningvms`.
      La distribución de 16 bits es distinta: su mínimo (31,5 µs) es menor
      que el de 32 bits (34,5 µs), pero su p95 es de unos 132 µs, frente a
      unos 37 µs en 32 bits. La causa de esa cola no está medida.
+   - **Conclusión (validación de R6):** los resultados no muestran una
+     regresión del camino de 32 bits distinguible de la variación entre
+     corridas; no se declara demostrada su ausencia. La ruta de 16 bits
+     cuesta +1,27 µs de mediana (+3,6 %).
+   - **Pendiente para R8:** la cola de la ruta de 16 bits (p95 de unos
+     132 µs frente a unos 37 µs). Primero se repite con más muestras y en
+     condiciones equivalentes; solo si persiste, se instrumentan las
+     lecturas del VMCS y se separa su costo del de la planificación de
+     Fusion. No se optimiza nada antes.
+   - **Para R8:** `h6b` y `h6ba` entran en `run-B` de `ci.sh --run`; `h6bm`
+     queda fuera, porque mide rendimiento y depende del entorno.
 7. **R7. `VIOKBD` dual.** *Detención:* con la comparación.
 8. **R8. N4 y cierre.** `exe2bin` y `wtouch` en la imagen `n4`;
    `docs/revisiones/hito6b-utilidad.md`; `ci.sh --run --limpio`;

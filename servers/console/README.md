@@ -95,6 +95,12 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
       y las esperas agotadas.
   - Se prueba con la imagen `h6s` (`test/h6s/`).
 
+**Registro de `text` (Spec H6b, R6):** compilada con `OS2_TEXT_REGISTRO`,
+solo en la imagen `h6ba` (`test/h6ba/README.md`), la consola escribe en COM2
+cada petición de `text` al recibirla: `consola: text <op> pid=<p> tid=<t>` y
+sus entradas, con los bytes como `n=`, `suma=` y `texto=`. Es instrumentación
+pura: no cambia las respuestas, los estados ni el orden de procesamiento.
+
 Los mensajes mal formados los rechaza el demultiplexor generado con
 `INVALID_ARGUMENT`. Se compila con `GEN_CHECK_STATUS`. Se prueba con las
 imágenes S7 (`console` desde procesos nativos) y S8 (`io` y `objref`), y con
