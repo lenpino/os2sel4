@@ -1,0 +1,11 @@
+# 16-bit imports of ABI16 and VIOMED (Spec H6b, R6; docs/fuentes.md,
+# «Ordinales de 16 bits del subconjunto»: os2286.lib, corroborated by
+# os2386.lib), as in test/s0/viokbd/viokbd16.lnk.
+import VIO16GETMODE VIOCALLS.21
+import VIO16GETCURPOS VIOCALLS.9
+import VIO16SETCURPOS VIOCALLS.15
+import VIO16WRTTTY VIOCALLS.19
+import VIO16WRTCELLSTR VIOCALLS.10
+import VIO16READCELLSTR VIOCALLS.24
+import VIO16SCROLLUP VIOCALLS.7
+import KBD16FLUSHBUFFER KBDCALLS.13

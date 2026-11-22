@@ -444,11 +444,112 @@ y comprobada con `VBoxManage list runningvms`.
      antes y después (debe quedar igual) y la del camino de 16 bits.
    Texto original: secciones 5 (marco y retorno) y 7. Pruebas del host del
    cálculo del marco y de las líneas de registro.
-6. **R6. Shims y despacho de 16 bits (D-274).** Extensiones de `stubgen`
-   (`pascal16`, `u16`, `ptr16`, `retf n`), las catorce entradas en los mapas
-   de 16 bits, sus pruebas de `stubgen` y del despacho generado (como
-   `test_text32.c`), y la prueba del ABI segmentado. *Detención:* con la
-   prueba del ABI y la lista de diferencias de 16 bits expresadas en tablas.
+6. **R6. Shims y despacho de 16 bits (D-274).** Detenido en la detención
+   prevista (commit «H6b R6: shims y despacho de 16 bits» y el de la prueba
+   del ABI). `stubgen` admite `pascal16`, `u16`, `ptr16` y `retf n`; los
+   mapas tienen las catorce entradas; `test/host/test_viokbd16.c` prueba el
+   despacho generado (262 comprobaciones). Decisiones de la implementación
+   (D-279 y la opción b, aprobadas; la consola como servidor de prueba y la
+   elección por argv0, por validar en esta detención):
+   - **D-279 (1) a (3):** `ldt_leer` es el único lector de la LDT, con carga
+     atómica de 64 bits y nombrado en A8.2; `on_bad_pointer = "exception"`
+     es provisional en las catorce entradas; `gen_id16` es una máscara
+     generada y rechaza el id 5 de `TEXT32`.
+   - **Prueba del ABI con las entradas reales (reemplazo de la DLL tipo
+     `SINKAPI`):** la sección «Pruebas» pedía una DLL de prueba de 16 bits
+     generada desde un mapa de prueba. D-273 admite los fixups 16:16
+     importados solo desde `VIOCALLS` y `KBDCALLS`, y el arquitecto decidió
+     no cambiar el cargador ni D-273 (opción b): la prueba llama a las
+     entradas reales con sus firmas reales. El servidor de prueba que
+     registra lo que recibe es la consola compilada con
+     `OS2_TEXT_REGISTRO`, porque el IDL fija `text` en el servidor
+     `console`; la marca solo existe en la imagen `h6ba`
+     (`test/h6ba/README.md`).
+   - **Variantes de falla:** la excepción termina el proceso (D-105 es del
+     hito 7), así que cada caso inválido corre en su propio proceso. Son el
+     mismo binario con otro nombre, elegido por argv0 (D-169), porque
+     `startup` no pasa argumentos (D-147).
+
+   **Prueba del ABI segmentado** (`scripts/test-h6ba.sh B`, aceptada por
+   `scripts/h6ba_comprobar.py`; `out/test-h6ba-2.log`):
+   - **A:** en las nueve llamadas válidas, SP al volver es SP antes de la
+     llamada más `n`, y `n` coincide con la firma histórica escrita en la
+     prueba: 16 (`VioScrollUp`), 6 (`VioSetCurPos` y `VioGetMode`), 10
+     (`VioGetCurPos`, en las dos pilas), 12 (`VioWrtCellStr`), 14
+     (`VioReadCellStr`), 8 (`VioWrtTTY`) y 2 (`KbdFlushBuffer`).
+   - **B:** la consola recibió los valores distintos de `VioScrollUp` (1, 2,
+     20, 70, 3 y la celda) en orden `_Pascal`. `VioGetCurPos` escribió 7 y
+     33 en dos selectores distintos, desde dos pilas de 16 bits con bases y
+     SP distintos. `VioReadCellStr` leyó las celdas escritas, con `pch` y
+     `pcb` en selectores distintos. `VioWrtTTY` desde el desplazamiento
+     0xFFF0 entregó los 16 bytes, con el último en 0xFFFF.
+   - **C:** en cada llamada, EBX, ECX, EDX, ESI, EDI, EBP, DS, ES, FS, GS,
+     SS, EFLAGS y DF (en 0 y en 1) son iguales al volver, EAX es el APIRET
+     con la mitad alta en 0 y corre la instrucción siguiente a la llamada
+     lejana. Los canarios alrededor de cada búfer quedaron intactos.
+   - **Casos inválidos**, cada uno sin ninguna petición en la consola, con
+     `motivo=excepcion` y una sola línea del monitor con `cs=` distinto de
+     `0x5b` y `lineal=`:
+
+     | Caso | Línea del monitor |
+     | --- | --- |
+     | `VioWrtTTY` un byte más allá del límite (16 bytes desde 0xFFF1) | `excepción de puntero dll=0x3 ordinal=0x13` |
+     | `VioGetCurPos` con un selector sin descriptor | `excepción de puntero dll=0x3 ordinal=0x9 addr=0x0` |
+     | `VioGetCurPos` con la salida en un objeto de solo lectura | `excepción de puntero dll=0x3 ordinal=0x9 addr=0x0` |
+     | `VioGetCurPos` con SS plano de 32 bits | `excepción tipo=1 vector=0xc error=0x0` |
+     | Carga en ES del selector de un objeto solo reservado | `selector 0x6c` |
+     | Lectura de ES:[0] con ES = 0x0007 | `excepción tipo=2 vector=0x0 error=0x181` |
+
+   - **Observación:** la lectura por el selector 0x0007 llega al monitor como
+     violación de EPT (tipo 2, con la calificación como error), no como
+     fallo de página del invitado (vector 14), porque el tile 0 no tiene
+     memoria. La línea lleva `cs=` y `lineal=`, como pide la sección 7.
+   - **Fallas de puntero (D-279, 2):** un selector sin descriptor, uno no
+     presente, una salida en un segmento de solo lectura y un rango que
+     pasa del límite dan hoy la misma excepción de puntero. En OS/2 pueden
+     diferir; no se declaran equivalentes. Un rango de tamaño 0 no se
+     valida (D-172).
+
+   **Diferencias de 16 bits expresadas en tablas del mapa** (frente a
+   `TEXT32`; fuentes en los mapas):
+
+   | Entrada | 32 bits (`TEXT32`) | 16 bits (`VIOCALLS`, `KBDCALLS`) |
+   | --- | --- | --- |
+   | `VioGetMode`, tamaño de la estructura | 36 bytes, con `resvd` | 34 bytes, sin `resvd` |
+   | `VioGetMode`, `cb` mayor que la estructura | más de 36: 12, provisional | de 35 en adelante: 12 |
+   | `KbdCharIn` y `KbdPeek`, estructura | `KBDKEYINFO` de 16 bytes | 10 bytes, sin `ucUniChar` ni `VKey` |
+   | `KbdCharIn`, espera | 0, 1 y 2 (`IO_PEEK`); otro valor: 375 | 0 y 1; otro valor, 2 incluido: 375 |
+   | `VioSetAnsi`, valor distinto de 0 y 1 | 421 | 421, sin observar en 16 bits |
+   | Argumentos `USHORT` | 4 bytes | 2 bytes; salidas con `range_error` sobre 0xFFFF |
+
+   Además, un marco que pasa de 0xFFFF se rechaza (diferencia documentada de
+   R5).
+
+   **Mediciones** (D-279, 4; `scripts/test-h6bm.sh`, imagen `h6bm`,
+   `out/h6bm-medidas.txt`). Cada corrida toma 51 lotes por caso, de unos
+   100 ms cada uno, y da la mediana por llamada. Se hicieron tres corridas
+   válidas por commit. Una cuarta corrida de R6 se descartó porque el
+   servidor `time` no vio la interrupción del PIT en 100 ms (`time:
+   irq pin=2 sin interrupción`). En Fusion el contador avanza en pasos de
+   unos 0,49 µs por llamada con lotes de 4096 (D-201).
+
+   | Medida | Mediana de las medianas | Rango entre corridas |
+   | --- | --- | --- |
+   | `DosSleep(0)` en `01a372a` | 29,28 µs | 28,30 a 31,24 µs |
+   | `DosSleep(0)` en `f440fdd` | 31,24 µs | 29,28 a 36,63 µs |
+   | `DosSleep(0)` en R6 | 29,79 µs | 29,26 a 30,25 µs |
+   | `VioGetCurPos` de `VIOCALLS` (R6) | 36,80 µs | 36,37 a 37,47 µs |
+   | `VioGetCurPos` de `TEXT32` (R6) | 35,53 µs | 35,12 a 35,76 µs |
+   | Bucle de 16 bits sin `VMCALL` (R6) | 0,03 µs | 0,03 µs |
+
+   - `DosSleep(0)` mide el camino completo (incluye `monitor.yield` y el
+     planificador), no el costo puro del `VMCALL`. R6 frente a `01a372a`:
+     +0,51 µs (+1,8 %); R6 frente a `f440fdd`: −1,45 µs (−4,6 %). Las dos
+     diferencias son menores que el rango entre corridas de cada commit.
+   - 16 frente a 32 bits: `VIOCALLS` tarda 1,27 µs más que `TEXT32` (+3,6 %).
+     La distribución de 16 bits es distinta: su mínimo (31,5 µs) es menor
+     que el de 32 bits (34,5 µs), pero su p95 es de unos 132 µs, frente a
+     unos 37 µs en 32 bits. La causa de esa cola no está medida.
 7. **R7. `VIOKBD` dual.** *Detención:* con la comparación.
 8. **R8. N4 y cierre.** `exe2bin` y `wtouch` en la imagen `n4`;
    `docs/revisiones/hito6b-utilidad.md`; `ci.sh --run --limpio`;

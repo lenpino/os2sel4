@@ -386,11 +386,33 @@ link S13CAD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/s13CAD.o" "file $OBJ/s13sa
 cc "$ROOT/test/sm/semtest.c"
 exe_c SEMTEST.EXE semtest.o
 
+# ABI16 (Spec H6b, R6; test/h6ba/README.md): the test of the segmented ABI
+# on the real entries of VIOCALLS and KBDCALLS, with its report through the
+# 32-bit VioWrtTTY of TEXT32. Its six fault variants are the same binary
+# under other names: argv0 chooses the case (startup passes no arguments,
+# D-147).
+as "$ROOT/test/h6ba/abi16asm.asm"
+$WCC -i="$ROOT/guest/h6" -i="$ROOT/test/h6ba" -fo="$OBJ/abi16.o" "$ROOT/test/h6ba/abi16.c"
+link ABI16.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/abi16.o" "file $OBJ/abi16asm.o" "$LIB" \
+    "@$ROOT/test/h6ba/abi16.lnk" "library $ROOT/out/guest/TEXT32.LIB"
+for v in ABIFTTY ABIFSEL ABIFLEC ABIFSS ABIFGP ABIFPF; do
+    cp "$OUT/ABI16.EXE" "$OUT/$v.EXE"
+done
+
 # SINKMED (Spec S11, R0; test/s11/README.md): measurement of DosWrite towards
 # the sink server in the S11 image.
 cc "$ROOT/test/s11/sinkmed.c"
 as "$ROOT/test/s11/sinke.asm"
 link SINKMED.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sinkmed.o" "file $OBJ/sinke.o" "$LIB" "import SinkRead SINKAPI.1"
+
+# SLEEPMED and VIOMED (Spec H6b, R6; D-279, 4; test/h6bm/README.md): the
+# measurements of the h6bm image, on the batches and sinke.o of SINKMED.
+$WCC -i="$ROOT/test/h6bm" -fo="$OBJ/sleepmed.o" "$ROOT/test/h6bm/sleepmed.c"
+link SLEEPMED.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/sleepmed.o" "file $OBJ/sinke.o" "$LIB"
+$WCC -i="$ROOT/guest/h6" -i="$ROOT/test/h6ba" -i="$ROOT/test/h6bm" -fo="$OBJ/viomed.o" "$ROOT/test/h6bm/viomed.c"
+link VIOMED.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viomed.o" "file $OBJ/abi16asm.o" "file $OBJ/sinke.o" "$LIB" \
+    "@$ROOT/test/h6ba/abi16.lnk" "library $ROOT/out/guest/TEXT32.LIB"
+
 # SKVIDA, SKFINO, SKFINU, SKTERM.DLL and SKVER (Spec S11, R4; D-223, D-251).
 cc "$ROOT/test/s11/skvida.c"
 link SKVIDA.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/skvida.o" "$LIB" "import SinkCero SINKAPI.2"
