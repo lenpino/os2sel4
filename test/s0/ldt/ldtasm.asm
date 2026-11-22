@@ -26,14 +26,12 @@
 ; s0_sldt() (LDTD, Spec H6b, R3) returns the selector that LDTR holds, with
 ; SLDT; it is not privileged while CR4.UMIP is 0.
 ;
-; With LDT_DUAL (LDTD.EXE, the dual variant of R3) ldt_llamar and its imports
-; are left out: os2sel4 has no DOSCALLS 425 and 426 before R4.
+; LDTD.EXE (LDT_DUAL) also calls ldt_llamar since Spec H6b, R4 (D-276):
+; os2sel4 has DOSCALLS 425 and 426.
 .386p
 .model flat
-ifndef LDT_DUAL
 extrn DosFlatToSel:near
 extrn DosSelToFlat:near
-endif
 
 _TEXT16 segment word public use16 'CODE'
 ptr16 dd rutina16
@@ -107,7 +105,6 @@ s0_sldt proc near
     ret
 s0_sldt endp
 
-ifndef LDT_DUAL
 public ldt_llamar
 ldt_llamar proc near
     push ebp
@@ -168,6 +165,5 @@ despues:
     pop ebp
     ret
 ldt_llamar endp
-endif
 _TEXT ends
 end

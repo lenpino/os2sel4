@@ -380,8 +380,16 @@ y comprobada con `VBoxManage list runningvms`.
      hilo (condición 1).
 
    *Detención:* con la comparación.
-4. **R4. `DosFlatToSel` y `DosSelToFlat` (D-276).** Las variantes de
-   conversión de la sonda `LDT`, duales, con la misma regla.
+4. **R4. `DosFlatToSel` y `DosSelToFlat` (D-276).** En curso:
+   implementación en el commit «H6b R4: DosFlatToSel y DosSelToFlat»,
+   detenida en la comparación dual. Las dos son entradas locales de
+   `DOSCALLS.DLL` en `guest/doscalls/flatsel.asm`, con la convención y la
+   semántica de D-276, calculadas solo en EAX. Las cinco variantes de
+   conversión corren en `LDTD.EXE`, en su propio proceso, con las mismas
+   entradas que en `LDT`. No escriben las entradas ni el resultado cuando
+   salen de una dirección; escriben si EAX es el esperado, los registros
+   conservados, CF y los bytes retirados de la pila. Texto original: las
+   variantes de conversión de la sonda `LDT`, duales, con la misma regla.
 5. **R5. Monitor con CS de 16 bits.** Secciones 5 (marco y retorno) y 7.
    Pruebas del host del cálculo del marco y de las líneas de registro.
 6. **R6. Shims y despacho de 16 bits (D-274).** Extensiones de `stubgen`

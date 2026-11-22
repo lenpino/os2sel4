@@ -330,6 +330,25 @@ params = [
   { name = "p", type = "u32" },
 ]
 
+# Pointer conversion (Spec H6b, R4; D-276): local in the guest DOSCALLS.DLL
+# (guest/doscalls/flatsel.asm), without VMCALL nor marshalling (D-32 does not
+# apply): register convention, argument and result in EAX, no parameters on
+# the stack.
+
+[[export]]
+ordinal = 425
+name = "DosFlatToSel"
+kind = "local"
+impl = "dos_flat_to_sel"
+source = "fuentes.md, «DosFlatToSel y DosSelToFlat»: os2386.lib (nombre y ordinal); «Observado en ArcaOS 20.45, 16 de noviembre de 2026, sonda LDT» (D-276)"
+
+[[export]]
+ordinal = 426
+name = "DosSelToFlat"
+kind = "local"
+impl = "dos_sel_to_flat"
+source = "fuentes.md, «DosFlatToSel y DosSelToFlat»: os2386.lib (nombre y ordinal); «Observado en ArcaOS 20.45, 16 de noviembre de 2026, sonda LDT» (D-276)"
+
 # Private mutex semaphores (Spec SM, R2; D-216 to D-219, D-246): os2sem, in the
 # OS/2 server. Ordinals, signatures and codes: docs/fuentes.md, row «Semáforo
 # mutex». A bad output pointer of DosCreateMutexSem and DosQueryMutexSem

@@ -51,4 +51,9 @@ de R0» de `docs/specs/H6b.md`.
   descriptor de SG24-4640, §1.3.5 (fila «Descriptores de la LDT» de
   `docs/fuentes.md`). Las instrucciones `LAR` y `LSL` son de la arquitectura
   x86; no hay en el corpus una fuente de IBM sobre ellas.
-- **Dual:** no. **Excluido de la comparación:** no aplica.
+- **Dual:** no. **Excluido de la comparación:** no aplica. La variante dual
+  es `LDTD.EXE` (`test/h6b/README.md`). Desde H6b R4 (D-276), `LDTD` hace
+  también las cinco llamadas de conversión en su propio proceso, con las
+  mismas entradas y sin el manejador de excepciones. No escribe las entradas
+  ni el resultado cuando salen de una dirección: escribe si EAX es el
+  esperado, los registros conservados, CF y los bytes retirados de la pila.

@@ -28,8 +28,8 @@
  * selectors.
  *
  * LDTD.EXE (LDT_DUAL; Spec H6b, R3) is the dual variant: it runs in ArcaOS
- * and in os2sel4, without the exception handler nor DOSCALLS 425 and 426,
- * and writes no address nor any selector taken from one, since the arenas
+ * and in os2sel4, without the exception handler, and writes no address
+ * nor any selector taken from one, since the arenas
  * differ: only LAR without the accessed bit, the A bit apart (D-275, 5),
  * LSL, ZF and sizes. Cases:
  *   sldt         the selector that LDTR holds (row «Selector de la LDT»)
@@ -47,6 +47,12 @@
  *                hilo2 (mismo_selector), without writing it
  *   grande       DosAllocMem and DosFreeMem of 32 MB committed (os2sel4
  *                logs the hold of the lock of the LDT)
+ *   f2s, f2s_borde, f2s_alto, s2f, s2f_mal   the conversion variants of
+ *                LDT with the same inputs, in this process (Spec H6b, R4;
+ *                D-276): eax_esperado, the kept registers, CF and the bytes
+ *                removed from the stack; the inputs and EAX only where they
+ *                are constants; LAR and LSL of both halves of a DosFlatToSel
+ *                result (<case>_res_alto, <case>_res_bajo)
  *   base_*       as in LDT2, last: a wrong base faults
  */
 
@@ -292,6 +298,70 @@ static void retirada(const char *c, const char *despues, ULONG *previo)
     medir(despues, h_sel);
 }
 
+/* D-276: the result of DosFlatToSel for the address d. */
+static ULONG f2s_esperado(ULONG d)
+{
+    return d >= 0x20000000u ? 0 : ((d >> 13) | 7u) << 16 | (d & 0xFFFFu);
+}
+
+/* LAR and LSL of one half of the result of DosFlatToSel, as <c>_<mitad>. */
+static void medir_mitad(const char *c, const char *mitad, ULONG sel)
+{
+    static char nombre[32];
+    ULONG n = 0, i;
+
+    for (i = 0; c[i] && n < sizeof nombre - 1; i++)
+        nombre[n++] = c[i];
+    for (i = 0; mitad[i] && n < sizeof nombre - 1; i++)
+        nombre[n++] = mitad[i];
+    nombre[n] = 0;
+    medir(nombre, sel);
+}
+
+/* One call of the conversion variants (Spec H6b, R4; D-276), in one
+ * process. An input or a result taken from an address is not written, only
+ * whether EAX is the expected one; constant ones (crudo) are written too.
+ * Of EFLAGS only CF, the one that D-276 reproduces. */
+static void llamada_dual(const char *c, ULONG cual, ULONG eax_in, ULONG pila_in, ULONG esperado, ULONG crudo)
+{
+    static const char *const regs[] = { "ebx", "ecx", "edx", "esi", "edi", "ebp" };
+    ULONG out[9], i;
+
+    for (i = 0; i < 9; i++)
+        out[i] = 0xEEEEEEEEu;
+    ldt_llamar(cual, eax_in, pila_in, out);
+    if (crudo) {
+        s0_hex(c, "entrada_eax", eax_in);
+        s0_hex(c, "entrada_pila", pila_in);
+        s0_hex(c, "eax", out[0]);
+    }
+    s0_dec(c, "eax_esperado", out[0] == esperado);
+    for (i = 0; i < 6; i++)
+        s0_hex(c, regs[i], out[i + 1]);
+    s0_dec(c, "cf", out[7] & 1u);
+    s0_hex(c, "pila_retirada", out[8]);
+    if (cual == 0) {
+        /* Either half of EAX may be a selector. */
+        medir_mitad(c, "_res_alto", out[0] >> 16);
+        medir_mitad(c, "_res_bajo", out[0] & 0xFFFFu);
+    }
+}
+
+/* The variants F2S, F2SBORDE, F2SALTO, S2F and S2FMAL of LDT, with their inputs. */
+static void conversiones(void)
+{
+    void *a = reservar("obj_a", 2 * K64, PAG_READ | PAG_WRITE | PAG_COMMIT);
+    void *b = reservar("obj_b", K64, PAG_READ | PAG_WRITE | PAG_COMMIT);
+    ULONG pa = (ULONG)a, pb = (ULONG)b;
+
+    llamada_dual("f2s", 0, pa + 0x1234u, pb + 0x5678u, f2s_esperado(pa + 0x1234u), 0);
+    llamada_dual("f2s_borde", 0, pa + 0xFFFFu, pa + K64, f2s_esperado(pa + 0xFFFFu), 0);
+    llamada_dual("f2s_alto", 0, 0x30000000u, 0x7FFF0000u, 0, 1);
+    llamada_dual("s2f", 1, sel_de(pa + 0x1234u) << 16 | 0x1234u, sel_de(pb + 0x5678u) << 16 | 0x5678u,
+                 pa + 0x1234u, 0);
+    llamada_dual("s2f_mal", 1, 0xFFFF0000u, 0x00070000u, 0x1FFF0000u, 1);
+}
+
 static void dual(const S0_ENTRADA *e)
 {
     void *g;
@@ -308,6 +378,7 @@ static void dual(const S0_ENTRADA *e)
     g = reservar("grande", 0x2000000u, PAG_READ | PAG_WRITE | PAG_COMMIT);
     if (g != 0)
         s0_dec("grande", "free_apiret", DosFreeMem(g));
+    conversiones();
     ldt2_bases();
 }
 

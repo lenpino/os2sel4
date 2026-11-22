@@ -34,6 +34,12 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   el bloque en cero en la vista del hilo que llama; códigos 87, 8 y 87 de
   `TLM`. Las exporta `doscalls_exports.lnk` (generado) con el nombre de su
   `impl` en `api/doscalls.toml`.
+- `flatsel.asm` (escrito a mano; H6b, R4; D-276): `DosFlatToSel` (425) y
+  `DosSelToFlat` (426), locales, sin VMCALL ni marshalling. Convención por
+  registros: argumento y resultado en EAX, sin tocar la pila ni los demás
+  registros, y CF apagado. `DosFlatToSel` devuelve 0 desde 512 MB, y
+  `DosSelToFlat` no valida el selector. Las exporta `doscalls_exports.lnk`
+  con el nombre de su `impl`.
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal

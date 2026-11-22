@@ -52,6 +52,7 @@ gcc -std=c11 -O2 -Wall -Wextra -Werror -I"$ROOT/lib/lx" -o "$TOOLS/lxdump" "$ROO
 wasm -q -fo="$OUT/doscalls_stubs.o" "$GEN/guest/doscalls_stubs.asm"
 wasm -q -i="$ROOT/guest/doscalls" -fo="$OUT/trampolin.o" "$ROOT/guest/doscalls/trampolin.asm"
 $WCC -fo="$OUT/tlm.o" "$ROOT/guest/doscalls/tlm.c"
+wasm -q -fo="$OUT/flatsel.o" "$ROOT/guest/doscalls/flatsel.asm"
 cat > "$OUT/doscalls.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
@@ -60,6 +61,7 @@ name $OUT/DOSCALLS.DLL
 file $OUT/doscalls_stubs.o
 file $OUT/trampolin.o
 file $OUT/tlm.o
+file $OUT/flatsel.o
 @$GEN/guest/doscalls_exports.lnk
 @$ROOT/guest/doscalls/privadas.lnk
 LNK

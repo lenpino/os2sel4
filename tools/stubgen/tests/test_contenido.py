@@ -38,6 +38,7 @@ class Contenido(unittest.TestCase):
         # (R3) and DosQueryMutexSem (336), and since Spec S12 (R4) DosRead (281) and DosOpen (273).
         # Since Spec H6 (R2), the provisional entries of N4 are left out too (test_h6),
         # and since R7 the module TEXT32, which hello.exe does not import (test_h6).
+        # Since Spec H6b (R4; D-276), the local DosFlatToSel (425) and DosSelToFlat (426).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports
                 if e.clase not in ("private", "provisional") and d.nombre != "TEXT32"}
         esperado = importaciones_de_hello()
@@ -45,7 +46,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
                                            "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.334", "DOSCALLS.335",
                                            "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281", "DOSCALLS.273",
-                                           "DOSCALLS.454", "DOSCALLS.455"})
+                                           "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -54,6 +55,9 @@ class Contenido(unittest.TestCase):
         self.assertEqual(clases.pop("NLS.6"), "local")
         self.assertEqual(clases.pop("DOSCALLS.454"), "local")
         self.assertEqual(clases.pop("DOSCALLS.455"), "local")
+        # Spec H6b, R4 (D-276): the pointer conversions, local in DOSCALLS.
+        self.assertEqual(clases.pop("DOSCALLS.425"), "local")
+        self.assertEqual(clases.pop("DOSCALLS.426"), "local")
         self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65521"), "private")
         # Spec S13, R1: the private termination protocol.

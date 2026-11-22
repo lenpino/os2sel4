@@ -5,7 +5,8 @@
 # Runs in the container; from macOS it re-runs itself there automatically.
 #   out/gen/            generated code (idl/ and api/)
 #   out/test-dll/       test DOSCALLS.DLL: only the stubs and, since S10 (R6),
-#                       the local APIs of guest/doscalls/tlm.c, which its
+#                       the local APIs of guest/doscalls/tlm.c and, since H6b
+#                       (R4), flatsel.asm, which its
 #                       exports name; not used outside the tests (R3)
 #   out/guest/          real DOSCALLS.DLL and NLS.DLL and the S6b test guests
 
@@ -23,6 +24,7 @@ rm -rf "$DLL_DIR"
 mkdir -p "$DLL_DIR"
 wasm -q -fo="$DLL_DIR/doscalls_stubs.o" "$GEN/guest/doscalls_stubs.asm"
 wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/tlm.o" "$ROOT/guest/doscalls/tlm.c"
+wasm -q -fo="$DLL_DIR/flatsel.o" "$ROOT/guest/doscalls/flatsel.asm"
 # Own base and internal fixups kept, without flag 10h (Spec S6a, R5; D-70):
 # the base is documented in guest/doscalls/README.md.
 DOSCALLS_BASE=${DOSCALLS_BASE:-0x1C000000}
@@ -35,6 +37,7 @@ option togglerelocs
 name $DLL_DIR/DOSCALLS.DLL
 file $DLL_DIR/doscalls_stubs.o
 file $DLL_DIR/tlm.o
+file $DLL_DIR/flatsel.o
 @$GEN/guest/doscalls_exports.lnk
 LNK
 wlink @"$DLL_DIR/doscalls.lnk"
