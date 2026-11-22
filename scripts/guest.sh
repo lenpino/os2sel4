@@ -6,8 +6,9 @@
 #                  memory APIs (guest/doscalls/), base 0x1C000000
 #   NLS.DLL        local DosQueryDBCSEnv (guest/nls/) and, since H6 (R2), the
 #                  stub of the provisional NLS 5, base 0x1D000000
-#   VIOCALLS.DLL and KBDCALLS.DLL: modules without exports (guest/vacia/;
-#                  Spec H6, R2), bases 0x1D400000 and 0x1D800000
+#   VIOCALLS.DLL and KBDCALLS.DLL: since H6b (R6), the generated USE16 shims
+#                  of the 16-bit maps (D-274), bases 0x1D400000 and
+#                  0x1D800000
 #   TEXT32.DLL     generated stubs of the 32-bit console API (Spec H6, R7;
 #                  D-268), base 0x1DC00000
 #   TEXT32.LIB and OS2CHAR2.LIB: its import libraries, generated from the
@@ -85,16 +86,19 @@ file $OUT/nls_stubs.o
 LNK
 wlink @"$OUT/nls.lnk"
 
-# VIOCALLS and KBDCALLS (Spec H6, R2; decision 4 of H6): no exports and no
-# entry routine; their 16-bit ordinals arrive in the stage 2.
-wasm -q -fo="$OUT/vacia.o" "$ROOT/guest/vacia/vacia.asm"
+# VIOCALLS and KBDCALLS (Spec H6b, R6; D-274): only the generated USE16
+# shims, no entry routine. wlink makes their object 16:16_ALIAS and puts it
+# on a 64 KB boundary (Spec H6b, section 1).
 for m in VIOCALLS:0x1D400000 KBDCALLS:0x1D800000; do
+    n=$(echo "${m%%:*}" | tr '[:upper:]' '[:lower:]')
+    wasm -q -fo="$OUT/${n}_stubs.o" "$GEN/guest/${n}_stubs.asm"
     cat > "$OUT/${m%%:*}.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
 option offset=${m#*:}
 name $OUT/${m%%:*}.DLL
-file $OUT/vacia.o
+file $OUT/${n}_stubs.o
+@$GEN/guest/${n}_exports.lnk
 LNK
     wlink @"$OUT/${m%%:*}.lnk"
 done

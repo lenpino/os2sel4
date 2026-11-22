@@ -9,7 +9,7 @@ returns a dict {relative path: text}.
 
 from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
-                    VENTANA_TAREA, TIPOS_SEMANTICOS, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
+                    VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
@@ -449,6 +449,36 @@ class _Api:
     def arg(self, nombre):
         return f"a[{self.idx[nombre]}]"
 
+    def ptr_ok(self, p, size):
+        """Rules 1 to 3 for ptr p and size; a ptr16 also needs size within its
+        segment (d_<p>, the bytes to the end, 0 if the descriptor does not allow
+        the access; Spec H6b, section 5). A range of size 0 is not validated
+        (D-172), even without a descriptor (D-279, 2)."""
+        dirp = self.arg(p.nombre)
+        if not p.ancho16:
+            return f"gen_ptr_ok({dirp}, {size})"
+        return f"gen_ptr16_ok({dirp}, {size}, d_{p.nombre})"
+
+    def leer_marco(self):
+        """Spec H6b, R6 (D-274): the arguments of a 16-bit entry, read from the
+        frame at args in _Pascal order (the first one at the highest address;
+        fuentes.md «Orden de los argumentos _Pascal»); every ptr16 is converted
+        to a linear address with gen_monitor_ptr16."""
+        exp = self.exp
+        self.e(f"    if (gen_guest_read(args, m, {exp.marco}u) != 0)")
+        self.e(f"        {self.mala('args')}")
+        off = exp.marco
+        for p in exp.params:
+            off -= p.ancho16
+            if p.tipo == "ptr":
+                escribe = 1 if p.dir in ("out", "inout") else 0
+                self.e(f"    /* {p.nombre}: ptr16 at frame + {off} */")
+                self.e(f"    d_{p.nombre} = gen_monitor_ptr16(gen_le_get(m + {off}u, 4u), {escribe}, &{self.arg(p.nombre)});")
+                self.e(f"    if (d_{p.nombre} == 0)")
+                self.e(f"        {self.arg(p.nombre)} = 0;")
+            else:
+                self.e(f"    {self.arg(p.nombre)} = gen_le_get(m + {off}u, 2u);   /* {p.nombre}: u16 at frame + {off} */")
+
     def size(self, p):
         if isinstance(p.size, int):
             return f"{p.size}u"
@@ -626,7 +656,7 @@ class _Api:
             self.e(f"    o_{p.nombre} = os_handle_index(os_handle({valor}));")
         else:
             self.e(f"    o_{p.nombre} = (uint32_t){valor};")
-        self.e(f"    if (gen_guest_write({dirp}, &o_{p.nombre}, 4) != 0) {{")
+        self.e(f"    if (gen_guest_write({dirp}, &o_{p.nombre}, {ancho_escalar(p)}) != 0) {{")
         self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
         self.e(f"        {self.mala(dirp)}")
         self.e("    }")
@@ -642,7 +672,7 @@ class _Api:
         else:
             c = st.campo(lon.campo)
             self.e(f"    /* length {lon.campo}, rule {lon.regla} ({lon.source}) */")
-            self.e(f"    if (!gen_ptr_ok({dirp}, {c.ancho}u) || gen_guest_read({dirp}, s_{p.nombre}, {c.ancho}u) != 0)")
+            self.e(f"    if (!{self.ptr_ok(p, f'{c.ancho}u')} || gen_guest_read({dirp}, s_{p.nombre}, {c.ancho}u) != 0)")
             self.e(f"        {self.mala(dirp)}")
             self.e(f"    l_{p.nombre} = gen_le_get(s_{p.nombre}, {c.ancho}u);")
             if lon.regla == "minimum":
@@ -663,7 +693,7 @@ class _Api:
                     self.e(f"        n_{p.nombre} = c_{p.nombre} = {f}u;")
                 self.e("    else")
                 self.e(f"        n_{p.nombre} = c_{p.nombre} = {c.ancho}u;")
-        self.e(f"    if (!gen_ptr_ok({dirp}, n_{p.nombre}))")
+        self.e(f"    if (!{self.ptr_ok(p, f'n_{p.nombre}')})")
         self.e(f"        {self.mala(dirp)}")
 
     def valor_campo(self, p, c):
@@ -768,6 +798,11 @@ class _Api:
         n = len(exp.params)
         if n:
             self.e(f"    uint32_t a[{n}];")
+        if exp.marco:
+            self.e(f"    uint8_t m[{exp.marco}];")
+            for p in exp.params:
+                if p.tipo == "ptr":
+                    self.e(f"    uint32_t d_{p.nombre};")
         for v in (list(tam.values()) + list(cap.values()) + list(val.values())
                   + [f"v_{q}" for q in sorted(exp.tamanos_ptr)]):
             self.e(f"    uint32_t {v};")
@@ -790,7 +825,9 @@ class _Api:
         else:
             self.e("    struct gen_msg req;")
         self.e()
-        if n:
+        if exp.marco:
+            self.leer_marco()
+        elif n:
             self.e("    if (gen_guest_read(args, a, sizeof a) != 0)")
             self.e(f"        {self.mala('args')}")
         else:
@@ -800,7 +837,11 @@ class _Api:
         for q in sorted(exp.tamanos_ptr):
             dirq = self.arg(q)
             self.e(f"    /* {q}: inout ptr, its value is a size (Spec H6, R7, E4) */")
-            self.e(f"    if (!gen_ptr_ok({dirq}, 4) || gen_guest_read({dirq}, &v_{q}, 4) != 0)")
+            pq = next(x for x in exp.params if x.nombre == q)
+            w = ancho_escalar(pq)
+            if w != 4:
+                self.e(f"    v_{q} = 0;")
+            self.e(f"    if (!{self.ptr_ok(pq, w)} || gen_guest_read({dirq}, &v_{q}, {w}) != 0)")
             self.e(f"        {self.mala(dirq)}")
         for p in estructuras:
             self.validar_struct(p)
@@ -817,7 +858,7 @@ class _Api:
                     # Spec H6, R7 (E5): only the first max bytes count.
                     self.e(f"    /* truncate: {p.recorte} */")
                     self.e(f"    {tam[p.nombre]} = gen_min({tam[p.nombre]}, gen_min({campo.max}u, {limite}));")
-                self.e(f"    if (!gen_ptr_ok({dirp}, {tam[p.nombre]}))")
+                self.e(f"    if (!{self.ptr_ok(p, tam[p.nombre])})")
                 self.e(f"        {self.mala(dirp)}")
                 if not frag and p.recorte is None:
                     self.e(f"    if ({tam[p.nombre]} > gen_min({campo.max}u, {limite}))")
@@ -829,10 +870,10 @@ class _Api:
                 else:
                     limite = "GEN_WINDOW_BYTES" if campo.window else "gen_max_bytes()"
                     self.e(f"    {cap[p.nombre]} = gen_min(gen_min({self.size(p)}, {campo.max}u), {limite});")
-                self.e(f"    if (!gen_ptr_ok({dirp}, {cap[p.nombre]}))")
+                self.e(f"    if (!{self.ptr_ok(p, cap[p.nombre])})")
                 self.e(f"        {self.mala(dirp)}")
             if p.nombre not in tam and p.nombre not in cap:
-                self.e(f"    if (!gen_ptr_ok({dirp}, {self.size(p)}))")
+                self.e(f"    if (!{self.ptr_ok(p, self.size(p))})")
                 self.e(f"        {self.mala(dirp)}")
 
         # Reading of the inputs. A fragmentable bytes is only checked here and
@@ -840,7 +881,10 @@ class _Api:
         for p in lee:
             dirp = self.arg(p.nombre)
             if p.nombre in val:
-                self.e(f"    if (gen_guest_read({dirp}, &{val[p.nombre]}, 4) != 0)")
+                w = ancho_escalar(p)
+                if w != 4:
+                    self.e(f"    {val[p.nombre]} = 0;")
+                self.e(f"    if (gen_guest_read({dirp}, &{val[p.nombre]}, {w}) != 0)")
             elif frag or vent is not None:
                 self.e(f"    if (gen_guest_check({dirp}, {tam[p.nombre]}, 0) != 0)")
             else:
@@ -1080,6 +1124,26 @@ class _Api:
         self.e("    }")
 
 
+def _id16(m, remotas):
+    """Spec H6b, R6 (D-279, 3): gen_id16, a mask of the DLL ids of the pascal16
+    maps in words of 64 bits, and gen_frame16, the frame of each entry."""
+    ids = sorted(d.id for d in m.dlls if d.convencion == "pascal16")
+    palabras = {}
+    for i in ids:
+        palabras[i >> 6] = palabras.get(i >> 6, 0) | 1 << (i & 63)
+    lineas = ["int gen_id16(uint32_t eax)", "{"]
+    if palabras:
+        lineas += ["    uint32_t d = eax >> 16;", "", "    switch (d >> 6) {"]
+        lineas += [f"    case {k}u: return (int)(0x{v:016X}ull >> (d & 63u) & 1u);" for k, v in sorted(palabras.items())]
+        lineas += ["    default:", "        return 0;", "    }"]
+    else:
+        lineas += ["    (void)eax;", "    return 0;"]
+    lineas += ["}", "", "uint32_t gen_frame16(uint32_t eax)", "{", "    switch (eax) {"]
+    lineas += [f"    case 0x{(d.id << 16) | e.ordinal:08X}u: return {e.marco}u;" for d, e in remotas if e.marco is not None]
+    lineas += ["    default:", "        return 0;", "    }", "}", ""]
+    return lineas
+
+
 def despacho(m):
     # Spec S12, R4: an export whose fixed server is not in this configuration
     # stays out of the table (unknown ordinal, D-23); its hooks are still declared.
@@ -1156,6 +1220,26 @@ void gen_monitor_ldt_exit(uint32_t action);
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
 
 /*
+ * Spec H6b, R6 (D-274, D-279): entries of the 16-bit maps (pascal16). For
+ * them, gen_dispatch receives in edx the linear address of the frame
+ * (SS.base + SP + 4) instead of EDX. gen_id16 is 1 if the DLL id of eax is
+ * that of a pascal16 map, a generated mask without system calls (D-279, 3);
+ * gen_frame16 gives the bytes of arguments of the entry (n of retf n,
+ * D-274, A), 0 if eax is not one of them.
+ */
+int gen_id16(uint32_t eax);
+uint32_t gen_frame16(uint32_t eax);
+
+/*
+ * Conversion of a 16:16 pointer selofs (selector << 16 | offset) of a 16-bit
+ * entry (Spec H6b, section 5; D-279, 1): leaves in *lineal the linear address
+ * and returns the bytes from the offset to the end of the segment, or 0 if
+ * the selector has no descriptor that allows the access (escribe for an
+ * output). The memory is checked afterwards with gen_guest_*.
+ */
+uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal);
+
+/*
  * Error interno (D-92, D-128): estado INTERNAL, estado o APIRET que la
  * operación no declara, respuesta mal formada, o salida fuera de la tabla o
  * del rango con range_error / else = "INTERNAL". El monitor lo informa con
@@ -1214,6 +1298,16 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "    return p + size <= gen_guest_limit;",
         "}",
         "",
+        *([
+            "/* Spec H6b, R6: rules 1 to 3 and the segment of a 16:16 pointer (d bytes to its end). */",
+            "static inline int gen_ptr16_ok(uint32_t p, uint32_t size, uint32_t d)",
+            "{",
+            "    if (size == 0)",
+            "        return 1;   /* a range of size 0 is not validated (D-172; D-279, 2) */",
+            "    return size <= d && gen_ptr_ok(p, size);",
+            "}",
+            "",
+        ] if any(e.marco for d, e in remotas) else []),
         "static void gen_msg_init(struct gen_msg *m, uint32_t label)",
         "{",
         "    unsigned i;",
@@ -1230,7 +1324,7 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "}",
         "",
     ]
-    if any(p.struct is not None for d, e in remotas for p in e.params):
+    if any(p.struct is not None for d, e in remotas for p in e.params) or any(e.marco for d, e in remotas):
         c += [
             "/* Spec H6, R7 (E1, E2): fields of a guest structure, little-endian. */",
             "static inline uint32_t gen_le_get(const uint8_t *b, uint32_t ancho)",
@@ -1281,6 +1375,7 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
         "    }",
         "}",
         "",
+        *_id16(m, remotas),
         "const char *gen_dll_name(uint32_t id_dll)",
         "{",
         "    switch (id_dll) {",

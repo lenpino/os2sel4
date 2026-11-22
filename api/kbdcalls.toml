@@ -1,8 +1,98 @@
-# KBDCALLS map (Spec H6, R2; decision 4 of H6): the module exists in the stage
-# 1 without exports, so that a program that only declares it loads (exe2bin
-# and wtouch of N4). Its 16-bit ordinals arrive in the stage 2 (H6b): a
-# 32-bit LX that calls them needs 16:16 fixups, which D-69 rejects.
+# KBDCALLS map (Spec H6b, R6; D-261, 2, and D-274): the four 16-bit KBD
+# functions of the subset as shims over the neutral service text, the same
+# operations as TEXT32. Ordinals of os2286.lib, signatures of the Toolkit 4.5
+# bsesub.h, convention _Far16 _Pascal and semantics of the 16-bit KBD observed
+# in R1 of H6, as in viocalls.toml.
+#
+# on_bad_pointer = "exception" is provisional (D-279, 2), as in viocalls.toml.
 
 [dll]
 name = "KBDCALLS"
 id = 4
+convention = "pascal16"
+
+# KBDKEYINFO of 16 bits: #pragma pack(2), 10 bytes, without ucUniChar and
+# VKey (fuentes.md «Estructuras de 16 bits que usa la sonda VIOKBD»).
+# fbStatus 0x40 for a character and 0x42 for an arrow or a function key
+# (fuentes.md «fbStatus de las teclas en ArcaOS»). Without a key, only
+# fbStatus = 0 (spec H6, «Lo observado en R1»).
+[[struct]]
+name = "KBDKEYINFO16"
+size = 10
+source = "fuentes.md, «Estructuras de 16 bits que usa la sonda VIOKBD»; «fbStatus de las teclas en ArcaOS» (H6 R1)"
+fields = [
+  { name = "chChar",    offset = 0, type = "u8",  from = "character", range_error = "INTERNAL" },
+  { name = "chScan",    offset = 1, type = "u8",  from = "scan", range_error = "INTERNAL" },
+  { name = "fbStatus",  offset = 2, type = "u8",  from = "ext", values = { tabla = [[0x40, 0], [0x42, 1]], else = "INTERNAL", source = "fuentes.md, «fbStatus de las teclas en ArcaOS» (H6 R1)" } },
+  { name = "bNlsShift", offset = 3, type = "u8",  value = 0 },
+  { name = "fsState",   offset = 4, type = "u16", from = "state", range_error = "INTERNAL" },
+  { name = "time",      offset = 6, type = "u32", from = "ms" },
+]
+
+# KBDINFO of 16 bits: the same five USHORT as the 32-bit one, cb = 10. A cb
+# below 10 gives 376 and writes nothing; otherwise the 10 bytes are written
+# and cb gets 10 (fuentes.md «KbdGetStatus en ventana»).
+[[struct]]
+name = "KBDINFO16"
+size = 10
+source = "fuentes.md, «Estructuras de 16 bits que usa la sonda VIOKBD»; «KbdGetStatus en ventana» (H6 R7)"
+length = { field = "cb", rule = "minimum", error = "ERROR_KBD_INVALID_LENGTH", source = "spec H6, «Lo observado en R1»: cb = 0 y 8 dan 376; cb = 12 escribe cb = 10" }
+fields = [
+  { name = "cb",           offset = 0, type = "u16" },
+  { name = "fsMask",       offset = 2, type = "u16", value = 0x0009 },
+  { name = "chTurnAround", offset = 4, type = "u16", value = 0x000D },
+  { name = "fsInterim",    offset = 6, type = "u16", value = 0 },
+  { name = "fsState",      offset = 8, type = "u16", from = "state", range_error = "INTERNAL" },
+]
+
+# fWait: IO_WAIT (0) and IO_NOWAIT (1); IO_PEEK does not exist in 16 bits, and
+# any other value, 2 included, gives 375 without reaching key_read (spec H6,
+# note of R7 for H6b).
+[[export]]
+ordinal = 4
+name = "KbdCharIn"
+kind = "remote"
+op = "text.key_read"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 4 KBDCHARIN; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 149 a 151"
+status_map = { QUOTA_EXCEEDED = "ERROR_NOT_ENOUGH_MEMORY" }
+params = [
+  { name = "pkbci", type = "ptr16", dir = "out", struct = "KBDKEYINFO16", absent = { when = "present", write = { fbStatus = 0 } } },
+  { name = "fWait", type = "u16", to = "how", values = { tabla = [[0, 1], [1, 0]], else = "ERROR_KBD_INVALID_IOWAIT", source = "fuentes.md, «Firmas de 16 bits del subconjunto» (IO_WAIT 0, IO_NOWAIT 1); spec H6, «Lo observado en R1» (5 da 375) y nota de R7 para H6b (2 da 375)" } },
+  { name = "hkbd",  type = "u16", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: KBD con handle distinto de 0, 439 en ventana" } },
+]
+
+[[export]]
+ordinal = 10
+name = "KbdGetStatus"
+kind = "remote"
+op = "text.key_status"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 10 KBDGETSTATUS; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 219 y 220"
+params = [
+  { name = "pkbdinfo", type = "ptr16", dir = "inout", struct = "KBDINFO16" },
+  { name = "hkbd",     type = "u16", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: KBD con handle distinto de 0, 439 en ventana" } },
+]
+
+[[export]]
+ordinal = 13
+name = "KbdFlushBuffer"
+kind = "remote"
+op = "text.key_flush"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 13 KBDFLUSHBUFFER; «Firmas de 16 bits del subconjunto»: bsesub.h, línea 170"
+params = [
+  { name = "hkbd", type = "u16", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: KBD con handle distinto de 0, 439 en ventana" } },
+]
+
+[[export]]
+ordinal = 22
+name = "KbdPeek"
+kind = "remote"
+op = "text.key_peek"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 22 KBDPEEK; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 153 y 154"
+params = [
+  { name = "pkbci", type = "ptr16", dir = "out", struct = "KBDKEYINFO16", absent = { when = "present", write = { fbStatus = 0 } } },
+  { name = "hkbd",  type = "u16", values = { tabla = [[0, 0]], else = "ERROR_KBD_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: KBD con handle distinto de 0, 439 en ventana" } },
+]

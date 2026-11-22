@@ -1,8 +1,186 @@
-# VIOCALLS map (Spec H6, R2; decision 4 of H6): the module exists in the stage
-# 1 without exports, so that a program that only declares it loads (exe2bin
-# and wtouch of N4). Its 16-bit ordinals arrive in the stage 2 (H6b): a
-# 32-bit LX that calls them needs 16:16 fixups, which D-69 rejects.
+# VIOCALLS map (Spec H6b, R6; D-261, 2, and D-274): the ten 16-bit VIO
+# functions of the subset as shims over the neutral service text
+# (idl/core/text.toml), the same operations as TEXT32. Ordinals of os2286.lib
+# and signatures of the Toolkit 4.5 bsesub.h; convention _Far16 _Pascal: the
+# arguments in signature order, the first at the highest address of the
+# frame, and retf n with 4 per ptr16 and 2 per u16 (D-274, A). Semantics: the
+# 16-bit VIO observed in R1 of H6 (spec H6, «Lo observado en R1»).
+#
+# on_bad_pointer = "exception" is provisional (D-279, 2): a selector without
+# descriptor, one not present, a read-only segment as an output and a range
+# past the limit may give different faults in OS/2. A range of size 0 is not
+# validated (D-172).
 
 [dll]
 name = "VIOCALLS"
 id = 3
+convention = "pascal16"
+
+# VIOMODEINFO of 16 bits: #pragma pack(1), without resvd; offsets by
+# calculation (fuentes.md «Estructuras de 16 bits que usa la sonda VIOKBD»),
+# values observed in a window (fuentes.md «VioGetMode en ventana»). cb follows
+# the table «VioGetMode y cb» of spec H6: 0 and 1 write nothing, 2 gives the
+# size, 3 to 34 round down to the end of the last whole field, 35 and more 12.
+[[struct]]
+name = "VIOMODEINFO16"
+size = 34
+source = "fuentes.md, «Estructuras de 16 bits que usa la sonda VIOKBD»; «VioGetMode en ventana» (H6 R7)"
+length = { field = "cb", rule = "truncate", over = 12, source = "spec H6, «Lo observado en R1», tabla «VioGetMode y cb»: de 35 a 40, 12" }
+fields = [
+  { name = "cb",             offset = 0,  type = "u16" },
+  { name = "fbType",         offset = 2,  type = "u8",  value = 1 },
+  { name = "color",          offset = 3,  type = "u8",  value = 4 },
+  { name = "col",            offset = 4,  type = "u16", from = "cols", range_error = "INTERNAL" },
+  { name = "row",            offset = 6,  type = "u16", from = "rows", range_error = "INTERNAL" },
+  { name = "hres",           offset = 8,  type = "u16", value = 640 },
+  { name = "vres",           offset = 10, type = "u16", value = 400 },
+  { name = "fmt_ID",         offset = 12, type = "u8",  value = 0 },
+  { name = "attrib",         offset = 13, type = "u8",  value = 1 },
+  { name = "buf_addr",       offset = 14, type = "u32", value = 0xB8000 },
+  { name = "buf_length",     offset = 18, type = "u32", from = "buf_bytes" },
+  { name = "full_length",    offset = 22, type = "u32", from = "buf_bytes" },
+  { name = "partial_length", offset = 26, type = "u32", from = "buf_bytes" },
+  { name = "ext_data_addr",  offset = 30, type = "u32", value = 0 },
+]
+
+[[export]]
+ordinal = 3
+name = "VioGetAnsi"
+kind = "remote"
+op = "text.ansi_get"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 3 VIOGETANSI; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 650 y 651"
+params = [
+  { name = "pfAnsi", type = "ptr16", dir = "out", size = 2, from = "on", range_error = "INTERNAL" },
+  { name = "hvio",   type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+[[export]]
+ordinal = 5
+name = "VioSetAnsi"
+kind = "remote"
+op = "text.ansi_set"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 5 VIOSETANSI; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 647 y 648"
+params = [
+  { name = "fAnsi", type = "u16", to = "on", values = { tabla = [[0, 0], [1, 1]], else = "ERROR_VIO_INVALID_PARMS", source = "fuentes.md, «Firmas de 16 bits del subconjunto» (ANSI_ON 1 y ANSI_OFF 0); otro valor: 421 como en TEXT32, sin observar en 16 bits" } },
+  { name = "hvio",  type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+[[export]]
+ordinal = 7
+name = "VioScrollUp"
+kind = "remote"
+op = "text.scroll_up"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 7 VIOSCROLLUP; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 576 a 582"
+params = [
+  { name = "usTopRow",   type = "u16", to = "top" },
+  { name = "usLeftCol",  type = "u16", to = "left" },
+  { name = "usBotRow",   type = "u16", to = "bottom" },
+  { name = "usRightCol", type = "u16", to = "right" },
+  { name = "cbLines",    type = "u16", to = "lines" },
+  { name = "pCell",      type = "ptr16", dir = "in", size = 2, to = "cell" },
+  { name = "hvio",       type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+[[export]]
+ordinal = 9
+name = "VioGetCurPos"
+kind = "remote"
+op = "text.cursor_get"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 9 VIOGETCURPOS; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 460 a 462"
+params = [
+  { name = "pusRow",    type = "ptr16", dir = "out", size = 2, from = "row", range_error = "INTERNAL" },
+  { name = "pusColumn", type = "ptr16", dir = "out", size = 2, from = "col", range_error = "INTERNAL" },
+  { name = "hvio",      type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+# Cells beyond the window are beyond the end of the screen too: the call cuts
+# there, as in TEXT32.
+[[export]]
+ordinal = 10
+name = "VioWrtCellStr"
+kind = "remote"
+op = "text.write_cells"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 10 VIOWRTCELLSTR; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 556 a 560"
+params = [
+  { name = "pchCellStr", type = "ptr16", dir = "in", size = "cb", to = "buf", truncate = { source = "spec H6, «Lo observado en R1»: al final de la pantalla se recortan sin desplazar; la pantalla cabe en la ventana (console.c)" } },
+  { name = "cb",         type = "u16" },
+  { name = "usRow",      type = "u16", to = "row" },
+  { name = "usColumn",   type = "u16", to = "col" },
+  { name = "hvio",       type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+[[export]]
+ordinal = 13
+name = "VioWrtCharStr"
+kind = "remote"
+op = "text.write_chars"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 13 VIOWRTCHARSTR; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 562 a 566"
+params = [
+  { name = "pchStr",   type = "ptr16", dir = "in", size = "cb", to = "buf", truncate = { source = "spec H6, «Lo observado en R1»: al final de la pantalla se recortan sin desplazar; la pantalla cabe en la ventana (console.c)" } },
+  { name = "cb",       type = "u16" },
+  { name = "usRow",    type = "u16", to = "row" },
+  { name = "usColumn", type = "u16", to = "col" },
+  { name = "hvio",     type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+[[export]]
+ordinal = 15
+name = "VioSetCurPos"
+kind = "remote"
+op = "text.cursor_set"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 15 VIOSETCURPOS; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 464 a 466"
+params = [
+  { name = "usRow",    type = "u16", to = "row" },
+  { name = "usColumn", type = "u16", to = "col" },
+  { name = "hvio",     type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+# Beyond the window, in chunks like DosWrite, as in TEXT32.
+[[export]]
+ordinal = 19
+name = "VioWrtTTY"
+kind = "remote"
+op = "text.tty"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 19 VIOWRTTTY; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 618 a 620"
+params = [
+  { name = "pch",  type = "ptr16", dir = "in", size = "cb", to = "buf" },
+  { name = "cb",   type = "u16" },
+  { name = "hvio", type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+[[export]]
+ordinal = 21
+name = "VioGetMode"
+kind = "remote"
+op = "text.mode"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 21 VIOGETMODE; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 525 y 526"
+params = [
+  { name = "pvioModeInfo", type = "ptr16", dir = "inout", struct = "VIOMODEINFO16" },
+  { name = "hvio",         type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]
+
+# pcb is the length asked for and receives the length read (E4, a USHORT); an
+# odd length is rounded down by the server.
+[[export]]
+ordinal = 24
+name = "VioReadCellStr"
+kind = "remote"
+op = "text.read_cells"
+on_bad_pointer = "exception"
+source = "fuentes.md, «Ordinales de 16 bits del subconjunto»: 24 VIOREADCELLSTR; «Firmas de 16 bits del subconjunto»: bsesub.h, líneas 544 a 548"
+params = [
+  { name = "pchCellStr", type = "ptr16", dir = "out",   size = "pcb", from = "buf" },
+  { name = "pcb",        type = "ptr16", dir = "inout", size = 2,     from = "n", range_error = "INTERNAL" },
+  { name = "usRow",      type = "u16", to = "row" },
+  { name = "usColumn",   type = "u16", to = "col" },
+  { name = "hvio",       type = "u16", values = { tabla = [[0, 0]], else = "ERROR_VIO_INVALID_HANDLE", source = "spec H6, «Lo observado en R1»: VIO con handle distinto de 0, 436" } },
+]

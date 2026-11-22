@@ -11,6 +11,38 @@ remote one, but the monitor does not dispatch it (D-23).
 CABECERA = "Generado por stubgen a partir de api/. No editar."
 
 
+def stubs16(dll):
+    """Spec H6b, R6 (D-274): USE16 shim of every entry of a pascal16 map:
+    EAX = (dll << 16) | ordinal, vmcall and retf n, with n the bytes of the
+    historical signature (4 per ptr16 and 2 per u16, D-274, A). The monitor
+    reads the arguments from the frame and only changes EAX (D-274, C)."""
+    lineas = [
+        f"; {CABECERA}",
+        f"; Shims de 16 bits de {dll.nombre} (Spec H6b, R6; D-274). Convención _Pascal:",
+        "; la función llamada retira los argumentos con retf n; el monitor lee el marco",
+        "; en SS:SP + 4 y solo modifica EAX (APIRET en AX).",
+        "; wasm no conoce el mnemónico vmcall: se emiten sus bytes, 0F 01 C1.",
+        "",
+        ".386p",
+        "",
+        "_TEXT16 segment word public use16 'CODE'",
+        "    assume cs:_TEXT16",
+    ]
+    for e in dll.exports:
+        lineas += [
+            "",
+            f"; {dll.nombre}.{e.ordinal} -> {e.op.nombre_completo}, retf {e.marco}",
+            f"public {e.nombre}",
+            f"{e.nombre} proc far",
+            f"    mov eax,0{(dll.id << 16) | e.ordinal:08X}h",
+            "    db 0Fh, 01h, 0C1h ; vmcall",
+            f"    retf {e.marco}" if e.marco else "    retf",
+            f"{e.nombre} endp",
+        ]
+    lineas += ["", "_TEXT16 ends", "end"]
+    return "\n".join(lineas) + "\n"
+
+
 def stubs(dll):
     """`_System` stub of every remote, private or provisional API: EDX = arguments, EAX = (dll << 16) | ordinal."""
     lineas = [
@@ -63,7 +95,7 @@ def invitado(m):
     for d in m.dlls:
         base = f"guest/{d.nombre.lower()}"
         if any(e.con_stub for e in d.exports):
-            salida[f"{base}_stubs.asm"] = stubs(d)
+            salida[f"{base}_stubs.asm"] = stubs16(d) if d.convencion == "pascal16" else stubs(d)
         if any(e.clase in ("remote", "local", "provisional") for e in d.exports):
             salida[f"{base}_exports.lnk"] = exports(d)
     return salida

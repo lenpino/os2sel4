@@ -36,6 +36,12 @@ TIPOS_SEMANTICOS = ("vaddr", "size", "offset", "objid", "handle", "procid", "ins
 TIPOS_IDL = ("u32", "i32", "u64", *TIPOS_SEMANTICOS, "status", "bytes")
 TIPOS_64 = ("u64", *TIPOS_SEMANTICOS)
 TIPOS_PARAM = ("u32", "i32", "addr", "ptr")
+# Spec H6b, R6 (D-274): parameters of a 16-bit map (convention pascal16). A
+# u16 is a u32 of the model and a ptr16 a ptr; ancho16 keeps their width in
+# the frame (2 and 4 bytes, fuentes.md «Marco de una llamada lejana de 16
+# bits»), and the scalar a ptr16 points to is 2 bytes (USHORT).
+TIPOS_16 = {"u16": ("u32", 2), "ptr16": ("ptr", 4)}
+CONVENCIONES = ("system", "pascal16")
 DIRECCIONES = ("in", "out", "inout")
 # Spec H6, R2 (decision 5 of H6): "provisional" is exported by the guest DLL
 # with a stub, but the monitor does not dispatch it: the call takes the
@@ -285,6 +291,8 @@ class Parametro:
     struct: Struct | None = None
     ausente: Ausente | None = None
     recorte: str | None = None
+    # Spec H6b, R6: width in the frame of a u16 (2) or ptr16 (4); None in a 32-bit map.
+    ancho16: int | None = None
 
     @property
     def tabla(self):
@@ -421,6 +429,8 @@ class Export:
     tamanos_ptr: set[str] = field(default_factory=set)
     # Spec H6b, R3: hook of the monitor (GANCHOS), or None.
     gancho: "Gancho | None" = None
+    # Spec H6b, R6 (D-274, A): bytes of arguments that retf n removes; None in a 32-bit map.
+    marco: int | None = None
 
     @property
     def despachada(self):
@@ -439,6 +449,7 @@ class Dll:
     id: int
     exports: list[Export]
     archivo: str
+    convencion: str = "system"   # Spec H6b, R6: or "pascal16" (D-274)
 
 
 @dataclass
@@ -1025,8 +1036,9 @@ def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
              "convert_errors", "on_error", "struct", "absent", "truncate"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
-    tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM)
-    p = Parametro(nombre, tipo)
+    tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM + tuple(TIPOS_16))
+    tipo, ancho16 = TIPOS_16.get(tipo, (tipo, None))
+    p = Parametro(nombre, tipo, ancho16=ancho16)
     if tipo == "ptr":
         if "dir" not in t:
             raise ErrorEsquema(archivo, f"{clave}.dir", "ptr sin dir")
@@ -1257,15 +1269,22 @@ def _cargar_en_error(t, archivo, clave):
     return EnError(valor, status)
 
 
+def ancho_escalar(p):
+    """Bytes of the scalar a ptr reads or writes: 4, or 2 for a ptr16 (Spec H6b, R6)."""
+    return 2 if p.ancho16 else 4
+
+
 def _es_escalar_4(p):
-    """True if the parameter provides or receives a 4-byte value (not bytes)."""
-    return p.tipo != "ptr" or p.size == 4
+    """True if the parameter provides or receives a scalar value (not bytes)."""
+    return p.tipo != "ptr" or p.size == ancho_escalar(p)
 
 
 def _validar_entrada(p, campo, cp, archivo, op):
     """Conversion of an input parameter towards `campo` (D-129)."""
     clave = f"{cp}.to"
     es_bytes = not _es_escalar_4(p)
+    if p.ancho16 and p.tipo == "ptr" and campo.tipo == "bytes":
+        es_bytes = True   # Spec H6b, R6: a PBYTE of 2 bytes, like pCell of VioScrollUp
     if p.conversion is not None and p.conversion.a_bytes:
         # Spec S12, R4: an address read by the monitor towards a bytes field in the message.
         conv = p.conversion
@@ -1347,12 +1366,25 @@ def _validar_comprobacion(p, cp, archivo):
 def _validar_salida(p, campo, cp, archivo):
     """Conversion of `campo` towards an output ptr (D-129)."""
     clave = f"{cp}.from"
-    if campo.tipo == "bytes" or p.size != 4:
-        if campo.tipo != "bytes" or p.size == 4:
-            esperado = "bytes" if p.size != 4 else "un escalar de 4 bytes"
+    w = ancho_escalar(p)
+    if campo.tipo == "bytes" or p.size != w:
+        if campo.tipo != "bytes" or (p.size == w and not p.ancho16):
+            esperado = "bytes" if p.size != w else f"un escalar de {w} bytes"
             raise ErrorEsquema(archivo, clave, f"«{p.desde}» es {campo.tipo} y el parámetro requiere {esperado}")
         if p.tabla or p.range_error:
             raise ErrorEsquema(archivo, clave, "bytes no lleva tabla ni range_error")
+        return
+    if w == 2 and not p.tabla:
+        # Spec H6b, R6: a USHORT output narrows any core value to 16 bits.
+        if campo.tipo == "handle" or p.range_error is None:
+            raise ErrorEsquema(archivo, f"{cp}.range_error",
+                               f"«{p.desde}» va a un USHORT: reducir a 16 bits requiere range_error")
+        if p.range_max is not None and p.range_max > 0xFFFF:
+            raise ErrorEsquema(archivo, f"{cp}.range_max", "range_max de un USHORT no pasa de 0xFFFF")
+        if p.range_max is None:
+            p.range_max = 0xFFFF
+        if campo.tipo not in SALIDA_DIRECTA + SALIDA_RANGO:
+            raise ErrorEsquema(archivo, clave, f"«{p.desde}» es {campo.tipo} y no se convierte a 16 bits")
         return
     if campo.tipo == "handle":
         # Spec S12, R4 (D-124): the guest sees the index of the handle (HFILE).
@@ -1582,9 +1614,10 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
                 raise ErrorEsquema(archivo, f"{claves[p.nombre]}.size", f"«{p.size}» no es un parámetro de la API")
             if otro.tipo == "ptr":
                 # Spec H6, R7 (E4): the value of an inout ptr of 4 bytes, read first.
-                if clase == "local" or otro.dir != "inout" or otro.size != 4 or "to" in _crudo(t, otro.nombre):
+                w = ancho_escalar(otro)
+                if clase == "local" or otro.dir != "inout" or otro.size != w or "to" in _crudo(t, otro.nombre):
                     raise ErrorEsquema(archivo, f"{claves[p.nombre]}.size",
-                                       f"«{p.size}» es un ptr: solo uno inout de 4 bytes sin to da el tamaño")
+                                       f"«{p.size}» es un ptr: solo uno inout de {w} bytes sin to da el tamaño")
                 exp.tamanos_ptr.add(otro.nombre)
             elif otro.tipo != "u32":
                 raise ErrorEsquema(
@@ -1724,6 +1757,28 @@ def _verificar_en_error(exp, archivo, por_omision, valores_error):
             p.en_error.nombres.append(nombres[0])
 
 
+def _verificar_convencion(exp, convencion, archivo):
+    """Spec H6b, R6 (D-274): a pascal16 map has only remote entries whose
+    parameters are u16 and ptr16, and its frame size is that of the signature
+    (4 per ptr16 and 2 per u16, D-274, A); a 32-bit map has neither type."""
+    clave = f"export[{exp.ordinal}]"
+    con16 = [p.nombre for p in exp.params if p.ancho16]
+    if convencion == "system":
+        if con16:
+            raise ErrorEsquema(archivo, f"{clave}.params[{con16[0]}].type", "u16 y ptr16 solo van en un mapa pascal16")
+        return
+    if exp.clase != "remote":
+        raise ErrorEsquema(archivo, f"{clave}.kind", "un mapa pascal16 solo tiene entradas remote")
+    for p in exp.params:
+        if not p.ancho16:
+            raise ErrorEsquema(archivo, f"{clave}.params[{p.nombre}].type", "un mapa pascal16 solo usa u16 y ptr16")
+        if p.en_error is not None:
+            raise ErrorEsquema(archivo, f"{clave}.params[{p.nombre}].on_error", "on_error no se admite en pascal16")
+    if exp.especiales:
+        raise ErrorEsquema(archivo, f"{clave}.special", "special no se admite en pascal16")
+    exp.marco = sum(p.ancho16 for p in exp.params)
+
+
 def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores, valores_error):
     """Reads the map of DLLs of the directories `dirs_api` (test images add their own)."""
     dlls = []
@@ -1736,16 +1791,17 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
         doc = _leer_toml(ruta, archivo)
         _claves(doc, archivo, "(raíz)", ("dll",), ("export", "struct"))
         d = doc["dll"]
-        _claves(d, archivo, "dll", ("name", "id"))
+        _claves(d, archivo, "dll", ("name", "id"), ("convention",))
         nombre = _texto(d["name"], archivo, "dll.name", RE_DLL)
         ident = _entero(d["id"], archivo, "dll.id", 1, 0xFFFF)
+        convencion = _opcion(d.get("convention", "system"), archivo, "dll.convention", CONVENCIONES)
         if nombre in por_nombre:
             raise ErrorEsquema(archivo, "dll.name", f"nombre «{nombre}» duplicado (ya en {por_nombre[nombre]})")
         if ident in por_id:
             raise ErrorEsquema(archivo, "dll.id", f"id {ident} duplicado (ya en {por_id[ident]})")
         por_nombre[nombre] = por_id[ident] = archivo
 
-        dll = Dll(nombre, ident, [], archivo)
+        dll = Dll(nombre, ident, [], archivo, convencion)
         # Spec H6, R7 (E1): the structures of a map file are its own.
         structs = {}
         for st in _lista(doc.get("struct", []), archivo, "struct"):
@@ -1762,6 +1818,7 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].ordinal", f"ordinal {exp.ordinal} duplicado")
             if exp.nombre in nombres:
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].name", f"nombre «{exp.nombre}» duplicado")
+            _verificar_convencion(exp, convencion, archivo)
             if exp.despachada:
                 _verificar_traduccion(exp, archivo, por_omision)
                 _verificar_en_error(exp, archivo, por_omision, valores_error)

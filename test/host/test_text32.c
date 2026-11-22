@@ -68,6 +68,15 @@ void gen_monitor_ldt_exit(uint32_t action)
     (void)action;
 }
 
+/* Spec H6b, R6: the 16-bit maps are tested in test_viokbd16.c. */
+uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
+{
+    (void)selofs;
+    (void)escribe;
+    (void)lineal;
+    return 0;
+}
+
 bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
 {
     (void)msec;

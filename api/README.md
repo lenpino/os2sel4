@@ -4,9 +4,19 @@ Mapa DLL.ordinal → servicio o constante, en TOML (S2; enmiendas S8 y S6b; D-30
   `kind` `remote` (despachada por el monitor), `local` (resuelta en la DLL
   del invitado), `const` (constante absoluta, D-42), `private` o
   `provisional`.
-- `viocalls.toml`, `kbdcalls.toml` (Spec H6, R2; decisión 4 de H6): los
-  módulos existen sin exportaciones, para que cargue un programa que solo
-  los declara. Sus ordinales de 16 bits llegan en la etapa 2.
+- `viocalls.toml`, `kbdcalls.toml` (Spec H6b, R6; D-274, D-279): las
+  catorce entradas de 16 bits del subconjunto, con los ordinales de
+  `os2286.lib`, como shims de las mismas operaciones de `text` que
+  `TEXT32`. `[dll]` lleva `convention = "pascal16"`. En un mapa
+  `pascal16`, todas las entradas son `remote` y sus parámetros son `u16` o
+  `ptr16`, en el orden de la firma: el primero queda en la dirección más
+  alta del marco. Un `ptr16` es un puntero 16:16. El monitor lo convierte
+  con el descriptor de la LDT, y su rango debe caber en el segmento. Un
+  `ptr16` de 2 bytes hacia un campo que no es `bytes` es un `USHORT`. Una
+  salida `USHORT` exige `range_error`, con `range_max` 0xFFFF por omisión.
+  Un `ptr16` `inout` de 2 bytes puede dar el tamaño de otro (E4). Las
+  estructuras de 16 bits son del propio archivo. `on_error` y `special` no
+  se admiten. `on_bad_pointer = "exception"` es provisional (D-279, 2).
 - `provisional` (Spec H6, R2; decisión 5 de H6): solo `ordinal`, `name`,
   `kind` y `source`. La DLL del invitado la exporta con un stub igual al de
   una `remote`, pero el monitor no la despacha: la llamada sigue el camino

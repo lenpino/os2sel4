@@ -6,9 +6,11 @@
  * host. Segment descriptor format: Intel SDM, vol. 3A, section 3.4.5.
  *
  * The writers are named one by one in rule A8.2 (docs/reglas-arquitectura.toml),
- * each with its event; only ldt_escribir_tiles uses ldt_ventana, which
- * preparar forms (A8.1). Every writer holds the lock, which yields while it
- * waits, and makes no IPC (Spec H6b, section 4).
+ * each with its event; only ldt_escribir_tiles writes through ldt_ventana,
+ * which preparar forms (A8.1), and only ldt_leer reads it (D-279, 1). Every
+ * writer holds the lock, which yields while it waits, and makes no IPC (Spec
+ * H6b, section 4); the reader takes no lock, and every access to a
+ * descriptor is an aligned 8-byte atomic one.
  */
 
 #pragma once
@@ -79,3 +81,21 @@ int ldt_publicar_lista(struct ldt *l, const struct ldt_objeto *e, uint32_t n);
 
 /* The end of thread tid, before DosExit(EXIT_THREAD) is sent: clears only its own objects. */
 void ldt_retirar_hilo(struct ldt *l, uint32_t tid);
+
+#define SEL_TI_LDT 0x4u   /* table indicator of a selector */
+
+/*
+ * D-279 (1): the descriptor of selector sel, read without the lock with an
+ * atomic load; 0 for a GDT selector. The only reader of the LDT window.
+ */
+uint64_t ldt_leer(const struct ldt *l, uint32_t sel);
+
+/*
+ * Range of a 16:16 pointer with offset off in the segment of descriptor d
+ * (Spec H6b, section 5): returns the bytes from off to the end of the
+ * segment and leaves the linear address of off, or returns 0 if the
+ * descriptor is not present, is not a code or data segment, cannot be read,
+ * cannot be written and escribe is set, or off is outside the limit. It
+ * does not check the memory: gen_guest_* does that afterwards (D-279, 1).
+ */
+uint32_t ldt_alcance(uint64_t d, uint32_t off, int escribe, uint32_t *lineal);

@@ -56,7 +56,11 @@ static uint64_t ahora(const struct ldt *l)
     return l->reloj != 0 ? l->reloj() : 0;
 }
 
-/* The only use of ldt_ventana (A8.2): one aligned 8-byte write per descriptor, with the lock held. */
+/*
+ * One of the two uses of ldt_ventana (A8.2): one aligned 8-byte atomic write
+ * per descriptor, with the lock held. D-279 (1): the reader ldt_leer takes no
+ * lock, so every access to a descriptor is atomic.
+ */
 static void ldt_escribir_tiles(struct ldt *l, uint32_t dir, uint32_t tam, uint32_t acceso)
 {
     uint32_t t, primero, ultimo;
@@ -64,7 +68,7 @@ static void ldt_escribir_tiles(struct ldt *l, uint32_t dir, uint32_t tam, uint32
     if (!ldt_tiles(dir, tam, &primero, &ultimo))
         return;
     for (t = primero; t <= ultimo; t++)
-        l->ldt_ventana[t] = acceso != 0 ? ldt_descriptor(t, dir, tam, acceso) : 0;
+        __atomic_store_n(&l->ldt_ventana[t], acceso != 0 ? ldt_descriptor(t, dir, tam, acceso) : 0, __ATOMIC_RELEASE);
 }
 
 void ldt_publicar(struct ldt *l, uint32_t dir, uint32_t tam, enum ldt_clase c)
@@ -131,4 +135,57 @@ void ldt_retirar_hilo(struct ldt *l, uint32_t tid)
         ldt_escribir_tiles(l, l->propios[tid][i].dir, l->propios[tid][i].tam, 0);
     l->n_propios[tid] = 0;
     soltar(l);
+}
+
+/*
+ * D-279 (1): the only reader of ldt_ventana, for the conversion of a 16:16
+ * pointer in the dispatch of a 16-bit entry. Without the lock: one aligned
+ * 8-byte atomic load. A descriptor read together with a release may be the
+ * previous one (D-278); gen_guest_* checks the memory afterwards.
+ */
+uint64_t ldt_leer(const struct ldt *l, uint32_t sel)
+{
+    if (!(sel & SEL_TI_LDT))
+        return 0;   /* a GDT selector is not a 16:16 pointer of the program */
+    return __atomic_load_n(&l->ldt_ventana[(sel & 0xFFFFu) >> 3], __ATOMIC_ACQUIRE);
+}
+
+/* Bits of the access byte of a descriptor (Intel SDM, vol. 3A, section 3.4.5.1). */
+#define D_P (1ull << 47)
+#define D_S (1ull << 44)
+#define D_CODIGO (1ull << 43)
+#define D_ABAJO_O_CONFORME (1ull << 42)
+#define D_ESCRITURA_O_LECTURA (1ull << 41)
+#define D_B (1ull << 54)
+#define D_G (1ull << 55)
+
+uint32_t ldt_alcance(uint64_t d, uint32_t off, int escribe, uint32_t *lineal)
+{
+    uint32_t limite = (uint32_t)(d & 0xFFFFu) | (uint32_t)(d >> 32 & 0xF0000u);
+    uint32_t base = (uint32_t)(d >> 16 & 0xFFFFFFu) | (uint32_t)(d >> 56) << 24;
+    uint64_t fin;
+
+    if (!(d & D_P) || !(d & D_S))
+        return 0;   /* not present, or a system descriptor */
+    if (d & D_CODIGO) {
+        if (escribe || !(d & D_ESCRITURA_O_LECTURA))
+            return 0;   /* code is never written; execute-only code is not read */
+    } else if (escribe && !(d & D_ESCRITURA_O_LECTURA)) {
+        return 0;       /* read-only data as an output */
+    }
+    if (d & D_G)
+        limite = limite << 12 | 0xFFFu;
+    off &= 0xFFFFu;
+    if (!(d & D_CODIGO) && (d & D_ABAJO_O_CONFORME)) {
+        /* Expand-down: valid offsets are limit + 1 to 0xFFFF, or 0xFFFFFFFF with B. */
+        fin = (d & D_B) ? 0xFFFFFFFFull : 0xFFFFull;
+        if (off <= limite)
+            return 0;
+    } else {
+        fin = limite;
+        if (off > limite)
+            return 0;
+    }
+    *lineal = base + off;
+    return (uint32_t)(fin - off + 1 > 0xFFFFFFFFull ? 0xFFFFFFFFull : fin - off + 1);
 }

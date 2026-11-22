@@ -70,8 +70,9 @@ class VentanaLimites(unittest.TestCase):
         # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
         # The console and files (Spec S12, R2) lose the window, and the console
         # the text service, whose cells go by the window (Spec H6, R5), with its
-        # map TEXT32 (R7).
+        # map TEXT32 (R7) and, since Spec H6b (R6), the 16-bit maps.
         codigo, err, h, _ = generar(("idl/core/text.toml", None, None), ("api/text32.toml", None, None),
+                                    ("api/viocalls.toml", None, None), ("api/kbdcalls.toml", None, None),
                                     ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/core/io.toml", ", window = true", ""),

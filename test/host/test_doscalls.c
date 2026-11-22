@@ -73,6 +73,15 @@ void gen_monitor_ldt_exit(uint32_t action)
     ldt_args[0] = action;
 }
 
+/* Spec H6b, R6: the 16-bit maps are tested in test_viokbd16.c. */
+uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
+{
+    (void)selofs;
+    (void)escribe;
+    (void)lineal;
+    return 0;
+}
+
 /* Conversion monitor.tick_deadline (ST amendment E1, D-215): simulated. */
 static unsigned n_plazo;
 static uint32_t plazo_msec;

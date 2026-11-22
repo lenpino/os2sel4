@@ -14,7 +14,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[3]
 
 SALIDAS = ("guest/doscalls_stubs.asm", "guest/doscalls_exports.lnk", "guest/nls_stubs.asm",
-           "guest/nls_exports.lnk", "monitor/gen_dispatch.c", "monitor/gen_dispatch.h")
+           "guest/nls_exports.lnk", "monitor/gen_dispatch.c", "monitor/gen_dispatch.h",
+           # Spec H6b, R6: the 16-bit maps.
+           "guest/viocalls_stubs.asm", "guest/viocalls_exports.lnk", "guest/kbdcalls_stubs.asm")
 
 PROVISIONAL = '''
 [[export]]
@@ -83,9 +85,10 @@ class Produccion(unittest.TestCase):
                       '    case 4u: return "KBDCALLS";'):
             self.assertIn(linea, d)
 
-    def test_modulos_sin_exportaciones(self):
-        # VIOCALLS and KBDCALLS have neither stubs nor an export list.
-        self.assertFalse([n for n in self.invitado if n.startswith(("viocalls", "kbdcalls"))])
+    def test_modulos_de_16_bits(self):
+        # Since Spec H6b (R6), VIOCALLS and KBDCALLS have their USE16 shims and exports (test_h6b).
+        self.assertEqual(sorted(n for n in self.invitado if n.startswith(("viocalls", "kbdcalls"))),
+                         ["kbdcalls_exports.lnk", "kbdcalls_stubs.asm", "viocalls_exports.lnk", "viocalls_stubs.asm"])
 
 
 class Esquema(unittest.TestCase):

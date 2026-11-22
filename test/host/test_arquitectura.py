@@ -166,19 +166,23 @@ LDT_H = ("struct ldt { volatile unsigned long long *ldt_ventana; unsigned cursor
          "void ldt_publicar(struct ldt *l, unsigned dir, unsigned tam, unsigned clase);\n"
          "void ldt_retirar(struct ldt *l, unsigned dir, unsigned tam);\n"
          "void ldt_publicar_lista(struct ldt *l, const void *e, unsigned n, unsigned primero);\n"
-         "void ldt_retirar_hilo(struct ldt *l, unsigned tid);\n")
+         "void ldt_retirar_hilo(struct ldt *l, unsigned tid);\n"
+         "unsigned long long ldt_leer(const struct ldt *l, unsigned sel);\n")
 LDT_C = ("static void ldt_escribir_tiles(struct ldt *l, unsigned dir, unsigned tam, unsigned acceso)\n"
          "{ l->ldt_ventana[dir >> 16] = acceso; }\n"
          "void ldt_publicar(struct ldt *l, unsigned dir, unsigned tam, unsigned clase) { ldt_escribir_tiles(l, dir, tam, clase); }\n"
          "void ldt_retirar(struct ldt *l, unsigned dir, unsigned tam) { ldt_escribir_tiles(l, dir, tam, 0); }\n"
          "void ldt_publicar_lista(struct ldt *l, const void *e, unsigned n, unsigned primero) { ldt_escribir_tiles(l, 0, n, 1); }\n"
-         "void ldt_retirar_hilo(struct ldt *l, unsigned tid) { ldt_escribir_tiles(l, tid, 0, 0); }\n")
+         "void ldt_retirar_hilo(struct ldt *l, unsigned tid) { ldt_escribir_tiles(l, tid, 0, 0); }\n"
+         "unsigned long long ldt_leer(const struct ldt *l, unsigned sel)\n"
+         "{ return __atomic_load_n(&l->ldt_ventana[sel >> 3], __ATOMIC_ACQUIRE); }\n")
 LDT_MONITOR = ("static struct ldt ldt;\n"
                "static void preparar(void) { ldt.ldt_ventana = (void *)(kal42_boot()->guest_window + 0xFFFF0000u); }\n"
                "unsigned gen_monitor_ldt_alloc(unsigned d, unsigned t, unsigned f) { ldt_publicar(&ldt, d, t, f); return 0; }\n"
                "unsigned gen_monitor_ldt_free(unsigned d, unsigned t) { ldt_retirar(&ldt, d, t); return 0; }\n"
                "static void publicar_objetos(void) { ldt_publicar_lista(&ldt, 0, 0, 0); }\n"
-               "unsigned gen_monitor_ldt_exit(unsigned tid) { ldt_retirar_hilo(&ldt, tid); return 0; }\n")
+               "unsigned gen_monitor_ldt_exit(unsigned tid) { ldt_retirar_hilo(&ldt, tid); return 0; }\n"
+               "unsigned gen_monitor_ptr16(unsigned s) { return (unsigned)ldt_leer(&ldt, s); }\n")
 
 
 class A82EscritorDeLaLdt(Arbol):
@@ -212,6 +216,18 @@ class A82EscritorDeLaLdt(Arbol):
                  "static void ayuda(struct ldt *l) { ldt_escribir_tiles(l, 0, 1, 0); }\n")
         self.assertEqual(self.hallazgos("A8.2"), {("monitor/ldt.c", "ldt_ventana en ldt_limpiar"),
                                                   ("monitor/ldt.c", "ldt_escribir_tiles en ayuda")})
+
+    def test_lector_desde_otro_llamador(self):
+        # D-279 (1): only the conversion of a 16:16 pointer reads the LDT.
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR + "static unsigned otra(void) { return (unsigned)ldt_leer(&ldt, 7); }\n")
+        self.pon("monitor/salidas.c", "unsigned f(const struct ldt *l) { return (unsigned)ldt_leer(l, 7); }\n")
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/monitor.c", "ldt_leer en otra"),
+                                                  ("monitor/salidas.c", "ldt_leer en f")})
+
+    def test_otro_lector_en_ldt_c(self):
+        self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR)
+        self.pon("monitor/ldt.c", LDT_C + "unsigned long long ldt_otro(const struct ldt *l) { return l->ldt_ventana[3]; }\n")
+        self.assertEqual(self.hallazgos("A8.2"), {("monitor/ldt.c", "ldt_ventana en ldt_otro")})
 
     def test_puntero_formado_fuera_de_preparar(self):
         self.pon("monitor/monitor.c", MONITOR + LDT_MONITOR + "static void hilo(void) { ldt.ldt_ventana = 0; }\n")

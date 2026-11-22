@@ -95,6 +95,61 @@ static uint32_t base_de(uint64_t d)
     return (uint32_t)(d >> 16 & 0xFFFFFFu) | (uint32_t)(d >> 56) << 24;
 }
 
+/* D-279 (1): the reader of the LDT and the range of a 16:16 pointer (Spec H6b, R6). */
+static void ldt_lector(void)
+{
+    struct ldt l;
+    uint32_t lin = 0;
+    uint64_t d;
+
+    nueva_ldt(&l);
+    ldt_publicar(&l, 0x30000, 0x1800, LDT_DATOS);      /* limit 0x1FFF (committed size) */
+    ldt_publicar(&l, 0x40000, 0x100, LDT_LECTURA);
+    ldt_publicar(&l, 0x50000, 0x10000, LDT_CODIGO);
+    CHECK_EQ(ldt_leer(&l, 0x1F), tabla_ldt[3]);        /* (0x30000 >> 13) | 7 */
+    CHECK_EQ(ldt_leer(&l, 0x1C), tabla_ldt[3]);        /* the RPL does not count */
+    CHECK_EQ(ldt_leer(&l, 0x18), 0);                   /* TI = 0: a GDT selector */
+    CHECK_EQ(ldt_leer(&l, 0x27), tabla_ldt[4]);
+    CHECK_EQ(ldt_leer(&l, 0xFFFF), 0);                 /* last entry, empty */
+    CHECK_EQ(ldt_leer(&l, 0x2F), tabla_ldt[5]);
+    /* Data: from the offset to the limit, read and write. */
+    d = ldt_leer(&l, 0x1F);
+    CHECK_EQ(ldt_alcance(d, 0, 0, &lin), 0x2000u);
+    CHECK_EQ(lin, 0x30000u);
+    CHECK_EQ(ldt_alcance(d, 0x1FFF, 1, &lin), 1u);
+    CHECK_EQ(lin, 0x31FFFu);
+    CHECK_EQ(ldt_alcance(d, 0x2000, 0, &lin), 0);
+    CHECK_EQ(ldt_alcance(d, 0xFFFF, 0, &lin), 0);
+    /* Only the 16 bits of the offset count. */
+    CHECK_EQ(ldt_alcance(d, 0x50010, 0, &lin), 0x1FF0u);
+    CHECK_EQ(lin, 0x30010u);
+    /* Read-only data: read yes, write no. */
+    d = ldt_leer(&l, 0x27);
+    CHECK_EQ(ldt_alcance(d, 0x10, 0, &lin), 0xFF0u);
+    CHECK_EQ(ldt_alcance(d, 0x10, 1, &lin), 0);
+    /* Readable code: read yes, write no. */
+    d = ldt_leer(&l, 0x2F);
+    CHECK_EQ(ldt_alcance(d, 0xFFFF, 0, &lin), 1u);
+    CHECK_EQ(lin, 0x5FFFFu);
+    CHECK_EQ(ldt_alcance(d, 0, 1, &lin), 0);
+    /* No descriptor, not present, a system descriptor, execute-only code. */
+    CHECK_EQ(ldt_alcance(0, 0, 0, &lin), 0);
+    CHECK_EQ(ldt_alcance(ldt_descriptor(3, 0x30000, 0x100, 0x73), 0, 0, &lin), 0);   /* P = 0 */
+    CHECK_EQ(ldt_alcance(ldt_descriptor(3, 0x30000, 0x100, 0xE2), 0, 0, &lin), 0);   /* LDT descriptor */
+    CHECK_EQ(ldt_alcance(ldt_descriptor(3, 0x30000, 0x100, 0xF9), 0, 0, &lin), 0);   /* execute only */
+    /* Expand-down data with B clear: limit + 1 to 0xFFFF. */
+    d = ldt_descriptor(3, 0x30000, 0x1000, 0xF7);
+    CHECK_EQ(ldt_alcance(d, 0x0FFF, 0, &lin), 0);
+    CHECK_EQ(ldt_alcance(d, 0x1000, 1, &lin), 0xF000u);
+    CHECK_EQ(lin, 0x31000u);
+    /* Granularity: a limit in pages. */
+    d = ldt_descriptor(3, 0x30000, 0x2000, 0xF3) | 1ull << 55;   /* limit 0x1FFF, G: 0x1FFFFFF */
+    CHECK_EQ(ldt_alcance(d, 0xFFFF, 0, &lin), 0x1FF0001u);
+    /* Release and read: after ldt_retirar the selector has no descriptor. */
+    ldt_retirar(&l, 0x30000, 0x1800);
+    CHECK_EQ(ldt_alcance(ldt_leer(&l, 0x1F), 0, 0, &lin), 0);
+}
+
 static void ldt_descriptores(void)
 {
     uint32_t p, u;
@@ -545,6 +600,7 @@ int main(void)
     PRUEBA(ldt_franjas);
     PRUEBA(ldt_cursor);
     PRUEBA(ldt_hilos);
+    PRUEBA(ldt_lector);
     PRUEBA(vmcs_de_d87);
     PRUEBA(vmcs_con_paginacion);
     PRUEBA(paginacion);

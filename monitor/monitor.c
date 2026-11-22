@@ -27,9 +27,10 @@
  * the guest. lib/guestmem translates the thread-local page tlm to the frame
  * of the block (guestmem_hilo).
  *
- * Spec H6b, R5 (sections 5 and 7; D-274): a VMCALL of a 16-bit identifier
- * from 16-bit code (D bit of CS clear) is dispatched with the frame at
- * SS.base + SP + 4 instead of EDX, and only AX holds the APIRET; an invalid
+ * Spec H6b, R5 and R6 (sections 5 and 7; D-274, D-279): a VMCALL of an
+ * entry of a 16-bit map (gen_id16) from 16-bit code (D bit of CS clear) is
+ * dispatched with the frame at SS.base + SP + 4 instead of EDX, its 16:16
+ * pointers converted with the LDT (gen_monitor_ptr16), and only AX holds the APIRET; an invalid
  * frame, also from 32-bit code, is reported as the #SS that the CPU would
  * have raised. The 32-bit path reads no VMCS field (D-271). The lines of D-21, D-23 and of the
  * exceptions add cs= and the linear address when CS is not the flat code,
@@ -398,13 +399,13 @@ static void tras_exit(struct hilo *h)
 }
 
 /*
- * Frame of a 16-bit VMCALL (Spec H6b, section 5; D-274, B). In R5 it holds
- * only the return address: R6 passes the n of each entry from the map. An
+ * Frame of a 16-bit VMCALL (Spec H6b, section 5; D-274, B): the return
+ * address and the n bytes of arguments of the entry (gen_frame16). An
  * invalid frame is the #SS that the CPU would have raised (error code 0),
  * reported through the existing path of guest faults; until D-105 it ends
  * the process.
  */
-static uint32_t marco16(struct hilo *h)
+static uint32_t marco16(struct hilo *h, uint32_t n)
 {
     int de16 = cs16_es_16(leer_vmcs(h, VMCS_ES_ACCESS + 2u * SEG_CS));
     struct cs16_pila ss = {
@@ -416,7 +417,7 @@ static uint32_t marco16(struct hilo *h)
     uint32_t args = 0;
 
     /* A 16-bit identifier called from 32-bit code is an invalid frame too. */
-    if (!de16 || !cs16_marco(&ss, 0, &args)) {
+    if (!de16 || !cs16_marco(&ss, n, &args)) {
         struct cs16_cs c = leer_cs(h);
         struct cs16_linea l;
 
@@ -427,28 +428,17 @@ static uint32_t marco16(struct hilo *h)
     return args;
 }
 
-/*
- * True if eax is a dispatch identifier of the 16-bit maps. D-271 (short
- * path): a 32-bit VMCALL reads no VMCS field; CS and SS are read only for
- * those identifiers. stubgen gives them their own range in Spec H6b, R6;
- * until then there is none.
- */
-static int id16(uint32_t eax)
-{
-    (void)eax;
-    return 0;
-}
-
 static void vmcall(struct hilo *h)
 {
     uint32_t eax = (uint32_t)h->regs.eax, args = (uint32_t)h->regs.edx, r;
-    int de16 = id16(eax);
+    /* D-271 (short path) and D-279 (3): a 32-bit VMCALL reads no VMCS field. */
+    int de16 = gen_id16(eax);
 #ifdef OS2_MEDIDAS
     uint64_t envio;
 #endif
 
     if (de16)
-        args = marco16(h);
+        args = marco16(h, gen_frame16(eax));
     if (!gen_dispatch_known(eax)) {
         struct cs16_cs c = leer_cs(h);
         struct cs16_linea l;
@@ -733,6 +723,16 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
 }
 
 /* --- Hooks of the LDT (Spec H6b, R3; D-275, 9; rule A8.2) ------------------------------ */
+
+/*
+ * Conversion of a 16:16 pointer of a 16-bit entry (Spec H6b, section 5;
+ * D-279, 1): its descriptor, read without the lock with ldt_leer, gives the
+ * linear address and the bytes to the end of the segment.
+ */
+uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
+{
+    return ldt_alcance(ldt_leer(&ldt, selofs >> 16), selofs & 0xFFFFu, escribe, lineal);
+}
 
 #define EXIT_THREAD 0u   /* fuentes.md, «DosExit»: action = 0 ends the thread */
 

@@ -39,6 +39,17 @@ Generador de stubs en Python, solo en build; su salida va a out/gen/ (S2; enmien
   `validar_struct` antes de la petición y `escribir_struct` después, con
   `gen_le_get` y `gen_le_put`. Pruebas en `tests/test_text32.py` y, sobre el
   despacho compilado, en `test/host/test_text32.c`.
+- Desde la Spec H6b (R6; D-274, D-279): mapas de 16 bits con `convention =
+  "pascal16"` en `[dll]`, tipos `u16` y `ptr16`, y escalares de 2 bytes
+  detrás de un `ptr16` (`USHORT`). `gen_guest.py` genera para ellos shims
+  USE16 (`mov eax`, `vmcall` y `retf n`, con `n` desde la firma).
+  `gen_c.py` lee los argumentos del marco en orden `_Pascal`, convierte
+  cada `ptr16` con el gancho `gen_monitor_ptr16` y comprueba cada rango
+  contra su segmento con `gen_ptr16_ok`. Genera además `gen_id16`, la
+  máscara de los ids de DLL de 16 bits, y `gen_frame16`, el `n` de cada
+  entrada. El resto del despacho es el de 32 bits. Pruebas en
+  `tests/test_h6b.py` y, sobre el despacho compilado, en
+  `test/host/test_viokbd16.c`.
 - `modelo.py`: carga y validación de `idl/servers.toml`, la IDL, los estados,
   el mapa y `api/errors.toml` (R1, E2 y enmiendas S8 y S6b). Desde S10 (R6b;
   D-237), una exportación remota o privada con `on_bad_pointer = "error"`
