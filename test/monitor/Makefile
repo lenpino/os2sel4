@@ -7,7 +7,7 @@ RAIZ := $(abspath ../..)
 OUT ?= $(RAIZ)/out/test-monitor
 CC ?= gcc
 MON := $(RAIZ)/monitor
-MODULOS := gdt vmcs salidas paginacion ldt
+MODULOS := gdt vmcs salidas paginacion ldt cs16
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(MON) -I$(RAIZ)/lib/selectores -I$(RAIZ)/lib/os2exec -I$(RAIZ)/test/host

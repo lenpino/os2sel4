@@ -396,8 +396,48 @@ y comprobada con `VBoxManage list runningvms`.
    salen de una dirección; escriben si EAX es el esperado, los registros
    conservados, CF y los bytes retirados de la pila. Texto original: las
    variantes de conversión de la sonda `LDT`, duales, con la misma regla.
-5. **R5. Monitor con CS de 16 bits.** Secciones 5 (marco y retorno) y 7.
-   Pruebas del host del cálculo del marco y de las líneas de registro.
+5. **R5. Monitor con CS de 16 bits.** Hecho (commit «H6b R5»). El
+   módulo `monitor/cs16.c` calcula el marco y da formato a las líneas, y
+   `test/monitor` lo prueba en el host. Decisiones de la implementación,
+   aprobadas por el arquitecto:
+   - **Tamaño del marco:** en R5 el monitor comprueba solo que SS sea de 16
+     bits y que los 4 bytes de la dirección de retorno quepan en su límite.
+     `cs16_marco` recibe `n` como parámetro, y las pruebas del host usan
+     varios `n`; el monitor le pasa 0 y R6 le pasará el `n` de cada entrada
+     desde el mapa.
+   - **Marco inválido (precisión de D-274, B):** un SS de 32 bits o
+     inutilizable, o un marco que pasa del límite de SS, no es un argumento
+     ilegible: D-51 regula los punteros entre los argumentos, no el marco de
+     la llamada. En OS/2 nunca es un error de la API, porque la entrada de
+     16 bits leería SS:SP y la CPU daría una falla de pila en el programa.
+     El monitor lo informa por el camino existente de fallas del invitado,
+     como la `#SS` que habría producido la CPU (vector 12, código de error
+     0), sin mecanismo nuevo. Hasta que la entrega de excepciones (D-105,
+     hito 7) exista, eso termina el proceso con su línea de registro. R6 lo
+     conecta al despacho.
+   - **Detección y retorno:** el bit D de los derechos de acceso de CS en
+     el VMCS distingue el código de 16 bits. El despacho recibe la dirección
+     lineal del marco (`SS.base + SP + 4`) en lugar de EDX. El monitor
+     escribe en EAX el APIRET con los 16 bits altos en 0, suma 3 a EIP y no
+     cambia ningún otro registro, indicador ni selector.
+   - **Líneas de registro:** cuando CS no es el código plano `0x5B`
+     (D-87), las líneas de D-21, de D-23 y `monitor: excepción de puntero`
+     agregan `cs=` y `lineal=` (base de CS + EIP). Las demás excepciones no
+     tenían línea del monitor: con CS no plano registran `monitor: excepción
+     tipo=<k> vector=<x> error=<x> eip=<x> cs=<x> lineal=<x>`. Con el código
+     plano no aparece ninguna línea nueva y las existentes no cambian.
+     `os2proc.exception` recibe la dirección lineal como `eip`, con la que
+     la personalidad busca el módulo y el offset.
+   - **Expansión hacia abajo:** un SS con expansión hacia abajo admite los
+     desplazamientos desde el límite + 1 hasta `0xFFFF` (SDM de Intel, vol.
+     3A, sección 5.3). Un marco que pasa de `0xFFFF` se rechaza en los dos
+     casos.
+   - **Costo en el camino normal:** cada `VMCALL` lee ahora los derechos de
+     acceso de CS con `ReadVMCS`, porque las salidas de seL4 no traen CS.
+     Las llamadas de 16 bits leen además la base, el límite y los derechos
+     de SS y el RSP.
+   Texto original: secciones 5 (marco y retorno) y 7. Pruebas del host del
+   cálculo del marco y de las líneas de registro.
 6. **R6. Shims y despacho de 16 bits (D-274).** Extensiones de `stubgen`
    (`pascal16`, `u16`, `ptr16`, `retf n`), las catorce entradas en los mapas
    de 16 bits, sus pruebas de `stubgen` y del despacho generado (como

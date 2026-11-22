@@ -26,12 +26,20 @@
  * block (pgdir = 0 included) is an internal error: the thread never enters
  * the guest. lib/guestmem translates the thread-local page tlm to the frame
  * of the block (guestmem_hilo).
+ *
+ * Spec H6b, R5 (sections 5 and 7; D-274): a VMCALL from 16-bit code (D bit
+ * of CS clear) is dispatched with the frame at SS.base + SP + 4 instead of
+ * EDX, and only AX holds the APIRET; an invalid frame is reported as the
+ * #SS that the CPU would have raised. The lines of D-21, D-23 and of the
+ * exceptions add cs= and the linear address when CS is not the flat code,
+ * and the personality gets the linear address (cs16.c).
  */
 
 #include <sel4/sel4.h>
 #include <sel4/arch/vmenter.h>
 
 #include "clock.h"
+#include "cs16.h"
 #include "flags.h"
 #include "gdt.h"
 #include "gen_cspace.h"
@@ -74,12 +82,20 @@ static void esperar_siempre(void)
     kal42_halt();
 }
 
+static void informar_en(struct hilo *h, uint32_t eip, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr,
+                        uint32_t esp) __attribute__((noreturn));
+static void informar_en(struct hilo *h, uint32_t eip, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr,
+                        uint32_t esp)
+{
+    gen_os2proc_exception(kind, vector, error, eip, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx, esp);
+    esperar_siempre();
+}
+
 static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr, uint32_t esp)
     __attribute__((noreturn));
 static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr, uint32_t esp)
 {
-    gen_os2proc_exception(kind, vector, error, h->eip, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx, esp);
-    esperar_siempre();
+    informar_en(h, h->eip, kind, vector, error, addr, esp);
 }
 
 /* vCPU invocation error (S4 decision 4): kind 5 with the seL4 error and the field. */
@@ -102,6 +118,21 @@ static uint32_t leer_vmcs(struct hilo *h, uint32_t campo)
     if (r.error != seL4_NoError)
         interno(h, "ReadVMCS", r.error, campo);
     return (uint32_t)r.value;
+}
+
+/* CS at the exit (Spec H6b, section 7); the base is read only when CS is not the flat code. */
+static struct cs16_cs leer_cs(struct hilo *h)
+{
+    struct cs16_cs c = { leer_vmcs(h, VMCS_CS_SELECTOR), 0, h->eip };
+
+    if (!cs16_plano(&c))
+        c.base = leer_vmcs(h, VMCS_ES_BASE + 2u * SEG_CS);
+    return c;
+}
+
+static void escribir(const struct cs16_linea *l)
+{
+    kal42_puts(l->t);
 }
 
 static void escribir_registros(struct hilo *h)
@@ -365,32 +396,58 @@ static void tras_exit(struct hilo *h)
     esperar_siempre();
 }
 
+/*
+ * Frame of a 16-bit VMCALL (Spec H6b, section 5; D-274, B). In R5 it holds
+ * only the return address: R6 passes the n of each entry from the map. An
+ * invalid frame is the #SS that the CPU would have raised (error code 0),
+ * reported through the existing path of guest faults; until D-105 it ends
+ * the process.
+ */
+static uint32_t marco16(struct hilo *h)
+{
+    struct cs16_pila ss = {
+        leer_vmcs(h, VMCS_ES_BASE + 2u * SEG_SS),
+        leer_vmcs(h, VMCS_ES_LIMIT + 2u * SEG_SS),
+        leer_vmcs(h, VMCS_ES_ACCESS + 2u * SEG_SS),
+        leer_vmcs(h, VMCS_RSP),
+    };
+    uint32_t args = 0;
+
+    if (!cs16_marco(&ss, 0, &args)) {
+        struct cs16_cs c = leer_cs(h);
+        struct cs16_linea l;
+
+        cs16_linea_excepcion(&l, KIND_EXCEPCION, VECTOR_SS, 0, &c);
+        escribir(&l);
+        informar_en(h, cs16_lineal(&c), KIND_EXCEPCION, VECTOR_SS, 0, 0, ss.esp);
+    }
+    return args;
+}
+
 static void vmcall(struct hilo *h)
 {
-    uint32_t eax = (uint32_t)h->regs.eax;
+    uint32_t eax = (uint32_t)h->regs.eax, args = (uint32_t)h->regs.edx, r;
+    int de16 = cs16_es_16(leer_vmcs(h, VMCS_ES_ACCESS + 2u * SEG_CS));
 #ifdef OS2_MEDIDAS
     uint64_t envio;
 #endif
 
+    if (de16)
+        args = marco16(h);
     if (!gen_dispatch_known(eax)) {
-        const char *dll = gen_dll_name(eax >> 16);
+        struct cs16_cs c = leer_cs(h);
+        struct cs16_linea l;
 
-        hex("monitor: VMCALL desconocido eax=", eax);
-        hex(" eip=", h->eip);
         /* Spec H6, R2: a DLL of the map (a provisional entry) is named with
          * its ordinal, so that the D-23 line identifies the call. */
-        if (dll != 0) {
-            kal42_puts(" ");
-            kal42_puts(dll);
-            kal42_puts(".");
-            kal42_put_dec(eax & 0xFFFFu);
-        }
-        kal42_puts("\n");
+        cs16_linea_desconocido(&l, eax, gen_dll_name(eax >> 16), &c);
+        escribir(&l);
     }
 #ifdef OS2_MEDIDAS
     envio = medida_envio(eax);
 #endif
-    h->regs.eax = gen_dispatch(&h->yo, eax, (uint32_t)h->regs.edx);
+    r = gen_dispatch(&h->yo, eax, args);
+    h->regs.eax = de16 ? cs16_apiret(r) : r;
 #ifdef OS2_MEDIDAS
     medida_registrar(h, envio);
 #endif
@@ -456,14 +513,20 @@ static void bucle(struct hilo *h)
         case ACCION_CPUID:
             cpuid(h, s.largo);
             break;
-        case ACCION_EXCEPCION:
+        case ACCION_EXCEPCION: {
+            struct cs16_cs c = leer_cs(h);
+            struct cs16_linea l;
+
+            /* D-21: unknown selector; the personality gets the module and the offset. */
             if (r.selector) {
-                /* D-21: unknown selector; the module and offset come with S6b. */
-                hex("monitor: selector ", r.error);
-                hex(" eip=", h->eip);
-                kal42_puts("\n");
+                cs16_linea_selector(&l, r.error, &c);
+                escribir(&l);
+            } else if (!cs16_plano(&c)) {
+                cs16_linea_excepcion(&l, r.kind, r.vector, r.error, &c);
+                escribir(&l);
             }
-            informar(h, r.kind, r.vector, r.error, r.addr, leer_vmcs(h, VMCS_RSP));
+            informar_en(h, cs16_lineal(&c), r.kind, r.vector, r.error, r.addr, leer_vmcs(h, VMCS_RSP));
+        }
         }
     }
 }
@@ -628,12 +691,12 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
 {
     struct hilo *h = &hilos[kal42_tid()];
+    struct cs16_cs c = leer_cs(h);
+    struct cs16_linea l;
 
-    hex("monitor: excepción de puntero dll=", id_dll);
-    hex(" ordinal=", ordinal);
-    hex(" addr=", addr);
-    kal42_puts("\n");
-    informar(h, KIND_EXCEPCION, VECTOR_PF, id_dll << 16 | ordinal, addr, leer_vmcs(h, VMCS_RSP));
+    cs16_linea_puntero(&l, id_dll, ordinal, addr, &c);
+    escribir(&l);
+    informar_en(h, cs16_lineal(&c), KIND_EXCEPCION, VECTOR_PF, id_dll << 16 | ordinal, addr, leer_vmcs(h, VMCS_RSP));
 }
 
 /*

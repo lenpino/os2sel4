@@ -3,11 +3,13 @@
  * initial VMCS values (D-87), compared with values written by hand from the
  * Intel SDM, and classification of the exits (D-89). Since Spec S10 (R2 and
  * R3), the paging registers of every thread (D-205), the address of a #PF and
- * the directory and table of D-205.
+ * the directory and table of D-205. Since Spec H6b (R5), the frame of a
+ * 16-bit VMCALL and the log lines with a CS that is not the flat code.
  */
 
 #include <string.h>
 
+#include "cs16.h"
 #include "gdt.h"
 #include "ldt.h"
 #include "paginacion.h"
@@ -331,6 +333,127 @@ static void paginacion(void)
     CHECK_EQ(paginacion_llenar(dir, tabla, 0xF4004000u, 0x1BC00000u, 0x40001000u), -1);
 }
 
+/* --- 16-bit CS (Spec H6b, R5; sections 5 and 7, D-274) -------------------------------- */
+
+/* Access rights as the VMCS holds them: 16-bit read/write data (P, DPL 3, S, type 3) and the same with B. */
+#define AR_DATOS16 0x00F3u
+#define AR_DATOS32 0x40F3u
+#define AR_ABAJO16 0x00F7u   /* expand-down, B clear */
+
+static void cs16_deteccion(void)
+{
+    CHECK(cs16_es_16(0x00FBu));    /* 16-bit code of a 16:16_ALIAS object */
+    CHECK(!cs16_es_16(0xC0FBu));   /* AR of the flat code of D-87: G and D */
+    CHECK(!cs16_es_16(0x40FBu));
+    CHECK_EQ(cs16_apiret(0), 0);
+    CHECK_EQ(cs16_apiret(375), 375);
+    CHECK_EQ(cs16_apiret(0x12340005u), 5);
+}
+
+static uint32_t marco_de(uint32_t base, uint32_t limite, uint32_t ar, uint32_t esp, uint32_t n, int *ok)
+{
+    struct cs16_pila ss = { base, limite, ar, esp };
+    uint32_t lineal = 0xEEEEEEEEu;
+
+    *ok = cs16_marco(&ss, n, &lineal);
+    return lineal;
+}
+
+static void cs16_marcos(void)
+{
+    int ok;
+
+    /* SS.base + SP + 4, for several n (R6 passes the n of each entry). */
+    CHECK_EQ(marco_de(0x30000, 0xFFFF, AR_DATOS16, 0x1000, 0, &ok), 0x31004u);
+    CHECK(ok);
+    CHECK_EQ(marco_de(0x30000, 0xFFFF, AR_DATOS16, 0x1000, 10, &ok), 0x31004u);
+    CHECK(ok);
+    /* Two stacks with different bases; only SP counts, not the upper half of ESP. */
+    CHECK_EQ(marco_de(0x1FFF0000u, 0x7FFF, AR_DATOS16, 0xABCD0200u, 4, &ok), 0x1FFF0204u);
+    CHECK(ok);
+    /* Limit: the last byte of the frame is SP + 4 + n - 1. */
+    marco_de(0x30000, 0x0FFF, AR_DATOS16, 0x0FF8, 4, &ok);
+    CHECK(ok);
+    marco_de(0x30000, 0x0FFF, AR_DATOS16, 0x0FF8, 5, &ok);
+    CHECK(!ok);
+    marco_de(0x30000, 0x0FFF, AR_DATOS16, 0x0FFC, 0, &ok);
+    CHECK(ok);
+    marco_de(0x30000, 0x0FFF, AR_DATOS16, 0x0FFD, 0, &ok);
+    CHECK(!ok);
+    /* The return address alone past the limit, and an offset past 0xFFFF. */
+    marco_de(0x30000, 0x0FFF, AR_DATOS16, 0x2000, 0, &ok);
+    CHECK(!ok);
+    marco_de(0x30000, 0xFFFFF, AR_DATOS16, 0xFFFE, 0, &ok);
+    CHECK(!ok);
+    marco_de(0x30000, 0xFFFF, AR_DATOS16, 0xFFF0, 12, &ok);
+    CHECK(ok);
+    marco_de(0x30000, 0xFFFF, AR_DATOS16, 0xFFF0, 13, &ok);
+    CHECK(!ok);
+    marco_de(0x30000, 0xFFFF, AR_DATOS16, 0x100, 0x10000, &ok);
+    CHECK(!ok);
+    /* A 32-bit SS (the flat 0x53 of D-87) and an unusable SS are rejected. */
+    marco_de(0, 0xFFFFFFFFu, 0xC0F3u, 0x1000, 0, &ok);
+    CHECK(!ok);
+    marco_de(0x30000, 0xFFFF, AR_DATOS32, 0x1000, 0, &ok);
+    CHECK(!ok);
+    marco_de(0x30000, 0xFFFF, AR_DATOS16 | 0x10000u, 0x1000, 0, &ok);
+    CHECK(!ok);
+    /* Expand-down: valid offsets are limit + 1 to 0xFFFF. */
+    CHECK_EQ(marco_de(0x40000, 0x0FFF, AR_ABAJO16, 0x1000, 8, &ok), 0x41004u);
+    CHECK(ok);
+    marco_de(0x40000, 0x0FFF, AR_ABAJO16, 0x0FFF, 0, &ok);
+    CHECK(!ok);
+    marco_de(0x40000, 0x0FFF, AR_ABAJO16, 0xFFF8, 4, &ok);
+    CHECK(ok);
+    marco_de(0x40000, 0x0FFF, AR_ABAJO16, 0xFFF8, 5, &ok);
+    CHECK(!ok);
+}
+
+static void cs16_lineas(void)
+{
+    const struct cs16_cs plano = { 0x5B, 0, 0x10234 };
+    const struct cs16_cs c16 = { 0x000F, 0x10000, 0x0234 };
+    struct cs16_linea l;
+
+    CHECK(cs16_plano(&plano));
+    CHECK(!cs16_plano(&c16));
+    CHECK_EQ(cs16_lineal(&plano), 0x10234u);
+    CHECK_EQ(cs16_lineal(&c16), 0x10234u);
+    /* With the flat code the lines are the ones before R5. */
+    cs16_linea_selector(&l, 0x0C, &plano);
+    CHECK(strcmp(l.t, "monitor: selector 0xc eip=0x10234\n") == 0);
+    cs16_linea_desconocido(&l, 0x00050009u, 0, &plano);
+    CHECK(strcmp(l.t, "monitor: VMCALL desconocido eax=0x50009 eip=0x10234\n") == 0);
+    cs16_linea_desconocido(&l, 0x00050009u, "VIOCALLS", &plano);
+    CHECK(strcmp(l.t, "monitor: VMCALL desconocido eax=0x50009 eip=0x10234 VIOCALLS.9\n") == 0);
+    cs16_linea_puntero(&l, 1, 0x11F, 0x20000000u, &plano);
+    CHECK(strcmp(l.t, "monitor: excepción de puntero dll=0x1 ordinal=0x11f addr=0x20000000\n") == 0);
+    /* With a 16-bit CS they add cs= and the linear address. */
+    cs16_linea_selector(&l, 0x0C, &c16);
+    CHECK(strcmp(l.t, "monitor: selector 0xc eip=0x234 cs=0xf lineal=0x10234\n") == 0);
+    cs16_linea_desconocido(&l, 0x00050009u, "VIOCALLS", &c16);
+    CHECK(strcmp(l.t, "monitor: VMCALL desconocido eax=0x50009 eip=0x234 VIOCALLS.9 cs=0xf lineal=0x10234\n") == 0);
+    cs16_linea_puntero(&l, 5, 9, 0x70000u, &c16);
+    CHECK(strcmp(l.t, "monitor: excepción de puntero dll=0x5 ordinal=0x9 addr=0x70000 cs=0xf lineal=0x10234\n") == 0);
+    /* #SS of an invalid frame (VECTOR_SS, error 0) and a #PF by the selector 0x0007. */
+    cs16_linea_excepcion(&l, KIND_EXCEPCION, VECTOR_SS, 0, &c16);
+    CHECK(strcmp(l.t, "monitor: excepción tipo=1 vector=0xc error=0x0 eip=0x234 cs=0xf lineal=0x10234\n") == 0);
+    cs16_linea_excepcion(&l, KIND_EXCEPCION, VECTOR_PF, 4, &c16);
+    CHECK(strcmp(l.t, "monitor: excepción tipo=1 vector=0xe error=0x4 eip=0x234 cs=0xf lineal=0x10234\n") == 0);
+    /* Extreme values, and a line longer than the buffer is cut, always ended with NUL. */
+    cs16_linea_selector(&l, 0xFFFFFFFFu, &(struct cs16_cs){ 0xFFFF, 0xFFFF0000u, 0xFFFF });
+    CHECK(strcmp(l.t, "monitor: selector 0xffffffff eip=0xffff cs=0xffff lineal=0xffffffff\n") == 0);
+    {
+        char largo[CS16_LINEA * 2];
+
+        memset(largo, 'D', sizeof largo - 1);
+        largo[sizeof largo - 1] = '\0';
+        cs16_linea_desconocido(&l, 1, largo, &c16);
+        CHECK_EQ(l.n, CS16_LINEA - 1);
+        CHECK_EQ(strlen(l.t), CS16_LINEA - 1);
+    }
+}
+
 /* --- Exit classification (D-89) ------------------------------------------------------ */
 
 static struct salida_res clasificar(uint32_t razon, uint64_t calif, uint32_t largo, uint64_t fisica, uint32_t info,
@@ -427,5 +550,8 @@ int main(void)
     PRUEBA(paginacion);
     PRUEBA(salidas);
     PRUEBA(cpuid_filtrado);
+    PRUEBA(cs16_deteccion);
+    PRUEBA(cs16_marcos);
+    PRUEBA(cs16_lineas);
     return PRUEBA_FIN();
 }

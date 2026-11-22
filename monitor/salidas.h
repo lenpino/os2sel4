@@ -20,6 +20,7 @@
 #define RAZON_EPT_ERRONEA 49u
 #define RAZON_VMFAIL 0xFFFFFFFFu        /* seL4: vmlaunch or vmresume failed */
 
+#define VECTOR_SS 12u   /* stack fault: invalid frame of a 16-bit VMCALL (Spec H6b, R5) */
 #define VECTOR_GP 13u
 #define VECTOR_PF 14u   /* #PF of the guest paging (D-205) and invalid pointer of an API (D-172) */
 #define LARGO_VMCALL 3u
