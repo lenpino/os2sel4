@@ -428,14 +428,20 @@ y comprobada con `VBoxManage list runningvms`.
      plano no aparece ninguna línea nueva y las existentes no cambian.
      `os2proc.exception` recibe la dirección lineal como `eip`, con la que
      la personalidad busca el módulo y el offset.
-   - **Expansión hacia abajo:** un SS con expansión hacia abajo admite los
+   - **Bordes del marco:** un SS con expansión hacia abajo admite los
      desplazamientos desde el límite + 1 hasta `0xFFFF` (SDM de Intel, vol.
      3A, sección 5.3). Un marco que pasa de `0xFFFF` se rechaza en los dos
-     casos.
-   - **Costo en el camino normal:** cada `VMCALL` lee ahora los derechos de
-     acceso de CS con `ReadVMCS`, porque las salidas de seL4 no traen CS.
-     Las llamadas de 16 bits leen además la base, el límite y los derechos
-     de SS y el RSP.
+     casos. **Diferencia documentada:** la CPU daría la vuelta al
+     desplazamiento de 16 bits; no hay fuente sobre lo que hace OS/2.
+   - **Camino corto (D-271):** las salidas de seL4 no traen CS, y el
+     `VMCALL` de 32 bits no lee ningún campo del VMCS (commit «H6b R5:
+     camino corto»). El monitor lee CS y SS solo para un identificador del
+     rango de los mapas de 16 bits y en los eventos anormales. Un
+     identificador de 16 bits llamado desde código de 32 bits (bit D de CS
+     en 1) es un marco inválido (`#SS`). En R5 el rango está vacío
+     (`id16` en `monitor/monitor.c`); R6 lo conecta con los identificadores
+     que genera `stubgen` y mide en B la latencia de un `VMCALL` de 32 bits
+     antes y después (debe quedar igual) y la del camino de 16 bits.
    Texto original: secciones 5 (marco y retorno) y 7. Pruebas del host del
    cálculo del marco y de las líneas de registro.
 6. **R6. Shims y despacho de 16 bits (D-274).** Extensiones de `stubgen`

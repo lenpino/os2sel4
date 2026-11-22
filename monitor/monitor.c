@@ -27,10 +27,11 @@
  * the guest. lib/guestmem translates the thread-local page tlm to the frame
  * of the block (guestmem_hilo).
  *
- * Spec H6b, R5 (sections 5 and 7; D-274): a VMCALL from 16-bit code (D bit
- * of CS clear) is dispatched with the frame at SS.base + SP + 4 instead of
- * EDX, and only AX holds the APIRET; an invalid frame is reported as the
- * #SS that the CPU would have raised. The lines of D-21, D-23 and of the
+ * Spec H6b, R5 (sections 5 and 7; D-274): a VMCALL of a 16-bit identifier
+ * from 16-bit code (D bit of CS clear) is dispatched with the frame at
+ * SS.base + SP + 4 instead of EDX, and only AX holds the APIRET; an invalid
+ * frame, also from 32-bit code, is reported as the #SS that the CPU would
+ * have raised. The 32-bit path reads no VMCS field (D-271). The lines of D-21, D-23 and of the
  * exceptions add cs= and the linear address when CS is not the flat code,
  * and the personality gets the linear address (cs16.c).
  */
@@ -405,6 +406,7 @@ static void tras_exit(struct hilo *h)
  */
 static uint32_t marco16(struct hilo *h)
 {
+    int de16 = cs16_es_16(leer_vmcs(h, VMCS_ES_ACCESS + 2u * SEG_CS));
     struct cs16_pila ss = {
         leer_vmcs(h, VMCS_ES_BASE + 2u * SEG_SS),
         leer_vmcs(h, VMCS_ES_LIMIT + 2u * SEG_SS),
@@ -413,7 +415,8 @@ static uint32_t marco16(struct hilo *h)
     };
     uint32_t args = 0;
 
-    if (!cs16_marco(&ss, 0, &args)) {
+    /* A 16-bit identifier called from 32-bit code is an invalid frame too. */
+    if (!de16 || !cs16_marco(&ss, 0, &args)) {
         struct cs16_cs c = leer_cs(h);
         struct cs16_linea l;
 
@@ -424,10 +427,22 @@ static uint32_t marco16(struct hilo *h)
     return args;
 }
 
+/*
+ * True if eax is a dispatch identifier of the 16-bit maps. D-271 (short
+ * path): a 32-bit VMCALL reads no VMCS field; CS and SS are read only for
+ * those identifiers. stubgen gives them their own range in Spec H6b, R6;
+ * until then there is none.
+ */
+static int id16(uint32_t eax)
+{
+    (void)eax;
+    return 0;
+}
+
 static void vmcall(struct hilo *h)
 {
     uint32_t eax = (uint32_t)h->regs.eax, args = (uint32_t)h->regs.edx, r;
-    int de16 = cs16_es_16(leer_vmcs(h, VMCS_ES_ACCESS + 2u * SEG_CS));
+    int de16 = id16(eax);
 #ifdef OS2_MEDIDAS
     uint64_t envio;
 #endif
