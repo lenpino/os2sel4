@@ -380,9 +380,15 @@ y comprobada con `VBoxManage list runningvms`.
      hilo (condición 1).
 
    *Detención:* con la comparación.
-4. **R4. `DosFlatToSel` y `DosSelToFlat` (D-276).** En curso:
-   implementación en el commit «H6b R4: DosFlatToSel y DosSelToFlat»,
-   detenida en la comparación dual. Las dos son entradas locales de
+4. **R4. `DosFlatToSel` y `DosSelToFlat` (D-276).** Hecho (commits «H6b
+   R4: DosFlatToSel y DosSelToFlat» y «comparación dual de las
+   conversiones»). La comparación dual de `LDTD` coincide con ArcaOS
+   (`docs/investigacion/s0/2026-11-22/`, `out/test-h6b-r4c.log`).
+   **Observación de la disposición:** la mitad baja del resultado de
+   `F2SBORDE` es siempre `0xFFFF`, y su `LAR` y su `LSL` miden la
+   disposición de la arena compartida, no la conversión. os2sel4 ocupa el
+   tile de `0x1FFF0000` con el objeto de datos de una DLL (D-148), y
+   ArcaOS lo deja libre. La regla de `LDTD` excluye esos campos. Las dos son entradas locales de
    `DOSCALLS.DLL` en `guest/doscalls/flatsel.asm`, con la convención y la
    semántica de D-276, calculadas solo en EAX. Las cinco variantes de
    conversión corren en `LDTD.EXE`, en su propio proceso, con las mismas

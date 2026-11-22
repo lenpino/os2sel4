@@ -17,3 +17,8 @@ excluir entorno.alcance
 # D-278 (1), pending of os2mem outside H6b: DosQueryMem on the environment
 # gives the size rounded to a page in os2sel4, so its limit + 1 is not it.
 desvio entorno.limite_es_tamano 0       # D-278
+# Spec H6b, R4 (D-276): the low half of the result of F2SBORDE is always
+# 0xFFFF, and its LAR and LSL measure the layout of the shared arena, not
+# the conversion, which matches: os2sel4 holds the tile of 0x1FFF0000 with
+# the data of a DLL (D-148), ArcaOS leaves it free.
+excluir f2s_borde_res_bajo.*
