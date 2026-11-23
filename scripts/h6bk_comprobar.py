@@ -80,7 +80,8 @@ def comprobar(ruta, directorio):
         res, resto = volcados(datos)
     except EOFError:
         return None
-    serial = [l.rstrip(b"\r").decode("utf-8", errors="replace") for l in resto.split(b"\n") if l.strip()]
+    # Only whole lines: the last one may still be being written.
+    serial = [l.rstrip(b"\r").decode("utf-8", errors="replace") for l in resto.split(b"\n")[:-1] if l.strip()]
     for l in serial:
         if any(a in l for a in AVISOS):
             raise Falla(f"aviso del kernel: {l}")

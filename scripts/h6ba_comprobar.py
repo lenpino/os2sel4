@@ -81,7 +81,8 @@ def lineas(ruta):
         texto = Path(ruta).read_bytes().decode("utf-8", errors="replace")
     except FileNotFoundError:
         return []
-    return [l.rstrip("\r") for l in texto.split("\n") if l.strip()]
+    # Only whole lines: the last one may still be being written.
+    return [l.rstrip("\r") for l in texto.split("\n")[:-1] if l.strip()]
 
 
 def programas():
