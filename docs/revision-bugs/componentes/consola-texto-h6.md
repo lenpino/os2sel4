@@ -73,4 +73,6 @@ dibujo incluidos; el cálculo es `textses_ocupado_*` de `lib/textses`.
 Prueba: `ocupado` de `test/textses`, la prueba del host del cálculo. La
 función es nueva, así que antes del arreglo la prueba no compilaba; la
 falla original era de cableado en `console.c`, que no tiene prueba del
-host.
+host. El cálculo tiene prueba del host (`ocupado`); el cableado en
+`console.c` solo se ejercita en la integración, con las imágenes `h6s` y
+`h6bk` de `ci.sh --run`.
