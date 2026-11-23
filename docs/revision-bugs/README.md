@@ -9,6 +9,8 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
+- [H6, 23 de noviembre de 2026](h6-2026-11-23.md) recoge BUG-009 a BUG-012 en consola y núcleo de texto, abiertos por inspección.
+
 - [Cierre de BUG-008, 13 de noviembre de 2026](cierre-bug008-2026-11-13.md):
   corregido en `9c48bfc`; pasan la reproducción original y la suite de `objects`.
 - [S12, 12 de noviembre de 2026](s12-2026-11-12.md): BUG-008, P2,
@@ -78,6 +80,11 @@ Desde el 7 de noviembre de 2026, las revisiones siguientes se centran en los
 diffs del proyecto, buscando bugs introducidos por los cambios. Se conserva
 esta primera pasada como antecedente, sin convertirla en una revisión de
 arquitectura.
+
+Al terminar cada revisión de bugs, guardar un informe fechado en este directorio,
+enlazarlo en «Revisiones posteriores» y añadir o actualizar la ficha de cada
+componente con hallazgos. Registrar las pruebas ejecutadas y distinguir los
+hallazgos por inspección de los reproducidos. Enlazar el informe al responder.
 
 Cada ficha mantiene por separado ubicación, contrato local, reproducción,
 observación e impacto. Para añadir una pasada, conservar los IDs existentes,
