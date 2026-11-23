@@ -626,8 +626,10 @@ y comprobada con `VBoxManage list runningvms`.
      registros crudos de las corridas de medición de R6. Quedan
      `out/h6bm-medidas.txt` y los `out/test-h6bm-*.log`. `test-h6bm.sh`
      guarda ahora las corridas en `out/h6bm-corridas/`.
-8. **R8. N4 y cierre.** Detenido en el cierre, con una decisión pendiente
-   sobre `wtouch` (criterio 6). Texto original: `exe2bin` y `wtouch` en la
+8. **R8. N4 y cierre.** Hecho (commits «H6b R8: N4 y cierre» y el del
+   cierre). La salida de `wtouch` se acepta como desviación documentada
+   (decisión del arquitecto, opción a: sin cambios en `files`). Texto
+   original: `exe2bin` y `wtouch` en la
    imagen `n4`; `docs/revisiones/hito6b-utilidad.md`; `ci.sh --run
    --limpio`; `compare-baseline.py` contra `out/baseline-H6b`;
    `metricas.sh --previous` y `mutar.sh` con `monitor/ldt.c` como módulo
@@ -639,6 +641,9 @@ y comprobada con `VBoxManage list runningvms`.
      `NOT_FOUND`, porque los programas están en el bootfs, que solo lee el
      servidor `os2` (D-53). Verificado con un experimento sin commit que
      registró las aperturas de `files` (`out/test-n4-experimento.log`).
+     Otro experimento sin commit, con la consola compilada con
+     `OS2_TEXT_REGISTRO` (`out/test-n4-experimento-text.log`), no registró
+     ninguna petición de `text` de los tres programas.
    - **`run-B`:** `test-h6b`, `test-h6ba` y `test-h6bk` entran en `ci.sh
      --run`; `test-h6bm` no, porque mide rendimiento y depende del entorno.
    - **Cola de la ruta de 16 bits** (`out/h6bm-medidas-r8.txt`, tres
@@ -757,8 +762,7 @@ R0 terminó con sus detenciones; esta spec se completó con sus resultados.
 
 ## Resultado
 
-Etapa 2 detenida en el cierre el 23 de noviembre de 2026, en B, con una
-decisión pendiente sobre `wtouch` (criterio 6).
+Etapa 2 cerrada el 23 de noviembre de 2026, en B.
 
 **Criterios de aceptación.**
 
@@ -772,9 +776,20 @@ decisión pendiente sobre `wtouch` (criterio 6).
 5. Cumplido en R7: las 1538 líneas de `VIOKBDD` y los 104 pares manuales
    coinciden con ArcaOS en ventana; `test-h6bk.sh` pasa en `ci.sh --run
    --limpio`.
-6. **No cumplido del todo:** `exe2bin` y `wtouch` corren con el código de
-   ArcaOS, y `exe2bin` con su salida. La salida de `wtouch` difiere, porque
-   `DosOpen` no encuentra su propio ejecutable en `files` (R8).
+6. **Aceptado con desviación documentada** (`docs/revisiones/hito6b-utilidad.md`):
+   - **Carga y terminación:** verificadas. Los tres programas cargan y
+     terminan con el código de ArcaOS: 1, 255 y 1.
+   - **Salidas de `wdump` y `exe2bin`:** coinciden byte a byte con ArcaOS.
+   - **Salida de `wtouch`:** diferencia conocida y explicada. Abre su propio
+     ejecutable con `DosOpen`, y `files` no ve el bootfs (D-53).
+   - **Ejecución de las API de 16 bits:** según los registros, ni `exe2bin`
+     ni `wtouch` llamaron a ninguna entrada de `VIOCALLS` ni de `KBDCALLS`
+     que llegue al servidor. La corrida con `OS2_TEXT_REGISTRO` no tiene
+     ninguna línea `consola: text`, y ninguna corrida tiene una línea del
+     monitor con `cs=`. Una llamada que el despacho rechaza antes de la
+     petición (por ejemplo, un handle distinto de 0) no dejaría registro.
+     La ejecución de la ruta de 16 bits queda verificada por `h6ba` (R6) y
+     por `VIOKBD` dual (R7).
 7. Cumplido: N1 sin excepciones nuevas (6 de `fanalyzer`, 3 de `cppcheck`
    y 16 de arquitectura, como antes); `monitor/ldt.c` en `mutar.sh` con
    80,0 % y su alerta revisada (abajo).
@@ -804,33 +819,48 @@ ramas (antes 87,0 % y 76,7 %); sin el código generado, 89,8 % y 80,4 %
   medición. `test/monitor` cubre el 100 % de las líneas del monitor que
   gcov registra.
 - **(5), `monitor/paginacion`:** los mutantes sin cobertura pasan de 1 a 2
-  (de 6,7 % a 12,5 %). R3 agregó a ese archivo el mapeo del bloque de 4 MB
-  de la LDT (D-278, 4); no se verificó si el mutante nuevo sin cobertura
-  está en esa línea.
+  (de 6,7 % a 12,5 %). El nuevo está en la línea 8, el `_Static_assert` que
+  R3 agregó para el bloque de la LDT (`==` por `!=`). Es un efecto de la
+  medición: una aserción de compilación no se ejecuta y gcov no la
+  registra; ese mutante no compilaría.
 - **(6), `lib/os2mem`:** 44 sobrevivientes (antes 42) y 70,9 % (antes
-  71,8 %). R3 agregó `os2mem_comprometido`, los bytes comprometidos de una
-  reserva, que son la salida de tamaño de `os2mem.free`. Los 2
-  sobrevivientes nuevos no se clasificaron en esta detención.
+  71,8 %). Los 2 nuevos estaban en `os2mem_comprometido` (`os2mem.c:86`,
+  `i < 0` por `i <= 0` y por `i < 1`), que R3 agregó y que no tenía prueba
+  del host: prueba faltante. R8 agregó `comprometido` a `test/os2mem`,
+  con la primera reserva de la arena; con ella `lib/os2mem` vuelve a 42
+  sobrevivientes y 72,2 % (`out/calidad/mutacion-h6b-os2mem.json`).
 - **(7), estilo de `cppcheck`:** 256 hallazgos (antes 209, +22 %). 39 son
   del código generado (`out`, de 128 a 167, por el despacho de 16 bits) y
   8 del código propio (`lib/lx`, `lib/os2exec` y `test/os2exec`).
-- **(8), binarios:** el monitor pasa de 193 768 a 233 960 bytes (+20,7 %):
-  el despacho generado de 16 bits (`gen_dispatch.c.obj` de 90 800 a
-  126 376 bytes) y los módulos `cs16.c` y `ldt.c`. `os2` crece 4,4 % y la
-  root task 3,0 %; los demás servidores no cambian.
+- **(8), binarios:** el monitor pasa de 193 768 a 233 960 bytes (+20,7 %).
+  Es el costo arquitectónico de H6b: el despacho generado de 16 bits
+  (`gen_dispatch.c.obj` de 90 800 a 126 376 bytes) y los módulos `cs16.c`
+  y `ldt.c`. `os2` crece 4,4 % y la root task 3,0 %; los demás servidores
+  no cambian.
 - **(9), costo por espacio:** +2 frames (`B-s10w` de 287 a 289 y `B-s9p`
   de 132 a 134), la LDT de cada proceso. El costo por hilo no cambia (5 de
   usuario, 5 internos y 0 tablas).
 
-**Mediciones.** R6: `DosSleep(0)` sin regresión distinguible de la
-variación entre corridas; la ruta de 16 bits cuesta +1,27 µs de mediana
-(+3,6 %). R8: con las llamadas alternadas y más muestras, la cola de 16
-bits no persiste.
+**Mediciones.** R6: `DosSleep(0)` sin regresión del camino de 32 bits
+distinguible de la variación entre corridas. R8: con las series de 16 y 32
+bits alternadas lote a lote, la mediana de 16 bits es 1,68 µs mayor
+(+4,9 %) y la cola no aparece.
 
-**Pendientes.** La decisión sobre `wtouch` (criterio 6). D-105 (hito 7):
-la entrega de excepciones, con la traducción de las violaciones de EPT
-(R6). `on_bad_pointer = "exception"` sigue provisional (D-279, 2), con la
-observación de ArcaOS de R7.
+**Pendientes, fuera de H6b.**
+
+- **Hito 7 (D-260), necesidad funcional:** un programa debe poder abrir su
+  propio ejecutable cargado (lo necesita `wtouch` para sus mensajes). Cómo
+  se integran los ejecutables con el espacio de nombres y la semántica de
+  archivos de OS/2 se decide allí.
+- **D-105 (hito 7):** la entrega de excepciones, con la traducción de las
+  violaciones de EPT (R6). `on_bad_pointer = "exception"` sigue provisional
+  (D-279, 2), con la observación de ArcaOS de R7.
+- **Temporizador en B** (pendiente de H6): se le agrega la cola de las
+  series secuenciales de 16 bits de `VIOMED` (p95 de 124 a 165 µs en
+  `cur16`, que corre justo después del bucle vacío), como observación, sin
+  instrumentar.
+- **Estilo de `cppcheck`** (pendiente de H6): de 209 a 256 hallazgos, 39 de
+  ellos en el código generado. Se revisa antes de fijar umbrales de N2.
 
 ## Preguntas abiertas
 

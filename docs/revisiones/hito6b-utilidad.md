@@ -2,12 +2,19 @@
 
 Spec H6b, R8. Fecha: 23 de noviembre de 2026.
 
-**Resumen.** Con los fixups 16:16, la LDT y los shims de 16 bits de H6b,
-`exe2bin` y `wtouch` cargan en os2sel4, y los tres programas terminan con
-el código de ArcaOS: 1, 255 y 1. La salida de `wdump` y la de `exe2bin`
-son idénticas byte a byte a las de ArcaOS. La de `wtouch` no lo es: abre
-su propio ejecutable para leer los mensajes, y en os2sel4 ese archivo no
-existe para `DosOpen`.
+**Resumen.** Criterio 6 de H6b: aceptado con desviación documentada.
+
+- **Carga y terminación:** verificadas. Con los fixups 16:16, la LDT y los
+  shims de H6b, `exe2bin` y `wtouch` cargan, y los tres programas terminan
+  con el código de ArcaOS: 1, 255 y 1.
+- **Salidas de `wdump` y `exe2bin`:** coinciden byte a byte con ArcaOS.
+- **Salida de `wtouch`:** diferencia conocida y explicada. Abre su propio
+  ejecutable con `DosOpen`, y `files` no ve el bootfs.
+- **Ejecución de las API de 16 bits:** según los registros, ninguno de los
+  tres programas hizo una petición de `text`, así que `exe2bin` y `wtouch`
+  no ejercitaron la ruta de 16 bits hasta el servidor (abajo). Esa ruta
+  queda verificada por la prueba del ABI (`h6ba`, R6) y por `VIOKBD` dual
+  (`h6bk`, R7).
 
 ## Programas y método
 
@@ -60,6 +67,25 @@ y no quedó en el árbol.
   recursos agregados a su ejecutable, como sugiere el texto «message
   resource file», y que con el archivo accesible imprimiría el texto de uso
   de ArcaOS.
+
+## Llamadas a `VIOCALLS` y `KBDCALLS` (verificado en los registros)
+
+Un segundo experimento sin commit compiló la consola de la imagen `n4` con
+`OS2_TEXT_REGISTRO`, que registra en COM2 cada petición de `text` al
+recibirla (`out/test-n4-experimento-text.log`). Los tres programas
+terminaron igual, y el registro no tiene ninguna línea `consola: text`.
+Ninguna corrida tiene una línea del monitor con `cs=`, que aparecería con
+una falla en código de 16 bits. Toda entrada de los dos mapas que llega al
+servidor hace una petición de `text`; una llamada que el despacho rechaza
+antes de la petición, por ejemplo con un handle distinto de 0, no dejaría
+registro. El experimento se deshizo.
+
+## Pendiente para el hito 7 (D-260)
+
+Como necesidad funcional, no como solución: un programa debe poder abrir
+su propio ejecutable cargado. Cómo se integran los ejecutables con el
+espacio de nombres y la semántica de archivos de OS/2 se decide en el
+hito 7.
 
 ## Lo que no se sabe
 

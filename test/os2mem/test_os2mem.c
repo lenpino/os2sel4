@@ -81,6 +81,22 @@ static void alloc_comprometido(void)
     CHECK_EQ(vm_f.prot, OS2MEM_PROT_R | OS2MEM_PROT_X);
 }
 
+/* Spec H6b, R3 and R8: the committed bytes of a reservation (the size of
+ * os2mem.free, the bytes that had LDT descriptors), also the first one of
+ * the arena; 0 for an address that is not the base of a reservation. */
+static void comprometido(void)
+{
+    uint32_t addr = 0, otra = 0;
+
+    preparar();
+    CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1800, RW | PAG_COMMIT, &addr), 0);
+    CHECK_EQ(os2mem_dos_alloc(&a, &vm, 0x1000, RW, &otra), 0);
+    CHECK_EQ(os2mem_comprometido(&a, addr), 0x2000);
+    CHECK_EQ(os2mem_comprometido(&a, otra), 0);
+    CHECK_EQ(os2mem_comprometido(&a, addr + 0x1000), 0);
+    CHECK_EQ(os2mem_comprometido(&a, 0x7000000), 0);
+}
+
 static void alloc_flags_invalidas(void)
 {
     uint32_t addr = 0;
@@ -200,6 +216,7 @@ int main(void)
 {
     PRUEBA(interno_no_es_un_apiret);
     PRUEBA(alloc_comprometido);
+    PRUEBA(comprometido);
     PRUEBA(alloc_flags_invalidas);
     PRUEBA(alloc_sin_memoria);
     PRUEBA(free_solo_bases_de_alloc);
