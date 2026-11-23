@@ -20,3 +20,11 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
 - **Límite:** `files_space` de `[limits]` en `idl/servers.toml` (D-245, 8),
   `GEN_FILES_SPACE` en el código generado.
 - **Núcleo:** `lib/files/`, puro y probado en el host (`test/files/`).
+- **Volcado de prueba (Spec H6b, R7):** compilado con `OS2_FILES_VOLCADO`,
+  solo en la imagen `h6bk` (`test/h6bk/README.md`), al cerrarse un handle
+  abierto para escritura sobre un archivo cuyo nombre empieza con `\VIOKBD`,
+  escribe el archivo entero en COM2 entre `files: volcado inicio
+  nombre=<n> bytes=<tam>` y `files: volcado fin nombre=<n> bytes=<emitidos>`.
+  Cubre el cierre por `objref.drop`, por `objref.drop_all` y por
+  `proclife.exit`. Es instrumentación pura: no cambia respuestas, estados ni
+  orden de procesamiento.

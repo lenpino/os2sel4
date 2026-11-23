@@ -569,7 +569,63 @@ y comprobada con `VBoxManage list runningvms`.
      Fusion. No se optimiza nada antes.
    - **Para R8:** `h6b` y `h6ba` entran en `run-B` de `ci.sh --run`; `h6bm`
      queda fuera, porque mide rendimiento y depende del entorno.
-7. **R7. `VIOKBD` dual.** *Detención:* con la comparación.
+7. **R7. `VIOKBD` dual.** Detenido en la comparación dual (commits «H6b
+   R7: variante dual de VIOKBD y corrida en ArcaOS» y el de la imagen
+   `h6bk`). Decisiones de la implementación, aprobadas por el arquitecto:
+   - **Variante dual:** `VIOKBDD.EXE` (`VIOKBD_DUAL`), sin manejador de
+     excepciones ni DOSCALLS 354 y 355, como `LDTD` en R3. Es un binario con
+     tres nombres, `VIOKBDD`, `VIOKBDM` y `VIOKBD9`. argv0 elige el grupo K,
+     KM o KM9 (D-169), con el mismo mecanismo en los dos sistemas: en
+     ArcaOS también corren sin argumentos (grupo `KD` de `S0.CMD`). Las
+     corridas con `MANUAL` y `MANUAL9` del 14 y 15 de noviembre quedan como
+     contraste.
+   - **Archivo de salida:** `<NOMBRE>.TXT` en lugar de `VIOKBD.TXT`, para
+     que los tres programas no compartan el archivo. La sonda termina con
+     `S0 VIOKBD.fin resultado=<código>` en los dos sistemas, y `S0.CMD` no
+     agrega `fin errorlevel=` para ella. El código se confirma además con
+     `os2: fin … codigo=` de COM2.
+   - **Copia a COM2:** `files` compilado con `OS2_FILES_VOLCADO`, solo en
+     `h6bk`, vuelca cada salida al cerrarse. Reemplaza al proceso nativo de
+     la sección «Pruebas», porque en esa imagen solo el servidor `os2` crea
+     procesos y un proceso OS/2 no escribe en COM2. Es instrumentación
+     pura. El comprobador verifica que los bytes volcados sean el tamaño
+     del archivo y la última línea. El kernel antepone CR a cada LF de COM2
+     (`kernel/seL4/include/drivers/uart.h`), y el comprobador lo deshace
+     antes de contar.
+   - **Teclas:** el puente envía una tecla por cada lectura con espera, que
+     la consola registra con `OS2_TEXT_REGISTRO` como `key_read … how=1`: el
+     mapa convierte `IO_WAIT` (`fWait` 0) en `how` = 1. La lectura sin
+     espera (`how` = 0) no envía nada.
+   - **Casos manuales:** se comparan por los pares (carácter, scan code)
+     recibidos, como en R1 de H6, contra la unión de las corridas de ArcaOS
+     en ventana de 2026-11-14, 14b, 14c, 15 y 23, con la corrida de cada
+     par (`scripts/viokbd_pares.py`). La línea de 95 del 23 de noviembre dio
+     93 pares, porque se escribió sin el espacio ni «&».
+
+   **Comparación dual** (`scripts/test-h6bk.sh B`, `out/test-h6bk-1.log`;
+   salidas en `out/h6bk-salidas-1/`):
+   - Las tres sondas terminaron con código 0. Los volcados tienen 77 690,
+     11 014 y 4 901 bytes, iguales a lo anunciado, y terminan con `S0
+     VIOKBD.fin resultado=0`.
+   - `VIOKBDD`: las 1538 líneas comparadas son iguales a las de ArcaOS en
+     ventana (`test/fixtures/s0/VIOKBD-DUAL.txt`). Las reglas
+     (`test/s0/viokbd/reglas.txt`) excluyen solo lo que difiere entre las
+     propias corridas de ArcaOS: la fila del cursor al empezar y los bytes
+     de `KBDKEYINFO` que llevan la hora de la tecla. Con esas reglas, la
+     corrida de ArcaOS del 14 de noviembre (14c) y la dual del 23 solo
+     difieren en la línea `manejador`, que la variante dual no tiene.
+   - `VIOKBDM` y `VIOKBD9`: los 104 pares de os2sel4 están en la
+     referencia, con el mismo scan code; ninguno es distinto.
+   - **Observación de la VIO nativa (D-279, 2):** en ArcaOS, `VioGetCurPos`
+     con `pusRow` en el selector de un objeto solo reservado lanza
+     `XCPT_ACCESS_VIOLATION` con `info0` = `XCPT_SPACE_ACCESS` y `info1` =
+     el selector, sin devolver APIRET (fila de `docs/fuentes.md`). Respalda
+     que una falla de puntero 16:16 es una excepción; `on_bad_pointer =
+     "exception"` sigue provisional.
+   - **Evidencia perdida:** `ci.sh` reconstruyó `out/B-h6bm/` y borró los
+     registros crudos de las corridas de medición de R6. Quedan
+     `out/h6bm-medidas.txt` y los `out/test-h6bm-*.log`. `test-h6bm.sh`
+     guarda ahora las corridas en `out/h6bm-corridas/`.
 8. **R8. N4 y cierre.** `exe2bin` y `wtouch` en la imagen `n4`;
    `docs/revisiones/hito6b-utilidad.md`; `ci.sh --run --limpio`;
    `compare-baseline.py` contra `out/baseline-H6b`; `metricas.sh --previous`

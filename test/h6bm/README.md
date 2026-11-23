@@ -21,8 +21,8 @@ producción de `h6b`, con el monitor y la consola sin marcas de prueba.
   COM2. Con varias corridas por commit, da la mediana de las medianas, su
   rango y las diferencias absolutas y porcentuales.
 - **Corrida:** `scripts/test-h6bm.sh B <etiqueta>` guarda COM1 y COM2 en
-  `out/B-h6bm/corridas/<etiqueta>.*`. `H6BM_ISO` elige la imagen de otro
-  commit.
+  `out/h6bm-corridas/<etiqueta>.*`, fuera de `out/B-h6bm`, que `build.sh`
+  vacía. `H6BM_ISO` elige la imagen de otro commit.
 - **Commits anteriores:** para `01a372a` y `f440fdd` la imagen se construye
   en un worktree del commit, en `out/wt/<commit>`. En el worktree se agregan
   la imagen `h6bm` con `startup = ["SLEEPMED.EXE"]`, las fuentes `sleepmed.c`

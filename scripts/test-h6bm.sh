@@ -6,7 +6,7 @@
 # Usage: scripts/test-h6bm.sh B <label>
 #   B       macOS, VMware Fusion with the S1 mechanism (serial logs); 300 s limit.
 #   label   name of the run, for example «R6-1» or «01a372a-2»: the logs are
-#           kept as out/B-h6bm/corridas/<label>.serial.log and .com1.log.
+#           kept as out/h6bm-corridas/<label>.serial.log and .com1.log.
 #
 # H6BM_ISO chooses another ISO, for example the one built from an earlier
 # commit in a worktree (test/h6bm/README.md); by default out/B-h6bm/os2sel4.iso.
@@ -32,7 +32,7 @@ VM_DIR="$ROOT/out/B-h6bm/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B-h6bm/serial.log"
 COM1_LOG="$ROOT/out/B-h6bm/com1.log"
-CORRIDAS="$ROOT/out/B-h6bm/corridas"
+CORRIDAS="$ROOT/out/h6bm-corridas"   # outside out/B-h6bm, which build.sh empties
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {

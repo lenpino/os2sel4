@@ -8,8 +8,17 @@ ANSI activo e inactivo. Diseño: punto 5 del informe de R0 con los cambios
 de la decisión 6 de la spec. Lo observado fija la sección «Lo observado en
 R1» de `docs/specs/H6.md`.
 
-- **Dual:** no en la etapa 1. os2sel4 no tiene la VIO de 16 bits hasta la
-  etapa 2 (`H6b`), donde el mismo binario será la prueba dual.
+- **Dual:** desde H6b, R7, con la variante `VIOKBDD.EXE` (`VIOKBD_DUAL`):
+  sin manejador de excepciones ni DOSCALLS 354 y 355, que os2sel4 no tiene
+  hasta D-105. Es un binario con tres nombres, `VIOKBDD`, `VIOKBDM` y
+  `VIOKBD9`, y argv0 (D-169) elige el grupo K, KM o KM9, sin argumentos, en
+  los dos sistemas. Escribe `<NOMBRE>.TXT` en el directorio actual y termina
+  con `S0 VIOKBD.fin resultado=<código>`. En ArcaOS la corre el grupo `KD`
+  de `S0.CMD`; en os2sel4, la imagen `h6bk` (`test/h6bk/README.md`). Reglas
+  de comparación: `reglas.txt`. Las corridas con `MANUAL` y `MANUAL9` del 14
+  y 15 de noviembre de 2026 quedan como contraste.
+- **`PUNTERO`** (solo ArcaOS; D-279, 2): `VioGetCurPos` con `pusRow` en el
+  selector de un objeto solo reservado, bajo el manejador de excepciones.
 - **Importaciones:** DOSCALLS `DosWrite` (282), `DosQuerySysInfo` (348),
   `DosExit` (234), `DosOpen` (273), `DosQueryHType` (224), `DosAllocMem`
   (299), `DosFreeMem` (304), `DosSetExceptionHandler` (354) y

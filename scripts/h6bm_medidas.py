@@ -5,7 +5,7 @@ test/h6bm/README.md). Reports only: there is no threshold.
 Usage: h6bm_medidas.py <run>...
 
 A run is the path of its logs without «.serial.log» and «.com1.log», as
-scripts/test-h6bm.sh keeps them (out/B-h6bm/corridas/<label>). The group of
+scripts/test-h6bm.sh keeps them (out/h6bm-corridas/<label>). The group of
 a run is its label up to the last «-»: «R6-2» belongs to «R6».
 
 For every run and case it prints, in µs per call, the minimum, the quartiles,

@@ -1,0 +1,11 @@
+# Comparison rules of the dual VIOKBD, VIOKBDD (scripts/s0-compare.py; Spec
+# H6b, R7). The sources are those of VIOKBD (test/s0/viokbd/, VIOKBD_DUAL).
+# The cases «ctx» (the block, the 16-bit stack and the 16:16 addresses of the
+# entries) and «fin» are always dropped. The ArcaOS runs in a window of
+# 14 November (b and c) and 23 November differ among themselves only in the
+# fields below (R1 of H6: values that are not reproducible).
+# The cursor row at the start: where the command session left it.
+excluir autoprueba.fila
+# Bytes 6 to 9 of the KBDKEYINFO of 16 bits are the time of the last key.
+excluir kbdcharin_nowait.bytes
+excluir kbdpeek.bytes

@@ -15,9 +15,18 @@ With «h6» there is one marker, and it comes on COM1: H6.EXE draws the list
 of keys to press (H6_LISTA of guest/h6/h6.h) on the screen, and when that
 text appears in what the machine sent, the bridge sends «a», CR, ESC[A
 (arrow up) and ESC O P (F1) at once, as a user would press them on ArcaOS.
+With «h6bk» (Spec H6b, R7) the keys follow the waits of the probe: the
+console of that image logs every text request on COM2 (OS2_TEXT_REGISTRO),
+and for every new «consola: text key_read … how=1» (KbdCharIn with IO_WAIT,
+which the map turns into how = 1) the bridge sends the next byte of
+TECLAS_H6BK: the 95 printable characters 0x20 to 0x7E of VIOKBDM and the
+nine of VIOKBD9. A read without wait (how = 0) sends nothing. One byte per
+wait: the probe empties the keyboard buffer after every prompt, and the key
+queue holds 32 keys.
 Prints «puente: …» lines with what it sent. Ends when the socket closes.
 """
 
+import re
 import socket
 import sys
 import time
@@ -43,6 +52,32 @@ MARCAS = {
 }
 
 
+# test/s0/viokbd/viokbd.c: manual() reads 0x20 to 0x7E, manual9() the nine of its table, in order.
+TECLAS_H6BK = bytes(range(0x20, 0x7F)) + b'"#\'+:;=`|'
+ESPERA_H6BK = re.compile(rb"consola: text key_read pid=\d+ tid=\d+ how=1\r?$", re.M)
+
+
+class Esperas:
+    """The count of «key_read … how=1» lines of COM2, read from where it stopped."""
+
+    def __init__(self, serial):
+        self.serial, self.pos, self.resto, self.n = serial, 0, b"", 0
+
+    def contar(self):
+        try:
+            with open(self.serial, "rb") as f:
+                f.seek(self.pos)
+                d = f.read()
+        except OSError:
+            return self.n
+        self.pos += len(d)
+        d = self.resto + d
+        corte = d.rfind(b"\n") + 1
+        self.resto = d[corte:]
+        self.n += len(ESPERA_H6BK.findall(d[:corte]))
+        return self.n
+
+
 def conectar(ruta, limite=60.0):
     t0 = time.time()
     while True:
@@ -57,14 +92,16 @@ def conectar(ruta, limite=60.0):
 
 
 def main():
-    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in MARCAS):
+    if len(sys.argv) not in (4, 5) or (len(sys.argv) == 5 and sys.argv[4] not in MARCAS and sys.argv[4] != "h6bk"):
         print(__doc__, file=sys.stderr)
         return 2
     ruta, com1, serial = sys.argv[1:4]
     imagen = sys.argv[4] if len(sys.argv) == 5 else "h6s"
     s = conectar(ruta)
     s.setblocking(False)
-    pendientes = list(MARCAS[imagen])
+    pendientes = list(MARCAS.get(imagen, []))
+    enviadas = 0
+    esperas = Esperas(serial)
     recibido = bytearray()
     envio = None   # (data, interval, next index, next time, name)
     with open(com1, "wb") as salida:
@@ -80,6 +117,14 @@ def main():
                 pass
             except OSError:
                 break
+            if imagen == "h6bk" and enviadas < len(TECLAS_H6BK) and esperas.contar() > enviadas:
+                s.setblocking(True)
+                try:
+                    s.sendall(TECLAS_H6BK[enviadas:enviadas + 1])
+                finally:
+                    s.setblocking(False)
+                print(f"puente: espera {enviadas + 1}: {TECLAS_H6BK[enviadas:enviadas + 1]!r}", flush=True)
+                enviadas += 1
             if envio is None and pendientes:
                 marca, puerto, datos, ritmo = pendientes[0]
                 if puerto == "com1":
