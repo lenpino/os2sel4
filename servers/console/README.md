@@ -86,9 +86,12 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
     transmisor usan la misma función, `uart_rx_drenar` de
     `lib/uart/uart_rx.c`, con la misma cola y los mismos contadores.
     - La espera de LSR.THRE antes de cada byte drena el FIFO y tiene un
-      límite de 10 ms (`ESPERA_TX_MAX_NS`). Al superarlo, la operación
-      responde `IO_ERROR` y registra «consola: espera del transmisor
-      agotada en …».
+      límite de 10 ms (`ESPERA_TX_MAX_NS`), con `uart_tx_esperar` de
+      `lib/uart`. Al superarlo, la operación responde `IO_ERROR` y registra
+      «consola: espera del transmisor agotada en …». Si el reloj falla
+      durante la espera, responde `IO_ERROR` y registra «consola: reloj
+      fallido en la espera del transmisor en …»: el límite se cumple aunque
+      el reloj no responda (BUG-009).
     - `text.key_stats` (solo servidores y procesos nativos) da los bytes
       recibidos, los desbordes, los errores de línea, las teclas perdidas
       por cola llena, las secuencias descartadas, las IRQ con el FIFO vacío

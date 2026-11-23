@@ -13,10 +13,15 @@ Recepción (Spec H6, R6; D-271, 6):
     lecturas que fallan.
   - Devuelve el último LSR, para que la espera del transmisor vea THRE en
     la misma lectura.
+  - `uart_tx_esperar` es la espera de LSR.THRE con límite, que drena el
+    FIFO mientras espera. Recibe el reloj como función, y el límite se
+    cumple haga lo que haga el reloj (BUG-009): una lectura fallida termina
+    la espera con `UART_TX_FALLA_RELOJ`, y el instante 0 es un inicio
+    válido.
   - Pruebas del host en `test/uart/`.
 - `uart_leer`, `uart_escribir_thr` y `uart_rx_activar` (IER y OUT2) son las
   primitivas de `arch/` que usa la consola.
 - `uart_putc` espera LSR.THRE sin límite. Solo la usa la prueba S3
-  (`test/s3/s3echo_con.c`). La consola no la usa: espera THRE con su propio
-  límite de 10 ms por byte, drena el FIFO de recepción mientras espera y
-  responde `IO_ERROR` al superarlo (D-271, 6).
+  (`test/s3/s3echo_con.c`). La consola no la usa: espera THRE con
+  `uart_tx_esperar` y su límite de 10 ms por byte, y responde `IO_ERROR`
+  al superarlo o si el reloj falla (D-271, 6).

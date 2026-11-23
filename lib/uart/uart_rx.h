@@ -46,3 +46,24 @@ struct uart_rx_cont {
  */
 int uart_rx_drenar(uart_rx_leer leer, void *arg, uart_rx_entregar entregar, void *arg_entregar,
                    struct uart_rx_cont *c, uint8_t *lsr);
+
+/* Reads the clock: 0 and *ns (nanoseconds) on success, another value on failure. */
+typedef int (*uart_tx_reloj)(void *arg, uint64_t *ns);
+
+/* End of the wait of the transmitter. */
+enum uart_tx_fin {
+    UART_TX_LISTO = 0,       /* LSR.THRE is set: the next byte can be written */
+    UART_TX_AGOTADA,         /* the limit passed with THRE clear */
+    UART_TX_FALLA_UART,      /* a register read failed (counted by the drain) */
+    UART_TX_FALLA_RELOJ,     /* the clock failed: the wait ends, without waiting more */
+};
+
+/*
+ * Waits for LSR.THRE (Spec H6, R6; D-271, 6), draining the receive FIFO
+ * meanwhile with uart_rx_drenar, at most limite_ns from the first reading of
+ * the clock. The wait is bounded whatever the clock does (BUG-009): a failed
+ * reading ends it with UART_TX_FALLA_RELOJ, and an instant of 0 is a valid
+ * start.
+ */
+enum uart_tx_fin uart_tx_esperar(uart_rx_leer leer, void *arg, uart_rx_entregar entregar, void *arg_entregar,
+                                 struct uart_rx_cont *c, uart_tx_reloj reloj, void *arg_reloj, uint64_t limite_ns);

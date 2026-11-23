@@ -88,7 +88,7 @@ static uint64_t ahora_ns(void)
 /* Limit of the wait for LSR.THRE before one byte (not observed: a choice of
  * os2sel4, about 115 bytes at 115 200 baud; a 16550 that works empties its
  * holding register in 87 µs). Beyond it, IO_ERROR (decision 22 of S8). */
-#define ESPERA_TX_MAX_NS 10000000u
+#define ESPERA_TX_MAX_NS 10000000ull
 
 static struct uart_rx_cont rx;
 static uint32_t tx_agotadas, irq_vacias;
@@ -134,34 +134,44 @@ static seL4_Error drenar(uint8_t *lsr)
     return uart_rx_drenar(leer_registro, 0, entregar, 0, &rx, lsr) < 0 ? rx_err : seL4_NoError;
 }
 
-/* One burst: bytes sent, the first UART error and whether the wait of the
- * transmitter reached its limit. */
+/* One burst: bytes sent, the first UART error, whether the wait of the
+ * transmitter reached its limit and whether the clock failed during it. */
 struct rafaga {
     uint32_t n;
     seL4_Error err;
     int agotada;
+    int sin_reloj;
 };
 
-/* Waits for THRE draining the receive FIFO meanwhile (D-271, 6), with a limit,
- * and writes c. */
+static int reloj_ns(void *arg, uint64_t *ns)
+{
+    os_instant_t t = os_instant(0);
+
+    (void)arg;
+    if (clock_now(&t) != OS_OK)
+        return 1;
+    *ns = os_instant_v(t);
+    return 0;
+}
+
+/* Waits for THRE draining the receive FIFO meanwhile (D-271, 6), with a limit
+ * that holds whatever the clock does (lib/uart, BUG-009), and writes c. */
 static void enviar(struct rafaga *r, uint8_t c)
 {
-    uint64_t t0 = 0;
-    uint8_t lsr = 0;
-
-    for (;;) {
-        r->err = drenar(&lsr);
-        if (r->err != seL4_NoError)
-            return;
-        if (lsr & UART_RX_LSR_THRE)
-            break;
-        if (t0 == 0) {
-            t0 = ahora_ns();
-        } else if (ahora_ns() - t0 > ESPERA_TX_MAX_NS) {
-            r->agotada = 1;
-            tx_agotadas++;
-            return;
-        }
+    rx_err = seL4_NoError;
+    switch (uart_tx_esperar(leer_registro, 0, entregar, 0, &rx, reloj_ns, 0, ESPERA_TX_MAX_NS)) {
+    case UART_TX_LISTO:
+        break;
+    case UART_TX_FALLA_UART:
+        r->err = rx_err;
+        return;
+    case UART_TX_AGOTADA:
+        r->agotada = 1;
+        tx_agotadas++;
+        return;
+    case UART_TX_FALLA_RELOJ:
+        r->sin_reloj = 1;
+        return;
     }
     r->err = uart_escribir_thr(&uart, c);
     if (r->err == seL4_NoError)
@@ -173,7 +183,7 @@ static void emitir(void *arg, const uint8_t *p, uint32_t n)
     struct rafaga *r = arg;
     uint32_t i;
 
-    for (i = 0; i < n && r->err == seL4_NoError && !r->agotada; i++)
+    for (i = 0; i < n && r->err == seL4_NoError && !r->agotada && !r->sin_reloj; i++)
         enviar(r, p[i]);
 }
 
@@ -182,6 +192,12 @@ static int fallo_rafaga(const struct rafaga *r, const char *donde)
 {
     if (r->agotada) {
         kal42_puts("consola: espera del transmisor agotada en ");
+        kal42_puts(donde);
+        kal42_puts("\n");
+        return 1;
+    }
+    if (r->sin_reloj) {
+        kal42_puts("consola: reloj fallido en la espera del transmisor en ");
         kal42_puts(donde);
         kal42_puts("\n");
         return 1;
@@ -219,7 +235,7 @@ static void contar_ocupado(uint64_t t0)
  */
 static enum os_status dibujar(uint64_t t0, const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError, 0 };
+    struct rafaga r = { 0, seL4_NoError, 0, 0 };
 
     if (sesion.modo == TEXTSES_PANTALLA && sesion.prefijo)
         cont.redibujos++;
@@ -238,7 +254,7 @@ static enum os_status dibujar(uint64_t t0, const char *donde)
  * transmitter reaches its limit (S8 decision 22; D-271, 6, C). */
 static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *escritos, const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError, 0 };
+    struct rafaga r = { 0, seL4_NoError, 0, 0 };
 
     emitir(&r, buf, n);
     *escritos = r.n;
@@ -403,7 +419,7 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     if (sesion.modo == TEXTSES_FLUJO) {
         st = escribir_todo(buf, buf_len, &n, "io.write");
         contar_bytes(n);
-        struct rafaga nada = { 0, seL4_NoError, 0 };
+        struct rafaga nada = { 0, seL4_NoError, 0, 0 };
 
         textses_escribir(&sesion, buf, n);
         textses_dibujar(&sesion, emitir, &nada);   /* stream: forgets the changes, emits nothing */

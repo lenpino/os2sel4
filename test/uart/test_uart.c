@@ -23,6 +23,7 @@ static struct {
     uint8_t errores;
     uint32_t lecturas, falla_en;
     int dr_pegado;   /* data ready never clears */
+    int sin_thre;    /* the transmitter never empties */
 } u;
 
 static int leer(void *arg, uint32_t reg, uint8_t *v)
@@ -31,7 +32,8 @@ static int leer(void *arg, uint32_t reg, uint8_t *v)
     if (++u.lecturas == u.falla_en)
         return 1;
     if (reg == UART_RX_REG_LSR) {
-        *v = (uint8_t)((u.n > 0 || u.dr_pegado ? UART_RX_LSR_DR : 0) | UART_RX_LSR_THRE | u.errores);
+        *v = (uint8_t)((u.n > 0 || u.dr_pegado ? UART_RX_LSR_DR : 0) | (u.sin_thre ? 0 : UART_RX_LSR_THRE) |
+                       u.errores);
         u.errores = 0;
         return 0;
     }
@@ -183,6 +185,84 @@ static void falla(void)
     CHECK_EQ(c.fallas, 2);
 }
 
+/* --- The wait of the transmitter (BUG-009; D-271, 6) ----------------------------------- */
+
+#define LIMITE 1000u
+#define VUELTAS_MAX 100000u   /* the test gives up: an unbounded wait */
+
+/* Simulated clock: each reading advances paso; the readings from falla_desde
+ * on (counted from 1; 0: none) fail. */
+static struct {
+    uint64_t t, paso;
+    uint32_t lecturas, falla_desde;
+} r;
+
+static int reloj(void *arg, uint64_t *ns)
+{
+    (void)arg;
+    r.lecturas++;
+    if (r.falla_desde != 0 && r.lecturas >= r.falla_desde)
+        return 1;
+    *ns = r.t;
+    r.t += r.paso;
+    return 0;
+}
+
+/* A drain counter that gives up after VUELTAS_MAX drains: a wait that never ends. */
+static int leer_contado(void *arg, uint32_t reg, uint8_t *v)
+{
+    if (reg == UART_RX_REG_LSR && u.lecturas > VUELTAS_MAX) {
+        *v = UART_RX_LSR_THRE;   /* let the wait end so that the test can report it */
+        return 0;
+    }
+    return leer(arg, reg, v);
+}
+
+static enum uart_tx_fin esperar(uint64_t t0, uint64_t paso, uint32_t falla_desde)
+{
+    struct uart_rx_cont c;
+
+    memset(&u, 0, sizeof u);
+    memset(&c, 0, sizeof c);
+    u.sin_thre = 1;
+    r.t = t0;
+    r.paso = paso;
+    r.lecturas = 0;
+    r.falla_desde = falla_desde;
+    largo = 0;
+    return uart_tx_esperar(leer_contado, 0, a_buffer, 0, &c, reloj, 0, LIMITE);
+}
+
+static void espera_transmisor(void)
+{
+    struct uart_rx_cont c;
+
+    /* THRE set: no clock needed. */
+    memset(&u, 0, sizeof u);
+    memset(&c, 0, sizeof c);
+    r.lecturas = 0;
+    r.falla_desde = 1;
+    CHECK_EQ(uart_tx_esperar(leer, 0, a_buffer, 0, &c, reloj, 0, LIMITE), UART_TX_LISTO);
+    /* A clock that starts at 0 is a valid start: the limit passes. */
+    CHECK_EQ(esperar(0, 100, 0), UART_TX_AGOTADA);
+    CHECK(u.lecturas < VUELTAS_MAX);
+    CHECK(r.t > LIMITE && r.t <= LIMITE + 300);
+    /* The clock fails at the start, and always: the wait ends at once. */
+    CHECK_EQ(esperar(5000, 100, 1), UART_TX_FALLA_RELOJ);
+    CHECK(u.lecturas < VUELTAS_MAX);
+    CHECK_EQ(r.lecturas, 1);
+    /* The clock fails in the middle: the wait ends there, without a
+     * premature exhaustion from a wrong subtraction. */
+    CHECK_EQ(esperar(5000, 100, 3), UART_TX_FALLA_RELOJ);
+    CHECK_EQ(r.lecturas, 3);
+    /* A failing UART ends the wait too. */
+    memset(&u, 0, sizeof u);
+    memset(&c, 0, sizeof c);
+    u.sin_thre = 1;
+    u.falla_en = 1;
+    CHECK_EQ(uart_tx_esperar(leer, 0, a_buffer, 0, &c, reloj, 0, LIMITE), UART_TX_FALLA_UART);
+}
+
 int main(void)
 {
     PRUEBA(varios);
@@ -191,5 +271,6 @@ int main(void)
     PRUEBA(irq_vacia);
     PRUEBA(limite);
     PRUEBA(falla);
+    PRUEBA(espera_transmisor);
     return PRUEBA_FIN();
 }
