@@ -285,7 +285,10 @@ static void byte_tty(struct textses *s, uint8_t b)
             a->n = 1;              /* ESC[;5H: the first one is missing */
         if (a->n < TEXTSES_ANSI_PARAMS)
             a->p[a->n] = 0;
-        a->n++;
+        /* Saturates one past the limit (BUG-011): a count that wraps would
+         * let the digits that follow change a parameter already taken. */
+        if (a->n <= TEXTSES_ANSI_PARAMS)
+            a->n++;
         return;
     }
     if (b == '?' && a->n == 0 && !a->privada) {

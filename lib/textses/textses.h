@@ -52,7 +52,7 @@ struct textses_celda {
 struct textses_ansi {
     uint8_t fase;                       /* 0 text, 1 after ESC, 2 inside ESC[ */
     uint8_t privada;                    /* ESC[? ... */
-    uint8_t n;                          /* parameters seen */
+    uint8_t n;                          /* parameters seen, at most TEXTSES_ANSI_PARAMS + 1 */
     uint8_t hay_digito;                 /* the current parameter has digits */
     uint16_t p[TEXTSES_ANSI_PARAMS];
 };

@@ -811,6 +811,50 @@ static void teclado(void)
     CHECK(!textses_tecla_sacar(&s, &t));
 }
 
+/* BUG-011: the count of parameters saturates; separators past
+ * TEXTSES_ANSI_PARAMS never change the parameters already taken. */
+static void separadores(char *b, uint32_t *n, uint32_t k)
+{
+    while (k--)
+        b[(*n)++] = ';';
+}
+
+static void parametros_largos(void)
+{
+    static char b[400];
+    uint32_t n;
+
+    /* ESC[3;7 + 300 separators + 9H: the cursor goes to row 3, column 7. */
+    fondo(10, 10, 1);
+    n = 0;
+    memcpy(b, "\x1b[3;7", 5);
+    n = 5;
+    separadores(b, &n, 300);
+    memcpy(b + n, "9HZ", 3);
+    tty(b, n + 3);
+    CHECK_EQ(cel(2, 6), 'Z' << 8 | 0x07u);
+    CURSOR(2, 7);
+    /* ESC[34 + 255 separators + 1m: the eight parameters kept are 34 and
+     * seven zeros, so the attribute ends normal; the count must not wrap to
+     * one parameter of 341. */
+    fondo(2, 5, 1);
+    TTY("\x1b[44m");
+    memcpy(b, "\x1b[34", 4);
+    n = 4;
+    separadores(b, &n, 255);
+    memcpy(b + n, "1mZ", 3);
+    tty(b, n + 3);
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x07u);
+    /* The same with 300 separators. */
+    fondo(2, 5, 1);
+    TTY("\x1b[44m");
+    n = 4;
+    separadores(b, &n, 300);
+    memcpy(b + n, "1mZ", 3);
+    tty(b, n + 3);
+    CHECK_EQ(cel(2, 5), 'Z' << 8 | 0x07u);
+}
+
 /* BUG-010 (decision 7 of H6; ECMA-48): an unknown CSI is dropped whole, up to
  * its final byte (0x40 to 0x7E), and counted once; no key of it reaches the
  * queue, whatever parameter (0x30 to 0x3F) or intermediate (0x20 to 0x2F)
@@ -974,6 +1018,7 @@ int main(void)
     PRUEBA(teclado);
     PRUEBA(sgr_barrido);
     PRUEBA(csi_desconocida);
+    PRUEBA(parametros_largos);
     PRUEBA(imprimibles);
     PRUEBA(sin_cambio);
     PRUEBA(desalineado);

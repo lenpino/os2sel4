@@ -84,8 +84,9 @@ propone el informe de R4:
 - Bytes de control distintos de CR, LF, BS, TAB, BEL y NUL: se escriben como
   carácter, igual que NUL.
 - Un byte final de `ESC[` que no es letra: se escribe, igual que `z`.
-- Más de `TEXTSES_ANSI_PARAMS` parámetros: se descartan los que sobran;
-  un valor mayor que 9999 queda en 9999.
+- Más de `TEXTSES_ANSI_PARAMS` parámetros: se descartan los que sobran,
+  con cualquier cantidad de separadores, sin cambiar los aceptados
+  (BUG-011); un valor mayor que 9999 queda en 9999.
 - Fila y columna fuera de rango a la vez: gana la fila. Columna fuera de
   rango en `VioReadCellStr` y columna izquierda mayor que la derecha en
   `VioScrollUp`: estado de columna.
