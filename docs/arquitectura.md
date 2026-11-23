@@ -50,13 +50,13 @@ el estado de esa spec o del MVP, y no se actualizan.
   afectan a mecanismos de los que depende la spec siguiente se corrigen antes
   de su línea base (BUG-004 a BUG-007, antes de S12) y los demás, justo antes
   de H5b.
-- Hito 6: consola de texto (D-260 a D-271). API de VIO y KBD de 32 bits con el
+- Hito 6: consola de texto (D-260 a D-279), cerrado en B el 23 de noviembre de 2026. API de VIO y KBD de 32 bits con el
   contrato de 32TEXT y PPC, en el módulo `TEXT32.DLL` con los ordinales de
   `os2char2.lib` (D-268), y shims de 16 bits de OS/2 para Intel 4.5 generados
   sin lógica (D-02, D-261); `console` pasa a servidor neutral de sesión de
   texto con búfer de celdas (D-263). Dos etapas (D-262). Los procesos pasan al
-  hito 7 (D-260). Spec: `docs/specs/H6.md` (completa para la etapa 1; la
-  etapa 2 irá en `H6b`).
+  hito 7 (D-260). Specs: `docs/specs/H6.md` (etapa 1) y `docs/specs/H6b.md`
+  (etapa 2, shims de 16 bits).
 - Configuración C: PC Intel real dedicado con dos UART, arranque por USB y
   captura serie desde el iMac; plan con equipo pendiente (D-135 a D-138).
 - Genode se descarta como marco y queda como referencia (enmienda de D-09).
@@ -272,9 +272,8 @@ local del monitor (D-191).
 
 ![Consola de texto: VIO y KBD](arquitectura/consola-texto.svg)
 
-Etapa 1 cerrada el 16 de noviembre de 2026 (spec `docs/specs/H6.md`,
-«Resultado»). El diagrama muestra con línea
-discontinua lo que llega en la etapa 2 (`H6b`).
+Etapa 1 cerrada el 16 de noviembre de 2026 (`docs/specs/H6.md`) y etapa 2
+cerrada el 23 de noviembre de 2026 (`docs/specs/H6b.md`), en B.
 
 - **Dos APIs, una implementación (D-261, D-262).** La API principal es la de
   32 bits de 32TEXT, en `TEXT32.DLL`, con los ordinales de `os2char2.lib` de
@@ -339,6 +338,32 @@ discontinua lo que llega en la etapa 2 (`H6b`).
   da la salida y el código de ArcaOS; `exe2bin` y `wtouch` no cargan porque
   su runtime llama a la VIO y KBD de 16 bits con fixups 16:16 y 16:32, y
   pasan a la etapa 2.
+
+- **Etapa 2: shims de 16 bits (H6b, D-273 a D-279).** El cargador admite
+  los fixups 13h y 06h observados en programas reales, valida el módulo
+  entero antes de aplicar nada y rechaza un objeto `16:16_ALIAS`
+  desalineado (D-273, D-277). Cada proceso tiene su LDT tiled, que escribe
+  el monitor (D-77) igual que en ArcaOS: un descriptor por tile de lo
+  comprometido o cargado, ninguno en lo reservado, límite exacto en los
+  objetos de módulo y en el entorno y redondeado en los de `DosAllocMem`,
+  selector 0x1528 en la GDT y bit A como diferencia documentada (D-275,
+  D-278). Lo publican y retiran los escritores nombrados en A8.2 (gancho de
+  `DosAllocMem` y `DosFreeMem`, `thread_start` y la retirada antes de
+  `DosExit`), con un cerrojo que cede y escrituras atómicas de 8 bytes; el
+  único lector es `ldt_leer` (D-277, D-279). Los shims de `VIOCALLS` y
+  `KBDCALLS` son `mov eax`, `vmcall` y `retf n`; el despacho generado del
+  monitor lee el marco `_Pascal`, convierte los punteros 16:16 con la LDT y
+  llama a las mismas operaciones de `text` (D-274). Solo los VMCALL de un
+  mapa de 16 bits leen CS y SS (`gen_id16`), y un marco inválido es la #SS
+  que daría la CPU. `DosFlatToSel` y `DosSelToFlat` van por EAX, como en
+  ArcaOS (D-276). Pruebas: la sonda `LDTD` y `VIOKBD` en su variante dual
+  dan lo mismo que en ArcaOS, y la prueba del ABI (`h6ba`) cumple las
+  condiciones A, B y C de D-274; las tres entran en `run-B`. N4: `exe2bin`
+  y `wtouch` cargan y terminan con el código de ArcaOS, sin llamar a la VIO
+  de 16 bits; `wtouch` no encuentra sus mensajes porque `files` no ve el
+  bootfs (criterio aceptado con desviación documentada; pendiente para el
+  hito 7). Costo: el monitor creció un 20,7 %, y la ruta de 16 bits cuesta
+  unos 1,7 µs más de mediana que la de 32.
 
 ## Memoria del invitado
 
@@ -480,4 +505,4 @@ seL4 con modelo de recursos e inyección de errores (`test/memory/sim`, D-240).
 | Terminación de DLL (S13, D-150, D-225, D-228, D-250 a D-252) | Implementado (S13): tres fases en `lib/os2term`, `TERMINSTANCE` en el trampolín de DOSCALLS, `time.drop`, sonda `DLLTERM` (solo ArcaOS, D-160) e imagen `s13` |
 | Ventana de transferencia (S11, D-220 a D-224, D-253) | Implementado (S11): ventana de 16 KB por ranura de hilo, `vmctl.window_create`, `xfer` y `proclife` en la consola, `io.write` por la ventana y cliente nativo; imágenes `s11` y `s11n` |
 | Archivos (S12, D-254 a D-256) y hito 5 (H5, D-225 a D-228, D-257 a D-259) | H5b cerrada en B (13 de noviembre de 2026): imagen `h5` con tres corridas de `hito5` sin fugas; criterio en C abierto (D-257); N4 en `docs/revisiones/hito5-utilidad.md` (imagen `n4`: los tres programas de terceros fallan en la carga en os2sel4). Corrección de `hito5` por D-259 (`0f00c49`). H5a cerrada (9 de noviembre de 2026, `5b71ad7`): programa, referencia de ArcaOS y mapa de APIs cerrado. S12 implementada: servidor `files` en RAM con el límite `files_space`, núcleo puro `lib/files` (compartir en dos sentidos, reserva del crecimiento por operación, atomicidad por trozo), `objects.open` y `objref.open`, `DosOpen`, `DosRead`, `DosWrite`, `DosSetFilePtr` y `DosClose` sobre archivos, `on_error` en el mapa (precisión de D-128), sonda dual `ARCHIVOS` e imágenes `s12` y `s12n`. |
-| Consola de texto (H6, D-260 a D-272) | Etapa 1 cerrada en A y B (16 de noviembre de 2026, `3466734`): `TEXT32.DLL` con catorce funciones, servicio `text` en `console` sobre `lib/textses`, teclado por la IRQ 4, `h6.exe` con código 0 en ArcaOS y os2sel4, `wdump` de N4 igual que en ArcaOS. Etapa 2 (shims de 16 bits) en `H6b` |
+| Consola de texto (H6 y H6b, D-260 a D-279) | Hito 6 cerrado en B (23 de noviembre de 2026). Etapa 1 (`3466734`): `TEXT32.DLL`, servicio `text` en `console` sobre `lib/textses`, teclado por la IRQ 4, `h6.exe` igual en ArcaOS y os2sel4. Etapa 2 (`8e94740`): fixups 16:16 y 16:32, LDT tiled del proceso, shims de `VIOCALLS` y `KBDCALLS` con conversión en el monitor, `DosFlatToSel` y `DosSelToFlat`; `LDTD`, `VIOKBD` dual y `h6ba` en `run-B`; N4 con el criterio aceptado con desviación documentada (`wtouch`) |

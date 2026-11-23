@@ -12,25 +12,25 @@ text.th{fill:#2C2C2A}text.ts{fill:#5F5E5A}
 
 <text class="ts" x="20" y="14">Invitado (LX)</text>
 <g class="c-purple"><rect x="20" y="22" width="196" height="52" rx="8" stroke-width="0.5"/><text class="th" x="118" y="41" text-anchor="middle" dominant-baseline="central">Programa de 32 bits</text><text class="ts" x="118" y="60" text-anchor="middle" dominant-baseline="central">API de 32TEXT (h6.exe)</text></g>
-<g class="c-gray"><rect x="242" y="22" width="196" height="52" rx="8" stroke-width="0.5" class="dash"/><text class="th" x="340" y="41" text-anchor="middle" dominant-baseline="central">Programa con VIO de 16 bits</text><text class="ts" x="340" y="60" text-anchor="middle" dominant-baseline="central">etapa 2 (exe2bin, wtouch)</text></g>
+<g class="c-gray"><rect x="242" y="22" width="196" height="52" rx="8" stroke-width="0.5"/><text class="th" x="340" y="41" text-anchor="middle" dominant-baseline="central">Programa con VIO de 16 bits</text><text class="ts" x="340" y="60" text-anchor="middle" dominant-baseline="central">runtimes de Open Watcom (H6b)</text></g>
 <g class="c-purple"><rect x="464" y="22" width="196" height="52" rx="8" stroke-width="0.5"/><text class="th" x="562" y="41" text-anchor="middle" dominant-baseline="central">Cualquier programa</text><text class="ts" x="562" y="60" text-anchor="middle" dominant-baseline="central">DosWrite al handle 1</text></g>
 
 <line class="arr" x1="118" y1="74" x2="118" y2="102" marker-end="url(#arrow)"/>
-<line class="arr dash" x1="340" y1="74" x2="340" y2="102" marker-end="url(#arrow)"/>
+<line class="arr" x1="340" y1="74" x2="340" y2="102" marker-end="url(#arrow)"/>
 <line class="arr" x1="562" y1="74" x2="562" y2="102" marker-end="url(#arrow)"/>
 
 <g class="c-purple"><rect x="20" y="104" width="196" height="52" rx="8" stroke-width="0.5"/><text class="th" x="118" y="123" text-anchor="middle" dominant-baseline="central">TEXT32.DLL</text><text class="ts" x="118" y="142" text-anchor="middle" dominant-baseline="central">ordinales de os2char2.lib</text></g>
-<g class="c-gray"><rect x="242" y="104" width="196" height="52" rx="8" stroke-width="0.5" class="dash"/><text class="th" x="340" y="123" text-anchor="middle" dominant-baseline="central">VIOCALLS · KBDCALLS</text><text class="ts" x="340" y="142" text-anchor="middle" dominant-baseline="central">shims 16→32 en el invitado</text></g>
+<g class="c-gray"><rect x="242" y="104" width="196" height="52" rx="8" stroke-width="0.5"/><text class="th" x="340" y="123" text-anchor="middle" dominant-baseline="central">VIOCALLS · KBDCALLS</text><text class="ts" x="340" y="142" text-anchor="middle" dominant-baseline="central">shims: mov eax · vmcall · retf n</text></g>
 <g class="c-purple"><rect x="464" y="104" width="196" height="52" rx="8" stroke-width="0.5"/><text class="th" x="562" y="123" text-anchor="middle" dominant-baseline="central">DOSCALLS.DLL</text><text class="ts" x="562" y="142" text-anchor="middle" dominant-baseline="central">DosWrite (282)</text></g>
 
 <line class="arr" x1="118" y1="156" x2="118" y2="188" marker-end="url(#arrow)"/>
-<line class="arr dash" x1="340" y1="156" x2="340" y2="188" marker-end="url(#arrow)"/>
+<line class="arr" x1="340" y1="156" x2="340" y2="188" marker-end="url(#arrow)"/>
 <line class="arr" x1="562" y1="156" x2="562" y2="188" marker-end="url(#arrow)"/>
 <text class="ts" x="126" y="176">VMCALL</text>
 <text class="ts" x="348" y="176">mismo despacho</text>
 <text class="ts" x="570" y="176">VMCALL</text>
 
-<g class="c-gray"><rect x="20" y="190" width="640" height="72" rx="8" stroke-width="0.5"/><text class="th" x="340" y="209" text-anchor="middle" dominant-baseline="central">Monitor VT-x: despacho generado (api/text32.toml, api/doscalls.toml)</text><text class="ts" x="340" y="229" text-anchor="middle" dominant-baseline="central">valida punteros y arma VIOMODEINFO, KBDKEYINFO y KBDINFO (D-32, D-267)</text><text class="ts" x="340" y="247" text-anchor="middle" dominant-baseline="central">copia una sola vez a la ventana de 16 KB (D-220) · handle ≠ 0 → 436 o 439 sin petición</text></g>
+<g class="c-gray"><rect x="20" y="190" width="640" height="72" rx="8" stroke-width="0.5"/><text class="th" x="340" y="209" text-anchor="middle" dominant-baseline="central">Monitor VT-x: despacho generado desde los mapas de api/ (32 y 16 bits)</text><text class="ts" x="340" y="229" text-anchor="middle" dominant-baseline="central">valida punteros, arma las estructuras y convierte 16:16 con la LDT (D-274)</text><text class="ts" x="340" y="247" text-anchor="middle" dominant-baseline="central">copia una sola vez a la ventana de 16 KB (D-220) · handle ≠ 0 → 436 o 439 sin petición</text></g>
 
 <line class="arr" x1="230" y1="262" x2="230" y2="300" marker-end="url(#arrow)"/>
 <line class="arr" x1="450" y1="262" x2="450" y2="300" marker-end="url(#arrow)"/>

@@ -1,7 +1,9 @@
 # Spec H6b: consola de texto, etapa 2 (shims de 16 bits)
 
-- Estado: **aprobada** (16 de noviembre de 2026, `3934682`, con las
-  condiciones de la aprobación incorporadas en «Diseño», «Pruebas» y R3).
+- Estado: **cerrada** (23 de noviembre de 2026, `8e94740`; resultado en
+  «Resultado», con el criterio 6 aceptado con desviación documentada).
+  Aprobada el 16 de noviembre de 2026 (`3934682`), con las condiciones de
+  la aprobación incorporadas en «Diseño», «Pruebas» y R3.
   R0 hecho (`80d416f`, `104e482`, `dbdee4d`, `6c8d404` y `e5dcbfc`; informe
   en `docs/investigacion/h6b/2026-11-16/README.md`).
 - Depende de: etapa 1 de H6 cerrada (`3466734`).
