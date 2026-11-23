@@ -811,6 +811,34 @@ static void teclado(void)
     CHECK(!textses_tecla_sacar(&s, &t));
 }
 
+/* BUG-010 (decision 7 of H6; ECMA-48): an unknown CSI is dropped whole, up to
+ * its final byte (0x40 to 0x7E), and counted once; no key of it reaches the
+ * queue, whatever parameter (0x30 to 0x3F) or intermediate (0x20 to 0x2F)
+ * bytes it holds. */
+static void csi_desconocida(void)
+{
+    struct textses_tecla t;
+
+    textses_init(&s);
+    ENTRADA("\x1b[1:2A");
+    CHECK(!textses_tecla_ver(&s, &t));
+    CHECK_EQ(s.secuencias_descartadas, 1);
+    ENTRADA("\x1b[>1c\x1b[1;2:3B\x1b[<0;1;2M\x1b[ q\x1b[1$q\x1b[=5h\x1b[2 @");
+    CHECK(!textses_tecla_ver(&s, &t));
+    CHECK_EQ(s.secuencias_descartadas, 8);
+    /* The key after each one arrives, and an arrow without parameters still works. */
+    ENTRADA("\x1b[1:2Ax\x1b[A");
+    CHECK(sacar('x', 0x2D, 0, 0));
+    CHECK(sacar(0xE0, 0x48, 0, 1));
+    CHECK(!textses_tecla_ver(&s, &t));
+    CHECK_EQ(s.secuencias_descartadas, 9);
+    /* Cut between two inputs: completed by the next one. */
+    ENTRADA("\x1b[1:");
+    ENTRADA("2A");
+    CHECK(!textses_tecla_ver(&s, &t));
+    CHECK_EQ(s.secuencias_descartadas, 10);
+}
+
 /* The 66 rows of the sweep of ESC[...m of 14 November 2026
  * (docs/investigacion/s0/2026-11-14c/VIOKBD-VENTANA.TXT, sgr_*): from
  * ESC[0m, «ESC[<p>mZ» leaves Z with this attribute. */
@@ -945,6 +973,7 @@ int main(void)
     PRUEBA(dibujo);
     PRUEBA(teclado);
     PRUEBA(sgr_barrido);
+    PRUEBA(csi_desconocida);
     PRUEBA(imprimibles);
     PRUEBA(sin_cambio);
     PRUEBA(desalineado);

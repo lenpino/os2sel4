@@ -57,7 +57,10 @@ observed» en el código; la lista está abajo.
   estado 0x0001 si necesita Mayúsculas (decisión 3 de R4); los 95 tienen
   scan observado; Intro, retroceso (0x7F y 0x08 dan 0x08 con scan 0x0E), Tab,
   las cuatro flechas (0xE0 y el scan) y F1 a F4 (0x00 y el scan). Esc sola
-  abre siempre una secuencia; una desconocida se descarta y se cuenta. La
+  abre siempre una secuencia; una desconocida se descarta y se cuenta una
+  vez. Una CSI desconocida se descarta entera, con sus bytes de parámetro
+  (0x30 a 0x3F) e intermedios (0x20 a 0x2F), hasta el byte final (0x40 a
+  0x7E, ECMA-48) o el primer byte que no puede estar en ella (BUG-010). La
   cola es de `TEXTSES_COLA` teclas; una llena descarta la nueva y la cuenta.
 
 ## Decisiones de os2sel4 sobre el terminal (no son datos de OS/2)

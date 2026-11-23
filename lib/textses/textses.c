@@ -680,9 +680,20 @@ static void encolar(struct textses *s, uint8_t caracter, uint8_t scan, uint16_t 
 
 enum { E_TEXTO, E_ESC, E_CSI, E_SS3, E_DESCARTE };
 
+/* ECMA-48, 5.4: the parameter (0x30 to 0x3F) and intermediate (0x20 to 0x2F)
+ * bytes of a control sequence. Any other byte ends it: its final byte (0x40
+ * to 0x7E), or a byte that cannot be in it, which ends it too. */
 static int parametro(uint8_t b)
 {
-    return (b >= '0' && b <= '9') || b == ';' || b == '?';
+    return b >= 0x20 && b <= 0x3F;
+}
+
+/* The end of a discarded sequence: counted once (decision 7 of H6); an ESC
+ * that cuts it opens the next one. */
+static void descartada(struct textses *s, uint8_t b)
+{
+    s->secuencias_descartadas++;
+    s->entrada_fase = b == ESC ? E_ESC : E_TEXTO;
 }
 
 static void entrada_byte(struct textses *s, uint8_t b, uint64_t ms)
@@ -721,8 +732,7 @@ static void entrada_byte(struct textses *s, uint8_t b, uint64_t ms)
         } else if (parametro(b)) {
             s->entrada_fase = E_DESCARTE;
         } else {
-            s->secuencias_descartadas++;
-            s->entrada_fase = E_TEXTO;
+            descartada(s, b);   /* another final byte, or a byte that is not of a CSI */
         }
         return;
     case E_SS3:
@@ -732,11 +742,9 @@ static void entrada_byte(struct textses *s, uint8_t b, uint64_t ms)
             s->secuencias_descartadas++;
         s->entrada_fase = E_TEXTO;
         return;
-    default:                                       /* ESC[ with parameters: none is */
-        if (!parametro(b)) {                       /* in the closed list */
-            s->secuencias_descartadas++;
-            s->entrada_fase = E_TEXTO;
-        }
+    default:                                       /* ESC[ with parameters: none is in */
+        if (!parametro(b))                         /* the closed list; dropped whole, */
+            descartada(s, b);                      /* up to the final byte (BUG-010) */
         return;
     }
 }
