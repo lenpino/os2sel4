@@ -9,7 +9,7 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
-- [H6, 23 de noviembre de 2026](h6-2026-11-23.md) recoge BUG-009 a BUG-012 en consola y núcleo de texto, abiertos por inspección.
+- [H6, 23 de noviembre de 2026](h6-2026-11-23.md) recoge BUG-009 a BUG-012 en consola y núcleo de texto, abiertos por inspección y cerrados el mismo día, antes de H7, con una prueba dirigida cada uno.
 
 - [Cierre de BUG-008, 13 de noviembre de 2026](cierre-bug008-2026-11-13.md):
   corregido en `9c48bfc`; pasan la reproducción original y la suite de `objects`.
