@@ -143,3 +143,24 @@ void textses_entrada(struct textses *s, const uint8_t *p, uint32_t n, uint64_t m
 int textses_tecla_ver(const struct textses *s, struct textses_tecla *t);
 int textses_tecla_sacar(struct textses *s, struct textses_tecla *t);
 void textses_teclado_vaciar(struct textses *s);
+
+/* --- Busy time of a request (text.stats, D-271, 7) -------------------------------- */
+
+/*
+ * The longest time a request kept the server busy, in µs. The window opens
+ * when the request is received and closes after all its work, the keyboard
+ * operations and the answers to the waiting threads included (BUG-012): the
+ * server opens it with inicio and closes it once, with fin, after the reply.
+ */
+struct textses_ocupado {
+    uint64_t t0;
+    int abierta;
+    uint32_t max_us;
+};
+
+void textses_ocupado_inicio(struct textses_ocupado *o, uint64_t ns);
+/* Closes the window at ns: max_us keeps the longest; a fin without inicio,
+ * or a second fin, changes nothing; an ns before t0 counts 0; saturates at
+ * 0xFFFFFFFF µs. */
+void textses_ocupado_fin(struct textses_ocupado *o, uint64_t ns);
+

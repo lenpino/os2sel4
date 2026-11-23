@@ -781,3 +781,26 @@ void textses_teclado_vaciar(struct textses *s)
 {
     s->cola_ini = s->cola_n = 0;
 }
+
+/* --- Busy time of a request (BUG-012) ------------------------------------------------- */
+
+void textses_ocupado_inicio(struct textses_ocupado *o, uint64_t ns)
+{
+    o->t0 = ns;
+    o->abierta = 1;
+}
+
+void textses_ocupado_fin(struct textses_ocupado *o, uint64_t ns)
+{
+    uint64_t us;
+
+    if (!o->abierta)
+        return;
+    o->abierta = 0;
+    us = ns > o->t0 ? (ns - o->t0) / 1000u : 0;
+    if (us > 0xFFFFFFFFu)
+        us = 0xFFFFFFFFu;
+    if (us > o->max_us)
+        o->max_us = (uint32_t)us;
+}
+

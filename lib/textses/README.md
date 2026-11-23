@@ -62,6 +62,10 @@ observed» en el código; la lista está abajo.
   (0x30 a 0x3F) e intermedios (0x20 a 0x2F), hasta el byte final (0x40 a
   0x7E, ECMA-48) o el primer byte que no puede estar en ella (BUG-010). La
   cola es de `TEXTSES_COLA` teclas; una llena descarta la nueva y la cuenta.
+- **Ocupación** (`textses_ocupado_inicio` y `textses_ocupado_fin`; D-271, 7):
+  el tiempo máximo que una petición ocupa el servidor, en µs, entre la
+  recepción y el fin de todo su trabajo. Un fin sin inicio, o un segundo
+  fin, no cambia nada; un reloj que retrocede cuenta 0 (BUG-012).
 
 ## Decisiones de os2sel4 sobre el terminal (no son datos de OS/2)
 

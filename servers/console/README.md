@@ -66,6 +66,10 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
   - **Contadores:** `text.stats` (solo servidores y procesos nativos) da las
     peticiones, los bytes de COM1, la ráfaga máxima, el tiempo máximo de
     ocupación en µs (con `lib/clock`) y los redibujos completos (D-271, 7).
+    La ocupación de una petición de `text` o de `io.write` va desde que se
+    recibe hasta después de la respuesta (`srv_after_reply`), con las
+    operaciones de teclado y las respuestas a los hilos en espera
+    incluidas (BUG-012; `textses_ocupado_*` de `lib/textses`).
   - **Teclado (R6; D-64, D-266, D-271, 5 y 6):** con `irq = { ioapic = 0,
     pin = 4 }` en `servers.toml`, el servidor activa la interrupción de
     recepción del UART (IER y OUT2). La IRQ 4 drena el FIFO, lo confirma y

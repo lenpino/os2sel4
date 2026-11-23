@@ -219,13 +219,21 @@ static void contar_bytes(uint32_t n)
         cont.rafaga_max = n;
 }
 
-/* Time from t0 to now, for the counters. */
-static void contar_ocupado(uint64_t t0)
-{
-    uint64_t t1 = ahora_ns(), us = t1 > t0 ? (t1 - t0) / 1000u : 0;
+/* Busy time of a request (text.stats; D-271, 7): from its reception to the
+ * end of all its work, after the reply, so that the keyboard operations and
+ * the answers to the waiting threads after the drawing count (BUG-012). */
+static struct textses_ocupado ocupado;
 
-    if (us > cont.ocupado_max_us)
-        cont.ocupado_max_us = us > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)us;
+static void fin_ocupado(void)
+{
+    textses_ocupado_fin(&ocupado, ahora_ns());
+    cont.ocupado_max_us = ocupado.max_us;
+}
+
+static void medir(void)
+{
+    textses_ocupado_inicio(&ocupado, ahora_ns());
+    srv_after_reply(fin_ocupado);
 }
 
 /*
@@ -233,7 +241,7 @@ static void contar_ocupado(uint64_t t0)
  * (nothing in stream mode) and updates the counters. IO_ERROR if the UART
  * fails; the buffer keeps the change and the next full redraw sends it.
  */
-static enum os_status dibujar(uint64_t t0, const char *donde)
+static enum os_status dibujar(const char *donde)
 {
     struct rafaga r = { 0, seL4_NoError, 0, 0 };
 
@@ -241,7 +249,6 @@ static enum os_status dibujar(uint64_t t0, const char *donde)
         cont.redibujos++;
     textses_dibujar(&sesion, emitir, &r);
     contar_bytes(r.n);
-    contar_ocupado(t0);
     despertar();   /* keys drained while waiting for the transmitter */
     if (fallo_rafaga(&r, donde)) {
         textses_desalinear(&sesion);
@@ -410,10 +417,10 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
      * (Spec S12, R1; D-255, 2). */
     (void)total;
     (void)chunk_off;
-    uint64_t t0 = ahora_ns();
 
     if (st != OS_OK)
         return st;
+    medir();
     /* Decision 3: in stream mode the bytes go to COM1 unchanged (D-63) and to
      * the buffer; in screen mode only to the buffer, and the burst is drawn. */
     if (sesion.modo == TEXTSES_FLUJO) {
@@ -423,10 +430,9 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
 
         textses_escribir(&sesion, buf, n);
         textses_dibujar(&sesion, emitir, &nada);   /* stream: forgets the changes, emits nothing */
-        contar_ocupado(t0);
     } else {
         textses_escribir(&sesion, buf, buf_len);
-        st = dibujar(t0, "io.write");
+        st = dibujar("io.write");
         n = st == OS_OK ? buf_len : 0;
     }
     *written = os_size(n);
@@ -547,21 +553,21 @@ static void reg_fin(void)
 #define REG(x) ((void)0)
 #endif
 
-/* Every request of text except stats; t0 is when it was received. */
-static int recibir(const struct gen_caller *caller, uint64_t *t0)
+/* Every request of text except stats: counted, and its busy time measured. */
+static int recibir(const struct gen_caller *caller)
 {
     if (!puede_text(caller))
         return 0;
     cont.peticiones++;
-    *t0 = ahora_ns();
+    medir();
     return 1;
 }
 
 /* Status of the core, then the drawing of the request (also after a failure,
  * which changes nothing: it emits nothing). */
-static enum os_status terminar(enum textses_estado e, uint64_t t0, const char *donde)
+static enum os_status terminar(enum textses_estado e, const char *donde)
 {
-    enum os_status st = dibujar(t0, donde);
+    enum os_status st = dibujar(donde);
 
     return e != TEXTSES_OK ? estado(e) : st;
 }
@@ -571,13 +577,12 @@ static enum os_status terminar(enum textses_estado e, uint64_t t0, const char *d
 enum os_status kal42_ipc_text_tty(const struct gen_caller *caller, const uint8_t *buf, uint32_t buf_len,
                                   os_size_t *written)
 {
-    uint64_t t0;
     enum os_status st;
 
     REG((reg_op(caller, "tty"), reg_bytes(buf, buf_len), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
-    st = terminar(textses_vio_tty(&sesion, buf, buf_len), t0, "text.tty");
+    st = terminar(textses_vio_tty(&sesion, buf, buf_len), "text.tty");
     *written = os_size(buf_len);
     return st;
 }
@@ -585,42 +590,38 @@ enum os_status kal42_ipc_text_tty(const struct gen_caller *caller, const uint8_t
 enum os_status kal42_ipc_text_write_chars(const struct gen_caller *caller, uint32_t row, uint32_t col,
                                           const uint8_t *buf, uint32_t buf_len)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "write_chars"), reg_num("row", row), reg_num("col", col), reg_bytes(buf, buf_len),
          reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
-    return terminar(textses_vio_caracteres(&sesion, buf, buf_len, row, col), t0, "text.write_chars");
+    return terminar(textses_vio_caracteres(&sesion, buf, buf_len, row, col), "text.write_chars");
 }
 
 enum os_status kal42_ipc_text_write_cells(const struct gen_caller *caller, uint32_t row, uint32_t col,
                                           const uint8_t *buf, uint32_t buf_len)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "write_cells"), reg_num("row", row), reg_num("col", col), reg_bytes(buf, buf_len),
          reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
-    return terminar(textses_vio_celdas(&sesion, buf, buf_len, row, col), t0, "text.write_cells");
+    return terminar(textses_vio_celdas(&sesion, buf, buf_len, row, col), "text.write_cells");
 }
 
 /* The cells go straight to the window of the caller (D-271, 2). */
 enum os_status kal42_ipc_text_read_cells(const struct gen_caller *caller, uint32_t row, uint32_t col, uint8_t *buf,
                                          uint32_t buf_cap, uint32_t *n)
 {
-    uint64_t t0;
     uint32_t cb = buf_cap;
     enum textses_estado e;
 
     REG((reg_op(caller, "read_cells"), reg_num("row", row), reg_num("col", col), reg_num("cap", buf_cap),
          reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     e = textses_vio_leer(&sesion, buf, &cb, row, col);
     *n = cb;
-    contar_ocupado(t0);
     return estado(e);
 }
 
@@ -628,23 +629,21 @@ enum os_status kal42_ipc_text_scroll_up(const struct gen_caller *caller, uint32_
                                         uint32_t bottom, uint32_t right, uint32_t lines, const uint8_t *cell,
                                         uint32_t cell_len)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "scroll_up"), reg_num("top", top), reg_num("left", left), reg_num("bottom", bottom),
          reg_num("right", right), reg_num("lines", lines), reg_bytes(cell, cell_len), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     if (cell_len != 2)
         return OS_INVALID_ARGUMENT;
-    return terminar(textses_vio_desplazar(&sesion, top, left, bottom, right, lines, cell), t0, "text.scroll_up");
+    return terminar(textses_vio_desplazar(&sesion, top, left, bottom, right, lines, cell), "text.scroll_up");
 }
 
 enum os_status kal42_ipc_text_cursor_get(const struct gen_caller *caller, uint32_t *row, uint32_t *col)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "cursor_get"), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     textses_vio_cursor(&sesion, row, col);
     return OS_OK;
@@ -652,20 +651,18 @@ enum os_status kal42_ipc_text_cursor_get(const struct gen_caller *caller, uint32
 
 enum os_status kal42_ipc_text_cursor_set(const struct gen_caller *caller, uint32_t row, uint32_t col)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "cursor_set"), reg_num("row", row), reg_num("col", col), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
-    return terminar(textses_vio_poner_cursor(&sesion, row, col), t0, "text.cursor_set");
+    return terminar(textses_vio_poner_cursor(&sesion, row, col), "text.cursor_set");
 }
 
 enum os_status kal42_ipc_text_ansi_get(const struct gen_caller *caller, uint32_t *on)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "ansi_get"), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     *on = (uint32_t)textses_vio_ansi(&sesion);
     return OS_OK;
@@ -673,10 +670,9 @@ enum os_status kal42_ipc_text_ansi_get(const struct gen_caller *caller, uint32_t
 
 enum os_status kal42_ipc_text_ansi_set(const struct gen_caller *caller, uint32_t on)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "ansi_set"), reg_num("on", on), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     textses_vio_poner_ansi(&sesion, on != 0);
     return OS_OK;
@@ -685,10 +681,9 @@ enum os_status kal42_ipc_text_ansi_set(const struct gen_caller *caller, uint32_t
 enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *rows, uint32_t *cols,
                                    uint32_t *buf_bytes)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "mode"), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     *rows = TEXTSES_FILAS;
     *cols = TEXTSES_COLUMNAS;
@@ -752,12 +747,11 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
 {
     struct textses_tecla t;
     gen_token_t ficha;
-    uint64_t t0;
 
     REG((reg_op(caller, "key_read"), reg_num("how", how), reg_fin()));
     if (how == KEY_VER)
         return kal42_ipc_text_key_peek(caller, present, character, unicode, scan, state, ext, ms);
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     if (how != KEY_SIN_ESPERA && how != KEY_CON_ESPERA)
         return OS_INVALID_ARGUMENT;
@@ -787,10 +781,9 @@ enum os_status kal42_ipc_text_key_peek(const struct gen_caller *caller, uint32_t
                                        uint32_t *ms)
 {
     struct textses_tecla t;
-    uint64_t t0;
 
     REG((reg_op(caller, "key_peek"), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     tras_peticion();
     *present = (uint32_t)textses_tecla_ver(&sesion, &t);
@@ -803,10 +796,9 @@ enum os_status kal42_ipc_text_key_peek(const struct gen_caller *caller, uint32_t
 
 enum os_status kal42_ipc_text_key_flush(const struct gen_caller *caller)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "key_flush"), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     tras_peticion();
     textses_teclado_vaciar(&sesion);
@@ -815,10 +807,9 @@ enum os_status kal42_ipc_text_key_flush(const struct gen_caller *caller)
 
 enum os_status kal42_ipc_text_key_status(const struct gen_caller *caller, uint32_t *state)
 {
-    uint64_t t0;
 
     REG((reg_op(caller, "key_status"), reg_fin()));
-    if (!recibir(caller, &t0))
+    if (!recibir(caller))
         return OS_ACCESS_DENIED;
     *state = 0;
     return OS_OK;

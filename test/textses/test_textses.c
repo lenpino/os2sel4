@@ -811,6 +811,36 @@ static void teclado(void)
     CHECK(!textses_tecla_sacar(&s, &t));
 }
 
+/* BUG-012: the busy time of a request covers all its work, from the
+ * reception to the end, the keyboard operations and the answers to the
+ * waiting threads after the drawing included. */
+static void ocupado(void)
+{
+    struct textses_ocupado o = { 0, 0, 0 };
+
+    /* A request with a drawing that ends at 3 µs and answers that end at 9 µs. */
+    textses_ocupado_inicio(&o, 1000);
+    textses_ocupado_fin(&o, 10000);
+    CHECK_EQ(o.max_us, 9);
+    /* A shorter keyboard read does not lower the maximum; a longer one raises it. */
+    textses_ocupado_inicio(&o, 20000);
+    textses_ocupado_fin(&o, 24000);
+    CHECK_EQ(o.max_us, 9);
+    textses_ocupado_inicio(&o, 30000);
+    textses_ocupado_fin(&o, 55000);
+    CHECK_EQ(o.max_us, 25);
+    /* A second fin, or a fin without inicio, changes nothing. */
+    textses_ocupado_fin(&o, 900000);
+    CHECK_EQ(o.max_us, 25);
+    /* A clock that goes back counts 0; a huge window saturates. */
+    textses_ocupado_inicio(&o, 5000);
+    textses_ocupado_fin(&o, 4000);
+    CHECK_EQ(o.max_us, 25);
+    textses_ocupado_inicio(&o, 0);
+    textses_ocupado_fin(&o, 0xFFFFFFFFFFFFFFFFull);
+    CHECK_EQ(o.max_us, 0xFFFFFFFFu);
+}
+
 /* BUG-011: the count of parameters saturates; separators past
  * TEXTSES_ANSI_PARAMS never change the parameters already taken. */
 static void separadores(char *b, uint32_t *n, uint32_t k)
@@ -1019,6 +1049,7 @@ int main(void)
     PRUEBA(sgr_barrido);
     PRUEBA(csi_desconocida);
     PRUEBA(parametros_largos);
+    PRUEBA(ocupado);
     PRUEBA(imprimibles);
     PRUEBA(sin_cambio);
     PRUEBA(desalineado);
