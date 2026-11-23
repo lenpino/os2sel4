@@ -1,0 +1,12 @@
+# Recolección de S0 (copia manual, grupo KD; Spec H6b, R7)
+fecha=2026-11-23
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sesion=VENTANA, KEYB US, Bloq Mayús desactivado (VIOKBD-LEEME.TXT, sección 2)
+binario=VIOKBDD.EXE sha256=aeaf975b1fafd6513b5c072ff0ea1c66bc4da5686fb121b098a19201bca6a203
+binario=VIOKBD.EXE sha256=23af987f2b128125a1cd978bcba623ba5b9a69f050ceeb7be200c33f49f6b593
+nota=VIOKBDM.EXE y VIOKBD9.EXE son copias de VIOKBDD.EXE (mismo sha256)
+salida=VIOKBD-PUNTERO-VENTANA.TXT lineas=63
+salida=VIOKBD9-VENTANA.TXT lineas=95
+salida=VIOKBDD-VENTANA.TXT lineas=1562
+salida=VIOKBDM-VENTANA.TXT lineas=345
+nota=la línea de 95 de VIOKBDM dio 93 pares: faltan el espacio y «&» (la línea se escribió corrida)

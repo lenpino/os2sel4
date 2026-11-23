@@ -1,4 +1,4 @@
-Sonda VIOKBD (Spec H6, R1; grupos K y KM de S0.CMD)
+Sonda VIOKBD (Spec H6, R1, y H6b, R7; grupos K, KM, KM9 y KD de S0.CMD)
 
 Observa la VIO y el KBD de 16 bits de ArcaOS: el subconjunto de la etapa 1
 y lo que DosWrite al handle 1 y VioWrtTTY hacen con cada byte, con ANSI
@@ -16,41 +16,51 @@ terminar. Su salida va a un archivo de OUT, no a la pantalla.
    - Las salidas de las corridas anteriores quedan en OUT con el sufijo
      -1, -2 y -3; no las borres.
 
-2. Cuarta corrida: solo los nueve caracteres que faltan (S0 KM9)
-   a. Abre una "Ventana OS/2" (OS/2 Window).
+2. Quinta corrida: la variante dual (S0 KD; Spec H6b, R7)
+   Es el mismo programa con tres nombres: VIOKBDD (grupo automatico),
+   VIOKBDM (la linea de 95 caracteres) y VIOKBD9 (los nueve caracteres).
+   Corren sin argumentos y cada uno deja su archivo. Despues corre
+   VIOKBD PUNTERO, que no pide nada.
+   a. Abre una "Ventana OS/2" (OS/2 Window). No uses pantalla completa.
    b. Y:
       CD \S0
       SET S0_SESION=VENTANA
       KEYB US
    c. Comprueba que Bloq Mayus este desactivado. No uses Opcion ni AltGr.
-   d. S0 KM9
-      La sonda pide un caracter por vez ("VIOKBD: para obtener ...").
-      Pulsa solo esa combinacion, una vez. Las teclas fisicas de un
-      teclado espanol de Mac son:
-        ;   la tecla de la enie
-        :   Mayusculas y la tecla de la enie
-        '   la tecla a la derecha de la enie
-        "   Mayusculas y la tecla a la derecha de la enie
-        =   la tecla de los signos de apertura de exclamacion e
-            interrogacion
-        +   Mayusculas y esa misma tecla
-        `   la tecla a la izquierda del 1, sin Mayusculas
-        #   Mayusculas y 3
-        |   Mayusculas y la tecla a la izquierda de Intro (la de la c
-            cedilla)
-      Si una pulsacion da otro caracter, sigue: la sonda registra lo que
-      recibe y lo marca con "distinto".
-   e. Salida: OUT\VIOKBD-MANUAL9-VENTANA.TXT.
+   d. S0 KD
+      - Durante VIOKBDD no toques el teclado.
+      - VIOKBDM pide la linea de 95 caracteres, como la segunda corrida:
+        escribela exactamente, sin Intro.
+      - VIOKBD9 pide un caracter por vez, como la cuarta corrida: pulsa
+        solo esa combinacion, una vez (las teclas de un teclado espanol
+        de Mac estan en la seccion 4).
+      - Si una pulsacion da otro caracter, sigue: la sonda registra lo que
+        recibe y lo marca con "distinto".
+   e. Salidas: OUT\VIOKBDD-VENTANA.TXT, OUT\VIOKBDM-VENTANA.TXT,
+      OUT\VIOKBD9-VENTANA.TXT y OUT\VIOKBD-PUNTERO-VENTANA.TXT.
    f. Si quieres volver a la distribucion anterior, usa KEYB con su codigo
       despues de terminar.
 
-3. No hace falta correr S0 K ni S0 KM otra vez.
-
-4. Cada salida termina con "S0 VIOKBD.fin errorlevel=<n>". 0 es normal;
-   2 indica que la autoprueba de la llamada a 16 bits fallo; 3, una
+3. Las salidas de VIOKBDD, VIOKBDM y VIOKBD9 terminan con
+   "S0 VIOKBD.fin resultado=<n>", que escribe la propia sonda; la de
+   PUNTERO termina con "S0 VIOKBD.fin errorlevel=<n>". 0 es normal; 2
+   indica que la autoprueba de la llamada a 16 bits fallo; 3, una
    comprobacion de la sonda (buffer, canario o dimensiones, en la linea
-   "fallo"); 99, una excepcion (lineas "xcpt" y "dir"). Con 2, 3 o 99 no
+   "fallo"); 99, una excepcion (lineas "xcpt" y "dir"). En PUNTERO, 99 es
+   un resultado esperado posible: es lo que se observa. Con 2 o 3 no
    repitas: avisa con el archivo.
+
+4. Teclas fisicas de un teclado espanol de Mac para VIOKBD9:
+     ;   la tecla de la enie
+     :   Mayusculas y la tecla de la enie
+     '   la tecla a la derecha de la enie
+     "   Mayusculas y la tecla a la derecha de la enie
+     =   la tecla de los signos de apertura de exclamacion e interrogacion
+     +   Mayusculas y esa misma tecla
+     `   la tecla a la izquierda del 1, sin Mayusculas
+     #   Mayusculas y 3
+     |   Mayusculas y la tecla a la izquierda de Intro (la de la c
+         cedilla)
 
 5. Paquete 32TEXT (textmode.zip; D-270). No lo descomprimas en la VM ni
    ejecutes nada de el todavia.

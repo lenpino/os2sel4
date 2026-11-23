@@ -1,7 +1,7 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|<PROBE> ...]
-   (no arguments: groups A to J; K, KM, KM9, K32 and K32B draw on the screen and
-   run only when named)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|KD|<PROBE> ...]
+   (no arguments: groups A to J; K, KM, KM9, K32, K32B and KD draw on the
+   screen and run only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -26,7 +26,11 @@ call directory dir
    and the probe receives OUT\<name>-<S0_SESION>.TXT as its first argument
    (VIOKBD, Spec H6, R1). A program that does not exist (EXEPK1.EXE and
    EXEPK2.EXE until they are made, README of EXEPACK) leaves the line
-   «S0 <PROBE>.ausente programa="<name>"». */
+   «S0 <PROBE>.ausente programa="<name>"». PROPIO = no arguments and no
+   redirection: the probe writes <PROGRAM>.TXT in this folder itself and
+   ends it with its own «fin» line (the dual VIOKBD, Spec H6b, R7); the file
+   is moved to OUT\<PROGRAM>-<S0_SESION>.TXT and no «fin errorlevel» is
+   added. */
 n = 0
 /*            group probe  variant  program and arguments  redirection */
 call agregar 'A', 'ENTRADA',   '',       'ENTRADA.EXE',        'AMBOS'
@@ -168,6 +172,13 @@ call agregar 'K32', 'VIOKBD32',  'ORDEN',     'VIOKBD32.EXE ORDEN',     'ARCHIVO
 call agregar 'K32B', 'VIOKBD32', 'TECLAS2',   'VIOKBD32.EXE TECLAS2',   'ARCHIVO'
 call agregar 'K32B', 'VIOKBD32', 'ESTADO',    'VIOKBD32.EXE ESTADO',    'ARCHIVO'
 call agregar 'K32B', 'VIOKBD',   'ESTADO',    'VIOKBD.EXE ESTADO',      'ARCHIVO'
+/* Group KD (Spec H6b, R7): the dual variant of VIOKBD, one binary with three
+   names, argv0 chooses the group (K, KM and KM9); and PUNTERO, a selector
+   without descriptor under the exception handler (D-279, 2), ArcaOS only. */
+call agregar 'KD', 'VIOKBDD',  '',          'VIOKBDD.EXE',            'PROPIO'
+call agregar 'KD', 'VIOKBDM',  '',          'VIOKBDM.EXE',            'PROPIO'
+call agregar 'KD', 'VIOKBD9',  '',          'VIOKBD9.EXE',            'PROPIO'
+call agregar 'KD', 'VIOKBD',   'PUNTERO',   'VIOKBD.EXE PUNTERO',     'ARCHIVO'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0
@@ -207,6 +218,27 @@ correr:
         end
         archivo = 'OUT\' || nombre || '-' || sesion || '.TXT'
         t.k.comando = word(t.k.comando, 1) archivo subword(t.k.comando, 2)
+    end
+    if t.k.redir = 'PROPIO' then do
+        sesion = translate(strip(value('S0_SESION', , 'OS2ENVIRONMENT')))
+        if sesion = '' then sesion = 'SIN-SESION'
+        destino = 'OUT\' || nombre || '-' || sesion || '.TXT'
+        propio = nombre || '.TXT'
+        'IF EXIST' propio 'DEL' propio
+        'IF EXIST' destino 'DEL' destino
+        if stream(t.k.comando, 'C', 'QUERY EXISTS') = '' then do
+            call lineout destino, 'S0' t.k.sonda || '.ausente programa="' || t.k.comando || '"'
+            call lineout destino
+            return
+        end
+        t.k.comando
+        if stream(propio, 'C', 'QUERY EXISTS') = '' then do
+            call lineout destino, 'S0' t.k.sonda || '.sin_salida errorlevel=' || rc
+            call lineout destino
+            return
+        end
+        'MOVE' propio destino '>NUL'
+        return
     end
     programa = word(t.k.comando, 1)
     if t.k.sonda = 'ARCHIVOS' then do

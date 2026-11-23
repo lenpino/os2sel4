@@ -329,6 +329,14 @@ as "$S0/viokbd/viokbd16.asm"
 cc "$S0/viokbd/viokbd.c"
 link VIOKBD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbd.o" "file $OBJ/viokbd16.o" "file $OBJ/thunk16.o" \
     "file $OBJ/xcpt.o" "$LIB" "@$S0/viokbd/viokbd16.lnk"
+# VIOKBDD (Spec H6b, R7): the dual variant, without the exception handler
+# nor DOSCALLS 354 and 355; the same binary as VIOKBDM and VIOKBD9, and argv0
+# chooses the group (D-169), in ArcaOS and in the image h6bk.
+$WCC -dVIOKBD_DUAL -fo="$OBJ/viokbdd.o" "$S0/viokbd/viokbd.c"
+link VIOKBDD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbdd.o" "file $OBJ/viokbd16.o" "file $OBJ/thunk16.o" \
+    "$LIB" "@$S0/viokbd/viokbd16.lnk"
+cp "$OUT/VIOKBDD.EXE" "$OUT/VIOKBDM.EXE"
+cp "$OUT/VIOKBDD.EXE" "$OUT/VIOKBD9.EXE"
 
 # VIOKBD32 (group K32; Spec H6, R8): the 32-bit API of 32TEXT on ArcaOS,
 # linked against OS2CHAR2.LIB, the import library that scripts/guest.sh

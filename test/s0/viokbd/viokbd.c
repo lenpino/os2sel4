@@ -10,6 +10,15 @@
  * (s0_salida). Without MANUAL it runs the automatic cases; with MANUAL, the
  * manual keyboard case (decision 7), which asks for one key at a time.
  *
+ * VIOKBDD.EXE (VIOKBD_DUAL; Spec H6b, R7) is the dual variant: it runs in
+ * ArcaOS and in os2sel4, without the exception handler (DOSCALLS 354 and 355
+ * do not exist in os2sel4 until D-105) and without arguments, because
+ * startup passes none (D-147). The same binary is copied with three names,
+ * and argv0 (D-169) chooses the group: VIOKBDD the automatic cases (K),
+ * VIOKBDM the manual ones (KM) and VIOKBD9 the nine characters (KM9). It
+ * writes to <NAME>.TXT of the current directory and ends its output with
+ * «S0 VIOKBD.fin resultado=<code>», in both systems.
+ *
  * The calls to VIOCALLS and KBDCALLS go through lib/thunk16.asm: the 16-bit
  * stack and every buffer passed to 16 bits live in a block allocated with
  * OBJ_TILE below 512 MB, each buffer between two canaries, and no buffer
@@ -49,12 +58,25 @@ ULONG __syscall viokbd_dir16(ULONG i);
 static ULONG filas, cols;
 static ULONG ansi_inicial;
 
+#ifdef VIOKBD_DUAL
+/* No exception handler in the dual variant: the cases are not named. */
+#define s0_xcpt_caso(c) ((void)(c))
+#endif
+
 /* --- Failures ------------------------------------------------------------------ */
+
+static void terminar(ULONG codigo)
+{
+#ifdef VIOKBD_DUAL
+    s0_dec("fin", "resultado", codigo);
+#endif
+    DosExit(EXIT_PROCESS, codigo);
+}
 
 static void fallo(const char *que, ULONG v)
 {
     s0_hex("fallo", que, v);
-    DosExit(EXIT_PROCESS, 3);
+    terminar(3);
 }
 
 /* --- Buffers passed to 16 bits ---------------------------------------------------- */
@@ -1037,6 +1059,26 @@ static void estado_r8(void)
         }
 }
 
+#ifndef VIOKBD_DUAL
+/*
+ * PUNTERO (Spec H6b, R7; D-279, 2): VioGetCurPos with pusRow in the selector
+ * of an object only reserved, which has no descriptor in os2sel4 (D-275, 1),
+ * under the exception handler. Observes what OS/2 does: an error code or an
+ * exception. ArcaOS only, as an observation of OS/2.
+ */
+static void puntero(void)
+{
+    void *r = 0;
+    UCHAR *k;
+
+    s0_dec("puntero", "reserva", DosAllocMem(&r, S0_TILE, PAG_READ | PAG_WRITE));
+    b16_libre();
+    k = b16(2);
+    s0_dec("puntero", "apiret", v_getcurpos((UCHAR *)r, k, 0));
+    s0_hex("puntero", "col", leer16(k));
+}
+#endif
+
 /* --- Entry ------------------------------------------------------------------------ */
 
 static ULONG autoprueba(void)
@@ -1055,17 +1097,49 @@ static ULONG autoprueba(void)
     return rc == 0 && canarios_ok() && leer16(f) != 0xEEEE && leer16(k) != 0xEEEE;
 }
 
-ULONG __syscall sonda(const S0_ENTRADA *e)
+#ifdef VIOKBD_DUAL
+/* The base name of argv0 without «.EXE», in capitals, into ruta, followed by «.TXT». */
+static void nombre_propio(const char *linea, char *ruta, ULONG max)
+{
+    const char *base = linea, *q;
+    ULONG n = 0;
+
+    for (q = linea; *q; q++) {
+        if (*q == '\\' || *q == '/' || *q == ':')
+            base = q + 1;
+    }
+    while (base[n] && base[n] != '.' && n + 5 < max) {
+        ruta[n] = base[n] >= 'a' && base[n] <= 'z' ? (char)(base[n] - 'a' + 'A') : base[n];
+        n++;
+    }
+    ruta[n++] = '.';
+    ruta[n++] = 'T';
+    ruta[n++] = 'X';
+    ruta[n++] = 'T';
+    ruta[n] = 0;
+}
+#endif
+
+static ULONG correr(const S0_ENTRADA *e)
 {
     static char ruta[260];
     static const UCHAR blanco[2] = { ' ', 0x07 };
+#ifndef VIOKBD_DUAL
     EXCEPTIONREGISTRATIONRECORD reg;
     const char *arg = s0_args(e->linea);
+#endif
     ULONG h = 0, accion, n = 0, i, tipo = 0, attr = 0, base;
     void *bloque = 0;
-    int es_manual, es_manual9, es_estado;
+    int es_manual, es_manual9, es_estado, es_puntero = 0;
     APIRET rc;
 
+#ifdef VIOKBD_DUAL
+    nombre_propio(e->linea, ruta, sizeof ruta);
+    es_manual = s0_es(ruta, "VIOKBDM.TXT");
+    es_manual9 = s0_es(ruta, "VIOKBD9.TXT");
+    es_estado = 0;
+    (void)n;
+#else
     while (arg[n] && arg[n] != ' ' && n < sizeof ruta - 1) {
         ruta[n] = arg[n];
         n++;
@@ -1076,6 +1150,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     es_manual = s0_es(arg + n, "MANUAL");
     es_manual9 = s0_es(arg + n, "MANUAL9");
     es_estado = s0_es(arg + n, "ESTADO");
+    es_puntero = s0_es(arg + n, "PUNTERO");
+#endif
     if (ruta[0] == 0)
         return 1;
     rc = DosOpen(ruta, &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
@@ -1084,15 +1160,17 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         return 1;
     s0_salida(h);
     s0_ini("VIOKBD");
-    s0_texto("ctx", "variante", es_estado ? "ESTADO" : es_manual9 ? "MANUAL9" : es_manual ? "MANUAL" : "AUTO", 8);
+    s0_texto("ctx", "variante", es_puntero ? "PUNTERO" : es_estado ? "ESTADO" : es_manual9 ? "MANUAL9" : es_manual ? "MANUAL" : "AUTO", 8);
     s0_dec("htype1", "apiret", DosQueryHType(1, &tipo, &attr));
     s0_hex("htype1", "tipo", tipo);
     s0_hex("htype1", "attr", attr);
 
+#ifndef VIOKBD_DUAL
     s0_xcpt_caso("viokbd");
     reg.prev_structure = 0;
     reg.ExceptionHandler = s0_xcpt_manejador;
     s0_dec("manejador", "apiret", DosSetExceptionHandler(&reg));
+#endif
 
     /* Three 64 KB tiles: two aligned blocks, the 16-bit stack and the
      * buffers, fit in any 4 KB-aligned allocation of 192 KB. */
@@ -1119,7 +1197,12 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("ansi_inicial", "valor", ansi_inicial);
     s0_xcpt_caso("modo");
     modo();
-    if (es_estado) {
+    if (es_puntero) {
+#ifndef VIOKBD_DUAL
+        s0_xcpt_caso("puntero");
+        puntero();
+#endif
+    } else if (es_estado) {
         s0_xcpt_caso("estado");
         estado_r8();
     } else if (es_manual9) {
@@ -1159,8 +1242,19 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     v_scrollup(0, 0, 0xFFFF, 0xFFFF, 0xFFFF, zona);
     v_setcurpos(0, 0);
     s0_dec("ansi_final", "valor", getansi());
+#ifndef VIOKBD_DUAL
     DosUnsetExceptionHandler(&reg);
+#endif
     DosFreeMem(bloque);
     s0_dec("fin", "ok", 1);
     return 0;
+}
+
+ULONG __syscall sonda(const S0_ENTRADA *e)
+{
+    ULONG codigo = correr(e);
+
+    /* Before the output file exists (1), the line goes to handle 1. */
+    terminar(codigo);
+    return codigo;
 }
