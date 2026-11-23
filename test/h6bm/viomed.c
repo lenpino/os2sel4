@@ -7,12 +7,16 @@
  *   cur16    the same loop on VIOCALLS.9, from 16-bit code with 16:16
  *            pointers in two selectors
  *   cur32    a C loop on TEXT32.12, with flat pointers
+ *   par16, par32  cur16 and cur32 again, in alternation batch by batch,
+ *            with the same batch and 201 batches each (Spec H6b, R8: the
+ *            tail of the 16-bit path in equivalent conditions)
  * VioGetCurPos does not change the screen, so the console stays in stream
  * mode and the lines of the report go to COM1 unchanged.
  */
 
 #include "abi16.h"
 #include "text32.h"
+#define MEDIDA_PAR   /* med_par of medida.h */
 #include "medida.h"
 
 #define K64 0x10000u
@@ -93,6 +97,11 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     serie("vacia16", lote_vacia16);
     serie("cur16", lote_cur16);
     serie("cur32", lote_cur32);
+    errores = 0;
+    med_par("par16", lote_cur16, "par32", lote_cur32);
+    s0_dec("par", "errores", errores);
+    if (errores != 0)
+        fallas++;
     s0_dec("fin", "fallas", fallas);
     return fallas == 0 ? 0u : 1u;
 }

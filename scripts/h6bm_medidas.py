@@ -17,6 +17,8 @@ medians, absolute (µs) and relative (%):
   - in every group: cur16 against cur32 (VioGetCurPos of VIOCALLS against
     the one of TEXT32), and cur16 minus vacia16 (the 16-bit loop without the
     VMCALL) against cur32.
+Last, the p95 of every run of cur16 and cur32, and of par16 and par32 (the
+same calls in alternation, Spec H6b, R8): the tail of the 16-bit path.
 """
 
 import re
@@ -24,7 +26,8 @@ import statistics
 import sys
 from pathlib import Path
 
-CASOS = [("SLEEPMED", "sleep0"), ("VIOMED", "vacia16"), ("VIOMED", "cur16"), ("VIOMED", "cur32")]
+CASOS = [("SLEEPMED", "sleep0"), ("VIOMED", "vacia16"), ("VIOMED", "cur16"), ("VIOMED", "cur32"),
+         ("VIOMED", "par16"), ("VIOMED", "par32")]
 CAMPOS = ["min_c", "p25_c", "mediana_c", "p75_c", "p95_c", "max_c"]
 REFERENCIA = "R6"
 
@@ -70,6 +73,7 @@ def main(argv):
         print("uso: h6bm_medidas.py <corrida>...")
         return 2
     medianas = {}   # group -> case -> [median of each run, µs]
+    p95s = {}       # group -> case -> [p95 of each run, µs]
     for prefijo in argv[1:]:
         hz, datos = leer(prefijo)
         if hz is None:
@@ -83,6 +87,7 @@ def main(argv):
                 continue
             print(f"{caso:>8} {d['lote']:>7} " + " ".join(f"{us(d[c], hz):>11.2f}" for c in CAMPOS))
             medianas.setdefault(grupo(prefijo), {}).setdefault(caso, []).append(us(d["mediana_c"], hz))
+            p95s.setdefault(grupo(prefijo), {}).setdefault(caso, []).append(us(d["p95_c"], hz))
     print("== grupos: mediana de las medianas (µs) y su rango entre corridas")
     resumen = {}
     for g, casos in medianas.items():
@@ -105,6 +110,11 @@ def main(argv):
             print(f"cur16 {c16:.2f} µs, cur32 {c32:.2f} µs: cur16 - cur32 = {c16 - c32:+.2f} µs ({pct(c16, c32)})")
             print(f"cur16 - vacia16 = {c16 - v16:.2f} µs, cur32 {c32:.2f} µs: diferencia {c16 - v16 - c32:+.2f} µs "
                   f"({pct(c16 - v16, c32)})")
+    for g, casos in p95s.items():
+        for a, b in (("cur16", "cur32"), ("par16", "par32")):
+            if a in casos and b in casos:
+                print(f"== cola en {g}: p95 por corrida (µs), {a} " + ", ".join(f"{v:.2f}" for v in casos[a]) +
+                      f"; {b} " + ", ".join(f"{v:.2f}" for v in casos[b]))
     return 0
 
 

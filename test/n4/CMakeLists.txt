@@ -4,8 +4,9 @@
 # toolchain.lock; they are not versioned). They are copied with the names in
 # uppercase of the startup list, because os2sel4_cpio keeps the file name.
 # OS2_ESTADISTICAS and OS2_SEM_ESTADISTICAS: as in h5.
-# Since H6 (R2): VIOCALLS.DLL and KBDCALLS.DLL without exports, which exe2bin
-# and wtouch declare (decision 4 of H6).
+# Since H6 (R2): VIOCALLS.DLL and KBDCALLS.DLL, which exe2bin and wtouch
+# declare (decision 4 of H6); since H6b (R6), the real ones, with the 16-bit
+# shims.
 
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS OS2_SEM_ESTADISTICAS)
 

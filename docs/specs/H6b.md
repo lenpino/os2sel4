@@ -626,10 +626,48 @@ y comprobada con `VBoxManage list runningvms`.
      registros crudos de las corridas de medición de R6. Quedan
      `out/h6bm-medidas.txt` y los `out/test-h6bm-*.log`. `test-h6bm.sh`
      guarda ahora las corridas en `out/h6bm-corridas/`.
-8. **R8. N4 y cierre.** `exe2bin` y `wtouch` en la imagen `n4`;
-   `docs/revisiones/hito6b-utilidad.md`; `ci.sh --run --limpio`;
-   `compare-baseline.py` contra `out/baseline-H6b`; `metricas.sh --previous`
-   y `mutar.sh` con `monitor/ldt.c` como módulo nuevo; «Resultado».
+8. **R8. N4 y cierre.** Detenido en el cierre, con una decisión pendiente
+   sobre `wtouch` (criterio 6). Texto original: `exe2bin` y `wtouch` en la
+   imagen `n4`; `docs/revisiones/hito6b-utilidad.md`; `ci.sh --run
+   --limpio`; `compare-baseline.py` contra `out/baseline-H6b`;
+   `metricas.sh --previous` y `mutar.sh` con `monitor/ldt.c` como módulo
+   nuevo; «Resultado».
+   - **N4** (`docs/revisiones/hito6b-utilidad.md`, `out/test-n4-h6b.log`):
+     los tres programas cargan y terminan con el código de ArcaOS (1, 255 y
+     1). `wdump` y `exe2bin` dan la salida de ArcaOS byte a byte. `wtouch`
+     no: abre su propio ejecutable, `\WTOUCH.EXE`, y `files` responde
+     `NOT_FOUND`, porque los programas están en el bootfs, que solo lee el
+     servidor `os2` (D-53). Verificado con un experimento sin commit que
+     registró las aperturas de `files` (`out/test-n4-experimento.log`).
+   - **`run-B`:** `test-h6b`, `test-h6ba` y `test-h6bk` entran en `ci.sh
+     --run`; `test-h6bm` no, porque mide rendimiento y depende del entorno.
+   - **Cola de la ruta de 16 bits** (`out/h6bm-medidas-r8.txt`, tres
+     corridas válidas): `VIOMED` agrega `par16` y `par32`, las mismas
+     llamadas que `cur16` y `cur32`, alternadas lote a lote, con el mismo
+     lote y 201 lotes cada una. En esas condiciones el p95 de 16 bits es de
+     48,07, 37,04 y 36,96 µs, frente a 44,67, 35,02 y 35,17 µs de 32 bits:
+     la cola no persiste, y no se instrumentó nada. La mediana de 16 bits
+     queda 1,68 µs por encima (35,93 frente a 34,25 µs, +4,9 %). La serie
+     secuencial `cur16`, que corre justo después del bucle vacío, vuelve a
+     dar p95 de 124 a 165 µs; inferido, sin verificar: la cola depende de
+     la posición de la serie en la corrida, no de la ruta de 16 bits.
+   - **`ci.sh --run --limpio`** con la VM de ArcaOS en pausa: verde
+     (`out/ci-h6b-r8-run.log`).
+   - **`compare-baseline.py` contra `out/baseline-H6b`**
+     (`out/compare-h6b-r8.txt`): 66 archivos, 8 con diferencias, todas
+     explicadas:
+
+     | Archivo | Diferencia | Causa |
+     | --- | --- | --- |
+     | `B-s10w.com2`, `B-s9p.com2` | `usados` +2 frames y dos tipos de tabla +1 por proceso vivo | La LDT de cada proceso (D-275, D-278, 4); verificado como la misma proporción en cada línea |
+     | `B-s10.com1` | `HILOSB.usados` 136 → 138 y 292 → 294 | La misma LDT del proceso |
+     | `B-s10a.com2` | Líneas nuevas `S10A LDT`, `alta C` y `liberar C`; `tablas` 8 → 7 en el costo por hilo | La prueba de `s10a` cambió después de la línea base (`f7276d6`, verificación de la LDT) |
+     | `B-s5.com2`, `B-s10p.com2` | `ip=` de las fallas de los programas nativos de prueba | El código de esos programas se movió; las fallas son las mismas |
+     | `A-h6s.com1`, `B-h6s.com1` | COM1 nuevo es un prefijo exacto del de la base | La carga de redibujos depende del tiempo: B dio 19 y 86 redibujos frente a 21 y 90 de la base (`H6S med carga`) |
+
+   - **N2** (`out/calidad/metricas-cierre-H6b.json` y
+     `mutacion-cierre-H6b.json`, contra el cierre de H6): alertas de D-249
+     en «Resultado».
 
 ## Pruebas
 
@@ -716,6 +754,83 @@ cambiar la IDL, el mapa ni las imágenes, sin correr sondas.
    de los puntos 3 a 6, con opciones y recomendación.
 
 R0 terminó con sus detenciones; esta spec se completó con sus resultados.
+
+## Resultado
+
+Etapa 2 detenida en el cierre el 23 de noviembre de 2026, en B, con una
+decisión pendiente sobre `wtouch` (criterio 6).
+
+**Criterios de aceptación.**
+
+1. Cumplido en R1: `out/baseline-H6b/` de `4bb979f`.
+2. Cumplido: las 8 diferencias con `out/baseline-H6b` están explicadas en
+   R8; ninguna es un cambio de comportamiento sin causa.
+3. Cumplido en R3 y R4: `LDTD` y sus variantes de conversión coinciden con
+   ArcaOS salvo el bit A, y `test-h6b.sh` pasa en `ci.sh --run --limpio`.
+4. Cumplido en R6: A, B y C de D-274; `test-h6ba.sh` pasa en `ci.sh --run
+   --limpio`.
+5. Cumplido en R7: las 1538 líneas de `VIOKBDD` y los 104 pares manuales
+   coinciden con ArcaOS en ventana; `test-h6bk.sh` pasa en `ci.sh --run
+   --limpio`.
+6. **No cumplido del todo:** `exe2bin` y `wtouch` corren con el código de
+   ArcaOS, y `exe2bin` con su salida. La salida de `wtouch` difiere, porque
+   `DosOpen` no encuentra su propio ejecutable en `files` (R8).
+7. Cumplido: N1 sin excepciones nuevas (6 de `fanalyzer`, 3 de `cppcheck`
+   y 16 de arquitectura, como antes); `monitor/ldt.c` en `mutar.sh` con
+   80,0 % y su alerta revisada (abajo).
+
+**Commits.** R0 hasta `e5dcbfc`; R1 `4bb979f` y `db4716b`; R2 `aa99b78` y
+`ab5b3cf`; R3 `d7dfe40`, `a96d989`, `8452be5` y `b40448e`; R4 `4cc7920`
+y `01a372a`; R5 `2436b59` y `f440fdd`; R6 `0e5351e`, `9622cd0` y
+`24b0130`; R7 `6237780` y `fd432c2`; R8, el commit que registra este
+resultado.
+
+**Calidad (N2), contra el cierre de H6.** 69 960 líneas propias y
+generadas (antes 59 762). Cobertura total 85,9 % de líneas y 75,3 % de
+ramas (antes 87,0 % y 76,7 %); sin el código generado, 89,8 % y 80,4 %
+(antes 90,7 % y 81,6 %). Mutación total 83,7 %. Alertas de D-249:
+
+- **(4) y (6), `monitor/ldt` (módulo nuevo):** 80,0 %, en el umbral. La
+  primera corrida dio 70,0 % con 9 sobrevivientes; 3 eran pruebas
+  faltantes de `ldt_retirar_hilo` (el TID 1, un dueño fuera de rango y una
+  entrada vieja de la ranura reutilizada), que R8 agregó a `test/monitor`.
+  Los 6 restantes son equivalentes: `>` por `>=` donde la igualdad da el
+  mismo resultado (líneas 23, 36, 79, 84, 97 y 190).
+- **(5), mutantes sin cobertura de `monitor/ldt`:** 7 de 38 (18 %), sobre
+  el 5 %. Son los `return 0;` de las líneas 35, 149, 169, 172, 174, 183 y
+  187, que gcov no registra como líneas; sus condiciones sí tienen cuenta
+  (34: 61, 148: 10, 168: 17). Inferido, sin verificar: el compilador funde
+  la línea del `return` con la de la condición, y es un artefacto de la
+  medición. `test/monitor` cubre el 100 % de las líneas del monitor que
+  gcov registra.
+- **(5), `monitor/paginacion`:** los mutantes sin cobertura pasan de 1 a 2
+  (de 6,7 % a 12,5 %). R3 agregó a ese archivo el mapeo del bloque de 4 MB
+  de la LDT (D-278, 4); no se verificó si el mutante nuevo sin cobertura
+  está en esa línea.
+- **(6), `lib/os2mem`:** 44 sobrevivientes (antes 42) y 70,9 % (antes
+  71,8 %). R3 agregó `os2mem_comprometido`, los bytes comprometidos de una
+  reserva, que son la salida de tamaño de `os2mem.free`. Los 2
+  sobrevivientes nuevos no se clasificaron en esta detención.
+- **(7), estilo de `cppcheck`:** 256 hallazgos (antes 209, +22 %). 39 son
+  del código generado (`out`, de 128 a 167, por el despacho de 16 bits) y
+  8 del código propio (`lib/lx`, `lib/os2exec` y `test/os2exec`).
+- **(8), binarios:** el monitor pasa de 193 768 a 233 960 bytes (+20,7 %):
+  el despacho generado de 16 bits (`gen_dispatch.c.obj` de 90 800 a
+  126 376 bytes) y los módulos `cs16.c` y `ldt.c`. `os2` crece 4,4 % y la
+  root task 3,0 %; los demás servidores no cambian.
+- **(9), costo por espacio:** +2 frames (`B-s10w` de 287 a 289 y `B-s9p`
+  de 132 a 134), la LDT de cada proceso. El costo por hilo no cambia (5 de
+  usuario, 5 internos y 0 tablas).
+
+**Mediciones.** R6: `DosSleep(0)` sin regresión distinguible de la
+variación entre corridas; la ruta de 16 bits cuesta +1,27 µs de mediana
+(+3,6 %). R8: con las llamadas alternadas y más muestras, la cola de 16
+bits no persiste.
+
+**Pendientes.** La decisión sobre `wtouch` (criterio 6). D-105 (hito 7):
+la entrega de excepciones, con la traducción de las violaciones de EPT
+(R6). `on_bad_pointer = "exception"` sigue provisional (D-279, 2), con la
+observación de ArcaOS de R7.
 
 ## Preguntas abiertas
 

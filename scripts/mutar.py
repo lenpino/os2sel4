@@ -55,6 +55,8 @@ MODULES = [
     {"nombre": "lib/files", "archivos": ["lib/files/files.c"], "pruebas": "test/files"},
     # Spec H6, R4 (N2): the pure core of the text session.
     {"nombre": "lib/textses", "archivos": ["lib/textses/textses.c"], "pruebas": "test/textses"},
+    # Spec H6b, R8 (N2): the LDT of the process (D-275, D-279, 1), a new module.
+    {"nombre": "monitor/ldt", "archivos": ["monitor/ldt.c"], "pruebas": "test/monitor"},
     {"nombre": "cierre de hilos (os2exec_hilo_salir)", "archivos": ["lib/os2exec/proceso.c"],
      "funciones": ["os2exec_hilo_salir"], "pruebas": "test/os2exec"},
 ]

@@ -270,9 +270,24 @@ static void ldt_hilos(void)
     CHECK_EQ(tabla_ldt[0x20], 0);
     CHECK_EQ(tabla_ldt[0x21], 0);
     o[3] = (struct ldt_objeto){ 3, 0x200000, 0x3000, LDT_DATOS, 5 };
-    CHECK_EQ(ldt_publicar_lista(&l, o + 3, 1), 0);
+    /* Its old block is now an object of the process: the stale second entry
+     * of the slot (n_propios went back to 0) must not retire it. */
+    o[4] = (struct ldt_objeto){ 4, 0x210000, 0x1000, LDT_DATOS, 0 };
+    CHECK_EQ(ldt_publicar_lista(&l, o + 3, 2), 0);
     CHECK_EQ(limite_de(tabla_ldt[0x20]), 0x2FFFu);
     ldt_retirar_hilo(&l, 5);
+    CHECK_EQ(tabla_ldt[0x20], 0);
+    CHECK_EQ(limite_de(tabla_ldt[0x21]), 0xFFFu);
+    ldt_retirar(&l, 0x210000, 0x1000);
+    CHECK_EQ(no_vacias(), 1);
+    /* TID 1 is a thread like the others: its own objects go with it. */
+    o[0] = (struct ldt_objeto){ 5, 0x220000, 0x1000, LDT_DATOS, 1 };
+    CHECK_EQ(ldt_publicar_lista(&l, o, 1), 0);
+    CHECK_EQ(no_vacias(), 2);
+    ldt_retirar_hilo(&l, 1);
+    CHECK_EQ(no_vacias(), 1);
+    /* An owner out of range retires nothing. */
+    ldt_retirar_hilo(&l, LDT_DUENOS);
     CHECK_EQ(no_vacias(), 1);
     /* More own objects than LDT_PROPIOS, or an owner out of range: reported, still published. */
     for (i = 0; i < 5; i++)
@@ -285,6 +300,47 @@ static void ldt_hilos(void)
     o[0] = (struct ldt_objeto){ 16, 0x10000, 0x1234, LDT_CODIGO, 0 };
     CHECK_EQ(ldt_publicar_lista(&l, o, 1), 0);
     CHECK_EQ(tabla_ldt[1], 0x0000FB0100001233ull);
+}
+
+/* The lock held by another thread, the hold time and a range without tiles (Spec H6b, R8). */
+static struct ldt *ldt_ocupada;
+static uint64_t tic;
+
+static void ceder_y_soltar(void)
+{
+    cedidas++;
+    ldt_ocupada->cerrojo = 0;   /* the other thread releases it */
+}
+
+static uint64_t reloj_de_prueba(void)
+{
+    return tic += 7;
+}
+
+static void ldt_cerrojo(void)
+{
+    struct ldt l;
+
+    nueva_ldt(&l);
+    cedidas = 0;
+    ldt_ocupada = &l;
+    l.ceder = ceder_y_soltar;
+    l.cerrojo = 1;
+    ldt_publicar(&l, 0x100000, 0x1000, LDT_DATOS);
+    CHECK_EQ(cedidas, 1);
+    CHECK_EQ(l.cerrojo, 0);
+    CHECK_EQ(no_vacias(), 1);
+    l.reloj = reloj_de_prueba;
+    ldt_publicar(&l, 0x110000, 0x1000, LDT_DATOS);
+    CHECK_EQ(l.max_publicar, 7);
+    ldt_retirar(&l, 0x110000, 0x1000);
+    CHECK_EQ(l.max_retirar, 7);
+    /* Nothing below 512 MB: no tile to write. */
+    ldt_retirar(&l, LDT_REGION, 0x1000);
+    ldt_retirar(&l, 0x100000, 0);
+    CHECK_EQ(no_vacias(), 1);
+    CHECK_EQ(cedidas, 1);
+    cedidas = 0;
 }
 
 /* --- VMCS (D-87) --------------------------------------------------------------- */
@@ -600,6 +656,7 @@ int main(void)
     PRUEBA(ldt_franjas);
     PRUEBA(ldt_cursor);
     PRUEBA(ldt_hilos);
+    PRUEBA(ldt_cerrojo);
     PRUEBA(ldt_lector);
     PRUEBA(vmcs_de_d87);
     PRUEBA(vmcs_con_paginacion);
