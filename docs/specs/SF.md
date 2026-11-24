@@ -1,9 +1,10 @@
 # Spec SF: servicios de archivos, necesidad arquitectónica
 
-- Estado: **borrador para revisión** (23 de noviembre de 2026). Spec de
+- Estado: **borrador para revisión** (23 de noviembre de 2026; revisión
+  externa del 24 de noviembre incorporada, ver «Revisión externa»). Spec de
   arquitectura, sin código ni ronda de implementación. No registra
   decisiones: las propuestas de «Decisiones abiertas» siguen D-186 y esperan
-  la revisión del usuario.
+  la aprobación del usuario.
 - Alimenta: el diseño de la spec del hito 7 (D-260: procesos, herencia de
   handles, pipes, D-105 y discos) y la necesidad funcional que dejó H6b:
   «un programa debe poder abrir su propio ejecutable cargado»
@@ -83,9 +84,14 @@ personalidad (`toc:15`).
   (D-255).
 - La interfaz LFS ↔ PFS, y los PFS: RAM, bootfs y, más adelante, FAT y
   HPFS como formatos de almacenamiento.
-- La regla de comparación de nombres **de cada volumen** (D-116 la hace
-  propia de cada dominio): FAT y HPFS no distinguen mayúsculas y HPFS
-  conserva la forma escrita.
+- Las reglas de nombres **de cada volumen** (D-116 las hace propias de
+  cada dominio), en tres partes separadas: cómo se conserva el nombre
+  escrito, cómo se comparan dos nombres y qué nombres y longitudes admite.
+  Ejemplo: HPFS conserva `MiArchivo.Txt` y lo abre como `miarchivo.txt`;
+  FAT 8.3 guarda en mayúsculas.
+- La identidad de los archivos abiertos, el acceso y la compartición. Los
+  handles siguen en `objects` (D-124); `files` conoce objetos abiertos, no
+  handles.
 - Paginación, caché y acceso a dispositivos de bloque.
 
 **Personalidad OS/2 (fachada):**
@@ -116,9 +122,14 @@ Descripción funcional; la forma IDL se fija en la spec que implemente.
 2. **LFS ↔ PFS (interna de `files`).** Un conjunto de operaciones por
    volumen: montar, buscar un nombre en un directorio, crear, leer, escribir,
    truncar, consultar atributos, enumerar y liberar. Cada volumen declara
-   sus capacidades: solo lectura, regla de comparación, longitud máxima de
-   nombre, atributos extendidos, tamaño máximo. El LFS no conoce el formato
-   en disco.
+   sus capacidades: solo lectura; conservación del nombre; comparación de
+   nombres; nombres y longitudes admitidos; atributos extendidos; tamaño
+   máximo. No basta un indicador de «convertir o no a mayúsculas». El LFS no
+   conoce el formato en disco. Los datos cruzan la interfaz como copias a
+   búferes del llamador, nunca como punteros a datos residentes del PFS:
+   así el LFS no supone que todo archivo esté en RAM y el pager puede
+   agregarse después (la vista sin copia de D-68 queda dentro de cada PFS).
+   LFS y PFS son módulos de `servers/files`, no servidores: sin IPC nueva.
 3. **Tabla de montajes.** Al arrancar, `files` monta `bootfs` (solo
    lectura) y `ram` (lectura y escritura). La fachada asigna letras de
    unidad a rutas de volumen; la asignación concreta de `C:` es la decisión
@@ -130,7 +141,12 @@ Descripción funcional; la forma IDL se fija en la spec que implemente.
    archivos; la búsqueda de módulos sigue en la personalidad. Mientras D-201
    prohíba esperas externas en el bucle de `os2`, la lectura debe ser una
    respuesta diferida o el CPIO mapeado debe seguir disponible para el
-   cargador (decisión A4).
+   cargador (decisión A4). Si se mantiene el CPIO, rige un invariante: el
+   cargador y `DosOpen` ven los mismos bytes para el mismo nombre. Como el
+   bootfs es inmutable, eso exige que ningún otro volumen (por ejemplo `ram`)
+   pueda ocultar en `C:` un nombre del bootfs mientras el cargador lea el
+   CPIO directo. El destino es el cargador como cliente del servicio lógico,
+   sin cambiar la semántica que ven las aplicaciones.
 6. **Reservadas, sin implementar.** La interfaz de pager (D-19) para
    mapear archivos y paginar desde disco; el servicio de dispositivo de
    bloque para FAT y HPFS; las utilidades por PFS. Se nombran para no
@@ -169,10 +185,22 @@ Tabla de D-186. No se registra nada hasta la revisión.
 | --- | --- | --- | --- | --- |
 | A1 | D-53: bootfs solo para `os2`. D-140: `files` «cargado desde el *bootfs*». | Boot-PFS dentro de File Services; el cargador es un cliente más. | El ejecutable no es un archivo. D-140 no dice si `files` arranca vacío. | (a) Precisar D-53 y D-140: el bootfs es un volumen de solo lectura de `files`, y `C:` lo presenta junto con `ram` (cómo, en el hito 7). (b) Copiar el bootfs a RAM al arrancar: simple, pero duplica memoria y separa las dos copias. (c) Excepción solo para el ejecutable propio: resuelve `wtouch` y nada más. |
 | A2 | D-97 y D-256 (2): `objects` no interpreta la apertura; `files` sí, con bits de OS/2. | LFS neutral; VFS++ agrega atributos de OS/2 y Unicode. | Semántica OS/2 dentro de un servicio interno. | (a) Precisar D-140: compartir y acciones como conceptos neutros con nombres propios; la fachada traduce los bits. Sin cambio de comportamiento. (b) Aceptarlo como desviación documentada, como hace PPC con los atributos. |
-| A3 | D-116: regla de comparación por dominio; D-140: insensibilidad en la fachada. | La regla es propia del PFS. | D-140 contradice D-116 en cuanto aparece un segundo formato. | Precisar D-140: la regla es una capacidad del volumen; la fachada deja de convertir a mayúsculas. |
-| A4 | D-201: `os2` no espera eventos externos; D-149: módulos en la raíz del bootfs. | El cargador lee por File Services. | Leer módulos por `files` exige respuesta diferida en el cargador. | (a) Mantener el CPIO mapeado para el cargador mientras solo haya bootfs y RAM; el cargador pasa a ser cliente cuando haya disco. (b) Cliente desde el hito 7, con carga diferida. |
-| A5 | D-255 (4) y D-256 (5): `files` síncrono. | Servidor de varios hilos sobre puertos (física 65, impresa 43). | Un PFS de disco bloquearía. | No decidir ahora; el disparador es el primer PFS con E/S (FAT). |
-| A6 | D-260: «discos» en el hito 7. | FAT, HPFS y CD-ROM en la primera versión. | El hito 7 no dice qué PFS entra. | Hito 7: solo bootfs y RAM con la interfaz 2; FAT en un hito posterior, con A5. |
+| A3 | D-116: regla de comparación por dominio; D-140: insensibilidad en la fachada. | La regla es propia del PFS. | D-140 contradice D-116 en cuanto aparece un segundo formato. | Precisar D-140: las reglas de nombres son capacidades del volumen, en tres partes (conservación, comparación, nombres admitidos); la fachada deja de convertir a mayúsculas. |
+| A4 | D-201: `os2` no espera eventos externos; D-149: módulos en la raíz del bootfs. | El cargador lee por File Services. | Leer módulos por `files` exige respuesta diferida en el cargador. | Transitoria: el cargador sigue con el CPIO mapeado durante el hito 7, con el invariante de los mismos bytes (interfaz 5). Objetivo registrado: el cargador como cliente del servicio lógico. |
+| A5 | D-255 (4) y D-256 (5): `files` síncrono. | Servidor de varios hilos sobre puertos (física 65, impresa 43). | Un PFS de disco bloquearía. | No decidir ahora; el disparador es el primer PFS con E/S (FAT). Sin asincronía sin necesidad medida. |
+| A6 | D-260: «discos» en el hito 7. | FAT, HPFS y CD-ROM en la primera versión. | El hito 7 no dice qué PFS entra. | El hito 7 deja la arquitectura de varios volúmenes: contratos de espacio de nombres, volúmenes, apertura, lectura, cierre, identidad, acceso y compartición, y directorios definidos; implementa bootfs (solo lectura) y RAM y prueba lo implementado. FAT y HPFS, después, con A5. |
+
+## Revisión externa (24 de noviembre de 2026)
+
+Considerada. Se adoptan: las tres partes de las reglas de nombres (A3); A4
+como transitoria, con el invariante de los mismos bytes y el objetivo del
+cargador como cliente; el alcance de A6 como base de varios volúmenes y no
+solo la corrección de `wtouch`; LFS y PFS como módulos de `servers/files`
+sin IPC nueva; y la exigencia de que el LFS no dependa de datos residentes.
+Se precisa: en su diagrama, los handles quedan en `objects` (D-124, D-256),
+no en el servicio lógico. Sus citas de HPFS son fuentes secundarias (D-04):
+sirven de ejemplo, no de dato de compatibilidad; el comportamiento de HPFS
+se observará en ArcaOS cuando entre un PFS de disco.
 
 ## Verificado, inferido y desconocido
 
