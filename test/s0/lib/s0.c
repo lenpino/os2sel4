@@ -91,6 +91,13 @@ void __syscall s0_salida(ULONG handle)
     handle_salida = handle;
 }
 
+/* The name of the probe without the header line: a child of the probe that
+ * writes into the output of its parent (Spec H7, R0). */
+void __syscall s0_nombre(const char *sonda)
+{
+    nombre = sonda;
+}
+
 void __syscall s0_ini(const char *sonda)
 {
     ULONG ver[3], r[4], vendor[4], ext;

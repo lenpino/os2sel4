@@ -51,3 +51,13 @@ import DosGetInfoBlocks DOSCALLS.312
 # os2386.lib, signature without source; only the probe LDT imports them.
 import DosFlatToSel DOSCALLS.425
 import DosSelToFlat DOSCALLS.426
+# «Procesos, handles, pipes y excepciones» (Spec H7, R0): os2386.lib.
+import DosSetFHState DOSCALLS.221
+import DosCreatePipe DOSCALLS.239
+import DosDupHandle DOSCALLS.260
+import DosQueryCurrentDir DOSCALLS.274
+import DosQueryCurrentDisk DOSCALLS.275
+import DosQueryFHState DOSCALLS.276
+import DosQueryModuleName DOSCALLS.320
+import DosRaiseException DOSCALLS.356
+import DosUnwindException DOSCALLS.357

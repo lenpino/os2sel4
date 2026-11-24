@@ -1,6 +1,6 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|KD|<PROBE> ...]
-   (no arguments: groups A to J; K, KM, KM9, K32, K32B and KD draw on the
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|KD|L|<PROBE> ...]
+   (no arguments: groups A to J; L runs only when named; K, KM, KM9, K32, K32B and KD draw on the
    screen and run only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
@@ -180,6 +180,33 @@ call agregar 'KD', 'VIOKBDM',  '',          'VIOKBDM.EXE',            'PROPIO'
 call agregar 'KD', 'VIOKBD9',  '',          'VIOKBD9.EXE',            'PROPIO'
 call agregar 'KD', 'VIOKBD',   'PUNTERO',   'VIOKBD.EXE PUNTERO',     'ARCHIVO'
 
+/* Group L (Spec H7, R0): child processes, handle inheritance, anonymous
+   pipes and opening the own executable (H7), and exceptions (evidence for
+   H7b). Every child that these probes run is silent or writes into the
+   output of its parent. ABREEXE-LOCAL is the same EXE copied to
+   <TMP>\S0ABRE (or C:\S0ABRE) and run by its full path from this folder.
+   EXCEPCIONES runs one process per variant (D-160). */
+call agregar 'L', 'HIJOS',       '',          'HIJOS.EXE',                   'AMBOS'
+call agregar 'L', 'HERENCIA',    '',          'HERENCIA.EXE',                'AMBOS'
+call agregar 'L', 'PIPES',       '',          'PIPES.EXE',                   'AMBOS'
+call agregar 'L', 'ABREEXE',     '',          'ABREEXE.EXE',                 'AMBOS'
+call agregar 'L', 'ABREEXE',     'LOCAL',     'ABREEXE.EXE',                 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'CADENA',    'EXCEPCIONES.EXE CADENA',      'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'CONTINUAR', 'EXCEPCIONES.EXE CONTINUAR',   'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'NOCONT',    'EXCEPCIONES.EXE NOCONT',      'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DESENROLLAR', 'EXCEPCIONES.EXE DESENROLLAR', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'UNWIND0',   'EXCEPCIONES.EXE UNWIND0',     'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'LEER0',     'EXCEPCIONES.EXE LEER0',       'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'RESERVADO', 'EXCEPCIONES.EXE RESERVADO',   'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'SOLOLECTURA', 'EXCEPCIONES.EXE SOLOLECTURA', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'SEL_LIBRE', 'EXCEPCIONES.EXE SEL_LIBRE',   'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'SEL_RESERVADO', 'EXCEPCIONES.EXE SEL_RESERVADO', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'SEL_GDT',   'EXCEPCIONES.EXE SEL_GDT',     'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'SEL_LIMITE', 'EXCEPCIONES.EXE SEL_LIMITE', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'SEL_SOLOLECTURA', 'EXCEPCIONES.EXE SEL_SOLOLECTURA', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DIVISION',  'EXCEPCIONES.EXE DIVISION',    'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'PADRE',     'EXCEPCIONES.EXE PADRE',       'AMBOS'
+
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0
 do i = 1 to n
@@ -239,6 +266,14 @@ correr:
         end
         'MOVE' propio destino '>NUL'
         return
+    end
+    if t.k.sonda = 'ABREEXE' & t.k.variante = 'LOCAL' then do
+        tmp = value('TMP', , 'OS2ENVIRONMENT')
+        if tmp = '' then tmp = 'C:'
+        local = strip(tmp, 'T', '\') || '\S0ABRE'
+        'MD' local '>NUL 2>&1'
+        'COPY ABREEXE.EXE' local || '\ >NUL 2>&1'
+        t.k.comando = local || '\ABREEXE.EXE'
     end
     programa = word(t.k.comando, 1)
     if t.k.sonda = 'ARCHIVOS' then do

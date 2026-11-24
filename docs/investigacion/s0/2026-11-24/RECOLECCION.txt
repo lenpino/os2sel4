@@ -1,0 +1,37 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-24
+recolectada=2026-11-24T11:45:04Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+salida=ABREEXE-LOCAL.TXT lineas=54
+salida=ABREEXE.TXT lineas=54
+salida=EXCEPCIONES-CADENA.TXT lineas=37
+salida=EXCEPCIONES-CONTINUAR.TXT lineas=15
+salida=EXCEPCIONES-DESENROLLAR.TXT lineas=38
+salida=EXCEPCIONES-DIVISION.TXT lineas=8
+salida=EXCEPCIONES-LEER0.TXT lineas=11
+salida=EXCEPCIONES-NOCONT.TXT lineas=25
+salida=EXCEPCIONES-PADRE.TXT lineas=15
+salida=EXCEPCIONES-RESERVADO.TXT lineas=12
+salida=EXCEPCIONES-SEL_GDT.TXT lineas=11
+salida=EXCEPCIONES-SEL_LIBRE.TXT lineas=13
+salida=EXCEPCIONES-SEL_LIMITE.TXT lineas=15
+salida=EXCEPCIONES-SEL_RESERVADO.TXT lineas=12
+salida=EXCEPCIONES-SEL_SOLOLECTURA.TXT lineas=13
+salida=EXCEPCIONES-SOLOLECTURA.TXT lineas=12
+salida=EXCEPCIONES-UNWIND0.TXT lineas=6
+salida=HERENCIA.TXT lineas=113
+salida=HIJOS.TXT lineas=67
+salida=PIPES.TXT lineas=61
+# Nota (Spec H7, R0): s0-collect.sh también regeneró DLLSCAN-RESUMEN.txt,
+# DOSCALL1-ORDINALES.txt y las referencias de EXEPACK a partir de copias
+# anteriores de la carpeta compartida; no son de esta corrida y se quitaron
+# (las referencias de EXEPACK, restauradas desde HEAD).
+binario=HIJOS.EXE sha256=a16592bdd6b02246735d4d9e0e26524f956d23c9b25573cbc41d3876cfc9e99c fuentes=commit «H7 R0» (compilado del árbol de trabajo sobre 3175653)
+binario=HERENCIA.EXE sha256=c7409caae217f5a590ff6ec4bb081dfa964824931c20277eae08ea3a43f1661d fuentes=commit «H7 R0» (compilado del árbol de trabajo sobre 3175653)
+binario=PIPES.EXE sha256=9e4394c9969ecd0e1ac4814eabbf5d737311332531263db85cf23c648c75332e fuentes=commit «H7 R0» (compilado del árbol de trabajo sobre 3175653)
+binario=ABREEXE.EXE sha256=e3b8b5778fce0408c661f1beabbb7a5c85855dcde4ad868dac63e5ba86c952ec fuentes=commit «H7 R0» (compilado del árbol de trabajo sobre 3175653)
+binario=EXCEPCIONES.EXE sha256=0b7a1034fc6c61f9f2c17c3476cb501f59ac8b8078ef1e722621769e2254fc4a fuentes=commit «H7 R0» (compilado del árbol de trabajo sobre 3175653)
+binario=EXERNOM.EXE sha256=938e68de6dcecea7ea9a43f13c708984c3671030ea0bdbeed85587dd8b22feb1 (hijo del caso harderror de HIJOS)
+binario=IMPN.DLL sha256=1f20a8c960dc075bdd8258028d534eaa45cb96c3e9320afafaf80bffaf38828c (la carga EXERNOM.EXE en el caso harderror)
+# Los siete binarios que corrieron, copiados de $S0_SHARED/S0/ (fecha 08:37, antes
+# de la corrida de las 08:43), están en binarios/ con estos mismos SHA-256.

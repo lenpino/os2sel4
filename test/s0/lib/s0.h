@@ -155,6 +155,39 @@ typedef struct S0_XREG {
 APIRET __syscall DosSetExceptionHandler(EXCEPTIONREGISTRATIONRECORD *pERegRec);
 APIRET __syscall DosUnsetExceptionHandler(EXCEPTIONREGISTRATIONRECORD *pERegRec);
 
+/* Row «Procesos, handles, pipes y excepciones» (Spec H7, R0): bsedos.h,
+ * bsexcpt.h and bseerr.h of the Toolkit 4.5, cp1.inf, cp2.inf and the
+ * IMPDEF records of os2386.lib. Only HIJOS, HERENCIA, PIPES, ABREEXE and
+ * EXCEPCIONES import them. */
+#define EXEC_ASYNC 1u
+#define DCWA_PROCESSTREE 1u
+#define OPEN_ACCESS_READONLY 0x00u
+#define OPEN_ACCESS_WRITEONLY 0x01u
+#define OPEN_SHARE_DENYREADWRITE 0x10u
+#define OPEN_SHARE_DENYWRITE 0x20u
+#define OPEN_SHARE_DENYREAD 0x30u
+#define OPEN_FLAGS_NOINHERIT 0x80u
+#define XCPT_CONTINUE_SEARCH 0x00000000u
+#define XCPT_CONTINUE_EXECUTION 0xFFFFFFFFu
+#define EH_NONCONTINUABLE 0x01u
+#define EH_NESTED_CALL 0x10u
+#define END_OF_CHAIN ((EXCEPTIONREGISTRATIONRECORD *)0xFFFFFFFFu)
+/* CONTEXTRECORD (bsexcpt.h; FPREG is packed to 10 bytes): offsets in bytes. */
+#define CTX_FLAGS 0x00u
+#define CTX_ECX 0x90u
+#define CTX_EIP 0x9Cu
+#define CTX_ESP 0xA8u
+APIRET __syscall DosCreatePipe(ULONG *phfRead, ULONG *phfWrite, ULONG cb);
+APIRET __syscall DosDupHandle(ULONG hFile, ULONG *pHfile);
+APIRET __syscall DosQueryFHState(ULONG hFile, ULONG *pMode);
+APIRET __syscall DosSetFHState(ULONG hFile, ULONG mode);
+APIRET __syscall DosRaiseException(EXCEPTIONREPORTRECORD *pexcept);
+APIRET __syscall DosUnwindException(EXCEPTIONREGISTRATIONRECORD *phandler, void *pTargetIP,
+                                    EXCEPTIONREPORTRECORD *pERepRec);
+APIRET __syscall DosQueryModuleName(ULONG hmod, ULONG cbName, char *pch);
+APIRET __syscall DosQueryCurrentDisk(ULONG *pdisknum, ULONG *plogical);
+APIRET __syscall DosQueryCurrentDir(ULONG disknum, char *pBuf, ULONG *pcbBuf);
+
 /* --- Entry of the EXE (lib/inicio.asm) ----------------------------------- */
 
 /* Values of the D-37 frame, saved by inicio.asm before calling sonda(). */
@@ -172,6 +205,9 @@ ULONG __syscall sonda(const S0_ENTRADA *e);
 
 /* Sets the probe name and writes the header line. */
 void __syscall s0_ini(const char *sonda);
+/* Sets the probe name only, without the header (a child that writes into
+ * the output of its parent). */
+void __syscall s0_nombre(const char *sonda);
 /* Output handle: 1 by default (2 where the spec says so). */
 void __syscall s0_salida(ULONG handle);
 

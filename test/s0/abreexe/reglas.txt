@@ -1,0 +1,2 @@
+# Comparison rules of ABREEXE (scripts/s0-compare.py; Spec H7, R0).
+# Written before the first ArcaOS run: the rules are reviewed with it.

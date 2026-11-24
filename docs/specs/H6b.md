@@ -169,7 +169,7 @@ selector se puedan reutilizar:
 | Publica | Retira |
 | --- | --- |
 | `monitor.ldt_alloc` (gancho de `DosAllocMem`) | `monitor.ldt_free` (gancho de `DosFreeMem` y de las liberaciones futuras que vuelven al llamador): el monitor borra con la respuesta, antes de devolver el control al invitado |
-| `os2proc.ldt_objects`, entrada de un hilo (su pila y su bloque) | el monitor de ese hilo, al recibir `DosExit(EXIT_THREAD)` con argumentos legibles: borra los descriptores de su pila y de su bloque antes de enviar la llamada, porque la personalidad lo detiene con `task.stop_thread` (D-209) y el hilo no vuelve |
+| `os2proc.ldt_objects`, entrada de un hilo (su pila y su bloque) | el monitor de ese hilo, al recibir `DosExit(EXIT_THREAD)` con argumentos legibles: borra los descriptores de su pila y de su bloque antes de enviar la llamada, porque la personalidad lo detiene con `task.stop_thread` (D-209) y el hilo no vuelve. *Nota del 24 de noviembre de 2026 (H7 R0, P0): D-278 (3) precisa este texto; el hilo retira solo su pila, porque la reserva de los bloques TIB es un objeto del proceso.* |
 | `os2proc.ldt_objects`, entrada del proceso (módulos, entorno) | nadie: al terminar el proceso, la LDT desaparece con el espacio |
 
 **b) El hilo que termina.** El monitor recuerda las entradas de las que su

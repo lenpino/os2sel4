@@ -1,0 +1,5 @@
+# Comparison rules of EXCEPCIONES (scripts/s0-compare.py; Spec H7, R0;
+# evidence for H7b). Written before the first ArcaOS run.
+# The raw info1 of an access fault is an address or a selector of each
+# system; info1_es carries its class.
+excluir falla.info1

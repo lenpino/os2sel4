@@ -345,6 +345,20 @@ $WCC -i="$ROOT/guest/h6" -fo="$OBJ/viokbd32.o" "$S0/viokbd32/viokbd32.c"
 link VIOKBD32.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbd32.o" "file $OBJ/xcpt.o" "$LIB" \
     "library $ROOT/out/guest/OS2CHAR2.LIB"
 
+# --- Group L ------------------------------------------------------------------
+
+# Spec H7, R0: HIJOS (child processes; its harderror case runs EXERNOM.EXE
+# of EXECERR), HERENCIA (inheritance, DosSetFHState, DosDupHandle), PIPES
+# (anonymous pipes), ABREEXE (its own executable, P7) and EXCEPCIONES
+# (evidence for H7b). Each one is its own child, chosen by its arguments.
+for s in hijos herencia pipes abreexe; do
+    cc "$S0/$s/$s.c"
+    exe_c "$(echo "$s" | tr '[:lower:]' '[:upper:]').EXE" "$s.o"
+done
+as "$S0/excepciones/xcasm.asm"
+cc "$S0/excepciones/excepciones.c"
+exe_c EXCEPCIONES.EXE excepciones.o xcasm.o
+
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 
 # HILOSB and HILOSBN (Spec S10, R7; test/s10/README.md, case 4): threads that

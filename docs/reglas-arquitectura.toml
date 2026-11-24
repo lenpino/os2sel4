@@ -189,7 +189,7 @@ allowed = [
   { file = "monitor/monitor.c", function = "gen_monitor_ldt_alloc", uses = ["ldt_publicar"], event = "DosAllocMem with success (hook of the generated dispatch)", operation = "publishes the descriptors of the new object" },
   { file = "monitor/monitor.c", function = "gen_monitor_ldt_free", uses = ["ldt_retirar"], event = "DosFreeMem with success (hook of the generated dispatch)", operation = "retires the descriptors of the freed object" },
   { file = "monitor/monitor.c", function = "publicar_objetos", uses = ["ldt_publicar_lista"], event = "thread_start", operation = "publishes the objects of os2proc.ldt_objects from the cursor on" },
-  { file = "monitor/monitor.c", function = "gen_monitor_ldt_exit", uses = ["ldt_retirar_hilo"], event = "DosExit(EXIT_THREAD) with readable arguments, before it is sent", operation = "retires only the stack and the block of the thread" },
+  { file = "monitor/monitor.c", function = "gen_monitor_ldt_exit", uses = ["ldt_retirar_hilo"], event = "DosExit(EXIT_THREAD) with readable arguments, before it is sent", operation = "retires only the objects that go with that thread (its stack; the reserve that holds the TIB blocks of all the threads is an object of the process, D-278 (3))" },
   { file = "monitor/monitor.c", function = "gen_monitor_ptr16", uses = ["ldt_leer"], event = "conversion of a 16:16 pointer in the dispatch of a 16-bit entry (hook of the generated dispatch; D-279, 1)", operation = "reads one descriptor, without the lock" },
   # The writers of monitor/ldt.c: each one writes through ldt_escribir_tiles,
   # the only function that uses ldt_ventana.

@@ -1,0 +1,12 @@
+S0 EXCEPCIONES.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 EXCEPCIONES.ctx variante="RESERVADO "
+S0 EXCEPCIONES.acceso registrar=0
+S0 EXCEPCIONES.acceso alloc=0
+S0 EXCEPCIONES.falla xcpt=0xC0000005
+S0 EXCEPCIONES.falla flags=0x00000000
+S0 EXCEPCIONES.falla cparam=2
+S0 EXCEPCIONES.falla info0=0x00000001
+S0 EXCEPCIONES.falla info1_es="direccion"
+S0 EXCEPCIONES.falla info1=0x00060100
+S0 EXCEPCIONES.falla dir_es_eip=1
+S0 EXCEPCIONES.fin errorlevel=99
