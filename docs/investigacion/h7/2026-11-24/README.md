@@ -456,4 +456,14 @@ una, y no las tomo aquí.
 
 ## 10. Reproducibilidad de los binarios
 
-Se completa en un commit aparte, después del commit «H7 R0».
+**Verificado** el 24 de noviembre de 2026. Después del commit `e3cde5b`,
+con el árbol limpio, se recompilaron las sondas en el contenedor
+(`container_run scripts/s0-build.sh`, sin copiar a la carpeta compartida).
+Los SHA-256 de `out/s0/` se compararon con los de los binarios que
+corrieron en ArcaOS (`docs/investigacion/s0/2026-11-24/binarios/`, los
+mismos de `RECOLECCION.txt`). **Los siete son idénticos**: `HIJOS.EXE`,
+`HERENCIA.EXE`, `PIPES.EXE`, `ABREEXE.EXE`, `EXCEPCIONES.EXE`,
+`EXERNOM.EXE` e `IMPN.DLL`. Como la compilación es reproducible byte a
+byte, no hizo falta una comparación funcional ni repetir las corridas en
+ArcaOS. Las fuentes de `e3cde5b` producen exactamente los binarios
+observados.
