@@ -2,8 +2,8 @@
   "audit": {
     "report": {
       "commit": "04594c8074533484cb394ce158c36be466e3f334",
-      "path": "docs/revision-bugs/h6-2026-11-23.md",
-      "quote": "# Revisión de bugs de H6 — 23 de noviembre de 2026"
+      "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+      "quote": "# Consola y núcleo de texto de H6"
     },
     "reviewed_commit": "f5345bd2e87224a06fb3dc834b4f013ae880560e",
     "scope": "Consola y núcleo de texto de H6 en f5345bd",
