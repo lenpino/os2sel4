@@ -1,6 +1,6 @@
 # Spec SF: servicios de archivos, necesidad arquitectónica
 
-- Estado: **aprobada** (24 de noviembre de 2026; borrador del 23 de noviembre;
+- Estado: **aprobada** (24 de noviembre de 2026; borrador del 23 de noviembre; revisión
   externa del 24 de noviembre incorporada, ver «Revisión externa»). Spec de
   arquitectura, sin código ni ronda de implementación. Decisiones abiertas
   aprobadas el 24 de noviembre de 2026: A1 y A4 → D-280, A2 → D-281,
