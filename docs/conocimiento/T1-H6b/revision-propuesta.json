@@ -1,0 +1,632 @@
+{
+  "delta_sha256": "89acb25c8528f73fc5a5149897fef074e088ce9806228725c0765f99bb0cdcc1",
+  "units": [
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "2f77faa1ba213ad13ba1031fe4ec7456c7855394328d7bf60f12606c99a99ef3",
+        "02149c4736bbf1c3aa49562446f2587c6cf12581c97a78b92c8568cd9c7e4511",
+        "e4fcdaec0a60b3e9d3e119949f7a7156a9969b16b97a1eaecb3023d8036345e2"
+      ],
+      "dependencies": [],
+      "evidence": [],
+      "id": "d279",
+      "impacts": [
+        {
+          "provision": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+          "scope": "cerrojo",
+          "state": "refined"
+        }
+      ],
+      "records": {
+        "citations": [
+          {
+            "authority": "normative",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-d279",
+            "path": "docs/decisiones.md",
+            "quote": "Lector de la LDT y entradas de 16 bits del despacho (precisa D-277 y D-274; H6b R6)."
+          },
+          {
+            "authority": "normative",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-d279-lector-atomico",
+            "path": "docs/decisiones.md",
+            "quote": "`monitor/ldt.c` agrega `ldt_leer`, el único lector de la ventana de la LDT; A8.2 lo nombra con su evento: la conversión de un puntero 16:16 en el despacho de una entrada de 16 bits. No toma el cerrojo. Condiciones: el lector usa una carga atómica de 64 bits y el escritor una escritura atómica compatible (no una asignación ordinaria), los dos sobre la dirección alineada del descriptor, y nunca se mezclan accesos atómicos y no atómicos al mismo descriptor. Sigue rigiendo D-278: un descriptor leído junto con una liberación puede ser el anterior y no garantiza la validez posterior del objeto. La validez de la memoria la sigue comprobando `gen_guest_*` después de la conversión (D-86, D-94). Opción descartada: leer la LDT con `gen_guest_read`, que ampliaría `lib/guestmem` a la región de sistema."
+          },
+          {
+            "authority": "normative",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-d279-puntero-invalido",
+            "path": "docs/decisiones.md",
+            "quote": "`on_bad_pointer` = excepción en las catorce entradas de 16 bits, como decisión provisional, no como comportamiento certificado de ArcaOS: la respalda la observación sobre `os2char2.dll` (H6 R8), que llama a la VIO nativa, pero no la demuestra para `VIOCALLS` y `KBDCALLS`. Un selector inexistente, uno no presente, un segmento de solo lectura usado como salida y un rango que pasa el límite pueden dar fallas distintas en OS/2: no se declaran equivalentes sin evidencia, aunque por ahora no se reproduzca cada código. Un rango de tamaño 0 no se valida (D-172). Si es sencillo, la corrida dual de `VIOKBD` de R7 agrega en ArcaOS un caso con un selector inválido y manejador de excepciones."
+          },
+          {
+            "authority": "normative",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-d279-mascara-identificadores",
+            "path": "docs/decisiones.md",
+            "quote": "El monitor reconoce una entrada de 16 bits con `gen_id16(eax)`, una máscara de identificadores de DLL generada por `stubgen`, sin llamadas al sistema; no cambia D-22 ni exige identificadores contiguos. Las pruebas comprueban los identificadores admitidos y los no admitidos, incluido el 5 de `TEXT32`."
+          },
+          {
+            "authority": "normative",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-d279-comparacion-vmcall",
+            "path": "docs/decisiones.md",
+            "quote": "Medición en B, con RDTSC sobre N llamadas, en condiciones equivalentes (misma configuración de VM, misma cantidad de llamadas y carga comparable), con mediana y dispersión de varias muestras: el `VMCALL` de 32 bits del cierre de R4 (`01a372a`) frente a R6, que mide el costo conjunto de R5 y R6, y el de `f440fdd` frente a R6, que mide el de R6; y el `VMCALL` de 16 bits frente al de 32, que compara las dos rutas. No se fija un umbral nuevo sin una decisión específica."
+          }
+        ],
+        "entities": [
+          {
+            "citation": "h6b-d279",
+            "id": "D-279",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Lector de la LDT y entradas de 16 bits del despacho",
+            "type": "decision"
+          }
+        ],
+        "issues": [],
+        "provisions": [
+          {
+            "citation": "h6b-d279-lector-atomico",
+            "decision": "D-279",
+            "id": "D-279/lector-atomico@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "key": "lector-atomico",
+            "owner": "D-279",
+            "revision": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "schema_version": 1,
+            "scopes": [
+              "lector-ldt",
+              "cerrojo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h6b-d279-puntero-invalido",
+            "decision": "D-279",
+            "id": "D-279/puntero-invalido@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "key": "puntero-invalido",
+            "owner": "D-279",
+            "revision": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "schema_version": 1,
+            "scopes": [
+              "excepcion-provisional"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h6b-d279-mascara-identificadores",
+            "decision": "D-279",
+            "id": "D-279/mascara-identificadores@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "key": "mascara-identificadores",
+            "owner": "D-279",
+            "revision": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "schema_version": 1,
+            "scopes": [
+              "despacho-16"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h6b-d279-comparacion-vmcall",
+            "decision": "D-279",
+            "id": "D-279/comparacion-vmcall@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "key": "comparacion-vmcall",
+            "owner": "D-279",
+            "revision": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "schema_version": 1,
+            "scopes": [
+              "medicion-config-b"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": [
+          {
+            "citation": "h6b-d279-lector-atomico",
+            "extent": "partial",
+            "id": "h6b-d279-precisa-escritura",
+            "origin": "D-279/lector-atomico@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "provenance": "explicit",
+            "scopes": [
+              "cerrojo"
+            ],
+            "target": "D-277/serializacion@655ec24994100051f85f91169cd928e5ef2278d7",
+            "type": "refines",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    },
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "e4fcdaec0a60b3e9d3e119949f7a7156a9969b16b97a1eaecb3023d8036345e2",
+        "78c2e38d5f799aee1237a360b38671278148f0b1dc233ace7a51fd5f3a0c5d49"
+      ],
+      "dependencies": [],
+      "evidence": [
+        {
+          "conditions": [],
+          "exceptions": [
+            "h6b-n4-desviacion",
+            "h6b-n4-limite"
+          ],
+          "relation": "h6b-cierre-evidencia-n4",
+          "run": {
+            "result": "h6b-n4"
+          },
+          "scopes": [
+            "n4-criterio-6"
+          ]
+        }
+      ],
+      "id": "cierre-h6b",
+      "impacts": [],
+      "records": {
+        "citations": [
+          {
+            "authority": "approved_spec",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-cierre",
+            "path": "docs/specs/H6b.md",
+            "quote": "Etapa 2 cerrada el 23 de noviembre de 2026, en B."
+          },
+          {
+            "authority": "evidence",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-n4-desviacion",
+            "path": "docs/specs/H6b.md",
+            "quote": "**Salida de `wtouch`:** diferencia conocida y explicada. Abre su propio\n     ejecutable con `DosOpen`, y `files` no ve el bootfs (D-53)."
+          },
+          {
+            "authority": "evidence",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-n4-limite",
+            "path": "docs/specs/H6b.md",
+            "quote": "La ejecución de la ruta de 16 bits queda verificada por `h6ba` (R6) y\n     por `VIOKBD` dual (R7)."
+          },
+          {
+            "authority": "evidence",
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "id": "h6b-n4",
+            "path": "docs/specs/H6b.md",
+            "quote": "**Aceptado con desviación documentada**"
+          }
+        ],
+        "entities": [
+          {
+            "citation": "h6b-cierre",
+            "id": "H6b",
+            "schema_version": 1,
+            "status": "closed",
+            "title": "Consola de texto, etapa 2",
+            "type": "spec"
+          },
+          {
+            "citation": "h6b-n4",
+            "id": "H6b-criterio-6",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "N4 aceptado con desviación documentada",
+            "type": "evidence"
+          }
+        ],
+        "issues": [],
+        "provisions": [],
+        "relations": [
+          {
+            "citation": "h6b-n4",
+            "id": "h6b-cierre-evidencia-n4",
+            "origin": "H6b",
+            "provenance": "explicit",
+            "target": "H6b-criterio-6",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    },
+    {
+      "audit_events": [
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-009",
+          "id": "h6-bug-009-detection",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-009 — P1. La espera de transmisión depende de que responda el reloj"
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-009",
+          "id": "h6-bug-009-implementation",
+          "revision": "26c4d962d0a3d67642128112bc7205e3bc47cea8",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-009 — P1. La espera de transmisión depende de que responda el reloj\n\nH6 R6 exige acotar la espera del transmisor. Con THRE apagado, si falla\nla lectura inicial del reloj y siguen fallando las siguientes, el bucle\nvuelve a inicializar el instante de inicio a cero en cada vuelta. La consola\nqueda ocupada mientras persistan ambas condiciones. Si falla una lectura\nposterior a un inicio positivo, la resta sin signo puede agotar el plazo\nantes de tiempo. [Lectura del reloj](../../../servers/console/console.c#L79)\ny [espera de THRE](../../../servers/console/console.c#L158).\n\n**Cerrado en `26c4d96`.** La espera pasa a `uart_tx_esperar` de\n`lib/uart`, con el reloj como función: «sin inicio» ya no es el instante 0,\ny una lectura fallida del reloj termina la espera con `IO_ERROR` y la línea\n«consola: reloj fallido en la espera del transmisor en …»."
+          },
+          "stage": "implementation"
+        },
+        {
+          "authorization": null,
+          "basis": "h6-bug-009-implementation",
+          "bug": "BUG-009",
+          "id": "h6-bug-009-verification",
+          "revision": "26c4d962d0a3d67642128112bc7205e3bc47cea8",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-009 — P1. La espera de transmisión depende de que responda el reloj\n\nH6 R6 exige acotar la espera del transmisor. Con THRE apagado, si falla\nla lectura inicial del reloj y siguen fallando las siguientes, el bucle\nvuelve a inicializar el instante de inicio a cero en cada vuelta. La consola\nqueda ocupada mientras persistan ambas condiciones. Si falla una lectura\nposterior a un inicio positivo, la resta sin signo puede agotar el plazo\nantes de tiempo. [Lectura del reloj](../../../servers/console/console.c#L79)\ny [espera de THRE](../../../servers/console/console.c#L158).\n\n**Cerrado en `26c4d96`.** La espera pasa a `uart_tx_esperar` de\n`lib/uart`, con el reloj como función: «sin inicio» ya no es el instante 0,\ny una lectura fallida del reloj termina la espera con `IO_ERROR` y la línea\n«consola: reloj fallido en la espera del transmisor en …». Prueba:\n`espera_transmisor` de `test/uart`, con un reloj simulado que empieza en 0,\nfalla al inicio, siempre y a mitad de la espera. Con la lógica anterior\nfallaba en 4 comprobaciones: la espera no terminaba y el plazo se agotaba\nantes de tiempo."
+          },
+          "stage": "verification"
+        },
+        {
+          "authorization": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-009 — P1. La espera de transmisión depende de que responda el reloj\n\nH6 R6 exige acotar la espera del transmisor. Con THRE apagado, si falla\nla lectura inicial del reloj y siguen fallando las siguientes, el bucle\nvuelve a inicializar el instante de inicio a cero en cada vuelta. La consola\nqueda ocupada mientras persistan ambas condiciones. Si falla una lectura\nposterior a un inicio positivo, la resta sin signo puede agotar el plazo\nantes de tiempo. [Lectura del reloj](../../../servers/console/console.c#L79)\ny [espera de THRE](../../../servers/console/console.c#L158).\n\n**Cerrado en `26c4d96`.**"
+          },
+          "basis": "h6-bug-009-verification",
+          "bug": "BUG-009",
+          "id": "h6-bug-009-closure",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-009 — P1. La espera de transmisión depende de que responda el reloj\n\nH6 R6 exige acotar la espera del transmisor. Con THRE apagado, si falla\nla lectura inicial del reloj y siguen fallando las siguientes, el bucle\nvuelve a inicializar el instante de inicio a cero en cada vuelta. La consola\nqueda ocupada mientras persistan ambas condiciones. Si falla una lectura\nposterior a un inicio positivo, la resta sin signo puede agotar el plazo\nantes de tiempo. [Lectura del reloj](../../../servers/console/console.c#L79)\ny [espera de THRE](../../../servers/console/console.c#L158).\n\n**Cerrado en `26c4d96`.**"
+          },
+          "stage": "closure"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-010",
+          "id": "h6-bug-010-detection",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-010 — P2. Una CSI desconocida deja pulsaciones en la cola"
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-010",
+          "id": "h6-bug-010-implementation",
+          "revision": "25d010831632fecdf2519ecd0ac9214f4927c1ee",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-010 — P2. Una CSI desconocida deja pulsaciones en la cola\n\nLa decisión 7 de H6 exige descartar y contar una secuencia desconocida.\nAl recibir `ESC[1:2A`, el teclado entra en descarte con el primer dígito,\nvuelve al estado de texto al leer los dos puntos y encola el dígito 2 y la\nletra A. Una lectura posterior puede entregar esos caracteres a la aplicación.\n[Traductor de entrada](../../../lib/textses/textses.c#L736).\n\n**Cerrado en `25d0108`.** Los bytes de parámetro (0x30 a 0x3F) e\nintermedios (0x20 a 0x2F) de ECMA-48 siguen la secuencia, que se descarta\nhasta su byte final (0x40 a 0x7E) y se cuenta una vez."
+          },
+          "stage": "implementation"
+        },
+        {
+          "authorization": null,
+          "basis": "h6-bug-010-implementation",
+          "bug": "BUG-010",
+          "id": "h6-bug-010-verification",
+          "revision": "25d010831632fecdf2519ecd0ac9214f4927c1ee",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-010 — P2. Una CSI desconocida deja pulsaciones en la cola\n\nLa decisión 7 de H6 exige descartar y contar una secuencia desconocida.\nAl recibir `ESC[1:2A`, el teclado entra en descarte con el primer dígito,\nvuelve al estado de texto al leer los dos puntos y encola el dígito 2 y la\nletra A. Una lectura posterior puede entregar esos caracteres a la aplicación.\n[Traductor de entrada](../../../lib/textses/textses.c#L736).\n\n**Cerrado en `25d0108`.** Los bytes de parámetro (0x30 a 0x3F) e\nintermedios (0x20 a 0x2F) de ECMA-48 siguen la secuencia, que se descarta\nhasta su byte final (0x40 a 0x7E) y se cuenta una vez. Prueba:\n`csi_desconocida` de `test/textses`, con `ESC[1:2A` y variantes. Antes del\narreglo fallaba en 6 comprobaciones: el 2 y la A llegaban a la cola."
+          },
+          "stage": "verification"
+        },
+        {
+          "authorization": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-010 — P2. Una CSI desconocida deja pulsaciones en la cola\n\nLa decisión 7 de H6 exige descartar y contar una secuencia desconocida.\nAl recibir `ESC[1:2A`, el teclado entra en descarte con el primer dígito,\nvuelve al estado de texto al leer los dos puntos y encola el dígito 2 y la\nletra A. Una lectura posterior puede entregar esos caracteres a la aplicación.\n[Traductor de entrada](../../../lib/textses/textses.c#L736).\n\n**Cerrado en `25d0108`.**"
+          },
+          "basis": "h6-bug-010-verification",
+          "bug": "BUG-010",
+          "id": "h6-bug-010-closure",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-010 — P2. Una CSI desconocida deja pulsaciones en la cola\n\nLa decisión 7 de H6 exige descartar y contar una secuencia desconocida.\nAl recibir `ESC[1:2A`, el teclado entra en descarte con el primer dígito,\nvuelve al estado de texto al leer los dos puntos y encola el dígito 2 y la\nletra A. Una lectura posterior puede entregar esos caracteres a la aplicación.\n[Traductor de entrada](../../../lib/textses/textses.c#L736).\n\n**Cerrado en `25d0108`.**"
+          },
+          "stage": "closure"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-011",
+          "id": "h6-bug-011-detection",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-011 — P2. El contador de parámetros ANSI da la vuelta"
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-011",
+          "id": "h6-bug-011-implementation",
+          "revision": "a1f42dd985046dea55303db60b87896afc223865",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-011 — P2. El contador de parámetros ANSI da la vuelta\n\nEl intérprete de salida de H6 R4 conserva los ocho primeros parámetros y\ndescarta el exceso. Cada separador incrementa el contador de ocho bits incluso\ndespués de alcanzar el límite. Cuando vuelve a cero, los dígitos siguientes\npueden modificar el primer parámetro y el intérprete puede aplicar un color\no una posición de cursor distintos de los solicitados.\n[Contrato y contador](../../../lib/textses/textses.h#L28) y\n[procesamiento del separador](../../../lib/textses/textses.c#L282).\n\n**Cerrado en `a1f42dd`.** El contador satura en `TEXTSES_ANSI_PARAMS` + 1."
+          },
+          "stage": "implementation"
+        },
+        {
+          "authorization": null,
+          "basis": "h6-bug-011-implementation",
+          "bug": "BUG-011",
+          "id": "h6-bug-011-verification",
+          "revision": "a1f42dd985046dea55303db60b87896afc223865",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-011 — P2. El contador de parámetros ANSI da la vuelta\n\nEl intérprete de salida de H6 R4 conserva los ocho primeros parámetros y\ndescarta el exceso. Cada separador incrementa el contador de ocho bits incluso\ndespués de alcanzar el límite. Cuando vuelve a cero, los dígitos siguientes\npueden modificar el primer parámetro y el intérprete puede aplicar un color\no una posición de cursor distintos de los solicitados.\n[Contrato y contador](../../../lib/textses/textses.h#L28) y\n[procesamiento del separador](../../../lib/textses/textses.c#L282).\n\n**Cerrado en `a1f42dd`.** El contador satura en `TEXTSES_ANSI_PARAMS` + 1.\nPrueba: `parametros_largos` de `test/textses`, con 300 y 255 separadores\nseguidos de dígitos y un final `H` y `m`. Antes del arreglo fallaba en 3\ncomprobaciones: la columna quedaba en 0 en lugar de 6, y la `m` aplicaba\nun solo parámetro, 341."
+          },
+          "stage": "verification"
+        },
+        {
+          "authorization": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-011 — P2. El contador de parámetros ANSI da la vuelta\n\nEl intérprete de salida de H6 R4 conserva los ocho primeros parámetros y\ndescarta el exceso. Cada separador incrementa el contador de ocho bits incluso\ndespués de alcanzar el límite. Cuando vuelve a cero, los dígitos siguientes\npueden modificar el primer parámetro y el intérprete puede aplicar un color\no una posición de cursor distintos de los solicitados.\n[Contrato y contador](../../../lib/textses/textses.h#L28) y\n[procesamiento del separador](../../../lib/textses/textses.c#L282).\n\n**Cerrado en `a1f42dd`.**"
+          },
+          "basis": "h6-bug-011-verification",
+          "bug": "BUG-011",
+          "id": "h6-bug-011-closure",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-011 — P2. El contador de parámetros ANSI da la vuelta\n\nEl intérprete de salida de H6 R4 conserva los ocho primeros parámetros y\ndescarta el exceso. Cada separador incrementa el contador de ocho bits incluso\ndespués de alcanzar el límite. Cuando vuelve a cero, los dígitos siguientes\npueden modificar el primer parámetro y el intérprete puede aplicar un color\no una posición de cursor distintos de los solicitados.\n[Contrato y contador](../../../lib/textses/textses.h#L28) y\n[procesamiento del separador](../../../lib/textses/textses.c#L282).\n\n**Cerrado en `a1f42dd`.**"
+          },
+          "stage": "closure"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-012",
+          "id": "h6-bug-012-detection",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-012 — P3. La medición de ocupación omite trabajo de teclado"
+          },
+          "stage": "detection"
+        },
+        {
+          "authorization": null,
+          "basis": null,
+          "bug": "BUG-012",
+          "id": "h6-bug-012-implementation",
+          "revision": "ff98297c0e96d52ac407eb001154d5adce706b22",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-012 — P3. La medición de ocupación omite trabajo de teclado\n\nH6 pide medir el tiempo máximo que una petición ocupa el servidor.\nUna lectura o consulta de teclado puede drenar la UART y responder a hilos\npendientes sin actualizar el máximo. Durante el dibujo, la medición termina\nantes de responder a esos hilos. Si una de estas operaciones es la más lenta,\n`text.stats.busy_max_us` subestima el máximo real.\n[Lectura de teclado](../../../servers/console/console.c#L747),\n[consulta de teclado](../../../servers/console/console.c#L782) y\n[fin del dibujo](../../../servers/console/console.c#L228).\n\n**Cerrado en `ff98297`.** Cada petición de `text` y cada `io.write` abren\nla medición al recibirse, y `srv_after_reply` la cierra después de la\nrespuesta, con las operaciones de teclado y el despertar posterior al\ndibujo incluidos; el cálculo es `textses_ocupado_*` de `lib/textses`."
+          },
+          "stage": "implementation"
+        },
+        {
+          "authorization": null,
+          "basis": "h6-bug-012-implementation",
+          "bug": "BUG-012",
+          "id": "h6-bug-012-verification",
+          "revision": "ff98297c0e96d52ac407eb001154d5adce706b22",
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-012 — P3. La medición de ocupación omite trabajo de teclado\n\nH6 pide medir el tiempo máximo que una petición ocupa el servidor.\nUna lectura o consulta de teclado puede drenar la UART y responder a hilos\npendientes sin actualizar el máximo. Durante el dibujo, la medición termina\nantes de responder a esos hilos. Si una de estas operaciones es la más lenta,\n`text.stats.busy_max_us` subestima el máximo real.\n[Lectura de teclado](../../../servers/console/console.c#L747),\n[consulta de teclado](../../../servers/console/console.c#L782) y\n[fin del dibujo](../../../servers/console/console.c#L228).\n\n**Cerrado en `ff98297`.** Cada petición de `text` y cada `io.write` abren\nla medición al recibirse, y `srv_after_reply` la cierra después de la\nrespuesta, con las operaciones de teclado y el despertar posterior al\ndibujo incluidos; el cálculo es `textses_ocupado_*` de `lib/textses`.\nPrueba: `ocupado` de `test/textses`, la prueba del host del cálculo. La\nfunción es nueva, así que antes del arreglo la prueba no compilaba; la\nfalla original era de cableado en `console.c`, que no tiene prueba del\nhost. El cálculo tiene prueba del host (`ocupado`); el cableado en\n`console.c` solo se ejercita en la integración, con las imágenes `h6s` y\n`h6bk` de `ci.sh --run`."
+          },
+          "stage": "verification"
+        },
+        {
+          "authorization": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-012 — P3. La medición de ocupación omite trabajo de teclado\n\nH6 pide medir el tiempo máximo que una petición ocupa el servidor.\nUna lectura o consulta de teclado puede drenar la UART y responder a hilos\npendientes sin actualizar el máximo. Durante el dibujo, la medición termina\nantes de responder a esos hilos. Si una de estas operaciones es la más lenta,\n`text.stats.busy_max_us` subestima el máximo real.\n[Lectura de teclado](../../../servers/console/console.c#L747),\n[consulta de teclado](../../../servers/console/console.c#L782) y\n[fin del dibujo](../../../servers/console/console.c#L228).\n\n**Cerrado en `ff98297`.**"
+          },
+          "basis": "h6-bug-012-verification",
+          "bug": "BUG-012",
+          "id": "h6-bug-012-closure",
+          "revision": null,
+          "source": {
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "## BUG-012 — P3. La medición de ocupación omite trabajo de teclado\n\nH6 pide medir el tiempo máximo que una petición ocupa el servidor.\nUna lectura o consulta de teclado puede drenar la UART y responder a hilos\npendientes sin actualizar el máximo. Durante el dibujo, la medición termina\nantes de responder a esos hilos. Si una de estas operaciones es la más lenta,\n`text.stats.busy_max_us` subestima el máximo real.\n[Lectura de teclado](../../../servers/console/console.c#L747),\n[consulta de teclado](../../../servers/console/console.c#L782) y\n[fin del dibujo](../../../servers/console/console.c#L228).\n\n**Cerrado en `ff98297`.**"
+          },
+          "stage": "closure"
+        }
+      ],
+      "candidates": [],
+      "changes": [],
+      "dependencies": [],
+      "evidence": [
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h6-bug-009-verification",
+          "run": {
+            "environment": "h6-bug-009-contexto",
+            "program": "h6-bug-009-prueba",
+            "result": "cite-audit-h6-bug-009-verification"
+          },
+          "scopes": [
+            "Consola y núcleo de texto de H6 en f5345bd"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h6-bug-010-verification",
+          "run": {
+            "environment": "h6-bug-010-contexto",
+            "program": "h6-bug-010-prueba",
+            "result": "cite-audit-h6-bug-010-verification"
+          },
+          "scopes": [
+            "Consola y núcleo de texto de H6 en f5345bd"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h6-bug-011-verification",
+          "run": {
+            "environment": "h6-bug-011-contexto",
+            "program": "h6-bug-011-prueba",
+            "result": "cite-audit-h6-bug-011-verification"
+          },
+          "scopes": [
+            "Consola y núcleo de texto de H6 en f5345bd"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h6-bug-012-alcance"
+          ],
+          "relation": "h6-bug-012-verification",
+          "run": {
+            "environment": "h6-bug-012-contexto",
+            "program": "h6-bug-012-prueba",
+            "result": "cite-audit-h6-bug-012-verification"
+          },
+          "scopes": [
+            "Consola y núcleo de texto de H6 en f5345bd"
+          ]
+        }
+      ],
+      "id": "auditoria-h6",
+      "impacts": [],
+      "records": {
+        "citations": [
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-009-prueba",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "`espera_transmisor`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-009-contexto",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "con un reloj simulado que empieza en 0"
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-010-prueba",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "`csi_desconocida`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-010-contexto",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "de `test/textses`, con `ESC[1:2A` y variantes."
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-011-prueba",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "`parametros_largos`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-011-contexto",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "de `test/textses`, con 300 y 255 separadores"
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-012-prueba",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "Prueba: `ocupado`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-012-contexto",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "la prueba del host del cálculo."
+          },
+          {
+            "authority": "evidence",
+            "commit": "04594c8074533484cb394ce158c36be466e3f334",
+            "id": "h6-bug-012-alcance",
+            "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+            "quote": "antes del arreglo la prueba no compilaba; la\nfalla original era de cableado en `console.c`"
+          }
+        ],
+        "entities": [],
+        "issues": [],
+        "provisions": [],
+        "relations": []
+      },
+      "requires": []
+    },
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "2f77faa1ba213ad13ba1031fe4ec7456c7855394328d7bf60f12606c99a99ef3"
+      ],
+      "dependencies": [
+        {
+          "kind": "identifier",
+          "reason": "Registro primario localizado. El lote conserva D-279 y deja pendiente traducir su alcance parcial a los ámbitos históricos de D-274.",
+          "scopes": [
+            "despacho-16"
+          ],
+          "source": {
+            "commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+            "path": "docs/decisiones.md",
+            "quote": "| D-274 | Conversión de los argumentos de 16 bits en el monitor (precisa D-261, 2, y D-271, 4). El shim de `VIOCALLS` y `KBDCALLS` en el invitado es solo `mov eax, <entrada>`, `vmcall` y `retf n`; no convierte nada. El despacho generado del monitor, desde un mapa de 16 bits (`api/viocalls.toml` y `api/kbdcalls.toml`), lee los argumentos `_Pascal` del marco de llamada, convierte `USHORT`, los punteros 16:16 (con el descriptor de la LDT) y las estructuras de 16 bits (E1), y llama a las mismas operaciones del servicio `text`, con una sola petición (D-32, D-271, 4). Condiciones: (A) `n` de `retf n` se genera desde la firma histórica de cada función (cantidad y tamaño de los argumentos que retira la función llamada), nunca como constante genérica; (B) el monitor interpreta el marco real de la llamada de 16 bits: tamaño de los operandos, SS:SP con la base y el límite de SS, límites de segmento y disposición de la dirección de retorno; la llamada entre código de 32 y de 16 bits tiene pruebas propias; (C) se demuestra con pruebas cómo continúa la ejecución después del `VMCALL`: el monitor preserva registros, indicadores, selectores y el punto de reanudación para que el `retf n` funcione. Opción descartada: convertir en el shim y llamar a `TEXT32` (lógica en código USE16 generado y validación de punteros duplicada). Relación con OS/2 PPC: no aplica (D-261, 2). | Aprobada (16 de noviembre de 2026) |"
+          },
+          "status": "located",
+          "target": "D-274"
+        }
+      ],
+      "evidence": [],
+      "id": "dependencia-d274",
+      "impacts": [],
+      "records": {
+        "citations": [],
+        "entities": [],
+        "issues": [],
+        "provisions": [],
+        "relations": []
+      },
+      "requires": []
+    }
+  ],
+  "version": 1
+}
