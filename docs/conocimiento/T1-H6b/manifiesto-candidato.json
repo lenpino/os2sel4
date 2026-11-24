@@ -1,0 +1,156 @@
+{
+  "base_publication_id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce",
+  "candidate_sha256": "1589673e2b5d42e550670302f5626c2793c5735d30fc54bf857373fd66fa0ac6",
+  "manifest": {
+    "artifacts": {
+      "candidates": {
+        "path": "candidates.json",
+        "sha256": "1bce37304c5742465e848ea19e92a4c13e26c124bc496d14c5c124593b277962"
+      },
+      "delta": {
+        "path": "delta.json",
+        "sha256": "89acb25c8528f73fc5a5149897fef074e088ce9806228725c0765f99bb0cdcc1"
+      },
+      "dependencies": {
+        "path": "annotations.json",
+        "sha256": "a1c95037407d5ef4eeed4ee62136132d954a0b889b1a618eecd4ecc8ca370092"
+      },
+      "knowledge": {
+        "path": "knowledge.json",
+        "sha256": "fbe9b39fecb64defb2b8c89ae06216c766ccc7ff2e447f1a4d6142812ee3922d"
+      },
+      "validation": {
+        "path": "validation.json",
+        "sha256": "0c938af352f2548c8b4372f03fc90476b0db1d583897baa32498c04be5e64b2d"
+      }
+    },
+    "audit": {
+      "report": {
+        "commit": "04594c8074533484cb394ce158c36be466e3f334",
+        "path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+        "quote": "# Consola y núcleo de texto de H6"
+      },
+      "reviewed_commit": "f5345bd2e87224a06fb3dc834b4f013ae880560e",
+      "scope": "Consola y núcleo de texto de H6 en f5345bd",
+      "state": "recorded"
+    },
+    "base": {
+      "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "commit": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+      "manifest": {
+        "path": "knowledge/reports/T0-integracion/manifiesto.json",
+        "sha256": "992cd3071b99db6c4a3913204d353674236e080542093e884add5755dd715717"
+      },
+      "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+    },
+    "kind": "spec_close",
+    "knowledge_schema_version": 1,
+    "manifest_version": 1,
+    "missing_sources": [
+      {
+        "critical": false,
+        "reason": "Ruta citada en el resultado; los registros de salida no se incluyen en el historial Git.",
+        "scope": "CI y comparación final H6b",
+        "source": "out/baseline-H6b/"
+      },
+      {
+        "critical": false,
+        "reason": "Fuente de CI citada por el informe de bugs; su resultado se conserva como documental.",
+        "scope": "Auditoría y correcciones posteriores al cierre",
+        "source": "out/ci-bugs-h6b.log"
+      }
+    ],
+    "range": {
+      "from_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+      "to_commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0"
+    },
+    "source_cut": "04594c8074533484cb394ce158c36be466e3f334",
+    "spec": {
+      "approval": {
+        "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+        "path": "docs/sesiones/2026-11-02.md",
+        "quote": "Spec\n  aprobada con cinco condiciones a incorporar antes de R1"
+      },
+      "approved_version": {
+        "commit": "39346827873f4dfc056cde34f486050e73509e47",
+        "path": "docs/specs/H6b.md",
+        "quote": "# Spec H6b: consola de texto, etapa 2 (shims de 16 bits)"
+      },
+      "closure": {
+        "commit": "f5345bd2e87224a06fb3dc834b4f013ae880560e",
+        "path": "docs/sesiones/2026-11-02.md",
+        "quote": "**H6b cerrada; hito 6 cerrado en B (23 de noviembre de 2026; R3 a R8, de\n  `d7dfe40` a `8e94740`):**"
+      },
+      "closure_commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+      "conditions": [
+        {
+          "condition": {
+            "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+            "path": "docs/sesiones/2026-11-02.md",
+            "quote": "`os2mem.free` con\n  `size` solo si la liberación tiene éxito"
+          },
+          "disposition": "fulfilled",
+          "evidence": {
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "path": "docs/specs/H6b.md",
+            "quote": "devuelve solo si la liberación tuvo éxito, y el gancho solo actúa con"
+          }
+        },
+        {
+          "condition": {
+            "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+            "path": "docs/sesiones/2026-11-02.md",
+            "quote": "acceso concurrente a un\n  objeto que se libera declarado como no garantizado"
+          },
+          "disposition": "fulfilled",
+          "evidence": {
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "path": "docs/specs/H6b.md",
+            "quote": "Usar un selector de un objeto mientras otro hilo lo libera es un acceso a\n  memoria liberada, no garantizado, como en OS/2."
+          }
+        },
+        {
+          "condition": {
+            "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+            "path": "docs/sesiones/2026-11-02.md",
+            "quote": "cerrojo que cede y sin IPC\n  mientras se tiene, con su tiempo de retención medido en R3"
+          },
+          "disposition": "fulfilled",
+          "evidence": {
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "path": "docs/specs/H6b.md",
+            "quote": "Mientras se tiene: nada de IPC, ni esperas diferidas, ni operaciones que\n  dependan de otro hilo."
+          }
+        },
+        {
+          "condition": {
+            "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+            "path": "docs/sesiones/2026-11-02.md",
+            "quote": "límite de\n  `DosAllocMem` medido con 4096 y 5000 bytes"
+          },
+          "disposition": "fulfilled",
+          "evidence": {
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "path": "docs/specs/H6b.md",
+            "quote": "objetos de `DosAllocMem` de 4096 y 5000 bytes."
+          }
+        },
+        {
+          "condition": {
+            "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+            "path": "docs/sesiones/2026-11-02.md",
+            "quote": "retirada\n  simétrica de descriptores"
+          },
+          "disposition": "fulfilled",
+          "evidence": {
+            "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "path": "docs/specs/H6b.md",
+            "quote": "Un hilo solo es\n     dueño de su pila, y su fin retira solo la pila (D-278, 3)."
+          }
+        }
+      ],
+      "id": "H6b",
+      "scope": "H6b, etapa 2 del hito 6, cerrada en B"
+    }
+  }
+}
