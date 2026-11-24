@@ -100,9 +100,12 @@ R0)» de `docs/fuentes.md`.
 
 - **Ordinales.** Los seis nuevos (221, 239, 260, 276, 320 y 356) vienen de
   los registros IMPDEF de `os2386.lib`, con sus cuatro alias. Los seis ya
-  registrados (235, 280, 283, 354, 355 y 357) coinciden. La consigna pide
-  que se verifiquen en el chat (D-04): quedan como candidatos hasta esa
-  verificación. La corrida no los contradice: ArcaOS cargó las cinco sondas
+  registrados (235, 280, 283, 354, 355 y 357) coinciden. **Verificados en
+  el chat** el 24 de noviembre de 2026 (D-04) con un lector independiente
+  de los registros IMPDEF (COMENT 0xA0, subtipo 01) de
+  `OS2DOC/os2toolkit45/lib/os2386.lib`, SHA-256 `60cb80db…f1a3`, el mismo de
+  `docs/fuentes.md`: los doce nombres, con su alias en mayúsculas,
+  importan de `DOSCALLS` por ordinal con los valores de la tabla. La corrida no los contradice: ArcaOS cargó las cinco sondas
   y cada llamada se comportó como la API nombrada.
 - **Firmas y constantes**: de `bsedos.h`, `bsexcpt.h` y `bseerr.h` del
   Toolkit 4.5, con sus líneas.
@@ -452,7 +455,7 @@ una, y no las tomo aquí.
 - **Para H7b:** el `errorlevel` 99 de `NOCONT`, y los dos faltantes de
   `cp2.inf` para D-105: cómo arma el sistema los registros en la pila del
   hilo, y el `codeResult` de una terminación sin manejador.
-- **D-04:** la verificación de los ordinales en el chat.
+- **D-04:** ~~la verificación de los ordinales en el chat~~ hecha el 24 de noviembre de 2026 (sección 3).
 
 ## 10. Reproducibilidad de los binarios
 
