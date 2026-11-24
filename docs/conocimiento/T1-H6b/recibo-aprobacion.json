@@ -1,0 +1,11 @@
+{
+  "authority": {
+    "commit": "13510b74cf8a64d53c15b3b4621624ec9b6ae98e",
+    "path": "docs/conocimiento/T1-H6b/aprobacion.md",
+    "quote": "Se aprueba la publicación local del candidato H6b con huella 1589673e2b5d42e550670302f5626c2793c5735d30fc54bf857373fd66fa0ac6 sobre la publicación base pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce."
+  },
+  "base_publication_id": "pub-442ced245743dcb2cd10f5b1d0194dfc7c62785ae00ca3ee8862dd2e31c6e6ce",
+  "operation": "publish",
+  "target": "1589673e2b5d42e550670302f5626c2793c5735d30fc54bf857373fd66fa0ac6",
+  "version": 1
+}
