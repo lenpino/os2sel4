@@ -1,10 +1,10 @@
 # Spec SF: servicios de archivos, necesidad arquitectónica
 
-- Estado: **borrador para revisión** (23 de noviembre de 2026; revisión
+- Estado: **aprobada** (24 de noviembre de 2026; borrador del 23 de noviembre;
   externa del 24 de noviembre incorporada, ver «Revisión externa»). Spec de
-  arquitectura, sin código ni ronda de implementación. No registra
-  decisiones: las propuestas de «Decisiones abiertas» siguen D-186 y esperan
-  la aprobación del usuario.
+  arquitectura, sin código ni ronda de implementación. Decisiones abiertas
+  aprobadas el 24 de noviembre de 2026: A1 y A4 → D-280, A2 → D-281,
+  A3 → D-282, A6 → D-283; A5 sin decisión (D-256, 5).
 - Alimenta: el diseño de la spec del hito 7 (D-260: procesos, herencia de
   handles, pipes, D-105 y discos) y la necesidad funcional que dejó H6b:
   «un programa debe poder abrir su propio ejecutable cargado»
