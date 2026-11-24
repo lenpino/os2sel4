@@ -1,0 +1,1084 @@
+{
+  "audit": {
+    "report": {
+      "commit": "04594c8074533484cb394ce158c36be466e3f334",
+      "path": "docs/revision-bugs/h6-2026-11-23.md",
+      "quote": "# Revisión de bugs de H6 — 23 de noviembre de 2026"
+    },
+    "reviewed_commit": "f5345bd2e87224a06fb3dc834b4f013ae880560e",
+    "scope": "Consola y núcleo de texto de H6 en f5345bd",
+    "state": "recorded"
+  },
+  "base": {
+    "advance_commit": "f7276d649c5a58cb0b6927d87bd9e4b9078bc05a",
+    "commit": "da0c55ca53b6c129c5b247dbc63033ba88c164aa",
+    "manifest": {
+      "path": "knowledge/reports/T0-integracion/manifiesto.json",
+      "sha256": "992cd3071b99db6c4a3913204d353674236e080542093e884add5755dd715717"
+    },
+    "source_cut": "da0c55ca53b6c129c5b247dbc63033ba88c164aa"
+  },
+  "missing_sources": [
+    {
+      "critical": false,
+      "reason": "Ruta citada en el resultado; los registros de salida no se incluyen en el historial Git.",
+      "scope": "CI y comparación final H6b",
+      "source": "out/baseline-H6b/"
+    },
+    {
+      "critical": false,
+      "reason": "Fuente de CI citada por el informe de bugs; su resultado se conserva como documental.",
+      "scope": "Auditoría y correcciones posteriores al cierre",
+      "source": "out/ci-bugs-h6b.log"
+    }
+  ],
+  "scope": [
+    {
+      "category": "spec",
+      "new_path": "CMakeLists.txt",
+      "old_path": "CMakeLists.txt",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/README.md",
+      "old_path": "api/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/doscalls.toml",
+      "old_path": "api/doscalls.toml",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/kbdcalls.toml",
+      "old_path": "api/kbdcalls.toml",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/viocalls.toml",
+      "old_path": "api/viocalls.toml",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/README.md",
+      "old_path": "docs/conocimiento/README.md",
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R2/ejemplo-expediente.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/ci-continuacion-b.txt",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/ci-corte-r3.txt",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/ci-despues-traslado.txt",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/ci-diagnostico-primer-intento.txt",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/ci-diagnostico.txt",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/continuacion.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/ensayar_s12.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/informe-final-t1.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/mediciones-integrales-s12.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/mediciones-s12.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/resultado.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/aprobacion-base.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/aprobacion-candidato.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/base/annotations.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/base/candidates.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/base/catalog.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/base/knowledge.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/base/manifest.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/comparacion.json.gz",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/contraste.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/delta.json.gz",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/expediente.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/huellas.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/lote.json.gz",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/s12/manifiestos.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/traza-s12.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-R4/verificar_s12.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-cierre/acta-canal.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-cierre/canal-oficial.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-cierre/ensayar_canal.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-cierre/evidencia-canal.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-cierre/expediente.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-cierre/operacion.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/decisiones.md",
+      "old_path": "docs/decisiones.md",
+      "reason": "El delta modifica la anotación de D-277 para citar D-279 y añade D-279, aprobada para H6b R6."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/fuentes.md",
+      "old_path": "docs/fuentes.md",
+      "reason": "Evidencia o informe de fuentes y resultados del cierre de H6b."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-22/LDTD-SEGUNDA.TXT",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-22/LDTD.TXT",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-22/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-23/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-23/VIOKBD-PUNTERO-VENTANA.TXT",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-23/VIOKBD9-VENTANA.TXT",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-23/VIOKBDD-VENTANA.TXT",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/investigacion/s0/2026-11-23/VIOKBDM-VENTANA.TXT",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/reglas-arquitectura.toml",
+      "old_path": "docs/reglas-arquitectura.toml",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/revisiones/hito6b-utilidad.md",
+      "old_path": null,
+      "reason": "Evidencia o informe de fuentes y resultados del cierre de H6b."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/specs/H6b.md",
+      "old_path": "docs/specs/H6b.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "guest/doscalls/README.md",
+      "old_path": "guest/doscalls/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "guest/doscalls/flatsel.asm",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": null,
+      "old_path": "guest/vacia/vacia.asm",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/extraction/extract.py",
+      "old_path": "knowledge/extraction/extract.py",
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/extraction/incremental.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/extraction/t1_authorization.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/integration/provenance.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/integration/semantic.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/publication/publication_store.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/publication/publish.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/query/context.py",
+      "old_path": "knowledge/query/context.py",
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T0-integracion/cierre-T0.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R0/contrato.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R0/estados.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R0/integracion.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R0/manifiesto.schema.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R0/plan-r1.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R1/ejemplo-autorizacion.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R1/ejemplo-delta.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R1/resultado.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R2/ejemplo-lote.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R2/resultado.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R3/ejemplo-manifiestos.json",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/reports/T1-R3/resultado.md",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/tests/test_t1_r1.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/tests/test_t1_r2.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/tests/test_t1_r3.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/tests/test_t1_r4.py",
+      "old_path": null,
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "knowledge/validation/validate.py",
+      "old_path": "knowledge/validation/validate.py",
+      "reason": "Artefacto de T0 o T1. Evolución independiente del cierre funcional de H6b."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/CMakeLists.txt",
+      "old_path": "monitor/CMakeLists.txt",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/README.md",
+      "old_path": "monitor/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/cs16.c",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/cs16.h",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/ldt.c",
+      "old_path": "monitor/ldt.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/ldt.h",
+      "old_path": "monitor/ldt.h",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/monitor.c",
+      "old_path": "monitor/monitor.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/salidas.h",
+      "old_path": "monitor/salidas.h",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/CMakeLists.txt",
+      "old_path": "roottask/CMakeLists.txt",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/build.sh",
+      "old_path": "scripts/build.sh",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/ci.sh",
+      "old_path": "scripts/ci.sh",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/guest.sh",
+      "old_path": "scripts/guest.sh",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h6ba_comprobar.py",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h6bk_comprobar.py",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h6bm_medidas.py",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h6s_puente.py",
+      "old_path": "scripts/h6s_puente.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/mutar.py",
+      "old_path": "scripts/mutar.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/mutar.sh",
+      "old_path": "scripts/mutar.sh",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/s0-build.sh",
+      "old_path": "scripts/s0-build.sh",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/stubgen.sh",
+      "old_path": "scripts/stubgen.sh",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h6ba.sh",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h6bk.sh",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h6bm.sh",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/viokbd_pares.py",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/README.md",
+      "old_path": "servers/console/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/console.c",
+      "old_path": "servers/console/console.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/files/README.md",
+      "old_path": "servers/files/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/files/servidor.c",
+      "old_path": "servers/files/servidor.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/LDTD.txt",
+      "old_path": "test/fixtures/s0/LDTD.txt",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/VIOKBD-DUAL.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/README.md",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/abi16.c",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/abi16.h",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/abi16.lnk",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/abi16asm.asm",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/servers.toml",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bk/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bk/README.md",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bk/servers.toml",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/README.md",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/medida.h",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/servers.toml",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/sleepmed.c",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/viomed.c",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/Makefile",
+      "old_path": "test/host/Makefile",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_arquitectura.py",
+      "old_path": "test/host/test_arquitectura.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_doscalls.c",
+      "old_path": "test/host/test_doscalls.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_text32.c",
+      "old_path": "test/host/test_text32.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_viokbd16.c",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/lx/Makefile",
+      "old_path": "test/lx/Makefile",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/lx/test_lx.c",
+      "old_path": "test/lx/test_lx.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/monitor/Makefile",
+      "old_path": "test/monitor/Makefile",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/monitor/test_monitor.c",
+      "old_path": "test/monitor/test_monitor.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/n4/CMakeLists.txt",
+      "old_path": "test/n4/CMakeLists.txt",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/n4/README.md",
+      "old_path": "test/n4/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2mem/test_os2mem.c",
+      "old_path": "test/os2mem/test_os2mem.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/S0.CMD",
+      "old_path": "test/s0/S0.CMD",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/ldt/README.md",
+      "old_path": "test/s0/ldt/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/ldt/ldt.c",
+      "old_path": "test/s0/ldt/ldt.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/ldt/ldtasm.asm",
+      "old_path": "test/s0/ldt/ldtasm.asm",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/ldtd/reglas.txt",
+      "old_path": "test/s0/ldtd/reglas.txt",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd/README.md",
+      "old_path": "test/s0/viokbd/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd/VIOKBD-LEEME.TXT",
+      "old_path": "test/s0/viokbd/VIOKBD-LEEME.TXT",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd/viokbd.c",
+      "old_path": "test/s0/viokbd/viokbd.c",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/README.md",
+      "old_path": "tools/stubgen/README.md",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/gen_c.py",
+      "old_path": "tools/stubgen/gen_c.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/gen_guest.py",
+      "old_path": "tools/stubgen/gen_guest.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/modelo.py",
+      "old_path": "tools/stubgen/modelo.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_contenido.py",
+      "old_path": "tools/stubgen/tests/test_contenido.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_dll_prueba.py",
+      "old_path": "tools/stubgen/tests/test_dll_prueba.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_h6.py",
+      "old_path": "tools/stubgen/tests/test_h6.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_h6b.py",
+      "old_path": "tools/stubgen/tests/test_h6b.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_s11.py",
+      "old_path": "tools/stubgen/tests/test_s11.py",
+      "reason": "Cambio del tramo funcional de H6b R4–R8 desde 29d2817 hasta 8e94740, revisable contra sus commits de origen."
+    }
+  ],
+  "source_cut": "04594c8074533484cb394ce158c36be466e3f334",
+  "spec": {
+    "approval": {
+      "kind": "conditional",
+      "scope": "H6b, etapa 2 del hito 6, cerrada en B",
+      "source": {
+        "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+        "path": "docs/sesiones/2026-11-02.md",
+        "quote": "Spec\n  aprobada con cinco condiciones a incorporar antes de R1"
+      },
+      "spec": "H6b"
+    },
+    "approved_version": {
+      "commit": "39346827873f4dfc056cde34f486050e73509e47",
+      "path": "docs/specs/H6b.md",
+      "quote": "# Spec H6b: consola de texto, etapa 2 (shims de 16 bits)"
+    },
+    "closure": {
+      "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+      "kind": "definitive",
+      "scope": "H6b, etapa 2 del hito 6, cerrada en B",
+      "source": {
+        "commit": "f5345bd2e87224a06fb3dc834b4f013ae880560e",
+        "path": "docs/sesiones/2026-11-02.md",
+        "quote": "**H6b cerrada; hito 6 cerrado en B (23 de noviembre de 2026; R3 a R8, de\n  `d7dfe40` a `8e94740`):**"
+      },
+      "spec": "H6b"
+    },
+    "conditions": [
+      {
+        "condition": {
+          "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+          "path": "docs/sesiones/2026-11-02.md",
+          "quote": "retirada\n  simétrica de descriptores"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+          "path": "docs/specs/H6b.md",
+          "quote": "Un hilo solo es\n     dueño de su pila, y su fin retira solo la pila (D-278, 3)."
+        }
+      },
+      {
+        "condition": {
+          "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+          "path": "docs/sesiones/2026-11-02.md",
+          "quote": "cerrojo que cede y sin IPC\n  mientras se tiene, con su tiempo de retención medido en R3"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+          "path": "docs/specs/H6b.md",
+          "quote": "Mientras se tiene: nada de IPC, ni esperas diferidas, ni operaciones que\n  dependan de otro hilo."
+        }
+      },
+      {
+        "condition": {
+          "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+          "path": "docs/sesiones/2026-11-02.md",
+          "quote": "límite de\n  `DosAllocMem` medido con 4096 y 5000 bytes"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+          "path": "docs/specs/H6b.md",
+          "quote": "objetos de `DosAllocMem` de 4096 y 5000 bytes."
+        }
+      },
+      {
+        "condition": {
+          "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+          "path": "docs/sesiones/2026-11-02.md",
+          "quote": "acceso concurrente a un\n  objeto que se libera declarado como no garantizado"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+          "path": "docs/specs/H6b.md",
+          "quote": "Usar un selector de un objeto mientras otro hilo lo libera es un acceso a\n  memoria liberada, no garantizado, como en OS/2."
+        }
+      },
+      {
+        "condition": {
+          "commit": "9b6949dfaac692ac288265bd9537633dbd50b5cc",
+          "path": "docs/sesiones/2026-11-02.md",
+          "quote": "`os2mem.free` con\n  `size` solo si la liberación tiene éxito"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+          "path": "docs/specs/H6b.md",
+          "quote": "devuelve solo si la liberación tuvo éxito, y el gancho solo actúa con"
+        }
+      }
+    ],
+    "id": "H6b",
+    "scope": "H6b, etapa 2 del hito 6, cerrada en B"
+  },
+  "version": 1
+}
