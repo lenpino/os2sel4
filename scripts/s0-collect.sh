@@ -1,7 +1,16 @@
 #!/usr/bin/env bash
 # Collection of the S0 outputs (Spec S0, R4; D-161).
-# Usage: scripts/s0-collect.sh <date>   (YYYY-MM-DD, the day of the run; a
-#        second collection of the same day takes a letter: YYYY-MM-DDb)
+# Usage: scripts/s0-collect.sh [--dllscan] [--exepack] <date> [PROBE ...]
+#        <date>: YYYY-MM-DD, the day of the run; a second collection of the
+#        same day takes a letter: YYYY-MM-DDb.
+#        PROBE: collect only the outputs of these probes (OUT\<PROBE>.TXT and
+#        OUT\<PROBE>-<VARIANT>.TXT); without any, every output in OUT.
+#        --dllscan: also the group E summary and the DOSCALL1.DLL ordinals.
+#        Reading the exports of an ArcaOS DLL needs the user's prior
+#        authorization: pass it only with that authorization.
+#        --exepack: also the EXEPACK fixtures.
+#        Without these options, the collection never touches the copies of
+#        DLLSCAN/ or EXEPACK that stay in the shared folder from earlier runs.
 # Copies $S0_SHARED/S0/OUT/*.TXT (scripts/s0-env.sh) unchanged to
 # docs/investigacion/s0/<date>/ and writes RECOLECCION.txt there with the
 # date (the probes do not write it: S0, implementation decision 1). For
@@ -12,11 +21,11 @@
 # and TLM-PADRE, D-160) gets no reference, because it is not dual and
 # --normalizar needs --ocurrencia (Spec S10, R6). Raw outputs (*.BIN, such as CRLF-HELLO.BIN)
 # are copied too, with their bytes in hexadecimal in <name>.BIN.hex (S0,
-# implementation decision 11). Group E: if $S0_SHARED/S0/DLLSCAN/ exists, its
+# implementation decision 11). Group E (only with --dllscan): if $S0_SHARED/S0/DLLSCAN/ exists, its
 # aggregated summary (scripts/s0-dllscan.py) goes to DLLSCAN-RESUMEN.txt;
 # the DLLs themselves are never copied (D-162); if DLLSCAN/DOSCALL1.DLL exists,
 # its ordinals by entry type go to DOSCALL1-ORDINALES.txt (Spec S0, R7b;
-# D-178: DOSCALL1 implements what programs import as DOSCALLS). If EXEPK1.EXE
+# D-178: DOSCALL1 implements what programs import as DOSCALLS). With --exepack, if EXEPK1.EXE
 # or EXEPK2.EXE
 # exist (or EXEPKG1.EXE and EXEPKG2.EXE, the 64 KB variant), they and the
 # uncompressed EXEPACK.EXE and EXEPAKG.EXE go to test/fixtures/s0/exepack/
@@ -27,8 +36,26 @@ set -euo pipefail
 source "$(dirname "$0")/common.sh"
 source "$(dirname "$0")/s0-env.sh"
 
+USO="uso: scripts/s0-collect.sh [--dllscan] [--exepack] AAAA-MM-DD[letra] [SONDA ...]"
+DLLSCAN=0
+EXEPACK=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dllscan) DLLSCAN=1 ;;
+        --exepack) EXEPACK=1 ;;
+        -*) die "$USO" ;;
+        *) break ;;
+    esac
+    shift
+done
 FECHA=${1:-}
-[[ "$FECHA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z]?$ ]] || die "uso: scripts/s0-collect.sh AAAA-MM-DD[letra]"
+[[ "$FECHA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}[a-z]?$ ]] || die "$USO"
+shift
+SONDAS=()
+for s in "$@"; do
+    [[ "$s" =~ ^[A-Za-z0-9_]+$ ]] || die "sonda inválida: $s"
+    SONDAS+=("$(echo "$s" | tr '[:lower:]' '[:upper:]')")
+done
 ORIGEN="$S0_SHARED/S0/OUT"
 DESTINO="$ROOT/docs/investigacion/s0/$FECHA"
 FIXTURES="$ROOT/test/fixtures/s0"
@@ -39,7 +66,31 @@ shopt -s nullglob nocaseglob
 salidas=("$ORIGEN"/*.TXT)
 crudas=("$ORIGEN"/*.BIN)
 shopt -u nocaseglob
-[ ${#salidas[@]} -gt 0 ] || die "no hay salidas en $ORIGEN"
+# pedida <file>: true if no probe was named or the file belongs to one of them.
+pedida() {
+    local stem
+    stem=$(basename "$1")
+    stem=$(echo "${stem%.*}" | tr '[:lower:]' '[:upper:]')
+    [ ${#SONDAS[@]} -eq 0 ] && return 0
+    for s in "${SONDAS[@]}"; do
+        [ "${stem%%-*}" = "$s" ] && return 0
+    done
+    return 1
+}
+# The bash of macOS (3.2) has no mapfile: the filter rebuilds each array.
+if [ ${#SONDAS[@]} -gt 0 ]; then
+    todas=(${salidas[@]+"${salidas[@]}"})
+    salidas=()
+    for f in ${todas[@]+"${todas[@]}"}; do
+        if pedida "$f"; then salidas+=("$f"); fi
+    done
+    todas=(${crudas[@]+"${crudas[@]}"})
+    crudas=()
+    for f in ${todas[@]+"${todas[@]}"}; do
+        if pedida "$f"; then crudas+=("$f"); fi
+    done
+fi
+[ ${#salidas[@]} -gt 0 ] || die "no hay salidas pedidas en $ORIGEN"
 
 mkdir -p "$DESTINO" "$FIXTURES"
 cp "${salidas[@]}" "$DESTINO/"
@@ -54,6 +105,7 @@ done
     echo "fecha=$FECHA"
     echo "recolectada=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "origen=$ORIGEN"
+    [ ${#SONDAS[@]} -eq 0 ] || echo "sondas=${SONDAS[*]}"
     for f in "${salidas[@]}"; do
         echo "salida=$(basename "$f") lineas=$(wc -l < "$f" | tr -d ' ')"
     done
@@ -62,10 +114,10 @@ done
     done
 } > "$DESTINO/RECOLECCION.txt"
 
-if [ -e "$S0_SHARED/S0/DLLSCAN" ] && [ ! -d "$S0_SHARED/S0/DLLSCAN" ]; then
+if [ "$DLLSCAN" -eq 1 ] && [ -e "$S0_SHARED/S0/DLLSCAN" ] && [ ! -d "$S0_SHARED/S0/DLLSCAN" ]; then
     die "$S0_SHARED/S0/DLLSCAN no es una carpeta (corra de nuevo S0.CMD E con el S0.CMD actual)"
 fi
-if [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
+if [ "$DLLSCAN" -eq 1 ] && [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
     python3 "$ROOT/scripts/s0-dllscan.py" "$S0_SHARED/S0/DLLSCAN" > "$DESTINO/DLLSCAN-RESUMEN.txt"
     echo "resumen=DLLSCAN-RESUMEN.txt" >> "$DESTINO/RECOLECCION.txt"
     echo "s0-collect: resumen de DLLSCAN en docs/investigacion/s0/$FECHA/DLLSCAN-RESUMEN.txt"
@@ -78,9 +130,12 @@ if [ -d "$S0_SHARED/S0/DLLSCAN" ]; then
         echo "s0-collect: ordinales de DOSCALL1.DLL en docs/investigacion/s0/$FECHA/DOSCALL1-ORDINALES.txt"
     fi
 fi
-shopt -s nocaseglob
-exepack=("$S0_SHARED/S0"/EXEPK[12].EXE "$S0_SHARED/S0"/EXEPKG[12].EXE)
-shopt -u nocaseglob
+exepack=()
+if [ "$EXEPACK" -eq 1 ]; then
+    shopt -s nocaseglob
+    exepack=("$S0_SHARED/S0"/EXEPK[12].EXE "$S0_SHARED/S0"/EXEPKG[12].EXE)
+    shopt -u nocaseglob
+fi
 if [ ${#exepack[@]} -gt 0 ]; then
     mkdir -p "$FIXTURES/exepack"
     originales=("$S0_SHARED/S0/EXEPACK.EXE")

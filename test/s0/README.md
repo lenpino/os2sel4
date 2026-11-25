@@ -50,9 +50,13 @@ comparan con la salida de ArcaOS.
    `Y:\S0\OUT\<SONDA>[-<VARIANTE>].TXT` con la línea final
    `S0 <SONDA>.fin errorlevel=<n>` (99 = el manejador de excepciones terminó
    el proceso). `S0.CMD` está en REXX y solo usa la instalación base.
-3. En el Mac: `scripts/s0-collect.sh <AAAA-MM-DD>` copia las salidas a
-   `docs/investigacion/s0/<fecha>/` y escribe las referencias normalizadas de
-   las sondas duales en `test/fixtures/s0/`.
+3. En el Mac: `scripts/s0-collect.sh <AAAA-MM-DD> [SONDA ...]` copia las
+   salidas a `docs/investigacion/s0/<fecha>/` y escribe las referencias
+   normalizadas de las sondas duales en `test/fixtures/s0/`. Si se nombran
+   sondas, recolecta solo las salidas de esas sondas. El resumen de DLLSCAN,
+   los ordinales de `DOSCALL1.DLL` y los fixtures de EXEPACK solo se generan
+   con `--dllscan` y `--exepack`. Leer las exportaciones de una DLL de ArcaOS
+   requiere autorización previa del usuario.
 4. `scripts/s0-compare.py <referencia> <salida>` compara una salida de
    os2sel4 (COM1) con su referencia; `test-s6b.sh` lo hace con `ENTRADA` y
    `DLLENT`. `scripts/s0-dual.sh` lista qué sondas duales pueden correr en

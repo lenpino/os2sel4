@@ -47,7 +47,7 @@ Con los archivos en `Y:\S0\`, `S0.CMD E` ejecuta `EXEPACK`, `EXEPACK-1`,
 tiene ninguna de las dos herramientas, se anota qué falta y EXEPACK queda
 pendiente sin bloquear el resto (Spec S0, «Riesgos»).
 
-`scripts/s0-collect.sh` copia `EXEPACK.EXE`, `EXEPK1.EXE` y `EXEPK2.EXE` a
+`scripts/s0-collect.sh --exepack` copia `EXEPACK.EXE`, `EXEPK1.EXE` y `EXEPK2.EXE` a
 `test/fixtures/s0/exepack/` (los fixtures de los tres formatos de D-44). Son
 el programa propio de la sonda, no binarios de IBM. Con `lxdump` (o
 `scripts/dump-imports.sh`) se comprueba qué tipo de página tiene cada uno.

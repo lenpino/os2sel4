@@ -5,8 +5,9 @@ inicialización y terminación (globales o por proceso), DLL sin rutina de
 entrada, objetos compartidos, tipos de entrada (incluidas las de tipo 01h en
 objetos de 32 bits), tipado 80h y *forwarders*. No es una sonda: `S0.CMD E`
 copia `\OS2\DLL\*.DLL` y `\OS2\*.DLL` de la unidad de arranque a
-`Y:\S0\DLLSCAN\` y `scripts/s0-collect.sh` ejecuta
-`scripts/s0-dllscan.py` sobre esa carpeta, que deja el resumen en
+`Y:\S0\DLLSCAN\` y `scripts/s0-collect.sh --dllscan` ejecuta
+`scripts/s0-dllscan.py` sobre esa carpeta (solo con autorización previa del
+usuario), que deja el resumen en
 `DLLSCAN-RESUMEN.txt`.
 
 - Solo se leen el encabezado, la tabla de objetos y la tabla de entradas;
@@ -22,8 +23,8 @@ copia `\OS2\DLL\*.DLL` y `\OS2\*.DLL` de la unidad de arranque a
   archivo `DOSCALLS.DLL`; el módulo que implementa lo que los programas
   importan como `DOSCALLS` es `DOSCALL1.DLL`, y sus ordinales de 32 bits no
   tienen nombre. `s0-dllscan.py --ordinales <DLL>` lista los ordinales por
-  tipo de entrada (rangos) y los nombres que existan; `s0-collect.sh` lo deja
-  en `DOSCALL1-ORDINALES.txt`. Sirve para confirmar que un ordinal tomado de
+  tipo de entrada (rangos) y los nombres que existan; `s0-collect.sh --dllscan` lo
+  deja en `DOSCALL1-ORDINALES.txt`. Sirve para confirmar que un ordinal tomado de
   las bibliotecas de importación del Toolkit 4.5 (`OS2386.LIB`), o de kLIBC y
   osFree, existe y es una entrada de 32 bits.
 - `s0-dllscan.py --exportaciones <DLL> --solo exportaciones.txt` lista
