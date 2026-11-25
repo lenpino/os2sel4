@@ -17,8 +17,6 @@
  *   N      runs «H G» with EXEC_ASYNCRESULT and ends at once with 21
  *   G      (grandchild) waits 2 s, writes the mark file HIJOS.MRK and ends
  *          with 22
- *   S      waits until the parent creates HIJOS.SEN (checks every 100 ms) and
- *          ends with 7; after 10 s without it, ends with 8
  * Cases of the parent, in this order:
  *   sync        EXEC_SYNC, child X 42
  *   async       EXEC_ASYNC, child X 7; then DosWaitChild(WAIT) on its PID
@@ -41,11 +39,11 @@
  *               after (the grandchild still waits); DosWaitChild with
  *               DCWA_PROCESSTREE on the child; DosWaitChild(pid 0, NOWAIT);
  *               4 s later, the mark file again
- *   async_vivo  (Spec H7, R1; pending of R0 before R2) EXEC_ASYNC, child S,
- *               alive until the parent creates HIJOS.SEN: DosWaitChild(NOWAIT)
- *               on its PID while it lives, then the signal and
- *               DosWaitChild(WAIT) on its PID; the result tells whether the
- *               wait ended with the child (7) or without waiting
+ *   async_vivo  (Spec H7, R1; pending of R0 before R2) EXEC_ASYNC, child G:
+ *               DosWaitChild(WAIT) on its PID right after DosExecPgm; on
+ *               return, whether the mark file exists (1: the wait lasted
+ *               until the child ended; 0: it returned while the child lived);
+ *               then DosWaitChild(NOWAIT) on the same PID
  */
 
 #include "s0.h"
@@ -53,7 +51,6 @@
 #define ERROR_CHILD_NOT_COMPLETE 129u
 #define NADA 0xEEEEEEEEu
 #define MARCA "HIJOS.MRK"
-#define SENAL "HIJOS.SEN"
 
 static char objeto[64];
 static char args[64];
@@ -115,16 +112,6 @@ static ULONG hijo(const char *m, const char *entorno)
     case 'N':
         exec(EXEC_ASYNCRESULT, "HIJOS.EXE", "H G", &r);
         return 21;
-    case 'S':
-        for (n = 0; n < 100; n++) {
-            if (DosOpen(s0_temporal(entorno, SENAL), &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS,
-                        OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY, 0) == 0) {
-                DosClose(h);
-                return 7;
-            }
-            DosSleep(100);
-        }
-        return 8;
     case 'G':
         DosSleep(2000);
         if (DosOpen(s0_temporal(entorno, MARCA), &h, &accion, 0, FILE_NORMAL,
@@ -279,24 +266,17 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("nieto", "marca_despues", marca(e->entorno));
     DosDelete(s0_temporal(e->entorno, MARCA));
 
-    DosDelete(s0_temporal(e->entorno, SENAL));
-    rc = exec(EXEC_ASYNC, "HIJOS.EXE", "H S", &r);
+    DosDelete(s0_temporal(e->entorno, MARCA));
+    rc = exec(EXEC_ASYNC, "HIJOS.EXE", "H G", &r);
     s0_dec("async_vivo", "exec", rc);
     pid = r.codeTerminate;
-    esperar("async_vivo", "nowait", DCWA_PROCESS, DCWW_NOWAIT, pid, &w, &ppid);
-    {
-        ULONG h = 0, accion;
-
-        s0_dec("async_vivo", "senal", DosOpen(s0_temporal(e->entorno, SENAL), &h, &accion, 0, FILE_NORMAL,
-                                              OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
-                                              OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0));
-        DosClose(h);
-    }
     if (esperar("async_vivo", "espera", DCWA_PROCESS, DCWW_WAIT, pid, &w, &ppid) == 0) {
         codigos("async_vivo", &w);
         s0_dec("async_vivo", "mismo_pid", ppid == pid);
     }
-    DosSleep(1500);   /* without a wait, the child ends with the signal: let it go before the file goes */
-    DosDelete(s0_temporal(e->entorno, SENAL));
+    s0_dec("async_vivo", "marca_al_volver", marca(e->entorno) == 0);
+    esperar("async_vivo", "nowait", DCWA_PROCESS, DCWW_NOWAIT, pid, &w, &ppid);
+    DosSleep(3000);   /* cleanup only, no expectation: a child still alive writes its mark before it goes */
+    DosDelete(s0_temporal(e->entorno, MARCA));
     return 0;
 }
