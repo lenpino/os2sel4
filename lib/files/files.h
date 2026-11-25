@@ -127,6 +127,15 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  */
 enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo);
 
+/*
+ * files.exists (Spec H7, R2; D-291, 3): OS_OK if the path «/<volume>/<name>»
+ * names a file of its volume, with the rules of names of the volume (D-282);
+ * *dir is 0, because the volumes have no directories. OS_INVALID_ARGUMENT for
+ * an invalid path; OS_NOT_FOUND without the file or the volume. No OS/2
+ * semantics and no effect on the volume, the opens or the holds.
+ */
+enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *dir);
+
 /* objref.drop: closes the open object of (proc, h), if any. */
 void files_cerrar(struct files_fs *fs, os_procid_t proc, os_handle_t h);
 

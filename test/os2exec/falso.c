@@ -426,6 +426,48 @@ static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, con
     return falso_hold_falla == falso_holds ? OS_BUSY : OS_OK;
 }
 
+/*
+ * files.exists (Spec H7, R2): the paths that exist are those of
+ * falso_existentes, «;<path>;» each, compared ignoring ASCII case as both
+ * volumes do (D-282); every query goes to falso_consultas as «<path>;».
+ */
+const char *falso_existentes = "";
+char falso_consultas[1024];
+
+static int igual_sin_mayusculas(const char *a, const char *b, uint32_t n)
+{
+    uint32_t i;
+
+    for (i = 0; i < n; i++) {
+        char x = a[i] >= 'a' && a[i] <= 'z' ? (char)(a[i] - 32) : a[i];
+        char y = b[i] >= 'a' && b[i] <= 'z' ? (char)(b[i] - 32) : b[i];
+
+        if (x != y)
+            return 0;
+    }
+    return 1;
+}
+
+static enum os_status files_existe(void *ctx, const char *ruta, uint32_t len, uint32_t *dir)
+{
+    const char *e = falso_existentes;
+    size_t n = strlen(falso_consultas);
+
+    (void)ctx;
+    *dir = 0;
+    snprintf(falso_consultas + n, sizeof falso_consultas - n, "%.*s;", (int)len, ruta);
+    while ((e = strchr(e, ';')) != 0 && e[1] != 0) {
+        const char *fin = strchr(e + 1, ';');
+
+        if (fin == 0)
+            break;
+        if ((uint32_t)(fin - e - 1) == len && igual_sin_mayusculas(e + 1, ruta, len))
+            return OS_OK;
+        e = fin;
+    }
+    return OS_NOT_FOUND;
+}
+
 /* Spec S10, R8: the warnings, as text («<texto><valor>\n»). */
 char falso_avisos[512];
 enum os_status falso_terminar_st = OS_OK, falso_query_st = OS_OK;
@@ -461,6 +503,7 @@ const struct os2exec_ops falso_ops = {
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
     .files_hold = files_hold,
+    .files_existe = files_existe,
     .objects_install = objects_install,
     .aviso = aviso,
 };

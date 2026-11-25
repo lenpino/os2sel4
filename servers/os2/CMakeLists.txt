@@ -8,5 +8,5 @@ os2sel4_task(os2 SERVER os2 os2.c ${OS2SEL4_GEN}/roottask/gen_boot_table.c
     ${OS2SEL4_GEN}/servers/os2/gen_os2mem_demux.c ${OS2SEL4_GEN}/servers/os2/gen_os2sem_demux.c)
 target_include_directories(os2 PRIVATE ${OS2SEL4_GEN}/roottask)
 target_link_libraries(os2 os2sel4_os2exec_sel4 os2sel4_os2exec os2sel4_os2mem os2sel4_lx kal42_objclient
-    kal42_clock os2sel4_os2tick os2sem os2term)
+    kal42_clock os2sel4_os2tick os2sem os2term os2bloque os2hijos)
 target_compile_definitions(os2 PRIVATE GEN_CHECK_STATUS)

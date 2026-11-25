@@ -13,7 +13,7 @@ static enum os_status busy(void *ctx, os_procid_t proc, uint32_t reason, uint32_
 int main(void)
 {
     struct os2exec_ops ops = falso_ops;
-    struct os2exec_config cfg = { "monitor", 7, 100, NULL };
+    struct os2exec_config cfg = { "monitor", 7, 100, NULL, NULL, 0, NULL, 0 };
     struct os2exec_error err;
     struct os2exec_proc *p;
     falso_init();

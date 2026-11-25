@@ -1,6 +1,7 @@
 # h7 image (Spec H7, R1; B only): the OS/2 server of production with the files
 # server (volumes ram and bootfs, holds of D-289) and the dual probe
-# ABREEXE.EXE, built by scripts/s0-build.sh (test/h7/README.md).
+# ABREEXE.EXE and, since R2, HIJOS.EXE, built by scripts/s0-build.sh
+# (test/h7/README.md).
 # OS2_ESTADISTICAS: as in h6b (the os2 server does not link without it yet).
 
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
@@ -8,5 +9,6 @@ target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
 set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 os2sel4_cpio(time memory objects proc console files monitor os2 FILES
-    ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${S0}/ABREEXE.EXE)
+    ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${S0}/ABREEXE.EXE
+    ${S0}/HIJOS.EXE ${S0}/EXERNOM.EXE ${S0}/IMPN.DLL)   # Spec H7, R2: HIJOS and the child of its case harderror
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

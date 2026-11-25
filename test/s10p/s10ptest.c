@@ -162,7 +162,7 @@ static struct os2exec x;
 static struct os2exec_proc *actual;
 static os_procid_t proc_actual;
 static unsigned caso_actual;
-static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0 };
+static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0 };
 static uint64_t t_inicio, t_fin;   /* case 7: thread_start and exception of thread 1 */
 static uint64_t fallo_ip, fallo_dir;   /* cases 8 and 9: the VM fault of the monitor */
 

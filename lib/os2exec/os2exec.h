@@ -48,6 +48,7 @@
 /* Reasons of proc.terminate (Spec S9, D-197). */
 #define OS2EXEC_EXIT 0u
 #define OS2EXEC_FAULT 1u
+#define OS2EXEC_KILLED 2u           /* Spec H7, R2: DosKillProcess */
 #define OS2EXEC_START_FAILED 3u
 /* States of proc.query (idl/core/proc.toml): the ones the release of a pending process reads. */
 #define OS2EXEC_PROC_RUNNING 1u
@@ -146,6 +147,12 @@ struct os2exec_ops {
      * (len bytes, «/bootfs/<NAME>») with the neutral mode of objref.open.
      */
     enum os_status (*files_hold)(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len);
+    /*
+     * files.exists (Spec H7, R2; D-291, 3): OK if the path (len bytes,
+     * «/<volume>/<name>») names an entry of its volume, with *dir = 1 for a
+     * directory; NOT_FOUND or INVALID_ARGUMENT otherwise.
+     */
+    enum os_status (*files_existe)(void *ctx, const char *ruta, uint32_t len, uint32_t *dir);
     /* objects.install of handle index towards the console object with WRITE and QUERY (D-126). */
     enum os_status (*objects_install)(void *ctx, os_procid_t proc, uint32_t index);
     /* A warning for COM2 (Spec S10, R8): the text, then valor in decimal and the end of the line. */
@@ -158,6 +165,16 @@ struct os2exec_config {
     size_t imagen_len;
     uint32_t prioridad;             /* of thread 1 */
     const char *const *entorno;     /* environment strings (startup_env, D-152), ending in 0; or 0 */
+    /*
+     * A child of DosExecPgm (Spec H7, R2; D-290, D-291): its environment and
+     * its arguments as lists of the block (strings ending in a zero and a
+     * final zero; lib/os2bloque), copied as they are. With lista != 0 they
+     * replace entorno and the argv0 of D-169.
+     */
+    const uint8_t *lista_entorno;
+    uint32_t lista_entorno_len;
+    const uint8_t *lista_args;
+    uint32_t lista_args_len;
 };
 
 /* Startup state of a process (Spec S6b, «Bloque de arranque y trampolín»). */
@@ -174,6 +191,13 @@ struct os2exec_error {
     char modulo[OS2EXEC_MAX_NOMBRE];    /* module concerned, or empty */
     uint32_t valor;                     /* ordinal, object or LX error, per detalle */
     uint32_t direccion;                 /* base found of a misaligned 16:16 object (D-277, 4), or 0 */
+    /*
+     * Spec H7, R2 (D-203): the process that os2exec_crear created and ended
+     * again after a failure of the load, or 0 if it failed before
+     * proc.create; DosExecPgm gives its PID to a child that ends with
+     * TC_HARDERROR.
+     */
+    os_procid_t proc;
 };
 
 /* Entry of the global registry. */
@@ -402,10 +426,12 @@ uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_pro
  * ESP = top of its stack - 8, with [ESP] = pfn and [ESP+4] = param. Once per
  * started thread; a TCB index without a started thread in the registry gives
  * INVALID_ARGUMENT. The TID written in its TIB must be the TID of the
- * registry; otherwise INTERNAL (Spec S10, R5b).
+ * registry; otherwise INTERNAL (Spec S10, R5b). Since Spec H7 (R2; D-291, 1),
+ * *env is the address of the environment block of the process, the same for
+ * every thread.
  */
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
-                                    uint32_t *tib, uint32_t *pgdir, uint32_t *tlm);
+                                    uint32_t *tib, uint32_t *pgdir, uint32_t *tlm, uint32_t *env);
 
 /* Codes of os2exec_crear_hilo and os2exec_reanudar_hilo besides the APIRETs. */
 #define OS2EXEC_HILO_INTERNO 0xFFFFFFFFu   /* internal failure, with its detail in *e */
@@ -662,6 +688,43 @@ uint32_t os2exec_base_objeto(const struct os2exec *x, uint32_t mod, uint32_t obj
  */
 int os2exec_buscar_dir(const struct os2exec *x, const struct os2exec_proc *p, uint32_t addr, uint32_t *mod,
                        uint32_t *off);
+
+/*
+ * Class of a load failure of os2exec_crear, for the APIRET of DosExecPgm
+ * (Spec H7, R2; D-203): a module missing from the bootfs (e->modulo, its
+ * canonical path); an import (name or ordinal) that does not exist, which
+ * D-203 reports after the creation of the child as TC_HARDERROR; a file
+ * that is not LX; another rejection of the loader; memory; another limit of
+ * os2exec.h (the processes included); or anything else.
+ */
+enum os2exec_clase_fallo {
+    OS2EXEC_FALLO_MODULO,
+    OS2EXEC_FALLO_IMPORTACION,
+    OS2EXEC_FALLO_FORMATO,
+    OS2EXEC_FALLO_RECHAZO,
+    OS2EXEC_FALLO_MEMORIA,
+    OS2EXEC_FALLO_LIMITE,
+    OS2EXEC_FALLO_OTRO,
+};
+
+enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e);
+
+/* Result of os2exec_buscar_exe besides the APIRETs: the EXE is in ram (D-291, 3). */
+#define OS2EXEC_EXE_EN_RAM 0xFFFFFFFDu
+
+/*
+ * Search of the EXE of DosExecPgm (Spec H7, R2; cp1.inf, toc:453; D-291, 3).
+ * If nombre (len bytes, without its NUL) is fully qualified («:» or «\» in
+ * the second position) it is the only candidate; otherwise the current
+ * directory (C:\, D-254, 4) and then every entry of path (the value of PATH
+ * of the parent, path_len bytes, entries separated by «;»), in that order.
+ * Each candidate goes through os2name_canonico and files.exists. Returns 0
+ * with the name in the bootfs (boot, *boot_len bytes, at most
+ * OS2EXEC_MAX_NOMBRE - 1); OS2EXEC_EXE_EN_RAM if the first hit is in ram (the
+ * loader reads only the bootfs, D-280, 2); or 2 (ERROR_FILE_NOT_FOUND).
+ */
+uint32_t os2exec_buscar_exe(struct os2exec *x, const char *nombre, uint32_t len, const char *path, uint32_t path_len,
+                            char *boot, uint32_t *boot_len);
 
 /* Name of the module for the logs: canonical path without extension. */
 void os2exec_nombre_corto(const struct os2exec_modulo *m, const char **nombre, size_t *len);

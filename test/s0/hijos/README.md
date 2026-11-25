@@ -7,7 +7,8 @@ argumentos) y el hijo (`HIJOS.EXE H <modo>`); el caso `harderror` ejecuta
 
 - **Importaciones:** `DosWrite`, `DosQuerySysInfo`, `DosExit`, `DosExecPgm`
   (283), `DosWaitChild` (280), `DosKillProcess` (235), `DosSleep`, `DosOpen`,
-  `DosClose` y `DosDelete`. Filas de `docs/fuentes.md`: «APIs de las sondas
+  `DosClose`, `DosDelete` y, desde H7 R2, `DosQueryModuleName` (320),
+  `DosCreateThread` (311) y `DosWaitThread` (349). Filas de `docs/fuentes.md`: «APIs de las sondas
   de S0», «Terminación de DLL» y «Procesos, handles, pipes y excepciones».
 - **Dual:** sí. No escribe PID: solo APIRET, códigos y relaciones entre PID.
 - **Dependiente del tiempo:** el caso `antes` supone que el hijo terminó en
@@ -31,3 +32,16 @@ argumentos) y el hijo (`HIJOS.EXE H <modo>`); el caso `harderror` ejecuta
   - **Documentado:** `cp1.inf` (`toc:1949`) dice que `DosWaitChild` espera
     también a los hijos sin código de resultado. No fija el APIRET: el 128
     es observado.
+- **Casos de H7 R2** (decisiones del punto de detención de R2 en la Spec H7):
+  - `async_vivo` usa ahora la marca propia `HIJOS.MKA` (modo `A`):
+    `DosDelete` es provisional en os2sel4 y la marca de `nieto` sigue ahí.
+  - `rutas` (decisión 4): el padre escribe el `pName` que pasa
+    (`HIJOS.EXE`, sin ruta) y el hijo, por separado, su `argv0`, el texto
+    que sigue a su bloque de entorno y la ruta de `DosQueryModuleName`.
+  - `entorno` (decisión 1): `pEnv` sin `PATH`; el EXE se encuentra igual
+    (en os2sel4, por el `PATH` del padre) y el hijo ve solo ese entorno.
+  - `vigente` (D-290, 2; D-291, 1): el padre cambia en su propio bloque de
+    entorno `HIJOSVAR` de «0» a «1» y lanza el hijo con `pEnv` = 0 desde el
+    hilo 1 y desde un segundo hilo. El hijo escribe lo que ve. `S0.CMD` fija
+    `HIJOSVAR=0`; la imagen `h7` lo tiene en `startup_env`.
+

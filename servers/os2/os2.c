@@ -21,6 +21,9 @@
  *   os2: fin pid=<n> motivo=exit codigo=<c>
  *   os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
+ *   os2: fin pid=<n> motivo=kill   (Spec H7, R2: DosKillProcess)
+ *   os2: execpgm <NAME> pid=<n> padre=<n> modo=<m>   (Spec H7, R2: a child of DosExecPgm)
+ *   os2: execpgm falla apiret=<a> <detail>   (Spec H7, R2: DosExecPgm gives an APIRET)
  *   os2: carga <NAME> falla <status> <detail>
  *   os2: hilo falla <status> <detail> <value>   (internal failure of
  *        DosCreateThread, DosResumeThread or DosWaitThread; the process ends
@@ -95,7 +98,9 @@
 #include "gen_task_client.h"
 #include "gen_time_client.h"
 #include "gen_vmctl_client.h"
+#include "os2bloque.h"
 #include "os2exec.h"
+#include "os2hijos.h"
 #include "os2mem.h"
 #include "os2sem.h"
 #include "os2term.h"
@@ -125,12 +130,95 @@ static struct os2sem sems;   /* tables of mutex semaphores, by process slot (Spe
 /* End of a process decided while serving a request, run after the reply (one per process). */
 static struct fin {
     int pendiente;
-    enum { FIN_EXIT, FIN_EXCEPCION, FIN_INIT } motivo;
+    enum { FIN_EXIT, FIN_EXCEPCION, FIN_INIT, FIN_KILL } motivo;
     uint32_t codigo;           /* exit code or kind of exception */
     uint32_t eip;
     int mod;                   /* registry index of the module, or -1 */
     uint32_t off;
+    uint32_t vector;           /* Spec H7, R2: the vector of an exception (kind 1), for its RESULTCODES */
 } fines[OS2EXEC_MAX_PROCS];
+
+/* Child processes (Spec H7, R2; D-286): the tree, the results and the deferred replies. */
+static struct os2hijos hijos;
+
+/* codeTerminate of RESULTCODES (bsedos.h; docs/fuentes.md, «Procesos, handles, pipes y excepciones»). */
+#define TC_EXIT 0u
+#define TC_HARDERROR 1u
+#define TC_KILLPROCESS 3u
+#define TC_EXCEPTION 4u
+#define RESULT_HARDERROR 14u   /* observed codeResult of TC_HARDERROR (D-203), no meaning attributed */
+
+/* Kinds of os2proc.exception (D-89): 1 an exception with its vector, 2 an EPT violation. */
+#define KIND_EXCEPCION 1u
+#define KIND_EPT 2u
+#define VECTOR_DE 0u
+#define VECTOR_GP 13u
+#define VECTOR_PF 14u
+
+/*
+ * codeResult of TC_EXCEPTION (Spec H7, decision of implementation of R2): the
+ * 16 low bits of the number of the exception, an INFERRED rule that matches
+ * 5, 155 and 4660 of R0; H7b confirms or corrects it. Only the causes with
+ * an established number: a division by zero (XCPT_INTEGER_DIVIDE_BY_ZERO,
+ * 0xC000009B) and an access fault (XCPT_ACCESS_VIOLATION, 0xC0000005, for
+ * #GP, #PF and an EPT violation). Any other cause has no number until H7b
+ * translates the exceptions (D-105): 0.
+ */
+static uint32_t resultado_excepcion(const struct fin *f)
+{
+    if (f->codigo == KIND_EXCEPCION && f->vector == VECTOR_DE)
+        return 0xC000009Bu & 0xFFFFu;
+    if ((f->codigo == KIND_EXCEPCION && (f->vector == VECTOR_GP || f->vector == VECTOR_PF)) || f->codigo == KIND_EPT)
+        return 0xC0000005u & 0xFFFFu;
+    return 0;
+}
+
+/* RESULTCODES of the end f of a process (HIJOS; D-203 for 295). */
+static void codigos_fin(const struct fin *f, uint32_t *terminate, uint32_t *result)
+{
+    switch (f->motivo) {
+    case FIN_EXIT:
+        *terminate = TC_EXIT;
+        *result = f->codigo;
+        return;
+    case FIN_INIT:
+        *terminate = TC_EXIT;
+        *result = ERROR_INIT_ROUTINE_FAILED;
+        return;
+    case FIN_KILL:
+        *terminate = TC_KILLPROCESS;
+        *result = 0;
+        return;
+    case FIN_EXCEPCION:
+        *terminate = TC_EXCEPTION;
+        *result = resultado_excepcion(f);
+        return;
+    }
+}
+
+/* Sends the replies that the end of a child made due (EXEC_SYNC and DosWaitChild). */
+static void responder_hijos(const struct os2hijos_respuesta *r, uint32_t n)
+{
+    uint32_t i;
+
+    for (i = 0; i < n; i++) {
+        if (r[i].sync)
+            gen_os2proc_exec_pgm_reply(r[i].ficha, 0, 0, r[i].terminate, r[i].result);
+        else
+            gen_os2proc_wait_child_reply(r[i].ficha, r[i].apiret, r[i].terminate, r[i].result, r[i].pid);
+    }
+}
+
+/* Drops the tokens of the child waits of the process (its threads are stopped, D-209). */
+static uint32_t soltar_esperas_de_hijos(uint64_t procid)
+{
+    uint64_t f[OS2HIJOS_ESPERAS + 1];
+    uint32_t n = os2hijos_fichas_de(&hijos, procid, f), i;
+
+    for (i = 0; i < n; i++)
+        gen_defer_drop(f[i]);
+    return n;
+}
 
 /*
  * Termination of each process (Spec S13): its phases, the cause of its first
@@ -237,7 +325,7 @@ static void sem_proceso_fin(uint32_t slot, uint64_t proc);
  */
 static void terminar(struct os2exec_proc *p, const struct fin *f)
 {
-    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo, nfichas, i, slot;
+    uint32_t pid = pid_de(p), motivo = OS2EXEC_EXIT, codigo = f->codigo, nfichas, nhijos, i, slot;
     uint64_t procid;
     uint64_t fichas[OS2EXEC_MAX_HILOS];
     char modulo[OS2EXEC_MAX_NOMBRE];
@@ -254,6 +342,8 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     }
     if (f->motivo == FIN_EXCEPCION)
         motivo = OS2EXEC_FAULT;
+    else if (f->motivo == FIN_KILL)
+        motivo = OS2EXEC_KILLED;
     else if (f->motivo == FIN_INIT)
         codigo = ERROR_INIT_ROUTINE_FAILED;   /* observed: TC_EXIT and 295 (D-202) */
     /*
@@ -264,6 +354,7 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     nfichas = os2exec_fichas_proceso(p, fichas);
     slot = (uint32_t)(p - x.procs);
     procid = os_procid_v(p->proc);
+    nhijos = soltar_esperas_de_hijos(procid);   /* Spec H7, R2: its DosWaitChild and EXEC_SYNC */
     st = os2exec_terminar(&x, p, motivo, codigo);
     if (terms[slot].n > 0) {
         kal42_puts("os2: terminacion pid=");
@@ -279,6 +370,14 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         gen_defer_drop(fichas[i]);
     /* The mutex waits of the stopped threads are dropped the same way, and the alarm is recalculated (Spec SM, R5). */
     sem_proceso_fin(slot, procid);
+    {
+        /* Spec H7, R2 (D-286): the end answers the EXEC_SYNC and the DosWaitChild of the parent. */
+        struct os2hijos_respuesta r[OS2HIJOS_ESPERAS + 1];
+        uint32_t terminate = 0, result = 0;
+
+        codigos_fin(f, &terminate, &result);
+        responder_hijos(r, os2hijos_fin(&hijos, procid, terminate, result, r));
+    }
     kal42_puts("os2: fin pid=");
     kal42_put_dec(pid);
     switch (f->motivo) {
@@ -302,13 +401,16 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         kal42_puts(" modulo=");
         kal42_puts(modulo);
         break;
+    case FIN_KILL:
+        kal42_puts(" motivo=kill");   /* Spec H7, R2: DosKillProcess */
+        break;
     }
     kal42_puts("\n");
-    if (nfichas > 0) {
+    if (nfichas + nhijos > 0) {
         kal42_puts("os2: esperas liberadas pid=");
         kal42_put_dec(pid);
         kal42_puts(" fichas=");
-        kal42_put_dec(nfichas);
+        kal42_put_dec(nfichas + nhijos);
         kal42_puts(" banco=");
         kal42_put_dec(kal42_defer_in_use());
         kal42_puts("\n");
@@ -371,7 +473,11 @@ static void fallo_os2exec(struct os2exec_proc *p, const struct os2exec_error *e)
     fallo_terminacion(p, e->detalle != 0 ? e->detalle : os_status_name(e->estado), e->valor);
 }
 
-/* The cause runs the exit routines: an exit, a failed initialization or an exception of the program (D-250, 6). */
+/*
+ * The cause runs the exit routines: an exit, a failed initialization, an
+ * exception of the program (D-250, 6) or, since Spec H7 (R2), DosKillProcess
+ * (inferred: OS/2 runs the exit routines of a killed process).
+ */
 static int con_rutinas(const struct fin *f)
 {
     return f->motivo != FIN_EXCEPCION || f->codigo == 1u || f->codigo == 2u;   /* os2proc.exception kinds 1 and 2 */
@@ -401,11 +507,13 @@ static int reiniciar_uno(struct os2exec_proc *p)
     if (os2exec_detener(&x, p, fichas, &nf, &e) != OS_OK) {
         for (i = 0; i < nf; i++)
             gen_defer_drop(fichas[i]);
+        soltar_esperas_de_hijos(os_procid_v(p->proc));
         fallo_os2exec(p, &e);
         return 0;
     }
     for (i = 0; i < nf; i++)
         gen_defer_drop(fichas[i]);
+    soltar_esperas_de_hijos(os_procid_v(p->proc));   /* Spec H7, R2: its stopped threads wait no more */
     sem_terminando(p);
     if (os2exec_reiniciar_uno(&x, p, &e) != OS_OK) {
         fallo_os2exec(p, &e);
@@ -519,14 +627,14 @@ static void programar(struct os2exec_proc *p, const struct fin *f)
 
 static void fin_exit(struct os2exec_proc *p, uint32_t codigo)
 {
-    const struct fin f = { 1, FIN_EXIT, codigo, 0, -1, 0 };
+    const struct fin f = { 1, FIN_EXIT, codigo, 0, -1, 0, 0 };
 
     programar(p, &f);
 }
 
-static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, int buscar)
+static void fin_excepcion_v(struct os2exec_proc *p, uint32_t tipo, uint32_t vector, uint32_t eip, int buscar)
 {
-    struct fin f = { 1, FIN_EXCEPCION, tipo, eip, -1, 0 };
+    struct fin f = { 1, FIN_EXCEPCION, tipo, eip, -1, 0, vector };
     uint32_t mod = 0, off = 0;
 
     /* Module and offset from the registry (D-90). */
@@ -535,6 +643,11 @@ static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, i
         f.off = off;
     }
     programar(p, &f);
+}
+
+static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, int buscar)
+{
+    fin_excepcion_v(p, tipo, 0xFFFFFFFFu, eip, buscar);
 }
 
 /* --- os2proc (D-155) ---------------------------------------------------------------- */
@@ -592,13 +705,13 @@ void os2proc_exit(const struct gen_caller *caller, uint32_t action, uint32_t res
 }
 
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,
-                              uint32_t *pgdir, uint32_t *tlm)
+                              uint32_t *pgdir, uint32_t *tlm, uint32_t *env)
 {
     struct os2exec_proc *p = proceso(caller);
 
     if (p == 0)
         return ERROR_INVALID_FUNCTION;
-    if (os2exec_thread_start(p, caller->tid, eip, esp, tib, pgdir, tlm) != OS_OK) {
+    if (os2exec_thread_start(p, caller->tid, eip, esp, tib, pgdir, tlm, env) != OS_OK) {
         fin_excepcion(p, TIPO_PROTOCOLO, 0, 0);
         return ERROR_INVALID_FUNCTION;
     }
@@ -610,14 +723,13 @@ uint32_t os2proc_exception(const struct gen_caller *caller, uint32_t kind, uint3
 {
     struct os2exec_proc *p = proceso(caller);
 
-    (void)vector;
     (void)error;
     (void)addr;
     (void)eax;
     (void)ebx;
     (void)esp;
     if (p != 0)
-        fin_excepcion(p, kind, eip, 1);
+        fin_excepcion_v(p, kind, vector, eip, 1);   /* the vector, for RESULTCODES (Spec H7, R2) */
     return 0;
 }
 
@@ -719,7 +831,7 @@ void os2proc_start_fail(const struct gen_caller *caller, uint32_t hmod, uint32_t
         return;
     }
     {
-        const struct fin f = { 1, FIN_INIT, ERROR_INIT_ROUTINE_FAILED, 0, (int)mod, 0 };
+        const struct fin f = { 1, FIN_INIT, ERROR_INIT_ROUTINE_FAILED, 0, (int)mod, 0, 0 };
 
         programar(p, &f);
     }
@@ -816,6 +928,292 @@ uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmo
     if (st == 0)
         *name_len += 1;   /* the zero goes to the guest too */
     return st;
+}
+
+/* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */
+
+#define EXEC_MODO_MAX 6u          /* EXEC_ASYNCRESULTDB, the last mode of bsedos.h */
+
+/*
+ * The copy of the block (D-292, 3): the first step of the handler, before any
+ * IPC; everything after it uses only this copy. Static: a single loop
+ * (D-201), and nothing keeps a pointer to it once the handler returns.
+ */
+static uint8_t copia_bloque[16384];
+
+/* objname for the guest (D-203): s, n bytes, and its zero, cut at cap. */
+static void poner_objeto(uint8_t *obj, uint32_t cap, uint32_t *len, const char *s, uint32_t n)
+{
+    uint32_t i;
+
+    for (i = 0; i < n && i < cap; i++)
+        obj[i] = (uint8_t)s[i];
+    if (i < cap)
+        obj[i++] = 0;
+    *len = i;
+}
+
+static void log_execpgm_falla(uint32_t apiret, const char *detalle)
+{
+    kal42_puts("os2: execpgm falla apiret=");
+    kal42_put_dec(apiret);
+    kal42_puts(" ");
+    kal42_puts(detalle);
+    kal42_puts("\n");
+}
+
+/* Length of a canonical module path without its extension (D-203: «the name of the module»). */
+static uint32_t sin_extension(const char *m)
+{
+    uint32_t n = 0, punto = 0;
+
+    for (; m[n] != 0; n++) {
+        if (m[n] == '.')
+            punto = n;
+    }
+    return punto != 0 ? punto : n;
+}
+
+/*
+ * The child of a load whose imports failed (D-203): created and ended
+ * already, with TC_HARDERROR and 14. EXEC_SYNC answers with its codes at
+ * once; the others get its PID, and its node ends at once (with a result to
+ * collect only with EXEC_ASYNCRESULT).
+ */
+static uint32_t hijo_harderror(struct os2exec_proc *padre, uint32_t modo, os_procid_t proc, uint32_t *terminate,
+                               uint32_t *result)
+{
+    struct os2hijos_respuesta r[OS2HIJOS_ESPERAS + 1];
+
+    if (modo == OS2HIJOS_EXEC_SYNC || os_procid_v(proc) == 0) {
+        *terminate = TC_HARDERROR;
+        *result = RESULT_HARDERROR;
+        return 0;
+    }
+    if (os2hijos_alta(&hijos, os_procid_v(padre->proc), os_procid_v(proc), os_procid_index(proc), modo) != 0)
+        return ERROR_NO_PROC_SLOTS;
+    responder_hijos(r, os2hijos_fin(&hijos, os_procid_v(proc), TC_HARDERROR, RESULT_HARDERROR, r));
+    *terminate = os_procid_index(proc);
+    *result = 0;
+    return 0;
+}
+
+#ifdef OS2_MEDIDAS
+static void medida_execpgm(const char *nombre, uint32_t n, uint64_t desde, uint32_t retenciones)
+{
+    uint32_t i;
+
+    kal42_puts("os2: medida execpgm ");
+    for (i = 0; i < n; i++) {
+        char c[2] = { nombre[i], 0 };
+
+        kal42_puts(c);
+    }
+    kal42_puts(" us=");
+    kal42_put_dec((ahora() - desde) / 1000);
+    kal42_puts(" retenciones=");
+    kal42_put_dec(retenciones);
+    kal42_puts("\n");
+}
+#endif
+
+/*
+ * DosExecPgm (os2proc.exec_pgm). The transport answers OK; the APIRET goes in
+ * *apiret (D-291, 4). The block is copied first (D-292, 3) and checked
+ * (lib/os2bloque); the EXE is searched in the current directory and the PATH
+ * of the parent (decision 1 of R2; D-291, 3); the child gets the environment
+ * and the arguments of the block as they are (decisions 2 and 4); EXEC_SYNC
+ * defers the reply until the child ends.
+ */
+uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const uint8_t *block, uint32_t block_len,
+                          uint32_t *apiret, uint32_t *code_terminate, uint32_t *code_result, uint8_t *objname,
+                          uint32_t objname_cap, uint32_t *objname_len)
+{
+    struct os2exec_proc *p = proceso(caller), *q = 0;
+    struct os2exec_config cfg = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, 0, 0, 0, 0, 0 };
+    struct os2exec_error e;
+    struct os2bloque b;
+    const uint8_t *path = 0;
+    char boot[OS2EXEC_MAX_NOMBRE];
+    uint32_t path_len = 0, boot_len = 0, i, r, pid;
+    uint64_t ficha;
+    enum os_status st;
+#ifdef OS2_MEDIDAS
+    uint64_t desde = ahora();
+#endif
+
+    *apiret = 0;
+    *code_terminate = 0;
+    *code_result = 0;
+    *objname_len = 0;
+    /* Only an OS/2 thread with a live process (D-292, 2: no native caller). */
+    if (p == 0 || block_len > sizeof copia_bloque) {
+        *apiret = ERROR_INVALID_FUNCTION;
+        return 0;
+    }
+    /* D-292 (3): the whole block into memory of our own, before any outgoing IPC. */
+    for (i = 0; i < block_len; i++)
+        copia_bloque[i] = block[i];
+    block = 0;
+    if (os2bloque_leer(copia_bloque, block_len, &b) != 0) {
+        /* The monitor built it: an internal error (D-92). */
+        log_execpgm_falla(ERROR_NOT_ENOUGH_MEMORY, "bloque invalido");
+        fin_excepcion(p, TIPO_INTERNO, 0, 0);
+        *apiret = ERROR_NOT_ENOUGH_MEMORY;
+        return 0;
+    }
+    if (flag > EXEC_MODO_MAX) {
+        *apiret = ERROR_INVALID_DATA;            /* provisional: not observed in ArcaOS */
+        return 0;
+    }
+    if (flag > OS2HIJOS_EXEC_ASYNCRESULT || os2term_activa(&terms[p - x.procs])) {
+        *apiret = ERROR_INVALID_FUNCTION;        /* provisional: EXEC_TRACE to EXEC_ASYNCRESULTDB, not in H7 */
+        return 0;
+    }
+    if (os2hijos_en_uso(&hijos) >= OS2HIJOS_NODOS) {
+        *apiret = ERROR_NO_PROC_SLOTS;          /* the table of the tree is full (provisional) */
+        return 0;
+    }
+    /* The search of the EXE with the PATH of the parent (decision 1 of R2), also when pEnv was given. */
+    os2bloque_variable(b.env_padre, b.env_padre_len, "PATH", &path, &path_len);
+    r = os2exec_buscar_exe(&x, (const char *)b.nombre, b.nombre_len, (const char *)path, path_len, boot, &boot_len);
+    if (r != 0) {
+        /* D-203: 2 with the name as invoked; in ram, the provisional deviation of D-291 (3). */
+        *apiret = r == OS2EXEC_EXE_EN_RAM ? ERROR_INVALID_FUNCTION : ERROR_FILE_NOT_FOUND;
+        poner_objeto(objname, objname_cap, objname_len, (const char *)b.nombre, b.nombre_len);
+        log_execpgm_falla(*apiret, r == OS2EXEC_EXE_EN_RAM ? "en ram" : "no encontrado");
+        return 0;
+    }
+    cfg.lista_entorno = b.env;
+    cfg.lista_entorno_len = b.env_len;
+    cfg.lista_args = b.arg;
+    cfg.lista_args_len = b.arg_len;
+    os2exec_liberar_pendientes(&x);   /* one pass over the pending releases (BUG-001) */
+    st = os2exec_crear(&x, &cfg, boot, boot_len, &q, &e);
+#ifdef OS2_MEDIDAS
+    medida_execpgm(boot, boot_len, desde, st == OS_OK ? q->retenciones : 0);
+#endif
+    if (st != OS_OK) {
+        switch (os2exec_clase_fallo(&e)) {
+        case OS2EXEC_FALLO_MODULO:
+            /* A DLL that does not exist: 2 with the name of the module without extension (D-203). */
+            *apiret = ERROR_FILE_NOT_FOUND;
+            poner_objeto(objname, objname_cap, objname_len, e.modulo, sin_extension(e.modulo));
+            break;
+        case OS2EXEC_FALLO_IMPORTACION:
+            /* After the creation of the child: APIRET 0 and TC_HARDERROR (D-203). */
+            *apiret = hijo_harderror(p, flag, e.proc, code_terminate, code_result);
+            return 0;
+        case OS2EXEC_FALLO_FORMATO:
+        case OS2EXEC_FALLO_RECHAZO:
+            /* 193 with the full path (D-203; a rejection of the loader, provisional). */
+            {
+                char ruta[OS2EXEC_MAX_NOMBRE + 4] = "D:\\";
+                uint32_t n = 3, k;
+
+                for (k = 0; e.modulo[k] != 0 && n + 1 < sizeof ruta; k++)
+                    ruta[n++] = e.modulo[k];
+                *apiret = ERROR_BAD_EXE_FORMAT;
+                poner_objeto(objname, objname_cap, objname_len, ruta, n);
+            }
+            break;
+        case OS2EXEC_FALLO_LIMITE:
+            *apiret = ERROR_NO_PROC_SLOTS;
+            break;
+        default:
+            *apiret = ERROR_NOT_ENOUGH_MEMORY;
+            break;
+        }
+        log_execpgm_falla(*apiret, e.detalle != 0 ? e.detalle : os_status_name(st));
+        return 0;
+    }
+    pid = pid_de(q);
+    if (os2hijos_alta(&hijos, os_procid_v(p->proc), os_procid_v(q->proc), pid, flag) != 0) {
+        /* Checked above: an internal error (D-92); the child runs without a parent. */
+        log_execpgm_falla(ERROR_NO_PROC_SLOTS, "arbol lleno");
+        *apiret = ERROR_NO_PROC_SLOTS;
+        return 0;
+    }
+    kal42_puts("os2: execpgm ");
+    for (i = 0; i < boot_len; i++) {
+        char c[2] = { boot[i], 0 };
+
+        kal42_puts(c);
+    }
+    kal42_puts(" pid=");
+    kal42_put_dec(pid);
+    kal42_puts(" padre=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" modo=");
+    kal42_put_dec(flag);
+    kal42_puts("\n");
+    if (flag != OS2HIJOS_EXEC_SYNC) {
+        *code_terminate = pid;   /* EXEC_ASYNC and EXEC_ASYNCRESULT: the PID, and 0 (observed) */
+        return 0;
+    }
+    /* EXEC_SYNC: the reply waits for the end of the child (D-26, D-286, 2), with only the copy kept. */
+    if ((ficha = gen_os2proc_exec_pgm_defer(caller)) == 0) {
+        kal42_puts("os2: banco de esperas lleno pid=");
+        kal42_put_dec(pid_de(p));
+        kal42_puts("\n");
+        *apiret = ERROR_NOT_ENOUGH_MEMORY;
+        return 0;
+    }
+    os2hijos_ficha_sync(&hijos, os_procid_v(q->proc), ficha);
+    return 0;
+}
+
+/* Deferral of DosWaitChild (D-200): ctx is the caller. */
+static uint64_t guardar_espera_hijo(void *ctx)
+{
+    return gen_os2proc_wait_child_defer((const struct gen_caller *)ctx);
+}
+
+/* DosWaitChild (os2proc.wait_child; Spec H7, R2; D-286). */
+uint32_t os2proc_wait_child(const struct gen_caller *caller, uint32_t action, uint32_t option, uint32_t pid,
+                            uint32_t *code_terminate, uint32_t *code_result, uint32_t *ended)
+{
+    struct os2exec_proc *p = proceso(caller);
+    const struct os2hijos_diferir d = { guardar_espera_hijo, (void *)caller };
+    struct os2hijos_respuesta out;
+    uint32_t r;
+
+    *code_terminate = *code_result = *ended = 0;
+    if (p == 0)
+        return ERROR_WAIT_NO_CHILDREN;
+    r = os2hijos_esperar(&hijos, os_procid_v(p->proc), action, option, pid, &d, &out);
+    if (r == OS2HIJOS_DIFERIDA)
+        return 0;   /* ignored: the generated demux does not answer */
+    if (r == ERROR_NOT_ENOUGH_MEMORY) {
+        kal42_puts("os2: banco de esperas lleno pid=");
+        kal42_put_dec(pid_de(p));
+        kal42_puts("\n");
+    }
+    *code_terminate = out.terminate;
+    *code_result = out.result;
+    *ended = out.pid;
+    return r;
+}
+
+/* DosKillProcess (os2proc.kill_process; Spec H7, R2; D-286): the end with TC_KILLPROCESS. */
+uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, uint32_t pid)
+{
+    struct os2exec_proc *p = proceso(caller);
+    uint64_t m[OS2HIJOS_NODOS];
+    uint32_t n = 0, i, r;
+
+    if (p == 0)
+        return ERROR_INVALID_PROCID;
+    if ((r = os2hijos_matar(&hijos, os_procid_v(p->proc), action, pid, m, &n)) != 0)
+        return r;
+    for (i = 0; i < n; i++) {
+        struct os2exec_proc *q = os2exec_proc_de(&x, os_procid_index(os_procid(m[i])));
+        const struct fin f = { 1, FIN_KILL, 0, 0, -1, 0, 0 };
+
+        if (q != 0 && !q->liberando && os_procid_v(q->proc) == m[i] && !os2term_activa(&terms[q - x.procs]))
+            programar(q, &f);
+    }
+    return 0;
 }
 
 /* --- os2mem, over lib/os2mem with the global limit (D-157) ----------------------------- */
@@ -1243,7 +1641,8 @@ static void medida_exec(const char *ruta, uint64_t desde)
 /* os2_exec(ruta, args, entorno) of D-147: without arguments in the milestone 4. Returns 1 if it launched it. */
 static int os2_exec(const char *ruta)
 {
-    static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, gen_startup_env };
+    static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, gen_startup_env, 0, 0, 0,
+                                                  0 };
     struct os2exec_error e;
     struct os2exec_proc *p = 0;
     size_t len = 0;
@@ -1288,6 +1687,9 @@ static int os2_exec(const char *ruta)
 #endif
         return 0;
     }
+    /* A process of the startup list: a node of the tree without parent (Spec H7, R2). */
+    if (os2hijos_alta(&hijos, 0, os_procid_v(p->proc), pid_de(p), OS2HIJOS_SIN_MODO) != 0)
+        kal42_puts("os2: arbol de procesos lleno\n");
     kal42_puts("os2: exec ");
     kal42_puts(ruta);
     kal42_puts(" pid=");
@@ -1338,6 +1740,7 @@ int main(void)
 {
     os2exec_init(&x, &os2exec_ops_sel4);
     os2sem_init(&sems);
+    os2hijos_init(&hijos);
     for (unsigned k = 0; k < OS2EXEC_MAX_PROCS; k++)
         os2term_init(&terms[k]);
     /* Bank of DosWaitThread: os2_max_procs × (max_threads − 1), computed by stubgen (D-209). */

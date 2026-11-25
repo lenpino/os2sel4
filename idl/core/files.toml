@@ -14,6 +14,13 @@
 # starts (D-289, 3). INVALID_ARGUMENT: an invalid mode or path; NOT_FOUND: no
 # such file; ACCESS_DENIED: write access on a read-only volume; BUSY: the
 # sharing; QUOTA_EXCEEDED: no free hold.
+#
+# exists (Spec H7, R2; D-291, 3): whether the path name («/<volume>/<name>»,
+# as in hold) names an entry of its volume, with the rules of names of the
+# volume (D-282). dir is 1 if the entry is a directory. No OS/2 semantics:
+# the personality decides what a hit means (the search of DosExecPgm in the
+# current directory). ACCESS_DENIED: a caller other than the personality
+# (D-201); INVALID_ARGUMENT: an invalid path; NOT_FOUND: no entry.
 
 [service]
 name = "files"
@@ -30,4 +37,16 @@ in = [
   { name = "proc", type = "procid" },
   { name = "mode", type = "u32" },
   { name = "name", type = "bytes", max = 264 },
+]
+
+[[op]]
+name = "exists"
+id = 2
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
+in = [
+  { name = "name", type = "bytes", max = 264 },
+]
+out = [
+  { name = "dir", type = "u32" },
 ]

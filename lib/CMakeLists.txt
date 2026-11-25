@@ -79,6 +79,10 @@ target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include
 # H7, R1): the monitor. Neutral code.
 add_library(os2name STATIC os2name/os2name.c)
 target_include_directories(os2name PUBLIC os2name ${OS2SEL4_GEN}/include)
+add_library(os2bloque STATIC os2bloque/os2bloque.c)
+target_include_directories(os2bloque PUBLIC os2bloque)
+add_library(os2hijos STATIC os2hijos/os2hijos.c)
+target_include_directories(os2hijos PUBLIC os2hijos)
 # Pure core of the text session (Spec H6, R4; D-263): neutral, no symbols.
 add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
@@ -115,11 +119,12 @@ target_include_directories(os2sel4_lx PUBLIC lx)
 
 # OS/2 process loading and life cycle (Spec S6b; D-154): the OS/2 server and,
 # since R7, s4test. Uses the generated constant table of the map (D-42).
-add_library(os2sel4_os2exec STATIC os2exec/registro.c os2exec/proceso.c os2exec/ldt.c ${OS2SEL4_GEN}/loader/gen_constants.c)
+add_library(os2sel4_os2exec STATIC os2exec/registro.c os2exec/proceso.c os2exec/ldt.c os2exec/busqueda.c
+    ${OS2SEL4_GEN}/loader/gen_constants.c)
 target_include_directories(os2sel4_os2exec PUBLIC os2exec ${OS2SEL4_GEN}/loader)
 # EPOCH_SLOTS bounds the TCB index of a new thread (Spec S10, R7; D-213, B1).
 target_include_directories(os2sel4_os2exec PRIVATE epoch selectores)
-target_link_libraries(os2sel4_os2exec PUBLIC os2sel4_os2mem os2sel4_lx)
+target_link_libraries(os2sel4_os2exec PUBLIC os2sel4_os2mem os2sel4_lx os2name)   # os2name: the search of the EXE (H7 R2)
 
 # Core services of lib/os2exec over seL4 (Spec S6b, R7): generated clients,
 # load window and bootfs (CPIO parser of the root task, standalone C).
@@ -209,7 +214,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name textses os2sem os2term
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos textses os2sem os2term
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

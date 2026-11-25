@@ -152,41 +152,61 @@ static uint32_t largo(const char *s)
 }
 
 /*
- * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the full path C:\<NAME>,
- * argv0 = the name of the startup entry as invoked (D-169) and no arguments.
- * Leaves in *linea the offset of argv0.
+ * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the full path D:\<NAME>
+ * (D-288). A process of the startup list: the strings of startup_env,
+ * argv0 = the name of the entry as invoked (D-169) and no arguments. A child
+ * of DosExecPgm (Spec H7, R2; D-290, D-291): the lists of the block, copied
+ * as they are (pArg without fabricating argv0; the path after the
+ * environment is the resolved one, provisional, Spec H7). Leaves in *linea
+ * the offset of argv0.
  */
-static int armar_entorno(uint8_t *b, uint32_t cap, const char *const *entorno, const struct os2exec_modulo *exe,
-                         const char *argv0, size_t argv0_len, uint32_t *len, uint32_t *linea)
+static int armar_entorno(uint8_t *b, uint32_t cap, const struct os2exec_config *cfg,
+                         const struct os2exec_modulo *exe, const char *argv0, size_t argv0_len, uint32_t *len,
+                         uint32_t *linea)
 {
     static const char unidad[] = OS2EXEC_UNIDAD;
     static const char ceros[3] = { 0, 0, 0 };
+    const char *const *entorno = cfg->entorno;
     uint32_t i;
 
     *len = 0;
-    for (i = 0; entorno != 0 && entorno[i] != 0; i++) {
-        if (!poner(b, cap, len, entorno[i], largo(entorno[i])) || !poner(b, cap, len, ceros, 1))
+    if (cfg->lista_entorno != 0) {
+        if (!poner(b, cap, len, (const char *)cfg->lista_entorno, cfg->lista_entorno_len))
+            return 0;
+    } else {
+        for (i = 0; entorno != 0 && entorno[i] != 0; i++) {
+            if (!poner(b, cap, len, entorno[i], largo(entorno[i])) || !poner(b, cap, len, ceros, 1))
+                return 0;
+        }
+        if (!poner(b, cap, len, ceros, i == 0 ? 2 : 1))
             return 0;
     }
-    if (!poner(b, cap, len, ceros, i == 0 ? 2 : 1))
-        return 0;
     if (!poner(b, cap, len, unidad, sizeof unidad - 1) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
         !poner(b, cap, len, ceros, 1))
         return 0;
     *linea = *len;
+    if (cfg->lista_args != 0)
+        return poner(b, cap, len, (const char *)cfg->lista_args, cfg->lista_args_len);
     if (argv0_len > cap || !poner(b, cap, len, argv0, (uint32_t)argv0_len) || !poner(b, cap, len, ceros, 1))
         return 0;
     return poner(b, cap, len, ceros, 2);
 }
 
-static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, const char *const *entorno,
+/*
+ * Room for the largest block: the lists of a block of DosExecPgm (at most
+ * 16 KB, D-290, 5) and the path. Static: the personality is a single loop
+ * (D-201) and the block is written before the next request.
+ */
+static uint8_t bloque_entorno[16384u + OS2EXEC_MAX_NOMBRE + 8u];
+
+static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
                                     const char *argv0, size_t argv0_len, uint32_t *linea, struct os2exec_error *e)
 {
-    uint8_t b[2048];
+    uint8_t *b = bloque_entorno;
     uint32_t len, off = 0;
     enum os_status st;
 
-    if (!armar_entorno(b, sizeof b, entorno, &x->mod[p->inst[0].mod], argv0, argv0_len, &len, &off))
+    if (!armar_entorno(b, sizeof bloque_entorno, cfg, &x->mod[p->inst[0].mod], argv0, argv0_len, &len, &off))
         return fallar(e, OS_INVALID_ARGUMENT, "entorno", 0);
     if ((st = objeto(p, len, &p->entorno, e, "bloque de entorno")) != OS_OK)
         return st;
@@ -431,7 +451,7 @@ static enum os_status preparar_arranque(struct os2exec *x, struct os2exec_proc *
         return st;
     if ((st = crear_tib(x, p, base, tope, e)) != OS_OK)
         return st;
-    if ((st = crear_entorno(x, p, cfg->entorno, ruta, len, &linea, e)) != OS_OK)
+    if ((st = crear_entorno(x, p, cfg, ruta, len, &linea, e)) != OS_OK)
         return st;
     if ((st = crear_bloque(x, p, esp, linea, e)) != OS_OK)
         return st;
@@ -446,6 +466,7 @@ static void limpiar_error(struct os2exec_error *e)
     e->modulo[0] = 0;
     e->valor = 0;
     e->direccion = 0;
+    e->proc = os_procid(0);
 }
 
 /*
@@ -574,6 +595,7 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
     if (st == OS_OK)
         st = os2exec_iniciar_hilo(x, p, cfg, e);
     if (st != OS_OK) {
+        e->proc = p->proc;   /* Spec H7, R2: the PID of a child that ends with TC_HARDERROR (D-203) */
         os2exec_terminar(x, p, OS2EXEC_START_FAILED, 0);
         return st;
     }
@@ -595,7 +617,7 @@ struct os2exec_hilo *os2exec_hilo_de_tcb(struct os2exec_proc *p, uint32_t tcb)
 }
 
 enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32_t *eip, uint32_t *esp,
-                                    uint32_t *tib, uint32_t *pgdir, uint32_t *tlm)
+                                    uint32_t *tib, uint32_t *pgdir, uint32_t *tlm, uint32_t *env)
 {
     struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, tid);
 
@@ -622,6 +644,7 @@ enum os_status os2exec_thread_start(struct os2exec_proc *p, uint32_t tid, uint32
     *tib = h->tib;
     *pgdir = OS2EXEC_BLOQUE_HILO(tid);
     *tlm = OS2EXEC_TLM;
+    *env = p->entorno;   /* one value for the whole process (D-291, 1) */
     h->estado = OS2EXEC_HILO_VIVO;
     return OS_OK;
 }

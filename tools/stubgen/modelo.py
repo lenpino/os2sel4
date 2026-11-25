@@ -297,6 +297,11 @@ class Parametro:
     recorte: str | None = None
     # Spec H6b, R6: width in the frame of a u16 (2) or ptr16 (4); None in a 32-bit map.
     ancho16: int | None = None
+    # Spec H7, R2 (D-290, 6): `from` with a list of u32 outputs, written in
+    # order into an output ptr of 4 bytes each (pRes of DosExecPgm).
+    desdes: list[str] | None = None
+    # Spec H7, R2 (D-290): `convert_with`, the addr parameters a conversion also reads.
+    con: list[str] | None = None
 
     @property
     def tabla(self):
@@ -347,6 +352,12 @@ class Conversion:
     # (`convert_errors`, D-129). The hook is `uint32_t <funcion>(uint32_t addr,
     # uint8_t *buf, uint32_t cap, uint32_t *len)`.
     motivos: tuple = ()
+    # Spec H7, R2 (D-290, D-291): addr parameters without `to` that the map
+    # names in `convert_with`, passed to the hook after addr, in that order.
+    extra: int = 0
+    # Spec H7, R2 (D-290): the conversion goes to a bytes with window (one
+    # chunk, written by the hook into the window), not to the message.
+    a_ventana: bool = False
 
     @property
     def a_bytes(self):
@@ -367,6 +378,9 @@ class Conversion:
 # monitor.open_mode (Spec H7, R1; D-281): fsOpenMode of DosOpen, already
 # checked by its bits table, -> the neutral open mode of objref.open
 # (lib/os2name). It is the only conversion that follows a table.
+# monitor.exec_block (Spec H7, R2; D-290, D-291): pName of DosExecPgm, with
+# pArg and pEnv in convert_with, -> the block of the Spec H7 («Bloque de
+# DosExecPgm»), written whole into the window of the call.
 CONVERSIONES = {
     "monitor.open_mode": Conversion("monitor.open_mode", "u32", "u32", "gen_monitor_open_mode"),
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
@@ -374,7 +388,16 @@ CONVERSIONES = {
     "monitor.file_name": Conversion("monitor.file_name", "addr", "bytes", "gen_monitor_file_name",
                                     ("OK", "VACIO", "UNIDAD", "RUTA", "COMODIN", "CARACTER", "LARGO", "DIRECTORIO",
                                      "FALLA")),
+    "monitor.exec_block": Conversion("monitor.exec_block", "addr", "bytes", "gen_monitor_exec_block",
+                                     ("OK", "LARGO", "FALLA"), extra=2, a_ventana=True),
 }
+
+# Spec H7, R2 (D-290, 3; D-291, 4; D-292, 1): the only operation outside core/
+# with a window. It may also defer its reply (the handler copies the block
+# first, D-292, 3) and carry a second bytes, an output in the message. Its
+# server, the personality, is exempt from D-223 (2) to (4) only while this is
+# its only operation with a window.
+OP_VENTANA_OS2 = "os2proc.exec_pgm"
 
 # Spec H7, R1: the conversions applied to the value that a bits table left.
 CONVERSIONES_TRAS_BITS = ("monitor.open_mode",)
@@ -442,6 +465,8 @@ class Export:
     gancho: "Gancho | None" = None
     # Spec H6b, R6 (D-274, A): bytes of arguments that retf n removes; None in a 32-bit map.
     marco: int | None = None
+    # Spec H7, R2 (D-291, 4): u32 output whose value is the APIRET, or None.
+    apiret: str | None = None
 
     @property
     def despachada(self):
@@ -723,7 +748,7 @@ def _cargar_campo(t, archivo, clave):
     return Campo(nombre, tipo, maximo, ventana, cuenta)
 
 
-def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombres_error):
+def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombres_error, servicio=None):
     opcionales = ("fragment", "in", "out", "invalidates", "errors")
     opcionales += ("route", "deferred", "callers") if capa == "core" else ()
     # Spec S10, R8 (D-209): DosWaitThread defers its reply in the personality.
@@ -812,10 +837,19 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
                     )
 
     con_ventana = [c for c in entradas + salidas if c.window]
+    # Spec H7, R2 (D-290, 3; D-291, 4; D-292, 1): the named exception.
+    exec_os2 = capa == "os2" and f"{servicio}.{nombre}" == OP_VENTANA_OS2
     if con_ventana:
-        if capa != "core":
-            raise ErrorEsquema(archivo, clave, "window solo se admite en core/ (D-222)")
-        if len(con_ventana) > 1 or sum(c.tipo == "bytes" for c in entradas + salidas) != 1:
+        if capa != "core" and not exec_os2:
+            raise ErrorEsquema(archivo, clave, f"window solo se admite en core/ (D-222) y en {OP_VENTANA_OS2} (D-290)")
+        otros_bytes = [c for c in entradas + salidas if c.tipo == "bytes" and not c.window]
+        if exec_os2:
+            # One window input and at most one bytes output in the message (pObjname, D-291, 4).
+            if (len(con_ventana) > 1 or con_ventana[0] not in entradas or len(otros_bytes) > 1
+                    or any(c not in salidas for c in otros_bytes)):
+                raise ErrorEsquema(archivo, clave, f"{OP_VENTANA_OS2} lleva un bytes de entrada con window y "
+                                   "a lo sumo un bytes de salida en el mensaje (D-291, 4)")
+        elif len(con_ventana) > 1 or otros_bytes:
             raise ErrorEsquema(archivo, clave, "una operación con window lleva exactamente un bytes (D-224)")
         if not reply:
             raise ErrorEsquema(archivo, clave, "una operación con window tiene respuesta")
@@ -826,7 +860,7 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
                                    "una salida con window nombra su campo de cantidad (out u32 o size, D-224)")
         elif con_ventana[0].cuenta is not None:
             raise ErrorEsquema(archivo, f"{clave}.in[{con_ventana[0].nombre}].count", "count solo se admite en una salida")
-        if t.get("deferred"):
+        if t.get("deferred") and not exec_os2:
             raise ErrorEsquema(archivo, clave, "una operación con window no se difiere (D-223)")
 
     op = Operacion(nombre, ident, reply, suma, entradas, salidas, extension=extension)
@@ -873,7 +907,8 @@ def _cargar_operacion(t, archivo, clave, capa, protocolo, nombres_estado, nombre
             raise ErrorEsquema(archivo, f"{clave}.deferred", "una operación sin respuesta no se difiere")
         if op.deferred and protocolo:
             raise ErrorEsquema(archivo, f"{clave}.deferred", "una operación de un protocolo no se difiere")
-        if op.deferred and any(c.tipo == "bytes" for c in salidas):
+        if op.deferred and any(c.tipo == "bytes" for c in salidas) and not exec_os2:
+            # Spec H7, R2 (D-291, 4): the deferred reply of exec_pgm carries no bytes.
             raise ErrorEsquema(archivo, f"{clave}.deferred", "una operación diferida no lleva bytes de salida")
     if "callers" in t:
         op.callers = _nombres(t["callers"], archivo, f"{clave}.callers")
@@ -963,7 +998,7 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
         servicio.constantes = _constantes(doc.get("constant", []), archivo)
         nombres_op, ids_op = set(), set()
         for i, t in enumerate(_lista(doc.get("op", []), archivo, "op")):
-            op = _cargar_operacion(t, archivo, f"op[{i}]", capa, protocolo, nombres_estado, nombres_error)
+            op = _cargar_operacion(t, archivo, f"op[{i}]", capa, protocolo, nombres_estado, nombres_error, nombre)
             if op.nombre in nombres_op:
                 raise ErrorEsquema(archivo, f"op[{op.nombre}].name", f"nombre «{op.nombre}» duplicado")
             if op.id in ids_op:
@@ -1060,7 +1095,7 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
 def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
     _claves(t, archivo, clave, ("name", "type"),
             ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert",
-             "convert_errors", "on_error", "struct", "absent", "truncate"))
+             "convert_errors", "convert_with", "on_error", "struct", "absent", "truncate"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM + tuple(TIPOS_16))
@@ -1096,12 +1131,24 @@ def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
         _claves(tr, archivo, f"{clave}.truncate", ("source",))
         p.recorte = _texto(tr["source"], archivo, f"{clave}.truncate.source")
     for k in ("to", "from", "values", "bits", "range_error", "range_max", "scale", "convert", "convert_errors",
-              "on_error"):
+              "convert_with", "on_error"):
         if k in t and local:
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
-    for k in ("to", "from"):
-        if k in t:
-            setattr(p, "to" if k == "to" else "desde", _texto(t[k], archivo, f"{clave}.{k}", RE_NOMBRE_IDL))
+    if "to" in t:
+        p.to = _texto(t["to"], archivo, f"{clave}.to", RE_NOMBRE_IDL)
+    if isinstance(t.get("from"), list):
+        # Spec H7, R2 (D-290, 6): several u32 outputs into one output ptr, 4 bytes each.
+        p.desdes = [_texto(x, archivo, f"{clave}.from", RE_NOMBRE_IDL) for x in t["from"]]
+        if len(p.desdes) < 2 or len(set(p.desdes)) != len(p.desdes):
+            raise ErrorEsquema(archivo, f"{clave}.from", "una lista from lleva al menos dos salidas distintas")
+        if tipo != "ptr" or p.dir != "out" or p.size != 4 * len(p.desdes):
+            raise ErrorEsquema(archivo, f"{clave}.from",
+                               "una lista from va en un ptr de salida de 4 bytes por salida")
+        for k in ("values", "bits", "range_error", "on_error"):
+            if k in t:
+                raise ErrorEsquema(archivo, f"{clave}.{k}", f"una lista from no lleva {k}")
+    elif "from" in t:
+        p.desde = _texto(t["from"], archivo, f"{clave}.from", RE_NOMBRE_IDL)
     if "values" in t and "bits" in t:
         raise ErrorEsquema(archivo, f"{clave}.bits", "un parámetro lleva values o bits, no los dos")
     for k in ("values", "bits"):
@@ -1133,6 +1180,15 @@ def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
             raise ErrorEsquema(archivo, f"{clave}.convert", f"{nombre_conv} va después de una tabla bits")
         if "to" not in t:
             raise ErrorEsquema(archivo, f"{clave}.convert", "convert va con to (un campo de entrada)")
+        if p.conversion.extra != len(_lista(t.get("convert_with", []), archivo, f"{clave}.convert_with")):
+            raise ErrorEsquema(archivo, f"{clave}.convert_with",
+                               f"{nombre_conv} lee {p.conversion.extra} direcciones más en convert_with")
+    if "convert_with" in t:
+        if p.conversion is None:
+            raise ErrorEsquema(archivo, f"{clave}.convert_with", "convert_with solo acompaña a convert")
+        p.con = [_texto(x, archivo, f"{clave}.convert_with", RE_IDENT) for x in t["convert_with"]]
+        if len(set(p.con)) != len(p.con) or p.nombre in p.con:
+            raise ErrorEsquema(archivo, f"{clave}.convert_with", "convert_with nombra parámetros distintos y otros")
     if "convert_errors" in t:
         if p.conversion is None or not p.conversion.a_bytes:
             raise ErrorEsquema(archivo, f"{clave}.convert_errors", "convert_errors solo acompaña a una conversión a bytes")
@@ -1323,7 +1379,11 @@ def _validar_entrada(p, campo, cp, archivo, op):
         if p.tipo != conv.origen or campo.tipo != "bytes":
             raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va de un parámetro {conv.origen} a "
                                f"bytes, no de {p.tipo} a {campo.tipo}")
-        if campo.window or op.suma is not None:
+        if conv.a_ventana:
+            # Spec H7, R2 (D-290): the whole block in one chunk of the window.
+            if not campo.window or op.suma is not None or op.extension:
+                raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va a un bytes con window, sin fragment")
+        elif campo.window or op.suma is not None:
             raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va a un bytes del mensaje, sin window ni fragment")
         if not op.reply:
             raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} requiere una operación con respuesta")
@@ -1485,6 +1545,14 @@ def _enlazar(exp, op, claves, archivo, clave):
             enlaces_in[p.to] = p.nombre
         elif p.tipo == "ptr" and lee and p.nombre not in exp.tamanos_ptr:
             raise ErrorEsquema(archivo, f"{cp}.to", "un ptr de entrada necesita to")
+        for nombre in p.desdes or ():
+            # Spec H7, R2 (D-290, 6): every name is a u32 output, bound once.
+            campo = op.campo_out(nombre)
+            if campo is None or campo.tipo != "u32":
+                raise ErrorEsquema(archivo, f"{cp}.from", f"«{nombre}» no es una salida u32 de {op.nombre_completo}")
+            if nombre in enlaces_out:
+                raise ErrorEsquema(archivo, f"{cp}.from", f"«{nombre}» ya está enlazado con {enlaces_out[nombre]}")
+            enlaces_out[nombre] = p.nombre
         if p.desde is not None:
             if not escribe:
                 raise ErrorEsquema(archivo, f"{cp}.from", "from solo se admite en un ptr de salida")
@@ -1497,7 +1565,7 @@ def _enlazar(exp, op, claves, archivo, clave):
                     archivo, f"{cp}.from", f"«{p.desde}» ya está enlazado con {enlaces_out[p.desde]}"
                 )
             enlaces_out[p.desde] = p.nombre
-        elif escribe:
+        elif escribe and not p.desdes:
             raise ErrorEsquema(archivo, f"{cp}.from", "un ptr de salida necesita from")
     for campo in op.entradas:
         if campo.nombre not in enlaces_in:
@@ -1610,7 +1678,7 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
     comunes = ("ordinal", "name", "kind", "source")
     if clase in ("remote", "private"):
         _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"),
-                ("params", "status_map", "special", "bad_pointer_error", "fixed_server", "hook"))
+                ("params", "status_map", "special", "bad_pointer_error", "fixed_server", "hook", "apiret"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
     elif clase == "provisional":
@@ -1681,7 +1749,45 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
             exp.especiales = _cargar_especiales(t["special"], archivo, clave, exp, ops)
         if "hook" in t:
             exp.gancho = _cargar_gancho(t["hook"], archivo, clave, op)
+        _verificar_con(exp, claves, archivo)
+        if "apiret" in t:
+            exp.apiret = _cargar_apiret(t["apiret"], archivo, clave, exp, op)
     return exp
+
+
+def _verificar_con(exp, claves, archivo):
+    """Spec H7, R2 (D-290): every parameter of convert_with is an addr without
+    to, from, table or conversion, read only by that conversion."""
+    usados = {}
+    for p in exp.params:
+        for n in p.con or ():
+            q = next((x for x in exp.params if x.nombre == n), None)
+            if q is None:
+                raise ErrorEsquema(archivo, f"{claves[p.nombre]}.convert_with", f"«{n}» no es un parámetro de la API")
+            if q.tipo != "addr" or q.to or q.desde or q.tabla or q.conversion or q.escala:
+                raise ErrorEsquema(archivo, f"{claves[p.nombre]}.convert_with",
+                                   f"«{n}» debe ser un addr sin to, from, tabla ni conversión")
+            if n in usados:
+                raise ErrorEsquema(archivo, f"{claves[p.nombre]}.convert_with", f"«{n}» ya lo lee {usados[n]}")
+            usados[n] = p.nombre
+
+
+def _cargar_apiret(valor, archivo, clave, exp, op):
+    """Spec H7, R2 (D-291, 4): the operation answers OK in the transport and the
+    APIRET of the API is its u32 output `apiret`; only the operation named in
+    OP_VENTANA_OS2 uses it. The values it may carry are the errors of the
+    operation (and 0): another one is an internal error of the monitor."""
+    nombre = _texto(valor, archivo, f"{clave}.apiret", RE_NOMBRE_IDL)
+    if op.nombre_completo != OP_VENTANA_OS2:
+        raise ErrorEsquema(archivo, f"{clave}.apiret", f"apiret solo se admite en {OP_VENTANA_OS2} (D-291, 4)")
+    campo = op.campo_out(nombre)
+    if campo is None or campo.tipo != "u32":
+        raise ErrorEsquema(archivo, f"{clave}.apiret", f"«{nombre}» no es una salida u32 de {op.nombre_completo}")
+    if any(p.desde == nombre or nombre in (p.desdes or ()) for p in exp.params):
+        raise ErrorEsquema(archivo, f"{clave}.apiret", f"«{nombre}» es el APIRET: no va a un parámetro")
+    if exp.status_map or exp.especiales or exp.gancho or any(p.en_error for p in exp.params):
+        raise ErrorEsquema(archivo, f"{clave}.apiret", "apiret no se combina con status_map, special, hook ni on_error")
+    return nombre
 
 
 def _cargar_gancho(valor, archivo, clave, op):
@@ -2321,6 +2427,8 @@ def _verificar_s11(servicios, srv):
                 if not srv.por_nombre(n).window:
                     raise ErrorEsquema(svc.archivo, "service", f"el servidor «{n}» no tiene window (D-222)")
     for s in srv.con_ventana():
+        if s.personality and _personalidad_exenta(servicios, s):
+            continue   # Spec H7, R2 (D-292, 1): exempt from D-223 (2) to (4)
         for p in (PROTOCOLO_XFER, PROTOCOLO_CICLO):
             if p not in s.implements:
                 raise ErrorEsquema(srv.archivo, f"server[{s.nombre}].implements",
@@ -2331,6 +2439,16 @@ def _verificar_s11(servicios, srv):
         if mem.exit_order != ultimo:
             raise ErrorEsquema(srv.archivo, f"server[{SERVIDOR_MEMORIA}].exit_order",
                                "memoria es la última en proclife (D-223)")
+
+
+def _personalidad_exenta(servicios, pers):
+    """Spec H7, R2 (D-292, 1): the personality with window is exempt from
+    D-223 (2) to (4) only while its only operation with a window is
+    OP_VENTANA_OS2. A personality that is a window server of another
+    operation, or that has none, is not exempt."""
+    con = [op.nombre_completo for svc in servicios if pers.nombre in svc.servidores()
+           for op in svc.operaciones if op.ventana is not None]
+    return con == [OP_VENTANA_OS2]
 
 
 def _resolver_callers(nombres, svc, srv, por_nombre, pers, archivo, clave):

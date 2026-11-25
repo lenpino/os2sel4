@@ -54,6 +54,7 @@
 #include "objclient.h"
 #include "paginacion.h"
 #include "kal42_boot.h"
+#include "os2bloque.h"
 #include "os2name.h"
 #include "os2tick.h"
 #include "salidas.h"
@@ -569,22 +570,42 @@ static void publicar_objetos(struct hilo *h)
     } while (n == LOTE_LDT);
 }
 
+/*
+ * Address of the environment block of the process (Spec H7, R2; D-291, 1):
+ * thread_start gives it to every thread, and it is one value for the whole
+ * process. The first thread stores it; another value is an internal error.
+ * The conversion monitor.exec_block reads its current content.
+ */
+static uint32_t entorno_proceso;
+
+static void fijar_entorno(struct hilo *h, uint32_t env)
+{
+    uint32_t previo = 0;
+
+    if (env == 0)
+        interno(h, "os2proc.thread_start env", 0, env);
+    if (!__atomic_compare_exchange_n(&entorno_proceso, &previo, env, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE) &&
+        previo != env)
+        interno(h, "os2proc.thread_start env", 0, env);
+}
+
 static void hilo(uint32_t tid) __attribute__((noreturn));
 static void hilo(uint32_t tid)
 {
     struct hilo *h = &hilos[tid];
-    uint32_t esp = 0, tib = 0, pgdir = 0, tlm = 0, st;
+    uint32_t esp = 0, tib = 0, pgdir = 0, tlm = 0, env = 0, st;
 
     h->tid = tid;
     h->vcpu = GEN_SLOT_VCPU(tid);
     h->yo = (struct gen_caller){ GEN_KIND_OS2, kal42_boot()->pid, tid };
-    st = gen_os2proc_thread_start(&h->eip, &esp, &tib, &pgdir, &tlm);
+    st = gen_os2proc_thread_start(&h->eip, &esp, &tib, &pgdir, &tlm, &env);
     if (st != 0) {
         kal42_puts("monitor: os2proc.thread_start devolvió ");
         kal42_put_dec(st);
         kal42_puts("\n");
         esperar_siempre();
     }
+    fijar_entorno(h, env);
     preparar(h, esp, tib, pgdir, tlm);
     publicar_objetos(h);
     bucle(h);
@@ -677,6 +698,24 @@ uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32
     for (i = 0; i < largo && largo <= cap; i++)
         buf[i] = (uint8_t)canon[i];
     return GEN_MONITOR_FILE_NAME_OK;
+}
+
+_Static_assert(OS2BLOQUE_OK == GEN_MONITOR_EXEC_BLOCK_OK, "os2bloque");
+_Static_assert(OS2BLOQUE_LARGO == GEN_MONITOR_EXEC_BLOCK_LARGO, "os2bloque");
+_Static_assert(OS2BLOQUE_FALLA == GEN_MONITOR_EXEC_BLOCK_FALLA, "os2bloque");
+
+/*
+ * Conversion monitor.exec_block (Spec H7, R2; D-290, D-291): pName, pArg and
+ * pEnv of DosExecPgm, and the current environment of the process, into the
+ * block of the Spec H7, written into the window of the call (buf) with
+ * lib/os2bloque, page by page and never past cap (the window, 16 KB).
+ */
+uint32_t gen_monitor_exec_block(uint32_t addr, uint32_t addr2, uint32_t addr3, uint8_t *buf, uint32_t cap,
+                                uint32_t *len)
+{
+    uint32_t padre = __atomic_load_n(&entorno_proceso, __ATOMIC_ACQUIRE);
+
+    return (uint32_t)os2bloque_armar(gen_guest_read, addr, addr2, addr3, padre, buf, cap, len);
 }
 
 /*

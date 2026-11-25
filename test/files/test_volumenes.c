@@ -393,6 +393,42 @@ static uint32_t mismos_bytes(const uint8_t *a, size_t len)
     return comparados;
 }
 
+/* --- files.exists (Spec H7, R2; D-291, 3) ------------------------------------------ */
+
+static enum os_status existe(const char *ruta, uint32_t *dir)
+{
+    *dir = 0xEEu;
+    return files_existe(&fs, ruta, (uint32_t)strlen(ruta), dir);
+}
+
+static void existencia(void)
+{
+    uint32_t d, acc;
+
+    preparar();
+    /* bootfs: the CPIO, with the rule of names of the volume (ASCII case, D-282). */
+    CHECK_EQ(existe("/bootfs/hello.exe", &d), OS_OK);
+    CHECK_EQ(d, 0);
+    CHECK_EQ(existe("/bootfs/HELLO.EXE", &d), OS_OK);
+    CHECK_EQ(existe("/bootfs/WTOUCH.EXE", &d), OS_OK);
+    CHECK_EQ(existe("/bootfs/NADA.EXE", &d), OS_NOT_FOUND);
+    CHECK_EQ(existe("/bootfs/OCULTO.DLL", &d), OS_NOT_FOUND);   /* not in the root */
+    CHECK_EQ(existe("/bootfs/lib/OCULTO.DLL", &d), OS_INVALID_ARGUMENT);
+    /* ram: empty, then a file created by an open; a close does not remove it. */
+    CHECK_EQ(existe("/ram/HIJOS.EXE", &d), OS_NOT_FOUND);
+    CHECK_EQ(abrir(P1, 1, "/ram/Hijos.Exe", CREA, R | W | DW, 0, &acc), OS_OK);
+    CHECK_EQ(existe("/ram/HIJOS.EXE", &d), OS_OK);
+    files_cerrar(&fs, P1, hd(1));
+    CHECK_EQ(existe("/ram/hijos.exe", &d), OS_OK);
+    /* Paths that files does not take, and a volume that is not mounted. */
+    CHECK_EQ(existe("", &d), OS_INVALID_ARGUMENT);
+    CHECK_EQ(existe("bootfs/hello.exe", &d), OS_INVALID_ARGUMENT);
+    CHECK_EQ(existe("/bootfs/", &d), OS_INVALID_ARGUMENT);
+    CHECK_EQ(existe("/fat/hello.exe", &d), OS_NOT_FOUND);
+    /* It holds nothing: a write-deny open of the same file still works. */
+    CHECK_EQ(abrir(P2, 2, "/ram/HIJOS.EXE", GEN_OBJREF_OPEN_EXISTING, R | W | DW, 0, &acc), OS_OK);
+}
+
 static void invariante(const char *archivo)
 {
     FILE *f;
@@ -428,6 +464,7 @@ int main(int argc, char **argv)
     nombres_ram();
     bootfs_solo_lectura();
     retenciones();
+    existencia();
     invariante(argc > 1 ? argv[1] : 0);
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;

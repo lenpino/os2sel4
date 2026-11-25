@@ -40,6 +40,8 @@ class Contenido(unittest.TestCase):
         # and since R7 the module TEXT32, which hello.exe does not import (test_h6).
         # Since Spec H6b (R4; D-276), the local DosFlatToSel (425) and DosSelToFlat (426),
         # and since R6 the 16-bit modules VIOCALLS and KBDCALLS (test_h6b).
+        # Since Spec H7 (R1), DosQueryModuleName (320), and since R2 DosKillProcess (235),
+        # DosWaitChild (280) and DosExecPgm (283).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports
                 if e.clase not in ("private", "provisional") and d.nombre not in ("TEXT32", "VIOCALLS", "KBDCALLS")}
         esperado = importaciones_de_hello()
@@ -48,7 +50,7 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.334", "DOSCALLS.335",
                                            "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281", "DOSCALLS.273",
                                            "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426",
-                                           "DOSCALLS.320"})
+                                           "DOSCALLS.320", "DOSCALLS.235", "DOSCALLS.280", "DOSCALLS.283"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -276,6 +278,12 @@ class Contenido(unittest.TestCase):
             "os2proc.term_done": (11, False, []),
             "os2proc.ldt_objects": (12, True, []),   # Spec H6b, R3
             "os2proc.query_module_name": (13, True, ["ERROR_INVALID_HANDLE", "ERROR_BAD_LENGTH"]),   # Spec H7, R1
+            "os2proc.exec_pgm": (14, True, ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND",   # Spec H7, R2
+                                            "ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA", "ERROR_NO_PROC_SLOTS",
+                                            "ERROR_BAD_EXE_FORMAT"]),
+            "os2proc.wait_child": (15, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
+                                              "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]),
+            "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -310,6 +318,7 @@ class Contenido(unittest.TestCase):
             273: "objects.open", 281: "io.read", 282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
             320: "os2proc.query_module_name",   # Spec H7, R1
+            235: "os2proc.kill_process", 280: "os2proc.wait_child", 283: "os2proc.exec_pgm",   # Spec H7, R2
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",

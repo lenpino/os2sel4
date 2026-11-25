@@ -21,6 +21,10 @@ in = [
 # (directory at +0, table at +0x1000, thread-local frame at +0x2000) and tlm
 # the linear address of the thread-local page. Every thread runs with guest
 # paging: the monitor rejects pgdir = 0 (internal error) since R3.
+# Spec H7, R2 (D-291, 1): env is the address of the environment block of the
+# process (D-38), one value for every thread of the process that does not
+# change while it lives; the monitor reads its current content in every
+# DosExecPgm (conversion monitor.exec_block).
 [[op]]
 name = "thread_start"
 id = 2
@@ -32,6 +36,7 @@ out = [
   { name = "tib",   type = "u32" },
   { name = "pgdir", type = "u32" },
   { name = "tlm",   type = "u32" },
+  { name = "env",   type = "u32" },
 ]
 
 # Exception or unexpected exit of the guest (D-89, D-90). kind: 1 exception,
@@ -218,4 +223,72 @@ in = [
 ]
 out = [
   { name = "name", type = "bytes", max = 264 },
+]
+
+# DosExecPgm (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292). block is the
+# block of the Spec H7 («Bloque de DosExecPgm»), built by the conversion
+# monitor.exec_block and sent whole in the window of the call: the only
+# operation outside core/ with a window (D-290, 3). The handler copies it to
+# memory of its own before anything else and never touches the window again
+# (D-292, 3). The transport answers OK; the APIRET of the API is apiret
+# (D-291, 4), and errors lists the values it may carry. With apiret != 0,
+# objname holds the object of D-203 (the name as invoked, the full path or the
+# module); the map copies it up to cbObjname and does not write RESULTCODES.
+# flag: EXEC_SYNC (0) defers the reply until the child ends (codes of its
+# end); EXEC_ASYNC (1) and EXEC_ASYNCRESULT (2) answer at once with the PID in
+# code_terminate and 0 in code_result. The deferred reply carries no objname.
+[[op]]
+name = "exec_pgm"
+id = 14
+reply = true
+deferred = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
+          "ERROR_NO_PROC_SLOTS", "ERROR_BAD_EXE_FORMAT"]
+in = [
+  { name = "flag",  type = "u32" },
+  { name = "block", type = "bytes", max = 16384, window = true },
+]
+out = [
+  { name = "apiret",         type = "u32" },
+  { name = "code_terminate", type = "u32" },
+  { name = "code_result",    type = "u32" },
+  { name = "objname",        type = "bytes", max = 264 },
+]
+
+# DosWaitChild (Spec H7, R2; D-286): action DCWA_PROCESS (0) or
+# DCWA_PROCESSTREE (1), option DCWW_WAIT (0) or DCWW_NOWAIT (1); another value
+# gives 13 (observed, HIJOS). pid 0 is any child. No child (or a pid that is
+# not a child), 128; with NOWAIT and the child alive, 129. A child of
+# EXEC_ASYNC counts as alive while it runs, and the end of the wait on it
+# gives 128 (no result; HIJOS, 2026-11-25b). Otherwise the reply is deferred
+# until a child ends. ended is the PID of the child whose codes it returns.
+[[op]]
+name = "wait_child"
+id = 15
+reply = true
+deferred = true
+errors = ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA", "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]
+in = [
+  { name = "action", type = "u32" },
+  { name = "option", type = "u32" },
+  { name = "pid",    type = "u32" },
+]
+out = [
+  { name = "code_terminate", type = "u32" },
+  { name = "code_result",    type = "u32" },
+  { name = "ended",          type = "u32" },
+]
+
+# DosKillProcess (Spec H7, R2; D-286): action DKP_PROCESSTREE (0) or
+# DKP_PROCESS (1); another value gives 13. pid must be a live child (or, with
+# the tree, a live descendant); otherwise 303 (observed on a PID already
+# collected, HIJOS). The child ends with TC_KILLPROCESS (3) and result 0.
+[[op]]
+name = "kill_process"
+id = 16
+reply = true
+errors = ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]
+in = [
+  { name = "action", type = "u32" },
+  { name = "pid",    type = "u32" },
 ]

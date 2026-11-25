@@ -7,7 +7,7 @@ Produces the types and statuses (`include/os_tipos.h`), the interfaces
 returns a dict {relative path: text}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, INTERNO, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
+from modelo import (CLIENTES, CNODE_BITS, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
                     VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
 
@@ -609,12 +609,18 @@ class _Api:
         s = self.segs[p.to]
         dirp = self.arg(p.nombre)
         pref = _motivo_c(conv, "")
-        self.e(f"    /* {p.nombre}: convert {conv.nombre} (Spec S12, R4) */")
-        self.e(f"    motivo = {conv.funcion}({dirp}, gen_seg_buf({s}), gen_min({campo.max}u, gen_max_bytes()), "
-               f"&len_{p.nombre});")
+        extra = "".join(f"{self.arg(n)}, " for n in p.con or ())
+        if conv.a_ventana:
+            # Spec H7, R2 (D-290): the hook writes the whole block into the window of the call.
+            buf, limite = "GEN_WINDOW_TASK_PTR(ranura)", f"gen_min({campo.max}u, GEN_WINDOW_BYTES)"
+            self.e(f"    /* {p.nombre}: convert {conv.nombre} into the window (Spec H7, R2; D-290) */")
+        else:
+            buf, limite = f"gen_seg_buf({s})", f"gen_min({campo.max}u, gen_max_bytes())"
+            self.e(f"    /* {p.nombre}: convert {conv.nombre} (Spec S12, R4) */")
+        self.e(f"    motivo = {conv.funcion}({dirp}, {extra}{buf}, {limite}, &len_{p.nombre});")
         self.e("    switch (motivo) {")
         self.e(f"    case {pref}{conv.motivos[0]}:")
-        self.e(f"        if (len_{p.nombre} > gen_min({campo.max}u, gen_max_bytes()))")
+        self.e(f"        if (len_{p.nombre} > {limite})")
         self.e(f"            {self.interno('OS_INTERNAL')}")
         self.e("        break;")
         for m in conv.motivos_con_apiret():
@@ -780,10 +786,12 @@ class _Api:
         frag = op.suma is not None
         vent = op.ventana
         # Capacity (outputs) or size (inputs) of every ptr with a bytes.
-        cap = {p.nombre: f"cap_{p.nombre}" for p in escribe if op.campo_out(p.desde).tipo == "bytes"}
+        cap = {p.nombre: f"cap_{p.nombre}" for p in escribe
+               if p.desdes is None and op.campo_out(p.desde).tipo == "bytes"}
         tam = {p.nombre: f"len_{p.nombre}" for p in lee if op.campo_in(p.to).tipo == "bytes"}
         val = {p.nombre: f"v_{p.nombre}" for p in lee if op.campo_in(p.to).tipo != "bytes"}
-        escalares_out = [p for p in escribe if p.nombre not in cap]
+        escalares_out = [p for p in escribe if p.nombre not in cap and p.desdes is None]
+        listas_out = [p for p in escribe if p.desdes is not None]   # Spec H7, R2 (D-290, 6)
         enlazado = {q.to: q for q in exp.params if q.to is not None}
         tablas_in = [c for c in op.entradas
                      if c.tipo != "bytes" and c.nombre in enlazado
@@ -818,11 +826,13 @@ class _Api:
                 self.e(f"    uint32_t l_{p.nombre}, c_{p.nombre};")
         for p in escalares_out:
             self.e(f"    uint32_t o_{p.nombre};")
+        for p in listas_out:
+            self.e(f"    uint32_t o_{p.nombre}[{len(p.desdes)}];")
         for c in tablas_in:
             self.e(f"    gen_word_t w_{c.nombre};")
         if conv_bytes:
             self.e("    uint32_t motivo;")
-        if frag or vent is not None:
+        if frag or (vent is not None and not any(q.conversion.a_ventana for q in conv_bytes)):
             self.e("    uint64_t suma;")
         if op.reply or exp.especiales:
             self.e("    uint32_t ret;")
@@ -950,13 +960,19 @@ class _Api:
             self.e("}")
             return "\n".join(self.l)
 
-        if vent is not None:
+        conv_ventana = next((q for q in conv_bytes if q.conversion.a_ventana), None)
+        if conv_ventana is not None:
+            self.emitir_ventana_convertida(conv_ventana)
+        elif vent is not None:
             self.emitir_ventana(tam, cap)
         elif frag:
             self.emitir_fragmentos(lee, tam)
         else:
             self.llamada()
-        self.traducir(op, 4)
+        if exp.apiret is not None:
+            self.traducir_apiret(op)
+        else:
+            self.traducir(op, 4)
         if op.invalida:
             p = next(q for q in exp.params if q.to == op.invalida)
             self.e("    if (ret == 0)")
@@ -979,8 +995,20 @@ class _Api:
             self.e("        return ret;")
         for p in estructuras:
             self.escribir_struct(p)
+        if exp.apiret is not None:
+            # Spec H7, R2 (D-291, 4): the bytes output (pObjname) with any APIRET,
+            # the scalar ones only with 0 (D-203: no RESULTCODES on an error).
+            escribe = ([q for q in escribe if q.nombre in cap] +
+                       [None] + [q for q in escribe if q.nombre not in cap])
         for p in escribe:
+            if p is None:
+                self.e("    if (ret != 0)")
+                self.e("        return ret;")
+                continue
             dirp = self.arg(p.nombre)
+            if p.desdes is not None:
+                self.salida_lista(p)
+                continue
             campo = op.campo_out(p.desde)
             if campo.tipo == "bytes" and campo.window:
                 continue   # copied chunk by chunk (emitir_ventana)
@@ -1089,6 +1117,54 @@ class _Api:
         condicion = (f"{cond_palabra} && rep.w[0] == 0 && parte >= n && hecho < {total}"
                      if continua else "0")
         self.e(f"        }} while ({condicion});")
+        self.e("    }")
+
+    def emitir_ventana_convertida(self, q):
+        """Spec H7, R2 (D-290): the block that the conversion left in the window
+        goes in a single chunk: by the window above the threshold, otherwise
+        copied into the message. Without fragments: the conversion already
+        refused a block larger than the window (LARGO)."""
+        c = self.op.ventana
+        s = self.segs[c.nombre]
+        w = len(self.win)
+        self.e("    {")
+        self.e("        const uint8_t *ven = GEN_WINDOW_TASK_PTR(ranura);")
+        self.e(f"        int via = len_{q.nombre} > GEN_WINDOW_THRESHOLD;")
+        self.e("        uint32_t i;")
+        self.e("")
+        self.e("        if (!via) {")
+        self.e(f"            for (i = 0; i < len_{q.nombre}; i++)")
+        self.e(f"                gen_seg_buf({s})[i] = ven[i];")
+        self.e("        }")
+        self.e(f"        req.w[{w}] = via ? len_{q.nombre} : 0;")
+        self.e(f"        req.seg_len[{s}] = via ? 0 : len_{q.nombre};")
+        self.llamada(8)
+        self.e("    }")
+
+    def traducir_apiret(self, op):
+        """Spec H7, R2 (D-291, 4): the transport answers OK; the APIRET is the
+        output apiret, one of the errors of the operation or 0. Anything else,
+        and a malformed reply, is an internal error (D-92)."""
+        k = self.wout[self.exp.apiret]
+        self.e(f"    if (rep.nwords < {1 + len(self.wout)} || rep.w[0] != 0)")
+        self.e(f"        {self.interno('rep.nwords == 0 ? OS_INTERNAL : rep.w[0]')}")
+        casos = " ".join(f"case {e}:" for e in op.estados())
+        self.e(f"    switch (rep.w[{k}]) {{")
+        self.e(f"    case 0: {casos}")
+        self.e(f"        ret = (uint32_t)rep.w[{k}];")
+        self.e("        break;")
+        self.e(f"    default: {self.interno(f'rep.w[{k}]')}")
+        self.e("    }")
+
+    def salida_lista(self, p):
+        """Spec H7, R2 (D-290, 6): u32 outputs in order, 4 bytes each, into ptr p."""
+        dirp = self.arg(p.nombre)
+        self.e(f"    /* {p.nombre} <- {', '.join(p.desdes)} (u32) */")
+        for i, n in enumerate(p.desdes):
+            self.e(f"    o_{p.nombre}[{i}] = (uint32_t)rep.w[{self.wout[n]}];")
+        self.e(f"    if (gen_guest_write({dirp}, o_{p.nombre}, {4 * len(p.desdes)}) != 0) {{")
+        self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
+        self.e(f"        {self.mala(dirp)}")
         self.e("    }")
 
     def extension(self, total):
@@ -1276,7 +1352,8 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status);
  */
 """
         h += "".join(f"#define {_motivo_c(conv, m)} {i}u\n" for i, m in enumerate(conv.motivos))
-        h += f"uint32_t {conv.funcion}(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len);\n"
+        extra = "".join(f"uint32_t addr{i + 2}, " for i in range(conv.extra))
+        h += f"uint32_t {conv.funcion}(uint32_t addr, {extra}uint8_t *buf, uint32_t cap, uint32_t *len);\n"
     c = [
         CABECERA,
         '#include "gen_dispatch.h"',
@@ -1489,7 +1566,8 @@ def _prototipo_defer(op):
 def _prototipo_reply(op):
     # Spec S10, R8 (D-209): in idl/os2/ the deferred reply carries an APIRET.
     args = ["gen_token_t token", "enum os_status st" if op.servicio.capa == "core" else "uint32_t st"]
-    args += [f"{_ctipo(c.tipo)} {c.nombre}" for c in op.salidas]
+    # Spec H7, R2 (D-291, 4): a deferred reply carries no bytes (exec_pgm: no objname).
+    args += [f"{_ctipo(c.tipo)} {c.nombre}" for c in op.salidas if c.tipo != "bytes"]
     return f"void gen_{op.servicio.nombre}_{op.nombre}_reply({', '.join(args)})"
 
 
@@ -1720,7 +1798,8 @@ def _demux(s, servidor, srv):
             "    rep.w[0] = (gen_word_t)st;",
         ]
         for x in op.salidas:
-            c.append(f"    rep.w[{wout[x.nombre]}] = {_a_palabra(x.tipo, x.nombre)};")
+            if x.tipo != "bytes":
+                c.append(f"    rep.w[{wout[x.nombre]}] = {_a_palabra(x.tipo, x.nombre)};")
         c += ["    gen_defer_reply(token, &rep);", "}"]
     base = f"servers/{servidor}/gen_{s.nombre}_demux"
     return {
@@ -1744,7 +1823,10 @@ def _cliente(s):
          + ("neutro, D-128" if s.capa == "core" else "APIRET") + "); si un bytes no cabe\n"
          " * en un mensaje o la respuesta llega mal formada, "
          + ("OS_INVALID_ARGUMENT u OS_INTERNAL" if s.capa == "core" else "ERROR_INVALID_PARAMETER") + ".\n */", ""]
-    h += [f"{_prototipo_cliente(op)};" for op in s.operaciones]
+    # Spec H7, R2 (D-292, 2): no client stub for OP_VENTANA_OS2, which only the
+    # monitor calls for an OS/2 thread (the personality rejects other callers).
+    ops_cliente = [op for op in s.operaciones if op.nombre_completo != OP_VENTANA_OS2]
+    h += [f"{_prototipo_cliente(op)};" for op in ops_cliente]
     c = [
         CABECERA,
         f'#include "{nombre_h}"',
@@ -1795,7 +1877,7 @@ def _cliente(s):
             "}",
             "",
         ]
-    for op in s.operaciones:
+    for op in ops_cliente:
         if op.ventana is not None:
             c += _cliente_ventana(s, op)
             continue

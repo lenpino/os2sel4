@@ -95,6 +95,9 @@ static enum os_status xfer_drain(void *ctx, os_procid_t proc, uint32_t k)
 
     (void)ctx;
     for (i = 0; i < n; i++) {
+        /* Not the personality itself (D-292, 1): no call to itself; its window is copied at once (D-292, 3). */
+        if (servidores[i] == GEN_SERVER_PERSONALITY)
+            continue;
         if ((st = gen_xfer_drain(servidores[i], proc, k)) != OS_OK)
             return st;
     }
@@ -183,6 +186,24 @@ static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, con
     return OS_OK;
 }
 
+/*
+ * files.exists (Spec H7, R2; D-291, 3) in the first implementer of files. An
+ * image without files has no volumes: nothing exists, and DosExecPgm gives 2.
+ */
+static enum os_status files_existe(void *ctx, const char *ruta, uint32_t len, uint32_t *dir)
+{
+    static const uint32_t implementan = GEN_IMPLEMENTS_FILES;   /* a variable: -Wtype-limits with 0 */
+    uint32_t s;
+
+    (void)ctx;
+    *dir = 0;
+    for (s = 0; s < 32; s++) {
+        if (implementan & (1u << s))
+            return gen_files_exists(s, ruta, len, dir);
+    }
+    return OS_NOT_FOUND;
+}
+
 static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t index)
 {
     os_handle_t h;
@@ -230,6 +251,7 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
     .files_hold = files_hold,
+    .files_existe = files_existe,
     .objects_install = objects_install,
     .aviso = aviso,
 };

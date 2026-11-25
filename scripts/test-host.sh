@@ -77,6 +77,10 @@ make -s -C "$ROOT/test/os2tick" run
 
 echo "== nombres de archivo de la fachada (test/os2name, Spec S12): lib/os2name con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/os2name" run
+echo "== bloque de DosExecPgm (test/os2bloque, Spec H7, R2): lib/os2bloque con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2bloque" run
+echo "== procesos hijos (test/os2hijos, Spec H7, R2): lib/os2hijos con ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/os2hijos" run
 
 echo "== sesión de texto (test/textses, Spec H6, R4): lib/textses con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/textses" run

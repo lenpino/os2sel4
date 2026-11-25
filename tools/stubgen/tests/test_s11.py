@@ -47,8 +47,9 @@ class VentanaLimites(unittest.TestCase):
         codigo, err, h, c = generar()
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_BITS 14", h)
-        self.assertIn("#define GEN_WINDOW_N 2", h)   # console and files (Spec S12, R2)
-        self.assertIn("#define GEN_WINDOW_SERVERS { 3, 9 }", h)
+        # console and files (Spec S12, R2) and, since Spec H7 (R2; D-290), os2.
+        self.assertIn("#define GEN_WINDOW_N 3", h)
+        self.assertIn("#define GEN_WINDOW_SERVERS { 1, 3, 9 }", h)
         self.assertIn("#define GEN_WINDOW_TASK_BASE 0x1200000000ull", h)
         self.assertIn("#define GEN_WINDOW_SERVER_BASE 0x6000000000ull", h)
         self.assertIn("#define GEN_WINDOW_STEP 0x20000ull", h)
@@ -70,7 +71,8 @@ class VentanaLimites(unittest.TestCase):
         # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
         # The console and files (Spec S12, R2) lose the window, and the console
         # the text service, whose cells go by the window (Spec H6, R5), with its
-        # map TEXT32 (R7) and, since Spec H6b (R6), the 16-bit maps.
+        # map TEXT32 (R7) and, since Spec H6b (R6), the 16-bit maps. Only os2
+        # keeps it, for os2proc.exec_pgm (Spec H7, R2; D-290).
         codigo, err, h, _ = generar(("idl/core/text.toml", None, None), ("api/text32.toml", None, None),
                                     ("api/viocalls.toml", None, None), ("api/kbdcalls.toml", None, None),
                                     ("idl/servers.toml", "window = true ", "window = false "),
@@ -79,7 +81,8 @@ class VentanaLimites(unittest.TestCase):
                                     ("idl/core/io.toml", 'fragment = { sum = "n" }\n', ""),
                                     ("idl/core/io.toml", 'max = 65536, window = true, count = "n"', "max = 440"))
         self.assertEqual((codigo, err), (0, ""))
-        self.assertIn("#define GEN_WINDOW_N 0", h)
+        self.assertIn("#define GEN_WINDOW_N 1", h)
+        self.assertIn("#define GEN_WINDOW_SERVERS { 1 }", h)
 
     def test_window_no_booleano(self):
         codigo, err, _, _ = generar(("idl/servers.toml", "window = true ", "window = 1 "))

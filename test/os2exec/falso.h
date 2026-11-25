@@ -100,4 +100,8 @@ int falso_regiones_de(uint64_t proc);
 /* Host address of [addr, addr + size) of proc, or NULL if not committed. */
 uint8_t *falso_mem(uint64_t proc, uint32_t addr, uint32_t size);
 
+/* files.exists (Spec H7, R2): «;<path>;» per existing path, and the queries made. */
+extern const char *falso_existentes;
+extern char falso_consultas[1024];
+
 #endif /* FALSO_H */

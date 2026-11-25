@@ -79,5 +79,6 @@ boot_order = 6
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create, vmctl and objects.install
+window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
 bootfs = true                # receives the CPIO read-only (D-53)
 calls = ["root", "proc", "objects", "memory", "console", "time"]

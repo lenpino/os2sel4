@@ -14,6 +14,9 @@ dir = filespec('D', yo) || strip(filespec('P', yo), 'T', '\')
 call directory dir
 /* The probe DLLs are next to the EXEs. */
 'SET BEGINLIBPATH=' || dir
+/* HIJOS, case vigente (Spec H7, R2): a variable that the probe changes in place in its own
+   environment block; the image h7 of os2sel4 has the same one in startup_env. */
+'SET HIJOSVAR=0'
 'IF NOT EXIST OUT\NUL MD OUT'
 
 /* Redirection: AMBOS = handles 1 and 2 to the file; SOLO1 = handle 1 to the

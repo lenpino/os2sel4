@@ -15,11 +15,12 @@ LIB := $(RAIZ)/lib/os2exec
 MEM := $(RAIZ)/lib/os2mem
 LX := $(RAIZ)/lib/lx
 HOST := $(RAIZ)/test/host
-FUENTES := $(LIB)/registro.c $(LIB)/proceso.c $(LIB)/ldt.c $(MEM)/arena.c $(MEM)/flags.c $(MEM)/os2mem.c $(LX)/lx.c
+FUENTES := $(LIB)/registro.c $(LIB)/proceso.c $(LIB)/ldt.c $(LIB)/busqueda.c $(MEM)/arena.c $(MEM)/flags.c \
+	$(MEM)/os2mem.c $(LX)/lx.c $(RAIZ)/lib/os2name/os2name.c
 CABECERAS := $(LIB)/os2exec.h $(LIB)/arranque.h $(MEM)/arena.h $(MEM)/os2mem.h $(LX)/lx.h
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
-INC := -I$(LIB) -I$(MEM) -I$(LX) -I$(GEN)/include -I$(GEN)/loader -I$(RAIZ)/lib/epoch -I$(RAIZ)/lib/selectores
+INC := -I$(LIB) -I$(MEM) -I$(LX) -I$(RAIZ)/lib/os2name -I$(GEN)/include -I$(GEN)/loader -I$(RAIZ)/lib/epoch -I$(RAIZ)/lib/selectores
 CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) $(INC) -I$(HOST) -I$(OUT)
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin \
 	-fno-tree-loop-distribute-patterns $(INC)

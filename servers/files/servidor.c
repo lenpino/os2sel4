@@ -160,6 +160,14 @@ enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t
     return files_retener(&fs, proc, (const char *)name, name_len, mode);
 }
 
+/* files.exists (Spec H7, R2; D-291, 3): only the personality (callers in the IDL, D-201). */
+enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len,
+                                      uint32_t *dir)
+{
+    (void)caller;
+    return files_existe(&fs, (const char *)name, name_len, dir);
+}
+
 /* There is no object to register without an open (D-256). */
 enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
                                     uint32_t rights)

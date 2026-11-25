@@ -290,3 +290,38 @@ source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRelea
 name = "ERROR_TIMEOUT"
 value = 640
 source = "fuentes.md, «Semáforo mutex»: cp1.inf, «Return Value» de DosRequestMutexSem"
+
+# DosExecPgm, DosWaitChild and DosKillProcess (Spec H7, R2): the return lists
+# of cp1.inf («Return Value», toc:454, toc:1947 and toc:706), the values
+# observed in ArcaOS (HIJOS and EXECERR) and the names of bseerr.h, per the rows
+# «Procesos, handles, pipes y excepciones» and «Hijo de DosExecPgm» of
+# docs/fuentes.md.
+[[error]]
+name = "ERROR_INVALID_DATA"
+value = 13
+source = "fuentes.md, «Hijo de DosExecPgm»: cp1.inf, toc:454, toc:1947 y toc:706; observado: action u option inválidos de DosWaitChild (HIJOS, ArcaOS 20.45)"
+
+[[error]]
+name = "ERROR_NO_PROC_SLOTS"
+value = 89
+source = "fuentes.md, «Hijo de DosExecPgm»: cp1.inf, toc:454"
+
+[[error]]
+name = "ERROR_WAIT_NO_CHILDREN"
+value = 128
+source = "fuentes.md, «Procesos, handles, pipes y excepciones»: bseerr.h; cp1.inf, toc:1947; observado (HIJOS)"
+
+[[error]]
+name = "ERROR_CHILD_NOT_COMPLETE"
+value = 129
+source = "fuentes.md, «Procesos, handles, pipes y excepciones»: bseerr.h; cp1.inf, toc:1947; observado (HIJOS)"
+
+[[error]]
+name = "ERROR_BAD_EXE_FORMAT"
+value = 193
+source = "fuentes.md, EXECERR: observado en ArcaOS (D-203), un archivo que no es LX"
+
+[[error]]
+name = "ERROR_INVALID_PROCID"
+value = 303
+source = "fuentes.md, «Procesos, handles, pipes y excepciones»: bseerr.h; cp1.inf, toc:706; observado: DosKillProcess sobre un PID ya recogido (HIJOS)"

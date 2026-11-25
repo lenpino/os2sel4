@@ -529,6 +529,62 @@ params = [
   { name = "pch",    type = "ptr", dir = "out", size = "cbName", from = "name" },
 ]
 
+# DosExecPgm (Spec H7, R2; D-26, D-203, D-290, D-291): the block of pName,
+# pArg and pEnv goes in the window (monitor.exec_block); the APIRET is the
+# output apiret (D-291, 4). pObjname is written with any APIRET, up to
+# cbObjname; pRes only with 0. on_bad_pointer = "error" (487), provisional:
+# ArcaOS was not observed with an invalid pointer. LARGO (block over 16 KB,
+# a technical limit of os2sel4) gives 8, a provisional APIRET (D-290, 5).
+[[export]]
+ordinal = 283
+name = "DosExecPgm"
+kind = "remote"
+op = "os2proc.exec_pgm"
+on_bad_pointer = "error"
+apiret = "apiret"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (firma y ordinal 283) e «Hijo de DosExecPgm» (cp1.inf, toc:450 a toc:456); D-203, D-290 y D-291"
+params = [
+  { name = "pObjname",  type = "ptr", dir = "out", size = "cbObjname", from = "objname" },
+  { name = "cbObjname", type = "u32" },
+  { name = "execFlag",  type = "u32", to = "flag" },
+  { name = "pArg",      type = "addr" },
+  { name = "pEnv",      type = "addr" },
+  { name = "pRes",      type = "ptr", dir = "out", size = 8, from = ["code_terminate", "code_result"] },
+  { name = "pName",     type = "addr", to = "block", convert = "monitor.exec_block", convert_with = ["pArg", "pEnv"], convert_errors = { LARGO = "ERROR_NOT_ENOUGH_MEMORY" } },
+]
+
+# DosWaitChild (Spec H7, R2; D-286): deferred in the OS/2 server. pres and
+# ppid are written with any APIRET (os2/, as in S2): with an error they get
+# 0, a value not observed in ArcaOS (HIJOS does not read them then).
+# on_bad_pointer = "error" (487), provisional.
+[[export]]
+ordinal = 280
+name = "DosWaitChild"
+kind = "remote"
+op = "os2proc.wait_child"
+on_bad_pointer = "error"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal 280; cp1.inf, toc:1946 y toc:1949) e «Hijo de DosExecPgm» (toc:1947); observado en ArcaOS (HIJOS)"
+params = [
+  { name = "action", type = "u32", to = "action" },
+  { name = "option", type = "u32", to = "option" },
+  { name = "pres",   type = "ptr", dir = "out", size = 8, from = ["code_terminate", "code_result"] },
+  { name = "ppid",   type = "ptr", dir = "out", size = 4, from = "ended" },
+  { name = "pid",    type = "u32", to = "pid" },
+]
+
+# DosKillProcess (Spec H7, R2; D-286).
+[[export]]
+ordinal = 235
+name = "DosKillProcess"
+kind = "remote"
+op = "os2proc.kill_process"
+on_bad_pointer = "error"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal 235) e «Hijo de DosExecPgm» (cp1.inf, toc:706); observado en ArcaOS (HIJOS)"
+params = [
+  { name = "action", type = "u32", to = "action" },
+  { name = "pid",    type = "u32", to = "pid" },
+]
+
 [[export]]
 ordinal = 321
 name = "DosQueryProcAddr"

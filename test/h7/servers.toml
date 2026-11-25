@@ -98,8 +98,13 @@ boot_order = 7
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
+window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
 bootfs = true                # receives the CPIO read-only (D-53)
-# The dual probe ABREEXE (Spec H7, R0 and R1): it opens its own executable,
-# D:\ABREEXE.EXE (D-288), while it runs.
-startup = ["ABREEXE.EXE"]
+# The dual probes ABREEXE (Spec H7, R0 and R1: it opens its own executable,
+# D:\ABREEXE.EXE, D-288, while it runs) and, since R2, HIJOS (DosExecPgm,
+# DosWaitChild and DosKillProcess). The environment: PATH=D:\ for the search
+# of the EXE of DosExecPgm (decision 1 of R2) and HIJOSVAR=0, which S0.CMD
+# sets in ArcaOS (case vigente of HIJOS).
+startup = ["ABREEXE.EXE", "HIJOS.EXE"]
+startup_env = ["HIJOSVAR=0", "PATH=D:\\"]
 calls = ["root", "proc", "objects", "memory", "console", "files", "time"]

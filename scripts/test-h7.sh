@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Integration test of the h7 image (Spec H7, R1; D-280 to D-283, D-288, D-289;
-# B only): the dual probe ABREEXE.EXE (test/h7/README.md).
+# Integration test of the h7 image (Spec H7, R1 and R2; D-280 to D-283,
+# D-286, D-288 to D-292; B only): the dual probes ABREEXE.EXE and HIJOS.EXE
+# (test/h7/README.md).
 #
 # Usage: scripts/test-h7.sh B
-#   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 60 s limit.
+#   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 120 s limit.
 #
 # Requires the image of scripts/build.sh B h7. Waits for «os2: arranque
-# terminado» on COM2 with a line of ABREEXE on COM1, and no line «os2: carga»
-# that fails nor any exception of the monitor. Then compares COM1 with the
-# ArcaOS reference test/fixtures/s0/ABREEXE.txt (scripts/s0-compare.py,
-# rules of test/s0/abreexe/reglas.txt), and runs test_volumenes of
+# terminado» on COM2 with lines of ABREEXE and HIJOS on COM1, and no line
+# «os2: carga» that fails, no internal or protocol end (tipo 3 and above),
+# no invalid block of DosExecPgm and no exception of the monitor. Since R2,
+# the children of HIJOS end with exceptions of the program on purpose (tipo
+# 1 and 2: cases acceso and division). Then compares COM1 with the ArcaOS
+# references test/fixtures/s0/ABREEXE.txt and HIJOS.txt (scripts/s0-compare.py,
+# rules of test/s0/<probe>/reglas.txt), and runs test_volumenes of
 # test/files in the container on the CPIO of this image: the invariant of
 # D-280 (2). Exits with 0 if both pass.
 
@@ -28,20 +32,21 @@ VM_DIR="$ROOT/out/B-h7/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B-h7/serial.log"
 COM1_LOG="$ROOT/out/B-h7/com1.log"
-REFERENCIA="$ROOT/test/fixtures/s0/ABREEXE.txt"
+REFERENCIAS="$ROOT/test/fixtures/s0/ABREEXE.txt $ROOT/test/fixtures/s0/HIJOS.txt"
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
-    if tr -d '\r' < "$LOG" | grep -aqE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion'; then
+    if tr -d '\r' < "$LOG" |
+        grep -aqE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion tipo=([3-9]|[1-9][0-9])|bloque invalido'; then
         echo "error en COM2"
         return 2
     fi
-    if tr -d '\r' < "$COM1_LOG" | grep -aq '^S0 ABREEXE\.' &&
+    if tr -d '\r' < "$COM1_LOG" | grep -aq '^S0 ABREEXE\.' && tr -d '\r' < "$COM1_LOG" | grep -aq '^S0 HIJOS\.' &&
         tr -d '\r' < "$LOG" | grep -aq 'os2: arranque terminado'; then
-        echo "ABREEXE terminó"
+        echo "ABREEXE y HIJOS terminaron"
         return 0
     fi
-    echo "esperando ABREEXE"
+    echo "esperando ABREEXE y HIJOS"
     return 1
 }
 
@@ -52,12 +57,14 @@ esperar() {
         salida=$(comprobar) || rc=$?
         if [ "$rc" -eq 0 ]; then
             time_ok "$LOG" "$CONFIG" >&2 || return 1
-            if [ ! -f "$REFERENCIA" ]; then
-                echo "test-h7: $salida en $((SECONDS - start)) s; falta la referencia $REFERENCIA" >&2
-                return 3
-            fi
-            python3 "$ROOT/scripts/s0-compare.py" "$REFERENCIA" "$COM1_LOG" >&2 || return 1
-            echo "test-h7: $salida y coincide con la referencia, en $((SECONDS - start)) s"
+            for ref in $REFERENCIAS; do
+                if [ ! -f "$ref" ]; then
+                    echo "test-h7: $salida en $((SECONDS - start)) s; falta la referencia $ref" >&2
+                    return 3
+                fi
+                python3 "$ROOT/scripts/s0-compare.py" "$ref" "$COM1_LOG" >&2 || return 1
+            done
+            echo "test-h7: $salida y coinciden con las referencias, en $((SECONDS - start)) s"
             return 0
         fi
         if [ "$rc" -eq 2 ]; then
@@ -83,7 +90,7 @@ echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"
 trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true' EXIT
 touch "$LOG" "$COM1_LOG"
 rc=0
-esperar 60 || rc=$?
+esperar 120 || rc=$?
 echo "== COM2 (serial.log)"
 tr -d '\r' < "$LOG" | grep -av '^\s*$'
 echo "== COM1 (com1.log)"

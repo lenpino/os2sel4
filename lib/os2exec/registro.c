@@ -13,8 +13,11 @@
 
 #define PAGINA 0x1000u
 
-/* Detail of a module missing from the bootfs. */
+/* Detail of a module missing from the bootfs, and of an import that does not exist. */
 static const char det_modulo[] = "módulo";
+static const char det_nombre[] = "nombre";
+static const char det_ordinal[] = "ordinal";
+static const char det_lx[] = "LX";
 
 /* --- Small helpers (standalone C: no libc) ---------------------------------------- */
 
@@ -242,7 +245,7 @@ static enum os_status registrar(struct os2exec *x, const char *nombre, size_t le
         return fallar(e, OS_NOT_FOUND, det_modulo, ruta, rlen, 0);
     m = &x->mod[x->nmod];
     if ((r = lx_open(&m->lx, f.datos, f.tam)) != LX_OK)
-        return fallar(e, OS_INVALID_ARGUMENT, "LX", ruta, rlen, (uint32_t)r);
+        return fallar(e, OS_INVALID_ARGUMENT, det_lx, ruta, rlen, (uint32_t)r);
     if ((st = revisar(&m->lx, tipo, ruta, rlen, e)) != OS_OK)
         return st;
     if (!extension(&m->lx, &menor, &fin))
@@ -448,7 +451,7 @@ static int resolver(void *arg, uint32_t imp, const char *nombre, size_t nlen, ui
         return fallar(r->e, OS_INVALID_ARGUMENT, "módulo importado", m->ruta, m->ruta_len, imp);
     t = &x->mod[m->deps[imp - 1]];
     if (nombre != 0 && lx_export_by_name(&t->lx, nombre, nlen, &ordinal) != LX_OK)
-        return fallar(r->e, OS_NOT_FOUND, "nombre", t->ruta, t->ruta_len, 0);
+        return fallar(r->e, OS_NOT_FOUND, det_nombre, t->ruta, t->ruta_len, 0);
     /* The private ordinals of DOSCALLS are not importable (Spec S6b, R1). */
     if (ordinal >= GEN_PRIVATE_ORDINAL_FIRST && ordinal <= GEN_PRIVATE_ORDINAL_LAST &&
         iguales_sin_mayusculas(t->ruta, t->ruta_len, OS2EXEC_DOSCALLS, sizeof OS2EXEC_DOSCALLS - 1))
@@ -459,7 +462,7 @@ static int resolver(void *arg, uint32_t imp, const char *nombre, size_t nlen, ui
         return 0;
     st = lx_entry(&t->lx, ordinal, &en);
     if (st == LX_E_RANGE)
-        return fallar(r->e, OS_NOT_FOUND, "ordinal", t->ruta, t->ruta_len, ordinal);
+        return fallar(r->e, OS_NOT_FOUND, det_ordinal, t->ruta, t->ruta_len, ordinal);
     if (st != LX_OK)
         return fallar(r->e, OS_INVALID_ARGUMENT, "entrada", t->ruta, t->ruta_len, ordinal);
     if (en.type == LX_ENTRY_FWD)
@@ -749,4 +752,24 @@ uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_pro
         }
     }
     return ERROR_INVALID_ADDRESS;
+}
+
+enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e)
+{
+    switch (e->estado) {
+    case OS_NOT_FOUND:
+        if (e->detalle == det_modulo)
+            return OS2EXEC_FALLO_MODULO;
+        if (e->detalle == det_nombre || e->detalle == det_ordinal)
+            return OS2EXEC_FALLO_IMPORTACION;
+        return OS2EXEC_FALLO_OTRO;
+    case OS_INVALID_ARGUMENT:
+        return e->detalle == det_lx ? OS2EXEC_FALLO_FORMATO : OS2EXEC_FALLO_RECHAZO;
+    case OS_NO_MEMORY:
+        return OS2EXEC_FALLO_MEMORIA;
+    case OS_QUOTA_EXCEEDED:
+        return OS2EXEC_FALLO_LIMITE;
+    default:
+        return OS2EXEC_FALLO_OTRO;
+    }
 }

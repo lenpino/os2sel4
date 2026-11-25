@@ -13,6 +13,9 @@
 #include "os2exec.h"
 #include "prueba.h"
 
+/* *env of os2exec_thread_start (Spec H7, R2; D-291, 1). */
+static uint32_t env_prueba;
+
 int prueba_fallas;
 int prueba_checks;
 
@@ -27,7 +30,7 @@ static struct {
 } orig[NARCH];
 
 static struct os2exec x;
-static const struct os2exec_config config = { "monitor", 7, 100, 0 };
+static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0 };
 static uint32_t semilla = 0x5EED6B;
 static unsigned variantes, cargas_ok;
 
@@ -57,7 +60,7 @@ static void probar(unsigned k, const uint8_t *d, size_t tam, const char *program
         uint32_t eip, esp, tib, pgdir, tlm;
 
         cargas_ok++;
-        CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+        CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
         CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
         CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
     }

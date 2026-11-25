@@ -18,6 +18,9 @@
 #include "os2exec.h"
 #include "prueba.h"
 
+/* *env of os2exec_thread_start (Spec H7, R2; D-291, 1). */
+static uint32_t env_prueba;
+
 static struct os2exec x;
 static struct os2exec_error err;
 
@@ -27,7 +30,7 @@ static const char *const bootfs[][2] = {
     { "DOSCALLS.DLL", "DOSCALLS.DLL" }, { "NLS.DLL", "NLS.DLL" },
 };
 
-static const struct os2exec_config config = { "monitor", 7, 100, 0 };
+static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0 };
 
 static void preparar(void)
 {
@@ -191,7 +194,7 @@ static void bloque_de_arranque(void)
     CHECK_EQ(leer32(pid, b + 0x30), 0);
 
     /* thread_start: trampoline, ESP = exe_esp - 4 with [ESP] = block, TIB block. */
-    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);
     /*
      * (TCB index, OS/2 TID of the TIB) must be the pair of the thread registry
      * (Spec S10, R5b): thread 1 is (1, 1). A registry (1, 2), or another TID
@@ -204,15 +207,15 @@ static void bloque_de_arranque(void)
     CHECK_EQ(p->hilos[0].tid_tib, 1);
     CHECK_EQ(leer32(pid, p->tib + 0x18), p->hilos[0].tid_tib);
     p->hilos[0].tid = 2;
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INTERNAL);
     p->hilos[0].tid = 1;
     p->hilos[0].tcb = 2;
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);
     p->hilos[0].tcb = 1;
     p->hilos[0].tid_tib = 2;
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INTERNAL);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INTERNAL);
     p->hilos[0].tid_tib = 1;
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, OS2EXEC_ORD_TRAMPOLINE, &en) == LX_OK);
     CHECK_EQ(eip, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);
     CHECK_EQ(esp, 0x22000 - 4);
@@ -221,7 +224,7 @@ static void bloque_de_arranque(void)
     /* Per-thread block and thread-local page (Spec S10, R3; D-205, D-206). */
     CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(1));
     CHECK_EQ(tlm, OS2EXEC_TLM);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);   /* only once */
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);   /* only once */
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
@@ -254,7 +257,7 @@ static void hilos(void)
     preparar();
     CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
     pid = os_procid_v(p->proc);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK(lx_entry(&x.mod[indice("DOSCALLS.DLL")].lx, 0xFFF3, &en) == LX_OK);
     CHECK_EQ(p->eip_hilo, os2exec_base_objeto(&x, (uint32_t)indice("DOSCALLS.DLL"), en.obj) + en.off);
     ord1 = leer32(pid, p->tib + 0x14);
@@ -289,14 +292,14 @@ static void hilos(void)
     CHECK_EQ(leer32(pid, h->tope - 8), 0x12345);      /* pfn, for DOS_THREAD_ENTRY */
     CHECK_EQ(leer32(pid, h->tope - 4), 0xABCD);       /* param */
     CHECK_EQ(internas_de(pid, 2), 3);
-    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK_EQ(eip, p->eip_hilo);
     CHECK_EQ(esp, h->tope - 8);
     CHECK_EQ(tib, h->tib);
     CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(2));
     CHECK_EQ(tlm, OS2EXEC_TLM);
     CHECK_EQ(h->estado, OS2EXEC_HILO_VIVO);
-    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);
     /* A thread created by thread 2 inherits from thread 2. */
     h->ulpri = 0x0301;
     /*
@@ -324,7 +327,7 @@ static void hilos(void)
     CHECK_EQ(tid, 5);
     CHECK_EQ(os2exec_hilo_de_tcb(p, 5)->estado, OS2EXEC_HILO_SUSPENDIDO);
     CHECK((falso_arrancados & 1u << 5) == 0);
-    CHECK_EQ(os2exec_thread_start(p, 5, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 5, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);
     CHECK_EQ(os2exec_reanudar_hilo(&x, p, 5, &err), 0);
     CHECK(falso_arrancados & 1u << 5);
     CHECK_EQ(os2exec_reanudar_hilo(&x, p, 5, &err), ERROR_NOT_FROZEN);
@@ -664,6 +667,109 @@ static void tib_y_entorno(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
+/* --- Spec H7, R2: the child of DosExecPgm (D-290, D-291) ------------------------------------- */
+
+/*
+ * The environment block of a child: the lists of the block copied as they are
+ * (pEnv and pArg), the resolved path in between (provisional, Spec H7), and
+ * no argv0 made from the path; *env of thread_start is the same for every
+ * thread (D-291, 1).
+ */
+static void entorno_del_hijo(void)
+{
+    static const uint8_t env[] = "X=1\0PATH=D:\\\0\0";
+    static const uint8_t args[] = "hijos\0H X 42\0\0";
+    static const uint8_t vacia[] = "\0\0";
+    struct os2exec_config c = config;
+    struct os2exec_proc *p = 0;
+    uint32_t eip, esp, tib, pgdir, tlm, tid = 0, env1 = 0, qp;
+    const uint8_t *m;
+
+    preparar();
+    c.lista_entorno = env;
+    c.lista_entorno_len = sizeof env - 1u;
+    c.lista_args = args;
+    c.lista_args_len = sizeof args - 1u;
+    CHECK_EQ(crear("HELLO.EXE", &c, &p), OS_OK);
+    if (p == 0)
+        return;
+    qp = (uint32_t)os_procid_v(p->proc);
+    {
+        static const char e[] = "X=1\0PATH=D:\\\0\0D:\\HELLO.EXE\0hijos\0H X 42\0\0";
+
+        m = falso_mem(qp, p->entorno, sizeof e - 1u);
+        CHECK(m != NULL && memcmp(m, e, sizeof e - 1u) == 0);
+        CHECK_EQ(leer32(qp, p->bloque + 0x1C), p->entorno + 14 + 13);
+    }
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env1), OS_OK);
+    CHECK_EQ(env1, p->entorno);
+    CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0x12345, 0, 0, 0x4000, &tid, &err), 0);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
+    CHECK_EQ(env_prueba, env1);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    /* pArg = 0 (the empty list) and the empty environment. */
+    c.lista_entorno = vacia;
+    c.lista_entorno_len = 2;
+    c.lista_args = vacia;
+    c.lista_args_len = 2;
+    CHECK_EQ(crear("HELLO.EXE", &c, &p), OS_OK);
+    if (p == 0)
+        return;
+    qp = (uint32_t)os_procid_v(p->proc);
+    {
+        static const char e[] = "\0\0D:\\HELLO.EXE\0\0\0";
+
+        m = falso_mem(qp, p->entorno, sizeof e - 1u);
+        CHECK(m != NULL && memcmp(m, e, sizeof e - 1u) == 0);
+    }
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
+static uint32_t buscar(const char *nombre, const char *path, char *boot)
+{
+    uint32_t n = 0, r;
+
+    falso_consultas[0] = 0;
+    r = os2exec_buscar_exe(&x, nombre, (uint32_t)strlen(nombre), path, (uint32_t)strlen(path), boot, &n);
+    boot[n] = 0;
+    return r;
+}
+
+/* The search of the EXE (cp1.inf, toc:453; D-291, 3): current directory, then the PATH of the parent. */
+static void busqueda_del_exe(void)
+{
+    char b[OS2EXEC_MAX_NOMBRE];
+
+    preparar();
+    falso_existentes = ";/bootfs/HIJOS.EXE;/bootfs/OTRO.EXE;/ram/RAM.EXE;";
+    /* Without a path: C:\ (ram) first, then each entry of PATH, in order. */
+    CHECK_EQ(buscar("hijos.exe", "D:\\", b), 0);
+    CHECK(strcmp(b, "hijos.exe") == 0);
+    CHECK(strcmp(falso_consultas, "/ram/hijos.exe;/bootfs/hijos.exe;") == 0);
+    /* Entries without the final backslash, empty ones and a subdirectory (no volume has it). */
+    CHECK_EQ(buscar("OTRO.EXE", ";C:\\SUB;;D:", b), 0);
+    CHECK(strcmp(falso_consultas, "/ram/OTRO.EXE;/bootfs/OTRO.EXE;") == 0);
+    /* Not in the current directory nor in PATH: 2, after every candidate. */
+    CHECK_EQ(buscar("NADA.EXE", "D:\\", b), 2);
+    CHECK(strcmp(falso_consultas, "/ram/NADA.EXE;/bootfs/NADA.EXE;") == 0);
+    CHECK_EQ(buscar("HIJOS.EXE", "", b), 2);   /* without PATH, only C:\ */
+    /* The first hit in ram: the provisional deviation (D-291, 3), before PATH. */
+    CHECK_EQ(buscar("RAM.EXE", "D:\\", b), OS2EXEC_EXE_EN_RAM);
+    CHECK(strcmp(falso_consultas, "/ram/RAM.EXE;") == 0);
+    /* Fully qualified (second position «:» or «\\»): only that path, never PATH. */
+    CHECK_EQ(buscar("D:\\HIJOS.EXE", "C:\\", b), 0);
+    CHECK(strcmp(falso_consultas, "/bootfs/HIJOS.EXE;") == 0);
+    CHECK_EQ(buscar("C:\\HIJOS.EXE", "D:\\", b), 2);
+    CHECK(strcmp(falso_consultas, "/ram/HIJOS.EXE;") == 0);
+    CHECK_EQ(buscar("D:HIJOS.EXE", "C:\\", b), 0);
+    /* Any extension is acceptable, and none is added. */
+    CHECK_EQ(buscar("HIJOS", "D:\\", b), 2);
+    /* A name that no volume can have, and an empty one. */
+    CHECK_EQ(buscar("Q:\\HIJOS.EXE", "D:\\", b), 2);
+    CHECK_EQ(buscar("", "D:\\", b), 2);
+    falso_existentes = "";
+}
+
 /* --- Spec H7, R1: the modules of a process for files (D-288, D-289) ----------------------------- */
 
 static void modulos_para_files(void)
@@ -760,7 +866,7 @@ static void protocolo(void)
         return;
     pid = (uint32_t)os_procid_v(p->proc);
     CHECK_EQ(os2exec_start_done(&x, p), OS_INVALID_ARGUMENT);   /* before thread_start */
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     bloque = p->bloque;
     CHECK(falso_mem(pid, bloque, 4) != NULL);
     CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
@@ -777,7 +883,7 @@ static void protocolo(void)
     if (p == 0)
         return;
     CHECK_EQ(os2exec_start_fail(&x, p, p->orden[0], &mod), OS_INVALID_ARGUMENT);   /* before thread_start */
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK_EQ(os2exec_start_fail(&x, p, 77, &mod), OS_INVALID_ARGUMENT);
     CHECK_EQ(os2exec_start_fail(&x, p, os2exec_hmod((uint32_t)indice("DOSCALLS.DLL")), &mod), OS_INVALID_ARGUMENT);
     /* The second one fails: the first stays initialized, the rest do not. */
@@ -816,7 +922,7 @@ static void terminacion_fase1(void)
         return;
     pid = os_procid_v(p->proc);
     CHECK_EQ(p->llamadas, 0);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
     CHECK_EQ(p->llamadas, p->n_init);
     /* TIDs 2 to 4 started, TID 5 created with CREATE_SUSPENDED. */
@@ -879,14 +985,14 @@ static void terminacion_fase1(void)
     CHECK_EQ(p->hilos[0].tid, 1);
     CHECK_EQ(p->hilos[0].generacion, gen[0]);
     /* Its thread_start: the termination entry, the top of the stack of the EXE, its own TIB. */
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK_EQ(eip, 0x1C0F1234);
     CHECK_EQ(esp, p->esp0 + 4);
     CHECK_EQ(tib, p->hilos[0].tib);
     CHECK_EQ(pgdir, OS2EXEC_BLOQUE_HILO(1));
     /* Once per start; the other threads stay stopped. */
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
-    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);
+    CHECK_EQ(os2exec_thread_start(p, 2, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_INVALID_ARGUMENT);
     /*
      * DosWaitThread from a routine (Spec S13, R2; provisional, not observed): a
      * stopped thread answers as one that ended, 309 at once, without a token.
@@ -1145,7 +1251,7 @@ static void doscalls_implicita(void)
     CHECK_EQ(p->n, 2);
     CHECK_EQ(p->inst[1].mod, indice("DOSCALLS.DLL"));
     CHECK_EQ(x.mod[indice("DOSCALLS.DLL")].instancias, 1);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK(eip >= x.mod[indice("DOSCALLS.DLL")].base);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 
@@ -1265,7 +1371,7 @@ static void ventana_hilos(void)
     pid = os_procid_v(p->proc);
     /* Thread 1 got its window before it started. */
     CHECK_EQ(falso_ventanas, 1u << 1);
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
 
     /* A window that fails: 8 and nothing left of the thread. */
@@ -1317,7 +1423,7 @@ static void ventana_hilos(void)
     CHECK_EQ(crear("PINI2.EXE", &config, &p), OS_OK);
     if (p == 0)
         return;
-    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm), OS_OK);
+    CHECK_EQ(os2exec_thread_start(p, 1, &eip, &esp, &tib, &pgdir, &tlm, &env_prueba), OS_OK);
     CHECK_EQ(os2exec_start_done(&x, p), OS_OK);
     CHECK_EQ(os2exec_crear_hilo(&x, p, 1, 0, 0, 0, 0x1000, &tid, &err), 0);
     falso_drenaje_falla = 1;
@@ -1444,4 +1550,6 @@ void pruebas_arranque(void)
     PRUEBA(ventana_hilos);
     PRUEBA(ldt_lista);
     PRUEBA(modulos_para_files);
+    PRUEBA(entorno_del_hijo);
+    PRUEBA(busqueda_del_exe);
 }

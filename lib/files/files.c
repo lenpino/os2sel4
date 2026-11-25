@@ -319,6 +319,24 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
     return OS_OK;
 }
 
+/* --- Existence (Spec H7, R2; D-291, 3) ------------------------------------------- */
+
+enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *dir)
+{
+    uint32_t vol = 0, id = 0, nlargo = 0;
+    const char *nombre = 0;
+    const struct files_pfs *pfs;
+    enum os_status st;
+
+    *dir = 0;   /* the volumes have no directories (Spec SF, D-283) */
+    if (largo == 0 || largo > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
+        return st;
+    pfs = &fs->vol[vol].pfs;
+    return pfs->buscar(pfs->ctx, nombre, nlargo, &id) ? OS_OK : OS_NOT_FOUND;
+}
+
 /* --- Close ------------------------------------------------------------------------ */
 
 void files_cerrar(struct files_fs *fs, os_procid_t proc, os_handle_t h)
