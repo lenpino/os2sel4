@@ -173,8 +173,21 @@ sus 1148 bytes y el código 1.
 - `scripts/s6b_comprobar.py`: la ruta del entorno pasa a `D:\ENTRADA.EXE`.
 - La instrumentación de `h6bk` conserva el formato de su línea (`\` delante
   del nombre).
-- `HIJOS`: el caso `async_vivo` (pendiente de R0 antes de R2). El binario
-  cambió; los demás casos no. Su corrida en ArcaOS queda pendiente.
+- `HIJOS`: el caso `async_vivo` (pendiente de R0 antes de R2). La primera
+  versión, con un hijo que esperaba una señal del padre, corrió en ArcaOS el
+  25 de noviembre de 2026 (`docs/investigacion/s0/2026-11-25/`, `d48ecc7`) y
+  no distinguía si la espera se bloqueaba. El caso se rehízo sin señal
+  (`20a6961`) y corrió otra vez (`docs/investigacion/s0/2026-11-25b/`,
+  `830071f`). Los demás casos no cambiaron en ninguna de las dos corridas.
+  - **Verificado:** con el hijo de `EXEC_ASYNC` vivo, `DosWaitChild(NOWAIT)`
+    sobre su PID da 129. `DosWaitChild(WAIT)` no vuelve antes de que el hijo
+    escriba su marca, y devuelve 128 sin `RESULTCODES`. Después, cualquier
+    espera sobre ese PID da 128.
+  - **Inferido:** que `WAIT` dura exactamente hasta la salida del hijo.
+  - **Documentado:** `cp1.inf` (`toc:1949`) dice que `DosWaitChild` espera
+    también a los hijos sin código de resultado. No fija el APIRET: el 128
+    es observado.
+  - No contradice D-286; el visto bueno es del 25 de noviembre de 2026.
 
 ## 7. Verificado, inferido y desconocido
 
@@ -184,5 +197,5 @@ sus 1148 bytes y el código 1.
   aceptada; no observable en H7); la ruta con que `wtouch` abre su
   ejecutable.
 - **Desconocido:** el error de ArcaOS al abrir con escritura un archivo de
-  un medio de solo lectura (D-289, 4, provisional); el resultado de
-  `async_vivo` en ArcaOS.
+  un medio de solo lectura (D-289, 4, provisional). El resultado de
+  `async_vivo`, que figuraba aquí, quedó resuelto en la sección 6.

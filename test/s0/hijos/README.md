@@ -22,4 +22,12 @@ argumentos) y el hijo (`HIJOS.EXE H <modo>`); el caso `harderror` ejecuta
   mismo PID. Las expectativas son constantes o booleanas; la única pausa
   (3 s) es de limpieza y no se compara. Primera versión (corrida del
   25 de noviembre de 2026, `d48ecc7`): no distinguía si la espera se
-  bloqueaba. Su corrida en ArcaOS queda pendiente antes de R2.
+  bloqueaba. Corrida en ArcaOS de esta versión:
+  `docs/investigacion/s0/2026-11-25b/` (`830071f`).
+  - **Verificado:** con el hijo vivo, `NOWAIT` da 129. `WAIT` no vuelve
+    antes de que el hijo escriba su marca (`marca_al_volver=1`) y devuelve
+    128 sin `RESULTCODES`. Después, cualquier espera sobre ese PID da 128.
+  - **Inferido:** que `WAIT` dura exactamente hasta la salida del hijo.
+  - **Documentado:** `cp1.inf` (`toc:1949`) dice que `DosWaitChild` espera
+    también a los hijos sin código de resultado. No fija el APIRET: el 128
+    es observado.

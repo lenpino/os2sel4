@@ -445,10 +445,23 @@ una, y no las tomo aquí.
 
 ## 9. Pendientes
 
-- **Antes de R2:** saber si `DosWaitChild` espera a un hijo de
-  `EXEC_ASYNC` que sigue vivo. Hay que ajustar `HIJOS` para que sea
-  comprobable: por ejemplo, un hijo de `EXEC_ASYNC` que espera una señal del
-  padre antes de terminar, de modo que la espera empiece con el hijo vivo.
+- **Antes de R2 (resuelto el 25 de noviembre de 2026):** si `DosWaitChild`
+  espera a un hijo de `EXEC_ASYNC` que sigue vivo. Lo fija el caso
+  `async_vivo` de `HIJOS` en ArcaOS 20.45: corridas
+  `docs/investigacion/s0/2026-11-25/` (`d48ecc7`) y
+  `docs/investigacion/s0/2026-11-25b/` (`830071f`).
+  - **Verificado:** con el hijo vivo, `DosWaitChild(NOWAIT)` sobre su PID da
+    129 (`ERROR_CHILD_NOT_COMPLETE`). `DosWaitChild(WAIT)` no vuelve antes de
+    que el hijo escriba su marca, y devuelve 128 (`ERROR_WAIT_NO_CHILDREN`)
+    sin `RESULTCODES`. Después, cualquier espera sobre ese PID da 128.
+  - **Inferido:** que `WAIT` dura exactamente hasta la salida del hijo. El
+    hijo escribe la marca justo antes de terminar; el instante de la salida
+    no se midió.
+  - **Documentado:** `cp1.inf` (`toc:1949`) dice que `DosWaitChild` espera
+    también a los hijos sin código de resultado. No fija el APIRET: el 128
+    es observado.
+  - Esto explica la nota 1 de la sección 5.1: la espera del caso `async`
+    pudo empezar con el hijo vivo o ya terminado, y en los dos casos da 128.
 - **Para R3:** la causa de los huecos entre los handles que abre el padre
   (sección 5.2), y los límites de `DosDupHandle` con destino no abierto
   (diferencia 4 de la sección 5.6).
