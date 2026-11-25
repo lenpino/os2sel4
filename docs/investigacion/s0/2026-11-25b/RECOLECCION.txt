@@ -1,0 +1,12 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-25b
+recolectada=2026-11-25T21:47:11Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=HIJOS
+salida=HIJOS.TXT lineas=71
+binario=HIJOS.EXE sha256=90a3644f1820d54973615a58f3705549729b098090045d2ff13ab74a3d94d4ec fuentes=commit 20a6961
+binario=EXERNOM.EXE sha256=938e68de6dcecea7ea9a43f13c708984c3671030ea0bdbeed85587dd8b22feb1 (hijo del caso harderror de HIJOS)
+binario=IMPN.DLL sha256=1f20a8c960dc075bdd8258028d534eaa45cb96c3e9320afafaf80bffaf38828c (la carga EXERNOM.EXE en el caso harderror)
+# Los tres binarios que usó la corrida, copiados de $S0_SHARED/S0/ (HIJOS.EXE
+# de las 18:44, antes de la corrida de las 18:46), están en binarios/ con
+# estos mismos SHA-256. Solo se corrió HIJOS (S0 HIJOS).
