@@ -1,10 +1,12 @@
 /*
- * files server (Spec S12, R2; D-140, D-254 to D-256): files in RAM, neutral,
- * without the headers of the OS/2 personality (A1). A single thread, every
- * request answered synchronously and none deferred (D-255, 4): a chunk of a
- * write or a read is done whole before the next message. The decisions on
- * sharing, space and positions are in lib/files/ (pure, tested in the host);
- * this file only adapts the generated demultiplexers to it.
+ * files server (Spec S12, R2; Spec H7, R1; D-140, D-254 to D-256, D-280 to
+ * D-283, D-289): neutral, without the headers of the OS/2 personality (A1).
+ * Two volumes: ram (files in RAM) and bootfs (the CPIO that the root task maps
+ * read-only here too, D-280, 1). A single thread, every request answered
+ * synchronously and none deferred (D-255, 4): a chunk of a write or a read is
+ * done whole before the next message. The decisions on volumes, paths,
+ * sharing, holds, space and positions are in lib/files/ (pure, tested in the
+ * host); this file only adapts the generated demultiplexers to it.
  *
  * Open (D-256): objects calls objref.open with a handle it has reserved; the
  * open parameters are interpreted here. There is no objref.add for files.
@@ -12,7 +14,7 @@
  * the badge, the key of the reservation of D-255 (3).
  *
  * With OS2_FILES_VOLCADO (test image h6bk only; Spec H6b, R7), when a handle
- * opened for writing on a file whose name starts with «\VIOKBD» is closed,
+ * opened for writing on a file of ram whose name starts with «VIOKBD» is closed,
  * the whole file goes to COM2 between «files: volcado inicio nombre=<n>
  * bytes=<tam>» and «files: volcado fin nombre=<n> bytes=<emitted>». It
  * replaces the native process of the spec: only the os2 server creates
@@ -22,21 +24,27 @@
 
 #include <sel4/sel4.h>
 
+#include "bootfs.h"
 #include "files.h"
 #include "gen_cspace.h"
+#include "gen_files_demux.h"
 #include "gen_io_demux.h"
 #include "gen_objref_demux.h"
 #include "gen_proclife_demux.h"
 #include "gen_task_client.h"
 #include "gen_xfer_demux.h"
 #include "kal42_boot.h"
+#include "ram.h"
 #include "srvloop.h"
 
 static uint8_t datos[FILES_BLOQUES(GEN_FILES_SPACE) * (uint64_t)FILES_BLOQUE];
 static uint32_t sig[FILES_BLOQUES(GEN_FILES_SPACE)];
 static uint32_t vigente[GEN_MAX_TASKS];
-static uint64_t reserva[GEN_MAX_TASKS * GEN_MAX_THREADS];
+static struct files_reserva reserva[GEN_MAX_TASKS * GEN_MAX_THREADS];
 static struct files_fs fs;
+static struct files_ram ram;
+static struct files_bootfs bootfs;
+static uint32_t vol_ram;
 
 static int es_objects(const struct gen_caller *c)
 {
@@ -52,7 +60,8 @@ static int es_proceso(const struct gen_caller *c)
 #ifdef OS2_FILES_VOLCADO
 /* --- The dump of the probe output (Spec H6b, R7) --------------------------------------- */
 
-static const char VOLCADO_PREFIJO[] = "\\VIOKBD";
+/* The names of ram have no «\\» (Spec H7, R1); the line keeps it, as h6bk_comprobar.py expects. */
+static const char VOLCADO_PREFIJO[] = "VIOKBD";
 
 static int volcable(const struct files_archivo *a)
 {
@@ -71,6 +80,7 @@ static void volcar_nombre(const struct files_archivo *a)
 {
     uint32_t i;
 
+    seL4_DebugPutChar('\\');
     for (i = 0; i < a->largo; i++)
         seL4_DebugPutChar(a->nombre[i]);
 }
@@ -86,13 +96,13 @@ static void volcar(const struct files_archivo *a)
     kal42_put_dec(a->tam);
     kal42_puts("\n");
     while (hecho < a->tam && b != FILES_NADA) {
-        const uint8_t *p = fs.datos + (uint64_t)b * FILES_BLOQUE;
+        const uint8_t *p = ram.datos + (uint64_t)b * FILES_BLOQUE;
         uint64_t i, n = a->tam - hecho < FILES_BLOQUE ? a->tam - hecho : FILES_BLOQUE;
 
         for (i = 0; i < n; i++)
             seL4_DebugPutChar((char)p[i]);
         hecho += n;
-        b = fs.sig[b];
+        b = ram.sig[b];
     }
     kal42_puts("\nfiles: volcado fin nombre=");
     volcar_nombre(a);
@@ -109,13 +119,17 @@ static void volcar_al_cerrar(os_procid_t proc, int todos, os_handle_t h)
     for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
         const struct objref_ent *e = &fs.ent[i];
         const struct files_abierto *ab;
+        const struct files_archivo *a;
 
         if (!e->usada || os_procid_v(e->proc) != os_procid_v(proc) || (!todos && os_handle_v(e->h) != os_handle_v(h)) ||
             os_objid_v(e->obj) >= FILES_MAX_ABIERTOS)
             continue;
         ab = &fs.ab[os_objid_v(e->obj)];
-        if (ab->usado && ab->acceso != FILES_ACCESO_LECTURA && volcable(&fs.arch[ab->archivo]))
-            volcar(&fs.arch[ab->archivo]);
+        if (!ab->usado || ab->vol != vol_ram || !(ab->acceso & GEN_OBJREF_MODE_WRITE))
+            continue;
+        a = files_ram_archivo(&ram, ab->id);
+        if (a != 0 && volcable(a))
+            volcar(a);
     }
 }
 
@@ -126,14 +140,24 @@ static void volcar_al_cerrar(os_procid_t proc, int todos, os_handle_t h)
 
 /* --- objref (objects only) --------------------------------------------------------- */
 
-enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, uint32_t flags,
-                                     uint32_t mode, os_size_t cbfile, const uint8_t *name, uint32_t name_len,
-                                     os_objid_t *obj, uint32_t *rights, uint32_t *action)
+enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h,
+                                     uint32_t disposition, uint32_t mode, os_size_t cbfile, const uint8_t *name,
+                                     uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action)
 {
     if (!es_objects(caller))
         return OS_ACCESS_DENIED;
-    return files_abrir(&fs, proc, h, (const char *)name, name_len, flags, mode, os_size_v(cbfile), obj, rights,
-                       action);
+    return files_abrir(&fs, proc, h, (const char *)name, name_len, disposition, mode, os_size_v(cbfile), obj,
+                       rights, action);
+}
+
+/* --- files (the protocol of idl/core/files.toml; the personality only, by its callers) --------- */
+
+/* files.hold (D-289): the EXE and the DLLs of a process; only proclife.exit frees them. */
+enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode,
+                                    const uint8_t *name, uint32_t name_len)
+{
+    (void)caller;
+    return files_retener(&fs, proc, (const char *)name, name_len, mode);
 }
 
 /* There is no object to register without an open (D-256). */
@@ -227,12 +251,12 @@ enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t
     return OS_OK;
 }
 
-/* Closes what is left of the process and frees its reservations; idempotent. */
+/* Closes what is left of the process and frees its reservations and its holds (D-289, 3); idempotent. */
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     (void)caller;
     VOLCAR(proc, 1, os_handle(0));
-    files_cerrar_proceso(&fs, proc);
+    files_fin_proceso(&fs, proc);
     return OS_OK;
 }
 
@@ -253,11 +277,30 @@ static const struct srv_service servicios[] = {
     { 10, gen_objref_demux },
     { 16, gen_xfer_demux },
     { 13, gen_proclife_demux },
+    { 19, gen_files_demux },
 };
+
+/* The volumes of D-288: ram (C: in the facade) and bootfs (D:), read-only. */
+static void montar(void)
+{
+    const struct kal42_boot *b = kal42_boot();
+    struct files_pfs pfs;
+    uint32_t v;
+
+    files_ram_init(&ram, GEN_FILES_SPACE, datos, sig);
+    files_ram_pfs(&ram, &pfs);
+    if (files_montar(&fs, "ram", 3, &pfs, &vol_ram) != OS_OK)
+        kal42_puts("files: no se pudo montar ram\n");
+    files_bootfs_init(&bootfs, (const uint8_t *)b->bootfs_base, b->bootfs_size);
+    files_bootfs_pfs(&bootfs, &pfs);
+    if (files_montar(&fs, "bootfs", 6, &pfs, &v) != OS_OK)
+        kal42_puts("files: no se pudo montar bootfs\n");
+}
 
 int main(void)
 {
-    files_init(&fs, GEN_FILES_SPACE, datos, sig, vigente, reserva, GEN_MAX_TASKS, GEN_MAX_THREADS);
+    files_init(&fs, vigente, reserva, GEN_MAX_TASKS, GEN_MAX_THREADS);
+    montar();
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
 }

@@ -51,8 +51,11 @@ MODULES = [
      "pruebas": "test/os2mem"},
     {"nombre": "lib/os2sem", "archivos": ["lib/os2sem/os2sem.c"], "pruebas": "test/os2sem"},
     {"nombre": "lib/os2term", "archivos": ["lib/os2term/os2term.c"], "pruebas": "test/os2term"},
-    # Spec S12, N2: the pure module of files that decides sharing, space and positions.
-    {"nombre": "lib/files", "archivos": ["lib/files/files.c"], "pruebas": "test/files"},
+    # Spec S12, N2: the pure module of files that decides sharing, space and positions;
+    # Spec H7, R1: it is the LFS (volumes, paths, holds), and ram.c (the PFS of
+    # ram, the old storage of files.c) and bootfs.c (the PFS of bootfs) join it.
+    {"nombre": "lib/files", "archivos": ["lib/files/files.c", "lib/files/ram.c", "lib/files/bootfs.c"],
+     "pruebas": "test/files"},
     # Spec H6, R4 (N2): the pure core of the text session.
     {"nombre": "lib/textses", "archivos": ["lib/textses/textses.c"], "pruebas": "test/textses"},
     # Spec H6b, R8 (N2): the LDT of the process (D-275, D-279, 1), a new module.

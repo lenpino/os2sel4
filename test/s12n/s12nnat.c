@@ -63,19 +63,19 @@ static void bien(const char *paso)
     kal42_puts(" OK\n");
 }
 
-static uint32_t largo(const char *s)
-{
-    uint32_t n = 0;
-
-    while (s[n])
-        n++;
-    return n;
-}
-
+/* nombre is «\\NAME»; files receives the path «/ram/NAME» (Spec H7, R1). */
 static enum os_status abrir(const char *nombre, uint32_t flags, uint32_t modo, os_handle_t *h, uint32_t *accion)
 {
+    static const char vol[] = "/ram/";
+    char ruta[64];
+    uint32_t i, n = sizeof vol - 1;
+
+    for (i = 0; i < n; i++)
+        ruta[i] = vol[i];
+    for (i = 1; nombre[i] && n < sizeof ruta; i++)
+        ruta[n++] = nombre[i];
     *accion = 0;
-    return gen_objects_open(GEN_SERVER_FILES, flags, modo, os_size(0), nombre, largo(nombre), h, accion);
+    return gen_objects_open(GEN_SERVER_FILES, flags, modo, os_size(0), ruta, n, h, accion);
 }
 
 /* objects.open with the expected status and, if OK, the expected action. */

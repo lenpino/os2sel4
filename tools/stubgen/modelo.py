@@ -24,6 +24,7 @@ PROTOCOLO_CICLO = "proclife"
 SERVIDOR_TIME = "time"
 OP_ALARMA = "alarm"  # time.alarm (SM, R1; D-218)
 PROTOCOLO_XFER = "xfer"  # Spec S11: drain of the transfer windows (D-223)
+PROTOCOLO_FILES = "files"   # Spec H7, R1 (D-289): the holds of the files server
 SERVIDOR_MEMORIA = "memory"
 MODOS_STARTUP = ("serial", "parallel")
 ARCHIVO_SERVIDORES = "servers.toml"
@@ -173,6 +174,9 @@ class Servicio:
     protocolo: bool = False
     implementadores: list[str] = field(default_factory=list)
     callers: list[str] | None = None  # Spec S9: default of its operations (D-201)
+    # Spec H7, R1 (D-281): named constants of the service, [(NAME, value)], in
+    # include/gen_<service>_const.h; neutral concepts that a map table may name.
+    constantes: list = field(default_factory=list)
 
     def servidores(self):
         """Servers that serve the service (the fixed one or the implementers)."""
@@ -360,13 +364,20 @@ class Conversion:
 # monitor.file_name (Spec S12, R4; D-116, D-254, 4): pszFileName of DosOpen ->
 # the canonical name of files (lib/os2name, whose enum os2name_motivo has the
 # same reasons in the same order).
+# monitor.open_mode (Spec H7, R1; D-281): fsOpenMode of DosOpen, already
+# checked by its bits table, -> the neutral open mode of objref.open
+# (lib/os2name). It is the only conversion that follows a table.
 CONVERSIONES = {
+    "monitor.open_mode": Conversion("monitor.open_mode", "u32", "u32", "gen_monitor_open_mode"),
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
     "monitor.sem_deadline": Conversion("monitor.sem_deadline", "u32", "instant", "gen_monitor_sem_deadline"),
     "monitor.file_name": Conversion("monitor.file_name", "addr", "bytes", "gen_monitor_file_name",
                                     ("OK", "VACIO", "UNIDAD", "RUTA", "COMODIN", "CARACTER", "LARGO", "DIRECTORIO",
                                      "FALLA")),
 }
+
+# Spec H7, R1: the conversions applied to the value that a bits table left.
+CONVERSIONES_TRAS_BITS = ("monitor.open_mode",)
 
 
 @dataclass
@@ -910,7 +921,7 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
     for capa, ruta in rutas:
         archivo = str(ruta)
         doc = _leer_toml(ruta, archivo)
-        _claves(doc, archivo, "(raíz)", ("service",), ("op",))
+        _claves(doc, archivo, "(raíz)", ("service",), ("op", "constant"))
         s = doc["service"]
         _claves(s, archivo, "service", ("name", "id"), ("server", "protocol", "callers"))
         nombre = _texto(s["name"], archivo, "service.name", RE_NOMBRE_IDL)
@@ -949,6 +960,7 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
             if capa != "core":
                 raise ErrorEsquema(archivo, "service.callers", "callers solo se admite en core/")
             servicio.callers = _nombres(s["callers"], archivo, "service.callers")
+        servicio.constantes = _constantes(doc.get("constant", []), archivo)
         nombres_op, ids_op = set(), set()
         for i, t in enumerate(_lista(doc.get("op", []), archivo, "op")):
             op = _cargar_operacion(t, archivo, f"op[{i}]", capa, protocolo, nombres_estado, nombres_error)
@@ -966,6 +978,20 @@ def _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas):
     return servicios
 
 
+def _constantes(valor, archivo):
+    """Spec H7, R1 (D-281): [[constant]] of a service, name and value (u32)."""
+    lista, vistos = [], set()
+    for i, t in enumerate(_lista(valor, archivo, "constant")):
+        clave = f"constant[{i}]"
+        _claves(t, archivo, clave, ("name", "value"))
+        nombre = _texto(t["name"], archivo, f"{clave}.name", RE_ESTADO)
+        if nombre in vistos:
+            raise ErrorEsquema(archivo, f"{clave}.name", f"constante «{nombre}» duplicada")
+        vistos.add(nombre)
+        lista.append((nombre, _entero(t["value"], archivo, f"{clave}.value", 0, U32_MAX)))
+    return lista
+
+
 def _enlazar_protocolos(servicios, servidores):
     """`implements` of servers.toml against the protocols of the IDL (D-125)."""
     protocolos = {s.nombre: s for s in servicios if s.protocolo}
@@ -977,8 +1003,9 @@ def _enlazar_protocolos(servicios, servidores):
                 )
             protocolos[p].implementadores.append(srv.nombre)
     for p in protocolos.values():
-        # Spec S11 (D-223): xfer has implementers only in the images with a server with window.
-        if not p.implementadores and p.nombre != PROTOCOLO_XFER:
+        # Spec S11 (D-223): xfer has implementers only in the images with a server with window;
+        # Spec H7, R1 (D-289): files, only in the images with the server files.
+        if not p.implementadores and p.nombre not in (PROTOCOLO_XFER, PROTOCOLO_FILES):
             raise ErrorEsquema(p.archivo, "service.protocol", f"el protocolo «{p.nombre}» no tiene implementadores")
 
 
@@ -1097,8 +1124,13 @@ def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
             raise ErrorEsquema(archivo, f"{clave}.convert", f"conversión «{nombre_conv}» no existe "
                                f"(admitidas: {', '.join(CONVERSIONES)})")
         for k in ("from", "values", "bits", "range_error", "scale"):
+            # Spec H7, R1: monitor.open_mode converts what its bits table left.
+            if k == "bits" and p.conversion.nombre in CONVERSIONES_TRAS_BITS:
+                continue
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.convert", f"convert no se combina con {k}")
+        if p.conversion.nombre in CONVERSIONES_TRAS_BITS and "bits" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.convert", f"{nombre_conv} va después de una tabla bits")
         if "to" not in t:
             raise ErrorEsquema(archivo, f"{clave}.convert", "convert va con to (un campo de entrada)")
     if "convert_errors" in t:

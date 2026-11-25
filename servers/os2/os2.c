@@ -802,6 +802,22 @@ uint32_t os2proc_ldt_objects(const struct gen_caller *caller, uint32_t desde, ui
     return 0;
 }
 
+/* os2proc.query_module_name (DosQueryModuleName; Spec H7, R1; D-288): «D:\<NAME>» and its zero. */
+uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmod, uint8_t *name, uint32_t name_cap,
+                                   uint32_t *name_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    uint32_t st;
+
+    *name_len = 0;
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    st = os2exec_nombre_modulo(&x, p, hmod, (char *)name, name_cap, name_len);
+    if (st == 0)
+        *name_len += 1;   /* the zero goes to the guest too */
+    return st;
+}
+
 /* --- os2mem, over lib/os2mem with the global limit (D-157) ----------------------------- */
 
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)

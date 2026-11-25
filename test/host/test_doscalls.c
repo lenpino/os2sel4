@@ -13,6 +13,7 @@
 #include "gen_dispatch.h"
 #include "gen_errors.h"
 #include "gen_guest.h"
+#include "gen_objref_const.h"
 #include "os2name.h"
 #include "prueba.h"
 
@@ -115,6 +116,13 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
 /* monitor.file_name (Spec S12, R4): the same hook as monitor.c, with lib/os2name
  * on the fake guest memory. */
 static unsigned n_nombre;
+
+/* monitor.open_mode (Spec H7, R1; D-281): the conversion of the monitor, lib/os2name. */
+bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
+{
+    *out = os2name_modo(fs_open_mode);
+    return true;
+}
 
 uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
 {
@@ -682,8 +690,10 @@ static void dos_open(void)
     static char largo[300];
     unsigned i;
 
-    /* OK: owner files, flags, mode and cbFile as given, the canonical name in
-     * the message; the HFILE is the index of the handle (D-124). */
+    /* OK: owner files, the neutral disposition and mode of objref.open (Spec H7,
+     * R1; D-281: 0x12 -> replace and create, 0x2042 -> read and write, deny
+     * none), cbFile as given, the path «/ram/<name as written>» in the message
+     * (D-282, D-288); the HFILE is the index of the handle (D-124). */
     preparar();
     RESPUESTA(OS_OK, 0x500000007ull, 2);
     CHECK_EQ(abrir("c:\\abc.tmp", 0x12, 0x2042, 0), 0);
@@ -691,11 +701,11 @@ static void dos_open(void)
     CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OBJECTS);
     CHECK_EQ(ft_registros[0].msg.label, 0x0806);
     CHECK_EQ(ft_registros[0].msg.w[0], GEN_SERVER_FILES);
-    CHECK_EQ(ft_registros[0].msg.w[1], 0x12);
-    CHECK_EQ(ft_registros[0].msg.w[2], 0x2042);
+    CHECK_EQ(ft_registros[0].msg.w[1], GEN_OBJREF_OPEN_REPLACE | GEN_OBJREF_OPEN_CREATE);
+    CHECK_EQ(ft_registros[0].msg.w[2], GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE);
     CHECK_EQ(ft_registros[0].msg.w[3], 100);
-    CHECK_EQ(ft_registros[0].msg.seg_len[0], 8);
-    CHECK(memcmp(ft_registros[0].datos[0], "\\ABC.TMP", 8) == 0);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 12);
+    CHECK(memcmp(ft_registros[0].datos[0], "/ram/abc.tmp", 12) == 0);
     CHECK_EQ(fg_leer32(PHF), 7);
     CHECK_EQ(fg_leer32(PACC), 2);
     CHECK_EQ(n_internos, 0);
@@ -739,7 +749,7 @@ static void dos_open(void)
     preparar();
     RESPUESTA(OS_OK, 3, 1);
     CHECK_EQ(abrir(largo, 0x01, 0x42, 0), 0);
-    CHECK_EQ(ft_registros[0].msg.seg_len[0], 256);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 5 + 255);   /* «/ram/» and the component (Spec H7, R1) */
     largo[255] = 'N';
     largo[256] = 0;
     preparar();

@@ -1,20 +1,22 @@
 # lib/os2name
 
-Nombres de archivo de `DosOpen` en la fachada OS/2 (Spec S12, R4; D-116,
-D-254, 4). El monitor lee `pszFileName` del invitado y `files` recibe el
-nombre canónico. Código neutro, sin símbolos externos.
+Nombres de archivo y modos de `DosOpen` en la fachada OS/2 (Spec S12, R4;
+Spec H7, R1; D-116, D-254, 4; D-281, D-282, D-288). El monitor lee
+`pszFileName` del invitado y `files` recibe la ruta del volumen; `fsOpenMode`
+pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
+`monitor.open_mode` del mapa). Código neutro, sin símbolos externos.
 
 | Archivo | Contenido |
 | --- | --- |
-| `os2name.h` | `OS2NAME_CCHMAXPATH`, `OS2NAME_CCHMAXPATHCOMP`, `enum os2name_motivo`, `os2name_canonico()` y `os2name_leer()`. |
+| `os2name.h` | `OS2NAME_CCHMAXPATH`, `OS2NAME_CCHMAXPATHCOMP`, `enum os2name_motivo`, `os2name_canonico()`, `os2name_leer()` y `os2name_modo()`. |
 | `os2name.c` | Código neutro. |
 
-- **Forma canónica:** `\NOMBRE`, con las minúsculas ASCII pasadas a
-  mayúsculas, sin unidad y relativa a la raíz de `files`. La única unidad
-  es `C:` y el directorio actual es `C:\` (D-254, 4): `NOMBRE`, `\NOMBRE`,
-  `C:NOMBRE` y `C:\NOMBRE` dan el mismo archivo. Los bytes fuera de ASCII
-  se copian sin cambios, de forma provisional hasta decidir la página de
-  códigos (Spec S12, «Modelo»). `\` y `/` son separadores.
+- **Ruta (Spec H7, R1; D-282, D-288):** `files` recibe `/<volumen>/<nombre>`.
+  `C:` y un nombre sin unidad (el directorio actual es `C:\`, D-254, 4) van a
+  `/ram/`; `D:`, a `/bootfs/`. El nombre conserva la forma escrita por el
+  programa: el volumen aplica su regla de comparación (D-282). Los bytes
+  fuera de ASCII se copian sin cambios, de forma provisional hasta decidir
+  la página de códigos (Spec S12, «Modelo»). `\` y `/` son separadores.
 - **Motivos:** `VACIO` (sin nombre: `""`, `C:`, `\` o `C:\`), `UNIDAD`
   (otra letra), `RUTA` (un subdirectorio), `COMODIN` (`*`,
   `?`), `CARACTER` (un carácter de control, `"`, `<`, `>`, `|` o `:`, o una

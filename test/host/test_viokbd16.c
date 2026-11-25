@@ -89,6 +89,13 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out)
     return false;
 }
 
+/* monitor.open_mode (Spec H7, R1): not reached by these tests. */
+bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
+{
+    *out = fs_open_mode;
+    return false;
+}
+
 uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
 {
     (void)addr;

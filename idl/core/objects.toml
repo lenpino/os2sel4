@@ -58,7 +58,7 @@ in = [
 
 # Spec S12, R2 (D-256): opens an object of owner for the calling process
 # (badge), as close does. Reserves the lowest free index, calls objref.open of
-# the owner with name, flags, mode and cbfile as opaque data and publishes
+# the owner with name, disposition, mode and cbfile as opaque data and publishes
 # the handle with the object and rights the owner returns; if the owner
 # rejects, the reservation is cancelled and its status returned. action is
 # the one of the owner (for files: 1 existed, 2 created, 3 replaced).
@@ -73,10 +73,10 @@ errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "B
           "QUOTA_EXCEEDED", "NOT_SUPPORTED", "INTERNAL"]
 in = [
   { name = "owner",  type = "u32" },
-  { name = "flags",  type = "u32" },
+  { name = "disposition", type = "u32" },
   { name = "mode",   type = "u32" },
   { name = "cbfile", type = "size" },
-  { name = "name",   type = "bytes", max = 260 },
+  { name = "name",   type = "bytes", max = 264 },
 ]
 out = [
   { name = "h",      type = "handle" },

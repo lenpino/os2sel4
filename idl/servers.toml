@@ -110,9 +110,10 @@ exit_order = 2               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
 deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
 
-# Files in RAM (Spec S12, R2; D-140, D-255, D-256): owner of the open files,
-# which objects opens with objref.open. It calls no server and answers every
-# request synchronously (D-255, 4).
+# Files (Spec S12, R2; Spec H7, R1; D-140, D-255, D-256, D-280 to D-283,
+# D-289): owner of the open files, which objects opens with objref.open, with
+# the volumes ram and bootfs (the CPIO, read-only, D-280). It calls no server
+# and answers every request synchronously (D-255, 4).
 [[server]]
 name = "files"
 id = 9
@@ -120,9 +121,10 @@ elf = "files"
 boot_order = 6
 priority = 200
 clients = ["os2", "native", "server"]
-implements = ["io", "objref", "xfer", "proclife"]
+implements = ["io", "objref", "xfer", "proclife", "files"]
 exit_order = 3               # before memory (D-223)
 window = true                # transfer windows of its callers (D-222)
+bootfs = true                # receives the CPIO read-only, the volume bootfs (D-280, 1)
 
 [[server]]
 name = "os2"

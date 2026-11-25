@@ -75,10 +75,10 @@ target_include_directories(kal42_clock PUBLIC clock boot ${OS2SEL4_GEN}/include)
 add_library(os2sel4_os2tick STATIC os2tick/os2tick.c)
 target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include)
 
-# File names of DosOpen in the OS/2 facade (Spec S12, R4): the monitor. Neutral
-# code.
+# File names and open modes of DosOpen in the OS/2 facade (Spec S12, R4; Spec
+# H7, R1): the monitor. Neutral code.
 add_library(os2name STATIC os2name/os2name.c)
-target_include_directories(os2name PUBLIC os2name)
+target_include_directories(os2name PUBLIC os2name ${OS2SEL4_GEN}/include)
 # Pure core of the text session (Spec H6, R4; D-263): neutral, no symbols.
 add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
@@ -131,9 +131,11 @@ target_link_libraries(os2sel4_os2exec_sel4 PUBLIC os2sel4_os2exec os2sel4_client
 add_library(kal42_objref STATIC objref/objref.c)
 target_include_directories(kal42_objref PUBLIC objref ${OS2SEL4_GEN}/include)
 
-# Core of the files server (Spec S12, R2): standalone C, tested in the host (test/files/).
-add_library(kal42_files STATIC files/files.c)
-target_include_directories(kal42_files PUBLIC files ${OS2SEL4_GEN}/include)
+# Core of the files server (Spec S12, R2; Spec H7, R1): the LFS and the PFS of
+# ram and bootfs, standalone C, tested in the host (test/files/). The bootfs
+# reads the CPIO with roottask/cpio.c, the parser of the loader (D-280, 2).
+add_library(kal42_files STATIC files/files.c files/ram.c files/bootfs.c ${CMAKE_SOURCE_DIR}/roottask/cpio.c)
+target_include_directories(kal42_files PUBLIC files ${OS2SEL4_GEN}/include ${CMAKE_SOURCE_DIR}/roottask)
 target_link_libraries(kal42_files PUBLIC kal42_objref)
 
 # Client route cache (Spec S8, R7; D-123): monitor and native processes.

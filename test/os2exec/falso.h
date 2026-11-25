@@ -39,6 +39,10 @@ extern char falso_log[4096];
 extern uint64_t falso_sig_pid;
 extern int falso_task_falla;
 extern int falso_install_falla;   /* objects.install fails at this index (+1), 0 never */
+/* Spec H7, R1 (D-289): files.hold, apart from falso_log («<proc> <mode> <path>;»), its
+ * calls, and the call (from 1) that fails with BUSY (0 never). */
+extern char falso_retenciones[1024];
+extern int falso_holds, falso_hold_falla;
 /* Spec S10, R7: vmctl.reserve at this address gives NO_MEMORY (0 never). */
 extern uint32_t falso_reserva_falla;
 /* task.create_thread gives NO_MEMORY if set. */

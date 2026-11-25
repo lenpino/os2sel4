@@ -7,6 +7,7 @@
 #include "epoch.h"
 #include "flags.h"
 #include "gen_errors.h"
+#include "gen_objref_const.h"
 #include "os2exec.h"
 
 #define PAGINA 0x1000u
@@ -493,6 +494,69 @@ enum os_status os2exec_proc_crear(struct os2exec *x, const struct os2exec_config
     return OS_OK;
 }
 
+/* --- Modules of a process for files (Spec H7, R1; D-288, D-289) -------------------------- */
+
+/* 1 if the registry entry mod has an instance in p. */
+static int tiene_instancia(const struct os2exec_proc *p, int mod)
+{
+    uint32_t i;
+
+    for (i = 0; i < p->n; i++) {
+        if (p->inst[i].mod == mod)
+            return 1;
+    }
+    return 0;
+}
+
+uint32_t os2exec_nombre_modulo(const struct os2exec *x, const struct os2exec_proc *p, uint32_t hmod, char *buf,
+                               uint32_t cap, uint32_t *len)
+{
+    static const char unidad[] = OS2EXEC_UNIDAD;
+    int mod = os2exec_mod_de_hmod(x, hmod);
+    const struct os2exec_modulo *m;
+    uint32_t i, n;
+
+    *len = 0;
+    if (mod < 0 || !tiene_instancia(p, mod))
+        return ERROR_INVALID_HANDLE;
+    m = &x->mod[mod];
+    n = (uint32_t)(sizeof unidad - 1) + m->ruta_len;
+    if (n + 1 > cap)
+        return ERROR_BAD_LENGTH;   /* the zero too (ABREEXE, H7 R0) */
+    for (i = 0; i < sizeof unidad - 1; i++)
+        buf[i] = unidad[i];
+    for (i = 0; i < m->ruta_len; i++)
+        buf[sizeof unidad - 1 + i] = m->ruta[i];   /* canonical: upper case (D-288) */
+    buf[n] = 0;
+    *len = n;
+    return 0;
+}
+
+enum os_status os2exec_retener_modulos(struct os2exec *x, struct os2exec_proc *p, uint32_t *llamadas,
+                                       struct os2exec_error *e)
+{
+    static const char volumen[] = OS2EXEC_VOLUMEN;
+    char ruta[sizeof volumen - 1 + OS2EXEC_MAX_NOMBRE];
+    const struct os2exec_ops *o = x->ops;
+    uint32_t i, k, n;
+    enum os_status st;
+
+    *llamadas = 0;
+    for (i = 0; i < p->n; i++) {
+        const struct os2exec_modulo *m = &x->mod[p->inst[i].mod];
+
+        for (k = 0; k < sizeof volumen - 1; k++)
+            ruta[k] = volumen[k];
+        for (n = 0; n < m->ruta_len; n++)
+            ruta[k + n] = m->ruta[n];
+        (*llamadas)++;
+        st = o->files_hold(o->ctx, p->proc, GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_DENY_WRITE, ruta, k + n);
+        if (st != OS_OK)
+            return fallar(e, st, "files.hold", i);
+    }
+    return OS_OK;
+}
+
 enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
                              struct os2exec_proc **pp, struct os2exec_error *e)
 {
@@ -502,6 +566,9 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
     if ((st = os2exec_proc_crear(x, cfg, &p, e)) != OS_OK)
         return st;
     st = os2exec_cargar(x, p, ruta, len, e);
+    /* D-289 (3): after proc.create and before the first thread; the end of the process frees them. */
+    if (st == OS_OK)
+        st = os2exec_retener_modulos(x, p, &p->retenciones, e);
     if (st == OS_OK)
         st = preparar_arranque(x, p, cfg, ruta, len, e);
     if (st == OS_OK)

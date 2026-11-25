@@ -74,6 +74,11 @@ value = 8
 source = "fuentes.md, «Valores de error ERROR_ACCESS_DENIED y ERROR_NOT_ENOUGH_MEMORY»: Control Program API, p. 186"
 
 [[error]]
+name = "ERROR_BAD_LENGTH"
+value = 24
+source = "fuentes.md, «Procesos, handles, pipes y excepciones (Spec H7, R0)»: bseerr.h; lista de retornos de DosQueryModuleName (cp1.inf, toc:1251); observado en ArcaOS (ABREEXE, nombres.corto_apiret y justo_apiret)"
+
+[[error]]
 name = "ERROR_SEEK"
 value = 25
 source = "fuentes.md, «Observado en ArcaOS 5.0.8, sonda SEEK»: posición resultante mayor que 0x7FFFFFFF (D-173)"

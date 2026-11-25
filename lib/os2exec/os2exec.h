@@ -141,6 +141,11 @@ struct os2exec_ops {
      * file, 0 at the end and -1 if the bootfs is malformed.
      */
     int (*bootfs_next)(void *ctx, size_t *pos, struct os2exec_archivo *f);
+    /*
+     * files.hold (Spec H7, R1; D-289): proc holds the file of the path
+     * (len bytes, «/bootfs/<NAME>») with the neutral mode of objref.open.
+     */
+    enum os_status (*files_hold)(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len);
     /* objects.install of handle index towards the console object with WRITE and QUERY (D-126). */
     enum os_status (*objects_install)(void *ctx, os_procid_t proc, uint32_t index);
     /* A warning for COM2 (Spec S10, R8): the text, then valor in decimal and the end of the line. */
@@ -283,6 +288,7 @@ struct os2exec_proc {
      */
     uint32_t llamadas;
     uint32_t eip_term;                  /* DOS_TERM_ENTRY of its DOSCALLS, or 0 (Spec S13) */
+    uint32_t retenciones;               /* files.hold calls of its load (Spec H7, R1; D-289, 5) */
     uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
     /*
      * LDT (Spec H6b, R3): the committed pages of the LDT region (bit k, page
@@ -624,6 +630,24 @@ static inline uint32_t os2exec_hmod(uint32_t mod)
 
 /* Registry index of hmod, or -1 if it is not a module of the registry. */
 int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod);
+
+/*
+ * DosQueryModuleName (Spec H7, R1; D-288): the public path of module hmod of
+ * p, «D:\<NAME>» in upper case, with its zero, in buf (cap bytes) and its
+ * length without the zero in *len. ERROR_INVALID_HANDLE if hmod is not a
+ * module of p; ERROR_BAD_LENGTH if the path and its zero do not fit in cap
+ * (nothing is written: *len = 0).
+ */
+uint32_t os2exec_nombre_modulo(const struct os2exec *x, const struct os2exec_proc *p, uint32_t hmod, char *buf,
+                               uint32_t cap, uint32_t *len);
+
+/*
+ * D-289 (3): holds in files the EXE and every DLL of p (read, deny write),
+ * one files.hold per instance; *llamadas counts the calls made. A failure
+ * leaves the holds taken: the end of the process frees them (proclife.exit).
+ */
+enum os_status os2exec_retener_modulos(struct os2exec *x, struct os2exec_proc *p, uint32_t *llamadas,
+                                       struct os2exec_error *e);
 
 /*
  * Real base of object obj (1..) of registry entry mod. Returns 0 if the

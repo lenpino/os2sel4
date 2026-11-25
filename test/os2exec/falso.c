@@ -18,6 +18,8 @@ char falso_log[4096];
 uint64_t falso_sig_pid;
 int falso_task_falla;
 int falso_install_falla;
+char falso_retenciones[1024];
+int falso_holds, falso_hold_falla;
 uint32_t falso_reserva_falla;
 int falso_hilo_falla;
 uint32_t falso_prio[16];
@@ -50,6 +52,9 @@ void falso_init(void)
     falso_sig_pid = 1;
     falso_task_falla = 0;
     falso_install_falla = 0;
+    falso_retenciones[0] = 0;
+    falso_holds = 0;
+    falso_hold_falla = 0;
     falso_reserva_falla = 0;
     falso_hilo_falla = 0;
     memset(falso_prio, 0, sizeof falso_prio);
@@ -410,6 +415,17 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     return falso_install_falla == (int)index + 1 ? OS_QUOTA_EXCEEDED : OS_OK;
 }
 
+static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
+{
+    size_t n = strlen(falso_retenciones);
+
+    (void)ctx;
+    falso_holds++;
+    snprintf(falso_retenciones + n, sizeof falso_retenciones - n, "%llu %u %.*s;", (unsigned long long)os_procid_v(proc),
+             mode, (int)len, ruta);
+    return falso_hold_falla == falso_holds ? OS_BUSY : OS_OK;
+}
+
 /* Spec S10, R8: the warnings, as text («<texto><valor>\n»). */
 char falso_avisos[512];
 enum os_status falso_terminar_st = OS_OK, falso_query_st = OS_OK;
@@ -444,6 +460,7 @@ const struct os2exec_ops falso_ops = {
     .load_map = load_map,
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
+    .files_hold = files_hold,
     .objects_install = objects_install,
     .aviso = aviso,
 };

@@ -634,10 +634,10 @@ static void tib_y_entorno(void)
     CHECK(m != NULL && memcmp(m, esperado, OS2EXEC_TIB_BLOQUE) == 0);
     CHECK(p->tib % 0x10000 == 0 && p->tib < x.global.piso);
 
-    /* Empty environment: \0\0, full path, argv0 = name as invoked and empty
+    /* Empty environment: \0\0, full path (D:\, D-288), argv0 = name as invoked and empty
      * arguments (D-38, D-152, D-169). */
     {
-        static const char e[] = "\0\0C:\\HELLO.EXE\0HELLO.EXE\0\0";
+        static const char e[] = "\0\0D:\\HELLO.EXE\0HELLO.EXE\0\0";
         m = falso_mem(pid, p->entorno, sizeof e);
         CHECK(m != NULL && memcmp(m, e, sizeof e) == 0);
         CHECK_EQ(leer32(pid, p->bloque + 0x1C), p->entorno + 15);
@@ -651,7 +651,7 @@ static void tib_y_entorno(void)
     if (q == 0)
         return;
     {
-        static const char e[] = "A=1\0PATH=C:\\\0\0C:\\HELLO.EXE\0hello.exe\0\0";
+        static const char e[] = "A=1\0PATH=C:\\\0\0D:\\HELLO.EXE\0hello.exe\0\0";
         uint32_t qp = (uint32_t)os_procid_v(q->proc);
 
         m = falso_mem(qp, q->entorno, sizeof e);
@@ -662,6 +662,68 @@ static void tib_y_entorno(void)
     }
     CHECK_EQ(os2exec_terminar(&x, q, OS2EXEC_EXIT, 0), OS_OK);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+}
+
+/* --- Spec H7, R1: the modules of a process for files (D-288, D-289) ----------------------------- */
+
+static void modulos_para_files(void)
+{
+    struct os2exec_proc *p = 0, *q = 0;
+    char nombre[32];
+    uint32_t len = 99, hmod, otro;
+    int dos;
+
+    preparar();
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    /* One files.hold per instance (EXE and DLLs), read and deny write (0x1 | 0x8), «/bootfs/<NAME>». */
+    CHECK_EQ(falso_holds, (int)p->n);
+    CHECK_EQ(p->retenciones, p->n);
+    CHECK(p->n >= 2);
+    CHECK(strncmp(falso_retenciones, "1 9 /bootfs/HELLO.EXE;", 22) == 0);
+    CHECK(strstr(falso_retenciones, "1 9 /bootfs/DOSCALLS.DLL;") != NULL);
+    /* DosQueryModuleName: D:\<NAME>, upper case, the zero counted in cap. */
+    hmod = os2exec_hmod(p->inst[0].mod);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, hmod, nombre, sizeof nombre, &len), 0);
+    CHECK_EQ(len, 12);
+    CHECK(strcmp(nombre, "D:\\HELLO.EXE") == 0);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, hmod, nombre, 13, &len), 0);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, hmod, nombre, 12, &len), ERROR_BAD_LENGTH);
+    CHECK_EQ(len, 0);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, hmod, nombre, 4, &len), ERROR_BAD_LENGTH);
+    dos = indice("DOSCALLS.DLL");
+    CHECK(dos >= 0);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, os2exec_hmod((uint32_t)dos), nombre, sizeof nombre, &len), 0);
+    CHECK(strcmp(nombre, "D:\\DOSCALLS.DLL") == 0);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, 0, nombre, sizeof nombre, &len), ERROR_INVALID_HANDLE);
+    CHECK_EQ(os2exec_nombre_modulo(&x, p, x.nmod + 1, nombre, sizeof nombre, &len), ERROR_INVALID_HANDLE);
+    /* A module of the registry that p did not load: not one of its modules. */
+    CHECK_EQ(crear("PNADA.EXE", &config, &q), OS_OK);
+    if (q != 0) {
+        otro = os2exec_hmod(q->inst[0].mod);
+        CHECK_EQ(os2exec_nombre_modulo(&x, p, otro, nombre, sizeof nombre, &len), ERROR_INVALID_HANDLE);
+        CHECK_EQ(os2exec_nombre_modulo(&x, q, otro, nombre, sizeof nombre, &len), 0);
+        CHECK(strcmp(nombre, "D:\\PNADA.EXE") == 0);
+        CHECK_EQ(os2exec_terminar(&x, q, OS2EXEC_EXIT, 0), OS_OK);
+    }
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+
+    /* A failed hold after others: the process ends (START_FAILED); in os2sel4 its
+     * proclife.exit frees the holds taken (D-289, 3). The validation before
+     * proc.create takes none: a missing DLL makes no call. */
+    preparar();
+    falso_hold_falla = 2;
+    falso_log[0] = 0;
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_BUSY);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, "files.hold") == 0);
+    CHECK_EQ(falso_holds, 2);
+    CHECK(strstr(falso_log, "terminate 1 3,0 ") != NULL);
+    CHECK(os2exec_proc_de(&x, 1) == 0);
+    falso_hold_falla = 0;
+    falso_holds = 0;
+    CHECK_EQ(crear("PNOMOD.EXE", &config, &p), OS_NOT_FOUND);
+    CHECK_EQ(falso_holds, 0);
 }
 
 /* --- Test 7 in lib/os2exec: every private reservation stays below the floor ----------------- */
@@ -1381,4 +1443,5 @@ void pruebas_arranque(void)
     PRUEBA(salida_y_reutilizacion);
     PRUEBA(ventana_hilos);
     PRUEBA(ldt_lista);
+    PRUEBA(modulos_para_files);
 }

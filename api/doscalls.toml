@@ -157,8 +157,8 @@ params = [
   { name = "pulAction",   type = "ptr", dir = "out", size = 4, from = "action" },
   { name = "cbFile",      type = "u32", to = "cbfile" },
   { name = "ulAttribute", type = "u32" },
-  { name = "fsOpenFlags", type = "u32", to = "flags", values = { tabla = [[0x01, 0x01], [0x02, 0x02], [0x10, 0x10], [0x11, 0x11], [0x12, 0x12]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «DosOpen, fsOpenFlags» (cp1.inf toc:761) y «Errores de DosOpen»: otro valor -> 87 (observado con bits sueltos; 0x00 inferido)" } },
-  { name = "fsOpenMode",  type = "u32", to = "mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); los demás pasan a files" } },
+  { name = "fsOpenFlags", type = "u32", to = "disposition", values = { tabla = [[0x01, 0x1], [0x02, 0x2], [0x10, 0x4], [0x11, 0x5], [0x12, 0x6]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «DosOpen, fsOpenFlags» (cp1.inf toc:761) y «Errores de DosOpen»: otro valor -> 87 (observado con bits sueltos; 0x00 inferido). Destino: la disposición neutral de idl/core/objref.toml (D-281): OPEN_EXISTING 0x1, OPEN_REPLACE 0x2, OPEN_CREATE 0x4" } },
+  { name = "fsOpenMode",  type = "u32", to = "mode", convert = "monitor.open_mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); monitor.open_mode (lib/os2name) traduce los demás al modo neutral de idl/core/objref.toml (D-281)" } },
   { name = "peaop2",      type = "u32", values = { tabla = [[0, 0]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: peaop2 distinto de nulo -> 87, provisional (revisión de la detención de R4)" } },
 ]
 
@@ -512,6 +512,22 @@ ordinal = 319
 name = "DosQueryModuleHandle"
 kind = "provisional"
 source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+
+# DosQueryModuleName (Spec H7, R1; D-288): os2proc.query_module_name writes
+# the path and its zero in pch, at most cbName bytes. on_bad_pointer =
+# "error" (487), provisional: ArcaOS was not observed with an invalid pch.
+[[export]]
+ordinal = 320
+name = "DosQueryModuleName"
+kind = "remote"
+op = "os2proc.query_module_name"
+on_bad_pointer = "error"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones (Spec H7, R0)»: firma (bsedos.h, líneas 2175-2177), ordinal 320 (os2386.lib, verificado en el chat), retornos 0, 6 y 24 (cp1.inf, toc:1251); observado en ArcaOS (ABREEXE, H7 R0)"
+params = [
+  { name = "hmod",   type = "u32", to = "hmod" },
+  { name = "cbName", type = "u32" },
+  { name = "pch",    type = "ptr", dir = "out", size = "cbName", from = "name" },
+]
 
 [[export]]
 ordinal = 321

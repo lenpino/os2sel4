@@ -1,17 +1,18 @@
 # Host tests of lib/os2name (Spec S12, R4) with ASan and UBSan, and the
 # autonomy test of os2name.c.
-# Usage: make -C test/os2name [OUT=out/test-os2name] run
+# Usage: make -C test/os2name [GEN=out/gen] [OUT=out/test-os2name] run
 # Relative paths are taken from the repository root.
 
 RAIZ := $(abspath ../..)
+GEN ?= $(RAIZ)/out/gen
 OUT ?= $(RAIZ)/out/test-os2name
 CC ?= gcc
 LIB := $(RAIZ)/lib/os2name
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
-CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LIB) -I$(RAIZ)/test/host
+CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LIB) -I$(GEN)/include -I$(RAIZ)/test/host
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin -fno-pic \
-	-fno-tree-loop-distribute-patterns -I$(LIB)
+	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(GEN)/include
 
 .PHONY: all run autonomia
 all: $(OUT)/test_os2name

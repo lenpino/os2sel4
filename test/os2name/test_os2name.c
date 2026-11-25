@@ -1,13 +1,16 @@
 /*
- * Host tests of lib/os2name (Spec S12, R4; D-254, 4): the canonical name of
- * DosOpen («\NAME», ASCII upper case, without drive, relative to C:\), the
- * reasons of a name that files cannot take, and the reading from the guest
- * page by page with a simulated guest memory. The limits derive from
- * OS2NAME_CCHMAXPATH and OS2NAME_CCHMAXPATHCOMP (D-253, 3).
+ * Host tests of lib/os2name (Spec S12, R4; Spec H7, R1; D-254, 4; D-281,
+ * D-282, D-288): the path of DosOpen («/ram/<name>» for C: and for a name
+ * without drive, «/bootfs/<name>» for D:, the name as written), the reasons of
+ * a name that files cannot take, the reading from the guest page by page with
+ * a simulated guest memory, and the translation of fsOpenMode to the neutral
+ * mode. The limits derive from OS2NAME_CCHMAXPATH and OS2NAME_CCHMAXPATHCOMP
+ * (D-253, 3).
  */
 
 #include <string.h>
 
+#include "gen_objref_const.h"
 #include "os2name.h"
 #include "prueba.h"
 
@@ -31,14 +34,17 @@ static int igual(const char *s, const char *esperado)
 
 static void formas(void)
 {
-    /* The four forms of the same file (D-254, 4). */
-    CHECK(igual("abc.tmp", "\\ABC.TMP"));
-    CHECK(igual("\\abc.tmp", "\\ABC.TMP"));
-    CHECK(igual("C:abc.tmp", "\\ABC.TMP"));
-    CHECK(igual("c:\\Abc.Tmp", "\\ABC.TMP"));
-    /* Only ASCII changes case; other bytes are copied (provisional). */
-    CHECK(igual("\xe1x\x80", "\\\xe1X\x80"));
-    CHECK(igual("a b.", "\\A B."));
+    /* The four forms of the same file of C: (D-254, 4), the name as written (D-282). */
+    CHECK(igual("abc.tmp", "/ram/abc.tmp"));
+    CHECK(igual("\\abc.tmp", "/ram/abc.tmp"));
+    CHECK(igual("C:abc.tmp", "/ram/abc.tmp"));
+    CHECK(igual("c:\\Abc.Tmp", "/ram/Abc.Tmp"));
+    /* D: is the volume bootfs (D-288). */
+    CHECK(igual("D:\\WTOUCH.EXE", "/bootfs/WTOUCH.EXE"));
+    CHECK(igual("d:hello.exe", "/bootfs/hello.exe"));
+    /* Other bytes are copied (provisional). */
+    CHECK(igual("\xe1x\x80", "/ram/\xe1x\x80"));
+    CHECK(igual("a b.", "/ram/a b."));
 }
 
 static void motivos(void)
@@ -48,14 +54,16 @@ static void motivos(void)
     CHECK_EQ(c("\\"), OS2NAME_VACIO);
     CHECK_EQ(c("c:\\"), OS2NAME_VACIO);
     CHECK_EQ(c("Q:\\X"), OS2NAME_UNIDAD);
-    CHECK_EQ(c("d:x"), OS2NAME_UNIDAD);
+    CHECK_EQ(c("e:x"), OS2NAME_UNIDAD);
+    CHECK_EQ(c("D:"), OS2NAME_VACIO);
+    CHECK_EQ(c("d:\\DIR\\X"), OS2NAME_RUTA);
     CHECK_EQ(c("1:x"), OS2NAME_CARACTER);
     CHECK_EQ(c("C:\\DIR\\X.TMP"), OS2NAME_RUTA);
     CHECK_EQ(c("DIR/X"), OS2NAME_RUTA);
     CHECK_EQ(c("\\\\X"), OS2NAME_RUTA);
     CHECK_EQ(c("."), OS2NAME_DIRECTORIO);
     CHECK_EQ(c("C:\\.."), OS2NAME_DIRECTORIO);
-    CHECK(igual("...", "\\..."));
+    CHECK(igual("...", "/ram/..."));
     CHECK_EQ(c("A*.TMP"), OS2NAME_COMODIN);
     CHECK_EQ(c("A?.TMP"), OS2NAME_COMODIN);
     CHECK_EQ(c("A\x01"), OS2NAME_CARACTER);
@@ -82,9 +90,13 @@ static void largos(void)
     const uint32_t comp = OS2NAME_CCHMAXPATHCOMP - 1u;
 
     CHECK_EQ(de_largo("", comp), OS2NAME_OK);
-    CHECK_EQ(largo, 1u + comp);
-    CHECK_EQ(canon[comp], 'A');
+    CHECK_EQ(largo, 5u + comp);
+    CHECK_EQ(canon[4u + comp], 'a');
     CHECK_EQ(de_largo("C:\\", comp), OS2NAME_OK);
+    /* The longest path: D: and a component of 255 (OS2NAME_CANON_MAX). */
+    CHECK_EQ(de_largo("D:\\", comp), OS2NAME_OK);
+    CHECK_EQ(largo, OS2NAME_CANON_MAX);
+    CHECK_EQ(de_largo("D:\\", comp + 1u), OS2NAME_LARGO);
     CHECK_EQ(de_largo("", comp + 1u), OS2NAME_LARGO);
     CHECK_EQ(de_largo("C:\\", comp + 1u), OS2NAME_LARGO);
     /* The whole string, NUL included, within CCHMAXPATH. */
@@ -136,8 +148,8 @@ static void lectura(void)
     mapeada = 1;
     /* A short string at the end of the last readable page. */
     CHECK_EQ(leer_en(fin - 4u, "a.b"), OS2NAME_OK);
-    CHECK_EQ(largo, 4);
-    CHECK(memcmp(canon, "\\A.B", 4) == 0);
+    CHECK_EQ(largo, 8);
+    CHECK(memcmp(canon, "/ram/a.b", 8) == 0);
     CHECK_EQ(lecturas, 1);
     /* The string goes on into a page that cannot be read. */
     CHECK_EQ(leer_en(fin - 3u, "a.b"), OS2NAME_FALLA);
@@ -157,12 +169,40 @@ static void lectura(void)
     CHECK_EQ(leer_en(BASE, "Q:\\X"), OS2NAME_UNIDAD);
 }
 
+/* --- fsOpenMode to the neutral mode (D-281) ---------------------------------------- */
+
+static void modos(void)
+{
+    const uint32_t R = GEN_OBJREF_MODE_READ, W = GEN_OBJREF_MODE_WRITE, DR = GEN_OBJREF_MODE_DENY_READ,
+                   DW = GEN_OBJREF_MODE_DENY_WRITE, DEV = GEN_OBJREF_MODE_DEVICE;
+    uint32_t s;
+
+    /* Access in bits 2-0 and sharing in bits 6-4 (docs/fuentes.md, «DosOpen, fsOpenMode»). */
+    CHECK_EQ(os2name_modo(0x10u), R | DR | DW);
+    CHECK_EQ(os2name_modo(0x21u), W | DW);
+    CHECK_EQ(os2name_modo(0x32u), R | W | DR);
+    CHECK_EQ(os2name_modo(0x40u), R);
+    CHECK_EQ(os2name_modo(0x42u), R | W);
+    /* Invalid access or sharing: a mode without access, rejected by files (12). */
+    CHECK_EQ(os2name_modo(0x43u), 0);
+    CHECK_EQ(os2name_modo(0x47u), 0);
+    for (s = 0; s < 8; s++) {
+        if (s == 0 || s > 4)
+            CHECK_EQ(os2name_modo((s << 4) | 0x2u), 0);
+    }
+    /* DASD gives the device, also with an invalid mode; the other bits are dropped. */
+    CHECK_EQ(os2name_modo(0x8040u), R | DEV);
+    CHECK_EQ(os2name_modo(0x8003u), DEV);
+    CHECK_EQ(os2name_modo(0x40u | 0x80u | 0x2000u | 0x4000u | 0x1000u | 0x300u | 0x8u | 0x10000u | 0x40000u), R);
+}
+
 int main(void)
 {
     formas();
     motivos();
     largos();
     lectura();
+    modos();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

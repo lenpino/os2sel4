@@ -1,18 +1,22 @@
 /*
- * File names of DosOpen in the OS/2 facade (Spec S12, R4; D-116, D-254, 4).
- * The facade reads pszFileName from the guest and gives files the canonical
- * name: «\NAME», ASCII upper case, without drive, relative to the root of
- * files. The only drive is C: and the current directory is C:\, so «NAME»,
- * «\NAME», «C:NAME» and «C:\NAME» are the same file. There are no
- * subdirectories in S12. Bytes outside ASCII are copied unchanged, which is
- * provisional until the code page is decided (Spec S12, «Modelo»).
+ * File names and open modes of DosOpen in the OS/2 facade (Spec S12, R4;
+ * Spec H7, R1; D-116, D-254, 4; D-281, D-282, D-288). The facade reads
+ * pszFileName from the guest and gives files a path «/<volume>/<name>»: the
+ * drive C: (and a name without drive: the current directory is C:\) is the
+ * volume ram, the drive D: the volume bootfs (D-288); any other letter is
+ * UNIDAD. The name keeps the case as the program wrote it: the volume applies
+ * its own name rules (D-282). There are no subdirectories. Bytes outside
+ * ASCII are copied unchanged, which is provisional until the code page is
+ * decided (Spec S12, «Modelo»).
  *
  * The functions return a neutral reason; the APIRET of each reason belongs to
  * the map (D-129, convert_errors of DosOpen), from the variant FACHADA of
  * ARCHIVOS. ArcaOS limits the full path to CCHMAXPATH - 1 characters; here the
- * path is C:\ and one component, so the limit of the component
- * (CCHMAXPATHCOMP - 1, inferred, not observed) is the stricter one. Neutral
- * code with no external symbols.
+ * path is a drive and one component, so the limit of the component
+ * (CCHMAXPATHCOMP - 1, inferred, not observed) is the stricter one.
+ *
+ * os2name_modo translates fsOpenMode to the neutral open mode of objref.open
+ * (D-281). Neutral code with no external symbols.
  */
 
 #pragma once
@@ -24,8 +28,12 @@
 #define OS2NAME_CCHMAXPATH 260u
 #define OS2NAME_CCHMAXPATHCOMP 256u
 
-/* Longest canonical name: «\» and a component of CCHMAXPATHCOMP - 1. */
-#define OS2NAME_CANON_MAX OS2NAME_CCHMAXPATHCOMP
+/* Volumes of the drives (D-288): the prefix of the path that files receives. */
+#define OS2NAME_VOLUMEN_C "/ram/"
+#define OS2NAME_VOLUMEN_D "/bootfs/"
+
+/* Longest path: the longest prefix and a component of CCHMAXPATHCOMP - 1. */
+#define OS2NAME_CANON_MAX (sizeof OS2NAME_VOLUMEN_D - 1u + OS2NAME_CCHMAXPATHCOMP - 1u)
 
 /* Guest pages of 4 KB (LX, D-143): the name is read without crossing one. */
 #define OS2NAME_PAGINA 4096u
@@ -33,7 +41,7 @@
 enum os2name_motivo {
     OS2NAME_OK = 0,
     OS2NAME_VACIO,      /* no name: "", «C:», «\» or «C:\» */
-    OS2NAME_UNIDAD,     /* a drive other than C: */
+    OS2NAME_UNIDAD,     /* a drive other than C: and D: */
     OS2NAME_RUTA,       /* a subdirectory */
     OS2NAME_COMODIN,    /* «*» or «?» */
     OS2NAME_CARACTER,   /* a control character, «"», «<», «>», «|» or «:» */
@@ -43,7 +51,7 @@ enum os2name_motivo {
 };
 
 /*
- * Canonical name of the n bytes of in (without the NUL) in out, which holds
+ * Path of the n bytes of in (without the NUL) in out, which holds
  * OS2NAME_CANON_MAX bytes, and its length in *largo. On a reason other than
  * OS2NAME_OK, out and *largo are not defined.
  */
@@ -57,3 +65,14 @@ enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint
  */
 enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t n), uint32_t addr, char *out,
                                  uint32_t *largo);
+
+/*
+ * fsOpenMode, already checked by the bits table of the map, to the neutral
+ * mode of objref.open (idl/core/objref.toml, D-281): access 0, 1 and 2 ->
+ * read, write, both; sharing 1 to 4 -> deny both, deny write, deny read,
+ * none; bit 15 (OPEN_FLAGS_DASD) -> device. Any other access or sharing gives
+ * a mode without access, which files rejects (INVALID_ARGUMENT, 12). The
+ * other bits (inheritance, cache, fail-on-error, write-through and the
+ * locality) have no effect in files and are dropped.
+ */
+uint32_t os2name_modo(uint32_t fs_open_mode);

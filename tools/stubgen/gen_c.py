@@ -224,7 +224,7 @@ def interfaces(m):
     tipos_llamador = "\n".join(f"#define GEN_KIND_{n.upper()} {v}" for n, v in CLIENTES.items())
     implementan = "\n".join(
         f"#define GEN_IMPLEMENTS_{p.nombre.upper()} ("
-        + " | ".join(f"(1u << {_servidor_c(n)})" for n in p.implementadores) + ")"
+        + (" | ".join(f"(1u << {_servidor_c(n)})" for n in p.implementadores) or "0u") + ")"
         for p in m.protocolos()
     ) or "/* (sin protocolos) */"
     transporte = f"""\
@@ -551,7 +551,7 @@ class _Api:
         if p.escala is not None:
             # Spec ST: u32 × scale, which always fits in 64 bits (checked by modelo).
             return f"(gen_word_t){fuente} * {p.escala}u"
-        if p.conversion is not None:
+        if p.conversion is not None and not p.bits:
             # ST amendment E1: computed once by the monitor, before the call.
             self.e(f"    /* {p.nombre}: convert {p.conversion.nombre} (enmienda E1 de ST, D-215) */")
             self.e(f"    if (!{p.conversion.funcion}({fuente}, &w_{c.nombre}))")
@@ -579,6 +579,11 @@ class _Api:
             for b, n in p.bits.pares:
                 self.e(f"    if ({fuente} & (1u << {b}))")
                 self.e(f"        w_{c.nombre} |= (gen_word_t)1 << {n};")
+            if p.conversion is not None:
+                # Spec H7, R1 (D-281): the monitor converts what the table left.
+                self.e(f"    /* {p.nombre}: convert {p.conversion.nombre} (Spec H7, R1; D-281) */")
+                self.e(f"    if (!{p.conversion.funcion}((uint32_t)w_{c.nombre}, &w_{c.nombre}))")
+                self.e(f"        {self.interno('OS_INTERNAL')}")
             return f"w_{c.nombre}"
         if c.tipo == "offset":
             return f"(gen_word_t)(int64_t)(int32_t){fuente}"
@@ -1205,6 +1210,13 @@ bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out);
  * el valor no se puede convertir: error interno (D-92), como en tick_deadline.
  */
 bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);
+
+/*
+ * Conversión monitor.open_mode (Spec H7, R1; D-281): fsOpenMode de DosOpen,
+ * ya filtrado por su tabla bits, al modo neutral de objref.open (las
+ * constantes OPEN_* de gen_objref_const.h). false: error interno.
+ */
+bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out);
 
 /*
  * Ganchos de la LDT (Spec H6b, R3; D-275, 9; regla A8.2): ldt_alloc tras un
@@ -1975,7 +1987,19 @@ def servicios(m):
         for servidor in _servicio_impl(m, s):
             salida.update(_demux(s, servidor, m.servidores))
         salida.update(_cliente(s))
+        salida.update(_constantes(s))
     return salida
+
+
+def _constantes(s):
+    """Spec H7, R1 (D-281): the named constants of a service, without other headers."""
+    if not s.constantes:
+        return {}
+    nombre_h = f"gen_{s.nombre}_const.h"
+    cuerpo = [f"/*\n * Constantes del {'protocolo' if s.protocolo else 'servicio'} {s.nombre} ({s.archivo};"
+              " Spec H7, R1; D-281).\n */", ""]
+    cuerpo += [f"#define GEN_{s.nombre.upper()}_{n} 0x{v:X}u" for n, v in s.constantes]
+    return {f"include/{nombre_h}": _h(nombre_h, "\n".join(cuerpo))}
 
 
 # --- CSpace layout (amendment S3, E4) ---------------------------------------------

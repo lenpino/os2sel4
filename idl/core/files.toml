@@ -1,0 +1,33 @@
+# Protocol of the files server (Spec H7, R1; D-289): files implements it
+# (idl/servers.toml). A protocol, not a service of one server, so that the
+# images without files build: the personality calls every implementer
+# (GEN_IMPLEMENTS_FILES), and none in those images. Only the personality calls it.
+#
+# hold: proc holds the file of the path name («/<volume>/<name>», as in
+# objref.open) with the access and the sharing of mode (the MODE_* constants
+# of objref.toml, without MODE_DEVICE). A hold is not a handle: objects does
+# not know it and the program does not see it. It takes part in the sharing
+# checks of the file, in both directions (D-254, 2), and it belongs to the
+# file in its volume, not to the text of the path. Only proclife.exit of proc
+# frees it. The personality holds the EXE and every DLL of a process, with
+# read access and deny write, after proc.create and before the first thread
+# starts (D-289, 3). INVALID_ARGUMENT: an invalid mode or path; NOT_FOUND: no
+# such file; ACCESS_DENIED: write access on a read-only volume; BUSY: the
+# sharing; QUOTA_EXCEEDED: no free hold.
+
+[service]
+name = "files"
+id = 19
+protocol = true
+callers = ["personality"]
+
+[[op]]
+name = "hold"
+id = 1
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "ACCESS_DENIED", "BUSY", "QUOTA_EXCEEDED"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "mode", type = "u32" },
+  { name = "name", type = "bytes", max = 264 },
+]

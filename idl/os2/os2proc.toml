@@ -203,3 +203,19 @@ out = [
   { name = "clase",  type = "u32" },
   { name = "dueno",  type = "u32" },
 ]
+
+# DosQueryModuleName (Spec H7, R1; D-288): the public path of module hmod of
+# the calling process, «D:\<NAME>» in upper case, with its zero. hmod not a
+# module of the process: ERROR_INVALID_HANDLE; the path and its zero do not
+# fit in the guest buffer (its cap): ERROR_BAD_LENGTH, nothing written.
+[[op]]
+name = "query_module_name"
+id = 13
+reply = true
+errors = ["ERROR_INVALID_HANDLE", "ERROR_BAD_LENGTH"]
+in = [
+  { name = "hmod", type = "u32" },
+]
+out = [
+  { name = "name", type = "bytes", max = 264 },
+]

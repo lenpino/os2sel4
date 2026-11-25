@@ -216,11 +216,13 @@ class DosOpenEnElMapa(unittest.TestCase):
         self.assertIn("    switch (a[7]) {\n    case 0x0u: break;\n    default: return ERROR_INVALID_PARAMETER;", self.f)
 
     def test_flags_y_modo(self):
-        for v in (0x1, 0x2, 0x10, 0x11, 0x12):
-            self.assertIn(f"case 0x{v:X}u: w_flags = 0x{v:X}u; break;", self.f)
-        self.assertNotIn("case 0x0u: w_flags", self.f)
-        # Bits 10, 11, 17 and 19 to 31 give 87; 15 (DASD) goes to files.
+        # Spec H7, R1 (D-281): fsOpenFlags to the neutral disposition of objref.open.
+        for v, n in ((0x1, 0x1), (0x2, 0x2), (0x10, 0x4), (0x11, 0x5), (0x12, 0x6)):
+            self.assertIn(f"case 0x{v:X}u: w_disposition = 0x{n:X}u; break;", self.f)
+        self.assertNotIn("case 0x0u: w_disposition", self.f)
+        # Bits 10, 11, 17 and 19 to 31 give 87; the rest goes to monitor.open_mode.
         self.assertEqual(0x5F3FF, sum(1 << b for b in list(range(10)) + [12, 13, 14, 15, 16, 18]))
+        self.assertIn("if (!gen_monitor_open_mode((uint32_t)w_mode, &w_mode))", self.f)
 
     def test_motivos_del_nombre(self):
         for motivo, apiret in (("VACIO", "ERROR_FILE_NOT_FOUND"), ("UNIDAD", "ERROR_INVALID_DRIVE"),
@@ -311,7 +313,7 @@ params = [
   {{ name = "psz", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = {MOTIVOS} }},
   {{ name = "pac", type = "ptr", dir = "out", size = 4, from = "action" }},
   {{ name = "cb", type = "u32", to = "cbfile" }},
-  {{ name = "fl", type = "u32", to = "flags" }},
+  {{ name = "fl", type = "u32", to = "disposition" }},
   {{ name = "mo", type = "u32", to = "mode" }},
 ]
 
@@ -336,7 +338,7 @@ class FijoYNombre(unittest.TestCase):
         self.assertEqual((codigo, err), (0, ""))
         f = funcion(t["monitor/gen_dispatch.c"], "static uint32_t api_doscalls_777(")
         self.assertIn("req.w[req.nwords++] = (gen_word_t)GEN_SERVER_FILES;", f)
-        self.assertIn("motivo = gen_monitor_file_name(a[0], gen_seg_buf(0), gen_min(260u, gen_max_bytes()), &len_psz);", f)
+        self.assertIn("motivo = gen_monitor_file_name(a[0], gen_seg_buf(0), gen_min(264u, gen_max_bytes()), &len_psz);", f)
         self.assertIn("case GEN_MONITOR_FILE_NAME_FALLA: return ERROR_INVALID_ADDRESS;", f)
         self.assertIn("req.seg_len[0] = len_psz;", f)
 

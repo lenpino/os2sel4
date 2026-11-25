@@ -679,6 +679,16 @@ uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32
     return GEN_MONITOR_FILE_NAME_OK;
 }
 
+/*
+ * Conversion monitor.open_mode (Spec H7, R1; D-281): fsOpenMode of DosOpen,
+ * already checked by its bits table, to the neutral mode of objref.open.
+ */
+bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
+{
+    *out = os2name_modo(fs_open_mode);
+    return true;
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     hex("monitor: falla tardía dll=", id_dll);

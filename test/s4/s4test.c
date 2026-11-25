@@ -212,6 +212,18 @@ uint32_t os2proc_ldt_objects(const struct gen_caller *caller, uint32_t desde, ui
     return 0;
 }
 
+/* os2proc.query_module_name (Spec H7, R1): DosQueryModuleName is not used by this image. */
+uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmod, uint8_t *name, uint32_t name_cap,
+                                   uint32_t *name_len)
+{
+    (void)caller;
+    (void)hmod;
+    (void)name;
+    (void)name_cap;
+    *name_len = 0;
+    return ERROR_INVALID_HANDLE;
+}
+
 void os2proc_term_done(const struct gen_caller *caller)
 {
     falla("os2proc.term_done inesperado", caller->pid);

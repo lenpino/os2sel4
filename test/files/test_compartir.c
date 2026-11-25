@@ -15,7 +15,9 @@
  */
 
 #include "files.h"
+#include "os2abrir.h"
 #include "prueba.h"
+#include "ram.h"
 
 int prueba_fallas;
 int prueba_checks;
@@ -27,8 +29,21 @@ int prueba_checks;
 static uint8_t datos[FILES_BLOQUES(LIMITE) * FILES_BLOQUE];
 static uint32_t sig[FILES_BLOQUES(LIMITE)];
 static uint32_t vigente[PIDS];
-static uint64_t reserva[PIDS * RANURAS];
+static struct files_reserva reserva[PIDS * RANURAS];
 static struct files_fs fs;
+static struct files_ram ram;
+
+/* The volume ram (Spec H7, R1); the modes go through the facade (os2abrir.h). */
+static void preparar(void)
+{
+    struct files_pfs pfs;
+    uint32_t v;
+
+    files_init(&fs, vigente, reserva, PIDS, RANURAS);
+    files_ram_init(&ram, LIMITE, datos, sig);
+    files_ram_pfs(&ram, &pfs);
+    files_montar(&fs, "ram", 3, &pfs, &v);
+}
 
 /* PID index 1 and 2, generation 1 (D-132). */
 static const os_procid_t P1 = { 0x100000001ull }, P2 = { 0x100000002ull };
@@ -71,8 +86,8 @@ static enum os_status abrir(os_procid_t p, uint32_t h, uint32_t modo)
     os_objid_t obj;
     uint32_t der, acc;
 
-    return files_abrir(&fs, p, hd(h), "C:\\COMP.TMP", 11, FILES_SI_NUEVO_CREA | FILES_SI_EXISTE_ABRE, modo, 0, &obj,
-                       &der, &acc);
+    return abrir_os2(&fs, p, hd(h), "C:\\COMP.TMP", FILES_SI_NUEVO_CREA | FILES_SI_EXISTE_ABRE, modo, 0, &obj, &der,
+                     &acc);
 }
 
 static uint32_t como_apiret(enum os_status st)
@@ -88,7 +103,7 @@ static void matriz(os_procid_t otro)
 
     for (a = 0; a < 12; a++) {
         for (b = 0; b < 12; b++) {
-            files_init(&fs, LIMITE, datos, sig, vigente, reserva, PIDS, RANURAS);
+            preparar();
             CHECK_EQ(abrir(P1, 3, modos[a]), OS_OK);
             st = abrir(otro, 4, modos[b]);
             if (como_apiret(st) != observado[a][b])
@@ -120,7 +135,7 @@ static void tres_aperturas(void)
     const uint32_t lee_niega_nada = FILES_NIEGA_NADA | FILES_ACCESO_LECTURA;
     const uint32_t escribe_niega_nada = FILES_NIEGA_NADA | FILES_ACCESO_ESCRITURA;
 
-    files_init(&fs, LIMITE, datos, sig, vigente, reserva, PIDS, RANURAS);
+    preparar();
     /* Two readers that admit each other (cells dw_r × dn_r and dn_r × dw_r: 0). */
     CHECK_EQ(abrir(P1, 3, lee_niega_escritura), OS_OK);
     CHECK_EQ(abrir(P2, 3, lee_niega_nada), OS_OK);

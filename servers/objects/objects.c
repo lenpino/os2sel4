@@ -150,7 +150,7 @@ static void deshacer_apertura(os_procid_t proc, os_handle_t h, uint32_t owner)
  * published only after the owner accepts, and cancelled if it rejects; with
  * OK but rights out of range, or an invalid reply, the open is undone.
  */
-enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t owner, uint32_t flags, uint32_t mode,
+enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t owner, uint32_t disposition, uint32_t mode,
                                       os_size_t cbfile, const uint8_t *name, uint32_t name_len, os_handle_t *h,
                                       uint32_t *action)
 {
@@ -166,7 +166,7 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
     proc = tabla.p[caller->pid].proc;
     if ((st = tabla_reservar(&tabla, proc, TABLA_MENOR_LIBRE, h)) != OS_OK)
         return st;
-    st = gen_objref_open(owner, proc, *h, flags, mode, cbfile, name, name_len, &obj, &rights, action);
+    st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, name, name_len, &obj, &rights, action);
     switch (st) {
     case OS_OK:
         if ((rights & ~DERECHOS) != 0) {

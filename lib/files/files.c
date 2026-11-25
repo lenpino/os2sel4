@@ -1,192 +1,143 @@
 /*
- * Core of the files server (Spec S12, R2; D-254 to D-256). See files.h.
+ * Logical file system of the files server (Spec S12, R2; Spec H7, R1; D-254 to
+ * D-256, D-280 to D-283, D-289). See files.h.
  */
 
 #include "files.h"
 
-/* --- Blocks ------------------------------------------------------------------- */
+/* --- Names (D-282) ------------------------------------------------------------------ */
 
-static uint8_t *bloque(struct files_fs *fs, uint32_t b)
+static char ascii_mayuscula(char c)
 {
-    return fs->datos + (uint64_t)b * FILES_BLOQUE;
+    return c >= 'a' && c <= 'z' ? (char)(c - 'a' + 'A') : c;
 }
 
-static void poner_cero(uint8_t *p, uint32_t n)
-{
-    while (n--)
-        *p++ = 0;
-}
-
-static void copiar(uint8_t *d, const uint8_t *s, uint32_t n)
-{
-    while (n--)
-        *d++ = *s++;
-}
-
-/* Block k of the chain of a, or FILES_NADA. */
-static uint32_t bloque_k(const struct files_fs *fs, const struct files_archivo *a, uint32_t k)
-{
-    uint32_t b = a->primero;
-
-    while (k-- && b != FILES_NADA)
-        b = fs->sig[b];
-    return b;
-}
-
-/* Grows the chain of a to nb blocks, in zero; 0 if there are no free blocks (nothing changes). */
-static int crecer(struct files_fs *fs, struct files_archivo *a, uint32_t nb)
-{
-    uint32_t ultimo, i, falta = nb > a->bloques ? nb - a->bloques : 0, b = fs->libre;
-
-    for (i = 0; i < falta; i++) {
-        if (b == FILES_NADA)
-            return 0;
-        b = fs->sig[b];
-    }
-    ultimo = a->bloques ? bloque_k(fs, a, a->bloques - 1) : FILES_NADA;
-    while (falta--) {
-        b = fs->libre;
-        fs->libre = fs->sig[b];
-        fs->sig[b] = FILES_NADA;
-        poner_cero(bloque(fs, b), FILES_BLOQUE);
-        if (ultimo == FILES_NADA)
-            a->primero = b;
-        else
-            fs->sig[ultimo] = b;
-        ultimo = b;
-        a->bloques++;
-    }
-    return 1;
-}
-
-/* Frees every block of a. */
-static void vaciar_cadena(struct files_fs *fs, struct files_archivo *a)
-{
-    uint32_t b = a->primero, s;
-
-    while (b != FILES_NADA) {
-        s = fs->sig[b];
-        fs->sig[b] = fs->libre;
-        fs->libre = b;
-        b = s;
-    }
-    a->primero = FILES_NADA;
-    a->bloques = 0;
-}
-
-static uint32_t bloques_para(uint64_t tam)
-{
-    return (uint32_t)((tam + FILES_BLOQUE - 1) / FILES_BLOQUE);
-}
-
-/* Grows a to tam bytes, in zero beyond the old end; 0 without blocks (nothing changes). */
-static int crecer_a(struct files_fs *fs, struct files_archivo *a, uint64_t tam)
-{
-    if (tam <= a->tam)
-        return 1;
-    if (!crecer(fs, a, bloques_para(tam)))
-        return 0;
-    fs->usado += tam - a->tam;
-    a->tam = tam;
-    return 1;
-}
-
-/* Truncates a to 0 bytes (a replace: delete and create again, cp1.inf toc:766). */
-static void truncar(struct files_fs *fs, struct files_archivo *a)
-{
-    vaciar_cadena(fs, a);
-    fs->usado -= a->tam;
-    a->tam = 0;
-}
-
-/* Position in the file: block of the chain and offset in it. The blocks exist. */
-static uint32_t ubicar(const struct files_fs *fs, const struct files_archivo *a, uint64_t pos, uint32_t *en)
-{
-    *en = (uint32_t)(pos % FILES_BLOQUE);
-    return bloque_k(fs, a, (uint32_t)(pos / FILES_BLOQUE));
-}
-
-/* Copies n bytes of src into the file at pos. */
-static void guardar(struct files_fs *fs, const struct files_archivo *a, uint64_t pos, const uint8_t *src, uint32_t n)
-{
-    uint32_t en, b = ubicar(fs, a, pos, &en), m;
-
-    while (n > 0 && b != FILES_NADA) {
-        m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
-        copiar(bloque(fs, b) + en, src, m);
-        src += m;
-        n -= m;
-        en = 0;
-        b = fs->sig[b];
-    }
-}
-
-/* Copies n bytes of the file at pos into dst. */
-static void cargar(struct files_fs *fs, const struct files_archivo *a, uint64_t pos, uint8_t *dst, uint32_t n)
-{
-    uint32_t en, b = ubicar(fs, a, pos, &en), m;
-
-    while (n > 0 && b != FILES_NADA) {
-        m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
-        copiar(dst, bloque(fs, b) + en, m);
-        dst += m;
-        n -= m;
-        en = 0;
-        b = fs->sig[b];
-    }
-}
-
-/* --- Init ------------------------------------------------------------------------ */
-
-void files_init(struct files_fs *fs, uint64_t limite, uint8_t *datos, uint32_t *sig, uint32_t *vigente,
-                uint64_t *reserva, uint32_t max_pids, uint32_t max_ranuras)
+int files_nombres_iguales(uint32_t comparacion, const char *a, uint32_t la, const char *b, uint32_t lb)
 {
     uint32_t i;
 
-    for (i = 0; i < FILES_MAX_ARCHIVOS; i++) {
-        fs->arch[i].usado = 0;
-        fs->arch[i].primero = FILES_NADA;
-        fs->arch[i].bloques = 0;
-        fs->arch[i].tam = 0;
+    if (la != lb)
+        return 0;
+    for (i = 0; i < la; i++) {
+        if (comparacion == FILES_COMPARA_ASCII ? ascii_mayuscula(a[i]) != ascii_mayuscula(b[i]) : a[i] != b[i])
+            return 0;
     }
+    return 1;
+}
+
+/* --- Init and volumes ----------------------------------------------------------------- */
+
+void files_init(struct files_fs *fs, uint32_t *vigente, struct files_reserva *reserva, uint32_t max_pids,
+                uint32_t max_ranuras)
+{
+    uint32_t i;
+
+    fs->nvol = 0;
     for (i = 0; i < FILES_MAX_ABIERTOS; i++)
         fs->ab[i].usado = 0;
+    for (i = 0; i < FILES_MAX_RETENCIONES; i++)
+        fs->ret[i].usado = 0;
     objref_init(&fs->refs, fs->ent, FILES_MAX_ABIERTOS, vigente, max_pids);
-    fs->datos = datos;
-    fs->sig = sig;
-    fs->nbloques = FILES_BLOQUES(limite);
-    for (i = 0; i < fs->nbloques; i++)
-        sig[i] = i + 1 < fs->nbloques ? i + 1 : FILES_NADA;
-    fs->libre = fs->nbloques ? 0 : FILES_NADA;
-    fs->limite = limite;
-    fs->usado = fs->reservado = 0;
     fs->reserva = reserva;
     fs->max_pids = max_pids;
     fs->max_ranuras = max_ranuras;
-    for (i = 0; i < max_pids * max_ranuras; i++)
-        reserva[i] = 0;
+    for (i = 0; i < max_pids * max_ranuras; i++) {
+        reserva[i].bytes = 0;
+        reserva[i].vol = 0;
+    }
 }
 
-uint64_t files_libre(const struct files_fs *fs)
+/* A name of n bytes, without «/» nor a zero byte, of at most max bytes. */
+static int nombre_valido(const char *n, uint32_t largo, uint32_t max)
 {
-    return fs->limite - fs->usado - fs->reservado;
+    uint32_t i;
+
+    if (largo == 0 || largo > max)
+        return 0;
+    for (i = 0; i < largo; i++) {
+        if (n[i] == '/' || n[i] == 0)
+            return 0;
+    }
+    return 1;
+}
+
+enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t largo, const struct files_pfs *pfs,
+                            uint32_t *vol)
+{
+    struct files_volumen *v;
+    uint32_t i;
+
+    if (!nombre_valido(nombre, largo, FILES_VOLUMEN_MAX))
+        return OS_INVALID_ARGUMENT;
+    for (i = 0; i < fs->nvol; i++) {
+        if (files_nombres_iguales(FILES_COMPARA_EXACTA, fs->vol[i].nombre, fs->vol[i].largo, nombre, largo))
+            return OS_INVALID_ARGUMENT;
+    }
+    if (fs->nvol == FILES_MAX_VOLUMENES)
+        return OS_QUOTA_EXCEEDED;
+    v = &fs->vol[fs->nvol];
+    for (i = 0; i < largo; i++)
+        v->nombre[i] = nombre[i];
+    v->largo = largo;
+    v->pfs = *pfs;
+    v->reservado = 0;
+    *vol = fs->nvol++;
+    return OS_OK;
+}
+
+/*
+ * «/<volume>/<name>»: the volume in *vol and the name in *n (*nlargo bytes).
+ * OS_INVALID_ARGUMENT if it is not that form or the name breaks the rules of
+ * the volume; OS_NOT_FOUND if the volume is not mounted.
+ */
+static enum os_status resolver(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol,
+                               const char **n, uint32_t *nlargo)
+{
+    uint32_t i, fin;
+
+    if (largo < 2 || ruta[0] != '/')
+        return OS_INVALID_ARGUMENT;
+    for (fin = 1; fin < largo && ruta[fin] != '/'; fin++)
+        ;
+    if (fin == largo || !nombre_valido(ruta + 1, fin - 1, FILES_VOLUMEN_MAX))
+        return OS_INVALID_ARGUMENT;
+    for (i = 0; i < fs->nvol; i++) {
+        if (files_nombres_iguales(FILES_COMPARA_EXACTA, fs->vol[i].nombre, fs->vol[i].largo, ruta + 1, fin - 1))
+            break;
+    }
+    if (i == fs->nvol)
+        return OS_NOT_FOUND;
+    *n = ruta + fin + 1;
+    *nlargo = largo - fin - 1;
+    if (!nombre_valido(*n, *nlargo, fs->vol[i].pfs.cap->nombre_max))
+        return OS_INVALID_ARGUMENT;
+    *vol = i;
+    return OS_OK;
 }
 
 /* --- Reservations (D-255, 3) ------------------------------------------------------- */
 
-static uint64_t *reserva_de(struct files_fs *fs, uint32_t pid, uint32_t ranura)
+static struct files_reserva *reserva_de(struct files_fs *fs, uint32_t pid, uint32_t ranura)
 {
     if (pid >= fs->max_pids || ranura >= fs->max_ranuras)
         return 0;
     return &fs->reserva[pid * fs->max_ranuras + ranura];
 }
 
-static void liberar(struct files_fs *fs, uint64_t *r)
+static void liberar(struct files_fs *fs, struct files_reserva *r)
 {
     if (r) {
-        fs->reservado -= *r;
-        *r = 0;
+        fs->vol[r->vol].reservado -= r->bytes;
+        r->bytes = 0;
     }
+}
+
+uint64_t files_libre(const struct files_fs *fs, uint32_t vol)
+{
+    const struct files_volumen *v = &fs->vol[vol];
+    uint64_t l = v->pfs.libre(v->pfs.ctx);
+
+    return l > v->reservado ? l - v->reservado : 0;
 }
 
 void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura)
@@ -194,167 +145,177 @@ void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura)
     liberar(fs, reserva_de(fs, pid, ranura));
 }
 
-/* --- Open (D-254, D-256) ------------------------------------------------------------ */
+/* --- Sharing (D-254, 2; D-289) ------------------------------------------------------- */
 
-static int nombre_igual(const struct files_archivo *a, const char *n, uint32_t largo)
-{
-    uint32_t i;
-
-    if (a->largo != largo)
-        return 0;
-    for (i = 0; i < largo; i++) {
-        if (a->nombre[i] != n[i])
-            return 0;
-    }
-    return 1;
-}
-
-/* Rights of the access mode, plus SEEK and QUERY. */
+/* Rights of the access, plus SEEK and QUERY. */
 static uint32_t derechos_de(uint32_t acceso)
 {
     uint32_t d = OBJREF_SEEK | OBJREF_QUERY;
 
-    if (acceso != FILES_ACCESO_ESCRITURA)
+    if (acceso & GEN_OBJREF_MODE_READ)
         d |= OBJREF_READ;
-    if (acceso != FILES_ACCESO_LECTURA)
+    if (acceso & GEN_OBJREF_MODE_WRITE)
         d |= OBJREF_WRITE;
     return d;
 }
 
-/* The sharing mode s denies the access acc (D-254, 2). */
-static int niega(uint32_t s, uint32_t acc)
+/* The denials niega deny the access acceso. */
+static int niega(uint32_t niega, uint32_t acceso)
 {
-    int lee = acc != FILES_ACCESO_ESCRITURA, escribe = acc != FILES_ACCESO_LECTURA;
-
-    switch (s) {
-    case FILES_NIEGA_TODO:
-        return 1;
-    case FILES_NIEGA_ESCRITURA:
-        return escribe;
-    case FILES_NIEGA_LECTURA:
-        return lee;
-    default:
-        return 0;
-    }
+    return ((niega & GEN_OBJREF_MODE_DENY_READ) && (acceso & GEN_OBJREF_MODE_READ)) ||
+           ((niega & GEN_OBJREF_MODE_DENY_WRITE) && (acceso & GEN_OBJREF_MODE_WRITE));
 }
 
-/* A new open (acceso, compartir) is compatible with every open object of the file, in both directions. */
-static int compatible(const struct files_fs *fs, uint32_t archivo, uint32_t acceso, uint32_t compartir)
+/* A new user (acceso, niega) of the file (vol, id) is compatible with its open objects and its holds, in both directions. */
+static int compatible(const struct files_fs *fs, uint32_t vol, uint32_t id, uint32_t acceso, uint32_t n)
 {
     uint32_t i;
 
     for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
         const struct files_abierto *o = &fs->ab[i];
 
-        if (o->usado && o->archivo == archivo && (niega(o->compartir, acceso) || niega(compartir, o->acceso)))
+        if (o->usado && o->vol == vol && o->id == id && (niega(o->niega, acceso) || niega(n, o->acceso)))
+            return 0;
+    }
+    for (i = 0; i < FILES_MAX_RETENCIONES; i++) {
+        const struct files_retencion *r = &fs->ret[i];
+
+        if (r->usado && r->vol == vol && r->id == id && (niega(r->niega, acceso) || niega(n, r->acceso)))
             return 0;
     }
     return 1;
 }
 
-static int flags_validos(uint32_t f)
-{
-    uint32_t nuevo = f & 0xF0u, existe = f & 0x0Fu;
+/* --- Open (D-254, D-256, D-281) ----------------------------------------------------- */
 
-    return (f & ~0xFFu) == 0 && (nuevo == FILES_SI_NUEVO_FALLA || nuevo == FILES_SI_NUEVO_CREA) &&
-           existe <= FILES_SI_EXISTE_REEMPLAZA;
+#define DISPOSICIONES (GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_REPLACE | GEN_OBJREF_OPEN_CREATE)
+
+/* At most one of open and replace for an existing file, plus create or not. */
+static int disposicion_valida(uint32_t d)
+{
+    return (d & ~DISPOSICIONES) == 0 && !((d & GEN_OBJREF_OPEN_EXISTING) && (d & GEN_OBJREF_OPEN_REPLACE));
 }
 
+/* An access (read, write or both) and the denials; DEVICE apart. */
 static int modo_valido(uint32_t m)
 {
-    uint32_t acc = m & 0x7u, s = m & 0x70u;
-
-    return (m & ~FILES_MODO_ACEPTADOS) == 0 && acc <= FILES_ACCESO_LECTURA_ESCRITURA && s >= FILES_NIEGA_TODO &&
-           s <= FILES_NIEGA_NADA;
+    return (m & ~(FILES_ACCESO_MASCARA | FILES_NIEGA_MASCARA | GEN_OBJREF_MODE_DEVICE)) == 0 &&
+           (m & FILES_ACCESO_MASCARA) != 0;
 }
 
-enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *nombre, uint32_t largo,
-                           uint32_t flags, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
+enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *ruta, uint32_t largo,
+                           uint32_t d, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
                            uint32_t *accion)
 {
-    uint32_t acc = modo & 0x7u, s = modo & 0x70u, i, a = FILES_NADA, o = FILES_NADA, act;
-    struct files_archivo *f;
+    uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, i, vol = 0, id = 0, nlargo = 0;
+    uint32_t o = FILES_MAX_ABIERTOS, act;
+    const char *nombre = 0;
+    const struct files_pfs *pfs;
+    int existe;
     enum os_status st;
 
-    if (!flags_validos(flags) || !modo_valido(modo) || largo == 0 || largo > FILES_NOMBRE_MAX)
+    if (!disposicion_valida(d) || !modo_valido(modo) || largo == 0 || largo > FILES_RUTA_MAX)
         return OS_INVALID_ARGUMENT;
     /* Observed in ArcaOS: DASD with a file name gives 3, after the modes. */
-    if (modo & FILES_MODO_DASD)
+    if (modo & GEN_OBJREF_MODE_DEVICE)
         return OS_NOT_SUPPORTED;
     /* Observed in ArcaOS (first run of ARCHIVOS, the path missing): a replace
      * with cbFile and read-only access gives 5 before the name is looked up. */
-    if ((flags & 0x0Fu) == FILES_SI_EXISTE_REEMPLAZA && acc == FILES_ACCESO_LECTURA && cbfile != 0)
+    if ((d & GEN_OBJREF_OPEN_REPLACE) && acc == GEN_OBJREF_MODE_READ && cbfile != 0)
         return OS_ACCESS_DENIED;
-    for (i = 0; i < FILES_MAX_ARCHIVOS; i++) {
-        if (fs->arch[i].usado && nombre_igual(&fs->arch[i], nombre, largo)) {
-            a = i;
-            break;
-        }
-    }
-    if (a == FILES_NADA) {
-        if ((flags & 0xF0u) != FILES_SI_NUEVO_CREA)
+    if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
+        return st;
+    pfs = &fs->vol[vol].pfs;
+    existe = pfs->buscar(pfs->ctx, nombre, nlargo, &id);
+    if (!existe) {
+        if (!(d & GEN_OBJREF_OPEN_CREATE))
             return OS_NOT_FOUND;
-        if (acc == FILES_ACCESO_LECTURA && cbfile != 0)
+        if (pfs->cap->solo_lectura)
+            return OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+        if (acc == GEN_OBJREF_MODE_READ && cbfile != 0)
             return OS_ACCESS_DENIED;   /* cp1.inf, toc:759 */
-        act = FILES_CREADO;
+        act = GEN_OBJREF_ACTION_CREATED;
     } else {
-        if ((flags & 0x0Fu) == FILES_SI_EXISTE_FALLA)
+        if (!(d & (GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_REPLACE)))
             return OS_ALREADY_EXISTS;
-        if (!compatible(fs, a, acc, s))
+        if (!compatible(fs, vol, id, acc, n))
             return OS_BUSY;
-        act = (flags & 0x0Fu) == FILES_SI_EXISTE_REEMPLAZA ? FILES_REEMPLAZADO : FILES_EXISTIA;
+        if (pfs->cap->solo_lectura && ((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)))
+            return OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+        act = (d & GEN_OBJREF_OPEN_REPLACE) ? GEN_OBJREF_ACTION_REPLACED : GEN_OBJREF_ACTION_EXISTED;
     }
-    for (i = 0; i < FILES_MAX_ABIERTOS && o == FILES_NADA; i++) {
+    for (i = 0; i < FILES_MAX_ABIERTOS && o == FILES_MAX_ABIERTOS; i++) {
         if (!fs->ab[i].usado)
             o = i;
     }
-    if (o == FILES_NADA)
+    if (o == FILES_MAX_ABIERTOS)
         return OS_QUOTA_EXCEEDED;
-    /* Size of a new or replaced file: cbFile, against the limit. */
-    if (act != FILES_EXISTIA) {
-        uint64_t antes = a == FILES_NADA ? 0 : fs->arch[a].tam;
+    /* Size of a new or replaced file: cbFile, against the space of the volume. */
+    if (act != GEN_OBJREF_ACTION_EXISTED) {
+        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0;
 
-        if (cbfile > antes && cbfile - antes > files_libre(fs))
+        if (cbfile > pfs->cap->tam_max || (cbfile > antes && cbfile - antes > files_libre(fs, vol)))
             return OS_NO_MEMORY;
     }
-    if (a == FILES_NADA) {
-        for (i = 0; i < FILES_MAX_ARCHIVOS && a == FILES_NADA; i++) {
-            if (!fs->arch[i].usado)
-                a = i;
-        }
-        if (a == FILES_NADA)
-            return OS_NO_MEMORY;
-    }
+    if (!existe && pfs->crear(pfs->ctx, nombre, nlargo, &id) != OS_OK)
+        return OS_NO_MEMORY;
     st = objref_alta(&fs->refs, proc, h, os_objid(o), derechos_de(acc));
-    if (st != OS_OK)
+    if (st != OS_OK) {
+        if (!existe)
+            pfs->quitar(pfs->ctx, id);
         return st == OS_INVALID_ARGUMENT ? OS_INVALID_ARGUMENT : OS_QUOTA_EXCEEDED;
-    f = &fs->arch[a];
-    if (act == FILES_CREADO) {
-        f->usado = 1;
-        f->largo = largo;
-        for (i = 0; i < largo; i++)
-            f->nombre[i] = nombre[i];
-        f->tam = 0;
-        f->primero = FILES_NADA;
-        f->bloques = 0;
     }
-    if (act == FILES_REEMPLAZADO)
-        truncar(fs, f);
-    if (act != FILES_EXISTIA && !crecer_a(fs, f, cbfile)) {
-        /* Not reached: the limit admitted cbFile and the pool covers the limit. */
+    if (act == GEN_OBJREF_ACTION_REPLACED)
+        pfs->truncar(pfs->ctx, id);
+    if (act != GEN_OBJREF_ACTION_EXISTED && !pfs->crecer(pfs->ctx, id, cbfile)) {
+        /* Not reached: the space admitted cbFile and the PFS covers its space. */
         objref_baja(&fs->refs, proc, h);
-        if (act == FILES_CREADO)
-            f->usado = 0;
+        if (!existe)
+            pfs->quitar(pfs->ctx, id);
         return OS_NO_MEMORY;
     }
     fs->ab[o].usado = 1;
-    fs->ab[o].archivo = a;
+    fs->ab[o].vol = vol;
+    fs->ab[o].id = id;
     fs->ab[o].acceso = acc;
-    fs->ab[o].compartir = s;
+    fs->ab[o].niega = n;
     fs->ab[o].pos = 0;
     *obj = os_objid(o);
     *derechos = derechos_de(acc);
     *accion = act;
+    return OS_OK;
+}
+
+/* --- Holds (D-289) ------------------------------------------------------------------- */
+
+enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo)
+{
+    uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, vol = 0, id = 0, nlargo = 0, i;
+    const char *nombre = 0;
+    const struct files_pfs *pfs;
+    enum os_status st;
+
+    if (!modo_valido(modo) || (modo & GEN_OBJREF_MODE_DEVICE) || largo == 0 || largo > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
+        return st;
+    pfs = &fs->vol[vol].pfs;
+    if (!pfs->buscar(pfs->ctx, nombre, nlargo, &id))
+        return OS_NOT_FOUND;
+    if (pfs->cap->solo_lectura && (acc & GEN_OBJREF_MODE_WRITE))
+        return OS_ACCESS_DENIED;
+    if (!compatible(fs, vol, id, acc, n))
+        return OS_BUSY;
+    for (i = 0; i < FILES_MAX_RETENCIONES && fs->ret[i].usado; i++)
+        ;
+    if (i == FILES_MAX_RETENCIONES)
+        return OS_QUOTA_EXCEEDED;
+    fs->ret[i].usado = 1;
+    fs->ret[i].proc = proc;
+    fs->ret[i].vol = vol;
+    fs->ret[i].id = id;
+    fs->ret[i].acceso = acc;
+    fs->ret[i].niega = n;
     return OS_OK;
 }
 
@@ -385,6 +346,17 @@ void files_cerrar_proceso(struct files_fs *fs, os_procid_t proc)
         liberar(fs, reserva_de(fs, pid, i));
 }
 
+void files_fin_proceso(struct files_fs *fs, os_procid_t proc)
+{
+    uint32_t i;
+
+    files_cerrar_proceso(fs, proc);
+    for (i = 0; i < FILES_MAX_RETENCIONES; i++) {
+        if (fs->ret[i].usado && os_procid_v(fs->ret[i].proc) == os_procid_v(proc))
+            fs->ret[i].usado = 0;
+    }
+}
+
 /* --- io ----------------------------------------------------------------------------- */
 
 /* Reference of (pid, h) with the right; the index of the open object in *k. */
@@ -405,8 +377,9 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
                               uint32_t n, uint64_t total, uint64_t desde, uint64_t *escritos)
 {
     struct files_abierto *o;
-    struct files_archivo *a;
-    uint64_t *r = reserva_de(fs, pid, ranura), crece, de_reserva, fin;
+    const struct files_pfs *pfs;
+    struct files_reserva *r = reserva_de(fs, pid, ranura);
+    uint64_t crece, de_reserva, fin, tam;
     uint32_t k = 0;
     enum os_status st = abierto(fs, pid, h, OBJREF_WRITE, &k);
 
@@ -414,35 +387,37 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     if (st != OS_OK)
         return st;
     o = &fs->ab[k];
-    a = &fs->arch[o->archivo];
+    pfs = &fs->vol[o->vol].pfs;
     if (r == 0)
         return OS_INVALID_ARGUMENT;
     if (desde == 0)
         liberar(fs, r);   /* a new call of the slot: an abandoned reservation goes back (D-255, 3) */
     if (total == 0)
         return OS_OK;     /* cbWrite = 0: no effect on the file or the position (cp1.inf, toc:2002) */
+    tam = pfs->tam(pfs->ctx, o->id);
     if (desde == 0) {
-        crece = o->pos + total > a->tam ? o->pos + total - a->tam : 0;
-        if (crece > files_libre(fs))
+        crece = o->pos + total > tam ? o->pos + total - tam : 0;
+        if (crece > files_libre(fs, o->vol))
             return OS_OK;   /* D-255 (1): 0 bytes, nothing changes */
-        *r = crece;
-        fs->reservado += crece;
+        r->bytes = crece;
+        r->vol = o->vol;
+        fs->vol[o->vol].reservado += crece;
     }
     fin = o->pos + n;
-    crece = fin > a->tam ? fin - a->tam : 0;
-    de_reserva = crece < *r ? crece : *r;
-    if (crece - de_reserva > files_libre(fs)) {
+    crece = fin > tam ? fin - tam : 0;
+    de_reserva = crece < r->bytes ? crece : r->bytes;
+    if (crece - de_reserva > files_libre(fs, o->vol)) {
         /* D-255 (5): the position moved past the reservation and no space is free. */
         liberar(fs, r);
         return OS_IO_ERROR;
     }
-    *r -= de_reserva;
-    fs->reservado -= de_reserva;
-    if (!crecer_a(fs, a, fin)) {
+    r->bytes -= de_reserva;
+    fs->vol[r->vol].reservado -= de_reserva;
+    if (!pfs->crecer(pfs->ctx, o->id, fin)) {
         liberar(fs, r);
-        return OS_IO_ERROR;   /* not reached: the pool covers the limit */
+        return OS_IO_ERROR;   /* not reached: the PFS covers its space */
     }
-    guardar(fs, a, o->pos, buf, n);
+    pfs->escribir(pfs->ctx, o->id, o->pos, buf, n);
     o->pos = fin;
     if (desde + n >= total)
         liberar(fs, r);   /* the last chunk */
@@ -453,8 +428,8 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
 enum os_status files_leer(struct files_fs *fs, uint32_t pid, os_handle_t h, uint8_t *buf, uint32_t cap, uint64_t *n)
 {
     struct files_abierto *o;
-    const struct files_archivo *a;
-    uint64_t quedan;
+    const struct files_pfs *pfs;
+    uint64_t quedan, tam;
     uint32_t k = 0;
     enum os_status st = abierto(fs, pid, h, OBJREF_READ, &k);
 
@@ -462,10 +437,11 @@ enum os_status files_leer(struct files_fs *fs, uint32_t pid, os_handle_t h, uint
     if (st != OS_OK)
         return st;
     o = &fs->ab[k];
-    a = &fs->arch[o->archivo];
-    quedan = o->pos < a->tam ? a->tam - o->pos : 0;
+    pfs = &fs->vol[o->vol].pfs;
+    tam = pfs->tam(pfs->ctx, o->id);
+    quedan = o->pos < tam ? tam - o->pos : 0;
     *n = quedan < cap ? quedan : cap;
-    cargar(fs, a, o->pos, buf, (uint32_t)*n);
+    pfs->leer(pfs->ctx, o->id, o->pos, buf, (uint32_t)*n);
     o->pos += *n;
     return OS_OK;
 }
@@ -474,6 +450,7 @@ enum os_status files_mover(struct files_fs *fs, uint32_t pid, os_handle_t h, int
                            int64_t *pos)
 {
     struct files_abierto *o;
+    const struct files_pfs *pfs;
     int64_t base;
     uint32_t k = 0;
     enum os_status st = abierto(fs, pid, h, OBJREF_SEEK, &k);
@@ -481,6 +458,7 @@ enum os_status files_mover(struct files_fs *fs, uint32_t pid, os_handle_t h, int
     if (st != OS_OK)
         return st;
     o = &fs->ab[k];
+    pfs = &fs->vol[o->vol].pfs;
     switch (whence) {
     case 0:
         base = 0;
@@ -489,7 +467,7 @@ enum os_status files_mover(struct files_fs *fs, uint32_t pid, os_handle_t h, int
         base = (int64_t)o->pos;
         break;
     case 2:
-        base = (int64_t)fs->arch[o->archivo].tam;
+        base = (int64_t)pfs->tam(pfs->ctx, o->id);
         break;
     default:
         /* Invalid method: its own status (refinement of D-128; D-173). */

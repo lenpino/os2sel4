@@ -1,32 +1,57 @@
 # Núcleo del servidor de archivos (`lib/files/`)
 
-Módulo puro, en C y sin seL4, del servidor `files` (Spec S12, R2; D-140,
-D-254 a D-256). Decide la apertura, el modo de compartir, el espacio con su
-reserva y las posiciones. Se prueba en el host (`test/files/`) con ASan y
-UBSan, y es autónomo: no usa más símbolos externos que `lib/objref`.
+Módulos puros, en C y sin seL4, del servidor `files` (Spec S12, R2; Spec
+H7, R1; D-140, D-254 a D-256, D-280 a D-283, D-288 y D-289). Se prueban en
+el host (`test/files/`) con ASan y UBSan, y son autónomos: no usan más
+símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
+`files_nombres_iguales`.
 
-- **Archivos:** cadenas de bloques de 4 KB en un depósito que da quien llama.
-  El límite cuenta los bytes de datos (la suma de los tamaños) más los
-  reservados por las escrituras en curso. El depósito tiene lugar para el
-  límite más un bloque parcial por archivo, así que una escritura que el
-  límite admite siempre encuentra bloques.
-- **Apertura (D-256):** `files_abrir` recibe la referencia (proceso y
-  handle) que `objects` reservó y la registra con `lib/objref`. Los
-  parámetros usan la disposición de bits de la API observada
-  (`docs/fuentes.md`, filas de S12 R0) como codificación neutra. Valida los
-  modos antes de buscar el nombre (acceso o compartir inválidos,
-  `INVALID_ARGUMENT`; `OPEN_FLAGS_DASD`, `NOT_SUPPORTED`; los bits 3, 7, 8,
-  9, 12, 13, 14, 16 y 18 se aceptan sin efecto, fila «Errores de DosOpen»), aplica las acciones y comprueba compartir
-  en los dos sentidos contra todos los objetos abiertos del archivo, sean del
-  mismo proceso o de otro (D-254, 2). Una apertura fallida no deja objeto ni
-  referencia.
+| Archivo | Contenido |
+| --- | --- |
+| `files.h`, `files.c` | El sistema de archivos lógico (LFS): volúmenes montados, rutas `/<volumen>/<nombre>`, objetos abiertos, compartición, retenciones, reservas de espacio y posiciones. |
+| `pfs.h` | La interfaz LFS ↔ PFS (Spec SF, interfaz 2): capacidades del volumen y operaciones que copian a búferes del llamador. |
+| `ram.h`, `ram.c` | El PFS del volumen `ram`: archivos en cadenas de bloques de 4 KB, de lectura y escritura. |
+| `bootfs.h`, `bootfs.c` | El PFS del volumen `bootfs`: el CPIO de D-53, de solo lectura, con el mismo lector que el cargador (D-280, 2). |
+
+- **Volúmenes y rutas (D-283, D-288):** `files_montar` agrega un volumen con
+  su PFS. Una ruta es `/<volumen>/<nombre>`, sin subdirectorios. El LFS no
+  conoce letras de unidad: la fachada OS/2 traduce `C:` a `/ram/` y `D:` a
+  `/bootfs/` (`lib/os2name`).
+- **Interfaz LFS ↔ PFS (D-283):** los datos cruzan solo como copias a
+  búferes del llamador, nunca como punteros a datos que el PFS guarda, para
+  que pueda agregarse un pager (D-19). Cada volumen declara sus capacidades:
+  solo lectura, conservación del nombre, comparación de nombres, longitud
+  máxima de un nombre y tamaño máximo de un archivo.
+- **Reglas de nombres (D-282):** `ram` conserva la forma escrita al crear el
+  archivo y compara sin distinguir mayúsculas ASCII; abrir con otra
+  combinación no cambia el nombre guardado, y un reemplazo lo conserva
+  (inferido, no documentado). `bootfs` conserva el nombre del CPIO y compara
+  igual que el cargador (D-149). Un nombre tiene de 1 a 255 bytes, sin `/` ni
+  byte cero.
+- **Apertura neutral (D-256, D-281):** `files_abrir` recibe la referencia
+  (proceso y handle) que `objects` reservó y la registra con `lib/objref`.
+  La disposición y el modo son los conceptos neutros de
+  `idl/core/objref.toml` (`GEN_OBJREF_OPEN_*`, `GEN_OBJREF_MODE_*`); la
+  fachada traduce los bits de `DosOpen`. Valida los modos antes de buscar el
+  nombre (un modo sin acceso, `INVALID_ARGUMENT`; `MODE_DEVICE`,
+  `NOT_SUPPORTED`), aplica la disposición y comprueba la compartición en los
+  dos sentidos contra los objetos abiertos y las retenciones del archivo
+  (D-254, 2). En un volumen de solo lectura, crear, reemplazar o abrir con
+  escritura da `ACCESS_DENIED` (D-289, 4, provisional), después de la
+  compartición. Una apertura fallida no deja objeto ni referencia.
+- **Retenciones (D-289):** `files_retener` registra que un proceso usa un
+  archivo, con un acceso y un modo de compartir. No es un handle: no está en
+  la tabla de `objref`. Se asocia al archivo dentro de su volumen, no al
+  texto de la ruta. Solo `files_fin_proceso` (`proclife.exit`) la libera;
+  `files_cerrar_proceso` (`objref.drop_all`) no.
 - **Escritura (D-255):** con el desplazamiento 0 del trozo, reserva el
-  crecimiento de la llamada o responde `OK` con 0 bytes si no cabe. Cada
-  trozo se escribe en la posición del handle y la avanza. La reserva se
-  libera con el último trozo, con un nuevo desplazamiento 0 de la misma
-  ranura, con `files_drenar` y con `files_cerrar_proceso`. Si otro escritor
-  movió la posición y el trozo necesita más espacio que el reservado y el
-  libre, responde `IO_ERROR` (D-255, 5).
+  crecimiento de la llamada en el volumen del archivo, o responde `OK` con 0
+  bytes si no cabe. Cada trozo se escribe en la posición del handle y la
+  avanza. La reserva se libera con el último trozo, con un nuevo
+  desplazamiento 0 de la misma ranura, con `files_drenar` y con
+  `files_cerrar_proceso`. Si otro escritor movió la posición y el trozo
+  necesita más espacio que el reservado y el libre, responde `IO_ERROR`
+  (D-255, 5).
 - **Posición:** por objeto abierto. Puede pasar el fin del archivo; una
   escritura allí rellena el hueco con ceros y lo cuenta como crecimiento.
   `files_mover` con un `whence` fuera de 0 a 2 responde `INVALID_REQUEST`,

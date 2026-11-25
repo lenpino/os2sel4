@@ -1,6 +1,8 @@
-/* File names of DosOpen in the OS/2 facade (Spec S12, R4). See os2name.h. */
+/* File names and open modes of DosOpen in the OS/2 facade (Spec S12, R4; Spec H7, R1). See os2name.h. */
 
 #include "os2name.h"
+
+#include "gen_objref_const.h"
 
 static int separador(char c)
 {
@@ -19,16 +21,22 @@ static char mayuscula(char c)
 
 enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint32_t *largo)
 {
-    uint32_t i = 0, k, comp;
+    static const char vol_c[] = OS2NAME_VOLUMEN_C, vol_d[] = OS2NAME_VOLUMEN_D;
+    const char *vol = vol_c;
+    uint32_t i = 0, k, comp, nvol = sizeof vol_c - 1u;
 
     if (n >= OS2NAME_CCHMAXPATH)
         return OS2NAME_LARGO;
     if (n >= 2 && in[1] == ':') {
-        if (mayuscula(in[0]) != 'C')
+        if (mayuscula(in[0]) == 'D') {
+            vol = vol_d;   /* D-288 */
+            nvol = sizeof vol_d - 1u;
+        } else if (mayuscula(in[0]) != 'C') {
             return (mayuscula(in[0]) >= 'A' && mayuscula(in[0]) <= 'Z') ? OS2NAME_UNIDAD : OS2NAME_CARACTER;
+        }
         i = 2;
     }
-    /* The current directory is C:\ (D-254, 4): a relative name is in the root. */
+    /* The current directory is C:\ (D-254, 4), and the root of D:: a relative name is in the root. */
     if (i < n && separador(in[i]))
         i++;
     comp = n - i;
@@ -46,10 +54,11 @@ enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint
         return OS2NAME_DIRECTORIO;
     if (comp > OS2NAME_CCHMAXPATHCOMP - 1u)
         return OS2NAME_LARGO;
-    out[0] = '\\';
+    for (k = 0; k < nvol; k++)
+        out[k] = vol[k];
     for (k = 0; k < comp; k++)
-        out[1 + k] = mayuscula(in[i + k]);
-    *largo = 1u + comp;
+        out[nvol + k] = in[i + k];   /* as written: the volume applies its rules (D-282) */
+    *largo = nvol + comp;
     return OS2NAME_OK;
 }
 
@@ -74,4 +83,18 @@ enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t 
         n += trozo;
     }
     return OS2NAME_LARGO;
+}
+
+/* fsOpenMode (docs/fuentes.md, «DosOpen, fsOpenMode»: access in bits 2-0, sharing in bits 6-4, DASD bit 15). */
+uint32_t os2name_modo(uint32_t m)
+{
+    static const uint32_t acceso[3] = { GEN_OBJREF_MODE_READ, GEN_OBJREF_MODE_WRITE,
+                                        GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE };
+    static const uint32_t niega[4] = { GEN_OBJREF_MODE_DENY_READ | GEN_OBJREF_MODE_DENY_WRITE,
+                                       GEN_OBJREF_MODE_DENY_WRITE, GEN_OBJREF_MODE_DENY_READ, 0 };
+    uint32_t a = m & 0x7u, s = (m >> 4) & 0x7u, r = (m & 0x8000u) ? GEN_OBJREF_MODE_DEVICE : 0;
+
+    if (a <= 2u && s >= 1u && s <= 4u)
+        r |= acceso[a] | niega[s - 1u];
+    return r;
 }

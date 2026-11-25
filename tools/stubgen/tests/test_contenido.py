@@ -47,7 +47,8 @@ class Contenido(unittest.TestCase):
         self.assertEqual(mapa, esperado | {"DOSCALLS.229", "DOSCALLS.237", "DOSCALLS.306", "DOSCALLS.311",
                                            "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.334", "DOSCALLS.335",
                                            "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281", "DOSCALLS.273",
-                                           "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426"})
+                                           "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426",
+                                           "DOSCALLS.320"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -93,6 +94,7 @@ class Contenido(unittest.TestCase):
             "time": (14, "core", "time", False),       # Spec ST (D-188)
             "xfer": (16, "core", None, True),          # Spec S11 (D-223)
             "text": (18, "core", "console", False),    # Spec H6, R5 (D-263); 17 is sinkctl of the S11 tests
+            "files": (19, "core", None, True),         # Spec H7, R1 (D-289)
         })
         self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
         for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
@@ -203,7 +205,7 @@ class Contenido(unittest.TestCase):
             # id 4 (proc_exit) retired: proclife.exit of objects (Spec S9, D-198).
             "stats": (5, [], [("used", "u32"), ("procs", "u32")]),
             # Spec S12, R2 (D-256): the open delegated to the owner.
-            "open": (6, [("owner", "u32"), ("flags", "u32"), ("mode", "u32"), ("cbfile", "size"),
+            "open": (6, [("owner", "u32"), ("disposition", "u32"), ("mode", "u32"), ("cbfile", "size"),
                          ("name", "bytes")], [("h", "handle"), ("action", "u32")]),
         })
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")
@@ -232,7 +234,7 @@ class Contenido(unittest.TestCase):
             "add": (1, [("proc", "procid"), ("h", "handle"), ("obj", "objid"), ("rights", "u32")], []),
             "drop": (2, [("proc", "procid"), ("h", "handle")], []),
             "drop_all": (3, [("proc", "procid")], []),
-            "open": (4, [("proc", "procid"), ("h", "handle"), ("flags", "u32"), ("mode", "u32"), ("cbfile", "size"),
+            "open": (4, [("proc", "procid"), ("h", "handle"), ("disposition", "u32"), ("mode", "u32"), ("cbfile", "size"),
                          ("name", "bytes")], [("obj", "objid"), ("rights", "u32"), ("action", "u32")]),
         })
         # Spec S12, R2 (D-256): objref.open; files implements io and objref.
@@ -273,6 +275,7 @@ class Contenido(unittest.TestCase):
             "os2proc.term_next": (10, True, []),
             "os2proc.term_done": (11, False, []),
             "os2proc.ldt_objects": (12, True, []),   # Spec H6b, R3
+            "os2proc.query_module_name": (13, True, ["ERROR_INVALID_HANDLE", "ERROR_BAD_LENGTH"]),   # Spec H7, R1
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -306,6 +309,7 @@ class Contenido(unittest.TestCase):
             224: "io.query", 229: "time.wait_until", 234: "os2proc.exit", 237: "os2proc.resume_thread", 254: "io.flush", 256: "io.seek", 257: "objects.close",
             273: "objects.open", 281: "io.read", 282: "io.write", 291: "os2sys.query_cp", 299: "os2mem.alloc", 304: "os2mem.free",
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
+            320: "os2proc.query_module_name",   # Spec H7, R1
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
@@ -415,11 +419,12 @@ class Contenido(unittest.TestCase):
         # Spec ST (D-189): IRQ 0 of the PIT through pin 2 of the IOAPIC.
         self.assertEqual({s.nombre: s.irq for s in srv.servidores if s.irq}, {"time": (0, 2), "console": (0, 4)})   # IRQ 4 of COM1 (Spec H6, R6)
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
-        self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["os2"])
+        # Spec H7, R1 (D-280, 1): files mounts the bootfs as a volume.
+        self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["files", "os2"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
                           "console": ["io", "objref", "xfer", "proclife"],
-                          "files": ["io", "objref", "xfer", "proclife"]})   # Spec S12, R2
+                          "files": ["io", "objref", "xfer", "proclife", "files"]})   # Spec S12, R2; H7, R1
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))

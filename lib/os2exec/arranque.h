@@ -86,5 +86,7 @@ _Static_assert(OS2EXEC_TIB2_OFF + sizeof(struct os2exec_tib2) + 8 == OS2EXEC_TIB
 
 /* --- Environment block (D-38, D-152) ----------------------------------------------------- */
 
-/* Drive presented in the path (D-152: minimal translation, prelude to D-116). */
-#define OS2EXEC_UNIDAD "C:\\"
+/* Drive of the path of a program of the bootfs (D-152, precised by D-288): the volume bootfs is D:. */
+#define OS2EXEC_UNIDAD "D:\\"
+/* The same file for files (Spec H7, R1): the volume bootfs, «/bootfs/<NAME>». */
+#define OS2EXEC_VOLUMEN "/bootfs/"

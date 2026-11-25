@@ -1,0 +1,254 @@
+/*
+ * PFS of the volume ram (Spec H7, R1). See ram.h.
+ */
+
+#include "ram.h"
+
+static const struct files_capacidades capacidades_ram = {
+    .solo_lectura = 0,
+    .conservacion = FILES_CONSERVA_ESCRITO,
+    .comparacion = FILES_COMPARA_ASCII,
+    .nombre_max = FILES_NOMBRE_MAX,
+    .tam_max = UINT64_MAX,
+};
+
+/* --- Blocks ------------------------------------------------------------------- */
+
+static uint8_t *bloque(struct files_ram *r, uint32_t b)
+{
+    return r->datos + (uint64_t)b * FILES_BLOQUE;
+}
+
+static void poner_cero(uint8_t *p, uint32_t n)
+{
+    while (n--)
+        *p++ = 0;
+}
+
+static void copiar(uint8_t *d, const uint8_t *s, uint32_t n)
+{
+    while (n--)
+        *d++ = *s++;
+}
+
+/* Block k of the chain of a, or FILES_NADA. */
+static uint32_t bloque_k(const struct files_ram *r, const struct files_archivo *a, uint32_t k)
+{
+    uint32_t b = a->primero;
+
+    while (k-- && b != FILES_NADA)
+        b = r->sig[b];
+    return b;
+}
+
+/* Grows the chain of a to nb blocks, in zero; 0 if there are no free blocks (nothing changes). */
+static int crecer_cadena(struct files_ram *r, struct files_archivo *a, uint32_t nb)
+{
+    uint32_t ultimo, i, falta = nb > a->bloques ? nb - a->bloques : 0, b = r->libre;
+
+    for (i = 0; i < falta; i++) {
+        if (b == FILES_NADA)
+            return 0;
+        b = r->sig[b];
+    }
+    ultimo = a->bloques ? bloque_k(r, a, a->bloques - 1) : FILES_NADA;
+    while (falta--) {
+        b = r->libre;
+        r->libre = r->sig[b];
+        r->sig[b] = FILES_NADA;
+        poner_cero(bloque(r, b), FILES_BLOQUE);
+        if (ultimo == FILES_NADA)
+            a->primero = b;
+        else
+            r->sig[ultimo] = b;
+        ultimo = b;
+        a->bloques++;
+    }
+    return 1;
+}
+
+/* Frees every block of a. */
+static void vaciar_cadena(struct files_ram *r, struct files_archivo *a)
+{
+    uint32_t b = a->primero, s;
+
+    while (b != FILES_NADA) {
+        s = r->sig[b];
+        r->sig[b] = r->libre;
+        r->libre = b;
+        b = s;
+    }
+    a->primero = FILES_NADA;
+    a->bloques = 0;
+}
+
+static uint32_t bloques_para(uint64_t tam)
+{
+    return (uint32_t)((tam + FILES_BLOQUE - 1) / FILES_BLOQUE);
+}
+
+/* Position in the file: block of the chain and offset in it. The blocks exist. */
+static uint32_t ubicar(const struct files_ram *r, const struct files_archivo *a, uint64_t pos, uint32_t *en)
+{
+    *en = (uint32_t)(pos % FILES_BLOQUE);
+    return bloque_k(r, a, (uint32_t)(pos / FILES_BLOQUE));
+}
+
+/* --- Interface ------------------------------------------------------------------ */
+
+static int buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+{
+    struct files_ram *r = ctx;
+    uint32_t i;
+
+    for (i = 0; i < FILES_MAX_ARCHIVOS; i++) {
+        const struct files_archivo *a = &r->arch[i];
+
+        if (a->usado && files_nombres_iguales(capacidades_ram.comparacion, a->nombre, a->largo, n, largo)) {
+            *id = i;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+{
+    struct files_ram *r = ctx;
+    struct files_archivo *a;
+    uint32_t i;
+
+    for (i = 0; i < FILES_MAX_ARCHIVOS && r->arch[i].usado; i++)
+        ;
+    if (i == FILES_MAX_ARCHIVOS)
+        return OS_NO_MEMORY;
+    a = &r->arch[i];
+    a->usado = 1;
+    a->largo = largo;
+    copiar((uint8_t *)a->nombre, (const uint8_t *)n, largo);   /* the form written (D-282) */
+    a->tam = 0;
+    a->primero = FILES_NADA;
+    a->bloques = 0;
+    *id = i;
+    return OS_OK;
+}
+
+static void truncar(void *ctx, uint32_t id)
+{
+    struct files_ram *r = ctx;
+    struct files_archivo *a = &r->arch[id];
+
+    vaciar_cadena(r, a);
+    r->usado -= a->tam;
+    a->tam = 0;
+}
+
+static void quitar(void *ctx, uint32_t id)
+{
+    struct files_ram *r = ctx;
+
+    truncar(ctx, id);
+    r->arch[id].usado = 0;
+}
+
+static uint64_t tam(void *ctx, uint32_t id)
+{
+    const struct files_ram *r = ctx;
+
+    return r->arch[id].tam;
+}
+
+static void leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *dst, uint32_t n)
+{
+    struct files_ram *r = ctx;
+    const struct files_archivo *a = &r->arch[id];
+    uint32_t en, b = ubicar(r, a, pos, &en), m;
+
+    while (n > 0 && b != FILES_NADA) {
+        m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
+        copiar(dst, bloque(r, b) + en, m);
+        dst += m;
+        n -= m;
+        en = 0;
+        b = r->sig[b];
+    }
+}
+
+static int crecer(void *ctx, uint32_t id, uint64_t nuevo)
+{
+    struct files_ram *r = ctx;
+    struct files_archivo *a = &r->arch[id];
+
+    if (nuevo <= a->tam)
+        return 1;
+    if (!crecer_cadena(r, a, bloques_para(nuevo)))
+        return 0;
+    r->usado += nuevo - a->tam;
+    a->tam = nuevo;
+    return 1;
+}
+
+static void escribir(void *ctx, uint32_t id, uint64_t pos, const uint8_t *src, uint32_t n)
+{
+    struct files_ram *r = ctx;
+    const struct files_archivo *a = &r->arch[id];
+    uint32_t en, b = ubicar(r, a, pos, &en), m;
+
+    while (n > 0 && b != FILES_NADA) {
+        m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
+        copiar(bloque(r, b) + en, src, m);
+        src += m;
+        n -= m;
+        en = 0;
+        b = r->sig[b];
+    }
+}
+
+static uint64_t libre(void *ctx)
+{
+    const struct files_ram *r = ctx;
+
+    return r->limite - r->usado;
+}
+
+/* --- Init ------------------------------------------------------------------------ */
+
+void files_ram_init(struct files_ram *r, uint64_t limite, uint8_t *datos, uint32_t *sig)
+{
+    uint32_t i;
+
+    for (i = 0; i < FILES_MAX_ARCHIVOS; i++) {
+        r->arch[i].usado = 0;
+        r->arch[i].primero = FILES_NADA;
+        r->arch[i].bloques = 0;
+        r->arch[i].tam = 0;
+    }
+    r->datos = datos;
+    r->sig = sig;
+    r->nbloques = FILES_BLOQUES(limite);
+    for (i = 0; i < r->nbloques; i++)
+        sig[i] = i + 1 < r->nbloques ? i + 1 : FILES_NADA;
+    r->libre = r->nbloques ? 0 : FILES_NADA;
+    r->limite = limite;
+    r->usado = 0;
+}
+
+void files_ram_pfs(struct files_ram *r, struct files_pfs *pfs)
+{
+    pfs->cap = &capacidades_ram;
+    pfs->ctx = r;
+    pfs->buscar = buscar;
+    pfs->crear = crear;
+    pfs->quitar = quitar;
+    pfs->tam = tam;
+    pfs->leer = leer;
+    pfs->crecer = crecer;
+    pfs->truncar = truncar;
+    pfs->escribir = escribir;
+    pfs->libre = libre;
+}
+
+const struct files_archivo *files_ram_archivo(const struct files_ram *r, uint32_t id)
+{
+    return id < FILES_MAX_ARCHIVOS && r->arch[id].usado ? &r->arch[id] : 0;
+}

@@ -1,6 +1,9 @@
-# Servidor de archivos `files` (S12)
+# Servidor de archivos `files` (S12, H7)
 
-Servidor neutral de archivos en RAM (Spec S12; D-140, D-254 a D-256). No
+Servidor neutral de archivos (Spec S12; Spec H7, R1; D-140, D-254 a D-256,
+D-280 a D-283, D-288, D-289), con dos volúmenes: `ram` (archivos en RAM) y
+`bootfs` (el CPIO, de solo lectura, que la root task mapea también aquí por
+`bootfs = true`, D-280, 1). No
 incluye cabeceras de la personalidad OS/2 (A1): responde con estados neutros,
 y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
 
@@ -9,11 +12,16 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   se completa antes del mensaje siguiente.
 - **Protocolos:** `io` (`read`, `write`, `seek`, `query` y `flush`),
   `objref` (`open`, `drop` y `drop_all`; `add` responde `NOT_FOUND`, porque
-  todo objeto nace de una apertura), `xfer` y `proclife`. No llama a ningún
-  servidor.
-- **Apertura (D-256):** `objects` llama a `objref.open` con un handle ya
-  reservado. `files` interpreta el nombre canónico, las acciones, los modos
-  y `cbFile`, y devuelve el objeto, los derechos y la acción.
+  todo objeto nace de una apertura), `xfer`, `proclife` y `files` (`hold`,
+  las retenciones de D-289, solo para la personalidad). No llama a ningún
+  servidor (D-256, 3).
+- **Apertura (D-256, D-281):** `objects` llama a `objref.open` con un handle
+  ya reservado. `files` interpreta la ruta `/<volumen>/<nombre>`, la
+  disposición y el modo neutros de `idl/core/objref.toml` y `cbFile`, y
+  devuelve el objeto, los derechos y la acción.
+- **Retenciones (D-289):** la personalidad retiene el EXE y cada DLL de un
+  proceso (lectura con «deny write») entre `proc.create` y el primer hilo.
+  `proclife.exit` las libera; `objref.drop_all` no.
 - **Ventana (D-222):** con `window = true`. El demultiplexor generado toma
   la ventana del badge; la ranura del llamador (el TID del badge) es la
   clave de la reserva de D-255 (3).
@@ -22,7 +30,8 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
 - **Núcleo:** `lib/files/`, puro y probado en el host (`test/files/`).
 - **Volcado de prueba (Spec H6b, R7):** compilado con `OS2_FILES_VOLCADO`,
   solo en la imagen `h6bk` (`test/h6bk/README.md`), al cerrarse un handle
-  abierto para escritura sobre un archivo cuyo nombre empieza con `\VIOKBD`,
+  abierto para escritura sobre un archivo de `ram` cuyo nombre empieza con
+  `VIOKBD` (la línea conserva la `\` delante del nombre),
   escribe el archivo entero en COM2 entre `files: volcado inicio
   nombre=<n> bytes=<tam>` y `files: volcado fin nombre=<n> bytes=<emitidos>`.
   Cubre el cierre por `objref.drop`, por `objref.drop_all` y por

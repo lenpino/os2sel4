@@ -21,7 +21,7 @@ struct kal42_boot {
     uint64_t pool_first_slot;  /* memory only */
     uint64_t pool_count;
     uint64_t pool_bytes;
-    uint64_t bootfs_base;      /* OS/2 only */
+    uint64_t bootfs_base;      /* servers with bootfs: os2 and files (D-53, D-280) */
     uint64_t bootfs_size;
     uint64_t guest_window;     /* OS/2 tasks only (D-18) */
     uint64_t procid;           /* own procid (index and generation, D-132); 0 in servers (Spec S9) */

@@ -85,9 +85,10 @@ elf = "files"
 boot_order = 6
 priority = 200
 clients = ["os2", "native", "server"]
-implements = ["io", "objref", "xfer", "proclife"]
+implements = ["io", "objref", "xfer", "proclife", "files"]   # files: the holds (Spec H7, R1; D-289)
 exit_order = 3               # before memory (D-223)
 window = true                # transfer windows of its callers (D-222)
+bootfs = true                # the volume bootfs (Spec H7, R1; D-280, 1)
 
 [[server]]
 name = "os2"

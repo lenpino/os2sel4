@@ -1,0 +1,97 @@
+/*
+ * PFS of the volume bootfs (Spec H7, R1). See bootfs.h.
+ */
+
+#include "bootfs.h"
+
+#include "cpio.h"
+
+static const struct files_capacidades capacidades_bootfs = {
+    .solo_lectura = 1,
+    .conservacion = FILES_CONSERVA_ESCRITO,
+    .comparacion = FILES_COMPARA_ASCII,
+    .nombre_max = 255u,
+    .tam_max = UINT32_MAX,
+};
+
+/* An entry of the root of the archive: a name without «/». */
+static int en_raiz(const struct cpio_entry *e)
+{
+    size_t i;
+
+    for (i = 0; i < e->name_len; i++) {
+        if (e->name[i] == '/')
+            return 0;
+    }
+    return e->name_len > 0;
+}
+
+/* The entry whose header is at id (an id that buscar gave). */
+static int entrada(const struct files_bootfs *b, uint32_t id, struct cpio_entry *e)
+{
+    size_t pos = id;
+
+    return cpio_next(b->cpio, b->len, &pos, e) == 1;
+}
+
+static int buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+{
+    const struct files_bootfs *b = ctx;
+    struct cpio_entry e;
+    size_t pos = 0, antes = 0;
+
+    while (cpio_next(b->cpio, b->len, &pos, &e) == 1) {
+        if (en_raiz(&e) && antes <= UINT32_MAX &&
+            files_nombres_iguales(capacidades_bootfs.comparacion, e.name, (uint32_t)e.name_len, n, largo)) {
+            *id = (uint32_t)antes;
+            return 1;
+        }
+        antes = pos;
+    }
+    return 0;
+}
+
+static uint64_t tam(void *ctx, uint32_t id)
+{
+    struct cpio_entry e;
+
+    return entrada(ctx, id, &e) ? e.size : 0;
+}
+
+static void leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n)
+{
+    struct cpio_entry e;
+    uint32_t i;
+
+    if (!entrada(ctx, id, &e) || pos > e.size || n > e.size - pos)
+        return;
+    for (i = 0; i < n; i++)
+        buf[i] = e.data[pos + i];   /* a copy: the LFS never sees the archive (D-283) */
+}
+
+static uint64_t libre(void *ctx)
+{
+    (void)ctx;
+    return 0;
+}
+
+void files_bootfs_init(struct files_bootfs *b, const uint8_t *cpio, size_t len)
+{
+    b->cpio = cpio;
+    b->len = len;
+}
+
+void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
+{
+    pfs->cap = &capacidades_bootfs;
+    pfs->ctx = b;
+    pfs->buscar = buscar;
+    pfs->crear = 0;
+    pfs->quitar = 0;
+    pfs->tam = tam;
+    pfs->leer = leer;
+    pfs->crecer = 0;
+    pfs->truncar = 0;
+    pfs->escribir = 0;
+    pfs->libre = libre;
+}

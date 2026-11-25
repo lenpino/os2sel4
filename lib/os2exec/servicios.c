@@ -4,6 +4,7 @@
 
 #include "cpio.h"
 #include "gen_cspace.h"
+#include "gen_files_client.h"
 #include "gen_objects_client.h"
 #include "gen_proc_client.h"
 #include "gen_task_client.h"
@@ -166,6 +167,22 @@ static int bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
     return r;
 }
 
+/* files.hold (Spec H7, R1; D-289): the module ruta of proc, held by every
+ * implementer of the protocol files (none in an image without files). */
+static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
+{
+    static const uint32_t implementan = GEN_IMPLEMENTS_FILES;   /* a variable: -Wtype-limits with 0 */
+    uint32_t s;
+    enum os_status st;
+
+    (void)ctx;
+    for (s = 0; s < 32; s++) {
+        if ((implementan & (1u << s)) && (st = gen_files_hold(s, proc, mode, ruta, len)) != OS_OK)
+            return st;
+    }
+    return OS_OK;
+}
+
 static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t index)
 {
     os_handle_t h;
@@ -212,6 +229,7 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .load_map = load_map,
     .load_unmap = load_unmap,
     .bootfs_next = bootfs_next,
+    .files_hold = files_hold,
     .objects_install = objects_install,
     .aviso = aviso,
 };

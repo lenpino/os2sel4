@@ -6,6 +6,48 @@ name = "objref"
 id = 10
 protocol = true
 
+# Neutral open concepts of objref.open (Spec H7, R1; D-281). The OS/2 facade
+# translates the bits of DosOpen to them (api/doscalls.toml); the owner never
+# sees an encoding of a personality. disposition: what to do with an
+# existing file (OPEN_EXISTING or OPEN_REPLACE, at most one) and with a
+# missing one (OPEN_CREATE). mode: the access (MODE_READ, MODE_WRITE or both;
+# none is an invalid mode), the access denied to the other users
+# (MODE_DENY_READ, MODE_DENY_WRITE; none denies nothing) and MODE_DEVICE (the
+# volume itself, not a file). action: what the owner did.
+[[constant]]
+name = "OPEN_EXISTING"
+value = 0x1
+[[constant]]
+name = "OPEN_REPLACE"
+value = 0x2
+[[constant]]
+name = "OPEN_CREATE"
+value = 0x4
+[[constant]]
+name = "MODE_READ"
+value = 0x1
+[[constant]]
+name = "MODE_WRITE"
+value = 0x2
+[[constant]]
+name = "MODE_DENY_READ"
+value = 0x4
+[[constant]]
+name = "MODE_DENY_WRITE"
+value = 0x8
+[[constant]]
+name = "MODE_DEVICE"
+value = 0x10
+[[constant]]
+name = "ACTION_EXISTED"
+value = 1
+[[constant]]
+name = "ACTION_CREATED"
+value = 2
+[[constant]]
+name = "ACTION_REPLACED"
+value = 3
+
 # The owner registers the reference or rejects it: NOT_FOUND if obj does not
 # exist, ACCESS_DENIED if it does not admit those rights, QUOTA_EXCEEDED if full.
 [[op]]
@@ -41,8 +83,9 @@ in = [
 
 # Spec S12, R2 (D-256): objects asks the owner to open an object for (proc, h),
 # a handle it has reserved; the owner registers the reference itself (there is
-# no objref.add afterwards). name, flags, mode and cbfile are opaque to
-# objects: the owner validates them. On OK the owner returns the object, the
+# no objref.add afterwards). name, disposition, mode and cbfile are opaque to
+# objects: the owner validates them (constants above; D-281). For files, name
+# is the path «/<volume>/<name>» (Spec H7, R1). On OK the owner returns the object, the
 # rights the handle gets and the action taken; on any other status it keeps no
 # reference and no object. An owner without files answers NOT_SUPPORTED.
 [[op]]
@@ -54,10 +97,10 @@ errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "B
 in = [
   { name = "proc",   type = "procid" },
   { name = "h",      type = "handle" },
-  { name = "flags",  type = "u32" },
+  { name = "disposition", type = "u32" },
   { name = "mode",   type = "u32" },
   { name = "cbfile", type = "size" },
-  { name = "name",   type = "bytes", max = 260 },
+  { name = "name",   type = "bytes", max = 264 },
 ]
 out = [
   { name = "obj",    type = "objid" },

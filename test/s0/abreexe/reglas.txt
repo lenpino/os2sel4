@@ -1,2 +1,38 @@
-# Comparison rules of ABREEXE (scripts/s0-compare.py; Spec H7, R0).
-# Written before the first ArcaOS run: the rules are reviewed with it.
+# Comparison rules of ABREEXE (scripts/s0-compare.py; Spec H7, R0 and R1).
+# Reviewed with the ArcaOS run of 24 November 2026 (docs/investigacion/s0/
+# 2026-11-24/ABREEXE.TXT) and the os2sel4 run of the image h7 (R1). Each
+# difference is classified as Spec H7 decides («Decisiones de implementación
+# aceptadas (R1)»); the rest of the output is compared exactly: the 12 opens
+# of the running EXE, the double open, the lowercase path, cbName and the size.
+#
+# Intentional difference (D-288): the path of the module is D:\<NAME>, the
+# volume bootfs; ArcaOS ran the probe from Y:\S0.
+desvio nombres.modulo "D:\x5CABREEXE.EXE"         # D-288: diferencia intencional, ruta del módulo
+desvio nombres.tras_entorno "D:\x5CABREEXE.EXE"   # D-288: diferencia intencional, ruta del módulo
+# DOSCALLS 275 and 274 are provisional entries: API pending implementation,
+# not a definitive behavior (decision 5 of H6; the call follows D-23, 1).
+desvio actual.disco_apiret 1                      # D-23: DosQueryCurrentDisk pendiente de implementación
+desvio actual.dir_apiret 1                        # D-23: DosQueryCurrentDir pendiente de implementación
+# The current drive and directory: a configuration difference. os2sel4 has
+# C:\ (D-254, 4); ArcaOS ran in Y:\S0. Without the API, the probe writes its
+# initial marker 0xEEEEEEEE (4008636142) and an empty directory; once
+# implemented, the drive will be 3 (C:) and the directory empty.
+desvio actual.disco 4008636142|3                  # D-254: diferencia de configuración (unidad actual C:)
+desvio actual.dir ""                              # D-254: diferencia de configuración (directorio actual C:\)
+# A relative name (argv0 as invoked, «ABREEXE.EXE», and the bare name) is
+# looked up in the current directory C:\, the volume ram, and not where the
+# EXE is (D:): a known consequence of the resolution of paths (D-288). With
+# OPEN_ACTION_OPEN_IF_EXISTS a missing file gives 110 (ERROR_OPEN_FAILED), as
+# in ArcaOS (S12). The fields that only a successful open writes are not compared.
+desvio argv0.apiret 110                           # D-288: consecuencia conocida de la resolución de rutas
+desvio solo_nombre.apiret 110                     # D-288: consecuencia conocida de la resolución de rutas
+excluir argv0.accion
+excluir argv0.leer
+excluir argv0.bytes
+excluir argv0.fin
+excluir argv0.tam
+excluir solo_nombre.accion
+excluir solo_nombre.leer
+excluir solo_nombre.bytes
+excluir solo_nombre.fin
+excluir solo_nombre.tam

@@ -369,14 +369,14 @@ def revisar_entrada(v, dos_objetos, entrada, hmod):
         raise Falla(f"ENTRADA: [ESP+0] = {v['pila.p0']} fuera del código de DOSCALLS ({base:08X}+{tam:X})")
     if n("pila.p4") != hmod or n("pila.p8") != 0:
         raise Falla(f"ENTRADA: [ESP+4] = {v['pila.p4']}, [ESP+8] = {v['pila.p8']}")
-    # Empty environment (\0\0), full path and argv0 = the startup name (D-38,
-    # D-169); the line follows the path.
+    # Empty environment (\0\0), full path (D:\, D-288) and argv0 = the startup
+    # name (D-38, D-169); the line follows the path.
     p12 = n("pila.p12")
     if (not 0x10000 <= p12 < ARENA_TOPE or v.get("entorno.contiguo") != "1"
-            or n("entorno.ruta_off") != 2 or n("entorno.linea_off") != 2 + len("C:\\ENTRADA.EXE") + 1
+            or n("entorno.ruta_off") != 2 or n("entorno.linea_off") != 2 + len("D:\\ENTRADA.EXE") + 1
             or n("pila.p16") != p12 + n("entorno.linea_off")):
         raise Falla(f"ENTRADA: entorno = {v['pila.p12']}, línea = {v['pila.p16']}")
-    if v.get("entorno.ruta") != '"C:\\x5CENTRADA.EXE"' or v.get("linea.programa") != '"ENTRADA.EXE"':
+    if v.get("entorno.ruta") != '"D:\\x5CENTRADA.EXE"' or v.get("linea.programa") != '"ENTRADA.EXE"':
         raise Falla(f"ENTRADA: ruta {v.get('entorno.ruta')}, línea de comandos {v.get('linea.programa')}")
 
 
