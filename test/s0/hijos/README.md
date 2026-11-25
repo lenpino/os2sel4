@@ -13,3 +13,7 @@ argumentos) y el hijo (`HIJOS.EXE H <modo>`); el caso `harderror` ejecuta
 - **Dependiente del tiempo:** el caso `antes` supone que el hijo terminó en
   2 s, y `nieto.marca_antes` supone que el nieto no escribió su marca antes
   de que el padre recoja al hijo (el nieto espera 2 s).
+- **`async_vivo` (Spec H7, R1):** el pendiente de R0 antes de R2. El hijo de
+  `EXEC_ASYNC` espera la marca `HIJOS.SEN` del padre, así `DosWaitChild` empieza
+  con el hijo vivo. El binario cambia; su corrida en ArcaOS queda pendiente
+  antes de R2 (los demás casos no cambian).
