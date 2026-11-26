@@ -139,6 +139,19 @@ uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32
     return GEN_MONITOR_FILE_NAME_OK;
 }
 
+/* Spec H7, R2: DosExecPgm is tested in test_execpgm.c; here the block cannot be read. */
+uint32_t gen_monitor_exec_block(uint32_t addr, uint32_t addr2, uint32_t addr3, uint8_t *buf, uint32_t cap,
+                                uint32_t *len)
+{
+    (void)addr;
+    (void)addr2;
+    (void)addr3;
+    (void)buf;
+    (void)cap;
+    (void)len;
+    return GEN_MONITOR_EXEC_BLOCK_FALLA;
+}
+
 static unsigned n_excepciones;
 static uint32_t exc_ordinal, exc_addr;
 

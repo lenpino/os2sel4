@@ -3,7 +3,8 @@
 # critical modules (servers/memory, monitor/paginacion.c, lib/os2mem,
 # lib/os2sem, lib/os2term, lib/files (the LFS and the PFS of ram and bootfs
 # since Spec H7, R1), lib/textses (Spec H6, R4),
-# monitor/ldt.c (Spec H6b, R8) and the thread exit sequence of lib/os2exec).
+# monitor/ldt.c (Spec H6b, R8), the thread exit sequence of lib/os2exec and,
+# since Spec H7 (R2), lib/os2hijos and lib/os2bloque).
 # Writes out/calidad/mutacion.json and .txt with the score and the surviving
 # mutants; it only measures. The mutants run in copies of the tree under
 # out/mutantes/.

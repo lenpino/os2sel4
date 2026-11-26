@@ -84,6 +84,7 @@
 
 #include <sel4/sel4.h>
 
+#include "arch.h"
 #include "arranque.h"
 #include "clock.h"
 #include "gen_boot_table.h"
@@ -148,29 +149,15 @@ static struct os2hijos hijos;
 #define TC_EXCEPTION 4u
 #define RESULT_HARDERROR 14u   /* observed codeResult of TC_HARDERROR (D-203), no meaning attributed */
 
-/* Kinds of os2proc.exception (D-89): 1 an exception with its vector, 2 an EPT violation. */
-#define KIND_EXCEPCION 1u
-#define KIND_EPT 2u
-#define VECTOR_DE 0u
-#define VECTOR_GP 13u
-#define VECTOR_PF 14u
-
 /*
  * codeResult of TC_EXCEPTION (Spec H7, decision of implementation of R2): the
  * 16 low bits of the number of the exception, an INFERRED rule that matches
- * 5, 155 and 4660 of R0; H7b confirms or corrects it. Only the causes with
- * an established number: a division by zero (XCPT_INTEGER_DIVIDE_BY_ZERO,
- * 0xC000009B) and an access fault (XCPT_ACCESS_VIOLATION, 0xC0000005, for
- * #GP, #PF and an EPT violation). Any other cause has no number until H7b
- * translates the exceptions (D-105): 0.
+ * 5, 155 and 4660 of R0; H7b confirms or corrects it. The number of a cause
+ * comes from the architecture part (arch.h, D-143); without one, 0.
  */
 static uint32_t resultado_excepcion(const struct fin *f)
 {
-    if (f->codigo == KIND_EXCEPCION && f->vector == VECTOR_DE)
-        return 0xC000009Bu & 0xFFFFu;
-    if ((f->codigo == KIND_EXCEPCION && (f->vector == VECTOR_GP || f->vector == VECTOR_PF)) || f->codigo == KIND_EPT)
-        return 0xC0000005u & 0xFFFFu;
-    return 0;
+    return arch_numero_excepcion(f->codigo, f->vector) & 0xFFFFu;
 }
 
 /* RESULTCODES of the end f of a process (HIJOS; D-203 for 295). */

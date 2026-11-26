@@ -217,8 +217,11 @@ static int es_actual(const struct gen_caller *c)
 /* --- os2proc service ------------------------------------------------------------------------ */
 
 uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, uint32_t *esp, uint32_t *tib,
-                              uint32_t *pgdir, uint32_t *tlm)
+                              uint32_t *pgdir, uint32_t *tlm, uint32_t *env)
 {
+    /* Spec H7, R2 (D-291, 1): no environment block in this test; a value other than 0, the same for
+     * every thread, that only DosExecPgm would read, and this test does not call it. */
+    *env = DIR_TIB;
     if (!es_actual(caller))
         falla("os2proc.thread_start de otro llamador", caller->pid);
     *eip = caller->tid == 1 ? DIR_CODIGO : DIR_CODIGO_2;
@@ -335,6 +338,41 @@ uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmo
     (void)name_cap;
     *name_len = 0;
     return ERROR_INVALID_HANDLE;
+}
+
+/* Spec H7, R2: DosExecPgm, DosWaitChild and DosKillProcess are not part of this test. */
+uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const uint8_t *block, uint32_t block_len,
+                          uint32_t *apiret, uint32_t *code_terminate, uint32_t *code_result, uint8_t *objname,
+                          uint32_t objname_cap, uint32_t *objname_len)
+{
+    (void)caller;
+    (void)flag;
+    (void)block;
+    (void)block_len;
+    (void)objname;
+    (void)objname_cap;
+    *apiret = ERROR_INVALID_FUNCTION;
+    *code_terminate = *code_result = *objname_len = 0;
+    return 0;
+}
+
+uint32_t os2proc_wait_child(const struct gen_caller *caller, uint32_t action, uint32_t option, uint32_t pid,
+                            uint32_t *code_terminate, uint32_t *code_result, uint32_t *ended)
+{
+    (void)caller;
+    (void)action;
+    (void)option;
+    (void)pid;
+    *code_terminate = *code_result = *ended = 0;
+    return ERROR_WAIT_NO_CHILDREN;
+}
+
+uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, uint32_t pid)
+{
+    (void)caller;
+    (void)action;
+    (void)pid;
+    return ERROR_INVALID_PROCID;
 }
 
 void os2proc_term_done(const struct gen_caller *caller)

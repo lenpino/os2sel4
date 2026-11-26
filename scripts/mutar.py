@@ -58,6 +58,9 @@ MODULES = [
      "pruebas": "test/files"},
     # Spec H6, R4 (N2): the pure core of the text session.
     {"nombre": "lib/textses", "archivos": ["lib/textses/textses.c"], "pruebas": "test/textses"},
+    # Spec H7, R2 (SQ): the new pure cores, the tree of processes and the block of DosExecPgm.
+    {"nombre": "lib/os2hijos", "archivos": ["lib/os2hijos/os2hijos.c"], "pruebas": "test/os2hijos"},
+    {"nombre": "lib/os2bloque", "archivos": ["lib/os2bloque/os2bloque.c"], "pruebas": "test/os2bloque"},
     # Spec H6b, R8 (N2): the LDT of the process (D-275, D-279, 1), a new module.
     {"nombre": "monitor/ldt", "archivos": ["monitor/ldt.c"], "pruebas": "test/monitor"},
     {"nombre": "cierre de hilos (os2exec_hilo_salir)", "archivos": ["lib/os2exec/proceso.c"],
