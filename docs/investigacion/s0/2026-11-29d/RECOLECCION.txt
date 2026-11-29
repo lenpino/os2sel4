@@ -1,0 +1,13 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-29d
+recolectada=2026-11-29T21:57:52Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=HERENCIA PIPES
+salida=HERENCIA.TXT lineas=556
+salida=PIPES.TXT lineas=95
+binario=HERENCIA.EXE sha256=586379effb76897056fc960d0b1c5db00cbe6e742fc67dbc136aa35d744d816c fuentes=commit 7942f42
+binario=PIPES.EXE sha256=9648eee9b65afb9db315f696bfe9ac13310ad91fa620938d9acf1a0b228d2f4b fuentes=commit 7942f42
+# Los dos binarios que usó la corrida, copiados de $S0_SHARED/S0/, están en
+# binarios/ con estos SHA-256; son los de out/s0/ del commit 7942f42. Se
+# corrió «S0 HERENCIA PIPES» (Spec H7, R3, punto de detención): mapa de los
+# handles de A a A + 16 y límites de DosDupHandle con destino no abierto.

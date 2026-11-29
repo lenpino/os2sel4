@@ -1,5 +1,5 @@
 # Referencia normalizada de S0 (scripts/s0-collect.sh): PIPES
-# Origen: docs/investigacion/s0/2026-11-24/PIPES.TXT
+# Origen: docs/investigacion/s0/2026-11-29d/PIPES.TXT
 # S0 PIPES.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
 S0 PIPES.crear apiret=0
 S0 PIPES.crear w_menos_r=2
@@ -13,6 +13,40 @@ S0 PIPES.crear w_modo=0x00000011
 S0 PIPES.crear w_htype=0
 S0 PIPES.crear w_tipo=0x00000002
 S0 PIPES.crear w_attr=0x00000005
+S0 PIPES.mapa_antes_pipe r1_fh=0
+S0 PIPES.mapa_antes_pipe r1_modo=0x00080042
+S0 PIPES.mapa_antes_pipe r1_ht=0
+S0 PIPES.mapa_antes_pipe r1_tipo=0x00000001
+S0 PIPES.mapa_antes_pipe r1_attr=0x0000C981
+S0 PIPES.mapa_antes_pipe r4_fh=0
+S0 PIPES.mapa_antes_pipe r4_modo=0x00000042
+S0 PIPES.mapa_antes_pipe r4_ht=0
+S0 PIPES.mapa_antes_pipe r4_tipo=0x00000002
+S0 PIPES.mapa_antes_pipe r4_attr=0x00000007
+S0 PIPES.mapa_antes_pipe validos=2
+S0 PIPES.mapa_antes_pipe solo_ht=0
+S0 PIPES.mapa_tras_pipe r0_fh=0
+S0 PIPES.mapa_tras_pipe r0_modo=0x00000010
+S0 PIPES.mapa_tras_pipe r0_ht=0
+S0 PIPES.mapa_tras_pipe r0_tipo=0x00000002
+S0 PIPES.mapa_tras_pipe r0_attr=0x00000003
+S0 PIPES.mapa_tras_pipe r1_fh=0
+S0 PIPES.mapa_tras_pipe r1_modo=0x00080042
+S0 PIPES.mapa_tras_pipe r1_ht=0
+S0 PIPES.mapa_tras_pipe r1_tipo=0x00000001
+S0 PIPES.mapa_tras_pipe r1_attr=0x0000C981
+S0 PIPES.mapa_tras_pipe r2_fh=0
+S0 PIPES.mapa_tras_pipe r2_modo=0x00000011
+S0 PIPES.mapa_tras_pipe r2_ht=0
+S0 PIPES.mapa_tras_pipe r2_tipo=0x00000002
+S0 PIPES.mapa_tras_pipe r2_attr=0x00000005
+S0 PIPES.mapa_tras_pipe r4_fh=0
+S0 PIPES.mapa_tras_pipe r4_modo=0x00000042
+S0 PIPES.mapa_tras_pipe r4_ht=0
+S0 PIPES.mapa_tras_pipe r4_tipo=0x00000002
+S0 PIPES.mapa_tras_pipe r4_attr=0x00000007
+S0 PIPES.mapa_tras_pipe validos=4
+S0 PIPES.mapa_tras_pipe solo_ht=0
 S0 PIPES.parcial escribir=0
 S0 PIPES.parcial escritos=10
 S0 PIPES.parcial leer4=0
