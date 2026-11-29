@@ -1,6 +1,6 @@
 # Comparison rules of HIJOS (scripts/s0-compare.py; Spec H7, R0 and R2).
-# Reviewed with the ArcaOS run of 29 November 2026 (docs/investigacion/s0/
-# 2026-11-29/HIJOS.TXT) and the os2sel4 run of the image h7 (R2). The rest
+# Reviewed with the ArcaOS runs of 29 November 2026 (docs/investigacion/s0/
+# 2026-11-29/ and 2026-11-29b/) and the os2sel4 run of the image h7 (R2). The rest
 # of the output is compared exactly.
 #
 # Intentional difference (D-288): the path of the module is D:\<NAME>, the

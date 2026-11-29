@@ -1,9 +1,7 @@
 # H7 R2: `DosExecPgm`, `DosWaitChild` y `DosKillProcess` (en curso)
 
 Spec H7, R2 (D-286 y D-290 a D-292). Informe parcial: R2 no está cerrado.
-Faltan la referencia de ArcaOS de los casos `entorno_path` y
-`entorno_hijo_path`, la medición de la latencia de la carga y
-`scripts/ci.sh --run`.
+Faltan la medición de la latencia de la carga y `scripts/ci.sh --run`.
 
 ## 1. Corrida dual de `HIJOS` del 29 de noviembre de 2026
 
@@ -46,11 +44,34 @@ Las dos son la diferencia intencional de D-288, clasificada en
 El hijo ve solo el entorno dado (`HIJOSENV=1`, sin `PATH`), y el EXE se
 encontró. Pero en ArcaOS `HIJOS.EXE` está en el directorio actual
 (`Y:\S0`), así que el caso no muestra qué `PATH` se busca. Por eso se
-agregaron `entorno_path` y `entorno_hijo_path` (`test/s0/hijos/README.md`),
-que esperan su corrida en ArcaOS.
+agregaron `entorno_path` y `entorno_hijo_path` (`test/s0/hijos/README.md`).
 
 En la imagen `h7`, esos casos dan lo siguiente. En `entorno_path`,
 `HIJOSP.EXE` no se abre en `C:\` (110), y `DosExecPgm` lo encuentra por
 `PATH=D:\` del padre (APIRET 0, resultado 31). En `entorno_hijo_path`,
 `HIJOSN.EXE` no se abre en `C:\` (110), y `DosExecPgm` da 2. Ese 2 no se
 compara: la imagen no tiene subdirectorios, y `HIJOSN.EXE` no está en ella.
+
+### 1.4 `entorno_path` y `entorno_hijo_path` en ArcaOS
+
+Corrida `docs/investigacion/s0/2026-11-29b/`, con `HIJOS.EXE`, `HIJOSP.EXE`
+y `HIJOSN.EXE` de SHA-256
+`4d3d771958763e5f1e45eb087ab4a714a957cb00b38614abaf8ac25570e7507d` (commit
+`2f6836f`). Las 94 líneas anteriores son idénticas a las de
+`docs/investigacion/s0/2026-11-29/`.
+
+- **Verificado.** En `entorno_path`, `HIJOSP.EXE` no se abre en el
+  directorio actual (110). `DosExecPgm` con un `pEnv` sin `PATH` lo
+  encuentra en `Y:\S0\SUB`, que solo figura en el `PATH` del padre: APIRET
+  0, resultado 31.
+- **Verificado.** En `entorno_hijo_path`, `HIJOSN.EXE` no se abre en el
+  directorio actual (110). `DosExecPgm` no lo encuentra en `Y:\S0\SUBN`,
+  que solo figura en el `PATH` del `pEnv`: APIRET 2.
+- **Consecuencia.** ArcaOS busca el EXE con el `PATH` del entorno del
+  padre y no con el del `pEnv`. Esto es lo que dice la decisión 1 de R2
+  (`cp1.inf`, `toc:453`), ahora también observado.
+- **Comparación en B** (`out/corridas/h7/2026-11-29T130045/`, los mismos
+  binarios que en la sección 1.3). `test-h7.sh B` terminó con 0: `ABREEXE`
+  da 42 líneas iguales y `HIJOS` 98. El APIRET 2 de `entorno_hijo_path`
+  coincide con el de os2sel4, pero no se compara, por el motivo de
+  `test/s0/hijos/reglas.txt`.

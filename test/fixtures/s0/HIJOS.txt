@@ -1,5 +1,5 @@
 # Referencia normalizada de S0 (scripts/s0-collect.sh): HIJOS
-# Origen: docs/investigacion/s0/2026-11-29/HIJOS.TXT
+# Origen: docs/investigacion/s0/2026-11-29b/HIJOS.TXT
 # S0 HIJOS.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
 S0 HIJOS.sync exec=0
 S0 HIJOS.sync terminate=0
@@ -94,3 +94,8 @@ S0 HIJOS.vigente esperar_hilo=0
 S0 HIJOS.vigente hilo_exec=0
 S0 HIJOS.vigente_hilo terminate=0
 S0 HIJOS.vigente_hilo result=0
+S0 HIJOS.entorno_path no_en_actual=110
+S0 HIJOS.entorno_path exec=0
+S0 HIJOS.entorno_path terminate=0
+S0 HIJOS.entorno_path result=31
+S0 HIJOS.entorno_hijo_path no_en_actual=110
