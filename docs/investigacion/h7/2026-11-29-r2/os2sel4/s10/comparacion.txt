@@ -1,0 +1,8 @@
+s0-compare: TLM-LOCAL.txt: 67 líneas iguales
+s0-compare: TLM.txt: 90 líneas iguales
+s0-compare: HILOS.txt: 339 líneas iguales
+s0-compare: HILOS-UNO.txt: 3 líneas iguales
+s0-compare: HILOS-RETORNO.txt: 3 líneas iguales
+s0-compare: HILOS-NPFN.txt: 1 líneas iguales
+s0-compare: QUERYMEM.txt: 142 líneas iguales
+test-s10: casos 1 a 12 correctos, en 14 s

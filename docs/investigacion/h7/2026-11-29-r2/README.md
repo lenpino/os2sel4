@@ -1,7 +1,17 @@
-# H7 R2: `DosExecPgm`, `DosWaitChild` y `DosKillProcess` (en curso)
+# H7 R2: `DosExecPgm`, `DosWaitChild` y `DosKillProcess`
 
-Spec H7, R2 (D-286 y D-290 a D-292). Informe parcial: R2 no está cerrado.
-Faltan la medición de la latencia de la carga y `scripts/ci.sh --run`.
+Spec H7, R2 (D-286 y D-290 a D-293). Informe de cierre de la ronda; no
+empieza R3.
+
+**Resumen.**
+- `HIJOS` y `ABREEXE` dan en os2sel4 lo mismo que en ArcaOS, salvo las
+  diferencias clasificadas. La búsqueda del EXE con el `PATH` del padre
+  está observada en ArcaOS.
+- Una carga de un hijo ocupa el bucle de `os2` 1,43 ms de mediana. El otro
+  proceso pierde unos 6 ms por carga, una observación pendiente de
+  caracterizar que no bloquea R2.
+- `scripts/ci.sh --run` completo y en verde sobre `fdec80f`, con la
+  evidencia en `os2sel4/` (sección 5).
 
 ## 1. Corrida dual de `HIJOS` del 29 de noviembre de 2026
 
@@ -171,7 +181,7 @@ tenía `lib/os2hijos` ni `lib/os2bloque`; la regeneré antes de la mutación.
 | --- | --- | --- | --- | --- |
 | `lib/files` | 98,4 % (98,3 %) | 93,0 % (92,9 %) | 79,4 % (127 muertos, 33 sobrevivientes) | 79,5 % (124 muertos, 32 sobrevivientes) |
 | `lib/os2hijos` | 99,0 % | 92,2 % | 87,4 % (76 muertos, 11 sobrevivientes) | no existía |
-| `lib/os2bloque` | 100 % | 89,3 % | 78,5 % (51 muertos, 14 sobrevivientes) | no existía |
+| `lib/os2bloque` | 100 % | 89,3 % | 83,1 % (54 muertos, 11 sobrevivientes) | no existía |
 
 - Cobertura total del proyecto: 86,0 % de líneas (86,1 % en R1) y 76,0 % de
   ramas (75,8 %), con 8484 líneas medidas en lugar de 8022.
@@ -179,46 +189,108 @@ tenía `lib/os2hijos` ni `lib/os2bloque`; la regeneré antes de la mutación.
   R1. Son 6 `variableScope`, 2 `knownConditionTrueFalse` y
   1 `constVariablePointer` más, y 2 `redundantAssignment` nuevos, en
   `lib/os2hijos`, `lib/os2bloque`, `lib/os2exec` y el código generado.
-- Agregué dos pruebas de borde que mataban mutantes reales. La primera es
-  un bloque de `DosExecPgm` que llega justo a 16 384 bytes cuando la última
-  lista es la vacía (D-291, 2). La segunda es `files.exists` con rutas de
-  264 y 265 bytes.
-- Los demás sobrevivientes de `lib/files` son los de R1, más uno
-  equivalente en `files_existe` (`largo == 0` por `largo == 1`, que
-  `resolver` rechaza igual). En `lib/os2hijos` y `lib/os2bloque`, los
-  sobrevivientes son de las dos clases que R1 describió: bordes donde los
-  dos lados dan el mismo resultado, y recorridos de tablas (`<` por `<=`)
-  cuyo elemento de más cae en la misma estructura. No los convertí en
-  pruebas.
+- `lib/files`: agregué la prueba de `files.exists` con rutas de 264 y 265
+  bytes (`FILES_RUTA_MAX`). Los demás sobrevivientes son los de R1, más uno
+  equivalente en `files_existe`: `largo == 0` por `largo == 1`, que
+  `resolver` rechaza igual.
+- `lib/os2hijos`: los 11 sobrevivientes son de las dos clases que R1
+  describió. Son bordes donde los dos lados dan el mismo resultado, y
+  recorridos de tablas (`<` por `<=`) cuyo elemento de más cae en la misma
+  estructura. No los convertí en pruebas.
 
-## 4. `scripts/ci.sh --run` (pendiente)
+### 3.1 Sobrevivientes de `lib/os2bloque` (D-290, 1)
 
-`scripts/ci.sh` termina en OK: test-host, sanitizadores 25 de 25, build-A,
-build-B con la imagen nueva `h7m`, análisis y arquitectura sin hallazgos
-nuevos. `scripts/ci.sh --run` no está en verde. La corrida del 29 de
-noviembre (`out/ci-run-20261129.log`) dio OK en run-A y falló en run-B, en
-`test-s10`. Como run-B se detiene en la primera falla, corrí después cada
-prueba de B que faltaba (`out/ci/resto-run-B.txt`). Hay tres fallas:
+Revisé los 15 sobrevivientes iniciales contra la validación de
+terminadores, límites, tamaños y desbordamientos. Cinco mostraban un riesgo
+real, y les agregué pruebas (el punto 1 en `542d65e` y los demás en `75d59a8`):
 
-1. **`s10a` (causa de R2, corregida).** `fda7f8b` agregó `window = true` al
-   servidor `os2` de `test/s10a/servers.toml`. Desde entonces, `memory`
-   tiene 94 207 objetos en lugar de 96 255, y la reserva crítica de
-   ranuras, derivada a mano del conteo anterior (192 510 − 104), ya no
-   cabía. Recalculé el valor con la misma fórmula: 188 414 − 104 = 188 310,
-   en `servers.toml`, en el README y en `test-s10a.sh`. `test-s10a.sh B`
-   pasa (`resto=93207,104`). Que la ventana ocupe justo esos 2048 objetos
-   es una inferencia: es el único cambio de configuración de la imagen.
-2. **`QUERYMEM` en `test-s10` y `LDTD` en `test-h6b` (causa de H7 R0, sin
-   corregir).** `e3cde5b` (H7 R0) agregó `s0_nombre` a
-   `test/s0/lib/s0.c`, que se enlaza en todas las sondas. El objeto de
-   código de cada sonda creció 12 bytes. `QUERYMEM` registra el tamaño de su
-   propio objeto de código (0xFA4 en lugar de 0xF98) y `LDTD` el límite de su
-   segmento de código (0x155F en lugar de 0x1553). Las referencias de ArcaOS
-   son anteriores (`docs/investigacion/s0/2026-10-29c/` y la corrida dual de
-   H6b). Lo verifiqué con un experimento: sin `s0_nombre`, `QUERYMEM`
-   vuelve a 0xF98. Restauré `s0.c` desde una copia, y los SHA-256 de las
-   sondas volvieron a sus valores. Esta falla existe desde H7 R0, que no
-   corrió B («Sin corridas en B en esta ronda»).
+1. Un bloque que llega justo a 16 384 bytes cuando la última lista es la
+   vacía `\0\0` (línea 47, `cap - *len < 2`).
+2. La vuelta en 2^32 después de un trozo de 1 byte (línea 21,
+   `hecho != 0`). El mutante terminaba igual en `FALLA`, pero antes leía
+   4096 bytes del invitado desde la dirección 0. La prueba exige una sola
+   lectura.
+3. Un cero viejo del búfer justo después de un trozo (línea 30, `k < trozo`).
+   El mutante lo tomaba como terminador sin haberlo leído del invitado.
+4. Un bloque sin terminador dentro de sus n bytes (línea 85, `i < n`). El
+   mutante leía `b[n]`; con un búfer de tamaño exacto, ASan lo detecta.
+5. `XATH=` no coincide con `PATH`. No mata un mutante de la lista, pero
+   comprueba que la búsqueda compare el primer byte del nombre.
 
-Las demás pruebas de B pasan: s10n, s10p, s10w, sm, s13, s11, s11n, s12,
-s12n, h5, h6s, h6, h6ba, h6bk y h7.
+Los 11 sobrevivientes que quedan no comprometen la validación:
+
+| Línea | Mutante | Por qué no hay riesgo |
+| --- | --- | --- |
+| 21 | `a < addr` por `<=` | `a == addr` es imposible con `0 < hecho < 2^32`. |
+| 26 | `trozo > cap - *len` por `>=` | Con igualdad, `trozo` queda con el mismo valor. |
+| 62 | `cap < 4` por `<=` | Con `cap == 4`, el original da `LARGO` sin leer, igual que el mutante. |
+| 97 | `n < 4` por `<=` | Con `n == 4`, el original rechaza el bloque sin leer más allá de `n`. |
+| 105 y 111 | `== 0` por `== 1` | Una lista mide al menos 2 bytes. Si no tiene terminador, tampoco lo tienen las partes siguientes, y el bloque se rechaza igual. |
+| 134 | `i < env_len` por `<=` | Con `i == env_len`, el bucle interno no lee y la función devuelve 0. |
+| 135 | `j < env_len` por `<=` | Solo leería `env[env_len]` en una lista sin terminador; `os2bloque_variable` recibe siempre listas validadas por `os2bloque_leer`. |
+| 139 | `nombre[k] != 0` por `!= 1` | El bucle se detiene igual, porque dentro de la cadena `env` no tiene ceros. |
+| 139 y 141 | `i + k < j` por `<=` | Con `i + k == j`, `env[j]` es el cero final, que no coincide con un byte del nombre ni con «=». |
+
+## 4. `scripts/ci.sh --run`
+
+La primera corrida del 29 de noviembre (`542d65e`) falló en run-B. Como
+run-B se detiene en la primera falla, corrí después cada prueba de B que
+faltaba. Hubo tres fallas, todas resueltas:
+
+1. **`s10a` (causa de R2).** `fda7f8b` agregó `window = true` al servidor
+   `os2` de `test/s10a/servers.toml`. Desde entonces `memory` tiene 94 207
+   objetos en lugar de 96 255, y la reserva crítica de ranuras, derivada a
+   mano del conteo anterior, ya no cabía. Recalculé el valor con la misma
+   fórmula del archivo: 188 414 − 104 = 188 310 (`542d65e`). Que la ventana
+   ocupe justo esos 2048 objetos es una inferencia: es el único cambio de
+   configuración de la imagen.
+2. **`QUERYMEM` (`test-s10`) y `LDTD` (`test-h6b`) (causa de H7 R0).**
+   `e3cde5b` agregó `s0_nombre` a `test/s0/lib/s0.c`, y el código de cada
+   sonda creció 12 bytes. Las dos sondas registran el tamaño de su propio
+   código. Lo verifiqué con un experimento: sin `s0_nombre`, `QUERYMEM`
+   vuelve a 0xF98. Con la opción a aprobada, el usuario corrió `S0 QUERYMEM
+   LDTD` en ArcaOS con los binarios actuales
+   (`docs/investigacion/s0/2026-11-29c/`, con los binarios y sus SHA-256).
+   Frente a las referencias anteriores, las únicas diferencias son los
+   12 bytes y lo que se deriva de ellos: en `QUERYMEM`, `t0_cb`, `t1_off` e
+   `interno_cb` pasan de 0xF98 a 0xFA4, y `t1_cb` de 0xF068 a 0xF05C (lo que
+   queda hasta 64 KB); en `LDTD`, `codigo32 lsl` y `sel_000F lsl` pasan de
+   0x1553 a 0x155F. Las seis variantes de `QUERYMEM` no cambian, y `LDTD` y
+   `LDTD-SEGUNDA` dan las mismas líneas (D-278, 2). No cambié las sondas ni
+   agregué desviaciones (`fdec80f`).
+
+La corrida de cierre, sobre `fdec80f` sin cambios pendientes, terminó en
+OK: test-host, sanitizadores 25 de 25, build-A, build-B, análisis y
+arquitectura sin hallazgos nuevos, run-A y run-B con sus 27 pruebas. La VM
+de ArcaOS estaba en pausa (`VMState="paused"`).
+
+## 5. Evidencia versionada (D-293)
+
+`os2sel4/` tiene la evidencia de la corrida de cierre (`out/` no se
+versiona):
+
+- `com1.log`, `serial.log`, `comparacion.txt`, `commit.txt` y `sha256.txt`
+  de `test-h7`: `ABREEXE` con 42 líneas iguales y `HIJOS` con 98, con la
+  imagen, el kernel, la root task y las tres sondas.
+- `s10/` y `h6b/`: COM1, COM2, comparación, commit y SHA-256 de las
+  pruebas que usan las referencias regeneradas (`QUERYMEM` con 142 líneas
+  iguales y `LDTD` con 235).
+- `ci-resumen.txt`: el resumen de `scripts/ci.sh --run`.
+
+Las salidas de ArcaOS que sostienen la ronda están en
+`docs/investigacion/s0/2026-11-29/`, `2026-11-29b/` y `2026-11-29c/`.
+
+## 6. Mejoras posteriores (D-293, fuera de H7)
+
+- Generar `critical_slots` de las imágenes con su fórmula desde
+  `servers.toml`, en lugar de escribir el número a mano. Habría evitado la
+  falla de `s10a`.
+- Comparar los campos de tamaño del propio binario por su relación con la
+  cabecera LX de ese binario, como D-278. Habría evitado que `QUERYMEM` y
+  `LDTD` dependieran de los 12 bytes de `s0_nombre`.
+
+## 7. Pendiente fuera de R2
+
+- Los ~6 ms que pierde el otro proceso por carga (sección 2.3) quedan como
+  observación pendiente de caracterizar; no bloquean R2 (aceptado el 29 de
+  noviembre de 2026).

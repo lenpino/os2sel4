@@ -1,0 +1,2 @@
+4aa2bc944707e186273ffafb47daa332bcbc8cc727fc78c10ceb52fd53105c11  out/B-h6b/os2sel4.iso
+66d5a304f8d69cd665125cf3fc5d623eb0bc9557413f68de3f5bd2e7d2f70a45  out/s0/LDTD.EXE

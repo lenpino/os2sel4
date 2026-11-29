@@ -1,0 +1,2 @@
+s0-compare: LDTD.txt: 235 líneas iguales
+test-h6b: LDTD terminó y coincide con la referencia, en 3 s
