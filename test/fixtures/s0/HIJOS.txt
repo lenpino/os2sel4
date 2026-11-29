@@ -1,5 +1,5 @@
 # Referencia normalizada de S0 (scripts/s0-collect.sh): HIJOS
-# Origen: docs/investigacion/s0/2026-11-25b/HIJOS.TXT
+# Origen: docs/investigacion/s0/2026-11-29/HIJOS.TXT
 # S0 HIJOS.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
 S0 HIJOS.sync exec=0
 S0 HIJOS.sync terminate=0
@@ -70,3 +70,27 @@ S0 HIJOS.async_vivo exec=0
 S0 HIJOS.async_vivo espera=128
 S0 HIJOS.async_vivo marca_al_volver=1
 S0 HIJOS.async_vivo nowait=128
+S0 HIJOS.rutas pname="HIJOS.EXE"
+S0 HIJOS.rutas hijo_argv0="HIJOS.EXE"
+S0 HIJOS.rutas hijo_tras_entorno="Y:\x5CS0\x5CHIJOS.EXE"
+S0 HIJOS.rutas hijo_modulo_apiret=0
+S0 HIJOS.rutas hijo_modulo="Y:\x5CS0\x5CHIJOS.EXE"
+S0 HIJOS.rutas exec=0
+S0 HIJOS.rutas terminate=0
+S0 HIJOS.rutas result=0
+S0 HIJOS.entorno hijo_primera="HIJOSENV=1"
+S0 HIJOS.entorno hijo_con_path=0
+S0 HIJOS.entorno exec=0
+S0 HIJOS.entorno terminate=0
+S0 HIJOS.entorno result=0
+S0 HIJOS.vigente falta=0
+S0 HIJOS.vigente hijo_hijosvar="1"
+S0 HIJOS.vigente exec=0
+S0 HIJOS.vigente terminate=0
+S0 HIJOS.vigente result=0
+S0 HIJOS.vigente crear_hilo=0
+S0 HIJOS.vigente_hilo hijo_hijosvar="1"
+S0 HIJOS.vigente esperar_hilo=0
+S0 HIJOS.vigente hilo_exec=0
+S0 HIJOS.vigente_hilo terminate=0
+S0 HIJOS.vigente_hilo result=0

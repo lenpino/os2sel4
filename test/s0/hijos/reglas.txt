@@ -1,2 +1,22 @@
-# Comparison rules of HIJOS (scripts/s0-compare.py; Spec H7, R0).
-# Written before the first ArcaOS run: the rules are reviewed with it.
+# Comparison rules of HIJOS (scripts/s0-compare.py; Spec H7, R0 and R2).
+# Reviewed with the ArcaOS run of 29 November 2026 (docs/investigacion/s0/
+# 2026-11-29/HIJOS.TXT) and the os2sel4 run of the image h7 (R2). The rest
+# of the output is compared exactly.
+#
+# Intentional difference (D-288): the path of the module is D:\<NAME>, the
+# volume bootfs; ArcaOS ran the probe from Y:\S0. The semantics is the same
+# in both: the fully qualified, resolved file specification, equal to the
+# one of DosQueryModuleName (D-291; cp1.inf, toc:451 prevails over toc:453).
+desvio rutas.hijo_tras_entorno "D:\x5CHIJOS.EXE"   # D-288: diferencia intencional, ruta del módulo
+desvio rutas.hijo_modulo "D:\x5CHIJOS.EXE"         # D-288: diferencia intencional, ruta del módulo
+#
+# entorno_hijo_path is a case of ArcaOS only (decision of 29 November 2026):
+# the name HIJOSN.EXE is only in Y:\S0\SUBN, a directory that only the PATH
+# of the pEnv given to the child names. The image h7 cannot reproduce it:
+# its bootfs is the single directory D:\, already in the PATH of the parent
+# (startup_env), so HIJOSN.EXE is not in it and os2sel4 gives 2 because the
+# file does not exist at all, not because of the PATH searched. The check
+# that the name is not in the current directory (no_en_actual) is compared.
+excluir entorno_hijo_path.exec
+excluir entorno_hijo_path.terminate
+excluir entorno_hijo_path.result

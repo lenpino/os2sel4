@@ -10,5 +10,6 @@ set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 os2sel4_cpio(time memory objects proc console files monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${S0}/ABREEXE.EXE
-    ${S0}/HIJOS.EXE ${S0}/EXERNOM.EXE ${S0}/IMPN.DLL)   # Spec H7, R2: HIJOS and the child of its case harderror
+    ${S0}/HIJOS.EXE ${S0}/EXERNOM.EXE ${S0}/IMPN.DLL   # Spec H7, R2: HIJOS and the child of its case harderror
+    ${S0}/sub/HIJOSP.EXE)   # HIJOS, case entorno_path: found through PATH=D:\ only
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

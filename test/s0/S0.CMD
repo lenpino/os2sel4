@@ -17,6 +17,9 @@ call directory dir
 /* HIJOS, case vigente (Spec H7, R2): a variable that the probe changes in place in its own
    environment block; the image h7 of os2sel4 has the same one in startup_env. */
 'SET HIJOSVAR=0'
+/* HIJOS, case entorno_path (Spec H7, R2): SUB, where HIJOSP.EXE is, in the PATH of the parent
+   only; SUBN, where HIJOSN.EXE is, is never added. */
+call value 'PATH', dir || '\SUB;' || value('PATH', , 'OS2ENVIRONMENT'), 'OS2ENVIRONMENT'
 'IF NOT EXIST OUT\NUL MD OUT'
 
 /* Redirection: AMBOS = handles 1 and 2 to the file; SOLO1 = handle 1 to the

@@ -68,6 +68,18 @@
  *               thread: what the child sees is the current content (1) or a
  *               copy of the start (0); then HIJOSVAR goes back to «0».
  *               S0.CMD sets HIJOSVAR=0; without it, «falta» = 1
+ *   entorno_path       (Spec H7, R2; decision 1; decision of 29 November
+ *               2026) HIJOSP.EXE, a copy of this probe that is only in a
+ *               directory of the PATH of the parent (S0.CMD adds Y:\S0\SUB;
+ *               in os2sel4, D:\ with the current directory C:\): first,
+ *               whether that name opens in the current directory (110: it is
+ *               not there); then EXEC_SYNC with pEnv without PATH, child X 31:
+ *               it is expected to be found
+ *   entorno_hijo_path  the same check for HIJOSN.EXE, only in <directory of
+ *               this EXE>\SUBN, which is only in the PATH of the pEnv given
+ *               to the child: it is expected not to be found (the APIRET).
+ *               ArcaOS only: the image h7 has no subdirectories
+ *               (test/s0/hijos/reglas.txt)
  */
 
 #include "s0.h"
@@ -232,6 +244,44 @@ static APIRET marca_de(const char *entorno, const char *archivo)
 static APIRET marca(const char *entorno)
 {
     return marca_de(entorno, MARCA);
+}
+
+/* APIRET of opening a relative name in the current directory: 110 if it is not there (S12). */
+static APIRET en_actual(const char *archivo)
+{
+    ULONG h, accion;
+    APIRET rc;
+
+    rc = DosOpen(archivo, &h, &accion, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS,
+                 OPEN_SHARE_DENYNONE | OPEN_ACCESS_READONLY, 0);
+    if (rc == 0)
+        DosClose(h);
+    return rc;
+}
+
+/* «PATH=<directory of this EXE>\SUBN\0HIJOSENV=1\0\0» in env: a directory that only the child's PATH names. */
+static char entorno_subn[300];
+
+static const char *armar_subn(ULONG hmod)
+{
+    static const char resto[] = "\\SUBN\0HIJOSENV=1\0";
+    char *d = entorno_subn, *barra = 0;
+    ULONG i;
+
+    s0_llenar(entorno_subn, 0, sizeof entorno_subn);
+    for (i = 0; i < 5; i++)
+        *d++ = "PATH="[i];
+    if (DosQueryModuleName(hmod, 260, d) != 0)
+        *d = 0;
+    for (; *d; d++)
+        if (*d == '\\')
+            barra = d;
+    if (barra != 0)
+        d = barra;
+    for (i = 0; i < sizeof resto; i++)
+        *d++ = resto[i];
+    *d = 0;
+    return entorno_subn;
 }
 
 /* «vigente» from a second thread: the same DosExecPgm with pEnv = 0 (D-291, 1). */
@@ -401,5 +451,18 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
             *v = '0';
         }
     }
+
+    /* entorno_path: found through the PATH of the parent, not of pEnv (decision 1 of R2). */
+    s0_dec("entorno_path", "no_en_actual", en_actual("HIJOSP.EXE"));
+    rc = exec_env(EXEC_SYNC, "HIJOSP.EXE", "H X 31", "HIJOSENV=1\0", &r);
+    s0_dec("entorno_path", "exec", rc);
+    codigos("entorno_path", &r);
+
+    /* entorno_hijo_path: the PATH of pEnv is not searched (ArcaOS only). */
+    s0_dec("entorno_hijo_path", "no_en_actual", en_actual("HIJOSN.EXE"));
+    rc = exec_env(EXEC_SYNC, "HIJOSN.EXE", "H X 32", armar_subn(e->hmod), &r);
+    s0_dec("entorno_hijo_path", "exec", rc);
+    if (rc == 0)
+        codigos("entorno_hijo_path", &r);
     return 0;
 }

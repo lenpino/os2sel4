@@ -4,7 +4,8 @@ D-289). Solo existe en B, porque el monitor necesita VT-x.
 - **Contenido:** los servidores de producción con `files` (volúmenes `ram`
   y `bootfs`, y las retenciones de D-289) y `startup = ["ABREEXE.EXE",
   "HIJOS.EXE"]`. Desde R2, también `EXERNOM.EXE` e `IMPN.DLL` (el hijo del
-  caso `harderror`) y `startup_env = ["HIJOSVAR=0", "PATH=D:\\"]`: el
+  caso `harderror`), `HIJOSP.EXE` (el hijo del caso `entorno_path`, que
+  solo se encuentra por el `PATH` del padre) y `startup_env = ["HIJOSVAR=0", "PATH=D:\\"]`: el
   `PATH` para la búsqueda del EXE de `DosExecPgm` (decisión 1 de R2) y la
   variable del caso `vigente`, que `S0.CMD` fija en ArcaOS.
   `ABREEXE.EXE` es el binario de `scripts/s0-build.sh`, el mismo que corrió
@@ -18,3 +19,9 @@ D-289). Solo existe en B, porque el monitor necesita VT-x.
   Después corre en el contenedor `test_volumenes` (`test/files`) sobre el
   CPIO de esta imagen: el invariante de D-280 (2), los mismos bytes para el
   cargador y para `DosOpen` en cada archivo del bootfs.
+- **Conservación** (decisión del 29 de noviembre de 2026): cada corrida
+  queda en `out/corridas/h7/<fecha y hora>/`, fuera de `out/B-h7`, que cada
+  build de `h7` borra. La carpeta tiene `com1.log`, `serial.log`,
+  `comparacion.txt` (la salida de `s0-compare.py` y el código de salida),
+  `commit.txt` (el commit y los cambios sin commit) y `sha256.txt` (la
+  imagen, el kernel, la root task y las sondas usadas).

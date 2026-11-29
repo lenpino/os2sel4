@@ -20,6 +20,10 @@ if ! in_container; then
     [ ${#lx[@]} -eq 0 ] || cp "${lx[@]}" "$S0_SHARED/S0/"
     # hello.exe is the printf variant of CRLF (S0, implementation decision 11).
     cp "$ROOT/test/fixtures/hello.exe" "$S0_SHARED/S0/HELLO.EXE"
+    # HIJOS, cases entorno_path and entorno_hijo_path: each copy only in its subfolder.
+    mkdir -p "$S0_SHARED/S0/SUB" "$S0_SHARED/S0/SUBN"
+    cp "$OUT/sub/HIJOSP.EXE" "$S0_SHARED/S0/SUB/HIJOSP.EXE"
+    cp "$OUT/subn/HIJOSN.EXE" "$S0_SHARED/S0/SUBN/HIJOSN.EXE"
     # ARCHIVOS, case 6: the diskette image and its instructions (Spec S12, R0).
     cp "$OUT/S12-LLENO.IMG" "$S0_SHARED/S0/S12-LLENO.IMG"
     sed 's/$/\r/' "$S0/archivos/S12-LEEME.TXT" > "$S0_SHARED/S0/S12-LEEME.TXT"
@@ -355,6 +359,14 @@ for s in hijos herencia pipes abreexe; do
     cc "$S0/$s/$s.c"
     exe_c "$(echo "$s" | tr '[:lower:]' '[:upper:]').EXE" "$s.o"
 done
+# HIJOS, cases entorno_path and entorno_hijo_path (Spec H7, R2): copies of
+# HIJOS.EXE with names of their own, kept out of out/s0/ so that they never
+# reach the current directory of the probe: sub/HIJOSP.EXE goes to
+# $S0_SHARED/S0/SUB/ (in the PATH of the parent, S0.CMD) and to the bootfs of
+# the image h7; subn/HIJOSN.EXE only to $S0_SHARED/S0/SUBN/.
+mkdir -p "$OUT/sub" "$OUT/subn"
+cp "$OUT/HIJOS.EXE" "$OUT/sub/HIJOSP.EXE"
+cp "$OUT/HIJOS.EXE" "$OUT/subn/HIJOSN.EXE"
 as "$S0/excepciones/xcasm.asm"
 cc "$S0/excepciones/excepciones.c"
 exe_c EXCEPCIONES.EXE excepciones.o xcasm.o

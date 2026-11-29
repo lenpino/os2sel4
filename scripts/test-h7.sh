@@ -15,7 +15,9 @@
 # references test/fixtures/s0/ABREEXE.txt and HIJOS.txt (scripts/s0-compare.py,
 # rules of test/s0/<probe>/reglas.txt), and runs test_volumenes of
 # test/files in the container on the CPIO of this image: the invariant of
-# D-280 (2). Exits with 0 if both pass.
+# D-280 (2). Exits with 0 if both pass. Every run is kept in
+# out/corridas/h7/<date and time>/ (COM1, COM2, comparison, commit and
+# SHA-256 of the binaries).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -62,7 +64,8 @@ esperar() {
                     echo "test-h7: $salida en $((SECONDS - start)) s; falta la referencia $ref" >&2
                     return 3
                 fi
-                python3 "$ROOT/scripts/s0-compare.py" "$ref" "$COM1_LOG" >&2 || return 1
+                python3 "$ROOT/scripts/s0-compare.py" "$ref" "$COM1_LOG" 2>&1 |
+                    tee -a "$COMPARACION" >&2 || return 1
             done
             echo "test-h7: $salida y coinciden con las referencias, en $((SECONDS - start)) s"
             return 0
@@ -75,6 +78,29 @@ esperar() {
     done
     echo "test-h7: no aparecieron las líneas esperadas en $timeout s: $salida" >&2
     return 1
+}
+
+# Keeps the run (decision of 29 November 2026): COM1, COM2, the result of
+# the comparison, the commit and the SHA-256 of the binaries used, in a
+# dated folder outside out/B-h7, which every build of h7 deletes.
+CORRIDA="$ROOT/out/corridas/h7/$(date +%Y-%m-%dT%H%M%S)"
+mkdir -p "$CORRIDA"
+COMPARACION="$CORRIDA/comparacion.txt"
+: > "$COMPARACION"
+BINARIOS="out/B-h7/os2sel4.iso out/B-h7/kernel.elf out/B-h7/roottask.elf out/s0/ABREEXE.EXE out/s0/HIJOS.EXE out/s0/sub/HIJOSP.EXE"
+
+guardar_corrida() {
+    local rc=$1 f
+    cp "$LOG" "$CORRIDA/serial.log"
+    cp "$COM1_LOG" "$CORRIDA/com1.log"
+    {
+        echo "commit $(git -C "$ROOT" rev-parse HEAD)"
+        echo "cambios sin commit:"
+        git -C "$ROOT" status --short
+    } > "$CORRIDA/commit.txt"
+    (cd "$ROOT" && for f in $BINARIOS; do shasum -a 256 "$f"; done) > "$CORRIDA/sha256.txt"
+    echo "rc=$rc" >> "$COMPARACION"
+    echo "test-h7: corrida guardada en ${CORRIDA#"$ROOT"/}"
 }
 
 if "$VMRUN" -T fusion list | grep -qF "$VMX"; then
@@ -101,4 +127,5 @@ if [ "$rc" -eq 0 ]; then
     [ -f "$ROOT/$CPIO" ] || die "falta $CPIO"
     container_run make -s -C test/files OUT=/os2sel4/out/test-files-h7 CPIO="/os2sel4/$CPIO" run || rc=1
 fi
+guardar_corrida "$rc"
 exit $rc

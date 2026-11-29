@@ -44,4 +44,21 @@ argumentos) y el hijo (`HIJOS.EXE H <modo>`); el caso `harderror` ejecuta
     entorno `HIJOSVAR` de «0» a «1» y lanza el hijo con `pEnv` = 0 desde el
     hilo 1 y desde un segundo hilo. El hijo escribe lo que ve. `S0.CMD` fija
     `HIJOSVAR=0`; la imagen `h7` lo tiene en `startup_env`.
+  - Corrida de ArcaOS del 29 de noviembre de 2026
+    (`docs/investigacion/s0/2026-11-29/`): `rutas` da tras el entorno la
+    especificación completa y resuelta, igual a la de `DosQueryModuleName`;
+    `vigente` da «1» desde los dos hilos. En `entorno`, el EXE está en el
+    directorio actual de ArcaOS (`Y:\S0`), así que el caso no muestra qué
+    `PATH` se busca.
+  - `entorno_path` y `entorno_hijo_path` (decisión del 29 de noviembre de
+    2026, sin `DosSetCurrentDir`): `HIJOSP.EXE` y `HIJOSN.EXE` son copias de
+    `HIJOS.EXE` que `scripts/s0-build.sh` deja en `out/s0/sub/` y
+    `out/s0/subn/`, y en ArcaOS en `S0\SUB\` y `S0\SUBN\`. Los dos casos
+    comprueban primero que el nombre no se abre en el directorio actual. En
+    `entorno_path`, `S0.CMD` pone `SUB` en el `PATH` del padre y el hijo
+    recibe un `pEnv` sin `PATH`: se espera que el EXE se encuentre. En
+    `entorno_hijo_path`, `SUBN` figura solo en el `PATH` del `pEnv`: se
+    espera que no se encuentre, y se registra el APIRET. En os2sel4,
+    `entorno_path` es `C:\` con `PATH=D:\` (`HIJOSP.EXE` está en el
+    bootfs); `entorno_hijo_path` es solo de ArcaOS (`reglas.txt`).
 

@@ -1,0 +1,6 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-29
+recolectada=2026-11-29T15:38:03Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=HIJOS
+salida=HIJOS.TXT lineas=95
