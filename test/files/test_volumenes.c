@@ -197,6 +197,9 @@ static void bordes(void)
     files_cerrar(&fs, P1, hd(1));
     CHECK_EQ(files_retener(&fs, P2, ruta, 264, R | DW), OS_OK);
     CHECK_EQ(files_retener(&fs, P2, ruta, 265, R | DW), OS_INVALID_ARGUMENT);
+    /* files.exists (Spec H7, R2) with the same edges. */
+    CHECK_EQ(files_existe(&fs, ruta, 264, &v), OS_OK);
+    CHECK_EQ(files_existe(&fs, ruta, 265, &v), OS_INVALID_ARGUMENT);
     /* «z» and «Z» are the same name: the edge of the ASCII letters (D-282). */
     CHECK_EQ(abrir(P1, 5, "/ram/z", CREA, RW, 0, 0), OS_OK);
     CHECK_EQ(abrir(P1, 6, "/ram/Z", SOLO_CREA, RW, 0, 0), OS_ALREADY_EXISTS);

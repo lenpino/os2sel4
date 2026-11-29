@@ -189,6 +189,13 @@ static void maximo(void)
     CHECK_EQ(armar(nombre, 0, 0, arg, MAX), OS2BLOQUE_LARGO);
     ram[arg - BASE + n - 2u] = 0;
     CHECK_EQ(armar(nombre, 0, 0, arg, MAX), OS2BLOQUE_OK);
+    /* The empty list as the last one, exactly at MAX: pArg of n bytes and no parent's environment. */
+    CHECK_EQ(armar(nombre, arg, 0, 0, MAX), OS2BLOQUE_OK);
+    CHECK_EQ(largo, MAX);
+    CHECK_EQ(buf[MAX - 2u], 0);
+    CHECK_EQ(buf[MAX - 1u], 0);
+    CHECK_EQ(buf[MAX], 0xEE);
+    CHECK_EQ(armar(nombre, arg, 0, 0, MAX - 1u), OS2BLOQUE_LARGO);
     /* A cap smaller than the header. */
     CHECK_EQ(armar(nombre, 0, 0, padre, 3), OS2BLOQUE_LARGO);
     CHECK_EQ(leido_total, 0);

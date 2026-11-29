@@ -20,10 +20,12 @@ TIB de los hilos nuevos van en ella (D-165). En R4, un hilo se emulaba con
 | --- | --- | --- |
 | `critical_reserve` | `{ bytes = 4096000 }` | 1000 objetos |
 | `space_quota` | `{ bytes = 98304 }` | 24 frames por espacio |
-| `critical_slots` | `{ slots = 192406 }` | 104 ranuras para el resto, es decir, 52 frames |
+| `critical_slots` | `{ slots = 188310 }` | 104 ranuras para el resto, es decir, 52 frames |
 
-Con `cnode_bits = 18` y `load_window_bits = 28`, memoria tiene 96 255
-objetos y 192 510 ranuras de objetos (`servers/memory/README.md`).
+Con `cnode_bits = 18` y `load_window_bits = 28`, memoria tiene 94 207
+objetos y 188 414 ranuras de objetos (`servers/memory/README.md`). Antes de
+la Spec H7 (R2) eran 96 255 y 192 510: la ventana del servidor `os2`
+(`window = true`) ocupa 2048 objetos.
 
 ## Casos
 
@@ -72,7 +74,7 @@ los espacios, las tablas activas y la suma de libres y retenidas como estaban.
   aviso de reserva crítica agotada entre «S10A hilo de D: intento» y «S10A
   hilo de D: NO_MEMORY».
 - **Presupuestos:** una sola línea «memoria: presupuestos», con
-  `critica=1000,192406` y `cuota=24`, los presupuestos de `servers.toml`.
+  `critica=1000,188310` y `cuota=24`, los presupuestos de `servers.toml`.
 - **Caso 4:** exige los avisos `para=región interna` en el compromiso de la LDT y `para=centinela` en la creación del espacio. Los marcadores son únicos y ordenados.
 - **Líneas prohibidas:** COM2 no tiene ninguna línea de falla. Las líneas de
   memoria admitidas son solo los presupuestos y los avisos de reserva

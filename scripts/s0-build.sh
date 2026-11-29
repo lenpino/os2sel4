@@ -393,6 +393,10 @@ exe_c REUSO.EXE reuso.o reusoe.o
 # DosWaitThread, 16 times in the parallel image s10w.
 cc "$ROOT/test/s10w/esperas.c"
 exe_c ESPERAS.EXE esperas.o
+# CARGALAT (Spec H7, R2; test/h7m/README.md): the latency of the load of a
+# child in the loop of os2, in the image h7m.
+cc "$ROOT/test/h7m/cargalat.c"
+exe_c CARGALAT.EXE cargalat.o
 
 # The S13 image (Spec S13, R3; test/s13/README.md): S13A imports S13C, S13F
 # imports S13A and fails its initialization; the entry routine is the one of

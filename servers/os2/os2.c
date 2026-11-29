@@ -50,11 +50,14 @@
  * where every <t> is <active>/<retained>/<created> of one table type of
  * memory (guest levels 3, 2 and 1, host levels 2 and 1; vmctl.stats, Spec
  * S10, R1).
- * With OS2_MEDIDAS (s9p image only; latency of the load in the loop, D-201,
+ * With OS2_MEDIDAS (s9p and h7m images; latency of the load in the loop, D-201,
  * Spec ST, R6), with lib/clock:
  *   os2: medida exec <NAME> us=<n>       (duration of os2_exec)
  *   os2: medida query_sysinfo pid=<n> recepcion_ns=<t> espera_max_us=<n>
  *        atencion_us=<n>
+ *   os2: medida execpgm …, os2: medida impresion_ns=<n> and
+ *   os2: medida arranque pid=<n> ns=<t> desde_inicio_us=<n> (Spec H7, R2;
+ *        see medida_execpgm; arranque is the first thread_start of a child)
  * espera_max_us = reception − end of the os2_exec of that process: an upper
  * bound of how long the request was blocked by the later loads (it includes
  * the start of the process); atencion_us = end of the handler − reception
@@ -255,6 +258,186 @@ static uint64_t ahora(void)
     clock_now(&t);
     return os_instant_v(t);
 }
+
+/*
+ * Parts of a load of DosExecPgm (Spec H7, R2; D-201, D-286, D-289, 5): the
+ * services of lib/os2exec, timed by group in ns. The rest of the load is the
+ * work of the server itself (LX, fixups, copies to the load window).
+ */
+enum { PARTE_PROC, PARTE_VMCTL, PARTE_VENTANA, PARTE_TASK, PARTE_HOLD, PARTE_EXISTE, PARTE_OBJETOS, PARTES };
+static const char *const nombre_parte[PARTES] = { "proc", "vmctl", "ventana", "task", "hold", "existe", "objetos" };
+static uint64_t parte_ns[PARTES];
+static uint32_t parte_n[PARTES];
+static struct os2exec_ops ops_medidas;
+static uint64_t inicio_hijo[GEN_MAX_TASKS];   /* reception of the DosExecPgm that created each child, by pid */
+
+#define MEDIR(parte, llamada)                     \
+    do {                                          \
+        uint64_t t0_ = ahora();                   \
+        st = (llamada);                           \
+        parte_ns[parte] += ahora() - t0_;         \
+        parte_n[parte]++;                         \
+    } while (0)
+
+static enum os_status m_proc_create(void *ctx, uint32_t kind, const char *image, size_t len, os_procid_t *proc)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_PROC, os2exec_ops_sel4.proc_create(ctx, kind, image, len, proc));
+    return st;
+}
+
+static enum os_status m_space_create(void *ctx, os_procid_t proc, uint32_t kind)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_VMCTL, os2exec_ops_sel4.space_create(ctx, proc, kind));
+    return st;
+}
+
+static enum os_status m_reserve(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint64_t align,
+                                uint32_t prot, uint32_t flags)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_VMCTL, os2exec_ops_sel4.reserve(ctx, proc, addr, size, align, prot, flags));
+    return st;
+}
+
+static enum os_status m_commit(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint32_t prot,
+                               uint32_t flags)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_VMCTL, os2exec_ops_sel4.commit(ctx, proc, addr, size, prot, flags));
+    return st;
+}
+
+static enum os_status m_load_map(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint8_t **win)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_VENTANA, os2exec_ops_sel4.load_map(ctx, proc, addr, size, win));
+    return st;
+}
+
+static enum os_status m_load_unmap(void *ctx, os_procid_t proc)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_VENTANA, os2exec_ops_sel4.load_unmap(ctx, proc));
+    return st;
+}
+
+static enum os_status m_window_create(void *ctx, os_procid_t proc, uint32_t k, uint32_t *creada)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_VMCTL, os2exec_ops_sel4.window_create(ctx, proc, k, creada));
+    return st;
+}
+
+static enum os_status m_task_create_thread(void *ctx, os_procid_t proc, uint32_t tid, uint32_t prio)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_TASK, os2exec_ops_sel4.task_create_thread(ctx, proc, tid, prio));
+    return st;
+}
+
+static enum os_status m_task_start_thread(void *ctx, os_procid_t proc, uint32_t tid)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_TASK, os2exec_ops_sel4.task_start_thread(ctx, proc, tid));
+    return st;
+}
+
+static enum os_status m_files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_HOLD, os2exec_ops_sel4.files_hold(ctx, proc, mode, ruta, len));
+    return st;
+}
+
+static enum os_status m_files_existe(void *ctx, const char *ruta, uint32_t len, uint32_t *dir)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_EXISTE, os2exec_ops_sel4.files_existe(ctx, ruta, len, dir));
+    return st;
+}
+
+static enum os_status m_objects_install(void *ctx, os_procid_t proc, uint32_t index)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_OBJETOS, os2exec_ops_sel4.objects_install(ctx, proc, index));
+    return st;
+}
+
+/* The operations of os2exec_ops_sel4, with the ones of a load timed. */
+static const struct os2exec_ops *ops_con_medidas(void)
+{
+    ops_medidas = os2exec_ops_sel4;
+    ops_medidas.proc_create = m_proc_create;
+    ops_medidas.space_create = m_space_create;
+    ops_medidas.reserve = m_reserve;
+    ops_medidas.commit = m_commit;
+    ops_medidas.load_map = m_load_map;
+    ops_medidas.load_unmap = m_load_unmap;
+    ops_medidas.window_create = m_window_create;
+    ops_medidas.task_create_thread = m_task_create_thread;
+    ops_medidas.task_start_thread = m_task_start_thread;
+    ops_medidas.files_hold = m_files_hold;
+    ops_medidas.files_existe = m_files_existe;
+    ops_medidas.objects_install = m_objects_install;
+    return &ops_medidas;
+}
+
+#ifdef OS2_MEDIDAS_DIFERIDAS
+/*
+ * h7m image (Spec H7, R2): writing a line on COM2 takes the server about
+ * 2.5 ms, more than a load, so the measures are kept in memory and written
+ * when the startup ends (medidas_escribir). Every DosQuerySysInfo and every
+ * DosExecPgm carries the sequence number of its caller (seq, from 1), as the
+ * monitor writes it: a line lost on COM2 loses one sample, not the pairing.
+ */
+#define MEDIDAS_CARGAS 64u
+#define MEDIDAS_CONSULTAS 4096u
+
+struct medida_carga {
+    char nombre[OS2EXEC_MAX_NOMBRE];
+    uint32_t nombre_len, pid, padre, seq, retenciones;
+    uint64_t inicio, fin, tras_log, arranque;
+    uint64_t ns[PARTES];
+    uint32_t n[PARTES];
+};
+
+struct medida_consulta {
+    uint32_t pid, seq;
+    uint64_t recepcion, atencion;
+};
+
+static struct medida_carga m_cargas[MEDIDAS_CARGAS];
+static struct medida_consulta m_consultas[MEDIDAS_CONSULTAS];
+static uint32_t m_ncargas, m_nconsultas, m_perdidas;
+static uint32_t seq_exec[GEN_MAX_TASKS], seq_query[GEN_MAX_TASKS];
+
+/* The first thread_start of the child pid: the end of its last load. */
+static void medida_arranque(uint32_t pid, uint64_t llegada)
+{
+    uint32_t i;
+
+    for (i = m_ncargas; i > 0; i--) {
+        if (m_cargas[i - 1].pid == pid && m_cargas[i - 1].arranque == 0) {
+            m_cargas[i - 1].arranque = llegada;
+            return;
+        }
+    }
+}
+#endif
 #endif
 
 /* --- Termination (D-133, D-155) ------------------------------------------------------- */
@@ -698,10 +881,31 @@ uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, ui
 
     if (p == 0)
         return ERROR_INVALID_FUNCTION;
+#ifdef OS2_MEDIDAS
+    uint64_t llegada = ahora();
+#endif
     if (os2exec_thread_start(p, caller->tid, eip, esp, tib, pgdir, tlm, env) != OS_OK) {
         fin_excepcion(p, TIPO_PROTOCOLO, 0, 0);
         return ERROR_INVALID_FUNCTION;
     }
+#ifdef OS2_MEDIDAS
+    /* The first thread_start of a child of DosExecPgm (Spec H7, R2): the end of its load. */
+    if (pid_de(p) < GEN_MAX_TASKS && inicio_hijo[pid_de(p)] != 0) {
+#ifdef OS2_MEDIDAS_DIFERIDAS
+        medida_arranque(pid_de(p), llegada);
+        inicio_hijo[pid_de(p)] = 0;
+        return 0;
+#endif
+        kal42_puts("os2: medida arranque pid=");
+        kal42_put_dec(pid_de(p));
+        kal42_puts(" ns=");
+        kal42_put_dec(llegada);
+        kal42_puts(" desde_inicio_us=");
+        kal42_put_dec((llegada - inicio_hijo[pid_de(p)]) / 1000);
+        kal42_puts("\n");
+        inicio_hijo[pid_de(p)] = 0;
+    }
+#endif
     return 0;
 }
 
@@ -986,8 +1190,126 @@ static uint32_t hijo_harderror(struct os2exec_proc *padre, uint32_t modo, os_pro
 }
 
 #ifdef OS2_MEDIDAS
-static void medida_execpgm(const char *nombre, uint32_t n, uint64_t desde, uint32_t retenciones)
+/*
+ * One load of DosExecPgm (Spec H7, R2), with both instants taken before
+ * writing on COM2:
+ *   os2: medida execpgm <NAME> pid=<child> inicio_ns=<t> fin_ns=<t>
+ *        retenciones=<n> <part>=<n>/<ns> ...
+ *   os2: medida impresion_ns=<n>
+ * inicio is the reception of os2proc.exec_pgm and fin the end of
+ * os2exec_crear (thread 1 started, before the reply); every part gives its
+ * calls and their total ns; the second line is the time of writing the first.
+ */
+#ifdef OS2_MEDIDAS_DIFERIDAS
+static void medida_execpgm(const char *nombre, uint32_t n, uint64_t desde, uint64_t fin, uint32_t pid,
+                           uint32_t retenciones, uint32_t padre, uint32_t seq)
 {
+    struct medida_carga *c;
+    uint32_t i;
+
+    if (m_ncargas >= MEDIDAS_CARGAS) {
+        m_perdidas++;
+        return;
+    }
+    c = &m_cargas[m_ncargas++];
+    for (i = 0; i < n && i < sizeof c->nombre; i++)
+        c->nombre[i] = nombre[i];
+    c->nombre_len = i;
+    c->pid = pid;
+    c->padre = padre;
+    c->seq = seq;
+    c->retenciones = retenciones;
+    c->inicio = desde;
+    c->fin = fin;
+    c->tras_log = fin;
+    c->arranque = 0;
+    for (i = 0; i < PARTES; i++) {
+        c->ns[i] = parte_ns[i];
+        c->n[i] = parte_n[i];
+    }
+}
+
+/* The instant after the line «os2: execpgm» of the last load (production, D-201). */
+static void medida_tras_log(void)
+{
+    if (m_ncargas > 0)
+        m_cargas[m_ncargas - 1].tras_log = ahora();
+}
+
+/*
+ * The deferred measures, once, when the startup ends:
+ *   os2: medida execpgm <NAME> pid=<n> padre=<n> seq=<n> inicio_ns=<t> fin_ns=<t>
+ *        tras_log_ns=<t> arranque_ns=<t> retenciones=<n> <part>=<n>/<ns> ...
+ *   os2: medida query_sysinfo pid=<n> seq=<n> recepcion_ns=<t> atencion_ns=<n>
+ *   os2: medida perdidas=<n> impresion_ns=<n>
+ * impresion_ns is the time of writing the first execpgm line.
+ */
+static void medidas_escribir(void)
+{
+    uint64_t t0 = 0, impresion = 0;
+    uint32_t i, k;
+
+    for (i = 0; i < m_ncargas; i++) {
+        const struct medida_carga *c = &m_cargas[i];
+
+        if (i == 0)
+            t0 = ahora();
+        kal42_puts("os2: medida execpgm ");
+        for (k = 0; k < c->nombre_len; k++) {
+            char ch[2] = { c->nombre[k], 0 };
+
+            kal42_puts(ch);
+        }
+        kal42_puts(" pid=");
+        kal42_put_dec(c->pid);
+        kal42_puts(" padre=");
+        kal42_put_dec(c->padre);
+        kal42_puts(" seq=");
+        kal42_put_dec(c->seq);
+        kal42_puts(" inicio_ns=");
+        kal42_put_dec(c->inicio);
+        kal42_puts(" fin_ns=");
+        kal42_put_dec(c->fin);
+        kal42_puts(" tras_log_ns=");
+        kal42_put_dec(c->tras_log);
+        kal42_puts(" arranque_ns=");
+        kal42_put_dec(c->arranque);
+        kal42_puts(" retenciones=");
+        kal42_put_dec(c->retenciones);
+        for (k = 0; k < PARTES; k++) {
+            kal42_puts(" ");
+            kal42_puts(nombre_parte[k]);
+            kal42_puts("=");
+            kal42_put_dec(c->n[k]);
+            kal42_puts("/");
+            kal42_put_dec(c->ns[k]);
+        }
+        kal42_puts("\n");
+        if (i == 0)
+            impresion = ahora() - t0;
+    }
+    for (i = 0; i < m_nconsultas; i++) {
+        kal42_puts("os2: medida query_sysinfo pid=");
+        kal42_put_dec(m_consultas[i].pid);
+        kal42_puts(" seq=");
+        kal42_put_dec(m_consultas[i].seq);
+        kal42_puts(" recepcion_ns=");
+        kal42_put_dec(m_consultas[i].recepcion);
+        kal42_puts(" atencion_ns=");
+        kal42_put_dec(m_consultas[i].atencion);
+        kal42_puts("\n");
+    }
+    kal42_puts("os2: medida perdidas=");
+    kal42_put_dec(m_perdidas);
+    kal42_puts(" impresion_ns=");
+    kal42_put_dec(impresion);
+    kal42_puts("\n");
+}
+#else
+static void medida_execpgm(const char *nombre, uint32_t n, uint64_t desde, uint64_t fin, uint32_t pid,
+                           uint32_t retenciones)
+{
+    uint64_t t0 = ahora();
     uint32_t i;
 
     kal42_puts("os2: medida execpgm ");
@@ -996,12 +1318,27 @@ static void medida_execpgm(const char *nombre, uint32_t n, uint64_t desde, uint3
 
         kal42_puts(c);
     }
-    kal42_puts(" us=");
-    kal42_put_dec((ahora() - desde) / 1000);
+    kal42_puts(" pid=");
+    kal42_put_dec(pid);
+    kal42_puts(" inicio_ns=");
+    kal42_put_dec(desde);
+    kal42_puts(" fin_ns=");
+    kal42_put_dec(fin);
     kal42_puts(" retenciones=");
     kal42_put_dec(retenciones);
+    for (i = 0; i < PARTES; i++) {
+        kal42_puts(" ");
+        kal42_puts(nombre_parte[i]);
+        kal42_puts("=");
+        kal42_put_dec(parte_n[i]);
+        kal42_puts("/");
+        kal42_put_dec(parte_ns[i]);
+    }
+    kal42_puts("\nos2: medida impresion_ns=");
+    kal42_put_dec(ahora() - t0);
     kal42_puts("\n");
 }
+#endif
 #endif
 
 /*
@@ -1026,7 +1363,14 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     uint64_t ficha;
     enum os_status st;
 #ifdef OS2_MEDIDAS
-    uint64_t desde = ahora();
+    uint64_t desde = ahora(), fin;
+
+    for (i = 0; i < PARTES; i++)
+        parte_ns[i] = parte_n[i] = 0;
+#ifdef OS2_MEDIDAS_DIFERIDAS
+    if (caller->pid < GEN_MAX_TASKS)
+        seq_exec[caller->pid]++;
+#endif
 #endif
 
     *apiret = 0;
@@ -1078,7 +1422,15 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     os2exec_liberar_pendientes(&x);   /* one pass over the pending releases (BUG-001) */
     st = os2exec_crear(&x, &cfg, boot, boot_len, &q, &e);
 #ifdef OS2_MEDIDAS
-    medida_execpgm(boot, boot_len, desde, st == OS_OK ? q->retenciones : 0);
+    fin = ahora();
+    if (st == OS_OK && pid_de(q) < GEN_MAX_TASKS)
+        inicio_hijo[pid_de(q)] = desde;
+#ifdef OS2_MEDIDAS_DIFERIDAS
+    medida_execpgm(boot, boot_len, desde, fin, st == OS_OK ? pid_de(q) : 0, st == OS_OK ? q->retenciones : 0,
+                   caller->pid, caller->pid < GEN_MAX_TASKS ? seq_exec[caller->pid] : 0);
+#else
+    medida_execpgm(boot, boot_len, desde, fin, st == OS_OK ? pid_de(q) : 0, st == OS_OK ? q->retenciones : 0);
+#endif
 #endif
     if (st != OS_OK) {
         switch (os2exec_clase_fallo(&e)) {
@@ -1134,6 +1486,9 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     kal42_puts(" modo=");
     kal42_put_dec(flag);
     kal42_puts("\n");
+#ifdef OS2_MEDIDAS_DIFERIDAS
+    medida_tras_log();
+#endif
     if (flag != OS2HIJOS_EXEC_SYNC) {
         *code_terminate = pid;   /* EXEC_ASYNC and EXEC_ASYNCRESULT: the PID, and 0 (observed) */
         return 0;
@@ -1351,7 +1706,7 @@ static uint32_t query_sysinfo(const struct gen_caller *caller, uint32_t first, u
     return 0;
 }
 
-#ifdef OS2_MEDIDAS
+#if defined(OS2_MEDIDAS) && !defined(OS2_MEDIDAS_DIFERIDAS)
 static void medida_query(const struct gen_caller *caller, uint64_t recepcion, uint64_t fin_atencion)
 {
     uint64_t fin = caller->pid < GEN_MAX_TASKS ? fin_exec[caller->pid] : 0;
@@ -1375,8 +1730,23 @@ uint32_t os2sys_query_sysinfo(const struct gen_caller *caller, uint32_t first, u
     uint64_t recepcion = ahora();
     uint32_t r = query_sysinfo(caller, first, last, buf, buf_cap, buf_len);
 
+#ifdef OS2_MEDIDAS_DIFERIDAS
+    if (caller->pid < GEN_MAX_TASKS)
+        seq_query[caller->pid]++;
+    if (m_nconsultas < MEDIDAS_CONSULTAS) {
+        struct medida_consulta *c = &m_consultas[m_nconsultas++];
+
+        c->pid = caller->pid;
+        c->seq = caller->pid < GEN_MAX_TASKS ? seq_query[caller->pid] : 0;
+        c->recepcion = recepcion;
+        c->atencion = ahora() - recepcion;
+    } else {
+        m_perdidas++;
+    }
+#else
     /* Both instants are taken before writing on COM2, which is slow. */
     medida_query(caller, recepcion, ahora());
+#endif
     return r;
 #else
     return query_sysinfo(caller, first, last, buf, buf_cap, buf_len);
@@ -1719,13 +2089,20 @@ static void lanzar(void)
     }
     if (siguiente == GEN_STARTUP_N && vivos() == 0 && !arranque_terminado) {
         arranque_terminado = 1;
+#ifdef OS2_MEDIDAS_DIFERIDAS
+        medidas_escribir();
+#endif
         kal42_puts("os2: arranque terminado\n");
     }
 }
 
 int main(void)
 {
+#ifdef OS2_MEDIDAS
+    os2exec_init(&x, ops_con_medidas());
+#else
     os2exec_init(&x, &os2exec_ops_sel4);
+#endif
     os2sem_init(&sems);
     os2hijos_init(&hijos);
     for (unsigned k = 0; k < OS2EXEC_MAX_PROCS; k++)

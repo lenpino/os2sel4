@@ -355,25 +355,82 @@ static void entrada_fallida(struct hilo *h, uint32_t razon, uint64_t calificacio
  * wait in the queue is reception − send.
  */
 #define EAX_QUERY_SYSINFO ((1u << 16) | 348u)
+/* Spec H7, R2 (h7m image): also DosExecPgm (DOSCALLS.283), the start of a load of a child. */
+#define EAX_EXEC_PGM ((1u << 16) | 283u)
 
-/* Instant of the send, or 0 if eax is not DosQuerySysInfo. */
+/* Instant of the send, or 0 if eax is neither DosQuerySysInfo nor DosExecPgm. */
 static uint64_t medida_envio(uint32_t eax)
 {
     os_instant_t t = os_instant(0);
 
-    return eax == EAX_QUERY_SYSINFO && clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
+    return (eax == EAX_QUERY_SYSINFO || eax == EAX_EXEC_PGM) && clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
 }
 
-static void medida_registrar(const struct hilo *h, uint64_t envio_ns)
+#ifdef OS2_MEDIDAS_DIFERIDAS
+/*
+ * h7m image (Spec H7, R2): the sends are kept in memory, with the sequence
+ * number of this process for each function (seq, from 1, as the OS/2 server
+ * counts them), and written right before DosExit is sent, when the server is
+ * not loading (medidas_escribir):
+ *   monitor: medida exec_pgm pid=<n> seq=<n> envio_ns=<t>
+ *   monitor: medida query_sysinfo pid=<n> seq=<n> envio_ns=<t>
+ *   monitor: medida perdidas=<n>
+ */
+#define MEDIDAS_ENVIOS 4096u
+
+static uint64_t m_envio[MEDIDAS_ENVIOS];
+static uint8_t m_es_exec[MEDIDAS_ENVIOS];
+static uint32_t m_nenvios, m_perdidas, m_seq_exec, m_seq_query;
+
+static void medida_registrar(const struct hilo *h, uint32_t eax, uint64_t envio_ns)
+{
+    (void)h;
+    if (envio_ns == 0)
+        return;
+    if (eax == EAX_EXEC_PGM)
+        m_seq_exec++;
+    else
+        m_seq_query++;
+    if (m_nenvios >= MEDIDAS_ENVIOS) {
+        m_perdidas++;
+        return;
+    }
+    m_envio[m_nenvios] = envio_ns;
+    m_es_exec[m_nenvios++] = eax == EAX_EXEC_PGM;
+}
+
+static void medidas_escribir(const struct hilo *h)
+{
+    uint32_t i, se = 0, sq = 0;
+
+    for (i = 0; i < m_nenvios; i++) {
+        kal42_puts(m_es_exec[i] ? "monitor: medida exec_pgm pid=" : "monitor: medida query_sysinfo pid=");
+        kal42_put_dec(h->yo.pid);
+        kal42_puts(" seq=");
+        kal42_put_dec(m_es_exec[i] ? ++se : ++sq);
+        kal42_puts(" envio_ns=");
+        kal42_put_dec(m_envio[i]);
+        kal42_puts("\n");
+    }
+    if (m_nenvios != 0 || m_perdidas != 0) {
+        kal42_puts("monitor: medida perdidas=");
+        kal42_put_dec(m_perdidas);
+        kal42_puts("\n");
+    }
+    m_nenvios = m_perdidas = 0;
+}
+#else
+static void medida_registrar(const struct hilo *h, uint32_t eax, uint64_t envio_ns)
 {
     if (envio_ns == 0)
         return;
-    kal42_puts("monitor: medida query_sysinfo pid=");
+    kal42_puts(eax == EAX_EXEC_PGM ? "monitor: medida exec_pgm pid=" : "monitor: medida query_sysinfo pid=");
     kal42_put_dec(h->yo.pid);
     kal42_puts(" envio_ns=");
     kal42_put_dec(envio_ns);
     kal42_puts("\n");
 }
+#endif
 #endif
 
 /* --- Exit loop (D-89) ------------------------------------------------------------------ */
@@ -452,10 +509,14 @@ static void vmcall(struct hilo *h)
 #ifdef OS2_MEDIDAS
     envio = medida_envio(eax);
 #endif
+#ifdef OS2_MEDIDAS_DIFERIDAS
+    if (eax == EAX_DOS_EXIT)
+        medidas_escribir(h);
+#endif
     r = gen_dispatch(&h->yo, eax, args);
     h->regs.eax = de16 ? cs16_apiret(r) : r;
 #ifdef OS2_MEDIDAS
-    medida_registrar(h, envio);
+    medida_registrar(h, eax, envio);
 #endif
     if (eax == EAX_DOS_EXIT && h->regs.eax == 0)   /* sent: unreadable arguments return an error instead */
         tras_exit(h);
