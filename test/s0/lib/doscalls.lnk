@@ -61,3 +61,6 @@ import DosQueryFHState DOSCALLS.276
 import DosQueryModuleName DOSCALLS.320
 import DosRaiseException DOSCALLS.356
 import DosUnwindException DOSCALLS.357
+# «Procesos, handles, pipes y excepciones» (Spec H7, R3): signature of cp1.inf,
+# toc:1735; only HERENCIA imports it.
+import DosSetRelMaxFH DOSCALLS.382

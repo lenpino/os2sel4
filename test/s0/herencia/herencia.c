@@ -32,9 +32,26 @@
  *   redir      handles 0 and 1 to E and D with DosDupHandle (saved before),
  *              child «eco», the handles restored; DosQueryFHState of 1
  *              while redirected; the bytes of D
+ *   dup_limite (R3) DosDupHandle(B, t) with t not open: the table size of
+ *              DosSetRelMaxFH(0) before and after each copy and after closing
+ *              it, for the targets M - 1, M and M + 1 (M = the size at the
+ *              start of the case) and fixed ones from 0xFF to 0xFFFFFFFE;
+ *              then a bisection between the highest accepted target and the
+ *              lowest rejected one above it. A target that is already open is
+ *              never used (DosDupHandle would close it).
+ *
+ * Handle map (R3, s0mapa.h): the parent takes a snapshot of handles 0 to 63
+ * before and after each DosOpen of A, B, C and F, and of D and E, and writes
+ * A to A + 16 of each one («mapa_<stage>»). The child takes one at its start,
+ * after its failed open of C and after its open of A («mapa_<case>_h_...»).
  */
 
 #include "s0.h"
+#include "s0mapa.h"
+
+/* DosSetRelMaxFH (DOSCALLS.382; cp1.inf, toc:1735): declared here and not in
+ * s0.h, so that the other probes are built exactly as before. */
+APIRET __syscall DosSetRelMaxFH(long *pcbReqCount, ULONG *pcbCurMaxFH);
 
 #define NADA 0xEEEEEEEEu
 
@@ -127,6 +144,18 @@ static void hijo_de(const char *c, const ULONG *h, ULONG n)
 /* --- Child ----------------------------------------------------------------- */
 
 static char caso_h[32];
+static char m_ini[20], m_tras_c[20], m_tras_a[20];
+
+/* caso_h followed by sufijo, into d (a snapshot name of the child). */
+static void nombre_mapa(char *d, const char *sufijo)
+{
+    const char *s = caso_h;
+
+    while (*s)
+        *d++ = *s++;
+    while ((*d++ = *sufijo++) != 0)
+        ;
+}
 
 static ULONG hijo(const char *a, const char *entorno)
 {
@@ -151,6 +180,10 @@ static ULONG hijo(const char *a, const char *entorno)
     *d++ = '_';
     *d++ = 'h';
     *d = 0;
+    nombre_mapa(m_ini, "_ini");
+    nombre_mapa(m_tras_c, "_tras_c");
+    nombre_mapa(m_tras_a, "_tras_a");
+    mapa_tomar(m_ini);
     a = leer_num(a, &base);   /* the first handle is A in the parent: the base */
     h = base;
     for (i = 0; ; i++) {
@@ -189,15 +222,144 @@ static ULONG hijo(const char *a, const char *entorno)
     rc = DosOpen(s0_temporal(entorno, "HERENC.TMP"), &h, &n, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS,
                  OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
     s0_dec(caso_h, "abrir_c", rc);
+    mapa_tomar(m_tras_c);
     if (rc == 0)
         DosClose(h);
     h = NADA;
     rc = DosOpen(s0_temporal(entorno, "HERENA.TMP"), &h, &n, 0, FILE_NORMAL, OPEN_ACTION_OPEN_IF_EXISTS,
                  OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, 0);
     s0_dec(caso_h, "abrir_a", rc);
+    mapa_tomar(m_tras_a);
     if (rc == 0)
         DosClose(h);
+    mapa_escribir(base);
     return 0;
+}
+
+/* --- Limits of DosDupHandle with a target not open (R3) -------------------- */
+
+/* The table size of DosSetRelMaxFH with a delta of 0, or NADA. */
+static ULONG max_fh(void)
+{
+    long d = 0;
+    ULONG m = NADA;
+
+    if (DosSetRelMaxFH(&d, &m) != 0)
+        return NADA;
+    return m;
+}
+
+/* DosDupHandle(h, t) with t not open; the copy is closed again. Returns the
+ * APIRET, or NADA when t is open (not tried). With c != 0 it writes the
+ * lines of the case c: APIRET, whether t came back unchanged, the state of t,
+ * the table size after the copy and after closing it. */
+static APIRET dup_a(const char *c, ULONG h, ULONG t)
+{
+    ULONG m, pedido = t;
+    APIRET rc;
+
+    if (DosQueryFHState(t, &m) == 0) {
+        if (c)
+            s0_dec(c, "abierto", 1);
+        return NADA;
+    }
+    rc = DosDupHandle(h, &t);
+    if (c) {
+        s0_dec(c, "apiret", rc);
+        s0_dec(c, "destino_igual", t == pedido);
+    }
+    if (rc != 0)
+        return rc;
+    if (c) {
+        estado(c, "estado", t);
+        s0_dec(c, "max_tras_dup", max_fh());
+    }
+    rc = DosClose(t);
+    if (c) {
+        s0_dec(c, "cerrar", rc);
+        s0_dec(c, "max_tras_cerrar", max_fh());
+    }
+    return 0;
+}
+
+static const struct {
+    const char *caso;
+    ULONG t;
+} fijos[] = {
+    { "dup_limite_ff", 0xFFu },
+    { "dup_limite_100", 0x100u },
+    { "dup_limite_7fff", 0x7FFFu },
+    { "dup_limite_8000", 0x8000u },
+    { "dup_limite_fffe", 0xFFFEu },
+    { "dup_limite_ffff", 0xFFFFu },
+    { "dup_limite_10000", 0x10000u },
+    { "dup_limite_10001", 0x10001u },
+    { "dup_limite_7fffffff", 0x7FFFFFFFu },
+    { "dup_limite_fffffffe", 0xFFFFFFFEu },
+};
+
+static void dup_limite(ULONG h)
+{
+    ULONG m0, i, lo = 0, hi = 0, mid, pasos = 0, hay_lo = 0, hay_hi = 0, mono = 1;
+    ULONG t[3 + sizeof fijos / sizeof fijos[0]];
+    APIRET rc[3 + sizeof fijos / sizeof fijos[0]], rc_hi = 0, r;
+    ULONG n = 0;
+
+    m0 = max_fh();
+    s0_dec("dup_limite", "max_inicio", m0);
+    if (m0 == NADA || m0 == 0)
+        return;
+    t[n] = m0 - 1;
+    rc[n++] = dup_a("dup_limite_m_menos1", h, m0 - 1);
+    t[n] = m0;
+    rc[n++] = dup_a("dup_limite_m", h, m0);
+    t[n] = m0 + 1;
+    rc[n++] = dup_a("dup_limite_m_mas1", h, m0 + 1);
+    for (i = 0; i < sizeof fijos / sizeof fijos[0]; i++) {
+        t[n] = fijos[i].t;
+        rc[n++] = dup_a(fijos[i].caso, h, fijos[i].t);
+    }
+    /* highest accepted and lowest rejected target above it */
+    for (i = 0; i < n; i++)
+        if (rc[i] == 0 && (!hay_lo || t[i] > lo)) {
+            lo = t[i];
+            hay_lo = 1;
+        }
+    for (i = 0; i < n; i++)
+        if (rc[i] != 0 && rc[i] != NADA && (!hay_lo || t[i] > lo) && (!hay_hi || t[i] < hi)) {
+            hi = t[i];
+            rc_hi = rc[i];
+            hay_hi = 1;
+        }
+    for (i = 0; i < n; i++)
+        if (rc[i] != 0 && rc[i] != NADA && hay_lo && t[i] < lo)
+            mono = 0;
+    s0_dec("dup_limite", "monotona", mono);
+    s0_dec("dup_limite", "hay_admitido", hay_lo);
+    s0_dec("dup_limite", "hay_rechazo", hay_hi);
+    if (hay_lo && hay_hi) {
+        while (hi - lo > 1 && pasos < 40) {
+            mid = lo + (hi - lo) / 2;
+            r = dup_a(0, h, mid);
+            pasos++;
+            if (r == NADA)
+                break;
+            if (r == 0)
+                lo = mid;
+            else {
+                hi = mid;
+                rc_hi = r;
+            }
+        }
+        s0_dec("dup_limite", "pasos", pasos);
+        s0_hex("dup_limite", "max_admitido", lo);
+        s0_hex("dup_limite", "primer_rechazo", hi);
+        s0_dec("dup_limite", "rechazo_apiret", rc_hi);
+    } else if (hay_hi) {
+        s0_hex("dup_limite", "primer_rechazo_probado", hi);
+        s0_dec("dup_limite", "rechazo_apiret", rc_hi);
+    }
+    s0_dec("dup_limite", "max_final", max_fh());
 }
 
 /* --- Parent ---------------------------------------------------------------- */
@@ -213,17 +375,23 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         return hijo(a + 2, e->entorno);
     s0_ini("HERENCIA");
 
+    mapa_tomar("antes_a");
     ha = abrir(e->entorno, "HERENA.TMP", OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, &rc);
     s0_dec("abrir", "a", rc);
+    mapa_tomar("tras_a");
     hb = abrir(e->entorno, "HERENB.TMP", OPEN_FLAGS_NOINHERIT | OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, &rc);
     s0_dec("abrir", "b", rc);
+    mapa_tomar("tras_b");
     hc = abrir(e->entorno, "HERENC.TMP", OPEN_SHARE_DENYWRITE | OPEN_ACCESS_READWRITE, &rc);
     s0_dec("abrir", "c", rc);
+    mapa_tomar("tras_c");
     hf = abrir(e->entorno, "HERENF.TMP", 0x6000u | OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, &rc);
     s0_dec("abrir", "f", rc);
+    mapa_tomar("tras_f");
     s0_dec("abrir", "b_menos_a", hb - ha);
     s0_dec("abrir", "c_menos_a", hc - ha);
     s0_dec("abrir", "f_menos_a", hf - ha);
+    mapa_escribir(ha);
     estado("abrir_a", "estado", ha);
     estado("abrir_b", "estado", hb);
     estado("abrir_c", "estado", hc);
@@ -289,8 +457,14 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     t = 0xFFFFFFFFu;
     s0_dec("dup_exacto", "origen_invalido", DosDupHandle(0x7FFF, &t));
 
+    mapa_tomar("antes_d");
     hd = abrir(e->entorno, "HEREND.TMP", OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, &rc);
+    s0_dec("abrir", "d_menos_a", hd - ha);
+    mapa_tomar("tras_d");
     he = abrir(e->entorno, "HERENE.TMP", OPEN_SHARE_DENYNONE | OPEN_ACCESS_READWRITE, &rc);
+    s0_dec("abrir", "e_menos_a", he - ha);
+    mapa_tomar("tras_e");
+    mapa_escribir(ha);
     DosWrite(he, "ENTRADA", 7, &n);
     DosSetFilePtr(he, 0, FILE_BEGIN, &n);
     g0 = g1 = 0xFFFFFFFFu;
@@ -332,6 +506,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("redir", "bytes", n);
     s0_texto("redir", "contenido", b, n);
     estado("redir", "h1_restaurado", 1);
+
+    dup_limite(hb);
 
     DosClose(ha);
     DosClose(hb);

@@ -7,6 +7,25 @@ Los archivos de trabajo van a `%TMP%` (o `C:\`) y se borran al final.
 
 - **Importaciones:** `DosWrite`, `DosQuerySysInfo`, `DosExit`, `DosOpen`,
   `DosRead`, `DosClose`, `DosDelete`, `DosSetFilePtr`, `DosExecPgm` (283),
-  `DosQueryFHState` (276), `DosSetFHState` (221) y `DosDupHandle` (260).
+  `DosQueryFHState` (276), `DosSetFHState` (221) y `DosDupHandle` (260);
+  desde R3, también `DosQueryHType` (224) y `DosSetRelMaxFH` (382), que ya
+  están en el mapa de os2sel4.
 - **Dual:** sí. Todos los hijos son `EXEC_SYNC`; escriben en la salida del
   padre con `s0_nombre`, sin cabecera.
+
+## Ampliación de R3 (29 de noviembre de 2026)
+
+- **Mapa de handles.** `lib/s0mapa.h` guarda, antes y después de cada
+  `DosOpen`, el estado de los handles 0 a 63 con `DosQueryFHState` y
+  `DosQueryHType`. Después escribe los handles de A a A + 16 de cada
+  instantánea en las líneas `mapa_<etapa>`. El hijo toma tres instantáneas:
+  al empezar, tras su apertura fallida de C y tras abrir A.
+- **Límites de `DosDupHandle`.** El caso `dup_limite` copia B a destinos no
+  abiertos y lee el tamaño de la tabla con `DosSetRelMaxFH` y delta 0. Los
+  destinos son M − 1, M y M + 1, con M el tamaño al empezar, y fijos de 0xFF
+  a 0xFFFFFFFE. Después busca por bisección el máximo admitido y el primer
+  rechazado. Un destino ya abierto no se usa, porque `DosDupHandle` lo
+  cerraría.
+- `DosSetRelMaxFH` se declara en `herencia.c` y no en `s0.h`: un prototipo
+  nuevo en `s0.h` cambiaba los binarios de otras sondas de S0 (comprobado
+  con sus SHA-256), aunque ninguna lo usa.

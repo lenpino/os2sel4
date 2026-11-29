@@ -25,9 +25,15 @@
  *   sin_lector DosWrite after closing the read end
  *   redir      handles 0 to 2 of a child (EXEC_ASYNCRESULT) to two pipes;
  *              the parent's own ends are marked NOINHERIT
+ *
+ * Handle map (Spec H7, R3; s0mapa.h): a snapshot of handles 0 to 63 before
+ * and after the DosCreatePipe of crear, written from the read end to the
+ * read end + 16 («mapa_antes_pipe» and «mapa_tras_pipe»), to see what the
+ * handle between the two ends is.
  */
 
 #include "s0.h"
+#include "s0mapa.h"
 
 #define NADA 0xEEEEEEEEu
 
@@ -167,11 +173,14 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         return hijo();
     s0_ini("PIPES");
 
+    mapa_tomar("antes_pipe");
     rc = DosCreatePipe(&r, &w, 4096);
+    mapa_tomar("tras_pipe");
     s0_dec("crear", "apiret", rc);
     s0_dec("crear", "w_menos_r", w - r);
     extremo("crear", "r", r);
     extremo("crear", "w", w);
+    mapa_escribir(r);
 
     rc = DosWrite(w, "0123456789", 10, &n);
     s0_dec("parcial", "escribir", rc);
