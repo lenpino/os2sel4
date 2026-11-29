@@ -10,6 +10,7 @@
  * BASE to BASE + PAGINAS × 4 KB, nothing else.
  */
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "os2bloque.h"
@@ -43,10 +44,11 @@ static int leer(uint32_t addr, void *b, uint32_t n)
     return 0;
 }
 
-/* Every address is readable (to test the wrap at 2^32). */
+/* Every address is readable (to test the wrap at 2^32); counts the reads. */
 static int leer_todo(uint32_t addr, void *b, uint32_t n)
 {
     (void)addr;
+    lecturas++;
     memset(b, 'x', n);
     return 0;
 }
@@ -227,6 +229,36 @@ static void lectura(void)
     CHECK_EQ(os2bloque_leer(bien, 4, &x), -1);
 }
 
+/*
+ * Edges that the mutation showed without a test (Spec H7, R2, closing): a
+ * wrap after a chunk of one byte, a stale zero of the buffer right after a
+ * chunk (it is not a terminator read from the guest), and a block whose last
+ * part has no terminator inside its n bytes (ASan sees a read of b[n]).
+ */
+static void bordes(void)
+{
+    struct os2bloque x;
+    uint32_t fin = BASE + PAGINAS * OS2BLOQUE_PAGINA;
+    uint8_t *b;
+
+    /* pName at 0xFFFFFFFF: a chunk of one byte, then the address wraps; nothing is read past it. */
+    lecturas = 0;
+    CHECK_EQ(os2bloque_armar(leer_todo, 0xFFFFFFFFu, 0, 0, 0, buf, MAX, &largo), OS2BLOQUE_FALLA);
+    CHECK_EQ(lecturas, 1);
+    /* «abc» at the end of the RAM, no NUL, and the next page cannot be read; zeros after it in buf. */
+    poner(fin - 3u, "abc", 3);
+    memset(buf, 0, sizeof buf);
+    CHECK_EQ(os2bloque_armar(leer, fin - 3u, 0, 0, 0, buf, MAX, &largo), OS2BLOQUE_FALLA);
+    /* A block of exactly its n bytes, with pName not terminated. */
+    b = malloc(9);
+    CHECK(b != 0);
+    if (b != 0) {
+        memcpy(b, "\0\0\0\0PNAME", 9);
+        CHECK_EQ(os2bloque_leer(b, 9, &x), -1);
+        free(b);
+    }
+}
+
 static void variable(void)
 {
     const uint8_t *v;
@@ -243,6 +275,9 @@ static void variable(void)
     CHECK_EQ(os2bloque_variable((const uint8_t *)"\0\0", 2, "PATH", &v, &n), 0);
     CHECK_EQ(os2bloque_variable(hueco, sizeof hueco - 1u, "PATH", &v, &n), 1);
     CHECK(es(v, n, "D:\\", 3));
+    /* The first byte of the name counts: «XATH» is not «PATH». */
+    CHECK_EQ(os2bloque_variable((const uint8_t *)"XATH=1\0PATH=2\0\0", 15, "PATH", &v, &n), 1);
+    CHECK(es(v, n, "2", 1));
 }
 
 int main(void)
@@ -252,6 +287,7 @@ int main(void)
     PRUEBA(falla);
     PRUEBA(maximo);
     PRUEBA(lectura);
+    PRUEBA(bordes);
     PRUEBA(variable);
     return PRUEBA_FIN();
 }
