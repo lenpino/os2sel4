@@ -1,2 +1,66 @@
-# Comparison rules of HERENCIA (scripts/s0-compare.py; Spec H7, R0).
-# Written before the first ArcaOS run: the rules are reviewed with it.
+# Comparison rules of HERENCIA (scripts/s0-compare.py; Spec H7, R0 and R3).
+# Reviewed with the ArcaOS run of 29 November 2026 (docs/investigacion/s0/
+# 2026-11-29d/) and the os2sel4 run of the image h7 (R3). The rest of the
+# output is compared exactly.
+#
+# Decision 1 of R3 (29 November 2026): only relations between the handles the
+# probe opens are compared (the same index in the child as in the parent, the
+# shared position, NOINHERIT excluded, the modes of DosQueryFHState); the
+# absolute deltas from A are not. In ArcaOS, A + 1 (a character device, type
+# 1, attribute 0xC981, mode 0x00080042) and A + 4 (a pipe, type 2, attribute
+# 7, mode 0x42) exist before the first DosOpen and the child gets them with
+# the same index: evidence that the inheritance copies the table (D-287).
+# Their origin is unknown. os2sel4 has no such handles, so B = A + 1 there.
+excluir abrir.b_menos_a
+excluir abrir.c_menos_a
+excluir abrir.f_menos_a
+excluir abrir.d_menos_a
+excluir abrir.e_menos_a
+excluir dup.nuevo_menos_a
+excluir mapa_*.*
+# The count of valid handles from A to A + 16 includes A + 1 and A + 4.
+excluir *_h.validos_desde_a
+#
+# Mode of the console handles of a process without a parent (decision of 29
+# November 2026): 0x42 in os2sel4, PROVISIONAL until the variant HERENCIA
+# CONSOLA runs in ArcaOS. In ArcaOS the probe ran with handle 1 redirected by
+# S0.CMD to a file (0x21). Only the value of the mode is excluded: the
+# APIRET of DosQueryFHState (redir.h1_restaurado) is compared.
+excluir redir.modo
+#
+# Decision 2 of R3: DosDupHandle with a target from 0x10000 to 0xFFFFFFFE
+# gives 114 in os2sel4, a PROVISIONAL deviation; ArcaOS keeps only the low 16
+# bits of the target, so 0x10000 is handle 0, 0x10001 handle 1 and 0x7FFFFFFF
+# a new handle (evidence: docs/investigacion/s0/2026-11-29d/HERENCIA.TXT).
+# Kept out of the comparison, with that evidence: the target 0x10000 of R0
+# and the cases 0x10000, 0x10001 and 0x7FFFFFFF of dup_limite, and the end of
+# the bisection, which those cases decide.
+excluir dup_exacto.grande_apiret
+excluir dup_limite_10000.*
+excluir dup_limite_10001.*
+excluir dup_limite_7fffffff.*
+excluir dup_limite.pasos
+excluir dup_limite.max_admitido
+excluir dup_limite.primer_rechazo
+#
+# Decision 3 of R3: the size of the table is the one DosSetRelMaxFH gives,
+# 256 (max_handles) in os2sel4 and 65 in ArcaOS; dup_limite compares the
+# relation with it (size - 1 accepted, size and size + 1 give 114), not the
+# value. 0xFF is above the size in ArcaOS and below it in os2sel4.
+excluir dup_limite.max_inicio
+excluir dup_limite.max_final
+excluir dup_limite*.max_tras_dup
+excluir dup_limite*.max_tras_cerrar
+excluir dup_limite_ff.*
+#
+# DosDupHandle rejected with 114: ArcaOS changes *pHfile (destino_igual=0)
+# and the probe does not record the value it writes; os2sel4 writes no output
+# with an error (D-128). Documented deviation until the value is observed.
+# The case 0xFFFF, accepted, is compared (a new handle in both).
+desvio dup_limite_m.destino_igual 1          # D-128: sin salidas con error; valor de ArcaOS desconocido
+desvio dup_limite_m_mas1.destino_igual 1     # D-128
+desvio dup_limite_100.destino_igual 1        # D-128
+desvio dup_limite_7fff.destino_igual 1       # D-128
+desvio dup_limite_8000.destino_igual 1       # D-128
+desvio dup_limite_fffe.destino_igual 1       # D-128
+desvio dup_limite_fffffffe.destino_igual 1   # D-128

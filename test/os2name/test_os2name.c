@@ -196,6 +196,21 @@ static void modos(void)
     CHECK_EQ(os2name_modo(0x40u | 0x80u | 0x2000u | 0x4000u | 0x1000u | 0x300u | 0x8u | 0x10000u | 0x40000u), R);
 }
 
+/* --- Target of DosDupHandle (Spec H7, R3) ------------------------------------------ */
+
+static void destinos(void)
+{
+    CHECK_EQ(os2name_destino_dup(0xFFFFFFFFu), OS2NAME_DUP_NUEVO);
+    CHECK_EQ(os2name_destino_dup(0xFFFFu), OS2NAME_DUP_NUEVO);
+    CHECK_EQ(os2name_destino_dup(0u), 0u);
+    CHECK_EQ(os2name_destino_dup(255u), 255u);
+    CHECK_EQ(os2name_destino_dup(0xFFFEu), 0xFFFEu);
+    /* No cut to 16 bits: 0x10000 is not handle 0 and 0x1FFFF is not a new one. */
+    CHECK_EQ(os2name_destino_dup(0x10000u), 0x10000u);
+    CHECK_EQ(os2name_destino_dup(0x1FFFFu), 0x1FFFFu);
+    CHECK_EQ(os2name_destino_dup(0x7FFFFFFFu), 0x7FFFFFFFu);
+}
+
 int main(void)
 {
     formas();
@@ -203,6 +218,7 @@ int main(void)
     largos();
     lectura();
     modos();
+    destinos();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

@@ -27,8 +27,9 @@ static struct {
 } objs[N];
 static enum os_status st_query;
 
-static enum os_status query(uint32_t index, os_handle_t *h, uint32_t *owner, uint32_t *rights)
+static enum os_status query(uint32_t index, os_handle_t *h, uint32_t *owner, uint32_t *rights, uint32_t *attrs)
 {
+    *attrs = 0;
     if (st_query != OS_OK)
         return st_query;
     if (index >= N)

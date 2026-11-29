@@ -3,7 +3,8 @@
  * with a fake objref, and that install, close and proclife.exit (drop_all)
  * keep their behavior. objects.c is compiled as it is, with an empty
  * <sel4/sel4.h> (stub/), its main renamed and the objref clients replaced by
- * the fakes of this file.
+ * the fakes of this file. Spec H7, R3: the word of the personality (D-294),
+ * set_attrs, dup and inherit with all or nothing (D-287).
  */
 
 #include <setjmp.h>
@@ -51,7 +52,13 @@ static struct {
     uint8_t name[300];
     uint32_t name_len;
     uint32_t drop_all_servers[8];
+    os_objid_t obj;
+    uint32_t rights;
 } ult;
+
+/* Spec H7, R3: the add number add_falla_en (from 1) answers add_falla; 0: none fails. */
+static unsigned add_falla_en;
+static enum os_status add_falla;
 
 static enum os_status open_st = OS_OK, add_st = OS_OK, drop_st = OS_OK, drop_all_st = OS_OK;
 static uint32_t open_rights = 0xFu, open_action = 2;
@@ -59,12 +66,14 @@ static uint64_t open_obj = 5;
 
 enum os_status gen_objref_add(uint32_t server, os_procid_t proc, os_handle_t h, os_objid_t obj, uint32_t rights)
 {
-    (void)obj;
-    (void)rights;
     ult.n_add++;
     ult.server = server;
     ult.proc = proc;
     ult.h = h;
+    ult.obj = obj;
+    ult.rights = rights;
+    if (add_falla_en != 0 && ult.n_add == add_falla_en)
+        return add_falla;
     return add_st;
 }
 
@@ -123,11 +132,12 @@ static void preparar(void)
     uint32_t i;
 
     open_st = add_st = drop_st = drop_all_st = OS_OK;
+    add_falla_en = 0;
     if (setjmp(salida_bucle) == 0)
         objects_main();
     P = os_procid_make(3, 7);
     for (i = 0; i < 3; i++)
-        CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, i, DUENO_CONSOLA, os_objid(1), 0xAu, &h), OS_OK);
+        CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, i, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h), OS_OK);
     memset(&ult, 0, sizeof ult);
     open_rights = 0xFu;
     open_action = 2;
@@ -138,7 +148,7 @@ static enum os_status abrir(const struct gen_caller *c, uint32_t owner, os_handl
 {
     static const char nombre[] = "C:\\HITO5.DAT";
 
-    return kal42_ipc_objects_open(c, owner, 0x12u, 0x42u, os_size(100), (const uint8_t *)nombre,
+    return kal42_ipc_objects_open(c, owner, 0x12u, 0x42u, os_size(100), 0x6042u, (const uint8_t *)nombre,
                                   (uint32_t)sizeof nombre - 1, h, accion);
 }
 
@@ -147,7 +157,7 @@ static enum os_status abrir(const struct gen_caller *c, uint32_t owner, os_handl
 static void abre_y_publica(void)
 {
     os_handle_t h = os_handle(0), hq;
-    uint32_t accion = 0, owner, rights;
+    uint32_t accion = 0, owner, rights, attrs;
 
     preparar();
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
@@ -166,7 +176,7 @@ static void abre_y_publica(void)
     CHECK(memcmp(ult.name, "C:\\HITO5.DAT", 12) == 0);
     CHECK_EQ(accion, 2);
     /* Published with the object and rights of the owner. */
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_OK);
     CHECK_EQ(os_handle_v(hq), os_handle_v(h));
     CHECK_EQ(owner, DUENO_ARCHIVOS);
     CHECK_EQ(rights, 0xFu);
@@ -183,13 +193,13 @@ static void rechazo_no_publica(void)
     static const enum os_status rechazos[] = { OS_INVALID_ARGUMENT, OS_ACCESS_DENIED, OS_NOT_FOUND, OS_ALREADY_EXISTS,
                                                OS_BUSY, OS_NO_MEMORY, OS_QUOTA_EXCEEDED, OS_NOT_SUPPORTED };
     os_handle_t h, hq;
-    uint32_t accion, owner, rights, i;
+    uint32_t accion, owner, rights, attrs, i;
 
     for (i = 0; i < sizeof rechazos / sizeof rechazos[0]; i++) {
         preparar();
         open_st = rechazos[i];
         CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), rechazos[i]);
-        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
         CHECK_EQ(ult.n_drop, 0);
         /* The index is free again: the next open takes it. */
         open_st = OS_OK;
@@ -201,14 +211,14 @@ static void rechazo_no_publica(void)
 static void respuesta_invalida(void)
 {
     os_handle_t h, hq;
-    uint32_t accion, owner, rights;
+    uint32_t accion, owner, rights, attrs;
 
     /* An unexpected status: INTERNAL, nothing published, and the owner is told to drop (BUG-002). */
     preparar();
     open_st = OS_IO_ERROR;
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
     CHECK_EQ(ult.n_drop, 1);
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
     /* OK with reserved rights: INTERNAL, and the owner is told to drop the reference. */
     preparar();
     open_rights = 0x10u;
@@ -216,7 +226,7 @@ static void respuesta_invalida(void)
     CHECK_EQ(ult.n_drop, 1);
     CHECK_EQ(ult.server, DUENO_ARCHIVOS);
     CHECK_EQ(os_handle_index(ult.h), 3);
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
 }
 
 static void llamadores_y_duenos(void)
@@ -250,13 +260,13 @@ static void install_igual(void)
     os_handle_t h;
 
     preparar();
-    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h), OS_OK);
     CHECK_EQ(ult.n_add, 1);
     CHECK_EQ(ult.server, DUENO_CONSOLA);
     CHECK_EQ(os_procid_v(ult.proc), os_procid_v(P));
     CHECK_EQ(os_handle_index(h), 3);
     /* Only the personality installs. */
-    CHECK_EQ(kal42_ipc_objects_install(&proceso, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h),
+    CHECK_EQ(kal42_ipc_objects_install(&proceso, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h),
              OS_ACCESS_DENIED);
     CHECK_EQ(ult.n_add, 1);
     CHECK_EQ(ult.n_open, 0);
@@ -265,7 +275,7 @@ static void install_igual(void)
 static void close_igual(void)
 {
     os_handle_t h, hq;
-    uint32_t accion, owner, rights;
+    uint32_t accion, owner, rights, attrs;
 
     preparar();
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
@@ -274,10 +284,10 @@ static void close_igual(void)
     CHECK_EQ(ult.server, DUENO_ARCHIVOS);
     CHECK_EQ(os_procid_v(ult.proc), os_procid_v(P));
     CHECK_EQ(os_handle_v(ult.h), os_handle_v(h));
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
     CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_INVALID_HANDLE);   /* old generation */
     /* A console handle closes as before. */
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights, &attrs), OS_OK);
     CHECK_EQ(kal42_ipc_objects_close(&proceso, hq), OS_OK);
     CHECK_EQ(ult.server, DUENO_CONSOLA);
 }
@@ -313,41 +323,41 @@ static void install_rechazado(void)
 {
     static const enum os_status rechazos[] = { OS_NOT_FOUND, OS_ACCESS_DENIED, OS_QUOTA_EXCEEDED };
     os_handle_t h, hq;
-    uint32_t owner, rights, i;
+    uint32_t owner, rights, attrs, i;
 
     for (i = 0; i < sizeof rechazos / sizeof rechazos[0]; i++) {
         preparar();
         add_st = rechazos[i];
-        CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h),
+        CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h),
                  rechazos[i]);
-        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
     }
     /* An undeclared answer: INTERNAL, and the reserved index is free again. */
     preparar();
     add_st = OS_IO_ERROR;
-    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h),
+    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h),
              OS_INTERNAL);
     add_st = OS_OK;
-    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, &h), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, 0xFFFFFFFFu, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h), OS_OK);
     CHECK_EQ(os_handle_index(h), 3);
 }
 
 static void duenos_invalidos(void)
 {
     os_handle_t h, hq;
-    uint32_t accion, owner, rights;
+    uint32_t accion, owner, rights, attrs;
 
     /* close (BUG-002): the owner fails the drop; INTERNAL and the entry stays, so the close can be repeated. */
     preparar();
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
     drop_st = OS_IO_ERROR;
     CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_INTERNAL);
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_OK);
     CHECK_EQ(os_handle_v(hq), os_handle_v(h));
     drop_st = OS_OK;
     CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_OK);
     CHECK_EQ(ult.n_drop, 2);
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
     CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_INVALID_HANDLE);
     CHECK_EQ(ult.n_drop, 2);
 }
@@ -357,7 +367,7 @@ static void apertura_pendiente(void)
 {
     static const enum os_status fallas[] = { OS_OK, OS_IO_ERROR };   /* reserved rights; invalid reply */
     os_handle_t h, hq;
-    uint32_t accion, owner, rights, usados = 0, n = 0, i;
+    uint32_t accion, owner, rights, attrs, usados = 0, n = 0, i;
 
     for (i = 0; i < sizeof fallas / sizeof fallas[0]; i++) {
         preparar();
@@ -367,7 +377,7 @@ static void apertura_pendiente(void)
         CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
         CHECK_EQ(ult.n_drop, 1);
         CHECK_EQ(ult.server, DUENO_ARCHIVOS);
-        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights), OS_INVALID_HANDLE);
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
         CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
         CHECK_EQ(usados, 3);
         /* The index stays taken: the next open gets 4. */
@@ -430,11 +440,11 @@ static void salida_pendiente(void)
 static void rechazo_con_tabla_vacia(void)
 {
     os_handle_t h, hq;
-    uint32_t accion, owner, rights, i, usados = 0, n = 0;
+    uint32_t accion, owner, rights, attrs, i, usados = 0, n = 0;
 
     preparar();
     for (i = 0; i < 3; i++) {
-        CHECK_EQ(kal42_ipc_objects_query(&proceso, i, &hq, &owner, &rights), OS_OK);
+        CHECK_EQ(kal42_ipc_objects_query(&proceso, i, &hq, &owner, &rights, &attrs), OS_OK);
         CHECK_EQ(kal42_ipc_objects_close(&proceso, hq), OS_OK);
     }
     open_st = OS_NOT_FOUND;
@@ -446,7 +456,7 @@ static void rechazo_con_tabla_vacia(void)
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
     CHECK_EQ(ult.n_open, 2);
     CHECK_EQ(os_handle_index(h), 0);
-    CHECK_EQ(kal42_ipc_objects_query(&proceso, 0, &hq, &owner, &rights), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 0, &hq, &owner, &rights, &attrs), OS_OK);
     CHECK_EQ(owner, DUENO_ARCHIVOS);
     /* proclife.exit still finds the table and its owner. */
     CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, P), OS_OK);
@@ -470,6 +480,264 @@ static void estadisticas(void)
     CHECK_EQ(kal42_ipc_objects_stats(&proceso, &usados, &n), OS_ACCESS_DENIED);
 }
 
+/* --- Spec H7, R3: the word of the personality (D-294) ------------------------------- */
+
+static void atributos_de_open(void)
+{
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights, attrs = 0;
+
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x6042u);
+    /* install keeps the word it is given; the owner never sees it. */
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x42u);
+    /* A native process gets the word in 0 (D-294, 1). */
+    CHECK_EQ(abrir(&nativo, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&nativo, 4, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0);
+    /* The word goes away with the handle: a new open at the same index has its own. */
+    CHECK_EQ(kal42_ipc_objects_close(&proceso, h), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_open(&proceso, DUENO_ARCHIVOS, 0x12u, 0x42u, os_size(0), 0x22u,
+                                    (const uint8_t *)"C:\\X", 4, &h, &accion), OS_OK);
+    CHECK_EQ(os_handle_index(h), 4);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 4, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x22u);
+}
+
+static void set_attrs_autorizacion(void)
+{
+    os_handle_t h, hq;
+    uint32_t owner, rights, attrs = 0;
+    const os_procid_t Q = os_procid_make(4, 2);
+
+    preparar();
+    /* Only on the entries of the calling OS/2 process (badge), with the mask. */
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, 1, 0x7080u, 0x80u), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0xC2u);
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, 1, 0x80u, 0x2000u), OS_OK);   /* outside the mask */
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x42u);
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, 5, 0x80u, 0x80u), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, GEN_MAX_HANDLES, 0x80u, 0x80u), OS_INVALID_ARGUMENT);
+    /* Negative: a native process, a server and the personality are rejected. */
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&nativo, 1, 0x80u, 0x80u), OS_ACCESS_DENIED);
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&servidor, 1, 0x80u, 0x80u), OS_ACCESS_DENIED);
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&personalidad, 1, 0x80u, 0x80u), OS_ACCESS_DENIED);
+    /* Another OS/2 process reaches only its own table: without one, NOT_FOUND. */
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&otro, 1, 0x80u, 0x80u), OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_install(&personalidad, Q, 1, DUENO_CONSOLA, os_objid(1), 0xAu, 0x42u, &h), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&otro, 1, 0x7080u, 0x80u), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&otro, 1, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0xC2u);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x42u);   /* the entry of P did not change */
+}
+
+/* --- Spec H7, R3: dup (D-287, 4) ------------------------------------------------------- */
+
+static void dup_nuevo_y_exacto(void)
+{
+    os_handle_t h, h2, hq;
+    uint32_t accion, owner, rights, attrs = 0;
+
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);   /* index 3, word 0x6042 */
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, 3, 0x7080u, 0x6080u), OS_OK);   /* 0x60C2 */
+    memset(&ult, 0, sizeof ult);
+    /* New: the lowest free index, objref.add on the same owner, object and rights, the word & ~clear. */
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 3, 0xFFFFFFFFu, 0x80u, &h2), OS_OK);
+    CHECK_EQ(os_handle_index(h2), 4);
+    CHECK_EQ(ult.n_add, 1);
+    CHECK_EQ(ult.server, DUENO_ARCHIVOS);
+    CHECK_EQ(os_procid_v(ult.proc), os_procid_v(P));
+    CHECK_EQ(os_objid_v(ult.obj), 5);
+    CHECK_EQ(ult.rights, 0xFu);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 4, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(owner, DUENO_ARCHIVOS);
+    CHECK_EQ(attrs, 0x6042u);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x60C2u);   /* the source keeps its word */
+    /* Exact target not open: taken as it is. */
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 3, 10, 0x80u, &h2), OS_OK);
+    CHECK_EQ(os_handle_index(h2), 10);
+    /* Exact target occupied: closed first on its owner (the console), then the copy. */
+    memset(&ult, 0, sizeof ult);
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 3, 1, 0x80u, &h2), OS_OK);
+    CHECK_EQ(ult.n_drop, 1);
+    CHECK_EQ(ult.n_add, 1);
+    CHECK_EQ(os_handle_index(h2), 1);
+    CHECK_EQ(os_handle_gen(h2), 1);   /* the generation of index 1 grew with the close */
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 1, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(owner, DUENO_ARCHIVOS);
+    CHECK_EQ(attrs, 0x6042u);
+    /* The same index: nothing changes, no IPC. */
+    memset(&ult, 0, sizeof ult);
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 3, 3, 0x80u, &h2), OS_OK);
+    CHECK_EQ(os_handle_v(h2), os_handle_v(h));
+    CHECK_EQ(ult.n_add + ult.n_drop, 0);
+}
+
+static void dup_rechazos(void)
+{
+    os_handle_t h, hq;
+    uint32_t owner, rights, attrs, i;
+
+    preparar();
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 1, GEN_MAX_HANDLES, 0x80u, &h), OS_INVALID_ARGUMENT);
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 1, 0xFFFFFFFEu, 0x80u, &h), OS_INVALID_ARGUMENT);
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 5, 0xFFFFFFFFu, 0x80u, &h), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 0x7FFFu, 0xFFFFFFFFu, 0x80u, &h), OS_INVALID_HANDLE);
+    CHECK_EQ(kal42_ipc_objects_dup(&otro, 1, 0xFFFFFFFFu, 0x80u, &h), OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_dup(&servidor, 1, 0xFFFFFFFFu, 0x80u, &h), OS_NOT_FOUND);
+    /* The owner rejects the add: the reserved entry is free again. */
+    add_st = OS_QUOTA_EXCEEDED;
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 1, 0xFFFFFFFFu, 0x80u, &h), OS_QUOTA_EXCEEDED);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
+    add_st = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 1, 0xFFFFFFFFu, 0x80u, &h), OS_INTERNAL);
+    add_st = OS_OK;
+    /* A full table. */
+    for (i = 3; i < GEN_MAX_HANDLES; i++)
+        CHECK_EQ(kal42_ipc_objects_dup(&proceso, 1, 0xFFFFFFFFu, 0x80u, &h), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 1, 0xFFFFFFFFu, 0x80u, &h), OS_QUOTA_EXCEEDED);
+}
+
+/* --- Spec H7, R3: inherit (D-287; D-294, 3) --------------------------------------------- */
+
+/* The child: PID index 5 with generation gen. */
+static os_procid_t hijo_de(uint32_t gen)
+{
+    return os_procid_make(5, gen);
+}
+
+static const struct gen_caller del_hijo = { GEN_KIND_OS2, 5, 1 };
+
+static void hereda_con_mascaras(void)
+{
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights, attrs = 0, usados = 0, n = 0;
+
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);   /* 3: 0x6042 */
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);   /* 4: NOINHERIT below */
+    CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, 4, 0x7080u, 0x80u), OS_OK);
+    memset(&ult, 0, sizeof ult);
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0x4000u), OS_OK);
+    /* 0 to 2 and 3, each with objref.add for the child; 4 is excluded. */
+    CHECK_EQ(ult.n_add, 4);
+    CHECK_EQ(os_procid_v(ult.proc), os_procid_v(hijo_de(1)));
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 0, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(owner, DUENO_CONSOLA);
+    CHECK_EQ(attrs, 0x42u);
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 3, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(owner, DUENO_ARCHIVOS);
+    CHECK_EQ(rights, 0xFu);
+    CHECK_EQ(attrs, 0x2042u);   /* same index; WRITE_THROUGH cleared, FAIL_ON_ERROR kept */
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 4, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
+    /* The parent keeps its own words. */
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0x6042u);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 9);
+    CHECK_EQ(n, 2);
+    /* Rejections: only the personality; a parent with a table; a child without one. */
+    CHECK_EQ(kal42_ipc_objects_inherit(&proceso, P, hijo_de(2), 0x80u, 0), OS_ACCESS_DENIED);
+    CHECK_EQ(kal42_ipc_objects_inherit(&de_proc, P, hijo_de(2), 0x80u, 0), OS_ACCESS_DENIED);
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, os_procid_make(6, 1), os_procid_make(7, 1), 0x80u, 0),
+             OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0), OS_ALREADY_EXISTS);
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, os_procid_make(0, 1), 0x80u, 0), OS_INVALID_ARGUMENT);
+}
+
+/* A parent whose entries are all excluded: the child still has a table for its opens. */
+static void hereda_nada(void)
+{
+    os_handle_t h;
+    uint32_t accion, i, usados = 0, n = 0;
+
+    preparar();
+    for (i = 0; i < 3; i++)
+        CHECK_EQ(kal42_ipc_objects_set_attrs(&proceso, i, 0x7080u, 0x80u), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(n, 2);
+    CHECK_EQ(abrir(&del_hijo, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(os_handle_index(h), 0);
+}
+
+/* D-287 (2): an add that fails leaves no entry, no reference and no table of the child. */
+static void hereda_todo_o_nada(void)
+{
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights, attrs, usados = 0, n = 0;
+
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);   /* 3 */
+    memset(&ult, 0, sizeof ult);
+    add_falla_en = 3;
+    add_falla = OS_QUOTA_EXCEEDED;
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0x4000u), OS_QUOTA_EXCEEDED);
+    /* The two entries already installed are dropped on their owner. */
+    CHECK_EQ(ult.n_add, 3);
+    CHECK_EQ(ult.n_drop, 2);
+    CHECK_EQ(os_procid_v(ult.proc), os_procid_v(hijo_de(1)));
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 0, &hq, &owner, &rights, &attrs), OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(usados, 4);
+    CHECK_EQ(n, 1);
+    /* A new inherit for the same child works: nothing was left behind. */
+    add_falla_en = 0;
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0x4000u), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 3, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(os_handle_gen(hq), 0);
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 0, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(os_handle_gen(hq), 1);   /* index 0 was installed and freed once */
+    /* An owner that answers badly: INTERNAL, and also all or nothing. */
+    preparar();
+    add_falla_en = 2;
+    add_falla = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0), OS_INTERNAL);
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 0, &hq, &owner, &rights, &attrs), OS_NOT_FOUND);
+    /* A drop that fails while undoing: INTERNAL, and the table stays for proclife.exit (BUG-002). */
+    preparar();
+    add_falla_en = 3;
+    add_falla = OS_NOT_FOUND;
+    drop_st = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0), OS_INTERNAL);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(n, 2);
+    drop_st = OS_OK;
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, hijo_de(1)), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &usados, &n), OS_OK);
+    CHECK_EQ(n, 1);
+    CHECK_EQ(usados, 3);
+}
+
+/* D-287 (3): a parent that redirected 0 to 2 to a file; the child gets the file there. */
+static void hereda_redireccion(void)
+{
+    os_handle_t h, hq;
+    uint32_t accion, owner, rights, attrs = 0, i;
+
+    preparar();
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);   /* 3, object 5 */
+    for (i = 0; i < 3; i++)
+        CHECK_EQ(kal42_ipc_objects_dup(&proceso, 3, i, 0x80u, &hq), OS_OK);
+    memset(&ult, 0, sizeof ult);
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0x80u, 0x4000u), OS_OK);
+    for (i = 0; i < 3; i++) {
+        CHECK_EQ(kal42_ipc_objects_query(&del_hijo, i, &hq, &owner, &rights, &attrs), OS_OK);
+        CHECK_EQ(owner, DUENO_ARCHIVOS);
+        CHECK_EQ(attrs, 0x2042u);
+    }
+    CHECK_EQ(os_objid_v(ult.obj), 5);
+    CHECK_EQ(ult.n_add, 4);
+}
+
 int main(void)
 {
     abre_y_publica();
@@ -485,6 +753,14 @@ int main(void)
     salida_pendiente();
     rechazo_con_tabla_vacia();
     estadisticas();
+    atributos_de_open();
+    set_attrs_autorizacion();
+    dup_nuevo_y_exacto();
+    dup_rechazos();
+    hereda_con_mascaras();
+    hereda_nada();
+    hereda_todo_o_nada();
+    hereda_redireccion();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

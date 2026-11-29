@@ -86,6 +86,11 @@ enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t 
 }
 
 /* fsOpenMode (docs/fuentes.md, «DosOpen, fsOpenMode»: access in bits 2-0, sharing in bits 6-4, DASD bit 15). */
+uint32_t os2name_destino_dup(uint32_t destino)
+{
+    return destino == 0xFFFFu ? OS2NAME_DUP_NUEVO : destino;
+}
+
 uint32_t os2name_modo(uint32_t m)
 {
     static const uint32_t acceso[3] = { GEN_OBJREF_MODE_READ, GEN_OBJREF_MODE_WRITE,

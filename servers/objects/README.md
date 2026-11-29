@@ -61,6 +61,37 @@ Arranca después de memoria y antes de la consola (`boot_order` 2).
   el reintento repite solo esas bajas (D-198, BUG-002). Sin tabla, `OK`.
 - **`stats() → used, procs`** (solo la personalidad): entradas ocupadas y
   tablas vivas, para las pruebas de fugas.
+- **Palabra de la personalidad (Spec H7, R3; D-294).** Cada entrada ocupada
+  guarda 32 bits de la personalidad («atributos») que `objects` no lee ni
+  interpreta. `install` y `open` los fijan, `query` los devuelve y se borran
+  con el handle (`close`, `proclife.exit`). Una entrada que abre un proceso
+  nativo recibe 0. Para la personalidad OS/2 es el `fsOpenMode` de
+  `DosOpen` que devuelve `DosQueryFHState`.
+- **`set_attrs(index, mask, value)`** (Spec H7, R3; D-294, 2): solo un
+  proceso OS/2, sobre las entradas de su propia tabla (el badge, como
+  `close`): `attrs = (attrs & ~mask) | (value & mask)`. Otro llamador da
+  `ACCESS_DENIED`; sin tabla, `NOT_FOUND`; índice fuera de rango,
+  `INVALID_ARGUMENT`; entrada no ocupada, `INVALID_HANDLE`.
+- **`dup(index, target, clear) → h`** (Spec H7, R3; D-287, 4): copia de una
+  entrada del proceso del badge, con el mismo dueño, objeto y derechos,
+  instalada con `objref.add` como `install`. `target` 0xFFFFFFFF es el
+  menor libre; otro valor es ese índice, que se cierra antes si está
+  ocupado (como `close`). La copia recibe `attrs & ~clear`. Un `target`
+  igual a `index` no cambia nada. Origen fuera de rango o no ocupado,
+  `INVALID_HANDLE`; destino fuera de rango, `INVALID_ARGUMENT`. Si el dueño
+  rechaza el `add`, el destino que se cerró no se recupera, como en OS/2.
+- **`inherit(parent, child, exclude, clear)`** (solo la personalidad; Spec
+  H7, R3; D-287): crea la tabla de `child`, que no debe existir
+  (`ALREADY_EXISTS`), e instala en ella cada entrada ocupada de `parent`
+  cuya palabra no tiene ningún bit de `exclude`, con el mismo índice y la
+  palabra `& ~clear`, con `objref.add` a cada dueño. La tabla se crea aunque
+  no se herede nada, para que el hijo pueda abrir. **Todo o nada**
+  (D-287, 2): si un `add` falla, las entradas ya instaladas se retiran con
+  `objref.drop` y la tabla del hijo se borra; se devuelve el estado de ese
+  `add`. Si además falla un `drop`, la respuesta es `INTERNAL` y la tabla
+  queda para el `proclife.exit` del hijo (BUG-002). Las máscaras son
+  constantes de la fachada generadas desde el mapa (`GEN_DOSCALLS_*`); el
+  código invitado no las elige.
 - Derechos neutros: bit 0 `READ`, bit 1 `WRITE`, bit 2 `SEEK`, bit 3
   `QUERY`.
 - Un dueño que no responde bien a `objref` da `INTERNAL` y se registra con

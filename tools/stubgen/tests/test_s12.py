@@ -315,6 +315,7 @@ params = [
   {{ name = "cb", type = "u32", to = "cbfile" }},
   {{ name = "fl", type = "u32", to = "disposition" }},
   {{ name = "mo", type = "u32", to = "mode" }},
+  {{ name = "at", type = "u32", to = "attrs" }},
 ]
 
 [dll]

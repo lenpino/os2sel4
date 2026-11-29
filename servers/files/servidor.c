@@ -168,15 +168,13 @@ enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uin
     return files_existe(&fs, (const char *)name, name_len, dir);
 }
 
-/* There is no object to register without an open (D-256). */
+/* Spec H7, R3 (D-287): one more reference to an open object, for dup and inherit. */
 enum os_status kal42_ipc_objref_add(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, os_objid_t obj,
                                     uint32_t rights)
 {
-    (void)proc;
-    (void)h;
-    (void)obj;
-    (void)rights;
-    return es_objects(caller) ? OS_NOT_FOUND : OS_ACCESS_DENIED;
+    if (!es_objects(caller))
+        return OS_ACCESS_DENIED;
+    return files_agregar(&fs, proc, h, obj, rights);
 }
 
 enum os_status kal42_ipc_objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h)

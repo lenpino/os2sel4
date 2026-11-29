@@ -43,6 +43,12 @@ name = "ERROR_OPEN_FAILED"
 value = 110
 source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 162; cp1.inf, toc:764"
 
+# Spec H7, R3 (D-287, 4): DosDupHandle with a target out of the table.
+[[error]]
+name = "ERROR_INVALID_TARGET_HANDLE"
+value = 114
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (H7 R0): bseerr.h; cp1.inf, toc:372 y toc:373; observado en ArcaOS (docs/investigacion/s0/2026-11-29d/HERENCIA.TXT, dup_limite)"
+
 [[error]]
 name = "ERROR_DISK_FULL"
 value = 112

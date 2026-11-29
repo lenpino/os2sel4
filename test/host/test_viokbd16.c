@@ -96,6 +96,12 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
     return false;
 }
 
+bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
+{
+    *out = destino;
+    return false;
+}
+
 uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
 {
     (void)addr;

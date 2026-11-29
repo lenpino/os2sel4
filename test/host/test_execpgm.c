@@ -48,6 +48,7 @@ uint32_t gen_monitor_ptr16(uint32_t s, int e, uint32_t *l) { (void)s; (void)e; (
 bool gen_monitor_tick_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
 bool gen_monitor_sem_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
 bool gen_monitor_open_mode(uint32_t m, gen_word_t *o) { *o = os2name_modo(m); return true; }
+bool gen_monitor_dup_target(uint32_t d, gen_word_t *o) { *o = os2name_destino_dup(d); return true; }
 uint32_t gen_monitor_file_name(uint32_t a, uint8_t *b, uint32_t c, uint32_t *l) { (void)a; (void)b; (void)c; (void)l; return 0; }
 uint32_t gen_raise_exception(uint32_t a, uint32_t b, uint32_t c) { (void)a; (void)b; (void)c; return 0x4000; }
 

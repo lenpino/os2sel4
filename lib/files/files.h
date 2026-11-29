@@ -10,8 +10,12 @@
  * its root, under the name rules of the volume (D-282). The OS/2 facade
  * gives drive letters to volumes (D-288); this module has none.
  *
- * Every open object is the reference (PID index, handle index) that
- * objref.open registers (D-256): there is no objref.add for files. The
+ * Every open object starts with the reference (PID index, handle index) that
+ * objref.open registers (D-256). Since Spec H7, R3 (D-287), objref.add gives
+ * an open object more references, for the copies of DosDupHandle and the
+ * handles a child inherits: they share the position and take part in the
+ * sharing as that one open object; the object closes with its last
+ * reference. The
  * operations validate the reference, then whether the object supports the
  * operation, then the right (order of idl/core/io.toml).
  *
@@ -64,6 +68,7 @@ struct files_abierto {
     uint32_t acceso;              /* GEN_OBJREF_MODE_READ and _WRITE */
     uint32_t niega;               /* GEN_OBJREF_MODE_DENY_READ and _DENY_WRITE */
     uint64_t pos;
+    uint32_t refs;                /* references to it (Spec H7, R3; D-287) */
 };
 
 struct files_retencion {
@@ -136,7 +141,17 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
  */
 enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *dir);
 
-/* objref.drop: closes the open object of (proc, h), if any. */
+/*
+ * objref.add (Spec H7, R3; D-287): one more reference (proc, h) to the open
+ * object obj, with rights that the access of the object admits. OS_OK, or:
+ * OS_NOT_FOUND (obj is not an open object, or the PID index is out of
+ * range), OS_ACCESS_DENIED (rights the object does not admit) or
+ * OS_QUOTA_EXCEEDED (no free reference). A reference that (PID index, handle
+ * index) already had is dropped first.
+ */
+enum os_status files_agregar(struct files_fs *fs, os_procid_t proc, os_handle_t h, os_objid_t obj, uint32_t derechos);
+
+/* objref.drop: drops the reference (proc, h), if any; its open object closes with the last one. */
 void files_cerrar(struct files_fs *fs, os_procid_t proc, os_handle_t h);
 
 /* objref.drop_all: closes the open objects of proc and frees its reservations; the holds stay. */

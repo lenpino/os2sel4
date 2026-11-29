@@ -29,3 +29,22 @@ Los archivos de trabajo van a `%TMP%` (o `C:\`) y se borran al final.
 - `DosSetRelMaxFH` se declara en `herencia.c` y no en `s0.h`: un prototipo
   nuevo en `s0.h` cambiaba los binarios de otras sondas de S0 (comprobado
   con sus SHA-256), aunque ninguna lo usa.
+
+## Variante CONSOLA (R3, 29 de noviembre de 2026)
+
+`HERENCIA.EXE CONSOLA` consulta `DosQueryFHState` y `DosQueryHType` sobre
+los handles 0 a 2 y escribe el resultado en `OUT\HERENCIA-CONSOLA.TXT`, no
+en esos handles. Se corre a mano desde el indicador de `CMD.EXE`, en la
+carpeta `S0`, sin redirección: así los handles estándar son la consola de
+la sesión. Escribe su propia línea `fin`. Su resultado reemplazará el modo
+provisional 0x42 de los handles de consola de os2sel4
+(`GEN_DOSCALLS_CONSOLE_ATTRS`). `S0.CMD` no la corre.
+
+## Comparación dual (R3)
+
+`reglas.txt` compara solo relaciones entre los handles que abre la sonda
+(decisión 1 de R3): el mismo índice en el hijo, la posición compartida,
+`NOINHERIT` excluido y los modos. Excluye los deltas absolutos, el mapa de
+handles, el modo de consola provisional, los destinos de `DosDupHandle` de
+0x10000 en adelante (desviación provisional, decisión 2) y los valores del
+tamaño de la tabla (decisión 3). Cada exclusión cita su razón.

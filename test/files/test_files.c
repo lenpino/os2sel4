@@ -5,7 +5,11 @@
  * ARCHIVOS-LLENO.TXT, ARCHIVOS-HILOS.TXT; row «Observado» of
  * docs/fuentes.md): observation, not documentation. The cases that ArcaOS did
  * not show (the reservation, the interleaved chunks, the limit case of
- * D-255, 5) are derived from D-255 and say so.
+ * D-255, 5) are derived from D-255 and say so. Spec H7, R3 (D-287): the
+ * references of objref.add share the position and the sharing of their open
+ * object (observed in ArcaOS, test/fixtures/s0/HERENCIA.txt: the child reads
+ * «3» at position 3 and the parent is at 4 afterwards; the child cannot open
+ * the file of C for writing, 32).
  */
 
 #include <string.h>
@@ -227,7 +231,6 @@ static void ceros_y_lectura_corta(void)
 
     preparar(LIMITE);
     CHECK_EQ(abrir(P1, 3, "C:\\X", CREA, RW, 0, 0), OS_OK);
-    llenar(b1, 10, '0');
     CHECK_EQ(escribir(P1, 1, 3, b1, 10, 16384, &st), 10);
     /* escribir_0: 0, pcb 0, the position unchanged */
     CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0, 0, 0, &e), OS_OK);
@@ -676,6 +679,80 @@ static void bordes_de_io(void)
     CHECK_EQ(pos_de(P1, 3), INT64_MAX);
 }
 
+/* --- Spec H7, R3: objref.add (D-287) --------------------------------------------- */
+
+static void referencias_comparten(void)
+{
+    os_objid_t obj;
+    uint32_t der, acc, i, ocupados = 0;
+    uint8_t c = 0;
+    uint64_t n = 0;
+    enum os_status st;
+
+    preparar(LIMITE);
+    CHECK_EQ(abrir_os2(&fs, P1, hd(3), "C:\\A", CREA, FILES_NIEGA_ESCRITURA | FILES_ACCESO_LECTURA_ESCRITURA, 0,
+                       &obj, &der, &acc), OS_OK);
+    llenar(b1, 10, '0');
+    CHECK_EQ(escribir(P1, 0, 3, (const uint8_t *)"0123456789", 10, 10, &st), 10);
+    CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 3, 0, &(int64_t){ 0 }), OS_OK);
+    /* The child's reference, with the same index: the same position. */
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), obj, der), OS_OK);
+    CHECK_EQ(fs.ab[os_objid_v(obj)].refs, 2);
+    CHECK_EQ(pos_de(P2, 3), 3);
+    CHECK_EQ(files_leer(&fs, pid(P2), hd(3), &c, 1, &n), OS_OK);
+    CHECK_EQ(c, '3');
+    CHECK_EQ(pos_de(P1, 3), 4);
+    /* The sharing of the object holds for a new open of the child (32 in ArcaOS). */
+    CHECK_EQ(abrir(P2, 5, "C:\\A", FILES_SI_EXISTE_ABRE, RW, 0, 0), OS_BUSY);
+    /* A copy in the same process (DosDupHandle) is one more reference. */
+    CHECK_EQ(files_agregar(&fs, P1, hd(6), obj, der), OS_OK);
+    CHECK_EQ(fs.ab[os_objid_v(obj)].refs, 3);
+    /* The object closes with its last reference, not before. */
+    files_cerrar(&fs, P1, hd(3));
+    CHECK_EQ(fs.ab[os_objid_v(obj)].usado, 1);
+    CHECK_EQ(pos_de(P2, 3), 4);
+    files_cerrar_proceso(&fs, P2);
+    CHECK_EQ(fs.ab[os_objid_v(obj)].usado, 1);
+    CHECK_EQ(abrir(P2, 5, "C:\\A", FILES_SI_EXISTE_ABRE, RW, 0, 0), OS_BUSY);
+    files_cerrar(&fs, P1, hd(6));
+    CHECK_EQ(fs.ab[os_objid_v(obj)].usado, 0);
+    CHECK_EQ(fs.ab[os_objid_v(obj)].refs, 0);
+    CHECK_EQ(fs.refs.n, 0);
+    CHECK_EQ(abrir(P2, 5, "C:\\A", FILES_SI_EXISTE_ABRE, RW, 0, 0), OS_OK);
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++)
+        ocupados += fs.ab[i].usado != 0;
+    CHECK_EQ(ocupados, 1);
+}
+
+static void agregar_rechazos(void)
+{
+    os_objid_t obj;
+    uint32_t der, acc;
+
+    preparar(LIMITE);
+    CHECK_EQ(abrir_os2(&fs, P1, hd(3), "C:\\A", CREA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 0, &obj, &der, &acc),
+             OS_OK);
+    /* Not an open object. */
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), os_objid(os_objid_v(obj) + 1), der), OS_NOT_FOUND);
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), os_objid(FILES_MAX_ABIERTOS), der), OS_NOT_FOUND);
+    /* Rights the access of the object does not admit: write on a read-only open. */
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), obj, der | OBJREF_WRITE), OS_ACCESS_DENIED);
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), obj, 0x10u), OS_ACCESS_DENIED);
+    /* A PID index out of range. */
+    CHECK_EQ(files_agregar(&fs, os_procid_make(PIDS, 1), hd(3), obj, der), OS_NOT_FOUND);
+    CHECK_EQ(fs.ab[os_objid_v(obj)].refs, 1);
+    CHECK_EQ(fs.refs.n, 1);
+    /* The same (PID index, handle index) again replaces the reference, without counting it twice. */
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), obj, der), OS_OK);
+    CHECK_EQ(files_agregar(&fs, P2, hd(3), obj, der), OS_OK);
+    CHECK_EQ(fs.ab[os_objid_v(obj)].refs, 2);
+    CHECK_EQ(fs.refs.n, 2);
+    /* Closed: no more references. */
+    files_cerrar(&fs, P1, hd(3));
+    files_cerrar(&fs, P2, hd(3));
+    CHECK_EQ(files_agregar(&fs, P2, hd(4), obj, der), OS_NOT_FOUND);
+}
+
 int main(void)
 {
     accion_crear_abrir_reemplazar();
@@ -700,6 +777,8 @@ int main(void)
     hueco();
     bordes_de_apertura();
     bordes_de_io();
+    referencias_comparten();
+    agregar_rechazos();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

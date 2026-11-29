@@ -11,6 +11,10 @@
  * the owner accepts). A fourth state, pending, keeps the owner of a
  * reference that objects could not drop after an open (BUG-002): invisible
  * to query and close, it is dropped with objref.drop_all at proclife.exit.
+ *
+ * Every occupied entry keeps the word of the personality (attrs; Spec H7,
+ * R3; D-294), which this module stores, copies and frees with the entry but
+ * never interprets: the masks of tabla_fijar_attrs come from the caller.
  */
 
 #pragma once
@@ -33,6 +37,7 @@ struct tabla_ent {
     uint32_t estado;        /* enum tabla_estado */
     uint32_t owner;         /* id of the owner server */
     uint32_t rights;
+    uint32_t attrs;         /* word of the personality (D-294); 0 while free */
     os_objid_t obj;
 };
 
@@ -65,9 +70,25 @@ void tabla_init(struct tabla *t, struct tabla_proc *p, struct tabla_ent *ents, u
  */
 enum os_status tabla_reservar(struct tabla *t, os_procid_t proc, uint32_t index, os_handle_t *h);
 
-/* install, second part: the owner accepted; the reserved entry is published. */
+/* install, second part: the owner accepted; the reserved entry is published with attrs. */
 void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner, os_objid_t obj,
-                    uint32_t rights);
+                    uint32_t rights, uint32_t attrs);
+
+/*
+ * inherit (Spec H7, R3; D-287): creates the empty live table of proc, so that
+ * a child that inherits nothing still has a table for its opens. OS_OK,
+ * OS_INVALID_ARGUMENT (bad procid) or OS_ALREADY_EXISTS (the PID index has a
+ * live table, of this or of another generation).
+ */
+enum os_status tabla_crear(struct tabla *t, os_procid_t proc);
+
+/*
+ * set_attrs (D-294): attrs = (attrs & ~mask) | (value & mask) on the occupied
+ * entry of the index in the table of pid. OS_OK, OS_NOT_FOUND (no table),
+ * OS_INVALID_ARGUMENT (index out of range) or OS_INVALID_HANDLE (entry not
+ * occupied).
+ */
+enum os_status tabla_fijar_attrs(struct tabla *t, uint32_t pid, uint32_t index, uint32_t mask, uint32_t value);
 
 /*
  * install or open, second part: the owner rejected; the reserved entry goes

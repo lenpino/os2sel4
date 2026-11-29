@@ -12,7 +12,7 @@
 
 #define PAGINA 0x1000u
 #define KIND_OS2 1u
-#define HANDLES_INICIALES 3u    /* 0, 1 and 2 towards the console (D-126) */
+#define HANDLES_INICIALES 3u    /* 0, 1 and 2 towards the console (D-126), without a parent (D-287, 3) */
 #define ORD_THREAD_ENTRY 0xFFF3u   /* DOS_THREAD_ENTRY, exported by DOSCALLS (Spec S10, R7) */
 #define ORD_TERM_ENTRY 0xFFF6u     /* DOS_TERM_ENTRY, exported by DOSCALLS (Spec S13, R1) */
 #define PILA_HILO 8u               /* [top - 8] = pfn, [top - 4] = param (DOS_THREAD_ENTRY) */
@@ -423,9 +423,15 @@ enum os_status os2exec_iniciar_hilo(struct os2exec *x, struct os2exec_proc *p, c
 
     if ((st = os2exec_reservar_hilo(x, p, h->tcb, e)) != OS_OK)
         return st;
-    for (i = 0; i < HANDLES_INICIALES; i++) {
-        if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
-            return fallar(e, st, "objects.install", i);
+    if (os_procid_v(cfg->padre) != 0) {
+        /* Spec H7, R3 (D-287, 3): the handles of the parent, 0 to 2 included. */
+        if ((st = o->objects_inherit(o->ctx, cfg->padre, p->proc)) != OS_OK)
+            return fallar(e, st, "objects.inherit", 0);
+    } else {
+        for (i = 0; i < HANDLES_INICIALES; i++) {
+            if ((st = o->objects_install(o->ctx, p->proc, i)) != OS_OK)
+                return fallar(e, st, "objects.install", i);
+        }
     }
     /* Spec S11 (D-221): the transfer window of thread 1, before it starts. */
     if ((st = o->window_create(o->ctx, p->proc, h->tcb, &creada)) != OS_OK)

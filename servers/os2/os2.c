@@ -377,6 +377,14 @@ static enum os_status m_objects_install(void *ctx, os_procid_t proc, uint32_t in
     return st;
 }
 
+static enum os_status m_objects_inherit(void *ctx, os_procid_t parent, os_procid_t child)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_OBJETOS, os2exec_ops_sel4.objects_inherit(ctx, parent, child));
+    return st;
+}
+
 /* The operations of os2exec_ops_sel4, with the ones of a load timed. */
 static const struct os2exec_ops *ops_con_medidas(void)
 {
@@ -393,6 +401,7 @@ static const struct os2exec_ops *ops_con_medidas(void)
     ops_medidas.files_hold = m_files_hold;
     ops_medidas.files_existe = m_files_existe;
     ops_medidas.objects_install = m_objects_install;
+    ops_medidas.objects_inherit = m_objects_inherit;
     return &ops_medidas;
 }
 
@@ -1121,6 +1130,18 @@ uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmo
     return st;
 }
 
+/*
+ * os2proc.max_fh (DosSetRelMaxFH; Spec H7, R3; decision of 29 November 2026):
+ * the table of a process does not grow, so every delta gives its size.
+ */
+uint32_t os2proc_max_fh(const struct gen_caller *caller, uint32_t delta, uint32_t *total)
+{
+    (void)caller;
+    (void)delta;
+    *total = GEN_MAX_HANDLES;
+    return 0;
+}
+
 /* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */
 
 #define EXEC_MODO_MAX 6u          /* EXEC_ASYNCRESULTDB, the last mode of bsedos.h */
@@ -1354,7 +1375,7 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
                           uint32_t objname_cap, uint32_t *objname_len)
 {
     struct os2exec_proc *p = proceso(caller), *q = 0;
-    struct os2exec_config cfg = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, 0, 0, 0, 0, 0 };
+    struct os2exec_config cfg = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, 0, 0, 0, 0, 0, { 0 } };
     struct os2exec_error e;
     struct os2bloque b;
     const uint8_t *path = 0;
@@ -1419,6 +1440,7 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     cfg.lista_entorno_len = b.env_len;
     cfg.lista_args = b.arg;
     cfg.lista_args_len = b.arg_len;
+    cfg.padre = p->proc;   /* Spec H7, R3 (D-287, 3): the child inherits the handles of p */
     os2exec_liberar_pendientes(&x);   /* one pass over the pending releases (BUG-001) */
     st = os2exec_crear(&x, &cfg, boot, boot_len, &q, &e);
 #ifdef OS2_MEDIDAS
@@ -1999,7 +2021,7 @@ static void medida_exec(const char *ruta, uint64_t desde)
 static int os2_exec(const char *ruta)
 {
     static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, gen_startup_env, 0, 0, 0,
-                                                  0 };
+                                                  0, { 0 } };
     struct os2exec_error e;
     struct os2exec_proc *p = 0;
     size_t len = 0;

@@ -65,7 +65,7 @@ static struct os2exec x;            /* lib/os2exec: global floor and processes *
 static struct os2exec_proc *actual; /* current process: arena and vmctl of lib/os2mem */
 static os_procid_t proc_actual;
 static unsigned caso_actual;
-static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0 };
+static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0, { 0 } };
 static int flush_all_visto;         /* os2proc.flush_all received (case 15) */
 static int centinela_visto;         /* case 17: os2proc.thread_start of thread 2 */
 static int esperando_centinela;     /* case 17: thread 1 must not report again */
@@ -260,6 +260,15 @@ uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, 
     (void)action;
     (void)pid;
     return ERROR_INVALID_PROCID;
+}
+
+/* Spec H7, R3: DosSetRelMaxFH is not used by this image. */
+uint32_t os2proc_max_fh(const struct gen_caller *caller, uint32_t delta, uint32_t *total)
+{
+    (void)caller;
+    (void)delta;
+    *total = 0;
+    return ERROR_INVALID_FUNCTION;
 }
 
 void os2proc_term_done(const struct gen_caller *caller)

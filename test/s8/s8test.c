@@ -98,7 +98,7 @@ static void vuelta(void)
     exigir("vmctl.space_create", gen_vmctl_space_create(proc, KIND_NATIVO), OS_OK);
     for (i = 0; i < 3; i++) {
         exigir("objects.install", gen_objects_install(proc, i, GEN_SERVER_CONSOLE, os_objid(S8_OBJ_CONSOLA),
-                                                      S8_WRITE | S8_QUERY, &h),
+                                                      S8_WRITE | S8_QUERY, 0, &h),
                OS_OK);
         if (os_handle_index(h) != i)
             falla("índice de install", os_handle_v(h));
@@ -106,10 +106,10 @@ static void vuelta(void)
 
     /* install and vmctl statuses. */
     exigir("objects.install en índice ocupado",
-           gen_objects_install(proc, 1, GEN_SERVER_CONSOLE, os_objid(S8_OBJ_CONSOLA), S8_WRITE, &h),
+           gen_objects_install(proc, 1, GEN_SERVER_CONSOLE, os_objid(S8_OBJ_CONSOLA), S8_WRITE, 0, &h),
            OS_ALREADY_EXISTS);
     exigir("objects.install con obj 2 (rechazo de la consola)",
-           gen_objects_install(proc, 3, GEN_SERVER_CONSOLE, os_objid(2), S8_WRITE, &h), OS_NOT_FOUND);
+           gen_objects_install(proc, 3, GEN_SERVER_CONSOLE, os_objid(2), S8_WRITE, 0, &h), OS_NOT_FOUND);
     exigir("vmctl.space_create repetido", gen_vmctl_space_create(proc, KIND_NATIVO), OS_ALREADY_EXISTS);
     exigir("vmctl de otra generación",
            gen_vmctl_load_unmap(os_procid_make(os_procid_index(proc), os_procid_gen(proc) + 1)), OS_NOT_FOUND);

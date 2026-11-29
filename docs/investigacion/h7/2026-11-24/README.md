@@ -219,9 +219,13 @@ padre.
   afecta a A.
 - **`DosDupHandle` con destino exacto.** Un destino abierto (C) se cierra y
   pasa a ser la copia de B, con su modo y su posición (4). Un destino **no
-  abierto** (A + 10) y uno **muy alto** (0x10000) dan 0. `cp1.inf` dice que
-  el destino debe ser un handle estándar o uno abierto, y lista 114 (sección
-  5.6). Un origen inválido da 6.
+  abierto** (A + 10) da 0. `cp1.inf` dice que el destino debe ser un handle
+  estándar o uno abierto, y lista 114 (sección 5.6). Un origen inválido da 6.
+- **Corrección (H7 R3, 29 de noviembre de 2026).** Este informe decía que un
+  destino «muy alto» (0x10000) también daba 0. La corrida de R3
+  (`docs/investigacion/s0/2026-11-29d/HERENCIA.TXT`, caso `dup_limite`)
+  muestra que ArcaOS usa solo los 16 bits bajos del destino: 0x10000 era el
+  handle 0, que la copia de B cerró y reemplazó. No era un destino alto.
 - **Redirección.** Con 0 y 1 del padre llevados a dos archivos, el hijo leyó
   «ENTRADA» por 0 y escribió «ECO:ENTRADA» por 1. Mientras duró, el handle 1
   tuvo el modo del archivo (0x42), y después volvió a 0x21.
@@ -354,9 +358,11 @@ Las dos salidas difieren solo en las tres rutas.
    `info1` es −1, como dice `bsexcpt.h` para el límite.
 3. **Herencia de `FAIL_ON_ERROR`.** El bit 0x2000 se hereda; `cp1.inf`
    (`toc:1158`, `toc:1593`) dice que no.
-4. **`DosDupHandle` con destino no abierto.** Da 0, también con 0x10000;
-   `cp1.inf` (`toc:372`, `toc:373`) dice que el destino debe estar abierto y
-   lista 114.
+4. **`DosDupHandle` con destino no abierto.** Da 0 con A + 10; `cp1.inf`
+   (`toc:372`, `toc:373`) dice que el destino debe estar abierto y lista
+   114. Corregido en R3: el 0 con 0x10000 no era un destino alto, sino el
+   handle 0, por el recorte a 16 bits que hace ArcaOS (ver la corrección de
+   la sección 5.2).
 5. **`DosDupHandle` y la herencia.** La copia no conserva el `NOINHERIT` del
    original; `cp1.inf` (`toc:375`) dice que la duplicación «ties all
    handle-specific information».
@@ -371,7 +377,7 @@ Las dos salidas difieren solo en las tres rutas.
 | 1. No continuable | Se difiere a H7b |
 | 2. `ExceptionInfo` | Se difiere a H7b |
 | 3. Herencia de `FAIL_ON_ERROR` | Se adopta lo observado en H7 |
-| 4. `DosDupHandle` con destino no abierto | Se adopta lo observado solo en los casos probados (A + 10). La aceptación de 0x10000 no es una regla general: los límites se validan con la sonda en R3 |
+| 4. `DosDupHandle` con destino no abierto | Se adopta lo observado solo en los casos probados (A + 10). La aceptación de 0x10000 no es una regla general: los límites se validan con la sonda en R3. Corrección de R3: 0x10000 era el handle 0, por el recorte a 16 bits |
 | 5. `DosDupHandle` no conserva `NOINHERIT` | Se adopta lo observado |
 | 6. `DosWaitChild` devuelve 13 | Se adopta solo para los dos casos exactos probados: `action` 2 con `DCWW_NOWAIT`, y `option` 2 con `DCWA_PROCESS`, los dos con `pid` 0. No se generaliza a otros argumentos inválidos |
 

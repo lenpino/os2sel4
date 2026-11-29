@@ -39,7 +39,7 @@ def generar(*cambios, servers=None, leer=()):
 
 OBJREF = "idl/core/objref.toml"
 DOSCALLS = "api/doscalls.toml"
-MODO = 'to = "mode", convert = "monitor.open_mode", bits = '
+MODO = 'to = "mode", also_to = "attrs", convert = "monitor.open_mode", bits = '
 
 
 class Constantes(unittest.TestCase):
@@ -59,7 +59,9 @@ class Constantes(unittest.TestCase):
     def test_sin_constantes_no_hay_cabecera(self):
         codigo, err, t = generar()
         self.assertEqual(codigo, 0, err)
-        self.assertEqual([n for n in t["(include)"] if n.endswith("_const.h")], ["gen_objref_const.h"])
+        # Spec H7, R3 (D-294, 3): the map of DOSCALLS has constants of its own.
+        self.assertEqual([n for n in t["(include)"] if n.endswith("_const.h")],
+                         ["gen_doscalls_const.h", "gen_objref_const.h"])
 
     def test_duplicada(self):
         codigo, err, _ = generar((OBJREF, 'name = "OPEN_REPLACE"', 'name = "OPEN_EXISTING"'))
@@ -97,17 +99,17 @@ class ModoNeutral(unittest.TestCase):
                       t["monitor/gen_dispatch.h"])
 
     def test_sin_tabla_bits(self):
-        codigo, err, _ = generar((DOSCALLS, MODO, 'to = "mode", convert = "monitor.open_mode", values = '))
+        codigo, err, _ = generar((DOSCALLS, MODO, 'to = "mode", also_to = "attrs", convert = "monitor.open_mode", values = '))
         self.assertEqual(codigo, 1)
         self.assertIn("convert no se combina con values", err)
 
     def test_solo_con_bits(self):
-        codigo, err, _ = generar((DOSCALLS, 'to = "mode", convert = "monitor.open_mode", bits = { tabla',
-                                  'to = "mode", convert = "monitor.open_mode", source_x = { tabla'))
+        codigo, err, _ = generar((DOSCALLS, 'to = "mode", also_to = "attrs", convert = "monitor.open_mode", bits = { tabla',
+                                  'to = "mode", also_to = "attrs", convert = "monitor.open_mode", source_x = { tabla'))
         self.assertEqual(codigo, 1)
 
     def test_otra_conversion_no_admite_bits(self):
-        codigo, err, _ = generar((DOSCALLS, MODO, 'to = "mode", convert = "monitor.tick_deadline", bits = '))
+        codigo, err, _ = generar((DOSCALLS, MODO, 'to = "mode", also_to = "attrs", convert = "monitor.tick_deadline", bits = '))
         self.assertEqual(codigo, 1)
         self.assertIn("convert no se combina con bits", err)
 

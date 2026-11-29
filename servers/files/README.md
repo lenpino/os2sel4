@@ -11,8 +11,9 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   la vez y no difiere respuestas. Un trozo de una escritura o de una lectura
   se completa antes del mensaje siguiente.
 - **Protocolos:** `io` (`read`, `write`, `seek`, `query` y `flush`),
-  `objref` (`open`, `drop` y `drop_all`; `add` responde `NOT_FOUND`, porque
-  todo objeto nace de una apertura), `xfer`, `proclife` y `files` (`hold`,
+  `objref` (`open`, `drop` y `drop_all`; desde H7 R3, `add` agrega una
+  referencia a un objeto ya abierto, para `DosDupHandle` y la herencia,
+  D-287; todo objeto sigue naciendo de una apertura), `xfer`, `proclife` y `files` (`hold`,
   las retenciones de D-289, solo para la personalidad). No llama a ningún
   servidor (D-256, 3).
 - **Apertura (D-256, D-281):** `objects` llama a `objref.open` con un handle

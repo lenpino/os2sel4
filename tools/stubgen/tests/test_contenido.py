@@ -41,7 +41,8 @@ class Contenido(unittest.TestCase):
         # Since Spec H6b (R4; D-276), the local DosFlatToSel (425) and DosSelToFlat (426),
         # and since R6 the 16-bit modules VIOCALLS and KBDCALLS (test_h6b).
         # Since Spec H7 (R1), DosQueryModuleName (320), and since R2 DosKillProcess (235),
-        # DosWaitChild (280) and DosExecPgm (283).
+        # DosWaitChild (280) and DosExecPgm (283); since R3 DosSetFHState (221), DosDupHandle (260),
+        # DosQueryFHState (276) and DosSetRelMaxFH (382, no longer provisional).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports
                 if e.clase not in ("private", "provisional") and d.nombre not in ("TEXT32", "VIOCALLS", "KBDCALLS")}
         esperado = importaciones_de_hello()
@@ -50,7 +51,8 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.331", "DOSCALLS.333", "DOSCALLS.334", "DOSCALLS.335",
                                            "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281", "DOSCALLS.273",
                                            "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426",
-                                           "DOSCALLS.320", "DOSCALLS.235", "DOSCALLS.280", "DOSCALLS.283"})
+                                           "DOSCALLS.320", "DOSCALLS.235", "DOSCALLS.280", "DOSCALLS.283",
+                                           "DOSCALLS.221", "DOSCALLS.260", "DOSCALLS.276", "DOSCALLS.382"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -70,7 +72,7 @@ class Contenido(unittest.TestCase):
         # Spec H6, R2 (decision 5 of H6): the 16 provisional entries of N4.
         provisionales = sorted(k for k, v in clases.items() if v == "provisional")
         self.assertEqual(provisionales, sorted(
-            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 263, 264, 265, 274, 275, 279, 319, 321, 357, 382)]
+            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 263, 264, 265, 274, 275, 279, 319, 321, 357)]
             + ["NLS.5"]))
         for k in provisionales:
             clases.pop(k)
@@ -200,15 +202,21 @@ class Contenido(unittest.TestCase):
     def test_objects(self):
         # Spec S8, «Servicio objects» (D-122, D-124).
         self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["objects"].items()}, {
+            # Spec H7, R3 (D-294): the word of the personality in install, open and query.
             "install": (1, [("proc", "procid"), ("index", "u32"), ("owner", "u32"), ("obj", "objid"),
-                            ("rights", "u32")], [("h", "handle")]),
-            "query": (2, [("index", "u32")], [("h", "handle"), ("owner", "u32"), ("rights", "u32")]),
+                            ("rights", "u32"), ("attrs", "u32")], [("h", "handle")]),
+            "query": (2, [("index", "u32")], [("h", "handle"), ("owner", "u32"), ("rights", "u32"),
+                                              ("attrs", "u32")]),
             "close": (3, [("h", "handle")], []),
             # id 4 (proc_exit) retired: proclife.exit of objects (Spec S9, D-198).
             "stats": (5, [], [("used", "u32"), ("procs", "u32")]),
             # Spec S12, R2 (D-256): the open delegated to the owner.
             "open": (6, [("owner", "u32"), ("disposition", "u32"), ("mode", "u32"), ("cbfile", "size"),
-                         ("name", "bytes")], [("h", "handle"), ("action", "u32")]),
+                         ("attrs", "u32"), ("name", "bytes")], [("h", "handle"), ("action", "u32")]),
+            # Spec H7, R3 (D-287, D-294).
+            "set_attrs": (7, [("index", "u32"), ("mask", "u32"), ("value", "u32")], []),
+            "dup": (8, [("index", "u32"), ("target", "u32"), ("clear", "u32")], [("h", "handle")]),
+            "inherit": (9, [("parent", "procid"), ("child", "procid"), ("exclude", "u32"), ("clear", "u32")], []),
         })
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")
         self.assertEqual(set(self.ops["objects"]["install"].errores),
@@ -284,6 +292,7 @@ class Contenido(unittest.TestCase):
             "os2proc.wait_child": (15, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
                                               "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]),
             "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),
+            "os2proc.max_fh": (17, True, []),   # Spec H7, R3
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -319,6 +328,7 @@ class Contenido(unittest.TestCase):
             306: "os2mem.query", 311: "os2proc.create_thread", 348: "os2sys.query_sysinfo",
             320: "os2proc.query_module_name",   # Spec H7, R1
             235: "os2proc.kill_process", 280: "os2proc.wait_child", 283: "os2proc.exec_pgm",   # Spec H7, R2
+            221: "objects.set_attrs", 260: "objects.dup", 276: "objects.query", 382: "os2proc.max_fh",   # Spec H7, R3
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",

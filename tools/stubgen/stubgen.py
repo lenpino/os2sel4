@@ -47,6 +47,7 @@ def generar(m):
     salida.update(gen_c.despacho(m))
     salida.update(gen_c.servicios(m))
     salida.update(gen_c.constantes(m))
+    salida.update(gen_c.constantes_mapa(m))
     salida.update(gen_c.cspace(m))
     salida.update(gen_c.tabla_arranque(m))
     salida.update(gen_c.tabla_proc(m))

@@ -155,6 +155,11 @@ struct os2exec_ops {
     enum os_status (*files_existe)(void *ctx, const char *ruta, uint32_t len, uint32_t *dir);
     /* objects.install of handle index towards the console object with WRITE and QUERY (D-126). */
     enum os_status (*objects_install)(void *ctx, os_procid_t proc, uint32_t index);
+    /*
+     * objects.inherit (Spec H7, R3; D-287): the table of child gets the
+     * inheritable handles of parent with the same index, all or nothing.
+     */
+    enum os_status (*objects_inherit)(void *ctx, os_procid_t parent, os_procid_t child);
     /* A warning for COM2 (Spec S10, R8): the text, then valor in decimal and the end of the line. */
     void (*aviso)(void *ctx, const char *texto, uint32_t valor);
 };
@@ -175,6 +180,12 @@ struct os2exec_config {
     uint32_t lista_entorno_len;
     const uint8_t *lista_args;
     uint32_t lista_args_len;
+    /*
+     * Spec H7, R3 (D-287, 3): the parent of a child of DosExecPgm, whose
+     * handles it inherits (handles 0 to 2 included); 0 for a process without
+     * a parent, which gets 0 to 2 towards the console (D-126).
+     */
+    os_procid_t padre;
 };
 
 /* Startup state of a process (Spec S6b, «Bloque de arranque y trampolín»). */

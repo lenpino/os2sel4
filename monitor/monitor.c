@@ -789,6 +789,16 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
     return true;
 }
 
+/*
+ * Conversion monitor.dup_target (Spec H7, R3; D-287, 4): the target of
+ * DosDupHandle, 0xFFFF and 0xFFFFFFFF ask for a new handle.
+ */
+bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
+{
+    *out = os2name_destino_dup(destino);
+    return true;
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     hex("monitor: falla tardía dll=", id_dll);

@@ -39,6 +39,14 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
   (D-254, 2). En un volumen de solo lectura, crear, reemplazar o abrir con
   escritura da `ACCESS_DENIED` (D-289, 4, provisional), después de la
   compartición. Una apertura fallida no deja objeto ni referencia.
+- **Más referencias a una apertura (Spec H7, R3; D-287):** `files_agregar`
+  (`objref.add`) da al objeto abierto una referencia más, para la copia de
+  `DosDupHandle` o el handle que hereda un hijo, con derechos que el acceso
+  del objeto admita (si no, `ACCESS_DENIED`). Todas las referencias
+  comparten la posición y cuentan en la compartición como un solo objeto
+  abierto (observado en ArcaOS: el hijo lee en la posición del padre y no
+  puede abrir con escritura el archivo que el padre tiene con «deny
+  write»). El objeto se cierra con su última referencia.
 - **Retenciones (D-289):** `files_retener` registra que un proceso usa un
   archivo, con un acceso y un modo de compartir. No es un handle: no está en
   la tabla de `objref`. Se asocia al archivo dentro de su volumen, no al

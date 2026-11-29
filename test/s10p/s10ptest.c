@@ -162,7 +162,7 @@ static struct os2exec x;
 static struct os2exec_proc *actual;
 static os_procid_t proc_actual;
 static unsigned caso_actual;
-static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0 };
+static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0, { 0 } };
 static uint64_t t_inicio, t_fin;   /* case 7: thread_start and exception of thread 1 */
 static uint64_t fallo_ip, fallo_dir;   /* cases 8 and 9: the VM fault of the monitor */
 
@@ -373,6 +373,15 @@ uint32_t os2proc_kill_process(const struct gen_caller *caller, uint32_t action, 
     (void)action;
     (void)pid;
     return ERROR_INVALID_PROCID;
+}
+
+/* Spec H7, R3: DosSetRelMaxFH is not used by this image. */
+uint32_t os2proc_max_fh(const struct gen_caller *caller, uint32_t delta, uint32_t *total)
+{
+    (void)caller;
+    (void)delta;
+    *total = 0;
+    return ERROR_INVALID_FUNCTION;
 }
 
 void os2proc_term_done(const struct gen_caller *caller)

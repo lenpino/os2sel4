@@ -302,6 +302,9 @@ class Parametro:
     desdes: list[str] | None = None
     # Spec H7, R2 (D-290): `convert_with`, the addr parameters a conversion also reads.
     con: list[str] | None = None
+    # Spec H7, R3 (D-294): `also_to`, a second u32 input that receives the value
+    # as the guest gave it (after the checks of its table), not converted.
+    tambien: str | None = None
 
     @property
     def tabla(self):
@@ -383,6 +386,8 @@ class Conversion:
 # DosExecPgm»), written whole into the window of the call.
 CONVERSIONES = {
     "monitor.open_mode": Conversion("monitor.open_mode", "u32", "u32", "gen_monitor_open_mode"),
+    # Spec H7, R3 (D-287, 4): the target of DosDupHandle read from its inout ptr.
+    "monitor.dup_target": Conversion("monitor.dup_target", "u32", "u32", "gen_monitor_dup_target"),
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
     "monitor.sem_deadline": Conversion("monitor.sem_deadline", "u32", "instant", "gen_monitor_sem_deadline"),
     "monitor.file_name": Conversion("monitor.file_name", "addr", "bytes", "gen_monitor_file_name",
@@ -467,6 +472,9 @@ class Export:
     marco: int | None = None
     # Spec H7, R2 (D-291, 4): u32 output whose value is the APIRET, or None.
     apiret: str | None = None
+    # Spec H7, R3 (D-294, 3): `fixed_value`, input field -> (name, value) of a
+    # [[constant]] of the map file, not a guest parameter.
+    valores_fijos: dict[str, tuple[str, int]] = field(default_factory=dict)
 
     @property
     def despachada(self):
@@ -486,6 +494,8 @@ class Dll:
     exports: list[Export]
     archivo: str
     convencion: str = "system"   # Spec H6b, R6: or "pascal16" (D-274)
+    # Spec H7, R3 (D-294, 3): [[constant]] of the map file, [(NAME, value, source)].
+    constantes: list = field(default_factory=list)
 
 
 @dataclass
@@ -1095,7 +1105,7 @@ def _cargar_tabla(t, archivo, clave, clase, nombres_error):
 def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
     _claves(t, archivo, clave, ("name", "type"),
             ("dir", "size", "to", "from", "values", "bits", "range_error", "range_max", "scale", "convert",
-             "convert_errors", "convert_with", "on_error", "struct", "absent", "truncate"))
+             "convert_errors", "convert_with", "on_error", "struct", "absent", "truncate", "also_to"))
     nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
     clave = f"{clave.rsplit('[', 1)[0]}[{nombre}]"
     tipo = _opcion(t["type"], archivo, f"{clave}.type", TIPOS_PARAM + tuple(TIPOS_16))
@@ -1136,6 +1146,11 @@ def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
             raise ErrorEsquema(archivo, f"{clave}.{k}", f"una API local no lleva {k}")
     if "to" in t:
         p.to = _texto(t["to"], archivo, f"{clave}.to", RE_NOMBRE_IDL)
+    if "also_to" in t:
+        # Spec H7, R3 (D-294): only a u32 that already goes to another input.
+        if local or tipo != "u32" or "to" not in t:
+            raise ErrorEsquema(archivo, f"{clave}.also_to", "also_to solo se admite en un u32 con to")
+        p.tambien = _texto(t["also_to"], archivo, f"{clave}.also_to", RE_NOMBRE_IDL)
     if isinstance(t.get("from"), list):
         # Spec H7, R2 (D-290, 6): several u32 outputs into one output ptr, 4 bytes each.
         p.desdes = [_texto(x, archivo, f"{clave}.from", RE_NOMBRE_IDL) for x in t["from"]]
@@ -1173,6 +1188,9 @@ def _cargar_param(t, archivo, clave, local, nombres_error, structs=None):
         for k in ("from", "values", "bits", "range_error", "scale"):
             # Spec H7, R1: monitor.open_mode converts what its bits table left.
             if k == "bits" and p.conversion.nombre in CONVERSIONES_TRAS_BITS:
+                continue
+            # Spec H7, R3: an inout ptr converts the value it reads and writes its from.
+            if k == "from" and tipo == "ptr" and p.dir == "inout" and not p.conversion.a_bytes:
                 continue
             if k in t:
                 raise ErrorEsquema(archivo, f"{clave}.convert", f"convert no se combina con {k}")
@@ -1399,7 +1417,9 @@ def _validar_entrada(p, campo, cp, archivo, op):
     if p.conversion is not None:
         # ST amendment E1: strict types of the conversion.
         conv = p.conversion
-        if p.tipo != conv.origen or campo.tipo != conv.destino:
+        # Spec H7, R3: an inout ptr of 4 bytes converts the u32 it reads.
+        tipo = "u32" if p.tipo == "ptr" and p.dir == "inout" and _es_escalar_4(p) else p.tipo
+        if tipo != conv.origen or campo.tipo != conv.destino:
             raise ErrorEsquema(archivo, f"{cp}.convert", f"{conv.nombre} va de un parámetro {conv.origen} a "
                                f"{conv.destino}, no de {p.tipo} a {campo.tipo}")
         return
@@ -1520,8 +1540,17 @@ def _sin_repetir(tabla, lado, archivo, clave):
 def _enlazar(exp, op, claves, archivo, clave):
     """Validates `to`/`from` and the conversions of a remote API against its operation."""
     enlaces_in, enlaces_out = {c: "fixed_server" for c in exp.fijos}, {}
+    enlaces_in.update({c: "fixed_value" for c in exp.valores_fijos})
     for p in exp.params:
         cp = claves[p.nombre]
+        if p.tambien is not None:
+            # Spec H7, R3 (D-294): the second input of also_to, a u32 bound once.
+            campo = op.campo_in(p.tambien)
+            if campo is None or campo.tipo != "u32":
+                raise ErrorEsquema(archivo, f"{cp}.also_to", f"«{p.tambien}» no es una entrada u32 de {op.nombre_completo}")
+            if p.tambien in enlaces_in or p.tambien == p.to:
+                raise ErrorEsquema(archivo, f"{cp}.also_to", f"«{p.tambien}» ya está enlazado")
+            enlaces_in[p.tambien] = p.nombre
         if p.struct is not None:
             _enlazar_struct(p, op, cp, archivo, enlaces_out)
             continue
@@ -1661,7 +1690,44 @@ def _cargar_fijos(t, archivo, clave, op, servidores):
     return fijos, falta
 
 
-def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, structs=None):
+def _cargar_valores_fijos(t, archivo, clave, op, constantes, exp):
+    """fixed_value = { field = "CONSTANT" } (Spec H7, R3; D-294, 3): a u32 input
+    with the value of a [[constant]] of the same map file."""
+    if not isinstance(t, dict) or not t:
+        raise ErrorEsquema(archivo, f"{clave}.fixed_value", "se esperaba una tabla no vacía")
+    fijos = {}
+    for campo in sorted(t):
+        c = op.campo_in(campo)
+        if c is None:
+            raise ErrorEsquema(archivo, f"{clave}.fixed_value", f"«{campo}» no existe en {op.nombre_completo}.in")
+        if c.tipo != "u32":
+            raise ErrorEsquema(archivo, f"{clave}.fixed_value.{campo}", f"«{campo}» es {c.tipo}, no u32")
+        if campo in exp.fijos:
+            raise ErrorEsquema(archivo, f"{clave}.fixed_value.{campo}", f"«{campo}» ya es fixed_server")
+        nombre = _texto(t[campo], archivo, f"{clave}.fixed_value.{campo}", RE_IDENT)
+        if nombre not in constantes:
+            raise ErrorEsquema(archivo, f"{clave}.fixed_value.{campo}", f"la constante «{nombre}» no existe en el archivo")
+        fijos[campo] = (nombre, constantes[nombre])
+    return fijos
+
+
+def _cargar_constantes_mapa(valor, archivo):
+    """Spec H7, R3 (D-294, 3): [[constant]] of a map file: name, u32 value and source."""
+    salida = []
+    for i, t in enumerate(_lista(valor, archivo, "constant")):
+        clave = f"constant[{i}]"
+        if not isinstance(t, dict):
+            raise ErrorEsquema(archivo, clave, "se esperaba una tabla")
+        _claves(t, archivo, clave, ("name", "value", "source"))
+        nombre = _texto(t["name"], archivo, f"{clave}.name", RE_IDENT)
+        if any(n == nombre for n, _, _ in salida):
+            raise ErrorEsquema(archivo, f"{clave}.name", f"constante «{nombre}» duplicada")
+        salida.append((nombre, _entero(t["value"], archivo, f"{clave}.value", 0, U32_MAX),
+                       _texto(t["source"], archivo, f"{clave}.source")))
+    return salida
+
+
+def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, structs=None, constantes=None):
     if not isinstance(t, dict):
         raise ErrorEsquema(archivo, "export", "se esperaba una tabla")
     ordinal = _entero(t.get("ordinal"), archivo, "export.ordinal", 1, 0xFFFF)
@@ -1678,7 +1744,8 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
     comunes = ("ordinal", "name", "kind", "source")
     if clase in ("remote", "private"):
         _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"),
-                ("params", "status_map", "special", "bad_pointer_error", "fixed_server", "hook", "apiret"))
+                ("params", "status_map", "special", "bad_pointer_error", "fixed_server", "hook", "apiret",
+                 "fixed_value"))
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
     elif clase == "provisional":
@@ -1742,6 +1809,8 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
             for p in exp.params:
                 if p.to in exp.fijos:
                     raise ErrorEsquema(archivo, f"{claves[p.nombre]}.to", f"«{p.to}» ya es fixed_server")
+        if "fixed_value" in t:
+            exp.valores_fijos = _cargar_valores_fijos(t["fixed_value"], archivo, clave, op, constantes or {}, exp)
         _enlazar(exp, op, claves, archivo, clave)
         if "status_map" in t:
             exp.status_map = _cargar_status_map(t["status_map"], archivo, clave, op, nombres_error, nombres_estado)
@@ -1927,7 +1996,7 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
             continue
         archivo = str(ruta)
         doc = _leer_toml(ruta, archivo)
-        _claves(doc, archivo, "(raíz)", ("dll",), ("export", "struct"))
+        _claves(doc, archivo, "(raíz)", ("dll",), ("export", "struct", "constant"))
         d = doc["dll"]
         _claves(d, archivo, "dll", ("name", "id"), ("convention",))
         nombre = _texto(d["name"], archivo, "dll.name", RE_DLL)
@@ -1939,7 +2008,8 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
             raise ErrorEsquema(archivo, "dll.id", f"id {ident} duplicado (ya en {por_id[ident]})")
         por_nombre[nombre] = por_id[ident] = archivo
 
-        dll = Dll(nombre, ident, [], archivo, convencion)
+        dll = Dll(nombre, ident, [], archivo, convencion, _cargar_constantes_mapa(doc.get("constant", []), archivo))
+        constantes = {n: v for n, v, _ in dll.constantes}
         # Spec H6, R7 (E1): the structures of a map file are its own.
         structs = {}
         for st in _lista(doc.get("struct", []), archivo, "struct"):
@@ -1950,7 +2020,7 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
         usadas = set()
         ordinales, nombres = set(), set()
         for t in _lista(doc.get("export", []), archivo, "export"):
-            exp = _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, structs)
+            exp = _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, structs, constantes)
             usadas.update(p.struct.nombre for p in exp.params if p.struct is not None)
             if exp.ordinal in ordinales:
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].ordinal", f"ordinal {exp.ordinal} duplicado")

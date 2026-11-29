@@ -15,7 +15,8 @@
 #include "os_tipos.h"
 
 /* objects.query, provided by the caller (gen_objects_query in the tasks). */
-typedef enum os_status (*objclient_query_fn)(uint32_t index, os_handle_t *h, uint32_t *owner, uint32_t *rights);
+typedef enum os_status (*objclient_query_fn)(uint32_t index, os_handle_t *h, uint32_t *owner, uint32_t *rights,
+                                             uint32_t *attrs);
 
 struct objclient_ent {
     int valida;

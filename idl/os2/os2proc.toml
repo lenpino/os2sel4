@@ -292,3 +292,19 @@ in = [
   { name = "action", type = "u32" },
   { name = "pid",    type = "u32" },
 ]
+
+# DosSetRelMaxFH (Spec H7, R3; decision of 29 November 2026): the table of a
+# process does not grow. total is the size of the table (max_handles of
+# servers.toml) whatever delta is; a delta other than 0 is a documented
+# deviation.
+[[op]]
+name = "max_fh"
+id = 17
+reply = true
+errors = []
+in = [
+  { name = "delta", type = "u32" },
+]
+out = [
+  { name = "total", type = "u32" },
+]

@@ -546,6 +546,14 @@ class _Api:
         if c.nombre in self.exp.fijos:
             # Spec S12, R4 (D-256): the id of a server, not a guest parameter.
             return f"(gen_word_t){_servidor_c(self.exp.fijos[c.nombre])}"
+        if c.nombre in self.exp.valores_fijos:
+            # Spec H7, R3 (D-294, 3): a [[constant]] of the map, not a guest parameter.
+            nombre, valor = self.exp.valores_fijos[c.nombre]
+            return f"(gen_word_t)0x{valor:X}u  /* GEN_{self.dll.nombre.upper()}_{nombre} */"
+        tambien = next((q for q in self.exp.params if q.tambien == c.nombre), None)
+        if tambien is not None:
+            # Spec H7, R3 (D-294): the value as the guest gave it (also_to).
+            return f"(gen_word_t){self.arg(tambien.nombre)}"
         p = next(q for q in self.exp.params if q.to == c.nombre)
         fuente = f"v_{p.nombre}" if p.tipo == "ptr" else self.arg(p.nombre)
         if p.escala is not None:
@@ -1293,6 +1301,13 @@ bool gen_monitor_sem_deadline(uint32_t ms, gen_word_t *out);
  * constantes OPEN_* de gen_objref_const.h). false: error interno.
  */
 bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out);
+
+/*
+ * Conversión monitor.dup_target (Spec H7, R3; D-287, 4): el destino de
+ * DosDupHandle leído de *pHfile; 0xFFFF y 0xFFFFFFFF piden un handle nuevo
+ * (0xFFFFFFFF de objects.dup). false: error interno.
+ */
+bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out);
 
 /*
  * Ganchos de la LDT (Spec H6b, R3; D-275, 9; regla A8.2): ldt_alloc tras un
@@ -2371,6 +2386,20 @@ extern const uint32_t gen_proclife_order[GEN_PROCLIFE_N + 1];
 
 
 # --- Constant table (R6) -------------------------------------------------------
+
+
+def constantes_mapa(m):
+    """Spec H7, R3 (D-294, 3): the [[constant]] of every map file, one header per DLL."""
+    salida = {}
+    for d in m.dlls:
+        if not d.constantes:
+            continue
+        nombre_h = f"gen_{d.nombre.lower()}_const.h"
+        cuerpo = [f"/*\n * Constantes de la fachada {d.nombre} ({d.archivo}; Spec H7, R3; D-294).\n */", ""]
+        for n, v, fuente in d.constantes:
+            cuerpo += [f"/* {fuente} */", f"#define GEN_{d.nombre.upper()}_{n} 0x{v:X}u"]
+        salida[f"include/{nombre_h}"] = _h(nombre_h, "\n".join(cuerpo))
+    return salida
 
 
 def constantes(m):

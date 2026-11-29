@@ -75,7 +75,7 @@ static enum os_status abrir(const char *nombre, uint32_t flags, uint32_t modo, o
     for (i = 1; nombre[i] && n < sizeof ruta; i++)
         ruta[n++] = nombre[i];
     *accion = 0;
-    return gen_objects_open(GEN_SERVER_FILES, flags, modo, os_size(0), ruta, n, h, accion);
+    return gen_objects_open(GEN_SERVER_FILES, flags, modo, os_size(0), 0, ruta, n, h, accion);
 }
 
 /* objects.open with the expected status and, if OK, the expected action. */

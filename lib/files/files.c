@@ -280,6 +280,7 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
     fs->ab[o].acceso = acc;
     fs->ab[o].niega = n;
     fs->ab[o].pos = 0;
+    fs->ab[o].refs = 1;
     *obj = os_objid(o);
     *derechos = derechos_de(acc);
     *accion = act;
@@ -339,13 +340,50 @@ enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_
 
 /* --- Close ------------------------------------------------------------------------ */
 
+/* One reference less to open object k; it closes with the last one (Spec H7, R3). */
+static void soltar(struct files_fs *fs, uint64_t k)
+{
+    if (k >= FILES_MAX_ABIERTOS || !fs->ab[k].usado)
+        return;
+    if (fs->ab[k].refs > 1) {
+        fs->ab[k].refs--;
+        return;
+    }
+    fs->ab[k].refs = 0;
+    fs->ab[k].usado = 0;
+}
+
+enum os_status files_agregar(struct files_fs *fs, os_procid_t proc, os_handle_t h, os_objid_t obj, uint32_t derechos)
+{
+    uint64_t k = os_objid_v(obj);
+    uint32_t pid = os_procid_index(proc), i;
+    enum os_status st;
+
+    if (k >= FILES_MAX_ABIERTOS || !fs->ab[k].usado || pid >= fs->max_pids)
+        return OS_NOT_FOUND;
+    if ((derechos & ~derechos_de(fs->ab[k].acceso)) != 0)
+        return OS_ACCESS_DENIED;
+    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+        const struct objref_ent *e = &fs->ent[i];
+
+        if (e->usada && os_procid_index(e->proc) == pid && os_handle_index(e->h) == os_handle_index(h)) {
+            soltar(fs, os_objid_v(e->obj));   /* objref_alta replaces it below */
+            break;
+        }
+    }
+    st = objref_alta(&fs->refs, proc, h, obj, derechos);
+    if (st != OS_OK)
+        return st == OS_ACCESS_DENIED ? OS_ACCESS_DENIED : OS_QUOTA_EXCEEDED;
+    fs->ab[k].refs++;
+    return OS_OK;
+}
+
 void files_cerrar(struct files_fs *fs, os_procid_t proc, os_handle_t h)
 {
     os_objid_t obj;
 
-    if (objref_validar(&fs->refs, os_procid_index(proc), h, 0, &obj) == OS_OK &&
-        os_objid_v(obj) < FILES_MAX_ABIERTOS)
-        fs->ab[os_objid_v(obj)].usado = 0;
+    if (objref_validar(&fs->refs, os_procid_index(proc), h, 0, &obj) == OS_OK)
+        soltar(fs, os_objid_v(obj));
     objref_baja(&fs->refs, proc, h);
 }
 
@@ -356,8 +394,8 @@ void files_cerrar_proceso(struct files_fs *fs, os_procid_t proc)
     for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
         const struct objref_ent *e = &fs->ent[i];
 
-        if (e->usada && os_procid_v(e->proc) == os_procid_v(proc) && os_objid_v(e->obj) < FILES_MAX_ABIERTOS)
-            fs->ab[os_objid_v(e->obj)].usado = 0;
+        if (e->usada && os_procid_v(e->proc) == os_procid_v(proc))
+            soltar(fs, os_objid_v(e->obj));
     }
     objref_baja_total(&fs->refs, proc);
     for (i = 0; i < fs->max_ranuras; i++)

@@ -59,7 +59,7 @@ static void instalar_sink(os_procid_t proc)
     os_handle_t h = os_handle(0);
 
     exigir("objects.install", gen_objects_install(proc, S11N_HANDLE_SINK, GEN_SERVER_SINK, os_objid(1),
-                                                  DER_WRITE | DER_QUERY, &h),
+                                                  DER_WRITE | DER_QUERY, 0, &h),
            OS_OK);
 }
 

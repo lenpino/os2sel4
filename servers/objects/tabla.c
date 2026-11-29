@@ -24,6 +24,7 @@ void tabla_init(struct tabla *t, struct tabla_proc *p, struct tabla_ent *ents, u
     for (i = 0; i < max_procs * max_handles; i++) {
         ents[i].gen = 0;
         ents[i].estado = TABLA_LIBRE;
+        ents[i].attrs = 0;
     }
 }
 
@@ -82,7 +83,7 @@ static struct tabla_ent *entrada(struct tabla_proc *tp, uint32_t max, os_handle_
 }
 
 void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t owner, os_objid_t obj,
-                    uint32_t rights)
+                    uint32_t rights, uint32_t attrs)
 {
     struct tabla_proc *tp = tabla_de(t, proc);
     struct tabla_ent *e = tp ? entrada(tp, t->max_handles, h, TABLA_RESERVADA) : 0;
@@ -94,7 +95,41 @@ void tabla_publicar(struct tabla *t, os_procid_t proc, os_handle_t h, uint32_t o
     e->owner = owner;
     e->obj = obj;
     e->rights = rights;
+    e->attrs = attrs;
     t->usados++;
+}
+
+enum os_status tabla_crear(struct tabla *t, os_procid_t proc)
+{
+    uint32_t i = os_procid_index(proc);
+    struct tabla_proc *tp;
+
+    if (i == 0 || i >= t->max_procs || (os_procid_v(proc) >> 24 & 0xFFu) != 0)
+        return OS_INVALID_ARGUMENT;
+    tp = &t->p[i];
+    if (tp->viva)
+        return OS_ALREADY_EXISTS;
+    tp->viva = 1;
+    tp->proc = proc;
+    tp->n = 0;
+    tp->nueva = 0;
+    t->procs++;
+    return OS_OK;
+}
+
+enum os_status tabla_fijar_attrs(struct tabla *t, uint32_t pid, uint32_t index, uint32_t mask, uint32_t value)
+{
+    struct tabla_ent *e;
+
+    if (pid >= t->max_procs || !t->p[pid].viva)
+        return OS_NOT_FOUND;
+    if (index >= t->max_handles)
+        return OS_INVALID_ARGUMENT;
+    e = &t->p[pid].e[index];
+    if (e->estado != TABLA_OCUPADA)
+        return OS_INVALID_HANDLE;
+    e->attrs = (e->attrs & ~mask) | (value & mask);
+    return OS_OK;
 }
 
 void tabla_cancelar(struct tabla *t, os_procid_t proc, os_handle_t h)
@@ -166,6 +201,7 @@ void tabla_liberar(struct tabla *t, uint32_t pid, os_handle_t h)
     if (e == 0)
         return;
     e->estado = TABLA_LIBRE;
+    e->attrs = 0;   /* the word goes away with its handle (D-294, 4) */
     e->gen++;   /* an old handle is not valid even if the index is reused (D-113) */
     t->p[pid].n--;
     t->usados--;
@@ -200,6 +236,7 @@ void tabla_soltar_dueno(struct tabla *t, struct tabla_proc *tp, uint32_t owner)
             e->gen++;
         }
         e->estado = TABLA_LIBRE;
+        e->attrs = 0;
         tp->n--;
     }
 }
@@ -214,6 +251,7 @@ void tabla_borrar(struct tabla *t, struct tabla_proc *tp)
             tp->e[k].gen++;
         }
         tp->e[k].estado = TABLA_LIBRE;
+        tp->e[k].attrs = 0;
     }
     tp->n = 0;
     tp->viva = 0;

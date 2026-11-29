@@ -33,12 +33,12 @@ static int probar(void)
     os_size_t n = os_size(0);
     os_offset_t pos = os_offset(0);
     os_vaddr_t base = os_vaddr(0);
-    uint32_t owner = 0, rights = 0, clase = 0, flags = 0, escritos = 0, i;
+    uint32_t owner = 0, rights = 0, attrs = 0, clase = 0, flags = 0, escritos = 0, i;
     enum os_status st;
     volatile uint64_t *p;
 
     /* 1. objects.query(1): console owner; io.write goes out on COM1. */
-    if ((st = gen_objects_query(1, &h, &owner, &rights)) != OS_OK || owner != GEN_SERVER_CONSOLE ||
+    if ((st = gen_objects_query(1, &h, &owner, &rights, &attrs)) != OS_OK || owner != GEN_SERVER_CONSOLE ||
         rights != (S8_WRITE | S8_QUERY) || os_handle_index(h) != 1)
         return falla(1, st);
     if ((st = gen_io_write(1, linea, sizeof linea - 1, &n)) != OS_OK || os_size_v(n) != sizeof linea - 1)
@@ -54,7 +54,7 @@ static int probar(void)
     if ((st = gen_io_write(7, linea, 1, &n)) != OS_INVALID_HANDLE)
         return falla(3, st);
     /* 4. close(2) and then io.write(2). */
-    if ((st = gen_objects_query(2, &h, &owner, &rights)) != OS_OK || (st = gen_objects_close(h)) != OS_OK)
+    if ((st = gen_objects_query(2, &h, &owner, &rights, &attrs)) != OS_OK || (st = gen_objects_close(h)) != OS_OK)
         return falla(4, st);
     if ((st = gen_io_write(2, linea, 1, &n)) != OS_INVALID_HANDLE)
         return falla(4, st);

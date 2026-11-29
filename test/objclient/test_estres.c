@@ -21,8 +21,10 @@ static struct objclient_ent cache[HILOS];
 static pthread_barrier_t salida;
 static int fallas;
 
-static enum os_status consultar(uint32_t index, os_handle_t *h, uint32_t *owner, uint32_t *rights)
+static enum os_status consultar(uint32_t index, os_handle_t *h, uint32_t *owner, uint32_t *rights,
+                                uint32_t *attrs)
 {
+    *attrs = 0;
     *h = os_handle_make(index, 1);
     *owner = 1;
     *rights = 0xFu;

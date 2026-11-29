@@ -54,7 +54,7 @@ static os_procid_t crear(const char *imagen, uint32_t largo)
 
     exigir("proc.create", gen_proc_create(KIND_NATIVO, imagen, largo, os_procid(0), &proc), OS_OK);
     exigir("objects.install", gen_objects_install(proc, S12N_HANDLE_CONSOLA, GEN_SERVER_CONSOLE,
-                                                  os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, &h),
+                                                  os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, 0, &h),
            OS_OK);
     exigir("task.create_thread", gen_task_create_thread(proc, 1, PRIO_NATIVO), OS_OK);
     return proc;

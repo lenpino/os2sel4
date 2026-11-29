@@ -10,6 +10,10 @@
  * objref implementer calls objects while serving it, so the call cannot
  * deadlock in a cycle (D-119).
  * Unexpected errors are logged on COM2 with «objetos: ».
+ *
+ * Spec H7, R3: dup and inherit (D-287) install with the same objref.add; every
+ * entry keeps the word of the personality (D-294), which this server copies
+ * through the masks of the caller and never interprets.
  */
 
 #include <sel4/sel4.h>
@@ -62,8 +66,35 @@ static int dueno_valido(uint32_t owner)
 
 /* --- Operations ------------------------------------------------------------------------ */
 
+/*
+ * The add of a reserved entry h of proc towards (owner, obj, rights): it is
+ * published with attrs if the owner accepts and cancelled otherwise. The
+ * statuses are those of install.
+ */
+static enum os_status agregar(os_procid_t proc, os_handle_t h, uint32_t owner, os_objid_t obj, uint32_t rights,
+                              uint32_t attrs)
+{
+    enum os_status st = gen_objref_add(owner, proc, h, obj, rights);
+
+    switch (st) {
+    case OS_OK:
+        tabla_publicar(&tabla, proc, h, owner, obj, rights, attrs);
+        return OS_OK;
+    case OS_NOT_FOUND:
+    case OS_ACCESS_DENIED:
+    case OS_QUOTA_EXCEEDED:
+        tabla_cancelar(&tabla, proc, h);
+        return st;
+    default:
+        tabla_cancelar(&tabla, proc, h);
+        registrar("objref.add sin respuesta válida del dueño", owner, st);
+        return OS_INTERNAL;
+    }
+}
+
 enum os_status kal42_ipc_objects_install(const struct gen_caller *caller, os_procid_t proc, uint32_t index,
-                                         uint32_t owner, os_objid_t obj, uint32_t rights, os_handle_t *h)
+                                         uint32_t owner, os_objid_t obj, uint32_t rights, uint32_t attrs,
+                                         os_handle_t *h)
 {
     enum os_status st;
 
@@ -73,25 +104,11 @@ enum os_status kal42_ipc_objects_install(const struct gen_caller *caller, os_pro
         return OS_INVALID_ARGUMENT;
     if ((st = tabla_reservar(&tabla, proc, index, h)) != OS_OK)
         return st;
-    st = gen_objref_add(owner, proc, *h, obj, rights);
-    switch (st) {
-    case OS_OK:
-        tabla_publicar(&tabla, proc, *h, owner, obj, rights);
-        return OS_OK;
-    case OS_NOT_FOUND:
-    case OS_ACCESS_DENIED:
-    case OS_QUOTA_EXCEEDED:
-        tabla_cancelar(&tabla, proc, *h);
-        return st;   /* the owner rejected the add */
-    default:
-        tabla_cancelar(&tabla, proc, *h);
-        registrar("objref.add sin respuesta válida del dueño", owner, st);
-        return OS_INTERNAL;
-    }
+    return agregar(proc, *h, owner, obj, rights, attrs);
 }
 
 enum os_status kal42_ipc_objects_query(const struct gen_caller *caller, uint32_t index, os_handle_t *h, uint32_t *owner,
-                                       uint32_t *rights)
+                                       uint32_t *rights, uint32_t *attrs)
 {
     const struct tabla_ent *e;
     enum os_status st;
@@ -102,26 +119,150 @@ enum os_status kal42_ipc_objects_query(const struct gen_caller *caller, uint32_t
         return st;
     *owner = e->owner;
     *rights = e->rights;
+    *attrs = e->attrs;
     return OS_OK;
 }
 
-enum os_status kal42_ipc_objects_close(const struct gen_caller *caller, os_handle_t h)
+/* Close of h in the table of pid: objref.drop on its owner, then the entry is freed. */
+static enum os_status cerrar(uint32_t pid, os_handle_t h)
 {
     const struct tabla_ent *e;
     enum os_status st;
     uint32_t owner;
 
-    if (!es_proceso(caller))
-        return OS_NOT_FOUND;
-    if ((st = tabla_validar(&tabla, caller->pid, h, &e)) != OS_OK)
+    if ((st = tabla_validar(&tabla, pid, h, &e)) != OS_OK)
         return st;
     owner = e->owner;
-    st = gen_objref_drop(owner, tabla.p[caller->pid].proc, h);
+    st = gen_objref_drop(owner, tabla.p[pid].proc, h);
     if (st != OS_OK) {
         registrar("objref.drop sin respuesta válida del dueño", owner, st);
         return OS_INTERNAL;   /* the entry stays: the close can be repeated */
     }
-    tabla_liberar(&tabla, caller->pid, h);
+    tabla_liberar(&tabla, pid, h);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_objects_close(const struct gen_caller *caller, os_handle_t h)
+{
+    if (!es_proceso(caller))
+        return OS_NOT_FOUND;
+    return cerrar(caller->pid, h);
+}
+
+/* Only an OS/2 process sets the word of its own entries (D-294, 2). */
+enum os_status kal42_ipc_objects_set_attrs(const struct gen_caller *caller, uint32_t index, uint32_t mask,
+                                           uint32_t value)
+{
+    if (caller->kind != GEN_KIND_OS2)
+        return OS_ACCESS_DENIED;
+    return tabla_fijar_attrs(&tabla, caller->pid, index, mask, value);
+}
+
+/*
+ * dup (D-287, 4): the copy of an occupied entry of the calling process. An
+ * occupied exact target is closed first, as close does; the copy is then
+ * installed with objref.add on the owner, like install.
+ */
+enum os_status kal42_ipc_objects_dup(const struct gen_caller *caller, uint32_t index, uint32_t target, uint32_t clear,
+                                     os_handle_t *h)
+{
+    const struct tabla_ent *e;
+    os_handle_t fuente, viejo;
+    os_procid_t proc;
+    uint32_t owner, rights, attrs;
+    os_objid_t obj;
+    enum os_status st;
+
+    if (!es_proceso(caller))
+        return OS_NOT_FOUND;
+    st = tabla_consultar(&tabla, caller->pid, index, &e, &fuente);
+    if (st == OS_NOT_FOUND)
+        return st;
+    if (st != OS_OK)
+        return OS_INVALID_HANDLE;   /* a source out of range is an invalid handle too */
+    if (target != TABLA_MENOR_LIBRE && target >= tabla.max_handles)
+        return OS_INVALID_ARGUMENT;
+    if (target == index) {
+        *h = fuente;
+        return OS_OK;
+    }
+    owner = e->owner;
+    obj = e->obj;
+    rights = e->rights;
+    attrs = e->attrs & ~clear;
+    proc = tabla.p[caller->pid].proc;
+    if (target != TABLA_MENOR_LIBRE && tabla_consultar(&tabla, caller->pid, target, &e, &viejo) == OS_OK &&
+        (st = cerrar(caller->pid, viejo)) != OS_OK)
+        return st;
+    if ((st = tabla_reservar(&tabla, proc, target, h)) != OS_OK)
+        return st;
+    return agregar(proc, *h, owner, obj, rights, attrs);
+}
+
+/*
+ * Undoes an inherit that failed: objref.drop of the entries already installed
+ * in the table of child, which is then deleted. If an owner does not accept
+ * the drop, its entries and the table stay, and the proclife.exit of the child
+ * repeats the drop (BUG-002).
+ */
+static enum os_status deshacer_herencia(struct tabla_proc *tp)
+{
+    enum os_status st = OS_OK;
+    uint32_t k;
+
+    for (k = 0; k < tabla.max_handles; k++) {
+        os_handle_t hk = os_handle_make(k, tp->e[k].gen);
+        uint32_t i = os_procid_index(tp->proc);
+        enum os_status r;
+
+        if (tp->e[k].estado != TABLA_OCUPADA)
+            continue;
+        r = gen_objref_drop(tp->e[k].owner, tp->proc, hk);
+        if (r != OS_OK) {
+            registrar("objref.drop sin respuesta válida del dueño", tp->e[k].owner, r);
+            st = OS_INTERNAL;
+            continue;
+        }
+        tabla_liberar(&tabla, i, hk);
+    }
+    if (st == OS_OK)
+        tabla_borrar(&tabla, tp);
+    return st;
+}
+
+/*
+ * inherit (D-287; D-294, 3): the table of child, created here, gets every
+ * occupied entry of parent whose word has no bit of exclude, with the same
+ * index and the word & ~clear. All or nothing (D-287, 2).
+ */
+enum os_status kal42_ipc_objects_inherit(const struct gen_caller *caller, os_procid_t parent, os_procid_t child,
+                                         uint32_t exclude, uint32_t clear)
+{
+    struct tabla_proc *tp, *tc;
+    enum os_status st;
+    os_handle_t h;
+    uint32_t k;
+
+    if (!es_personalidad(caller))
+        return OS_ACCESS_DENIED;
+    if ((tp = tabla_de(&tabla, parent)) == 0)
+        return OS_NOT_FOUND;
+    if ((st = tabla_crear(&tabla, child)) != OS_OK)
+        return st;
+    tc = tabla_de(&tabla, child);
+    for (k = 0; k < tabla.max_handles; k++) {
+        const struct tabla_ent *e = &tp->e[k];
+
+        if (e->estado != TABLA_OCUPADA || (e->attrs & exclude) != 0)
+            continue;
+        if ((st = tabla_reservar(&tabla, child, k, &h)) == OS_OK)
+            st = agregar(child, h, e->owner, e->obj, e->rights, e->attrs & ~clear);
+        if (st != OS_OK) {
+            enum os_status d = deshacer_herencia(tc);
+
+            return d != OS_OK ? d : st;
+        }
+    }
     return OS_OK;
 }
 
@@ -151,8 +292,8 @@ static void deshacer_apertura(os_procid_t proc, os_handle_t h, uint32_t owner)
  * OK but rights out of range, or an invalid reply, the open is undone.
  */
 enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t owner, uint32_t disposition, uint32_t mode,
-                                      os_size_t cbfile, const uint8_t *name, uint32_t name_len, os_handle_t *h,
-                                      uint32_t *action)
+                                      os_size_t cbfile, uint32_t attrs, const uint8_t *name, uint32_t name_len,
+                                      os_handle_t *h, uint32_t *action)
 {
     os_procid_t proc;
     os_objid_t obj = os_objid(0);
@@ -174,7 +315,8 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
             deshacer_apertura(proc, *h, owner);
             return OS_INTERNAL;
         }
-        tabla_publicar(&tabla, proc, *h, owner, obj, rights);
+        /* A native process gets the word in 0 (D-294, 1). */
+        tabla_publicar(&tabla, proc, *h, owner, obj, rights, caller->kind == GEN_KIND_OS2 ? attrs : 0);
         return OS_OK;
     case OS_INVALID_ARGUMENT:
     case OS_ACCESS_DENIED:

@@ -30,7 +30,7 @@ static const char *const bootfs[][2] = {
     { "DOSCALLS.DLL", "DOSCALLS.DLL" }, { "NLS.DLL", "NLS.DLL" },
 };
 
-static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0 };
+static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0, { 0 } };
 
 static void preparar(void)
 {
@@ -1098,6 +1098,26 @@ static void secuencias(void)
     CHECK(strstr(falso_log, "install 3 install 3 terminate 3 3,0 ") != NULL);
     CHECK_EQ(falso_regiones_de(3), 0);
     falso_install_falla = 0;
+
+    /* Spec H7, R3 (D-287, 3): a child inherits from its parent and installs nothing. */
+    {
+        struct os2exec_config hijo = config;
+
+        hijo.padre = os_procid_make(1, 1);
+        falso_log[0] = 0;
+        CHECK_EQ(crear("HELLO.EXE", &hijo, &p), OS_OK);
+        CHECK(strstr(falso_log, "inherit 4 ") != NULL);
+        CHECK(strstr(falso_log, "install") == NULL);
+        CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+        /* A failed inherit ends the child like a failed install (all or nothing in objects). */
+        falso_log[0] = 0;
+        falso_inherit_falla = 1;
+        CHECK_EQ(crear("HELLO.EXE", &hijo, &p), OS_QUOTA_EXCEEDED);
+        CHECK(strcmp(err.detalle, "objects.inherit") == 0);
+        CHECK(strstr(falso_log, "inherit 5 terminate 5 3,0 ") != NULL);
+        CHECK_EQ(falso_regiones_de(5), 0);
+        falso_inherit_falla = 0;
+    }
 
     /* task.create fails: nothing else is called. */
     falso_log[0] = 0;

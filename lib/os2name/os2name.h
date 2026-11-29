@@ -76,3 +76,16 @@ enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t 
  * locality) have no effect in files and are dropped.
  */
 uint32_t os2name_modo(uint32_t fs_open_mode);
+
+/* Lowest free index for objects.dup (idl/core/objects.toml). */
+#define OS2NAME_DUP_NUEVO 0xFFFFFFFFu
+
+/*
+ * Target of DosDupHandle read from *pHfile (Spec H7, R3; D-287, 4) to the
+ * target of objects.dup: 0xFFFFFFFF (cp1.inf, toc:372) and 0xFFFF (observed in
+ * ArcaOS) ask for a new handle, OS2NAME_DUP_NUEVO; any other value goes as it
+ * is, and objects rejects the ones out of the table. ArcaOS keeps only the low
+ * 16 bits of the target; this conversion does not (provisional deviation,
+ * decision of 29 November 2026).
+ */
+uint32_t os2name_destino_dup(uint32_t destino);

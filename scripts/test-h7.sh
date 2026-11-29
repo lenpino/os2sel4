@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Integration test of the h7 image (Spec H7, R1 and R2; D-280 to D-283,
-# D-286, D-288 to D-292; B only): the dual probes ABREEXE.EXE and HIJOS.EXE
-# (test/h7/README.md).
+# D-286 to D-294; B only): the dual probes ABREEXE.EXE, HIJOS.EXE and, since
+# R3, HERENCIA.EXE (test/h7/README.md).
 #
 # Usage: scripts/test-h7.sh B
 #   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 120 s limit.
 #
 # Requires the image of scripts/build.sh B h7. Waits for «os2: arranque
-# terminado» on COM2 with lines of ABREEXE and HIJOS on COM1, and no line
+# terminado» on COM2 with lines of ABREEXE, HIJOS and HERENCIA (its last line) on COM1, and no line
 # «os2: carga» that fails, no internal or protocol end (tipo 3 and above),
 # no invalid block of DosExecPgm and no exception of the monitor. Since R2,
 # the children of HIJOS end with exceptions of the program on purpose (tipo
 # 1 and 2: cases acceso and division). Then compares COM1 with the ArcaOS
-# references test/fixtures/s0/ABREEXE.txt and HIJOS.txt (scripts/s0-compare.py,
+# references test/fixtures/s0/ABREEXE.txt, HIJOS.txt and HERENCIA.txt (scripts/s0-compare.py,
 # rules of test/s0/<probe>/reglas.txt), and runs test_volumenes of
 # test/files in the container on the CPIO of this image: the invariant of
 # D-280 (2). Exits with 0 if both pass. Every run is kept in
@@ -34,21 +34,24 @@ VM_DIR="$ROOT/out/B-h7/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B-h7/serial.log"
 COM1_LOG="$ROOT/out/B-h7/com1.log"
-REFERENCIAS="$ROOT/test/fixtures/s0/ABREEXE.txt $ROOT/test/fixtures/s0/HIJOS.txt"
+REFERENCIAS="$ROOT/test/fixtures/s0/ABREEXE.txt $ROOT/test/fixtures/s0/HIJOS.txt $ROOT/test/fixtures/s0/HERENCIA.txt"
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
-    if tr -d '\r' < "$LOG" |
-        grep -aqE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion tipo=([3-9]|[1-9][0-9])|bloque invalido'; then
+    if grep -aqE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion tipo=([3-9]|[1-9][0-9])|bloque invalido' "$LOG"; then
         echo "error en COM2"
         return 2
     fi
-    if tr -d '\r' < "$COM1_LOG" | grep -aq '^S0 ABREEXE\.' && tr -d '\r' < "$COM1_LOG" | grep -aq '^S0 HIJOS\.' &&
-        tr -d '\r' < "$LOG" | grep -aq 'os2: arranque terminado'; then
-        echo "ABREEXE y HIJOS terminaron"
+    # grep reads the files itself: with pipefail, «tr | grep -q» fails when grep
+    # stops at the first match and tr gets SIGPIPE on a COM1 larger than the pipe
+    # buffer (since R3). The anchored patterns do not need the CR removed.
+    if grep -aq '^S0 ABREEXE\.' "$COM1_LOG" && grep -aq '^S0 HIJOS\.' "$COM1_LOG" &&
+        grep -aq '^S0 HERENCIA\.dup_limite max_final' "$COM1_LOG" &&
+        grep -aq 'os2: arranque terminado' "$LOG"; then
+        echo "ABREEXE, HIJOS y HERENCIA terminaron"
         return 0
     fi
-    echo "esperando ABREEXE y HIJOS"
+    echo "esperando ABREEXE, HIJOS y HERENCIA"
     return 1
 }
 
@@ -87,7 +90,7 @@ CORRIDA="$ROOT/out/corridas/h7/$(date +%Y-%m-%dT%H%M%S)"
 mkdir -p "$CORRIDA"
 COMPARACION="$CORRIDA/comparacion.txt"
 : > "$COMPARACION"
-BINARIOS="out/B-h7/os2sel4.iso out/B-h7/kernel.elf out/B-h7/roottask.elf out/s0/ABREEXE.EXE out/s0/HIJOS.EXE out/s0/sub/HIJOSP.EXE"
+BINARIOS="out/B-h7/os2sel4.iso out/B-h7/kernel.elf out/B-h7/roottask.elf out/s0/ABREEXE.EXE out/s0/HIJOS.EXE out/s0/sub/HIJOSP.EXE out/s0/HERENCIA.EXE"
 
 guardar_corrida() {
     local rc=$1 f

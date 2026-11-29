@@ -78,7 +78,7 @@ int main(void)
     if (creada != 1)
         falla("created", creada);
     exigir("objects.install", gen_objects_install(proc, H6S_HANDLE_CONSOLA, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA),
-                                                  DER_WRITE | DER_QUERY, &h),
+                                                  DER_WRITE | DER_QUERY, 0, &h),
            OS_OK);
     exigir("task.create_thread", gen_task_create_thread(proc, 1, PRIO_NATIVO), OS_OK);
     exigir("task.start_thread", gen_task_start_thread(proc, 1), OS_OK);

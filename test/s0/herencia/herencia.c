@@ -40,6 +40,11 @@
  *              lowest rejected one above it. A target that is already open is
  *              never used (DosDupHandle would close it).
  *
+ * Variant CONSOLA (R3; decision of 29 November 2026): «HERENCIA.EXE CONSOLA»,
+ * run from the CMD.EXE prompt without redirection, writes into
+ * OUT\HERENCIA-CONSOLA.TXT (not to the handles 0 to 2) DosQueryFHState and
+ * DosQueryHType of the standard handles, and its own «fin» line.
+ *
  * Handle map (R3, s0mapa.h): the parent takes a snapshot of handles 0 to 63
  * before and after each DosOpen of A, B, C and F, and of D and E, and writes
  * A to A + 16 of each one («mapa_<stage>»). The child takes one at its start,
@@ -362,6 +367,36 @@ static void dup_limite(ULONG h)
     s0_dec("dup_limite", "max_final", max_fh());
 }
 
+/* --- Variant CONSOLA (R3) --------------------------------------------------- */
+
+static ULONG consola(void)
+{
+    static const char *const caso[3] = { "consola_h0", "consola_h1", "consola_h2" };
+    ULONG h = NADA, accion, i, tipo, attr;
+    APIRET rc;
+
+    rc = DosOpen("OUT\\HERENCIA-CONSOLA.TXT", &h, &accion, 0, FILE_NORMAL,
+                 OPEN_ACTION_CREATE_IF_NEW | OPEN_ACTION_REPLACE_IF_EXISTS,
+                 OPEN_SHARE_DENYWRITE | OPEN_ACCESS_WRITEONLY, 0);
+    if (rc != 0)
+        return rc;
+    s0_salida(h);
+    s0_ini("HERENCIA");
+    for (i = 0; i < 3; i++) {
+        estado(caso[i], "estado", i);
+        tipo = attr = NADA;
+        rc = DosQueryHType(i, &tipo, &attr);
+        s0_dec(caso[i], "htype", rc);
+        if (rc == 0) {
+            s0_hex(caso[i], "tipo", tipo);
+            s0_hex(caso[i], "attr", attr);
+        }
+    }
+    s0_dec("fin", "errorlevel", 0);
+    DosClose(h);
+    return 0;
+}
+
 /* --- Parent ---------------------------------------------------------------- */
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
@@ -373,6 +408,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
 
     if (a[0] == 'H' && a[1] == ' ')
         return hijo(a + 2, e->entorno);
+    if (a[0] == 'C' && a[1] == 'O' && a[2] == 'N' && a[3] == 'S' && a[4] == 'O' && a[5] == 'L' && a[6] == 'A')
+        return consola();
     s0_ini("HERENCIA");
 
     mapa_tomar("antes_a");

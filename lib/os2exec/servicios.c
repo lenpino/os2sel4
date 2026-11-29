@@ -4,6 +4,7 @@
 
 #include "cpio.h"
 #include "gen_cspace.h"
+#include "gen_doscalls_const.h"
 #include "gen_files_client.h"
 #include "gen_objects_client.h"
 #include "gen_proc_client.h"
@@ -212,13 +213,22 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
 #ifdef OS2_HANDLE_SINK
     /* Image s11 (Spec S11, R0): handle 3 reaches the sink server (test/s11/README.md). */
     if (index == 2) {
-        enum os_status st = gen_objects_install(proc, 3, GEN_SERVER_SINK, os_objid(1), DER_WRITE | DER_QUERY, &h);
+        enum os_status st = gen_objects_install(proc, 3, GEN_SERVER_SINK, os_objid(1), DER_WRITE | DER_QUERY, 0, &h);
 
         if (st != OS_OK)
             return st;
     }
 #endif
-    return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, &h);
+    /* The word of the console handles: GEN_DOSCALLS_CONSOLE_ATTRS, provisional (D-294). */
+    return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY,
+                               GEN_DOSCALLS_CONSOLE_ATTRS, &h);
+}
+
+/* Spec H7, R3 (D-287; D-294, 3): the masks of the facade, generated from the map. */
+static enum os_status objects_inherit(void *ctx, os_procid_t parent, os_procid_t child)
+{
+    (void)ctx;
+    return gen_objects_inherit(parent, child, GEN_DOSCALLS_INHERIT_EXCLUDE, GEN_DOSCALLS_INHERIT_CLEAR);
 }
 
 /* A warning of lib/os2exec on COM2 (Spec S10, R8). */
@@ -253,5 +263,6 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .files_hold = files_hold,
     .files_existe = files_existe,
     .objects_install = objects_install,
+    .objects_inherit = objects_inherit,
     .aviso = aviso,
 };

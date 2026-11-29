@@ -124,6 +124,13 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out)
     return true;
 }
 
+/* Spec H7, R3: the conversion of the target of DosDupHandle, as in the monitor. */
+bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
+{
+    *out = os2name_destino_dup(destino);
+    return true;
+}
+
 uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
 {
     char canon[OS2NAME_CANON_MAX];

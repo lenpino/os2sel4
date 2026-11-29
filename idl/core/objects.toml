@@ -2,6 +2,13 @@
 # table; handle = index (bits 0-31) and generation (bits 32-63). Neutral
 # rights: bit 0 READ, bit 1 WRITE, bit 2 SEEK, bit 3 QUERY; the rest are 0.
 # INTERNAL: the owner did not answer objref properly (S8 decision 45).
+#
+# Personality attributes (Spec H7, R3; D-294): every entry keeps a 32-bit word
+# of the personality that objects never reads nor interprets. open and install
+# set it, set_attrs changes it, query returns it, and dup and inherit copy it
+# through the masks the personality gives (bits to clear; bits that exclude an
+# entry from inherit). The entry of a native process gets 0. The word goes away
+# with its handle (close, proclife.exit).
 
 [service]
 name = "objects"
@@ -10,7 +17,7 @@ server = "objects"
 
 # Personality only. index = 0xFFFFFFFF: the lowest free one. Calls objref.add
 # on owner and publishes the entry if the owner accepts; it also returns the
-# statuses of objref.add.
+# statuses of objref.add. attrs: the personality word of the entry (D-294).
 [[op]]
 name = "install"
 id = 1
@@ -22,6 +29,7 @@ in = [
   { name = "owner",  type = "u32" },
   { name = "obj",    type = "objid" },
   { name = "rights", type = "u32" },
+  { name = "attrs",  type = "u32" },
 ]
 out = [
   { name = "h", type = "handle" },
@@ -40,6 +48,7 @@ out = [
   { name = "h",      type = "handle" },
   { name = "owner",  type = "u32" },
   { name = "rights", type = "u32" },
+  { name = "attrs",  type = "u32" },
 ]
 
 # Of the calling process (badge): objref.drop on the owner, then frees the entry.
@@ -64,7 +73,9 @@ in = [
 # the one of the owner (for files: 1 existed, 2 created, 3 replaced).
 # NOT_FOUND: the caller has no table; QUOTA_EXCEEDED: the table is full;
 # INVALID_ARGUMENT: owner does not implement objref; INTERNAL: the owner did
-# not answer properly.
+# not answer properly. attrs (Spec H7, R3; D-294): the personality word of
+# the new entry, kept only for an OS/2 caller (a native one gets 0); the owner
+# never sees it.
 [[op]]
 name = "open"
 id = 6
@@ -76,6 +87,7 @@ in = [
   { name = "disposition", type = "u32" },
   { name = "mode",   type = "u32" },
   { name = "cbfile", type = "size" },
+  { name = "attrs",  type = "u32" },
   { name = "name",   type = "bytes", max = 264 },
 ]
 out = [
@@ -92,4 +104,63 @@ errors = ["ACCESS_DENIED"]
 out = [
   { name = "used",  type = "u32" },
   { name = "procs", type = "u32" },
+]
+
+# Spec H7, R3 (D-294, 2): the personality word of an entry of the calling
+# process (badge), only for an OS/2 caller: attrs = (attrs & ~mask) | (value &
+# mask). The facade has validated value before the call. ACCESS_DENIED: a
+# caller that is not an OS/2 process; NOT_FOUND: no table; INVALID_ARGUMENT:
+# index out of range; INVALID_HANDLE: entry not occupied.
+[[op]]
+name = "set_attrs"
+id = 7
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND", "INVALID_ARGUMENT", "INVALID_HANDLE"]
+in = [
+  { name = "index", type = "u32" },
+  { name = "mask",  type = "u32" },
+  { name = "value", type = "u32" },
+]
+
+# Spec H7, R3 (D-287, 4; D-294, 3): a copy of entry index of the calling
+# process (badge) with the same owner, object and rights, installed with
+# objref.add on the owner. target = 0xFFFFFFFF: the lowest free index; any
+# other: that index, which is closed first (objref.drop) if it is occupied,
+# as close does. The copy gets attrs & ~clear. A target equal to index changes
+# nothing. INVALID_HANDLE: index out of range or not occupied; INVALID_ARGUMENT:
+# target out of range; QUOTA_EXCEEDED: no free index; NOT_FOUND: no table (or
+# the add statuses of the owner); INTERNAL: an owner did not answer properly.
+[[op]]
+name = "dup"
+id = 8
+reply = true
+errors = ["INVALID_HANDLE", "INVALID_ARGUMENT", "QUOTA_EXCEEDED", "NOT_FOUND", "ACCESS_DENIED", "INTERNAL"]
+in = [
+  { name = "index",  type = "u32" },
+  { name = "target", type = "u32" },
+  { name = "clear",  type = "u32" },
+]
+out = [
+  { name = "h", type = "handle" },
+]
+
+# Spec H7, R3 (D-287; D-294, 3): personality only. Installs in the table of
+# child, which must not exist yet, every occupied entry of parent whose word
+# has no bit of exclude, with the same index, owner, object and rights, and the
+# word & ~clear; objref.add on each owner. All or nothing (D-287, 2): if an add
+# fails, the entries already installed are dropped with objref.drop and the
+# table of child is deleted, and the status of that add is returned.
+# NOT_FOUND: parent has no table (or an add status); ALREADY_EXISTS: child has
+# a table; INVALID_ARGUMENT: a bad procid of child; INTERNAL: an owner did not
+# answer properly.
+[[op]]
+name = "inherit"
+id = 9
+reply = true
+errors = ["ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "INVALID_ARGUMENT", "QUOTA_EXCEEDED", "INTERNAL"]
+in = [
+  { name = "parent",  type = "procid" },
+  { name = "child",   type = "procid" },
+  { name = "exclude", type = "u32" },
+  { name = "clear",   type = "u32" },
 ]

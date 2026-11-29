@@ -11,6 +11,30 @@
 name = "DOSCALLS"
 id = 1
 
+# Constants of the OS/2 facade (Spec H7, R3; D-294, 3): the masks that the
+# personality gives to objects for the word of each handle (the fsOpenMode of
+# DosOpen). The guest never chooses them. Each bit has its source.
+[[constant]]
+name = "FH_SETTABLE"
+value = 0x7080
+source = "fuentes.md, «Procesos, handles, pipes y excepciones»: cp1.inf, toc:1593 (bits 7 y 12 a 14 de DosSetFHState); bit 7 observado en ArcaOS (HERENCIA, caso setfh)"
+[[constant]]
+name = "DUP_CLEAR"
+value = 0x80
+source = "Observado en ArcaOS, H7 R0, diferencia 5: la copia de DosDupHandle no conserva OPEN_FLAGS_NOINHERIT (test/fixtures/s0/HERENCIA.txt, dup modo=0x00000042)"
+[[constant]]
+name = "INHERIT_EXCLUDE"
+value = 0x80
+source = "Observado en ArcaOS, H7 R0: un handle con OPEN_FLAGS_NOINHERIT no se hereda (test/fixtures/s0/HERENCIA.txt, hijo1_h1 estado=6); cp1.inf, toc:456"
+[[constant]]
+name = "INHERIT_CLEAR"
+value = 0x4000
+source = "Observado en ArcaOS, H7 R0: el hijo ve F (0x6042) con 0x2042, sin OPEN_FLAGS_WRITE_THROUGH y con OPEN_FLAGS_FAIL_ON_ERROR (test/fixtures/s0/HERENCIA.txt, hijo1_h3 modo=0x00002042); cp1.inf, toc:1593, dice que los bits 12 a 14 no se heredan: FAIL_ON_ERROR (bit 13) lo contradice y NO_CACHE (bit 12) no se probó, así que no se borra"
+[[constant]]
+name = "CONSOLE_ATTRS"
+value = 0x42
+source = "PROVISIONAL (decisión del 29 de noviembre de 2026): modo de los handles 0 a 2 de un proceso sin padre, pendiente de observar en ArcaOS con la variante HERENCIA CONSOLA"
+
 [[export]]
 ordinal = 224
 name = "DosQueryHType"
@@ -129,6 +153,10 @@ params = [
   { name = "hFile", type = "u32", to = "h" },
 ]
 
+# Spec H7, R3 (D-294): fsOpenMode, already checked by its bits table, is also
+# the word of the personality of the new entry (also_to = "attrs"), which
+# DosQueryFHState returns as it was given (0x42, 0xC2, 0x22 and 0x6042 in
+# ArcaOS, test/fixtures/s0/HERENCIA.txt, case abrir).
 # DosOpen (Spec S12, R4; D-254, D-256): objects.open with files as the owner;
 # objects reserves the index and files decides. Every value below is from the
 # row «Errores de DosOpen» of fuentes.md (observed in ArcaOS, FACHADA variant
@@ -158,7 +186,7 @@ params = [
   { name = "cbFile",      type = "u32", to = "cbfile" },
   { name = "ulAttribute", type = "u32" },
   { name = "fsOpenFlags", type = "u32", to = "disposition", values = { tabla = [[0x01, 0x1], [0x02, 0x2], [0x10, 0x4], [0x11, 0x5], [0x12, 0x6]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «DosOpen, fsOpenFlags» (cp1.inf toc:761) y «Errores de DosOpen»: otro valor -> 87 (observado con bits sueltos; 0x00 inferido). Destino: la disposición neutral de idl/core/objref.toml (D-281): OPEN_EXISTING 0x1, OPEN_REPLACE 0x2, OPEN_CREATE 0x4" } },
-  { name = "fsOpenMode",  type = "u32", to = "mode", convert = "monitor.open_mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); monitor.open_mode (lib/os2name) traduce los demás al modo neutral de idl/core/objref.toml (D-281)" } },
+  { name = "fsOpenMode",  type = "u32", to = "mode", also_to = "attrs", convert = "monitor.open_mode", bits = { tabla = [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [6, 6], [7, 7], [8, 8], [9, 9], [12, 12], [13, 13], [14, 14], [15, 15], [16, 16], [18, 18]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: los bits 10, 11, 17 y 19 a 31 dan 87 (observado); monitor.open_mode (lib/os2name) traduce los demás al modo neutral de idl/core/objref.toml (D-281)" } },
   { name = "peaop2",      type = "u32", values = { tabla = [[0, 0]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Errores de DosOpen»: peaop2 distinto de nulo -> 87, provisional (revisión de la detención de R4)" } },
 ]
 
@@ -597,11 +625,83 @@ name = "DosUnwindException"
 kind = "provisional"
 source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
 
+# DosSetRelMaxFH (Spec H7, R3; decision of 29 November 2026): the table of a
+# process does not grow; any delta gives the size of the table (max_handles of
+# servers.toml), with NO_ERROR. A delta other than 0 is a documented deviation
+# (the table of ArcaOS grows). The guest reads the size to compare with it
+# (HERENCIA, case dup_limite), not the 65 of ArcaOS.
 [[export]]
 ordinal = 382
 name = "DosSetRelMaxFH"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "remote"
+op = "os2proc.max_fh"
+on_bad_pointer = "error"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; firma en «Procesos, handles, pipes y excepciones» (cp1.inf, toc:1735); semántica mínima de H7 R3"
+params = [
+  { name = "pcbReqCount", type = "ptr", dir = "in",  size = 4, to = "delta" },
+  { name = "pcbCurMaxFH", type = "ptr", dir = "out", size = 4, from = "total" },
+]
+
+# DosQueryFHState (Spec H7, R3; D-294): the word of the personality of the
+# entry, the fsOpenMode as DosOpen or DosSetFHState left it (0x42, 0xC2, 0x22
+# and 0x6042 in ArcaOS, test/fixtures/s0/HERENCIA.txt). An index that is not
+# an occupied entry, or out of the table, gives ERROR_INVALID_HANDLE
+# (observed: setfh_h0 estado=6).
+[[export]]
+ordinal = 276
+name = "DosQueryFHState"
+kind = "remote"
+op = "objects.query"
+on_bad_pointer = "error"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (firma, bsedos.h); observado en ArcaOS, H7 R0 y R3 (test/fixtures/s0/HERENCIA.txt)"
+status_map = { INVALID_HANDLE = "ERROR_INVALID_HANDLE", INVALID_ARGUMENT = "ERROR_INVALID_HANDLE", NOT_FOUND = "ERROR_INVALID_HANDLE" }
+params = [
+  { name = "hFile", type = "u32", to = "index" },
+  { name = "pMode", type = "ptr", dir = "out", size = 4, from = "attrs" },
+]
+
+# DosSetFHState (Spec H7, R3; D-294): only the bits 7 (NOINHERIT) and 12 to 14
+# change; any other bit gives ERROR_INVALID_PARAMETER before the call
+# (observed: 0xC2, 0x8000 and 0x100 give 87, and the mode DosQueryFHState
+# returns is rejected because of its access and sharing bits). The access and
+# sharing bits of the word are kept (observed: 0x80 on 0x42 gives 0xC2).
+[[export]]
+ordinal = 221
+name = "DosSetFHState"
+kind = "remote"
+op = "objects.set_attrs"
+on_bad_pointer = "error"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (firma, bsedos.h; cp1.inf, toc:1593 a toc:1596); observado en ArcaOS, H7 R0 (test/fixtures/s0/HERENCIA.txt, caso setfh)"
+fixed_value = { mask = "FH_SETTABLE" }
+status_map = { ACCESS_DENIED = "ERROR_INVALID_HANDLE", NOT_FOUND = "ERROR_INVALID_HANDLE", INVALID_ARGUMENT = "ERROR_INVALID_HANDLE", INVALID_HANDLE = "ERROR_INVALID_HANDLE" }
+params = [
+  { name = "hFile", type = "u32", to = "index" },
+  { name = "mode",  type = "u32", to = "value", bits = { tabla = [[7, 7], [12, 12], [13, 13], [14, 14]], else = "ERROR_INVALID_PARAMETER", source = "fuentes.md, «Procesos, handles, pipes y excepciones»: cp1.inf, toc:1593; observado en ArcaOS (setfh: 0xC2, 0x8000 y 0x100 dan 87; el bit 3, sin fuente, da 87 provisionalmente)" } },
+]
+
+# DosDupHandle (Spec H7, R3; D-287, 4; decision of 29 November 2026). The
+# target that *pHfile gives: 0xFFFFFFFF (cp1.inf, toc:372) and 0xFFFF
+# (observed) ask for a new handle (monitor.dup_target); an index below the
+# size of the table is taken even if it is not open (observed: M - 1 and
+# A + 10, over cp1.inf, D-178); from the size of the table to 0xFFFE,
+# ERROR_INVALID_TARGET_HANDLE (observed); from 0x10000 to 0xFFFFFFFE also 114,
+# a PROVISIONAL deviation: ArcaOS keeps only the low 16 bits of the target
+# (docs/investigacion/s0/2026-11-29d/HERENCIA.TXT, dup_limite). The copy loses
+# NOINHERIT (DUP_CLEAR). An invalid source gives ERROR_INVALID_HANDLE
+# (observed: origen_invalido=6).
+[[export]]
+ordinal = 260
+name = "DosDupHandle"
+kind = "remote"
+op = "objects.dup"
+on_bad_pointer = "error"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (firma, bsedos.h; cp1.inf, toc:372 a toc:375); observado en ArcaOS, H7 R0 y R3 (test/fixtures/s0/HERENCIA.txt)"
+fixed_value = { clear = "DUP_CLEAR" }
+status_map = { INVALID_HANDLE = "ERROR_INVALID_HANDLE", INVALID_ARGUMENT = "ERROR_INVALID_TARGET_HANDLE", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NOT_FOUND = "ERROR_INVALID_HANDLE", ACCESS_DENIED = "ERROR_ACCESS_DENIED" }
+params = [
+  { name = "hFile",  type = "u32", to = "index" },
+  { name = "pHfile", type = "ptr", dir = "inout", size = 4, to = "target", convert = "monitor.dup_target", from = "h" },
+]
 
 # Private ordinals (Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen»):
 # protocol between the OS/2 server and the DOSCALLS trampoline, not part of

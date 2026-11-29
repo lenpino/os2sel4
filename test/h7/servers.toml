@@ -105,6 +105,6 @@ bootfs = true                # receives the CPIO read-only (D-53)
 # DosWaitChild and DosKillProcess). The environment: PATH=D:\ for the search
 # of the EXE of DosExecPgm (decision 1 of R2) and HIJOSVAR=0, which S0.CMD
 # sets in ArcaOS (case vigente of HIJOS).
-startup = ["ABREEXE.EXE", "HIJOS.EXE"]
+startup = ["ABREEXE.EXE", "HIJOS.EXE", "HERENCIA.EXE"]   # HERENCIA: Spec H7, R3
 startup_env = ["HIJOSVAR=0", "PATH=D:\\"]
 calls = ["root", "proc", "objects", "memory", "console", "files", "time"]

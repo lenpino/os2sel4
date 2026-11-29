@@ -3,7 +3,8 @@
  * exact index, occupied, full table, generation on reuse, cancelled
  * reservation, query, close and proc_exit; pending entries and the
  * proc_exit by owner (BUG-002); a cancelled reservation keeps an existing
- * empty table (BUG-008).
+ * empty table (BUG-008). Spec H7, R3 (D-294): the word of the personality
+ * of each entry, the empty table of tabla_crear and set_attrs.
  */
 
 #include "prueba.h"
@@ -32,7 +33,7 @@ static enum os_status instalar(os_procid_t p, uint32_t index, uint32_t owner, os
     enum os_status st = tabla_reservar(&t, p, index, h);
 
     if (st == OS_OK)
-        tabla_publicar(&t, p, *h, owner, os_objid(1), 0xA);
+        tabla_publicar(&t, p, *h, owner, os_objid(1), 0xA, 0x42u);
     return st;
 }
 
@@ -239,6 +240,67 @@ static void cancelar_en_tabla_vacia(void)
     CHECK(tabla_de(&t, os_procid_make(5, 1)) == 0);
 }
 
+/* Spec H7, R3 (D-294): the word is published with the entry and goes away with it. */
+static void atributos(void)
+{
+    os_procid_t p = os_procid_make(3, 1);
+    const struct tabla_ent *e;
+    os_handle_t h, h2;
+
+    preparar();
+    CHECK_EQ(instalar(p, 1, CONSOLA, &h), OS_OK);
+    CHECK_EQ(tabla_consultar(&t, 3, 1, &e, &h2), OS_OK);
+    CHECK_EQ(e->attrs, 0x42u);
+    /* attrs = (attrs & ~mask) | (value & mask): the access and sharing bits stay. */
+    CHECK_EQ(tabla_fijar_attrs(&t, 3, 1, 0x7080u, 0x80u), OS_OK);
+    CHECK_EQ(e->attrs, 0xC2u);
+    CHECK_EQ(tabla_fijar_attrs(&t, 3, 1, 0x7080u, 0xFFFFFFFFu), OS_OK);
+    CHECK_EQ(e->attrs, 0x70C2u);
+    CHECK_EQ(tabla_fijar_attrs(&t, 3, 1, 0x7080u, 0), OS_OK);
+    CHECK_EQ(e->attrs, 0x42u);
+    /* Only an occupied entry of a live table, in range. */
+    CHECK_EQ(tabla_fijar_attrs(&t, 3, 0, 0x80u, 0x80u), OS_INVALID_HANDLE);
+    CHECK_EQ(tabla_fijar_attrs(&t, 3, HANDLES, 0x80u, 0x80u), OS_INVALID_ARGUMENT);
+    CHECK_EQ(tabla_fijar_attrs(&t, 4, 1, 0x80u, 0x80u), OS_NOT_FOUND);
+    CHECK_EQ(tabla_fijar_attrs(&t, PROCS, 1, 0x80u, 0x80u), OS_NOT_FOUND);
+    /* close: the free entry has no word; a new entry at the same index starts from its own. */
+    tabla_liberar(&t, 3, h);
+    CHECK_EQ(ents[3 * HANDLES + 1].attrs, 0);
+    CHECK_EQ(tabla_reservar(&t, p, 1, &h), OS_OK);
+    tabla_publicar(&t, p, h, CONSOLA, os_objid(1), 0xA, 0x22u);
+    CHECK_EQ(tabla_consultar(&t, 3, 1, &e, &h2), OS_OK);
+    CHECK_EQ(e->attrs, 0x22u);
+    /* proc_exit by owner and the deletion of the table clear the words too. */
+    CHECK_EQ(instalar(p, 2, DISCO, &h), OS_OK);
+    tabla_soltar_dueno(&t, &procs[3], DISCO);
+    CHECK_EQ(ents[3 * HANDLES + 2].attrs, 0);
+    tabla_borrar(&t, &procs[3]);
+    CHECK_EQ(ents[3 * HANDLES + 1].attrs, 0);
+}
+
+/* Spec H7, R3 (D-287): the empty table of a child that inherits nothing. */
+static void crear_vacia(void)
+{
+    os_procid_t p = os_procid_make(3, 1);
+    os_handle_t h;
+
+    preparar();
+    CHECK_EQ(tabla_crear(&t, p), OS_OK);
+    CHECK(tabla_de(&t, p) == &procs[3]);
+    CHECK_EQ(t.procs, 1);
+    CHECK_EQ(procs[3].n, 0);
+    CHECK_EQ(tabla_crear(&t, p), OS_ALREADY_EXISTS);
+    CHECK_EQ(tabla_crear(&t, os_procid_make(3, 2)), OS_ALREADY_EXISTS);   /* another generation */
+    CHECK_EQ(tabla_crear(&t, os_procid_make(0, 1)), OS_INVALID_ARGUMENT);
+    CHECK_EQ(tabla_crear(&t, os_procid_make(PROCS, 1)), OS_INVALID_ARGUMENT);
+    CHECK_EQ(tabla_crear(&t, os_procid((uint64_t)1 << 24 | 3)), OS_INVALID_ARGUMENT);
+    /* A cancelled reservation does not delete a table that it did not create. */
+    CHECK_EQ(tabla_reservar(&t, p, 0, &h), OS_OK);
+    tabla_cancelar(&t, p, h);
+    CHECK(tabla_de(&t, p) == &procs[3]);
+    CHECK_EQ(t.procs, 1);
+}
+
 int main(void)
 {
     PRUEBA(menor_libre_y_exacto);
@@ -250,5 +312,7 @@ int main(void)
     PRUEBA(proc_exit);
     PRUEBA(pendiente_y_salida_por_dueno);
     PRUEBA(cancelar_en_tabla_vacia);
+    PRUEBA(atributos);
+    PRUEBA(crear_vacia);
     return PRUEBA_FIN();
 }

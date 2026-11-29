@@ -7,12 +7,16 @@ D-289). Solo existe en B, porque el monitor necesita VT-x.
   caso `harderror`), `HIJOSP.EXE` (el hijo del caso `entorno_path`, que
   solo se encuentra por el `PATH` del padre) y `startup_env = ["HIJOSVAR=0", "PATH=D:\\"]`: el
   `PATH` para la búsqueda del EXE de `DosExecPgm` (decisión 1 de R2) y la
-  variable del caso `vigente`, que `S0.CMD` fija en ArcaOS.
+  variable del caso `vigente`, que `S0.CMD` fija en ArcaOS. Desde R3,
+  `HERENCIA.EXE` al final de `startup`: la herencia de handles, `DosDupHandle`,
+  `DosSetFHState` y `DosQueryFHState` (D-287, D-294). Sus archivos de
+  trabajo van a `C:\` (el volumen `ram`), porque el entorno no tiene `TMP`.
   `ABREEXE.EXE` es el binario de `scripts/s0-build.sh`, el mismo que corrió
   en ArcaOS en H7 R0 (`docs/investigacion/s0/2026-11-24/binarios/`).
 - **Prueba:** `scripts/test-h7.sh B` espera «os2: arranque terminado» en COM2
-  y compara COM1 con las referencias de ArcaOS `test/fixtures/s0/ABREEXE.txt`
-  y `HIJOS.txt` con `scripts/s0-compare.py` y las reglas de cada sonda. Las
+  y la última línea de `HERENCIA`, y compara COM1 con las referencias de
+  ArcaOS `test/fixtures/s0/ABREEXE.txt`, `HIJOS.txt` y, desde R3,
+  `HERENCIA.txt` con `scripts/s0-compare.py` y las reglas de cada sonda. Las
   excepciones de programa (tipo 1 y 2) de los hijos de `HIJOS` son
   esperadas; una terminación interna o de protocolo (tipo 3 o mayor) es una
   falla.

@@ -18,6 +18,7 @@ char falso_log[4096];
 uint64_t falso_sig_pid;
 int falso_task_falla;
 int falso_install_falla;
+int falso_inherit_falla;
 char falso_retenciones[1024];
 int falso_holds, falso_hold_falla;
 uint32_t falso_reserva_falla;
@@ -52,6 +53,7 @@ void falso_init(void)
     falso_sig_pid = 1;
     falso_task_falla = 0;
     falso_install_falla = 0;
+    falso_inherit_falla = 0;
     falso_retenciones[0] = 0;
     falso_holds = 0;
     falso_hold_falla = 0;
@@ -415,6 +417,15 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
     return falso_install_falla == (int)index + 1 ? OS_QUOTA_EXCEEDED : OS_OK;
 }
 
+/* Spec H7, R3: the inheritance of a child, noted like install. */
+static enum os_status objects_inherit(void *ctx, os_procid_t parent, os_procid_t child)
+{
+    (void)ctx;
+    (void)parent;
+    anotar("inherit", os_procid_v(child));
+    return falso_inherit_falla ? OS_QUOTA_EXCEEDED : OS_OK;
+}
+
 static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
 {
     size_t n = strlen(falso_retenciones);
@@ -505,6 +516,7 @@ const struct os2exec_ops falso_ops = {
     .files_hold = files_hold,
     .files_existe = files_existe,
     .objects_install = objects_install,
+    .objects_inherit = objects_inherit,
     .aviso = aviso,
 };
 
