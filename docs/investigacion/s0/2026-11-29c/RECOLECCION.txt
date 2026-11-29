@@ -1,0 +1,26 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-29c
+recolectada=2026-11-29T19:08:30Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=QUERYMEM LDTD
+salida=LDTD-SEGUNDA.TXT lineas=247
+salida=LDTD.TXT lineas=247
+salida=QUERYMEM-FLAG.TXT lineas=6
+salida=QUERYMEM-FLAGLIBRE.TXT lineas=10
+salida=QUERYMEM-FLAGRO.TXT lineas=10
+salida=QUERYMEM-PCB.TXT lineas=6
+salida=QUERYMEM-PCBLIBRE.TXT lineas=10
+salida=QUERYMEM-PCBRO.TXT lineas=10
+salida=QUERYMEM.TXT lineas=144
+binario=QUERYMEM.EXE sha256=fa65ee2bf9b890f86d96a5af412c16616a48941ddb6b85f161ac0639171bc0df fuentes=commit 75d59a8
+binario=QUERYMP.EXE sha256=d3e8b6bfe29d5c9e228c495481919b7315c0ab4079d70e58d6f296f371a90aad fuentes=commit 75d59a8
+binario=QUERYMF.EXE sha256=c839bcac34d15287e670910c26c899bce72641926cc4b2bad2dc5d1a77946264 fuentes=commit 75d59a8
+binario=QUERYMI.EXE sha256=596647b3493674d6288e65ad3098f2622649001225caed8f181ae16f5d58f701 fuentes=commit 75d59a8
+binario=LDTD.EXE sha256=66d5a304f8d69cd665125cf3fc5d623eb0bc9557413f68de3f5bd2e7d2f70a45 fuentes=commit 75d59a8
+# Los cinco binarios que usó la corrida, copiados de $S0_SHARED/S0/ (de las
+# 14:44, antes de la corrida de las 16:07), están en binarios/ con estos
+# mismos SHA-256; son los de out/s0/. Se corrió «S0 QUERYMEM LDTD» con sus
+# variantes (Spec H7, R2, cierre; D-293): las referencias se regeneran porque
+# las dos sondas registran el tamaño de su propio código, 12 bytes mayor
+# desde e3cde5b (s0_nombre en test/s0/lib/s0.c). LDTD-SEGUNDA.TXT es la
+# segunda ejecución de D-278 (2): no tiene referencia en test/fixtures/s0/.

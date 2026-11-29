@@ -1,3 +1,6 @@
+# Referencia normalizada de S0 (scripts/s0-collect.sh): LDTD
+# Origen: docs/investigacion/s0/2026-11-29c/LDTD.TXT
+# S0 LDTD.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
 S0 LDTD.sldt selector=0x1528
 S0 LDTD.datos apiret=0
 S0 LDTD.datos lar_zf=1
@@ -44,7 +47,7 @@ S0 LDTD.codigo32 lar_zf=1
 S0 LDTD.codigo32 lar=0x0000FA00
 S0 LDTD.codigo32 lar_a=0
 S0 LDTD.codigo32 lsl_zf=1
-S0 LDTD.codigo32 lsl=0x00001553
+S0 LDTD.codigo32 lsl=0x0000155F
 S0 LDTD.libre apiret=0
 S0 LDTD.libre free_apiret=0
 S0 LDTD.libre lar_zf=0
@@ -60,7 +63,7 @@ S0 LDTD.sel_000F lar_zf=1
 S0 LDTD.sel_000F lar=0x0000FA00
 S0 LDTD.sel_000F lar_a=0
 S0 LDTD.sel_000F lsl_zf=1
-S0 LDTD.sel_000F lsl=0x00001553
+S0 LDTD.sel_000F lsl=0x0000155F
 S0 LDTD.a4096 apiret=0
 S0 LDTD.a4096 pedido=0x00001000
 S0 LDTD.a4096 query_apiret=0
