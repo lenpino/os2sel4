@@ -178,9 +178,9 @@ esperar() {
                 paginacion_ok "$LOG" >&2 || return 1
                 sondas_ok "$LOG" >&2 || return 1
                 epocas_ok "$LOG" >&2 || return 1
-                tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P paginacion$' || { echo "test-s10p: falta «S10P paginacion» en COM1" >&2; return 1; }
-                tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P cruce$' || { echo "test-s10p: falta «S10P cruce» en COM1" >&2; return 1; }
-                tr -d '\r' < "$COM1_LOG" | grep -aq '^S10P remapeo$' || { echo "test-s10p: falta «S10P remapeo» en COM1" >&2; return 1; }
+                tr -d '\r' < "$COM1_LOG" | grep -a '^S10P paginacion$' >/dev/null || { echo "test-s10p: falta «S10P paginacion» en COM1" >&2; return 1; }
+                tr -d '\r' < "$COM1_LOG" | grep -a '^S10P cruce$' >/dev/null || { echo "test-s10p: falta «S10P cruce» en COM1" >&2; return 1; }
+                tr -d '\r' < "$COM1_LOG" | grep -a '^S10P remapeo$' >/dev/null || { echo "test-s10p: falta «S10P remapeo» en COM1" >&2; return 1; }
                 [ "$(tr -d '\r' < "$LOG" | grep -ac '^S10P medida ')" = 5 ] || { echo "test-s10p: faltan las cinco líneas «S10P medida»" >&2; return 1; }
                 echo "test-s10p: «S10P OK B» con los once casos, la paginación de diecisiete hilos, las sondas, la integración de épocas y el remapeo, en $((SECONDS - start)) s"
                 return 0

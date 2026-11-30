@@ -45,7 +45,7 @@ completo() {
     [ "$(printf '%s\n' "$lineas" | grep -ac '^monitor: selector ' || true)" -eq "$VUELTAS" ] || return 1
     [ "$(printf '%s\n' "$lineas" | grep -ac '^monitor: error interno ' || true)" -eq "$VUELTAS" ] || return 1
     [ "$(tr -d '\r' < "$COM1_LOG" | grep -acxF "S4 hola" || true)" -eq "$VUELTAS" ] || return 1
-    ! printf '%s\n' "$lineas" | sin_presupuestos | grep -aqE '^(memoria|objetos|consola): '
+    ! printf '%s\n' "$lineas" | sin_presupuestos | grep -aE '^(memoria|objetos|consola): ' >/dev/null
 }
 
 fallo() {

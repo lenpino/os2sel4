@@ -48,7 +48,7 @@ completo() {
     done
     ok=$(tr -d '\r' < "$log" | head -n "$previa" | grep -acxF "S5 probe OK" || true)
     [ "$ok" -eq "$SONDAS" ] || return 1
-    ! tr -d '\r' < "$log" | sin_presupuestos | grep -aq '^memoria: '
+    ! tr -d '\r' < "$log" | sin_presupuestos | grep -a '^memoria: ' >/dev/null
 }
 
 # Failure line that ends the test before the limit.

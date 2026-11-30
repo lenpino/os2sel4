@@ -31,7 +31,7 @@ COM1_LOG="$ROOT/out/B-n4/com1.log"
 esperar() {
     local timeout=$1 start=$SECONDS
     while [ $((SECONDS - start)) -lt "$timeout" ]; do
-        if tr -d '\r' < "$LOG" | grep -aq '^os2: arranque terminado$'; then
+        if tr -d '\r' < "$LOG" | grep -a '^os2: arranque terminado$' >/dev/null; then
             sleep 2
             echo "test-n4: arranque terminado en $((SECONDS - start)) s"
             return 0

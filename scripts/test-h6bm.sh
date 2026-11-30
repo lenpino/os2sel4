@@ -45,7 +45,7 @@ comprobar() {
         echo "un programa no terminó con código 0"
         return 2
     fi
-    if tr -d '\r' < "$LOG" | grep -aq 'os2: arranque terminado'; then
+    if tr -d '\r' < "$LOG" | grep -a 'os2: arranque terminado' >/dev/null; then
         echo "mediciones terminadas"
         return 0
     fi

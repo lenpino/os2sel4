@@ -31,12 +31,12 @@ REFERENCIA="$ROOT/test/fixtures/s0/LDTD.txt"
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
-    if tr -d '\r' < "$LOG" | grep -aqE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion'; then
+    if tr -d '\r' < "$LOG" | grep -aE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion' >/dev/null; then
         echo "error en COM2"
         return 2
     fi
-    if tr -d '\r' < "$COM1_LOG" | grep -aq '^S0 LDTD\.fin ok=1' &&
-        tr -d '\r' < "$LOG" | grep -aq 'os2: arranque terminado'; then
+    if tr -d '\r' < "$COM1_LOG" | grep -a '^S0 LDTD\.fin ok=1' >/dev/null &&
+        tr -d '\r' < "$LOG" | grep -a 'os2: arranque terminado' >/dev/null; then
         echo "LDTD terminó"
         return 0
     fi

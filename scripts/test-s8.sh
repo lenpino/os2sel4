@@ -50,7 +50,7 @@ completo() {
     [ "$ok" -eq "$SONDAS" ] || return 1
     ok=$(tr -d '\r' < "$COM1_LOG" | grep -acxF "S8 nativo" || true)
     [ "$ok" -eq "$SONDAS" ] || return 1
-    ! tr -d '\r' < "$log" | sin_presupuestos | grep -aqE '^(memoria|objetos|consola): '
+    ! tr -d '\r' < "$log" | sin_presupuestos | grep -aE '^(memoria|objetos|consola): ' >/dev/null
 }
 
 # Failure line that ends the test before the limit.

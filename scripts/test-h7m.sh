@@ -39,11 +39,11 @@ BINARIOS="out/B-h7m/os2sel4.iso out/B-h7m/kernel.elf out/B-h7m/roottask.elf out/
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
     if tr -d '\r' < "$LOG" |
-        grep -aqE 'os2: carga .* falla|os2: execpgm .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion tipo=[1-9]'; then
+        grep -aE 'os2: carga .* falla|os2: execpgm .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion tipo=[1-9]' >/dev/null; then
         echo "error en COM2"
         return 2
     fi
-    if tr -d '\r' < "$LOG" | grep -aq 'os2: arranque terminado'; then
+    if tr -d '\r' < "$LOG" | grep -a 'os2: arranque terminado' >/dev/null; then
         echo "CARGALAT terminó"
         return 0
     fi
