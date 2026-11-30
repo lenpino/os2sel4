@@ -36,9 +36,11 @@ Los archivos de trabajo van a `%TMP%` (o `C:\`) y se borran al final.
 los handles 0 a 2 y escribe el resultado en `OUT\HERENCIA-CONSOLA.TXT`, no
 en esos handles. Se corre a mano desde el indicador de `CMD.EXE`, en la
 carpeta `S0`, sin redirección: así los handles estándar son la consola de
-la sesión. Escribe su propia línea `fin`. Su resultado reemplazará el modo
-provisional 0x42 de los handles de consola de os2sel4
-(`GEN_DOSCALLS_CONSOLE_ATTRS`). `S0.CMD` no la corre.
+la sesión. Escribe su propia línea `fin`. `S0.CMD` no la corre. La corrida
+de `docs/investigacion/s0/2026-11-29f/` dio el modo 0x00080042 en los tres
+handles, que os2sel4 usa desde entonces (`GEN_DOSCALLS_CONSOLE_ATTRS`, antes
+0x42 provisional). La variante es solo de ArcaOS: no tiene referencia en
+`test/fixtures/s0/`.
 
 ## Comparación dual (R3)
 

@@ -219,7 +219,7 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
             return st;
     }
 #endif
-    /* The word of the console handles: GEN_DOSCALLS_CONSOLE_ATTRS, provisional (D-294). */
+    /* The word of the console handles: GEN_DOSCALLS_CONSOLE_ATTRS, observed in ArcaOS (D-294). */
     return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY,
                                GEN_DOSCALLS_CONSOLE_ATTRS, &h);
 }

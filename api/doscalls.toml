@@ -32,8 +32,8 @@ value = 0x4000
 source = "Observado en ArcaOS, H7 R0: el hijo ve F (0x6042) con 0x2042, sin OPEN_FLAGS_WRITE_THROUGH y con OPEN_FLAGS_FAIL_ON_ERROR (test/fixtures/s0/HERENCIA.txt, hijo1_h3 modo=0x00002042); cp1.inf, toc:1593, dice que los bits 12 a 14 no se heredan: FAIL_ON_ERROR (bit 13) lo contradice y NO_CACHE (bit 12) no se probó, así que no se borra"
 [[constant]]
 name = "CONSOLE_ATTRS"
-value = 0x42
-source = "PROVISIONAL (decisión del 29 de noviembre de 2026): modo de los handles 0 a 2 de un proceso sin padre, pendiente de observar en ArcaOS con la variante HERENCIA CONSOLA"
+value = 0x80042
+source = "Observado en ArcaOS, variante HERENCIA CONSOLA (docs/investigacion/s0/2026-11-29f/HERENCIA-CONSOLA.TXT): los handles 0 a 2 de la consola de la sesión dan DosQueryFHState 0x00080042; el bit 19 (0x80000) no está en bsedos.h y su significado es desconocido"
 
 [[export]]
 ordinal = 224

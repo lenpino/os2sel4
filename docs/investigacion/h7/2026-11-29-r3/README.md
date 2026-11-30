@@ -63,7 +63,7 @@ relativos a A, el primer archivo que abre el padre.
 | `INHERIT_CLEAR` | 0x4000 | Observado en R0: F pasa de 0x6042 a 0x2042 en el hijo. |
 | `DUP_CLEAR` | 0x80 | Observado en R0, diferencia 5. |
 | `FH_SETTABLE` | 0x7080 | `cp1.inf`, `toc:1593`; el bit 7 está observado. |
-| `CONSOLE_ATTRS` | 0x42 | Provisional, sin observación. |
+| `CONSOLE_ATTRS` | 0x80042 | Observado después del cierre (sección 8); antes, 0x42 provisional. |
 
 `WRITE_THROUGH` (0x4000) en la herencia sí está cubierto por la sonda: la
 línea `hijo1_h3 modo=0x00002042` de `test/fixtures/s0/HERENCIA.txt`.
@@ -142,3 +142,22 @@ línea del caso principal.
 - **Evaluar el recorte a 16 bits** en la conversión del mapa (decisión 2).
 - **Tamaño de la tabla.** La tabla de os2sel4 no crece; un delta distinto
   de 0 en `DosSetRelMaxFH` es una desviación documentada.
+
+## 8. Después del cierre (29 de noviembre de 2026)
+
+- **`*pHfile` con 114.** `HERENCIA` registra el valor que queda en `*pHfile`
+  después de cada rechazo con 114 (`b9b94d2`). En ArcaOS es 0 en todos los
+  casos (`docs/investigacion/s0/2026-11-29e/`). Frente a la corrida de R3,
+  la salida cruda solo agrega esas 8 líneas; las otras 554 son idénticas.
+  La referencia es ahora de este binario (D-293), y `reglas.txt` lo
+  clasifica como desviación de D-128 con el valor observado.
+- **Consola.** La variante `HERENCIA CONSOLA`, corrida con `HERENCIA.EXE
+  CONSOLA` desde el indicador de `CMD.EXE`, da en los handles 0 a 2 el modo
+  0x00080042, el tipo 1 y el atributo 0x8083
+  (`docs/investigacion/s0/2026-11-29f/HERENCIA-CONSOLA.TXT`). El modo
+  reemplaza al 0x42 provisional (`GEN_DOSCALLS_CONSOLE_ATTRS`). El bit
+  0x00080000 es el mismo que tiene A + 1; su significado sigue desconocido.
+  El atributo de A + 1 (0xC981) no es el de la consola (0x8083), así que
+  A + 1 no es la consola de la sesión.
+- **Scripts.** La corrección de `tr | grep -q` en los ocho scripts está en
+  `c0e49b0`, fuera de H7.

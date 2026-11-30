@@ -21,11 +21,13 @@ excluir mapa_*.*
 # The count of valid handles from A to A + 16 includes A + 1 and A + 4.
 excluir *_h.validos_desde_a
 #
-# Mode of the console handles of a process without a parent (decision of 29
-# November 2026): 0x42 in os2sel4, PROVISIONAL until the variant HERENCIA
-# CONSOLA runs in ArcaOS. In ArcaOS the probe ran with handle 1 redirected by
-# S0.CMD to a file (0x21). Only the value of the mode is excluded: the
-# APIRET of DosQueryFHState (redir.h1_restaurado) is compared.
+# Mode of handle 1 after the redirection is undone: in ArcaOS the probe runs
+# with handle 1 redirected by S0.CMD to a file (0x21); in os2sel4 it is the
+# console of a process without a parent, 0x00080042, the mode observed on the
+# console of an ArcaOS session (variant HERENCIA CONSOLA, docs/investigacion/
+# s0/2026-11-29f/). The two handles are not the same object, so only the
+# value of the mode is excluded: the APIRET of DosQueryFHState
+# (redir.h1_restaurado) is compared.
 excluir redir.modo
 #
 # Decision 2 of R3: DosDupHandle with a target from 0x10000 to 0xFFFFFFFE

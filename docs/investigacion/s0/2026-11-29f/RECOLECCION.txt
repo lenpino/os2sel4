@@ -1,0 +1,18 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-29f
+recolectada=2026-11-30T01:38:57Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=HERENCIA
+salida=HERENCIA-CONSOLA.TXT lineas=17
+salida=HERENCIA.TXT lineas=564
+binario=HERENCIA.EXE sha256=df6f9ba1c26f9d46b02dfc53a258bba6a722568e3f44d45d0e63923a68a90d8e fuentes=commit b9b94d2
+# El binario, copiado de $S0_SHARED/S0/, está en binarios/ con este SHA-256;
+# es el mismo de 2026-11-29e (commit b9b94d2). HERENCIA-CONSOLA.TXT es la
+# variante CONSOLA, corrida a mano desde el indicador de CMD.EXE con
+# «HERENCIA.EXE CONSOLA», sin redirección (Spec H7, R3): los handles 0 a 2
+# son la consola de la sesión, con modo 0x00080042, tipo 1 y atributo
+# 0x8083. HERENCIA.TXT es una corrida más de «S0 HERENCIA» a las 22:36,
+# idéntica línea por línea a la de 2026-11-29e: la referencia de
+# test/fixtures/s0/ sigue siendo la de 2026-11-29e. La variante es solo de
+# ArcaOS (os2sel4 no la corre), así que no tiene referencia en
+# test/fixtures/s0/.

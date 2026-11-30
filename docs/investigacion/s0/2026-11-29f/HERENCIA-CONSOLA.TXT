@@ -1,0 +1,17 @@
+S0 HERENCIA.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
+S0 HERENCIA.consola_h0 estado=0
+S0 HERENCIA.consola_h0 modo=0x00080042
+S0 HERENCIA.consola_h0 htype=0
+S0 HERENCIA.consola_h0 tipo=0x00000001
+S0 HERENCIA.consola_h0 attr=0x00008083
+S0 HERENCIA.consola_h1 estado=0
+S0 HERENCIA.consola_h1 modo=0x00080042
+S0 HERENCIA.consola_h1 htype=0
+S0 HERENCIA.consola_h1 tipo=0x00000001
+S0 HERENCIA.consola_h1 attr=0x00008083
+S0 HERENCIA.consola_h2 estado=0
+S0 HERENCIA.consola_h2 modo=0x00080042
+S0 HERENCIA.consola_h2 htype=0
+S0 HERENCIA.consola_h2 tipo=0x00000001
+S0 HERENCIA.consola_h2 attr=0x00008083
+S0 HERENCIA.fin errorlevel=0

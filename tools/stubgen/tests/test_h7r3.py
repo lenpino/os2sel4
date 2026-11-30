@@ -25,10 +25,10 @@ class ConstantesDelMapa(unittest.TestCase):
         h = t["include/gen_doscalls_const.h"]
         for linea in ("#define GEN_DOSCALLS_FH_SETTABLE 0x7080u", "#define GEN_DOSCALLS_DUP_CLEAR 0x80u",
                       "#define GEN_DOSCALLS_INHERIT_EXCLUDE 0x80u", "#define GEN_DOSCALLS_INHERIT_CLEAR 0x4000u",
-                      "#define GEN_DOSCALLS_CONSOLE_ATTRS 0x42u"):
+                      "#define GEN_DOSCALLS_CONSOLE_ATTRS 0x80042u"):
             self.assertIn(linea, h)
         # Every constant carries its source in the header.
-        self.assertIn("PROVISIONAL", h)
+        self.assertIn("HERENCIA-CONSOLA.TXT", h)
         self.assertNotIn("#include", h)
 
     def test_duplicada(self):
