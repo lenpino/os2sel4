@@ -120,12 +120,16 @@ static void caso_capacidad(const char *c, ULONG cb)
     } while (escritos != antes || (DosSleep(300), escritos != antes));
     s0_dec(c, "capacidad", escritos);
     parar = 1;
-    /* Unblocks the writer: it sees parar after its pending write. */
-    do
-        rc = DosRead(r, b, sizeof b, &n);
-    while (rc == 0 && n == sizeof b);
+    /* One read unblocks the writer: it sees parar after its pending write and
+     * ends. Then the write end is closed and the rest is read up to the end
+     * of data (R4: reading until a short read hung when capacity + 1 is a
+     * multiple of 512, as with cb 65535). */
+    DosRead(r, b, sizeof b, &n);
     DosWaitThread(&tid, DCWW_WAIT);
     DosClose(w);
+    do
+        rc = DosRead(r, b, sizeof b, &n);
+    while (rc == 0 && n != 0);
     DosClose(r);
 }
 
