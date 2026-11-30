@@ -40,6 +40,9 @@
  *   tabla_llena the table filled with DosDupHandle until it fails; with one
  *              free index and with none, DosCreatePipe; then whether the
  *              free index is still free (DosDupHandle to a new handle)
+ *   cap_65512, cap_65513 and cap_65534  the capacity around the 65512 that
+ *              cb 65535 gave in ArcaOS (last, so the earlier lines keep
+ *              their order)
  *
  * Handle map (Spec H7, R3; s0mapa.h): a snapshot of handles 0 to 63 before
  * and after the DosCreatePipe of crear, written from the read end to the
@@ -332,6 +335,11 @@ static void casos_r4(void)
         DosClose(copias[--k]);
     DosClose(r);
     DosClose(w);
+    /* Spec H7, R4 (decision of 30 November 2026): the limit of 65512 seen with
+     * cb 65535, at the values around it. After every earlier case. */
+    caso_capacidad("cap_65512", 65512);
+    caso_capacidad("cap_65513", 65513);
+    caso_capacidad("cap_65534", 65534);
 }
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
