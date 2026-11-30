@@ -9,7 +9,8 @@ returns a dict {relative path: text}.
 
 from modelo import (CLIENTES, CNODE_BITS, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
-                    VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, regiones_cspace)
+                    VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, difiere,
+                    regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
 
@@ -1310,6 +1311,13 @@ bool gen_monitor_open_mode(uint32_t fs_open_mode, gen_word_t *out);
 bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out);
 
 /*
+ * Conversión monitor.pipe_size (Spec H7, R4; D-295, 5): cb de DosCreatePipe a
+ * la capacidad en bytes: sus 16 bits bajos, o GEN_DOSCALLS_PIPE_DEFAULT_SIZE
+ * si dan 0. false: error interno.
+ */
+bool gen_monitor_pipe_size(uint32_t cb, gen_word_t *out);
+
+/*
  * Ganchos de la LDT (Spec H6b, R3; D-275, 9; regla A8.2): ldt_alloc tras un
  * DosAllocMem con APIRET 0 (addr, size y flags), ldt_free tras un DosFreeMem
  * con APIRET 0 (addr y size, los bytes con descriptor del objeto liberado) y
@@ -1581,7 +1589,11 @@ def _prototipo_defer(op):
 def _prototipo_reply(op):
     # Spec S10, R8 (D-209): in idl/os2/ the deferred reply carries an APIRET.
     args = ["gen_token_t token", "enum os_status st" if op.servicio.capa == "core" else "uint32_t st"]
-    # Spec H7, R2 (D-291, 4): a deferred reply carries no bytes (exec_pgm: no objname).
+    # Spec H7, R4 (D-296, 2): a bytes output with window (io.read) goes as the
+    # bytes the reply carries in the message; the implementer writes the
+    # window itself and passes 0 bytes when the request came by the window.
+    args += [f"const uint8_t *{c.nombre}, uint32_t {c.nombre}_len" for c in op.salidas if c.tipo == "bytes" and c.window]
+    # Spec H7, R2 (D-291, 4): no other bytes (exec_pgm: no objname).
     args += [f"{_ctipo(c.tipo)} {c.nombre}" for c in op.salidas if c.tipo != "bytes"]
     return f"void gen_{op.servicio.nombre}_{op.nombre}_reply({', '.join(args)})"
 
@@ -1596,7 +1608,8 @@ def _demux(s, servidor, srv):
                                          else " Devuelven un APIRET (idl/os2/).") + "\n */", ""]
     for op in s.operaciones:
         h.append(f"{_prototipo_impl(op)};")
-    diferidas = [op for op in s.operaciones if op.deferred]
+    # Spec H7, R4 (D-296, 2): also the protocol ops this server defers (servers.toml, defers).
+    diferidas = [op for op in s.operaciones if difiere(op, srv.por_nombre(servidor))]
     if diferidas:
         h += [
             "",
@@ -1758,7 +1771,7 @@ def _demux(s, servidor, srv):
             c.append("    }")
             continue
         c.append(f"        st = {llamada};")
-        if op.deferred:
+        if op in diferidas:
             c.append("        if (gen_defer_taken())")
             c.append("            return GEN_DEMUX_NO_REPLY;  /* D-200: responde gen_..._reply */")
         c.append("#ifdef GEN_CHECK_STATUS")
@@ -1815,6 +1828,14 @@ def _demux(s, servidor, srv):
         for x in op.salidas:
             if x.tipo != "bytes":
                 c.append(f"    rep.w[{wout[x.nombre]}] = {_a_palabra(x.tipo, x.nombre)};")
+        bytes_vent = [x for x in op.salidas if x.tipo == "bytes" and x.window]
+        if bytes_vent:
+            # Spec H7, R4 (D-296, 2): the bytes in the message, as the synchronous reply.
+            segs = _segmentos(op)
+            x = bytes_vent[0]
+            c += [f"    rep.nsegs = {len(segs)}u;",
+                  f"    rep.seg[{segs[x.nombre]}] = (uint8_t *){x.nombre};",
+                  f"    rep.seg_len[{segs[x.nombre]}] = {x.nombre}_len;"]
         c += ["    gen_defer_reply(token, &rep);", "}"]
     base = f"servers/{servidor}/gen_{s.nombre}_demux"
     return {
@@ -2206,6 +2227,8 @@ def cspace(m):
 #define GEN_WINDOW_TASK_PTR(k) ((uint8_t *)GEN_WINDOW_TASK(k))
 #define GEN_WINDOW_THRESHOLD {srv.window_threshold}u  /* hasta aquí, en el mensaje (D-224) */
 #define GEN_FILES_SPACE {srv.files_space}ull  /* bytes de datos del servidor files (Spec S12, D-255) */
+#define GEN_PIPES_SPACE {srv.pipes_space}u  /* bytes de los búferes del servidor pipes (Spec H7, R4; D-295, 5) */
+#define GEN_PIPES_MAX {srv.pipes_max}u  /* pipes del servidor pipes (Spec H7, R4; D-295, 5) */
 #define GEN_WINDOW_N {len(srv.con_ventana())}
 #define GEN_WINDOW_SERVERS {{ {ventanas} }}
 #define GEN_SLOT_WINDOW_VSPACE(id) ({reg["WINDOW_VSPACE"][0]} + (id))

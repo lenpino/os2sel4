@@ -65,8 +65,9 @@ class Produccion(unittest.TestCase):
         h = self.t["servers/console/gen_io_demux.h"]
         self.assertIn("kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, "
                       "uint32_t buf_len, os_size_t total, os_size_t chunk_off, os_size_t *written);", h)
-        self.assertIn("kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, uint8_t *buf, "
-                      "uint32_t buf_cap, os_size_t *n);", h)
+        # Spec H7, R4 (D-296, 2): io.read carries the total and the offset of the chunk too.
+        self.assertIn("kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, os_size_t total, "
+                      "os_size_t chunk_off, uint8_t *buf, uint32_t buf_cap, os_size_t *n);", h)
 
     def test_demux_valida_el_trozo_dentro_de_la_llamada(self):
         c = caso(self.t["servers/console/gen_io_demux.c"], 0x0901)
@@ -96,7 +97,7 @@ class Produccion(unittest.TestCase):
 
     def test_io_read_por_ventana(self):
         c = caso(self.t["servers/console/gen_io_demux.c"], 0x0905)
-        self.assertIn("req->nwords != 2", c)
+        self.assertIn("req->nwords != 4", c)   # h, the window word, total and offset (Spec H7, R4)
         self.assertIn("GEN_WINDOW_SERVER(caller->pid, caller->tid)", c)
         self.assertIn("rep->w[1] = (gen_word_t)os_size_v(n);", c)
         self.assertIn("enum os_status gen_io_read(uint32_t h, void *buf, uint32_t buf_cap, os_size_t *n);",
@@ -399,7 +400,7 @@ class FijoYNombre(unittest.TestCase):
 
 
 MAPA = "api/doscalls.toml"
-PCB_WRITE = 'from = "written", range_error = "INTERNAL", on_error = { value = 0, status = [5] }'
+PCB_WRITE = 'from = "written", range_error = "INTERNAL", on_error = { value = 0, status = [5, 109] }'   # 109: Spec H7, R4
 PHF = 'from = "h", on_error = { value = 0, status = [5, 12, 110] }'
 
 
@@ -421,7 +422,7 @@ class EnError(unittest.TestCase):
         self.assertIn("    if (ret != 0)\n        return ret;", cuerpo)
         f = funcion(d, "static uint32_t api_doscalls_282(uint32_t args, uint32_t ranura)")
         self.assertIn("uint32_t ret = api_doscalls_282_cuerpo(args, ranura);", f)
-        self.assertIn("    case ERROR_ACCESS_DENIED:\n        if (gen_guest_read(args + 12u, &dir, 4) != 0)", f)
+        self.assertIn("    case ERROR_ACCESS_DENIED: case ERROR_BROKEN_PIPE:\n        if (gen_guest_read(args + 12u, &dir, 4) != 0)", f)
         self.assertIn("valor = 0x0u;", f)
         self.assertIn("return gen_raise_exception(1u, 282u, dir);", f)   # on_bad_pointer = "exception"
         # DosOpen: phf is the second parameter; 487 on a late fault (on_bad_pointer = "error").
@@ -439,7 +440,7 @@ class EnError(unittest.TestCase):
 
     def test_apiret_inalcanzable(self):
         # 32 is not an APIRET of DosWrite.
-        self.rechaza("32 no es un APIRET que pueda dar DosWrite", (PCB_WRITE, PCB_WRITE.replace("[5]", "[5, 32]")))
+        self.rechaza("32 no es un APIRET que pueda dar DosWrite", (PCB_WRITE, PCB_WRITE.replace("[5, 109]", "[5, 109, 32]")))
 
     def test_apiret_de_otra_via(self):
         # 87 of DosOpen comes from the tables, not from objects.open: it is reachable.
@@ -449,11 +450,11 @@ class EnError(unittest.TestCase):
                                                                 "static uint32_t api_doscalls_273(uint32_t args)"))
 
     def test_lista_obligatoria(self):
-        self.rechaza("la lista de APIRET es obligatoria", (PCB_WRITE, PCB_WRITE.replace("[5]", "[]")))
-        self.rechaza("on_error", (PCB_WRITE, PCB_WRITE.replace(", status = [5]", "")))
+        self.rechaza("la lista de APIRET es obligatoria", (PCB_WRITE, PCB_WRITE.replace("[5, 109]", "[]")))
+        self.rechaza("on_error", (PCB_WRITE, PCB_WRITE.replace(", status = [5, 109]", "")))
 
     def test_repetido(self):
-        self.rechaza("5 repetido", (PCB_WRITE, PCB_WRITE.replace("[5]", "[5, 5]")))
+        self.rechaza("5 repetido", (PCB_WRITE, PCB_WRITE.replace("[5, 109]", "[5, 109, 5]")))
 
     def test_solo_salida_de_4_bytes(self):
         self.rechaza("on_error va en un ptr de salida de 4 bytes con from",
@@ -470,4 +471,4 @@ class EnError(unittest.TestCase):
         # An output whose range_error is an APIRET is written before that APIRET.
         self.rechaza("«pcbActual» da un APIRET después de escribirse",
                      (PCB_WRITE, 'from = "written", range_error = "ERROR_INVALID_PARAMETER", '
-                                 'on_error = { value = 0, status = [5] }'))
+                                 'on_error = { value = 0, status = [5, 109] }'))

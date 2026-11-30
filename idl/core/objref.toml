@@ -107,3 +107,30 @@ out = [
   { name = "rights", type = "u32" },
   { name = "action", type = "u32" },
 ]
+
+# Spec H7, R4 (D-295, 1): objects asks the owner to create an object with two
+# ends for (proc, h_r, h_w), handles it has reserved; the owner registers both
+# references itself (no objref.add afterwards). rights_r and rights_w are the
+# rights of each handle; the end of a later objref.add of obj (dup, inherit)
+# follows from its rights. size is opaque to objects (for pipes, the capacity
+# in bytes). On any status other than OK the owner keeps no reference and no
+# object: a failure on the second end undoes the first. INVALID_ARGUMENT: a
+# size the owner does not accept; NO_MEMORY: no room for the object or its
+# buffer; QUOTA_EXCEEDED: no room for the references; NOT_SUPPORTED: an owner
+# without such objects.
+[[op]]
+name = "create_pair"
+id = 5
+reply = true
+errors = ["INVALID_ARGUMENT", "NO_MEMORY", "QUOTA_EXCEEDED", "NOT_SUPPORTED"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "h_r",  type = "handle" },
+  { name = "h_w",  type = "handle" },
+  { name = "size", type = "size" },
+]
+out = [
+  { name = "obj",      type = "objid" },
+  { name = "rights_r", type = "u32" },
+  { name = "rights_w", type = "u32" },
+]

@@ -115,9 +115,9 @@ static void tabla_de_arranque(void)
 
     CHECK_EQ(GEN_ROOT_ID, GEN_SERVER_ROOT);
     CHECK_EQ(GEN_ROOT_CLIENTS, GEN_CLIENT(GEN_KIND_SERVER));
-    /* Amendment S8, Spec S9, Spec ST and Spec S12: time, memory, objects, proc, console, files,
-     * personality (D-124, D-125, D-188, D-197, D-256). */
-    CHECK_EQ(GEN_BOOT_NSERVERS, 7);
+    /* Amendment S8, Spec S9, Spec ST, Spec S12 and Spec H7 (R4): time, memory, objects, proc,
+     * console, files, pipes, personality (D-124, D-125, D-188, D-197, D-256, D-285). */
+    CHECK_EQ(GEN_BOOT_NSERVERS, 8);
     CHECK(strcmp(s[0].name, "time") == 0);
     CHECK_EQ(s[0].id, GEN_SERVER_TIME);
     CHECK_EQ(s[0].boot_order, 1);
@@ -164,11 +164,19 @@ static void tabla_de_arranque(void)
     CHECK_EQ(s[5].has_irq, 0);
     CHECK_EQ(s[5].window, 1);
     CHECK_EQ(s[5].clients, todos);
-    CHECK(strcmp(s[6].name, "os2") == 0);
+    /* Spec H7, R4 (D-285): pipes, with a window, without ports nor IRQ. */
+    CHECK(strcmp(s[6].name, "pipes") == 0);
+    CHECK_EQ(s[6].id, GEN_SERVER_PIPES);
     CHECK_EQ(s[6].boot_order, 7);
-    CHECK_EQ(s[6].priority, 190);
-    CHECK_EQ(s[6].personality, 1);
-    CHECK_EQ(s[6].bootfs, 1);
+    CHECK_EQ(s[6].n_ioports, 0);
+    CHECK_EQ(s[6].has_irq, 0);
+    CHECK_EQ(s[6].window, 1);
+    CHECK_EQ(s[6].clients, todos);
+    CHECK(strcmp(s[7].name, "os2") == 0);
+    CHECK_EQ(s[7].boot_order, 8);
+    CHECK_EQ(s[7].priority, 190);
+    CHECK_EQ(s[7].personality, 1);
+    CHECK_EQ(s[7].bootfs, 1);
     /* Spec S9 (D-199, D-200). */
     CHECK_EQ(GEN_MAX_PROCS, 63);
     CHECK_EQ(GEN_OS2_MAX_PROCS, 16);
@@ -176,13 +184,13 @@ static void tabla_de_arranque(void)
     CHECK_EQ(GEN_SLOT_DEFERRED(GEN_DEFERRED_SLOTS_PROC - 1), 3134);
     /* Spec S11 (D-223): the console has a window, so it implements proclife. */
     CHECK_EQ(GEN_IMPLEMENTS_PROCLIFE, (1u << GEN_SERVER_MEMORY) | (1u << GEN_SERVER_OBJECTS) | (1u << GEN_SERVER_TIME)
-                                      | (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_FILES));
+                                      | (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_FILES) | (1u << GEN_SERVER_PIPES));
     /* Spec ST: one wait per thread of every task, the whole DEFERRED region. */
     CHECK_EQ(GEN_DEFERRED_SLOTS_TIME, GEN_MAX_TASKS * GEN_MAX_THREADS);
     CHECK_EQ(GEN_SLOT_DEFERRED(GEN_DEFERRED_SLOTS_TIME - 1), 4095);
     CHECK_EQ(GEN_MAX_HANDLES, 256);
-    CHECK_EQ(GEN_IMPLEMENTS_IO, (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_FILES));
-    CHECK_EQ(GEN_IMPLEMENTS_OBJREF, (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_FILES));
+    CHECK_EQ(GEN_IMPLEMENTS_IO, (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_FILES) | (1u << GEN_SERVER_PIPES));
+    CHECK_EQ(GEN_IMPLEMENTS_OBJREF, (1u << GEN_SERVER_CONSOLE) | (1u << GEN_SERVER_FILES) | (1u << GEN_SERVER_PIPES));
     /* Spec S9 (D-197): notification of every owner server in proc, after VCPU. */
     CHECK_EQ(GEN_SLOT_NOTIFY_OWNER(0), 544);
     CHECK_EQ(GEN_SLOT_NOTIFY_OWNER(15), 559);

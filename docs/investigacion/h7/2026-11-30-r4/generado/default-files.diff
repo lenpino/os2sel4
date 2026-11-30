@@ -1,0 +1,86 @@
+diff -ru gen-antes/default/servers/files/gen_io_demux.c gen-despues/default/servers/files/gen_io_demux.c
+--- gen-antes/default/servers/files/gen_io_demux.c	2026-11-30 08:37:23
++++ gen-despues/default/servers/files/gen_io_demux.c	2026-11-30 19:26:39
+@@ -32,7 +32,7 @@
+         return 1;
+     switch (label) {
+     case 0x0901u:
+-        return st == OS_INVALID_HANDLE || st == OS_ACCESS_DENIED || st == OS_IO_ERROR;
++        return st == OS_INVALID_HANDLE || st == OS_ACCESS_DENIED || st == OS_IO_ERROR || st == OS_PEER_CLOSED;
+     case 0x0902u:
+         return st == OS_INVALID_HANDLE || st == OS_ACCESS_DENIED || st == OS_IO_ERROR;
+     case 0x0903u:
+@@ -104,11 +104,11 @@
+         os_size_t n = { 0 };
+         enum os_status st;
+ 
+-        if (req->nwords != 2 || req->nsegs != 1 || req->w[1] > GEN_WINDOW_BYTES || (req->w[1] != 0 && (req->seg_len[0] != 0 || !gen_ventana_valida(caller))) || (req->w[1] == 0 && (req->seg_len[0] > 65536u || req->seg_len[0] > gen_max_bytes())))
++        if (req->nwords != 4 || req->nsegs != 1 || req->w[1] > GEN_WINDOW_BYTES || (req->w[1] != 0 && (req->seg_len[0] != 0 || !gen_ventana_valida(caller))) || (req->w[1] == 0 && (req->seg_len[0] > 65536u || req->seg_len[0] > gen_max_bytes())) || req->w[3] > req->w[2] || (req->w[1] != 0 ? req->w[1] : (gen_word_t)req->seg_len[0]) > req->w[2] - req->w[3])
+             return responder(req, rep, OS_INVALID_ARGUMENT, 1);
+         buf_v = req->w[1] != 0 ? (uint8_t *)GEN_WINDOW_SERVER(caller->pid, caller->tid) : req->seg[0];
+         buf_n = req->w[1] != 0 ? (uint32_t)req->w[1] : req->seg_len[0];
+-        st = kal42_ipc_io_read(caller, os_handle(req->w[0]), buf_v, buf_n, &n);
++        st = kal42_ipc_io_read(caller, os_handle(req->w[0]), os_size(req->w[2]), os_size(req->w[3]), buf_v, buf_n, &n);
+ #ifdef GEN_CHECK_STATUS
+         if (!declarado(req->label, (uint32_t)st))
+             gen_status_undeclared(req->label, (uint32_t)st);
+diff -ru gen-antes/default/servers/files/gen_io_demux.h gen-despues/default/servers/files/gen_io_demux.h
+--- gen-antes/default/servers/files/gen_io_demux.h	2026-11-30 08:37:23
++++ gen-despues/default/servers/files/gen_io_demux.h	2026-11-30 19:26:39
+@@ -15,7 +15,7 @@
+ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h, const uint8_t *buf, uint32_t buf_len, os_size_t total, os_size_t chunk_off, os_size_t *written);
+ enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h);
+ enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence, os_offset_t *pos);
+-enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, uint8_t *buf, uint32_t buf_cap, os_size_t *n);
++enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, os_size_t total, os_size_t chunk_off, uint8_t *buf, uint32_t buf_cap, os_size_t *n);
+ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h, uint32_t *class, uint32_t *flags);
+ 
+ /*
+diff -ru gen-antes/default/servers/files/gen_objref_demux.c gen-despues/default/servers/files/gen_objref_demux.c
+--- gen-antes/default/servers/files/gen_objref_demux.c	2026-11-30 08:37:23
++++ gen-despues/default/servers/files/gen_objref_demux.c	2026-11-30 19:26:39
+@@ -30,6 +30,8 @@
+         return 0;
+     case 0x0A04u:
+         return st == OS_INVALID_ARGUMENT || st == OS_ACCESS_DENIED || st == OS_NOT_FOUND || st == OS_ALREADY_EXISTS || st == OS_BUSY || st == OS_NO_MEMORY || st == OS_QUOTA_EXCEEDED || st == OS_NOT_SUPPORTED;
++    case 0x0A05u:
++        return st == OS_INVALID_ARGUMENT || st == OS_NO_MEMORY || st == OS_QUOTA_EXCEEDED || st == OS_NOT_SUPPORTED;
+     }
+     return 0;
+ }
+@@ -95,6 +97,24 @@
+         rep->w[2] = (gen_word_t)rights;
+         rep->w[3] = (gen_word_t)action;
+         rep->seg_len[0] = 0;
++        return responder(req, rep, (uint32_t)st, 4);
++    }
++    case 0x0A05u: { /* objref.create_pair */
++        os_objid_t obj = { 0 };
++        uint32_t rights_r = 0;
++        uint32_t rights_w = 0;
++        enum os_status st;
++
++        if (req->nwords != 4 || req->nsegs != 0)
++            return responder(req, rep, OS_INVALID_ARGUMENT, 1);
++        st = kal42_ipc_objref_create_pair(caller, os_procid(req->w[0]), os_handle(req->w[1]), os_handle(req->w[2]), os_size(req->w[3]), &obj, &rights_r, &rights_w);
++#ifdef GEN_CHECK_STATUS
++        if (!declarado(req->label, (uint32_t)st))
++            gen_status_undeclared(req->label, (uint32_t)st);
++#endif
++        rep->w[1] = (gen_word_t)os_objid_v(obj);
++        rep->w[2] = (gen_word_t)rights_r;
++        rep->w[3] = (gen_word_t)rights_w;
+         return responder(req, rep, (uint32_t)st, 4);
+     }
+     default:
+diff -ru gen-antes/default/servers/files/gen_objref_demux.h gen-despues/default/servers/files/gen_objref_demux.h
+--- gen-antes/default/servers/files/gen_objref_demux.h	2026-11-30 08:37:23
++++ gen-despues/default/servers/files/gen_objref_demux.h	2026-11-30 19:26:39
+@@ -16,6 +16,7 @@
+ enum os_status kal42_ipc_objref_drop(const struct gen_caller *caller, os_procid_t proc, os_handle_t h);
+ enum os_status kal42_ipc_objref_drop_all(const struct gen_caller *caller, os_procid_t proc);
+ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_t proc, os_handle_t h, uint32_t disposition, uint32_t mode, os_size_t cbfile, const uint8_t *name, uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action);
++enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_procid_t proc, os_handle_t h_r, os_handle_t h_w, os_size_t size, os_objid_t *obj, uint32_t *rights_r, uint32_t *rights_w);
+ 
+ /*
+  * Desarma la petición, llama a la operación y arma la respuesta en rep.

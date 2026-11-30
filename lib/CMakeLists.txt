@@ -143,6 +143,11 @@ add_library(kal42_files STATIC files/files.c files/ram.c files/bootfs.c ${CMAKE_
 target_include_directories(kal42_files PUBLIC files ${OS2SEL4_GEN}/include ${CMAKE_SOURCE_DIR}/roottask)
 target_link_libraries(kal42_files PUBLIC kal42_objref)
 
+# Core of the pipes server (Spec H7, R4; D-285, D-295): buffers, ends and
+# deferred operations, standalone C, tested in the host (test/pipes/).
+add_library(kal42_pipes STATIC pipes/pipes.c)
+target_include_directories(kal42_pipes PUBLIC pipes ${OS2SEL4_GEN}/include)
+
 # Client route cache (Spec S8, R7; D-123): monitor and native processes.
 add_library(kal42_objclient STATIC objclient/objclient.c)
 target_include_directories(kal42_objclient PUBLIC objclient ${OS2SEL4_GEN}/include)
@@ -216,7 +221,7 @@ endfunction()
 
 foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos textses os2sem os2term
         os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_objclient os2sel4_lx os2sel4_os2exec
+        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_pipes kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})

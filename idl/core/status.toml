@@ -95,3 +95,12 @@ description = "fila fuera de rango"
 name = "INVALID_COLUMN"
 value = 17
 description = "columna fuera de rango"
+
+# D-296 (1) (Spec H7, R4; precision of D-128 of 30 November 2026): the other
+# end of the object was closed. pipes returns it in io.write when no reader is
+# left; DosWrite translates it to 109 by default. Value 18: 16 and 17 are
+# INVALID_ROW and INVALID_COLUMN, and 14 stays free.
+[[status]]
+name = "PEER_CLOSED"
+value = 18
+description = "el otro extremo se cerró"

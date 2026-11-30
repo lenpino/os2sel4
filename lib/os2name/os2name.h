@@ -89,3 +89,11 @@ uint32_t os2name_modo(uint32_t fs_open_mode);
  * decision of 29 November 2026).
  */
 uint32_t os2name_destino_dup(uint32_t destino);
+
+/*
+ * cb of DosCreatePipe to the capacity in bytes of objects.create_pair (Spec
+ * H7, R4; D-295, 5): its low 16 bits, and GEN_DOSCALLS_PIPE_DEFAULT_SIZE (512,
+ * observed with cb 0 and 65536) if they are 0. Provisional until the
+ * extended run of PIPES (cases cap_2 to cap_65537).
+ */
+uint32_t os2name_tam_pipe(uint32_t cb);

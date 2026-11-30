@@ -10,6 +10,6 @@ target_compile_definitions(monitor PRIVATE OS2_MEDIDAS OS2_MEDIDAS_DIFERIDAS)
 
 set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
-os2sel4_cpio(time memory objects proc console files monitor os2 FILES
+os2sel4_cpio(time memory objects proc console files pipes monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL ${S0}/CARGALAT.EXE)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

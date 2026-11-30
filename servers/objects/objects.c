@@ -336,6 +336,61 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
 }
 
 /*
+ * Spec H7, R4 (D-295, 1): an object with two ends for the calling process
+ * (badge), as open. The two lowest free indices are reserved (h_r, then h_w)
+ * and the owner creates the object with both references. All or nothing: a
+ * reservation or a rejection of the owner cancels both reservations (the
+ * owner keeps nothing, objref.create_pair); OK with rights out of range, or
+ * an invalid reply, drops both references (deshacer_apertura, as open).
+ */
+enum os_status kal42_ipc_objects_create_pair(const struct gen_caller *caller, uint32_t owner, os_size_t size,
+                                             uint32_t attrs_r, uint32_t attrs_w, os_handle_t *h_r, os_handle_t *h_w)
+{
+    os_procid_t proc;
+    os_objid_t obj = os_objid(0);
+    uint32_t rights_r = 0, rights_w = 0;
+    enum os_status st;
+
+    if (!es_proceso(caller) || caller->pid >= tabla.max_procs || !tabla.p[caller->pid].viva)
+        return OS_NOT_FOUND;
+    if (!dueno_valido(owner))
+        return OS_INVALID_ARGUMENT;
+    proc = tabla.p[caller->pid].proc;
+    if ((st = tabla_reservar(&tabla, proc, TABLA_MENOR_LIBRE, h_r)) != OS_OK)
+        return st;
+    if ((st = tabla_reservar(&tabla, proc, TABLA_MENOR_LIBRE, h_w)) != OS_OK) {
+        tabla_cancelar(&tabla, proc, *h_r);
+        return st;
+    }
+    st = gen_objref_create_pair(owner, proc, *h_r, *h_w, size, &obj, &rights_r, &rights_w);
+    switch (st) {
+    case OS_OK:
+        if (((rights_r | rights_w) & ~DERECHOS) != 0) {
+            registrar("objref.create_pair con derechos reservados", owner, rights_r | rights_w);
+            deshacer_apertura(proc, *h_w, owner);
+            deshacer_apertura(proc, *h_r, owner);
+            return OS_INTERNAL;
+        }
+        /* A native process gets the words in 0 (D-294, 1). */
+        tabla_publicar(&tabla, proc, *h_r, owner, obj, rights_r, caller->kind == GEN_KIND_OS2 ? attrs_r : 0);
+        tabla_publicar(&tabla, proc, *h_w, owner, obj, rights_w, caller->kind == GEN_KIND_OS2 ? attrs_w : 0);
+        return OS_OK;
+    case OS_INVALID_ARGUMENT:
+    case OS_NO_MEMORY:
+    case OS_QUOTA_EXCEEDED:
+    case OS_NOT_SUPPORTED:
+        tabla_cancelar(&tabla, proc, *h_w);
+        tabla_cancelar(&tabla, proc, *h_r);
+        return st;   /* the owner rejected the creation and kept nothing */
+    default:
+        registrar("objref.create_pair sin respuesta válida del dueño", owner, st);
+        deshacer_apertura(proc, *h_w, owner);
+        deshacer_apertura(proc, *h_r, owner);
+        return OS_INTERNAL;
+    }
+}
+
+/*
  * objref.drop_all on every owner of proc. The entries of an owner are freed
  * when it accepts; the table is deleted only when every owner accepted, so a
  * retry from proc (D-198) repeats only the failed ones. NOT_FOUND: no table.

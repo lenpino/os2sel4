@@ -210,7 +210,7 @@ class Conversion(Base):
 
     def test_conversion_desconocida(self):
         self.rechaza_e1("api/sleep.toml:export[20].params[msec].convert: conversión «monitor.plazo» no existe "
-                        "(admitidas: monitor.open_mode, monitor.dup_target, monitor.tick_deadline, monitor.sem_deadline, monitor.file_name, "
+                        "(admitidas: monitor.open_mode, monitor.dup_target, monitor.pipe_size, monitor.tick_deadline, monitor.sem_deadline, monitor.file_name, "
                         "monitor.exec_block)",
                         {"api/sleep.toml": ('convert = "monitor.tick_deadline"', 'convert = "monitor.plazo"')})
 

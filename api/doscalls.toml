@@ -34,6 +34,20 @@ source = "Observado en ArcaOS, H7 R0: el hijo ve F (0x6042) con 0x2042, sin OPEN
 name = "CONSOLE_ATTRS"
 value = 0x80042
 source = "Observado en ArcaOS, variante HERENCIA CONSOLA (docs/investigacion/s0/2026-11-29f/HERENCIA-CONSOLA.TXT): los handles 0 a 2 de la consola de la sesión dan DosQueryFHState 0x00080042; el bit 19 (0x80000) no está en bsedos.h y su significado es desconocido"
+# Spec H7, R4 (D-295, 1 and 5): the words of the two ends of DosCreatePipe and
+# the capacity when the low 16 bits of cb are 0.
+[[constant]]
+name = "PIPE_READ_ATTRS"
+value = 0x10
+source = "Observado en ArcaOS, H7 R0: DosQueryFHState del extremo de lectura da 0x00000010 (test/fixtures/s0/PIPES.txt, crear r_modo)"
+[[constant]]
+name = "PIPE_WRITE_ATTRS"
+value = 0x11
+source = "Observado en ArcaOS, H7 R0: DosQueryFHState del extremo de escritura da 0x00000011 (test/fixtures/s0/PIPES.txt, crear w_modo)"
+[[constant]]
+name = "PIPE_DEFAULT_SIZE"
+value = 512
+source = "Observado en ArcaOS, H7 R0: DosCreatePipe con cb 0 y con cb 65536 da 512 bytes (test/fixtures/s0/PIPES.txt, cap_0 y cap_65536); los 16 bits bajos de cb, D-295 (5), provisional"
 
 [[export]]
 ordinal = 224
@@ -50,7 +64,7 @@ source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 95–9
 params = [
   { name = "hFile", type = "u32", to = "h" },
   { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "INTERNAL", source = "fuentes.md, «DosQueryHType»: Control Program API, p. 96" } },
-  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 3]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168)" } },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 3], [3, 4], [5, 2]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168); extremos de un pipe, 3 el de lectura (entrada, 4) y 5 el de escritura (salida, 2), observado en H7 R0 (test/fixtures/s0/PIPES.txt, crear r_attr y w_attr)" } },
 ]
 
 # Spec ST (D-191) and its amendment E1 (D-215): DosSleep goes from the map to
@@ -218,11 +232,13 @@ op = "io.write"
 on_bad_pointer = "exception"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–91; «Nombres de las 11 importaciones»; «Observado en ArcaOS 5.0.8, sonda PUNTEROS» (excepción, D-172)"
 # written <= cbWrite by contract of io.write: out of range is INTERNAL (decision 18).
+# PEER_CLOSED (a pipe without readers) -> 109 with pcbActual = 0 (D-296, 1;
+# observed: PIPES, sin_lector).
 params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },
   { name = "cbWrite",   type = "u32" },
-  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "INTERNAL", on_error = { value = 0, status = [5] } },
+  { name = "pcbActual", type = "ptr", dir = "out", size = 4, from = "written", range_error = "INTERNAL", on_error = { value = 0, status = [5, 109] } },
 ]
 
 [[export]]
@@ -701,6 +717,28 @@ status_map = { INVALID_HANDLE = "ERROR_INVALID_HANDLE", INVALID_ARGUMENT = "ERRO
 params = [
   { name = "hFile",  type = "u32", to = "index" },
   { name = "pHfile", type = "ptr", dir = "inout", size = 4, to = "target", convert = "monitor.dup_target", from = "h" },
+]
+
+# DosCreatePipe (Spec H7, R4; D-285, D-295): objects.create_pair towards the
+# pipes server; the read end gets the lowest free index and the write end the
+# next one (D-295, 1). cb -> capacity in bytes (monitor.pipe_size): its low 16
+# bits, PIPE_DEFAULT_SIZE if they are 0 (D-295, 5; provisional until the
+# extended PIPES run). Fewer than two free indices -> 4, provisional until the
+# case tabla_llena; no room in pipes -> 8 (cp1.inf: 0 and 8).
+[[export]]
+ordinal = 239
+name = "DosCreatePipe"
+kind = "remote"
+op = "objects.create_pair"
+on_bad_pointer = "error"
+fixed_server = { owner = "pipes" }
+fixed_value = { attrs_r = "PIPE_READ_ATTRS", attrs_w = "PIPE_WRITE_ATTRS" }
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (firma, bsedos.h; cp1.inf, toc:267 a toc:270: retornos 0 y 8); observado en ArcaOS, H7 R0 (test/fixtures/s0/PIPES.txt)"
+status_map = { QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_NOT_ENOUGH_MEMORY" }
+params = [
+  { name = "phfRead",  type = "ptr", dir = "out", size = 4, from = "h_r" },
+  { name = "phfWrite", type = "ptr", dir = "out", size = 4, from = "h_w" },
+  { name = "cb",       type = "u32", to = "size", convert = "monitor.pipe_size" },
 ]
 
 # Private ordinals (Spec S6b, «Enmiendas de la IDL, del mapa y de stubgen»):

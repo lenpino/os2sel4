@@ -93,6 +93,9 @@ make -s -C "$ROOT/test/objref" run
 echo "== núcleo del servidor files (test/files, Spec S12): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/files" run
 
+echo "== núcleo del servidor pipes (test/pipes, Spec H7 R4): ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/pipes" run
+
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run
 

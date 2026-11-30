@@ -19,14 +19,16 @@ protocol = true
 # Every chunk carries the total length of the call and its own offset within
 # it (Spec S12, R1; D-255, 2): the caller fills them, and the operation is
 # the one of the (process, slot) of the caller. IO_ERROR: device failure
-# (decision 22).
+# (decision 22). PEER_CLOSED: the object has two ends and the other one was
+# closed (a pipe without readers; Spec H7, R4; D-296, 1).
+# An owner may defer it (servers.toml, defers; D-296, 2).
 [[op]]
 name = "write"
 id = 1
 reply = true
 route = "h"
 fragment = { sum = "written", total = "total", offset = "chunk_off" }
-errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR", "PEER_CLOSED"]
 in = [
   { name = "h",   type = "handle" },
   { name = "buf", type = "bytes", max = 65536, window = true },
@@ -70,13 +72,16 @@ out = [
 # most the length asked for and returns the effective amount n, and a chunk
 # with n below the length asked for (end of file) ends the call. A device
 # without input (the console, D-141) answers NOT_SUPPORTED. IO_ERROR: device
-# failure.
+# failure. Every chunk carries the total length of the call and its own
+# offset within it, as write (Spec H7, R4; D-296, 2): an owner that waits for
+# data (a pipe) waits only on the chunk of offset 0. An owner may defer it
+# (servers.toml, defers).
 [[op]]
 name = "read"
 id = 5
 reply = true
 route = "h"
-fragment = { sum = "n" }
+fragment = { sum = "n", total = "total", offset = "chunk_off" }
 errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR"]
 in = [
   { name = "h", type = "handle" },

@@ -134,7 +134,11 @@ class ProtocoloFiles(unittest.TestCase):
         codigo, err, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife", "files"]',
                                   'implements = ["objref", "xfer", "proclife", "files"]'),
                                  ("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]',
-                                  'implements = ["objref", "xfer", "proclife"]'))
+                                  'implements = ["objref", "xfer", "proclife"]'),
+                                 # Spec H7, R4: pipes implements io too, and defers two of its operations.
+                                 ("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]',
+                                  'implements = ["objref", "xfer", "proclife"]'),
+                                 ("idl/servers.toml", 'defers = ["io.read", "io.write"]\n', ""))
         self.assertEqual(codigo, 1)
         self.assertIn("el protocolo «io» no tiene implementadores", err)
 

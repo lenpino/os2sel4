@@ -131,6 +131,12 @@ bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
     return true;
 }
 
+bool gen_monitor_pipe_size(uint32_t cb, gen_word_t *out)
+{
+    *out = os2name_tam_pipe(cb);
+    return true;
+}
+
 uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
 {
     char canon[OS2NAME_CANON_MAX];

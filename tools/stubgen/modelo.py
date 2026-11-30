@@ -25,6 +25,9 @@ SERVIDOR_TIME = "time"
 OP_ALARMA = "alarm"  # time.alarm (SM, R1; D-218)
 PROTOCOLO_XFER = "xfer"  # Spec S11: drain of the transfer windows (D-223)
 PROTOCOLO_FILES = "files"   # Spec H7, R1 (D-289): the holds of the files server
+# Spec H7, R4 (D-296, 2): the only protocol whose operations an implementer may
+# defer (servers.toml, defers); no other protocol gets deferred support.
+PROTOCOLOS_DIFERIBLES = ("io",)
 SERVIDOR_MEMORIA = "memory"
 MODOS_STARTUP = ("serial", "parallel")
 ARCHIVO_SERVIDORES = "servers.toml"
@@ -388,6 +391,8 @@ CONVERSIONES = {
     "monitor.open_mode": Conversion("monitor.open_mode", "u32", "u32", "gen_monitor_open_mode"),
     # Spec H7, R3 (D-287, 4): the target of DosDupHandle read from its inout ptr.
     "monitor.dup_target": Conversion("monitor.dup_target", "u32", "u32", "gen_monitor_dup_target"),
+    # Spec H7, R4 (D-295, 5): cb of DosCreatePipe -> the capacity in bytes.
+    "monitor.pipe_size": Conversion("monitor.pipe_size", "u32", "size", "gen_monitor_pipe_size"),
     "monitor.tick_deadline": Conversion("monitor.tick_deadline", "u32", "instant", "gen_monitor_tick_deadline"),
     "monitor.sem_deadline": Conversion("monitor.sem_deadline", "u32", "instant", "gen_monitor_sem_deadline"),
     "monitor.file_name": Conversion("monitor.file_name", "addr", "bytes", "gen_monitor_file_name",
@@ -546,6 +551,7 @@ class Servidor:
     deferred_slots: int = 0  # Spec S9: bank of deferred replies (D-200)
     startup_mode: str = "serial"  # Spec S9: startup in series or in parallel (D-201)
     window: bool = False  # Spec S11: maps the transfer windows of its callers (D-222)
+    defers: list[str] = field(default_factory=list)  # Spec H7, R4: protocol ops it defers (D-296, 2)
 
 
 @dataclass
@@ -588,6 +594,8 @@ class Servidores:
     window_bits: int  # Spec S11: size of a transfer window (D-221)
     window_threshold: int  # Spec S11: above this, a window field goes by the window (D-224)
     files_space: int  # Spec S12, R2: bytes of file data of the files server (D-255, 3)
+    pipes_space: int  # Spec H7, R4: bytes of the buffers of the pipes server (D-295, 5)
+    pipes_max: int  # Spec H7, R4: pipes of the pipes server (D-295, 5)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -933,6 +941,22 @@ def _nombres(valor, archivo, clave):
     vistos = []
     for n in lista:
         _texto(n, archivo, clave, RE_NOMBRE_IDL)
+        if n in vistos:
+            raise ErrorEsquema(archivo, clave, f"«{n}» repetido")
+        vistos.append(n)
+    return vistos
+
+
+def _nombres_op(valor, archivo, clave):
+    """Spec H7, R4 (D-296, 2): non-empty list of distinct «service.op» names."""
+    lista = _lista(valor, archivo, clave)
+    if not lista:
+        raise ErrorEsquema(archivo, clave, "se esperaba al menos una operación")
+    vistos = []
+    for n in lista:
+        partes = _texto(n, archivo, clave).split(".")
+        if len(partes) != 2 or not all(RE_NOMBRE_IDL.fullmatch(x) for x in partes):
+            raise ErrorEsquema(archivo, clave, f"«{n}» no es «servicio.operación»")
         if n in vistos:
             raise ErrorEsquema(archivo, clave, f"«{n}» repetido")
         vistos.append(n)
@@ -2045,10 +2069,15 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
 # Spec S12, R2: bytes of file data of the files server; from one block to
 # 64 MB (the server keeps them in its own memory, D-140).
 RANGO_FILES_SPACE = (4096, 1 << 26)
+# Spec H7, R4 (D-295, 5): bytes of the pipe buffers, from one 512-byte block to
+# 16 MB, and the number of pipes.
+RANGO_PIPES_SPACE = (512, 1 << 24)
+RANGO_PIPES_MAX = (1, 1024)
 
 # Keys of [limits], all of them required (D-245, 8), and their ranges (E2).
 LIMITES = ("max_tasks", "max_threads", "task_untyped_bits", "load_window_bits", "max_handles", "max_procs",
-           "os2_max_procs", "os2_timer_interval", "os2_max_sems", "window_bits", "window_threshold", "files_space")
+           "os2_max_procs", "os2_timer_interval", "os2_max_sems", "window_bits", "window_threshold", "files_space",
+           "pipes_space", "pipes_max")
 RANGO_MAX_TASKS = (2, 256)
 RANGO_MAX_THREADS = (2, 16)
 RANGO_UNTYPED_BITS = (16, 28)
@@ -2234,6 +2263,8 @@ def _cargar_servidores(ruta, ruta_limites=None):
     window_bits = _entero(lim["window_bits"], al, "limits.window_bits", *RANGO_VENTANA_BITS)
     window_threshold = _entero(lim["window_threshold"], al, "limits.window_threshold", 0, MAX_BYTES)
     files_space = _entero(lim["files_space"], al, "limits.files_space", *RANGO_FILES_SPACE)
+    pipes_space = _entero(lim["pipes_space"], al, "limits.pipes_space", *RANGO_PIPES_SPACE)
+    pipes_max = _entero(lim["pipes_max"], al, "limits.pipes_max", *RANGO_PIPES_MAX)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -2241,7 +2272,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "irq", "personality", "bootfs", "cnode_bits", "untyped_bits",
-                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window"))
+                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window", "defers"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -2309,6 +2340,9 @@ def _cargar_servidores(ruta, ruta_limites=None):
             s.deferred_slots = _entero(t["deferred_slots"], archivo, f"{clave}.deferred_slots", 0, DEFERRED_MAX)
         if "window" in t:
             s.window = _bool(t["window"], archivo, f"{clave}.window")
+        # Spec H7, R4 (D-296, 2): checked against the IDL in _verificar_diferibles.
+        if "defers" in t:
+            s.defers = _nombres_op(t["defers"], archivo, f"{clave}.defers")
         if "startup_mode" in t:
             if not s.personality:
                 raise ErrorEsquema(archivo, f"{clave}.startup_mode",
@@ -2358,7 +2392,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
                      max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo),
-                     os2_max_sems, window_bits, window_threshold, files_space)
+                     os2_max_sems, window_bits, window_threshold, files_space, pipes_space, pipes_max)
     _verificar_cspace(srv)
     _verificar_ventanas(srv)
     return srv
@@ -2509,6 +2543,35 @@ def _verificar_s11(servicios, srv):
         if mem.exit_order != ultimo:
             raise ErrorEsquema(srv.archivo, f"server[{SERVIDOR_MEMORIA}].exit_order",
                                "memoria es la última en proclife (D-223)")
+
+
+def _verificar_diferibles(servicios, srv):
+    """Spec H7, R4 (D-296, 2): every operation of defers belongs to a protocol of
+    PROTOCOLOS_DIFERIBLES that the server implements and has a reply, and the
+    server has a bank of deferred replies (D-200). The server meets D-223 in
+    full: with window it already implements xfer and proclife (_verificar_s11)."""
+    ops = {f"{svc.nombre}.{op.nombre}": (svc, op) for svc in servicios for op in svc.operaciones}
+    for s in srv.servidores:
+        clave = f"server[{s.nombre}].defers"
+        for n in s.defers:
+            if n not in ops:
+                raise ErrorEsquema(srv.archivo, clave, f"«{n}» no es una operación de la IDL")
+            svc, op = ops[n]
+            if not svc.protocolo or svc.nombre not in PROTOCOLOS_DIFERIBLES:
+                raise ErrorEsquema(srv.archivo, clave, f"«{n}»: solo se difieren operaciones de "
+                                   f"{', '.join(PROTOCOLOS_DIFERIBLES)} (D-296, 2)")
+            if svc.nombre not in s.implements:
+                raise ErrorEsquema(srv.archivo, clave, f"«{n}»: el servidor no implementa {svc.nombre}")
+            if not op.reply:
+                raise ErrorEsquema(srv.archivo, clave, f"«{n}» no tiene respuesta")
+        if s.defers and s.deferred_slots == 0:
+            raise ErrorEsquema(srv.archivo, clave, f"el servidor «{s.nombre}» no tiene deferred_slots (D-200)")
+
+
+def difiere(op, servidor):
+    """Spec S9 and Spec H7, R4: the server defers op, by the IDL (deferred) or by
+    its defers in servers.toml (D-296, 2)."""
+    return op.deferred or f"{op.servicio.nombre}.{op.nombre}" in servidor.defers
 
 
 def _personalidad_exenta(servicios, pers):
@@ -2673,6 +2736,7 @@ def cargar(dirs_idl, dirs_api, archivo_servidores=None):
     servicios = _cargar_idl(dirs_idl, servidores, nombres_estado, nombres_error, rutas_servicios)
     _verificar_s9(servicios, servidores)
     _verificar_s11(servicios, servidores)
+    _verificar_diferibles(servicios, servidores)
     ops = {op.nombre_completo: op for s in servicios for op in s.operaciones}
     por_omision = {t.estado: t.apiret for t in traducciones}
     dlls = _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, servidores,

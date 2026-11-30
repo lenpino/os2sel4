@@ -1,2 +1,13 @@
-# Comparison rules of PIPES (scripts/s0-compare.py; Spec H7, R0).
-# Written before the first ArcaOS run: the rules are reviewed with it.
+# Comparison rules of PIPES (scripts/s0-compare.py; Spec H7, R0 and R4).
+# Reviewed with the os2sel4 run of the image h7 (R4). The rest of the output
+# is compared exactly.
+#
+# Decision 1 of R3 (29 November 2026), applied to PIPES: only relations
+# between the handles the probe opens are compared, not the absolute deltas.
+# In ArcaOS the handle after the read end (A + 1 of HERENCIA: a character
+# device, type 1, attribute 0xC981) is taken before DosCreatePipe, so the
+# write end is the read end + 2; os2sel4 has no such handle, so it is the
+# read end + 1. Both take the lowest free indices, read end first (D-295, 1).
+# The snapshots of handles 0 to 63 around DosCreatePipe show those handles.
+excluir crear.w_menos_r
+excluir mapa_*.*

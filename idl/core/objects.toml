@@ -164,3 +164,30 @@ in = [
   { name = "exclude", type = "u32" },
   { name = "clear",   type = "u32" },
 ]
+
+# Spec H7, R4 (D-295, 1): an object with two ends (a pipe) for the calling
+# process (badge), as open. Reserves the two lowest free indices (h_r first,
+# then h_w), calls objref.create_pair of owner, which creates the object and
+# registers both references, and publishes both entries, h_r with attrs_r and
+# h_w with attrs_w (a native caller gets 0, D-294, 1). All or nothing: if a
+# reservation or the owner fails, both reservations are cancelled; if the
+# owner answered OK with bad rights, or did not answer properly, both
+# references are dropped with objref.drop. size is opaque here (the owner
+# validates it). NOT_FOUND: the caller has no table; QUOTA_EXCEEDED: fewer
+# than two free indices; INVALID_ARGUMENT: owner does not implement objref
+# (or the owner rejected size); INTERNAL: the owner did not answer properly.
+[[op]]
+name = "create_pair"
+id = 10
+reply = true
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "QUOTA_EXCEEDED", "NO_MEMORY", "NOT_SUPPORTED", "INTERNAL"]
+in = [
+  { name = "owner",   type = "u32" },
+  { name = "size",    type = "size" },
+  { name = "attrs_r", type = "u32" },
+  { name = "attrs_w", type = "u32" },
+]
+out = [
+  { name = "h_r", type = "handle" },
+  { name = "h_w", type = "handle" },
+]

@@ -47,9 +47,9 @@ class VentanaLimites(unittest.TestCase):
         codigo, err, h, c = generar()
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_BITS 14", h)
-        # console and files (Spec S12, R2) and, since Spec H7 (R2; D-290), os2.
-        self.assertIn("#define GEN_WINDOW_N 3", h)
-        self.assertIn("#define GEN_WINDOW_SERVERS { 1, 3, 9 }", h)
+        # console and files (Spec S12, R2), since Spec H7 (R2; D-290), os2, and since R4, pipes.
+        self.assertIn("#define GEN_WINDOW_N 4", h)
+        self.assertIn("#define GEN_WINDOW_SERVERS { 1, 3, 9, 10 }", h)
         self.assertIn("#define GEN_WINDOW_TASK_BASE 0x1200000000ull", h)
         self.assertIn("#define GEN_WINDOW_SERVER_BASE 0x6000000000ull", h)
         self.assertIn("#define GEN_WINDOW_STEP 0x20000ull", h)
@@ -77,8 +77,9 @@ class VentanaLimites(unittest.TestCase):
                                     ("api/viocalls.toml", None, None), ("api/kbdcalls.toml", None, None),
                                     ("idl/servers.toml", "window = true ", "window = false "),
                                     ("idl/servers.toml", "window = true ", "window = false "),
+                                    ("idl/servers.toml", "window = true ", "window = false "),   # pipes (Spec H7, R4)
                                     ("idl/core/io.toml", ", window = true", ""),
-                                    ("idl/core/io.toml", 'fragment = { sum = "n" }\n', ""),
+                                    ("idl/core/io.toml", 'fragment = { sum = "n", total = "total", offset = "chunk_off" }\n', ""),
                                     ("idl/core/io.toml", 'max = 65536, window = true, count = "n"', "max = 440"))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_N 1", h)
@@ -100,14 +101,14 @@ class Xfer(unittest.TestCase):
         self.assertIn("implementa xfer", err)
 
     def test_window_sin_proclife(self):
-        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 2               # before memory (Spec S11, D-223)\n',
+        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 3               # before memory (Spec S11, D-223)\n',
                                      'implements = ["io", "objref", "xfer"]\n'))
         self.assertEqual(codigo, 1)
         self.assertIn("implementa proclife", err)
 
     def test_memoria_no_al_final(self):
-        # Memory is 4 since Spec S12, R2 (files is 3): the console after it.
-        codigo, err, _, _ = generar(("idl/servers.toml", "exit_order = 2               # before memory", "exit_order = 5               # before memory"))
+        # Memory is 5 since Spec H7, R4 (D-295, 3): the console after it.
+        codigo, err, _, _ = generar(("idl/servers.toml", "exit_order = 3               # before memory", "exit_order = 6               # before memory"))
         self.assertEqual(codigo, 1)
         self.assertIn("última en proclife", err)
 

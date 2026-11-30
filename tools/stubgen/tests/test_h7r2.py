@@ -20,7 +20,7 @@ SERVERS = "idl/servers.toml"
 FILES_IMPL = 'implements = ["io", "objref", "xfer", "proclife", "files"]'
 BLOQUE = '{ name = "block", type = "bytes", max = 16384, window = true }'
 PNAME = 'convert = "monitor.exec_block", convert_with = ["pArg", "pEnv"]'
-EXIT_FILES = "exit_order = 3               # before memory (D-223)\n"
+EXIT_FILES = "exit_order = 4               # before memory (D-223)\n"   # 4 since Spec H7, R4 (D-295, 3)
 VENTANA_OS2 = "window = true                # only os2proc.exec_pgm"
 PRES = 'from = ["code_terminate", "code_result"] },\n  { name = "pName"'
 

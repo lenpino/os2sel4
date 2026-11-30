@@ -11,12 +11,15 @@ D-289). Solo existe en B, porque el monitor necesita VT-x.
   `HERENCIA.EXE` al final de `startup`: la herencia de handles, `DosDupHandle`,
   `DosSetFHState` y `DosQueryFHState` (D-287, D-294). Sus archivos de
   trabajo van a `C:\` (el volumen `ram`), porque el entorno no tiene `TMP`.
+  Desde R4, el servidor `pipes` (D-285, D-295) y `PIPES.EXE` al final de
+  `startup`: los pipes anónimos, con su hijo `PIPES.EXE H eco` del caso
+  `redir`.
   `ABREEXE.EXE` es el binario de `scripts/s0-build.sh`, el mismo que corrió
   en ArcaOS en H7 R0 (`docs/investigacion/s0/2026-11-24/binarios/`).
 - **Prueba:** `scripts/test-h7.sh B` espera «os2: arranque terminado» en COM2
-  y la última línea de `HERENCIA`, y compara COM1 con las referencias de
-  ArcaOS `test/fixtures/s0/ABREEXE.txt`, `HIJOS.txt` y, desde R3,
-  `HERENCIA.txt` con `scripts/s0-compare.py` y las reglas de cada sonda. Las
+  y la última línea de `HERENCIA` y de `PIPES`, y compara COM1 con las
+  referencias de ArcaOS `test/fixtures/s0/ABREEXE.txt`, `HIJOS.txt`, desde
+  R3, `HERENCIA.txt` y, desde R4, `PIPES.txt` con `scripts/s0-compare.py` y las reglas de cada sonda. Las
   excepciones de programa (tipo 1 y 2) de los hijos de `HIJOS` son
   esperadas; una terminación interna o de protocolo (tipo 3 o mayor) es una
   falla.

@@ -201,6 +201,13 @@ source = "fuentes.md, «Errores de TEXT32» (H6 R7): kbd.doc, RETURNS de las cua
 # traducción»). ALREADY_EXISTS, QUOTA_EXCEEDED and BUSY have none: the API that
 # may receive them declares it. INTERNAL is not translated.
 
+# Spec H7, R4 (D-296, 1): writing on a pipe without readers (observed, case
+# sin_lector of PIPES).
+[[error]]
+name = "ERROR_BROKEN_PIPE"
+value = 109
+source = "fuentes.md, «Procesos, handles, pipes y excepciones (Spec H7, R0)»: bseerr.h; observado en ArcaOS, sonda PIPES, caso sin_lector (docs/investigacion/s0/2026-11-29d/)"
+
 [[status_map]]
 status = "NO_MEMORY"
 apiret = "ERROR_NOT_ENOUGH_MEMORY"
@@ -331,3 +338,8 @@ source = "fuentes.md, EXECERR: observado en ArcaOS (D-203), un archivo que no es
 name = "ERROR_INVALID_PROCID"
 value = 303
 source = "fuentes.md, «Procesos, handles, pipes y excepciones»: bseerr.h; cp1.inf, toc:706; observado: DosKillProcess sobre un PID ya recogido (HIJOS)"
+
+[[status_map]]
+status = "PEER_CLOSED"
+apiret = "ERROR_BROKEN_PIPE"
+source = "D-296 (1) (Spec H7, R4); observado en ArcaOS: DosWrite sin lectores da 109 (sonda PIPES, caso sin_lector, docs/investigacion/s0/2026-11-29d/)"

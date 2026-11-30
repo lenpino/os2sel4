@@ -44,7 +44,9 @@ void kal42_put_hex(uint64_t n) { (void)n; }
 /* --- Fake objref of the owners ------------------------------------------------------ */
 
 static struct {
-    unsigned n_add, n_drop, n_drop_all, n_open;
+    unsigned n_add, n_drop, n_drop_all, n_open, n_par;
+    os_handle_t h_r, h_w, drops[4];
+    uint64_t size;
     uint32_t server, flags, mode;
     os_procid_t proc;
     os_handle_t h;
@@ -79,6 +81,8 @@ enum os_status gen_objref_add(uint32_t server, os_procid_t proc, os_handle_t h, 
 
 enum os_status gen_objref_drop(uint32_t server, os_procid_t proc, os_handle_t h)
 {
+    if (ult.n_drop < 4)
+        ult.drops[ult.n_drop] = h;
     ult.n_drop++;
     ult.server = server;
     ult.proc = proc;
@@ -114,6 +118,25 @@ enum os_status gen_objref_open(uint32_t server, os_procid_t proc, os_handle_t h,
     return open_st;
 }
 
+/* Spec H7, R4 (D-295, 1): objref.create_pair of the owner. */
+static enum os_status par_st = OS_OK;
+static uint32_t par_rights_r = 0x9u, par_rights_w = 0xAu;
+
+enum os_status gen_objref_create_pair(uint32_t server, os_procid_t proc, os_handle_t h_r, os_handle_t h_w,
+                                      os_size_t size, os_objid_t *obj, uint32_t *rights_r, uint32_t *rights_w)
+{
+    ult.n_par++;
+    ult.server = server;
+    ult.proc = proc;
+    ult.h_r = h_r;
+    ult.h_w = h_w;
+    ult.size = os_size_v(size);
+    *obj = os_objid(77);
+    *rights_r = par_rights_r;
+    *rights_w = par_rights_w;
+    return par_st;
+}
+
 /* --- Helpers ------------------------------------------------------------------------ */
 
 static const struct gen_caller personalidad = { GEN_KIND_SERVER, GEN_SERVER_PERSONALITY, 0 };
@@ -131,7 +154,9 @@ static void preparar(void)
     os_handle_t h;
     uint32_t i;
 
-    open_st = add_st = drop_st = drop_all_st = OS_OK;
+    open_st = add_st = drop_st = drop_all_st = par_st = OS_OK;
+    par_rights_r = 0x9u;
+    par_rights_w = 0xAu;
     add_falla_en = 0;
     if (setjmp(salida_bucle) == 0)
         objects_main();
@@ -738,6 +763,128 @@ static void hereda_redireccion(void)
     CHECK_EQ(ult.n_add, 4);
 }
 
+/* --- objects.create_pair (Spec H7, R4; D-295, 1) -------------------------------------- */
+
+#define DUENO_PIPES 10u   /* pipes in idl/servers.toml */
+
+static enum os_status crear_par(const struct gen_caller *c, os_handle_t *h_r, os_handle_t *h_w)
+{
+    return kal42_ipc_objects_create_pair(c, DUENO_PIPES, os_size(4096), 0x10u, 0x11u, h_r, h_w);
+}
+
+static void libre(uint32_t index)
+{
+    os_handle_t hq;
+    uint32_t owner, rights, attrs;
+
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, index, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
+}
+
+static void par_publica(void)
+{
+    os_handle_t h_r, h_w, hq;
+    uint32_t owner, rights, attrs;
+
+    /* The two lowest free indices, read end first; both published with their word. */
+    preparar();
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_OK);
+    CHECK_EQ(os_handle_index(h_r), 3);
+    CHECK_EQ(os_handle_index(h_w), 4);
+    CHECK_EQ(ult.n_par, 1);
+    CHECK_EQ(ult.server, DUENO_PIPES);
+    CHECK_EQ(os_procid_v(ult.proc), os_procid_v(P));
+    CHECK_EQ(os_handle_v(ult.h_r), os_handle_v(h_r));
+    CHECK_EQ(os_handle_v(ult.h_w), os_handle_v(h_w));
+    CHECK_EQ(ult.size, 4096);
+    CHECK_EQ(ult.n_add, 0);   /* the owner registered both references itself */
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(owner, DUENO_PIPES);
+    CHECK_EQ(rights, 0x9u);
+    CHECK_EQ(attrs, 0x10u);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 4, &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(rights, 0xAu);
+    CHECK_EQ(attrs, 0x11u);
+    /* With a hole below: the hole and the next free one (the write end skips index 4 if it is taken). */
+    CHECK_EQ(kal42_ipc_objects_close(&proceso, h_r), OS_OK);
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_OK);
+    CHECK_EQ(os_handle_index(h_r), 3);
+    CHECK_EQ(os_handle_index(h_w), 5);
+    /* A native process gets the words in 0 (D-294, 1). */
+    CHECK_EQ(crear_par(&nativo, &h_r, &h_w), OS_OK);
+    CHECK_EQ(kal42_ipc_objects_query(&nativo, os_handle_index(h_r), &hq, &owner, &rights, &attrs), OS_OK);
+    CHECK_EQ(attrs, 0);
+    /* Callers and owners: no table, a server, an owner without objref. */
+    CHECK_EQ(crear_par(&otro, &h_r, &h_w), OS_NOT_FOUND);
+    CHECK_EQ(crear_par(&servidor, &h_r, &h_w), OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_create_pair(&proceso, GEN_SERVER_PROC, os_size(1), 0, 0, &h_r, &h_w),
+             OS_INVALID_ARGUMENT);
+}
+
+static void par_rechazado(void)
+{
+    static const enum os_status rechazos[] = { OS_INVALID_ARGUMENT, OS_NO_MEMORY, OS_QUOTA_EXCEEDED,
+                                               OS_NOT_SUPPORTED };
+    os_handle_t h_r, h_w;
+    unsigned i;
+
+    /* The owner rejects: both reservations are cancelled, no drop (it kept nothing). */
+    for (i = 0; i < sizeof rechazos / sizeof rechazos[0]; i++) {
+        preparar();
+        par_st = rechazos[i];
+        CHECK_EQ(crear_par(&proceso, &h_r, &h_w), rechazos[i]);
+        CHECK_EQ(ult.n_drop, 0);
+        libre(3);
+        libre(4);
+        par_st = OS_OK;
+        CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_OK);
+        CHECK_EQ(os_handle_index(h_r), 3);
+        CHECK_EQ(os_handle_index(h_w), 4);
+    }
+    /* An invalid reply: INTERNAL, and both references dropped. */
+    preparar();
+    par_st = OS_IO_ERROR;
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_INTERNAL);
+    CHECK_EQ(ult.n_drop, 2);
+    CHECK_EQ(os_handle_index(ult.drops[0]), 4);
+    CHECK_EQ(os_handle_index(ult.drops[1]), 3);
+    libre(3);
+    libre(4);
+    /* OK with reserved rights on the second end: INTERNAL, both dropped, nothing published. */
+    preparar();
+    par_rights_w = 0x10u;
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_INTERNAL);
+    CHECK_EQ(ult.n_drop, 2);
+    libre(3);
+    libre(4);
+    /* A drop that fails leaves the entries pending for proclife.exit (BUG-002), not visible. */
+    preparar();
+    par_st = OS_IO_ERROR;
+    drop_st = OS_IO_ERROR;
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_INTERNAL);
+    libre(3);
+    libre(4);
+}
+
+static void par_sin_segundo_indice(void)
+{
+    os_handle_t h, h_r, h_w;
+    uint32_t i, accion;
+
+    /* Exactly one free index: the second reservation fails, the first is cancelled and the owner is never called. */
+    preparar();
+    for (i = 3; i < GEN_MAX_HANDLES - 1; i++)
+        CHECK_EQ(kal42_ipc_objects_install(&personalidad, P, i, DUENO_CONSOLA, os_objid(1), 0xAu, 0, &h), OS_OK);
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_QUOTA_EXCEEDED);
+    CHECK_EQ(ult.n_par, 0);
+    CHECK_EQ(ult.n_drop, 0);
+    libre(GEN_MAX_HANDLES - 1);
+    CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_OK);
+    CHECK_EQ(os_handle_index(h), GEN_MAX_HANDLES - 1);
+    /* None free. */
+    CHECK_EQ(crear_par(&proceso, &h_r, &h_w), OS_QUOTA_EXCEEDED);
+    CHECK_EQ(ult.n_par, 0);
+}
+
 int main(void)
 {
     abre_y_publica();
@@ -761,6 +908,9 @@ int main(void)
     hereda_nada();
     hereda_todo_o_nada();
     hereda_redireccion();
+    par_publica();
+    par_rechazado();
+    par_sin_segundo_indice();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

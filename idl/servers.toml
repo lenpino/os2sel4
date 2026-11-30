@@ -22,6 +22,8 @@ os2_max_sems = 64            # mutex semaphores per OS/2 process; the 65th gives
 window_bits = 14             # transfer window of 2^window_bits bytes per thread slot (Spec S11, D-221; 16 KB, D-253)
 window_threshold = 440       # window fields up to this many bytes go in the message (Spec S11, D-224; D-253)
 files_space = 1048576        # bytes of file data of the files server (Spec S12, R2; D-255, 3). Initial value, not architecture
+pipes_space = 262144         # bytes of the pipe buffers of the pipes server (Spec H7, R4; D-295, 5). Initial value, not architecture
+pipes_max = 64               # pipes of the pipes server (Spec H7, R4; D-295, 5). Initial value, not architecture
 
 # Budgets of the memory server (Spec S10, R4; D-211): the critical reserve of
 # the infrastructure (tables, internal regions, page maps, sentinel), the
@@ -50,7 +52,7 @@ clients = ["os2", "native", "server"]
 ioports = [[0x40, 0x43], [0x61, 0x61]]
 irq = { ioapic = 0, pin = 2 }
 implements = ["proclife"]    # drops the waits of an ended process (D-190)
-exit_order = 0               # before objects (1) and memory (2)
+exit_order = 0               # before pipes (1), objects (2) and memory (5)
 deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
 
 [[server]]
@@ -64,7 +66,7 @@ untyped_pool_percent = 50    # Untyped pool (D-54)
 cnode_bits = 18              # slots for frames and tables (D-83)
 untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
 implements = ["proclife"]    # vmctl.space_destroy on exit (D-198)
-exit_order = 4               # the last one (Spec S11, D-223)
+exit_order = 5               # the last one (Spec S11, D-223)
 
 # Per-process handle tables (D-124). OS/2 threads use them through the monitor
 # (query and close), native processes directly and the personality to install.
@@ -75,9 +77,9 @@ elf = "objects"
 boot_order = 3
 priority = 200
 clients = ["os2", "native", "server"]
-calls = ["console", "files"] # objref; objref.open of files (Spec S12, D-256)
+calls = ["console", "files", "pipes"] # objref; objref.open of files (Spec S12, D-256)
 implements = ["proclife"]    # objref.drop_all and the table on exit (D-198)
-exit_order = 1
+exit_order = 2
 
 # Process server (Spec S9; D-197): create, terminate, wait and the rest of the
 # life cycle of every process; launches the boot_task entries. It defers wait
@@ -89,7 +91,7 @@ elf = "proc"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-calls = ["root", "objects", "memory", "console", "files", "time"]  # files: proclife (Spec S12)
+calls = ["root", "objects", "memory", "console", "files", "time", "pipes"]  # files: proclife (Spec S12)
 deferred_slots = 63
 
 # Owner of the console object (D-125): OS/2 threads reach it through io. clients
@@ -106,7 +108,7 @@ clients = ["os2", "native", "server"]
 ioports = [[0x3F8, 0x3FF]]   # COM1
 irq = { ioapic = 0, pin = 4 }   # IRQ 4 of COM1: keyboard (D-64, D-266; Spec H6, R6)
 implements = ["io", "objref", "xfer", "proclife"]
-exit_order = 2               # before memory (Spec S11, D-223)
+exit_order = 3               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
 deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
 
@@ -122,18 +124,36 @@ boot_order = 6
 priority = 200
 clients = ["os2", "native", "server"]
 implements = ["io", "objref", "xfer", "proclife", "files"]
-exit_order = 3               # before memory (D-223)
+exit_order = 4               # before memory (D-223)
 window = true                # transfer windows of its callers (D-222)
 bootfs = true                # receives the CPIO read-only, the volume bootfs (D-280, 1)
+
+# Anonymous pipes (Spec H7, R4; D-285, D-295, D-296): owner of the pipes, which
+# objects creates with objref.create_pair; io.read and io.write come from the
+# monitor routed by handle (D-125) and wait with deferred replies (defers,
+# D-296, 2). It calls no server. Exit order before objects, so that the
+# operations of an ended process are dropped before its references (D-295, 3).
+[[server]]
+name = "pipes"
+id = 10
+elf = "pipes"
+boot_order = 7
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 1               # after time, before objects (D-295, 3)
+window = true                # transfer windows of its callers (D-222); D-223 in full
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
+defers = ["io.read", "io.write"]
 
 [[server]]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 7
+boot_order = 8
 priority = 190
 clients = ["os2", "native", "server"]
-calls = ["root", "proc", "objects", "memory", "console", "files", "time"]  # files: xfer.drain (Spec S12)
+calls = ["root", "proc", "objects", "memory", "console", "files", "time", "pipes"]  # files: xfer.drain (Spec S12)
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
 bootfs = true                # receives the CPIO read-only (D-53)

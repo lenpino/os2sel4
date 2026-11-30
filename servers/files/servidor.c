@@ -150,6 +150,22 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
                        rights, action);
 }
 
+/* Spec H7, R4 (D-295, 1): no object with two ends here. */
+enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_procid_t proc, os_handle_t h_r,
+                                            os_handle_t h_w, os_size_t size, os_objid_t *obj, uint32_t *rights_r,
+                                            uint32_t *rights_w)
+{
+    (void)caller;
+    (void)proc;
+    (void)h_r;
+    (void)h_w;
+    (void)size;
+    (void)obj;
+    (void)rights_r;
+    (void)rights_w;
+    return OS_NOT_SUPPORTED;
+}
+
 /* --- files (the protocol of idl/core/files.toml; the personality only, by its callers) --------- */
 
 /* files.hold (D-289): the EXE and the DLLs of a process; only proclife.exit frees them. */
@@ -210,12 +226,14 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     return st;
 }
 
-enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, uint8_t *buf, uint32_t buf_cap,
-                                 os_size_t *n)
+enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, os_size_t total, os_size_t chunk_off,
+                                 uint8_t *buf, uint32_t buf_cap, os_size_t *n)
 {
     uint64_t m = 0;
     enum os_status st;
 
+    (void)total;       /* Spec H7, R4 (D-296, 2): every chunk is answered on its own */
+    (void)chunk_off;
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
     st = files_leer(&fs, caller->pid, h, buf, buf_cap, &m);

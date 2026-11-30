@@ -52,7 +52,8 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.336", "DOSCALLS.349", "DOSCALLS.281", "DOSCALLS.273",
                                            "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426",
                                            "DOSCALLS.320", "DOSCALLS.235", "DOSCALLS.280", "DOSCALLS.283",
-                                           "DOSCALLS.221", "DOSCALLS.260", "DOSCALLS.276", "DOSCALLS.382"})
+                                           "DOSCALLS.221", "DOSCALLS.260", "DOSCALLS.276", "DOSCALLS.382",
+                                           "DOSCALLS.239"})   # Spec H7, R4
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -113,6 +114,7 @@ class Contenido(unittest.TestCase):
             ("INVALID_REQUEST", 15),
             # Refinement of D-128 of 15 November 2026 (Spec H6, R5, decision A).
             ("INVALID_ROW", 16), ("INVALID_COLUMN", 17),
+            ("PEER_CLOSED", 18),   # Spec H7, R4 (D-296, 1)
         ])
         self.assertEqual(self.ops["io"]["seek"].errores[-1], "INVALID_REQUEST")
         # IO_ERROR (decision 22): device failure while writing or flushing.
@@ -217,6 +219,9 @@ class Contenido(unittest.TestCase):
             "set_attrs": (7, [("index", "u32"), ("mask", "u32"), ("value", "u32")], []),
             "dup": (8, [("index", "u32"), ("target", "u32"), ("clear", "u32")], [("h", "handle")]),
             "inherit": (9, [("parent", "procid"), ("child", "procid"), ("exclude", "u32"), ("clear", "u32")], []),
+            # Spec H7, R4 (D-295, 1).
+            "create_pair": (10, [("owner", "u32"), ("size", "size"), ("attrs_r", "u32"), ("attrs_w", "u32")],
+                            [("h_r", "handle"), ("h_w", "handle")]),
         })
         self.assertEqual(self.ops["objects"]["close"].invalida, "h")
         self.assertEqual(set(self.ops["objects"]["install"].errores),
@@ -239,18 +244,22 @@ class Contenido(unittest.TestCase):
         # Spec S12, R1 (D-255, 2): every chunk of io.write carries the total and its offset.
         self.assertEqual(io["write"].extension, ("total", "chunk_off"))
         self.assertEqual(io["read"].suma, "n")
-        self.assertIsNone(io["read"].extension)
+        # Spec H7, R4 (D-296, 2): io.read too, so that a pipe waits only on the first chunk.
+        self.assertEqual(io["read"].extension, ("total", "chunk_off"))
         self.assertEqual({n: (op.id, *forma(op)) for n, op in self.ops["objref"].items()}, {
             "add": (1, [("proc", "procid"), ("h", "handle"), ("obj", "objid"), ("rights", "u32")], []),
             "drop": (2, [("proc", "procid"), ("h", "handle")], []),
             "drop_all": (3, [("proc", "procid")], []),
             "open": (4, [("proc", "procid"), ("h", "handle"), ("disposition", "u32"), ("mode", "u32"), ("cbfile", "size"),
                          ("name", "bytes")], [("obj", "objid"), ("rights", "u32"), ("action", "u32")]),
+            # Spec H7, R4 (D-295, 1).
+            "create_pair": (5, [("proc", "procid"), ("h_r", "handle"), ("h_w", "handle"), ("size", "size")],
+                            [("obj", "objid"), ("rights_r", "u32"), ("rights_w", "u32")]),
         })
         # Spec S12, R2 (D-256): objref.open; files implements io and objref.
         self.assertEqual(self.ops["objref"]["open"].id, 4)
-        self.assertEqual(self.svc["io"].implementadores, ["console", "files"])
-        self.assertEqual(self.svc["objref"].implementadores, ["console", "files"])
+        self.assertEqual(self.svc["io"].implementadores, ["console", "files", "pipes"])   # pipes: Spec H7, R4
+        self.assertEqual(self.svc["objref"].implementadores, ["console", "files", "pipes"])
 
     def test_console(self):
         # Spec S7, R1 (D-62) and amendment S8: new stats; id 3 stays reserved (D-64).
@@ -329,6 +338,7 @@ class Contenido(unittest.TestCase):
             320: "os2proc.query_module_name",   # Spec H7, R1
             235: "os2proc.kill_process", 280: "os2proc.wait_child", 283: "os2proc.exec_pgm",   # Spec H7, R2
             221: "objects.set_attrs", 260: "objects.dup", 276: "objects.query", 382: "os2proc.max_fh",   # Spec H7, R3
+            239: "objects.create_pair",   # Spec H7, R4
             331: "os2sem.create_mutex", 333: "os2sem.close_mutex", 334: "os2sem.request_mutex",
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
@@ -354,7 +364,8 @@ class Contenido(unittest.TestCase):
         self.assertEqual(p["pType"].values.pares, [(0, 1), (1, 2), (2, 3)])
         self.assertEqual(p["pType"].values.otro, "INTERNAL")
         self.assertIsNone(p["pAttr"].bits)
-        self.assertEqual(p["pAttr"].values.pares, [(0, 0), (0x8083, 3)])
+        # Spec H7, R4: the two ends of a pipe (input 4 -> 3, output 2 -> 5; PIPES, crear).
+        self.assertEqual(p["pAttr"].values.pares, [(0, 0), (0x8083, 3), (3, 4), (5, 2)])
         self.assertEqual(p["pAttr"].values.otro, "INTERNAL")
         # DosResetBuffer(0xFFFF) -> os2proc.flush_all.
         (esp,) = self.dos[254].especiales
@@ -394,6 +405,7 @@ class Contenido(unittest.TestCase):
             "IO_ERROR": ("ERROR_WRITE_FAULT", 29),
             "INVALID_ROW": ("ERROR_VIO_ROW", 358),         # Spec H6, R5 (decision A)
             "INVALID_COLUMN": ("ERROR_VIO_COL", 359),
+            "PEER_CLOSED": ("ERROR_BROKEN_PIPE", 109),     # Spec H7, R4 (D-296, 1)
         })
         self.assertTrue(all(t.source for t in self.m.traducciones))
         self.assertEqual(valores["ERROR_SEEK_ON_DEVICE"], 132)
@@ -415,20 +427,23 @@ class Contenido(unittest.TestCase):
         self.assertEqual((srv.max_tasks, srv.max_threads, srv.task_untyped_bits, srv.max_handles), (64, 16, 22, 256))
         self.assertEqual([(s.nombre, s.id, s.boot_order) for s in srv.servidores],
                          [("time", 7, 1), ("memory", 2, 2), ("objects", 5, 3), ("proc", 6, 4), ("console", 3, 5),
-                          ("files", 9, 6), ("os2", 1, 7)])
+                          ("files", 9, 6), ("pipes", 10, 7), ("os2", 1, 8)])   # pipes: Spec H7, R4
         # Spec S9 (D-198 to D-201): call graph, participants, bank and limits.
         self.assertEqual({s.nombre: s.calls for s in srv.servidores if s.calls},
-                         {"objects": ["console", "files"],
-                          "proc": ["root", "objects", "memory", "console", "files", "time"],
-                          "os2": ["root", "proc", "objects", "memory", "console", "files", "time"]})
+                         {"objects": ["console", "files", "pipes"],
+                          "proc": ["root", "objects", "memory", "console", "files", "time", "pipes"],
+                          "os2": ["root", "proc", "objects", "memory", "console", "files", "time", "pipes"]})
+        # Spec H7, R4 (D-295, 3): pipes after time and before objects; memory the last.
         self.assertEqual({s.nombre: s.exit_order for s in srv.servidores if s.exit_order is not None},
-                         {"time": 0, "objects": 1, "console": 2, "files": 3, "memory": 4})
+                         {"time": 0, "pipes": 1, "objects": 2, "console": 3, "files": 4, "memory": 5})
         # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
-                         {"proc": 63, "time": 1024, "os2": 240, "console": 1024})
+                         {"proc": 63, "time": 1024, "os2": 240, "console": 1024, "pipes": 1024})
+        # Spec H7, R4 (D-296, 2): only pipes defers protocol operations, and only those of io.
+        self.assertEqual({s.nombre: s.defers for s in srv.servidores if s.defers}, {"pipes": ["io.read", "io.write"]})
         # Spec H6, R5: the banks of time and console are max_tasks × max_threads, so a
         # wait of every thread fits and text.key_read never answers QUOTA_EXCEEDED.
-        for nombre in ("time", "console"):
+        for nombre in ("time", "console", "pipes"):
             self.assertEqual(next(s for s in srv.servidores if s.nombre == nombre).deferred_slots,
                              srv.max_tasks * srv.max_threads, nombre)
         self.assertEqual((srv.max_procs, srv.os2_max_procs), (63, 16))
@@ -443,14 +458,15 @@ class Contenido(unittest.TestCase):
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
                           "console": ["io", "objref", "xfer", "proclife"],
-                          "files": ["io", "objref", "xfer", "proclife", "files"]})   # Spec S12, R2; H7, R1
+                          "files": ["io", "objref", "xfer", "proclife", "files"],   # Spec S12, R2; H7, R1
+                          "pipes": ["io", "objref", "xfer", "proclife"]})   # Spec H7, R4
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))
         self.assertEqual(
             {s.nombre: (s.cnode_bits, s.untyped_bits) for s in srv.servidores},
             {"time": (12, 22), "memory": (18, 24), "objects": (12, 22), "proc": (12, 22), "console": (12, 22), "files": (12, 22),
-             "os2": (12, 22)},
+             "pipes": (12, 22), "os2": (12, 22)},
         )
         self.assertEqual(srv.load_window_bits, 28)
         # Production startup list is empty; the test images set their own (S6b).

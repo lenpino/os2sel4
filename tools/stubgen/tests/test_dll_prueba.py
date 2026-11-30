@@ -29,8 +29,9 @@ class DllDePrueba(unittest.TestCase):
         # Since Spec SM, DosCreateMutexSem (331), DosCloseMutexSem (333), DosRequestMutexSem (334),
         # DosReleaseMutexSem (335) and DosQueryMutexSem (336). Since Spec S12 (R4), DosRead (281) and DosOpen (273).
         # Spec H7, R1: DosQueryModuleName (320); R2: DosKillProcess (235), DosWaitChild (280), DosExecPgm (283);
-        # R3: DosSetFHState (221), DosDupHandle (260), DosQueryFHState (276) and DosSetRelMaxFH (382).
-        self.assertEqual(len(remotos), 30)
+        # R3: DosSetFHState (221), DosDupHandle (260), DosQueryFHState (276) and DosSetRelMaxFH (382);
+        # R4: DosCreatePipe (239).
+        self.assertEqual(len(remotos), 31)
         # Since Spec S10 (R6; D-193) also the local thread-local memory APIs (guest/doscalls/tlm.c),
         # and since Spec H6b (R4; D-276) the pointer conversions (guest/doscalls/flatsel.asm).
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")

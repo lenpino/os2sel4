@@ -2,6 +2,7 @@
 
 #include "os2name.h"
 
+#include "gen_doscalls_const.h"
 #include "gen_objref_const.h"
 
 static int separador(char c)
@@ -89,6 +90,13 @@ enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t 
 uint32_t os2name_destino_dup(uint32_t destino)
 {
     return destino == 0xFFFFu ? OS2NAME_DUP_NUEVO : destino;
+}
+
+uint32_t os2name_tam_pipe(uint32_t cb)
+{
+    uint32_t t = cb & 0xFFFFu;
+
+    return t != 0 ? t : GEN_DOSCALLS_PIPE_DEFAULT_SIZE;
 }
 
 uint32_t os2name_modo(uint32_t m)

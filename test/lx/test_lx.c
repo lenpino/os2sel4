@@ -764,11 +764,12 @@ static void entradas_doscalls(void)
          * (R4), DosOpen (0x111) and DosRead (0x119). Since Spec H6 (R2) the stubs of the provisional
          * entries (0xDA, 0xDB, 0xDF, 0xE6, ...) come first in ordinal order, 13 bytes each. Since Spec
          * H7 (R2), DosKillProcess (0xEB), DosWaitChild (0x118) and DosExecPgm (0x11B); since R3, DosSetFHState
-         * (0xDD), DosDupHandle (0x104) and DosQueryFHState (0x114), and DosSetRelMaxFH is no longer provisional. */
+         * (0xDD), DosDupHandle (0x104) and DosQueryFHState (0x114), and DosSetRelMaxFH is no longer provisional;
+         * since R4, DosCreatePipe (0xEF), so the stubs after it move 13 bytes. */
         { 0xDA, 0x00 }, { 0xDD, 0x1A }, { 0xE0, 0x34 }, { 0xE5, 0x41 }, { 0xEA, 0x5B }, { 0xEB, 0x68 },
-        { 0xED, 0x75 }, { 0xFE, 0x82 }, { 0x100, 0x8F }, { 0x101, 0x9C }, { 0x104, 0xB6 }, { 0x111, 0xEA },
-        { 0x114, 0x111 }, { 0x118, 0x12B }, { 0x119, 0x138 }, { 0x11A, 0x145 }, { 0x11B, 0x152 }, { 0x123, 0x15F },
-        { 0x12B, 0x16C }, { 0x130, 0x179 }, { 0x137, 0x193 },
+        { 0xED, 0x75 }, { 0xEF, 0x82 }, { 0xFE, 0x8F }, { 0x100, 0x9C }, { 0x101, 0xA9 }, { 0x104, 0xC3 },
+        { 0x111, 0xF7 }, { 0x114, 0x11E }, { 0x118, 0x138 }, { 0x119, 0x145 }, { 0x11A, 0x152 }, { 0x11B, 0x15F },
+        { 0x123, 0x16C }, { 0x12B, 0x179 }, { 0x130, 0x186 }, { 0x137, 0x1A0 },
     };
     struct lx_module m;
     struct lx_entry e;
@@ -801,7 +802,7 @@ static void entradas_doscalls(void)
     }
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 48);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries; since Spec H6b (R4), 425 and 426; since Spec H7 (R1), 320; since R2, 235, 280 and 283; since R3, 221, 260 and 276 */
+    CHECK_EQ(total, 49);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries; since Spec H6b (R4), 425 and 426; since Spec H7 (R1), 320; since R2, 235, 280 and 283; since R3, 221, 260 and 276; since R4, 239 */
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);

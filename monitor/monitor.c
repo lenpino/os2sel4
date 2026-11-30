@@ -799,6 +799,16 @@ bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out)
     return true;
 }
 
+/*
+ * Conversion monitor.pipe_size (Spec H7, R4; D-295, 5): cb of DosCreatePipe
+ * to the capacity in bytes (lib/os2name).
+ */
+bool gen_monitor_pipe_size(uint32_t cb, gen_word_t *out)
+{
+    *out = os2name_tam_pipe(cb);
+    return true;
+}
+
 void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
 {
     hex("monitor: falla tardía dll=", id_dll);

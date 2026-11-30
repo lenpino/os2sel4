@@ -211,6 +211,19 @@ static void destinos(void)
     CHECK_EQ(os2name_destino_dup(0x7FFFFFFFu), 0x7FFFFFFFu);
 }
 
+/* --- Capacity of DosCreatePipe (Spec H7, R4; D-295, 5) ----------------------------- */
+
+static void capacidades(void)
+{
+    CHECK_EQ(os2name_tam_pipe(0u), 512u);
+    CHECK_EQ(os2name_tam_pipe(1u), 1u);
+    CHECK_EQ(os2name_tam_pipe(4096u), 4096u);
+    CHECK_EQ(os2name_tam_pipe(65535u), 65535u);
+    CHECK_EQ(os2name_tam_pipe(65536u), 512u);
+    CHECK_EQ(os2name_tam_pipe(65537u), 1u);
+    CHECK_EQ(os2name_tam_pipe(0xFFFFFFFFu), 65535u);
+}
+
 int main(void)
 {
     formas();
@@ -219,6 +232,7 @@ int main(void)
     lectura();
     modos();
     destinos();
+    capacidades();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }
