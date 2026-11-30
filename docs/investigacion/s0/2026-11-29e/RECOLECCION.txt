@@ -1,0 +1,13 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-29e
+recolectada=2026-11-30T00:34:34Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=HERENCIA
+salida=HERENCIA.TXT lineas=564
+binario=HERENCIA.EXE sha256=df6f9ba1c26f9d46b02dfc53a258bba6a722568e3f44d45d0e63923a68a90d8e fuentes=commit b9b94d2
+# El binario que usó la corrida, copiado de $S0_SHARED/S0/, está en binarios/
+# con este SHA-256; es el de out/s0/ del commit b9b94d2. Se corrió «S0
+# HERENCIA» (Spec H7, R3, después del cierre): la referencia pasa a ser de
+# este binario (D-293). Frente a docs/investigacion/s0/2026-11-29d/HERENCIA.TXT
+# solo se agregan las 8 líneas destino_tras_114; las otras 554 son idénticas.
+# La variante HERENCIA CONSOLA no dejó OUT\HERENCIA-CONSOLA.TXT.
