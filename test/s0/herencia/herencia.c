@@ -256,8 +256,9 @@ static ULONG max_fh(void)
 
 /* DosDupHandle(h, t) with t not open; the copy is closed again. Returns the
  * APIRET, or NADA when t is open (not tried). With c != 0 it writes the
- * lines of the case c: APIRET, whether t came back unchanged, the state of t,
- * the table size after the copy and after closing it. */
+ * lines of the case c: APIRET, whether t came back unchanged, the value left
+ * in t by a rejection with 114, the state of t, the table size after the copy
+ * and after closing it. */
 static APIRET dup_a(const char *c, ULONG h, ULONG t)
 {
     ULONG m, pedido = t;
@@ -272,6 +273,9 @@ static APIRET dup_a(const char *c, ULONG h, ULONG t)
     if (c) {
         s0_dec(c, "apiret", rc);
         s0_dec(c, "destino_igual", t == pedido);
+        /* What a rejection leaves in *pHfile (for the deviation of D-128). */
+        if (rc == 114)
+            s0_hex(c, "destino_tras_114", t);
     }
     if (rc != 0)
         return rc;
