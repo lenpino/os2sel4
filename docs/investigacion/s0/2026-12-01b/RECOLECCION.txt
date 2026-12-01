@@ -1,0 +1,39 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-12-01b
+recolectada=2026-12-01T21:49:02Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=EXCEPCIONES SENALES VIOKBDP
+salida=EXCEPCIONES-ANIDADA.TXT lineas=46
+salida=EXCEPCIONES-BUSCAR.TXT lineas=39
+salida=EXCEPCIONES-CADENA.TXT lineas=37
+salida=EXCEPCIONES-CONTINUAR.TXT lineas=15
+salida=EXCEPCIONES-DESENROLLAR.TXT lineas=38
+salida=EXCEPCIONES-DIRECTO.TXT lineas=7
+salida=EXCEPCIONES-DIRECTO_USR.TXT lineas=7
+salida=EXCEPCIONES-DIVISION.TXT lineas=8
+salida=EXCEPCIONES-DOSEXIT.TXT lineas=25
+salida=EXCEPCIONES-ILEGAL.TXT lineas=8
+salida=EXCEPCIONES-LEER0.TXT lineas=11
+salida=EXCEPCIONES-NOCONT.TXT lineas=25
+salida=EXCEPCIONES-PADRE.TXT lineas=120
+salida=EXCEPCIONES-PILA.TXT lineas=35
+salida=EXCEPCIONES-PRIVILEGIADA.TXT lineas=8
+salida=EXCEPCIONES-QUITAR_MEDIO.TXT lineas=13
+salida=EXCEPCIONES-RESERVADO.TXT lineas=12
+salida=EXCEPCIONES-SEL_GDT.TXT lineas=11
+salida=EXCEPCIONES-SEL_LIBRE.TXT lineas=13
+salida=EXCEPCIONES-SEL_LIMITE.TXT lineas=15
+salida=EXCEPCIONES-SEL_RESERVADO.TXT lineas=12
+salida=EXCEPCIONES-SEL_SOLOLECTURA.TXT lineas=13
+salida=EXCEPCIONES-SOLOLECTURA.TXT lineas=12
+salida=EXCEPCIONES-UNWIND0.TXT lineas=6
+salida=SENALES-PNULO0.TXT lineas=9
+salida=SENALES-PNULO1.TXT lineas=8
+salida=SENALES.TXT lineas=52
+salida=VIOKBDP-VENTANA.TXT lineas=62
+# Binarios que corrieron (Spec H7b, R0; D-293), copiados de $S0_SHARED/S0/ después de la corrida
+# y comparados byte a byte con out/s0/ compilado del commit 201538c: idénticos. Están en binarios/.
+binario=EXCEPCIONES.EXE sha256=d141fb4652419c745ae9b1e2c54090a178a0d5d7935ffb0ff00d27d5d3e71a08 fuentes=201538c
+binario=SENALES.EXE sha256=7c28d36b6906dd7d5b80c2c0d57a3d687b77ef1004a7914606eae11648e29017 fuentes=201538c
+binario=SENALESP.EXE sha256=5721c98a8569e01b97c6acc4a732d1dee5c9bd8e1c55b775c14be85eb7ee9775 fuentes=201538c
+binario=VIOKBDP.EXE sha256=269a946e7f213a53d8c9caa097de76fb64f9589509023748b8bf8052625e6a7d fuentes=201538c
