@@ -38,7 +38,7 @@ comparan con la salida de ArcaOS.
 | J, archivos | `ARCHIVOS` (S12) | — |
 | K, consola de texto | `VIOKBD` (H6; grupo KM, su caso manual de teclado) | — |
 | K32, consola de 32 bits | `VIOKBD32` (H6, R8; solo ArcaOS, sobre `os2char2.dll`) | — |
-| L, procesos, handles, pipes y excepciones | `HIJOS`, `HERENCIA`, `PIPES`, `ABREEXE`, `EXCEPCIONES` (H7, R0) | las cinco |
+| L, procesos, handles, pipes y excepciones | `HIJOS`, `HERENCIA`, `PIPES`, `ABREEXE`, `EXCEPCIONES` (H7, R0), `SENALES` (H7b, R0) | las seis |
 
 ## Uso
 

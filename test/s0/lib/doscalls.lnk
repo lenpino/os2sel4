@@ -64,3 +64,7 @@ import DosUnwindException DOSCALLS.357
 # «Procesos, handles, pipes y excepciones» (Spec H7, R3): signature of cp1.inf,
 # toc:1735; only HERENCIA imports it.
 import DosSetRelMaxFH DOSCALLS.382
+# «Excepciones y señales (Spec H7b, R0)»: os2386.lib, verified in the chat
+# on 1 December 2026 (D-301, 1); only SENALES and SENALESP import them.
+import DosSetSignalExceptionFocus DOSCALLS.378
+import DosAcknowledgeSignalException DOSCALLS.418

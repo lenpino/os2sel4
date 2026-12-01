@@ -1,7 +1,7 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|KD|L|<PROBE> ...]
-   (no arguments: groups A to J; L runs only when named; K, KM, KM9, K32, K32B and KD draw on the
-   screen and run only when named)
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|KD|KP|L|<PROBE> ...]
+   (no arguments: groups A to J; L runs only when named; K, KM, KM9, K32, K32B, KD and KP draw on
+   the screen and run only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
    «S0 <PROBE>.fin errorlevel=<n>». Only the base installation of ArcaOS
@@ -185,6 +185,9 @@ call agregar 'KD', 'VIOKBDD',  '',          'VIOKBDD.EXE',            'PROPIO'
 call agregar 'KD', 'VIOKBDM',  '',          'VIOKBDM.EXE',            'PROPIO'
 call agregar 'KD', 'VIOKBD9',  '',          'VIOKBD9.EXE',            'PROPIO'
 call agregar 'KD', 'VIOKBD',   'PUNTERO',   'VIOKBD.EXE PUNTERO',     'ARCHIVO'
+/* VIOKBDP (Spec H7b, R0; D-302): the dual form of PUNTERO, with the exception handler; it runs only
+   when named. */
+call agregar 'KP', 'VIOKBDP',  '',          'VIOKBDP.EXE',            'PROPIO'
 
 /* Group L (Spec H7, R0): child processes, handle inheritance, anonymous
    pipes and opening the own executable (H7), and exceptions (evidence for
@@ -215,6 +218,21 @@ call agregar 'L', 'EXCEPCIONES', 'SEL_LIMITE', 'EXCEPCIONES.EXE SEL_LIMITE', 'AM
 call agregar 'L', 'EXCEPCIONES', 'SEL_SOLOLECTURA', 'EXCEPCIONES.EXE SEL_SOLOLECTURA', 'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'DIVISION',  'EXCEPCIONES.EXE DIVISION',    'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'PADRE',     'EXCEPCIONES.EXE PADRE',       'AMBOS'
+/* Spec H7b, R0 (D-300 to D-302): one process per variant (D-160); PADRE also runs the traced
+   children HIJO_BUSCAR, HIJO_DOSEXIT and HIJO_NOCONT. */
+call agregar 'L', 'EXCEPCIONES', 'BUSCAR',    'EXCEPCIONES.EXE BUSCAR',      'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DOSEXIT',   'EXCEPCIONES.EXE DOSEXIT',     'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DIRECTO',   'EXCEPCIONES.EXE DIRECTO',     'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DIRECTO_USR', 'EXCEPCIONES.EXE DIRECTO_USR', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'PILA',      'EXCEPCIONES.EXE PILA',        'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'ANIDADA',   'EXCEPCIONES.EXE ANIDADA',     'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'QUITAR_MEDIO', 'EXCEPCIONES.EXE QUITAR_MEDIO', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'ILEGAL',    'EXCEPCIONES.EXE ILEGAL',      'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'PRIVILEGIADA', 'EXCEPCIONES.EXE PRIVILEGIADA', 'AMBOS'
+/* SENALES (Spec H7b, R0; D-301): one process for the sequence; SENALESP, one per null pointer. */
+call agregar 'L', 'SENALES',     '',          'SENALES.EXE',                 'AMBOS'
+call agregar 'L', 'SENALES',     'PNULO1',    'SENALESP.EXE PNULO1',         'AMBOS'
+call agregar 'L', 'SENALES',     'PNULO0',    'SENALESP.EXE PNULO0',         'AMBOS'
 
 if pedidos = '' then pedidos = 'A B C D E F G H I J'
 corridas = 0

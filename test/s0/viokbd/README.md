@@ -19,6 +19,11 @@ R1» de `docs/specs/H6.md`.
   y 15 de noviembre de 2026 quedan como contraste.
 - **`PUNTERO`** (solo ArcaOS; D-279, 2): `VioGetCurPos` con `pusRow` en el
   selector de un objeto solo reservado, bajo el manejador de excepciones.
+- **`VIOKBDP`** (Spec H7b, R0; D-302): la forma dual de `PUNTERO`, el
+  binario dual con el manejador de `lib/xcpt.c` (DOSCALLS 354 y 355).
+  argv0 `VIOKBDP` elige `PUNTERO`. Corre en ArcaOS con el grupo `KP` de
+  `S0.CMD`, y en os2sel4 solo cuando H7b implemente 354 y 355. El manejador
+  termina el proceso con el código 99, sin la línea `fin`.
 - **Importaciones:** DOSCALLS `DosWrite` (282), `DosQuerySysInfo` (348),
   `DosExit` (234), `DosOpen` (273), `DosQueryHType` (224), `DosAllocMem`
   (299), `DosFreeMem` (304), `DosSetExceptionHandler` (354) y

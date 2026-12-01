@@ -13,3 +13,11 @@ rutinas en ensamblador, en `xcasm.asm`.
 - **Dual:** sí, cuando H7b implemente la entrega. No escribe direcciones ni
   selectores como valores, salvo `falla.info1`, que la comparación excluye.
 - **No bloquea R0 de H7** (D-284).
+- **Variantes de H7b, R0** (D-300 a D-302): `BUSCAR`, `DOSEXIT`, `DIRECTO`,
+  `DIRECTO_USR`, `PILA`, `ANIDADA`, `QUITAR_MEDIO`, `ILEGAL` y
+  `PRIVILEGIADA`; `PADRE` corre además los hijos trazados `HIJO_BUSCAR`,
+  `HIJO_DOSEXIT` y `HIJO_NOCONT`, que escriben cada llamada al manejador en
+  la salida del padre. Cada llamada se escribe en el momento (`traza`), y un
+  contador corta un bucle con el código 97. `PILA` escribe valores que
+  dependen de la implementación (distancias al ESP de la falla, registros de
+  segmento, palabras de `pDispatcherContext`): `reglas.txt` los excluye.

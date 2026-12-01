@@ -1,0 +1,3 @@
+# Comparison rules of SENALES (scripts/s0-compare.py; Spec H7b, R0; D-301).
+# Written before the first ArcaOS run. Every return code and every count is
+# compared: none of them depends on addresses or on time.

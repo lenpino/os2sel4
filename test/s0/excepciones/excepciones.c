@@ -31,7 +31,40 @@
  *   DIVISION     integer division by zero under a handler
  *   PADRE        runs SINMAN_ACC, SINMAN_USR, SINMAN_NOCONT and SINMAN_DIV
  *                as children with EXEC_SYNC: termination without a handler
- *                (RESULTCODES). The children write nothing.
+ *                (RESULTCODES). The children write nothing. Since H7b R0 it
+ *                also runs HIJO_BUSCAR, HIJO_DOSEXIT and HIJO_NOCONT, which
+ *                write each handler call into the output of the parent
+ *
+ * Variants of Spec H7b, R0 (D-300; «Lo que debe fijar R0»). Every handler
+ * call is written at once (traza), so that a process that ends inside the
+ * chain still leaves it; a counter stops a loop (TOPE_TRAZA, exit code 97):
+ *   BUSCAR       a read at 0x10 under a handler that always returns
+ *                XCPT_CONTINUE_SEARCH: every call it receives
+ *   DOSEXIT      a handler registered and DosExit(EXIT_PROCESS, 42): every
+ *                call it receives
+ *   DIRECTO      a write at 0x10 without any handler (the errorlevel of
+ *                S0.CMD); DIRECTO_USR, DosRaiseException of 0xE0001234
+ *                without any handler
+ *   HIJO_BUSCAR, HIJO_DOSEXIT, HIJO_NOCONT
+ *                children of PADRE: BUSCAR, DOSEXIT and NOCONT (the handler
+ *                continues the first call and calls DosExit(EXIT_PROCESS,
+ *                98) at the second), traced, for their RESULTCODES
+ *   PILA         a read at 0x10 with DF set; the handler (xc_pila_entrada)
+ *                writes where the records are with respect to the ESP of
+ *                the fault (informative), DF, the segment registers and the
+ *                alignment of ESP at its entry, and the first four ULONG of
+ *                pDispatcherContext; then it continues as CONTINUAR
+ *   ANIDADA      two handlers; DosRaiseException of 0xE0001234; the inner
+ *                one reads at 0x10 inside its first call; the outer one
+ *                continues the access violation and the inner one the
+ *                original exception: flags, nested record and fs:[0] of
+ *                each call
+ *   QUITAR_MEDIO three handlers; DosUnsetExceptionHandler of the middle one:
+ *                APIRET, fs:[0] and the chain, and which handlers a
+ *                DosRaiseException reaches afterwards
+ *   ILEGAL, PRIVILEGIADA
+ *                UD2, and HLT at ring 3, under the handler of the access
+ *                faults
  */
 
 #include "s0.h"
@@ -48,7 +81,34 @@ void __syscall xc_escribir_es(ULONG sel, ULONG off);
 ULONG __syscall xc_lsl(ULONG sel, ULONG *lim);
 ULONG __syscall xc_desenrollar(EXCEPTIONREGISTRATIONRECORD *reg);
 ULONG __syscall xc_fs0(void);
+ULONG __syscall xc_leer_df(ULONG dir);
+ULONG __syscall xc_pila_entrada(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d);
+void __syscall xc_ud2(void);
+void __syscall xc_hlt(void);
 extern ULONG xc_delta, xc_retorno;
+extern ULONG xc_ent[8];
+
+/* bsexcpt.h (docs/fuentes.md, «Procesos, handles, pipes y excepciones»). */
+#define XCPT_PROCESS_TERMINATE 0xC0010001u
+#define XCPT_ASYNC_PROCESS_TERMINATE 0xC0010002u
+#define XCPT_NONCONTINUABLE_EXCEPTION 0xC0000024u
+#define XCPT_INVALID_DISPOSITION 0xC0000025u
+#define XCPT_UNWIND 0xC0000026u
+#define XCPT_BAD_STACK 0xC0000027u
+#define XCPT_ILLEGAL_INSTRUCTION 0xC000001Cu
+#define XCPT_PRIVILEGED_INSTRUCTION 0xC000009Du
+#define XCPT_INTEGER_DIVIDE_BY_ZERO 0xC000009Bu
+#define XCPT_SIGNAL 0xC0010003u
+/* CONTEXTRECORD offsets (bsexcpt.h; the computation is in the row cited). */
+#define CTX_GS 0x70u
+#define CTX_FS 0x74u
+#define CTX_ES 0x78u
+#define CTX_DS 0x7Cu
+#define CTX_CS 0xA0u
+#define CTX_EFLAGS 0xA4u
+#define CTX_SS 0xACu
+#define CTXV(ctx, off) (*(ULONG *)((char *)(ctx) + (off)))
+#define EFLAGS_DF 0x400u
 
 /* --- What the handlers saw ------------------------------------------------- */
 
@@ -57,8 +117,8 @@ static struct {
     ULONG quien, num, flags, cparam, info0, reg_propio, ctxflags, dir_es_eip, anidado;
 } visto[MAX_LLAMADAS];
 static ULONG n_visto;
-static EXCEPTIONREGISTRATIONRECORD *regs_esperados[3];
-static ULONG respuesta[3];   /* what handler k returns */
+static EXCEPTIONREGISTRATIONRECORD *regs_esperados[4];
+static ULONG respuesta[4];   /* what handler k returns */
 
 static ULONG anotar(ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx)
 {
@@ -87,6 +147,12 @@ static ULONG __syscall manejador2(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIO
 {
     (void)d;
     return anotar(2, r, reg, ctx);
+}
+
+static ULONG __syscall manejador3(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    (void)d;
+    return anotar(3, r, reg, ctx);
 }
 
 static void escribir_vistos(const char *c)
@@ -132,6 +198,287 @@ static void reportar(ULONG num, ULONG flags, ULONG n, ULONG info0)
     x.cParameters = n;
     x.ExceptionInfo[0] = info0;
     s0_dec("raise", "apiret", DosRaiseException(&x));
+}
+
+/* --- Trace of every call (Spec H7b, R0) ----------------------------------- */
+
+#define MAX_TRAZA 16
+#define TOPE_TRAZA 24
+#define SALIDA_TOPE 97u
+static const char *pref = "traza";
+static ULONG n_traza;
+static EXCEPTIONREPORTRECORD *reporte_original;
+
+/* The name of an exception number by the constants of bsexcpt.h. */
+static const char *nombre_xcpt(ULONG n)
+{
+    switch (n) {
+    case XCPT_ACCESS_VIOLATION: return "ACCESS_VIOLATION";
+    case XCPT_PROCESS_TERMINATE: return "PROCESS_TERMINATE";
+    case XCPT_ASYNC_PROCESS_TERMINATE: return "ASYNC_PROCESS_TERMINATE";
+    case XCPT_NONCONTINUABLE_EXCEPTION: return "NONCONTINUABLE_EXCEPTION";
+    case XCPT_INVALID_DISPOSITION: return "INVALID_DISPOSITION";
+    case XCPT_UNWIND: return "UNWIND";
+    case XCPT_BAD_STACK: return "BAD_STACK";
+    case XCPT_ILLEGAL_INSTRUCTION: return "ILLEGAL_INSTRUCTION";
+    case XCPT_PRIVILEGED_INSTRUCTION: return "PRIVILEGED_INSTRUCTION";
+    case XCPT_INTEGER_DIVIDE_BY_ZERO: return "INTEGER_DIVIDE_BY_ZERO";
+    case XCPT_SIGNAL: return "SIGNAL";
+    case XCPT_USUARIO: return "USUARIO";
+    }
+    return "otro";
+}
+
+/* fs:[0] as a class of the records of regs_esperados. */
+static const char *clase_fs0(void)
+{
+    ULONG v = xc_fs0(), k;
+
+    if (v == FS0_FIN)
+        return "fin";
+    for (k = 1; k < 4; k++) {
+        if (regs_esperados[k] && v == (ULONG)regs_esperados[k])
+            return k == 1 ? "r1" : k == 2 ? "r2" : "r3";
+    }
+    return "otra";
+}
+
+/* A case name: the prefix followed by the decimal i (i < 100). */
+static const char *caso_i(const char *p, ULONG i)
+{
+    static char c[24];
+    ULONG n = 0;
+
+    while (*p && n < sizeof c - 3)
+        c[n++] = *p++;
+    if (i >= 10)
+        c[n++] = (char)('0' + i / 10);
+    c[n++] = (char)('0' + i % 10);
+    c[n] = 0;
+    return c;
+}
+
+/* Writes one call of handler k at once, as <pref><i>. */
+static void traza(ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx)
+{
+    EXCEPTIONREPORTRECORD *a = (EXCEPTIONREPORTRECORD *)r->NestedExceptionReportRecord;
+    const char *c;
+    ULONG i = n_traza++;
+
+    if (i >= MAX_TRAZA) {
+        if (i + 1 >= TOPE_TRAZA) {
+            s0_dec(pref, "tope", i + 1);
+            DosExit(EXIT_PROCESS, SALIDA_TOPE);
+        }
+        return;
+    }
+    c = caso_i(pref, i);
+    s0_dec(c, "manejador", k);
+    s0_hex(c, "num", r->ExceptionNum);
+    s0_texto(c, "nombre", nombre_xcpt(r->ExceptionNum), 28);
+    s0_hex(c, "flags", r->fHandlerFlags);
+    s0_dec(c, "cparam", r->cParameters);
+    if (r->cParameters)
+        s0_hex(c, "info0", r->ExceptionInfo[0]);
+    s0_dec(c, "reg_propio", k < 4 && reg == regs_esperados[k]);
+    s0_hex(c, "ctxflags", ctx ? CTXV(ctx, CTX_FLAGS) : NADA);
+    s0_dec(c, "dir_es_eip", ctx ? r->ExceptionAddress == CTXV(ctx, CTX_EIP) : 2);
+    s0_texto(c, "anidado", a == 0 ? "nulo" : a == reporte_original ? "original" : "otro", 10);
+    if (a)
+        s0_hex(c, "anidado_num", a->ExceptionNum);
+    s0_texto(c, "fs0", clase_fs0(), 8);
+}
+
+/* BUSCAR and DOSEXIT: every call is traced and passed on. */
+static ULONG __syscall trazador(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    (void)d;
+    traza(1, r, reg, ctx);
+    return XCPT_CONTINUE_SEARCH;
+}
+
+/* NOCONT traced: continues the first call; at the second, DosExit(EXIT_PROCESS, 98), as NOCONT. */
+static ULONG __syscall nocont_traza(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    static ULONG n;
+
+    (void)d;
+    traza(1, r, reg, ctx);
+    n++;
+    if (n == 1)
+        return XCPT_CONTINUE_EXECUTION;
+    if (n == 2) {
+        s0_dec(pref, "dosexit", 98);
+        DosExit(EXIT_PROCESS, 98);
+    }
+    return XCPT_CONTINUE_SEARCH;
+}
+
+/* --- PILA, ANIDADA and QUITAR_MEDIO (Spec H7b, R0) -------------------------- */
+
+static ULONG valor = 0x5A5A1234u;
+
+/* Where p is with respect to the ESP of the fault: bytes below it or above it. */
+static void distancia(const char *bajo, const char *sobre, ULONG esp, ULONG p)
+{
+    if (p <= esp)
+        s0_dec("pila", bajo, esp - p);
+    else
+        s0_dec("pila", sobre, p - esp);
+}
+
+/* Reached through xc_pila_entrada, which saved xc_ent and cleared DF. */
+ULONG __syscall xc_pila_c(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    static const char *const nombres[6] = { "cs", "ds", "es", "ss", "fs", "gs" };
+    static const char *const iguales[6] = { "cs_igual_ctx", "ds_igual_ctx", "es_igual_ctx", "ss_igual_ctx",
+                                            "fs_igual_ctx", "gs_igual_ctx" };
+    static const ULONG offs[6] = { CTX_CS, CTX_DS, CTX_ES, CTX_SS, CTX_FS, CTX_GS };
+    static ULONG hecho;
+    ULONG esp, i;
+
+    if (hecho || (r->fHandlerFlags & (EH_UNWINDING | EH_EXIT_UNWIND)))
+        return XCPT_CONTINUE_SEARCH;
+    hecho = 1;
+    esp = CTXV(ctx, CTX_ESP);
+    s0_hex("pila", "num", r->ExceptionNum);
+    s0_hex("pila", "flags", r->fHandlerFlags);
+    distancia("report_bajo", "report_sobre", esp, (ULONG)r);
+    distancia("contexto_bajo", "contexto_sobre", esp, (ULONG)ctx);
+    distancia("registro_bajo", "registro_sobre", esp, (ULONG)reg);
+    distancia("despachador_bajo", "despachador_sobre", esp, (ULONG)d);
+    distancia("esp_entrada_bajo", "esp_entrada_sobre", esp, xc_ent[0]);
+    s0_dec("pila", "esp_mod4", xc_ent[0] & 3u);
+    s0_dec("pila", "esp_mod16", xc_ent[0] & 15u);
+    s0_dec("pila", "df_entrada", (xc_ent[1] & EFLAGS_DF) != 0);
+    s0_dec("pila", "df_ctx", (CTXV(ctx, CTX_EFLAGS) & EFLAGS_DF) != 0);
+    s0_hex("pila", "eflags_entrada", xc_ent[1]);
+    for (i = 0; i < 6; i++) {
+        s0_hex4("pila", nombres[i], xc_ent[2 + i]);
+        s0_dec("pila", iguales[i], xc_ent[2 + i] == (CTXV(ctx, offs[i]) & 0xFFFFu));
+    }
+    s0_dec("pila", "despachador_nulo", d == 0);
+    if (d) {
+        s0_hex("pila", "despachador0", ((ULONG *)d)[0]);
+        s0_hex("pila", "despachador1", ((ULONG *)d)[1]);
+        s0_hex("pila", "despachador2", ((ULONG *)d)[2]);
+        s0_hex("pila", "despachador3", ((ULONG *)d)[3]);
+    }
+    CTXV(ctx, CTX_ECX) = (ULONG)&valor;
+    return XCPT_CONTINUE_EXECUTION;
+}
+
+/* ANIDADA, inner handler (registered last). */
+static ULONG __syscall anidada_int(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    static ULONG fallo;
+    ULONG x;
+
+    (void)d;
+    traza(2, r, reg, ctx);
+    if (r->ExceptionNum == XCPT_USUARIO && !(r->fHandlerFlags & (EH_UNWINDING | EH_EXIT_UNWIND)) && !fallo) {
+        fallo = 1;
+        reporte_original = r;
+        x = xc_leer_ecx(0x10);
+        s0_dec("anidada", "int_leido_ok", x == valor);
+        s0_texto("anidada", "int_fs0_tras", clase_fs0(), 8);
+        return XCPT_CONTINUE_EXECUTION;
+    }
+    return XCPT_CONTINUE_SEARCH;
+}
+
+/* ANIDADA, outer handler: continues the access violation with ECX at valor. */
+static ULONG __syscall anidada_ext(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    (void)d;
+    traza(1, r, reg, ctx);
+    if (r->ExceptionNum == XCPT_ACCESS_VIOLATION && !(r->fHandlerFlags & (EH_UNWINDING | EH_EXIT_UNWIND)) && ctx) {
+        CTXV(ctx, CTX_ECX) = (ULONG)&valor;
+        return XCPT_CONTINUE_EXECUTION;
+    }
+    return XCPT_CONTINUE_SEARCH;
+}
+
+static void pila(void)
+{
+    EXCEPTIONREGISTRATIONRECORD r;
+    ULONG x;
+
+    r.prev_structure = 0;
+    r.ExceptionHandler = xc_pila_entrada;
+    s0_dec("pila", "registrar", DosSetExceptionHandler(&r));
+    x = xc_leer_df(0x10);
+    s0_dec("pila", "leido_ok", x == valor);
+    s0_dec("pila", "quitar", DosUnsetExceptionHandler(&r));
+}
+
+static void anidada(void)
+{
+    EXCEPTIONREGISTRATIONRECORD r[2];
+    EXCEPTIONREPORTRECORD x;
+
+    pref = "anidada";
+    r[1].prev_structure = r[0].prev_structure = 0;
+    r[1].ExceptionHandler = anidada_ext;
+    r[0].ExceptionHandler = anidada_int;
+    regs_esperados[1] = &r[1];
+    regs_esperados[2] = &r[0];
+    s0_dec("anidada", "registrar1", DosSetExceptionHandler(&r[1]));
+    s0_dec("anidada", "registrar2", DosSetExceptionHandler(&r[0]));
+    s0_llenar(&x, 0, sizeof x);
+    x.ExceptionNum = XCPT_USUARIO;
+    x.cParameters = 1;
+    x.ExceptionInfo[0] = 0x55;
+    s0_dec("anidada", "raise", DosRaiseException(&x));
+    s0_dec("anidada", "llamadas", n_traza);
+    s0_texto("anidada", "fs0_tras", clase_fs0(), 8);
+    s0_dec("anidada", "quitar2", DosUnsetExceptionHandler(&r[0]));
+    s0_dec("anidada", "quitar1", DosUnsetExceptionHandler(&r[1]));
+    s0_texto("anidada", "fs0_fin", clase_fs0(), 8);
+}
+
+/* The class of a prev_structure among the expected records. */
+static const char *clase_prev(EXCEPTIONREGISTRATIONRECORD *p)
+{
+    return p == END_OF_CHAIN ? "fin" : p == regs_esperados[1] ? "r1" : p == regs_esperados[2] ? "r2"
+           : p == regs_esperados[3] ? "r3" : "otra";
+}
+
+static void quitar_medio(void)
+{
+    EXCEPTIONREGISTRATIONRECORD r[3];
+    ULONG k;
+
+    /* r1 outer (registered first), r2 middle, r3 head of fs:[0]. */
+    for (k = 0; k < 3; k++)
+        r[k].prev_structure = 0;
+    r[0].ExceptionHandler = manejador1;
+    r[1].ExceptionHandler = manejador2;
+    r[2].ExceptionHandler = manejador3;
+    for (k = 0; k < 3; k++)
+        regs_esperados[k + 1] = &r[k];
+    s0_dec("quitar_medio", "registrar1", DosSetExceptionHandler(&r[0]));
+    s0_dec("quitar_medio", "registrar2", DosSetExceptionHandler(&r[1]));
+    s0_dec("quitar_medio", "registrar3", DosSetExceptionHandler(&r[2]));
+    s0_texto("quitar_medio", "fs0_antes", clase_fs0(), 8);
+    s0_texto("quitar_medio", "prev3_antes", clase_prev(r[2].prev_structure), 8);
+    s0_dec("quitar_medio", "quitar2", DosUnsetExceptionHandler(&r[1]));
+    s0_texto("quitar_medio", "fs0_tras", clase_fs0(), 8);
+    s0_texto("quitar_medio", "prev3_tras", clase_prev(r[2].prev_structure), 8);
+    s0_texto("quitar_medio", "prev2_tras", clase_prev(r[1].prev_structure), 8);
+    s0_texto("quitar_medio", "prev1_tras", clase_prev(r[0].prev_structure), 8);
+    /* Which handlers a raise reaches now: r1 continues, the others search. */
+    respuesta[1] = XCPT_CONTINUE_EXECUTION;
+    respuesta[2] = respuesta[3] = XCPT_CONTINUE_SEARCH;
+    reportar(XCPT_USUARIO, 0, 1, 0x55);
+    escribir_vistos("quitar_medio");
+    s0_texto("quitar_medio", "fs0_raise", clase_fs0(), 8);
+    s0_dec("quitar_medio", "quitar3", DosUnsetExceptionHandler(&r[2]));
+    s0_texto("quitar_medio", "fs0_quitar3", clase_fs0(), 8);
+    s0_dec("quitar_medio", "quitar2_otra_vez", DosUnsetExceptionHandler(&r[1]));
+    s0_texto("quitar_medio", "fs0_quitar2", clase_fs0(), 8);
+    s0_dec("quitar_medio", "quitar1", DosUnsetExceptionHandler(&r[0]));
+    s0_texto("quitar_medio", "fs0_fin", clase_fs0(), 8);
 }
 
 /* --- Access faults --------------------------------------------------------- */
@@ -228,6 +575,10 @@ static void acceso(const char *v)
         xc_escribir_es(esperado_sel, 0);
     } else if (s0_es(v, "DIVISION")) {
         s0_dec("acceso", "cociente", 100 / cero);
+    } else if (s0_es(v, "ILEGAL")) {
+        xc_ud2();
+    } else if (s0_es(v, "PRIVILEGIADA")) {
+        xc_hlt();
     }
     s0_dec("acceso", "sin_excepcion", 1);
     DosUnsetExceptionHandler(&r);
@@ -254,16 +605,46 @@ static ULONG sin_manejador(const char *v)
     return 77;
 }
 
+/* Traced children of PADRE (Spec H7b, R0): they write into the output of the parent. */
+static ULONG hijo(const char *v)
+{
+    EXCEPTIONREGISTRATIONRECORD r;
+
+    s0_nombre("EXCEPCIONES");
+    r.prev_structure = 0;
+    r.ExceptionHandler = trazador;
+    regs_esperados[1] = &r;
+    if (s0_es(v, "HIJO_BUSCAR")) {
+        pref = "hijo_buscar";
+        DosSetExceptionHandler(&r);
+        xc_leer_ecx(0x10);
+        s0_dec(pref, "volvio", 1);
+    } else if (s0_es(v, "HIJO_DOSEXIT")) {
+        pref = "hijo_dosexit";
+        DosSetExceptionHandler(&r);
+        DosExit(EXIT_PROCESS, 42);
+        s0_dec(pref, "volvio", 1);
+    } else if (s0_es(v, "HIJO_NOCONT")) {
+        pref = "hijo_nocont";
+        r.ExceptionHandler = nocont_traza;
+        DosSetExceptionHandler(&r);
+        reportar(XCPT_USUARIO, EH_NONCONTINUABLE, 0, 0);
+        s0_dec(pref, "volvio", 1);
+    }
+    return 77;
+}
+
 static void padre(void)
 {
-    static const char *const hijos[4] = { "SINMAN_ACC", "SINMAN_USR", "SINMAN_NOCONT", "SINMAN_DIV" };
+    static const char *const hijos[7] = { "SINMAN_ACC", "SINMAN_USR", "SINMAN_NOCONT", "SINMAN_DIV",
+                                          "HIJO_BUSCAR", "HIJO_DOSEXIT", "HIJO_NOCONT" };
     static char objeto[64];
     char args[48];
     RESULTCODES r;
     const char *p;
     ULONG i, k;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < 7; i++) {
         k = 0;
         for (p = "EXCEPCIONES.EXE"; *p; )
             args[k++] = *p++;
@@ -281,8 +662,6 @@ static void padre(void)
 }
 
 /* --- Entry ------------------------------------------------------------------ */
-
-static ULONG valor = 0x5A5A1234u;
 
 static ULONG __syscall continuar(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
 {
@@ -335,6 +714,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
 
     if (v[0] == 'S' && v[1] == 'I' && v[2] == 'N')
         return sin_manejador(v);
+    if (v[0] == 'H' && v[1] == 'I' && v[2] == 'J' && v[3] == 'O' && v[4] == '_')
+        return hijo(v);
     s0_ini("EXCEPCIONES");
     s0_texto("ctx", "variante", v, 16);
     /* r[1] (higher address) is the outer handler, registered first. */
@@ -406,6 +787,32 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         s0_hex("unwind0", "llego", x);
     } else if (s0_es(v, "PADRE")) {
         padre();
+    } else if (s0_es(v, "BUSCAR")) {
+        pref = "buscar";
+        r[1].ExceptionHandler = trazador;
+        s0_dec("buscar", "registrar", DosSetExceptionHandler(&r[1]));
+        xc_leer_ecx(0x10);
+        s0_dec("buscar", "volvio", 1);
+    } else if (s0_es(v, "DOSEXIT")) {
+        pref = "dosexit";
+        r[1].ExceptionHandler = trazador;
+        s0_dec("dosexit", "registrar", DosSetExceptionHandler(&r[1]));
+        DosExit(EXIT_PROCESS, 42);
+        s0_dec("dosexit", "volvio", 1);
+    } else if (s0_es(v, "DIRECTO")) {
+        s0_dec("directo", "antes", 1);
+        xc_escribir(0x10);
+        s0_dec("directo", "volvio", 1);
+    } else if (s0_es(v, "DIRECTO_USR")) {
+        s0_dec("directo_usr", "antes", 1);
+        reportar(XCPT_USUARIO, 0, 0, 0);
+        s0_dec("directo_usr", "volvio", 1);
+    } else if (s0_es(v, "PILA")) {
+        pila();
+    } else if (s0_es(v, "ANIDADA")) {
+        anidada();
+    } else if (s0_es(v, "QUITAR_MEDIO")) {
+        quitar_medio();
     } else {
         acceso(v);
     }

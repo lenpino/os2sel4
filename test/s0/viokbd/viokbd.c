@@ -19,6 +19,12 @@
  * writes to <NAME>.TXT of the current directory and ends its output with
  * «S0 VIOKBD.fin resultado=<code>», in both systems.
  *
+ * VIOKBDP.EXE (VIOKBD_DUAL and VIOKBD_XCPT; Spec H7b, R0; D-302) is the
+ * dual form of the case PUNTERO: the same dual binary with the exception
+ * handler of lib/xcpt.c and DOSCALLS 354 and 355, so it runs in os2sel4 only
+ * once H7b implements them. argv0 VIOKBDP chooses PUNTERO. The handler ends
+ * the process (code 99) without the «fin» line.
+ *
  * The calls to VIOCALLS and KBDCALLS go through lib/thunk16.asm: the 16-bit
  * stack and every buffer passed to 16 bits live in a block allocated with
  * OBJ_TILE below 512 MB, each buffer between two canaries, and no buffer
@@ -58,7 +64,12 @@ ULONG __syscall viokbd_dir16(ULONG i);
 static ULONG filas, cols;
 static ULONG ansi_inicial;
 
-#ifdef VIOKBD_DUAL
+/* VIOKBD_MANEJADOR: the binaries with the exception handler. */
+#if !defined(VIOKBD_DUAL) || defined(VIOKBD_XCPT)
+#define VIOKBD_MANEJADOR
+#endif
+
+#ifndef VIOKBD_MANEJADOR
 /* No exception handler in the dual variant: the cases are not named. */
 #define s0_xcpt_caso(c) ((void)(c))
 #endif
@@ -1059,7 +1070,7 @@ static void estado_r8(void)
         }
 }
 
-#ifndef VIOKBD_DUAL
+#ifdef VIOKBD_MANEJADOR
 /*
  * PUNTERO (Spec H6b, R7; D-279, 2): VioGetCurPos with pusRow in the selector
  * of an object only reserved, which has no descriptor in os2sel4 (D-275, 1),
@@ -1124,8 +1135,10 @@ static ULONG correr(const S0_ENTRADA *e)
 {
     static char ruta[260];
     static const UCHAR blanco[2] = { ' ', 0x07 };
-#ifndef VIOKBD_DUAL
+#ifdef VIOKBD_MANEJADOR
     EXCEPTIONREGISTRATIONRECORD reg;
+#endif
+#ifndef VIOKBD_DUAL
     const char *arg = s0_args(e->linea);
 #endif
     ULONG h = 0, accion, n = 0, i, tipo = 0, attr = 0, base;
@@ -1138,6 +1151,9 @@ static ULONG correr(const S0_ENTRADA *e)
     es_manual = s0_es(ruta, "VIOKBDM.TXT");
     es_manual9 = s0_es(ruta, "VIOKBD9.TXT");
     es_estado = 0;
+#ifdef VIOKBD_XCPT
+    es_puntero = s0_es(ruta, "VIOKBDP.TXT");
+#endif
     (void)n;
 #else
     while (arg[n] && arg[n] != ' ' && n < sizeof ruta - 1) {
@@ -1165,7 +1181,7 @@ static ULONG correr(const S0_ENTRADA *e)
     s0_hex("htype1", "tipo", tipo);
     s0_hex("htype1", "attr", attr);
 
-#ifndef VIOKBD_DUAL
+#ifdef VIOKBD_MANEJADOR
     s0_xcpt_caso("viokbd");
     reg.prev_structure = 0;
     reg.ExceptionHandler = s0_xcpt_manejador;
@@ -1198,7 +1214,7 @@ static ULONG correr(const S0_ENTRADA *e)
     s0_xcpt_caso("modo");
     modo();
     if (es_puntero) {
-#ifndef VIOKBD_DUAL
+#ifdef VIOKBD_MANEJADOR
         s0_xcpt_caso("puntero");
         puntero();
 #endif
@@ -1242,7 +1258,7 @@ static ULONG correr(const S0_ENTRADA *e)
     v_scrollup(0, 0, 0xFFFF, 0xFFFF, 0xFFFF, zona);
     v_setcurpos(0, 0);
     s0_dec("ansi_final", "valor", getansi());
-#ifndef VIOKBD_DUAL
+#ifdef VIOKBD_MANEJADOR
     DosUnsetExceptionHandler(&reg);
 #endif
     DosFreeMem(bloque);

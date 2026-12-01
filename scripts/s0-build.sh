@@ -342,6 +342,11 @@ link VIOKBDD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbdd.o" "file $OBJ/vio
     "$LIB" "@$S0/viokbd/viokbd16.lnk"
 cp "$OUT/VIOKBDD.EXE" "$OUT/VIOKBDM.EXE"
 cp "$OUT/VIOKBDD.EXE" "$OUT/VIOKBD9.EXE"
+# VIOKBDP (Spec H7b, R0; D-302): the dual case PUNTERO, the dual binary with
+# the exception handler of lib/xcpt.c (DOSCALLS 354 and 355).
+$WCC -dVIOKBD_DUAL -dVIOKBD_XCPT -fo="$OBJ/viokbdp.o" "$S0/viokbd/viokbd.c"
+link VIOKBDP.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbdp.o" "file $OBJ/viokbd16.o" "file $OBJ/thunk16.o" \
+    "file $OBJ/xcpt.o" "$LIB" "@$S0/viokbd/viokbd16.lnk"
 
 # VIOKBD32 (group K32; Spec H6, R8): the 32-bit API of 32TEXT on ArcaOS,
 # linked against OS2CHAR2.LIB, the import library that scripts/guest.sh
@@ -377,6 +382,13 @@ done
 as "$S0/excepciones/xcasm.asm"
 cc "$S0/excepciones/excepciones.c"
 exe_c EXCEPCIONES.EXE excepciones.o xcasm.o
+# SENALES (Spec H7b, R0; D-301): DosSetSignalExceptionFocus and
+# DosAcknowledgeSignalException; SENALESP, the null pointer cases under the
+# exception handler (ArcaOS only).
+cc "$S0/senales/senales.c"
+exe_c SENALES.EXE senales.o
+$WCC -dSENALES_PUNTERO -fo="$OBJ/senalesp.o" "$S0/senales/senales.c"
+exe_c SENALESP.EXE senalesp.o xcpt.o
 
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 

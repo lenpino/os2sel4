@@ -3,3 +3,19 @@
 # The raw info1 of an access fault is an address or a selector of each
 # system; info1_es carries its class.
 excluir falla.info1
+# PILA (Spec H7b, R0; D-299): where the records are with respect to the
+# ESP of the fault, the ESP at the entry of the handler, EFLAGS, the raw
+# segment registers and the words of pDispatcherContext depend on each
+# implementation: they are written, never compared. DF, ESP mod 4 and the
+# relations *_igual_ctx are compared.
+excluir pila.*_bajo
+excluir pila.*_sobre
+excluir pila.esp_mod16
+excluir pila.eflags_entrada
+excluir pila.cs
+excluir pila.ds
+excluir pila.es
+excluir pila.ss
+excluir pila.fs
+excluir pila.gs
+excluir pila.despachador?
