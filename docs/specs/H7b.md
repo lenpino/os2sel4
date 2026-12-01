@@ -407,8 +407,8 @@ produciría en el invitado una falla que R1 todavía no entrega.
    elección es [PROPIA].
 8. **Sin superficie adicional de autoridad.** La operación solo puede cargar
    registros del propio hilo y nunca un estado de privilegio superior. Por eso
-   no se exige un despacho activo para llamarla; la validación de (2) es
-   obligatoria en todos los casos.
+   no se exige un despacho activo para llamarla; la validación y la
+   normalización de (3) a (5) son obligatorias en todos los casos.
 9. **Pruebas:** continuación de `CADENA` y de `ANIDADA` (comparación dual);
    comprobación de que, tras continuar 356, ESP y los registros
    preservados por `_System` coinciden con los de antes de la llamada.
