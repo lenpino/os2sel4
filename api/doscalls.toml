@@ -51,7 +51,7 @@ source = "Observado en ArcaOS, H7 R0: DosCreatePipe con cb 0 y con cb 65536 da 5
 [[constant]]
 name = "PIPE_MAX_SIZE"
 value = 65512
-source = "Observado en ArcaOS, H7 R4: DosCreatePipe con cb 65535 da 65512 bytes (docs/investigacion/s0/2026-11-30/PIPES.TXT, cap_65535); el tope para los demás valores es INFERIDO (decisión del 30 de noviembre de 2026)"
+source = "Observado en ArcaOS, H7 R4: DosCreatePipe con cb 65512, 65513, 65534 y 65535 da 65512 bytes (docs/investigacion/s0/2026-11-30/ y 2026-11-30b/PIPES.TXT, cap_65512 a cap_65535); decisión del 30 de noviembre de 2026. Los demás valores entre 65514 y 65533 no se probaron"
 
 [[export]]
 ordinal = 224
@@ -727,7 +727,7 @@ params = [
 # pipes server; the read end gets the lowest free index and the write end the
 # next one (D-295, 1). cb -> capacity in bytes (monitor.pipe_size): its low 16
 # bits, PIPE_DEFAULT_SIZE if they are 0, at most PIPE_MAX_SIZE (decision of 30
-# November 2026; the limit is inferred from one value, cb 65535). Fewer than
+# November 2026; observed with cb 65512, 65513, 65534 and 65535). Fewer than
 # two free indices -> 4 (observed, case tabla_llena); no room in pipes -> 8
 # (cp1.inf: 0 and 8).
 [[export]]
