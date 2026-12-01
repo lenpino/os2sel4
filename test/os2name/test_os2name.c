@@ -218,10 +218,12 @@ static void capacidades(void)
     CHECK_EQ(os2name_tam_pipe(0u), 512u);
     CHECK_EQ(os2name_tam_pipe(1u), 1u);
     CHECK_EQ(os2name_tam_pipe(4096u), 4096u);
-    CHECK_EQ(os2name_tam_pipe(65535u), 65535u);
+    CHECK_EQ(os2name_tam_pipe(65512u), 65512u);
+    CHECK_EQ(os2name_tam_pipe(65513u), 65512u);   /* the limit (decision of 30 November 2026) */
+    CHECK_EQ(os2name_tam_pipe(65535u), 65512u);
     CHECK_EQ(os2name_tam_pipe(65536u), 512u);
     CHECK_EQ(os2name_tam_pipe(65537u), 1u);
-    CHECK_EQ(os2name_tam_pipe(0xFFFFFFFFu), 65535u);
+    CHECK_EQ(os2name_tam_pipe(0xFFFFFFFFu), 65512u);
 }
 
 int main(void)

@@ -1,0 +1,9 @@
+lib/pipes: 131 muertos, 7 sobrevivientes, 9 inválidos, 15 sin cobertura, puntuación 94.9 %
+
+lib/pipes/pipes.c:44 [REL] < -> <=    uint32_t libre = pp->cap - pp->n, c = len < libre ? len : libre, i, k;
+lib/pipes/pipes.c:56 [REL] < -> <=    uint32_t c = len < pp->n ? len : pp->n, i;
+lib/pipes/pipes.c:94 [LIM] 0 -> 1    if (++pp->gen == 0)
+lib/pipes/pipes.c:314 [REL] < -> <=    for (r = 0; r < p->max_refs; r++) {
+lib/pipes/pipes.c:364 [REL] < -> <=    for (k = 0; k < p->max_ops && p->ops[k].usada; k++)
+lib/pipes/pipes.c:402 [REL] == -> !=    if (pp->cola[PIPES_ESCRITURA] == 0)
+lib/pipes/pipes.c:402 [LIM] 0 -> 1    if (pp->cola[PIPES_ESCRITURA] == 0)

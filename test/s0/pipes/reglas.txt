@@ -11,3 +11,11 @@
 # The snapshots of handles 0 to 63 around DosCreatePipe show those handles.
 excluir crear.w_menos_r
 excluir mapa_*.*
+#
+# DosRead on the write end gives 5 in both. ArcaOS writes 0 into pcbActual
+# (docs/investigacion/s0/2026-11-30/PIPES.TXT, extremo_errado leidos_w);
+# os2sel4 writes no output with an error (D-128) and leaves the value of the
+# probe. Known deviation (decision of 30 November 2026): on_error of D-128 is
+# not admitted on an export whose buffer goes by the window in chunks
+# (tools/stubgen/modelo.py, _verificar_en_error; D-224, 3).
+desvio extremo_errado.leidos_w 0xEEEEEEEE                # D-128: ArcaOS deja 0

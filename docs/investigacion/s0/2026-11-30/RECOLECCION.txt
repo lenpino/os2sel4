@@ -1,0 +1,6 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-11-30
+recolectada=2026-11-30T22:38:19Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=PIPES
+salida=PIPES.TXT lineas=143

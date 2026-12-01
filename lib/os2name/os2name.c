@@ -96,7 +96,9 @@ uint32_t os2name_tam_pipe(uint32_t cb)
 {
     uint32_t t = cb & 0xFFFFu;
 
-    return t != 0 ? t : GEN_DOSCALLS_PIPE_DEFAULT_SIZE;
+    if (t == 0)
+        return GEN_DOSCALLS_PIPE_DEFAULT_SIZE;
+    return t < GEN_DOSCALLS_PIPE_MAX_SIZE ? t : GEN_DOSCALLS_PIPE_MAX_SIZE;
 }
 
 uint32_t os2name_modo(uint32_t m)

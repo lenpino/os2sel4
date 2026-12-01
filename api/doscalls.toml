@@ -47,7 +47,11 @@ source = "Observado en ArcaOS, H7 R0: DosQueryFHState del extremo de escritura d
 [[constant]]
 name = "PIPE_DEFAULT_SIZE"
 value = 512
-source = "Observado en ArcaOS, H7 R0: DosCreatePipe con cb 0 y con cb 65536 da 512 bytes (test/fixtures/s0/PIPES.txt, cap_0 y cap_65536); los 16 bits bajos de cb, D-295 (5), provisional"
+source = "Observado en ArcaOS, H7 R0: DosCreatePipe con cb 0 y con cb 65536 da 512 bytes (test/fixtures/s0/PIPES.txt, cap_0 y cap_65536); los 16 bits bajos de cb, observado con cap_65537 (docs/investigacion/s0/2026-11-30/)"
+[[constant]]
+name = "PIPE_MAX_SIZE"
+value = 65512
+source = "Observado en ArcaOS, H7 R4: DosCreatePipe con cb 65535 da 65512 bytes (docs/investigacion/s0/2026-11-30/PIPES.TXT, cap_65535); el tope para los demás valores es INFERIDO (decisión del 30 de noviembre de 2026)"
 
 [[export]]
 ordinal = 224
@@ -722,9 +726,10 @@ params = [
 # DosCreatePipe (Spec H7, R4; D-285, D-295): objects.create_pair towards the
 # pipes server; the read end gets the lowest free index and the write end the
 # next one (D-295, 1). cb -> capacity in bytes (monitor.pipe_size): its low 16
-# bits, PIPE_DEFAULT_SIZE if they are 0 (D-295, 5; provisional until the
-# extended PIPES run). Fewer than two free indices -> 4, provisional until the
-# case tabla_llena; no room in pipes -> 8 (cp1.inf: 0 and 8).
+# bits, PIPE_DEFAULT_SIZE if they are 0, at most PIPE_MAX_SIZE (decision of 30
+# November 2026; the limit is inferred from one value, cb 65535). Fewer than
+# two free indices -> 4 (observed, case tabla_llena); no room in pipes -> 8
+# (cp1.inf: 0 and 8).
 [[export]]
 ordinal = 239
 name = "DosCreatePipe"

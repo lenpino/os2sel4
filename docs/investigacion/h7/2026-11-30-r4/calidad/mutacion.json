@@ -1,0 +1,91 @@
+{
+  "modulos": {
+    "lib/pipes": {
+      "mutantes": 147,
+      "muertos": 131,
+      "sobrevivientes": 7,
+      "invalidos": 9,
+      "sin_cobertura": 15,
+      "puntuacion": 94.9
+    }
+  },
+  "total": {
+    "mutantes": 147,
+    "muertos": 131,
+    "sobrevivientes": 7,
+    "invalidos": 9,
+    "sin_cobertura": 15,
+    "puntuacion": 94.9
+  },
+  "sobrevivientes": [
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 44,
+      "operador": "REL",
+      "original": "<",
+      "mutado": "<=",
+      "contexto": "uint32_t libre = pp->cap - pp->n, c = len < libre ? len : libre, i, k;"
+    },
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 56,
+      "operador": "REL",
+      "original": "<",
+      "mutado": "<=",
+      "contexto": "uint32_t c = len < pp->n ? len : pp->n, i;"
+    },
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 94,
+      "operador": "LIM",
+      "original": "0",
+      "mutado": "1",
+      "contexto": "if (++pp->gen == 0)"
+    },
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 314,
+      "operador": "REL",
+      "original": "<",
+      "mutado": "<=",
+      "contexto": "for (r = 0; r < p->max_refs; r++) {"
+    },
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 364,
+      "operador": "REL",
+      "original": "<",
+      "mutado": "<=",
+      "contexto": "for (k = 0; k < p->max_ops && p->ops[k].usada; k++)"
+    },
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 402,
+      "operador": "REL",
+      "original": "==",
+      "mutado": "!=",
+      "contexto": "if (pp->cola[PIPES_ESCRITURA] == 0)"
+    },
+    {
+      "modulo": "lib/pipes",
+      "archivo": "lib/pipes/pipes.c",
+      "linea": 402,
+      "operador": "LIM",
+      "original": "0",
+      "mutado": "1",
+      "contexto": "if (pp->cola[PIPES_ESCRITURA] == 0)"
+    }
+  ],
+  "operadores": [
+    "REL",
+    "LIM",
+    "DEL",
+    "RET"
+  ]
+}

@@ -92,8 +92,9 @@ uint32_t os2name_destino_dup(uint32_t destino);
 
 /*
  * cb of DosCreatePipe to the capacity in bytes of objects.create_pair (Spec
- * H7, R4; D-295, 5): its low 16 bits, and GEN_DOSCALLS_PIPE_DEFAULT_SIZE (512,
- * observed with cb 0 and 65536) if they are 0. Provisional until the
- * extended run of PIPES (cases cap_2 to cap_65537).
+ * H7, R4; D-295, 5): its low 16 bits, GEN_DOSCALLS_PIPE_DEFAULT_SIZE (512,
+ * observed with cb 0 and 65536) if they are 0, and at most
+ * GEN_DOSCALLS_PIPE_MAX_SIZE (65512, observed with cb 65535; inferred for the
+ * other values, decision of 30 November 2026).
  */
 uint32_t os2name_tam_pipe(uint32_t cb);

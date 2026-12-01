@@ -1312,8 +1312,8 @@ bool gen_monitor_dup_target(uint32_t destino, gen_word_t *out);
 
 /*
  * Conversión monitor.pipe_size (Spec H7, R4; D-295, 5): cb de DosCreatePipe a
- * la capacidad en bytes: sus 16 bits bajos, o GEN_DOSCALLS_PIPE_DEFAULT_SIZE
- * si dan 0. false: error interno.
+ * la capacidad en bytes: sus 16 bits bajos, GEN_DOSCALLS_PIPE_DEFAULT_SIZE si
+ * dan 0, y a lo sumo GEN_DOSCALLS_PIPE_MAX_SIZE. false: error interno.
  */
 bool gen_monitor_pipe_size(uint32_t cb, gen_word_t *out);
 

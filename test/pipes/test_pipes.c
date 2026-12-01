@@ -549,6 +549,96 @@ static void banco_lleno(void)
     todo_cerrado();
 }
 
+static void bordes(void)
+{
+    static char linea[PIPES_EN_LINEA + 1];
+    uint8_t b[16];
+    uint32_t n, f1, f2, f3;
+    int dif;
+
+    /* Drain of an operation in the middle of the queue: the others keep their order. */
+    preparar();
+    crear(100);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), b, 1, 0, 0, &n, &dif), OS_OK);
+    f1 = n_fichas;
+    CHECK_EQ(pipes_leer(&P, 3, 2, H(10), b, 1, 0, 0, &n, &dif), OS_OK);
+    f2 = n_fichas;
+    CHECK_EQ(pipes_leer(&P, 3, 3, H(10), b, 1, 0, 0, &n, &dif), OS_OK);
+    f3 = n_fichas;
+    pipes_drenar(&P, 3, 2);
+    CHECK_EQ(escribir(3, 4, 11, "xy", 2, 0, &n, &dif), OS_OK);
+    CHECK_EQ(fichas[f1].datos[0], 'x');
+    CHECK_EQ(fichas[f2].estado, DESCARTADA);
+    CHECK_EQ(fichas[f3].datos[0], 'y');
+    /* The last one of the queue, then a new one behind it. */
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), b, 1, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(pipes_leer(&P, 3, 2, H(10), b, 1, 0, 0, &n, &dif), OS_OK);
+    f2 = n_fichas;
+    pipes_drenar(&P, 3, 2);
+    CHECK_EQ(pipes_leer(&P, 3, 3, H(10), b, 1, 0, 0, &n, &dif), OS_OK);
+    f3 = n_fichas;
+    CHECK_EQ(escribir(3, 4, 11, "zw", 2, 0, &n, &dif), OS_OK);
+    CHECK_EQ(fichas[f2].estado, DESCARTADA);
+    CHECK_EQ(fichas[f3].datos[0], 'w');
+    /* An object with the index just past the table. */
+    CHECK_EQ(pipes_agregar(&P, pb, H(1), os_objid(1ull << 32 | MAX_PIPES), PIPES_DERECHOS_LECTURA), OS_NOT_FOUND);
+    todo_cerrado();
+
+    /* A message write waits with up to PIPES_EN_LINEA bytes; one more is an error. */
+    preparar();
+    crear(1);
+    memset(linea, 'q', sizeof linea);
+    CHECK_EQ(escribir(3, 1, 11, linea, PIPES_EN_LINEA, 0, &n, &dif), OS_OK);
+    CHECK_EQ(dif, 1);
+    CHECK_EQ(escribir(3, 2, 11, linea, PIPES_EN_LINEA + 1, 0, &n, &dif), OS_IO_ERROR);
+    /* A message read waits with up to PIPES_EN_LINEA bytes, too. */
+    {
+        uint8_t grande[PIPES_EN_LINEA + 1];
+        os_objid_t o2;
+        uint32_t rr, rw;
+
+        CHECK_EQ(pipes_crear(&P, pa, H(20), H(21), 4, &o2, &rr, &rw), OS_OK);
+        CHECK_EQ(pipes_leer(&P, 3, 4, H(20), grande, PIPES_EN_LINEA, 0, 0, &n, &dif), OS_OK);
+        CHECK_EQ(dif, 1);
+        CHECK_EQ(pipes_leer(&P, 3, 5, H(20), grande, PIPES_EN_LINEA + 1, 0, 0, &n, &dif), OS_IO_ERROR);
+    }
+    CHECK_EQ(pipes_leer(&P, 3, 3, H(10), b, PIPES_EN_LINEA + 1, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(n, 1);
+    pipes_salir(&P, pa);
+    todo_cerrado();
+}
+
+static void bloques_y_justos(void)
+{
+    os_objid_t obj;
+    uint32_t rr, rw, np, nr, no, nb, n;
+    uint8_t b[8];
+    int dif;
+
+    /* Freeing a pipe frees only its blocks: the neighbour keeps its own. */
+    preparar();
+    CHECK_EQ(pipes_crear(&P, pa, H(1), H(2), PIPES_BLOQUE, &obj, &rr, &rw), OS_OK);
+    CHECK_EQ(pipes_crear(&P, pa, H(3), H(4), PIPES_BLOQUE, &obj, &rr, &rw), OS_OK);
+    pipes_soltar(&P, pa, H(1));
+    pipes_soltar(&P, pa, H(2));
+    pipes_cuentas(&P, &np, &nr, &no, &nb);
+    CHECK_EQ(nb, 1);
+    CHECK_EQ(usado[1], 1);
+    /* A buffer of the whole space fits once the neighbour is gone. */
+    pipes_soltar_todo(&P, pa);
+    CHECK_EQ(pipes_crear(&P, pa, H(1), H(2), BLOQUES * PIPES_BLOQUE, &obj, &rr, &rw), OS_OK);
+    pipes_soltar_todo(&P, pa);
+    /* A write that fills the pipe exactly does not wait. */
+    preparar();
+    crear(8);
+    CHECK_EQ(escribir(3, 1, 11, "12345678", 8, 0, &n, &dif), OS_OK);
+    CHECK_EQ(dif, 0);
+    CHECK_EQ(n, 8);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), b, 8, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(n, 8);
+    todo_cerrado();
+}
+
 int main(void)
 {
     creacion();
@@ -563,6 +653,8 @@ int main(void)
     lectura_conserva_extremo();
     salida();
     banco_lleno();
+    bordes();
+    bloques_y_justos();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }
