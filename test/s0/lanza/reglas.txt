@@ -1,0 +1,16 @@
+# Comparison rules of LANZA (scripts/s0-compare.py; Spec H7, R5). The output
+# is compared exactly: no line is excluded.
+#
+# PENDING IMPLEMENTATION (precision of 1 December 2026; not an accepted
+# deviation): the children call DOSCALLS.319 (DosQueryModuleHandle, all three),
+# and wtouch also NLS.5 (no verified name) and DOSCALLS.230 (DosGetDateTime).
+# They are the provisional entries of decision 5 of H6 (docs/specs/H6.md;
+# docs/revisiones/hito6b-utilidad.md) and follow the path of D-23: os2sel4
+# logs «monitor: VMCALL desconocido» on COM2 and handles the call as an
+# unknown ordinal. As
+# in N4, the output and the exit code of the three children are those of
+# ArcaOS, so they change no line of COM1 and need no rule here. If one of them
+# changed the output or the code of a child, R5 would stop.
+#
+# No difference of drive or path (D-288): the children run without
+# arguments and their output names no file.

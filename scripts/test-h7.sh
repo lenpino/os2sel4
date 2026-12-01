@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Integration test of the h7 image (Spec H7, R1 and R2; D-280 to D-283,
 # D-286 to D-296; B only): the dual probes ABREEXE.EXE, HIJOS.EXE, since R3,
-# HERENCIA.EXE and, since R4, PIPES.EXE (test/h7/README.md).
+# HERENCIA.EXE, since R4, PIPES.EXE and, since R5, LANZA.EXE (test/h7/README.md).
 #
 # Usage: scripts/test-h7.sh B
 #   B   macOS, VMware Fusion with the S1 mechanism (serial logs); 120 s limit.
@@ -35,7 +35,7 @@ VM_DIR="$ROOT/out/B-h7/vm"
 VMX="$VM_DIR/os2sel4.vmx"
 LOG="$ROOT/out/B-h7/serial.log"
 COM1_LOG="$ROOT/out/B-h7/com1.log"
-REFERENCIAS="$ROOT/test/fixtures/s0/ABREEXE.txt $ROOT/test/fixtures/s0/HIJOS.txt $ROOT/test/fixtures/s0/HERENCIA.txt $ROOT/test/fixtures/s0/PIPES.txt"
+REFERENCIAS="$ROOT/test/fixtures/s0/ABREEXE.txt $ROOT/test/fixtures/s0/HIJOS.txt $ROOT/test/fixtures/s0/HERENCIA.txt $ROOT/test/fixtures/s0/PIPES.txt $ROOT/test/fixtures/s0/LANZA.txt"
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
@@ -48,12 +48,13 @@ comprobar() {
     # buffer (since R3). The anchored patterns do not need the CR removed.
     if grep -aq '^S0 ABREEXE\.' "$COM1_LOG" && grep -aq '^S0 HIJOS\.' "$COM1_LOG" &&
         grep -aq '^S0 HERENCIA\.dup_limite max_final' "$COM1_LOG" &&
-        grep -aq '^S0 PIPES\.tabla_llena libre_tras' "$COM1_LOG" &&
+        grep -aq '^S0 PIPES\.cap_65534 capacidad' "$COM1_LOG" &&
+        grep -aq '^S0 LANZA\.wtouch cerrar_r' "$COM1_LOG" &&
         grep -aq 'os2: arranque terminado' "$LOG"; then
-        echo "ABREEXE, HIJOS, HERENCIA y PIPES terminaron"
+        echo "ABREEXE, HIJOS, HERENCIA, PIPES y LANZA terminaron"
         return 0
     fi
-    echo "esperando ABREEXE, HIJOS, HERENCIA y PIPES"
+    echo "esperando ABREEXE, HIJOS, HERENCIA, PIPES y LANZA"
     return 1
 }
 
@@ -92,7 +93,7 @@ CORRIDA="$ROOT/out/corridas/h7/$(date +%Y-%m-%dT%H%M%S)"
 mkdir -p "$CORRIDA"
 COMPARACION="$CORRIDA/comparacion.txt"
 : > "$COMPARACION"
-BINARIOS="out/B-h7/os2sel4.iso out/B-h7/kernel.elf out/B-h7/roottask.elf out/s0/ABREEXE.EXE out/s0/HIJOS.EXE out/s0/sub/HIJOSP.EXE out/s0/HERENCIA.EXE out/s0/PIPES.EXE"
+BINARIOS="out/B-h7/os2sel4.iso out/B-h7/kernel.elf out/B-h7/roottask.elf out/s0/ABREEXE.EXE out/s0/HIJOS.EXE out/s0/sub/HIJOSP.EXE out/s0/HERENCIA.EXE out/s0/PIPES.EXE out/s0/LANZA.EXE out/s0/sub/WDUMP.EXE out/s0/sub/EXE2BIN.EXE out/s0/sub/WTOUCH.EXE"
 
 guardar_corrida() {
     local rc=$1 f

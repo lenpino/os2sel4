@@ -13,7 +13,10 @@ D-289). Solo existe en B, porque el monitor necesita VT-x.
   trabajo van a `C:\` (el volumen `ram`), porque el entorno no tiene `TMP`.
   Desde R4, el servidor `pipes` (D-285, D-295) y `PIPES.EXE` al final de
   `startup`: los pipes anónimos, con su hijo `PIPES.EXE H eco` del caso
-  `redir`.
+  `redir`. Desde R5, `LANZA.EXE` al final de `startup`, con `WDUMP.EXE`,
+  `EXE2BIN.EXE` y `WTOUCH.EXE` de N4 (sin cambios) y las `VIOCALLS.DLL` y
+  `KBDCALLS.DLL` que declaran: cada uno corre como hijo con el handle 1 en
+  un pipe y se encuentra por `PATH=D:\`.
   `ABREEXE.EXE` es el binario de `scripts/s0-build.sh`, el mismo que corrió
   en ArcaOS en H7 R0 (`docs/investigacion/s0/2026-11-24/binarios/`).
 - **Prueba:** `scripts/test-h7.sh B` espera «os2: arranque terminado» en COM2

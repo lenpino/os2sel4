@@ -1,0 +1,6 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-12-01
+recolectada=2026-12-01T10:12:56Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=LANZA
+salida=LANZA.TXT lineas=97
