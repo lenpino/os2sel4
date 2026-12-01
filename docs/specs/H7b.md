@@ -1,9 +1,8 @@
 # Spec H7b: entrega de excepciones (hito 7, etapa 2)
 
-- Estado: **para aprobación antes de R1** (1 de diciembre de 2026). Dirección
-  arquitectónica aprobada el 1 de diciembre de 2026 (D-297 a D-302). R0
-  cerrada (`791af1b`, D-293); con su evidencia se aprobaron D-303 a D-305 el
-  mismo día. **R1 no empieza hasta aprobar esta versión.**
+- Estado: **aprobada** el 1 de diciembre de 2026 (`6c7bd6d`). Dirección
+  arquitectónica: D-297 a D-302. R0 cerrada (`791af1b`, D-293); con su
+  evidencia, D-303 a D-305. Siguiente: R1.
 - Depende de: etapa 1 de H7 cerrada (`8b666c2`).
 - Decisiones aplicables: D-04, D-43, D-58, D-86, D-90, D-92, D-94, D-105,
   D-106, D-120, D-128, D-143, D-172, D-178, D-186, D-200, D-203, D-248,
