@@ -3,6 +3,26 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 IMAGE=os2sel4-build
 
+# Every script creates, changes or deletes files under ROOT, and container_run
+# mounts it (decision of 30 November 2026, Spec H7, R5). ROOT must be, without
+# ambiguity, the root of this repository: this file is its scripts/common.sh,
+# scripts/ci.sh exists, and it is the top level of git. Sourced from a shell
+# without BASH_SOURCE (zsh), ROOT would be the parent of the current directory:
+# then nothing runs.
+comprobar_root() {
+    local top
+    if [ -z "${BASH_SOURCE[0]:-}" ] || [ ! "$ROOT/scripts/common.sh" -ef "${BASH_SOURCE[0]}" ] ||
+        [ ! -f "$ROOT/scripts/ci.sh" ]; then
+        echo "error: ROOT=«$ROOT» no es la raíz del repositorio os2sel4" >&2
+        return 1
+    fi
+    if ! top=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || [ ! "$top" -ef "$ROOT" ]; then
+        echo "error: ROOT=«$ROOT» no es el nivel superior de git («${top:-sin git}»)" >&2
+        return 1
+    fi
+}
+comprobar_root || { return 1 2>/dev/null || exit 1; }
+
 # True if the script runs inside the build container.
 in_container() { [ "${OS2SEL4_CONTAINER:-}" = 1 ]; }
 
