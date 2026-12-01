@@ -219,7 +219,7 @@ call agregar 'L', 'EXCEPCIONES', 'SEL_SOLOLECTURA', 'EXCEPCIONES.EXE SEL_SOLOLEC
 call agregar 'L', 'EXCEPCIONES', 'DIVISION',  'EXCEPCIONES.EXE DIVISION',    'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'PADRE',     'EXCEPCIONES.EXE PADRE',       'AMBOS'
 /* Spec H7b, R0 (D-300 to D-302): one process per variant (D-160); PADRE also runs the traced
-   children HIJO_BUSCAR, HIJO_DOSEXIT and HIJO_NOCONT. */
+   children HIJO_BUSCAR, HIJO_DOSEXIT, HIJO_NOCONT and HIJO_DESORDEN. */
 call agregar 'L', 'EXCEPCIONES', 'BUSCAR',    'EXCEPCIONES.EXE BUSCAR',      'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'DOSEXIT',   'EXCEPCIONES.EXE DOSEXIT',     'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'DIRECTO',   'EXCEPCIONES.EXE DIRECTO',     'AMBOS'
@@ -227,6 +227,7 @@ call agregar 'L', 'EXCEPCIONES', 'DIRECTO_USR', 'EXCEPCIONES.EXE DIRECTO_USR', '
 call agregar 'L', 'EXCEPCIONES', 'PILA',      'EXCEPCIONES.EXE PILA',        'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'ANIDADA',   'EXCEPCIONES.EXE ANIDADA',     'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'QUITAR_MEDIO', 'EXCEPCIONES.EXE QUITAR_MEDIO', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DESORDEN',  'EXCEPCIONES.EXE DESORDEN',    'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'ILEGAL',    'EXCEPCIONES.EXE ILEGAL',      'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'PRIVILEGIADA', 'EXCEPCIONES.EXE PRIVILEGIADA', 'AMBOS'
 /* SENALES (Spec H7b, R0; D-301): one process for the sequence; SENALESP, one per null pointer. */

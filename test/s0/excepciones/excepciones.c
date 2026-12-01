@@ -32,7 +32,8 @@
  *   PADRE        runs SINMAN_ACC, SINMAN_USR, SINMAN_NOCONT and SINMAN_DIV
  *                as children with EXEC_SYNC: termination without a handler
  *                (RESULTCODES). The children write nothing. Since H7b R0 it
- *                also runs HIJO_BUSCAR, HIJO_DOSEXIT and HIJO_NOCONT, which
+ *                also runs HIJO_BUSCAR, HIJO_DOSEXIT, HIJO_NOCONT and
+ *                HIJO_DESORDEN (since its second run), which
  *                write each handler call into the output of the parent
  *
  * Variants of Spec H7b, R0 (D-300; «Lo que debe fijar R0»). Every handler
@@ -62,6 +63,10 @@
  *   QUITAR_MEDIO three handlers; DosUnsetExceptionHandler of the middle one:
  *                APIRET, fs:[0] and the chain, and which handlers a
  *                DosRaiseException reaches afterwards
+ *   DESORDEN     two records in the order opposite to the stack (the
+ *                outer one at the lower address) and DosRaiseException:
+ *                every call, and whether the raise returns; HIJO_DESORDEN,
+ *                the same as a child of PADRE, for its RESULTCODES
  *   ILEGAL, PRIVILEGIADA
  *                UD2, and HLT at ring 3, under the handler of the access
  *                faults
@@ -449,36 +454,74 @@ static void quitar_medio(void)
     EXCEPTIONREGISTRATIONRECORD r[3];
     ULONG k;
 
-    /* r1 outer (registered first), r2 middle, r3 head of fs:[0]. */
+    /* r1 outer (registered first, at the highest address, as in CADENA),
+     * r2 middle, r3 head of fs:[0] (lowest address): the order of the
+     * stack. The run of 2026-12-01b had them the other way round. */
     for (k = 0; k < 3; k++)
         r[k].prev_structure = 0;
-    r[0].ExceptionHandler = manejador1;
+    r[2].ExceptionHandler = manejador1;
     r[1].ExceptionHandler = manejador2;
-    r[2].ExceptionHandler = manejador3;
+    r[0].ExceptionHandler = manejador3;
     for (k = 0; k < 3; k++)
-        regs_esperados[k + 1] = &r[k];
-    s0_dec("quitar_medio", "registrar1", DosSetExceptionHandler(&r[0]));
+        regs_esperados[k + 1] = &r[2 - k];
+    s0_dec("quitar_medio", "registrar1", DosSetExceptionHandler(&r[2]));
     s0_dec("quitar_medio", "registrar2", DosSetExceptionHandler(&r[1]));
-    s0_dec("quitar_medio", "registrar3", DosSetExceptionHandler(&r[2]));
+    s0_dec("quitar_medio", "registrar3", DosSetExceptionHandler(&r[0]));
     s0_texto("quitar_medio", "fs0_antes", clase_fs0(), 8);
-    s0_texto("quitar_medio", "prev3_antes", clase_prev(r[2].prev_structure), 8);
+    s0_texto("quitar_medio", "prev3_antes", clase_prev(r[0].prev_structure), 8);
     s0_dec("quitar_medio", "quitar2", DosUnsetExceptionHandler(&r[1]));
     s0_texto("quitar_medio", "fs0_tras", clase_fs0(), 8);
-    s0_texto("quitar_medio", "prev3_tras", clase_prev(r[2].prev_structure), 8);
+    s0_texto("quitar_medio", "prev3_tras", clase_prev(r[0].prev_structure), 8);
     s0_texto("quitar_medio", "prev2_tras", clase_prev(r[1].prev_structure), 8);
-    s0_texto("quitar_medio", "prev1_tras", clase_prev(r[0].prev_structure), 8);
+    s0_texto("quitar_medio", "prev1_tras", clase_prev(r[2].prev_structure), 8);
     /* Which handlers a raise reaches now: r1 continues, the others search. */
     respuesta[1] = XCPT_CONTINUE_EXECUTION;
     respuesta[2] = respuesta[3] = XCPT_CONTINUE_SEARCH;
     reportar(XCPT_USUARIO, 0, 1, 0x55);
     escribir_vistos("quitar_medio");
     s0_texto("quitar_medio", "fs0_raise", clase_fs0(), 8);
-    s0_dec("quitar_medio", "quitar3", DosUnsetExceptionHandler(&r[2]));
+    s0_dec("quitar_medio", "quitar3", DosUnsetExceptionHandler(&r[0]));
     s0_texto("quitar_medio", "fs0_quitar3", clase_fs0(), 8);
     s0_dec("quitar_medio", "quitar2_otra_vez", DosUnsetExceptionHandler(&r[1]));
     s0_texto("quitar_medio", "fs0_quitar2", clase_fs0(), 8);
-    s0_dec("quitar_medio", "quitar1", DosUnsetExceptionHandler(&r[0]));
+    s0_dec("quitar_medio", "quitar1", DosUnsetExceptionHandler(&r[2]));
     s0_texto("quitar_medio", "fs0_fin", clase_fs0(), 8);
+}
+
+/* DESORDEN: the outer record (r1, registered first) continues, the inner one (r2) searches. */
+static ULONG __syscall desorden_h(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    ULONG k = reg == regs_esperados[1] ? 1 : 2;
+
+    (void)d;
+    traza(k, r, reg, ctx);
+    if (k == 1 && r->ExceptionNum == XCPT_USUARIO && !(r->fHandlerFlags & (EH_UNWINDING | EH_EXIT_UNWIND)))
+        return XCPT_CONTINUE_EXECUTION;
+    return XCPT_CONTINUE_SEARCH;
+}
+
+/* DESORDEN (and HIJO_DESORDEN): two records in the order opposite to the
+ * stack, the outer one at the lower address, as in the run of 2026-12-01b
+ * of QUITAR_MEDIO; DosRaiseException of 0xE0001234. */
+static void desorden(const char *p)
+{
+    EXCEPTIONREGISTRATIONRECORD r[2];
+
+    pref = p;
+    r[0].prev_structure = r[1].prev_structure = 0;
+    r[0].ExceptionHandler = r[1].ExceptionHandler = desorden_h;
+    regs_esperados[1] = &r[0];
+    regs_esperados[2] = &r[1];
+    regs_esperados[3] = 0;
+    s0_dec(p, "registrar1", DosSetExceptionHandler(&r[0]));
+    s0_dec(p, "registrar2", DosSetExceptionHandler(&r[1]));
+    s0_texto(p, "fs0_antes", clase_fs0(), 8);
+    reportar(XCPT_USUARIO, 0, 1, 0x55);
+    s0_dec(p, "volvio", 1);
+    s0_dec(p, "llamadas", n_traza);
+    s0_dec(p, "quitar2", DosUnsetExceptionHandler(&r[1]));
+    s0_dec(p, "quitar1", DosUnsetExceptionHandler(&r[0]));
+    s0_texto(p, "fs0_fin", clase_fs0(), 8);
 }
 
 /* --- Access faults --------------------------------------------------------- */
@@ -624,6 +667,8 @@ static ULONG hijo(const char *v)
         DosSetExceptionHandler(&r);
         DosExit(EXIT_PROCESS, 42);
         s0_dec(pref, "volvio", 1);
+    } else if (s0_es(v, "HIJO_DESORDEN")) {
+        desorden("hijo_desorden");
     } else if (s0_es(v, "HIJO_NOCONT")) {
         pref = "hijo_nocont";
         r.ExceptionHandler = nocont_traza;
@@ -636,15 +681,15 @@ static ULONG hijo(const char *v)
 
 static void padre(void)
 {
-    static const char *const hijos[7] = { "SINMAN_ACC", "SINMAN_USR", "SINMAN_NOCONT", "SINMAN_DIV",
-                                          "HIJO_BUSCAR", "HIJO_DOSEXIT", "HIJO_NOCONT" };
+    static const char *const hijos[8] = { "SINMAN_ACC", "SINMAN_USR", "SINMAN_NOCONT", "SINMAN_DIV",
+                                          "HIJO_BUSCAR", "HIJO_DOSEXIT", "HIJO_NOCONT", "HIJO_DESORDEN" };
     static char objeto[64];
     char args[48];
     RESULTCODES r;
     const char *p;
     ULONG i, k;
 
-    for (i = 0; i < 7; i++) {
+    for (i = 0; i < 8; i++) {
         k = 0;
         for (p = "EXCEPCIONES.EXE"; *p; )
             args[k++] = *p++;
@@ -813,6 +858,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         anidada();
     } else if (s0_es(v, "QUITAR_MEDIO")) {
         quitar_medio();
+    } else if (s0_es(v, "DESORDEN")) {
+        desorden("desorden");
     } else {
         acceso(v);
     }
