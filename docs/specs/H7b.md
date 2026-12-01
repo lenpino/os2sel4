@@ -311,11 +311,48 @@ desconocido».
 | Ronda | Contenido |
 | --- | --- |
 | R0 | Hecha (sección anterior) |
-| R1 | DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; pruebas propias por API. `DosExit` no cambia |
+| R1 | DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
 | R2 | Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
 | R3 | Primero las variantes duales `DOSEXIT_HILO` y `LISTA` y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
 | R4 | 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
+
+## Decisiones de implementación de R1 (aprobadas el 1 de diciembre de 2026)
+
+### 1. Envoltorio local de `DosExit` (234) para la reentrada (D-303, 4)
+
+Problema: la exportación 234 apunta directamente al stub remoto de
+`DosExit`, así que DOSCALLS no ve un `DosExit` llamado desde un manejador
+durante el aviso de terminación. Opción descartada: diferir la reentrada a R3
+con una desviación (un `DosExit` dentro del aviso terminaría con `TC_EXIT` y
+su código), que contradiría lo observado en `hijo_nocont`.
+
+1. **Ruta normal sin cambios.** La exportación 234 apunta a una función de
+   DOSCALLS que consulta el estado de terminación del hilo. Sin terminación en
+   curso, salta al stub remoto generado conservando exactamente su ABI
+   (registros, pila y convención) y su comportamiento, incluidos la ruta hacia
+   `os2proc.exit` y el hook `monitor.ldt_exit`. El stub remoto se sigue
+   generando igual.
+2. **`stubgen` acotado.** Solo admite el envoltorio declarado explícitamente
+   para `DosExit` (234) en `api/doscalls.toml`; no es un mecanismo general de
+   interceptores. Pruebas negativas: un envoltorio en otra API falla, y uno
+   sin stub remoto también.
+3. **Estado de terminación por hilo**, fijado en la primera entrada con la
+   causa y los `RESULTCODES`. Una vez iniciada la terminación, los
+   `RESULTCODES` originales se conservan, y ninguna llamada posterior
+   reinicia la terminación ni genera avisos sin límite:
+   - primer `DosExit` dentro del aviso: segundo aviso (banderas 0x11),
+     `XCPT_UNWIND` (banderas 6) y terminación con los códigos guardados
+     [OBS `hijo_nocont`];
+   - `DosExit` dentro del segundo aviso: sin más avisos; termina con los
+     códigos guardados [PROV];
+   - `DosExit(EXIT_THREAD)` dentro del aviso: igual que `EXIT_PROCESS`
+     [PROV, no observado].
+4. **Fuera de alcance de R1:** la entrega del aviso en un `DosExit` normal
+   sigue reservada a R3 (D-303, 5), después de `DOSEXIT_HILO` y `LISTA`.
+5. **Pruebas exigidas:** comparación dual de `NOCONT_HIJO`, y no regresión de
+   `DosExit` y de S13 (rutinas de terminación, `DLLTERM`) **sin modificar sus
+   expectativas**.
 
 ## Criterios de aceptación
 
