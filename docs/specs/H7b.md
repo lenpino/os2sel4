@@ -1,13 +1,13 @@
 # Spec H7b: entrega de excepciones (hito 7, etapa 2)
 
-- Estado: **borrador para revisión** (1 de diciembre de 2026). Dirección
-  arquitectónica aprobada por el usuario el 1 de diciembre de 2026 (P1 a P6,
-  con precisiones) y registrada en D-297 a D-302. **No se implementa nada
-  hasta revisar y aprobar esta spec.**
+- Estado: **para aprobación antes de R1** (1 de diciembre de 2026). Dirección
+  arquitectónica aprobada el 1 de diciembre de 2026 (D-297 a D-302). R0
+  cerrada (`791af1b`, D-293); con su evidencia se aprobaron D-303 a D-305 el
+  mismo día. **R1 no empieza hasta aprobar esta versión.**
 - Depende de: etapa 1 de H7 cerrada (`8b666c2`).
 - Decisiones aplicables: D-04, D-43, D-58, D-86, D-90, D-92, D-94, D-105,
   D-106, D-120, D-128, D-143, D-172, D-178, D-186, D-200, D-203, D-248,
-  D-250, D-279, D-284, D-286, D-293, D-297 a D-302.
+  D-250, D-279, D-284, D-286, D-293, D-297 a D-305.
 
 ## Contexto consultado
 
@@ -68,11 +68,12 @@ Lo observado prevalece sobre lo documentado (D-178). Una diferencia entre
     `codeResult`;
   - semántica síncrona de `DosSetSignalExceptionFocus` (378) y
     `DosAcknowledgeSignalException` (418), sin entrega de señales (D-301);
-  - la semántica de `XCPT_PROCESS_TERMINATE` **solo después de R0** (D-300).
+  - la ruta común de terminación con `XCPT_PROCESS_TERMINATE` (D-303): en
+    R1 para las excepciones sin resolver; en `DosExit`, en R3.
 - **Excluye:**
   - entrega asíncrona: `XCPT_ASYNC_PROCESS_TERMINATE` a otros hilos y
     `XCPT_SIGNAL` (D-106);
-  - cambios a `DosExit` antes de la decisión de P4 (D-300);
+  - cambios a `DosExit` antes del punto de detención de R3 (D-303, 5);
   - páginas de guarda y crecimiento de la pila
     (`XCPT_GUARD_PAGE_VIOLATION`);
   - `DosSendSignalException` (379);
@@ -139,10 +140,11 @@ privadas nuevas (fin de cadena sin manejador; continuación con contexto)
 usan ordinales del rango privado `0xFFxx` de DOSCALLS, que asigna R1 sin
 reutilizar los existentes (`0xFFF0` a `0xFFF6`).
 
-### 3. ABI del manejador y marco en la pila (D-299)
+### 3. ABI del manejador y marco en la pila (D-299, D-305)
 
 Lo que ve un manejador es compatible con OS/2; dónde y cómo se colocan los
-registros es [PROPIA].
+registros es [PROPIA]. Evidencia de R0: `docs/investigacion/h7b/2026-12-01/`
+(sección 3.2).
 
 | Elemento | Clasificación |
 | --- | --- |
@@ -151,62 +153,103 @@ registros es [PROPIA].
 | Cada manejador recibe su propio registro; orden LIFO | [DOC] `toc:811`; [OBS `CADENA`] |
 | `ContextFlags` 7 en la entrega, 3 en el desenrollado; `ExceptionAddress` = EIP | [OBS `CADENA`, `DESENROLLAR`] |
 | El contexto modificado se aplica al continuar y la instrucción se reejecuta | [OBS `CONTINUAR`] |
-| Contenido de `pDespachador` | [DESC] |
-| Estado al entrar al manejador (EFLAGS.DF, segmentos, alineación de ESP) | [DESC] → R0, variante `PILA` |
-| Excepción dentro de un manejador (`EH_NESTED_CALL`, registro anidado) | [DESC] → R0, variante `ANIDADA` |
-| Posición de los registros: debajo del ESP de la falla, alineados a 4 | [PROPIA] |
+| Al entrar al manejador: EFLAGS.DF sin cambiar, segmentos iguales a los de la falla, ESP alineado a 4 (no a 16) | [OBS `PILA`] |
+| Durante la llamada a un manejador, `fs:[0]` no es ningún registro de la aplicación; al volver, es el que estaba | [OBS `PILA`, todas las variantes]; que el despachador inserte un registro propio es [INF] y os2sel4 lo hace así [PROPIA] |
+| Falla dentro de un manejador: el manejador ya llamado recibe `EH_NESTED_CALL` (0x10); el exterior, no; `NestedExceptionReportRecord` nulo | [OBS `ANIDADA`]; [DOC] `toc:820` |
+| `DosUnsetExceptionHandler` de un registro intermedio: 0 y lo desenlaza sin tocar a los demás; otra vez, 87 | [OBS `QUITAR_MEDIO`] |
+| Contenido de `pDespachador` | [DESC]; no se reproduce |
+| Posición de los registros respecto del ESP de la falla | [PROPIA]; las distancias de ArcaOS son informativas y no se comparan |
 
-**Validación.** El monitor solo comprueba que el marco cae en memoria del
-invitado escribible y alineada (D-86, D-94). Que un registro de la cadena
-esté dentro de los límites de la pila del hilo (`XCPT_BAD_STACK`,
-`cp2.inf` `toc:853`, regla exacta no documentada) lo comprueba el
-despachador con los límites del TIB.
+**Validaciones (D-305).**
+
+1. El monitor comprueba que el marco cae en memoria del invitado escribible
+   y alineada (D-86, D-94).
+2. El despachador comprueba que cada registro sea legible y esté dentro de la
+   pila del hilo según el TIB. El resultado si no lo está **no se observó**:
+   terminación con `TC_EXCEPTION` y el `codeResult` de la excepción original,
+   sin aviso [PROV]. `XCPT_BAD_STACK` (`toc:853`) no se presenta como
+   comportamiento demostrado.
+3. **Orden de la cadena [OBS `DESORDEN`]:** si el registro siguiente no está
+   en una dirección superior a la del actual, después de llamar al manejador
+   actual el proceso termina en silencio, sin aviso, desenrollado ni mensaje,
+   con `TC_EXIT` y `result` 0; `DosRaiseException` no vuelve. En las
+   excepciones de hardware la regla es [PROV] (solo se observó con
+   `DosRaiseException`). `DESORDEN` no se interpreta como evidencia de que
+   ArcaOS carezca de otras validaciones.
 
 **Pila inválida [PROV].** Si el marco no se puede escribir, el monitor lo
 informa una vez a `os2` y el proceso termina con `TC_EXCEPTION` y el
-`codeResult` de la excepción original. No hay evidencia de ArcaOS.
+`codeResult` de la excepción original.
 
 **Continuación.** El despachador pide al monitor, con una operación privada,
 cargar el `CONTEXTRECORD` según `ContextFlags`. El monitor valida los
 selectores antes de escribirlos en el VMCS (un selector inválido haría fallar
 la entrada a la VM). Un contexto con un selector inválido termina el proceso
-[PROV], hasta tener evidencia.
+[PROV].
 
-### 4. Terminación y `XCPT_PROCESS_TERMINATE` (D-300)
+### 4. Terminación y `XCPT_PROCESS_TERMINATE` (D-300, D-303)
 
-- Sin manejador que resuelva: `TC_EXCEPTION` (4) [DOC `cp1.inf` `toc:514`];
-  `codeResult` = 16 bits bajos del número [INF; OBS 5, 155 y 4660 en
-  `PADRE`]. Acción por omisión, terminar el proceso [DOC, cada nodo de
-  excepción].
-- `NOCONT` [OBS]: segunda llamada con 0xC0010001 y banderas 1, SYS1808 en el
-  handle 2, errorlevel 99 [DESC]. [DOC `toc:857`] prevé
-  `XCPT_NONCONTINUABLE_EXCEPTION`. [DOC `toc:858`]: un hilo recibe
-  `XCPT_PROCESS_TERMINATE` después de llamar a `DosExit`. **Dos lecturas
-  posibles, sin resolver:** (a) ArcaOS reemplaza la no continuable por
-  `PROCESS_TERMINATE`; (b) ArcaOS termina el proceso y avisa a la cadena con
-  el aviso normal de terminación.
-- **Hasta la decisión que sigue a R0:** `DosExit` no cambia; ningún
-  comportamiento de `XCPT_PROCESS_TERMINATE` se implementa; la entrega
-  asíncrona sigue diferida.
+Ruta común, observada en R0 (sección 3.1 del informe):
 
-### 5. Excepciones de señal (D-301)
+| Paso | Banderas | Clasificación |
+| --- | --- | --- |
+| 1. La excepción recorre la cadena y nadie la resuelve (fin de la cadena, o un manejador continúa una no continuable) | — | [OBS `BUSCAR`, `NOCONT_HIJO`] |
+| 2. La cadena recibe `XCPT_PROCESS_TERMINATE` (0xC0010001), sin parámetros | 0x01 | [OBS]; [DOC] `toc:858` |
+| 3. La cadena recibe `XCPT_UNWIND` (0xC0000026), `ContextFlags` 3, con el aviso como `NestedExceptionReportRecord` | 0x16 | [OBS] |
+| 4. Termina con `TC_EXCEPTION` y los 16 bits bajos del número original | — | [OBS] 5, 155 y 4660; la regla es [INF] |
+
+- `DosExit(EXIT_PROCESS)` del hilo que llama sigue los pasos 2 y 3 y termina
+  con `TC_EXIT` y su código [OBS `DOSEXIT`, `HIJO_DOSEXIT`].
+- `XCPT_NONCONTINUABLE_EXCEPTION` no se entrega [OBS]; [DOC] `toc:857` lo
+  prevé. Diferencia registrada (D-178).
+- **`RESULTCODES`:** los de la primera causa de terminación; se conservan
+  hasta el final [OBS `hijo_nocont`: 4 y 4660 con `DosExit(98)` dentro del
+  aviso].
+- **Reentrada:** un `DosExit` dentro del aviso produce un segundo aviso con
+  banderas 0x11 y después `XCPT_UNWIND` con banderas 6; la terminación sigue
+  [OBS `hijo_nocont`]. Control: un estado de terminación por hilo, fijado en
+  la primera entrada con la causa y los códigos. Un `DosExit` dentro del
+  segundo aviso no produce más avisos y termina con los códigos guardados
+  [PROV]. Ningún camino reinicia la terminación ni entra en bucle.
+- **Errorlevel 99:** CMD.EXE lo da a toda terminación por excepción [INF;
+  OBS `DIRECTO` y `DIRECTO_USR`]. Coincide con `S0_XCPT_SALIDA`: una salida
+  de S0 con errorlevel 99 se distingue solo por sus líneas `xcpt=`. Las
+  sondas nuevas usan otro código de salida.
+- **No observado todavía:** `EXIT_THREAD` y los procesos con varios hilos
+  ([DOC] `toc:858`); el orden del aviso respecto de las rutinas de
+  `DosExitList` (S13). R3 empieza por las variantes duales `DOSEXIT_HILO` y
+  `LISTA` (D-303, 5).
+- Sigue diferida la entrega asíncrona (`XCPT_ASYNC_PROCESS_TERMINATE`).
+
+### 5. Excepciones de señal (D-301, D-304)
 
 | Elemento | Clasificación |
 | --- | --- |
-| Ordinales 378 y 418 | [DOC] verificados en el chat el 1 de diciembre de 2026 (D-04) con un lector propio de los registros IMPDEF (COMENT 0x88, clase 0xA0, subtipo 01) de `OS2DOC/os2toolkit45/lib/os2386.lib`, SHA-256 `60cb80db…bc4f1a3`: `DosSetSignalExceptionFocus` (y `DosSetSignalExceptionFoc`) @378 y `DosAcknowledgeSignalException` @418, de `DOSCALLS`, con sus alias `Dos32` y en mayúsculas; coinciden con la tabla de H6 R1 |
-| `DosSetSignalExceptionFocus(BOOL32 flag, PULONG pulTimes)`; `SIG_UNSETFOCUS` 0, `SIG_SETFOCUS` 1 | [DOC] `cp1.inf` `toc:1755`, `toc:1756` |
-| `*pulTimes` = llamadas con `SIG_SETFOCUS` menos llamadas con `SIG_UNSETFOCUS` del proceso | [DOC] `toc:1757` |
-| Retornos 0, 1, 300, 303 y 650 | [DOC] `toc:1758`; qué caso da cada uno: [DESC] |
-| El proceso pasa a ser el foco de su grupo de pantallas para Ctrl+C y Ctrl+Break | [DOC] `toc:1760` |
-| `DosAcknowledgeSignalException(ULONG ulSignalNum)`; señales válidas 1, 3 y 4; retornos 0 y 209 | [DOC] `toc:38` a `toc:40` |
-| Cualquier hilo puede llamarla; afecta solo al hilo 1 | [DOC] `toc:41` |
-| Confirmación sin señal pendiente; puntero inválido; límite de anidamiento | [DESC] → R0, variante `SENALES` |
+| Ordinales 378 y 418 | [DOC] verificados en el chat el 1 de diciembre de 2026 (D-04) con un lector propio de los registros IMPDEF de `os2386.lib` (SHA-256 `60cb80db…bc4f1a3`): `DosSetSignalExceptionFocus` @378 y `DosAcknowledgeSignalException` @418, de `DOSCALLS` |
+| Firmas, `SIG_UNSETFOCUS` 0, `SIG_SETFOCUS` 1, `pulTimes`, lista de retornos | [DOC] `cp1.inf` `toc:1755` a `toc:1760` y `toc:36` a `toc:41` |
+| Foco del grupo de pantallas | [DOC] `toc:1760`; os2sel4 tiene una sola sesión [PROV] |
 
-Se implementa lo síncrono y verificable: validación de los parámetros,
-contador de foco por proceso y foco de la sesión en `os2`, y los códigos de
-retorno observados. **Ningún retorno es incondicional.** La entrega real de
-`XCPT_SIGNAL` sigue diferida (D-106); mientras tanto ninguna señal se
-produce, y se documenta como desviación.
+Tabla de resultados (D-304; `SENALES`, corrida `2026-12-01b`). «Sin
+escribir» significa que `*pulTimes` no cambia.
+
+| Llamada | Resultado | Clasificación |
+| --- | --- | --- |
+| 378 `SIG_UNSETFOCUS` con el contador en 0 | 300, sin escribir | [OBS] |
+| 378 `SIG_SETFOCUS` / `SIG_UNSETFOCUS` | 0; sube o baja el contador del proceso y lo escribe | [OBS] |
+| 378 `flag` = 2 | 1, sin escribir ni cambiar el contador | [OBS] |
+| 378 `flag` distinto de 0, 1 y 2 | 1 | [INF] generalización de `flag` = 2 |
+| 378 `SIG_SETFOCUS` número 65536 | 650, sin escribir; la anterior deja 0xFFFF | [OBS]; máximo 65535 [INF] |
+| 378 `pulTimes` nulo con `SIG_SETFOCUS` | 0xC0000005 de escritura (`on_bad_pointer` = excepción) | [OBS] |
+| 378 `pulTimes` nulo con `SIG_UNSETFOCUS` y el contador en 0 | 300, sin excepción: el estado se valida antes que el puntero | [OBS] |
+| 378 en una aplicación PM (303) | No se implementa: os2sel4 no tiene PM | [DOC] `toc:1760` |
+| 418 con 1, 3 y 4 | 0, con foco y sin él | [OBS] |
+| 418 con 0, 2, 5 y 0xFFFFFFFF | 209 | [OBS] |
+| 418 con otros valores | 209 | [INF] |
+
+Siguen [DESC], sin ampliar R0: si el contador sube antes de la falla con
+`pulTimes` nulo, y 418 con una señal pendiente. La entrega de `XCPT_SIGNAL`
+sigue diferida (D-106): ninguna señal se produce, y se documenta como
+desviación. Ningún retorno es incondicional.
 
 ### 6. Fallas por causa (D-302)
 
@@ -222,12 +265,16 @@ la división:
 | Fuera del límite del segmento; escritura en segmento de solo lectura | 0 | −1 | [OBS `SEL_LIMITE`, `SEL_SOLOLECTURA`]; difiere de `cp2.inf` |
 | División entera por cero | 0xC000009B, sin parámetros | — | [OBS `DIVISION`] |
 | `XCPT_LIMIT_ACCESS` | — | — | No observado: no se produce |
-| Otras causas (instrucción inválida, privilegiada, punto de ruptura, FPU, ejecución) | Código de `cp2.inf` | Según `cp2.inf` | [DOC] sin [OBS]; R0 agrega `ILEGAL` y `PRIVILEGIADA` si es sencillo |
+| Instrucción inválida (UD2) | 0xC000001C, sin parámetros | — | [OBS `ILEGAL`]; [DOC] `toc:845` |
+| Instrucción privilegiada (HLT en el anillo 3) | 0xC000009D, sin parámetros | — | [OBS `PRIVILEGIADA`]; [DOC] `toc:846` |
+| Otras causas (punto de ruptura, FPU, ejecución) | Código de `cp2.inf` | Según `cp2.inf` | [DOC] sin [OBS] |
 
 **D-279 (2), entradas de 16 bits.** Un puntero inválido entrega 0xC0000005
 con los valores de la fila que corresponda a su causa [PROV para `VIOCALLS` y
-`KBDCALLS`]. R0 agrega en `VIOKBD` un caso dual con selector inválido y
-manejador, si es sencillo. No se extiende a otras causas sin evidencia.
+`KBDCALLS`]. `VIOKBDP` (dual de `PUNTERO`, con manejador) da 0xC0000005,
+`info0` 8 e `info1` 0x5C [OBS]; qué selector es 0x5C es [DESC]. Corre en
+os2sel4 cuando estén 354 y 355 (R1). No se extiende a otras causas sin
+evidencia.
 
 ### 7. Fallas de comunicación y ausencia de ciclos (D-297)
 
@@ -249,45 +296,26 @@ por la ruta vigente sin llamar al monitor. Invariantes:
 | Respuesta tardía a un hilo detenido o de otra generación | Sin efecto (D-200) |
 | `os2` termina el proceso mientras otro hilo informa una falla | Responde TERMINAR o la respuesta llega tarde; sin entrega |
 
-## Lo que debe fijar R0
+## Resultado de R0 (cerrada el 1 de diciembre de 2026)
 
-1. **Ordinales 378 y 418:** hecho en el chat el 1 de diciembre de 2026
-   (sección 5).
-2. **Sonda `EXCEPCIONES` ampliada** (mismo binario en ArcaOS y, cuando
-   corresponda, en os2sel4):
-   - `BUSCAR`: el manejador devuelve `CONTINUE_SEARCH` ante un acceso
-     inválido; se registran todas las llamadas (¿llega
-     `PROCESS_TERMINATE`?);
-   - `DOSEXIT`: manejador registrado y `DosExit(EXIT_PROCESS, n)`; llamadas
-     recibidas y `RESULTCODES` (como hijo);
-   - `NOCONT_HIJO`: `NOCONT` como hijo de `EXEC_SYNC`, para leer sus
-     `RESULTCODES`;
-   - `DIRECTO`: acceso inválido sin manejador, lanzado desde CMD, para el
-     errorlevel;
-   - `PILA`: distancia de los registros al ESP de la falla (informativa, no se
-     compara), EFLAGS.DF, segmentos y alineación al entrar al manejador;
-   - `ANIDADA`: falla dentro de un manejador (banderas y registro anidado);
-   - `QUITAR_MEDIO`: `DosUnsetExceptionHandler` de un registro que no es el
-     primero;
-   - `ILEGAL` y `PRIVILEGIADA`, si es sencillo.
-3. **Sonda `SENALES`:** secuencias de `SIG_SETFOCUS` y `SIG_UNSETFOCUS`,
-   `flag` distinto de 0 y 1, `pulTimes` nulo, quitar el foco en 0, anidamiento
-   hasta el error, confirmación de 1, 3 y 4 y de valores inválidos, y
-   confirmación sin señal pendiente.
-4. **`VIOKBD`:** caso dual con selector inválido y manejador, si es sencillo.
-5. **Punto de detención después de R0:** decisión de P4
-   (`XCPT_PROCESS_TERMINATE` y `NOCONT`) y de la tabla de errores de 378 y
-   418, antes de R1.
+Informe: `docs/investigacion/h7b/2026-12-01/README.md` (`791af1b`). Corridas:
+`docs/investigacion/s0/2026-12-01b/` y `2026-12-01c/`. `scripts/ci.sh --run`
+en verde sobre `44d072e`, con la VM de ArcaOS en pausa (D-293). Fila de
+fuentes agregada a `docs/fuentes.md`; corregido `toc:823` → `toc:857` en el
+informe de R0 de H7. Revisado en el chat el 1 de diciembre de 2026 contra las
+salidas versionadas. Decisiones: D-303, D-304 y D-305. Lo que resolvió está
+en las secciones 3 a 6; lo pendiente, en «Verificado, inferido y
+desconocido».
 
 ## Rondas
 
 | Ronda | Contenido |
 | --- | --- |
-| R0 | Lo de la sección anterior; filas nuevas en `docs/fuentes.md`; decisión de P4 |
-| R1 | DOSCALLS: 354 y 355; despachador; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pruebas propias por API |
-| R2 | Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7) |
-| R3 | `XCPT_PROCESS_TERMINATE` según la decisión de P4; sin entrega asíncrona |
-| R4 | 378 y 418 con la semántica síncrona observada (D-301) |
+| R0 | Hecha (sección anterior) |
+| R1 | DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; pruebas propias por API. `DosExit` no cambia |
+| R2 | Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
+| R3 | Primero las variantes duales `DOSEXIT_HILO` y `LISTA` y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
+| R4 | 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
 
 ## Criterios de aceptación
@@ -302,34 +330,45 @@ por la ruta vigente sin llamar al monitor. Invariantes:
 4. Pruebas negativas: ciclos de IPC ausentes (sección 7), respuesta
    malformada, marco no escribible, contexto con selector inválido,
    `fs:[0]` corrupto, registro fuera de la pila.
-5. `DosExit` sin cambios hasta la decisión de P4; prueba de no regresión de
-   S13 (rutinas de terminación).
-6. 378 y 418 sin retornos incondicionales; cada código de retorno con su
+5. `DosExit` sin cambios hasta el punto de detención de R3; prueba de no
+   regresión de S13 (rutinas de terminación) en cada ronda.
+6. Terminación: los `RESULTCODES` de la primera causa se conservan; pruebas
+   de reentrada (un `DosExit` en el aviso y otro en el segundo aviso) sin
+   bucles.
+7. El mapa y el código distinguen los valores probados de 378 y 418 de sus
+   generalizaciones [INF] (D-304).
+8. 378 y 418 sin retornos incondicionales; cada código de retorno con su
    caso observado.
-7. Cierre de cada ronda con `scripts/ci.sh --run` completo y en verde, y la
+9. Cierre de cada ronda con `scripts/ci.sh --run` completo y en verde, y la
    evidencia versionada (D-293). La VM de ArcaOS en pausa antes de cada
    corrida en B (`VMState="paused"`).
 
 ## Riesgos y preguntas abiertas
 
-- La lectura (b) de `NOCONT` implicaría que `DosExit` entregue
-  `XCPT_PROCESS_TERMINATE` al hilo que llama: toca S13 (D-250).
+- El aviso en `DosExit` toca S13 (D-250): el orden respecto de las rutinas
+  de `DosExitList` no está observado; R3 lo fija antes de cambiar nada.
 - La carga de contexto desde el invitado abre una superficie nueva en el
   monitor: validación estricta de selectores y de EFLAGS.
-- Un manejador que falla sin fin puede agotar la pila; se resuelve por la
-  regla de pila inválida [PROV] hasta observar `ANIDADA`.
-- El foco de señales depende del concepto de «grupo de pantallas»; os2sel4
-  tiene una sola consola. Se trata como una sesión única [PROV].
+- La terminación silenciosa de `DESORDEN` (`TC_EXIT`, 0) no se distingue de
+  una salida normal para el padre; es lo observado.
+- El foco de señales depende del «grupo de pantallas»; os2sel4 tiene una
+  sola sesión [PROV].
 
 ## Verificado, inferido y desconocido
 
-- **Verificado:** los ordinales 378 y 418 en `os2386.lib`; los nodos de IBM citados en «Contexto consultado»; la
-  ausencia de ciclos en la ruta vigente de `os2proc.exception`;
-  `tib_pexchain` inicial en −1 (`lib/os2exec/proceso.c`); 357 `provisional`
-  en `api/doscalls.toml`; las observaciones de la sección 5.5 del informe de
-  R0 (corridas versionadas).
-- **Inferido:** la regla de `codeResult`.
-- **Desconocido:** el errorlevel 99; la lectura correcta de `NOCONT`; si un
-  `DosExit` común entrega `XCPT_PROCESS_TERMINATE` en ArcaOS; el contenido de
-  `pDespachador`; el estado al entrar al manejador; las excepciones anidadas;
-  qué error da cada caso de 378 y 418.
+- **Verificado:** los ordinales 354 a 357, 378 y 418 en `os2386.lib`; los
+  nodos de IBM citados; la ausencia de ciclos en la ruta vigente de
+  `os2proc.exception`; `tib_pexchain` inicial en −1; las observaciones de R0
+  de H7 (sección 5.5) y de R0 de H7b, revisadas en el chat contra las
+  salidas versionadas.
+- **Inferido:** la regla de `codeResult` (16 bits bajos); que CMD.EXE dé 99
+  a toda terminación por excepción; que el despachador de ArcaOS inserte un
+  registro propio; las generalizaciones de 378 y 418 (D-304); el máximo de
+  65535 del contador de foco.
+- **Desconocido:** el contenido de `pDespachador`; por qué `DESORDEN`
+  termina con 0 y 0; si `EH_STACK_INVALID` se usa; qué pasa con un registro
+  inaccesible o fuera de la pila; `EXIT_THREAD` y varios hilos; el orden del
+  aviso respecto de `DosExitList`; un tercer `DosExit` en la terminación; si
+  378 sube el contador antes de fallar con `pulTimes` nulo; 418 con una señal
+  pendiente; qué selector es el 0x5C de `VIOKBDP`.
+
