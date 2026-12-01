@@ -1,0 +1,9 @@
+ci: test-host ok 114
+ci: build-A ok 62
+ci: build-B ok 194
+ci: analisis ok 368
+ci: arquitectura ok 2
+ci: run-A ok 90
+ci: run-B ok 675
+ci: OK
+VMState="paused" (VBoxManage, antes y después de scripts/ci.sh --run)
