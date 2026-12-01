@@ -193,7 +193,7 @@ la entrada a la VM). Un contexto con un selector inválido termina el proceso
 
 | Elemento | Clasificación |
 | --- | --- |
-| Ordinales 378 y 418 | Figuran en `docs/investigacion/h6/2026-11-13/lib/os2386.impdef.tsv` (extracción del agente, H6 R1); **pendiente la verificación en el chat** (D-04) |
+| Ordinales 378 y 418 | [DOC] verificados en el chat el 1 de diciembre de 2026 (D-04) con un lector propio de los registros IMPDEF (COMENT 0x88, clase 0xA0, subtipo 01) de `OS2DOC/os2toolkit45/lib/os2386.lib`, SHA-256 `60cb80db…bc4f1a3`: `DosSetSignalExceptionFocus` (y `DosSetSignalExceptionFoc`) @378 y `DosAcknowledgeSignalException` @418, de `DOSCALLS`, con sus alias `Dos32` y en mayúsculas; coinciden con la tabla de H6 R1 |
 | `DosSetSignalExceptionFocus(BOOL32 flag, PULONG pulTimes)`; `SIG_UNSETFOCUS` 0, `SIG_SETFOCUS` 1 | [DOC] `cp1.inf` `toc:1755`, `toc:1756` |
 | `*pulTimes` = llamadas con `SIG_SETFOCUS` menos llamadas con `SIG_UNSETFOCUS` del proceso | [DOC] `toc:1757` |
 | Retornos 0, 1, 300, 303 y 650 | [DOC] `toc:1758`; qué caso da cada uno: [DESC] |
@@ -251,8 +251,8 @@ por la ruta vigente sin llamar al monitor. Invariantes:
 
 ## Lo que debe fijar R0
 
-1. **Ordinales 378 y 418**, verificados en el chat con un lector propio de
-   los registros IMPDEF de `os2386.lib` (D-04), antes de cualquier export.
+1. **Ordinales 378 y 418:** hecho en el chat el 1 de diciembre de 2026
+   (sección 5).
 2. **Sonda `EXCEPCIONES` ampliada** (mismo binario en ArcaOS y, cuando
    corresponda, en os2sel4):
    - `BUSCAR`: el manejador devuelve `CONTINUE_SEARCH` ante un acceso
@@ -323,13 +323,12 @@ por la ruta vigente sin llamar al monitor. Invariantes:
 
 ## Verificado, inferido y desconocido
 
-- **Verificado:** los nodos de IBM citados en «Contexto consultado»; la
+- **Verificado:** los ordinales 378 y 418 en `os2386.lib`; los nodos de IBM citados en «Contexto consultado»; la
   ausencia de ciclos en la ruta vigente de `os2proc.exception`;
   `tib_pexchain` inicial en −1 (`lib/os2exec/proceso.c`); 357 `provisional`
   en `api/doscalls.toml`; las observaciones de la sección 5.5 del informe de
   R0 (corridas versionadas).
-- **Inferido:** la regla de `codeResult`; que 378 y 418 tengan esos
-  ordinales (extracción del agente, sin verificar en el chat).
+- **Inferido:** la regla de `codeResult`.
 - **Desconocido:** el errorlevel 99; la lectura correcta de `NOCONT`; si un
   `DosExit` común entrega `XCPT_PROCESS_TERMINATE` en ArcaOS; el contenido de
   `pDespachador`; el estado al entrar al manejador; las excepciones anidadas;
