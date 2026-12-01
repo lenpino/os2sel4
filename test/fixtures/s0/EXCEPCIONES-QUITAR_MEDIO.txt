@@ -1,5 +1,5 @@
 # Referencia normalizada de S0 (scripts/s0-collect.sh): EXCEPCIONES-QUITAR_MEDIO
-# Origen: docs/investigacion/s0/2026-12-01b/EXCEPCIONES-QUITAR_MEDIO.TXT
+# Origen: docs/investigacion/s0/2026-12-01c/EXCEPCIONES-QUITAR_MEDIO.TXT
 # S0 EXCEPCIONES.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
 S0 EXCEPCIONES.quitar_medio registrar1=0
 S0 EXCEPCIONES.quitar_medio registrar2=0
@@ -11,3 +11,32 @@ S0 EXCEPCIONES.quitar_medio fs0_tras="r3"
 S0 EXCEPCIONES.quitar_medio prev3_tras="r1"
 S0 EXCEPCIONES.quitar_medio prev2_tras="r1"
 S0 EXCEPCIONES.quitar_medio prev1_tras="fin"
+S0 EXCEPCIONES.raise apiret=0
+S0 EXCEPCIONES.quitar_medio llamadas=2
+S0 EXCEPCIONES.l0 caso="quitar_medio"
+S0 EXCEPCIONES.l0 manejador=3
+S0 EXCEPCIONES.l0 num=0xE0001234
+S0 EXCEPCIONES.l0 flags=0x00000000
+S0 EXCEPCIONES.l0 cparam=1
+S0 EXCEPCIONES.l0 info0=0x00000055
+S0 EXCEPCIONES.l0 reg_propio=1
+S0 EXCEPCIONES.l0 ctxflags=0x00000007
+S0 EXCEPCIONES.l0 dir_es_eip=1
+S0 EXCEPCIONES.l0 anidado=0
+S0 EXCEPCIONES.l1 caso="quitar_medio"
+S0 EXCEPCIONES.l1 manejador=1
+S0 EXCEPCIONES.l1 num=0xE0001234
+S0 EXCEPCIONES.l1 flags=0x00000000
+S0 EXCEPCIONES.l1 cparam=1
+S0 EXCEPCIONES.l1 info0=0x00000055
+S0 EXCEPCIONES.l1 reg_propio=1
+S0 EXCEPCIONES.l1 ctxflags=0x00000007
+S0 EXCEPCIONES.l1 dir_es_eip=1
+S0 EXCEPCIONES.l1 anidado=0
+S0 EXCEPCIONES.quitar_medio fs0_raise="r3"
+S0 EXCEPCIONES.quitar_medio quitar3=0
+S0 EXCEPCIONES.quitar_medio fs0_quitar3="r1"
+S0 EXCEPCIONES.quitar_medio quitar2_otra_vez=87
+S0 EXCEPCIONES.quitar_medio fs0_quitar2="r1"
+S0 EXCEPCIONES.quitar_medio quitar1=0
+S0 EXCEPCIONES.quitar_medio fs0_fin="fin"
