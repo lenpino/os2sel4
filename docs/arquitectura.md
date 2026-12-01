@@ -365,6 +365,60 @@ cerrada el 23 de noviembre de 2026 (`docs/specs/H6b.md`), en B.
   hito 7). Costo: el monitor creció un 20,7 %, y la ruta de 16 bits cuesta
   unos 1,7 µs más de mediana que la de 32.
 
+## Procesos, handles, pipes y volúmenes (hito 7, H7)
+
+![Procesos, handles, pipes y volúmenes](arquitectura/procesos-archivos-pipes.svg)
+
+Etapa 1 cerrada el 1 de diciembre de 2026 (`docs/specs/H7.md`, R0 a R6), en
+B. La etapa 2, H7b (entrega de excepciones, D-105), no empezó (D-284).
+Necesidad arquitectónica de los servicios de archivos: `docs/specs/SF.md`.
+
+- **Volúmenes en `files` (SF; D-280 a D-283, D-288).** `files` es un LFS y
+  dos PFS en un mismo servidor, sin IPC nueva: `ram` (`C:`, lectura y
+  escritura) y `bootfs` (`D:`, el CPIO de D-53 mapeado también en `files`,
+  solo lectura). La interfaz LFS ↔ PFS entrega copias a búferes del
+  llamador, para que el pager de OS/2 PPC pueda agregarse después. La
+  apertura usa conceptos neutros de la IDL y la fachada traduce los bits de
+  `DosOpen` (D-281); las reglas de nombres son del volumen: `ram` conserva
+  la forma escrita y compara sin distinguir mayúsculas ASCII (D-282). Un
+  programa ve su ruta como `D:\<NOMBRE>` y la abre con `DosOpen`.
+  Transitorio: el cargador lee el CPIO directo, con los mismos bytes que
+  `DosOpen` (D-280, 2).
+- **Ejecutables en uso (D-289).** `os2` retiene en `files` el EXE y cada DLL
+  de un proceso (lectura, «deny write») después de `proc.create`; la
+  retención no es un handle, pertenece al archivo y se libera con
+  `proclife.exit`. Reproduce que ArcaOS solo admite abrir un EXE en uso para
+  lectura con «deny write» o «deny none».
+- **Procesos hijos (D-286, D-290 a D-292).** `DosExecPgm`, `DosWaitChild` y
+  `DosKillProcess` están en la personalidad: árbol de procesos,
+  `RESULTCODES` y esperas como respuestas diferidas del bucle de `os2`, sin
+  hilos nuevos; `proc` sigue neutral. El monitor arma con `pName`, `pArg` y
+  los entornos un bloque validado que viaja por la ventana; `os2` lo copia
+  antes de cualquier IPC, y su exención de `xfer` y `proclife` se apoya en
+  que solo el dueño puede invalidar la ventana (D-292). El EXE se busca en
+  el directorio actual y después en el PATH del padre, como observó ArcaOS.
+  Medido en B: carga completa de 1,67 ms de mediana; `files.hold` aporta el
+  1,3 %.
+- **Herencia y estado de los handles (D-287, D-294).** `objects.inherit`
+  instala en el hijo referencias válidas con el mismo índice y avisa a cada
+  dueño con `objref.add`, todo o nada; los handles 0 a 2 del hijo vienen del
+  padre, con su redirección. El estado OS/2 de cada handle es una palabra
+  opaca de la personalidad en la entrada de `objects`; `dup` e `inherit`
+  aplican máscaras constantes de la fachada, cada bit con su fuente
+  observada.
+- **Pipes (D-285, D-295, D-296).** Servidor neutral `pipes`, con respuestas
+  diferidas y D-223 completa. `objects.create_pair` publica los dos extremos
+  o ninguno. Lecturas parciales, escritura que espera el resto, capacidad
+  con los 16 bits bajos de `cb` y tope de 65512 (observado), fin de datos
+  al cerrar el último escritor y `PEER_CLOSED` (18), traducido a 109, sin
+  lectores. La lectura y la escritura van directo del monitor al dueño,
+  enrutadas por handle (D-125); `objects` no está en el camino de los datos.
+- **Validación.** Sondas duales `ABREEXE`, `HIJOS`, `HERENCIA`, `PIPES` y
+  `LANZA` iguales a ArcaOS salvo desviaciones documentadas en cada
+  `reglas.txt`; `LANZA` ejercita todo el hito con los programas de N4 como
+  hijos, por PATH y con la salida por un pipe. Cada ronda cerró con
+  `ci.sh --run` y evidencia versionada (D-293).
+
 ## Memoria del invitado
 
 ![Espacio lineal del invitado y vistas del host](arquitectura/memoria-invitado.svg)

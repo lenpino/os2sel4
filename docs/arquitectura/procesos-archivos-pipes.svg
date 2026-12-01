@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="616" viewBox="0 0 680 616" role="img"><title>Procesos, handles, pipes y volúmenes (hito 7, etapa 1)</title><desc>Un programa padre llama a DosExecPgm, DosOpen, DosCreatePipe, DosDupHandle y DosRead o DosWrite. El monitor despacha desde el mapa: DosExecPgm va a os2 con un bloque por la ventana; DosOpen, DosCreatePipe, DosDupHandle y la herencia pasan por objects, que delega en el dueño; las lecturas y escrituras van directo al dueño, files o pipes, enrutadas por handle. os2 crea el hijo con proc, busca el EXE con files, retiene los módulos con files.hold y pide a objects la herencia.</desc><style>
+text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.th{font-size:14px;font-weight:500}.ts{font-size:12px}
+text.th{fill:#2C2C2A}text.ts{fill:#5F5E5A}
+.arr{stroke:#5F5E5A;stroke-width:1.5;fill:none}
+.c-gray>rect{fill:#F1EFE8;stroke:#5F5E5A}.c-gray>.th{fill:#444441}.c-gray>.ts{fill:#5F5E5A}
+.c-purple>rect{fill:#EEEDFE;stroke:#534AB7}.c-purple>.th{fill:#3C3489}.c-purple>.ts{fill:#534AB7}
+.c-teal>rect{fill:#E1F5EE;stroke:#0F6E56}.c-teal>.th{fill:#085041}.c-teal>.ts{fill:#0F6E56}
+.c-white>rect{fill:#FFFFFF;stroke:#0F6E56}.c-white>.th{fill:#085041}.c-white>.ts{fill:#0F6E56}
+</style><rect width="680" height="616" fill="#FFFFFF"/><defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+
+<text class="ts" x="20" y="14">Invitado (LX)</text>
+<g class="c-purple"><rect x="20" y="22" width="300" height="52" rx="8" stroke-width="0.5"/><text class="th" x="170" y="41" text-anchor="middle" dominant-baseline="central">Padre</text><text class="ts" x="170" y="60" text-anchor="middle" dominant-baseline="central">DosExecPgm · DosWaitChild · DosKillProcess</text></g>
+<g class="c-purple"><rect x="360" y="22" width="300" height="52" rx="8" stroke-width="0.5"/><text class="th" x="510" y="41" text-anchor="middle" dominant-baseline="central">Padre o hijo</text><text class="ts" x="510" y="60" text-anchor="middle" dominant-baseline="central">DosOpen · DosCreatePipe · DosDupHandle · E/S</text></g>
+
+<line class="arr" x1="170" y1="74" x2="170" y2="100" marker-end="url(#arrow)"/>
+<line class="arr" x1="510" y1="74" x2="510" y2="100" marker-end="url(#arrow)"/>
+
+<g class="c-gray"><rect x="20" y="102" width="640" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="120" text-anchor="middle" dominant-baseline="central">Monitor VT-x: despacho generado desde api/doscalls.toml</text><text class="ts" x="340" y="140" text-anchor="middle" dominant-baseline="central">exec_block en un bloque validado (D-290, D-291) · bits de OS/2 → neutros (D-281)</text></g>
+
+<line class="arr" x1="110" y1="158" x2="110" y2="196" marker-end="url(#arrow)"/>
+<text class="ts" x="116" y="182">os2proc.exec_pgm, ventana</text>
+<line class="arr" x1="390" y1="158" x2="390" y2="196" marker-end="url(#arrow)"/>
+<text class="ts" x="396" y="182">open · create_pair · dup</text>
+<line class="arr" x1="645" y1="158" x2="645" y2="372" marker-end="url(#arrow)"/>
+<text class="ts" x="639" y="182" text-anchor="end">io (D-125)</text>
+
+
+<g class="c-purple"><rect x="20" y="198" width="230" height="118" rx="10" stroke-width="0.5"/><text class="th" x="135" y="218" text-anchor="middle" dominant-baseline="central">os2 (personalidad)</text><text class="ts" x="135" y="240" text-anchor="middle" dominant-baseline="central">árbol de procesos, RESULTCODES</text><text class="ts" x="135" y="258" text-anchor="middle" dominant-baseline="central">EXEC_SYNC y DosWaitChild diferidos</text><text class="ts" x="135" y="276" text-anchor="middle" dominant-baseline="central">copia del bloque antes de toda IPC</text><text class="ts" x="135" y="294" text-anchor="middle" dominant-baseline="central">(D-286, D-292)</text></g>
+
+<g class="c-teal"><rect x="300" y="198" width="290" height="118" rx="10" stroke-width="0.5"/><text class="th" x="445" y="218" text-anchor="middle" dominant-baseline="central">objects (neutral)</text><text class="ts" x="445" y="240" text-anchor="middle" dominant-baseline="central">tabla de handles por proceso (D-124)</text><text class="ts" x="445" y="258" text-anchor="middle" dominant-baseline="central">palabra opaca de la personalidad (D-294)</text><text class="ts" x="445" y="276" text-anchor="middle" dominant-baseline="central">inherit y create_pair: todo o nada</text><text class="ts" x="445" y="294" text-anchor="middle" dominant-baseline="central">(D-287, D-295)</text></g>
+
+<line class="arr" x1="250" y1="256" x2="298" y2="256" marker-end="url(#arrow)"/>
+<text class="ts" x="274" y="248" text-anchor="middle">inherit</text>
+
+<line class="arr" x1="80" y1="316" x2="80" y2="372" marker-end="url(#arrow)"/>
+<text class="ts" x="86" y="346">proc.create</text>
+<line class="arr" x1="190" y1="316" x2="190" y2="372" marker-end="url(#arrow)"/>
+<text class="ts" x="196" y="340">files.exists</text>
+<text class="ts" x="196" y="356">files.hold</text>
+<line class="arr" x1="370" y1="316" x2="370" y2="372" marker-end="url(#arrow)"/>
+<text class="ts" x="376" y="346">objref.open · add</text>
+<line class="arr" x1="540" y1="316" x2="540" y2="372" marker-end="url(#arrow)"/>
+<text class="ts" x="546" y="346">create_pair</text>
+
+<g class="c-gray"><rect x="20" y="374" width="120" height="70" rx="8" stroke-width="0.5"/><text class="th" x="80" y="396" text-anchor="middle" dominant-baseline="central">proc</text><text class="ts" x="80" y="416" text-anchor="middle" dominant-baseline="central">vida neutral</text><text class="ts" x="80" y="432" text-anchor="middle" dominant-baseline="central">proclife</text></g>
+
+<g class="c-teal"><rect x="160" y="374" width="320" height="150" rx="10" stroke-width="0.5"/><text class="th" x="320" y="394" text-anchor="middle" dominant-baseline="central">files: LFS y PFS en un servidor (D-283)</text><text class="ts" x="320" y="414" text-anchor="middle" dominant-baseline="central">apertura neutral, nombres por volumen (D-281, D-282)</text><text class="ts" x="320" y="432" text-anchor="middle" dominant-baseline="central">retenciones de módulos en uso (D-289)</text></g>
+<g class="c-white"><rect x="176" y="448" width="136" height="60" rx="6" stroke-width="0.5"/><text class="th" x="244" y="468" text-anchor="middle" dominant-baseline="central">ram · C:</text><text class="ts" x="244" y="488" text-anchor="middle" dominant-baseline="central">lectura y escritura</text></g>
+<g class="c-white"><rect x="328" y="448" width="136" height="60" rx="6" stroke-width="0.5"/><text class="th" x="396" y="468" text-anchor="middle" dominant-baseline="central">bootfs · D:</text><text class="ts" x="396" y="488" text-anchor="middle" dominant-baseline="central">CPIO, solo lectura</text></g>
+
+<g class="c-teal"><rect x="500" y="374" width="160" height="150" rx="10" stroke-width="0.5"/><text class="th" x="580" y="394" text-anchor="middle" dominant-baseline="central">pipes (neutral)</text><text class="ts" x="580" y="416" text-anchor="middle" dominant-baseline="central">búfer por pipe</text><text class="ts" x="580" y="434" text-anchor="middle" dominant-baseline="central">lecturas y escrituras</text><text class="ts" x="580" y="452" text-anchor="middle" dominant-baseline="central">diferidas</text><text class="ts" x="580" y="470" text-anchor="middle" dominant-baseline="central">PEER_CLOSED → 109</text><text class="ts" x="580" y="488" text-anchor="middle" dominant-baseline="central">(D-285, D-295, D-296)</text></g>
+
+<text class="ts" x="20" y="556">io.read e io.write van del monitor al dueño (files o pipes), enrutados por handle (D-125).</text>
+<text class="ts" x="20" y="596">Cargador transitorio: os2 lee el CPIO directo, con los mismos bytes que DosOpen en D: (D-280, 2).</text>
+<text class="ts" x="20" y="576">Ruta del módulo D:\&lt;NOMBRE&gt;; búsqueda del EXE: directorio actual y PATH del padre (D-288, D-291).</text>
+</svg>
