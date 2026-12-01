@@ -354,6 +354,45 @@ su código), que contradiría lo observado en `hijo_nocont`.
    `DosExit` y de S13 (rutinas de terminación, `DLLTERM`) **sin modificar sus
    expectativas**.
 
+### 2. Continuación de `DosRaiseException` (356) por el monitor (D-297, D-299)
+
+Con `XCPT_CONTINUE_EXECUTION`, el contexto es el del llamador, sin falla de
+hardware. Se usa la misma operación privada que R2 usará para las fallas de
+hardware: R1 la implementa y la prueba. Opción descartada: restaurar los
+registros con código propio de DOSCALLS (`POPAD`, carga de segmentos, `IRETD`).
+Crearía una segunda ruta de carga del contexto, y un selector inválido
+produciría en el invitado una falla que R1 todavía no entrega.
+
+1. **Operación privada** del rango `0xFFxx` de DOSCALLS, la única de R1 que
+   toca el monitor. El monitor lee el `CONTEXTRECORD` con `gen_guest_read`
+   (D-86, D-94) y lo carga en el vCPU según `ContextFlags`.
+2. **Validación antes de escribir el VMCS:**
+   - CS: un descriptor de código del anillo 3;
+   - SS: un descriptor de datos escribible del anillo 3;
+   - DS, ES, FS y GS: un descriptor válido del anillo 3 o el selector nulo
+     donde corresponda (GS en 0 es lo observado en `PILA`);
+   - EFLAGS: solo los bits que una aplicación puede cambiar. IOPL, VM, RF y
+     los reservados se conservan, e IF queda en 1.
+
+   Un `CONTEXTRECORD` ilegible o un selector inválido termina el proceso con
+   `TC_EXCEPTION` y el `codeResult` de la excepción original [PROV, D-299].
+3. **`ContextFlags`:** R1 carga las partes de control, enteros y segmentos
+   (los bits de `bsexcpt.h` que dan el 7 observado). El bit de punto flotante,
+   si viene puesto, no se carga en R1 [PROV]. Se documenta y se prueba.
+4. **Punto de retorno de 356.** El contexto que arma `DosRaiseException`
+   lleva el EIP y el ESP desde los que, al continuar, el llamador recibe 0
+   [OBS: «`DosRaiseException` vuelve con 0»], con la limpieza de pila de
+   `_System` a cargo del llamador. Que `ExceptionAddress` sea igual al EIP del
+   contexto es [OBS]; qué dirección exacta usa ArcaOS es [DESC]. La elección
+   es [PROPIA].
+5. **Sin superficie adicional de autoridad.** La operación solo puede cargar
+   registros del propio hilo y nunca un estado de privilegio superior. Por eso
+   no se exige un despacho activo para llamarla; la validación de (2) es
+   obligatoria en todos los casos.
+6. **Pruebas:** continuación de `CADENA` y de `ANIDADA` (comparación dual);
+   pruebas negativas de CS de anillo 0, SS de solo lectura, un selector
+   inexistente, EFLAGS con IOPL o VM y un `CONTEXTRECORD` ilegible.
+
 ## Criterios de aceptación
 
 1. Cada comportamiento implementado lleva su marca de la tabla de
