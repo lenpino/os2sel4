@@ -366,32 +366,58 @@ produciría en el invitado una falla que R1 todavía no entrega.
 1. **Operación privada** del rango `0xFFxx` de DOSCALLS, la única de R1 que
    toca el monitor. El monitor lee el `CONTEXTRECORD` con `gen_guest_read`
    (D-86, D-94) y lo carga en el vCPU según `ContextFlags`.
-2. **Validación antes de escribir el VMCS:**
+2. **Una sola ruta.** El monitor es el único que restaura un contexto; no
+   hay otro mecanismo de restauración en el invitado.
+3. **Selectores: se validan y se rechazan.**
    - CS: un descriptor de código del anillo 3;
    - SS: un descriptor de datos escribible del anillo 3;
    - DS, ES, FS y GS: un descriptor válido del anillo 3 o el selector nulo
-     donde corresponda (GS en 0 es lo observado en `PILA`);
-   - EFLAGS: solo los bits que una aplicación puede cambiar. IOPL, VM, RF y
-     los reservados se conservan, e IF queda en 1.
+     donde corresponda (GS en 0 es lo observado en `PILA`).
 
-   Un `CONTEXTRECORD` ilegible o un selector inválido termina el proceso con
-   `TC_EXCEPTION` y el `codeResult` de la excepción original [PROV, D-299].
-3. **`ContextFlags`:** R1 carga las partes de control, enteros y segmentos
+   Un selector inválido o un `CONTEXTRECORD` ilegible terminan el proceso
+   con `TC_EXCEPTION` y el `codeResult` de la excepción original [PROV,
+   D-299]. Son los **únicos** motivos de rechazo.
+4. **EFLAGS: se normaliza y nunca provoca un rechazo**, como hace el
+   procesador con `POPF` o `IRET` en el anillo 3 [PROPIA].
+   - Bits que toma del contexto: CF, PF, AF, ZF, SF, DF, OF, AC e ID.
+   - Bits que **conservan el valor actual del vCPU** (no se ponen en cero):
+     TF, IF, IOPL, NT, RF, VM, VIF, VIP y los reservados.
+   - IF: en el modelo de ejecución vigente el invitado corre con IF en 1
+     (RFLAGS inicial `0x202`, `monitor/vmcs.c`; con IOPL en 0, el anillo 3
+     no puede cambiarlo), así que conservarlo lo deja en 1.
+   - TF se conserva [PROV] hasta que R2 entregue el paso a paso; NT se
+     conserva para no habilitar el retorno de tarea.
+   - Las máscaras se derivan de constantes con nombre, no de números
+     escritos a mano.
+5. **Actualización atómica.** El monitor (a) lee el `CONTEXTRECORD`
+   completo, (b) valida todos los campos que pide `ContextFlags`, (c)
+   construye el estado resultante y (d) lo aplica al vCPU solo si todas las
+   comprobaciones pasaron. Un rechazo no deja ninguna combinación parcial de
+   registros nuevos y antiguos.
+6. **`ContextFlags`:** R1 carga las partes de control, enteros y segmentos
    (los bits de `bsexcpt.h` que dan el 7 observado). El bit de punto flotante,
    si viene puesto, no se carga en R1 [PROV]. Se documenta y se prueba.
-4. **Punto de retorno de 356.** El contexto que arma `DosRaiseException`
-   lleva el EIP y el ESP desde los que, al continuar, el llamador recibe 0
-   [OBS: «`DosRaiseException` vuelve con 0»], con la limpieza de pila de
-   `_System` a cargo del llamador. Que `ExceptionAddress` sea igual al EIP del
-   contexto es [OBS]; qué dirección exacta usa ArcaOS es [DESC]. La elección
-   es [PROPIA].
-5. **Sin superficie adicional de autoridad.** La operación solo puede cargar
+7. **Punto de retorno de 356 y convención `_System`.** El contexto que arma
+   `DosRaiseException` lleva, como EIP, la dirección de retorno al llamador y,
+   como ESP, el que tiene el llamador justo después del retorno: la limpieza
+   de los argumentos queda a cargo del llamador. EAX = 0 [OBS: «vuelve con
+   0»]; EBX, ESI, EDI y EBP con los valores del llamador. Así, continuar
+   equivale a un retorno normal de la API. Que `ExceptionAddress` sea igual al
+   EIP del contexto es [OBS]; qué dirección exacta usa ArcaOS es [DESC]; la
+   elección es [PROPIA].
+8. **Sin superficie adicional de autoridad.** La operación solo puede cargar
    registros del propio hilo y nunca un estado de privilegio superior. Por eso
    no se exige un despacho activo para llamarla; la validación de (2) es
    obligatoria en todos los casos.
-6. **Pruebas:** continuación de `CADENA` y de `ANIDADA` (comparación dual);
-   pruebas negativas de CS de anillo 0, SS de solo lectura, un selector
-   inexistente, EFLAGS con IOPL o VM y un `CONTEXTRECORD` ilegible.
+9. **Pruebas:** continuación de `CADENA` y de `ANIDADA` (comparación dual);
+   comprobación de que, tras continuar 356, ESP y los registros
+   preservados por `_System` coinciden con los de antes de la llamada.
+   Pruebas negativas de **rechazo** (el proceso termina y el vCPU no cambia):
+   CS de anillo 0, SS de solo lectura, un selector inexistente y un
+   `CONTEXTRECORD` ilegible. Pruebas de **normalización** (el proceso
+   sigue): un contexto con IOPL 3, VM, TF, NT y reservados encendidos se
+   aplica con esos bits en su valor anterior, y DF y los bits aritméticos sí
+   cambian.
 
 ## Criterios de aceptación
 
