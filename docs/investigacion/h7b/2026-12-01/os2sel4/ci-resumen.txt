@@ -1,0 +1,15 @@
+# scripts/ci.sh --run, 1 de diciembre de 2026, sobre 44d072e (Spec H7b, R0; D-185, D-293).
+# El árbol de trabajo solo tenía cambios en docs/ (fuentes.md y el informe de H7 R0).
+ci: test-host ok 104
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 62
+ci: build-B ok 193
+ci: analisis ok 365
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 90
+ci: run-B ok 691
+ci: OK
+VMState="paused" (VBoxManage, antes y después de scripts/ci.sh --run)

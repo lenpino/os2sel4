@@ -126,12 +126,21 @@ que aportó la sonda `EXCEPCIONES`.
 | Interfaz del manejador y valores de retorno | `toc:823`, `toc:824`, `toc:829` | Cubierto |
 | Orden de la cadena | `toc:811` (LIFO), `toc:832` (el registro en la pila) | Cubierto y observado igual |
 | Desenrollado | `toc:819`, más `DosUnwindException` en `cp1.inf` (`toc:1931`, `toc:1936`) | Cubierto y observado igual |
-| No continuables | `toc:823`: continuar una no continuable lanza `XCPT_NONCONTINUABLE_EXCEPTION` | **Contradicho** por ArcaOS (sección 5.6) |
+| No continuables | `toc:857` (corregido; ver la nota al pie de esta tabla): continuar una no continuable lanza `XCPT_NONCONTINUABLE_EXCEPTION` | **Contradicho** por ArcaOS (sección 5.6) |
 | Acción por omisión | «The process is ended» en cada nodo de excepción | Cubierto y observado igual |
 | Código de terminación sin manejador | `toc:514` define `TC_EXCEPTION` 4, sin decir qué `codeResult` lo acompaña | **Parcial**: ArcaOS da `codeResult` = 16 bits bajos del número de excepción en las cuatro causas (sección 5.5); es una inferencia, no un texto |
 | Dónde y cómo arma el sistema los registros en la pila del hilo | Nada | **Falta**: lo que el monitor debe construir no tiene texto de IBM |
 | Qué se considera «pila inválida» | `XCPT_BAD_STACK` (`toc:853`): registro mal alineado o fuera de los límites de la pila | Parcial: sin la regla exacta |
 | `ExceptionInfo` por causa | `bsexcpt.h` y `cp2.inf` se contradicen | **Resuelto por observación** (sección 5.5), salvo `XCPT_LIMIT_ACCESS`, que ArcaOS no usó |
+
+**Corrección del 1 de diciembre de 2026 (Spec H7b, R0).** Este informe
+citaba `toc:823` como el nodo que dice que continuar una excepción no
+continuable lanza `XCPT_NONCONTINUABLE_EXCEPTION`. El nodo con ese texto es
+`cp2.inf` `toc:857` («Continuing a Noncontinuable Exception»), leído el 1 de
+diciembre de 2026 con `os2_get_context` del MCP `os2-library` (generación
+`sha256:d0770d7a…5da`). Se corrigió la cita en la fila «No continuables»
+de esta tabla y en la diferencia 1 de la sección 5.6. La cita de `toc:823`
+para la interfaz del manejador no cambia.
 
 ## 4. Las sondas (grupo L de S0)
 
@@ -350,7 +359,8 @@ Las dos salidas difieren solo en las tres rutas.
 
 1. **No continuable.** Si un manejador continúa una excepción no
    continuable, ArcaOS entrega `XCPT_PROCESS_TERMINATE` y termina el
-   proceso con SYS1808. `cp2.inf` (`toc:823`) dice que entrega
+   proceso con SYS1808. `cp2.inf` (`toc:857`; corregido, ver la nota de
+   la sección 3) dice que entrega
    `XCPT_NONCONTINUABLE_EXCEPTION` (0xC0000024).
 2. **`ExceptionInfo[1]`.** Con `XCPT_SPACE_ACCESS` es el selector, como
    dice `bsexcpt.h` y no `cp2.inf`. Con las fallas de límite y de solo
