@@ -1,0 +1,6 @@
+s0-compare: ABREEXE.txt: 42 líneas iguales
+s0-compare: HIJOS.txt: 98 líneas iguales
+s0-compare: HERENCIA.txt: 138 líneas iguales
+s0-compare: PIPES.txt: 112 líneas iguales
+s0-compare: LANZA.txt: 95 líneas iguales
+rc=0

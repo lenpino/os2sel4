@@ -1,0 +1,3 @@
+commit 7bf435bbaf6fd05ab3e72c7340949d2530cc9326
+cambios sin commit:
+?? docs/investigacion/h7/2026-12-01-r5/

@@ -1,0 +1,5 @@
+commit a14e6bf (árbol de la corrida; out/test-n4-r5.log)
+COM1 sin «S7 consola» frente a WDUMP1+WDUMP2+EXE2BIN1+EXE2BIN2+WTOUCH1+WTOUCH2 de docs/investigacion/h5/2026-11-13/n4/arcaos/:
+37c0a35b17c8b9ef6fb9a3f22815e92ff64a9788cc8aaecf2eab6fbf583c6081  n4-arcaos.bin
+37c0a35b17c8b9ef6fb9a3f22815e92ff64a9788cc8aaecf2eab6fbf583c6081  n4-os2sel4.bin
+cmp: idénticos (3619 bytes)

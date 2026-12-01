@@ -1,0 +1,10 @@
+ci: test-host ok 103
+ci: build-A ok 59
+ci: build-B ok 178
+ci: analisis ok 337
+ci: arquitectura ok 2
+ci: run-A ok 91
+ci: run-B ok 696
+ci: OK
+VMState="paused" (VBoxManage, antes y después de scripts/ci.sh --run)
+test-s9: «S9 OK B» con los cuatro casos en tres vueltas, en 4 s
