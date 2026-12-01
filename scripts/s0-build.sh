@@ -23,6 +23,7 @@ if ! in_container; then
     # HIJOS, cases entorno_path and entorno_hijo_path: each copy only in its subfolder.
     mkdir -p "$S0_SHARED/S0/SUB" "$S0_SHARED/S0/SUBN"
     cp "$OUT/sub/HIJOSP.EXE" "$S0_SHARED/S0/SUB/HIJOSP.EXE"
+    cp "$OUT/sub/WDUMP.EXE" "$OUT/sub/EXE2BIN.EXE" "$OUT/sub/WTOUCH.EXE" "$S0_SHARED/S0/SUB/"   # LANZA (Spec H7, R5)
     cp "$OUT/subn/HIJOSN.EXE" "$S0_SHARED/S0/SUBN/HIJOSN.EXE"
     # ARCHIVOS, case 6: the diskette image and its instructions (Spec S12, R0).
     cp "$OUT/S12-LLENO.IMG" "$S0_SHARED/S0/S12-LLENO.IMG"
@@ -355,7 +356,7 @@ link VIOKBD32.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/viokbd32.o" "file $OBJ/x
 # of EXECERR), HERENCIA (inheritance, DosSetFHState, DosDupHandle), PIPES
 # (anonymous pipes), ABREEXE (its own executable, P7) and EXCEPCIONES
 # (evidence for H7b). Each one is its own child, chosen by its arguments.
-for s in hijos herencia pipes abreexe; do
+for s in hijos herencia pipes abreexe lanza; do
     cc "$S0/$s/$s.c"
     exe_c "$(echo "$s" | tr '[:lower:]' '[:upper:]').EXE" "$s.o"
 done
@@ -367,6 +368,12 @@ done
 mkdir -p "$OUT/sub" "$OUT/subn"
 cp "$OUT/HIJOS.EXE" "$OUT/sub/HIJOSP.EXE"
 cp "$OUT/HIJOS.EXE" "$OUT/subn/HIJOSN.EXE"
+# LANZA (Spec H7, R5): the three programs of N4, unchanged, from $WATCOM/binp/
+# of the container (as scripts/n4-paquete.sh), in sub/: in ArcaOS they are
+# found only through the PATH of S0.CMD, never in the current directory.
+for p in wdump exe2bin wtouch; do
+    cp "$WATCOM/binp/$p.exe" "$OUT/sub/$(echo "$p" | tr '[:lower:]' '[:upper:]').EXE"
+done
 as "$S0/excepciones/xcasm.asm"
 cc "$S0/excepciones/excepciones.c"
 exe_c EXCEPCIONES.EXE excepciones.o xcasm.o

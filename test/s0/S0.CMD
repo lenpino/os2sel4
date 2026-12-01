@@ -195,6 +195,9 @@ call agregar 'KD', 'VIOKBD',   'PUNTERO',   'VIOKBD.EXE PUNTERO',     'ARCHIVO'
 call agregar 'L', 'HIJOS',       '',          'HIJOS.EXE',                   'AMBOS'
 call agregar 'L', 'HERENCIA',    '',          'HERENCIA.EXE',                'AMBOS'
 call agregar 'L', 'PIPES',       '',          'PIPES.EXE',                   'AMBOS'
+/* LANZA (Spec H7, R5): WDUMP, EXE2BIN and WTOUCH of N4 as children whose handle 1 is a pipe;
+   they are in SUB, so they are found through the PATH only. */
+call agregar 'L', 'LANZA',       '',          'LANZA.EXE',                   'AMBOS'
 call agregar 'L', 'ABREEXE',     '',          'ABREEXE.EXE',                 'AMBOS'
 call agregar 'L', 'ABREEXE',     'LOCAL',     'ABREEXE.EXE',                 'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'CADENA',    'EXCEPCIONES.EXE CADENA',      'AMBOS'
