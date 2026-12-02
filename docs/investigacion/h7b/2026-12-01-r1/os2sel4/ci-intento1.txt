@@ -1,0 +1,19 @@
+# Intento anterior de scripts/ci.sh --run (mismo árbol, sin cambios entre los dos intentos).
+# run-B se detuvo en test-h7 por la sonda de la IRQ del servidor time, antes de
+# cualquier programa OS/2; el mismo aviso ya apareció en test-s10n (docs/conocimiento/T1-R4/ci-diagnostico.txt).
+ci: test-host ok 99
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 60
+ci: build-B ok 202
+ci: analisis ok 348
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 2
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 90
+ci: run-B falla 683
+ci: FALLA
+Extracto de COM2 de test-h7 (out/corridas/h7/2026-12-01T213646/serial.log):
+time: tsc hz=3312063711 bootinfo_mhz=3311 invariante=1
+time: irq temprana descartada
+time: irq pin=2 sin interrupción en 100 ms

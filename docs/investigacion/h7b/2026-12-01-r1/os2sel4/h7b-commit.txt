@@ -1,0 +1,45 @@
+commit 3bdb08750ecd76111c446783780474ccd2097a8e
+cambios sin commit:
+ M CMakeLists.txt
+ M api/doscalls.toml
+ M docs/fuentes.md
+ M guest/doscalls/README.md
+ M idl/os2/os2proc.toml
+ M monitor/CMakeLists.txt
+ M monitor/README.md
+ M monitor/gdt.c
+ M monitor/gdt.h
+ M monitor/monitor.c
+ M roottask/CMakeLists.txt
+ M scripts/build.sh
+ M scripts/ci.sh
+ M scripts/guest.sh
+ M scripts/s0-build.sh
+ M scripts/s0-compare.py
+ M scripts/stubgen.sh
+ M servers/os2/os2.c
+ M test/host/test_doscalls.c
+ M test/host/test_execpgm.c
+ M test/host/test_text32.c
+ M test/host/test_viokbd16.c
+ M test/lx/Makefile
+ M test/lx/test_lx.c
+ M test/monitor/Makefile
+ M test/monitor/test_monitor.c
+ M test/s10p/s10ptest.c
+ M test/s4/s4test.c
+ M tools/stubgen/README.md
+ M tools/stubgen/gen_c.py
+ M tools/stubgen/gen_guest.py
+ M tools/stubgen/modelo.py
+ M tools/stubgen/tests/test_contenido.py
+ M tools/stubgen/tests/test_dll_prueba.py
+?? guest/doscalls/xcpt.c
+?? guest/doscalls/xcptasm.asm
+?? monitor/contexto.c
+?? monitor/contexto.h
+?? scripts/h7b_comprobar.py
+?? scripts/test-h7b.sh
+?? test/fixtures/s0/EXCEPCIONES-NOCONT_HIJO.txt
+?? test/h7b/
+?? tools/stubgen/tests/test_h7b.py

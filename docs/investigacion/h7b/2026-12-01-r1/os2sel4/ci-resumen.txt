@@ -1,0 +1,15 @@
+# scripts/ci.sh --run, 1 de diciembre de 2026, sobre el árbol que es el commit 4578fbe (Spec H7b, R1; D-185, D-293).
+# El árbol de trabajo solo difería de 4578fbe en docs/fuentes.md.
+ci: test-host ok 105
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 63
+ci: build-B ok 197
+ci: analisis ok 357
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 90
+ci: run-B ok 691
+ci: OK
+VMState="paused" (VBoxManage, antes y después de scripts/ci.sh --run)
