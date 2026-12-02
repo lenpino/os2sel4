@@ -311,7 +311,7 @@ desconocido».
 | Ronda | Contenido |
 | --- | --- |
 | R0 | Hecha (sección anterior) |
-| R1 | DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
+| R1 | **Hecha** (`4578fbe`, `b7f88d9`). DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
 | R2 | Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
 | R3 | Primero las variantes duales `DOSEXIT_HILO` y `LISTA` y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
 | R4 | 378 y 418 según la tabla de D-304 |
@@ -419,6 +419,58 @@ produciría en el invitado una falla que R1 todavía no entrega.
    aplica con esos bits en su valor anterior, y DF y los bits aritméticos sí
    cambian.
 
+### 3. Ajustes aprobados durante R1
+
+1. **`test/lx/test_lx.c`:** la entrada 234 se comprueba contra el offset de
+   `dos_exit_envoltorio` del mapa de wlink. Que el envoltorio salte al stub de
+   `DosExit` se comprueba con el mismo artefacto. La estabilidad del offset de
+   235 solo prueba que la disposición no se movió; la existencia y el
+   funcionamiento del stub los cubren la generación y las pruebas de
+   comportamiento de `DosExit`.
+2. **Selectores de la LDT en un `CONTEXTRECORD`:** se rechazan en R1 [PROV].
+   `ldt_leer` conserva un solo lector (A8.2, D-279, 1). **Criterio para R2:**
+   primero se evalúa reutilizar el mecanismo autorizado de
+   `gen_monitor_ptr16`, o extraer de él una operación común que conserve la
+   lectura atómica de descriptores. Solo si eso no es adecuado se autoriza un
+   lector nuevo y explícito, con sus invariantes y pruebas y la enmienda de
+   A8.2 y D-279 (1). No se duplica lógica delicada.
+3. **GDT:** se valida con `gdt_entrada(indice, tib)`, función pura de
+   `monitor/gdt.c` que también usa `gdt_llenar`, sin leer la ventana (A8.1 sin
+   cambios). El tib es el del hilo cuyo contexto se valida, guardado en un
+   solo punto al prepararlo. Límite de la prueba: una ranura reutilizada
+   recibe el mismo TID y el tib depende del TID, así que la prueba de
+   reutilización no puede distinguir dos valores distintos en la misma
+   ranura.
+
+### 4. Decisiones del agente en R1, confirmadas (informe `docs/investigacion/h7b/2026-12-01-r1/README.md`, sección 4.2)
+
+1. **Retornos de un manejador:** todo valor distinto de
+   `XCPT_CONTINUE_EXECUTION` cuenta como `XCPT_CONTINUE_SEARCH` [PROPIA].
+   `XCPT_CONTINUE_STOP` (0x00716668) es «excepción atendida por el depurador
+   (vía `DosDebug`)» (`sg244640.inf`, `toc:240`). En `cp2.inf` solo aparece
+   en `DosDebug` (`toc:669`, `toc:705`). No se agrega una sonda.
+2. **`DosUnwindException` hacia un registro ausente:** devuelve 1 sin llamar
+   a ningún manejador [PROV; `cp1.inf` `toc:1934` lista el 1]. Se observa en
+   ArcaOS solo si R2 vuelve a compilar y correr `EXCEPCIONES` por otro
+   motivo. No se abre una corrida solo para esto.
+3. **`DosExit` durante el desenrollado de salida:** cuenta como una
+   reentrada, con el **mismo contador** que la del aviso [PROV]. Cota global
+   de una terminación: como máximo dos avisos y dos desenrollados. Cualquier
+   `DosExit` posterior termina en el acto con los códigos guardados.
+4. **Registro inválido o fuera de orden durante el aviso o el desenrollado de
+   salida:** detiene ese recorrido y el fin conserva los códigos de la
+   primera causa [PROV]. Aplicar ahí el fin silencioso de `DESORDEN`
+   (`TC_EXIT`, 0) contradiría D-303 (3).
+5. **`DosUnwindException(0)`:** termina el hilo por el stub de `DosExit`, sin
+   el aviso [OBS `UNWIND0`]. Con una terminación ya en curso en el hilo,
+   respeta los `RESULTCODES` guardados y la cota de (3) [PROV]. R3 lo revisa
+   con `DOSEXIT_HILO`.
+
+**Para R3:** el retorno de la entrada del EXE (`trampolin.asm`, ruta de
+`DOS_EXIT_STUB`) llama al stub de `DosExit` sin pasar por el envoltorio. Si
+el retorno de la entrada recibe el aviso en ArcaOS, no está observado: R3
+agrega el caso a sus variantes duales antes de cambiar `DosExit`.
+
 ## Criterios de aceptación
 
 1. Cada comportamiento implementado lleva su marca de la tabla de
@@ -454,6 +506,12 @@ produciría en el invitado una falla que R1 todavía no entrega.
   una salida normal para el padre; es lo observado.
 - El foco de señales depende del «grupo de pantallas»; os2sel4 tiene una
   sola sesión [PROV].
+- CI intermitente, ajeno a H7b: el servidor de tiempo no vio la interrupción
+  del temporizador durante el arranque (`test-h7` en el primer intento de R1,
+  versionado en `docs/investigacion/h7b/2026-12-01-r1/os2sel4/ci-intento1.txt`;
+  antes, en `test-s10n`). Se vigila junto con el pendiente del temporizador en
+  B. Una ronda cierra solo con una corrida completa en verde (D-293), y cada
+  repetición se versiona.
 
 ## Verificado, inferido y desconocido
 
