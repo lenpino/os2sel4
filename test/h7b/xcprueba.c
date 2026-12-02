@@ -36,6 +36,13 @@
  *                in CS, SS or DS: rejected as the others [PROV, decision of
  *                1 December 2026: monitor.context accepts no selector of the
  *                LDT in R1]
+ *   REENT_AV_DES  DosExit in the first notice and in the unwind that
+ *                follows: notice, second notice, unwind, and the end at once
+ *   REENT_DESENR DosExit in every unwind: notice, unwind (0x16), second
+ *                notice, unwind (6), end: two notices and two unwinds at most
+ *   UNWIND0_EN_AVISO  DosUnwindException(0) in the first notice: as a DosExit
+ *                there (second notice, unwind, end with the first codes)
+ *   (All three: condition 1 and 2 of 2 December 2026, before R2.)
  *   HILOS_FS     thread 1, a thread 2 and a new thread in the slot of thread
  *                2 continue an exception each, with FS = 0x150B in the
  *                context: fs:[0x0C] (tib_ptib2) is the same before and after
@@ -47,6 +54,7 @@
 #include "s0.h"
 
 #define XCPT_PROCESS_TERMINATE 0xC0010001u
+#define XCPT_UNWIND 0xC0000026u
 #define CTX_TAM 0xB0u
 #define CTX_CS 0xA0u
 #define CTX_SS 0xACu
@@ -139,6 +147,14 @@ static ULONG __syscall buscar(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONREC
     (void)ctx;
     (void)d;
     anotar(1, r);
+    if (r->ExceptionNum == XCPT_PROCESS_TERMINATE && r->fHandlerFlags == EH_NONCONTINUABLE) {
+        if (modo == 6)
+            DosExit(EXIT_PROCESS, 66);
+        if (modo == 8)
+            DosUnwindException(0, 0, 0);
+    }
+    if (r->ExceptionNum == XCPT_UNWIND && (modo == 6 || modo == 7))
+        DosExit(EXIT_PROCESS, 67);
     if (r->ExceptionNum == XCPT_PROCESS_TERMINATE) {
         if (modo == 3)
             DosExit(EXIT_PROCESS, 55);
@@ -329,6 +345,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         s0_dec(caso, "fs0_es_r0", xp_fs0() == (ULONG)&r[0]);
         DosUnsetExceptionHandler(&r[0]);
         DosUnsetExceptionHandler(&r[1]);
+    } else if (s0_es(v, "REENT_AV_DES") || s0_es(v, "REENT_DESENR") || s0_es(v, "UNWIND0_EN_AVISO")) {
+        caso = s0_es(v, "REENT_DESENR") ? "reent_desenr" : s0_es(v, "UNWIND0_EN_AVISO") ? "unwind0_aviso" : "reent_aviso_des";
+        modo = s0_es(v, "REENT_DESENR") ? 7 : s0_es(v, "UNWIND0_EN_AVISO") ? 8 : 6;
+        r[1].ExceptionHandler = buscar;
+        DosSetExceptionHandler(&r[1]);
+        x.ExceptionNum = modo == 6 ? 0xE0001250u : modo == 7 ? 0xE0001251u : 0xE0001252u;
+        s0_dec(caso, "raise", DosRaiseException(&x));
     } else if (s0_es(v, "HILOS_FS")) {
         caso = "hilos_fs";
         hilos_fs();

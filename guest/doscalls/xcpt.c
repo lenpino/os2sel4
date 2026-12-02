@@ -44,7 +44,10 @@
  *   three arguments]. END_OF_CHAIN unwinds every handler and also goes to
  *   the target [OBS]. 0 is the exit unwind: EH_UNWINDING | EH_EXIT_UNWIND
  *   [OBS UNWIND0] and the thread ends through DosExit(EXIT_THREAD, 0) [DOC
- *   toc:1931; the 0 is INF: errorlevel 0 observed]. A target that is not in
+ *   toc:1931; the 0 is INF: errorlevel 0 observed], without notice [OBS
+ *   UNWIND0]. During an unresolved termination of the thread, 0 is a DosExit
+ *   inside it (the same control and bound, below) [decision 4 of R1, point 2
+ *   of 2 December 2026]. A target that is not in
  *   the chain returns ERROR_INVALID_FUNCTION before calling anything [PROV;
  *   DOC toc:1934 lists it].
  * - Unresolved termination (D-303; Spec H7b, section 4): XCPT_PROCESS_TERMINATE
@@ -59,7 +62,11 @@
  *   EH_NESTED_CALL, XCPT_UNWIND with EH_UNWINDING | EH_EXIT_UNWIND and the
  *   end with the saved codes [OBS hijo_nocont]; a DosExit inside the second
  *   notice ends at once with them [PROV]; EXIT_THREAD is the same as
- *   EXIT_PROCESS [PROV, not observed].
+ *   EXIT_PROCESS [PROV, not observed]. One control per thread for the notice
+ *   and the exit unwind: a DosExit in either one, the first time, gives the
+ *   second notice and the second unwind; any later one ends at once. So a
+ *   termination has at most two notices and two unwinds, and the RESULTCODES
+ *   are always those of the first cause [decisions 3 and 4 of R1].
  */
 
 typedef unsigned long ULONG;
@@ -302,6 +309,8 @@ static void terminar_sin_resolver(const REP *orig, ULONG *ctx)
     fin(FIN_SIN_RESOLVER, t->numero, t->eip);
 }
 
+void __syscall xcpt_dosexit_reentrada(ULONG action, ULONG result);
+
 /* --- Exports ------------------------------------------------------------------------- */
 
 ULONG __syscall dos_set_exception_handler(REG *r)
@@ -356,6 +365,10 @@ ULONG __syscall xcpt_unwind_c(REG *destino, ULONG ip, const REP *p, ULONG *ctx)
     REP u;
     ULONG salida = destino == 0, i;
 
+    /* An exit unwind during an unresolved termination respects its state: the
+     * saved RESULTCODES and the bound, as a DosExit inside it. */
+    if (salida && estado()->activa)
+        xcpt_dosexit_reentrada(EXIT_THREAD, 0);
     if (!salida && (ULONG)destino != END_OF_CHAIN) {
         for (r = (REG *)fs_leer(TIB_PEXCHAIN); r != destino; r = r->prev) {
             if ((ULONG)r == END_OF_CHAIN || !valido(r) ||

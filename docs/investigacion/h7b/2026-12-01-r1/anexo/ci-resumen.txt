@@ -1,0 +1,14 @@
+# scripts/ci.sh --run del anexo (condiciones previas a R2), sobre el árbol que es el commit siguiente a 75ccfe0.
+ci: test-host ok 101
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 60
+ci: build-B ok 196
+ci: analisis ok 396
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 93
+ci: run-B ok 717
+ci: OK
+VMState="paused" (VBoxManage, antes y después de scripts/ci.sh --run)

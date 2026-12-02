@@ -306,3 +306,44 @@ implementada en cada una.
 
 Cuando respondas, aplico lo que cambies de la sección 4.2 y espero tu
 indicación para empezar R2.
+
+## Anexo: condiciones previas a R2 (pedidas al aprobar R1)
+
+**Informo que una condición ya se cumplía y que corregí la otra; no hay nada
+que decidir.** Evidencia: `anexo/` en esta carpeta (corrida de `test-h7b` y
+resumen de `scripts/ci.sh --run`).
+
+1. **Un único control de terminación por hilo, con la cota de dos avisos y
+   dos desenrollados: ya se cumplía.**
+   - Un `DosExit` dentro del aviso o del desenrollado de salida pasa por
+     `xcpt_dosexit_reentrada`, que usa el mismo estado del hilo (`activa`,
+     `segundo`).
+   - La primera vez entrega el segundo aviso y el segundo desenrollado.
+     Cualquier `DosExit` posterior termina en el acto con los códigos
+     guardados.
+   - Faltaba la prueba. Agregué dos casos de `XCPRUEBA`, que comprueba
+     `h7b_comprobar.py`:
+     - `REENT_AV_DES`: un `DosExit` en el aviso y otro en el desenrollado
+       que sigue. Las llamadas son el aviso (0x01), el segundo aviso (0x11)
+       y el desenrollado (6), y el proceso termina en el acto con
+       `TC_EXCEPTION` y 0x1250.
+     - `REENT_DESENR`: un `DosExit` en cada desenrollado. Las llamadas son
+       el aviso (0x01), el desenrollado (0x16), el segundo aviso (0x11) y el
+       desenrollado (6), y termina con 0x1251. Son dos avisos y dos
+       desenrollados, la cota.
+2. **`DosUnwindException(0)` con una terminación en curso: no se cumplía, y
+   lo corregí.**
+   - Llamaba siempre al stub de `DosExit(EXIT_THREAD, 0)`, así que habría
+     terminado con `TC_EXIT` y 0 y habría perdido los códigos guardados.
+   - Ahora, con la terminación del hilo en curso, se trata como un `DosExit`
+     dentro de ella: el mismo control y la misma cota (`xcpt_unwind_c`).
+   - Prueba con la terminación en curso: `UNWIND0_EN_AVISO`. Las llamadas
+     son el aviso (0x01), el segundo aviso (0x11) y el desenrollado (6), y
+     termina con `TC_EXCEPTION` y 0x1252. Sin la corrección habría
+     terminado con `TC_EXIT` y 0.
+   - Prueba sin terminación en curso: `UNWIND0` sigue igual a ArcaOS
+     (comparación dual) y sin aviso, con `TC_EXIT` y 0.
+3. **`scripts/ci.sh --run`:** completo y en verde en el primer intento, con
+   la VM de ArcaOS en pausa antes y después (`anexo/ci-resumen.txt`). El
+   fallo intermitente del temporizador no apareció en esta corrida; sigue
+   pendiente.

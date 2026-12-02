@@ -1,0 +1,6 @@
+commit 75ccfe01ff6de2c67d2c85ed3f46a01baa9ccd04
+cambios sin commit:
+ M guest/doscalls/xcpt.c
+ M scripts/h7b_comprobar.py
+ M test/h7b/xclanza.c
+ M test/h7b/xcprueba.c

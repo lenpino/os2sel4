@@ -25,6 +25,9 @@ TC_EXIT = 0
 TC_EXCEPTION = 4
 # bsexcpt.h.
 XCPT_PROCESS_TERMINATE = 0xC0010001
+XCPT_UNWIND = 0xC0000026
+EH_UNWINDING = 0x02
+EH_EXIT_UNWIND = 0x04
 EH_NONCONTINUABLE = 0x01
 EH_NESTED_CALL = 0x10
 # bseerr.h.
@@ -72,6 +75,9 @@ RESULTCODES = {
     "ANIDADA_SW": SALIDA, "UNWIND_AUSENTE": SALIDA,
     "RECHAZO_LDT_CS": SALIDA, "RECHAZO_LDT_SS": SALIDA, "RECHAZO_LDT_DS": SALIDA,   # PROV (1 December 2026)
     "HILOS_FS": SALIDA,
+    # Conditions 1 and 2 of 2 December 2026: the first codes always.
+    "REENT_AV_DES": EXCEPCION(0xE0001250), "REENT_DESENR": EXCEPCION(0xE0001251),
+    "UNWIND0_EN_AVISO": EXCEPCION(0xE0001252),
 }
 
 # Ends of os2proc.xcpt_end in COM2: (cause, number), with how many of each.
@@ -83,6 +89,9 @@ FINES_XCPT = {
     (CAUSA_SIN_RESOLVER, 0xE0001241): 1,
     (CAUSA_SIN_RESOLVER, 0xE0001242): 1,
     (CAUSA_SIN_RESOLVER, 0xE0001243): 1,
+    (CAUSA_SIN_RESOLVER, 0xE0001250): 1,
+    (CAUSA_SIN_RESOLVER, 0xE0001251): 1,
+    (CAUSA_SIN_RESOLVER, 0xE0001252): 1,
 }
 # Rejections of monitor.context in COM2 (monitor/monitor.c).
 RECHAZOS = {"motivo=selector seg=cs": 3, "motivo=selector seg=ss": 2, "motivo=selector seg=ds": 2,
@@ -186,6 +195,22 @@ def main(argv):
         c = corrida(v)
         igual(f"{v}: llamadas", llamadas(c, caso),
               [(1, numero, 0, 0), (1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_PROCESS_TERMINATE, pt2, 1)])
+        igual(f"{v}: no vuelve", f"{caso}.raise" in c, False)
+    # Condition 1: one control, at most two notices and two unwinds; condition 2: DosUnwindException(0).
+    des1 = EH_UNWINDING | EH_EXIT_UNWIND | EH_NESTED_CALL
+    des2 = EH_UNWINDING | EH_EXIT_UNWIND
+    for v, caso, esperadas in (
+            ("REENT_AV_DES", "reent_aviso_des",
+             [(1, 0xE0001250, 0, 0), (1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_PROCESS_TERMINATE, pt2, 1),
+              (1, XCPT_UNWIND, des2, 1)]),
+            ("REENT_DESENR", "reent_desenr",
+             [(1, 0xE0001251, 0, 0), (1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_UNWIND, des1, 1),
+              (1, XCPT_PROCESS_TERMINATE, pt2, 1), (1, XCPT_UNWIND, des2, 1)]),
+            ("UNWIND0_EN_AVISO", "unwind0_aviso",
+             [(1, 0xE0001252, 0, 0), (1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_PROCESS_TERMINATE, pt2, 1),
+              (1, XCPT_UNWIND, des2, 1)])):
+        c = corrida(v)
+        igual(f"{v}: llamadas", llamadas(c, caso), esperadas)
         igual(f"{v}: no vuelve", f"{caso}.raise" in c, False)
     c = corrida("SIN_BUCLE")
     igual("SIN_BUCLE: llamadas", llamadas(c, "sin_bucle"),

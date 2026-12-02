@@ -55,7 +55,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
                                            "RECHAZO_ILEGIBLE", "RECHAZO_FIN", "FS0_CORRUPTO", "REG_FUERA",
                                            "REENTRADA2", "REENTRADA_HILO", "SIN_BUCLE", "ANIDADA_SW",
                                            "UNWIND_AUSENTE", "RECHAZO_LDT_CS", "RECHAZO_LDT_SS",
-                                           "RECHAZO_LDT_DS", "HILOS_FS" };
+                                           "RECHAZO_LDT_DS", "HILOS_FS", "REENT_AV_DES", "REENT_DESENR",
+                                           "UNWIND0_EN_AVISO" };
     RESULTCODES r;
     ULONG i, rc;
 

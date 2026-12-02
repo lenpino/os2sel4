@@ -1,0 +1,10 @@
+s0-compare: EXCEPCIONES-CADENA.txt: 34 líneas iguales
+s0-compare: EXCEPCIONES-QUITAR_MEDIO.txt: 39 líneas iguales
+s0-compare: EXCEPCIONES-DESENROLLAR.txt: 35 líneas iguales
+s0-compare: EXCEPCIONES-UNWIND0.txt: 3 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT.txt: 19 líneas iguales
+s0-compare: EXCEPCIONES-DESORDEN.txt: 14 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO_USR.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT_HIJO.txt: 46 líneas iguales
+h7b_comprobar: ok
+rc=0
