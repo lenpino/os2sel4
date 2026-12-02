@@ -1,0 +1,32 @@
+Imagen de las excepciones de DOSCALLS (Spec H7b, R1; D-297 a D-305 y las
+decisiones de implementación de R1). Solo existe en B, porque el monitor
+necesita VT-x.
+
+- **Contenido:** los servidores de `h7` (`servers.toml` es el de `test/h7/`
+  con otro `startup`) y tres programas de `scripts/s0-build.sh`:
+  - `XCLANZA.EXE`, el único programa de `startup`, corre los demás como hijos
+    con `EXEC_SYNC` y escribe sus `RESULTCODES`
+    (`S0 XCLANZA.<caso> exec= terminate= result=`);
+  - `EXCEPCIONES.EXE`, el binario de R0, el mismo que corrió en ArcaOS
+    (`docs/investigacion/s0/2026-12-01c/binarios/`, SHA-256 `662a18d6…`),
+    con las variantes que R1 puede ejecutar: `CADENA`, `QUITAR_MEDIO`,
+    `DESENROLLAR`, `UNWIND0`, `NOCONT`, `DESORDEN` y `DIRECTO_USR`, y el
+    hijo `HIJO_NOCONT` de `PADRE` (`NOCONT_HIJO`). `XCLANZA` escribe
+    alrededor de ese hijo las mismas líneas que `PADRE`, para compararlo con
+    la referencia derivada `test/fixtures/s0/EXCEPCIONES-NOCONT_HIJO.txt`;
+  - `XCPRUEBA.EXE`, las pruebas propias de R1 (sus casos están en el
+    comentario de `xcprueba.c`).
+- **Prueba:** `scripts/test-h7b.sh B` espera `S0 XCLANZA.fin` en COM1 y
+  «os2: arranque terminado» en COM2. Compara las ocho corridas de
+  `EXCEPCIONES` con sus referencias de ArcaOS (`scripts/s0-compare.py
+  --ocurrencia`) y comprueba con `scripts/h7b_comprobar.py` los
+  `RESULTCODES`, los casos de `XCPRUEBA` y las líneas de COM2 (los rechazos de
+  `monitor.context` y los fines de `os2proc.xcpt_end`). Las expectativas se
+  derivan de constantes con nombre de `bsexcpt.h`, `bsedos.h`, `bseerr.h` y la
+  IDL.
+- **Fuera de R1:** las variantes que necesitan una falla de hardware
+  entregada a un manejador (`BUSCAR`, `PILA`, `ANIDADA`, `CONTINUAR`, las
+  fallas por causa, `ILEGAL` y `PRIVILEGIADA`) quedan para R2, y `DOSEXIT` y
+  `HIJO_DOSEXIT`, para R3 (el aviso en un `DosExit` normal).
+- **Conservación:** cada corrida queda en `out/corridas/h7b/<fecha y hora>/`,
+  como en `h7`.

@@ -83,7 +83,11 @@ def exports(dll):
     """
     lineas = [f"# {CABECERA}", f"# Exportaciones de {dll.nombre} por ordinal (Spec S2, R3)."]
     for e in dll.exports:
-        if e.clase in ("remote", "provisional"):
+        if e.envoltorio is not None:
+            # Spec H7b, R1 (decision 1): the ordinal exports the local wrapper,
+            # which jumps to the stub, generated as always.
+            lineas.append(f"export {e.nombre}.{e.ordinal}={e.envoltorio}")
+        elif e.clase in ("remote", "provisional"):
             lineas.append(f"export {e.nombre}.{e.ordinal}")
         elif e.clase == "local":
             lineas.append(f"export {e.nombre}.{e.ordinal}={e.impl}")

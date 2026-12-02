@@ -45,3 +45,11 @@ uint64_t gdt_descriptor(uint32_t base, uint32_t limite, uint32_t acceso, uint32_
  * LDT_LIMITE, DPL 0; Spec H6b, R3). The rest stays zero.
  */
 void gdt_llenar(uint64_t gdt[GDT_ENTRADAS], uint32_t tib);
+
+/*
+ * The descriptor that gdt_llenar writes at entry indice for a thread with
+ * that tib, or 0 (Spec H7b, R1): monitor.context validates a selector of the
+ * GDT with it, without reading the GDT through the host window (rule A8.1).
+ * gdt_llenar writes every entry with it, so there is one source.
+ */
+uint64_t gdt_entrada(uint32_t indice, uint32_t tib);

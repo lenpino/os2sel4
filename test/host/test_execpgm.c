@@ -44,6 +44,7 @@ void gen_monitor_yield(void) {}
 void gen_monitor_ldt_alloc(uint32_t a, uint32_t s, uint32_t f) { (void)a; (void)s; (void)f; }
 void gen_monitor_ldt_free(uint32_t a, uint32_t s) { (void)a; (void)s; }
 void gen_monitor_ldt_exit(uint32_t a) { (void)a; }
+uint32_t gen_monitor_context(uint32_t p) { (void)p; return 0; }   /* Spec H7b, R1 */
 uint32_t gen_monitor_ptr16(uint32_t s, int e, uint32_t *l) { (void)s; (void)e; (void)l; return 0; }
 bool gen_monitor_tick_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }
 bool gen_monitor_sem_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }

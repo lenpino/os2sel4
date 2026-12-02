@@ -74,6 +74,17 @@ void gen_monitor_ldt_exit(uint32_t action)
     ldt_args[0] = action;
 }
 
+/* Action monitor.context (Spec H7b, R1, decision 2): its argument and what it returns. */
+static unsigned n_contexto;
+static uint32_t contexto_pctx, contexto_ret;
+
+uint32_t gen_monitor_context(uint32_t pctx)
+{
+    n_contexto++;
+    contexto_pctx = pctx;
+    return contexto_ret;
+}
+
 /* Spec H6b, R6: the 16-bit maps are tested in test_viokbd16.c. */
 uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
 {
@@ -685,6 +696,35 @@ static void privadas(void)
     CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFF5u));
     /* 0xFFF6 (DOS_TERM_ENTRY) is not in the map either. */
     CHECK(!gen_dispatch_known((DOSCALLS << 16) | 0xFFF6u));
+
+    /*
+     * Spec H7b, R1: 0xFFF7 -> os2proc.xcpt_end(cause, number, eip), without
+     * reply; 0xFFF8 -> monitor.context(pctx), without IPC, returning what the
+     * hook returns.
+     */
+    preparar();
+    CHECK_EQ(LLAMAR(0xFFF7, 1, 0xE0001234u, 0x10335), 0);
+    CHECK_EQ(ft_n_call, 0);
+    CHECK_EQ(ft_registros[0].envio, 1);
+    CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_OS2);
+    CHECK_EQ(ft_registros[0].msg.label, 0x0312);
+    CHECK_EQ(ft_registros[0].msg.nwords, 3);
+    CHECK_EQ(ft_registros[0].msg.w[1], 0xE0001234u);
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFF7u));
+    preparar();
+    n_contexto = 0;
+    contexto_ret = ERROR_INVALID_PARAMETER;
+    CHECK_EQ(LLAMAR(0xFFF8, DATOS), ERROR_INVALID_PARAMETER);
+    CHECK_EQ(n_contexto, 1);
+    CHECK_EQ(contexto_pctx, DATOS);
+    CHECK_EQ(ft_n_call, 0);
+    CHECK_EQ(ft_registros[0].envio, 0);
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFF8u));
+    /* An unreadable block of arguments does not reach the hook (on_bad_pointer = "error"). */
+    preparar();
+    n_contexto = 0;
+    CHECK_EQ(gen_dispatch(&llamador, (DOSCALLS << 16) | 0xFFF8u, 0x10), ERROR_INVALID_ADDRESS);
+    CHECK_EQ(n_contexto, 0);
 }
 
 /*

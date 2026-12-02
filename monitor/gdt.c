@@ -19,14 +19,26 @@ uint64_t gdt_descriptor(uint32_t base, uint32_t limite, uint32_t acceso, uint32_
            (uint64_t)((limite >> 16) & 0xFu) << 48 | (uint64_t)(flags & 0xFu) << 52 | (uint64_t)(base >> 24) << 56;
 }
 
+uint64_t gdt_entrada(uint32_t indice, uint32_t tib)
+{
+    switch (indice) {
+    case SEL_CODIGO >> 3:
+        return gdt_descriptor(0, 0xFFFFFu, ACCESO_CODIGO, FLAGS_PLANO);
+    case SEL_DATOS >> 3:
+        return gdt_descriptor(0, 0xFFFFFu, ACCESO_DATOS, FLAGS_PLANO);
+    case SEL_TIB >> 3:
+        return gdt_descriptor(tib, TIB_LIMITE, ACCESO_DATOS, FLAGS_BYTE);
+    case SEL_LDT >> 3:
+        return gdt_descriptor(LDT_BASE, LDT_LIMITE, ACCESO_LDT, 0);
+    default:
+        return 0;
+    }
+}
+
 void gdt_llenar(uint64_t gdt[GDT_ENTRADAS], uint32_t tib)
 {
     uint32_t i;
 
     for (i = 0; i < GDT_ENTRADAS; i++)
-        gdt[i] = 0;
-    gdt[SEL_CODIGO >> 3] = gdt_descriptor(0, 0xFFFFFu, ACCESO_CODIGO, FLAGS_PLANO);
-    gdt[SEL_DATOS >> 3] = gdt_descriptor(0, 0xFFFFFu, ACCESO_DATOS, FLAGS_PLANO);
-    gdt[SEL_TIB >> 3] = gdt_descriptor(tib, TIB_LIMITE, ACCESO_DATOS, FLAGS_BYTE);
-    gdt[SEL_LDT >> 3] = gdt_descriptor(LDT_BASE, LDT_LIMITE, ACCESO_LDT, 0);
+        gdt[i] = gdt_entrada(i, tib);
 }

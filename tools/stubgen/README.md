@@ -80,3 +80,18 @@ de `api/errors.toml` en `os2/`. En el despacho, lo no declarado, una
 respuesta mal formada y `range_error` o `else` = `"INTERNAL"` van a
 `gen_internal_error`; un demultiplexor compilado con `GEN_CHECK_STATUS` llama
 a `gen_status_undeclared` si la operación devuelve algo que no declara.
+
+Desde H7b (R1; decisiones de implementación 1 y 2):
+
+- `wrapper` en una entrada `remote`: la exportación del ordinal apunta a esa
+  función local de la DLL del invitado en lugar del stub, que se sigue
+  generando igual. Solo la admite `DOSCALLS.234` (`DosExit`), la tabla
+  cerrada `ENVOLTORIOS` de `modelo.py`; en otra API, o en una entrada sin stub
+  remoto (`local`, `private`, `provisional`), es un error de esquema. No es un
+  mecanismo general de interceptores.
+- Una entrada `private` puede nombrar como `op` una acción del monitor de la
+  tabla cerrada `OPS_MONITOR` (hoy solo `monitor.context`). Sus `params` son
+  exactamente los `u32` de la acción, sin `to`; el despacho los lee con
+  `gen_guest_read` y devuelve lo que devuelve el gancho
+  (`gen_monitor_context(pctx)` de `gen_dispatch.h`), sin mensaje ni IPC.
+

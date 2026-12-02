@@ -95,7 +95,7 @@ def leer_desvios(dir_reglas, sonda, variante, clase="desvio"):
     vigente = "*"
     for n, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
         linea = linea.strip()
-        m = re.fullmatch(r'\[([A-Z0-9*]+)\]', linea.split("#", 1)[0].strip())
+        m = re.fullmatch(r'\[([A-Z0-9_*]+)\]', linea.split("#", 1)[0].strip())
         if m:
             vigente = m.group(1)
             continue
@@ -129,7 +129,7 @@ def leer_reglas(dir_reglas, sonda, variante):
         linea = linea.split("#", 1)[0].strip()
         if not linea:
             continue
-        m = re.fullmatch(r'\[([A-Z0-9*]+)\]', linea)
+        m = re.fullmatch(r'\[([A-Z0-9_*]+)\]', linea)
         if m:
             vigente = m.group(1)
             continue
@@ -151,7 +151,7 @@ def leer_variables(dir_reglas, sonda, variante):
     vigente = "*"
     for linea in ruta.read_text(encoding="utf-8").splitlines():
         linea = linea.split("#", 1)[0].strip()
-        m = re.fullmatch(r'\[([A-Z0-9*]+)\]', linea)
+        m = re.fullmatch(r'\[([A-Z0-9_*]+)\]', linea)
         if m:
             vigente = m.group(1)
             continue
@@ -293,7 +293,7 @@ def filtrar_referencia(lineas, dir_reglas, sonda, variante):
 def leer_referencia(ruta):
     """Probe, variant and lines of a normalized reference."""
     ruta = Path(ruta)
-    m = re.fullmatch(r'([A-Z0-9_]+)(?:-([A-Z0-9]+))?', ruta.stem)
+    m = re.fullmatch(r'([A-Z0-9_]+)(?:-([A-Z0-9_]+))?', ruta.stem)   # Spec H7b, R1: «_» in a variant (QUITAR_MEDIO)
     if not m:
         raise ErrorUso(f"nombre de referencia inválido «{ruta.name}» (use <SONDA>[-<VARIANTE>].txt)")
     lineas = [l for l in ruta.read_text(encoding="utf-8").splitlines() if l and not l.startswith("#")]

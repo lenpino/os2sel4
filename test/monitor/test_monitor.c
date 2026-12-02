@@ -5,10 +5,14 @@
  * R3), the paging registers of every thread (D-205), the address of a #PF and
  * the directory and table of D-205. Since Spec H6b (R5), the frame of a
  * 16-bit VMCALL and the log lines with a CS that is not the flat code.
+ * Since Spec H7b (R1, implementation decision 2), the loading of a
+ * CONTEXTRECORD (contexto.c): rejection by selector, normalization of
+ * EFLAGS and the parts of ContextFlags.
  */
 
 #include <string.h>
 
+#include "contexto.h"
 #include "cs16.h"
 #include "gdt.h"
 #include "ldt.h"
@@ -648,6 +652,224 @@ static void cpuid_filtrado(void)
     CHECK_EQ(cpuid_ecx(7, 0x80000020u), 0x80000020u);
 }
 
+/* --- CONTEXTRECORD (Spec H7b, R1, decision 2) ----------------------------------------- */
+
+/* The GDT of a thread (gdt_llenar) plus a fake LDT and two fake GDT entries. */
+#define SEL_DPL0_CODIGO 0x63u    /* GDT 12: code with DPL 0, selected with RPL 3 */
+#define SEL_LDT_LECTURA 0x0Fu    /* LDT 1: read-only data */
+#define SEL_LDT_CODIGO16 0x17u   /* LDT 2: 16-bit code */
+#define SEL_LDT_DATOS 0x1Fu      /* LDT 3: writable data */
+#define TIB_PRUEBA 0x20000u
+
+static uint64_t gdt_ctx[GDT_ENTRADAS];
+
+static uint64_t desc_prueba(void *arg, uint32_t sel)
+{
+    (void)arg;
+    if (sel & 4u) {
+        switch (sel >> 3) {
+        case 1: return ldt_descriptor(8, 0x10000, 0x1000, ldt_acceso(LDT_LECTURA));
+        case 2: return ldt_descriptor(9, 0x12000, 0x1000, ldt_acceso(LDT_CODIGO));
+        case 3: return ldt_descriptor(10, 0x14000, 0x1000, ldt_acceso(LDT_DATOS));
+        default: return 0;
+        }
+    }
+    if ((sel >> 3) == (SEL_DPL0_CODIGO >> 3))
+        return gdt_descriptor(0, 0xFFFFF, 0x9B, 0xC);   /* P, DPL 0, code */
+    return (sel >> 3) < GDT_ENTRADAS ? gdt_ctx[sel >> 3] : 0;
+}
+
+static void poner32(uint8_t *r, uint32_t off, uint32_t v)
+{
+    r[off] = (uint8_t)v;
+    r[off + 1] = (uint8_t)(v >> 8);
+    r[off + 2] = (uint8_t)(v >> 16);
+    r[off + 3] = (uint8_t)(v >> 24);
+}
+
+/* The state of a thread at its start (vmcs_inicial) and a record that keeps it. */
+static void ctx_base(struct ctx_estado *e, uint8_t r[CTX_TAM])
+{
+    static const struct ctx_seg plano_codigo = { SEL_CODIGO, 0, 0xFFFFFFFFu, 0xC0FBu };
+    static const struct ctx_seg plano_datos = { SEL_DATOS, 0, 0xFFFFFFFFu, 0xC0F3u };
+
+    memset(e, 0, sizeof *e);
+    e->eflags = 0x202u;
+    e->esp = 0x3F000u;
+    e->eip = 0x10010u;
+    e->seg[CTX_CS] = plano_codigo;
+    e->seg[CTX_DS] = e->seg[CTX_ES] = e->seg[CTX_SS] = plano_datos;
+    e->seg[CTX_FS] = (struct ctx_seg){ SEL_TIB, TIB_PRUEBA, TIB_LIMITE, 0x40F3u };
+    e->seg[CTX_GS] = (struct ctx_seg){ 0, 0, 0, CTX_AR_INUTILIZABLE };
+    memset(r, 0, CTX_TAM);
+    poner32(r, CTX_OFF_FLAGS, CTX_CONTROL | CTX_INTEGER | CTX_SEGMENTS);
+    poner32(r, CTX_OFF_CS, SEL_CODIGO);
+    poner32(r, CTX_OFF_SS, SEL_DATOS);
+    poner32(r, CTX_OFF_DS, SEL_DATOS);
+    poner32(r, CTX_OFF_ES, SEL_DATOS);
+    poner32(r, CTX_OFF_FS, SEL_TIB);
+    poner32(r, CTX_OFF_GS, 0);
+    poner32(r, CTX_OFF_EFLAGS, 0x202u);
+    gdt_llenar(gdt_ctx, TIB_PRUEBA);
+}
+
+static void contexto_completo(void)
+{
+    struct ctx_estado a, n;
+    uint8_t r[CTX_TAM];
+
+    ctx_base(&a, r);
+    poner32(r, CTX_OFF_EAX, 0);
+    poner32(r, CTX_OFF_EBX, 0x11111111u);
+    poner32(r, CTX_OFF_ECX, 0x22222222u);
+    poner32(r, CTX_OFF_EDX, 0x33333333u);
+    poner32(r, CTX_OFF_ESI, 0x44444444u);
+    poner32(r, CTX_OFF_EDI, 0x55555555u);
+    poner32(r, CTX_OFF_EBP, 0x3EFF0u);
+    poner32(r, CTX_OFF_EIP, 0x10234u);
+    poner32(r, CTX_OFF_ESP, 0x3EF00u);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_OK);
+    CHECK_EQ(n.ebx, 0x11111111u);
+    CHECK_EQ(n.edi, 0x55555555u);
+    CHECK_EQ(n.ebp, 0x3EFF0u);
+    CHECK_EQ(n.eip, 0x10234u);
+    CHECK_EQ(n.esp, 0x3EF00u);
+    CHECK_EQ(n.eflags, 0x202u);
+    /* The same segments as vmcs_inicial: the descriptors of gdt_llenar give its values. */
+    CHECK_EQ(n.seg[CTX_CS].ar, 0xC0FBu);
+    CHECK_EQ(n.seg[CTX_CS].limite, 0xFFFFFFFFu);
+    CHECK_EQ(n.seg[CTX_SS].ar, 0xC0F3u);
+    CHECK_EQ(n.seg[CTX_FS].base, TIB_PRUEBA);
+    CHECK_EQ(n.seg[CTX_FS].limite, TIB_LIMITE);
+    CHECK_EQ(n.seg[CTX_FS].ar, 0x40F3u);
+    CHECK_EQ(n.seg[CTX_GS].ar, CTX_AR_INUTILIZABLE);
+    CHECK(memcmp(n.seg, a.seg, sizeof n.seg) == 0);
+    /* A 16-bit code selector of the LDT is a valid CS; a writable LDT selector, a valid DS. */
+    poner32(r, CTX_OFF_CS, SEL_LDT_CODIGO16);
+    poner32(r, CTX_OFF_DS, SEL_LDT_DATOS);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_OK);
+    CHECK_EQ(n.seg[CTX_CS].sel, SEL_LDT_CODIGO16);
+    CHECK_EQ(n.seg[CTX_CS].base, 9u << 16);   /* the base of its tile (ldt_descriptor) */
+    CHECK_EQ(n.seg[CTX_CS].ar & 0x400Fu, 0x000Bu);   /* code, readable, accessed; D = 0 */
+    CHECK_EQ(n.seg[CTX_DS].base, 10u << 16);
+}
+
+/* Rejection (decision 2, point 9): *nuevo is not written. */
+static void rechazo(uint32_t off, uint32_t sel, int seg)
+{
+    struct ctx_estado a, n;
+    uint8_t r[CTX_TAM];
+
+    ctx_base(&a, r);
+    poner32(r, off, sel);
+    memset(&n, 0xEE, sizeof n);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_RECHAZO + seg);
+    CHECK_EQ(n.eip, 0xEEEEEEEEu);
+}
+
+static void contexto_rechazos(void)
+{
+    rechazo(CTX_OFF_CS, SEL_DPL0_CODIGO, CTX_CS);       /* CS of ring 0 */
+    rechazo(CTX_OFF_CS, SEL_CODIGO & ~3u, CTX_CS);      /* the flat code with RPL 0 */
+    rechazo(CTX_OFF_CS, SEL_DATOS, CTX_CS);             /* data as CS */
+    rechazo(CTX_OFF_CS, 0, CTX_CS);                     /* null CS */
+    rechazo(CTX_OFF_SS, SEL_LDT_LECTURA, CTX_SS);       /* read-only SS */
+    rechazo(CTX_OFF_SS, SEL_CODIGO, CTX_SS);            /* code as SS */
+    rechazo(CTX_OFF_SS, 3, CTX_SS);                     /* null SS */
+    rechazo(CTX_OFF_DS, 0x2Bu, CTX_DS);                 /* GDT 5: no descriptor */
+    rechazo(CTX_OFF_ES, 0xFFFBu, CTX_ES);               /* past the GDT */
+    rechazo(CTX_OFF_FS, 0x27u, CTX_FS);                 /* LDT 4: no descriptor */
+    rechazo(CTX_OFF_GS, SEL_DPL0_CODIGO, CTX_GS);       /* DPL 0 */
+}
+
+/* Normalization (decision 2, point 4): EFLAGS never rejects. */
+static void contexto_eflags(void)
+{
+    struct ctx_estado a, n;
+    uint8_t r[CTX_TAM];
+    const uint32_t conservados = EFL_TF | EFL_IF | EFL_IOPL | EFL_NT | EFL_RF | EFL_VM | EFL_VIF | EFL_VIP;
+
+    ctx_base(&a, r);
+    /* IOPL 3, VM, TF, NT and every reserved bit on in the record: they keep the
+     * value of the vCPU; DF and the arithmetic bits change. */
+    poner32(r, CTX_OFF_EFLAGS, 0xFFFFFFFFu);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_OK);
+    CHECK_EQ(n.eflags, 0x202u | EFL_DEL_CONTEXTO);
+    CHECK_EQ(n.eflags & conservados, EFL_IF);
+    CHECK_EQ(n.eflags & EFL_DF, EFL_DF);
+    /* TF on in the vCPU and off in the record: it stays on [PROV until R2]. */
+    a.eflags = 0x202u | EFL_TF | EFL_DF | EFL_CF;
+    poner32(r, CTX_OFF_EFLAGS, 0x2u);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_OK);
+    CHECK_EQ(n.eflags, 0x202u | EFL_TF);
+    CHECK_EQ(EFL_DEL_CONTEXTO, 0x00240CD5u);   /* CF PF AF ZF SF DF OF AC ID (SDM vol. 1, 3.4.3) */
+}
+
+/*
+ * gdt_entrada (Spec H7b, R1; condition 8 of the decision of 1 December 2026):
+ * the same descriptor as gdt_llenar in the 1024 entries, and the FS base that
+ * a context with SEL_TIB gets is the tib of the thread whose gdt_entrada is
+ * used, as the monitor does with the tib of the calling thread.
+ */
+static uint32_t tib_hilo;
+
+static uint64_t desc_hilo(void *arg, uint32_t sel)
+{
+    (void)arg;
+    return (sel & 4u) ? 0 : gdt_entrada(sel >> 3, tib_hilo);   /* the LDT is rejected, as in monitor.c */
+}
+
+static void contexto_gdt_entrada(void)
+{
+    static const uint32_t tibs[2] = { 0x20000u, 0x20030u };
+    struct ctx_estado a, n;
+    uint8_t r[CTX_TAM];
+    uint32_t i, k, distintas = 0;
+
+    for (k = 0; k < 2; k++) {
+        gdt_llenar(gdt_ctx, tibs[k]);
+        for (i = 0; i < GDT_ENTRADAS; i++)
+            distintas += gdt_entrada(i, tibs[k]) != gdt_ctx[i];
+    }
+    CHECK_EQ(distintas, 0);
+    for (k = 0; k < 2; k++) {
+        ctx_base(&a, r);
+        gdt_llenar(gdt_ctx, tibs[k]);
+        tib_hilo = tibs[k];
+        CHECK_EQ(contexto_construir(r, &a, desc_hilo, 0, &n), CTX_OK);
+        CHECK_EQ(n.seg[CTX_FS].base, tibs[k]);
+        CHECK_EQ(n.seg[CTX_FS].base, (uint32_t)((gdt_ctx[SEL_TIB >> 3] >> 16) & 0xFFFFFFu));
+        /* A selector of the LDT is rejected before any descriptor is read [PROV]. */
+        poner32(r, CTX_OFF_DS, 0x0Fu);
+        CHECK_EQ(contexto_construir(r, &a, desc_hilo, 0, &n), CTX_RECHAZO + CTX_DS);
+    }
+}
+
+/* Only the parts of ContextFlags; the floating point is not loaded in R1 [PROV]. */
+static void contexto_partes(void)
+{
+    struct ctx_estado a, n;
+    uint8_t r[CTX_TAM];
+
+    ctx_base(&a, r);
+    a.eax = 7;
+    a.ebp = 9;
+    poner32(r, CTX_OFF_EAX, 0x1234u);
+    poner32(r, CTX_OFF_EBP, 0x5678u);
+    poner32(r, CTX_OFF_EIP, 0x10500u);
+    poner32(r, CTX_OFF_FLAGS, CTX_INTEGER);
+    poner32(r, CTX_OFF_CS, 0);   /* not looked at without CTX_CONTROL */
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_OK);
+    CHECK_EQ(n.eax, 0x1234u);
+    CHECK_EQ(n.ebp, 9);
+    CHECK_EQ(n.eip, a.eip);
+    poner32(r, CTX_OFF_FLAGS, CTX_FLOATING_POINT);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_OK);
+    CHECK(memcmp(&n, &a, sizeof n) == 0);
+    poner32(r, CTX_OFF_FLAGS, CTX_CONTROL);
+    CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_RECHAZO + CTX_CS);
+}
+
 int main(void)
 {
     PRUEBA(descriptores);
@@ -666,5 +888,10 @@ int main(void)
     PRUEBA(cs16_deteccion);
     PRUEBA(cs16_marcos);
     PRUEBA(cs16_lineas);
+    PRUEBA(contexto_completo);
+    PRUEBA(contexto_rechazos);
+    PRUEBA(contexto_eflags);
+    PRUEBA(contexto_partes);
+    PRUEBA(contexto_gdt_entrada);
     return PRUEBA_FIN();
 }

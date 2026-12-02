@@ -22,9 +22,10 @@ EXEPACK := $(RAIZ)/test/fixtures/s0/exepack
 .PHONY: all run autonomia comparar mutacion fixture exepack n4
 all: $(OUT)/test_lx
 
-$(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h $(OUT)/sintetico16.h
+$(OUT)/test_lx: test_lx.c $(LX)/lx.c $(LX)/lx.h $(OUT)/sintetico.h $(OUT)/sintetico16.h \
+		$(RAIZ)/out/test-dll/doscalls_simbolos.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -I$(OUT) -o $@ test_lx.c $(LX)/lx.c
+	$(CC) $(CFLAGS) -I$(OUT) -I$(RAIZ)/out/test-dll -o $@ test_lx.c $(LX)/lx.c
 
 # Synthetic module with the cases of LX §2.8 and §2.12 the others do not cover.
 $(OUT)/sintetico.dll $(OUT)/sintetico.h: sintetico.py
@@ -70,9 +71,11 @@ $(OUT)/reloc_b%.dll: $(OUT)/reloc.o $(OUT)/otra.o
 	wlink @$@.lnk
 
 # Since Spec S10 (R6) the exports also name the local APIs of guest/doscalls/tlm.c,
-# and since Spec H6b (R4) those of guest/doscalls/flatsel.asm.
-$(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o $(RAIZ)/out/test-dll/tlm.o $(RAIZ)/out/test-dll/flatsel.o
-	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\nfile $(RAIZ)/out/test-dll/flatsel.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
+# and since Spec H6b (R4) those of guest/doscalls/flatsel.asm, and since Spec H7b
+# (R1) those of guest/doscalls/xcpt.c and xcptasm.asm.
+$(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o $(RAIZ)/out/test-dll/tlm.o $(RAIZ)/out/test-dll/flatsel.o \
+		$(RAIZ)/out/test-dll/xcpt.o $(RAIZ)/out/test-dll/xcptasm.o
+	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\nfile $(RAIZ)/out/test-dll/flatsel.o\nfile $(RAIZ)/out/test-dll/xcpt.o\nfile $(RAIZ)/out/test-dll/xcptasm.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
 	wlink @$@.lnk
 
 DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll $(OUT)/sintetico16.dll

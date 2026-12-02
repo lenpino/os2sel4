@@ -308,3 +308,22 @@ in = [
 out = [
   { name = "total", type = "u32" },
 ]
+
+# End of an exception that the chain of the calling thread did not resolve,
+# decided by the dispatcher of DOSCALLS (Spec H7b, R1; D-303, D-305). cause:
+# 1 unresolved, after the notice and the unwind (D-303, 1); 2 invalid
+# registration record, provisional (D-305, 2); 3 chain out of order, a
+# silent end with TC_EXIT and 0 (D-305, 1); 4 context rejected by
+# monitor.context, provisional (D-299). number is the XCPT_* number of the
+# original exception (codeResult = its 16 low bits, D-303, 1) and eip its
+# ExceptionAddress, only for the log. No reply: the thread does not return
+# to the guest, as after DosExit.
+[[op]]
+name = "xcpt_end"
+id = 18
+reply = false
+in = [
+  { name = "cause",  type = "u32" },
+  { name = "number", type = "u32" },
+  { name = "eip",    type = "u32" },
+]

@@ -276,6 +276,15 @@ void os2proc_term_done(const struct gen_caller *caller)
     falla("os2proc.term_done inesperado", caller->pid);
 }
 
+/* Spec H7b, R1: the end of an unresolved exception of DOSCALLS; this image raises none. */
+void os2proc_xcpt_end(const struct gen_caller *caller, uint32_t cause, uint32_t number, uint32_t eip)
+{
+    (void)cause;
+    (void)number;
+    (void)eip;
+    falla("os2proc.xcpt_end inesperado", caller->pid);
+}
+
 /* --- os2mem service with lib/os2mem/ (D-131) over the process of lib/os2exec ---------- */
 
 uint32_t os2mem_alloc(const struct gen_caller *caller, uint32_t size, uint32_t flags, uint32_t *addr)

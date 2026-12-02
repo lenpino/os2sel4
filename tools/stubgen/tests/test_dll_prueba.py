@@ -33,12 +33,14 @@ class DllDePrueba(unittest.TestCase):
         # R4: DosCreatePipe (239).
         self.assertEqual(len(remotos), 31)
         # Since Spec S10 (R6; D-193) also the local thread-local memory APIs (guest/doscalls/tlm.c),
-        # and since Spec H6b (R4; D-276) the pointer conversions (guest/doscalls/flatsel.asm).
+        # and since Spec H6b (R4; D-276) the pointer conversions (guest/doscalls/flatsel.asm),
+        # and since Spec H7b (R1) the exception APIs 354 to 357 (guest/doscalls/xcpt.c).
+        # DosExit (234) is exported through its wrapper (decision 1 of R1): still one entry.
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
-        self.assertEqual(locales, [425, 426, 454, 455])
-        # Since Spec H6 (R2), the provisional entries of N4 (decision 5 of H6).
+        self.assertEqual(locales, [354, 355, 356, 357, 425, 426, 454, 455])
+        # Since Spec H6 (R2), the provisional entries of N4 (decision 5 of H6); 357 is local since H7b (R1).
         provisionales = sorted(e.ordinal for e in doscalls.exports if e.clase == "provisional")
-        self.assertEqual(len(provisionales), 14)
+        self.assertEqual(len(provisionales), 13)
         self.assertEqual(exportados, sorted(remotos + locales + provisionales))
 
 

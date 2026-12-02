@@ -5,7 +5,9 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
 - Stubs generados por `stubgen` (`out/gen/guest/doscalls_stubs.asm`): las 10
   APIs remotas de D-47 y los dos privados (`DOS_START_FAIL` → `0xFFF0`,
   `DOS_START_DONE` → `0xFFF1`), con la convención de D-22. Los privados no se
-  exportan.
+  exportan. Desde H7b (R1), también `DOS_XCPT_END` (`0xFFF7`) y
+  `DOS_XCPT_CONTEXT` (`0xFFF8`). El stub de `DosExit` se sigue generando
+  igual, pero la exportación 234 apunta a `dos_exit_envoltorio`.
 - `trampolin.asm` (escrito a mano): `DOS_TRAMPOLINE`, que inicializa las DLL
   (con EFLAGS = `0x202` antes de cada rutina, D-171) y entra al EXE según D-37
   y D-150, y `DOS_EXIT_STUB`, que llama a
@@ -40,6 +42,19 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   registros, y CF apagado. `DosFlatToSel` devuelve 0 desde 512 MB, y
   `DosSelToFlat` no valida el selector. Las exporta `doscalls_exports.lnk`
   con el nombre de su `impl`.
+- `xcpt.c` y `xcptasm.asm` (escritos a mano; Spec H7b, R1; D-298, D-299,
+  D-303, D-305): `DosSetExceptionHandler` (354), `DosUnsetExceptionHandler`
+  (355), `DosRaiseException` (356) y `DosUnwindException` (357), locales; el
+  despachador, no exportado, con su registro propio en `fs:[0]` mientras
+  corre cada manejador, `EH_NESTED_CALL`, las validaciones de D-305 y la
+  regla de orden; la terminación sin resolver (aviso
+  `XCPT_PROCESS_TERMINATE`, desenrollado de salida y `DOS_XCPT_END`) con su
+  estado por hilo; y `dos_exit_envoltorio`, el envoltorio de `DosExit` (234;
+  decisión de implementación 1 de R1), que salta al stub remoto sin tocar
+  registros, pila ni banderas salvo durante esa terminación. El contexto se
+  carga siempre con `DOS_XCPT_CONTEXT` (`monitor.context`, decisión 2); la
+  terminación, con `DOS_XCPT_END` (`os2proc.xcpt_end`). Cada comportamiento
+  lleva su marca en el comentario de `xcpt.c`.
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal

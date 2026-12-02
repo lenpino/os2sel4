@@ -105,6 +105,11 @@ kind = "remote"
 op = "os2proc.exit"
 on_bad_pointer = "error"
 hook = "monitor.ldt_exit"   # retires the thread's own objects before the request
+# Spec H7b, R1 (implementation decision 1; D-303, 4): the ordinal exports the
+# local wrapper of guest/doscalls/xcpt.c, which jumps to this stub unchanged
+# unless the thread is ending by an unresolved exception (re-entry in the
+# termination notice). The only wrapper that stubgen admits.
+wrapper = "dos_exit_envoltorio"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 277–278; «Nombres de las 11 importaciones»"
 params = [
   { name = "action", type = "u32", to = "action" },
@@ -378,6 +383,29 @@ params = [
   { name = "p", type = "u32" },
 ]
 
+# Spec H7b, R1: DosSetExceptionHandler, DosUnsetExceptionHandler and
+# DosRaiseException, local (D-298).
+[[export]]
+ordinal = 354
+name = "DosSetExceptionHandler"
+kind = "local"
+impl = "dos_set_exception_handler"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal, firma; cp1.inf toc:1574: retorno 0) y «Observado en ArcaOS 20.45, 24 de noviembre de 2026» (CADENA)"
+
+[[export]]
+ordinal = 355
+name = "DosUnsetExceptionHandler"
+kind = "local"
+impl = "dos_unset_exception_handler"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal, firma; cp1.inf toc:1923: retornos 0 y 87); observado en ArcaOS (CADENA, QUITAR_MEDIO de docs/investigacion/s0/2026-12-01c/)"
+
+[[export]]
+ordinal = 356
+name = "DosRaiseException"
+kind = "local"
+impl = "dos_raise_exception"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal, firma; cp1.inf toc:1407: retorno 0) y «Excepciones y señales (Spec H7b, R0)»; observado en ArcaOS (CADENA, NOCONT, DESORDEN)"
+
 # Pointer conversion (Spec H6b, R4; D-276): local in the guest DOSCALLS.DLL
 # (guest/doscalls/flatsel.asm), without VMCALL nor marshalling (D-32 does not
 # apply): register convention, argument and result in EAX, no parameters on
@@ -639,11 +667,16 @@ name = "DosQueryProcAddr"
 kind = "provisional"
 source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
 
+# Exception handling (Spec H7b, R1; D-298, D-299, D-303, D-305): local in the
+# guest DOSCALLS.DLL (guest/doscalls/xcpt.c and xcptasm.asm), without VMCALL
+# except the private operations DOS_XCPT_END and DOS_XCPT_CONTEXT below.
+# Behaviours and their marks: the comments of xcpt.c.
 [[export]]
 ordinal = 357
 name = "DosUnwindException"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_unwind_exception"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal, firma; cp1.inf toc:1931 a toc:1934: phandler 0, -1 o un registro; retornos 0 y 1) y «Observado en ArcaOS 20.45, 24 de noviembre de 2026» (DESENROLLAR, UNWIND0)"
 
 # DosSetRelMaxFH (Spec H7, R3; decision of 29 November 2026): the table of a
 # process does not grow; any delta gives the size of the table (max_handles of
@@ -797,3 +830,32 @@ kind = "private"
 op = "os2proc.term_done"
 on_bad_pointer = "error"
 source = "Spec S13, «Protocolo con el trampolín de DOSCALLS» (protocolo privado; no es dato de compatibilidad)"
+
+# Private exception protocol (Spec H7b, R1; D-298): DOS_XCPT_END ends the
+# process when the chain does not resolve an exception (os2proc.xcpt_end,
+# without reply, as DosExit); DOS_XCPT_CONTEXT loads a CONTEXTRECORD into the
+# vCPU of the calling thread (monitor.context, implementation decision 2).
+# New ordinals of 0xFFxx, without reusing 0xFFF0 to 0xFFF6.
+[[export]]
+ordinal = 0xFFF7
+name = "DOS_XCPT_END"
+kind = "private"
+op = "os2proc.xcpt_end"
+on_bad_pointer = "error"
+source = "Spec H7b, sección 4 y decisiones de implementación de R1 (protocolo privado; no es dato de compatibilidad)"
+params = [
+  { name = "cause",  type = "u32", to = "cause" },
+  { name = "number", type = "u32", to = "number" },
+  { name = "eip",    type = "u32", to = "eip" },
+]
+
+[[export]]
+ordinal = 0xFFF8
+name = "DOS_XCPT_CONTEXT"
+kind = "private"
+op = "monitor.context"
+on_bad_pointer = "error"
+source = "Spec H7b, sección 3 y decisión de implementación 2 de R1 (protocolo privado; no es dato de compatibilidad)"
+params = [
+  { name = "pctx", type = "u32" },
+]

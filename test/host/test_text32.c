@@ -68,6 +68,13 @@ void gen_monitor_ldt_exit(uint32_t action)
     (void)action;
 }
 
+/* Spec H7b, R1: the action monitor.context of DOSCALLS, not used here. */
+uint32_t gen_monitor_context(uint32_t pctx)
+{
+    (void)pctx;
+    return 0;
+}
+
 /* Spec H6b, R6: the 16-bit maps are tested in test_viokbd16.c. */
 uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
 {

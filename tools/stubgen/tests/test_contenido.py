@@ -43,6 +43,7 @@ class Contenido(unittest.TestCase):
         # Since Spec H7 (R1), DosQueryModuleName (320), and since R2 DosKillProcess (235),
         # DosWaitChild (280) and DosExecPgm (283); since R3 DosSetFHState (221), DosDupHandle (260),
         # DosQueryFHState (276) and DosSetRelMaxFH (382, no longer provisional).
+        # Since Spec H7b (R1), the local 354 to 357 (357, no longer provisional).
         mapa = {f"{d.nombre}.{e.ordinal}" for d in self.m.dlls for e in d.exports
                 if e.clase not in ("private", "provisional") and d.nombre not in ("TEXT32", "VIOCALLS", "KBDCALLS")}
         esperado = importaciones_de_hello()
@@ -53,7 +54,9 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.454", "DOSCALLS.455", "DOSCALLS.425", "DOSCALLS.426",
                                            "DOSCALLS.320", "DOSCALLS.235", "DOSCALLS.280", "DOSCALLS.283",
                                            "DOSCALLS.221", "DOSCALLS.260", "DOSCALLS.276", "DOSCALLS.382",
-                                           "DOSCALLS.239"})   # Spec H7, R4
+                                           "DOSCALLS.239",   # Spec H7, R4
+                                           "DOSCALLS.354", "DOSCALLS.355", "DOSCALLS.356",
+                                           "DOSCALLS.357"})   # Spec H7b, R1
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -65,6 +68,11 @@ class Contenido(unittest.TestCase):
         # Spec H6b, R4 (D-276): the pointer conversions, local in DOSCALLS.
         self.assertEqual(clases.pop("DOSCALLS.425"), "local")
         self.assertEqual(clases.pop("DOSCALLS.426"), "local")
+        # Spec H7b, R1 (D-298): the exception APIs, local in DOSCALLS, and two private ordinals.
+        for o in (354, 355, 356, 357):
+            self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "local")
+        self.assertEqual(clases.pop("DOSCALLS.65527"), "private")
+        self.assertEqual(clases.pop("DOSCALLS.65528"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65521"), "private")
         # Spec S13, R1: the private termination protocol.
@@ -73,7 +81,7 @@ class Contenido(unittest.TestCase):
         # Spec H6, R2 (decision 5 of H6): the 16 provisional entries of N4.
         provisionales = sorted(k for k, v in clases.items() if v == "provisional")
         self.assertEqual(provisionales, sorted(
-            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 263, 264, 265, 274, 275, 279, 319, 321, 357)]
+            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 263, 264, 265, 274, 275, 279, 319, 321)]
             + ["NLS.5"]))
         for k in provisionales:
             clases.pop(k)
@@ -302,6 +310,7 @@ class Contenido(unittest.TestCase):
                                               "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]),
             "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),
             "os2proc.max_fh": (17, True, []),   # Spec H7, R3
+            "os2proc.xcpt_end": (18, False, []),   # Spec H7b, R1
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -343,10 +352,12 @@ class Contenido(unittest.TestCase):
             335: "os2sem.release_mutex", 336: "os2sem.query_mutex",
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
             0xFFF4: "os2proc.term_next", 0xFFF5: "os2proc.term_done",   # Spec S13, R1
+            0xFFF7: "os2proc.xcpt_end", 0xFFF8: "monitor.context",   # Spec H7b, R1
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private"),
-                          0xFFF4: ("DOS_TERM_NEXT", "private"), 0xFFF5: ("DOS_TERM_DONE", "private")})
+                          0xFFF4: ("DOS_TERM_NEXT", "private"), 0xFFF5: ("DOS_TERM_DONE", "private"),
+                          0xFFF7: ("DOS_XCPT_END", "private"), 0xFFF8: ("DOS_XCPT_CONTEXT", "private")})
         self.assertEqual([p.to for p in self.dos[0xFFF4].params], ["hecha", None, None, None])
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
         # Spec ST (D-191): DosSleep(0) -> monitor.yield; QUOTA_EXCEEDED -> 8 (decision 4).

@@ -343,6 +343,29 @@ ACCIONES_LOCALES = {"monitor.yield": AccionLocal("monitor.yield", "gen_monitor_y
 
 
 @dataclass
+class AccionMonitor:
+    """Spec H7b, R1 (implementation decision 2): the operation of a private
+    export that the monitor serves itself, without IPC. The dispatch reads the
+    u32 arguments of `params`, in order, and returns what the hook
+    `uint32_t <funcion>(uint32_t, ...)` of gen_dispatch.h returns; the hook
+    may replace the state of the vCPU and not return to the stub."""
+
+    nombre_completo: str
+    funcion: str
+    params: tuple
+    ventana: None = None
+    suma: None = None
+    neutra: bool = False
+    reply: bool = True
+
+
+# Spec H7b, R1 (decision 2): monitor.context loads a CONTEXTRECORD of the
+# guest into the vCPU of the calling thread (continuation of an exception,
+# D-297, D-299). The only one; a closed table, as GANCHOS.
+OPS_MONITOR = {"monitor.context": AccionMonitor("monitor.context", "gen_monitor_context", ("pctx",))}
+
+
+@dataclass
 class Conversion:
     """Reserved conversion of an input parameter that the monitor computes
     (ST amendment E1). The hook of gen_dispatch.h is
@@ -427,6 +450,13 @@ class Gancho:
     campos: tuple
 
 
+# Spec H7b, R1 (implementation decision 1): the only remote entries whose
+# export may point to a local wrapper of the guest DLL instead of the stub:
+# DosExit (DOSCALLS 234), for the re-entry in the termination notice (D-303,
+# 4). It is not a general mechanism of interceptors.
+ENVOLTORIOS = {("DOSCALLS", 234)}
+
+
 # Spec H6b, R3: closed table of the hooks of the map. monitor.ldt_alloc and
 # monitor.ldt_free publish and retire the LDT descriptors of an object of
 # DosAllocMem and DosFreeMem; monitor.ldt_exit retires those of the thread
@@ -480,6 +510,10 @@ class Export:
     # Spec H7, R3 (D-294, 3): `fixed_value`, input field -> (name, value) of a
     # [[constant]] of the map file, not a guest parameter.
     valores_fijos: dict[str, tuple[str, int]] = field(default_factory=dict)
+    # Spec H7b, R1 (implementation decision 1): `wrapper`, the local function
+    # of the guest DLL that the ordinal exports instead of the remote stub;
+    # only the entries of ENVOLTORIOS. The stub is generated as always.
+    envoltorio: str | None = None
 
     @property
     def despachada(self):
@@ -1769,7 +1803,10 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
     if clase in ("remote", "private"):
         _claves(t, archivo, clave, comunes + ("op", "on_bad_pointer"),
                 ("params", "status_map", "special", "bad_pointer_error", "fixed_server", "hook", "apiret",
-                 "fixed_value"))
+                 "fixed_value", "wrapper"))
+    elif "wrapper" in t:
+        # Spec H7b, R1: a wrapper replaces the export of a remote stub; any other kind has none.
+        raise ErrorEsquema(archivo, f"{clave}.wrapper", f"wrapper requiere una entrada remote con stub, no {clase}")
     elif clase == "local":
         _claves(t, archivo, clave, comunes + ("impl",), ("params",))
     elif clase == "provisional":
@@ -1789,6 +1826,8 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
         return exp
     if clase == "local":
         exp.impl = _texto(t["impl"], archivo, f"{clave}.impl", RE_IDENT)
+    if clase == "private" and t.get("op") in OPS_MONITOR:
+        return _cargar_accion_monitor(t, archivo, clave, exp)
 
     claves = {}
     for i, pt in enumerate(_lista(t.get("params", []), archivo, f"{clave}.params")):
@@ -1845,6 +1884,39 @@ def _cargar_export(t, archivo, ops, nombres_error, nombres_estado, servidores, s
         _verificar_con(exp, claves, archivo)
         if "apiret" in t:
             exp.apiret = _cargar_apiret(t["apiret"], archivo, clave, exp, op)
+        if "wrapper" in t:
+            if clase != "remote":
+                raise ErrorEsquema(archivo, f"{clave}.wrapper", "wrapper requiere una entrada remote con stub, no private")
+            exp.envoltorio = _texto(t["wrapper"], archivo, f"{clave}.wrapper", RE_IDENT)
+            if exp.envoltorio == exp.nombre:
+                raise ErrorEsquema(archivo, f"{clave}.wrapper", "el envoltorio no puede llamarse como el stub")
+    return exp
+
+
+def _cargar_accion_monitor(t, archivo, clave, exp):
+    """Spec H7b, R1 (decision 2): a private export served by the monitor
+    (OPS_MONITOR): its params are exactly the u32 of the operation, in order,
+    with no other key; on_bad_pointer = "error" covers an unreadable block of
+    arguments."""
+    acc = OPS_MONITOR[t["op"]]
+    _claves(t, archivo, clave, ("ordinal", "name", "kind", "source", "op", "on_bad_pointer", "params"))
+    if t["on_bad_pointer"] != "error":
+        raise ErrorEsquema(archivo, f"{clave}.on_bad_pointer", f"{acc.nombre_completo} requiere on_bad_pointer = \"error\"")
+    params = _lista(t["params"], archivo, f"{clave}.params")
+    nombres = []
+    for i, pt in enumerate(params):
+        cp = f"{clave}.params[{i}]"
+        if not isinstance(pt, dict):
+            raise ErrorEsquema(archivo, cp, "se esperaba una tabla")
+        _claves(pt, archivo, cp, ("name", "type"))
+        if pt["type"] != "u32":
+            raise ErrorEsquema(archivo, f"{cp}.type", f"{acc.nombre_completo} solo recibe u32")
+        nombres.append(_texto(pt["name"], archivo, f"{cp}.name", RE_IDENT))
+    if tuple(nombres) != acc.params:
+        raise ErrorEsquema(archivo, f"{clave}.params", f"{acc.nombre_completo} recibe {', '.join(acc.params)}")
+    exp.op = acc
+    exp.on_bad_pointer = "error"
+    exp.params = [Parametro(n, "u32") for n in nombres]
     return exp
 
 
@@ -1939,7 +2011,7 @@ def apirets_de_export(exp, por_omision):
     """Names of the APIRETs that the dispatch of `exp` can return (Spec S12, R5)."""
     res = set()
     for op in [exp.op] + [e.op for e in exp.especiales]:
-        if isinstance(op, AccionLocal):
+        if isinstance(op, (AccionLocal, AccionMonitor)):
             continue
         if op.neutra:
             res.update(exp.status_map.get(e, por_omision.get(e)) for e in op.estados() if e != "INTERNAL")
@@ -2051,7 +2123,11 @@ def _cargar_mapa(dirs_api, ops, nombres_error, nombres_estado, por_omision, serv
             if exp.nombre in nombres:
                 raise ErrorEsquema(archivo, f"export[{exp.ordinal}].name", f"nombre «{exp.nombre}» duplicado")
             _verificar_convencion(exp, convencion, archivo)
-            if exp.despachada:
+            if exp.envoltorio is not None and (nombre, exp.ordinal) not in ENVOLTORIOS:
+                raise ErrorEsquema(archivo, f"export[{exp.ordinal}].wrapper",
+                                   f"solo {', '.join(f'{d}.{o}' for d, o in sorted(ENVOLTORIOS))} admite un envoltorio "
+                                   "(Spec H7b, R1, decisión de implementación 1)")
+            if exp.despachada and not isinstance(exp.op, AccionMonitor):
                 _verificar_traduccion(exp, archivo, por_omision)
                 _verificar_en_error(exp, archivo, por_omision, valores_error)
             ordinales.add(exp.ordinal)

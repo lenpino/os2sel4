@@ -41,6 +41,7 @@
 #include <sel4/arch/vmenter.h>
 
 #include "clock.h"
+#include "contexto.h"
 #include "cs16.h"
 #include "flags.h"
 #include "gdt.h"
@@ -70,6 +71,8 @@ struct hilo {
     seL4_VCPUContext regs;
     struct vmcs_campo vmcs[VMCS_NCAMPOS];
     unsigned n_vmcs;
+    int contexto;                  /* monitor.context loaded a new state (Spec H7b, R1) */
+    uint32_t tib;                  /* the tib of gdt_llenar, set only in preparar (Spec H7b, R1) */
 };
 
 static void hex(const char *antes, uint64_t v)
@@ -295,7 +298,10 @@ static void preparar(struct hilo *h, uint32_t esp, uint32_t tib, uint32_t pgdir,
 
     ventana_cero(h->tid);
 
-    /* D-88 GDT through the host window; in the EPT it is read-only (D-76). */
+    /* D-88 GDT through the host window; in the EPT it is read-only (D-76). The
+     * same tib is kept for monitor.context (gdt_entrada; Spec H7b, R1), set here
+     * once per thread start, before the thread can call anything. */
+    h->tib = tib;
     gdt_llenar(gdt, tib);
     /* D-277 (1): the pointer to the LDT, formed again at every thread start. */
     ldt.ldt_ventana = (volatile uint64_t *)(kal42_boot()->guest_window + LDT_BASE);
@@ -437,6 +443,8 @@ static void medida_registrar(const struct hilo *h, uint32_t eax, uint64_t envio_
 
 /* DOSCALLS.234, DosExit (fuentes.md, «Nombres de las 11 importaciones»). */
 #define EAX_DOS_EXIT ((1u << 16) | 234u)
+/* DOS_XCPT_END (Spec H7b, R1): os2proc.xcpt_end, without reply, as DosExit. */
+#define EAX_DOS_XCPT_END ((1u << 16) | 0xFFF7u)
 
 /*
  * After DosExit (Spec S10, R9; D-208 and D-210): os2proc.exit has no reply,
@@ -514,11 +522,19 @@ static void vmcall(struct hilo *h)
         medidas_escribir(h);
 #endif
     r = gen_dispatch(&h->yo, eax, args);
+    if (h->contexto) {
+        /* monitor.context (Spec H7b, R1): the vCPU already has the state of the
+         * CONTEXTRECORD, EIP included; neither EAX nor EIP of the VMCALL apply. */
+        h->contexto = 0;
+        return;
+    }
     h->regs.eax = de16 ? cs16_apiret(r) : r;
 #ifdef OS2_MEDIDAS
     medida_registrar(h, eax, envio);
 #endif
-    if (eax == EAX_DOS_EXIT && h->regs.eax == 0)   /* sent: unreadable arguments return an error instead */
+    /* Sent: unreadable arguments return an error instead. DOS_XCPT_END (Spec
+     * H7b, R1) ends the process the same way. */
+    if ((eax == EAX_DOS_EXIT || eax == EAX_DOS_XCPT_END) && h->regs.eax == 0)
         tras_exit(h);
     escribir_registros(h);
     h->eip += LARGO_VMCALL;
@@ -850,6 +866,123 @@ uint32_t gen_internal_error(uint32_t id_dll, uint32_t ordinal, uint32_t status)
     kal42_put_dec(status);
     kal42_puts("\n");
     informar(h, KIND_INTERNO, status, id_dll << 16 | ordinal, 0, 0);
+}
+
+/* --- monitor.context (Spec H7b, R1, implementation decision 2; D-297, D-299) ----------- */
+
+#define ERROR_INVALID_PARAMETER_CTX 87u   /* APIRET of a rejection: private protocol with DOSCALLS */
+
+/*
+ * The descriptor of sel for contexto_construir. GDT: the one that gdt_llenar
+ * wrote for this thread, computed with gdt_entrada and the tib of the calling
+ * thread, without reading the window (rule A8.1). LDT (TI = 1): none, so the
+ * selector is rejected before any descriptor is read [PROV, decision of
+ * 1 December 2026: ldt_leer keeps one reader, gen_monitor_ptr16 (D-279, 1;
+ * rule A8.2); R2 decides with the contexts of 16-bit code].
+ */
+static uint64_t descriptor_de(void *arg, uint32_t sel)
+{
+    const struct hilo *h = arg;
+    uint32_t indice = sel >> 3;
+
+    if (sel & 4u)
+        return 0;
+    if (indice * 8u + 7u > GDT_LIMITE)
+        return 0;
+    return gdt_entrada(indice, h->tib);
+}
+
+static void leer_estado(struct hilo *h, struct ctx_estado *e)
+{
+    unsigned s;
+
+    e->eax = (uint32_t)h->regs.eax;
+    e->ebx = (uint32_t)h->regs.ebx;
+    e->ecx = (uint32_t)h->regs.ecx;
+    e->edx = (uint32_t)h->regs.edx;
+    e->esi = (uint32_t)h->regs.esi;
+    e->edi = (uint32_t)h->regs.edi;
+    e->ebp = (uint32_t)h->regs.ebp;
+    e->eip = h->eip;
+    e->esp = leer_vmcs(h, VMCS_RSP);
+    e->eflags = leer_vmcs(h, VMCS_RFLAGS);
+    for (s = 0; s < CTX_NSEG; s++) {
+        e->seg[s].sel = leer_vmcs(h, VMCS_ES_SELECTOR + 2u * s);
+        e->seg[s].base = leer_vmcs(h, VMCS_ES_BASE + 2u * s);
+        e->seg[s].limite = leer_vmcs(h, VMCS_ES_LIMIT + 2u * s);
+        e->seg[s].ar = leer_vmcs(h, VMCS_ES_ACCESS + 2u * s);
+    }
+}
+
+static void escribir_vmcs(struct hilo *h, uint32_t campo, uint64_t valor)
+{
+    seL4_X86_VCPU_WriteVMCS_t r = seL4_X86_VCPU_WriteVMCS(h->vcpu, campo, valor);
+
+    if (r.error != seL4_NoError)
+        interno(h, "WriteVMCS contexto", r.error, campo);
+}
+
+/* (d) Applies the state that contexto_construir built and validated whole. */
+static void aplicar_estado(struct hilo *h, const struct ctx_estado *a, const struct ctx_estado *n)
+{
+    unsigned s;
+
+    for (s = 0; s < CTX_NSEG; s++) {
+        if (n->seg[s].sel == a->seg[s].sel && n->seg[s].base == a->seg[s].base &&
+            n->seg[s].limite == a->seg[s].limite && n->seg[s].ar == a->seg[s].ar)
+            continue;
+        escribir_vmcs(h, VMCS_ES_SELECTOR + 2u * s, n->seg[s].sel);
+        escribir_vmcs(h, VMCS_ES_BASE + 2u * s, n->seg[s].base);
+        escribir_vmcs(h, VMCS_ES_LIMIT + 2u * s, n->seg[s].limite);
+        escribir_vmcs(h, VMCS_ES_ACCESS + 2u * s, n->seg[s].ar);
+    }
+    escribir_vmcs(h, VMCS_RSP, n->esp);
+    escribir_vmcs(h, VMCS_RFLAGS, n->eflags);
+    h->regs.eax = n->eax;
+    h->regs.ebx = n->ebx;
+    h->regs.ecx = n->ecx;
+    h->regs.edx = n->edx;
+    h->regs.esi = n->esi;
+    h->regs.edi = n->edi;
+    h->regs.ebp = n->ebp;
+    escribir_registros(h);
+    h->eip = n->eip;
+}
+
+/*
+ * Loads the CONTEXTRECORD at pctx into the vCPU of the calling thread: (a)
+ * reads it whole with gen_guest_read (D-86, D-94), (b) and (c)
+ * contexto_construir validates what ContextFlags asks for and builds the
+ * state, (d) it is applied only if everything passed. A rejection (an
+ * unreadable record or an invalid selector) is the only reason to refuse:
+ * the vCPU does not change, a line is logged and DOSCALLS ends the process
+ * [PROV, D-299]. Only registers of the calling thread, never a state of a
+ * higher privilege (decision 2, point 8). Called from gen_dispatch, that is,
+ * from vmcall() of the current thread.
+ */
+uint32_t gen_monitor_context(uint32_t pctx)
+{
+    struct hilo *h = &hilos[kal42_tid()];
+    uint8_t r[CTX_TAM];
+    struct ctx_estado actual, nuevo;
+    int res;
+
+    if (gen_guest_read(pctx, r, CTX_TAM) != 0) {
+        hex("monitor: contexto rechazado motivo=ilegible dir=", pctx);
+        kal42_puts("\n");
+        return ERROR_INVALID_PARAMETER_CTX;
+    }
+    leer_estado(h, &actual);
+    res = contexto_construir(r, &actual, descriptor_de, h, &nuevo);
+    if (res != CTX_OK) {
+        kal42_puts("monitor: contexto rechazado motivo=selector seg=");
+        kal42_puts(contexto_nombre_seg(res - CTX_RECHAZO));
+        kal42_puts("\n");
+        return ERROR_INVALID_PARAMETER_CTX;
+    }
+    aplicar_estado(h, &actual, &nuevo);
+    h->contexto = 1;
+    return 0;
 }
 
 /* --- Hooks of the LDT (Spec H6b, R3; D-275, 9; rule A8.2) ------------------------------ */

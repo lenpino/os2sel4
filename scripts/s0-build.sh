@@ -392,6 +392,15 @@ exe_c SENALESP.EXE senalesp.o xcpt.o
 
 # --- Test guests of the S10 image on this library (not S0 probes) ---------------
 
+# XCLANZA and XCPRUEBA (Spec H7b, R1; test/h7b/README.md): the startup program
+# of the image h7b, which runs the variants of EXCEPCIONES of R0, and the own
+# tests of the exceptions of DOSCALLS. S0.CMD does not run them.
+as "$ROOT/test/h7b/xcpasm.asm"
+cc "$ROOT/test/h7b/xcprueba.c"
+exe_c XCPRUEBA.EXE xcprueba.o xcpasm.o
+cc "$ROOT/test/h7b/xclanza.c"
+exe_c XCLANZA.EXE xclanza.o
+
 # HILOSB and HILOSBN (Spec S10, R7; test/s10/README.md, case 4): threads that
 # stay alive; S0.CMD does not run them.
 cc "$ROOT/test/s10/hilosb.c"

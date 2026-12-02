@@ -75,6 +75,13 @@ void gen_monitor_ldt_exit(uint32_t action)
     (void)action;
 }
 
+/* Spec H7b, R1: the action monitor.context of DOSCALLS, not used here. */
+uint32_t gen_monitor_context(uint32_t pctx)
+{
+    (void)pctx;
+    return 0;
+}
+
 bool gen_monitor_tick_deadline(uint32_t msec, gen_word_t *out)
 {
     (void)msec;

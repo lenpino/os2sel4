@@ -7,7 +7,7 @@ Produces the types and statuses (`include/os_tipos.h`), the interfaces
 returns a dict {relative path: text}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
+from modelo import (CLIENTES, CNODE_BITS, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, AccionMonitor, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
                     VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, difiere,
                     regiones_cspace)
@@ -441,9 +441,13 @@ class _Api:
         self.dll, self.exp, self.op = dll, exp, exp.op
         self.fn = f"api_{dll.nombre.lower()}_{exp.ordinal}"
         self.idx = {p.nombre: i for i, p in enumerate(exp.params)}
-        self.segs = _segmentos(self.op)
-        self.win = _palabras_in(self.op)
-        self.wout = _palabras_out(self.op)
+        if isinstance(self.op, AccionMonitor):
+            # Spec H7b, R1: no message, so neither segments nor words.
+            self.segs, self.win, self.wout = {}, 0, 0
+        else:
+            self.segs = _segmentos(self.op)
+            self.win = _palabras_in(self.op)
+            self.wout = _palabras_out(self.op)
         self.omision = {t.estado: t.apiret for t in m.traducciones}
         self.l = []
 
@@ -784,8 +788,27 @@ class _Api:
         servidor = RUTA_DUENO if op.route == h.nombre else _servidor_c(op.servicio.servidor)
         self.e(f"{s}gen_call_route({self.arg(p.nombre)}, {self.win[h.nombre]}, {servidor}, &req, &rep);")
 
+    def emitir_monitor(self):
+        """Spec H7b, R1 (decision 2): an export served by the monitor itself
+        (OPS_MONITOR); the hook may replace the vCPU state and not return."""
+        exp, op = self.exp, self.op
+        n = len(exp.params)
+        self.e(f"/* {self.dll.nombre}.{exp.ordinal} {exp.nombre} -> {op.nombre_completo} (acción del monitor, sin IPC) */")
+        self.e(f"static uint32_t {self.fn}(uint32_t args)")
+        self.e("{")
+        self.e(f"    uint32_t a[{n}];")
+        self.e()
+        self.e("    if (gen_guest_read(args, a, sizeof a) != 0)")
+        self.e(f"        {self.mala('args')}")
+        argumentos = ", ".join(self.arg(p.nombre) for p in exp.params)
+        self.e(f"    return {op.funcion}({argumentos});")
+        self.e("}")
+        return "\n".join(self.l)
+
     def emitir(self):
         exp, op = self.exp, self.op
+        if isinstance(op, AccionMonitor):
+            return self.emitir_monitor()
         # Spec H6, R7: a structure (E1 to E3) has its own validation and writing,
         # and a ptr that gives a size (E4) is read before the others.
         estructuras = [p for p in exp.params if p.struct is not None]
@@ -1326,6 +1349,16 @@ bool gen_monitor_pipe_size(uint32_t cb, gen_word_t *out);
 void gen_monitor_ldt_alloc(uint32_t addr, uint32_t size, uint32_t flags);
 void gen_monitor_ldt_free(uint32_t addr, uint32_t size);
 void gen_monitor_ldt_exit(uint32_t action);
+
+/*
+ * Acción del monitor monitor.context (Spec H7b, R1, decisión de
+ * implementación 2; D-297, D-299): carga en el vCPU del hilo el
+ * CONTEXTRECORD del invitado en pctx, según ContextFlags. Si lo carga, no
+ * vuelve al stub: el hilo sigue en el EIP del contexto. Si lo rechaza (un
+ * selector inválido o un registro ilegible), el vCPU no cambia y devuelve el
+ * APIRET del rechazo.
+ */
+uint32_t gen_monitor_context(uint32_t pctx);
 
 /* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
 uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);

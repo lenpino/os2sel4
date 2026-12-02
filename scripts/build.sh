@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -75,6 +75,9 @@
 #   h7          the dual probe ABREEXE with the files server, its volumes and
 #               its holds (Spec H7, R1; test/h7/); B only; generated code in
 #               out/gen-h7/; images in out/B-h7/
+#   h7b         the exceptions of DOSCALLS (Spec H7b, R1; test/h7b/): the
+#               dual EXCEPCIONES of R0 and the own XCPRUEBA, run by XCLANZA;
+#               B only; generated code in out/gen-h7b/; images in out/B-h7b/
 #   h7m         the h7 servers with OS2_MEDIDAS and CARGALAT: the latency of
 #               the load of a child in the loop (Spec H7, R2; test/h7m/); B
 #               only; generated code in out/gen-h7m/; images in out/B-h7m/
@@ -166,9 +169,11 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h7 solo existe en B (el monitor necesita VT-x)" ;;
     h7m) SUFFIX="-h7m"; GEN="$ROOT/out/gen-h7m"
         [ "$CONFIG" = B ] || die "la imagen h7m solo existe en B (el monitor necesita VT-x)" ;;
+    h7b) SUFFIX="-h7b"; GEN="$ROOT/out/gen-h7b"
+        [ "$CONFIG" = B ] || die "la imagen h7b solo existe en B (el monitor necesita VT-x)" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -216,8 +221,8 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ] || [ "$IMAGE" = h6ba ] || [ "$IMAGE" = h6bm ] || [ "$IMAGE" = h6bk ] || [ "$IMAGE" = h7 ] || [ "$IMAGE" = h7m ]; then
-    # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7 and h7m images use the production IDL with test/<image>/servers.toml.
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ] || [ "$IMAGE" = h6ba ] || [ "$IMAGE" = h6bm ] || [ "$IMAGE" = h6bk ] || [ "$IMAGE" = h7 ] || [ "$IMAGE" = h7m ] || [ "$IMAGE" = h7b ]; then
+    # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m and h7b images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s11n ]; then

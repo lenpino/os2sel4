@@ -19,6 +19,7 @@ B).
 | `salidas.c` | Clasificación de las salidas (D-89) y filtro de `CPUID` (D-91). C autónomo, probado en el host. |
 | `cs16.c` | Desde H6b (R5; secciones 5 y 7 de la spec, D-274): detección de un `VMCALL` desde código de 16 bits por el bit D de los derechos de acceso de CS, marco en `SS.base + SP + 4` con su comprobación (SS de 16 bits y utilizable, dirección de retorno y `n` bytes dentro del límite, también con expansión hacia abajo, sin pasar de `0xFFFF`) y formato de las líneas de D-21, D-23 y de las excepciones con `cs=` y `lineal=` cuando CS no es `0x5B`. C autónomo, probado en el host. |
 | `paginacion.c` | Directorio y tabla de la paginación del invitado por hilo (Spec S10, R2; D-205): páginas de 4 MB (`CR4.PSE`) con identidad hasta el límite de D-16, salvo la página de memoria local, que se traduce al frame del bloque por hilo; región de la GDT de supervisor y en solo lectura; el resto de la región de sistema, no presente. C autónomo, probado en el host. |
+| `contexto.c` | Desde H7b (R1, decisión de implementación 2; D-297, D-299): carga de un `CONTEXTRECORD` del invitado. Valida todo lo que pide `ContextFlags` antes de aplicar nada: CS, un descriptor de código del anillo 3; SS, de datos escribible del anillo 3; DS, ES, FS y GS, de datos o de código legible del anillo 3, o el selector nulo; RPL 3 y presente en todos. EFLAGS se normaliza y nunca rechaza: toma del contexto CF, PF, AF, ZF, SF, DF, OF, AC e ID, y conserva del vCPU los demás bits. El bit de punto flotante no se carga en R1 [PROV]. C autónomo, probado en el host. |
 | `monitor.c`; desde SM (R3), `gen_monitor_sem_deadline` (conversión `monitor.sem_deadline` de `ulTimeout` de `DosRequestMutexSem`: 0 → 0, `0xFFFFFFFF` → `UINT64_MAX`, otro valor → primer instante del reloj no anterior a `ahora + n` ms con `sem_wait_deadline` de `lib/os2tick`, sin redondear al tic; `false`, y error interno de D-92, si el reloj falla o el cálculo desborda; D-247) | Arranque del hilo, bucle de salidas y ganchos del despacho generado; desde ST, `gen_monitor_yield` (`DosSleep(0)`, `seL4_Yield` sin IPC, D-191); desde la enmienda E1, `gen_monitor_tick_deadline` (vencimiento de `DosSleep(n > 0)` en la cuadrícula de tics con `tick_sleep_deadline` de `lib/os2tick` y `clock_now`; `false`, y error interno de D-92, si el reloj falla o el cálculo desborda; D-215) y, con `OS2_MEDIDAS` (imagen `s9p`), el instante del envío de `DosQuerySysInfo` con `lib/clock` («monitor: medida query_sysinfo pid=<n> envio_ns=<t>», registrado después de la llamada); desde H7 R2, también el de `DosExecPgm` («monitor: medida exec_pgm …»), y con `OS2_MEDIDAS_DIFERIDAS` (imagen `h7m`) los envíos se guardan en memoria con su número de secuencia y se escriben justo antes de enviar `DosExit`. Desde S12 (R4), `gen_monitor_file_name` (conversión `monitor.file_name` de `pszFileName` de `DosOpen`: lee la cadena con `os2name_leer` de `lib/os2name` y `gen_guest_read`, página por página, y devuelve el nombre canónico o el motivo; los motivos de `lib/os2name` y los de `gen_dispatch.h` se comprueban iguales en la compilación). |
 | `lib/guestmem/` | `gen_guest_check`, `gen_guest_read` y `gen_guest_write` sobre la ventana host y el mapa de páginas (D-86, D-94); desde S10 (R3), con la página de memoria local de cada hilo traducida a su frame (D-205). |
 | `lib/objclient/` | Caché de rutas índice → (dueño, handle) que usa la llamada enrutada generada (D-123). El hilo 1 la inicializa en `main` con `objects.query`. |
@@ -80,6 +81,18 @@ B).
 
 Después de `exception` el hilo espera para siempre en su notificación y no
 vuelve al invitado; la personalidad termina el proceso (D-29, D-58).
+
+**`monitor.context` (Spec H7b, R1, decisión de implementación 2).** El
+ordinal privado `DOS_XCPT_CONTEXT` (`0xFFF8` de DOSCALLS) lo atiende el
+propio monitor, sin IPC (`gen_monitor_context`). El monitor lee el
+`CONTEXTRECORD` completo con `gen_guest_read`, lee el estado actual del vCPU,
+construye el nuevo con `contexto.c` y solo entonces escribe el VMCS, los
+registros y el EIP. Si lo carga, `vmcall()` no escribe EAX ni avanza el EIP.
+Si lo rechaza, porque el registro es ilegible o un selector es inválido,
+registra `monitor: contexto rechazado motivo=<ilegible|selector> …`, no cambia
+el vCPU y devuelve 87; DOSCALLS termina el proceso con `os2proc.xcpt_end`
+[PROV, D-299]. `DOS_XCPT_END` (`0xFFF7`, `os2proc.xcpt_end`) no tiene
+respuesta: como tras `DosExit`, el hilo no vuelve al invitado.
 
 ## Enrutamiento por handle (D-123, enmienda S8)
 

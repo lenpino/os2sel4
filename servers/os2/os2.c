@@ -22,6 +22,8 @@
  *   os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
  *   os2: fin pid=<n> motivo=kill   (Spec H7, R2: DosKillProcess)
+ *   os2: fin pid=<n> motivo=xcpt causa=<c> numero=<x> eip=<x> modulo=<M> offset=<x>
+ *        (Spec H7b, R1: os2proc.xcpt_end with causes 1, 2 and 4)
  *   os2: execpgm <NAME> pid=<n> padre=<n> modo=<m>   (Spec H7, R2: a child of DosExecPgm)
  *   os2: execpgm falla apiret=<a> <detail>   (Spec H7, R2: DosExecPgm gives an APIRET)
  *   os2: carga <NAME> falla <status> <detail>
@@ -134,12 +136,12 @@ static struct os2sem sems;   /* tables of mutex semaphores, by process slot (Spe
 /* End of a process decided while serving a request, run after the reply (one per process). */
 static struct fin {
     int pendiente;
-    enum { FIN_EXIT, FIN_EXCEPCION, FIN_INIT, FIN_KILL } motivo;
-    uint32_t codigo;           /* exit code or kind of exception */
+    enum { FIN_EXIT, FIN_EXCEPCION, FIN_INIT, FIN_KILL, FIN_XCPT } motivo;
+    uint32_t codigo;           /* exit code, kind of exception or, in FIN_XCPT, the cause of xcpt_end */
     uint32_t eip;
     int mod;                   /* registry index of the module, or -1 */
     uint32_t off;
-    uint32_t vector;           /* Spec H7, R2: the vector of an exception (kind 1), for its RESULTCODES */
+    uint32_t vector;           /* Spec H7, R2: the vector of an exception (kind 1); in FIN_XCPT, the XCPT_* number */
 } fines[OS2EXEC_MAX_PROCS];
 
 /* Child processes (Spec H7, R2; D-286): the tree, the results and the deferred replies. */
@@ -182,6 +184,12 @@ static void codigos_fin(const struct fin *f, uint32_t *terminate, uint32_t *resu
     case FIN_EXCEPCION:
         *terminate = TC_EXCEPTION;
         *result = resultado_excepcion(f);
+        return;
+    case FIN_XCPT:
+        /* Spec H7b, R1 (D-303, 1): the 16 low bits of the number that the
+         * dispatcher of DOSCALLS gives, the same inferred rule. */
+        *terminate = TC_EXCEPTION;
+        *result = f->vector & 0xFFFFu;
         return;
     }
 }
@@ -519,7 +527,7 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         kal42_put_dec(pid);
         kal42_puts(" liberacion antes de la fase 3 0\n");
     }
-    if (f->motivo == FIN_EXCEPCION)
+    if (f->motivo == FIN_EXCEPCION || f->motivo == FIN_XCPT)
         motivo = OS2EXEC_FAULT;
     else if (f->motivo == FIN_KILL)
         motivo = OS2EXEC_KILLED;
@@ -582,6 +590,18 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         break;
     case FIN_KILL:
         kal42_puts(" motivo=kill");   /* Spec H7, R2: DosKillProcess */
+        break;
+    case FIN_XCPT:
+        kal42_puts(" motivo=xcpt causa=");   /* Spec H7b, R1: os2proc.xcpt_end */
+        kal42_put_dec(f->codigo);
+        kal42_puts(" numero=");
+        kal42_put_hex(f->vector);
+        kal42_puts(" eip=");
+        kal42_put_hex(f->eip);
+        kal42_puts(" modulo=");
+        kal42_puts(modulo);
+        kal42_puts(" offset=");
+        kal42_put_hex(f->off);
         break;
     }
     kal42_puts("\n");
@@ -659,7 +679,8 @@ static void fallo_os2exec(struct os2exec_proc *p, const struct os2exec_error *e)
  */
 static int con_rutinas(const struct fin *f)
 {
-    return f->motivo != FIN_EXCEPCION || f->codigo == 1u || f->codigo == 2u;   /* os2proc.exception kinds 1 and 2 */
+    /* os2proc.exception kinds 1 and 2; FIN_XCPT (Spec H7b, R1) is an exception of the program too. */
+    return f->motivo != FIN_EXCEPCION || f->codigo == 1u || f->codigo == 2u;
 }
 
 /* The identity under which the routines run: PID, TID 1 and the generation of its record (D-251, 4). */
@@ -827,6 +848,19 @@ static void fin_excepcion_v(struct os2exec_proc *p, uint32_t tipo, uint32_t vect
 static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, int buscar)
 {
     fin_excepcion_v(p, tipo, 0xFFFFFFFFu, eip, buscar);
+}
+
+/* Spec H7b, R1: the end of an exception that the chain did not resolve (os2proc.xcpt_end). */
+static void fin_xcpt(struct os2exec_proc *p, uint32_t causa, uint32_t numero, uint32_t eip)
+{
+    struct fin f = { 1, FIN_XCPT, causa, eip, -1, 0, numero };
+    uint32_t mod = 0, off = 0;
+
+    if (os2exec_buscar_dir(&x, p, eip, &mod, &off)) {
+        f.mod = (int)mod;
+        f.off = off;
+    }
+    programar(p, &f);
 }
 
 /* --- os2proc (D-155) ---------------------------------------------------------------- */
@@ -1128,6 +1162,48 @@ uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmo
     if (st == 0)
         *name_len += 1;   /* the zero goes to the guest too */
     return st;
+}
+
+/*
+ * End of an exception that the chain of the calling thread did not resolve
+ * (Spec H7b, R1; D-303, D-305), decided by the dispatcher of DOSCALLS
+ * through its private operation. Causes: XCPT_FIN_SIN_RESOLVER after the
+ * notice and the unwind [OBS BUSCAR, NOCONT_HIJO]; XCPT_FIN_REGISTRO, an
+ * invalid registration record [PROV, D-305 (2)]; XCPT_FIN_ORDEN, the chain
+ * out of order, a silent end with TC_EXIT and 0 [OBS DESORDEN, D-305 (1)];
+ * XCPT_FIN_CONTEXTO, a context rejected by monitor.context [PROV, D-299].
+ * Another cause breaks the private protocol: an internal end (D-92). It has
+ * no reply: the monitor does not return to the guest. The process ends
+ * through the path of every end (programar), so its exit routines run
+ * (D-250) and a second end while one is scheduled changes nothing.
+ */
+#define XCPT_FIN_SIN_RESOLVER 1u
+#define XCPT_FIN_REGISTRO 2u
+#define XCPT_FIN_ORDEN 3u
+#define XCPT_FIN_CONTEXTO 4u
+
+void os2proc_xcpt_end(const struct gen_caller *caller, uint32_t cause, uint32_t number, uint32_t eip)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    if (p == 0)
+        return;
+    switch (cause) {
+    case XCPT_FIN_ORDEN:
+        fin_exit(p, 0);
+        return;
+    case XCPT_FIN_SIN_RESOLVER:
+    case XCPT_FIN_REGISTRO:
+    case XCPT_FIN_CONTEXTO:
+        fin_xcpt(p, cause, number, eip);
+        return;
+    default:
+        kal42_puts("os2: xcpt_end causa invalida ");
+        kal42_put_dec(cause);
+        kal42_puts("\n");
+        fin_excepcion(p, TIPO_INTERNO, eip, 0);
+        return;
+    }
 }
 
 /*
