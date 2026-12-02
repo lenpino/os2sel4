@@ -1,0 +1,19 @@
+# Intento 2 de scripts/ci.sh --run en R2 de H7b (2 de diciembre de 2026, terminó a las 08:12:04).
+# Copiado de ci-r2b.log y ci-r2-intento2-build-A.log, guardados por la sesión anterior.
+# Falló la compilación, no una prueba. test/h7b/xcpasm.asm cambió a las 08:12:33.
+== resumen (final de la salida de ci.sh)
+ci: test-host ok 109
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A falla 5
+ci: build-B omitido 0
+ci: analisis omitido 0
+ci: arquitectura omitido 0
+ci: run-A omitido 0
+ci: run-B omitido 0
+ci: FALLA
+== paso que falló: build-A (out/ci/build-A.log completo)
+== scripts/build.sh A s1
+stubgen: código en out/gen/, DLL de prueba en out/test-dll/DOSCALLS.DLL
+d148: 7 DLL sin objetos compartidos ni inicialización o terminación globales
+guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL, TEXT32.DLL, sus bibliotecas e invitados de prueba en out/guest/
+/os2sel4/test/h7b/xcpasm.asm(171): Error! E002: Invalid instruction with current CPU setting

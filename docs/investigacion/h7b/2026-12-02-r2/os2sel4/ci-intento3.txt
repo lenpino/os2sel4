@@ -1,0 +1,26 @@
+# Intento 3 de scripts/ci.sh --run en R2 de H7b (2 de diciembre de 2026, terminó a las 08:34:06).
+# Copiado de ci-r2c.log, intento3/resumen.txt e intento3/run-B.log, guardados por la sesión anterior.
+# Según las fechas de modificación, el árbol es el mismo del intento 4 (último cambio: 08:13:30).
+== resumen
+ci: test-host ok 99
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 63
+ci: build-B ok 210
+ci: analisis ok 354
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 92
+ci: run-B falla 411
+ci: FALLA
+== paso que falló: run-B, scripts/test-s11n.sh B (líneas 4544 a 4547 de run-B.log)
+== scripts/test-s11n.sh B
+Fusion: vmrun version 1.17.0.25689522
+2026-12-02T08:33:53.744| ServiceImpl_Opener: PID 28247
+time: falta «time: irq pin=<n> observada» después de la calibración
+== COM2 de test-s11n: arranque del servidor time
+4547:time: falta «time: irq pin=<n> observada» después de la calibración
+4602:time: tsc hz=3312045391 bootinfo_mhz=3311 invariante=1
+4603:time: irq temprana descartada
+4604:time: irq pin=2 sin interrupción en 100 ms

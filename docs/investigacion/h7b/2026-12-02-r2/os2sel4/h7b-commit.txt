@@ -1,0 +1,12 @@
+# scripts/ci.sh --run, 2 de diciembre de 2026, cuarto intento de R2 (Spec H7b; D-185, D-293).
+# Empezó a las 08:34:23 (creación de out/ci/test-host.log) y terminó a las 09:00:26.
+# El árbol corrido es el del commit c0b2435 más la fila nueva de docs/fuentes.md,
+# que va en el commit del informe y no entra en ningún binario.
+# Verificación por fechas: ningún archivo del repositorio fuera de out/, .git y esta
+# carpeta tiene fecha de modificación posterior a las 08:14; el último cambio fue
+# scripts/h7b_comprobar.py, a las 08:13:30.
+# Verificación con git, después del commit: «git diff HEAD --stat» lista solo
+# docs/fuentes.md (1 inserción), y «git status» solo agrega esta carpeta.
+# h7b-commit-corrida.txt es lo que registró test-h7b.sh durante la corrida: el
+# commit base 907631c y la lista de cambios sin commit, que son los de c0b2435.
+# VMState="paused" (VBoxManage) antes y después de scripts/ci.sh --run.

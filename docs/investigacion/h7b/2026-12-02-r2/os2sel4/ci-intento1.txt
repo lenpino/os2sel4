@@ -1,0 +1,36 @@
+# Intento 1 de scripts/ci.sh --run en R2 de H7b (2 de diciembre de 2026, terminó a las 08:08:22).
+# Copiado de los registros que guardó la sesión anterior en su directorio temporal:
+# ci-r2.log (salida de ci.sh), ci-r2-intento1-resumen.txt y ci-r2-intento1-run-B.log.
+# El árbol de este intento no es el del commit de código: servers/os2/os2.c y los
+# fuentes de test/h7b cambiaron después (entre las 08:09 y las 08:13).
+== resumen
+ci: test-host ok 100
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 71
+ci: build-B ok 225
+ci: analisis ok 351
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 93
+ci: run-B falla 307
+ci: FALLA
+== paso que falló: run-B, scripts/test-s13.sh B (líneas 4066 a 4070 de run-B.log)
+== scripts/test-s13.sh B
+Fusion: vmrun version 1.17.0.25689522
+2026-12-02T08:08:09.190| ServiceImpl_Opener: PID 19044
+test-s13: primer intento fallido: falla: S13XCP: rutinas [], se esperaban ['S13A interrumpida', 'S13C', 'S13B'] (registros guardados como *.intento1)
+test-s13: falla: S13XCP: rutinas [], se esperaban ['S13A interrumpida', 'S13C', 'S13B']
+== COM2 de test-s13 alrededor de S13XCP (líneas 4166 a 4176 de run-B.log)
+proc: fin pid=4 motivo=0 codigo=44
+os2: terminacion pid=4 rutinas=3
+os2: fin pid=4 motivo=exit codigo=44
+os2: sem esperas=0 alarma=0 banco=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492716032,0 piso=0x1ff80000
+os2: exec S13XCP.EXE pid=5 hmod=9
+os2: excepcion pid=5 kind=2 vector=0 error=0x182 addr=0x0 eip=0x1ffe0369 -> terminar
+os2: terminacion pid=5 modulo=S13A hmod=2 interrumpida
+os2: terminacion pid=5 modulo=S13C hmod=5
+os2: terminacion pid=5 modulo=S13B hmod=3
+proc: fin pid=5 motivo=0 codigo=45

@@ -1,0 +1,47 @@
+commit 907631ce39c7da987f1eb60ae7035aa08a13b263
+cambios sin commit:
+ M docs/fuentes.md
+ M guest/doscalls/README.md
+ M guest/doscalls/privadas.lnk
+ M guest/doscalls/xcpt.c
+ M guest/doscalls/xcptasm.asm
+ M idl/os2/os2proc.toml
+ M lib/os2exec/os2exec.h
+ M lib/os2exec/proceso.c
+ M monitor/CMakeLists.txt
+ M monitor/README.md
+ M monitor/contexto.c
+ M monitor/contexto.h
+ M monitor/monitor.c
+ M scripts/h7b_comprobar.py
+ M scripts/test-h7b.sh
+ M servers/os2/arch.h
+ M servers/os2/arch/x86_64/excepcion.c
+ M servers/os2/os2.c
+ M test/h7b/CMakeLists.txt
+ M test/h7b/README.md
+ M test/h7b/xclanza.c
+ M test/h7b/xcpasm.asm
+ M test/h7b/xcprueba.c
+ M test/host/Makefile
+ M test/host/test_dispatch.c
+ M test/host/test_doscalls.c
+ M test/host/test_ejemplo.c
+ M test/host/test_execpgm.c
+ M test/host/test_text32.c
+ M test/host/test_ventana_gen.c
+ M test/host/test_viokbd16.c
+ M test/monitor/Makefile
+ M test/monitor/test_monitor.c
+ M test/s0/viokbd/reglas.txt
+ M test/s10p/s10ptest.c
+ M test/s4/s4test.c
+ M tools/stubgen/README.md
+ M tools/stubgen/gen_c.py
+ M tools/stubgen/tests/test_h6b.py
+ M tools/stubgen/tests/test_h7.py
+ M tools/stubgen/tests/test_s12.py
+?? monitor/marco.c
+?? monitor/marco.h
+?? test/fixtures/s0/VIOKBD-PUNTERO.txt
+?? test/host/test_arch_xcpt.c
