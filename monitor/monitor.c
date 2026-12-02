@@ -42,6 +42,8 @@
 
 #include "clock.h"
 #include "contexto.h"
+#include "gen_os2proc_const.h"
+#include "marco.h"
 #include "cs16.h"
 #include "flags.h"
 #include "gdt.h"
@@ -93,9 +95,17 @@ static void informar_en(struct hilo *h, uint32_t eip, uint32_t kind, uint32_t ve
 static void informar_en(struct hilo *h, uint32_t eip, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr,
                         uint32_t esp)
 {
-    gen_os2proc_exception(kind, vector, error, eip, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx, esp);
+    uint32_t action, number, nparam, info0, info1, entry;
+
+    /* Kinds 3 to 5 and the second report of a delivery: the reply is not used, the thread does not return. */
+    gen_os2proc_exception(kind, vector, error, eip, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx, esp, 0, 0,
+                          &action, &number, &nparam, &info0, &info1, &entry);
     esperar_siempre();
 }
+
+/* Spec H7b, R2: reports a fault of the guest and delivers it if os2 says so (defined below). */
+static void entregar(struct hilo *h, uint32_t eip_lineal, uint32_t kind, uint32_t vector, uint32_t error,
+                     uint32_t addr, uint32_t acceso);
 
 static void informar(struct hilo *h, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr, uint32_t esp)
     __attribute__((noreturn));
@@ -489,7 +499,8 @@ static uint32_t marco16(struct hilo *h, uint32_t n)
 
         cs16_linea_excepcion(&l, KIND_EXCEPCION, VECTOR_SS, 0, &c);
         escribir(&l);
-        informar_en(h, cs16_lineal(&c), KIND_EXCEPCION, VECTOR_SS, 0, 0, ss.esp);
+        entregar(h, cs16_lineal(&c), KIND_EXCEPCION, VECTOR_SS, 0, 0, 0);   /* Spec H7b, R2 */
+        h->contexto = 1;
     }
     return args;
 }
@@ -503,8 +514,14 @@ static void vmcall(struct hilo *h)
     uint64_t envio;
 #endif
 
-    if (de16)
+    if (de16) {
         args = marco16(h, gen_frame16(eax));
+        if (h->contexto) {
+            /* Spec H7b, R2: the #SS of an invalid frame was delivered; the vCPU is at DOS_XCPT_ENTRY. */
+            h->contexto = 0;
+            return;
+        }
+    }
     if (!gen_dispatch_known(eax)) {
         struct cs16_cs c = leer_cs(h);
         struct cs16_linea l;
@@ -608,7 +625,11 @@ static void bucle(struct hilo *h)
                 cs16_linea_excepcion(&l, r.kind, r.vector, r.error, &c);
                 escribir(&l);
             }
-            informar_en(h, cs16_lineal(&c), r.kind, r.vector, r.error, r.addr, leer_vmcs(h, VMCS_RSP));
+            /* Spec H7b, R2: kinds 1 and 2 may be delivered; the others end the process. */
+            if (r.kind == KIND_EXCEPCION || r.kind == KIND_EPT)
+                entregar(h, cs16_lineal(&c), r.kind, r.vector, r.error, r.addr, 0);
+            else
+                informar_en(h, cs16_lineal(&c), r.kind, r.vector, r.error, r.addr, leer_vmcs(h, VMCS_RSP));
         }
         }
     }
@@ -839,15 +860,32 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
  * motivo=excepcion (until D-105 there are no exception handlers). Called from
  * gen_dispatch, that is, from vmcall() of the current thread.
  */
-uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
+uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr, uint32_t escribe, uint32_t selofs)
 {
     struct hilo *h = &hilos[kal42_tid()];
     struct cs16_cs c = leer_cs(h);
     struct cs16_linea l;
+    uint32_t acceso = escribe ? GEN_OS2PROC_ACCESS_WRITE : GEN_OS2PROC_ACCESS_READ, lineal = 0;
 
+    /*
+     * Spec H7b, R2 (D-279, 2; D-302): a 16:16 pointer. gen_monitor_ptr16, the
+     * only reader of the LDT (D-279, 1), says if its selector has a readable
+     * descriptor: none is XCPT_SPACE_ACCESS with the selector; one is a limit
+     * or a write that it does not allow [PROV for VIOCALLS and KBDCALLS].
+     */
+    if (selofs != 0) {
+        if (gen_monitor_ptr16(selofs, 0, &lineal) == 0) {
+            acceso = GEN_OS2PROC_ACCESS_SPACE;
+            addr = selofs >> 16;
+        } else {
+            acceso = GEN_OS2PROC_ACCESS_LIMIT;
+        }
+    }
     cs16_linea_puntero(&l, id_dll, ordinal, addr, &c);
     escribir(&l);
-    informar_en(h, cs16_lineal(&c), KIND_EXCEPCION, VECTOR_PF, id_dll << 16 | ordinal, addr, leer_vmcs(h, VMCS_RSP));
+    entregar(h, cs16_lineal(&c), KIND_EXCEPCION, VECTOR_PF, id_dll << 16 | ordinal, addr, acceso);
+    h->contexto = 1;   /* vmcall() neither writes EAX nor advances EIP: the vCPU is at DOS_XCPT_ENTRY */
+    return 0;
 }
 
 /*
@@ -983,6 +1021,113 @@ uint32_t gen_monitor_context(uint32_t pctx)
     aplicar_estado(h, &actual, &nuevo);
     h->contexto = 1;
     return 0;
+}
+
+/* --- Delivery of an exception (Spec H7b, R2; D-297, D-299) ----------------------------- */
+
+_Static_assert(MARCO_ENTREGAR == GEN_OS2PROC_ACTION_DELIVER && MARCO_TERMINAR == GEN_OS2PROC_ACTION_TERMINATE,
+               "the actions of marco.h are those of the IDL");
+
+#define LIMITE_ENTRADA PAG_GDT_REGION   /* DOS_XCPT_ENTRY is below the system region (D-205) [PROPIA] */
+
+static void poner_dato(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+static const char *motivo_marco(int m)
+{
+    switch (m) {
+    case MARCO_SS_INUTILIZABLE: return "ss";
+    case MARCO_SP_CORTO: return "sp";
+    case MARCO_LIMITE: return "limite";
+    case MARCO_4G: return "4g";
+    case MARCO_MEMORIA: return "memoria";
+    default: return "?";
+    }
+}
+
+/*
+ * Reports a fault of the guest with os2proc.exception and applies the reply
+ * (D-297; section 7 of the spec):
+ *   - a seL4 error of the report is logged and the thread does not return,
+ *     without a second report (D-58);
+ *   - a malformed reply is reported once as an internal error (kind 5, D-92);
+ *   - ACTION_TERMINATE: the thread does not return;
+ *   - ACTION_DELIVER: the frame (marco.h) below SS:SP of the fault, checked
+ *     with marco_ubicar and written whole with gen_guest_write (D-86, D-94);
+ *     if it cannot be written, one report of kind 7 with the number [PROV,
+ *     D-299] and the thread does not return, with the vCPU unchanged. Else the
+ *     vCPU enters DOS_XCPT_ENTRY with ESP = the frame, DF unchanged [OBS PILA]
+ *     and TF clear [PROPIA]; a fault in code that is not the flat one (16-bit)
+ *     runs the handler with the flat CS, SS, DS and ES of the GDT and FS = the
+ *     TIB of the thread; a flat fault keeps its segments [OBS PILA].
+ * At most two IPC per fault (D-297, 3). Returns only after a delivery.
+ */
+static void entregar(struct hilo *h, uint32_t eip_lineal, uint32_t kind, uint32_t vector, uint32_t error,
+                     uint32_t addr, uint32_t acceso)
+{
+    uint32_t insn = 0, pexchain = 0, action = 0, number = 0, nparam = 0, info0 = 0, info1 = 0, entry = 0, st, f = 0;
+    struct ctx_estado act, nuevo;
+    uint8_t buf[MARCO_TAM], datos[GEN_OS2PROC_DATOS_LEN];
+    int m;
+
+    if (gen_guest_read(eip_lineal, &insn, sizeof insn) != 0)
+        insn = 0;
+    if (gen_guest_read(h->tib, &pexchain, sizeof pexchain) != 0)
+        pexchain = 0;
+    poner_dato(datos + GEN_OS2PROC_DATOS_INSN_OFF, insn);
+    poner_dato(datos + GEN_OS2PROC_DATOS_ACCESO_OFF, acceso);
+    poner_dato(datos + GEN_OS2PROC_DATOS_PEXCHAIN_OFF, pexchain);
+    st = gen_os2proc_exception(kind, vector, error, eip_lineal, addr, (uint32_t)h->regs.eax, (uint32_t)h->regs.ebx,
+                               leer_vmcs(h, VMCS_RSP), datos, sizeof datos, &action, &number, &nparam, &info0, &info1,
+                               &entry);
+    if (st != 0) {
+        kal42_puts("monitor: informe de excepción falló estado=");
+        kal42_put_dec(st);
+        kal42_puts("\n");
+        esperar_siempre();
+    }
+    if (!marco_respuesta_valida(action, number, nparam, entry, LIMITE_ENTRADA)) {
+        hex("monitor: respuesta de excepción mal formada accion=", action);
+        hex(" numero=", number);
+        hex(" nparam=", nparam);
+        hex(" entrada=", entry);
+        kal42_puts("\n");
+        informar_en(h, eip_lineal, KIND_INTERNO, action, number, entry, 0);
+    }
+    if (action == GEN_OS2PROC_ACTION_TERMINATE)
+        esperar_siempre();
+    leer_estado(h, &act);
+    m = marco_ubicar(&act.seg[CTX_SS], act.esp, MARCO_TAM, &f);
+    if (m == MARCO_OK) {
+        marco_llenar(buf, f, &act, eip_lineal, number, nparam, info0, info1);
+        if (gen_guest_write(f, buf, MARCO_TAM) != 0)
+            m = MARCO_MEMORIA;
+    }
+    if (m != MARCO_OK) {
+        kal42_puts("monitor: marco invalido motivo=");
+        kal42_puts(motivo_marco(m));
+        hex(" ss_base=", act.seg[CTX_SS].base);
+        hex(" esp=", act.esp);
+        kal42_puts("\n");
+        informar_en(h, eip_lineal, GEN_OS2PROC_KIND_INVALID_FRAME, number, 0, addr, 0);
+    }
+    nuevo = act;
+    nuevo.eip = entry;
+    nuevo.esp = f;
+    nuevo.eflags &= ~EFL_TF;
+    if (act.seg[CTX_CS].sel != SEL_CODIGO) {
+        nuevo.seg[CTX_CS] = contexto_segmento(SEL_CODIGO, gdt_entrada(SEL_CODIGO >> 3, h->tib));
+        nuevo.seg[CTX_DS] = nuevo.seg[CTX_ES] = contexto_segmento(SEL_DATOS, gdt_entrada(SEL_DATOS >> 3, h->tib));
+        nuevo.seg[CTX_FS] = contexto_segmento(SEL_TIB, gdt_entrada(SEL_TIB >> 3, h->tib));
+    }
+    if (act.seg[CTX_SS].sel != SEL_DATOS)
+        nuevo.seg[CTX_SS] = contexto_segmento(SEL_DATOS, gdt_entrada(SEL_DATOS >> 3, h->tib));
+    aplicar_estado(h, &act, &nuevo);
 }
 
 /* --- Hooks of the LDT (Spec H6b, R3; D-275, 9; rule A8.2) ------------------------------ */

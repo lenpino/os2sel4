@@ -144,9 +144,15 @@ $(OUT)/test_task_callers: test_task_callers.c $(GEN)/servers/root/gen_task_demux
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(GEN)/servers/root -o $@ test_task_callers.c $(GEN)/servers/root/gen_task_demux.c
 
-real-bin: $(OUT)/test_doscalls $(OUT)/test_execpgm $(OUT)/test_text32 $(OUT)/test_viokbd16 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
+# Spec H7b, R2 (D-302): the translation by cause of the OS/2 server.
+$(OUT)/test_arch_xcpt: test_arch_xcpt.c $(RAIZ)/servers/os2/arch/x86_64/excepcion.c $(RAIZ)/servers/os2/arch.h *.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(RAIZ)/servers/os2 -o $@ test_arch_xcpt.c $(RAIZ)/servers/os2/arch/x86_64/excepcion.c
+
+real-bin: $(OUT)/test_arch_xcpt $(OUT)/test_doscalls $(OUT)/test_execpgm $(OUT)/test_text32 $(OUT)/test_viokbd16 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
 
 real: real-bin
+	$(OUT)/test_arch_xcpt
 	$(OUT)/test_doscalls
 	$(OUT)/test_execpgm
 	$(OUT)/test_text32

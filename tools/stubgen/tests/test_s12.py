@@ -424,7 +424,7 @@ class EnError(unittest.TestCase):
         self.assertIn("uint32_t ret = api_doscalls_282_cuerpo(args, ranura);", f)
         self.assertIn("    case ERROR_ACCESS_DENIED: case ERROR_BROKEN_PIPE:\n        if (gen_guest_read(args + 12u, &dir, 4) != 0)", f)
         self.assertIn("valor = 0x0u;", f)
-        self.assertIn("return gen_raise_exception(1u, 282u, dir);", f)   # on_bad_pointer = "exception"
+        self.assertIn("return gen_raise_exception(1u, 282u, dir, 1u, 0u);", f)   # on_bad_pointer = "exception"; a write
         # DosOpen: phf is the second parameter; 487 on a late fault (on_bad_pointer = "error").
         f = funcion(d, "static uint32_t api_doscalls_273(uint32_t args)")
         self.assertIn("    case ERROR_ACCESS_DENIED: case ERROR_INVALID_ACCESS: case ERROR_OPEN_FAILED:", f)

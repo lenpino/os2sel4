@@ -95,3 +95,8 @@ Desde H7b (R1; decisiones de implementación 1 y 2):
   `gen_guest_read` y devuelve lo que devuelve el gancho
   (`gen_monitor_context(pctx)` de `gen_dispatch.h`), sin mensaje ni IPC.
 
+Desde H7b (R2): el gancho `gen_raise_exception(dll, ordinal, addr, escribe,
+selofs)` recibe si el despacho escribía en la memoria del invitado y, para un
+`ptr16`, el valor 16:16 del marco (`f_<p>`, 0 en un puntero plano), para que
+el monitor dé la fila de D-302 de la causa.
+

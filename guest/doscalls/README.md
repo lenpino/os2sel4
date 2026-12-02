@@ -54,7 +54,11 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   registros, pila ni banderas salvo durante esa terminación. El contexto se
   carga siempre con `DOS_XCPT_CONTEXT` (`monitor.context`, decisión 2); la
   terminación, con `DOS_XCPT_END` (`os2proc.xcpt_end`). Cada comportamiento
-  lleva su marca en el comentario de `xcpt.c`.
+  lleva su marca en el comentario de `xcpt.c`. Desde R2, `DOS_XCPT_ENTRY`
+  (`xcptasm.asm`, exportada en `0xFFF9` por `privadas.lnk`): la entrada donde
+  el monitor entrega una falla del hardware con el marco que escribió (el
+  registro y el contexto de la falla); `xcpt_hw_c` la despacha con el mismo
+  despachador que 356.
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal

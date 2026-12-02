@@ -18,6 +18,13 @@
 ;                            xcpt_dosexit_reentrada, with the same frame
 ;   xcpt_llamar              calls a handler, _System with four arguments,
 ;                            with DF as in the context, and clears DF after
+;   DOS_XCPT_ENTRY           (Spec H7b, R2) where the monitor delivers an
+;                            exception of the hardware: [ESP] = 0, [ESP + 4]
+;                            = pReport and [ESP + 8] = pContext, the frame
+;                            that the monitor wrote below the ESP of the
+;                            fault; DF as at the fault [OBS PILA]. It clears
+;                            DF for the C code and goes to xcpt_hw_c, which
+;                            never returns
 ;
 ; The CONTEXTRECORD layout is that of bsexcpt.h (monitor/contexto.h has the
 ; same offsets).
@@ -27,6 +34,7 @@ extrn xcpt_raise_c:near
 extrn xcpt_unwind_c:near
 extrn xcpt_terminando:near
 extrn xcpt_dosexit_reentrada:near
+extrn xcpt_hw_c:near
 extrn DosExit:near
 
 CTX_TAM     equ 0B0h
@@ -173,6 +181,12 @@ sin_df:
     pop ebp
     ret
 xcpt_llamar endp
+
+public DOS_XCPT_ENTRY
+DOS_XCPT_ENTRY proc near
+    cld
+    jmp xcpt_hw_c
+DOS_XCPT_ENTRY endp
 
 _TEXT ends
 end

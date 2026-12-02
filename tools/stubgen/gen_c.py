@@ -478,7 +478,8 @@ class _Api:
             if p.tipo == "ptr":
                 escribe = 1 if p.dir in ("out", "inout") else 0
                 self.e(f"    /* {p.nombre}: ptr16 at frame + {off} */")
-                self.e(f"    d_{p.nombre} = gen_monitor_ptr16(gen_le_get(m + {off}u, 4u), {escribe}, &{self.arg(p.nombre)});")
+                self.e(f"    f_{p.nombre} = gen_le_get(m + {off}u, 4u);")
+                self.e(f"    d_{p.nombre} = gen_monitor_ptr16(f_{p.nombre}, {escribe}, &{self.arg(p.nombre)});")
                 self.e(f"    if (d_{p.nombre} == 0)")
                 self.e(f"        {self.arg(p.nombre)} = 0;")
             else:
@@ -490,11 +491,16 @@ class _Api:
         # Spec H6, R7 (E4): the size is the value of an inout ptr, read first.
         return f"v_{p.size}" if p.size in self.exp.tamanos_ptr else self.arg(p.size)
 
-    def mala(self, direccion):
-        """Statement that applies on_bad_pointer (D-51)."""
+    def mala(self, direccion, escribe=False, p=None):
+        """Statement that applies on_bad_pointer (D-51). Spec H7b, R2: the
+        exception also carries whether the dispatch was writing (escribe) and,
+        for a ptr16, the 16:16 value of the frame (f_<p>), so that the monitor
+        gives the row of D-302 of its cause; 0 for a flat pointer."""
         if self.exp.on_bad_pointer == "error":
             return f"return {self.exp.bad_pointer_error or 'ERROR_INVALID_ADDRESS'};"
-        return f"return gen_raise_exception({self.dll.id}u, {self.exp.ordinal}u, {direccion});"
+        selofs = f"f_{p.nombre}" if p is not None and p.ancho16 else "0u"
+        return (f"return gen_raise_exception({self.dll.id}u, {self.exp.ordinal}u, {direccion}, "
+                f"{1 if escribe else 0}u, {selofs});")
 
     def interno(self, estado):
         return f"return gen_internal_error({self.dll.id}u, {self.exp.ordinal}u, (uint32_t)({estado}));"
@@ -638,7 +644,7 @@ class _Api:
         self.e("        break;")
         for m in conv.motivos_con_apiret():
             self.e(f"    case {pref}{m}: return {p.errores_conv[m]};")
-        self.e(f"    case {pref}{conv.motivos[-1]}: {self.mala(dirp)}")
+        self.e(f"    case {pref}{conv.motivos[-1]}: {self.mala(dirp, False, p)}")
         self.e(f"    default: {self.interno('OS_INTERNAL')}")
         self.e("    }")
 
@@ -682,7 +688,7 @@ class _Api:
             self.e(f"    o_{p.nombre} = (uint32_t){valor};")
         self.e(f"    if (gen_guest_write({dirp}, &o_{p.nombre}, {ancho_escalar(p)}) != 0) {{")
         self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
-        self.e(f"        {self.mala(dirp)}")
+        self.e(f"        {self.mala(dirp, True, p)}")
         self.e("    }")
 
     def validar_struct(self, p):
@@ -697,7 +703,7 @@ class _Api:
             c = st.campo(lon.campo)
             self.e(f"    /* length {lon.campo}, rule {lon.regla} ({lon.source}) */")
             self.e(f"    if (!{self.ptr_ok(p, f'{c.ancho}u')} || gen_guest_read({dirp}, s_{p.nombre}, {c.ancho}u) != 0)")
-            self.e(f"        {self.mala(dirp)}")
+            self.e(f"        {self.mala(dirp, False, p)}")
             self.e(f"    l_{p.nombre} = gen_le_get(s_{p.nombre}, {c.ancho}u);")
             if lon.regla == "minimum":
                 self.e(f"    if (l_{p.nombre} < {st.size}u)")
@@ -718,7 +724,7 @@ class _Api:
                 self.e("    else")
                 self.e(f"        n_{p.nombre} = c_{p.nombre} = {c.ancho}u;")
         self.e(f"    if (!{self.ptr_ok(p, f'n_{p.nombre}')})")
-        self.e(f"        {self.mala(dirp)}")
+        self.e(f"        {self.mala(dirp, p.dir != 'in', p)}")
 
     def valor_campo(self, p, c):
         """Statements that leave in `v` the value of field `c` of the structure."""
@@ -763,7 +769,7 @@ class _Api:
                 self.e(f"        gen_le_put(s_{p.nombre} + {c.offset}u, 0x{valor:X}u, {c.ancho}u);")
                 self.e(f"        if (gen_guest_write({dirp} + {c.offset}u, s_{p.nombre} + {c.offset}u, {c.ancho}u) != 0) {{")
                 self.e(f"            gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
-                self.e(f"            {self.mala(dirp)}")
+                self.e(f"            {self.mala(dirp, True, p)}")
                 self.e("        }")
             self.e("        return ret;")
             self.e("    }")
@@ -772,7 +778,7 @@ class _Api:
             self.e(f"    gen_le_put(s_{p.nombre} + {c.offset}u, v, {c.ancho}u);")
         self.e(f"    if (n_{p.nombre} != 0 && gen_guest_write({dirp}, s_{p.nombre}, n_{p.nombre}) != 0) {{")
         self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
-        self.e(f"        {self.mala(dirp)}")
+        self.e(f"        {self.mala(dirp, True, p)}")
         self.e("    }")
         self.e("    }")
 
@@ -847,7 +853,7 @@ class _Api:
             self.e(f"    uint8_t m[{exp.marco}];")
             for p in exp.params:
                 if p.tipo == "ptr":
-                    self.e(f"    uint32_t d_{p.nombre};")
+                    self.e(f"    uint32_t d_{p.nombre}, f_{p.nombre};")
         for v in (list(tam.values()) + list(cap.values()) + list(val.values())
                   + [f"v_{q}" for q in sorted(exp.tamanos_ptr)]):
             self.e(f"    uint32_t {v};")
@@ -889,7 +895,7 @@ class _Api:
             if w != 4:
                 self.e(f"    v_{q} = 0;")
             self.e(f"    if (!{self.ptr_ok(pq, w)} || gen_guest_read({dirq}, &v_{q}, {w}) != 0)")
-            self.e(f"        {self.mala(dirq)}")
+            self.e(f"        {self.mala(dirq, False, pq)}")
         for p in estructuras:
             self.validar_struct(p)
 
@@ -906,7 +912,7 @@ class _Api:
                     self.e(f"    /* truncate: {p.recorte} */")
                     self.e(f"    {tam[p.nombre]} = gen_min({tam[p.nombre]}, gen_min({campo.max}u, {limite}));")
                 self.e(f"    if (!{self.ptr_ok(p, tam[p.nombre])})")
-                self.e(f"        {self.mala(dirp)}")
+                self.e(f"        {self.mala(dirp, False, p)}")
                 if not frag and p.recorte is None:
                     self.e(f"    if ({tam[p.nombre]} > gen_min({campo.max}u, {limite}))")
                     self.e("        return ERROR_INVALID_PARAMETER;")
@@ -918,10 +924,10 @@ class _Api:
                     limite = "GEN_WINDOW_BYTES" if campo.window else "gen_max_bytes()"
                     self.e(f"    {cap[p.nombre]} = gen_min(gen_min({self.size(p)}, {campo.max}u), {limite});")
                 self.e(f"    if (!{self.ptr_ok(p, cap[p.nombre])})")
-                self.e(f"        {self.mala(dirp)}")
+                self.e(f"        {self.mala(dirp, True, p)}")
             if p.nombre not in tam and p.nombre not in cap:
                 self.e(f"    if (!{self.ptr_ok(p, self.size(p))})")
-                self.e(f"        {self.mala(dirp)}")
+                self.e(f"        {self.mala(dirp, p.dir in ('out', 'inout'), p)}")
 
         # Reading of the inputs. A fragmentable bytes is only checked here and
         # is read by fragments.
@@ -937,16 +943,16 @@ class _Api:
             else:
                 s = self.segs[p.to]
                 self.e(f"    if (gen_guest_read({dirp}, gen_seg_buf({s}), {tam[p.nombre]}) != 0)")
-            self.e(f"        {self.mala(dirp)}")
+            self.e(f"        {self.mala(dirp, False, p)}")
         # Outputs must be writable before producing effects.
         for p in escribe:
             dirp = self.arg(p.nombre)
             self.e(f"    if (gen_guest_check({dirp}, {cap.get(p.nombre, self.size(p))}, 1) != 0)")
-            self.e(f"        {self.mala(dirp)}")
+            self.e(f"        {self.mala(dirp, True, p)}")
         for p in estructuras:
             dirp = self.arg(p.nombre)
             self.e(f"    if (gen_guest_check({dirp}, n_{p.nombre}, 1) != 0)")
-            self.e(f"        {self.mala(dirp)}")
+            self.e(f"        {self.mala(dirp, True, p)}")
 
         # Checked-only values, then input conversions (D-129) and, last, the
         # bytes conversions: ArcaOS rejects the modes of DosOpen (87) before
@@ -1050,7 +1056,7 @@ class _Api:
                 self.e(f"        {cap[p.nombre]} = rep.seg_len[{s}];")
                 self.e(f"    if (gen_guest_write({dirp}, gen_seg_buf({s}), {cap[p.nombre]}) != 0) {{")
                 self.e(f"        gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
-                self.e(f"        {self.mala(dirp)}")
+                self.e(f"        {self.mala(dirp, True, p)}")
                 self.e("    }")
             elif (frag and campo.nombre == op.suma) or (vent is not None and campo.nombre == vent.cuenta):
                 self.salida(p, campo, "suma")
@@ -1081,7 +1087,7 @@ class _Api:
             self.e(f"        valor = 0x{p.en_error.valor:X}u;")
             self.e("        if (gen_guest_write(dir, &valor, 4) != 0) {")
             self.e(f"            gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
-            self.e(f"            {self.mala('dir')}")
+            self.e(f"            {self.mala('dir', True)}")
             self.e("        }")
             self.e("        break;")
             self.e("    default:")
@@ -1140,7 +1146,7 @@ class _Api:
             self.e(f"                    {self.interno('OS_INTERNAL')}")
             self.e(f"                if (gen_guest_write({addr} + hecho, via ? ven : gen_seg_buf({s}), (uint32_t)parte) != 0) {{")
             self.e(f"                    gen_log_late_fault({self.dll.id}u, {exp.ordinal}u);")
-            self.e(f"                    {self.mala(addr + ' + hecho')}")
+            self.e(f"                    {self.mala(addr + ' + hecho', True)}")
             self.e("                }")
             self.e("            }")
         self.e("            suma += parte;")
@@ -1196,7 +1202,7 @@ class _Api:
             self.e(f"    o_{p.nombre}[{i}] = (uint32_t)rep.w[{self.wout[n]}];")
         self.e(f"    if (gen_guest_write({dirp}, o_{p.nombre}, {4 * len(p.desdes)}) != 0) {{")
         self.e(f"        gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
-        self.e(f"        {self.mala(dirp)}")
+        self.e(f"        {self.mala(dirp, True, p)}")
         self.e("    }")
 
     def extension(self, total):
@@ -1223,9 +1229,9 @@ class _Api:
         self.e(f"            n = {total} - hecho < trozo ? {total} - hecho : trozo;")
         self.e(f"            if (gen_guest_read({self.arg(p.nombre)} + hecho, gen_seg_buf({s}), n) != 0) {{")
         self.e("                if (hecho == 0)")
-        self.e(f"                    {self.mala(self.arg(p.nombre))}")
+        self.e(f"                    {self.mala(self.arg(p.nombre), False, p)}")
         self.e(f"                gen_log_late_fault({self.dll.id}u, {self.exp.ordinal}u);")
-        self.e(f"                {self.mala(self.arg(p.nombre) + ' + hecho')}")
+        self.e(f"                {self.mala(self.arg(p.nombre) + ' + hecho', False, p)}")
         self.e("            }")
         self.e(f"            req.seg_len[{s}] = n;")
         self.extension(total)
@@ -1360,8 +1366,13 @@ void gen_monitor_ldt_exit(uint32_t action);
  */
 uint32_t gen_monitor_context(uint32_t pctx);
 
-/* on_bad_pointer = "exception"; su valor se devuelve como APIRET. */
-uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr);
+/*
+ * on_bad_pointer = "exception"; su valor se devuelve como APIRET. Spec H7b,
+ * R2: escribe es 1 si el despacho escribía en la memoria del invitado y
+ * selofs, el valor 16:16 del marco de un ptr16 (0 en un puntero plano), para
+ * la fila de D-302 de la causa.
+ */
+uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr, uint32_t escribe, uint32_t selofs);
 
 /*
  * Spec H6b, R6 (D-274, D-279): entries of the 16-bit maps (pascal16). For

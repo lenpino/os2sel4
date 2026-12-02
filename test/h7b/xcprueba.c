@@ -43,6 +43,22 @@
  *   UNWIND0_EN_AVISO  DosUnwindException(0) in the first notice: as a DosExit
  *                there (second notice, unwind, end with the first codes)
  *   (All three: condition 1 and 2 of 2 December 2026, before R2.)
+ *   MARCO_MEMORIA   (R2) a fault with ESP in memory that is not the
+ *                thread's: the frame cannot be written; the process ends with
+ *                TC_EXCEPTION and the number (cause 5 of xcpt_end) [PROV, D-299]
+ *   PILA16_CORTA, PILA16_LIMITE  (R2) a fault with SS a tiled selector of the
+ *                LDT (B = 0): SP below the frame, or past the limit; the same
+ *   PILA16_MEMORIA  (R2) memory that is not writable under SP of a 16-bit
+ *                stack: a thread 2 loads SS with the tiled selector of a 64 KB
+ *                object and waits; thread 1 frees the object (DosFreeMem) and
+ *                thread 2 faults. The hidden part of SS keeps its base and
+ *                limit, the memory is gone: invalid frame, cause 5
+ *   PILA16_ENTREGA  (R2) the same with SP = 0x8000 and garbage in the high
+ *                half of ESP: the handler gets the context with the selector
+ *                of SS and the ESP of the fault, CS the flat code, the frame
+ *                below base + SP of that segment, and runs on the flat SS;
+ *                continuing is rejected (a selector of the LDT, PROV) and the
+ *                process ends with cause 4
  *   HILOS_FS     thread 1, a thread 2 and a new thread in the slot of thread
  *                2 continue an exception each, with FS = 0x150B in the
  *                context: fs:[0x0C] (tib_ptib2) is the same before and after
@@ -85,6 +101,9 @@ void __syscall xp_cargo_mal(void);
 ULONG __syscall xp_fs0(void);
 void __syscall xp_poner_fs0(ULONG v);
 void __syscall xp_segs(ULONG *p);
+void __syscall xp_falla_ss(ULONG sel, ULONG esp);
+void __syscall xp_falla_esp(ULONG esp);
+void __syscall xp_falla_ss_espera(ULONG sel, ULONG esp, volatile ULONG *pcargado, volatile ULONG *plisto);
 extern ULONG xp_mascara;
 
 static const char *caso = "xcprueba";
@@ -190,6 +209,78 @@ static ULONG __syscall exterior(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONR
     (void)d;
     anotar(1, r);
     return r->ExceptionNum == 0xE0001239u ? XCPT_CONTINUE_EXECUTION : XCPT_CONTINUE_SEARCH;
+}
+
+/* PILA16_ENTREGA: what the handler checks of the delivery in 16-bit stack. */
+#define ESP16 0xABCD8000u   /* SP = 0x8000; the high half is garbage */
+static ULONG p16_sel, p16_base, p16_cs, p16_ss;
+
+static ULONG __syscall pila16(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    ULONG s[6];
+
+    (void)reg;
+    (void)d;
+    if (r->fHandlerFlags & (EH_UNWINDING | EH_EXIT_UNWIND))
+        return XCPT_CONTINUE_SEARCH;
+    xp_segs(s);
+    s0_hex("pila16", "num", r->ExceptionNum);
+    s0_dec("pila16", "ctx_ss_es_sel", CTXV(ctx, CTX_SS) == p16_sel);
+    s0_hex("pila16", "ctx_esp", CTXV(ctx, CTX_ESP_OFF));
+    s0_dec("pila16", "ctx_cs_plano", CTXV(ctx, CTX_CS) == p16_cs);
+    s0_dec("pila16", "marco_bajo_sp", (ULONG)r >= p16_base && (ULONG)r < p16_base + (ESP16 & 0xFFFFu));
+    s0_dec("pila16", "ctx_bajo_sp", (ULONG)ctx >= p16_base && (ULONG)ctx < p16_base + (ESP16 & 0xFFFFu));
+    s0_dec("pila16", "ss_entrada_plano", s[5] == p16_ss);
+    s0_dec("pila16", "cs_entrada_plano", s[0] == p16_cs);
+    return XCPT_CONTINUE_EXECUTION;   /* the selector of SS is of the LDT: rejected [PROV] */
+}
+
+static void pila_invalida(const char *v, EXCEPTIONREGISTRATIONRECORD *r)
+{
+    void *p = 0;
+    ULONG s[6], tam = s0_es(v, "PILA16_ENTREGA") ? 0x10000u : 0x1000u;
+
+    xp_segs(s);
+    p16_cs = s[0];
+    p16_ss = s[5];
+    r->ExceptionHandler = s0_es(v, "PILA16_ENTREGA") ? pila16 : continuar;
+    DosSetExceptionHandler(r);
+    if (s0_es(v, "MARCO_MEMORIA"))
+        xp_falla_esp(0x30000000u);   /* below the system region, never allocated in this process */
+    s0_dec(caso, "alloc", DosAllocMem(&p, tam, PAG_READ | PAG_WRITE | PAG_COMMIT));
+    p16_base = (ULONG)p;
+    p16_sel = ((ULONG)p >> 13) | 7u;   /* tiled selector (D-279): data, B = 0, limit tam - 1 */
+    xp_falla_ss(p16_sel, s0_es(v, "PILA16_CORTA") ? 0x10u : s0_es(v, "PILA16_LIMITE") ? 0x2000u : ESP16);
+}
+
+/* PILA16_MEMORIA: the object, and the two flags between the threads. */
+static void *pm_obj;
+static volatile ULONG pm_cargado, pm_listo;
+
+static void __syscall hilo_pila16(ULONG k)
+{
+    EXCEPTIONREGISTRATIONRECORD r = { 0, continuar };
+
+    (void)k;
+    r.prev_structure = 0;
+    DosSetExceptionHandler(&r);
+    xp_falla_ss_espera(((ULONG)pm_obj >> 13) | 7u, 0x8000u, &pm_cargado, &pm_listo);
+}
+
+static void pila16_memoria(void)
+{
+    ULONG t = 0;
+    ULONG i;
+
+    s0_dec(caso, "alloc", DosAllocMem(&pm_obj, 0x10000u, PAG_READ | PAG_WRITE | PAG_COMMIT));
+    s0_dec(caso, "crear", DosCreateThread(&t, hilo_pila16, 0, CREATE_READY | STACK_COMMITTED, 0x4000));
+    for (i = 0; i < 1000 && !pm_cargado; i++)
+        DosSleep(1);
+    s0_dec(caso, "cargado", pm_cargado);
+    s0_dec(caso, "free", DosFreeMem(pm_obj));
+    pm_listo = 1;
+    DosWaitThread(&t, DCWW_WAIT);   /* the process ends before (cause 5) */
+    s0_dec(caso, "no_termino", 1);
 }
 
 /* A context of this thread, valid, whose target is xp_cargo_mal. */
@@ -352,6 +443,13 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         DosSetExceptionHandler(&r[1]);
         x.ExceptionNum = modo == 6 ? 0xE0001250u : modo == 7 ? 0xE0001251u : 0xE0001252u;
         s0_dec(caso, "raise", DosRaiseException(&x));
+    } else if (s0_es(v, "MARCO_MEMORIA") || s0_es(v, "PILA16_CORTA") || s0_es(v, "PILA16_LIMITE") ||
+               s0_es(v, "PILA16_ENTREGA")) {
+        caso = "pila";
+        pila_invalida(v, &r[1]);
+    } else if (s0_es(v, "PILA16_MEMORIA")) {
+        caso = "pila16_memoria";
+        pila16_memoria();
     } else if (s0_es(v, "HILOS_FS")) {
         caso = "hilos_fs";
         hilos_fs();

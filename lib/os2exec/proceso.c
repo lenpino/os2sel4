@@ -15,6 +15,7 @@
 #define HANDLES_INICIALES 3u    /* 0, 1 and 2 towards the console (D-126), without a parent (D-287, 3) */
 #define ORD_THREAD_ENTRY 0xFFF3u   /* DOS_THREAD_ENTRY, exported by DOSCALLS (Spec S10, R7) */
 #define ORD_TERM_ENTRY 0xFFF6u     /* DOS_TERM_ENTRY, exported by DOSCALLS (Spec S13, R1) */
+#define ORD_XCPT_ENTRY 0xFFF9u     /* DOS_XCPT_ENTRY, exported by DOSCALLS (Spec H7b, R2) */
 #define PILA_HILO 8u               /* [top - 8] = pfn, [top - 4] = param (DOS_THREAD_ENTRY) */
 
 static enum os_status fallar(struct os2exec_error *e, enum os_status st, const char *detalle, uint32_t valor)
@@ -320,7 +321,9 @@ static uint32_t entrada_privada(const struct os2exec *x, const struct os2exec_pr
  * DosCreateThread, in p->eip_hilo (0 if that DOSCALLS lacks it: then no
  * created thread can start); and, since Spec S13 (R1), DOS_TERM_ENTRY
  * (0xFFF6), the entry of thread 1 for the exit routines, in p->eip_term (0
- * if that DOSCALLS lacks it).
+ * if that DOSCALLS lacks it); and, since Spec H7b (R2), DOS_XCPT_ENTRY
+ * (0xFFF9), where the monitor delivers an exception, in p->eip_xcpt (0 if that
+ * DOSCALLS lacks it: then no exception is delivered).
  */
 static enum os_status trampolin(const struct os2exec *x, struct os2exec_proc *p, uint32_t *eip,
                                 struct os2exec_error *e)
@@ -329,6 +332,7 @@ static enum os_status trampolin(const struct os2exec *x, struct os2exec_proc *p,
         return fallar(e, OS_NOT_FOUND, "DOS_TRAMPOLINE", OS2EXEC_ORD_TRAMPOLINE);
     p->eip_hilo = entrada_privada(x, p, ORD_THREAD_ENTRY);
     p->eip_term = entrada_privada(x, p, ORD_TERM_ENTRY);
+    p->eip_xcpt = entrada_privada(x, p, ORD_XCPT_ENTRY);
     return OS_OK;
 }
 

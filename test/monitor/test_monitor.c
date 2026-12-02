@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "contexto.h"
+#include "marco.h"
 #include "cs16.h"
 #include "gdt.h"
 #include "ldt.h"
@@ -870,6 +871,100 @@ static void contexto_partes(void)
     CHECK_EQ(contexto_construir(r, &a, desc_prueba, 0, &n), CTX_RECHAZO + CTX_CS);
 }
 
+/* --- Frame of a delivered exception (Spec H7b, R2; decision of 2 December 2026) ------------- */
+
+#define AR_PLANO 0xC0F3u          /* flat data, B = 1 */
+#define AR_16 0x00F3u             /* tiled data of the LDT, B = 0 (D-275, 3) */
+#define AR_ABAJO_16 0x00F7u       /* expand-down data, B = 0 */
+
+static uint32_t leer32m(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static void marco_ubicacion(void)
+{
+    struct ctx_seg ss = { SEL_DATOS, 0, 0xFFFFFFFFu, AR_PLANO };
+    uint32_t f = 0xEEEEEEEEu;
+
+    /* Flat: f below ESP, aligned to 4. */
+    CHECK_EQ(marco_ubicar(&ss, 0x3F000u, MARCO_TAM, &f), MARCO_OK);
+    CHECK_EQ(f, (0x3F000u - MARCO_TAM) & ~3u);
+    CHECK_EQ(marco_ubicar(&ss, 0x3F003u, MARCO_TAM, &f), MARCO_OK);
+    CHECK_EQ(f & 3u, 0);
+    CHECK(f + MARCO_TAM <= 0x3F003u);
+    /* 16 bits (B = 0): only SP, at the linear base + SP. */
+    ss = (struct ctx_seg){ 0x47u, 0x80000u, 0xFFFFu, AR_16 };
+    CHECK_EQ(marco_ubicar(&ss, 0x12340800u, MARCO_TAM, &f), MARCO_OK);
+    CHECK_EQ(f, (0x80800u - MARCO_TAM) & ~3u);
+    /* SP below the frame, a frame past the limit, and SS unusable. */
+    f = 0xEEEEEEEEu;
+    CHECK_EQ(marco_ubicar(&ss, 0x10u, MARCO_TAM, &f), MARCO_SP_CORTO);
+    CHECK_EQ(f, 0xEEEEEEEEu);
+    ss.limite = 0xFFFu;
+    CHECK_EQ(marco_ubicar(&ss, 0x2000u, MARCO_TAM, &f), MARCO_LIMITE);
+    CHECK_EQ(marco_ubicar(&ss, 0x1000u, MARCO_TAM, &f), MARCO_OK);   /* the last byte is at the limit */
+    CHECK_EQ(marco_ubicar(&ss, 0x1001u, MARCO_TAM, &f), MARCO_LIMITE);
+    ss.ar |= 0x10000u;
+    CHECK_EQ(marco_ubicar(&ss, 0x800u, MARCO_TAM, &f), MARCO_SS_INUTILIZABLE);
+    /* Expand-down: valid offsets above the limit, up to 0xFFFF. */
+    ss = (struct ctx_seg){ 0x4Fu, 0x90000u, 0x0FFFu, AR_ABAJO_16 };
+    CHECK_EQ(marco_ubicar(&ss, 0x2000u, MARCO_TAM, &f), MARCO_OK);
+    CHECK_EQ(marco_ubicar(&ss, 0x1000u + MARCO_TAM - 1u, MARCO_TAM, &f), MARCO_LIMITE);
+    /* Above 4 GB without wrapping. */
+    ss = (struct ctx_seg){ SEL_DATOS, 0xFFFFF000u, 0xFFFFFFFFu, AR_PLANO };
+    CHECK_EQ(marco_ubicar(&ss, 0x2000u, MARCO_TAM, &f), MARCO_4G);
+}
+
+static void marco_contenido(void)
+{
+    struct ctx_estado e;
+    uint8_t buf[MARCO_TAM], r[CTX_TAM];
+    const uint8_t *rep = buf + 0x0C, *ctx = buf + 0x0C + MARCO_REP;
+    const uint32_t f = 0x3EF00u;
+
+    ctx_base(&e, r);
+    e.eip = 0x1208Fu;
+    e.esp = 0x12340800u;          /* the ESP of the fault, also with high bits */
+    e.seg[CTX_SS].sel = 0x47u;
+    e.ecx = 0x10u;
+    marco_llenar(buf, f, &e, 0x1208Fu, 0xC0000005u, 2, 1, 0x10);
+    CHECK_EQ(leer32m(buf), 0);
+    CHECK_EQ(leer32m(buf + 4), f + 0x0C);
+    CHECK_EQ(leer32m(buf + 8), f + 0x0C + MARCO_REP);
+    CHECK_EQ(leer32m(rep), 0xC0000005u);
+    CHECK_EQ(leer32m(rep + 4), 0);           /* flags */
+    CHECK_EQ(leer32m(rep + 8), 0);           /* NestedExceptionReportRecord */
+    CHECK_EQ(leer32m(rep + 0x0C), 0x1208Fu);
+    CHECK_EQ(leer32m(rep + 0x10), 2);
+    CHECK_EQ(leer32m(rep + 0x14), 1);
+    CHECK_EQ(leer32m(rep + 0x18), 0x10);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_FLAGS), CTX_CONTROL | CTX_INTEGER | CTX_SEGMENTS);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_ESP), 0x12340800u);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_SS), 0x47u);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_EIP), 0x1208Fu);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_CS), SEL_CODIGO);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_FS), SEL_TIB);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_ECX), 0x10u);
+    CHECK_EQ(leer32m(ctx + CTX_OFF_EFLAGS), 0x202u);
+    /* Without parameters, the slots stay 0. */
+    marco_llenar(buf, f, &e, 0x1208Fu, 0xC000009Bu, 0, 7, 7);
+    CHECK_EQ(leer32m(rep + 0x14), 0);
+    CHECK_EQ(leer32m(rep + 0x18), 0);
+}
+
+static void marco_respuestas(void)
+{
+    CHECK_EQ(marco_respuesta_valida(MARCO_TERMINAR, 0, 0, 0, 0xF0000000u), 1);
+    CHECK_EQ(marco_respuesta_valida(MARCO_ENTREGAR, 0xC0000005u, 2, 0x1C001000u, 0xF0000000u), 1);
+    CHECK_EQ(marco_respuesta_valida(MARCO_ENTREGAR, 0, 0, 0x1C001000u, 0xF0000000u), 0);   /* number 0 */
+    CHECK_EQ(marco_respuesta_valida(MARCO_ENTREGAR, 0xC0000005u, 3, 0x1C001000u, 0xF0000000u), 0);
+    CHECK_EQ(marco_respuesta_valida(MARCO_ENTREGAR, 0xC0000005u, 2, 0, 0xF0000000u), 0);
+    CHECK_EQ(marco_respuesta_valida(MARCO_ENTREGAR, 0xC0000005u, 2, 0xF0000000u, 0xF0000000u), 0);
+    CHECK_EQ(marco_respuesta_valida(0, 0, 0, 0, 0xF0000000u), 0);
+    CHECK_EQ(marco_respuesta_valida(3, 0xC0000005u, 0, 0x1C001000u, 0xF0000000u), 0);
+}
+
 int main(void)
 {
     PRUEBA(descriptores);
@@ -893,5 +988,8 @@ int main(void)
     PRUEBA(contexto_eflags);
     PRUEBA(contexto_partes);
     PRUEBA(contexto_gdt_entrada);
+    PRUEBA(marco_ubicacion);
+    PRUEBA(marco_contenido);
+    PRUEBA(marco_respuestas);
     return PRUEBA_FIN();
 }

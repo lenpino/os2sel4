@@ -5,10 +5,13 @@
 # OS2_ESTADISTICAS: as in h7 (the os2 server does not link without it yet).
 
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
+# Spec H7b, R2: VIOKBDP.TXT goes to COM2 when it is closed (as in h6bk).
+target_compile_definitions(files PRIVATE OS2_FILES_VOLCADO)
 
 set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 os2sel4_cpio(time memory objects proc console files pipes monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL
-    ${S0}/XCLANZA.EXE ${S0}/XCPRUEBA.EXE ${S0}/EXCEPCIONES.EXE)
+    ${S0}/XCLANZA.EXE ${S0}/XCPRUEBA.EXE ${S0}/EXCEPCIONES.EXE
+    ${GUEST}/VIOCALLS.DLL ${GUEST}/KBDCALLS.DLL ${S0}/VIOKBDP.EXE)   # Spec H7b, R2: the dual PUNTERO (D-302)
 set(OS2SEL4_CPIO_OBJECT ${OS2SEL4_CPIO_OBJECT} PARENT_SCOPE)

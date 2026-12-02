@@ -404,6 +404,24 @@ ULONG __syscall xcpt_unwind_c(REG *destino, ULONG ip, const REP *p, ULONG *ctx)
     return ERROR_INVALID_FUNCTION;
 }
 
+/*
+ * An exception of the hardware (Spec H7b, R2; D-297, D-299), from
+ * DOS_XCPT_ENTRY with the frame that the monitor wrote: the report record
+ * (number, flags 0, NestedExceptionReportRecord 0, ExceptionAddress = the
+ * linear EIP of the fault, the parameters of os2) and the context of the fault
+ * (ContextFlags 7). The same dispatcher as 356: continuing loads the context
+ * through monitor.context (the instruction runs again [OBS CONTINUAR]); an
+ * unresolved one is the termination of D-303. Never returns.
+ */
+void __syscall xcpt_hw_c(REP *rep, ULONG *ctx)
+{
+    if (despachar(rep, ctx) == CONTINUAR) {
+        DOS_XCPT_CONTEXT((ULONG)ctx);   /* does not return if the monitor loads it */
+        fin(FIN_CONTEXTO, rep->num, rep->addr);
+    }
+    terminar_sin_resolver(rep, ctx);
+}
+
 /* --- Wrapper of DosExit (decision 1) ---------------------------------------------------- */
 
 /* 1 if the calling thread is in an unresolved termination. */

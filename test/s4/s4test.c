@@ -35,6 +35,7 @@
 #include "gen_objects_client.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
+#include "gen_os2proc_const.h"
 #include "gen_task_client.h"
 #include "gen_vmctl_client.h"
 #include "os2exec.h"
@@ -123,8 +124,15 @@ uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, ui
 }
 
 uint32_t os2proc_exception(const struct gen_caller *caller, uint32_t kind, uint32_t vector, uint32_t error,
-                           uint32_t eip, uint32_t addr, uint32_t eax, uint32_t ebx, uint32_t esp)
+                           uint32_t eip, uint32_t addr, uint32_t eax, uint32_t ebx, uint32_t esp, const uint8_t *datos,
+                           uint32_t datos_len, uint32_t *action, uint32_t *number, uint32_t *nparam, uint32_t *info0,
+                           uint32_t *info1, uint32_t *entry)
 {
+    /* Spec H7b, R2: this test personality never delivers; the monitor does not return to the guest. */
+    (void)datos;
+    (void)datos_len;
+    *action = GEN_OS2PROC_ACTION_TERMINATE;
+    *number = *nparam = *info0 = *info1 = *entry = 0;
     if (!es_actual(caller))
         falla("os2proc.exception de otro llamador", caller->pid);
     if (esperando_centinela)

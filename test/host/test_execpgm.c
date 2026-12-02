@@ -52,7 +52,7 @@ bool gen_monitor_open_mode(uint32_t m, gen_word_t *o) { *o = os2name_modo(m); re
 bool gen_monitor_dup_target(uint32_t d, gen_word_t *o) { *o = os2name_destino_dup(d); return true; }
 bool gen_monitor_pipe_size(uint32_t c, gen_word_t *o) { *o = os2name_tam_pipe(c); return true; }
 uint32_t gen_monitor_file_name(uint32_t a, uint8_t *b, uint32_t c, uint32_t *l) { (void)a; (void)b; (void)c; (void)l; return 0; }
-uint32_t gen_raise_exception(uint32_t a, uint32_t b, uint32_t c) { (void)a; (void)b; (void)c; return 0x4000; }
+uint32_t gen_raise_exception(uint32_t a, uint32_t b, uint32_t c, uint32_t e, uint32_t f) { (void)a; (void)b; (void)c; (void)e; (void)f; return 0x4000; }
 
 uint32_t gen_internal_error(uint32_t a, uint32_t b, uint32_t st)
 {

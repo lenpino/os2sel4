@@ -9,3 +9,12 @@ excluir autoprueba.fila
 # Bytes 6 to 9 of the KBDKEYINFO of 16 bits are the time of the last key.
 excluir kbdcharin_nowait.bytes
 excluir kbdpeek.bytes
+# VIOKBDP (Spec H7b, R2; D-302), the reference VIOKBD-PUNTERO: dir is the
+# linear address of the faulting instruction in each system; info1 is the
+# selector that each one reports: 0x5C in ArcaOS, whose meaning is unknown
+# [DESC], and the selector without descriptor with RPL 0 in os2sel4 [PROV,
+# D-279 (2)]. xcpt and info0 are compared.
+[PUNTERO]
+excluir puntero.dir
+excluir puntero.info1
+[*]

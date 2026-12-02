@@ -3,8 +3,10 @@
 # OS/2 server finds its address in the entry table, and since Spec S10 (R7)
 # DOS_THREAD_ENTRY at 0xFFF3, the entry of the threads of DosCreateThread,
 # and since Spec S13 (R2) DOS_TERM_ENTRY at 0xFFF6, the entry of thread 1
-# restarted for the exit routines.
+# restarted for the exit routines, and since Spec H7b (R2) DOS_XCPT_ENTRY at
+# 0xFFF9, where the monitor delivers an exception of the hardware.
 # The loader rejects any import of 0xFF00-0xFFFF.
 export DOS_TRAMPOLINE.65522
 export DOS_THREAD_ENTRY.65523
 export DOS_TERM_ENTRY.65526
+export DOS_XCPT_ENTRY.65529

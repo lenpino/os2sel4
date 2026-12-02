@@ -155,8 +155,10 @@ uint32_t gen_monitor_ptr16(uint32_t selofs, int escribe, uint32_t *lineal)
     return limite - off + 1;
 }
 
-uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
+uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr, uint32_t escribe, uint32_t selofs)
 {
+    (void)escribe;
+    (void)selofs;
     (void)id_dll;
     (void)ordinal;
     n_excepciones++;

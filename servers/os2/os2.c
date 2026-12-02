@@ -99,6 +99,7 @@
 #include "gen_objects_client.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
+#include "gen_os2proc_const.h"
 #include "gen_os2sem_demux.h"
 #include "gen_os2sys_demux.h"
 #include "gen_task_client.h"
@@ -124,6 +125,13 @@
 #define TIPO_INTERNO 5u            /* internal error (D-92), also a fault of the monitor */
 #define TIPO_PROTOCOLO 6u          /* startup protocol violated (D-150) */
 
+/* Causes of the end of an exception decided by DOSCALLS (os2proc.xcpt_end, Spec H7b, R1) and, 5, by the monitor (R2). */
+#define XCPT_FIN_SIN_RESOLVER 1u
+#define XCPT_FIN_REGISTRO 2u
+#define XCPT_FIN_ORDEN 3u
+#define XCPT_FIN_CONTEXTO 4u
+#define XCPT_FIN_PILA 5u   /* Spec H7b, R2: kind 7 of os2proc.exception, an invalid frame [PROV, D-299] */
+
 /* Services of the personality (idl/os2/). */
 #define SRV_OS2SYS 2u
 #define SRV_OS2PROC 3u
@@ -141,7 +149,7 @@ static struct fin {
     uint32_t eip;
     int mod;                   /* registry index of the module, or -1 */
     uint32_t off;
-    uint32_t vector;           /* Spec H7, R2: the vector of an exception (kind 1); in FIN_XCPT, the XCPT_* number */
+    uint32_t vector;           /* in FIN_EXCEPCION and FIN_XCPT, the XCPT_* number (Spec H7b, R2), or 0 */
 } fines[OS2EXEC_MAX_PROCS];
 
 /* Child processes (Spec H7, R2; D-286): the tree, the results and the deferred replies. */
@@ -155,14 +163,15 @@ static struct os2hijos hijos;
 #define RESULT_HARDERROR 14u   /* observed codeResult of TC_HARDERROR (D-203), no meaning attributed */
 
 /*
- * codeResult of TC_EXCEPTION (Spec H7, decision of implementation of R2): the
- * 16 low bits of the number of the exception, an INFERRED rule that matches
- * 5, 155 and 4660 of R0; H7b confirms or corrects it. The number of a cause
- * comes from the architecture part (arch.h, D-143); without one, 0.
+ * codeResult of TC_EXCEPTION (Spec H7, decision of implementation of R2;
+ * D-303, 1): the 16 low bits of the number of the exception, an INFERRED rule
+ * that matches 5, 155 and 4660 of R0. Since Spec H7b (R2) the number is the
+ * translation by cause of the report (arch_traducir), kept in the end; a
+ * cause without number, 0.
  */
 static uint32_t resultado_excepcion(const struct fin *f)
 {
-    return arch_numero_excepcion(f->codigo, f->vector) & 0xFFFFu;
+    return f->vector & 0xFFFFu;
 }
 
 /* RESULTCODES of the end f of a process (HIJOS; D-203 for 295). */
@@ -832,9 +841,9 @@ static void fin_exit(struct os2exec_proc *p, uint32_t codigo)
     programar(p, &f);
 }
 
-static void fin_excepcion_v(struct os2exec_proc *p, uint32_t tipo, uint32_t vector, uint32_t eip, int buscar)
+static void fin_excepcion_v(struct os2exec_proc *p, uint32_t tipo, uint32_t numero, uint32_t eip, int buscar)
 {
-    struct fin f = { 1, FIN_EXCEPCION, tipo, eip, -1, 0, vector };
+    struct fin f = { 1, FIN_EXCEPCION, tipo, eip, -1, 0, numero };
     uint32_t mod = 0, off = 0;
 
     /* Module and offset from the registry (D-90). */
@@ -847,7 +856,7 @@ static void fin_excepcion_v(struct os2exec_proc *p, uint32_t tipo, uint32_t vect
 
 static void fin_excepcion(struct os2exec_proc *p, uint32_t tipo, uint32_t eip, int buscar)
 {
-    fin_excepcion_v(p, tipo, 0xFFFFFFFFu, eip, buscar);
+    fin_excepcion_v(p, tipo, 0, eip, buscar);
 }
 
 /* Spec H7b, R1: the end of an exception that the chain did not resolve (os2proc.xcpt_end). */
@@ -952,18 +961,104 @@ uint32_t os2proc_thread_start(const struct gen_caller *caller, uint32_t *eip, ui
     return 0;
 }
 
+/*
+ * Exception or unexpected exit reported by the monitor (D-89, D-90; Spec
+ * H7b, R2: D-297 modifies D-90). The OS/2 server translates the cause
+ * (arch_traducir, D-302) and decides, without any outgoing IPC (D-297, 3):
+ * ACTION_DELIVER, with the number, the parameters and DOS_XCPT_ENTRY of the
+ * DOSCALLS of the process, when the cause has a number, the chain of the
+ * thread is not empty (pexchain), DOSCALLS has that entry and the process is
+ * not ending (D-297, section 7 of the spec: an end in course answers
+ * ACTION_TERMINATE); else ACTION_TERMINATE and the end of every exception,
+ * with the translated number for the RESULTCODES. An empty chain has no
+ * handler to tell, so the end is the same as without H7b [PROPIA]. kind 7
+ * (KIND_INVALID_FRAME): the monitor could not write the frame of a delivery;
+ * the end keeps the number of the original exception [PROV, D-299].
+ */
+#define END_OF_CHAIN 0xFFFFFFFFu   /* bsexcpt.h */
+
+_Static_assert(ARCH_ACCESO_LECTURA == GEN_OS2PROC_ACCESS_READ && ARCH_ACCESO_ESCRITURA == GEN_OS2PROC_ACCESS_WRITE &&
+                   ARCH_ACCESO_ESPACIO == GEN_OS2PROC_ACCESS_SPACE && ARCH_ACCESO_LIMITE == GEN_OS2PROC_ACCESS_LIMIT,
+               "the values of acceso of arch.h are those of the IDL");
+
+/* A little-endian u32 of datos at off, or 0 if datos is shorter. */
+static uint32_t dato(const uint8_t *datos, uint32_t len, uint32_t off)
+{
+    if (datos == 0 || len < off + 4u)
+        return 0;
+    return (uint32_t)datos[off] | (uint32_t)datos[off + 1] << 8 | (uint32_t)datos[off + 2] << 16 |
+           (uint32_t)datos[off + 3] << 24;
+}
+
+/* «os2: excepcion pid= kind= vector= error= addr= eip=», the start of the line of a
+ * delivery or of an invalid frame (Spec H7b, R2); the caller ends it. */
+static void log_excepcion(struct os2exec_proc *p, uint32_t kind, uint32_t vector, uint32_t error, uint32_t addr,
+                          uint32_t eip)
+{
+    kal42_puts("os2: excepcion pid=");
+    kal42_put_dec(pid_de(p));
+    kal42_puts(" kind=");
+    kal42_put_dec(kind);
+    kal42_puts(" vector=");
+    kal42_put_dec(vector);
+    kal42_puts(" error=");
+    kal42_put_hex(error);
+    kal42_puts(" addr=");
+    kal42_put_hex(addr);
+    kal42_puts(" eip=");
+    kal42_put_hex(eip);
+}
+
 uint32_t os2proc_exception(const struct gen_caller *caller, uint32_t kind, uint32_t vector, uint32_t error,
-                           uint32_t eip, uint32_t addr, uint32_t eax, uint32_t ebx, uint32_t esp)
+                           uint32_t eip, uint32_t addr, uint32_t eax, uint32_t ebx, uint32_t esp, const uint8_t *datos,
+                           uint32_t datos_len, uint32_t *action, uint32_t *number, uint32_t *nparam, uint32_t *info0,
+                           uint32_t *info1, uint32_t *entry)
 {
     struct os2exec_proc *p = proceso(caller);
+    const struct arch_falla f = { kind, vector, error, addr, dato(datos, datos_len, GEN_OS2PROC_DATOS_INSN_OFF),
+                                  dato(datos, datos_len, GEN_OS2PROC_DATOS_ACCESO_OFF) };
+    uint32_t pexchain = datos_len >= GEN_OS2PROC_DATOS_LEN ? dato(datos, datos_len, GEN_OS2PROC_DATOS_PEXCHAIN_OFF) : 0;
+    struct arch_xcpt xc = { 0, 0, { 0, 0 } };
+    uint32_t slot;
+    int traducida;
 
-    (void)error;
-    (void)addr;
     (void)eax;
     (void)ebx;
     (void)esp;
-    if (p != 0)
-        fin_excepcion_v(p, kind, vector, eip, 1);   /* the vector, for RESULTCODES (Spec H7, R2) */
+
+    *action = GEN_OS2PROC_ACTION_TERMINATE;
+    *number = *nparam = *info0 = *info1 = *entry = 0;
+    if (p == 0)
+        return 0;
+    slot = (uint32_t)(p - x.procs);
+    if (kind == GEN_OS2PROC_KIND_INVALID_FRAME) {
+        log_excepcion(p, kind, vector, error, addr, eip);
+        kal42_puts(" -> marco invalido\n");
+        fin_xcpt(p, XCPT_FIN_PILA, vector, eip);
+        return 0;
+    }
+    traducida = arch_traducir(&f, &xc);
+    if (traducida && pexchain != END_OF_CHAIN && p->eip_xcpt != 0 && !os2term_activa(&terms[slot]) &&
+        !fines[slot].pendiente) {
+        *action = GEN_OS2PROC_ACTION_DELIVER;
+        *number = xc.numero;
+        *nparam = xc.nparam;
+        *info0 = xc.info[0];
+        *info1 = xc.info[1];
+        *entry = p->eip_xcpt;
+        log_excepcion(p, kind, vector, error, addr, eip);
+        kal42_puts(" -> entregar numero=");
+        kal42_put_hex(xc.numero);
+        kal42_puts(" info0=");
+        kal42_put_hex(xc.info[0]);
+        kal42_puts(" info1=");
+        kal42_put_hex(xc.info[1]);
+        kal42_puts("\n");
+        return 0;
+    }
+    /* No line of its own: the existing path logs «os2: fin … motivo=excepcion», and the
+     * COM2 of the images before R2 (S13, H6b, S10, S11) stays the same. */
+    fin_excepcion_v(p, kind, traducida ? xc.numero : 0, eip, 1);
     return 0;
 }
 
@@ -1177,10 +1272,6 @@ uint32_t os2proc_query_module_name(const struct gen_caller *caller, uint32_t hmo
  * through the path of every end (programar), so its exit routines run
  * (D-250) and a second end while one is scheduled changes nothing.
  */
-#define XCPT_FIN_SIN_RESOLVER 1u
-#define XCPT_FIN_REGISTRO 2u
-#define XCPT_FIN_ORDEN 3u
-#define XCPT_FIN_CONTEXTO 4u
 
 void os2proc_xcpt_end(const struct gen_caller *caller, uint32_t cause, uint32_t number, uint32_t eip)
 {

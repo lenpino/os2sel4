@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Checks the own tests of the image h7b (Spec H7b, R1; test/h7b/README.md).
 
-Usage: h7b_comprobar.py <com1.log> <serial.log (COM2)>
+Usage: h7b_comprobar.py <com1.log> <serial.log (COM2)> [<directory>]
+
+With a directory, it also writes there the files that the files server
+dumped on COM2 (OS2_FILES_VOLCADO, Spec H7b, R2: VIOKBDP.TXT), as
+scripts/h6bk_comprobar.py does.
 
 The dual comparison of the variants of EXCEPCIONES is done by
 scripts/s0-compare.py (scripts/test-h7b.sh). This script checks:
@@ -19,9 +23,13 @@ printing each difference.
 
 import re
 import sys
+from pathlib import Path
+
+from h6bk_comprobar import volcados
 
 # bsedos.h (docs/fuentes.md, «Procesos, handles, pipes y excepciones»).
 TC_EXIT = 0
+NO_ERROR = 0                                         # bseerr.h
 TC_EXCEPTION = 4
 # bsexcpt.h.
 XCPT_PROCESS_TERMINATE = 0xC0010001
@@ -47,6 +55,12 @@ MASCARA_VMCALL = 0xF          # EBX, ESI, EDI and EBP
 # The exception numbers that the probes raise (test/s0/excepciones/excepciones.c
 # and test/h7b/xcprueba.c).
 XCPT_USUARIO = 0xE0001234
+# bsexcpt.h, the access fault, and the exit code of the handler of the access
+# faults of EXCEPCIONES (S0_XCPT_SALIDA, test/s0/lib/s0.h).
+XCPT_ACCESS_VIOLATION = 0xC0000005
+XCPT_ILLEGAL_INSTRUCTION = 0xC000001C
+S0_XCPT_SALIDA = 99
+CAUSA_PILA = 5                                       # os2proc.xcpt_end and kind 7 (Spec H7b, R2)
 
 
 def resultado(numero):
@@ -75,14 +89,28 @@ RESULTCODES = {
     "ANIDADA_SW": SALIDA, "UNWIND_AUSENTE": SALIDA,
     "RECHAZO_LDT_CS": SALIDA, "RECHAZO_LDT_SS": SALIDA, "RECHAZO_LDT_DS": SALIDA,   # PROV (1 December 2026)
     "HILOS_FS": SALIDA,
+    "VIOKBDP": (TC_EXIT, S0_XCPT_SALIDA),           # R2: its handler ends with 99 (lib/xcpt.c)
     # Conditions 1 and 2 of 2 December 2026: the first codes always.
     "REENT_AV_DES": EXCEPCION(0xE0001250), "REENT_DESENR": EXCEPCION(0xE0001251),
     "UNWIND0_EN_AVISO": EXCEPCION(0xE0001252),
+    # Spec H7b, R2: invalid frames [PROV, D-299] and a delivery on a 16-bit stack.
+    "MARCO_MEMORIA": EXCEPCION(XCPT_ILLEGAL_INSTRUCTION), "PILA16_CORTA": EXCEPCION(XCPT_ILLEGAL_INSTRUCTION),
+    "PILA16_LIMITE": EXCEPCION(XCPT_ILLEGAL_INSTRUCTION), "PILA16_MEMORIA": EXCEPCION(XCPT_ILLEGAL_INSTRUCTION),
+    "PILA16_ENTREGA": EXCEPCION(XCPT_ILLEGAL_INSTRUCTION),
+    # Spec H7b, R2: the faults of the hardware, delivered.
+    "BUSCAR": EXCEPCION(XCPT_ACCESS_VIOLATION),     # OBS HIJO_BUSCAR: 4 and 5
+    "CONTINUAR": SALIDA, "PILA": SALIDA, "ANIDADA": SALIDA,
+    **{v: (TC_EXIT, S0_XCPT_SALIDA) for v in ("LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
+                                              "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
+                                              "PRIVILEGIADA")},
 }
 
 # Ends of os2proc.xcpt_end in COM2: (cause, number), with how many of each.
 FINES_XCPT = {
     (CAUSA_SIN_RESOLVER, XCPT_USUARIO): 3,           # NOCONT, DIRECTO_USR, NOCONT_HIJO
+    (CAUSA_SIN_RESOLVER, XCPT_ACCESS_VIOLATION): 1,  # BUSCAR (R2)
+    (CAUSA_PILA, XCPT_ILLEGAL_INSTRUCTION): 4,       # MARCO_MEMORIA, PILA16_CORTA, PILA16_LIMITE, PILA16_MEMORIA (R2)
+    (CAUSA_CONTEXTO, XCPT_ILLEGAL_INSTRUCTION): 1,   # PILA16_ENTREGA: continuing with SS of the LDT (R2)
     (CAUSA_CONTEXTO, 0xE0001236): 1,
     (CAUSA_REGISTRO, 0xE0001237): 1,
     (CAUSA_REGISTRO, 0xE0001238): 1,
@@ -94,8 +122,11 @@ FINES_XCPT = {
     (CAUSA_SIN_RESOLVER, 0xE0001252): 1,
 }
 # Rejections of monitor.context in COM2 (monitor/monitor.c).
-RECHAZOS = {"motivo=selector seg=cs": 3, "motivo=selector seg=ss": 2, "motivo=selector seg=ds": 2,
+RECHAZOS = {"motivo=selector seg=cs": 3, "motivo=selector seg=ss": 3, "motivo=selector seg=ds": 2,
             "motivo=ilegible": 1}
+# Invalid frames (monitor/monitor.c, Spec H7b, R2).
+MARCOS = {"monitor: marco invalido motivo=memoria": 2, "monitor: marco invalido motivo=sp": 1,
+          "monitor: marco invalido motivo=limite": 1}
 
 LINEA = re.compile(r"^S0 ([A-Z0-9_]+)\.(\S+) (\w+)=(.*)$")
 
@@ -139,9 +170,16 @@ def llamadas(lineas, caso):
 
 
 def main(argv):
-    if len(argv) != 3:
+    if len(argv) not in (3, 4):
         print(__doc__)
         return 2
+    if len(argv) == 4:
+        try:
+            dumps, _ = volcados(Path(argv[2]).read_bytes().replace(b"\r\n", b"\n"))
+        except EOFError:
+            dumps = {}
+        for nombre, cuerpo in dumps.items():
+            Path(argv[3], nombre).write_bytes(cuerpo)
     resultados, corridas = leer_com1(argv[1])
     com2 = open(argv[2], encoding="latin-1").read()
     fallas = []
@@ -237,6 +275,21 @@ def main(argv):
     igual("COM2: fines de os2proc.xcpt_end", fines, FINES_XCPT)
     for texto, n in RECHAZOS.items():
         igual(f"COM2: «monitor: contexto rechazado {texto}»", com2.count(f"monitor: contexto rechazado {texto}"), n)
+
+    for texto, n in MARCOS.items():
+        igual(f"COM2: «{texto}»", com2.count(texto), n)
+    # PILA16_MEMORIA: the invalid frame of a 16-bit stack (SS with its base, not the flat 0).
+    igual("COM2: marco inválido por memoria con la base de un segmento de 16 bits",
+          len(re.findall(r"monitor: marco invalido motivo=memoria ss_base=0x[1-9a-f][0-9a-f]* esp=0x8000\b", com2)), 1)
+    c = corrida("PILA16_MEMORIA")
+    igual("PILA16_MEMORIA: el hilo 2 cargó SS", valor(c, "pila16_memoria.cargado"), 1)
+    igual("PILA16_MEMORIA: DosFreeMem", valor(c, "pila16_memoria.free"), NO_ERROR)
+    igual("PILA16_MEMORIA: el proceso no siguió", valor(c, "pila16_memoria.no_termino"), None)
+    c = corrida("PILA16_ENTREGA")
+    for k in ("ctx_ss_es_sel", "ctx_cs_plano", "marco_bajo_sp", "ctx_bajo_sp", "ss_entrada_plano", "cs_entrada_plano"):
+        igual(f"PILA16_ENTREGA: {k}", valor(c, f"pila16.{k}"), 1)
+    igual("PILA16_ENTREGA: ctx_esp, el ESP de la falla", valor(c, "pila16.ctx_esp"), 0xABCD8000)
+    igual("PILA16_ENTREGA: número", valor(c, "pila16.num"), XCPT_ILLEGAL_INSTRUCTION)
 
     for f in fallas:
         print(f"h7b_comprobar: {f}")

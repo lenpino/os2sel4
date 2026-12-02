@@ -36,11 +36,15 @@ LOG="$ROOT/out/B-h7b/serial.log"
 COM1_LOG="$ROOT/out/B-h7b/com1.log"
 FIX="$ROOT/test/fixtures/s0"
 # The variants of EXCEPCIONES in the order of XCLANZA (test/h7b/xclanza.c): occurrence n is the nth.
-VARIANTES="CADENA QUITAR_MEDIO DESENROLLAR UNWIND0 NOCONT DESORDEN DIRECTO_USR NOCONT_HIJO"
+VARIANTES="CADENA QUITAR_MEDIO DESENROLLAR UNWIND0 NOCONT DESORDEN DIRECTO_USR
+           BUSCAR CONTINUAR PILA ANIDADA LEER0 RESERVADO SOLOLECTURA SEL_LIBRE SEL_RESERVADO SEL_GDT
+           SEL_LIMITE SEL_SOLOLECTURA DIVISION ILEGAL PRIVILEGIADA NOCONT_HIJO"   # R2: the faults of the hardware
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
-    if grep -aqE 'os2: carga .* falla|monitor: (excepción|error interno|selector)|motivo=excepcion tipo=([3-9]|[1-9][0-9])|bloque invalido' "$LOG"; then
+    # Spec H7b, R2: «monitor: selector» (D-21) is expected for the variants SEL_*; a delivered fault is not an error.
+    # «monitor: excepción de puntero» is expected for VIOKBDP (R2).
+    if grep -aqE 'os2: carga .* falla|monitor: (excepción tipo|error interno)|motivo=excepcion tipo=([3-9]|[1-9][0-9])|bloque invalido' "$LOG"; then
         echo "error en COM2"
         return 2
     fi
@@ -65,8 +69,12 @@ esperar() {
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia "$n" "$FIX/EXCEPCIONES-$v.txt" "$COM1_LOG" 2>&1 |
                     tee -a "$COMPARACION" >&2 || return 1
             done
-            python3 "$ROOT/scripts/h7b_comprobar.py" "$COM1_LOG" "$LOG" 2>&1 | tee -a "$COMPARACION" >&2 || return 1
-            echo "test-h7b: $salida; las ocho variantes coinciden con ArcaOS y las pruebas propias pasan, en $((SECONDS - start)) s"
+            python3 "$ROOT/scripts/h7b_comprobar.py" "$COM1_LOG" "$LOG" "$CORRIDA" 2>&1 | tee -a "$COMPARACION" >&2 || return 1
+            # Spec H7b, R2: VIOKBDP, the dual PUNTERO, against ArcaOS (rules [PUNTERO] of test/s0/viokbd/reglas.txt).
+            [ -f "$CORRIDA/VIOKBDP.TXT" ] || { echo "test-h7b: files no volcó VIOKBDP.TXT" >&2; return 1; }
+            python3 "$ROOT/scripts/s0-compare.py" "$FIX/VIOKBD-PUNTERO.txt" "$CORRIDA/VIOKBDP.TXT" 2>&1 |
+                tee -a "$COMPARACION" >&2 || return 1
+            echo "test-h7b: $salida; las variantes de EXCEPCIONES y VIOKBDP coinciden con ArcaOS y las pruebas propias pasan, en $((SECONDS - start)) s"
             return 0
         fi
         if [ "$rc" -eq 2 ]; then

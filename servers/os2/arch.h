@@ -16,3 +16,28 @@
  * is its 16 low bits (an inferred rule, Spec H7, decisions of R2).
  */
 uint32_t arch_numero_excepcion(uint32_t kind, uint32_t vector);
+
+/*
+ * Spec H7b, R2 (D-297, D-302): the raw data of a report of the monitor
+ * (os2proc.exception) and its translation by cause. acceso is the field of
+ * the same name of the report: the values of ACCESS_* of
+ * idl/os2/os2proc.toml (checked equal at compile time in os2.c).
+ */
+#define ARCH_ACCESO_LECTURA 0x1u
+#define ARCH_ACCESO_ESCRITURA 0x2u
+#define ARCH_ACCESO_ESPACIO 0x8u
+#define ARCH_ACCESO_LIMITE 0x10u
+
+struct arch_falla {
+    uint32_t kind, vector, error, addr, insn, acceso;
+};
+
+struct arch_xcpt {
+    uint32_t numero, nparam, info[2];
+};
+
+/* 1 and the number and parameters of the OS/2 exception of f, or 0 if its cause has no number yet. */
+int arch_traducir(const struct arch_falla *f, struct arch_xcpt *x);
+
+/* 1 if the four bytes insn (little-endian) start a privileged instruction of ring 3 (for #GP(0)). */
+int arch_privilegiada(uint32_t insn);

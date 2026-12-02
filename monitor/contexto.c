@@ -37,6 +37,11 @@ static struct ctx_seg seg_de(uint32_t sel, uint64_t d)
     return s;
 }
 
+struct ctx_seg contexto_segmento(uint32_t sel, uint64_t d)
+{
+    return seg_de(sel, d);
+}
+
 /* A present segment descriptor of ring 3, selected with RPL 3. */
 static int de_anillo3(uint32_t sel, uint64_t d)
 {

@@ -17,16 +17,20 @@ necesita VT-x.
   - `XCPRUEBA.EXE`, las pruebas propias de R1 (sus casos están en el
     comentario de `xcprueba.c`).
 - **Prueba:** `scripts/test-h7b.sh B` espera `S0 XCLANZA.fin` en COM1 y
-  «os2: arranque terminado» en COM2. Compara las ocho corridas de
+  «os2: arranque terminado» en COM2. Compara las 23 corridas de
   `EXCEPCIONES` con sus referencias de ArcaOS (`scripts/s0-compare.py
   --ocurrencia`) y comprueba con `scripts/h7b_comprobar.py` los
   `RESULTCODES`, los casos de `XCPRUEBA` y las líneas de COM2 (los rechazos de
   `monitor.context` y los fines de `os2proc.xcpt_end`). Las expectativas se
   derivan de constantes con nombre de `bsexcpt.h`, `bsedos.h`, `bseerr.h` y la
   IDL.
-- **Fuera de R1:** las variantes que necesitan una falla de hardware
-  entregada a un manejador (`BUSCAR`, `PILA`, `ANIDADA`, `CONTINUAR`, las
-  fallas por causa, `ILEGAL` y `PRIVILEGIADA`) quedan para R2, y `DOSEXIT` y
-  `HIJO_DOSEXIT`, para R3 (el aviso en un `DosExit` normal).
+- **R2:** `XCLANZA` corre además las variantes con fallas del hardware
+  (`BUSCAR`, `CONTINUAR`, `PILA`, `ANIDADA`, las diez fallas por causa,
+  `ILEGAL` y `PRIVILEGIADA`), las pruebas propias del marco y de la pila de
+  16 bits de `XCPRUEBA`, y `VIOKBDP.EXE`, la forma dual de `PUNTERO`, que
+  escribe `VIOKBDP.TXT`. `files` la vuelca en COM2 (`OS2_FILES_VOLCADO`) y la
+  prueba la compara con `test/fixtures/s0/VIOKBD-PUNTERO.txt`.
+- **Fuera de R2:** `DOSEXIT` y `HIJO_DOSEXIT`, para R3 (el aviso en un
+  `DosExit` normal).
 - **Conservación:** cada corrida queda en `out/corridas/h7b/<fecha y hora>/`,
   como en `h7`.

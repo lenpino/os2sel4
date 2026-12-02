@@ -40,22 +40,82 @@ out = [
 ]
 
 # Exception or unexpected exit of the guest (D-89, D-90). kind: 1 exception,
-# 2 EPT violation, 3 triple fault, 4 other exit, 5 internal error (D-92).
-# OS/2 threads only; afterwards the thread does not return to the guest.
+# 2 EPT violation, 3 triple fault, 4 other exit, 5 internal error (D-92),
+# 7 invalid frame (Spec H7b, R2: the monitor could not write the frame of a
+# delivery, [PROV, D-299]; vector carries the XCPT_* number delivered). OS/2
+# threads only.
+# Spec H7b, R2 (D-297; modifies D-90): the reply gives the action. With
+# ACTION_DELIVER, number, nparam (at most 2), info0, info1 and entry, the
+# address of DOS_XCPT_ENTRY of the DOSCALLS of the process: the monitor
+# builds the frame and jumps there. With ACTION_TERMINATE the thread does not
+# return to the guest, as before. The eight words of the request keep their
+# meaning (the test personalities of s4 and s10p read eax and ebx); the new
+# data go in datos, three little-endian u32 (DATOS_*_OFF bytes): insn, the first four bytes at
+# the faulting linear EIP (0 if unreadable), for the privileged instructions;
+# acceso, for the invalid pointer of an API (gen_raise_exception): 0 a fault
+# of the hardware, ACCESS_READ or ACCESS_WRITE with the address in addr,
+# ACCESS_SPACE with the selector of a 16:16 pointer without descriptor in
+# addr, ACCESS_LIMIT for a 16:16 pointer past its limit or not writable; and
+# pexchain, tib_pexchain of the thread (0 if unreadable): with END_OF_CHAIN no
+# handler can see the exception and the reply is ACTION_TERMINATE, the path
+# of every end without handlers, with the same RESULTCODES.
+[[constant]]
+name = "ACTION_DELIVER"
+value = 1
+[[constant]]
+name = "ACTION_TERMINATE"
+value = 2
+[[constant]]
+name = "KIND_INVALID_FRAME"
+value = 7
+[[constant]]
+name = "ACCESS_READ"
+value = 1
+[[constant]]
+name = "ACCESS_WRITE"
+value = 2
+[[constant]]
+name = "ACCESS_SPACE"
+value = 8
+[[constant]]
+name = "ACCESS_LIMIT"
+value = 0x10
+[[constant]]
+name = "DATOS_INSN_OFF"
+value = 0
+[[constant]]
+name = "DATOS_ACCESO_OFF"
+value = 4
+[[constant]]
+name = "DATOS_PEXCHAIN_OFF"
+value = 8
+[[constant]]
+name = "DATOS_LEN"
+value = 12
+
 [[op]]
 name = "exception"
 id = 3
 reply = true
 errors = []
 in = [
-  { name = "kind",   type = "u32" },
-  { name = "vector", type = "u32" },
-  { name = "error",  type = "u32" },
-  { name = "eip",    type = "u32" },
-  { name = "addr",   type = "u32" },
-  { name = "eax",    type = "u32" },
-  { name = "ebx",    type = "u32" },
-  { name = "esp",    type = "u32" },
+  { name = "kind",     type = "u32" },
+  { name = "vector",   type = "u32" },
+  { name = "error",    type = "u32" },
+  { name = "eip",      type = "u32" },
+  { name = "addr",     type = "u32" },
+  { name = "eax",      type = "u32" },
+  { name = "ebx",      type = "u32" },
+  { name = "esp",      type = "u32" },
+  { name = "datos",    type = "bytes", max = 12 },
+]
+out = [
+  { name = "action", type = "u32" },
+  { name = "number", type = "u32" },
+  { name = "nparam", type = "u32" },
+  { name = "info0",  type = "u32" },
+  { name = "info1",  type = "u32" },
+  { name = "entry",  type = "u32" },
 ]
 
 # DosResetBuffer(0xFFFF): flushes the buffers of every file of the process

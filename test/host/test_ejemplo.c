@@ -54,8 +54,10 @@ void gen_log_late_fault(uint32_t id_dll, uint32_t ordinal)
     (void)ordinal;
 }
 
-uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
+uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr, uint32_t escribe, uint32_t selofs)
 {
+    (void)escribe;
+    (void)selofs;
     if (id_dll == EJEMPLO && ordinal == 2)
         n_excepciones++;
     dir_excepcion = addr;

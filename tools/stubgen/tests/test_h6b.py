@@ -126,7 +126,9 @@ class Mapas16(unittest.TestCase):
         f = funcion(self.t["monitor/gen_dispatch.c"], "api_viocalls_13")
         # VioWrtCharStr(pchStr, cb, usRow, usColumn, hvio): the first at the highest address.
         self.assertIn("    if (gen_guest_read(args, m, 12u) != 0)", f)
-        self.assertIn("    d_pchStr = gen_monitor_ptr16(gen_le_get(m + 8u, 4u), 0, &a[0]);", f)
+        # Spec H7b, R2: the 16:16 value is kept in f_<p> for gen_raise_exception.
+        self.assertIn("    f_pchStr = gen_le_get(m + 8u, 4u);", f)
+        self.assertIn("    d_pchStr = gen_monitor_ptr16(f_pchStr, 0, &a[0]);", f)
         self.assertIn("    a[1] = gen_le_get(m + 6u, 2u);", f)
         self.assertIn("    a[4] = gen_le_get(m + 0u, 2u);", f)
         self.assertIn("gen_ptr16_ok(a[0], len_pchStr, d_pchStr)", f)
@@ -134,7 +136,9 @@ class Mapas16(unittest.TestCase):
 
     def test_salida_ushort(self):
         f = funcion(self.t["monitor/gen_dispatch.c"], "api_viocalls_9")
-        self.assertIn("gen_monitor_ptr16(gen_le_get(m + 6u, 4u), 1, &a[0])", f)   # an output: writable
+        self.assertIn("f_pusRow = gen_le_get(m + 6u, 4u);", f)
+        self.assertIn("gen_monitor_ptr16(f_pusRow, 1, &a[0])", f)   # an output: writable
+        self.assertIn("return gen_raise_exception(3u, 9u, a[0], 1u, f_pusRow);", f)   # Spec H7b, R2
         self.assertIn("    if (rep.w[1] > 0xFFFFu) {", f)
         self.assertIn("    if (gen_guest_write(a[0], &o_pusRow, 2) != 0) {", f)
 

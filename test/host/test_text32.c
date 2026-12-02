@@ -142,8 +142,10 @@ uint32_t gen_monitor_exec_block(uint32_t addr, uint32_t addr2, uint32_t addr3, u
 static unsigned n_excepciones;
 static uint32_t exc_addr;
 
-uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr)
+uint32_t gen_raise_exception(uint32_t id_dll, uint32_t ordinal, uint32_t addr, uint32_t escribe, uint32_t selofs)
 {
+    (void)escribe;
+    (void)selofs;
     (void)id_dll;
     (void)ordinal;
     n_excepciones++;

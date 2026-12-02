@@ -41,7 +41,7 @@ static uint32_t ultimo_interno;
 
 void gen_log_unknown(uint32_t a, uint32_t b) { (void)a; (void)b; }
 void gen_log_late_fault(uint32_t a, uint32_t b) { (void)a; (void)b; n_tardias++; }
-uint32_t gen_raise_exception(uint32_t a, uint32_t b, uint32_t c) { (void)a; (void)b; (void)c; n_excepciones++; return 0x4000; }
+uint32_t gen_raise_exception(uint32_t a, uint32_t b, uint32_t c, uint32_t e, uint32_t f) { (void)a; (void)b; (void)c; (void)e; (void)f; n_excepciones++; return 0x4000; }
 uint32_t gen_internal_error(uint32_t a, uint32_t b, uint32_t st) { (void)a; (void)b; ultimo_interno = st; n_internos++; return 0x5000; }
 void gen_monitor_yield(void) {}
 bool gen_monitor_tick_deadline(uint32_t m, gen_word_t *o) { (void)m; (void)o; return true; }

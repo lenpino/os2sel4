@@ -13,6 +13,13 @@
 ;                        registers equal after it
 ;   xp_cargo_mal         target of a context that must be rejected: ends
 ;                        the process with DosExit(EXIT_PROCESS, 77)
+;   xp_falla_ss(sel, esp)    (Spec H7b, R2) loads SS with sel and ESP with esp
+;                        and executes UD2 at once: the frame of the delivery
+;                        goes below that SS:SP; never returns
+;   xp_falla_esp(esp)    the same with the flat SS
+;   xp_falla_ss_espera(sel, esp, pcargado, plisto)   the same as xp_falla_ss,
+;                        but after loading SS:ESP it sets *pcargado to 1 and
+;                        spins until *plisto is not 0 (through the flat DS)
 ;   xp_fs0(), xp_poner_fs0(v), xp_segs(p)   fs:[0], and CS, DS, ES, FS, GS
 ;                        and SS into p[0..5]
 .386p
@@ -141,6 +148,41 @@ xp_cargo_mal proc near
     call DosExit
 xm: jmp xm
 xp_cargo_mal endp
+
+public xp_falla_ss
+xp_falla_ss proc near
+    mov ecx, [esp + 4]
+    mov eax, [esp + 8]
+    mov ss, cx
+    mov esp, eax
+    db 0Fh, 0Bh                ; ud2
+fs1: jmp fs1
+xp_falla_ss endp
+
+public xp_falla_ss_espera
+xp_falla_ss_espera proc near
+    mov ecx, [esp + 12]
+    mov edx, [esp + 16]
+    mov eax, [esp + 8]
+    mov ebx, [esp + 4]
+    mov ss, bx
+    mov esp, eax
+    mov dword ptr [ecx], 1
+fe1:
+    db 0F3h, 90h               ; pause
+    cmp dword ptr [edx], 0
+    je fe1
+    db 0Fh, 0Bh                ; ud2
+fe2: jmp fe2
+xp_falla_ss_espera endp
+
+public xp_falla_esp
+xp_falla_esp proc near
+    mov eax, [esp + 4]
+    mov esp, eax
+    db 0Fh, 0Bh                ; ud2
+fs2: jmp fs2
+xp_falla_esp endp
 
 public xp_fs0
 xp_fs0 proc near

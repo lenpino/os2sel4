@@ -10,7 +10,9 @@
  *     «S0 EXCEPCIONES.HIJO_NOCONT exec=, terminate=, result=» after), so that
  *     the run compares with the lines of PADRE in ArcaOS
  *     (test/fixtures/s0/EXCEPCIONES-NOCONT_HIJO.txt);
- *   - the cases of XCPRUEBA.EXE, the own tests of R1.
+ *   - the cases of XCPRUEBA.EXE, the own tests of R1 and R2;
+ *   - VIOKBDP.EXE (R2), the dual case PUNTERO of VIOKBD: a 16:16 pointer of
+ *     VioGetCurPos without descriptor under the exception handler.
  * It ends with «S0 XCLANZA.fin ok=1».
  */
 
@@ -50,13 +52,17 @@ static void correr(const char *exe, const char *arg)
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
     static const char *const variantes[] = { "CADENA", "QUITAR_MEDIO", "DESENROLLAR", "UNWIND0", "NOCONT",
-                                             "DESORDEN", "DIRECTO_USR" };
+                                             "DESORDEN", "DIRECTO_USR", "BUSCAR", "CONTINUAR", "PILA", "ANIDADA",
+                                             "LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
+                                             "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
+                                             "PRIVILEGIADA" };
     static const char *const pruebas[] = { "REGISTROS", "NORMALIZA", "RECHAZO_CS0", "RECHAZO_SS", "RECHAZO_SEL",
                                            "RECHAZO_ILEGIBLE", "RECHAZO_FIN", "FS0_CORRUPTO", "REG_FUERA",
                                            "REENTRADA2", "REENTRADA_HILO", "SIN_BUCLE", "ANIDADA_SW",
                                            "UNWIND_AUSENTE", "RECHAZO_LDT_CS", "RECHAZO_LDT_SS",
                                            "RECHAZO_LDT_DS", "HILOS_FS", "REENT_AV_DES", "REENT_DESENR",
-                                           "UNWIND0_EN_AVISO" };
+                                           "UNWIND0_EN_AVISO", "MARCO_MEMORIA", "PILA16_CORTA",
+                                           "PILA16_LIMITE", "PILA16_MEMORIA", "PILA16_ENTREGA" };
     RESULTCODES r;
     ULONG i, rc;
 
@@ -73,6 +79,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_nombre("XCLANZA");
     for (i = 0; i < sizeof pruebas / sizeof pruebas[0]; i++)
         correr("XCPRUEBA.EXE", pruebas[i]);
+    /* Spec H7b, R2: VIOKBDP (argv0 chooses PUNTERO) writes VIOKBDP.TXT; files dumps it on COM2. */
+    correr("VIOKBDP.EXE", "VIOKBDP");
     s0_dec("fin", "ok", 1);
     return 0;
 }

@@ -323,6 +323,7 @@ struct os2exec_proc {
      */
     uint32_t llamadas;
     uint32_t eip_term;                  /* DOS_TERM_ENTRY of its DOSCALLS, or 0 (Spec S13) */
+    uint32_t eip_xcpt;                  /* DOS_XCPT_ENTRY of its DOSCALLS, or 0 (Spec H7b, R2) */
     uint32_t retenciones;               /* files.hold calls of its load (Spec H7, R1; D-289, 5) */
     uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
     /*

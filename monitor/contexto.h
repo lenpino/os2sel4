@@ -107,5 +107,8 @@ typedef uint64_t (*ctx_descriptor_fn)(void *arg, uint32_t sel);
 int contexto_construir(const uint8_t r[CTX_TAM], const struct ctx_estado *actual, ctx_descriptor_fn desc, void *arg,
                        struct ctx_estado *nuevo);
 
+/* The selector, base, limit and VMCS access rights of selector sel with descriptor d (Spec H7b, R2). */
+struct ctx_seg contexto_segmento(uint32_t sel, uint64_t d);
+
 /* Name of a segment for the log lines («cs», «ss», …). */
 const char *contexto_nombre_seg(int s);
