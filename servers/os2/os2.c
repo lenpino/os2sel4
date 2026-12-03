@@ -19,7 +19,8 @@
  * COM2 log lines (fixed format, read by the tests):
  *   os2: exec <NAME> pid=<n> hmod=<n>
  *   os2: fin pid=<n> motivo=exit codigo=<c>
- *   os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
+ *   os2: fin pid=<n> motivo=excepcion tipo=<k> numero=<x> eip=<x> modulo=<M> offset=<x>
+ *        (numero since Spec H7b, R2: the translated XCPT_* number, 0 without one)
  *   os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
  *   os2: fin pid=<n> motivo=kill   (Spec H7, R2: DosKillProcess)
  *   os2: fin pid=<n> motivo=xcpt causa=<c> numero=<x> eip=<x> modulo=<M> offset=<x>
@@ -584,6 +585,8 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
     case FIN_EXCEPCION:
         kal42_puts(" motivo=excepcion tipo=");
         kal42_put_dec(f->codigo);
+        kal42_puts(" numero=");   /* Spec H7b, R2 (decision 6): the translated number */
+        kal42_put_hex(f->vector);
         kal42_puts(" eip=");
         kal42_put_hex(f->eip);
         kal42_puts(" modulo=");
@@ -1056,8 +1059,8 @@ uint32_t os2proc_exception(const struct gen_caller *caller, uint32_t kind, uint3
         kal42_puts("\n");
         return 0;
     }
-    /* No line of its own: the existing path logs «os2: fin … motivo=excepcion», and the
-     * COM2 of the images before R2 (S13, H6b, S10, S11) stays the same. */
+    /* No line of its own (decision 6 of R2): the existing path logs «os2: fin …
+     * motivo=excepcion» with the translated number in that same line. */
     fin_excepcion_v(p, kind, traducida ? xc.numero : 0, eip, 1);
     return 0;
 }

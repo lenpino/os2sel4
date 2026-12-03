@@ -13,7 +13,7 @@ Registros en COM2 (formato fijo; los leen las pruebas):
 ```
 os2: exec <NOMBRE> pid=<n> hmod=<n>
 os2: fin pid=<n> motivo=exit codigo=<c>
-os2: fin pid=<n> motivo=excepcion tipo=<k> eip=<x> modulo=<M> offset=<x>
+os2: fin pid=<n> motivo=excepcion tipo=<k> numero=<x> eip=<x> modulo=<M> offset=<x>
 os2: fin pid=<n> motivo=init codigo=295 modulo=<M>
 os2: carga <NOMBRE> falla <estado> <detalle>
 os2: arranque terminado

@@ -34,7 +34,11 @@
  *     XCPT_IN_PAGE_ERROR); #OF: XCPT_INTEGER_OVERFLOW [DOC toc:849]; #BR:
  *     XCPT_ARRAY_BOUNDS_EXCEEDED [DOC toc:836]; all without parameters and
  *     without OBS.
- *   Any other cause (#MF, #XM, #AC, kinds 3 to 5) has no number yet [PROV]:
+ *   #MF has documented numbers, XCPT_FLOAT_* (bsexcpt.h, 0xC0000094 to
+ *   0xC000009A; cp2.inf from toc:838), still to be translated from the
+ *   status word of the FPU (decision 4 of R2): until then it ends the
+ *   process without a delivery, like a cause without a number.
+ *   Any other cause (#XM, #AC, kinds 3 to 5) has no number yet [PROV]:
  *   the process ends without a delivery.
  */
 

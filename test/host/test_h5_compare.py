@@ -197,7 +197,7 @@ class Os2sel4(Base):
         self.difiere(com2=COM2.replace("codigo=0", "codigo=12"))
 
     def test_fin_por_excepcion(self):
-        self.difiere(com2=COM2.replace("motivo=exit codigo=0", "motivo=excepcion tipo=1 eip=0 modulo=HITO5 offset=0"))
+        self.difiere(com2=COM2.replace("motivo=exit codigo=0", "motivo=excepcion tipo=1 numero=0xc0000005 eip=0 modulo=HITO5 offset=0"))
 
     def test_falta_el_fin(self):
         self.difiere(com2=COM2.replace("os2: fin pid=3 motivo=exit codigo=0\n", ""))

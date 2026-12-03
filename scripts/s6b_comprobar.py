@@ -52,6 +52,10 @@ import re
 import sys
 from pathlib import Path
 
+# bsexcpt.h: the translated number that «os2: fin … motivo=excepcion» carries
+# since Spec H7b, R2 (decision 6), for the null pointer of WNULO.
+XCPT_ACCESS_VIOLATION = 0xC0000005
+
 ARENA_TOPE = 0x20000000
 # Cases after 6 that end with DosExit: program and exit code.
 SALIDAS = {7: ("DLLENT.EXE", 0), 8: ("DLLENTP.EXE", 0), 9: ("ALLOCORD.EXE", 0), 10: ("EXEPACK.EXE", 0),
@@ -218,7 +222,7 @@ def comprobar(serial, com1, hasta, dos_objetos, entrada):
                 hmod_entrada = int(m.group(2))
         elif caso == CASO_EXCEPCION:
             m = lec.buscar(r"os2: exec WNULO\.EXE pid=(\d+) hmod=\d+")
-            if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=excepcion tipo=1 eip=\S+ "
+            if not m or not lec.buscar(rf"os2: fin pid={m.group(1)} motivo=excepcion tipo=1 numero=0x{XCPT_ACCESS_VIOLATION:x} eip=\S+ "
                                        r"modulo=DOSCALLS offset=\S+"):
                 return False
         elif caso == 5:

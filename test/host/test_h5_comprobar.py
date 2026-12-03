@@ -118,7 +118,7 @@ class Comprobar(unittest.TestCase):
         self.falla(serial(corrida(1), corrida(2, fin="motivo=exit codigo=12"), corrida(3)), "código 0")
 
     def test_excepcion(self):
-        fin = "motivo=excepcion tipo=1 eip=0 modulo=HITO5 offset=0"
+        fin = "motivo=excepcion tipo=1 numero=0xc0000005 eip=0 modulo=HITO5 offset=0"
         self.falla(serial(corrida(1), corrida(2, fin=fin), corrida(3)), "código 0")
 
     def test_lineas_de_falla(self):

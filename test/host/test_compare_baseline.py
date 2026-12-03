@@ -131,7 +131,7 @@ S0 SINKMED.m440 obtenida=123
 class OffsetDoscallsS10(unittest.TestCase):
     """S10, R7: «os2: fin … modulo=DOSCALLS offset=…» relative to the entry that contains the offset."""
 
-    COM2 = "S1 OK untypeds=1\nos2: fin pid=11 motivo=excepcion tipo=1 eip=0x{:x} modulo=DOSCALLS offset=0x{:x}\n"
+    COM2 = "S1 OK untypeds=1\nos2: fin pid=11 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x{:x} modulo=DOSCALLS offset=0x{:x}\n"
     BASE = 0x1FFE0000
 
     @staticmethod
