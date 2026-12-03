@@ -1,0 +1,12 @@
+ci: test-host ok 99
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 64
+ci: build-B ok 213
+ci: analisis ok 410
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 2
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 89
+ci: run-B ok 674
+ci: OK

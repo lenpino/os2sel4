@@ -1,0 +1,21 @@
+commit 488e91d33f4153840a767363023a6ea175da853f
+cambios sin commit:
+ M api/doscalls.toml
+ M docs/decisiones.md
+ M docs/specs/H7b.md
+ M guest/doscalls/README.md
+ M guest/doscalls/trampolin.asm
+ M guest/doscalls/xcpt.c
+ M guest/doscalls/xcptasm.asm
+ M scripts/h7b_comprobar.py
+ M scripts/s0-build.sh
+ M scripts/test-h7b.sh
+ M servers/os2/arch/x86_64/excepcion.c
+ M test/h7b/CMakeLists.txt
+ M test/h7b/README.md
+ M test/h7b/xclanza.c
+ M test/h7b/xcprueba.c
+ M test/s0/excepciones/README.md
+ M test/s0/excepciones/reglas.txt
+?? test/h7b/xcterm.c
+?? test/h7b/xctermd.c
