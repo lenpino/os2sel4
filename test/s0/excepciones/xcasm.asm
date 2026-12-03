@@ -24,10 +24,23 @@
 ;                             arguments untouched
 ;   xc_ud2()                  the instruction UD2 (case ILEGAL)
 ;   xc_hlt()                  the instruction HLT at ring 3 (case PRIVILEGIADA)
+; Spec H7b, R3:
+;   xc_int3()                 EAX = 0, INT 3 (one byte, at xc_int3_dir) and two
+;                             INC EAX of one byte: the result is 2 if the
+;                             execution resumed right after the INT 3
+;   xc_hilo_retorna(preg)     function of a thread: registers xc_hilo2_h with a
+;                             record above the ESP that its own return leaves,
+;                             stores the address of the record in [preg] and
+;                             returns 50 to the system
+;   xc_retornar(esp, h, cod)  returns cod from the entry of the EXE, whose ESP
+;                             was esp, with the handler h registered in a
+;                             record at esp + 4
 .386p
 .model flat
 extrn DosUnwindException:near
 extrn xc_pila_c:near
+extrn DosSetExceptionHandler:near
+extrn xc_hilo2_h:near
 
 _DATA segment dword public use32 'DATA'
 guardado dd 0
@@ -173,5 +186,51 @@ xc_hlt proc near
     hlt
     ret
 xc_hlt endp
+
+public xc_int3
+public xc_int3_dir
+xc_int3 proc near
+    xor eax, eax
+xc_int3_dir:
+    db 0CCh
+    inc eax
+    inc eax
+    ret
+xc_int3 endp
+
+public xc_hilo_retorna
+xc_hilo_retorna proc near
+    mov eax, [esp]                  ; return address
+    mov ecx, [esp + 4]              ; preg
+    sub esp, 16
+    mov [esp], eax
+    mov [esp + 4], ecx
+    mov dword ptr [esp + 8], 0      ; the record
+    mov dword ptr [esp + 12], offset xc_hilo2_h
+    lea eax, [esp + 8]
+    mov [ecx], eax
+    push eax
+    call DosSetExceptionHandler
+    add esp, 4
+    mov eax, 50
+    ret
+xc_hilo_retorna endp
+
+public xc_retornar
+xc_retornar proc near
+    mov edx, [esp + 4]
+    mov ecx, [esp + 8]
+    mov eax, [esp + 12]
+    mov esp, edx
+    mov dword ptr [esp + 4], 0      ; the record, over hmod and the 0
+    mov [esp + 8], ecx
+    push eax
+    lea eax, [esp + 8]
+    push eax
+    call DosSetExceptionHandler
+    add esp, 4
+    pop eax
+    ret
+xc_retornar endp
 _TEXT ends
 end

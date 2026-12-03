@@ -70,6 +70,45 @@
  *   ILEGAL, PRIVILEGIADA
  *                UD2, and HLT at ring 3, under the handler of the access
  *                faults
+ *
+ * Variants of Spec H7b, R3 (D-303, 5; the INT 3 of decision 5 of R2):
+ *   INT3         the instruction INT 3 under a handler that continues it
+ *                without changes: number, flags, parameters, and
+ *                ExceptionAddress and the EIP of the context as offsets from
+ *                the INT 3 itself. If it comes back at the same EIP, the
+ *                handler advances EIP one byte («avanza»). «reanuda_off» is
+ *                the offset of the first instruction that ran afterwards.
+ *                Without a handler: SINMAN_INT3, the last child of PADRE
+ *   DOSEXIT_HILO runs its children with EXEC_SYNC and writes their
+ *                RESULTCODES; each child has the handler 1 in thread 1 and
+ *                the handler 2 in thread 2, and writes every call with the
+ *                TID it runs on (<child>_h<handler>_<n>):
+ *                HIJO_HSALE     thread 2 DosExit(EXIT_THREAD, 7); thread 1
+ *                               waits for it and DosExit(EXIT_PROCESS, 44)
+ *                HIJO_HRETORNA  the same, but thread 2 returns from its
+ *                               function with its handler registered
+ *                HIJO_HPROCESO  thread 2 DosExit(EXIT_PROCESS, 43) while
+ *                               thread 1 sleeps
+ *                HIJO_HPROC1    thread 1 DosExit(EXIT_PROCESS, 47) while
+ *                               thread 2 sleeps
+ *                HIJO_HUNO      the only thread, DosExit(EXIT_THREAD, 45)
+ *                HIJO_HUNO_VIVO thread 1 DosExit(EXIT_THREAD, 46) while
+ *                               thread 2 sleeps
+ *                A sleeping thread ends the process with 96 after about 5 s
+ *   LISTA        the same parent with HIJO_LISTA (a handler, a routine of
+ *                DosExitList and DosExit(EXIT_PROCESS, 48)) and
+ *                HIJO_LISTA_FALLA (the same with a read at 0x10 that nobody
+ *                resolves): the order of the lines is the order of the calls
+ *                and of the routine. DosExitList (296) is found when it runs,
+ *                with DosQueryModuleHandle and DosQueryProcAddr: os2sel4 does
+ *                not export it, and an import would stop every variant there
+ *   RETORNO      the same parent with HIJO_RETORNO: the entry of the EXE
+ *                returns 49 to the system with a handler registered; its
+ *                record takes the place of hmod and of the 0 of the entry
+ *                frame, above the ESP after the return
+ *   DESENR_AUSENTE
+ *                DosUnwindException to a record that is not in the chain
+ *                (decision 2 of R1)
  */
 
 #include "s0.h"
@@ -114,6 +153,20 @@ extern ULONG xc_ent[8];
 #define CTX_SS 0xACu
 #define CTXV(ctx, off) (*(ULONG *)((char *)(ctx) + (off)))
 #define EFLAGS_DF 0x400u
+
+/* Spec H7b, R3. Signatures of bsedos.h, declared here and not in lib/s0.h (D-293). */
+#define XCPT_BREAKPOINT 0xC000009Fu
+#define ERROR_THREAD_NOT_TERMINATED 294u
+#define ERROR_INVALID_THREADID 309u
+#define ORD_DOSEXITLIST 296u
+#define TIB_PTIB2 0x0Cu   /* tib2_ultid is the first field of TIB2 */
+typedef APIRET (__syscall *PFN_EXITLIST)(ULONG ordercode, void (__syscall *pfn)(ULONG));
+APIRET __syscall DosQueryModuleHandle(const char *pszModname, ULONG *phmod);
+APIRET __syscall DosQueryProcAddr(ULONG hmod, ULONG ordinal, const char *pszName, PFN_EXITLIST *ppfn);
+ULONG __syscall xc_int3(void);
+void __syscall xc_int3_dir(void);
+void __syscall xc_hilo_retorna(ULONG preg);
+void __syscall xc_retornar(ULONG esp, void *manejador, ULONG codigo);
 
 /* --- What the handlers saw ------------------------------------------------- */
 
@@ -229,6 +282,7 @@ static const char *nombre_xcpt(ULONG n)
     case XCPT_PRIVILEGED_INSTRUCTION: return "PRIVILEGED_INSTRUCTION";
     case XCPT_INTEGER_DIVIDE_BY_ZERO: return "INTEGER_DIVIDE_BY_ZERO";
     case XCPT_SIGNAL: return "SIGNAL";
+    case XCPT_BREAKPOINT: return "BREAKPOINT";
     case XCPT_USUARIO: return "USUARIO";
     }
     return "otro";
@@ -263,21 +317,12 @@ static const char *caso_i(const char *p, ULONG i)
     return c;
 }
 
-/* Writes one call of handler k at once, as <pref><i>. */
-static void traza(ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx)
+/* The fields of one call of handler k, as the case c. */
+static void traza_campos(const char *c, ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg,
+                         void *ctx)
 {
     EXCEPTIONREPORTRECORD *a = (EXCEPTIONREPORTRECORD *)r->NestedExceptionReportRecord;
-    const char *c;
-    ULONG i = n_traza++;
 
-    if (i >= MAX_TRAZA) {
-        if (i + 1 >= TOPE_TRAZA) {
-            s0_dec(pref, "tope", i + 1);
-            DosExit(EXIT_PROCESS, SALIDA_TOPE);
-        }
-        return;
-    }
-    c = caso_i(pref, i);
     s0_dec(c, "manejador", k);
     s0_hex(c, "num", r->ExceptionNum);
     s0_texto(c, "nombre", nombre_xcpt(r->ExceptionNum), 28);
@@ -292,6 +337,21 @@ static void traza(ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD
     if (a)
         s0_hex(c, "anidado_num", a->ExceptionNum);
     s0_texto(c, "fs0", clase_fs0(), 8);
+}
+
+/* Writes one call of handler k at once, as <pref><i>. */
+static void traza(ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx)
+{
+    ULONG i = n_traza++;
+
+    if (i >= MAX_TRAZA) {
+        if (i + 1 >= TOPE_TRAZA) {
+            s0_dec(pref, "tope", i + 1);
+            DosExit(EXIT_PROCESS, SALIDA_TOPE);
+        }
+        return;
+    }
+    traza_campos(caso_i(pref, i), k, r, reg, ctx);
 }
 
 /* BUSCAR and DOSEXIT: every call is traced and passed on. */
@@ -627,6 +687,293 @@ static void acceso(const char *v)
     DosUnsetExceptionHandler(&r);
 }
 
+/* --- INT3, DOSEXIT_HILO, LISTA and RETORNO (Spec H7b, R3) -------------------- */
+
+#define SALIDA_ESPERA 96u
+#define PASO_MS 10u
+#define PASOS 500u
+#define PILA_HILO 0x4000u
+
+/* The number of the first call is continued; anything else is written and passed on. */
+static ULONG __syscall int3_h(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    static const char *const infos[4] = { "info0", "info1", "info2", "info3" };
+    static ULONG n, num, previa;
+    ULONG base = (ULONG)xc_int3_dir, off = CTXV(ctx, CTX_EIP) - base, i;
+    const char *c;
+
+    (void)d;
+    if (n >= 6)
+        return XCPT_CONTINUE_SEARCH;
+    c = caso_i("int3_", n);
+    s0_hex(c, "num", r->ExceptionNum);
+    s0_texto(c, "nombre", nombre_xcpt(r->ExceptionNum), 28);
+    s0_hex(c, "flags", r->fHandlerFlags);
+    s0_dec(c, "cparam", r->cParameters);
+    for (i = 0; i < r->cParameters && i < 4; i++)
+        s0_hex(c, infos[i], r->ExceptionInfo[i]);
+    s0_dec(c, "reg_propio", reg == regs_esperados[1]);
+    s0_hex(c, "ctxflags", CTXV(ctx, CTX_FLAGS));
+    if (n == 0)
+        num = r->ExceptionNum;
+    if (r->ExceptionNum != num || (r->fHandlerFlags & (EH_UNWINDING | EH_EXIT_UNWIND))) {
+        n++;
+        return XCPT_CONTINUE_SEARCH;
+    }
+    s0_hex(c, "dir_off", r->ExceptionAddress - base);
+    s0_hex(c, "eip_off", off);
+    if (n > 0 && off == previa) {
+        CTXV(ctx, CTX_EIP)++;
+        s0_dec(c, "avanza", 1);
+    }
+    previa = off;
+    n++;
+    return n >= 4 ? XCPT_CONTINUE_SEARCH : XCPT_CONTINUE_EXECUTION;
+}
+
+static void int3(void)
+{
+    EXCEPTIONREGISTRATIONRECORD r;
+    ULONG x;
+
+    r.prev_structure = 0;
+    r.ExceptionHandler = int3_h;
+    regs_esperados[1] = &r;
+    regs_esperados[2] = 0;
+    s0_dec("int3", "registrar", DosSetExceptionHandler(&r));
+    x = xc_int3();
+    /* Two INC EAX of one byte follow the INT 3: EAX = 2 if it resumed at +1. */
+    s0_hex("int3", "reanuda_off", 3 - x);
+    s0_dec("int3", "quitar", DosUnsetExceptionHandler(&r));
+}
+
+/* The output library and the names are static: one thread writes at a time.
+ * The wait is bounded, because a thread that held the lock may have ended. */
+static volatile ULONG cerrojo, listo2;
+static ULONG n_h[3];
+
+extern ULONG cambiar(volatile ULONG *p, ULONG v);
+#pragma aux cambiar = "xchg [edx], eax" parm [edx] [eax] value [eax] modify exact [eax];
+
+static void cerrar(void)
+{
+    ULONG i;
+
+    for (i = 0; i < PASOS && cambiar(&cerrojo, 1); i++)
+        DosSleep(1);
+}
+
+static void abrir(void)
+{
+    cambiar(&cerrojo, 0);
+}
+
+static void linea_h(const char *campo, ULONG v)
+{
+    cerrar();
+    s0_dec(pref, campo, v);
+    abrir();
+}
+
+static ULONG tid(void)
+{
+    return *(ULONG *)s0_fs(TIB_PTIB2);
+}
+
+/* <pref>_h<k>_, for caso_i. */
+static const char *prefijo_h(ULONG k)
+{
+    static char p[24];
+    const char *q = pref;
+    ULONG n = 0;
+
+    while (*q && n < sizeof p - 5)
+        p[n++] = *q++;
+    p[n++] = '_';
+    p[n++] = 'h';
+    p[n++] = (char)('0' + k);
+    p[n++] = '_';
+    p[n] = 0;
+    return p;
+}
+
+static ULONG traza_h(ULONG k, EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx)
+{
+    const char *c;
+    ULONG i;
+
+    cerrar();
+    i = n_h[k]++;
+    if (i < MAX_TRAZA) {
+        c = caso_i(prefijo_h(k), i);
+        s0_dec(c, "tid", tid());
+        traza_campos(c, k, r, reg, ctx);
+    }
+    abrir();
+    if (i >= TOPE_TRAZA)
+        DosExit(EXIT_PROCESS, SALIDA_TOPE);
+    return XCPT_CONTINUE_SEARCH;
+}
+
+static ULONG __syscall hilo1_h(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    (void)d;
+    return traza_h(1, r, reg, ctx);
+}
+
+ULONG __syscall xc_hilo2_h(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRECORD *reg, void *ctx, void *d)
+{
+    (void)d;
+    return traza_h(2, r, reg, ctx);
+}
+
+static void dormir(void)
+{
+    ULONG i;
+
+    for (i = 0; i < PASOS; i++)
+        DosSleep(PASO_MS);
+    linea_h("no_termino", tid());
+    DosExit(EXIT_PROCESS, SALIDA_ESPERA);
+}
+
+#define H2_SALE 0u
+#define H2_PROCESO 1u
+#define H2_DUERME 2u
+
+static void __syscall hilo2(ULONG que)
+{
+    EXCEPTIONREGISTRATIONRECORD r;
+
+    r.prev_structure = 0;
+    r.ExceptionHandler = xc_hilo2_h;
+    regs_esperados[2] = &r;
+    DosSetExceptionHandler(&r);
+    listo2 = 1;
+    if (que == H2_SALE)
+        DosExit(EXIT_THREAD, 7);
+    if (que == H2_PROCESO)
+        DosExit(EXIT_PROCESS, 43);
+    dormir();
+}
+
+static void hilos(const char *v)
+{
+    EXCEPTIONREGISTRATIONRECORD r;
+    ULONG t = 0, rc = 0, i;
+
+    r.prev_structure = 0;
+    r.ExceptionHandler = hilo1_h;
+    regs_esperados[1] = &r;
+    DosSetExceptionHandler(&r);
+    if (s0_es(v, "HIJO_HUNO"))
+        DosExit(EXIT_THREAD, 45);
+    if (s0_es(v, "HIJO_HRETORNA"))
+        rc = DosCreateThread(&t, xc_hilo_retorna, (ULONG)&regs_esperados[2], CREATE_READY | STACK_COMMITTED, PILA_HILO);
+    else
+        rc = DosCreateThread(&t, hilo2, s0_es(v, "HIJO_HSALE") ? H2_SALE : s0_es(v, "HIJO_HPROCESO") ? H2_PROCESO
+                             : H2_DUERME, CREATE_READY | STACK_COMMITTED, PILA_HILO);
+    if (rc != 0) {
+        linea_h("crear", rc);
+        DosExit(EXIT_PROCESS, SALIDA_ESPERA);
+    }
+    if (s0_es(v, "HIJO_HPROCESO"))
+        dormir();
+    if (s0_es(v, "HIJO_HPROC1") || s0_es(v, "HIJO_HUNO_VIVO")) {
+        for (i = 0; i < PASOS && !listo2; i++)
+            DosSleep(PASO_MS);
+        DosSleep(PASO_MS * 10);   /* thread 2 is already inside DosSleep */
+        linea_h("listo2", listo2);
+        if (s0_es(v, "HIJO_HPROC1"))
+            DosExit(EXIT_PROCESS, 47);
+        DosExit(EXIT_THREAD, 46);
+    }
+    for (i = 0; i < PASOS; i++) {
+        rc = DosWaitThread(&t, DCWW_NOWAIT);
+        if (rc != ERROR_THREAD_NOT_TERMINATED)
+            break;
+        DosSleep(PASO_MS);
+    }
+    /* 0 or 309, depending on whether the thread had ended before the first call. */
+    linea_h("espera_ok", rc == 0 || rc == ERROR_INVALID_THREADID);
+    linea_h("llamadas1", n_h[1]);
+    linea_h("llamadas2", n_h[2]);
+    DosExit(EXIT_PROCESS, 44);
+}
+
+static PFN_EXITLIST exit_list;
+
+static void __syscall rutina_lista(ULONG tc)
+{
+    cerrar();
+    s0_dec("rutina", "tc", tc);
+    s0_dec("rutina", "tid", tid());
+    s0_texto("rutina", "fs0", clase_fs0(), 8);
+    abrir();
+    exit_list(EXLST_EXIT, 0);
+}
+
+static void lista(const char *v)
+{
+    static const char *const modulos[2] = { "DOSCALLS", "DOSCALL1" };
+    EXCEPTIONREGISTRATIONRECORD r;
+    ULONG h, i, rc = 0;
+
+    for (i = 0; i < 2 && exit_list == 0; i++) {
+        h = 0;
+        rc = DosQueryModuleHandle(modulos[i], &h);
+        s0_dec(modulos[i], "modulo", rc);
+        if (rc == 0) {
+            rc = DosQueryProcAddr(h, ORD_DOSEXITLIST, 0, &exit_list);
+            s0_dec(modulos[i], "entrada", rc);
+            if (rc != 0)
+                exit_list = 0;
+        }
+    }
+    if (exit_list == 0)
+        DosExit(EXIT_PROCESS, SALIDA_ESPERA);
+    r.prev_structure = 0;
+    r.ExceptionHandler = hilo1_h;
+    regs_esperados[1] = &r;
+    DosSetExceptionHandler(&r);
+    s0_dec(pref, "agregar", exit_list(EXLST_ADD, rutina_lista));
+    if (s0_es(v, "HIJO_LISTA_FALLA"))
+        xc_leer_ecx(0x10);
+    DosExit(EXIT_PROCESS, 48);
+}
+
+/* pe: the address of the argument of sonda; lib/inicio.asm pushed it right
+ * below the ESP of the entry of the EXE. */
+static void retorno(const S0_ENTRADA **pe)
+{
+    ULONG esp = (ULONG)(pe + 1);
+    ULONG marco = *(ULONG *)(esp + 4) == (*pe)->hmod && *(ULONG *)(esp + 16) == (ULONG)(*pe)->linea;
+
+    s0_dec(pref, "marco", marco);
+    if (!marco)
+        DosExit(EXIT_PROCESS, SALIDA_ESPERA);
+    regs_esperados[1] = (EXCEPTIONREGISTRATIONRECORD *)(esp + 4);
+    xc_retornar(esp, hilo1_h, 49);
+}
+
+/* The children of R3; the prefix of their lines is their name in lower case. */
+static void hijo_r3(const char *v, const S0_ENTRADA **pe)
+{
+    static char p[24];
+    ULONG n;
+
+    for (n = 0; v[n] > ' ' && n < sizeof p - 1; n++)
+        p[n] = (char)(v[n] >= 'A' && v[n] <= 'Z' ? v[n] + 32 : v[n]);
+    p[n] = 0;
+    pref = p;
+    if (s0_es(v, "HIJO_RETORNO"))
+        retorno(pe);
+    else if (s0_es(v, "HIJO_LISTA") || s0_es(v, "HIJO_LISTA_FALLA"))
+        lista(v);
+    else
+        hilos(v);
+}
+
 /* --- Children without a handler (PADRE) ------------------------------------ */
 
 static ULONG sin_manejador(const char *v)
@@ -645,11 +992,13 @@ static ULONG sin_manejador(const char *v)
         DosRaiseException(&x);
     } else if (s0_es(v, "SINMAN_DIV"))
         return 100 / cero;
+    else if (s0_es(v, "SINMAN_INT3"))
+        xc_int3();
     return 77;
 }
 
 /* Traced children of PADRE (Spec H7b, R0): they write into the output of the parent. */
-static ULONG hijo(const char *v)
+static ULONG hijo(const char *v, const S0_ENTRADA **pe)
 {
     EXCEPTIONREGISTRATIONRECORD r;
 
@@ -675,21 +1024,22 @@ static ULONG hijo(const char *v)
         DosSetExceptionHandler(&r);
         reportar(XCPT_USUARIO, EH_NONCONTINUABLE, 0, 0);
         s0_dec(pref, "volvio", 1);
+    } else {
+        hijo_r3(v, pe);
     }
     return 77;
 }
 
-static void padre(void)
+/* Runs the n children and writes their RESULTCODES. */
+static void padre(const char *const *hijos, ULONG n)
 {
-    static const char *const hijos[8] = { "SINMAN_ACC", "SINMAN_USR", "SINMAN_NOCONT", "SINMAN_DIV",
-                                          "HIJO_BUSCAR", "HIJO_DOSEXIT", "HIJO_NOCONT", "HIJO_DESORDEN" };
     static char objeto[64];
     char args[48];
     RESULTCODES r;
     const char *p;
     ULONG i, k;
 
-    for (i = 0; i < 8; i++) {
+    for (i = 0; i < n; i++) {
         k = 0;
         for (p = "EXCEPCIONES.EXE"; *p; )
             args[k++] = *p++;
@@ -753,6 +1103,13 @@ static ULONG __syscall unwind0(EXCEPTIONREPORTRECORD *r, EXCEPTIONREGISTRATIONRE
 
 ULONG __syscall sonda(const S0_ENTRADA *e)
 {
+    static const char *const h_padre[] = { "SINMAN_ACC", "SINMAN_USR", "SINMAN_NOCONT", "SINMAN_DIV",
+                                           "HIJO_BUSCAR", "HIJO_DOSEXIT", "HIJO_NOCONT", "HIJO_DESORDEN",
+                                           "SINMAN_INT3" };
+    static const char *const h_hilo[] = { "HIJO_HSALE", "HIJO_HRETORNA", "HIJO_HPROCESO", "HIJO_HPROC1",
+                                          "HIJO_HUNO", "HIJO_HUNO_VIVO" };
+    static const char *const h_lista[] = { "HIJO_LISTA", "HIJO_LISTA_FALLA" };
+    static const char *const h_retorno[] = { "HIJO_RETORNO" };
     const char *v = s0_args(e->linea);
     EXCEPTIONREGISTRATIONRECORD r[2];
     ULONG x;
@@ -760,7 +1117,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     if (v[0] == 'S' && v[1] == 'I' && v[2] == 'N')
         return sin_manejador(v);
     if (v[0] == 'H' && v[1] == 'I' && v[2] == 'J' && v[3] == 'O' && v[4] == '_')
-        return hijo(v);
+        return hijo(v, &e);
     s0_ini("EXCEPCIONES");
     s0_texto("ctx", "variante", v, 16);
     /* r[1] (higher address) is the outer handler, registered first. */
@@ -831,7 +1188,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         x = xc_desenrollar(0);
         s0_hex("unwind0", "llego", x);
     } else if (s0_es(v, "PADRE")) {
-        padre();
+        padre(h_padre, sizeof h_padre / sizeof h_padre[0]);
     } else if (s0_es(v, "BUSCAR")) {
         pref = "buscar";
         r[1].ExceptionHandler = trazador;
@@ -860,6 +1217,25 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         quitar_medio();
     } else if (s0_es(v, "DESORDEN")) {
         desorden("desorden");
+    } else if (s0_es(v, "INT3")) {
+        int3();
+    } else if (s0_es(v, "DOSEXIT_HILO")) {
+        padre(h_hilo, sizeof h_hilo / sizeof h_hilo[0]);
+    } else if (s0_es(v, "LISTA")) {
+        padre(h_lista, sizeof h_lista / sizeof h_lista[0]);
+    } else if (s0_es(v, "RETORNO")) {
+        padre(h_retorno, sizeof h_retorno / sizeof h_retorno[0]);
+    } else if (s0_es(v, "DESENR_AUSENTE")) {
+        respuesta[1] = XCPT_CONTINUE_SEARCH;
+        DosSetExceptionHandler(&r[1]);
+        x = xc_desenrollar(&r[0]);   /* r[0] was never registered */
+        s0_hex("desenr_ausente", "llego", x);
+        if (x == 1)
+            s0_dec("desenr_ausente", "delta_esp", xc_delta);
+        else
+            s0_dec("desenr_ausente", "retorno", xc_retorno);
+        escribir_vistos("desenr_ausente");
+        fs0("desenr_ausente", "fs0", &r[1], &r[0]);
     } else {
         acceso(v);
     }

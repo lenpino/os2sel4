@@ -9,7 +9,10 @@ rutinas en ensamblador, en `xcasm.asm`.
 - **Importaciones:** `DosWrite`, `DosQuerySysInfo`, `DosExit`,
   `DosAllocMem`, `DosFreeMem`, `DosExecPgm` (283, solo `PADRE`),
   `DosSetExceptionHandler` (354), `DosUnsetExceptionHandler` (355),
-  `DosRaiseException` (356) y `DosUnwindException` (357).
+  `DosRaiseException` (356) y `DosUnwindException` (357). Desde H7b, R3,
+  también `DosCreateThread` (311), `DosWaitThread` (349) y `DosSleep` (229),
+  solo `DOSEXIT_HILO`; y `DosQueryModuleHandle` (319) y `DosQueryProcAddr`
+  (321), solo `LISTA`.
 - **Dual:** sí, cuando H7b implemente la entrega. No escribe direcciones ni
   selectores como valores, salvo `falla.info1`, que la comparación excluye.
 - **No bloquea R0 de H7** (D-284).
@@ -21,3 +24,18 @@ rutinas en ensamblador, en `xcasm.asm`.
   contador corta un bucle con el código 97. `PILA` escribe valores que
   dependen de la implementación (distancias al ESP de la falla, registros de
   segmento, palabras de `pDispatcherContext`): `reglas.txt` los excluye.
+- **Variantes de H7b, R3** (D-303, 5; el detalle está en el comentario de
+  `excepciones.c`):
+  - `INT3`: la instrucción INT 3 con un manejador que continúa sin cambiar
+    nada. `dir_off` y `eip_off` son desplazamientos respecto de la propia
+    instrucción, y `reanuda_off` es el de la primera instrucción que corrió
+    después. `SINMAN_INT3`, el último hijo de `PADRE`, es el caso sin
+    manejador.
+  - `DOSEXIT_HILO`: seis hijos con `EXIT_THREAD`, con el retorno de la función
+    de un hilo y con `EXIT_PROCESS` en un proceso de dos hilos.
+  - `LISTA`: el aviso y una rutina de `DosExitList`, en dos hijos. Busca la
+    entrada 296 en ejecución. Mientras os2sel4 no exporte `DosExitList`, esta
+    variante solo corre en ArcaOS.
+  - `RETORNO`: el retorno de la entrada del EXE con un manejador registrado.
+  - `DESENR_AUSENTE`: `DosUnwindException` hacia un registro que no está en la
+    cadena (decisión 2 de R1).

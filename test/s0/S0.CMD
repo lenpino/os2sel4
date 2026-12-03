@@ -230,6 +230,13 @@ call agregar 'L', 'EXCEPCIONES', 'QUITAR_MEDIO', 'EXCEPCIONES.EXE QUITAR_MEDIO',
 call agregar 'L', 'EXCEPCIONES', 'DESORDEN',  'EXCEPCIONES.EXE DESORDEN',    'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'ILEGAL',    'EXCEPCIONES.EXE ILEGAL',      'AMBOS'
 call agregar 'L', 'EXCEPCIONES', 'PRIVILEGIADA', 'EXCEPCIONES.EXE PRIVILEGIADA', 'AMBOS'
+/* Spec H7b, R3 (D-303, 5): INT 3; the exit of threads, DosExitList and the return of the entry, each
+   one in children of the variant; and an unwind to a record that is not in the chain. */
+call agregar 'L', 'EXCEPCIONES', 'INT3',      'EXCEPCIONES.EXE INT3',        'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DOSEXIT_HILO', 'EXCEPCIONES.EXE DOSEXIT_HILO', 'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'LISTA',     'EXCEPCIONES.EXE LISTA',       'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'RETORNO',   'EXCEPCIONES.EXE RETORNO',     'AMBOS'
+call agregar 'L', 'EXCEPCIONES', 'DESENR_AUSENTE', 'EXCEPCIONES.EXE DESENR_AUSENTE', 'AMBOS'
 /* SENALES (Spec H7b, R0; D-301): one process for the sequence; SENALESP, one per null pointer. */
 call agregar 'L', 'SENALES',     '',          'SENALES.EXE',                 'AMBOS'
 call agregar 'L', 'SENALES',     'PNULO1',    'SENALESP.EXE PNULO1',         'AMBOS'

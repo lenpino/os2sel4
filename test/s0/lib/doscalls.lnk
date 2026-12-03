@@ -68,3 +68,7 @@ import DosSetRelMaxFH DOSCALLS.382
 # on 1 December 2026 (D-301, 1); only SENALES and SENALESP import them.
 import DosSetSignalExceptionFocus DOSCALLS.378
 import DosAcknowledgeSignalException DOSCALLS.418
+# Row «Exportaciones de N4» (ordinals 319 and 321 of os2386.lib) and «Variantes de
+# EXCEPCIONES de R3» (Spec H7b, R3); only EXCEPCIONES imports them.
+import DosQueryModuleHandle DOSCALLS.319
+import DosQueryProcAddr DOSCALLS.321
