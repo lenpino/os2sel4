@@ -98,20 +98,61 @@ static uint64_t ahora_ns(void)
     return os_instant_v(t);
 }
 
+/* The device behind plazos_sonda: the clock, the PIT and the notification. */
+static uint64_t sonda_ahora(void *ctx)
+{
+    (void)ctx;
+    return ahora_ns();
+}
+
+static int sonda_armar(void *ctx, uint64_t ns)
+{
+    (void)ctx;
+    return (int)arch_timer_arm(ns);
+}
+
+static int sonda_irq_vista(void *ctx)
+{
+    seL4_Word bits = 0;
+
+    (void)ctx;
+    seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
+    return (bits & KAL42_NOTIFY_IRQ) != 0;
+}
+
+static void sonda_ack(void *ctx)
+{
+    (void)ctx;
+    seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+}
+
+static void sonda_temprana(void *ctx, uint64_t us)
+{
+    (void)ctx;
+    kal42_puts("time: irq temprana descartada us=");
+    kal42_put_dec(us);
+    kal42_puts("\n");
+}
+
 /*
- * IRQ probe (Spec ST, R2): arms the timer once and waits, polling the
+ * IRQ probe (Spec ST, R2): arms the timer for SONDA_NS and waits, polling the
  * notification, until its bit arrives or SONDA_LIMITE_NS pass. Before arming
  * it disarms the timer and drains whatever was pending (the firmware may have
  * left channel 0 periodic). Since H6 (decision of the stop of R2), an
  * interrupt that arrives before SONDA_NS is acknowledged and dropped, with
- * the line «time: irq temprana descartada», and the probe keeps waiting for
- * one that arrives on time: an early one went through the drain twice in B.
+ * the line «time: irq temprana descartada»; since the correction of 2
+ * December 2026 the line carries the µs measured, the start is taken before
+ * arming and the timer is armed again after a drop, at most
+ * PLAZOS_SONDA_REARMES times (plazos_sonda, tested in the host).
  */
 static void sonda_irq(void)
 {
+    static const struct plazos_sonda_ops ops = { sonda_ahora, sonda_armar, sonda_irq_vista, sonda_ack,
+                                                 sonda_temprana };
     seL4_Word bits = 0;
-    uint64_t t0, t;
     seL4_Error err;
+    enum plazos_sonda_res r;
+    int e = 0;
 
     if ((err = arch_timer_disarm()) != seL4_NoError) {
         error_seL4("el temporizador", err);
@@ -120,26 +161,14 @@ static void sonda_irq(void)
     seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
     seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
     seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
-    if ((err = arch_timer_arm(SONDA_NS)) != seL4_NoError) {
-        error_seL4("el temporizador", err);
+    r = plazos_sonda(&ops, 0, SONDA_NS, SONDA_LIMITE_NS, &e);
+    if (r == PLAZOS_SONDA_ERROR) {
+        error_seL4("el temporizador", (seL4_Error)e);
         detener();
-    }
-    t0 = ahora_ns();
-    for (;;) {
-        bits = 0;
-        seL4_Poll(GEN_SLOT_NOTIFY(0), &bits);
-        t = ahora_ns();
-        if ((bits & KAL42_NOTIFY_IRQ) && !plazos_irq_a_tiempo(t0, t, SONDA_NS)) {
-            kal42_puts("time: irq temprana descartada\n");
-            seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
-            bits = 0;
-        }
-        if ((bits & KAL42_NOTIFY_IRQ) || t - t0 >= SONDA_LIMITE_NS)
-            break;
     }
     kal42_puts("time: irq pin=");
     kal42_put_dec(GEN_IRQ_PIN_TIME);
-    if (bits & KAL42_NOTIFY_IRQ) {
+    if (r == PLAZOS_SONDA_OBSERVADA) {
         kal42_puts(" observada\n");
         seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
     } else {

@@ -290,6 +290,143 @@ static void irq_a_tiempo(void)
     CHECK_EQ(plazos_irq_a_tiempo(UINT64_MAX - 10, 999989, 1000000), 1);   /* the counter wraps */
 }
 
+/*
+ * The IRQ probe (correction of 2 December 2026) against a fake device. The
+ * clock advances PASO ns at each reading; the interrupt fires once its
+ * instant is reached, at the instant the test chooses for each arming. The
+ * log records the order of the calls.
+ */
+#define PASO 1000u            /* ns per reading of the fake clock */
+#define INTERVALO 1000000u    /* SONDA_NS of time.c */
+#define LIMITE 100000000u     /* SONDA_LIMITE_NS of time.c */
+
+struct falso {
+    uint64_t t;               /* the clock */
+    uint64_t dispara;         /* instant of the pending interrupt, or 0 */
+    uint64_t retrasos[8];     /* per arming: ns from the arming to the interrupt, 0 none */
+    uint32_t armados, acks, tempranas;
+    uint64_t us[8];           /* µs of each drop */
+    uint64_t t_armado[8];     /* clock at each arming */
+    uint64_t t_lectura_previa[8];   /* last clock reading before each arming */
+    uint64_t ultima_lectura;
+    int error_armar;
+};
+
+static uint64_t f_ahora(void *ctx)
+{
+    struct falso *f = ctx;
+
+    f->t += PASO;
+    f->ultima_lectura = f->t;
+    return f->t;
+}
+
+static int f_armar(void *ctx, uint64_t ns)
+{
+    struct falso *f = ctx;
+
+    CHECK_EQ(ns, INTERVALO);
+    if (f->error_armar)
+        return f->error_armar;
+    f->t += PASO;   /* arming takes time: an interrupt counted from here */
+    f->t_armado[f->armados] = f->t;
+    f->t_lectura_previa[f->armados] = f->ultima_lectura;
+    f->dispara = f->retrasos[f->armados] ? f->t + f->retrasos[f->armados] : 0;
+    f->armados++;
+    return 0;
+}
+
+static int f_irq(void *ctx)
+{
+    struct falso *f = ctx;
+
+    return f->dispara != 0 && f->t >= f->dispara;
+}
+
+static void f_ack(void *ctx)
+{
+    struct falso *f = ctx;
+
+    f->acks++;
+    f->dispara = 0;
+}
+
+static void f_temprana(void *ctx, uint64_t us)
+{
+    struct falso *f = ctx;
+
+    f->us[f->tempranas++] = us;
+}
+
+static const struct plazos_sonda_ops ops_falsas = { f_ahora, f_armar, f_irq, f_ack, f_temprana };
+
+/* t0 is read before arming: an interrupt exactly INTERVALO after the arming is on time. */
+static void sonda_orden_t0(void)
+{
+    struct falso f = { 0 };
+    int err = 0;
+
+    f.retrasos[0] = INTERVALO;
+    CHECK_EQ(plazos_sonda(&ops_falsas, &f, INTERVALO, LIMITE, &err), PLAZOS_SONDA_OBSERVADA);
+    CHECK_EQ(f.armados, 1);
+    CHECK_EQ(f.tempranas, 0);
+    CHECK(f.t_lectura_previa[0] != 0 && f.t_lectura_previa[0] < f.t_armado[0]);
+}
+
+/* An early interrupt is dropped with its µs, and the timer is armed again with a new t0. */
+static void sonda_rearme(void)
+{
+    struct falso f = { 0 };
+    int err = 0;
+
+    f.retrasos[0] = 300000u;   /* a stale one, 300 µs after the arming */
+    f.retrasos[1] = INTERVALO;
+    CHECK_EQ(plazos_sonda(&ops_falsas, &f, INTERVALO, LIMITE, &err), PLAZOS_SONDA_OBSERVADA);
+    CHECK_EQ(f.armados, 2);
+    CHECK_EQ(f.tempranas, 1);
+    CHECK_EQ(f.acks, 1);
+    CHECK(f.us[0] >= 300 && f.us[0] < 1000);
+    CHECK(f.t_lectura_previa[1] > f.t_armado[0] && f.t_lectura_previa[1] < f.t_armado[1]);
+}
+
+/* At most PLAZOS_SONDA_REARMES rearms: one more early interrupt ends the probe. */
+static void sonda_tope(void)
+{
+    struct falso f = { 0 };
+    uint32_t i;
+    int err = 0;
+
+    for (i = 0; i < 8; i++)
+        f.retrasos[i] = 10000u;   /* always early */
+    CHECK_EQ(plazos_sonda(&ops_falsas, &f, INTERVALO, LIMITE, &err), PLAZOS_SONDA_SIN_IRQ);
+    CHECK_EQ(f.armados, PLAZOS_SONDA_REARMES + 1u);
+    CHECK_EQ(f.tempranas, PLAZOS_SONDA_REARMES + 1u);
+    CHECK(f.t < LIMITE);
+}
+
+/* The total limit counts from the first t0, not from the last rearm. */
+static void sonda_limite(void)
+{
+    struct falso f = { 0 };
+    int err = 0;
+
+    CHECK_EQ(plazos_sonda(&ops_falsas, &f, INTERVALO, LIMITE, &err), PLAZOS_SONDA_SIN_IRQ);
+    CHECK_EQ(f.armados, 1);
+    CHECK(f.t >= LIMITE && f.t < LIMITE + 4u * PASO);
+
+    f = (struct falso){ 0 };
+    f.retrasos[0] = 900000u;     /* 0.9 ms: early */
+    f.retrasos[1] = 0;           /* the rearm never fires */
+    CHECK_EQ(plazos_sonda(&ops_falsas, &f, INTERVALO, LIMITE, &err), PLAZOS_SONDA_SIN_IRQ);
+    CHECK_EQ(f.armados, 2);
+    CHECK(f.t >= LIMITE && f.t < LIMITE + 4u * PASO);
+
+    f = (struct falso){ 0 };
+    f.error_armar = 7;
+    CHECK_EQ(plazos_sonda(&ops_falsas, &f, INTERVALO, LIMITE, &err), PLAZOS_SONDA_ERROR);
+    CHECK_EQ(err, 7);
+}
+
 int main(void)
 {
     PRUEBA(orden);
@@ -301,5 +438,9 @@ int main(void)
     PRUEBA(sin_espera);
     PRUEBA(varias_del_proceso);
     PRUEBA(irq_a_tiempo);
+    PRUEBA(sonda_orden_t0);
+    PRUEBA(sonda_rearme);
+    PRUEBA(sonda_tope);
+    PRUEBA(sonda_limite);
     return PRUEBA_FIN();
 }

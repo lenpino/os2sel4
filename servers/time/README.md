@@ -10,7 +10,7 @@ ningún servidor (`calls` vacío, D-201).
 | --- | --- |
 | `time.c` | Código neutro: calibración y publicación de la página antes de `task.ready`, línea de COM2, sonda de la IRQ, servicio `time` (`idl/core/time.toml`) y `proclife.exit`. |
 | `alarmas.c`, `alarmas.h` | Ranuras de alarma neutras, una por servidor cliente (por id de servidor, 0 a 15): el instante de la alarma vigente o 0; probadas en el host en `test/time/` (incluida una propiedad contra un modelo de referencia con semilla fija). |
-| `plazos.c`, `plazos.h` | Cola de plazos neutra, ordenada por vencimiento (los empates conservan el orden de llegada), de capacidad `max_tasks × max_threads`; probada en el host en `test/time/`. |
+| `plazos.c`, `plazos.h` | Cola de plazos neutra, ordenada por vencimiento (los empates conservan el orden de llegada), de capacidad `max_tasks × max_threads`; desde la corrección del 2 de diciembre de 2026, también la sonda de la IRQ (`plazos_sonda`). Probada en el host en `test/time/`. |
 | `arch.h` | Interfaz de arquitectura: contador (`arch_counter_calibrate`, `arch_counter_invariant`) y temporizador *one-shot* (`arch_timer_arm`, `arch_timer_disarm`, resolución y máximo). |
 | `arch/x86_64/pit.c` | PIT 8254 a 1 193 182 Hz: calibración del TSC con el canal 2 (ventana de 50 ms, tres veces, mediana), canal 0 en modo 0 hasta 54 ms y TSC invariante (CPUID `80000007h`, EDX bit 8). |
 
@@ -44,6 +44,33 @@ ningún servidor (`calls` vacío, D-201).
    (`plazos_irq_a_tiempo`). Antes registraba `observada antes del plazo`,
    que apareció dos veces en B (intento 1 de la línea base de H6 y `sm` en
    la corrida de R3).
+
+   **Corrección del 2 de diciembre de 2026 (fuera de una spec).** La sonda
+   falló dos veces con «sin interrupción en 100 ms»: en el primer intento de
+   `ci.sh --run` de H7b R1 (`test-h7`) y en el tercero de H7b R2
+   (`test-s11n`). Los registros están en
+   `docs/investigacion/h7b/2026-12-01-r1/os2sel4/ci-intento1.txt` y
+   `docs/investigacion/h7b/2026-12-02-r2/os2sel4/ci-intento3.txt`. En los dos,
+   «irq temprana descartada» precede a «sin interrupción en 100 ms».
+   **Hipótesis, no verificada:** desde `d529a7e`, la sonda tomaba su inicio
+   después de armar el temporizador, así que la interrupción buena podía
+   parecer temprana. La sonda la descartaba y se quedaba sin otra, porque el
+   canal 0 se arma para una sola interrupción. Cambios:
+   - el inicio de cada armado (t0) se toma antes de armar;
+   - después de descartar una interrupción temprana, la sonda vuelve a armar
+     el temporizador, con un t0 nuevo;
+   - la línea pasa a ser `time: irq temprana descartada us=<n>`, con los µs
+     medidos desde t0;
+   - el límite total sigue en 100 ms, contado desde el primer t0;
+   - hay como máximo 3 rearmes. Si llega otra interrupción temprana después
+     del tercero, la sonda termina con `sin interrupción en 100 ms`, así que
+     nunca se rearma sin fin.
+
+   La lógica está en `plazos_sonda` (`plazos.c`), con pruebas del host del
+   orden de t0, del rearme, del tope de rearmes y del límite total
+   (`test/time/test_plazos.c`). Una corrida en verde no prueba que el fallo
+   desapareció. Si vuelve a aparecer, la medición en µs servirá para
+   confirmar o descartar la hipótesis.
 3. `task.ready` y `srv_loop`.
 
 ## Servicio

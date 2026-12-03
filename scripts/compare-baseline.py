@@ -270,8 +270,9 @@ DROPPED = (
     re.compile(r"^time: aviso: el contador no es invariante$"),
     re.compile(r"^time: irq pin=\d+ observada$"),
     # Spec H6 (decision of the stop of R2): an early interrupt that the IRQ
-    # probe of time acknowledges and drops before the one that arrives on time.
-    re.compile(r"^time: irq temprana descartada$"),
+    # probe of time acknowledges and drops before the one that arrives on time
+    # (with the µs measured since the correction of 2 December 2026).
+    re.compile(r"^time: irq temprana descartada us=\d+$"),
     re.compile(r"^ST medida "),
     re.compile(r"^S12N med "),
     re.compile(r"^H6S med "),

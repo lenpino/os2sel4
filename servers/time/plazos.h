@@ -64,3 +64,39 @@ int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid
  * at ahora arrived on time for a timer armed at armado for intervalo ns, 0 if
  * it is early (a stale interrupt, which the probe acknowledges and drops). */
 int plazos_irq_a_tiempo(uint64_t armado, uint64_t ahora, uint64_t intervalo);
+
+/*
+ * The IRQ probe itself (correction of 2 December 2026, outside any spec),
+ * with the device behind o so that the host can test it. Hypothesis, not
+ * verified: since d529a7e the probe took its start after arming the timer,
+ * so the good interrupt could look early, be dropped, and leave the probe
+ * without any other («irq temprana descartada» precedes «sin interrupción en
+ * 100 ms» in the two failures seen). Now:
+ *   1. the start of each arming (t0) is read before arming it;
+ *   2. an early interrupt is acknowledged, logged with the µs measured from
+ *      t0 (o->temprana), and the timer is armed again, with a new t0;
+ *   3. at most PLAZOS_SONDA_REARMES rearms: one more early interrupt ends
+ *      the probe without an interrupt, so it never rearms without end;
+ *   4. limite ns in total, from the first t0, whatever the rearms.
+ * Returns PLAZOS_SONDA_OBSERVADA (the caller acknowledges that interrupt),
+ * PLAZOS_SONDA_SIN_IRQ, or PLAZOS_SONDA_ERROR if o->armar failed (its error
+ * in *err).
+ */
+#define PLAZOS_SONDA_REARMES 3u
+
+enum plazos_sonda_res {
+    PLAZOS_SONDA_OBSERVADA = 0,
+    PLAZOS_SONDA_SIN_IRQ,
+    PLAZOS_SONDA_ERROR,
+};
+
+struct plazos_sonda_ops {
+    uint64_t (*ahora)(void *ctx);                 /* the clock, ns */
+    int (*armar)(void *ctx, uint64_t ns);         /* arms the one-shot timer; 0 or an error */
+    int (*irq)(void *ctx);                        /* polls the notification: 1 if the IRQ bit is set */
+    void (*ack)(void *ctx);                       /* acknowledges the IRQ */
+    void (*temprana)(void *ctx, uint64_t us);     /* logs a dropped early interrupt */
+};
+
+enum plazos_sonda_res plazos_sonda(const struct plazos_sonda_ops *o, void *ctx, uint64_t intervalo, uint64_t limite,
+                                   int *err);

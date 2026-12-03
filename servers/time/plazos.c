@@ -99,3 +99,34 @@ int plazos_irq_a_tiempo(uint64_t armado, uint64_t ahora, uint64_t intervalo)
 {
     return ahora - armado >= intervalo;
 }
+
+enum plazos_sonda_res plazos_sonda(const struct plazos_sonda_ops *o, void *ctx, uint64_t intervalo, uint64_t limite,
+                                   int *err)
+{
+    uint64_t inicio, t0, t;
+    uint32_t rearmes = 0;
+
+    inicio = t0 = o->ahora(ctx);   /* before arming: the interrupt cannot precede it */
+    if ((*err = o->armar(ctx, intervalo)) != 0)
+        return PLAZOS_SONDA_ERROR;
+    for (;;) {
+        int irq = o->irq(ctx);
+
+        t = o->ahora(ctx);
+        if (irq) {
+            if (plazos_irq_a_tiempo(t0, t, intervalo))
+                return PLAZOS_SONDA_OBSERVADA;
+            o->temprana(ctx, (t - t0) / 1000u);
+            o->ack(ctx);
+            if (rearmes == PLAZOS_SONDA_REARMES)
+                return PLAZOS_SONDA_SIN_IRQ;
+            rearmes++;
+            t0 = o->ahora(ctx);
+            if ((*err = o->armar(ctx, intervalo)) != 0)
+                return PLAZOS_SONDA_ERROR;
+            continue;
+        }
+        if (t - inicio >= limite)
+            return PLAZOS_SONDA_SIN_IRQ;
+    }
+}
