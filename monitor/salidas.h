@@ -54,6 +54,7 @@ struct salida {
 struct salida_res {
     enum salida_accion accion;
     uint32_t kind, vector, error, addr;
+    uint32_t avance;         /* bytes from the EIP of the exit to the one that the exception reports */
     int selector;            /* #GP with a non-zero code: log the selector (D-21) */
 };
 

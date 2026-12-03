@@ -1,0 +1,42 @@
+commit da95bc64313b8088c0a8c8cc58e8654ebc1ba790
+cambios sin commit:
+ M monitor/README.md
+ M monitor/monitor.c
+ M monitor/salidas.c
+ M monitor/salidas.h
+ M scripts/h7b_comprobar.py
+ M scripts/test-h7b.sh
+ M test/fixtures/s0/EXCEPCIONES-ANIDADA.txt
+ M test/fixtures/s0/EXCEPCIONES-BUSCAR.txt
+ M test/fixtures/s0/EXCEPCIONES-CADENA.txt
+ M test/fixtures/s0/EXCEPCIONES-CONTINUAR.txt
+ M test/fixtures/s0/EXCEPCIONES-DESENROLLAR.txt
+ M test/fixtures/s0/EXCEPCIONES-DESORDEN.txt
+ M test/fixtures/s0/EXCEPCIONES-DIRECTO.txt
+ M test/fixtures/s0/EXCEPCIONES-DIRECTO_USR.txt
+ M test/fixtures/s0/EXCEPCIONES-DIVISION.txt
+ M test/fixtures/s0/EXCEPCIONES-DOSEXIT.txt
+ M test/fixtures/s0/EXCEPCIONES-ILEGAL.txt
+ M test/fixtures/s0/EXCEPCIONES-LEER0.txt
+ M test/fixtures/s0/EXCEPCIONES-NOCONT.txt
+ M test/fixtures/s0/EXCEPCIONES-NOCONT_HIJO.txt
+ M test/fixtures/s0/EXCEPCIONES-PADRE.txt
+ M test/fixtures/s0/EXCEPCIONES-PILA.txt
+ M test/fixtures/s0/EXCEPCIONES-PRIVILEGIADA.txt
+ M test/fixtures/s0/EXCEPCIONES-QUITAR_MEDIO.txt
+ M test/fixtures/s0/EXCEPCIONES-RESERVADO.txt
+ M test/fixtures/s0/EXCEPCIONES-SEL_GDT.txt
+ M test/fixtures/s0/EXCEPCIONES-SEL_LIBRE.txt
+ M test/fixtures/s0/EXCEPCIONES-SEL_LIMITE.txt
+ M test/fixtures/s0/EXCEPCIONES-SEL_RESERVADO.txt
+ M test/fixtures/s0/EXCEPCIONES-SEL_SOLOLECTURA.txt
+ M test/fixtures/s0/EXCEPCIONES-SOLOLECTURA.txt
+ M test/fixtures/s0/EXCEPCIONES-UNWIND0.txt
+ M test/h7b/xclanza.c
+ M test/monitor/test_monitor.c
+?? docs/investigacion/s0/2026-12-03/
+?? test/fixtures/s0/EXCEPCIONES-DESENR_AUSENTE.txt
+?? test/fixtures/s0/EXCEPCIONES-DOSEXIT_HILO.txt
+?? test/fixtures/s0/EXCEPCIONES-INT3.txt
+?? test/fixtures/s0/EXCEPCIONES-LISTA.txt
+?? test/fixtures/s0/EXCEPCIONES-RETORNO.txt

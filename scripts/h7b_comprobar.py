@@ -59,6 +59,8 @@ XCPT_USUARIO = 0xE0001234
 # faults of EXCEPCIONES (S0_XCPT_SALIDA, test/s0/lib/s0.h).
 XCPT_ACCESS_VIOLATION = 0xC0000005
 XCPT_ILLEGAL_INSTRUCTION = 0xC000001C
+XCPT_INTEGER_DIVIDE_BY_ZERO = 0xC000009B
+XCPT_BREAKPOINT = 0xC000009F
 S0_XCPT_SALIDA = 99
 CAUSA_PILA = 5                                       # os2proc.xcpt_end and kind 7 (Spec H7b, R2)
 
@@ -100,6 +102,8 @@ RESULTCODES = {
     # Spec H7b, R2: the faults of the hardware, delivered.
     "BUSCAR": EXCEPCION(XCPT_ACCESS_VIOLATION),     # OBS HIJO_BUSCAR: 4 and 5
     "CONTINUAR": SALIDA, "PILA": SALIDA, "ANIDADA": SALIDA,
+    # Spec H7b, R3: an empty chain (OBS SINMAN_ACC), PADRE itself and INT 3 continued.
+    "DIRECTO": EXCEPCION(XCPT_ACCESS_VIOLATION), "PADRE": SALIDA, "INT3": SALIDA,
     **{v: (TC_EXIT, S0_XCPT_SALIDA) for v in ("LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
                                               "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
                                               "PRIVILEGIADA")},
@@ -107,8 +111,8 @@ RESULTCODES = {
 
 # Ends of os2proc.xcpt_end in COM2: (cause, number), with how many of each.
 FINES_XCPT = {
-    (CAUSA_SIN_RESOLVER, XCPT_USUARIO): 3,           # NOCONT, DIRECTO_USR, NOCONT_HIJO
-    (CAUSA_SIN_RESOLVER, XCPT_ACCESS_VIOLATION): 1,  # BUSCAR (R2)
+    (CAUSA_SIN_RESOLVER, XCPT_USUARIO): 6,           # NOCONT, DIRECTO_USR, NOCONT_HIJO; in PADRE (R3) SINMAN_USR, SINMAN_NOCONT, HIJO_NOCONT
+    (CAUSA_SIN_RESOLVER, XCPT_ACCESS_VIOLATION): 2,  # BUSCAR (R2); HIJO_BUSCAR in PADRE (R3)
     (CAUSA_PILA, XCPT_ILLEGAL_INSTRUCTION): 4,       # MARCO_MEMORIA, PILA16_CORTA, PILA16_LIMITE, PILA16_MEMORIA (R2)
     (CAUSA_CONTEXTO, XCPT_ILLEGAL_INSTRUCTION): 1,   # PILA16_ENTREGA: continuing with SS of the LDT (R2)
     (CAUSA_CONTEXTO, 0xE0001236): 1,
@@ -120,6 +124,12 @@ FINES_XCPT = {
     (CAUSA_SIN_RESOLVER, 0xE0001250): 1,
     (CAUSA_SIN_RESOLVER, 0xE0001251): 1,
     (CAUSA_SIN_RESOLVER, 0xE0001252): 1,
+}
+# Faults with an empty chain, ended by os2 without delivery (decisions 1 and 6 of R2): number, how many.
+FINES_EXCEPCION = {
+    XCPT_ACCESS_VIOLATION: 2,                        # DIRECTO, SINMAN_ACC (R3)
+    XCPT_INTEGER_DIVIDE_BY_ZERO: 1,                  # SINMAN_DIV (R3)
+    XCPT_BREAKPOINT: 1,                              # SINMAN_INT3 (R3)
 }
 # Rejections of monitor.context in COM2 (monitor/monitor.c).
 RECHAZOS = {"motivo=selector seg=cs": 3, "motivo=selector seg=ss": 3, "motivo=selector seg=ds": 2,
@@ -273,6 +283,10 @@ def main(argv):
         k = (int(causa), int(numero, 16))
         fines[k] = fines.get(k, 0) + 1
     igual("COM2: fines de os2proc.xcpt_end", fines, FINES_XCPT)
+    fines = {}
+    for numero in re.findall(r"motivo=excepcion tipo=\d+ numero=(0x[0-9A-Fa-f]+)", com2):
+        fines[int(numero, 16)] = fines.get(int(numero, 16), 0) + 1
+    igual("COM2: fines de una falla con la cadena vacía", fines, FINES_EXCEPCION)
     for texto, n in RECHAZOS.items():
         igual(f"COM2: «monitor: contexto rechazado {texto}»", com2.count(f"monitor: contexto rechazado {texto}"), n)
 

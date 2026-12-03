@@ -10,6 +10,7 @@
  *     «S0 EXCEPCIONES.HIJO_NOCONT exec=, terminate=, result=» after), so that
  *     the run compares with the lines of PADRE in ArcaOS
  *     (test/fixtures/s0/EXCEPCIONES-NOCONT_HIJO.txt);
+ *   - DIRECTO, PADRE and INT3 (Spec H7b, R3), after NOCONT_HIJO;
  *   - the cases of XCPRUEBA.EXE, the own tests of R1 and R2;
  *   - VIOKBDP.EXE (R2), the dual case PUNTERO of VIOKBD: a 16:16 pointer of
  *     VioGetCurPos without descriptor under the exception handler.
@@ -56,6 +57,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
                                              "LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
                                              "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
                                              "PRIVILEGIADA" };
+    /* Spec H7b, R3. DOSEXIT_HILO, RETORNO, LISTA and DESENR_AUSENTE wait for the stop of R3. */
+    static const char *const variantes_r3[] = { "DIRECTO", "PADRE", "INT3" };
     static const char *const pruebas[] = { "REGISTROS", "NORMALIZA", "RECHAZO_CS0", "RECHAZO_SS", "RECHAZO_SEL",
                                            "RECHAZO_ILEGIBLE", "RECHAZO_FIN", "FS0_CORRUPTO", "REG_FUERA",
                                            "REENTRADA2", "REENTRADA_HILO", "SIN_BUCLE", "ANIDADA_SW",
@@ -77,6 +80,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     s0_dec("HIJO_NOCONT", "terminate", r.codeTerminate);
     s0_dec("HIJO_NOCONT", "result", r.codeResult);
     s0_nombre("XCLANZA");
+    for (i = 0; i < sizeof variantes_r3 / sizeof variantes_r3[0]; i++)
+        correr("EXCEPCIONES.EXE", variantes_r3[i]);
     for (i = 0; i < sizeof pruebas / sizeof pruebas[0]; i++)
         correr("XCPRUEBA.EXE", pruebas[i]);
     /* Spec H7b, R2: VIOKBDP (argv0 chooses PUNTERO) writes VIOKBDP.TXT; files dumps it on COM2. */

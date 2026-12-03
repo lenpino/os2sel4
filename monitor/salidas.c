@@ -6,6 +6,9 @@
 
 #define INT_VALIDA (1u << 31)
 #define INT_CON_ERROR (1u << 11)
+/* Type of the interruption information (Intel SDM, vol. 3C, 24.9.2): 6, software exception (INT3, INTO). */
+#define INT_TIPO(i) (((i) >> 8) & 7u)
+#define INT_TIPO_SOFTWARE 6u
 #define CPUID_ECX_VMX (1u << 5)
 #define CPUID_ECX_HIPERVISOR (1u << 31)
 
@@ -16,6 +19,7 @@ void salida_clasificar(const struct salida *s, struct salida_res *r)
     r->vector = s->razon;
     r->error = 0;
     r->addr = 0;
+    r->avance = 0;
     r->selector = 0;
     switch (s->razon) {
     case RAZON_INTERRUPCION_EXTERNA:
@@ -36,6 +40,11 @@ void salida_clasificar(const struct salida *s, struct salida_res *r)
         r->vector = s->info_int & 0xFFu;
         r->error = (s->info_int & INT_VALIDA) && (s->info_int & INT_CON_ERROR) ? s->error_int : 0;
         r->selector = r->vector == VECTOR_GP && r->error != 0;
+        /* INT3 and INTO are traps: the exit leaves EIP at the instruction, and
+         * the exception reports the next one (Spec H7b, R3; OBS INT3 in
+         * ArcaOS: ExceptionAddress and EIP at +1; INTO is INF). */
+        if ((s->info_int & INT_VALIDA) && INT_TIPO(s->info_int) == INT_TIPO_SOFTWARE)
+            r->avance = s->largo;
         /* #PF (D-205): the exit qualification is the linear address. */
         if (r->vector == VECTOR_PF)
             r->addr = (uint32_t)s->calificacion;

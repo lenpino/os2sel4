@@ -630,6 +630,15 @@ static void salidas(void)
     /* Another exception: addr stays 0. */
     r = clasificar(0, 0x1234, 0, 0, 0x80000306u, 0);
     CHECK_EQ(r.addr, 0);
+    /* INT3 and INTO (type 6): the EIP reported is the next one (Spec H7b, R3).
+     * A hardware exception does not advance, whatever the length field holds. */
+    r = clasificar(0, 0, 1, 0, 0x80000603u, 0);
+    CHECK_EQ(r.kind, 1);
+    CHECK_EQ(r.vector, 3);
+    CHECK_EQ(r.avance, 1);
+    CHECK_EQ(clasificar(0, 0, 1, 0, 0x80000604u, 0).avance, 1);
+    CHECK_EQ(clasificar(0, 0, 2, 0, 0x80000306u, 0).avance, 0);
+    CHECK_EQ(clasificar(48, 0x182, 2, 0x10000, 0, 0).avance, 0);
     r = clasificar(2, 0, 0, 0, 0, 0);
     CHECK_EQ(r.kind, 3);
     CHECK_EQ(r.vector, 2);

@@ -614,8 +614,11 @@ static void bucle(struct hilo *h)
             cpuid(h, s.largo);
             break;
         case ACCION_EXCEPCION: {
-            struct cs16_cs c = leer_cs(h);
+            struct cs16_cs c;
             struct cs16_linea l;
+
+            h->eip += r.avance;   /* INT3 and INTO (Spec H7b, R3) */
+            c = leer_cs(h);
 
             /* D-21: unknown selector; the personality gets the module and the offset. */
             if (r.selector) {
