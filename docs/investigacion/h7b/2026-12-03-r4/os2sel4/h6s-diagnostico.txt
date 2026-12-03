@@ -1,0 +1,14 @@
+# test-h6s A: imagen de R4 frente a la de 2694bfd (último ci.sh --run en verde)
+# SHA-256 de out/A-h6s (árbol de R4) y de la imagen compilada desde un clon de 2694bfd
+ef212efd82cdb66e18636d487187ddb70c1f763d4cf72094666fefead937df9e  out/A-h6s/kernel.elf
+bdbfe859d9a9c10865b50f421fcb4b6dd124c7aac2240ecd47b52263c7b550d3  out/A-h6s/roottask.elf
+ef212efd82cdb66e18636d487187ddb70c1f763d4cf72094666fefead937df9e  out/wt/base-r4/out/A-h6s/kernel.elf
+bdbfe859d9a9c10865b50f421fcb4b6dd124c7aac2240ecd47b52263c7b550d3  out/wt/base-r4/out/A-h6s/roottask.elf
+
+# Seis repeticiones de scripts/test-h6s.sh A con la imagen de R4, después de los dos intentos fallidos
+rep 1 rc=0 carga_inicio={ 7.15 21.69 24.34 } carga_fin={ 6.70 19.75 23.50 } | test-h6s: «H6S OK A» con todos los casos, en 41 s
+rep 2 rc=0 carga_inicio={ 6.70 19.75 23.50 } carga_fin={ 5.42 17.80 22.62 } | test-h6s: «H6S OK A» con todos los casos, en 41 s
+rep 3 rc=0 carga_inicio={ 5.42 17.80 22.62 } carga_fin={ 5.08 16.15 21.79 } | test-h6s: «H6S OK A» con todos los casos, en 41 s
+rep 4 rc=0 carga_inicio={ 5.08 16.15 21.79 } carga_fin={ 5.47 14.70 20.96 } | test-h6s: «H6S OK A» con todos los casos, en 41 s
+rep 5 rc=0 carga_inicio={ 5.47 14.70 20.96 } carga_fin={ 4.86 13.39 20.19 } | test-h6s: «H6S OK A» con todos los casos, en 41 s
+rep 6 rc=0 carga_inicio={ 4.86 13.39 20.19 } carga_fin={ 5.52 12.49 19.55 } | test-h6s: «H6S OK A» con todos los casos, en 42 s

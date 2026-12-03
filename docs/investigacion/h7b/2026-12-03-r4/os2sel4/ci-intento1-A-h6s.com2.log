@@ -1,0 +1,98 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xa14000 end=0xaae0f8 size=0x9a0f8 name='/Users/lenpino/os2sel4/out/A-h6s/roottask.elf'
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9fc00 type 1
+	Physical Memory Region from 9fc00 size 400 type 2
+	Physical Memory Region from f0000 size 10000 type 2
+	Physical Memory Region from 100000 size 3fee0000 type 1
+Adding physical memory region 0x100000-0x3ffe0000
+	Physical Memory Region from 3ffe0000 size 20000 type 2
+	Physical Memory Region from fffc0000 size 40000 type 2
+Multiboot gave us no video information
+ACPI: RSDP paddr=0xf52a0
+ACPI: RSDP vaddr=0xf52a0
+ACPI: RSDT paddr=0x3ffe2327
+ACPI: RSDT vaddr=0x3ffe2327
+Warning: Your kernel was not compiled for the current microarchitecture.
+Kernel loaded to: start=0x100000 end=0xa13000 size=0x913000 entry=0x100361
+ACPI: RSDT paddr=0x3ffe2327
+ACPI: RSDT vaddr=0x3ffe2327
+ACPI: FADT paddr=0x3ffe21db
+ACPI: FADT vaddr=0x3ffe21db
+ACPI: FADT flags=0x80a5
+ACPI: MADT paddr=0x3ffe224f
+ACPI: MADT vaddr=0x3ffe224f
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=0 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x0
+ACPI: MADT_ISO bus=0 source=5 gsi=0x005 flags=0xd
+ACPI: MADT_ISO bus=0 source=9 gsi=0x009 flags=0xd
+ACPI: MADT_ISO bus=0 source=10 gsi=0x00a flags=0xd
+ACPI: MADT_ISO bus=0 source=11 gsi=0x00b flags=0xd
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0x8f000 v_entry=0x40d27e v_start=0x400000 v_end=0x48f000 p_start=0xaaf000 p_end=0xb3e000
+Moving loaded userland images to final location: from=0xaaf000 to=0xa13000 size=0x8f000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+Available phys memory regions: 1
+  [100000..3ffe0000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000aa2000)
+Booting all finished, dropped to user space
+S1 OK A seL4=16.0.0 untypeds=95
+S3 pool 11 caps 534816768 bytes (objetivo 534817750)
+time: tsc hz=3312134231 bootinfo_mhz=3312 invariante=0
+time: aviso: el contador no es invariante
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130570 objetos=94207 capacidad=94207 minimo=105 critica=11304,22609 cuota=23551 resto=82903,165805
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor os2 listo
+H6S caso 1 flujo OK
+H6S caso 2 consultas OK
+H6S med redibujo bytes=2190 us=39512
+H6S med redibujo ocupado_max_us=39461 rafaga_max=2190
+H6S caso 3 redibujo OK
+H6S med cursor_get bytes=0 us=5
+H6S med cursor_set bytes=6 us=94
+H6S med write_chars bytes=15 us=219
+H6S med write_cells bytes=26 us=446
+H6S med read_cells bytes=0 us=3
+H6S med scroll_up bytes=0 us=8
+H6S med tty bytes=23 us=670
+H6S med ansi_set bytes=0 us=4
+H6S med ansi_get bytes=0 us=3
+H6S med mode bytes=0 us=5
+H6S med key_read bytes=0 us=15
+H6S med key_peek bytes=0 us=12
+H6S caso 4 una_peticion OK
+H6S caso 5 sin_cambio OK
+H6S caso 6 una_celda OK
+H6S med tty_16k bytes=2181 us=36608
+H6S caso 7 tty_largo OK
+H6S caso 8 io_pantalla OK
+H6S caso 9 errores OK
+H6S caso 10 diagnostico OK
+H6S caso 11 teclado OK
+H6S med peor_region bytes=29838 us=533897 uart_real_us=2590104
+H6S med peor_redibujo bytes=29846 us=507156 uart_real_us=2590798
+H6S med peor_redibujo ocupado_max_us=533837 rafaga_max=29846
+H6S caso 12 peor_caso OK
+H6S teclado listo
+H6S caso 13 teclas OK
+H6S carga humano listo
+H6S med carga humano enviados=61 recibidos_uart=61 teclas=61 perdidas_cola=0 desbordes=0 errores_linea=0 irq_vacias=13 tx_agotadas=0 redibujos=14 com1=387712 ocupado_max_us=533837
+H6S caso 14 humano OK
+H6S carga linea listo
+consola: espera del transmisor agotada en text.write_cells
+H6S FALLA text.write_cells 0xd
+consola: espera del transmisor agotada en text.write_cells
+consola: espera del transmisor agotada en text.write_cells

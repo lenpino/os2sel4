@@ -1,0 +1,82 @@
+# ci.sh --run, intento 2 (19:15 a 19:37, 3 de diciembre de 2026): resumen y final de run-A
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+--- últimas líneas de out/ci/run-A.log
+H6S med mode bytes=0 us=5
+H6S med key_read bytes=0 us=14
+H6S med key_peek bytes=0 us=14
+H6S caso 4 una_peticion OK
+H6S caso 5 sin_cambio OK
+H6S caso 6 una_celda OK
+H6S med tty_16k bytes=2181 us=43817
+H6S caso 7 tty_largo OK
+H6S caso 8 io_pantalla OK
+H6S caso 9 errores OK
+H6S caso 10 diagnostico OK
+H6S caso 11 teclado OK
+H6S med peor_region bytes=29838 us=588115 uart_real_us=2590104
+H6S med peor_redibujo bytes=29846 us=605733 uart_real_us=2590798
+H6S med peor_redibujo ocupado_max_us=605676 rafaga_max=29846
+H6S caso 12 peor_caso OK
+H6S teclado listo
+puente: H6S teclado listo: 6 bytes de una vez
+H6S caso 13 teclas OK
+H6S carga humano listo
+puente: H6S carga humano listo: 61 bytes, uno cada 0.1 s
+H6S med carga humano enviados=61 recibidos_uart=61 teclas=61 perdidas_cola=0 desbordes=0 errores_linea=0 irq_vacias=13 tx_agotadas=0 redibujos=14 com1=387712 ocupado_max_us=605676
+H6S caso 14 humano OK
+H6S carga linea listo
+puente: H6S carga linea listo: 2001 bytes de una vez
+consola: espera del transmisor agotada en text.write_cells
+H6S FALLA text.write_cells 0xd
+consola: espera del transmisor agotada en text.write_cells
+consola: espera del transmisor agotada en text.write_cells
+test-h6s: consola: espera del transmisor agotada en text.write_cells
+ci: test-host ok 172
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 110
+ci: build-B ok 351
+ci: analisis ok 604
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 4
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A falla 73
+ci: run-B omitido 0
+ci: FALLA
+rc=1
+
+# Final de out/ci/run-A.log (test-h6s)
+H6S caso 6 una_celda OK
+H6S med tty_16k bytes=2181 us=43817
+H6S caso 7 tty_largo OK
+H6S caso 8 io_pantalla OK
+H6S caso 9 errores OK
+H6S caso 10 diagnostico OK
+H6S caso 11 teclado OK
+H6S med peor_region bytes=29838 us=588115 uart_real_us=2590104
+H6S med peor_redibujo bytes=29846 us=605733 uart_real_us=2590798
+H6S med peor_redibujo ocupado_max_us=605676 rafaga_max=29846
+H6S caso 12 peor_caso OK
+H6S teclado listo
+puente: H6S teclado listo: 6 bytes de una vez
+H6S caso 13 teclas OK
+H6S carga humano listo
+puente: H6S carga humano listo: 61 bytes, uno cada 0.1 s
+H6S med carga humano enviados=61 recibidos_uart=61 teclas=61 perdidas_cola=0 desbordes=0 errores_linea=0 irq_vacias=13 tx_agotadas=0 redibujos=14 com1=387712 ocupado_max_us=605676
+H6S caso 14 humano OK
+H6S carga linea listo
+puente: H6S carga linea listo: 2001 bytes de una vez
+consola: espera del transmisor agotada en text.write_cells
+H6S FALLA text.write_cells 0xd
+consola: espera del transmisor agotada en text.write_cells
+consola: espera del transmisor agotada en text.write_cells
+test-h6s: consola: espera del transmisor agotada en text.write_cells
+
+# Carga del Mac al empezar y al terminar (12 CPU)
+19:15  up 11:51, 12 users, load averages: 12.35 28.04 23.81
+19:37  up 12:13, 12 users, load averages: 11.56 25.71 25.86

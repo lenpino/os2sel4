@@ -1,0 +1,34 @@
+commit 2694bfd76d04b8c824423f59646ee8c4824defd6
+cambios sin commit:
+ M api/doscalls.toml
+ M api/errors.toml
+ M docs/specs/H7b.md
+ M guest/doscalls/README.md
+ M idl/os2/os2proc.toml
+ M lib/os2exec/os2exec.h
+ M lib/os2exec/proceso.c
+ M lib/os2exec/registro.c
+ M scripts/guest.sh
+ M scripts/h7b_comprobar.py
+ M scripts/stubgen.sh
+ M scripts/test-h7b.sh
+ M servers/console/README.md
+ M servers/console/console.c
+ M servers/os2/os2.c
+ M servers/time/README.md
+ M test/h7b/CMakeLists.txt
+ M test/h7b/README.md
+ M test/h7b/xclanza.c
+ M test/host/test_doscalls.c
+ M test/lx/Makefile
+ M test/lx/test_lx.c
+ M test/os2exec/test_os2exec.c
+ M test/s0/senales/README.md
+ M test/s0/senales/reglas.txt
+ M test/s10p/s10ptest.c
+ M test/s4/s4test.c
+ M tools/stubgen/tests/test_contenido.py
+ M tools/stubgen/tests/test_dll_prueba.py
+?? docs/incidencias.md
+?? docs/investigacion/h7b/2026-12-03-r4/
+?? guest/doscalls/senales.c

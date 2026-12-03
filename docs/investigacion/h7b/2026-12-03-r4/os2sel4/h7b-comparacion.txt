@@ -1,0 +1,36 @@
+s0-compare: EXCEPCIONES-CADENA.txt: 34 líneas iguales
+s0-compare: EXCEPCIONES-QUITAR_MEDIO.txt: 39 líneas iguales
+s0-compare: EXCEPCIONES-DESENROLLAR.txt: 35 líneas iguales
+s0-compare: EXCEPCIONES-UNWIND0.txt: 3 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT.txt: 19 líneas iguales
+s0-compare: EXCEPCIONES-DESORDEN.txt: 14 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO_USR.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-BUSCAR.txt: 33 líneas iguales
+s0-compare: EXCEPCIONES-CONTINUAR.txt: 12 líneas iguales
+s0-compare: EXCEPCIONES-PILA.txt: 15 líneas iguales
+s0-compare: EXCEPCIONES-ANIDADA.txt: 43 líneas iguales
+s0-compare: EXCEPCIONES-LEER0.txt: 7 líneas iguales
+s0-compare: EXCEPCIONES-RESERVADO.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SOLOLECTURA.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SEL_LIBRE.txt: 9 líneas iguales
+s0-compare: EXCEPCIONES-SEL_RESERVADO.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SEL_GDT.txt: 7 líneas iguales
+s0-compare: EXCEPCIONES-SEL_LIMITE.txt: 11 líneas iguales
+s0-compare: EXCEPCIONES-SEL_SOLOLECTURA.txt: 9 líneas iguales
+s0-compare: EXCEPCIONES-DIVISION.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-ILEGAL.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-PRIVILEGIADA.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT_HIJO.txt: 46 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-PADRE.txt: 137 líneas iguales
+s0-compare: EXCEPCIONES-INT3.txt: 11 líneas iguales
+s0-compare: EXCEPCIONES-DOSEXIT.txt: 22 líneas iguales
+s0-compare: EXCEPCIONES-DOSEXIT_HILO.txt: 210 líneas iguales
+s0-compare: EXCEPCIONES-RETORNO.txt: 27 líneas iguales
+s0-compare: EXCEPCIONES-DESENR_AUSENTE.txt: 0 líneas iguales
+s0-compare: SENALES-PNULO0.txt: 5 líneas iguales
+s0-compare: SENALES-PNULO1.txt: 4 líneas iguales
+s0-compare: SENALES.txt: 49 líneas iguales
+h7b_comprobar: ok
+s0-compare: VIOKBD-PUNTERO.txt: 40 líneas iguales
+rc=0
