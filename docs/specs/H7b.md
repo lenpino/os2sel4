@@ -312,8 +312,8 @@ desconocido».
 | --- | --- |
 | R0 | Hecha (sección anterior) |
 | R1 | **Hecha** (`4578fbe`, `b7f88d9`). DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
-| R2 | Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
-| R3 | Primero las variantes duales `DOSEXIT_HILO` y `LISTA` y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
+| R2 | **Hecha** (`c0b2435`, `b2bcb80`; decisiones de implementación de R2 más abajo). Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
+| R3 | Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, las variantes duales `DOSEXIT_HILO` y `LISTA` y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
 | R4 | 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
 
@@ -471,6 +471,54 @@ produciría en el invitado una falla que R1 todavía no entrega.
 el retorno de la entrada recibe el aviso en ArcaOS, no está observado: R3
 agrega el caso a sus variantes duales antes de cambiar `DosExit`.
 
+## Decisiones de implementación de R2 (aprobadas el 2 de diciembre de 2026)
+
+Informe: `docs/investigacion/h7b/2026-12-02-r2/README.md` (`b2bcb80`).
+Código: `c0b2435`. `scripts/ci.sh --run` en verde en el cuarto intento,
+con la VM de ArcaOS en pausa. Los tres intentos fallidos están versionados
+en `docs/investigacion/h7b/2026-12-02-r2/os2sel4/ci-intento1.txt` a
+`ci-intento3.txt` (D-293).
+
+### 1. Aprobadas durante R2
+
+1. **Continuación con selectores de la LDT:** sigue rechazada [PROV].
+   `PILA16_ENTREGA` lo comprueba.
+2. **Pila de 16 bits:** el marco se ubica y se valida solo con las partes
+   ocultas de SS del VMCS (base, límite y derechos de acceso), sin leer la
+   LDT. `ldt_leer` conserva un solo lector (A8.2, D-279 (1)).
+3. **Continuación en 16 bits:** pendiente obligatorio. La forma prevista es
+   `descriptor_ldt`.
+
+### 2. Decisiones del agente en R2, confirmadas (informe, sección 4.2)
+
+1. **Cadena vacía:** con `tib_pexchain` en `END_OF_CHAIN`, `os2` responde
+   terminar sin entregar, con el fin de antes de H7b y el número traducido
+   [PROPIA]. `DIRECTO` la prueba en R3.
+2. **Falla en código de 16 bits:** el manejador corre con CS, SS, DS y ES
+   planos y FS en el TIB del hilo; el contexto conserva los valores de la
+   falla [PROPIA].
+3. **TF en 0** al entrar a `DOS_XCPT_ENTRY` [PROPIA].
+4. **Causas sin número** (#XM, #AC y los `kind` 3 a 5): el proceso termina
+   sin entrega y con `codeResult` 0 [PROV]. `SINMAN_ACC` y `SINMAN_DIV` de
+   `PADRE` prueban en R3 el fin sin manejador.
+   **#MF no es una causa sin número:** tiene los códigos documentados
+   `XCPT_FLOAT_*` (`bsexcpt.h`, líneas 153–159: 0xC0000094 a 0xC000009A;
+   `cp2.inf` desde `toc:838`). Está pendiente su traducción a partir de la
+   palabra de estado de la FPU. Hasta entonces, #MF termina sin entrega.
+5. **`XCPT_BREAKPOINT`** usa el valor de `bsexcpt.h` (0xC000009F), no el
+   0xC0000006 de `cp2.inf` (`toc:835`). Ninguna variante de `EXCEPCIONES`
+   ejecuta INT 3 en ArcaOS (verificado en `test/s0/excepciones/` el 2 de
+   diciembre de 2026), así que se agrega una variante dual.
+6. **COM2 de una falla que termina:** sin línea propia de `os2`. La línea
+   «os2: fin … motivo=excepcion» lleva el número traducido de la excepción
+   en esa misma línea (`numero=`), sin crear una línea nueva.
+
+### 3. Fuera de R3
+
+La entrega del `#SS` de un marco de 16 bits a un manejador y la
+continuación con selectores de la LDT siguen pendientes. R3 no se amplía
+para resolverlas.
+
 ## Criterios de aceptación
 
 1. Cada comportamiento implementado lleva su marca de la tabla de
@@ -511,7 +559,11 @@ agrega el caso a sus variantes duales antes de cambiar `DosExit`.
   versionado en `docs/investigacion/h7b/2026-12-01-r1/os2sel4/ci-intento1.txt`;
   antes, en `test-s10n`). Se vigila junto con el pendiente del temporizador en
   B. Una ronda cierra solo con una corrida completa en verde (D-293), y cada
-  repetición se versiona.
+  repetición se versiona. Volvió a aparecer en el tercer intento de R2
+  (`test-s11n`, `docs/investigacion/h7b/2026-12-02-r2/os2sel4/ci-intento3.txt`).
+  Corrección acotada de la sonda, fuera de H7b, el 2 de diciembre de 2026
+  (`servers/time/README.md`). Su causa es una hipótesis: una corrida en
+  verde no prueba que el fallo desapareció.
 
 ## Verificado, inferido y desconocido
 

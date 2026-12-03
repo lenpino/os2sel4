@@ -1,0 +1,35 @@
+# scripts/ci.sh --run del ajuste de R2 (decisiones 4 y 6), 2 de diciembre de 2026: empezó a las 21:50:51.
+# Árbol: 8413ce3 más los cambios del commit del ajuste y de docs/specs/H7b.md; ningún archivo cambió después de las 21:50:39.
+# VMState="paused" (VBoxManage) antes y después.
+ci: test-host ok 102
+sanitizadores: ok, 26 de 26 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 66
+ci: build-B ok 211
+ci: analisis ok 366
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 16 excepciones
+ci: run-A ok 93
+ci: run-B ok 715
+ci: OK
+== líneas «os2: fin … motivo=excepcion» de run-A y run-B, con el número traducido
+os2: fin pid=11 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1ffe015b modulo=DOSCALLS offset=0x15b
+os2: fin pid=1 motivo=excepcion tipo=2 numero=0xc0000005 eip=0x1005e modulo=LIBERA offset=0x5e
+os2: fin pid=5 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1ffe01a9 modulo=DOSCALLS offset=0x1a9
+os2: fin pid=7 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1ffe022b modulo=DOSCALLS offset=0x22b
+os2: fin pid=12 motivo=excepcion tipo=2 numero=0xc0000005 eip=0x0 modulo=- offset=0x0
+ABIFTTY.EXE: os2: fin pid=2 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff005a modulo=VIOCALLS offset=0x5a
+ABIFSEL.EXE: os2: fin pid=3 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff002a modulo=VIOCALLS offset=0x2a
+ABIFLEC.EXE: os2: fin pid=4 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff002a modulo=VIOCALLS offset=0x2a
+ABIFSS.EXE: os2: fin pid=5 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff002a modulo=VIOCALLS offset=0x2a
+ABIFGP.EXE: os2: fin pid=6 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x4005e modulo=ABIFGP offset=0x3005e
+ABIFPF.EXE: os2: fin pid=7 motivo=excepcion tipo=2 numero=0xc0000005 eip=0x40075 modulo=ABIFPF offset=0x30075
+os2: fin pid=2 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff005a modulo=VIOCALLS offset=0x5a
+os2: fin pid=3 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff002a modulo=VIOCALLS offset=0x2a
+os2: fin pid=4 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff002a modulo=VIOCALLS offset=0x2a
+os2: fin pid=5 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1fff002a modulo=VIOCALLS offset=0x2a
+os2: fin pid=6 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x4005e modulo=ABIFGP offset=0x3005e
+os2: fin pid=7 motivo=excepcion tipo=2 numero=0xc0000005 eip=0x40075 modulo=ABIFPF offset=0x30075
+os2: fin pid=10 motivo=excepcion tipo=2 numero=0xc0000005 eip=0x102c2 modulo=HIJOS offset=0x2c2
+os2: fin pid=11 motivo=excepcion tipo=1 numero=0xc000009b eip=0x102df modulo=HIJOS offset=0x2df
