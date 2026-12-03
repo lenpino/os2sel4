@@ -1,0 +1,38 @@
+# Recolección de S0 (scripts/s0-collect.sh)
+fecha=2026-12-03
+recolectada=2026-12-03T11:11:24Z
+origen=/Users/lenpino/os2lab/compartida/S0/OUT
+sondas=EXCEPCIONES
+salida=EXCEPCIONES-ANIDADA.TXT lineas=46
+salida=EXCEPCIONES-BUSCAR.TXT lineas=39
+salida=EXCEPCIONES-CADENA.TXT lineas=37
+salida=EXCEPCIONES-CONTINUAR.TXT lineas=15
+salida=EXCEPCIONES-DESENROLLAR.TXT lineas=38
+salida=EXCEPCIONES-DESENR_AUSENTE.TXT lineas=6
+salida=EXCEPCIONES-DESORDEN.TXT lineas=17
+salida=EXCEPCIONES-DIRECTO.TXT lineas=7
+salida=EXCEPCIONES-DIRECTO_USR.TXT lineas=7
+salida=EXCEPCIONES-DIVISION.TXT lineas=8
+salida=EXCEPCIONES-DOSEXIT.TXT lineas=25
+salida=EXCEPCIONES-DOSEXIT_HILO.TXT lineas=287
+salida=EXCEPCIONES-ILEGAL.TXT lineas=8
+salida=EXCEPCIONES-INT3.TXT lineas=14
+salida=EXCEPCIONES-LEER0.TXT lineas=11
+salida=EXCEPCIONES-LISTA.TXT lineas=79
+salida=EXCEPCIONES-NOCONT.TXT lineas=25
+salida=EXCEPCIONES-PADRE.TXT lineas=140
+salida=EXCEPCIONES-PILA.TXT lineas=35
+salida=EXCEPCIONES-PRIVILEGIADA.TXT lineas=8
+salida=EXCEPCIONES-QUITAR_MEDIO.TXT lineas=42
+salida=EXCEPCIONES-RESERVADO.TXT lineas=12
+salida=EXCEPCIONES-RETORNO.TXT lineas=30
+salida=EXCEPCIONES-SEL_GDT.TXT lineas=11
+salida=EXCEPCIONES-SEL_LIBRE.TXT lineas=13
+salida=EXCEPCIONES-SEL_LIMITE.TXT lineas=15
+salida=EXCEPCIONES-SEL_RESERVADO.TXT lineas=12
+salida=EXCEPCIONES-SEL_SOLOLECTURA.TXT lineas=13
+salida=EXCEPCIONES-SOLOLECTURA.TXT lineas=12
+salida=EXCEPCIONES-UNWIND0.TXT lineas=6
+# Binario que corrió (Spec H7b, R3; D-293), copiado de $S0_SHARED/S0/ después de la corrida
+# y comparado byte a byte con out/s0/ compilado de las fuentes de da95bc6: idéntico. Está en binarios/.
+binario=EXCEPCIONES.EXE sha256=9318775d0bf3514acce8c7ea221dc5eed43f5adef582c1fab008d39e8a3fa6d6 fuentes=da95bc6

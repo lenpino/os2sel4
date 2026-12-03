@@ -1,5 +1,5 @@
 # Referencia normalizada de S0 (scripts/s0-collect.sh): EXCEPCIONES-DESENROLLAR
-# Origen: docs/investigacion/s0/2026-12-01c/EXCEPCIONES-DESENROLLAR.TXT
+# Origen: docs/investigacion/s0/2026-12-03/EXCEPCIONES-DESENROLLAR.TXT
 # S0 EXCEPCIONES.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x76DA3203 cpu1_edx=0x178BFBFF cpu_ext=0x80000008 nx=1
 S0 EXCEPCIONES.desenrollar llego=0x00000001
 S0 EXCEPCIONES.desenrollar delta_esp=4294967284

@@ -1,5 +1,5 @@
 # Referencia normalizada de S0 (Spec H7b, R1): EXCEPCIONES-NOCONT_HIJO
-# Origen: docs/investigacion/s0/2026-12-01c/EXCEPCIONES-PADRE.TXT, solo la cabecera y las líneas de su hijo HIJO_NOCONT (hijo_nocont* y HIJO_NOCONT.*); en os2sel4 las escribe XCLANZA (test/h7b/xclanza.c) alrededor del mismo hijo
+# Origen: docs/investigacion/s0/2026-12-03/EXCEPCIONES-PADRE.TXT, solo la cabecera y las líneas de su hijo HIJO_NOCONT (hijo_nocont* y HIJO_NOCONT.*); en os2sel4 las escribe XCLANZA (test/h7b/xclanza.c) alrededor del mismo hijo
 S0 EXCEPCIONES.hijo_nocont0 manejador=1
 S0 EXCEPCIONES.hijo_nocont0 num=0xE0001234
 S0 EXCEPCIONES.hijo_nocont0 nombre="USUARIO"
