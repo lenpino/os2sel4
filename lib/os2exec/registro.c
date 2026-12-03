@@ -365,6 +365,7 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->llamadas = 0;
         p->eip_term = 0;
         p->en_term = 0;
+        p->foco_senales = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;
         p->vm.reserve = vm_reserve;

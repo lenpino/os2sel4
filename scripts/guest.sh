@@ -57,6 +57,7 @@ wasm -q -fo="$OUT/flatsel.o" "$ROOT/guest/doscalls/flatsel.asm"
 # Spec H7b, R1: 354 to 357, the dispatcher and the wrapper of DosExit (234).
 $WCC -fo="$OUT/xcpt.o" "$ROOT/guest/doscalls/xcpt.c"
 wasm -q -fo="$OUT/xcptasm.o" "$ROOT/guest/doscalls/xcptasm.asm"
+$WCC -fo="$OUT/senales.o" "$ROOT/guest/doscalls/senales.c"   # Spec H7b, R4: 378
 cat > "$OUT/doscalls.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
@@ -68,6 +69,7 @@ file $OUT/tlm.o
 file $OUT/flatsel.o
 file $OUT/xcpt.o
 file $OUT/xcptasm.o
+file $OUT/senales.o
 @$GEN/guest/doscalls_exports.lnk
 @$ROOT/guest/doscalls/privadas.lnk
 LNK

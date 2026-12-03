@@ -339,6 +339,22 @@ name = "ERROR_INVALID_PROCID"
 value = 303
 source = "fuentes.md, «Procesos, handles, pipes y excepciones»: bseerr.h; cp1.inf, toc:706; observado: DosKillProcess sobre un PID ya recogido (HIJOS)"
 
+# Spec H7b, R4 (D-304): DosSetSignalExceptionFocus and DosAcknowledgeSignalException.
+[[error]]
+name = "ERROR_INVALID_SIGNAL_NUMBER"
+value = 209
+source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: bseerr.h; cp1.inf, toc:39 y toc:40; observado en ArcaOS (SENALES)"
+
+[[error]]
+name = "ERROR_ALREADY_RESET"
+value = 300
+source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: bseerr.h; cp1.inf, toc:1758 y toc:1759; observado en ArcaOS (SENALES)"
+
+[[error]]
+name = "ERROR_NESTING_TOO_DEEP"
+value = 650
+source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: bseerr.h; cp1.inf, toc:1758 y toc:1759; observado en ArcaOS (SENALES)"
+
 [[status_map]]
 status = "PEER_CLOSED"
 apiret = "ERROR_BROKEN_PIPE"

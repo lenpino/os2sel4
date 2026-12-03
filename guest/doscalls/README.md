@@ -63,6 +63,12 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   el monitor entrega una falla del hardware con el marco que escribió (el
   registro y el contexto de la falla); `xcpt_hw_c` la despacha con el mismo
   despachador que 356.
+- `senales.c` (escrito a mano; Spec H7b, R4; D-301 y D-304):
+  `DosSetSignalExceptionFocus` (378), local sobre el stub privado
+  `DOS_SIGNAL_FOCUS` (`0xFFFA`, `os2proc.signal_focus`): escribe `*pulTimes`
+  solo con resultado 0, porque ArcaOS valida el estado antes que el puntero.
+  `DosAcknowledgeSignalException` (418) es remota. Desviación: ninguna señal se
+  produce ni se entrega (D-106).
 - `arranque.inc` (escrito a mano): desplazamientos del bloque de arranque de
   `lib/os2exec/arranque.h`; una prueba del host compara los dos archivos.
 - `privadas.lnk` (escrito a mano): exporta `DOS_TRAMPOLINE` en el ordinal

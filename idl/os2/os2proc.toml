@@ -387,3 +387,34 @@ in = [
   { name = "number", type = "u32" },
   { name = "eip",    type = "u32" },
 ]
+
+# DosSetSignalExceptionFocus (Spec H7b, R4; D-301, D-304): the count of the
+# process, calls with SIG_SETFOCUS (1) minus calls with SIG_UNSETFOCUS (0). Each
+# code has its observed case (probe SENALES): 300 for SIG_UNSETFOCUS with the
+# count at 0; 1 for flag 2 [OBS], and for any other flag [INF]; 650 for the call
+# that would pass 65535 [OBS; that 65535 is the maximum is INF]. times is the new
+# count, 0 on an error. No signal is ever produced (D-106).
+[[op]]
+name = "signal_focus"
+id = 19
+reply = true
+errors = ["ERROR_INVALID_FUNCTION", "ERROR_ALREADY_RESET", "ERROR_NESTING_TOO_DEEP"]
+in = [
+  { name = "flag", type = "u32" },
+]
+out = [
+  { name = "times", type = "u32" },
+]
+
+# DosAcknowledgeSignalException (Spec H7b, R4; D-301, D-304): 0 for 1
+# (XCPT_SIGNAL_INTR), 3 (XCPT_SIGNAL_KILLPROC) and 4 (XCPT_SIGNAL_BREAK), with
+# the focus and without it [OBS]; 209 for 0, 2, 5 and 0xFFFFFFFF [OBS] and for
+# any other value [INF]. There is never a pending signal (D-106).
+[[op]]
+name = "ack_signal"
+id = 20
+reply = true
+errors = ["ERROR_INVALID_SIGNAL_NUMBER"]
+in = [
+  { name = "signal", type = "u32" },
+]

@@ -1059,3 +1059,45 @@ struct os2exec_proc *os2exec_proc_de(struct os2exec *x, uint32_t pid)
     }
     return 0;
 }
+
+/* --- Signal exceptions, synchronous part (Spec H7b, R4; D-301, D-304) ------------------------- */
+
+/* bsedos.h and bsexcpt.h (docs/fuentes.md, «Excepciones y señales (Spec H7b, R0)»). */
+#define SIG_UNSETFOCUS 0u
+#define SIG_SETFOCUS 1u
+#define XCPT_SIGNAL_INTR 1u
+#define XCPT_SIGNAL_KILLPROC 3u
+#define XCPT_SIGNAL_BREAK 4u
+
+uint32_t os2exec_foco_senales(struct os2exec_proc *p, uint32_t flag, uint32_t *veces)
+{
+    *veces = 0;
+    switch (flag) {
+    case SIG_UNSETFOCUS:
+        if (p->foco_senales == 0)
+            return ERROR_ALREADY_RESET;
+        p->foco_senales--;
+        break;
+    case SIG_SETFOCUS:
+        if (p->foco_senales == OS2EXEC_FOCO_MAX)
+            return ERROR_NESTING_TOO_DEEP;
+        p->foco_senales++;
+        break;
+    default:
+        return ERROR_INVALID_FUNCTION;   /* flag 2 is OBS; the rest, INF */
+    }
+    *veces = p->foco_senales;
+    return 0;
+}
+
+uint32_t os2exec_confirmar_senal(uint32_t senal)
+{
+    switch (senal) {
+    case XCPT_SIGNAL_INTR:
+    case XCPT_SIGNAL_KILLPROC:
+    case XCPT_SIGNAL_BREAK:
+        return 0;
+    default:
+        return ERROR_INVALID_SIGNAL_NUMBER;   /* 0, 2, 5 and 0xFFFFFFFF are OBS; the rest, INF */
+    }
+}

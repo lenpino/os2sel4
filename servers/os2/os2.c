@@ -1312,6 +1312,22 @@ uint32_t os2proc_max_fh(const struct gen_caller *caller, uint32_t delta, uint32_
     return 0;
 }
 
+/* DosSetSignalExceptionFocus (Spec H7b, R4; D-304), from the private stub of guest/doscalls/senales.c. */
+uint32_t os2proc_signal_focus(const struct gen_caller *caller, uint32_t flag, uint32_t *times)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    *times = 0;
+    return p == 0 ? ERROR_INVALID_FUNCTION : os2exec_foco_senales(p, flag, times);
+}
+
+/* DosAcknowledgeSignalException (Spec H7b, R4; D-304): no signal is ever pending (D-106). */
+uint32_t os2proc_ack_signal(const struct gen_caller *caller, uint32_t signal)
+{
+    (void)caller;
+    return os2exec_confirmar_senal(signal);
+}
+
 /* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */
 
 #define EXEC_MODO_MAX 6u          /* EXEC_ASYNCRESULTDB, the last mode of bsedos.h */

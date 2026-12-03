@@ -14,6 +14,7 @@
  *   - the cases of XCPRUEBA.EXE, the own tests of R1 and R2;
  *   - XCTERM.EXE (R3): fs:[0] of thread 1 restarted for the exit routines;
  *   - ESINIT.EXE (review of ES before R4): a DLL that leaves ES not writable;
+ *   - SENALESP.EXE and SENALES.EXE (R4), the binaries that ran in ArcaOS;
  *   - VIOKBDP.EXE (R2), the dual case PUNTERO of VIOKBD: a 16:16 pointer of
  *     VioGetCurPos without descriptor under the exception handler.
  * It ends with «S0 XCLANZA.fin ok=1».
@@ -93,6 +94,10 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     for (i = 0; i < sizeof fines / sizeof fines[0]; i++)
         correr("XCTERM.EXE", fines[i]);
     correr("ESINIT.EXE", "ES_ARRANQUE");
+    /* Spec H7b, R4 (D-304). PNULO0 ends with the count at 1: the next processes must start at 0. */
+    correr("SENALESP.EXE", "PNULO0");
+    correr("SENALESP.EXE", "PNULO1");
+    correr("SENALES.EXE", "SENALES");
     /* Spec H7b, R2: VIOKBDP (argv0 chooses PUNTERO) writes VIOKBDP.TXT; files dumps it on COM2. */
     correr("VIOKBDP.EXE", "VIOKBDP");
     s0_dec("fin", "ok", 1);

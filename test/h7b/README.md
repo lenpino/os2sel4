@@ -41,5 +41,9 @@ necesita VT-x.
   `docs/investigacion/h7b/2026-12-03-es/`): `ES_RAISE`, `ES_UNWIND` y
   `ES_SALIDA` de `XCPRUEBA`, y `ESINIT.EXE` con `ESINI.DLL`, cuya
   inicialización vuelve con ese ES.
+- **R4:** `SENALESP.EXE` (`PNULO0` y `PNULO1`) y `SENALES.EXE`, los binarios
+  que corrieron en ArcaOS (`docs/investigacion/s0/2026-12-01b/binarios/`),
+  comparados con sus referencias. `PNULO0` termina con el contador en 1 y los
+  procesos siguientes empiezan en 0.
 - **Conservación:** cada corrida queda en `out/corridas/h7b/<fecha y hora>/`,
   como en `h7`.

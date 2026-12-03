@@ -30,14 +30,15 @@ class DllDePrueba(unittest.TestCase):
         # DosReleaseMutexSem (335) and DosQueryMutexSem (336). Since Spec S12 (R4), DosRead (281) and DosOpen (273).
         # Spec H7, R1: DosQueryModuleName (320); R2: DosKillProcess (235), DosWaitChild (280), DosExecPgm (283);
         # R3: DosSetFHState (221), DosDupHandle (260), DosQueryFHState (276) and DosSetRelMaxFH (382);
-        # R4: DosCreatePipe (239).
-        self.assertEqual(len(remotos), 31)
+        # R4: DosCreatePipe (239). Spec H7b, R4: DosAcknowledgeSignalException (418).
+        self.assertEqual(len(remotos), 32)
         # Since Spec S10 (R6; D-193) also the local thread-local memory APIs (guest/doscalls/tlm.c),
         # and since Spec H6b (R4; D-276) the pointer conversions (guest/doscalls/flatsel.asm),
-        # and since Spec H7b (R1) the exception APIs 354 to 357 (guest/doscalls/xcpt.c).
+        # and since Spec H7b (R1) the exception APIs 354 to 357 (guest/doscalls/xcpt.c)
+        # and since R4 DosSetSignalExceptionFocus (378, guest/doscalls/senales.c).
         # DosExit (234) is exported through its wrapper (decision 1 of R1): still one entry.
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
-        self.assertEqual(locales, [354, 355, 356, 357, 425, 426, 454, 455])
+        self.assertEqual(locales, [354, 355, 356, 357, 378, 425, 426, 454, 455])
         # Since Spec H6 (R2), the provisional entries of N4 (decision 5 of H6); 357 is local since H7b (R1).
         provisionales = sorted(e.ordinal for e in doscalls.exports if e.clase == "provisional")
         self.assertEqual(len(provisionales), 13)

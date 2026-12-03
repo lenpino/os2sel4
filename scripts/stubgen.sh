@@ -28,6 +28,7 @@ wasm -q -fo="$DLL_DIR/flatsel.o" "$ROOT/guest/doscalls/flatsel.asm"
 # Spec H7b, R1: 354 to 357, the dispatcher and the wrapper of DosExit (234).
 wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/xcpt.o" "$ROOT/guest/doscalls/xcpt.c"
 wasm -q -fo="$DLL_DIR/xcptasm.o" "$ROOT/guest/doscalls/xcptasm.asm"
+wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/senales.o" "$ROOT/guest/doscalls/senales.c"   # Spec H7b, R4: 378
 # Own base and internal fixups kept, without flag 10h (Spec S6a, R5; D-70):
 # the base is documented in guest/doscalls/README.md.
 DOSCALLS_BASE=${DOSCALLS_BASE:-0x1C000000}
@@ -44,6 +45,7 @@ file $DLL_DIR/tlm.o
 file $DLL_DIR/flatsel.o
 file $DLL_DIR/xcpt.o
 file $DLL_DIR/xcptasm.o
+file $DLL_DIR/senales.o
 @$GEN/guest/doscalls_exports.lnk
 LNK
 wlink @"$DLL_DIR/doscalls.lnk"

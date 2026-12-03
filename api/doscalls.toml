@@ -860,3 +860,40 @@ source = "Spec H7b, sección 3 y decisión de implementación 2 de R1 (protocolo
 params = [
   { name = "pctx", type = "u32" },
 ]
+
+# Signal exceptions, synchronous part (Spec H7b, R4; D-301, D-304). 378 is local
+# (guest/doscalls/senales.c): ArcaOS checks the state before pulTimes (300 with
+# a null pointer), and the generated dispatch checks the pointers first. The
+# state and the codes are those of os2proc.signal_focus, through the private
+# DOS_SIGNAL_FOCUS. Tested [OBS]: flag 0, 1 and 2; any other flag is INF. 303 is
+# not implemented: it is for PM applications (cp1.inf toc:1760).
+[[export]]
+ordinal = 378
+name = "DosSetSignalExceptionFocus"
+kind = "local"
+impl = "dos_set_signal_exception_focus"
+source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: os2386.lib (ordinal), bsedos.h, cp1.inf toc:1755 a toc:1760; observado en ArcaOS (SENALES, SENALESP)"
+
+# Tested [OBS]: 1, 3 and 4 give 0; 0, 2, 5 and 0xFFFFFFFF give 209; the rest is INF.
+[[export]]
+ordinal = 418
+name = "DosAcknowledgeSignalException"
+kind = "remote"
+op = "os2proc.ack_signal"
+on_bad_pointer = "error"
+source = "fuentes.md, «Excepciones y señales (Spec H7b, R0)»: os2386.lib (ordinal), bsedos.h, cp1.inf toc:36 a toc:41; observado en ArcaOS (SENALES)"
+params = [
+  { name = "ulSignalNum", type = "u32", to = "signal" },
+]
+
+[[export]]
+ordinal = 0xFFFA
+name = "DOS_SIGNAL_FOCUS"
+kind = "private"
+op = "os2proc.signal_focus"
+on_bad_pointer = "error"
+source = "Spec H7b, sección 5 y R4 (protocolo privado; no es dato de compatibilidad)"
+params = [
+  { name = "flag",  type = "u32", to = "flag" },
+  { name = "times", type = "ptr", dir = "out", size = 4, from = "times" },
+]

@@ -12,7 +12,7 @@ pendiente. Los casos están en el comentario de `senales.c`.
   `anidar tope_alcanzado=1` si se alcanza), seguido de `SIG_UNSETFOCUS`
   repetido hasta volver a 0. Antes de cada llamada a 378 el contador de
   salida vale 0xEEEEEEEE: si la API no lo escribe, se ve ese valor.
-- **`SENALESP.EXE`** (`SENALES_PUNTERO`, solo ArcaOS): `pulTimes` nulo, un
+- **`SENALESP.EXE`** (`SENALES_PUNTERO`): `pulTimes` nulo, un
   proceso por variante bajo el manejador de `lib/xcpt.c`: `PNULO1`
   (`SIG_SETFOCUS`) y `PNULO0` (`SIG_UNSETFOCUS` con el contador en 0).
 - **Importaciones:** `DosWrite`, `DosQuerySysInfo`, `DosExit`,
@@ -23,5 +23,6 @@ pendiente. Los casos están en el comentario de `senales.c`.
   378 y 418 están en `senales.c` y no en `lib/s0.h`: alargar `s0.h` cambia el
   orden de los datos estáticos que Open Watcom asigna en otras sondas, y sus
   binarios dejarían de ser los que corrieron en ArcaOS (D-293).
-- **Dual:** `SENALES.EXE` sí, cuando H7b R4 implemente 378 y 418. Todos los
-  valores se comparan.
+- **Dual:** las dos, desde H7b R4 (imagen `h7b`). Todos los valores se
+  comparan, salvo `pnulo.dir` de `PNULO1`, una dirección de cada sistema
+  (`reglas.txt`).

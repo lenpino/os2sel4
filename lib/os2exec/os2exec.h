@@ -326,6 +326,7 @@ struct os2exec_proc {
     uint32_t eip_xcpt;                  /* DOS_XCPT_ENTRY of its DOSCALLS, or 0 (Spec H7b, R2) */
     uint32_t retenciones;               /* files.hold calls of its load (Spec H7, R1; D-289, 5) */
     uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
+    uint32_t foco_senales;              /* count of DosSetSignalExceptionFocus (Spec H7b, R4; D-304) */
     /*
      * LDT (Spec H6b, R3): the committed pages of the LDT region (bit k, page
      * k) and the list of os2proc.ldt_objects. It only grows; entry i is at
@@ -478,6 +479,16 @@ uint32_t os2exec_crear_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t 
  * observed in ArcaOS), ERROR_INVALID_THREADID. OS2EXEC_HILO_INTERNO if task.start_thread fails.
  */
 uint32_t os2exec_reanudar_hilo(struct os2exec *x, struct os2exec_proc *p, uint32_t tid, struct os2exec_error *e);
+
+/*
+ * DosSetSignalExceptionFocus and DosAcknowledgeSignalException, synchronous
+ * part (Spec H7b, R4; D-301, D-304; the codes and their marks are in
+ * idl/os2/os2proc.toml). The first one gives the new count in *veces, 0 on an
+ * error, which does not change it.
+ */
+#define OS2EXEC_FOCO_MAX 0xFFFFu   /* OBS: the last count that SENALES got; that it is the maximum is INF */
+uint32_t os2exec_foco_senales(struct os2exec_proc *p, uint32_t flag, uint32_t *veces);
+uint32_t os2exec_confirmar_senal(uint32_t senal);
 
 /* Codes and values of the waits (Spec S10, R8; D-209). */
 #define OS2EXEC_ESPERA_DIFERIDA 0xFFFFFFFEu   /* the reply was deferred: the server does not answer */

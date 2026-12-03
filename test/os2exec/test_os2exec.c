@@ -521,6 +521,38 @@ static void fixups16(void)
     CHECK_EQ(falso_n_load_map, 0);
 }
 
+/* DosSetSignalExceptionFocus and DosAcknowledgeSignalException (Spec H7b, R4; D-304: the table of SENALES). */
+static void senales(void)
+{
+    static const uint32_t validas[] = { 1, 3, 4 }, invalidas[] = { 0, 2, 5, 0xFFFFFFFFu };
+    struct os2exec_proc p = { 0 };
+    uint32_t v, i;
+
+    v = 7;
+    CHECK_EQ(os2exec_foco_senales(&p, 0, &v), ERROR_ALREADY_RESET);
+    CHECK_EQ(v, 0);
+    CHECK_EQ(os2exec_foco_senales(&p, 1, &v), 0);
+    CHECK_EQ(os2exec_foco_senales(&p, 1, &v), 0);
+    CHECK_EQ(v, 2);
+    /* An invalid flag changes nothing. */
+    CHECK_EQ(os2exec_foco_senales(&p, 2, &v), ERROR_INVALID_FUNCTION);
+    CHECK_EQ(os2exec_foco_senales(&p, 0xFFFFFFFFu, &v), ERROR_INVALID_FUNCTION);
+    CHECK_EQ(p.foco_senales, 2);
+    CHECK_EQ(os2exec_foco_senales(&p, 0, &v), 0);
+    CHECK_EQ(v, 1);
+    for (i = 2; i <= OS2EXEC_FOCO_MAX; i++)
+        CHECK_EQ(os2exec_foco_senales(&p, 1, &v), 0);
+    CHECK_EQ(v, 0xFFFF);
+    CHECK_EQ(os2exec_foco_senales(&p, 1, &v), ERROR_NESTING_TOO_DEEP);
+    CHECK_EQ(p.foco_senales, 0xFFFF);
+    CHECK_EQ(os2exec_foco_senales(&p, 0, &v), 0);
+    CHECK_EQ(v, 0xFFFE);
+    for (i = 0; i < sizeof validas / sizeof validas[0]; i++)
+        CHECK_EQ(os2exec_confirmar_senal(validas[i]), 0);
+    for (i = 0; i < sizeof invalidas / sizeof invalidas[0]; i++)
+        CHECK_EQ(os2exec_confirmar_senal(invalidas[i]), ERROR_INVALID_SIGNAL_NUMBER);
+}
+
 void pruebas_arranque(void);
 
 int main(void)
@@ -530,6 +562,7 @@ int main(void)
     PRUEBA(importaciones);
     PRUEBA(rechazos);
     PRUEBA(fixups16);
+    PRUEBA(senales);
     pruebas_arranque();
     falso_init();
     return PRUEBA_FIN();

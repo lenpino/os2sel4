@@ -392,6 +392,22 @@ uint32_t os2proc_max_fh(const struct gen_caller *caller, uint32_t delta, uint32_
     return ERROR_INVALID_FUNCTION;
 }
 
+/* Spec H7b, R4: the signal exceptions are not used by this image. */
+uint32_t os2proc_signal_focus(const struct gen_caller *caller, uint32_t flag, uint32_t *times)
+{
+    (void)caller;
+    (void)flag;
+    *times = 0;
+    return ERROR_INVALID_FUNCTION;
+}
+
+uint32_t os2proc_ack_signal(const struct gen_caller *caller, uint32_t signal)
+{
+    (void)caller;
+    (void)signal;
+    return ERROR_INVALID_SIGNAL_NUMBER;
+}
+
 void os2proc_term_done(const struct gen_caller *caller)
 {
     falla("os2proc.term_done inesperado", caller->pid);

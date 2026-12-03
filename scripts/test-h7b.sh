@@ -70,12 +70,19 @@ esperar() {
                 python3 "$ROOT/scripts/s0-compare.py" --ocurrencia "$n" "$FIX/EXCEPCIONES-$v.txt" "$COM1_LOG" 2>&1 |
                     tee -a "$COMPARACION" >&2 || return 1
             done
+            # Spec H7b, R4: the three runs of SENALES, in the order of XCLANZA (D-304).
+            n=0
+            for v in SENALES-PNULO0 SENALES-PNULO1 SENALES; do
+                n=$((n + 1))
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia "$n" "$FIX/$v.txt" "$COM1_LOG" 2>&1 |
+                    tee -a "$COMPARACION" >&2 || return 1
+            done
             python3 "$ROOT/scripts/h7b_comprobar.py" "$COM1_LOG" "$LOG" "$CORRIDA" 2>&1 | tee -a "$COMPARACION" >&2 || return 1
             # Spec H7b, R2: VIOKBDP, the dual PUNTERO, against ArcaOS (rules [PUNTERO] of test/s0/viokbd/reglas.txt).
             [ -f "$CORRIDA/VIOKBDP.TXT" ] || { echo "test-h7b: files no volcó VIOKBDP.TXT" >&2; return 1; }
             python3 "$ROOT/scripts/s0-compare.py" "$FIX/VIOKBD-PUNTERO.txt" "$CORRIDA/VIOKBDP.TXT" 2>&1 |
                 tee -a "$COMPARACION" >&2 || return 1
-            echo "test-h7b: $salida; las variantes de EXCEPCIONES y VIOKBDP coinciden con ArcaOS y las pruebas propias pasan, en $((SECONDS - start)) s"
+            echo "test-h7b: $salida; las variantes de EXCEPCIONES, SENALES y VIOKBDP coinciden con ArcaOS y las pruebas propias pasan, en $((SECONDS - start)) s"
             return 0
         fi
         if [ "$rc" -eq 2 ]; then
@@ -95,7 +102,7 @@ CORRIDA="$ROOT/out/corridas/h7b/$(date +%Y-%m-%dT%H%M%S)"
 mkdir -p "$CORRIDA"
 COMPARACION="$CORRIDA/comparacion.txt"
 : > "$COMPARACION"
-BINARIOS="out/B-h7b/os2sel4.iso out/B-h7b/kernel.elf out/B-h7b/roottask.elf out/guest/DOSCALLS.DLL out/s0/EXCEPCIONES.EXE out/s0/XCLANZA.EXE out/s0/XCPRUEBA.EXE out/s0/XCTERM.EXE out/s0/XCTERMD.DLL out/s0/ESINIT.EXE out/s0/ESINI.DLL out/s0/VIOKBDP.EXE"
+BINARIOS="out/B-h7b/os2sel4.iso out/B-h7b/kernel.elf out/B-h7b/roottask.elf out/guest/DOSCALLS.DLL out/s0/EXCEPCIONES.EXE out/s0/XCLANZA.EXE out/s0/XCPRUEBA.EXE out/s0/XCTERM.EXE out/s0/XCTERMD.DLL out/s0/ESINIT.EXE out/s0/ESINI.DLL out/s0/SENALES.EXE out/s0/SENALESP.EXE out/s0/VIOKBDP.EXE"
 
 guardar_corrida() {
     local rc=$1 f

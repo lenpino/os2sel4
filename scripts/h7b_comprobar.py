@@ -111,6 +111,8 @@ RESULTCODES = {
     "SALIDA_RANURA": SALIDA,
     # Review of ES before R4: the four entries with an ES that cannot be written.
     "ES_RAISE": SALIDA, "ES_UNWIND": SALIDA, "ES_SALIDA": (TC_EXIT, 60), "ES_ARRANQUE": SALIDA,
+    # R4: the handler of lib/xcpt.c ends PNULO1 with 99 (OBS: errorlevel 99).
+    "PNULO0": SALIDA, "PNULO1": (TC_EXIT, S0_XCPT_SALIDA), "SENALES": SALIDA,
     "TERM_EXIT": (TC_EXIT, 61), "TERM_FALLA": EXCEPCION(XCPT_ACCESS_VIOLATION), "TERM_OTRO": (TC_EXIT, 63),
     **{v: (TC_EXIT, S0_XCPT_SALIDA) for v in ("LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
                                               "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",

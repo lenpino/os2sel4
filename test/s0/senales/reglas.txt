@@ -1,3 +1,10 @@
 # Comparison rules of SENALES (scripts/s0-compare.py; Spec H7b, R0; D-301).
 # Written before the first ArcaOS run. Every return code and every count is
 # compared: none of them depends on addresses or on time.
+# PNULO1 (Spec H7b, R4): ExceptionAddress of the access violation of a null
+# pulTimes. In ArcaOS it is the return address of the call of 378 in
+# SENALESP.EXE (offset 0x120 of its code object, linked at 0x10000); in os2sel4,
+# the instruction of DOSCALLS that stores the count, which depends on where
+# DOSCALLS is loaded. Same treatment as puntero.dir of VIOKBD.
+[PNULO1]
+excluir pnulo.dir

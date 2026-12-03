@@ -727,6 +727,11 @@ static void privadas(void)
     n_contexto = 0;
     CHECK_EQ(gen_dispatch(&llamador, (DOSCALLS << 16) | 0xFFF8u, 0x10), ERROR_INVALID_ADDRESS);
     CHECK_EQ(n_contexto, 0);
+
+    /* Spec H7b, R4: 378 is local to the guest (no dispatch); its private operation and 418 are remote. */
+    CHECK(!gen_dispatch_known((DOSCALLS << 16) | 378u));
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 418u));
+    CHECK(gen_dispatch_known((DOSCALLS << 16) | 0xFFFAu));
 }
 
 /*

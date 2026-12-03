@@ -56,7 +56,8 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.221", "DOSCALLS.260", "DOSCALLS.276", "DOSCALLS.382",
                                            "DOSCALLS.239",   # Spec H7, R4
                                            "DOSCALLS.354", "DOSCALLS.355", "DOSCALLS.356",
-                                           "DOSCALLS.357"})   # Spec H7b, R1
+                                           "DOSCALLS.357",   # Spec H7b, R1
+                                           "DOSCALLS.378", "DOSCALLS.418"})   # Spec H7b, R4 (D-304)
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -71,6 +72,9 @@ class Contenido(unittest.TestCase):
         # Spec H7b, R1 (D-298): the exception APIs, local in DOSCALLS, and two private ordinals.
         for o in (354, 355, 356, 357):
             self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "local")
+        # Spec H7b, R4 (D-304): 378 is local, over the private DOS_SIGNAL_FOCUS (0xFFFA).
+        self.assertEqual(clases.pop("DOSCALLS.378"), "local")
+        self.assertEqual(clases.pop("DOSCALLS.65530"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65527"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65528"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65520"), "private")
@@ -311,6 +315,9 @@ class Contenido(unittest.TestCase):
             "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),
             "os2proc.max_fh": (17, True, []),   # Spec H7, R3
             "os2proc.xcpt_end": (18, False, []),   # Spec H7b, R1
+            "os2proc.signal_focus": (19, True, ["ERROR_INVALID_FUNCTION", "ERROR_ALREADY_RESET",   # Spec H7b, R4
+                                                "ERROR_NESTING_TOO_DEEP"]),
+            "os2proc.ack_signal": (20, True, ["ERROR_INVALID_SIGNAL_NUMBER"]),
             "os2sys.query_cp": (1, True, ["ERROR_CPLIST_TOO_SMALL", "ERROR_CP_NOT_MOVED"]),
             "os2sys.query_sysinfo": (2, True, ["ERROR_INVALID_PARAMETER", "ERROR_BUFFER_OVERFLOW"]),
             "os2mem.alloc": (1, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_PARAMETER"]),
@@ -353,11 +360,14 @@ class Contenido(unittest.TestCase):
             349: "os2proc.wait_thread", 0xFFF0: "os2proc.start_fail", 0xFFF1: "os2proc.start_done",
             0xFFF4: "os2proc.term_next", 0xFFF5: "os2proc.term_done",   # Spec S13, R1
             0xFFF7: "os2proc.xcpt_end", 0xFFF8: "monitor.context",   # Spec H7b, R1
+            418: "os2proc.ack_signal", 0xFFFA: "os2proc.signal_focus",   # Spec H7b, R4
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private"),
                           0xFFF4: ("DOS_TERM_NEXT", "private"), 0xFFF5: ("DOS_TERM_DONE", "private"),
-                          0xFFF7: ("DOS_XCPT_END", "private"), 0xFFF8: ("DOS_XCPT_CONTEXT", "private")})
+                          0xFFF7: ("DOS_XCPT_END", "private"), 0xFFF8: ("DOS_XCPT_CONTEXT", "private"),
+                          0xFFFA: ("DOS_SIGNAL_FOCUS", "private")})
+        self.assertEqual((self.dos[378].clase, self.dos[378].impl), ("local", "dos_set_signal_exception_focus"))
         self.assertEqual([p.to for p in self.dos[0xFFF4].params], ["hecha", None, None, None])
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])
         # Spec ST (D-191): DosSleep(0) -> monitor.yield; QUOTA_EXCEEDED -> 8 (decision 4).

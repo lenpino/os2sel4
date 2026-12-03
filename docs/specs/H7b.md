@@ -130,7 +130,8 @@ espera siempre tras informar). Campos exactos de la respuesta: R2.
 | 356 `DosRaiseException` | DOSCALLS: arma los registros y llama al despachador | Continuar pasa por el monitor (sección 3); la terminación, por `os2` |
 | 357 `DosUnwindException` | DOSCALLS | Con 0 (salida) termina el hilo por la ruta de `DosExit`; semántica y pruebas propias |
 | Despachador | DOSCALLS, no exportado | Fin de cadena: operación privada hacia `os2` |
-| 378, 418 | Remotas en `os2proc` | Estado de la personalidad (D-301) |
+| 378 | Local en DOSCALLS, sobre la operación privada `os2proc.signal_focus` (`0xFFFA`) | El estado es de la personalidad (D-301). La parte local escribe `*pulTimes` después de conocer el resultado, como exige D-304 |
+| 418 | Remota en `os2proc` (`ack_signal`) | Estado de la personalidad (D-301) |
 
 354 y 355 son las únicas que se resuelven manipulando `fs:[0]`. 356 y 357
 tienen semántica y pruebas propias: armado de registros, continuación,
@@ -320,7 +321,7 @@ desconocido».
 | R1 | **Hecha** (`4578fbe`, `b7f88d9`). DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
 | R2 | **Hecha** (`c0b2435`, `b2bcb80`; decisiones de implementación de R2 más abajo). Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
 | R3 | **Cerrada** (`6ef79df`, `59d8d58`; informe en `docs/investigacion/h7b/2026-12-03-r3-cierre/`; decisiones de R3 más abajo). Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, la variante dual `DOSEXIT_HILO`, la variante `LISTA` (solo evidencia de ArcaOS) y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
-| R4 | 378 y 418 según la tabla de D-304 |
+| R4 | **Implementada; cierre en revisión** (`docs/investigacion/h7b/2026-12-03-r4/`; decisiones de R4 más abajo). 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
 
 ## Decisiones de implementación de R1 (aprobadas el 1 de diciembre de 2026)
@@ -560,6 +561,20 @@ aviso, con otro hilo vivo, para observar si ArcaOS termina el proceso. Hasta
 tener esa evidencia, os2sel4 conserva la primera acción y termina solo el hilo
 [PROV]. Como la anterior, espera a que el binario cambie por otra razón.
 
+## Decisiones de implementación de R4 (tomadas por el agente, en revisión)
+
+1. **378 es local y su estado, remoto** [PROPIA]. ArcaOS valida el estado antes
+   que `pulTimes` [OBS `PNULO0`: 300 con el puntero nulo], y el despacho
+   generado comprueba los punteros antes de la operación. La función local
+   llama a la operación privada y escribe `*pulTimes` solo con resultado 0. No
+   cambia `stubgen`.
+2. **Puntero no escribible con resultado 0:** falla la escritura y se entrega
+   como cualquier falla del hardware [OBS `PNULO1`: 0xC0000005, 2 y 0]. El
+   contador ya cambió [PROV; en ArcaOS es DESC, D-304].
+3. **`ExceptionAddress` de esa falla:** es la instrucción de DOSCALLS que
+   escribe. En ArcaOS es la dirección de retorno de la llamada a 378 [OBS
+   `PNULO1`]. La diferencia se registra y no se compara.
+
 ## Criterios de aceptación
 
 1. Cada comportamiento implementado lleva su marca de la tabla de
@@ -606,6 +621,9 @@ tener esa evidencia, os2sel4 conserva la primera acción y termina solo el hilo
   Corrección acotada de la sonda, fuera de H7b, el 2 de diciembre de 2026
   (`servers/time/README.md`). Su causa es una hipótesis: una corrida en
   verde no prueba que el fallo desapareció.
+  Incidencia I-1 de `docs/incidencias.md`. La I-2, la espera del transmisor de
+  la consola, apareció en los dos primeros intentos de R4 y también está fuera
+  de H7b.
 
 ## Verificado, inferido y desconocido
 
