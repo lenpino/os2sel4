@@ -38,7 +38,8 @@ FIX="$ROOT/test/fixtures/s0"
 # The variants of EXCEPCIONES in the order of XCLANZA (test/h7b/xclanza.c): occurrence n is the nth.
 VARIANTES="CADENA QUITAR_MEDIO DESENROLLAR UNWIND0 NOCONT DESORDEN DIRECTO_USR
            BUSCAR CONTINUAR PILA ANIDADA LEER0 RESERVADO SOLOLECTURA SEL_LIBRE SEL_RESERVADO SEL_GDT
-           SEL_LIMITE SEL_SOLOLECTURA DIVISION ILEGAL PRIVILEGIADA NOCONT_HIJO DIRECTO PADRE INT3"   # R2: the faults of the hardware; R3: the last three
+           SEL_LIMITE SEL_SOLOLECTURA DIVISION ILEGAL PRIVILEGIADA NOCONT_HIJO
+           DIRECTO PADRE INT3 DOSEXIT DOSEXIT_HILO RETORNO DESENR_AUSENTE"   # R2: the faults of the hardware; R3: the last seven
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
@@ -57,7 +58,7 @@ comprobar() {
 }
 
 esperar() {
-    local timeout=$1 start=$SECONDS salida rc n v ref
+    local timeout=$1 start=$SECONDS salida rc n v
     while [ $((SECONDS - start)) -lt "$timeout" ]; do
         rc=0
         salida=$(comprobar) || rc=$?
@@ -66,14 +67,7 @@ esperar() {
             n=0
             for v in $VARIANTES; do
                 n=$((n + 1))
-                ref="$FIX/EXCEPCIONES-$v.txt"
-                # Until the notice of DosExit (R3, after its stop; D-303, 5), PADRE is compared without
-                # the calls of the handler of its child HIJO_DOSEXIT, and COM1 must not have them.
-                if [ "$v" = PADRE ]; then
-                    grep -v '^S0 EXCEPCIONES\.hijo_dosexit[0-9]' "$ref" > "$CORRIDA/EXCEPCIONES-PADRE.txt"
-                    ref="$CORRIDA/EXCEPCIONES-PADRE.txt"
-                fi
-                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia "$n" "$ref" "$COM1_LOG" 2>&1 |
+                python3 "$ROOT/scripts/s0-compare.py" --ocurrencia "$n" "$FIX/EXCEPCIONES-$v.txt" "$COM1_LOG" 2>&1 |
                     tee -a "$COMPARACION" >&2 || return 1
             done
             python3 "$ROOT/scripts/h7b_comprobar.py" "$COM1_LOG" "$LOG" "$CORRIDA" 2>&1 | tee -a "$COMPARACION" >&2 || return 1
@@ -101,7 +95,7 @@ CORRIDA="$ROOT/out/corridas/h7b/$(date +%Y-%m-%dT%H%M%S)"
 mkdir -p "$CORRIDA"
 COMPARACION="$CORRIDA/comparacion.txt"
 : > "$COMPARACION"
-BINARIOS="out/B-h7b/os2sel4.iso out/B-h7b/kernel.elf out/B-h7b/roottask.elf out/guest/DOSCALLS.DLL out/s0/EXCEPCIONES.EXE out/s0/XCLANZA.EXE out/s0/XCPRUEBA.EXE"
+BINARIOS="out/B-h7b/os2sel4.iso out/B-h7b/kernel.elf out/B-h7b/roottask.elf out/guest/DOSCALLS.DLL out/s0/EXCEPCIONES.EXE out/s0/XCLANZA.EXE out/s0/XCPRUEBA.EXE out/s0/XCTERM.EXE out/s0/XCTERMD.DLL out/s0/VIOKBDP.EXE"
 
 guardar_corrida() {
     local rc=$1 f

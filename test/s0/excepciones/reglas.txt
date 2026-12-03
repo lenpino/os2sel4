@@ -19,3 +19,12 @@ excluir pila.ss
 excluir pila.fs
 excluir pila.gs
 excluir pila.despachador?
+# DOSEXIT_HILO (Spec H7b, R3): the calls that the other live thread gets when
+# the process ends, XCPT_ASYNC_PROCESS_TERMINATE and its unwind [OBS]. Deviation
+# of os2sel4, which ends the other threads without a notice: the asynchronous
+# delivery is deferred (D-106; D-303, 6). scripts/h7b_comprobar.py checks that
+# os2sel4 writes none of them.
+[DOSEXIT_HILO]
+excluir hijo_hproceso_h1_*
+excluir hijo_hproc1_h2_*
+excluir hijo_huno_vivo_h2_*

@@ -9,13 +9,17 @@
 ;                            return, EAX = 0, the other registers of the
 ;                            caller, ContextFlags 7)
 ;   dos_unwind_exception     357, _System: the same CONTEXTRECORD, with the
-;                            EAX of the caller, and xcpt_unwind_c; it returns
-;                            only with an error
-;   dos_exit_envoltorio      the export of 234 (decision 1): without an
-;                            unresolved termination in course it jumps to
-;                            the stub DosExit with the registers, the flags
-;                            and the stack untouched; otherwise to
-;                            xcpt_dosexit_reentrada, with the same frame
+;                            EAX of the caller, and xcpt_unwind_c, which
+;                            never returns
+;   dos_exit_envoltorio      the export of 234 (decision 1 of R1) and, since
+;                            R3, what the returns of trampolin.asm call:
+;                            with an empty chain it jumps to the stub DosExit
+;                            with the registers, the flags and the stack
+;                            untouched; with a termination in course, to
+;                            xcpt_dosexit_reentrada, with the same frame;
+;                            otherwise it builds the same CONTEXTRECORD and
+;                            calls xcpt_salida_c (the notice), which never
+;                            returns
 ;   xcpt_llamar              calls a handler, _System with four arguments,
 ;                            with DF as in the context, and clears DF after
 ;   DOS_XCPT_ENTRY           (Spec H7b, R2) where the monitor delivers an
@@ -32,7 +36,8 @@
 .model flat
 extrn xcpt_raise_c:near
 extrn xcpt_unwind_c:near
-extrn xcpt_terminando:near
+extrn xcpt_via_salida:near
+extrn xcpt_salida_c:near
 extrn xcpt_dosexit_reentrada:near
 extrn xcpt_hw_c:near
 extrn DosExit:near
@@ -63,8 +68,9 @@ _TEXT segment dword public use32 'CODE'
 
 ; captura: on entry [esp] = EFLAGS of the caller (pushed), [esp + 4] = return
 ; address, [esp + 8] = first argument; esp - CTX_TAM is the record. Leaves the
-; record at esp, with EAX in it; clears DF. Destroys EAX, ECX and EDI.
+; record at esp; clears DF. Destroys EAX and ECX.
 captura macro
+    local ceros
     sub esp, CTX_TAM
     mov [esp + CTX_EAX], eax
     mov [esp + CTX_EBX], ebx
@@ -95,10 +101,13 @@ captura macro
     mov dword ptr [esp + CTX_FLAGS], CTX_COMPLETO
     cld
     ; The floating-point area is not loaded (ContextFlags without bit 8): zeros.
-    lea edi, [esp + 4]
+    ; Through SS: a handler runs with the ES of the fault [OBS PILA], which may
+    ; be a selector that cannot be written (SEL_LIMITE, SEL_SOLOLECTURA; R3).
     mov ecx, (CTX_GS - 4) / 4
-    xor eax, eax
-    rep stosd
+ceros:
+    mov dword ptr [esp + ecx * 4], 0
+    dec ecx
+    jnz ceros
     endm
 
 public dos_raise_exception
@@ -118,21 +127,14 @@ public dos_unwind_exception
 dos_unwind_exception proc near
     pushfd
     captura
-    mov ecx, [esp + CTX_ECX]              ; restored after the zeroing
-    mov edi, [esp + CTX_EDI]
     mov eax, esp
     push eax                              ; pctx
     push dword ptr [esp + CTX_TAM + 20]   ; pERepRec
     push dword ptr [esp + CTX_TAM + 20]   ; pTargetIP
     push dword ptr [esp + CTX_TAM + 20]   ; phandler
     call xcpt_unwind_c
-    ; Only an error returns: EAX is the APIRET; EBX, ESI, EDI and EBP were kept.
-    add esp, 16
-    mov ecx, [esp + CTX_ECX]
-    mov edx, [esp + CTX_EDX]
-    add esp, CTX_TAM
-    popfd
-    ret
+nunca_des:
+    jmp nunca_des
 dos_unwind_exception endp
 
 public dos_exit_envoltorio
@@ -142,14 +144,24 @@ dos_exit_envoltorio proc near
     push ecx
     push edx
     cld
-    call xcpt_terminando
-    test eax, eax
+    call xcpt_via_salida
+    cmp eax, 1                            ; VIA_STUB, VIA_REENTRADA, VIA_AVISO; pop keeps the flags
     pop edx
     pop ecx
     pop eax
-    jnz reentrada
+    je reentrada
+    ja aviso
     popfd
     jmp DosExit
+aviso:
+    captura
+    mov eax, esp
+    push eax                              ; pctx
+    push dword ptr [esp + CTX_TAM + 16]   ; result
+    push dword ptr [esp + CTX_TAM + 16]   ; action
+    call xcpt_salida_c
+nunca_sal:
+    jmp nunca_sal
 reentrada:
     popfd
     jmp xcpt_dosexit_reentrada

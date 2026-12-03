@@ -10,8 +10,9 @@
  *     «S0 EXCEPCIONES.HIJO_NOCONT exec=, terminate=, result=» after), so that
  *     the run compares with the lines of PADRE in ArcaOS
  *     (test/fixtures/s0/EXCEPCIONES-NOCONT_HIJO.txt);
- *   - DIRECTO, PADRE and INT3 (Spec H7b, R3), after NOCONT_HIJO;
+ *   - the variants of Spec H7b, R3, after NOCONT_HIJO;
  *   - the cases of XCPRUEBA.EXE, the own tests of R1 and R2;
+ *   - XCTERM.EXE (R3): fs:[0] of thread 1 restarted for the exit routines;
  *   - VIOKBDP.EXE (R2), the dual case PUNTERO of VIOKBD: a 16:16 pointer of
  *     VioGetCurPos without descriptor under the exception handler.
  * It ends with «S0 XCLANZA.fin ok=1».
@@ -57,15 +58,18 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
                                              "LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
                                              "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
                                              "PRIVILEGIADA" };
-    /* Spec H7b, R3. DOSEXIT_HILO, RETORNO, LISTA and DESENR_AUSENTE wait for the stop of R3. */
-    static const char *const variantes_r3[] = { "DIRECTO", "PADRE", "INT3" };
+    /* Spec H7b, R3. LISTA is evidence of ArcaOS only: os2sel4 does not export DosExitList (296). */
+    static const char *const variantes_r3[] = { "DIRECTO", "PADRE", "INT3", "DOSEXIT", "DOSEXIT_HILO", "RETORNO",
+                                                "DESENR_AUSENTE" };
+    static const char *const fines[] = { "TERM_EXIT", "TERM_FALLA", "TERM_OTRO" };
     static const char *const pruebas[] = { "REGISTROS", "NORMALIZA", "RECHAZO_CS0", "RECHAZO_SS", "RECHAZO_SEL",
                                            "RECHAZO_ILEGIBLE", "RECHAZO_FIN", "FS0_CORRUPTO", "REG_FUERA",
                                            "REENTRADA2", "REENTRADA_HILO", "SIN_BUCLE", "ANIDADA_SW",
                                            "UNWIND_AUSENTE", "RECHAZO_LDT_CS", "RECHAZO_LDT_SS",
                                            "RECHAZO_LDT_DS", "HILOS_FS", "REENT_AV_DES", "REENT_DESENR",
                                            "UNWIND0_EN_AVISO", "MARCO_MEMORIA", "PILA16_CORTA",
-                                           "PILA16_LIMITE", "PILA16_MEMORIA", "PILA16_ENTREGA" };
+                                           "PILA16_LIMITE", "PILA16_MEMORIA", "PILA16_ENTREGA",
+                                           "SALIDA_REENT", "SALIDA_FALLA", "SALIDA_RANURA" };
     RESULTCODES r;
     ULONG i, rc;
 
@@ -84,6 +88,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         correr("EXCEPCIONES.EXE", variantes_r3[i]);
     for (i = 0; i < sizeof pruebas / sizeof pruebas[0]; i++)
         correr("XCPRUEBA.EXE", pruebas[i]);
+    for (i = 0; i < sizeof fines / sizeof fines[0]; i++)
+        correr("XCTERM.EXE", fines[i]);
     /* Spec H7b, R2: VIOKBDP (argv0 chooses PUNTERO) writes VIOKBDP.TXT; files dumps it on COM2. */
     correr("VIOKBDP.EXE", "VIOKBDP");
     s0_dec("fin", "ok", 1);

@@ -36,7 +36,8 @@ include arranque.inc
 ; (tib_pstack, FS:[4]).
 LIMPIEZA        equ 64
 
-extrn DosExit:near
+extrn dos_exit_envoltorio:near   ; DosExit with the notice of the chain (Spec H7b, R3; D-303, 2)
+extrn xcpt_inicio_hilo:near
 extrn DOS_START_FAIL:near
 extrn DOS_START_DONE:near
 extrn DOS_TERM_NEXT:near
@@ -148,7 +149,7 @@ DOS_TRAMPOLINE endp
 DOS_EXIT_STUB proc near
     push eax
     push 1
-    call DosExit
+    call dos_exit_envoltorio
 salir:
     jmp salir
 DOS_EXIT_STUB endp
@@ -165,6 +166,7 @@ DOS_EXIT_STUB endp
 public DOS_THREAD_ENTRY
 DOS_THREAD_ENTRY proc near
     fninit
+    call xcpt_inicio_hilo           ; a TID is used again: no termination in course
     pop eax                         ; pfn; [ESP] = param
     push offset DOS_THREAD_EXIT
     push eax
@@ -186,7 +188,7 @@ DOS_THREAD_ENTRY endp
 DOS_THREAD_EXIT proc near
     push eax
     push 0
-    call DosExit
+    call dos_exit_envoltorio
 hilo_salir:
     jmp hilo_salir
 DOS_THREAD_EXIT endp
@@ -208,6 +210,7 @@ DOS_THREAD_EXIT endp
 public DOS_TERM_ENTRY
 DOS_TERM_ENTRY proc near
     fninit
+    call xcpt_inicio_hilo           ; fs:[0] = END_OF_CHAIN [OBS LISTA for DosExitList; INF here]
     sub esp, 8                      ; with the two arguments and the return: exe_esp - 20
     mov tt_hecha, 0
     mov tt_eax, 0

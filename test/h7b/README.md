@@ -30,7 +30,12 @@ necesita VT-x.
   16 bits de `XCPRUEBA`, y `VIOKBDP.EXE`, la forma dual de `PUNTERO`, que
   escribe `VIOKBDP.TXT`. `files` la vuelca en COM2 (`OS2_FILES_VOLCADO`) y la
   prueba la compara con `test/fixtures/s0/VIOKBD-PUNTERO.txt`.
-- **Fuera de R2:** `DOSEXIT` y `HIJO_DOSEXIT`, para R3 (el aviso en un
-  `DosExit` normal).
+- **R3:** `XCLANZA` corre además `DIRECTO`, `PADRE` completa, `INT3`,
+  `DOSEXIT`, `DOSEXIT_HILO`, `RETORNO` y `DESENR_AUSENTE`, las pruebas propias
+  de la reentrada en una salida normal y de la reutilización de un TID
+  (`SALIDA_*` de `XCPRUEBA`), y `XCTERM.EXE` con `XCTERMD.DLL`, que comprueba
+  `fs:[0]` en la rutina de terminación del hilo 1 reiniciado. `LISTA` no corre:
+  os2sel4 no exporta `DosExitList`. `EXCEPCIONES.EXE` es desde R3 el binario de
+  `docs/investigacion/s0/2026-12-03/binarios/` (SHA-256 `9318775d…`).
 - **Conservación:** cada corrida queda en `out/corridas/h7b/<fecha y hora>/`,
   como en `h7`.

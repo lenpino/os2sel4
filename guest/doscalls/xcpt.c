@@ -48,8 +48,9 @@
  *   UNWIND0]. During an unresolved termination of the thread, 0 is a DosExit
  *   inside it (the same control and bound, below) [decision 4 of R1, point 2
  *   of 2 December 2026]. A target that is not in
- *   the chain returns ERROR_INVALID_FUNCTION before calling anything [PROV;
- *   DOC toc:1934 lists it].
+ *   the chain ends the process [OBS DESENR_AUSENTE: errorlevel 99 and code
+ *   0026] with TC_EXCEPTION [INF] and the 16 low bits of XCPT_UNWIND, without
+ *   calling any handler [PROV]; DOC toc:1934 lists a return of 1 (D-178).
  * - Unresolved termination (D-303; Spec H7b, section 4): XCPT_PROCESS_TERMINATE
  *   with EH_NONCONTINUABLE to every handler, then XCPT_UNWIND with
  *   EH_UNWINDING | EH_EXIT_UNWIND | EH_NESTED_CALL and the notice as
@@ -67,12 +68,28 @@
  *   second notice and the second unwind; any later one ends at once. So a
  *   termination has at most two notices and two unwinds, and the RESULTCODES
  *   are always those of the first cause [decisions 3 and 4 of R1].
+ * - Normal exit of a thread (Spec H7b, R3; D-303, 2): DosExit with EXIT_PROCESS
+ *   or EXIT_THREAD, the return of the function of a thread and the return of
+ *   the entry of the EXE (trampolin.asm) give the same notice and the same exit
+ *   unwind to the chain of the thread that exits, and then the stub of DosExit
+ *   with its action and code [OBS DOSEXIT, DOSEXIT_HILO, RETORNO];
+ *   ExceptionAddress is not the EIP of the context in either one [OBS
+ *   dir_es_eip=0; the value is PROPIA]. With an empty chain, straight to the
+ *   stub. The same state per thread keeps the cause: a DosExit, an unresolved
+ *   exception or an invalid chain inside it keeps the action and the code of
+ *   the first cause, with the same bound of two notices and two unwinds [PROV:
+ *   observed only when the cause is an exception]. The other threads of the
+ *   process end without XCPT_ASYNC_PROCESS_TERMINATE: deviation (D-106; D-303,
+ *   6).
+ * - The state and the chain start clean in every new thread, because a TID is
+ *   used again [PROPIA], and in thread 1 restarted for the exit routines of
+ *   S13: fs:[0] = END_OF_CHAIN there is OBS for a routine of DosExitList (LISTA)
+ *   and INF for TERMINSTANCE.
  */
 
 typedef unsigned long ULONG;
 
 #define NO_ERROR 0u
-#define ERROR_INVALID_FUNCTION 1u
 #define ERROR_INVALID_PARAMETER 87u
 
 /* bsexcpt.h (docs/fuentes.md, «Procesos, handles, pipes y excepciones»). */
@@ -147,7 +164,9 @@ extern void fs_escribir(ULONG off, ULONG v);
 #pragma aux fs_escribir = "mov fs:[eax], edx" parm [eax] [edx] modify exact [];
 
 static struct estado {
-    ULONG activa;      /* an unresolved termination is in course */
+    ULONG activa;      /* a termination is in course */
+    ULONG salida;      /* its cause is a normal exit, with accion and codigo (R3) */
+    ULONG accion, codigo;
     ULONG numero;      /* number of the original exception: its RESULTCODES */
     ULONG eip;         /* its ExceptionAddress, for the log of os2 */
     ULONG segundo;     /* the second notice was delivered */
@@ -162,8 +181,17 @@ static struct estado *estado(void)
     return &estados[tid < XCPT_MAX_HILOS ? tid : 0];
 }
 
+/* The end of the thread or of the process. Inside a normal exit, always the
+ * one of the first cause [PROV], through the stub of DosExit. */
 static void fin(ULONG causa, ULONG numero, ULONG eip)
 {
+    struct estado *t = estado();
+
+    if (t->activa && t->salida) {
+        DosExit(t->accion, t->codigo);
+        for (;;)
+            ;
+    }
     DOS_XCPT_END(causa, numero, eip);
     for (;;)
         ;
@@ -289,6 +317,17 @@ static void desenrollar_salida(ULONG flags, REP *aviso, const ULONG *ctx, ULONG 
     notificar(&u, c);
 }
 
+/* The first notice, the first unwind and the end. The unwind: ExceptionAddress is
+ * not the EIP of the context [OBS dir_es_eip=0; the value is PROPIA]. Never returns. */
+static void avisar(struct estado *t, ULONG *ctx, ULONG dir_aviso, ULONG dir_des)
+{
+    t->ctx = ctx;
+    armar(&t->aviso1, XCPT_PROCESS_TERMINATE, EH_NONCONTINUABLE, 0, dir_aviso);
+    notificar(&t->aviso1, ctx);
+    desenrollar_salida(EH_UNWINDING | EH_EXIT_UNWIND | EH_NESTED_CALL, &t->aviso1, ctx, dir_des);
+    fin(FIN_SIN_RESOLVER, t->numero, t->eip);
+}
+
 /* Unresolved termination (D-303, 1). Never returns. */
 static void terminar_sin_resolver(const REP *orig, ULONG *ctx)
 {
@@ -299,14 +338,8 @@ static void terminar_sin_resolver(const REP *orig, ULONG *ctx)
     t->activa = 1;
     t->numero = orig->num;
     t->eip = orig->addr;
-    t->ctx = ctx;
     /* The notice: ExceptionAddress = EIP of the context [OBS BUSCAR, NOCONT: dir_es_eip=1]. */
-    armar(&t->aviso1, XCPT_PROCESS_TERMINATE, EH_NONCONTINUABLE, 0, ctx[CTX_EIP]);
-    notificar(&t->aviso1, ctx);
-    /* The unwind: ExceptionAddress is not the EIP of the context [OBS dir_es_eip=0; the value is PROPIA]. */
-    desenrollar_salida(EH_UNWINDING | EH_EXIT_UNWIND | EH_NESTED_CALL, &t->aviso1, ctx,
-                       (ULONG)terminar_sin_resolver);
-    fin(FIN_SIN_RESOLVER, t->numero, t->eip);
+    avisar(t, ctx, ctx[CTX_EIP], (ULONG)terminar_sin_resolver);
 }
 
 void __syscall xcpt_dosexit_reentrada(ULONG action, ULONG result);
@@ -358,8 +391,8 @@ void __syscall xcpt_raise_c(const REP *p, ULONG *ctx)
     terminar_sin_resolver(&rep, ctx);
 }
 
-/* 357, from dos_unwind_exception. Returns only with ERROR_INVALID_FUNCTION. */
-ULONG __syscall xcpt_unwind_c(REG *destino, ULONG ip, const REP *p, ULONG *ctx)
+/* 357, from dos_unwind_exception. Never returns. */
+void __syscall xcpt_unwind_c(REG *destino, ULONG ip, const REP *p, ULONG *ctx)
 {
     REG *r;
     REP u;
@@ -373,7 +406,8 @@ ULONG __syscall xcpt_unwind_c(REG *destino, ULONG ip, const REP *p, ULONG *ctx)
         for (r = (REG *)fs_leer(TIB_PEXCHAIN); r != destino; r = r->prev) {
             if ((ULONG)r == END_OF_CHAIN || !valido(r) ||
                 ((ULONG)r->prev != END_OF_CHAIN && (ULONG)r->prev <= (ULONG)r))
-                return ERROR_INVALID_FUNCTION;
+                /* Not in the chain [OBS DESENR_AUSENTE]; during a termination, the first codes [PROV]. */
+                fin(FIN_SIN_RESOLVER, estado()->activa ? estado()->numero : XCPT_UNWIND, ctx[CTX_EIP]);
         }
     }
     armar(&u, XCPT_UNWIND, 0, 0, ctx[CTX_EIP]);
@@ -401,7 +435,6 @@ ULONG __syscall xcpt_unwind_c(REG *destino, ULONG ip, const REP *p, ULONG *ctx)
     ctx[CTX_EIP] = ip;
     DOS_XCPT_CONTEXT((ULONG)ctx);
     fin(FIN_CONTEXTO, u.num, ip);
-    return ERROR_INVALID_FUNCTION;
 }
 
 /*
@@ -422,12 +455,38 @@ void __syscall xcpt_hw_c(REP *rep, ULONG *ctx)
     terminar_sin_resolver(rep, ctx);
 }
 
-/* --- Wrapper of DosExit (decision 1) ---------------------------------------------------- */
+/* --- Wrapper of DosExit (decision 1 of R1; the normal exit, R3) ---------------------------- */
 
-/* 1 if the calling thread is in an unresolved termination. */
-ULONG __syscall xcpt_terminando(void)
+#define VIA_STUB 0u        /* an empty chain: straight to the stub */
+#define VIA_REENTRADA 1u   /* a termination is in course */
+#define VIA_AVISO 2u       /* the first exit, with a chain (xcptasm.asm) */
+
+ULONG __syscall xcpt_via_salida(void)
 {
-    return estado()->activa;
+    if (estado()->activa)
+        return VIA_REENTRADA;
+    return fs_leer(TIB_PEXCHAIN) == END_OF_CHAIN ? VIA_STUB : VIA_AVISO;
+}
+
+/* A normal exit with the context of the caller; never returns. */
+void __syscall xcpt_salida_c(ULONG action, ULONG result, ULONG *ctx)
+{
+    struct estado *t = estado();
+
+    t->activa = 1;
+    t->salida = 1;
+    t->accion = action;
+    t->codigo = result;
+    avisar(t, ctx, (ULONG)dos_exit_envoltorio, (ULONG)dos_exit_envoltorio);
+}
+
+/* The start of a thread, or of thread 1 restarted for the exit routines (trampolin.asm). */
+void __syscall xcpt_inicio_hilo(void)
+{
+    struct estado *t = estado();
+
+    t->activa = t->salida = t->segundo = 0;
+    fs_escribir(TIB_PEXCHAIN, END_OF_CHAIN);
 }
 
 /* A DosExit during the termination; never returns. */

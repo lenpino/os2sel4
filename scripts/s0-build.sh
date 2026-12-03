@@ -398,6 +398,11 @@ exe_c SENALESP.EXE senalesp.o xcpt.o
 as "$ROOT/test/h7b/xcpasm.asm"
 cc "$ROOT/test/h7b/xcprueba.c"
 exe_c XCPRUEBA.EXE xcprueba.o xcpasm.o
+# XCTERM and XCTERMD (Spec H7b, R3): fs:[0] of thread 1 restarted for the exit routines.
+cc "$ROOT/test/h7b/xctermd.c"
+dll XCTERMD.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/xctermd.o" "$LIB" "export XctermFun.1"
+cc "$ROOT/test/h7b/xcterm.c"
+link XCTERM.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/xcterm.o" "$LIB" "import XctermFun XCTERMD.1"
 cc "$ROOT/test/h7b/xclanza.c"
 exe_c XCLANZA.EXE xclanza.o
 

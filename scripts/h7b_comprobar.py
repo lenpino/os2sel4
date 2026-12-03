@@ -39,7 +39,6 @@ EH_EXIT_UNWIND = 0x04
 EH_NONCONTINUABLE = 0x01
 EH_NESTED_CALL = 0x10
 # bseerr.h.
-ERROR_INVALID_FUNCTION = 1
 ERROR_INVALID_PARAMETER = 87
 # Causes of os2proc.xcpt_end (idl/os2/os2proc.toml).
 CAUSA_SIN_RESOLVER = 1
@@ -88,7 +87,8 @@ RESULTCODES = {
     "REENTRADA2": EXCEPCION(0xE0001241),             # D-303 (3, 4)
     "REENTRADA_HILO": EXCEPCION(0xE0001242),         # PROV
     "SIN_BUCLE": EXCEPCION(0xE0001243),
-    "ANIDADA_SW": SALIDA, "UNWIND_AUSENTE": SALIDA,
+    "ANIDADA_SW": SALIDA,
+    "UNWIND_AUSENTE": EXCEPCION(XCPT_UNWIND),        # R3: OBS DESENR_AUSENTE; TC_EXCEPTION is INF
     "RECHAZO_LDT_CS": SALIDA, "RECHAZO_LDT_SS": SALIDA, "RECHAZO_LDT_DS": SALIDA,   # PROV (1 December 2026)
     "HILOS_FS": SALIDA,
     "VIOKBDP": (TC_EXIT, S0_XCPT_SALIDA),           # R2: its handler ends with 99 (lib/xcpt.c)
@@ -104,6 +104,11 @@ RESULTCODES = {
     "CONTINUAR": SALIDA, "PILA": SALIDA, "ANIDADA": SALIDA,
     # Spec H7b, R3: an empty chain (OBS SINMAN_ACC), PADRE itself and INT 3 continued.
     "DIRECTO": EXCEPCION(XCPT_ACCESS_VIOLATION), "PADRE": SALIDA, "INT3": SALIDA,
+    "DOSEXIT": (TC_EXIT, 42), "DOSEXIT_HILO": SALIDA, "RETORNO": SALIDA,   # OBS HIJO_DOSEXIT; the parents
+    "DESENR_AUSENTE": EXCEPCION(XCPT_UNWIND),        # OBS code 0026; TC_EXCEPTION is INF
+    "SALIDA_REENT": (TC_EXIT, 60), "SALIDA_FALLA": (TC_EXIT, 60),          # PROV: the first cause
+    "SALIDA_RANURA": SALIDA,
+    "TERM_EXIT": (TC_EXIT, 61), "TERM_FALLA": EXCEPCION(XCPT_ACCESS_VIOLATION), "TERM_OTRO": (TC_EXIT, 63),
     **{v: (TC_EXIT, S0_XCPT_SALIDA) for v in ("LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
                                               "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
                                               "PRIVILEGIADA")},
@@ -112,7 +117,8 @@ RESULTCODES = {
 # Ends of os2proc.xcpt_end in COM2: (cause, number), with how many of each.
 FINES_XCPT = {
     (CAUSA_SIN_RESOLVER, XCPT_USUARIO): 6,           # NOCONT, DIRECTO_USR, NOCONT_HIJO; in PADRE (R3) SINMAN_USR, SINMAN_NOCONT, HIJO_NOCONT
-    (CAUSA_SIN_RESOLVER, XCPT_ACCESS_VIOLATION): 2,  # BUSCAR (R2); HIJO_BUSCAR in PADRE (R3)
+    (CAUSA_SIN_RESOLVER, XCPT_ACCESS_VIOLATION): 3,  # BUSCAR (R2); HIJO_BUSCAR in PADRE and TERM_FALLA (R3)
+    (CAUSA_SIN_RESOLVER, XCPT_UNWIND): 2,            # DESENR_AUSENTE and UNWIND_AUSENTE (R3)
     (CAUSA_PILA, XCPT_ILLEGAL_INSTRUCTION): 4,       # MARCO_MEMORIA, PILA16_CORTA, PILA16_LIMITE, PILA16_MEMORIA (R2)
     (CAUSA_CONTEXTO, XCPT_ILLEGAL_INSTRUCTION): 1,   # PILA16_ENTREGA: continuing with SS of the LDT (R2)
     (CAUSA_CONTEXTO, 0xE0001236): 1,
@@ -274,9 +280,26 @@ def main(argv):
     for k in ("misma_ranura", "h1_fs0c", "h2_fs0c", "h3_fs0c", "h1_tid", "h2_tid", "h3_tid"):
         igual(f"HILOS_FS: {k}", valor(c, f"hilos_fs.{k}"), 1)
     c = corrida("UNWIND_AUSENTE")
-    igual("UNWIND_AUSENTE: APIRET", valor(c, "unwind_ausente.apiret"), ERROR_INVALID_FUNCTION)
-    igual("UNWIND_AUSENTE: llamadas", valor(c, "unwind_ausente.llamadas"), 0)
-    igual("UNWIND_AUSENTE: fs0", valor(c, "unwind_ausente.fs0_es_r1"), 1)
+    igual("UNWIND_AUSENTE: no vuelve", "unwind_ausente.apiret" in c, False)
+    igual("UNWIND_AUSENTE: llamadas", llamadas(c, "unwind_ausente"), [])
+    # R3, a normal exit: the notices and unwinds of D-303 (2) with the bound of D-303 (4) [PROV].
+    igual("SALIDA_REENT: llamadas", llamadas(corrida("SALIDA_REENT"), "salida_reent"),
+          [(1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_PROCESS_TERMINATE, pt2, 1), (1, XCPT_UNWIND, des2, 1)])
+    igual("SALIDA_FALLA: llamadas", llamadas(corrida("SALIDA_FALLA"), "salida_falla"),
+          [(1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, 0xE0001240, EH_NESTED_CALL, 0)])
+    c = corrida("SALIDA_RANURA")
+    for k, n in (("crear2", 0), ("crear3", 0), ("misma_ranura", 1), ("llamadas2", 3), ("llamadas3", 5)):
+        igual(f"SALIDA_RANURA: {k}", valor(c, f"salida_ranura.{k}"), n)
+    igual("SALIDA_RANURA: llamadas", llamadas(c, "salida_ranura"),
+          [(1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_PROCESS_TERMINATE, pt2, 1), (1, XCPT_UNWIND, des2, 1),
+           (1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_UNWIND, des1, 1)])
+    # R3: thread 1 restarted for the exit routines has an empty chain, however the process ended.
+    com1 = open(argv[1], encoding="latin-1").read()
+    igual("XCTERM: fs:[0] y TID de la rutina de salida",
+          re.findall(r"^S0 XCTERM\.term (\w+)=(\d+)", com1, re.M), [("tid", "1"), ("fs0_fin", "1")] * 3)
+    # Deviation (D-106; D-303, 6): the other threads end without a notice; reglas.txt excludes these cases.
+    igual("DOSEXIT_HILO: avisos a otros hilos",
+          re.findall(r"^S0 EXCEPCIONES\.(hijo_(?:hproceso_h1|hproc1_h2|huno_vivo_h2)_\w+)", com1, re.M), [])
 
     fines = {}
     for causa, numero in re.findall(r"motivo=xcpt causa=(\d+) numero=(0x[0-9A-Fa-f]+)", com2):

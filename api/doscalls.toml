@@ -107,8 +107,9 @@ on_bad_pointer = "error"
 hook = "monitor.ldt_exit"   # retires the thread's own objects before the request
 # Spec H7b, R1 (implementation decision 1; D-303, 4): the ordinal exports the
 # local wrapper of guest/doscalls/xcpt.c, which jumps to this stub unchanged
-# unless the thread is ending by an unresolved exception (re-entry in the
-# termination notice). The only wrapper that stubgen admits.
+# if the chain of the thread is empty; otherwise it gives the termination
+# notice first (Spec H7b, R3; D-303, 2) or handles the re-entry in it. The only
+# wrapper that stubgen admits.
 wrapper = "dos_exit_envoltorio"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 277–278; «Nombres de las 11 importaciones»"
 params = [
@@ -676,7 +677,7 @@ ordinal = 357
 name = "DosUnwindException"
 kind = "local"
 impl = "dos_unwind_exception"
-source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal, firma; cp1.inf toc:1931 a toc:1934: phandler 0, -1 o un registro; retornos 0 y 1) y «Observado en ArcaOS 20.45, 24 de noviembre de 2026» (DESENROLLAR, UNWIND0)"
+source = "fuentes.md, «Procesos, handles, pipes y excepciones» (ordinal, firma; cp1.inf toc:1931 a toc:1934: phandler 0, -1 o un registro; retornos 0 y 1) y «Observado en ArcaOS 20.45, 24 de noviembre de 2026» (DESENROLLAR, UNWIND0) y «… 3 de diciembre de 2026» (DESENR_AUSENTE: un registro ausente termina el proceso)"
 
 # DosSetRelMaxFH (Spec H7, R3; decision of 29 November 2026): the table of a
 # process does not grow; any delta gives the size of the table (max_handles of

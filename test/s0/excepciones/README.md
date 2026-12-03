@@ -34,8 +34,9 @@ rutinas en ensamblador, en `xcasm.asm`.
   - `DOSEXIT_HILO`: seis hijos con `EXIT_THREAD`, con el retorno de la función
     de un hilo y con `EXIT_PROCESS` en un proceso de dos hilos.
   - `LISTA`: el aviso y una rutina de `DosExitList`, en dos hijos. Busca la
-    entrada 296 en ejecución. Mientras os2sel4 no exporte `DosExitList`, esta
-    variante solo corre en ArcaOS.
+    entrada 296 en ejecución. Es solo evidencia de ArcaOS: os2sel4 no exporta
+    `DosExitList`, y su comparación queda para la spec de esa API.
   - `RETORNO`: el retorno de la entrada del EXE con un manejador registrado.
   - `DESENR_AUSENTE`: `DosUnwindException` hacia un registro que no está en la
-    cadena (decisión 2 de R1).
+    cadena (decisión 5 de R3). Pendiente: `HIJO_DESENR_AUSENTE`, cuando el binario
+    cambie por otra razón (spec H7b).

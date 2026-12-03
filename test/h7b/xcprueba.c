@@ -29,8 +29,17 @@
  *   ANIDADA_SW   a software exception inside a handler: EH_NESTED_CALL for
  *                the handler already called, none for the outer one;
  *                NestedExceptionReportRecord 0
- *   UNWIND_AUSENTE  DosUnwindException to a record outside the chain: 1,
- *                and no handler is called
+ *   UNWIND_AUSENTE  DosUnwindException to a record outside the chain: the
+ *                process ends with TC_EXCEPTION and the low bits of
+ *                XCPT_UNWIND (R3), and no handler is called [PROV]
+ *   SALIDA_REENT (R3) DosExit(EXIT_PROCESS, 60), and DosExit in the notice and
+ *                in the unwind: notice, second notice, unwind (6), and the
+ *                end with TC_EXIT and 60 [PROV]
+ *   SALIDA_FALLA (R3) the same exit, and in the notice an exception that
+ *                nobody resolves: TC_EXIT and 60 [PROV]
+ *   SALIDA_RANURA  (R3) threads 2 and 3 exit one after the other in the same
+ *                slot (same TID), thread 2 with a DosExit in its notice: thread
+ *                3 gets a first notice and a first unwind, not a second one
  *   RECHAZO_LDT_CS, RECHAZO_LDT_SS, RECHAZO_LDT_DS
  *                a valid tiled selector of a committed object (LDT, TI = 1)
  *                in CS, SS or DS: rejected as the others [PROV, decision of
@@ -327,6 +336,33 @@ static void __syscall hilo_fs(ULONG k)
     continuar_fs(k, tid);
 }
 
+/* SALIDA_RANURA: the first thread calls DosExit in its notice; the second one only searches. */
+static void __syscall hilo_sale(ULONG m)
+{
+    EXCEPTIONREGISTRATIONRECORD r;
+
+    modo = m;
+    r.prev_structure = 0;
+    r.ExceptionHandler = buscar;
+    DosSetExceptionHandler(&r);
+    DosExit(EXIT_THREAD, 0);
+}
+
+static void salida_ranura(void)
+{
+    ULONG t1, t2, t;
+
+    s0_dec(caso, "crear2", DosCreateThread(&t1, hilo_sale, 6, CREATE_READY | STACK_COMMITTED, 0x4000));
+    t = t1;
+    DosWaitThread(&t, DCWW_WAIT);
+    s0_dec(caso, "llamadas2", n_llamadas);
+    s0_dec(caso, "crear3", DosCreateThread(&t2, hilo_sale, 0, CREATE_READY | STACK_COMMITTED, 0x4000));
+    s0_dec(caso, "misma_ranura", t2 == t1);
+    t = t2;
+    DosWaitThread(&t, DCWW_WAIT);
+    s0_dec(caso, "llamadas3", n_llamadas);
+}
+
 static void hilos_fs(void)
 {
     ULONG t1, t2, k;
@@ -453,14 +489,20 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     } else if (s0_es(v, "HILOS_FS")) {
         caso = "hilos_fs";
         hilos_fs();
+    } else if (s0_es(v, "SALIDA_REENT") || s0_es(v, "SALIDA_FALLA")) {
+        caso = s0_es(v, "SALIDA_REENT") ? "salida_reent" : "salida_falla";
+        modo = s0_es(v, "SALIDA_REENT") ? 6 : 5;
+        r[1].ExceptionHandler = buscar;
+        DosSetExceptionHandler(&r[1]);
+        DosExit(EXIT_PROCESS, 60);
+    } else if (s0_es(v, "SALIDA_RANURA")) {
+        caso = "salida_ranura";
+        salida_ranura();
     } else if (s0_es(v, "UNWIND_AUSENTE")) {
         caso = "unwind_ausente";
         r[1].ExceptionHandler = buscar;
         DosSetExceptionHandler(&r[1]);
         s0_dec(caso, "apiret", DosUnwindException(&r[0], (void *)xp_cargo_mal, 0));
-        s0_dec(caso, "llamadas", n_llamadas);
-        s0_dec(caso, "fs0_es_r1", xp_fs0() == (ULONG)&r[1]);
-        DosUnsetExceptionHandler(&r[1]);
     }
     s0_dec(caso, "fin", 1);
     return 0;

@@ -50,8 +50,12 @@ Contenido (lo compila `scripts/guest.sh` en `out/guest/DOSCALLS.DLL`):
   regla de orden; la terminación sin resolver (aviso
   `XCPT_PROCESS_TERMINATE`, desenrollado de salida y `DOS_XCPT_END`) con su
   estado por hilo; y `dos_exit_envoltorio`, el envoltorio de `DosExit` (234;
-  decisión de implementación 1 de R1), que salta al stub remoto sin tocar
-  registros, pila ni banderas salvo durante esa terminación. El contexto se
+  decisión de implementación 1 de R1). Con la cadena vacía salta al stub remoto
+  sin tocar registros, pila ni banderas. Desde R3 (D-303, 2), con una cadena da
+  antes el aviso y el desenrollado, también en el retorno de la entrada del EXE
+  y de la función de un hilo, que lo llaman desde `trampolin.asm`.
+  `xcpt_inicio_hilo` limpia el estado y la cadena al empezar cada hilo y al
+  reiniciar el hilo 1 para las rutinas de S13. El contexto se
   carga siempre con `DOS_XCPT_CONTEXT` (`monitor.context`, decisión 2); la
   terminación, con `DOS_XCPT_END` (`os2proc.xcpt_end`). Cada comportamiento
   lleva su marca en el comentario de `xcpt.c`. Desde R2, `DOS_XCPT_ENTRY`

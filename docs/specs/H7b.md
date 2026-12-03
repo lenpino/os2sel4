@@ -214,11 +214,17 @@ Ruta común, observada en R0 (sección 3.1 del informe):
   OBS `DIRECTO` y `DIRECTO_USR`]. Coincide con `S0_XCPT_SALIDA`: una salida
   de S0 con errorlevel 99 se distingue solo por sus líneas `xcpt=`. Las
   sondas nuevas usan otro código de salida.
-- **No observado todavía:** `EXIT_THREAD` y los procesos con varios hilos
-  ([DOC] `toc:858`); el orden del aviso respecto de las rutinas de
-  `DosExitList` (S13). R3 empieza por las variantes duales `DOSEXIT_HILO` y
-  `LISTA` (D-303, 5).
+- **Salida normal (R3; precisión de D-303, 2):** `EXIT_PROCESS`,
+  `EXIT_THREAD`, el retorno de la función de un hilo y el retorno de la
+  entrada del EXE siguen los pasos 2 y 3 en el hilo que sale [OBS
+  `DOSEXIT_HILO`, `RETORNO`: siete casos]. La reentrada en una salida normal
+  es [PROV].
+- **`DosExitList` (R3):** su rutina corre después del desenrollado, en el
+  hilo 1, con `fs:[0]` en el fin de la cadena y el `TC_*` de la causa [OBS
+  `LISTA`]. `TERMINSTANCE` va después [INF] (D-250, 1). `LISTA` es solo
+  evidencia de ArcaOS: os2sel4 no exporta `DosExitList`.
 - Sigue diferida la entrega asíncrona (`XCPT_ASYNC_PROCESS_TERMINATE`).
+  Desviación: os2sel4 termina los demás hilos sin aviso (D-106).
 
 ### 5. Excepciones de señal (D-301, D-304)
 
@@ -313,7 +319,7 @@ desconocido».
 | R0 | Hecha (sección anterior) |
 | R1 | **Hecha** (`4578fbe`, `b7f88d9`). DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
 | R2 | **Hecha** (`c0b2435`, `b2bcb80`; decisiones de implementación de R2 más abajo). Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
-| R3 | Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, las variantes duales `DOSEXIT_HILO` y `LISTA` y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
+| R3 | **Implementada; cierre en revisión** (`docs/investigacion/h7b/2026-12-03-r3-cierre/`; decisiones de R3 más abajo). Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, la variante dual `DOSEXIT_HILO`, la variante `LISTA` (solo evidencia de ArcaOS) y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
 | R4 | 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
 
@@ -449,7 +455,8 @@ produciría en el invitado una falla que R1 todavía no entrega.
    `XCPT_CONTINUE_STOP` (0x00716668) es «excepción atendida por el depurador
    (vía `DosDebug`)» (`sg244640.inf`, `toc:240`). En `cp2.inf` solo aparece
    en `DosDebug` (`toc:669`, `toc:705`). No se agrega una sonda.
-2. **`DosUnwindException` hacia un registro ausente:** devuelve 1 sin llamar
+2. **Reemplazada por la decisión 5 de R3.** `DosUnwindException` hacia un
+   registro ausente: devuelve 1 sin llamar
    a ningún manejador [PROV; `cp1.inf` `toc:1934` lista el 1]. Se observa en
    ArcaOS solo si R2 vuelve a compilar y correr `EXCEPCIONES` por otro
    motivo. No se abre una corrida solo para esto.
@@ -519,6 +526,34 @@ La entrega del `#SS` de un marco de 16 bits a un manejador y la
 continuación con selectores de la LDT siguen pendientes. R3 no se amplía
 para resolverlas.
 
+## Decisiones de implementación de R3 (aprobadas el 3 de diciembre de 2026)
+
+Informe del punto de detención: `docs/investigacion/h7b/2026-12-03-r3/README.md`
+(`488e91d`). Corrida de ArcaOS: `docs/investigacion/s0/2026-12-03/` (`1781b63`).
+
+1. **Aviso en toda salida del hilo que sale,** en DOSCALLS (precisión de
+   D-303, 2) [OBS, siete casos]. `DOS_EXIT_STUB` y `DOS_THREAD_EXIT` pasan por
+   el envoltorio de 234. Con la cadena vacía se llama al stub sin cambios. La
+   reentrada en una salida normal conserva la acción y el código de la primera
+   causa [PROV].
+2. **Estado por TID:** se limpia al empezar cada hilo y al reiniciar el hilo 1
+   [PROPIA]. El reinicio deja `fs:[0]` en `END_OF_CHAIN`: [OBS] para
+   `DosExitList`, [INF] para `TERMINSTANCE`.
+3. **Aviso asíncrono a los demás hilos:** fuera de H7b. `reglas.txt` excluye
+   sus llamadas solo en `DOSEXIT_HILO` (D-106; D-303, 6).
+4. **`LISTA`:** solo evidencia de ArcaOS. Su comparación queda para la spec de
+   `DosExitList`.
+5. **`DosUnwindException` hacia un registro ausente:** termina el proceso [OBS
+   `DESENR_AUSENTE`] con `TC_EXCEPTION` [INF] y 0x26, sin llamar al manejador
+   [PROV]. Reemplaza la decisión 2 de la sección 4 de R1.
+6. **INT 3 e INTO:** el EIP informado es el de la instrucción siguiente. INT 3
+   es [OBS]; INTO, [INF].
+
+**Pendiente: variante `HIJO_DESENR_AUSENTE`** de `EXCEPCIONES`, para confirmar
+los `RESULTCODES` y si el manejador recibe alguna llamada (debe escribir cada
+una en el momento). Se agrega la próxima vez que `EXCEPCIONES.EXE` cambie por
+otra razón; no se abre una corrida solo para esto.
+
 ## Criterios de aceptación
 
 1. Cada comportamiento implementado lleva su marca de la tabla de
@@ -546,8 +581,9 @@ para resolverlas.
 
 ## Riesgos y preguntas abiertas
 
-- El aviso en `DosExit` toca S13 (D-250): el orden respecto de las rutinas
-  de `DosExitList` no está observado; R3 lo fija antes de cambiar nada.
+- El aviso en `DosExit` toca S13 (D-250): resuelto en R3. El orden respecto
+  de `DosExitList` está observado y la regresión de S13 pasa sin cambiar sus
+  expectativas.
 - La carga de contexto desde el invitado abre una superficie nueva en el
   monitor: validación estricta de selectores y de EFLAGS.
 - La terminación silenciosa de `DESORDEN` (`TC_EXIT`, 0) no se distingue de
@@ -578,8 +614,10 @@ para resolverlas.
   65535 del contador de foco.
 - **Desconocido:** el contenido de `pDespachador`; por qué `DESORDEN`
   termina con 0 y 0; si `EH_STACK_INVALID` se usa; qué pasa con un registro
-  inaccesible o fuera de la pila; `EXIT_THREAD` y varios hilos; el orden del
-  aviso respecto de `DosExitList`; un tercer `DosExit` en la terminación; si
+  inaccesible o fuera de la pila; por qué el aviso asíncrono llega a veces con
+  `EH_NESTED_CALL`; si el manejador recibe alguna llamada en
+  `DESENR_AUSENTE`; la reentrada en una salida normal; un tercer `DosExit` en
+  la terminación; si
   378 sube el contador antes de fallar con `pulTimes` nulo; 418 con una señal
   pendiente; qué selector es el 0x5C de `VIOKBDP`.
 
