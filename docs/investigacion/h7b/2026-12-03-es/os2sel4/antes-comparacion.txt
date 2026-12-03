@@ -1,0 +1,35 @@
+s0-compare: EXCEPCIONES-CADENA.txt: 34 líneas iguales
+s0-compare: EXCEPCIONES-QUITAR_MEDIO.txt: 39 líneas iguales
+s0-compare: EXCEPCIONES-DESENROLLAR.txt: 35 líneas iguales
+s0-compare: EXCEPCIONES-UNWIND0.txt: 3 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT.txt: 19 líneas iguales
+s0-compare: EXCEPCIONES-DESORDEN.txt: 14 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO_USR.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-BUSCAR.txt: 33 líneas iguales
+s0-compare: EXCEPCIONES-CONTINUAR.txt: 12 líneas iguales
+s0-compare: EXCEPCIONES-PILA.txt: 15 líneas iguales
+s0-compare: EXCEPCIONES-ANIDADA.txt: 43 líneas iguales
+s0-compare: EXCEPCIONES-LEER0.txt: 7 líneas iguales
+s0-compare: EXCEPCIONES-RESERVADO.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SOLOLECTURA.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SEL_LIBRE.txt: 9 líneas iguales
+s0-compare: EXCEPCIONES-SEL_RESERVADO.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SEL_GDT.txt: 7 líneas iguales
+s0-compare: EXCEPCIONES-SEL_LIMITE.txt: 11 líneas iguales
+s0-compare: EXCEPCIONES-SEL_SOLOLECTURA.txt: 9 líneas iguales
+s0-compare: EXCEPCIONES-DIVISION.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-ILEGAL.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-PRIVILEGIADA.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT_HIJO.txt: 46 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-PADRE.txt: 137 líneas iguales
+s0-compare: EXCEPCIONES-INT3.txt: 11 líneas iguales
+s0-compare: EXCEPCIONES-DOSEXIT.txt: 22 líneas iguales
+s0-compare: EXCEPCIONES-DOSEXIT_HILO.txt: 210 líneas iguales
+s0-compare: EXCEPCIONES-RETORNO.txt: 27 líneas iguales
+s0-compare: EXCEPCIONES-DESENR_AUSENTE.txt: 0 líneas iguales
+h7b_comprobar: XCLANZA.ES_ARRANQUE: (0, 4, 5), se esperaba (0, 0, 0)
+h7b_comprobar: ES_ARRANQUE: el EXE arranca con el ES que dejó la DLL: [], se esperaba [('dll', '1'), ('es_es_cs', '1')]
+h7b_comprobar: COM2: fines de una falla con la cadena vacía: {3221225477: 3, 3221225627: 1, 3221225631: 1}, se esperaba {3221225477: 2, 3221225627: 1, 3221225631: 1}
+h7b_comprobar: 3 fallas
+rc=1

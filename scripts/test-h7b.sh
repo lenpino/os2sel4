@@ -95,7 +95,7 @@ CORRIDA="$ROOT/out/corridas/h7b/$(date +%Y-%m-%dT%H%M%S)"
 mkdir -p "$CORRIDA"
 COMPARACION="$CORRIDA/comparacion.txt"
 : > "$COMPARACION"
-BINARIOS="out/B-h7b/os2sel4.iso out/B-h7b/kernel.elf out/B-h7b/roottask.elf out/guest/DOSCALLS.DLL out/s0/EXCEPCIONES.EXE out/s0/XCLANZA.EXE out/s0/XCPRUEBA.EXE out/s0/XCTERM.EXE out/s0/XCTERMD.DLL out/s0/VIOKBDP.EXE"
+BINARIOS="out/B-h7b/os2sel4.iso out/B-h7b/kernel.elf out/B-h7b/roottask.elf out/guest/DOSCALLS.DLL out/s0/EXCEPCIONES.EXE out/s0/XCLANZA.EXE out/s0/XCPRUEBA.EXE out/s0/XCTERM.EXE out/s0/XCTERMD.DLL out/s0/ESINIT.EXE out/s0/ESINI.DLL out/s0/VIOKBDP.EXE"
 
 guardar_corrida() {
     local rc=$1 f

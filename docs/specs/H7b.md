@@ -319,7 +319,7 @@ desconocido».
 | R0 | Hecha (sección anterior) |
 | R1 | **Hecha** (`4578fbe`, `b7f88d9`). DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
 | R2 | **Hecha** (`c0b2435`, `b2bcb80`; decisiones de implementación de R2 más abajo). Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
-| R3 | **Implementada; cierre en revisión** (`docs/investigacion/h7b/2026-12-03-r3-cierre/`; decisiones de R3 más abajo). Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, la variante dual `DOSEXIT_HILO`, la variante `LISTA` (solo evidencia de ArcaOS) y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
+| R3 | **Cerrada** (`6ef79df`, `59d8d58`; informe en `docs/investigacion/h7b/2026-12-03-r3-cierre/`; decisiones de R3 más abajo). Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, la variante dual `DOSEXIT_HILO`, la variante `LISTA` (solo evidencia de ArcaOS) y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
 | R4 | 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
 
@@ -553,6 +553,12 @@ Informe del punto de detención: `docs/investigacion/h7b/2026-12-03-r3/README.md
 los `RESULTCODES` y si el manejador recibe alguna llamada (debe escribir cada
 una en el momento). Se agrega la próxima vez que `EXCEPCIONES.EXE` cambie por
 otra razón; no se abre una corrida solo para esto.
+
+**Pendiente: variante `SALIDA_ESCALA`** de `EXCEPCIONES`: `EXIT_THREAD` de un
+hilo como primera causa y `DosExit(EXIT_PROCESS)` de su manejador dentro del
+aviso, con otro hilo vivo, para observar si ArcaOS termina el proceso. Hasta
+tener esa evidencia, os2sel4 conserva la primera acción y termina solo el hilo
+[PROV]. Como la anterior, espera a que el binario cambie por otra razón.
 
 ## Criterios de aceptación
 

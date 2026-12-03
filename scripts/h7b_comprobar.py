@@ -50,6 +50,7 @@ EFL_IOPL, EFL_NT, EFL_VM = 0x3000, 0x4000, 0x20000
 EFL_RESERVADOS = 0xFFC08028   # bits 3, 5, 15 and 22 to 31
 # Masks of the helpers of test/h7b/xcpasm.asm: every bit set means equal.
 MASCARA_REGISTROS = 0x7F      # ESP, EBX, ESI, EDI, EBP, DF and EAX = 0
+MASCARA_ES = 0x3              # the normal result and ES unchanged (xp_es_raise, xp_es_unwind)
 MASCARA_VMCALL = 0xF          # EBX, ESI, EDI and EBP
 # The exception numbers that the probes raise (test/s0/excepciones/excepciones.c
 # and test/h7b/xcprueba.c).
@@ -108,6 +109,8 @@ RESULTCODES = {
     "DESENR_AUSENTE": EXCEPCION(XCPT_UNWIND),        # OBS code 0026; TC_EXCEPTION is INF
     "SALIDA_REENT": (TC_EXIT, 60), "SALIDA_FALLA": (TC_EXIT, 60),          # PROV: the first cause
     "SALIDA_RANURA": SALIDA,
+    # Review of ES before R4: the four entries with an ES that cannot be written.
+    "ES_RAISE": SALIDA, "ES_UNWIND": SALIDA, "ES_SALIDA": (TC_EXIT, 60), "ES_ARRANQUE": SALIDA,
     "TERM_EXIT": (TC_EXIT, 61), "TERM_FALLA": EXCEPCION(XCPT_ACCESS_VIOLATION), "TERM_OTRO": (TC_EXIT, 63),
     **{v: (TC_EXIT, S0_XCPT_SALIDA) for v in ("LEER0", "RESERVADO", "SOLOLECTURA", "SEL_LIBRE", "SEL_RESERVADO",
                                               "SEL_GDT", "SEL_LIMITE", "SEL_SOLOLECTURA", "DIVISION", "ILEGAL",
@@ -293,10 +296,20 @@ def main(argv):
     igual("SALIDA_RANURA: llamadas", llamadas(c, "salida_ranura"),
           [(1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_PROCESS_TERMINATE, pt2, 1), (1, XCPT_UNWIND, des2, 1),
            (1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_UNWIND, des1, 1)])
+    # Review of ES before R4.
+    for v, caso, esperadas in (("ES_RAISE", "es_raise", [(1, 0xE0001260, 0, 0)]),
+                               ("ES_UNWIND", "es_unwind", [(1, XCPT_UNWIND, EH_UNWINDING, 0)])):
+        c = corrida(v)
+        igual(f"{v}: resultado y ES", valor(c, f"{caso}.mascara"), MASCARA_ES)
+        igual(f"{v}: llamadas", llamadas(c, caso), esperadas)
+    igual("ES_SALIDA: llamadas", llamadas(corrida("ES_SALIDA"), "es_salida"),
+          [(1, XCPT_PROCESS_TERMINATE, pt1, 0), (1, XCPT_UNWIND, des1, 1)])
     # R3: thread 1 restarted for the exit routines has an empty chain, however the process ended.
     com1 = open(argv[1], encoding="latin-1").read()
     igual("XCTERM: fs:[0] y TID de la rutina de salida",
           re.findall(r"^S0 XCTERM\.term (\w+)=(\d+)", com1, re.M), [("tid", "1"), ("fs0_fin", "1")] * 3)
+    igual("ES_ARRANQUE: el EXE arranca con el ES que dejó la DLL",
+          re.findall(r"^S0 ESINIT\.arranque (\w+)=(\d+)", com1, re.M), [("dll", "1"), ("es_es_cs", "1")])
     # Deviation (D-106; D-303, 6): the other threads end without a notice; reglas.txt excludes these cases.
     igual("DOSEXIT_HILO: avisos a otros hilos",
           re.findall(r"^S0 EXCEPCIONES\.(hijo_(?:hproceso_h1|hproc1_h2|huno_vivo_h2)_\w+)", com1, re.M), [])

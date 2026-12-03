@@ -403,6 +403,12 @@ cc "$ROOT/test/h7b/xctermd.c"
 dll XCTERMD.DLL DtEnt "file $OBJ/dtent.o" "file $OBJ/xctermd.o" "$LIB" "export XctermFun.1"
 cc "$ROOT/test/h7b/xcterm.c"
 link XCTERM.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/xcterm.o" "$LIB" "import XctermFun XCTERMD.1"
+# ESINIT and ESINI (review of ES before R4): a DLL whose initialization returns with ES not writable.
+as "$ROOT/test/h7b/esini.asm"
+dll ESINI.DLL EsIni "file $OBJ/esini.o" "export EsiniFun.1"
+as "$ROOT/test/h7b/esinit.asm"
+$WCC -fo="$OBJ/esinitc.o" "$ROOT/test/h7b/esinit.c"
+link ESINIT.EXE os2v2 "file $OBJ/esinit.o" "file $OBJ/esinitc.o" "$LIB" "import EsiniFun ESINI.1"
 cc "$ROOT/test/h7b/xclanza.c"
 exe_c XCLANZA.EXE xclanza.o
 

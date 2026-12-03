@@ -37,5 +37,9 @@ necesita VT-x.
   `fs:[0]` en la rutina de terminación del hilo 1 reiniciado. `LISTA` no corre:
   os2sel4 no exporta `DosExitList`. `EXCEPCIONES.EXE` es desde R3 el binario de
   `docs/investigacion/s0/2026-12-03/binarios/` (SHA-256 `9318775d…`).
+- **ES no escribible** (revisión previa a R4,
+  `docs/investigacion/h7b/2026-12-03-es/`): `ES_RAISE`, `ES_UNWIND` y
+  `ES_SALIDA` de `XCPRUEBA`, y `ESINIT.EXE` con `ESINI.DLL`, cuya
+  inicialización vuelve con ese ES.
 - **Conservación:** cada corrida queda en `out/corridas/h7b/<fecha y hora>/`,
   como en `h7`.

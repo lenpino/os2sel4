@@ -1,0 +1,15 @@
+commit 59d8d58d60124088cba6fd63e60f30ff419084bd
+cambios sin commit:
+ M docs/specs/H7b.md
+ M guest/doscalls/trampolin.asm
+ M scripts/h7b_comprobar.py
+ M scripts/s0-build.sh
+ M scripts/test-h7b.sh
+ M test/h7b/CMakeLists.txt
+ M test/h7b/xclanza.c
+ M test/h7b/xcpasm.asm
+ M test/h7b/xcprueba.c
+?? docs/investigacion/h7b/2026-12-03-es/
+?? test/h7b/esini.asm
+?? test/h7b/esinit.asm
+?? test/h7b/esinit.c

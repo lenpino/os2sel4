@@ -125,9 +125,12 @@ limpiar:
     sub ecx, edi
     jbe limpio
     shr ecx, 2
-    xor eax, eax
-    cld
-    rep stosd
+    ; Through SS, not with STOS: the entry routine of a DLL may return with an ES
+    ; that cannot be written, and the EXE receives it unchanged [PROPIA].
+limpiar_uno:
+    mov dword ptr ss:[edi + ecx * 4 - 4], 0
+    dec ecx
+    jnz limpiar_uno
 limpio:
     ; Step 4.
     call DOS_START_DONE

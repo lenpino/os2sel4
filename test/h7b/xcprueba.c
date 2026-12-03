@@ -68,6 +68,10 @@
  *                below base + SP of that segment, and runs on the flat SS;
  *                continuing is rejected (a selector of the LDT, PROV) and the
  *                process ends with cause 4
+ *   ES_RAISE, ES_UNWIND, ES_SALIDA  (review of ES before R4) 356, 357 and 234
+ *                called with ES = the flat CS, which cannot be written: the
+ *                first two keep ES and give their normal result; DosExit gives
+ *                its notice and its unwind and ends with TC_EXIT and 60
  *   HILOS_FS     thread 1, a thread 2 and a new thread in the slot of thread
  *                2 continue an exception each, with FS = 0x150B in the
  *                context: fs:[0x0C] (tib_ptib2) is the same before and after
@@ -113,6 +117,9 @@ void __syscall xp_segs(ULONG *p);
 void __syscall xp_falla_ss(ULONG sel, ULONG esp);
 void __syscall xp_falla_esp(ULONG esp);
 void __syscall xp_falla_ss_espera(ULONG sel, ULONG esp, volatile ULONG *pcargado, volatile ULONG *plisto);
+ULONG __syscall xp_es_raise(EXCEPTIONREPORTRECORD *r);
+ULONG __syscall xp_es_unwind(void);
+void __syscall xp_es_exit(ULONG codigo);
 extern ULONG xp_mascara;
 
 static const char *caso = "xcprueba";
@@ -495,6 +502,21 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         r[1].ExceptionHandler = buscar;
         DosSetExceptionHandler(&r[1]);
         DosExit(EXIT_PROCESS, 60);
+    } else if (s0_es(v, "ES_RAISE")) {
+        caso = "es_raise";
+        DosSetExceptionHandler(&r[1]);
+        x.ExceptionNum = 0xE0001260u;
+        s0_hex(caso, "mascara", xp_es_raise(&x));
+        DosUnsetExceptionHandler(&r[1]);
+    } else if (s0_es(v, "ES_UNWIND")) {
+        caso = "es_unwind";
+        DosSetExceptionHandler(&r[1]);
+        s0_hex(caso, "mascara", xp_es_unwind());
+    } else if (s0_es(v, "ES_SALIDA")) {
+        caso = "es_salida";
+        r[1].ExceptionHandler = buscar;
+        DosSetExceptionHandler(&r[1]);
+        xp_es_exit(60);
     } else if (s0_es(v, "SALIDA_RANURA")) {
         caso = "salida_ranura";
         salida_ranura();

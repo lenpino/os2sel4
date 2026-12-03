@@ -1,0 +1,44 @@
+s0-compare: EXCEPCIONES-CADENA.txt: 34 líneas iguales
+s0-compare: EXCEPCIONES-QUITAR_MEDIO.txt: 39 líneas iguales
+s0-compare: EXCEPCIONES-DESENROLLAR.txt: 35 líneas iguales
+s0-compare: EXCEPCIONES-UNWIND0.txt: 3 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT.txt: 19 líneas iguales
+s0-compare: EXCEPCIONES-DESORDEN.txt: 14 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO_USR.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-BUSCAR.txt: 33 líneas iguales
+s0-compare: EXCEPCIONES-CONTINUAR.txt: 12 líneas iguales
+s0-compare: EXCEPCIONES-PILA.txt: 15 líneas iguales
+s0-compare: EXCEPCIONES-ANIDADA.txt: 43 líneas iguales
+s0-compare: EXCEPCIONES-LEER0.txt: 7 líneas iguales
+s0-compare: EXCEPCIONES-RESERVADO.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SOLOLECTURA.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SEL_LIBRE.txt: 9 líneas iguales
+s0-compare: EXCEPCIONES-SEL_RESERVADO.txt: 8 líneas iguales
+s0-compare: EXCEPCIONES-SEL_GDT.txt: 7 líneas iguales
+s0-compare: EXCEPCIONES-SEL_LIMITE.txt: 11 líneas iguales
+s0-compare: EXCEPCIONES-SEL_SOLOLECTURA.txt: 9 líneas iguales
+s0-compare: EXCEPCIONES-DIVISION.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-ILEGAL.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-PRIVILEGIADA.txt: 5 líneas iguales
+s0-compare: EXCEPCIONES-NOCONT_HIJO.txt: 46 líneas iguales
+s0-compare: EXCEPCIONES-DIRECTO.txt: 1 líneas iguales
+s0-compare: EXCEPCIONES-PADRE.txt: 137 líneas iguales
+s0-compare: EXCEPCIONES-INT3.txt: 11 líneas iguales
+s0-compare: EXCEPCIONES-DOSEXIT.txt: 22 líneas iguales
+s0-compare: EXCEPCIONES-DOSEXIT_HILO.txt: 210 líneas iguales
+s0-compare: EXCEPCIONES-RETORNO.txt: 27 líneas iguales
+s0-compare: EXCEPCIONES-DESENR_AUSENTE.txt: 0 líneas iguales
+h7b_comprobar: XCLANZA.ES_RAISE: (0, 4, 5), se esperaba (0, 0, 0)
+h7b_comprobar: XCLANZA.ES_UNWIND: (0, 4, 5), se esperaba (0, 0, 0)
+h7b_comprobar: XCLANZA.ES_SALIDA: (0, 4, 5), se esperaba (0, 0, 60)
+h7b_comprobar: XCLANZA.SEL_LIMITE: (0, 4, 5), se esperaba (0, 0, 99)
+h7b_comprobar: XCLANZA.SEL_SOLOLECTURA: (0, 4, 5), se esperaba (0, 0, 99)
+h7b_comprobar: ES_RAISE: resultado y ES: None, se esperaba 3
+h7b_comprobar: ES_RAISE: llamadas: [(1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0)], se esperaba [(1, 3758101088, 0, 0)]
+h7b_comprobar: ES_UNWIND: resultado y ES: None, se esperaba 3
+h7b_comprobar: ES_UNWIND: llamadas: [(1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0), (1, 3221225477, 0, 0)], se esperaba [(1, 3221225510, 2, 0)]
+h7b_comprobar: ES_SALIDA: llamadas: [(1, 3221225477, 0, 0), (1, 3221291009, 1, 0), (1, 3221225510, 22, 1)], se esperaba [(1, 3221291009, 1, 0), (1, 3221225510, 22, 1)]
+h7b_comprobar: COM2: fines de os2proc.xcpt_end: {(1, 3758101044): 6, (1, 3221225477): 6, (1, 3221225510): 2, (4, 3758101046): 1, (2, 3758101047): 1, (2, 3758101048): 1, (1, 3758101057): 1, (1, 3758101058): 1, (1, 3758101059): 1, (1, 3758101072): 1, (1, 3758101073): 1, (1, 3758101074): 1, (5, 3221225500): 4, (4, 3221225500): 1, (5, 3221225477): 2}, se esperaba {(1, 3758101044): 6, (1, 3221225477): 3, (1, 3221225510): 2, (5, 3221225500): 4, (4, 3221225500): 1, (4, 3758101046): 1, (2, 3758101047): 1, (2, 3758101048): 1, (1, 3758101057): 1, (1, 3758101058): 1, (1, 3758101059): 1, (1, 3758101072): 1, (1, 3758101073): 1, (1, 3758101074): 1}
+h7b_comprobar: COM2: «monitor: marco invalido motivo=memoria»: 4, se esperaba 2
+h7b_comprobar: 12 fallas
+rc=1

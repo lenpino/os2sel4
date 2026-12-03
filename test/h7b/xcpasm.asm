@@ -22,10 +22,19 @@
 ;                        spins until *plisto is not 0 (through the flat DS)
 ;   xp_fs0(), xp_poner_fs0(v), xp_segs(p)   fs:[0], and CS, DS, ES, FS, GS
 ;                        and SS into p[0..5]
+; With ES = the flat CS, a readable code segment that cannot be written (review
+; of ES before R4); ES is restored before they return:
+;   xp_es_raise(prep)    DosRaiseException(prep), which a handler continues:
+;                        bit 0 EAX = 0, bit 1 ES still the flat CS
+;   xp_es_unwind()       DosUnwindException(END_OF_CHAIN, label, 0): bit 0 the
+;                        control arrived at the label, bit 1 ES still the flat
+;                        CS there
+;   xp_es_exit(code)     DosExit(EXIT_PROCESS, code); never returns
 .386p
 .model flat
 extrn DosRaiseException:near
 extrn DosExit:near
+extrn DosUnwindException:near
 
 _DATA segment dword public use32 'DATA'
 esp_antes dd 0
@@ -43,6 +52,77 @@ EAX_CONTEXTO equ 0001FFF8h   ; (DOSCALLS id 1 << 16) | 0xFFF8, api/doscalls.toml
 
 _TEXT segment dword public use32 'CODE'
     assume cs:_TEXT, ds:DGROUP
+
+public xp_es_raise
+xp_es_raise proc near
+    mov ecx, [esp + 4]
+    push es
+    mov ax, cs
+    mov es, ax
+    push ecx
+    call DosRaiseException
+    lea esp, [esp + 4]
+    xor edx, edx
+    test eax, eax
+    jnz er1
+    or edx, 1
+er1:
+    mov ax, es
+    mov cx, cs
+    cmp ax, cx
+    jne er2
+    or edx, 2
+er2:
+    pop es
+    mov eax, edx
+    ret
+xp_es_raise endp
+
+public xp_es_unwind
+xp_es_unwind proc near
+    push ebx
+    push esi
+    push edi
+    push ebp
+    push es
+    mov esp_antes, esp
+    mov ax, cs
+    mov es, ax
+    push 0
+    push offset eu_llego
+    push 0FFFFFFFFh
+    call DosUnwindException
+    xor edx, edx
+    jmp eu_fin
+eu_llego:
+    mov edx, 1
+    mov ax, es
+    mov cx, cs
+    cmp ax, cx
+    jne eu_fin
+    or edx, 2
+eu_fin:
+    mov esp, esp_antes
+    pop es
+    pop ebp
+    pop edi
+    pop esi
+    pop ebx
+    mov eax, edx
+    ret
+xp_es_unwind endp
+
+public xp_es_exit
+xp_es_exit proc near
+    mov ecx, [esp + 4]
+    mov ax, cs
+    mov es, ax
+    push ecx
+    push 1
+    call DosExit
+ee_nunca:
+    jmp ee_nunca
+xp_es_exit endp
 
 public xp_registros
 xp_registros proc near

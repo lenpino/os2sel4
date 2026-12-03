@@ -13,6 +13,7 @@
  *   - the variants of Spec H7b, R3, after NOCONT_HIJO;
  *   - the cases of XCPRUEBA.EXE, the own tests of R1 and R2;
  *   - XCTERM.EXE (R3): fs:[0] of thread 1 restarted for the exit routines;
+ *   - ESINIT.EXE (review of ES before R4): a DLL that leaves ES not writable;
  *   - VIOKBDP.EXE (R2), the dual case PUNTERO of VIOKBD: a 16:16 pointer of
  *     VioGetCurPos without descriptor under the exception handler.
  * It ends with «S0 XCLANZA.fin ok=1».
@@ -69,7 +70,8 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
                                            "RECHAZO_LDT_DS", "HILOS_FS", "REENT_AV_DES", "REENT_DESENR",
                                            "UNWIND0_EN_AVISO", "MARCO_MEMORIA", "PILA16_CORTA",
                                            "PILA16_LIMITE", "PILA16_MEMORIA", "PILA16_ENTREGA",
-                                           "SALIDA_REENT", "SALIDA_FALLA", "SALIDA_RANURA" };
+                                           "SALIDA_REENT", "SALIDA_FALLA", "SALIDA_RANURA",
+                                           "ES_RAISE", "ES_UNWIND", "ES_SALIDA" };
     RESULTCODES r;
     ULONG i, rc;
 
@@ -90,6 +92,7 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
         correr("XCPRUEBA.EXE", pruebas[i]);
     for (i = 0; i < sizeof fines / sizeof fines[0]; i++)
         correr("XCTERM.EXE", fines[i]);
+    correr("ESINIT.EXE", "ES_ARRANQUE");
     /* Spec H7b, R2: VIOKBDP (argv0 chooses PUNTERO) writes VIOKBDP.TXT; files dumps it on COM2. */
     correr("VIOKBDP.EXE", "VIOKBDP");
     s0_dec("fin", "ok", 1);

@@ -1,0 +1,22 @@
+== Antes de la corrección (árbol de 59d8d58)
+doscalls_stubs.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+trampolin.o: 1 líneas de ES, de cadena o con prefijo distinto de fs:; 1 accesos fs:
+  DOS_TRAMPOLINE: 00C8 F3 AB rep stosd
+tlm.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+flatsel.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+xcpt.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 18 accesos fs:
+xcptasm.o: 3 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+  dos_raise_exception: 0075 66 8C C0 mov ax,es
+  dos_unwind_exception: 013C 66 8C C0 mov ax,es
+  dos_exit_envoltorio: 0223 66 8C C0 mov ax,es
+== Después de la corrección
+doscalls_stubs.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+trampolin.o: 1 líneas de ES, de cadena o con prefijo distinto de fs:; 1 accesos fs:
+  DOS_TRAMPOLINE: 00C5 36 C7 44 8F FC 00 00 00 00 mov dword ptr ss:-0x4[edi+ecx*4],0x00000000
+tlm.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+flatsel.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+xcpt.o: 0 líneas de ES, de cadena o con prefijo distinto de fs:; 18 accesos fs:
+xcptasm.o: 3 líneas de ES, de cadena o con prefijo distinto de fs:; 0 accesos fs:
+  dos_raise_exception: 0075 66 8C C0 mov ax,es
+  dos_unwind_exception: 013C 66 8C C0 mov ax,es
+  dos_exit_envoltorio: 0223 66 8C C0 mov ax,es
