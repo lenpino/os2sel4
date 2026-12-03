@@ -70,7 +70,8 @@ ningún servidor (`calls` vacío, D-201).
    orden de t0, del rearme, del tope de rearmes y del límite total
    (`test/time/test_plazos.c`). Una corrida en verde no prueba que el fallo
    desapareció. Si vuelve a aparecer, la medición en µs servirá para
-   confirmar o descartar la hipótesis.
+   confirmar o descartar la hipótesis. Es la incidencia I-1 de
+   `docs/incidencias.md`.
 3. `task.ready` y `srv_loop`.
 
 ## Servicio

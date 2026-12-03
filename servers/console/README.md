@@ -92,7 +92,9 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
     - La espera de LSR.THRE antes de cada byte drena el FIFO y tiene un
       límite de 10 ms (`ESPERA_TX_MAX_NS`), con `uart_tx_esperar` de
       `lib/uart`. Al superarlo, la operación responde `IO_ERROR` y registra
-      «consola: espera del transmisor agotada en …». Si el reloj falla
+      «consola: espera del transmisor agotada en <operación> us=<n>», con los
+      µs medidos entre la primera y la última lectura del reloj de esa espera
+      (incidencia I-2 de `docs/incidencias.md`, abierta). Si el reloj falla
       durante la espera, responde `IO_ERROR` y registra «consola: reloj
       fallido en la espera del transmisor en …»: el límite se cumple aunque
       el reloj no responda (BUG-009).

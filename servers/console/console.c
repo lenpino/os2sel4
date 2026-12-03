@@ -135,22 +135,35 @@ static seL4_Error drenar(uint8_t *lsr)
 }
 
 /* One burst: bytes sent, the first UART error, whether the wait of the
- * transmitter reached its limit and whether the clock failed during it. */
+ * transmitter reached its limit, with the time it measured, and whether the
+ * clock failed during it. */
 struct rafaga {
     uint32_t n;
     seL4_Error err;
     int agotada;
+    uint64_t agotada_us;
     int sin_reloj;
+};
+
+/* The first and the last reading of the clock in one wait of the transmitter:
+ * only for the line of an exhausted wait (docs/incidencias.md, I-2). */
+struct lecturas {
+    int hay;
+    uint64_t primera, ultima;
 };
 
 static int reloj_ns(void *arg, uint64_t *ns)
 {
+    struct lecturas *l = arg;
     os_instant_t t = os_instant(0);
 
-    (void)arg;
     if (clock_now(&t) != OS_OK)
         return 1;
     *ns = os_instant_v(t);
+    if (!l->hay)
+        l->primera = *ns;
+    l->hay = 1;
+    l->ultima = *ns;
     return 0;
 }
 
@@ -158,8 +171,10 @@ static int reloj_ns(void *arg, uint64_t *ns)
  * that holds whatever the clock does (lib/uart, BUG-009), and writes c. */
 static void enviar(struct rafaga *r, uint8_t c)
 {
+    struct lecturas l = { 0, 0, 0 };
+
     rx_err = seL4_NoError;
-    switch (uart_tx_esperar(leer_registro, 0, entregar, 0, &rx, reloj_ns, 0, ESPERA_TX_MAX_NS)) {
+    switch (uart_tx_esperar(leer_registro, 0, entregar, 0, &rx, reloj_ns, &l, ESPERA_TX_MAX_NS)) {
     case UART_TX_LISTO:
         break;
     case UART_TX_FALLA_UART:
@@ -167,6 +182,7 @@ static void enviar(struct rafaga *r, uint8_t c)
         return;
     case UART_TX_AGOTADA:
         r->agotada = 1;
+        r->agotada_us = (l.ultima - l.primera) / 1000u;
         tx_agotadas++;
         return;
     case UART_TX_FALLA_RELOJ:
@@ -193,6 +209,8 @@ static int fallo_rafaga(const struct rafaga *r, const char *donde)
     if (r->agotada) {
         kal42_puts("consola: espera del transmisor agotada en ");
         kal42_puts(donde);
+        kal42_puts(" us=");
+        kal42_put_dec(r->agotada_us);
         kal42_puts("\n");
         return 1;
     }
@@ -243,7 +261,7 @@ static void medir(void)
  */
 static enum os_status dibujar(const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError, 0, 0 };
+    struct rafaga r = { 0, seL4_NoError, 0, 0, 0 };
 
     if (sesion.modo == TEXTSES_PANTALLA && sesion.prefijo)
         cont.redibujos++;
@@ -261,7 +279,7 @@ static enum os_status dibujar(const char *donde)
  * transmitter reaches its limit (S8 decision 22; D-271, 6, C). */
 static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *escritos, const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError, 0, 0 };
+    struct rafaga r = { 0, seL4_NoError, 0, 0, 0 };
 
     emitir(&r, buf, n);
     *escritos = r.n;
@@ -442,7 +460,7 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     if (sesion.modo == TEXTSES_FLUJO) {
         st = escribir_todo(buf, buf_len, &n, "io.write");
         contar_bytes(n);
-        struct rafaga nada = { 0, seL4_NoError, 0, 0 };
+        struct rafaga nada = { 0, seL4_NoError, 0, 0, 0 };
 
         textses_escribir(&sesion, buf, n);
         textses_dibujar(&sesion, emitir, &nada);   /* stream: forgets the changes, emits nothing */
