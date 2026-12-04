@@ -1,0 +1,30 @@
+# uptime al empezar, cada minuto y al terminar (12 CPU)
+21:02  up 13:38, 12 users, load averages: 4.15 4.09 4.90
+21:03  up 13:39, 12 users, load averages: 7.22 5.20 5.27
+21:04  up 13:40, 12 users, load averages: 5.51 5.07 5.21
+21:05  up 13:41, 12 users, load averages: 6.88 5.47 5.35
+21:06  up 13:42, 12 users, load averages: 9.05 6.33 5.67
+21:07  up 13:43, 12 users, load averages: 8.39 6.72 5.87
+21:08  up 13:44, 12 users, load averages: 8.06 6.95 6.01
+21:09  up 13:45, 12 users, load averages: 7.28 6.93 6.07
+21:10  up 13:46, 12 users, load averages: 18.24 10.11 7.31
+21:11  up 13:47, 12 users, load averages: 19.26 12.05 8.23
+21:12  up 13:48, 12 users, load averages: 20.74 13.88 9.18
+21:13  up 13:49, 12 users, load averages: 21.36 15.19 9.98
+21:14  up 13:50, 12 users, load averages: 19.71 15.80 10.56
+21:15  up 13:51, 12 users, load averages: 17.96 16.00 10.99
+21:16  up 13:52, 12 users, load averages: 15.78 15.75 11.24
+21:17  up 13:53, 12 users, load averages: 9.47 14.07 10.92
+21:18  up 13:54, 12 users, load averages: 6.03 12.25 10.46
+21:19  up 13:55, 12 users, load averages: 4.80 10.77 10.02
+21:20  up 13:56, 12 users, load averages: 4.95 9.83 9.73
+21:21  up 13:57, 12 users, load averages: 4.66 8.83 9.36
+21:22  up 13:58, 12 users, load averages: 5.02 8.20 9.09
+21:23  up 13:59, 12 users, load averages: 4.98 7.58 8.79
+21:24  up 14 hrs, 12 users, load averages: 4.70 7.05 8.51
+21:25  up 14:01, 12 users, load averages: 5.02 6.73 8.29
+21:26  up 14:02, 12 users, load averages: 4.55 6.34 8.04
+21:27  up 14:03, 12 users, load averages: 4.49 6.00 7.79
+21:28  up 14:04, 12 users, load averages: 4.53 5.74 7.57
+21:29  up 14:05, 12 users, load averages: 4.48 5.48 7.35
+21:29  up 14:05, 12 users, load averages: 4.41 5.36 7.23

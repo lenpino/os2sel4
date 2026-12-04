@@ -1,0 +1,4 @@
+# git rev-parse HEAD y git status --short antes y después de ci.sh --run; VMState después
+1963605a3f7e2cdab93d683e4c33871934fbff57
+1963605a3f7e2cdab93d683e4c33871934fbff57
+VMState="paused"
