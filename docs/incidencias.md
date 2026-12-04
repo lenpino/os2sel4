@@ -39,3 +39,20 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
 - **Qué mirar:** desde el 3 de diciembre de 2026, la línea termina con
   `us=<n>`, los µs entre la primera y la última lectura del reloj de esa espera.
   El límite y el mecanismo no cambiaron; su revisión es una tarea posterior.
+
+## I-3. `knowledge/query/context.py` con Python y git antiguos
+
+- **Síntoma:** en la VM de Cowork (Python 3.10.12, git 2.34.1),
+  `context.py` falla con `ModuleNotFoundError: No module named 'tomllib'`
+  (`scripts/revisar.py` importa `tomllib`, de Python 3.11) y, con eso
+  resuelto, con «referencia de publicación ilegible», porque
+  `knowledge/publication/publication_store.py` usa `git show-ref --exists`,
+  que git 2.34 no tiene.
+- **Aparición:** 3 de diciembre de 2026, al preparar H8 R0.
+- **Rodeo usado:** un shim fuera del repositorio (`tomli` como `tomllib` y
+  un envoltorio de `git` que traduce `--exists` a `--verify -q`), sin tocar
+  el conocimiento publicado ni sus fuentes.
+- **Estado:** abierta. Pendiente independiente; T0 no se modifica durante
+  H8.
+- **Qué decidir:** declarar las versiones mínimas o hacer el código
+  compatible con las anteriores.
