@@ -321,7 +321,7 @@ desconocido».
 | R1 | **Hecha** (`4578fbe`, `b7f88d9`). DOSCALLS: 354 y 355; despachador con su registro propio, `EH_NESTED_CALL`, la regla de orden y las validaciones de D-305; 356 con su armado de registros; 357 con desenrollado y salida; operaciones privadas de fin de cadena y de continuación; pasos 1 a 4 de la terminación de la sección 4 **solo para excepciones sin resolver**, con el control de reentrada; envoltorio local de `DosExit` (234) solo para la reentrada (decisión de implementación 1 de R1); pruebas propias por API. La ruta normal de `DosExit` no cambia |
 | R2 | **Hecha** (`c0b2435`, `b2bcb80`; decisiones de implementación de R2 más abajo). Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
 | R3 | **Cerrada** (`6ef79df`, `59d8d58`; informe en `docs/investigacion/h7b/2026-12-03-r3-cierre/`; decisiones de R3 más abajo). Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, la variante dual `DOSEXIT_HILO`, la variante `LISTA` (solo evidencia de ArcaOS) y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
-| R4 | **Implementada; cierre en revisión** (`docs/investigacion/h7b/2026-12-03-r4/`; decisiones de R4 más abajo). 378 y 418 según la tabla de D-304 |
+| R4 | **Cerrada** (`7985dfc`, `078d811`; informe en `docs/investigacion/h7b/2026-12-03-r4/`; decisiones de R4 más abajo). 378 y 418 según la tabla de D-304 |
 | R5 | Cierre según D-293 |
 
 ## Decisiones de implementación de R1 (aprobadas el 1 de diciembre de 2026)
@@ -561,7 +561,14 @@ aviso, con otro hilo vivo, para observar si ArcaOS termina el proceso. Hasta
 tener esa evidencia, os2sel4 conserva la primera acción y termina solo el hilo
 [PROV]. Como la anterior, espera a que el binario cambie por otra razón.
 
-## Decisiones de implementación de R4 (tomadas por el agente, en revisión)
+**Pendiente: variante `PNULO1_CONTADOR`** de `SENALES`: `pulTimes` nulo con
+`SIG_SETFOCUS` bajo un manejador que continúe la ejecución y, después, una
+llamada con `SIG_UNSETFOCUS` y un puntero válido. Un 300 indicaría que ArcaOS no
+subió el contador antes de la falla; un 0, que sí. Hasta entonces, que os2sel4
+lo suba es [PROV] (decisión 2 de R4). Espera a que `SENALES` cambie por otra
+razón.
+
+## Decisiones de implementación de R4 (aprobadas con el cierre de R4)
 
 1. **378 es local y su estado, remoto** [PROPIA]. ArcaOS valida el estado antes
    que `pulTimes` [OBS `PNULO0`: 300 con el puntero nulo], y el despacho
@@ -573,7 +580,8 @@ tener esa evidencia, os2sel4 conserva la primera acción y termina solo el hilo
    contador ya cambió [PROV; en ArcaOS es DESC, D-304].
 3. **`ExceptionAddress` de esa falla:** es la instrucción de DOSCALLS que
    escribe. En ArcaOS es la dirección de retorno de la llamada a 378 [OBS
-   `PNULO1`]. La diferencia se registra y no se compara.
+   `PNULO1`]. La diferencia se registra y no se compara (`docs/fuentes.md`,
+   «Dirección de la excepción por un puntero inválido de una API»).
 
 ## Criterios de aceptación
 

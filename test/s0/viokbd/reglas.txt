@@ -10,7 +10,8 @@ excluir autoprueba.fila
 excluir kbdcharin_nowait.bytes
 excluir kbdpeek.bytes
 # VIOKBDP (Spec H7b, R2; D-302), the reference VIOKBD-PUNTERO: dir is the
-# linear address of the faulting instruction in each system; info1 is the
+# linear address that each system reports (docs/fuentes.md, «Dirección de la
+# excepción por un puntero inválido de una API»); info1 is the
 # selector that each one reports: 0x5C in ArcaOS, whose meaning is unknown
 # [DESC], and the selector without descriptor with RPL 0 in os2sel4 [PROV,
 # D-279 (2)]. xcpt and info0 are compared.

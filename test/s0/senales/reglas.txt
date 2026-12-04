@@ -5,6 +5,7 @@
 # pulTimes. In ArcaOS it is the return address of the call of 378 in
 # SENALESP.EXE (offset 0x120 of its code object, linked at 0x10000); in os2sel4,
 # the instruction of DOSCALLS that stores the count, which depends on where
-# DOSCALLS is loaded. Same treatment as puntero.dir of VIOKBD.
+# DOSCALLS is loaded. Only this variant. docs/fuentes.md, «Dirección de la
+# excepción por un puntero inválido de una API».
 [PNULO1]
 excluir pnulo.dir
