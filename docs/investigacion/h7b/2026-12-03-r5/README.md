@@ -1,12 +1,11 @@
 # H7b R5: cierre de H7b
 
-**Necesito que revises el cierre de H7b. No hay decisiones pendientes para
-cerrarla y no empecé otra spec.**
+**Informo el cierre de H7b, aprobado en la revisión; no hay nada que decidir.**
 
 **Resumen.**
 - `scripts/ci.sh --run` terminó en verde en el primer intento, sobre el commit limpio `1963605`, con la VM de ArcaOS en pausa.
 - Los nueve criterios de aceptación están cumplidos, tres de ellos con salvedades (sección 1).
-- Quedan 15 pendientes listados (sección 4) y las incidencias I-1 e I-2 abiertas, fuera de H7b.
+- Quedan 18 pendientes listados (sección 4), tres de ellos deuda de las pruebas, y las incidencias I-1 e I-2 abiertas, fuera de H7b.
 
 ## 1. Criterios de aceptación
 
@@ -124,6 +123,23 @@ versión del aviso, corregido en la misma ronda (`2026-12-03-r3-cierre/`).
 15. Lo marcado [DESC] en la spec: `pDespachador`, la causa de `DESORDEN`,
     `EH_STACK_INVALID`, el `EH_NESTED_CALL` del aviso asíncrono, 418 con una
     señal pendiente y el selector 0x5C de `VIOKBDP`.
+
+**Deuda explícita de las pruebas (salvedades de los criterios 3 y 4):**
+
+16. **Constantes copiadas en `scripts/h7b_comprobar.py`.** Los valores de
+    `bsexcpt.h`, `bsedos.h`, `bseerr.h` y la IDL están escritos en el script, y
+    un cambio en la IDL no los actualiza. Propuesta: que `stubgen` genere un
+    módulo de constantes para los comprobadores.
+17. **Ausencia de ciclos de IPC en `os2proc_exception`,** sin prueba automática.
+    Se verificó por revisión manual el 3 de diciembre de 2026 sobre `1963605`:
+    la rama de entrega no hace ninguna llamada saliente, y la de terminación usa
+    la ruta de fin vigente. Ninguna de las dos puede llamar al monitor, que no es
+    un servidor y no está en la lista `calls` de ningún `servers.toml` revisado
+    (`idl/` y `test/h7b/`). La revisión vale para ese commit.
+18. **Error de seL4 durante el informe de una falla** (D-92; sección 7 de la
+    spec: se registra y el hilo no vuelve, sin un segundo informe). No tiene
+    prueba. Queda pendiente de inyección de fallas en una compilación de prueba
+    del monitor.
 
 ## 5. Incidencias, las dos abiertas (`docs/incidencias.md`)
 

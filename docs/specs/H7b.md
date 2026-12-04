@@ -1,10 +1,9 @@
 # Spec H7b: entrega de excepciones (hito 7, etapa 2)
 
-- Estado: **R0 a R4 cerradas; cierre de la spec (R5) en revisión** desde el 3
-  de diciembre de 2026 (`docs/investigacion/h7b/2026-12-03-r5/README.md`, con
-  los criterios, los pendientes y las incidencias). Aprobada el 1 de diciembre
-  de 2026 (`6c7bd6d`). Dirección
-  arquitectónica: D-297 a D-302. R0 cerrada (`791af1b`, D-293); con su
+- Estado: **cerrada** el 3 de diciembre de 2026; R0 a R5 hechas
+  (`docs/investigacion/h7b/2026-12-03-r5/README.md`, con los criterios, los
+  pendientes y las incidencias). Aprobada el 1 de diciembre de 2026
+  (`6c7bd6d`). Dirección arquitectónica: D-297 a D-302. R0 cerrada (`791af1b`, D-293); con su
   evidencia, D-303 a D-305.
 - Depende de: etapa 1 de H7 cerrada (`8b666c2`).
 - Decisiones aplicables: D-04, D-43, D-58, D-86, D-90, D-92, D-94, D-105,
@@ -325,7 +324,7 @@ desconocido».
 | R2 | **Hecha** (`c0b2435`, `b2bcb80`; decisiones de implementación de R2 más abajo). Monitor y `os2`: `os2proc.exception` con respuesta de acción; traducción por causa (D-302); construcción del marco; carga del contexto; fallas de comunicación (sección 7); `VIOKBDP` en os2sel4 |
 | R3 | **Cerrada** (`6ef79df`, `59d8d58`; informe en `docs/investigacion/h7b/2026-12-03-r3-cierre/`; decisiones de R3 más abajo). Primero `DIRECTO` y la `PADRE` completa (`SINMAN_ACC`, `SINMAN_DIV` y `HIJO_BUSCAR`), prueba dual de las decisiones 1 y 4 de R2. Después, la variante dual `DOSEXIT_HILO`, la variante `LISTA` (solo evidencia de ArcaOS) y un **punto de detención** con la interacción con `DosExitList`; después, el aviso en `DosExit` (D-303, 2 y 5), sin entrega asíncrona |
 | R4 | **Cerrada** (`7985dfc`, `078d811`; informe en `docs/investigacion/h7b/2026-12-03-r4/`; decisiones de R4 más abajo). 378 y 418 según la tabla de D-304 |
-| R5 | **En revisión.** Cierre según D-293: `ci.sh --run` en verde sobre `1963605` (`docs/investigacion/h7b/2026-12-03-r5/`) |
+| R5 | **Cerrada** (`c0456da`). Cierre según D-293: `ci.sh --run` en verde sobre `1963605` (`docs/investigacion/h7b/2026-12-03-r5/`) |
 
 ## Decisiones de implementación de R1 (aprobadas el 1 de diciembre de 2026)
 
@@ -585,6 +584,22 @@ razón.
    escribe. En ArcaOS es la dirección de retorno de la llamada a 378 [OBS
    `PNULO1`]. La diferencia se registra y no se compara (`docs/fuentes.md`,
    «Dirección de la excepción por un puntero inválido de una API»).
+
+## Pendientes al cerrar H7b
+
+La lista completa, con 18 puntos, está en la sección 4 de
+`docs/investigacion/h7b/2026-12-03-r5/README.md`. Todos quedan fuera de H7b.
+Incluye como deuda explícita las salvedades de los criterios 3 y 4:
+
+1. las constantes copiadas en `scripts/h7b_comprobar.py`; propuesta: que
+   `stubgen` genere un módulo de constantes para los comprobadores;
+2. la ausencia de ciclos de IPC en `os2proc_exception`, verificada solo por
+   revisión manual, el 3 de diciembre de 2026 sobre `1963605`;
+3. el error de seL4 durante el informe de una falla (D-92 y sección 7), sin
+   prueba, pendiente de inyección de fallas en una compilación de prueba del
+   monitor.
+
+Las incidencias I-1 e I-2 de `docs/incidencias.md` siguen abiertas.
 
 ## Criterios de aceptación
 
