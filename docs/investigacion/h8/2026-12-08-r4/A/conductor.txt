@@ -1,0 +1,42 @@
+h8t_qemu: tecla=a qcodes=a ok n=0 ucUniChar=0x61 chChar=0x61 chScan=0x1E fbStatus=0x40 fsState=0x00 VKey=0x00
+h8t_qemu: tecla=intro qcodes=ret ok n=1 ucUniChar=0x0D chChar=0x0D chScan=0x1C fbStatus=0x40 fsState=0x00 VKey=0x08
+h8t_qemu: tecla=retroceso qcodes=backspace ok n=2 ucUniChar=0x08 chChar=0x08 chScan=0x0E fbStatus=0x40 fsState=0x00 VKey=0x05
+h8t_qemu: tecla=tab qcodes=tab ok n=3 ucUniChar=0x09 chChar=0x09 chScan=0x0F fbStatus=0x40 fsState=0x00 VKey=0x06
+h8t_qemu: tecla=arriba qcodes=up ok n=4 ucUniChar=0x00 chChar=0xE0 chScan=0x48 fbStatus=0x42 fsState=0x00 VKey=0x16
+h8t_qemu: tecla=abajo qcodes=down ok n=5 ucUniChar=0x00 chChar=0xE0 chScan=0x50 fbStatus=0x42 fsState=0x00 VKey=0x18
+h8t_qemu: tecla=izquierda qcodes=left ok n=6 ucUniChar=0x00 chChar=0xE0 chScan=0x4B fbStatus=0x42 fsState=0x00 VKey=0x15
+h8t_qemu: tecla=derecha qcodes=right ok n=7 ucUniChar=0x00 chChar=0xE0 chScan=0x4D fbStatus=0x42 fsState=0x00 VKey=0x17
+h8t_qemu: tecla=f1 qcodes=f1 ok n=8 ucUniChar=0x00 chChar=0x00 chScan=0x3B fbStatus=0x42 fsState=0x00 VKey=0x20
+h8t_qemu: tecla=f2 qcodes=f2 ok n=9 ucUniChar=0x00 chChar=0x00 chScan=0x3C fbStatus=0x42 fsState=0x00 VKey=0x21
+h8t_qemu: tecla=f3 qcodes=f3 ok n=10 ucUniChar=0x00 chChar=0x00 chScan=0x3D fbStatus=0x42 fsState=0x00 VKey=0x22
+h8t_qemu: tecla=f4 qcodes=f4 ok n=11 ucUniChar=0x00 chChar=0x00 chScan=0x3E fbStatus=0x42 fsState=0x00 VKey=0x23
+h8t_qemu: tecla=exclamacion qcodes=shift+1 ok n=12 ucUniChar=0x21 chChar=0x21 chScan=0x02 fbStatus=0x40 fsState=0x02 VKey=0x00
+h8t_qemu: tecla=barra qcodes=slash ok n=13 ucUniChar=0x2F chChar=0x2F chScan=0x35 fbStatus=0x40 fsState=0x00 VKey=0x00
+h8t_qemu: tecla=interrogacion qcodes=shift+slash ok n=14 ucUniChar=0x3F chChar=0x3F chScan=0x35 fbStatus=0x40 fsState=0x02 VKey=0x00
+h8t_qemu: tecla=punto_y_coma qcodes=semicolon ok n=15 ucUniChar=0x3B chChar=0x3B chScan=0x27 fbStatus=0x40 fsState=0x00 VKey=0x00
+h8t_qemu: tecla=esc qcodes=esc ok n=16 ucUniChar=0x1B chChar=0x1B chScan=0x01 fbStatus=0x40 fsState=0x00 VKey=0x0F
+h8t_qemu: tecla=f5 qcodes=f5 ok n=17 ucUniChar=0x00 chChar=0x00 chScan=0x3F fbStatus=0x42 fsState=0x00 VKey=0x24
+h8t_qemu: tecla=f6 qcodes=f6 ok n=18 ucUniChar=0x00 chChar=0x00 chScan=0x40 fbStatus=0x42 fsState=0x00 VKey=0x25
+h8t_qemu: tecla=f7 qcodes=f7 ok n=19 ucUniChar=0x00 chChar=0x00 chScan=0x41 fbStatus=0x42 fsState=0x00 VKey=0x26
+h8t_qemu: tecla=f8 qcodes=f8 ok n=20 ucUniChar=0x00 chChar=0x00 chScan=0x42 fbStatus=0x42 fsState=0x00 VKey=0x27
+h8t_qemu: tecla=f9 qcodes=f9 ok n=21 ucUniChar=0x00 chChar=0x00 chScan=0x43 fbStatus=0x42 fsState=0x00 VKey=0x28
+h8t_qemu: tecla=f10 qcodes=f10 ok n=22 ucUniChar=0x00 chChar=0x00 chScan=0x44 fbStatus=0x42 fsState=0x00 VKey=0x29
+h8t_qemu: tecla=f11 qcodes=f11 ok n=23 ucUniChar=0x00 chChar=0x00 chScan=0x85 fbStatus=0x42 fsState=0x00 VKey=0x2A
+h8t_qemu: tecla=f12 qcodes=f12 ok n=24 ucUniChar=0x00 chChar=0x00 chScan=0x86 fbStatus=0x42 fsState=0x00 VKey=0x2B
+h8t_qemu: tecla=inicio qcodes=home ok n=25 ucUniChar=0x00 chChar=0xE0 chScan=0x47 fbStatus=0x42 fsState=0x00 VKey=0x14
+h8t_qemu: tecla=fin qcodes=end ok n=26 ucUniChar=0x00 chChar=0xE0 chScan=0x4F fbStatus=0x42 fsState=0x00 VKey=0x13
+h8t_qemu: tecla=repag qcodes=pgup ok n=27 ucUniChar=0x00 chChar=0xE0 chScan=0x49 fbStatus=0x42 fsState=0x00 VKey=0x11
+h8t_qemu: tecla=avpag qcodes=pgdn ok n=28 ucUniChar=0x00 chChar=0xE0 chScan=0x51 fbStatus=0x42 fsState=0x00 VKey=0x12
+h8t_qemu: tecla=insert qcodes=insert ok n=29 ucUniChar=0x00 chChar=0xE0 chScan=0x52 fbStatus=0x42 fsState=0x80 VKey=0x1A
+h8t_qemu: tecla=supr qcodes=delete ok n=30 ucUniChar=0x00 chChar=0xE0 chScan=0x53 fbStatus=0x42 fsState=0x80 VKey=0x1B
+h8t_qemu: tecla=shift_a qcodes=shift+a ok n=31 ucUniChar=0x41 chChar=0x41 chScan=0x1E fbStatus=0x40 fsState=0x82 VKey=0x00
+h8t_qemu: tecla=ctrl_a qcodes=ctrl+a ok n=32 ucUniChar=0x01 chChar=0x01 chScan=0x1E fbStatus=0x40 fsState=0x184 VKey=0x00
+h8t_qemu: tecla=ctrl_z qcodes=ctrl+z ok n=33 ucUniChar=0x1A chChar=0x1A chScan=0x2C fbStatus=0x40 fsState=0x184 VKey=0x00
+h8t_qemu: tecla=bloq_mayus qcodes=caps_lock ok sin_evento=1
+h8t_qemu: tecla=bloq_a qcodes=a ok n=34 ucUniChar=0x41 chChar=0x41 chScan=0x1E fbStatus=0x40 fsState=0xC0 VKey=0x00
+h8t_qemu: tecla=bloq_shift_a qcodes=shift+a ok n=35 ucUniChar=0x61 chChar=0x61 chScan=0x1E fbStatus=0x40 fsState=0xC2 VKey=0x00
+h8t_qemu: tecla=desbloq_mayus qcodes=caps_lock ok sin_evento=1
+h8t_qemu: tecla=desbloq_a qcodes=a ok n=36 ucUniChar=0x61 chChar=0x61 chScan=0x1E fbStatus=0x40 fsState=0x80 VKey=0x00
+h8t_qemu: tecla=ctrl_c qcodes=ctrl+c ok n=37 ucUniChar=0x03 chChar=0x03 chScan=0x2E fbStatus=0x40 fsState=0x184 VKey=0x00
+h8t_qemu: tecla=teclado_numerico_7 qcodes=kp_7 ok sin_evento=1
+h8t_qemu: tecla=z qcodes=z ok n=38 ucUniChar=0x7A chChar=0x7A chScan=0x2C fbStatus=0x40 fsState=0x80 VKey=0x00

@@ -1,0 +1,2 @@
+consola ps2 bytes=117 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+H8T estadisticas bytes=117 perdidas=0 descartadas=1 irq_vacias=0

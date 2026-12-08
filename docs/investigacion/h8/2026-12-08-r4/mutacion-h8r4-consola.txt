@@ -1,0 +1,9 @@
+lib/consola: 46 muertos, 3 sobrevivientes, 2 inválidos, 2 sin cobertura, puntuación 93.9 %
+
+lib/consola/consola.c:26 [REL] < -> <=    if (i == 0 || r.enviados < total->enviados)
+lib/consola/arch/x86_64/set1.c:140 [LIM] 0 -> 1    if (t->e1 > 0) {                       /* the rest of Pause */
+lib/consola/arch/x86_64/set1.c:205 [REL] < -> <=    if (sc < sizeof us / sizeof us[0] && us[sc].normal != 0) {
+
+sin cobertura:
+lib/consola/celdas.c:36 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/consola/arch/x86_64/set1.c:72 (sin registro de gcov) [RET] 1 -> 0    return 1;

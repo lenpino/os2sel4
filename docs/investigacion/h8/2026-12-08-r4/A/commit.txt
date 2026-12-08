@@ -1,0 +1,4 @@
+c04d7bb8c97ff2979eebef35b4b8dbe6b44dd099
+ M docs/conocimiento/README.md
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
