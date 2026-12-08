@@ -56,3 +56,20 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   H8.
 - **Qué decidir:** declarar las versiones mínimas o hacer el código
   compatible con las anteriores.
+
+## I-4. Estadísticas de `os2` en `h7` (B) con dos objetos de más
+
+- **Síntoma:** en `B-h7.com2`, la línea `os2: estadisticas` después del fin
+  de `EXE2BIN.EXE` (pid 30) dio `objetos=6,1` en lugar de `4,1`; la línea
+  siguiente volvió a `4,1`.
+- **Aparición:** `ci.sh --run --limpio` de H8 R3, el 8 de diciembre de 2026
+  (`docs/investigacion/h8/2026-12-08-r3/compare-baseline-resumen.txt`).
+  Una repetición con el mismo binario dio la línea de base
+  (`h7-repeticion.txt`). R3 no cambió `objects`, `proc` ni `os2`.
+- **Hipótesis sin verificar:** `objects` suelta los handles del hijo
+  durante `proclife.exit`; si la línea de estadísticas llega antes, cuenta
+  dos más. Sería un orden variable en una línea de diagnóstico, no un
+  error del producto.
+- **Estado:** abierta.
+- **Qué mirar:** si vuelve a aparecer, en qué caso y con qué valor.
+
