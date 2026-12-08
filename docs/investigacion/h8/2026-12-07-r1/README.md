@@ -1,17 +1,19 @@
 # H8 — R1: evidencia de VGA, modo de video, IRQ 1 y teclas
 
-Necesito que revises la evidencia de R1. Antes de cerrarla, falta la
-corrida manual de ArcaOS (punto 6), que haces tú.
+Necesito que revises R1 y decidas cómo entra Ctrl+c en la lista de R4
+(sección 11); la evidencia de A, B y ArcaOS está completa.
 
 **Resumen.** En A (QEMU) y en B (Fusion), la memoria VGA de 0xB8000 está en
 un untyped de dispositivo, se mapea desde una tarea y es la memoria real del
 dispositivo: QEMU la lee por QMP igual a como la escribió la sonda. El
 arranque deja en las dos un modo de texto de 80 × 25 en 0xB8000, y la IRQ 1
 llega por el pin 1 del IOAPIC con bytes de set 1. En Fusion, el servidor VNC
-de la VM inyecta teclas y captura la pantalla.
+de la VM inyecta teclas y captura la pantalla. En ArcaOS se observó el
+`KBDKEYINFO` de 20 teclas nuevas; Ctrl+c llegó como señal y no tiene
+valores observados.
 
 - Fecha: 7 de diciembre de 2026. Spec: `docs/specs/H8.md`, sección «R1:
-  evidencia». Decisiones: D-306 a D-314.
+  evidencia». Decisiones: D-306 a D-315.
 - Commits: `0d2c330` (sonda, QMP y conductores), `56f9f82` (VIOKBD32;
   punto 6) y `32b7ea1` (D-314) y el commit de este informe.
 - Rótulos: **[OBS]** es lo observado, con la ruta de la evidencia;
@@ -258,7 +260,8 @@ F4, con los mismos bytes que en A.
 **Conclusión [INF]:** el VNC de la VM es una vía de inyección automática
 que funciona en este Fusion, e incluye Insert y la captura de la pantalla.
 D-312 (3) dice que Fusion queda como validación manual hasta que haya una
-automatización comprobada. Decidir si R5 la usa te corresponde a ti.
+automatización comprobada. D-315 (8 de diciembre de 2026) decide que R5
+la usa en B, con una demostración manual breve con el teclado del Mac.
 
 Los puntos 1 a 3 se repitieron en B: memoria (sección 3), modo (sección 4)
 e IRQ 1 (sección 5).
@@ -288,34 +291,110 @@ No se ejecuta (D-257). **[INF]** Esto depende del equipo:
 6. **COM2.** Si el equipo no tiene un UART en 0x2F8, la sonda no es válida
    allí (punto 8).
 
-## 8. ArcaOS (punto 6; U5) — pendiente de tu corrida
+## 8. ArcaOS (punto 6; U5)
 
-Preparado, sin correr:
+**Corrida.** ArcaOS 20.45 (cabecera `ver_major=20 ver_minor=45`) en
+VirtualBox, el 8 de diciembre de 2026, en una ventana de OS/2. Se ejecutó
+`S0 K32H8`, que corre `VIOKBD32.EXE TECLASH8`. Según las instrucciones de la
+sección 5 de `VIOKBD-LEEME.TXT`, antes se ejecutó `KEYB US`, pero la salida
+no lo registra. La salida es `arcaos/VIOKBD32-TECLASH8-VENTANA.TXT`.
+`arcaos/sha256.txt` guarda su SHA-256 y los de `VIOKBD32.EXE`
+(`130f4b97…4a52`, el mismo que el de `out/s0/` en `56f9f82`) y de `S0.CMD`.
+La copia compartida de `S0.CMD` tiene CR LF; sin ellos es igual a
+`test/s0/S0.CMD`.
 
-- `VIOKBD32.EXE TECLASH8` (grupo `S0 K32H8`): pide una por una Esc, F5 a
-  F12, Inicio, Fin, RePág, AvPág, Insert, Supr, Mayús+a, Ctrl+a, Ctrl+z,
-  Bloq Mayús y a, Mayús+a con Bloq Mayús, Bloq Mayús otra vez y a, y al
-  final Ctrl+c. Registra el `KBDKEYINFO` de 32 bits completo (`ucUniChar`,
-  `chChar`, `chScan`, `fbStatus`, `fsState`, `VKey`) y una lectura sin
-  espera después de cada tecla.
-- Instrucciones: sección 5 de `VIOKBD-LEEME.TXT`, ya copiado con CR LF en
-  `~/os2lab/compartida/S0/`, junto con `S0.CMD` y el `VIOKBD32.EXE` nuevo
-  (SHA-256 `130f4b97…4a52`).
-- Ctrl+c va al final porque OS/2 puede entregarla como señal; entonces el
-  manejador la registra y la sonda termina con 99, que es un resultado
-  válido.
-- **Elegí la sonda de 32 bits**, no la `VIOKBD` dual de 16 bits. Razones:
-  `VKey` solo existe en 32 bits (D-272, 2), y cambiar `VIOKBD.EXE` cambiaría
-  el binario dual que también corre en os2sel4 (h6bk), lo que obliga a
-  regenerar sus referencias (D-293). Si también quieres los valores de 16
-  bits, hay que ampliar `VIOKBD` aparte.
-- Binarios de `out/s0/`: comparé los SHA-256 de un build de HEAD con los
-  del build nuevo. Entre los ejecutables solo cambia `VIOKBD32.EXE`.
-  También cambian `S12-LLENO.IMG`, `obj/datos.o` y `obj/datosg.o`, pero
-  esos tres ya cambian entre dos builds idénticos seguidos.
+**Preparación.** `VIOKBD32.EXE TECLASH8` pide una por una las teclas nuevas
+de la lista cerrada de D-309 (2) y registra el `KBDKEYINFO` de 32 bits
+completo. Después de cada tecla hace una lectura sin espera, la línea
+`resto_h8_N`. Elegí la sonda de 32 bits y no la `VIOKBD` dual de 16 bits.
+`VKey` solo existe en 32 bits (D-272, 2), y cambiar `VIOKBD.EXE` cambiaría
+un binario que también corre en os2sel4 (h6bk), lo que obliga a regenerar
+sus referencias (D-293). En `out/s0/`, entre los ejecutables solo cambió
+`VIOKBD32.EXE`. También cambian `S12-LLENO.IMG`, `obj/datos.o` y
+`obj/datosg.o`, pero esos tres ya cambian entre dos builds seguidos del
+mismo commit.
 
-Lo que falta para cerrar U5: la salida `OUT\VIOKBD32-TECLASH8-VENTANA.TXT`,
-que se versiona aquí, en `arcaos/`.
+### Valores observados [OBS]
+
+Todas las lecturas dieron APIRET 0, `bNlsShift` 0 y `ucUniChar` igual a
+`chChar`. La columna `fsState` es el valor leído con esa tecla.
+
+| Tecla | `chChar` | `chScan` | `fbStatus` | `fsState` | `VKey` |
+| --- | --- | --- | --- | --- | --- |
+| Esc | 0x1B | 0x01 | 0x40 | 0x0000 | 0x000F |
+| F5 | 0x00 | 0x3F | 0x42 | 0x0000 | 0x0024 |
+| F6 | 0x00 | 0x40 | 0x42 | 0x0000 | 0x0025 |
+| F7 | 0x00 | 0x41 | 0x42 | 0x0000 | 0x0026 |
+| F8 | 0x00 | 0x42 | 0x42 | 0x0000 | 0x0027 |
+| F9 | 0x00 | 0x43 | 0x42 | 0x0000 | 0x0028 |
+| F10 | 0x00 | 0x44 | 0x42 | 0x0000 | 0x0029 |
+| F11 | 0x00 | 0x85 | 0x42 | 0x0000 | 0x002A |
+| F12 | 0x00 | 0x86 | 0x42 | 0x0000 | 0x002B |
+| Inicio | 0xE0 | 0x47 | 0x42 | 0x0000 | 0x0014 |
+| Fin | 0xE0 | 0x4F | 0x42 | 0x0000 | 0x0013 |
+| RePág | 0xE0 | 0x49 | 0x42 | 0x0000 | 0x0011 |
+| AvPág | 0xE0 | 0x51 | 0x42 | 0x0000 | 0x0012 |
+| Insert | 0xE0 | 0x52 | 0x42 | 0x0080 | 0x001A |
+| Supr | 0xE0 | 0x53 | 0x42 | 0x0080 | 0x001B |
+| Mayús+a | 0x41 | 0x1E | 0x40 | 0x0082 | 0x0000 |
+| Ctrl+a | 0x01 | 0x1E | 0x40 | 0x0184 | 0x0000 |
+| Ctrl+z | 0x1A | 0x2C | 0x40 | 0x0184 | 0x0000 |
+| Bloq Mayús, a | 0x41 | 0x1E | 0x40 | 0x00C0 | 0x0000 |
+| Bloq Mayús, Mayús+a | 0x61 | 0x1E | 0x40 | 0x00C2 | 0x0000 |
+| Bloq Mayús otra vez, a | 0x61 | 0x1E | 0x40 | 0x0080 | 0x0000 |
+
+- **[OBS]** Las 21 lecturas sin espera (`resto_h8_0` a `resto_h8_20`)
+  dieron APIRET 0 y `fbStatus` 0, con los mismos 16 bytes. Ninguna tecla
+  dejó una segunda entrada en la cola, así que no hubo repeticiones.
+- **[OBS]** Ctrl+c no llegó como `KBDKEYINFO`. El manejador registró la
+  excepción 0xC0010003 en 0x1FFD080A, con `info0` = 3, y la sonda terminó.
+  Según `bsexcpt.h` (`docs/fuentes.md`, filas de H7 y H7b), 0xC0010003 es
+  `XCPT_SIGNAL` y 3 es `XCPT_SIGNAL_KILLPROC`.
+- **[OBS]** F11 e Insert llegaron desde VirtualBox. En Fusion, con el
+  teclado del Mac, no llegaron (sección 6).
+
+### Interpretación [INF]
+
+- **`fsState`.** Leo los bits con las constantes `KBDSTF_*` de `bsesub.h`
+  del Toolkit 4.5 (líneas 186 a 201): 0x0080 es `KBDSTF_INSERT_ON`, 0x0040
+  `KBDSTF_CAPSLOCK_ON`, 0x0002 `KBDSTF_LEFTSHIFT`, 0x0004
+  `KBDSTF_CONTROL` y 0x0100 `KBDSTF_LEFTCONTROL`. Con esa lectura, Insert
+  activa el modo de inserción en la misma lectura de Insert, y el modo
+  sigue activo hasta el final de la corrida. Bloq Mayús enciende y apaga
+  `KBDSTF_CAPSLOCK_ON`, y Mayús invierte el efecto de Bloq Mayús sobre la
+  letra. El bit de Bloq Mayús pulsada (0x4000, `KBDSTF_CAPSLOCK`) no
+  aparece, porque la lectura llega con la letra, cuando la tecla de cambio
+  ya se soltó. Estas constantes no tienen todavía una fila en
+  `docs/fuentes.md`; R4 la necesita.
+- **`fbStatus`.** 0x40 es `KBDTRF_FINAL_CHAR_IN` (`bsesub.h`, línea 264).
+  Las teclas sin carácter suman 0x02, que esa cabecera no define. R4 copia
+  el valor observado, conforme a D-309 (5).
+- **`chScan` de F11 y F12.** ArcaOS da 0x85 y 0x86. El teclado envía 0x57 y
+  0x58 en set 1 (`A/teclas.txt`). Es el caso que prevé D-309 (5): `chScan`
+  no coincide con el scancode físico. En F5 a F10 y en las teclas de
+  edición coincide con el byte de pulsación, sin el prefijo 0xE0.
+- **`chChar` 0xE0.** Las seis teclas de edición llevan `chChar` 0xE0, no 0.
+  Distingue el bloque de edición, que tiene prefijo 0xE0, de las teclas de
+  función.
+- **Ctrl+letra.** `chChar` es la posición de la letra en el alfabeto (0x01
+  para a, 0x1A para z), con el `chScan` de la letra.
+
+### Lo que no se sabe [DESC]
+
+- **Ctrl+c.** No hay un `KBDKEYINFO` observado para Ctrl+c. Por la regla de
+  Ctrl+a y Ctrl+z, se esperaría `chChar` 0x03 con `chScan` 0x2E, que es el
+  de la letra c en la tabla `imprimibles` de `lib/textses`. Pero es una
+  extrapolación. D-310 fija el carácter 0x03, no `chScan`, `fsState` ni
+  `VKey`. D-309 (2) dice que una tecla sin valor observado en ArcaOS no
+  entra en la lista. Eso queda para que lo resuelvas antes de R4: ver la
+  sección 11.
+- **Señal 3.** No sé por qué ArcaOS entrega `XCPT_SIGNAL_KILLPROC` y no
+  `XCPT_SIGNAL_INTR` (1) ante Ctrl+c en una ventana. No afecta a H8, porque
+  D-310 excluye la señal.
+- **`fsState` sin Insert.** Insert quedó activo desde su lectura, así que
+  Supr, Mayús+a, Ctrl+a, Ctrl+z y las de Bloq Mayús se observaron con el
+  bit 0x0080. Por los bits, sin Insert serían 0x0002, 0x0104 y 0x0040, pero
+  no se observó.
 
 ## 9. Incertidumbres de la Spec
 
@@ -325,8 +404,8 @@ que se versiona aquí, en `arcaos/`.
 | U2 | Cerrada en A y en B: texto de 80 × 25 en 0xB8000 (sección 4). |
 | U3 | Cerrada en A y en B: pin 1, sin override (sección 5). |
 | U4 | Observada en A y en B: bit 6 activo y bytes de set 1. La interpretación del bit no tiene fuente (sección 5). |
-| U5 | Abierta: falta la corrida de ArcaOS (sección 8). |
-| U6 | Cerrada por observación: el VNC de la VM inyecta teclas y captura la pantalla (sección 6). |
+| U5 | Cerrada para las 20 teclas observadas (sección 8). Ctrl+c no tiene `KBDKEYINFO` observado, porque ArcaOS la entrega como señal. |
+| U6 | Cerrada: el VNC de la VM inyecta teclas y captura la pantalla (sección 6). D-315 decide que R5 lo usa en B. |
 
 ## 10. Evidencia versionada (D-293)
 
@@ -334,7 +413,7 @@ que se versiona aquí, en `arcaos/`.
 | --- | --- | --- |
 | `A/` | `2026-12-08T000425-A` | `serial.log`, `com1.log`, `vga-arranque.bin`, `vga-patron.bin`, `bda.bin`, `madt.bin`, `pantalla-*.png`, `teclas.txt`, `monitor.txt`, `resumen.txt`, `commit.txt`, `sha256.txt` |
 | `B/` | `2026-12-07T222821-B` | `serial.log`, `serial-tras-vnc.log`, `com1.log`, `vnc.txt`, `pantalla-*.png`, `resumen.txt`, `commit.txt`, `sha256.txt` |
-| `arcaos/` | Pendiente | Salida de `VIOKBD32 TECLASH8` |
+| `arcaos/` | 8 de diciembre de 2026, ArcaOS 20.45 | `VIOKBD32-TECLASH8-VENTANA.TXT` y `sha256.txt` |
 
 - `A/` corrió sobre `56f9f82`; los únicos cambios sin commit eran los de
   `docs/conocimiento/` y este informe (`A/commit.txt`). En la primera
@@ -347,5 +426,29 @@ que se versiona aquí, en `arcaos/`.
   sale del último commit (`SOURCE_DATE_EPOCH` de `scripts/build.sh`).
 
 `scripts/ci.sh` terminó en verde antes del commit de la infraestructura.
-`scripts/ci.sh --run` no se corrió todavía: D-293 lo exige para cerrar la
-ronda, así que lo corro al cierre, cuando esté la evidencia de ArcaOS.
+`scripts/ci.sh --run` corrió el 8 de diciembre de 2026 sobre `e527bad`, con
+la VM de ArcaOS en pausa. Los únicos cambios sin commit eran este informe,
+`arcaos/`, el estado de `docs/specs/H8.md` y los de `docs/conocimiento/`.
+Terminó con «ci: OK». Todos los pasos dieron ok: pruebas del host, con 26
+de 26 conjuntos con ASan y UBSan, builds de A y B, análisis estático,
+reglas de arquitectura con 18 excepciones, y las corridas en A y en B
+(`out/ci/`).
+
+## 11. Decisión pendiente: Ctrl+c en la lista de R4
+
+D-310 dice que Ctrl+c es un evento de teclado con el carácter 0x03. D-309
+(2) dice que una tecla sin valor observado en ArcaOS no entra en la lista.
+En ArcaOS, Ctrl+c llegó como la señal 0xC0010003 y no como `KBDKEYINFO`
+(sección 8), así que `chScan`, `fsState` y `VKey` no están observados.
+
+1. **Tomar los valores de la regla de Ctrl+letra (recomendada).** Ctrl+c
+   entra con `chChar` 0x03, el `chScan` 0x2E de la letra c y el `fsState` y
+   el `VKey` de Ctrl+a y Ctrl+z. Ctrl+a y Ctrl+z siguen la misma regla, y
+   D-310 ya hace de Ctrl+c una tecla. La extrapolación se anota como tal
+   en `docs/fuentes.md`.
+2. **Observarla primero.** Agregar a `VIOKBD32` una variante que lea
+   Ctrl+c sin que llegue como señal y repetir la corrida de ArcaOS. Primero
+   hay que encontrar en la documentación un modo de KBD que lo permita; no
+   lo busqué.
+3. **Dejarla fuera de R4.** Ctrl+c no entra en la lista cerrada hasta que
+   haya una observación, y D-310 queda sin efecto en H8.
