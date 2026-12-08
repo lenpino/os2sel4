@@ -89,3 +89,18 @@ time_ok() { python3 "$ROOT/scripts/time_comprobar.py" "$1" "$2" && python3 "$ROO
 # Spec S10, R4 (D-211): stdin without the budgets line of memory, the only
 # «memoria: » line that is not a failure.
 sin_presupuestos() { grep -av '^memoria: presupuestos pool=' || true; }
+
+# Spec H8, R5 (decision 4 of its review): the VNC server of a VM has no
+# password, so every script that enables it writes RemoteDisplay.vnc.ip =
+# "127.0.0.1" with RemoteDisplay.vnc.enabled and, before sending keys, checks
+# with this function that the port listens only on 127.0.0.1. Prints the
+# listening sockets of the port (netstat; lsof does not show the socket of
+# vmware-vmx without privileges) and returns 0 only if there is at least one
+# and every one is 127.0.0.1.<port>.
+vnc_solo_local() {
+    local port=$1 escucha
+    escucha=$(netstat -an -p tcp 2>/dev/null | grep -E "[.:]$port[[:space:]].*LISTEN" || true)
+    echo "$escucha"
+    [ -n "$escucha" ] || return 1
+    ! echo "$escucha" | awk '{print $4}' | grep -qvE "^127\.0\.0\.1\.$port$"
+}

@@ -9,10 +9,12 @@
 #       the keys of the list injected with send-key, and the cursor
 #       registers read from the monitor.
 #   B   VMware Fusion with its window (gui) and the VNC server of the VM on
-#       port 5971 (RemoteDisplay.vnc, added to a copy of the .vmx only for
-#       this run). It tries the VNC path (scripts/h8_vnc.py: info, screen
-#       capture and keys) and «vmrun captureScreen»; if a step does not
-#       work, it is recorded and the key is pressed by hand in the window.
+#       port 5971 of 127.0.0.1 only (RemoteDisplay.vnc with .ip =
+#       127.0.0.1, added to a copy of the .vmx only for this run; the run
+#       fails if the port listens elsewhere). It tries the VNC path
+#       (scripts/h8_vnc.py: info, screen capture and keys) and «vmrun
+#       captureScreen»; if a step does not work, it is recorded and the key
+#       is pressed by hand in the window.
 #       After the automatic keys it waits for the manual ones until the
 #       file out/B-h8/fin exists (or 900 s) and powers the VM off.
 #
@@ -73,9 +75,11 @@ else
         "$ROOT/scripts/fusion/os2sel4.vmx.in" > "$VMX"
     cat >> "$VMX" <<VMX
 
-# Spec H8, R1 (item 4): VNC server of the VM, for this run only.
+# Spec H8, R1 (item 4): VNC server of the VM, for this run only, on
+# 127.0.0.1 only (decision 4 of the review of R5 of H8).
 RemoteDisplay.vnc.enabled = "TRUE"
 RemoteDisplay.vnc.port = "$PORT"
+RemoteDisplay.vnc.ip = "127.0.0.1"
 VMX
     echo "Fusion: $("$VMRUN" | grep -m1 'vmrun version')"
     trap '"$VMRUN" -T fusion stop "$VMX" hard >/dev/null 2>&1 || true' EXIT
@@ -87,6 +91,12 @@ VMX
 
     esperar_linea '^H8 pausa:' 120 || die "la sonda no llegó a la pausa (ver $LOG)"
     sleep 2
+    # Decision 4 of the review of R5: only 127.0.0.1, or the VM is powered
+    # off (the trap) and the run fails before any key is sent.
+    if ! vnc_solo_local "$PORT" > "$CORRIDA/vnc-escucha.txt"; then
+        cat "$CORRIDA/vnc-escucha.txt"
+        die "el VNC de la VM no escucha solo en 127.0.0.1:$PORT; apago la VM sin enviar teclas"
+    fi
     vnc info || true
     vnc captura "$CORRIDA/pantalla-arranque.png" || true
     { echo "\$ vmrun captureScreen"; "$VMRUN" -T fusion captureScreen "$VMX" "$CORRIDA/vmrun-arranque.png" 2>&1; } \

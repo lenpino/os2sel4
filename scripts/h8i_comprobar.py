@@ -14,8 +14,9 @@ resultados-vnc.txt. Prints one line per check («ok», «FALLA» or «info»):
     FALLO» nor «memoria: » other than the budgets line;
   - the keys of the manual phase, one per line, with the counters of the PS/2
     backend after each one: the step of the mouse is the pair of keys «x» and
-    «m» of the checklist, with the bytes of the auxiliary device dropped
-    between them and no key between them;
+    «m» of the checklist, with no key between them; the bytes of the
+    auxiliary device dropped between them are information (decision 1 of the
+    review of R5: without commands the mouse sends nothing);
   - the interrupts without data, and the cost of VGA: the drawing of the
     whole screen of ECO.EXE (2000 cells) and of the echo of one key.
 
@@ -88,7 +89,10 @@ def main():
             par = j
     if ok(par is not None, "el par «x», «m» de la lista de comprobación está en COM2"):
         antes, despues = eventos[par - 1][1].get("aux", 0), eventos[par][1].get("aux", 0)
-        ok(despues > antes, f"bytes auxiliares descartados entre «x» y «m»: {despues - antes} (de {antes} a {despues})")
+        # Decision 1 of the review of R5: without commands the mouse sends
+        # nothing; the condition is closed with what is observed, so the
+        # count is information, not a check.
+        info(f"bytes auxiliares descartados entre «x» y «m»: {despues - antes} (de {antes} a {despues})")
         info("ninguna tecla entre «x» y «m»: son entregas consecutivas de key_read")
 
     print("== contadores finales del backend PS/2")

@@ -70,12 +70,13 @@ vnc() { python3 "$ROOT/scripts/h8_vnc.py" 127.0.0.1 "$PORT" "$@"; }
 RC=0
 esperar_linea '^os2: exec ECO\.EXE ' 120 || die "ECO.EXE no arrancó (ver $LOG)"
 sleep 3
-netstat -an | grep -E "[.:]$PORT .*LISTEN" > "$CORRIDA/vnc-escucha.txt" || true
-cat "$CORRIDA/vnc-escucha.txt"
-if grep -qvE "^tcp4 +0 +0 +127\.0\.0\.1\.$PORT " "$CORRIDA/vnc-escucha.txt" || [ ! -s "$CORRIDA/vnc-escucha.txt" ]; then
-    echo "test-h8i: el VNC no escucha solo en 127.0.0.1:$PORT" >&2
-    RC=1
+# Decision 4 of the review of R5: only 127.0.0.1, or the VM is powered off
+# (the trap) and the run fails before any key is sent.
+if ! vnc_solo_local "$PORT" > "$CORRIDA/vnc-escucha.txt"; then
+    cat "$CORRIDA/vnc-escucha.txt"
+    die "el VNC de la VM no escucha solo en 127.0.0.1:$PORT; apago la VM sin enviar teclas"
 fi
+cat "$CORRIDA/vnc-escucha.txt"
 vnc captura "$CORRIDA/pantalla-inicio.png" || RC=1
 
 echo "== teclas por VNC (D-315)"

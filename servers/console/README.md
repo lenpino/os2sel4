@@ -200,6 +200,12 @@ backend VGA no lo dibuja. Se cuentan las llamadas y los bytes, y la cuenta
 se publica en COM2 con los demás contadores («consola vga console_write
 llamadas=… bytes=…»). No se pierde en silencio.
 
+**Deuda (decisión 2 de la revisión de R5 de H8):** contar no es entregar la
+salida. En la configuración VGA, `console.write` no tiene un destino
+visible: sus bytes no se dibujan ni se copian a COM2, solo se cuentan. No se
+agrega otro backend ni se usa `seL4_DebugPutChar` para eso. Las aplicaciones
+OS/2 escriben con `io.write`, que sí se dibuja.
+
 **Registro de `text` (Spec H6b, R6):** compilada con `OS2_TEXT_REGISTRO`,
 solo en la imagen `h6ba` (`test/h6ba/README.md`), la consola escribe en COM2
 cada petición de `text` al recibirla: `consola: text <op> pid=<p> tid=<t>` y
