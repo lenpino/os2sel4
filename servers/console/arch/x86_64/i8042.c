@@ -19,8 +19,14 @@
 
 #define PUERTO_DATOS 0x60u
 #define PUERTO_ESTADO 0x64u
-#define CAP_DATOS GEN_SLOT_IOPORT_RANGE(2)
-#define CAP_ESTADO GEN_SLOT_IOPORT_RANGE(3)
+/* The ranges of ioports of 0x60 and 0x64: the third and fourth ones, after
+ * COM1 and the CRT controller, unless the image says otherwise
+ * (CONSOLA_RANGO_8042 is the one of 0x60; 0x64 follows it). */
+#ifndef CONSOLA_RANGO_8042
+#define CONSOLA_RANGO_8042 2
+#endif
+#define CAP_DATOS GEN_SLOT_IOPORT_RANGE(CONSOLA_RANGO_8042)
+#define CAP_ESTADO GEN_SLOT_IOPORT_RANGE(CONSOLA_RANGO_8042 + 1)
 #define ESTADO_LLENO 0x01u
 #define MAX_POR_LLAMADA 32u
 

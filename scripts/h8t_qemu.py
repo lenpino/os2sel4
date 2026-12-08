@@ -129,7 +129,8 @@ def main():
                 ok = hay is None
                 linea = f"tecla={nombre} qcodes={'+'.join(codigos)} {'ok' if ok else 'FALLA'} sin_evento={int(ok)}"
             else:
-                m = esperar(log, rf"^H8T tecla n={n} .*$", timeout=10)
+                # Only a whole line: COM2 is written one character at a time.
+                m = esperar(log, rf"^H8T tecla n={n} [^\n]* ext=0x[0-9a-f]+\n", timeout=10)
                 leido = kbdkeyinfo(m.group(0), vkey, otro)
                 ok = leido == esperado
                 campos = ("ucUniChar", "chChar", "chScan", "fbStatus", "fsState", "VKey")

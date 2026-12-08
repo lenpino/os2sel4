@@ -30,6 +30,8 @@ KEYSYMS = {
     "ret": 0xFF0D, "backspace": 0xFF08, "tab": 0xFF09,
     "home": 0xFF50, "left": 0xFF51, "up": 0xFF52, "right": 0xFF53, "down": 0xFF54,
     "pgup": 0xFF55, "pgdn": 0xFF56, "end": 0xFF57, "insert": 0xFF63, "delete": 0xFFFF,
+    # Spec H8, R5: the keys of scripts/h8t_qemu.py that R1 did not send.
+    "1": 0x31, "slash": 0x2F, "semicolon": 0x3B, "kp_7": 0xFFB7,
 }
 for _n in range(1, 13):
     KEYSYMS[f"f{_n}"] = 0xFFBE + _n - 1

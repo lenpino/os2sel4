@@ -40,6 +40,15 @@
  * seq_dropped, and each call writes every counter of the backend on COM2
  * («consola ps2 …»), the bytes of the auxiliary device included.
  *
+ * Interactive image (Spec H8, R5; D-311): with CONSOLA_SIN_COM1 the image
+ * gives console no COM1 (its ports and the UART are never touched: no
+ * greeting, no drain), and console.write, which the VGA backend does not
+ * draw, is counted (calls and bytes) and the count goes on COM2 with the
+ * other counters. With CONSOLA_REGISTRO_TECLAS every key that key_read
+ * delivers is written on COM2 («consola tecla …»), followed by the counters
+ * of the PS/2 backend and of the VGA backend since the previous key; the
+ * same counters are written when a process ends (proclife.exit).
+ *
  * With OS2_TEXT_REGISTRO (test image h6ba only; Spec H6b, R6), every text
  * request is logged on COM2 as it arrives, before any check: «consola: text
  * <op> pid=<p> tid=<t>» and its inputs (the bytes as n=, suma= and texto=).
@@ -116,6 +125,9 @@ static uint32_t irq_vacias;   /* IRQ 4 with the FIFO empty */
 #endif
 
 static void despertar(void);
+#ifdef CONSOLA_REGISTRO_TECLAS
+static void contadores_publicar(void);
+#endif
 
 /* Threads waiting in text.key_read (Spec H6, R6): one slot per thread of every
  * task, as the bank of deferred replies; answered in the order they came. */
@@ -147,6 +159,9 @@ static void fin_ocupado(void)
 }
 
 #ifdef CONSOLA_VGA
+/* console.write in the VGA image (Spec H8, R5): calls and bytes. */
+static uint32_t vga_directo_llamadas, vga_directo_bytes;
+
 /* Measurements of R3 (Spec H8, «Lo que fija R2 para R3»), per request that
  * draws, in ns: the update of lib/textses (from the reception to the
  * drawing), the drawing of the VGA backend and the cells it wrote. */
@@ -262,6 +277,12 @@ enum os_status kal42_ipc_console_write(const struct gen_caller *caller, const ui
      * screen mode the next drawing is a full redraw. */
     st = escribir_todo(buf, buf_len, written, "console.write");
     contar_bytes(*written);
+#ifdef CONSOLA_VGA
+    /* Spec H8, R5: the VGA backend does not draw it; it is counted, not lost
+     * in silence (spec, «Lo que fija R3 para R4 a R6»). */
+    vga_directo_llamadas++;
+    vga_directo_bytes += buf_len;
+#endif
     return st;
 }
 
@@ -382,6 +403,9 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
             esperas[(esperas_ini + quedan++) % GEN_DEFERRED_SLOTS_CONSOLE] = e;
     }
     esperas_n = quedan;
+#ifdef CONSOLA_REGISTRO_TECLAS
+    contadores_publicar();   /* the counters when a process ends (Spec H8, R5) */
+#endif
     return OS_OK;
 }
 
@@ -694,6 +718,68 @@ enum os_status kal42_ipc_text_mode(const struct gen_caller *caller, uint32_t *ro
 
 /* The keys of decision 7 are ASCII: their code point is the character itself;
  * an arrow or a function key has none (Spec H6, R7). */
+#ifdef CONSOLA_PS2
+/* The counters of the PS/2 backend on COM2 (Spec H8, R4 and R5). */
+static void ps2_publicar(void)
+{
+    struct i8042_cont k;
+
+    i8042_contadores(&k);
+    kal42_puts("consola ps2 bytes=");
+    kal42_put_dec(k.bytes);
+    kal42_puts(" aux=");
+    kal42_put_dec(k.aux);
+    kal42_puts(" descartadas=");
+    kal42_put_dec(k.descartadas);
+    kal42_puts(" vacias=");
+    kal42_put_dec(k.vacias);
+    kal42_puts(" fallas=");
+    kal42_put_dec(k.fallas);
+    kal42_puts(" perdidas=");
+    kal42_put_dec(sesion.teclas_perdidas);
+    kal42_puts("\n");
+}
+#endif
+
+#ifdef CONSOLA_REGISTRO_TECLAS
+/* Spec H8, R5: the counters of the interactive image on COM2. */
+static void contadores_publicar(void)
+{
+#ifdef CONSOLA_PS2
+    ps2_publicar();
+#endif
+#ifdef CONSOLA_VGA
+    med_publicar();
+    kal42_puts("consola vga console_write llamadas=");
+    kal42_put_dec(vga_directo_llamadas);
+    kal42_puts(" bytes=");
+    kal42_put_dec(vga_directo_bytes);
+    kal42_puts("\n");
+#endif
+}
+
+/* Spec H8, R5: a key that key_read delivers, as its outputs (TEXT32 builds
+ * KBDKEYINFO from them), and the counters since the previous key. */
+static void registrar_tecla(const struct textses_tecla *t)
+{
+    kal42_puts("consola tecla caracter=");
+    kal42_put_hex(t->caracter);
+    kal42_puts(" unicode=");
+    kal42_put_hex(t->no_caracter ? 0u : t->caracter);
+    kal42_puts(" scan=");
+    kal42_put_hex(t->scan);
+    kal42_puts(" estado=");
+    kal42_put_hex(t->estado);
+    kal42_puts(" ext=");
+    kal42_put_hex(t->no_caracter);
+    kal42_puts("\n");
+    contadores_publicar();
+}
+#define REGISTRAR_TECLA(t) registrar_tecla(t)
+#else
+#define REGISTRAR_TECLA(t) ((void)0)
+#endif
+
 static void tecla_a_salidas(const struct textses_tecla *t, uint32_t *character, uint32_t *unicode, uint32_t *scan,
                             uint32_t *state, uint32_t *ext, uint32_t *ms)
 {
@@ -717,6 +803,7 @@ static void despertar(void)
         esperas_ini = (esperas_ini + 1) % GEN_DEFERRED_SLOTS_CONSOLE;
         esperas_n--;
         tecla_a_salidas(&t, &c, &u, &sc, &st, &ext, &ms);
+        REGISTRAR_TECLA(&t);
         gen_text_key_read_reply(e->ficha, OS_OK, 1, c, u, sc, st, ext, ms);
     }
 }
@@ -724,9 +811,11 @@ static void despertar(void)
 /* Drains what came during the request and answers the waiting threads. */
 static void tras_peticion(void)
 {
+#ifndef CONSOLA_SIN_COM1
     uint8_t lsr;
 
     serie_drenar(&lsr);
+#endif
     despertar();
 }
 
@@ -753,6 +842,7 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
     if (esperas_n == 0 && textses_tecla_sacar(&sesion, &t)) {
         *present = 1;
         tecla_a_salidas(&t, character, unicode, scan, state, ext, ms);
+        REGISTRAR_TECLA(&t);
         return OS_OK;
     }
     *present = *character = *unicode = *scan = *state = *ext = *ms = 0;
@@ -819,19 +909,7 @@ enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_
     struct i8042_cont k;
 
     i8042_contadores(&k);
-    kal42_puts("consola ps2 bytes=");
-    kal42_put_dec(k.bytes);
-    kal42_puts(" aux=");
-    kal42_put_dec(k.aux);
-    kal42_puts(" descartadas=");
-    kal42_put_dec(k.descartadas);
-    kal42_puts(" vacias=");
-    kal42_put_dec(k.vacias);
-    kal42_puts(" fallas=");
-    kal42_put_dec(k.fallas);
-    kal42_puts(" perdidas=");
-    kal42_put_dec(sesion.teclas_perdidas);
-    kal42_puts("\n");
+    ps2_publicar();
     *rx_bytes = k.bytes;
     *overruns = *line_errors = 0;
     *keys_lost = sesion.teclas_perdidas;
@@ -922,11 +1000,18 @@ int main(void)
 
     textses_init(&sesion);   /* before the first drain */
     consola_init(&cons, &sesion, 1, salidas, sizeof salidas / sizeof salidas[0]);
+#ifndef CONSOLA_SIN_COM1
     serie_init(&cons);
+#endif
 #ifdef CONSOLA_VGA
     vga_init();
 #endif
+#ifndef CONSOLA_SIN_COM1
     escribir_todo((const uint8_t *)saludo, sizeof saludo - 1, &n, "saludo");
+#else
+    (void)saludo;
+    (void)n;
+#endif
 #if defined(CONSOLA_PS2)
     /* Keyboard by the 8042 and the IRQ 1 (Spec H8, R4). A byte left in the
      * output buffer at boot would hold back the next interrupt: it is read

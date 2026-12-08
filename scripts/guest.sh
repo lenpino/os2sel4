@@ -13,6 +13,8 @@
 #                  D-268), base 0x1DC00000
 #   TEXT32.LIB and OS2CHAR2.LIB: its import libraries, generated from the
 #                  map with wlib and checked against it (D-268, D-270)
+#   ECO.EXE        the demonstration program of the interactive console
+#                  (guest/eco/, Spec H8, R5), linked against TEXT32.LIB
 #   H6.EXE and H6ARCA.EXE: the acceptance program of hito 6 (guest/h6/,
 #                  Spec H6, R8), linked against TEXT32.LIB for os2sel4 and
 #                  against OS2CHAR2.LIB for ArcaOS; H6.imports.txt and
@@ -219,6 +221,23 @@ LNK
     wlink @"$OUT/${v%%:*}.lnk"
     python3 "$ROOT/tools/lxdump/lxdump.py" "$OUT/${v%%:*}.EXE" > "$OUT/${v%%:*}.imports.txt"
 done
+
+# The demonstration program of the interactive console (Spec H8, R5), linked
+# against TEXT32.LIB like H6.EXE, with its import dump (D-39).
+ECO="$ROOT/guest/eco"
+$WCC -wx -we -i="$ROOT/guest/h6" -fo="$OUT/eco.o" "$ECO/eco.c"
+wasm -q -fo="$OUT/ecoini.o" "$ECO/ecoini.asm"
+cat > "$OUT/ECO.lnk" <<LNK
+system os2v2
+option quiet
+name $OUT/ECO.EXE
+file $OUT/ecoini.o
+file $OUT/eco.o
+library $OUT/TEXT32.LIB
+@$ECO/eco.lnk
+LNK
+wlink @"$OUT/ECO.lnk"
+python3 "$ROOT/tools/lxdump/lxdump.py" "$OUT/ECO.EXE" > "$OUT/ECO.imports.txt"
 
 # D-148: no shared object and, with an entry routine, per-process
 # initialization and termination.

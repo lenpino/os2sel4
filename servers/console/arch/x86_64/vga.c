@@ -27,7 +27,12 @@
 #define CRTC_DATOS 0x3D5u
 #define CRTC_CURSOR_ALTO 0x0Eu
 #define CRTC_CURSOR_BAJO 0x0Fu
-#define CAP_CRTC GEN_SLOT_IOPORT_RANGE(1)
+/* The range of ioports of the CRT controller: the second one, after COM1,
+ * unless the image says otherwise (the interactive image of R5 has no COM1). */
+#ifndef CONSOLA_RANGO_CRTC
+#define CONSOLA_RANGO_CRTC 1
+#endif
+#define CAP_CRTC GEN_SLOT_IOPORT_RANGE(CONSOLA_RANGO_CRTC)
 
 _Static_assert(TEXTSES_CELDAS * 2u <= GEN_DEVMEM_BYTES_CONSOLE, "the screen does not fit in device_memory");
 

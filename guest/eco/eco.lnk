@@ -1,0 +1,4 @@
+# Imports of ECO.EXE besides the subset of TEXT32 (Spec H8, R5): DosExit
+# («Nombres de las 11 importaciones» of docs/fuentes.md), as H6.EXE. The
+# functions of TEXT32 come from TEXT32.LIB, given to wlink.
+import DosExit DOSCALLS.234

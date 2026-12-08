@@ -179,6 +179,27 @@ recepción de COM1. Hoy es solo `h8t` (`test/h8t/`).
   contadores del backend: «consola ps2 bytes=… aux=… descartadas=… vacias=…
   fallas=… perdidas=…».
 
+**Imagen interactiva (Spec H8, R5; D-311):** tres opciones de compilación
+que hoy usa solo `h8i` (`test/h8i/`):
+
+- **`CONSOLA_SIN_COM1`:** la imagen no le da COM1 a `console`. No se
+  programa el UART, no se escribe el saludo «S7 consola» y no se drena el
+  FIFO al final de cada petición.
+- **`CONSOLA_RANGO_CRTC` y `CONSOLA_RANGO_8042`:** el índice del rango de
+  `ioports` del CRTC y del dato del 8042, si no son el segundo y el tercero
+  (los de `h8v` y `h8t`, que tienen COM1 primero).
+- **`CONSOLA_REGISTRO_TECLAS`:** cada tecla que entrega `key_read` se
+  escribe en COM2, con sus salidas («consola tecla caracter=… unicode=…
+  scan=… estado=… ext=…»). Después van los contadores del backend PS/2, las
+  mediciones de VGA desde la tecla anterior y las llamadas a `console.write`.
+  Los mismos contadores se escriben cuando termina un proceso
+  (`proclife.exit`).
+
+**`console.write` con VGA** (spec, «Lo que fija R3 para R4 a R6»): el
+backend VGA no lo dibuja. Se cuentan las llamadas y los bytes, y la cuenta
+se publica en COM2 con los demás contadores («consola vga console_write
+llamadas=… bytes=…»). No se pierde en silencio.
+
 **Registro de `text` (Spec H6b, R6):** compilada con `OS2_TEXT_REGISTRO`,
 solo en la imagen `h6ba` (`test/h6ba/README.md`), la consola escribe en COM2
 cada petición de `text` al recibirla: `consola: text <op> pid=<p> tid=<t>` y
