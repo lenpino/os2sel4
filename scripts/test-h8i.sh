@@ -8,7 +8,8 @@
 #   1. Waits for ECO.EXE, checks the VNC address and saves a capture.
 #   2. Sends the keys of scripts/h8t_qemu.py (except Esc) by VNC and checks
 #      each one by COM2 (scripts/h8i_vnc.py); saves a capture.
-#   3. Manual phase: waits until out/B-h8i/fin exists (or 1800 s) while the
+#   3. Manual phase: waits until out/B-h8i/fin exists (or H8I_ESPERA seconds,
+#      1800 by default) while the
 #      user follows the checklist of test/h8i/README.md with the keyboard of
 #      the Mac and the mouse in the window, ending with Esc.
 #   4. If ECO.EXE has not ended, sends Esc by VNC; saves a last capture and
@@ -86,7 +87,8 @@ tr -d '\r' < "$LOG" > "$CORRIDA/serial-tras-vnc.log"
 echo "test-h8i: fase manual. Siga la lista de test/h8i/README.md en la ventana de la VM;"
 echo "          termine con Esc y después: touch out/B-h8i/fin"
 start=$SECONDS
-while [ ! -f "$IMG/fin" ] && [ $((SECONDS - start)) -lt 1800 ]; do sleep 1; done
+while [ ! -f "$IMG/fin" ] && [ $((SECONDS - start)) -lt "${H8I_ESPERA:-1800}" ]; do sleep 1; done
+[ -f "$IMG/fin" ] || echo "test-h8i: fase manual vencida sin out/B-h8i/fin (${H8I_ESPERA:-1800} s)"
 if ! tr -d '\r' < "$LOG" | grep -aqE '^os2: fin pid=[0-9]+ motivo=exit codigo='; then
     echo "test-h8i: ECO.EXE no terminó en la fase manual; envío Esc por VNC"
     python3 -I "$ROOT/scripts/h8i_vnc.py" "$PORT" "$LOG" "$CORRIDA" esc || RC=1
