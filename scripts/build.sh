@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B h8
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -94,6 +94,10 @@
 #   s12n        native image of Spec S12: the files server, the personality
 #               s12ntest and its native processes (Spec S12, R5; test/s12n/);
 #               generated code in out/gen-s12n/; images in out/<config>-s12n/
+#   h8          the probe of Spec H8, R1 as the root task, with no servers:
+#               VGA text, video mode, ACPI and IRQ 1 of the i8042 on COM2
+#               (test/h8/); generated code in out/gen/; images in
+#               out/<config>-h8/
 #   s10n        native image of Spec S10: the test personality s10ntest and
 #               its native processes (test/s10n/); generated code in
 #               out/gen-s10n/; images in out/<config>-s10n/
@@ -151,6 +155,7 @@ case "$IMAGE" in
     s11n) SUFFIX="-s11n"; GEN="$ROOT/out/gen-s11n" ;;
     s12n) SUFFIX="-s12n"; GEN="$ROOT/out/gen-s12n" ;;
     h6s) SUFFIX="-h6s"; GEN="$ROOT/out/gen-h6s" ;;
+    h8) SUFFIX="-h8"; GEN="$ROOT/out/gen" ;;
     s12) SUFFIX="-s12"; GEN="$ROOT/out/gen-s12"
         [ "$CONFIG" = B ] || die "la imagen s12 solo existe en B (el monitor necesita VT-x)" ;;
     h5) SUFFIX="-h5"; GEN="$ROOT/out/gen-h5"
@@ -173,7 +178,7 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h7b solo existe en B (el monitor necesita VT-x)" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8 u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"

@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 # Boots configuration A in QEMU and waits for the smoke line (Spec S1, R6).
 #
-# Usage: scripts/run-qemu.sh [--tcg] [--gdb]
+# Usage: scripts/run-qemu.sh [--tcg] [--gdb] [--qmp SOCKET] [--imagen NAME]
 #   (no options)    macOS, Homebrew QEMU with -accel hvf; 20 s limit.
 #   --tcg           in the container, without acceleration; 120 s limit.
 #                   From macOS it re-runs itself there automatically.
 #   --gdb           adds -s -S (stub on port 1234) and applies no limit;
 #                   attach with scripts/gdb-A.sh. On macOS it uses TCG with the
 #                   same QEMU_X86: with hvf, QEMU 9.2.3 does not support the stub.
+#   --qmp SOCKET    also opens a QMP server on the Unix socket SOCKET (Spec H8,
+#                   R1; D-312), without waiting for a client. macOS only. The
+#                   other arguments of QEMU do not change.
+#   --imagen NAME   boots out/A-NAME instead of out/A (for example, h8) and
+#                   does not wait for «S1 OK A»: it returns when QEMU ends
+#                   (with QMP «quit», for example), with code 0, or kills it
+#                   after 600 s, with code 1. Whoever drives the run reads
+#                   the logs of out/A-NAME.
 #
 # On macOS QEMU is taken from QEMU_X86 (by default,
 # $(brew --prefix qemu)/bin/qemu-system-x86_64). The one in PATH is never used.
@@ -21,13 +29,24 @@ source "$(dirname "$0")/common.sh"
 
 TCG=0
 GDB=0
-for arg in "$@"; do
-    case "$arg" in
+QMP=""
+IMAGEN=""
+ARGS=("$@")
+while [ $# -gt 0 ]; do
+    case "$1" in
         --tcg) TCG=1 ;;
         --gdb) GDB=1 ;;
-        *) die "opción desconocida «$arg»" ;;
+        --qmp) [ $# -ge 2 ] || die "--qmp requiere la ruta del socket"; QMP=$2; shift ;;
+        --imagen)
+            [ $# -ge 2 ] || die "--imagen requiere un nombre"
+            [[ "$2" =~ ^[a-z0-9]+$ ]] || die "nombre de imagen inválido «$2»"
+            IMAGEN=$2; shift ;;
+        *) die "opción desconocida «$1»" ;;
     esac
+    shift
 done
+set -- ${ARGS[@]+"${ARGS[@]}"}
+[ -z "$QMP" ] || [ "$TCG" = 0 ] || die "--qmp no se combina con --tcg (el socket quedaría en el contenedor)"
 
 # CPU for TCG: a named model and «enforce» so that it does not change silently.
 # With Nehalem the kernel stops after «Mapping kernel window is done»;
@@ -51,9 +70,9 @@ else
 fi
 [ -x "$QEMU" ] || command -v "$QEMU" >/dev/null || die "no existe QEMU en «$QEMU»"
 
-IMG="$ROOT/out/A"
+IMG="$ROOT/out/A${IMAGEN:+-$IMAGEN}"
 [ -f "$IMG/kernel.elf32" ] && [ -f "$IMG/roottask.elf" ] \
-    || die "faltan imágenes en out/A; ejecute scripts/build.sh A"
+    || die "faltan imágenes en ${IMG#"$ROOT"/}; ejecute scripts/build.sh A $IMAGEN"
 
 LOG="$IMG/serial.log"
 COM1_LOG="$IMG/com1.log"
@@ -62,6 +81,10 @@ COM1_LOG="$IMG/com1.log"
 
 QEMU_ARGS=("${ACCEL[@]}" -m 512 -nographic -no-reboot
     -kernel "$IMG/kernel.elf32" -append "$KERNEL_CMDLINE" -initrd "$IMG/roottask.elf")
+if [ -n "$QMP" ]; then
+    rm -f "$QMP"
+    QEMU_ARGS+=(-qmp "unix:$QMP,server=on,wait=off")
+fi
 
 if [ "$GDB" = 1 ]; then
     echo "QEMU espera a gdb en el puerto 1234 (scripts/gdb-A.sh). Salir: Ctrl-A x"
@@ -81,6 +104,17 @@ cleanup() {
 trap cleanup EXIT
 
 START=$SECONDS
+if [ -n "$IMAGEN" ]; then
+    while [ $((SECONDS - START)) -lt 600 ]; do
+        if ! kill -0 "$QEMU_PID" 2>/dev/null; then
+            echo "run-qemu: QEMU terminó en $((SECONDS - START)) s (imagen $IMAGEN)"
+            exit 0
+        fi
+        sleep 1
+    done
+    echo "run-qemu: QEMU seguía corriendo tras 600 s (imagen $IMAGEN)" >&2
+    exit 1
+fi
 while [ $((SECONDS - START)) -lt "$TIMEOUT" ]; do
     if grep -q "^S1 OK A" "$LOG"; then
         sleep 1
