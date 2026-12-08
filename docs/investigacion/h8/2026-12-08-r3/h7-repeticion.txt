@@ -1,0 +1,21 @@
+B-h7.com1.log: 795 líneas, iguales
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 13, nueva 13 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=1»: base 2, nueva 2 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=11»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=12»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=13»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=21»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=22»: base 2, nueva 2 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=255»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=31»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=42»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=5»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=7»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=9»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=2 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=3 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: 118 líneas, iguales
+compare-baseline: 2 archivos, 0 con diferencias
+9944b68302b87b99eb7535636fd5923209e2520021e8f8791068f99dff57fe71  B-h7.com2.log

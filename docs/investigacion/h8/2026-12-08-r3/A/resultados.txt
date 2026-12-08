@@ -1,0 +1,8 @@
+caso=1 nombre=celdas ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=994 cursor_esperado=994 (fila 12 columna 34)
+caso=2 nombre=una_celda ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=0 cursor_esperado=0 (fila 0 columna 0)
+caso=3 nombre=sin_cambio ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=0 cursor_esperado=0 (fila 0 columna 0)
+caso=4 nombre=caracteres ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=0 cursor_esperado=0 (fila 0 columna 0)
+caso=5 nombre=desplazamiento ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=0 cursor_esperado=0 (fila 0 columna 0)
+caso=6 nombre=tty ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=1683 cursor_esperado=1683 (fila 21 columna 3)
+caso=7 nombre=io_write ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=1685 cursor_esperado=1685 (fila 21 columna 5)
+caso=8 nombre=peor_caso ok marca=listo bytes_distintos=0 caracteres_distintos=0 atributos_distintos=0 crtc=0x3d4 cursor=1999 cursor_esperado=1999 (fila 24 columna 79)

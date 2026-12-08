@@ -1,0 +1,3 @@
+lib/consola: 9 muertos, 1 sobrevivientes, 0 inválidos, 1 sin cobertura, puntuación 90.0 %
+
+lib/consola/consola.c:26 [REL] < -> <=    if (i == 0 || r.enviados < total->enviados)
