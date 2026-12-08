@@ -10,6 +10,7 @@ enlaza el servidor `console` (`kal42_consola`), sobre las sesiones de
 | `consola.h` | Contrato de salida (`struct consola_salida`), resultado (`struct consola_res`), enrutador (`struct consola`) y entradas. |
 | `consola.c` | Enrutador: reparto de la salida entre los backends y entrada hacia la sesión activa. |
 | `celdas.h`, `celdas.c` | Salida a un dispositivo de celdas (Spec H8, R3; D-308): la parte pura del backend de texto VGA, con su propia sombra. |
+| `arch/x86_64/set1.h`, `set1.c` | Traductor de los scancodes del teclado PS/2, set 1, distribución US (Spec H8, R4; D-309, D-316): eventos neutros de la lista cerrada, con `fsState` calculado. |
 
 Pruebas del host: `test/consola/` (ASan, UBSan y autonomía junto con
 `textses.c`), en `scripts/test-host.sh` y en `scripts/mutar.sh` (N2).
@@ -65,3 +66,33 @@ tras fila: el mismo formato que las celdas de `lib/textses`.
 
 La memoria del dispositivo y los registros del cursor los escribe
 `servers/console/arch/x86_64/vga.c`.
+
+## Traductor de set 1 (Spec H8, R4)
+
+`arch/x86_64/set1.c` convierte los bytes del teclado PS/2 en eventos neutros
+de la lista cerrada de D-309 (2). Es código puro, pero son datos del PC, así
+que va en `arch/` (D-143).
+
+- **Bytes:** el código de pulsación, la liberación con el bit 7, el prefijo
+  0xE0, los Mayús falsos E0 2A, E0 AA, E0 36 y E0 B6, que se descartan, y
+  Pausa (E1 1D 45 E1 9D C5), que se descarta entera. La fuente es la fila
+  «Scancodes del set 1» de `docs/fuentes.md`, y solo sirve para decodificar
+  la tecla física.
+- **Valores:** `chChar`, `chScan` y la marca extendida (`fbStatus` 0x42)
+  vienen de ArcaOS (fila «`KBDKEYINFO` de las teclas nuevas de H8 en
+  ArcaOS»). F11 y F12 dan `chScan` 0x85 y 0x86. Las teclas de edición dan
+  `chChar` 0xE0. Ctrl+letra da la posición de la letra en el alfabeto
+  (D-316). Los caracteres imprimibles dan el `chScan` de la tabla de H6. Una
+  prueba los compara con el traductor del terminal de `lib/textses`.
+- **`fsState`:** se calcula con los bits `KBDSTF_*` a partir del estado de
+  Mayús y Ctrl izquierdo y derecho y de los conmutadores Bloq Mayús e
+  Insert. Insert cambia antes de su propio evento. Una tecla mantenida
+  (repetición) no vuelve a conmutar.
+- **Fuera de la lista:** el teclado numérico, Bloq Num, Bloq Despl, Alt y
+  AltGr con cualquier tecla, Ctrl con algo que no es una letra, y Mayús o
+  Ctrl con las teclas de función, de edición, Esc, Intro, Retroceso o Tab,
+  porque no hay observación. Se descartan y se cuentan en `descartadas`.
+- **Puerto auxiliar:** `set1_leido` recibe el estado y el byte del 8042, y
+  descarta y cuenta (`aux`) los bytes con el bit 5 del estado.
+
+Pruebas: `test/consola/test_set1.c`.

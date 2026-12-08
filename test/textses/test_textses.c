@@ -935,6 +935,67 @@ static void tecla_poner(void)
     CHECK_EQ(s.teclas_perdidas, 0);
 }
 
+/*
+ * D-317 (a): the terminal translator never produces the chScan of the 15 new
+ * keys of H8 (Esc 0x01, F5 to F10 0x3F to 0x44, F11 0x85, F12 0x86, Home
+ * 0x47, End 0x4F, PgUp 0x49, PgDn 0x51, Insert 0x52, Del 0x53). Every byte is
+ * fed from each phase of the translator (text, after ESC, after ESC[, after
+ * ESC O, and inside a CSI with parameters), and every pair of bytes from the
+ * start; every key that comes out is checked.
+ */
+static int chscan_nuevo(uint8_t s)
+{
+    return s == 0x01 || (s >= 0x3F && s <= 0x44) || s == 0x85 || s == 0x86 || s == 0x47 || s == 0x4F ||
+           s == 0x49 || s == 0x51 || s == 0x52 || s == 0x53;
+}
+
+static void chscan_serie(void)
+{
+    static const struct {
+        const char *p;
+        uint32_t n;
+    } fases[] = { { "", 0 }, { "\x1b", 1 }, { "\x1b[", 2 }, { "\x1bO", 2 }, { "\x1b[1", 3 } };
+    struct textses_tecla k;
+    uint32_t f, b, c, teclas = 0, nuevos = 0, vistos[256] = { 0 };
+
+    for (f = 0; f < sizeof fases / sizeof fases[0]; f++)
+        for (b = 0; b < 256; b++) {
+            uint8_t x = (uint8_t)b;
+
+            textses_init(&s);
+            textses_entrada(&s, (const uint8_t *)fases[f].p, fases[f].n, 0);
+            textses_entrada(&s, &x, 1, 0);
+            while (textses_tecla_sacar(&s, &k)) {
+                teclas++;
+                vistos[k.scan]++;
+                nuevos += chscan_nuevo(k.scan);
+            }
+        }
+    for (b = 0; b < 256; b++)
+        for (c = 0; c < 256; c++) {
+            uint8_t x[2] = { (uint8_t)b, (uint8_t)c };
+
+            textses_init(&s);
+            textses_entrada(&s, x, 2, 0);
+            while (textses_tecla_sacar(&s, &k)) {
+                teclas++;
+                vistos[k.scan]++;
+                nuevos += chscan_nuevo(k.scan);
+            }
+        }
+    CHECK_EQ(nuevos, 0);
+    CHECK(teclas > 0);
+    /* The chScan that do come out: the printable table, Enter, Backspace,
+     * Tab, the arrows and F1 to F4 (decision 7 of H6). */
+    CHECK(vistos[0x1E] > 0 && vistos[0x1C] > 0 && vistos[0x0E] > 0 && vistos[0x0F] > 0);
+    CHECK(vistos[0x48] > 0 && vistos[0x50] > 0 && vistos[0x4B] > 0 && vistos[0x4D] > 0);
+    CHECK(vistos[0x3B] > 0 && vistos[0x3E] > 0);
+    for (b = 0; b < 256; b++)
+        if (vistos[b] != 0 && !(b >= 0x02 && b <= 0x39) && b != 0x48 && b != 0x50 && b != 0x4B && b != 0x4D &&
+            !(b >= 0x3B && b <= 0x3E))
+            CHECK_EQ(b, 0x100);   /* any other chScan is unexpected */
+}
+
 /* BUG-012: the busy time of a request covers all its work, from the
  * reception to the end, the keyboard operations and the answers to the
  * waiting threads after the drawing included. */
@@ -1171,6 +1232,7 @@ int main(void)
     PRUEBA(dibujo);
     PRUEBA(teclado);
     PRUEBA(tecla_poner);
+    PRUEBA(chscan_serie);
     PRUEBA(sgr_barrido);
     PRUEBA(csi_desconocida);
     PRUEBA(parametros_largos);

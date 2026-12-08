@@ -116,6 +116,31 @@ class Produccion(unittest.TestCase):
         self.assertIn("case 0x3Bu: v = 0x20u; break;", f)
         self.assertIn("default: v = 0x0u; break;", f)
 
+    # D-317 (b) and (c): the VKey of each key of the table, read from the
+    # generated switch of KbdCharIn (60) and KbdPeek (65). The 11 rows of H6
+    # (fuentes.md, «VKey en os2char2.dll») keep their value; the 15 keys of H8
+    # give exactly the value observed in ArcaOS (R1 of H8, section 8); any
+    # other chScan gives 0.
+    VKEY_H6 = {0x0E: 0x05, 0x0F: 0x06, 0x1C: 0x08, 0x48: 0x16, 0x50: 0x18, 0x4B: 0x15, 0x4D: 0x17,
+               0x3B: 0x20, 0x3C: 0x21, 0x3D: 0x22, 0x3E: 0x23}
+    VKEY_H8 = {0x01: 0x0F,                                                  # Esc
+               0x3F: 0x24, 0x40: 0x25, 0x41: 0x26, 0x42: 0x27, 0x43: 0x28, 0x44: 0x29,   # F5 to F10
+               0x85: 0x2A, 0x86: 0x2B,                                      # F11, F12 (chScan of ArcaOS)
+               0x47: 0x14, 0x4F: 0x13, 0x49: 0x11, 0x51: 0x12,              # Home, End, PgUp, PgDn
+               0x52: 0x1A, 0x53: 0x1B}                                      # Insert, Del
+
+    def test_vkey_d317(self):
+        self.assertEqual(len(self.VKEY_H8), 15)
+        self.assertFalse(set(self.VKEY_H6) & set(self.VKEY_H8))   # D-317 (2): no chScan repeated
+        for o in (60, 65):
+            f = funcion(self.c, o)
+            m = re.search(r"switch \(rep\.w\[\d+\]\) \{   /\* VKey <- scan .*?\n(.*?)\n    \}", f, re.S)
+            self.assertIsNotNone(m, o)
+            casos = {int(s, 16): int(v, 16) for s, v in re.findall(r"case 0x([0-9A-F]+)u: v = 0x([0-9A-F]+)u; break;",
+                                                                   m.group(1))}
+            self.assertEqual(casos, {**self.VKEY_H6, **self.VKEY_H8}, o)
+            self.assertIn("default: v = 0x0u; break;", m.group(1), o)
+
     def test_kbd_char_in_flag(self):
         f = funcion(self.c, 60)
         self.assertIn("case 0x0u: w_how = 0x1u; break;", f)

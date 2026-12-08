@@ -156,6 +156,29 @@ con `target_sources(console PRIVATE ${CONSOLA_VGA})`; hoy es solo `h8v`
   celdas_max=… celdas_total=…».
 - La entrada del terminal de COM1 (IRQ 4) sigue igual.
 
+**Teclado PS/2 por imagen (Spec H8, R4; D-309, D-311):** una imagen que se
+compila con `CONSOLA_PS2` y le da a `console` los puertos 0x60 y 0x64 (tercer
+y cuarto rango de `ioports`) y la IRQ 1 (`irq = { ioapic = 0, pin = 1 }`) lee
+el teclado con el backend i8042 (`arch/x86_64/i8042.c`) y no activa la
+recepción de COM1. Hoy es solo `h8t` (`test/h8t/`).
+
+- **IRQ 1 en el bucle de `console`:** drena el controlador mientras el bit 0
+  del estado está en 1, confirma la interrupción y vuelve a drenar, como la
+  IRQ 4. Una interrupción sin dato se tolera y se cuenta. Al arrancar drena
+  una vez, porque un byte que quedó del arranque retendría la siguiente
+  interrupción. No envía comandos al controlador ni al teclado.
+- **Puerto auxiliar:** los bytes con el bit 5 del estado se descartan y se
+  cuentan, sin comandos a ese puerto.
+- **Eventos:** el traductor de set 1 (`lib/consola/arch/x86_64/set1.c`)
+  entrega cada tecla de la lista cerrada a `consola_entrada_tecla`, que la
+  pone en la cola de la sesión con `textses_tecla_poner`: la misma cola y
+  las mismas reglas que COM1 (D-309, 3).
+- **Contadores:** `text.key_stats` da los bytes del teclado, las
+  interrupciones sin dato y las teclas descartadas en `rx_bytes`,
+  `irq_empty` y `seq_dropped`. Cada llamada escribe en COM2 todos los
+  contadores del backend: «consola ps2 bytes=… aux=… descartadas=… vacias=…
+  fallas=… perdidas=…».
+
 **Registro de `text` (Spec H6b, R6):** compilada con `OS2_TEXT_REGISTRO`,
 solo en la imagen `h6ba` (`test/h6ba/README.md`), la consola escribe en COM2
 cada petición de `text` al recibirla: `consola: text <op> pid=<p> tid=<t>` y

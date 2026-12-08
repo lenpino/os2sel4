@@ -30,6 +30,16 @@
  * the maximum and the total since the previous call on COM2, as «consola med
  * vga …», without changing text.stats.
  *
+ * Input by image (Spec H8, R4; D-309, D-311): an image built with CONSOLA_PS2
+ * (its CMakeLists adds the source of the backend) reads the keyboard through
+ * the 8042 controller with the IRQ of servers.toml (pin 1) instead of the
+ * receive interrupt of COM1. Its events go to the queue of the session with
+ * textses_tecla_poner, the same queue and rules as the terminal of COM1
+ * (D-309, 3). text.key_stats then gives the bytes of the keyboard, the
+ * interrupts without data and the dropped keys in rx_bytes, irq_empty and
+ * seq_dropped, and each call writes every counter of the backend on COM2
+ * («consola ps2 …»), the bytes of the auxiliary device included.
+ *
  * With OS2_TEXT_REGISTRO (test image h6ba only; Spec H6b, R6), every text
  * request is logged on COM2 as it arrives, before any check: «consola: text
  * <op> pid=<p> tid=<t>» and its inputs (the bytes as n=, suma= and texto=).
@@ -55,6 +65,9 @@
 #ifdef GEN_DEVMEM_PADDR_CONSOLE
 #include "vga.h"
 #define CONSOLA_VGA 1
+#endif
+#ifdef CONSOLA_PS2
+#include "i8042.h"
 #endif
 
 /* Neutral properties of console.query (D-60). */
@@ -98,7 +111,9 @@ static uint64_t ahora_ns(void)
     return clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
 }
 
-static uint32_t irq_vacias;
+#ifndef CONSOLA_PS2
+static uint32_t irq_vacias;   /* IRQ 4 with the FIFO empty */
+#endif
 
 static void despertar(void);
 
@@ -800,6 +815,30 @@ enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
+#ifdef CONSOLA_PS2
+    struct i8042_cont k;
+
+    i8042_contadores(&k);
+    kal42_puts("consola ps2 bytes=");
+    kal42_put_dec(k.bytes);
+    kal42_puts(" aux=");
+    kal42_put_dec(k.aux);
+    kal42_puts(" descartadas=");
+    kal42_put_dec(k.descartadas);
+    kal42_puts(" vacias=");
+    kal42_put_dec(k.vacias);
+    kal42_puts(" fallas=");
+    kal42_put_dec(k.fallas);
+    kal42_puts(" perdidas=");
+    kal42_put_dec(sesion.teclas_perdidas);
+    kal42_puts("\n");
+    *rx_bytes = k.bytes;
+    *overruns = *line_errors = 0;
+    *keys_lost = sesion.teclas_perdidas;
+    *seq_dropped = k.descartadas + sesion.secuencias_descartadas;
+    *irq_empty = k.vacias;
+    *tx_timeouts = serie_tx_agotadas;
+#else
     *rx_bytes = serie_rx.bytes;
     *overruns = serie_rx.desbordes;
     *line_errors = serie_rx.errores;
@@ -807,6 +846,7 @@ enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_
     *seq_dropped = sesion.secuencias_descartadas;
     *irq_empty = irq_vacias;
     *tx_timeouts = serie_tx_agotadas;
+#endif
     return OS_OK;
 }
 
@@ -816,16 +856,24 @@ enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_
  * (D-271, 6, A). */
 void srv_notify(uint64_t bits)
 {
+    if ((bits & KAL42_NOTIFY_IRQ) == 0)
+        return;
+#ifdef CONSOLA_PS2
+    /* IRQ 1 (Spec H8, R4), in the same order; an interrupt without data is
+     * tolerated and counted (seen in A and B in R1). */
+    i8042_drenar(1);
+    seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+    i8042_drenar(0);
+#else
     uint32_t antes = serie_rx.vacias;
     uint8_t lsr;
 
-    if ((bits & KAL42_NOTIFY_IRQ) == 0)
-        return;
     serie_drenar(&lsr);
     if (serie_rx.vacias != antes)
         irq_vacias++;
     seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
     serie_drenar(&lsr);
+#endif
     despertar();
 }
 
@@ -879,7 +927,13 @@ int main(void)
     vga_init();
 #endif
     escribir_todo((const uint8_t *)saludo, sizeof saludo - 1, &n, "saludo");
-#ifdef GEN_IRQ_PIN_CONSOLE
+#if defined(CONSOLA_PS2)
+    /* Keyboard by the 8042 and the IRQ 1 (Spec H8, R4). A byte left in the
+     * output buffer at boot would hold back the next interrupt: it is read
+     * now. No command goes to the controller. */
+    i8042_init(&cons);
+    i8042_drenar(0);
+#elif defined(GEN_IRQ_PIN_CONSOLE)
     /* Keyboard by the IRQ 4 (D-64, D-266), in the images whose servers.toml
      * gives console the interrupt. */
     serie_rx_activar();

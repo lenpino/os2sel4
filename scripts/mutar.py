@@ -67,8 +67,9 @@ MODULES = [
     # Spec H7, R4 (SQ): the core of the pipes server (D-295).
     {"nombre": "lib/pipes", "archivos": ["lib/pipes/pipes.c"], "pruebas": "test/pipes"},
     # Spec H8, R2 (SQ): the contracts and the minimal router of the console (D-306, D-307);
-    # R3: the output to a device of cells (D-308).
-    {"nombre": "lib/consola", "archivos": ["lib/consola/consola.c", "lib/consola/celdas.c"], "pruebas": "test/consola"},
+    # R3: the output to a device of cells (D-308); R4: the set 1 translator (D-309).
+    {"nombre": "lib/consola", "archivos": ["lib/consola/consola.c", "lib/consola/celdas.c",
+                                          "lib/consola/arch/x86_64/set1.c"], "pruebas": "test/consola"},
     # Spec H6b, R8 (N2): the LDT of the process (D-275, D-279, 1), a new module.
     {"nombre": "monitor/ldt", "archivos": ["monitor/ldt.c"], "pruebas": "test/monitor"},
     {"nombre": "cierre de hilos (os2exec_hilo_salir)", "archivos": ["lib/os2exec/proceso.c"],

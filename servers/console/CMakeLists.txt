@@ -15,5 +15,9 @@ target_link_libraries(console kal42_uart kal42_objref kal42_clock kal42_consola 
 # target_sources(console PRIVATE ${CONSOLA_VGA}).
 os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR} CONSOLA_ARCH)
 set(CONSOLA_VGA ${CONSOLA_ARCH}/vga.c PARENT_SCOPE)
+# Spec H8, R4: the PS/2 keyboard backend (arch/<arch>/i8042.c), added the same
+# way with target_sources(console PRIVATE ${CONSOLA_PS2}) and the definition
+# CONSOLA_PS2, by the image that gives console the 8042 and the IRQ 1.
+set(CONSOLA_PS2 ${CONSOLA_ARCH}/i8042.c PARENT_SCOPE)
 target_include_directories(console PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(console PRIVATE GEN_CHECK_STATUS)

@@ -87,9 +87,11 @@ target_include_directories(os2hijos PUBLIC os2hijos)
 add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
 # Contracts and minimal router of the console (Spec H8, R2; D-306, D-307):
-# neutral, over the sessions of textses.
-add_library(kal42_consola STATIC consola/consola.c consola/celdas.c)
-target_include_directories(kal42_consola PUBLIC consola)
+# neutral, over the sessions of textses; the output to a device of cells (R3)
+# and, in arch/<arch>/, the set 1 translator of the PS/2 keyboard (R4).
+os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/consola CONSOLA_LIB_ARCH)
+add_library(kal42_consola STATIC consola/consola.c consola/celdas.c ${CONSOLA_LIB_ARCH}/set1.c)
+target_include_directories(kal42_consola PUBLIC consola ${CONSOLA_LIB_ARCH})
 target_link_libraries(kal42_consola PUBLIC textses)
 
 # Private mutex semaphores of the OS/2 personality (Spec SM, R2; D-216 to
