@@ -9,6 +9,7 @@ enlaza el servidor `console` (`kal42_consola`), sobre las sesiones de
 | --- | --- |
 | `consola.h` | Contrato de salida (`struct consola_salida`), resultado (`struct consola_res`), enrutador (`struct consola`) y entradas. |
 | `consola.c` | Enrutador: reparto de la salida entre los backends y entrada hacia la sesión activa. |
+| `celdas.h`, `celdas.c` | Salida a un dispositivo de celdas (Spec H8, R3; D-308): la parte pura del backend de texto VGA, con su propia sombra. |
 
 Pruebas del host: `test/consola/` (ASan, UBSan y autonomía junto con
 `textses.c`), en `scripts/test-host.sh` y en `scripts/mutar.sh` (N2).
@@ -45,3 +46,22 @@ cuando haya varias. No hay cambio de sesión.
   bytes y marcan el fallo si alguno falló.
 - Las peticiones del servicio `text` trabajan sobre la sesión del llamador,
   no sobre la activa. Con una sesión son la misma.
+
+## Salida a un dispositivo de celdas (Spec H8, R3)
+
+`celdas.c` es la parte neutra del backend de texto VGA (D-308). El
+dispositivo muestra 25 × 80 celdas de dos bytes, carácter y atributo, fila
+tras fila: el mismo formato que las celdas de `lib/textses`.
+
+- `consola_celdas_actualizar` compara cada celda de la sesión con la sombra
+  propia del backend y escribe en el dispositivo solo las que difieren, con
+  el atributo tal cual (el bit 7 es parpadeo, D-308). Devuelve las celdas
+  escritas. La primera vez la sombra no es válida, porque el contenido del
+  dispositivo es el que dejó el arranque, y se escriben todas.
+- `consola_celdas_cursor` da la posición fila × 80 + columna solo cuando
+  cambió desde la última vez, o si es desconocida.
+- No usa `textses_dibujar`, que es del backend serie (spec, «Lo que fija R2
+  para R3»).
+
+La memoria del dispositivo y los registros del cursor los escribe
+`servers/console/arch/x86_64/vga.c`.

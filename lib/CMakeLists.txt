@@ -88,7 +88,7 @@ add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
 # Contracts and minimal router of the console (Spec H8, R2; D-306, D-307):
 # neutral, over the sessions of textses.
-add_library(kal42_consola STATIC consola/consola.c)
+add_library(kal42_consola STATIC consola/consola.c consola/celdas.c)
 target_include_directories(kal42_consola PUBLIC consola)
 target_link_libraries(kal42_consola PUBLIC textses)
 

@@ -88,6 +88,10 @@ enum os_status proceso_crear(uint32_t kind, uint32_t owner, const char *image, u
 /* Maps in the task, read-only, a copy of the root task frame. */
 enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vaddr);
 
+/* Spec H8, R3: maps in the task, read-write and uncached, a frame of device
+ * memory; the task keeps the cap. */
+enum os_status tarea_mapear_dispositivo(struct tarea *t, seL4_CPtr frame, uint64_t vaddr);
+
 /* Creates thread tid with priority prio (without starting it). */
 enum os_status hilo_crear(struct tarea *t, uint32_t tid, uint32_t prio);
 

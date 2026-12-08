@@ -2182,6 +2182,9 @@ def cspace(m):
     ventanas = ", ".join(str(s.id) for s in srv.con_ventana()) or "0"
     irqs = "\n".join(f"#define GEN_IRQ_IOAPIC_{s.nombre.upper()} {s.irq[0]}\n#define GEN_IRQ_PIN_{s.nombre.upper()} {s.irq[1]}"
                      for s in srv.servidores if s.irq) or "/* (ningún servidor declara irq) */"
+    devmem = "\n".join(f"#define GEN_DEVMEM_PADDR_{s.nombre.upper()} {s.device_memory[0]:#x}ull\n"
+                       f"#define GEN_DEVMEM_BYTES_{s.nombre.upper()} {s.device_memory[1] + 1 - s.device_memory[0]:#x}ull"
+                       for s in srv.servidores if s.device_memory) or "/* (ningún servidor declara device_memory) */"
     h = f"""\
 /*
  * Disposición del CSpace de cada tarea y servidor (Spec S2, enmienda S3, E4;
@@ -2246,6 +2249,13 @@ def cspace(m):
 
 /* Spec ST: interrupción de cada servidor con irq (IOAPIC y pin de servers.toml). */
 {irqs}
+
+/*
+ * Spec H8, R3: memoria de dispositivo de cada servidor con device_memory
+ * (rango físico de servers.toml), mapeada por la root task sin caché en
+ * KAL42_DEVMEM_BASE de ese servidor.
+ */
+{devmem}
 
 /*
  * Enmienda E1 de ST (D-215): intervalo del tic OS/2 en décimas de ms, única
@@ -2327,6 +2337,8 @@ struct gen_boot_server {
     } ioports[GEN_IOPORT_MAX];
     uint32_t has_irq;          /* Spec ST: IRQ del IOAPIC en GEN_SLOT_IRQ */
     uint32_t irq_ioapic, irq_pin;
+    uint32_t has_devmem;       /* Spec H8, R3: memoria de dispositivo en KAL42_DEVMEM_BASE */
+    uint64_t devmem_first, devmem_last;   /* rango físico, con el último byte incluido */
     uint32_t clock_writer;     /* Spec ST: escribe la página de hora (servidor time, D-190) */
     uint32_t personality;
     uint32_t alarm_client;     /* SM, R1: puede llamar a time.alarm (D-218); time recibe su aviso */
@@ -2384,6 +2396,9 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
             f"        .has_irq = {1 if s.irq else 0},",
             f"        .irq_ioapic = {ioapic},",
             f"        .irq_pin = {pin},",
+            f"        .has_devmem = {1 if s.device_memory else 0},",
+            f"        .devmem_first = 0x{(s.device_memory or (0, 0))[0]:X}ull,",
+            f"        .devmem_last = 0x{(s.device_memory or (0, 0))[1]:X}ull,",
             f"        .clock_writer = {int(s.nombre == SERVIDOR_TIME)},",
             f"        .personality = {int(s.personality)},",
             f"        .alarm_client = {int(s.nombre in alarma)},",

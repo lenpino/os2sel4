@@ -125,6 +125,37 @@ comportamiento es el de antes en todas las imágenes:
 - La selección de backends por imagen (D-311) y los backends VGA y PS/2 son
   de R3 a R5.
 
+**Salida VGA por imagen (Spec H8, R3; D-308, D-311):** una imagen cuyo
+`servers.toml` da a `console` memoria de dispositivo (`device_memory`) dibuja
+con el backend de texto VGA (`arch/x86_64/vga.c`) y no por COM1. Las demás
+imágenes dibujan por COM1, como antes. La imagen que lo usa agrega el fuente
+con `target_sources(console PRIVATE ${CONSOLA_VGA})`; hoy es solo `h8v`
+(`test/h8v/`).
+
+- **Backend VGA:** la sombra y el cálculo de diferencias son de
+  `lib/consola/celdas.c`. Escribe en `KAL42_DEVMEM_BASE` solo las celdas que
+  cambiaron, con el atributo tal cual, y la posición del cursor en los
+  índices 0x0E y 0x0F del CRTC (0x3D4 y 0x3D5, el segundo rango de
+  `ioports`) solo cuando se movió. Los valores están en `docs/fuentes.md`,
+  fila «Registros VGA del modo de texto». No cambia el modo, la forma del
+  cursor ni la dirección de inicio. Si falla un puerto del CRTC, escribe
+  «consola: vga: puertos del CRTC fallidos en <operación>» y la operación
+  responde `IO_ERROR`.
+- **`io.write`:** con VGA va siempre al búfer y se dibuja, también en modo
+  flujo, porque la pantalla muestra la sesión. `console.write` se acepta y
+  no se dibuja (`directo` del backend VGA no hace nada).
+- **Contadores:** en esa imagen, `com1` y `rafaga_max` de `text.stats`
+  cuentan los bytes que escribió el backend VGA (2 por celda), y `redibujos`
+  los dibujos que escribieron todas las celdas. La IDL no cambia.
+- **Mediciones de R3** (spec, «Lo que fija R2 para R3»): cada petición que
+  dibuja se mide con `lib/clock`. Se miden la actualización de `lib/textses`,
+  desde la recepción hasta el dibujo, el dibujo del backend VGA y las celdas
+  escritas. Cada llamada a `text.stats` escribe en COM2 el máximo y el total
+  desde la llamada anterior: «consola med vga peticiones=<n>
+  textses_ns_max=… textses_ns_total=… vga_ns_max=… vga_ns_total=…
+  celdas_max=… celdas_total=…».
+- La entrada del terminal de COM1 (IRQ 4) sigue igual.
+
 **Registro de `text` (Spec H6b, R6):** compilada con `OS2_TEXT_REGISTRO`,
 solo en la imagen `h6ba` (`test/h6ba/README.md`), la consola escribe en COM2
 cada petición de `text` al recibirla: `consola: text <op> pid=<p> tid=<t>` y

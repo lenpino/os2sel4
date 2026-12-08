@@ -35,6 +35,10 @@ seL4_Error sel4arch_vspace_assign(seL4_CPtr vspace);
 /* Maps frame at vaddr of vspace with rights. */
 seL4_Error sel4arch_page_map(seL4_CPtr frame, seL4_CPtr vspace, seL4_Word vaddr, seL4_CapRights_t rights);
 
+/* Maps a frame of device memory at vaddr of vspace with rights, with the
+ * caching that device memory needs (Spec H8, R3: uncached on x86_64). */
+seL4_Error sel4arch_page_map_device(seL4_CPtr frame, seL4_CPtr vspace, seL4_Word vaddr, seL4_CapRights_t rights);
+
 /* Unmaps frame. */
 seL4_Error sel4arch_page_unmap(seL4_CPtr frame);
 

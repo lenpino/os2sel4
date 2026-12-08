@@ -19,6 +19,17 @@
  * COM1 (serie.c) is behind them; the requests of text work on the session of
  * the caller, which with one session is the active one.
  *
+ * Output by image (Spec H8, R3; D-311): an image whose servers.toml gives
+ * console device memory (device_memory) draws on the VGA text backend and not
+ * on COM1; every other image draws on COM1, as before. The input of the
+ * terminal of COM1 stays in both. In the VGA image the counters com1 and
+ * rafaga_max of text.stats count the bytes the VGA backend wrote (2 per
+ * cell), and redibujos the drawings that wrote every cell. Every request that
+ * draws is measured with lib/clock (the update of lib/textses, the drawing
+ * of the backend and the cells written), and each call of text.stats writes
+ * the maximum and the total since the previous call on COM2, as «consola med
+ * vga …», without changing text.stats.
+ *
  * With OS2_TEXT_REGISTRO (test image h6ba only; Spec H6b, R6), every text
  * request is logged on COM2 as it arrives, before any check: «consola: text
  * <op> pid=<p> tid=<t>» and its inputs (the bytes as n=, suma= and texto=).
@@ -41,6 +52,10 @@
 #include "serie.h"
 #include "srvloop.h"
 #include "textses.h"
+#ifdef GEN_DEVMEM_PADDR_CONSOLE
+#include "vga.h"
+#define CONSOLA_VGA 1
+#endif
 
 /* Neutral properties of console.query (D-60). */
 #define FLAG_CARACTERES 0x1u
@@ -62,8 +77,12 @@ _Static_assert(TEXTSES_CELDAS * 2u <= GEN_WINDOW_BYTES, "the screen does not fit
 
 static struct textses sesion;
 
-/* The router (D-306): one session, and the output backends of the image. */
+/* The router (D-306): one session, and the output backend of the image (D-311). */
+#ifdef CONSOLA_VGA
+static const struct consola_salida *const salidas[] = { &vga_salida };
+#else
 static const struct consola_salida *const salidas[] = { &serie_salida };
+#endif
 static struct consola cons;
 
 /* Counters of text.stats (D-271, 7). */
@@ -112,9 +131,48 @@ static void fin_ocupado(void)
     cont.ocupado_max_us = ocupado.max_us;
 }
 
+#ifdef CONSOLA_VGA
+/* Measurements of R3 (Spec H8, «Lo que fija R2 para R3»), per request that
+ * draws, in ns: the update of lib/textses (from the reception to the
+ * drawing), the drawing of the VGA backend and the cells it wrote. */
+static struct {
+    uint64_t t0;
+    uint32_t peticiones;
+    uint64_t textses_total, vga_total, celdas_total;
+    uint64_t textses_max, vga_max;
+    uint32_t celdas_max;
+} med;
+
+static void med_publicar(void)
+{
+    kal42_puts("consola med vga peticiones=");
+    kal42_put_dec(med.peticiones);
+    kal42_puts(" textses_ns_max=");
+    kal42_put_dec(med.textses_max);
+    kal42_puts(" textses_ns_total=");
+    kal42_put_dec(med.textses_total);
+    kal42_puts(" vga_ns_max=");
+    kal42_put_dec(med.vga_max);
+    kal42_puts(" vga_ns_total=");
+    kal42_put_dec(med.vga_total);
+    kal42_puts(" celdas_max=");
+    kal42_put_dec(med.celdas_max);
+    kal42_puts(" celdas_total=");
+    kal42_put_dec(med.celdas_total);
+    kal42_puts("\n");
+    med.peticiones = med.celdas_max = 0;
+    med.textses_total = med.vga_total = med.celdas_total = med.textses_max = med.vga_max = 0;
+}
+#endif
+
 static void medir(void)
 {
-    textses_ocupado_inicio(&ocupado, ahora_ns());
+    uint64_t ns = ahora_ns();
+
+    textses_ocupado_inicio(&ocupado, ns);
+#ifdef CONSOLA_VGA
+    med.t0 = ns;
+#endif
     srv_after_reply(fin_ocupado);
 }
 
@@ -125,12 +183,36 @@ static void medir(void)
  */
 static enum os_status dibujar(const char *donde)
 {
-    struct textses *activa = consola_activa(&cons);
     struct consola_res r;
+#ifdef CONSOLA_VGA
+    uint64_t t1 = ahora_ns(), t2;
+
+    r = consola_dibujar(&cons, donde);
+    t2 = ahora_ns();
+    if (vga_celdas == TEXTSES_CELDAS)
+        cont.redibujos++;
+    if (med.t0 != 0) {
+        uint64_t tt = t1 - med.t0, tv = t2 - t1;
+
+        med.peticiones++;
+        med.textses_total += tt;
+        med.vga_total += tv;
+        med.celdas_total += vga_celdas;
+        if (tt > med.textses_max)
+            med.textses_max = tt;
+        if (tv > med.vga_max)
+            med.vga_max = tv;
+        if (vga_celdas > med.celdas_max)
+            med.celdas_max = vga_celdas;
+        med.t0 = 0;
+    }
+#else
+    struct textses *activa = consola_activa(&cons);
 
     if (activa->modo == TEXTSES_PANTALLA && activa->prefijo)
         cont.redibujos++;
     r = consola_dibujar(&cons, donde);
+#endif
     contar_bytes(r.enviados);
     despertar();   /* keys drained while waiting for the transmitter */
     return r.falla ? OS_IO_ERROR : OS_OK;
@@ -315,17 +397,21 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
         return st;
     medir();
     /* Decision 3: in stream mode the bytes go to COM1 unchanged (D-63) and to
-     * the buffer; in screen mode only to the buffer, and the burst is drawn. */
+     * the buffer; in screen mode only to the buffer, and the burst is drawn.
+     * VGA shows the session in both modes (Spec H8, R3): always the second. */
+#ifndef CONSOLA_VGA
     if (sesion.modo == TEXTSES_FLUJO) {
         st = escribir_todo(buf, buf_len, &n, "io.write");
         contar_bytes(n);
         textses_escribir(&sesion, buf, n);
         (void)consola_dibujar(&cons, "io.write");   /* stream: forgets the changes, emits nothing */
-    } else {
-        textses_escribir(&sesion, buf, buf_len);
-        st = dibujar("io.write");
-        n = st == OS_OK ? buf_len : 0;
+        *written = os_size(n);
+        return st;
     }
+#endif
+    textses_escribir(&sesion, buf, buf_len);
+    st = dibujar("io.write");
+    n = st == OS_OK ? buf_len : 0;
     *written = os_size(n);
     return st;
 }
@@ -749,6 +835,9 @@ enum os_status kal42_ipc_text_stats(const struct gen_caller *caller, uint32_t *r
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
+#ifdef CONSOLA_VGA
+    med_publicar();
+#endif
     *requests = cont.peticiones;
     *com1_bytes = cont.com1;
     *burst_max = cont.rafaga_max;
@@ -786,6 +875,9 @@ int main(void)
     textses_init(&sesion);   /* before the first drain */
     consola_init(&cons, &sesion, 1, salidas, sizeof salidas / sizeof salidas[0]);
     serie_init(&cons);
+#ifdef CONSOLA_VGA
+    vga_init();
+#endif
     escribir_todo((const uint8_t *)saludo, sizeof saludo - 1, &n, "saludo");
 #ifdef GEN_IRQ_PIN_CONSOLE
     /* Keyboard by the IRQ 4 (D-64, D-266), in the images whose servers.toml

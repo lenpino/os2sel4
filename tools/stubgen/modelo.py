@@ -573,6 +573,7 @@ class Servidor:
     pool_percent: int | None = None
     ioports: list[tuple[int, int]] = field(default_factory=list)
     irq: tuple[int, int] | None = None  # Spec ST: (ioapic, pin), name reserved by D-64
+    device_memory: tuple[int, int] | None = None  # Spec H8, R3: physical range [first, last] of device memory
     personality: bool = False
     bootfs: bool = False
     cnode_bits: int = 12        # amendment S5: CNode radix of the server
@@ -2221,6 +2222,32 @@ def _ioports(valor, archivo, clave):
     return salida
 
 
+# Spec H8, R3: the physical range of device memory of a server ends below 2^52
+# (the physical address width that seL4 accepts on x86_64 and the larger of
+# the other targets); a frame is 4 KB.
+DEVMEM_PAGINA = 0x1000
+DEVMEM_LIMITE = 1 << 52
+
+
+def _device_memory(valor, archivo, clave):
+    """device_memory = [[first, last]] (Spec H8, R3): one physical range of
+    device memory, page aligned, that the root task maps in the server at
+    KAL42_DEVMEM_BASE. Only one range per server."""
+    rangos = _lista(valor, archivo, clave)
+    if len(rangos) != 1:
+        raise ErrorEsquema(archivo, clave, "se admite un solo rango [primero, último]")
+    r = rangos[0]
+    if not isinstance(r, list) or len(r) != 2:
+        raise ErrorEsquema(archivo, clave, "cada rango es [primero, último]")
+    primero = _entero(r[0], archivo, clave, 0, DEVMEM_LIMITE - 1)
+    ultimo = _entero(r[1], archivo, clave, 0, DEVMEM_LIMITE - 1)
+    if primero > ultimo:
+        raise ErrorEsquema(archivo, clave, f"rango {primero:#x}..{ultimo:#x} invertido")
+    if primero % DEVMEM_PAGINA != 0 or (ultimo + 1) % DEVMEM_PAGINA != 0:
+        raise ErrorEsquema(archivo, clave, f"rango {primero:#x}..{ultimo:#x} no alineado a páginas de 4 KB")
+    return (primero, ultimo)
+
+
 def _irq(valor, archivo, clave):
     """irq = { ioapic = n, pin = n } (Spec ST; the name was reserved by D-64)."""
     if not isinstance(valor, dict):
@@ -2347,7 +2374,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
     con_pool = con_personalidad = None
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
-                ("untyped_pool_percent", "ioports", "irq", "personality", "bootfs", "cnode_bits", "untyped_bits",
+                ("untyped_pool_percent", "ioports", "irq", "device_memory", "personality", "bootfs", "cnode_bits", "untyped_bits",
                  "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window", "defers"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
@@ -2382,6 +2409,8 @@ def _cargar_servidores(ruta, ruta_limites=None):
             s.ioports = _ioports(t["ioports"], archivo, f"{clave}.ioports")
         if "irq" in t:
             s.irq = _irq(t["irq"], archivo, f"{clave}.irq")
+        if "device_memory" in t:
+            s.device_memory = _device_memory(t["device_memory"], archivo, f"{clave}.device_memory")
         if "personality" in t:
             s.personality = _bool(t["personality"], archivo, f"{clave}.personality")
             if s.personality:

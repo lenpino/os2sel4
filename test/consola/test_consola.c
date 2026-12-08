@@ -3,12 +3,15 @@
  * active session and are all called in order, with the smallest count and
  * any failure joined; the inputs of a terminal and the neutral events go to
  * the queue of the active session; with several sessions the router follows
- * the active one and leaves the others untouched.
+ * the active one and leaves the others untouched. The output to a device of
+ * cells (Spec H8, R3; D-308): only the cells that differ from the shadow are
+ * written, with the attribute as it is, and the cursor only when it moves.
  */
 
 #include <stdint.h>
 #include <string.h>
 
+#include "celdas.h"
 #include "consola.h"
 #include "prueba.h"
 
@@ -265,6 +268,108 @@ static void sesion_activa(void)
     CHECK(fa.sesion == &ses[0] && fb.sesion == &ses[0]);
 }
 
+/* --- Device of cells (celdas.c) ------------------------------------------------- */
+
+#define CENTINELA 0xA5u
+
+static struct consola_celdas cel;
+static uint8_t dev[TEXTSES_CELDAS * 2u];
+
+/* Every cell of the device equals the session. */
+static int igual_a_sesion(const struct textses *s)
+{
+    uint32_t i;
+
+    for (i = 0; i < TEXTSES_CELDAS; i++)
+        if (dev[i * 2u] != s->celda[i].c || dev[i * 2u + 1u] != s->celda[i].a)
+            return 0;
+    return 1;
+}
+
+static void poner(struct textses *s, uint32_t f, uint32_t k, uint8_t c, uint8_t a)
+{
+    s->celda[f * TEXTSES_COLUMNAS + k].c = c;
+    s->celda[f * TEXTSES_COLUMNAS + k].a = a;
+}
+
+/* The first update writes every cell whatever the device had; then only the
+ * cells that changed. A byte changed behind the backend in a cell that did
+ * not change is not rewritten: the comparison is with the shadow. */
+static void celdas_diferencias(void)
+{
+    uint32_t i;
+
+    textses_init(&ses[0]);
+    memset(dev, CENTINELA, sizeof dev);
+    consola_celdas_init(&cel);
+    CHECK_EQ(consola_celdas_actualizar(&cel, &ses[0], dev), TEXTSES_CELDAS);
+    CHECK(igual_a_sesion(&ses[0]));
+    CHECK_EQ(consola_celdas_actualizar(&cel, &ses[0], dev), 0);
+
+    /* One character, one attribute only, and the first and last cells. */
+    poner(&ses[0], 3, 7, 'Q', ses[0].celda[3 * TEXTSES_COLUMNAS + 7].a);
+    poner(&ses[0], 9, 1, ses[0].celda[9 * TEXTSES_COLUMNAS + 1].c, 0x4E);
+    poner(&ses[0], 0, 0, 'a', 0x07);
+    poner(&ses[0], TEXTSES_FILAS - 1u, TEXTSES_COLUMNAS - 1u, 'z', 0x70);
+    dev[(10 * TEXTSES_COLUMNAS + 10) * 2u] = CENTINELA;   /* behind the backend, unchanged cell */
+    CHECK_EQ(consola_celdas_actualizar(&cel, &ses[0], dev), 4);
+    CHECK_EQ(dev[(3 * TEXTSES_COLUMNAS + 7) * 2u], 'Q');
+    CHECK_EQ(dev[(9 * TEXTSES_COLUMNAS + 1) * 2u + 1u], 0x4E);
+    CHECK_EQ(dev[(TEXTSES_CELDAS - 1u) * 2u], 'z');
+    CHECK_EQ(dev[(TEXTSES_CELDAS - 1u) * 2u + 1u], 0x70);
+    CHECK_EQ(dev[(10 * TEXTSES_COLUMNAS + 10) * 2u], CENTINELA);
+
+    /* The attribute as it is: bit 7 included (D-308). */
+    for (i = 0; i < 256; i++)
+        poner(&ses[0], 20, i % TEXTSES_COLUMNAS, (uint8_t)i, (uint8_t)i);
+    consola_celdas_actualizar(&cel, &ses[0], dev);
+    CHECK_EQ(dev[(20 * TEXTSES_COLUMNAS + 15) * 2u + 1u], 255);    /* 255 % 80 = 15, written last */
+    CHECK_EQ(dev[(20 * TEXTSES_COLUMNAS + 15) * 2u], 255);
+
+    /* A whole screen that changed: every cell. */
+    for (i = 0; i < TEXTSES_CELDAS; i++) {
+        ses[0].celda[i].c = (uint8_t)('A' + i % 26u);
+        ses[0].celda[i].a = (uint8_t)(i % 2u ? 0xFEu : 0xFFu);
+    }
+    dev[(10 * TEXTSES_COLUMNAS + 10) * 2u] = ses[0].celda[10 * TEXTSES_COLUMNAS + 10].c;
+    CHECK_EQ(consola_celdas_actualizar(&cel, &ses[0], dev), TEXTSES_CELDAS);
+    CHECK(igual_a_sesion(&ses[0]));
+
+    /* A new init forgets the shadow: every cell again. */
+    consola_celdas_init(&cel);
+    CHECK_EQ(consola_celdas_actualizar(&cel, &ses[0], dev), TEXTSES_CELDAS);
+}
+
+/* The cursor: row × columns + column, reported only when it moves. */
+static void celdas_cursor(void)
+{
+    uint32_t pos = 12345;
+
+    textses_init(&ses[0]);
+    consola_celdas_init(&cel);
+    CHECK(consola_celdas_cursor(&cel, &ses[0], &pos));    /* unknown: always written once */
+    CHECK_EQ(pos, 0);
+    CHECK(!consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(textses_vio_poner_cursor(&ses[0], 12, 34), TEXTSES_OK);
+    CHECK(consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(pos, 12u * TEXTSES_COLUMNAS + 34u);
+    CHECK(!consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(textses_vio_poner_cursor(&ses[0], TEXTSES_FILAS - 1u, TEXTSES_COLUMNAS - 1u), TEXTSES_OK);
+    CHECK(consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(pos, TEXTSES_CELDAS - 1u);
+    /* Same column, next row: a different position. */
+    CHECK_EQ(textses_vio_poner_cursor(&ses[0], 0, TEXTSES_COLUMNAS - 1u), TEXTSES_OK);
+    CHECK(consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(pos, TEXTSES_COLUMNAS - 1u);
+    CHECK_EQ(textses_vio_poner_cursor(&ses[0], 1, 0), TEXTSES_OK);
+    CHECK(consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(pos, TEXTSES_COLUMNAS);
+    /* A known position forgotten by the backend (a failed write) is written again. */
+    cel.cursor = CONSOLA_CELDAS_CURSOR_DESCONOCIDO;
+    CHECK(consola_celdas_cursor(&cel, &ses[0], &pos));
+    CHECK_EQ(pos, TEXTSES_COLUMNAS);
+}
+
 int main(void)
 {
     PRUEBA(una_salida);
@@ -272,5 +377,7 @@ int main(void)
     PRUEBA(dibujo_de_la_sesion);
     PRUEBA(entradas);
     PRUEBA(sesion_activa);
+    PRUEBA(celdas_diferencias);
+    PRUEBA(celdas_cursor);
     return PRUEBA_FIN();
 }

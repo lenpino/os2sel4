@@ -39,6 +39,7 @@ _Static_assert(sizeof(struct kal42_boot) <= 0x1000, "la página de arranque mide
 #define KAL42_IPC_BASE 0x000000007F000000ull       /* + tid × 0x1000 */
 #define KAL42_CLOCK_PAGE 0x000000007FFFE000ull      /* read-only clock page (lib/clock; Spec ST, D-190) */
 #define KAL42_BOOT_PAGE 0x000000007FFFF000ull
+#define KAL42_DEVMEM_BASE 0x0000000080000000ull      /* device_memory of servers.toml (Spec H8, R3) */
 #define KAL42_BOOTFS_BASE 0x0000000100000000ull
 #define KAL42_GUEST_WINDOW 0x0000001000000000ull   /* 4 GB, OS/2 tasks only (D-18) */
 #define KAL42_LOAD_WINDOW 0x0000002000000000ull    /* 2^GEN_LOAD_WINDOW_BITS, personality only (D-82) */

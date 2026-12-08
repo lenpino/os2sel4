@@ -102,12 +102,14 @@ seL4_Error tarea_guardar(struct tarea *t, seL4_CPtr s)
  * Maps frame in vspace. Creates the missing tables: from task t, or from the
  * root task Untyped if t is NULL (own window).
  */
-static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uint64_t vaddr, seL4_CapRights_t r)
+static seL4_Error mapear_con(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uint64_t vaddr, seL4_CapRights_t r,
+                             int dispositivo)
 {
     int intentos;
 
     for (intentos = 0; intentos < 4; intentos++) {
-        seL4_Error err = sel4arch_page_map(frame, vspace, vaddr, r);
+        seL4_Error err = dispositivo ? sel4arch_page_map_device(frame, vspace, vaddr, r)
+                                     : sel4arch_page_map(frame, vspace, vaddr, r);
         seL4_Word tipo;
         seL4_CPtr tabla = 0;
 
@@ -132,6 +134,11 @@ static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uin
             return err;
     }
     return seL4_FailedLookup;
+}
+
+static seL4_Error mapear(struct tarea *t, seL4_CPtr vspace, seL4_CPtr frame, uint64_t vaddr, seL4_CapRights_t r)
+{
+    return mapear_con(t, vspace, frame, vaddr, r, 0);
 }
 
 /* Maps frame in the root task window. Returns the pointer or NULL. */
@@ -497,6 +504,17 @@ enum os_status tarea_mapear_copia(struct tarea *t, seL4_CPtr frame, uint64_t vad
 {
     seL4_Error err = mapear_copia(t, frame, vaddr, RIGHTS_RO);
 
+    return err == seL4_NoError ? OS_OK : error_de(err);
+}
+
+/* Spec H8, R3: a frame of device memory, read-write and uncached, at vaddr of
+ * t; the task keeps the frame cap (it is not copied). */
+enum os_status tarea_mapear_dispositivo(struct tarea *t, seL4_CPtr frame, uint64_t vaddr)
+{
+    seL4_Error err = mapear_con(t, t->vspace, frame, vaddr, RIGHTS_RW, 1);
+
+    if (err == seL4_NoError)
+        err = tarea_guardar(t, frame);
     return err == seL4_NoError ? OS_OK : error_de(err);
 }
 

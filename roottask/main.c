@@ -15,6 +15,7 @@
 #include "alloc.h"
 #include "gen_boot_table.h"
 #include "kal42_boot.h"
+#include "sel4arch.h"
 #include "servicio.h"
 #include "tareas.h"
 
@@ -124,6 +125,69 @@ static void dar_irq(const struct gen_boot_server *srv, unsigned i, struct tarea 
         detener("IRQ del servidor");
 }
 
+/*
+ * Device memory of servers.toml (Spec H8, R3): the root task retypes the
+ * frames of the range from the device Untyped that covers it and maps them,
+ * uncached and read-write, at KAL42_DEVMEM_BASE of the server, in order. The
+ * server never retypes (D-314 is only for the probe of R1).
+ *
+ * The frames of a device Untyped come out in address order from its
+ * watermark (seL4 manual, Untyped_Retype). To reach the start of the range,
+ * the root task retypes Untyped children of the largest power of two that is
+ * aligned and fits, and keeps them: there are at most a few per range (for
+ * 0xB8000 from 0x0: 512 KB, 128 KB, 64 KB and 32 KB). A range below the
+ * watermark (taken by an earlier server) stops the boot.
+ */
+static seL4_Word devmem_marca[CONFIG_MAX_NUM_BOOTINFO_UNTYPED_CAPS];
+
+static void dar_memoria_dispositivo(seL4_BootInfo *bi, const struct gen_boot_server *srv, struct tarea *t)
+{
+    uint64_t first = srv->devmem_first, last = srv->devmem_last, pos;
+    seL4_Word i, n = bi->untyped.end - bi->untyped.start;
+
+    for (i = 0; i < n; i++) {
+        const seL4_UntypedDesc *d = &bi->untypedList[i];
+        uint64_t fin = d->paddr + ((uint64_t)1 << d->sizeBits);
+
+        if (d->isDevice && first >= d->paddr && last < fin)
+            break;
+    }
+    if (i == n)
+        detener("memoria de dispositivo: ningún Untyped de dispositivo cubre el rango");
+    pos = bi->untypedList[i].paddr + devmem_marca[i];
+    if (first < pos)
+        detener("memoria de dispositivo: el rango ya está retipado");
+    while (pos < first) {
+        unsigned bits = seL4_PageBits;
+        seL4_CPtr s = slot_alloc();
+
+        /* The largest block aligned at pos that does not pass first. */
+        while (bits < 63 && (pos & (((uint64_t)1 << (bits + 1)) - 1)) == 0 && pos + ((uint64_t)1 << (bits + 1)) <= first)
+            bits++;
+        if (s == 0 || seL4_Untyped_Retype(bi->untyped.start + i, seL4_UntypedObject, bits, seL4_CapInitThreadCNode,
+                                          0, 0, s, 1) != seL4_NoError)
+            detener("memoria de dispositivo: avance hasta el rango");
+        pos += (uint64_t)1 << bits;
+    }
+    for (; pos <= last; pos += (uint64_t)1 << seL4_PageBits) {
+        seL4_CPtr f = slot_alloc();
+
+        if (f == 0 || seL4_Untyped_Retype(bi->untyped.start + i, sel4arch_frame_type(), 0, seL4_CapInitThreadCNode,
+                                          0, 0, f, 1) != seL4_NoError)
+            detener("memoria de dispositivo: frame");
+        if (tarea_mapear_dispositivo(t, f, KAL42_DEVMEM_BASE + (pos - first)) != OS_OK)
+            detener("memoria de dispositivo: mapeo");
+    }
+    devmem_marca[i] = pos - bi->untypedList[i].paddr;
+    kal42_puts("S3 memoria de dispositivo ");
+    kal42_puts(srv->name);
+    kal42_puts(" ");
+    kal42_put_hex(first);
+    kal42_puts(" bytes=");
+    kal42_put_dec(last + 1 - first);
+    kal42_puts("\n");
+}
+
 /* Creates, configures and starts server i; returns when it calls task.ready. */
 static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
 {
@@ -154,6 +218,8 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
     }
     if (srv->has_irq)
         dar_irq(srv, i, t);
+    if (srv->has_devmem)
+        dar_memoria_dispositivo(bi, srv, t);
     if (srv->pool_percent != 0) {
         for (k = 0; k < alloc_pool_count(); k++) {
             if (seL4_CNode_Move(t->cnode, GEN_SLOT_POOL(k), t->cnode_bits, seL4_CapInitThreadCNode,

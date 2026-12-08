@@ -509,6 +509,33 @@ class EsquemaServidores(unittest.TestCase):
             {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]", "ioports = [[0x3F8, 0x3FF]]\nirq = { ioapic = 0 }")},
         )
 
+    # Spec H8, R3: one physical range of device memory, page aligned.
+    def test_device_memory_valida(self):
+        self.assertEqual(self.correr({"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                                           "ioports = [[0x3F8, 0x3FF]]\ndevice_memory = [[0xB8000, 0xBFFFF]]")}),
+                         (0, ""))
+
+    def test_device_memory_no_alineada(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].device_memory: rango 0xb8000..0xbfffe no alineado a páginas de 4 KB",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                  "ioports = [[0x3F8, 0x3FF]]\ndevice_memory = [[0xB8000, 0xBFFFE]]")},
+        )
+
+    def test_device_memory_dos_rangos(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].device_memory: se admite un solo rango [primero, último]",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                  "ioports = [[0x3F8, 0x3FF]]\ndevice_memory = [[0xB8000, 0xB8FFF], [0xA0000, 0xA0FFF]]")},
+        )
+
+    def test_device_memory_invertida(self):
+        self.rechaza(
+            "idl/servers.toml:server[console].device_memory: rango 0xc0000..0xb7fff invertido",
+            {"idl/servers.toml": ("ioports = [[0x3F8, 0x3FF]]",
+                                  "ioports = [[0x3F8, 0x3FF]]\ndevice_memory = [[0xC0000, 0xB7FFF]]")},
+        )
+
     def test_irq_no_es_tabla(self):
         self.rechaza(
             "idl/servers.toml:server[console].irq: se esperaba una tabla { ioapic, pin }",

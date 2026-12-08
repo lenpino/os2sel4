@@ -41,5 +41,17 @@ de arranque, E5) y `out/gen*/servers/root/gen_task_demux.c` (servicio `task`).
   `task.create` (`owner`). Solo el dueño o `proc` pueden operar sobre el
   proceso; un fallo se encola con su dueño, se avisa en la notificación del
   dueño y `task.fault_info` devuelve solo los fallos del llamador.
+- **Memoria de dispositivo** (Spec H8, R3): un servidor con `device_memory =
+  [[primero, último]]` en `servers.toml` (un solo rango, alineado a 4 KB;
+  lo valida `stubgen`) recibe esos frames mapeados sin caché y con escritura
+  en `KAL42_DEVMEM_BASE` (`0x8000_0000`) de su VSpace, en orden. La root task
+  busca el Untyped de dispositivo del *bootinfo* que cubre el rango, avanza
+  su marca de agua con Untyped hijos de la mayor potencia de dos alineada que
+  cabe (para 0xB8000 desde 0x0: 512, 128, 64 y 32 KB) y retipa los frames.
+  Los frames quedan en el CNode auxiliar de la tarea; el servidor no retipa
+  nada (D-314 es solo para la sonda de R1). Un rango ya retipado o sin
+  Untyped que lo cubra detiene el arranque. Escribe en COM2 «S3 memoria de
+  dispositivo <servidor> <dirección> bytes=<n>». El mapeo sin caché es
+  `sel4arch_page_map_device` (`lib/sel4arch`).
 - Un fallo con `tid` = 0 es de un servidor (solo ellos usan tid 0): se imprime
   `S3 FALLO SERVIDOR <nombre>` y se llama a `seL4_DebugHalt`.

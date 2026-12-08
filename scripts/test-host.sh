@@ -84,7 +84,7 @@ make -s -C "$ROOT/test/os2hijos" run
 
 echo "== sesión de texto (test/textses, Spec H6, R4): lib/textses con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/textses" run
-echo "== contratos y enrutador de la consola (test/consola, Spec H8, R2): lib/consola con ASan, UBSan y autonomía"
+echo "== contratos, enrutador y salida de celdas de la consola (test/consola, Spec H8, R2 y R3): lib/consola con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/consola" run
 echo "== recepción del UART (test/uart, Spec H6, R6): lib/uart/uart_rx con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/uart" run

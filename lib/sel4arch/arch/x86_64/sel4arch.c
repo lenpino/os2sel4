@@ -37,6 +37,13 @@ seL4_Error sel4arch_page_map(seL4_CPtr frame, seL4_CPtr vspace, seL4_Word vaddr,
     return seL4_X86_Page_Map(frame, vspace, vaddr, rights, seL4_X86_Default_VMAttributes);
 }
 
+/* Device memory: caching disabled (the VGA text buffer of Spec H8, R3; the
+ * probe of R1 read back what it wrote with this attribute). */
+seL4_Error sel4arch_page_map_device(seL4_CPtr frame, seL4_CPtr vspace, seL4_Word vaddr, seL4_CapRights_t rights)
+{
+    return seL4_X86_Page_Map(frame, vspace, vaddr, rights, seL4_X86_CacheDisabled);
+}
+
 seL4_Error sel4arch_page_unmap(seL4_CPtr frame)
 {
     return seL4_X86_Page_Unmap(frame);

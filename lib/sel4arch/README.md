@@ -29,3 +29,8 @@ para la arquitectura configurada, la configuración falla.
   argumento; `sel4arch_thread_write` la escribe en el TCB sin reanudarlo.
 - Sin pruebas en el host: envuelve llamadas al kernel. La cubren las pruebas
   de integración (`scripts/ci.sh --run`).
+
+`sel4arch_page_map_device` (Spec H8, R3) mapea un frame de memoria de
+dispositivo con el atributo de caché que necesita: en x86_64,
+`seL4_X86_CacheDisabled`, el que usó la sonda de R1 para releer lo que
+escribió en 0xB8000.
