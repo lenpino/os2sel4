@@ -811,6 +811,130 @@ static void teclado(void)
     CHECK(!textses_tecla_sacar(&s, &t));
 }
 
+/* Spec H8, R2 (D-309, 3 and 4): textses_tecla_poner uses the queue of the
+ * terminal input and its rules. */
+static struct textses_tecla evento(uint8_t c, uint8_t scan, uint16_t estado, uint8_t no_caracter, uint64_t ms)
+{
+    struct textses_tecla t = { 0, 0, 0, 0, 0 };
+
+    t.caracter = c;
+    t.scan = scan;
+    t.estado = estado;
+    t.no_caracter = no_caracter;
+    t.tiempo = ms;
+    return t;
+}
+
+static int igual(const struct textses_tecla *a, const struct textses_tecla *b)
+{
+    return a->caracter == b->caracter && a->scan == b->scan && a->estado == b->estado &&
+           a->no_caracter == b->no_caracter && a->tiempo == b->tiempo;
+}
+
+static void tecla_poner(void)
+{
+    /* Insert (0xE0, 0x52) with KBDSTF_INSERT_ON; F11 (0x00, 0x85); Ctrl+c (D-316). */
+    struct textses_tecla ins = evento(0xE0, 0x52, 0x0080, 1, 5);
+    struct textses_tecla f11 = evento(0x00, 0x85, 0x0000, 1, 6);
+    struct textses_tecla ctrl_c = evento(0x03, 0x2E, 0x0104, 0, 0x1234567890ull);
+    struct textses_tecla t;
+    uint32_t i;
+
+    /* Insertion: the event comes out as it went in, without translation. */
+    textses_init(&s);
+    textses_tecla_poner(&s, &ins);
+    CHECK_EQ(s.cola_n, 1);
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &ins));
+    CHECK(!textses_tecla_ver(&s, &t));
+    textses_tecla_poner(&s, &ctrl_c);
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &ctrl_c));              /* the 64-bit time is kept whole */
+
+    /* Order: events and terminal bytes in the order they arrived. */
+    entrada("a", 1);
+    textses_tecla_poner(&s, &f11);
+    entrada("b", 1);
+    textses_tecla_poner(&s, &ins);
+    CHECK(sacar('a', 0x1E, 0, 0));
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &f11));
+    CHECK(sacar('b', 0x30, 0, 0));
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &ins));
+    CHECK(!textses_tecla_sacar(&s, &t));
+
+    /* Reading and peek: peek returns the first event and does not remove it. */
+    textses_tecla_poner(&s, &f11);
+    entrada("c", 1);
+    CHECK(textses_tecla_ver(&s, &t));
+    CHECK(igual(&t, &f11));
+    CHECK(textses_tecla_ver(&s, &t));
+    CHECK(igual(&t, &f11));
+    CHECK_EQ(s.cola_n, 2);
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &f11));
+    CHECK(sacar('c', 0x2E, 0, 0));
+
+    /* Flush empties the events too. */
+    textses_tecla_poner(&s, &f11);
+    textses_tecla_poner(&s, &ins);
+    textses_teclado_vaciar(&s);
+    CHECK(!textses_tecla_ver(&s, &t));
+
+    /* Full queue: the new key is lost and counted, from either input; the
+     * queue keeps the first TEXTSES_COLA in order. */
+    textses_init(&s);
+    for (i = 0; i < TEXTSES_COLA; i++) {
+        struct textses_tecla k = evento(0x00, 0x3F, 0, 1, i);
+
+        textses_tecla_poner(&s, &k);
+    }
+    CHECK_EQ(s.cola_n, TEXTSES_COLA);
+    textses_tecla_poner(&s, &ins);
+    entrada("a", 1);
+    textses_tecla_poner(&s, &f11);
+    CHECK_EQ(s.teclas_perdidas, 3);
+    CHECK_EQ(s.cola_n, TEXTSES_COLA);
+    for (i = 0; i < TEXTSES_COLA; i++) {
+        CHECK(textses_tecla_sacar(&s, &t));
+        CHECK(t.scan == 0x3F && t.tiempo == i);
+    }
+    CHECK(!textses_tecla_sacar(&s, &t));
+    /* With room again, both inputs enqueue; the count stays. */
+    textses_tecla_poner(&s, &ins);
+    entrada("a", 1);
+    CHECK_EQ(s.cola_n, 2);
+    CHECK_EQ(s.teclas_perdidas, 3);
+
+    /* Coexistence of COM1 and PS/2: an event between the bytes of a cut
+     * terminal sequence goes in at once and does not break the sequence,
+     * which ends with its next byte; nothing is dropped. */
+    textses_init(&s);
+    entrada("\x1b[", 2);
+    textses_tecla_poner(&s, &f11);
+    entrada("C", 1);
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &f11));
+    CHECK(sacar(0xE0, 0x4D, 0, 1));
+    entrada("\x1bO", 2);
+    textses_tecla_poner(&s, &ins);
+    entrada("P", 1);
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &ins));
+    CHECK(sacar(0x00, 0x3B, 0, 1));
+    /* Esc alone keeps waiting in the terminal input; an event still goes in. */
+    entrada("\x1b", 1);
+    textses_tecla_poner(&s, &ctrl_c);
+    CHECK(textses_tecla_sacar(&s, &t));
+    CHECK(igual(&t, &ctrl_c));
+    entrada("xy", 2);                      /* ESC x: dropped with its x, as before */
+    CHECK_EQ(s.secuencias_descartadas, 1);
+    CHECK(sacar('y', 0x15, 0, 0));
+    CHECK(!textses_tecla_ver(&s, &t));
+    CHECK_EQ(s.teclas_perdidas, 0);
+}
+
 /* BUG-012: the busy time of a request covers all its work, from the
  * reception to the end, the keyboard operations and the answers to the
  * waiting threads after the drawing included. */
@@ -1046,6 +1170,7 @@ int main(void)
     PRUEBA(modos);
     PRUEBA(dibujo);
     PRUEBA(teclado);
+    PRUEBA(tecla_poner);
     PRUEBA(sgr_barrido);
     PRUEBA(csi_desconocida);
     PRUEBA(parametros_largos);

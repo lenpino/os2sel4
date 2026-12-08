@@ -3,7 +3,8 @@
 Núcleo puro de la sesión de texto (Spec H6, R4; D-263, D-266). Código
 neutro: sin seL4, sin cabeceras de OS/2 (regla A1) y sin símbolos externos.
 El servidor `console` lo usará en R5 y R6; la fachada `TEXT32` traduce sus
-estados a APIRET en R7.
+estados a APIRET en R7. Desde H8 (R2), `console` lo usa a través del enrutador
+de `lib/consola` (D-306).
 
 | Archivo | Contenido |
 | --- | --- |
@@ -62,6 +63,12 @@ observed» en el código; la lista está abajo.
   (0x30 a 0x3F) e intermedios (0x20 a 0x2F), hasta el byte final (0x40 a
   0x7E, ECMA-48) o el primer byte que no puede estar en ella (BUG-010). La
   cola es de `TEXTSES_COLA` teclas; una llena descarta la nueva y la cuenta.
+- **Eventos neutros** (`textses_tecla_poner`; Spec H8, R2; D-309, 4): un
+  backend que ya decodificó la tecla, como el PS/2 de R4, la pone en la
+  misma cola con la misma función de encolado que la entrada del terminal.
+  Una cola llena la descarta y la cuenta en `teclas_perdidas`. No toca el
+  estado del traductor: una secuencia del terminal cortada sigue con sus
+  bytes siguientes, y el evento queda en la cola en el orden en que llegó.
 - **Ocupación** (`textses_ocupado_inicio` y `textses_ocupado_fin`; D-271, 7):
   el tiempo máximo que una petición ocupa el servidor, en µs, entre la
   recepción y el fin de todo su trabajo. Un fin sin inicio, o un segundo

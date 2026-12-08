@@ -760,6 +760,11 @@ void textses_entrada(struct textses *s, const uint8_t *p, uint32_t n, uint64_t m
         entrada_byte(s, p[i], ms);
 }
 
+void textses_tecla_poner(struct textses *s, const struct textses_tecla *t)
+{
+    encolar(s, t->caracter, t->scan, t->estado, t->no_caracter, t->tiempo);
+}
+
 int textses_tecla_ver(const struct textses *s, struct textses_tecla *t)
 {
     if (s->cola_n == 0)

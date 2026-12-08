@@ -139,6 +139,12 @@ extern const uint32_t textses_prefijo_largo;
 
 /* Bytes received from the terminal at time ms. */
 void textses_entrada(struct textses *s, const uint8_t *p, uint32_t n, uint64_t ms);
+/* A neutral key event already decoded by its backend (Spec H8, R2; D-309, 4):
+ * the same queue and the same enqueuing as textses_entrada, so a full queue
+ * drops the key and counts it in teclas_perdidas. It does not touch the state
+ * of the terminal translator: a sequence cut in the input of the terminal
+ * goes on with its next bytes. */
+void textses_tecla_poner(struct textses *s, const struct textses_tecla *t);
 /* 1 and the first key (removed with sacar), or 0 if the queue is empty. */
 int textses_tecla_ver(const struct textses *s, struct textses_tecla *t);
 int textses_tecla_sacar(struct textses *s, struct textses_tecla *t);

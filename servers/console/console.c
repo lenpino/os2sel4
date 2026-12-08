@@ -14,6 +14,11 @@
  * most one burst drawn from the buffer, only with what changed (D-271, 3).
  * The data stay in the transfer window: no intermediate copy (D-271, 2).
  *
+ * Console of Spec H8 (R2; D-306, D-307): the drawing and the input go through
+ * the contracts and the minimal router of lib/consola. The serial backend of
+ * COM1 (serie.c) is behind them; the requests of text work on the session of
+ * the caller, which with one session is the active one.
+ *
  * With OS2_TEXT_REGISTRO (test image h6ba only; Spec H6b, R6), every text
  * request is logged on COM2 as it arrives, before any check: «consola: text
  * <op> pid=<p> tid=<t>» and its inputs (the bytes as n=, suma= and texto=).
@@ -30,12 +35,12 @@
 #include "gen_xfer_demux.h"
 #include "gen_task_client.h"
 #include "clock.h"
+#include "consola.h"
 #include "objref.h"
 #include "kal42_boot.h"
+#include "serie.h"
 #include "srvloop.h"
 #include "textses.h"
-#include "uart.h"
-#include "uart_rx.h"
 
 /* Neutral properties of console.query (D-60). */
 #define FLAG_CARACTERES 0x1u
@@ -48,9 +53,6 @@
 #define CLASE_DISPOSITIVO 2u   /* io.query: character device */
 #define MAX_REFS 256u
 
-/* COM1 with the I/O port cap of servers.toml (D-61). */
-static const struct uart_dev uart = { GEN_SLOT_IOPORT, UART_COM1 };
-
 static struct objref_ent refs[MAX_REFS];
 static uint32_t vigente[GEN_MAX_TASKS];
 static struct objref_tabla tabla;
@@ -60,21 +62,15 @@ _Static_assert(TEXTSES_CELDAS * 2u <= GEN_WINDOW_BYTES, "the screen does not fit
 
 static struct textses sesion;
 
+/* The router (D-306): one session, and the output backends of the image. */
+static const struct consola_salida *const salidas[] = { &serie_salida };
+static struct consola cons;
+
 /* Counters of text.stats (D-271, 7). */
 static struct {
     uint32_t peticiones, com1, rafaga_max, ocupado_max_us, redibujos;
 } cont;
 
-
-/* The UART error is logged on COM2 (seL4_DebugPutChar). */
-static void registrar_error(const char *donde, seL4_Error err)
-{
-    kal42_puts("consola: error de seL4 ");
-    kal42_put_dec(err);
-    kal42_puts(" en ");
-    kal42_puts(donde);
-    kal42_puts("\n");
-}
 
 static uint64_t ahora_ns(void)
 {
@@ -83,15 +79,7 @@ static uint64_t ahora_ns(void)
     return clock_now(&t) == OS_OK ? os_instant_v(t) : 0;
 }
 
-/* --- The UART: a single receive path and the bounded wait (D-271, 6) ------------------ */
-
-/* Limit of the wait for LSR.THRE before one byte (not observed: a choice of
- * os2sel4, about 115 bytes at 115 200 baud; a 16550 that works empties its
- * holding register in 87 µs). Beyond it, IO_ERROR (decision 22 of S8). */
-#define ESPERA_TX_MAX_NS 10000000ull
-
-static struct uart_rx_cont rx;
-static uint32_t tx_agotadas, irq_vacias;
+static uint32_t irq_vacias;
 
 static void despertar(void);
 
@@ -102,130 +90,6 @@ static struct espera {
     uint32_t kind, pid;
 } esperas[GEN_DEFERRED_SLOTS_CONSOLE];
 static uint32_t esperas_ini, esperas_n;
-static seL4_Error rx_err;   /* error of the last register read that failed */
-
-static int leer_registro(void *arg, uint32_t reg, uint8_t *v)
-{
-    seL4_Error err = uart_leer(&uart, reg, v);
-
-    (void)arg;
-    if (err != seL4_NoError)
-        rx_err = err;
-    return err != seL4_NoError;
-}
-
-static void entregar(void *arg, const uint8_t *p, uint32_t n)
-{
-    os_instant_t t = os_instant(0);
-
-    (void)arg;
-    clock_now(&t);
-    textses_entrada(&sesion, p, n, clock_ms_count(t));
-}
-
-/*
- * The single drain (D-271, 6, A): used by the IRQ 4 and by the wait of the
- * transmitter, with the same queue and counters. *lsr gets the last LSR.
- * Returns seL4_NoError or the error of the read that failed.
- */
-static seL4_Error drenar(uint8_t *lsr)
-{
-    rx_err = seL4_NoError;
-    return uart_rx_drenar(leer_registro, 0, entregar, 0, &rx, lsr) < 0 ? rx_err : seL4_NoError;
-}
-
-/* One burst: bytes sent, the first UART error, whether the wait of the
- * transmitter reached its limit, with the time it measured, and whether the
- * clock failed during it. */
-struct rafaga {
-    uint32_t n;
-    seL4_Error err;
-    int agotada;
-    uint64_t agotada_us;
-    int sin_reloj;
-};
-
-/* The first and the last reading of the clock in one wait of the transmitter:
- * only for the line of an exhausted wait (docs/incidencias.md, I-2). */
-struct lecturas {
-    int hay;
-    uint64_t primera, ultima;
-};
-
-static int reloj_ns(void *arg, uint64_t *ns)
-{
-    struct lecturas *l = arg;
-    os_instant_t t = os_instant(0);
-
-    if (clock_now(&t) != OS_OK)
-        return 1;
-    *ns = os_instant_v(t);
-    if (!l->hay)
-        l->primera = *ns;
-    l->hay = 1;
-    l->ultima = *ns;
-    return 0;
-}
-
-/* Waits for THRE draining the receive FIFO meanwhile (D-271, 6), with a limit
- * that holds whatever the clock does (lib/uart, BUG-009), and writes c. */
-static void enviar(struct rafaga *r, uint8_t c)
-{
-    struct lecturas l = { 0, 0, 0 };
-
-    rx_err = seL4_NoError;
-    switch (uart_tx_esperar(leer_registro, 0, entregar, 0, &rx, reloj_ns, &l, ESPERA_TX_MAX_NS)) {
-    case UART_TX_LISTO:
-        break;
-    case UART_TX_FALLA_UART:
-        r->err = rx_err;
-        return;
-    case UART_TX_AGOTADA:
-        r->agotada = 1;
-        r->agotada_us = (l.ultima - l.primera) / 1000u;
-        tx_agotadas++;
-        return;
-    case UART_TX_FALLA_RELOJ:
-        r->sin_reloj = 1;
-        return;
-    }
-    r->err = uart_escribir_thr(&uart, c);
-    if (r->err == seL4_NoError)
-        r->n++;
-}
-
-static void emitir(void *arg, const uint8_t *p, uint32_t n)
-{
-    struct rafaga *r = arg;
-    uint32_t i;
-
-    for (i = 0; i < n && r->err == seL4_NoError && !r->agotada && !r->sin_reloj; i++)
-        enviar(r, p[i]);
-}
-
-/* The failure of a burst, on COM2: the seL4 error or the exhausted wait. */
-static int fallo_rafaga(const struct rafaga *r, const char *donde)
-{
-    if (r->agotada) {
-        kal42_puts("consola: espera del transmisor agotada en ");
-        kal42_puts(donde);
-        kal42_puts(" us=");
-        kal42_put_dec(r->agotada_us);
-        kal42_puts("\n");
-        return 1;
-    }
-    if (r->sin_reloj) {
-        kal42_puts("consola: reloj fallido en la espera del transmisor en ");
-        kal42_puts(donde);
-        kal42_puts("\n");
-        return 1;
-    }
-    if (r->err != seL4_NoError) {
-        registrar_error(donde, r->err);
-        return 1;
-    }
-    return 0;
-}
 
 /* --- Bursts of the text session ------------------------------------------------------- */
 
@@ -255,36 +119,32 @@ static void medir(void)
 }
 
 /*
- * Ends a request of the session: draws the pending changes in a single burst
- * (nothing in stream mode) and updates the counters. IO_ERROR if the UART
- * fails; the buffer keeps the change and the next full redraw sends it.
+ * Ends a request of the session: the outputs draw the pending changes of the
+ * active session in a single burst (nothing in stream mode) and the counters
+ * are updated. IO_ERROR if an output fails; the backend logs it.
  */
 static enum os_status dibujar(const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError, 0, 0, 0 };
+    struct textses *activa = consola_activa(&cons);
+    struct consola_res r;
 
-    if (sesion.modo == TEXTSES_PANTALLA && sesion.prefijo)
+    if (activa->modo == TEXTSES_PANTALLA && activa->prefijo)
         cont.redibujos++;
-    textses_dibujar(&sesion, emitir, &r);
-    contar_bytes(r.n);
+    r = consola_dibujar(&cons, donde);
+    contar_bytes(r.enviados);
     despertar();   /* keys drained while waiting for the transmitter */
-    if (fallo_rafaga(&r, donde)) {
-        textses_desalinear(&sesion);
-        return OS_IO_ERROR;
-    }
-    return OS_OK;
+    return r.falla ? OS_IO_ERROR : OS_OK;
 }
 
-/* Writes the whole buf; IO_ERROR if the UART fails or the wait of the
- * transmitter reaches its limit (S8 decision 22; D-271, 6, C). */
+/* Writes the whole buf outside the session; IO_ERROR if an output fails or
+ * the wait of the transmitter reaches its limit (S8 decision 22; D-271, 6, C). */
 static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *escritos, const char *donde)
 {
-    struct rafaga r = { 0, seL4_NoError, 0, 0, 0 };
+    struct consola_res r = consola_directo(&cons, buf, n, donde);
 
-    emitir(&r, buf, n);
-    *escritos = r.n;
+    *escritos = r.enviados;
     despertar();
-    return fallo_rafaga(&r, donde) ? OS_IO_ERROR : OS_OK;
+    return r.falla ? OS_IO_ERROR : OS_OK;
 }
 
 /* --- console: servers and native processes (D-125; S8 decision 42) ------------------- */
@@ -305,7 +165,6 @@ enum os_status kal42_ipc_console_write(const struct gen_caller *caller, const ui
      * screen mode the next drawing is a full redraw. */
     st = escribir_todo(buf, buf_len, written, "console.write");
     contar_bytes(*written);
-    textses_desalinear(&sesion);
     return st;
 }
 
@@ -460,10 +319,8 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     if (sesion.modo == TEXTSES_FLUJO) {
         st = escribir_todo(buf, buf_len, &n, "io.write");
         contar_bytes(n);
-        struct rafaga nada = { 0, seL4_NoError, 0, 0, 0 };
-
         textses_escribir(&sesion, buf, n);
-        textses_dibujar(&sesion, emitir, &nada);   /* stream: forgets the changes, emits nothing */
+        (void)consola_dibujar(&cons, "io.write");   /* stream: forgets the changes, emits nothing */
     } else {
         textses_escribir(&sesion, buf, buf_len);
         st = dibujar("io.write");
@@ -768,7 +625,7 @@ static void tras_peticion(void)
 {
     uint8_t lsr;
 
-    drenar(&lsr);
+    serie_drenar(&lsr);
     despertar();
 }
 
@@ -857,13 +714,13 @@ enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
-    *rx_bytes = rx.bytes;
-    *overruns = rx.desbordes;
-    *line_errors = rx.errores;
+    *rx_bytes = serie_rx.bytes;
+    *overruns = serie_rx.desbordes;
+    *line_errors = serie_rx.errores;
     *keys_lost = sesion.teclas_perdidas;
     *seq_dropped = sesion.secuencias_descartadas;
     *irq_empty = irq_vacias;
-    *tx_timeouts = tx_agotadas;
+    *tx_timeouts = serie_tx_agotadas;
     return OS_OK;
 }
 
@@ -873,16 +730,16 @@ enum os_status kal42_ipc_text_key_stats(const struct gen_caller *caller, uint32_
  * (D-271, 6, A). */
 void srv_notify(uint64_t bits)
 {
-    uint32_t antes = rx.vacias;
+    uint32_t antes = serie_rx.vacias;
     uint8_t lsr;
 
     if ((bits & KAL42_NOTIFY_IRQ) == 0)
         return;
-    drenar(&lsr);
-    if (rx.vacias != antes)
+    serie_drenar(&lsr);
+    if (serie_rx.vacias != antes)
         irq_vacias++;
     seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
-    drenar(&lsr);
+    serie_drenar(&lsr);
     despertar();
 }
 
@@ -924,20 +781,16 @@ static const struct srv_service servicios[] = {
 int main(void)
 {
     static const char saludo[] = "S7 consola\r\n";
-    seL4_Error err;
     uint32_t n;
 
     textses_init(&sesion);   /* before the first drain */
-    err = uart_init(&uart);
-    if (err != seL4_NoError)
-        registrar_error("uart_init", err);
+    consola_init(&cons, &sesion, 1, salidas, sizeof salidas / sizeof salidas[0]);
+    serie_init(&cons);
     escribir_todo((const uint8_t *)saludo, sizeof saludo - 1, &n, "saludo");
 #ifdef GEN_IRQ_PIN_CONSOLE
     /* Keyboard by the IRQ 4 (D-64, D-266), in the images whose servers.toml
      * gives console the interrupt. */
-    err = uart_rx_activar(&uart);
-    if (err != seL4_NoError)
-        registrar_error("uart_rx_activar", err);
+    serie_rx_activar();
 #endif
     objref_init(&tabla, refs, MAX_REFS, vigente, GEN_MAX_TASKS);
     srv_defer_init(GEN_DEFERRED_SLOTS_CONSOLE);

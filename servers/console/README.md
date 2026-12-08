@@ -104,6 +104,27 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
       y las esperas agotadas.
   - Se prueba con la imagen `h6s` (`test/h6s/`).
 
+**Contratos y enrutador (Spec H8, R2; D-306, D-307):** el dibujo y la
+entrada pasan por los contratos y el enrutador mínimo de `lib/consola`. El
+comportamiento es el de antes en todas las imágenes:
+
+- **Backend serie** (`serie.c`, `serie_salida`): es el código del UART que
+  estaba en `console.c`, movido sin cambios. `directo` envía los bytes a
+  COM1 con la espera acotada de LSR.THRE y llama a `textses_desalinear`.
+  En modo flujo esa llamada no hace nada, y en modo pantalla hace que el
+  siguiente dibujo sea un redibujo completo, como antes en
+  `console.write`. `dibujar` dibuja con `textses_dibujar` y, si el UART
+  falla, desalinea. Los bytes de la recepción van al traductor de la sesión
+  activa por `consola_entrada_terminal`.
+- **`console.c`** llama a `consola_directo` en el saludo, en
+  `console.write` y en `io.write` en modo flujo, y a `consola_dibujar` al
+  final de cada petición. Los contadores de `text.stats` y de
+  `text.key_stats` no cambian de significado.
+- Las peticiones de `text` trabajan sobre la sesión del llamador (hoy la
+  única). La IRQ 4 y su confirmación siguen en `console.c`.
+- La selección de backends por imagen (D-311) y los backends VGA y PS/2 son
+  de R3 a R5.
+
 **Registro de `text` (Spec H6b, R6):** compilada con `OS2_TEXT_REGISTRO`,
 solo en la imagen `h6ba` (`test/h6ba/README.md`), la consola escribe en COM2
 cada petición de `text` al recibirla: `consola: text <op> pid=<p> tid=<t>` y

@@ -86,6 +86,11 @@ target_include_directories(os2hijos PUBLIC os2hijos)
 # Pure core of the text session (Spec H6, R4; D-263): neutral, no symbols.
 add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
+# Contracts and minimal router of the console (Spec H8, R2; D-306, D-307):
+# neutral, over the sessions of textses.
+add_library(kal42_consola STATIC consola/consola.c)
+target_include_directories(kal42_consola PUBLIC consola)
+target_link_libraries(kal42_consola PUBLIC textses)
 
 # Private mutex semaphores of the OS/2 personality (Spec SM, R2; D-216 to
 # D-219, D-246): the OS/2 server. Neutral code.
@@ -221,7 +226,7 @@ endfunction()
 
 foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos textses os2sem os2term
         os2sel4_clients
-        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_pipes kal42_objclient os2sel4_lx os2sel4_os2exec
+        os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_pipes kal42_consola kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
     target_compile_options(${lib} PRIVATE -Wall -Wextra -Werror)
     os2sel4_freestanding(${lib})

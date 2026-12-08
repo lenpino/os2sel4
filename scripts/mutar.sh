@@ -4,7 +4,8 @@
 # lib/os2sem, lib/os2term, lib/files (the LFS and the PFS of ram and bootfs
 # since Spec H7, R1), lib/textses (Spec H6, R4),
 # monitor/ldt.c (Spec H6b, R8), the thread exit sequence of lib/os2exec and,
-# since Spec H7 (R2), lib/os2hijos and lib/os2bloque and (R4) lib/pipes).
+# since Spec H7 (R2), lib/os2hijos and lib/os2bloque and (R4) lib/pipes,
+# and since Spec H8 (R2) lib/consola).
 # Writes out/calidad/mutacion.json and .txt with the score and the surviving
 # mutants; it only measures. The mutants run in copies of the tree under
 # out/mutantes/.

@@ -1,0 +1,14 @@
+lib/textses: 95 muertos, 12 sobrevivientes, 6 inválidos, 3 sin cobertura, puntuación 88.8 %
+
+lib/textses/textses.c:26 [REL] < -> <=    if (desde < s->desde[fila])
+lib/textses/textses.c:28 [REL] > -> >=    if (hasta > s->hasta[fila])
+lib/textses/textses.c:189 [REL] > -> >=    return v > max ? max : v;
+lib/textses/textses.c:278 [REL] > -> >=    a->p[a->n - 1] = (uint16_t)(v > 9999u ? 9999u : v);
+lib/textses/textses.c:286 [REL] < -> <=    if (a->n < TEXTSES_ANSI_PARAMS)
+lib/textses/textses.c:298 [REL] > -> >=    if (a->n > TEXTSES_ANSI_PARAMS)
+lib/textses/textses.c:374 [REL] > -> >=    if (cuenta > TEXTSES_CELDAS - inicio)
+lib/textses/textses.c:412 [REL] > -> >=    if (cuenta > TEXTSES_CELDAS - inicio)
+lib/textses/textses.c:424 [REL] > -> >=    return v > max ? max : v;
+lib/textses/textses.c:805 [REL] > -> >=    us = ns > o->t0 ? (ns - o->t0) / 1000u : 0;
+lib/textses/textses.c:806 [REL] > -> >=    if (us > 0xFFFFFFFFu)
+lib/textses/textses.c:808 [REL] > -> >=    if (us > o->max_us)
