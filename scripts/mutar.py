@@ -6,8 +6,11 @@ Usage: python3 -I scripts/mutar.py [--out FILE] [--max-por-modulo N] [--jobs N] 
     invalido         it does not build (the host tests build with -Werror)
     muerto           the tests fail or time out
     sobreviviente    the tests pass: a missing test or an equivalent mutation
-    sin cobertura    its line is not executed by any host test (no test can
-                     kill it; it is listed apart and is not in the score)
+    sin cobertura    gcov does not report its line as executed by any host
+                     test; it is listed apart, with its line and the reason
+                     («contador 0», or «sin registro de gcov» when the
+                     compiler folded the line into another), and is not in
+                     the score
   score = muertos / (muertos + sobrevivientes), over the mutants on lines that
   the tests execute. Only measures; no threshold fails (D-233).
 
@@ -179,7 +182,7 @@ def covered_lines():
     if not any((ROOT / "out/cobertura").rglob("*.gcda")):
         metricas.ejecutar_pruebas_con_cobertura([])
     lines, _ = metricas.leer_gcov()
-    return {k for k, c in lines.items() if c > 0}
+    return {k for k, c in lines.items() if c > 0}, set(lines)
 
 
 def make_tree(dest):
@@ -210,7 +213,7 @@ def main(argv):
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 4) // 2))
     ap.add_argument("--solo")
     args = ap.parse_args(argv[1:])
-    covered = covered_lines()
+    covered, registered = covered_lines()
     modules = [m for m in MODULES if not args.solo or args.solo in m["nombre"]]
 
     plan, sin_cobertura = [], {}
@@ -223,7 +226,14 @@ def main(argv):
                 if (f, line) in covered:
                     todo.append((mod, f, line, mu, text))
                 else:
-                    sin_cobertura.setdefault(mod["nombre"], []).append((f, line, mu[3]))
+                    # gcov has no record of a line the compiler folded into
+                    # another (for example a «return 0» merged with its test at
+                    # -O1): that is not the same as a line that never ran.
+                    motivo = "contador 0" if (f, line) in registered else "sin registro de gcov"
+                    sin_cobertura.setdefault(mod["nombre"], []).append(
+                        {"modulo": mod["nombre"], "archivo": f, "linea": line, "motivo": motivo, "operador": mu[3],
+                         "original": text[mu[0]:mu[1]].strip(), "mutado": mu[2],
+                         "contexto": text.splitlines()[line - 1].strip()})
         plan.extend(select(todo, args.max_por_modulo))
     print(f"mutar: {len(plan)} mutantes en líneas cubiertas, "
           f"{sum(len(v) for v in sin_cobertura.values())} en líneas sin cobertura, {args.jobs} trabajos", flush=True)
@@ -284,7 +294,10 @@ def main(argv):
     for v in list(summary.values()) + [tot]:
         n = v["muertos"] + v["sobrevivientes"]
         v["puntuacion"] = round(100 * v["muertos"] / n, 1) if n else None
-    result = {"modulos": summary, "total": tot, "sobrevivientes": survivors,
+    # Spec H8, R3: every mutant in a line without coverage, with its line,
+    # as the survivors (a count alone cannot be checked).
+    uncovered = [m for mod in modules for m in sin_cobertura.get(mod["nombre"], [])]
+    result = {"modulos": summary, "total": tot, "sobrevivientes": survivors, "sin_cobertura": uncovered,
               "operadores": ["REL", "LIM", "DEL", "RET"]}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -292,6 +305,10 @@ def main(argv):
            f"{v['sin_cobertura']} sin cobertura, puntuación {v['puntuacion']} %" for n, v in summary.items()]
     txt.append("")
     txt += [f"{s['archivo']}:{s['linea']} [{s['operador']}] {s['original']} -> {s['mutado']}    {s['contexto']}" for s in survivors]
+    if uncovered:
+        txt += ["", "sin cobertura:"]
+        txt += [f"{s['archivo']}:{s['linea']} ({s['motivo']}) [{s['operador']}] {s['original']} -> {s['mutado']}    "
+                f"{s['contexto']}" for s in uncovered]
     Path(args.out).with_suffix(".txt").write_text("\n".join(txt) + "\n", encoding="utf-8")
     print(f"mutar: puntuación {tot['puntuacion']} %, {tot['muertos']} muertos, {tot['sobrevivientes']} sobrevivientes, "
           f"{tot['invalidos']} inválidos, {tot['sin_cobertura']} sin cobertura (detalle en {args.out})")

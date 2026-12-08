@@ -18,7 +18,8 @@
 # COM1, D-311).
 # Prints the measurements of console («consola med vga …») per case.
 # Keeps the evidence in out/corridas/h8r3/<date and time>-A/ with the commit
-# and the SHA-256 of the binaries.
+# and the SHA-256 of the binaries, and copies serial.log and com1.log to
+# out/A-h8v/ for scripts/ci.sh (run-A, since Spec H8, R4).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -117,6 +118,9 @@ tr -d '\r' < "$LOG" | grep -aE '^(H8V med |consola med vga )' | tee "$DIR/medici
 git -C "$ROOT" rev-parse HEAD > "$DIR/commit.txt"
 git -C "$ROOT" status --short >> "$DIR/commit.txt"
 (cd "$IMG" && shasum -a 256 kernel.elf32 roottask.elf) > "$DIR/sha256.txt"
+# scripts/ci.sh (run-A) takes the serial logs from out/A-h8v/, like the other tests.
+cp "$LOG" "$IMG/serial.log"
+cp "$COM1_LOG" "$IMG/com1.log" 2>/dev/null || : > "$IMG/com1.log"
 echo "test-h8v: evidencia en ${DIR#"$ROOT"/}"
 if [ "$RC" = 0 ]; then
     echo "test-h8v: «H8V OK A», los 8 casos iguales a la pantalla esperada"
