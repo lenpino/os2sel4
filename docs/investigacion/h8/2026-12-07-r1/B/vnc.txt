@@ -1,0 +1,13 @@
+$ h8_vnc.py info
+h8_vnc: RFB 003.008 tipos_de_seguridad=[1]
+$ h8_vnc.py captura out/corridas/h8r1/2026-12-07T222821-B/pantalla-arranque.png
+h8_vnc: RFB 003.008 «os2sel4-B» 720x400 guardado en out/corridas/h8r1/2026-12-07T222821-B/pantalla-arranque.png
+$ vmrun captureScreen
+Error: Anonymous guest operations are not allowed on this virtual machine. You must call VixVM_LoginInGuest before performing guest operations
+$ h8_vnc.py teclas spc
+h8_vnc: RFB 003.008 «os2sel4-B» enviadas 1 combinaciones
+$ h8_vnc.py captura out/corridas/h8r1/2026-12-07T222821-B/pantalla-patron.png
+h8_vnc: RFB 003.008 «os2sel4-B» 720x400 guardado en out/corridas/h8r1/2026-12-07T222821-B/pantalla-patron.png
+$ h8_vnc.py teclas a shift+a ctrl+a esc f5 f12 home end pgup pgdn insert delete caps_lock a caps_lock ret up
+h8_vnc: RFB 003.008 «os2sel4-B» enviadas 17 combinaciones
+lineas_irq1_por_vnc=52

@@ -1,0 +1,289 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xa14000 end=0xa30088 size=0x1c088 name='/Users/lenpino/os2sel4/out/A-h8/roottask.elf'
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9fc00 type 1
+	Physical Memory Region from 9fc00 size 400 type 2
+	Physical Memory Region from f0000 size 10000 type 2
+	Physical Memory Region from 100000 size 1fee0000 type 1
+Adding physical memory region 0x100000-0x1ffe0000
+	Physical Memory Region from 1ffe0000 size 20000 type 2
+	Physical Memory Region from fffc0000 size 40000 type 2
+Multiboot gave us no video information
+ACPI: RSDP paddr=0xf52a0
+ACPI: RSDP vaddr=0xf52a0
+ACPI: RSDT paddr=0x1ffe2327
+ACPI: RSDT vaddr=0x1ffe2327
+Warning: Your kernel was not compiled for the current microarchitecture.
+Kernel loaded to: start=0x100000 end=0xa13000 size=0x913000 entry=0x100361
+ACPI: RSDT paddr=0x1ffe2327
+ACPI: RSDT vaddr=0x1ffe2327
+ACPI: FADT paddr=0x1ffe21db
+ACPI: FADT vaddr=0x1ffe21db
+ACPI: FADT flags=0x80a5
+ACPI: MADT paddr=0x1ffe224f
+ACPI: MADT vaddr=0x1ffe224f
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=0 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x0
+ACPI: MADT_ISO bus=0 source=5 gsi=0x005 flags=0xd
+ACPI: MADT_ISO bus=0 source=9 gsi=0x009 flags=0xd
+ACPI: MADT_ISO bus=0 source=10 gsi=0x00a flags=0xd
+ACPI: MADT_ISO bus=0 source=11 gsi=0x00b flags=0xd
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0x16000 v_entry=0x405f1b v_start=0x400000 v_end=0x416000 p_start=0xa31000 p_end=0xa47000
+Moving loaded userland images to final location: from=0xa31000 to=0xa13000 size=0x16000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+Available phys memory regions: 1
+  [100000..1ffe0000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000a29000)
+Booting all finished, dropped to user space
+H8 inicio config=A seL4=16.0.0
+H8 com2 lcr=0x3 mcr=0xb lsr=0x60 msr=0xb0 scr=0x0
+H8 vga momento=arranque misc=67 crtc_base=0x3d4
+H8 vga seq indice_previo=00 valores=03,00,03,00,02
+H8 vga crtc indice_previo=0f valores=5f,4f,50,82,55,81,bf,1f,00,4f,0d,0e,00,00,02,80,9c,8e,8f,28,1f,96,b9,a3,ff
+H8 vga gc indice_previo=05 valores=00,00,00,00,00,10,0e,0f,ff
+H8 vga ac indice_previo=20 valores=00,01,02,03,04,05,14,07,38,39,3a,3b,3c,3d,3e,3f,0c,00,0f,08,00
+H8 bda disponible=1 com=03f8,02f8,0000,0000 equipo=4427 modo_449=03 columnas_44a=0050 pagina_44c=1000 cursor_450=0800 forma_460=0607 crtc_463=03d4 filas_484=18 alto_485=0010
+H8 untyped dispositivo cap=42 paddr=0x0 bits=20 fin=0x100000 cubre_vga=1
+H8 untyped dispositivo cap=43 paddr=0x1ffe0000 bits=17 fin=0x20000000
+H8 untyped dispositivo cap=44 paddr=0x20000000 bits=29 fin=0x40000000
+H8 untyped dispositivo cap=45 paddr=0x40000000 bits=30 fin=0x80000000
+H8 untyped dispositivo cap=46 paddr=0x80000000 bits=30 fin=0xc0000000
+H8 untyped dispositivo cap=47 paddr=0xc0000000 bits=29 fin=0xe0000000
+H8 untyped dispositivo cap=48 paddr=0xe0000000 bits=28 fin=0xf0000000
+H8 untyped dispositivo cap=49 paddr=0xf0000000 bits=27 fin=0xf8000000
+H8 untyped dispositivo cap=50 paddr=0xf8000000 bits=26 fin=0xfc000000
+H8 untyped dispositivo cap=51 paddr=0xfc000000 bits=25 fin=0xfe000000
+H8 untyped dispositivo cap=52 paddr=0xfe000000 bits=23 fin=0xfe800000
+H8 untyped dispositivo cap=53 paddr=0xfe800000 bits=22 fin=0xfec00000
+H8 untyped dispositivo cap=54 paddr=0xfec01000 bits=12 fin=0xfec02000
+H8 untyped dispositivo cap=55 paddr=0xfec02000 bits=13 fin=0xfec04000
+H8 untyped dispositivo cap=56 paddr=0xfec04000 bits=14 fin=0xfec08000
+H8 untyped dispositivo cap=57 paddr=0xfec08000 bits=15 fin=0xfec10000
+H8 untyped dispositivo cap=58 paddr=0xfec10000 bits=16 fin=0xfec20000
+H8 untyped dispositivo cap=59 paddr=0xfec20000 bits=17 fin=0xfec40000
+H8 untyped dispositivo cap=60 paddr=0xfec40000 bits=18 fin=0xfec80000
+H8 untyped dispositivo cap=61 paddr=0xfec80000 bits=19 fin=0xfed00000
+H8 untyped dispositivo cap=62 paddr=0xfed00000 bits=20 fin=0xfee00000
+H8 untyped dispositivo cap=63 paddr=0xfee01000 bits=12 fin=0xfee02000
+H8 untyped dispositivo cap=64 paddr=0xfee02000 bits=13 fin=0xfee04000
+H8 untyped dispositivo cap=65 paddr=0xfee04000 bits=14 fin=0xfee08000
+H8 untyped dispositivo cap=66 paddr=0xfee08000 bits=15 fin=0xfee10000
+H8 untyped dispositivo cap=67 paddr=0xfee10000 bits=16 fin=0xfee20000
+H8 untyped dispositivo cap=68 paddr=0xfee20000 bits=17 fin=0xfee40000
+H8 untyped dispositivo cap=69 paddr=0xfee40000 bits=18 fin=0xfee80000
+H8 untyped dispositivo cap=70 paddr=0xfee80000 bits=19 fin=0xfef00000
+H8 untyped dispositivo cap=71 paddr=0xfef00000 bits=20 fin=0xff000000
+H8 untyped dispositivo cap=72 paddr=0xff000000 bits=23 fin=0xff800000
+H8 untyped dispositivo cap=73 paddr=0xff800000 bits=22 fin=0xffc00000
+H8 untyped dispositivo cap=74 paddr=0xffc00000 bits=21 fin=0xffe00000
+H8 untyped dispositivo cap=75 paddr=0xffe00000 bits=20 fin=0xfff00000
+H8 untyped dispositivo cap=76 paddr=0xfff00000 bits=19 fin=0xfff80000
+H8 untyped dispositivo cap=77 paddr=0xfff80000 bits=18 fin=0xfffc0000
+H8 untyped dispositivo cap=78 paddr=0xfffc0000 bits=17 fin=0xfffe0000
+H8 untyped dispositivo cap=79 paddr=0xfffe0000 bits=16 fin=0xffff0000
+H8 untyped dispositivo cap=80 paddr=0xffff0000 bits=15 fin=0xffff8000
+H8 untyped dispositivo cap=81 paddr=0xffff8000 bits=14 fin=0xffffc000
+H8 untyped dispositivo cap=82 paddr=0xffffc000 bits=13 fin=0xffffe000
+H8 untyped dispositivo cap=83 paddr=0xffffe000 bits=12 fin=0xfffff000
+H8 untyped dispositivo cap=84 paddr=0xfffff000 bits=11 fin=0xfffff800
+H8 untyped dispositivo cap=85 paddr=0xfffff800 bits=10 fin=0xfffffc00
+H8 untyped dispositivo cap=86 paddr=0xfffffc00 bits=9 fin=0xfffffe00
+H8 untyped dispositivo cap=87 paddr=0xfffffe00 bits=8 fin=0xffffff00
+H8 untyped dispositivo cap=88 paddr=0xffffff00 bits=7 fin=0xffffff80
+H8 untyped dispositivo cap=89 paddr=0xffffff80 bits=6 fin=0xffffffc0
+H8 untyped dispositivo cap=90 paddr=0xffffffc0 bits=5 fin=0xffffffe0
+H8 untyped dispositivo cap=91 paddr=0xffffffe0 bits=4 fin=0xfffffff0
+H8 untyped dispositivo cap=92 paddr=0x100000000 bits=32 fin=0x200000000
+H8 untyped dispositivo cap=93 paddr=0x200000000 bits=33 fin=0x400000000
+H8 untyped dispositivo cap=94 paddr=0x400000000 bits=34 fin=0x800000000
+H8 untyped dispositivo cap=95 paddr=0x800000000 bits=35 fin=0x1000000000
+H8 untyped dispositivo cap=96 paddr=0x1000000000 bits=36 fin=0x2000000000
+H8 untyped dispositivo cap=97 paddr=0x2000000000 bits=37 fin=0x4000000000
+H8 untyped dispositivo cap=98 paddr=0x4000000000 bits=38 fin=0x8000000000
+H8 untyped dispositivo cap=99 paddr=0x8000000000 bits=46 fin=0x408000000000
+H8 untyped dispositivo cap=100 paddr=0x408000000000 bits=45 fin=0x608000000000
+H8 untyped dispositivo cap=101 paddr=0x608000000000 bits=44 fin=0x708000000000
+H8 untyped dispositivo cap=102 paddr=0x708000000000 bits=43 fin=0x788000000000
+H8 untyped dispositivo cap=103 paddr=0x788000000000 bits=42 fin=0x7c8000000000
+H8 untyped dispositivo cap=104 paddr=0x7c8000000000 bits=41 fin=0x7e8000000000
+H8 untyped dispositivo cap=105 paddr=0x7e8000000000 bits=40 fin=0x7f8000000000
+H8 untyped dispositivo cap=106 paddr=0x7f8000000000 bits=39 fin=0x800000000000
+H8 untyped resumen total=95 dispositivo=65 ram=30
+H8 vga untyped cap=42 dispositivo=1 paddr=0x0 bits=20
+H8 vga frame slot=324 paddr=0xb8000 vaddr=0x10000000 map_err=0
+H8 vga frame slot=325 paddr=0xb9000 vaddr=0x10001000 map_err=0
+H8 vga frame slot=326 paddr=0xba000 vaddr=0x10002000 map_err=0
+H8 vga frame slot=327 paddr=0xbb000 vaddr=0x10003000 map_err=0
+H8 vga frame slot=328 paddr=0xbc000 vaddr=0x10004000 map_err=0
+H8 vga frame slot=329 paddr=0xbd000 vaddr=0x10005000 map_err=0
+H8 vga frame slot=330 paddr=0xbe000 vaddr=0x10006000 map_err=0
+H8 vga frame slot=331 paddr=0xbf000 vaddr=0x10007000 map_err=0
+H8 pantalla momento=arranque fila=00 texto=|SeaBIOS (version rel-1.16.3-0-ga6ed6b701f0a-prebuilt.qemu.org)                  | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=01 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=02 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=03 texto=|iPXE (http://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+1EFD0E60+1EF30E60 CA00      | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=04 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=05 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=06 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=07 texto=|Booting from ROM...                                                             | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=08 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=09 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=0a texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=0b texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=0c texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=0d texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=0e texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=0f texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=10 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=11 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=12 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=13 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=14 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=15 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=16 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=17 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fila=18 texto=|                                                                                | atr=0707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707070707
+H8 pantalla momento=arranque fnv=0x40fd8c1b
+H8 acpi rsdp revision=0 oem=BOCHS  rsdt=0x1ffe2327 suma_ok=1
+H8 acpi tabla paddr=0x1ffe21db firma=FACP largo=116 revision=1 suma_ok=1
+H8 fadt revision=1 largo=116 iapc_boot_arch=0x0
+H8 acpi tabla paddr=0x1ffe224f firma=APIC largo=120 revision=3 suma_ok=1
+H8 madt lapic=0xfee00000 flags=0x1 largo=120
+H8 madt entrada tipo=0 largo=8 cpu=0 apic_id=0 flags=0x1
+H8 madt entrada tipo=1 largo=12 ioapic_indice=0 ioapic_id=0 direccion=0xfec00000 gsib=0
+H8 madt entrada tipo=2 largo=10 bus=0 fuente=0 gsi=2 flags=0x0
+H8 madt entrada tipo=2 largo=10 bus=0 fuente=5 gsi=5 flags=0xd
+H8 madt entrada tipo=2 largo=10 bus=0 fuente=9 gsi=9 flags=0xd
+H8 madt entrada tipo=2 largo=10 bus=0 fuente=10 gsi=10 flags=0xd
+H8 madt entrada tipo=2 largo=10 bus=0 fuente=11 gsi=11 flags=0xd
+H8 madt entrada tipo=4 largo=6 cpu=0xff flags=0x0 lint=1
+H8 irq1 madt override=0 gsi=1 flags=0x0 ioapic_indice=0 pin=1
+H8 acpi tabla paddr=0x1ffe22c7 firma=HPET largo=56 revision=1 suma_ok=1
+H8 acpi tabla paddr=0x1ffe22ff firma=WAET largo=40 revision=1 suma_ok=1
+H8 i8042 estado_inicial=1c
+H8 i8042 comando_inicial=61
+H8 pausa: pulse una tecla (espacio) para escribir el patron
+H8 sondeo estado=1d byte=39
+H8 sondeo estado=1d byte=b9
+H8 vga patron escrito fnv_esperado=0x84b257b7 fnv_leido=0x84b257b7 bytes_distintos=0
+H8 vga momento=patron misc=67 crtc_base=0x3d4
+H8 vga seq indice_previo=00 valores=03,00,03,00,02
+H8 vga crtc indice_previo=0f valores=5f,4f,50,82,55,81,bf,1f,00,4f,0d,0e,00,00,02,80,9c,8e,8f,28,1f,96,b9,a3,ff
+H8 vga gc indice_previo=05 valores=00,00,00,00,00,10,0e,0f,ff
+H8 vga ac indice_previo=20 valores=00,01,02,03,04,05,14,07,38,39,3a,3b,3c,3d,3e,3f,0c,00,0f,08,00
+H8 i8042 conjunto ack1=fa ack2=fa valor=41
+H8 irq1 get_ioapic ioapic=0 pin=1 nivel=0 polaridad=0 err=0
+H8 i8042 comando_antes_irq=61
+H8 teclado listo
+H8 irq1 n=1 sin_datos=1
+H8 irq1 n=2 estado=1d byte=1e
+H8 irq1 n=3 estado=1d byte=9e
+H8 irq1 n=4 estado=1d byte=2a
+H8 irq1 n=5 estado=1d byte=1e
+H8 irq1 n=6 estado=1d byte=9e
+H8 irq1 n=7 estado=1d byte=aa
+H8 irq1 n=8 estado=1d byte=1d
+H8 irq1 n=9 estado=1d byte=1e
+H8 irq1 n=10 estado=1d byte=9e
+H8 irq1 n=11 estado=1d byte=9d
+H8 irq1 n=12 estado=1d byte=1d
+H8 irq1 n=13 estado=1d byte=2e
+H8 irq1 n=14 estado=1d byte=ae
+H8 irq1 n=15 estado=1d byte=9d
+H8 irq1 n=16 estado=1d byte=1d
+H8 irq1 n=17 estado=1d byte=2c
+H8 irq1 n=18 estado=1d byte=ac
+H8 irq1 n=19 estado=1d byte=9d
+H8 irq1 n=20 estado=1d byte=01
+H8 irq1 n=21 estado=1d byte=81
+H8 irq1 n=22 estado=1d byte=3f
+H8 irq1 n=23 estado=1d byte=bf
+H8 irq1 n=24 estado=1d byte=40
+H8 irq1 n=25 estado=1d byte=c0
+H8 irq1 n=26 estado=1d byte=41
+H8 irq1 n=27 estado=1d byte=c1
+H8 irq1 n=28 estado=1d byte=42
+H8 irq1 n=29 estado=1d byte=c2
+H8 irq1 n=30 estado=1d byte=43
+H8 irq1 n=31 estado=1d byte=c3
+H8 irq1 n=32 estado=1d byte=44
+H8 irq1 n=33 estado=1d byte=c4
+H8 irq1 n=34 estado=1d byte=57
+H8 irq1 n=35 estado=1d byte=d7
+H8 irq1 n=36 estado=1d byte=58
+H8 irq1 n=37 estado=1d byte=d8
+H8 irq1 n=38 estado=1d byte=e0
+H8 irq1 n=38 estado=1d byte=47
+H8 irq1 n=39 estado=1d byte=e0
+H8 irq1 n=39 estado=1d byte=c7
+H8 irq1 n=40 estado=1d byte=e0
+H8 irq1 n=40 estado=1d byte=4f
+H8 irq1 n=41 estado=1d byte=e0
+H8 irq1 n=41 estado=1d byte=cf
+H8 irq1 n=42 estado=1d byte=e0
+H8 irq1 n=42 estado=1d byte=49
+H8 irq1 n=43 estado=1d byte=e0
+H8 irq1 n=43 estado=1d byte=c9
+H8 irq1 n=44 estado=1d byte=e0
+H8 irq1 n=44 estado=1d byte=51
+H8 irq1 n=45 estado=1d byte=e0
+H8 irq1 n=45 estado=1d byte=d1
+H8 irq1 n=46 estado=1d byte=e0
+H8 irq1 n=46 estado=1d byte=52
+H8 irq1 n=47 estado=1d byte=e0
+H8 irq1 n=47 estado=1d byte=d2
+H8 irq1 n=48 estado=1d byte=e0
+H8 irq1 n=48 estado=1d byte=53
+H8 irq1 n=49 estado=1d byte=e0
+H8 irq1 n=49 estado=1d byte=d3
+H8 irq1 n=50 estado=1d byte=3a
+H8 irq1 n=51 estado=1d byte=ba
+H8 irq1 n=52 estado=1d byte=1e
+H8 irq1 n=53 estado=1d byte=9e
+H8 irq1 n=54 estado=1d byte=2a
+H8 irq1 n=55 estado=1d byte=1e
+H8 irq1 n=56 estado=1d byte=9e
+H8 irq1 n=57 estado=1d byte=aa
+H8 irq1 n=58 estado=1d byte=3a
+H8 irq1 n=59 estado=1d byte=ba
+H8 irq1 n=60 estado=1d byte=1e
+H8 irq1 n=61 estado=1d byte=9e
+H8 irq1 n=62 estado=1d byte=1c
+H8 irq1 n=63 estado=1d byte=9c
+H8 irq1 n=64 estado=1d byte=0e
+H8 irq1 n=65 estado=1d byte=8e
+H8 irq1 n=66 estado=1d byte=0f
+H8 irq1 n=67 estado=1d byte=8f
+H8 irq1 n=68 estado=1d byte=e0
+H8 irq1 n=68 estado=1d byte=48
+H8 irq1 n=69 estado=1d byte=e0
+H8 irq1 n=69 estado=1d byte=c8
+H8 irq1 n=70 estado=1d byte=e0
+H8 irq1 n=70 estado=1d byte=50
+H8 irq1 n=71 estado=1d byte=e0
+H8 irq1 n=71 estado=1d byte=d0
+H8 irq1 n=72 estado=1d byte=e0
+H8 irq1 n=72 estado=1d byte=4b
+H8 irq1 n=73 estado=1d byte=e0
+H8 irq1 n=73 estado=1d byte=cb
+H8 irq1 n=74 estado=1d byte=e0
+H8 irq1 n=74 estado=1d byte=4d
+H8 irq1 n=75 estado=1d byte=e0
+H8 irq1 n=75 estado=1d byte=cd
+H8 irq1 n=76 estado=1d byte=3b
+H8 irq1 n=77 estado=1d byte=bb
+H8 irq1 n=78 estado=1d byte=3c
+H8 irq1 n=79 estado=1d byte=bc
+H8 irq1 n=80 estado=1d byte=3d
+H8 irq1 n=81 estado=1d byte=bd
+H8 irq1 n=82 estado=1d byte=3e
+H8 irq1 n=83 estado=1d byte=be

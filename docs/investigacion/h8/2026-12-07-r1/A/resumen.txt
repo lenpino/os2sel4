@@ -1,0 +1,85 @@
+== COM2 (requisito 8 de R1), configuración A
+ok     el kernel informa debug_port = 0x2f8 en serial.log
+ok     marcador inicial «H8 inicio» en serial.log
+ok     UART en 0x2F8 presente y en 8N1 (lcr, mcr, lsr = ('0x3', '0xb', '0x60'))
+ok     COM1 sin líneas de la sonda (306 bytes en com1.log)
+== Modo de video (R1.2)
+ok     registros VGA del arranque presentes
+info   misc = 103
+info   texto_gc6 = True
+info   texto_ac10 = True
+info   mapa = B8000-BFFFF
+info   io_color = 1
+info   columnas = 80
+info   filas = 25
+info   alto_caracter = 16
+info   ancho_caracter = 9
+info   lineas = 400
+info   desplazamiento = 80
+info   inicio = 0
+info   cursor_fila = 8
+info   cursor_col = 0
+info   cursor_forma = (13, 14)
+info   cursor_apagado = 0
+info   parpadeo_ac10 = 1
+ok     los registros después del patrón son idénticos a los del arranque
+info   área de datos del BIOS: com=03f8,02f8,0000,0000 equipo=4427 modo_449=03 columnas_44a=0050 pagina_44c=1000 cursor_450=0800 forma_460=0607 crtc_463=03d4 filas_484=18 alto_485=0010
+== Memoria VGA (R1.1)
+ok     untyped de dispositivo que cubre 0xB8000-0xBFFFF: ('42', '0x0', '20', '0x100000')
+ok     8 frames retipados con dirección física 0xB8000 a 0xBF000 y mapeados (8)
+ok     la sonda releyó su patrón sin diferencias y su FNV coincide con el de este comprobador
+ok     QMP pmemsave 0xB8000 tras el patrón = patrón esperado (0 bytes distintos)
+ok     QMP pmemsave 0xB8000 antes del patrón = pantalla que la sonda leyó al arrancar (FNV)
+ok     registros del cursor y de inicio leídos desde el monitor de QEMU = los que leyó la sonda
+== IRQ 1 e i8042 (R1.3)
+ok     MADT leída: override=0 gsi=1 flags=0x0 ioapic=0 pin=1
+info   madt entrada tipo=2 largo=10 bus=0 fuente=0 gsi=2 flags=0x0
+info   madt entrada tipo=2 largo=10 bus=0 fuente=5 gsi=5 flags=0xd
+info   madt entrada tipo=2 largo=10 bus=0 fuente=9 gsi=9 flags=0xd
+info   madt entrada tipo=2 largo=10 bus=0 fuente=10 gsi=10 flags=0xd
+info   madt entrada tipo=2 largo=10 bus=0 fuente=11 gsi=11 flags=0xd
+ok     MADT volcada por QMP: mismas 5 entradas de override que la sonda, ninguna de la fuente 1
+ok     seL4_IRQControl_GetIOAPIC aceptado (pin 1)
+ok     byte de comando inicial del i8042 leído
+info   comando=0x61: irq_teclado=1 irq_raton=0 sistema=0 teclado_deshabilitado=0 raton_deshabilitado=1 traduccion=1
+info   consulta del conjunto (0xF0 0x00): ack1=fa ack2=fa valor=41
+info   inicialización hecha por la sonda: ninguna
+ok     «H8 teclado listo»
+ok     bytes recibidos por IRQ 1: 102; interrupciones sin dato: 1 ['1']
+info   tecla=a qcodes=a bytes=1e 9e irqs=2 lineas=2
+info   tecla=shift_a qcodes=shift+a bytes=2a 1e 9e aa irqs=4 lineas=4
+info   tecla=ctrl_a qcodes=ctrl+a bytes=1d 1e 9e 9d irqs=4 lineas=4
+info   tecla=ctrl_c qcodes=ctrl+c bytes=1d 2e ae 9d irqs=4 lineas=4
+info   tecla=ctrl_z qcodes=ctrl+z bytes=1d 2c ac 9d irqs=4 lineas=4
+info   tecla=esc qcodes=esc bytes=01 81 irqs=2 lineas=2
+info   tecla=f5 qcodes=f5 bytes=3f bf irqs=2 lineas=2
+info   tecla=f6 qcodes=f6 bytes=40 c0 irqs=2 lineas=2
+info   tecla=f7 qcodes=f7 bytes=41 c1 irqs=2 lineas=2
+info   tecla=f8 qcodes=f8 bytes=42 c2 irqs=2 lineas=2
+info   tecla=f9 qcodes=f9 bytes=43 c3 irqs=2 lineas=2
+info   tecla=f10 qcodes=f10 bytes=44 c4 irqs=2 lineas=2
+info   tecla=f11 qcodes=f11 bytes=57 d7 irqs=2 lineas=2
+info   tecla=f12 qcodes=f12 bytes=58 d8 irqs=2 lineas=2
+info   tecla=inicio qcodes=home bytes=e0 47 e0 c7 irqs=2 lineas=4
+info   tecla=fin qcodes=end bytes=e0 4f e0 cf irqs=2 lineas=4
+info   tecla=repag qcodes=pgup bytes=e0 49 e0 c9 irqs=2 lineas=4
+info   tecla=avpag qcodes=pgdn bytes=e0 51 e0 d1 irqs=2 lineas=4
+info   tecla=insert qcodes=insert bytes=e0 52 e0 d2 irqs=2 lineas=4
+info   tecla=supr qcodes=delete bytes=e0 53 e0 d3 irqs=2 lineas=4
+info   tecla=bloq_mayus_on qcodes=caps_lock bytes=3a ba irqs=2 lineas=2
+info   tecla=a_con_bloq qcodes=a bytes=1e 9e irqs=2 lineas=2
+info   tecla=shift_a_con_bloq qcodes=shift+a bytes=2a 1e 9e aa irqs=4 lineas=4
+info   tecla=bloq_mayus_off qcodes=caps_lock bytes=3a ba irqs=2 lineas=2
+info   tecla=a_sin_bloq qcodes=a bytes=1e 9e irqs=2 lineas=2
+info   tecla=intro qcodes=ret bytes=1c 9c irqs=2 lineas=2
+info   tecla=retroceso qcodes=backspace bytes=0e 8e irqs=2 lineas=2
+info   tecla=tab qcodes=tab bytes=0f 8f irqs=2 lineas=2
+info   tecla=arriba qcodes=up bytes=e0 48 e0 c8 irqs=2 lineas=4
+info   tecla=abajo qcodes=down bytes=e0 50 e0 d0 irqs=2 lineas=4
+info   tecla=izquierda qcodes=left bytes=e0 4b e0 cb irqs=2 lineas=4
+info   tecla=derecha qcodes=right bytes=e0 4d e0 cd irqs=2 lineas=4
+info   tecla=f1 qcodes=f1 bytes=3b bb irqs=2 lineas=2
+info   tecla=f2 qcodes=f2 bytes=3c bc irqs=2 lineas=2
+info   tecla=f3 qcodes=f3 bytes=3d bd irqs=2 lineas=2
+info   tecla=f4 qcodes=f4 bytes=3e be irqs=2 lineas=2
+rc=0

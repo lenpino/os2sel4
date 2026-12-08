@@ -1,0 +1,9 @@
+misc=67
+crtc_indice_previo=0f
+crtc_0a=0d
+crtc_0b=0e
+crtc_0c=00
+crtc_0d=00
+crtc_0e=02
+crtc_0f=80
+crtc_indice_restaurado=0f

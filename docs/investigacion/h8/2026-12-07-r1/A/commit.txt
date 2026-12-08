@@ -1,0 +1,6 @@
+commit 56f9f8205adc47d9abfb634b2769698b9a143044
+cambios sin commit:
+ M docs/conocimiento/README.md
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
+?? docs/investigacion/h8/2026-12-07-r1/

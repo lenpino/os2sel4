@@ -1,0 +1,2 @@
+0e2fce551233573e93f942d3ffca1cec8c160df3cc8248bc9cd5e3d2ca73f411  out/A-h8/kernel.elf32
+c4f5ed546d70e14178bdd8bda47469e0490c621d909ec2b177b49924c9fa5bc3  out/A-h8/roottask.elf

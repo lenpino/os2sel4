@@ -1,0 +1,41 @@
+== COM2 (requisito 8 de R1), configuración B
+ok     el kernel informa debug_port = 0x2f8 en serial.log
+ok     marcador inicial «H8 inicio» en serial.log
+ok     UART en 0x2F8 presente y en 8N1 (lcr, mcr, lsr = ('0x3', '0xb', '0x60'))
+ok     COM1 sin líneas de la sonda (0 bytes en com1.log)
+== Modo de video (R1.2)
+ok     registros VGA del arranque presentes
+info   misc = 103
+info   texto_gc6 = True
+info   texto_ac10 = True
+info   mapa = B8000-BFFFF
+info   io_color = 1
+info   columnas = 80
+info   filas = 25
+info   alto_caracter = 16
+info   ancho_caracter = 9
+info   lineas = 400
+info   desplazamiento = 80
+info   inicio = 0
+info   cursor_fila = 2
+info   cursor_col = 0
+info   cursor_forma = (13, 14)
+info   cursor_apagado = 0
+info   parpadeo_ac10 = 1
+ok     los registros después del patrón son idénticos a los del arranque
+info   área de datos del BIOS: com=03f8,02f8,0000,0000 equipo=0426 modo_449=03 columnas_44a=0050 pagina_44c=1000 cursor_450=0200 forma_460=0b0c crtc_463=03d4 filas_484=18 alto_485=0010
+== Memoria VGA (R1.1)
+ok     untyped de dispositivo que cubre 0xB8000-0xBFFFF: ('42', '0x0', '20', '0x100000')
+ok     8 frames retipados con dirección física 0xB8000 a 0xBF000 y mapeados (8)
+ok     la sonda releyó su patrón sin diferencias y su FNV coincide con el de este comprobador
+== IRQ 1 e i8042 (R1.3)
+ok     MADT leída: override=0 gsi=1 flags=0x0 ioapic=0 pin=1
+info   madt entrada tipo=2 largo=10 bus=0 fuente=0 gsi=2 flags=0x5
+ok     seL4_IRQControl_GetIOAPIC aceptado (pin 1)
+ok     byte de comando inicial del i8042 leído
+info   comando=0x47: irq_teclado=1 irq_raton=1 sistema=1 teclado_deshabilitado=0 raton_deshabilitado=0 traduccion=1
+info   consulta del conjunto (0xF0 0x00): ack1=fa ack2=fa valor=41
+info   inicialización hecha por la sonda: ninguna
+ok     «H8 teclado listo»
+ok     bytes recibidos por IRQ 1: 258; interrupciones sin dato: 1 ['1']
+rc=0

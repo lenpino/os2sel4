@@ -1,0 +1,36 @@
+tecla=a qcodes=a bytes=1e 9e irqs=2 lineas=2
+tecla=shift_a qcodes=shift+a bytes=2a 1e 9e aa irqs=4 lineas=4
+tecla=ctrl_a qcodes=ctrl+a bytes=1d 1e 9e 9d irqs=4 lineas=4
+tecla=ctrl_c qcodes=ctrl+c bytes=1d 2e ae 9d irqs=4 lineas=4
+tecla=ctrl_z qcodes=ctrl+z bytes=1d 2c ac 9d irqs=4 lineas=4
+tecla=esc qcodes=esc bytes=01 81 irqs=2 lineas=2
+tecla=f5 qcodes=f5 bytes=3f bf irqs=2 lineas=2
+tecla=f6 qcodes=f6 bytes=40 c0 irqs=2 lineas=2
+tecla=f7 qcodes=f7 bytes=41 c1 irqs=2 lineas=2
+tecla=f8 qcodes=f8 bytes=42 c2 irqs=2 lineas=2
+tecla=f9 qcodes=f9 bytes=43 c3 irqs=2 lineas=2
+tecla=f10 qcodes=f10 bytes=44 c4 irqs=2 lineas=2
+tecla=f11 qcodes=f11 bytes=57 d7 irqs=2 lineas=2
+tecla=f12 qcodes=f12 bytes=58 d8 irqs=2 lineas=2
+tecla=inicio qcodes=home bytes=e0 47 e0 c7 irqs=2 lineas=4
+tecla=fin qcodes=end bytes=e0 4f e0 cf irqs=2 lineas=4
+tecla=repag qcodes=pgup bytes=e0 49 e0 c9 irqs=2 lineas=4
+tecla=avpag qcodes=pgdn bytes=e0 51 e0 d1 irqs=2 lineas=4
+tecla=insert qcodes=insert bytes=e0 52 e0 d2 irqs=2 lineas=4
+tecla=supr qcodes=delete bytes=e0 53 e0 d3 irqs=2 lineas=4
+tecla=bloq_mayus_on qcodes=caps_lock bytes=3a ba irqs=2 lineas=2
+tecla=a_con_bloq qcodes=a bytes=1e 9e irqs=2 lineas=2
+tecla=shift_a_con_bloq qcodes=shift+a bytes=2a 1e 9e aa irqs=4 lineas=4
+tecla=bloq_mayus_off qcodes=caps_lock bytes=3a ba irqs=2 lineas=2
+tecla=a_sin_bloq qcodes=a bytes=1e 9e irqs=2 lineas=2
+tecla=intro qcodes=ret bytes=1c 9c irqs=2 lineas=2
+tecla=retroceso qcodes=backspace bytes=0e 8e irqs=2 lineas=2
+tecla=tab qcodes=tab bytes=0f 8f irqs=2 lineas=2
+tecla=arriba qcodes=up bytes=e0 48 e0 c8 irqs=2 lineas=4
+tecla=abajo qcodes=down bytes=e0 50 e0 d0 irqs=2 lineas=4
+tecla=izquierda qcodes=left bytes=e0 4b e0 cb irqs=2 lineas=4
+tecla=derecha qcodes=right bytes=e0 4d e0 cd irqs=2 lineas=4
+tecla=f1 qcodes=f1 bytes=3b bb irqs=2 lineas=2
+tecla=f2 qcodes=f2 bytes=3c bc irqs=2 lineas=2
+tecla=f3 qcodes=f3 bytes=3d bd irqs=2 lineas=2
+tecla=f4 qcodes=f4 bytes=3e be irqs=2 lineas=2

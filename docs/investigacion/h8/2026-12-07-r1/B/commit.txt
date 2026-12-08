@@ -1,0 +1,15 @@
+commit cc72f52281095c7e1c6e19f419cf055c60fd3774
+cambios sin commit:
+ M CMakeLists.txt
+ M docs/conocimiento/README.md
+ M scripts/build.sh
+ M scripts/run-qemu.sh
+ M test/s0/S0.CMD
+ M test/s0/viokbd32/viokbd32.c
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
+?? scripts/h8_vnc.py
+?? scripts/h8r1_comprobar.py
+?? scripts/h8r1_qemu.py
+?? scripts/test-h8.sh
+?? test/h8/
