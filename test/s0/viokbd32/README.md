@@ -28,3 +28,10 @@ y una excepción si comprueba primero el puntero.
 va a `OUT\VIOKBD32[-<variante>]-<S0_SESION>.TXT` y el handle 1 queda en la
 pantalla. Las cuatro variantes de punteros terminan con errorlevel 99 si
 el manejador atrapa la excepción.
+
+`S0.CMD K32H8` corre la variante `TECLASH8` (Spec H8, R1, punto 6; D-309,
+2): las teclas nuevas de la lista cerrada de H8, pulsadas a mano con
+`KEYB US`. Registra `KBDKEYINFO` completo de Esc, F5 a F12, Inicio, Fin,
+RePág, AvPág, Insert, Supr, Mayúsculas+a, Ctrl+a, Ctrl+z, la letra a con
+Bloq Mayús activo (sola y con Mayúsculas) y después de desactivarlo, y al
+final Ctrl+c, que puede llegar como señal y terminar el proceso con 99.

@@ -1,6 +1,6 @@
 /* S0.CMD: runs the S0 probes on ArcaOS (Spec S0, R1; D-160, D-161).
-   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|KD|KP|L|<PROBE> ...]
-   (no arguments: groups A to J; L runs only when named; K, KM, KM9, K32, K32B, KD and KP draw on
+   Usage: S0 [A|B|C|D|E|F|G|H|I|J|K|KM|KM9|K32|K32B|K32H8|KD|KP|L|<PROBE> ...]
+   (no arguments: groups A to J; L runs only when named; K, KM, KM9, K32, K32B, K32H8, KD and KP draw on
    the screen and run only when named)
    Every probe and variant runs as a process of its own and leaves its
    output in OUT\<PROBE>[-<VARIANT>].TXT, followed by the line
@@ -178,6 +178,9 @@ call agregar 'K32', 'VIOKBD32',  'ORDEN',     'VIOKBD32.EXE ORDEN',     'ARCHIVO
 call agregar 'K32B', 'VIOKBD32', 'TECLAS2',   'VIOKBD32.EXE TECLAS2',   'ARCHIVO'
 call agregar 'K32B', 'VIOKBD32', 'ESTADO',    'VIOKBD32.EXE ESTADO',    'ARCHIVO'
 call agregar 'K32B', 'VIOKBD',   'ESTADO',    'VIOKBD.EXE ESTADO',      'ARCHIVO'
+/* Group K32H8 (Spec H8, R1, item 6; D-309, 2): the new keys of the closed
+   list of H8, pressed by hand with KEYB US, in 32 bits. */
+call agregar 'K32H8', 'VIOKBD32', 'TECLASH8', 'VIOKBD32.EXE TECLASH8',  'ARCHIVO'
 /* Group KD (Spec H6b, R7): the dual variant of VIOKBD, one binary with three
    names, argv0 chooses the group (K, KM and KM9); and PUNTERO, a selector
    without descriptor under the exception handler (D-279, 2), ArcaOS only. */

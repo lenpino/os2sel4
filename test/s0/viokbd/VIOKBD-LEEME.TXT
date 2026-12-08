@@ -62,7 +62,34 @@ terminar. Su salida va a un archivo de OUT, no a la pantalla.
      |   Mayusculas y la tecla a la izquierda de Intro (la de la c
          cedilla)
 
-5. Paquete 32TEXT (textmode.zip; D-270). No lo descomprimas en la VM ni
+5. Sexta corrida: las teclas nuevas de H8 (S0 K32H8; Spec H8, R1, punto 6)
+   VIOKBD32 TECLASH8 pide, una por una, las teclas nuevas de la lista
+   cerrada de H8 (D-309, 2) y registra su KBDKEYINFO de 32 bits.
+   a. Abre una "Ventana OS/2" (OS/2 Window). No uses pantalla completa.
+   b. Y:
+      CD \S0
+      SET S0_SESION=VENTANA
+      KEYB US
+   c. Comprueba que Bloq Mayus este desactivado. No uses Opcion ni AltGr.
+   d. S0 K32H8
+      - Pulsa solo la combinacion que pide la sonda, una vez.
+      - En el teclado del Mac, dentro de VirtualBox: Inicio es fn+flecha
+        izquierda, Fin es fn+flecha derecha, RePag es fn+flecha arriba,
+        AvPag es fn+flecha abajo y Supr es fn+Borrar. Las teclas F pueden
+        necesitar fn. Insert no existe en el Mac: usa el teclado en
+        pantalla de VirtualBox (menu Entrada, Teclado, Teclado en
+        pantalla). Si macOS se queda con una tecla (por ejemplo F11),
+        usa tambien el teclado en pantalla.
+      - Bloq Mayus no produce una tecla propia: la sonda pide Bloq Mayus
+        seguido de la letra a, y despues Bloq Mayus otra vez y la a.
+      - Ctrl+c va al final: si OS/2 la entrega como senal, la sonda
+        termina con errorlevel 99 y lo registra en las lineas "xcpt".
+        Es un resultado valido, no lo repitas.
+   e. Salida: OUT\VIOKBD32-TECLASH8-VENTANA.TXT.
+   f. Si una pulsacion da otra tecla, sigue y anotalo: la sonda registra lo
+      que recibe.
+
+6. Paquete 32TEXT (textmode.zip; D-270). No lo descomprimas en la VM ni
    ejecutes nada de el todavia.
    a. Deja el archivo textmode.zip original, sin cambios, en la carpeta
       compartida del Mac, en S0/TEXTMODE/textmode.zip

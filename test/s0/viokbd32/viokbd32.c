@@ -13,7 +13,7 @@
  * Like VIOKBD, S0.CMD runs it with ARCHIVO: the first argument is the
  * output file and handle 1 stays on the screen. The second argument names
  * the variant: none, PNULO, P1000, KNULO, ORDEN, or, for the second run
- * (D-272), TECLAS2 and ESTADO. Each variant with an
+ * (D-272), TECLAS2 and ESTADO, and, for H8 (R1), TECLASH8. Each variant with an
  * invalid pointer runs in a process of its own, because the handler ends
  * the process (S0_XCPT_SALIDA, 99).
  */
@@ -227,6 +227,53 @@ static void manual2(void)
     }
 }
 
+/* Variant TECLASH8 (Spec H8, R1, item 6; D-309, 2; D-272): the new keys of
+ * the closed list of H8, one per question. Caps Lock and Shift produce no
+ * key of their own: they are observed through a letter. Ctrl+C goes last,
+ * because ArcaOS may deliver it as a signal (the handler then records it
+ * and ends the process). */
+static void manual_h8(void)
+{
+    static const char *const teclas[][2] = {
+        { "esc", "Esc" },
+        { "f5", "F5" },
+        { "f6", "F6" },
+        { "f7", "F7" },
+        { "f8", "F8" },
+        { "f9", "F9" },
+        { "f10", "F10" },
+        { "f11", "F11" },
+        { "f12", "F12" },
+        { "inicio", "Inicio (Home)" },
+        { "fin", "Fin (End)" },
+        { "repag", "RePag (Page Up)" },
+        { "avpag", "AvPag (Page Down)" },
+        { "insert", "Insert" },
+        { "supr", "Supr (Delete, la que borra hacia adelante)" },
+        { "shift_a", "Mayusculas+a (sin Bloq Mayus)" },
+        { "ctrl_a", "Ctrl+a" },
+        { "ctrl_z", "Ctrl+z" },
+        { "bloq_a", "Bloq Mayus (para activarlo) y despues la letra a" },
+        { "bloq_shift_a", "Mayusculas+a (con Bloq Mayus todavia activo)" },
+        { "desbloq_a", "Bloq Mayus (para desactivarlo) y despues la letra a" },
+        { "ctrl_c", "Ctrl+c (la ultima; puede terminar la sonda)" },
+    };
+    ULONG i;
+
+    for (i = 0; i < sizeof teclas / sizeof teclas[0]; i++) {
+        pantalla("\r\nVIOKBD32: pulse ");
+        pantalla(teclas[i][1]);
+        pantalla(" y nada mas.\r\n");
+        KbdFlushBuffer(0);
+        s0_xcpt_caso(teclas[i][0]);
+        llenar();
+        tecla(teclas[i][0], KbdCharIn(b, IO_WAIT, 0));
+        llenar();
+        s0_dec(caso("resto_h8_", i), "apiret", KbdCharIn(b, IO_NOWAIT, 0));
+        s0_bytes(caso("resto_h8_", i), "bytes", b, KBDKEYINFO_CB);
+    }
+}
+
 /* Variant ESTADO (D-272, 4): KbdGetStatus over a zeroed structure, a zeroed
  * one with fsMask 0x0009 (the value observed in 16 bits), a zeroed one with
  * fsMask 0xEEEE, and all 0xEE as in the first run; each with cb 10 and 12.
@@ -313,6 +360,9 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     } else if (s0_es(variante, "TECLAS2")) {
         s0_xcpt_caso("teclas2");
         manual2();
+    } else if (s0_es(variante, "TECLASH8")) {
+        s0_xcpt_caso("teclash8");
+        manual_h8();
     } else if (variante[0]) {
         puntero(variante);
     } else {
