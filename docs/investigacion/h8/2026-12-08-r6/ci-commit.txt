@@ -1,0 +1,9 @@
+2aabb26356c210e508d0d17a8e989a19283b2ade
+ M docs/conocimiento/README.md
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
+después de la corrida:
+ M docs/conocimiento/README.md
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
+?? docs/investigacion/h8/2026-12-08-r6/

@@ -1,0 +1,969 @@
+metricas: 86014 líneas, 3332 binarios, estilo 332, cobertura 85.0 % de líneas y 74.9 % de ramas, 0 avisos (detalle en out/calidad/metricas-cierre-H8.json)
+metricas: 967 diferencias con out/calidad/metricas-cierre-H7b.json
+  binarios.A-h6s/images/roottask-image-x86_64-pc99: 631032 -> 638120
+  binarios.A-h6s/roottask/CMakeFiles/roottask.dir/__/out/gen-h6s/roottask/gen_boot_table.c.obj: 5720 -> 6056
+  binarios.A-h6s/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25176 -> 25320
+  binarios.A-h6s/roottask/CMakeFiles/roottask.dir/main.c.obj: 41192 -> 46832
+  binarios.A-h6s/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66128 -> 66304
+  binarios.A-h6s/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75328 -> 76832
+  binarios.A-h6s/roottask/roottask: 631032 -> 638120
+  binarios.A-h6s/servers/console/CMakeFiles/console.dir/console.c.obj: 66624 -> 61008
+  binarios.A-h6s/servers/console/console: 204344 -> 212640
+  binarios.A-h6s/servers/memory/memory: 207920 -> 208128
+  binarios.A-h6s/test/h6s/archive.o: 408296 -> 408808
+  binarios.A-h6s/test/h6s/archive_4k.o: 408296 -> 408808
+  binarios.A-h6s/test/h6s/cpio/console: 77312 -> 77984
+  binarios.A-h6s/test/h6s/cpio/memory: 81960 -> 82016
+  binarios.A-s10n/images/roottask-image-x86_64-pc99: 592640 -> 600240
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/__/out/gen-s10n/roottask/gen_boot_table.c.obj: 5728 -> 6056
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25176 -> 25328
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41200 -> 46840
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66136 -> 66312
+  binarios.A-s10n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75336 -> 76840
+  binarios.A-s10n/roottask/roottask: 592640 -> 600240
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/console.c.obj: 66400 -> 60872
+  binarios.A-s10n/servers/console/console: 204328 -> 212632
+  binarios.A-s10n/servers/memory/memory: 207936 -> 208144
+  binarios.A-s10n/test/s10n/archive.o: 369896 -> 370920
+  binarios.A-s10n/test/s10n/archive_4k.o: 369896 -> 370920
+  binarios.A-s10n/test/s10n/cpio/console: 77312 -> 77984
+  binarios.A-s10n/test/s10n/cpio/memory: 81960 -> 82016
+  binarios.A-s11n/images/roottask-image-x86_64-pc99: 696104 -> 703696
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/__/out/gen-s11n/roottask/gen_boot_table.c.obj: 5896 -> 6248
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25176 -> 25328
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.A-s11n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75336 -> 76840
+  binarios.A-s11n/roottask/roottask: 696104 -> 703696
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.A-s11n/servers/console/console: 204376 -> 212680
+  binarios.A-s11n/servers/memory/memory: 207960 -> 208176
+  binarios.A-s11n/test/s11n/archive.o: 473320 -> 474344
+  binarios.A-s11n/test/s11n/archive_4k.o: 473320 -> 474344
+  binarios.A-s11n/test/s11n/cpio/console: 77312 -> 77984
+  binarios.A-s11n/test/s11n/cpio/memory: 81960 -> 82016
+  binarios.A-s12n/images/roottask-image-x86_64-pc99: 706856 -> 713936
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/__/out/gen-s12n/roottask/gen_boot_table.c.obj: 5896 -> 6248
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25176 -> 25328
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41248 -> 46888
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.A-s12n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75336 -> 76840
+  binarios.A-s12n/roottask/roottask: 706856 -> 713936
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.A-s12n/servers/console/console: 204376 -> 212680
+  binarios.A-s12n/servers/memory/memory: 207960 -> 208176
+  binarios.A-s12n/test/s12n/archive.o: 484072 -> 484584
+  binarios.A-s12n/test/s12n/archive_4k.o: 484072 -> 484584
+  binarios.A-s12n/test/s12n/cpio/console: 77312 -> 77984
+  binarios.A-s12n/test/s12n/cpio/memory: 81960 -> 82016
+  binarios.A-s3/images/roottask-image-x86_64-pc99: 579816 -> 586392
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/__/out/gen-s3/roottask/gen_boot_table.c.obj: 5752 -> 6080
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25168 -> 25312
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/main.c.obj: 41184 -> 46824
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66120 -> 66296
+  binarios.A-s3/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75320 -> 76824
+  binarios.A-s3/roottask/roottask: 579816 -> 586392
+  binarios.A-s5/images/roottask-image-x86_64-pc99: 616168 -> 623256
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/__/out/gen-s5/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25168 -> 25312
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/main.c.obj: 41184 -> 46824
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66120 -> 66296
+  binarios.A-s5/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75320 -> 76824
+  binarios.A-s5/roottask/roottask: 616168 -> 623256
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/console.c.obj: 66384 -> 60856
+  binarios.A-s5/servers/console/console: 204296 -> 212600
+  binarios.A-s5/servers/memory/memory: 207904 -> 208120
+  binarios.A-s5/test/s5/archive.o: 393448 -> 393960
+  binarios.A-s5/test/s5/archive_4k.o: 393448 -> 393960
+  binarios.A-s5/test/s5/cpio/console: 77312 -> 77984
+  binarios.A-s5/test/s5/cpio/memory: 81960 -> 82016
+  binarios.A-s7/images/roottask-image-x86_64-pc99: 588008 -> 595608
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/__/out/gen-s7/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25168 -> 25312
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/main.c.obj: 41184 -> 46824
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66120 -> 66296
+  binarios.A-s7/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75320 -> 76824
+  binarios.A-s7/roottask/roottask: 588008 -> 595608
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/console.c.obj: 66384 -> 60856
+  binarios.A-s7/servers/console/console: 204296 -> 212600
+  binarios.A-s7/test/s7/archive.o: 365288 -> 366312
+  binarios.A-s7/test/s7/archive_4k.o: 365288 -> 366312
+  binarios.A-s7/test/s7/cpio/console: 77312 -> 77984
+  binarios.A-s8/images/roottask-image-x86_64-pc99: 612584 -> 619672
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/__/out/gen-s8/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25168 -> 25312
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/main.c.obj: 41184 -> 46824
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66120 -> 66296
+  binarios.A-s8/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75320 -> 76824
+  binarios.A-s8/roottask/roottask: 612584 -> 619672
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/console.c.obj: 66384 -> 60856
+  binarios.A-s8/servers/console/console: 204296 -> 212600
+  binarios.A-s8/servers/memory/memory: 207904 -> 208120
+  binarios.A-s8/test/s8/archive.o: 389864 -> 390376
+  binarios.A-s8/test/s8/archive_4k.o: 389864 -> 390376
+  binarios.A-s8/test/s8/cpio/console: 77312 -> 77984
+  binarios.A-s8/test/s8/cpio/memory: 81960 -> 82016
+  binarios.A-s9/images/roottask-image-x86_64-pc99: 696552 -> 704152
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/__/out/gen-s9/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25168 -> 25312
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/main.c.obj: 41184 -> 46824
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66120 -> 66296
+  binarios.A-s9/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75320 -> 76824
+  binarios.A-s9/roottask/roottask: 696552 -> 704152
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/console.c.obj: 66384 -> 60856
+  binarios.A-s9/servers/console/console: 204296 -> 212600
+  binarios.A-s9/servers/memory/memory: 207904 -> 208120
+  binarios.A-s9/test/s9/archive.o: 473832 -> 474856
+  binarios.A-s9/test/s9/archive_4k.o: 473832 -> 474856
+  binarios.A-s9/test/s9/cpio/console: 77312 -> 77984
+  binarios.A-s9/test/s9/cpio/memory: 81960 -> 82016
+  binarios.A-st/images/roottask-image-x86_64-pc99: 639720 -> 646808
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/__/out/gen-st/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25168 -> 25312
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/main.c.obj: 41184 -> 46824
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66120 -> 66296
+  binarios.A-st/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75320 -> 76824
+  binarios.A-st/roottask/roottask: 639720 -> 646808
+  binarios.A-st/servers/console/CMakeFiles/console.dir/console.c.obj: 66384 -> 60856
+  binarios.A-st/servers/console/console: 204296 -> 212600
+  binarios.A-st/servers/memory/memory: 207904 -> 208120
+  binarios.A-st/test/st/archive.o: 417000 -> 417512
+  binarios.A-st/test/st/archive_4k.o: 417000 -> 417512
+  binarios.A-st/test/st/cpio/console: 77312 -> 77984
+  binarios.A-st/test/st/cpio/memory: 81960 -> 82016
+  binarios.A/images/roottask-image-x86_64-pc99: 208472 -> 209424
+  binarios.A/roottask/CMakeFiles/roottask.dir/__/out/gen/roottask/gen_boot_table.c.obj: 6040 -> 6424
+  binarios.A/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 25152 -> 25296
+  binarios.A/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66192 -> 66368
+  binarios.A/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75296 -> 76800
+  binarios.A/roottask/roottask: 208472 -> 209424
+  binarios.B-h5/images/roottask-image-x86_64-pc99: 917328 -> 924408
+  binarios.B-h5/monitor/CMakeFiles/monitor.dir/__/out/gen-h5/monitor/gen_dispatch.c.obj: 147872 -> 152744
+  binarios.B-h5/monitor/monitor: 284736 -> 284920
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/__/out/gen-h5/roottask/gen_boot_table.c.obj: 6024 -> 6376
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/main.c.obj: 41280 -> 46920
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66216 -> 66384
+  binarios.B-h5/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-h5/roottask/roottask: 917328 -> 924408
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/console.c.obj: 66472 -> 60952
+  binarios.B-h5/servers/console/console: 204720 -> 213024
+  binarios.B-h5/servers/memory/memory: 218768 -> 218992
+  binarios.B-h5/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h5/roottask/gen_boot_table.c.obj: 6024 -> 6376
+  binarios.B-h5/servers/os2/os2: 421808 -> 421880
+  binarios.B-h5/test/h5/archive.o: 680168 -> 680680
+  binarios.B-h5/test/h5/archive_4k.o: 680168 -> 680680
+  binarios.B-h5/test/h5/cpio/console: 77312 -> 77984
+  binarios.B-h5/test/h5/cpio/memory: 86640 -> 86688
+  binarios.B-h6/images/roottask-image-x86_64-pc99: 920400 -> 927992
+  binarios.B-h6/monitor/CMakeFiles/monitor.dir/__/out/gen-h6/monitor/gen_dispatch.c.obj: 147872 -> 152744
+  binarios.B-h6/monitor/monitor: 284736 -> 284920
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/__/out/gen-h6/roottask/gen_boot_table.c.obj: 5944 -> 6312
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/main.c.obj: 41280 -> 46920
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66216 -> 66384
+  binarios.B-h6/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-h6/roottask/roottask: 920400 -> 927992
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/console.c.obj: 66704 -> 61088
+  binarios.B-h6/servers/console/console: 204752 -> 213048
+  binarios.B-h6/servers/memory/memory: 218768 -> 218992
+  binarios.B-h6/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6/roottask/gen_boot_table.c.obj: 5944 -> 6312
+  binarios.B-h6/servers/os2/os2: 421808 -> 421880
+  binarios.B-h6/test/h6/archive.o: 683240 -> 684264
+  binarios.B-h6/test/h6/archive_4k.o: 683240 -> 684264
+  binarios.B-h6/test/h6/cpio/console: 77312 -> 77984
+  binarios.B-h6/test/h6/cpio/memory: 86640 -> 86688
+  binarios.B-h6b/images/roottask-image-x86_64-pc99: 854832 -> 866016
+  binarios.B-h6b/monitor/CMakeFiles/monitor.dir/__/out/gen-h6b/monitor/gen_dispatch.c.obj: 142352 -> 147224
+  binarios.B-h6b/monitor/monitor: 279416 -> 283696
+  binarios.B-h6b/roottask/CMakeFiles/roottask.dir/__/out/gen-h6b/roottask/gen_boot_table.c.obj: 5792 -> 6120
+  binarios.B-h6b/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-h6b/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46880
+  binarios.B-h6b/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66176 -> 66352
+  binarios.B-h6b/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-h6b/roottask/roottask: 854832 -> 866016
+  binarios.B-h6b/servers/console/CMakeFiles/console.dir/console.c.obj: 66432 -> 60912
+  binarios.B-h6b/servers/console/console: 204688 -> 212992
+  binarios.B-h6b/servers/memory/memory: 218752 -> 218968
+  binarios.B-h6b/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6b/roottask/gen_boot_table.c.obj: 5792 -> 6120
+  binarios.B-h6b/servers/os2/os2: 421704 -> 421776
+  binarios.B-h6b/test/h6b/archive.o: 617704 -> 622312
+  binarios.B-h6b/test/h6b/archive_4k.o: 617704 -> 622312
+  binarios.B-h6b/test/h6b/cpio/console: 77312 -> 77984
+  binarios.B-h6b/test/h6b/cpio/memory: 86640 -> 86688
+  binarios.B-h6b/test/h6b/cpio/monitor: 126344 -> 130440
+  binarios.B-h6ba/images/roottask-image-x86_64-pc99: 917304 -> 929000
+  binarios.B-h6ba/monitor/CMakeFiles/monitor.dir/__/out/gen-h6ba/monitor/gen_dispatch.c.obj: 142352 -> 147232
+  binarios.B-h6ba/monitor/monitor: 279256 -> 283528
+  binarios.B-h6ba/roottask/CMakeFiles/roottask.dir/__/out/gen-h6ba/roottask/gen_boot_table.c.obj: 6048 -> 6400
+  binarios.B-h6ba/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-h6ba/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.B-h6ba/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.B-h6ba/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-h6ba/roottask/roottask: 917304 -> 929000
+  binarios.B-h6ba/servers/console/CMakeFiles/console.dir/console.c.obj: 70880 -> 65320
+  binarios.B-h6ba/servers/console/console: 209936 -> 218240
+  binarios.B-h6ba/servers/memory/memory: 218768 -> 218984
+  binarios.B-h6ba/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6ba/roottask/gen_boot_table.c.obj: 6048 -> 6400
+  binarios.B-h6ba/servers/os2/os2: 421728 -> 421800
+  binarios.B-h6ba/test/h6ba/archive.o: 680168 -> 685288
+  binarios.B-h6ba/test/h6ba/archive_4k.o: 680168 -> 685288
+  binarios.B-h6ba/test/h6ba/cpio/console: 81568 -> 82240
+  binarios.B-h6ba/test/h6ba/cpio/memory: 86640 -> 86688
+  binarios.B-h6ba/test/h6ba/cpio/monitor: 126312 -> 130408
+  binarios.B-h6bk/images/roottask-image-x86_64-pc99: 969576 -> 976656
+  binarios.B-h6bk/monitor/CMakeFiles/monitor.dir/__/out/gen-h6bk/monitor/gen_dispatch.c.obj: 147880 -> 152760
+  binarios.B-h6bk/monitor/monitor: 284760 -> 284944
+  binarios.B-h6bk/roottask/CMakeFiles/roottask.dir/__/out/gen-h6bk/roottask/gen_boot_table.c.obj: 6064 -> 6416
+  binarios.B-h6bk/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-h6bk/roottask/CMakeFiles/roottask.dir/main.c.obj: 41288 -> 46936
+  binarios.B-h6bk/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66232 -> 66400
+  binarios.B-h6bk/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-h6bk/roottask/roottask: 969576 -> 976656
+  binarios.B-h6bk/servers/console/CMakeFiles/console.dir/console.c.obj: 71160 -> 65512
+  binarios.B-h6bk/servers/console/console: 210008 -> 218320
+  binarios.B-h6bk/servers/memory/memory: 218800 -> 219016
+  binarios.B-h6bk/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6bk/roottask/gen_boot_table.c.obj: 6064 -> 6416
+  binarios.B-h6bk/servers/os2/os2: 421856 -> 421928
+  binarios.B-h6bk/test/h6bk/archive.o: 732392 -> 732904
+  binarios.B-h6bk/test/h6bk/archive_4k.o: 732392 -> 732904
+  binarios.B-h6bk/test/h6bk/cpio/console: 81568 -> 82240
+  binarios.B-h6bk/test/h6bk/cpio/memory: 86640 -> 86688
+  binarios.B-h6bm/images/roottask-image-x86_64-pc99: 858936 -> 870632
+  binarios.B-h6bm/monitor/CMakeFiles/monitor.dir/__/out/gen-h6bm/monitor/gen_dispatch.c.obj: 142352 -> 147232
+  binarios.B-h6bm/monitor/monitor: 279256 -> 283528
+  binarios.B-h6bm/roottask/CMakeFiles/roottask.dir/__/out/gen-h6bm/roottask/gen_boot_table.c.obj: 5840 -> 6176
+  binarios.B-h6bm/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-h6bm/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.B-h6bm/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.B-h6bm/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-h6bm/roottask/roottask: 858936 -> 870632
+  binarios.B-h6bm/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.B-h6bm/servers/console/console: 204704 -> 213008
+  binarios.B-h6bm/servers/memory/memory: 218768 -> 218984
+  binarios.B-h6bm/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h6bm/roottask/gen_boot_table.c.obj: 5840 -> 6176
+  binarios.B-h6bm/servers/os2/os2: 421728 -> 421800
+  binarios.B-h6bm/test/h6bm/archive.o: 621800 -> 626920
+  binarios.B-h6bm/test/h6bm/archive_4k.o: 621800 -> 626920
+  binarios.B-h6bm/test/h6bm/cpio/console: 77312 -> 77984
+  binarios.B-h6bm/test/h6bm/cpio/memory: 86640 -> 86688
+  binarios.B-h6bm/test/h6bm/cpio/monitor: 126312 -> 130408
+  binarios.B-h6s/images/roottask-image-x86_64-pc99: 650016 -> 657096
+  binarios.B-h6s/roottask/CMakeFiles/roottask.dir/__/out/gen-h6s/roottask/gen_boot_table.c.obj: 5720 -> 6056
+  binarios.B-h6s/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-h6s/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46880
+  binarios.B-h6s/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66176 -> 66352
+  binarios.B-h6s/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-h6s/roottask/roottask: 650016 -> 657096
+  binarios.B-h6s/servers/console/CMakeFiles/console.dir/console.c.obj: 66664 -> 61048
+  binarios.B-h6s/servers/console/console: 204720 -> 213024
+  binarios.B-h6s/servers/memory/memory: 218752 -> 218968
+  binarios.B-h6s/test/h6s/archive.o: 412904 -> 413416
+  binarios.B-h6s/test/h6s/archive_4k.o: 412904 -> 413416
+  binarios.B-h6s/test/h6s/cpio/console: 77312 -> 77984
+  binarios.B-h6s/test/h6s/cpio/memory: 86640 -> 86688
+  binarios.B-h7/images/roottask-image-x86_64-pc99: 1248112 -> 1259800
+  binarios.B-h7/monitor/CMakeFiles/monitor.dir/__/out/gen-h7/monitor/gen_dispatch.c.obj: 150160 -> 155040
+  binarios.B-h7/monitor/monitor: 285368 -> 285552
+  binarios.B-h7/roottask/CMakeFiles/roottask.dir/__/out/gen-h7/roottask/gen_boot_table.c.obj: 6392 -> 6776
+  binarios.B-h7/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-h7/roottask/CMakeFiles/roottask.dir/main.c.obj: 41328 -> 46968
+  binarios.B-h7/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66264 -> 66432
+  binarios.B-h7/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-h7/roottask/roottask: 1248112 -> 1259800
+  binarios.B-h7/servers/console/CMakeFiles/console.dir/console.c.obj: 66520 -> 60992
+  binarios.B-h7/servers/console/console: 204768 -> 213072
+  binarios.B-h7/servers/memory/memory: 218832 -> 219048
+  binarios.B-h7/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h7/roottask/gen_boot_table.c.obj: 6392 -> 6776
+  binarios.B-h7/servers/os2/os2: 421832 -> 421912
+  binarios.B-h7/test/h7/archive.o: 1010920 -> 1011944
+  binarios.B-h7/test/h7/archive_4k.o: 1010920 -> 1011944
+  binarios.B-h7/test/h7/cpio/console: 77312 -> 77984
+  binarios.B-h7/test/h7/cpio/memory: 86640 -> 86688
+  binarios.B-h7b/images/roottask-image-x86_64-pc99: 1038176 -> 1049360
+  binarios.B-h7b/monitor/CMakeFiles/monitor.dir/__/out/gen-h7b/monitor/gen_dispatch.c.obj: 150168 -> 155048
+  binarios.B-h7b/monitor/monitor: 285376 -> 285560
+  binarios.B-h7b/roottask/CMakeFiles/roottask.dir/__/out/gen-h7b/roottask/gen_boot_table.c.obj: 6152 -> 6536
+  binarios.B-h7b/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-h7b/roottask/CMakeFiles/roottask.dir/main.c.obj: 41328 -> 46976
+  binarios.B-h7b/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66272 -> 66440
+  binarios.B-h7b/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-h7b/roottask/roottask: 1038176 -> 1049360
+  binarios.B-h7b/servers/console/CMakeFiles/console.dir/console.c.obj: 66528 -> 61000
+  binarios.B-h7b/servers/console/console: 204784 -> 213088
+  binarios.B-h7b/servers/memory/memory: 218840 -> 219056
+  binarios.B-h7b/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h7b/roottask/gen_boot_table.c.obj: 6152 -> 6536
+  binarios.B-h7b/servers/os2/os2: 421816 -> 421896
+  binarios.B-h7b/test/h7b/archive.o: 801000 -> 801512
+  binarios.B-h7b/test/h7b/archive_4k.o: 801000 -> 801512
+  binarios.B-h7b/test/h7b/cpio/console: 77312 -> 77984
+  binarios.B-h7b/test/h7b/cpio/memory: 86640 -> 86688
+  binarios.B-h7m/images/roottask-image-x86_64-pc99: 976224 -> 987408
+  binarios.B-h7m/monitor/CMakeFiles/monitor.dir/__/out/gen-h7m/monitor/gen_dispatch.c.obj: 150168 -> 155048
+  binarios.B-h7m/monitor/monitor: 286576 -> 286752
+  binarios.B-h7m/roottask/CMakeFiles/roottask.dir/__/out/gen-h7m/roottask/gen_boot_table.c.obj: 6152 -> 6536
+  binarios.B-h7m/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-h7m/roottask/CMakeFiles/roottask.dir/main.c.obj: 41328 -> 46976
+  binarios.B-h7m/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66272 -> 66440
+  binarios.B-h7m/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-h7m/roottask/roottask: 976224 -> 987408
+  binarios.B-h7m/servers/console/CMakeFiles/console.dir/console.c.obj: 66528 -> 61000
+  binarios.B-h7m/servers/console/console: 204784 -> 213088
+  binarios.B-h7m/servers/memory/memory: 218840 -> 219056
+  binarios.B-h7m/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h7m/roottask/gen_boot_table.c.obj: 6152 -> 6536
+  binarios.B-h7m/servers/os2/os2: 433120 -> 433192
+  binarios.B-h7m/test/h7m/archive.o: 739048 -> 739560
+  binarios.B-h7m/test/h7m/archive_4k.o: 739048 -> 739560
+  binarios.B-h7m/test/h7m/cpio/console: 77312 -> 77984
+  binarios.B-h7m/test/h7m/cpio/memory: 86640 -> 86688
+  binarios.B-n4/images/roottask-image-x86_64-pc99: 1145168 -> 1152760
+  binarios.B-n4/monitor/CMakeFiles/monitor.dir/__/out/gen-n4/monitor/gen_dispatch.c.obj: 147872 -> 152744
+  binarios.B-n4/monitor/monitor: 284736 -> 284920
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/__/out/gen-n4/roottask/gen_boot_table.c.obj: 6056 -> 6408
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/main.c.obj: 41280 -> 46920
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66216 -> 66384
+  binarios.B-n4/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-n4/roottask/roottask: 1145168 -> 1152760
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/console.c.obj: 66472 -> 60952
+  binarios.B-n4/servers/console/console: 204720 -> 213024
+  binarios.B-n4/servers/memory/memory: 218768 -> 218992
+  binarios.B-n4/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-n4/roottask/gen_boot_table.c.obj: 6056 -> 6408
+  binarios.B-n4/servers/os2/os2: 421808 -> 421880
+  binarios.B-n4/test/n4/archive.o: 908008 -> 909032
+  binarios.B-n4/test/n4/archive_4k.o: 908008 -> 909032
+  binarios.B-n4/test/n4/cpio/console: 77312 -> 77984
+  binarios.B-n4/test/n4/cpio/memory: 86640 -> 86688
+  binarios.B-s10/images/roottask-image-x86_64-pc99: 904496 -> 915680
+  binarios.B-s10/monitor/CMakeFiles/monitor.dir/__/out/gen-s10/monitor/gen_dispatch.c.obj: 142352 -> 147224
+  binarios.B-s10/monitor/monitor: 279240 -> 283512
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/__/out/gen-s10/roottask/gen_boot_table.c.obj: 6272 -> 6616
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46880
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66176 -> 66352
+  binarios.B-s10/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-s10/roottask/roottask: 904496 -> 915680
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/console.c.obj: 66432 -> 60912
+  binarios.B-s10/servers/console/console: 204688 -> 212992
+  binarios.B-s10/servers/memory/memory: 218752 -> 218968
+  binarios.B-s10/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s10/roottask/gen_boot_table.c.obj: 6272 -> 6616
+  binarios.B-s10/servers/os2/os2: 421704 -> 421776
+  binarios.B-s10/test/s10/archive.o: 667368 -> 671976
+  binarios.B-s10/test/s10/archive_4k.o: 667368 -> 671976
+  binarios.B-s10/test/s10/cpio/console: 77312 -> 77984
+  binarios.B-s10/test/s10/cpio/memory: 86640 -> 86688
+  binarios.B-s10/test/s10/cpio/monitor: 126312 -> 130408
+  binarios.B-s10a/images/roottask-image-x86_64-pc99: 787240 -> 798416
+  binarios.B-s10a/monitor/CMakeFiles/monitor.dir/__/out/gen-s10a/monitor/gen_dispatch.c.obj: 142352 -> 147232
+  binarios.B-s10a/monitor/monitor: 279256 -> 283528
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/__/out/gen-s10a/roottask/gen_boot_table.c.obj: 5728 -> 6056
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.B-s10a/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-s10a/roottask/roottask: 787240 -> 798416
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.B-s10a/servers/console/console: 204704 -> 213008
+  binarios.B-s10a/servers/memory/memory: 218768 -> 218984
+  binarios.B-s10a/test/s10a/archive.o: 550120 -> 554728
+  binarios.B-s10a/test/s10a/archive_4k.o: 550120 -> 554728
+  binarios.B-s10a/test/s10a/cpio/console: 77312 -> 77984
+  binarios.B-s10a/test/s10a/cpio/memory: 86640 -> 86688
+  binarios.B-s10a/test/s10a/cpio/monitor: 126312 -> 130408
+  binarios.B-s10n/images/roottask-image-x86_64-pc99: 611624 -> 619216
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/__/out/gen-s10n/roottask/gen_boot_table.c.obj: 5728 -> 6056
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.B-s10n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-s10n/roottask/roottask: 611624 -> 619216
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.B-s10n/servers/console/console: 204704 -> 213008
+  binarios.B-s10n/servers/memory/memory: 218768 -> 218984
+  binarios.B-s10n/test/s10n/archive.o: 374504 -> 375528
+  binarios.B-s10n/test/s10n/archive_4k.o: 374504 -> 375528
+  binarios.B-s10n/test/s10n/cpio/console: 77312 -> 77984
+  binarios.B-s10n/test/s10n/cpio/memory: 86640 -> 86688
+  binarios.B-s10p/images/roottask-image-x86_64-pc99: 811304 -> 822480
+  binarios.B-s10p/monitor/CMakeFiles/monitor.dir/__/out/gen-s10p/monitor/gen_dispatch.c.obj: 142352 -> 147232
+  binarios.B-s10p/monitor/monitor: 280416 -> 284696
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/__/out/gen-s10p/roottask/gen_boot_table.c.obj: 5728 -> 6056
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.B-s10p/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-s10p/roottask/roottask: 811304 -> 822480
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.B-s10p/servers/console/console: 204704 -> 213008
+  binarios.B-s10p/servers/memory/memory: 219176 -> 219392
+  binarios.B-s10p/test/s10p/archive.o: 574184 -> 578792
+  binarios.B-s10p/test/s10p/archive_4k.o: 574184 -> 578792
+  binarios.B-s10p/test/s10p/cpio/console: 77312 -> 77984
+  binarios.B-s10p/test/s10p/cpio/memory: 86744 -> 86792
+  binarios.B-s10p/test/s10p/cpio/monitor: 126480 -> 130576
+  binarios.B-s10w/images/roottask-image-x86_64-pc99: 851256 -> 862952
+  binarios.B-s10w/monitor/CMakeFiles/monitor.dir/__/out/gen-s10w/monitor/gen_dispatch.c.obj: 142352 -> 147232
+  binarios.B-s10w/monitor/monitor: 279256 -> 283528
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/__/out/gen-s10w/roottask/gen_boot_table.c.obj: 6272 -> 6624
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46888
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66184 -> 66360
+  binarios.B-s10w/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-s10w/roottask/roottask: 851256 -> 862952
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/console.c.obj: 66440 -> 60920
+  binarios.B-s10w/servers/console/console: 204704 -> 213008
+  binarios.B-s10w/servers/memory/memory: 218768 -> 218984
+  binarios.B-s10w/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s10w/roottask/gen_boot_table.c.obj: 6272 -> 6624
+  binarios.B-s10w/servers/os2/os2: 421712 -> 421776
+  binarios.B-s10w/test/s10w/archive.o: 614120 -> 619240
+  binarios.B-s10w/test/s10w/archive_4k.o: 614120 -> 619240
+  binarios.B-s10w/test/s10w/cpio/console: 77312 -> 77984
+  binarios.B-s10w/test/s10w/cpio/memory: 86640 -> 86688
+  binarios.B-s10w/test/s10w/cpio/monitor: 126312 -> 130408
+  binarios.B-s11/images/roottask-image-x86_64-pc99: 918872 -> 930560
+  binarios.B-s11/monitor/CMakeFiles/monitor.dir/__/out/gen-s11/monitor/gen_dispatch.c.obj: 145976 -> 150856
+  binarios.B-s11/monitor/monitor: 280488 -> 284760
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/__/out/gen-s11/roottask/gen_boot_table.c.obj: 6128 -> 6504
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/main.c.obj: 41280 -> 46928
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66224 -> 66392
+  binarios.B-s11/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-s11/roottask/roottask: 918872 -> 930560
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/console.c.obj: 66480 -> 60952
+  binarios.B-s11/servers/console/console: 204736 -> 213040
+  binarios.B-s11/servers/memory/memory: 218784 -> 219000
+  binarios.B-s11/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s11/roottask/gen_boot_table.c.obj: 6128 -> 6504
+  binarios.B-s11/servers/os2/os2: 421840 -> 421912
+  binarios.B-s11/test/s11/archive.o: 681704 -> 686824
+  binarios.B-s11/test/s11/archive_4k.o: 681704 -> 686824
+  binarios.B-s11/test/s11/cpio/console: 77312 -> 77984
+  binarios.B-s11/test/s11/cpio/memory: 86640 -> 86688
+  binarios.B-s11/test/s11/cpio/monitor: 126384 -> 130480
+  binarios.B-s11n/images/roottask-image-x86_64-pc99: 715592 -> 722672
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/__/out/gen-s11n/roottask/gen_boot_table.c.obj: 5896 -> 6248
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41288 -> 46936
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66232 -> 66400
+  binarios.B-s11n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-s11n/roottask/roottask: 715592 -> 722672
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/console.c.obj: 66488 -> 60960
+  binarios.B-s11n/servers/console/console: 204752 -> 213056
+  binarios.B-s11n/servers/memory/memory: 218800 -> 219016
+  binarios.B-s11n/test/s11n/archive.o: 478440 -> 478952
+  binarios.B-s11n/test/s11n/archive_4k.o: 478440 -> 478952
+  binarios.B-s11n/test/s11n/cpio/console: 77312 -> 77984
+  binarios.B-s11n/test/s11n/cpio/memory: 86640 -> 86688
+  binarios.B-s12/images/roottask-image-x86_64-pc99: 931672 -> 939264
+  binarios.B-s12/monitor/CMakeFiles/monitor.dir/__/out/gen-s12/monitor/gen_dispatch.c.obj: 147880 -> 152752
+  binarios.B-s12/monitor/monitor: 284752 -> 284936
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/__/out/gen-s12/roottask/gen_boot_table.c.obj: 6064 -> 6408
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/main.c.obj: 41288 -> 46928
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66224 -> 66392
+  binarios.B-s12/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-s12/roottask/roottask: 931672 -> 939264
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/console.c.obj: 66480 -> 60960
+  binarios.B-s12/servers/console/console: 204736 -> 213040
+  binarios.B-s12/servers/memory/memory: 218784 -> 219000
+  binarios.B-s12/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s12/roottask/gen_boot_table.c.obj: 6064 -> 6408
+  binarios.B-s12/servers/os2/os2: 421784 -> 421848
+  binarios.B-s12/test/s12/archive.o: 694504 -> 695528
+  binarios.B-s12/test/s12/archive_4k.o: 694504 -> 695528
+  binarios.B-s12/test/s12/cpio/console: 77312 -> 77984
+  binarios.B-s12/test/s12/cpio/memory: 86640 -> 86688
+  binarios.B-s12n/images/roottask-image-x86_64-pc99: 725840 -> 733432
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/__/out/gen-s12n/roottask/gen_boot_table.c.obj: 5896 -> 6248
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34568 -> 34712
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/main.c.obj: 41288 -> 46936
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66232 -> 66400
+  binarios.B-s12n/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76888
+  binarios.B-s12n/roottask/roottask: 725840 -> 733432
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/console.c.obj: 66488 -> 60968
+  binarios.B-s12n/servers/console/console: 204752 -> 213056
+  binarios.B-s12n/servers/memory/memory: 218800 -> 219016
+  binarios.B-s12n/test/s12n/archive.o: 488680 -> 489704
+  binarios.B-s12n/test/s12n/archive_4k.o: 488680 -> 489704
+  binarios.B-s12n/test/s12n/cpio/console: 77312 -> 77984
+  binarios.B-s12n/test/s12n/cpio/memory: 86640 -> 86688
+  binarios.B-s13/images/roottask-image-x86_64-pc99: 893232 -> 904928
+  binarios.B-s13/monitor/CMakeFiles/monitor.dir/__/out/gen-s13/monitor/gen_dispatch.c.obj: 142352 -> 147224
+  binarios.B-s13/monitor/monitor: 279240 -> 283512
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/__/out/gen-s13/roottask/gen_boot_table.c.obj: 6016 -> 6360
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46880
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66176 -> 66352
+  binarios.B-s13/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-s13/roottask/roottask: 893232 -> 904928
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/console.c.obj: 66432 -> 60912
+  binarios.B-s13/servers/console/console: 204688 -> 212992
+  binarios.B-s13/servers/memory/memory: 218752 -> 218968
+  binarios.B-s13/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s13/roottask/gen_boot_table.c.obj: 6016 -> 6360
+  binarios.B-s13/servers/os2/os2: 421760 -> 421832
+  binarios.B-s13/test/s13/archive.o: 656104 -> 661224
+  binarios.B-s13/test/s13/archive_4k.o: 656104 -> 661224
+  binarios.B-s13/test/s13/cpio/console: 77312 -> 77984
+  binarios.B-s13/test/s13/cpio/memory: 86640 -> 86688
+  binarios.B-s13/test/s13/cpio/monitor: 126312 -> 130408
+  binarios.B-s3/images/roottask-image-x86_64-pc99: 594200 -> 600768
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/__/out/gen-s3/roottask/gen_boot_table.c.obj: 5752 -> 6080
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-s3/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-s3/roottask/roottask: 594200 -> 600768
+  binarios.B-s4/images/roottask-image-x86_64-pc99: 798488 -> 810176
+  binarios.B-s4/monitor/CMakeFiles/monitor.dir/__/out/gen-s4/monitor/gen_dispatch.c.obj: 142344 -> 147224
+  binarios.B-s4/monitor/monitor: 279224 -> 283496
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/__/out/gen-s4/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-s4/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-s4/roottask/roottask: 798488 -> 810176
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-s4/servers/console/console: 204672 -> 212976
+  binarios.B-s4/servers/memory/memory: 218736 -> 218952
+  binarios.B-s4/test/s4/archive.o: 561384 -> 566504
+  binarios.B-s4/test/s4/archive_4k.o: 561384 -> 566504
+  binarios.B-s4/test/s4/cpio/console: 77312 -> 77984
+  binarios.B-s4/test/s4/cpio/memory: 86640 -> 86688
+  binarios.B-s4/test/s4/cpio/monitor: 126312 -> 130408
+  binarios.B-s5/images/roottask-image-x86_64-pc99: 635160 -> 642240
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/__/out/gen-s5/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-s5/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-s5/roottask/roottask: 635160 -> 642240
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-s5/servers/console/console: 204672 -> 212976
+  binarios.B-s5/servers/memory/memory: 218736 -> 218952
+  binarios.B-s5/test/s5/archive.o: 398056 -> 398568
+  binarios.B-s5/test/s5/archive_4k.o: 398056 -> 398568
+  binarios.B-s5/test/s5/cpio/console: 77312 -> 77984
+  binarios.B-s5/test/s5/cpio/memory: 86640 -> 86688
+  binarios.B-s6b/images/roottask-image-x86_64-pc99: 1076016 -> 1091808
+  binarios.B-s6b/monitor/CMakeFiles/monitor.dir/__/out/gen-s6b/monitor/gen_dispatch.c.obj: 142352 -> 147224
+  binarios.B-s6b/monitor/monitor: 279240 -> 283512
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/__/out/gen-s6b/roottask/gen_boot_table.c.obj: 6560 -> 6904
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46880
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66176 -> 66352
+  binarios.B-s6b/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-s6b/roottask/roottask: 1076016 -> 1091808
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/console.c.obj: 66432 -> 60912
+  binarios.B-s6b/servers/console/console: 204688 -> 212992
+  binarios.B-s6b/servers/memory/memory: 218752 -> 218968
+  binarios.B-s6b/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s6b/roottask/gen_boot_table.c.obj: 6560 -> 6904
+  binarios.B-s6b/servers/os2/os2: 421704 -> 421776
+  binarios.B-s6b/test/s6b/archive.o: 838888 -> 844008
+  binarios.B-s6b/test/s6b/archive_4k.o: 838888 -> 844008
+  binarios.B-s6b/test/s6b/cpio/console: 77312 -> 77984
+  binarios.B-s6b/test/s6b/cpio/memory: 86640 -> 86688
+  binarios.B-s6b/test/s6b/cpio/monitor: 126312 -> 130408
+  binarios.B-s7/images/roottask-image-x86_64-pc99: 602392 -> 609984
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/__/out/gen-s7/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-s7/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-s7/roottask/roottask: 602392 -> 609984
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-s7/servers/console/console: 204672 -> 212976
+  binarios.B-s7/test/s7/archive.o: 365288 -> 366312
+  binarios.B-s7/test/s7/archive_4k.o: 365288 -> 366312
+  binarios.B-s7/test/s7/cpio/console: 77312 -> 77984
+  binarios.B-s8/images/roottask-image-x86_64-pc99: 631576 -> 638656
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/__/out/gen-s8/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-s8/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-s8/roottask/roottask: 631576 -> 638656
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-s8/servers/console/console: 204672 -> 212976
+  binarios.B-s8/servers/memory/memory: 218736 -> 218952
+  binarios.B-s8/test/s8/archive.o: 394472 -> 394984
+  binarios.B-s8/test/s8/archive_4k.o: 394472 -> 394984
+  binarios.B-s8/test/s8/cpio/console: 77312 -> 77984
+  binarios.B-s8/test/s8/cpio/memory: 86640 -> 86688
+  binarios.B-s9/images/roottask-image-x86_64-pc99: 715544 -> 723136
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/__/out/gen-s9/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-s9/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-s9/roottask/roottask: 715544 -> 723136
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-s9/servers/console/console: 204672 -> 212976
+  binarios.B-s9/servers/memory/memory: 218736 -> 218952
+  binarios.B-s9/test/s9/archive.o: 478440 -> 479464
+  binarios.B-s9/test/s9/archive_4k.o: 478440 -> 479464
+  binarios.B-s9/test/s9/cpio/console: 77312 -> 77984
+  binarios.B-s9/test/s9/cpio/memory: 86640 -> 86688
+  binarios.B-s9p/images/roottask-image-x86_64-pc99: 868656 -> 879840
+  binarios.B-s9p/monitor/CMakeFiles/monitor.dir/__/out/gen-s9p/monitor/gen_dispatch.c.obj: 142352 -> 147224
+  binarios.B-s9p/monitor/monitor: 279696 -> 283968
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/__/out/gen-s9p/roottask/gen_boot_table.c.obj: 6336 -> 6648
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34560 -> 34704
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/main.c.obj: 41240 -> 46880
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66176 -> 66352
+  binarios.B-s9p/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75376 -> 76880
+  binarios.B-s9p/roottask/roottask: 868656 -> 879840
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/console.c.obj: 66432 -> 60912
+  binarios.B-s9p/servers/console/console: 204688 -> 212992
+  binarios.B-s9p/servers/memory/memory: 218752 -> 218968
+  binarios.B-s9p/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-s9p/roottask/gen_boot_table.c.obj: 6336 -> 6648
+  binarios.B-s9p/servers/os2/os2: 431408 -> 431480
+  binarios.B-s9p/test/s9p/archive.o: 631528 -> 636136
+  binarios.B-s9p/test/s9p/archive_4k.o: 631528 -> 636136
+  binarios.B-s9p/test/s9p/cpio/console: 77312 -> 77984
+  binarios.B-s9p/test/s9p/cpio/memory: 86640 -> 86688
+  binarios.B-s9p/test/s9p/cpio/monitor: 126392 -> 130488
+  binarios.B-sm/images/roottask-image-x86_64-pc99: 870184 -> 881368
+  binarios.B-sm/monitor/CMakeFiles/monitor.dir/__/out/gen-sm/monitor/gen_dispatch.c.obj: 142344 -> 147224
+  binarios.B-sm/monitor/monitor: 279224 -> 283496
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/__/out/gen-sm/roottask/gen_boot_table.c.obj: 5880 -> 6232
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-sm/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-sm/roottask/roottask: 870184 -> 881368
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-sm/servers/console/console: 204672 -> 212976
+  binarios.B-sm/servers/memory/memory: 218736 -> 218952
+  binarios.B-sm/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-sm/roottask/gen_boot_table.c.obj: 5880 -> 6232
+  binarios.B-sm/servers/os2/os2: 421736 -> 421808
+  binarios.B-sm/test/sm/archive.o: 633064 -> 637672
+  binarios.B-sm/test/sm/archive_4k.o: 633064 -> 637672
+  binarios.B-sm/test/sm/cpio/console: 77312 -> 77984
+  binarios.B-sm/test/sm/cpio/memory: 86640 -> 86688
+  binarios.B-sm/test/sm/cpio/monitor: 126312 -> 130408
+  binarios.B-st/images/roottask-image-x86_64-pc99: 658712 -> 665792
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/__/out/gen-st/roottask/gen_boot_table.c.obj: 5720 -> 6048
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34552 -> 34704
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/main.c.obj: 41232 -> 46872
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66168 -> 66344
+  binarios.B-st/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75368 -> 76872
+  binarios.B-st/roottask/roottask: 658712 -> 665792
+  binarios.B-st/servers/console/CMakeFiles/console.dir/console.c.obj: 66424 -> 60904
+  binarios.B-st/servers/console/console: 204672 -> 212976
+  binarios.B-st/servers/memory/memory: 218736 -> 218952
+  binarios.B-st/test/st/archive.o: 421608 -> 422120
+  binarios.B-st/test/st/archive_4k.o: 421608 -> 422120
+  binarios.B-st/test/st/cpio/console: 77312 -> 77984
+  binarios.B-st/test/st/cpio/memory: 86640 -> 86688
+  binarios.B/images/roottask-image-x86_64-pc99: 222848 -> 223800
+  binarios.B/roottask/CMakeFiles/roottask.dir/__/out/gen/roottask/gen_boot_table.c.obj: 6040 -> 6424
+  binarios.B/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: 34536 -> 34680
+  binarios.B/roottask/CMakeFiles/roottask.dir/main.c.obj: 18872 -> 18864
+  binarios.B/roottask/CMakeFiles/roottask.dir/servicio.c.obj: 66240 -> 66408
+  binarios.B/roottask/CMakeFiles/roottask.dir/tareas.c.obj: 75344 -> 76848
+  binarios.B/roottask/roottask: 222848 -> 223800
+  cobertura.componentes.lib/textses.cubiertas: 428 -> 432
+  cobertura.componentes.lib/textses.lineas: 431 -> 434
+  cobertura.componentes.lib/textses.porcentaje: 99.3 -> 99.5
+  cobertura.componentes.lib/textses.porcentaje_ramas: 97.8 -> 98.2
+  cobertura.componentes.lib/textses.ramas_cubiertas: 218 -> 219
+  cobertura.componentes.out/gen.lineas: 2913 -> 2943
+  cobertura.componentes.out/gen.porcentaje: 59.5 -> 58.9
+  cobertura.componentes.out/gen.porcentaje_ramas: 43.9 -> 43.3
+  cobertura.componentes.out/gen.ramas: 2186 -> 2216
+  cobertura.componentes.total.cubiertas: 8048 -> 8211
+  cobertura.componentes.total.lineas: 9470 -> 9662
+  cobertura.componentes.total.porcentaje_ramas: 74.8 -> 74.9
+  cobertura.componentes.total.ramas: 6882 -> 7024
+  cobertura.componentes.total.ramas_cubiertas: 5147 -> 5260
+  estilo.por_componente.test/textses: 4 -> 5
+  estilo.por_comprobacion.constVariable: 5 -> 6
+  estilo.total: 331 -> 332
+  excepciones.arquitectura.entradas: 16 -> 18
+  lineas.guest: 1158 -> 1220
+  lineas.lib/boot: 205 -> 206
+  lineas.lib/sel4arch: 106 -> 111
+  lineas.lib/textses: 727 -> 732
+  lineas.roottask: 1846 -> 1906
+  lineas.scripts: 6276 -> 7281
+  lineas.servers/console: 705 -> 1056
+  lineas.test/s0: 8796 -> 8839
+  lineas.test/textses: 885 -> 1032
+  lineas.tools/stubgen: 8844 -> 8920
+  lineas.total: 82249 -> 86014
+  binarios.A-h6s/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.A-h8/images/kernel-x86_64-pc99: nuevo (1179488)
+  binarios.A-h8/images/roottask-image-x86_64-pc99: nuevo (114824)
+  binarios.A-h8/test/h8/CMakeFiles/roottask.dir/arch/x86_64/sonda.c.obj: nuevo (78392)
+  binarios.A-h8/test/h8/roottask: nuevo (114824)
+  binarios.A-h8t/images/kernel-x86_64-pc99: nuevo (1179488)
+  binarios.A-h8t/images/roottask-image-x86_64-pc99: nuevo (633000)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/__/out/gen-h8t/roottask/gen_boot_table.c.obj: nuevo (6056)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/__/out/gen-h8t/servers/root/gen_task_demux.c.obj: nuevo (15792)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/alloc.c.obj: nuevo (28696)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: nuevo (25320)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/arch/x86_64/soporte.c.obj: nuevo (4096)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/cpio.c.obj: nuevo (7440)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/elf.c.obj: nuevo (11944)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/main.c.obj: nuevo (46832)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/servicio.c.obj: nuevo (66304)
+  binarios.A-h8t/roottask/CMakeFiles/roottask.dir/tareas.c.obj: nuevo (76832)
+  binarios.A-h8t/roottask/roottask: nuevo (633000)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8t/servers/console/gen_console_demux.c.obj: nuevo (8488)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8t/servers/console/gen_io_demux.c.obj: nuevo (14104)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8t/servers/console/gen_objref_demux.c.obj: nuevo (12720)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8t/servers/console/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8t/servers/console/gen_text_demux.c.obj: nuevo (24864)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8t/servers/console/gen_xfer_demux.c.obj: nuevo (7960)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/arch/x86_64/i8042.c.obj: nuevo (26568)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/arch/x86_64/vga.c.obj: nuevo (23240)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/console.c.obj: nuevo (64936)
+  binarios.A-h8t/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.A-h8t/servers/console/console: nuevo (241016)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8t/servers/memory/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8t/servers/memory/gen_vm_demux.c.obj: nuevo (9664)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8t/servers/memory/gen_vmctl_demux.c.obj: nuevo (19864)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/arch/x86_64/arch.c.obj: nuevo (7784)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/arch/x86_64/soporte.c.obj: nuevo (4112)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: nuevo (57776)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/memory.c.obj: nuevo (40192)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: nuevo (33776)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: nuevo (23984)
+  binarios.A-h8t/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: nuevo (10328)
+  binarios.A-h8t/servers/memory/memory: nuevo (208128)
+  binarios.A-h8t/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h8t/servers/objects/gen_objects_demux.c.obj: nuevo (16840)
+  binarios.A-h8t/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h8t/servers/objects/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8t/servers/objects/CMakeFiles/objects.dir/objects.c.obj: nuevo (33064)
+  binarios.A-h8t/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: nuevo (17304)
+  binarios.A-h8t/servers/objects/objects: nuevo (126472)
+  binarios.A-h8t/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h8t/servers/proc/gen_proc_demux.c.obj: nuevo (13200)
+  binarios.A-h8t/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h8t/servers/proc/gen_proc_table.c.obj: nuevo (4184)
+  binarios.A-h8t/servers/proc/CMakeFiles/proc.dir/proc.c.obj: nuevo (34960)
+  binarios.A-h8t/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: nuevo (21328)
+  binarios.A-h8t/servers/proc/proc: nuevo (129360)
+  binarios.A-h8t/servers/time/CMakeFiles/time.dir/__/__/out/gen-h8t/servers/time/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8t/servers/time/CMakeFiles/time.dir/__/__/out/gen-h8t/servers/time/gen_time_demux.c.obj: nuevo (15568)
+  binarios.A-h8t/servers/time/CMakeFiles/time.dir/alarmas.c.obj: nuevo (5688)
+  binarios.A-h8t/servers/time/CMakeFiles/time.dir/arch/x86_64/pit.c.obj: nuevo (21056)
+  binarios.A-h8t/servers/time/CMakeFiles/time.dir/plazos.c.obj: nuevo (11144)
+  binarios.A-h8t/servers/time/CMakeFiles/time.dir/time.c.obj: nuevo (43088)
+  binarios.A-h8t/servers/time/time: nuevo (141224)
+  binarios.A-h8t/test/h8t/CMakeFiles/h8tnat.dir/__/__/lib/transport-sel4/ventana_nativa.c.obj: nuevo (3848)
+  binarios.A-h8t/test/h8t/CMakeFiles/h8tnat.dir/h8tnat.c.obj: nuevo (13072)
+  binarios.A-h8t/test/h8t/CMakeFiles/h8ttest.dir/h8ttest.c.obj: nuevo (13840)
+  binarios.A-h8t/test/h8t/archive.o: nuevo (403688)
+  binarios.A-h8t/test/h8t/archive_4k.o: nuevo (403688)
+  binarios.A-h8t/test/h8t/cpio/console: nuevo (87760)
+  binarios.A-h8t/test/h8t/cpio/h8tnat: nuevo (41248)
+  binarios.A-h8t/test/h8t/cpio/h8ttest: nuevo (46896)
+  binarios.A-h8t/test/h8t/cpio/memory: nuevo (82016)
+  binarios.A-h8t/test/h8t/cpio/objects: nuevo (47216)
+  binarios.A-h8t/test/h8t/cpio/proc: nuevo (47760)
+  binarios.A-h8t/test/h8t/cpio/time: nuevo (49088)
+  binarios.A-h8t/test/h8t/h8tnat: nuevo (103224)
+  binarios.A-h8t/test/h8t/h8ttest: nuevo (119080)
+  binarios.A-h8v/images/kernel-x86_64-pc99: nuevo (1179488)
+  binarios.A-h8v/images/roottask-image-x86_64-pc99: nuevo (637608)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/__/out/gen-h8v/roottask/gen_boot_table.c.obj: nuevo (6056)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/__/out/gen-h8v/servers/root/gen_task_demux.c.obj: nuevo (15792)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/alloc.c.obj: nuevo (28696)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: nuevo (25320)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/arch/x86_64/soporte.c.obj: nuevo (4096)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/cpio.c.obj: nuevo (7440)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/elf.c.obj: nuevo (11944)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/main.c.obj: nuevo (46832)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/servicio.c.obj: nuevo (66304)
+  binarios.A-h8v/roottask/CMakeFiles/roottask.dir/tareas.c.obj: nuevo (76832)
+  binarios.A-h8v/roottask/roottask: nuevo (637608)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8v/servers/console/gen_console_demux.c.obj: nuevo (8488)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8v/servers/console/gen_io_demux.c.obj: nuevo (14104)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8v/servers/console/gen_objref_demux.c.obj: nuevo (12720)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8v/servers/console/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8v/servers/console/gen_text_demux.c.obj: nuevo (24864)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8v/servers/console/gen_xfer_demux.c.obj: nuevo (7960)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/arch/x86_64/vga.c.obj: nuevo (23240)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/console.c.obj: nuevo (64152)
+  binarios.A-h8v/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.A-h8v/servers/console/console: nuevo (229992)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8v/servers/memory/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8v/servers/memory/gen_vm_demux.c.obj: nuevo (9664)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8v/servers/memory/gen_vmctl_demux.c.obj: nuevo (19864)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/arch/x86_64/arch.c.obj: nuevo (7784)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/arch/x86_64/soporte.c.obj: nuevo (4112)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: nuevo (57776)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/memory.c.obj: nuevo (40192)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: nuevo (33776)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: nuevo (23984)
+  binarios.A-h8v/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: nuevo (10328)
+  binarios.A-h8v/servers/memory/memory: nuevo (208128)
+  binarios.A-h8v/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h8v/servers/objects/gen_objects_demux.c.obj: nuevo (16840)
+  binarios.A-h8v/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h8v/servers/objects/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8v/servers/objects/CMakeFiles/objects.dir/objects.c.obj: nuevo (33064)
+  binarios.A-h8v/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: nuevo (17304)
+  binarios.A-h8v/servers/objects/objects: nuevo (126472)
+  binarios.A-h8v/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h8v/servers/proc/gen_proc_demux.c.obj: nuevo (13200)
+  binarios.A-h8v/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h8v/servers/proc/gen_proc_table.c.obj: nuevo (4184)
+  binarios.A-h8v/servers/proc/CMakeFiles/proc.dir/proc.c.obj: nuevo (34960)
+  binarios.A-h8v/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: nuevo (21328)
+  binarios.A-h8v/servers/proc/proc: nuevo (129360)
+  binarios.A-h8v/servers/time/CMakeFiles/time.dir/__/__/out/gen-h8v/servers/time/gen_proclife_demux.c.obj: nuevo (7920)
+  binarios.A-h8v/servers/time/CMakeFiles/time.dir/__/__/out/gen-h8v/servers/time/gen_time_demux.c.obj: nuevo (15568)
+  binarios.A-h8v/servers/time/CMakeFiles/time.dir/alarmas.c.obj: nuevo (5688)
+  binarios.A-h8v/servers/time/CMakeFiles/time.dir/arch/x86_64/pit.c.obj: nuevo (21056)
+  binarios.A-h8v/servers/time/CMakeFiles/time.dir/plazos.c.obj: nuevo (11144)
+  binarios.A-h8v/servers/time/CMakeFiles/time.dir/time.c.obj: nuevo (43088)
+  binarios.A-h8v/servers/time/time: nuevo (141224)
+  binarios.A-h8v/test/h8v/CMakeFiles/h8vnat.dir/__/__/lib/transport-sel4/ventana_nativa.c.obj: nuevo (3848)
+  binarios.A-h8v/test/h8v/CMakeFiles/h8vnat.dir/h8vnat.c.obj: nuevo (19224)
+  binarios.A-h8v/test/h8v/CMakeFiles/h8vtest.dir/h8vtest.c.obj: nuevo (13840)
+  binarios.A-h8v/test/h8v/archive.o: nuevo (408296)
+  binarios.A-h8v/test/h8v/archive_4k.o: nuevo (408296)
+  binarios.A-h8v/test/h8v/cpio/console: nuevo (86912)
+  binarios.A-h8v/test/h8v/cpio/h8vnat: nuevo (46208)
+  binarios.A-h8v/test/h8v/cpio/h8vtest: nuevo (46896)
+  binarios.A-h8v/test/h8v/cpio/memory: nuevo (82016)
+  binarios.A-h8v/test/h8v/cpio/objects: nuevo (47216)
+  binarios.A-h8v/test/h8v/cpio/proc: nuevo (47760)
+  binarios.A-h8v/test/h8v/cpio/time: nuevo (49088)
+  binarios.A-h8v/test/h8v/h8vnat: nuevo (115776)
+  binarios.A-h8v/test/h8v/h8vtest: nuevo (119080)
+  binarios.A-s10n/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.A-s11n/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.A-s12n/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.A-s5/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.A-s7/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.A-s8/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.A-s9/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.A-st/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-h5/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-h6/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-h6b/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-h6ba/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-h6bk/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-h6bm/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-h6s/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-h7/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-h7b/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-h7m/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-h8/images/kernel-x86_64-pc99: nuevo (3279676)
+  binarios.B-h8/images/roottask-image-x86_64-pc99: nuevo (115424)
+  binarios.B-h8/test/h8/CMakeFiles/roottask.dir/arch/x86_64/sonda.c.obj: nuevo (79336)
+  binarios.B-h8/test/h8/roottask: nuevo (115424)
+  binarios.B-h8i/images/kernel-x86_64-pc99: nuevo (3279676)
+  binarios.B-h8i/images/roottask-image-x86_64-pc99: nuevo (933120)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/__/out/gen-h8i/monitor/gen_dispatch.c.obj: nuevo (152752)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/contexto.c.obj: nuevo (9896)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/cs16.c.obj: nuevo (10040)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/gdt.c.obj: nuevo (4952)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/ldt.c.obj: nuevo (11416)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/marco.c.obj: nuevo (7864)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/monitor.c.obj: nuevo (76928)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/paginacion.c.obj: nuevo (4256)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/salidas.c.obj: nuevo (6744)
+  binarios.B-h8i/monitor/CMakeFiles/monitor.dir/vmcs.c.obj: nuevo (6600)
+  binarios.B-h8i/monitor/monitor: nuevo (284936)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/__/out/gen-h8i/roottask/gen_boot_table.c.obj: nuevo (6312)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/__/out/gen-h8i/servers/root/gen_task_demux.c.obj: nuevo (15840)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/alloc.c.obj: nuevo (28744)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/arch/x86_64/arch.c.obj: nuevo (34704)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/arch/x86_64/soporte.c.obj: nuevo (4096)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/arch/x86_64/vtx_probe.c.obj: nuevo (26696)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/cpio.c.obj: nuevo (7440)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/elf.c.obj: nuevo (11944)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/main.c.obj: nuevo (46928)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/servicio.c.obj: nuevo (66392)
+  binarios.B-h8i/roottask/CMakeFiles/roottask.dir/tareas.c.obj: nuevo (76880)
+  binarios.B-h8i/roottask/roottask: nuevo (933120)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8i/servers/console/gen_console_demux.c.obj: nuevo (8488)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8i/servers/console/gen_io_demux.c.obj: nuevo (14104)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8i/servers/console/gen_objref_demux.c.obj: nuevo (12720)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8i/servers/console/gen_proclife_demux.c.obj: nuevo (7968)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8i/servers/console/gen_text_demux.c.obj: nuevo (24864)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/__/__/out/gen-h8i/servers/console/gen_xfer_demux.c.obj: nuevo (8008)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/arch/x86_64/i8042.c.obj: nuevo (27256)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/arch/x86_64/vga.c.obj: nuevo (23928)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/console.c.obj: nuevo (66240)
+  binarios.B-h8i/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-h8i/servers/console/console: nuevo (241960)
+  binarios.B-h8i/servers/files/CMakeFiles/files.dir/__/__/out/gen-h8i/servers/files/gen_files_demux.c.obj: nuevo (9128)
+  binarios.B-h8i/servers/files/CMakeFiles/files.dir/__/__/out/gen-h8i/servers/files/gen_io_demux.c.obj: nuevo (14104)
+  binarios.B-h8i/servers/files/CMakeFiles/files.dir/__/__/out/gen-h8i/servers/files/gen_objref_demux.c.obj: nuevo (12712)
+  binarios.B-h8i/servers/files/CMakeFiles/files.dir/__/__/out/gen-h8i/servers/files/gen_proclife_demux.c.obj: nuevo (7968)
+  binarios.B-h8i/servers/files/CMakeFiles/files.dir/__/__/out/gen-h8i/servers/files/gen_xfer_demux.c.obj: nuevo (8000)
+  binarios.B-h8i/servers/files/CMakeFiles/files.dir/servidor.c.obj: nuevo (31720)
+  binarios.B-h8i/servers/files/files: nuevo (165272)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8i/servers/memory/gen_proclife_demux.c.obj: nuevo (7968)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8i/servers/memory/gen_vm_demux.c.obj: nuevo (9664)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/__/__/out/gen-h8i/servers/memory/gen_vmctl_demux.c.obj: nuevo (19912)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/arch/x86_64/arch.c.obj: nuevo (26656)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/arch/x86_64/soporte.c.obj: nuevo (4112)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/mapeo.c.obj: nuevo (57816)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/memory.c.obj: nuevo (40192)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/objetos.c.obj: nuevo (33824)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/presupuesto.c.obj: nuevo (23984)
+  binarios.B-h8i/servers/memory/CMakeFiles/memory.dir/reservas.c.obj: nuevo (10328)
+  binarios.B-h8i/servers/memory/memory: nuevo (219000)
+  binarios.B-h8i/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h8i/servers/objects/gen_objects_demux.c.obj: nuevo (16840)
+  binarios.B-h8i/servers/objects/CMakeFiles/objects.dir/__/__/out/gen-h8i/servers/objects/gen_proclife_demux.c.obj: nuevo (7968)
+  binarios.B-h8i/servers/objects/CMakeFiles/objects.dir/objects.c.obj: nuevo (33136)
+  binarios.B-h8i/servers/objects/CMakeFiles/objects.dir/tabla.c.obj: nuevo (17304)
+  binarios.B-h8i/servers/objects/objects: nuevo (126576)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h8i/roottask/gen_boot_table.c.obj: nuevo (6312)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h8i/servers/os2/gen_os2mem_demux.c.obj: nuevo (7592)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h8i/servers/os2/gen_os2proc_demux.c.obj: nuevo (26200)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h8i/servers/os2/gen_os2sem_demux.c.obj: nuevo (11280)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/__/__/out/gen-h8i/servers/os2/gen_os2sys_demux.c.obj: nuevo (7384)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/arch/x86_64/excepcion.c.obj: nuevo (8760)
+  binarios.B-h8i/servers/os2/CMakeFiles/os2.dir/os2.c.obj: nuevo (112280)
+  binarios.B-h8i/servers/os2/os2: nuevo (421904)
+  binarios.B-h8i/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h8i/servers/proc/gen_proc_demux.c.obj: nuevo (13200)
+  binarios.B-h8i/servers/proc/CMakeFiles/proc.dir/__/__/out/gen-h8i/servers/proc/gen_proc_table.c.obj: nuevo (4232)
+  binarios.B-h8i/servers/proc/CMakeFiles/proc.dir/proc.c.obj: nuevo (35056)
+  binarios.B-h8i/servers/proc/CMakeFiles/proc.dir/procesos.c.obj: nuevo (21328)
+  binarios.B-h8i/servers/proc/proc: nuevo (129472)
+  binarios.B-h8i/servers/time/CMakeFiles/time.dir/__/__/out/gen-h8i/servers/time/gen_proclife_demux.c.obj: nuevo (7960)
+  binarios.B-h8i/servers/time/CMakeFiles/time.dir/__/__/out/gen-h8i/servers/time/gen_time_demux.c.obj: nuevo (15616)
+  binarios.B-h8i/servers/time/CMakeFiles/time.dir/alarmas.c.obj: nuevo (5688)
+  binarios.B-h8i/servers/time/CMakeFiles/time.dir/arch/x86_64/pit.c.obj: nuevo (21744)
+  binarios.B-h8i/servers/time/CMakeFiles/time.dir/plazos.c.obj: nuevo (11144)
+  binarios.B-h8i/servers/time/CMakeFiles/time.dir/time.c.obj: nuevo (43136)
+  binarios.B-h8i/servers/time/time: nuevo (141640)
+  binarios.B-h8i/test/h8i/archive.o: nuevo (689384)
+  binarios.B-h8i/test/h8i/archive_4k.o: nuevo (689384)
+  binarios.B-h8i/test/h8i/cpio/console: nuevo (87848)
+  binarios.B-h8i/test/h8i/cpio/files: nuevo (61696)
+  binarios.B-h8i/test/h8i/cpio/memory: nuevo (86688)
+  binarios.B-h8i/test/h8i/cpio/monitor: nuevo (130496)
+  binarios.B-h8i/test/h8i/cpio/objects: nuevo (47216)
+  binarios.B-h8i/test/h8i/cpio/os2: nuevo (166808)
+  binarios.B-h8i/test/h8i/cpio/proc: nuevo (47760)
+  binarios.B-h8i/test/h8i/cpio/time: nuevo (49088)
+  binarios.B-n4/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-s10/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-s10a/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-s10n/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-s10p/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-s10w/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-s11/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-s11n/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-s12/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-s12n/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23168)
+  binarios.B-s13/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-s4/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-s5/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-s6b/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-s7/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-s8/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-s9/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-s9p/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23160)
+  binarios.B-sm/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  binarios.B-st/servers/console/CMakeFiles/console.dir/serie.c.obj: nuevo (23152)
+  cobertura.componentes.lib/consola.cubiertas: nuevo (159)
+  cobertura.componentes.lib/consola.lineas: nuevo (159)
+  cobertura.componentes.lib/consola.porcentaje: nuevo (100.0)
+  cobertura.componentes.lib/consola.porcentaje_ramas: nuevo (100.0)
+  cobertura.componentes.lib/consola.ramas: nuevo (112)
+  cobertura.componentes.lib/consola.ramas_cubiertas: nuevo (112)
+  lineas.lib/consola: nuevo (313)
+  lineas.test/consola: nuevo (501)
+  lineas.test/h8: nuevo (857)
+  lineas.test/h8t: nuevo (135)
+  lineas.test/h8v: nuevo (204)
