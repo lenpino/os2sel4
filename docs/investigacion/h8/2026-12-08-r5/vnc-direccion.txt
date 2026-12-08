@@ -1,0 +1,6 @@
+Prueba de la dirección del servidor VNC de Fusion (8 de diciembre de 2026, imagen B-h8, puerto 5972):
+con RemoteDisplay.vnc.ip = "127.0.0.1":
+tcp4       0      0  127.0.0.1.5972         *.*                    LISTEN
+sin esa línea:
+tcp4       0      0  *.5972                 *.*                    LISTEN
+tcp6       0      0  *.5972                 *.*                    LISTEN

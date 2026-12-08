@@ -1,0 +1,35 @@
+== teclas por VNC (D-315)
+ok     41 de 41 teclas iguales a lo esperado (resultados-vnc.txt)
+== fin de ECO.EXE y canales
+ok     ECO.EXE terminó con Esc: ['os2: fin pid=1 motivo=exit codigo=0']
+ok     COM1 vacío (0 bytes): la imagen no tiene COM1
+ok     sin líneas de fallo en COM2 []
+== teclas entregadas a ECO.EXE: 55 (VNC: 38, manuales y Esc: 17)
+info   tecla 38: h scan=0x23 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 39: o scan=0x18 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 40: l scan=0x26 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 41: a scan=0x1e estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 42: 0x0d scan=0x1c estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 43: a scan=0x1e estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 44: b scan=0x30 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 45: c scan=0x2e estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 46: 0x08 scan=0x0e estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 47: 0xe0 scan=0x48 estado=0x0080 ext=1 aux=0 vacias=0 descartadas=1
+info   tecla 48: 0x00 scan=0x3f estado=0x0080 ext=1 aux=0 vacias=0 descartadas=1
+info   tecla 49: A scan=0x1e estado=0x0082 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 50: 0x01 scan=0x1e estado=0x0184 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 51: 0xe0 scan=0x47 estado=0x0080 ext=1 aux=0 vacias=0 descartadas=1
+info   tecla 52: x scan=0x2d estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 53: m scan=0x32 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+info   tecla 54: 0x1b scan=0x01 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+== ratón en la ventana (puerto auxiliar)
+ok     el par «x», «m» de la lista de comprobación está en COM2
+FALLA  bytes auxiliares descartados entre «x» y «m»: 0 (de 0 a 0)
+info   ninguna tecla entre «x» y «m»: son entregas consecutivas de key_read
+== contadores finales del backend PS/2
+info   bytes=171 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+info   console.write con VGA: consola vga console_write llamadas=0 bytes=0
+== costo de VGA en B
+info   pantalla completa (VioScrollUp de ECO.EXE): vga_ns_max=9975098 celdas=2000 ns_por_celda=4987 textses_ns_max=19776
+info   eco de una tecla (1 celda y el cursor): 21 peticiones, mediana vga_ns=34288 mínimo=31234 máximo=76930
+rc=1

@@ -1,0 +1,294 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1b000 end=0xbfed00 size=0xe3d00 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1b000 size=0x91b000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0xd6000 v_entry=0x40e84a v_start=0x400000 v_end=0x4d6000 p_start=0xbff000 p_end=0xcd5000
+Moving loaded userland images to final location: from=0xbff000 to=0xa1b000 size=0xd6000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000af1000)
+Booting all finished, dropped to user space
+S1 OK B seL4=16.0.0 untypeds=96
+VTX unrestricted=1
+S3 pool 13 caps 534654976 bytes (objetivo 534656000)
+time: tsc hz=3312091871 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130531 objetos=92159 capacidad=92159 minimo=107 critica=11059,22118 cuota=23039 resto=81100,162200
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 memoria de dispositivo console 0xb8000 bytes=32768
+S3 servidor console listo
+S3 servidor files listo
+S3 servidor os2 listo
+os2: exec ECO.EXE pid=1 hmod=1
+consola tecla caracter=0x61 unicode=0x61 scan=0x1e estado=0x0 ext=0x0
+consola ps2 bytes=1 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=3 textses_ns_max=19776 textses_ns_total=31433 vga_ns_max=9975098 vga_ns_total=10015639 celdas_max=2000 celdas_total=2042
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xd unicode=0xd scan=0x1c estado=0x0 ext=0x0
+consola ps2 bytes=3 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9122 textses_ns_total=9122 vga_ns_max=31234 vga_ns_total=31234 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x8 unicode=0x8 scan=0xe estado=0x0 ext=0x0
+consola ps2 bytes=5 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10023 textses_ns_total=10023 vga_ns_max=29044 vga_ns_total=29044 celdas_max=0 celdas_total=0
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x9 unicode=0x9 scan=0xf estado=0x0 ext=0x0
+consola ps2 bytes=7 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9226 textses_ns_total=9226 vga_ns_max=30750 vga_ns_total=30750 celdas_max=0 celdas_total=0
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x48 estado=0x0 ext=0x1
+consola ps2 bytes=10 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10643 textses_ns_total=10643 vga_ns_max=29722 vga_ns_total=29722 celdas_max=0 celdas_total=0
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x50 estado=0x0 ext=0x1
+consola ps2 bytes=14 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9044 textses_ns_total=9044 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x4b estado=0x0 ext=0x1
+consola ps2 bytes=18 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=8965 textses_ns_total=8965 vga_ns_max=31235 vga_ns_total=31235 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x4d estado=0x0 ext=0x1
+consola ps2 bytes=22 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=12980 textses_ns_total=12980 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x3b estado=0x0 ext=0x1
+consola ps2 bytes=25 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9697 textses_ns_total=9697 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x3c estado=0x0 ext=0x1
+consola ps2 bytes=27 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10073 textses_ns_total=10073 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x3d estado=0x0 ext=0x1
+consola ps2 bytes=29 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10275 textses_ns_total=10275 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x3e estado=0x0 ext=0x1
+consola ps2 bytes=31 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10655 textses_ns_total=10655 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x21 unicode=0x21 scan=0x2 estado=0x2 ext=0x0
+consola ps2 bytes=34 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10212 textses_ns_total=10212 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x2f unicode=0x2f scan=0x35 estado=0x0 ext=0x0
+consola ps2 bytes=37 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10845 textses_ns_total=10845 vga_ns_max=31234 vga_ns_total=31234 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x3f unicode=0x3f scan=0x35 estado=0x2 ext=0x0
+consola ps2 bytes=40 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=12373 textses_ns_total=12373 vga_ns_max=31234 vga_ns_total=31234 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x3b unicode=0x3b scan=0x27 estado=0x0 ext=0x0
+consola ps2 bytes=43 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9258 textses_ns_total=9258 vga_ns_max=31234 vga_ns_total=31234 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x3f estado=0x0 ext=0x1
+consola ps2 bytes=45 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9931 textses_ns_total=9931 vga_ns_max=31234 vga_ns_total=31234 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x40 estado=0x0 ext=0x1
+consola ps2 bytes=47 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9603 textses_ns_total=9603 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x41 estado=0x0 ext=0x1
+consola ps2 bytes=49 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9587 textses_ns_total=9587 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x42 estado=0x0 ext=0x1
+consola ps2 bytes=51 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9171 textses_ns_total=9171 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x43 estado=0x0 ext=0x1
+consola ps2 bytes=53 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=9141 textses_ns_total=9141 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x44 estado=0x0 ext=0x1
+consola ps2 bytes=55 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=10499 textses_ns_total=10499 vga_ns_max=31234 vga_ns_total=31234 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x85 estado=0x0 ext=0x1
+consola ps2 bytes=57 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=4850 textses_ns_total=4850 vga_ns_max=70090 vga_ns_total=70090 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x86 estado=0x0 ext=0x1
+consola ps2 bytes=59 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=819 textses_ns_total=819 vga_ns_max=85673 vga_ns_total=85673 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x47 estado=0x0 ext=0x1
+consola ps2 bytes=62 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=784 textses_ns_total=784 vga_ns_max=67790 vga_ns_total=67790 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x4f estado=0x0 ext=0x1
+consola ps2 bytes=66 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1285 textses_ns_total=1285 vga_ns_max=67743 vga_ns_total=67743 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x49 estado=0x0 ext=0x1
+consola ps2 bytes=70 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=864 textses_ns_total=864 vga_ns_max=66767 vga_ns_total=66767 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x51 estado=0x0 ext=0x1
+consola ps2 bytes=74 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1117 textses_ns_total=1117 vga_ns_max=67663 vga_ns_total=67663 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x52 estado=0x80 ext=0x1
+consola ps2 bytes=78 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1163 textses_ns_total=1163 vga_ns_max=124200 vga_ns_total=124200 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x53 estado=0x80 ext=0x1
+consola ps2 bytes=82 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1493 textses_ns_total=1493 vga_ns_max=69151 vga_ns_total=69151 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x41 unicode=0x41 scan=0x1e estado=0x82 ext=0x0
+consola ps2 bytes=86 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1218 textses_ns_total=1218 vga_ns_max=67807 vga_ns_total=67807 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x1 unicode=0x1 scan=0x1e estado=0x184 ext=0x0
+consola ps2 bytes=90 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1135 textses_ns_total=1135 vga_ns_max=36196 vga_ns_total=36196 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x1a unicode=0x1a scan=0x2c estado=0x184 ext=0x0
+consola ps2 bytes=94 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=891 textses_ns_total=891 vga_ns_max=66944 vga_ns_total=66944 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x41 unicode=0x41 scan=0x1e estado=0xc0 ext=0x0
+consola ps2 bytes=99 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=903 textses_ns_total=903 vga_ns_max=100600 vga_ns_total=100600 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x61 unicode=0x61 scan=0x1e estado=0xc2 ext=0x0
+consola ps2 bytes=102 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=909 textses_ns_total=909 vga_ns_max=76930 vga_ns_total=76930 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x61 unicode=0x61 scan=0x1e estado=0x80 ext=0x0
+consola ps2 bytes=107 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=741 textses_ns_total=741 vga_ns_max=34506 vga_ns_total=34506 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x3 unicode=0x3 scan=0x2e estado=0x184 ext=0x0
+consola ps2 bytes=110 aux=0 descartadas=0 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=613 textses_ns_total=613 vga_ns_max=33902 vga_ns_total=33902 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x7a unicode=0x7a scan=0x2c estado=0x80 ext=0x0
+consola ps2 bytes=115 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1155 textses_ns_total=1155 vga_ns_max=66135 vga_ns_total=66135 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x68 unicode=0x68 scan=0x23 estado=0x80 ext=0x0
+consola ps2 bytes=117 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=674 textses_ns_total=674 vga_ns_max=33262 vga_ns_total=33262 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x6f unicode=0x6f scan=0x18 estado=0x80 ext=0x0
+consola ps2 bytes=119 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=591 textses_ns_total=591 vga_ns_max=33626 vga_ns_total=33626 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x6c unicode=0x6c scan=0x26 estado=0x80 ext=0x0
+consola ps2 bytes=121 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=696 textses_ns_total=696 vga_ns_max=34288 vga_ns_total=34288 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x61 unicode=0x61 scan=0x1e estado=0x80 ext=0x0
+consola ps2 bytes=123 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=750 textses_ns_total=750 vga_ns_max=33703 vga_ns_total=33703 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xd unicode=0xd scan=0x1c estado=0x80 ext=0x0
+consola ps2 bytes=125 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=624 textses_ns_total=624 vga_ns_max=34735 vga_ns_total=34735 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x61 unicode=0x61 scan=0x1e estado=0x80 ext=0x0
+consola ps2 bytes=127 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=865 textses_ns_total=865 vga_ns_max=26902 vga_ns_total=26902 celdas_max=0 celdas_total=0
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x62 unicode=0x62 scan=0x30 estado=0x80 ext=0x0
+consola ps2 bytes=129 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=809 textses_ns_total=809 vga_ns_max=35024 vga_ns_total=35024 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x63 unicode=0x63 scan=0x2e estado=0x80 ext=0x0
+consola ps2 bytes=131 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=844 textses_ns_total=844 vga_ns_max=34928 vga_ns_total=34928 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x8 unicode=0x8 scan=0xe estado=0x80 ext=0x0
+consola ps2 bytes=133 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=787 textses_ns_total=787 vga_ns_max=34224 vga_ns_total=34224 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x48 estado=0x80 ext=0x1
+consola ps2 bytes=136 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1067 textses_ns_total=1067 vga_ns_max=37376 vga_ns_total=37376 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x0 unicode=0x0 scan=0x3f estado=0x80 ext=0x1
+consola ps2 bytes=139 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=790 textses_ns_total=790 vga_ns_max=63857 vga_ns_total=63857 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x41 unicode=0x41 scan=0x1e estado=0x82 ext=0x0
+consola ps2 bytes=146 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=1206 textses_ns_total=1206 vga_ns_max=70047 vga_ns_total=70047 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x1 unicode=0x1 scan=0x1e estado=0x184 ext=0x0
+consola ps2 bytes=160 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=696 textses_ns_total=696 vga_ns_max=34529 vga_ns_total=34529 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0xe0 unicode=0x0 scan=0x47 estado=0x80 ext=0x1
+consola ps2 bytes=164 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=880 textses_ns_total=880 vga_ns_max=67330 vga_ns_total=67330 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x78 unicode=0x78 scan=0x2d estado=0x80 ext=0x0
+consola ps2 bytes=167 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=755 textses_ns_total=755 vga_ns_max=65556 vga_ns_total=65556 celdas_max=7 celdas_total=7
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x6d unicode=0x6d scan=0x32 estado=0x80 ext=0x0
+consola ps2 bytes=169 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=946 textses_ns_total=946 vga_ns_max=40367 vga_ns_total=40367 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola tecla caracter=0x1b unicode=0x1b scan=0x1 estado=0x80 ext=0x0
+consola ps2 bytes=171 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=1 textses_ns_max=913 textses_ns_total=913 vga_ns_max=35521 vga_ns_total=35521 celdas_max=1 celdas_total=1
+consola vga console_write llamadas=0 bytes=0
+consola ps2 bytes=171 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+consola med vga peticiones=0 textses_ns_max=0 textses_ns_total=0 vga_ns_max=0 vga_ns_total=0 celdas_max=0 celdas_total=0
+consola vga console_write llamadas=0 bytes=0
+proc: fin pid=1 motivo=0 codigo=0
+os2: fin pid=1 motivo=exit codigo=0
+os2: sem esperas=0 alarma=0 banco=0
+os2: estadisticas vmctl=92119,0,0 tablas=0/1/1,0/2/2,0/6/6,6/4/10,11/10/21 objetos=0,0 consola=0 tareas=488499200,0 piso=0x1ffd0000
+os2: arranque terminado
