@@ -439,8 +439,16 @@ Fuera de la partición, ArcaOS cambió solo dos sectores: el 0 y el 62.
 - **[OBS]** Las entradas 1 a 3 son ceros. La lectura del promotor (firma
   0x55AA; una partición primaria de tipo 0x06, activa, en LBA 63, de
   256 977 sectores) es correcta.
-- **[DESC]** No sé qué significan los bytes 0x33 0xCC en 444 y 445. El
-  corpus no tiene el formato del MBR (`corpus-consultas.md`).
+- **[OBS]** El corpus describe la división del sector: 446 bytes de
+  código, una tabla de particiones de cuatro entradas que suman 64 bytes y
+  dos bytes de firma (`os2powerpc/SG244592.PDF`, sección 3.8.4, p. impresa
+  115, física 137; texto «unverified»). Lo observado coincide: la tabla
+  empieza en el byte 446 y la firma ocupa los bytes 510 y 511.
+- **[DESC]** Los campos de cada entrada están en la figura 36 del mismo
+  documento (p. impresa 116, física 138), que no se extrajo como texto. La
+  lectura de la entrada 0 de arriba sale de la observación, no de esa
+  figura (`corpus-consultas.md`).
+- **[DESC]** No sé qué significan los bytes 0x33 0xCC en 444 y 445.
 
 ### 8.2 Sector 62 (información de LVM)
 

@@ -140,7 +140,16 @@ Hechas el 9 de diciembre de 2026 con el mismo MCP y la misma generación del
   uso.
 - **LVM:** no localicé el formato de los sectores de LVM; hay
   documentación de uso y los IOCtl de reubicación de bloques.
-- **MBR:** no localicé el formato de la tabla de particiones.
+- **MBR:** en mi búsqueda no localicé el formato de la tabla de
+  particiones. Ese negativo era incorrecto; la corrección es del
+  arquitecto. `os2powerpc/SG244592.PDF` (*IBM PC & ThinkPad Power Series*,
+  mismo documento que `os2powerpc/IBM_PC_&_ThinkPad_Power_Series.pdf`),
+  sección 3.8.4 «Boot Record», p. impresa 115, física 137, describe el
+  registro de arranque de PC: 446 bytes de código, una tabla de particiones
+  de cuatro entradas que suman 64 bytes y dos bytes de firma. Calidad del
+  texto: «unverified»; origen `ibm_official`, rol `primary`.
+  - **[DESC]** Los campos de cada entrada están en la figura 36 (p. impresa
+    116, física 138), que no se extrajo como texto. No sé qué dice.
 - Pendiente de revisión: la primera página de cada consulta; la
   presentación `fshpfs.prs`; y las obras que citan los documentos y que no
   están en el corpus (*DOS Technical Reference*, *OS/2 V2.0 Design
