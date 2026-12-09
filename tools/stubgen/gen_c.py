@@ -2182,6 +2182,12 @@ def cspace(m):
     ventanas = ", ".join(str(s.id) for s in srv.con_ventana()) or "0"
     irqs = "\n".join(f"#define GEN_IRQ_IOAPIC_{s.nombre.upper()} {s.irq[0]}\n#define GEN_IRQ_PIN_{s.nombre.upper()} {s.irq[1]}"
                      for s in srv.servidores if s.irq) or "/* (ningún servidor declara irq) */"
+    # Maintenance after H8 (pending 5 of its close): one name per range of
+    # ioports, from the first port of the range, so that a backend finds its
+    # ports by what they are and not by the position of the range.
+    puertos = "\n".join(f"#define GEN_SLOT_IOPORT_{s.nombre.upper()}_{p:X} GEN_SLOT_IOPORT_RANGE({k})"
+                         for s in srv.servidores for k, (p, _u) in enumerate(s.ioports)) \
+        or "/* (ningún servidor declara ioports) */"
     devmem = "\n".join(f"#define GEN_DEVMEM_PADDR_{s.nombre.upper()} {s.device_memory[0]:#x}ull\n"
                        f"#define GEN_DEVMEM_BYTES_{s.nombre.upper()} {s.device_memory[1] + 1 - s.device_memory[0]:#x}ull"
                        for s in srv.servidores if s.device_memory) or "/* (ningún servidor declara device_memory) */"
@@ -2246,6 +2252,12 @@ def cspace(m):
 #define GEN_SLOT_NOTIFY_ALARM(id) ({reg["NOTIFY_ALARM"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
+
+/*
+ * Rango de ioports de cada servidor por nombre (mantenimiento posterior a H8):
+ * GEN_SLOT_IOPORT_<SERVIDOR>_<PRIMER PUERTO> es la ranura de ese rango.
+ */
+{puertos}
 
 /* Spec ST: interrupción de cada servidor con irq (IOAPIC y pin de servers.toml). */
 {irqs}

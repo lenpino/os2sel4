@@ -5,9 +5,9 @@
  * (IBM PS/2 Hardware Interface Technical Reference, 1988): the status
  * register at 0x64 (bit 0, output buffer full; bit 5, the byte is of the
  * auxiliary device) and the data at 0x60, read only with bit 0 set. Reading
- * 0x60 clears bit 0. servers.toml gives console 0x60 and 0x64 as its third
- * and fourth ranges of ioports (GEN_SLOT_IOPORT_RANGE(2) and (3)) and the
- * IRQ 1 (pin 1 of the IOAPIC, without an override in the MADT of A and B).
+ * 0x60 clears bit 0. servers.toml gives console 0x60 and 0x64 as two ranges
+ * of ioports (GEN_SLOT_IOPORT_CONSOLE_60 and GEN_SLOT_IOPORT_CONSOLE_64) and
+ * the IRQ 1 (pin 1 of the IOAPIC, without an override in the MADT of A and B).
  */
 
 #include <sel4/sel4.h>
@@ -19,14 +19,10 @@
 
 #define PUERTO_DATOS 0x60u
 #define PUERTO_ESTADO 0x64u
-/* The ranges of ioports of 0x60 and 0x64: the third and fourth ones, after
- * COM1 and the CRT controller, unless the image says otherwise
- * (CONSOLA_RANGO_8042 is the one of 0x60; 0x64 follows it). */
-#ifndef CONSOLA_RANGO_8042
-#define CONSOLA_RANGO_8042 2
-#endif
-#define CAP_DATOS GEN_SLOT_IOPORT_RANGE(CONSOLA_RANGO_8042)
-#define CAP_ESTADO GEN_SLOT_IOPORT_RANGE(CONSOLA_RANGO_8042 + 1)
+/* The ranges of ioports of 0x60 and 0x64, by their names (stubgen: the
+ * ranges of servers.toml that start at those ports). */
+#define CAP_DATOS GEN_SLOT_IOPORT_CONSOLE_60
+#define CAP_ESTADO GEN_SLOT_IOPORT_CONSOLE_64
 #define ESTADO_LLENO 0x01u
 #define MAX_POR_LLAMADA 32u
 

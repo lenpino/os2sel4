@@ -11,9 +11,9 @@
  * screen). The backend does not change the mode, the cursor shape nor the
  * start address.
  *
- * servers.toml gives console the CRT controller ports as its second range of
- * ioports (GEN_SLOT_IOPORT_RANGE(1)) and the 32 KB at B8000 as
- * device_memory.
+ * servers.toml gives console the CRT controller ports as a range of ioports
+ * that starts at 0x3D4 (GEN_SLOT_IOPORT_CONSOLE_3D4) and the 32 KB at B8000
+ * as device_memory.
  */
 
 #include <sel4/sel4.h>
@@ -27,12 +27,9 @@
 #define CRTC_DATOS 0x3D5u
 #define CRTC_CURSOR_ALTO 0x0Eu
 #define CRTC_CURSOR_BAJO 0x0Fu
-/* The range of ioports of the CRT controller: the second one, after COM1,
- * unless the image says otherwise (the interactive image of R5 has no COM1). */
-#ifndef CONSOLA_RANGO_CRTC
-#define CONSOLA_RANGO_CRTC 1
-#endif
-#define CAP_CRTC GEN_SLOT_IOPORT_RANGE(CONSOLA_RANGO_CRTC)
+/* The range of ioports of the CRT controller, by its name (stubgen: the
+ * range of servers.toml that starts at 0x3D4, wherever it is in the list). */
+#define CAP_CRTC GEN_SLOT_IOPORT_CONSOLE_3D4
 
 _Static_assert(TEXTSES_CELDAS * 2u <= GEN_DEVMEM_BYTES_CONSOLE, "the screen does not fit in device_memory");
 
