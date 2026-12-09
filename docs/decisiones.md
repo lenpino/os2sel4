@@ -52,6 +52,7 @@ decisión que la modifique explícitamente. Actualizado: 27 de octubre de 2026 (
 | ID | Decisión | Estado |
 | --- | --- | --- |
 | D-04 (enmienda) | Se admite código de terceros (osFree, runtimes de compiladores) como evidencia secundaria de comportamiento: se lee, no se copia, y debe quedar corroborado por documentación IBM, por REA o por un segundo consumidor independiente. | Cerrada |
+| D-04 (precisión) | Fuentes del corpus. Los documentos del corpus `os2corpus`, seleccionados y curados por el promotor, son fuentes válidas para el proyecto, incluidos los documentos internos de IBM como `OS2DOC/filesys/FILESYS.HTM`. Se citan con su localizador según E7. Que su procedencia no esté revisada en el índice se indica como incertidumbre del texto, no como impedimento para usarlos. No cambia el resto de D-04 ni de su enmienda: sigue sin admitirse código descompilado ni pseudocódigo derivado. | Aprobada (9 de diciembre de 2026) |
 | D-35 | S6 se divide: S6a (parser LX, probado en el host con `hello.exe` como fixture) y S6b (`DosExecPgm`, trampolín y terminación, D-26 a D-29). | Cerrada |
 | D-36 | S7 (consola sobre puerto serie) se adelanta al cuarto lugar: un proceso nativo que imprime en la configuración A valida S2, S3 y el IPC antes de VT-x. | Cerrada |
 | D-37 | Entrada del EXE: `[ESP+4]` hmod, `[ESP+8]` 0, `[ESP+0Ch]` entorno, `[ESP+10h]` línea de comandos; EAX–EDI y EBP en 0; el llamador limpia. Si la entrada retorna, el trampolín llama a `DosExit(EXIT_PROCESS, EAX)`. | Cerrada (IBM, especificación LX §2.3) |
