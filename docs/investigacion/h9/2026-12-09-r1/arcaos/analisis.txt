@@ -1,0 +1,67 @@
+== sectors that differ from the base
+  sectors=257040 differing=6790 ranges=338 last_differing=257038
+  by zone:
+    track 0 (LBA 0 to 62): 2
+    partition (LBA 63 to 257039): 6788
+  first ranges: 0 62-64 315 566 598-818 32827-32834 65595-65602 98363-98370 114739 114743 114747 114751
+== sector 0
+  signature(510..511)=55aa non_zero_bytes(0..445)=2
+  01a0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 cc 80 01  ............................3...
+  01c0 01 00 06 0f 3f fe 3f 00 00 00 d1 eb 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ....?.?.........................
+  01e0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 55 aa  ..............................U.
+  entry 0: 80 01 01 00 06 0f 3f fe 3f 00 00 00 d1 eb 03 00  status=0x80 type=0x06 chs_start=0/1/1 chs_end=254/15/63 lba=63 sectors=256977
+  entry 1: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  status=0x00 type=0x00 chs_start=0/0/0 chs_end=0/0/0 lba=0 sectors=0
+  entry 2: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  status=0x00 type=0x00 chs_start=0/0/0 chs_end=0/0/0 lba=0 sectors=0
+  entry 3: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  status=0x00 type=0x00 chs_start=0/0/0 chs_end=0/0/0 lba=0 sectors=0
+== track 0, other non-zero sectors
+  LBA 62 (base equal: False)
+  0000 02 52 4d 42 50 4d 46 44 c0 8c a9 93 e7 e6 e8 41 18 45 c0 bf 00 00 00 00 ff 00 00 00 10 00 00 00  .RMBPMFD.......A.E..............
+  0020 3f 00 00 00 5b 20 44 32 20 5d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 af bd 63 3a  ?...[ D2 ]....................c:
+  0040 41 12 d6 28 d1 eb 03 00 3f 00 00 00 00 00 45 00 48 39 52 31 00 00 00 00 00 00 00 00 00 00 00 00  A..(....?.....E.H9R1............
+  0060 00 00 00 00 48 39 52 31 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ....H9R1........................
+== boot sector of the partition (LBA 63)
+  0000 eb 44 90 49 42 4d 20 34 2e 35 30 00 02 04 01 00 02 00 02 00 00 f8 fb 00 3f 00 10 00 3f 00 00 00  .D.IBM 4.50.............?...?...
+  0020 d1 eb 03 00 80 00 29 03 74 2c ce 4e 4f 20 4e 41 4d 45 20 20 20 20 46 41 54 20 20 20 20 20 00 00  ......).t,.NO NAME    FAT     ..
+  bytes 0x40 to 0x1FD: not shown (boot code); signature(510..511)=55aa
+  from offset 0x0B, in the order of BIOSPARAMETERBLOCK: usBytesPerSector=512 bSectorsPerCluster=4 usReservedSectors=1 cFATs=2 cRootEntries=512 cSectors=0 bMedia=0xf8 usSectorsPerFAT=251 usSectorsPerTrack=63 cHeads=16 cHiddenSectors=63 cLargeSectors=256977
+  oem(3..10)=b'IBM 4.50' byte(0x24)=0x80 byte(0x26)=0x29 dword(0x27)=CE2C7403 text(0x2B..0x35)=b'NO NAME    ' text(0x36..0x3D)=b'FAT     '
+  computed: clusters=64110 fat1_lba=64 fat2_lba=315 root_lba=566 data_lba=598
+  FAT1 equal to FAT2: True
+  FAT1, first 48 bytes: f8 ff ff ff ff ff 04 00 05 00 06 00 ff ff ff ff ff ff ff ff 0d 00 00 00 ff ff 10 00 ff ff ff ff f8 ff 12 00 ff ff 14 00 ff ff ff ff 00 00 00 00
+== root directory entries (raw, 32 bytes each)
+  b'H9R1    TXT' 48 39 52 31 20 20 20 20 54 58 54 20 00 00 00 00 00 00 00 00 00 00 47 89 89 5d 02 00 0f 00 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x8947 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 17:10:14 cluster=2 size=15
+  b'CONFIG  H9 ' 43 4f 4e 46 49 47 20 20 48 39 20 20 00 00 00 00 00 00 00 00 00 00 d9 86 89 5d 03 00 3f 19 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x86d9 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 16:54:50 cluster=3 size=6463
+  b'CHK-FAT1TXT' 43 48 4b 2d 46 41 54 31 54 58 54 20 00 00 00 00 00 00 00 00 00 00 1a 89 89 5d 07 00 40 01 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x891a word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 17:08:52 cluster=7 size=320
+  b'CHK-FAT2TXT' 43 48 4b 2d 46 41 54 32 54 58 54 20 00 00 00 00 00 00 00 00 00 00 57 89 89 5d 08 00 62 01 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x8957 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 17:10:46 cluster=8 size=354
+  b'CHK-HPFSTXT' 43 48 4b 2d 48 50 46 53 54 58 54 20 00 00 00 00 00 00 00 00 00 00 22 87 89 5d 09 00 1a 02 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x8722 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 16:57:04 cluster=9 size=538
+  b'EA DATA  SF' 45 41 20 44 41 54 41 20 20 53 46 27 00 00 00 00 00 00 00 00 00 00 69 89 89 5d 0a 00 00 18 00 00
+      byte(0x0B)=0x27 word(0x14)=0 word(0x16)=0x8969 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 17:11:18 cluster=10 size=6144
+  b'CHK-HPF0TXT' 43 48 4b 2d 48 50 46 30 54 58 54 20 00 00 00 00 00 00 00 00 01 00 5d 87 89 5d 0c 00 ad 01 00 00
+      byte(0x0B)=0x20 word(0x14)=1 word(0x16)=0x875d word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 16:58:58 cluster=12 size=429
+  b'CHK-JFS TXT' 43 48 4b 2d 4a 46 53 20 54 58 54 20 00 00 00 00 00 00 00 00 00 00 cb 88 89 5d 0e 00 18 04 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x88cb word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 17:06:22 cluster=14 size=1048
+  b'CHKDSK-HLOG' 43 48 4b 44 53 4b 2d 48 4c 4f 47 20 00 00 00 00 00 00 00 00 02 00 54 87 89 5d 0f 00 64 02 00 00
+      byte(0x0B)=0x20 word(0x14)=2 word(0x16)=0x8754 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 16:58:40 cluster=15 size=612
+  b'LVM1    TXT' 4c 56 4d 31 20 20 20 20 54 58 54 20 00 00 00 00 00 00 00 00 00 00 d3 7e 89 5d 11 00 96 0a 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x7ed3 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 15:54:38 cluster=17 size=2710
+  b'LVM2    TXT' 4c 56 4d 32 20 20 20 20 54 58 54 20 00 00 00 00 00 00 00 00 00 00 70 86 89 5d 13 00 47 0b 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x8670 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 16:51:32 cluster=19 size=2887
+  b'CHKHPFSFTXT' 43 48 4b 48 50 46 53 46 54 58 54 20 00 00 00 00 00 00 00 00 00 00 54 87 89 5d 15 00 e4 01 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0x8754 word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 16:58:40 cluster=21 size=484
+  clusters used=19 free=64091
+== «EA DATA. SF»: rows that are neither all 0x00, all 0xFF, all 0xF6 nor a run of 03 00
+  0000 45 44 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ED..............................
+  0020 01 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00 03 00  ................................
+  0200 ff ff 00 00 01 00 ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff ff  ................................
+  0800 45 41 01 00 00 00 00 00 43 48 4b 2d 48 50 46 30 2e 54 58 54 00 55 00 00 00 00 23 00 00 00 00 09  EA......CHK-HPF0.TXT.U....#.....
+  0820 11 00 2e 4c 4f 4e 47 4e 41 4d 45 00 fd ff 0d 00 43 48 4b 2d 48 50 46 53 32 2e 54 58 54 f6 f6 f6  ...LONGNAME.....CHK-HPFS2.TXT...
+  1000 45 41 02 00 00 00 00 00 43 48 4b 44 53 4b 2d 48 2e 4c 4f 47 00 55 00 00 00 00 25 00 00 00 00 09  EA......CHKDSK-H.LOG.U....%.....
+  1020 13 00 2e 4c 4f 4e 47 4e 41 4d 45 00 fd ff 0f 00 43 48 4b 44 53 4b 2d 48 50 46 53 2e 4c 4f 47 f6  ...LONGNAME.....CHKDSK-HPFS.LOG.
+== differing sectors from LBA 678 (after the last used FAT cluster, 21)
+  count=6704 containing b'HPFS'=64 containing b'JFS'=191
+== bytes 52 4a 4e 53 (the serial 534E:4A52 seen by DIR E:) in the image: 0; reversed: 0; in the base: 0

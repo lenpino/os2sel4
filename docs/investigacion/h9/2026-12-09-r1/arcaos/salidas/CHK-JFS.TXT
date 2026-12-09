@@ -1,0 +1,25 @@
+The current hard disk drive is: E:
+The type of file system for the disk is JFS.
+The JFS file system program has been started.
+CHKDSK  File system is currently mounted.
+JFS0138: CHKDSK  Checking a mounted file system does not produce dependable 
+results.
+
+CHKDSK  Block size in bytes:  4096
+CHKDSK  File system size in blocks:  32122
+CHKDSK *Phase 1 - Check Blocks, Files/Directories, and Directory Entries
+CHKDSK *Phase 2 - Count Links
+CHKDSK *Phase 3 - Rescan for Duplicate Blocks and Verify Directory Tree 
+CHKDSK *Phase 4 - Report Problems
+CHKDSK *Phase 7 - Verify File/Directory Allocation Maps
+CHKDSK *Phase 8 - Verify Disk Allocation Maps
+   128488 kilobytes total disk space.
+        0 kilobytes are in 1 directories.
+        0 kilobytes are in 0 user files.
+        0 kilobytes are in extended attributes.
+     1380 kilobytes are reserved for system use.
+   127108 kilobytes are available for use.
+JFS0138: CHKDSK  Checking a mounted file system does not produce dependable 
+results.
+
+CHKDSK  File system is clean.

@@ -20,3 +20,7 @@
 2026-12-09T14:44:07 antes 43997bac55ae0d74e05f42a24b0e925eb8718350295a3dde35a8ae4a8be83e59 out/discos-h9/base.img
 2026-12-09T14:44:08 antes-B 43997bac55ae0d74e05f42a24b0e925eb8718350295a3dde35a8ae4a8be83e59 out/discos-h9/B.img
 2026-12-09T14:44:16 despues-B 580c5c058470e1d4f4238203c912645f02bca17ce5e60a0fdf14448cb983ea19 out/discos-h9/B.img
+2026-12-09T17:14:48 vuelta-arcaos 9de4c4cf35d9f68a9fc43e73071b0da83357dcc3417d2b327f34d1c84c7214ec out/discos-h9/arcaos/h9-arcaos.img
+2026-12-09T17:14:48 vuelta-arcaos 9de4c4cf35d9f68a9fc43e73071b0da83357dcc3417d2b327f34d1c84c7214ec out/discos-h9/arcaos/h9-arcaos-vuelta.img
+2026-12-09T17:14:48 vuelta-arcaos 9de4c4cf35d9f68a9fc43e73071b0da83357dcc3417d2b327f34d1c84c7214ec out/discos-h9/arcaos/trabajo/h9-arcaos-lectura.img
+2026-12-09T17:14:48 vuelta-arcaos 43997bac55ae0d74e05f42a24b0e925eb8718350295a3dde35a8ae4a8be83e59 out/discos-h9/base.img

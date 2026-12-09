@@ -1,0 +1,10 @@
+The current hard disk drive is: E:
+The type of file system for the disk is FAT.
+The Volume Serial Number is CE2C-7403.
+
+131297280 bytes total disk space.
+131297280 bytes available on disk.
+
+     2048 bytes in each allocation unit.
+    64110 total allocation units.
+    64110 available allocation units on disk.

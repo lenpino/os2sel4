@@ -1,0 +1,11 @@
+The current hard disk drive is: E:
+The type of file system for the disk is HPFS.
+The HPFS file system program has been started.
+CHKDSK found and corrected a minor file system error.
+CHKDSK is searching for lost data.
+CHKDSK has searched 100% of the disk.
+    128488 kilobytes total disk space.
+         2 kilobytes are in 1 directories.
+         1 kilobytes are in 1 user files.
+      3443 kilobytes are reserved for system use.
+    125041 kilobytes are available for use.

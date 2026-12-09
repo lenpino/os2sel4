@@ -108,6 +108,25 @@ trae la estructura en disco.
 | `Master Boot Record` (words) | El cargador de arranque al comienzo de una partición de arranque (PPC) | `os2powerpc/PHYFSREF.INF`, `toc:726` |
 | `partition table` (words) | Un resultado de la API gráfica (no aplica) | `os2_api_research_english.html`, sección 1398 |
 
+## Consultas del cierre, con la imagen de ArcaOS
+
+Hechas el 9 de diciembre de 2026 con el mismo MCP y la misma generación del
+índice, para interpretar lo observado en la imagen (informe, sección 6.4).
+
+| Consulta (modo, filtro) | Resultado de la primera página | Localizador |
+| --- | --- | --- |
+| `BIOSPARAMETERBLOCK usBytesPerSector bSectorsPerCluster` (words) | La estructura completa, con el orden y el tipo de cada campo, de `usBytesPerSector` a `fsDeviceAttr` (texto completo, sin truncar) | `OS2DOC/cp/cp2.inf`, `toc:10` |
+| `.LONGNAME` (words) | «The .LONGNAME Standard Extended Attribute»: quien escribe un nombre largo en un sistema de archivos que no los admite genera un nombre corto y guarda el largo en `.LONGNAME` (texto completo) | `cp2.inf`, `toc:881` |
+| `EAT_ASCII` (literal) | Un ejemplo de atributos de tipos de archivo; no da el valor numérico | `cp2.inf`, `toc:872` |
+| `EA DATA SF extended attributes FAT file` (words) | Solo el libro de terceros ya registrado (calidad dudosa) | `OS2DOC/The Art of OS2 Warp Programming.pdf`, física 35 |
+| `FILE_ARCHIVED` (literal, `cp2.inf`) | Un ejemplo de `DosOpen`; no da los valores de los atributos | `cp2.inf`, `toc:958` |
+
+- Corrección: la estructura `BIOSPARAMETERBLOCK` está en `toc:10`;
+  `toc:17` y los siguientes son las descripciones de sus campos.
+- **Negativos de esta ronda:** no localicé el formato de `EA DATA. SF` en
+  documentación de IBM, ni el valor numérico de `EAT_ASCII`, ni los valores
+  de los bits de atributo, en la primera página de estas consultas.
+
 ## Conclusión acotada
 
 - **FAT:** en el corpus hay una descripción parcial de la estructura en
