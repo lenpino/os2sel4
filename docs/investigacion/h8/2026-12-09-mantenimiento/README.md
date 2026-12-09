@@ -1,13 +1,15 @@
 # Mantenimiento pos-H8: I-3 y pendientes 5, 9 y 16
 
-Necesito que revises el resultado y que decidas cómo se hace la prueba de
-I-3 con git 2.34 (sección 2). Todo lo demás está hecho y en verde.
+Informo el cierre del mantenimiento posterior a H8; no hay nada que
+decidir. La revisión del 9 de diciembre de 2026 cerró I-3 con la prueba con
+git 2.34.1 (sección 2).
 
 **Resumen.** `scripts/ci.sh --run` terminó con «ci: OK», y la fase
 automática de `h8i` ya corre en `run-B`. COM1 es igual a la línea de base,
 salvo los prefijos de `h6s` ya aceptados. Las seis operaciones de
 `context.py` sobre D-275 dan el mismo resultado antes y después del cambio,
-con Python 3.15 y con Python 3.10. Falta probarlas con git 2.34.
+con Python 3.15 y con Python 3.10. Con git 2.34.1, cinco dan salidas
+idénticas y `preparar` se ejecuta bien.
 
 - Fecha: 9 de diciembre de 2026. Pedido: el mantenimiento pos-H8 (sin hito
   ni decisiones de arquitectura). Pendientes: los del cierre de H8
@@ -47,36 +49,32 @@ con Python 3.15 y con Python 3.10. Falta probarlas con git 2.34.
   corrida de CI bastó un reintento (`h8i-B/`). El envío de teclas no
   necesitó reintento.
 
-## 2. I-3: la prueba con git 2.34 está pendiente
+## 2. I-3: cerrada
 
 La línea de comparación se guardó antes del cambio. Se corrieron las seis
 operaciones de `knowledge/query/context.py` sobre D-275: `entidad`,
 `vigencia`, `dependencias`, `impacto`, `preparar` y `incertidumbres`.
 
-- **[OBS]** Después del cambio, las 12 salidas (JSON y error estándar) son
-  idénticas byte a byte a las de antes. Esto vale con Python 3.15.0 y con
-  Python 3.10.22, que usa `tomli` 2.5.0. Las dos corridas usaron git 2.50.1
-  (`i3/salidas-sha256.txt`).
-- **[OBS]** Con git 2.50.1, `show-ref --verify -q` sale con 1 si la ref no
-  existe y con 128 en un error. `test_i3` lo comprueba frente a `--exists`.
-- **No sé** si git 2.34 da los mismos códigos: no lo probé. **[INF]** Lo
-  espero, porque `--verify` es mucho más antiguo que `--exists`, pero es una
-  inferencia.
-- No hay git 2.34 en este Mac. La imagen `ubuntu:22.04` no se pudo
-  descargar: Docker se quedó colgado en el proxy. Compilar git 2.34.1 desde
-  kernel.org fue bloqueado por el control de permisos, y no lo eludí.
+- **[OBS] Con git 2.50.1:** después del cambio, las 12 salidas (JSON y
+  error estándar) son idénticas byte a byte a las de antes. Esto vale con
+  Python 3.15.0 y con Python 3.10.22, que usa `tomli` 2.5.0
+  (`i3/salidas-sha256.txt`). `show-ref --verify -q` sale con 1 si la ref no
+  existe y con 128 en un error.
+- **[OBS] Con git 2.34.1 y Python 3.10.12** (`i3/git234.txt`, en la VM de
+  Cowork, sin el rodeo de I-3, sobre `dcd5cb7`):
+  - los JSON de `entidad`, `vigencia`, `dependencias`, `impacto` e
+    `incertidumbres` tienen el mismo SHA-256 que los de git 2.50, y el error
+    estándar de las cinco está vacío;
+  - `preparar` termina con código 0 y sin error estándar;
+  - `show-ref --verify -q` da 0 si la ref existe, 1 si no existe y 128
+    fuera de un repositorio. Un nombre mal formado da 1, como «no existe»;
+  - `knowledge/tests/test_i3.py` pasa. La comparación con `--exists` se
+    omite, porque ese git no la tiene.
+- **Limitación aceptada en la revisión:** `preparar` no se comparó byte a
+  byte con git 2.50, porque no quedó registrado el `--objetivo` de esas
+  corridas. Basta con que se ejecute bien en el entorno afectado.
 
-Opciones:
-
-1. **Me das permiso para compilar git 2.34.1 en el directorio temporal
-   (recomendada):** es una compilación local, sin instalar nada. Repito las
-   seis operaciones y `test_i3` con ese git.
-2. **Descargas tú `ubuntu:22.04`** (`docker pull ubuntu:22.04`), que trae
-   git 2.34.1 y Python 3.10. Corro allí las seis operaciones.
-3. **La pruebas tú** en la máquina donde apareció I-3.
-
-`docs/incidencias.md` deja I-3 como «corrección aplicada… Falta la prueba
-con git 2.34».
+`docs/incidencias.md` cierra I-3 con esa misma salvedad.
 
 ## 3. `ci.sh --run` y línea de base
 
@@ -117,7 +115,8 @@ con git 2.34».
 - **Pruebas de `knowledge/` que ya fallaban:** `knowledge/tests/test_context.py`
   tiene 1 fallo y 2 errores, y `test_t1_r3.py` no importa `test_t1_r1`.
   **[OBS]** Con `git stash` comprobé que fallan igual en `3450821`, antes de
-  este trabajo. No las toqué. No forman parte de `ci.sh`.
+  este trabajo. No las toqué. No forman parte de `ci.sh`. Quedan registradas
+  como I-5 en `docs/incidencias.md`, pendiente de `knowledge/` fuera de H9.
 - **Puerto auxiliar:** la fase automática no busca el par «x» y «m». Esa
   comprobación queda en la fase manual, como decidió la revisión de R5.
 
@@ -129,4 +128,5 @@ con git 2.34».
 | `compare-baseline-resumen.txt` | Una línea por archivo de la comparación con `out/baseline-mant-H8/` |
 | `sha256-binarios.txt` | SHA-256 de los binarios de la corrida |
 | `h8i-B/` | Corrida automática de `h8i` dentro de `run-B`: registros, capturas, resultados, `commit.txt` y `sha256.txt` |
-| `i3/salidas-sha256.txt` | Versiones usadas y SHA-256 de las 36 salidas de `context.py` (antes, después y con Python 3.10) |
+| `i3/salidas-sha256.txt` | Versiones usadas y SHA-256 de las 36 salidas de `context.py` con git 2.50 (antes, después y con Python 3.10) |
+| `i3/git234.txt` | Prueba de I-3 con git 2.34.1 y Python 3.10.12: SHA-256 de las salidas, códigos de `show-ref --verify -q`, `test_i3` y la limitación aceptada |

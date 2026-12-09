@@ -1,0 +1,41 @@
+Prueba de I-3 en la VM de Cowork (chat de diseño), 9 de diciembre de 2026, sobre dcd5cb7
+git version 2.34.1
+Python 3.10.12
+tomli 2.5.0
+Sin shim: PATH=/usr/local/bin:/usr/bin:/bin, sin PYTHONPATH
+
+== context.py sobre D-275 (mismos argumentos que las corridas de git 2.50)
+3d4dc39987ff84fb41527a8e3693d9f520564491fa199da73097b734a569d00e  entidad.json
+8114d4102e70cf156a4a359c142f85df46e7bc704591e48610e83a0a8f7c4049  vigencia.json
+9c27faa28c24175ecb091462a5395337677f6db0e34f5515649b916aa27149c4  dependencias.json
+e4f4906bcd5ba45a98871f73e080fd27e7cc5aab240ae265879f957ccaabc091  impacto.json
+258b25dbca43ec21b951fc980fba62f80046f09e62c2e64a5e34e3688f747c68  incertidumbres.json
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  entidad.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  vigencia.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  dependencias.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  impacto.err
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  incertidumbres.err
+preparar sin --objetivo: rc=1, «falta el objetivo de desarrollo» (las corridas de 2.50 usaron un objetivo no registrado; no comparable)
+preparar --objetivo «Prueba de I-3 con git 2.34»: rc=0, stderr vacío, 7fc44e2bd04e00cd22f5c35cbcaa7385b896f0e76fe5c68fba05a99fb31cd68c
+
+== git show-ref --verify -q con git 2.34.1
+refs/knowledge/current (existe): 0
+refs/knowledge/no-existe: 1
+fuera de un repositorio: 128
+nombre mal formado refs/heads/a..b: 1 (se lee como «no existe»)
+
+== python3 -m unittest -v knowledge/tests/test_i3.py
+test_existe_no_existe_y_error (knowledge.tests.test_i3.RefExists) ... ok
+test_misma_respuesta_que_exists (knowledge.tests.test_i3.RefExists) ... skipped 'git sin show-ref --exists'
+test_respaldo_tomli (knowledge.tests.test_i3.Toml) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.035s
+
+OK (skipped=1)
+
+== Limitación aceptada (revisión del 9 de diciembre de 2026)
+`preparar` no se comparó byte a byte con git 2.50, porque no quedó registrado
+el `--objetivo` de esas corridas. Su ejecución correcta con git 2.34.1 y
+Python 3.10.12 (rc 0, error estándar vacío) basta para cerrar I-3; las otras
+cinco operaciones sí son idénticas byte a byte.

@@ -52,17 +52,28 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
 - **Rodeo usado:** un shim fuera del repositorio (`tomli` como `tomllib` y
   un envoltorio de `git` que traduce `--exists` a `--verify -q`), sin tocar
   el conocimiento publicado ni sus fuentes.
-- **Estado:** corrección aplicada en el mantenimiento posterior a H8 (código
-  compatible con las versiones anteriores). `tomllib` cae a `tomli` en los
-  módulos que usa `context.py` (`scripts/revisar.py`,
-  `knowledge/extraction/extract.py`, `knowledge/pilot/acceptance.py` y
-  `knowledge/query/evaluate.py`), y `git show-ref --exists` se reemplazó por
-  `Sources.ref_exists`, que usa `git show-ref --verify -q` y conserva la
-  distinción entre «no existe» (2) y «error». Prueba: las seis operaciones de
-  `context.py` sobre D-275 dan el mismo resultado, byte a byte, con Python
-  3.15 y con Python 3.10.22, las dos con git 2.50; `knowledge/tests/test_i3.py`.
-  **Falta** la prueba con git 2.34: no se pudo obtener ese git en esta sesión.
-  El conocimiento publicado y sus fuentes no cambiaron.
+- **Estado:** cerrada el 9 de diciembre de 2026, en el mantenimiento
+  posterior a H8 (`0ca02df`; informe en
+  `docs/investigacion/h8/2026-12-09-mantenimiento/README.md`, sección 2).
+  `tomllib` cae a `tomli` en los módulos que usa `context.py`
+  (`scripts/revisar.py`, `knowledge/extraction/extract.py`,
+  `knowledge/pilot/acceptance.py` y `knowledge/query/evaluate.py`), y
+  `git show-ref --exists` se reemplazó por `Sources.ref_exists`, que usa
+  `git show-ref --verify -q` y conserva la distinción entre «no existe» (2) y
+  «error». El conocimiento publicado y sus fuentes no cambiaron.
+- **Prueba:**
+  - Con git 2.50, las seis operaciones de `context.py` sobre D-275 dan el
+    mismo resultado byte a byte antes y después del cambio, con Python 3.15
+    y con Python 3.10.22.
+  - Con git 2.34.1 y Python 3.10.12, en la VM de Cowork y sin el rodeo
+    (`i3/git234.txt` del informe), cinco de las seis operaciones dan salidas
+    idénticas byte a byte a las de git 2.50. `show-ref --verify -q` da 0, 1 y
+    128 para «existe», «no existe» y «error». `knowledge/tests/test_i3.py`
+    pasa, con la comparación frente a `--exists` omitida.
+  - **Salvedad aceptada en la revisión:** `preparar` no se comparó byte a
+    byte, porque no quedó registrado el `--objetivo` de las corridas con
+    git 2.50. Con git 2.34.1 se ejecuta bien: termina con código 0 y sin
+    error estándar.
 
 ## I-4. Estadísticas de `os2` en `h7` (B) con dos objetos de más
 
@@ -80,3 +91,24 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
 - **Estado:** abierta.
 - **Qué mirar:** si vuelve a aparecer, en qué caso y con qué valor.
 
+## I-5. Pruebas de `knowledge/` que fallan desde antes de I-3
+
+Pendiente de `knowledge/`, fuera de H9. No es un fallo intermitente: falla
+en cada corrida. Ninguna de las dos pruebas forma parte de `scripts/ci.sh`.
+
+- **Síntoma:**
+  - `knowledge/tests/test_context.py` da 1 fallo y 2 errores, de 8 pruebas.
+    Los errores son `storage.Invalid: vigencia ausente o errónea` para
+    `D-277/serializacion@655ec24 cerrojo current` y para
+    `D-205/ept-tablas@e5db0d2 tablas-hilo provisional`. El fallo es que
+    `test_missing_partial_replacement_and_outdated_obligation_are_detected`
+    espera «alcance de modificación» y recibe ese mismo error de vigencia.
+  - `knowledge/tests/test_t1_r3.py`, corrida desde la raíz del repositorio,
+    no se importa: `ModuleNotFoundError: No module named 'test_t1_r1'`.
+- **Aparición:** mantenimiento posterior a H8, 9 de diciembre de 2026. Con
+  `git stash` se comprobó que fallan igual en `3450821`, antes de los
+  cambios de I-3.
+- **Estado:** abierta. No se investigó la causa.
+- **Qué mirar:** si los registros de vigencia de D-277 y D-205 quedaron
+  atrasados respecto de la prueba, y si `test_t1_r3.py` pasa cuando se
+  corre desde `knowledge/tests/`. Esa corrida no se completó.
