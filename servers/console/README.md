@@ -64,7 +64,8 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
     transferencia, sin copia intermedia (D-271, 2). Un `_Static_assert`
     comprueba que la pantalla completa cabe en una ventana (D-271, 1).
   - **Contadores:** `text.stats` (solo servidores y procesos nativos) da las
-    peticiones, los bytes de COM1, la ráfaga máxima, el tiempo máximo de
+    peticiones, los bytes de COM1 (en la imagen VGA, los del backend VGA; ver
+    «Salida VGA por imagen»), la ráfaga máxima, el tiempo máximo de
     ocupación en µs (con `lib/clock`) y los redibujos completos (D-271, 7).
     La ocupación de una petición de `text` o de `io.write` va desde que se
     recibe hasta después de la respuesta (`srv_after_reply`), con las
@@ -135,8 +136,8 @@ con `target_sources(console PRIVATE ${CONSOLA_VGA})`; hoy es solo `h8v`
 - **Backend VGA:** la sombra y el cálculo de diferencias son de
   `lib/consola/celdas.c`. Escribe en `KAL42_DEVMEM_BASE` solo las celdas que
   cambiaron, con el atributo tal cual, y la posición del cursor en los
-  índices 0x0E y 0x0F del CRTC (0x3D4 y 0x3D5, el segundo rango de
-  `ioports`) solo cuando se movió. Los valores están en `docs/fuentes.md`,
+  índices 0x0E y 0x0F del CRTC (0x3D4 y 0x3D5, el rango de `ioports` que
+  empieza en 0x3D4, `GEN_SLOT_IOPORT_CONSOLE_3D4`) solo cuando se movió. Los valores están en `docs/fuentes.md`,
   fila «Registros VGA del modo de texto». No cambia el modo, la forma del
   cursor ni la dirección de inicio. Si falla un puerto del CRTC, escribe
   «consola: vga: puertos del CRTC fallidos en <operación>» y la operación
@@ -144,9 +145,16 @@ con `target_sources(console PRIVATE ${CONSOLA_VGA})`; hoy es solo `h8v`
 - **`io.write`:** con VGA va siempre al búfer y se dibuja, también en modo
   flujo, porque la pantalla muestra la sesión. `console.write` se acepta y
   no se dibuja (`directo` del backend VGA no hace nada).
-- **Contadores:** en esa imagen, `com1` y `rafaga_max` de `text.stats`
-  cuentan los bytes que escribió el backend VGA (2 por celda), y `redibujos`
-  los dibujos que escribieron todas las celdas. La IDL no cambia.
+- **Contadores** (pendiente 9 del cierre de H8): en la imagen VGA, los
+  nombres de `text.stats` no describen lo que cuentan, porque la IDL no
+  cambió:
+  - `com1` y `rafaga_max` cuentan bytes del backend VGA, no de COM1: dos por
+    celda escrita en la memoria del dispositivo, sin los puertos del cursor;
+  - `redibujos` cuenta los dibujos que escribieron las 2000 celdas.
+
+  En las demás imágenes siguen contando los bytes de COM1 y los redibujos
+  completos del terminal. Un programa que lea `text.stats` debe saber qué
+  backend de salida tiene su imagen.
 - **Mediciones de R3** (spec, «Lo que fija R2 para R3»): cada petición que
   dibuja se mide con `lib/clock`. Se miden la actualización de `lib/textses`,
   desde la recepción hasta el dibujo, el dibujo del backend VGA y las celdas
@@ -157,8 +165,9 @@ con `target_sources(console PRIVATE ${CONSOLA_VGA})`; hoy es solo `h8v`
 - La entrada del terminal de COM1 (IRQ 4) sigue igual.
 
 **Teclado PS/2 por imagen (Spec H8, R4; D-309, D-311):** una imagen que se
-compila con `CONSOLA_PS2` y le da a `console` los puertos 0x60 y 0x64 (tercer
-y cuarto rango de `ioports`) y la IRQ 1 (`irq = { ioapic = 0, pin = 1 }`) lee
+compila con `CONSOLA_PS2` y le da a `console` los puertos 0x60 y 0x64 (dos
+rangos de `ioports`, `GEN_SLOT_IOPORT_CONSOLE_60` y `GEN_SLOT_IOPORT_CONSOLE_64`)
+y la IRQ 1 (`irq = { ioapic = 0, pin = 1 }`) lee
 el teclado con el backend i8042 (`arch/x86_64/i8042.c`) y no activa la
 recepción de COM1. Hoy es solo `h8t` (`test/h8t/`).
 
@@ -185,9 +194,11 @@ que hoy usa solo `h8i` (`test/h8i/`):
 - **`CONSOLA_SIN_COM1`:** la imagen no le da COM1 a `console`. No se
   programa el UART, no se escribe el saludo «S7 consola» y no se drena el
   FIFO al final de cada petición.
-- **`CONSOLA_RANGO_CRTC` y `CONSOLA_RANGO_8042`:** el índice del rango de
-  `ioports` del CRTC y del dato del 8042, si no son el segundo y el tercero
-  (los de `h8v` y `h8t`, que tienen COM1 primero).
+- **Rangos de `ioports` por nombre** (mantenimiento posterior a H8,
+  pendiente 5): `stubgen` genera `GEN_SLOT_IOPORT_<SERVIDOR>_<PRIMER
+  PUERTO>` para cada rango, y `vga.c` e `i8042.c` usan esos nombres. El
+  orden de los rangos en `servers.toml` no importa, y una imagen que no le
+  da a `console` el rango que un backend necesita no compila.
 - **`CONSOLA_REGISTRO_TECLAS`:** cada tecla que entrega `key_read` se
   escribe en COM2, con sus salidas («consola tecla caracter=… unicode=…
   scan=… estado=… ext=…»). Después van los contadores del backend PS/2, las
