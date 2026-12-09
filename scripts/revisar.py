@@ -20,7 +20,10 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:   # Python 3.10 (docs/incidencias.md, I-3): the same API in tomli
+    import tomli as tomllib
 from datetime import date
 from pathlib import Path
 

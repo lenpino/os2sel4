@@ -228,7 +228,7 @@ def read_trial(sources, revision, name):
     commit(sources, revision)
     require(command(sources, "rev-parse", "--is-bare-repository").strip() == b"true"
             and not command(sources, "remote").strip(), "la modalidad retrospectiva requiere un repositorio bare aislado")
-    require(sources.git("show-ref", "--exists", "refs/knowledge/current").returncode == 2,
+    require(sources.ref_exists("refs/knowledge/current") == 2,
             "la modalidad retrospectiva no admite el canal oficial")
     receipt = json.loads(regular_blob(sources, revision, name), object_pairs_hook=unique_keys)
     fields(receipt, "version id root target manifest_sha256 authority", "acreditación retrospectiva")

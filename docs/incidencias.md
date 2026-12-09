@@ -52,10 +52,17 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
 - **Rodeo usado:** un shim fuera del repositorio (`tomli` como `tomllib` y
   un envoltorio de `git` que traduce `--exists` a `--verify -q`), sin tocar
   el conocimiento publicado ni sus fuentes.
-- **Estado:** abierta. Pendiente independiente; T0 no se modifica durante
-  H8.
-- **Qué decidir:** declarar las versiones mínimas o hacer el código
-  compatible con las anteriores.
+- **Estado:** corrección aplicada en el mantenimiento posterior a H8 (código
+  compatible con las versiones anteriores). `tomllib` cae a `tomli` en los
+  módulos que usa `context.py` (`scripts/revisar.py`,
+  `knowledge/extraction/extract.py`, `knowledge/pilot/acceptance.py` y
+  `knowledge/query/evaluate.py`), y `git show-ref --exists` se reemplazó por
+  `Sources.ref_exists`, que usa `git show-ref --verify -q` y conserva la
+  distinción entre «no existe» (2) y «error». Prueba: las seis operaciones de
+  `context.py` sobre D-275 dan el mismo resultado, byte a byte, con Python
+  3.15 y con Python 3.10.22, las dos con git 2.50; `knowledge/tests/test_i3.py`.
+  **Falta** la prueba con git 2.34: no se pudo obtener ese git en esta sesión.
+  El conocimiento publicado y sus fuentes no cambiaron.
 
 ## I-4. Estadísticas de `os2` en `h7` (B) con dos objetos de más
 

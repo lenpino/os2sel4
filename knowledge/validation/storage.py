@@ -77,6 +77,15 @@ class Sources:
             capture_output=True, check=False,
         )
 
+    def ref_exists(self, ref):
+        """The exit codes of «git show-ref --exists REF» (0 exists, 2 does not
+        exist, another one an error) with «git show-ref --verify -q REF», which
+        git 2.34 has and --exists does not (docs/incidencias.md, I-3). --verify
+        -q exits with 1 when the ref does not exist and with 128 on an error,
+        so «does not exist» stays apart from «error»."""
+        code = self.git("show-ref", "--verify", "-q", ref).returncode
+        return {0: 0, 1: 2}.get(code, code if code not in (0, 1, 2) else 128)
+
     @lru_cache(maxsize=512)
     def commit(self, revision):
         result = self.git("cat-file", "-t", revision)

@@ -83,10 +83,10 @@ class Store:
     def ref(self):
         sym = self.sources.git("symbolic-ref", "-q", self.channel)
         require(sym.returncode == 1, "la referencia de publicación debe ser directa")
-        exists = self.sources.git("show-ref", "--exists", self.channel)
-        if exists.returncode == 2:
+        exists = self.sources.ref_exists(self.channel)
+        if exists == 2:
             return None
-        require(exists.returncode == 0, "referencia de publicación ilegible")
+        require(exists == 0, "referencia de publicación ilegible")
         resolved = self.sources.git("show-ref", "--verify", "--hash", self.channel)
         oid = resolved.stdout.decode().strip()
         require(resolved.returncode == 0 and OID.fullmatch(oid),
@@ -287,7 +287,7 @@ class Store:
     def activate(self, entry, predecessor):
         if self.trial:
             require(self.channel == f'refs/knowledge/trials/{self.trial["id"]}/current' and
-                    self.sources.git("show-ref", "--exists", CURRENT).returncode == 2,
+                    self.sources.ref_exists(CURRENT) == 2,
                     "la publicación retrospectiva debe quedar fuera del canal oficial")
         expected = ZERO if predecessor.git == self.initial else predecessor.git
         return self.git_write("update-ref", "--no-deref", self.channel, entry.git, expected)
