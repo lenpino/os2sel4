@@ -53,8 +53,9 @@ esta VM; Fusion usa `out/discos-h9/B.img`, que es otro archivo.
 ## B. En ArcaOS
 
 Abra una ventana de comandos y cree una carpeta para las salidas:
-`MD C:\H9R1`. Las letras de abajo suponen que el disco nuevo recibe la letra
-que usted elija en el paso 4 (escríbala donde dice `X:`).
+`MD C:\H9R1`. Los comandos de abajo suponen que el disco nuevo recibe la
+letra `E:` en el paso 4 (D-322). Si usó otra letra, escríbala en lugar de
+`E:`.
 
 1. **Arranque.** Anote cualquier mensaje sobre el disco nuevo.
 2. **Cómo lo ve LVM.** Abra la utilidad de LVM (`LVM` en modo texto, o
@@ -76,25 +77,26 @@ que usted elija en el paso 4 (escríbala donde dice `X:`).
    información, acéptelo y anote el texto exacto de la pregunta.
 4. **Partición y letra (D-322).** Cree **una partición primaria** que ocupe
    todo el disco, como **volumen compatible** (*compatibility volume*), y
-   asígnele una letra libre. Anote cada pregunta y cada opción que elija.
-   Guarde los cambios y salga. Después: `LVM /QUERY:ALL > C:\H9R1\LVM2.TXT`.
-5. **HPFS.** `FORMAT X: /FS:HPFS > C:\H9R1\FMT-HPFS.TXT` (confirme lo que
-   pida) y después `CHKDSK X: > C:\H9R1\CHK-HPFS.TXT`.
-6. **JFS.** `FORMAT X: /FS:JFS > C:\H9R1\FMT-JFS.TXT`. Si falla porque JFS
+   asígnele E: si está libre en la VM de ArcaOS; si no, anote qué letra
+   usó y por qué. Anote cada pregunta y cada opción que elija. Guarde los
+   cambios y salga. Después: `LVM /QUERY:ALL > C:\H9R1\LVM2.TXT`.
+5. **HPFS.** `FORMAT E: /FS:HPFS > C:\H9R1\FMT-HPFS.TXT` (confirme lo que
+   pida) y después `CHKDSK E: > C:\H9R1\CHK-HPFS.TXT`.
+6. **JFS.** `FORMAT E: /FS:JFS > C:\H9R1\FMT-JFS.TXT`. Si falla porque JFS
    necesita un volumen LVM en lugar de uno compatible, anote el mensaje y
-   **no** cambie el volumen. Si funciona: `CHKDSK X: > C:\H9R1\CHK-JFS.TXT`.
-7. **FAT, el estado final.** `FORMAT X: /FS:FAT > C:\H9R1\FMT-FAT.TXT` y
-   `CHKDSK X: > C:\H9R1\CHK-FAT1.TXT`. Después cree dos archivos conocidos y
+   **no** cambie el volumen. Si funciona: `CHKDSK E: > C:\H9R1\CHK-JFS.TXT`.
+7. **FAT, el estado final.** `FORMAT E: /FS:FAT > C:\H9R1\FMT-FAT.TXT` y
+   `CHKDSK E: > C:\H9R1\CHK-FAT1.TXT`. Después cree dos archivos conocidos y
    vuelva a comprobar:
 
    ```
-   ECHO os2sel4 H9 R1> X:\H9R1.TXT
-   COPY C:\CONFIG.SYS X:\CONFIG.H9
-   CHKDSK X: > C:\H9R1\CHK-FAT2.TXT
+   ECHO os2sel4 H9 R1> E:\H9R1.TXT
+   COPY C:\CONFIG.SYS E:\CONFIG.H9
+   CHKDSK E: > C:\H9R1\CHK-FAT2.TXT
    ```
 
 8. **Salidas.** Copie las salidas al disco nuevo para que queden en la
-   imagen: `COPY C:\H9R1\*.TXT X:\`. Si prefiere, pegue además su texto en
+   imagen: `COPY C:\H9R1\*.TXT E:\`. Si prefiere, pegue además su texto en
    el chat.
 9. Apague ArcaOS desde ArcaOS y espere `VMState="poweroff"`.
 

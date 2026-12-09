@@ -232,20 +232,23 @@ cinco a diez veces más. Para pasar de candidato a recomendación falta:
 
 D-04 y su enmienda permiten la documentación pública de IBM y las
 especificaciones de comportamiento derivadas de REA. El código de terceros
-solo se lee como evidencia y nunca se copia. Ningún formato se puede
-implementar con lo que el corpus tiene hoy. Estas son las opciones; **la
+solo se lee como evidencia y nunca se copia. Los documentos del corpus son
+fuentes válidas, curadas por el promotor, incluido
+`OS2DOC/filesys/FILESYS.HTM`; se citan con su localizador según E7. Aun
+así, ningún formato se puede implementar completo con lo que el corpus
+tiene hoy. Estas son las opciones; **la
 decisión es tuya y no elijo ninguna.**
 
 | Opción | Qué es | Riesgo de sala limpia | Qué haría falta |
 | --- | --- | --- | --- |
 | A. Observar imágenes creadas por ArcaOS | Deducir la estructura de los bytes que escriben `FORMAT`, `COPY` y `CHKDSK` de ArcaOS en una imagen, comparando estados antes y después. | Bajo: es observación de comportamiento, como el teclado de H8, no código. El riesgo está en lo que no se observa (casos límite, FAT12, errores), que quedaría sin fuente. | Un protocolo de observación con pasos fijos en ArcaOS, sus imágenes y SHA-256 versionados, y una entrada en `docs/fuentes.md` por cada campo, que cite la observación. |
-| B. Usar el documento interno de IBM del corpus | `OS2DOC/filesys/FILESYS.HTM` describe parte de FAT. | Medio: es de IBM, pero interno («IBM Internal»), no público, y su procedencia no está revisada. D-04 habla de documentación pública. | Que decidas si un documento interno de servicio de IBM cuenta como fuente; revisar su procedencia en el corpus; y otra fuente para lo que no cubre. |
+| B. Usar las fuentes del corpus | Implementar FAT con lo que documenta el corpus. `OS2DOC/filesys/FILESYS.HTM` (sección «FAT», bloques 28 a 55) cubre las cinco áreas del disco, los datos del encabezado (número de FAT, sectores reservados, sectores por FAT, entradas del directorio raíz y sectores por clúster), la fórmula del comienzo del directorio raíz, la entrada de directorio de 0x20 bytes (nombre en 0, extensión en 8, primer clúster en 0x1A y tamaño en 0x1C) y los valores de las entradas de FAT de 12 y 16 bits. `cp2.inf` agrega los campos del BPB (`toc:17`), `FDATE` y `FTIME` (`toc:202` y `toc:367`). Falta: los desplazamientos del BPB en el sector de arranque, los atributos, la fecha y la hora dentro de la entrada, el empaquetado de las entradas de 12 bits, el límite entre FAT12 y FAT16 y la firma del sector de arranque. | No aplica: las fuentes del corpus son válidas, curadas por el promotor; se citan con su localizador según E7. | Una entrada en `docs/fuentes.md` por cada campo usado, con su localizador; y otra opción (A o D) para lo que falta. |
 | C. Agregar al corpus una especificación pública que no es de IBM | Por ejemplo, la especificación de FAT publicada por su fabricante. | Medio: no es de IBM, así que exige enmendar o aclarar D-04. Describe el formato de otro sistema, que puede diferir del comportamiento de OS/2. | Una enmienda de D-04; ingresar el documento al corpus con su procedencia; y cotejar con ArcaOS (opción A) cada diferencia con OS/2. |
 | D. Conseguir documentación pública de IBM que no está en el corpus | Las obras que citan los documentos del corpus: *DOS Technical Reference* (IBM), *OS/2 V2.0 Design Workbook: Volume 10* e *Installable File Systems for OS/2*. | Bajo, si son públicas y de IBM. | Encontrarlas, comprobar que son públicas e ingresarlas al corpus. **[DESC]** No sé si existen copias públicas. |
 | E. Formato propio | Diseñar un formato de os2sel4. | Ninguno. | Nada, pero contradice D-318 (sin formatos desechables) y pierde a ArcaOS como oráculo. |
 
-- Las opciones se pueden combinar. Por ejemplo, A más B o A más D: la
-  observación confirma lo que dice el documento y cubre lo que le falta.
+- Las opciones se pueden combinar. Por ejemplo, A más B: la observación
+  confirma lo que dicen las fuentes del corpus y cubre lo que les falta.
 - Para HPFS y JFS, solo A, C y D son posibles, y para JFS solo A y C: el
   corpus no tiene nada de su estructura.
 
