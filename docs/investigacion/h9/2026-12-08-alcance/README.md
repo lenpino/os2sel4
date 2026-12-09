@@ -1,7 +1,9 @@
 # H9 — Propuesta de alcance: almacenamiento persistente
 
 - Fecha: 8 de diciembre de 2026. Autor: arquitecto (chat de diseño).
-- Estado: **propuesta para revisión**. No es la spec; no registra decisiones.
+- Estado: **cerrada** el 9 de diciembre de 2026. Q1 a Q8 aprobadas con
+  precisiones: D-318 a D-325 y la Spec `docs/specs/H9.md`. Donde esta
+  propuesta difiere de lo aprobado, rige lo aprobado.
 - Repositorio: `3450821` (H8 cerrada).
 
 ## 1. Contexto consultado
