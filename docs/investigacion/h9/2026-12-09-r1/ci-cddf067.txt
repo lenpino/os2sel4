@@ -1,0 +1,12 @@
+scripts/ci.sh (sin --run) sobre el árbol de cddf067 (código igual al commit; solo docs/ distinto)
+ci: test-host ok 98
+sanitizadores: ok, 27 de 27 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 64
+ci: build-B ok 180
+ci: analisis ok 402
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 1
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: OK
+rc=0

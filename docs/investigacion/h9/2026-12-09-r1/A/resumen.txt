@@ -1,0 +1,40 @@
+== imagen después de apagar (scripts/h9_imagen.py comprobar)
+ok     LBA 2048 a 2111: patrón de la fuente 1 en los 64 sectores
+ok     los otros 256976 sectores son iguales a la base (incluido el patrón del anfitrión)
+== fin de la sonda
+ok     la sonda terminó («H9 fin») sin líneas de fallo
+== IRQ 14 (MADT e IOAPIC)
+info   madt ioapic indice=0 id=0 direccion=0xfec00000 gsib=0
+info   madt override bus=0 fuente=0 gsi=2 flags=0x0
+info   madt override bus=0 fuente=5 gsi=5 flags=0xd
+info   madt override bus=0 fuente=9 gsi=9 flags=0xd
+info   madt override bus=0 fuente=10 gsi=10 flags=0xd
+info   madt override bus=0 fuente=11 gsi=11 flags=0xd
+info   irq14 madt override=0 gsi=14 flags=0x0 ioapic_indice=0 pin=14 polaridad=alta disparo=flanco
+info   irq14 get_ioapic ioapic=0 pin=14 nivel=0 polaridad_baja=0 vector=14 err=0
+== atribución de la interrupción al pin
+info   con_irq=130 esperadas=130 recibidas=130 badge_otro=0 sin_irq=146 negativas_con_notificacion=0 pendientes_antes=0
+ok     pasos 2 a 5: las 130 esperas con nIEN = 0 recibieron el badge de la IRQ 14, ninguno de los 146 comandos con nIEN = 1 dejó una notificación y no hubo nada pendiente antes de un comando: la interrupción se atribuye al pin
+== IDENTIFY DEVICE
+info   modelo «QEMU HARDDISK» serie «QM00001» firmware «2.5+»
+info   palabra0=0x0040 chs=255/16/63 (cilindros/cabezas/sectores)
+info   capacidades(49)=0x0b00 lba=1 dma=1 validez(53)=0x0007 multiple(47)=0x8010 multiple_actual(59)=0x0110
+info   sectores_lba28=257040 lba48=1 sectores_lba48=257040
+info   version_mayor(80)=0x00f0 comandos(82..87)=0x4021 0x7400 0x4000 0x4021 0x3400 0x4000 flush_cache=1 cache_escritura_activa=1 tamano_sector(106)=0x6000
+ok     IDENTIFY con y sin interrupción dieron las mismas 256 palabras
+== sectores
+ok     128 lecturas del patrón del anfitrión (LBA 1024 a 1087, con y sin interrupción) iguales al esperado
+ok     64 sectores escritos (LBA 2048 a 2111, fuente 1) releídos iguales
+info   sector 0: lba=0 fnv=0x4d7705c5 firma55aa=0
+== latencia por comando (µs; D-324)
+info   clase: cantidad; total mínimo, mediana y máximo; medianas de espera del dispositivo, de transferencia por el puerto de datos y de espera de fin
+info   identify irq           n=  1 total min=  1393.4 med=  1393.4 max=  1393.4; espera=    82.3 datos=  1311.1 fin=     0.0
+info   identify sondeo        n=  1 total min=  1350.6 med=  1350.6 max=  1350.6; espera=    37.4 datos=  1313.1 fin=     0.0
+info   lectura irq            n= 64 total min=  1344.4 med=  1420.8 max=  1607.6; espera=   138.1 datos=  1281.0 fin=     0.0
+info   lectura sondeo         n= 64 total min=  1316.0 med=  1375.0 max=  1708.1; espera=   102.7 datos=  1281.9 fin=     0.0
+info   escritura irq          n= 48 total min=  1258.1 med=  1313.6 max=  1561.0; espera=    29.8 datos=  1191.2 fin=    91.2
+info   escritura sondeo       n= 16 total min=  1267.5 med=  1293.2 max=  1400.0; espera=    30.1 datos=  1214.2 fin=    47.4
+info   flush irq              n= 16 total min=   191.5 med=   218.5 max=   635.0; espera=   218.5 datos=     0.0 fin=     0.0
+info   escritura_y_flush irq  n= 16 total min=  1503.9 med=  1543.3 max=  1970.1; espera=    29.8 datos=  1197.0 fin=   325.1
+info   flush final            n=  1 total min=   111.9 med=   111.9 max=   111.9; espera=   111.9 datos=     0.0 fin=     0.0
+rc=0

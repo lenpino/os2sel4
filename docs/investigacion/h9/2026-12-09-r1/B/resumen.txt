@@ -1,0 +1,36 @@
+== imagen después de apagar (scripts/h9_imagen.py comprobar)
+ok     LBA 2048 a 2111: patrón de la fuente 2 en los 64 sectores
+ok     los otros 256976 sectores son iguales a la base (incluido el patrón del anfitrión)
+== fin de la sonda
+ok     la sonda terminó («H9 fin») sin líneas de fallo
+== IRQ 14 (MADT e IOAPIC)
+info   madt ioapic indice=0 id=1 direccion=0xfec00000 gsib=0
+info   madt override bus=0 fuente=0 gsi=2 flags=0x5
+info   irq14 madt override=0 gsi=14 flags=0x0 ioapic_indice=0 pin=14 polaridad=alta disparo=flanco
+info   irq14 get_ioapic ioapic=0 pin=14 nivel=0 polaridad_baja=0 vector=14 err=0
+== atribución de la interrupción al pin
+info   con_irq=130 esperadas=130 recibidas=130 badge_otro=0 sin_irq=146 negativas_con_notificacion=0 pendientes_antes=0
+ok     pasos 2 a 5: las 130 esperas con nIEN = 0 recibieron el badge de la IRQ 14, ninguno de los 146 comandos con nIEN = 1 dejó una notificación y no hubo nada pendiente antes de un comando: la interrupción se atribuye al pin
+== IDENTIFY DEVICE
+info   modelo «VMware Virtual IDE Hard Drive» serie «00000000000000000001» firmware «00000001»
+info   palabra0=0x427a chs=272/15/63 (cilindros/cabezas/sectores)
+info   capacidades(49)=0x2f00 lba=1 dma=1 validez(53)=0x0007 multiple(47)=0x8040 multiple_actual(59)=0x0110
+info   sectores_lba28=257040 lba48=0 sectores_lba48=0
+info   version_mayor(80)=0x001e comandos(82..87)=0x4008 0x4008 0x4000 0x4008 0x0000 0x4000 flush_cache=0 cache_escritura_activa=0 tamano_sector(106)=0x4000
+ok     IDENTIFY con y sin interrupción dieron las mismas 256 palabras
+== sectores
+ok     128 lecturas del patrón del anfitrión (LBA 1024 a 1087, con y sin interrupción) iguales al esperado
+ok     64 sectores escritos (LBA 2048 a 2111, fuente 2) releídos iguales
+info   sector 0: lba=0 fnv=0x4d7705c5 firma55aa=0
+== latencia por comando (µs; D-324)
+info   clase: cantidad; total mínimo, mediana y máximo; medianas de espera del dispositivo, de transferencia por el puerto de datos y de espera de fin
+info   identify irq           n=  1 total min=  1265.3 med=  1265.3 max=  1265.3; espera=    78.4 datos=  1186.9 fin=     0.0
+info   identify sondeo        n=  1 total min=  1177.0 med=  1177.0 max=  1177.0; espera=    53.8 datos=  1123.3 fin=     0.0
+info   lectura irq            n= 64 total min=  1144.4 med=  1202.5 max=  1646.4; espera=    76.5 datos=  1121.6 fin=     0.0
+info   lectura sondeo         n= 64 total min=  1121.8 med=  1161.7 max=  1374.7; espera=    41.2 datos=  1112.1 fin=     0.0
+info   escritura irq          n= 48 total min=  1154.2 med=  1198.2 max=  2094.5; espera=    25.5 datos=  1106.3 fin=    58.0
+info   escritura sondeo       n= 16 total min=  1146.2 med=  1167.9 max=  1230.3; espera=    25.5 datos=  1114.5 fin=    22.4
+info   flush irq              n= 16 total min=     3.4 med=    48.5 max=    53.3; espera=    48.5 datos=     0.0 fin=     0.0
+info   escritura_y_flush irq  n= 16 total min=  1201.9 med=  1235.9 max=  1307.8; espera=    25.4 datos=  1105.7 fin=   101.2
+info   flush final            n=  1 total min=    49.3 med=    49.3 max=    49.3; espera=    49.3 datos=     0.0 fin=     0.0
+rc=0

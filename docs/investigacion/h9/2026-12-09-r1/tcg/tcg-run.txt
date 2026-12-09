@@ -1,0 +1,312 @@
+QEMU: qemu-system-x86_64 (QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1))
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xa14000 end=0xa31068 size=0x1d068 name='/os2sel4/out/A-h9/roottask.elf'
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9fc00 type 1
+	Physical Memory Region from 9fc00 size 400 type 2
+	Physical Memory Region from f0000 size 10000 type 2
+	Physical Memory Region from 100000 size 1fee0000 type 1
+Adding physical memory region 0x100000-0x1ffe0000
+	Physical Memory Region from 1ffe0000 size 20000 type 2
+	Physical Memory Region from fffc0000 size 40000 type 2
+Multiboot gave us no video information
+ACPI: RSDP paddr=0xf52b0
+ACPI: RSDP vaddr=0xf52b0
+ACPI: RSDT paddr=0x1ffe236a
+ACPI: RSDT vaddr=0x1ffe236a
+Kernel loaded to: start=0x100000 end=0xa13000 size=0x913000 entry=0x100361
+ACPI: RSDT paddr=0x1ffe236a
+ACPI: RSDT vaddr=0x1ffe236a
+ACPI: FADT paddr=0x1ffe221e
+ACPI: FADT vaddr=0x1ffe221e
+ACPI: FADT flags=0x80a5
+ACPI: MADT paddr=0x1ffe2292
+ACPI: MADT vaddr=0x1ffe2292
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=0 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x0
+ACPI: MADT_ISO bus=0 source=5 gsi=0x005 flags=0xd
+ACPI: MADT_ISO bus=0 source=9 gsi=0x009 flags=0xd
+ACPI: MADT_ISO bus=0 source=10 gsi=0x00a flags=0xd
+ACPI: MADT_ISO bus=0 source=11 gsi=0x00b flags=0xd
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0x15000 v_entry=0x4061e2 v_start=0x400000 v_end=0x415000 p_start=0xa32000 p_end=0xa47000
+Moving loaded userland images to final location: from=0xa32000 to=0xa13000 size=0x15000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+Available phys memory regions: 1
+  [100000..1ffe0000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000a28000)
+Booting all finished, dropped to user space
+H9 inicio config=A seL4=16.0.0
+H9 reloj tsc_mhz=3311 fuente=1
+H9 acpi rsdp revision=0 rsdt=0x1ffe236a suma_ok=1
+H9 acpi tabla firma=APIC paddr=0x1ffe2292 suma_ok=1
+H9 madt lapic=0xfee00000 flags=0x1 largo=120
+H9 madt ioapic indice=0 id=0 direccion=0xfec00000 gsib=0
+H9 madt override bus=0 fuente=0 gsi=2 flags=0x0
+H9 madt override bus=0 fuente=5 gsi=5 flags=0xd
+H9 madt override bus=0 fuente=9 gsi=9 flags=0xd
+H9 madt override bus=0 fuente=10 gsi=10 flags=0xd
+H9 madt override bus=0 fuente=11 gsi=11 flags=0xd
+H9 irq14 madt override=0 gsi=14 flags=0x0 ioapic_indice=0 pin=14 polaridad=alta disparo=flanco
+H9 ata arranque alt_estado=00 conteo=00 lba0=00 lba1=00 lba2=00 unidad=b0
+H9 ata seleccion estado=50
+H9 irq14 get_ioapic ioapic=0 pin=14 nivel=0 polaridad_baja=0 vector=14 err=0
+H9 irq14 lista badge=0x14
+H9 med identify irq lba=0 ciclos=12477228 ns=3768416 espera_ns=584250 datos_ns=3184166 fin_ns=0
+H9 identify irq desde=0 palabras=0040 00ff 0000 0010 7e00 0200 003f 0000 0000 0000 514d 3030 3030 3120 2020 2020
+H9 identify irq desde=16 palabras=2020 2020 2020 2020 0003 0200 0004 322e 352b 2020 2020 5145 4d55 2048 4152 4444
+H9 identify irq desde=32 palabras=4953 4b20 2020 2020 2020 2020 2020 2020 2020 2020 2020 2020 2020 2020 2020 8010
+H9 identify irq desde=48 palabras=0001 0b00 0000 0200 0200 0007 00ff 0010 003f ec10 0003 0110 ec10 0003 0007 0007
+H9 identify irq desde=64 palabras=0003 0078 0078 0078 0078 4000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=80 palabras=00f0 0016 4021 7400 4000 4021 3400 4000 203f 0000 0000 0000 0000 6001 0000 0000
+H9 identify irq desde=96 palabras=0000 0000 0000 0000 ec10 0003 0000 0000 0000 0000 6000 0000 0000 0000 0000 0000
+H9 identify irq desde=112 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=128 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=144 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=160 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=176 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=192 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=208 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=224 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 identify irq desde=240 palabras=0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+H9 med identify sondeo lba=0 ciclos=10282206 ns=3105468 espera_ns=217385 datos_ns=2888082 fin_ns=0
+H9 identify iguales=1 palabras_distintas=0
+H9 med lectura irq lba=1024 ciclos=11569744 ns=3494335 espera_ns=590951 datos_ns=2903383 fin_ns=0
+H9 med lectura irq lba=1025 ciclos=11397534 ns=3442323 espera_ns=671401 datos_ns=2770922 fin_ns=0
+H9 med lectura irq lba=1026 ciclos=10320230 ns=3116952 espera_ns=257951 datos_ns=2859000 fin_ns=0
+H9 med lectura irq lba=1027 ciclos=10347046 ns=3125051 espera_ns=248802 datos_ns=2876249 fin_ns=0
+H9 med lectura irq lba=1028 ciclos=10353024 ns=3126857 espera_ns=272294 datos_ns=2854562 fin_ns=0
+H9 med lectura irq lba=1029 ciclos=10009864 ns=3023214 espera_ns=307839 datos_ns=2715375 fin_ns=0
+H9 med lectura irq lba=1030 ciclos=10314100 ns=3115101 espera_ns=313995 datos_ns=2801105 fin_ns=0
+H9 med lectura irq lba=1031 ciclos=10252554 ns=3096512 espera_ns=280387 datos_ns=2816125 fin_ns=0
+H9 med lectura irq lba=1032 ciclos=11263438 ns=3401823 espera_ns=430962 datos_ns=2970861 fin_ns=0
+H9 med lectura irq lba=1033 ciclos=10245226 ns=3094299 espera_ns=277453 datos_ns=2816845 fin_ns=0
+H9 med lectura irq lba=1034 ciclos=10642292 ns=3214222 espera_ns=302101 datos_ns=2912121 fin_ns=0
+H9 med lectura irq lba=1035 ciclos=10105672 ns=3052151 espera_ns=256611 datos_ns=2795539 fin_ns=0
+H9 med lectura irq lba=1036 ciclos=10064518 ns=3039721 espera_ns=238427 datos_ns=2801293 fin_ns=0
+H9 med lectura irq lba=1037 ciclos=10500180 ns=3171301 espera_ns=344987 datos_ns=2826314 fin_ns=0
+H9 med lectura irq lba=1038 ciclos=10463494 ns=3160221 espera_ns=274925 datos_ns=2885296 fin_ns=0
+H9 med lectura irq lba=1039 ciclos=10212422 ns=3084392 espera_ns=336183 datos_ns=2748208 fin_ns=0
+H9 med lectura irq lba=1040 ciclos=10646342 ns=3215446 espera_ns=308828 datos_ns=2906617 fin_ns=0
+H9 med lectura irq lba=1041 ciclos=10570954 ns=3192677 espera_ns=343541 datos_ns=2849135 fin_ns=0
+H9 med lectura irq lba=1042 ciclos=10244098 ns=3093958 espera_ns=268405 datos_ns=2825553 fin_ns=0
+H9 med lectura irq lba=1043 ciclos=10392144 ns=3138672 espera_ns=280417 datos_ns=2858254 fin_ns=0
+H9 med lectura irq lba=1044 ciclos=11022858 ns=3329162 espera_ns=246847 datos_ns=3082315 fin_ns=0
+H9 med lectura irq lba=1045 ciclos=10323510 ns=3117943 espera_ns=297735 datos_ns=2820207 fin_ns=0
+H9 med lectura irq lba=1046 ciclos=10818418 ns=3267417 espera_ns=282656 datos_ns=2984760 fin_ns=0
+H9 med lectura irq lba=1047 ciclos=10482282 ns=3165896 espera_ns=272256 datos_ns=2893639 fin_ns=0
+H9 med lectura irq lba=1048 ciclos=10239286 ns=3092505 espera_ns=287745 datos_ns=2804760 fin_ns=0
+H9 med lectura irq lba=1049 ciclos=10428686 ns=3149708 espera_ns=268630 datos_ns=2881078 fin_ns=0
+H9 med lectura irq lba=1050 ciclos=10710010 ns=3234675 espera_ns=285836 datos_ns=2948839 fin_ns=0
+H9 med lectura irq lba=1051 ciclos=10176554 ns=3073559 espera_ns=261493 datos_ns=2812065 fin_ns=0
+H9 med lectura irq lba=1052 ciclos=10070252 ns=3041453 espera_ns=286331 datos_ns=2755122 fin_ns=0
+H9 med lectura irq lba=1053 ciclos=10447264 ns=3155319 espera_ns=257768 datos_ns=2897551 fin_ns=0
+H9 med lectura irq lba=1054 ciclos=10126012 ns=3058294 espera_ns=309751 datos_ns=2748542 fin_ns=0
+H9 med lectura irq lba=1055 ciclos=10623640 ns=3208589 espera_ns=337977 datos_ns=2870611 fin_ns=0
+H9 med lectura irq lba=1056 ciclos=10533252 ns=3181290 espera_ns=306512 datos_ns=2874777 fin_ns=0
+H9 med lectura irq lba=1057 ciclos=10195050 ns=3079145 espera_ns=316195 datos_ns=2762949 fin_ns=0
+H9 med lectura irq lba=1058 ciclos=10654620 ns=3217946 espera_ns=313675 datos_ns=2904270 fin_ns=0
+H9 med lectura irq lba=1059 ciclos=10483846 ns=3166368 espera_ns=289690 datos_ns=2876678 fin_ns=0
+H9 med lectura irq lba=1060 ciclos=10563580 ns=3190450 espera_ns=304945 datos_ns=2885504 fin_ns=0
+H9 med lectura irq lba=1061 ciclos=10307448 ns=3113092 espera_ns=280000 datos_ns=2833092 fin_ns=0
+H9 med lectura irq lba=1062 ciclos=10698096 ns=3231077 espera_ns=362694 datos_ns=2868382 fin_ns=0
+H9 med lectura irq lba=1063 ciclos=10507944 ns=3173646 espera_ns=304491 datos_ns=2869154 fin_ns=0
+H9 med lectura irq lba=1064 ciclos=10308434 ns=3113389 espera_ns=290834 datos_ns=2822555 fin_ns=0
+H9 med lectura irq lba=1065 ciclos=10373818 ns=3133137 espera_ns=294058 datos_ns=2839078 fin_ns=0
+H9 med lectura irq lba=1066 ciclos=10594886 ns=3199905 espera_ns=314454 datos_ns=2885450 fin_ns=0
+H9 med lectura irq lba=1067 ciclos=10077306 ns=3043583 espera_ns=223600 datos_ns=2819983 fin_ns=0
+H9 med lectura irq lba=1068 ciclos=11048560 ns=3336925 espera_ns=465252 datos_ns=2871673 fin_ns=0
+H9 med lectura irq lba=1069 ciclos=10887766 ns=3288361 espera_ns=319921 datos_ns=2968440 fin_ns=0
+H9 med lectura irq lba=1070 ciclos=10558094 ns=3188793 espera_ns=307444 datos_ns=2881348 fin_ns=0
+H9 med lectura irq lba=1071 ciclos=12851396 ns=3881424 espera_ns=302819 datos_ns=3578604 fin_ns=0
+H9 med lectura irq lba=1072 ciclos=10154706 ns=3066960 espera_ns=305405 datos_ns=2761554 fin_ns=0
+H9 med lectura irq lba=1073 ciclos=10273982 ns=3102984 espera_ns=272619 datos_ns=2830364 fin_ns=0
+H9 med lectura irq lba=1074 ciclos=11236858 ns=3393795 espera_ns=285488 datos_ns=3108306 fin_ns=0
+H9 med lectura irq lba=1075 ciclos=11471114 ns=3464546 espera_ns=530542 datos_ns=2934004 fin_ns=0
+H9 med lectura irq lba=1076 ciclos=10521556 ns=3177757 espera_ns=345467 datos_ns=2832290 fin_ns=0
+H9 med lectura irq lba=1077 ciclos=10470786 ns=3162424 espera_ns=296817 datos_ns=2865606 fin_ns=0
+H9 med lectura irq lba=1078 ciclos=10532792 ns=3181151 espera_ns=291731 datos_ns=2889420 fin_ns=0
+H9 med lectura irq lba=1079 ciclos=10545864 ns=3185099 espera_ns=309223 datos_ns=2875876 fin_ns=0
+H9 med lectura irq lba=1080 ciclos=10203624 ns=3081734 espera_ns=297986 datos_ns=2783748 fin_ns=0
+H9 med lectura irq lba=1081 ciclos=10421586 ns=3147564 espera_ns=277870 datos_ns=2869694 fin_ns=0
+H9 med lectura irq lba=1082 ciclos=10473082 ns=3163117 espera_ns=324073 datos_ns=2839044 fin_ns=0
+H9 med lectura irq lba=1083 ciclos=10664950 ns=3221066 espera_ns=300106 datos_ns=2920959 fin_ns=0
+H9 med lectura irq lba=1084 ciclos=10600290 ns=3201537 espera_ns=303285 datos_ns=2898251 fin_ns=0
+H9 med lectura irq lba=1085 ciclos=10447626 ns=3155429 espera_ns=313813 datos_ns=2841615 fin_ns=0
+H9 med lectura irq lba=1086 ciclos=10403546 ns=3142115 espera_ns=317012 datos_ns=2825103 fin_ns=0
+H9 med lectura irq lba=1087 ciclos=10688676 ns=3228231 espera_ns=310500 datos_ns=2917731 fin_ns=0
+H9 med lectura sondeo lba=1024 ciclos=10236038 ns=3091524 espera_ns=215680 datos_ns=2875844 fin_ns=0
+H9 med lectura sondeo lba=1025 ciclos=10339312 ns=3122715 espera_ns=269328 datos_ns=2853387 fin_ns=0
+H9 med lectura sondeo lba=1026 ciclos=10925372 ns=3299719 espera_ns=233560 datos_ns=3066159 fin_ns=0
+H9 med lectura sondeo lba=1027 ciclos=10620920 ns=3207768 espera_ns=267551 datos_ns=2940216 fin_ns=0
+H9 med lectura sondeo lba=1028 ciclos=10025596 ns=3027966 espera_ns=263439 datos_ns=2764526 fin_ns=0
+H9 med lectura sondeo lba=1029 ciclos=10211748 ns=3084188 espera_ns=226811 datos_ns=2857376 fin_ns=0
+H9 med lectura sondeo lba=1030 ciclos=10300936 ns=3111125 espera_ns=237955 datos_ns=2873170 fin_ns=0
+H9 med lectura sondeo lba=1031 ciclos=10182026 ns=3075211 espera_ns=218487 datos_ns=2856724 fin_ns=0
+H9 med lectura sondeo lba=1032 ciclos=10453510 ns=3157206 espera_ns=265584 datos_ns=2891621 fin_ns=0
+H9 med lectura sondeo lba=1033 ciclos=10352192 ns=3126605 espera_ns=283597 datos_ns=2843008 fin_ns=0
+H9 med lectura sondeo lba=1034 ciclos=10304252 ns=3112126 espera_ns=232379 datos_ns=2879747 fin_ns=0
+H9 med lectura sondeo lba=1035 ciclos=10373906 ns=3133163 espera_ns=213138 datos_ns=2920025 fin_ns=0
+H9 med lectura sondeo lba=1036 ciclos=10097364 ns=3049641 espera_ns=246397 datos_ns=2803244 fin_ns=0
+H9 med lectura sondeo lba=1037 ciclos=10073944 ns=3042568 espera_ns=224054 datos_ns=2818514 fin_ns=0
+H9 med lectura sondeo lba=1038 ciclos=10326334 ns=3118796 espera_ns=268591 datos_ns=2850204 fin_ns=0
+H9 med lectura sondeo lba=1039 ciclos=10400846 ns=3141300 espera_ns=241031 datos_ns=2900269 fin_ns=0
+H9 med lectura sondeo lba=1040 ciclos=10231546 ns=3090167 espera_ns=221242 datos_ns=2868925 fin_ns=0
+H9 med lectura sondeo lba=1041 ciclos=10992784 ns=3320079 espera_ns=266999 datos_ns=3053080 fin_ns=0
+H9 med lectura sondeo lba=1042 ciclos=10170404 ns=3071701 espera_ns=227691 datos_ns=2844009 fin_ns=0
+H9 med lectura sondeo lba=1043 ciclos=10180164 ns=3074649 espera_ns=236105 datos_ns=2838544 fin_ns=0
+H9 med lectura sondeo lba=1044 ciclos=11894056 ns=3592285 espera_ns=260495 datos_ns=3331789 fin_ns=0
+H9 med lectura sondeo lba=1045 ciclos=10299448 ns=3110675 espera_ns=233157 datos_ns=2877518 fin_ns=0
+H9 med lectura sondeo lba=1046 ciclos=10305896 ns=3112623 espera_ns=201614 datos_ns=2911008 fin_ns=0
+H9 med lectura sondeo lba=1047 ciclos=10279968 ns=3104792 espera_ns=257846 datos_ns=2846945 fin_ns=0
+H9 med lectura sondeo lba=1048 ciclos=10214180 ns=3084922 espera_ns=235881 datos_ns=2849041 fin_ns=0
+H9 med lectura sondeo lba=1049 ciclos=10502396 ns=3171971 espera_ns=305989 datos_ns=2865981 fin_ns=0
+H9 med lectura sondeo lba=1050 ciclos=10683462 ns=3226657 espera_ns=240996 datos_ns=2985660 fin_ns=0
+H9 med lectura sondeo lba=1051 ciclos=10492856 ns=3169089 espera_ns=227110 datos_ns=2941979 fin_ns=0
+H9 med lectura sondeo lba=1052 ciclos=10256676 ns=3097757 espera_ns=226529 datos_ns=2871228 fin_ns=0
+H9 med lectura sondeo lba=1053 ciclos=11085166 ns=3347981 espera_ns=276776 datos_ns=3071204 fin_ns=0
+H9 med lectura sondeo lba=1054 ciclos=10068108 ns=3040805 espera_ns=218958 datos_ns=2821847 fin_ns=0
+H9 med lectura sondeo lba=1055 ciclos=10586856 ns=3197479 espera_ns=254290 datos_ns=2943189 fin_ns=0
+H9 med lectura sondeo lba=1056 ciclos=10262986 ns=3099663 espera_ns=240709 datos_ns=2858953 fin_ns=0
+H9 med lectura sondeo lba=1057 ciclos=10163322 ns=3069562 espera_ns=231951 datos_ns=2837611 fin_ns=0
+H9 med lectura sondeo lba=1058 ciclos=10094558 ns=3048794 espera_ns=215762 datos_ns=2833031 fin_ns=0
+H9 med lectura sondeo lba=1059 ciclos=10366284 ns=3130861 espera_ns=265746 datos_ns=2865115 fin_ns=0
+H9 med lectura sondeo lba=1060 ciclos=10841984 ns=3274534 espera_ns=237255 datos_ns=3037278 fin_ns=0
+H9 med lectura sondeo lba=1061 ciclos=10408480 ns=3143606 espera_ns=286411 datos_ns=2857194 fin_ns=0
+H9 med lectura sondeo lba=1062 ciclos=10391256 ns=3138404 espera_ns=232026 datos_ns=2906377 fin_ns=0
+H9 med lectura sondeo lba=1063 ciclos=12289566 ns=3711738 espera_ns=230825 datos_ns=3480913 fin_ns=0
+H9 med lectura sondeo lba=1064 ciclos=10587864 ns=3197784 espera_ns=242684 datos_ns=2955099 fin_ns=0
+H9 med lectura sondeo lba=1065 ciclos=10492242 ns=3168904 espera_ns=256595 datos_ns=2912308 fin_ns=0
+H9 med lectura sondeo lba=1066 ciclos=10801686 ns=3262363 espera_ns=257467 datos_ns=3004896 fin_ns=0
+H9 med lectura sondeo lba=1067 ciclos=11202170 ns=3383319 espera_ns=471125 datos_ns=2912193 fin_ns=0
+H9 med lectura sondeo lba=1068 ciclos=10269378 ns=3101594 espera_ns=265631 datos_ns=2835962 fin_ns=0
+H9 med lectura sondeo lba=1069 ciclos=11368906 ns=3433677 espera_ns=231104 datos_ns=3202573 fin_ns=0
+H9 med lectura sondeo lba=1070 ciclos=10742576 ns=3244511 espera_ns=299758 datos_ns=2944752 fin_ns=0
+H9 med lectura sondeo lba=1071 ciclos=10153066 ns=3066465 espera_ns=235549 datos_ns=2830915 fin_ns=0
+H9 med lectura sondeo lba=1072 ciclos=10383650 ns=3136106 espera_ns=306646 datos_ns=2829460 fin_ns=0
+H9 med lectura sondeo lba=1073 ciclos=10413168 ns=3145022 espera_ns=237922 datos_ns=2907099 fin_ns=0
+H9 med lectura sondeo lba=1074 ciclos=10553720 ns=3187472 espera_ns=245211 datos_ns=2942260 fin_ns=0
+H9 med lectura sondeo lba=1075 ciclos=10159220 ns=3068323 espera_ns=262752 datos_ns=2805571 fin_ns=0
+H9 med lectura sondeo lba=1076 ciclos=10087554 ns=3046678 espera_ns=268154 datos_ns=2778524 fin_ns=0
+H9 med lectura sondeo lba=1077 ciclos=10670616 ns=3222777 espera_ns=256586 datos_ns=2966190 fin_ns=0
+H9 med lectura sondeo lba=1078 ciclos=11215264 ns=3387273 espera_ns=306380 datos_ns=3080893 fin_ns=0
+H9 med lectura sondeo lba=1079 ciclos=10493480 ns=3169278 espera_ns=264230 datos_ns=2905047 fin_ns=0
+H9 med lectura sondeo lba=1080 ciclos=10385078 ns=3136538 espera_ns=293705 datos_ns=2842832 fin_ns=0
+H9 med lectura sondeo lba=1081 ciclos=10108046 ns=3052868 espera_ns=246258 datos_ns=2806609 fin_ns=0
+H9 med lectura sondeo lba=1082 ciclos=10308604 ns=3113441 espera_ns=272474 datos_ns=2840967 fin_ns=0
+H9 med lectura sondeo lba=1083 ciclos=10094900 ns=3048897 espera_ns=202236 datos_ns=2846660 fin_ns=0
+H9 med lectura sondeo lba=1084 ciclos=10107114 ns=3052586 espera_ns=219182 datos_ns=2833403 fin_ns=0
+H9 med lectura sondeo lba=1085 ciclos=9983054 ns=3015117 espera_ns=225572 datos_ns=2789545 fin_ns=0
+H9 med lectura sondeo lba=1086 ciclos=10201134 ns=3080982 espera_ns=252991 datos_ns=2827991 fin_ns=0
+H9 med lectura sondeo lba=1087 ciclos=10243600 ns=3093808 espera_ns=251334 datos_ns=2842474 fin_ns=0
+H9 lectura anfitrion sectores=128 distintos=0
+H9 lectura lba=0 fnv=0x4d7705c5 firma55aa=0
+H9 med escritura irq lba=2048 ciclos=18460214 ns=5575419 espera_ns=90636 datos_ns=5129368 fin_ns=355414
+H9 med escritura irq lba=2049 ciclos=10894084 ns=3290270 espera_ns=63812 datos_ns=2914126 fin_ns=312330
+H9 med escritura irq lba=2050 ciclos=10961088 ns=3310506 espera_ns=64525 datos_ns=2979110 fin_ns=266871
+H9 med escritura irq lba=2051 ciclos=11007558 ns=3324541 espera_ns=63399 datos_ns=2964083 fin_ns=297058
+H9 med escritura irq lba=2052 ciclos=11382838 ns=3437885 espera_ns=109823 datos_ns=3052026 fin_ns=276035
+H9 med escritura irq lba=2053 ciclos=10879358 ns=3285822 espera_ns=71825 datos_ns=2942929 fin_ns=271067
+H9 med escritura irq lba=2054 ciclos=11789946 ns=3560841 espera_ns=64279 datos_ns=2936347 fin_ns=560214
+H9 med escritura irq lba=2055 ciclos=11221780 ns=3389241 espera_ns=121975 datos_ns=2985215 fin_ns=282050
+H9 med escritura irq lba=2056 ciclos=10864600 ns=3281365 espera_ns=63772 datos_ns=2926415 fin_ns=291176
+H9 med escritura irq lba=2057 ciclos=10920220 ns=3298163 espera_ns=66634 datos_ns=2929679 fin_ns=301850
+H9 med escritura irq lba=2058 ciclos=10395544 ns=3139699 espera_ns=60990 datos_ns=2843430 fin_ns=235278
+H9 med escritura irq lba=2059 ciclos=10837718 ns=3273246 espera_ns=106958 datos_ns=2958793 fin_ns=207495
+H9 med escritura irq lba=2060 ciclos=10773940 ns=3253983 espera_ns=63363 datos_ns=2925882 fin_ns=264737
+H9 med escritura irq lba=2061 ciclos=10740032 ns=3243742 espera_ns=66618 datos_ns=2895272 fin_ns=281851
+H9 med escritura irq lba=2062 ciclos=10951416 ns=3307585 espera_ns=64663 datos_ns=2951422 fin_ns=291499
+H9 med escritura irq lba=2063 ciclos=10966938 ns=3312273 espera_ns=64360 datos_ns=2974652 fin_ns=273260
+H9 med escritura irq lba=2064 ciclos=11152540 ns=3368329 espera_ns=62640 datos_ns=2958699 fin_ns=346989
+H9 med escritura irq lba=2065 ciclos=10801476 ns=3262300 espera_ns=110246 datos_ns=2904599 fin_ns=247454
+H9 med escritura irq lba=2066 ciclos=11661882 ns=3522163 espera_ns=63908 datos_ns=3127150 fin_ns=331104
+H9 med escritura irq lba=2067 ciclos=10680524 ns=3225769 espera_ns=66546 datos_ns=2881553 fin_ns=277670
+H9 med escritura irq lba=2068 ciclos=10998056 ns=3321672 espera_ns=66020 datos_ns=2987028 fin_ns=268623
+H9 med escritura irq lba=2069 ciclos=11228348 ns=3391225 espera_ns=66475 datos_ns=3054301 fin_ns=270448
+H9 med escritura irq lba=2070 ciclos=10885966 ns=3287818 espera_ns=64550 datos_ns=2945637 fin_ns=277630
+H9 med escritura irq lba=2071 ciclos=10717004 ns=3236787 espera_ns=63935 datos_ns=2912419 fin_ns=260432
+H9 med escritura irq lba=2072 ciclos=10999362 ns=3322066 espera_ns=63620 datos_ns=2951150 fin_ns=307296
+H9 med escritura irq lba=2073 ciclos=11876610 ns=3587016 espera_ns=68178 datos_ns=3180511 fin_ns=338326
+H9 med escritura irq lba=2074 ciclos=10692244 ns=3229309 espera_ns=107229 datos_ns=2867376 fin_ns=254704
+H9 med escritura irq lba=2075 ciclos=10760108 ns=3249806 espera_ns=103378 datos_ns=2877565 fin_ns=268861
+H9 med escritura irq lba=2076 ciclos=10442904 ns=3154003 espera_ns=64305 datos_ns=2849545 fin_ns=240152
+H9 med escritura irq lba=2077 ciclos=10895162 ns=3290595 espera_ns=71150 datos_ns=2948307 fin_ns=271138
+H9 med escritura irq lba=2078 ciclos=10882428 ns=3286749 espera_ns=62402 datos_ns=2953272 fin_ns=271075
+H9 med escritura irq lba=2079 ciclos=10783662 ns=3256919 espera_ns=63352 datos_ns=2926440 fin_ns=267127
+H9 med escritura sondeo lba=2080 ciclos=10866464 ns=3281928 espera_ns=62469 datos_ns=2806425 fin_ns=413032
+H9 med escritura sondeo lba=2081 ciclos=10585610 ns=3197103 espera_ns=63636 datos_ns=2927203 fin_ns=206263
+H9 med escritura sondeo lba=2082 ciclos=10741094 ns=3244063 espera_ns=63119 datos_ns=2964663 fin_ns=216280
+H9 med escritura sondeo lba=2083 ciclos=10511828 ns=3174819 espera_ns=63005 datos_ns=2876861 fin_ns=234953
+H9 med escritura sondeo lba=2084 ciclos=11002804 ns=3323106 espera_ns=64633 datos_ns=3052136 fin_ns=206336
+H9 med escritura sondeo lba=2085 ciclos=10495988 ns=3170035 espera_ns=64880 datos_ns=2909678 fin_ns=195476
+H9 med escritura sondeo lba=2086 ciclos=10934906 ns=3302599 espera_ns=61407 datos_ns=2915035 fin_ns=326155
+H9 med escritura sondeo lba=2087 ciclos=11086318 ns=3348329 espera_ns=65421 datos_ns=2996567 fin_ns=286340
+H9 med escritura sondeo lba=2088 ciclos=11023832 ns=3329456 espera_ns=66340 datos_ns=3047495 fin_ns=215621
+H9 med escritura sondeo lba=2089 ciclos=10972216 ns=3313867 espera_ns=65131 datos_ns=3005955 fin_ns=242781
+H9 med escritura sondeo lba=2090 ciclos=10744958 ns=3245230 espera_ns=62933 datos_ns=2912605 fin_ns=269691
+H9 med escritura sondeo lba=2091 ciclos=10499950 ns=3171232 espera_ns=63109 datos_ns=2869856 fin_ns=238265
+H9 med escritura sondeo lba=2092 ciclos=10640068 ns=3213551 espera_ns=65559 datos_ns=2942338 fin_ns=205653
+H9 med escritura sondeo lba=2093 ciclos=10847254 ns=3276126 espera_ns=66437 datos_ns=2968604 fin_ns=241084
+H9 med escritura sondeo lba=2094 ciclos=10888130 ns=3288471 espera_ns=63928 datos_ns=2988307 fin_ns=236235
+H9 med escritura sondeo lba=2095 ciclos=10976188 ns=3315067 espera_ns=65672 datos_ns=3020746 fin_ns=228648
+H9 med escritura irq lba=2096 ciclos=10879456 ns=3285852 espera_ns=63310 datos_ns=2904768 fin_ns=317772
+H9 med flush irq lba=2096 ciclos=7058188 ns=2131739 espera_ns=2130122 datos_ns=1616 fin_ns=0
+H9 med escritura_y_flush irq lba=2096 ciclos=17932292 ns=5415974 espera_ns=63310 datos_ns=2904768 fin_ns=2447894
+H9 med escritura irq lba=2097 ciclos=10994260 ns=3320525 espera_ns=64669 datos_ns=2913796 fin_ns=342059
+H9 med flush irq lba=2097 ciclos=1764828 ns=533019 espera_ns=532448 datos_ns=571 fin_ns=0
+H9 med escritura_y_flush irq lba=2097 ciclos=12757196 ns=3852973 espera_ns=64669 datos_ns=2913796 fin_ns=874507
+H9 med escritura irq lba=2098 ciclos=10558178 ns=3188818 espera_ns=65281 datos_ns=2825039 fin_ns=298497
+H9 med flush irq lba=2098 ciclos=2206546 ns=666428 espera_ns=665810 datos_ns=618 fin_ns=0
+H9 med escritura_y_flush irq lba=2098 ciclos=12762676 ns=3854628 espera_ns=65281 datos_ns=2825039 fin_ns=964308
+H9 med escritura irq lba=2099 ciclos=11285774 ns=3408569 espera_ns=65901 datos_ns=3005058 fin_ns=337609
+H9 med flush irq lba=2099 ciclos=1670620 ns=504566 espera_ns=503964 datos_ns=601 fin_ns=0
+H9 med escritura_y_flush irq lba=2099 ciclos=12954402 ns=3912534 espera_ns=65901 datos_ns=3005058 fin_ns=841574
+H9 med escritura irq lba=2100 ciclos=11440520 ns=3455306 espera_ns=65440 datos_ns=2874912 fin_ns=514953
+H9 med flush irq lba=2100 ciclos=1901616 ns=574332 espera_ns=573392 datos_ns=940 fin_ns=0
+H9 med escritura_y_flush irq lba=2100 ciclos=13339022 ns=4028698 espera_ns=65440 datos_ns=2874912 fin_ns=1088345
+H9 med escritura irq lba=2101 ciclos=11136010 ns=3363337 espera_ns=108950 datos_ns=2894269 fin_ns=360117
+H9 med flush irq lba=2101 ciclos=1881822 ns=568354 espera_ns=567835 datos_ns=518 fin_ns=0
+H9 med escritura_y_flush irq lba=2101 ciclos=13016114 ns=3931173 espera_ns=108950 datos_ns=2894269 fin_ns=927953
+H9 med escritura irq lba=2102 ciclos=10967944 ns=3312577 espera_ns=71432 datos_ns=2919111 fin_ns=322033
+H9 med flush irq lba=2102 ciclos=1732972 ns=523398 espera_ns=522872 datos_ns=525 fin_ns=0
+H9 med escritura_y_flush irq lba=2102 ciclos=12699176 ns=3835450 espera_ns=71432 datos_ns=2919111 fin_ns=844906
+H9 med escritura irq lba=2103 ciclos=11049688 ns=3337266 espera_ns=66091 datos_ns=2955844 fin_ns=315329
+H9 med flush irq lba=2103 ciclos=1708310 ns=515949 espera_ns=515400 datos_ns=549 fin_ns=0
+H9 med escritura_y_flush irq lba=2103 ciclos=12756178 ns=3852666 espera_ns=66091 datos_ns=2955844 fin_ns=830729
+H9 med escritura irq lba=2104 ciclos=10895834 ns=3290798 espera_ns=63804 datos_ns=2904137 fin_ns=322857
+H9 med flush irq lba=2104 ciclos=2042198 ns=616791 espera_ns=616199 datos_ns=592 fin_ns=0
+H9 med escritura_y_flush irq lba=2104 ciclos=12936070 ns=3906997 espera_ns=63804 datos_ns=2904137 fin_ns=939056
+H9 med escritura irq lba=2105 ciclos=11060348 ns=3340485 espera_ns=66245 datos_ns=2969841 fin_ns=304399
+H9 med flush irq lba=2105 ciclos=1704602 ns=514829 espera_ns=514320 datos_ns=509 fin_ns=0
+H9 med escritura_y_flush irq lba=2105 ciclos=12763262 ns=3854805 espera_ns=66245 datos_ns=2969841 fin_ns=818719
+H9 med escritura irq lba=2106 ciclos=11275874 ns=3405579 espera_ns=66903 datos_ns=2990465 fin_ns=348210
+H9 med flush irq lba=2106 ciclos=1634788 ns=493744 espera_ns=493144 datos_ns=599 fin_ns=0
+H9 med escritura_y_flush irq lba=2106 ciclos=12908676 ns=3898724 espera_ns=66903 datos_ns=2990465 fin_ns=841355
+H9 med escritura irq lba=2107 ciclos=11214734 ns=3387113 espera_ns=67130 datos_ns=2977337 fin_ns=342646
+H9 med flush irq lba=2107 ciclos=1880284 ns=567890 espera_ns=566745 datos_ns=1144 fin_ns=0
+H9 med escritura_y_flush irq lba=2107 ciclos=13091228 ns=3953859 espera_ns=67130 datos_ns=2977337 fin_ns=909391
+H9 med escritura irq lba=2108 ciclos=11007776 ns=3324607 espera_ns=64925 datos_ns=2963743 fin_ns=295938
+H9 med flush irq lba=2108 ciclos=1810580 ns=546837 espera_ns=546295 datos_ns=542 fin_ns=0
+H9 med escritura_y_flush irq lba=2108 ciclos=12816560 ns=3870903 espera_ns=64925 datos_ns=2963743 fin_ns=842234
+H9 med escritura irq lba=2109 ciclos=11072644 ns=3344199 espera_ns=108927 datos_ns=2926906 fin_ns=308365
+H9 med flush irq lba=2109 ciclos=1732554 ns=523272 espera_ns=522668 datos_ns=604 fin_ns=0
+H9 med escritura_y_flush irq lba=2109 ciclos=12803198 ns=3866867 espera_ns=108927 datos_ns=2926906 fin_ns=831033
+H9 med escritura irq lba=2110 ciclos=11014828 ns=3326737 espera_ns=66446 datos_ns=2962214 fin_ns=298076
+H9 med flush irq lba=2110 ciclos=1793682 ns=541734 espera_ns=541101 datos_ns=632 fin_ns=0
+H9 med escritura_y_flush irq lba=2110 ciclos=12806416 ns=3867839 espera_ns=66446 datos_ns=2962214 fin_ns=839177
+H9 med escritura irq lba=2111 ciclos=11701168 ns=3534028 espera_ns=64408 datos_ns=3104940 fin_ns=364679
+H9 med flush irq lba=2111 ciclos=2397452 ns=724086 espera_ns=723456 datos_ns=630 fin_ns=0
+H9 med escritura_y_flush irq lba=2111 ciclos=14096532 ns=4257484 espera_ns=64408 datos_ns=3104940 fin_ns=1088135
+H9 med flush final lba=0 ciclos=792648 ns=239398 espera_ns=238791 datos_ns=606 fin_ns=0
+H9 escritura sectores=64 fuente=1 relectura_distintos=0
+H9 irq resumen con_irq=130 esperadas=130 recibidas=130 badge_otro=0 sin_irq=146 negativas_con_notificacion=0 pendientes_antes=0
+H9 fin
+H9 detenida motivo=fin
