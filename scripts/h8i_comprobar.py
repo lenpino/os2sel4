@@ -2,7 +2,11 @@
 """Checker and summary of a run of the interactive image h8i in B (Spec H8,
 R5; D-315).
 
-Usage: h8i_comprobar.py RUN_DIR
+Usage: h8i_comprobar.py [--automatica] RUN_DIR
+
+With --automatica (the run without the manual phase, scripts/test-h8i.sh B
+without --manual) the step of the mouse is not looked for; every other check
+is the same.
 
 RUN_DIR is a folder of scripts/test-h8i.sh: serial.log (COM2), com1.log and
 resultados-vnc.txt. Prints one line per check («ok», «FALLA» or «info»):
@@ -46,10 +50,14 @@ def campos(linea):
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    automatica = args[:1] == ["--automatica"]
+    if automatica:
+        args = args[1:]
+    if len(args) != 1:
         print(__doc__, file=sys.stderr)
         return 2
-    d = Path(sys.argv[1])
+    d = Path(args[0])
     log = (d / "serial.log").read_bytes().decode("latin-1").replace("\r", "").splitlines()
     vnc = (d / "resultados-vnc.txt").read_text().splitlines() if (d / "resultados-vnc.txt").exists() else []
 
@@ -84,10 +92,12 @@ def main():
 
     print("== ratón en la ventana (puerto auxiliar)")
     par = None
+    if automatica:
+        info("corrida automática: sin fase manual, no se busca el par «x», «m»")
     for j in range(max(n_auto, 1), len(eventos)):
         if eventos[j - 1][0].get("caracter") == ord("x") and eventos[j][0].get("caracter") == ord("m"):
             par = j
-    if ok(par is not None, "el par «x», «m» de la lista de comprobación está en COM2"):
+    if not automatica and ok(par is not None, "el par «x», «m» de la lista de comprobación está en COM2"):
         antes, despues = eventos[par - 1][1].get("aux", 0), eventos[par][1].get("aux", 0)
         # Decision 1 of the review of R5: without commands the mouse sends
         # nothing; the condition is closed with what is observed, so the

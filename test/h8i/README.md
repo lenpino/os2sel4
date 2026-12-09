@@ -10,7 +10,6 @@ teclado de la máquina, sin COM1.
   saludo, no hay drenaje.
 - **Opciones de `console`** (`CMakeLists.txt`):
   - `CONSOLA_PS2` y `CONSOLA_SIN_COM1`;
-  - los rangos de `ioports` de esta imagen: CRTC 0, y 8042 1 y 2;
   - `CONSOLA_REGISTRO_TECLAS`, que escribe en COM2 cada tecla que entrega
     `key_read` («consola tecla …»), y después los contadores del backend
     PS/2 («consola ps2 …»), las mediciones de VGA («consola med vga …») y
@@ -18,14 +17,18 @@ teclado de la máquina, sin COM1.
 - **`startup`:** `ECO.EXE` una vez.
 
 `scripts/build.sh B h8i` arma la imagen, con `out/guest/ECO.EXE` de
-`scripts/guest.sh`. `scripts/test-h8i.sh B` la corre en VMware Fusion:
+`scripts/guest.sh`. `scripts/test-h8i.sh B` corre la fase automática, sin
+ventana, y forma parte de `run-B` de `scripts/ci.sh`. `scripts/test-h8i.sh B
+--manual` abre la ventana de la VM y agrega la demostración manual. Los pasos
+son:
 
 1. Abre la ventana de la VM con el servidor VNC de la VM en
    `127.0.0.1:5971` y comprueba que no escucha en otra dirección.
 2. Envía por VNC las teclas de `scripts/h8t_qemu.py`, salvo Esc, y comprueba
    cada una por COM2 contra los valores esperados: los de ArcaOS de R1,
    D-316 y H6. Guarda capturas antes y después.
-3. Espera la fase manual, hasta que exista `out/B-h8i/fin`.
+3. Solo con `--manual`: espera la fase manual, hasta que exista
+   `out/B-h8i/fin`.
 4. Si `ECO.EXE` no terminó, envía Esc por VNC. Después apaga la VM y
    resume con `scripts/h8i_comprobar.py`.
 
