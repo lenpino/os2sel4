@@ -1,0 +1,4 @@
+# Byte-exact disk fixtures and known files (Spec H9, H9a): no end-of-line
+# conversion.
+* -text
+.gitattributes text
