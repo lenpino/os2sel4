@@ -143,8 +143,19 @@ def main():
         s.close()
         return 0
     if orden == "captura" and len(sys.argv) == 5:
-        s, w, h, nombre, version = conectar(host, port)
-        captura(s, w, h, sys.argv[4])
+        # Without the window (nogui), Fusion may close the first connection
+        # after the framebuffer request, right after the VM starts; the
+        # capture is retried a few times, 2 s apart.
+        for i in range(5):
+            try:
+                s, w, h, nombre, version = conectar(host, port)
+                captura(s, w, h, sys.argv[4])
+                break
+            except (Error, OSError) as e:
+                if i == 4:
+                    raise
+                print(f"h8_vnc: reintento {i + 1} de la captura tras «{e}»", file=sys.stderr)
+                time.sleep(2)
         print(f"h8_vnc: {version} «{nombre}» {w}x{h} guardado en {sys.argv[4]}")
         return 0
     if orden == "teclas" and len(sys.argv) > 4:
