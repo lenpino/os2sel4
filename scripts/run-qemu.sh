@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Boots configuration A in QEMU and waits for the smoke line (Spec S1, R6).
 #
-# Usage: scripts/run-qemu.sh [--tcg] [--gdb] [--qmp SOCKET] [--imagen NAME]
+# Usage: scripts/run-qemu.sh [--tcg] [--gdb] [--qmp SOCKET] [--imagen NAME] [--disco FILE]
 #   (no options)    macOS, Homebrew QEMU with -accel hvf; 20 s limit.
 #   --tcg           in the container, without acceleration; 120 s limit.
 #                   From macOS it re-runs itself there automatically.
@@ -16,6 +16,12 @@
 #                   (with QMP «quit», for example), with code 0, or kills it
 #                   after 600 s, with code 1. Whoever drives the run reads
 #                   the logs of out/A-NAME.
+#   --disco FILE    attaches the raw image FILE as an IDE disk, master of the
+#                   primary channel (Spec H9, R1). Only with --imagen. The
+#                   other arguments of QEMU do not change; without it there
+#                   is no disk, as before. With --tcg FILE must be inside the
+#                   repository (the only directory mounted in the container);
+#                   otherwise the combination is refused.
 #
 # On macOS QEMU is taken from QEMU_X86 (by default,
 # $(brew --prefix qemu)/bin/qemu-system-x86_64). The one in PATH is never used.
@@ -31,6 +37,7 @@ TCG=0
 GDB=0
 QMP=""
 IMAGEN=""
+DISCO=""
 ARGS=("$@")
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -41,10 +48,26 @@ while [ $# -gt 0 ]; do
             [ $# -ge 2 ] || die "--imagen requiere un nombre"
             [[ "$2" =~ ^[a-z0-9]+$ ]] || die "nombre de imagen inválido «$2»"
             IMAGEN=$2; shift ;;
+        --disco) [ $# -ge 2 ] || die "--disco requiere la ruta de la imagen"; DISCO=$2; shift ;;
         *) die "opción desconocida «$1»" ;;
     esac
     shift
 done
+[ -z "$DISCO" ] || [ -n "$IMAGEN" ] || die "--disco solo se usa con --imagen"
+[ -z "$DISCO" ] || [ -f "$DISCO" ] || die "no existe la imagen de disco «${DISCO}»"
+# With --tcg from macOS the script runs again in the container, where only
+# the repository is visible (mounted at /os2sel4): an image inside it is
+# passed by its path relative to the repository; one outside it is refused.
+if [ -n "$DISCO" ] && [ "$TCG" = 1 ] && ! in_container; then
+    DISCO_ABS="$(cd "$(dirname "$DISCO")" && pwd)/$(basename "$DISCO")"
+    case "$DISCO_ABS" in
+        "$ROOT"/*) DISCO_REL=${DISCO_ABS#"$ROOT"/} ;;
+        *) die "--disco con --tcg: «${DISCO}» está fuera del repositorio y no existe dentro del contenedor" ;;
+    esac
+    for i in "${!ARGS[@]}"; do
+        [ "${ARGS[$i]}" = --disco ] && ARGS[i + 1]=$DISCO_REL
+    done
+fi
 set -- ${ARGS[@]+"${ARGS[@]}"}
 [ -z "$QMP" ] || [ "$TCG" = 0 ] || die "--qmp no se combina con --tcg (el socket quedaría en el contenedor)"
 
@@ -81,6 +104,9 @@ COM1_LOG="$IMG/com1.log"
 
 QEMU_ARGS=("${ACCEL[@]}" -m 512 -nographic -no-reboot
     -kernel "$IMG/kernel.elf32" -append "$KERNEL_CMDLINE" -initrd "$IMG/roottask.elf")
+if [ -n "$DISCO" ]; then
+    QEMU_ARGS+=(-drive "file=$DISCO,format=raw,if=ide,index=0,media=disk")
+fi
 if [ -n "$QMP" ]; then
     rm -f "$QMP"
     QEMU_ARGS+=(-qmp "unix:$QMP,server=on,wait=off")

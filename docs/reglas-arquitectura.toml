@@ -118,6 +118,11 @@ allowed = ["lib/transport-sel4", "lib/srvloop", "roottask"]
   reason = "Sonda de R1 de H8, root task de la imagen h8 (D-314)."
 
   [[rule.exception]]
+  file = "test/h9/arch/x86_64/sonda.c"
+  symbols = ["seL4_Wait", "seL4_Poll"]
+  reason = "Sonda de R1 de H9, root task de la imagen h9: espera la IRQ 14 en su notificación y, con seL4_Poll, hace el control negativo de esa IRQ (D-326)."
+
+  [[rule.exception]]
   file = "lib/boot/boot.c"
   symbols = ["seL4_Wait"]
   reason = "kal42_halt stops the thread by waiting on its own notification (D-239)."
@@ -143,6 +148,11 @@ allowed = ["roottask", "servers/memory"]
   file = "test/h8/arch/x86_64/sonda.c"
   symbols = ["seL4_Untyped_Retype"]
   reason = "Sonda de R1 de H8, root task de la imagen h8 (D-314)."
+
+  [[rule.exception]]
+  file = "test/h9/arch/x86_64/sonda.c"
+  symbols = ["seL4_Untyped_Retype"]
+  reason = "Sonda de R1 de H9, root task de la imagen h9 (D-326)."
 
 [[rule]]
 id = "A5"
