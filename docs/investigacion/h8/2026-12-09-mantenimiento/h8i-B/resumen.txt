@@ -1,0 +1,17 @@
+== teclas por VNC (D-315)
+ok     41 de 41 teclas iguales a lo esperado (resultados-vnc.txt)
+== fin de ECO.EXE y canales
+ok     ECO.EXE terminó con Esc: ['os2: fin pid=1 motivo=exit codigo=0']
+ok     COM1 vacío (0 bytes): la imagen no tiene COM1
+ok     sin líneas de fallo en COM2 []
+== teclas entregadas a ECO.EXE: 39 (VNC: 38, manuales y Esc: 1)
+info   tecla 38: 0x1b scan=0x01 estado=0x0080 ext=0 aux=0 vacias=0 descartadas=1
+== ratón en la ventana (puerto auxiliar)
+info   corrida automática: sin fase manual, no se busca el par «x», «m»
+== contadores finales del backend PS/2
+info   bytes=117 aux=0 descartadas=1 vacias=0 fallas=0 perdidas=0
+info   console.write con VGA: consola vga console_write llamadas=0 bytes=0
+== costo de VGA en B
+info   pantalla completa (VioScrollUp de ECO.EXE): vga_ns_max=9974676 celdas=2000 ns_por_celda=4987 textses_ns_max=20307
+info   eco de una tecla (1 celda y el cursor): 10 peticiones, mediana vga_ns=34105 mínimo=31234 máximo=39627
+rc=0
