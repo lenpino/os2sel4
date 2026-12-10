@@ -1,0 +1,10 @@
+# Sparse template of H9a (scripts/h9a_plantilla.py). Every other sector is zero.
+# Line «LBA N»: N sectors from LBA, stored in that order in sectores.bin.
+sectores 257040
+0 1
+62 3
+315 1
+566 1
+598 1
+602 45
+650 5

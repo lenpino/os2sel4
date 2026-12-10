@@ -1,0 +1,8 @@
+# Authorized sectors of the integrated test of H9a (Spec H9, H9a, «Prueba integrada», 1):
+# the 16 consecutive free clusters from the first free cluster at or after
+# 1024. Expected content: zero. LBA is absolute; relative is from the
+# start of the partition.
+particion 63 256977
+cluster 1024 16
+absoluto 4686 64
+relativo 4623 64

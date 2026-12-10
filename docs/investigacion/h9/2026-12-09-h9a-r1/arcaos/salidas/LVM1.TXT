@@ -1,0 +1,41 @@
+
+Logical Volume          Type            Status     File System   Size (MB)
+C: os2                  Compatibility   Startable  JFS                2047
+   Disk Partition       Size (MB) Disk Name
+   os2                       2047 [ D1 ]              
+*: [ CDROM 1 ]          Compatibility              CDFS                527
+*: [ CDROM 2 ]          Compatibility              CDFS                527
+*: [ VBOXSF 1 ]         Compatibility              VBOXSF                0
+*: [ VBOXSF 2 ]         Compatibility              VBOXSF                0
+
+Disk                 Size (MB) Free Space:  Total Largest
+[ D1 ]                    2047                  0       0
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   os2                       2047 Primary  In use       os2                 
+[ D2 ]                     125                125     125
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS1 ]                    125 Logical  Available                        
+[ D3 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS2 ]                     96 Logical  Available                        
+[ D4 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS3 ]                     96 Logical  Available                        
+[ D5 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS4 ]                     96 Logical  Available                        
+[ D6 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS5 ]                     96 Logical  Available                        
+[ D7 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS6 ]                     96 Logical  Available                        
+[ D8 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS7 ]                     96 Logical  Available                        
+[ D9 ]                      96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS8 ]                     96 Logical  Available                        
+[ D10 ]                     96                 96      96
+   Disk Partition       Size (MB) Type     Status       Logical Volume
+   [ FS9 ]                     96 Logical  Available                        

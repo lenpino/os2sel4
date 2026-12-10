@@ -1,0 +1,24 @@
+# Disk DescriptorFile
+version=1
+CID=fffffffe
+parentCID=ffffffff
+createType="monolithicFlat"
+
+# Extent description
+RW 257040 FLAT "h9a-arcaos.img" 0
+
+# The Disk Data Base
+#DDB
+
+ddb.virtualHWVersion = "4"
+ddb.adapterType = "ide"
+ddb.geometry.cylinders = "255"
+ddb.geometry.heads = "16"
+ddb.geometry.sectors = "63"
+ddb.uuid.image="dde77e85-458e-4775-87d8-d3fffc53d5ef"
+ddb.uuid.modification="15112feb-0da6-49c3-b8a7-86b8b9020fe3"
+ddb.uuid.parent="00000000-0000-0000-0000-000000000000"
+ddb.uuid.parentmodification="00000000-0000-0000-0000-000000000000"
+ddb.geometry.biosCylinders="255"
+ddb.geometry.biosHeads="16"
+ddb.geometry.biosSectors="63"

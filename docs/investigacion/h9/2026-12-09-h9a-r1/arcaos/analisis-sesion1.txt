@@ -1,0 +1,39 @@
+== sectors that differ from the base
+  sectors=257040 differing=51 ranges=6 last_differing=645
+  by zone:
+    track 0 (LBA 0 to 62): 2
+    partition (LBA 63 to 257039): 49
+  first ranges: 0 62-64 315 566 598 602-645
+== sector 0
+  signature(510..511)=55aa non_zero_bytes(0..445)=2
+  01a0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 33 cc 80 01  ............................3...
+  01c0 01 00 06 0f 3f fe 3f 00 00 00 d1 eb 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ....?.?.........................
+  01e0 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 55 aa  ..............................U.
+  entry 0: 80 01 01 00 06 0f 3f fe 3f 00 00 00 d1 eb 03 00  status=0x80 type=0x06 chs_start=0/1/1 chs_end=254/15/63 lba=63 sectors=256977
+  entry 1: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  status=0x00 type=0x00 chs_start=0/0/0 chs_end=0/0/0 lba=0 sectors=0
+  entry 2: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  status=0x00 type=0x00 chs_start=0/0/0 chs_end=0/0/0 lba=0 sectors=0
+  entry 3: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  status=0x00 type=0x00 chs_start=0/0/0 chs_end=0/0/0 lba=0 sectors=0
+== track 0, other non-zero sectors
+  LBA 62 (base equal: False)
+  0000 02 52 4d 42 50 4d 46 44 ca ca e8 51 d8 0d 4f e3 18 45 c0 bf 00 00 00 00 ff 00 00 00 10 00 00 00  .RMBPMFD...Q..O..E..............
+  0020 3f 00 00 00 5b 20 44 32 20 5d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 a8 1e c6 6a  ?...[ D2 ].....................j
+  0040 46 b1 73 78 d1 eb 03 00 3f 00 00 00 00 00 45 00 48 39 41 00 00 00 00 00 00 00 00 00 00 00 00 00  F.sx....?.....E.H9A.............
+  0060 00 00 00 00 48 39 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  ....H9A.........................
+== boot sector of the partition (LBA 63)
+  0000 eb 44 90 49 42 4d 20 34 2e 35 30 00 02 04 01 00 02 00 02 00 00 f8 fb 00 3f 00 10 00 3f 00 00 00  .D.IBM 4.50.............?...?...
+  0020 d1 eb 03 00 80 00 29 03 dc 85 d1 4e 4f 20 4e 41 4d 45 20 20 20 20 46 41 54 20 20 20 20 20 00 00  ......)....NO NAME    FAT     ..
+  bytes 0x40 to 0x1FD: not shown (boot code); signature(510..511)=55aa
+  from offset 0x0B, in the order of BIOSPARAMETERBLOCK: usBytesPerSector=512 bSectorsPerCluster=4 usReservedSectors=1 cFATs=2 cRootEntries=512 cSectors=0 bMedia=0xf8 usSectorsPerFAT=251 usSectorsPerTrack=63 cHeads=16 cHiddenSectors=63 cLargeSectors=256977
+  oem(3..10)=b'IBM 4.50' byte(0x24)=0x80 byte(0x26)=0x29 dword(0x27)=D185DC03 text(0x2B..0x35)=b'NO NAME    ' text(0x36..0x3D)=b'FAT     '
+  computed: clusters=64110 fat1_lba=64 fat2_lba=315 root_lba=566 data_lba=598
+  FAT1 equal to FAT2: True
+  FAT1, first 48 bytes: f8 ff ff ff ff ff 04 00 05 00 06 00 07 00 08 00 09 00 0a 00 0b 00 0c 00 0d 00 ff ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+== root directory entries (raw, 32 bytes each)
+  b'H9A     TXT' 48 39 41 20 20 20 20 20 54 58 54 20 00 00 00 00 00 00 00 00 00 00 ab ba 89 5d 02 00 28 00 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0xbaab word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 23:21:22 cluster=2 size=40
+  b'VARIOS  TXT' 56 41 52 49 4f 53 20 20 54 58 54 20 00 00 00 00 00 00 00 00 00 00 ab ba 89 5d 03 00 80 57 00 00
+      byte(0x0B)=0x20 word(0x14)=0 word(0x16)=0xbaab word(0x18)=0x5d89 as FDATE/FTIME=2026-12-09 23:21:22 cluster=3 size=22400
+  clusters used=12 free=64098
+== differing sectors from LBA 646 (after the last used FAT cluster, 13)
+  count=0 containing b'HPFS'=0 containing b'JFS'=0
+== bytes 52 4a 4e 53 (the serial 534E:4A52 seen by DIR E:) in the image: 0; reversed: 0; in the base: 0

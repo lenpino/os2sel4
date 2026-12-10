@@ -1,0 +1,22 @@
+# A5: descriptor después de storageattach, antes de arrancar (2026-12-09 23:23:13 -03)
+# Disk DescriptorFile
+version=1
+CID=fffffffe
+parentCID=ffffffff
+createType="monolithicFlat"
+
+# Extent description
+RW 257040 FLAT "h9a-arcaos.img" 0
+
+# The Disk Data Base
+#DDB
+
+ddb.virtualHWVersion = "4"
+ddb.adapterType = "ide"
+ddb.geometry.cylinders = "255"
+ddb.geometry.heads = "16"
+ddb.geometry.sectors = "63"
+ddb.uuid.image="dde77e85-458e-4775-87d8-d3fffc53d5ef"
+ddb.uuid.modification="298c4371-be09-48e5-95dd-3d3cf55a4727"
+ddb.uuid.parent="00000000-0000-0000-0000-000000000000"
+ddb.uuid.parentmodification="00000000-0000-0000-0000-000000000000"

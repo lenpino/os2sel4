@@ -1,0 +1,9 @@
+
+ Volume in drive E is unlabeled      Serial number is D185:DC03
+ Directory of  e:\*
+
+h9a.txt            40  12-09-26  23:21 
+varios.txt      22400  12-09-26  23:21 
+          22,440 bytes in 2 files and 0 dirs
+          24,576 bytes allocated
+     131,272,704 bytes (125MB) free
