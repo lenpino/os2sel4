@@ -1,4 +1,4 @@
-scripts/compare-baseline.py out/baseline-mant-H9a out/ci/serial (cierre del mantenimiento, código de cf5f9a7)
+scripts/compare-baseline.py out/baseline-mant-H9a out/ci/serial (cierre del mantenimiento, código de 092bbd6)
 Solo las líneas de resumen por archivo.
 A-h6s.com1.log: 8 líneas, DIFIEREN
 A-h6s.com2.log: 26 líneas, iguales
@@ -34,7 +34,7 @@ B-h6ba.com1.log: 2 líneas, iguales
 B-h6ba.com2.log: 70 líneas, iguales
 B-h6bk.com1.log: 2 líneas, iguales
 B-h6bk.com2.log: 12319 líneas, DIFIEREN
-B-h6s.com1.log: 5 líneas, DIFIEREN
+B-h6s.com1.log: 5 líneas, iguales
 B-h6s.com2.log: 27 líneas, iguales
 B-h7.com1.log: 795 líneas, iguales
 B-h7.com2.log: 118 líneas, iguales
@@ -82,4 +82,4 @@ B-sm.com1.log: 287 líneas, iguales
 B-sm.com2.log: 20 líneas, iguales
 B-st.com1.log: 1 líneas, iguales
 B-st.com2.log: 26 líneas, iguales
-compare-baseline: 82 archivos, 4 con diferencias
+compare-baseline: 82 archivos, 3 con diferencias

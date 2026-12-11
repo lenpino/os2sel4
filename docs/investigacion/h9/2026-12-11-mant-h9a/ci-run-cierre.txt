@@ -1,4 +1,5 @@
-inicio 2026-12-11T14:24:04Z
+092bbd6
+inicio 2026-12-11T15:20:17Z
 == ci: test-host (salida en out/ci/test-host.log)
 == ci: build-A (salida en out/ci/build-A.log)
 == ci: build-B (salida en out/ci/build-B.log)
@@ -6,17 +7,17 @@ inicio 2026-12-11T14:24:04Z
 == ci: arquitectura (salida en out/ci/arquitectura.log)
 == ci: run-A (salida en out/ci/run-A.log)
 == ci: run-B (salida en out/ci/run-B.log)
-ci: test-host ok 184
+ci: test-host ok 124
 sanitizadores: ok, 28 de 28 conjuntos de pruebas del host con ASan y UBSan
-ci: build-A ok 121
-ci: build-B ok 236
-ci: analisis ok 506
+ci: build-A ok 88
+ci: build-B ok 230
+ci: analisis ok 462
 fanalyzer: ok, 0 nuevos, 6 excepciones
 cppcheck: ok, 0 nuevos, 3 excepciones
 ci: arquitectura ok 3
 arquitectura: ok, 0 nuevos, 21 excepciones
-ci: run-A ok 108
-ci: run-B ok 749
+ci: run-A ok 109
+ci: run-B ok 739
 ci: OK
 exit=0
-fin 2026-12-11T14:55:51Z
+fin 2026-12-11T15:49:32Z

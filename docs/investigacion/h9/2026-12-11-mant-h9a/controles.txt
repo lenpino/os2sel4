@@ -10,5 +10,20 @@ error en COM2 y >1 MB detrás: test-h6bm.sh de cf5f9a7 -> estado y salida (2, 'e
 codigo=1 y >1 MB de fin codigo=0 detrás (CRLF): test-h6bm.sh de f4d40ce -> estado y salida (1, 'esperando las mediciones')
 codigo=1 y >1 MB de fin codigo=0 detrás (CRLF): test-h6bm.sh de cf5f9a7 -> estado y salida (2, 'un programa no terminó con código 0')
 
-== Hallazgo candidato, sin corregir: «n=$(tr | grep -anxF -m1 | cut)» de en_orden (test-s3.sh) sobre un log con la línea al principio y 1 MB detrás
+== Hallazgo candidato (corregido después en 092bbd6): «n=$(tr | grep -anxF -m1 | cut)» de en_orden (test-s3.sh) sobre un log con la línea al principio y 1 MB detrás
 estado=141 n=1
+
+== Variante con grep -m1, corregida en 092bbd6: la función real de cada guion sobre un log
+== con las líneas esperadas al principio y más de 1 MB detrás (0 encontrado, 1 no encontrado)
+test-s3.sh en_orden(): cf5f9a7 -> 1, 092bbd6 -> 0
+test-s4.sh completo(): cf5f9a7 -> 1, 092bbd6 -> 0
+test-s5.sh completo(): cf5f9a7 -> 1, 092bbd6 -> 0
+test-s7.sh en_orden(): cf5f9a7 -> 1, 092bbd6 -> 0
+test-s8.sh completo(): cf5f9a7 -> 1, 092bbd6 -> 0
+
+== Comprobación estática de 092bbd6 aplicada a los guiones de cf5f9a7: líneas rechazadas
+test-s3.sh:48
+test-s4.sh:40
+test-s5.sh:45
+test-s7.sh:41
+test-s8.sh:45
