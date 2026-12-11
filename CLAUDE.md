@@ -128,9 +128,13 @@
   commit que cierre un requisito, y `scripts/ci.sh --run` (desde macOS, con
   las pruebas de integración en QEMU y VMware Fusion) al cerrar una spec. La
   salida de cada paso queda en `out/ci/`.
-- Idioma: los comentarios en el código (C, Python, CMake, shell y los TOML de
-  la IDL y del mapa) van en inglés desde el 17 de octubre de 2026; `docs/`,
-  las specs, los README y los mensajes de commit siguen en español neutro.
+- Language: since 11 December 2026, the project documentation is written in
+  English: `docs/`, specs, READMEs, reports and commit messages. Code
+  comments have been in English since 17 October 2026. The conversation
+  with the user stays in Spanish. Existing Spanish documents are not
+  translated unless asked. Strings that programs print and tests match (for
+  example «S8 OK» or the `test-*.sh` messages) stay as they are, because
+  changing them changes the baselines.
 
 ## Redacción de informes y preguntas
 
