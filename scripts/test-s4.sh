@@ -37,7 +37,9 @@ completo() {
     local log=$1 lineas previa=0 linea n
     lineas=$(tr -d '\r' < "$log")
     for linea in "${ESPERADO[@]}"; do
-        n=$(printf '%s\n' "$lineas" | tail -n +$((previa + 1)) | grep -anxF -m1 "$linea" | cut -d: -f1) || return 1
+        # Only the output counts (BUG-015): with pipefail, grep -m1 stopping
+        # early gives tail a SIGPIPE and the pipe status 141 with the line found.
+        n=$(printf '%s\n' "$lineas" | tail -n +$((previa + 1)) | grep -anxF -m1 "$linea" | cut -d: -f1 || true)
         [ -n "$n" ] || return 1
         previa=$((previa + n))
     done

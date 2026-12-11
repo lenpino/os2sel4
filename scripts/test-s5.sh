@@ -42,7 +42,9 @@ SONDAS=0
 completo() {
     local log=$1 previa=0 linea n ok
     for linea in "${ESPERADO[@]}"; do
-        n=$(tr -d '\r' < "$log" | grep -anxF -m1 "$linea" | cut -d: -f1) || return 1
+        # Only the output counts (BUG-015): with pipefail, grep -m1 stopping
+        # early gives tr a SIGPIPE and the pipe status 141 with the line found.
+        n=$(tr -d '\r' < "$log" | grep -anxF -m1 "$linea" | cut -d: -f1 || true)
         [ -n "$n" ] && [ "$n" -gt "$previa" ] || return 1
         previa=$n
     done
