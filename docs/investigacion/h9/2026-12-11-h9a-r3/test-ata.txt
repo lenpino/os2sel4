@@ -1,0 +1,13 @@
+== backend ATA PIO (test/ata, Spec H9, H9a R3): dispositivo simulado, ASan, UBSan y autonomía
+autonomía (ata_pio.c): nm -u vacío, salvo blq_rango y blq_diagnosticar
+identify                                         ok
+lectura_y_escritura_1_255_256                    ok
+rango                                            ok
+err_y_df_en_cada_etapa                           ok
+err_y_df_ignorados_en_listo                      ok
+limite_en_cada_etapa                             ok
+vaciado_con_cache                                ok
+vaciado_sin_cache                                ok
+escribir_nunca_ok_sin_vaciado                    ok
+comando_no_admitido                              ok
+608 comprobaciones, 0 fallas

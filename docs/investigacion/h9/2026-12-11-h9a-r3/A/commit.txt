@@ -1,0 +1,16 @@
+commit 6280d481d9e7d191f9ece3f48417202b757e03b1
+cambios sin commit:
+ M docs/conocimiento/README.md
+ M docs/revision-bugs/README.md
+ M test/review/README.md
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
+?? docs/conocimiento/T1-H8/
+?? docs/revision-bugs/componentes/consola-h8.md
+?? docs/revision-bugs/componentes/doscalls-h7b.md
+?? docs/revision-bugs/componentes/h8i.md
+?? docs/revision-bugs/componentes/objects-h7.md
+?? docs/revision-bugs/h7-h7b-2026-12-10.md
+?? docs/revision-bugs/h8-2026-12-10.md
+?? test/review/h7_herencia.c
+?? test/review/h7b_primera_causa.c
