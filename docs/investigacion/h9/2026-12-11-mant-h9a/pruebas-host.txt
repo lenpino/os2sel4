@@ -1,0 +1,26 @@
+Pruebas de host nuevas, corridas en macOS con /bin/bash 3.2.57 sobre cf5f9a7.
+En el contenedor corren dentro de scripts/test-host.sh (ci-run-cierre.txt).
+
+test_0_0_0_0 (__main__.VncSoloLocal.test_0_0_0_0) ... ok
+test_dos_puntos_dobles (__main__.VncSoloLocal.test_dos_puntos_dobles) ... ok
+test_netstat_falla (__main__.VncSoloLocal.test_netstat_falla) ... ok
+test_ninguna_linea (__main__.VncSoloLocal.test_ninguna_linea) ... ok
+test_salida_grande_con_una_direccion_externa_primero (__main__.VncSoloLocal.test_salida_grande_con_una_direccion_externa_primero) ... ok
+test_solo_127_0_0_1 (__main__.VncSoloLocal.test_solo_127_0_0_1) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 7.620s
+
+OK
+test_la_tuberia_anterior_da_por_ausente_el_marcador (__main__.Bug015.test_la_tuberia_anterior_da_por_ausente_el_marcador) ... ok
+test_log_contiene_encuentra_el_marcador_al_principio (__main__.Bug015.test_log_contiene_encuentra_el_marcador_al_principio) ... ok
+test_log_contiene_falso_sin_marcador_o_sin_archivo (__main__.Bug015.test_log_contiene_falso_sin_marcador_o_sin_archivo) ... ok
+test_ningun_guion_usa_tr_con_grep_q (__main__.Bug015.test_ningun_guion_usa_tr_con_grep_q) ... ok
+test_codigo_distinto_de_0_seguido_de_mas_de_1_mb (__main__.ComprobarH6bm.test_codigo_distinto_de_0_seguido_de_mas_de_1_mb) ... ok
+test_corrida_sana (__main__.ComprobarH6bm.test_corrida_sana) ... ok
+test_error_seguido_de_mas_de_1_mb (__main__.ComprobarH6bm.test_error_seguido_de_mas_de_1_mb) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.939s
+
+OK

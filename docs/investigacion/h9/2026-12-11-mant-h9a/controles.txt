@@ -1,0 +1,14 @@
+Controles: el defecto se reproduce con el código anterior y no con el nuevo.
+Corridos en macOS con /bin/bash 3.2.57, con pipefail, el 11 de diciembre de 2026.
+
+== BUG-015: la tubería de la ficha sobre un log con el marcador al principio y 1 MB detrás
+tubería=141 etapas=141 0
+
+== comprobar() de test-h6bm.sh antes (f4d40ce) y después (cf5f9a7)
+error en COM2 y >1 MB detrás: test-h6bm.sh de f4d40ce -> estado y salida (1, 'esperando las mediciones')
+error en COM2 y >1 MB detrás: test-h6bm.sh de cf5f9a7 -> estado y salida (2, 'error en COM2')
+codigo=1 y >1 MB de fin codigo=0 detrás (CRLF): test-h6bm.sh de f4d40ce -> estado y salida (1, 'esperando las mediciones')
+codigo=1 y >1 MB de fin codigo=0 detrás (CRLF): test-h6bm.sh de cf5f9a7 -> estado y salida (2, 'un programa no terminó con código 0')
+
+== Hallazgo candidato, sin corregir: «n=$(tr | grep -anxF -m1 | cut)» de en_orden (test-s3.sh) sobre un log con la línea al principio y 1 MB detrás
+estado=141 n=1
