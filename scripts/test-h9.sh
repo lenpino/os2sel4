@@ -58,7 +58,7 @@ sha "antes-$CONFIG" "$DISCO"
 esperar_fin() {
     local limite=$1 start=$SECONDS
     while [ $((SECONDS - start)) -lt "$limite" ]; do
-        tr -d '\r' < "$LOG" 2>/dev/null | grep -aqE '^H9 (fin|detenida)' && return 0
+        log_contiene '^H9 (fin|detenida)' "$LOG" && return 0
         sleep 1
     done
     return 1

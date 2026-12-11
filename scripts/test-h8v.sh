@@ -72,7 +72,7 @@ cat "$DIR/conductor.txt"
 
 # The end of the process (H8V OK) after the last key.
 fin=$((SECONDS + 30))
-until tr -d '\r' < "$LOG" | grep -aq '^H8V \(OK\|FALLA\)' || [ $SECONDS -ge $fin ]; do sleep 1; done
+until log_contiene '^H8V (OK|FALLA)' "$LOG" || [ $SECONDS -ge $fin ]; do sleep 1; done
 sleep 1
 kill "$QEMU_PID" 2>/dev/null || true
 wait "$QEMU_PID" 2>/dev/null || true

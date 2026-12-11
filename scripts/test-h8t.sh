@@ -65,7 +65,7 @@ python3 -I "$ROOT/scripts/h8t_qemu.py" "$QMP" "$LOG" "$DIR" > "$DIR/conductor.tx
 cat "$DIR/conductor.txt"
 
 fin=$((SECONDS + 30))
-until tr -d '\r' < "$LOG" | grep -aq '^H8T \(OK\|FALLA\)' || [ $SECONDS -ge $fin ]; do sleep 1; done
+until log_contiene '^H8T (OK|FALLA)' "$LOG" || [ $SECONDS -ge $fin ]; do sleep 1; done
 sleep 1
 kill "$QEMU_PID" 2>/dev/null || true
 wait "$QEMU_PID" 2>/dev/null || true

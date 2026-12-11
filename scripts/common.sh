@@ -111,3 +111,11 @@ vnc_solo_local() {
     grep -qvE "^[^[:space:]]+([[:space:]]+[^[:space:]]+){2}[[:space:]]+127\.0\.0\.1\.$port[[:space:]]" <<< "$escucha" || rc=$?
     [ "$rc" -eq 1 ]
 }
+
+# True if FILE has a line that matches the extended REGEX (BUG-015).
+# grep reads the file itself: with pipefail, «tr -d '\r' < FILE | grep -q»
+# returns 141 when grep stops at the first match and tr gets SIGPIPE on a log
+# larger than the pipe buffer, so a marker that is present looked absent.
+# The patterns are anchored at the start, so the CR at the end does not
+# matter. A missing file is false. Usage: log_contiene REGEX FILE
+log_contiene() { grep -aqE "$1" "$2" 2>/dev/null; }

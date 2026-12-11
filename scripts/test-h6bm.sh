@@ -36,12 +36,18 @@ CORRIDAS="$ROOT/out/h6bm-corridas"   # outside out/B-h6bm, which build.sh emptie
 
 # 0 done, 1 not yet, 2 failure.
 comprobar() {
-    if tr -d '\r' < "$LOG" | grep -aE '^(memoria|objetos|consola|srvloop|monitor): |os2: carga .* falla|motivo=excepcion' |
-        grep -avq '^memoria: presupuestos pool='; then
+    # No pipes ending in grep -q (BUG-015): with pipefail, the grep before it
+    # gets SIGPIPE when grep -q stops at the first line it selects, which is
+    # exactly the failure case. The selected lines go to a variable first,
+    # with their CR: the second pattern accepts it before the end of line.
+    local lineas
+    lineas=$(grep -aE '^(memoria|objetos|consola|srvloop|monitor): |os2: carga .* falla|motivo=excepcion' "$LOG") || true
+    if [ -n "$lineas" ] && grep -avq '^memoria: presupuestos pool=' <<< "$lineas"; then
         echo "error en COM2"
         return 2
     fi
-    if tr -d '\r' < "$LOG" | grep -aE 'os2: fin pid=' | grep -avq 'motivo=exit codigo=0$'; then
+    lineas=$(grep -a 'os2: fin pid=' "$LOG") || true
+    if [ -n "$lineas" ] && grep -avqE $'motivo=exit codigo=0\r?$' <<< "$lineas"; then
         echo "un programa no terminó con código 0"
         return 2
     fi

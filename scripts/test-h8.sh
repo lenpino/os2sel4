@@ -40,7 +40,7 @@ mkdir -p "$CORRIDA"
 esperar_linea() {
     local start=$SECONDS
     while [ $((SECONDS - start)) -lt "$2" ]; do
-        tr -d '\r' < "$LOG" 2>/dev/null | grep -aqE "$1" && return 0
+        log_contiene "$1" "$LOG" && return 0
         sleep 1
     done
     return 1

@@ -77,7 +77,7 @@ touch "$LOG" "$COM1_LOG"
 esperar_linea() {
     local patron=$1 limite=$2 start=$SECONDS
     while [ $((SECONDS - start)) -lt "$limite" ]; do
-        tr -d '\r' < "$LOG" | grep -aqE "$patron" && return 0
+        log_contiene "$patron" "$LOG" && return 0
         sleep 1
     done
     return 1
@@ -109,7 +109,7 @@ if [ "$MANUAL" = 1 ]; then
     while [ ! -f "$IMG/fin" ] && [ $((SECONDS - start)) -lt "${H8I_ESPERA:-1800}" ]; do sleep 1; done
     [ -f "$IMG/fin" ] || echo "test-h8i: fase manual vencida sin out/B-h8i/fin (${H8I_ESPERA:-1800} s)"
 fi
-if ! tr -d '\r' < "$LOG" | grep -aqE '^os2: fin pid=[0-9]+ motivo=exit codigo='; then
+if ! log_contiene '^os2: fin pid=[0-9]+ motivo=exit codigo=' "$LOG"; then
     echo "test-h8i: ECO.EXE no terminó; envío Esc por VNC"
     python3 -I "$ROOT/scripts/h8i_vnc.py" "$PORT" "$LOG" "$CORRIDA" esc || RC=1
     esperar_linea '^os2: fin pid=[0-9]+ motivo=exit codigo=' 20 || true
