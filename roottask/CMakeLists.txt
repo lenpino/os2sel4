@@ -30,8 +30,8 @@ target_compile_definitions(
             # A status not declared by task is a test failure (S8 decision 21).
             GEN_CHECK_STATUS
 )
-# The S4 to S10 images and the SM, S13, S11, S11N, S12, S12N, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8v, h8t and h8i images boot like S3, with another CPIO.
-if(OS2SEL4_IMAGE MATCHES "^s([345789]|6b|9p|t|10|10n|10p|10a|10w|m|13|11|11n|12|12n)$|^h5$|^n4$|^h6s$|^h6$|^h6b$|^h6ba$|^h6bm$|^h6bk$|^h7$|^h7m$|^h7b$|^h8v$|^h8t$|^h8i$")
+# The S4 to S10 images and the SM, S13, S11, S11N, S12, S12N, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8v, h8t, h8i and h9a images boot like S3, with another CPIO.
+if(OS2SEL4_IMAGE MATCHES "^s([345789]|6b|9p|t|10|10n|10p|10a|10w|m|13|11|11n|12|12n)$|^h5$|^n4$|^h6s$|^h6$|^h6b$|^h6ba$|^h6bm$|^h6bk$|^h7$|^h7m$|^h7b$|^h8v$|^h8t$|^h8i$|^h9a$")
     target_compile_definitions(roottask PRIVATE OS2SEL4_IMAGE_S3)
     set_source_files_properties(${OS2SEL4_CPIO_OBJECT} PROPERTIES GENERATED TRUE EXTERNAL_OBJECT TRUE)
     target_sources(roottask PRIVATE ${OS2SEL4_CPIO_OBJECT})

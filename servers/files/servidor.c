@@ -20,6 +20,11 @@
  * replaces the native process of the spec: only the os2 server creates
  * processes in that image, and an OS/2 process does not write on COM2. Pure
  * instrumentation: replies, states and order do not change.
+ *
+ * With OS2_FILES_H9A (test image h9a only; Spec H9, «H9a», R3), files runs
+ * the integrated test of test/h9a/h9a.c over the ATA PIO backend before it
+ * mounts its volumes. The volumes, the replies and the protocols do not
+ * change.
  */
 
 #include <sel4/sel4.h>
@@ -36,6 +41,10 @@
 #include "kal42_boot.h"
 #include "ram.h"
 #include "srvloop.h"
+
+#ifdef OS2_FILES_H9A
+#include "h9a.h"
+#endif
 
 static uint8_t datos[FILES_BLOQUES(GEN_FILES_SPACE) * (uint64_t)FILES_BLOQUE];
 static uint32_t sig[FILES_BLOQUES(GEN_FILES_SPACE)];
@@ -324,6 +333,9 @@ static void montar(void)
 int main(void)
 {
     files_init(&fs, vigente, reserva, GEN_MAX_TASKS, GEN_MAX_THREADS);
+#ifdef OS2_FILES_H9A
+    h9a_disco();
+#endif
     montar();
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
