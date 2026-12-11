@@ -1,0 +1,7 @@
+lib/bloques: 18 muertos, 1 sobrevivientes, 0 inválidos, 2 sin cobertura, puntuación 94.7 %
+
+lib/bloques/bloques.c:27 [REL] >= -> >    if (n == 0 || lba >= sectores || (uint64_t)n > sectores - lba) {
+
+sin cobertura:
+lib/bloques/particion.c:17 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/bloques/particion.c:20 (sin registro de gcov) [RET] 1 -> 0    return 1;

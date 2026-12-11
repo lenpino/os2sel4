@@ -1,0 +1,19 @@
+== contrato de bloques y partición del disco (test/bloques, Spec H9, H9a R2): disco en RAM con la plantilla, ASan, UBSan y autonomía
+autonomía (bloques.c y particion.c): nm -u vacío, salvo blq_rango en particion.c
+rango_del_contrato                               ok
+registro_de_diagnostico                          ok
+mbr_de_la_plantilla                              ok
+regla1_firma                                     ok
+regla2_entrada0_vacia                            ok
+regla2_tipo                                      ok
+regla2_entradas_extra                            ok
+regla3_pista0                                    ok
+regla4_sin_sectores                              ok
+regla4_fin                                       ok
+regla5_chs_y_marca_ignorados                     ok
+error_al_leer_el_mbr                             ok
+limites_de_la_vista                              ok
+datos_a_traves_de_la_vista                       ok
+sin_escrituras_en_la_pista0                      ok
+propagacion_de_resultados                        ok
+794 comprobaciones, 0 fallas
