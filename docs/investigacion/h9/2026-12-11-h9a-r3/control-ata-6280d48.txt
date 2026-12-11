@@ -1,0 +1,7 @@
+Control: the four new tests of test/ata built against ata_pio.c and ata_pio.h of 6280d48 (the code before the contrast with ATA/ATAPI-6), on macOS, 11 December 2026. The names the old header lacks were defined only for this build.
+
+drq_antes_de_device                              FALLA
+drq_o_sin_drdy_antes_de_command                  FALLA
+lectura_descartada_tras_bloque                   FALLA
+lba28                                            FALLA
+76 comprobaciones, 35 fallas

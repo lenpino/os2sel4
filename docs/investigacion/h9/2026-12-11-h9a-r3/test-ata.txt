@@ -10,4 +10,8 @@ vaciado_con_cache                                ok
 vaciado_sin_cache                                ok
 escribir_nunca_ok_sin_vaciado                    ok
 comando_no_admitido                              ok
-608 comprobaciones, 0 fallas
+drq_antes_de_device                              ok
+drq_o_sin_drdy_antes_de_command                  ok
+lectura_descartada_tras_bloque                   ok
+lba28                                            ok
+739 comprobaciones, 0 fallas

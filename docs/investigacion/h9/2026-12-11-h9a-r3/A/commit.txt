@@ -1,4 +1,4 @@
-commit 6280d481d9e7d191f9ece3f48417202b757e03b1
+commit 92b7aea6b1ef2694eb37d276de7faf3cb4fb2ba6
 cambios sin commit:
  M docs/conocimiento/README.md
  M docs/revision-bugs/README.md

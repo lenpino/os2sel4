@@ -1,0 +1,22 @@
+== COM2 del arranque 1 (scripts/h9a.py serial)
+id=0x25d0946e1
+frecuencia del TSC: 3312031911 Hz (línea «time: tsc hz» de este registro)
+medida op=leer n=1 ciclos=103480 (31.2 µs)
+medida op=leer n=64 ciclos=224964670 (67923.5 µs)
+medida op=escribir n=64 ciclos=224964670 (67923.5 µs)
+medida op=vaciar n=0 ciclos=103480 (31.2 µs)
+medida op=leer n=64 ciclos=218238495 (65892.6 µs)
+ok     una línea «H9A fin» con resultado=ok: {'arranque': '1', 'id': '0x25d0946e1', 'abrt_aceptados': '0', 'puertos_fallas': '0', 'resultado': 'ok'}
+ok     ninguna línea «H9A detenida» ni «H9A error»
+ok     ninguna línea «files: »
+ok     IDENTIFY: {'sectores': '257040', 'palabra83': '0x4008', 'palabra85': '0x4008', 'cache': '0'}
+ok     comando no admitido: ERR en el estado y ABRT en el error: {'resultado': '1', 'fase': '0x10102', 'estado': '0x41', 'error': '0x4'}
+ok     MBR aceptado: {'motivo': '0', 'inicio': '63', 'sectores': '256977', 'tipo': '0x6', 'activa': '0x80', 'chs_inicio': '0x10100', 'chs_fin': '0xf3ffe'}
+ok     sector de arranque de la partición igual a la plantilla: {'igual': '1'}
+ok     arranque número 1: {'arranque': '1', 'id': '0x25d0946e1', 'lba_rel': '4623', 'n': '64'}
+ok     relectura igual a lo escrito: {'igual': '1'}
+== imagen tras el arranque 1 (scripts/h9a.py imagen)
+ok     (tamaño) la imagen tiene 131604480 bytes, como la plantilla
+ok     (a) la pista 0 (sectores 0 a 62) es idéntica a la de la plantilla; distintos: []
+ok     (b) ningún sector fuera de los autorizados (4686 a 4749) cambió; distintos: [] (0)
+ok     (patrón) los 64 sectores autorizados tienen el patrón de id=0x000000025d0946e1; distintos: []

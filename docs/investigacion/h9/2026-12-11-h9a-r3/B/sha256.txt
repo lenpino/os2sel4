@@ -1,3 +1,3 @@
 0cff886ec5d8f1e1d5c2c3ea038eb5a7e1e6ed6c16f841ce0faa07ba69e5f9ed  out/B-h9a/kernel.elf32
-69bbf4181cf6a949d1c268c0bbb4dd8c44ebd515511d8efa389d7b3e0f1ce618  out/B-h9a/roottask.elf
-7a32775f1d789ba547467e25848a00b7fdea956b019ef921ce5c1c1185ecfa99  out/B-h9a/os2sel4.iso
+cb09a815342e09ca92e7b8eecddc757dd4a16258e9aed4199ab138a2fca47c86  out/B-h9a/roottask.elf
+4d136c714a8ff0358eb7baf63fbc0a3b8ee9afbcf2e88bd4bd3ed12d9bf48f56  out/B-h9a/os2sel4.iso

@@ -1,6 +1,6 @@
-scripts/compare-baseline.py out/baseline-H9a-R3 out/ci/serial (close of H9a R3, code of 6280d48)
+scripts/compare-baseline.py out/baseline-H9a-R3 out/ci/serial (close of H9a R3, code of 92b7aea)
 Only the summary line of each file.
-A-h6s.com1.log: 8 líneas, DIFIEREN
+A-h6s.com1.log: 8 líneas, iguales
 A-h6s.com2.log: 26 líneas, iguales
 A-h8t.com1.log: 4 líneas, iguales
 A-h8t.com2.log: 52 líneas, iguales
@@ -82,4 +82,4 @@ B-sm.com1.log: 287 líneas, iguales
 B-sm.com2.log: 20 líneas, iguales
 B-st.com1.log: 1 líneas, iguales
 B-st.com2.log: 26 líneas, iguales
-compare-baseline: 82 archivos, 3 con diferencias
+compare-baseline: 82 archivos, 2 con diferencias

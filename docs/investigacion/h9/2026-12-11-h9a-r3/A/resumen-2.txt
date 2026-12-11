@@ -1,19 +1,19 @@
 == COM2 del arranque 2 (scripts/h9a.py serial)
-id=0x2ada6d0e6325
-frecuencia del TSC: 3312068431 Hz (línea «time: tsc hz» de este registro)
-medida op=leer n=1 ciclos=4741942 (1431.7 µs)
-medida op=leer n=64 ciclos=308060702 (93011.6 µs)
-ok     una línea «H9A fin» con resultado=ok: {'arranque': '2', 'id': '0x2ada6d0e6325', 'abrt_aceptados': '0', 'puertos_fallas': '0', 'resultado': 'ok'}
+id=0x36ec6128da0f
+frecuencia del TSC: 3312209071 Hz (línea «time: tsc hz» de este registro)
+medida op=leer n=1 ciclos=4812286 (1452.9 µs)
+medida op=leer n=64 ciclos=283711430 (85656.3 µs)
+ok     una línea «H9A fin» con resultado=ok: {'arranque': '2', 'id': '0x36ec6128da0f', 'abrt_aceptados': '0', 'puertos_fallas': '0', 'resultado': 'ok'}
 ok     ninguna línea «H9A detenida» ni «H9A error»
 ok     ninguna línea «files: »
 ok     IDENTIFY: {'sectores': '257040', 'palabra83': '0x7400', 'palabra85': '0x4021', 'cache': '1'}
 ok     comando no admitido: ERR en el estado y ABRT en el error: {'resultado': '1', 'fase': '0x10102', 'estado': '0x41', 'error': '0x4'}
 ok     MBR aceptado: {'motivo': '0', 'inicio': '63', 'sectores': '256977', 'tipo': '0x6', 'activa': '0x80', 'chs_inicio': '0x10100', 'chs_fin': '0xf3ffe'}
 ok     sector de arranque de la partición igual a la plantilla: {'igual': '1'}
-ok     arranque número 2: {'arranque': '2', 'id': '0x2ada6d0e6325', 'lba_rel': '4623', 'n': '64'}
+ok     arranque número 2: {'arranque': '2', 'id': '0x36ec6128da0f', 'lba_rel': '4623', 'n': '64'}
 == imagen tras el arranque 2 (scripts/h9a.py imagen)
 ok     (tamaño) la imagen tiene 131604480 bytes, como la plantilla
 ok     (a) la pista 0 (sectores 0 a 62) es idéntica a la de la plantilla; distintos: []
 ok     (b) ningún sector fuera de los autorizados (4686 a 4749) cambió; distintos: [] (0)
-ok     (patrón) los 64 sectores autorizados tienen el patrón de id=0x00002ada6d0e6325; distintos: []
+ok     (patrón) los 64 sectores autorizados tienen el patrón de id=0x000036ec6128da0f; distintos: []
 ok     (c) la imagen es idéntica a A-tras1.img
