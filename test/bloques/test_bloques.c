@@ -4,10 +4,15 @@
  * lba + n), the MBR of the template of test/fixtures/h9/plantilla/ (accepted)
  * and one mutation per rule of D-331 (5), the limits of the view of the
  * partition, that no write reaches sectors 0 to 62, and that results and
- * diagnostic records come through the view unchanged.
+ * diagnostic records come through the view unchanged. escribir is durable
+ * (D-323, D-331 precision of 11 December 2026): the view forwards a failure
+ * of escribir as is, even when the data reached the disk before it, and adds
+ * no vaciar of its own.
  *
  * The disk is in RAM: it counts the requests it sees, records every request
- * that touches track 0 and can inject BLQ_ERROR_DISPOSITIVO and BLQ_LIMITE.
+ * that touches track 0 and can inject BLQ_ERROR_DISPOSITIVO and BLQ_LIMITE,
+ * in escribir also after copying the data, as a backend whose flush before
+ * answering fails would.
  */
 
 #include <stdint.h>
@@ -44,6 +49,7 @@ struct ram {
     uint32_t ultimo_n;
     uint32_t falla_op;        /* BLQ_OP_* that fails, or 0 */
     enum blq_resultado falla; /* BLQ_ERROR_DISPOSITIVO or BLQ_LIMITE */
+    int falla_tras_copiar;    /* escribir copies the data before it fails */
 };
 
 static struct ram ram;
@@ -91,7 +97,7 @@ static enum blq_resultado ram_escribir(void *ctx, uint64_t lba, uint32_t n, cons
     if (lba <= BLQ_PISTA0_ULTIMO) {
         r->pista0++;
     }
-    if (r->falla_op == BLQ_OP_ESCRIBIR) {
+    if (r->falla_op == BLQ_OP_ESCRIBIR && !r->falla_tras_copiar) {
         diag_inyectado(diag, BLQ_OP_ESCRIBIR, lba, n);
         return r->falla;
     }
@@ -99,6 +105,11 @@ static enum blq_resultado ram_escribir(void *ctx, uint64_t lba, uint32_t n, cons
     if (res == BLQ_OK) {
         memcpy(r->d + lba * BLQ_SECTOR, buf, (size_t)n * BLQ_SECTOR);
         r->sucio = 1;
+        if (r->falla_op == BLQ_OP_ESCRIBIR) {
+            /* The data are in the cache, but the flush before answering failed. */
+            diag_inyectado(diag, BLQ_OP_ESCRIBIR, lba, n);
+            return r->falla;
+        }
     }
     return res;
 }
@@ -168,6 +179,7 @@ static void reiniciar(void)
     ram.ultimo_n = 0;
     ram.falla_op = 0;
     ram.falla = BLQ_OK;
+    ram.falla_tras_copiar = 0;
 }
 
 static void poner32(uint8_t *p, uint32_t v)
@@ -571,6 +583,45 @@ static void propagacion_de_resultados(void)
     CHECK(diag_igual(&d, BLQ_FUERA_DE_RANGO, BLQ_OP_LEER, DISCO - 1, 1, BLQ_FASE_RANGO, 0, 0, 0));
 }
 
+/* escribir is durable (D-323): through the view, a failure of escribir is
+ * never BLQ_OK, comes with the disk's record unchanged, and the view neither
+ * retries it nor adds a vaciar, before or after; a successful escribir needs
+ * no vaciar either. */
+static void escribir_durable(void)
+{
+    static const enum blq_resultado fallas[] = {BLQ_ERROR_DISPOSITIVO, BLQ_LIMITE};
+    struct blq_diagnostico d;
+    for (unsigned i = 0; i < 2; i++) {
+        for (int tras = 0; tras < 2; tras++) {
+            abrir_plantilla();
+            ram.falla = fallas[i];
+            ram.falla_op = BLQ_OP_ESCRIBIR;
+            ram.falla_tras_copiar = tras;
+            memset(buf, 0xA5, 2 * BLQ_SECTOR);
+            memset(&d, 0xEE, sizeof d);
+            enum blq_resultado res = part.vista.escribir(part.vista.ctx, 10, 2, buf, &d);
+            CHECK(res != BLQ_OK);
+            CHECK_EQ(res, fallas[i]);
+            CHECK(diag_igual(&d, fallas[i], BLQ_OP_ESCRIBIR, INICIO + 10, 2, BLQ_FASE_DISPOSITIVO + 7, 0x51, 0x04,
+                             1));
+            CHECK_EQ(ram.escrituras, 1);
+            CHECK_EQ(ram.vaciados, 0);
+            CHECK_EQ(ram.lecturas, 0);
+            /* The disk decides what reached it: nothing, or the data before
+             * the failed flush. The view changes neither case. */
+            int copiado = memcmp(ram.d + (INICIO + 10) * BLQ_SECTOR, buf, 2 * BLQ_SECTOR) == 0;
+            CHECK_EQ(copiado, tras);
+        }
+    }
+    /* Success: one write on the disk, no vaciar added by the view. */
+    abrir_plantilla();
+    memset(buf, 0x5A, BLQ_SECTOR);
+    CHECK_EQ(part.vista.escribir(part.vista.ctx, 10, 1, buf, &d), BLQ_OK);
+    CHECK_EQ(ram.escrituras, 1);
+    CHECK_EQ(ram.vaciados, 0);
+    CHECK(memcmp(ram.d + (INICIO + 10) * BLQ_SECTOR, buf, BLQ_SECTOR) == 0);
+}
+
 int main(void)
 {
     leer_plantilla();
@@ -590,6 +641,7 @@ int main(void)
     PRUEBA(datos_a_traves_de_la_vista);
     PRUEBA(sin_escrituras_en_la_pista0);
     PRUEBA(propagacion_de_resultados);
+    PRUEBA(escribir_durable);
     free(ram.d);
     free(plantilla);
     return PRUEBA_FIN();

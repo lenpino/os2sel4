@@ -8,6 +8,12 @@ Spec H9, sección «H9a» (R2). Decisiones: D-320, D-322, D-323, D-331.
   `BLQ_FUERA_DE_RANGO`) y un registro de diagnóstico para todo resultado
   distinto de `BLQ_OK`. No conoce volúmenes, nombres, MBR ni FAT (D-320) y
   no limita `n`: la división en comandos es del backend (R3).
+- `escribir` devuelve `BLQ_OK` solo cuando la escritura terminó y los datos
+  están en el medio (D-323; precisión de D-331 del 11 de diciembre de 2026).
+  Si el dispositivo tiene caché de escritura, el backend la vacía antes de
+  responder. Un fallo de la escritura o de ese vaciado se devuelve tal cual,
+  nunca como `BLQ_OK`. `vaciar` sigue siendo una operación explícita, y
+  `escribir` no depende de que quien llama la invoque.
 - `particion.h` y `particion.c`: lee el sector 0 a través del contrato,
   aplica las cinco reglas del MBR de D-331 (5), con un motivo por regla, y
   ofrece la partición como una vista que cumple el mismo contrato, con LBA

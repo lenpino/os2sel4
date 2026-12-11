@@ -166,9 +166,18 @@ operación, con un registro de diagnóstico de valores reconocibles.
 
 ### 6.1 Resultado de la corrida
 
-- **[OBS]** La primera corrida del cierre se interrumpió en run-B, en
+- **[OBS] Corrida fallida.** La primera corrida del cierre, sobre
+  `6130351`, empezó a las 03:04:45Z del 11 de diciembre y terminó a las
+  03:26:11Z con código de salida 1. Se interrumpió en run-B, en
   `scripts/test-s12.sh`, porque el disco del Mac se llenó («No space left
-  on device»). Con espacio libre la repetí completa.
+  on device»). Su log completo se perdió: estaba en el scratchpad de una
+  sesión que se borró, y la repetición sobrescribió `out/ci/`. Los
+  fragmentos que quedaron están, tal cual y con su procedencia, en
+  `ci-run-fallida-fragmentos.txt`, que es una reconstrucción parcial y no
+  el log original.
+- **[OBS] Repetición.** Con espacio libre repetí la corrida completa sobre
+  el mismo código. **El cierre de R2 se apoya solo en esta repetición**;
+  la corrida fallida queda como registro y no como evidencia del cierre.
 - **[OBS]** `scripts/ci.sh --run` sobre `6130351` terminó en `ci: OK`
   (`ci-run-cierre.txt`): `test-host` con 28 de 28 conjuntos con ASan y
   UBSan, entre ellos `test/bloques` con 794 comprobaciones sin fallas
@@ -192,6 +201,26 @@ operación, con un registro de diagnóstico de valores reconocibles.
     campo `bytes`, que son la marca de tiempo.
 - **[OBS]** El COM1 de las demás imágenes no cambió.
 
+### 6.2 Después de la revisión
+
+- El promotor aprobó R2 con la precisión de D-331 del 11 de diciembre de
+  2026 (`8e4d2e1`): `escribir` devuelve `BLQ_OK` solo con los datos en el
+  medio (D-323), y `vaciar` sigue siendo explícita.
+- `lib/bloques/bloques.h` y `lib/bloques/README.md` dicen ahora esa
+  semántica. El código de `lib/bloques` no cambió.
+- `test/bloques` agrega la prueba `escribir_durable`. Comprueba que, a
+  través de la vista, un fallo de `escribir` nunca llega como `BLQ_OK`,
+  llega con el registro del disco intacto y no provoca ni un reintento ni
+  un `vaciar` de la vista. Cubre los dos casos del disco: falla sin copiar
+  nada, y falla después de copiar los datos, como un backend cuyo vaciado
+  previo a la respuesta falla. Una escritura exitosa tampoco provoca un
+  `vaciar`. Los fallos de `vaciar` ya los cubría
+  `propagacion_de_resultados`.
+- **[OBS]** `scripts/test-host.sh` está en verde: `test/bloques` tiene 17
+  pruebas y 831 comprobaciones sin fallas, y los 28 conjuntos pasan con
+  ASan y UBSan. Las cifras de la sección 4 son las de la corrida del
+  cierre.
+
 ## 7. Preguntas para el promotor
 
 1. **El registro de diagnóstico como parámetro de salida.** Cada operación
@@ -208,7 +237,8 @@ operación, con un registro de diagnóstico de valores reconocibles.
 
 | Archivo | Contenido |
 | --- | --- |
-| `ci-run-cierre.txt` | `scripts/ci.sh --run` del cierre |
+| `ci-run-cierre.txt` | `scripts/ci.sh --run` del cierre, la repetición en verde |
+| `ci-run-fallida-fragmentos.txt` | Reconstrucción parcial de la primera corrida, que falló por disco lleno |
 | `compare-baseline-resumen.txt` | Comparación con `out/baseline-H9a-R2/` |
 | `test-bloques.txt` | Salida de `test/bloques` dentro de `test-host` |
 | `mutacion-bloques.txt` | Resultado de `scripts/mutar.sh --solo lib/bloques` |

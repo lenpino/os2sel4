@@ -62,11 +62,15 @@ struct blq_dispositivo {
     /* Reads n sectors from lba into buf (n * BLQ_SECTOR bytes). */
     enum blq_resultado (*leer)(void *ctx, uint64_t lba, uint32_t n, uint8_t *buf,
                                struct blq_diagnostico *diag);
-    /* Writes n sectors from buf at lba; BLQ_OK only with the data on the disk
-     * once vaciar has also succeeded (D-323). */
+    /* Writes n sectors from buf at lba. BLQ_OK only once the write is complete
+     * and the data are on the medium (D-323, D-331 precision of 11 December
+     * 2026): if the device keeps a write cache, the backend flushes it before
+     * answering. Any failure, of the write or of that flush, is returned as
+     * is, never as BLQ_OK. */
     enum blq_resultado (*escribir)(void *ctx, uint64_t lba, uint32_t n, const uint8_t *buf,
                                    struct blq_diagnostico *diag);
-    /* Writes to the medium what the device keeps in its cache. */
+    /* Writes to the medium what the device keeps in its cache. It stays an
+     * explicit operation; escribir does not depend on the caller calling it. */
     enum blq_resultado (*vaciar)(void *ctx, struct blq_diagnostico *diag);
 };
 

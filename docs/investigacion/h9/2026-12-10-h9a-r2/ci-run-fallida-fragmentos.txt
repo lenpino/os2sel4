@@ -1,0 +1,79 @@
+Reconstrucción parcial: no es el log original.
+
+Primera corrida de cierre de H9a R2: scripts/ci.sh --run sobre 6130351,
+lanzada el 11 de diciembre de 2026 a las 03:04:45Z y terminada a las
+03:26:11Z con código de salida 1, porque el disco del Mac se llenó.
+
+Lo que falta. El log completo se perdió. La salida de ci.sh se escribía en
+el scratchpad de la sesión de Claude Code 1422f4e2-13ca-4ce0-98de-f2f3a1fb78c0
+(ci-h9a-r2.txt), y ese scratchpad se borró. Los logs por paso de out/ci/ y
+los registros seriales de out/ci/serial/ los sobrescribió la repetición del
+11 de diciembre, que terminó en verde (ci-run-cierre.txt). Tampoco quedó la
+salida resumida de ci.sh de esta corrida.
+
+Este archivo contiene solo los tres fragmentos que quedaron, copiados tal
+cual de las transcripciones de Claude Code, cada uno con su procedencia.
+Nada se resumió ni se completó.
+
+=== Fragmento 1: aviso de falla de la tarea en segundo plano
+Procedencia: transcripción de la sesión 1422f4e2-13ca-4ce0-98de-f2f3a1fb78c0, línea 12662,
+registrado el 2026-12-11T03:26:11.076Z.
+
+<task-notification>
+<task-id>bx3u1gyul</task-id>
+<tool-use-id>toolu_01XZ3SQDzFoGzYKSYUKs1KLw</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-lenpino-os2sel4/1422f4e2-13ca-4ce0-98de-f2f3a1fb78c0/tasks/bx3u1gyul.output</output-file>
+<status>failed</status>
+<summary>Background command "Rerun full CI after the fix" failed with exit code 1</summary>
+</task-notification>
+
+=== Fragmento 2: últimas 30 líneas de out/ci/run-B.log de esta corrida
+Procedencia: salida de «tail -30 out/ci/run-B.log» en la sesión
+f78e660f-a47c-4f5e-b429-386a3673746d, línea 71 de su transcripción, registrada el
+2026-12-11T11:58:23.132Z, antes de que la repetición sobrescribiera el archivo.
+
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000abe000)
+Booting all finished, dropped to user space
+S1 OK B seL4=16.0.0 untypeds=94
+VTX unrestricted=1
+S3 pool 17 caps 534747136 bytes (objetivo 534760400)
+time: tsc hz=3311994231 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130553 objetos=92159 capacidad=92159 minimo=107 critica=11059,22118 cuota=23039 resto=81100,162200
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor sink listo
+S3 servidor os2 listo
+S11N nativo 64K OK
+S11N nativo 1M OK
+S3 fallo pid=1 tid=1 tipo=5 ip=0x401953 dir=0x1000
+proc: fin pid=1 motivo=1 codigo=5
+S11N caso 1 con_ventana OK
+S11N sin espacio OK
+S3 fallo pid=2 tid=1 tipo=5 ip=0x4016f6 dir=0x1000
+proc: fin pid=2 motivo=1 codigo=5
+S11N caso 2 sin_espacio OK
+S11N OK B
+cp: /Users/lenpino/os2sel4/out/ci/serial/B-s11n.com1.log: No space left on device
+cp: /Users/lenpino/os2sel4/out/ci/serial/B-s11n.com2.log: No space left on device
+== scripts/test-s12.sh B
+mkdir: /Users/lenpino/os2sel4/out/B-s12/vm: No space left on device
+
+=== Fragmento 3: listado de out/ci/ al terminar esta corrida
+Procedencia: salida de «ls -lt out/ci | head» en la misma sesión
+f78e660f-a47c-4f5e-b429-386a3673746d, línea 55 de su transcripción, registrada el
+2026-12-11T11:58:20.323Z. Las horas son locales (UTC-3).
+
+total 720
+-rw-r--r--@  1 lenpino  staff  187045 Dec 11 00:26 run-B.log
+drwxr-xr-x@ 61 lenpino  staff    1952 Dec 11 00:26 serial
+-rw-r--r--@  1 lenpino  staff   49774 Dec 11 00:20 run-A.log
+-rw-r--r--@  1 lenpino  staff      43 Dec 11 00:19 arquitectura.log
+-rw-r--r--@  1 lenpino  staff      77 Dec 11 00:18 analisis.log
+-rw-r--r--@  1 lenpino  staff   58902 Dec 11 00:11 build-B.log
+-rw-r--r--@  1 lenpino  staff   10059 Dec 11 00:08 build-A.log
+-rw-r--r--@  1 lenpino  staff   41010 Dec 11 00:06 test-host.log
