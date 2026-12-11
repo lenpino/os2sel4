@@ -22,8 +22,9 @@
 int prueba_fallas;
 int prueba_checks;
 
+/* Directory of the template; the Makefile passes the absolute path. */
 #ifndef PLANTILLA
-#error "PLANTILLA: directory of the template (test/fixtures/h9/plantilla)"
+#define PLANTILLA "test/fixtures/h9/plantilla"
 #endif
 
 /* Facts of the template (test/fixtures/h9/plantilla/, H9a R1). */
