@@ -514,6 +514,13 @@ link S12ARCH.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/s12arch.o" "file $OBJ/sin
 exe_c S12FIN.EXE s12fin.o
 exe_c S12VER.EXE s12ver.o
 
+# H9BOS2 (Spec H9, «H9b», R1; test/h9b/README.md): the OS/2 client of the
+# FAT16 PFS. Without lib/s0.c, so that it imports only DosOpen, DosRead,
+# DosClose, DosWrite and the DosExit of lib/inicio.asm.
+$WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9bos2.o" "$ROOT/test/h9b/h9bos2.c"
+$WCC -fo="$OBJ/h9bsha.o" "$ROOT/test/h9b/h9bsha.c"
+link H9BOS2.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9bos2.o" "file $OBJ/h9bsha.o"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

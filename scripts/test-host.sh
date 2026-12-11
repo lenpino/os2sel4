@@ -14,7 +14,8 @@
 # its Python tests (test/host/test_kal42.py). Since SQ (R3), every test
 # Makefile builds with ASan and UBSan (test/host/test_sanitizadores.py).
 # Since H9a (R2), the block contract and the partition (test/bloques/); since
-# H9a (R3), the ATA PIO backend over a simulated device (test/ata/).
+# H9a (R3), the ATA PIO backend over a simulated device (test/ata/); since
+# H9b (R1), the SHA-256 of the H9b manifest (test/h9b/).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -105,6 +106,9 @@ make -s -C "$ROOT/test/bloques" run
 
 echo "== backend ATA PIO (test/ata, Spec H9, H9a R3): dispositivo simulado, ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/ata" run
+
+echo "== SHA-256 del manifiesto de H9b (test/h9b, Spec H9, H9b R1): vectores de FIPS 180-4, archivos conocidos, ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/h9b" run
 
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run
