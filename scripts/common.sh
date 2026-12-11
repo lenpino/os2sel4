@@ -97,10 +97,17 @@ sin_presupuestos() { grep -av '^memoria: presupuestos pool=' || true; }
 # listening sockets of the port (netstat; lsof does not show the socket of
 # vmware-vmx without privileges) and returns 0 only if there is at least one
 # and every one is 127.0.0.1.<port>.
+# No pipes (H9 maintenance between R2 and R3 of H9a): with pipefail, the old
+# «! echo | awk | grep -qv» turned a SIGPIPE of awk (status 141) into success.
+# Now only a grep -v that ran and found no other address (status 1) means
+# local; a failure of netstat or grep (status 2) means not local.
 vnc_solo_local() {
-    local port=$1 escucha
-    escucha=$(netstat -an -p tcp 2>/dev/null | grep -E "[.:]$port[[:space:]].*LISTEN" || true)
+    local port=$1 tabla escucha rc=0
+    tabla=$(netstat -an -p tcp 2>/dev/null) || return 1
+    escucha=$(grep -E "[.:]$port[[:space:]].*LISTEN" <<< "$tabla") || true
     echo "$escucha"
     [ -n "$escucha" ] || return 1
-    ! echo "$escucha" | awk '{print $4}' | grep -qvE "^127\.0\.0\.1\.$port$"
+    # The fourth column of «netstat -an» on macOS is the local address.
+    grep -qvE "^[^[:space:]]+([[:space:]]+[^[:space:]]+){2}[[:space:]]+127\.0\.0\.1\.$port[[:space:]]" <<< "$escucha" || rc=$?
+    [ "$rc" -eq 1 ]
 }
