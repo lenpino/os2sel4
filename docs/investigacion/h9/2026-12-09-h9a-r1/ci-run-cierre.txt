@@ -1,0 +1,34 @@
+scripts/ci.sh --run sobre e38bbac (10 de diciembre de 2026); salida completa de la consola y out/ci/resumen.txt
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+== ci: run-B (salida en out/ci/run-B.log)
+ci: test-host ok 129
+sanitizadores: ok, 27 de 27 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 78
+ci: build-B ok 227
+ci: analisis ok 435
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 2
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 110
+ci: run-B ok 547
+ci: OK
+rc=0
+== out/ci/resumen.txt
+ci: test-host ok 129
+sanitizadores: ok, 27 de 27 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 78
+ci: build-B ok 227
+ci: analisis ok 435
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 2
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 110
+ci: run-B ok 547
+ci: OK

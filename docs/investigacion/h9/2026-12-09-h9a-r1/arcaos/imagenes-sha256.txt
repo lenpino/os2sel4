@@ -16,3 +16,5 @@ e74b4f46a39a0c443b4f2b8dc9b86e8ea9f3fdf6135ee27fbfaba1294358b21e  arcaos/h9a-arc
 2026-12-10 18:57:17 -03  (6) reconstruida desde la plantilla y (7) copia para validar, antes de conectar
 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b  validacion/h9a-reconstruida.img
 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b  validacion/h9a-validacion.img
+2026-12-10 22:58:56 -03  (7) después de la validación en ArcaOS
+003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b  validacion/h9a-validacion.img

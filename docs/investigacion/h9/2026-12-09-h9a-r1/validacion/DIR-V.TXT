@@ -1,0 +1,10 @@
+
+Volume in drive E has no label.
+The Volume Serial Number is D185:DC03.
+Directory of E:\
+
+H9A      TXT            40 12-09-26 11:21p
+VARIOS   TXT        22,400 12-09-26 11:21p
+NOMBRE-L TXT            42 12-09-26 11:21p
+        3 file(s)      22,482 bytes used
+                    131,266,560 bytes free
