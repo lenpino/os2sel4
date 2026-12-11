@@ -13,7 +13,8 @@
 # personality (test/os2tick/, R1). Since SK (R4), the kal42 naming rule and
 # its Python tests (test/host/test_kal42.py). Since SQ (R3), every test
 # Makefile builds with ASan and UBSan (test/host/test_sanitizadores.py).
-# Since H9a (R2), the block contract and the partition (test/bloques/).
+# Since H9a (R2), the block contract and the partition (test/bloques/); since
+# H9a (R3), the ATA PIO backend over a simulated device (test/ata/).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -101,6 +102,9 @@ make -s -C "$ROOT/test/pipes" run
 
 echo "== contrato de bloques y partición del disco (test/bloques, Spec H9, H9a R2): disco en RAM con la plantilla, ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/bloques" run
+
+echo "== backend ATA PIO (test/ata, Spec H9, H9a R3): dispositivo simulado, ASan, UBSan y autonomía"
+make -s -C "$ROOT/test/ata" run
 
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run

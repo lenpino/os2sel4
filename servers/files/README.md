@@ -38,3 +38,22 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   Cubre el cierre por `objref.drop`, por `objref.drop_all` y por
   `proclife.exit`. Es instrumentación pura: no cambia respuestas, estados ni
   orden de procesamiento.
+
+## ATA PIO backend (Spec H9, «H9a», R3)
+
+- `arch/x86_64/ata_pio.c` implements the block contract of `lib/bloques`
+  over the primary ATA channel: master, LBA28, IDENTIFY, READ SECTORS,
+  WRITE SECTORS and FLUSH CACHE, by polling the alternate status with
+  nIEN = 1 and without IRQ (D-319, D-331, 1). Commands move at most 255
+  sectors.
+- Each stage of a command (LISTO, DATOS and FIN) has a documented limit of
+  status reads (D-331, 2); success, device error (ERR or DF, with the status
+  and error registers) and exhausted limit are distinct results with their
+  diagnostic record.
+- `escribir` ends with FLUSH CACHE (D-323). If IDENTIFY announces the write
+  cache, its failure is returned; if not, it is sent all the same, and an
+  abort is accepted and recorded (D-331, 5).
+- The logic is plain C, tested in the host over a simulated device
+  (`test/ata/`); the seL4 port accesses are in `arch/x86_64/ata_puertos.c`.
+- Only the h9a image builds it into `files` for now (`test/h9a/`). The ATA
+  values and their sources are in `docs/fuentes.md`, «ATA PIO».
