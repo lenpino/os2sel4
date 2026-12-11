@@ -34,8 +34,9 @@ int prueba_checks;
 
 /* ---- simulated device */
 
-enum { FALLA_NINGUNA, FALLA_ERR, FALLA_DF, FALLA_BSY, FALLA_SIN_DRDY, FALLA_FLOTANTE };
-enum { SIM_LISTO, SIM_DATOS, SIM_FIN };
+enum { FALLA_NINGUNA, FALLA_ERR, FALLA_DF, FALLA_BSY, FALLA_SIN_DRDY, FALLA_FLOTANTE, FALLA_DRQ };
+/* SIM_PREVIA: between commands, before the device register is written. */
+enum { SIM_LISTO, SIM_DATOS, SIM_FIN, SIM_PREVIA };
 
 #define VENTANA 1024u    /* sectors kept in RAM, from base */
 #define MAX_REG 64u
@@ -56,7 +57,17 @@ struct sim {
     uint32_t ncomandos;
     struct { uint8_t cmd; uint32_t lba; uint32_t cuenta; uint8_t unidad; } reg[MAX_REG];
     uint32_t vaciados;
+    uint32_t escrituras_unidad;   /* writes of the device register */
     uint32_t nien_antes_de_identify;
+    /* A transient status returned by the first read after every data block
+     * (0: none); the backend must discard that read (ATA/ATAPI-6, 9.5 and
+     * 9.6). */
+    uint8_t transitorio;
+    uint8_t transitorio_pendiente;
+    /* The final status of the command was read at least once: from then on
+     * the reads are those before the next command (PREVIA). The final status
+     * itself repeats, as ERR does until a new command (7.15.6.7). */
+    uint8_t fin_entregado;
     uint8_t flush_error;      /* error register of FLUSH CACHE: 0 succeeds */
     uint8_t flush_estado;     /* extra status bits with flush_error (ERR, DF) */
     /* the injected fault */
@@ -79,14 +90,23 @@ static uint8_t *sector_de(uint64_t lba)
     return lba >= sim.base && lba < sim.base + VENTANA ? sim.disco + (lba - sim.base) * BLQ_SECTOR : 0;
 }
 
-/* Does the injected fault hold now? In LISTO, the command is the next one. */
+/* The stage as the backend sees it: after the final status of a command was
+ * read, the reads belong to PREVIA of the next one. */
+static int etapa_actual(void)
+{
+    return sim.etapa == SIM_FIN && sim.fin_entregado ? SIM_PREVIA : sim.etapa;
+}
+
+/* Does the injected fault hold now? In PREVIA and LISTO, the command is the
+ * next one. */
 static int en_falla(void)
 {
-    uint32_t comando = sim.etapa == SIM_LISTO ? sim.ncomandos : sim.ncomandos - 1;
+    int etapa = etapa_actual();
+    uint32_t comando = etapa == SIM_LISTO || etapa == SIM_PREVIA ? sim.ncomandos : sim.ncomandos - 1;
 
-    if (sim.f_tipo == FALLA_NINGUNA || sim.f_etapa != sim.etapa || sim.f_comando != comando)
+    if (sim.f_tipo == FALLA_NINGUNA || sim.f_etapa != etapa || sim.f_comando != comando)
         return 0;
-    return sim.etapa != SIM_DATOS || sim.f_sector == sim.sector;
+    return etapa != SIM_DATOS || sim.f_sector == sim.sector;
 }
 
 static uint8_t estado(void)
@@ -95,6 +115,10 @@ static uint8_t estado(void)
 
     if (sim.f_tipo == FALLA_FLOTANTE)
         return 0xFF;
+    if (sim.transitorio_pendiente) {
+        sim.transitorio_pendiente = 0;
+        return sim.transitorio;
+    }
     if (en_falla()) {
         sim.lecturas_falla++;
         switch (sim.f_tipo) {
@@ -102,6 +126,7 @@ static uint8_t estado(void)
         case FALLA_SIN_DRDY: return 0;
         case FALLA_ERR: sim.error = sim.f_error; return ATA_DRDY | ATA_ERR;
         case FALLA_DF: sim.error = sim.f_error; return ATA_DRDY | ATA_DF;
+        case FALLA_DRQ: return ATA_DRDY | ATA_DRQ;
         }
     }
     if (sim.ocupado > 0) {
@@ -117,6 +142,8 @@ static uint8_t estado(void)
     } else if (sim.etapa == SIM_FIN && sim.error != 0) {
         s |= ATA_ERR;   /* the abort of an unknown command */
     }
+    if (sim.etapa == SIM_FIN)
+        sim.fin_entregado = 1;
     return s;
 }
 
@@ -144,6 +171,7 @@ static void comando(uint8_t cmd)
     sim.error = 0;
     sim.cuenta = sim.conteo != 0 ? sim.conteo : 256u;
     sim.ocupado = OCUPADO;
+    sim.fin_entregado = 0;
     switch (cmd) {
     case ATA_CMD_IDENTIFY:
         if (sim.control & ATA_NIEN)
@@ -176,6 +204,7 @@ static void sector_hecho(void)
     sim.pos = 0;
     sim.sector++;
     sim.ocupado = OCUPADO;
+    sim.transitorio_pendiente = sim.transitorio != 0;
     if (sim.sector == sim.cuenta) {
         sim.etapa = SIM_FIN;
     } else if (sim.cmd == ATA_CMD_LEER) {
@@ -205,7 +234,7 @@ static void s_out8(void *ctx, uint16_t p, uint8_t v)
     case ATA_LBA_BAJO: sim.lba0 = v; break;
     case ATA_LBA_MEDIO: sim.lba1 = v; break;
     case ATA_LBA_ALTO: sim.lba2 = v; break;
-    case ATA_UNIDAD: sim.unidad = v; sim.etapa = SIM_LISTO; break;
+    case ATA_UNIDAD: sim.unidad = v; sim.etapa = SIM_LISTO; sim.escrituras_unidad++; break;
     case ATA_COMANDO: comando(v); break;
     }
 }
@@ -260,6 +289,7 @@ static void nuevo(uint32_t total, uint64_t base, int cache)
         sim.disco = g;
     }
     sim.base = base;
+    sim.etapa = SIM_PREVIA;
     for (i = 0; i < ATA_ID_PALABRAS; i++)
         sim.id[i] = (uint16_t)(0x1000u + i);
     sim.id[ATA_ID_SECTORES] = (uint16_t)total;
@@ -269,6 +299,7 @@ static void nuevo(uint32_t total, uint64_t base, int cache)
     CHECK_EQ(ata_iniciar(&disco, &puertos, ident, &d), BLQ_OK);
     sim.ncomandos = 0;   /* IDENTIFY is not counted in the tests below */
     sim.vaciados = 0;
+    sim.escrituras_unidad = 0;
 }
 
 static void falla(int tipo, uint32_t comando_n, int etapa, uint32_t sector, uint8_t error)
@@ -336,15 +367,16 @@ static void identify(void)
     disco.dispositivo.info(disco.dispositivo.ctx, &i);
     CHECK_EQ(i.sectores, 257040u);
     CHECK_EQ(i.bytes, BLQ_SECTOR);
+    CHECK_EQ(disco.limite[ATA_ETAPA_PREVIA], ATA_LIMITE_PREVIA);
     CHECK_EQ(disco.limite[ATA_ETAPA_LISTO], ATA_LIMITE_LISTO);
     CHECK_EQ(disco.limite[ATA_ETAPA_DATOS], ATA_LIMITE_DATOS);
     CHECK_EQ(disco.limite[ATA_ETAPA_FIN], ATA_LIMITE_FIN);
     /* As in B (R1): no write cache announced. */
     nuevo(257040u, 0, 0);
     CHECK_EQ(disco.cache_activa, 0);
-    /* Words 60 and 61 beyond LBA28 are capped. */
+    /* Words 60 and 61 beyond LBA28 are capped at 0FFFFFFFh (see lba28). */
     nuevo(0xFFFFFFFFu, 0, 1);
-    CHECK_EQ(disco.sectores, ATA_LBA28_SECTORES);
+    CHECK_EQ(disco.sectores, 0x0FFFFFFFu);
     /* Errors of IDENTIFY: in DATOS and in FIN, and its limits. */
     nuevo(257040u, 0, 1);
     falla(FALLA_ERR, 0, SIM_DATOS, 0, ATA_ABRT);
@@ -364,11 +396,15 @@ static void identify(void)
     diag_es(&d, BLQ_LIMITE, BLQ_OP_LEER, 0, 1, ATA_CMD_IDENTIFY, ATA_ETAPA_LISTO);
     CHECK_EQ(sim.lecturas_falla, ATA_LIMITE_LISTO + ATA_LECTURAS_PAUSA);
     CHECK_EQ(d.hay_error, 0);
-    /* No device: the bus floats (0xFF), BSY never clears. */
+    /* No device: the bus floats (0xFF), BSY never clears; the device register
+     * is never written. */
     nuevo(257040u, 0, 1);
+    sim.escrituras_unidad = 0;
     falla(FALLA_FLOTANTE, 0, SIM_LISTO, 0, 0);
     CHECK_EQ(ata_iniciar(&disco, &puertos, ident, &d), BLQ_LIMITE);
+    diag_es(&d, BLQ_LIMITE, BLQ_OP_LEER, 0, 1, ATA_CMD_IDENTIFY, ATA_ETAPA_PREVIA);
     CHECK_EQ(d.estado, 0xFF);
+    CHECK_EQ(sim.escrituras_unidad, 0);
 }
 
 /* One request of n sectors: data, commands and their LBA and count. */
@@ -475,6 +511,10 @@ static void err_y_df_ignorados_en_listo(void)
     falla(FALLA_DF, 0, SIM_LISTO, 0, 0);
     CHECK_EQ(escribir(1, 1, buf, &d), BLQ_OK);
     CHECK(sim.lecturas_falla > 0);
+    nuevo(10000, 0, 1);
+    falla(FALLA_ERR, 0, SIM_PREVIA, 0, ATA_ABRT);
+    CHECK_EQ(leer(1, 1, buf, &d), BLQ_OK);
+    CHECK(sim.lecturas_falla > 0);
 }
 
 /* The limit of every stage: exactly ATA_LIMITE_* reads of the status, after
@@ -483,14 +523,15 @@ static void err_y_df_ignorados_en_listo(void)
 static void limite_en_cada_etapa(void)
 {
     static const struct { int etapa; uint32_t limite; uint32_t etapa_ata; } e[] = {
+        { SIM_PREVIA, ATA_LIMITE_PREVIA, ATA_ETAPA_PREVIA },
         { SIM_LISTO, ATA_LIMITE_LISTO + ATA_LECTURAS_PAUSA, ATA_ETAPA_LISTO },
         { SIM_DATOS, ATA_LIMITE_DATOS + ATA_LECTURAS_PAUSA, ATA_ETAPA_DATOS },
-        { SIM_FIN, ATA_LIMITE_FIN, ATA_ETAPA_FIN },
+        { SIM_FIN, ATA_LIMITE_FIN + ATA_LECTURAS_BLOQUE, ATA_ETAPA_FIN },
     };
     static const uint8_t cmds[] = { ATA_CMD_LEER, ATA_CMD_ESCRIBIR };
     uint32_t i, c;
 
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 4; i++) {
         for (c = 0; c < 2; c++) {
             struct blq_diagnostico d;
             enum blq_resultado r;
@@ -506,20 +547,23 @@ static void limite_en_cada_etapa(void)
             CHECK_EQ(sim.vaciados, 0);
         }
     }
-    /* FLUSH CACHE: LISTO and FIN, from escribir and from vaciar. */
-    for (i = 0; i < 2; i++) {
-        uint32_t etapa = i == 0 ? SIM_LISTO : SIM_FIN;
+    /* FLUSH CACHE: PREVIA, LISTO and FIN, from escribir and from vaciar. */
+    for (i = 0; i < 3; i++) {
+        static const int sims[] = { SIM_PREVIA, SIM_LISTO, SIM_FIN };
+        static const uint32_t atas[] = { ATA_ETAPA_PREVIA, ATA_ETAPA_LISTO, ATA_ETAPA_FIN };
+        static const uint32_t lecturas[] = { ATA_LIMITE_PREVIA, ATA_LIMITE_LISTO + ATA_LECTURAS_PAUSA,
+                                             ATA_LIMITE_FIN + ATA_LECTURAS_PAUSA };
         struct blq_diagnostico d;
 
         nuevo(10000, 0, 0);
-        falla(FALLA_BSY, 1, (int)etapa, 0, 0);
+        falla(FALLA_BSY, 1, sims[i], 0, 0);
         CHECK_EQ(escribir(9, 1, buf, &d), BLQ_LIMITE);
-        diag_es(&d, BLQ_LIMITE, BLQ_OP_ESCRIBIR, 9, 1, ATA_CMD_VACIAR, i == 0 ? ATA_ETAPA_LISTO : ATA_ETAPA_FIN);
-        CHECK_EQ(sim.lecturas_falla, (i == 0 ? ATA_LIMITE_LISTO : ATA_LIMITE_FIN) + ATA_LECTURAS_PAUSA);
+        diag_es(&d, BLQ_LIMITE, BLQ_OP_ESCRIBIR, 9, 1, ATA_CMD_VACIAR, atas[i]);
+        CHECK_EQ(sim.lecturas_falla, lecturas[i]);
         nuevo(10000, 0, 1);
-        falla(FALLA_BSY, 0, (int)etapa, 0, 0);
+        falla(FALLA_BSY, 0, sims[i], 0, 0);
         CHECK_EQ(vaciar(&d), BLQ_LIMITE);
-        diag_es(&d, BLQ_LIMITE, BLQ_OP_VACIAR, 0, 0, ATA_CMD_VACIAR, i == 0 ? ATA_ETAPA_LISTO : ATA_ETAPA_FIN);
+        diag_es(&d, BLQ_LIMITE, BLQ_OP_VACIAR, 0, 0, ATA_CMD_VACIAR, atas[i]);
     }
 }
 
@@ -629,6 +673,88 @@ static void comando_no_admitido(void)
     CHECK_EQ(leer(0, 1, buf, &d), BLQ_OK);
 }
 
+/* ATA/ATAPI-6, 7.7.3: with DRQ set before the device register, the backend
+ * waits (PREVIA) and never writes it. */
+static void drq_antes_de_device(void)
+{
+    struct blq_diagnostico d;
+
+    nuevo(10000, 0, 1);
+    falla(FALLA_DRQ, 0, SIM_PREVIA, 0, 0);
+    CHECK_EQ(leer(5, 1, buf, &d), BLQ_LIMITE);
+    diag_es(&d, BLQ_LIMITE, BLQ_OP_LEER, 5, 1, ATA_CMD_LEER, ATA_ETAPA_PREVIA);
+    CHECK_EQ(d.estado, ATA_DRDY | ATA_DRQ);
+    CHECK_EQ(sim.lecturas_falla, ATA_LIMITE_PREVIA);
+    CHECK_EQ(sim.escrituras_unidad, 0);
+    CHECK_EQ(sim.ncomandos, 0);
+}
+
+/* 7.4.3: with DRQ set, or DRDY clear, before the command register, the
+ * backend waits (LISTO) and never writes the command. */
+static void drq_o_sin_drdy_antes_de_command(void)
+{
+    static const int tipos[] = { FALLA_DRQ, FALLA_SIN_DRDY };
+    uint32_t t;
+
+    for (t = 0; t < 2; t++) {
+        struct blq_diagnostico d;
+
+        nuevo(10000, 0, 1);
+        falla(tipos[t], 0, SIM_LISTO, 0, 0);
+        CHECK_EQ(escribir(5, 1, buf, &d), BLQ_LIMITE);
+        diag_es(&d, BLQ_LIMITE, BLQ_OP_ESCRIBIR, 5, 1, ATA_CMD_ESCRIBIR, ATA_ETAPA_LISTO);
+        CHECK_EQ(sim.lecturas_falla, ATA_LIMITE_LISTO + ATA_LECTURAS_PAUSA);
+        CHECK_EQ(sim.escrituras_unidad, 1);
+        CHECK_EQ(sim.ncomandos, 0);
+    }
+}
+
+/* 9.5 (HPIOI1) and 9.6 (HPIOO0): the first read of the alternate status
+ * after a data block is discarded. The device answers it with a transient
+ * ERR that must not end the command. */
+static void lectura_descartada_tras_bloque(void)
+{
+    struct blq_diagnostico d;
+
+    nuevo(10000, 0, 1);
+    sim.transitorio = ATA_DRDY | ATA_ERR;
+    CHECK_EQ(ata_iniciar(&disco, &puertos, ident, &d), BLQ_OK);
+    sim.ncomandos = 0;
+    patron(buf, 3, 9);
+    CHECK_EQ(escribir(70, 3, buf, &d), BLQ_OK);
+    memset(otro, 0, 3 * BLQ_SECTOR);
+    CHECK_EQ(leer(70, 3, otro, &d), BLQ_OK);
+    CHECK(memcmp(otro, buf, 3 * BLQ_SECTOR) == 0);
+    CHECK_EQ(sim.ncomandos, 3);   /* WRITE SECTORS, FLUSH CACHE, READ SECTORS */
+}
+
+/* 8.15.29: words 60 and 61 give the number of sectors, at most 0FFFFFFFh.
+ * The last valid LBA is 0FFFFFFEh; the next one never reaches the device. */
+static void lba28(void)
+{
+    static const uint32_t palabras[] = { 0xFFFFFFFFu, 0x10000000u, 0x0FFFFFFFu };
+    uint32_t k;
+
+    for (k = 0; k < 3; k++) {
+        struct blq_diagnostico d;
+
+        nuevo(palabras[k], 0x0FFFFF00u, 1);
+        CHECK_EQ(disco.sectores, 0x0FFFFFFFu);
+        patron(buf, 1, k);
+        CHECK_EQ(escribir(0x0FFFFFFEu, 1, buf, &d), BLQ_OK);
+        CHECK_EQ(sim.reg[0].lba, 0x0FFFFFFEu);
+        CHECK_EQ(sim.reg[0].unidad, ATA_UNIDAD_LBA | 0x0Fu);
+        sim.ncomandos = 0;
+        CHECK_EQ(leer(0x0FFFFFFEu, 1, otro, &d), BLQ_OK);
+        CHECK(memcmp(otro, buf, BLQ_SECTOR) == 0);
+        sim.ncomandos = 0;
+        CHECK_EQ(leer(0x0FFFFFFFu, 1, otro, &d), BLQ_FUERA_DE_RANGO);
+        CHECK_EQ(escribir(0x0FFFFFFFu, 1, buf, &d), BLQ_FUERA_DE_RANGO);
+        CHECK_EQ(leer(0x0FFFFFFEu, 2, otro, &d), BLQ_FUERA_DE_RANGO);
+        CHECK_EQ(sim.ncomandos, 0);
+    }
+}
+
 int main(void)
 {
     sim.disco = ASIGNADO(calloc(VENTANA, BLQ_SECTOR));
@@ -644,6 +770,10 @@ int main(void)
     PRUEBA(vaciado_sin_cache);
     PRUEBA(escribir_nunca_ok_sin_vaciado);
     PRUEBA(comando_no_admitido);
+    PRUEBA(drq_antes_de_device);
+    PRUEBA(drq_o_sin_drdy_antes_de_command);
+    PRUEBA(lectura_descartada_tras_bloque);
+    PRUEBA(lba28);
     free(sim.disco);
     free(buf);
     free(otro);

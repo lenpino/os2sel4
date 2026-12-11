@@ -22,7 +22,7 @@ line goes to COM2 and starts with `H9A `.
 | Step | Line | What it checks |
 | --- | --- | --- |
 | IDENTIFY | `H9A identify` | Sectors and words 83 and 85; `cache=1` if word 85 announces the write cache. |
-| Controlled command | `H9A abrt antes`, `H9A abrt despues` | Opcode 0x01, without data (provisional, `docs/fuentes.md`, «ATA PIO»). Status and error register before and after. ERR and ABRT are expected; otherwise the test stops without writing. |
+| Controlled command | `H9A abrt antes`, `H9A abrt despues` | Opcode 0x01, without data, reserved in ATA/ATAPI-6 (`docs/fuentes.md`, «ATA PIO»). Status and error register before and after. ERR and ABRT are expected; otherwise the test stops without writing. |
 | MBR | `H9A mbr` | `blq_particion_abrir` over the raw device, the only use of it, and entry 0 as read (CHS and active mark recorded only). |
 | Boot sector of the partition | `H9A arranque_particion` | Read through the view and compared with the template. Track 0 is compared by the host, never here (precision of 11 December 2026). |
 | Authorized sectors | `H9A arranque=` | All zero: first boot, it writes the pattern of a run identifier taken from the TSC. All holding one pattern: second boot, it verifies it and writes nothing. Anything else: it stops. |

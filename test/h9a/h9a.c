@@ -37,9 +37,8 @@
 #include "particion.h"
 
 /* Opcode without data that the device does not implement (D-331, precision
- * of 11 December 2026). Provisional: a code that ATA/ATAPI-6 neither assigns
- * to a command, to the vendor nor to CFA, to be confirmed in its command
- * table when the standard is in the corpus (docs/fuentes.md, «ATA PIO»). */
+ * of 11 December 2026): reserved in ATA/ATAPI-6, Table E.1 (docs/fuentes.md,
+ * «ATA PIO»). */
 #define H9A_CMD_NO_ADMITIDO 0x01u
 
 static struct ata_disco disco;

@@ -46,14 +46,18 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   WRITE SECTORS and FLUSH CACHE, by polling the alternate status with
   nIEN = 1 and without IRQ (D-319, D-331, 1). Commands move at most 255
   sectors.
-- Each stage of a command (LISTO, DATOS and FIN) has a documented limit of
-  status reads (D-331, 2); success, device error (ERR or DF, with the status
-  and error registers) and exhausted limit are distinct results with their
-  diagnostic record.
+- Each stage of a command (PREVIA, LISTO, DATOS and FIN) has a documented
+  limit of status reads (D-331, 2); success, device error (ERR or DF, with
+  the status and error registers) and exhausted limit are distinct results
+  with their diagnostic record. The waits before the device and the command
+  registers and the read discarded after every data block follow
+  ATA/ATAPI-6 (7.7.3, 7.4.3, 9.5 and 9.6).
 - `escribir` ends with FLUSH CACHE (D-323). If IDENTIFY announces the write
   cache, its failure is returned; if not, it is sent all the same, and an
   abort is accepted and recorded (D-331, 5).
 - The logic is plain C, tested in the host over a simulated device
   (`test/ata/`); the seL4 port accesses are in `arch/x86_64/ata_puertos.c`.
 - Only the h9a image builds it into `files` for now (`test/h9a/`). The ATA
-  values and their sources are in `docs/fuentes.md`, «ATA PIO».
+  values and their sources are in `docs/fuentes.md`, «ATA PIO». The I/O
+  addresses of the primary channel are not from ATA/ATAPI-6: they were
+  observed in A and B and are valid only there (D-319).

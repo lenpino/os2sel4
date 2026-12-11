@@ -18,13 +18,24 @@ static uint8_t estado_alt(struct ata_disco *d)
     return d->io.in8(d->io.ctx, ATA_CONTROL);
 }
 
-/* The 400 ns after writing the device or the command register: four reads
- * of the alternate status, each one longer than 100 ns (as in H9 R1). */
+/* The 400 ns after writing the device or the command register (ATA/ATAPI-6,
+ * 9.4 to 9.6): four reads of the alternate status, each one longer than
+ * 100 ns (an inference from the µs per port access measured in H9 R1). */
 static void pausa400(struct ata_disco *d)
 {
     uint32_t i;
 
     for (i = 0; i < ATA_LECTURAS_PAUSA; i++)
+        (void)estado_alt(d);
+}
+
+/* The wait of one PIO transfer cycle after a data block (9.5, HPIOI1; 9.6,
+ * HPIOO0): reads of the alternate status whose result is discarded. */
+static void tras_bloque(struct ata_disco *d)
+{
+    uint32_t i;
+
+    for (i = 0; i < ATA_LECTURAS_BLOQUE; i++)
         (void)estado_alt(d);
 }
 
@@ -51,8 +62,9 @@ static enum blq_resultado esperar(struct ata_disco *d, uint8_t cmd, uint32_t eta
         s = estado_alt(d);
         if (s & ATA_BSY)
             continue;
-        if (etapa == ATA_ETAPA_LISTO) {
-            if (s & ATA_DRDY)
+        if (etapa == ATA_ETAPA_PREVIA || etapa == ATA_ETAPA_LISTO) {
+            /* 7.7.3 and 7.4.3; ERR and DF of the previous command are ignored. */
+            if (!(s & ATA_DRQ) && (etapa == ATA_ETAPA_PREVIA || (s & ATA_DRDY)))
                 return BLQ_OK;
             continue;
         }
@@ -65,13 +77,15 @@ static enum blq_resultado esperar(struct ata_disco *d, uint8_t cmd, uint32_t eta
     return BLQ_LIMITE;
 }
 
-/* Selects the master (with the LBA bits 24 to 27 for a data command), waits
- * for LISTO and writes the registers and the command. */
+/* Waits for PREVIA, selects the master (with the LBA bits 24 to 27 for a
+ * data command), waits for LISTO and writes the registers and the command. */
 static enum blq_resultado emitir(struct ata_disco *d, uint8_t cmd, uint8_t unidad, uint32_t lba, uint32_t cuenta,
                                  uint32_t op, uint64_t lba_pedido, uint32_t n_pedido, struct blq_diagnostico *diag)
 {
-    enum blq_resultado r;
+    enum blq_resultado r = esperar(d, cmd, ATA_ETAPA_PREVIA, op, lba_pedido, n_pedido, diag);
 
+    if (r != BLQ_OK)
+        return r;
     d->io.out8(d->io.ctx, ATA_UNIDAD, unidad);
     pausa400(d);
     r = esperar(d, cmd, ATA_ETAPA_LISTO, op, lba_pedido, n_pedido, diag);
@@ -145,6 +159,7 @@ static enum blq_resultado transferir(struct ata_disco *d, uint8_t cmd, uint32_t 
                 d->io.out16(d->io.ctx, ATA_DATOS, (uint16_t)(fuera[k] | (uint16_t)fuera[k + 1] << 8));
             }
         }
+        tras_bloque(d);
     }
     return esperar(d, cmd, ATA_ETAPA_FIN, op, lba_pedido, n_pedido, diag);
 }
@@ -205,6 +220,7 @@ enum blq_resultado ata_iniciar(struct ata_disco *d, const struct ata_puertos *io
     d->comandos = 0;
     d->activos = 0;
     d->cache_activa = 0;
+    d->limite[ATA_ETAPA_PREVIA] = ATA_LIMITE_PREVIA;
     d->limite[ATA_ETAPA_LISTO] = ATA_LIMITE_LISTO;
     d->limite[ATA_ETAPA_DATOS] = ATA_LIMITE_DATOS;
     d->limite[ATA_ETAPA_FIN] = ATA_LIMITE_FIN;
@@ -222,6 +238,7 @@ enum blq_resultado ata_iniciar(struct ata_disco *d, const struct ata_puertos *io
         return r;
     for (i = 0; i < ATA_ID_PALABRAS; i++)
         id[i] = d->io.in16(d->io.ctx, ATA_DATOS);
+    tras_bloque(d);
     r = esperar(d, ATA_CMD_IDENTIFY, ATA_ETAPA_FIN, BLQ_OP_LEER, 0, 1, diag);
     if (r != BLQ_OK)
         return r;

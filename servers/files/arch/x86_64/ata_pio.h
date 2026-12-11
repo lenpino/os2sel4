@@ -19,7 +19,11 @@
 
 #include "bloques.h"
 
-/* Ports of the primary channel. */
+/* Ports of the primary channel: a convention of the PC platform, observed
+ * in A and B (H9 R1 and H9a R3) and not documented in the corpus. ATA/ATAPI-6
+ * defines each register only by its CS and DA signals (docs/fuentes.md, «ATA
+ * PIO»). Valid only for A and B (D-319): another configuration must verify
+ * them again. */
 #define ATA_DATOS 0x1F0u        /* 16-bit data */
 #define ATA_ERROR 0x1F1u        /* read: error register */
 #define ATA_CONTEO 0x1F2u       /* sector count */
@@ -62,9 +66,10 @@
 #define ATA_ID_CACHE 0x0020u
 #define ATA_ID_PALABRAS 256u
 
-/* LBA28: at most 2^28 sectors are addressable; a larger value of words 60
- * and 61 is capped. */
-#define ATA_LBA28_SECTORES 0x10000000u
+/* LBA28: words 60 and 61 give the number of addressable sectors, at most
+ * 0FFFFFFFh (ATA/ATAPI-6, 8.15.29); a larger value is capped, so the last
+ * valid LBA is at most 0FFFFFFEh. */
+#define ATA_LBA28_SECTORES 0x0FFFFFFFu
 
 /* A device command moves at most 255 sectors (instruction of R3, 1). */
 #define ATA_MAX_SECTORES 255u
@@ -76,23 +81,37 @@
  * nes»), so the equivalences below are approximate. They are provisional
  * limits against a device that does not answer, not a real-time guarantee.
  *
- *   LISTO  after selecting the device, BSY = 0 and DRDY = 1. The status may
- *          still carry ERR of the previous command (for example the aborted
- *          one of the controlled test), so ERR and DF are not checked here.
+ *   PREVIA before writing the device register, BSY = 0 and DRQ = 0
+ *          (ATA/ATAPI-6, 7.7.3).
+ *   LISTO  after selecting the device and before writing the command
+ *          register, BSY = 0, DRQ = 0 and DRDY = 1 (7.4.3).
+ *          In PREVIA and LISTO the status may still carry ERR of the previous
+ *          command (for example the aborted one of the controlled test): it
+ *          stays set until a new command is written (7.15.6.7), so ERR and DF
+ *          are not checked there.
  *   DATOS  before every sector, BSY = 0 and DRQ = 1; ERR or DF end the
  *          command with BLQ_ERROR_DISPOSITIVO.
  *   FIN    after the last sector, or after a command without data, BSY = 0
  *          and DRQ = 0; ERR or DF end it with BLQ_ERROR_DISPOSITIVO.
+ *
+ * After every data block, one read of the alternate status is discarded
+ * before DATOS or FIN: the wait of one PIO transfer cycle of 9.5 (HPIOI1)
+ * and 9.6 (HPIOO0).
  */
 #define ATA_ETAPA_LISTO 0u
 #define ATA_ETAPA_DATOS 1u
 #define ATA_ETAPA_FIN 2u
-#define ATA_ETAPAS 3u
+#define ATA_ETAPA_PREVIA 3u
+#define ATA_ETAPAS 4u
 
 /* Reads of the alternate status that make the 400 ns pause after writing
  * the device or the command register; they come before the polling. */
 #define ATA_LECTURAS_PAUSA 4u
 
+/* Reads of the alternate status discarded after every data block. */
+#define ATA_LECTURAS_BLOQUE 1u
+
+#define ATA_LIMITE_PREVIA 100000u    /* about 0.4 to 0.5 s */
 #define ATA_LIMITE_LISTO 100000u     /* about 0.4 to 0.5 s */
 #define ATA_LIMITE_DATOS 1000000u    /* about 4 to 5 s */
 #define ATA_LIMITE_FIN 1000000u      /* about 4 to 5 s: also FLUSH CACHE */
