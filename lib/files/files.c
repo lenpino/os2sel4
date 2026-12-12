@@ -47,18 +47,24 @@ void files_init(struct files_fs *fs, uint32_t *vigente, struct files_reserva *re
     }
 }
 
-/* A name of n bytes, without «/» nor a zero byte, of at most max bytes. */
-static int nombre_valido(const char *n, uint32_t largo, uint32_t max)
+/* A name of 1 or more bytes, without «/» nor a zero byte. */
+static int nombre_bien_formado(const char *n, uint32_t largo)
 {
     uint32_t i;
 
-    if (largo == 0 || largo > max)
+    if (largo == 0)
         return 0;
     for (i = 0; i < largo; i++) {
         if (n[i] == '/' || n[i] == 0)
             return 0;
     }
     return 1;
+}
+
+/* A name of n bytes, without «/» nor a zero byte, of at most max bytes. */
+static int nombre_valido(const char *n, uint32_t largo, uint32_t max)
+{
+    return largo <= max && nombre_bien_formado(n, largo);
 }
 
 enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t largo, const struct files_pfs *pfs,
@@ -87,8 +93,10 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
 
 /*
  * «/<volume>/<name>»: the volume in *vol and the name in *n (*nlargo bytes).
- * OS_INVALID_ARGUMENT if it is not that form or the name breaks the rules of
- * the volume; OS_NOT_FOUND if the volume is not mounted.
+ * OS_INVALID_ARGUMENT if it is not that form or the name is empty or has a
+ * «/» or a zero byte; OS_NO_VOLUME if the volume is not mounted; OS_NAME_RANGE
+ * if the name is longer than the volume admits (D-332, precision of 12
+ * December 2026). The other limits of a name (8.3 on FAT) are the PFS's.
  */
 static enum os_status resolver(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol,
                                const char **n, uint32_t *nlargo)
@@ -106,11 +114,13 @@ static enum os_status resolver(const struct files_fs *fs, const char *ruta, uint
             break;
     }
     if (i == fs->nvol)
-        return OS_NOT_FOUND;
+        return OS_NO_VOLUME;
     *n = ruta + fin + 1;
     *nlargo = largo - fin - 1;
-    if (!nombre_valido(*n, *nlargo, fs->vol[i].pfs.cap->nombre_max))
+    if (!nombre_bien_formado(*n, *nlargo))
         return OS_INVALID_ARGUMENT;
+    if (*nlargo > fs->vol[i].pfs.cap->nombre_max)
+        return OS_NAME_RANGE;
     *vol = i;
     return OS_OK;
 }
@@ -226,7 +236,11 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
     if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
         return st;
     pfs = &fs->vol[vol].pfs;
-    existe = pfs->buscar(pfs->ctx, nombre, nlargo, &id);
+    /* The status of the PFS, unchanged (D-332, 3). */
+    st = pfs->buscar(pfs->ctx, nombre, nlargo, &id);
+    if (st != OS_OK && st != OS_NOT_FOUND)
+        return st;
+    existe = st == OS_OK;
     if (!existe) {
         if (!(d & GEN_OBJREF_OPEN_CREATE))
             return OS_NOT_FOUND;
@@ -301,8 +315,8 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
     if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
         return st;
     pfs = &fs->vol[vol].pfs;
-    if (!pfs->buscar(pfs->ctx, nombre, nlargo, &id))
-        return OS_NOT_FOUND;
+    if ((st = pfs->buscar(pfs->ctx, nombre, nlargo, &id)) != OS_OK)
+        return st;   /* OS_NOT_FOUND or the failure of the PFS (D-332, 3) */
     if (pfs->cap->solo_lectura && (acc & GEN_OBJREF_MODE_WRITE))
         return OS_ACCESS_DENIED;
     if (!compatible(fs, vol, id, acc, n))
@@ -335,7 +349,7 @@ enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_
     if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
         return st;
     pfs = &fs->vol[vol].pfs;
-    return pfs->buscar(pfs->ctx, nombre, nlargo, &id) ? OS_OK : OS_NOT_FOUND;
+    return pfs->buscar(pfs->ctx, nombre, nlargo, &id);   /* unchanged (D-332, 3) */
 }
 
 /* --- Close ------------------------------------------------------------------------ */
@@ -485,7 +499,7 @@ enum os_status files_leer(struct files_fs *fs, uint32_t pid, os_handle_t h, uint
 {
     struct files_abierto *o;
     const struct files_pfs *pfs;
-    uint64_t quedan, tam;
+    uint64_t quedan, tam, m;
     uint32_t k = 0;
     enum os_status st = abierto(fs, pid, h, OBJREF_READ, &k);
 
@@ -496,9 +510,13 @@ enum os_status files_leer(struct files_fs *fs, uint32_t pid, os_handle_t h, uint
     pfs = &fs->vol[o->vol].pfs;
     tam = pfs->tam(pfs->ctx, o->id);
     quedan = o->pos < tam ? tam - o->pos : 0;
-    *n = quedan < cap ? quedan : cap;
-    pfs->leer(pfs->ctx, o->id, o->pos, buf, (uint32_t)*n);
-    o->pos += *n;
+    m = quedan < cap ? quedan : cap;
+    /* A failure of the PFS reaches the client unchanged, with 0 bytes and
+     * the position where it was (D-332, 3). */
+    if ((st = pfs->leer(pfs->ctx, o->id, o->pos, buf, (uint32_t)m)) != OS_OK)
+        return st;
+    *n = m;
+    o->pos += m;
     return OS_OK;
 }
 

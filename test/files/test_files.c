@@ -597,7 +597,8 @@ static void bordes_de_apertura(void)
     uint32_t der, acc, i;
 
     preparar(LIMITE);
-    /* The path: 0 bytes no; a name of 1 and of 255 bytes yes, 256 no (the rules of ram, D-282). */
+    /* The path: 0 bytes no; a name of 1 and of 255 bytes yes, 256 no (the rules of ram, D-282):
+     * NAME_RANGE since H9b R2 (D-332, precision of 12 December 2026; was INVALID_ARGUMENT). */
     CHECK_EQ(files_abrir(&fs, P1, hd(3), "/ram/X", 0, GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_CREATE,
                          GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE, 0, &obj, &der, &acc), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 3, "Y", CREA, RW, 0, 0), OS_OK);
@@ -607,7 +608,7 @@ static void bordes_de_apertura(void)
                          GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE, 0, &obj, &der, &acc), OS_OK);
     CHECK_EQ(files_abrir(&fs, P1, hd(5), largo, 5 + FILES_NOMBRE_MAX + 1,
                          GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_CREATE, GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE,
-                         0, &obj, &der, &acc), OS_INVALID_ARGUMENT);
+                         0, &obj, &der, &acc), OS_NAME_RANGE);
     /* Replace with read-only access: only cbFile = 0 is admitted; 1 already gives ACCESS_DENIED. */
     CHECK_EQ(abrir(P1, 5, "Y", FILES_SI_EXISTE_REEMPLAZA, FILES_NIEGA_NADA | FILES_ACCESO_LECTURA, 1, 0),
              OS_ACCESS_DENIED);

@@ -127,6 +127,8 @@ class Contenido(unittest.TestCase):
             # Refinement of D-128 of 15 November 2026 (Spec H6, R5, decision A).
             ("INVALID_ROW", 16), ("INVALID_COLUMN", 17),
             ("PEER_CLOSED", 18),   # Spec H7, R4 (D-296, 1)
+            # Spec H9, H9b R2 (D-332, 3, and its precision of 12 December 2026); no map entry yet.
+            ("CORRUPT", 19), ("NAME_RANGE", 20), ("NO_VOLUME", 21),
         ])
         self.assertEqual(self.ops["io"]["seek"].errores[-1], "INVALID_REQUEST")
         # IO_ERROR (decision 22): device failure while writing or flushing.

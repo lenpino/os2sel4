@@ -112,8 +112,10 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
  * or: OS_INVALID_ARGUMENT (invalid disposition, mode or path), OS_NOT_SUPPORTED
  * (GEN_OBJREF_MODE_DEVICE), OS_ACCESS_DENIED (create or replace with cbfile != 0
  * and read-only access; or a create, a replace or a write access on a
- * read-only volume, D-289, 4), OS_NOT_FOUND (missing file without create, or
- * a volume that is not mounted), OS_ALREADY_EXISTS (existing file without
+ * read-only volume, D-289, 4), OS_NOT_FOUND (missing file without create),
+ * OS_NO_VOLUME (a volume that is not mounted), OS_NAME_RANGE (a name longer
+ * than the volume admits), the failure status of the PFS unchanged (D-332, 3;
+ * for example OS_BUSY, OS_CORRUPT or OS_IO_ERROR), OS_ALREADY_EXISTS (existing file without
  * open or replace), OS_BUSY (sharing with an open object or a hold, D-254, 2),
  * OS_NO_MEMORY (no space for cbfile or no free file entry) or
  * OS_QUOTA_EXCEEDED (no free open object). A failed open leaves no object and
@@ -127,7 +129,8 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  * files.hold (D-289): proc holds the file of ruta with the access and the
  * sharing of modo (GEN_OBJREF_MODE_*). OS_OK, or: OS_INVALID_ARGUMENT
  * (invalid mode or path, or GEN_OBJREF_MODE_DEVICE), OS_NOT_FOUND (no such
- * file), OS_ACCESS_DENIED (write access on a read-only volume), OS_BUSY
+ * file), OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in
+ * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume), OS_BUSY
  * (sharing) or OS_QUOTA_EXCEEDED (no free hold). Only files_fin_proceso frees it.
  */
 enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo);
@@ -136,7 +139,8 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
  * files.exists (Spec H7, R2; D-291, 3): OS_OK if the path «/<volume>/<name>»
  * names a file of its volume, with the rules of names of the volume (D-282);
  * *dir is 0, because the volumes have no directories. OS_INVALID_ARGUMENT for
- * an invalid path; OS_NOT_FOUND without the file or the volume. No OS/2
+ * an invalid path; OS_NOT_FOUND without the file; OS_NO_VOLUME without the
+ * volume; OS_NAME_RANGE or the failure of the PFS as in files_abrir. No OS/2
  * semantics and no effect on the volume, the opens or the holds.
  */
 enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *dir);
@@ -174,7 +178,9 @@ void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura);
 enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura, os_handle_t h, const uint8_t *buf,
                               uint32_t n, uint64_t total, uint64_t desde, uint64_t *escritos);
 
-/* io.read: at most cap bytes from the position, copied by the PFS; 0 at the end of the file. */
+/* io.read: at most cap bytes from the position, copied by the PFS; 0 at the
+ * end of the file. A failure of the PFS (D-332, 3) is returned unchanged,
+ * with 0 bytes and the position unchanged. */
 enum os_status files_leer(struct files_fs *fs, uint32_t pid, os_handle_t h, uint8_t *buf, uint32_t cap, uint64_t *n);
 
 /*

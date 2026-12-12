@@ -34,7 +34,7 @@ static int entrada(const struct files_bootfs *b, uint32_t id, struct cpio_entry 
     return cpio_next(b->cpio, b->len, &pos, e) == 1;
 }
 
-static int buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
 {
     const struct files_bootfs *b = ctx;
     struct cpio_entry e;
@@ -44,11 +44,11 @@ static int buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
         if (en_raiz(&e) && antes <= UINT32_MAX &&
             files_nombres_iguales(capacidades_bootfs.comparacion, e.name, (uint32_t)e.name_len, n, largo)) {
             *id = (uint32_t)antes;
-            return 1;
+            return OS_OK;
         }
         antes = pos;
     }
-    return 0;
+    return OS_NOT_FOUND;
 }
 
 static uint64_t tam(void *ctx, uint32_t id)
@@ -58,15 +58,16 @@ static uint64_t tam(void *ctx, uint32_t id)
     return entrada(ctx, id, &e) ? e.size : 0;
 }
 
-static void leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n)
+static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n)
 {
     struct cpio_entry e;
     uint32_t i;
 
     if (!entrada(ctx, id, &e) || pos > e.size || n > e.size - pos)
-        return;
+        return OS_OK;   /* not reached: the LFS asks within the size (pfs.h) */
     for (i = 0; i < n; i++)
         buf[i] = e.data[pos + i];   /* a copy: the LFS never sees the archive (D-283) */
+    return OS_OK;
 }
 
 static uint64_t libre(void *ctx)

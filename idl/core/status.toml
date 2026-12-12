@@ -104,3 +104,30 @@ description = "columna fuera de rango"
 name = "PEER_CLOSED"
 value = 18
 description = "el otro extremo se cerró"
+
+# D-332 (3) and its precision of 12 December 2026 (Spec H9, «H9b», R2): the
+# error path of the PFS. CORRUPT is metadata of a volume that contradict
+# themselves (a cluster number out of range, a chain that loops or ends
+# before the size of the file): the medium answered, but what it holds is
+# not a consistent volume. It is not NOT_FOUND (the name was looked up and
+# the data are wrong), not IO_ERROR (the device answered without an error)
+# and not INTERNAL (the fault is on the medium, not in os2sel4). NAME_RANGE
+# is a name the volume cannot hold because of its length or its parts (8.3
+# on FAT); other invalid names stay INVALID_ARGUMENT. NO_VOLUME is a volume
+# name the LFS recognises as a path but that is not mounted; NOT_FOUND stays
+# a file missing from a mounted volume. Their APIRETs are entries of the map
+# in R3, not of this file.
+[[status]]
+name = "CORRUPT"
+value = 19
+description = "inconsistent volume metadata"
+
+[[status]]
+name = "NAME_RANGE"
+value = 20
+description = "name outside the limits of the volume"
+
+[[status]]
+name = "NO_VOLUME"
+value = 21
+description = "volume not mounted"

@@ -10,6 +10,10 @@
  * pointers to data that the PFS keeps (D-283), so that a pager (D-19) can be
  * added behind a PFS later. A file is named by the PFS with an id that stays
  * valid while the file exists.
+ *
+ * Since Spec H9, H9b R2 (D-332, 3), buscar and leer return an os_status, so
+ * that a PFS over a disk can report a name the volume cannot hold, metadata
+ * that contradict themselves and a failure of the device, each apart.
  */
 
 #pragma once
@@ -34,16 +38,24 @@ struct files_capacidades {
 struct files_pfs {
     const struct files_capacidades *cap;
     void *ctx;
-    /* 1 and *id if a file has a name equal to n under cap->comparacion, else 0. */
-    int (*buscar)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
+    /*
+     * Error path (Spec H9, «H9b», «Model», 1; D-332, 3): OS_OK and *id if a
+     * file has a name equal to n under cap->comparacion; OS_NOT_FOUND if none
+     * has; otherwise the status of the failure, which the LFS returns
+     * unchanged (for example OS_NAME_RANGE, OS_BUSY, OS_CORRUPT or
+     * OS_IO_ERROR). ram and bootfs answer only OS_OK and OS_NOT_FOUND.
+     */
+    enum os_status (*buscar)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
     /* An empty file named n (the caller checked that none exists): OS_OK and *id,
      * or OS_NO_MEMORY without a free entry. Not called on a read-only volume. */
     enum os_status (*crear)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
     /* Removes the file id and its data (the undo of crear). */
     void (*quitar)(void *ctx, uint32_t id);
     uint64_t (*tam)(void *ctx, uint32_t id);
-    /* Copies n bytes of the file id from pos into buf; pos + n <= tam. */
-    void (*leer)(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n);
+    /* Copies n bytes of the file id from pos into buf; pos + n <= tam. OS_OK,
+     * or the status of the failure (D-332, 3), which the LFS returns
+     * unchanged; buf is then undefined. ram and bootfs always answer OS_OK. */
+    enum os_status (*leer)(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n);
     /* Grows the file id to tam bytes, zero beyond the old end; 0 without space (nothing changes). */
     int (*crecer)(void *ctx, uint32_t id, uint64_t tam);
     /* Truncates the file id to 0 bytes. */

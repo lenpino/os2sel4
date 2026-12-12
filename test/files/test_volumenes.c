@@ -156,8 +156,8 @@ static void rutas(void)
     CHECK_EQ(abrir(P1, 2, "//X", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 2, "/ram/", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 2, "/ram/A/B", CREA, RW, 0, 0), OS_INVALID_ARGUMENT);
-    CHECK_EQ(abrir(P1, 2, "/nada/X", ABRE, R, 0, 0), OS_NOT_FOUND);
-    CHECK_EQ(abrir(P1, 2, "/RAM/X", ABRE, R, 0, 0), OS_NOT_FOUND);   /* volume names are exact */
+    CHECK_EQ(abrir(P1, 2, "/nada/X", ABRE, R, 0, 0), OS_NO_VOLUME);   /* H9b R2: was NOT_FOUND */
+    CHECK_EQ(abrir(P1, 2, "/RAM/X", ABRE, R, 0, 0), OS_NO_VOLUME);   /* volume names are exact; H9b R2: was NOT_FOUND */
     CHECK_EQ(files_abrir(&fs, P1, hd(2), "/ram/X\0Y", 8, ABRE, R, 0, &(os_objid_t){ 0 }, &(uint32_t){ 0 },
                          &(uint32_t){ 0 }),
              OS_INVALID_ARGUMENT);   /* a zero byte in the name */
@@ -200,6 +200,23 @@ static void bordes(void)
     /* files.exists (Spec H7, R2) with the same edges. */
     CHECK_EQ(files_existe(&fs, ruta, 264, &v), OS_OK);
     CHECK_EQ(files_existe(&fs, ruta, 265, &v), OS_INVALID_ARGUMENT);
+    /* H9b R2 (D-332, precision of 12 December 2026): a name of 256 bytes on a
+     * volume of 255 is NAME_RANGE in open, hold and exists; 255 is admitted.
+     * A path over FILES_RUTA_MAX stays INVALID_ARGUMENT (above). */
+    {
+        char larga[5 + 256];
+
+        memcpy(larga, "/ram/", 5);
+        memset(larga + 5, 'L', 256);
+        CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 256, CREA, RW, 0, &obj, &der, &acc), OS_NAME_RANGE);
+        CHECK_EQ(files_retener(&fs, P2, larga, 5 + 256, R), OS_NAME_RANGE);
+        CHECK_EQ(files_existe(&fs, larga, 5 + 256, &v), OS_NAME_RANGE);
+        CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 255, CREA, RW, 0, &obj, &der, &acc), OS_OK);
+        files_cerrar(&fs, P1, hd(7));
+        /* Without «/» or a zero byte first: INVALID_ARGUMENT before the length. */
+        larga[5 + 100] = 0;
+        CHECK_EQ(files_existe(&fs, larga, 5 + 256, &v), OS_INVALID_ARGUMENT);
+    }
     /* «z» and «Z» are the same name: the edge of the ASCII letters (D-282). */
     CHECK_EQ(abrir(P1, 5, "/ram/z", CREA, RW, 0, 0), OS_OK);
     CHECK_EQ(abrir(P1, 6, "/ram/Z", SOLO_CREA, RW, 0, 0), OS_ALREADY_EXISTS);
@@ -322,7 +339,7 @@ static void retenciones(void)
     CHECK_EQ(retener(P1, "/bootfs/HELLO.EXE", R | GEN_OBJREF_MODE_DEVICE), OS_INVALID_ARGUMENT);
     CHECK_EQ(retener(P1, "", R), OS_INVALID_ARGUMENT);
     CHECK_EQ(retener(P1, "bootfs/HELLO.EXE", R), OS_INVALID_ARGUMENT);
-    CHECK_EQ(retener(P1, "/nada/HELLO.EXE", R), OS_NOT_FOUND);
+    CHECK_EQ(retener(P1, "/nada/HELLO.EXE", R), OS_NO_VOLUME);   /* H9b R2: was NOT_FOUND */
     /* objref.drop_all does not free a hold; proclife.exit does (D-289, 3). */
     files_cerrar_proceso(&fs, P1);
     files_cerrar_proceso(&fs, P2);
@@ -427,7 +444,7 @@ static void existencia(void)
     CHECK_EQ(existe("", &d), OS_INVALID_ARGUMENT);
     CHECK_EQ(existe("bootfs/hello.exe", &d), OS_INVALID_ARGUMENT);
     CHECK_EQ(existe("/bootfs/", &d), OS_INVALID_ARGUMENT);
-    CHECK_EQ(existe("/fat/hello.exe", &d), OS_NOT_FOUND);
+    CHECK_EQ(existe("/fat/hello.exe", &d), OS_NO_VOLUME);   /* H9b R2: was NOT_FOUND */
     /* It holds nothing: a write-deny open of the same file still works. */
     CHECK_EQ(abrir(P2, 2, "/ram/HIJOS.EXE", GEN_OBJREF_OPEN_EXISTING, R | W | DW, 0, &acc), OS_OK);
 }

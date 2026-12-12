@@ -96,7 +96,7 @@ static uint32_t ubicar(const struct files_ram *r, const struct files_archivo *a,
 
 /* --- Interface ------------------------------------------------------------------ */
 
-static int buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
 {
     struct files_ram *r = ctx;
     uint32_t i;
@@ -106,10 +106,10 @@ static int buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
 
         if (a->usado && files_nombres_iguales(capacidades_ram.comparacion, a->nombre, a->largo, n, largo)) {
             *id = i;
-            return 1;
+            return OS_OK;
         }
     }
-    return 0;
+    return OS_NOT_FOUND;
 }
 
 static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *id)
@@ -158,7 +158,7 @@ static uint64_t tam(void *ctx, uint32_t id)
     return r->arch[id].tam;
 }
 
-static void leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *dst, uint32_t n)
+static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *dst, uint32_t n)
 {
     struct files_ram *r = ctx;
     const struct files_archivo *a = &r->arch[id];
@@ -172,6 +172,7 @@ static void leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *dst, uint32_t n)
         en = 0;
         b = r->sig[b];
     }
+    return OS_OK;
 }
 
 static int crecer(void *ctx, uint32_t id, uint64_t nuevo)

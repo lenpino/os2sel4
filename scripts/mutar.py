@@ -57,7 +57,9 @@ MODULES = [
     # Spec S12, N2: the pure module of files that decides sharing, space and positions;
     # Spec H7, R1: it is the LFS (volumes, paths, holds), and ram.c (the PFS of
     # ram, the old storage of files.c) and bootfs.c (the PFS of bootfs) join it.
-    {"nombre": "lib/files", "archivos": ["lib/files/files.c", "lib/files/ram.c", "lib/files/bootfs.c"],
+    # Spec H9, H9b R2: the FAT16 PFS joins it, with its tests in test/files (test_fat16).
+    {"nombre": "lib/files", "archivos": ["lib/files/files.c", "lib/files/ram.c", "lib/files/bootfs.c",
+                                        "lib/files/fat16.c"],
      "pruebas": "test/files"},
     # Spec H6, R4 (N2): the pure core of the text session.
     {"nombre": "lib/textses", "archivos": ["lib/textses/textses.c"], "pruebas": "test/textses"},

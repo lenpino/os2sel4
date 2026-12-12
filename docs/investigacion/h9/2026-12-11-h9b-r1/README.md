@@ -156,6 +156,10 @@ shared folder. They are copied here unchanged, with their CRLF line ends.
   did not change, so the manifest is not affected. **[UNK]** Whether
   anything else (for example a `DIR`) ran on `E:` before the visible part of
   the window.
+- **Recorded at the review of R1 (12 December 2026).** It is not
+  established which commands preceded the capture of session 1 (the prompt
+  `[E:\]`). The integrity of both copies is verified by their SHA-256
+  before and after the sessions (4.1).
 
 ### 4.2 Manifest of copy A (`H9B-A.TXT`, cases 1, 2, 3, 4 and 6)
 

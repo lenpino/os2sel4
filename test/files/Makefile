@@ -1,6 +1,7 @@
 # Host tests of lib/files/ (Spec S12, R2 and R3; Spec H7, R1): the LFS and the
 # PFS of ram and bootfs with ASan and UBSan, and the autonomy test of each
-# module. The S12 tests reach lib/files through the translation of the OS/2
+# module. Since Spec H9 (H9b, R2), the FAT16 PFS over the template of
+# test/fixtures/h9/plantilla/ through lib/bloques (test_fat16). The S12 tests reach lib/files through the translation of the OS/2
 # facade (os2abrir.h, lib/os2name).
 # Usage: make -C test/files [GEN=out/gen] [OUT=out/test-files] [CPIO=archivo] run
 # With CPIO, test_volumenes also checks the invariant of D-280 (2) on that archive.
@@ -13,6 +14,8 @@ LIB := $(RAIZ)/lib/files
 OBJREF := $(RAIZ)/lib/objref
 OS2NAME := $(RAIZ)/lib/os2name
 ROOT := $(RAIZ)/roottask
+BLQ := $(RAIZ)/lib/bloques
+H9 := $(RAIZ)/test/fixtures/h9
 CPIO ?=
 
 FUENTES := $(LIB)/files.c $(LIB)/ram.c $(LIB)/bootfs.c $(ROOT)/cpio.c $(OBJREF)/objref.c
@@ -25,7 +28,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns $(INC)
 
 .PHONY: all run autonomia
-all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes
+all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16
 
 $(OUT)/test_files: test_files.c os2abrir.h $(FUENTES) $(CABECERAS) $(OS2NAME)/os2name.c
 	@mkdir -p $(OUT)
@@ -39,18 +42,26 @@ $(OUT)/test_volumenes: test_volumenes.c $(FUENTES) $(CABECERAS)
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_volumenes.c $(FUENTES)
 
+$(OUT)/test_fat16: test_fat16.c $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h $(BLQ)/bloques.c \
+		$(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(BLQ) -DPLANTILLA='"$(H9)/plantilla"' -DCONOCIDOS='"$(H9)/conocidos"' -o $@ test_fat16.c \
+		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c
+
 # Each module uses no external symbol but lib/objref, roottask/cpio.c and
-# files_nombres_iguales (files.c, the name rules shared by the PFS).
+# files_nombres_iguales (files.c, the name rules shared by the PFS); fat16.c
+# reaches the disk only through the operations of the block contract.
 autonomia:
 	@mkdir -p $(OUT)
-	@for m in files ram bootfs; do \
-	  $(CC) $(AUTONOMO) -O2 -c $(LIB)/$$m.c -o $(OUT)/$$m-autonomo.o || exit 1; \
+	@for m in files ram bootfs fat16; do \
+	  $(CC) $(AUTONOMO) -I$(BLQ) -O2 -c $(LIB)/$$m.c -o $(OUT)/$$m-autonomo.o || exit 1; \
 	  u=$$(nm -u $(OUT)/$$m-autonomo.o | awk '{print $$2}' | grep -v '^objref_\|^cpio_\|^files_nombres_iguales$$'); \
 	  if [ -n "$$u" ]; then echo "autonomía ($$m.c): símbolos externos: $$u"; exit 1; fi; \
 	done; \
-	echo "autonomía (files.c, ram.c, bootfs.c): nm -u vacío salvo lib/objref, cpio_* y files_nombres_iguales"
+	echo "autonomía (files.c, ram.c, bootfs.c, fat16.c): nm -u vacío salvo lib/objref, cpio_* y files_nombres_iguales"
 
 run: all autonomia
 	$(OUT)/test_files
 	$(OUT)/test_compartir
 	$(OUT)/test_volumenes $(CPIO)
+	$(OUT)/test_fat16

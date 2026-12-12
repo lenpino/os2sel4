@@ -15,7 +15,8 @@
 # Makefile builds with ASan and UBSan (test/host/test_sanitizadores.py).
 # Since H9a (R2), the block contract and the partition (test/bloques/); since
 # H9a (R3), the ATA PIO backend over a simulated device (test/ata/); since
-# H9b (R1), the SHA-256 of the H9b manifest (test/h9b/).
+# H9b (R1), the SHA-256 of the H9b manifest (test/h9b/), and (R2) the FAT16
+# PFS and the error path of pfs.h (test/files/test_fat16.c).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
