@@ -1,0 +1,15 @@
+From out/ci/test-host.log of scripts/ci.sh --run on 704ae2f: test/files
+== núcleo del servidor files (test/files, Spec S12): ASan, UBSan y autonomía
+autonomía (files.c, ram.c, bootfs.c, fat16.c): nm -u vacío salvo lib/objref, cpio_* y files_nombres_iguales
+701 comprobaciones, 0 fallas
+871 comprobaciones, 0 fallas
+425 comprobaciones, 0 fallas
+caso1_conocidos                                  ok
+casos_2_a_6                                      ok
+nombres                                          ok
+entradas                                         ok
+montaje                                          ok
+entradas_corruptas                               ok
+cadenas                                          ok
+fallas_dispositivo                               ok
+498 comprobaciones, 0 fallas

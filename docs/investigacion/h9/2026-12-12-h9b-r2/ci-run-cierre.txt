@@ -1,0 +1,13 @@
+scripts/ci.sh --run on 704ae2f; started 2026-12-12T18:17:11Z, ended 2026-12-12T18:50:45Z
+ci: test-host ok 130
+sanitizadores: ok, 30 de 30 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 128
+ci: build-B ok 323
+ci: analisis ok 523
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 120
+ci: run-B ok 787
+ci: OK
