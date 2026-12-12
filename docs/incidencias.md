@@ -112,3 +112,20 @@ en cada corrida. Ninguna de las dos pruebas forma parte de `scripts/ci.sh`.
 - **Qué mirar:** si los registros de vigencia de D-277 y D-205 quedaron
   atrasados respecto de la prueba, y si `test_t1_r3.py` pasa cuando se
   corre desde `knowledge/tests/`. Esa corrida no se completó.
+
+## I-6. Node identifiers `toc:` of the corpus change between index generations
+
+Outside H9; it does not block H9b. Not an intermittent failure.
+
+- **Symptom:** the return list of `DosRead` in `cp1.inf` is `toc:1419` in
+  the current index generation; `docs/fuentes.md` («DosRead, ordinal 281»)
+  and the `source` of `DosRead` in `api/doscalls.toml` cite `toc:1420`, read
+  under an earlier generation. The text is the same.
+- **Appearance:** H9b R1, 11 December 2026
+  (`docs/investigacion/h9/2026-12-11-h9b-r1/README.md`, section 5.2).
+- **Status:** open. Not investigated: it is unknown which citations moved
+  and why.
+- **What to look at:** whether `toc:` numbers depend on the index generation,
+  and whether citations should carry a stable locator (for example the
+  heading path or a hash of the passage).
+
