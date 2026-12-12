@@ -4,8 +4,9 @@
   D-282, D-318 (precision of 11 December 2026), D-321, D-330 and D-332.
   Uncertainties it closes: B2, B3 and B4.
 - Date: 11 December 2026. Code: `b0a40f6`.
-- Status: **in progress.** The ArcaOS run (section 4) is pending; this
-  report is completed when its outputs are back.
+- Status: **complete, for review.** The ArcaOS run of 12 December 2026 is
+  in section 4. B2, B3 and B4 are closed. Three questions remain for the
+  promoter (section 7).
 - Labels: **[OBS]** is observed, with the path of the evidence; **[OBS-P]**
   is what the promoter reported; **[INF]** is what I infer; **[UNK]** is
   what I do not know.
@@ -128,7 +129,120 @@ Instructions: `arcaos.md`. Copy A (cases 1 to 4 and 6) and copy B (case 5)
 are in `out/discos-h9b/r1/`, both reconstructed from the template with the
 SHA-256 `003e0f25…e4b91b`.
 
-*Pending.*
+The promoter ran both sessions on 12 December 2026 in ArcaOS (VirtualBox,
+the VM of H9a), one copy per session, and returned the outputs through the
+shared folder. They are copied here unchanged, with their CRLF line ends.
+
+### 4.1 Integrity of the copies
+
+- **[OBS-P]** Before session 1, `shasum -a 256` gave `003e0f25…e4b91b` for
+  both copies (step A of `arcaos.md`).
+- **[OBS]** After both sessions, with no VirtualBox process running (`ps`),
+  `shasum -a 256` gave `003e0f25…e4b91b` for copy A, copy B and the
+  reconstruction. **Neither copy changed.** Case 5 opened `H9A.TXT` for
+  writing on copy B and closed it, and ArcaOS wrote nothing to the image:
+  not the date of last access, not the archive bit, not the FAT.
+- **[OBS]** `LVM-A.TXT` and `LVM-B.TXT` are identical (SHA-256
+  `1e69bfa6…17ab`). Both list `E:` as the volume `H9A`, FAT16, 125 MB, on
+  disk `D2`, and no volume with the letter `F:`. **[OBS-P]** In session 1,
+  `F:` at the prompt gave `SYS0015: The system cannot find the specified
+  drive.` after the run.
+- **[OBS-P]** No hard-error window appeared in either session, according to
+  the screenshots.
+- **[OBS-P] Deviation.** The screenshot of session 1 starts with the prompt
+  `[E:\]`: the `CMD.EXE` window had `E:` as its current drive before the
+  promoter typed `c:`. `arcaos.md` asked that nothing touch `E:`.
+  **[INF]** Making a drive current does not open a file on it, and copy A
+  did not change, so the manifest is not affected. **[UNK]** Whether
+  anything else (for example a `DIR`) ran on `E:` before the visible part of
+  the window.
+
+### 4.2 Manifest of copy A (`H9B-A.TXT`, cases 1, 2, 3, 4 and 6)
+
+**[OBS]** The output has 25 lines, from `H9B inicio casos=12346` to
+`H9B fin lineas=25`, so no line is missing.
+
+**Case 1.** All 18 lines have `open=0`, `action=0x00000001`, `read=0` and
+`close=0`. The size and the SHA-256 are those of the known files in every
+read size:
+
+| File | Size (bytes) | SHA-256 | Reads with 512 / 2047 / 2048 / 2049 / 4097 / 65 536 bytes |
+| --- | --- | --- | --- |
+| `H9A.TXT` | 40 | `3642b2a9…2c95` | 2 / 2 / 2 / 2 / 2 / 2 |
+| `VARIOS.TXT` | 22 400 | `71f275d6…f521` | 45 / 12 / 12 / 12 / 7 / 2 |
+| `NOMBRE-L.TXT` | 42 | `d3745c29…a9af` | 2 / 2 / 2 / 2 / 2 / 2 |
+
+- **[OBS]** The three SHA-256 equal those of `test/fixtures/h9/conocidos`,
+  which the host test of `test/h9b` checks.
+- **[INF]** Each count is the number of full or short reads plus one final
+  read that returned 0 bytes with APIRET 0. For example, 22 400 bytes in
+  pieces of 512 bytes are 44 reads with data and a 45th with none. So a
+  read that crosses a cluster boundary returns the whole piece asked for,
+  and the end of the file is a read of 0 bytes with APIRET 0, as `cp1.inf`
+  says.
+
+**Cases 2 to 6:**
+
+| Case | Path | `DosOpen` APIRET | Name in `bseerr.h` | `ulAction` |
+| --- | --- | --- | --- | --- |
+| 2 | `E:\h9a.txt` | 0 | `NO_ERROR` | 0x00000001 |
+| 3 | `E:\NOMBRE-LARGO-H9A.TXT` | 206 | `ERROR_FILENAME_EXCED_RANGE` (line 255) | 0x00000000 |
+| 3 | `E:\FALTA.TXT` | 110 | `ERROR_OPEN_FAILED` (line 162) | 0x0000FFFF |
+| 4 | `E:\EA DATA. SF` | 32 | `ERROR_SHARING_VIOLATION` (line 90) | 0x0000588D |
+| 6 | `F:\H9A.TXT` | 15 | `ERROR_INVALID_DRIVE` (line 73) | 0x00000007 |
+
+- **Case 2, [OBS]:** the lower-case name opens the known file. It reads 40
+  bytes with the SHA-256 of `H9A.TXT`. **[INF]** Name comparison on this
+  FAT16 volume ignores case (D-282, capabilities of the volume).
+- **Case 3, [OBS]:** a name whose base is longer than 8 characters gives
+  206 on this volume, although its long name is recorded in
+  `EA DATA. SF`. **[INF]** ArcaOS does not resolve a long name through
+  `EA DATA. SF`, and the 8.3 limit of the volume is reported with the same
+  APIRET as the path limit of 260 characters (row «Errores de `DosOpen`»
+  of `fuentes.md`). A missing file with `OPEN_ACTION_FAIL_IF_NEW` gives
+  110, not 2. This agrees with the S12 observation of 10 November 2026
+  (row «Observado en ArcaOS 20.45», item 4) on JFS.
+- **Case 4, [OBS]:** `EA DATA. SF` cannot be opened. ArcaOS answers 32, as
+  if another open held it without sharing. **B2 is closed:** a program
+  cannot open `EA DATA. SF` in ArcaOS.
+- **Case 6, [OBS]:** a letter without a volume gives 15. **B3 is closed.**
+  15 is not in the documented return list of `DosOpen` (`toc:764`), but it
+  is the value already observed for «another drive» in S12 (row «Errores de
+  `DosOpen`»).
+- **[OBS]** On every failed open, `ulAction` holds a value without a clear
+  meaning (0, 0xFFFF, 0x588D and 7). This agrees with the S12 row «Salidas
+  con un valor fijo en un error»: `pulAction` is not written on a failure.
+  The manifest of os2sel4 will therefore differ in this field on failed
+  opens; **[INF]** the contrast of R3 has to ignore `action` when `open` is
+  not 0.
+
+### 4.3 Manifest of copy B (`H9B-B.TXT`, case 5)
+
+- **[OBS]** 3 lines. `5.escritura` has `open=0`, `action=0x00000001`
+  (`FILE_EXISTED`) and `close=0`. As planned, it did not read or write.
+- **[OBS]** Copy B did not change (4.1).
+- By Spec H9 («Probe and manifest», 5), this outcome is an expected
+  difference: os2sel4 is read-only in H9b, so it is recorded and not
+  contrasted.
+
+### 4.4 What the oracle leaves for R2 and R3
+
+These are consequences of the observations. None is decided here.
+
+- **Names (D-282).** On the FAT16 volume, comparison ignores case
+  (case 2), and a component outside 8.3 gives 206 (case 3). The PFS and
+  `lib/os2name` must reach those APIRETs for `E:`.
+- **`EA DATA. SF`.** The expected outcome in os2sel4 is 32. **[UNK]** Which
+  neutral status of `idl/core/status.toml` carries it through the map of
+  `api/doscalls.toml` for `DosOpen`; today 32 is the sharing conflict of
+  the `files` server (S12).
+- **Missing file.** 110 with `OPEN_ACTION_FAIL_IF_NEW`, as on JFS.
+- **`E:` without a mounted `disk`** (Spec H9, «Model», 4): 15, the same as
+  any other letter without a volume.
+
+The observation has its row in `docs/fuentes.md`, «Observed in ArcaOS
+(VirtualBox, the VM of H9a), 12 December 2026, `H9BOS2.EXE`», after the
+FAT rows.
 
 ## 5. Errors and the map (D-332, 3)
 
@@ -219,9 +333,18 @@ Nothing is changed in `idl/core/status.toml` or `api/doscalls.toml` in R1.
 
 ## 7. Questions for the promoter
 
-*Completed with the ArcaOS results.*
+1. **APIRET of `CORRUPT`** (section 5.1). The corpus documents none, and
+   the ArcaOS run gives no evidence either, because the template is
+   consistent. By Spec H9 («Errors and the map»), the promoter decides it
+   before the map entry of R3.
+2. **Neutral status for `EA DATA. SF`** (section 4.4). ArcaOS answers 32.
+   Spec H9 says that whether a program can open it «follows the R1 probe»,
+   but not which neutral status the PFS returns. This is needed in R2.
+3. **Neutral status for a name outside 8.3** (section 4.4). ArcaOS answers
+   206. Today `lib/os2name` produces 206 only for the path limit. This is
+   needed in R2 or R3.
 
-1. **APIRET of `CORRUPT`** (section 5.1). The corpus documents none.
+Neither B2 nor B3 needs a decision: the oracle closes them (4.2).
 
 ## 8. Evidence
 
@@ -230,3 +353,9 @@ Nothing is changed in `idl/core/status.toml` or `api/doscalls.toml` in R1.
 | `arcaos.md` | Instructions of the two ArcaOS sessions |
 | `ci-run-cierre.txt` | `scripts/ci.sh --run` on `b0a40f6` |
 | `compare-baseline-resumen.txt` | Per-file result of the comparison with `out/baseline-H9b-R1/` |
+| `H9B-A.TXT` | Manifest of copy A, cases 1, 2, 3, 4 and 6 (SHA-256 `73bde158…327a`) |
+| `H9B-B.TXT` | Manifest of copy B, case 5 (SHA-256 `fc2d8513…ecb3`) |
+| `LVM-A.TXT`, `LVM-B.TXT` | `LVM /QUERY:ALL` of each session; identical (SHA-256 `1e69bfa6…17ab`) |
+
+The two screenshots were shown in the conversation and are not versioned;
+section 4.1 transcribes what they show.
