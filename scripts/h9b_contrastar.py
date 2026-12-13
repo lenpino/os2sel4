@@ -44,7 +44,10 @@ EXPECTED_DIFFERENCE = "5.escritura"
 
 
 def leer_manifiesto(ruta, prefijo):
-    """{id: {campo: valor}} and the order of the ids; checks the lines «inicio» and «fin»."""
+    """{id: {campo: valor}}, every case id in the order read (a repeated id
+    appears twice), the count of lines and the number of the line «fin».
+    The dictionary keeps the last line of a repeated id; repetidos() says
+    which ids repeat, and every command treats one as an error (BUG-020)."""
     casos, orden, lineas, fin = {}, [], 0, None
     for bruta in Path(ruta).read_bytes().decode("latin-1").splitlines():
         linea = bruta.strip("\r")
@@ -62,6 +65,16 @@ def leer_manifiesto(ruta, prefijo):
         elif linea.startswith(prefijo + " inicio "):
             lineas += 1
     return casos, orden, lineas, fin
+
+
+def repetidos(orden):
+    """The case ids that appear more than once, in the order of their first appearance."""
+    vistos, rep = set(), []
+    for i in orden:
+        if i in vistos and i not in rep:
+            rep.append(i)
+        vistos.add(i)
+    return rep
 
 
 class Mapa:
@@ -135,15 +148,20 @@ def comparar(res, nombre, a, b, con_accion, diferencia_esperada=()):
 
 
 def oraculo():
-    a, _, la, fa = leer_manifiesto(ORACULO / "H9B-A.TXT", "H9B")
-    b, _, lb, fb = leer_manifiesto(ORACULO / "H9B-B.TXT", "H9B")
+    a, oa, la, fa = leer_manifiesto(ORACULO / "H9B-A.TXT", "H9B")
+    b, ob, lb, fb = leer_manifiesto(ORACULO / "H9B-B.TXT", "H9B")
     assert la == fa and lb == fb, "oráculo incompleto"
+    assert not repetidos(oa + ob), f"oráculo con casos repetidos: {repetidos(oa + ob)}"
     a.update(b)
     return a
 
 
 def completo(res, nombre, ruta, prefijo):
     casos, orden, lineas, fin = leer_manifiesto(ruta, prefijo)
+    # One line per case (Spec H9, «H9b», «Probe and manifest»): a second line
+    # of the same case would hide the first one in the dictionary (BUG-020).
+    for i in repetidos(orden):
+        res.falla(f"{nombre}: el caso {i} aparece {orden.count(i)} veces")
     if fin is None or fin != lineas:
         res.falla(f"{nombre}: {lineas} líneas {prefijo}, la línea fin dice {fin}")
     else:
