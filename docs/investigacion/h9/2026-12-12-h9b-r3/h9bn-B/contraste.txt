@@ -1,0 +1,79 @@
+== contraste de los manifiestos de os2sel4
+nativo A: out/corridas/h9bn/2026-12-12T220220-A
+nativo B: out/corridas/h9bn/2026-12-12T221858-B
+OS/2 B:   out/corridas/h9b/2026-12-12T221831-B
+ok     OS/2 B: 26 líneas, de inicio a fin
+ok     nativo A: 26 líneas, de inicio a fin
+ok     nativo B: 26 líneas, de inicio a fin
+ok     OS/2 B = oráculo: 1.h9a.2047
+ok     OS/2 B = oráculo: 1.h9a.2048
+ok     OS/2 B = oráculo: 1.h9a.2049
+ok     OS/2 B = oráculo: 1.h9a.4097
+ok     OS/2 B = oráculo: 1.h9a.512
+ok     OS/2 B = oráculo: 1.h9a.65536
+ok     OS/2 B = oráculo: 1.nombre_l.2047
+ok     OS/2 B = oráculo: 1.nombre_l.2048
+ok     OS/2 B = oráculo: 1.nombre_l.2049
+ok     OS/2 B = oráculo: 1.nombre_l.4097
+ok     OS/2 B = oráculo: 1.nombre_l.512
+ok     OS/2 B = oráculo: 1.nombre_l.65536
+ok     OS/2 B = oráculo: 1.varios.2047
+ok     OS/2 B = oráculo: 1.varios.2048
+ok     OS/2 B = oráculo: 1.varios.2049
+ok     OS/2 B = oráculo: 1.varios.4097
+ok     OS/2 B = oráculo: 1.varios.512
+ok     OS/2 B = oráculo: 1.varios.65536
+ok     OS/2 B = oráculo: 2.minusculas
+ok     OS/2 B = oráculo: 3.falta
+ok     OS/2 B = oráculo: 3.nombre_largo
+ok     OS/2 B = oráculo: 4.ea_data_sf
+nota   OS/2 B = oráculo: 5.escritura diferencia esperada (Spec H9, «H9b», «Probe and manifest», 5): open 0 / 5, close 0 / -, action 0x00000001 / 0xEEEEEEEE
+ok     OS/2 B = oráculo: 6.sin_volumen
+ok     nativo A = nativo B: 1.h9a.2047
+ok     nativo A = nativo B: 1.h9a.2048
+ok     nativo A = nativo B: 1.h9a.2049
+ok     nativo A = nativo B: 1.h9a.4097
+ok     nativo A = nativo B: 1.h9a.512
+ok     nativo A = nativo B: 1.h9a.65536
+ok     nativo A = nativo B: 1.nombre_l.2047
+ok     nativo A = nativo B: 1.nombre_l.2048
+ok     nativo A = nativo B: 1.nombre_l.2049
+ok     nativo A = nativo B: 1.nombre_l.4097
+ok     nativo A = nativo B: 1.nombre_l.512
+ok     nativo A = nativo B: 1.nombre_l.65536
+ok     nativo A = nativo B: 1.varios.2047
+ok     nativo A = nativo B: 1.varios.2048
+ok     nativo A = nativo B: 1.varios.2049
+ok     nativo A = nativo B: 1.varios.4097
+ok     nativo A = nativo B: 1.varios.512
+ok     nativo A = nativo B: 1.varios.65536
+ok     nativo A = nativo B: 2.minusculas
+ok     nativo A = nativo B: 3.falta
+ok     nativo A = nativo B: 3.nombre_largo
+ok     nativo A = nativo B: 4.ea_data_sf
+ok     nativo A = nativo B: 5.escritura
+ok     nativo A = nativo B: 6.sin_volumen
+ok     nativo B tras el mapa = OS/2 B: 1.h9a.2047
+ok     nativo B tras el mapa = OS/2 B: 1.h9a.2048
+ok     nativo B tras el mapa = OS/2 B: 1.h9a.2049
+ok     nativo B tras el mapa = OS/2 B: 1.h9a.4097
+ok     nativo B tras el mapa = OS/2 B: 1.h9a.512
+ok     nativo B tras el mapa = OS/2 B: 1.h9a.65536
+ok     nativo B tras el mapa = OS/2 B: 1.nombre_l.2047
+ok     nativo B tras el mapa = OS/2 B: 1.nombre_l.2048
+ok     nativo B tras el mapa = OS/2 B: 1.nombre_l.2049
+ok     nativo B tras el mapa = OS/2 B: 1.nombre_l.4097
+ok     nativo B tras el mapa = OS/2 B: 1.nombre_l.512
+ok     nativo B tras el mapa = OS/2 B: 1.nombre_l.65536
+ok     nativo B tras el mapa = OS/2 B: 1.varios.2047
+ok     nativo B tras el mapa = OS/2 B: 1.varios.2048
+ok     nativo B tras el mapa = OS/2 B: 1.varios.2049
+ok     nativo B tras el mapa = OS/2 B: 1.varios.4097
+ok     nativo B tras el mapa = OS/2 B: 1.varios.512
+ok     nativo B tras el mapa = OS/2 B: 1.varios.65536
+ok     nativo B tras el mapa = OS/2 B: 2.minusculas
+ok     nativo B tras el mapa = OS/2 B: 3.falta
+ok     nativo B tras el mapa = OS/2 B: 3.nombre_largo
+ok     nativo B tras el mapa = OS/2 B: 4.ea_data_sf
+ok     nativo B tras el mapa = OS/2 B: 5.escritura
+ok     nativo B tras el mapa = OS/2 B: 6.sin_volumen

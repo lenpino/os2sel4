@@ -1,0 +1,29 @@
+== h9b en B
+ok     la imagen del disco no cambió (SHA-256 de la plantilla, 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b)
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado ni falla del dispositivo en COM2
+ok     OS/2 B: 26 líneas, de inicio a fin
+ok     OS/2 B = oráculo: 1.h9a.2047
+ok     OS/2 B = oráculo: 1.h9a.2048
+ok     OS/2 B = oráculo: 1.h9a.2049
+ok     OS/2 B = oráculo: 1.h9a.4097
+ok     OS/2 B = oráculo: 1.h9a.512
+ok     OS/2 B = oráculo: 1.h9a.65536
+ok     OS/2 B = oráculo: 1.nombre_l.2047
+ok     OS/2 B = oráculo: 1.nombre_l.2048
+ok     OS/2 B = oráculo: 1.nombre_l.2049
+ok     OS/2 B = oráculo: 1.nombre_l.4097
+ok     OS/2 B = oráculo: 1.nombre_l.512
+ok     OS/2 B = oráculo: 1.nombre_l.65536
+ok     OS/2 B = oráculo: 1.varios.2047
+ok     OS/2 B = oráculo: 1.varios.2048
+ok     OS/2 B = oráculo: 1.varios.2049
+ok     OS/2 B = oráculo: 1.varios.4097
+ok     OS/2 B = oráculo: 1.varios.512
+ok     OS/2 B = oráculo: 1.varios.65536
+ok     OS/2 B = oráculo: 2.minusculas
+ok     OS/2 B = oráculo: 3.falta
+ok     OS/2 B = oráculo: 3.nombre_largo
+ok     OS/2 B = oráculo: 4.ea_data_sf
+nota   OS/2 B = oráculo: 5.escritura diferencia esperada (Spec H9, «H9b», «Probe and manifest», 5): open 0 / 5, close 0 / -, action 0x00000001 / 0xEEEEEEEE
+ok     OS/2 B = oráculo: 6.sin_volumen

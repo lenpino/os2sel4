@@ -1,0 +1,21 @@
+First attempt of scripts/ci.sh --run on 1120dbe (13 December 2026, 00:42Z): test-host failed, test_bug015
+FAIL: test_ningun_guion_usa_tr_con_grep_q (test_bug015.Bug015.test_ningun_guion_usa_tr_con_grep_q)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/os2sel4/test/host/test_bug015.py", line 88, in test_ningun_guion_usa_tr_con_grep_q
+    self.assertIsNone(tuberia.search(linea), f"{f.name}:{n}")
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: <re.Match object; span=(11, 57), match='tr -d \'\\r\' < "$FIN_LOG" 2>/dev/null | grep -aq> is not None : h9b_correr.sh:64
+
+======================================================================
+FAIL: test_ninguna_tuberia_con_grep_que_corta_usa_su_estado (test_bug015.Bug015.test_ninguna_tuberia_con_grep_que_corta_usa_su_estado)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/os2sel4/test/host/test_bug015.py", line 113, in test_ninguna_tuberia_con_grep_que_corta_usa_su_estado
+    self.assertEqual(malas, [])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: Lists differ: ['h9b_correr.sh:64: if tr -d \'\\r\' < "$F[41 chars]hen'] != []
+
+First list contains 1 additional elements.
+--
+FAILED (failures=2)

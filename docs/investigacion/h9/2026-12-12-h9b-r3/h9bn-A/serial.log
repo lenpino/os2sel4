@@ -1,0 +1,256 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xa14000 end=0xacd360 size=0xb9360 name='/Users/lenpino/os2sel4/out/A-h9bn/roottask.elf'
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9fc00 type 1
+	Physical Memory Region from 9fc00 size 400 type 2
+	Physical Memory Region from f0000 size 10000 type 2
+	Physical Memory Region from 100000 size 1fee0000 type 1
+Adding physical memory region 0x100000-0x1ffe0000
+	Physical Memory Region from 1ffe0000 size 20000 type 2
+	Physical Memory Region from fffc0000 size 40000 type 2
+Multiboot gave us no video information
+ACPI: RSDP paddr=0xf52a0
+ACPI: RSDP vaddr=0xf52a0
+ACPI: RSDT paddr=0x1ffe2327
+ACPI: RSDT vaddr=0x1ffe2327
+Warning: Your kernel was not compiled for the current microarchitecture.
+Kernel loaded to: start=0x100000 end=0xa13000 size=0x913000 entry=0x100361
+ACPI: RSDT paddr=0x1ffe2327
+ACPI: RSDT vaddr=0x1ffe2327
+ACPI: FADT paddr=0x1ffe21db
+ACPI: FADT vaddr=0x1ffe21db
+ACPI: FADT flags=0x80a5
+ACPI: MADT paddr=0x1ffe224f
+ACPI: MADT vaddr=0x1ffe224f
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=0 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x0
+ACPI: MADT_ISO bus=0 source=5 gsi=0x005 flags=0xd
+ACPI: MADT_ISO bus=0 source=9 gsi=0x009 flags=0xd
+ACPI: MADT_ISO bus=0 source=10 gsi=0x00a flags=0xd
+ACPI: MADT_ISO bus=0 source=11 gsi=0x00b flags=0xd
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0xae000 v_entry=0x40d8b7 v_start=0x400000 v_end=0x4ae000 p_start=0xace000 p_end=0xb7c000
+Moving loaded userland images to final location: from=0xace000 to=0xa13000 size=0xae000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+Available phys memory regions: 1
+  [100000..1ffe0000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000ac1000)
+Booting all finished, dropped to user space
+S1 OK A seL4=16.0.0 untypeds=95
+S3 pool 20 caps 266299392 bytes (objetivo 266318800)
+time: tsc hz=3312136191 bootinfo_mhz=3311 invariante=0
+time: aviso: el contador no es invariante
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=65014 objetos=90111 capacidad=65014 minimo=109 critica=7801,21626 cuota=16253 resto=57213,158596
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+files: disco identify sectores=257040
+files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+S3 servidor files listo
+S3 servidor pipes listo
+S3 servidor os2 listo
+H9BN inicio casos=123456
+H9BN 1.h9a.512 name="E:\x5CH9A.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 1.h9a.2047 name="E:\x5CH9A.TXT" chunk=2047 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 1.h9a.2048 name="E:\x5CH9A.TXT" chunk=2048 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 1.h9a.2049 name="E:\x5CH9A.TXT" chunk=2049 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 1.h9a.4097 name="E:\x5CH9A.TXT" chunk=4097 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 1.h9a.65536 name="E:\x5CH9A.TXT" chunk=65536 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 1.varios.512 name="E:\x5CVARIOS.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=45 close=OK size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9BN 1.varios.2047 name="E:\x5CVARIOS.TXT" chunk=2047 open=OK action=0x00000001 read=OK reads=12 close=OK size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9BN 1.varios.2048 name="E:\x5CVARIOS.TXT" chunk=2048 open=OK action=0x00000001 read=OK reads=12 close=OK size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9BN 1.varios.2049 name="E:\x5CVARIOS.TXT" chunk=2049 open=OK action=0x00000001 read=OK reads=12 close=OK size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9BN 1.varios.4097 name="E:\x5CVARIOS.TXT" chunk=4097 open=OK action=0x00000001 read=OK reads=7 close=OK size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9BN 1.varios.65536 name="E:\x5CVARIOS.TXT" chunk=65536 open=OK action=0x00000001 read=OK reads=2 close=OK size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9BN 1.nombre_l.512 name="E:\x5CNOMBRE-L.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9BN 1.nombre_l.2047 name="E:\x5CNOMBRE-L.TXT" chunk=2047 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9BN 1.nombre_l.2048 name="E:\x5CNOMBRE-L.TXT" chunk=2048 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9BN 1.nombre_l.2049 name="E:\x5CNOMBRE-L.TXT" chunk=2049 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9BN 1.nombre_l.4097 name="E:\x5CNOMBRE-L.TXT" chunk=4097 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9BN 1.nombre_l.65536 name="E:\x5CNOMBRE-L.TXT" chunk=65536 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9BN 2.minusculas name="E:\x5Ch9a.txt" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9BN 3.nombre_largo name="E:\x5CNOMBRE-LARGO-H9A.TXT" chunk=512 open=NAME_RANGE action=0x00000000 read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9BN 3.falta name="E:\x5CFALTA.TXT" chunk=512 open=NOT_FOUND action=0x00000000 read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9BN 4.ea_data_sf name="E:\x5CEA DATA. SF" chunk=512 open=BUSY action=0x00000000 read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9BN 5.escritura name="E:\x5CH9A.TXT" chunk=0 open=ACCESS_DENIED action=0x00000000 read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9BN 6.sin_volumen name="F:\x5CH9A.TXT" chunk=512 open=os2name:UNIDAD action=0xEEEEEEEE read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9BN fin lineas=26
+S3 fallo pid=1 tid=1 tipo=5 ip=0x401f57 dir=0x1000
+objects: medida op=open espera_ciclos=4774680
+objects: medida op=open espera_ciclos=4727090
+objects: medida op=open espera_ciclos=5141898
+objects: medida op=open espera_ciclos=4772942
+objects: medida op=open espera_ciclos=4674712
+objects: medida op=open espera_ciclos=4718778
+objects: medida op=open espera_ciclos=4796826
+objects: medida op=open espera_ciclos=4709990
+objects: medida op=open espera_ciclos=4664774
+objects: medida op=open espera_ciclos=4653790
+objects: medida op=open espera_ciclos=4694544
+objects: medida op=open espera_ciclos=4607524
+objects: medida op=open espera_ciclos=4765794
+objects: medida op=open espera_ciclos=4911412
+objects: medida op=open espera_ciclos=4879588
+objects: medida op=open espera_ciclos=4869170
+objects: medida op=open espera_ciclos=5316972
+objects: medida op=open espera_ciclos=4850822
+objects: medida op=open espera_ciclos=5573726
+objects: medida op=open espera_ciclos=19880
+objects: medida op=open espera_ciclos=4749666
+objects: medida op=open espera_ciclos=4813294
+objects: medida op=open espera_ciclos=4956056
+objects: medida fin muestras=23 perdidas=0
+files: medida op=open ciclos=4760416
+files: medida op=read ciclos=9390206
+files: medida op=read ciclos=686
+files: medida op=open ciclos=4715076
+files: medida op=read ciclos=9445756
+files: medida op=read ciclos=532
+files: medida op=open ciclos=5123366
+files: medida op=read ciclos=9553114
+files: medida op=read ciclos=592
+files: medida op=open ciclos=4761440
+files: medida op=read ciclos=9339716
+files: medida op=read ciclos=524
+files: medida op=open ciclos=4663274
+files: medida op=read ciclos=9626008
+files: medida op=read ciclos=508
+files: medida op=open ciclos=4704970
+files: medida op=read ciclos=9569654
+files: medida op=read ciclos=540
+files: medida op=open ciclos=4785308
+files: medida op=read ciclos=9448346
+files: medida op=read ciclos=9299590
+files: medida op=read ciclos=9419860
+files: medida op=read ciclos=9515196
+files: medida op=read ciclos=9350552
+files: medida op=read ciclos=9218394
+files: medida op=read ciclos=9230862
+files: medida op=read ciclos=9164524
+files: medida op=read ciclos=9107484
+files: medida op=read ciclos=9398802
+files: medida op=read ciclos=9931664
+files: medida op=read ciclos=9237616
+files: medida op=read ciclos=9244922
+files: medida op=read ciclos=9197168
+files: medida op=read ciclos=9305230
+files: medida op=read ciclos=9300140
+files: medida op=read ciclos=9339468
+files: medida op=read ciclos=9497028
+files: medida op=read ciclos=9407632
+files: medida op=read ciclos=9125972
+files: medida op=read ciclos=9225924
+files: medida op=read ciclos=9387726
+files: medida op=read ciclos=9140494
+files: medida op=read ciclos=9104270
+files: medida op=read ciclos=9313256
+files: medida op=read ciclos=9176422
+files: medida op=read ciclos=9394768
+files: medida op=read ciclos=9549344
+files: medida op=read ciclos=9154028
+files: medida op=read ciclos=9176490
+files: medida op=read ciclos=9354980
+files: medida op=read ciclos=9468458
+files: medida op=read ciclos=9222142
+files: medida op=read ciclos=9195728
+files: medida op=read ciclos=9371370
+files: medida op=read ciclos=9621550
+files: medida op=read ciclos=9723608
+files: medida op=read ciclos=9784670
+files: medida op=read ciclos=9375318
+files: medida op=read ciclos=9546404
+files: medida op=read ciclos=9495246
+files: medida op=read ciclos=9532990
+files: medida op=read ciclos=9494148
+files: medida op=read ciclos=9430982
+files: medida op=read ciclos=552
+files: medida op=open ciclos=4695820
+files: medida op=read ciclos=23133094
+files: medida op=read ciclos=27616056
+files: medida op=read ciclos=27282764
+files: medida op=read ciclos=27202442
+files: medida op=read ciclos=27847896
+files: medida op=read ciclos=27305798
+files: medida op=read ciclos=27837592
+files: medida op=read ciclos=28013584
+files: medida op=read ciclos=27198664
+files: medida op=read ciclos=27706644
+files: medida op=read ciclos=27805628
+files: medida op=read ciclos=528
+files: medida op=open ciclos=4651064
+files: medida op=read ciclos=22589132
+files: medida op=read ciclos=22717814
+files: medida op=read ciclos=23167782
+files: medida op=read ciclos=23058820
+files: medida op=read ciclos=22669586
+files: medida op=read ciclos=23010892
+files: medida op=read ciclos=23245154
+files: medida op=read ciclos=22716136
+files: medida op=read ciclos=23290230
+files: medida op=read ciclos=22849908
+files: medida op=read ciclos=23506434
+files: medida op=read ciclos=622
+files: medida op=open ciclos=4640014
+files: medida op=read ciclos=28056688
+files: medida op=read ciclos=28477556
+files: medida op=read ciclos=27838542
+files: medida op=read ciclos=28502580
+files: medida op=read ciclos=28079170
+files: medida op=read ciclos=27306414
+files: medida op=read ciclos=27217040
+files: medida op=read ciclos=27091104
+files: medida op=read ciclos=28362882
+files: medida op=read ciclos=27113568
+files: medida op=read ciclos=23156366
+files: medida op=read ciclos=550
+files: medida op=open ciclos=4678152
+files: medida op=read ciclos=45621488
+files: medida op=read ciclos=45865906
+files: medida op=read ciclos=44839132
+files: medida op=read ciclos=45592380
+files: medida op=read ciclos=45269988
+files: medida op=read ciclos=22560654
+files: medida op=read ciclos=548
+files: medida op=open ciclos=4594512
+files: medida op=read ciclos=154337922
+files: medida op=read ciclos=61230436
+files: medida op=read ciclos=1984
+files: medida op=open ciclos=4749380
+files: medida op=read ciclos=9517040
+files: medida op=read ciclos=484
+files: medida op=open ciclos=4896180
+files: medida op=read ciclos=9414034
+files: medida op=read ciclos=1312
+files: medida op=open ciclos=4858546
+files: medida op=read ciclos=9280174
+files: medida op=read ciclos=1092
+files: medida op=open ciclos=4843404
+files: medida op=read ciclos=10178536
+files: medida op=read ciclos=1044
+files: medida op=open ciclos=5288020
+files: medida op=read ciclos=9472306
+files: medida op=read ciclos=784
+files: medida op=open ciclos=4834150
+files: medida op=read ciclos=9258274
+files: medida op=read ciclos=540
+files: medida op=open ciclos=5557882
+files: medida op=read ciclos=9763744
+files: medida op=read ciclos=584
+files: medida op=open ciclos=4942
+files: medida op=open ciclos=4731940
+files: medida op=open ciclos=4799544
+files: medida op=open ciclos=4941222
+files: medida fin muestras=140 perdidas=0
+proc: fin pid=1 motivo=1 codigo=5
+H9BN OK A

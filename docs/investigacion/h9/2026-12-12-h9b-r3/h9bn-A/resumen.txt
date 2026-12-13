@@ -1,0 +1,34 @@
+== h9bn en A
+ok     la imagen del disco no cambió (SHA-256 de la plantilla, 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b)
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado ni falla del dispositivo en COM2
+ok     H9BN OK A
+ok     nativo: 26 líneas, de inicio a fin
+ok     nativo tras el mapa = oráculo: 1.h9a.2047
+ok     nativo tras el mapa = oráculo: 1.h9a.2048
+ok     nativo tras el mapa = oráculo: 1.h9a.2049
+ok     nativo tras el mapa = oráculo: 1.h9a.4097
+ok     nativo tras el mapa = oráculo: 1.h9a.512
+ok     nativo tras el mapa = oráculo: 1.h9a.65536
+ok     nativo tras el mapa = oráculo: 1.nombre_l.2047
+ok     nativo tras el mapa = oráculo: 1.nombre_l.2048
+ok     nativo tras el mapa = oráculo: 1.nombre_l.2049
+ok     nativo tras el mapa = oráculo: 1.nombre_l.4097
+ok     nativo tras el mapa = oráculo: 1.nombre_l.512
+ok     nativo tras el mapa = oráculo: 1.nombre_l.65536
+ok     nativo tras el mapa = oráculo: 1.varios.2047
+ok     nativo tras el mapa = oráculo: 1.varios.2048
+ok     nativo tras el mapa = oráculo: 1.varios.2049
+ok     nativo tras el mapa = oráculo: 1.varios.4097
+ok     nativo tras el mapa = oráculo: 1.varios.512
+ok     nativo tras el mapa = oráculo: 1.varios.65536
+ok     nativo tras el mapa = oráculo: 2.minusculas
+ok     nativo tras el mapa = oráculo: 3.falta
+ok     nativo tras el mapa = oráculo: 3.nombre_largo
+ok     nativo tras el mapa = oráculo: 4.ea_data_sf
+nota   nativo tras el mapa = oráculo: 5.escritura diferencia esperada (Spec H9, «H9b», «Probe and manifest», 5): open 0 / 5, close 0 / -, action 0x00000001 / 0x00000000
+ok     nativo tras el mapa = oráculo: 6.sin_volumen
+medidas: tsc hz=3312136191
+medidas: files objref.open /disk: muestras=23 mediana=4760416 ciclos (1437.3 µs) p95=5288020 ciclos (1596.6 µs) min=4942 max=5557882 distintos=23
+medidas: files io.read /disk: muestras=117 mediana=9472306 ciclos (2859.9 µs) p95=45269988 ciclos (13667.9 µs) min=484 max=154337922 distintos=116
+medidas: objects espera en objref.open /disk: muestras=23 mediana=4772942 ciclos (1441.0 µs) p95=5316972 ciclos (1605.3 µs) min=19880 max=5573726 distintos=23
