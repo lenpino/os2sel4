@@ -34,6 +34,14 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
     Agotar 10 ms no es una variación del tiempo habitual;
   - pausar 0,5 s repetidas veces el puente que lee COM1
     (`scripts/h6s_puente.py`) no lo reprodujo, en un solo ensayo.
+- **Appearance of 13 December 2026** (maintenance after H9b, first attempt of
+  `ci.sh --run` on `3d6865f`): `test-h6s` in A, after «H6S med carga humano»,
+  15 lines `consola: espera del transmisor agotada en text.write_cells` with
+  `us=` from 10 000 to 10 010, then `H6S FALLA text.write_cells 0xd`. The Mac
+  had a high load (processes of the system at 60 to 70 % of CPU, 467 % in
+  total). The image does not link any code of that maintenance (ATA, FAT16
+  and host scripts). Logs: `docs/investigacion/h9/2026-12-13-mant-h9b/
+  ci-intento1.txt` and `ci-intento1-A-h6s.com2.log`.
 - **Estado:** abierta, sin causa conocida. Los dos fallos coincidieron con una
   carga alta del Mac, pero eso no demuestra que la carga sea la causa.
 - **Qué mirar:** desde el 3 de diciembre de 2026, la línea termina con

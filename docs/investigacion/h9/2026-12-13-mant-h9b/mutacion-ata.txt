@@ -1,0 +1,10 @@
+servers/files/ata_pio: 28 muertos, 2 sobrevivientes, 4 inválidos, 4 sin cobertura, puntuación 93.3 %
+
+servers/files/arch/x86_64/ata_pio.c:185 [REL] < -> <=    uint32_t cuenta = n - hecho < ATA_MAX_SECTORES ? n - hecho : ATA_MAX_SECTORES;
+servers/files/arch/x86_64/ata_pio.c:257 [REL] > -> >=    if (d->sectores > ATA_LBA28_SECTORES)
+
+sin cobertura:
+servers/files/arch/x86_64/ata_pio.c:189 (sin registro de gcov) [REL] != -> ==    dentro != 0 ? dentro + desp : 0, fuera != 0 ? fuera + desp : 0, op, lba, n, diag);
+servers/files/arch/x86_64/ata_pio.c:189 (sin registro de gcov) [LIM] 0 -> 1    dentro != 0 ? dentro + desp : 0, fuera != 0 ? fuera + desp : 0, op, lba, n, diag);
+servers/files/arch/x86_64/ata_pio.c:189 (sin registro de gcov) [REL] != -> ==    dentro != 0 ? dentro + desp : 0, fuera != 0 ? fuera + desp : 0, op, lba, n, diag);
+servers/files/arch/x86_64/ata_pio.c:189 (sin registro de gcov) [LIM] 0 -> 1    dentro != 0 ? dentro + desp : 0, fuera != 0 ? fuera + desp : 0, op, lba, n, diag);

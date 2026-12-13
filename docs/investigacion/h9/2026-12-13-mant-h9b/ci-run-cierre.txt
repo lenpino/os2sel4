@@ -1,0 +1,13 @@
+scripts/ci.sh --run on 3d6865f, second attempt; started 2026-12-13T14:00:21Z, ended 2026-12-13T14:32:08Z
+ci: test-host ok 122
+sanitizadores: ok, 30 de 30 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 95
+ci: build-B ok 246
+ci: analisis ok 460
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 131
+ci: run-B ok 849
+ci: OK

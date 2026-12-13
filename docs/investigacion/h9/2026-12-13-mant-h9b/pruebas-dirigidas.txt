@@ -1,0 +1,12 @@
+test/review/h9_validacion.py and test/review/h9_disco.c (unchanged), run on 3d6865f with the commands of docs/revision-bugs/h9a-h9b-2026-12-13.md, «Verification» (output in out/review-mant-h9b/)
+== h9_validacion.py
+H9a boot 1: control=0 missing id=1
+H9a boot 2: control=0 missing id=1
+H9b: control=0 wrong hash=1 wrong hash before duplicate=1
+h9_validacion rc=0
+== h9_disco
+ATA status=0x41 result=1 error_reads=1 hay_error=1 error=0x4
+ATA status=0x60 result=1 error_reads=0 hay_error=0 error=0
+FAT16 mount=0 expected=0
+FAT32 mount=15 expected=15
+h9_disco rc=0

@@ -1,0 +1,43 @@
+First attempt of scripts/ci.sh --run on 3d6865f (13 December 2026, 13:42:49Z to 13:59:50Z): run-A failed in test-h6s (incidence I-2)
+ci: test-host ok 132
+sanitizadores: ok, 30 de 30 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 98
+ci: build-B ok 240
+ci: analisis ok 463
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A falla 85
+ci: run-B omitido 0
+ci: FALLA
+
+== out/ci/run-A.log, from «H6S med carga»
+H6S med carga humano enviados=61 recibidos_uart=61 teclas=61 perdidas_cola=0 desbordes=0 errores_linea=0 irq_vacias=16 tx_agotadas=0 redibujos=17 com1=477184 ocupado_max_us=397131
+H6S caso 14 humano OK
+H6S carga linea listo
+puente: H6S carga linea listo: 2001 bytes de una vez
+consola: espera del transmisor agotada en text.write_cells us=10002
+H6S FALLA text.write_cells 0xd
+consola: espera del transmisor agotada en text.write_cells us=10001
+consola: espera del transmisor agotada en text.write_cells us=10000
+consola: espera del transmisor agotada en text.write_cells us=10002
+consola: espera del transmisor agotada en text.write_cells us=10004
+consola: espera del transmisor agotada en text.write_cells us=10003
+consola: espera del transmisor agotada en text.write_cells us=10002
+consola: espera del transmisor agotada en text.write_cells us=10003
+consola: espera del transmisor agotada en text.write_cells us=10001
+consola: espera del transmisor agotada en text.write_cells us=10004
+consola: espera del transmisor agotada en text.write_cells us=10000
+consola: espera del transmisor agotada en text.write_cells us=10001
+consola: espera del transmisor agotada en text.write_cells us=10001
+consola: espera del transmisor agotada en text.write_cells us=10000
+consola: espera del transmisor agotada en text.write_cells us=10001
+consola: espera del transmisor agotada en text.write_cells us=10004
+consola: espera del transmisor agotada en text.write_cells us=10001
+consola: espera del transmisor agotada en text.write_cells us=10003
+consola: espera del transmisor agotada en text.write_cells us=10004
+consola: espera del transmisor agotada en text.write_cells us=10003
+consola: espera del transmisor agotada en text.write_cells us=10004
+consola: espera del transmisor agotada en text.write_cells us=10010
+test-h6s: consola: espera del transmisor agotada en text.write_cells us=10002
