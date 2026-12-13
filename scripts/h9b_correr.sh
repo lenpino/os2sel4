@@ -61,9 +61,8 @@ sha() {
 esperar_fin() {
     local limite=$1 start=$SECONDS
     while [ $((SECONDS - start)) -lt "$limite" ]; do
-        if tr -d '\r' < "$FIN_LOG" 2>/dev/null | grep -aqE "$FIN"; then
-            return 0
-        fi
+        # Without a pipe into grep -q (BUG-015): COM1 lines end in CR LF, and «^» still matches.
+        log_contiene "$FIN" "$FIN_LOG" && return 0
         sleep 1
     done
     return 1
