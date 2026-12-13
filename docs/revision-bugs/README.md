@@ -9,6 +9,8 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 ## Revisiones posteriores
 
+- [H9a y H9b, 13 de diciembre de 2026](h9a-h9b-2026-12-13.md) registra BUG-017 a BUG-020, con cuatro reproducciones en host.
+
 - [H6, 23 de noviembre de 2026](h6-2026-11-23.md) recoge BUG-009 a BUG-012 en consola y núcleo de texto, abiertos por inspección y cerrados el mismo día, antes de H7, con una prueba dirigida cada uno.
 
 - [Cierre de BUG-008, 13 de noviembre de 2026](cierre-bug008-2026-11-13.md):
@@ -25,6 +27,11 @@ código de producción. Esta revisión no evalúa la arquitectura.
   BUG-007 depende de usar menos ranuras que las 16 de la configuración actual.
 
 ## Índice por componente
+
+La pasada de H9a y H9b cubre [ATA PIO](componentes/ata-h9a.md),
+la [validación de los arranques de H9a](componentes/validacion-h9a.md),
+el [montaje FAT16](componentes/fat16-h9b.md) y el
+[contraste de manifiestos de H9b](componentes/manifiesto-h9b.md).
 
 La tabla siguiente conserva la cobertura de la primera pasada. La cobertura
 y los resultados de S11 están en su informe enlazado arriba.
