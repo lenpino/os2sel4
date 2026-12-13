@@ -1,0 +1,40 @@
+/*
+ * The volume disk of the files server (Spec H9, «H9b», «Model», 3; D-331,
+ * D-332). Built into files only in the images that declare the ports of the
+ * primary ATA channel (h9b and h9bn, OS2_FILES_DISCO); production does not
+ * change.
+ *
+ * files_disco_montar runs IDENTIFY on the ATA PIO backend, opens the
+ * partition with blq_particion_abrir (the only use of the raw device,
+ * D-331, precision of 11 December 2026) and mounts the FAT16 volume of the
+ * view as «disk». Any refusal leaves files without disk, with its reason on
+ * COM2 in a line «files: disco …»; ram and bootfs are not affected.
+ *
+ * With OS2_FILES_MEDIDA (h9bn only; D-324), the cycles of the TSC that files
+ * spends on each objref.open and io.read of /disk are kept and written on
+ * COM2 when the process that made them ends.
+ */
+
+#pragma once
+
+#include <stdint.h>
+
+#include "files.h"
+
+/* Mounts disk in fs, or writes why not. Returns 1 if mounted. */
+int files_disco_montar(struct files_fs *fs);
+
+/* After a request: if the PFS of disk recorded a failure of the device
+ * since the last call, writes its diagnostic record on COM2 (D-332, 3). */
+void files_disco_fallas(void);
+
+#ifdef OS2_FILES_MEDIDA
+/* 1 if the path names the volume disk. */
+int files_disco_ruta(const uint8_t *nombre, uint32_t largo);
+/* 1 if the handle h of the process pid refers to a file of disk. */
+int files_disco_handle(const struct files_fs *fs, uint32_t pid, os_handle_t h);
+/* Records the cycles of one request: op 0 objref.open, 1 io.read. */
+void files_disco_medir(uint32_t op, uint64_t ciclos);
+/* Writes the cycles recorded and empties the record. */
+void files_disco_medidas(void);
+#endif

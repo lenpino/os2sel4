@@ -25,6 +25,14 @@
  * the integrated test of test/h9a/h9a.c over the ATA PIO backend before it
  * mounts its volumes. The volumes, the replies and the protocols do not
  * change.
+ *
+ * With OS2_FILES_DISCO (images h9b and h9bn; Spec H9, «H9b», R3), files also
+ * mounts the FAT16 volume of the disk as «disk» (disco.c), after ram and
+ * bootfs; a refusal leaves it without disk, with its reason on COM2. After
+ * every request that may reach disk, a failure of the device goes to COM2
+ * with its record (D-332, 3). With OS2_FILES_MEDIDA (h9bn only; D-324), the
+ * cycles of objref.open and io.read of /disk are recorded and written when
+ * the process ends.
  */
 
 #include <sel4/sel4.h>
@@ -44,6 +52,15 @@
 
 #ifdef OS2_FILES_H9A
 #include "h9a.h"
+#endif
+#ifdef OS2_FILES_DISCO
+#include "disco.h"
+#define DISCO_FALLAS() files_disco_fallas()
+#else
+#define DISCO_FALLAS() ((void)0)
+#endif
+#ifdef OS2_FILES_MEDIDA
+#include "clock.h"
 #endif
 
 static uint8_t datos[FILES_BLOQUES(GEN_FILES_SPACE) * (uint64_t)FILES_BLOQUE];
@@ -153,10 +170,21 @@ enum os_status kal42_ipc_objref_open(const struct gen_caller *caller, os_procid_
                                      uint32_t disposition, uint32_t mode, os_size_t cbfile, const uint8_t *name,
                                      uint32_t name_len, os_objid_t *obj, uint32_t *rights, uint32_t *action)
 {
+    enum os_status st;
+#ifdef OS2_FILES_MEDIDA
+    uint64_t t = clock_arch_counter();
+#endif
+
     if (!es_objects(caller))
         return OS_ACCESS_DENIED;
-    return files_abrir(&fs, proc, h, (const char *)name, name_len, disposition, mode, os_size_v(cbfile), obj,
-                       rights, action);
+    st = files_abrir(&fs, proc, h, (const char *)name, name_len, disposition, mode, os_size_v(cbfile), obj, rights,
+                     action);
+#ifdef OS2_FILES_MEDIDA
+    if (files_disco_ruta(name, name_len))
+        files_disco_medir(0, clock_arch_counter() - t);
+#endif
+    DISCO_FALLAS();
+    return st;
 }
 
 /* Spec H7, R4 (D-295, 1): no object with two ends here. */
@@ -181,16 +209,24 @@ enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_
 enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode,
                                     const uint8_t *name, uint32_t name_len)
 {
+    enum os_status st;
+
     (void)caller;
-    return files_retener(&fs, proc, (const char *)name, name_len, mode);
+    st = files_retener(&fs, proc, (const char *)name, name_len, mode);
+    DISCO_FALLAS();
+    return st;
 }
 
 /* files.exists (Spec H7, R2; D-291, 3): only the personality (callers in the IDL, D-201). */
 enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len,
                                       uint32_t *dir)
 {
+    enum os_status st;
+
     (void)caller;
-    return files_existe(&fs, (const char *)name, name_len, dir);
+    st = files_existe(&fs, (const char *)name, name_len, dir);
+    DISCO_FALLAS();
+    return st;
 }
 
 /* Spec H7, R3 (D-287): one more reference to an open object, for dup and inherit. */
@@ -245,7 +281,19 @@ enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h,
     (void)chunk_off;
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
+#ifdef OS2_FILES_MEDIDA
+    {
+        int de_disco = files_disco_handle(&fs, caller->pid, h);
+        uint64_t t = clock_arch_counter();
+
+        st = files_leer(&fs, caller->pid, h, buf, buf_cap, &m);
+        if (de_disco)
+            files_disco_medir(1, clock_arch_counter() - t);
+    }
+#else
     st = files_leer(&fs, caller->pid, h, buf, buf_cap, &m);
+#endif
+    DISCO_FALLAS();
     *n = os_size(m);
     return st;
 }
@@ -290,6 +338,9 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
     (void)caller;
     VOLCAR(proc, 1, os_handle(0));
     files_fin_proceso(&fs, proc);
+#ifdef OS2_FILES_MEDIDA
+    files_disco_medidas();
+#endif
     return OS_OK;
 }
 
@@ -337,6 +388,9 @@ int main(void)
     h9a_disco();
 #endif
     montar();
+#ifdef OS2_FILES_DISCO
+    files_disco_montar(&fs);
+#endif
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);
 }

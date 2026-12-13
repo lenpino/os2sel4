@@ -14,6 +14,11 @@
  * Spec H7, R3: dup and inherit (D-287) install with the same objref.add; every
  * entry keeps the word of the personality (D-294), which this server copies
  * through the masks of the caller and never interprets.
+ *
+ * With OS2_OBJECTS_MEDIDA (image h9bn only; Spec H9, «H9b», «Measurements»;
+ * D-324), the cycles of the TSC that objects.open waits in objref.open of a
+ * path of /disk are recorded and written on COM2 («objects: medida») when the
+ * process that made them ends.
  */
 
 #include <sel4/sel4.h>
@@ -26,6 +31,49 @@
 #include "kal42_boot.h"
 #include "srvloop.h"
 #include "tabla.h"
+#ifdef OS2_OBJECTS_MEDIDA
+#include "clock.h"
+
+#define MEDIDAS_MAX 64u
+
+static uint64_t medidas[MEDIDAS_MAX];
+static uint32_t n_medidas, perdidas;
+
+/* 1 if the name of objref.open is a path of the volume disk. */
+static int de_disco(const uint8_t *name, uint32_t len)
+{
+    static const char prefijo[] = "/disk/";
+    uint32_t i;
+
+    if (len < sizeof prefijo - 1u)
+        return 0;
+    for (i = 0; i < sizeof prefijo - 1u; i++) {
+        if (name[i] != (uint8_t)prefijo[i])
+            return 0;
+    }
+    return 1;
+}
+
+static void medidas_escribir(void)
+{
+    uint32_t i;
+
+    if (n_medidas == 0 && perdidas == 0)
+        return;
+    for (i = 0; i < n_medidas; i++) {
+        kal42_puts("objects: medida op=open espera_ciclos=");
+        kal42_put_dec(medidas[i]);
+        kal42_puts("\n");
+    }
+    kal42_puts("objects: medida fin muestras=");
+    kal42_put_dec(n_medidas);
+    kal42_puts(" perdidas=");
+    kal42_put_dec(perdidas);
+    kal42_puts("\n");
+    n_medidas = 0;
+    perdidas = 0;
+}
+#endif
 
 #define DERECHOS 0xFu   /* READ, WRITE, SEEK and QUERY; the rest, reserved */
 
@@ -307,7 +355,22 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
     proc = tabla.p[caller->pid].proc;
     if ((st = tabla_reservar(&tabla, proc, TABLA_MENOR_LIBRE, h)) != OS_OK)
         return st;
+#ifdef OS2_OBJECTS_MEDIDA
+    {
+        uint64_t t = clock_arch_counter();
+
+        st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, name, name_len, &obj, &rights, action);
+        t = clock_arch_counter() - t;
+        if (de_disco(name, name_len)) {
+            if (n_medidas < MEDIDAS_MAX)
+                medidas[n_medidas++] = t;
+            else
+                perdidas++;
+        }
+    }
+#else
     st = gen_objref_open(owner, proc, *h, disposition, mode, cbfile, name, name_len, &obj, &rights, action);
+#endif
     switch (st) {
     case OS_OK:
         if ((rights & ~DERECHOS) != 0) {
@@ -429,6 +492,9 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
     enum os_status st = salida(proc);
 
     (void)caller;
+#ifdef OS2_OBJECTS_MEDIDA
+    medidas_escribir();
+#endif
     return st == OS_NOT_FOUND ? OS_OK : st;
 }
 

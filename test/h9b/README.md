@@ -3,13 +3,14 @@
 Spec H9, section «H9b» («Model», 5, and «Probe and manifest»); D-101,
 D-318 (precision of 11 December 2026) and D-332 (1 and 5).
 
-Since R1 this directory holds only the OS/2 program and its hash. The `h9b`
-image and its `servers.toml` belong to R3 (Spec H9, «H9b», «Images»).
+R1 added the OS/2 program and its hash; R3 added the image `h9b` (B only),
+built by `scripts/build.sh B h9b` from `servers.toml` and `CMakeLists.txt`.
 
 | File | Content |
 | --- | --- |
 | `h9bos2.c` | `H9BOS2.EXE`: the six cases of «Probe and manifest», one manifest line per case on standard output |
 | `h9bsha.c`, `h9bsha.h` | SHA-256 (FIPS PUB 180-4) of the bytes read, portable C without a runtime |
+| `servers.toml`, `CMakeLists.txt` | The image `h9b` (R3): the servers of production with the ports of the primary ATA channel in `files`, which mounts the volume `disk` (`servers/files/disco.c`), and `H9BOS2.EXE` in the bootfs, run once by the personality |
 | `test_h9bsha.c`, `Makefile` | Host test of the SHA-256: the FIPS 180-4 examples and the three known files in ten piece sizes, with ASan and UBSan, plus the autonomy test of `h9bsha.c` (in `scripts/test-host.sh`) |
 
 ## Build
@@ -65,3 +66,22 @@ no argument, all six run in order.
 
 The outcomes are observed, not decided in advance (D-332, 5). The ArcaOS
 run of R1 is in `docs/investigacion/h9/2026-12-11-h9b-r1/`.
+
+## The image h9b (R3)
+
+`scripts/test-h9b.sh B` (through `scripts/h9b_correr.sh`) rebuilds the disk
+image from `test/fixtures/h9/plantilla/` in `out/discos-h9b/`, boots `h9b` in
+Fusion with the disk in `ide0:0`, waits for `H9B fin lineas=` on COM1 and
+checks:
+
+- the disk image has the SHA-256 of the template after the run;
+- `files` mounted `disk`, and COM2 has no undeclared status and no failure of
+  the device;
+- the manifest (COM1) against the ArcaOS oracle of R1
+  (`scripts/h9b_contrastar.py os2`): every field of every case, except the
+  expected difference of case 5 (os2sel4 answers 5, the volume being
+  read-only in H9b) and `ulAction` of the failed opens.
+
+`E:` reaches `/disk/` through `lib/os2name` (D-332, 7). The image builds `os2`
+with `OS2_ESTADISTICAS`, as the other OS/2 test images. The run is kept in
+`out/corridas/h9b/<date and time>-B/`.

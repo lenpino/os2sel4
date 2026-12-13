@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds seL4 and the root task for a configuration (Spec S1, R3). It runs
 # stubgen first (Spec S2, R8).
-# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B h8|h8v|h8t|h9|h9a | B h8i
+# Usage: scripts/build.sh [--limpio] A|B [s3|s5|s7|s8|s9|st|s10n|s11n|s12n|h6s] | B s4|s6b|s9p|s10|s10p|s10a|s10w|sm|s13|s11|s12|h5|n4|h6|h6b|h6ba|h6bm|h6bk|h7|h7m|h7b | A|B h8|h8v|h8t|h9|h9a|h9bn | B h8i|h9b
 #   no image    S1 smoke test; generated code in out/gen/; images in out/<config>/
 #   s3          S3 root task with the echo servers of test/s3/ (Spec S3, R9);
 #               generated code in out/gen-s3/; images in out/<config>-s3/
@@ -108,6 +108,15 @@
 #               test/h9a/h9a.c and the minimal personality h9aper; generated
 #               code in out/gen-h9a/; images in out/<config>-h9a/. It needs
 #               a disk image (scripts/test-h9a.sh)
+#   h9b         OS/2 image of Spec H9, «H9b», R3 (B only): the production
+#               servers with the volume disk in files (servers/files/disco.c)
+#               and H9BOS2.EXE; generated code in out/gen-h9b/; images in
+#               out/B-h9b/. It needs a disk image (scripts/test-h9b.sh)
+#   h9bn        native image of Spec H9, «H9b», R3: the production servers
+#               with the volume disk in files, the personality h9bnper and
+#               the native client h9bnc (test/h9bn/); generated code in
+#               out/gen-h9bn/; images in out/<config>-h9bn/. It needs a disk
+#               image (scripts/test-h9bn.sh)
 #   h8v         VGA text image of Spec H8, R3: the production servers with
 #               the VGA text backend in console (device_memory), the
 #               personality h8vtest and its native process h8vnat (test/h8v/);
@@ -180,6 +189,9 @@ case "$IMAGE" in
     h8) SUFFIX="-h8"; GEN="$ROOT/out/gen" ;;
     h9) SUFFIX="-h9"; GEN="$ROOT/out/gen" ;;
     h9a) SUFFIX="-h9a"; GEN="$ROOT/out/gen-h9a" ;;
+    h9b) SUFFIX="-h9b"; GEN="$ROOT/out/gen-h9b"
+        [ "$CONFIG" = B ] || die "la imagen h9b solo existe en B (el monitor necesita VT-x)" ;;
+    h9bn) SUFFIX="-h9bn"; GEN="$ROOT/out/gen-h9bn" ;;
     h8v) SUFFIX="-h8v"; GEN="$ROOT/out/gen-h8v" ;;
     h8t) SUFFIX="-h8t"; GEN="$ROOT/out/gen-h8t" ;;
     h8i) SUFFIX="-h8i"; GEN="$ROOT/out/gen-h8i"
@@ -206,7 +218,7 @@ case "$IMAGE" in
         [ "$CONFIG" = B ] || die "la imagen h7b solo existe en B (el monitor necesita VT-x)" ;;
     n4) SUFFIX="-n4"; GEN="$ROOT/out/gen-n4"
         [ "$CONFIG" = B ] || die "la imagen n4 solo existe en B (el monitor necesita VT-x)" ;;
-    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a u omítala)" ;;
+    *) die "imagen desconocida «${IMAGE}» (use s3, s4, s5, s6b, s7, s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11, s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h8, h8v, h8t, h8i, h9, h9a, h9b, h9bn u omítala)" ;;
 esac
 
 BUILD_DIR="$ROOT/out/build-$CONFIG$SUFFIX"
@@ -254,8 +266,8 @@ elif [ "$IMAGE" = s6b ]; then
     # The S6b image uses the production IDL with test/s6b/servers.toml (S6b, R8).
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/s6b/servers.toml" --out "$GEN"
-elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h8v ] || [ "$IMAGE" = h8t ] || [ "$IMAGE" = h8i ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ] || [ "$IMAGE" = h6ba ] || [ "$IMAGE" = h6bm ] || [ "$IMAGE" = h6bk ] || [ "$IMAGE" = h7 ] || [ "$IMAGE" = h7m ] || [ "$IMAGE" = h7b ] || [ "$IMAGE" = h9a ]; then
-    # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b and h9a images use the production IDL with test/<image>/servers.toml.
+elif [ "$IMAGE" = s10 ] || [ "$IMAGE" = s10n ] || [ "$IMAGE" = s10p ] || [ "$IMAGE" = s10a ] || [ "$IMAGE" = s10w ] || [ "$IMAGE" = sm ] || [ "$IMAGE" = s13 ] || [ "$IMAGE" = s12 ] || [ "$IMAGE" = s12n ] || [ "$IMAGE" = h5 ] || [ "$IMAGE" = n4 ] || [ "$IMAGE" = h6s ] || [ "$IMAGE" = h8v ] || [ "$IMAGE" = h8t ] || [ "$IMAGE" = h8i ] || [ "$IMAGE" = h6 ] || [ "$IMAGE" = h6b ] || [ "$IMAGE" = h6ba ] || [ "$IMAGE" = h6bm ] || [ "$IMAGE" = h6bk ] || [ "$IMAGE" = h7 ] || [ "$IMAGE" = h7m ] || [ "$IMAGE" = h7b ] || [ "$IMAGE" = h9a ] || [ "$IMAGE" = h9b ] || [ "$IMAGE" = h9bn ]; then
+    # The S10, SM, S13, S12, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7, h7m, h7b, h9a, h9b and h9bn images use the production IDL with test/<image>/servers.toml.
     python3 "$ROOT/tools/stubgen/stubgen.py" --idl "$ROOT/idl" --api "$ROOT/api" \
         --servers "$ROOT/test/$IMAGE/servers.toml" --out "$GEN"
 elif [ "$IMAGE" = s11n ]; then

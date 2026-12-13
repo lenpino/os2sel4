@@ -217,7 +217,11 @@ Rules:
     threshold. The lines «H6S med …» of the image h6s (Spec H6, R5; D-271,
     7) are dropped the same way, and so are «consola med vga …» and «H8V med
     …» of the image h8v (Spec H8, R3: per-case times in ns of the VGA
-    backend; scripts/test-h8v.sh prints them, with no threshold).
+    backend; scripts/test-h8v.sh prints them, with no threshold). The lines
+    «files: medida …» and «objects: medida …» of the image h9bn (Spec H9,
+    «H9b», R3; D-324: the cycles of objref.open and io.read of /disk and the
+    wait of objects.open) are dropped the same way; scripts/test-h9bn.sh
+    prints their medians, with no threshold.
   - H5b (Spec H5, R2; D-259, 3): in COM1 of B-h5, the values of the
     diagnostic line «hito5: esperas cero=<a> invalido=<b>» become
     «<variable>»: they depend on the scheduling (R1 gave 1/3 in its three
@@ -281,6 +285,7 @@ DROPPED = (
     # Spec H8, R3: the measurements of the VGA backend and their case labels (h8v).
     re.compile(r"^consola med vga "),
     re.compile(r"^H8V med "),
+    re.compile(r"^(files|objects): medida "),
     re.compile(r"^ST caso 7 alarma OK$"),
     re.compile(r"^(os2|monitor): medida "),
     re.compile(latin1(r"^monitor: falla tardía dll=0x1 ordinal=0xe0$")),
