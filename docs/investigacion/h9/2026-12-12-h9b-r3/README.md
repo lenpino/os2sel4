@@ -4,10 +4,11 @@
   D-101, D-282, D-318 (precision of 11 December 2026), D-324, D-330, D-331
   and D-332 with its precision of 12 December 2026; Spec H9, «What the
   review of H9b R2 fixes» (`286d2d7`).
-- Date: 12 December 2026 (local time; the closing run ended on 13 December
-  at 01:19Z). Code: `94853fc`, `1120dbe` and `fb23b5b`.
-- Status: **R3 complete, for review; it closes H9b.** Two questions remain
-  for the promoter (section 9).
+- Date: 12 December 2026 (local time; the closing runs ended on 13 December
+  at 01:19Z and 02:37Z). Code: `94853fc`, `1120dbe`, `fb23b5b` and, after the
+  review of R3, `794de67`.
+- Status: **closed.** The review of R3 (architect, approved by the promoter)
+  decided both questions of section 9, and H9b closes with this round.
 - Labels: **[OBS]** is observed, with the path of the evidence; **[INF]** is
   what I infer; **[UNK]** is what I do not know.
 
@@ -16,7 +17,8 @@ images h9b and h9bn, and `E:` reaches it in every image. The OS/2 manifest
 of B equals the ArcaOS oracle except the expected difference of case 5;
 the native manifests of A and B are equal to each other and, after the
 map, to the OS/2 one. The disk image did not change in any run, and
-`scripts/ci.sh --run` is green on `fb23b5b` (sections 5 to 7).
+`scripts/ci.sh --run` is green on `fb23b5b` and, after the review, on
+`794de67` (sections 5 to 7 and 9).
 
 ## 1. What was asked
 
@@ -50,13 +52,16 @@ map, to the OS/2 one. The disk image did not change in any run, and
   review; it was not named there, so I say it here.
 - **Map** (`api/doscalls.toml`, with its row «H9b R3: map of the error path»
   in `docs/fuentes.md`): `DosOpen` `NAME_RANGE` → 206, `NO_VOLUME` → 15,
-  `CORRUPT` → 26 provisional; `BUSY` → 32 was already there. `DosRead`
+  `CORRUPT` → 26 provisional and, since the review of R3, `IO_ERROR` → 26
+  provisional (section 9); `BUSY` → 32 was already there. `DosRead`
   `CORRUPT` → 26 provisional. Both the map comment and `fuentes.md` say that
-  no equivalent observation of ArcaOS exists for `CORRUPT`.
+  no equivalent observation of ArcaOS exists for `CORRUPT` nor for
+  `IO_ERROR` of `DosOpen`.
 - **[OBS] Tests** (`scripts/test-host.sh`, 30 of 30 sets with ASan and
   UBSan, in the closing run):
   - `test_doscalls.c`, `dos_open`: each status of the list of `objects.open`
-    reaches its APIRET (12, 5, 110, 110, 32, 112, 4, 3, 206, 15, 26 and 29),
+    reaches its APIRET (12, 5, 110, 110, 32, 112, 4, 3, 206, 15, 26 and,
+    for `IO_ERROR`, 26 since `794de67`; it was 29 on `fb23b5b`),
     and `gen_internal_error` is never called. `E:\H9A.TXT` goes to `files`
     as `/disk/H9A.TXT`, and `NO_VOLUME` gives 15.
   - `test_doscalls.c`, `dos_read` (new): `INVALID_HANDLE` 6,
@@ -220,6 +225,19 @@ including the reads of 0 bytes at the end of each file.
   `errors` lists) and of `os2name` (`E:`) inside the server archive.
   `compare-baseline.py` masks those lines, as in every earlier round that
   changed a server. No functional line of COM2 changed.
+- **[OBS] After the review, `scripts/ci.sh --run` on `794de67`** (the map
+  entry of `IO_ERROR`, which changes the generated dispatch of `DosOpen` in
+  every OS/2 image) started at 02:02:16Z and ended in `ci: OK` at 02:37:57Z
+  (`ci-run-cierre-794de67.txt`). Against `out/baseline-H9b-R3/`, 80 of 86
+  files are equal and the other 6 are the same accepted variations
+  (`compare-baseline-resumen-794de67.txt`): 2 redraws fewer in `A-h6s.com1`
+  and 1 more in `B-h6s.com1`, each present as is in both; 104 `S0 VIOKBD`
+  lines of `B-h6bk.com2` differing only in bytes 6 and 7; the ns of
+  `B-h6b.com2`; the cycles and the run identifier of `h9a`. The runs of h9b
+  and h9bn passed with the disk unchanged and the same contrasts
+  (`cierre-794de67/`). The medians of A were 1 518.1 µs per open, 3 206.7 µs
+  per read and 1 524.6 µs of wait of `objects`: 5.6 %, 12.1 % and 5.8 % above
+  the run of `fb23b5b`.
 - The new outputs `A-h9bn.*`, `B-h9b.*` and `B-h9bn.*` have no baseline. The
   lines `files: medida` and `objects: medida` are masked from now on, like
   the other measurements.
@@ -242,7 +260,21 @@ including the reads of 0 bytes at the end of each file.
   chains that writing produces, and `CHKDSK` in ArcaOS (review of H9b R2,
   4).
 
-## 9. Questions for the promoter
+## 9. Decisions of the review of R3
+
+The review (architect, approved by the promoter) decided both questions as
+follows, and H9b may close:
+
+1. `IO_ERROR` of `DosOpen` → 26 (`ERROR_NOT_DOS_DISK`), provisional, as in
+   `DosRead`. Done in `794de67`: the map entry, its source, the row «H9b R3:
+   map of the error path» of `docs/fuentes.md` (provisional, no ArcaOS
+   observation) and the host test (`IO_ERROR` of `objects.open` reaches 26,
+   not `gen_internal_error`). The generated code of the existing OS/2 images
+   changed, so `scripts/ci.sh --run` was run again (section 7).
+2. The link of `os2` without `OS2_ESTADISTICAS`: no code change in H9b; the
+   architect records it as incidence I-7.
+
+The questions as they were presented:
 
 1. **`IO_ERROR` in `DosOpen`.** It keeps the default translation of
    `api/errors.toml`, 29 (`ERROR_WRITE_FAULT`), because the precision of
@@ -270,3 +302,5 @@ including the reads of 0 bytes at the end of each file.
 | `ci-run-cierre.txt` | `scripts/ci.sh --run` on `fb23b5b` |
 | `ci-run-fallida-1120dbe.txt` | The failed first attempt on `1120dbe` (the BUG-015 rule) |
 | `compare-baseline-resumen.txt` | One line per file of the comparison with `out/baseline-H9b-R3/` |
+| `ci-run-cierre-794de67.txt`, `compare-baseline-resumen-794de67.txt` | The run after the review, on `794de67`, and its comparison |
+| `cierre-794de67/` | The summaries of the runs of h9b and h9bn on `794de67`, and the contrast of the three manifests |

@@ -1,0 +1,13 @@
+scripts/ci.sh --run on 794de67 (review of R3: IO_ERROR of DosOpen -> 26); started 2026-12-13T02:02:16Z, ended 2026-12-13T02:37:57Z
+ci: test-host ok 137
+sanitizadores: ok, 30 de 30 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 96
+ci: build-B ok 243
+ci: analisis ok 540
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 8
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 124
+ci: run-B ok 993
+ci: OK
