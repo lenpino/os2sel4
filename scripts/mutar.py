@@ -75,6 +75,10 @@ MODULES = [
     # Spec H9, H9a R2 (SQ): the block contract and the MBR rules with the view of the partition.
     {"nombre": "lib/bloques", "archivos": ["lib/bloques/bloques.c", "lib/bloques/particion.c"],
      "pruebas": "test/bloques"},
+    # Maintenance after H9b (BUG-017): the logic of the ATA PIO backend, tested
+    # over the simulated device of test/ata.
+    {"nombre": "servers/files/ata_pio", "archivos": ["servers/files/arch/x86_64/ata_pio.c"],
+     "pruebas": "test/ata"},
     # Spec H6b, R8 (N2): the LDT of the process (D-275, D-279, 1), a new module.
     {"nombre": "monitor/ldt", "archivos": ["monitor/ldt.c"], "pruebas": "test/monitor"},
     {"nombre": "cierre de hilos (os2exec_hilo_salir)", "archivos": ["lib/os2exec/proceso.c"],

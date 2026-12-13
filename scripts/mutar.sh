@@ -6,7 +6,8 @@
 # monitor/ldt.c (Spec H6b, R8), the thread exit sequence of lib/os2exec and,
 # since Spec H7 (R2), lib/os2hijos and lib/os2bloque and (R4) lib/pipes,
 # since Spec H8 (R2) lib/consola, since Spec H9 (H9a, R2) lib/bloques and
-# (H9b, R2) lib/files/fat16.c).
+# (H9b, R2) lib/files/fat16.c, and since the maintenance after H9b the ATA PIO
+# backend, servers/files/arch/x86_64/ata_pio.c).
 # Writes out/calidad/mutacion.json and .txt with the score and the surviving
 # mutants; it only measures. The mutants run in copies of the tree under
 # out/mutantes/.
