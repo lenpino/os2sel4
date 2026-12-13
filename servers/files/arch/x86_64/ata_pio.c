@@ -39,12 +39,23 @@ static void tras_bloque(struct ata_disco *d)
         (void)estado_alt(d);
 }
 
+/*
+ * ERR or DF ends the command with BLQ_ERROR_DISPOSITIVO. The Error register
+ * holds a valid value only with ERR set (ATA/ATAPI-6, 7.9.3; fuentes.md, «ATA
+ * PIO»): it is read and recorded only then. With DF alone it is not read,
+ * and the record says hay_error = 0 (BUG-017).
+ */
 static enum blq_resultado fallo_dispositivo(struct ata_disco *d, uint32_t op, uint64_t lba, uint32_t n,
                                             uint32_t fase, uint8_t estado, struct blq_diagnostico *diag)
 {
-    uint8_t error = d->io.in8(d->io.ctx, ATA_ERROR);
+    uint8_t error = 0;
+    uint32_t hay_error = 0;
 
-    blq_diagnosticar(diag, BLQ_ERROR_DISPOSITIVO, op, lba, n, fase, estado, error, 1);
+    if (estado & ATA_ERR) {
+        error = d->io.in8(d->io.ctx, ATA_ERROR);
+        hay_error = 1;
+    }
+    blq_diagnosticar(diag, BLQ_ERROR_DISPOSITIVO, op, lba, n, fase, estado, error, hay_error);
     return BLQ_ERROR_DISPOSITIVO;
 }
 

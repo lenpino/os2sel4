@@ -75,6 +75,7 @@ struct sim {
     uint32_t f_comando, f_sector;
     uint8_t f_error;
     uint64_t lecturas_falla;  /* alternate status reads while the fault holds */
+    uint32_t lecturas_error;  /* reads of the Error register (BUG-017) */
 };
 
 static struct sim sim;
@@ -220,7 +221,7 @@ static uint8_t s_in8(void *ctx, uint16_t p)
     switch (p) {
     case ATA_CONTROL:
     case ATA_COMANDO: return estado();
-    case ATA_ERROR: return sim.error;
+    case ATA_ERROR: sim.lecturas_error++; return sim.error;
     default: return 0;
     }
 }
@@ -390,6 +391,10 @@ static void identify(void)
     CHECK_EQ(ata_iniciar(&disco, &puertos, ident, &d), BLQ_ERROR_DISPOSITIVO);
     diag_es(&d, BLQ_ERROR_DISPOSITIVO, BLQ_OP_LEER, 0, 1, ATA_CMD_IDENTIFY, ATA_ETAPA_FIN);
     CHECK_EQ(d.estado, ATA_DRDY | ATA_DF);
+    /* DF alone: the Error register is not valid and not read (7.9.3; BUG-017). */
+    CHECK_EQ(d.hay_error, 0);
+    CHECK_EQ(d.error, 0);
+    CHECK_EQ(sim.lecturas_error, 0);
     nuevo(257040u, 0, 1);
     falla(FALLA_SIN_DRDY, 0, SIM_LISTO, 0, 0);
     CHECK_EQ(ata_iniciar(&disco, &puertos, ident, &d), BLQ_LIMITE);
@@ -488,8 +493,11 @@ static void err_y_df_en_cada_etapa(void)
                 diag_es(&d, BLQ_ERROR_DISPOSITIVO, cmds[c] == ATA_CMD_LEER ? BLQ_OP_LEER : BLQ_OP_ESCRIBIR, 50,
                         256, cmds[c], etapa == SIM_DATOS ? ATA_ETAPA_DATOS : ATA_ETAPA_FIN);
                 CHECK_EQ(d.estado, tipos[t] == FALLA_ERR ? ATA_DRDY | ATA_ERR : ATA_DRDY | ATA_DF);
-                CHECK_EQ(d.error, 0x40);
-                CHECK_EQ(d.hay_error, 1);
+                /* The Error register is valid and read only with ERR (ATA/ATAPI-6,
+                 * 7.9.3); with DF alone it is not read (BUG-017). */
+                CHECK_EQ(d.error, tipos[t] == FALLA_ERR ? 0x40 : 0);
+                CHECK_EQ(d.hay_error, tipos[t] == FALLA_ERR ? 1 : 0);
+                CHECK_EQ(sim.lecturas_error, tipos[t] == FALLA_ERR ? 1 : 0);
                 /* The request stops at the failed command: no FLUSH CACHE. */
                 CHECK_EQ(sim.ncomandos, comando_n + 1);
                 CHECK_EQ(sim.vaciados, 0);
@@ -590,6 +598,8 @@ static void vaciado_con_cache(void)
     sim.flush_estado = ATA_DF;
     CHECK_EQ(escribir(20, 1, buf, &d), BLQ_ERROR_DISPOSITIVO);
     CHECK_EQ(d.estado, ATA_DRDY | ATA_DF);
+    CHECK_EQ(d.hay_error, 0);   /* BUG-017: DF alone, the Error register is not read */
+    CHECK_EQ(sim.lecturas_error, 0);
     /* Success. */
     nuevo(10000, 0, 1);
     CHECK_EQ(escribir(20, 1, buf, &d), BLQ_OK);
@@ -625,6 +635,20 @@ static void vaciado_sin_cache(void)
     sim.flush_error = ATA_ABRT;
     sim.flush_estado = ATA_ERR | ATA_DF;
     CHECK_EQ(escribir(30, 1, buf, &d), BLQ_ERROR_DISPOSITIVO);
+    CHECK_EQ(disco.abrt_aceptados, 0);
+    CHECK_EQ(d.hay_error, 1);   /* ERR with DF: the register is valid and read */
+    CHECK_EQ(d.error, ATA_ABRT);
+    /* DF alone with an abort value in the register (the case of BUG-017,
+     * test/review/h9_disco.c): returned, with the register neither read nor
+     * recorded, and not accepted as an abort. */
+    nuevo(10000, 0, 0);
+    sim.flush_error = ATA_ABRT;
+    sim.flush_estado = ATA_DF;
+    CHECK_EQ(escribir(30, 1, buf, &d), BLQ_ERROR_DISPOSITIVO);
+    CHECK_EQ(d.estado, ATA_DRDY | ATA_DF);
+    CHECK_EQ(d.hay_error, 0);
+    CHECK_EQ(d.error, 0);
+    CHECK_EQ(sim.lecturas_error, 0);
     CHECK_EQ(disco.abrt_aceptados, 0);
     nuevo(10000, 0, 0);
     sim.flush_error = 0x40;
