@@ -1,0 +1,1551 @@
+# h9c_r1 analizar out/discos-h9c/r1/copia-g/h9c-g.img
+sha256=0664a7420bdda9ca56dfe4810f522bc42664f11bd9dc84e15de670039c9024e4
+sectores distintos de la plantilla: 32
+  raíz: 32 (566-597)
+FAT1 = FAT2: sí
+FAT[0]=0xFFF8 FAT[1]=0xFFFF (plantilla 0xFFF8 0xFFFF)
+directorio raíz:
+  [0] igual: name=b'H9A     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=2 size=40
+       cadena [[2, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95 ceros=0 cola_del_ultimo_cluster: 2008 bytes, 2008 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo conocido corto\r\n'
+  [1] igual: name=b'VARIOS  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=3 size=22400
+       cadena [[3, 11]] clusteres=11 coincide; fin 0xFFFF
+       sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521 ceros=0 cola_del_ultimo_cluster: 128 bytes, 128 ceros
+       primeros bytes: b'os2sel4 H9a VARIOS linea 00001\r\nos2sel4 H9a VARI'
+  [2] igual: name=b'NOMBRE-LTXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0001 primero=14 size=42
+       cadena [[14, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af ceros=0 cola_del_ultimo_cluster: 2006 bytes, 2006 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo con nombre largo\r\n'
+  [3] igual: name=b'EA DATA  SF' (mayúsculas) attr=0x27 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-10 18:50:34 palabra14=0x0000 primero=15 size=4096
+       cadena [[15, 2]] clusteres=2 coincide; fin 0xFFF8
+       sha256=375a4f2e1c83fa9e15779b5e2e3456a7a0807c6b2e5f08292a1efeedd231fe37 ceros=2270 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'ED\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00'
+  [4] nueva: name=b'G0000   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [5] nueva: name=b'G0001   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [6] nueva: name=b'G0002   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [7] nueva: name=b'G0003   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [8] nueva: name=b'G0004   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [9] nueva: name=b'G0005   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [10] nueva: name=b'G0006   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [11] nueva: name=b'G0007   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [12] nueva: name=b'G0008   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [13] nueva: name=b'G0009   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [14] nueva: name=b'G0010   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [15] nueva: name=b'G0011   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [16] nueva: name=b'G0012   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [17] nueva: name=b'G0013   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [18] nueva: name=b'G0014   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [19] nueva: name=b'G0015   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [20] nueva: name=b'G0016   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [21] nueva: name=b'G0017   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [22] nueva: name=b'G0018   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [23] nueva: name=b'G0019   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [24] nueva: name=b'G0020   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [25] nueva: name=b'G0021   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [26] nueva: name=b'G0022   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [27] nueva: name=b'G0023   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [28] nueva: name=b'G0024   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [29] nueva: name=b'G0025   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [30] nueva: name=b'G0026   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [31] nueva: name=b'G0027   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [32] nueva: name=b'G0028   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [33] nueva: name=b'G0029   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [34] nueva: name=b'G0030   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [35] nueva: name=b'G0031   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [36] nueva: name=b'G0032   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [37] nueva: name=b'G0033   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [38] nueva: name=b'G0034   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [39] nueva: name=b'G0035   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [40] nueva: name=b'G0036   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [41] nueva: name=b'G0037   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [42] nueva: name=b'G0038   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [43] nueva: name=b'G0039   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [44] nueva: name=b'G0040   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [45] nueva: name=b'G0041   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [46] nueva: name=b'G0042   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [47] nueva: name=b'G0043   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [48] nueva: name=b'G0044   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [49] nueva: name=b'G0045   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [50] nueva: name=b'G0046   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [51] nueva: name=b'G0047   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [52] nueva: name=b'G0048   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [53] nueva: name=b'G0049   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [54] nueva: name=b'G0050   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [55] nueva: name=b'G0051   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [56] nueva: name=b'G0052   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [57] nueva: name=b'G0053   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [58] nueva: name=b'G0054   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [59] nueva: name=b'G0055   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [60] nueva: name=b'G0056   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [61] nueva: name=b'G0057   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [62] nueva: name=b'G0058   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [63] nueva: name=b'G0059   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [64] nueva: name=b'G0060   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [65] nueva: name=b'G0061   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [66] nueva: name=b'G0062   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [67] nueva: name=b'G0063   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [68] nueva: name=b'G0064   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [69] nueva: name=b'G0065   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [70] nueva: name=b'G0066   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [71] nueva: name=b'G0067   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [72] nueva: name=b'G0068   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [73] nueva: name=b'G0069   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [74] nueva: name=b'G0070   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [75] nueva: name=b'G0071   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [76] nueva: name=b'G0072   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [77] nueva: name=b'G0073   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [78] nueva: name=b'G0074   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [79] nueva: name=b'G0075   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [80] nueva: name=b'G0076   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [81] nueva: name=b'G0077   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [82] nueva: name=b'G0078   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [83] nueva: name=b'G0079   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [84] nueva: name=b'G0080   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [85] nueva: name=b'G0081   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [86] nueva: name=b'G0082   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [87] nueva: name=b'G0083   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [88] nueva: name=b'G0084   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [89] nueva: name=b'G0085   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [90] nueva: name=b'G0086   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [91] nueva: name=b'G0087   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [92] nueva: name=b'G0088   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [93] nueva: name=b'G0089   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [94] nueva: name=b'G0090   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [95] nueva: name=b'G0091   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [96] nueva: name=b'G0092   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [97] nueva: name=b'G0093   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [98] nueva: name=b'G0094   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [99] nueva: name=b'G0095   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [100] nueva: name=b'G0096   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [101] nueva: name=b'G0097   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [102] nueva: name=b'G0098   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [103] nueva: name=b'G0099   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [104] nueva: name=b'G0100   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [105] nueva: name=b'G0101   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [106] nueva: name=b'G0102   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [107] nueva: name=b'G0103   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [108] nueva: name=b'G0104   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [109] nueva: name=b'G0105   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [110] nueva: name=b'G0106   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [111] nueva: name=b'G0107   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [112] nueva: name=b'G0108   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [113] nueva: name=b'G0109   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [114] nueva: name=b'G0110   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [115] nueva: name=b'G0111   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [116] nueva: name=b'G0112   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [117] nueva: name=b'G0113   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [118] nueva: name=b'G0114   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [119] nueva: name=b'G0115   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [120] nueva: name=b'G0116   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [121] nueva: name=b'G0117   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [122] nueva: name=b'G0118   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [123] nueva: name=b'G0119   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [124] nueva: name=b'G0120   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [125] nueva: name=b'G0121   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [126] nueva: name=b'G0122   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [127] nueva: name=b'G0123   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [128] nueva: name=b'G0124   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [129] nueva: name=b'G0125   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [130] nueva: name=b'G0126   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [131] nueva: name=b'G0127   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [132] nueva: name=b'G0128   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [133] nueva: name=b'G0129   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [134] nueva: name=b'G0130   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [135] nueva: name=b'G0131   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [136] nueva: name=b'G0132   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [137] nueva: name=b'G0133   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [138] nueva: name=b'G0134   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [139] nueva: name=b'G0135   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [140] nueva: name=b'G0136   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [141] nueva: name=b'G0137   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [142] nueva: name=b'G0138   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [143] nueva: name=b'G0139   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [144] nueva: name=b'G0140   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [145] nueva: name=b'G0141   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [146] nueva: name=b'G0142   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [147] nueva: name=b'G0143   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [148] nueva: name=b'G0144   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [149] nueva: name=b'G0145   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [150] nueva: name=b'G0146   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [151] nueva: name=b'G0147   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [152] nueva: name=b'G0148   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [153] nueva: name=b'G0149   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [154] nueva: name=b'G0150   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [155] nueva: name=b'G0151   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [156] nueva: name=b'G0152   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [157] nueva: name=b'G0153   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [158] nueva: name=b'G0154   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [159] nueva: name=b'G0155   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [160] nueva: name=b'G0156   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [161] nueva: name=b'G0157   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [162] nueva: name=b'G0158   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [163] nueva: name=b'G0159   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [164] nueva: name=b'G0160   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [165] nueva: name=b'G0161   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [166] nueva: name=b'G0162   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [167] nueva: name=b'G0163   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [168] nueva: name=b'G0164   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [169] nueva: name=b'G0165   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [170] nueva: name=b'G0166   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [171] nueva: name=b'G0167   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [172] nueva: name=b'G0168   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [173] nueva: name=b'G0169   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [174] nueva: name=b'G0170   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [175] nueva: name=b'G0171   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [176] nueva: name=b'G0172   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [177] nueva: name=b'G0173   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [178] nueva: name=b'G0174   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [179] nueva: name=b'G0175   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [180] nueva: name=b'G0176   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [181] nueva: name=b'G0177   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [182] nueva: name=b'G0178   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [183] nueva: name=b'G0179   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [184] nueva: name=b'G0180   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [185] nueva: name=b'G0181   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [186] nueva: name=b'G0182   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [187] nueva: name=b'G0183   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [188] nueva: name=b'G0184   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [189] nueva: name=b'G0185   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [190] nueva: name=b'G0186   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [191] nueva: name=b'G0187   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [192] nueva: name=b'G0188   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [193] nueva: name=b'G0189   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [194] nueva: name=b'G0190   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [195] nueva: name=b'G0191   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [196] nueva: name=b'G0192   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [197] nueva: name=b'G0193   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [198] nueva: name=b'G0194   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [199] nueva: name=b'G0195   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [200] nueva: name=b'G0196   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [201] nueva: name=b'G0197   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [202] nueva: name=b'G0198   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [203] nueva: name=b'G0199   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [204] nueva: name=b'G0200   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [205] nueva: name=b'G0201   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [206] nueva: name=b'G0202   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [207] nueva: name=b'G0203   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [208] nueva: name=b'G0204   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [209] nueva: name=b'G0205   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [210] nueva: name=b'G0206   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [211] nueva: name=b'G0207   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [212] nueva: name=b'G0208   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [213] nueva: name=b'G0209   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [214] nueva: name=b'G0210   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [215] nueva: name=b'G0211   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [216] nueva: name=b'G0212   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [217] nueva: name=b'G0213   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [218] nueva: name=b'G0214   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [219] nueva: name=b'G0215   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [220] nueva: name=b'G0216   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [221] nueva: name=b'G0217   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [222] nueva: name=b'G0218   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [223] nueva: name=b'G0219   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [224] nueva: name=b'G0220   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [225] nueva: name=b'G0221   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [226] nueva: name=b'G0222   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [227] nueva: name=b'G0223   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [228] nueva: name=b'G0224   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [229] nueva: name=b'G0225   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [230] nueva: name=b'G0226   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [231] nueva: name=b'G0227   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [232] nueva: name=b'G0228   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [233] nueva: name=b'G0229   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [234] nueva: name=b'G0230   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [235] nueva: name=b'G0231   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [236] nueva: name=b'G0232   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [237] nueva: name=b'G0233   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [238] nueva: name=b'G0234   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [239] nueva: name=b'G0235   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [240] nueva: name=b'G0236   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [241] nueva: name=b'G0237   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [242] nueva: name=b'G0238   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [243] nueva: name=b'G0239   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [244] nueva: name=b'G0240   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [245] nueva: name=b'G0241   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [246] nueva: name=b'G0242   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [247] nueva: name=b'G0243   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [248] nueva: name=b'G0244   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [249] nueva: name=b'G0245   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [250] nueva: name=b'G0246   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [251] nueva: name=b'G0247   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [252] nueva: name=b'G0248   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [253] nueva: name=b'G0249   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [254] nueva: name=b'G0250   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [255] nueva: name=b'G0251   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [256] nueva: name=b'G0252   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [257] nueva: name=b'G0253   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [258] nueva: name=b'G0254   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [259] nueva: name=b'G0255   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [260] nueva: name=b'G0256   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [261] nueva: name=b'G0257   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [262] nueva: name=b'G0258   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [263] nueva: name=b'G0259   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [264] nueva: name=b'G0260   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [265] nueva: name=b'G0261   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [266] nueva: name=b'G0262   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [267] nueva: name=b'G0263   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [268] nueva: name=b'G0264   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [269] nueva: name=b'G0265   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [270] nueva: name=b'G0266   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [271] nueva: name=b'G0267   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [272] nueva: name=b'G0268   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [273] nueva: name=b'G0269   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [274] nueva: name=b'G0270   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [275] nueva: name=b'G0271   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [276] nueva: name=b'G0272   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [277] nueva: name=b'G0273   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [278] nueva: name=b'G0274   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [279] nueva: name=b'G0275   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [280] nueva: name=b'G0276   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [281] nueva: name=b'G0277   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [282] nueva: name=b'G0278   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [283] nueva: name=b'G0279   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [284] nueva: name=b'G0280   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [285] nueva: name=b'G0281   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [286] nueva: name=b'G0282   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [287] nueva: name=b'G0283   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [288] nueva: name=b'G0284   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [289] nueva: name=b'G0285   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [290] nueva: name=b'G0286   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [291] nueva: name=b'G0287   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [292] nueva: name=b'G0288   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [293] nueva: name=b'G0289   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [294] nueva: name=b'G0290   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [295] nueva: name=b'G0291   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [296] nueva: name=b'G0292   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [297] nueva: name=b'G0293   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [298] nueva: name=b'G0294   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [299] nueva: name=b'G0295   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [300] nueva: name=b'G0296   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [301] nueva: name=b'G0297   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [302] nueva: name=b'G0298   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [303] nueva: name=b'G0299   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [304] nueva: name=b'G0300   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [305] nueva: name=b'G0301   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [306] nueva: name=b'G0302   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [307] nueva: name=b'G0303   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [308] nueva: name=b'G0304   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [309] nueva: name=b'G0305   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [310] nueva: name=b'G0306   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [311] nueva: name=b'G0307   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [312] nueva: name=b'G0308   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [313] nueva: name=b'G0309   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [314] nueva: name=b'G0310   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [315] nueva: name=b'G0311   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [316] nueva: name=b'G0312   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [317] nueva: name=b'G0313   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [318] nueva: name=b'G0314   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [319] nueva: name=b'G0315   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [320] nueva: name=b'G0316   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [321] nueva: name=b'G0317   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [322] nueva: name=b'G0318   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [323] nueva: name=b'G0319   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [324] nueva: name=b'G0320   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [325] nueva: name=b'G0321   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [326] nueva: name=b'G0322   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [327] nueva: name=b'G0323   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [328] nueva: name=b'G0324   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [329] nueva: name=b'G0325   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [330] nueva: name=b'G0326   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [331] nueva: name=b'G0327   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [332] nueva: name=b'G0328   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [333] nueva: name=b'G0329   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [334] nueva: name=b'G0330   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [335] nueva: name=b'G0331   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [336] nueva: name=b'G0332   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [337] nueva: name=b'G0333   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [338] nueva: name=b'G0334   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [339] nueva: name=b'G0335   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [340] nueva: name=b'G0336   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [341] nueva: name=b'G0337   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [342] nueva: name=b'G0338   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [343] nueva: name=b'G0339   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [344] nueva: name=b'G0340   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [345] nueva: name=b'G0341   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [346] nueva: name=b'G0342   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [347] nueva: name=b'G0343   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [348] nueva: name=b'G0344   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [349] nueva: name=b'G0345   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [350] nueva: name=b'G0346   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [351] nueva: name=b'G0347   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [352] nueva: name=b'G0348   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [353] nueva: name=b'G0349   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [354] nueva: name=b'G0350   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [355] nueva: name=b'G0351   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [356] nueva: name=b'G0352   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [357] nueva: name=b'G0353   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [358] nueva: name=b'G0354   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [359] nueva: name=b'G0355   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [360] nueva: name=b'G0356   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [361] nueva: name=b'G0357   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [362] nueva: name=b'G0358   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [363] nueva: name=b'G0359   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [364] nueva: name=b'G0360   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [365] nueva: name=b'G0361   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [366] nueva: name=b'G0362   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [367] nueva: name=b'G0363   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [368] nueva: name=b'G0364   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [369] nueva: name=b'G0365   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [370] nueva: name=b'G0366   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [371] nueva: name=b'G0367   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [372] nueva: name=b'G0368   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [373] nueva: name=b'G0369   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [374] nueva: name=b'G0370   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [375] nueva: name=b'G0371   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [376] nueva: name=b'G0372   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [377] nueva: name=b'G0373   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [378] nueva: name=b'G0374   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [379] nueva: name=b'G0375   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [380] nueva: name=b'G0376   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [381] nueva: name=b'G0377   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [382] nueva: name=b'G0378   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [383] nueva: name=b'G0379   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [384] nueva: name=b'G0380   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [385] nueva: name=b'G0381   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [386] nueva: name=b'G0382   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [387] nueva: name=b'G0383   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [388] nueva: name=b'G0384   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [389] nueva: name=b'G0385   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [390] nueva: name=b'G0386   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [391] nueva: name=b'G0387   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [392] nueva: name=b'G0388   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [393] nueva: name=b'G0389   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [394] nueva: name=b'G0390   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [395] nueva: name=b'G0391   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [396] nueva: name=b'G0392   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [397] nueva: name=b'G0393   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [398] nueva: name=b'G0394   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [399] nueva: name=b'G0395   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [400] nueva: name=b'G0396   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [401] nueva: name=b'G0397   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [402] nueva: name=b'G0398   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [403] nueva: name=b'G0399   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [404] nueva: name=b'G0400   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [405] nueva: name=b'G0401   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [406] nueva: name=b'G0402   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [407] nueva: name=b'G0403   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [408] nueva: name=b'G0404   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [409] nueva: name=b'G0405   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [410] nueva: name=b'G0406   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [411] nueva: name=b'G0407   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [412] nueva: name=b'G0408   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [413] nueva: name=b'G0409   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [414] nueva: name=b'G0410   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [415] nueva: name=b'G0411   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [416] nueva: name=b'G0412   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [417] nueva: name=b'G0413   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [418] nueva: name=b'G0414   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [419] nueva: name=b'G0415   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [420] nueva: name=b'G0416   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [421] nueva: name=b'G0417   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [422] nueva: name=b'G0418   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [423] nueva: name=b'G0419   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [424] nueva: name=b'G0420   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [425] nueva: name=b'G0421   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [426] nueva: name=b'G0422   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [427] nueva: name=b'G0423   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [428] nueva: name=b'G0424   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [429] nueva: name=b'G0425   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [430] nueva: name=b'G0426   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [431] nueva: name=b'G0427   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [432] nueva: name=b'G0428   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [433] nueva: name=b'G0429   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [434] nueva: name=b'G0430   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [435] nueva: name=b'G0431   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [436] nueva: name=b'G0432   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [437] nueva: name=b'G0433   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [438] nueva: name=b'G0434   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [439] nueva: name=b'G0435   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [440] nueva: name=b'G0436   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [441] nueva: name=b'G0437   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [442] nueva: name=b'G0438   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [443] nueva: name=b'G0439   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [444] nueva: name=b'G0440   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [445] nueva: name=b'G0441   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [446] nueva: name=b'G0442   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [447] nueva: name=b'G0443   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [448] nueva: name=b'G0444   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [449] nueva: name=b'G0445   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [450] nueva: name=b'G0446   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [451] nueva: name=b'G0447   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [452] nueva: name=b'G0448   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [453] nueva: name=b'G0449   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [454] nueva: name=b'G0450   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [455] nueva: name=b'G0451   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [456] nueva: name=b'G0452   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [457] nueva: name=b'G0453   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [458] nueva: name=b'G0454   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [459] nueva: name=b'G0455   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [460] nueva: name=b'G0456   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [461] nueva: name=b'G0457   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [462] nueva: name=b'G0458   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [463] nueva: name=b'G0459   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [464] nueva: name=b'G0460   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [465] nueva: name=b'G0461   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [466] nueva: name=b'G0462   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [467] nueva: name=b'G0463   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [468] nueva: name=b'G0464   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [469] nueva: name=b'G0465   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [470] nueva: name=b'G0466   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [471] nueva: name=b'G0467   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [472] nueva: name=b'G0468   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [473] nueva: name=b'G0469   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [474] nueva: name=b'G0470   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [475] nueva: name=b'G0471   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [476] nueva: name=b'G0472   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [477] nueva: name=b'G0473   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [478] nueva: name=b'G0474   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [479] nueva: name=b'G0475   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [480] nueva: name=b'G0476   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [481] nueva: name=b'G0477   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [482] nueva: name=b'G0478   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [483] nueva: name=b'G0479   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [484] nueva: name=b'G0480   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [485] nueva: name=b'G0481   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [486] nueva: name=b'G0482   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [487] nueva: name=b'G0483   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [488] nueva: name=b'G0484   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [489] nueva: name=b'G0485   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [490] nueva: name=b'G0486   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [491] nueva: name=b'G0487   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [492] nueva: name=b'G0488   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [493] nueva: name=b'G0489   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [494] nueva: name=b'G0490   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [495] nueva: name=b'G0491   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [496] nueva: name=b'G0492   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [497] nueva: name=b'G0493   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [498] nueva: name=b'G0494   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [499] nueva: name=b'G0495   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [500] nueva: name=b'G0496   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [501] nueva: name=b'G0497   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [502] nueva: name=b'G0498   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [503] nueva: name=b'G0499   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [504] nueva: name=b'G0500   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [505] nueva: name=b'G0501   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [506] nueva: name=b'G0502   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [507] nueva: name=b'G0503   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [508] nueva: name=b'G0504   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [509] nueva: name=b'G0505   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [510] nueva: name=b'G0506   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [511] nueva: name=b'G0507   TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:30:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+entradas usadas en la raíz: 512 de 512
+clústeres en uso: 15; sin entrada que los alcance: []; alcanzados dos veces: ninguno
+manifiesto docs/investigacion/h9/2026-12-13-h9c-r1/H9C-G.TXT:
+  g.lectura_g0000: G0000.TXT size=0 igual a la imagen

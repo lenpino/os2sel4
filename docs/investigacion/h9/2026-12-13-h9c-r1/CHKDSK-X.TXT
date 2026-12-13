@@ -1,0 +1,16 @@
+The current hard disk drive is: E:
+The type of file system for the disk is FAT.
+The Volume Serial Number is D185-DC03.
+
+Errors found.  The /F parameter was not specified.  Corrections will
+not be written to disk.
+SYS1342: E:\H9A.TXT allocation size error.
+
+131297280 bytes total disk space.
+    30720 bytes in 3 user files.
+     4096 bytes in extended attributes.
+131262464 bytes available on disk.
+
+     2048 bytes in each allocation unit.
+    64110 total allocation units.
+    64093 available allocation units on disk.

@@ -1,0 +1,58 @@
+# h9c_r1 analizar out/discos-h9c/r1/copia-af/h9c-af-sesion1.img
+sha256=cf970648239a5fc4daaa40666e9f3f3dd6790fbce1757ac765f0ce32100448fa
+sectores distintos de la plantilla: 32
+  FAT1: 1 (64)
+  FAT2: 1 (315)
+  raíz: 1 (566)
+  datos: 29 (602, 606, 650-651, 658, 662-684, 686)
+FAT1 = FAT2: sí
+FAT[0]=0xFFF8 FAT[1]=0xFFFF (plantilla 0xFFF8 0xFFFF)
+directorio raíz:
+  [0] igual: name=b'H9A     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=2 size=40
+       cadena [[2, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95 ceros=0 cola_del_ultimo_cluster: 2008 bytes, 2008 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo conocido corto\r\n'
+  [1] cambiada: name=b'VARIOS  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:00:06 palabra14=0x0000 primero=3 size=100
+       bytes distintos de la plantilla: 0x16, 0x17, 0x18, 0x1C, 0x1D
+       cadena [[3, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=de6d3b4f08ed845975122a87902afb6ec6fb5190627ad454597313850f643a81 ceros=0 cola_del_ultimo_cluster: 1948 bytes, 412 ceros
+       primeros bytes: b'efghijklmnopqrstuvwxyz{|}~efghijklmnopqrstuvwxyz'
+  [2] cambiada: name=b'NOMBRE-LTXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:00:06 palabra14=0x0000 primero=4 size=30
+       bytes distintos de la plantilla: 0x14, 0x16, 0x17, 0x18, 0x1A, 0x1C
+       cadena [[4, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 ceros=0 cola_del_ultimo_cluster: 2018 bytes, 482 ceros
+       primeros bytes: b'nopqrstuvwxyz{|}~\x7f\x80\x81\x82\x83\x84\x85\x86\x87nopq'
+  [3] cambiada: name=b'EA DATA  SF' (mayúsculas) attr=0x27 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-10 18:50:34 palabra14=0x0000 primero=15 size=2048
+       bytes distintos de la plantilla: 0x1D
+       cadena [[15, 1]] clusteres=1 coincide; fin 0xFFF8
+       sha256=de265809f29272f3933ac827025755a25608d701db11927da0e170a98ab67f25 ceros=270 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'ED\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00\x01\x00'
+  [4] nueva: name=b'H9CDIR     ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 15:59:04 palabra14=0x0000 primero=17 size=0
+       cadena [17] (directorio; fin 0xFFFF)
+  [5] nueva: name=b'H9CA    TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:00:06 palabra14=0x0000 primero=18 size=11265
+       cadena [[18, 6]] clusteres=6 coincide; fin 0xFFFF
+       sha256=8a732e02d57d4224debd347a74c029b45e89ff00daafd995e40069007ca2ee0d ceros=0 cola_del_ultimo_cluster: 1023 bytes, 1023 ceros
+       primeros bytes: b'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUV'
+  [6] nueva: name=b'H9CB    TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:00:06 palabra14=0x0000 primero=24 size=10
+       cadena [[24, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=f156557f4f769465edc6f6bd321d07012dcf2796e268c860b731870084ec0af6 ceros=0 cola_del_ultimo_cluster: 2038 bytes, 2038 ceros
+       primeros bytes: b'bcdefghijk'
+  [7] nueva: name=b'H9CD    TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:00:06 palabra14=0x0000 primero=25 size=5000
+       cadena [[25, 3]] clusteres=3 coincide; fin 0xFFFF
+       sha256=7ca5bd879f393d9dd05b14f38add9c0fc6b67928f7f2d261b2e47a32ee8219e3 ceros=5000 cola_del_ultimo_cluster: 1144 bytes, 1144 ceros
+       contenido: todo cero
+  [8] nueva: name=b'VACIA      ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 16:00:06 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+directorio raíz/H9CDIR:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 15:59:04 palabra14=0x0000 primero=17 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-13 15:59:04 palabra14=0x0000 primero=0 size=0
+entradas usadas en la raíz: 9 de 512
+clústeres en uso: 15; sin entrada que los alcance: []; alcanzados dos veces: ninguno
+manifiesto docs/investigacion/h9/2026-12-13-h9c-r1/H9C-AF.TXT:
+  a.lectura: H9CA.TXT size=11265 igual a la imagen
+  b.lectura_minusculas: H9CB.TXT size=10 igual a la imagen
+  b.lectura_mayusculas: H9CB.TXT size=10 igual a la imagen
+  d.lectura: H9CD.TXT size=5000 igual a la imagen
+  e.lectura_varios: VARIOS.TXT size=100 igual a la imagen
+  e.lectura_nombre_l: NOMBRE-L.TXT size=30 igual a la imagen

@@ -1,0 +1,30 @@
+# h9c_r1 analizar out/discos-h9c/r1/copia-x/h9c-x.img
+sha256=e71f47f6bb5a4b837b37a185015bdb1869401bfc851243101240282b965303d0
+sectores distintos de la plantilla: 10
+  FAT1: 1 (64)
+  FAT2: 1 (315)
+  datos: 8 (658-665)
+FAT1 = FAT2: sí
+FAT[0]=0xFFF8 FAT[1]=0xFFFF (plantilla 0xFFF8 0xFFFF)
+directorio raíz:
+  [0] igual: name=b'H9A     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=2 size=40
+       cadena [[2, 1], [17, 2]] clusteres=3 NO coincide (1 necesarios); fin 0xFFFF
+       sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95 ceros=0 cola_del_ultimo_cluster: 6104 bytes, 2008 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo conocido corto\r\n'
+  [1] igual: name=b'VARIOS  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=3 size=22400
+       cadena [[3, 11]] clusteres=11 coincide; fin 0xFFFF
+       sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521 ceros=0 cola_del_ultimo_cluster: 128 bytes, 128 ceros
+       primeros bytes: b'os2sel4 H9a VARIOS linea 00001\r\nos2sel4 H9a VARI'
+  [2] igual: name=b'NOMBRE-LTXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0001 primero=14 size=42
+       cadena [[14, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af ceros=0 cola_del_ultimo_cluster: 2006 bytes, 2006 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo con nombre largo\r\n'
+  [3] igual: name=b'EA DATA  SF' (mayúsculas) attr=0x27 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-10 18:50:34 palabra14=0x0000 primero=15 size=4096
+       cadena [[15, 2]] clusteres=2 coincide; fin 0xFFF8
+       sha256=375a4f2e1c83fa9e15779b5e2e3456a7a0807c6b2e5f08292a1efeedd231fe37 ceros=2270 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'ED\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00'
+entradas usadas en la raíz: 4 de 512
+clústeres en uso: 17; sin entrada que los alcance: []; alcanzados dos veces: ninguno
+manifiesto docs/investigacion/h9/2026-12-13-h9c-r1/H9C-H.TXT:
+  h.h9a.512: H9A.TXT size=40 igual a la imagen
+  h.h9a.65536: H9A.TXT size=40 igual a la imagen

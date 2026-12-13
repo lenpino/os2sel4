@@ -1,0 +1,5 @@
+H9C inicio casos=g
+H9C g.raiz_llena name="E:\x5CG0508.TXT" created=508 open=82 action=0x0000FFFF closefail=0
+H9C g.repetido name="E:\x5CG0508.TXT" open=82 action=0x0000FFFF cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9C g.lectura_g0000 name="E:\x5CG0000.TXT" chunk=512 open=0 action=0x00000001 read=0 reads=1 close=0 size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9C fin lineas=5
