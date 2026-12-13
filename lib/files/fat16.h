@@ -32,7 +32,10 @@
  * that of the template. A larger root is refused with FAT16_RAIZ_GRANDE. */
 #define FAT16_RAIZ_MAX 512u
 
-/* Outcome of files_fat16_montar: one reason per rule. */
+/* Outcome of files_fat16_montar: one reason per rule. The checks that do not
+ * depend on the FAT type come first, then the type rule (FAT16_ES_FAT12,
+ * FAT16_ES_FAT32), then the checks of a FAT16 volume (FAT16_RAIZ,
+ * FAT16_RAIZ_GRANDE, FAT16_FATSZ16, FAT16_FAT_CORTA); BUG-019. */
 enum fat16_montaje {
     FAT16_OK = 0,
     FAT16_ERROR_DISPOSITIVO = 1, /* the boot sector could not be read; diag holds the record of the view */

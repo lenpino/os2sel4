@@ -591,6 +591,54 @@ static void montaje(void)
     CHECK_EQ(montar(), FAT16_OK);
     poner32(BOOT, 32, 535u + 2u * 64255u);
     CHECK_EQ(montar(), FAT16_FAT_CORTA);
+    /* BUG-019 (test/review/h9_disco.c): a FAT32 BPB, with BPB_RootEntCnt 0
+     * and BPB_FATSz16 0, is refused as FAT32 by the type rule, not by the
+     * checks of a FAT16 root. 70 000 sectors, 32 reserved, two FATs of 600
+     * sectors (BPB_FATSz32), one sector per cluster: 68 768 clusters. */
+    {
+        uint32_t k;
+
+        reiniciar();
+        for (k = 11; k < 90; k++)
+            ram.d[(uint64_t)BOOT * BLQ_SECTOR + k] = 0;
+        poner16(BOOT, 11, 512);
+        ram.d[(uint64_t)BOOT * BLQ_SECTOR + 13] = 1;
+        poner16(BOOT, 14, 32);
+        ram.d[(uint64_t)BOOT * BLQ_SECTOR + 16] = 2;
+        ram.d[(uint64_t)BOOT * BLQ_SECTOR + 21] = 0xF8;
+        poner32(BOOT, 32, 70000);
+        poner32(BOOT, 36, 600);   /* BPB_FATSz32 */
+        poner32(BOOT, 44, 2);     /* BPB_RootClus */
+        poner16(BOOT, 48, 1);     /* BPB_FSInfo */
+        poner16(BOOT, 50, 6);     /* BPB_BkBootSec */
+        CHECK_EQ(montar(), FAT16_ES_FAT32);
+        CHECK_EQ(fat.clusters, 68768);
+        /* The same geometry with a root of 512 entries: still FAT32 (32 root
+         * sectors less, 68 736 clusters). */
+        poner16(BOOT, 17, 512);
+        CHECK_EQ(montar(), FAT16_ES_FAT32);
+        CHECK_EQ(fat.clusters, 68736);
+        /* A FAT12 count with a root of 0 entries: FAT12 first, too. */
+        poner16(BOOT, 17, 0);
+        poner32(BOOT, 32, 32u + 1200u + 4000u);
+        CHECK_EQ(montar(), FAT16_ES_FAT12);
+        /* The control (as test/review/h9_disco.c): a FAT16 BPB of 60 000
+         * sectors, one reserved, two FATs of 240 sectors and 512 root
+         * entries mounts. */
+        reiniciar();
+        for (k = 11; k < 90; k++)
+            ram.d[(uint64_t)BOOT * BLQ_SECTOR + k] = 0;
+        poner16(BOOT, 11, 512);
+        ram.d[(uint64_t)BOOT * BLQ_SECTOR + 13] = 1;
+        poner16(BOOT, 14, 1);
+        ram.d[(uint64_t)BOOT * BLQ_SECTOR + 16] = 2;
+        poner16(BOOT, 17, 512);
+        poner16(BOOT, 19, 60000);
+        ram.d[(uint64_t)BOOT * BLQ_SECTOR + 21] = 0xF8;
+        poner16(BOOT, 22, 240);
+        CHECK_EQ(montar(), FAT16_OK);
+        CHECK_EQ(fat.clusters, 60000u - 1u - 480u - 32u);
+    }
     /* Reserved sectors (p. 9) and FATs (p. 10). */
     CHECK_EQ(montar_con(14, 2, 0), FAT16_RESERVADOS);
     CHECK_EQ(montar_con(14, 2, 2), FAT16_OK);

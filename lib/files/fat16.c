@@ -97,10 +97,6 @@ enum fat16_montaje files_fat16_montar(struct files_fat16 *f, const struct blq_di
         return FAT16_RESERVADOS;
     if (nfats == 0)
         return FAT16_NUM_FATS;
-    if (raiz == 0 || (raiz * DIR_ENTRADA) % BLQ_SECTOR != 0)
-        return FAT16_RAIZ;
-    if (raiz > FAT16_RAIZ_MAX)
-        return FAT16_RAIZ_GRANDE;
     total = tot16 != 0 ? tot16 : tot32;   /* p. 14 */
     if (total == 0)
         return FAT16_TOTAL;
@@ -121,6 +117,14 @@ enum fat16_montaje files_fat16_montar(struct files_fat16 *f, const struct blq_di
         return FAT16_ES_FAT12;
     if (f->clusters >= CLUSTERS_FAT32)
         return FAT16_ES_FAT32;
+    /* From here on, the checks of a FAT16 volume: the type rule comes first,
+     * so that a FAT32 BPB (BPB_RootEntCnt 0, its root in the data region)
+     * is refused as FAT32 and not as a bad root (BUG-019). RootDirSectors
+     * above takes BPB_RootEntCnt as it is. */
+    if (raiz == 0 || (raiz * DIR_ENTRADA) % BLQ_SECTOR != 0)
+        return FAT16_RAIZ;
+    if (raiz > FAT16_RAIZ_MAX)
+        return FAT16_RAIZ_GRANDE;
     if (fatsz16 == 0)
         return FAT16_FATSZ16;
     /* Every cluster up to CountofClusters + 1 has its entry in the FAT (p. 15). */
