@@ -201,6 +201,9 @@ params = [
 # 26 is in the documented return list of DosOpen (cp1.inf, toc:764), and no
 # equivalent observation of ArcaOS exists (fuentes.md, «H9b R3: map of the
 # error path»). BUSY -> 32 was already mapped (EA DATA. SF, observed, case 4).
+# IO_ERROR -> 26, provisional, as in DosRead (review of H9b R3, 1): a failure
+# of the device while opening; 26 is in the documented return list of
+# DosOpen, and no observation of ArcaOS exists.
 [[export]]
 ordinal = 273
 name = "DosOpen"
@@ -209,7 +212,7 @@ op = "objects.open"
 on_bad_pointer = "error"
 fixed_server = { owner = "files" }
 source = "fuentes.md, «DosOpen, ordinal 273» (firma, cp1.inf toc:759 a toc:764); «Errores de DosOpen» (S12 R4)"
-status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL", NAME_RANGE = "ERROR_FILENAME_EXCED_RANGE", NO_VOLUME = "ERROR_INVALID_DRIVE", CORRUPT = "ERROR_NOT_DOS_DISK" }
+status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL", NAME_RANGE = "ERROR_FILENAME_EXCED_RANGE", NO_VOLUME = "ERROR_INVALID_DRIVE", CORRUPT = "ERROR_NOT_DOS_DISK", IO_ERROR = "ERROR_NOT_DOS_DISK" }
 params = [
   { name = "pszFileName", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_INVALID_DRIVE", RUTA = "ERROR_PATH_NOT_FOUND", COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_INVALID_NAME", LARGO = "ERROR_FILENAME_EXCED_RANGE", DIRECTORIO = "ERROR_ACCESS_DENIED" } },
   { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h", on_error = { value = 0, status = [5, 12, 110] } },

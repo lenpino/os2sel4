@@ -761,9 +761,9 @@ static void dos_open(void)
         { OS_BUSY, 32 }, { OS_NO_MEMORY, 112 }, { OS_QUOTA_EXCEEDED, 4 }, { OS_NOT_SUPPORTED, 3 },
         /* Spec H9, H9b R3 (D-332, precision of 12 December 2026): the error path
          * of files. 206 and 15 observed in ArcaOS (H9b R1, cases 3 and 6); 26
-         * provisional, without an equivalent observation; IO_ERROR keeps the
-         * default translation (29), there is no entry of DosOpen for it. */
-        { OS_NAME_RANGE, 206 }, { OS_NO_VOLUME, 15 }, { OS_CORRUPT, 26 }, { OS_IO_ERROR, 29 },
+         * for CORRUPT and IO_ERROR provisional, without an observation
+         * (IO_ERROR: review of H9b R3, 1, as in DosRead). */
+        { OS_NAME_RANGE, 206 }, { OS_NO_VOLUME, 15 }, { OS_CORRUPT, 26 }, { OS_IO_ERROR, 26 },
     };
     static char largo[300];
     unsigned i;
