@@ -72,3 +72,6 @@ import DosAcknowledgeSignalException DOSCALLS.418
 # EXCEPCIONES de R3» (Spec H7b, R3); only EXCEPCIONES imports them.
 import DosQueryModuleHandle DOSCALLS.319
 import DosQueryProcAddr DOSCALLS.321
+# «Nombres de las 11 importaciones» and «Firmas de las 11 APIs» (DosResetBuffer,
+# pp. 153-154; Spec H9, «H9c», R1): only H9COS2 imports it.
+import DosResetBuffer DOSCALLS.254

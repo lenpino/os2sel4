@@ -521,6 +521,13 @@ $WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9bos2.o" "$ROOT/test/h9b/h9bos2.c"
 $WCC -fo="$OBJ/h9bsha.o" "$ROOT/test/h9b/h9bsha.c"
 link H9BOS2.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9bos2.o" "file $OBJ/h9bsha.o"
 
+# H9COS2 (Spec H9, «H9c», R1; test/h9c/README.md): the OS/2 client of the
+# writing on the FAT16 volume. Like H9BOS2, without lib/s0.c: it imports
+# DosOpen, DosWrite, DosSetFilePtr, DosResetBuffer, DosRead, DosClose and the
+# DosExit of lib/inicio.asm. It reuses the SHA-256 of test/h9b.
+$WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9cos2.o" "$ROOT/test/h9c/h9cos2.c"
+link H9COS2.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9cos2.o" "file $OBJ/h9bsha.o"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

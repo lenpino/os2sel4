@@ -12,8 +12,9 @@
  * (the three known files read whole in the read sizes of H9BOS2.EXE, with
  * the same number of reads as the ArcaOS manifest), the 8.3 names, the
  * entries the directory skips, one mutation per mount rule with its edges,
- * mutations of the directory entries and of the FAT chain (CORRUPT), and
- * failures of the device (IO_ERROR with the record of the device kept).
+ * mutations of the directory entries and of the FAT chain (CORRUPT),
+ * failures of the device (IO_ERROR with the record of the device kept) and,
+ * since H9c R1, a subdirectory in the root (skipped, NOT_FOUND).
  *
  * Layout of the template (fuentes.md, «Regions of the volume…»): the
  * partition starts at disk LBA 63 (the boot sector), FAT1 at 64, the root
@@ -893,6 +894,54 @@ static void fallas_dispositivo(void)
     }
 }
 
+/* ---- a subdirectory in the root (H9c R1; the case of «MD E:\H9CDIR»)
+ *
+ * The mutation adds what a subdirectory is made of (fatspec.pdf, p. 23 and
+ * 25): root entry 4 «H9CDIR» with ATTR_DIRECTORY, size 0 and first cluster
+ * 17 (the first free cluster of the template); 0xFFFF for cluster 17 in both
+ * FATs; and, in cluster 17, the «.» entry (cluster 17) and the «..» entry
+ * (cluster 0, the parent being the root). The PFS skips directory entries
+ * (row «H9b R2: rules of lib/files/fat16.c», choice without an observation):
+ * the name is NOT_FOUND, the other files are still found and read, and
+ * nothing is written. */
+
+static void subdirectorio(void)
+{
+    uint64_t c17 = DATOS + (17u - 2u) * 4u;
+    uint64_t n;
+
+    preparar();
+    memcpy(dir(4, 0), "H9CDIR     ", 11);
+    *dir(4, 11) = 0x10;
+    poner16(RAIZ, 4u * 32u + 26u, 17);
+    poner32(RAIZ, 4u * 32u + 28u, 0);
+    fat_poner(17, 0xFFFFu);
+    poner16(FAT1 + 251u + 17u * 2u / BLQ_SECTOR, 17u * 2u % BLQ_SECTOR, 0xFFFFu); /* FAT2 */
+    memcpy(ram.d + c17 * BLQ_SECTOR, ".          ", 11);
+    ram.d[c17 * BLQ_SECTOR + 11] = 0x10;
+    poner16(c17, 26, 17);
+    memcpy(ram.d + c17 * BLQ_SECTOR + 32, "..         ", 11);
+    ram.d[c17 * BLQ_SECTOR + 32 + 11] = 0x10;
+    poner16(c17, 32 + 26, 0);
+
+    CHECK_EQ(existe("/disk/H9CDIR"), OS_NOT_FOUND);
+    CHECK_EQ(existe("/disk/h9cdir"), OS_NOT_FOUND);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, R), OS_NOT_FOUND);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, W), OS_NOT_FOUND);
+    /* A path through the directory: the LFS refuses a name with «/» before
+     * the PFS sees it (files.c, nombre_bien_formado; D-318, one directory). */
+    CHECK_EQ(existe("/disk/H9CDIR/X"), OS_INVALID_ARGUMENT);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR/X", CREA, W), OS_INVALID_ARGUMENT);
+    /* The entries before and after it are untouched. */
+    CHECK_EQ(existe("/disk/H9A.TXT"), OS_OK);
+    CHECK_EQ(abrir(2, "/disk/VARIOS.TXT", ABRE, R), OS_OK);
+    CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(2), leido, 22400, &n), OS_OK);
+    CHECK_EQ(n, 22400);
+    CHECK(memcmp(leido, varios.d, 22400) == 0);
+    CHECK_EQ(existe("/disk/FALTA.TXT"), OS_NOT_FOUND);
+    CHECK_EQ(ram.escrituras, 0);
+}
+
 int main(void)
 {
     leer_plantilla();
@@ -907,5 +956,6 @@ int main(void)
     PRUEBA(entradas_corruptas);
     PRUEBA(cadenas);
     PRUEBA(fallas_dispositivo);
+    PRUEBA(subdirectorio);
     return PRUEBA_FIN();
 }
