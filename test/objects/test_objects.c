@@ -216,7 +216,9 @@ static void abre_y_publica(void)
 static void rechazo_no_publica(void)
 {
     static const enum os_status rechazos[] = { OS_INVALID_ARGUMENT, OS_ACCESS_DENIED, OS_NOT_FOUND, OS_ALREADY_EXISTS,
-                                               OS_BUSY, OS_NO_MEMORY, OS_QUOTA_EXCEEDED, OS_NOT_SUPPORTED };
+                                               OS_BUSY, OS_NO_MEMORY, OS_QUOTA_EXCEEDED, OS_NOT_SUPPORTED,
+                                               /* Spec H9, H9b R3: the error path of the PFS (D-332, 3) */
+                                               OS_NAME_RANGE, OS_NO_VOLUME, OS_CORRUPT, OS_IO_ERROR };
     os_handle_t h, hq;
     uint32_t accion, owner, rights, attrs, i;
 
@@ -238,9 +240,10 @@ static void respuesta_invalida(void)
     os_handle_t h, hq;
     uint32_t accion, owner, rights, attrs;
 
-    /* An unexpected status: INTERNAL, nothing published, and the owner is told to drop (BUG-002). */
+    /* An unexpected status: INTERNAL, nothing published, and the owner is told to drop (BUG-002).
+     * Since H9b R3, IO_ERROR is a rejection of the owner; PEER_CLOSED is not. */
     preparar();
-    open_st = OS_IO_ERROR;
+    open_st = OS_PEER_CLOSED;
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
     CHECK_EQ(ult.n_drop, 1);
     CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
@@ -390,7 +393,8 @@ static void duenos_invalidos(void)
 /* BUG-002: an open undone with a failing drop leaves a pending entry that proclife.exit drops. */
 static void apertura_pendiente(void)
 {
-    static const enum os_status fallas[] = { OS_OK, OS_IO_ERROR };   /* reserved rights; invalid reply */
+    /* reserved rights; invalid reply (PEER_CLOSED: since H9b R3, IO_ERROR is a rejection of the owner) */
+    static const enum os_status fallas[] = { OS_OK, OS_PEER_CLOSED };
     os_handle_t h, hq;
     uint32_t accion, owner, rights, attrs, usados = 0, n = 0, i;
 
@@ -421,7 +425,7 @@ static void apertura_pendiente(void)
     }
     /* With a drop that works, nothing stays: the index is free again. */
     preparar();
-    open_st = OS_IO_ERROR;
+    open_st = OS_PEER_CLOSED;
     CHECK_EQ(abrir(&proceso, DUENO_ARCHIVOS, &h, &accion), OS_INTERNAL);
     CHECK_EQ(ult.n_drop, 1);
     open_st = OS_OK;

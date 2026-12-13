@@ -42,6 +42,11 @@ static void formas(void)
     /* D: is the volume bootfs (D-288). */
     CHECK(igual("D:\\WTOUCH.EXE", "/bootfs/WTOUCH.EXE"));
     CHECK(igual("d:hello.exe", "/bootfs/hello.exe"));
+    /* E: is the volume disk (Spec H9, H9b R3; D-332, 7), as written. */
+    CHECK(igual("E:\\H9A.TXT", "/disk/H9A.TXT"));
+    CHECK(igual("e:h9a.txt", "/disk/h9a.txt"));
+    CHECK(igual("E:\\EA DATA. SF", "/disk/EA DATA. SF"));
+    CHECK(igual("E:\\NOMBRE-LARGO-H9A.TXT", "/disk/NOMBRE-LARGO-H9A.TXT"));
     /* Other bytes are copied (provisional). */
     CHECK(igual("\xe1x\x80", "/ram/\xe1x\x80"));
     CHECK(igual("a b.", "/ram/a b."));
@@ -54,7 +59,10 @@ static void motivos(void)
     CHECK_EQ(c("\\"), OS2NAME_VACIO);
     CHECK_EQ(c("c:\\"), OS2NAME_VACIO);
     CHECK_EQ(c("Q:\\X"), OS2NAME_UNIDAD);
-    CHECK_EQ(c("e:x"), OS2NAME_UNIDAD);
+    CHECK_EQ(c("f:x"), OS2NAME_UNIDAD);   /* e:x was UNIDAD before H9b R3 */
+    CHECK_EQ(c("F:\\H9A.TXT"), OS2NAME_UNIDAD);   /* H9b R1, case 6 */
+    CHECK_EQ(c("E:"), OS2NAME_VACIO);
+    CHECK_EQ(c("E:\\DIR\\X"), OS2NAME_RUTA);
     CHECK_EQ(c("D:"), OS2NAME_VACIO);
     CHECK_EQ(c("d:\\DIR\\X"), OS2NAME_RUTA);
     CHECK_EQ(c("1:x"), OS2NAME_CARACTER);

@@ -3,8 +3,11 @@
  * Spec H7, R1; D-116, D-254, 4; D-281, D-282, D-288). The facade reads
  * pszFileName from the guest and gives files a path «/<volume>/<name>»: the
  * drive C: (and a name without drive: the current directory is C:\) is the
- * volume ram, the drive D: the volume bootfs (D-288); any other letter is
- * UNIDAD. The name keeps the case as the program wrote it: the volume applies
+ * volume ram, the drive D: the volume bootfs (D-288); since Spec H9, H9b R3,
+ * the drive E: is the volume disk in every image (D-332, 7): without a
+ * mounted disk, files answers NO_VOLUME, which the map translates to 15, the
+ * APIRET of ArcaOS for a letter without a volume (H9b R1, case 6). Any other
+ * letter is UNIDAD. The name keeps the case as the program wrote it: the volume applies
  * its own name rules (D-282). There are no subdirectories. Bytes outside
  * ASCII are copied unchanged, which is provisional until the code page is
  * decided (Spec S12, «Modelo»).
@@ -31,6 +34,7 @@
 /* Volumes of the drives (D-288): the prefix of the path that files receives. */
 #define OS2NAME_VOLUMEN_C "/ram/"
 #define OS2NAME_VOLUMEN_D "/bootfs/"
+#define OS2NAME_VOLUMEN_E "/disk/"    /* Spec H9, H9b R3 (D-332, 7) */
 
 /* Longest path: the longest prefix and a component of CCHMAXPATHCOMP - 1. */
 #define OS2NAME_CANON_MAX (sizeof OS2NAME_VOLUMEN_D - 1u + OS2NAME_CCHMAXPATHCOMP - 1u)
@@ -41,7 +45,7 @@
 enum os2name_motivo {
     OS2NAME_OK = 0,
     OS2NAME_VACIO,      /* no name: "", «C:», «\» or «C:\» */
-    OS2NAME_UNIDAD,     /* a drive other than C: and D: */
+    OS2NAME_UNIDAD,     /* a drive other than C:, D: and E: */
     OS2NAME_RUTA,       /* a subdirectory */
     OS2NAME_COMODIN,    /* «*» or «?» */
     OS2NAME_CARACTER,   /* a control character, «"», «<», «>», «|» or «:» */

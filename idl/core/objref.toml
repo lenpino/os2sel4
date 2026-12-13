@@ -88,12 +88,16 @@ in = [
 # is the path «/<volume>/<name>» (Spec H7, R1). On OK the owner returns the object, the
 # rights the handle gets and the action taken; on any other status it keeps no
 # reference and no object. An owner without files answers NOT_SUPPORTED.
+# Spec H9, H9b R3 (review of H9b R2, 1; D-332, 3): the error path of the
+# PFS. NAME_RANGE: a name outside the limits of the volume; NO_VOLUME: a
+# volume that is not mounted; CORRUPT: inconsistent volume metadata;
+# IO_ERROR: a failure of the device.
 [[op]]
 name = "open"
 id = 4
 reply = true
 errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "BUSY", "NO_MEMORY",
-          "QUOTA_EXCEEDED", "NOT_SUPPORTED"]
+          "QUOTA_EXCEEDED", "NOT_SUPPORTED", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR"]
 in = [
   { name = "proc",   type = "procid" },
   { name = "h",      type = "handle" },

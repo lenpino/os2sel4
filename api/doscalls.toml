@@ -194,6 +194,13 @@ params = [
 # observation: an invalid pszFileName -> 487, as the other APIs; ulAttribute
 # is ignored; peaop2 other than null -> 87. 15 and 123 are not in the return
 # list of cp1.inf (toc:764) but ArcaOS gives them.
+# Spec H9, H9b R3 (D-332, precision of 12 December 2026; review of H9b R2, 1):
+# the error path of files. NAME_RANGE -> 206 (a name outside 8.3 on the FAT
+# volume, observed in ArcaOS, H9b R1, case 3); NO_VOLUME -> 15 (a letter
+# without a volume, observed, H9b R1, case 6); CORRUPT -> 26, provisional:
+# 26 is in the documented return list of DosOpen (cp1.inf, toc:764), and no
+# equivalent observation of ArcaOS exists (fuentes.md, «H9b R3: map of the
+# error path»). BUSY -> 32 was already mapped (EA DATA. SF, observed, case 4).
 [[export]]
 ordinal = 273
 name = "DosOpen"
@@ -202,7 +209,7 @@ op = "objects.open"
 on_bad_pointer = "error"
 fixed_server = { owner = "files" }
 source = "fuentes.md, «DosOpen, ordinal 273» (firma, cp1.inf toc:759 a toc:764); «Errores de DosOpen» (S12 R4)"
-status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL" }
+status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL", NAME_RANGE = "ERROR_FILENAME_EXCED_RANGE", NO_VOLUME = "ERROR_INVALID_DRIVE", CORRUPT = "ERROR_NOT_DOS_DISK" }
 params = [
   { name = "pszFileName", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_INVALID_DRIVE", RUTA = "ERROR_PATH_NOT_FOUND", COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_INVALID_NAME", LARGO = "ERROR_FILENAME_EXCED_RANGE", DIRECTORIO = "ERROR_ACCESS_DENIED" } },
   { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h", on_error = { value = 0, status = [5, 12, 110] } },
@@ -218,7 +225,11 @@ params = [
 # shorter than asked for (end of file) ends the call (D-224, 2). The console
 # answers NOT_SUPPORTED -> 1 and a device failure IO_ERROR -> 26, both
 # provisional, from the return list of DosRead (fuentes.md, «DosRead, ordinal
-# 281»: 0, 1, 5, 6, 26, 33, 232 and 234); review of the R4 stop.
+# 281»: 0, 1, 5, 6, 26, 33, 232 and 234); review of the R4 stop. Spec H9,
+# H9b R3 (D-332, precision of 12 December 2026): CORRUPT -> 26 too,
+# provisional and without an equivalent observation of ArcaOS (fuentes.md,
+# «H9b R3: map of the error path»); CORRUPT and IO_ERROR stay distinct inside
+# os2sel4.
 [[export]]
 ordinal = 281
 name = "DosRead"
@@ -226,7 +237,7 @@ kind = "remote"
 op = "io.read"
 on_bad_pointer = "error"
 source = "fuentes.md, «APIs de las sondas de S0, segunda entrega» (firma y ordinal, Control Program API, pp. 79–80); «DosRead, ordinal 281» (retornos, cp1.inf toc:1420)"
-status_map = { NOT_SUPPORTED = "ERROR_INVALID_FUNCTION", IO_ERROR = "ERROR_NOT_DOS_DISK" }
+status_map = { NOT_SUPPORTED = "ERROR_INVALID_FUNCTION", IO_ERROR = "ERROR_NOT_DOS_DISK", CORRUPT = "ERROR_NOT_DOS_DISK" }
 params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "out", size = "cbRead", from = "buf" },

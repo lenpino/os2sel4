@@ -759,6 +759,11 @@ static void dos_open(void)
     static const struct { uint64_t estado; uint32_t apiret; } estados[] = {
         { OS_INVALID_ARGUMENT, 12 }, { OS_ACCESS_DENIED, 5 }, { OS_NOT_FOUND, 110 }, { OS_ALREADY_EXISTS, 110 },
         { OS_BUSY, 32 }, { OS_NO_MEMORY, 112 }, { OS_QUOTA_EXCEEDED, 4 }, { OS_NOT_SUPPORTED, 3 },
+        /* Spec H9, H9b R3 (D-332, precision of 12 December 2026): the error path
+         * of files. 206 and 15 observed in ArcaOS (H9b R1, cases 3 and 6); 26
+         * provisional, without an equivalent observation; IO_ERROR keeps the
+         * default translation (29), there is no entry of DosOpen for it. */
+        { OS_NAME_RANGE, 206 }, { OS_NO_VOLUME, 15 }, { OS_CORRUPT, 26 }, { OS_IO_ERROR, 29 },
     };
     static char largo[300];
     unsigned i;
@@ -845,7 +850,47 @@ static void dos_open(void)
         CHECK_EQ(abrir("X", 0x01, 0x42, 0), a);
         CHECK_EQ(fg_leer32(PHF), a == 5 || a == 12 || a == 110 ? 0 : 0xEEEEEEEEu);
         CHECK_EQ(fg_leer32(PACC), 0xEEEEEEEEu);
+        CHECK_EQ(n_internos, 0);   /* none ends in gen_internal_error (review of H9b R2, 1) */
     }
+    /* E: is the volume disk (Spec H9, «H9b», «Model», 4; D-332, 7). */
+    preparar();
+    RESPUESTA(OS_NO_VOLUME);
+    CHECK_EQ(abrir("E:\\H9A.TXT", 0x01, 0x42, 0), ERROR_INVALID_DRIVE);
+    CHECK_EQ(ft_n_call, 1);
+    CHECK_EQ(ft_registros[0].msg.seg_len[0], 13);
+    CHECK(memcmp(ft_registros[0].datos[0], "/disk/H9A.TXT", 13) == 0);
+    CHECK_EQ(n_internos, 0);
+}
+
+/*
+ * DosRead (281) -> io.read (Spec S12, R4; Spec H9, H9b R3): every status of the
+ * errors list of io.read reaches its APIRET, none through gen_internal_error.
+ * Arguments: hFile, pBuffer, cbRead, pcbActual.
+ */
+static void dos_read(void)
+{
+    static const struct { uint64_t estado; uint32_t apiret; } estados[] = {
+        { OS_INVALID_HANDLE, 6 }, { OS_ACCESS_DENIED, 5 }, { OS_NOT_SUPPORTED, 1 }, { OS_IO_ERROR, 26 },
+        { OS_CORRUPT, 26 },   /* provisional, D-332 (precision of 12 December 2026) */
+    };
+    unsigned i;
+
+    for (i = 0; i < sizeof estados / sizeof estados[0]; i++) {
+        preparar();
+        RESPUESTA(estados[i].estado, 0);
+        CHECK_EQ(LLAMAR(281, 1, DATOS, 16, SALIDA), estados[i].apiret);
+        /* INVALID_HANDLE makes the route cache ask objects again (D-123), so one call or more. */
+        CHECK(ft_n_call >= 1);
+        CHECK_EQ(ft_registros[0].servidor, GEN_SERVER_CONSOLE);
+        CHECK_EQ(n_internos, 0);
+    }
+    CHECK_EQ(ERROR_NOT_DOS_DISK, 26);
+    /* A status outside the list still goes to gen_internal_error. */
+    preparar();
+    RESPUESTA(OS_PEER_CLOSED, 0);
+    CHECK_EQ(LLAMAR(281, 1, DATOS, 16, SALIDA), 0xBEEFu);
+    CHECK_EQ(n_internos, 1);
+    CHECK_EQ(ultimo_estado, OS_PEER_CLOSED);
 }
 
 int main(void)
@@ -862,5 +907,6 @@ int main(void)
     PRUEBA(dos_mutex);
     PRUEBA(privadas);
     PRUEBA(dos_open);
+    PRUEBA(dos_read);
     return PRUEBA_FIN();
 }

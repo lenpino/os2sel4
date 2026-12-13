@@ -326,6 +326,10 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
     case OS_NO_MEMORY:
     case OS_QUOTA_EXCEEDED:
     case OS_NOT_SUPPORTED:
+    case OS_NAME_RANGE:   /* Spec H9, H9b R3: the error path of the PFS (D-332, 3) */
+    case OS_NO_VOLUME:
+    case OS_CORRUPT:
+    case OS_IO_ERROR:
         tabla_cancelar(&tabla, proc, *h);
         return st;   /* the owner rejected the open */
     default:

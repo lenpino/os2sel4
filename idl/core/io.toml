@@ -75,14 +75,15 @@ out = [
 # failure. Every chunk carries the total length of the call and its own
 # offset within it, as write (Spec H7, R4; D-296, 2): an owner that waits for
 # data (a pipe) waits only on the chunk of offset 0. An owner may defer it
-# (servers.toml, defers).
+# (servers.toml, defers). CORRUPT (Spec H9, H9b R3; D-332, 3): a file whose
+# volume metadata are inconsistent (a broken chain of clusters).
 [[op]]
 name = "read"
 id = 5
 reply = true
 route = "h"
 fragment = { sum = "n", total = "total", offset = "chunk_off" }
-errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR", "CORRUPT"]
 in = [
   { name = "h", type = "handle" },
 ]

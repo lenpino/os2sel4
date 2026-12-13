@@ -409,7 +409,9 @@ class Contenido(unittest.TestCase):
         self.assertEqual(p["pcbActual"].range_error, "INTERNAL")
         # DosRead (Spec S12, R4): NOT_SUPPORTED -> 1 and IO_ERROR -> 26, provisional.
         e = self.dos[281]
-        self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_INVALID_FUNCTION", "IO_ERROR": "ERROR_NOT_DOS_DISK"})
+        # CORRUPT -> 26, provisional (Spec H9, H9b R3; D-332, precision of 12 December 2026).
+        self.assertEqual(e.status_map, {"NOT_SUPPORTED": "ERROR_INVALID_FUNCTION", "IO_ERROR": "ERROR_NOT_DOS_DISK",
+                                        "CORRUPT": "ERROR_NOT_DOS_DISK"})
         self.assertEqual([(x.nombre, x.to, x.desde) for x in e.params],
                          [("hFile", "h", None), ("pBuffer", None, "buf"), ("cbRead", None, None),
                           ("pcbActual", None, "n")])

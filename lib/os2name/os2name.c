@@ -22,7 +22,7 @@ static char mayuscula(char c)
 
 enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint32_t *largo)
 {
-    static const char vol_c[] = OS2NAME_VOLUMEN_C, vol_d[] = OS2NAME_VOLUMEN_D;
+    static const char vol_c[] = OS2NAME_VOLUMEN_C, vol_d[] = OS2NAME_VOLUMEN_D, vol_e[] = OS2NAME_VOLUMEN_E;
     const char *vol = vol_c;
     uint32_t i = 0, k, comp, nvol = sizeof vol_c - 1u;
 
@@ -32,6 +32,9 @@ enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint
         if (mayuscula(in[0]) == 'D') {
             vol = vol_d;   /* D-288 */
             nvol = sizeof vol_d - 1u;
+        } else if (mayuscula(in[0]) == 'E') {
+            vol = vol_e;   /* D-332, 7 */
+            nvol = sizeof vol_e - 1u;
         } else if (mayuscula(in[0]) != 'C') {
             return (mayuscula(in[0]) >= 'A' && mayuscula(in[0]) <= 'Z') ? OS2NAME_UNIDAD : OS2NAME_CARACTER;
         }

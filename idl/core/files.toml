@@ -21,6 +21,12 @@
 # the personality decides what a hit means (the search of DosExecPgm in the
 # current directory). ACCESS_DENIED: a caller other than the personality
 # (D-201); INVALID_ARGUMENT: an invalid path; NOT_FOUND: no entry.
+#
+# Spec H9, H9b R3 (review of H9b R2, 1 and 2; D-332, 3): both also answer the
+# statuses of the error path of the PFS: NAME_RANGE, NO_VOLUME, CORRUPT and
+# IO_ERROR. exists answers BUSY for «EA DATA. SF» of a FAT volume; that answer
+# is provisional, and the semantics observed for DosOpen is not extended to
+# the operations of the personality that use exists.
 
 [service]
 name = "files"
@@ -32,7 +38,8 @@ callers = ["personality"]
 name = "hold"
 id = 1
 reply = true
-errors = ["INVALID_ARGUMENT", "NOT_FOUND", "ACCESS_DENIED", "BUSY", "QUOTA_EXCEEDED"]
+errors = ["INVALID_ARGUMENT", "NOT_FOUND", "ACCESS_DENIED", "BUSY", "QUOTA_EXCEEDED", "NAME_RANGE", "NO_VOLUME",
+          "CORRUPT", "IO_ERROR"]
 in = [
   { name = "proc", type = "procid" },
   { name = "mode", type = "u32" },
@@ -43,7 +50,8 @@ in = [
 name = "exists"
 id = 2
 reply = true
-errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND"]
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
+          "BUSY"]
 in = [
   { name = "name", type = "bytes", max = 264 },
 ]
