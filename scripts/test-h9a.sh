@@ -146,15 +146,21 @@ for N in 1 2; do
         python3 -I "$ROOT/scripts/h9a.py" serial "$CORRIDA/serial-$N.log" "$N" || echo "rc=1"
     } > "$RESUMEN"
     log_contiene '^rc=1$' "$RESUMEN" && RC=1
-    # The identifier of the first boot is the one both boots must show.
-    if [ "$N" = 1 ]; then
-        ID=$(sed -n 's/^id=//p' "$RESUMEN")
-    elif [ "$(sed -n 's/^id=//p' "$RESUMEN")" != "$ID" ]; then
-        echo "FALLA  el arranque 2 no muestra el id del arranque 1 ($ID)" >> "$RESUMEN"
+    # The identifier of the first boot is the one both boots must show. An
+    # empty identifier in either boot is a failure, and the image verifier
+    # always gets --id, so the pattern check is never skipped (BUG-018).
+    ID_N=$(sed -n 's/^id=//p' "$RESUMEN")
+    if [ -z "$ID_N" ]; then
+        echo "FALLA  el arranque $N no muestra el identificador de la corrida" >> "$RESUMEN"
         RC=1
     fi
-    ARGS=()
-    [ -n "$ID" ] && ARGS+=(--id "$ID")
+    if [ "$N" = 1 ]; then
+        ID=$ID_N
+    elif [ "$ID_N" != "$ID" ]; then
+        echo "FALLA  el arranque 2 muestra el id «$ID_N», no el del arranque 1 («$ID»)" >> "$RESUMEN"
+        RC=1
+    fi
+    ARGS=(--id "$ID")
     [ "$N" = 2 ] && ARGS+=(--igual "$TRAS1")
     {
         echo "== imagen tras el arranque $N (scripts/h9a.py imagen)"

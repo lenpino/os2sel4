@@ -154,6 +154,12 @@ def serial(ruta, arranque):
     ok(part is not None and part.get("igual") == "1", f"sector de arranque de la partición igual a la plantilla: {part}")
     ar = una("arranque=")
     ok(ar is not None and ar.get("arranque") == str(arranque), f"arranque número {arranque}: {ar}")
+    # The run identifier is required: without it the host could not check
+    # the pattern of the authorized sectors (BUG-018). The first boot takes
+    # it from the TSC with bit 0 set, so it is never 0.
+    ident_ok = ar is not None and re.fullmatch(r"0x[0-9a-fA-F]+", ar.get("id", "")) is not None and \
+        int(ar["id"], 16) & 1 == 1
+    ok(ident_ok, f"identificador de la corrida en la línea «H9A arranque=»: {ar.get('id') if ar else None}")
     if arranque == 1:
         rel = una("releido ")
         ok(rel is not None and rel.get("igual") == "1", f"relectura igual a lo escrito: {rel}")
@@ -184,6 +190,10 @@ def main(a):
         resto = a[3:]
         while resto:
             if resto[0] == "--id" and len(resto) >= 2:
+                # An empty or malformed identifier is a failure, not a skipped check (BUG-018).
+                if re.fullmatch(r"0x[0-9a-fA-F]+", resto[1]) is None:
+                    print(f"FALLA  identificador de la corrida inválido: «{resto[1]}»")
+                    return 1
                 ident = int(resto[1], 16)
             elif resto[0] == "--igual" and len(resto) >= 2:
                 igual = resto[1]
