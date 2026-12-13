@@ -129,3 +129,16 @@ Outside H9; it does not block H9b. Not an intermittent failure.
   and whether citations should carry a stable locator (for example the
   heading path or a hash of the passage).
 
+## I-7. The link of `os2` depends on `OS2_ESTADISTICAS`
+
+Outside the functional scope of H9; nothing is broken today.
+
+- **Symptom:** the image `h9b` did not link `os2` until it defined
+  `OS2_ESTADISTICAS` (H9b R3, `docs/investigacion/h9/2026-12-12-h9b-r3/README.md`).
+  Every image that builds `os2` defines that macro today, so none fails;
+  a future image without it would not link.
+- **Appearance:** H9b R3, 12 December 2026.
+- **Status:** open. Proposed fix (not applied): make `os2sel4_clients`
+  depend on `kal42_objclient`. It moves no code but relinks every image, so
+  it belongs to a maintenance after H9 closes, with `ci.sh --run`.
+
