@@ -1,0 +1,150 @@
+lib/files: 381 muertos, 66 sobrevivientes, 20 inválidos, 80 sin cobertura, puntuación 85.2 %
+
+lib/files/files.c:106 [REL] < -> <=    if (largo < 2 || ruta[0] != '/')
+lib/files/files.c:106 [LIM] 2 -> 3    if (largo < 2 || ruta[0] != '/')
+lib/files/files.c:108 [REL] < -> <=    for (fin = 1; fin < largo && ruta[fin] != '/'; fin++)
+lib/files/files.c:150 [REL] > -> >=    return l > v->reservado ? l - v->reservado : 0;
+lib/files/files.c:184 [REL] < -> <=    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+lib/files/files.c:190 [REL] < -> <=    for (i = 0; i < FILES_MAX_RETENCIONES; i++) {
+lib/files/files.c:193 [REL] == -> !=    if (r->usado && r->vol == vol && r->id == id && (niega(r->niega, acceso) || niega(n, r->acceso)))
+lib/files/files.c:227 [LIM] 0 -> 1    if (!disposicion_valida(d) || !modo_valido(modo) || largo == 0 || largo > FILES_RUTA_MAX)
+lib/files/files.c:271 [REL] > -> >=    if (cbfile > pfs->cap->tam_max || (cbfile > antes && cbfile - antes > files_libre(fs, vol)))
+lib/files/files.c:317 [LIM] 0 -> 1    if (!modo_valido(modo) || (modo & GEN_OBJREF_MODE_DEVICE) || largo == 0 || largo > FILES_RUTA_MAX)
+lib/files/files.c:351 [LIM] 0 -> 1    if (largo == 0 || largo > FILES_RUTA_MAX)
+lib/files/files.c:364 [REL] >= -> >    if (k >= FILES_MAX_ABIERTOS || !fs->ab[k].usado)
+lib/files/files.c:384 [REL] < -> <=    for (i = 0; i < FILES_MAX_ABIERTOS; i++) {
+lib/files/files.c:419 [REL] < -> <=    for (i = 0; i < fs->max_ranuras; i++)
+lib/files/files.c:444 [REL] >= -> >    if (os_objid_v(obj) >= FILES_MAX_ABIERTOS || !fs->ab[os_objid_v(obj)].usado)
+lib/files/files.c:473 [REL] > -> >=    crece = o->pos + total > tam ? o->pos + total - tam : 0;
+lib/files/files.c:481 [REL] > -> >=    crece = fin > tam ? fin - tam : 0;
+lib/files/files.c:482 [REL] < -> <=    de_reserva = crece < r->bytes ? crece : r->bytes;
+lib/files/files.c:496 [DEL] liberar(fs, r); -> ;    liberar(fs, r);
+lib/files/files.c:528 [REL] < -> <=    quedan = o->pos < tam ? tam - o->pos : 0;
+lib/files/files.c:529 [REL] < -> <=    m = quedan < cap ? quedan : cap;
+lib/files/files.c:566 [REL] < -> <=    if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
+lib/files/files.c:566 [LIM] 0 -> 1    if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
+lib/files/files.c:566 [REL] > -> >=    if ((off < 0 && base + off < 0) || (off > 0 && base > INT64_MAX - off))
+lib/files/ram.c:47 [REL] > -> >=    uint32_t ultimo, i, falta = nb > a->bloques ? nb - a->bloques : 0, b = r->libre;
+lib/files/ram.c:49 [REL] < -> <=    for (i = 0; i < falta; i++) {
+lib/files/ram.c:104 [REL] < -> <=    for (i = 0; i < FILES_MAX_ARCHIVOS; i++) {
+lib/files/ram.c:153 [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/ram.c:170 [REL] < -> <=    m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
+lib/files/ram.c:185 [REL] <= -> <    if (nuevo <= a->tam)
+lib/files/ram.c:201 [REL] < -> <=    m = FILES_BLOQUE - en < n ? FILES_BLOQUE - en : n;
+lib/files/ram.c:234 [REL] < -> <=    sig[i] = i + 1 < r->nbloques ? i + 1 : FILES_NADA;
+lib/files/bootfs.c:22 [REL] < -> <=    for (i = 0; i < e->name_len; i++) {
+lib/files/bootfs.c:44 [REL] <= -> <    if (en_raiz(&e) && antes <= UINT32_MAX &&
+lib/files/bootfs.c:66 [REL] > -> >=    if (!entrada(ctx, id, &e) || pos > e.size || n > e.size - pos)
+lib/files/bootfs.c:68 [REL] < -> <=    for (i = 0; i < n; i++)
+lib/files/fat16.c:225 [LIM] 0 -> 1    if (largo > 0 && n[largo - 1] == '.')
+lib/files/fat16.c:287 [REL] < -> <=    for (k = 0; k < DIR_POR_SECTOR && e < f->raiz_entradas; k++, e++) {
+lib/files/fat16.c:325 [REL] < -> <=    return id < FAT16_RAIZ_MAX && f->ent[id].visto ? f->ent[id].tam : 0;
+lib/files/fat16.c:362 [REL] >= -> >    if (id >= FAT16_RAIZ_MAX || !f->ent[id].visto || fin > f->ent[id].tam)
+lib/files/fat16.c:371 [REL] > -> >=    desde = pos > ini ? pos : ini;
+lib/files/fat16.c:372 [REL] < -> <=    hasta = fin < ini + bytes_clus ? fin : ini + bytes_clus;
+lib/files/fat16.c:379 [REL] > -> >=    if (m > hasta - desde)
+lib/files/fat16.c:390 [REL] >= -> >    if (k >= f->clusters)
+lib/files/fat16.c:507 [REL] > -> >=    if (c < 2 || c > f->clusters + 1)
+lib/files/fat16.c:511 [REL] >= -> >    if ((i + 1 < necesarios) == (v >= FAT16_FIN))
+lib/files/fat16.c:530 [REL] <= -> <    for (*libre = 0; c <= f->clusters + 1; c++) {
+lib/files/fat16.c:618 [REL] < -> <=    return id < FAT16_RAIZ_MAX && id < f->raiz_entradas && f->ent[id].visto;
+lib/files/fat16.c:618 [REL] < -> <=    return id < FAT16_RAIZ_MAX && id < f->raiz_entradas && f->ent[id].visto;
+lib/files/fat16.c:639 [REL] >= -> >    if (corto[i] >= 'a' && corto[i] <= 'z')
+lib/files/fat16.c:639 [REL] <= -> <    if (corto[i] >= 'a' && corto[i] <= 'z')
+lib/files/fat16.c:642 [REL] < -> <=    for (s = 0, e = 0; s < f->raiz_sectores; s++) {
+lib/files/fat16.c:645 [REL] < -> <=    for (k = 0; k < DIR_POR_SECTOR && e < f->raiz_entradas; k++, e++) {
+lib/files/fat16.c:650 [REL] < -> <=    for (i = 0; i < DIR_ENTRADA; i++)
+lib/files/fat16.c:687 [REL] > -> >=    if (nuevo > UINT32_MAX)
+lib/files/fat16.c:704 [LIM] 0 -> 1    if (k > 0 && f->ent[id].tam % bytes_por_cluster(f) != 0) {
+lib/files/fat16.c:708 [REL] < -> <=    for (i = 0, c = primero_nuevo; i < m; i++, c++) {
+lib/files/fat16.c:731 [REL] < -> <=    for (i = 0; i < m + (ultimo != 0); i++) {
+lib/files/fat16.c:731 [LIM] 0 -> 1    for (i = 0; i < m + (ultimo != 0); i++) {
+lib/files/fat16.c:777 [REL] > -> >=    if (cuantos > fin - desde)
+lib/files/fat16.c:779 [REL] < -> <=    if (cuantos < BLQ_SECTOR && (st = leer_sector(f, lba, f->sector)) != OS_OK)
+lib/files/fat16.c:784 [REL] >= -> >    if (ini_sector + i >= tam_archivo)
+lib/files/fat16.c:790 [REL] < -> <=    if (desde < fin && desde % bc == 0) {
+lib/files/fat16.c:870 [REL] < -> <=    if (id + 1 < f->raiz_entradas) {
+lib/files/fat16.c:880 [REL] < -> <=    for (i = 0; i < DIR_ENTRADA; i++)
+lib/files/fat16.c:885 [REL] != -> ==    if ((st = escribir_sector(f, lba, f->sector)) != OS_OK)
+
+sin cobertura:
+lib/files/files.c:20 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/files.c:23 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/files.c:25 (sin registro de gcov) [RET] 1 -> 0    return 1;
+lib/files/files.c:56 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/files.c:59 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/files.c:61 (sin registro de gcov) [RET] 1 -> 0    return 1;
+lib/files/files.c:77 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:80 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:83 (sin registro de gcov) [RET] OS_QUOTA_EXCEEDED -> OS_OK    return OS_QUOTA_EXCEEDED;
+lib/files/files.c:117 (sin registro de gcov) [RET] OS_NO_VOLUME -> OS_OK    return OS_NO_VOLUME;
+lib/files/files.c:121 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:123 (sin registro de gcov) [RET] OS_NAME_RANGE -> OS_OK    return OS_NAME_RANGE;
+lib/files/files.c:196 (sin registro de gcov) [RET] 1 -> 0    return 1;
+lib/files/files.c:228 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:231 (sin registro de gcov) [RET] OS_NOT_SUPPORTED -> OS_OK    return OS_NOT_SUPPORTED;
+lib/files/files.c:235 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;
+lib/files/files.c:246 (sin registro de gcov) [RET] OS_NOT_FOUND -> OS_OK    return OS_NOT_FOUND;
+lib/files/files.c:248 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+lib/files/files.c:250 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;   /* cp1.inf, toc:759 */
+lib/files/files.c:254 (sin registro de gcov) [RET] OS_ALREADY_EXISTS -> OS_OK    return OS_ALREADY_EXISTS;
+lib/files/files.c:256 (sin registro de gcov) [RET] OS_BUSY -> OS_OK    return OS_BUSY;
+lib/files/files.c:258 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+lib/files/files.c:266 (sin registro de gcov) [RET] OS_QUOTA_EXCEEDED -> OS_OK    return OS_QUOTA_EXCEEDED;
+lib/files/files.c:318 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:325 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;
+lib/files/files.c:327 (sin registro de gcov) [RET] OS_BUSY -> OS_OK    return OS_BUSY;
+lib/files/files.c:331 (sin registro de gcov) [RET] OS_QUOTA_EXCEEDED -> OS_OK    return OS_QUOTA_EXCEEDED;
+lib/files/files.c:352 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:383 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;
+lib/files/files.c:394 (contador 0) [REL] == -> !=    return st == OS_ACCESS_DENIED ? OS_ACCESS_DENIED : OS_QUOTA_EXCEEDED;
+lib/files/files.c:445 (contador 0) [RET] OS_INVALID_HANDLE -> OS_OK    return OS_INVALID_HANDLE;
+lib/files/files.c:466 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/files.c:470 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;     /* cbWrite = 0: no effect on the file or the position (cp1.inf, toc:2002) */
+lib/files/files.c:475 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;   /* D-255 (1): 0 bytes, nothing changes */
+lib/files/files.c:564 (sin registro de gcov) [RET] OS_INVALID_REQUEST -> OS_OK    return OS_INVALID_REQUEST;
+lib/files/files.c:567 (sin registro de gcov) [RET] OS_INVALID_ARGUMENT -> OS_OK    return OS_INVALID_ARGUMENT;
+lib/files/ram.c:51 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/ram.c:67 (sin registro de gcov) [RET] 1 -> 0    return 1;
+lib/files/ram.c:112 (sin registro de gcov) [RET] OS_NOT_FOUND -> OS_OK    return OS_NOT_FOUND;
+lib/files/ram.c:124 (sin registro de gcov) [RET] OS_NO_MEMORY -> OS_OK    return OS_NO_MEMORY;
+lib/files/ram.c:186 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/ram.c:188 (sin registro de gcov) [RET] OS_NO_MEMORY -> OS_OK    return OS_NO_MEMORY;
+lib/files/bootfs.c:24 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/bootfs.c:51 (sin registro de gcov) [RET] OS_NOT_FOUND -> OS_OK    return OS_NOT_FOUND;
+lib/files/bootfs.c:67 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;   /* not reached: the LFS asks within the size (pfs.h) */
+lib/files/bootfs.c:70 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:89 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:187 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:201 (sin registro de gcov) [RET] 1 -> 0    return 1;
+lib/files/fat16.c:204 (sin registro de gcov) [RET] 1 -> 0    return 1;
+lib/files/fat16.c:206 (sin registro de gcov) [RET] 0 -> 1    return 0;
+lib/files/fat16.c:231 (sin registro de gcov) [RET] OS_INVALID_NAME -> OS_OK    return OS_INVALID_NAME;
+lib/files/fat16.c:234 (sin registro de gcov) [RET] OS_INVALID_NAME -> OS_OK    return OS_INVALID_NAME;
+lib/files/fat16.c:242 (sin registro de gcov) [RET] OS_NAME_RANGE -> OS_OK    return OS_NAME_RANGE;
+lib/files/fat16.c:251 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:292 (sin registro de gcov) [RET] OS_NOT_FOUND -> OS_OK    return OS_NOT_FOUND;
+lib/files/fat16.c:299 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;   /* never a file with the name of a directory */
+lib/files/fat16.c:303 (sin registro de gcov) [RET] OS_BUSY -> OS_OK    return OS_BUSY;
+lib/files/fat16.c:318 (sin registro de gcov) [RET] OS_NOT_FOUND -> OS_OK    return OS_NOT_FOUND;
+lib/files/fat16.c:361 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:363 (contador 0) [RET] OS_INTERNAL -> OS_OK    return OS_INTERNAL;   /* not reached: the LFS asks within the size of an id of buscar */
+lib/files/fat16.c:391 (sin registro de gcov) [RET] OS_CORRUPT -> OS_OK    return OS_CORRUPT;   /* one more cluster than the volume has */
+lib/files/fat16.c:421 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:434 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:512 (sin registro de gcov) [RET] OS_CORRUPT -> OS_OK    return OS_CORRUPT;   /* an end mark too early, or none at the last cluster */
+lib/files/fat16.c:540 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:587 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:666 (sin registro de gcov) [RET] OS_DIRECTORY_FULL -> OS_OK    return OS_DIRECTORY_FULL;
+lib/files/fat16.c:684 (sin registro de gcov) [RET] OS_INTERNAL -> OS_OK    return OS_INTERNAL;   /* not reached: the LFS passes an id of buscar or crear */
+lib/files/fat16.c:686 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:688 (sin registro de gcov) [RET] OS_NO_MEMORY -> OS_OK    return OS_NO_MEMORY;   /* DIR_FileSize has 32 bits (p. 23) */
+lib/files/fat16.c:699 (sin registro de gcov) [RET] OS_NO_MEMORY -> OS_OK    return OS_NO_MEMORY;
+lib/files/fat16.c:758 (contador 0) [RET] OS_INTERNAL -> OS_OK    return OS_INTERNAL;   /* not reached: the LFS writes within the size */
+lib/files/fat16.c:760 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:796 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:820 (sin registro de gcov) [RET] OS_OK -> OS_INTERNAL    return OS_OK;
+lib/files/fat16.c:836 (sin registro de gcov) [RET] OS_INTERNAL -> OS_OK    return OS_INTERNAL;   /* not reached: the LFS passes an id of buscar */
+lib/files/fat16.c:840 (sin registro de gcov) [RET] OS_ACCESS_DENIED -> OS_OK    return OS_ACCESS_DENIED;
+lib/files/fat16.c:863 (sin registro de gcov) [RET] OS_INTERNAL -> OS_OK    return OS_INTERNAL;   /* not reached: the LFS passes an id of crear */
+lib/files/fat16.c:900 (sin registro de gcov) [RET] 0 -> 1    return 0;   /* the failure stays in diag and fallas for COM2 */

@@ -570,7 +570,7 @@ static void caso_d(void)
     uint32_t c, i, ceros = 1, accion = 0;
 
     preparar();
-    for (c = 17; c < 20; c++)
+    for (c = 17; c < 21; c++)
         memset(cluster(c), 0xAA, BC);
     CHECK_EQ(abrir_p(P1, 1, "/disk/H9CD.TXT", NUEVO, RW, 5000, &accion), OS_OK);
     CHECK_EQ(accion, GEN_OBJREF_ACTION_CREATED);
@@ -582,7 +582,8 @@ static void caso_d(void)
             ceros &= cluster(c)[i] == 0;
     }
     CHECK(ceros);
-    CHECK_EQ(memcmp(cluster(20), "\0\0\0\0", 4), 0);
+    CHECK_EQ(cluster(20)[0], 0xAA);   /* the next free cluster is not touched */
+    CHECK_EQ(cluster(20)[BC - 1u], 0xAA);
     CHECK_EQ(fat_de(FAT1, 19), 0xFFFF);
     cerrar(1);
     CONSISTENTE();
@@ -714,6 +715,8 @@ static void raiz_llena(void)
     CHECK_EQ(abrir(1, "/disk/OTRO.TXT", NUEVO, W), OS_OK);
     CHECK_EQ(entrada("OTRO    TXT"), 100);
     cerrar(1);
+    CHECK_EQ(abrir(1, "/disk/G0097.TXT", ABRE, R), OS_OK);   /* entry 101, untouched */
+    cerrar(1);
 }
 
 /* A seek past the end, then a write: the gap is zero on the disk (D-334, 7). */
@@ -786,9 +789,11 @@ static void orden(void)
     m = ram.nzonas;
     CHECK_EQ(pfs.crecer(pfs.ctx, id, 1), OS_OK);
     CHECK(en_orden(m));
+    CHECK_EQ(ram.nzonas - m, 7);   /* 4 zero sectors, FAT1, FAT2 and the entry: nothing more */
     m = ram.nzonas;
     CHECK_EQ(pfs.quitar(pfs.ctx, id), OS_OK);
     CHECK(en_orden(m));
+    CHECK_EQ(pfs.tam(pfs.ctx, id), 0);
     CONSISTENTE();
     /* A chain whose new clusters cross a sector of the FAT (256 entries each):
      * a file grown over clusters 250 to 260. */
@@ -1154,7 +1159,7 @@ static void primer_trozo_sin_clusteres(void)
     CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, RW), OS_OK);
     CHECK_EQ(mover(1, 40), OS_OK);
     ram.escrituras = 0;
-    CHECK_EQ(escribir_p(P1, 0, 1, fuente, 3u * BC, 65536, &s), OS_OK);
+    CHECK_EQ(escribir_p(P1, 0, 1, fuente, 3u * BC, 4096, &s), OS_OK);   /* two chunks; the first needs 3 clusters */
     CHECK_EQ(s, 0);
     CHECK_EQ(posicion(1), 40);
     CHECK_EQ(ram.escrituras, 0);   /* crecer is atomic: nothing written */
@@ -1180,6 +1185,72 @@ static void deshacer(void)
     CONSISTENTE();
 }
 
+/* Edges that the cases above do not reach. */
+static void bordes(void)
+{
+    uint64_t s, n;
+    uint32_t id = 0, i, ceros = 1;
+
+    /* The last cluster of the volume (CountofClusters + 1 = 64 111), the only free one. */
+    reiniciar();
+    for (i = 17; i < CLUSTERS + 1u; i++)
+        fat_ambas(i, 0xFFF7);
+    montar_en(FAT16_MODO_ESCRITURA);
+    CHECK_EQ(files_libre(&fs, vol), BC);
+    CHECK_EQ(abrir(1, "/disk/ULTIMO.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"fin", 3, &s), OS_OK);
+    CHECK_EQ(s, 3);
+    CHECK_EQ(fat_de(FAT1, CLUSTERS + 1u), 0xFFFF);
+    /* Within the cluster, but no cluster is free: refused as D-255 (1), the
+     * behaviour recorded in espacio, case c. */
+    CHECK_EQ(escribir(1, (const uint8_t *)"mas", 3, &s), OS_OK);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(leer_todo(1, &n), OS_OK);
+    CHECK_EQ(n, 3);
+    cerrar(1);
+    CONSISTENTE();
+    /* A chain that ends with 0xFFF8, the lowest end mark (p. 18), as another system may write. */
+    preparar();
+    fat_ambas(13, 0xFFF8);
+    CHECK_EQ(abrir(1, "/disk/VARIOS.TXT", ABRE, RW), OS_OK);
+    CHECK_EQ(mover(1, 22400), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"z", 1, &s), OS_OK);
+    CHECK_EQ(s, 1);
+    cerrar(1);
+    CONSISTENTE();
+    /* The letters at both ends of a to z become upper case. */
+    preparar();
+    CHECK_EQ(abrir(1, "/disk/az09_.a_z", NUEVO, W), OS_OK);
+    cerrar(1);
+    CHECK(entrada("AZ09_   A_Z") < 512);
+    CONSISTENTE();
+    /* A file of 1 byte grown: the old bytes after it in its cluster become zero. */
+    preparar();
+    CHECK_EQ(abrir(1, "/disk/UNO.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"1", 1, &s), OS_OK);
+    memset(cluster(17) + 1, 0x66, BC - 1u);
+    CHECK_EQ(mover(1, 10), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"2", 1, &s), OS_OK);
+    for (i = 1; i < 10; i++)
+        ceros &= cluster(17)[i] == 0;
+    for (i = 11; i < BC; i++)
+        ceros &= cluster(17)[i] == 0;
+    CHECK(ceros);
+    cerrar(1);
+    /* An overwrite that does not grow: the byte at the size, in the written sector, becomes zero. */
+    preparar();
+    cluster(2)[40] = 0x77;
+    cluster(2)[511] = 0x77;
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, RW), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"O", 1, &s), OS_OK);
+    CHECK_EQ(cluster(2)[0], 'O');
+    CHECK_EQ(cluster(2)[39], plantilla[((uint64_t)DATOS) * BLQ_SECTOR + 39u]);
+    CHECK_EQ(cluster(2)[40], 0);
+    CHECK_EQ(cluster(2)[511], 0);
+    cerrar(1);
+    (void)id;
+}
+
 int main(void)
 {
     leer_plantilla();
@@ -1198,6 +1269,7 @@ int main(void)
     espacio();
     primer_trozo_sin_clusteres();
     deshacer();
+    bordes();
     printf("fat16 escritura: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(ram.d);
