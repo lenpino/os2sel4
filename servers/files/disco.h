@@ -1,8 +1,9 @@
 /*
  * The volume disk of the files server (Spec H9, «H9b», «Model», 3; D-331,
  * D-332). Built into files only in the images that declare the ports of the
- * primary ATA channel (h9b and h9bn, OS2_FILES_DISCO); production does not
- * change.
+ * primary ATA channel (h9b, h9bn, h9c and h9cn, OS2_FILES_DISCO); production
+ * does not change. Since H9c R3 the volume is mounted read/write (D-334, 12);
+ * in h9c, OS2_FILES_FALLA_MARCA adds the two injections of disco.c.
  *
  * files_disco_montar runs IDENTIFY on the ATA PIO backend, opens the
  * partition with blq_particion_abrir (the only use of the raw device,

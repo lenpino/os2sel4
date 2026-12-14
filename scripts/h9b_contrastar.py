@@ -11,9 +11,12 @@ Manifests:
               neutral statuses, on COM2.
 
 Rules (Spec H9, «H9b», and the instruction of R3):
-  * B OS/2 = oracle, except the expected difference of case 5 (an open for
-    writing: ArcaOS writable, os2sel4 read-only in H9b) and ulAction of the
-    failed opens (ArcaOS leaves an unrelated value; os2sel4 does not write it).
+  * B OS/2 = oracle, except ulAction of the failed opens (ArcaOS leaves an
+    unrelated value; os2sel4 does not write it). Since H9c R3 (D-334, 12) the
+    volume is read/write, and case 5 (an open of E:\\H9A.TXT for writing) must
+    match the oracle too. --solo-lectura restores the expected difference of
+    case 5 of H9b, for the runs of H9b R3 (read-only) that the host tests of
+    the verifiers use (test/host/test_h9_verificadores.py).
   * A native = B native, every field.
   * B native = B OS/2 once the neutral statuses are translated with the map
     of api/doscalls.toml (DosOpen, DosRead, DosClose; the default translation
@@ -40,7 +43,7 @@ ORACULO = RAIZ / "docs/investigacion/h9/2026-12-11-h9b-r1"
 CAMPOS = ("name", "chunk", "open", "action", "read", "reads", "close", "size", "sha256")
 LINEA = re.compile(r'^(H9BN?) (\S+) name="([^"]*)" chunk=(\d+) open=(\S+) action=(0x[0-9A-F]{8}) read=(\S+) '
                    r'reads=(\d+) close=(\S+) size=(\d+)(?: limit=1)? sha256=([0-9a-f]{64})\s*$')
-EXPECTED_DIFFERENCE = "5.escritura"
+EXPECTED_DIFFERENCE = "5.escritura"   # only with --solo-lectura (the read-only runs of H9b)
 
 
 def leer_manifiesto(ruta, prefijo):
@@ -147,6 +150,11 @@ def comparar(res, nombre, a, b, con_accion, diferencia_esperada=()):
             res.falla(f"{nombre}: {i}: " + ", ".join(f"{c} {a[i][c]} / {b[i][c]}" for c in distintos))
 
 
+def esperadas(args):
+    """The expected differences: case 5 only for a read-only run of H9b (--solo-lectura)."""
+    return (EXPECTED_DIFFERENCE,) if args.solo_lectura else ()
+
+
 def oraculo():
     a, oa, la, fa = leer_manifiesto(ORACULO / "H9B-A.TXT", "H9B")
     b, ob, lb, fb = leer_manifiesto(ORACULO / "H9B-B.TXT", "H9B")
@@ -175,7 +183,7 @@ def completo(res, nombre, ruta, prefijo):
 def cmd_os2(args):
     res = Resultado()
     b = completo(res, "OS/2 B", args.com1, "H9B")
-    comparar(res, "OS/2 B = oráculo", oraculo(), b, con_accion=True, diferencia_esperada=(EXPECTED_DIFFERENCE,))
+    comparar(res, "OS/2 B = oráculo", oraculo(), b, con_accion=True, diferencia_esperada=esperadas(args))
     return res.rc
 
 
@@ -184,7 +192,7 @@ def cmd_nativo(args):
     n = completo(res, "nativo", args.com2, "H9BN")
     mapa = Mapa()
     comparar(res, "nativo tras el mapa = oráculo", oraculo(), {i: mapa.traducir(c) for i, c in n.items()},
-             con_accion=True, diferencia_esperada=(EXPECTED_DIFFERENCE,))
+             con_accion=True, diferencia_esperada=esperadas(args))
     return res.rc
 
 
@@ -194,7 +202,7 @@ def cmd_todos(args):
     os2 = completo(res, "OS/2 B", args.os2_b, "H9B")
     na = completo(res, "nativo A", args.nativo_a, "H9BN")
     nb = completo(res, "nativo B", args.nativo_b, "H9BN")
-    comparar(res, "OS/2 B = oráculo", oraculo(), os2, con_accion=True, diferencia_esperada=(EXPECTED_DIFFERENCE,))
+    comparar(res, "OS/2 B = oráculo", oraculo(), os2, con_accion=True, diferencia_esperada=esperadas(args))
     comparar(res, "nativo A = nativo B", na, nb, con_accion=True)
     for i in sorted(set(na) & set(nb)):
         if na[i]["action"] != nb[i]["action"]:
@@ -235,6 +243,8 @@ def cmd_medidas(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--solo-lectura", action="store_true",
+                   help="case 5 is an expected difference (runs of H9b, before the read/write mode of H9c R3)")
     sub = p.add_subparsers(dest="orden", required=True)
     s = sub.add_parser("os2")
     s.add_argument("com1")

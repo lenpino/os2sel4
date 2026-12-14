@@ -57,29 +57,40 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   abort is accepted and recorded (D-331, 5).
 - The logic is plain C, tested in the host over a simulated device
   (`test/ata/`); the seL4 port accesses are in `arch/x86_64/ata_puertos.c`.
-- The images h9a (`test/h9a/`), h9b (`test/h9b/`) and h9bn (`test/h9bn/`)
-  build it into `files`; production does not. The ATA
+- The images h9a (`test/h9a/`), h9b (`test/h9b/`), h9bn (`test/h9bn/`),
+  h9c (`test/h9c/`) and h9cn (`test/h9cn/`) build it into `files`;
+  production does not. The ATA
   values and their sources are in `docs/fuentes.md`, «ATA PIO». The I/O
   addresses of the primary channel are not from ATA/ATAPI-6: they were
   observed in A and B and are valid only there (D-319).
 
 ## The volume disk (Spec H9, «H9b», R3)
 
-- `disco.c`, compiled with `OS2_FILES_DISCO` only in the images h9b and
-  h9bn, which declare the ports of the primary ATA channel in their
+- `disco.c`, compiled with `OS2_FILES_DISCO` only in the images h9b, h9bn,
+  h9c and h9cn, which declare the ports of the primary ATA channel in their
   `servers.toml`. Production does not change.
 - At start, after `ram` and `bootfs`, `files_disco_montar` runs IDENTIFY,
   opens the partition with `blq_particion_abrir` (the only use of the raw
   device; D-331, precision of 11 December 2026) and mounts the FAT16 volume
-  of the view (`lib/files/fat16.c`) as `disk`. COM2 gets `files: disco
+  of the view (`lib/files/fat16.c`) as `disk`, read/write since H9c R3
+  (D-334, 12; read-only before). COM2 gets `files: disco
   identify sectores=<n>` and `files: disco montado volumen=disk inicio=…
   sectores=… clusters=… raiz=… datos=…`. Any refusal leaves `files` without
   `disk`, with `files: disco sin montar motivo=<identify|mbr|fat16|
   files_montar> valor=<n>` and the record of the device when there is one;
   `ram` and `bootfs` are not affected, and `E:` then gives `NO_VOLUME`.
-- After every `objref.open`, `files.hold`, `files.exists` and `io.read`, a new
+- After every `objref.open`, `files.hold`, `files.exists` and `io.read`, and
+  since H9c R3 after every `io.write` and `io.flush`, a new
   failure of the device recorded by the PFS goes to COM2 as `files: disco
   falla fallas=<n>` with its record (D-332, 3).
+- With `OS2_FILES_FALLA_MARCA` (h9c only; Spec H9, «H9c», R3, item 3), two
+  injections for the end-to-end checks of `DosWrite`: a view over the
+  partition refuses, as the device would, the write of a sector that starts
+  with the 16 bytes `H9C-FALLA-DISCO!` (`files: disco falla inyectada
+  lba=<n>`), and the PFS of `disk`, wrapped, answers `NO_MEMORY` to every
+  growth of `TARDE.TXT` beyond 32 768 bytes without touching the volume
+  (`files: disco sin espacio inyectado tam=<n>`). `H9CR3.EXE` is the only
+  program that writes that mark or that name (`test/h9c/README.md`).
 - With `OS2_FILES_MEDIDA` (h9bn only; D-324), the TSC cycles of each
   `objref.open` of a path of `/disk` and of each `io.read` of a handle of
   `disk` are recorded and written as `files: medida op=open|read

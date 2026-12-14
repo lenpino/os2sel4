@@ -12,7 +12,7 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
 | `pfs.h` | La interfaz LFS ↔ PFS (Spec SF, interfaz 2): capacidades del volumen y operaciones que copian a búferes del llamador. |
 | `ram.h`, `ram.c` | El PFS del volumen `ram`: archivos en cadenas de bloques de 4 KB, de lectura y escritura. |
 | `bootfs.h`, `bootfs.c` | El PFS del volumen `bootfs`: el CPIO de D-53, de solo lectura, con el mismo lector que el cargador (D-280, 2). |
-| `fat16.h`, `fat16.c` | (H9b R2, in English) The PFS of a FAT16 volume, read-only and without a cache, over the block contract of `lib/bloques` (the view of the partition). Not mounted by `files` until R3. |
+| `fat16.h`, `fat16.c` | (H9b R2, in English) The PFS of a FAT16 volume, without a cache, over the block contract of `lib/bloques` (the view of the partition), read-only or read/write (H9c R2). Mounted by `files` since H9b R3, read/write since H9c R3. |
 
 - **Volúmenes y rutas (D-283, D-288):** `files_montar` agrega un volumen con
   su PFS. Una ruta es `/<volumen>/<nombre>`, sin subdirectorios. El LFS no
@@ -118,8 +118,9 @@ December 2026); the rest of the file is not translated.
 - **Mount modes (D-334, 12).** `files_fat16_pfs(f, modo, pfs)` gives the
   PFS read-only (`FAT16_MODO_LECTURA`: every operation that could modify the
   volume answers `ACCESS_DENIED`, and the capability says read-only) or
-  read/write (`FAT16_MODO_ESCRITURA`). In R2 the files server mounts the
-  disk read-only; R3 switches it.
+  read/write (`FAT16_MODO_ESCRITURA`). In R2 the files server mounted the
+  disk read-only; since R3 it mounts it read/write in every image that has
+  `disk` (h9b, h9bn, h9c and h9cn; `servers/files/disco.c`).
 - **Names (D-334, 2 to 5).** One final dot is dropped. Two dots, an empty
   main part, a first byte 0x20 or an illegal byte give `INVALID_NAME`
   (123), before the length; a part longer than 8.3 gives `NAME_RANGE`

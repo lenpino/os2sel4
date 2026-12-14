@@ -393,6 +393,8 @@ enum os_status kal42_ipc_objects_open(const struct gen_caller *caller, uint32_t 
     case OS_NO_VOLUME:
     case OS_CORRUPT:
     case OS_IO_ERROR:
+    case OS_INVALID_NAME:   /* Spec H9, H9c R2 (D-334, 1, 2 and 9), passed on since H9c R3 */
+    case OS_DIRECTORY_FULL:
         tabla_cancelar(&tabla, proc, *h);
         return st;   /* the owner rejected the open */
     default:

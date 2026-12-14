@@ -65,6 +65,130 @@ static int sin_montar(const char *paso, uint32_t valor, const struct blq_diagnos
     return 0;
 }
 
+#ifdef OS2_FILES_FALLA_MARCA
+#include "pfs.h"
+
+/*
+ * Injected device failure (Spec H9, «H9c», R3, item 3; image h9c only): a
+ * view over the partition that refuses, as the device would, the write of
+ * any sector that starts with the 16 bytes of FALLA_MARCA, and passes every
+ * other request unchanged. H9CR3.EXE writes that mark at the start of the
+ * third chunk of one DosWrite, so that the call reaches DosWrite with
+ * IO_ERROR through the real io.write demultiplexer. Nothing else writes it:
+ * the cases of H9COS2.EXE and the native client never contain the mark.
+ */
+static const uint8_t falla_marca[16] = { 'H', '9', 'C', '-', 'F', 'A', 'L', 'L', 'A', '-', 'D', 'I', 'S', 'C', 'O', '!' };
+static struct blq_dispositivo falla_vista;
+static const struct blq_dispositivo *falla_debajo;
+
+static void falla_info(void *ctx, struct blq_info *info)
+{
+    (void)ctx;
+    falla_debajo->info(falla_debajo->ctx, info);
+}
+
+static enum blq_resultado falla_leer(void *ctx, uint64_t lba, uint32_t n, uint8_t *buf, struct blq_diagnostico *diag)
+{
+    (void)ctx;
+    return falla_debajo->leer(falla_debajo->ctx, lba, n, buf, diag);
+}
+
+static enum blq_resultado falla_escribir(void *ctx, uint64_t lba, uint32_t n, const uint8_t *buf,
+                                         struct blq_diagnostico *diag)
+{
+    uint32_t s, i;
+
+    (void)ctx;
+    for (s = 0; s < n; s++) {
+        for (i = 0; i < sizeof falla_marca && buf[s * BLQ_SECTOR + i] == falla_marca[i]; i++)
+            ;
+        if (i == sizeof falla_marca) {
+            blq_diagnosticar(diag, BLQ_ERROR_DISPOSITIVO, BLQ_OP_ESCRIBIR, lba + s, 1, BLQ_FASE_DISPOSITIVO, 0, 0, 0);
+            kal42_puts("files: disco falla inyectada");
+            dec("lba", lba + s);
+            kal42_puts("\n");
+            return BLQ_ERROR_DISPOSITIVO;
+        }
+    }
+    return falla_debajo->escribir(falla_debajo->ctx, lba, n, buf, diag);
+}
+
+static enum blq_resultado falla_vaciar(void *ctx, struct blq_diagnostico *diag)
+{
+    (void)ctx;
+    return falla_debajo->vaciar(falla_debajo->ctx, diag);
+}
+
+/*
+ * Injected lack of space in a later chunk (Spec H9, «H9c», R3, item 3; image
+ * h9c only): the PFS of disk, wrapped, answers NO_MEMORY to every crecer of
+ * the file TARDE.TXT beyond 32 768 bytes, without calling fat16.c, so nothing
+ * changes on the volume, as crecer itself does without clusters (D-334, 14).
+ * The third chunk of a DosWrite of 40 000 bytes then ends the call with
+ * NO_MEMORY through the real LFS, io.write demultiplexer, monitor and
+ * DosWrite stub. It stands for another writer that took the last cluster
+ * between the chunks: two OS/2 threads of the same priority do not
+ * interleave there, because seL4 gives the CPU back to the caller of files
+ * when files replies (observed in R3; report, section «DosWrite end to end»).
+ * Every other operation goes to fat16.c unchanged.
+ */
+#define TARDE_LIMITE 32768u
+static const char tarde_nombre[] = "TARDE.TXT";
+static struct files_pfs tarde_real;
+static uint32_t tarde_id = 0xFFFFFFFFu;
+
+static void tarde_recordar(enum os_status st, const char *n, uint32_t largo, const uint32_t *id)
+{
+    if (st == OS_OK && files_nombres_iguales(FILES_COMPARA_ASCII, n, largo, tarde_nombre, sizeof tarde_nombre - 1u))
+        tarde_id = *id;
+}
+
+static enum os_status tarde_buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+{
+    enum os_status st = tarde_real.buscar(ctx, n, largo, id);
+
+    tarde_recordar(st, n, largo, id);
+    return st;
+}
+
+static enum os_status tarde_crear(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+{
+    enum os_status st = tarde_real.crear(ctx, n, largo, id);
+
+    tarde_recordar(st, n, largo, id);
+    return st;
+}
+
+static enum os_status tarde_crecer(void *ctx, uint32_t id, uint64_t tam)
+{
+    if (id == tarde_id && tam > TARDE_LIMITE) {
+        kal42_puts("files: disco sin espacio inyectado");
+        dec("tam", tam);
+        kal42_puts("\n");
+        return OS_NO_MEMORY;
+    }
+    return tarde_real.crecer(ctx, id, tam);
+}
+
+static void tarde_envolver(struct files_pfs *pfs)
+{
+    tarde_real = *pfs;
+    pfs->buscar = tarde_buscar;
+    pfs->crear = tarde_crear;
+    pfs->crecer = tarde_crecer;
+}
+
+static void falla_envolver(const struct blq_dispositivo *debajo)
+{
+    falla_debajo = debajo;
+    falla_vista.ctx = 0;
+    falla_vista.info = falla_info;
+    falla_vista.leer = falla_leer;
+    falla_vista.escribir = falla_escribir;
+    falla_vista.vaciar = falla_vaciar;
+}
+#endif
+
 int files_disco_montar(struct files_fs *fs)
 {
     struct ata_puertos io;
@@ -87,10 +211,20 @@ int files_disco_montar(struct files_fs *fs)
     m = blq_particion_abrir(&part, &ata.dispositivo, &e, &d);
     if (m != BLQ_MBR_OK)
         return sin_montar("mbr", m, m == BLQ_MBR_ERROR_DISPOSITIVO ? &d : 0);
+#ifdef OS2_FILES_FALLA_MARCA
+    falla_envolver(&part.vista);
+    f = files_fat16_montar(&fat, &falla_vista, &d);
+#else
     f = files_fat16_montar(&fat, &part.vista, &d);
+#endif
     if (f != FAT16_OK)
         return sin_montar("fat16", f, f == FAT16_ERROR_DISPOSITIVO ? &d : 0);
-    files_fat16_pfs(&fat, FAT16_MODO_LECTURA, &pfs);   /* D-334 (12): read-only until R3 of H9c */
+    /* D-334 (12): read/write since R3 of H9c, in every image that mounts disk
+     * (h9b, h9bn, h9c and h9cn); production does not build this file. */
+    files_fat16_pfs(&fat, FAT16_MODO_ESCRITURA, &pfs);
+#ifdef OS2_FILES_FALLA_MARCA
+    tarde_envolver(&pfs);
+#endif
     st = files_montar(fs, "disk", 4, &pfs, &vol_disco);
     if (st != OS_OK) {
         vol_disco = FILES_MAX_VOLUMENES;

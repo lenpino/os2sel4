@@ -267,6 +267,7 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     if (!es_proceso(caller))
         return OS_INVALID_HANDLE;
     st = files_escribir(&fs, caller->pid, caller->tid, h, buf, buf_len, os_size_v(total), os_size_v(chunk_off), &n);
+    DISCO_FALLAS();   /* Spec H9, H9c R3: a failure of a write reaches COM2 at once (D-332, 3) */
     *written = os_size(n);
     return st;
 }
@@ -300,7 +301,10 @@ enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h,
 
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
 {
-    return es_proceso(caller) ? files_vaciar(&fs, caller->pid, h) : OS_INVALID_HANDLE;
+    enum os_status st = es_proceso(caller) ? files_vaciar(&fs, caller->pid, h) : OS_INVALID_HANDLE;
+
+    DISCO_FALLAS();
+    return st;
 }
 
 enum os_status kal42_ipc_io_seek(const struct gen_caller *caller, os_handle_t h, os_offset_t off, uint32_t whence,

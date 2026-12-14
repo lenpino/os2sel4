@@ -218,7 +218,9 @@ static void rechazo_no_publica(void)
     static const enum os_status rechazos[] = { OS_INVALID_ARGUMENT, OS_ACCESS_DENIED, OS_NOT_FOUND, OS_ALREADY_EXISTS,
                                                OS_BUSY, OS_NO_MEMORY, OS_QUOTA_EXCEEDED, OS_NOT_SUPPORTED,
                                                /* Spec H9, H9b R3: the error path of the PFS (D-332, 3) */
-                                               OS_NAME_RANGE, OS_NO_VOLUME, OS_CORRUPT, OS_IO_ERROR };
+                                               OS_NAME_RANGE, OS_NO_VOLUME, OS_CORRUPT, OS_IO_ERROR,
+                                               /* Spec H9, H9c R3: D-334 (1, 2 and 9) */
+                                               OS_INVALID_NAME, OS_DIRECTORY_FULL };
     os_handle_t h, hq;
     uint32_t accion, owner, rights, attrs, i;
 

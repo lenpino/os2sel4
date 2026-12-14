@@ -1,0 +1,136 @@
+# Servers of the native image h9cn (Spec H9, «H9c», R3; D-101, D-333; A and
+# B): the servers of production, as in idl/servers.toml, with the changes of
+# test/h9bn/servers.toml. files has the ports of the primary ATA channel and
+# mounts the FAT16 volume of the disk as «disk», read/write (D-334, 12;
+# servers/files/disco.c). The personality is h9cnper, which runs the native
+# client h9cnc (test/h9cn/README.md). idl/servers.toml does not change.
+
+[root]
+id = 4                       # fixed; server of the IDL "root"
+clients = ["server"]         # caller kinds that receive its endpoint
+
+# [limits] comes from idl/servers.toml (D-245, 8). Without [memory_policy],
+# like the other test images.
+
+# Time server (Spec ST; D-188, D-189): monotonic clock, deadlines and the
+# clock page. First in the boot order (boot_order starts at 1, so the others
+# moved one place); it depends on no server. PIT (channels 0 and 2, and port
+# 0x61 for the gate of channel 2) and IRQ 0 of the PIT, which reaches pin 2
+# of the IOAPIC in QEMU and Fusion (ISA override of the MADT; in C it depends
+# on the board).
+[[server]]
+name = "time"
+id = 7
+elf = "time"
+boot_order = 1
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x40, 0x43], [0x61, 0x61]]
+irq = { ioapic = 0, pin = 2 }
+implements = ["proclife"]    # drops the waits of an ended process (D-190)
+exit_order = 0               # before pipes (1), objects (2) and memory (5)
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
+
+[[server]]
+name = "memory"
+id = 2
+elf = "memory"
+boot_order = 2
+priority = 200
+clients = ["os2", "native", "server"]
+untyped_pool_percent = 50    # Untyped pool (D-54)
+cnode_bits = 18              # slots for frames and tables (D-83)
+untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
+implements = ["proclife"]    # vmctl.space_destroy on exit (D-198)
+exit_order = 5               # the last one (Spec S11, D-223)
+
+# Per-process handle tables (D-124). OS/2 threads use them through the monitor
+# (query and close), native processes directly and the personality to install.
+[[server]]
+name = "objects"
+id = 5
+elf = "objects"
+boot_order = 3
+priority = 200
+clients = ["os2", "native", "server"]
+calls = ["console", "files", "pipes"] # objref; objref.open of files (Spec S12, D-256)
+implements = ["proclife"]    # objref.drop_all and the table on exit (D-198)
+exit_order = 2
+
+# Process server (Spec S9; D-197): create, terminate, wait and the rest of the
+# life cycle of every process; launches the boot_task entries. It defers wait
+# with a bank of max_procs slots (D-200).
+[[server]]
+name = "proc"
+id = 6
+elf = "proc"
+boot_order = 4
+priority = 200
+clients = ["native", "server"]
+calls = ["root", "objects", "memory", "console", "files", "time", "pipes"]  # files: proclife (Spec S12)
+deferred_slots = 63
+
+# Owner of the console object (D-125): OS/2 threads reach it through io. clients
+# grants the endpoint per server, so it includes os2; console.write, query and
+# stats reject an OS/2 thread in code (per service, not per endpoint; S8
+# decision 42).
+[[server]]
+name = "console"
+id = 3
+elf = "console"
+boot_order = 5
+priority = 200
+clients = ["os2", "native", "server"]
+ioports = [[0x3F8, 0x3FF]]   # COM1
+irq = { ioapic = 0, pin = 4 }   # IRQ 4 of COM1: keyboard (D-64, D-266; Spec H6, R6)
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 3               # before memory (Spec S11, D-223)
+window = true                # transfer windows of its callers (Spec S11, D-222)
+deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
+
+# Files (Spec S12, R2; Spec H7, R1; D-140, D-255, D-256, D-280 to D-283,
+# D-289): owner of the open files, which objects opens with objref.open, with
+# the volumes ram and bootfs (the CPIO, read-only, D-280). It calls no server
+# and answers every request synchronously (D-255, 4).
+[[server]]
+name = "files"
+id = 9
+elf = "files"
+boot_order = 6
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["io", "objref", "xfer", "proclife", "files"]
+ioports = [[0x1F0, 0x1F7], [0x3F6, 0x3F6]]   # ATA PIO, primary channel, without irq (Spec H9, H9a; D-331, 1 and 3); the volume disk (H9b), read/write since H9c R3
+exit_order = 4               # before memory (D-223)
+window = true                # transfer windows of its callers (D-222)
+bootfs = true                # receives the CPIO read-only, the volume bootfs (D-280, 1)
+
+# Anonymous pipes (Spec H7, R4; D-285, D-295, D-296): owner of the pipes, which
+# objects creates with objref.create_pair; io.read and io.write come from the
+# monitor routed by handle (D-125) and wait with deferred replies (defers,
+# D-296, 2). It calls no server. Exit order before objects, so that the
+# operations of an ended process are dropped before its references (D-295, 3).
+[[server]]
+name = "pipes"
+id = 10
+elf = "pipes"
+boot_order = 7
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["io", "objref", "xfer", "proclife"]
+exit_order = 1               # after time, before objects (D-295, 3)
+window = true                # transfer windows of its callers (D-222); D-223 in full
+deferred_slots = 1024        # every thread may wait: max_tasks × max_threads
+defers = ["io.read", "io.write"]
+
+[[server]]
+name = "os2"
+id = 1
+elf = "h9cnper"               # test personality: no monitor, so the image runs in A too
+boot_order = 8
+priority = 190
+clients = ["os2", "native", "server"]
+calls = ["root", "proc", "objects", "memory", "console", "files", "time", "pipes"]  # files: xfer.drain (Spec S12)
+personality = true           # may use task.create and the following operations
+window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
+bootfs = true                # receives the CPIO read-only (D-53)

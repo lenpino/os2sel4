@@ -528,6 +528,15 @@ link H9BOS2.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9bos2.o" "file $OBJ/h9bsh
 $WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9cos2.o" "$ROOT/test/h9c/h9cos2.c"
 link H9COS2.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9cos2.o" "file $OBJ/h9bsha.o"
 
+# H9CR3 (Spec H9, «H9c», R3; test/h9c/README.md): the program of startup of
+# the image h9c. It runs H9COS2.EXE as a child and the DosWrite cases of
+# item 3. Like H9COS2, without lib/s0.c. H9CHOL: the slack probe of item 5,
+# for ArcaOS only (it imports DosQueryFSInfo, which os2sel4 does not export).
+$WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9cr3.o" "$ROOT/test/h9c/h9cr3.c"
+link H9CR3.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9cr3.o" "file $OBJ/h9bsha.o"
+$WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9chol.o" "$ROOT/test/h9c/h9chol.c"
+link H9CHOL.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9chol.o" "file $OBJ/h9bsha.o"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

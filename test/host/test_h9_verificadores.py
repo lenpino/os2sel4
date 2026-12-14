@@ -104,21 +104,21 @@ class Bug020(unittest.TestCase):
     def test_os2(self):
         origen = H9B / "h9b-B" / "com1.log"
         caso = "1.h9a.512"
-        self.assertEqual(correr("h9b_contrastar.py", "os2", origen).returncode, 0)
+        self.assertEqual(correr("h9b_contrastar.py", "--solo-lectura", "os2", origen).returncode, 0)
         solo = self.editar(origen, "H9B", caso, lambda l: [self.hash_malo(l)])
-        self.assertEqual(correr("h9b_contrastar.py", "os2", solo).returncode, 1)
+        self.assertEqual(correr("h9b_contrastar.py", "--solo-lectura", "os2", solo).returncode, 1)
         for nombre, cambio in (("malo y bueno", lambda l: [self.hash_malo(l), l]),
                                ("bueno y malo", lambda l: [l, self.hash_malo(l)]),
                                ("idénticos", lambda l: [l, l])):
             with self.subTest(nombre):
-                r = correr("h9b_contrastar.py", "os2", self.editar(origen, "H9B", caso, cambio))
+                r = correr("h9b_contrastar.py", "--solo-lectura", "os2", self.editar(origen, "H9B", caso, cambio))
                 self.assertEqual(r.returncode, 1, r.stdout)
                 self.assertIn(f"el caso {caso} aparece 2 veces", r.stdout)
 
     def test_nativo(self):
         origen = H9B / "h9bn-A" / "serial.log"
-        self.assertEqual(correr("h9b_contrastar.py", "nativo", origen).returncode, 0)
-        r = correr("h9b_contrastar.py", "nativo",
+        self.assertEqual(correr("h9b_contrastar.py", "--solo-lectura", "nativo", origen).returncode, 0)
+        r = correr("h9b_contrastar.py", "--solo-lectura", "nativo",
                    self.editar(origen, "H9BN", "3.falta", lambda l: [l.replace("open=NOT_FOUND", "open=OK"), l]))
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("el caso 3.falta aparece 2 veces", r.stdout)
@@ -127,10 +127,10 @@ class Bug020(unittest.TestCase):
         os2 = H9B / "h9b-B" / "com1.log"
         na = H9B / "h9bn-A" / "serial.log"
         nb = H9B / "h9bn-B" / "serial.log"
-        control = correr("h9b_contrastar.py", "todos", "--os2-b", os2, "--nativo-a", na, "--nativo-b", nb)
+        control = correr("h9b_contrastar.py", "--solo-lectura", "todos", "--os2-b", os2, "--nativo-a", na, "--nativo-b", nb)
         self.assertEqual(control.returncode, 0, control.stdout)
         doble = self.editar(nb, "H9BN", "4.ea_data_sf", lambda l: [self.hash_malo(l), l])
-        r = correr("h9b_contrastar.py", "todos", "--os2-b", os2, "--nativo-a", na, "--nativo-b", doble)
+        r = correr("h9b_contrastar.py", "--solo-lectura", "todos", "--os2-b", os2, "--nativo-a", na, "--nativo-b", doble)
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn("nativo B: el caso 4.ea_data_sf aparece 2 veces", r.stdout)
 
