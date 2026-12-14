@@ -4,13 +4,13 @@ Summary: the four ArcaOS sessions ran on 13 December 2026 and every output
 came back. C1, C2 and C4 are closed, and C3 is closed only for what a read
 returns. Four of the five unconfirmed choices of `lib/files/fat16.c` differ
 from ArcaOS, and replacing a file with extended attributes changes
-`EA DATA. SF`; both need decisions of the promoter (section 6).
+`EA DATA. SF`; D-334 decided both (section 6).
 
 - Spec H9, section «H9c», round R1. Decisions: D-318, D-325, D-330 and
   D-333 (4, 6 and 9). Uncertainties: C1 to C4 of the scope proposal
   (`docs/investigacion/h9/2026-12-13-h9c-alcance/README.md`, section 8).
 - Date: 13 December 2026. Code: `0314787`.
-- Status: **complete, for review.**
+- Status: **approved** on 13 December 2026; decisions in D-334 (`8ce9d78`).
 - Labels: **[OBS]** is observed, with the path of the evidence; **[OBS-P]**
   is what the promoter reported; **[INF]** is what I infer; **[UNK]** is
   what I do not know.
@@ -33,7 +33,10 @@ The images stay in `out/discos-h9c/r1/` and are not versioned.
 
 - **[OBS-P]** The promoter ran the four sessions with `CMD.EXE`. The
   screenshots of sessions 2, 3 and 4 show every command of the instructions
-  and no error message. The screenshot of session 1 did not reach me.
+  and no error message. The screenshot of session 1 did not reach the
+  repository; D-334 (11) records its absence, and nothing is inferred
+  from it. Session 1 is backed by `MD-1.TXT`, `H9C-AF.TXT`, `LVM-1.TXT`
+  and the analysis of its image.
 - **[OBS]** `H9COS2.EXE` in the shared folder has the SHA-256 of the
   instructions, `4274248c…daf461b`.
 - **[OBS-P]** SHA-256 of the images, pasted by the promoter:
@@ -162,46 +165,26 @@ The choices are in the row «H9b R2: rules of lib/files/fat16.c» of
   (0x0000FFFF, 0x00009200, 0x0000927C, 0x00008B88). This agrees with the
   documentation, which gives it no meaning on failure.
 
-## 6. Questions for the promoter
+## 6. Decisions (D-334)
 
-**Q-A. APIRET of an invalid name (two dots, empty main part, illegal byte).**
-- (a) Map it to 123, as ArcaOS returns. It needs a status of the PFS
-  distinct from `INVALID_ARGUMENT`, or a `status_map` entry that only the
-  name check reaches. Recommended, because the contrast of R3 compares
-  APIRETs.
-- (b) Keep 12 and record the difference as expected.
+The architect approved R1 on 13 December 2026 and recorded the decisions as
+D-334 (`8ce9d78`; it precises D-330, D-332 and D-333). The questions of
+the first version of this report are kept below with their outcome.
 
-**Q-B. A name ending in a dot (`VACIA.`).**
-- (a) Drop the final dot, as ArcaOS does, before the lookup and the
-  creation. Recommended, because it is the only choice that makes the
-  oracle and os2sel4 agree.
-- (b) Keep rejecting it and record the difference.
+| Question | Decided in D-334 |
+| --- | --- |
+| Q-A. APIRET of an invalid 8.3 name (two dots, empty main part, illegal byte) | Point 2: a new status for the name check only, mapped to 123 on lookup and creation; the illegal byte is still checked before the length |
+| Q-B. A name ending in a dot | Point 3: `fat16.c` drops one final dot before lookup and creation; more than one final dot stays invalid (123) |
+| Q-C. A directory opened as a file | Point 5: `ACCESS_DENIED`, mapped to 5, on lookup and creation; no file is created with the name of a directory |
+| Q-D. Replacing a file with extended attributes | Point 6: refused with `ACCESS_DENIED` (5); `EA DATA. SF` and word 0x14 are never written; a provisional limitation, recorded as an expected difference in R3 |
+| Q-E. C3 over old data | Point 7: every new region inside the file size that no write covered is written as zeros on disk |
+| Q-F. Dates of new and rewritten entries | Point 8: the D-325 date and time in the write fields only; creation and access fields 0; attribute 0x20, byte 0x0C = 0 and word 0x14 = 0 on new files |
+| Q-G. Full root directory | Point 9: a new status of the PFS, mapped to 82 (`ERROR_CANNOT_MAKE`) |
 
-**Q-C. A directory opened as a file.**
-- (a) Return a status that maps to 5, as ArcaOS. Recommended for the same
-  reason as Q-A. Subdirectories stay out of scope (D-318); this only
-  changes the answer for an entry that is a directory.
-- (b) Keep `NOT_FOUND` (110).
-
-**Q-D. Replacing a file that has extended attributes (`NOMBRE-L.TXT`).**
-- ArcaOS removes the attributes: word 0x14 becomes 0 and `EA DATA. SF`
-  shrinks. The model of D-333 says that `EA DATA. SF` is never modified.
-- (a) On replace, set word 0x14 to 0 and leave `EA DATA. SF` untouched.
-  The attributes stay as unreachable data inside `EA DATA. SF`. [UNK]
-  Whether `CHKDSK` then reports an error is not known; R3 would show it.
-- (b) Refuse to replace a file whose word 0x14 is not 0, with a status to
-  be chosen. Recommended, because it keeps `EA DATA. SF` untouched and
-  cannot leave the volume in a state that `CHKDSK` has not been seen to
-  accept.
-- (c) Keep word 0x14 as it is. This differs from ArcaOS and leaves the
-  attributes attached to the new content.
-
-**Q-E. C3 for a region over old data.**
-- (a) `fat16.c` writes zeros into the clusters that `cbFile` allocates.
-  Reading then returns zeros, as ArcaOS returns, whatever ArcaOS does on
-  the disk. Recommended: it needs no further session.
-- (b) A fifth session in ArcaOS, with a `cbFile` creation over clusters
-  freed in the same session, to observe what ArcaOS leaves on the disk.
+Points 1 and 4 of D-334 add that the new statuses stay distinct inside
+os2sel4, and that these rules live in `lib/files/fat16.c` only, not in
+`lib/os2name`. Q-F and Q-G were not questions of the first version of
+this report: the architect added them from sections 4 and 3.
 
 ## 7. What this round changed
 
