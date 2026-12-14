@@ -1,6 +1,7 @@
 /*
- * PFS of a FAT16 volume, read-only and without a cache (Spec H9, section
- * «H9b», «Model», 2; D-318, D-321, D-330, D-332). Standalone C, without
+ * PFS of a FAT16 volume, without a cache (Spec H9, section «H9b», «Model»,
+ * 2; D-318, D-321, D-330, D-332; since «H9c», R2, writing: D-333, D-334).
+ * Standalone C, without
  * seL4: it reads the volume only through the block contract of lib/bloques,
  * over the view of the partition (D-331, precision of 11 December 2026), and
  * knows nothing of the MBR.
@@ -13,11 +14,27 @@
  *
  * files_fat16_montar reads the boot sector and refuses the volume, with one
  * reason per rule, unless it is FAT16 with 512-byte sectors (D-321). After
- * that, files_fat16_pfs gives the PFS of pfs.h. Only the root directory is
- * read (D-318). The PFS keeps no data of the volume between requests: each
- * buscar reads the root directory again and each leer reads its sectors of
- * the FAT and of the data again (D-332, 6). It keeps only what buscar found
- * for each entry (first cluster and size), so that tam needs no read.
+ * that, files_fat16_pfs gives the PFS of pfs.h in one of two mutually
+ * exclusive modes (D-334, 12): read-only, which refuses every operation that
+ * could modify the volume, or read/write. Only the root directory is read
+ * and written (D-318). The PFS keeps no data of the volume between requests:
+ * each buscar reads the root directory again and each leer reads its sectors
+ * of the FAT and of the data again (D-332, 6). It keeps only what buscar or
+ * crear found for each entry (first cluster and size), so that tam needs no
+ * read.
+ *
+ * Writing (D-333, 1 to 3; D-334): every request writes in the order data ->
+ * FAT1 -> the other FATs -> directory entry, each sector through the durable
+ * escribir of the view, and answers once they are written (D-323). The whole
+ * chain of the file, in every FAT copy, is checked before anything is
+ * written; a chain that does not match the size of the file is CORRUPT for
+ * writing (the read tolerance of H9b stays for reading). Allocation is first
+ * fit from cluster 2. Every region of a file that no write covered, and the
+ * rest of every sector written after the file size, is written as zeros
+ * (D-334, 7). «EA DATA. SF» and word 0x14 are never written (D-330); a file
+ * whose word 0x14 is not 0 is not replaced (ACCESS_DENIED, D-334, 6). A
+ * failure of the view stops the request where it happened; no step is
+ * undone (D-323, D-333, 1).
  */
 
 #pragma once
@@ -57,6 +74,19 @@ enum fat16_montaje {
     FAT16_FAT_CORTA = 17,        /* the FAT has fewer entries than CountofClusters + 2 (p. 15) */
 };
 
+/* Mount modes of files_fat16_pfs (D-334, 12). */
+enum fat16_modo {
+    FAT16_MODO_LECTURA = 1,     /* read-only: every change of the volume is refused */
+    FAT16_MODO_ESCRITURA = 2,   /* read/write */
+};
+
+/* A sector of a FAT kept during one request; lba 0 (the boot sector) is none. */
+struct fat16_sector_fat {
+    uint32_t lba;
+    uint32_t sucio;            /* 1: changed and not yet written */
+    uint8_t d[BLQ_SECTOR];
+};
+
 /* What buscar found in a root entry. */
 struct fat16_entrada {
     uint32_t tam;       /* DIR_FileSize */
@@ -75,10 +105,15 @@ struct files_fat16 {
     uint32_t datos_inicio;     /* FirstDataSector */
     uint32_t clusters;         /* CountofClusters */
     uint32_t total;            /* TotSec */
+    uint32_t fat_sectores;     /* BPB_FATSz16 */
+    uint32_t num_fats;         /* BPB_NumFATs */
+    uint32_t modo;             /* enum fat16_modo, set by files_fat16_pfs */
     struct fat16_entrada ent[FAT16_RAIZ_MAX];
     /* Buffers of the request in progress; nothing in them is used by a later request. */
     uint8_t sector[BLQ_SECTOR];
     uint8_t sector_fat[BLQ_SECTOR];
+    struct fat16_sector_fat fat_a;   /* FAT1, while writing */
+    struct fat16_sector_fat fat_b;   /* another FAT copy, while writing */
     /* The last failure of the view, kept for COM2 (D-332, 3); fallas counts them. */
     struct blq_diagnostico diag;
     uint32_t fallas;
@@ -93,5 +128,6 @@ struct files_fat16 {
 enum fat16_montaje files_fat16_montar(struct files_fat16 *f, const struct blq_dispositivo *vista,
                                       struct blq_diagnostico *diag);
 
-/* The PFS of a volume that files_fat16_montar accepted. */
-void files_fat16_pfs(struct files_fat16 *f, struct files_pfs *pfs);
+/* The PFS of a volume that files_fat16_montar accepted, in the mode modo
+ * (enum fat16_modo; any other value is FAT16_MODO_LECTURA). */
+void files_fat16_pfs(struct files_fat16 *f, uint32_t modo, struct files_pfs *pfs);

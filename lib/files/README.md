@@ -97,3 +97,44 @@ December 2026); the rest of the file is not translated.
   that `tam` needs no read. Every rule cites its row in `docs/fuentes.md`.
 - **Tests.** `test/files/test_fat16.c`, over the template of
   `test/fixtures/h9/plantilla/` in RAM through `blq_particion_abrir`.
+
+## Writing on the FAT16 volume (Spec H9, «H9c», R2)
+
+- **Error path of the writing operations (D-333, 5).** `crear`, `quitar`,
+  `crecer`, `truncar` and `escribir` of `pfs.h` return an `os_status`. `ram`
+  answers `OS_OK`, or `OS_NO_MEMORY` where it answered «no space» before;
+  `bootfs` has none of them. The LFS returns the status of the PFS
+  unchanged from `files_abrir` and `files_escribir`, with 0 bytes and the
+  position unchanged for a failed chunk. A failed open leaves no object
+  and no reference; a file it had just created is removed with `quitar`.
+- **Lack of space inside a write (D-334, 14).** When `crecer` answers
+  `NO_MEMORY` although the byte reservation of D-255 (3) admitted the
+  growth (a FAT volume allocates whole clusters), the first chunk answers
+  `OS_OK` with 0 bytes, as D-255 (1), and a later chunk ends the call with
+  `OS_NO_MEMORY`. `crecer` changes nothing in that case.
+- **Mount modes (D-334, 12).** `files_fat16_pfs(f, modo, pfs)` gives the
+  PFS read-only (`FAT16_MODO_LECTURA`: every operation that could modify the
+  volume answers `ACCESS_DENIED`, and the capability says read-only) or
+  read/write (`FAT16_MODO_ESCRITURA`). In R2 the files server mounts the
+  disk read-only; R3 switches it.
+- **Names (D-334, 2 to 5).** One final dot is dropped. Two dots, an empty
+  main part, a first byte 0x20 or an illegal byte give `INVALID_NAME`
+  (123), before the length; a part longer than 8.3 gives `NAME_RANGE`
+  (206): `nombre_max` is now the 255 bytes of the LFS, so the PFS decides.
+  A name that is a directory gives `ACCESS_DENIED` (5). New names are
+  stored in ASCII upper case.
+- **Writing (D-333; D-334).** Each request writes data, then FAT1, then the
+  other FATs, then the directory entry, one sector at a time through the
+  durable `escribir` of the view (D-323). The whole chain is checked in
+  every FAT copy before anything is written (`CORRUPT` otherwise, D-334,
+  13); for writing, a chain must have exactly the clusters its size needs.
+  Allocation is first fit. Every region that no write covered, and the rest
+  of every written sector after the size, is written as zeros. New entries:
+  upper-case name, attribute 0x20, the date of D-325 in the write fields,
+  0 elsewhere. `EA DATA. SF` and word 0x14 are never written; a file whose
+  word 0x14 is not 0 is not replaced (`ACCESS_DENIED`). A full root gives
+  `DIRECTORY_FULL` (82). A failure of the view stops the request where it
+  happened; nothing is undone (D-323).
+- **Tests.** `test/files/test_fat16_escritura.c`, with the host checker of
+  `test/comprobador/` on every resulting volume. The rows are «H9c R2: …» of
+  `docs/fuentes.md`.

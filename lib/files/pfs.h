@@ -13,7 +13,11 @@
  *
  * Since Spec H9, H9b R2 (D-332, 3), buscar and leer return an os_status, so
  * that a PFS over a disk can report a name the volume cannot hold, metadata
- * that contradict themselves and a failure of the device, each apart.
+ * that contradict themselves and a failure of the device, each apart. Since
+ * Spec H9, H9c R2 (D-333, 5), so do crear, quitar, crecer, truncar and
+ * escribir: a failure of the device or of the metadata while writing reaches
+ * the LFS, which returns it unchanged. ram and bootfs keep their behaviour:
+ * ram answers OS_OK, or OS_NO_MEMORY where it answered «no space» before.
  */
 
 #pragma once
@@ -24,6 +28,7 @@
 
 /* Name rules of a volume (D-282), in three separate parts. */
 #define FILES_CONSERVA_ESCRITO 1u      /* keeps the name as written when the file was created */
+#define FILES_CONSERVA_MAYUSCULAS 2u   /* keeps the name in ASCII upper case (FAT, D-334) */
 #define FILES_COMPARA_EXACTA 1u        /* two names are equal byte by byte */
 #define FILES_COMPARA_ASCII 2u         /* equal ignoring ASCII case; other bytes byte by byte */
 
@@ -47,21 +52,27 @@ struct files_pfs {
      */
     enum os_status (*buscar)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
     /* An empty file named n (the caller checked that none exists): OS_OK and *id,
-     * or OS_NO_MEMORY without a free entry. Not called on a read-only volume. */
+     * or the status of the failure (OS_NO_MEMORY without a free entry in ram).
+     * Not called on a read-only volume. */
     enum os_status (*crear)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
-    /* Removes the file id and its data (the undo of crear). */
-    void (*quitar)(void *ctx, uint32_t id);
+    /* Removes the file id and its data (the undo of crear). OS_OK, or the
+     * status of the failure; ram always answers OS_OK. */
+    enum os_status (*quitar)(void *ctx, uint32_t id);
     uint64_t (*tam)(void *ctx, uint32_t id);
     /* Copies n bytes of the file id from pos into buf; pos + n <= tam. OS_OK,
      * or the status of the failure (D-332, 3), which the LFS returns
      * unchanged; buf is then undefined. ram and bootfs always answer OS_OK. */
     enum os_status (*leer)(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n);
-    /* Grows the file id to tam bytes, zero beyond the old end; 0 without space (nothing changes). */
-    int (*crecer)(void *ctx, uint32_t id, uint64_t tam);
-    /* Truncates the file id to 0 bytes. */
-    void (*truncar)(void *ctx, uint32_t id);
-    /* Copies n bytes of buf into the file id at pos; pos + n <= tam. */
-    void (*escribir)(void *ctx, uint32_t id, uint64_t pos, const uint8_t *buf, uint32_t n);
+    /* Grows the file id to tam bytes, zero beyond the old end. OS_OK;
+     * OS_NO_MEMORY without space, and then nothing changes (D-334, 14); or the
+     * status of another failure. */
+    enum os_status (*crecer)(void *ctx, uint32_t id, uint64_t tam);
+    /* Truncates the file id to 0 bytes. OS_OK, or the status of the failure;
+     * ram always answers OS_OK. */
+    enum os_status (*truncar)(void *ctx, uint32_t id);
+    /* Copies n bytes of buf into the file id at pos; pos + n <= tam. OS_OK, or
+     * the status of the failure; ram always answers OS_OK. */
+    enum os_status (*escribir)(void *ctx, uint32_t id, uint64_t pos, const uint8_t *buf, uint32_t n);
     /* Bytes of the space of the volume that data do not use. */
     uint64_t (*libre)(void *ctx);
 };

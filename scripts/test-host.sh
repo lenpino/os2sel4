@@ -16,7 +16,9 @@
 # Since H9a (R2), the block contract and the partition (test/bloques/); since
 # H9a (R3), the ATA PIO backend over a simulated device (test/ata/); since
 # H9b (R1), the SHA-256 of the H9b manifest (test/h9b/), and (R2) the FAT16
-# PFS and the error path of pfs.h (test/files/test_fat16.c).
+# PFS and the error path of pfs.h (test/files/test_fat16.c). Since H9c (R2),
+# the FAT16 consistency checker (test/comprobador/) and the writing of the
+# FAT16 PFS (test/files/test_fat16_escritura.c).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -110,6 +112,9 @@ make -s -C "$ROOT/test/ata" run
 
 echo "== SHA-256 del manifiesto de H9b (test/h9b, Spec H9, H9b R1): vectores de FIPS 180-4, archivos conocidos, ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/h9b" run
+
+echo "== comprobador de consistencia FAT16 (test/comprobador, Spec H9, H9c R2): plantilla y mutaciones, ASan, UBSan e independencia de lib/"
+make -s -C "$ROOT/test/comprobador" run
 
 echo "== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/objects" run

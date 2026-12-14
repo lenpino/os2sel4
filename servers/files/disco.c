@@ -90,7 +90,7 @@ int files_disco_montar(struct files_fs *fs)
     f = files_fat16_montar(&fat, &part.vista, &d);
     if (f != FAT16_OK)
         return sin_montar("fat16", f, f == FAT16_ERROR_DISPOSITIVO ? &d : 0);
-    files_fat16_pfs(&fat, &pfs);
+    files_fat16_pfs(&fat, FAT16_MODO_LECTURA, &pfs);   /* D-334 (12): read-only until R3 of H9c */
     st = files_montar(fs, "disk", 4, &pfs, &vol_disco);
     if (st != OS_OK) {
         vol_disco = FILES_MAX_VOLUMENES;

@@ -59,6 +59,12 @@ name = "ERROR_INVALID_NAME"
 value = 123
 source = "fuentes.md, «Errores de DosOpen» (S12 R4): bseerr.h, línea 175; observado en ArcaOS (no está en cp1.inf, toc:764)"
 
+# Spec H9, H9c R2 (D-334, 9): a full root directory of a FAT volume.
+[[error]]
+name = "ERROR_CANNOT_MAKE"
+value = 82
+source = "fuentes.md, «H9c R2: ERROR_CANNOT_MAKE»: observed in ArcaOS (H9c R1, case g); os2powerpc/APIREF.INF, toc:1569 (DosSetFSInfo only)"
+
 [[error]]
 name = "ERROR_FILENAME_EXCED_RANGE"
 value = 206

@@ -77,13 +77,15 @@ in = [
 # the new entry, kept only for an OS/2 caller (a native one gets 0); the owner
 # never sees it. Spec H9, H9b R3: the statuses of the error path of files
 # (NAME_RANGE, NO_VOLUME, CORRUPT, IO_ERROR; objref.open) pass through
-# unchanged, as the other rejections of the owner.
+# unchanged, as the other rejections of the owner. Spec H9, H9c R2: so do
+# INVALID_NAME and DIRECTORY_FULL (D-334, 1).
 [[op]]
 name = "open"
 id = 6
 reply = true
 errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "BUSY", "NO_MEMORY",
-          "QUOTA_EXCEEDED", "NOT_SUPPORTED", "INTERNAL", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR"]
+          "QUOTA_EXCEEDED", "NOT_SUPPORTED", "INTERNAL", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
+          "INVALID_NAME", "DIRECTORY_FULL"]
 in = [
   { name = "owner",  type = "u32" },
   { name = "disposition", type = "u32" },

@@ -244,7 +244,7 @@ static void preparar(void)
     reiniciar();
     CHECK_EQ(montar(), FAT16_OK);
     files_init(&fs, vigente, reserva, PIDS, RANURAS);
-    files_fat16_pfs(&fat, &pfs);
+    files_fat16_pfs(&fat, FAT16_MODO_LECTURA, &pfs);   /* D-334 (12): read-only until R3 of H9c */
     CHECK_EQ(files_montar(&fs, "disk", 4, &pfs, &v), OS_OK);
 }
 
@@ -404,13 +404,22 @@ static void nombres(void)
     CHECK_EQ(existe("/disk/ABCDEFGHI"), OS_NAME_RANGE);
     CHECK_EQ(existe("/disk/ABCDEFGHI.TX"), OS_NAME_RANGE);
     CHECK_EQ(existe("/disk/A.TXTX"), OS_NAME_RANGE);
-    CHECK_EQ(existe("/disk/ABCDEFGH.TXTX"), OS_NAME_RANGE);   /* 13 bytes: the LFS */
-    /* Other invalid names: INVALID_ARGUMENT. */
-    CHECK_EQ(existe("/disk/A.B.C"), OS_INVALID_ARGUMENT);
-    CHECK_EQ(existe("/disk/.TXT"), OS_INVALID_ARGUMENT);
-    CHECK_EQ(existe("/disk/H9A."), OS_INVALID_ARGUMENT);
-    CHECK_EQ(existe("/disk/ H9A.TXT"), OS_INVALID_ARGUMENT);
-    CHECK_EQ(existe("/disk/."), OS_INVALID_ARGUMENT);
+    CHECK_EQ(existe("/disk/ABCDEFGH.TXTX"), OS_NAME_RANGE);   /* 13 bytes: the PFS since H9c R2 */
+    CHECK_EQ(existe("/disk/NOMBRE-LARGO-H9C.TXT"), OS_NAME_RANGE);   /* H9c R1, case c: 206 */
+    /* Other invalid names: INVALID_NAME (D-334, 2; H9c R1, case f: 123). */
+    CHECK_EQ(existe("/disk/A.B.C"), OS_INVALID_NAME);
+    CHECK_EQ(existe("/disk/A.B.TXT"), OS_INVALID_NAME);
+    CHECK_EQ(existe("/disk/.TXT"), OS_INVALID_NAME);
+    CHECK_EQ(existe("/disk/ H9A.TXT"), OS_INVALID_NAME);
+    CHECK_EQ(existe("/disk/."), OS_INVALID_NAME);
+    /* One final dot is dropped (D-334, 3; H9c R1, «VACIA.»); two stay invalid. */
+    CHECK_EQ(existe("/disk/H9A."), OS_NOT_FOUND);
+    CHECK_EQ(existe("/disk/VACIA."), OS_NOT_FOUND);
+    CHECK_EQ(existe("/disk/H9A.TXT."), OS_OK);
+    CHECK_EQ(existe("/disk/h9a.txt."), OS_OK);
+    CHECK_EQ(existe("/disk/H9A.TXT.."), OS_INVALID_NAME);
+    CHECK_EQ(existe("/disk/H9A.."), OS_INVALID_NAME);
+    CHECK_EQ(existe("/disk/ABCDEFGHI."), OS_NAME_RANGE);
     {
         static const char ilegales[] = "\"*+,:;<=>?[\\]|\x01\x1f";
         char ruta[] = "/disk/A?.TXT";
@@ -418,7 +427,7 @@ static void nombres(void)
 
         for (i = 0; ilegales[i] != 0; i++) {
             ruta[7] = ilegales[i];
-            CHECK_EQ(existe(ruta), OS_INVALID_ARGUMENT);
+            CHECK_EQ(existe(ruta), OS_INVALID_NAME);
         }
         /* Legal bytes around them: space inside, «-», «!», 0x7F and 0xE5. */
         ruta[7] = '-';
@@ -429,8 +438,12 @@ static void nombres(void)
         CHECK_EQ(existe(ruta), OS_NOT_FOUND);
         ruta[7] = 0x7F;
         CHECK_EQ(existe(ruta), OS_NOT_FOUND);
-        /* An illegal byte in a name too long: INVALID_ARGUMENT first. */
-        CHECK_EQ(existe("/disk/ABCDEFGH+.TX"), OS_INVALID_ARGUMENT);
+        /* An illegal byte in a name too long: INVALID_NAME first, also past
+         * 12 bytes (D-334, 2; H9c R1: ABCDEFG+H.TX and NOMBRE+LARGO.TXT give 123). */
+        CHECK_EQ(existe("/disk/ABCDEFGH+.TX"), OS_INVALID_NAME);
+        CHECK_EQ(existe("/disk/ABCDEFG+H.TX"), OS_INVALID_NAME);
+        CHECK_EQ(existe("/disk/NOMBRE+LARGO.TXT"), OS_INVALID_NAME);
+        CHECK_EQ(existe("/disk/NOMBRE.LARGO.TXT"), OS_INVALID_NAME);
     }
     /* 0x05 in byte 0 of DIR_Name stands for 0xE5 (p. 23). */
     *dir(0, 0) = 0x05;
@@ -453,17 +466,25 @@ static void entradas(void)
     CHECK_EQ(existe("/disk/H9A.TXT"), OS_OK);
     CHECK_EQ(existe("/disk/VARIOS.TXT"), OS_NOT_FOUND);
     CHECK_EQ(existe("/disk/NOMBRE-L.TXT"), OS_NOT_FOUND);
-    /* Volume label, directory, long-name and invalid entries with the name
-     * of H9A.TXT: none is a file. A label with the name of VARIOS.TXT before
-     * it does not hide the file. */
+    /* Volume label, long-name and invalid entries with the name of
+     * H9A.TXT: none is a file, and they are skipped. A directory with the
+     * name gives ACCESS_DENIED (D-334, 5). A label with the name of
+     * VARIOS.TXT before it does not hide the file. */
     {
-        static const uint8_t attrs[] = {0x08, 0x28, 0x10, 0x30, 0x0F, 0x3F, 0x18};
+        static const uint8_t attrs[] = {0x08, 0x28, 0x0F, 0x3F, 0x18};
+        static const uint8_t dirs[] = {0x10, 0x30};
         uint32_t i;
 
         for (i = 0; i < sizeof attrs; i++) {
             preparar();
             *dir(0, 11) = attrs[i];
             CHECK_EQ(existe("/disk/H9A.TXT"), OS_NOT_FOUND);
+            CHECK_EQ(existe("/disk/VARIOS.TXT"), OS_OK);
+        }
+        for (i = 0; i < sizeof dirs; i++) {
+            preparar();
+            *dir(0, 11) = dirs[i];
+            CHECK_EQ(existe("/disk/H9A.TXT"), OS_ACCESS_DENIED);
             CHECK_EQ(existe("/disk/VARIOS.TXT"), OS_OK);
         }
         /* Attributes that leave a file: read only, hidden, system, archive. */
@@ -900,10 +921,10 @@ static void fallas_dispositivo(void)
  * 25): root entry 4 «H9CDIR» with ATTR_DIRECTORY, size 0 and first cluster
  * 17 (the first free cluster of the template); 0xFFFF for cluster 17 in both
  * FATs; and, in cluster 17, the «.» entry (cluster 17) and the «..» entry
- * (cluster 0, the parent being the root). The PFS skips directory entries
- * (row «H9b R2: rules of lib/files/fat16.c», choice without an observation):
- * the name is NOT_FOUND, the other files are still found and read, and
- * nothing is written. */
+ * (cluster 0, the parent being the root). Since H9c R2 (D-334, 5; observed:
+ * H9c R1, case f, 5 on lookup and creation), the name of a directory is
+ * ACCESS_DENIED; the other files are still found and read, and nothing is
+ * written. */
 
 static void subdirectorio(void)
 {
@@ -924,10 +945,12 @@ static void subdirectorio(void)
     ram.d[c17 * BLQ_SECTOR + 32 + 11] = 0x10;
     poner16(c17, 32 + 26, 0);
 
-    CHECK_EQ(existe("/disk/H9CDIR"), OS_NOT_FOUND);
-    CHECK_EQ(existe("/disk/h9cdir"), OS_NOT_FOUND);
-    CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, R), OS_NOT_FOUND);
-    CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, W), OS_NOT_FOUND);
+    CHECK_EQ(existe("/disk/H9CDIR"), OS_ACCESS_DENIED);
+    CHECK_EQ(existe("/disk/h9cdir"), OS_ACCESS_DENIED);
+    CHECK_EQ(existe("/disk/H9CDIR."), OS_ACCESS_DENIED);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, R), OS_ACCESS_DENIED);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, W), OS_ACCESS_DENIED);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR", CREA, W), OS_ACCESS_DENIED);
     /* A path through the directory: the LFS refuses a name with «/» before
      * the PFS sees it (files.c, nombre_bien_formado; D-318, one directory). */
     CHECK_EQ(existe("/disk/H9CDIR/X"), OS_INVALID_ARGUMENT);

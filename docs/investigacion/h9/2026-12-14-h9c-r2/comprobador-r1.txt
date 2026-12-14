@@ -1,0 +1,11 @@
+comprobador: out/discos-h9c/r1/copia-af/h9c-af-sesion1.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=15 libres=64095
+rc=0
+comprobador: out/discos-h9c/r1/copia-af/h9c-af.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=15 libres=64095
+rc=0
+comprobador: out/discos-h9c/r1/copia-g/h9c-g.img inicio=63 hallazgos=0 archivos=512 directorios=0 usados=15 libres=64095
+rc=0
+tamano: H9A     .TXT: 3 clusters for 40 bytes
+comprobador: out/discos-h9c/r1/copia-x/h9c-x.img inicio=63 hallazgos=1 archivos=4 directorios=0 usados=17 libres=64093 tamano=1
+rc=1
+comprobador: out/discos-h9c/r1/h9c-reconstruida.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095
+rc=0

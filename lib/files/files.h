@@ -118,8 +118,9 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
  * for example OS_BUSY, OS_CORRUPT or OS_IO_ERROR), OS_ALREADY_EXISTS (existing file without
  * open or replace), OS_BUSY (sharing with an open object or a hold, D-254, 2),
  * OS_NO_MEMORY (no space for cbfile or no free file entry) or
- * OS_QUOTA_EXCEEDED (no free open object). A failed open leaves no object and
- * no reference.
+ * OS_QUOTA_EXCEEDED (no free open object). The statuses of crear, truncar
+ * and crecer of the PFS are returned unchanged (D-333, 5). A failed open
+ * leaves no object and no reference.
  */
 enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *ruta, uint32_t largo,
                            uint32_t disposicion, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
@@ -173,7 +174,11 @@ void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura);
  * growth of the whole call, or answers OK with 0 bytes and no change if it
  * does not fit (D-255, 1). Writes the chunk at the position of the handle,
  * which advances. OS_IO_ERROR if a later chunk needs more growth than the
- * reservation and the free space hold (D-255, 5).
+ * reservation and the free space hold (D-255, 5). If the growth fits the
+ * reservation but the PFS has no space for it (crecer answers NO_MEMORY,
+ * D-334, 14): OS_OK with 0 bytes on the first chunk, OS_NO_MEMORY on a later
+ * one. Any other failure of the PFS (for example OS_IO_ERROR or OS_CORRUPT)
+ * is returned unchanged, with 0 bytes and the position unchanged.
  */
 enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura, os_handle_t h, const uint8_t *buf,
                               uint32_t n, uint64_t total, uint64_t desde, uint64_t *escritos);

@@ -131,3 +131,20 @@ description = "name outside the limits of the volume"
 name = "NO_VOLUME"
 value = 21
 description = "volume not mounted"
+
+# D-334 (1, 2 and 9) (Spec H9, «H9c», R2): two statuses of the error path of
+# the FAT PFS, observed in ArcaOS (H9c R1) and kept distinct inside os2sel4.
+# INVALID_NAME is a name that breaks the 8.3 form for a reason other than its
+# length (two dots, an empty main part, an illegal byte): the name check of
+# the FAT PFS only, not of lib/os2name (D-334, 4). DIRECTORY_FULL is a
+# directory without a free entry for a new file. Their APIRETs are entries of
+# the map of DosOpen, not of this file.
+[[status]]
+name = "INVALID_NAME"
+value = 22
+description = "name the volume does not accept"
+
+[[status]]
+name = "DIRECTORY_FULL"
+value = 23
+description = "no free directory entry"

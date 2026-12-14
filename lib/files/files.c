@@ -271,22 +271,26 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
         if (cbfile > pfs->cap->tam_max || (cbfile > antes && cbfile - antes > files_libre(fs, vol)))
             return OS_NO_MEMORY;
     }
-    if (!existe && pfs->crear(pfs->ctx, nombre, nlargo, &id) != OS_OK)
-        return OS_NO_MEMORY;
+    /* The status of the PFS, unchanged (D-333, 5): ram answers NO_MEMORY
+     * without a free entry, a FAT volume also a full directory or a failure. */
+    if (!existe && (st = pfs->crear(pfs->ctx, nombre, nlargo, &id)) != OS_OK)
+        return st;
     st = objref_alta(&fs->refs, proc, h, os_objid(o), derechos_de(acc));
     if (st != OS_OK) {
         if (!existe)
-            pfs->quitar(pfs->ctx, id);
+            (void)pfs->quitar(pfs->ctx, id);   /* the undo; its failure leaves the empty entry */
         return st == OS_INVALID_ARGUMENT ? OS_INVALID_ARGUMENT : OS_QUOTA_EXCEEDED;
     }
-    if (act == GEN_OBJREF_ACTION_REPLACED)
-        pfs->truncar(pfs->ctx, id);
-    if (act != GEN_OBJREF_ACTION_EXISTED && !pfs->crecer(pfs->ctx, id, cbfile)) {
-        /* Not reached: the space admitted cbFile and the PFS covers its space. */
+    /* A failed truncation or growth leaves no object and no reference; what
+     * the volume holds then is the state of the failed step (D-333, 1). */
+    st = act == GEN_OBJREF_ACTION_REPLACED ? pfs->truncar(pfs->ctx, id) : OS_OK;
+    if (st == OS_OK && act != GEN_OBJREF_ACTION_EXISTED)
+        st = pfs->crecer(pfs->ctx, id, cbfile);   /* the space admitted cbFile (D-334, 14) */
+    if (st != OS_OK) {
         objref_baja(&fs->refs, proc, h);
         if (!existe)
-            pfs->quitar(pfs->ctx, id);
-        return OS_NO_MEMORY;
+            (void)pfs->quitar(pfs->ctx, id);
+        return st;
     }
     fs->ab[o].usado = 1;
     fs->ab[o].vol = vol;
@@ -483,11 +487,23 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     }
     r->bytes -= de_reserva;
     fs->vol[r->vol].reservado -= de_reserva;
-    if (!pfs->crecer(pfs->ctx, o->id, fin)) {
+    st = pfs->crecer(pfs->ctx, o->id, fin);
+    if (st == OS_NO_MEMORY) {
+        /* D-334 (14): the bytes fit the reservation but not the space of the
+         * PFS (a FAT volume allocates whole clusters); crecer changed nothing.
+         * The first chunk answers as D-255 (1); a later one ends the call
+         * partial, with the earlier chunks in the file (D-255, 4). */
         liberar(fs, r);
-        return OS_IO_ERROR;   /* not reached: the PFS covers its space */
+        return desde == 0 ? OS_OK : OS_NO_MEMORY;
     }
-    pfs->escribir(pfs->ctx, o->id, o->pos, buf, n);
+    if (st == OS_OK)
+        st = pfs->escribir(pfs->ctx, o->id, o->pos, buf, n);
+    if (st != OS_OK) {
+        /* A failure of the PFS: 0 bytes of this chunk and the position where
+         * it was; what the volume holds is the state of the failed step. */
+        liberar(fs, r);
+        return st;
+    }
     o->pos = fin;
     if (desde + n >= total)
         liberar(fs, r);   /* the last chunk */

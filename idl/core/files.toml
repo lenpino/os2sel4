@@ -27,6 +27,10 @@
 # IO_ERROR. exists answers BUSY for «EA DATA. SF» of a FAT volume; that answer
 # is provisional, and the semantics observed for DosOpen is not extended to
 # the operations of the personality that use exists.
+#
+# Spec H9, H9c R2 (D-334, 2 and 5): both also answer INVALID_NAME, a name
+# the FAT volume does not accept, and ACCESS_DENIED for a name that is a
+# directory of a FAT volume (exists then answers that, not dir = 1).
 
 [service]
 name = "files"
@@ -39,7 +43,7 @@ name = "hold"
 id = 1
 reply = true
 errors = ["INVALID_ARGUMENT", "NOT_FOUND", "ACCESS_DENIED", "BUSY", "QUOTA_EXCEEDED", "NAME_RANGE", "NO_VOLUME",
-          "CORRUPT", "IO_ERROR"]
+          "CORRUPT", "IO_ERROR", "INVALID_NAME"]
 in = [
   { name = "proc", type = "procid" },
   { name = "mode", type = "u32" },
@@ -51,7 +55,7 @@ name = "exists"
 id = 2
 reply = true
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
-          "BUSY"]
+          "BUSY", "INVALID_NAME"]
 in = [
   { name = "name", type = "bytes", max = 264 },
 ]

@@ -22,13 +22,16 @@ protocol = true
 # (decision 22). PEER_CLOSED: the object has two ends and the other one was
 # closed (a pipe without readers; Spec H7, R4; D-296, 1).
 # An owner may defer it (servers.toml, defers; D-296, 2).
+# Spec H9, H9c R2: CORRUPT, the chain of a FAT file is inconsistent and
+# nothing was written (D-334, 13); NO_MEMORY, a later chunk found no space
+# in the volume and the call ends partial (D-334, 14).
 [[op]]
 name = "write"
 id = 1
 reply = true
 route = "h"
 fragment = { sum = "written", total = "total", offset = "chunk_off" }
-errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR", "PEER_CLOSED"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR", "PEER_CLOSED", "CORRUPT", "NO_MEMORY"]
 in = [
   { name = "h",   type = "handle" },
   { name = "buf", type = "bytes", max = 65536, window = true },

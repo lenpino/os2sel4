@@ -204,6 +204,11 @@ params = [
 # IO_ERROR -> 26, provisional, as in DosRead (review of H9b R3, 1): a failure
 # of the device while opening; 26 is in the documented return list of
 # DosOpen, and no observation of ArcaOS exists.
+# Spec H9, H9c R2 (D-334, 2, 5 and 9; observed in ArcaOS, H9c R1, cases f
+# and g): INVALID_NAME -> 123 (two dots, an empty main part or an illegal
+# byte on the FAT volume); DIRECTORY_FULL -> 82 (a full root directory);
+# ACCESS_DENIED keeps its default, 5 (a directory, or the replacement of a
+# file with extended attributes).
 [[export]]
 ordinal = 273
 name = "DosOpen"
@@ -212,7 +217,7 @@ op = "objects.open"
 on_bad_pointer = "error"
 fixed_server = { owner = "files" }
 source = "fuentes.md, «DosOpen, ordinal 273» (firma, cp1.inf toc:759 a toc:764); «Errores de DosOpen» (S12 R4)"
-status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL", NAME_RANGE = "ERROR_FILENAME_EXCED_RANGE", NO_VOLUME = "ERROR_INVALID_DRIVE", CORRUPT = "ERROR_NOT_DOS_DISK", IO_ERROR = "ERROR_NOT_DOS_DISK" }
+status_map = { INVALID_ARGUMENT = "ERROR_INVALID_ACCESS", NOT_SUPPORTED = "ERROR_PATH_NOT_FOUND", NOT_FOUND = "ERROR_OPEN_FAILED", ALREADY_EXISTS = "ERROR_OPEN_FAILED", BUSY = "ERROR_SHARING_VIOLATION", QUOTA_EXCEEDED = "ERROR_TOO_MANY_OPEN_FILES", NO_MEMORY = "ERROR_DISK_FULL", NAME_RANGE = "ERROR_FILENAME_EXCED_RANGE", NO_VOLUME = "ERROR_INVALID_DRIVE", CORRUPT = "ERROR_NOT_DOS_DISK", IO_ERROR = "ERROR_NOT_DOS_DISK", INVALID_NAME = "ERROR_INVALID_NAME", DIRECTORY_FULL = "ERROR_CANNOT_MAKE" }
 params = [
   { name = "pszFileName", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = { VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_INVALID_DRIVE", RUTA = "ERROR_PATH_NOT_FOUND", COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_INVALID_NAME", LARGO = "ERROR_FILENAME_EXCED_RANGE", DIRECTORIO = "ERROR_ACCESS_DENIED" } },
   { name = "phf",         type = "ptr", dir = "out", size = 4, from = "h", on_error = { value = 0, status = [5, 12, 110] } },
@@ -258,6 +263,14 @@ source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–9
 # written <= cbWrite by contract of io.write: out of range is INTERNAL (decision 18).
 # PEER_CLOSED (a pipe without readers) -> 109 with pcbActual = 0 (D-296, 1;
 # observed: PIPES, sin_lector).
+# Spec H9, H9c R2 (D-334, 13 and 14), both provisional, without an ArcaOS
+# observation; 26 and 112 are in the documented return list of DosWrite
+# (cp1.inf, toc:2000): CORRUPT -> 26, the chain of the FAT file is
+# inconsistent and nothing was written; NO_MEMORY -> 112, a later chunk
+# found no space and the call ends partial (pcbActual counts the earlier
+# chunks, D-224, 3). D-255 (1) still answers 0 with pcbActual = 0, not
+# 112, when the whole write does not fit.
+status_map = { CORRUPT = "ERROR_NOT_DOS_DISK", NO_MEMORY = "ERROR_DISK_FULL" }
 params = [
   { name = "hFile",     type = "u32", to = "h" },
   { name = "pBuffer",   type = "ptr", dir = "in",  size = "cbWrite", to = "buf" },

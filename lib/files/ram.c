@@ -133,7 +133,7 @@ static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *
     return OS_OK;
 }
 
-static void truncar(void *ctx, uint32_t id)
+static enum os_status truncar(void *ctx, uint32_t id)
 {
     struct files_ram *r = ctx;
     struct files_archivo *a = &r->arch[id];
@@ -141,14 +141,16 @@ static void truncar(void *ctx, uint32_t id)
     vaciar_cadena(r, a);
     r->usado -= a->tam;
     a->tam = 0;
+    return OS_OK;
 }
 
-static void quitar(void *ctx, uint32_t id)
+static enum os_status quitar(void *ctx, uint32_t id)
 {
     struct files_ram *r = ctx;
 
     truncar(ctx, id);
     r->arch[id].usado = 0;
+    return OS_OK;
 }
 
 static uint64_t tam(void *ctx, uint32_t id)
@@ -175,21 +177,21 @@ static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *dst, u
     return OS_OK;
 }
 
-static int crecer(void *ctx, uint32_t id, uint64_t nuevo)
+static enum os_status crecer(void *ctx, uint32_t id, uint64_t nuevo)
 {
     struct files_ram *r = ctx;
     struct files_archivo *a = &r->arch[id];
 
     if (nuevo <= a->tam)
-        return 1;
+        return OS_OK;
     if (!crecer_cadena(r, a, bloques_para(nuevo)))
-        return 0;
+        return OS_NO_MEMORY;
     r->usado += nuevo - a->tam;
     a->tam = nuevo;
-    return 1;
+    return OS_OK;
 }
 
-static void escribir(void *ctx, uint32_t id, uint64_t pos, const uint8_t *src, uint32_t n)
+static enum os_status escribir(void *ctx, uint32_t id, uint64_t pos, const uint8_t *src, uint32_t n)
 {
     struct files_ram *r = ctx;
     const struct files_archivo *a = &r->arch[id];
@@ -203,6 +205,7 @@ static void escribir(void *ctx, uint32_t id, uint64_t pos, const uint8_t *src, u
         en = 0;
         b = r->sig[b];
     }
+    return OS_OK;
 }
 
 static uint64_t libre(void *ctx)
