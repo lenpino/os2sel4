@@ -1,0 +1,87 @@
+autonomía (files.c, ram.c, bootfs.c, fat16.c): nm -u vacío salvo lib/objref, cpio_* y files_nombres_iguales
+701 comprobaciones, 0 fallas
+871 comprobaciones, 0 fallas
+425 comprobaciones, 0 fallas
+caso1_conocidos                                  ok
+casos_2_a_6                                      ok
+nombres                                          ok
+entradas                                         ok
+montaje                                          ok
+entradas_corruptas                               ok
+cadenas                                          ok
+fallas_dispositivo                               ok
+subdirectorio                                    ok
+533 comprobaciones, 0 fallas
+  fallas: crear y escribir 10 bytes: 9 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0
+    falla en la escritura 2 (datos): hallazgos=0
+    falla en la escritura 3 (datos): hallazgos=0
+    falla en la escritura 4 (datos): hallazgos=0
+    falla en la escritura 5 (datos): hallazgos=0
+    falla en la escritura 6 (FAT1): hallazgos=0
+    falla en la escritura 7 (FAT2): hallazgos=2 copias=1 perdido=1
+    falla en la escritura 8 (raiz): hallazgos=1 perdido=1
+    falla en la escritura 9 (datos): hallazgos=0
+  fallas: crear con cbFile 5000: 16 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0
+    falla en la escritura 2 (datos), luego quitar: hallazgos=0
+    falla en la escritura 3 (datos), luego quitar: hallazgos=0
+    falla en la escritura 4 (datos), luego quitar: hallazgos=0
+    falla en la escritura 5 (datos), luego quitar: hallazgos=0
+    falla en la escritura 6 (datos), luego quitar: hallazgos=0
+    falla en la escritura 7 (datos), luego quitar: hallazgos=0
+    falla en la escritura 8 (datos), luego quitar: hallazgos=0
+    falla en la escritura 9 (datos), luego quitar: hallazgos=0
+    falla en la escritura 10 (datos), luego quitar: hallazgos=0
+    falla en la escritura 11 (datos), luego quitar: hallazgos=0
+    falla en la escritura 12 (datos), luego quitar: hallazgos=0
+    falla en la escritura 13 (datos), luego quitar: hallazgos=0
+    falla en la escritura 14 (FAT1), luego quitar: hallazgos=0
+    falla en la escritura 15 (FAT2), luego quitar: hallazgos=4 copias=1 perdido=3
+    falla en la escritura 16 (raiz), luego quitar: hallazgos=3 perdido=3
+  fallas: reemplazar VARIOS.TXT con cbFile 3000: 14 escrituras
+    falla en la escritura 1 (FAT1): hallazgos=0
+    falla en la escritura 2 (FAT2): hallazgos=2 copias=1 cadena=1
+    falla en la escritura 3 (raiz): hallazgos=1 cadena=1
+    falla en la escritura 4 (datos): hallazgos=0
+    falla en la escritura 5 (datos): hallazgos=0
+    falla en la escritura 6 (datos): hallazgos=0
+    falla en la escritura 7 (datos): hallazgos=0
+    falla en la escritura 8 (datos): hallazgos=0
+    falla en la escritura 9 (datos): hallazgos=0
+    falla en la escritura 10 (datos): hallazgos=0
+    falla en la escritura 11 (datos): hallazgos=0
+    falla en la escritura 12 (FAT1): hallazgos=0
+    falla en la escritura 13 (FAT2): hallazgos=3 copias=1 perdido=2
+    falla en la escritura 14 (raiz): hallazgos=2 perdido=2
+  fallas: crecer H9A.TXT de 40 a 4040 bytes: 19 escrituras
+    falla en la escritura 1 (datos): hallazgos=0
+    falla en la escritura 2 (datos): hallazgos=0
+    falla en la escritura 3 (datos): hallazgos=0
+    falla en la escritura 4 (datos): hallazgos=0
+    falla en la escritura 5 (datos): hallazgos=0
+    falla en la escritura 6 (datos): hallazgos=0
+    falla en la escritura 7 (datos): hallazgos=0
+    falla en la escritura 8 (datos): hallazgos=0
+    falla en la escritura 9 (FAT1): hallazgos=0
+    falla en la escritura 10 (FAT2): hallazgos=2 copias=1 tamano=1
+    falla en la escritura 11 (raiz): hallazgos=1 tamano=1
+    falla en la escritura 12 (datos): hallazgos=0
+    falla en la escritura 13 (datos): hallazgos=0
+    falla en la escritura 14 (datos): hallazgos=0
+    falla en la escritura 15 (datos): hallazgos=0
+    falla en la escritura 16 (datos): hallazgos=0
+    falla en la escritura 17 (datos): hallazgos=0
+    falla en la escritura 18 (datos): hallazgos=0
+    falla en la escritura 19 (datos): hallazgos=0
+  corrupto (cadena corta): hallazgos del comprobador=2
+  corrupto (cadena larga, como la copia X): hallazgos del comprobador=1
+  corrupto (bucle): hallazgos del comprobador=1
+  corrupto (cluster libre dentro): hallazgos del comprobador=6
+  corrupto (cluster fuera del volumen): hallazgos del comprobador=7
+  corrupto (FAT2 distinta en la cadena): hallazgos del comprobador=1
+  espacio b: el segundo trozo de A termina en NO_MEMORY con 1 byte escrito de 3; reservado del volumen=0
+  espacio c: sin clusteres libres, 1 byte que cabe en el ultimo cluster de H9A.TXT da 0 bytes (D-255, 1)
+fat16 escritura: 1502 comprobaciones, 0 fallas
+independencia: el comprobador no incluye ni enlaza nada de lib/
+comprobador: 68 comprobaciones, 0 fallas
