@@ -12,7 +12,11 @@ on `98cbbc6`. One behaviour of lack of space is recorded for review
   D-333 and D-334, with its precisions 12, 13 and 14 of 13 December 2026.
 - Date: 14 December 2026. Code: `17f8639` and `98cbbc6`. The R1 report
   records D-334 in `3a32f9c`.
-- Status: **complete, for review.**
+- Status: **reviewed on 14 December 2026; not approved.** The second
+  round, `ronda-2/README.md`, answers the review. It corrects section 2
+  (the path of D-255, 5, now answers `NO_MEMORY`) and section 6 (the
+  failure table and the «`pcbActual` is 1024» of the partial transfer,
+  which was the sum of the chunks in the LFS, not `pcbActual`).
 - Labels: **[OBS]** is observed, with the path of the evidence; **[INF]**
   is what I infer; **[UNK]** is what I do not know.
 - `knowledge/query/context.py preparar` answers «outside the pilot and
@@ -182,6 +186,9 @@ checker runs after every scenario.
   device is kept, and nothing is written after the failure except the
   undo of `crear`. The checker finds:
 
+*Superseded by the table of `ronda-2/README.md`, section 4, after the
+release order of D-334 (15).*
+
 | Request | Writes | Failure in data or in FAT1 | Failure in FAT2 | Failure at the entry |
 | --- | --- | --- | --- | --- |
 | Create a file and write 10 bytes | 9 | no finding | `copias` and 1 lost cluster | 1 lost cluster |
@@ -225,8 +232,11 @@ checker runs after every scenario.
   needs 3 clusters with 1 free gives 0 bytes and 0 writes, and the
   reservation of the rest of the call is released.
 - **[OBS] Partial transfer.** When the device fails in the third chunk of
-  a call, the call ends with `IO_ERROR`. `pcbActual` is then 1024, and the
-  position is 1024.
+  a call, the call ends with `IO_ERROR`. The chunks wrote 1024 bytes, and
+  the position is 1024. *Corrected in the second round:* this was the sum
+  of the bytes of the chunks in the LFS, not `pcbActual`; through
+  `DosWrite`, `pcbActual` is not written with 29 (`ronda-2/README.md`,
+  section 6).
 
 ## 7. SQ mutation
 

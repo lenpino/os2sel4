@@ -1,0 +1,213 @@
+A-h6s.com1.log: 8 líneas, DIFIEREN
+A-h6s.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+A-h6s.com2.log: 26 líneas, iguales
+A-h8t.com1.log: 4 líneas, iguales
+A-h8t.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+A-h8t.com2.log: 52 líneas, iguales
+A-h8v.com1.log: 4 líneas, iguales
+A-h8v.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+A-h8v.com2.log: 17 líneas, iguales
+A-h9a.com1.log: 4 líneas, iguales
+A-h9a.com2.log: 19 líneas, DIFIEREN
+A-h9bn.com1.log: 4 líneas, iguales
+A-h9bn.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+A-h9bn.com2.log: 38 líneas, DIFIEREN
+A-s10n.com1.log: 4 líneas, iguales
+A-s10n.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 3, nueva 3 (máscara de S9)
+A-s10n.com2.log: 11 líneas, iguales
+A-s11n.com1.log: 4 líneas, iguales
+A-s11n.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 2, nueva 2 (máscara de S9)
+A-s11n.com2.log: 15 líneas, iguales
+A-s12n.com1.log: 4 líneas, iguales
+A-s12n.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 2, nueva 2 (máscara de S9)
+A-s12n.com2.log: 18 líneas, iguales
+A-s3.com1.log: 4 líneas, iguales
+A-s3.com2.log: quitadas «S3 eco memoria: proclife.exit»: base 50, nueva 50 (máscara de S9)
+A-s3.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 50, nueva 50 (máscara de S9)
+A-s3.com2.log: 58 líneas, iguales
+A-s5.com1.log: 4 líneas, iguales
+A-s5.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 11, nueva 11 (máscara de S9)
+A-s5.com2.log: 10 líneas, iguales
+A-s7.com1.log: 46 líneas, iguales
+A-s7.com2.log: 7 líneas, iguales
+A-s8.com1.log: 24 líneas, iguales
+A-s8.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 10, nueva 10 (máscara de S9)
+A-s8.com2.log: 27 líneas, iguales
+A-s9.com1.log: 4 líneas, iguales
+A-s9.com2.log: 22 líneas, iguales
+A-st.com1.log: 4 líneas, iguales
+A-st.com2.log: quitadas «proc: fin motivo=2 codigo=0»: base 3, nueva 3 (máscara de S9)
+A-st.com2.log: 25 líneas, iguales
+B-h5.com1.log: excluidas como variables: base 3, nueva 3 (reglas de las sondas)
+B-h5.com1.log: 10 líneas, iguales
+B-h5.com2.log: quitadas «os2: terminacion modulo=HITO5»: base 3, nueva 3 (líneas de D-228, S13)
+B-h5.com2.log: quitadas «os2: terminacion rutinas=1»: base 3, nueva 3 (líneas de D-228, S13)
+B-h5.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 3, nueva 3 (máscara de S9)
+B-h5.com2.log: 21 líneas, iguales
+B-h6.com1.log: 2 líneas, iguales
+B-h6.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h6.com2.log: 13 líneas, iguales
+B-h6b.com1.log: 248 líneas, iguales
+B-h6b.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h6b.com2.log: 13 líneas, DIFIEREN
+B-h6ba.com1.log: 2 líneas, iguales
+B-h6ba.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h6ba.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 5, nueva 5 (máscara de S9)
+B-h6ba.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 1, nueva 1 (máscara de S9)
+B-h6ba.com2.log: 70 líneas, iguales
+B-h6bk.com1.log: 2 líneas, iguales
+B-h6bk.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 3, nueva 3 (máscara de S9)
+B-h6bk.com2.log: 12319 líneas, DIFIEREN
+B-h6s.com1.log: 5 líneas, DIFIEREN
+B-h6s.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+B-h6s.com2.log: 27 líneas, iguales
+B-h7.com1.log: 795 líneas, iguales
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 13, nueva 13 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=1»: base 2, nueva 2 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=11»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=12»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=13»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=21»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=22»: base 2, nueva 2 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=255»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=31»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=42»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=5»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=7»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=0 codigo=9»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=2 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: quitadas «proc: fin motivo=3 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h7.com2.log: 118 líneas, iguales
+B-h7b.com1.log: 1476 líneas, iguales
+B-h7b.com2.log: quitadas «os2: terminacion modulo=ESINI»: base 1, nueva 1 (líneas de D-228, S13)
+B-h7b.com2.log: quitadas «os2: terminacion modulo=XCTERMD»: base 3, nueva 3 (líneas de D-228, S13)
+B-h7b.com2.log: quitadas «os2: terminacion rutinas=1»: base 4, nueva 4 (líneas de D-228, S13)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 31, nueva 31 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=42»: base 2, nueva 2 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=43»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=44»: base 2, nueva 2 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=45»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=46»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=47»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=49»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=60»: base 3, nueva 3 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=61»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=63»: base 1, nueva 1 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=0 codigo=99»: base 13, nueva 13 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 19, nueva 19 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 4, nueva 4 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=4»: base 2, nueva 2 (máscara de S9)
+B-h7b.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 4, nueva 4 (máscara de S9)
+B-h7b.com2.log: 382 líneas, iguales
+B-h8i.com1.log: 0 líneas, iguales
+B-h8i.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h8i.com2.log: 133 líneas, iguales
+B-h9a.com1.log: 1 líneas, iguales
+B-h9a.com2.log: 20 líneas, DIFIEREN
+B-h9b.com1.log: 27 líneas, iguales
+B-h9b.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-h9b.com2.log: 15 líneas, iguales
+B-h9bn.com1.log: 1 líneas, iguales
+B-h9bn.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+B-h9bn.com2.log: 39 líneas, DIFIEREN
+B-s10.com1.log: 791 líneas, iguales
+B-s10.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 6, nueva 6 (máscara de S9)
+B-s10.com2.log: quitadas «proc: fin motivo=0 codigo=33»: base 2, nueva 2 (máscara de S9)
+B-s10.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 2, nueva 2 (máscara de S9)
+B-s10.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 2, nueva 2 (máscara de S9)
+B-s10.com2.log: 46 líneas, iguales
+B-s10a.com1.log: 1 líneas, iguales
+B-s10a.com2.log: quitadas «proc: fin motivo=1 codigo=0»: base 8, nueva 8 (máscara de S9)
+B-s10a.com2.log: quitadas «proc: fin motivo=3 codigo=0»: base 70, nueva 70 (máscara de S9)
+B-s10a.com2.log: 113 líneas, iguales
+B-s10n.com1.log: 1 líneas, iguales
+B-s10n.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 3, nueva 3 (máscara de S9)
+B-s10n.com2.log: 12 líneas, iguales
+B-s10p.com1.log: 4 líneas, iguales
+B-s10p.com2.log: quitadas «proc: fin motivo=1 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-s10p.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 12, nueva 12 (máscara de S9)
+B-s10p.com2.log: quitadas «proc: fin motivo=1 codigo=100»: base 2, nueva 2 (máscara de S9)
+B-s10p.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 1, nueva 1 (máscara de S9)
+B-s10p.com2.log: 57 líneas, iguales
+B-s10w.com1.log: 65 líneas, iguales
+B-s10w.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 16, nueva 16 (máscara de S9)
+B-s10w.com2.log: 72 líneas, iguales
+B-s11.com1.log: excluidas como variables: base 35, nueva 35 (reglas de las sondas)
+B-s11.com1.log: 103 líneas, iguales
+B-s11.com2.log: quitadas «os2: terminacion modulo=SKTERM»: base 2, nueva 2 (líneas de D-228, S13)
+B-s11.com2.log: quitadas «os2: terminacion rutinas=1»: base 2, nueva 2 (líneas de D-228, S13)
+B-s11.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 5, nueva 5 (máscara de S9)
+B-s11.com2.log: 24 líneas, iguales
+B-s11n.com1.log: 1 líneas, iguales
+B-s11n.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 2, nueva 2 (máscara de S9)
+B-s11n.com2.log: 16 líneas, iguales
+B-s12.com1.log: excluidas como variables: base 67, nueva 67 (reglas de las sondas)
+B-s12.com1.log: 671 líneas, iguales
+B-s12.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 3, nueva 3 (máscara de S9)
+B-s12.com2.log: 18 líneas, iguales
+B-s12n.com1.log: 1 líneas, iguales
+B-s12n.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 2, nueva 2 (máscara de S9)
+B-s12n.com2.log: 19 líneas, iguales
+B-s13.com1.log: 148 líneas, iguales
+B-s13.com2.log: quitadas «os2: terminacion modulo=S13A»: base 5, nueva 5 (líneas de D-228, S13)
+B-s13.com2.log: quitadas «os2: terminacion modulo=S13A interrumpida»: base 1, nueva 1 (líneas de D-228, S13)
+B-s13.com2.log: quitadas «os2: terminacion modulo=S13B»: base 5, nueva 5 (líneas de D-228, S13)
+B-s13.com2.log: quitadas «os2: terminacion modulo=S13C»: base 6, nueva 6 (líneas de D-228, S13)
+B-s13.com2.log: quitadas «os2: terminacion modulo=S13F»: base 1, nueva 1 (líneas de D-228, S13)
+B-s13.com2.log: quitadas «os2: terminacion rutinas=3»: base 6, nueva 6 (líneas de D-228, S13)
+B-s13.com2.log: quitadas «proc: fin motivo=0 codigo=295»: base 1, nueva 1 (máscara de S9)
+B-s13.com2.log: quitadas «proc: fin motivo=0 codigo=41»: base 1, nueva 1 (máscara de S9)
+B-s13.com2.log: quitadas «proc: fin motivo=0 codigo=42»: base 1, nueva 1 (máscara de S9)
+B-s13.com2.log: quitadas «proc: fin motivo=0 codigo=43»: base 1, nueva 1 (máscara de S9)
+B-s13.com2.log: quitadas «proc: fin motivo=0 codigo=44»: base 1, nueva 1 (máscara de S9)
+B-s13.com2.log: quitadas «proc: fin motivo=0 codigo=45»: base 1, nueva 1 (máscara de S9)
+B-s13.com2.log: 32 líneas, iguales
+B-s3.com1.log: 1 líneas, iguales
+B-s3.com2.log: quitadas «S3 eco memoria: proclife.exit»: base 60, nueva 60 (máscara de S9)
+B-s3.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 60, nueva 60 (máscara de S9)
+B-s3.com2.log: 69 líneas, iguales
+B-s4.com1.log: 4 líneas, iguales
+B-s4.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 42, nueva 42 (máscara de S9)
+B-s4.com2.log: quitadas «proc: fin motivo=1 codigo=2»: base 6, nueva 6 (máscara de S9)
+B-s4.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 3, nueva 3 (máscara de S9)
+B-s4.com2.log: 68 líneas, iguales
+B-s5.com1.log: 1 líneas, iguales
+B-s5.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 11, nueva 11 (máscara de S9)
+B-s5.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 10, nueva 10 (máscara de S9)
+B-s5.com2.log: 31 líneas, iguales
+B-s6b.com1.log: excluidas como variables: base 110, nueva 110 (reglas de las sondas)
+B-s6b.com1.log: 707 líneas, iguales
+B-s6b.com2.log: quitadas «os2: terminacion modulo=DLLENTA»: base 2, nueva 2 (líneas de D-228, S13)
+B-s6b.com2.log: quitadas «os2: terminacion modulo=DLLENTB»: base 2, nueva 2 (líneas de D-228, S13)
+B-s6b.com2.log: quitadas «os2: terminacion modulo=DLLENTL»: base 2, nueva 2 (líneas de D-228, S13)
+B-s6b.com2.log: quitadas «os2: terminacion modulo=INITFAIL»: base 1, nueva 1 (líneas de D-228, S13)
+B-s6b.com2.log: quitadas «os2: terminacion rutinas=1»: base 1, nueva 1 (líneas de D-228, S13)
+B-s6b.com2.log: quitadas «os2: terminacion rutinas=3»: base 2, nueva 2 (líneas de D-228, S13)
+B-s6b.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 15, nueva 15 (máscara de S9)
+B-s6b.com2.log: quitadas «proc: fin motivo=0 codigo=295»: base 1, nueva 1 (máscara de S9)
+B-s6b.com2.log: quitadas «proc: fin motivo=0 codigo=42»: base 1, nueva 1 (máscara de S9)
+B-s6b.com2.log: quitadas «proc: fin motivo=1 codigo=1»: base 1, nueva 1 (máscara de S9)
+B-s6b.com2.log: quitadas «proc: fin motivo=3 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-s6b.com2.log: 65 líneas, iguales
+B-s7.com1.log: 43 líneas, iguales
+B-s7.com2.log: 8 líneas, iguales
+B-s8.com1.log: 21 líneas, iguales
+B-s8.com2.log: quitadas «proc: fin motivo=1 codigo=5»: base 10, nueva 10 (máscara de S9)
+B-s8.com2.log: 28 líneas, iguales
+B-s9.com1.log: 1 líneas, iguales
+B-s9.com2.log: 23 líneas, iguales
+B-s9p.com1.log: excluidas como variables: base 2, nueva 2 (reglas de las sondas)
+B-s9p.com1.log: 145 líneas, iguales
+B-s9p.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 16, nueva 16 (máscara de S9)
+B-s9p.com2.log: quitadas «proc: fin motivo=3 codigo=0»: base 1, nueva 1 (máscara de S9)
+B-s9p.com2.log: 58 líneas, iguales
+B-sm.com1.log: excluidas como variables: base 18, nueva 18 (reglas de las sondas)
+B-sm.com1.log: 287 líneas, iguales
+B-sm.com2.log: quitadas «proc: fin motivo=0 codigo=0»: base 2, nueva 2 (máscara de S9)
+B-sm.com2.log: quitadas «proc: fin motivo=0 codigo=33»: base 1, nueva 1 (máscara de S9)
+B-sm.com2.log: 20 líneas, iguales
+B-st.com1.log: 1 líneas, iguales
+B-st.com2.log: quitadas «proc: fin motivo=2 codigo=0»: base 3, nueva 3 (máscara de S9)
+B-st.com2.log: 26 líneas, iguales
