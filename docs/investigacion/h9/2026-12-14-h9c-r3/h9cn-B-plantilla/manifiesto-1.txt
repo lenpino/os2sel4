@@ -1,0 +1,27 @@
+H9CN inicio casos=abcdef
+H9CN a.escritura name="E:\x5CH9CA.TXT" open=OK action=0x00000002 cbfile=0 writes=8 write=OK written=12765 short=0 seeks=2 seek=OK pos=11265 reset=OK close=OK expected=11265 sha256=8a732e02d57d4224debd347a74c029b45e89ff00daafd995e40069007ca2ee0d
+H9CN a.lectura name="E:\x5CH9CA.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=24 close=OK size=11265 zeros=0 sha256=8a732e02d57d4224debd347a74c029b45e89ff00daafd995e40069007ca2ee0d
+H9CN b.minusculas name="E:\x5Ch9cb.txt" open=OK action=0x00000002 cbfile=0 writes=1 write=OK written=10 short=0 seeks=0 seek=- pos=- reset=- close=OK expected=10 sha256=f156557f4f769465edc6f6bd321d07012dcf2796e268c860b731870084ec0af6
+H9CN b.lectura_minusculas name="E:\x5Ch9cb.txt" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=10 zeros=0 sha256=f156557f4f769465edc6f6bd321d07012dcf2796e268c860b731870084ec0af6
+H9CN b.lectura_mayusculas name="E:\x5CH9CB.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=10 zeros=0 sha256=f156557f4f769465edc6f6bd321d07012dcf2796e268c860b731870084ec0af6
+H9CN c.nombre_largo name="E:\x5CNOMBRE-LARGO-H9C.TXT" open=NAME_RANGE action=0x00000000 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN d.cbfile name="E:\x5CH9CD.TXT" open=OK action=0x00000002 cbfile=5000 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=OK expected=5000 sha256=7ca5bd879f393d9dd05b14f38add9c0fc6b67928f7f2d261b2e47a32ee8219e3
+H9CN d.lectura name="E:\x5CH9CD.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=11 close=OK size=5000 zeros=5000 sha256=7ca5bd879f393d9dd05b14f38add9c0fc6b67928f7f2d261b2e47a32ee8219e3
+H9CN e.reemplazo_varios name="E:\x5CVARIOS.TXT" open=OK action=0x00000003 cbfile=0 writes=1 write=OK written=100 short=0 seeks=0 seek=- pos=- reset=- close=OK expected=100 sha256=de6d3b4f08ed845975122a87902afb6ec6fb5190627ad454597313850f643a81
+H9CN e.lectura_varios name="E:\x5CVARIOS.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=100 zeros=0 sha256=de6d3b4f08ed845975122a87902afb6ec6fb5190627ad454597313850f643a81
+H9CN e.reemplazo_nombre_l name="E:\x5CNOMBRE-L.TXT" open=ACCESS_DENIED action=0x00000000 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN e.lectura_nombre_l name="E:\x5CNOMBRE-L.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 zeros=0 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9CN f.dos_puntos.buscar name="E:\x5CA.B.TXT" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.dos_puntos.crear name="E:\x5CA.B.TXT" open=INVALID_NAME action=0x00000000 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.ext_vacia.buscar name="E:\x5CVACIA." chunk=512 open=NOT_FOUND action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.ext_vacia.crear name="E:\x5CVACIA." open=OK action=0x00000002 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=OK expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.base_vacia.buscar name="E:\x5C.TXT" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.base_vacia.crear name="E:\x5C.TXT" open=INVALID_NAME action=0x00000000 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.ilegal_12.buscar name="E:\x5CABCDEFG+H.TX" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.ilegal_12.crear name="E:\x5CABCDEFG+H.TX" open=INVALID_NAME action=0x00000000 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.ilegal_16.buscar name="E:\x5CNOMBRE+LARGO.TXT" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.ilegal_16.crear name="E:\x5CNOMBRE+LARGO.TXT" open=INVALID_NAME action=0x00000000 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=- expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.subdir.abrir name="E:\x5CH9CDIR" chunk=512 open=NOT_FOUND action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN f.subdir.crear name="E:\x5CH9CDIR" open=OK action=0x00000002 cbfile=0 writes=0 write=- written=0 short=0 seeks=0 seek=- pos=- reset=- close=OK expected=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN fin lineas=26
+H9CN OK B

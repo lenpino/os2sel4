@@ -1,0 +1,13 @@
+== h9c en B, disco x, arranque 1
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     faltas de espacio inyectadas: 0
+ok     fallas del dispositivo inyectadas: 0 (se esperaban 0)
+ok     H9CR3, disco X: 3 líneas, de inicio a fin
+ok     disco X: x.corrupta: write=26, pcbActual con el centinela, posición 0, archivo sin cambio
+== imagen tras el arranque 1 (scripts/h9c.py imagen)
+nota   imagen /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-x.img: sha256=bde03b34ae6303fbb15a82168de0d4120b367a2d9f292f5b27bd8cf794cc73dd
+ok     imagen idéntica byte a byte a /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-x-antes.img
+       tamano: CORRUPTO.TXT: 3 clusters for 40 bytes
+       comprobador: /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-x.img inicio=63 hallazgos=1 archivos=5 directorios=0 usados=18 libres=64092 tamano=1
+ok     comprobador: solo la cadena preparada de CORRUPTO.TXT

@@ -1,0 +1,24 @@
+== h9c en B, disco w, arranque 1
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     faltas de espacio inyectadas: 1
+ok     fallas del dispositivo inyectadas: 1 (se esperaban 1)
+ok     H9CR3, disco W: 10 líneas, de inicio a fin
+ok     disco W: w.completa: write=0 pcb=0x00009C40 pos=40000 size=40000
+ok     disco W: w.falla: write=29 pcb=0xEEEEEEEE pos=32768 size=40000
+ok     disco W: w.no_cabe: write=0 pcb=0x00000000 pos=0 size=0
+ok     disco W: w.tarde: write=112 pcb=0xEEEEEEEE pos=32768 size=32768
+ok     disco W: w.holgura_crear: write=0 pcb=0x00000064 pos=100 size=100
+ok     disco W: w.holgura_dentro: write=0 pcb=0x00000000 pos=100 size=100
+ok     disco W: w.holgura_fuera: write=0 pcb=0x00000000 pos=100 size=100
+ok     disco W: w.llenar: 3 archivos de un clúster, el siguiente 112 (volumen lleno)
+== imagen tras el arranque 1 (scripts/h9c.py imagen)
+nota   imagen /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-w.img: sha256=1c89551e20fdb3fa776d68f39ff773e655f7f2cd0a16096dce30b96ab5f376a2
+       comprobador: /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-w.img inicio=63 hallazgos=0 archivos=13 directorios=0 usados=64110 libres=0
+ok     comprobador del anfitrión: 0 hallazgos
+ok     imagen: W1.TXT tiene el contenido esperado de w.completa (40000 bytes)
+ok     imagen: W2.TXT tiene el contenido esperado de w.falla (40000 bytes)
+ok     imagen: W3.TXT tiene el contenido esperado de w.no_cabe (0 bytes)
+ok     imagen: TARDE.TXT tiene el contenido esperado de w.tarde (32768 bytes)
+ok     imagen: HOLGURA.TXT tiene el contenido esperado de w.holgura_crear (100 bytes)
+ok     imagen: 0 clústeres libres al final

@@ -61,6 +61,7 @@ import h9b_contrastar as h9b  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 ORACULO = RAIZ / "docs/investigacion/h9/2026-12-13-h9c-r1"
+PLANTILLA = RAIZ / "test/fixtures/h9/plantilla"
 SECTOR = h9a.SECTOR
 LIBRES_W = 60          # free clusters of disk W: 20 + 20 + 20 for the cases of H9CR3.EXE
 TAM_CLUSTER = 2048
@@ -501,7 +502,7 @@ def preparar(d):
         ruta.write_bytes(datos)
         if h9a.vmdk(ruta, sub / f"{nombre}.vmdk") != 0:
             return 1
-        print(f"h9c: {ruta.relative_to(RAIZ)} sha256={sha(datos)}" + ("" if f is None else f" (de out/discos-h9c/{f})"))
+        print(f"h9c: {ruta} sha256={sha(datos)}" + ("" if f is None else f" (de out/discos-h9c/{f})"))
     return 0
 
 

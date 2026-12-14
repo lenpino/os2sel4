@@ -1,0 +1,1 @@
+h9a_plantilla: /Users/lenpino/os2sel4/out/discos-h9c/h9cn-B-plantilla.img sha256=003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b

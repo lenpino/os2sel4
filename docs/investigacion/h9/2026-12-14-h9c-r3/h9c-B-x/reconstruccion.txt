@@ -1,0 +1,1 @@
+h9c: /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-x.img: CORRUPTO.TXT: 40 bytes, cadena [17, 18, 19]; sha256=bde03b34ae6303fbb15a82168de0d4120b367a2d9f292f5b27bd8cf794cc73dd

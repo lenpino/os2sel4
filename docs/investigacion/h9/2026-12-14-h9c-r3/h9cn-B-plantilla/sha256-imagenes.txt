@@ -1,0 +1,3 @@
+2026-12-14T20:09:42 antes 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b out/discos-h9c/h9cn-B-plantilla.img
+2026-12-14T20:10:04 despues-1 53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5 out/discos-h9c/h9cn-B-plantilla.img
+2026-12-14T20:10:20 despues-2 53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5 out/discos-h9c/h9cn-B-plantilla.img

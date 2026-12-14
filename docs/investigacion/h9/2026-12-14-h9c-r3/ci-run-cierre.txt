@@ -1,0 +1,19 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+== ci: run-B (salida en out/ci/run-B.log)
+ci: test-host ok 137
+sanitizadores: ok, 31 de 31 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 97
+ci: build-B ok 249
+ci: analisis ok 497
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 146
+ci: run-B ok 943
+ci: OK

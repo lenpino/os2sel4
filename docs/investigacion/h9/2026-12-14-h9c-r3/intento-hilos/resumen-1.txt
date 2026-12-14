@@ -1,0 +1,26 @@
+== h9c en B, disco w, arranque 1
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     fallas del dispositivo inyectadas: 1 (se esperaban 1)
+ok     H9CR3, disco W: 10 líneas, de inicio a fin
+ok     disco W: w.completa: write=0 pcb=0x00009C40 pos=40000 size=40000
+ok     disco W: w.falla: write=29 pcb=0xEEEEEEEE pos=32768 size=40000
+ok     disco W: w.no_cabe: write=0 pcb=0x00000000 pos=0 size=0
+FALLA  disco W: w.tarde: write 0 / esperado 112, pcb 0x00009C40 / esperado 0xEEEEEEEE, pos 40000 / esperado 32768, size 40000 / esperado 32768, sha256 2fcabec148db23319bd9602af6958d2b19b01529a606f0e2731393745fa27b9b / esperado 7da380fa34a83520e5a51df362c93f08ccadd2a513d70e147a7dd69a26ea9aab, hilo_pcb 0x00000000 / esperado 0x00000001
+FALLA  disco W: w.holgura_crear: pcb 0x00000000 / esperado 0x00000064, pos 0 / esperado 100, size 0 / esperado 100, sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 / esperado 9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0
+FALLA  disco W: w.holgura_dentro: size 0 / esperado 100, sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 / esperado 9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0
+FALLA  disco W: w.holgura_fuera: pos 0 / esperado 100, size 0 / esperado 100, sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 / esperado 9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0
+FALLA  disco W: w.llenar {'creados': '0', 'ultimo': '112'}
+rc=1
+== imagen tras el arranque 1 (scripts/h9c.py imagen)
+nota   imagen /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-w.img: sha256=fd4cfe08c7fb9f0a01f3161a620171f883bd943c7d770b945d2c5be788031537
+       comprobador: /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-w.img inicio=63 hallazgos=0 archivos=11 directorios=0 usados=64110 libres=0
+ok     comprobador del anfitrión: 0 hallazgos
+ok     imagen: W1.TXT tiene el contenido esperado de w.completa (40000 bytes)
+ok     imagen: W2.TXT tiene el contenido esperado de w.falla (40000 bytes)
+ok     imagen: W3.TXT tiene el contenido esperado de w.no_cabe (0 bytes)
+FALLA  imagen: W4.TXT no tiene el contenido esperado de w.tarde
+FALLA  imagen: HOLGURA.TXT no tiene el contenido esperado de w.holgura_crear
+FALLA  imagen: W5.TXT = b''
+ok     imagen: 0 clústeres libres al final
+rc=1

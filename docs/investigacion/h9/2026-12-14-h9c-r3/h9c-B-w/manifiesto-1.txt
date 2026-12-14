@@ -1,0 +1,10 @@
+H9CR3 inicio modo=W
+H9CR3 w.completa name="E:\x5CW1.TXT" open=0 asked=40000 write=0 pcb=0x00009C40 seek=0 pos=40000 close=0 read=0 size=40000 sha256=ca9a1f53f8b85dd923fe96fcec214efa696de6e257aa3f9c6cc5e90d39083a01
+H9CR3 w.falla name="E:\x5CW2.TXT" open=0 asked=40000 write=29 pcb=0xEEEEEEEE seek=0 pos=32768 close=0 read=0 size=40000 sha256=6a3044f25d9dc5b3dfdd64facb74ab8ca09df2a9bb74e17ec6b22f4255e514d4
+H9CR3 w.no_cabe name="E:\x5CW3.TXT" open=0 asked=50000 write=0 pcb=0x00000000 seek=0 pos=0 close=0 read=0 size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CR3 w.tarde name="E:\x5CTARDE.TXT" open=0 asked=40000 write=112 pcb=0xEEEEEEEE seek=0 pos=32768 close=0 read=0 size=32768 sha256=7da380fa34a83520e5a51df362c93f08ccadd2a513d70e147a7dd69a26ea9aab
+H9CR3 w.holgura_crear name="E:\x5CHOLGURA.TXT" open=0 asked=100 write=0 pcb=0x00000064 seek=0 pos=100 close=0 read=0 size=100 sha256=9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0
+H9CR3 w.llenar creados=3 ultimo=112
+H9CR3 w.holgura_dentro name="E:\x5CHOLGURA.TXT" open=0 asked=1000 write=0 pcb=0x00000000 seek=0 pos=100 close=0 read=0 size=100 sha256=9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0
+H9CR3 w.holgura_fuera name="E:\x5CHOLGURA.TXT" open=0 asked=2000 write=0 pcb=0x00000000 seek=0 pos=100 close=0 read=0 size=100 sha256=9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0
+H9CR3 fin lineas=10

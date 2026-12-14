@@ -1,0 +1,52 @@
+== contraste de H9COS2.EXE en B con el oráculo de ArcaOS (scripts/h9c.py os2)
+ok     OS/2 B, arranque 1: 26 líneas, de inicio a fin
+ok     OS/2 B, arranque 2: 17 líneas, de inicio a fin
+ok     OS/2 B arranque 1 = oráculo: a.escritura
+ok     OS/2 B arranque 1 = oráculo: a.lectura
+ok     OS/2 B arranque 1 = oráculo: b.lectura_mayusculas
+ok     OS/2 B arranque 1 = oráculo: b.lectura_minusculas
+ok     OS/2 B arranque 1 = oráculo: b.minusculas
+ok     OS/2 B arranque 1 = oráculo: c.nombre_largo
+ok     OS/2 B arranque 1 = oráculo: d.cbfile
+ok     OS/2 B arranque 1 = oráculo: d.lectura
+nota   OS/2 B arranque 1 = oráculo: e.lectura_nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     OS/2 B arranque 1 = oráculo: e.lectura_varios
+nota   OS/2 B arranque 1 = oráculo: e.reemplazo_nombre_l diferencia esperada (D-334, 6): open 0 / 5, writes 1 / 0, write 0 / -, written 30 / 0, close 0 / -, expected 30 / 0, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, action 0x00000003 / 0xEEEEEEEE
+ok     OS/2 B arranque 1 = oráculo: e.reemplazo_varios
+ok     OS/2 B arranque 1 = oráculo: f.base_vacia.buscar
+ok     OS/2 B arranque 1 = oráculo: f.base_vacia.crear
+ok     OS/2 B arranque 1 = oráculo: f.dos_puntos.buscar
+ok     OS/2 B arranque 1 = oráculo: f.dos_puntos.crear
+ok     OS/2 B arranque 1 = oráculo: f.ext_vacia.buscar
+ok     OS/2 B arranque 1 = oráculo: f.ext_vacia.crear
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_12.buscar
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_12.crear
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_16.buscar
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_16.crear
+nota   OS/2 B arranque 1 = oráculo: f.subdir.abrir no contrastado (caso f): open 5 / 110
+nota   OS/2 B arranque 1 = oráculo: f.subdir.crear no contrastado (caso f): open 5 / 0, close - / 0
+ok     OS/2 B arranque 2 = oráculo: v.base_vacia
+ok     OS/2 B arranque 2 = oráculo: v.dos_puntos
+ok     OS/2 B arranque 2 = oráculo: v.ext_vacia
+ok     OS/2 B arranque 2 = oráculo: v.h9a
+ok     OS/2 B arranque 2 = oráculo: v.h9ca
+ok     OS/2 B arranque 2 = oráculo: v.h9cb_mayusculas
+ok     OS/2 B arranque 2 = oráculo: v.h9cb_minusculas
+ok     OS/2 B arranque 2 = oráculo: v.h9cd
+ok     OS/2 B arranque 2 = oráculo: v.ilegal_12
+ok     OS/2 B arranque 2 = oráculo: v.ilegal_16
+nota   OS/2 B arranque 2 = oráculo: v.nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     OS/2 B arranque 2 = oráculo: v.nombre_largo
+ok     OS/2 B arranque 2 = oráculo: v.sin_punto
+nota   OS/2 B arranque 2 = oráculo: v.subdir no contrastado (caso f): open 5 / 0, read - / 0, reads 0 / 1, close - / 0
+ok     OS/2 B arranque 2 = oráculo: v.varios
+ok     OS/2 B: e.reemplazo_nombre_l rechazado con 5 (D-334, 6)
+ok     OS/2 B: e.lectura_nombre_l lee los 42 bytes de la plantilla
+ok     OS/2 B: v.nombre_l lee los 42 bytes de la plantilla
+ok     OS/2 B: v.h9ca tras el reinicio = a.escritura (size 11265)
+ok     OS/2 B: v.h9cb_minusculas tras el reinicio = b.minusculas (size 10)
+ok     OS/2 B: v.h9cb_mayusculas tras el reinicio = b.minusculas (size 10)
+ok     OS/2 B: v.h9cd tras el reinicio = d.cbfile (size 5000)
+ok     OS/2 B: v.varios tras el reinicio = e.reemplazo_varios (size 100)
+ok     OS/2 B, arranque 1: H9CR3 lanzó H9COS2.EXE (exec 0, terminate 0, result 0)
+ok     OS/2 B, arranque 2: H9CR3 lanzó H9COS2.EXE (exec 0, terminate 0, result 0)

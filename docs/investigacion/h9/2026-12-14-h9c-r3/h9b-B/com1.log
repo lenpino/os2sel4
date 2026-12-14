@@ -1,0 +1,27 @@
+S7 consola
+H9B inicio casos=123456
+H9B 1.h9a.512 name="E:\x5CH9A.TXT" chunk=512 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 1.h9a.2047 name="E:\x5CH9A.TXT" chunk=2047 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 1.h9a.2048 name="E:\x5CH9A.TXT" chunk=2048 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 1.h9a.2049 name="E:\x5CH9A.TXT" chunk=2049 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 1.h9a.4097 name="E:\x5CH9A.TXT" chunk=4097 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 1.h9a.65536 name="E:\x5CH9A.TXT" chunk=65536 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 1.varios.512 name="E:\x5CVARIOS.TXT" chunk=512 open=0 action=0x00000001 read=0 reads=45 close=0 size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9B 1.varios.2047 name="E:\x5CVARIOS.TXT" chunk=2047 open=0 action=0x00000001 read=0 reads=12 close=0 size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9B 1.varios.2048 name="E:\x5CVARIOS.TXT" chunk=2048 open=0 action=0x00000001 read=0 reads=12 close=0 size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9B 1.varios.2049 name="E:\x5CVARIOS.TXT" chunk=2049 open=0 action=0x00000001 read=0 reads=12 close=0 size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9B 1.varios.4097 name="E:\x5CVARIOS.TXT" chunk=4097 open=0 action=0x00000001 read=0 reads=7 close=0 size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9B 1.varios.65536 name="E:\x5CVARIOS.TXT" chunk=65536 open=0 action=0x00000001 read=0 reads=2 close=0 size=22400 sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521
+H9B 1.nombre_l.512 name="E:\x5CNOMBRE-L.TXT" chunk=512 open=0 action=0x00000001 read=0 reads=2 close=0 size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9B 1.nombre_l.2047 name="E:\x5CNOMBRE-L.TXT" chunk=2047 open=0 action=0x00000001 read=0 reads=2 close=0 size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9B 1.nombre_l.2048 name="E:\x5CNOMBRE-L.TXT" chunk=2048 open=0 action=0x00000001 read=0 reads=2 close=0 size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9B 1.nombre_l.2049 name="E:\x5CNOMBRE-L.TXT" chunk=2049 open=0 action=0x00000001 read=0 reads=2 close=0 size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9B 1.nombre_l.4097 name="E:\x5CNOMBRE-L.TXT" chunk=4097 open=0 action=0x00000001 read=0 reads=2 close=0 size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9B 1.nombre_l.65536 name="E:\x5CNOMBRE-L.TXT" chunk=65536 open=0 action=0x00000001 read=0 reads=2 close=0 size=42 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9B 2.minusculas name="E:\x5Ch9a.txt" chunk=512 open=0 action=0x00000001 read=0 reads=2 close=0 size=40 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9B 3.nombre_largo name="E:\x5CNOMBRE-LARGO-H9A.TXT" chunk=512 open=206 action=0xEEEEEEEE read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9B 3.falta name="E:\x5CFALTA.TXT" chunk=512 open=110 action=0xEEEEEEEE read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9B 4.ea_data_sf name="E:\x5CEA DATA. SF" chunk=512 open=32 action=0xEEEEEEEE read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9B 5.escritura name="E:\x5CH9A.TXT" chunk=0 open=0 action=0x00000001 read=- reads=0 close=0 size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9B 6.sin_volumen name="F:\x5CH9A.TXT" chunk=512 open=15 action=0xEEEEEEEE read=- reads=0 close=- size=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9B fin lineas=26

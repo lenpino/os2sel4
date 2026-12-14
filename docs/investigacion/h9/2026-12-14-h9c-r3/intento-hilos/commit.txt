@@ -1,0 +1,32 @@
+commit 7f9016ece225a89fb1fcdf5669345ddf714bede1
+cambios sin commit:
+ M CMakeLists.txt
+ M docs/conocimiento/README.md
+ M docs/fuentes.md
+ M docs/revision-bugs/README.md
+ M roottask/CMakeLists.txt
+ M scripts/build.sh
+ M scripts/s0-build.sh
+ M servers/files/disco.c
+ M servers/objects/objects.c
+ M test/objects/test_objects.c
+ M test/review/README.md
+ M test/s0/lib/doscalls.lnk
+?? docs/conocimiento/T1-H7/
+?? docs/conocimiento/T1-H7b/
+?? docs/conocimiento/T1-H8/
+?? docs/revision-bugs/componentes/consola-h8.md
+?? docs/revision-bugs/componentes/doscalls-h7b.md
+?? docs/revision-bugs/componentes/h8i.md
+?? docs/revision-bugs/componentes/objects-h7.md
+?? docs/revision-bugs/h7-h7b-2026-12-10.md
+?? docs/revision-bugs/h8-2026-12-10.md
+?? scripts/h9c.py
+?? scripts/h9c_correr.sh
+?? test/h9c/CMakeLists.txt
+?? test/h9c/h9chol.c
+?? test/h9c/h9cr3.c
+?? test/h9c/servers.toml
+?? test/h9cn/
+?? test/review/h7_herencia.c
+?? test/review/h7b_primera_causa.c

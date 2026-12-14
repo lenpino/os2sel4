@@ -1,0 +1,34 @@
+== h9bn en A
+ok     la imagen del disco no cambió (SHA-256 de la plantilla, 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b)
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado ni falla del dispositivo en COM2
+ok     H9BN OK A
+ok     nativo: 26 líneas, de inicio a fin
+ok     nativo tras el mapa = oráculo: 1.h9a.2047
+ok     nativo tras el mapa = oráculo: 1.h9a.2048
+ok     nativo tras el mapa = oráculo: 1.h9a.2049
+ok     nativo tras el mapa = oráculo: 1.h9a.4097
+ok     nativo tras el mapa = oráculo: 1.h9a.512
+ok     nativo tras el mapa = oráculo: 1.h9a.65536
+ok     nativo tras el mapa = oráculo: 1.nombre_l.2047
+ok     nativo tras el mapa = oráculo: 1.nombre_l.2048
+ok     nativo tras el mapa = oráculo: 1.nombre_l.2049
+ok     nativo tras el mapa = oráculo: 1.nombre_l.4097
+ok     nativo tras el mapa = oráculo: 1.nombre_l.512
+ok     nativo tras el mapa = oráculo: 1.nombre_l.65536
+ok     nativo tras el mapa = oráculo: 1.varios.2047
+ok     nativo tras el mapa = oráculo: 1.varios.2048
+ok     nativo tras el mapa = oráculo: 1.varios.2049
+ok     nativo tras el mapa = oráculo: 1.varios.4097
+ok     nativo tras el mapa = oráculo: 1.varios.512
+ok     nativo tras el mapa = oráculo: 1.varios.65536
+ok     nativo tras el mapa = oráculo: 2.minusculas
+ok     nativo tras el mapa = oráculo: 3.falta
+ok     nativo tras el mapa = oráculo: 3.nombre_largo
+ok     nativo tras el mapa = oráculo: 4.ea_data_sf
+ok     nativo tras el mapa = oráculo: 5.escritura
+ok     nativo tras el mapa = oráculo: 6.sin_volumen
+medidas: tsc hz=3312369432
+medidas: files objref.open /disk: muestras=23 mediana=4734154 ciclos (1429.2 µs) p95=4845456 ciclos (1462.8 µs) min=4476 max=4886000 distintos=23
+medidas: files io.read /disk: muestras=117 mediana=9414280 ciclos (2842.2 µs) p95=45626076 ciclos (13774.5 µs) min=520 max=150569218 distintos=116
+medidas: objects espera en objref.open /disk: muestras=23 mediana=4752218 ciclos (1434.7 µs) p95=4872120 ciclos (1470.9 µs) min=15862 max=4900642 distintos=23

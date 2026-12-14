@@ -1,0 +1,1 @@
+h9c: /Users/lenpino/os2sel4/out/discos-h9c/h9c-B-w.img: LLENO.DAT: 64035 clústeres (17 a 64051), libres 60; sha256=b34dbafba8ac5482247d2cb18c9b7c629e23842a084ca4a20e91bf4e63f1aad1

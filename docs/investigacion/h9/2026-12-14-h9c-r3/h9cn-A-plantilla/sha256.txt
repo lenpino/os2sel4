@@ -1,0 +1,2 @@
+de7a01e302a2eff18f2307fa653c87cd2bb8ed2aa5bd32243d537eb87c516c6e  out/A-h9cn/kernel.elf32
+0d4ab4e3992143af062c46c1a9af6dcd0ec83561515c320be4f92a2d82eb41ee  out/A-h9cn/roottask.elf

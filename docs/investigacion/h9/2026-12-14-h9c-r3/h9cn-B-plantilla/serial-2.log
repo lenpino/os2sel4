@@ -1,0 +1,87 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1b000 end=0xbdb3e0 size=0xc03e0 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1b000 size=0x91b000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0xb3000 v_entry=0x40e84a v_start=0x400000 v_end=0x4b3000 p_start=0xbdc000 p_end=0xc8f000
+Moving loaded userland images to final location: from=0xbdc000 to=0xa1b000 size=0xb3000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000ace000)
+Booting all finished, dropped to user space
+S1 OK B seL4=16.0.0 untypeds=95
+VTX unrestricted=1
+S3 pool 14 caps 534726656 bytes (objetivo 534727650)
+time: tsc hz=3312092871 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130548 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+files: disco identify sectores=257040
+files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+S3 servidor files listo
+S3 servidor pipes listo
+S3 servidor os2 listo
+H9CN inicio casos=v
+H9CN v.h9ca name="E:\x5CH9CA.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=24 close=OK size=11265 zeros=0 sha256=8a732e02d57d4224debd347a74c029b45e89ff00daafd995e40069007ca2ee0d
+H9CN v.h9cb_minusculas name="E:\x5Ch9cb.txt" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=10 zeros=0 sha256=f156557f4f769465edc6f6bd321d07012dcf2796e268c860b731870084ec0af6
+H9CN v.h9cb_mayusculas name="E:\x5CH9CB.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=10 zeros=0 sha256=f156557f4f769465edc6f6bd321d07012dcf2796e268c860b731870084ec0af6
+H9CN v.nombre_largo name="E:\x5CNOMBRE-LARGO-H9C.TXT" chunk=512 open=NAME_RANGE action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.h9cd name="E:\x5CH9CD.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=11 close=OK size=5000 zeros=5000 sha256=7ca5bd879f393d9dd05b14f38add9c0fc6b67928f7f2d261b2e47a32ee8219e3
+H9CN v.varios name="E:\x5CVARIOS.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=100 zeros=0 sha256=de6d3b4f08ed845975122a87902afb6ec6fb5190627ad454597313850f643a81
+H9CN v.nombre_l name="E:\x5CNOMBRE-L.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=42 zeros=0 sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+H9CN v.dos_puntos name="E:\x5CA.B.TXT" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.ext_vacia name="E:\x5CVACIA." chunk=512 open=OK action=0x00000001 read=OK reads=1 close=OK size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.sin_punto name="E:\x5CVACIA" chunk=512 open=OK action=0x00000001 read=OK reads=1 close=OK size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.base_vacia name="E:\x5C.TXT" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.ilegal_12 name="E:\x5CABCDEFG+H.TX" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.ilegal_16 name="E:\x5CNOMBRE+LARGO.TXT" chunk=512 open=INVALID_NAME action=0x00000000 read=- reads=0 close=- size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.subdir name="E:\x5CH9CDIR" chunk=512 open=OK action=0x00000001 read=OK reads=1 close=OK size=0 zeros=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+H9CN v.h9a name="E:\x5CH9A.TXT" chunk=512 open=OK action=0x00000001 read=OK reads=2 close=OK size=40 zeros=0 sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95
+H9CN fin lineas=17
+S3 fallo pid=1 tid=1 tipo=5 ip=0x40288d dir=0x1000
+proc: fin pid=1 motivo=1 codigo=5
+H9CN OK B

@@ -1,0 +1,2 @@
+2026-12-14T20:09:22 antes bde03b34ae6303fbb15a82168de0d4120b367a2d9f292f5b27bd8cf794cc73dd out/discos-h9c/h9c-B-x.img
+2026-12-14T20:09:39 despues-1 bde03b34ae6303fbb15a82168de0d4120b367a2d9f292f5b27bd8cf794cc73dd out/discos-h9c/h9c-B-x.img

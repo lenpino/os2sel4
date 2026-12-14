@@ -1,0 +1,11 @@
+== h9cn en A, disco plantilla, arranque 2
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     faltas de espacio inyectadas: 0
+ok     fallas del dispositivo inyectadas: 0 (se esperaban 0)
+ok     H9CN OK A
+== imagen tras el arranque 2 (scripts/h9c.py imagen)
+nota   imagen /Users/lenpino/os2sel4/out/discos-h9c/h9cn-A-plantilla.img: sha256=53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5
+ok     imagen idéntica byte a byte a /Users/lenpino/os2sel4/out/discos-h9c/h9cn-A-plantilla-tras1.img
+       comprobador: /Users/lenpino/os2sel4/out/discos-h9c/h9cn-A-plantilla.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+ok     comprobador del anfitrión: 0 hallazgos
