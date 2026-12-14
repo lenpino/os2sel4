@@ -267,8 +267,9 @@ source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 90–9
 # observation; 26 and 112 are in the documented return list of DosWrite
 # (cp1.inf, toc:2000): CORRUPT -> 26, the chain of the FAT file is
 # inconsistent and nothing was written; NO_MEMORY -> 112, a later chunk
-# found no space and the call ends partial (pcbActual counts the earlier
-# chunks, D-224, 3). D-255 (1) still answers 0 with pcbActual = 0, not
+# found no space and the call ends partial, the earlier chunks in the file.
+# With either status pcbActual is not written (D-128; D-224, 3): neither is
+# in its on_error list. D-255 (1) still answers 0 with pcbActual = 0, not
 # 112, when the whole write does not fit.
 status_map = { CORRUPT = "ERROR_NOT_DOS_DISK", NO_MEMORY = "ERROR_DISK_FULL" }
 params = [

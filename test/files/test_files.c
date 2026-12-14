@@ -452,7 +452,8 @@ static void intercalados_handles_propios(void)
 
 /* D-255 (5), derived: the other writer moves the shared position past the
  * reservation near the limit; the chunk uses the free space, and without it
- * the call ends with IO_ERROR. */
+ * the call ends with NO_MEMORY (D-334, 14, precision of 14 December 2026;
+ * IO_ERROR before it). */
 static void limite_documentado(void)
 {
     uint64_t e;
@@ -491,7 +492,7 @@ static void limite_documentado(void)
     CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0, &e), OS_OK);   /* reserves 0x2000 */
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0x1800, 0, &(int64_t){ 0 }), OS_OK);           /* another thread seeks */
     /* The chunk now ends at 0x2800 and grows 0x1800 from a reservation of 0x1000 and no free space (free: 0). */
-    CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0x1000, &e), OS_IO_ERROR);
+    CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0x1000, &e), OS_NO_MEMORY);
     CHECK_EQ(e, 0);
     CHECK_EQ(fs.vol[0].reservado, 0);   /* the call ends and its reservation goes back */
     CHECK_EQ(ram.usado, 0x1000);

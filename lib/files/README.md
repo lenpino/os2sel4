@@ -59,8 +59,9 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
   avanza. La reserva se libera con el último trozo, con un nuevo
   desplazamiento 0 de la misma ranura, con `files_drenar` y con
   `files_cerrar_proceso`. Si otro escritor movió la posición y el trozo
-  necesita más espacio que el reservado y el libre, responde `IO_ERROR`
-  (D-255, 5).
+  necesita más espacio que el reservado y el libre, responde `NO_MEMORY`
+  (D-255, 5; D-334, 14, precisión del 14 de diciembre de 2026; antes,
+  `IO_ERROR`).
 - **Posición:** por objeto abierto. Puede pasar el fin del archivo; una
   escritura allí rellena el hueco con ceros y lo cuenta como crecimiento.
   `files_mover` con un `whence` fuera de 0 a 2 responde `INVALID_REQUEST`,
@@ -111,7 +112,9 @@ December 2026); the rest of the file is not translated.
   `NO_MEMORY` although the byte reservation of D-255 (3) admitted the
   growth (a FAT volume allocates whole clusters), the first chunk answers
   `OS_OK` with 0 bytes, as D-255 (1), and a later chunk ends the call with
-  `OS_NO_MEMORY`. `crecer` changes nothing in that case.
+  `OS_NO_MEMORY`. `crecer` changes nothing in that case. Every lack of space
+  in a later chunk is `OS_NO_MEMORY`, including the path of D-255 (5)
+  (precision of 14 December 2026).
 - **Mount modes (D-334, 12).** `files_fat16_pfs(f, modo, pfs)` gives the
   PFS read-only (`FAT16_MODO_LECTURA`: every operation that could modify the
   volume answers `ACCESS_DENIED`, and the capability says read-only) or
@@ -123,9 +126,12 @@ December 2026); the rest of the file is not translated.
   (206): `nombre_max` is now the 255 bytes of the LFS, so the PFS decides.
   A name that is a directory gives `ACCESS_DENIED` (5). New names are
   stored in ASCII upper case.
-- **Writing (D-333; D-334).** Each request writes data, then FAT1, then the
-  other FATs, then the directory entry, one sector at a time through the
-  durable `escribir` of the view (D-323). The whole chain is checked in
+- **Writing (D-333; D-334).** A request that allocates clusters writes
+  data, then FAT1, then the other FATs, then the directory entry; a release
+  (`truncar`, `quitar`) writes the directory entry first, then FAT1, then
+  the other FATs (D-334, 15). A failure may leave lost clusters, never an
+  entry whose chain reaches a free cluster. Every write is one sector
+  through the durable `escribir` of the view (D-323). The whole chain is checked in
   every FAT copy before anything is written (`CORRUPT` otherwise, D-334,
   13); for writing, a chain must have exactly the clusters its size needs.
   Allocation is first fit. Every region that no write covered, and the rest

@@ -173,11 +173,12 @@ void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura);
  * desde of it, from the slot of the caller. With desde 0 it reserves the
  * growth of the whole call, or answers OK with 0 bytes and no change if it
  * does not fit (D-255, 1). Writes the chunk at the position of the handle,
- * which advances. OS_IO_ERROR if a later chunk needs more growth than the
- * reservation and the free space hold (D-255, 5). If the growth fits the
- * reservation but the PFS has no space for it (crecer answers NO_MEMORY,
- * D-334, 14): OS_OK with 0 bytes on the first chunk, OS_NO_MEMORY on a later
- * one. Any other failure of the PFS (for example OS_IO_ERROR or OS_CORRUPT)
+ * which advances. OS_NO_MEMORY if a later chunk needs more growth than the
+ * reservation and the free space hold (D-255, 5; D-334, 14, precision of 14
+ * December 2026). If the growth fits the reservation but the PFS has no
+ * space for it (crecer answers NO_MEMORY, D-334, 14): OS_OK with 0 bytes on
+ * the first chunk, OS_NO_MEMORY on a later one. Every lack of space in a
+ * later chunk is OS_NO_MEMORY. Any other failure of the PFS (for example OS_IO_ERROR or OS_CORRUPT)
  * is returned unchanged, with 0 bytes and the position unchanged.
  */
 enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura, os_handle_t h, const uint8_t *buf,

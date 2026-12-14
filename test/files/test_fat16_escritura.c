@@ -70,6 +70,13 @@ static const os_procid_t P2 = { 0x100000002ull };
 enum zona { Z_OTRA = 0, Z_DATOS = 1, Z_FAT1 = 2, Z_FAT2 = 3, Z_RAIZ = 4 };
 
 #define MAX_REGISTRO 4096u
+#define MAX_DIARIO 128u
+
+/* One write of a sector, with the bytes before and after it. */
+struct escritura {
+    uint64_t lba;
+    uint8_t antes[BLQ_SECTOR], despues[BLQ_SECTOR];
+};
 
 struct ram {
     uint8_t *d;
@@ -77,6 +84,8 @@ struct ram {
     unsigned falla_n;          /* the falla_n-th write fails (1 is the first); 0: none */
     uint8_t zonas[MAX_REGISTRO];
     unsigned nzonas;
+    struct escritura *diario;  /* if not NULL, every write is logged here */
+    unsigned ndiario, desborde;
 };
 
 static struct ram ram;
@@ -127,6 +136,16 @@ static enum blq_resultado ram_escribir(void *ctx, uint64_t lba, uint32_t n, cons
     res = blq_rango(DISCO, BLQ_OP_ESCRIBIR, lba, n, diag);
     if (res != BLQ_OK)
         return res;
+    if (r->diario != NULL) {
+        if (n == 1 && r->ndiario < MAX_DIARIO) {
+            r->diario[r->ndiario].lba = lba;
+            memcpy(r->diario[r->ndiario].antes, r->d + lba * BLQ_SECTOR, BLQ_SECTOR);
+            memcpy(r->diario[r->ndiario].despues, buf, BLQ_SECTOR);
+            r->ndiario++;
+        } else {
+            r->desborde = 1;
+        }
+    }
     memcpy(r->d + lba * BLQ_SECTOR, buf, (size_t)n * BLQ_SECTOR);
     if (r->nzonas < MAX_REGISTRO)
         r->zonas[r->nzonas++] = (uint8_t)zona_de(lba);
@@ -283,13 +302,30 @@ static uint32_t comprobar(void)
             printf("%s", inf.texto);                           \
     } while (0)
 
-/* The writes recorded since the mark go data -> FAT1 -> FAT2 -> root (D-333, 1). */
+/* The writes recorded since the mark go data -> FAT1 -> FAT2 -> root, the
+ * order of an allocation (D-333, 1; D-334, 15). */
 static int en_orden(unsigned desde)
 {
     unsigned i;
 
     for (i = desde + 1; i < ram.nzonas; i++) {
         if (ram.zonas[i] < ram.zonas[i - 1] || ram.zonas[i] == Z_OTRA)
+            return 0;
+    }
+    return 1;
+}
+
+/* The writes recorded since the mark go root -> FAT1 -> FAT2, the order of a
+ * release (D-334, 15), and the first one is the root. */
+static int en_orden_liberacion(unsigned desde)
+{
+    static const int rango[] = {-1, -1, 1, 2, 0};   /* by zone: otra, datos, FAT1, FAT2, raiz */
+    unsigned i;
+
+    if (desde >= ram.nzonas || ram.zonas[desde] != Z_RAIZ)
+        return 0;
+    for (i = desde + 1; i < ram.nzonas; i++) {
+        if (rango[ram.zonas[i]] < rango[ram.zonas[i - 1]] || rango[ram.zonas[i]] < 0)
             return 0;
     }
     return 1;
@@ -326,7 +362,10 @@ static void cerrar(uint32_t h)
  * One io.write of total bytes from buf, as the monitor sends it: chunks of
  * at most trozo bytes, each with the total and its offset (D-255, 2). Stops
  * at the first status other than OK or at a chunk written short; *suma is
- * what pcbActual would hold (D-224, 3).
+ * the sum of the bytes the chunks wrote. It is pcbActual of DosWrite only
+ * when the call ends with OK: with another status the monitor writes no
+ * output (D-224, 3; D-128), which test_doswrite_fat.c checks through the
+ * generated DosWrite.
  */
 static enum os_status escribir_p(os_procid_t p, uint32_t ranura, uint32_t h, const uint8_t *buf, uint32_t total,
                                  uint32_t trozo, uint64_t *suma)
@@ -767,8 +806,8 @@ static void orden(void)
     CHECK_EQ(pfs.buscar(pfs.ctx, "VARIOS.TXT", 10, &id), OS_OK);
     m = ram.nzonas;
     CHECK_EQ(pfs.truncar(pfs.ctx, id), OS_OK);
-    CHECK(en_orden(m));
-    CHECK_EQ(ram.zonas[ram.nzonas - 1], Z_RAIZ);
+    CHECK(en_orden_liberacion(m));
+    CHECK_EQ(ram.zonas[ram.nzonas - 1], Z_FAT2);
     m = ram.nzonas;
     CHECK_EQ(pfs.crecer(pfs.ctx, id, 9000), OS_OK);
     CHECK(en_orden(m));
@@ -792,7 +831,8 @@ static void orden(void)
     CHECK_EQ(ram.nzonas - m, 7);   /* 4 zero sectors, FAT1, FAT2 and the entry: nothing more */
     m = ram.nzonas;
     CHECK_EQ(pfs.quitar(pfs.ctx, id), OS_OK);
-    CHECK(en_orden(m));
+    CHECK(en_orden_liberacion(m));
+    CHECK_EQ(ram.nzonas - m, 3);   /* the entry, FAT1 and FAT2 */
     CHECK_EQ(pfs.tam(pfs.ctx, id), 0);
     CONSISTENTE();
     /* A chain whose new clusters cross a sector of the FAT (256 entries each):
@@ -811,11 +851,115 @@ static void orden(void)
     CONSISTENTE();
 }
 
-/* ---- a failure of the device at every write of a request (D-333, 1) */
+/* ---- a failure of the device at every write of a request (D-333, 1; D-334, 15) */
+
+/* The 8.3 name of root entry e, as a name for buscar ("BASE.EXT"). */
+static uint32_t nombre_de(uint32_t e, char *n)
+{
+    uint32_t i, k = 0;
+
+    for (i = 0; i < 8 && *dir(e, i) != ' '; i++)
+        n[k++] = (char)*dir(e, i);
+    if (*dir(e, 8) != ' ') {
+        n[k++] = '.';
+        for (i = 8; i < 11 && *dir(e, i) != ' '; i++)
+            n[k++] = (char)*dir(e, i);
+    }
+    n[k] = 0;
+    return k;
+}
+
+static uint8_t lect_a[65536], lect_b[65536];
+
+/*
+ * The state that fat16.c keeps in memory (the first cluster and the size of
+ * every entry it has handed out as an id) agrees with the volume (D-334,
+ * 15): for every such entry, a fresh mount of the same disk finds the same
+ * entry under its name and gives the same size, the same status of a read
+ * of the whole file and the same bytes.
+ */
+static void coherente(void)
+{
+    static struct files_fat16 fresco;
+    struct files_pfs pf;
+    struct blq_particion p2;
+    struct blq_mbr_entrada m2;
+    struct blq_diagnostico d2;
+    uint32_t e, id2, largo, t;
+    char n[13];
+
+    if (blq_particion_abrir(&p2, &disco, &m2, &d2) != BLQ_MBR_OK) {
+        CHECK(0);
+        return;
+    }
+    CHECK_EQ(files_fat16_montar(&fresco, &p2.vista, &d2), FAT16_OK);
+    files_fat16_pfs(&fresco, FAT16_MODO_LECTURA, &pf);
+    for (e = 0; e < 512; e++) {
+        if (!fat.ent[e].visto)
+            continue;
+        CHECK(*dir(e, 0) != 0 && *dir(e, 0) != 0xE5);   /* an id of fat16.c is a live entry */
+        largo = nombre_de(e, n);
+        id2 = 999;
+        CHECK_EQ(pf.buscar(pf.ctx, n, largo, &id2), OS_OK);
+        CHECK_EQ(id2, e);
+        t = (uint32_t)pfs.tam(pfs.ctx, e);
+        CHECK_EQ(t, pf.tam(pf.ctx, e));
+        if (t <= sizeof lect_a) {
+            CHECK_EQ(pfs.leer(pfs.ctx, e, 0, lect_a, t), pf.leer(pf.ctx, e, 0, lect_b, t));
+            CHECK(memcmp(lect_a, lect_b, t) == 0);
+        }
+    }
+}
+
+/* What the operation on another file gave (D-334, 15). */
+struct despues {
+    enum os_status abrir, escribir, releer;
+    uint64_t escritos, leidos;
+};
+
+#define BYTE_OTRO 0xA5u   /* the content of the other file; in no file of the template */
+
+static uint8_t otro[5000];
+
+/*
+ * After a failure: another file is created and grown by 5000 bytes (3
+ * clusters, taken by first fit), then the file of the scenario is read
+ * whole. Its bytes go to lect_a.
+ */
+static void operar_otro(const char *archivo, struct despues *r)
+{
+    char ruta[32];
+
+    memset(otro, BYTE_OTRO, sizeof otro);
+    memset(r, 0, sizeof *r);
+    r->escribir = r->releer = OS_INTERNAL;
+    r->abrir = abrir(2, "/disk/OTRO.TXT", NUEVO, RW);
+    if (r->abrir == OS_OK) {
+        r->escribir = escribir(2, otro, sizeof otro, &r->escritos);
+        cerrar(2);
+    }
+    snprintf(ruta, sizeof ruta, "/disk/%s", archivo);
+    r->releer = abrir(3, ruta, ABRE, R);
+    if (r->releer == OS_OK) {
+        uint64_t m = 0;
+
+        do {
+            r->releer = files_leer(&fs, os_procid_index(P1), hd(3), lect_a + r->leidos, 512, &m);
+            r->leidos += m;
+        } while (r->releer == OS_OK && m > 0 && r->leidos + 512 <= sizeof lect_a);
+        files_cerrar(&fs, P1, hd(3));
+    }
+}
+
+static struct escritura diario_a[MAX_DIARIO], diario_b[MAX_DIARIO];
 
 struct escenario {
     const char *nombre;
+    void (*antes)(void);            /* on the mounted volume, before the counted writes; or NULL */
     enum os_status (*correr)(void);
+    const char *archivo;            /* the file it acts on, read before and after */
+    int tamano;                     /* 1: a growth of a file with clusters: its entry may stay behind its
+                                       chain, and the file may keep the new size */
 };
 
 static enum os_status crear_y_escribir(void)
@@ -841,14 +985,29 @@ static enum os_status crear_con_cbfile(void)
     return st;
 }
 
-static enum os_status reemplazar_varios(void)
+static enum os_status reemplazar(const char *ruta, uint64_t cb)
 {
-    enum os_status st = abrir_p(P1, 1, "/disk/VARIOS.TXT", REEMPLAZA, W, 3000, NULL);
+    enum os_status st = abrir_p(P1, 1, ruta, REEMPLAZA, W, cb, NULL);
 
     if (st == OS_OK)
         cerrar(1);
     return st;
 }
+
+static enum os_status reemplazar_varios(void) { return reemplazar("/disk/VARIOS.TXT", 3000); }
+static enum os_status reemplazar_varios_0(void) { return reemplazar("/disk/VARIOS.TXT", 0); }
+static enum os_status reemplazar_h9a_0(void) { return reemplazar("/disk/H9A.TXT", 0); }
+
+static enum os_status quitar_nombre(const char *n)
+{
+    uint32_t id = 0;
+    enum os_status st = pfs.buscar(pfs.ctx, n, (uint32_t)strlen(n), &id);
+
+    return st != OS_OK ? st : pfs.quitar(pfs.ctx, id);
+}
+
+static enum os_status quitar_varios(void) { return quitar_nombre("VARIOS.TXT"); }
+static enum os_status quitar_h9a(void) { return quitar_nombre("H9A.TXT"); }
 
 static enum os_status crecer_h9a(void)
 {
@@ -866,63 +1025,254 @@ static enum os_status crecer_h9a(void)
     return st;
 }
 
+/* H9A.TXT grown to 12 clusters, 2 and 250 to 260 (17 to 249 bad): its chain
+ * crosses the first sector of each FAT (256 entries), so freeing it takes
+ * two writes in each FAT. */
+static void h9a_en_dos_sectores(void)
+{
+    uint32_t id = 0, c;
+
+    for (c = 17; c < 250; c++)
+        fat_ambas(c, 0xFFF7);
+    CHECK_EQ(pfs.buscar(pfs.ctx, "H9A.TXT", 7, &id), OS_OK);
+    CHECK_EQ(pfs.crecer(pfs.ctx, id, 12u * BC), OS_OK);
+    CHECK_EQ(fat_de(FAT1, 255), 256);
+}
+
+static uint8_t original[65536];
+
 static void fallas(void)
 {
     static const struct escenario esc[] = {
-        {"crear y escribir 10 bytes", crear_y_escribir},
-        {"crear con cbFile 5000", crear_con_cbfile},
-        {"reemplazar VARIOS.TXT con cbFile 3000", reemplazar_varios},
-        {"crecer H9A.TXT de 40 a 4040 bytes", crecer_h9a},
+        {"crear y escribir 10 bytes", NULL, crear_y_escribir, "NUEVO.TXT", 0},
+        {"crear con cbFile 5000", NULL, crear_con_cbfile, "NUEVO.TXT", 0},
+        {"reemplazar VARIOS.TXT con cbFile 3000", NULL, reemplazar_varios, "VARIOS.TXT", 0},
+        {"reemplazar VARIOS.TXT con cbFile 0", NULL, reemplazar_varios_0, "VARIOS.TXT", 0},
+        {"reemplazar H9A.TXT de 12 clusteres en dos sectores de FAT con cbFile 0", h9a_en_dos_sectores,
+         reemplazar_h9a_0, "H9A.TXT", 0},
+        {"quitar VARIOS.TXT", NULL, quitar_varios, "VARIOS.TXT", 0},
+        {"quitar H9A.TXT de 12 clusteres en dos sectores de FAT", h9a_en_dos_sectores, quitar_h9a, "H9A.TXT", 0},
+        {"crecer H9A.TXT de 40 a 4040 bytes", NULL, crecer_h9a, "H9A.TXT", 1},
     };
     static const char *const zonas[] = {"otra", "datos", "FAT1", "FAT2", "raiz"};
-    uint32_t i, n, k, t;
+    uint32_t i, n, k, t, id;
+    unsigned corruptos = 0, otros_ok = 0;
 
     llenar('F');
     for (i = 0; i < sizeof esc / sizeof esc[0]; i++) {
-        unsigned total;
+        unsigned total, base;
         uint8_t registro[MAX_REGISTRO];
 
         preparar();
+        if (esc[i].antes)
+            esc[i].antes();
+        base = ram.escrituras;
+        CHECK_EQ(ram.nzonas, base);
         CHECK_EQ(esc[i].correr(), OS_OK);
         CONSISTENTE();
-        total = ram.escrituras;
-        memcpy(registro, ram.zonas, sizeof registro);
+        total = ram.escrituras - base;
+        memcpy(registro, ram.zonas + base, MAX_REGISTRO - base);
         printf("  fallas: %s: %u escrituras\n", esc[i].nombre, total);
         for (n = 1; n <= total; n++) {
+            uint64_t tam_original = 0;
+            struct despues r1, r2;
+            unsigned j;
+
             preparar();
-            ram.falla_n = n;
+            if (esc[i].antes)
+                esc[i].antes();
+            base = ram.escrituras;
+            /* The file of the scenario before the request, read by the PFS. */
+            if (pfs.buscar(pfs.ctx, esc[i].archivo, (uint32_t)strlen(esc[i].archivo), &id) == OS_OK) {
+                tam_original = pfs.tam(pfs.ctx, id);
+                CHECK_EQ(pfs.leer(pfs.ctx, id, 0, original, (uint32_t)tam_original), OS_OK);
+            }
+            ram.falla_n = base + n;
             CHECK_EQ(esc[i].correr(), OS_IO_ERROR);
             CHECK_EQ(fat.diag.operacion, BLQ_OP_ESCRIBIR);
             comprobar();
             printf("    falla en la escritura %u (%s)%s: hallazgos=%u", n, zonas[registro[n - 1]],
-                   ram.nzonas == n ? ", luego quitar" : "", inf.total);
+                   ram.nzonas - base == n ? ", luego quitar" : "", inf.total);
             for (t = 0; t < COMP_TIPOS; t++) {
                 if (inf.cuenta[t])
                     printf(" %s=%u", comp_nombre((enum comp_tipo)t), inf.cuenta[t]);
             }
-            printf("\n");
-            /* What each stage may leave (the expected states of the report):
-             * a failure in the data or in the first FAT1 write leaves the
-             * volume consistent; a failure in FAT2 leaves FAT2 behind FAT1;
-             * a failure at the entry leaves the chain without its entry, or
-             * the entry pointing at freed clusters for a replace. Never a
-             * cluster reached twice, and never a value outside the FAT rules. */
+            /* D-334 (15): a failure may leave lost clusters and FAT copies
+             * that differ, never a chain that reaches a free or bad cluster,
+             * a cluster reached twice or an entry that breaks the rules. Only
+             * the growth of a file that has clusters may leave its entry
+             * behind its chain (the order of an allocation, D-333, 1). */
+            CHECK_EQ(inf.cuenta[COMP_CADENA], 0);
             CHECK_EQ(inf.cuenta[COMP_COMPARTIDO], 0);
             CHECK_EQ(inf.cuenta[COMP_VALOR], 0);
             CHECK_EQ(inf.cuenta[COMP_BPB], 0);
+            CHECK_EQ(inf.cuenta[COMP_FAT0], 0);
             CHECK_EQ(inf.cuenta[COMP_ENTRADA], 0);
+            CHECK_EQ(inf.cuenta[COMP_REPETIDA], 0);
+            if (!esc[i].tamano)
+                CHECK_EQ(inf.cuenta[COMP_TAMANO], 0);
             if (registro[n - 1] == Z_DATOS)
                 CHECK_EQ(inf.total, 0);
-            if (registro[n - 1] == Z_FAT2)
-                CHECK_EQ(inf.cuenta[COMP_COPIAS], 1);
             for (k = 0; k < n - 1; k++)
-                CHECK_EQ(ram.zonas[k], registro[k]);   /* the same writes up to the failure */
+                CHECK_EQ(ram.zonas[base + k], registro[k]);   /* the same writes up to the failure */
             /* Nothing after it, but the undo of crear: one write of the root. */
-            CHECK(ram.nzonas == n - 1 || (ram.nzonas == n && ram.zonas[n - 1] == Z_RAIZ));
-            /* The device works again: the open of the file still answers. */
+            CHECK(ram.nzonas - base == n - 1 || (ram.nzonas - base == n && ram.zonas[base + n - 1] == Z_RAIZ));
             ram.falla_n = 0;
+            /* c. The memory of the mounted instance agrees with the volume. */
+            coherente();
+            /* b. Another file takes free clusters, on the mounted instance;
+             * then the same on a fresh mount of the same disk. Both give the
+             * same answers and the same writes. */
+            ram.diario = diario_a;
+            ram.ndiario = ram.desborde = 0;
+            operar_otro(esc[i].archivo, &r1);
+            ram.diario = NULL;
+            comprobar();
+            CHECK_EQ(inf.cuenta[COMP_COMPARTIDO], 0);
+            CHECK_EQ(inf.cuenta[COMP_CADENA], 0);
+            printf("; otro archivo: %s", r1.escribir == OS_OK ? "OK" : r1.escribir == OS_CORRUPT ? "CORRUPT" : "?");
+            CHECK(r1.abrir == OS_OK);
+            CHECK((r1.escribir == OS_OK && r1.escritos == sizeof otro) ||
+                  (r1.escribir == OS_CORRUPT && r1.escritos == 0));
+            corruptos += r1.escribir == OS_CORRUPT;
+            otros_ok += r1.escribir == OS_OK;
+            /* The file of the scenario never shows the other file: its old
+             * bytes, or none (truncated or removed); a growth keeps its old
+             * bytes and adds zeros or the bytes it wrote. */
+            if (r1.releer == OS_OK && r1.leidos > 0 && tam_original > 0) {
+                CHECK(r1.leidos >= tam_original);
+                if (!esc[i].tamano)
+                    CHECK_EQ(r1.leidos, tam_original);
+                CHECK(memcmp(lect_a, original, (size_t)tam_original) == 0);
+            }
+            for (k = 0; k < r1.leidos; k++)
+                CHECK(lect_a[k] != BYTE_OTRO);
+            CHECK(r1.releer == OS_OK || r1.releer == OS_NOT_FOUND);
+            printf(", %s releido %llu bytes\n", esc[i].archivo, (unsigned long long)r1.leidos);
+            CHECK_EQ(ram.desborde, 0);
+            for (j = ram.ndiario; j-- > 0;)
+                memcpy(ram.d + diario_a[j].lba * BLQ_SECTOR, diario_a[j].antes, BLQ_SECTOR);
+            k = ram.ndiario;
+            montar_en(FAT16_MODO_ESCRITURA);
+            ram.diario = diario_b;
+            ram.ndiario = 0;
+            operar_otro(esc[i].archivo, &r2);
+            ram.diario = NULL;
+            CHECK_EQ(r2.abrir, r1.abrir);
+            CHECK_EQ(r2.escribir, r1.escribir);
+            CHECK_EQ(r2.escritos, r1.escritos);
+            CHECK_EQ(r2.releer, r1.releer);
+            CHECK_EQ(r2.leidos, r1.leidos);
+            CHECK_EQ(ram.ndiario, k);
+            for (j = 0; j < k && j < ram.ndiario; j++) {
+                CHECK_EQ(diario_b[j].lba, diario_a[j].lba);
+                CHECK(memcmp(diario_b[j].despues, diario_a[j].despues, BLQ_SECTOR) == 0);
+            }
         }
     }
+    printf("  fallas: el otro archivo crecio en %u casos y dio CORRUPT en %u\n", otros_ok, corruptos);
+}
+
+/* ---- FAT1 and FAT2 that differ (D-334, 15) */
+
+/*
+ * What lookup, read, allocation and release do when FAT1 and FAT2 differ,
+ * as a failure between the two can leave them. Two kinds: a cluster free in
+ * FAT1 but in use in FAT2 (a release stopped between FAT1 and FAT2), and a
+ * cluster in use in FAT1 but free in FAT2 (an allocation stopped there).
+ */
+static void copias_distintas(void)
+{
+    uint64_t s, n;
+    uint32_t id = 0;
+    unsigned antes;
+
+    /* 1. Clusters 17 and 18 free in FAT1, a lost chain in FAT2. */
+    preparar();
+    poner16(FAT2, 17u * 2u, 18);
+    poner16(FAT2, 18u * 2u, 0xFFFF);
+    comprobar();
+    CHECK_EQ(inf.cuenta[COMP_COPIAS], 1);
+    /* Lookup and read do not use FAT2: unchanged. */
+    CHECK_EQ(abrir(1, "/disk/VARIOS.TXT", ABRE, R), OS_OK);
+    CHECK_EQ(leer_todo(1, &n), OS_OK);
+    CHECK_EQ(n, le32(RAIZ, entrada("VARIOS  TXT") * 32u + 28u));
+    cerrar(1);
+    /* The free space counts FAT1: the two clusters count as free. */
+    CHECK_EQ(files_libre(&fs, vol), (uint64_t)(CLUSTERS - 15u) * BC);
+    /* Allocation: the first fit is 17, free in FAT1 but not in FAT2:
+     * CORRUPT, with nothing written. */
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_OK);
+    CHECK_EQ(mover(1, 3000), OS_OK);
+    antes = ram.escrituras;
+    CHECK_EQ(escribir(1, (const uint8_t *)"x", 1, &s), OS_CORRUPT);
+    CHECK_EQ(s, 0);
+    CHECK_EQ(ram.escrituras, antes);
+    cerrar(1);
+    CHECK_EQ(abrir_p(P1, 1, "/disk/NUEVO.TXT", NUEVO, W, 1, NULL), OS_CORRUPT);
+    CHECK_EQ(entrada("NUEVO   TXT"), 512);   /* the undo removed the entry */
+    /* Creating an empty file needs no cluster. */
+    CHECK_EQ(abrir(1, "/disk/VACIO.TXT", NUEVO, W), OS_OK);
+    cerrar(1);
+    /* Release of a file whose own chain agrees: done. Its clusters, before
+     * 17, are then the first fit, so an allocation works again. */
+    CHECK_EQ(reemplazar("/disk/VARIOS.TXT", 0), OS_OK);
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_OK);
+    CHECK_EQ(mover(1, 3000), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"x", 1, &s), OS_OK);
+    CHECK_EQ(s, 1);
+    cerrar(1);
+    CHECK(fat_de(FAT1, 2) < 17u);
+    comprobar();
+    CHECK_EQ(inf.cuenta[COMP_COPIAS], 1);
+    CHECK_EQ(inf.cuenta[COMP_COMPARTIDO], 0);
+    CHECK_EQ(inf.cuenta[COMP_CADENA], 0);
+
+    /* 2. Cluster 17 in use in FAT1 (lost), free in FAT2. */
+    preparar();
+    poner16(FAT1, 17u * 2u, 0xFFFF);
+    comprobar();
+    CHECK_EQ(inf.cuenta[COMP_COPIAS], 1);
+    CHECK_EQ(inf.cuenta[COMP_PERDIDO], 1);
+    CHECK_EQ(files_libre(&fs, vol), (uint64_t)(CLUSTERS - 16u) * BC);
+    /* Allocation skips 17, in use in FAT1, and takes 18. */
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_OK);
+    CHECK_EQ(mover(1, 3000), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"x", 1, &s), OS_OK);
+    CHECK_EQ(s, 1);
+    cerrar(1);
+    CHECK_EQ(fat_de(FAT1, 2), 18);
+    CHECK_EQ(fat_de(FAT2, 2), 18);
+    CHECK_EQ(fat_de(FAT2, 17), 0);
+    comprobar();
+    CHECK_EQ(inf.cuenta[COMP_COMPARTIDO], 0);
+    CHECK_EQ(inf.cuenta[COMP_CADENA], 0);
+    CHECK_EQ(inf.cuenta[COMP_PERDIDO], 1);
+
+    /* 3. The chain of a file differs: VARIOS.TXT links to 17 in FAT1 only
+     * (a growth stopped after FAT1). Read follows FAT1 and stops at the
+     * size; writing, replacing and removing it are CORRUPT, with nothing
+     * written. */
+    preparar();
+    CHECK_EQ(pfs.buscar(pfs.ctx, "VARIOS.TXT", 10, &id), OS_OK);
+    {
+        uint32_t c = fat.ent[id].primero, v;
+
+        while ((v = fat_de(FAT1, c)) < 0xFFF8u)
+            c = v;
+        poner16(FAT1 + c * 2u / BLQ_SECTOR, c * 2u % BLQ_SECTOR, 17);
+        poner16(FAT1, 17u * 2u, 0xFFFF);
+    }
+    CHECK_EQ(abrir(1, "/disk/VARIOS.TXT", ABRE, RW), OS_OK);
+    CHECK_EQ(leer_todo(1, &n), OS_OK);
+    CHECK_EQ(n, pfs.tam(pfs.ctx, id));
+    antes = ram.escrituras;
+    CHECK_EQ(mover(1, 0), OS_OK);
+    CHECK_EQ(escribir(1, (const uint8_t *)"x", 1, &s), OS_CORRUPT);
+    cerrar(1);
+    CHECK_EQ(reemplazar("/disk/VARIOS.TXT", 0), OS_CORRUPT);
+    CHECK_EQ(pfs.quitar(pfs.ctx, id), OS_CORRUPT);
+    CHECK_EQ(ram.escrituras, antes);
 }
 
 /* ---- CORRUPT before any write (D-334, 13) */
@@ -1125,9 +1475,32 @@ static void espacio(void)
         ram.falla_n = ram.escrituras + 3;
         CHECK_EQ(mover(1, 0), OS_OK);
         CHECK_EQ(escribir_p(P1, 0, 1, datos, 3u * 512u, 512, &s), OS_IO_ERROR);
-        CHECK_EQ(s, 1024);
+        CHECK_EQ(s, 1024);   /* in the file; not in pcbActual (D-224, 3) */
         CHECK_EQ(posicion(1), 1024);
         ram.falla_n = 0;
+    }
+    cerrar(1);
+    CONSISTENTE();
+    /* D-255 (5) in a later chunk: another thread moves the shared position
+     * past the reservation, and the chunk needs clusters that are not free:
+     * NO_MEMORY, never IO_ERROR (D-334, 14, precision of 14 December 2026). */
+    reiniciar();
+    dejar_libres(1);
+    montar_en(FAT16_MODO_ESCRITURA);
+    CHECK_EQ(abrir(1, "/disk/E.TXT", NUEVO, RW), OS_OK);
+    {
+        uint64_t e = 0;
+
+        /* A call of 2 bytes in chunks of 1: it reserves 2 and takes cluster 17. */
+        CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos, 1, 2, 0, &e), OS_OK);
+        CHECK_EQ(e, 1);
+        CHECK_EQ(fs.vol[vol].reservado, 1);
+        CHECK_EQ(mover(1, 5000), OS_OK);   /* another thread seeks */
+        CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos + 1, 1, 2, 1, &e), OS_NO_MEMORY);
+        CHECK_EQ(e, 0);
+        CHECK_EQ(fs.vol[vol].reservado, 0);
+        CHECK_EQ(posicion(1), 5000);
+        CHECK_EQ(le32(RAIZ, entrada("E       TXT") * 32u + 28u), 1);
     }
     cerrar(1);
     CONSISTENTE();
@@ -1265,6 +1638,7 @@ int main(void)
     hueco();
     orden();
     fallas();
+    copias_distintas();
     corrupto();
     espacio();
     primer_trozo_sin_clusteres();

@@ -481,9 +481,12 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     crece = fin > tam ? fin - tam : 0;
     de_reserva = crece < r->bytes ? crece : r->bytes;
     if (crece - de_reserva > files_libre(fs, o->vol)) {
-        /* D-255 (5): the position moved past the reservation and no space is free. */
+        /* D-255 (5): the position moved past the reservation and no space
+         * is free. Only a later chunk gets here, because the first one
+         * reserves the whole call: NO_MEMORY, as every lack of space in a
+         * later chunk (D-334, 14, precision of 14 December 2026). */
         liberar(fs, r);
-        return OS_IO_ERROR;
+        return OS_NO_MEMORY;
     }
     r->bytes -= de_reserva;
     fs->vol[r->vol].reservado -= de_reserva;

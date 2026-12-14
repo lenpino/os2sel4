@@ -667,7 +667,7 @@ static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *
 }
 
 /*
- * Grows the file id to nuevo bytes (D-333, 1 and 2; D-334, 7 and 14). After
+ * Grows the file id to nuevo bytes (D-333, 1 and 2; D-334, 7, 14 and 15). After
  * the checks, and only if every cluster it needs is free, in this order:
  * zeros from the old size to the end of its last cluster and in every new
  * cluster; the new chain in FAT1, then its link from the old last cluster;
@@ -806,30 +806,38 @@ static enum os_status palabra_ea(struct files_fat16 *f, uint32_t id, uint32_t *v
     return st;
 }
 
-/* Frees the chain of id in FAT1, then in every other FAT. */
-static enum os_status liberar_todo(struct files_fat16 *f, uint32_t id, uint32_t k)
+/*
+ * Frees the chain of k clusters from primero in FAT1, then in every other
+ * FAT (D-334, 15). Each copy is followed in itself, so a copy left behind
+ * by an earlier failure is still freed along its own chain. Called once the
+ * directory entry no longer reaches the chain: a failure here leaves lost
+ * clusters, never an entry whose chain reaches a free cluster.
+ */
+static enum os_status liberar_todo(struct files_fat16 *f, uint32_t primero, uint32_t k)
 {
     uint32_t j;
     enum os_status st;
 
     for (j = 0; k > 0 && j < f->num_fats; j++) {
         fat_soltar(&f->fat_a);
-        if ((st = liberar_cadena(f, j, f->ent[id].primero, k)) != OS_OK)
+        if ((st = liberar_cadena(f, j, primero, k)) != OS_OK)
             return st;
     }
     return OS_OK;
 }
 
 /*
- * Truncates the file id to 0 bytes, for a replace: the chain freed in FAT1,
- * then in every other FAT, then the entry with first cluster 0 and size 0.
- * A file whose word 0x14 is not 0 is refused with ACCESS_DENIED and nothing
- * is written (D-334, 6, provisional).
+ * Truncates the file id to 0 bytes, for a replace (D-334, 15): the entry
+ * with first cluster 0 and size 0 first, then the chain freed in FAT1, then
+ * in every other FAT. A file whose word 0x14 is not 0 is refused with
+ * ACCESS_DENIED and nothing is written (D-334, 6, provisional). No request
+ * of R2 truncates to a size other than 0, so no release keeps part of a
+ * chain.
  */
 static enum os_status truncar(void *ctx, uint32_t id)
 {
     struct files_fat16 *f = ctx;
-    uint32_t ultimo = 0, k = 0, ea = 0;
+    uint32_t ultimo = 0, k = 0, ea = 0, primero;
     enum os_status st;
 
     if (!id_valido(f, id))
@@ -842,15 +850,17 @@ static enum os_status truncar(void *ctx, uint32_t id)
     fat_soltar(&f->fat_b);
     if ((st = cadena_exacta(f, id, &ultimo, &k)) != OS_OK)
         return st;
-    if ((st = liberar_todo(f, id, k)) != OS_OK)
+    primero = f->ent[id].primero;
+    if ((st = reescribir_entrada(f, id, 0, 0)) != OS_OK)
         return st;
-    return reescribir_entrada(f, id, 0, 0);
+    return liberar_todo(f, primero, k);
 }
 
 /*
- * Removes the file id (the undo of crear): its chain freed as in truncar,
- * then its entry free (p. 23): 0 in every byte if the next entry ends the
- * directory, as the entry was before crear; 0xE5 in byte 0 otherwise.
+ * Removes the file id (the undo of crear; D-334, 15): its entry free first
+ * (p. 23): 0 in every byte if the next entry ends the directory, as the
+ * entry was before crear; 0xE5 in byte 0 otherwise. Then its chain freed
+ * as in truncar.
  */
 static enum os_status quitar(void *ctx, uint32_t id)
 {
@@ -864,8 +874,6 @@ static enum os_status quitar(void *ctx, uint32_t id)
     fat_soltar(&f->fat_a);
     fat_soltar(&f->fat_b);
     if ((st = cadena_exacta(f, id, &ultimo, &k)) != OS_OK)
-        return st;
-    if ((st = liberar_todo(f, id, k)) != OS_OK)
         return st;
     if (id + 1 < f->raiz_entradas) {
         if ((st = leer_sector(f, sector_de_entrada(f, id + 1), f->sector)) != OS_OK)
@@ -885,7 +893,7 @@ static enum os_status quitar(void *ctx, uint32_t id)
     if ((st = escribir_sector(f, lba, f->sector)) != OS_OK)
         return st;
     f->ent[id].visto = 0;
-    return OS_OK;
+    return liberar_todo(f, f->ent[id].primero, k);
 }
 
 /* Bytes of the free clusters of FAT1 (p. 18: entry 0). */

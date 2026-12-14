@@ -3,8 +3,9 @@
 # module. Since Spec H9 (H9b, R2), the FAT16 PFS over the template of
 # test/fixtures/h9/plantilla/ through lib/bloques (test_fat16); since H9c
 # (R2), its writing, checked by the host checker of test/comprobador/
-# (test_fat16_escritura). The S12 tests reach lib/files through the
-# translation of the OS/2 facade (os2abrir.h, lib/os2name).
+# (test_fat16_escritura), and the propagation of a write up to the DosWrite
+# that stubgen generates (test_doswrite_fat). The S12 tests reach lib/files
+# through the translation of the OS/2 facade (os2abrir.h, lib/os2name).
 # Usage: make -C test/files [GEN=out/gen] [OUT=out/test-files] [CPIO=archivo] run
 # With CPIO, test_volumenes also checks the invariant of D-280 (2) on that archive.
 
@@ -32,7 +33,8 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns $(INC)
 
 .PHONY: all run autonomia
-all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura
+all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura \
+	$(OUT)/test_doswrite_fat
 
 $(OUT)/test_files: test_files.c os2abrir.h $(FUENTES) $(CABECERAS) $(OS2NAME)/os2name.c
 	@mkdir -p $(OUT)
@@ -59,6 +61,23 @@ $(OUT)/test_fat16_escritura: test_fat16_escritura.c $(FUENTES) $(CABECERAS) $(LI
 	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -I$(SHA) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_fat16_escritura.c \
 		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c $(SHA)/h9bsha.c
 
+# H9c R2, review of 14 December 2026 (item 4): DosWrite of the real DOSCALLS
+# map, generated in out/gen/monitor/, with the fakes of test/host/ and the LFS
+# over the FAT16 PFS behind the fake transport. UBSan only, like
+# test/host/test_text32: the window is at a fixed address that falls in the
+# shadow memory of ASan.
+HOST := $(RAIZ)/test/host
+FALSOS := $(HOST)/falso_transporte.c $(HOST)/falso_guest.c $(HOST)/falso_objclient.c
+CFLAGS_FACHADA := -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=undefined -fno-sanitize-recover=all $(INC) \
+	-I$(OS2NAME) -I$(HOST) -I$(GEN)/monitor -I$(BLQ)
+$(OUT)/test_doswrite_fat: test_doswrite_fat.c $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h $(BLQ)/bloques.c \
+		$(BLQ)/particion.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c $(OS2NAME)/os2name.c \
+		$(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS_FACHADA) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_doswrite_fat.c $(FUENTES) $(LIB)/fat16.c \
+		$(BLQ)/bloques.c $(BLQ)/particion.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c \
+		$(OS2NAME)/os2name.c
+
 # Each module uses no external symbol but lib/objref, roottask/cpio.c and
 # files_nombres_iguales (files.c, the name rules shared by the PFS); fat16.c
 # reaches the disk only through the operations of the block contract.
@@ -77,3 +96,4 @@ run: all autonomia
 	$(OUT)/test_volumenes $(CPIO)
 	$(OUT)/test_fat16
 	$(OUT)/test_fat16_escritura
+	$(OUT)/test_doswrite_fat

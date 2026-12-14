@@ -23,9 +23,13 @@
  * crear found for each entry (first cluster and size), so that tam needs no
  * read.
  *
- * Writing (D-333, 1 to 3; D-334): every request writes in the order data ->
- * FAT1 -> the other FATs -> directory entry, each sector through the durable
- * escribir of the view, and answers once they are written (D-323). The whole
+ * Writing (D-333, 1 to 3; D-334): a request that allocates clusters writes
+ * in the order data -> FAT1 -> the other FATs -> directory entry; a release
+ * (truncar, quitar) writes the directory entry first, then FAT1, then the
+ * other FATs (D-334, 15), so a failure may leave lost clusters but never an
+ * entry whose chain reaches a free cluster. Each sector goes through the
+ * durable escribir of the view, and the request answers once they are
+ * written (D-323). The whole
  * chain of the file, in every FAT copy, is checked before anything is
  * written; a chain that does not match the size of the file is CORRUPT for
  * writing (the read tolerance of H9b stays for reading). Allocation is first
