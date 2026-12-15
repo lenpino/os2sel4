@@ -76,19 +76,50 @@ For session N with copy C (1 `h9c-b`, 2 `h9cn-a`, 3 `h9cn-b`, 4 `h9c-b-w`):
 2. **Outputs.** `COPY C:\H9C3\*-N.TXT Y:\H9C-R3\`. Take a screenshot of
    the window.
 3. Shut ArcaOS down from ArcaOS and wait for `VMState="poweroff"`.
-4. **On the Mac**, before the next session:
+4. **On the Mac**, between sessions. Paste the SHA-256: `CHKDSK` without
+   `/F` is expected not to change the copy. If it changed, tell me, but go
+   on. (Correction of 14 December 2026: the first version of this step had
+   the placeholders `C` and `NEXT` inside the commands.)
+
+   After session 1 (`h9c-b`), before session 2 (`h9cn-a`):
 
    ```
    VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --medium none
-   VBoxManage closemedium disk $D/C/C.vmdk
-   shasum -a 256 $D/C/C.img
+   VBoxManage closemedium disk $D/h9c-b/h9c-b.vmdk
+   shasum -a 256 $D/h9c-b/h9c-b.img
    VBoxManage showvminfo $VM --machinereadable | grep VMState=
-   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --type hdd --medium $D/NEXT/NEXT.vmdk
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --type hdd --medium $D/h9cn-a/h9cn-a.vmdk
    ```
 
-   (`C` is the copy of this session and `NEXT` the copy of the next one).
-   Paste the SHA-256: `CHKDSK` without `/F` is expected not to change the
-   copy. If it changed, tell me, but go on.
+   After session 2 (`h9cn-a`), before session 3 (`h9cn-b`):
+
+   ```
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --medium none
+   VBoxManage closemedium disk $D/h9cn-a/h9cn-a.vmdk
+   shasum -a 256 $D/h9cn-a/h9cn-a.img
+   VBoxManage showvminfo $VM --machinereadable | grep VMState=
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --type hdd --medium $D/h9cn-b/h9cn-b.vmdk
+   ```
+
+   After session 3 (`h9cn-b`), before session 4 (`h9c-b-w`):
+
+   ```
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --medium none
+   VBoxManage closemedium disk $D/h9cn-b/h9cn-b.vmdk
+   shasum -a 256 $D/h9cn-b/h9cn-b.img
+   VBoxManage showvminfo $VM --machinereadable | grep VMState=
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --type hdd --medium $D/h9c-b-w/h9c-b-w.vmdk
+   ```
+
+   After session 4 (`h9c-b-w`), before session 5 (`holgura`):
+
+   ```
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --medium none
+   VBoxManage closemedium disk $D/h9c-b-w/h9c-b-w.vmdk
+   shasum -a 256 $D/h9c-b-w/h9c-b-w.img
+   VBoxManage showvminfo $VM --machinereadable | grep VMState=
+   VBoxManage storageattach $VM --storagectl IDE --port 0 --device 1 --type hdd --medium $D/holgura/holgura.vmdk
+   ```
 
 ## C. Session 5 (the slack probe, copy `holgura`)
 

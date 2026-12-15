@@ -5,16 +5,20 @@ reboot, the OS/2 program and the native client read back what they wrote,
 and their manifests match the ArcaOS oracle except the recorded
 differences. `DosWrite` returns 0, 29, 112 and 26 end to end, and with the
 last three `pcbActual` keeps its sentinel. `ci.sh --run` is green on
-`e227df4`. Two things are pending: the ArcaOS session (`CHKDSK` on the
-images and the slack probe) and the review.
+`e227df4`. In ArcaOS, `CHKDSK` finds no error on any of the four images
+that os2sel4 wrote. The slack probe was not concluded, because ArcaOS
+refused to fill the volume in one `cbFile`; section 10 asks whether that
+question stays open.
 
 - Spec H9, section «H9c», round R3; the instruction of 14 December 2026
   (items 0 to 6). Decisions: D-128, D-224 (3), D-255, D-293, D-318
   (precision of 11 December), D-323, D-333 and D-334 with its precisions
   12 to 17.
 - Code: `e227df4`. Closing run: `scripts/ci.sh --run` green on `e227df4`.
-- Status: **complete for os2sel4; waiting for the ArcaOS session**
-  (`CHKDSK` on the images and the slack probe, `arcaos.md`).
+- Status: **complete, for review.** The ArcaOS session ran on 14 December
+  2026: `CHKDSK` finds no error on any image written by os2sel4. The slack
+  probe did not reach a full volume (section 9); section 10 asks a
+  decision.
 - Labels: **[OBS]** is observed, with the path of the evidence; **[INF]**
   is what I infer; **[UNK]** is what I do not know.
 - No `.lock` file was active in `.git` at the start, so nothing was
@@ -203,32 +207,94 @@ clusters (`scripts/h9c.py disco w`). Results (`h9c-B-w/com1-1.log`,
   were added to `test/s0/lib/doscalls.lnk`, every `.EXE` and `.DLL` of
   `out/s0/` other than `H9CR3.EXE` and `H9CHOL.EXE` is byte-identical.
 
-## 9. The ArcaOS session (pending)
+## 9. The ArcaOS session (14 December 2026)
 
-`arcaos.md` gives the instructions. It has five boots of the VM of H9a to
-H9c R1, each with one copy attached and powered off before the attach:
-- **Boots 1 to 4:** `CHKDSK E:` without `/F` on an isolated copy of each
-  image that os2sel4 wrote. These are h9c in B, h9cn in A, h9cn in B and
-  disk W. Copies 1 to 3 hold the same bytes, but each one gets its own
-  boot, as the instruction asks.
-- **Boot 5:** `H9CHOL.EXE` on a fresh copy of the template, then
-  `CHKDSK E:`. Results go to `C:`, never to `E:`.
+The promoter ran the five boots of `arcaos.md`, each with one copy attached
+and the VM powered off before the attach. The outputs are in `arcaos/`,
+copied from the shared folder. Screenshots of sessions 2 to 5 show every
+command and no error message. There is none of session 1, but its outputs
+reached the shared folder.
 
-The copies are in `out/discos-h9c/r3/`, with their SHA-256 in `arcaos.md`.
-`H9CHOL.EXE` is in the shared folder (`H9C-R3`, SHA-256 `cfc19748…f60ad`).
+- **[OBS-P]** The first transition failed for a mistake of mine: the
+  instructions had the placeholders `C` and `NEXT` inside the commands.
+  `storageattach --medium none` answered that no disk was attached, and
+  the other commands did not find their files. Nothing changed: the VM was
+  powered off with no disk in `IDE-0-1`, and copy 1 kept its SHA-256.
+  `arcaos.md` now gives every transition in full.
+- **[OBS-P]** After the session, the SHA-256 of copies 1 to 4 are the ones
+  of before (`53eab8fa…d50f4aa5` three times, `1c89551e…b5f376a2`). So
+  `CHKDSK` without `/F` changed none of them. Copy 5 changed, as expected,
+  to `bcc9bd18…25b49bc1`.
+- **[OBS]** The five `LVM /QUERY:ALL` outputs are byte-identical.
 
-- **[INF] Reading of «no extra session».** I read it as the same ArcaOS
-  visit, with the probe as one more boot. Putting the probe in the same
-  boot as a `CHKDSK` copy needs two disks attached at once. [UNK] Two
-  copies of the template carry the same LVM data, and how ArcaOS would
-  assign their letters is not known. If the architect meant a single
-  boot, the probe must change.
-- **[UNK]** Whether `CHKDSK` reports «Errors found» on any of the four
-  images. This is criterion 1 of H9c.
+### CHKDSK on the images written by os2sel4 (criterion 1 of H9c)
+
+| Session | Copy | «Errors found» | User files | Bytes in user files | Available units |
+| --- | --- | --- | --- | --- | --- |
+| 1 | h9c in B (OS/2) | no | 8 | 26 624 | 64 095 of 64 110 |
+| 2 | h9cn in A (native) | no | 8 | 26 624 | 64 095 |
+| 3 | h9cn in B (native) | no | 8 | 26 624 | 64 095 |
+| 4 | disk W, h9c in B | no | 12 | 131 293 184 | 0 |
+
+- **[OBS]** None of the four outputs has «Errors found» or any message
+  other than the summary (`arcaos/CHKDSK-1.TXT` to `CHKDSK-4.TXT`).
+  Criterion 1 of H9c holds for every image that os2sel4 wrote, together
+  with the host checker (section 6).
+- **[OBS]** The counts agree with the images. The 8 files of copies 1 to 3
+  are the three files of the template, `H9CA.TXT`, `H9CB.TXT` and
+  `H9CD.TXT`, and two empty files, `VACIA` and `H9CDIR` (case f; in os2sel4
+  `H9CDIR` is a file, because R3 runs without `MD`). The 64 095 free units
+  are the ones of the host checker. The 12 files of disk W are the three of
+  the template, `LLENO.DAT`, `W1.TXT` to `W3.TXT`, `TARDE.TXT`,
+  `HOLGURA.TXT` and `L00.DAT` to `L02.DAT`, and the volume is full.
+
+### The slack probe (session 5): not concluded
+
+`arcaos/H9C-HOL.TXT`:
+
+```
+H9CHOL 1.crear asked=100 write=0 pcb=0x00000064 seek=0 pos=100 fileinfo=0 cbfile=100 cbfilealloc=2048 fsinfo=0 unidades=64110 libres=64094 bytes_unidad=2048
+H9CHOL 2.antes fsinfo=0 unidades=64110 libres=64094 bytes_unidad=2048
+H9CHOL 2.lleno cbfile=131264512 open=112 fsinfo=0 unidades=64110 libres=64093 bytes_unidad=2048 lleno=0
+```
+
+- **[OBS]** Step 1 agrees with os2sel4. `HOLGURA.TXT` got 100 bytes with
+  `pcbActual` 100 and one unit of 2048 bytes. Its content in the image has
+  the SHA-256 that os2sel4 wrote in `w.holgura_crear`
+  (`9d074d2a…67dc5e0`).
+- **[OBS]** Step 2 failed. With 64 094 free units, `DosOpen` of
+  `E:\LLENO.DAT` with `cbFile` = 64 094 × 2048 bytes gave 112
+  (`ERROR_DISK_FULL`). After that, `DosQueryFSInfo` gave 64 093 free
+  units, so the volume was not full. As designed, the probe recorded
+  `lleno=0` and did not run steps 3 and 4.
+- **[OBS]** The image after the session is consistent. The host checker
+  finds nothing and counts 64 094 free clusters
+  (`arcaos/comprobador-holgura.txt`). `LLENO.DAT` is not in the root: its
+  entry is free (0xE5). Only 4 sectors differ from the template: one of
+  each FAT, the root and the data of `HOLGURA.TXT`
+  (`arcaos/analisis-holgura.txt`).
+- **[OBS]** `CHKDSK E:` in the same boot, after the probe, gave no error.
+  It reported 64 093 available units, one less than the FAT on disk.
+- **[INF]** ArcaOS does not grant a `cbFile` that takes every free unit,
+  and after that refusal it counts one unit less than the disk shows,
+  until the volume is mounted again. Both are inferences from one run.
 - **[UNK]** Whether ArcaOS accepts a growth inside the slack of the last
-  cluster on a full volume (D-334, 16). os2sel4 refuses it (section 5).
+  cluster on a full volume (D-334, 16). The probe never reached a full
+  volume. A second attempt needs another way to fill the volume (for
+  example, files of decreasing `cbFile` until `DosOpen` fails), a new
+  binary and another boot of ArcaOS. That is the decision of section 10.
 
-## 10. Evidence in this directory
+## 10. Decision: the slack question
+
+- **(a) Close H9c and H9 with the slack question open.** The technical
+  debt of D-334 (16) stays recorded, with this observation. Recommended:
+  os2sel4 is conservative there (it never promises space that does not
+  exist), and the answer does not change any criterion of H9c.
+- **(b) Run a second slack probe before closing.** This needs a new probe
+  binary that fills the volume with files of decreasing `cbFile`, and one
+  more ArcaOS boot. The instruction of R3 excluded an extra session.
+
+## 11. Evidence in this directory
 
 | Path | Content |
 | --- | --- |
@@ -238,6 +304,7 @@ The copies are in `out/discos-h9c/r3/`, with their SHA-256 in `arcaos.md`.
 | `h9b-B/`, `h9bn-A/`, `h9bn-B/` | The runs of h9b and h9bn |
 | `intento-hilos/` | The first version of `w.tarde`, with two threads (not of the closing commit) |
 | `antes-de-objects/` | h9cn in A before the fix of `objects` |
+| `arcaos/` | The ArcaOS session: `CHKDSK-1.TXT` to `CHKDSK-5.TXT`, `LVM-1.TXT` to `LVM-5.TXT`, `H9C-HOL.TXT`, and the host analysis and checker of copy 5 |
 | `ci-antes-del-commit.txt`, `ci-run-cierre.txt`, `compare-baseline-resumen.txt` | `scripts/ci.sh`, `scripts/ci.sh --run` and the comparison with the baseline |
 
 The disk images stay in `out/discos-h9c/` and are not versioned.

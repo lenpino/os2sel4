@@ -1,0 +1,33 @@
+# h9c_r1 analizar out/discos-h9c/r3/holgura/holgura.img
+sha256=bcc9bd18cfba5148e63d2962c673b98b939531661405a4c9f423d6b425b49bc1
+sectores distintos de la plantilla: 4
+  FAT1: 1 (64)
+  FAT2: 1 (315)
+  raíz: 1 (566)
+  datos: 1 (658)
+FAT1 = FAT2: sí
+FAT[0]=0xFFF8 FAT[1]=0xFFFF (plantilla 0xFFF8 0xFFFF)
+directorio raíz:
+  [0] igual: name=b'H9A     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=2 size=40
+       cadena [[2, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95 ceros=0 cola_del_ultimo_cluster: 2008 bytes, 2008 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo conocido corto\r\n'
+  [1] igual: name=b'VARIOS  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=3 size=22400
+       cadena [[3, 11]] clusteres=11 coincide; fin 0xFFFF
+       sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521 ceros=0 cola_del_ultimo_cluster: 128 bytes, 128 ceros
+       primeros bytes: b'os2sel4 H9a VARIOS linea 00001\r\nos2sel4 H9a VARI'
+  [2] igual: name=b'NOMBRE-LTXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0001 primero=14 size=42
+       cadena [[14, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af ceros=0 cola_del_ultimo_cluster: 2006 bytes, 2006 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo con nombre largo\r\n'
+  [3] igual: name=b'EA DATA  SF' (mayúsculas) attr=0x27 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-10 18:50:34 palabra14=0x0000 primero=15 size=4096
+       cadena [[15, 2]] clusteres=2 coincide; fin 0xFFF8
+       sha256=375a4f2e1c83fa9e15779b5e2e3456a7a0807c6b2e5f08292a1efeedd231fe37 ceros=2270 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'ED\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00'
+  [4] nueva: name=b'HOLGURA TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-14 22:13:24 palabra14=0x0000 primero=17 size=100
+       cadena [[17, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=9d074d2ab2e3b9359df0e30c98812f4f11c964e0e689945ba67e4b31d67dc5e0 ceros=1 cola_del_ultimo_cluster: 1948 bytes, 1948 ceros
+       primeros bytes: b'\x9e\xa5\xac\xb3\xba\xc1\xc8\xcf\xd6\xdd\xe4\xeb\xf2\xf9\x00\x07\x0e\x15\x1c#*18?FMT[bipw~\x85\x8c\x93\x9a\xa1\xa8\xaf\xb6\xbd\xc4\xcb\xd2\xd9\xe0\xe7'
+  [5] libre (0xE5)
+entradas usadas en la raíz: 6 de 512
+clústeres en uso: 16; sin entrada que los alcance: []; alcanzados dos veces: ninguno

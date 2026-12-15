@@ -1,0 +1,1 @@
+comprobador: out/discos-h9c/r3/holgura/holgura.img inicio=63 hallazgos=0 archivos=5 directorios=0 usados=16 libres=64094

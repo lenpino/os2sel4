@@ -44,7 +44,7 @@ decisión que la modifique explícitamente. Actualizado: 27 de octubre de 2026 (
 | D-30 | Dos fuentes separadas: IDL de servicios internos sin semántica OS/2, y mapa de la API OS/2 que apunta a esos servicios. | Cerrada |
 | D-31 | Generador en Python (solo build) con entradas TOML; produce stub del invitado, tabla del monitor, stubs cliente, demultiplexores y pruebas. | Cerrada |
 | D-32 | La validación de punteros y tamaños se genera desde el mapa y es obligatoria; ninguna API escribe su marshalling a mano. | Cerrada |
-| D-33 | Licencia del proyecto. | **Abierta** |
+| D-33 | Licencia del proyecto. Closed on 14 December 2026 by the promoter: the project is published under the GNU General Public License, version 2 (`LICENSE` at the root of the repository, present since the initial commit `544836c`). The GPL of seL4 stops at the kernel/user boundary (row of `docs/fuentes.md`), so the licence of os2sel4 is its own choice. | Cerrada (14 de diciembre de 2026) |
 | D-34 | Política de contribución: sala limpia visible, DCO, sin salida de REA en el repositorio, declaración de asistencia de IA. | **Abierta** (se aplica como propuesta) |
 
 ## Capítulo 3: specs del MVP

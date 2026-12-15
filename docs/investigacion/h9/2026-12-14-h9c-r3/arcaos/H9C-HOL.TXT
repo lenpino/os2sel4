@@ -1,0 +1,5 @@
+H9CHOL inicio
+H9CHOL 1.crear asked=100 write=0 pcb=0x00000064 seek=0 pos=100 fileinfo=0 cbfile=100 cbfilealloc=2048 fsinfo=0 unidades=64110 libres=64094 bytes_unidad=2048
+H9CHOL 2.antes fsinfo=0 unidades=64110 libres=64094 bytes_unidad=2048
+H9CHOL 2.lleno cbfile=131264512 open=112 fsinfo=0 unidades=64110 libres=64093 bytes_unidad=2048 lleno=0
+H9CHOL fin lineas=5
