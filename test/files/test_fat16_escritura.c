@@ -1627,6 +1627,81 @@ static void free_space_read_failure(void)
 }
 
 /*
+ * BUG-022, second review. A device that fails every read of one sector,
+ * failing_lba. a: a later chunk whose position moved past the reservation
+ * counts the space, and the failure of FAT1 is IO_ERROR with 0 bytes, no
+ * reservation, the position unchanged and no write. b: an overwrite that
+ * does not grow the file counts no space, so a failure in a FAT sector
+ * outside the chain of the file does not reach it: OK.
+ */
+static uint64_t failing_lba;
+
+static enum blq_resultado read_failing_lba(void *ctx, uint64_t lba, uint32_t n, uint8_t *buf,
+                                           struct blq_diagnostico *d)
+{
+    if (lba <= failing_lba && failing_lba < lba + n) {
+        blq_diagnosticar(d, BLQ_ERROR_DISPOSITIVO, BLQ_OP_LEER, lba, n, BLQ_FASE_DISPOSITIVO, 0x51, 0x10, 1);
+        return BLQ_ERROR_DISPOSITIVO;
+    }
+    return ram_leer(ctx, lba, n, buf, d);
+}
+
+static void free_space_read_failure_later(void)
+{
+    static const struct blq_dispositivo failing_disk = {&ram, ram_info, read_failing_lba, ram_escribir,
+                                                        ram_vaciar};
+    uint8_t datos[10];
+    uint64_t e = 0, s = 0, bytes = 1;
+
+    memset(datos, 'q', sizeof datos);
+    /* a. A call of 3 bytes in chunks of 1 and 2: the first reserves 3 and
+     * writes 1; the position then moves to 100, past the reservation, and
+     * the read of FAT1 fails. */
+    reiniciar();
+    montar_en(FAT16_MODO_ESCRITURA);
+    CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", NUEVO, RW), OS_OK);
+    CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos, 1, 3, 0, &e), OS_OK);
+    CHECK_EQ(e, 1);
+    CHECK_EQ(fs.vol[vol].reservado, 2);
+    CHECK_EQ(mover(1, 100), OS_OK);
+    failing_lba = FAT1;
+    part.disco = &failing_disk;
+    ram.escrituras = 0;
+    fat.fallas = 0;
+    e = 1;
+    CHECK_EQ(files_escribir(&fs, os_procid_index(P1), 0, hd(1), datos + 1, 2, 3, 1, &e), OS_IO_ERROR);
+    CHECK_EQ(e, 0);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(posicion(1), 100);
+    CHECK_EQ(ram.escrituras, 0);
+    CHECK(fat.fallas != 0);
+    part.disco = &disco;
+    cerrar(1);
+    CONSISTENTE();
+
+    /* b. 10 bytes at 0 of H9A.TXT (40 bytes, cluster 2, in FAT1 sector 0);
+     * the second sector of FAT1 (clusters 256 to 511) fails, which a count
+     * of the space would read. */
+    reiniciar();
+    montar_en(FAT16_MODO_ESCRITURA);
+    CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, RW), OS_OK);
+    failing_lba = FAT1 + 1u;
+    part.disco = &failing_disk;
+    CHECK_EQ(files_libre(&fs, vol, &bytes), OS_IO_ERROR);   /* the count reaches the sector */
+    fat.fallas = 0;
+    CHECK_EQ(escribir(1, datos, sizeof datos, &s), OS_OK);
+    CHECK_EQ(s, sizeof datos);
+    CHECK_EQ(posicion(1), sizeof datos);
+    CHECK_EQ(fat.fallas, 0);
+    CHECK_EQ(fs.vol[vol].reservado, 0);
+    CHECK_EQ(le32(RAIZ, 28u), 40);
+    CHECK(memcmp(ram.d + (uint64_t)(DATOS + (2u - 2u) * (BC / BLQ_SECTOR)) * BLQ_SECTOR, datos, sizeof datos) == 0);
+    part.disco = &disco;
+    cerrar(1);
+    CONSISTENTE();
+}
+
+/*
  * BUG-021: a create that takes the end of the root (entry 4 of the template)
  * writes the end into the next entry first. A residual entry after the end
  * stays free after the create and after a remount, when the next entry is in
@@ -1788,6 +1863,7 @@ int main(void)
     bordes();
     end_mark_after_create();
     free_space_read_failure();
+    free_space_read_failure_later();
     printf("fat16 escritura: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(ram.d);
