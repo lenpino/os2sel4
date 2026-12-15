@@ -191,6 +191,10 @@ static void referencias(void)
     CHECK_EQ(lado, PIPES_ESCRITURA);
     CHECK_EQ(pipes_ref_de(&P, 4, os_handle_make(5, 2), &rights, &lado), OS_INVALID_HANDLE);
     CHECK_EQ(pipes_ref_de(&P, 3, H(5), &rights, &lado), OS_INVALID_HANDLE);
+    /* BUG-013 (maintenance after H9): the drop of a reference that was never
+     * added changes nothing; objref.drop answers OK to objects. */
+    pipes_soltar(&P, pb, H(9));
+    CHECK_EQ(pipes_ref_de(&P, 4, H(5), &rights, &lado), OS_OK);
     /* Rights: a read on the write end and a write on the read end. */
     CHECK_EQ(pipes_leer(&P, 4, 1, H(5), espacio, 1, 0, 0, &n, &dif), OS_ACCESS_DENIED);
     CHECK_EQ(escribir(3, 1, 10, "x", 1, 0, &n, &dif), OS_ACCESS_DENIED);

@@ -748,6 +748,67 @@ static void hereda_todo_o_nada(void)
     CHECK_EQ(usados, 3);
 }
 
+/*
+ * BUG-013 (maintenance after H9; D-287, 2): an objref.add without a valid
+ * reply may have been registered by the owner, so its drop is requested,
+ * in the undo of inherit and in dup alike. The scenario of the card: the
+ * second add of an inherit, and the only add of a dup to a free index,
+ * answer INTERNAL.
+ */
+static void invalid_add_reply_is_dropped(void)
+{
+    os_handle_t target, hq;
+    uint32_t owner, rights, attrs, used = 0, tables = 0;
+
+    /* inherit: the second add answers INTERNAL; both adds are dropped. */
+    preparar();
+    add_falla_en = 2;
+    add_falla = OS_INTERNAL;
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0, 0), OS_INTERNAL);
+    CHECK_EQ(ult.n_add, 2);
+    CHECK_EQ(ult.n_drop, 2);
+    CHECK_EQ(os_handle_index(ult.drops[0]), 1);   /* the add without a reply, first */
+    CHECK_EQ(os_handle_index(ult.drops[1]), 0);   /* then the published one */
+    CHECK_EQ(os_procid_v(ult.proc), os_procid_v(hijo_de(1)));
+    CHECK_EQ(kal42_ipc_objects_query(&del_hijo, 0, &hq, &owner, &rights, &attrs), OS_NOT_FOUND);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &used, &tables), OS_OK);
+    CHECK_EQ(used, 3);
+    CHECK_EQ(tables, 1);
+
+    /* dup to the lowest free index: its only add answers INTERNAL; it is dropped. */
+    preparar();
+    add_falla_en = 1;
+    add_falla = OS_INTERNAL;
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 0, UINT32_MAX, 0, &target), OS_INTERNAL);
+    CHECK_EQ(ult.n_add, 1);
+    CHECK_EQ(ult.n_drop, 1);
+    CHECK_EQ(os_handle_index(ult.drops[0]), 3);
+    CHECK_EQ(ult.server, DUENO_CONSOLA);
+    CHECK_EQ(kal42_ipc_objects_query(&proceso, 3, &hq, &owner, &rights, &attrs), OS_INVALID_HANDLE);
+    /* The index is free again. */
+    add_falla_en = 0;
+    CHECK_EQ(kal42_ipc_objects_dup(&proceso, 0, UINT32_MAX, 0, &target), OS_OK);
+    CHECK_EQ(os_handle_index(target), 3);
+
+    /* The drop fails too: the entry stays pending, the table of the child
+     * stays, and proclife.exit drops the references of its owner (BUG-002). */
+    preparar();
+    add_falla_en = 2;
+    add_falla = OS_INTERNAL;
+    drop_st = OS_IO_ERROR;
+    CHECK_EQ(kal42_ipc_objects_inherit(&personalidad, P, hijo_de(1), 0, 0), OS_INTERNAL);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &used, &tables), OS_OK);
+    CHECK_EQ(tables, 2);
+    drop_st = OS_OK;
+    memset(&ult, 0, sizeof ult);
+    CHECK_EQ(kal42_ipc_proclife_exit(&de_proc, hijo_de(1)), OS_OK);
+    CHECK_EQ(ult.n_drop_all, 1);
+    CHECK_EQ(ult.drop_all_servers[0], DUENO_CONSOLA);
+    CHECK_EQ(kal42_ipc_objects_stats(&personalidad, &used, &tables), OS_OK);
+    CHECK_EQ(tables, 1);
+    CHECK_EQ(used, 3);
+}
+
 /* D-287 (3): a parent that redirected 0 to 2 to a file; the child gets the file there. */
 static void hereda_redireccion(void)
 {
@@ -913,6 +974,7 @@ int main(void)
     hereda_con_mascaras();
     hereda_nada();
     hereda_todo_o_nada();
+    invalid_add_reply_is_dropped();
     hereda_redireccion();
     par_publica();
     par_rechazado();

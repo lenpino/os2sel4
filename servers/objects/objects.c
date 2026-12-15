@@ -114,10 +114,16 @@ static int dueno_valido(uint32_t owner)
 
 /* --- Operations ------------------------------------------------------------------------ */
 
+static void deshacer_apertura(os_procid_t proc, os_handle_t h, uint32_t owner);
+
 /*
  * The add of a reserved entry h of proc towards (owner, obj, rights): it is
- * published with attrs if the owner accepts and cancelled otherwise. The
- * statuses are those of install.
+ * published with attrs if the owner accepts and cancelled if it rejects. An
+ * invalid reply leaves it unknown whether the owner registered the
+ * reference, so it is treated as possibly registered and its drop is
+ * requested, as for an open (BUG-013; D-287, 2): the entry is cancelled if
+ * the owner accepts the drop, and stays pending with its owner for
+ * proclife.exit otherwise (BUG-002). The statuses are those of install.
  */
 static enum os_status agregar(os_procid_t proc, os_handle_t h, uint32_t owner, os_objid_t obj, uint32_t rights,
                               uint32_t attrs)
@@ -134,8 +140,8 @@ static enum os_status agregar(os_procid_t proc, os_handle_t h, uint32_t owner, o
         tabla_cancelar(&tabla, proc, h);
         return st;
     default:
-        tabla_cancelar(&tabla, proc, h);
         registrar("objref.add sin respuesta válida del dueño", owner, st);
+        deshacer_apertura(proc, h, owner);
         return OS_INTERNAL;
     }
 }
@@ -251,7 +257,8 @@ enum os_status kal42_ipc_objects_dup(const struct gen_caller *caller, uint32_t i
  * Undoes an inherit that failed: objref.drop of the entries already installed
  * in the table of child, which is then deleted. If an owner does not accept
  * the drop, its entries and the table stay, and the proclife.exit of the child
- * repeats the drop (BUG-002).
+ * repeats the drop (BUG-002). An entry left pending by agregar (BUG-013) also
+ * keeps the table for proclife.exit.
  */
 static enum os_status deshacer_herencia(struct tabla_proc *tp)
 {
@@ -263,6 +270,10 @@ static enum os_status deshacer_herencia(struct tabla_proc *tp)
         uint32_t i = os_procid_index(tp->proc);
         enum os_status r;
 
+        if (tp->e[k].estado == TABLA_PENDIENTE) {
+            st = OS_INTERNAL;   /* an add without a valid reply whose drop failed (BUG-013) */
+            continue;
+        }
         if (tp->e[k].estado != TABLA_OCUPADA)
             continue;
         r = gen_objref_drop(tp->e[k].owner, tp->proc, hk);

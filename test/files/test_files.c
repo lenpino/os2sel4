@@ -127,6 +127,10 @@ static void accion_crear_abrir_reemplazar(void)
     CHECK_EQ(a, FILES_CREADO);   /* crear accion=2 */
     llenar(b1, 10, 'a');
     CHECK_EQ(escribir(P1, 1, 3, b1, 10, 16384, &st), 10);
+    /* BUG-013 (maintenance after H9): the close of a handle never opened
+     * changes nothing; objref.drop answers OK to objects. */
+    files_cerrar(&fs, P1, hd(9));
+    CHECK_EQ(tam_de(P1, 3), 10);
     files_cerrar(&fs, P1, hd(3));
     CHECK_EQ(abrir(P1, 3, "C:\\BAS.TMP", FILES_SI_NUEVO_FALLA | FILES_SI_EXISTE_ABRE, RW, 0, &a), OS_OK);
     CHECK_EQ(a, FILES_EXISTIA);  /* abrir accion=1 */
