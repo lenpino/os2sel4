@@ -1,0 +1,16 @@
+test_comprobador.c:307: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 2 (0x2)
+test_comprobador.c:307: inf.total = 0 (0x0), se esperaba 2 (0x2)
+test_comprobador.c:312: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:312: inf.total = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:317: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:317: inf.total = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:357: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:357: inf.total = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:362: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:362: inf.total = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:357: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:357: inf.total = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:362: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:362: inf.total = 0 (0x0), se esperaba 1 (0x1)
+comprobador: 98 comprobaciones, 14 fallas
+rc=1

@@ -12,8 +12,9 @@ changed except the known redraw variance of h6s in B.
   (`docs/revision-bugs/h9c-2026-12-15.md` and its cards, read only; not
   modified, not committed). H10 stays paused.
 - Code: `6974f68` (BUG-021), `e3453bb` (BUG-022), `7b68837` (BUG-023),
-  `d9f04d2` (BUG-024).
-- Status: **complete, for review.**
+  `d9f04d2` (BUG-024). After the review of `822f91e`: `c6c5832` (BUG-023)
+  and `9e99960` (tests of BUG-022); see section 9.
+- Status: **correction after the review complete, for review** (section 9).
 - Labels: **[OBS]** is observed, with the path of the evidence; **[INF]**
   is what I infer; **[UNK]** is what I do not know.
 - No `.lock` file was active in `.git`, so nothing was renamed. The
@@ -229,3 +230,115 @@ files and 6 differences.
 | `ci-run.txt`, `compare-baseline-resumen.txt` | The closing `scripts/ci.sh --run` and the comparison with the baseline |
 | `h7-sola.txt` | h7 alone three times, the line that differed, and the load average around the closing run |
 | `recheck/` | Item 5: the checker and the validator, old and fixed, on R1 and R3 |
+| `revision/` | Section 9: the correction after the review |
+
+## 9. Correction after the review
+
+The review of `822f91e` (15 December 2026) accepted BUG-021, BUG-022 and
+BUG-024. It found a regression in the fix of BUG-023 and asked for more
+tests of BUG-023 and BUG-022. Evidence in `revision/`.
+
+- **[OBS] Baseline.** `out/baseline-mant2b-H9/` is a copy of
+  `out/ci/serial` of the green `scripts/ci.sh --run` on `d9f04d2`
+  (section 6), made before any change. Between `d9f04d2` and `f0ebad0`,
+  the `HEAD` at the start, only `docs/` changed. No `.lock` file was
+  active in `.git`.
+
+### 9.1 BUG-023: the volume label bit in «.» and «..» (`c6c5832`)
+
+- **[OBS] Regression.** The block of `7b68837` required the directory bit
+  (0x10) and checked the reserved bits (0xC0). A correct «.» or «..» with
+  attribute 0x18 gave no finding. The checker of `e3453bb` gave one,
+  through the branch of the volume label.
+- **[OBS] Fix.** In `entradas` of `test/comprobador/comprobador.c`, the bit
+  0x08 in one of the first two entries of a subdirectory is now a finding.
+  It is the same finding as a wrong name, bit or cluster, so each entry
+  gives at most one.
+- **[OBS] Test.** `dot_entry_kinds` in
+  `test/comprobador/test_comprobador.c`. In entry 0 and in entry 1 of the
+  subdirectory, four cases give one finding each: a free entry (0xE5), a
+  long-name entry (0x0F), a volume label (0x08), and «.» or «..» with 0x18.
+  Two controls give no finding: 0xE5 and a long name after «..», and 0xE5,
+  a long name and a valid label in the root. Long names are not
+  implemented; the checker still skips them outside the first two entries.
+  - With the checker of `7b68837`: 4 failures, the 0x18 case in both
+    entries (`bug023b-antes.txt`).
+  - With the fix: 98 checks and 0 failures (`bug023b-despues.txt`).
+  - With the checker of `e3453bb`: 14 failures. The 0xE5 and long-name
+    cases of both entries fail, and so do the cases of
+    `subdirectory_without_dots`, which is the original BUG-023. The label
+    and 0x18 cases pass, as the review says (`bug023b-e3453bb.txt`).
+
+### 9.2 BUG-022: two more tests (`9e99960`)
+
+No change to `lib/files`. `free_space_read_failure_later` in
+`test/files/test_fat16_escritura.c` uses a device that fails every read of
+one sector.
+
+- **[OBS] a. A later chunk.** A call of 3 bytes to a new file, in chunks of
+  1 and 2 bytes. The first chunk reserves 3 bytes and writes 1. The
+  position then moves to 100, past the reservation, and the read of the
+  first sector of FAT1 fails. The second chunk gives `IO_ERROR`, 0 bytes,
+  0 bytes reserved on the volume, the position still at 100, and no write
+  to the disk. The PFS counts the failure.
+- **[OBS] b. An overwrite.** 10 bytes at 0 of `H9A.TXT`, a file of 40
+  bytes whose chain is cluster 2, in the first sector of FAT1. The second
+  sector of FAT1 fails. The test first shows that a count of the space
+  reaches it: `files_libre` gives `IO_ERROR`. The overwrite gives `OK`, 10
+  bytes, the position at 10, the size still 40, the data in cluster 2, and
+  no failure counted by the PFS.
+- **[OBS]** Both pass: 157 178 checks and 0 failures (`bug022b.txt`).
+
+### 9.3 Re-check of the checker on R1 and R3
+
+- **[OBS]** I built three checkers with the `cc` of macOS, as
+  `scripts/h9c_correr.sh` does: the one of `e3453bb` (before BUG-023), the
+  one of `7b68837`, and the fixed one. I ran them on the 28 images in
+  `out/discos-h9c/`: the 10 of R1 and R3 listed in section 5 and the 18 of
+  the last runs (`recheck-comprobador-mant2b.txt`).
+- **[OBS]** The three checkers give the same line on every image. 24
+  images have 0 findings. The other 4 are copies of disk X, which have 1
+  finding each: the prepared chain (`tamano=1`).
+- **[OBS]** The SHA-256 of the 10 images of R1 and R3 are the same as in
+  section 5 (`sha256-r1-r3.txt`). **No result of the closing of H9c
+  changes.**
+
+### 9.4 Closing run and comparison
+
+- **[OBS]** `scripts/ci.sh` passed before each commit (`ci-bug023b.txt`,
+  `ci-bug022b.txt`). Before the run, the ArcaOS VM of VirtualBox was
+  powered off and no VM of Fusion was running. The load average of the Mac
+  was 11.9 at the start (`uptime-antes-run.txt`).
+- **[OBS]** `scripts/ci.sh --run` on `9e99960` passed every step at the
+  first attempt: run-A in 149 s and run-B in 914 s (`ci-run.txt`).
+- **[OBS]** `scripts/compare-baseline.py out/baseline-mant2b-H9
+  out/ci/serial` (`compare-baseline-resumen.txt`, lines cut at 300
+  characters) found 6 files that differ:
+  - `A-h6s.com1.log`: the new file is 178 944 bytes shorter, and it is a
+    byte-for-byte prefix of the old one. It is the known redraw variance of
+    h6s (R2 of H9c), this time in A. The COM1 of h6s in B is identical.
+  - `B-h7.com2.log`: the line `os2: estadisticas` printed after the end of
+    `WTOUCH.EXE` has `objetos=4,1`; the baseline has `objetos=5,1`. So the
+    value of the earlier run (section 7) did not appear this time; this run
+    gives the value that h7 gave when run alone.
+  - `A-h9a`, `B-h9a`, `B-h6b` and `B-h6bk` (COM2): cycle and time
+    measurements, the random run id of h9a, and the time bytes of
+    KBDKEYINFO in h6bk. These differ in every comparison.
+- **[OBS]** No other COM1 changed.
+- **[OBS]** h7 has now run five times on code with the changes of this
+  maintenance: the closing run of section 6, three runs alone (section 7)
+  and this run. Only the first gave `objetos=5,1`.
+- **[INF]** That supports the reading of section 7: the `5,1` was a
+  snapshot taken before the end of the child released an object. It was
+  not corrected, as the review asked.
+- **[UNK]** Which object it was in the run with `5,1`.
+
+### 9.5 Evidence in `revision/`
+
+| File | Content |
+| --- | --- |
+| `bug023b-antes.txt`, `bug023b-despues.txt`, `bug023b-e3453bb.txt` | `test/comprobador` with the checker of `7b68837`, the fixed one and the one of `e3453bb` |
+| `bug022b.txt` | `test_fat16_escritura` with the two new tests |
+| `recheck-comprobador-mant2b.txt`, `sha256-r1-r3.txt` | The three checkers on the 28 images, and the SHA-256 of R1 and R3 |
+| `ci-bug023b.txt`, `ci-bug022b.txt` | `scripts/ci.sh` before each commit |
+| `ci-run.txt`, `uptime-antes-run.txt`, `compare-baseline-resumen.txt` | The closing `scripts/ci.sh --run`, the load before it, and the comparison with `out/baseline-mant2b-H9/` |

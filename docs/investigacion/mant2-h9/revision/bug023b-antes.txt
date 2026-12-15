@@ -1,0 +1,8 @@
+independencia: el comprobador no incluye ni enlaza nada de lib/
+test_comprobador.c:371: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:371: inf.total = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:371: inf.cuenta[COMP_ENTRADA] = 0 (0x0), se esperaba 1 (0x1)
+test_comprobador.c:371: inf.total = 0 (0x0), se esperaba 1 (0x1)
+comprobador: 98 comprobaciones, 4 fallas
+make: *** [Makefile:33: run] Error 1
+rc=2

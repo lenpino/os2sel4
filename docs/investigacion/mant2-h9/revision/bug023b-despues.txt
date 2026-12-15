@@ -1,0 +1,3 @@
+independencia: el comprobador no incluye ni enlaza nada de lib/
+comprobador: 98 comprobaciones, 0 fallas
+rc=0
