@@ -619,12 +619,30 @@ static int id_valido(const struct files_fat16 *f, uint32_t id)
 }
 
 /*
+ * Writes 0 into byte 0 of root entry e, the end of the directory (p. 23):
+ * the entries after it stay free (BUG-021).
+ */
+static enum os_status write_end_mark(struct files_fat16 *f, uint32_t e)
+{
+    uint32_t lba = sector_de_entrada(f, e);
+    enum os_status st;
+
+    if ((st = leer_sector(f, lba, f->sector)) != OS_OK)
+        return st;
+    f->sector[desplazamiento_de_entrada(e)] = 0;
+    return escribir_sector(f, lba, f->sector);
+}
+
+/*
  * A new empty file (D-333, 3; D-334, 8): the first free entry of the root
  * (0xE5 or the end, p. 23), the name in ASCII upper case (observed: H9c R1,
  * case b), attribute 0x20, byte 0x0C 0, creation and access fields 0, word
  * 0x14 0, the date and time of D-325, first cluster 0 and size 0 (p. 17).
  * DIRECTORY_FULL without a free entry (D-334, 9). Only the directory is
- * written.
+ * written. If the entry taken is the end of the directory and not the last
+ * entry of the root, the next entry becomes the end first, in its own write,
+ * so that a residual entry after the end stays free; a failure between the
+ * two writes leaves the directory as it was (BUG-021).
  */
 static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *id)
 {
@@ -647,6 +665,12 @@ static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *
 
             if (d[0] != 0 && d[0] != DIR_LIBRE)
                 continue;
+            if (d[0] == 0 && e + 1 < f->raiz_entradas) {
+                if ((st = write_end_mark(f, e + 1)) != OS_OK)
+                    return st;
+                if ((st = leer_sector(f, f->raiz_inicio + s, f->sector)) != OS_OK)
+                    return st;
+            }
             for (i = 0; i < DIR_ENTRADA; i++)
                 d[i] = 0;
             for (i = 0; i < 11; i++)

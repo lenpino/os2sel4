@@ -823,8 +823,9 @@ static void orden(void)
     CHECK_EQ(ram.zonas[m], Z_DATOS);
     m = ram.nzonas;
     CHECK_EQ(pfs.crear(pfs.ctx, "NUEVO.TXT", 9, &id), OS_OK);
-    CHECK_EQ(ram.nzonas - m, 1);
+    CHECK_EQ(ram.nzonas - m, 2);   /* the end mark in the next entry, then the entry (BUG-021) */
     CHECK_EQ(ram.zonas[m], Z_RAIZ);
+    CHECK_EQ(ram.zonas[m + 1], Z_RAIZ);
     m = ram.nzonas;
     CHECK_EQ(pfs.crecer(pfs.ctx, id, 1), OS_OK);
     CHECK(en_orden(m));
@@ -1551,10 +1552,84 @@ static void primer_trozo_sin_clusteres(void)
 static void deshacer(void)
 {
     preparar();
-    ram.falla_n = 13;   /* the first FAT1 write: after the entry (1) and 12 zero sectors */
+    ram.falla_n = 14;   /* the last of the 12 zero sectors, after the end mark and the entry (BUG-021) */
     CHECK_EQ(abrir_p(P1, 1, "/disk/NUEVO.TXT", NUEVO, W, 5000, NULL), OS_IO_ERROR);
     CHECK_EQ(entrada("NUEVO   TXT"), 512);
     CHECK_EQ(*dir(4, 0), 0);
+    CONSISTENTE();
+}
+
+/*
+ * BUG-021: a create that takes the end of the root (entry 4 of the template)
+ * writes the end into the next entry first. A residual entry after the end
+ * stays free after the create and after a remount, when the next entry is in
+ * the same sector and when it is in the next one; a failure at each of the
+ * two writes leaves the directory as it was and the checker clean.
+ */
+static void put_residue(uint32_t e)
+{
+    memcpy(dir(e, 0), "RESIDUO TXT", 11);
+    *dir(e, 11) = 0x20;
+}
+
+static void end_mark_after_create(void)
+{
+    static const uint32_t residue_slot[] = {5, 16};   /* same sector as the end; next sector */
+    char ruta[32];
+    uint32_t i, k, n;
+
+    for (k = 0; k < 2; k++) {
+        preparar();
+        for (i = 4; i < residue_slot[k] - 1u; i++) {   /* takes entries 4 to residue_slot - 2 */
+            snprintf(ruta, sizeof ruta, "/disk/G%04u.TXT", i);
+            CHECK_EQ(abrir(1, ruta, NUEVO, W), OS_OK);
+            cerrar(1);
+        }
+        CHECK_EQ(*dir(residue_slot[k] - 1u, 0), 0);
+        put_residue(residue_slot[k]);
+        CHECK_EQ(abrir(1, "/disk/RESIDUO.TXT", ABRE, R), OS_NOT_FOUND);
+        ram.escrituras = 0;
+        CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", NUEVO, W), OS_OK);
+        cerrar(1);
+        CHECK_EQ(ram.escrituras, 2);
+        CHECK_EQ(entrada("NUEVO   TXT"), residue_slot[k] - 1u);
+        CHECK_EQ(*dir(residue_slot[k], 0), 0);
+        CHECK_EQ(abrir(1, "/disk/RESIDUO.TXT", ABRE, R), OS_NOT_FOUND);
+        montar_en(FAT16_MODO_ESCRITURA);
+        CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", ABRE, R), OS_OK);
+        cerrar(1);
+        CHECK_EQ(abrir(1, "/disk/RESIDUO.TXT", ABRE, R), OS_NOT_FOUND);
+        CONSISTENTE();
+    }
+    /* A failure at write n (1: the end mark; 2: the entry). */
+    for (n = 1; n <= 2; n++) {
+        preparar();
+        put_residue(5);
+        ram.falla_n = n;
+        CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", NUEVO, W), OS_IO_ERROR);
+        ram.falla_n = 0;
+        CHECK_EQ(*dir(4, 0), 0);   /* the end where it was */
+        CHECK_EQ(*dir(5, 0), n == 1 ? 'R' : 0);
+        CHECK(memcmp(dir(5, 1), "ESIDUO TXT", 10) == 0);
+        CHECK(memcmp(ram.d + (uint64_t)FAT1 * BLQ_SECTOR, plantilla + (uint64_t)FAT1 * BLQ_SECTOR,
+                     (size_t)(RAIZ - FAT1) * BLQ_SECTOR) == 0);
+        CONSISTENTE();
+        montar_en(FAT16_MODO_ESCRITURA);
+        CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", ABRE, R), OS_NOT_FOUND);
+        CHECK_EQ(abrir(1, "/disk/RESIDUO.TXT", ABRE, R), OS_NOT_FOUND);
+    }
+    /* The last entry of the root (511) is the end: no next entry, one write. */
+    preparar();
+    for (i = 4; i < 511; i++) {
+        snprintf(ruta, sizeof ruta, "/disk/G%04u.TXT", i);
+        CHECK_EQ(abrir(1, ruta, NUEVO, W), OS_OK);
+        cerrar(1);
+    }
+    ram.escrituras = 0;
+    CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", NUEVO, W), OS_OK);
+    cerrar(1);
+    CHECK_EQ(entrada("NUEVO   TXT"), 511);
+    CHECK_EQ(ram.escrituras, 1);
     CONSISTENTE();
 }
 
@@ -1644,6 +1719,7 @@ int main(void)
     primer_trozo_sin_clusteres();
     deshacer();
     bordes();
+    end_mark_after_create();
     printf("fat16 escritura: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(ram.d);
