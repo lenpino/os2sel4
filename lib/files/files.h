@@ -202,5 +202,6 @@ enum os_status files_consultar(const struct files_fs *fs, uint32_t pid, os_handl
                                uint32_t *flags);
 enum os_status files_vaciar(const struct files_fs *fs, uint32_t pid, os_handle_t h);
 
-/* Bytes of the space of volume vol that are free: the PFS's free space minus the reservations. */
-uint64_t files_libre(const struct files_fs *fs, uint32_t vol);
+/* Bytes of the space of volume vol that are free, in *bytes: the PFS's free
+ * space minus the reservations. OS_OK, or the status of the PFS (BUG-022). */
+enum os_status files_libre(const struct files_fs *fs, uint32_t vol, uint64_t *bytes);

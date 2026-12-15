@@ -31,6 +31,15 @@ static uint32_t sig[FILES_BLOQUES(LIMITE)];
 static uint32_t vigente[PIDS];
 static struct files_reserva reserva[PIDS * RANURAS];
 static struct files_fs fs;
+
+/* files_libre, which must answer OK here (BUG-022). */
+static uint64_t free_bytes(uint32_t v)
+{
+    uint64_t bytes = 0;
+
+    CHECK_EQ(files_libre(&fs, v, &bytes), OS_OK);
+    return bytes;
+}
 static struct files_ram ram;
 
 /* PID index 1 and 2, generation 1 (D-132: index in bits 0-23, generation in 32-63). */
@@ -273,7 +282,7 @@ static void no_cabe(void)
     CHECK_EQ(st, OS_OK);
     CHECK_EQ(tam_de(P1, 3), tam);
     CHECK_EQ(pos_de(P1, 3), (int64_t)tam);
-    CHECK_EQ(files_libre(&fs, 0), 100);
+    CHECK_EQ(free_bytes(0), 100);
     /* A multi-chunk write that does not fit changes nothing either. */
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0, 0, &(int64_t){ 0 }), OS_OK);
     CHECK_EQ(escribir(P1, 1, 3, b1, LIMITE + 1, 16384, &st), 0);
@@ -281,7 +290,7 @@ static void no_cabe(void)
     /* What fits exactly is written. */
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0, 2, &(int64_t){ 0 }), OS_OK);
     CHECK_EQ(escribir(P1, 1, 3, b1, 100, 16384, &st), 100);
-    CHECK_EQ(files_libre(&fs, 0), 0);
+    CHECK_EQ(free_bytes(0), 0);
 }
 
 static void sobrescritura_con_limite_lleno(void)
@@ -292,7 +301,7 @@ static void sobrescritura_con_limite_lleno(void)
     CHECK_EQ(abrir(P1, 3, "C:\\X", CREA, RW, 0, 0), OS_OK);
     llenar(b1, LIMITE, 1);
     CHECK_EQ(escribir(P1, 1, 3, b1, LIMITE, 16384, &st), LIMITE);
-    CHECK_EQ(files_libre(&fs, 0), 0);
+    CHECK_EQ(free_bytes(0), 0);
     /* No growth: the whole file is written again (D-255, 3: not the total, the growth). */
     llenar(b2, LIMITE, 9);
     CHECK_EQ(files_mover(&fs, pid(P1), hd(3), 0, 0, &(int64_t){ 0 }), OS_OK);
@@ -309,14 +318,14 @@ static void cbfile_y_espacio(void)
     preparar(LIMITE);
     CHECK_EQ(abrir(P1, 3, "C:\\X", CREA, RW, 1000, 0), OS_OK);
     CHECK_EQ(tam_de(P1, 3), 1000);
-    CHECK_EQ(files_libre(&fs, 0), LIMITE - 1000);
+    CHECK_EQ(free_bytes(0), LIMITE - 1000);
     /* cbFile is ignored for an existing file (cp1.inf, toc:766). */
     CHECK_EQ(abrir(P1, 4, "C:\\X", CREA, RW, 5, 0), OS_OK);
     CHECK_EQ(tam_de(P1, 4), 1000);
     /* A replace sets it; more than the limit: NO_MEMORY, nothing changes. */
     CHECK_EQ(abrir(P1, 5, "C:\\Y", CREA, RW, LIMITE, 0), OS_NO_MEMORY);
     CHECK_EQ(files_vaciar(&fs, pid(P1), hd(5)), OS_INVALID_HANDLE);
-    CHECK_EQ(files_libre(&fs, 0), LIMITE - 1000);
+    CHECK_EQ(free_bytes(0), LIMITE - 1000);
 }
 
 /* --- Reservation (D-255, 3; derived, not observed) ---------------------------------- */
@@ -329,12 +338,12 @@ static void reserva_se_libera(void)
     preparar(LIMITE);
     CHECK_EQ(abrir(P1, 3, "C:\\X", CREA, RW, 0, 0), OS_OK);
     llenar(b1, 0x8000, 1);
-    libre = files_libre(&fs, 0);
+    libre = free_bytes(0);
     /* 1. The last chunk frees what is left (here nothing: every chunk grew). */
     CHECK_EQ(files_escribir(&fs, pid(P1), 2, hd(3), b1, 0x4000, 0x8000, 0, &e), OS_OK);
-    CHECK_EQ(files_libre(&fs, 0), libre - 0x8000);   /* the whole growth is reserved or used */
+    CHECK_EQ(free_bytes(0), libre - 0x8000);   /* the whole growth is reserved or used */
     CHECK_EQ(files_escribir(&fs, pid(P1), 2, hd(3), b1 + 0x4000, 0x4000, 0x8000, 0x4000, &e), OS_OK);
-    CHECK_EQ(files_libre(&fs, 0), libre - 0x8000);
+    CHECK_EQ(free_bytes(0), libre - 0x8000);
     CHECK_EQ(fs.vol[0].reservado, 0);
     /* 2. An abandoned call: a new offset 0 of the same slot frees its reservation. */
     CHECK_EQ(files_escribir(&fs, pid(P1), 2, hd(3), b1, 0x1000, 0x4000, 0, &e), OS_OK);
@@ -477,7 +486,7 @@ static void limite_documentado(void)
     CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0, &e), OS_OK);
     CHECK_EQ(files_escribir(&fs, pid(P1), 2, hd(3), b1, 0x1000, 0x1000, 0, &e), OS_OK);
     CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0x1000, &e), OS_OK);
-    CHECK_EQ(files_libre(&fs, 0), 0);
+    CHECK_EQ(free_bytes(0), 0);
     CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0, &e), OS_OK);
     CHECK_EQ(e, 0);   /* nothing fits: D-255 (1) */
     /* The limit case proper: a reservation that the other writer outgrows. */
@@ -485,7 +494,7 @@ static void limite_documentado(void)
     CHECK_EQ(abrir(P1, 3, "C:\\X", CREA, RW, 0, 0), OS_OK);
     CHECK_EQ(files_escribir(&fs, pid(P1), 1, hd(3), b1, 0x1000, 0x2000, 0, &e), OS_OK);   /* reserves 0x2000 */
     CHECK_EQ(files_escribir(&fs, pid(P1), 2, hd(3), b1, 0x1000, 0x1000, 0, &e), OS_OK);   /* the last 0x1000 */
-    CHECK_EQ(files_libre(&fs, 0), 0);
+    CHECK_EQ(free_bytes(0), 0);
     CHECK_EQ(fs.vol[0].reservado, 0x1000);
     /* The position is 0x2000; the chunk grows 0x1000 into a file of 0x2000:
      * covered by the reservation of slot 1. */
@@ -625,7 +634,7 @@ static void bordes_de_apertura(void)
     /* cbFile exactly the free space fits. */
     preparar(LIMITE);
     CHECK_EQ(abrir(P1, 3, "Z", CREA, RW, LIMITE, 0), OS_OK);
-    CHECK_EQ(files_libre(&fs, 0), 0);
+    CHECK_EQ(free_bytes(0), 0);
     /* A process outside the reference table: INVALID_ARGUMENT from objref, not QUOTA_EXCEEDED. */
     preparar(LIMITE);
     CHECK_EQ(abrir(P8, 3, "Z", CREA, RW, 0, 0), OS_INVALID_ARGUMENT);

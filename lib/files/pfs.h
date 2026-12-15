@@ -73,8 +73,10 @@ struct files_pfs {
     /* Copies n bytes of buf into the file id at pos; pos + n <= tam. OS_OK, or
      * the status of the failure; ram always answers OS_OK. */
     enum os_status (*escribir)(void *ctx, uint32_t id, uint64_t pos, const uint8_t *buf, uint32_t n);
-    /* Bytes of the space of the volume that data do not use. */
-    uint64_t (*libre)(void *ctx);
+    /* Bytes of the space of the volume that data do not use, in *bytes.
+     * OS_OK, or the status of the failure that kept them from being counted
+     * (BUG-022); ram and bootfs always answer OS_OK. */
+    enum os_status (*libre)(void *ctx, uint64_t *bytes);
 };
 
 /* 1 if a and b are the same name under the rule comparacion (FILES_COMPARA_*). */

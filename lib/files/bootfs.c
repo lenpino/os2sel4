@@ -70,10 +70,11 @@ static enum os_status leer(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, u
     return OS_OK;
 }
 
-static uint64_t libre(void *ctx)
+static enum os_status libre(void *ctx, uint64_t *bytes)
 {
     (void)ctx;
-    return 0;
+    *bytes = 0;
+    return OS_OK;
 }
 
 void files_bootfs_init(struct files_bootfs *b, const uint8_t *cpio, size_t len)

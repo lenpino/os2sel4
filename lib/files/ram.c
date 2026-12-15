@@ -208,11 +208,12 @@ static enum os_status escribir(void *ctx, uint32_t id, uint64_t pos, const uint8
     return OS_OK;
 }
 
-static uint64_t libre(void *ctx)
+static enum os_status libre(void *ctx, uint64_t *bytes)
 {
     const struct files_ram *r = ctx;
 
-    return r->limite - r->usado;
+    *bytes = r->limite - r->usado;
+    return OS_OK;
 }
 
 /* --- Init ------------------------------------------------------------------------ */

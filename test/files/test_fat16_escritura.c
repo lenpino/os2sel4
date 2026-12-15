@@ -202,6 +202,15 @@ static struct files_pfs pfs;
 static uint32_t vol;
 static struct comp_informe inf;
 
+/* files_libre, which must answer OK here (BUG-022). */
+static uint64_t free_bytes(uint32_t v)
+{
+    uint64_t bytes = 0;
+
+    CHECK_EQ(files_libre(&fs, v, &bytes), OS_OK);
+    return bytes;
+}
+
 static void reiniciar(void)
 {
     if (ram.d == NULL)
@@ -484,7 +493,12 @@ static void modo_lectura(void)
     CHECK_EQ(pfs.crecer(pfs.ctx, 0, 5000), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.truncar(pfs.ctx, 0), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.escribir(pfs.ctx, 0, 0, (const uint8_t *)"x", 1), OS_ACCESS_DENIED);
-    CHECK_EQ(pfs.libre(pfs.ctx), 0);
+    {
+        uint64_t bytes = 1;
+
+        CHECK_EQ(pfs.libre(pfs.ctx, &bytes), OS_OK);
+        CHECK_EQ(bytes, 0);
+    }
     /* Reading still works. */
     CHECK_EQ(abrir(2, "/disk/H9A.TXT", ABRE, R), OS_OK);
     CHECK_EQ(leer_todo(2, &n), OS_OK);
@@ -498,7 +512,7 @@ static void modo_escritura(void)
     preparar();
     CHECK_EQ(pfs.cap->solo_lectura, 0);
     CHECK_EQ(pfs.cap->conservacion, FILES_CONSERVA_MAYUSCULAS);
-    CHECK_EQ(files_libre(&fs, vol), (uint64_t)(CLUSTERS - 15u) * BC);
+    CHECK_EQ(free_bytes(vol), (uint64_t)(CLUSTERS - 15u) * BC);
     /* Case 5 of h9b in R3: open for writing and close, without writing. */
     CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_OK);
     cerrar(1);
@@ -1200,7 +1214,7 @@ static void copias_distintas(void)
     CHECK_EQ(n, le32(RAIZ, entrada("VARIOS  TXT") * 32u + 28u));
     cerrar(1);
     /* The free space counts FAT1: the two clusters count as free. */
-    CHECK_EQ(files_libre(&fs, vol), (uint64_t)(CLUSTERS - 15u) * BC);
+    CHECK_EQ(free_bytes(vol), (uint64_t)(CLUSTERS - 15u) * BC);
     /* Allocation: the first fit is 17, free in FAT1 but not in FAT2:
      * CORRUPT, with nothing written. */
     CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_OK);
@@ -1235,7 +1249,7 @@ static void copias_distintas(void)
     comprobar();
     CHECK_EQ(inf.cuenta[COMP_COPIAS], 1);
     CHECK_EQ(inf.cuenta[COMP_PERDIDO], 1);
-    CHECK_EQ(files_libre(&fs, vol), (uint64_t)(CLUSTERS - 16u) * BC);
+    CHECK_EQ(free_bytes(vol), (uint64_t)(CLUSTERS - 16u) * BC);
     /* Allocation skips 17, in use in FAT1, and takes 18. */
     CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_OK);
     CHECK_EQ(mover(1, 3000), OS_OK);
@@ -1358,7 +1372,7 @@ static void espacio(void)
     reiniciar();
     dejar_libres(2);
     montar_en(FAT16_MODO_ESCRITURA);
-    CHECK_EQ(files_libre(&fs, vol), 2u * BC);
+    CHECK_EQ(free_bytes(vol), 2u * BC);
     CHECK_EQ(abrir(1, "/disk/A.TXT", NUEVO, RW), OS_OK);
     CHECK_EQ(escribir(1, datos, 2u * BC + 1u, &s), OS_OK);   /* D-255 (1): nothing */
     CHECK_EQ(s, 0);
@@ -1366,7 +1380,7 @@ static void espacio(void)
     CHECK_EQ(fat_de(FAT1, 17), 0);
     CHECK_EQ(escribir(1, datos, 2u * BC, &s), OS_OK);
     CHECK_EQ(s, 2u * BC);
-    CHECK_EQ(files_libre(&fs, vol), 0);
+    CHECK_EQ(free_bytes(vol), 0);
     CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
     CHECK_EQ(s, 0);
     CHECK_EQ(abrir_p(P1, 2, "/disk/B.TXT", NUEVO, W, 1, NULL), OS_NO_MEMORY);
@@ -1428,7 +1442,7 @@ static void espacio(void)
     /* Recorded for the review (D-334, 14): with no free cluster, a growth
      * that fits in the last cluster of the file is refused as D-255 (1),
      * because the free space of the PFS counts free clusters only. */
-    CHECK_EQ(files_libre(&fs, vol), 0);
+    CHECK_EQ(free_bytes(vol), 0);
     CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
     CHECK_EQ(s, 0);
     CHECK_EQ(le32(RAIZ, 28u), 2047);
@@ -1437,7 +1451,7 @@ static void espacio(void)
     /* Once B is replaced and its cluster freed, the same write succeeds. */
     files_cerrar(&fs, P2, hd(1));
     CHECK_EQ(abrir_p(P2, 1, "/disk/B.TXT", REEMPLAZA, W, 0, NULL), OS_OK);
-    CHECK_EQ(files_libre(&fs, vol), BC);
+    CHECK_EQ(free_bytes(vol), BC);
     CHECK_EQ(escribir(1, datos, 1, &s), OS_OK);
     CHECK_EQ(s, 1);
     CHECK_EQ(le32(RAIZ, 28u), 2048);
@@ -1511,10 +1525,11 @@ static void espacio(void)
  * admitted it (D-334, 14): reachable only if the free space of the PFS
  * overstates its clusters, which fat16.c does not; a PFS whose libre lies
  * shows the answer of the LFS and that crecer changes nothing. */
-static uint64_t libre_falso(void *ctx)
+static enum os_status libre_falso(void *ctx, uint64_t *bytes)
 {
     (void)ctx;
-    return 1ull << 40;
+    *bytes = 1ull << 40;
+    return OS_OK;
 }
 
 static void primer_trozo_sin_clusteres(void)
@@ -1557,6 +1572,58 @@ static void deshacer(void)
     CHECK_EQ(entrada("NUEVO   TXT"), 512);
     CHECK_EQ(*dir(4, 0), 0);
     CONSISTENTE();
+}
+
+/*
+ * BUG-022: a failed read of FAT1 while the LFS counts the free space gives
+ * IO_ERROR, never «no space»: in the first chunk of a write (0 bytes,
+ * nothing written, nothing reserved, the position unchanged) and in a create
+ * with cbFile (no entry). A real lack of space still gives OK with 0 bytes in
+ * the first chunk (D-255, 1; D-334, 14) and NO_MEMORY in a create.
+ */
+static enum blq_resultado read_failing_fat1(void *ctx, uint64_t lba, uint32_t n, uint8_t *buf,
+                                            struct blq_diagnostico *d)
+{
+    if (lba <= FAT1 && FAT1 < lba + n) {
+        blq_diagnosticar(d, BLQ_ERROR_DISPOSITIVO, BLQ_OP_LEER, lba, n, BLQ_FASE_DISPOSITIVO, 0x51, 0x10, 1);
+        return BLQ_ERROR_DISPOSITIVO;
+    }
+    return ram_leer(ctx, lba, n, buf, d);
+}
+
+static void free_space_read_failure(void)
+{
+    static const struct blq_dispositivo failing_disk = {&ram, ram_info, read_failing_fat1, ram_escribir,
+                                                        ram_vaciar};
+    const uint8_t byte = 0x41;
+    uint64_t s = 0, bytes = 1;
+    uint32_t k;
+
+    for (k = 0; k < 2; k++) {   /* 0: the read of FAT1 fails; 1: no free cluster */
+        reiniciar();
+        if (k == 1)
+            dejar_libres(0);
+        montar_en(FAT16_MODO_ESCRITURA);
+        CHECK_EQ(abrir(1, "/disk/NUEVO.TXT", NUEVO, RW), OS_OK);
+        if (k == 0)
+            part.disco = &failing_disk;
+        ram.escrituras = 0;
+        fat.fallas = 0;
+        CHECK_EQ(escribir_p(P1, 0, 1, &byte, 1, 1, &s), k == 0 ? OS_IO_ERROR : OS_OK);
+        CHECK_EQ(s, 0);
+        CHECK_EQ(ram.escrituras, 0);
+        CHECK_EQ(fs.vol[vol].reservado, 0);
+        CHECK_EQ(posicion(1), 0);
+        CHECK_EQ(fat.fallas != 0, k == 0);
+        CHECK_EQ(files_libre(&fs, vol, &bytes), k == 0 ? OS_IO_ERROR : OS_OK);
+        CHECK_EQ(bytes, 0);
+        CHECK_EQ(abrir_p(P1, 2, "/disk/CONSIZE.TXT", NUEVO, RW, 1, NULL), k == 0 ? OS_IO_ERROR : OS_NO_MEMORY);
+        CHECK_EQ(ram.escrituras, 0);
+        CHECK_EQ(entrada("CONSIZE TXT"), 512);
+        cerrar(1);
+        part.disco = &disco;
+        CONSISTENTE();
+    }
 }
 
 /*
@@ -1644,7 +1711,7 @@ static void bordes(void)
     for (i = 17; i < CLUSTERS + 1u; i++)
         fat_ambas(i, 0xFFF7);
     montar_en(FAT16_MODO_ESCRITURA);
-    CHECK_EQ(files_libre(&fs, vol), BC);
+    CHECK_EQ(free_bytes(vol), BC);
     CHECK_EQ(abrir(1, "/disk/ULTIMO.TXT", NUEVO, RW), OS_OK);
     CHECK_EQ(escribir(1, (const uint8_t *)"fin", 3, &s), OS_OK);
     CHECK_EQ(s, 3);
@@ -1720,6 +1787,7 @@ int main(void)
     deshacer();
     bordes();
     end_mark_after_create();
+    free_space_read_failure();
     printf("fat16 escritura: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(ram.d);

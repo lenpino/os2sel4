@@ -43,6 +43,15 @@ static uint32_t sig[FILES_BLOQUES(LIMITE)];
 static uint32_t vigente[PIDS];
 static struct files_reserva reserva[PIDS * RANURAS];
 static struct files_fs fs;
+
+/* files_libre, which must answer OK here (BUG-022). */
+static uint64_t free_bytes(uint32_t v)
+{
+    uint64_t bytes = 0;
+
+    CHECK_EQ(files_libre(&fs, v, &bytes), OS_OK);
+    return bytes;
+}
 static struct files_ram ram;
 static struct files_bootfs bootfs;
 static uint32_t vol_ram, vol_boot;
@@ -298,7 +307,7 @@ static void bootfs_solo_lectura(void)
     CHECK_EQ(abrir(P1, 3, "/bootfs/VACIO.DAT", ABRE, R, 0, 0), OS_OK);
     CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(3), b, sizeof b, &n), OS_OK);
     CHECK_EQ(n, 0);
-    CHECK_EQ(files_libre(&fs, vol_boot), 0);
+    CHECK_EQ(free_bytes(vol_boot), 0);
     /* The ram is another volume: the same name is another file. */
     CHECK_EQ(abrir(P1, 4, "/ram/HELLO.EXE", ABRE, R, 0, 0), OS_NOT_FOUND);
 }

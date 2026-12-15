@@ -920,20 +920,25 @@ static enum os_status quitar(void *ctx, uint32_t id)
     return liberar_todo(f, f->ent[id].primero, k);
 }
 
-/* Bytes of the free clusters of FAT1 (p. 18: entry 0). */
-static uint64_t libre(void *ctx)
+/* Bytes of the free clusters of FAT1 (p. 18: entry 0), in *bytes. The
+ * status of a failed read of FAT1, never «no space» (BUG-022); the failure
+ * also stays in diag and fallas for COM2. */
+static enum os_status libre(void *ctx, uint64_t *bytes)
 {
     struct files_fat16 *f = ctx;
     uint32_t c, v = 0, n = 0;
+    enum os_status st;
 
+    *bytes = 0;
     fat_soltar(&f->fat_a);
     for (c = 2; c <= f->clusters + 1; c++) {
-        if (fat_leer(f, &f->fat_a, 0, c, &v) != OS_OK)
-            return 0;   /* the failure stays in diag and fallas for COM2 */
+        if ((st = fat_leer(f, &f->fat_a, 0, c, &v)) != OS_OK)
+            return st;
         if (v == FAT16_LIBRE)
             n++;
     }
-    return (uint64_t)n * bytes_por_cluster(f);
+    *bytes = (uint64_t)n * bytes_por_cluster(f);
+    return OS_OK;
 }
 
 /* --- Interface: the read-only mode (D-334, 12) ----------------------------------------- */
@@ -979,10 +984,11 @@ static enum os_status escribir_lectura(void *ctx, uint32_t id, uint64_t pos, con
     return OS_ACCESS_DENIED;
 }
 
-static uint64_t libre_lectura(void *ctx)
+static enum os_status libre_lectura(void *ctx, uint64_t *bytes)
 {
     (void)ctx;
-    return 0;   /* nothing is written */
+    *bytes = 0;   /* nothing is written */
+    return OS_OK;
 }
 
 void files_fat16_pfs(struct files_fat16 *f, uint32_t modo, struct files_pfs *pfs)

@@ -142,12 +142,14 @@ static void liberar(struct files_fs *fs, struct files_reserva *r)
     }
 }
 
-uint64_t files_libre(const struct files_fs *fs, uint32_t vol)
+enum os_status files_libre(const struct files_fs *fs, uint32_t vol, uint64_t *bytes)
 {
     const struct files_volumen *v = &fs->vol[vol];
-    uint64_t l = v->pfs.libre(v->pfs.ctx);
+    uint64_t l = 0;
+    enum os_status st = v->pfs.libre(v->pfs.ctx, &l);
 
-    return l > v->reservado ? l - v->reservado : 0;
+    *bytes = st == OS_OK && l > v->reservado ? l - v->reservado : 0;
+    return st;
 }
 
 void files_drenar(struct files_fs *fs, uint32_t pid, uint32_t ranura)
@@ -266,10 +268,17 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
         return OS_QUOTA_EXCEEDED;
     /* Size of a new or replaced file: cbFile, against the space of the volume. */
     if (act != GEN_OBJREF_ACTION_EXISTED) {
-        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0;
+        uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0;
 
-        if (cbfile > pfs->cap->tam_max || (cbfile > antes && cbfile - antes > files_libre(fs, vol)))
+        if (cbfile > pfs->cap->tam_max)
             return OS_NO_MEMORY;
+        if (cbfile > antes) {
+            /* A failure to count the space is its status, not «no space» (BUG-022). */
+            if ((st = files_libre(fs, vol, &libre)) != OS_OK)
+                return st;
+            if (cbfile - antes > libre)
+                return OS_NO_MEMORY;
+        }
     }
     /* The status of the PFS, unchanged (D-333, 5): ram answers NO_MEMORY
      * without a free entry, a FAT volume also a full directory or a failure. */
@@ -453,7 +462,7 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     struct files_abierto *o;
     const struct files_pfs *pfs;
     struct files_reserva *r = reserva_de(fs, pid, ranura);
-    uint64_t crece, de_reserva, fin, tam;
+    uint64_t crece, de_reserva, fin, tam, libre = 0;
     uint32_t k = 0;
     enum os_status st = abierto(fs, pid, h, OBJREF_WRITE, &k);
 
@@ -471,7 +480,11 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     tam = pfs->tam(pfs->ctx, o->id);
     if (desde == 0) {
         crece = o->pos + total > tam ? o->pos + total - tam : 0;
-        if (crece > files_libre(fs, o->vol))
+        /* A failure to count the space is its status, with 0 bytes and
+         * nothing changed; only a real lack of space is D-255 (1) (BUG-022). */
+        if (crece != 0 && (st = files_libre(fs, o->vol, &libre)) != OS_OK)
+            return st;
+        if (crece > libre)
             return OS_OK;   /* D-255 (1): 0 bytes, nothing changes */
         r->bytes = crece;
         r->vol = o->vol;
@@ -480,7 +493,11 @@ enum os_status files_escribir(struct files_fs *fs, uint32_t pid, uint32_t ranura
     fin = o->pos + n;
     crece = fin > tam ? fin - tam : 0;
     de_reserva = crece < r->bytes ? crece : r->bytes;
-    if (crece - de_reserva > files_libre(fs, o->vol)) {
+    if (crece - de_reserva != 0 && (st = files_libre(fs, o->vol, &libre)) != OS_OK) {
+        liberar(fs, r);
+        return st;   /* BUG-022: the status of the failure, not NO_MEMORY */
+    }
+    if (crece - de_reserva > libre) {
         /* D-255 (5): the position moved past the reservation and no space
          * is free. Only a later chunk gets here, because the first one
          * reserves the whole call: NO_MEMORY, as every lack of space in a
