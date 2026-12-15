@@ -132,7 +132,8 @@
   English: `docs/`, specs, READMEs, reports and commit messages. Code
   comments have been in English since 17 October 2026. The conversation
   with the user stays in Spanish. Existing Spanish documents are not
-  translated unless asked. Strings that programs print and tests match (for
+  translated unless asked. Exception (D-335): the main `README.md` is in
+  English, as the public documentation of the project. Strings that programs print and tests match (for
   example «S8 OK» or the `test-*.sh` messages) stay as they are, because
   changing them changes the baselines.
 
