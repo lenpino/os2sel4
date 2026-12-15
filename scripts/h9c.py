@@ -132,9 +132,8 @@ def disco(modo, plantilla, salida):
 CAMPO = re.compile(r'(\w+)=("[^"]*"|\S+)')
 
 
-def leer(ruta, prefijo):
-    """{id: {field: value}}, the order of the ids, the count of lines and the number of «fin»."""
-    casos, orden, lineas, fin = {}, [], 0, None
+def manifest_lines(ruta, prefijo):
+    """The lines of the manifest with prefix prefijo, each split in at most three parts."""
     for bruta in Path(ruta).read_bytes().decode("latin-1").splitlines():
         linea = bruta.strip("\r").strip()
         if not linea.startswith(prefijo + " "):
@@ -142,6 +141,13 @@ def leer(ruta, prefijo):
         partes = linea.split(" ", 2)
         if len(partes) > 1 and partes[1] in ("OK", "FALLA"):
             continue   # «H9CN OK <config>» of h9cnper, not a line of the client
+        yield linea, partes
+
+
+def leer(ruta, prefijo):
+    """{id: {field: value}}, the order of the ids, the count of lines and the number of «fin»."""
+    casos, orden, lineas, fin = {}, [], 0, None
+    for linea, partes in manifest_lines(ruta, prefijo):
         lineas += 1
         if partes[1] == "fin":
             fin = int(linea.split("=")[1])
@@ -158,10 +164,18 @@ class Res(h9b.Resultado):
 
 
 def completo(res, nombre, ruta, prefijo):
+    """The cases of a manifest that runs from «inicio», its first line, to
+    «fin», its last one, with the count of «fin» and no repeated case
+    (BUG-024: a manifest without «inicio», or with a case after «fin», fails)."""
     casos, orden, lineas, fin = leer(ruta, prefijo)
+    kinds = [partes[1] if len(partes) > 1 else "" for _, partes in manifest_lines(ruta, prefijo)]
     for i in h9b.repetidos(orden):
         res.falla(f"{nombre}: el caso {i} aparece {orden.count(i)} veces")
-    if fin is None or fin != lineas:
+    if not kinds or kinds[0] != "inicio":
+        res.falla(f"{nombre}: la primera línea {prefijo} no es inicio")
+    elif kinds[-1] != "fin":
+        res.falla(f"{nombre}: la última línea {prefijo} no es fin")
+    elif fin is None or fin != lineas:
         res.falla(f"{nombre}: {lineas} líneas {prefijo}, la línea fin dice {fin}")
     else:
         res.ok(f"{nombre}: {lineas} líneas, de inicio a fin")

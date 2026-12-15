@@ -82,6 +82,32 @@ class EsperadoW(unittest.TestCase):
                     self.assertEqual(correr("x", ruta).returncode, rc)
 
 
+class Framing(unittest.TestCase):
+    """BUG-024: the two cases of the card, on a synthetic disk X manifest. A
+    manifest without «inicio» (its count adjusted) and one with its last case
+    after «fin» (the count unchanged) fail; the control passes."""
+
+    def test_inicio_first_and_fin_last(self):
+        contenido = b"os2sel4 H9c R3: CORRUPTO.TXT, 3 clusters\r\n"[:40]
+        caso = linea_w("x.corrupta", {"open": "0", "asked": "100", "write": "26", "pcb": "0xEEEEEEEE",
+                                      "seek": "0", "pos": "0", "close": "0", "read": "0", "size": "40",
+                                      "sha256": hashlib.sha256(contenido).hexdigest()})
+        cases = (
+            ("control", ["H9CR3 inicio modo=X", caso, "H9CR3 fin lineas=3"], 0),
+            ("without inicio", [caso, "H9CR3 fin lineas=2"], 1),
+            ("case after fin", ["H9CR3 inicio modo=X", "H9CR3 fin lineas=3", caso], 1),
+        )
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / "com1.log"
+            for name, lineas, rc in cases:
+                with self.subTest(name):
+                    ruta.write_text("\n".join(lineas) + "\n", encoding="latin-1")
+                    r = correr("x", ruta)
+                    self.assertEqual(r.returncode, rc, r.stdout)
+                    if rc:
+                        self.assertIn("FALLA", r.stdout)
+
+
 class Contraste(unittest.TestCase):
     """The oracle itself is not what os2sel4 must give (D-334, 6), so «os2» on
     the oracle fails; with the replacement of NOMBRE-L.TXT refused, it passes."""
