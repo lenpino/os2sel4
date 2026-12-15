@@ -182,7 +182,9 @@ static struct estado *estado(void)
 }
 
 /* The end of the thread or of the process. Inside a normal exit, always the
- * one of the first cause [PROV], through the stub of DosExit. */
+ * one of the first cause [PROV], through the stub of DosExit. Inside a
+ * termination by an unresolved exception, also the first cause: its number
+ * and its EIP, never the diagnosis of a nested failure (D-303, 3; BUG-014). */
 static void fin(ULONG causa, ULONG numero, ULONG eip)
 {
     struct estado *t = estado();
@@ -191,6 +193,11 @@ static void fin(ULONG causa, ULONG numero, ULONG eip)
         DosExit(t->accion, t->codigo);
         for (;;)
             ;
+    }
+    if (t->activa) {
+        causa = FIN_SIN_RESOLVER;
+        numero = t->numero;
+        eip = t->eip;
     }
     DOS_XCPT_END(causa, numero, eip);
     for (;;)

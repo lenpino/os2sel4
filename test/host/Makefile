@@ -149,10 +149,18 @@ $(OUT)/test_arch_xcpt: test_arch_xcpt.c $(RAIZ)/servers/os2/arch/x86_64/excepcio
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(RAIZ)/servers/os2 -o $@ test_arch_xcpt.c $(RAIZ)/servers/os2/arch/x86_64/excepcion.c
 
-real-bin: $(OUT)/test_arch_xcpt $(OUT)/test_doscalls $(OUT)/test_execpgm $(OUT)/test_text32 $(OUT)/test_viokbd16 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
+# Maintenance after H9, BUG-014 (D-303, 3): the C of guest/doscalls/xcpt.c,
+# compiled for the host, keeps the first cause of a termination by exception.
+# xcpt.c is Open Watcom code: its #pragma aux are ignored here.
+$(OUT)/test_xcpt_first_cause: test_xcpt_first_cause.c $(RAIZ)/guest/doscalls/xcpt.c prueba.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -Wno-unknown-pragmas -o $@ test_xcpt_first_cause.c
+
+real-bin: $(OUT)/test_arch_xcpt $(OUT)/test_xcpt_first_cause $(OUT)/test_doscalls $(OUT)/test_execpgm $(OUT)/test_text32 $(OUT)/test_viokbd16 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
 
 real: real-bin
 	$(OUT)/test_arch_xcpt
+	$(OUT)/test_xcpt_first_cause
 	$(OUT)/test_doscalls
 	$(OUT)/test_execpgm
 	$(OUT)/test_text32
