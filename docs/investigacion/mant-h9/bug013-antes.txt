@@ -1,0 +1,6 @@
+131 comprobaciones, 0 fallas
+test_objects.c:769: ult.n_drop = 1 (0x1), se esperaba 2 (0x2)
+test_objects.c:770: os_handle_index(ult.drops[0]) = 0 (0x0), se esperaba 1 (0x1)
+test_objects.c:784: ult.n_drop = 0 (0x0), se esperaba 1 (0x1)
+test_objects.c:785: os_handle_index(ult.drops[0]) = 0 (0x0), se esperaba 3 (0x3)
+1395 comprobaciones, 4 fallas

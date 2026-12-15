@@ -1,0 +1,4 @@
+/os2sel4/out/gen-h9b/client/gen_objects_client.c:87:(.text+0x4df): undefined reference to `objclient_forget'
+collect2: error: ld returned 1 exit status
+enlace de os2 sin OS2_ESTADISTICAS: FALLA (salida en out/build-check-os2-link.log)
+rc=1

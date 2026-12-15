@@ -1,0 +1,4 @@
+make: Entering directory '/os2sel4/test/host'
+cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -I/os2sel4/out/gen/include -I. -Wno-unknown-pragmas -o /os2sel4/out/test-host/test_xcpt_first_cause test_xcpt_first_cause.c
+make: Leaving directory '/os2sel4/test/host'
+9 comprobaciones, 0 fallas

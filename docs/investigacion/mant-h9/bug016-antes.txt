@@ -1,0 +1,2 @@
+test_i8042.c:(.text+0xe5): undefined reference to `i8042_estado'
+/usr/bin/ld: test_i8042.c:(.text+0x10f): undefined reference to `i8042_estado'

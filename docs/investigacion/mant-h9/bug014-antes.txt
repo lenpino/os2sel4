@@ -1,0 +1,4 @@
+test_xcpt_first_cause.c:106: end_cause = 2 (0x2), se esperaba 1 (0x1)
+test_xcpt_first_cause.c:107: end_number = 3758184056 (0xe0015678), se esperaba 3758166580 (0xe0011234)
+test_xcpt_first_cause.c:108: end_eip = 4100 (0x1004), se esperaba 4096 (0x1000)
+9 comprobaciones, 3 fallas
