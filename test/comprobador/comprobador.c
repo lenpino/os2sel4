@@ -228,6 +228,22 @@ static void entradas(const struct volumen *v, const uint8_t *const *bloque, uint
         uint32_t attr = d[11], clus = u16(d + 26), tam = u32(d + 28), n = 0, bc = v->sec_clus * SECTOR;
         char t[16];
 
+        /* «.» and «..» open a subdirectory (p. 25). They are checked before
+         * an end, a free entry or a long name is accepted, so a subdirectory
+         * whose first entry is 0 is a finding (BUG-023). */
+        if (primero != 0 && i < 2) {
+            static const char punto[11] = {'.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+            static const char puntos[11] = {'.', '.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
+
+            if (memcmp(d, i == 0 ? punto : puntos, 11) != 0 || !(attr & 0x10u) ||
+                clus != (i == 0 ? primero : padre))
+                hallazgo(inf, COMP_ENTRADA, "subdirectory at cluster %u: entry %u is not «%s» (p. 25)", primero,
+                         i, i == 0 ? "." : "..");
+            else if ((attr & 0xC0u) != 0)
+                hallazgo(inf, COMP_ENTRADA, "subdirectory at cluster %u: entry %u: reserved attribute bits "
+                         "0x%02X (p. 23)", primero, i, attr);
+            continue;
+        }
         if (d[0] == 0)
             return;   /* the end of the directory (p. 23) */
         if (d[0] == 0xE5u || (attr & 0x3Fu) == 0x0Fu)
@@ -238,16 +254,6 @@ static void entradas(const struct volumen *v, const uint8_t *const *bloque, uint
         if (attr & 0x08u) {   /* a volume label: the root only, no data (p. 23) */
             if (primero != 0 || clus != 0 || tam != 0)
                 hallazgo(inf, COMP_ENTRADA, "%s: volume label outside the root or with data", t);
-            continue;
-        }
-        if (primero != 0 && i < 2) {   /* «.» and «..» open a subdirectory (p. 25) */
-            static const char punto[11] = {'.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
-            static const char puntos[11] = {'.', '.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
-
-            if (memcmp(d, i == 0 ? punto : puntos, 11) != 0 || !(attr & 0x10u) ||
-                clus != (i == 0 ? primero : padre))
-                hallazgo(inf, COMP_ENTRADA, "subdirectory at cluster %u: entry %u is not «%s» (p. 25)", primero,
-                         i, i == 0 ? "." : "..");
             continue;
         }
         for (j = 0; j < 11; j++) {

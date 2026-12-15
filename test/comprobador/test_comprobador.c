@@ -279,6 +279,44 @@ static void subdirectorio(void)
     SOLO(COMP_ENTRADA, 1);
 }
 
+/*
+ * BUG-023: the two cases of the card, on the subdirectory of H9c R1. The
+ * control has «.» and «..»; with both removed and the cluster all zero, the
+ * first entry is the end of the directory, and the missing entries are
+ * findings. Also «.» alone, then «.» deleted (0xE5).
+ */
+static void subdirectory_without_dots(void)
+{
+    uint64_t c17 = DATOS + (17u - 2u) * 4u;
+
+    reiniciar();
+    memcpy(ent(4, 0), "SUBDIR     ", 11);
+    *ent(4, 11) = 0x10;
+    p16(RAIZ, 4u * 32u + 26u, 17);
+    fat(17, 0xFFFF);
+    memset(d + c17 * 512u, 0, 4u * 512u);
+    memcpy(d + c17 * 512u, ".          ", 11);
+    d[c17 * 512u + 11] = 0x10;
+    p16(c17, 26, 17);
+    memcpy(d + c17 * 512u + 32, "..         ", 11);
+    d[c17 * 512u + 32 + 11] = 0x10;
+    SOLO(COMP_ENTRADA, 0);
+    CHECK_EQ(inf.directorios, 1);
+    /* Both removed: the whole cluster is zero. */
+    memset(d + c17 * 512u, 0, 4u * 512u);
+    SOLO(COMP_ENTRADA, 2);
+    /* «.» without «..». */
+    memcpy(d + c17 * 512u, ".          ", 11);
+    d[c17 * 512u + 11] = 0x10;
+    p16(c17, 26, 17);
+    SOLO(COMP_ENTRADA, 1);
+    /* «.» deleted. */
+    memcpy(d + c17 * 512u + 32, "..         ", 11);
+    d[c17 * 512u + 32 + 11] = 0x10;
+    d[c17 * 512u] = 0xE5;
+    SOLO(COMP_ENTRADA, 1);
+}
+
 int main(void)
 {
     cargar();
@@ -288,6 +326,7 @@ int main(void)
     cadenas();
     entradas();
     subdirectorio();
+    subdirectory_without_dots();
     printf("comprobador: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(d);
