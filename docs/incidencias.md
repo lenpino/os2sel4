@@ -42,6 +42,14 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   total). The image does not link any code of that maintenance (ATA, FAT16
   and host scripts). Logs: `docs/investigacion/h9/2026-12-13-mant-h9b/
   ci-intento1.txt` and `ci-intento1-A-h6s.com2.log`.
+- **Appearance of 15 December 2026** (maintenance after H9, first attempt of
+  `ci.sh --run` on `ad211d2`): `test-h6s` in **B** (Fusion), in the load case
+  «linea», the wait of the COM1 transmitter ran out while the load average of
+  the Mac was 23.8. In the same run h6s passed in A; run alone in B it passed;
+  the second `ci.sh --run` passed whole. First appearance in B. Logs:
+  `docs/investigacion/mant-h9/ci-run-fallida.txt`, `ci-run-fallida-h6s-B.txt`
+  and `h6s-B-sola.txt`. The load of the host coincides again; it is still not
+  shown to be the cause.
 - **Estado:** abierta, sin causa conocida. Los dos fallos coincidieron con una
   carga alta del Mac, pero eso no demuestra que la carga sea la causa.
 - **Qué mirar:** desde el 3 de diciembre de 2026, la línea termina con
