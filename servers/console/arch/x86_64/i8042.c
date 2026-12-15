@@ -77,3 +77,8 @@ void i8042_contadores(struct i8042_cont *c)
     c->vacias = vacias;
     c->fallas = fallas;
 }
+
+uint16_t i8042_estado(void)
+{
+    return set1_estado(&traductor);
+}

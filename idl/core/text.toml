@@ -193,7 +193,9 @@ id = 13
 reply = true
 errors = ["ACCESS_DENIED"]
 
-# Shift state of the keyboard: 0 while no key holds a state (the terminal
+# Shift state of the keyboard (KBDSTF_* bits): in an image with PS/2, the
+# current state of the set 1 translator (Shift, Ctrl, Caps Lock and Insert;
+# BUG-016, maintenance after H9); with the serial input, 0 (the terminal
 # sends characters, not presses).
 [[op]]
 name = "key_status"

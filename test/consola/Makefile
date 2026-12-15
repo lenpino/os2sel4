@@ -16,8 +16,20 @@ CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LIB) -I$(ARCH) -I$(TE
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin -fno-pic \
 	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(ARCH) -I$(TEXTSES)
 
+CONSOLE := $(RAIZ)/servers/console
+FAKE := $(CURDIR)/arch/x86_64/fake
+
 .PHONY: all run autonomia
-all: $(OUT)/test_consola $(OUT)/test_set1
+all: $(OUT)/test_consola $(OUT)/test_set1 $(OUT)/test_i8042
+
+# Maintenance after H9, BUG-016: the PS/2 backend of console
+# (servers/console/arch/x86_64/i8042.c) with a fake port read, and the state
+# that text.key_status returns.
+$(OUT)/test_i8042: arch/x86_64/test_i8042.c $(CONSOLE)/arch/x86_64/i8042.c $(CONSOLE)/i8042.h $(ARCH)/set1.c \
+		$(ARCH)/set1.h $(TEXTSES)/textses.c $(FAKE)/sel4/sel4.h $(FAKE)/gen_cspace.h $(FAKE)/clock.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(FAKE) -I$(CONSOLE) -o $@ arch/x86_64/test_i8042.c $(CONSOLE)/arch/x86_64/i8042.c \
+		$(ARCH)/set1.c $(TEXTSES)/textses.c
 
 # Spec H8, R4: the set 1 translator (arch/x86_64/set1.c), checked against the
 # terminal translator of lib/textses.
@@ -47,3 +59,4 @@ autonomia:
 run: all autonomia
 	$(OUT)/test_consola
 	$(OUT)/test_set1
+	$(OUT)/test_i8042

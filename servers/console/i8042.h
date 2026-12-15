@@ -40,3 +40,8 @@ void i8042_init(const struct consola *c);
 void i8042_drenar(int irq);
 
 void i8042_contadores(struct i8042_cont *c);
+
+/* The current state of the set 1 translator (KBDSTF_* bits, as fsState):
+ * Shift, Ctrl and the toggles Caps Lock and Insert. text.key_status returns
+ * it (BUG-016, maintenance after H9). */
+uint16_t i8042_estado(void);

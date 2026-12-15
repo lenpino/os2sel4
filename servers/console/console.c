@@ -895,7 +895,11 @@ enum os_status kal42_ipc_text_key_status(const struct gen_caller *caller, uint32
     REG((reg_op(caller, "key_status"), reg_fin()));
     if (!recibir(caller))
         return OS_ACCESS_DENIED;
-    *state = 0;
+#ifdef CONSOLA_PS2
+    *state = i8042_estado();   /* the state of the translator between key presses (BUG-016) */
+#else
+    *state = 0;                /* COM1 sends characters, not presses: no state */
+#endif
     return OS_OK;
 }
 
