@@ -1,0 +1,4 @@
+test_fat16_escritura.c:1611: escribir_p(P1, 0, 1, &byte, 1, 1, &s) = 0 (0x0), se esperaba 13 (0xd)
+test_fat16_escritura.c:1619: abrir_p(P1, 2, "/disk/CONSIZE.TXT", NUEVO, RW, 1, NULL) = 1 (0x1), se esperaba 13 (0xd)
+fat16 escritura: 157139 comprobaciones, 2 fallas
+rc=1

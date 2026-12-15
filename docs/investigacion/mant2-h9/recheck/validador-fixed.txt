@@ -1,0 +1,309 @@
+=== fixed: W
+rc=0
+ok     H9CR3, disco W: 10 líneas, de inicio a fin
+ok     disco W: w.completa: write=0 pcb=0x00009C40 pos=40000 size=40000
+ok     disco W: w.falla: write=29 pcb=0xEEEEEEEE pos=32768 size=40000
+ok     disco W: w.no_cabe: write=0 pcb=0x00000000 pos=0 size=0
+ok     disco W: w.tarde: write=112 pcb=0xEEEEEEEE pos=32768 size=32768
+ok     disco W: w.holgura_crear: write=0 pcb=0x00000064 pos=100 size=100
+ok     disco W: w.holgura_dentro: write=0 pcb=0x00000000 pos=100 size=100
+ok     disco W: w.holgura_fuera: write=0 pcb=0x00000000 pos=100 size=100
+ok     disco W: w.llenar: 3 archivos de un clúster, el siguiente 112 (volumen lleno)
+=== fixed: X
+rc=0
+ok     H9CR3, disco X: 3 líneas, de inicio a fin
+ok     disco X: x.corrupta: write=26, pcbActual con el centinela, posición 0, archivo sin cambio
+=== fixed: OS/2 B
+rc=0
+ok     OS/2 B, arranque 1: 26 líneas, de inicio a fin
+ok     OS/2 B, arranque 2: 17 líneas, de inicio a fin
+ok     OS/2 B arranque 1 = oráculo: a.escritura
+ok     OS/2 B arranque 1 = oráculo: a.lectura
+ok     OS/2 B arranque 1 = oráculo: b.lectura_mayusculas
+ok     OS/2 B arranque 1 = oráculo: b.lectura_minusculas
+ok     OS/2 B arranque 1 = oráculo: b.minusculas
+ok     OS/2 B arranque 1 = oráculo: c.nombre_largo
+ok     OS/2 B arranque 1 = oráculo: d.cbfile
+ok     OS/2 B arranque 1 = oráculo: d.lectura
+nota   OS/2 B arranque 1 = oráculo: e.lectura_nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     OS/2 B arranque 1 = oráculo: e.lectura_varios
+nota   OS/2 B arranque 1 = oráculo: e.reemplazo_nombre_l diferencia esperada (D-334, 6): open 0 / 5, writes 1 / 0, write 0 / -, written 30 / 0, close 0 / -, expected 30 / 0, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, action 0x00000003 / 0xEEEEEEEE
+ok     OS/2 B arranque 1 = oráculo: e.reemplazo_varios
+ok     OS/2 B arranque 1 = oráculo: f.base_vacia.buscar
+ok     OS/2 B arranque 1 = oráculo: f.base_vacia.crear
+ok     OS/2 B arranque 1 = oráculo: f.dos_puntos.buscar
+ok     OS/2 B arranque 1 = oráculo: f.dos_puntos.crear
+ok     OS/2 B arranque 1 = oráculo: f.ext_vacia.buscar
+ok     OS/2 B arranque 1 = oráculo: f.ext_vacia.crear
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_12.buscar
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_12.crear
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_16.buscar
+ok     OS/2 B arranque 1 = oráculo: f.ilegal_16.crear
+nota   OS/2 B arranque 1 = oráculo: f.subdir.abrir no contrastado (caso f): open 5 / 110
+nota   OS/2 B arranque 1 = oráculo: f.subdir.crear no contrastado (caso f): open 5 / 0, close - / 0
+ok     OS/2 B arranque 2 = oráculo: v.base_vacia
+ok     OS/2 B arranque 2 = oráculo: v.dos_puntos
+ok     OS/2 B arranque 2 = oráculo: v.ext_vacia
+ok     OS/2 B arranque 2 = oráculo: v.h9a
+ok     OS/2 B arranque 2 = oráculo: v.h9ca
+ok     OS/2 B arranque 2 = oráculo: v.h9cb_mayusculas
+ok     OS/2 B arranque 2 = oráculo: v.h9cb_minusculas
+ok     OS/2 B arranque 2 = oráculo: v.h9cd
+ok     OS/2 B arranque 2 = oráculo: v.ilegal_12
+ok     OS/2 B arranque 2 = oráculo: v.ilegal_16
+nota   OS/2 B arranque 2 = oráculo: v.nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     OS/2 B arranque 2 = oráculo: v.nombre_largo
+ok     OS/2 B arranque 2 = oráculo: v.sin_punto
+nota   OS/2 B arranque 2 = oráculo: v.subdir no contrastado (caso f): open 5 / 0, read - / 0, reads 0 / 1, close - / 0
+ok     OS/2 B arranque 2 = oráculo: v.varios
+ok     OS/2 B: e.reemplazo_nombre_l rechazado con 5 (D-334, 6)
+ok     OS/2 B: e.lectura_nombre_l lee los 42 bytes de la plantilla
+ok     OS/2 B: v.nombre_l lee los 42 bytes de la plantilla
+ok     OS/2 B: v.h9ca tras el reinicio = a.escritura (size 11265)
+ok     OS/2 B: v.h9cb_minusculas tras el reinicio = b.minusculas (size 10)
+ok     OS/2 B: v.h9cb_mayusculas tras el reinicio = b.minusculas (size 10)
+ok     OS/2 B: v.h9cd tras el reinicio = d.cbfile (size 5000)
+ok     OS/2 B: v.varios tras el reinicio = e.reemplazo_varios (size 100)
+ok     OS/2 B, arranque 1: H9CR3 lanzó H9COS2.EXE (exec 0, terminate 0, result 0)
+ok     OS/2 B, arranque 2: H9CR3 lanzó H9COS2.EXE (exec 0, terminate 0, result 0)
+=== fixed: native A
+rc=0
+ok     nativo, arranque 1: 26 líneas, de inicio a fin
+ok     nativo, arranque 2: 17 líneas, de inicio a fin
+ok     nativo arranque 1 tras el mapa = oráculo: a.escritura
+ok     nativo arranque 1 tras el mapa = oráculo: a.lectura
+ok     nativo arranque 1 tras el mapa = oráculo: b.lectura_mayusculas
+ok     nativo arranque 1 tras el mapa = oráculo: b.lectura_minusculas
+ok     nativo arranque 1 tras el mapa = oráculo: b.minusculas
+ok     nativo arranque 1 tras el mapa = oráculo: c.nombre_largo
+ok     nativo arranque 1 tras el mapa = oráculo: d.cbfile
+ok     nativo arranque 1 tras el mapa = oráculo: d.lectura
+nota   nativo arranque 1 tras el mapa = oráculo: e.lectura_nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 1 tras el mapa = oráculo: e.lectura_varios
+nota   nativo arranque 1 tras el mapa = oráculo: e.reemplazo_nombre_l diferencia esperada (D-334, 6): open 0 / 5, writes 1 / 0, write 0 / -, written 30 / 0, close 0 / -, expected 30 / 0, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, action 0x00000003 / 0x00000000
+ok     nativo arranque 1 tras el mapa = oráculo: e.reemplazo_varios
+ok     nativo arranque 1 tras el mapa = oráculo: f.base_vacia.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.base_vacia.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.dos_puntos.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.dos_puntos.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ext_vacia.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ext_vacia.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.crear
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.abrir no contrastado (caso f): open 5 / 110
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.crear no contrastado (caso f): open 5 / 0, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.base_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.dos_puntos
+ok     nativo arranque 2 tras el mapa = oráculo: v.ext_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9a
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9ca
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_mayusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_minusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cd
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_12
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_16
+nota   nativo arranque 2 tras el mapa = oráculo: v.nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 2 tras el mapa = oráculo: v.nombre_largo
+ok     nativo arranque 2 tras el mapa = oráculo: v.sin_punto
+nota   nativo arranque 2 tras el mapa = oráculo: v.subdir no contrastado (caso f): open 5 / 0, read - / 0, reads 0 / 1, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.varios
+ok     nativo: e.reemplazo_nombre_l rechazado con ACCESS_DENIED (D-334, 6)
+ok     nativo: e.lectura_nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.h9ca tras el reinicio = a.escritura (size 11265)
+ok     nativo: v.h9cb_minusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cb_mayusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cd tras el reinicio = d.cbfile (size 5000)
+ok     nativo: v.varios tras el reinicio = e.reemplazo_varios (size 100)
+=== fixed: native B
+rc=0
+ok     nativo, arranque 1: 26 líneas, de inicio a fin
+ok     nativo, arranque 2: 17 líneas, de inicio a fin
+ok     nativo arranque 1 tras el mapa = oráculo: a.escritura
+ok     nativo arranque 1 tras el mapa = oráculo: a.lectura
+ok     nativo arranque 1 tras el mapa = oráculo: b.lectura_mayusculas
+ok     nativo arranque 1 tras el mapa = oráculo: b.lectura_minusculas
+ok     nativo arranque 1 tras el mapa = oráculo: b.minusculas
+ok     nativo arranque 1 tras el mapa = oráculo: c.nombre_largo
+ok     nativo arranque 1 tras el mapa = oráculo: d.cbfile
+ok     nativo arranque 1 tras el mapa = oráculo: d.lectura
+nota   nativo arranque 1 tras el mapa = oráculo: e.lectura_nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 1 tras el mapa = oráculo: e.lectura_varios
+nota   nativo arranque 1 tras el mapa = oráculo: e.reemplazo_nombre_l diferencia esperada (D-334, 6): open 0 / 5, writes 1 / 0, write 0 / -, written 30 / 0, close 0 / -, expected 30 / 0, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, action 0x00000003 / 0x00000000
+ok     nativo arranque 1 tras el mapa = oráculo: e.reemplazo_varios
+ok     nativo arranque 1 tras el mapa = oráculo: f.base_vacia.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.base_vacia.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.dos_puntos.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.dos_puntos.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ext_vacia.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ext_vacia.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.crear
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.abrir no contrastado (caso f): open 5 / 110
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.crear no contrastado (caso f): open 5 / 0, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.base_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.dos_puntos
+ok     nativo arranque 2 tras el mapa = oráculo: v.ext_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9a
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9ca
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_mayusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_minusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cd
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_12
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_16
+nota   nativo arranque 2 tras el mapa = oráculo: v.nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 2 tras el mapa = oráculo: v.nombre_largo
+ok     nativo arranque 2 tras el mapa = oráculo: v.sin_punto
+nota   nativo arranque 2 tras el mapa = oráculo: v.subdir no contrastado (caso f): open 5 / 0, read - / 0, reads 0 / 1, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.varios
+ok     nativo: e.reemplazo_nombre_l rechazado con ACCESS_DENIED (D-334, 6)
+ok     nativo: e.lectura_nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.h9ca tras el reinicio = a.escritura (size 11265)
+ok     nativo: v.h9cb_minusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cb_mayusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cd tras el reinicio = d.cbfile (size 5000)
+ok     nativo: v.varios tras el reinicio = e.reemplazo_varios (size 100)
+=== fixed: native B with OS/2 B
+rc=0
+ok     nativo, arranque 1: 26 líneas, de inicio a fin
+ok     nativo, arranque 2: 17 líneas, de inicio a fin
+ok     nativo arranque 1 tras el mapa = oráculo: a.escritura
+ok     nativo arranque 1 tras el mapa = oráculo: a.lectura
+ok     nativo arranque 1 tras el mapa = oráculo: b.lectura_mayusculas
+ok     nativo arranque 1 tras el mapa = oráculo: b.lectura_minusculas
+ok     nativo arranque 1 tras el mapa = oráculo: b.minusculas
+ok     nativo arranque 1 tras el mapa = oráculo: c.nombre_largo
+ok     nativo arranque 1 tras el mapa = oráculo: d.cbfile
+ok     nativo arranque 1 tras el mapa = oráculo: d.lectura
+nota   nativo arranque 1 tras el mapa = oráculo: e.lectura_nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 1 tras el mapa = oráculo: e.lectura_varios
+nota   nativo arranque 1 tras el mapa = oráculo: e.reemplazo_nombre_l diferencia esperada (D-334, 6): open 0 / 5, writes 1 / 0, write 0 / -, written 30 / 0, close 0 / -, expected 30 / 0, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, action 0x00000003 / 0x00000000
+ok     nativo arranque 1 tras el mapa = oráculo: e.reemplazo_varios
+ok     nativo arranque 1 tras el mapa = oráculo: f.base_vacia.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.base_vacia.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.dos_puntos.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.dos_puntos.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ext_vacia.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ext_vacia.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_12.crear
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.buscar
+ok     nativo arranque 1 tras el mapa = oráculo: f.ilegal_16.crear
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.abrir no contrastado (caso f): open 5 / 110
+nota   nativo arranque 1 tras el mapa = oráculo: f.subdir.crear no contrastado (caso f): open 5 / 0, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.base_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.dos_puntos
+ok     nativo arranque 2 tras el mapa = oráculo: v.ext_vacia
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9a
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9ca
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_mayusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cb_minusculas
+ok     nativo arranque 2 tras el mapa = oráculo: v.h9cd
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_12
+ok     nativo arranque 2 tras el mapa = oráculo: v.ilegal_16
+nota   nativo arranque 2 tras el mapa = oráculo: v.nombre_l diferencia esperada (D-334, 6): size 30 / 42, sha256 5398ef2ed3a9726476ce969d48e79686c634303630608d1aee364477fbb43039 / d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af
+ok     nativo arranque 2 tras el mapa = oráculo: v.nombre_largo
+ok     nativo arranque 2 tras el mapa = oráculo: v.sin_punto
+nota   nativo arranque 2 tras el mapa = oráculo: v.subdir no contrastado (caso f): open 5 / 0, read - / 0, reads 0 / 1, close - / 0
+ok     nativo arranque 2 tras el mapa = oráculo: v.varios
+ok     nativo: e.reemplazo_nombre_l rechazado con ACCESS_DENIED (D-334, 6)
+ok     nativo: e.lectura_nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.nombre_l lee los 42 bytes de la plantilla
+ok     nativo: v.h9ca tras el reinicio = a.escritura (size 11265)
+ok     nativo: v.h9cb_minusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cb_mayusculas tras el reinicio = b.minusculas (size 10)
+ok     nativo: v.h9cd tras el reinicio = d.cbfile (size 5000)
+ok     nativo: v.varios tras el reinicio = e.reemplazo_varios (size 100)
+ok     OS/2 B, arranque 1: 26 líneas, de inicio a fin
+ok     OS/2 B, arranque 2: 17 líneas, de inicio a fin
+ok     nativo arranque 1 tras el mapa = OS/2 B: a.escritura
+ok     nativo arranque 1 tras el mapa = OS/2 B: a.lectura
+ok     nativo arranque 1 tras el mapa = OS/2 B: b.lectura_mayusculas
+ok     nativo arranque 1 tras el mapa = OS/2 B: b.lectura_minusculas
+ok     nativo arranque 1 tras el mapa = OS/2 B: b.minusculas
+ok     nativo arranque 1 tras el mapa = OS/2 B: c.nombre_largo
+ok     nativo arranque 1 tras el mapa = OS/2 B: d.cbfile
+ok     nativo arranque 1 tras el mapa = OS/2 B: d.lectura
+ok     nativo arranque 1 tras el mapa = OS/2 B: e.lectura_nombre_l
+ok     nativo arranque 1 tras el mapa = OS/2 B: e.lectura_varios
+ok     nativo arranque 1 tras el mapa = OS/2 B: e.reemplazo_nombre_l
+ok     nativo arranque 1 tras el mapa = OS/2 B: e.reemplazo_varios
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.base_vacia.buscar
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.base_vacia.crear
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.dos_puntos.buscar
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.dos_puntos.crear
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.ext_vacia.buscar
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.ext_vacia.crear
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.ilegal_12.buscar
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.ilegal_12.crear
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.ilegal_16.buscar
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.ilegal_16.crear
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.subdir.abrir
+ok     nativo arranque 1 tras el mapa = OS/2 B: f.subdir.crear
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.base_vacia
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.dos_puntos
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.ext_vacia
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.h9a
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.h9ca
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.h9cb_mayusculas
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.h9cb_minusculas
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.h9cd
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.ilegal_12
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.ilegal_16
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.nombre_l
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.nombre_largo
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.sin_punto
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.subdir
+ok     nativo arranque 2 tras el mapa = OS/2 B: v.varios
+=== fixed: native A = native B, boot 1
+rc=0
+ok     nativo A: 26 líneas, de inicio a fin
+ok     nativo B: 26 líneas, de inicio a fin
+ok     nativo A = nativo B: a.escritura
+ok     nativo A = nativo B: a.lectura
+ok     nativo A = nativo B: b.lectura_mayusculas
+ok     nativo A = nativo B: b.lectura_minusculas
+ok     nativo A = nativo B: b.minusculas
+ok     nativo A = nativo B: c.nombre_largo
+ok     nativo A = nativo B: d.cbfile
+ok     nativo A = nativo B: d.lectura
+ok     nativo A = nativo B: e.lectura_nombre_l
+ok     nativo A = nativo B: e.lectura_varios
+ok     nativo A = nativo B: e.reemplazo_nombre_l
+ok     nativo A = nativo B: e.reemplazo_varios
+ok     nativo A = nativo B: f.base_vacia.buscar
+ok     nativo A = nativo B: f.base_vacia.crear
+ok     nativo A = nativo B: f.dos_puntos.buscar
+ok     nativo A = nativo B: f.dos_puntos.crear
+ok     nativo A = nativo B: f.ext_vacia.buscar
+ok     nativo A = nativo B: f.ext_vacia.crear
+ok     nativo A = nativo B: f.ilegal_12.buscar
+ok     nativo A = nativo B: f.ilegal_12.crear
+ok     nativo A = nativo B: f.ilegal_16.buscar
+ok     nativo A = nativo B: f.ilegal_16.crear
+ok     nativo A = nativo B: f.subdir.abrir
+ok     nativo A = nativo B: f.subdir.crear
+=== fixed: native A = native B, boot 2
+rc=0
+ok     nativo A: 17 líneas, de inicio a fin
+ok     nativo B: 17 líneas, de inicio a fin
+ok     nativo A = nativo B: v.base_vacia
+ok     nativo A = nativo B: v.dos_puntos
+ok     nativo A = nativo B: v.ext_vacia
+ok     nativo A = nativo B: v.h9a
+ok     nativo A = nativo B: v.h9ca
+ok     nativo A = nativo B: v.h9cb_mayusculas
+ok     nativo A = nativo B: v.h9cb_minusculas
+ok     nativo A = nativo B: v.h9cd
+ok     nativo A = nativo B: v.ilegal_12
+ok     nativo A = nativo B: v.ilegal_16
+ok     nativo A = nativo B: v.nombre_l
+ok     nativo A = nativo B: v.nombre_largo
+ok     nativo A = nativo B: v.sin_punto
+ok     nativo A = nativo B: v.subdir
+ok     nativo A = nativo B: v.varios

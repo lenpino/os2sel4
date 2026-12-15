@@ -1,0 +1,19 @@
+  fallas: crear y escribir 10 bytes: 10 escrituras
+  fallas: crear con cbFile 5000: 17 escrituras
+  fallas: reemplazar VARIOS.TXT con cbFile 3000: 14 escrituras
+  fallas: reemplazar VARIOS.TXT con cbFile 0: 3 escrituras
+  fallas: reemplazar H9A.TXT de 12 clusteres en dos sectores de FAT con cbFile 0: 5 escrituras
+  fallas: quitar VARIOS.TXT: 3 escrituras
+  fallas: quitar H9A.TXT de 12 clusteres en dos sectores de FAT: 5 escrituras
+  fallas: crecer H9A.TXT de 40 a 4040 bytes: 19 escrituras
+  fallas: el otro archivo crecio en 69 casos y dio CORRUPT en 7
+  corrupto (cadena corta): hallazgos del comprobador=2
+  corrupto (cadena larga, como la copia X): hallazgos del comprobador=1
+  corrupto (bucle): hallazgos del comprobador=1
+  corrupto (cluster libre dentro): hallazgos del comprobador=6
+  corrupto (cluster fuera del volumen): hallazgos del comprobador=7
+  corrupto (FAT2 distinta en la cadena): hallazgos del comprobador=1
+  espacio b: el segundo trozo de A termina en NO_MEMORY con 1 byte escrito de 3; reservado del volumen=0
+  espacio c: sin clusteres libres, 1 byte que cabe en el ultimo cluster de H9A.TXT da 0 bytes (D-255, 1)
+fat16 escritura: 157109 comprobaciones, 0 fallas
+rc=0

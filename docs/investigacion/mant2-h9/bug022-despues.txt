@@ -1,0 +1,2 @@
+fat16 escritura: 157150 comprobaciones, 0 fallas
+rc=0

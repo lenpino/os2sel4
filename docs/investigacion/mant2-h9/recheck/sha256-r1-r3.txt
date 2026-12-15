@@ -1,0 +1,10 @@
+cf970648239a5fc4daaa40666e9f3f3dd6790fbce1757ac765f0ce32100448fa  out/discos-h9c/r1/copia-af/h9c-af-sesion1.img
+cf970648239a5fc4daaa40666e9f3f3dd6790fbce1757ac765f0ce32100448fa  out/discos-h9c/r1/copia-af/h9c-af.img
+0664a7420bdda9ca56dfe4810f522bc42664f11bd9dc84e15de670039c9024e4  out/discos-h9c/r1/copia-g/h9c-g.img
+e71f47f6bb5a4b837b37a185015bdb1869401bfc851243101240282b965303d0  out/discos-h9c/r1/copia-x/h9c-x.img
+003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b  out/discos-h9c/r1/h9c-reconstruida.img
+1c89551e20fdb3fa776d68f39ff773e655f7f2cd0a16096dce30b96ab5f376a2  out/discos-h9c/r3/h9c-b-w/h9c-b-w.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  out/discos-h9c/r3/h9c-b/h9c-b.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  out/discos-h9c/r3/h9cn-a/h9cn-a.img
+53eab8fa1d81f2d5b8be4d689c726cca0c4d2bcb34ce73355fd5114dd50f4aa5  out/discos-h9c/r3/h9cn-b/h9cn-b.img
+bcc9bd18cfba5148e63d2962c673b98b939531661405a4c9f423d6b425b49bc1  out/discos-h9c/r3/holgura/holgura.img

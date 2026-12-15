@@ -1,0 +1,20 @@
+old rc=0 comprobador: out/discos-h9c/r1/copia-af/h9c-af-sesion1.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r1/copia-af/h9c-af-sesion1.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=15 libres=64095
+old rc=0 comprobador: out/discos-h9c/r1/copia-af/h9c-af.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r1/copia-af/h9c-af.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=15 libres=64095
+old rc=0 comprobador: out/discos-h9c/r1/copia-g/h9c-g.img inicio=63 hallazgos=0 archivos=512 directorios=0 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r1/copia-g/h9c-g.img inicio=63 hallazgos=0 archivos=512 directorios=0 usados=15 libres=64095
+old rc=1 comprobador: out/discos-h9c/r1/copia-x/h9c-x.img inicio=63 hallazgos=1 archivos=4 directorios=0 usados=17 libres=64093 tamano=1
+fixed rc=1 comprobador: out/discos-h9c/r1/copia-x/h9c-x.img inicio=63 hallazgos=1 archivos=4 directorios=0 usados=17 libres=64093 tamano=1
+old rc=0 comprobador: out/discos-h9c/r1/h9c-reconstruida.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r1/h9c-reconstruida.img inicio=63 hallazgos=0 archivos=4 directorios=0 usados=15 libres=64095
+old rc=0 comprobador: out/discos-h9c/r3/h9c-b-w/h9c-b-w.img inicio=63 hallazgos=0 archivos=13 directorios=0 usados=64110 libres=0
+fixed rc=0 comprobador: out/discos-h9c/r3/h9c-b-w/h9c-b-w.img inicio=63 hallazgos=0 archivos=13 directorios=0 usados=64110 libres=0
+old rc=0 comprobador: out/discos-h9c/r3/h9c-b/h9c-b.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r3/h9c-b/h9c-b.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+old rc=0 comprobador: out/discos-h9c/r3/h9cn-a/h9cn-a.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r3/h9cn-a/h9cn-a.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+old rc=0 comprobador: out/discos-h9c/r3/h9cn-b/h9cn-b.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+fixed rc=0 comprobador: out/discos-h9c/r3/h9cn-b/h9cn-b.img inicio=63 hallazgos=0 archivos=9 directorios=0 usados=15 libres=64095
+old rc=0 comprobador: out/discos-h9c/r3/holgura/holgura.img inicio=63 hallazgos=0 archivos=5 directorios=0 usados=16 libres=64094
+fixed rc=0 comprobador: out/discos-h9c/r3/holgura/holgura.img inicio=63 hallazgos=0 archivos=5 directorios=0 usados=16 libres=64094

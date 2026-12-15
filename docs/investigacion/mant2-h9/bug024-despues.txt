@@ -1,0 +1,10 @@
+test_os2 (test_h9c_contraste.Contraste.test_os2) ... ok
+test_w_y_x (test_h9c_contraste.Discos.test_w_y_x) ... ok
+test_w (test_h9c_contraste.EsperadoW.test_w) ... ok
+test_x (test_h9c_contraste.EsperadoW.test_x) ... ok
+test_inicio_first_and_fin_last (test_h9c_contraste.Framing.test_inicio_first_and_fin_last) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.697s
+
+OK

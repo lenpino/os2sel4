@@ -1,0 +1,13 @@
+# scripts/test-h7.sh B alone, three times after the closing run
+run 1: test-h7: corrida guardada en out/corridas/h7/2026-12-15T101328
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475750400,1 piso=0x1ffa0000
+run 2: test-h7: corrida guardada en out/corridas/h7/2026-12-15T101428
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475750400,1 piso=0x1ffa0000
+run 3: test-h7: corrida guardada en out/corridas/h7/2026-12-15T101521
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475750400,1 piso=0x1ffa0000
+# closing run (out/ci/serial/B-h7.com2.log) and baseline, the same line:
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=5,1 consola=3 tareas=475750400,1 piso=0x1ffa0000
+os2: estadisticas vmctl=89911,110,1 tablas=1/2/3,2/4/6,6/12/18,11/8/19,22/22/44 objetos=4,1 consola=3 tareas=475750400,1 piso=0x1ffa0000
+# load average before and after the closing run:
+ 9:38  up 1 day, 18:41, 12 users, load averages: 12.00 13.50 11.64
+10:12  up 1 day, 19:15, 12 users, load averages: 3.23 3.84 5.77

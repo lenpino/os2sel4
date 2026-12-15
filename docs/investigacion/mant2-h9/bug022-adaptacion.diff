@@ -1,0 +1,43 @@
+--- e3453bb:test/files/test_fat16_escritura.c	2026-12-15 08:47:58
++++ copy-of-6974f68:test/files/test_fat16_escritura.c	2026-12-15 08:48:39
+@@ -207,7 +207,7 @@
+ {
+     uint64_t bytes = 0;
+ 
+-    CHECK_EQ(files_libre(&fs, v, &bytes), OS_OK);
++    bytes = files_libre(&fs, v);
+     return bytes;
+ }
+ 
+@@ -496,7 +496,7 @@
+     {
+         uint64_t bytes = 1;
+ 
+-        CHECK_EQ(pfs.libre(pfs.ctx, &bytes), OS_OK);
++        bytes = pfs.libre(pfs.ctx);
+         CHECK_EQ(bytes, 0);
+     }
+     /* Reading still works. */
+@@ -1525,11 +1525,10 @@
+  * admitted it (D-334, 14): reachable only if the free space of the PFS
+  * overstates its clusters, which fat16.c does not; a PFS whose libre lies
+  * shows the answer of the LFS and that crecer changes nothing. */
+-static enum os_status libre_falso(void *ctx, uint64_t *bytes)
++static uint64_t libre_falso(void *ctx)
+ {
+     (void)ctx;
+-    *bytes = 1ull << 40;
+-    return OS_OK;
++    return 1ull << 40;
+ }
+ 
+ static void primer_trozo_sin_clusteres(void)
+@@ -1615,7 +1614,7 @@
+         CHECK_EQ(fs.vol[vol].reservado, 0);
+         CHECK_EQ(posicion(1), 0);
+         CHECK_EQ(fat.fallas != 0, k == 0);
+-        CHECK_EQ(files_libre(&fs, vol, &bytes), k == 0 ? OS_IO_ERROR : OS_OK);
++        bytes = files_libre(&fs, vol);   /* the old API has no status */
+         CHECK_EQ(bytes, 0);
+         CHECK_EQ(abrir_p(P1, 2, "/disk/CONSIZE.TXT", NUEVO, RW, 1, NULL), k == 0 ? OS_IO_ERROR : OS_NO_MEMORY);
+         CHECK_EQ(ram.escrituras, 0);

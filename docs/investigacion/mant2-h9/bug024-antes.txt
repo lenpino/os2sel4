@@ -1,0 +1,30 @@
+test_inicio_first_and_fin_last (test_h9c_contraste.Framing.test_inicio_first_and_fin_last) ... 
+  test_inicio_first_and_fin_last (test_h9c_contraste.Framing.test_inicio_first_and_fin_last) [without inicio] ... FAIL
+  test_inicio_first_and_fin_last (test_h9c_contraste.Framing.test_inicio_first_and_fin_last) [case after fin] ... FAIL
+
+======================================================================
+FAIL: test_inicio_first_and_fin_last (test_h9c_contraste.Framing.test_inicio_first_and_fin_last) [without inicio]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test/host/test_h9c_contraste.py", line 106, in test_inicio_first_and_fin_last
+    self.assertEqual(r.returncode, rc, r.stdout)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : ok     H9CR3, disco X: 2 líneas, de inicio a fin
+ok     disco X: x.corrupta: write=26, pcbActual con el centinela, posición 0, archivo sin cambio
+
+
+======================================================================
+FAIL: test_inicio_first_and_fin_last (test_h9c_contraste.Framing.test_inicio_first_and_fin_last) [case after fin]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test/host/test_h9c_contraste.py", line 106, in test_inicio_first_and_fin_last
+    self.assertEqual(r.returncode, rc, r.stdout)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 != 1 : ok     H9CR3, disco X: 3 líneas, de inicio a fin
+ok     disco X: x.corrupta: write=26, pcbActual con el centinela, posición 0, archivo sin cambio
+
+
+----------------------------------------------------------------------
+Ran 5 tests in 3.670s
+
+FAILED (failures=2)
