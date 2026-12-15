@@ -163,7 +163,10 @@ target_include_directories(kal42_objclient PUBLIC objclient ${OS2SEL4_GEN}/inclu
 file(GLOB OS2SEL4_GEN_CLIENTS ${OS2SEL4_GEN}/client/*.c)
 add_library(os2sel4_clients STATIC ${OS2SEL4_GEN_CLIENTS})
 target_include_directories(os2sel4_clients PUBLIC ${OS2SEL4_GEN}/client ${OS2SEL4_GEN}/include)
-target_link_libraries(os2sel4_clients PUBLIC kal42_call)
+# kal42_objclient: the generated stubs of objects.close and of the routed
+# calls forget a closed handle with objclient_forget (D-123); I-7 of
+# docs/incidencias.md, maintenance after H9.
+target_link_libraries(os2sel4_clients PUBLIC kal42_call kal42_objclient)
 
 # os2sel4_task(name [SERVER server] SOURCES...): native task ELF (server, echo
 # or test process) with the common link. With SERVER it also gets the

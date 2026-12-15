@@ -146,7 +146,14 @@ Outside the functional scope of H9; nothing is broken today.
   Every image that builds `os2` defines that macro today, so none fails;
   a future image without it would not link.
 - **Appearance:** H9b R3, 12 December 2026.
-- **Status:** open. Proposed fix (not applied): make `os2sel4_clients`
-  depend on `kal42_objclient`. It moves no code but relinks every image, so
-  it belongs to a maintenance after H9 closes, with `ci.sh --run`.
+- **Status:** closed on 14 December 2026, in the maintenance after H9
+  (commit «Maintenance after H9, I-7: os2sel4_clients depends on
+  kal42_objclient»). `lib/CMakeLists.txt` makes `os2sel4_clients` depend
+  on `kal42_objclient`, as proposed. `scripts/check-os2-link.sh` builds
+  only `os2` of the image `h9b` in B, in a build directory of its own,
+  with `KAL42_NO_STATS_CHECK=ON`, which removes `OS2_ESTADISTICAS` from
+  `os2`. Before the fix it failed with «undefined reference to
+  `objclient_forget`» (from `gen_objects_client.c`); after it, `os2`
+  links. `scripts/ci.sh` runs that check at the end of the step build-B.
+  Report: `docs/investigacion/mant-h9/README.md`.
 

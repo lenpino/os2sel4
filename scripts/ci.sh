@@ -25,7 +25,9 @@
 #   build-B     scripts/build.sh B with the variants s1, s3, s4, s5, s6b, s7,
 #               s8, s9, s9p, st, s10, s10n, s10p, s10a, s10w, sm, s13, s11,
 #               s11n, s12, s12n, h5, n4, h6s, h6, h6b, h6ba, h6bm, h6bk, h7,
-#               h7m, h7b, h8i, h9a, h9b, h9bn, h9c and h9cn
+#               h7m, h7b, h8i, h9a, h9b, h9bn, h9c and h9cn; then
+#               scripts/check-os2-link.sh (I-7: os2 links without
+#               OS2_ESTADISTICAS, in a build directory of its own)
 #   analisis    scripts/check-analisis.sh (Spec SQ, R2; D-231, D-238): gcc
 #               -fanalyzer and cppcheck over the own code of the images and of
 #               the host tests, with an exception list each; it needs the two
@@ -157,6 +159,10 @@ step_build() {
             "$ROOT/scripts/build.sh" ${LIMPIO[@]+"${LIMPIO[@]}"} "$config" "$variant" || return 1
         fi
     done
+    # Maintenance after H9 (I-7): os2 links without OS2_ESTADISTICAS.
+    if [ "$config" = B ]; then
+        "$ROOT/scripts/check-os2-link.sh" || return 1
+    fi
 }
 
 # Runs the integration tests of a configuration and keeps their serial logs.

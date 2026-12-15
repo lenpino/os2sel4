@@ -433,6 +433,17 @@ elseif(OS2SEL4_IMAGE STREQUAL "s10a")
     add_subdirectory(monitor)
     add_subdirectory(test/s10a)
 endif()
+# Maintenance after H9 (I-7 of docs/incidencias.md): with
+# KAL42_NO_STATS_CHECK, the os2 server of the image is built without
+# OS2_ESTADISTICAS, which every image that builds os2 defines today. Only
+# scripts/check-os2-link.sh sets it, in a build directory of its own; no
+# product image does.
+option(KAL42_NO_STATS_CHECK "Build os2 without OS2_ESTADISTICAS (link check of I-7)" OFF)
+if(KAL42_NO_STATS_CHECK AND TARGET os2)
+    get_target_property(os2_definitions os2 COMPILE_DEFINITIONS)
+    list(REMOVE_ITEM os2_definitions OS2_ESTADISTICAS OS2_SEM_ESTADISTICAS)
+    set_target_properties(os2 PROPERTIES COMPILE_DEFINITIONS "${os2_definitions}")
+endif()
 # Spec H8, R1 and Spec H9, R1: the probe images replace the root task
 # (test/h8/, test/h9/).
 if(OS2SEL4_IMAGE STREQUAL "h8")
