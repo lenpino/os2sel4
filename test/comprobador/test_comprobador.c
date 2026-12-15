@@ -317,6 +317,81 @@ static void subdirectory_without_dots(void)
     SOLO(COMP_ENTRADA, 1);
 }
 
+/* Root entry 4 names a subdirectory at cluster 17 with «.» and «..»; returns the LBA of the cluster. */
+static uint64_t put_subdirectory(void)
+{
+    uint64_t c17 = DATOS + (17u - 2u) * 4u;
+
+    reiniciar();
+    memcpy(ent(4, 0), "SUBDIR     ", 11);
+    *ent(4, 11) = 0x10;
+    p16(RAIZ, 4u * 32u + 26u, 17);
+    fat(17, 0xFFFF);
+    memset(d + c17 * 512u, 0, 4u * 512u);
+    memcpy(d + c17 * 512u, ".          ", 11);
+    d[c17 * 512u + 11] = 0x10;
+    p16(c17, 26, 17);
+    memcpy(d + c17 * 512u + 32, "..         ", 11);
+    d[c17 * 512u + 32 + 11] = 0x10;
+    return c17;
+}
+
+/*
+ * BUG-023, second review: in each of the first two entries of a
+ * subdirectory, a free entry (0xE5), a long-name entry (0x0F), a volume
+ * label (0x08) and «.» or «..» with the label bit (0x18) are one finding
+ * each. The controls: 0xE5 and a long name after «..», and 0xE5, a long
+ * name and a valid label in the root, are no finding.
+ */
+static void dot_entry_kinds(void)
+{
+    uint32_t i;
+
+    for (i = 0; i < 2; i++) {
+        uint64_t c17;
+        uint8_t *e;
+
+        c17 = put_subdirectory();
+        e = d + c17 * 512u + i * 32u;
+        e[0] = 0xE5;
+        SOLO(COMP_ENTRADA, 1);
+        c17 = put_subdirectory();
+        e = d + c17 * 512u + i * 32u;
+        memcpy(e, "AB\0C\0D\0E\0F", 11);
+        e[11] = 0x0F;
+        SOLO(COMP_ENTRADA, 1);
+        c17 = put_subdirectory();
+        e = d + c17 * 512u + i * 32u;
+        memcpy(e, "ETIQUETA   ", 11);
+        e[11] = 0x08;
+        p16(c17, i * 32u + 26u, 0);
+        SOLO(COMP_ENTRADA, 1);
+        c17 = put_subdirectory();
+        d[c17 * 512u + i * 32u + 11] = 0x18;
+        SOLO(COMP_ENTRADA, 1);
+    }
+    /* Controls: 0xE5 and a long name after «..». */
+    {
+        uint64_t c17 = put_subdirectory();
+
+        memcpy(d + c17 * 512u + 64, "\xe5" "OLD    TXT", 11);
+        d[c17 * 512u + 64 + 11] = 0x20;
+        memcpy(d + c17 * 512u + 96, "AB\0C\0D\0E\0F", 11);
+        d[c17 * 512u + 96 + 11] = 0x0F;
+        SOLO(COMP_ENTRADA, 0);
+        CHECK_EQ(inf.directorios, 1);
+    }
+    /* Controls: 0xE5, a long name and a valid label in the root. */
+    reiniciar();
+    memcpy(ent(4, 0), "\xe5" "OLD    TXT", 11);
+    *ent(4, 11) = 0x20;
+    memcpy(ent(5, 0), "AB\0C\0D\0E\0F", 11);
+    *ent(5, 11) = 0x0F;
+    memcpy(ent(6, 0), "ETIQUETA   ", 11);
+    *ent(6, 11) = 0x08;
+    SOLO(COMP_ENTRADA, 0);
+}
+
 int main(void)
 {
     cargar();
@@ -327,6 +402,7 @@ int main(void)
     entradas();
     subdirectorio();
     subdirectory_without_dots();
+    dot_entry_kinds();
     printf("comprobador: %d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     free(plantilla);
     free(d);

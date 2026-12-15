@@ -230,12 +230,14 @@ static void entradas(const struct volumen *v, const uint8_t *const *bloque, uint
 
         /* «.» and «..» open a subdirectory (p. 25). They are checked before
          * an end, a free entry or a long name is accepted, so a subdirectory
-         * whose first entry is 0 is a finding (BUG-023). */
+         * whose first entry is 0 is a finding (BUG-023). Each is a
+         * directory, not a volume label: the bit 0x08 is a finding too, one
+         * per entry. */
         if (primero != 0 && i < 2) {
             static const char punto[11] = {'.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
             static const char puntos[11] = {'.', '.', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' '};
 
-            if (memcmp(d, i == 0 ? punto : puntos, 11) != 0 || !(attr & 0x10u) ||
+            if (memcmp(d, i == 0 ? punto : puntos, 11) != 0 || !(attr & 0x10u) || (attr & 0x08u) ||
                 clus != (i == 0 ? primero : padre))
                 hallazgo(inf, COMP_ENTRADA, "subdirectory at cluster %u: entry %u is not «%s» (p. 25)", primero,
                          i, i == 0 ? "." : "..");
