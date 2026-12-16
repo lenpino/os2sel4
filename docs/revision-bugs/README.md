@@ -13,6 +13,10 @@ código de producción. Esta revisión no evalúa la arquitectura.
 
 - [H9a y H9b, 13 de diciembre de 2026](h9a-h9b-2026-12-13.md) registra BUG-017 a BUG-020, con cuatro reproducciones en host.
 
+- [H8, 10 de diciembre de 2026](h8-2026-12-10.md) registra BUG-015 en la validación de h8i y BUG-016 en la consulta del estado del teclado PS/2.
+
+- [H7 y H7b, 10 de diciembre de 2026](h7-h7b-2026-12-10.md) registra BUG-013 y BUG-014, ambos P2 y reproducidos en host.
+
 - [H6, 23 de noviembre de 2026](h6-2026-11-23.md) recoge BUG-009 a BUG-012 en consola y núcleo de texto, abiertos por inspección y cerrados el mismo día, antes de H7, con una prueba dirigida cada uno.
 
 - [Cierre de BUG-008, 13 de noviembre de 2026](cierre-bug008-2026-11-13.md):
@@ -40,7 +44,12 @@ el [montaje FAT16](componentes/fat16-h9b.md) y el
 [contraste de manifiestos de H9b](componentes/manifiesto-h9b.md).
 
 La tabla siguiente conserva la cobertura de la primera pasada. La cobertura
-y los resultados de S11 están en su informe enlazado arriba.
+y los resultados de S11 están en su informe enlazado arriba. La cobertura
+de H7 y H7b se recoge en su informe y en las fichas de
+[herencia de handles](componentes/objects-h7.md) y
+[terminación por excepción](componentes/doscalls-h7b.md). La pasada de H8
+cubre [consola y PS/2](componentes/consola-h8.md) y
+[validación de h8i](componentes/h8i.md).
 
 | Componente | Estado de esta pasada | Hallazgos | Evidencia |
 | --- | --- | --- | --- |

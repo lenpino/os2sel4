@@ -1,0 +1,1247 @@
+{
+  "audit": {
+    "reason": "La verificación de cierre está versionada. La revisión de bugs del 10 de diciembre es posterior y aún está en el árbol de trabajo.",
+    "scope": "H8, consola interactiva, R0 a R6",
+    "state": "pending"
+  },
+  "base": {
+    "advance_commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+    "commit": "8ec91873c4bd23cd687aef673a72a422943a3e0c",
+    "manifest": {
+      "path": "manifest.json",
+      "sha256": "206ef8a9ac85a477cea386f7ce85c2d61c329b2c76c3f50c8b036179de75c4d5"
+    },
+    "source_cut": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+  },
+  "missing_sources": [
+    {
+      "critical": false,
+      "reason": "El paquete consultado quedó fuera de Git. La Spec y el informe documentan el contexto y sus límites.",
+      "scope": "Paquete de contexto de R0",
+      "source": "out/contexto-h8-2026-12-03/"
+    },
+    {
+      "critical": false,
+      "reason": "Se perdieron las salidas de R3. R4 se comparó contra R2 y el cierre documenta la salvedad.",
+      "scope": "Comparación de COM1 de R4",
+      "source": "out/baseline-H8-R3/"
+    },
+    {
+      "critical": false,
+      "reason": "La línea base completa vive fuera de Git. El resumen de comparación se conservó en el informe y sus anexos.",
+      "scope": "Comparación de COM1 de R6",
+      "source": "out/baseline-H8-R5/"
+    }
+  ],
+  "scope": [
+    {
+      "category": "spec",
+      "new_path": "CMakeLists.txt",
+      "old_path": "CMakeLists.txt",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/text32.toml",
+      "old_path": "api/text32.toml",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/arquitectura.md",
+      "old_path": "docs/arquitectura.md",
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/decisiones.md",
+      "old_path": "docs/decisiones.md",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/fuentes.md",
+      "old_path": "docs/fuentes.md",
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/incidencias.md",
+      "old_path": "docs/incidencias.md",
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-03-r0/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/bda.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/commit.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/madt.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/monitor.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/pantalla-arranque.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/pantalla-patron.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/serial.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/sha256.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/teclas.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/vga-arranque.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/A/vga-patron.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/commit.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/pantalla-arranque.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/pantalla-patron.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/serial-tras-vnc.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/serial.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/sha256.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/B/vnc.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/arcaos/VIOKBD32-TECLASH8-VENTANA.TXT",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-07-r1/arcaos/sha256.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r2/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r2/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r2/compare-baseline-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r2/h6s-A-repeticiones.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r2/mutacion-h8r2-consola.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r2/mutacion-h8r2-textses.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/commit.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/conductor.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso1.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso2.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso3.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso4.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso5.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso6.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso7.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/esperado-caso8.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/mediciones.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso1.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso2.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso3.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso4.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso5.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso6.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso7.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/pantalla-caso8.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/resultados.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/serial.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/sha256.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso1.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso2.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso3.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso4.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso5.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso6.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso7.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/A/vga-caso8.bin",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/compare-baseline-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/h7-repeticion.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r3/mutacion-h8r3-consola.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/commit.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/conductor.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/contadores.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/resultados.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/serial.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/A/sha256.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/compare-baseline-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r4/mutacion-h8r4-consola.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/commit.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/pantalla-final.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/pantalla-inicio.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/pantalla-tras-vnc.png",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/resultados-vnc.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/serial-tras-vnc.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/serial.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/sha256.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/B/vnc-escucha.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/ci-salida.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/compare-baseline-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r5/vnc-direccion.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/README.md",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/ci-commit.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/compare-baseline-resumen.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/metricas-cierre-H8.json",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/metricas-frente-a-H7b.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/os2sel4/A-h8t.com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/os2sel4/A-h8t.com2.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/os2sel4/A-h8v.com1.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/os2sel4/A-h8v.com2.log",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h8/2026-12-08-r6/sha256-binarios.txt",
+      "old_path": null,
+      "reason": "Arquitectura, fuentes, evidencia de las rondas o incidencias del corte de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/reglas-arquitectura.toml",
+      "old_path": "docs/reglas-arquitectura.toml",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/specs/H8.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "guest/eco/README.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "guest/eco/eco.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "guest/eco/eco.lnk",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "guest/eco/ecoini.asm",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/CMakeLists.txt",
+      "old_path": "lib/CMakeLists.txt",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/boot/kal42_boot.h",
+      "old_path": "lib/boot/kal42_boot.h",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/README.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/arch/x86_64/set1.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/arch/x86_64/set1.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/celdas.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/celdas.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/consola.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/consola/consola.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/sel4arch/README.md",
+      "old_path": "lib/sel4arch/README.md",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/sel4arch/arch/x86_64/sel4arch.c",
+      "old_path": "lib/sel4arch/arch/x86_64/sel4arch.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/sel4arch/sel4arch.h",
+      "old_path": "lib/sel4arch/sel4arch.h",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/textses/README.md",
+      "old_path": "lib/textses/README.md",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/textses/textses.c",
+      "old_path": "lib/textses/textses.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/textses/textses.h",
+      "old_path": "lib/textses/textses.h",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/CMakeLists.txt",
+      "old_path": "roottask/CMakeLists.txt",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/README.md",
+      "old_path": "roottask/README.md",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/main.c",
+      "old_path": "roottask/main.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/tareas.c",
+      "old_path": "roottask/tareas.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/tareas.h",
+      "old_path": "roottask/tareas.h",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/build.sh",
+      "old_path": "scripts/build.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/ci.sh",
+      "old_path": "scripts/ci.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/common.sh",
+      "old_path": "scripts/common.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/compare-baseline.py",
+      "old_path": "scripts/compare-baseline.py",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/guest.sh",
+      "old_path": "scripts/guest.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8_vnc.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8i_comprobar.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8i_vnc.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8r1_comprobar.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8r1_qemu.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8t_qemu.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/h8v_qemu.py",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/mutar.py",
+      "old_path": "scripts/mutar.py",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/mutar.sh",
+      "old_path": "scripts/mutar.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/run-qemu.sh",
+      "old_path": "scripts/run-qemu.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h8.sh",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h8i.sh",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h8t.sh",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h8v.sh",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-host.sh",
+      "old_path": "scripts/test-host.sh",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/CMakeLists.txt",
+      "old_path": "servers/console/CMakeLists.txt",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/README.md",
+      "old_path": "servers/console/README.md",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/arch/x86_64/i8042.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/arch/x86_64/vga.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/console.c",
+      "old_path": "servers/console/console.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/i8042.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/serie.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/serie.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/console/vga.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/consola/Makefile",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/consola/test_consola.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/consola/test_set1.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8/README.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8/arch/x86_64/sonda.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8i/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8i/README.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8i/servers.toml",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8t/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8t/README.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8t/h8t.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8t/h8tnat.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8t/h8ttest.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8t/servers.toml",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8v/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8v/README.md",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8v/h8v.h",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8v/h8vnat.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8v/h8vtest.c",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h8v/servers.toml",
+      "old_path": null,
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/S0.CMD",
+      "old_path": "test/s0/S0.CMD",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd/VIOKBD-LEEME.TXT",
+      "old_path": "test/s0/viokbd/VIOKBD-LEEME.TXT",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd32/README.md",
+      "old_path": "test/s0/viokbd32/README.md",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/viokbd32/viokbd32.c",
+      "old_path": "test/s0/viokbd32/viokbd32.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/textses/test_textses.c",
+      "old_path": "test/textses/test_textses.c",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/gen_c.py",
+      "old_path": "tools/stubgen/gen_c.py",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/modelo.py",
+      "old_path": "tools/stubgen/modelo.py",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_esquema.py",
+      "old_path": "tools/stubgen/tests/test_esquema.py",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_text32.py",
+      "old_path": "tools/stubgen/tests/test_text32.py",
+      "reason": "Decisiones, código, sondas o controles del tramo R0 a R6 de H8."
+    }
+  ],
+  "source_cut": "34508215b948b0c3327ab7c70b9b01688c10a66e",
+  "spec": {
+    "approval": {
+      "kind": "unconditional",
+      "scope": "H8, consola interactiva, R0 a R6",
+      "source": {
+        "commit": "a0cd4833788f7492695835493b715fdabd7a7e1d",
+        "path": "docs/specs/H8.md",
+        "quote": "- Estado: **aprobada** el 3 de diciembre de 2026. R0 cerrada"
+      },
+      "spec": "H8"
+    },
+    "approved_version": {
+      "commit": "a0cd4833788f7492695835493b715fdabd7a7e1d",
+      "path": "docs/specs/H8.md",
+      "quote": "# Spec H8: consola interactiva"
+    },
+    "closure": {
+      "commit": "34508215b948b0c3327ab7c70b9b01688c10a66e",
+      "kind": "definitive",
+      "scope": "H8, consola interactiva, R0 a R6",
+      "source": {
+        "commit": "34508215b948b0c3327ab7c70b9b01688c10a66e",
+        "path": "docs/specs/H8.md",
+        "quote": "- Estado: **cerrada** el 8 de diciembre de 2026. R0 a R6 cerradas"
+      },
+      "spec": "H8"
+    },
+    "conditions": [],
+    "id": "H8",
+    "scope": "H8, consola interactiva, R0 a R6"
+  },
+  "version": 1
+}

@@ -1,0 +1,2441 @@
+{
+  "audit": {
+    "reason": "Los informes de cierre acreditan verificación funcional. Falta una auditoría de bugs T1 identificada para este corte.",
+    "scope": "H7, etapa 1 del hito 7, volúmenes, procesos hijos, handles y pipes anónimos",
+    "state": "pending"
+  },
+  "base": {
+    "advance_commit": "8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+    "commit": "d70ff1d25996761c07ff830a29ee6e0cda9a694d",
+    "manifest": {
+      "path": "manifest.json",
+      "sha256": "1589673e2b5d42e550670302f5626c2793c5735d30fc54bf857373fd66fa0ac6"
+    },
+    "source_cut": "04594c8074533484cb394ce158c36be466e3f334"
+  },
+  "missing_sources": [],
+  "scope": [
+    {
+      "category": "independent",
+      "new_path": "AGENTS.md",
+      "old_path": null,
+      "reason": "Revisión y correcciones posteriores al cierre H6, ajenas al alcance de H7."
+    },
+    {
+      "category": "spec",
+      "new_path": "CMakeLists.txt",
+      "old_path": "CMakeLists.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/doscalls.toml",
+      "old_path": "api/doscalls.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "api/errors.toml",
+      "old_path": "api/errors.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/arquitectura.md",
+      "old_path": "docs/arquitectura.md",
+      "reason": "Cierre documental de H6 y H6b. El acta posterior de H7 se cita por separado."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/arquitectura/consola-texto.svg",
+      "old_path": "docs/arquitectura/consola-texto.svg",
+      "reason": "Cierre documental de H6 y H6b. El acta posterior de H7 se cita por separado."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-H6b/alcance-propuesto.json",
+      "old_path": null,
+      "reason": "Expediente del flujo T1 para el cierre anterior de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-H6b/aprobacion.md",
+      "old_path": null,
+      "reason": "Expediente del flujo T1 para el cierre anterior de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-H6b/candidato.md",
+      "old_path": null,
+      "reason": "Expediente del flujo T1 para el cierre anterior de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-H6b/manifiesto-candidato.json",
+      "old_path": null,
+      "reason": "Expediente del flujo T1 para el cierre anterior de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-H6b/recibo-aprobacion.json",
+      "old_path": null,
+      "reason": "Expediente del flujo T1 para el cierre anterior de H6b."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/conocimiento/T1-H6b/revision-propuesta.json",
+      "old_path": null,
+      "reason": "Expediente del flujo T1 para el cierre anterior de H6b."
+    },
+    {
+      "category": "spec",
+      "new_path": "docs/decisiones.md",
+      "old_path": "docs/decisiones.md",
+      "reason": "D-280 a D-296 y sus remisiones históricas. D-280 a D-283 provienen de SF y el acta las incluye en la base arquitectónica de H7."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/fuentes.md",
+      "old_path": "docs/fuentes.md",
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-24-r1/README.md",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-24/README.md",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/README.md",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/com1.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/commit.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/h6b/B-h6b.com1.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/h6b/B-h6b.com2.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/h6b/commit.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/h6b/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/h6b/sha256.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/s10/B-s10.com1.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/s10/B-s10.com2.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/s10/commit.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/s10/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/s10/sha256.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/serial.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r2/os2sel4/sha256.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/README.md",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/os2sel4/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/os2sel4/com1.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/os2sel4/commit.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/os2sel4/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/os2sel4/serial.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-29-r3/os2sel4/sha256.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/README.md",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/calidad/mutacion.json",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/calidad/mutacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/generado/default-console.diff",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/generado/default-files.diff",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/generado/h7-console.diff",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/generado/h7-files.diff",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/os2sel4/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/os2sel4/com1.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/os2sel4/commit.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/os2sel4/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/os2sel4/serial.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-11-30-r4/os2sel4/sha256.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/README.md",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/candidatos/importaciones.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/n4/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/n4/test-n4.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/os2sel4/ci-resumen.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/os2sel4/com1.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/os2sel4/commit.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/os2sel4/comparacion.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/os2sel4/serial.log",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r5/os2sel4/sha256.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r6/metricas-cierre-H7.json",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/h7/2026-12-01-r6/metricas-frente-a-H6b.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/ABREEXE-LOCAL.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/ABREEXE.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-CADENA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-CONTINUAR.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-DESENROLLAR.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-DIVISION.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-LEER0.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-NOCONT.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-PADRE.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-RESERVADO.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-SEL_GDT.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-SEL_LIBRE.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-SEL_LIMITE.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-SEL_RESERVADO.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-SEL_SOLOLECTURA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-SOLOLECTURA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/EXCEPCIONES-UNWIND0.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/HERENCIA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/HIJOS.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/PIPES.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/ABREEXE.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/EXCEPCIONES.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/EXERNOM.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/HERENCIA.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/HIJOS.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/IMPN.DLL",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-24/binarios/PIPES.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25/HIJOS.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25/binarios/EXERNOM.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25/binarios/HIJOS.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25/binarios/IMPN.DLL",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25b/HIJOS.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25b/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25b/binarios/EXERNOM.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25b/binarios/HIJOS.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-25b/binarios/IMPN.DLL",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29/HIJOS.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29b/HIJOS.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29b/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/LDTD-SEGUNDA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/LDTD.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM-FLAG.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM-FLAGLIBRE.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM-FLAGRO.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM-PCB.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM-PCBLIBRE.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM-PCBRO.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/QUERYMEM.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/binarios/LDTD.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/binarios/QUERYMEM.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/binarios/QUERYMF.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/binarios/QUERYMI.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29c/binarios/QUERYMP.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29d/HERENCIA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29d/PIPES.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29d/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29d/binarios/HERENCIA.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29d/binarios/PIPES.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29e/HERENCIA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29e/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29e/binarios/HERENCIA.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29f/HERENCIA-CONSOLA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29f/HERENCIA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29f/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-29f/binarios/HERENCIA.EXE",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-30/PIPES.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-30/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-30b/PIPES.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-11-30b/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-12-01/LANZA.TXT",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/investigacion/s0/2026-12-01/RECOLECCION.txt",
+      "old_path": null,
+      "reason": "Fuente, sonda, informe de validación o incidencia documentada en el tramo."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/reglas-arquitectura.toml",
+      "old_path": "docs/reglas-arquitectura.toml",
+      "reason": "Documento actualizado durante la implementación del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "docs/revision-bugs/README.md",
+      "old_path": "docs/revision-bugs/README.md",
+      "reason": "Revisión y correcciones posteriores al cierre H6, ajenas al alcance de H7."
+    },
+    {
+      "category": "independent",
+      "new_path": "docs/revision-bugs/componentes/consola-texto-h6.md",
+      "old_path": null,
+      "reason": "Revisión y correcciones posteriores al cierre H6, ajenas al alcance de H7."
+    },
+    {
+      "category": "independent",
+      "new_path": "docs/revision-bugs/h6-2026-11-23.md",
+      "old_path": null,
+      "reason": "Revisión y correcciones posteriores al cierre H6, ajenas al alcance de H7."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/sesiones/2026-11-02.md",
+      "old_path": "docs/sesiones/2026-11-02.md",
+      "reason": "Cierre documental de H6 y H6b. El acta posterior de H7 se cita por separado."
+    },
+    {
+      "category": "other_spec",
+      "new_path": "docs/specs/H6b.md",
+      "old_path": "docs/specs/H6b.md",
+      "reason": "Cierre documental de H6 y H6b. El acta posterior de H7 se cita por separado."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/specs/H7.md",
+      "old_path": null,
+      "reason": "Documento actualizado durante la implementación del hito."
+    },
+    {
+      "category": "related_documentation",
+      "new_path": "docs/specs/SF.md",
+      "old_path": null,
+      "reason": "Spec SF aprobada, fuente de D-280 a D-283 que el acta de H7 incorpora como contexto."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/core/files.toml",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/core/io.toml",
+      "old_path": "idl/core/io.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/core/objects.toml",
+      "old_path": "idl/core/objects.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/core/objref.toml",
+      "old_path": "idl/core/objref.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/core/status.toml",
+      "old_path": "idl/core/status.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/os2/os2proc.toml",
+      "old_path": "idl/os2/os2proc.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "idl/servers.toml",
+      "old_path": "idl/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/CMakeLists.txt",
+      "old_path": "lib/CMakeLists.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/boot/kal42_boot.h",
+      "old_path": "lib/boot/kal42_boot.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/README.md",
+      "old_path": "lib/files/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/bootfs.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/bootfs.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/files.c",
+      "old_path": "lib/files/files.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/files.h",
+      "old_path": "lib/files/files.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/pfs.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/ram.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/files/ram.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/objclient/objclient.c",
+      "old_path": "lib/objclient/objclient.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/objclient/objclient.h",
+      "old_path": "lib/objclient/objclient.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2bloque/os2bloque.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2bloque/os2bloque.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2exec/arranque.h",
+      "old_path": "lib/os2exec/arranque.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2exec/busqueda.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2exec/os2exec.h",
+      "old_path": "lib/os2exec/os2exec.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2exec/proceso.c",
+      "old_path": "lib/os2exec/proceso.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2exec/registro.c",
+      "old_path": "lib/os2exec/registro.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2exec/servicios.c",
+      "old_path": "lib/os2exec/servicios.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2hijos/os2hijos.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2hijos/os2hijos.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2name/README.md",
+      "old_path": "lib/os2name/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2name/os2name.c",
+      "old_path": "lib/os2name/os2name.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/os2name/os2name.h",
+      "old_path": "lib/os2name/os2name.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/pipes/pipes.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "lib/pipes/pipes.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "lib/textses/README.md",
+      "old_path": "lib/textses/README.md",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "lib/textses/textses.c",
+      "old_path": "lib/textses/textses.c",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "lib/textses/textses.h",
+      "old_path": "lib/textses/textses.h",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "lib/uart/README.md",
+      "old_path": "lib/uart/README.md",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "lib/uart/uart_rx.c",
+      "old_path": "lib/uart/uart_rx.c",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "lib/uart/uart_rx.h",
+      "old_path": "lib/uart/uart_rx.h",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/CMakeLists.txt",
+      "old_path": "monitor/CMakeLists.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/README.md",
+      "old_path": "monitor/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "monitor/monitor.c",
+      "old_path": "monitor/monitor.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "roottask/CMakeLists.txt",
+      "old_path": "roottask/CMakeLists.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/build.sh",
+      "old_path": "scripts/build.sh",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/ci.sh",
+      "old_path": "scripts/ci.sh",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/common.sh",
+      "old_path": "scripts/common.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/h6ba_comprobar.py",
+      "old_path": "scripts/h6ba_comprobar.py",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/h6bk_comprobar.py",
+      "old_path": "scripts/h6bk_comprobar.py",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/latencia_h7.py",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/mutar.py",
+      "old_path": "scripts/mutar.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/mutar.sh",
+      "old_path": "scripts/mutar.sh",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/s0-build.sh",
+      "old_path": "scripts/s0-build.sh",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/s0-collect.sh",
+      "old_path": "scripts/s0-collect.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/s6b_comprobar.py",
+      "old_path": "scripts/s6b_comprobar.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-h6b.sh",
+      "old_path": "scripts/test-h6b.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-h6bm.sh",
+      "old_path": "scripts/test-h6bm.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-h7.sh",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "ambiguous",
+      "new_path": "scripts/test-h7m.sh",
+      "old_path": null,
+      "reason": "El par contiene cambios del hito y de mantenimiento independiente."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-host.sh",
+      "old_path": "scripts/test-host.sh",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-n4.sh",
+      "old_path": "scripts/test-n4.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "scripts/test-s10a.sh",
+      "old_path": "scripts/test-s10a.sh",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-s10p.sh",
+      "old_path": "scripts/test-s10p.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-s4.sh",
+      "old_path": "scripts/test-s4.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-s5.sh",
+      "old_path": "scripts/test-s5.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "scripts/test-s8.sh",
+      "old_path": "scripts/test-s8.sh",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "servers/console/README.md",
+      "old_path": "servers/console/README.md",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "ambiguous",
+      "new_path": "servers/console/console.c",
+      "old_path": "servers/console/console.c",
+      "reason": "El par contiene cambios del hito y de mantenimiento independiente."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/files/CMakeLists.txt",
+      "old_path": "servers/files/CMakeLists.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/files/README.md",
+      "old_path": "servers/files/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/files/servidor.c",
+      "old_path": "servers/files/servidor.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/objects/README.md",
+      "old_path": "servers/objects/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/objects/objects.c",
+      "old_path": "servers/objects/objects.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/objects/tabla.c",
+      "old_path": "servers/objects/tabla.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/objects/tabla.h",
+      "old_path": "servers/objects/tabla.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/os2/CMakeLists.txt",
+      "old_path": "servers/os2/CMakeLists.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/os2/README.md",
+      "old_path": "servers/os2/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/os2/arch.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/os2/arch/x86_64/excepcion.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/os2/os2.c",
+      "old_path": "servers/os2/os2.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/pipes/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/pipes/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "servers/pipes/pipes.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/files/Makefile",
+      "old_path": "test/files/Makefile",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/files/os2abrir.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/files/test_compartir.c",
+      "old_path": "test/files/test_compartir.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/files/test_files.c",
+      "old_path": "test/files/test_files.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/files/test_volumenes.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/ABREEXE-LOCAL.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/ABREEXE.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-CADENA.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-CONTINUAR.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-DESENROLLAR.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-DIVISION.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-LEER0.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-NOCONT.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-PADRE.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-RESERVADO.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-SEL_GDT.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-SEL_LIBRE.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-SEL_LIMITE.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-SEL_RESERVADO.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-SEL_SOLOLECTURA.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-SOLOLECTURA.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/EXCEPCIONES-UNWIND0.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/HERENCIA.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/HIJOS.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/LANZA.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/LDTD.txt",
+      "old_path": "test/fixtures/s0/LDTD.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/PIPES.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM-FLAG.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM-FLAG.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM-FLAGLIBRE.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM-FLAGLIBRE.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM-FLAGRO.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM-FLAGRO.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM-PCB.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM-PCB.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM-PCBLIBRE.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM-PCBLIBRE.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM-PCBRO.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM-PCBRO.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/fixtures/s0/QUERYMEM.txt",
+      "old_path": "test/fixtures/s0/QUERYMEM.txt",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h5/servers.toml",
+      "old_path": "test/h5/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6/servers.toml",
+      "old_path": "test/h6/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6b/servers.toml",
+      "old_path": "test/h6b/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6ba/servers.toml",
+      "old_path": "test/h6ba/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bk/servers.toml",
+      "old_path": "test/h6bk/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6bm/servers.toml",
+      "old_path": "test/h6bm/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6s/h6stest.c",
+      "old_path": "test/h6s/h6stest.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h6s/servers.toml",
+      "old_path": "test/h6s/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7/servers.toml",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7m/CMakeLists.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7m/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7m/cargalat.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/h7m/servers.toml",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/Makefile",
+      "old_path": "test/host/Makefile",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/ejemplo/idl/servers.toml",
+      "old_path": "test/host/ejemplo/idl/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_cspace.c",
+      "old_path": "test/host/test_cspace.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_doscalls.c",
+      "old_path": "test/host/test_doscalls.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_execpgm.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_latencia_h7.py",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_text32.c",
+      "old_path": "test/host/test_text32.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_ventana_gen.c",
+      "old_path": "test/host/test_ventana_gen.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/test_viokbd16.c",
+      "old_path": "test/host/test_viokbd16.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/host/ventana/idl/servers.toml",
+      "old_path": "test/host/ventana/idl/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/lx/test_lx.c",
+      "old_path": "test/lx/test_lx.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/n4/servers.toml",
+      "old_path": "test/n4/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/objclient/test_estres.c",
+      "old_path": "test/objclient/test_estres.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/objclient/test_objclient.c",
+      "old_path": "test/objclient/test_objclient.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/objects/test_objects.c",
+      "old_path": "test/objects/test_objects.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/objects/test_tabla.c",
+      "old_path": "test/objects/test_tabla.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2bloque/Makefile",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2bloque/test_os2bloque.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2exec/Makefile",
+      "old_path": "test/os2exec/Makefile",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2exec/falso.c",
+      "old_path": "test/os2exec/falso.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2exec/falso.h",
+      "old_path": "test/os2exec/falso.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2exec/test_arranque.c",
+      "old_path": "test/os2exec/test_arranque.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2exec/test_mutacion.c",
+      "old_path": "test/os2exec/test_mutacion.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2hijos/Makefile",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2hijos/test_os2hijos.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2name/Makefile",
+      "old_path": "test/os2name/Makefile",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/os2name/test_os2name.c",
+      "old_path": "test/os2name/test_os2name.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/pipes/Makefile",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/pipes/test_pipes.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/review/exec_terminate.c",
+      "old_path": "test/review/exec_terminate.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/review/objclient_race.c",
+      "old_path": "test/review/objclient_race.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "ambiguous",
+      "new_path": "test/s0/README.md",
+      "old_path": "test/s0/README.md",
+      "reason": "El par contiene cambios del hito y de mantenimiento independiente."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/S0.CMD",
+      "old_path": "test/s0/S0.CMD",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/abreexe/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/abreexe/abreexe.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/abreexe/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "test/s0/dllscan/README.md",
+      "old_path": "test/s0/dllscan/README.md",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/excepciones/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/excepciones/excepciones.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/excepciones/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/excepciones/xcasm.asm",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "test/s0/exepack/README.md",
+      "old_path": "test/s0/exepack/README.md",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/herencia/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/herencia/herencia.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/herencia/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/hijos/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/hijos/hijos.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/hijos/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lanza/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lanza/lanza.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lanza/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lib/doscalls.lnk",
+      "old_path": "test/s0/lib/doscalls.lnk",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lib/s0.c",
+      "old_path": "test/s0/lib/s0.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lib/s0.h",
+      "old_path": "test/s0/lib/s0.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/lib/s0mapa.h",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/pipes/README.md",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/pipes/pipes.c",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s0/pipes/reglas.txt",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10/servers.toml",
+      "old_path": "test/s10/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10a/README.md",
+      "old_path": "test/s10a/README.md",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10a/s10atest.c",
+      "old_path": "test/s10a/s10atest.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10a/servers.toml",
+      "old_path": "test/s10a/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10n/servers.toml",
+      "old_path": "test/s10n/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10p/s10ptest.c",
+      "old_path": "test/s10p/s10ptest.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10p/servers.toml",
+      "old_path": "test/s10p/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s10w/servers.toml",
+      "old_path": "test/s10w/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s11/servers.toml",
+      "old_path": "test/s11/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s11/sink.c",
+      "old_path": "test/s11/sink.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s11n/s11ntest.c",
+      "old_path": "test/s11n/s11ntest.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s11n/servers.toml",
+      "old_path": "test/s11n/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s12/servers.toml",
+      "old_path": "test/s12/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s12n/s12n.h",
+      "old_path": "test/s12n/s12n.h",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s12n/s12nnat.c",
+      "old_path": "test/s12n/s12nnat.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s12n/s12ntest.c",
+      "old_path": "test/s12n/s12ntest.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s12n/servers.toml",
+      "old_path": "test/s12n/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s13/servers.toml",
+      "old_path": "test/s13/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s3/servers.toml",
+      "old_path": "test/s3/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s4/s4test.c",
+      "old_path": "test/s4/s4test.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s4/servers.toml",
+      "old_path": "test/s4/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s5/servers.toml",
+      "old_path": "test/s5/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s6b/servers.toml",
+      "old_path": "test/s6b/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s7/servers.toml",
+      "old_path": "test/s7/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s8/s8native.c",
+      "old_path": "test/s8/s8native.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s8/s8test.c",
+      "old_path": "test/s8/s8test.c",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s8/servers.toml",
+      "old_path": "test/s8/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s9/servers.toml",
+      "old_path": "test/s9/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/s9p/servers.toml",
+      "old_path": "test/s9p/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/sm/servers.toml",
+      "old_path": "test/sm/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "test/st/servers.toml",
+      "old_path": "test/st/servers.toml",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "test/textses/test_textses.c",
+      "old_path": "test/textses/test_textses.c",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "independent",
+      "new_path": "test/uart/test_uart.c",
+      "old_path": "test/uart/test_uart.c",
+      "reason": "Cambios de mantenimiento, de la auditoría H6 o de pruebas ajenas al hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/gen_c.py",
+      "old_path": "tools/stubgen/gen_c.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/modelo.py",
+      "old_path": "tools/stubgen/modelo.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/stubgen.py",
+      "old_path": "tools/stubgen/stubgen.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_contenido.py",
+      "old_path": "tools/stubgen/tests/test_contenido.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_dll_prueba.py",
+      "old_path": "tools/stubgen/tests/test_dll_prueba.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_esquema.py",
+      "old_path": "tools/stubgen/tests/test_esquema.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_h7.py",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_h7r2.py",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_h7r3.py",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_h7r4.py",
+      "old_path": null,
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_s11.py",
+      "old_path": "tools/stubgen/tests/test_s11.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_s12.py",
+      "old_path": "tools/stubgen/tests/test_s12.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_sm.py",
+      "old_path": "tools/stubgen/tests/test_sm.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    },
+    {
+      "category": "spec",
+      "new_path": "tools/stubgen/tests/test_st.py",
+      "old_path": "tools/stubgen/tests/test_st.py",
+      "reason": "Cambio atribuible al tramo de implementación, sondas o integración del hito."
+    }
+  ],
+  "source_cut": "8b666c21eabfd2221f091092bfbf2e24c52ecd6f",
+  "spec": {
+    "approval": {
+      "kind": "conditional",
+      "scope": "H7, etapa 1 del hito 7, volúmenes, procesos hijos, handles y pipes anónimos",
+      "source": {
+        "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+        "path": "docs/specs/H7.md",
+        "quote": "- Estado: **aprobada**"
+      },
+      "spec": "H7"
+    },
+    "approved_version": {
+      "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+      "path": "docs/specs/H7.md",
+      "quote": "# Spec H7: procesos, handles, pipes, volúmenes y excepciones (hito 7)"
+    },
+    "closure": {
+      "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+      "kind": "definitive",
+      "scope": "H7, etapa 1 del hito 7, volúmenes, procesos hijos, handles y pipes anónimos",
+      "source": {
+        "commit": "8b666c21eabfd2221f091092bfbf2e24c52ecd6f",
+        "path": "docs/sesiones/2026-11-02.md",
+        "quote": "**Hito 7, etapa 1 cerrada (1 de diciembre de 2026; R0 a R6, de\n  `e3cde5b` a `159788d`):**"
+      },
+      "spec": "H7"
+    },
+    "conditions": [
+      {
+        "condition": {
+          "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+          "path": "docs/specs/H7.md",
+          "quote": "P1 (D-284)"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "path": "docs/specs/H7.md",
+          "quote": "| 1. Criterios de H7 y H7b separados | Cumplido |"
+        }
+      },
+      {
+        "condition": {
+          "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+          "path": "docs/specs/H7.md",
+          "quote": "P2 (D-285)"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "path": "docs/specs/H7.md",
+          "quote": "## R4: pipes anónimos (hecho)"
+        }
+      },
+      {
+        "condition": {
+          "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+          "path": "docs/specs/H7.md",
+          "quote": "P3 y P5 (D-286)"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "path": "docs/specs/H7.md",
+          "quote": "## R2: `DosExecPgm`, `DosWaitChild` y `DosKillProcess` (hecho)"
+        }
+      },
+      {
+        "condition": {
+          "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+          "path": "docs/specs/H7.md",
+          "quote": "P4\n(D-287)"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "path": "docs/specs/H7.md",
+          "quote": "## R3: herencia de handles y `DosDupHandle` (hecho)"
+        }
+      },
+      {
+        "condition": {
+          "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+          "path": "docs/specs/H7.md",
+          "quote": "P0 (corrección documental, hecha), P6 y P8 (requisitos de esta\nspec)."
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "path": "docs/specs/H7.md",
+          "quote": "## P0. Enmienda del texto de A8.2 (hecha)"
+        }
+      },
+      {
+        "condition": {
+          "commit": "3175653af7884bbf71a5199abbdca6bf763c85cb",
+          "path": "docs/specs/H7.md",
+          "quote": "P7, condicional: hipótesis de diseño;"
+        },
+        "disposition": "fulfilled",
+        "evidence": {
+          "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+          "path": "docs/specs/H7.md",
+          "quote": "`D:` = `bootfs` de solo lectura (D-288)."
+        }
+      }
+    ],
+    "id": "H7",
+    "scope": "H7, etapa 1 del hito 7, volúmenes, procesos hijos, handles y pipes anónimos"
+  },
+  "version": 1
+}

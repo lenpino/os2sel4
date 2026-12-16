@@ -1,0 +1,1322 @@
+{
+  "delta_sha256": "d5bf5a44970e99c87aef7842eb92c16b8716c77cf854959bbf6b950696d346de",
+  "units": [
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "538aa144de60dfaeafb5c0369b45125d9432b5e220c6f7f6275dcc7e77549071",
+        "b9619d1c04967c8f5c81f40a56b207fd016b3d2e28f6c6d21ab24da157847a4f",
+        "7be88685389785fdfcc8d26201e56f954a40f53db81a4e84e74c474a0a673d15"
+      ],
+      "dependencies": [],
+      "evidence": [
+        {
+          "conditions": [
+            "h7b-arcaos-pausa"
+          ],
+          "exceptions": [],
+          "relation": "h7b-ci-evidencia-1",
+          "run": {
+            "result": "h7b-ci",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "cierre"
+          ]
+        },
+        {
+          "conditions": [
+            "h7b-mismo-binario"
+          ],
+          "exceptions": [
+            "h7b-direcciones-excluidas",
+            "h7b-asincronia-excluida",
+            "h7b-lista-excluida"
+          ],
+          "relation": "h7b-excepciones-evidencia-1",
+          "run": {
+            "result": "h7b-excepciones",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "abi-y-marco"
+          ]
+        },
+        {
+          "conditions": [
+            "h7b-mismo-binario"
+          ],
+          "exceptions": [
+            "h7b-direcciones-excluidas",
+            "h7b-asincronia-excluida",
+            "h7b-lista-excluida"
+          ],
+          "relation": "h7b-excepciones-evidencia-2",
+          "run": {
+            "result": "h7b-excepciones",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "excepcion-provisional"
+          ]
+        },
+        {
+          "conditions": [
+            "h7b-mismo-binario"
+          ],
+          "exceptions": [],
+          "relation": "h7b-cadena-evidencia-1",
+          "run": {
+            "result": "h7b-cadena",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "cadena-fuera-de-orden"
+          ]
+        },
+        {
+          "conditions": [
+            "h7b-mismo-binario"
+          ],
+          "exceptions": [
+            "h7b-asincronia-excluida",
+            "h7b-lista-excluida"
+          ],
+          "relation": "h7b-salida-evidencia-1",
+          "run": {
+            "result": "h7b-salida",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "resultcodes"
+          ]
+        },
+        {
+          "conditions": [
+            "h7b-mismo-binario"
+          ],
+          "exceptions": [
+            "h7b-asincronia-excluida",
+            "h7b-lista-excluida"
+          ],
+          "relation": "h7b-salida-evidencia-2",
+          "run": {
+            "result": "h7b-salida",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "reentrada"
+          ]
+        },
+        {
+          "conditions": [
+            "h7b-mismo-binario"
+          ],
+          "exceptions": [
+            "h7b-direcciones-excluidas"
+          ],
+          "relation": "h7b-senales-evidencia-1",
+          "run": {
+            "result": "h7b-senales",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "senal-sincrona"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [
+            "h7b-ciclos-manual"
+          ],
+          "relation": "h7b-no-ciclos-evidencia-1",
+          "run": {
+            "result": "h7b-no-ciclos",
+            "revision": "h7b-revision-ci"
+          },
+          "scopes": [
+            "ipc-acotado"
+          ]
+        }
+      ],
+      "id": "h7b-cierre",
+      "impacts": [
+        {
+          "provision": "D-279/puntero-invalido@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+          "scope": "excepcion-provisional",
+          "state": "refined"
+        }
+      ],
+      "records": {
+        "citations": [
+          {
+            "authority": "approved_spec",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-acta-spec",
+            "path": "docs/specs/H7b.md",
+            "quote": "- Estado: **cerrada** el 3 de diciembre de 2026; R0 a R5 hechas"
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d297",
+            "path": "docs/decisiones.md",
+            "quote": "Ruta de una falla de hardware (Spec H7b, P1; precisa D-105 y modifica D-90)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d297-ruta-monitor",
+            "path": "docs/decisiones.md",
+            "quote": "(1) El monitor sigue detectando la falla, capturando el contexto del vCPU, validando el destino, escribiendo los registros de excepción y contexto en la pila del hilo, transfiriendo el control al despachador de DOSCALLS y, al continuar, validando y cargando el contexto: esas responsabilidades de D-105 no cambian de dueño."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d297-politica-os2",
+            "path": "docs/decisiones.md",
+            "quote": "(2) La traducción de la causa a número `XCPT_*` y parámetros, y la decisión de entregar o terminar, pasan a la personalidad (`os2`, con su parte `arch`, D-143). `os2proc.exception` responde la acción (entregar con número, banderas y parámetros, o terminar); el hilo ya no espera siempre tras informar (modifica D-90)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d297-ipc-acotado",
+            "path": "docs/decisiones.md",
+            "quote": "(3) Sin ciclos de IPC: el monitor no es servidor; `os2` decide entregar sin IPC saliente, termina por la ruta vigente y nunca llama al monitor; una falla produce como máximo dos IPC del monitor (el informe y, si fracasa la entrega, un único aviso)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d297-fallas-de-comunicacion",
+            "path": "docs/decisiones.md",
+            "quote": "(4) Fallas de comunicación: un error de seL4 en el informe se registra y el hilo no vuelve al invitado, sin segundo informe; una respuesta malformada se informa una vez como error interno (`kind` = 5, D-92); una respuesta tardía no tiene efecto (D-200). Verificado el 1 de diciembre de 2026 en `servers/os2/os2.c` (`os2proc_exception`) y `monitor/monitor.c`. Relación con OS/2 PPC: coincide; el servidor OS/2 traduce las excepciones del micronúcleo (*A First Look*, sección 4.1.3.10, físicas 86 y 87; procedencia inferida, texto sin verificar)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d298",
+            "path": "docs/decisiones.md",
+            "quote": "API de excepciones (Spec H7b, P2; precisa D-105 y D-43)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d298-api-local",
+            "path": "docs/decisiones.md",
+            "quote": "DOSCALLS es el lugar preferente. 354 y 355 son locales y operan sobre `fs:[0]` y el registro. 356 y 357 no se reducen a manipular `fs:[0]`: arman registros, llaman al despachador, desenrollan, transfieren el control o terminan, y tienen semántica y pruebas propias por API. El despachador no se exporta; el fin de la cadena sin manejador y la continuación con contexto usan operaciones privadas nuevas (rango privado `0xFFxx` de DOSCALLS, sin reutilizar `0xFFF0` a `0xFFF6`). 357 deja de ser `provisional`. Relación con OS/2 PPC: difiere en el lugar (PPC atiende las excepciones de las API en el servidor) porque los manejadores corren en el invitado; la terminación y la continuación pasan por la personalidad y el monitor."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d299",
+            "path": "docs/decisiones.md",
+            "quote": "ABI del manejador y marco en la pila (Spec H7b, P3; precisa D-105)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d299-abi-y-marco",
+            "path": "docs/decisiones.md",
+            "quote": "Lo observable por los manejadores es compatible con OS/2: convención `_System` con cuatro argumentos, estructuras y offsets de `bsexcpt.h`, un registro propio por manejador, orden LIFO, `ContextFlags` y `ExceptionAddress` observados, y el contexto modificado aplicado al continuar. La disposición física (debajo del ESP de la falla, alineada a 4) es propia y no observable. El monitor solo comprueba que el marco cae en memoria escribible y alineada (D-86, D-94); los límites de la pila de cada registro (`XCPT_BAD_STACK`) los comprueba el despachador con el TIB. Provisional: si el marco no se puede escribir, o un contexto a cargar tiene un selector inválido, el proceso termina con `TC_EXCEPTION` y el `codeResult` de la excepción original, sin evidencia de ArcaOS. Relación con OS/2 PPC: no aplica (ABI de x86)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d300",
+            "path": "docs/decisiones.md",
+            "quote": "Terminación y `XCPT_PROCESS_TERMINATE` (Spec H7b, P4)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d300-terminacion-provisional",
+            "path": "docs/decisiones.md",
+            "quote": "Primero se ejecutan las variantes nuevas de la sonda (`BUSCAR`, `DOSEXIT`, `NOCONT_HIJO`, `DIRECTO`); después se decide su semántica, con un punto de detención antes de R1. Hasta entonces `DosExit` no cambia, la interpretación de `NOCONT` queda abierta (dos lecturas: reemplazo de la no continuable, o aviso normal de terminación, `cp2.inf` `toc:858`) y la entrega asíncrona (`XCPT_ASYNC_PROCESS_TERMINATE`) sigue diferida (D-106). La regla de `codeResult` (16 bits bajos) sigue inferida. Relación con OS/2 PPC: no documentado."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d301",
+            "path": "docs/decisiones.md",
+            "quote": "Excepciones de señal (Spec H7b, P5)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d301-ordinales",
+            "path": "docs/decisiones.md",
+            "quote": "(1) Los ordinales 378 y 418 se verifican en el chat (D-04) antes de exportarlos."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d301-senal-sincrona",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Se implementa la semántica síncrona mínima verificable de `DosSetSignalExceptionFocus` y `DosAcknowledgeSignalException` (`cp1.inf` `toc:1755` a `toc:1760` y `toc:36` a `toc:41`): validación de parámetros, contador de foco por proceso, foco de la sesión y los códigos de retorno observados en ArcaOS con la sonda `SENALES`. Ningún retorno es incondicional. El estado vive en la personalidad (operaciones remotas de `os2proc`). (3) La entrega real de `XCPT_SIGNAL` se difiere conforme a D-106; mientras tanto ninguna señal se produce, y se documenta como desviación. Provisional: os2sel4 tiene una sola sesión, que hace de grupo de pantallas. Relación con OS/2 PPC: no documentado (búsqueda sin resultados en *A First Look*). Precisión del 1 de diciembre de 2026: (1) cumplido; verificados en el chat el 1 de diciembre de 2026 (D-04) con un lector propio de los registros IMPDEF (COMENT 0x88, clase 0xA0, subtipo 01) de `OS2DOC/os2toolkit45/lib/os2386.lib`, SHA-256 `60cb80db…bc4f1a3`: `DosSetSignalExceptionFocus` (y `DosSetSignalExceptionFoc`) @378 y `DosAcknowledgeSignalException` @418, de `DOSCALLS`, con sus alias `Dos32` y en mayúsculas; coinciden con la tabla de H6 R1."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d302",
+            "path": "docs/decisiones.md",
+            "quote": "Fallas por causa y revisión de D-279 (2) (Spec H7b, P6; precisa D-279)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d302-excepcion-provisional",
+            "path": "docs/decisiones.md",
+            "quote": "Provisional. Se aplican los valores observados por causa en la sonda `EXCEPCIONES` (H7 R0, sección 5.5): 0xC0000005 con `info0` 1 o 2 y la dirección en las fallas planas; 8 y el selector con RPL 0 sin descriptor o fuera de la GDT; 0 y −1 fuera del límite o en un segmento de solo lectura; 0xC000009B sin parámetros en la división. `XCPT_LIMIT_ACCESS` no se produce, porque ArcaOS no lo usó. Las causas solo documentadas se entregan con el código de `cp2.inf`, marcadas como no observadas. En las entradas de 16 bits, un puntero inválido entrega la fila de su causa, provisional para `VIOCALLS` y `KBDCALLS`; se agrega en `VIOKBD` un caso dual con selector inválido y manejador si es sencillo. No se generaliza más allá de la evidencia. Relación con OS/2 PPC: coincide en que la traducción es por causa en el servidor (D-297)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303",
+            "path": "docs/decisiones.md",
+            "quote": "Ruta común de terminación y `XCPT_PROCESS_TERMINATE` (Spec H7b, P4; precisa D-300 y D-299; afecta a D-250 en R3). Evidencia: H7b R0 (`docs/investigacion/h7b/2026-12-01/README.md`, `791af1b`; corridas `docs/investigacion/s0/2026-12-01b/` y `2026-12-01c/`)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-terminacion-provisional",
+            "path": "docs/decisiones.md",
+            "quote": "(1) Si la cadena no resuelve una excepción (fin de la cadena, o un manejador que continúa una no continuable), antes de terminar la cadena recibe `XCPT_PROCESS_TERMINATE` con banderas 1 (`EH_NONCONTINUABLE`) y después `XCPT_UNWIND` con banderas 0x16 (`EH_UNWINDING`, `EH_EXIT_UNWIND` y `EH_NESTED_CALL`), con el aviso como `NestedExceptionReportRecord`; el proceso termina con `TC_EXCEPTION` y los 16 bits bajos del número original (`BUSCAR`, `NOCONT_HIJO`; la regla de `codeResult` sigue inferida). `XCPT_NONCONTINUABLE_EXCEPTION` no se entrega: diferencia con `cp2.inf` `toc:857`, registrada sin calificar a ArcaOS (D-178)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-aviso-y-desenrollado",
+            "path": "docs/decisiones.md",
+            "quote": "(2) `DosExit(EXIT_PROCESS)` del hilo que llama entrega el mismo aviso y el mismo desenrollado, y termina con `TC_EXIT` y su código (`DOSEXIT`, `HIJO_DOSEXIT`)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-resultcodes",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Los `RESULTCODES` son los de la primera causa de terminación y se conservan:** un `DosExit` llamado durante la terminación no los cambia (`hijo_nocont`: 4 y 4660 con `DosExit(98)`)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-reentrada",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Reentrada:** un `DosExit` dentro del aviso produce un segundo aviso con banderas 0x11 (`EH_NONCONTINUABLE` y `EH_NESTED_CALL`) y después el desenrollado con banderas 6, y la terminación sigue [OBS]. Un estado de terminación por hilo, fijado en la primera entrada con la causa y los códigos, controla la reentrada; una reentrada más (un `DosExit` dentro del segundo aviso) no produce más avisos y termina con los códigos guardados [PROV, no observado]. Ningún camino reinicia la terminación ni entra en bucle."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-avisos-exit",
+            "path": "docs/decisiones.md",
+            "quote": "(5) **Orden de trabajo:** antes de modificar la terminación de S13 (D-250) se ejecutan las variantes duales `DOSEXIT_HILO` (`EXIT_THREAD` y un proceso con varios hilos; `toc:858` lo documenta, no está observado) y `LISTA` (aviso y rutinas de `DosExitList`: orden e interacción), y se evalúa la interacción con `DosExitList`; el resultado se presenta en un punto de detención antes de cambiar `DosExit`."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-asincronia-diferida",
+            "path": "docs/decisiones.md",
+            "quote": "(6) Sigue diferida la entrega asíncrona (`XCPT_ASYNC_PROCESS_TERMINATE`, D-106). Relación con OS/2 PPC: no documentado."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d303-aviso-en-toda-salida",
+            "path": "docs/decisiones.md",
+            "quote": "**Precisión de (2) y (5) (3 de diciembre de 2026, punto de detención de R3; `docs/investigacion/s0/2026-12-03/`, SHA-256 `9318775d…a6d6`).** El aviso (`XCPT_PROCESS_TERMINATE`, banderas 1) y el desenrollado (`XCPT_UNWIND`, banderas 0x16) se dan en toda salida del hilo que sale, no solo con `EXIT_PROCESS`: también con `EXIT_THREAD`, con el retorno de la función de un hilo y con el retorno de la entrada del EXE. [OBS] en siete casos, con sus `RESULTCODES`: `HIJO_HSALE` (hilo 2, `EXIT_THREAD`; 0 y 44), `HIJO_HRETORNA` (retorno de la función del hilo 2; 0 y 44), `HIJO_HPROCESO` (hilo 2, `EXIT_PROCESS`; 0 y 43), `HIJO_HPROC1` (hilo 1, `EXIT_PROCESS`, con el hilo 2 vivo; 0 y 47), `HIJO_HUNO` (único hilo, `EXIT_THREAD`; 0 y 45), `HIJO_HUNO_VIVO` (hilo 1, `EXIT_THREAD`, con el hilo 2 vivo; 0 y 46) y `HIJO_RETORNO` (retorno de la entrada; 0 y 49). Lo hace DOSCALLS antes del stub de `DosExit`; las fases de S13 no cambian. La reentrada durante una salida normal (un `DosExit`, una excepción sin resolver o una cadena inválida dentro del aviso) conserva la acción y el código de la primera causa, con la cota de (4) [PROV]. (6) sigue vigente: os2sel4 termina los demás hilos sin aviso, desviación registrada en D-106. `DosUnwindException` hacia un registro ausente termina el proceso [OBS `DESENR_AUSENTE`: errorlevel 99 y código 0026] con `TC_EXCEPTION` [INF] y 0x26, sin llamar al manejador [PROV]; reemplaza la decisión 2 de R1 de H7b."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d304",
+            "path": "docs/decisiones.md",
+            "quote": "Resultados de 378 y 418 (Spec H7b, R0; precisa D-301)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d304-senal-sincrona",
+            "path": "docs/decisiones.md",
+            "quote": "Se implementa la tabla observada en `SENALES` (`docs/investigacion/s0/2026-12-01b/`), separando lo probado de lo generalizado. **Probado [OBS]:** `SIG_UNSETFOCUS` con el contador en 0 da 300 y no escribe `*pulTimes`; `SIG_SETFOCUS` y `SIG_UNSETFOCUS` suben y bajan el contador del proceso y lo escriben; `flag` = 2 da 1, sin escribir ni cambiar el contador; la llamada 65536 de `SIG_SETFOCUS` da 650 sin escribir (la última correcta deja 0xFFFF); `pulTimes` nulo con `SIG_SETFOCUS` lanza 0xC0000005 de escritura (`on_bad_pointer` = excepción); `pulTimes` nulo con `SIG_UNSETFOCUS` y el contador en 0 da 300 sin excepción (el estado se valida antes que el puntero); 418 da 0 con 1, 3 y 4 y 209 con 0, 2, 5 y 0xFFFFFFFF, con foco y sin él, sin señal pendiente. **Generalizado [INF], documentado como tal en el mapa:** todo `flag` distinto de 0 y 1 da 1; toda señal distinta de 1, 3 y 4 da 209; el máximo del contador es 65535. **No se implementa:** 303 (`cp1.inf` `toc:1760`: solo aplicaciones PM). **Sigue [DESC], sin ampliar R0:** si el contador sube antes de la falla con `pulTimes` nulo; 418 con una señal pendiente (D-106). Relación con OS/2 PPC: no documentado."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d305",
+            "path": "docs/decisiones.md",
+            "quote": "Cadena fuera de orden y validaciones del despachador (Spec H7b, R0; precisa D-299)."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d305-cadena-fuera-de-orden",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **[OBS] `DESORDEN`:** si el registro siguiente de la cadena no está en una dirección superior a la del actual, ArcaOS llama solo al manejador del registro de `fs:[0]` y después termina el proceso en silencio, sin aviso, desenrollado ni mensaje, con `TC_EXIT` y `result` 0; `DosRaiseException` no vuelve. El despachador lo reproduce con esa regla."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d305-validacion-cadena",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Se **conservan** las comprobaciones de accesibilidad y de límites de memoria de D-299: el monitor valida el marco, y el despachador comprueba que cada registro sea legible y esté dentro de la pila del hilo según el TIB. El resultado de un registro inaccesible o fuera de la pila **no está observado**: es provisional (terminación con `TC_EXCEPTION` y el `codeResult` de la excepción original, sin aviso). `XCPT_BAD_STACK` no se presenta como comportamiento demostrado para esos casos, y `DESORDEN` no se interpreta como evidencia de que ArcaOS carezca de otras validaciones."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d305-hardware-provisional",
+            "path": "docs/decisiones.md",
+            "quote": "(3) La regla de (1) en las excepciones de hardware es provisional: solo se observó con `DosRaiseException`."
+          },
+          {
+            "authority": "normative",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-d305-banderas-desconocidas",
+            "path": "docs/decisiones.md",
+            "quote": "(4) Sigue [DESC] por qué ArcaOS termina con 0 y 0, y si `EH_STACK_INVALID` llega a algún manejador. Relación con OS/2 PPC: no documentado."
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-depende-h7",
+            "path": "docs/specs/H7b.md",
+            "quote": "- Depende de: etapa 1 de H7 cerrada (`8b666c2`)."
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-arcaos-pausa",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "con la VM de ArcaOS en pausa."
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-revision-ci",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "**Commit:** `1963605`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-mismo-binario",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "los\n  mismos que corrieron en ArcaOS."
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-direcciones-excluidas",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "no se comparan `pnulo.dir`, `puntero.dir`, los `info1` crudos"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-asincronia-excluida",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "`DOSEXIT_HILO` excluye las llamadas asíncronas"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-lista-excluida",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "`LISTA` no corre en os2sel4"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-ci",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "- **Resultado:** todos los pasos en verde, incluidos `run-A` y `run-B`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-excepciones",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "2. Coinciden 30 variantes de `EXCEPCIONES`, 3 de `SENALES` y `VIOKBDP`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-cadena",
+            "path": "docs/decisiones.md",
+            "quote": "| D-305 | Cadena fuera de orden y validaciones del despachador (Spec H7b, R0; precisa D-299). (1) **[OBS] `DESORDEN`:** si el registro siguiente de la cadena no está en una dirección superior a la del actual, ArcaOS llama solo al manejador del registro de `fs:[0]` y después termina el proceso en silencio, sin aviso, desenrollado ni mensaje, con `TC_EXIT` y `result` 0; `DosRaiseException` no vuelve. El despachador lo reproduce con esa regla. (2) Se **conservan** las comprobaciones de accesibilidad y de límites de memoria de D-299: el monitor valida el marco, y el despachador comprueba que cada registro sea legible y esté dentro de la pila del hilo según el TIB. El resultado de un registro inaccesible o fuera de la pila **no está observado**: es provisional (terminación con `TC_EXCEPTION` y el `codeResult` de la excepción original, sin aviso). `XCPT_BAD_STACK` no se presenta como comportamiento demostrado para esos casos, y `DESORDEN` no se interpreta como evidencia de que ArcaOS carezca de otras validaciones. (3) La regla de (1) en las excepciones de hardware es provisional: solo se observó con `DosRaiseException`. (4) Sigue [DESC] por qué ArcaOS termina con 0 y 0, y si `EH_STACK_INVALID` llega a algún manejador. Relación con OS/2 PPC: no documentado. | Aprobada (1 de diciembre de 2026) |"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-salida",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "6. `NOCONT_HIJO`, `REENTRADA2`, `REENTRADA_HILO`, `SIN_BUCLE`, `REENT_*`,"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-senales",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "7. y 8. `idl/os2/os2proc.toml`, `api/doscalls.toml` y la tabla de `SENALES`."
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-error-sel4-pendiente",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "el error de seL4 durante el informe de una falla no tiene prueba."
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-ciclos-manual",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "No hay una prueba\n     automática;"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-constantes-copiadas",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "no se leen de esos archivos"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-no-ciclos",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "    Se verificó por revisión manual el 3 de diciembre de 2026 sobre `1963605`:"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-regla-code-result",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "los 16 bits bajos de `codeResult`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-contador-desconocido",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "`PNULO1_CONTADOR`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-continuacion-pendiente",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "La continuación con selectores de la LDT"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-i1-abierta",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "- **I-1, temporizador:**"
+          },
+          {
+            "authority": "evidence",
+            "commit": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "id": "h7b-i2-abierta",
+            "path": "docs/investigacion/h7b/2026-12-03-r5/README.md",
+            "quote": "- **I-2, consola:**"
+          }
+        ],
+        "entities": [
+          {
+            "citation": "h7b-acta-spec",
+            "id": "H7b",
+            "schema_version": 1,
+            "status": "closed",
+            "title": "Spec H7b: entrega de excepciones (hito 7, etapa 2)",
+            "type": "spec"
+          },
+          {
+            "citation": "h7b-d297",
+            "id": "D-297",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Ruta de una falla de hardware",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d298",
+            "id": "D-298",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "API de excepciones",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d299",
+            "id": "D-299",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "ABI del manejador y marco en la pila",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d300",
+            "id": "D-300",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Terminación y `XCPT_PROCESS_TERMINATE`",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d301",
+            "id": "D-301",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Excepciones de señal",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d302",
+            "id": "D-302",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Fallas por causa y revisión de D-279 (2)",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d303",
+            "id": "D-303",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Ruta común de terminación y `XCPT_PROCESS_TERMINATE`",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d304",
+            "id": "D-304",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Resultados de 378 y 418",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-d305",
+            "id": "D-305",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Cadena fuera de orden y validaciones del despachador",
+            "type": "decision"
+          },
+          {
+            "citation": "h7b-ci",
+            "id": "E-H7b-ci",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "CI de cierre de H7b",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7b-excepciones",
+            "id": "E-H7b-excepciones",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "EXCEPCIONES, VIOKBDP y SENALES, comparación dual",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7b-cadena",
+            "id": "E-H7b-cadena",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "EXCEPCIONES-DESORDEN, observación en ArcaOS",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7b-salida",
+            "id": "E-H7b-salida",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Terminación del hilo que sale y código de primera causa",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7b-senales",
+            "id": "E-H7b-senales",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "SENALES, retornos síncronos cotejados",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7b-no-ciclos",
+            "id": "E-H7b-no-ciclos",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Revisión manual de os2proc_exception",
+            "type": "evidence"
+          }
+        ],
+        "issues": [
+          {
+            "citation": "h7b-error-sel4-pendiente",
+            "id": "h7b-prueba-error-sel4",
+            "kind": "incomplete_source",
+            "reason": "Falta prueba por inyección del error de seL4.",
+            "scopes": [
+              "fallas-de-comunicacion"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-297/fallas-de-comunicacion@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-constantes-copiadas",
+            "id": "h7b-constantes-copiadas",
+            "kind": "incomplete_source",
+            "reason": "Las constantes de las pruebas siguen copiadas, criterio 3.",
+            "scopes": [
+              "cierre"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "H7b"
+            ]
+          },
+          {
+            "citation": "h7b-ciclos-manual",
+            "id": "h7b-ciclos-prueba-automatica",
+            "kind": "incomplete_source",
+            "reason": "Revisión manual acotada a 1963605, criterio 4.",
+            "scopes": [
+              "ipc-acotado"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-297/ipc-acotado@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-direcciones-excluidas",
+            "id": "h7b-direccion-puntero",
+            "kind": "implementation_difference",
+            "reason": "Desviación de dirección en PNULO1 y VIOKBDP; conservar el alcance de la observación.",
+            "scopes": [
+              "excepcion-provisional"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-302/excepcion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-asincronia-excluida",
+            "id": "h7b-avisos-asincronos",
+            "kind": "implementation_difference",
+            "reason": "Otros hilos terminan sin aviso; entrega asíncrona fuera del alcance.",
+            "scopes": [
+              "asincronia-diferida"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-303/asincronia-diferida@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-regla-code-result",
+            "id": "h7b-code-result",
+            "kind": "incomplete_source",
+            "reason": "Los 16 bits bajos de codeResult siguen como regla inferida.",
+            "scopes": [
+              "code-result"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-303/terminacion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-contador-desconocido",
+            "id": "h7b-contador-pnulo1",
+            "kind": "incomplete_source",
+            "reason": "Falta observación del contador cuando falla la escritura del resultado.",
+            "scopes": [
+              "senal-sincrona"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-304/senal-sincrona@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-continuacion-pendiente",
+            "id": "h7b-continuacion-16-bits",
+            "kind": "implementation_difference",
+            "reason": "Continuación con selectores LDT y en código de 16 bits pendiente.",
+            "scopes": [
+              "abi-y-marco"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-299/abi-y-marco@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5"
+            ]
+          },
+          {
+            "citation": "h7b-i1-abierta",
+            "id": "h7b-i1",
+            "kind": "experimental_difference",
+            "reason": "Incidencia abierta al cerrar H7b.",
+            "scopes": [
+              "cierre"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "H7b"
+            ]
+          },
+          {
+            "citation": "h7b-i2-abierta",
+            "id": "h7b-i2",
+            "kind": "experimental_difference",
+            "reason": "Incidencia abierta al cerrar H7b.",
+            "scopes": [
+              "cierre"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "H7b"
+            ]
+          }
+        ],
+        "provisions": [
+          {
+            "citation": "h7b-d297-ruta-monitor",
+            "decision": "D-297",
+            "id": "D-297/ruta-monitor@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "ruta-monitor",
+            "owner": "D-297",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "ruta-monitor"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d297-politica-os2",
+            "decision": "D-297",
+            "id": "D-297/politica-os2@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "politica-os2",
+            "owner": "D-297",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "politica-os2"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d297-ipc-acotado",
+            "decision": "D-297",
+            "id": "D-297/ipc-acotado@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "ipc-acotado",
+            "owner": "D-297",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "ipc-acotado"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d297-fallas-de-comunicacion",
+            "decision": "D-297",
+            "id": "D-297/fallas-de-comunicacion@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "fallas-de-comunicacion",
+            "owner": "D-297",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "fallas-de-comunicacion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d298-api-local",
+            "decision": "D-298",
+            "id": "D-298/api-local@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "api-local",
+            "owner": "D-298",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "api-local"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d299-abi-y-marco",
+            "decision": "D-299",
+            "id": "D-299/abi-y-marco@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "abi-y-marco",
+            "owner": "D-299",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "abi-y-marco"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d300-terminacion-provisional",
+            "decision": "D-300",
+            "id": "D-300/terminacion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "terminacion-provisional",
+            "owner": "D-300",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "terminacion-provisional"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d301-ordinales",
+            "decision": "D-301",
+            "id": "D-301/ordinales@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "ordinales",
+            "owner": "D-301",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "ordinales"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d301-senal-sincrona",
+            "decision": "D-301",
+            "id": "D-301/senal-sincrona@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "senal-sincrona",
+            "owner": "D-301",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "senal-sincrona"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d302-excepcion-provisional",
+            "decision": "D-302",
+            "id": "D-302/excepcion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "excepcion-provisional",
+            "owner": "D-302",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "excepcion-provisional"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h7b-d303-terminacion-provisional",
+            "decision": "D-303",
+            "id": "D-303/terminacion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "terminacion-provisional",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "terminacion-provisional",
+              "code-result"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d303-aviso-y-desenrollado",
+            "decision": "D-303",
+            "id": "D-303/aviso-y-desenrollado@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "aviso-y-desenrollado",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "aviso-y-desenrollado"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d303-resultcodes",
+            "decision": "D-303",
+            "id": "D-303/resultcodes@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "resultcodes",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "resultcodes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d303-reentrada",
+            "decision": "D-303",
+            "id": "D-303/reentrada@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "reentrada",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "reentrada"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d303-avisos-exit",
+            "decision": "D-303",
+            "id": "D-303/avisos-exit@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "avisos-exit",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "avisos-exit"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d303-asincronia-diferida",
+            "decision": "D-303",
+            "id": "D-303/asincronia-diferida@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "asincronia-diferida",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "asincronia-diferida"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d303-aviso-en-toda-salida",
+            "decision": "D-303",
+            "id": "D-303/aviso-en-toda-salida@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "aviso-en-toda-salida",
+            "owner": "D-303",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "aviso-en-toda-salida",
+              "aviso-y-desenrollado",
+              "avisos-exit"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d304-senal-sincrona",
+            "decision": "D-304",
+            "id": "D-304/senal-sincrona@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "senal-sincrona",
+            "owner": "D-304",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "senal-sincrona"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d305-cadena-fuera-de-orden",
+            "decision": "D-305",
+            "id": "D-305/cadena-fuera-de-orden@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "cadena-fuera-de-orden",
+            "owner": "D-305",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "cadena-fuera-de-orden"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d305-validacion-cadena",
+            "decision": "D-305",
+            "id": "D-305/validacion-cadena@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "validacion-cadena",
+            "owner": "D-305",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "validacion-cadena"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7b-d305-hardware-provisional",
+            "decision": "D-305",
+            "id": "D-305/hardware-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "hardware-provisional",
+            "owner": "D-305",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "hardware-provisional"
+            ],
+            "status": "provisional"
+          },
+          {
+            "citation": "h7b-d305-banderas-desconocidas",
+            "decision": "D-305",
+            "id": "D-305/banderas-desconocidas@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "key": "banderas-desconocidas",
+            "owner": "D-305",
+            "revision": "07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "schema_version": 1,
+            "scopes": [
+              "banderas-desconocidas"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": [
+          {
+            "citation": "h7b-d297",
+            "id": "h7b-d297-spec",
+            "origin": "D-297",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d298",
+            "id": "h7b-d298-spec",
+            "origin": "D-298",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d299",
+            "id": "h7b-d299-spec",
+            "origin": "D-299",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d300",
+            "id": "h7b-d300-spec",
+            "origin": "D-300",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d301",
+            "id": "h7b-d301-spec",
+            "origin": "D-301",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d302",
+            "id": "h7b-d302-spec",
+            "origin": "D-302",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d303",
+            "id": "h7b-d303-spec",
+            "origin": "D-303",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d304",
+            "id": "h7b-d304-spec",
+            "origin": "D-304",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d305",
+            "id": "h7b-d305-spec",
+            "origin": "D-305",
+            "provenance": "explicit",
+            "target": "H7b",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d302-excepcion-provisional",
+            "extent": "partial",
+            "id": "h7b-d302-precisa-d279",
+            "origin": "D-302/excepcion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "scopes": [
+              "excepcion-provisional"
+            ],
+            "target": "D-279/puntero-invalido@8e947407f329fc7ec0fe8579075c7ab3aed059f0",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d303-terminacion-provisional",
+            "extent": "partial",
+            "id": "h7b-d303-precisa-d300",
+            "origin": "D-303/terminacion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "scopes": [
+              "terminacion-provisional"
+            ],
+            "target": "D-300/terminacion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d304-senal-sincrona",
+            "extent": "partial",
+            "id": "h7b-d304-precisa-d301",
+            "origin": "D-304/senal-sincrona@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "scopes": [
+              "senal-sincrona"
+            ],
+            "target": "D-301/senal-sincrona@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d303-aviso-en-toda-salida",
+            "extent": "partial",
+            "id": "h7b-d303-precisa-aviso-y-desenrollado",
+            "origin": "D-303/aviso-en-toda-salida@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "scopes": [
+              "aviso-y-desenrollado"
+            ],
+            "target": "D-303/aviso-y-desenrollado@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-d303-aviso-en-toda-salida",
+            "extent": "partial",
+            "id": "h7b-d303-precisa-avisos-exit",
+            "origin": "D-303/aviso-en-toda-salida@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "scopes": [
+              "avisos-exit"
+            ],
+            "target": "D-303/avisos-exit@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-depende-h7",
+            "id": "h7b-depende-etapa-1",
+            "origin": "H7b",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "depends_on",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-ci",
+            "id": "h7b-ci-evidencia-1",
+            "origin": "H7b",
+            "provenance": "explicit",
+            "target": "E-H7b-ci",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-excepciones",
+            "id": "h7b-excepciones-evidencia-1",
+            "origin": "D-299/abi-y-marco@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-excepciones",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-excepciones",
+            "id": "h7b-excepciones-evidencia-2",
+            "origin": "D-302/excepcion-provisional@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-excepciones",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-cadena",
+            "id": "h7b-cadena-evidencia-1",
+            "origin": "D-305/cadena-fuera-de-orden@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-cadena",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-salida",
+            "id": "h7b-salida-evidencia-1",
+            "origin": "D-303/resultcodes@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-salida",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-salida",
+            "id": "h7b-salida-evidencia-2",
+            "origin": "D-303/reentrada@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-salida",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-senales",
+            "id": "h7b-senales-evidencia-1",
+            "origin": "D-304/senal-sincrona@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-senales",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7b-no-ciclos",
+            "id": "h7b-no-ciclos-evidencia-1",
+            "origin": "D-297/ipc-acotado@07973d1fd09cee60acebf6d1d7d53c9d2cf436d5",
+            "provenance": "explicit",
+            "target": "E-H7b-no-ciclos",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    }
+  ],
+  "version": 1
+}

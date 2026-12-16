@@ -116,3 +116,29 @@ make -C test/review -f s12.mk run > out/review-s12-objects.log 2>&1
 Las comprobaciones expresan el comportamiento correcto y deben pasar tras
 una corrección. Una falla de compilación o infraestructura también produce
 un retorno distinto de cero; comprobar siempre el log.
+
+## Revisión de H7 y H7b
+
+Desde la raíz del repositorio, con los encabezados y demultiplexores
+generados en `out/gen` por `scripts/stubgen.sh`:
+
+```sh
+review="$PWD/out/review-h7-h7b-2026-12-10"
+gen="$PWD/out/gen"
+make -C test/objects OUT="$review/objects" all
+cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined \
+  -fno-sanitize-recover=all -Iservers/objects -Itest/host -Ilib/srvloop \
+  -I"$gen/include" -I"$gen/client" -I"$gen/servers/objects" \
+  test/review/h7_herencia.c "$review/objects/objects.o" servers/objects/tabla.c \
+  "$gen/servers/objects/gen_objects_demux.c" \
+  "$gen/servers/objects/gen_proclife_demux.c" -o "$review/h7_herencia"
+cc -std=c11 -Wall -Wextra -Werror -Wno-unknown-pragmas -O1 -g \
+  -fsanitize=address,undefined -fno-sanitize-recover=all \
+  test/review/h7b_primera_causa.c -o "$review/h7b_primera_causa"
+"$review/h7_herencia"
+"$review/h7b_primera_causa"
+```
+
+Ambos casos devuelven 1 cuando reproducen sus fallos en el árbol revisado.
+Los resultados esperados y observados están en el
+[informe de H7 y H7b](../../docs/revision-bugs/h7-h7b-2026-12-10.md).

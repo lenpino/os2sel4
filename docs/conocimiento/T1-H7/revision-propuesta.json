@@ -1,0 +1,1903 @@
+{
+  "delta_sha256": "ad8caf93b28e695db3d6d439566b834f8d093b8302adcc2802a896bd2011893d",
+  "units": [
+    {
+      "audit_events": [],
+      "candidates": [],
+      "changes": [
+        "eab8c7df2bcc05b3f87f355ef889bec485303e79dfa2ac80e3b181bfd8bb0960",
+        "3979c11c5490412cd779ceb2ea9d4130d22e7d1e7fafddfb6998deabf1bf3091"
+      ],
+      "dependencies": [],
+      "evidence": [
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [
+            "h7-exclusion-unidades"
+          ],
+          "relation": "h7-abreexe-evidencia-1",
+          "run": {
+            "result": "h7-abreexe"
+          },
+          "scopes": [
+            "retenciones"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [],
+          "relation": "h7-hijos-evidencia-1",
+          "run": {
+            "result": "h7-hijos"
+          },
+          "scopes": [
+            "padre-hijo"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [],
+          "relation": "h7-hijos-evidencia-2",
+          "run": {
+            "result": "h7-hijos"
+          },
+          "scopes": [
+            "observacion-ruta-y-entorno"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [
+            "h7-exclusiones-dup",
+            "h7-exclusiones-salida"
+          ],
+          "relation": "h7-herencia-evidencia-1",
+          "run": {
+            "result": "h7-herencia"
+          },
+          "scopes": [
+            "redireccion"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [
+            "h7-exclusiones-dup",
+            "h7-exclusiones-salida"
+          ],
+          "relation": "h7-herencia-evidencia-2",
+          "run": {
+            "result": "h7-herencia"
+          },
+          "scopes": [
+            "duplicar-y-heredar"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [
+            "h7-exclusiones-salida"
+          ],
+          "relation": "h7-pipes-evidencia-1",
+          "run": {
+            "result": "h7-pipes"
+          },
+          "scopes": [
+            "observacion-capacidad-y-atomicidad"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [
+            "h7-exclusiones-salida"
+          ],
+          "relation": "h7-pipes-evidencia-2",
+          "run": {
+            "result": "h7-pipes"
+          },
+          "scopes": [
+            "peer-closed"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [],
+          "relation": "h7-lanza-evidencia-1",
+          "run": {
+            "result": "h7-lanza"
+          },
+          "scopes": [
+            "redireccion"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [],
+          "relation": "h7-ci-evidencia-1",
+          "run": {
+            "result": "h7-ci",
+            "revision": "h7-revision-ci"
+          },
+          "scopes": [
+            "cierre-de-rondas"
+          ]
+        },
+        {
+          "conditions": [
+            "h7-arcaos-pausa"
+          ],
+          "exceptions": [],
+          "relation": "h7-ci-evidencia-2",
+          "run": {
+            "result": "h7-ci",
+            "revision": "h7-revision-ci"
+          },
+          "scopes": [
+            "cierre"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h7-volumenes-evidencia-1",
+          "run": {
+            "result": "h7-volumenes"
+          },
+          "scopes": [
+            "cargador-transitorio"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h7-vida-recursos-evidencia-1",
+          "run": {
+            "result": "h7-vida-recursos"
+          },
+          "scopes": [
+            "herencia-atomica"
+          ]
+        },
+        {
+          "conditions": [],
+          "exceptions": [],
+          "relation": "h7-vida-recursos-evidencia-2",
+          "run": {
+            "result": "h7-vida-recursos"
+          },
+          "scopes": [
+            "salida-de-proceso"
+          ]
+        }
+      ],
+      "id": "h7-cierre",
+      "impacts": [],
+      "records": {
+        "citations": [
+          {
+            "authority": "approved_spec",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-acta-spec",
+            "path": "docs/specs/H7.md",
+            "quote": "- Estado: **etapa 1 cerrada** (1 de diciembre de 2026); R0 a R6 hechos."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d280",
+            "path": "docs/decisiones.md",
+            "quote": "Bootfs como volumen de `files` y cargador transitorio (Spec SF, A1 y A4; precisa D-53, D-140 y D-149)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d280-bootfs-solo-lectura",
+            "path": "docs/decisiones.md",
+            "quote": "(1) El bootfs (CPIO de D-53) es un volumen de solo lectura de `files`; la root task también lo mapea en solo lectura en `files`, con un único lector CPIO. Con esto, un programa puede abrir su propio ejecutable (necesidad de H6b, `wtouch`). Cómo presenta `C:` los volúmenes se decide en el hito 7. D-140 se precisa: «cargado desde el *bootfs*» se refiere al ELF de `files`, no a su contenido."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d280-cargador-transitorio",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Transitorio durante el hito 7: el cargador sigue leyendo el CPIO mapeado en `os2` (D-149, D-201). Invariante: el cargador y `DosOpen` ven los mismos bytes para el mismo nombre; por eso ningún otro volumen puede ocultar en la unidad un nombre del bootfs mientras dure esta lectura directa."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d280-cargador-objetivo",
+            "path": "docs/decisiones.md",
+            "quote": "(3) Objetivo: el cargador pasa a ser cliente del servicio lógico de archivos, sin cambiar la semántica que ven las aplicaciones; la migración requiere una decisión con su mecanismo (respuesta diferida en `os2`, D-201). Relación con OS/2 PPC: coincide en el destino; en PPC el Boot-PFS está dentro de File Services y el cargador es un cliente más (*A First Look*, sección 3.3, físicas 62 a 66, impresas 40 a 44; procedencia inferida); (2) es una desviación transitoria. Revisión externa del 24 de noviembre de 2026 considerada (invariante y objetivo)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d281",
+            "path": "docs/decisiones.md",
+            "quote": "Apertura neutral en `files` (Spec SF, A2; precisa D-140 y D-256)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d281-apertura-neutral",
+            "path": "docs/decisiones.md",
+            "quote": "Las acciones de apertura, los modos de acceso y los de compartir que recibe `files` por `objref.open` son conceptos neutros con nombres propios, definidos en la IDL; la fachada OS/2 traduce los bits de `DosOpen` a esos conceptos y los estados a APIRET. Hoy `lib/files` usa la disposición de bits de la API como codificación neutra (`lib/files/README.md`); el cambio no altera el comportamiento observado ni los contratos de D-254 y D-255. `objects` sigue sin interpretar la apertura (D-256, 2). Los handles siguen en `objects` (D-124); `files` administra objetos abiertos, no handles. Relación con OS/2 PPC: coincide con la separación entre la biblioteca de la personalidad, que no es parte del marco, y el LFS (`PHYFSREF.INF`, `toc:15`, procedencia desconocida, confirmada por *A First Look*, física 63, impresa 41)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d282",
+            "path": "docs/decisiones.md",
+            "quote": "Reglas de nombres por volumen (Spec SF, A3; precisa D-116 y D-140)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d282-nombres-por-volumen",
+            "path": "docs/decisiones.md",
+            "quote": "Las reglas de nombres son capacidades de cada volumen, en tres partes separadas: conservación del nombre escrito, comparación entre nombres y nombres y longitudes admitidos. La fachada no convierte a mayúsculas: pasa el nombre como lo escribió el programa y el volumen aplica su regla. Para bootfs y RAM, las reglas actuales (insensibilidad a mayúsculas ASCII) se mantienen como reglas del volumen; la conservación se fija en la spec del hito 7. La semántica de FAT y HPFS se determina con documentación primaria y sondas en ArcaOS cuando entre su PFS; las fuentes secundarias sirven de ejemplo, no de evidencia (D-04). Relación con OS/2 PPC: coincide; las diferencias entre PFS son propias de cada uno (*A First Look*, física 65, impresa 43)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d283",
+            "path": "docs/decisiones.md",
+            "quote": "Alcance de archivos del hito 7 (Spec SF, A6; precisa D-260)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d283-contratos-volumenes",
+            "path": "docs/decisiones.md",
+            "quote": "El hito 7 deja la arquitectura de varios volúmenes: contratos de espacio de nombres, volúmenes, apertura, lectura, cierre, identidad de los objetos abiertos y directorios, con LFS y PFS como módulos de `servers/files`, sin servidores ni IPC nuevos. Implementa los volúmenes bootfs (solo lectura) y RAM, y prueba lo implementado. Acceso y compartición se conservan como están (D-254, D-256); no se rediseñan. La interfaz LFS ↔ PFS entrega copias a búferes del llamador, no punteros a datos residentes, para que el pager (D-19) pueda agregarse después. FAT, HPFS y el pager quedan para después; `files` sigue síncrono hasta el primer PFS con E/S de disco (D-255, 4; D-256, 5). Relación con OS/2 PPC: LFS, pager y PFS forman una sola tarea (*A First Look*, física 62, impresa 40); el pager se difiere."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d284",
+            "path": "docs/decisiones.md",
+            "quote": "Etapas del hito 7 (Spec H7, P1; precisa D-260)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d284-cierre-por-etapas",
+            "path": "docs/decisiones.md",
+            "quote": "Etapa 1, H7: volúmenes (D-280 a D-283), procesos hijos, herencia de handles y pipes anónimos. Etapa 2, H7b: entrega de excepciones (D-105), con la traducción de las violaciones de EPT por causa y la revisión de D-279 (2). Las excepciones no bloquean la etapa 1. R0 de H7 puede reunir evidencia para las dos etapas, pero los criterios de cierre de cada etapa son separados: H7 se cierra sin resolver las excepciones. Antes de R0 se corrige el texto de A8.2 según D-278 (3) (P0, inconsistencia documental, no decisión nueva). Relación con OS/2 PPC: no aplica (plan)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d285",
+            "path": "docs/decisiones.md",
+            "quote": "Servidor neutral de pipes (Spec H7, P2)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d285-servidor-diferido",
+            "path": "docs/decisiones.md",
+            "quote": "Los pipes anónimos los implementa un servidor nuevo `pipes`, neutral y con respuestas diferidas (`srvloop`): una lectura de un pipe vacío o una escritura en uno lleno esperan sin bloquear a otros clientes. Implementa `io`, `objref`, `xfer` y `proclife`. Propiedad de los recursos: `objects` administra la identidad y los handles (D-124); `pipes` administra los extremos, los búferes y las operaciones del pipe, y no duplica la gestión de handles; `os2` no participa en la E/S del pipe. La semántica (fin de datos, escritura sin lectores, tamaño del búfer) la fija la sonda `PIPES`. Opciones descartadas: pipes dentro de `files`, que reabre D-255 (4), y pipes en `os2`, contra D-97. Relación con OS/2 PPC: coincide; el servidor de pipes es neutral y la biblioteca de emulación agrega lo propio de OS/2 (*A First Look*, sección 3.4, física 70, impresa 48; sección 4.1.3.7, física 86, impresa 64; procedencia inferida). Pipes con nombre, peek y semáforos asociados, fuera del hito 7."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d286",
+            "path": "docs/decisiones.md",
+            "quote": "Procesos hijos (Spec H7, P3 y P5; precisa D-26)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d286-padre-hijo",
+            "path": "docs/decisiones.md",
+            "quote": "(1) La relación padre-hijo, `RESULTCODES`, los modos `EXEC_*` y `DosWaitChild` están en la personalidad (`os2`); `proc` sigue neutral (D-112) y avisa la salida por `proclife`. Los procesos de `startup` siguen sin padre (D-147)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d286-espera-diferida",
+            "path": "docs/decisiones.md",
+            "quote": "(2) `EXEC_SYNC` y `DosWaitChild` con espera son respuestas diferidas del bucle de `os2`, como D-26, sin hilos nuevos (D-201); la latencia de la carga del hijo en el bucle se mide en R2."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d286-semantica-sonda",
+            "path": "docs/decisiones.md",
+            "quote": "(3) La semántica (códigos de terminación, hijo que termina antes de la espera, padre que termina con hijos vivos) la fija la sonda `HIJOS`. Relación con OS/2 PPC: coincide; el componente de tareas del servidor OS/2 crea el proceso y guarda el PTDA (*A First Look*, sección 4.1.3.3, física 81, impresa 59; procedencia inferida)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d287",
+            "path": "docs/decisiones.md",
+            "quote": "Herencia de handles (Spec H7, P4; precisa D-124 y D-126)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d287-herencia-por-indice",
+            "path": "docs/decisiones.md",
+            "quote": "(1) `objects.inherit(padre, hijo)` instala en el hijo una referencia válida por cada handle heredable del padre, con el mismo índice, y avisa al dueño con `objref.add` (D-122); no es una copia de números de handle. La personalidad indica qué es heredable según la semántica de OS/2 (`OPEN_FLAGS_NOINHERIT` y `DosSetFHState`, fijados por la sonda `HERENCIA`); `objects` no la interpreta."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d287-herencia-atomica",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Todo o nada: si un `objref.add` falla, `objects` retira las referencias ya instaladas en el hijo (con `objref.drop`) y la creación del proceso falla; el hijo no queda con una tabla incompleta ni el dueño con referencias huérfanas."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d287-redireccion",
+            "path": "docs/decisiones.md",
+            "quote": "(3) Los handles 0 a 2 del hijo vienen del padre por herencia, de modo que se conserva la redirección hecha por el padre; `objects.install` hacia la consola (D-126) queda para los procesos sin padre. La prueba incluye un padre que redirigió 0 a 2."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d287-duplicacion-referencias",
+            "path": "docs/decisiones.md",
+            "quote": "(4) `DosDupHandle` usa la misma instalación con `objref.add`. Relación con OS/2 PPC: es una adaptación; en PPC la tabla de handles de archivo es del cliente (*A First Look*, sección 4.1.3.1, física 80, impresa 58); aquí la tabla está en `objects` (D-126, D-256)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d288",
+            "path": "docs/decisiones.md",
+            "quote": "Unidades del hito 7 (Spec H7, P7; precisa D-152 y D-280, 1)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d288-unidades-y-rutas",
+            "path": "docs/decisiones.md",
+            "quote": "`C:` es el volumen `ram`, como hasta ahora, y `D:` es el volumen `bootfs`, de solo lectura. La letra `D:` es una asignación interna de os2sel4, no un comportamiento observado en ArcaOS. La ruta de un programa cargado del bootfs (D-152) y la que informa `DosQueryModuleName` pasan a ser `D:\\<NOMBRE>`, y `DosOpen` de esa ruta abre el mismo archivo, como observó `ABREEXE` en ArcaOS (H7 R0, `docs/investigacion/h7/2026-11-24/`, sección 6): ruta completa en mayúsculas; con el EXE en ejecución, solo lectura con «deny write» o «deny none» (los demás modos, 32). Sin unión de volúmenes, el invariante de D-280 (2) se cumple sin regla de ocultamiento. No cambian el directorio actual `C:\\` (D-254, 4) ni `QSV_BOOT_DRIVE` = 3 (observado); la ruta de `pObjname` de D-203 sigue la nueva ruta del módulo. Riesgo a medir con N4: un programa que busque archivos propios en el directorio actual y no junto a su ejecutable. Relación con OS/2 PPC: sin dato."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d289",
+            "path": "docs/decisiones.md",
+            "quote": "Ejecutables en uso: retenciones de `files` (Spec H7, R1; precisa D-280 y D-286). Evidencia: `ABREEXE` en ArcaOS (H7 R0, sección 6): con el EXE en ejecución, `DosOpen` solo admite lectura con «deny write» o «deny none»; los demás modos dan 32."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d289-retenciones",
+            "path": "docs/decisiones.md",
+            "quote": "(1) `files` tiene una operación neutral nueva para retener un archivo en nombre de un proceso, con acceso y modo de compartir. Una retención no es un handle: no la administra `objects`, no usa rangos de handles ni la tabla de `objref`, y el programa no la ve. Participa en las mismas comprobaciones de acceso y compartición que un archivo abierto, en los dos sentidos (D-254, 2). (2) Identidad: la retención se asocia al archivo dentro del volumen, no al texto de la ruta; distintas rutas o combinaciones de mayúsculas (D-282) no la eluden. (3) Ciclo de vida: `os2` retiene el EXE y cada DLL del proceso (lectura con «deny write») después de `proc.create` y antes de arrancar el primer hilo. La validación previa a la creación (D-203) no toma retenciones. Si falla cualquier paso posterior, la terminación del proceso libera todas las retenciones con `proclife.exit`, el mismo mecanismo de recuperación de la carga; no hay gestor de transacciones nuevo. Al terminar el proceso, `proclife.exit` las libera. `files` no llama a nadie (D-256, 3). (4) Escribir en un archivo del bootfs que no está en uso da 5 (`ERROR_ACCESS_DENIED`): desviación provisional, sin observación de ArcaOS; se observa con un CD o una ISO si están disponibles. (5) Costo: una llamada de `os2` a `files` por módulo cargado, fuera del camino de las API; se mide en R2. (6) Pendiente, no aplicable con el bootfs de solo lectura: si un EXE de `ram` o de FAT estuviera abierto para escritura, la retención fallaría después de crear el proceso, y D-203 daría APIRET 0 con `RESULTCODES` donde ArcaOS probablemente devuelve 32; se decide cuando haya ejecutables fuera del bootfs. Opción descartada: tratar todo el bootfs como en uso, una regla estática que no sirve para ram ni FAT. Relación con OS/2 PPC: sin dato."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d290",
+            "path": "docs/decisiones.md",
+            "quote": "Argumentos de longitud variable de `DosExecPgm` (Spec H7, R2; precisa D-222 y D-224)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d290-bloque-y-validacion",
+            "path": "docs/decisiones.md",
+            "quote": "(1) Una conversión nueva del monitor, en la tabla cerrada de `stubgen`, lee del padre `pName`, `pArg` y `pEnv`, valida con el mapa de páginas (D-86, D-94) y arma un solo campo `bytes`: `pName\\0`, `pArg` y `pEnv`, cada lista con su doble cero, sin canonizar nada. Antes de enviar, garantiza que `pName` termina en `\\0`, que `pArg` y `pEnv` tienen sus terminadores con el doble cero, que ninguna lectura supera el máximo y que la suma de tamaños se calcula sin desbordamiento; si el bloque está incompleto o es inválido, no se inicia la creación del hijo. El bloque es completo y autocontenido: `os2` nunca vuelve a leer los punteros originales del padre."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d290-entorno-vigente",
+            "path": "docs/decisiones.md",
+            "quote": "(2) Con `pEnv` = 0, la conversión empaqueta el entorno vigente del padre (el bloque al que apunta su PIB), no una copia guardada en `os2`; que OS/2 use el contenido vigente es una inferencia."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d290-ventana-vigencia",
+            "path": "docs/decisiones.md",
+            "quote": "(3) `os2` pasa a `window = true`. `stubgen` admite `window` solo en esa operación de `os2proc`, nombrada en la IDL; no es una autorización general para `os2/`, y las pruebas negativas lo comprueban. El límite de confianza no cambia: la personalidad ya mapea la memoria de los procesos para cargarlos (D-82)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d290-copia-antes-de-espera",
+            "path": "docs/decisiones.md",
+            "quote": "(4) Invariante: ninguna ejecución diferida conserva referencias a la ventana ni a sus datos originales. `os2` incorpora el bloque al estado propio del hijo mientras procesa la petición, antes de diferir la respuesta de `EXEC_SYNC`; no toca la ventana mientras espera al hijo ni después de un `time.drop` o de la detención del hilo (D-252). Se verifica con pruebas."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d290-limite-y-resultcodes",
+            "path": "docs/decisiones.md",
+            "quote": "(5) Límite técnico actual, no de OS/2: el bloque entra en una ventana (16 KB, D-253). Si es mayor, `DosExecPgm` devuelve un error provisional, documentado como desviación; el APIRET no está elegido como definitivo, porque ArcaOS no está observado, y el límite semántico de OS/2 para estos parámetros no está establecido. La fragmentación se evalúa solo con evidencia de un programa real. (6) `pRes` sale por un `ptr` de 8 bytes con dos salidas `u32`; `struct` no se extiende a `os2/`. Opciones descartadas: solo el búfer de IPC (440 bytes, límite artificial), varias operaciones o trozos fuera de `core/` (contra D-62) y la lectura de la memoria del padre por `os2` con la ventana de carga (marshalling a mano, contra D-32). Relación con OS/2 PPC: no aplica (mecanismo interno)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d291",
+            "path": "docs/decisiones.md",
+            "quote": "Datos de `DosExecPgm` que D-290 no cubría (Spec H7, R2; precisa D-203, D-283 y D-290). Corrige D-290 (2): os2sel4 no tiene PIB; la dirección del entorno solo la guarda `os2`."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d291-entorno-vigente",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Entorno del padre.** `thread_start` devuelve también la dirección del bloque de entorno. Es un dato único del proceso: todos sus hilos reciben el mismo valor, que no cambia mientras el proceso vive; lo vigente es el contenido, que la conversión lee en cada `DosExecPgm`. No se crean un PIB ni `DosGetInfoBlocks`."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d291-formato-bloque",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Formato del bloque** (precisa D-290, 1): una palabra de cabecera con la bandera «`pEnv` dado». Sin la bandera, el bloque lleva `pName\\0`, `pArg` y el entorno del padre, que sirve al hijo y a la búsqueda por PATH. Con la bandera, lleva `pName\\0`, `pArg`, el entorno del hijo y después el del padre, de modo que `os2` nunca lee la memoria del padre. Sin versiones ni longitudes. La spec fija sin ambigüedad cada lista (sus cadenas terminadas en cero y un cero final), la lista vacía, si `pArg` = 0 se distingue de una lista vacía, y el límite total, que es el de D-290 (5) para el bloque completo; cada regla tiene su prueba en el borde. Siguen las validaciones de D-290 (1) para cada lista."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d291-busqueda-y-path",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Búsqueda en el directorio actual.** Operación neutral nueva del protocolo `files` (`core/`, `callers = [\"personality\"]`) que responde si un nombre existe en un volumen, sin semántica de OS/2 (contratos de D-283). Si el EXE aparece en `C:\\` (`ram`), `DosExecPgm` devuelve un error provisional, documentado como desviación hasta que el cargador lea por `files` (D-280, 2), como el pendiente de D-289 (6). Se respeta el orden: directorio actual y después PATH."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d291-pobjname",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **`pObjname`.** La operación de `os2proc` responde `OK` en el transporte, con dos salidas: un `apiret` explícito y `pObjname`; el mapa traduce el `apiret`. Así D-128 no necesita excepción: el transporte termina bien y la operación de OS/2 puede fallar con `pObjname` lleno, como pide D-203. `pObjname` es una salida `bytes` en el mensaje, sin ventana, copiada como máximo hasta `cbObjname` (D-224, 2); `stubgen` admite este segundo `bytes` solo en esa operación, nombrada, con pruebas negativas. Una prueba comprueba que con `apiret` distinto de 0 el contenido llega completo hasta `cbObjname`. Relación con OS/2 PPC: no aplica (mecanismo interno)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d291-observacion-ruta-y-entorno",
+            "path": "docs/decisiones.md",
+            "quote": "Precisión del 29 de noviembre de 2026 (sonda `HIJOS` en ArcaOS, casos `rutas` y `vigente`): (a) el texto que sigue al bloque de entorno del hijo es la especificación completa y resuelta del EXE, igual a la de `DosQueryModuleName` (`Y:\\S0\\HIJOS.EXE` con `pName` = `HIJOS.EXE`), de modo que `cp1.inf` `toc:451` prevalece sobre `toc:453`; queda verificada la semántica, y `D:\\<NOMBRE>` es su forma en os2sel4 (D-288), no un valor observado; (b) con `pEnv` = 0, el hijo recibe el contenido vigente del entorno del padre, también cuando lo lanza un segundo hilo: lo que D-290 (2) dejó como inferencia queda respaldado por observación."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d292",
+            "path": "docs/decisiones.md",
+            "quote": "La personalidad con ventana y D-223 (Spec H7, R2; precisa D-223 y D-290)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d292-ventana-vigencia",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Exención acotada.** `os2` queda eximida de D-223"
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d292-autoridad-vida-util",
+            "path": "docs/decisiones.md",
+            "quote": "(2) a (4) (`xfer`, drenaje al detener un hilo y `proclife`) solo mientras su única operación con ventana sea `os2proc.exec_pgm`; `stubgen` admite la excepción solo en ese caso. Pruebas negativas: todo otro servidor con `window = true` sigue necesitando `xfer` y `proclife`, y una segunda operación con ventana en `os2` falla. `xfer_drain` (`lib/os2exec/servicios.c`) no incluye a `os2`: sin autollamada. (2) **Garantía de vida útil durante la copia, por autoridad y no por el bucle único ni por el número de núcleos.** La ventana de un hilo OS/2 solo se invalida por `vmctl.space_destroy` (dentro de `proclife.exit`, que solo llama `proc`, y solo en `proc.terminate`, que es del dueño, D-197: el dueño de un proceso OS/2 es `os2`) o por la detención del hilo y `vmctl.window_destroy` (solo la personalidad, D-223, 3). Un proceso terminado desde fuera pasa por el dueño (D-198). Mientras el manejador de `exec_pgm` se ejecuta, nadie más tiene autoridad para invalidar esa ventana. Verificado el 25 de noviembre de 2026 en `idl/core/proc.toml`, `idl/core/proclife.toml` e `idl/core/vmctl.toml`; hoy `KernelMaxNumNodes` = 1 en A y B, sin que la garantía dependa de eso. (3) **Copia inmediata.** El manejador copia el bloque completo a memoria propia como primer paso, antes de cualquier IPC saliente; no conserva punteros a la ventana; todo lo posterior (búsqueda, `files.hold`, `proc.create`, el estado del hijo y la respuesta diferida de `EXEC_SYNC`) usa solo la copia. Es independiente de (2): la respuesta diferida no puede depender de la ventana. (4) **Condición de revisión.** Si otro servidor llega a poder terminar un proceso OS/2 o a destruir ventanas sin pasar por `os2`, D-292 se revisa antes de ese cambio. Una prueba comprueba que `proc.terminate` de quien no es el dueño responde `ACCESS_DENIED`. (5) Banco diferido: `os2_max_procs` × (`max_threads` − 1) fichas, la capacidad real de hilos (Spec H7, `cc5e015`). Opción descartada: `xfer.drain` vacío en `os2`, una autollamada que no hace nada y no evita la excepción de D-223 (4). Relación con OS/2 PPC: no aplica (mecanismo interno)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d293",
+            "path": "docs/decisiones.md",
+            "quote": "Cierre de una ronda (precisa D-230 a D-233; H7 R2)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d293-cierre-de-rondas",
+            "path": "docs/decisiones.md",
+            "quote": "Una ronda de una spec cierra solo con `scripts/ci.sh --run` completo y en verde, y con la evidencia conservada: las salidas de ArcaOS y de os2sel4 que la sostienen, versionadas en `docs/investigacion/` con su commit, el resultado de la comparación y el SHA-256 de cada binario usado (`out/` no se versiona). Motivo: R0 y R1 de H7 se cerraron con `ci.sh` sin `--run`, y dos referencias de ArcaOS (`QUERYMEM` y `LDTD`, que registran el tamaño de su propio código) quedaron desactualizadas desde `e3cde5b` sin que nadie lo notara; además, `run-B` se detiene en la primera falla y ocultó la de `test-s10a`. Una referencia que depende del binario se regenera en ArcaOS con el mismo binario, sin desviaciones artificiales. Mejoras posteriores registradas, fuera de H7: generar `critical_slots` de las imágenes con su fórmula desde `servers.toml`, y comparar los campos de tamaño del propio binario por relación con la cabecera LX de ese binario, como D-278. Relación con OS/2 PPC: no aplica (proceso)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d294",
+            "path": "docs/decisiones.md",
+            "quote": "Estado OS/2 de cada handle: palabra opaca en `objects` (Spec H7, R3; precisa D-124 y D-287)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d294-atributos-opacos",
+            "path": "docs/decisiones.md",
+            "quote": "(1) Cada entrada de la tabla de `objects` guarda una palabra de 32 bits de la personalidad («atributos de la personalidad»), que `objects` no lee ni interpreta. La fijan `objects.open` y una operación nueva `objects.set_attrs`, la devuelve `objects.query` y la copian `dup` e `inherit`. Un proceso nativo la recibe en 0. La personalidad OS/2 es la única responsable de interpretar y validar sus bits (el modo de `DosOpen` que devuelve `DosQueryFHState`, con `NOINHERIT`, `FAIL_ON_ERROR` y `WRITE_THROUGH`); la fachada valida antes de llamar (por ejemplo, el 87 de `DosSetFHState`)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d294-autorizacion-attrs",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Autorización:** `set_attrs` la llaman solo los llamadores de la personalidad y solo sobre los handles del proceso que llama, identificado por el badge autenticado, como `objects.close` (D-256, 2)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d294-duplicar-y-heredar",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Reglas separadas para duplicar y heredar.** `dup` crea la entrada nueva aplicando a la palabra una máscara de bits a borrar. `inherit` excluye las entradas cuya palabra tiene algún bit de la máscara de exclusión y aplica a las heredadas una máscara de bits a borrar. Las máscaras son constantes de la fachada OS/2, generadas desde el mapa; no las elige ni las configura el código invitado. Cada bit lleva su fuente: `NOINHERIT` excluye al heredar (observado, H7 R0); la copia de `DosDupHandle` no conserva `NOINHERIT` (observado, diferencia 5 de R0); `FAIL_ON_ERROR` se hereda (observado). Que `inherit` borre `WRITE_THROUGH` no es definitivo sin fuente documental u observación de ArcaOS: hasta entonces su estado se registra como provisional."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d294-ciclo-de-vida",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Ciclo de vida:** el todo o nada de D-287 (2) incluye las palabras (si falla un `objref.add`, se retira todo); la palabra se descarta con el handle (`close`, `proc_exit`). Sin IPC nueva. Opción descartada: una tabla sombra en `os2`, que no ve los cierres (`DosClose` va directo a `objects.close`, D-126) y se desincronizaría. Relación con OS/2 PPC: es una adaptación; en PPC el estado de los handles de archivo es del cliente (*A First Look*, sección 4.1.3.1, física 80, impresa 58). Precisión del 29 de noviembre de 2026 (H7 R3): que `inherit` borre `WRITE_THROUGH` queda observado y deja de ser provisional: en ArcaOS el padre abre el archivo con el modo `0x00006042` y el hijo ve `0x00002042`, con `FAIL_ON_ERROR` conservado (`test/fixtures/s0/HERENCIA.txt`, líneas 128 y 145; corrida `docs/investigacion/s0/2026-11-29d/`). `NO_CACHE` no se borra porque ninguna sonda lo probó. El modo de los handles 0 a 2 de un proceso sin padre es `0x00080042`, observado el 29 de noviembre de 2026 con `HERENCIA CONSOLA` desde el indicador de CMD.EXE sin redirección (`docs/investigacion/s0/2026-11-29f/`; dispositivo de caracteres, atributo `0x8083`), y reemplaza al 0x42 provisional; el significado del bit `0x00080000`, que no está en `bsedos.h`, es desconocido, y la personalidad lo copia como valor observado. Con un rechazo 114 de `DosDupHandle`, ArcaOS escribe 0 en `*pHfile` (`docs/investigacion/s0/2026-11-29e/`); os2sel4 no escribe salidas con error (D-128): desviación documentada en `test/s0/herencia/reglas.txt`."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295",
+            "path": "docs/decisiones.md",
+            "quote": "Pipes: creación, drenaje, salida y fin del otro extremo (Spec H7, R4; precisa D-223 y D-285)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295-creacion-atomica",
+            "path": "docs/decisiones.md",
+            "quote": "(1) **Creación atómica.** `objects.create_pair(owner, size, attrs_r, attrs_w) → h_r, h_w` y `objref.create_pair(proc, h_r, h_w, size) → obj, rights_r, rights_w`: `objects` reserva los dos índices libres más bajos (lectura y después escritura) y llama al dueño, que registra las dos referencias; se publican las dos entradas con sus referencias o ninguna. Si falla cualquier paso, se revierten todas las reservas y referencias (`objref.drop` de los dos), sin dejar un extremo accesible ni un objeto huérfano; una prueba cubre la falla durante la creación del segundo extremo. El mapa fija el dueño (`fixed_server = { owner = \"pipes\" }`). Neutral: sirve para cualquier objeto con dos extremos. Palabras de atributos (D-294): 0x10 y 0x11, observadas en `PIPES`. Sin dos índices libres: 4, provisional hasta el caso `tabla_llena`."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295-drenaje",
+            "path": "docs/decisiones.md",
+            "quote": "(2) **Operaciones diferidas, con el protocolo existente (`srvloop`, `gen_defer_drop`, D-200), sin otro mecanismo de cancelación.** Cada operación diferida se completa o se descarta exactamente una vez; `xfer.drain(proc, slot)` la descarta sin responder antes de confirmar el drenaje (la personalidad drena solo con el hilo detenido); nunca se escribe en la ventana de un hilo detenido; la cancelación y el cierre de un extremo no producen respuestas duplicadas; una lectura copia a la ventana solo cuando puede completarse, de modo que no desaparecen datos consumidos; los bytes ya escritos por una escritura descartada quedan en el pipe."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295-salida-de-proceso",
+            "path": "docs/decisiones.md",
+            "quote": "(3) **Orden de salida:** `time` 0, `pipes` 1, `objects` 2, `console` 3, `files` 4 y memoria 5, la última (D-223, 4). `pipes.proclife.exit` descarta las operaciones del proceso y suelta sus referencias; el `objref.drop_all` posterior de `objects` no encuentra nada."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295-fin-de-extremo",
+            "path": "docs/decisiones.md",
+            "quote": "(4) **Fin del otro extremo:** referencias contadas por extremo, incluidas las copias y las heredadas. Al soltarse la última de escritura, las lecturas reciben primero lo que queda y después `OK` con 0 bytes; al soltarse la última de lectura, se descarta el búfer y las escrituras reciben `PEER_CLOSED` (18, D-296)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295-capacidad",
+            "path": "docs/decisiones.md",
+            "quote": "(5) **Semántica provisional hasta la corrida ampliada de `PIPES`:** escritura parcial que espera el resto; capacidad con los 16 bits bajos de `cb` y 512 si da 0 (observado y compatible con el legado); intercalado entre trozos de 16 KB como D-255 (4); `pipes_space` = 256 KB y `pipes_max` = 64 en `[limits]`, con `NO_MEMORY`. Si `atomica` muestra que una escritura dentro de la capacidad es atómica en ArcaOS, la implementación se corrige antes de cerrar R4; no se acepta como diferencia sin evaluarla. Una lectura en curso conserva su extremo si otro hilo cierra el handle: elección de os2sel4, no observada. Ruta de datos: `io.read` e `io.write` van del monitor a `pipes` enrutados por handle (D-125); `objects` interviene solo al crear, duplicar, heredar y cerrar. Relación con OS/2 PPC: coincide con D-285 (servidor de pipes neutral). Precisión del 30 de noviembre de 2026 (H7 R4; corridas `docs/investigacion/s0/2026-11-30/` y `2026-11-30b/`): (a) una escritura que cabe en la capacidad pero no en el espacio libre entra en parte y espera el resto en las 5 repeticiones de `atomica` (evidencia, no demostración, D-254, 6):"
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d295-observacion-capacidad-y-atomicidad",
+            "path": "docs/decisiones.md",
+            "quote": "la regla provisional de (5) queda confirmada; (b) la capacidad usa los 16 bits bajos de `cb`, 512 si dan 0, con tope de 65512, observado con `cb` = 65512, 65513, 65534 y 65535; entre 65514 y 65533 no está observado; el cálculo está en la fachada (`monitor.pipe_size`) y `pipes` recibe solo la capacidad; (c) sin dos índices libres, `DosCreatePipe` da 4 (`tabla_llena`), que deja de ser provisional; (d) si el lector cierra mientras una escritura espera, la escritura vuelve con 109 y 0 bytes."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d296",
+            "path": "docs/decisiones.md",
+            "quote": "Estado `PEER_CLOSED` y extensiones de `io` para operaciones diferidas (Spec H7, R4; precisa D-128 y D-255)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d296-peer-closed",
+            "path": "docs/decisiones.md",
+            "quote": "(1) Estado neutral nuevo `PEER_CLOSED` (18; precisión del 30 de noviembre de 2026: el 16 y el 17 ya son `INVALID_ROW` e `INVALID_COLUMN`, precisión de D-128 del 15 de noviembre de 2026, y el 14 queda libre como declara `idl/core/status.toml`), «el otro extremo se cerró», traducido por omisión a 109 en `api/errors.toml`; con `pcbActual` = 0 por `on_error = { value = 0, status = [109] }` (observado: `sin_lector`)."
+          },
+          {
+            "authority": "normative",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-d296-io-diferida",
+            "path": "docs/decisiones.md",
+            "quote": "(2) `stubgen`: una operación de protocolo (`io.read`, `io.write`) puede diferirse según el implementador; la respuesta diferida puede llevar bytes de salida (por la ventana o en el mensaje según el umbral); `io.read` lleva la longitud total y el desplazamiento de cada trozo, como `io.write` (D-255, 2), de modo que el implementador bloquea solo en el primer trozo. El soporte diferido no se extiende a protocolos que no lo necesiten. (3) **Garantía obligatoria:** el código generado para `files` y la consola conserva su comportamiento; ninguno difiere y `files` sigue síncrono (D-255, 4). Se demuestra con la comparación del código generado de esos servidores antes y después y con sus pruebas existentes. Relación con OS/2 PPC: no aplica (mecanismo interno)."
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-revision-ci",
+            "path": "docs/specs/H7.md",
+            "quote": "`7bf435b`, con la VM de ArcaOS en pausa"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-arcaos-pausa",
+            "path": "docs/specs/H7.md",
+            "quote": "VM de ArcaOS en pausa comprobada con `VBoxManage` antes y"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-exclusiones-dup",
+            "path": "docs/specs/H7.md",
+            "quote": "el recorte de 16 bits y el tamaño"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-exclusiones-salida",
+            "path": "docs/specs/H7.md",
+            "quote": "`*pHfile` y `pcbActual`"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-exclusion-unidades",
+            "path": "docs/specs/H7.md",
+            "quote": "rutas y unidad de D-288"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-abreexe",
+            "path": "docs/specs/H7.md",
+            "quote": "3. En la imagen `h7`, `ABREEXE` da 42 líneas iguales, `HIJOS` 98,"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-hijos",
+            "path": "docs/specs/H7.md",
+            "quote": "3. En la imagen `h7`, `ABREEXE` da 42 líneas iguales, `HIJOS` 98,"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-herencia",
+            "path": "docs/specs/H7.md",
+            "quote": "   `HERENCIA` 138, `PIPES` 112 y `LANZA` 95. Las diferencias están en el"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-pipes",
+            "path": "docs/specs/H7.md",
+            "quote": "   `HERENCIA` 138, `PIPES` 112 y `LANZA` 95. Las diferencias están en el"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-lanza",
+            "path": "docs/specs/H7.md",
+            "quote": "   `HERENCIA` 138, `PIPES` 112 y `LANZA` 95. Las diferencias están en el"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-ci",
+            "path": "docs/specs/H7.md",
+            "quote": "7. `ci.sh --run` en verde en A, B y `run-B`, sin hallazgos de las reglas A"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-volumenes",
+            "path": "docs/specs/H7.md",
+            "quote": "4. `test-h7` corre `test_volumenes` sobre el CPIO de la imagen: el"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-vida-recursos",
+            "path": "docs/specs/H7.md",
+            "quote": "   `objetos=0,0`, y la memoria libre vuelve al valor anterior"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-pendiente-capacidad",
+            "path": "docs/specs/H7.md",
+            "quote": "la capacidad de un pipe con `cb` entre 65514 y 65533"
+          },
+          {
+            "authority": "evidence",
+            "commit": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "id": "h7-pendiente-latencia",
+            "path": "docs/specs/H7.md",
+            "quote": "el tiempo de unos 6 ms que pierde otro proceso"
+          }
+        ],
+        "entities": [
+          {
+            "citation": "h7-acta-spec",
+            "id": "H7",
+            "schema_version": 1,
+            "status": "closed",
+            "title": "Spec H7: procesos, handles, pipes, volúmenes y excepciones (hito 7)",
+            "type": "spec"
+          },
+          {
+            "citation": "h7-d280",
+            "id": "D-280",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Bootfs como volumen de `files` y cargador transitorio",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d281",
+            "id": "D-281",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Apertura neutral en `files`",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d282",
+            "id": "D-282",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Reglas de nombres por volumen",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d283",
+            "id": "D-283",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Alcance de archivos del hito 7",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d284",
+            "id": "D-284",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Etapas del hito 7",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d285",
+            "id": "D-285",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Servidor neutral de pipes",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d286",
+            "id": "D-286",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Procesos hijos",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d287",
+            "id": "D-287",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Herencia de handles",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d288",
+            "id": "D-288",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Unidades del hito 7",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d289",
+            "id": "D-289",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Ejecutables en uso: retenciones de `files`",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d290",
+            "id": "D-290",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Argumentos de longitud variable de `DosExecPgm`",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d291",
+            "id": "D-291",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Datos de `DosExecPgm` que D-290 no cubría",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d292",
+            "id": "D-292",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "La personalidad con ventana y D-223",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d293",
+            "id": "D-293",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Cierre de una ronda",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d294",
+            "id": "D-294",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Estado OS/2 de cada handle: palabra opaca en `objects`",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d295",
+            "id": "D-295",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Pipes: creación, drenaje, salida y fin del otro extremo",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-d296",
+            "id": "D-296",
+            "schema_version": 1,
+            "status": "approved",
+            "title": "Estado `PEER_CLOSED` y extensiones de `io` para operaciones diferidas",
+            "type": "decision"
+          },
+          {
+            "citation": "h7-abreexe",
+            "id": "E-H7-abreexe",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "ABREEXE, comparación dual",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-hijos",
+            "id": "E-H7-hijos",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "HIJOS, comparación dual",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-herencia",
+            "id": "E-H7-herencia",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "HERENCIA, comparación dual",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-pipes",
+            "id": "E-H7-pipes",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "PIPES, comparación dual",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-lanza",
+            "id": "E-H7-lanza",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "LANZA, comparación dual de N4",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-ci",
+            "id": "E-H7-ci",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "CI de cierre de H7",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-volumenes",
+            "id": "E-H7-volumenes",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Lectura coherente del mismo CPIO",
+            "type": "evidence"
+          },
+          {
+            "citation": "h7-vida-recursos",
+            "id": "E-H7-vida-recursos",
+            "schema_version": 1,
+            "status": "observed",
+            "title": "Limpieza y ausencia de recursos huérfanos",
+            "type": "evidence"
+          }
+        ],
+        "issues": [
+          {
+            "citation": "h7-exclusiones-dup",
+            "id": "h7-dup-limites",
+            "kind": "implementation_difference",
+            "reason": "Recorte a 16 bits y crecimiento de la tabla pendientes de compatibilidad.",
+            "scopes": [
+              "duplicar-y-heredar"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-294/duplicar-y-heredar@159788d253221da1ebe48bab2abcc7855c9b9f1c"
+            ]
+          },
+          {
+            "citation": "h7-exclusiones-salida",
+            "id": "h7-salida-con-error",
+            "kind": "implementation_difference",
+            "reason": "Aplicación de D-128 a las salidas con error conserva desvíos documentados.",
+            "scopes": [
+              "io-diferida"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-296/io-diferida@159788d253221da1ebe48bab2abcc7855c9b9f1c"
+            ]
+          },
+          {
+            "citation": "h7-pendiente-capacidad",
+            "id": "h7-pipe-capacidad",
+            "kind": "incomplete_source",
+            "reason": "Capacidad para cb entre 65514 y 65533 aún sin observación.",
+            "scopes": [
+              "capacidad"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-295/capacidad@159788d253221da1ebe48bab2abcc7855c9b9f1c"
+            ]
+          },
+          {
+            "citation": "h7-pendiente-latencia",
+            "id": "h7-ipc-durante-carga",
+            "kind": "experimental_difference",
+            "reason": "La carga del hijo ocupa aproximadamente 6 ms del bucle en la medición de R2.",
+            "scopes": [
+              "espera-diferida"
+            ],
+            "severity": "informational",
+            "status": "open",
+            "subjects": [
+              "D-286/espera-diferida@159788d253221da1ebe48bab2abcc7855c9b9f1c"
+            ]
+          }
+        ],
+        "provisions": [
+          {
+            "citation": "h7-d280-bootfs-solo-lectura",
+            "decision": "D-280",
+            "id": "D-280/bootfs-solo-lectura@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "bootfs-solo-lectura",
+            "owner": "D-280",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "bootfs-solo-lectura"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d280-cargador-transitorio",
+            "decision": "D-280",
+            "id": "D-280/cargador-transitorio@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "cargador-transitorio",
+            "owner": "D-280",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "cargador-transitorio"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d280-cargador-objetivo",
+            "decision": "D-280",
+            "id": "D-280/cargador-objetivo@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "cargador-objetivo",
+            "owner": "D-280",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "cargador-objetivo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d281-apertura-neutral",
+            "decision": "D-281",
+            "id": "D-281/apertura-neutral@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "apertura-neutral",
+            "owner": "D-281",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "apertura-neutral"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d282-nombres-por-volumen",
+            "decision": "D-282",
+            "id": "D-282/nombres-por-volumen@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "nombres-por-volumen",
+            "owner": "D-282",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "nombres-por-volumen"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d283-contratos-volumenes",
+            "decision": "D-283",
+            "id": "D-283/contratos-volumenes@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "contratos-volumenes",
+            "owner": "D-283",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "contratos-volumenes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d284-cierre-por-etapas",
+            "decision": "D-284",
+            "id": "D-284/cierre-por-etapas@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "cierre-por-etapas",
+            "owner": "D-284",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "cierre-por-etapas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d285-servidor-diferido",
+            "decision": "D-285",
+            "id": "D-285/servidor-diferido@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "servidor-diferido",
+            "owner": "D-285",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "servidor-diferido"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d286-padre-hijo",
+            "decision": "D-286",
+            "id": "D-286/padre-hijo@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "padre-hijo",
+            "owner": "D-286",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "padre-hijo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d286-espera-diferida",
+            "decision": "D-286",
+            "id": "D-286/espera-diferida@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "espera-diferida",
+            "owner": "D-286",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "espera-diferida"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d286-semantica-sonda",
+            "decision": "D-286",
+            "id": "D-286/semantica-sonda@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "semantica-sonda",
+            "owner": "D-286",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "semantica-sonda"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d287-herencia-por-indice",
+            "decision": "D-287",
+            "id": "D-287/herencia-por-indice@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "herencia-por-indice",
+            "owner": "D-287",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "herencia-por-indice"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d287-herencia-atomica",
+            "decision": "D-287",
+            "id": "D-287/herencia-atomica@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "herencia-atomica",
+            "owner": "D-287",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "herencia-atomica"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d287-redireccion",
+            "decision": "D-287",
+            "id": "D-287/redireccion@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "redireccion",
+            "owner": "D-287",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "redireccion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d287-duplicacion-referencias",
+            "decision": "D-287",
+            "id": "D-287/duplicacion-referencias@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "duplicacion-referencias",
+            "owner": "D-287",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "duplicacion-referencias"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d288-unidades-y-rutas",
+            "decision": "D-288",
+            "id": "D-288/unidades-y-rutas@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "unidades-y-rutas",
+            "owner": "D-288",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "unidades-y-rutas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d289-retenciones",
+            "decision": "D-289",
+            "id": "D-289/retenciones@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "retenciones",
+            "owner": "D-289",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "retenciones"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d290-bloque-y-validacion",
+            "decision": "D-290",
+            "id": "D-290/bloque-y-validacion@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "bloque-y-validacion",
+            "owner": "D-290",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "bloque-y-validacion"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d290-entorno-vigente",
+            "decision": "D-290",
+            "id": "D-290/entorno-vigente@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "entorno-vigente",
+            "owner": "D-290",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "entorno-vigente"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d290-ventana-vigencia",
+            "decision": "D-290",
+            "id": "D-290/ventana-vigencia@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "ventana-vigencia",
+            "owner": "D-290",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "ventana-vigencia"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d290-copia-antes-de-espera",
+            "decision": "D-290",
+            "id": "D-290/copia-antes-de-espera@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "copia-antes-de-espera",
+            "owner": "D-290",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "copia-antes-de-espera"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d290-limite-y-resultcodes",
+            "decision": "D-290",
+            "id": "D-290/limite-y-resultcodes@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "limite-y-resultcodes",
+            "owner": "D-290",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "limite-y-resultcodes"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d291-entorno-vigente",
+            "decision": "D-291",
+            "id": "D-291/entorno-vigente@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "entorno-vigente",
+            "owner": "D-291",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "entorno-vigente"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d291-formato-bloque",
+            "decision": "D-291",
+            "id": "D-291/formato-bloque@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "formato-bloque",
+            "owner": "D-291",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "formato-bloque"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d291-busqueda-y-path",
+            "decision": "D-291",
+            "id": "D-291/busqueda-y-path@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "busqueda-y-path",
+            "owner": "D-291",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "busqueda-y-path"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d291-pobjname",
+            "decision": "D-291",
+            "id": "D-291/pobjname@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "pobjname",
+            "owner": "D-291",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "pobjname"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d291-observacion-ruta-y-entorno",
+            "decision": "D-291",
+            "id": "D-291/observacion-ruta-y-entorno@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "observacion-ruta-y-entorno",
+            "owner": "D-291",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "observacion-ruta-y-entorno"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d292-ventana-vigencia",
+            "decision": "D-292",
+            "id": "D-292/ventana-vigencia@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "ventana-vigencia",
+            "owner": "D-292",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "ventana-vigencia"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d292-autoridad-vida-util",
+            "decision": "D-292",
+            "id": "D-292/autoridad-vida-util@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "autoridad-vida-util",
+            "owner": "D-292",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "autoridad-vida-util"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d293-cierre-de-rondas",
+            "decision": "D-293",
+            "id": "D-293/cierre-de-rondas@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "cierre-de-rondas",
+            "owner": "D-293",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "cierre-de-rondas"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d294-atributos-opacos",
+            "decision": "D-294",
+            "id": "D-294/atributos-opacos@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "atributos-opacos",
+            "owner": "D-294",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "atributos-opacos"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d294-autorizacion-attrs",
+            "decision": "D-294",
+            "id": "D-294/autorizacion-attrs@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "autorizacion-attrs",
+            "owner": "D-294",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "autorizacion-attrs"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d294-duplicar-y-heredar",
+            "decision": "D-294",
+            "id": "D-294/duplicar-y-heredar@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "duplicar-y-heredar",
+            "owner": "D-294",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "duplicar-y-heredar"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d294-ciclo-de-vida",
+            "decision": "D-294",
+            "id": "D-294/ciclo-de-vida@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "ciclo-de-vida",
+            "owner": "D-294",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "ciclo-de-vida"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d295-creacion-atomica",
+            "decision": "D-295",
+            "id": "D-295/creacion-atomica@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "creacion-atomica",
+            "owner": "D-295",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "creacion-atomica"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d295-drenaje",
+            "decision": "D-295",
+            "id": "D-295/drenaje@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "drenaje",
+            "owner": "D-295",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "drenaje"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d295-salida-de-proceso",
+            "decision": "D-295",
+            "id": "D-295/salida-de-proceso@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "salida-de-proceso",
+            "owner": "D-295",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "salida-de-proceso"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d295-fin-de-extremo",
+            "decision": "D-295",
+            "id": "D-295/fin-de-extremo@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "fin-de-extremo",
+            "owner": "D-295",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "fin-de-extremo"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d295-capacidad",
+            "decision": "D-295",
+            "id": "D-295/capacidad@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "capacidad",
+            "owner": "D-295",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "capacidad"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d295-observacion-capacidad-y-atomicidad",
+            "decision": "D-295",
+            "id": "D-295/observacion-capacidad-y-atomicidad@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "observacion-capacidad-y-atomicidad",
+            "owner": "D-295",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "observacion-capacidad-y-atomicidad"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d296-peer-closed",
+            "decision": "D-296",
+            "id": "D-296/peer-closed@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "peer-closed",
+            "owner": "D-296",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "peer-closed"
+            ],
+            "status": "approved"
+          },
+          {
+            "citation": "h7-d296-io-diferida",
+            "decision": "D-296",
+            "id": "D-296/io-diferida@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "key": "io-diferida",
+            "owner": "D-296",
+            "revision": "159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "schema_version": 1,
+            "scopes": [
+              "io-diferida"
+            ],
+            "status": "approved"
+          }
+        ],
+        "relations": [
+          {
+            "citation": "h7-d280",
+            "id": "h7-d280-spec",
+            "origin": "D-280",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d281",
+            "id": "h7-d281-spec",
+            "origin": "D-281",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d282",
+            "id": "h7-d282-spec",
+            "origin": "D-282",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d283",
+            "id": "h7-d283-spec",
+            "origin": "D-283",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "related_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d284",
+            "id": "h7-d284-spec",
+            "origin": "D-284",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d285",
+            "id": "h7-d285-spec",
+            "origin": "D-285",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d286",
+            "id": "h7-d286-spec",
+            "origin": "D-286",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d287",
+            "id": "h7-d287-spec",
+            "origin": "D-287",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d288",
+            "id": "h7-d288-spec",
+            "origin": "D-288",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d289",
+            "id": "h7-d289-spec",
+            "origin": "D-289",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d290",
+            "id": "h7-d290-spec",
+            "origin": "D-290",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d291",
+            "id": "h7-d291-spec",
+            "origin": "D-291",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d292",
+            "id": "h7-d292-spec",
+            "origin": "D-292",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d293",
+            "id": "h7-d293-spec",
+            "origin": "D-293",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d294",
+            "id": "h7-d294-spec",
+            "origin": "D-294",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d295",
+            "id": "h7-d295-spec",
+            "origin": "D-295",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d296",
+            "id": "h7-d296-spec",
+            "origin": "D-296",
+            "provenance": "explicit",
+            "target": "H7",
+            "type": "belongs_to",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d291-entorno-vigente",
+            "extent": "partial",
+            "id": "h7-d291-corrige-pib",
+            "origin": "D-291/entorno-vigente@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "scopes": [
+              "entorno-vigente"
+            ],
+            "target": "D-290/entorno-vigente@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "type": "supersedes",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d292-ventana-vigencia",
+            "extent": "partial",
+            "id": "h7-d292-acota-exencion",
+            "origin": "D-292/ventana-vigencia@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "scopes": [
+              "ventana-vigencia"
+            ],
+            "target": "D-290/ventana-vigencia@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "type": "refines",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d288",
+            "id": "h7-unidades-relacion",
+            "origin": "D-288",
+            "provenance": "explicit",
+            "target": "D-280",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d289",
+            "id": "h7-retenciones-relacion",
+            "origin": "D-289",
+            "provenance": "explicit",
+            "target": "D-280",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d289",
+            "id": "h7-retencion-hijo-relacion",
+            "origin": "D-289",
+            "provenance": "explicit",
+            "target": "D-286",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d291",
+            "id": "h7-busqueda-relacion",
+            "origin": "D-291",
+            "provenance": "explicit",
+            "target": "D-283",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d294",
+            "id": "h7-atributos-relacion",
+            "origin": "D-294",
+            "provenance": "explicit",
+            "target": "D-287",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d295",
+            "id": "h7-pipes-relacion",
+            "origin": "D-295",
+            "provenance": "explicit",
+            "target": "D-285",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-d296",
+            "id": "h7-peer-closed-relacion",
+            "origin": "D-296",
+            "provenance": "explicit",
+            "target": "D-295",
+            "type": "affects",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-abreexe",
+            "id": "h7-abreexe-evidencia-1",
+            "origin": "D-289/retenciones@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-abreexe",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-hijos",
+            "id": "h7-hijos-evidencia-1",
+            "origin": "D-286/padre-hijo@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-hijos",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-hijos",
+            "id": "h7-hijos-evidencia-2",
+            "origin": "D-291/observacion-ruta-y-entorno@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-hijos",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-herencia",
+            "id": "h7-herencia-evidencia-1",
+            "origin": "D-287/redireccion@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-herencia",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-herencia",
+            "id": "h7-herencia-evidencia-2",
+            "origin": "D-294/duplicar-y-heredar@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-herencia",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-pipes",
+            "id": "h7-pipes-evidencia-1",
+            "origin": "D-295/observacion-capacidad-y-atomicidad@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-pipes",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-pipes",
+            "id": "h7-pipes-evidencia-2",
+            "origin": "D-296/peer-closed@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-pipes",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-lanza",
+            "id": "h7-lanza-evidencia-1",
+            "origin": "D-287/redireccion@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-lanza",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-ci",
+            "id": "h7-ci-evidencia-1",
+            "origin": "D-293/cierre-de-rondas@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-ci",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-ci",
+            "id": "h7-ci-evidencia-2",
+            "origin": "H7",
+            "provenance": "explicit",
+            "target": "E-H7-ci",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-volumenes",
+            "id": "h7-volumenes-evidencia-1",
+            "origin": "D-280/cargador-transitorio@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-volumenes",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-vida-recursos",
+            "id": "h7-vida-recursos-evidencia-1",
+            "origin": "D-287/herencia-atomica@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-vida-recursos",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          },
+          {
+            "citation": "h7-vida-recursos",
+            "id": "h7-vida-recursos-evidencia-2",
+            "origin": "D-295/salida-de-proceso@159788d253221da1ebe48bab2abcc7855c9b9f1c",
+            "provenance": "explicit",
+            "target": "E-H7-vida-recursos",
+            "type": "evidenced_by",
+            "validation": "accepted"
+          }
+        ]
+      },
+      "requires": []
+    }
+  ],
+  "version": 1
+}

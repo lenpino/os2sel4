@@ -23,3 +23,11 @@ Los informes y manifiestos aprobados describen sus cortes originales. Abra esos 
 D-T1-CIERRE aprobó el cierre técnico de T1 en `a8ce24e`. La decisión de operación local habilita el uso de T1 con aprobación arquitectónica por publicación. T0 es la base de arranque. El propietario se encarga de la sincronización manual con Bitbucket. [Expediente de cierre](T1-cierre/expediente.md) · [Guía para futuras Specs](T1-cierre/operacion.md)
 
 D-T1-CANAL documenta el ensayo previo en Git bare. La acreditación de escritura remota automatizada queda fuera del modelo operativo local. [Acta del ensayo](T1-cierre/acta-canal.md) · [Propuesta histórica del canal compartido](T1-cierre/canal-oficial.md)
+
+## Hito 7
+
+El expediente reúne los lotes semánticos provisionales de H7 y H7b, sus fuentes, cambios de vigencia y evidencia de cierre. [Conocimiento semántico de H7 y H7b](T1-H7/README.md)
+
+## Hito 8
+
+El expediente de la consola interactiva reúne la vigencia de D-306 a D-317, la evidencia de A y B y las salvedades del cierre. [Conocimiento semántico de H8](T1-H8/README.md)
