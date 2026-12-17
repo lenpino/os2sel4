@@ -808,7 +808,7 @@ enum os_status hilo_detener(struct tarea *t, uint32_t tid)
     /*
      * Its notification is emptied through a copy of its cap (D-25): nothing
      * reaches the next thread. A receive on a notification bound to another
-     * TCB is a cap fault in seL4 16.0.0 (src/api/syscall.c, handleRecv), so it
+     * TCB is a cap fault in seL4 17.0.0 (src/api/syscall.c, handleRecv), so it
      * is unbound for the poll and bound again.
      */
     if (seL4_CNode_Copy(seL4_CapInitThreadCNode, tmp, ROOT_DEPTH, t->cnode, GEN_SLOT_NOTIFY(tid), t->cnode_bits,

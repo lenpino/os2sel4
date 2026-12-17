@@ -15,7 +15,8 @@ diseño (D-186), que no son fuentes de compatibilidad:
 
 - *seL4 Reference Manual*, versión 16.0.0 (22 de julio de 2026),
   `l4/seL4-manual-latest.pdf`: fuente de todo lo que se afirme sobre seL4;
-  coincide con el tag del kernel de `toolchain.lock`.
+  el kernel de `toolchain.lock` es 17.0.0 desde D-342, y las citas por
+  sección están pendientes de verificar contra el manual de 17.0.0.
 - *OS/2 Warp (PowerPC Edition): A First Look*, `os2powerpc/os2ppc_first_look.pdf`,
   y *API Addendum Volume 1 (PowerPC Edition)*, `os2powerpc/apibas/`:
   decisiones arquitectónicas de OS/2 PPC que el proyecto sigue cuando no

@@ -86,7 +86,7 @@ desde X + 4, es decir, lee por la ventana host.
 
 La prueba exige que la copia del monitor esté en el frame nuevo (la palabra
 1 junto al texto, leída por la ventana de carga) y que COM1 tenga «S10P
-remapeo». Depende de que seL4 16.0.0 sobrescriba una entrada presente de
+remapeo». Depende de que seL4 17.0.0 sobrescriba una entrada presente de
 4 KB y de que `unmapPage` solo desmapee si la entrada apunta a ese frame
 (`src/arch/x86/kernel/vspace.c`). Un kernel que se comportara distinto
 haría fallar el segundo `DosAllocMem` o la lectura final.

@@ -81,7 +81,7 @@ el estado de esa spec o del MVP, y no se actualizan.
   OS/2 (D-53, D-188, D-197).
 - Los procesos nativos de 64 bits usan los mismos servicios (D-98, D-101;
   S8 y S9).
-- Base: seL4 x86_64 16.0.0 con VT-x y un solo núcleo, sobre VMware Fusion con
+- Base: seL4 x86_64 17.0.0 con VT-x y un solo núcleo, sobre VMware Fusion con
   VT-x y EPT virtualizados; QEMU sirve para las pruebas sin VT-x (D-06).
 
 ### Recorrido de una llamada
@@ -478,7 +478,7 @@ Necesidad arquitectónica de los servicios de archivos: `docs/specs/SF.md`.
   DOSCALLS desde `0x1BC0_0030` (D-193, D-206).
 - **EPT y recuperación de frames (D-212, D-213).** Después de desmapear
   frames, memoria vuelve a mapear un frame centinela para forzar el
-  `invept` que seL4 16.0.0 no hace. Un frame liberado no vuelve al pool
+  `invept` que seL4 17.0.0 no hace. Un frame liberado no vuelve al pool
   mientras un tramo del monitor pueda leerlo: el monitor abre una época por
   segmento de validación y copia (`lib/epoch`, neutra), y memoria recupera
   los frames retirados cuando ninguna ranura `S[k]` los alcanza (D-207).

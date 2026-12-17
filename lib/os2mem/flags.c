@@ -1,8 +1,8 @@
 /*
  * PAG_* flags (Spec S5; D-81; Spec S8, D-131). See flags.h.
  *
- * In the EPT every page is readable and executable (seL4 16.0.0 fixes R and
- * X): PAG_READ and PAG_EXECUTE do not change the mapping, PAG_WRITE makes it writable.
+ * In the EPT (seL4 17.0.0) a page mapped without read rights has no access; with read,
+ * R and X are fixed: PAG_READ and PAG_EXECUTE change nothing; PAG_WRITE adds write.
  */
 
 #include "flags.h"

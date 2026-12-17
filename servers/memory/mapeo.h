@@ -43,7 +43,7 @@
 
 /*
  * Sentinel of a guest space (D-212): one EPT page outside the arenas, in the
- * system region, never visible to the guest nor in the page map. seL4 16.0.0
+ * system region, never visible to the guest nor in the page map. seL4 17.0.0
  * runs invept when it maps an EPT frame but not when it unmaps one
  * (src/arch/x86/kernel/ept.c): unmapping and mapping the sentinel again after
  * a batch of unmaps flushes the translations of every VPID of that EPT.

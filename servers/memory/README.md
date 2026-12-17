@@ -261,7 +261,7 @@ hilo. No tiene política de ninguna personalidad: la de OS/2 (64 KB,
 
 ## Frame centinela (D-212, Spec S10, R1)
 
-- seL4 16.0.0 ejecuta `invept` al mapear un frame de la EPT
+- seL4 17.0.0 ejecuta `invept` al mapear un frame de la EPT
   (`performEPTPageMapPTE`) y al desmapear una tabla, pero no al desmapear un
   frame (`unmapEPTPage`, `src/arch/x86/kernel/ept.c`).
 - Cada espacio de invitado tiene un frame centinela mapeado en solo lectura en

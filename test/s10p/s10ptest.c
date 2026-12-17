@@ -74,7 +74,7 @@
  *                 reclaimed (third DosAllocMem) a read through the host
  *                 window (DosWrite from X + 4) must give the content of the
  *                 new frame («S10P remapeo» on COM1). It depends on seL4
- *                 16.0.0 overwriting a present 4 KB entry and unmapPage
+ *                 17.0.0 overwriting a present 4 KB entry and unmapPage
  *                 checking the frame (src/arch/x86/kernel/vspace.c)
  * Prints «S10P caso <n> OK» per case and «S10P OK B», or «S10P FALLA <caso>
  * <motivo> <valor>».
