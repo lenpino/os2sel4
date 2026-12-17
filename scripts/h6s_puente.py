@@ -24,9 +24,19 @@ nine of VIOKBD9. A read without wait (how = 0) sends nothing. One byte per
 wait: the probe empties the keyboard buffer after every prompt, and the key
 queue holds 32 keys.
 Prints «puente: …» lines with what it sent. Ends when the socket closes.
+
+I-2 (docs/incidencias.md; diagnosis only): the bridge also writes
+puente-tiempos.txt, in the folder of COM1_LOG, with the time.monotonic() clock
+in µs since the bridge started. One line per sendall, with its start, end and
+bytes; one line per gap longer than HUECO_US between two reads of COM1
+(attempts of recv, with or without data); and at the end a summary with the
+reads, the bytes received and the longest gap. The diagnosis does not change
+what is sent, when, nor how COM1 is read. Format in Tiempos.
 """
 
+import os
 import re
+import signal
 import socket
 import sys
 import time
@@ -78,6 +88,67 @@ class Esperas:
         return self.n
 
 
+class Tiempos:
+    """The timing file of I-2. Every line starts with its kind:
+      puente-tiempos reloj=monotonic unidad=us hueco_us=<HUECO_US> inicio=<UTC>
+      envio marca="<marker>" inicio_us=<n> fin_us=<n> duracion_us=<n> bytes=<n>
+      hueco desde_us=<n> hasta_us=<n> us=<n>
+      resumen lecturas=<n> bytes=<n> hueco_max_us=<n> hueco_max_hasta_us=<n>
+    A gap is the time between two consecutive reads of COM1; it includes the
+    5 ms pause of the loop, so a gap during a sendall lasts at least as long
+    as the sendall. Lines are flushed one by one: they survive if the test
+    fails or kills the bridge."""
+
+    HUECO_US = 20000
+
+    def __init__(self, f, reloj=time.monotonic, inicio=None):
+        self.f, self.reloj = f, reloj
+        self.t0 = reloj()
+        self.anterior = None
+        self.lecturas = self.bytes = self.hueco_max = self.hueco_max_hasta = 0
+        if inicio is None:
+            inicio = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self._linea(f"puente-tiempos reloj=monotonic unidad=us hueco_us={self.HUECO_US} inicio={inicio}")
+
+    def ahora(self):
+        return self.reloj()
+
+    def _us(self, t):
+        return round((t - self.t0) * 1e6)
+
+    def _linea(self, texto):
+        self.f.write(texto + "\n")
+        self.f.flush()
+
+    def lectura(self, n):
+        """A read of COM1 just returned n bytes (0: nothing was waiting)."""
+        t = self.reloj()
+        if self.anterior is not None:
+            desde, hasta = self._us(self.anterior), self._us(t)
+            hueco = hasta - desde
+            if hueco > self.hueco_max:
+                self.hueco_max, self.hueco_max_hasta = hueco, hasta
+            if hueco > self.HUECO_US:
+                self._linea(f"hueco desde_us={desde} hasta_us={hasta} us={hueco}")
+        self.anterior = t
+        self.lecturas += 1
+        self.bytes += n
+
+    def envio(self, marca, inicio, fin, n):
+        a, b = self._us(inicio), self._us(fin)
+        self._linea(f'envio marca="{marca}" inicio_us={a} fin_us={b} duracion_us={b - a} bytes={n}')
+
+    def resumen(self):
+        self._linea(f"resumen lecturas={self.lecturas} bytes={self.bytes} "
+                    f"hueco_max_us={self.hueco_max} hueco_max_hasta_us={self.hueco_max_hasta}")
+
+
+def terminar(_senal, _marco):
+    """SIGTERM (the test kills the bridge) ends through SystemExit, so that
+    main() writes the summary of Tiempos."""
+    sys.exit(0)
+
+
 def conectar(ruta, limite=60.0):
     t0 = time.time()
     while True:
@@ -97,6 +168,16 @@ def main():
         return 2
     ruta, com1, serial = sys.argv[1:4]
     imagen = sys.argv[4] if len(sys.argv) == 5 else "h6s"
+    signal.signal(signal.SIGTERM, terminar)
+    with open(os.path.join(os.path.dirname(os.path.abspath(com1)), "puente-tiempos.txt"), "w") as ft:
+        tiempos = Tiempos(ft)
+        try:
+            return puente(ruta, com1, serial, imagen, tiempos)
+        finally:
+            tiempos.resumen()
+
+
+def puente(ruta, com1, serial, imagen, tiempos):
     s = conectar(ruta)
     s.setblocking(False)
     pendientes = list(MARCAS.get(imagen, []))
@@ -108,19 +189,22 @@ def main():
         while True:
             try:
                 d = s.recv(65536)
+                tiempos.lectura(len(d))
                 if not d:
                     break
                 salida.write(d)
                 salida.flush()
                 recibido += d
             except BlockingIOError:
-                pass
+                tiempos.lectura(0)
             except OSError:
                 break
             if imagen == "h6bk" and enviadas < len(TECLAS_H6BK) and esperas.contar() > enviadas:
                 s.setblocking(True)
                 try:
+                    t_envio = tiempos.ahora()
                     s.sendall(TECLAS_H6BK[enviadas:enviadas + 1])
+                    tiempos.envio(f"h6bk espera {enviadas + 1}", t_envio, tiempos.ahora(), 1)
                 finally:
                     s.setblocking(False)
                 print(f"puente: espera {enviadas + 1}: {TECLAS_H6BK[enviadas:enviadas + 1]!r}", flush=True)
@@ -142,7 +226,9 @@ def main():
                 if ritmo == 0.0:
                     try:
                         s.setblocking(True)
+                        t_envio = tiempos.ahora()
                         s.sendall(datos)
+                        tiempos.envio(marca, t_envio, tiempos.ahora(), len(datos))
                     finally:
                         s.setblocking(False)
                     print(f"puente: {marca}: {len(datos)} bytes de una vez", flush=True)

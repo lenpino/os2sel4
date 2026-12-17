@@ -65,6 +65,29 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
 - **Qué mirar:** desde el 3 de diciembre de 2026, la línea termina con
   `us=<n>`, los µs entre la primera y la última lectura del reloj de esa espera.
   El límite y el mecanismo no cambiaron; su revisión es una tarea posterior.
+- **Hypothesis** (17 December 2026, maintenance after D-342; not shown):
+  every appearance comes right after «H6S carga linea listo». At that point
+  `scripts/h6s_puente.py` sends 2001 bytes with one blocking `sendall` and
+  does not read COM1 meanwhile. If the socket buffer fills, the emulator
+  cannot drain the transmit register, LSR.THRE stays 0 and the wait of the
+  console runs out. Against it: the single trial of 3 December that paused
+  the bridge 0.5 s did not reproduce it.
+- **Diagnosis of the bridge** (17 December 2026): `scripts/h6s_puente.py`
+  writes `puente-tiempos.txt` in the folder of the image, with the
+  monotonic clock: start, end and bytes of every `sendall`, the gaps longer
+  than 20 ms between two reads of COM1, and a summary. It does not change
+  what is sent, when, nor how COM1 is read. `scripts/ci.sh` copies it to
+  `out/ci/serial/<config>-<suite>.puente-tiempos.txt`, also when the test
+  fails. A gap of more than 10 ms around the `sendall` of «linea» in a run
+  that fails supports the hypothesis; a failure without such a gap rules it
+  out.
+- **Options** (decided by the user on 17 December 2026):
+  - a bridge that keeps reading while it sends: decided if the hypothesis
+    is confirmed;
+  - raise `ESPERA_TX_MAX_NS`, or answer `OK` when the wait runs out: set
+    aside for now, because they hide the symptom;
+  - transmission driven by the interrupt, with a queue (D-271, 7): pending
+    design; it needs a spec.
 
 ## I-3. `knowledge/query/context.py` con Python y git antiguos
 

@@ -107,6 +107,11 @@
 # server answered late, servers/time/late.h) is repeated in the summary as
 # «aviso: <config>-<suite>.com2.log: <line>». It does not make the step fail,
 # and scripts/compare-baseline.py drops it.
+#
+# I-2 (maintenance after D-342): the tests that use scripts/h6s_puente.py
+# leave its timing file, puente-tiempos.txt, in their image folder; it is
+# copied to out/ci/serial/<config>-<suite>.puente-tiempos.txt, also when the
+# test fails. compare-baseline.py only reads .com1.log and .com2.log.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -171,6 +176,13 @@ step_build() {
     fi
 }
 
+# I-2: the timing file of scripts/h6s_puente.py, in the tests that use the
+# bridge (h6s, h6 and h6bk), whether the test passed or failed.
+copiar_tiempos() {
+    [ -f "$1/puente-tiempos.txt" ] && cp "$1/puente-tiempos.txt" "$CI_DIR/serial/$2.puente-tiempos.txt"
+    return 0
+}
+
 # Runs the integration tests of a configuration and keeps their serial logs.
 step_run() {
     local config=$1 suite img; shift
@@ -180,7 +192,7 @@ step_run() {
     for suite in "$@"; do
         echo "== scripts/test-$suite.sh $config"
         img="$ROOT/out/$config-$suite"
-        rm -f "$img"/*.intento1
+        rm -f "$img"/*.intento1 "$img/puente-tiempos.txt"
         "$ROOT/scripts/test-$suite.sh" "$config" </dev/null || {
             # The first failed attempt of a checker that was run again (conservar_intento).
             for f in "$img"/*.intento1; do
@@ -188,10 +200,12 @@ step_run() {
             done
             cp "$img/com1.log" "$CI_DIR/serial/$config-$suite.com1.log" 2>/dev/null || true
             cp "$img/serial.log" "$CI_DIR/serial/$config-$suite.com2.log" 2>/dev/null || true
+            copiar_tiempos "$img" "$config-$suite"
             return 1
         }
         cp "$img/com1.log" "$CI_DIR/serial/$config-$suite.com1.log"
         cp "$img/serial.log" "$CI_DIR/serial/$config-$suite.com2.log"
+        copiar_tiempos "$img" "$config-$suite"
     done
 }
 
