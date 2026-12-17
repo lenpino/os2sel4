@@ -210,8 +210,8 @@ Outside the functional scope of H9; nothing is broken today.
   `time: irq pin=2 observada`. The pending item «Temporizador en B» of H6
   (`docs/specs/H6.md`, «Pendientes, fuera de H6») is several `DosSleep(1)`
   one tick late with another VM running; here a single `DosSleep(50)` was
-  13 ticks late, no other VM was running and the sum of the 320 steps was
-  the usual one.
+  13 ticks late, no other VM of VirtualBox or Fusion was running and the
+  sum of the 320 steps was the usual one.
 - **Review of the timer path** (16 December 2026, reading only, no change):
   - verified: in seL4 16.0.0 and 17.0.0, `handleInterrupt`
     (`src/object/interrupt.c`) masks the line after `sendSignal` (lines 224
@@ -251,6 +251,66 @@ Outside the functional scope of H9; nothing is broken today.
 - **Status:** open; the cause is not shown.
 - **What to look at:** the value of `dif` and which case; whether another
   request reached `time` near the end of the wait.
+- **Diagnosis** (17 December 2026, maintenance outside D-342): `time`
+  writes `time: medida tarde …` when it answers a wait more than 62 ms late,
+  with the class `perdida`, `irq_tardia` or `a_tiempo`; `scripts/ci.sh`
+  repeats it as a warning. What each class allows to conclude is in
+  «Late waits» of `servers/time/README.md`. The behaviour of `time` does
+  not change.
+- **First events of the diagnosis** (17 December 2026, `scripts/ci.sh --run`
+  on `3e4b631` with the diagnosis not yet committed, green; logs, not
+  versioned: `out/diag-I8-ci/serial/`). Three lines, from two late
+  interrupts, all of class `irq_tardia` with `vencida_sin_irq_us=0`:
+  - `B-h7.com2.log`, after `os2: exec PIPES.EXE pid=26`: `retraso_us=249212`,
+    `armado=irq`, `cuenta_us=53999`, `desde_carga_us=505043`;
+  - `B-s12n.com2.log`, after `S12N nativo a_niega_todo_tras_cierre OK`, two
+    waits answered by the same interrupt: `retraso_us=500102` and `499914`,
+    `armado=wait`, `cuenta_us=799`, `desde_carga_us=500901`.
+
+  Verified: in both, `time` handled the interrupt between 451 ms and 500 ms
+  after the end of the count, and no request reloaded the PIT in between.
+  No test failed: `h7` and `s12n` do not check the duration of their waits.
+  Inferred: the delay is not unique to `test-s6b`; it happened twice in
+  one run of B. From inside the VM the class `irq_tardia` does not separate
+  three causes: the host stopped the VM, the virtual hardware delivered the
+  interrupt late, or `time` (priority 200) did not get the processor
+  because the root task, which keeps the maximum priority of the initial
+  thread (`kernel/seL4/src/kernel/boot.c:536`), or the kernel used it.
+  Unknown: which of the three it was.
+- **About 500 ms:** in both events the time from the load to the handling
+  is about 500 ms (505 043 µs and 500 901 µs), compatible with the 496 ms of
+  `dif` in M0. This hints at a fixed period somewhere; it is not a shown
+  cause.
+- **Proposals 2 and 3 of the review** are set aside with the current
+  evidence: (2) after every request, check with the TSC for deadlines
+  already reached and answer them (hook `srv_after_reply` of `srvloop`);
+  (3) a backup independent of requests, for example a periodic beat, which
+  would change D-189 and D-190. Both cover a lost interrupt, and no event
+  of class `perdida` has appeared. They are reconsidered if one appears.
+- **Review of the host logs** (17 December 2026, reading only; the
+  configuration of Fusion did not change):
+  - verified: the `vmware.log` files of `B-h7` and `B-s12n` of that run no
+    longer exist. `scripts/build.sh:244` deletes `out/B-<suite>`, and with it
+    `vm/vmware.log`, on every build, and the `scripts/ci.sh` run to compare
+    the ELF files before the commit rebuilt both images. The logs of the
+    `vmrun` client (`~/Library/Logs/VMware/vmware-vix-*.log`) keep only the
+    last 30 calls, all of `h9c` and `h9cn`;
+  - verified: the `vmware.log` of the failure of M0 is kept
+    (`out/baseline-sel4-17-M0-intento1/B-s6b-dir/vm/vmware.log`). It has no
+    line between the BIOS (03:16:35.307 UTC) and the power-off requested by
+    the test (03:16:54.289 UTC): no pause, warning of the timer or delay is
+    logged. The silence does not show that none happened. The only timing
+    setting it logs is `timeTracker.globalProgressMaxAllowanceMS: 2000`;
+  - verified: no mechanism of 500 ms is in `scripts/fusion/os2sel4.vmx.in`
+    (it sets no timer) nor in `test-h7.sh`, `test-s12n.sh` or `test-s6b.sh`,
+    which poll the logs every 1 or 2 s and call `vmrun` only to start and
+    stop the VM;
+  - unknown: the host time of the events. COM2 has no host clock, and
+    without the `vmware.log` of those runs there is nothing to correlate.
+  - to keep them (proposal, not applied): `step_run` of `scripts/ci.sh`
+    would copy `out/B-<suite>/vm/vmware.log` to
+    `out/ci/serial/B-<suite>.vmware.log` after every test of B, passed or
+    failed.
 
 ## I-9. `conservar_intento` keeps a re-read, named as an attempt
 

@@ -38,5 +38,10 @@ uint64_t arch_timer_max_ns(void);
  */
 seL4_Error arch_timer_arm(uint64_t ns);
 
+/* The count arch_timer_arm(ns) loads, in ticks of the timer, and a count in
+ * ns. Diagnosis only (late.h). */
+uint32_t arch_timer_count(uint64_t ns);
+uint64_t arch_timer_count_ns(uint32_t count);
+
 /* Disarms the timer: no interrupt until the next arch_timer_arm. */
 seL4_Error arch_timer_disarm(void);

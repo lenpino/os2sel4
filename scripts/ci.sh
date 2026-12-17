@@ -101,6 +101,12 @@
 # copied to out/ci/serial/<config>-<suite>.com1.log and .com2.log. At the end
 # it prints one line per step («ci: <step> ok|falla|omitido <seconds>») and
 # «ci: OK» or «ci: FALLA». Exits with 0 only if every step passed.
+#
+# I-8 (maintenance after D-342): after run-A and run-B, every line
+# «time: medida tarde …» of the COM2 logs of the step (a wait of the time
+# server answered late, servers/time/late.h) is repeated in the summary as
+# «aviso: <config>-<suite>.com2.log: <line>». It does not make the step fail,
+# and scripts/compare-baseline.py drops it.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -189,6 +195,15 @@ step_run() {
     done
 }
 
+# I-8: the lines of late waits in the COM2 logs of a configuration.
+avisos_tarde() {
+    local f
+    for f in "$CI_DIR/serial/$1"-*.com2.log; do
+        [ -f "$f" ] || continue
+        { tr -d '\r' < "$f" | grep -a '^time: medida tarde ' || true; } | sed "s|^|aviso: $(basename "$f"): |"
+    done
+}
+
 run_step() {
     case "$1" in
         test-host) step_test_host ;;
@@ -222,6 +237,13 @@ for step in "${STEPS[@]}"; do
     while IFS= read -r line; do
         SUMMARY+=("$line")
     done < <(grep -E '^(fanalyzer|cppcheck|sanitizadores|arquitectura): (ok|FALLA)' "$CI_DIR/$step.log" || true)
+    case "$step" in
+        run-A | run-B)
+            while IFS= read -r line; do
+                SUMMARY+=("$line")
+            done < <(avisos_tarde "${step#run-}")
+            ;;
+    esac
 done
 
 printf '%s\n' "${SUMMARY[@]}" | tee "$CI_DIR/resumen.txt"

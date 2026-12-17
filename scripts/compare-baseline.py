@@ -221,7 +221,10 @@ Rules:
     «files: medida …» and «objects: medida …» of the image h9bn (Spec H9,
     «H9b», R3; D-324: the cycles of objref.open and io.read of /disk and the
     wait of objects.open) are dropped the same way; scripts/test-h9bn.sh
-    prints their medians, with no threshold.
+    prints their medians, with no threshold. The lines «time: medida tarde …»
+    of the time server (I-8 of docs/incidencias.md) are dropped the same way:
+    they appear only when a wait is answered late, scripts/time_comprobar.py
+    checks their form and number, and scripts/ci.sh shows them as warnings.
   - H5b (Spec H5, R2; D-259, 3): in COM1 of B-h5, the values of the
     diagnostic line «hito5: esperas cero=<a> invalido=<b>» become
     «<variable>»: they depend on the scheduling (R1 gave 1/3 in its three
@@ -279,6 +282,10 @@ DROPPED = (
     # probe of time acknowledges and drops before the one that arrives on time
     # (with the µs measured since the correction of 2 December 2026).
     re.compile(r"^time: irq temprana descartada us=\d+$"),
+    # I-8 (maintenance after D-342): the lines of late waits of time
+    # (servers/time/late.h). time_comprobar.py checks their form and their
+    # number, and scripts/ci.sh repeats them as warnings in its summary.
+    re.compile(r"^time: medida tarde "),
     re.compile(r"^ST medida "),
     re.compile(r"^S12N med "),
     re.compile(r"^H6S med "),

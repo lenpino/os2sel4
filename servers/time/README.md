@@ -11,6 +11,7 @@ ningún servidor (`calls` vacío, D-201).
 | `time.c` | Código neutro: calibración y publicación de la página antes de `task.ready`, línea de COM2, sonda de la IRQ, servicio `time` (`idl/core/time.toml`) y `proclife.exit`. |
 | `alarmas.c`, `alarmas.h` | Ranuras de alarma neutras, una por servidor cliente (por id de servidor, 0 a 15): el instante de la alarma vigente o 0; probadas en el host en `test/time/` (incluida una propiedad contra un modelo de referencia con semilla fija). |
 | `plazos.c`, `plazos.h` | Cola de plazos neutra, ordenada por vencimiento (los empates conservan el orden de llegada), de capacidad `max_tasks × max_threads`; desde la corrección del 2 de diciembre de 2026, también la sonda de la IRQ (`plazos_sonda`). Probada en el host en `test/time/`. |
+| `late.c`, `late.h` | Diagnosis of late waits (I-8 of `docs/incidencias.md`): neutral, tested on the host in `test/time/test_late.c`. See «Late waits» below. |
 | `arch.h` | Interfaz de arquitectura: contador (`arch_counter_calibrate`, `arch_counter_invariant`) y temporizador *one-shot* (`arch_timer_arm`, `arch_timer_disarm`, resolución y máximo). |
 | `arch/x86_64/pit.c` | PIT 8254 a 1 193 182 Hz: calibración del TSC con el canal 2 (ventana de 50 ms, tres veces, mediana), canal 0 en modo 0 hasta 54 ms y TSC invariante (CPUID `80000007h`, EDX bit 8). |
 
@@ -121,3 +122,55 @@ ningún servidor (`calls` vacío, D-201).
   de memoria): descarta las esperas del proceso sin responder
   (`gen_defer_drop`, precisión de D-200) e informa `OK`, también para un
   proceso sin esperas.
+
+## Late waits (I-8; diagnosis only)
+
+Added in the maintenance after D-342 to tell an interrupt of the PIT that
+was never delivered from a stop of the VM by the host (I-8). It changes
+neither when a wait is answered nor how the PIT is armed: `programar`
+computes the same count as before (`arch_timer_count`, the computation that
+`arch_timer_arm` already did) and `late.c` only records it.
+
+- **What is recorded in memory.** For the last load of channel 0: its
+  instant (TSC), its count in ticks of the PIT and in ns, and who armed it:
+  `irq` (`despertar`, after an interrupt) or the request (`wait`, `cancel`,
+  `drop`, `alarm`, `exit`). When a request arms the PIT while the previous
+  load is still armed, has received no interrupt and its count already
+  ended, the time since that end is kept as «expired without an interrupt»;
+  it is carried over further loads until the next interrupt.
+- **When a line is written.** Only a deferred wait answered more than
+  `LATE_THRESHOLD_NS` after its deadline: two ticks of the grid of the OS/2
+  personality (`os2_timer_interval` of `servers.toml`, 31 ms, so 62 ms;
+  D-215), the unit in which the delay of I-8 was seen. Nothing is written
+  otherwise. At most 4 event lines per boot, then one line
+  `time: medida tarde limite lineas=4`, then nothing.
+- **The line.** `time: medida tarde clase=<c> retraso_us=<answer − deadline>
+  armado=<origin of the last load> cuenta=<ticks> cuenta_us=<count>
+  desde_carga_us=<answer − load> vencida_sin_irq_us=<expired without an
+  interrupt>`. All times come from the TSC.
+- **In a deferred wait, only an interrupt answers it** (`despertar`). What a
+  request can do is arm the PIT again; `armado` says whether the interrupt
+  that answered came from a load of the interrupt chain or from a load made
+  by a request.
+- **Checks.** `scripts/time_comprobar.py` accepts these lines anywhere after
+  the boot lines, checks their form and number and adds «aviso: <n> esperas
+  tardías (I-8)» to its summary; `scripts/compare-baseline.py` drops them;
+  `scripts/ci.sh` repeats each one in its summary as
+  `aviso: <config>-<suite>.com2.log: <line>`, without failing.
+
+What each class allows to conclude, and what it does not:
+
+| Class | Condition | Allows to conclude | Does not allow to conclude |
+| --- | --- | --- | --- |
+| `perdida` | `vencida_sin_irq_us` above the threshold | The count of an earlier load ended that long before a request armed the PIT again, and `time` processed no interrupt in between: the interrupt was not delivered to `time` in that time. The wait was answered only because a request armed the PIT again (`armado` names it). | Where the interrupt was lost: the virtual PIT, the IOAPIC, the hypervisor or the kernel. It does not exclude a stop of the VM if, after the stop, a request reached `time` before the pending interrupt was delivered. |
+| `irq_tardia` | `desde_carga_us − cuenta_us` above the threshold, and not `perdida` | `time` processed the interrupt of the last load that long after the end of its count, and no request armed the PIT in between. It was delayed, not lost. | Where the delay was. There are three candidates: the host stopped the VM; the virtual hardware delayed the interrupt; or `time` did not get the processor, because a thread of the guest of the same or higher priority, or the kernel, kept it. The root task keeps the priority of the initial thread, above the 200 of `time`. From inside the guest the three look the same; the first two need evidence from the host, the third the activity of the guest at that moment. |
+| `a_tiempo` | neither of the two | The interrupt arrived on time for its load, but that load ended after the deadline: the delay is in what was armed, a defect of the queue or of `programar`, or a jump of the TSC between loads. A lost or late interrupt is not the cause. | Which of those it was. |
+
+- **No line** while a test shows a late `DosSleep`: the answer of `time`
+  was not more than the threshold late, so the delay is after the answer
+  (the reply, the monitor or the personality) or before the request. It does
+  not say where.
+- **Limits.** If the host stops the VM and the TSC does not advance during
+  the stop, the delay does not show at all. The threshold hides delays of up
+  to 62 ms. The class looks only at the last load and at the overdue time
+  carried since the last interrupt.

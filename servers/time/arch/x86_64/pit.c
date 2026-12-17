@@ -137,18 +137,29 @@ uint64_t arch_timer_max_ns(void)
     return MAX_TICKS * NS_PER_S / PIT_HZ;
 }
 
-seL4_Error arch_timer_arm(uint64_t ns)
+uint32_t arch_timer_count(uint64_t ns)
 {
     uint64_t ticks = (ns * PIT_HZ + NS_PER_S - 1) / NS_PER_S;
-    seL4_Error err;
 
     if (ns > arch_timer_max_ns() || ticks > MAX_TICKS)
         ticks = MAX_TICKS;
     if (ticks == 0)
         ticks = 1;
+    return (uint32_t)ticks;
+}
+
+uint64_t arch_timer_count_ns(uint32_t count)
+{
+    return (uint64_t)count * NS_PER_S / PIT_HZ;
+}
+
+seL4_Error arch_timer_arm(uint64_t ns)
+{
+    seL4_Error err;
+
     if ((err = out8(CAP_PIT, PORT_MODE, MODE_CH0_ONESHOT)) != seL4_NoError)
         return err;
-    return cargar(PORT_CH0, (uint32_t)ticks);
+    return cargar(PORT_CH0, arch_timer_count(ns));
 }
 
 seL4_Error arch_timer_disarm(void)

@@ -18,6 +18,12 @@
  * armed again for the rest. cancel answers INTERRUPTED; drop (Spec S13, R3;
  * D-252) drops the wait of a thread stopped for good and proclife.exit the
  * waits of the process, both without answering (gen_defer_drop).
+ *
+ * Late waits (I-8 of docs/incidencias.md): late.c records every load of the
+ * timer and every interrupt, and a wait answered more than LATE_THRESHOLD_NS
+ * after its deadline writes one line «time: medida tarde …» (at most
+ * LATE_MAX_EVENT_LINES, then one limit line). Nothing is written otherwise,
+ * and the timer is armed as before.
  */
 
 #include <sel4/sel4.h>
@@ -30,6 +36,7 @@
 #include "gen_task_client.h"
 #include "gen_time_demux.h"
 #include "kal42_boot.h"
+#include "late.h"
 #include "plazos.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
@@ -37,6 +44,13 @@
 #define NS_PER_MS 1000000ull
 #define SONDA_NS (1u * NS_PER_MS)        /* interval armed by the IRQ probe */
 #define SONDA_LIMITE_NS (100u * NS_PER_MS) /* the probe gives up after this */
+
+/*
+ * A late wait (I-8): two ticks of the grid of the OS/2 personality
+ * (os2_timer_interval of servers.toml, in tenths of ms; D-215), the unit in
+ * which the delay of I-8 was seen.
+ */
+#define LATE_THRESHOLD_NS (2ull * GEN_OS2_TIMER_INTERVAL * 100000u)
 
 /* Ids of the deferred operations: each one answers with its own _reply. */
 #define OP_WAIT_UNTIL 2u
@@ -46,6 +60,7 @@
 static struct plazo memoria_plazos[GEN_DEFERRED_SLOTS_TIME];
 static struct plazos plazos;
 static struct alarmas alarmas;   /* SM, R1: one slot per client server (D-218) */
+static struct late late;         /* I-8: diagnosis only */
 
 static void error_seL4(const char *donde, seL4_Error err)
 {
@@ -186,8 +201,9 @@ static void responder(const struct plazo *p, enum os_status st)
         gen_time_wait_for_reply(p->ficha, st);
 }
 
-/* Arms the timer for the earliest deadline or alarm, or disarms it. */
-static void programar(void)
+/* Arms the timer for the earliest deadline or alarm, or disarms it; origin
+ * (enum late_origin) is only recorded. */
+static void programar(uint32_t origin)
 {
     uint64_t vence = 0, alarma, ahora = ahora_ns();
     seL4_Error err;
@@ -197,12 +213,48 @@ static void programar(void)
         vence = alarma;
         hay_plazo = 1;
     }
-    if (!hay_plazo)
+    if (!hay_plazo) {
         err = arch_timer_disarm();
-    else
-        err = arch_timer_arm(vence > ahora ? vence - ahora : 0);
+        if (err == seL4_NoError)
+            late_disarmed(&late);
+    } else {
+        uint64_t ns = vence > ahora ? vence - ahora : 0;
+        uint32_t cuenta = arch_timer_count(ns);
+
+        err = arch_timer_arm(ns);
+        if (err == seL4_NoError)
+            late_armed(&late, ahora, cuenta, arch_timer_count_ns(cuenta), origin);
+    }
     if (err != seL4_NoError)
         error_seL4("el temporizador", err);
+}
+
+/* Writes what late_answered decided (I-8); nothing for LATE_SILENT. */
+static void informar_tarde(enum late_output salida, const struct late_event *ev)
+{
+    if (salida == LATE_LIMIT) {
+        kal42_puts("time: medida tarde limite lineas=");
+        kal42_put_dec(LATE_MAX_EVENT_LINES);
+        kal42_puts("\n");
+        return;
+    }
+    if (salida != LATE_LINE)
+        return;
+    kal42_puts("time: medida tarde clase=");
+    kal42_puts(late_class_name(ev->cls));
+    kal42_puts(" retraso_us=");
+    kal42_put_dec(ev->delay_ns / 1000u);
+    kal42_puts(" armado=");
+    kal42_puts(late_origin_name(ev->load.origin));
+    kal42_puts(" cuenta=");
+    kal42_put_dec(ev->load.count);
+    kal42_puts(" cuenta_us=");
+    kal42_put_dec(ev->load.count_ns / 1000u);
+    kal42_puts(" desde_carga_us=");
+    kal42_put_dec(ev->since_load_ns / 1000u);
+    kal42_puts(" vencida_sin_irq_us=");
+    kal42_put_dec(ev->load.overdue_ns / 1000u);
+    kal42_puts("\n");
 }
 
 /* Answers OK to every wait that is due and signals every alarm that is due
@@ -210,14 +262,19 @@ static void programar(void)
 static void despertar(void)
 {
     struct plazo p;
+    struct late_event ev;
+    enum late_output salida;
     uint32_t servidor;
     uint64_t ahora = ahora_ns();
 
-    while (plazos_sacar_vencido(&plazos, ahora, &p))
+    while (plazos_sacar_vencido(&plazos, ahora, &p)) {
+        salida = late_answered(&late, p.vence, ahora, &ev);
         responder(&p, OS_OK);
+        informar_tarde(salida, &ev);
+    }
     while (alarmas_sacar_vencida(&alarmas, ahora, &servidor))
         transport_signal(GEN_SLOT_NOTIFY_ALARM(servidor));
-    programar();
+    programar(LATE_ORIGIN_IRQ);
 }
 
 /*
@@ -247,7 +304,7 @@ static enum os_status esperar(const struct gen_caller *caller, uint32_t op, uint
     p.tid = caller->tid;
     p.op = op;
     plazos_agregar(&plazos, &p);
-    programar();
+    programar(LATE_ORIGIN_WAIT);
     return OS_OK;   /* ignored: the demultiplexer sees the deferral */
 }
 
@@ -280,7 +337,7 @@ enum os_status kal42_ipc_time_cancel(const struct gen_caller *caller, os_procid_
     if (!plazos_quitar_hilo(&plazos, GEN_KIND_SERVER, os_procid_index(proc), tid, &p))
         return OS_NOT_FOUND;
     responder(&p, OS_INTERRUPTED);
-    programar();
+    programar(LATE_ORIGIN_CANCEL);
     return OS_OK;
 }
 
@@ -300,7 +357,7 @@ enum os_status kal42_ipc_time_drop(const struct gen_caller *caller, os_procid_t 
     (void)caller;
     if (plazos_descartar_hilo(&plazos, GEN_KIND_SERVER, os_procid_index(proc), tid, soltar, 0) == 0)
         return OS_NOT_FOUND;
-    programar();
+    programar(LATE_ORIGIN_DROP);
     return OS_OK;
 }
 
@@ -320,7 +377,7 @@ enum os_status kal42_ipc_time_alarm(const struct gen_caller *caller, os_instant_
         return OS_ACCESS_DENIED;
     if (r > 0)
         transport_signal(GEN_SLOT_NOTIFY_ALARM(caller->pid));
-    programar();
+    programar(LATE_ORIGIN_ALARM);
     return OS_OK;
 }
 
@@ -357,7 +414,7 @@ enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_proci
         alguno = 1;
     }
     if (alguno)
-        programar();
+        programar(LATE_ORIGIN_EXIT);
     return OS_OK;
 }
 
@@ -365,6 +422,7 @@ void srv_notify(uint64_t bits)
 {
     if (bits & KAL42_NOTIFY_IRQ) {
         seL4_IRQHandler_Ack(GEN_SLOT_IRQ);
+        late_irq(&late);
         despertar();
     }
 }
@@ -378,6 +436,7 @@ int main(void)
 {
     plazos_init(&plazos, memoria_plazos, GEN_DEFERRED_SLOTS_TIME);
     alarmas_init(&alarmas);
+    late_init(&late, LATE_THRESHOLD_NS);
     srv_defer_init(GEN_DEFERRED_SLOTS_TIME);
     calibrar();
     sonda_irq();

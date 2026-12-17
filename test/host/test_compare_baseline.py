@@ -338,6 +338,16 @@ class S12(unittest.TestCase):
         rc, _ = Com1.comparar(self, base, nueva.replace("S12N OK B", "S12N FALLA x"), "B-s12n.com2.log")
         self.assertEqual(rc, 1)
 
+    def test_esperas_tardias_de_time(self):
+        # I-8: the lines of late waits of time are dropped; anything else still counts.
+        base = "S1 OK B\nS3 servidor time listo\nST OK B\n"
+        nueva = ("S1 OK B\nS3 servidor time listo\ntime: medida tarde clase=irq_tardia retraso_us=403000 "
+                 "armado=irq cuenta=59659 cuenta_us=49999 desde_carga_us=453000 vencida_sin_irq_us=0\n"
+                 "time: medida tarde limite lineas=4\nST OK B\n")
+        self.assertEqual(Com1.comparar(self, base, nueva, "B-st.com2.log")[0], 0)
+        rc, _ = Com1.comparar(self, base, nueva.replace("ST OK B", "ST FALLA x"), "B-st.com2.log")
+        self.assertEqual(rc, 1)
+
 
 class EsperasH5(unittest.TestCase):
     """H5, R2 (D-259, 3): in COM1 of B-h5, only the values of «hito5: esperas» are variable."""

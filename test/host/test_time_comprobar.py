@@ -18,6 +18,8 @@ def log(*lineas):
 
 
 DESCARTE = "time: irq temprana descartada us=412"
+TARDE = ("time: medida tarde clase=perdida retraso_us=403012 armado=wait cuenta=1 cuenta_us=0 "
+         "desde_carga_us=12 vencida_sin_irq_us=402950")
 
 
 class Time(unittest.TestCase):
@@ -72,6 +74,30 @@ class Time(unittest.TestCase):
 
     def test_sin_listo(self):
         self.assertIn("inesperadas", t.verificar(log(TSC1, IRQ2), "B"))
+
+    # I-8: lines of late waits of servers/time/late.h. They do not fail the check.
+    def test_tardias_validas(self):
+        texto = log(TSC1, IRQ2, t.LISTO, TARDE, TARDE.replace("perdida", "irq_tardia"))
+        self.assertIsNone(t.verificar(texto, "B"))
+        lineas, error = t.tardias(texto)
+        self.assertEqual(len(lineas), 2)
+        self.assertIsNone(error)
+
+    def test_tardias_y_limite(self):
+        self.assertIsNone(t.verificar(log(TSC1, IRQ2, t.LISTO, *[TARDE] * t.TARDE_MAX, t.LIMITE_TARDE), "B"))
+
+    def test_tardias_de_mas(self):
+        self.assertIn("más de", t.verificar(log(TSC1, IRQ2, t.LISTO, *[TARDE] * (t.TARDE_MAX + 1)), "B"))
+
+    def test_limite_antes_de_tiempo(self):
+        self.assertIn("límite", t.verificar(log(TSC1, IRQ2, t.LISTO, TARDE, t.LIMITE_TARDE), "B"))
+
+    def test_tardia_mal_formada(self):
+        self.assertIn("mal formada", t.verificar(log(TSC1, IRQ2, t.LISTO, TARDE.replace("perdida", "otra")), "B"))
+
+    def test_tardias_no_tapan_otras(self):
+        self.assertIn("inesperadas", t.verificar(
+            log(TSC1, IRQ2, TARDE, "time: error de seL4 3 en el temporizador", t.LISTO), "B"))
 
 
 if __name__ == "__main__":
