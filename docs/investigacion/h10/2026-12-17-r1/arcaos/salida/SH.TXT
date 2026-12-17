@@ -1,0 +1,104 @@
+[C:\H10R1]VER
+H10SH 0.1 (os2sel4 H10 R1), OS/2 version 20.45
+[C:\H10R1]CD
+C:\H10R1
+[C:\H10R1]C:
+[C:\H10R1]CD \H10R1
+[C:\H10R1]CD
+C:\H10R1
+[C:\H10R1]DIR G1
+2026-12-17 20:25      <DIR>  .
+2026-12-17 20:27      <DIR>  ..
+2026-12-17 19:27         417 H10DA.DLL
+1 file(s) 417 bytes, 2 dir(s)
+[C:\H10R1]ECHO hello from H10SH
+hello from H10SH
+[C:\H10R1]ECHO line one> E:\SAL.TXT
+[C:\H10R1]ECHO line two>> E:\SAL.TXT
+[C:\H10R1]TYPE E:\SAL.TXT
+line one
+line two
+[C:\H10R1]DIR E:\SAL.TXT
+2026-12-17 20:27          20 SAL.TXT
+1 file(s) 20 bytes, 0 dir(s)
+[C:\H10R1]SET H10VAR=value one
+[C:\H10R1]SET H10VAR
+H10VAR=value one
+[C:\H10R1]H10KID env sh.env H10VAR
+S0 H10KID.sh.env kid_env="value one"
+[C:\H10R1]SET H10VAR=
+[C:\H10R1]H10KID env sh.env_borrada H10VAR
+S0 H10KID.sh.env_borrada kid_env="-"
+[C:\H10R1]H10KID exe sh.actual
+S0 H10KID.sh.actual kid_module_rc=0
+S0 H10KID.sh.actual kid_module="C:\x5CH10R1\x5CH10KID.EXE"
+S0 H10KID.sh.actual disk_rc=0
+S0 H10KID.sh.actual disk=3
+S0 H10KID.sh.actual dir_c="H10R1"
+S0 H10KID.sh.actual dir_c_rc=0
+S0 H10KID.sh.actual dir_e=""
+S0 H10KID.sh.actual dir_e_rc=0
+[C:\H10R1]CD \
+[C:\]SET PATH=C:\H10R1\F\SUB
+[C:\]H10KID exe sh.path
+S0 H10KID.sh.path kid_module_rc=0
+S0 H10KID.sh.path kid_module="C:\x5CH10R1\x5CF\x5CSUB\x5CH10KID.EXE"
+S0 H10KID.sh.path disk_rc=0
+S0 H10KID.sh.path disk=3
+S0 H10KID.sh.path dir_c=""
+S0 H10KID.sh.path dir_c_rc=0
+S0 H10KID.sh.path dir_e=""
+S0 H10KID.sh.path dir_e_rc=0
+[C:\]SET PATH=C:\H10R1
+[C:\]H10KID exe sh.path2
+S0 H10KID.sh.path2 kid_module_rc=0
+S0 H10KID.sh.path2 kid_module="C:\x5CH10R1\x5CH10KID.EXE"
+S0 H10KID.sh.path2 disk_rc=0
+S0 H10KID.sh.path2 disk=3
+S0 H10KID.sh.path2 dir_c=""
+S0 H10KID.sh.path2 dir_c_rc=0
+S0 H10KID.sh.path2 dir_e=""
+S0 H10KID.sh.path2 dir_e_rc=0
+[C:\]CD \H10R1
+[C:\H10R1]E:
+[E:\]CD
+E:\
+[E:\]C:
+[C:\H10R1]H10KID w sh.w 3000 | H10KID r sh.r
+S0 H10KID.sh.w writer_calls=3
+S0 H10KID.sh.w writer_bytes=3000
+S0 H10KID.sh.w writer_rc=0
+S0 H10KID.sh.r reader_reads=2
+S0 H10KID.sh.r reader_bytes=3000
+S0 H10KID.sh.r reader_max=3000
+S0 H10KID.sh.r reader_last_rc=0
+S0 H10KID.sh.r reader_last_pcb=0x00000000
+[C:\H10R1]H10KID r sh.entrada < C:\H10R1\B.TXT
+S0 H10KID.sh.entrada reader_reads=2
+S0 H10KID.sh.entrada reader_bytes=14
+S0 H10KID.sh.entrada reader_max=14
+S0 H10KID.sh.entrada reader_last_rc=0
+S0 H10KID.sh.entrada reader_last_pcb=0x00000000
+[C:\H10R1]H10KID exe sh.salida > E:\KID.TXT
+[C:\H10R1]TYPE E:\KID.TXT
+S0 H10KID.sh.salida kid_module_rc=0
+S0 H10KID.sh.salida kid_module="C:\x5CH10R1\x5CH10KID.EXE"
+S0 H10KID.sh.salida disk_rc=0
+S0 H10KID.sh.salida disk=3
+S0 H10KID.sh.salida dir_c="H10R1"
+S0 H10KID.sh.salida dir_c_rc=0
+S0 H10KID.sh.salida dir_e=""
+S0 H10KID.sh.salida dir_e_rc=0
+[C:\H10R1]ECHO x | H10KID r sh.interno
+H10SH: an internal command cannot be used in a pipe
+[C:\H10R1]H10KID w sh.w2 10 | H10KID r sh.r2 | H10KID r sh.r3
+H10SH: only one pipe is supported
+[C:\H10R1]CD NOEXISTE
+H10SH: CD NOEXISTE: error 3
+[C:\H10R1]NOEXISTE
+H10SH: cannot find NOEXISTE: error 2
+[C:\H10R1]TYPE NOEXISTE.TXT
+H10SH: TYPE NOEXISTE.TXT: error 110
+[C:\H10R1]ECHO >
+H10SH: a redirection needs a file name
+[C:\H10R1]EXIT

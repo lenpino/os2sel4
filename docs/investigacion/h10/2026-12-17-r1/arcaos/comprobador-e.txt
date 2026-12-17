@@ -1,0 +1,1 @@
+comprobador: out/discos-h10/r1/e.img inicio=63 hallazgos=0 archivos=156 directorios=6 usados=64094 libres=16

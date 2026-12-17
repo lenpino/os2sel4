@@ -1,0 +1,2 @@
+003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b  e.img (before the session; H9 template)
+53210b9f6a959335366e717babef84c4e4f1b4d924bba885a521fc6b73e60359  e.img (after the session; pasted by the promoter and recomputed on 17 December 2026)

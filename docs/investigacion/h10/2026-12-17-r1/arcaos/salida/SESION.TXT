@@ -1,0 +1,38 @@
+VER
+CD
+C:
+CD \H10R1
+CD
+DIR G1
+ECHO hello from H10SH
+ECHO line one> E:\SAL.TXT
+ECHO line two>> E:\SAL.TXT
+TYPE E:\SAL.TXT
+DIR E:\SAL.TXT
+SET H10VAR=value one
+SET H10VAR
+H10KID env sh.env H10VAR
+SET H10VAR=
+H10KID env sh.env_borrada H10VAR
+H10KID exe sh.actual
+CD \
+SET PATH=C:\H10R1\F\SUB
+H10KID exe sh.path
+SET PATH=C:\H10R1
+H10KID exe sh.path2
+CD \H10R1
+E:
+CD
+C:
+H10KID w sh.w 3000 | H10KID r sh.r
+H10KID r sh.entrada < C:\H10R1\B.TXT
+H10KID exe sh.salida > E:\KID.TXT
+TYPE E:\KID.TXT
+ECHO x | H10KID r sh.interno
+H10KID w sh.w2 10 | H10KID r sh.r2 | H10KID r sh.r3
+CD NOEXISTE
+NOEXISTE
+TYPE NOEXISTE.TXT
+ECHO >
+EXIT
+ECHO not reached

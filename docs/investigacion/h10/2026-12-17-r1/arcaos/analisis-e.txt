@@ -1,0 +1,537 @@
+# h9c_r1 analizar out/discos-h10/r1/e.img
+sha256=53210b9f6a959335366e717babef84c4e4f1b4d924bba885a521fc6b73e60359
+sectores distintos de la plantilla: 540
+  FAT1: 251 (64-314)
+  FAT2: 251 (315-565)
+  raíz: 2 (566-567)
+  datos: 36 (658, 662, 666, 670, 674, 678, 682, 686, 690, 694-706, 710, 714, 718-720, 722-726, 730-733)
+FAT1 = FAT2: sí
+FAT[0]=0xFFF8 FAT[1]=0xFFFF (plantilla 0xFFF8 0xFFFF)
+directorio raíz:
+  [0] igual: name=b'H9A     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=2 size=40
+       cadena [[2, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95 ceros=0 cola_del_ultimo_cluster: 2008 bytes, 2008 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo conocido corto\r\n'
+  [1] igual: name=b'VARIOS  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=3 size=22400
+       cadena [[3, 11]] clusteres=11 coincide; fin 0xFFFF
+       sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521 ceros=0 cola_del_ultimo_cluster: 128 bytes, 128 ceros
+       primeros bytes: b'os2sel4 H9a VARIOS linea 00001\r\nos2sel4 H9a VARI'
+  [2] igual: name=b'NOMBRE-LTXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0001 primero=14 size=42
+       cadena [[14, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af ceros=0 cola_del_ultimo_cluster: 2006 bytes, 2006 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo con nombre largo\r\n'
+  [3] igual: name=b'EA DATA  SF' (mayúsculas) attr=0x27 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-10 18:50:34 palabra14=0x0000 primero=15 size=4096
+       cadena [[15, 2]] clusteres=2 coincide; fin 0xFFF8
+       sha256=375a4f2e1c83fa9e15779b5e2e3456a7a0807c6b2e5f08292a1efeedd231fe37 ceros=2270 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'ED\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00'
+  [4] nueva: name=b'H10A       ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:24 palabra14=0x0000 primero=17 size=0
+       cadena [17] (directorio; fin 0xFFFF)
+  [5] nueva: name=b'E0      TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:24 palabra14=0x0000 primero=19 size=9
+       cadena [[19, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=844fdf38bfeaa0336baae538075c7b6f124f2b68188ab9fe358257256c194fa1 ceros=0 cola_del_ultimo_cluster: 2039 bytes, 2039 ceros
+       primeros bytes: b'E:\\E0.TXT'
+  [6] nueva: name=b'H10C       ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=20 size=0
+       cadena [20] (directorio; fin 0xFFFF)
+  [7] nueva: name=b'H10F       ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:27:00 palabra14=0x0000 primero=25 size=0
+       cadena [25] (directorio; fin 0xFFFF)
+  [8] nueva: name=b'SAL     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:27:40 palabra14=0x0000 primero=30 size=20
+       cadena [[30, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=6612d9c94c2da8d2544e1188348fc7baf717ffff1bacde51929a166404a41ffc ceros=0 cola_del_ultimo_cluster: 2028 bytes, 2028 ceros
+       primeros bytes: b'line one\r\nline two\r\n'
+  [9] nueva: name=b'KID     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:27:40 palabra14=0x0000 primero=31 size=285
+       cadena [[31, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=908358129d0e50155293f4188356555166db26de4c9d7d249cb982a3caf407e4 ceros=0 cola_del_ultimo_cluster: 1763 bytes, 1763 ceros
+       primeros bytes: b'S0 H10KID.sh.salida kid_module_rc=0\r\nS0 H10KID.s'
+  [10] nueva: name=b'HOLGURA TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=32 size=1100
+       cadena [[32, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=8adac162be5cde81a4463ea057aecc9317ca2ad95bd624e6ed161934ca8cb47d ceros=0 cola_del_ultimo_cluster: 948 bytes, 948 ceros
+       primeros bytes: b'hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh'
+  [11] nueva: name=b'SUBL       ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=33 size=0
+       cadena [33, 34] (directorio; fin 0xFFFF)
+  [12] nueva: name=b'SUBF       ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=35 size=0
+       cadena [35] (directorio; fin 0xFFFF)
+  [13] nueva: name=b'L000    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=36 size=65613824
+       cadena [[36, 32038]] clusteres=32038 coincide; fin 0xFFFF
+       sha256=8f0e09c761cd091d5f141d51564008bce5707fa994eff1db9d987fd054903f40 ceros=65613824 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [14] nueva: name=b'L001    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=32074 size=32804864
+       cadena [[32074, 16018]] clusteres=16018 coincide; fin 0xFFFF
+       sha256=caf29aa5530f1608ca2aa42ec294eca2bd7d486c74f0efb266d56fc109260212 ceros=32804864 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [15] nueva: name=b'L002    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=48092 size=16402432
+       cadena [[48092, 8009]] clusteres=8009 coincide; fin 0xFFFF
+       sha256=0ebf8e48cfa2e34543c1c927aed656ec9690bc46ae74fa7bdb9922969114c79a ceros=16402432 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [16] nueva: name=b'L003    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=56101 size=8200192
+       cadena [[56101, 4004]] clusteres=4004 coincide; fin 0xFFFF
+       sha256=24db780674b14b9480518a05832b90d59b5d22a6b275d16a73f3deb254d65f6a ceros=8200192 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [17] nueva: name=b'L004    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=60105 size=4098048
+       cadena [[60105, 2001]] clusteres=2001 coincide; fin 0xFFFF
+       sha256=310f36d513d9739a4d0a3a936049844fd9501f309e61e9c76c455da5b6d1a773 ceros=4098048 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [18] nueva: name=b'L005    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=62106 size=2048000
+       cadena [[62106, 1000]] clusteres=1000 coincide; fin 0xFFFF
+       sha256=e09534d59390e996d03db62710722cd319f787613231ec0ab6b4d53b0837c94f ceros=2048000 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [19] nueva: name=b'L006    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=63106 size=1024000
+       cadena [[63106, 500]] clusteres=500 coincide; fin 0xFFFF
+       sha256=7b331c02e313c7599d5a90212e17e6d3cb729bd2e1c9b873c302a63c95a2f9bf ceros=1024000 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [20] nueva: name=b'L007    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=63606 size=509952
+       cadena [[63606, 249]] clusteres=249 coincide; fin 0xFFFF
+       sha256=53f1414830fecff40fcea5e308a74d60e2c6b655c469d16992fa5d0ae4797fd6 ceros=509952 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [21] nueva: name=b'L008    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=63855 size=253952
+       cadena [[63855, 124]] clusteres=124 coincide; fin 0xFFFF
+       sha256=5132a24b01320fb085912c4da9e4c7cebe6c0f2a5dd43f277b4138e8d6d4e9b3 ceros=253952 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [22] nueva: name=b'L009    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=63979 size=126976
+       cadena [[63979, 62]] clusteres=62 coincide; fin 0xFFFF
+       sha256=21e836296e5d5f708fb790c964659b1e8256be494310bb7cdb43617eb99751ed ceros=126976 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [23] nueva: name=b'L010    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=64041 size=61440
+       cadena [[64041, 30]] clusteres=30 coincide; fin 0xFFFF
+       sha256=0693f6bfa2117a9b14f9ceca13d3a5611de5dca226bf999f20a7f615fbd08dff ceros=61440 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [24] nueva: name=b'L011    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=64071 size=30720
+       cadena [[64071, 15]] clusteres=15 coincide; fin 0xFFFF
+       sha256=4c7eea521d2218c5965fd3666c694a967a939e29a6928d528b6ed1101176b8ac ceros=30720 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [25] nueva: name=b'L012    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=64086 size=14336
+       cadena [[64086, 7]] clusteres=7 coincide; fin 0xFFFF
+       sha256=90b446c6472fde83a94e15bcef5e4b2ea20522db2c242448f6a825bb2a3f42b1 ceros=14336 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [26] nueva: name=b'L013    DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=64093 size=6144
+       cadena [[64093, 3]] clusteres=3 coincide; fin 0xFFFF
+       sha256=fd9243e1ba57263ed469c3bdbd7ade6ec5254e7ed924a9f5737fa44749933cc0 ceros=6144 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       contenido: todo cero
+  [27] nueva: name=b'RAIZ    TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+directorio raíz/H10A:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:24 palabra14=0x0000 primero=17 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:24 palabra14=0x0000 primero=0 size=0
+  [2] subdirectorio: name=b'E       TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:24 palabra14=0x0000 primero=18 size=13
+       cadena [[18, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=97e44db5338bc3352fa8f1a31fd07b32cae0b04e5ed8eade3dd78ce966bf7dc3 ceros=0 cola_del_ultimo_cluster: 2035 bytes, 2035 ceros
+       primeros bytes: b'E:\\H10A\\E.TXT'
+  [3] subdirectorio: name=b'NUEVOE  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:24 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+directorio raíz/H10C:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=20 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=0 size=0
+  [2] subdirectorio: name=b'SUB        ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=21 size=0
+       cadena [21] (directorio; fin 0xFFFF)
+  [3] subdirectorio: name=b'A1      TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=22 size=10
+       cadena [[22, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=84d89877f0d4041efb6bf91a16f0248f2fd573e6af05c19f96bedb9f882f7882 ceros=0 cola_del_ultimo_cluster: 2038 bytes, 2038 ceros
+       primeros bytes: b'0123456789'
+  [4] subdirectorio: name=b'A2      TXT' (mayúsculas) attr=0x21 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=23 size=3
+       cadena [[23, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=bf6aaaab7c143ca12ae448c69fb72bb4cf1b29154b9086a927a0a91ae334cdf7 ceros=0 cola_del_ultimo_cluster: 2045 bytes, 2045 ceros
+       primeros bytes: b'012'
+  [5] subdirectorio: name=b'B1      DAT' (mayúsculas) attr=0x22 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [6] subdirectorio: name=b'S1      SYS' (mayúsculas) attr=0x24 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+directorio raíz/H10F:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:27:00 palabra14=0x0000 primero=25 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:27:00 palabra14=0x0000 primero=0 size=0
+  [2] subdirectorio: name=b'H10KID  EXE' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:27:00 palabra14=0x0000 primero=26 size=6333
+       cadena [[26, 4]] clusteres=4 coincide; fin 0xFFFF
+       sha256=3ff90202bdf5b1875551a4594a44ed4b74a8a5c302ed7b7e3024ec0e42f8a793 ceros=1204 cola_del_ultimo_cluster: 1859 bytes, 1859 ceros
+       primeros bytes: b'MZ\x80\x00\x01\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00\xb8\x00\x00\x00\x00\x00\x00\x00@\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+directorio raíz/SUBL:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=33 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+  [2] subdirectorio: name=b'F000       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [3] subdirectorio: name=b'F001       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [4] subdirectorio: name=b'F002       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [5] subdirectorio: name=b'F003       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [6] subdirectorio: name=b'F004       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [7] subdirectorio: name=b'F005       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [8] subdirectorio: name=b'F006       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [9] subdirectorio: name=b'F007       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [10] subdirectorio: name=b'F008       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [11] subdirectorio: name=b'F009       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [12] subdirectorio: name=b'F010       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [13] subdirectorio: name=b'F011       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [14] subdirectorio: name=b'F012       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [15] subdirectorio: name=b'F013       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [16] subdirectorio: name=b'F014       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [17] subdirectorio: name=b'F015       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [18] subdirectorio: name=b'F016       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [19] subdirectorio: name=b'F017       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [20] subdirectorio: name=b'F018       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [21] subdirectorio: name=b'F019       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [22] subdirectorio: name=b'F020       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [23] subdirectorio: name=b'F021       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [24] subdirectorio: name=b'F022       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [25] subdirectorio: name=b'F023       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [26] subdirectorio: name=b'F024       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [27] subdirectorio: name=b'F025       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [28] subdirectorio: name=b'F026       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [29] subdirectorio: name=b'F027       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [30] subdirectorio: name=b'F028       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [31] subdirectorio: name=b'F029       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [32] subdirectorio: name=b'F030       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [33] subdirectorio: name=b'F031       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [34] subdirectorio: name=b'F032       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [35] subdirectorio: name=b'F033       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [36] subdirectorio: name=b'F034       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [37] subdirectorio: name=b'F035       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [38] subdirectorio: name=b'F036       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [39] subdirectorio: name=b'F037       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [40] subdirectorio: name=b'F038       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [41] subdirectorio: name=b'F039       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [42] subdirectorio: name=b'F040       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [43] subdirectorio: name=b'F041       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [44] subdirectorio: name=b'F042       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [45] subdirectorio: name=b'F043       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [46] subdirectorio: name=b'F044       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [47] subdirectorio: name=b'F045       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [48] subdirectorio: name=b'F046       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [49] subdirectorio: name=b'F047       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [50] subdirectorio: name=b'F048       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [51] subdirectorio: name=b'F049       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [52] subdirectorio: name=b'F050       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [53] subdirectorio: name=b'F051       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [54] subdirectorio: name=b'F052       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [55] subdirectorio: name=b'F053       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [56] subdirectorio: name=b'F054       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [57] subdirectorio: name=b'F055       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [58] subdirectorio: name=b'F056       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [59] subdirectorio: name=b'F057       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [60] subdirectorio: name=b'F058       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [61] subdirectorio: name=b'F059       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [62] subdirectorio: name=b'F060       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [63] subdirectorio: name=b'F061       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [64] subdirectorio: name=b'EXTRA      ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+directorio raíz/SUBF:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=35 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+  [2] subdirectorio: name=b'F000       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:58 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [3] subdirectorio: name=b'F001       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [4] subdirectorio: name=b'F002       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [5] subdirectorio: name=b'F003       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [6] subdirectorio: name=b'F004       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [7] subdirectorio: name=b'F005       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [8] subdirectorio: name=b'F006       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [9] subdirectorio: name=b'F007       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [10] subdirectorio: name=b'F008       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [11] subdirectorio: name=b'F009       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [12] subdirectorio: name=b'F010       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [13] subdirectorio: name=b'F011       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [14] subdirectorio: name=b'F012       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [15] subdirectorio: name=b'F013       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [16] subdirectorio: name=b'F014       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [17] subdirectorio: name=b'F015       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [18] subdirectorio: name=b'F016       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [19] subdirectorio: name=b'F017       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [20] subdirectorio: name=b'F018       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [21] subdirectorio: name=b'F019       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [22] subdirectorio: name=b'F020       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [23] subdirectorio: name=b'F021       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [24] subdirectorio: name=b'F022       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [25] subdirectorio: name=b'F023       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [26] subdirectorio: name=b'F024       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [27] subdirectorio: name=b'F025       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [28] subdirectorio: name=b'F026       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [29] subdirectorio: name=b'F027       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [30] subdirectorio: name=b'F028       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [31] subdirectorio: name=b'F029       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [32] subdirectorio: name=b'F030       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [33] subdirectorio: name=b'F031       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [34] subdirectorio: name=b'F032       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [35] subdirectorio: name=b'F033       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [36] subdirectorio: name=b'F034       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [37] subdirectorio: name=b'F035       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [38] subdirectorio: name=b'F036       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [39] subdirectorio: name=b'F037       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [40] subdirectorio: name=b'F038       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [41] subdirectorio: name=b'F039       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [42] subdirectorio: name=b'F040       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [43] subdirectorio: name=b'F041       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [44] subdirectorio: name=b'F042       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [45] subdirectorio: name=b'F043       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [46] subdirectorio: name=b'F044       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [47] subdirectorio: name=b'F045       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [48] subdirectorio: name=b'F046       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [49] subdirectorio: name=b'F047       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [50] subdirectorio: name=b'F048       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [51] subdirectorio: name=b'F049       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [52] subdirectorio: name=b'F050       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [53] subdirectorio: name=b'F051       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [54] subdirectorio: name=b'F052       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [55] subdirectorio: name=b'F053       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [56] subdirectorio: name=b'F054       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [57] subdirectorio: name=b'F055       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [58] subdirectorio: name=b'F056       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [59] subdirectorio: name=b'F057       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [60] subdirectorio: name=b'F058       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [61] subdirectorio: name=b'F059       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [62] subdirectorio: name=b'F060       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [63] subdirectorio: name=b'F061       ' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:41:56 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+directorio raíz/H10C/SUB:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=21 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=20 size=0
+  [2] subdirectorio: name=b'X       TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-17 20:26:36 palabra14=0x0000 primero=24 size=1
+       cadena [[24, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9 ceros=0 cola_del_ultimo_cluster: 2047 bytes, 2047 ceros
+       primeros bytes: b'0'
+entradas usadas en la raíz: 28 de 512
+clústeres en uso: 64094; sin entrada que los alcance: []; alcanzados dos veces: ninguno
