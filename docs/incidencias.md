@@ -50,6 +50,16 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   `docs/investigacion/mant-h9/ci-run-fallida.txt`, `ci-run-fallida-h6s-B.txt`
   and `h6s-B-sola.txt`. The load of the host coincides again; it is still not
   shown to be the cause.
+- **Appearance of 16 December 2026** (M0 of D-342, second
+  `scripts/ci.sh --run --limpio` on `ffd9d28`, seL4 16.0.0): `test-h6s` in
+  **A**, in the load case «linea», right after «H6S carga linea listo»:
+  5 lines `consola: espera del transmisor agotada en text.write_cells`
+  with `us=` from 10 000 to 10 004, then `H6S FALLA text.write_cells 0xd`.
+  run-B did not run. The load average of the Mac was 3.38 (1 minute) at the
+  start of the run and 7.54, 12.93 and 11.90 (1, 5 and 15 minutes) at its
+  end, while `ci.sh` built in the container; it was not measured at the
+  moment of `test-h6s`. Logs (not versioned):
+  `out/baseline-sel4-17-M0-intento2/` (`run-A.log`, `A-h6s-dir/`).
 - **Estado:** abierta, sin causa conocida. Los dos fallos coincidieron con una
   carga alta del Mac, pero eso no demuestra que la carga sea la causa.
 - **Qué mirar:** desde el 3 de diciembre de 2026, la línea termina con
@@ -165,3 +175,78 @@ Outside the functional scope of H9; nothing is broken today.
   links. `scripts/ci.sh` runs that check at the end of the step build-B.
   Report: `docs/investigacion/mant-h9/README.md`.
 
+
+## I-8. `DosSleep(50)` 13 ticks late in `test-s6b` (B)
+
+- **Symptom:** in `B-s6b`, case 19 (`TIEMPOS.EXE`), `DosSleep(50)` gave
+  `S0 TIEMPO.sleep50 antes=12431`, `despues=12927`, `dif=496` (ms of
+  `QSV_MS_COUNT`). `scripts/s6b_comprobar.py` expects a multiple of 31 in
+  (50, 112]; the usual value is 93. The excess is 403 ms, 13 ticks of 31 ms.
+- **Appearance:** 16 December 2026, M0 of D-342, first
+  `scripts/ci.sh --run --limpio` on `ffd9d28` with seL4 16.0.0. One boot:
+  the `*.intento1` files are a re-read of the same boot (I-9). Logs (not
+  versioned): `out/baseline-sel4-17-M0-intento1/`.
+- **Afterwards:** ten boots of `scripts/test-s6b.sh B` with the same image
+  (SHA-256 checked before each one) had 0 failures, with `dif=93` in all
+  of them (`out/s6b-medicion-sel4-16/`). The baseline of `d9f04d2`
+  (`out/baseline-mant2b-H9/`) also has `dif=93`.
+- **Verified:**
+  - after `S1 OK`, COM2 of the failed boot differs from the baseline of
+    `d9f04d2` only in the calibration line (`time: tsc hz=3312015391`
+    against `3312042411`); `scripts/compare-baseline.py --only B-s6b`
+    finds no difference. There is no `time: irq temprana` line. The server
+    `time` writes nothing at run time about rearms or interrupts
+    (`servers/time/time.c`), so COM2 cannot show a lost interrupt;
+  - in the same boot `TIEMPO.EXE` was normal: `sleep1` to `sleep9` gave 31,
+    `sleep100` gave 124 and `TIEMPO.paso suma` gave 9920;
+  - no VM of VirtualBox was running (ArcaOS in `poweroff`) and `vmrun list`
+    gave 0.
+- **Not I-1 nor «Temporizador en B»:** I-1 is the boot probe of `time`
+  without an interrupt in 100 ms; here the probe gave
+  `time: irq pin=2 observada`. The pending item «Temporizador en B» of H6
+  (`docs/specs/H6.md`, «Pendientes, fuera de H6») is several `DosSleep(1)`
+  one tick late with another VM running; here a single `DosSleep(50)` was
+  13 ticks late, no other VM was running and the sum of the 320 steps was
+  the usual one.
+- **Review of the timer path** (16 December 2026, reading only, no change):
+  - verified: in seL4 16.0.0 and 17.0.0, `handleInterrupt`
+    (`src/object/interrupt.c`) masks the line after `sendSignal` (lines 224
+    and 233) and `invokeIRQHandler_AckIRQ` unmasks it (line 162);
+    `receiveIPC` (`src/object/endpoint.c`) completes an active bound
+    notification before any message. `srv_loop` delivers it on the next
+    `seL4_Recv` (`lib/srvloop/srvloop.c:90-95`). `srv_notify` acks the IRQ
+    and then calls `despertar` (`servers/time/time.c:364-368`), which
+    answers every deadline already reached and calls `programar`
+    (`:210-220`). `wait_for` and `wait_until` (`esperar`, `:250`),
+    `cancel` (`:283`), `drop` (`:303`), `alarm` (`:323`) and
+    `proclife.exit` (`:360`) reprogram the PIT through `programar`
+    without regard to a pending interrupt. The armed count is at least
+    1 tick of the PIT (about 838 ns) and at most 54 ms
+    (`servers/time/arch/x86_64/pit.c:146-148`). D-190 says that waits wake
+    at the deadline or later, without an upper bound; Spec ST defines
+    nothing for a lost interrupt, and there is no fallback timer;
+  - inferred: an edge lost while the line is masked does not delay a wait
+    by itself. The line is masked only while a notification is pending,
+    and its ack is followed by `despertar`, which answers what is due and
+    arms the PIT again. A long delay needs an interrupt that is not
+    delivered outside that window, for example by the virtual hardware;
+    the wait would then be answered at the next request that calls
+    `programar`. That is compatible with 13 ticks but not shown;
+  - unknown: whether an interrupt was lost, and what ended the wait.
+- **Status:** open; the cause is not shown.
+- **What to look at:** the value of `dif` and which case; whether another
+  request reached `time` near the end of the wait.
+
+## I-9. `conservar_intento` keeps a re-read, named as an attempt
+
+Pending maintenance, outside D-342; nothing is changed.
+
+- **Finding:** `conservar_intento` (`scripts/common.sh:46`) copies the logs
+  as `*.intento1`, and the checker then runs again over the same logs. In
+  `scripts/test-s6b.sh` (`esperar`) there is no new boot: on 16 December
+  2026 `serial.log` and `serial.log.intento1`, and `com1.log` and
+  `com1.log.intento1`, were identical byte for byte (I-8). The name and the
+  message «primer intento fallido» suggest a new run.
+- **Pending:** review the other 13 scripts that call it; rename the files or
+  the message so they say «re-read»; and look for earlier reports that may
+  have counted re-reads as attempts.
