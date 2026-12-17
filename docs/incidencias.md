@@ -200,7 +200,11 @@ Outside the functional scope of H9; nothing is broken today.
   - in the same boot `TIEMPO.EXE` was normal: `sleep1` to `sleep9` gave 31,
     `sleep100` gave 124 and `TIEMPO.paso suma` gave 9920;
   - no VM of VirtualBox was running (ArcaOS in `poweroff`) and `vmrun list`
-    gave 0.
+    gave 0. A VM of the Apple Virtualization framework, inferred to be the
+    one of Docker Desktop, was running: its process started on
+    15 December 2026 at 18:40 and was still running on 17 December. It
+    was also running during the 20 boots without failure
+    (`docs/investigacion/sel4-17/`, section 3).
 - **Not I-1 nor «Temporizador en B»:** I-1 is the boot probe of `time`
   without an interrupt in 100 ms; here the probe gave
   `time: irq pin=2 observada`. The pending item «Temporizador en B» of H6
@@ -233,6 +237,17 @@ Outside the functional scope of H9; nothing is broken today.
     the wait would then be answered at the next request that calls
     `programar`. That is compatible with 13 ticks but not shown;
   - unknown: whether an interrupt was lost, and what ended the wait.
+- **Result of the review** (17 December 2026): the window between the mask
+  of the kernel and the ack of `time` exists, but it does not explain the
+  13 ticks. The decisions on the timer are D-189 (PIT one-shot, chained
+  shots of up to about 55 ms) and D-190 (no upper bound); D-193 is about
+  thread-local memory and does not apply.
+- **Open hypotheses:** (1) an interrupt of the PIT not delivered by the
+  virtual hardware, outside that window; (2) the host stopped the VM for
+  about 400 ms, and the interrupt arrived late. Neither is shown.
+- **Afterwards (M2 of D-342):** ten boots of `test-s6b` with 17.0.0 had
+  0 failures, with `dif=93` in all of them
+  (`docs/investigacion/sel4-17/`, section 3).
 - **Status:** open; the cause is not shown.
 - **What to look at:** the value of `dif` and which case; whether another
   request reached `time` near the end of the wait.
