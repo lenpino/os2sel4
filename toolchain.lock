@@ -1,12 +1,13 @@
 # Pinned versions of the os2sel4 environment (Spec S1). TOML format.
-# Updated: November 2, 2026.
+# Updated: December 16, 2026.
 
 [kernel]
 # Submodules in kernel/. seL4_tools and sel4runtime: commits of the
-# sel4test-manifest manifest at tag 16.0.0 (seL4_tools is the tip of its
-# 16.0.x-compatible branch).
-seL4 = { tag = "16.0.0", commit = "6e7c3b733d296cfd88d5fbf635c96e447a882374" }
-seL4_tools = { commit = "7dd5ba144b1fecf1358a12d2bef3eb365aab35c7" }
+# sel4test-manifest manifest at tag 17.0.0 (seL4_tools is the tip of its
+# 17.0.x-compatible branch; sel4runtime is the same commit as in 16.0.0).
+# Migration from 16.0.0: D-342.
+seL4 = { tag = "17.0.0", commit = "62e345c240a15671484530b4e6e069ce266c28d7" }
+seL4_tools = { commit = "6493e0c6fab360eb81a8115a49c9ca7bc280c48a" }
 sel4runtime = { commit = "86489cf6efab9f314964e79468c036e9035394c7" }
 
 [container]
