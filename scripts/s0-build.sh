@@ -537,6 +537,24 @@ link H9CR3.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9cr3.o" "file $OBJ/h9bsha.
 $WCC -i="$ROOT/test/h9b" -fo="$OBJ/h9chol.o" "$ROOT/test/h9c/h9chol.c"
 link H9CHOL.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h9chol.o" "file $OBJ/h9bsha.o"
 
+# The probes of H10 R1 (Spec H10, R1, item 3; test/h10/README.md), for ArcaOS
+# only, into out/s0/h10/: the library test/h10/h10.c over lib/s0.c, and the
+# imports of test/h10/h10.lnk. H10DA.DLL is built twice, with ordinal 1
+# returning 1 (g1/) and 2 (g2/). scripts/h10_r1.sh copies them for the session.
+H10="$ROOT/test/h10"
+mkdir -p "$OUT/h10/g1" "$OUT/h10/g2" "$OBJ/h10/g1" "$OBJ/h10/g2"
+H10WCC="$WCC -i=$H10"
+$H10WCC -fo="$OBJ/h10/h10.o" "$H10/h10.c"
+for p in kid dir find lee sig exec dll pipe vol; do
+    $H10WCC -fo="$OBJ/h10/h10$p.o" "$H10/h10$p.c"
+    link "h10/H10$(echo "$p" | tr a-z A-Z).EXE" os2v2 "file $OBJ/inicio.o" "file $OBJ/h10/h10$p.o" \
+        "file $OBJ/h10/h10.o" "$LIB" "@$H10/h10.lnk"
+done
+for i in 1 2; do
+    $WCC -dH10DA_ID=$i -fo="$OBJ/h10/g$i/h10da.o" "$H10/h10da.c"
+    dll "h10/g$i/H10DA.DLL" - "file $OBJ/h10/g$i/h10da.o" "export H10DaId.1"
+done
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

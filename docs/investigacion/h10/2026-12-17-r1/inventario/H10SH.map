@@ -1,0 +1,244 @@
+Open Watcom Linker Version 2.0 beta Oct  1 2026 06:28:58 (64-bit)
+Copyright (c) 2002-2026 The Open Watcom Contributors. All Rights Reserved.
+Portions Copyright (c) 1985-2002 Sybase, Inc. All Rights Reserved.
+Created on:       26/12/17 22:27:46
+Executable Image: /os2sel4/out/guest/H10SH.EXE
+creating an OS/2 32-bit executable
+
+
+                        +------------+
+                        |   Groups   |
+                        +------------+
+
+Group                           Address              Size
+=====                           =======              ====
+
+DGROUP                          0002:00000000        00015010
+
+
+
+                        +--------------+
+                        |   Segments   |
+                        +--------------+
+
+Segment                Class          Group          Address         Size
+=======                =====          =====          =======         ====
+
+BEGTEXT                CODE           AUTO           0001:00000000   00000007
+_TEXT                  CODE           AUTO           0001:00000010   00002cfb
+_NULL                  BEGDATA        DGROUP         0002:00000000   00000004
+_AFTERNULL             BEGDATA        DGROUP         0002:00000004   00000000
+CONST                  DATA           DGROUP         0002:00000004   000001d6
+CONST2                 DATA           DGROUP         0002:000001dc   00000000
+_DATA                  DATA           DGROUP         0002:000001dc   000000b0
+XIB                    DATA           DGROUP         0002:0000028c   00000000
+XI                     DATA           DGROUP         0002:0000028c   0000000c
+XIE                    DATA           DGROUP         0002:00000298   00000000
+YIB                    DATA           DGROUP         0002:00000298   00000000
+YI                     DATA           DGROUP         0002:00000298   00000006
+YIE                    DATA           DGROUP         0002:0000029e   00000000
+TIB                    DATA           DGROUP         0002:0000029e   00000000
+TI                     DATA           DGROUP         0002:0000029e   00000000
+TIE                    DATA           DGROUP         0002:0000029e   00000000
+DATA                   DATA           DGROUP         0002:0000029e   00000000
+_BSS                   BSS            DGROUP         0002:000002a0   00004d68
+STACK                  STACK          DGROUP         0002:00005010   00010000
+
+
+                        +----------------+
+                        |   Memory Map   |
+                        +----------------+
+
+* = unreferenced symbol
++ = symbol only referenced locally
+
+Address        Symbol
+=======        ======
+
+Module: /os2sel4/out/guest/h10sh.o(/os2sel4/out/guest/h10sh.o)
+0001:00001ca8  main_
+Module: /opt/watcom/lib386/os2/clib3r.lib(memmove.c)
+0001:00001e00  memmove_
+Module: /opt/watcom/lib386/os2/clib3r.lib(environ.c)
+0002:00004ee0  ___env_mask
+0002:00004ee4  __wenviron
+0002:00004ee8  _environ
+Module: /opt/watcom/lib386/os2/clib3r.lib(cstart)
+0001:00001e60  _cstart_
+Module: /opt/watcom/lib386/os2/clib3r.lib(setenvp.c)
+0001:00001ef0  __setenvp_
+0001:00001fa0  __freeenvp_
+Module: /opt/watcom/lib386/os2/clib3r.lib(main2o32.c)
+0001:00002000  __OS2Main
+Module: /opt/watcom/lib386/os2/clib3r.lib(segdefns)
+0001:00000003  ___begtext
+0002:00000000* __nullarea
+0002:0000028c  __Start_XI
+0002:00000298  __End_XI
+0002:00000298  __Start_YI
+0002:0000029e  __End_YI
+Module: /opt/watcom/lib386/os2/clib3r.lib(crwdata)
+0002:0000021d  __osmajor
+0002:0000021e  __osminor
+0002:000001e4  __LpCmdLine
+0002:000001e8  __LpPgmName
+0002:000001dc* __dynend
+0002:000001e0  __curbrk
+0002:0000020c* __cbyte
+0002:00000210* __cbyte2
+0002:00000214* __child
+0002:00000219  __Envptr
+0002:000001ec* __LpDllName
+0002:000001f0* __LpwCmdLine
+0002:000001f4* __LpwPgmName
+0002:000001f8* __LpwDllName
+0002:000001fc* __STACKLOW
+0002:00000200* __STACKTOP
+0002:00000204  __ASTACKSIZ
+0002:00000208  __ASTACKPTR
+0002:00000218* __no87
+0002:0000021f* ___FPE_handler
+Module: /opt/watcom/lib386/os2/clib3r.lib(nmalloc.c)
+0001:00002060+ _use_os2_high_mem_
+0001:00002090* _os2lmalloc_
+0001:000020c0* _os2hmalloc_
+0001:00002100+ _nmalloc_
+0001:00002100  malloc_
+0002:00000224  ___nheapbeg
+0002:00000228  ___MiniHeapRover
+0002:0000022c  ___LargestSizeB4MiniHeapRover
+0002:00000230  __os2_use_obj_any
+Module: /opt/watcom/lib386/os2/clib3r.lib(memset.c)
+0001:00002240  memset_
+Module: /opt/watcom/lib386/os2/clib3r.lib(nfree.c)
+0001:00002260  _nfree_
+0001:00002260  free_
+0002:00004ef0  ___MiniHeapFreeRover
+Module: /opt/watcom/lib386/os2/clib3r.lib(clearenv.c)
+0001:00002360  clearenv_
+Module: /opt/watcom/lib386/os2/clib3r.lib(initrtns.c)
+0001:00002440  __InitRtns
+0001:00002490  __FiniRtns
+Module: /opt/watcom/lib386/os2/clib3r.lib(mthrdini.c)
+0001:000024f0  __InitThreadData_
+0002:00000234  ___ThreadDataSize
+Module: /opt/watcom/lib386/os2/clib3r.lib(maino32.c)
+0002:00000238* __AccessFileH
+0002:0000023c* __ReleaseFileH
+0002:00000240* __AccessIOB
+0002:00000244* __ReleaseIOB
+0002:00000248  __AccessNHeap
+0002:0000024c* __AccessFHeap
+0002:00000250  __ReleaseNHeap
+0002:00000254* __ReleaseFHeap
+0002:00000258* __AccessTDList
+0002:0000025c* __ReleaseTDList
+0001:0000250f  __threadstack_
+0001:00002516* __threadid_
+0001:0000251d  __OS2MainInit_
+0001:0000258c+ __OS2Init_
+0001:000025ca* __OS2Fini_
+0001:000025d2  __exit_
+0002:00000260+ ___sig_init_rtn
+0002:00000264* ___sig_fini_rtn
+0002:00000268* __threadstksize
+0002:0000026c  ___process_fini
+0002:00004ef4  ___Is_DLL
+0002:00004ef8+ ___saved_CS
+Module: /opt/watcom/lib386/os2/clib3r.lib(cmain386.c)
+0001:00002620  __CMain
+Module: /opt/watcom/lib386/os2/clib3r.lib(dosseg)
+0000:00001234  __DOSseg__
+Module: /opt/watcom/lib386/os2/clib3r.lib(grownear.c)
+0001:00002800  __ExpandDGROUP_
+0002:00000270  __os2_obj_any_supported
+Module: /opt/watcom/lib386/os2/clib3r.lib(mem.c)
+0001:00002890  __MemAllocator
+0001:00002940  __MemFree
+Module: /opt/watcom/lib386/os2/clib3r.lib(nmemneed.c)
+0001:00002a80  __nmemneed_
+Module: /opt/watcom/lib386/os2/clib3r.lib(__stos)
+0001:00002a90  __STOSB
+0001:00002aca* __STOSD
+Module: /opt/watcom/lib386/os2/clib3r.lib(cinit.c)
+0001:00002b40  __CommonInit_
+0002:00004efc  ___hmodule
+Module: /opt/watcom/lib386/os2/clib3r.lib(snglthrd.c)
+0001:00002b60  __shutdown_stack_checking_
+0002:00000274  ___FirstThreadData
+0002:00000278  ___GetThreadPtr
+Module: /opt/watcom/lib386/os2/clib3r.lib(___argc.c)
+0002:00005000  ____Argc
+0002:00005004  ____Argv
+Module: /opt/watcom/lib386/os2/clib3r.lib(exit.c)
+0001:00002b80+ __null_int23_exit_
+0001:00002b81  exit_
+0001:00002bcf* _exit_
+0002:0000027c+ ___int23_exit
+0002:00000280+ ___FPE_handler_exit
+Module: /opt/watcom/lib386/os2/clib3r.lib(amblksiz.c)
+0002:00000284  __amblksiz
+Module: /opt/watcom/lib386/os2/clib3r.lib(nheapmin.c)
+0001:00002bf0* _nheapshrink_
+0001:00002bf0* _heapshrink_
+0001:00002c30  __nheapshrink_
+Module: /opt/watcom/lib386/os2/clib3r.lib(heapen.c)
+0001:00002c80* _heapenable_
+0002:00000288  ___heap_enabled
+Module: /opt/watcom/lib386/os2/clib3r.lib(nheapunl.c)
+0001:00002cb0  __UnlinkNHeap_
+
+
+                        +----------------------+
+                        |   Imported Symbols   |
+                        +----------------------+
+
+Symbol                              Module
+======                              ======
+
+DosSetDefaultDisk                   DOSCALLS
+DosSetFHState                       DOSCALLS
+DosQueryHType                       DOSCALLS
+DosSearchPath                       DOSCALLS
+DosExit                             DOSCALLS
+DosKillProcess                      DOSCALLS
+DosCreatePipe                       DOSCALLS
+DosSetCurrentDir                    DOSCALLS
+DosSetFilePtr                       DOSCALLS
+DosClose                            DOSCALLS
+DosDupHandle                        DOSCALLS
+DosFindClose                        DOSCALLS
+DosFindFirst                        DOSCALLS
+DosFindNext                         DOSCALLS
+DosOpen                             DOSCALLS
+DosQueryCurrentDir                  DOSCALLS
+DosQueryCurrentDisk                 DOSCALLS
+DosWaitChild                        DOSCALLS
+DosRead                             DOSCALLS
+DosWrite                            DOSCALLS
+DosExecPgm                          DOSCALLS
+DosQuerySysInfo                     DOSCALLS
+DosSetExceptionHandler              DOSCALLS
+DosUnsetExceptionHandler            DOSCALLS
+DosSetSignalExceptionFocus          DOSCALLS
+DosAcknowledgeSignalException       DOSCALLS
+DosAllocMem                         DOSCALLS
+DosFreeMem                          DOSCALLS
+
+
+                        +--------------------+
+                        |   Libraries Used   |
+                        +--------------------+
+
+/opt/watcom/lib386/os2/clib3r.lib
+/opt/watcom/lib386/os2/os2386.lib
+
+
+                        +-----------------------+
+                        |   Linker Statistics   |
+                        +-----------------------+
+
+Stack size:  00010000 (65536.)
+Memory size:  00017d1b (97563.)
+Entry point address: 0001:00001e60
+Link time: 00:00.53

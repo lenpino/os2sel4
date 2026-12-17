@@ -25,6 +25,11 @@
 #   HITO5.EXE and HITO5.DLL: the acceptance program of hito 5 (guest/hito5/,
 #                  Spec H5, R0); no test image uses them yet
 #   HITO5BM.EXE    its informative variant with the C runtime (Spec H5, R1)
+#   H10SH.EXE      the command interpreter of H10 (guest/h10sh/, Spec H10,
+#                  R1), with the C runtime; H10SH.imports.txt is its import
+#                  dump (D-328). No image takes it yet
+#   H10RT.EXE      an empty program with the same runtime, whose imports are
+#                  the ones of the runtime start-up (scripts/h10_inventory.py)
 #   out/tools/lxdump: lxdump with lib/lx, for the check
 #   DOSCALLS.lxdump.txt: lxdump of DOSCALLS.DLL (Spec S10, R6b; ci.sh copies
 #                  it next to the serial logs for compare-baseline.py)
@@ -201,6 +206,29 @@ file $OUT/hito5bm.o
 @$H5/hito5.lnk
 LNK
 wlink @"$OUT/hito5bm.lnk"
+
+# The command interpreter of H10 (Spec H10, R1; D-328, D-337): the Open Watcom
+# C runtime of toolchain.lock, single-threaded, and its import dump.
+H10SH="$ROOT/guest/h10sh"
+wcc386 -q -bt=os2 -s -ox -wx -we -fo="$OUT/h10sh.o" "$H10SH/h10sh.c"
+cat > "$OUT/H10SH.lnk" <<LNK
+system os2v2
+option quiet
+option map=$OUT/H10SH.map
+name $OUT/H10SH.EXE
+file $OUT/h10sh.o
+@$H10SH/h10sh.lnk
+LNK
+wlink @"$OUT/H10SH.lnk"
+python3 "$ROOT/tools/lxdump/lxdump.py" "$OUT/H10SH.EXE" > "$OUT/H10SH.imports.txt"
+wcc386 -q -bt=os2 -s -ox -wx -we -fo="$OUT/h10rt.o" "$H10SH/h10rt.c"
+cat > "$OUT/H10RT.lnk" <<LNK
+system os2v2
+option quiet
+name $OUT/H10RT.EXE
+file $OUT/h10rt.o
+LNK
+wlink @"$OUT/H10RT.lnk"
 
 # The acceptance program of hito 6 (Spec H6, R8; D-268, D-270): the same
 # objects linked twice, against TEXT32.LIB for os2sel4 and against

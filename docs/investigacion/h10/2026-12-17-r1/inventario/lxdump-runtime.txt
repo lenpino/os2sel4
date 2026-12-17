@@ -1,0 +1,29 @@
+# lxdump (S6a): H10RT.EXE
+modulo H10RT.EXE
+tipo EXE
+flags 00000200
+eip 1:00000014
+esp 2:000101B0
+objeto 1 base=00010000 tamano=000004A4 flags=00002005 paginas=1+1
+objeto 2 base=00020000 tamano=000101B0 flags=00002003 paginas=2+1
+importa 1 DOSCALLS
+pagina 1:1 fnv=B071812D
+pagina 2:1 fnv=FF1CEFBA
+pagina 2:2 fnv=76EFDDC5
+pagina 2:3 fnv=76EFDDC5
+pagina 2:4 fnv=76EFDDC5
+pagina 2:5 fnv=76EFDDC5
+pagina 2:6 fnv=76EFDDC5
+pagina 2:7 fnv=76EFDDC5
+pagina 2:8 fnv=76EFDDC5
+pagina 2:9 fnv=76EFDDC5
+pagina 2:10 fnv=76EFDDC5
+pagina 2:11 fnv=76EFDDC5
+pagina 2:12 fnv=76EFDDC5
+pagina 2:13 fnv=76EFDDC5
+pagina 2:14 fnv=76EFDDC5
+pagina 2:15 fnv=76EFDDC5
+pagina 2:16 fnv=76EFDDC5
+pagina 2:17 fnv=76EFDDC5
+import DOSCALLS.234
+import DOSCALLS.348

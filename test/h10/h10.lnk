@@ -1,0 +1,11 @@
+# Imports of the H10 R1 probes that test/s0/lib/doscalls.lnk does not have
+# (Spec H10, R1). Row «H10 R1: directories, enumeration and program search»
+# of docs/fuentes.md (IMPDEF records of os2386.lib).
+import DosSetDefaultDisk DOSCALLS.220
+import DosSearchPath DOSCALLS.228
+import DosSetCurrentDir DOSCALLS.255
+import DosFindClose DOSCALLS.263
+import DosFindFirst DOSCALLS.264
+import DosFindNext DOSCALLS.265
+import DosCreateDir DOSCALLS.270
+import DosFreeModule DOSCALLS.322
