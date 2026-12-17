@@ -349,6 +349,33 @@ class S12(unittest.TestCase):
         self.assertEqual(rc, 1)
 
 
+class OtrosArchivos(unittest.TestCase):
+    """I-2 and I-8: scripts/ci.sh also leaves <config>-<suite>.puente-tiempos.txt and
+    B-<suite>.vmware.log in out/ci/serial; they are not compared, present or not."""
+
+    def comparar(self, extra_base, extra_nueva):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d, extra in (("base", extra_base), ("nueva", extra_nueva)):
+                Path(tmp, d).mkdir()
+                Path(tmp, d, "B-st.com2.log").write_text("S1 OK B\nST OK B\n")
+                for nombre, texto in extra.items():
+                    Path(tmp, d, nombre).write_text(texto)
+            r = subprocess.run([sys.executable, str(COMPARE), str(Path(tmp, "base")), str(Path(tmp, "nueva"))],
+                               capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def test_distintos(self):
+        rc, out = self.comparar({"B-st.vmware.log": "a\n", "A-h6s.puente-tiempos.txt": "a\n"},
+                                {"B-st.vmware.log": "b\n", "A-h6s.puente-tiempos.txt": "b\n"})
+        self.assertEqual(rc, 0)
+        self.assertNotIn("vmware", out)
+        self.assertNotIn("puente", out)
+
+    def test_solo_en_una(self):
+        self.assertEqual(self.comparar({"B-st.vmware.log": "a\n", "B-h6s.puente-tiempos.txt": "a\n"}, {})[0], 0)
+        self.assertEqual(self.comparar({}, {"B-st.vmware.log": "a\n", "B-h6s.puente-tiempos.txt": "a\n"})[0], 0)
+
+
 class EsperasH5(unittest.TestCase):
     """H5, R2 (D-259, 3): in COM1 of B-h5, only the values of «hito5: esperas» are variable."""
 

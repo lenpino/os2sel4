@@ -112,6 +112,12 @@
 # leave its timing file, puente-tiempos.txt, in their image folder; it is
 # copied to out/ci/serial/<config>-<suite>.puente-tiempos.txt, also when the
 # test fails. compare-baseline.py only reads .com1.log and .com2.log.
+#
+# I-8: after every test of B, passed or failed, out/B-<suite>/vm/vmware.log
+# is copied to out/ci/serial/B-<suite>.vmware.log. If it is missing, the
+# line «aviso: falta out/B-<suite>/vm/vmware.log (I-8)» goes to the summary
+# and the result of the test does not change. These logs are not versioned
+# whole: only the excerpts needed, without personal paths.
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
@@ -183,6 +189,19 @@ copiar_tiempos() {
     return 0
 }
 
+# I-8: the log of VMware Fusion of a test of B, whether it passed or failed,
+# because every build of the image deletes out/B-<suite> with its vm folder.
+# Without the file it prints a warning and the result of the test stays.
+copiar_vmware() {
+    [ "$1" = B ] || return 0
+    if [ -f "$2/vm/vmware.log" ]; then
+        cp "$2/vm/vmware.log" "$CI_DIR/serial/B-$3.vmware.log"
+    else
+        echo "aviso: falta out/B-$3/vm/vmware.log (I-8)"
+    fi
+    return 0
+}
+
 # Runs the integration tests of a configuration and keeps their serial logs.
 step_run() {
     local config=$1 suite img; shift
@@ -201,11 +220,13 @@ step_run() {
             cp "$img/com1.log" "$CI_DIR/serial/$config-$suite.com1.log" 2>/dev/null || true
             cp "$img/serial.log" "$CI_DIR/serial/$config-$suite.com2.log" 2>/dev/null || true
             copiar_tiempos "$img" "$config-$suite"
+            copiar_vmware "$config" "$img" "$suite"
             return 1
         }
         cp "$img/com1.log" "$CI_DIR/serial/$config-$suite.com1.log"
         cp "$img/serial.log" "$CI_DIR/serial/$config-$suite.com2.log"
         copiar_tiempos "$img" "$config-$suite"
+        copiar_vmware "$config" "$img" "$suite"
     done
 }
 
@@ -256,6 +277,9 @@ for step in "${STEPS[@]}"; do
             while IFS= read -r line; do
                 SUMMARY+=("$line")
             done < <(avisos_tarde "${step#run-}")
+            while IFS= read -r line; do
+                SUMMARY+=("$line")
+            done < <(grep -a '^aviso: falta out/B-.*/vm/vmware.log' "$CI_DIR/$step.log" || true)
             ;;
     esac
 done
