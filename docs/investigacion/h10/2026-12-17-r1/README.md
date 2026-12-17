@@ -8,7 +8,8 @@ this report (section 9).
 
 - Spec H10, R1; D-338. Uncertainties U1 to U9 of the spec.
 - Date: 17 December 2026. Code: `07136b0` (no code changed after it).
-- Status: **for review**.
+- Status: **accepted** on 17 December 2026 (review of `e792985`), with
+  option (a) of section 9; the decisions of the review are in section 10.
 - Labels: **[OBS]** is observed, with the path of the evidence;
   **[OBS-P]** is what the promoter reported or what the screenshots show
   (`arcaos/registro-promotor.md`); **[DOC]** is documentation, with its
@@ -278,3 +279,32 @@ not observed.
 
 After the review, I will record the decisions in the report and write the
 detail of H10a when you specify it.
+
+## 10. Decisions of the review (17 December 2026)
+
+The promoter accepted the report of `e792985` and chose option (a) of
+section 9, item 1.
+
+1. **Deviation from D-338.** D-338 makes R1 a single research round with
+   one ArcaOS session. R1 did not cover its whole scope in that session.
+   The keyboard cases that were not observed are observed in a later ArcaOS
+   session, held before H10c is specified:
+   - Ctrl+C at the prompt of `H10SH` (step 1 of section 3.3 of
+     `arcaos.md`);
+   - `H10KID sig sh.leer leer nada` in `H10SH` (step 2);
+   - case d9 of `H10LEE`;
+   - the case of `H10SIG` with the parent in «handler and focus» and the
+     child with a handler in a loop, where no signal was recorded.
+   The same session covers what H10d needs.
+2. **Corrections of the probes before that session.**
+   - `H10LEE`: case d8 shows on the screen what it waits for, and every
+     case says clearly when keys may be typed.
+   - `H10PIPE`: its own lines never go through handle 1 while handle 1
+     points to the pipe.
+   - `H10SIG`: the case «child with a handler, in a loop» distinguishes a
+     lost signal from a signal that arrives late.
+3. **Free units.** The same session adds a probe of the difference of
+   section 3: ArcaOS reported 1 free unit while the FAT held 16 free
+   clusters. It relates to D-334 (16) and blocks nothing.
+4. **H10a does not start yet.** The promoter reviews the whole report
+   first and then gives the decisions of H10a.
