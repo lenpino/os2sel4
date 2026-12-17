@@ -1,0 +1,46 @@
+Baseline of seL4 17.0.0 after the migration (D-342, M3)
+========================================================
+
+Adopted on 17 December 2026, with the approval of the user. The logs are NOT
+copied here: the baseline of seL4 17.0.0 is out/sel4-17-M2-ci/serial/ (98 COM
+logs and DOSCALLS.lxdump.txt), which is not modified.
+
+1. Origin
+---------
+- Run: scripts/ci.sh --run --limpio on 11a261c with the submodules and
+  toolchain.lock of commit 1 not yet committed (out/sel4-17-M2-ci/contexto.txt):
+  kernel/seL4 62e345c (17.0.0), seL4_tools 6493e0c, sel4runtime 86489cf.
+  Every step green at the first attempt (out/sel4-17-M2-ci/resumen.txt, rc=0).
+- Comparison with M0 (out/baseline-mant2b-H9/, see
+  out/baseline-sel4-17-M0/NOTA.txt): out/sel4-17-M2-ci/compare-baseline.txt and
+  compare-baseline-sin-marcador.txt. 51 of 98 files differ; 44 only in the
+  «seL4=16.0.0» -> «seL4=17.0.0» marker of «S1 OK»; the other 7 are the known
+  variations of section 5 and 7 of the M0 note.
+- Commits of the migration: 90053a7 (submodules and toolchain.lock) and
+  5a9bf75 (D-342, documentation and comments).
+
+2. Images before and after commit 2
+-----------------------------------
+SHA-256 of 364 files: out/sel4-17-M2-ci/sha256-imagenes-antes-commit2.txt
+(build of M2, HEAD 11a261c) and sha256-imagenes-despues-commit2.txt (build of
+scripts/ci.sh with the changes of commit 2, HEAD 90053a7).
+- Identical: every kernel.elf, kernel.elf32, roottask.elf, and the .EXE and
+  .DLL of the guest.
+- Different: 38 of the 40 ISO files (out/B*/os2sel4.iso).
+- Equal: out/B-h8/os2sel4.iso and out/B-h9/os2sel4.iso. scripts/ci.sh does not
+  rebuild them; they are the same files in both lists.
+
+3. Cause of the ISO difference
+------------------------------
+scripts/build.sh:343-352 sets SOURCE_DATE_EPOCH to the time of the last commit
+(git log -1 --format=%ct), and the dates and the UUID of the ISO derive from it.
+- Reproduced for B-s6b (out/sel4-17-M2-ci/iso-check/): the ISO rebuilt from the
+  same binaries with the epoch of 11a261c (1797467849) has SHA-256
+  5554d5e046733c07a5359a09d47974d21dba304310704f8245e8cdcbf67edac3, the hash of
+  M2; with the epoch of 90053a7 (1797472472) it has
+  f1085a0b1eb277855a0e80e651e15ee4c340bfa9972000f0dc5671c721365587, the hash
+  after commit 2.
+- Inferred, not reproduced: the other 37 ISO files differ for the same cause.
+- Consequence: the content of the images did not change with commit 2, so the
+  logs of M2 serve as the baseline of 17.0.0. Any later commit changes the ISO
+  hashes again by the same mechanism.

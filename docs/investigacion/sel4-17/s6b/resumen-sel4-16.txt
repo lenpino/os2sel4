@@ -1,0 +1,13 @@
+corrida 01 rc=0 S0 TIEMPO.sleep50 antes=12462 S0 TIEMPO.sleep50 despues=12555 S0 TIEMPO.sleep50 dif=93 
+corrida 02 rc=0 S0 TIEMPO.sleep50 antes=12524 S0 TIEMPO.sleep50 despues=12617 S0 TIEMPO.sleep50 dif=93 
+corrida 03 rc=0 S0 TIEMPO.sleep50 antes=12524 S0 TIEMPO.sleep50 despues=12617 S0 TIEMPO.sleep50 dif=93 
+corrida 04 rc=0 S0 TIEMPO.sleep50 antes=12493 S0 TIEMPO.sleep50 despues=12586 S0 TIEMPO.sleep50 dif=93 
+corrida 05 rc=0 S0 TIEMPO.sleep50 antes=12493 S0 TIEMPO.sleep50 despues=12586 S0 TIEMPO.sleep50 dif=93 
+corrida 06 rc=0 S0 TIEMPO.sleep50 antes=12462 S0 TIEMPO.sleep50 despues=12555 S0 TIEMPO.sleep50 dif=93 
+corrida 07 rc=0 S0 TIEMPO.sleep50 antes=12462 S0 TIEMPO.sleep50 despues=12555 S0 TIEMPO.sleep50 dif=93 
+corrida 08 rc=0 S0 TIEMPO.sleep50 antes=12462 S0 TIEMPO.sleep50 despues=12555 S0 TIEMPO.sleep50 dif=93 
+corrida 09 rc=0 S0 TIEMPO.sleep50 antes=12493 S0 TIEMPO.sleep50 despues=12586 S0 TIEMPO.sleep50 dif=93 
+corrida 10 rc=0 S0 TIEMPO.sleep50 antes=12462 S0 TIEMPO.sleep50 despues=12555 S0 TIEMPO.sleep50 dif=93 
+
+[exited with code 0]
+commit=ffd9d28e62f637178e6013416b20a81757aad02f kernel/seL4=6e7c3b733d296cfd88d5fbf635c96e447a882374

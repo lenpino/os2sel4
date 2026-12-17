@@ -1,0 +1,260 @@
+== corrida 01
+fecha=2026-12-16T22:49:09
+uptime=22:49  up 3 days,  7:51, 12 users, load averages: 3.88 3.55 4.03
+procesos (top 6 por CPU):
+11762  97.8 java
+18751  72.1 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  60.4 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+98811  22.0 claude
+46102   9.5 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+  539   8.1 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:49:44
+uptime=22:49  up 3 days,  7:52, 12 users, load averages: 3.82 3.58 4.02
+procesos (top 6 por CPU):
+11762  98.8 java
+18751  73.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18647  39.6 ~/git/batchml/.miniconda-batchml/envs/batchml/bin/python
+18737  35.0 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245   9.6 /usr/sbin/coreaudiod
+46102   3.8 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 02
+fecha=2026-12-16T22:49:45
+uptime=22:49  up 3 days,  7:52, 12 users, load averages: 3.82 3.58 4.02
+procesos (top 6 por CPU):
+11762  99.3 java
+18647  89.6 ~/git/batchml/.miniconda-batchml/envs/batchml/bin/python
+18751  51.8 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  539  36.4 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  245  35.0 /usr/sbin/coreaudiod
+18737  32.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:50:13
+uptime=22:50  up 3 days,  7:52, 12 users, load averages: 3.86 3.60 4.01
+procesos (top 6 por CPU):
+11762  79.2 java
+18737  27.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  27.2 /usr/sbin/coreaudiod
+  112  11.0 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+46102   3.7 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+  233   2.2 /System/Library/CoreServices/loginwindow.app/Contents/MacOS/loginwindow
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 03
+fecha=2026-12-16T22:50:13
+uptime=22:50  up 3 days,  7:52, 12 users, load averages: 3.86 3.60 4.01
+procesos (top 6 por CPU):
+11762  96.4 java
+18647  60.7 ~/git/batchml/.miniconda-batchml/envs/batchml/bin/python
+  245  34.9 /usr/sbin/coreaudiod
+46102  28.5 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+18737  20.4 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  112  18.4 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:50:41
+uptime=22:50  up 3 days,  7:53, 12 users, load averages: 4.21 3.71 4.04
+procesos (top 6 por CPU):
+18751  64.5 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  550  34.1 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  23.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245   9.5 /usr/sbin/coreaudiod
+ 2376   6.4 /Applications/Firefox.app/Contents/MacOS/plugin-container.app/Contents/MacOS/plugin-container
+  112   3.2 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 04
+fecha=2026-12-16T22:50:42
+uptime=22:50  up 3 days,  7:53, 12 users, load averages: 4.21 3.71 4.04
+procesos (top 6 por CPU):
+11762  88.1 java
+18751  54.7 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  245  35.9 /usr/sbin/coreaudiod
+  550  29.8 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  18.9 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  112  17.8 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:51:11
+uptime=22:51  up 3 days,  7:53, 12 users, load averages: 3.56 3.61 3.99
+procesos (top 6 por CPU):
+11762  96.7 java
+18751  67.0 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  550  42.3 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  37.9 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  26.5 /usr/sbin/coreaudiod
+  112  11.2 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 05
+fecha=2026-12-16T22:51:12
+uptime=22:51  up 3 days,  7:53, 12 users, load averages: 3.56 3.61 3.99
+procesos (top 6 por CPU):
+11762  93.7 java
+18751  54.8 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  245  44.5 /usr/sbin/coreaudiod
+  550  36.9 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  36.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  119  16.8 /usr/libexec/configd
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:51:41
+uptime=22:51  up 3 days,  7:54, 12 users, load averages: 3.48 3.58 3.96
+procesos (top 6 por CPU):
+18751  60.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  53.7 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  550  50.1 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+11762  16.9 java
+  245   7.9 /usr/sbin/coreaudiod
+  112   2.7 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 06
+fecha=2026-12-16T22:51:41
+uptime=22:51  up 3 days,  7:54, 12 users, load averages: 3.48 3.58 3.96
+procesos (top 6 por CPU):
+18737  44.5 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  550  43.1 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+  245  36.4 /usr/sbin/coreaudiod
+18751  35.1 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+11762  34.2 java
+62838  21.9 /usr/bin/java
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:52:11
+uptime=22:52  up 3 days,  7:54, 12 users, load averages: 3.69 3.62 3.96
+procesos (top 6 por CPU):
+11762  96.0 java
+18751  64.4 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  550  54.0 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  44.1 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  26.6 /usr/sbin/coreaudiod
+  112  11.8 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 07
+fecha=2026-12-16T22:52:12
+uptime=22:52  up 3 days,  7:54, 12 users, load averages: 3.69 3.62 3.96
+procesos (top 6 por CPU):
+11762  97.5 java
+18751  49.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  44.1 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  550  41.6 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+ 2275  28.0 /System/Library/ExtensionKit/Extensions/Storage.appex/Contents/MacOS/Storage
+  245  27.1 /usr/sbin/coreaudiod
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:52:41
+uptime=22:52  up 3 days,  7:55, 12 users, load averages: 3.90 3.67 3.97
+procesos (top 6 por CPU):
+18751  67.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  550  54.6 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  49.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  24.8 /usr/sbin/coreaudiod
+11762  12.1 java
+  112  10.3 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 08
+fecha=2026-12-16T22:52:42
+uptime=22:52  up 3 days,  7:55, 12 users, load averages: 3.90 3.67 3.97
+procesos (top 6 por CPU):
+18751  53.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+11762  47.3 java
+  550  41.1 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+18737  34.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  24.8 /usr/sbin/coreaudiod
+  119  16.2 /usr/libexec/configd
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:53:11
+uptime=22:53  up 3 days,  7:55, 12 users, load averages: 3.83 3.69 3.96
+procesos (top 6 por CPU):
+11762  97.7 java
+18751  72.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  49.5 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  12.4 /usr/sbin/coreaudiod
+46102  11.5 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+  112   3.7 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 09
+fecha=2026-12-16T22:53:12
+uptime=22:53  up 3 days,  7:55, 12 users, load averages: 3.83 3.69 3.96
+procesos (top 6 por CPU):
+18751  63.4 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+11762  44.4 java
+18737  42.0 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  28.7 /usr/sbin/coreaudiod
+ 2275  24.5 /System/Library/ExtensionKit/Extensions/Storage.appex/Contents/MacOS/Storage
+  119  15.5 /usr/libexec/configd
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:53:39
+uptime=22:53  up 3 days,  7:56, 12 users, load averages: 3.61 3.65 3.94
+procesos (top 6 por CPU):
+11762  97.7 java
+18751  69.1 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  53.8 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245  12.5 /usr/sbin/coreaudiod
+46102   8.1 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+  112   3.6 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+== corrida 10
+fecha=2026-12-16T22:53:40
+uptime=22:53  up 3 days,  7:56, 12 users, load averages: 3.61 3.65 3.94
+procesos (top 6 por CPU):
+11762  81.7 java
+18751  65.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+  245  45.6 /usr/sbin/coreaudiod
+18737  42.6 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  112  21.4 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+  347  12.2 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]
+-- despues
+fecha=2026-12-16T22:54:08
+uptime=22:54  up 3 days,  7:56, 12 users, load averages: 3.50 3.62 3.92
+procesos (top 6 por CPU):
+11762  97.8 java
+18751  71.8 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  60.9 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  245   7.6 /usr/sbin/coreaudiod
+46102   5.3 /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/bin/java
+  112   2.8 /System/Library/PrivateFrameworks/MediaRemote.framework/Support/mediaremoted
+virtualbox_runningvms=[]
+arcaos=VMState="poweroff"
+vmrun_list=[Total running VMs: 0 ]

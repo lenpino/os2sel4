@@ -1,0 +1,51 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+== ci: run-B (salida en out/ci/run-B.log)
+--- últimas líneas de out/ci/run-B.log
+S0 TIEMPO.paso p09=31
+S0 TIEMPO.paso p10=31
+S0 TIEMPO.paso p11=31
+S0 TIEMPO.paso p12=31
+S0 TIEMPO.paso p13=31
+S0 TIEMPO.paso p14=31
+S0 TIEMPO.paso p15=31
+S0 TIEMPO.paso p16=31
+S0 TIEMPO.paso p17=31
+S0 TIEMPO.paso p18=31
+S0 TIEMPO.paso p19=31
+S0 TIEMPO.paso p20=31
+S0 TIEMPO.paso suma=9920
+S0 TIEMPO.paso media_c=3100
+S0 TIEMPO.paso mediana=31
+S0 TIEMPO.intervalo apiret=0
+S0 TIEMPO.intervalo valor=310
+S0 TIEMPO.cabecera ver_major=20 ver_minor=45 ver_rev=0 apiret=0 cpu="GenuineIntel" cpu1_eax=0x000A0653 cpu1_ecx=0x7FFA3203 cpu1_edx=0x0F8BFBFF cpu_ext=0x80000008 nx=1
+S0 TIEMPO.sleep0 pedido=0
+S0 TIEMPO.sleep0 apiret=0
+S0 TIEMPO.sleep0 antes=12431
+S0 TIEMPO.sleep0 despues=12431
+S0 TIEMPO.sleep0 dif=0
+S0 TIEMPO.sleep50 pedido=50
+S0 TIEMPO.sleep50 apiret=0
+S0 TIEMPO.sleep50 antes=12431
+S0 TIEMPO.sleep50 despues=12927
+S0 TIEMPO.sleep50 dif=496
+S0 TIEMPO.intervalo apiret=0
+S0 TIEMPO.intervalo valor=310
+ci: test-host ok 176
+sanitizadores: ok, 31 de 31 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 242
+ci: build-B ok 717
+ci: analisis ok 497
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 144
+ci: run-B falla 70
+ci: FALLA
+exit=1

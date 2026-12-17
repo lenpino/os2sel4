@@ -1,0 +1,8 @@
+commit=ffd9d28e62f637178e6013416b20a81757aad02f
+kernel/seL4=6e7c3b733d296cfd88d5fbf635c96e447a882374
+comando=scripts/ci.sh --run --limpio
+carga_al_terminar (2026-12-16 00:17)=load averages: 3.49 7.64 8.11
+procesos_cpu_al_terminar=mediaanalysisd 100.0%, java (pid 11762) 98.3%
+vm=VirtualBox runningvms vacío, ArcaOS 5.0.8 VMState=poweroff; vmrun list: 0
+nota=la carga se midió al terminar la corrida, no antes
+intentos_test_s6b=un solo arranque. serial.log y serial.log.intento1 son idénticos byte a byte (cmp), igual que com1.log y com1.log.intento1, todos con mtime 2026-12-16 00:16:51. scripts/test-s6b.sh (esperar) ante rc=2 copia los registros con conservar_intento, espera 2 s y vuelve a ejecutar el comprobador sobre el mismo registro, sin rearrancar la VM.

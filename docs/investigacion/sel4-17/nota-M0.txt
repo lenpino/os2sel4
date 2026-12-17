@@ -1,0 +1,98 @@
+Baseline M0 of the migration of seL4 16.0.0 to 17.0.0 (D-342)
+================================================================
+
+Adopted on 16 December 2026, with the approval of the user, as the M0
+baseline. The logs are NOT copied here: the comparisons of M2 use the path
+out/baseline-mant2b-H9/ directly, which is not modified.
+
+1. Origin
+---------
+- Directory: out/baseline-mant2b-H9/ (98 COM logs, DOSCALLS.lxdump.txt,
+  ORIGEN.txt).
+- Source run: scripts/ci.sh --run on d9f04d2 (green, 15 December 2026,
+  10:12), see out/baseline-mant2b-H9/ORIGEN.txt and section 6 of
+  docs/investigacion/mant2-h9/README.md.
+- Kernel: seL4 16.0.0 (6e7c3b7), seL4_tools 7dd5ba1, sel4runtime 86489cf,
+  the same submodules as HEAD of the M0 start (ffd9d28).
+- It holds the COM1 and COM2 logs of every test of the current lists of
+  scripts/ci.sh: 15 tests in A and 34 in B (checked file by file).
+
+2. Changes between d9f04d2 and HEAD (ffd9d28)
+---------------------------------------------
+git diff --stat d9f04d2 HEAD: 67 files. 61 are under docs/. The other 6:
+- test/comprobador/comprobador.c       (c6c5832, BUG-023)  -> exception, see 3
+- test/comprobador/test_comprobador.c  (c6c5832)  host test, new cases only
+- test/files/test_fat16_escritura.c    (9e99960)  host test, new cases only
+- test/review/README.md, h7_herencia.c, h7b_primera_causa.c (ffd9d28):
+  not used by ci.sh nor by any image.
+No change in the submodules, scripts/, configs/ or the code of the images.
+
+3. Exception: the FAT16 checker
+-------------------------------
+test/comprobador/comprobador.c changed in c6c5832 (BUG-023): «.» and «..»
+with the volume label bit 0x08 are now a finding. It is stricter. It decides
+the result of test-h9c (B) and test-h9cn (A and B) through
+scripts/h9c_correr.sh.
+It does not alter the logs that compare-baseline.py compares (checked by
+reading the code): the checker output goes to
+out/corridas/<image>/<date>/resumen-N.txt (scripts/h9c_correr.sh:168 and
+:190); com1.log and serial.log are written only by the VM (Fusion serial
+files from the .vmx, QEMU in run-qemu.sh); h9c_correr.sh only deletes and
+creates them empty before each boot (:120, :141) and copies them to the run
+directory (:152, :153).
+
+4. Support
+----------
+scripts/ci.sh --run passed every step on 9e99960, which already has that
+checker. Its logs were not kept (out/ci is overwritten); the evidence is
+section 9.4 of docs/investigacion/mant2-h9/README.md
+(revision/ci-run.txt and revision/compare-baseline-resumen.txt).
+Between 9e99960 and HEAD only docs/ and test/review/ changed (git diff
+--name-only 9e99960 HEAD: no other path).
+
+5. Files with known variation (from the 9e99960 comparison)
+------------------------------------------------------------
+A difference in these files is expected only in this field and for this
+cause; any other difference is unexpected.
+- A-h6s.com1.log: line 8 of the compared text, the redraw stream of the
+  console (ANSI sequences); the new file is a byte-for-byte prefix of the
+  old one. Cause: known redraw variance of h6s (R2 of H9c).
+- B-h7.com2.log: the «os2: estadisticas» line after the end of WTOUCH.EXE,
+  field «objetos=5,1» (baseline) vs «objetos=4,1». Cause: snapshot taken
+  before the end of the child released an object (sections 7 and 9.4).
+- A-h9a.com2.log and B-h9a.com2.log: the «ciclos=» field of the lines
+  «H9A medida op=leer n=1» and «H9A medida op=leer n=64», and the «id=»
+  field of «H9A arranque=2 ...» and «H9A fin arranque=2 ...». Cause: cycle
+  measurements and the random run id of h9a.
+- B-h6b.com2.log: the «ns=» field of «monitor: ldt cerrojo publicar
+  bytes=33554432» and «monitor: ldt cerrojo retirar bytes=33554432».
+  Cause: time measurements.
+- B-h6bk.com2.log: in the lines «S0 VIOKBD.car_NN bytes="..."», the bytes 7
+  to 10 of the KBDKEYINFO (its time field). Cause: the time of the
+  keystroke.
+
+6. Failed M0 runs (kept as evidence, not part of the baseline)
+--------------------------------------------------------------
+- out/baseline-sel4-17-M0-intento1/: scripts/ci.sh --run --limpio on
+  ffd9d28 with 16.0.0. run-B failed in test-s6b: TIEMPOS.EXE, DosSleep(50)
+  with dif=496 ms instead of 93 (one boot; the *.intento1 files are a
+  re-read of the same boot). After it, ten boots of test-s6b with the same
+  image had 0 failures (out/s6b-medicion-sel4-16/).
+- out/baseline-sel4-17-M0-intento2/: the repetition of scripts/ci.sh --run
+  --limpio. run-A failed in test-h6s (A), load case «linea»: 5 lines
+  «consola: espera del transmisor agotada en text.write_cells» (us 10000 to
+  10004) and «H6S FALLA text.write_cells 0xd». Symptom of incident I-2.
+  run-B did not run.
+
+7. Amendment of 16 December 2026 (after M2)
+-------------------------------------------
+Added to section 5 after the difference was seen in M2
+(out/sel4-17-M2-ci/compare-baseline.txt), approved by the user:
+- B-h6s.com1.log: the redraw stream of the console (line 5 of the compared
+  text). Cause: the known redraw variance of h6s, now in B. Evidence: the
+  baseline (3 317 271 bytes) is an exact byte prefix of the new log
+  (3 347 095 bytes); the 29 824 extra bytes are one more full redraw
+  (from ESC[1;1H to ESC[21;14H); the counter «redibujos=» of the «H6S med»
+  line of the load case goes from 90 to 91 in COM2. Those «H6S med» lines
+  are dropped by scripts/compare-baseline.py (DROPPED, line 284; D-271, 7),
+  so B-h6s.com2.log compares equal.

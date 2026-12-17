@@ -1,0 +1,7 @@
+ 8:55  up 2 days, 17:58, 12 users, load averages: 7.54 12.93 11.90
+11762  98.4 java
+18751  64.3 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/ApplicationsStorageExtension.appex/Contents/MacOS/ApplicationsStorageExtension
+18737  38.8 /System/Library/PrivateFrameworks/StorageManagement.framework/PlugIns/StorageManagementService
+  550  35.4 /System/Library/PrivateFrameworks/CacheDelete.framework/deleted
+ 2376   4.9 /Applications/Firefox.app/Contents/MacOS/plugin-container.app/Contents/MacOS/plugin-container
+ 2275   3.6 /System/Library/ExtensionKit/Extensions/Storage.appex/Contents/MacOS/Storage

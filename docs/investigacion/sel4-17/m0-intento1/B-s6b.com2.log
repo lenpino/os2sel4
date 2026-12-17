@@ -1,0 +1,150 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1b000 end=0xc269a0 size=0x10b9a0 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1b000 size=0x91b000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0xfe000 v_entry=0x40e84a v_start=0x400000 v_end=0x4fe000 p_start=0xc27000 p_end=0xd25000
+Moving loaded userland images to final location: from=0xc27000 to=0xa1b000 size=0xfe000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000b19000)
+Booting all finished, dropped to user space
+S1 OK B seL4=16.0.0 untypeds=97
+VTX unrestricted=1
+S3 pool 17 caps 534571008 bytes (objetivo 534574050)
+time: tsc hz=3312015391 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130510 objetos=94207 capacidad=94207 minimo=105 critica=11304,22609 cuota=23551 resto=82903,165805
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor os2 listo
+os2: exec HELLO.EXE pid=1 hmod=1
+proc: fin pid=1 motivo=0 codigo=0
+os2: fin pid=1 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ffd0000
+os2: exec HELLO.EXE pid=2 hmod=1
+proc: fin pid=2 motivo=0 codigo=0
+os2: fin pid=2 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ffd0000
+os2: exec HELLO.EXE pid=3 hmod=1
+proc: fin pid=3 motivo=0 codigo=0
+os2: fin pid=3 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ffd0000
+os2: exec ENTRADA.EXE pid=4 hmod=4
+proc: fin pid=4 motivo=0 codigo=42
+os2: fin pid=4 motivo=exit codigo=42
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ffd0000
+os2: exec INITFAIL.EXE pid=5 hmod=5
+os2: terminacion pid=5 modulo=INITFAIL hmod=6
+proc: fin pid=5 motivo=0 codigo=295
+os2: terminacion pid=5 rutinas=1
+os2: fin pid=5 motivo=init codigo=295 modulo=INITFAIL
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ffc0000
+proc: fin pid=6 motivo=3 codigo=0
+os2: carga NOEXIST.EXE falla NOT_FOUND módulo AUSENTE.DLL 0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ffc0000
+os2: exec DLLENT.EXE pid=7 hmod=8
+os2: terminacion pid=7 modulo=DLLENTA hmod=9
+os2: terminacion pid=7 modulo=DLLENTL hmod=11
+os2: terminacion pid=7 modulo=DLLENTB hmod=10
+proc: fin pid=7 motivo=0 codigo=0
+os2: terminacion pid=7 rutinas=3
+os2: fin pid=7 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec DLLENTP.EXE pid=8 hmod=12
+os2: terminacion pid=8 modulo=DLLENTA hmod=9
+os2: terminacion pid=8 modulo=DLLENTL hmod=11
+os2: terminacion pid=8 modulo=DLLENTB hmod=10
+proc: fin pid=8 motivo=0 codigo=0
+os2: terminacion pid=8 rutinas=3
+os2: fin pid=8 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec ALLOCORD.EXE pid=9 hmod=13
+proc: fin pid=9 motivo=0 codigo=0
+os2: fin pid=9 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec EXEPACK.EXE pid=10 hmod=14
+proc: fin pid=10 motivo=0 codigo=0
+os2: fin pid=10 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec WNULO.EXE pid=11 hmod=15
+monitor: excepción de puntero dll=0x1 ordinal=0x11a addr=0x0
+proc: fin pid=11 motivo=1 codigo=1
+os2: fin pid=11 motivo=excepcion tipo=1 numero=0xc0000005 eip=0x1ffe015b modulo=DOSCALLS offset=0x15b
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec WCERO.EXE pid=12 hmod=16
+proc: fin pid=12 motivo=0 codigo=0
+os2: fin pid=12 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec EXEPK1.EXE pid=13 hmod=17
+proc: fin pid=13 motivo=0 codigo=0
+os2: fin pid=13 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec EXEPK2.EXE pid=14 hmod=18
+proc: fin pid=14 motivo=0 codigo=0
+os2: fin pid=14 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec EXEPAKG.EXE pid=15 hmod=19
+proc: fin pid=15 motivo=0 codigo=0
+os2: fin pid=15 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec EXEPKG1.EXE pid=16 hmod=20
+proc: fin pid=16 motivo=0 codigo=0
+os2: fin pid=16 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec EXEPKG2.EXE pid=17 hmod=21
+proc: fin pid=17 motivo=0 codigo=0
+os2: fin pid=17 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec TIEMPO.EXE pid=18 hmod=22
+proc: fin pid=18 motivo=0 codigo=0
+os2: fin pid=18 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: exec TIEMPOS.EXE pid=19 hmod=23
+proc: fin pid=19 motivo=0 codigo=0
+os2: fin pid=19 motivo=exit codigo=0
+os2: estadisticas vmctl=94169,0,0 tablas=0/1/1,0/2/2,0/6/6,5/4/9,11/9/20 objetos=0,0 consola=0 tareas=492613632,0 piso=0x1ff60000
+os2: arranque terminado

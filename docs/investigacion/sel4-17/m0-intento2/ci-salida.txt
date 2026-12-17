@@ -1,0 +1,50 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+--- últimas líneas de out/ci/run-A.log
+H6S med key_read bytes=0 us=9
+H6S med key_peek bytes=0 us=8
+H6S caso 4 una_peticion OK
+H6S caso 5 sin_cambio OK
+H6S caso 6 una_celda OK
+H6S med tty_16k bytes=2181 us=29846
+H6S caso 7 tty_largo OK
+H6S caso 8 io_pantalla OK
+H6S caso 9 errores OK
+H6S caso 10 diagnostico OK
+H6S caso 11 teclado OK
+H6S med peor_region bytes=29838 us=395209 uart_real_us=2590104
+H6S med peor_redibujo bytes=29846 us=398514 uart_real_us=2590798
+H6S med peor_redibujo ocupado_max_us=398476 rafaga_max=29846
+H6S caso 12 peor_caso OK
+H6S teclado listo
+puente: H6S teclado listo: 6 bytes de una vez
+H6S caso 13 teclas OK
+H6S carga humano listo
+puente: H6S carga humano listo: 61 bytes, uno cada 0.1 s
+H6S med carga humano enviados=61 recibidos_uart=61 teclas=61 perdidas_cola=0 desbordes=0 errores_linea=0 irq_vacias=16 tx_agotadas=0 redibujos=17 com1=477184 ocupado_max_us=400148
+H6S caso 14 humano OK
+H6S carga linea listo
+puente: H6S carga linea listo: 2001 bytes de una vez
+consola: espera del transmisor agotada en text.write_cells us=10000
+H6S FALLA text.write_cells 0xd
+consola: espera del transmisor agotada en text.write_cells us=10004
+consola: espera del transmisor agotada en text.write_cells us=10003
+consola: espera del transmisor agotada en text.write_cells us=10000
+test-h6s: consola: espera del transmisor agotada en text.write_cells us=10000
+ci: test-host ok 184
+sanitizadores: ok, 31 de 31 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 263
+ci: build-B ok 766
+ci: analisis ok 537
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A falla 73
+ci: run-B omitido 0
+ci: FALLA
+exit=1
