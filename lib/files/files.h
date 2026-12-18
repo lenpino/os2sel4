@@ -145,11 +145,12 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  * (sharing) or OS_QUOTA_EXCEEDED (no free hold). Only files_fin_proceso frees it.
  * With OS_OK, *ret is the identifier of the hold and *archivo the identity of
  * the file within its volume (volume index in the high 32 bits, id of the PFS
- * in the low ones), the same for every path that reaches the file (D-343, 7).
- * Both are written only with OS_OK.
+ * in the low ones), the same for every path that reaches the file (D-343, 7),
+ * and *tam its size in bytes, which no writer can change while the hold
+ * lives (Spec H10, H10a). The three are written only with OS_OK.
  */
 enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo,
-                             uint32_t *ret, uint64_t *archivo);
+                             uint32_t *ret, uint64_t *archivo, uint64_t *tam);
 
 /*
  * files.read (Spec H10, H10a; D-343, 1 and 2, and its precision of 17

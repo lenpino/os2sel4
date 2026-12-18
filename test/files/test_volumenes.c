@@ -40,7 +40,7 @@ int prueba_checks;
 
 /* Spec H10, H10a: the identifier and the file of the last hold. */
 static uint32_t ret_id;
-static uint64_t ret_archivo;
+static uint64_t ret_archivo, ret_tam;
 
 static uint8_t datos[FILES_BLOQUES(LIMITE) * FILES_BLOQUE];
 static uint32_t sig[FILES_BLOQUES(LIMITE)];
@@ -136,7 +136,7 @@ static enum os_status abrir(os_procid_t p, uint32_t h, const char *ruta, uint32_
 
 static enum os_status retener(os_procid_t p, const char *ruta, uint32_t modo)
 {
-    return files_retener(&fs, p, ruta, (uint32_t)strlen(ruta), modo, &ret_id, &ret_archivo);
+    return files_retener(&fs, p, ruta, (uint32_t)strlen(ruta), modo, &ret_id, &ret_archivo, &ret_tam);
 }
 
 /* --- Mounts and paths ----------------------------------------------------------------- */
@@ -208,8 +208,8 @@ static void bordes(void)
     CHECK_EQ(abrir(P1, 4, "/abcdefghijklmno/T", REEMPLAZA, RW, 101, 0), OS_NO_MEMORY);
     /* A hold with the path of 264 bytes (the file of handle 1); 265, INVALID_ARGUMENT. */
     files_cerrar(&fs, P1, hd(1));
-    CHECK_EQ(files_retener(&fs, P2, ruta, 264, R | DW, &ret_id, &ret_archivo), OS_OK);
-    CHECK_EQ(files_retener(&fs, P2, ruta, 265, R | DW, &ret_id, &ret_archivo), OS_INVALID_ARGUMENT);
+    CHECK_EQ(files_retener(&fs, P2, ruta, 264, R | DW, &ret_id, &ret_archivo, &ret_tam), OS_OK);
+    CHECK_EQ(files_retener(&fs, P2, ruta, 265, R | DW, &ret_id, &ret_archivo, &ret_tam), OS_INVALID_ARGUMENT);
     /* files.exists (Spec H7, R2) with the same edges. */
     CHECK_EQ(files_existe(&fs, ruta, 264, &v), OS_OK);
     CHECK_EQ(files_existe(&fs, ruta, 265, &v), OS_INVALID_ARGUMENT);
@@ -222,7 +222,7 @@ static void bordes(void)
         memcpy(larga, "/ram/", 5);
         memset(larga + 5, 'L', 256);
         CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 256, CREA, RW, 0, &obj, &der, &acc), OS_NAME_RANGE);
-        CHECK_EQ(files_retener(&fs, P2, larga, 5 + 256, R, &ret_id, &ret_archivo), OS_NAME_RANGE);
+        CHECK_EQ(files_retener(&fs, P2, larga, 5 + 256, R, &ret_id, &ret_archivo, &ret_tam), OS_NAME_RANGE);
         CHECK_EQ(files_existe(&fs, larga, 5 + 256, &v), OS_NAME_RANGE);
         CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 255, CREA, RW, 0, &obj, &der, &acc), OS_OK);
         files_cerrar(&fs, P1, hd(7));
@@ -525,6 +525,7 @@ static void lecturas_retenidas(void)
     archivo = ret_archivo;
     CHECK(r != 0);
     CHECK_EQ(archivo >> 32, vol_boot);
+    CHECK_EQ(ret_tam, 23u);
     memset(buf, 0, sizeof buf);
     CHECK_EQ(leer_r(P1, r, 0, buf, sizeof buf, &n), OS_OK);
     CHECK_EQ(n, 23u);
@@ -543,6 +544,7 @@ static void lecturas_retenidas(void)
     CHECK_EQ(n, 0u);
     /* An empty file. */
     CHECK_EQ(retener(P1, "/bootfs/VACIO.DAT", R | DW), OS_OK);
+    CHECK_EQ(ret_tam, 0u);
     CHECK_EQ(leer_r(P1, ret_id, 0, buf, sizeof buf, &n), OS_OK);
     CHECK_EQ(n, 0u);
     /* The identity is the file, not the path (D-343, 7). */

@@ -57,6 +57,10 @@ ORDINAL_PRIVADO_MIN = 0xFF00
 ORDINAL_PRIVADO_MAX = 0xFFFF
 # Startup list of the personality (Spec S6b, R1; D-147).
 MAX_STARTUP = 32
+# Spec H10, H10a (D-343, 7): entries of libpath, the root of a drive («X:\\»)
+# while there are no directories (H10b); OS2EXEC_MAX_LIBPATH of lib/os2exec.
+MAX_LIBPATH = 8
+RE_LIBPATH = re.compile(r"^[A-Za-z]:\\$")
 ACCIONES = ("error", "exception")
 
 # Errors emitted by the generated code (section "Validación generada").
@@ -581,6 +585,7 @@ class Servidor:
     implements: list[str] = field(default_factory=list)  # amendment S8: protocols (D-125)
     startup: list[str] = field(default_factory=list)  # amendment S6b: programs launched (D-147)
     startup_env: list[str] = field(default_factory=list)  # amendment S6b: environment strings (D-152)
+    libpath: list[str] = field(default_factory=list)  # Spec H10, H10a: LIBPATH of the personality (D-343, 7)
     calls: list[str] = field(default_factory=list)  # Spec S9: servers it may call (D-201)
     exit_order: int | None = None  # Spec S9: order in the proclife sequence (D-198)
     deferred_slots: int = 0  # Spec S9: bank of deferred replies (D-200)
@@ -631,6 +636,7 @@ class Servidores:
     files_space: int  # Spec S12, R2: bytes of file data of the files server (D-255, 3)
     pipes_space: int  # Spec H7, R4: bytes of the buffers of the pipes server (D-295, 5)
     pipes_max: int  # Spec H7, R4: pipes of the pipes server (D-295, 5)
+    os2_module_space: int  # Spec H10, H10a: bytes of the reserve of module bytes of os2 (D-343)
 
     def todos(self):
         """Servers and root task, sorted by id."""
@@ -2150,11 +2156,14 @@ RANGO_FILES_SPACE = (4096, 1 << 26)
 # 16 MB, and the number of pipes.
 RANGO_PIPES_SPACE = (512, 1 << 24)
 RANGO_PIPES_MAX = (1, 1024)
+# Spec H10, H10a (precision of D-343): bytes of the static reserve of module
+# bytes of the personality, from one page to 64 MB.
+RANGO_OS2_MODULE_SPACE = (4096, 1 << 26)
 
 # Keys of [limits], all of them required (D-245, 8), and their ranges (E2).
 LIMITES = ("max_tasks", "max_threads", "task_untyped_bits", "load_window_bits", "max_handles", "max_procs",
            "os2_max_procs", "os2_timer_interval", "os2_max_sems", "window_bits", "window_threshold", "files_space",
-           "pipes_space", "pipes_max")
+           "pipes_space", "pipes_max", "os2_module_space")
 RANGO_MAX_TASKS = (2, 256)
 RANGO_MAX_THREADS = (2, 16)
 RANGO_UNTYPED_BITS = (16, 28)
@@ -2368,6 +2377,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
     files_space = _entero(lim["files_space"], al, "limits.files_space", *RANGO_FILES_SPACE)
     pipes_space = _entero(lim["pipes_space"], al, "limits.pipes_space", *RANGO_PIPES_SPACE)
     pipes_max = _entero(lim["pipes_max"], al, "limits.pipes_max", *RANGO_PIPES_MAX)
+    os2_module_space = _entero(lim["os2_module_space"], al, "limits.os2_module_space", *RANGO_OS2_MODULE_SPACE)
 
     servidores = []
     por_nombre, por_id, por_orden = {}, {}, {}
@@ -2375,7 +2385,8 @@ def _cargar_servidores(ruta, ruta_limites=None):
     for i, t in enumerate(_lista(doc["server"], archivo, "server")):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "irq", "device_memory", "personality", "bootfs", "cnode_bits", "untyped_bits",
-                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window", "defers"))
+                 "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window", "defers",
+                 "libpath"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -2423,12 +2434,17 @@ def _cargar_servidores(ruta, ruta_limites=None):
             s.bootfs = _bool(t["bootfs"], archivo, f"{clave}.bootfs")
         if "implements" in t:
             s.implements = _implements(t["implements"], archivo, f"{clave}.implements")
-        for k in ("startup", "startup_env"):
+        for k in ("startup", "startup_env", "libpath"):
             if k not in t:
                 continue
             if not s.personality:
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en el servidor con personality")
-            setattr(s, k, _cadenas(t[k], archivo, f"{clave}.{k}", MAX_STARTUP if k == "startup" else None))
+            maximo = {"startup": MAX_STARTUP, "libpath": MAX_LIBPATH}.get(k)
+            setattr(s, k, _cadenas(t[k], archivo, f"{clave}.{k}", maximo))
+        # Spec H10, H10a (D-343, 7): absolute entries, the root of a drive.
+        for i, c in enumerate(s.libpath):
+            if not RE_LIBPATH.match(c):
+                raise ErrorEsquema(archivo, f"{clave}.libpath[{i}]", "se espera la raíz de una unidad, «X:\\»")
         # Spec S9 (D-198, D-200, D-201); calls is checked once every server is known.
         if "calls" in t:
             s.calls = _nombres(t["calls"], archivo, f"{clave}.calls")
@@ -2497,7 +2513,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
 
     srv = Servidores(root, servidores, boot_tasks, max_tasks, max_threads, bits, archivo, ventana, max_handles,
                      max_procs, os2_max_procs, intervalo, _politica(doc.get("memory_policy", {}), archivo),
-                     os2_max_sems, window_bits, window_threshold, files_space, pipes_space, pipes_max)
+                     os2_max_sems, window_bits, window_threshold, files_space, pipes_space, pipes_max, os2_module_space)
     _verificar_cspace(srv)
     _verificar_ventanas(srv)
     return srv

@@ -133,10 +133,10 @@ target_include_directories(os2sel4_os2exec PUBLIC os2exec ${OS2SEL4_GEN}/loader)
 target_include_directories(os2sel4_os2exec PRIVATE epoch selectores)
 target_link_libraries(os2sel4_os2exec PUBLIC os2sel4_os2mem os2sel4_lx os2name)   # os2name: the search of the EXE (H7 R2)
 
-# Core services of lib/os2exec over seL4 (Spec S6b, R7): generated clients,
-# load window and bootfs (CPIO parser of the root task, standalone C).
-add_library(os2sel4_os2exec_sel4 STATIC os2exec/servicios.c ${CMAKE_SOURCE_DIR}/roottask/cpio.c)
-target_include_directories(os2sel4_os2exec_sel4 PRIVATE ${CMAKE_SOURCE_DIR}/roottask)
+# Core services of lib/os2exec over seL4 (Spec S6b, R7): generated clients
+# and load window. Since Spec H10 (H10a; D-343, 4) the modules come through
+# files, the bootfs included: no CPIO parser here.
+add_library(os2sel4_os2exec_sel4 STATIC os2exec/servicios.c)
 target_link_libraries(os2sel4_os2exec_sel4 PUBLIC os2sel4_os2exec os2sel4_clients kal42_boot)
 
 # References of an owner server (Spec S8, R5; D-122): the console.

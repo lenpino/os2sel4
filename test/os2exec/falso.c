@@ -12,6 +12,7 @@
 #include "gen_constants.h"
 
 struct falso_region falso_regiones[FALSO_MAX_REGIONES];
+uint8_t falso_reserva[FALSO_RESERVA];
 int falso_n_load_map;
 int falso_mapeado;
 char falso_log[4096];
@@ -36,6 +37,19 @@ static struct {
 } archivos[FALSO_MAX_ARCHIVOS];
 static int n_archivos;
 
+/* Holds of files.hold (Spec H10, H10a): see files_hold. */
+#define FALSO_MAX_HOLDS 256
+static struct {
+    int usado;
+    uint64_t proc;
+    int archivo;
+} holds[FALSO_MAX_HOLDS];
+uint32_t falso_trozo = 440;
+int falso_lecturas, falso_lectura_falla;
+enum os_status falso_lectura_st = OS_IO_ERROR;
+int falso_lectura_corta;
+const char *falso_escritores = "";
+
 void falso_init(void)
 {
     int i;
@@ -57,6 +71,13 @@ void falso_init(void)
     falso_retenciones[0] = 0;
     falso_holds = 0;
     falso_hold_falla = 0;
+    memset(holds, 0, sizeof holds);
+    falso_trozo = 440;
+    falso_lecturas = 0;
+    falso_lectura_falla = 0;
+    falso_lectura_st = OS_IO_ERROR;
+    falso_lectura_corta = 0;
+    falso_escritores = "";
     falso_reserva_falla = 0;
     falso_hilo_falla = 0;
     memset(falso_prio, 0, sizeof falso_prio);
@@ -137,19 +158,6 @@ uint8_t *falso_archivo(const char *nombre, size_t *tam)
         }
     }
     return NULL;
-}
-
-static int bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
-{
-    (void)ctx;
-    if (*pos >= (size_t)n_archivos)
-        return 0;
-    f->nombre = archivos[*pos].nombre;
-    f->nombre_len = strlen(archivos[*pos].nombre);
-    f->datos = archivos[*pos].datos;
-    f->tam = archivos[*pos].tam;
-    (*pos)++;
-    return 1;
 }
 
 /* --- vmctl -------------------------------------------------------------------------- */
@@ -426,15 +434,108 @@ static enum os_status objects_inherit(void *ctx, os_procid_t parent, os_procid_t
     return falso_inherit_falla ? OS_QUOTA_EXCEEDED : OS_OK;
 }
 
-static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
+/*
+ * files.hold and files.read (Spec H10, H10a) over the files of the fake
+ * volumes: a file added without «/» is in the bootfs («/bootfs/<name>»), and
+ * one added with «/» has that path. Names compare ignoring ASCII case. The
+ * identity of a file is its index; the identifier of a hold, its entry plus
+ * 1. falso_destruir (the end of the process, proclife.exit) frees the holds
+ * of the process.
+ */
+
+static int igual_sin_mayusculas(const char *a, const char *b, uint32_t n);
+
+/* Index of the file of the path ruta (len bytes), or -1. */
+static int archivo_de(const char *ruta, uint32_t len)
+{
+    static const char boot[] = "/bootfs/";
+    int i;
+
+    for (i = 0; i < n_archivos; i++) {
+        const char *nm = archivos[i].nombre;
+        uint32_t nl = (uint32_t)strlen(nm);
+
+        if (nm[0] == '/') {
+            if (nl == len && igual_sin_mayusculas(nm, ruta, len))
+                return i;
+        } else if (len == sizeof boot - 1 + nl && memcmp(ruta, boot, sizeof boot - 1) == 0 &&
+                   igual_sin_mayusculas(nm, ruta + sizeof boot - 1, nl)) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+int falso_retenidas(uint64_t proc)
+{
+    int i, n = 0;
+
+    for (i = 0; i < FALSO_MAX_HOLDS; i++)
+        n += holds[i].usado && (proc == 0 || holds[i].proc == proc);
+    return n;
+}
+
+static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len,
+                                 uint32_t *hold, uint64_t *archivo, uint64_t *tam)
 {
     size_t n = strlen(falso_retenciones);
+    char clave[80];
+    int a, i;
 
     (void)ctx;
     falso_holds++;
     snprintf(falso_retenciones + n, sizeof falso_retenciones - n, "%llu %u %.*s;", (unsigned long long)os_procid_v(proc),
              mode, (int)len, ruta);
-    return falso_hold_falla == falso_holds ? OS_BUSY : OS_OK;
+    if (falso_hold_falla == falso_holds)
+        return OS_BUSY;
+    if ((a = archivo_de(ruta, len)) < 0)
+        return OS_NOT_FOUND;
+    /* A writer on the file (falso_escritores, «;<path>;» each): sharing (D-343, 5). */
+    snprintf(clave, sizeof clave, ";%.*s;", (int)len, ruta);
+    if (strstr(falso_escritores, clave) != NULL)
+        return OS_BUSY;
+    for (i = 0; i < FALSO_MAX_HOLDS && holds[i].usado; i++)
+        ;
+    if (i == FALSO_MAX_HOLDS)
+        return OS_QUOTA_EXCEEDED;
+    holds[i].usado = 1;
+    holds[i].proc = os_procid_v(proc);
+    holds[i].archivo = a;
+    *hold = (uint32_t)i + 1;
+    *archivo = (uint64_t)a;
+    *tam = archivos[a].tam;
+    return OS_OK;
+}
+
+/*
+ * At most falso_trozo bytes per call; the call number falso_lectura_falla
+ * (from 1) fails with falso_lectura_st, and with falso_lectura_corta every
+ * call answers one byte less than it could, ending early at the last byte.
+ */
+static enum os_status files_read(void *ctx, os_procid_t proc, uint32_t hold, uint64_t desde, uint8_t *buf,
+                                 uint32_t cap, uint32_t *n)
+{
+    uint32_t i = hold - 1, m;
+    size_t tam;
+
+    (void)ctx;
+    *n = 0;
+    falso_lecturas++;
+    if (hold == 0 || i >= FALSO_MAX_HOLDS || !holds[i].usado || holds[i].proc != os_procid_v(proc))
+        return OS_NOT_FOUND;
+    if (falso_lectura_falla == falso_lecturas)
+        return falso_lectura_st;
+    tam = archivos[holds[i].archivo].tam;
+    if (desde >= tam)
+        return OS_OK;
+    m = (uint32_t)(tam - desde < cap ? tam - desde : cap);
+    if (m > falso_trozo)
+        m = falso_trozo;
+    if (falso_lectura_corta && desde + m == tam)
+        m = 0;   /* the file «ends» before its size */
+    memcpy(buf, archivos[holds[i].archivo].datos + desde, m);
+    *n = m;
+    return OS_OK;
 }
 
 /*
@@ -512,18 +613,25 @@ const struct os2exec_ops falso_ops = {
     .release = release,
     .load_map = load_map,
     .load_unmap = load_unmap,
-    .bootfs_next = bootfs_next,
     .files_hold = files_hold,
+    .files_read = files_read,
     .files_existe = files_existe,
     .objects_install = objects_install,
     .objects_inherit = objects_inherit,
     .aviso = aviso,
+    .reserva = falso_reserva,
+    .reserva_tam = FALSO_RESERVA,
+    .libpath = 0,
 };
 
 void falso_destruir(uint64_t proc)
 {
     int i;
 
+    for (i = 0; i < FALSO_MAX_HOLDS; i++) {
+        if (holds[i].usado && holds[i].proc == proc)
+            holds[i].usado = 0;
+    }
     for (i = 0; i < FALSO_MAX_REGIONES; i++) {
         if (falso_regiones[i].usada && falso_regiones[i].proc == proc) {
             free(falso_regiones[i].mem);

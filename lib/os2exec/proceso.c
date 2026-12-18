@@ -153,8 +153,8 @@ static uint32_t largo(const char *s)
 }
 
 /*
- * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the full path D:\<NAME>
- * (D-288). A process of the startup list: the strings of startup_env,
+ * entorno\0\0 + ruta\0 + argv0\0args\0\0, with the full path <drive>:\<NAME>
+ * (D-288; the drive of the volume of the EXE since Spec H10, H10a). A process of the startup list: the strings of startup_env,
  * argv0 = the name of the entry as invoked (D-169) and no arguments. A child
  * of DosExecPgm (Spec H7, R2; D-290, D-291): the lists of the block, copied
  * as they are (pArg without fabricating argv0; the path after the
@@ -165,7 +165,7 @@ static int armar_entorno(uint8_t *b, uint32_t cap, const struct os2exec_config *
                          const struct os2exec_modulo *exe, const char *argv0, size_t argv0_len, uint32_t *len,
                          uint32_t *linea)
 {
-    static const char unidad[] = OS2EXEC_UNIDAD;
+    const char unidad[3] = { exe->unidad, ':', '\\' };
     static const char ceros[3] = { 0, 0, 0 };
     const char *const *entorno = cfg->entorno;
     uint32_t i;
@@ -182,7 +182,7 @@ static int armar_entorno(uint8_t *b, uint32_t cap, const struct os2exec_config *
         if (!poner(b, cap, len, ceros, i == 0 ? 2 : 1))
             return 0;
     }
-    if (!poner(b, cap, len, unidad, sizeof unidad - 1) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
+    if (!poner(b, cap, len, unidad, sizeof unidad) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
         !poner(b, cap, len, ceros, 1))
         return 0;
     *linea = *len;
@@ -542,50 +542,26 @@ static int tiene_instancia(const struct os2exec_proc *p, int mod)
 uint32_t os2exec_nombre_modulo(const struct os2exec *x, const struct os2exec_proc *p, uint32_t hmod, char *buf,
                                uint32_t cap, uint32_t *len)
 {
-    static const char unidad[] = OS2EXEC_UNIDAD;
     int mod = os2exec_mod_de_hmod(x, hmod);
     const struct os2exec_modulo *m;
     uint32_t i, n;
+    char unidad[3] = { 0, ':', '\\' };
 
     *len = 0;
     if (mod < 0 || !tiene_instancia(p, mod))
         return ERROR_INVALID_HANDLE;
     m = &x->mod[mod];
-    n = (uint32_t)(sizeof unidad - 1) + m->ruta_len;
+    unidad[0] = m->unidad;   /* the drive of its volume (Spec H10, H10a) */
+    n = (uint32_t)sizeof unidad + m->ruta_len;
     if (n + 1 > cap)
         return ERROR_BAD_LENGTH;   /* the zero too (ABREEXE, H7 R0) */
-    for (i = 0; i < sizeof unidad - 1; i++)
+    for (i = 0; i < sizeof unidad; i++)
         buf[i] = unidad[i];
     for (i = 0; i < m->ruta_len; i++)
-        buf[sizeof unidad - 1 + i] = m->ruta[i];   /* canonical: upper case (D-288) */
+        buf[sizeof unidad + i] = m->ruta[i];   /* canonical: upper case (D-288) */
     buf[n] = 0;
     *len = n;
     return 0;
-}
-
-enum os_status os2exec_retener_modulos(struct os2exec *x, struct os2exec_proc *p, uint32_t *llamadas,
-                                       struct os2exec_error *e)
-{
-    static const char volumen[] = OS2EXEC_VOLUMEN;
-    char ruta[sizeof volumen - 1 + OS2EXEC_MAX_NOMBRE];
-    const struct os2exec_ops *o = x->ops;
-    uint32_t i, k, n;
-    enum os_status st;
-
-    *llamadas = 0;
-    for (i = 0; i < p->n; i++) {
-        const struct os2exec_modulo *m = &x->mod[p->inst[i].mod];
-
-        for (k = 0; k < sizeof volumen - 1; k++)
-            ruta[k] = volumen[k];
-        for (n = 0; n < m->ruta_len; n++)
-            ruta[k + n] = m->ruta[n];
-        (*llamadas)++;
-        st = o->files_hold(o->ctx, p->proc, GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_DENY_WRITE, ruta, k + n);
-        if (st != OS_OK)
-            return fallar(e, st, "files.hold", i);
-    }
-    return OS_OK;
 }
 
 enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg, const char *ruta, size_t len,
@@ -596,10 +572,13 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
 
     if ((st = os2exec_proc_crear(x, cfg, &p, e)) != OS_OK)
         return st;
+    /*
+     * Spec H10, H10a (D-343, 5, and its precision): the load holds every
+     * module on behalf of p before reading it, after proc.create and before
+     * the first thread; any failure ends p with START_FAILED, and its
+     * proclife.exit frees every hold taken (D-289, 3): one release point.
+     */
     st = os2exec_cargar(x, p, ruta, len, e);
-    /* D-289 (3): after proc.create and before the first thread; the end of the process frees them. */
-    if (st == OS_OK)
-        st = os2exec_retener_modulos(x, p, &p->retenciones, e);
     if (st == OS_OK)
         st = preparar_arranque(x, p, cfg, ruta, len, e);
     if (st == OS_OK)

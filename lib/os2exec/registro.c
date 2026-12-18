@@ -7,17 +7,20 @@
 #include "flags.h"
 #include "gen_constants.h"
 #include "gen_errors.h"
+#include "gen_objref_const.h"
 #include "internas.h"
 #include "os2exec.h"
+#include "os2name.h"
 #include "selectores.h"
 
 #define PAGINA 0x1000u
 
-/* Detail of a module missing from the bootfs, and of an import that does not exist. */
+/* Detail of a module that does not exist, and of an import that does not exist. */
 static const char det_modulo[] = "módulo";
 static const char det_nombre[] = "nombre";
 static const char det_ordinal[] = "ordinal";
 static const char det_lx[] = "LX";
+static const char det_retencion[] = "files.hold";   /* Spec H10, H10a */
 
 /* --- Small helpers (standalone C: no libc) ---------------------------------------- */
 
@@ -100,6 +103,13 @@ void os2exec_init(struct os2exec *x, const struct os2exec_ops *ops)
     x->sig_ordinal = 1;
     for (i = 0; i < OS2EXEC_MAX_PROCS; i++)
         x->procs[i].vivo = x->procs[i].liberando = 0;
+    for (i = 0; i < OS2EXEC_MAX_MODULOS; i++) {
+        x->mod[i].datos = 0;
+        x->mod[i].datos_tam = 0;
+    }
+    x->reserva_uso = x->reserva_pico = 0;
+    x->lecturas = 0;
+    x->bytes_leidos = 0;
 }
 
 int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod)
@@ -107,14 +117,185 @@ int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod)
     return hmod >= 1 && hmod <= x->nmod ? (int)(hmod - 1) : -1;
 }
 
-/* Looks up the canonical path in the root of the bootfs, ignoring case (D-149). */
-static int buscar_archivo(const struct os2exec *x, const char *ruta, uint32_t len, struct os2exec_archivo *f)
-{
-    size_t pos = 0;
-    int r;
+/* --- Module bytes through files (Spec H10, H10a; D-343, 1, 4, 5 and 7) ----------------- */
 
-    while ((r = x->ops->bootfs_next(x->ops->ctx, &pos, f)) == 1) {
-        if (iguales_sin_mayusculas(f->nombre, f->nombre_len, ruta, len))
+#define RESERVA_GRANO 8u
+#define MODO_RETENCION (GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_DENY_WRITE)
+
+_Static_assert(sizeof OS2NAME_VOLUMEN_C <= sizeof OS2EXEC_PREFIJO_MAX &&
+                   sizeof OS2NAME_VOLUMEN_D <= sizeof OS2EXEC_PREFIJO_MAX &&
+                   sizeof OS2NAME_VOLUMEN_E <= sizeof OS2EXEC_PREFIJO_MAX,
+               "OS2EXEC_PREFIJO_MAX is the longest volume prefix");
+
+/* Volume prefix of a drive (lib/os2name: D-288 and D-332, 7), or 0. */
+static const char *prefijo_de(char unidad)
+{
+    switch (mayuscula(unidad)) {
+    case 'C':
+        return OS2NAME_VOLUMEN_C;
+    case 'D':
+        return OS2NAME_VOLUMEN_D;
+    case 'E':
+        return OS2NAME_VOLUMEN_E;
+    default:
+        return 0;
+    }
+}
+
+/* Drive of the canonical path ruta and the length of its volume prefix, or 0. */
+static char unidad_de(const char *ruta, size_t len, uint32_t *plen)
+{
+    static const struct {
+        char unidad;
+        const char *prefijo;
+    } volumenes[] = { { 'C', OS2NAME_VOLUMEN_C }, { 'D', OS2NAME_VOLUMEN_D }, { 'E', OS2NAME_VOLUMEN_E } };
+    uint32_t i, k;
+
+    for (i = 0; i < sizeof volumenes / sizeof volumenes[0]; i++) {
+        const char *pre = volumenes[i].prefijo;
+
+        for (k = 0; pre[k] != 0 && k < len && ruta[k] == pre[k]; k++)
+            ;
+        if (pre[k] == 0) {
+            *plen = k;
+            return volumenes[i].unidad;
+        }
+    }
+    return 0;
+}
+
+/*
+ * First fit in the reserve: the lowest offset where tam bytes overlap the
+ * bytes of no registry entry. Returns 0 if they do not fit.
+ */
+static uint8_t *reserva_tomar(struct os2exec *x, uint32_t tam)
+{
+    const struct os2exec_ops *o = x->ops;
+    uint32_t t = redondear(tam != 0 ? tam : 1, RESERVA_GRANO), desde = 0, i;
+    int movido = 1;
+
+    if (o->reserva == 0 || t == 0 || t > o->reserva_tam)
+        return 0;
+    while (movido) {
+        movido = 0;
+        for (i = 0; i < OS2EXEC_MAX_MODULOS; i++) {
+            const struct os2exec_modulo *m = &x->mod[i];
+            uint32_t ini, fin;
+
+            if (m->datos == 0)
+                continue;
+            ini = (uint32_t)(m->datos - o->reserva);
+            fin = ini + redondear(m->datos_tam != 0 ? m->datos_tam : 1, RESERVA_GRANO);
+            if (desde < fin && ini < desde + t) {
+                desde = fin;
+                movido = 1;
+                if (desde > o->reserva_tam - t)
+                    return 0;
+            }
+        }
+    }
+    x->reserva_uso += t;
+    if (x->reserva_uso > x->reserva_pico)
+        x->reserva_pico = x->reserva_uso;
+    return o->reserva + desde;
+}
+
+/* Frees the bytes of m in the reserve. */
+static void reserva_dejar(struct os2exec *x, struct os2exec_modulo *m)
+{
+    if (m->datos == 0)
+        return;
+    x->reserva_uso -= redondear(m->datos_tam != 0 ? m->datos_tam : 1, RESERVA_GRANO);
+    m->datos = 0;
+    m->datos_tam = 0;
+}
+
+/*
+ * Reads the whole file of the hold of p into the reserve, for m: files.read
+ * from offset 0 until its size, as many calls as the implementation needs.
+ * The hold denies writers, so a read that ends before the size is a failure
+ * of the device (IO_ERROR); more bytes than asked, a broken protocol. On a
+ * failure m keeps no bytes.
+ */
+static enum os_status leer_modulo(struct os2exec *x, struct os2exec_proc *p, struct os2exec_modulo *m, uint32_t hold,
+                                  uint64_t tam, const char *ruta, uint32_t rlen, struct os2exec_error *e)
+{
+    const struct os2exec_ops *o = x->ops;
+    uint32_t hecho = 0, n;
+    enum os_status st;
+
+    if (tam > o->reserva_tam || (m->datos = reserva_tomar(x, (uint32_t)tam)) == 0)
+        return fallar(e, OS_NO_MEMORY, "reserva de módulos", ruta, rlen, tam > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)tam);
+    m->datos_tam = (uint32_t)tam;
+    while (hecho < m->datos_tam) {
+        n = 0;
+        st = o->files_read(o->ctx, p->proc, hold, hecho, m->datos + hecho, m->datos_tam - hecho, &n);
+        x->lecturas++;
+        if (st == OS_OK && n > m->datos_tam - hecho)
+            st = OS_INTERNAL;
+        else if (st == OS_OK && n == 0)
+            st = OS_IO_ERROR;
+        if (st != OS_OK) {
+            reserva_dejar(x, m);
+            return fallar(e, st, "files.read", ruta, rlen, hecho);
+        }
+        hecho += n;
+        x->bytes_leidos += n;
+    }
+    return OS_OK;
+}
+
+/*
+ * Holds the module ruta (canonical name, rlen bytes) on behalf of p: the
+ * volume of unidad for an EXE, each entry of LIBPATH in order for a DLL
+ * (D-343, 7; without LIBPATH, the root of the bootfs, D-149). A candidate
+ * that its volume does not have (NOT_FOUND, NO_VOLUME, NAME_RANGE or
+ * INVALID_NAME) gives the next one; any other failure ends the search. On
+ * OK, *unidad is the drive of the file held.
+ */
+static enum os_status retener(struct os2exec *x, struct os2exec_proc *p, uint32_t tipo, const char *ruta,
+                              uint32_t rlen, char *unidad, uint32_t *hold, uint64_t *archivo, uint64_t *tam,
+                              struct os2exec_error *e)
+{
+    static const char *const raiz[] = { "D:\\", 0 };
+    const struct os2exec_ops *o = x->ops;
+    const char *const *lp = tipo == LX_DLL && o->libpath != 0 && o->libpath[0] != 0 ? o->libpath : raiz;
+    char camino[OS2EXEC_MAX_RUTA];
+    uint32_t i, k, n;
+    enum os_status st;
+
+    for (i = 0; i < OS2EXEC_MAX_LIBPATH && lp[i] != 0; i++) {
+        char u = tipo == LX_EXE ? *unidad : lp[i][0];
+        const char *pre = prefijo_de(u);
+
+        if (pre == 0)
+            continue;   /* not a drive of a volume: no file there */
+        for (n = 0; pre[n] != 0; n++)
+            camino[n] = pre[n];
+        for (k = 0; k < rlen; k++)
+            camino[n + k] = ruta[k];
+        p->retenciones++;
+        st = o->files_hold(o->ctx, p->proc, MODO_RETENCION, camino, n + k, hold, archivo, tam);
+        if (st == OS_OK) {
+            *unidad = mayuscula(u);
+            return OS_OK;
+        }
+        e->unidad = mayuscula(u);
+        if (st != OS_NOT_FOUND && st != OS_NO_VOLUME && st != OS_NAME_RANGE && st != OS_INVALID_NAME)
+            return fallar(e, st, det_retencion, ruta, rlen, 0);
+        if (tipo == LX_EXE)
+            break;
+    }
+    return fallar(e, OS_NOT_FOUND, det_modulo, ruta, rlen, 0);
+}
+
+/* 1 if a registry entry is named ruta. */
+static int nombrado(const struct os2exec *x, const char *ruta, uint32_t rlen)
+{
+    uint32_t i;
+
+    for (i = 0; i < x->nmod; i++) {
+        if (x->mod[i].ruta_len == rlen && iguales_sin_mayusculas(x->mod[i].ruta, rlen, ruta, rlen))
             return 1;
     }
     return 0;
@@ -216,65 +397,130 @@ static enum os_status objetos_del_modulo(struct os2exec_modulo *m, struct os2exe
 }
 
 /*
- * Index of the module nombre in the registry; registers it if it is new
- * (file, LX, rejections and, for a DLL, its global address).
+ * Reads the module of the hold into m and checks it: LX, the rejections of
+ * D-148 and D-150, its extent and, for a new DLL (nueva), its address in the
+ * shared arena; then its objects (D-237). On a failure m keeps no bytes.
  */
-static enum os_status registrar(struct os2exec *x, const char *nombre, size_t len, uint32_t tipo, uint32_t *idx,
-                                struct os2exec_error *e)
+static enum os_status poblar(struct os2exec *x, struct os2exec_proc *p, struct os2exec_modulo *m, uint32_t tipo,
+                             int nueva, uint32_t hold, uint64_t tam, const char *ruta, uint32_t rlen,
+                             struct os2exec_error *e)
 {
-    char ruta[OS2EXEC_MAX_NOMBRE];
-    uint32_t rlen = canonica(ruta, nombre, len, tipo == LX_DLL), i, menor, fin, base;
-    struct os2exec_archivo f;
-    struct os2exec_modulo *m;
+    uint32_t menor, fin, base;
     enum os_status st;
     int r;
 
-    if (rlen == 0)
+    if ((st = leer_modulo(x, p, m, hold, tam, ruta, rlen, e)) != OS_OK)
+        return st;
+    st = OS_OK;
+    if ((r = lx_open(&m->lx, m->datos, m->datos_tam)) != LX_OK)
+        st = fallar(e, OS_INVALID_ARGUMENT, det_lx, ruta, rlen, (uint32_t)r);
+    else if ((st = revisar(&m->lx, tipo, ruta, rlen, e)) != OS_OK)
+        ;
+    else if (!extension(&m->lx, &menor, &fin))
+        st = fallar(e, OS_INVALID_ARGUMENT, "objetos", ruta, rlen, 0);
+    if (st != OS_OK) {
+        reserva_dejar(x, m);
+        return st;
+    }
+    if (nueva) {
+        m->tam = redondear(fin - menor, ARENA_GRANO);
+        if (tipo == LX_DLL) {
+            if (m->tam == 0 || arena_global_asignar(&x->global, m->tam, techo(x), &base) != 0) {
+                reserva_dejar(x, m);
+                return fallar(e, OS_NO_MEMORY, "arena compartida", ruta, rlen, fin - menor);
+            }
+        } else {
+            base = menor;
+        }
+        copiar_nombre(m->ruta, ruta, rlen);
+        m->ruta_len = rlen;
+        m->tipo = tipo;
+        m->base = base;
+        m->delta = base - menor;
+        m->ndeps = 0;
+        m->instancias = 0;
+        m->compartido = 0;
+        m->init_global = 0;
+    } else {
+        /* An EXE read again (it has no global address): its layout may have changed. */
+        m->tam = redondear(fin - menor, ARENA_GRANO);
+        m->base = menor;
+        m->delta = 0;
+        m->ndeps = 0;
+    }
+    if ((st = objetos_del_modulo(m, e)) != OS_OK)
+        reserva_dejar(x, m);
+    return st;
+}
+
+/*
+ * Index of the module nombre in the registry for the load of p (Spec H10,
+ * H10a; D-343, 5 and 7): a DLL that this load already holds is reused;
+ * otherwise the file is held on behalf of p before any byte is read, and
+ * the registry entry of that file is reused, or read again for an EXE
+ * without bytes, or registered if the file is new. nombre is a module name
+ * (an import, or an EXE of the bootfs root) or, for an EXE, a canonical path
+ * «/<volume>/<name>».
+ */
+static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const char *nombre, size_t len,
+                                uint32_t tipo, uint32_t *idx, struct os2exec_error *e)
+{
+    char ruta[OS2EXEC_MAX_NOMBRE], unidad = 'D';
+    uint32_t rlen, i, plen = 0, hold = 0;
+    uint64_t archivo = 0, tam = 0;
+    struct os2exec_modulo *m;
+    enum os_status st;
+
+    if (tipo == LX_EXE && len > 0 && nombre[0] == '/') {
+        if ((unidad = unidad_de(nombre, len, &plen)) == 0)
+            return fallar(e, OS_INVALID_ARGUMENT, "nombre de módulo", nombre, len, 0);
+        nombre += plen;
+        len -= plen;
+    }
+    e->unidad = unidad;
+    if ((rlen = canonica(ruta, nombre, len, tipo == LX_DLL)) == 0)
         return fallar(e, OS_INVALID_ARGUMENT, "nombre de módulo", nombre, len, 0);
-    for (i = 0; i < x->nmod; i++) {
-        if (x->mod[i].ruta_len == rlen && iguales_sin_mayusculas(x->mod[i].ruta, rlen, ruta, rlen)) {
-            if (x->mod[i].tipo != tipo)
-                return fallar(e, OS_INVALID_ARGUMENT, "tipo de módulo", ruta, rlen, x->mod[i].tipo);
-            *idx = i;
+    for (i = 0; tipo == LX_DLL && i < p->n_retenidos; i++) {
+        m = &x->mod[p->retenidos[i]];
+        if (m->tipo == LX_DLL && m->ruta_len == rlen && iguales_sin_mayusculas(m->ruta, rlen, ruta, rlen)) {
+            *idx = p->retenidos[i];
             return OS_OK;
         }
     }
-    if (x->nmod == OS2EXEC_MAX_MODULOS)
+    if (x->nmod == OS2EXEC_MAX_MODULOS && !nombrado(x, ruta, rlen))
         return fallar(e, OS_NO_MEMORY, "registro lleno", ruta, rlen, OS2EXEC_MAX_MODULOS);
-    if (!buscar_archivo(x, ruta, rlen, &f))
-        return fallar(e, OS_NOT_FOUND, det_modulo, ruta, rlen, 0);
-    m = &x->mod[x->nmod];
-    if ((r = lx_open(&m->lx, f.datos, f.tam)) != LX_OK)
-        return fallar(e, OS_INVALID_ARGUMENT, det_lx, ruta, rlen, (uint32_t)r);
-    if ((st = revisar(&m->lx, tipo, ruta, rlen, e)) != OS_OK)
+    if (p->n_retenidos == sizeof p->retenidos)
+        return fallar(e, OS_QUOTA_EXCEEDED, "retenciones", ruta, rlen, (uint32_t)sizeof p->retenidos);
+    if ((st = retener(x, p, tipo, ruta, rlen, &unidad, &hold, &archivo, &tam, e)) != OS_OK)
         return st;
-    if (!extension(&m->lx, &menor, &fin))
-        return fallar(e, OS_INVALID_ARGUMENT, "objetos", ruta, rlen, 0);
-    m->tam = redondear(fin - menor, ARENA_GRANO);
-    if (tipo == LX_DLL) {
-        if (m->tam == 0 || arena_global_asignar(&x->global, m->tam, techo(x), &base) != 0)
-            return fallar(e, OS_NO_MEMORY, "arena compartida", ruta, rlen, fin - menor);
+    e->unidad = unidad;
+    for (i = 0; i < x->nmod && x->mod[i].archivo != archivo; i++)
+        ;
+    if (i < x->nmod) {
+        m = &x->mod[i];
+        if (m->tipo != tipo)
+            return fallar(e, OS_INVALID_ARGUMENT, "tipo de módulo", ruta, rlen, m->tipo);
+        if (m->datos == 0 && (st = poblar(x, p, m, tipo, 0, hold, tam, ruta, rlen, e)) != OS_OK)
+            return st;
     } else {
-        base = menor;
+        if (x->nmod == OS2EXEC_MAX_MODULOS)
+            return fallar(e, OS_NO_MEMORY, "registro lleno", ruta, rlen, OS2EXEC_MAX_MODULOS);
+        m = &x->mod[x->nmod];
+        if ((st = poblar(x, p, m, tipo, 1, hold, tam, ruta, rlen, e)) != OS_OK)
+            return st;
+        m->unidad = unidad;
+        m->archivo = archivo;
+        i = x->nmod++;
     }
-    copiar_nombre(m->ruta, ruta, rlen);
-    m->ruta_len = rlen;
-    m->tipo = tipo;
-    m->base = base;
-    m->delta = base - menor;
-    m->ndeps = 0;
-    m->instancias = 0;
-    m->compartido = 0;
-    m->init_global = 0;
-    if ((st = objetos_del_modulo(m, e)) != OS_OK)
-        return st;
-    *idx = x->nmod++;
+    p->retenidos[p->n_retenidos++] = (uint8_t)i;
+    *idx = i;
     return OS_OK;
 }
 
 /* Registry index of every imported module of mod (registering the new ones). */
 
-static enum os_status resolver_deps(struct os2exec *x, uint32_t mod, struct os2exec_error *e)
+static enum os_status resolver_deps(struct os2exec *x, struct os2exec_proc *p, uint32_t mod,
+                                    struct os2exec_error *e)
 {
     struct os2exec_modulo *m = &x->mod[mod];
     uint32_t n = lx_import_count(&m->lx), i, d;
@@ -288,7 +534,7 @@ static enum os_status resolver_deps(struct os2exec *x, uint32_t mod, struct os2e
     for (i = 1; i <= n; i++) {
         if (lx_import_module(&m->lx, i, &nombre, &len) != LX_OK)
             return fallar(e, OS_INVALID_ARGUMENT, "LX", m->ruta, m->ruta_len, i);
-        if ((st = registrar(x, nombre, len, LX_DLL, &d, e)) != OS_OK)
+        if ((st = registrar(x, p, nombre, len, LX_DLL, &d, e)) != OS_OK)
             return st;
         m->deps[i - 1] = (uint8_t)d;
         m->ndeps = i;
@@ -366,6 +612,8 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->eip_term = 0;
         p->en_term = 0;
         p->foco_senales = 0;
+        p->retenciones = 0;
+        p->n_retenidos = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;
         p->vm.reserve = vm_reserve;
@@ -381,10 +629,16 @@ void os2exec_descargar(struct os2exec *x, struct os2exec_proc *p)
     uint32_t i;
 
     for (i = 0; i < p->n; i++) {
-        if (x->mod[p->inst[i].mod].instancias > 0)
-            x->mod[p->inst[i].mod].instancias--;
+        struct os2exec_modulo *m = &x->mod[p->inst[i].mod];
+
+        if (m->instancias > 0)
+            m->instancias--;
+        /* Spec H10, H10a: the bytes of an EXE go with its last instance; a DLL keeps them. */
+        if (m->instancias == 0 && m->tipo == LX_EXE)
+            reserva_dejar(x, m);
     }
     p->n = 0;
+    p->n_retenidos = 0;
     arena_init_global(&p->arena, &x->global);
     p->vivo = 0;
     p->liberando = 0;
@@ -420,7 +674,7 @@ static enum os_status instanciar(struct os2exec *x, struct os2exec_proc *p, uint
     p->inst[p->n].inicializada = 0;
     p->n++;
     x->mod[mod].instancias++;
-    if ((st = resolver_deps(x, mod, e)) != OS_OK)
+    if ((st = resolver_deps(x, p, mod, e)) != OS_OK)
         return st;
     for (i = 0; i < x->mod[mod].ndeps; i++) {
         if ((st = instanciar(x, p, x->mod[mod].deps[i], e)) != OS_OK)
@@ -667,7 +921,8 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     e->modulo[0] = 0;
     e->valor = 0;
     e->direccion = 0;
-    if ((st = registrar(x, ruta, len, LX_EXE, &exe, e)) != OS_OK)
+    e->unidad = 'D';
+    if ((st = registrar(x, p, ruta, len, LX_EXE, &exe, e)) != OS_OK)
         return st;
     if ((st = instanciar(x, p, exe, e)) != OS_OK)
         return st;
@@ -676,7 +931,7 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
      * needs it for the trampoline and DOS_EXIT_STUB (Spec S6b,
      * implementation decision 7). It is the only implicit load.
      */
-    if ((st = registrar(x, "DOSCALLS", 8, LX_DLL, &dos, e)) != OS_OK) {
+    if ((st = registrar(x, p, "DOSCALLS", 8, LX_DLL, &dos, e)) != OS_OK) {
         if (e->detalle == det_modulo)
             e->detalle = "DOSCALLS";
         return st;
@@ -684,8 +939,10 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     if ((st = instanciar(x, p, dos, e)) != OS_OK)
         return st;
     for (i = 0; i < p->n; i++) {
-        if ((st = cargar_modulo(x, p, p->inst[i].mod, e)) != OS_OK)
+        if ((st = cargar_modulo(x, p, p->inst[i].mod, e)) != OS_OK) {
+            e->unidad = x->mod[p->inst[i].mod].unidad;
             return st;
+        }
     }
     return OS_OK;
 }
@@ -770,6 +1027,9 @@ enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e)
         return OS2EXEC_FALLO_MEMORIA;
     case OS_QUOTA_EXCEEDED:
         return OS2EXEC_FALLO_LIMITE;
+    case OS_BUSY:
+        /* Spec H10, H10a (D-343, 5): a writer has the module open. */
+        return e->detalle == det_retencion ? OS2EXEC_FALLO_COMPARTIDO : OS2EXEC_FALLO_OTRO;
     default:
         return OS2EXEC_FALLO_OTRO;
     }

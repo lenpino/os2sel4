@@ -4,8 +4,15 @@
  * core services (task, vmctl, objects and the bootfs) are called through
  * struct os2exec_ops, which is fake in the host tests (as D-52).
  *
- * Global module registry (D-148, D-157): one entry per distinct module of the
- * bootfs, identified by its canonical path (upper case). A DLL gets, on its
+ * Global module registry (D-148, D-157): one entry per distinct module,
+ * identified since Spec H10 (H10a; D-343, 7) by its file within its volume,
+ * as files.hold answers it, and named by its canonical name (upper case).
+ * The loader reads every module whole through files (D-343, 1 and 4): the
+ * hold of the file, on behalf of the process being loaded, and then
+ * files.read through that hold, into the static reserve of module bytes of
+ * the caller (os2_module_space). The bytes of an EXE are freed with its last
+ * instance and read again on its next load; those of a DLL live as long as
+ * its registry entry. A DLL gets, on its
  * first load, a region of the shared arena that keeps the relative layout of
  * its objects, so that a single delta relocates the whole module; the address
  * is never reused in the boot session and the entry survives with zero
@@ -41,7 +48,11 @@
 #define OS2EXEC_MAX_INSTANCIAS 16   /* modules per process */
 #define OS2EXEC_MAX_DEPS 16         /* imported modules per module */
 #define OS2EXEC_MAX_OBJETOS 16      /* objects per module */
-#define OS2EXEC_MAX_NOMBRE 32       /* canonical path, terminator included */
+#define OS2EXEC_MAX_NOMBRE 32       /* canonical name within the volume, terminator included */
+/* A module path for files: the longest volume prefix and a name (Spec H10, H10a). */
+#define OS2EXEC_MAX_RUTA (sizeof OS2EXEC_PREFIJO_MAX - 1u + OS2EXEC_MAX_NOMBRE)
+#define OS2EXEC_PREFIJO_MAX "/bootfs/"   /* the longest of lib/os2name (OS2NAME_VOLUMEN_*) */
+#define OS2EXEC_MAX_LIBPATH 8u      /* entries of LIBPATH (Spec H10, H10a) */
 #define OS2EXEC_MAX_PROCS GEN_OS2_MAX_PROCS   /* live processes: os2_max_procs of servers.toml (D-199) */
 #define OS2EXEC_MAX_HILOS (GEN_MAX_THREADS - 1u)   /* threads per process: max_threads - 1 (D-208) */
 
@@ -76,14 +87,6 @@
 /* The two modules whose entries a 16:16 fixup may import (Spec H6b, R2; D-273). */
 #define OS2EXEC_VIOCALLS "VIOCALLS.DLL"
 #define OS2EXEC_KBDCALLS "KBDCALLS.DLL"
-
-/* A file of the bootfs root (as a CPIO entry: name without terminator). */
-struct os2exec_archivo {
-    const char *nombre;
-    size_t nombre_len;
-    const uint8_t *datos;
-    size_t tam;
-};
 
 /*
  * Core services, provided by the caller. Every function returns a neutral
@@ -138,15 +141,22 @@ struct os2exec_ops {
     enum os_status (*load_map)(void *ctx, os_procid_t proc, uint64_t addr, uint64_t size, uint8_t **win);
     enum os_status (*load_unmap)(void *ctx, os_procid_t proc);
     /*
-     * Walks the bootfs: *pos starts at 0. Returns 1 and fills f with the next
-     * file, 0 at the end and -1 if the bootfs is malformed.
+     * files.hold (Spec H7, R1; D-289; Spec H10, H10a): proc holds the file of
+     * the path (len bytes, «/<volume>/<NAME>») with the neutral mode of
+     * objref.open, and gets the identifier of the hold, the identity of the
+     * file within its volume and its size. NOT_SUPPORTED without a files
+     * server.
      */
-    int (*bootfs_next)(void *ctx, size_t *pos, struct os2exec_archivo *f);
+    enum os_status (*files_hold)(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len,
+                                 uint32_t *hold, uint64_t *archivo, uint64_t *tam);
     /*
-     * files.hold (Spec H7, R1; D-289): proc holds the file of the path
-     * (len bytes, «/bootfs/<NAME>») with the neutral mode of objref.open.
+     * files.read (Spec H10, H10a; D-343, 1 and 2): at most cap bytes of the
+     * file of the hold of proc from desde into buf; *n bytes read, 0 at the
+     * end. The caller asks again for the rest: an implementation may answer
+     * less (os2 reads in the message, at most window_threshold per call).
      */
-    enum os_status (*files_hold)(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len);
+    enum os_status (*files_read)(void *ctx, os_procid_t proc, uint32_t hold, uint64_t desde, uint8_t *buf,
+                                 uint32_t cap, uint32_t *n);
     /*
      * files.exists (Spec H7, R2; D-291, 3): OK if the path (len bytes,
      * «/<volume>/<name>») names an entry of its volume, with *dir = 1 for a
@@ -162,6 +172,16 @@ struct os2exec_ops {
     enum os_status (*objects_inherit)(void *ctx, os_procid_t parent, os_procid_t child);
     /* A warning for COM2 (Spec S10, R8): the text, then valor in decimal and the end of the line. */
     void (*aviso)(void *ctx, const char *texto, uint32_t valor);
+    /*
+     * Configuration of the caller (Spec H10, H10a): the static reserve of
+     * module bytes (os2_module_space of servers.toml; 0 bytes: no module
+     * loads, NO_MEMORY), and LIBPATH, the entries of the form «X:\» ending
+     * in 0 (libpath of servers.toml); 0 or an empty list is the root of the
+     * bootfs alone (D-149).
+     */
+    uint8_t *reserva;
+    uint32_t reserva_tam;
+    const char *const *libpath;
 };
 
 /* Parameters of os2exec_crear. */
@@ -202,6 +222,7 @@ struct os2exec_error {
     char modulo[OS2EXEC_MAX_NOMBRE];    /* module concerned, or empty */
     uint32_t valor;                     /* ordinal, object or LX error, per detalle */
     uint32_t direccion;                 /* base found of a misaligned 16:16 object (D-277, 4), or 0 */
+    char unidad;                        /* drive of modulo (Spec H10, H10a): «D» unless known */
     /*
      * Spec H7, R2 (D-203): the process that os2exec_crear created and ended
      * again after a failure of the load, or 0 if it failed before
@@ -224,9 +245,17 @@ struct os2exec_objeto {
 };
 
 struct os2exec_modulo {
-    char ruta[OS2EXEC_MAX_NOMBRE];      /* canonical path, upper case */
+    char ruta[OS2EXEC_MAX_NOMBRE];      /* canonical name within its volume, upper case */
     uint32_t ruta_len;
-    struct lx_module lx;                /* view over the bootfs, without copy (D-68) */
+    char unidad;                        /* drive of its volume (Spec H10, H10a) */
+    uint64_t archivo;                   /* identity of its file (files.hold; D-343, 7) */
+    /*
+     * Its bytes in the reserve (Spec H10, H10a), or 0: an EXE without
+     * instances. lx is a view over them, valid only while datos != 0.
+     */
+    uint8_t *datos;
+    uint32_t datos_tam;
+    struct lx_module lx;
     uint32_t tipo;                      /* LX_EXE or LX_DLL */
     uint32_t base, tam;                 /* region (DLL: shared arena, multiple of 64 KB) */
     uint32_t delta;                     /* base - lowest link base of its objects */
@@ -325,6 +354,12 @@ struct os2exec_proc {
     uint32_t eip_term;                  /* DOS_TERM_ENTRY of its DOSCALLS, or 0 (Spec S13) */
     uint32_t eip_xcpt;                  /* DOS_XCPT_ENTRY of its DOSCALLS, or 0 (Spec H7b, R2) */
     uint32_t retenciones;               /* files.hold calls of its load (Spec H7, R1; D-289, 5) */
+    /*
+     * Spec H10, H10a: the registry entries that the load of p reached through
+     * a hold of its own, so that a module is held once per process.
+     */
+    uint32_t n_retenidos;
+    uint8_t retenidos[2u * OS2EXEC_MAX_INSTANCIAS];
     uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
     uint32_t foco_senales;              /* count of DosSetSignalExceptionFocus (Spec H7b, R4; D-304) */
     /*
@@ -345,6 +380,13 @@ struct os2exec {
     struct os2exec_modulo mod[OS2EXEC_MAX_MODULOS];
     struct os2exec_proc procs[OS2EXEC_MAX_PROCS];
     uint32_t sig_ordinal;               /* next tib_ordinal, unique in the system (D-41) */
+    /*
+     * Spec H10, H10a: bytes of the reserve in use and their peak, and the
+     * files.read calls and the bytes they gave since os2exec_init.
+     */
+    uint32_t reserva_uso, reserva_pico;
+    uint32_t lecturas;
+    uint64_t bytes_leidos;
 };
 
 void os2exec_init(struct os2exec *x, const struct os2exec_ops *ops);
@@ -357,14 +399,19 @@ void os2exec_init(struct os2exec *x, const struct os2exec_ops *ops);
 struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc);
 
 /*
- * Loads the EXE ruta (len bytes, without terminator) of the bootfs root and
- * its DLLs into the space of p: registry, instances, reservations, pages and
- * fixups (Spec S6b, «Carga de una instancia»). Returns OK or the internal
- * status of the failure, with its detail in *e: NOT_FOUND (module, ordinal or
- * name that does not exist; detail «DOSCALLS» if DOSCALLS.DLL is missing),
- * INVALID_ARGUMENT (rejected module or import), NO_MEMORY (arena exhausted
- * or registry full), QUOTA_EXCEEDED (another limit of os2exec.h) or the
- * status of a service. On failure the instances stay in p; the caller undoes
+ * Loads the EXE ruta (len bytes, without terminator: a name of the bootfs
+ * root, or since Spec H10 (H10a) a canonical path «/<volume>/<name>») and its
+ * DLLs, searched in LIBPATH, into the space of p: holds on behalf of p, each
+ * before its file is read, reads, registry, instances, reservations, pages
+ * and fixups (Spec S6b, «Carga de una instancia»). Returns OK or the
+ * internal status of the failure, with its detail in *e: NOT_FOUND (module,
+ * ordinal or name that does not exist; detail «DOSCALLS» if DOSCALLS.DLL is
+ * missing), INVALID_ARGUMENT (rejected module or import), NO_MEMORY (arena
+ * or reserve of module bytes exhausted, or registry full), QUOTA_EXCEEDED
+ * (another limit of os2exec.h), BUSY with detail «files.hold» (a writer has
+ * the module open) or the status of a service (a failure of files.read with
+ * detail «files.read»). The holds taken stay: the end of p frees them
+ * (proclife.exit; D-289, 3). On failure the instances stay in p; the caller undoes
  * them with os2exec_descargar and the termination sequence. New registry
  * entries are kept (D-157).
  */
@@ -682,21 +729,14 @@ int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod);
 
 /*
  * DosQueryModuleName (Spec H7, R1; D-288): the public path of module hmod of
- * p, «D:\<NAME>» in upper case, with its zero, in buf (cap bytes) and its
+ * p, «<drive>:\<NAME>» in upper case (the drive of its volume since Spec H10,
+ * H10a), with its zero, in buf (cap bytes) and its
  * length without the zero in *len. ERROR_INVALID_HANDLE if hmod is not a
  * module of p; ERROR_BAD_LENGTH if the path and its zero do not fit in cap
  * (nothing is written: *len = 0).
  */
 uint32_t os2exec_nombre_modulo(const struct os2exec *x, const struct os2exec_proc *p, uint32_t hmod, char *buf,
                                uint32_t cap, uint32_t *len);
-
-/*
- * D-289 (3): holds in files the EXE and every DLL of p (read, deny write),
- * one files.hold per instance; *llamadas counts the calls made. A failure
- * leaves the holds taken: the end of the process frees them (proclife.exit).
- */
-enum os_status os2exec_retener_modulos(struct os2exec *x, struct os2exec_proc *p, uint32_t *llamadas,
-                                       struct os2exec_error *e);
 
 /*
  * Real base of object obj (1..) of registry entry mod. Returns 0 if the
@@ -714,11 +754,13 @@ int os2exec_buscar_dir(const struct os2exec *x, const struct os2exec_proc *p, ui
 
 /*
  * Class of a load failure of os2exec_crear, for the APIRET of DosExecPgm
- * (Spec H7, R2; D-203): a module missing from the bootfs (e->modulo, its
- * canonical path); an import (name or ordinal) that does not exist, which
+ * (Spec H7, R2; D-203): a module that does not exist (e->modulo, its
+ * canonical name); an import (name or ordinal) that does not exist, which
  * D-203 reports after the creation of the child as TC_HARDERROR; a file
  * that is not LX; another rejection of the loader; memory; another limit of
- * os2exec.h (the processes included); or anything else.
+ * os2exec.h (the processes included); a module that a writer has open, whose
+ * hold files refuses (Spec H10, H10a; D-343, 5: DosExecPgm returns 32); or
+ * anything else.
  */
 enum os2exec_clase_fallo {
     OS2EXEC_FALLO_MODULO,
@@ -727,13 +769,11 @@ enum os2exec_clase_fallo {
     OS2EXEC_FALLO_RECHAZO,
     OS2EXEC_FALLO_MEMORIA,
     OS2EXEC_FALLO_LIMITE,
+    OS2EXEC_FALLO_COMPARTIDO,
     OS2EXEC_FALLO_OTRO,
 };
 
 enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e);
-
-/* Result of os2exec_buscar_exe besides the APIRETs: the EXE is in ram (D-291, 3). */
-#define OS2EXEC_EXE_EN_RAM 0xFFFFFFFDu
 
 /*
  * Search of the EXE of DosExecPgm (Spec H7, R2; cp1.inf, toc:453; D-291, 3).
@@ -742,9 +782,11 @@ enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e);
  * directory (C:\, D-254, 4) and then every entry of path (the value of PATH
  * of the parent, path_len bytes, entries separated by «;»), in that order.
  * Each candidate goes through os2name_canonico and files.exists. Returns 0
- * with the name in the bootfs (boot, *boot_len bytes, at most
- * OS2EXEC_MAX_NOMBRE - 1); OS2EXEC_EXE_EN_RAM if the first hit is in ram (the
- * loader reads only the bootfs, D-280, 2); or 2 (ERROR_FILE_NOT_FOUND).
+ * with the path for os2exec_crear in boot (*boot_len bytes, at most
+ * OS2EXEC_MAX_RUTA - 1): the name alone in the bootfs, as before, and the
+ * canonical path «/<volume>/<name>» in any other volume (Spec H10, H10a;
+ * D-343, 4); or 2 (ERROR_FILE_NOT_FOUND). A name longer than
+ * OS2EXEC_MAX_NOMBRE - 1 is not a candidate.
  */
 uint32_t os2exec_buscar_exe(struct os2exec *x, const char *nombre, uint32_t len, const char *path, uint32_t path_len,
                             char *boot, uint32_t *boot_len);

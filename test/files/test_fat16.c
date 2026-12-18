@@ -62,7 +62,7 @@ int prueba_checks;
 
 /* Spec H10, H10a: the identifier and the file of the last hold. */
 static uint32_t ret_id;
-static uint64_t ret_archivo;
+static uint64_t ret_archivo, ret_tam;
 
 static const os_procid_t P1 = { 0x100000001ull };
 
@@ -382,7 +382,7 @@ static void casos_2_a_6(void)
     CHECK_EQ(ram.lecturas, 1);   /* the root sector, nothing else */
     CHECK_EQ(abrir(1, "/disk/ea data. sf", ABRE, R), OS_BUSY);
     CHECK_EQ(existe("/disk/EA DATA. SF"), OS_BUSY);
-    CHECK_EQ(files_retener(&fs, P1, "/disk/EA DATA. SF", 17, R, &ret_id, &ret_archivo), OS_BUSY);
+    CHECK_EQ(files_retener(&fs, P1, "/disk/EA DATA. SF", 17, R, &ret_id, &ret_archivo, &ret_tam), OS_BUSY);
     /* 5: write access on the read-only volume: ACCESS_DENIED (D-289, 4); the
      * expected difference with ArcaOS, where the volume is writable. */
     CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, W), OS_ACCESS_DENIED);

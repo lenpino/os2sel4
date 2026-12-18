@@ -2,7 +2,6 @@
  * Core services of lib/os2exec over seL4 (Spec S6b, R7). See servicios.h.
  */
 
-#include "cpio.h"
 #include "gen_cspace.h"
 #include "gen_doscalls_const.h"
 #include "gen_files_client.h"
@@ -151,41 +150,53 @@ static enum os_status load_unmap(void *ctx, os_procid_t proc)
     return gen_vmctl_load_unmap(proc);
 }
 
-/* Root of the bootfs: the CPIO that the root task maps read-only (D-53). */
-static int bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
-{
-    const struct kal42_boot *b = kal42_boot();
-    struct cpio_entry e;
-    int r;
-
-    (void)ctx;
-    if (b->bootfs_size == 0)
-        return 0;
-    r = cpio_next((const uint8_t *)b->bootfs_base, b->bootfs_size, pos, &e);
-    if (r == 1) {
-        f->nombre = e.name;
-        f->nombre_len = e.name_len;
-        f->datos = e.data;
-        f->tam = e.size;
-    }
-    return r;
-}
-
-/* files.hold (Spec H7, R1; D-289): the module ruta of proc, held by every
- * implementer of the protocol files (none in an image without files). */
-static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
+/*
+ * The server of the protocol files: the first implementer (an image has at
+ * most one). Without one, files.hold and files.read answer NOT_SUPPORTED
+ * (Spec H10, H10a).
+ */
+static int servidor_files(uint32_t *s)
 {
     static const uint32_t implementan = GEN_IMPLEMENTS_FILES;   /* a variable: -Wtype-limits with 0 */
-    uint32_t s, hold;
-    uint64_t file;
+
+    for (*s = 0; *s < 32; (*s)++) {
+        if (implementan & (1u << *s))
+            return 1;
+    }
+    return 0;
+}
+
+/* files.hold (Spec H7, R1; D-289; Spec H10, H10a): the module ruta, held on behalf of proc. */
+static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len,
+                                 uint32_t *hold, uint64_t *archivo, uint64_t *tam)
+{
+    uint32_t s;
+
+    (void)ctx;
+    if (!servidor_files(&s))
+        return OS_NOT_SUPPORTED;
+    return gen_files_hold(s, proc, mode, ruta, len, hold, archivo, tam);
+}
+
+/*
+ * files.read (Spec H10, H10a; D-343, 1): one chunk in the message, at most
+ * window_threshold bytes, because a server has no transfer window (D-222).
+ */
+static enum os_status files_read(void *ctx, os_procid_t proc, uint32_t hold, uint64_t desde, uint8_t *buf,
+                                 uint32_t cap, uint32_t *n)
+{
+    os_size_t m = os_size(0);
+    uint32_t s;
     enum os_status st;
 
     (void)ctx;
-    for (s = 0; s < 32; s++) {
-        if ((implementan & (1u << s)) && (st = gen_files_hold(s, proc, mode, ruta, len, &hold, &file)) != OS_OK)
-            return st;
-    }
-    return OS_OK;
+    *n = 0;
+    if (!servidor_files(&s))
+        return OS_NOT_SUPPORTED;
+    st = gen_files_read(s, proc, hold, desde, buf, cap < GEN_WINDOW_THRESHOLD ? cap : GEN_WINDOW_THRESHOLD, &m);
+    if (st == OS_OK)
+        *n = (uint32_t)os_size_v(m);
+    return st;
 }
 
 /*
@@ -260,8 +271,8 @@ const struct os2exec_ops os2exec_ops_sel4 = {
     .release = release,
     .load_map = load_map,
     .load_unmap = load_unmap,
-    .bootfs_next = bootfs_next,
     .files_hold = files_hold,
+    .files_read = files_read,
     .files_existe = files_existe,
     .objects_install = objects_install,
     .objects_inherit = objects_inherit,

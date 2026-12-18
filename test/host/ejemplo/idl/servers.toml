@@ -23,6 +23,7 @@ window_threshold = 440
 files_space = 65536
 pipes_space = 4096
 pipes_max = 4
+os2_module_space = 65536
 
 [[server]]
 name = "memory"

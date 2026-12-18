@@ -2295,6 +2295,7 @@ def cspace(m):
 #define GEN_FILES_SPACE {srv.files_space}ull  /* bytes de datos del servidor files (Spec S12, D-255) */
 #define GEN_PIPES_SPACE {srv.pipes_space}u  /* bytes de los búferes del servidor pipes (Spec H7, R4; D-295, 5) */
 #define GEN_PIPES_MAX {srv.pipes_max}u  /* pipes del servidor pipes (Spec H7, R4; D-295, 5) */
+#define GEN_OS2_MODULE_SPACE {srv.os2_module_space}u  /* reserva de bytes de módulos de os2 (Spec H10, H10a; D-343) */
 #define GEN_WINDOW_N {len(srv.con_ventana())}
 #define GEN_WINDOW_SERVERS {{ {ventanas} }}
 #define GEN_SLOT_WINDOW_VSPACE(id) ({reg["WINDOW_VSPACE"][0]} + (id))
@@ -2381,13 +2382,19 @@ extern const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS];
 
 extern const char *const gen_startup[GEN_STARTUP_N + 1];
 extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
+
+/* Spec H10, H10a (D-343, 7): LIBPATH de la personalidad, raíces «X:\\», terminada en 0. */
+#define GEN_LIBPATH_N @NLIBPATH@u
+extern const char *const gen_libpath[GEN_LIBPATH_N + 1];
 """
     pers = srv.personalidad()
     startup = pers.startup if pers else []
     entorno = pers.startup_env if pers else []
+    libpath = pers.libpath if pers else []
     for clave, valor in (("@ROOT_ID@", srv.root.id), ("@ROOT_CLIENTS@", _mascara(srv.root.clientes)),
                          ("@NSRV@", len(srv.servidores)),
                          ("@MAXSTARTUP@", MAX_STARTUP), ("@NSTARTUP@", len(startup)), ("@NENV@", len(entorno)),
+                         ("@NLIBPATH@", len(libpath)),
                          ("@PARALELO@", int(pers is not None and pers.startup_mode == "parallel"))):
         h = h.replace(clave, str(valor))
     c = [CABECERA, '#include "gen_boot_table.h"', "", "const struct gen_boot_server gen_boot_servers[GEN_BOOT_NSERVERS] = {"]
@@ -2425,6 +2432,8 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
     c += [f"    {_literal(n)}," for n in startup]
     c += ["    0,", "};", "", "const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1] = {"]
     c += [f"    {_literal(n)}," for n in entorno]
+    c += ["    0,", "};", "", "const char *const gen_libpath[GEN_LIBPATH_N + 1] = {"]
+    c += [f"    {_literal(n)}," for n in libpath]
     c += ["    0,", "};"]
     return {
         "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_cspace.h"', '"gen_transport.h"')),

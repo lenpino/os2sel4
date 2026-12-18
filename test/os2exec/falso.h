@@ -77,7 +77,7 @@ extern const struct os2exec_ops falso_ops;
 extern int falso_n_load_map;    /* load_map calls */
 extern int falso_mapeado;       /* 1 between load_map and load_unmap */
 
-/* Empties the bootfs and frees every region. */
+/* Empties the bootfs, frees every region and every hold. */
 void falso_init(void);
 
 /* Adds a bootfs file (the data is copied; name with terminator). */
@@ -85,6 +85,24 @@ void falso_agregar(const char *nombre, const uint8_t *datos, size_t tam);
 
 /* Adds the fixture name of FIX_DIR to the bootfs, with the name nombre. */
 void falso_agregar_fixture(const char *fixture, const char *nombre);
+
+/*
+ * Spec H10, H10a: files.read gives at most falso_trozo bytes per call (440 by
+ * default, as os2 in the message); the call falso_lectura_falla (from 1, 0
+ * never) fails with falso_lectura_st (IO_ERROR by default); with
+ * falso_lectura_corta the file ends one byte before its size. A path of
+ * falso_escritores («;<path>;» each, as the loader writes it) has a writer:
+ * its hold gives BUSY. falso_lecturas counts the calls; falso_retenidas, the
+ * live holds of proc (0: of every process). The reserve of module bytes is
+ * falso_reserva, of FALSO_RESERVA bytes.
+ */
+#define FALSO_RESERVA (1u << 20)
+extern uint8_t falso_reserva[FALSO_RESERVA];
+extern uint32_t falso_trozo;
+extern int falso_lecturas, falso_lectura_falla, falso_lectura_corta;
+extern enum os_status falso_lectura_st;
+extern const char *falso_escritores;
+int falso_retenidas(uint64_t proc);
 
 /* Bootfs file data (to patch it before loading), or NULL. */
 uint8_t *falso_archivo(const char *nombre, size_t *tam);

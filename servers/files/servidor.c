@@ -63,12 +63,21 @@
 #include "clock.h"
 #endif
 
+/*
+ * OS2_FILES_SOLO_BOOTFS (Spec H10, H10a; D-343, 4): the images whose files
+ * server is only the source of the modules of the loader mount the volume
+ * bootfs alone, without ram (and without its data).
+ */
+#ifndef OS2_FILES_SOLO_BOOTFS
 static uint8_t datos[FILES_BLOQUES(GEN_FILES_SPACE) * (uint64_t)FILES_BLOQUE];
 static uint32_t sig[FILES_BLOQUES(GEN_FILES_SPACE)];
+#endif
 static uint32_t vigente[GEN_MAX_TASKS];
 static struct files_reserva reserva[GEN_MAX_TASKS * GEN_MAX_THREADS];
 static struct files_fs fs;
+#ifndef OS2_FILES_SOLO_BOOTFS
 static struct files_ram ram;
+#endif
 static struct files_bootfs bootfs;
 static uint32_t vol_ram;
 
@@ -207,12 +216,13 @@ enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_
 
 /* files.hold (D-289): the EXE and the DLLs of a process; only proclife.exit frees them. */
 enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode,
-                                    const uint8_t *name, uint32_t name_len, uint32_t *hold, uint64_t *file)
+                                    const uint8_t *name, uint32_t name_len, uint32_t *hold, uint64_t *file,
+                                    uint64_t *size)
 {
     enum os_status st;
 
     (void)caller;
-    st = files_retener(&fs, proc, (const char *)name, name_len, mode, hold, file);
+    st = files_retener(&fs, proc, (const char *)name, name_len, mode, hold, file, size);
     DISCO_FALLAS();
     return st;
 }
@@ -393,10 +403,14 @@ static void montar(void)
     struct files_pfs pfs;
     uint32_t v;
 
+#ifdef OS2_FILES_SOLO_BOOTFS
+    vol_ram = 0xFFFFFFFFu;   /* no volume is ram */
+#else
     files_ram_init(&ram, GEN_FILES_SPACE, datos, sig);
     files_ram_pfs(&ram, &pfs);
     if (files_montar(&fs, "ram", 3, &pfs, &vol_ram) != OS_OK)
         kal42_puts("files: no se pudo montar ram\n");
+#endif
     files_bootfs_init(&bootfs, (const uint8_t *)b->bootfs_base, b->bootfs_size);
     files_bootfs_pfs(&bootfs, &pfs);
     if (files_montar(&fs, "bootfs", 6, &pfs, &v) != OS_OK)

@@ -7,6 +7,10 @@
 
 target_compile_definitions(os2 PRIVATE OS2_ESTADISTICAS)
 
+# files with the volume bootfs alone (Spec H10, H10a; D-343, 4): the loader of
+# os2 reads every module through it. No ram and no disk in this image.
+target_compile_definitions(files PRIVATE OS2_FILES_SOLO_BOOTFS)
+
 set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 # TLML.EXE (R6, R6b): the variant of the S0 probe TLM without threads;
 # QUERYMEM.EXE and its DLL QMDLL.DLL (R6b): the S0 probe of DosQueryMem;
@@ -16,7 +20,7 @@ set(GUEST ${CMAKE_SOURCE_DIR}/out/guest)
 # HILOS.EXE, HILOSU.EXE, HILOSR.EXE and HILOSF.EXE (R10): the dual S0 probes
 # with threads.
 set(S0 ${CMAKE_SOURCE_DIR}/out/s0)
-os2sel4_cpio(time memory objects proc console monitor os2 FILES
+os2sel4_cpio(time memory objects proc console files monitor os2 FILES
     ${GUEST}/DOSCALLS.DLL ${GUEST}/NLS.DLL
     ${GUEST}/LIBERA.EXE ${S0}/TLML.EXE ${S0}/QUERYMEM.EXE ${S0}/QMDLL.DLL
     ${S0}/HILOSB.EXE ${S0}/HILOSBN.EXE ${S0}/REUSO.EXE ${S0}/HILOSBW.EXE

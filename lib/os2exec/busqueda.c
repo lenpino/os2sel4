@@ -3,8 +3,9 @@
  * decision 1 of the stop of R2 in the Spec H7): see os2exec.h. The candidate
  * paths go through the file names of the facade (lib/os2name: the current
  * directory is C:\, D-254, 4; C: is ram and D: is bootfs, D-288) and files
- * says whether they exist. The DLLs keep D-149: this search is only for the
- * EXE, and there is no LIBPATH.
+ * says whether they exist. This search is only for the EXE; the DLLs are
+ * searched in LIBPATH by the load (Spec H10, H10a; D-343, 7). Since H10a the
+ * EXE may be in any volume (D-343, 4).
  */
 
 #include "os2exec.h"
@@ -27,6 +28,7 @@ static int candidato(struct os2exec *x, const char *dir, uint32_t dlen, const ch
 {
     static const char bootfs[] = OS2NAME_VOLUMEN_D;
     char c[OS2NAME_CCHMAXPATH];
+    uint32_t vol;
     char canon[OS2NAME_CANON_MAX];
     uint32_t n = 0, clen = 0, d = 0, i, sep = dlen != 0 && dir[dlen - 1] != '\\' && dir[dlen - 1] != ':';
 
@@ -42,14 +44,15 @@ static int candidato(struct os2exec *x, const char *dir, uint32_t dlen, const ch
         return 0;   /* a drive, a subdirectory or a name that no volume has */
     if (x->ops->files_existe(x->ops->ctx, canon, clen, &d) != OS_OK || d != 0)
         return 0;
+    /* The length of the volume prefix: the second «/» of the canonical path. */
+    for (vol = 1; vol < clen && canon[vol] != '/'; vol++)
+        ;
+    if (vol >= clen || clen - vol - 1 >= OS2EXEC_MAX_NOMBRE)
+        return 0;   /* a name that the registry cannot keep */
     for (i = 0; i + 1 < sizeof bootfs && i < clen && canon[i] == bootfs[i]; i++)
         ;
-    if (i + 1 != sizeof bootfs) {
-        *r = OS2EXEC_EXE_EN_RAM;   /* in ram: the loader reads only the bootfs (D-280, 2) */
-        return 1;
-    }
-    if (clen - i >= OS2EXEC_MAX_NOMBRE)
-        return 0;
+    /* In the bootfs, the name alone, as the startup list gives it (D-149); elsewhere the canonical path. */
+    i = i + 1 == sizeof bootfs ? i : 0;
     for (*boot_len = 0; i < clen; i++)
         boot[(*boot_len)++] = canon[i];
     *r = 0;

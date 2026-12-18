@@ -51,7 +51,47 @@ class Lectura(unittest.TestCase):
         h = t["client/gen_files_client.h"]
         self.assertIn("gen_files_read(", h)
         self.assertIn("uint32_t *hold", h)
-        self.assertIn("uint64_t *file", h)
+        self.assertIn("uint64_t *file, uint64_t *size", h)
+
+
+LIBPATH = 'libpath = ["D:\\\\"]'
+
+
+class Configuracion(unittest.TestCase):
+    """os2_module_space in [limits] and libpath of the personality (precision of D-343; D-343, 7)."""
+
+    def test_reserva_y_libpath(self):
+        codigo, err, t = generar(leer=("include/gen_cspace.h", "roottask/gen_boot_table.h",
+                                       "roottask/gen_boot_table.c"))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_OS2_MODULE_SPACE 1048576u", t["include/gen_cspace.h"])
+        self.assertIn("#define GEN_LIBPATH_N 1u", t["roottask/gen_boot_table.h"])
+        self.assertIn('gen_libpath[GEN_LIBPATH_N + 1] = {\n    "D:\\\\",\n    0,\n};', t["roottask/gen_boot_table.c"])
+
+    def test_reserva_obligatoria_y_rango(self):
+        codigo, err, _ = generar(("idl/servers.toml", "os2_module_space = 1048576", "#"))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("limits.os2_module_space", err)
+        codigo, err, _ = generar(("idl/servers.toml", "os2_module_space = 1048576", "os2_module_space = 100"))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("limits.os2_module_space", err)
+
+    def test_libpath_solo_raices(self):
+        for malo in ('libpath = ["E:\\\\LIB"]', 'libpath = ["/disk/"]', 'libpath = ["EE:\\\\"]'):
+            codigo, err, _ = generar(("idl/servers.toml", LIBPATH, malo))
+            self.assertNotEqual(codigo, 0, malo)
+            self.assertIn("libpath[0]", err)
+
+    def test_libpath_solo_en_la_personalidad(self):
+        codigo, err, _ = generar(("idl/servers.toml", LIBPATH, "#"),
+                                 ("idl/servers.toml", FILES, FILES + 'libpath = ["D:\\\\"]\n'))
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("libpath solo se admite en el servidor con personality", err)
+
+    def test_sin_libpath(self):
+        codigo, err, t = generar(("idl/servers.toml", LIBPATH, "#"), leer=("roottask/gen_boot_table.h",))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("#define GEN_LIBPATH_N 0u", t["roottask/gen_boot_table.h"])
 
 
 if __name__ == "__main__":

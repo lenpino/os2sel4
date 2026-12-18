@@ -319,7 +319,7 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
 /* --- Holds (D-289) ------------------------------------------------------------------- */
 
 enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo,
-                             uint32_t *ret, uint64_t *archivo)
+                             uint32_t *ret, uint64_t *archivo, uint64_t *tam)
 {
     uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, vol = 0, id = 0, nlargo = 0, i;
     const char *nombre = 0;
@@ -350,6 +350,7 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
     fs->ret[i].gen = (fs->ret[i].gen + 1u) & 0xFFFFu;
     *ret = FILES_RETENCION_ID(i, fs->ret[i].gen);
     *archivo = (uint64_t)vol << 32 | id;
+    *tam = pfs->tam(pfs->ctx, id);
     return OS_OK;
 }
 

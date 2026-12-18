@@ -24,6 +24,7 @@ window_threshold = 440       # window fields up to this many bytes go in the mes
 files_space = 1048576        # bytes of file data of the files server (Spec S12, R2; D-255, 3). Initial value, not architecture
 pipes_space = 262144         # bytes of the pipe buffers of the pipes server (Spec H7, R4; D-295, 5). Initial value, not architecture
 pipes_max = 64               # pipes of the pipes server (Spec H7, R4; D-295, 5). Initial value, not architecture
+os2_module_space = 1048576   # bytes of the static reserve of module bytes of os2 (Spec H10, H10a; precision of D-343). Initial value, not architecture
 
 # Budgets of the memory server (Spec S10, R4; D-211): the critical reserve of
 # the infrastructure (tables, internal regions, page maps, sentinel), the
@@ -157,3 +158,4 @@ calls = ["root", "proc", "objects", "memory", "console", "files", "time", "pipes
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
 bootfs = true                # receives the CPIO read-only (D-53)
+libpath = ["D:\\"]           # LIBPATH of the DLLs (Spec H10, H10a; D-343, 7); without it, the root of the bootfs (D-149)

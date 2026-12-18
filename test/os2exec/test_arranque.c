@@ -738,7 +738,7 @@ static uint32_t buscar(const char *nombre, const char *path, char *boot)
 /* The search of the EXE (cp1.inf, toc:453; D-291, 3): current directory, then the PATH of the parent. */
 static void busqueda_del_exe(void)
 {
-    char b[OS2EXEC_MAX_NOMBRE];
+    char b[OS2EXEC_MAX_RUTA];
 
     preparar();
     falso_existentes = ";/bootfs/HIJOS.EXE;/bootfs/OTRO.EXE;/ram/RAM.EXE;";
@@ -753,8 +753,10 @@ static void busqueda_del_exe(void)
     CHECK_EQ(buscar("NADA.EXE", "D:\\", b), 2);
     CHECK(strcmp(falso_consultas, "/ram/NADA.EXE;/bootfs/NADA.EXE;") == 0);
     CHECK_EQ(buscar("HIJOS.EXE", "", b), 2);   /* without PATH, only C:\ */
-    /* The first hit in ram: the provisional deviation (D-291, 3), before PATH. */
-    CHECK_EQ(buscar("RAM.EXE", "D:\\", b), OS2EXEC_EXE_EN_RAM);
+    /* The first hit in ram, before PATH: since Spec H10 (H10a; D-343, 4) the
+     * loader reads every volume, so the canonical path goes to the load. */
+    CHECK_EQ(buscar("RAM.EXE", "D:\\", b), 0);
+    CHECK(strcmp(b, "/ram/RAM.EXE") == 0);
     CHECK(strcmp(falso_consultas, "/ram/RAM.EXE;") == 0);
     /* Fully qualified (second position «:» or «\\»): only that path, never PATH. */
     CHECK_EQ(buscar("D:\\HIJOS.EXE", "C:\\", b), 0);
@@ -816,8 +818,9 @@ static void modulos_para_files(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 
     /* A failed hold after others: the process ends (START_FAILED); in os2sel4 its
-     * proclife.exit frees the holds taken (D-289, 3). The validation before
-     * proc.create takes none: a missing DLL makes no call. */
+     * proclife.exit frees the holds taken (D-289, 3). Since Spec H10 (H10a;
+     * D-343, 5) every module is held before it is read, so a missing DLL
+     * costs the hold of the EXE and one search call; none stays. */
     preparar();
     falso_hold_falla = 2;
     falso_log[0] = 0;
@@ -829,7 +832,10 @@ static void modulos_para_files(void)
     falso_hold_falla = 0;
     falso_holds = 0;
     CHECK_EQ(crear("PNOMOD.EXE", &config, &p), OS_NOT_FOUND);
-    CHECK_EQ(falso_holds, 0);
+    CHECK_EQ(falso_holds, 2);
+    CHECK(strcmp(falso_retenciones, "1 9 /bootfs/HELLO.EXE;1 9 /bootfs/DOSCALLS.DLL;"
+                                    "2 9 /bootfs/PNOMOD.EXE;2 9 /bootfs/AUSENTE.DLL;") == 0);
+    CHECK_EQ(falso_retenidas(0), 0);
 }
 
 /* --- Test 7 in lib/os2exec: every private reservation stays below the floor ----------------- */
@@ -1549,6 +1555,232 @@ static void ldt_lista(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
+/* --- Spec H10, H10a: the load through files (D-343, 1, 4 to 7, and its precision) ------- */
+
+static struct os2exec_ops ops_h10a;
+
+/* preparar with LIBPATH (0: the root of the bootfs) and a reserve of tam bytes. */
+static void preparar_h10a(const char *const *libpath, uint32_t tam)
+{
+    preparar();
+    ops_h10a = falso_ops;
+    ops_h10a.libpath = libpath;
+    ops_h10a.reserva_tam = tam;
+    os2exec_init(&x, &ops_h10a);
+}
+
+static int vivos(void)
+{
+    int i, n = 0;
+
+    for (i = 0; i < (int)OS2EXEC_MAX_PROCS; i++)
+        n += x.procs[i].vivo;
+    return n;
+}
+
+/* files.read calls for the file nombre in chunks of trozo bytes. */
+static uint32_t trozos(const char *nombre, uint32_t trozo)
+{
+    size_t tam = 0;
+
+    CHECK(falso_archivo(nombre, &tam) != NULL);
+    return (uint32_t)((tam + trozo - 1) / trozo);
+}
+
+/*
+ * A load that fails after proc.create: the status and the detail, the class
+ * for DosExecPgm, the process ended with START_FAILED, and no hold, process
+ * or byte of the reserve beyond uso left behind.
+ */
+#define SIN_USO 0xFFFFFFFFu   /* falla_sin_rastro: the use of the reserve is checked by the caller */
+
+static void falla_sin_rastro(const char *ruta, enum os_status st, const char *detalle,
+                             enum os2exec_clase_fallo clase, uint32_t uso)
+{
+    struct os2exec_proc *p = 0;
+
+    falso_log[0] = 0;
+    CHECK_EQ(crear(ruta, &config, &p), st);
+    CHECK(err.detalle != NULL && strcmp(err.detalle, detalle) == 0);
+    if (err.detalle != NULL && strcmp(err.detalle, detalle) != 0)
+        printf("  detalle: %s\n", err.detalle);
+    CHECK_EQ(os2exec_clase_fallo(&err), clase);
+    CHECK(strstr(falso_log, " 3,0 ") != NULL);   /* terminate with START_FAILED */
+    CHECK_EQ(falso_retenidas(0), 0);
+    CHECK_EQ(vivos(), 0);
+    if (uso != SIN_USO)
+        CHECK_EQ(x.reserva_uso, uso);
+}
+
+static void carga_por_files(void)
+{
+    static const char *const lp_ed[] = { "E:\\", "D:\\", 0 };
+    static const char *const lp_de[] = { "D:\\", "E:\\", 0 };
+    static const char *const lp_d[] = { "D:\\", 0 };
+    static const char *const malos[] = { "MALO.EXE", "PNOMOD.EXE", "PNOORD.EXE", "HELLO.EXE" };
+    struct os2exec_proc *p = 0, *q = 0;
+    char nombre[40];
+    uint32_t len = 0, uso, nmod, k, lecturas;
+    int inv_e, inv_d, i;
+
+    /* Every module is read whole through its hold, in chunks of at most 440 bytes. */
+    preparar_h10a(0, FALSO_RESERVA);
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    if (p == 0)
+        return;
+    CHECK_EQ((uint32_t)falso_lecturas,
+             trozos("HELLO.EXE", 440) + trozos("DOSCALLS.DLL", 440) + trozos("NLS.DLL", 440));
+    CHECK_EQ(x.lecturas, (uint32_t)falso_lecturas);
+    CHECK_EQ(p->retenciones, p->n);                 /* one hold per module */
+    CHECK_EQ(falso_retenidas(os_procid_v(p->proc)), (int)p->n);
+    CHECK(x.reserva_uso > 0 && x.reserva_pico == x.reserva_uso);
+    uso = x.reserva_uso;
+    /* A second instance of the same EXE reads nothing: its bytes and those of its DLLs are there. */
+    lecturas = x.lecturas;
+    CHECK_EQ(crear("HELLO.EXE", &config, &q), OS_OK);
+    if (q == 0)
+        return;
+    CHECK_EQ(x.lecturas, lecturas);
+    CHECK_EQ(x.reserva_uso, uso);
+    CHECK_EQ(falso_retenidas(os_procid_v(q->proc)), (int)q->n);   /* held on behalf of q too */
+    /* The bytes of the EXE go with its last instance; the DLLs keep theirs (precision of D-343). */
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    CHECK_EQ(x.reserva_uso, uso);
+    CHECK_EQ(os2exec_terminar(&x, q, OS2EXEC_EXIT, 0), OS_OK);
+    CHECK(x.reserva_uso < uso);
+    CHECK(x.mod[indice("HELLO.EXE")].datos == 0);
+    CHECK(x.mod[indice("DOSCALLS.DLL")].datos != 0);
+    CHECK_EQ(falso_retenidas(0), 0);
+    /* The next load reads the EXE again, and only the EXE. */
+    lecturas = x.lecturas;
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    CHECK_EQ(x.lecturas - lecturas, trozos("HELLO.EXE", 440));
+    CHECK_EQ(x.reserva_uso, uso);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    /* Chunks of 7 bytes: the same load, more calls. */
+    preparar_h10a(0, FALSO_RESERVA);
+    falso_trozo = 7;
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    CHECK_EQ((uint32_t)falso_lecturas, trozos("HELLO.EXE", 7) + trozos("DOSCALLS.DLL", 7) + trozos("NLS.DLL", 7));
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+
+    /* Failures after proc.create: one release point, nothing left (D-343, 5). */
+    preparar_h10a(0, FALSO_RESERVA);
+    falso_agregar("MALO.EXE", (const uint8_t *)"MZ esto no es LX", 16);
+    falso_agregar_fixture("PNOORD.EXE", "PNOORD.EXE");
+    /* A writer on the EXE: BUSY from files.hold before any read; DosExecPgm gives 32. */
+    falso_escritores = ";/bootfs/HELLO.EXE;";
+    falla_sin_rastro("HELLO.EXE", OS_BUSY, "files.hold", OS2EXEC_FALLO_COMPARTIDO, 0);
+    CHECK_EQ(falso_lecturas, 0);
+    /* A writer on a DLL: the same class; DOSCALLS.DLL, read before, stays registered (D-157). */
+    falso_escritores = ";/bootfs/NLS.DLL;";
+    falla_sin_rastro("HELLO.EXE", OS_BUSY, "files.hold", OS2EXEC_FALLO_COMPARTIDO, SIN_USO);
+    CHECK(indice("DOSCALLS.DLL") >= 0 && indice("NLS.DLL") < 0);
+    CHECK_EQ(x.reserva_uso, (x.mod[indice("DOSCALLS.DLL")].datos_tam + 7u) & ~7u);
+    falso_escritores = "";
+    uso = x.reserva_uso;
+    /* An invalid LX, a missing DLL and a missing import. */
+    falla_sin_rastro("MALO.EXE", OS_INVALID_ARGUMENT, "LX", OS2EXEC_FALLO_FORMATO, uso);
+    falla_sin_rastro("PNOMOD.EXE", OS_NOT_FOUND, "módulo", OS2EXEC_FALLO_MODULO, uso);
+    CHECK(strcmp(err.modulo, "AUSENTE.DLL") == 0);
+    uso = x.reserva_uso;
+    falla_sin_rastro("PNOORD.EXE", OS_NOT_FOUND, "ordinal", OS2EXEC_FALLO_IMPORTACION, uso);
+    /* A failure of the device during the read, and a file that ends before its size. */
+    uso = x.reserva_uso;
+    falso_lecturas = 0;
+    falso_lectura_falla = 2;
+    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_OTRO, uso);
+    falso_lectura_st = OS_CORRUPT;
+    falso_lecturas = 0;
+    falso_lectura_falla = 1;
+    falla_sin_rastro("HELLO.EXE", OS_CORRUPT, "files.read", OS2EXEC_FALLO_OTRO, uso);
+    falso_lectura_falla = 0;
+    falso_lectura_corta = 1;
+    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_OTRO, uso);
+    falso_lectura_corta = 0;
+    /* The creation of the process fails: no hold is taken (they come after proc.create). */
+    falso_holds = 0;
+    falso_task_falla = 1;
+    CHECK(crear("HELLO.EXE", &config, &p) != OS_OK);
+    falso_task_falla = 0;
+    CHECK_EQ(falso_holds, 0);
+    CHECK_EQ(falso_retenidas(0), 0);
+    /* Many failed creations in a row exhaust nothing (precision of D-343, 5). */
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    nmod = x.nmod;
+    uso = x.reserva_uso;
+    for (k = 0; k < 300; k++) {
+        falso_escritores = k % 4 == 3 ? ";/bootfs/NLS.DLL;" : "";
+        falso_install_falla = k % 8 == 7;
+        CHECK(crear(malos[k % 4], &config, &p) != OS_OK);
+    }
+    falso_escritores = "";
+    falso_install_falla = 0;
+    CHECK_EQ(x.nmod, nmod);
+    CHECK_EQ(x.reserva_uso, uso);
+    CHECK_EQ(falso_retenidas(0), 0);
+    CHECK_EQ(vivos(), 0);
+    for (i = 0; i < FALSO_MAX_REGIONES; i++)
+        CHECK(!falso_regiones[i].usada);
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+
+    /* A full reserve: NO_MEMORY (DosExecPgm 8, provisional), nothing left. */
+    preparar_h10a(0, 4096);
+    falla_sin_rastro("HELLO.EXE", OS_NO_MEMORY, "reserva de módulos", OS2EXEC_FALLO_MEMORIA, 0);
+
+    /* LIBPATH (D-343, 7): an EXE of E: and its DLL of E:, on their drive. */
+    preparar_h10a(lp_ed, FALSO_RESERVA);
+    falso_agregar_fixture("PINV.EXE", "/disk/PINV.EXE");
+    falso_agregar_fixture("INV.DLL", "/disk/INV.DLL");
+    falso_agregar_fixture("NOMB.DLL", "NOMB.DLL");   /* INV imports it: a DLL of E: that needs one of D: */
+    p = 0;
+    CHECK_EQ(crear("/disk/PINV.EXE", &config, &p), OS_OK);
+    if (p != 0) {
+        static const char e[] = "\0\0E:\\PINV.EXE\0";
+        const uint8_t *m = falso_mem(os_procid_v(p->proc), p->entorno, sizeof e - 1u);
+
+        inv_e = indice("INV.DLL");
+        CHECK(inv_e >= 0 && x.mod[inv_e].unidad == 'E');
+        CHECK_EQ(x.mod[p->inst[0].mod].unidad, 'E');
+        CHECK_EQ(os2exec_nombre_modulo(&x, p, os2exec_hmod(p->inst[0].mod), nombre, sizeof nombre, &len), 0);
+        CHECK(strcmp(nombre, "E:\\PINV.EXE") == 0);
+        CHECK_EQ(os2exec_nombre_modulo(&x, p, os2exec_hmod((uint32_t)inv_e), nombre, sizeof nombre, &len), 0);
+        CHECK(strcmp(nombre, "E:\\INV.DLL") == 0);
+        CHECK_EQ(os2exec_nombre_modulo(&x, p, os2exec_hmod((uint32_t)indice("DOSCALLS.DLL")), nombre,
+                                       sizeof nombre, &len), 0);
+        CHECK(strcmp(nombre, "D:\\DOSCALLS.DLL") == 0);   /* found in the second entry */
+        CHECK(m != NULL && memcmp(m, e, sizeof e - 1u) == 0);
+        CHECK(strstr(falso_retenciones, "/disk/INV.DLL;") != NULL);
+        CHECK(strstr(falso_retenciones, "/disk/DOSCALLS.DLL;") != NULL);   /* the first entry, not found */
+        CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    }
+    /* Identity is the file: another INV.DLL in D: is another module, chosen by the order of LIBPATH. */
+    falso_agregar_fixture("INV.DLL", "INV.DLL");
+    ops_h10a.libpath = lp_de;
+    p = 0;
+    CHECK_EQ(crear("/disk/PINV.EXE", &config, &p), OS_OK);
+    if (p != 0) {
+        inv_d = -1;
+        for (k = 0; k < x.nmod; k++) {
+            if (strcmp(x.mod[k].ruta, "INV.DLL") == 0 && x.mod[k].unidad == 'D')
+                inv_d = (int)k;
+        }
+        CHECK(inv_d >= 0 && inv_d != indice("INV.DLL"));
+        CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    }
+    /* Without E: in LIBPATH the DLL of E: is not found by name. */
+    preparar_h10a(lp_d, FALSO_RESERVA);
+    falso_agregar_fixture("PINV.EXE", "/disk/PINV.EXE");
+    falso_agregar_fixture("INV.DLL", "/disk/INV.DLL");
+    falla_sin_rastro("/disk/PINV.EXE", OS_NOT_FOUND, "módulo", OS2EXEC_FALLO_MODULO, 0);
+    CHECK(strcmp(err.modulo, "INV.DLL") == 0);
+    /* An EXE path of a volume that the loader does not know is not a module path. */
+    CHECK_EQ(crear("/cd/PINV.EXE", &config, &p), OS_INVALID_ARGUMENT);
+    CHECK_EQ(falso_retenidas(0), 0);
+}
+
 void pruebas_arranque(void)
 {
     PRUEBA(desplazamientos);
@@ -1572,4 +1804,5 @@ void pruebas_arranque(void)
     PRUEBA(modulos_para_files);
     PRUEBA(entorno_del_hijo);
     PRUEBA(busqueda_del_exe);
+    PRUEBA(carga_por_files);
 }

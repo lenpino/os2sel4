@@ -282,8 +282,10 @@ static uint64_t ahora(void)
  * services of lib/os2exec, timed by group in ns. The rest of the load is the
  * work of the server itself (LX, fixups, copies to the load window).
  */
-enum { PARTE_PROC, PARTE_VMCTL, PARTE_VENTANA, PARTE_TASK, PARTE_HOLD, PARTE_EXISTE, PARTE_OBJETOS, PARTES };
-static const char *const nombre_parte[PARTES] = { "proc", "vmctl", "ventana", "task", "hold", "existe", "objetos" };
+enum { PARTE_PROC, PARTE_VMCTL, PARTE_VENTANA, PARTE_TASK, PARTE_HOLD, PARTE_EXISTE, PARTE_OBJETOS, PARTE_LECTURA,
+       PARTES };
+static const char *const nombre_parte[PARTES] = { "proc", "vmctl", "ventana", "task", "hold", "existe", "objetos",
+                                                  "lectura" };
 static uint64_t parte_ns[PARTES];
 static uint32_t parte_n[PARTES];
 static struct os2exec_ops ops_medidas;
@@ -371,11 +373,22 @@ static enum os_status m_task_start_thread(void *ctx, os_procid_t proc, uint32_t 
     return st;
 }
 
-static enum os_status m_files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
+static enum os_status m_files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len,
+                                   uint32_t *hold, uint64_t *archivo, uint64_t *tam)
 {
     enum os_status st;
 
-    MEDIR(PARTE_HOLD, os2exec_ops_sel4.files_hold(ctx, proc, mode, ruta, len));
+    MEDIR(PARTE_HOLD, os2exec_ops_sel4.files_hold(ctx, proc, mode, ruta, len, hold, archivo, tam));
+    return st;
+}
+
+/* Spec H10, H10a: every chunk of files.read of a load. */
+static enum os_status m_files_read(void *ctx, os_procid_t proc, uint32_t hold, uint64_t desde, uint8_t *buf,
+                                   uint32_t cap, uint32_t *n)
+{
+    enum os_status st;
+
+    MEDIR(PARTE_LECTURA, os2exec_ops_sel4.files_read(ctx, proc, hold, desde, buf, cap, n));
     return st;
 }
 
@@ -417,6 +430,7 @@ static const struct os2exec_ops *ops_con_medidas(void)
     ops_medidas.task_create_thread = m_task_create_thread;
     ops_medidas.task_start_thread = m_task_start_thread;
     ops_medidas.files_hold = m_files_hold;
+    ops_medidas.files_read = m_files_read;
     ops_medidas.files_existe = m_files_existe;
     ops_medidas.objects_install = m_objects_install;
     ops_medidas.objects_inherit = m_objects_inherit;
@@ -1565,7 +1579,7 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     struct os2exec_error e;
     struct os2bloque b;
     const uint8_t *path = 0;
-    char boot[OS2EXEC_MAX_NOMBRE];
+    char boot[OS2EXEC_MAX_RUTA];
     uint32_t path_len = 0, boot_len = 0, i, r, pid;
     uint64_t ficha;
     enum os_status st;
@@ -1616,10 +1630,10 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     os2bloque_variable(b.env_padre, b.env_padre_len, "PATH", &path, &path_len);
     r = os2exec_buscar_exe(&x, (const char *)b.nombre, b.nombre_len, (const char *)path, path_len, boot, &boot_len);
     if (r != 0) {
-        /* D-203: 2 with the name as invoked; in ram, the provisional deviation of D-291 (3). */
-        *apiret = r == OS2EXEC_EXE_EN_RAM ? ERROR_INVALID_FUNCTION : ERROR_FILE_NOT_FOUND;
+        /* D-203: 2 with the name as invoked. */
+        *apiret = ERROR_FILE_NOT_FOUND;
         poner_objeto(objname, objname_cap, objname_len, (const char *)b.nombre, b.nombre_len);
-        log_execpgm_falla(*apiret, r == OS2EXEC_EXE_EN_RAM ? "en ram" : "no encontrado");
+        log_execpgm_falla(*apiret, "no encontrado");
         return 0;
     }
     cfg.lista_entorno = b.env;
@@ -1653,9 +1667,9 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
             return 0;
         case OS2EXEC_FALLO_FORMATO:
         case OS2EXEC_FALLO_RECHAZO:
-            /* 193 with the full path (D-203; a rejection of the loader, provisional). */
+            /* 193 with the full path (D-203; a rejection of the loader, provisional), on its drive (H10a). */
             {
-                char ruta[OS2EXEC_MAX_NOMBRE + 4] = "D:\\";
+                char ruta[OS2EXEC_MAX_NOMBRE + 4] = { e.unidad, ':', '\\' };
                 uint32_t n = 3, k;
 
                 for (k = 0; e.modulo[k] != 0 && n + 1 < sizeof ruta; k++)
@@ -1666,6 +1680,10 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
             break;
         case OS2EXEC_FALLO_LIMITE:
             *apiret = ERROR_NO_PROC_SLOTS;
+            break;
+        case OS2EXEC_FALLO_COMPARTIDO:
+            /* Spec H10, H10a (D-343, 5): a writer has the EXE or a DLL open, as observed in ArcaOS (R1). */
+            *apiret = ERROR_SHARING_VIOLATION;
             break;
         default:
             *apiret = ERROR_NOT_ENOUGH_MEMORY;
@@ -2304,13 +2322,25 @@ static void lanzar(void)
     }
 }
 
+/*
+ * Spec H10, H10a (precision of D-343): the static reserve of module bytes,
+ * os2_module_space of servers.toml, and the operations of the loader with it
+ * and with the LIBPATH of servers.toml.
+ */
+static uint8_t reserva_modulos[GEN_OS2_MODULE_SPACE];
+static struct os2exec_ops ops_os2;
+
 int main(void)
 {
 #ifdef OS2_MEDIDAS
-    os2exec_init(&x, ops_con_medidas());
+    ops_os2 = *ops_con_medidas();
 #else
-    os2exec_init(&x, &os2exec_ops_sel4);
+    ops_os2 = os2exec_ops_sel4;
 #endif
+    ops_os2.reserva = reserva_modulos;
+    ops_os2.reserva_tam = GEN_OS2_MODULE_SPACE;
+    ops_os2.libpath = gen_libpath;
+    os2exec_init(&x, &ops_os2);
     os2sem_init(&sems);
     os2hijos_init(&hijos);
     for (unsigned k = 0; k < OS2EXEC_MAX_PROCS; k++)

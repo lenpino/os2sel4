@@ -34,7 +34,7 @@ untyped_pool_percent = 50    # Untyped pool (D-54)
 cnode_bits = 18              # slots for frames and tables (D-83)
 untyped_bits = 24            # own Untyped, with room for the CNode (D-83)
 implements = ["proclife"]    # vmctl.space_destroy on exit (Spec S9, D-198)
-exit_order = 4
+exit_order = 5
 
 # Per-process handle tables (D-124). OS/2 threads use them through the monitor
 # (query and close), native processes directly and the personality to install.
@@ -57,7 +57,7 @@ elf = "proc"
 boot_order = 4
 priority = 200
 clients = ["native", "server"]
-calls = ["root", "objects", "memory", "console", "sink", "time"]
+calls = ["root", "objects", "memory", "console", "sink", "files", "time"]
 deferred_slots = 63              # wait of every process (D-200)
 
 # Owner of the console object (D-125): OS/2 threads reach it through io. clients
@@ -89,15 +89,31 @@ implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 3               # before memory (Spec S11, D-223)
 window = true                # Spec S11, D-222
 
+# files (Spec H10, H10a; D-343, 4): the loader of os2 reads every module
+# through files, the bootfs included. Only the volume bootfs is mounted here
+# (OS2_FILES_SOLO_BOOTFS, CMakeLists.txt): no ram and no disk. Window as in
+# production (D-222), so it exits before memory (D-223).
+[[server]]
+name = "files"
+id = 9
+elf = "files"
+boot_order = 7
+priority = 200
+clients = ["os2", "native", "server"]
+implements = ["io", "objref", "xfer", "proclife", "files"]
+exit_order = 4
+window = true                # transfer windows of its callers (D-222)
+bootfs = true                # receives the CPIO read-only, the volume bootfs (D-280, 1)
+
 [[server]]
 name = "os2"
 id = 1
 elf = "os2"
-boot_order = 7
+boot_order = 8
 priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
 bootfs = true                # receives the CPIO read-only (D-53)
 startup = ["SINKMED.EXE", "SKVIDA.EXE", "SKFINO.EXE", "SKFINU.EXE", "SKVER.EXE"]
-calls = ["root", "proc", "objects", "memory", "console", "sink", "time"]
+calls = ["root", "proc", "objects", "memory", "console", "sink", "files", "time"]
