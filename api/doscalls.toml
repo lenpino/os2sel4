@@ -576,35 +576,87 @@ name = "DosDelete"
 kind = "provisional"
 source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
 
+# Spec H10, H10b (D-344, 1 and 4): directories, drives and searches. The
+# state is in the OS/2 server (os2proc); 255, 264, 265 and 274 are local
+# (guest/doscalls/dirs.c), because they apply rules of the buffers of the
+# program over the private stubs DOS_SET_DIR, DOS_QUERY_DIR, DOS_FIND_FIRST
+# and DOS_FIND_NEXT.
 [[export]]
 ordinal = 263
 name = "DosFindClose"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "remote"
+op = "os2proc.find_close"
+on_bad_pointer = "error"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: search handles of os2»; observed in ArcaOS (H10 R1, FIND.TXT)"
+params = [
+  { name = "hDir", type = "u32", to = "hdir" },
+]
 
 [[export]]
 ordinal = 264
 name = "DosFindFirst"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_find_first"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: search handles of os2»; observed in ArcaOS (H10 R1, FIND.TXT)"
 
 [[export]]
 ordinal = 265
 name = "DosFindNext"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_find_next"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: search handles of os2»; observed in ArcaOS (H10 R1, FIND.TXT)"
 
 [[export]]
 ordinal = 274
 name = "DosQueryCurrentDir"
-kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+kind = "local"
+impl = "dos_query_current_dir"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: the resolver of os2»; observed in ArcaOS (H10 R1, DIR.TXT)"
 
 [[export]]
 ordinal = 275
 name = "DosQueryCurrentDisk"
+kind = "remote"
+op = "os2proc.query_current_disk"
+on_bad_pointer = "error"
+source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib (ordinal); «H10b: the resolver of os2»; observed in ArcaOS (H10 R1, DIR.TXT: disk=3)"
+params = [
+  { name = "pdisknum", type = "ptr", dir = "out", size = 4, from = "disk" },
+  { name = "plogical", type = "ptr", dir = "out", size = 4, from = "logical" },
+]
+
+[[export]]
+ordinal = 220
+name = "DosSetDefaultDisk"
+kind = "remote"
+op = "os2proc.set_default_disk"
+on_bad_pointer = "error"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: the resolver of os2»; observed in ArcaOS (H10 R1, DIR.TXT: 0 and 27 give 15)"
+params = [
+  { name = "disknum", type = "u32", to = "disk" },
+]
+
+[[export]]
+ordinal = 255
+name = "DosSetCurrentDir"
+kind = "local"
+impl = "dos_set_current_dir"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: the resolver of os2»; observed in ArcaOS (H10 R1, DIR.TXT)"
+
+# Spec H10, H10b (precision 7 of D-344): provisional, as the entries of N4.
+# The probes of R1 call DosCreateDir in their preparation and go on when it
+# fails; H9CHOL.EXE calls DosQueryFSInfo.
+[[export]]
+ordinal = 270
+name = "DosCreateDir"
 kind = "provisional"
-source = "fuentes.md, «Exportaciones de N4» (H6 R1): os2386.lib; entrada provisional (decisión 5 de H6)"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); entrada provisional (precision 7 of D-344)"
+
+[[export]]
+ordinal = 278
+name = "DosQueryFSInfo"
+kind = "provisional"
+source = "fuentes.md, «H9c R3: `DosQueryFSInfo`» (ordinal, os2386.lib); entrada provisional (precision 7 of D-344)"
 
 [[export]]
 ordinal = 279
@@ -924,4 +976,63 @@ source = "Spec H7b, sección 5 y R4 (protocolo privado; no es dato de compatibil
 params = [
   { name = "flag",  type = "u32", to = "flag" },
   { name = "times", type = "ptr", dir = "out", size = 4, from = "times" },
+]
+
+# Private stubs of guest/doscalls/dirs.c (Spec H10, H10b; D-344, 1 and 4).
+[[export]]
+ordinal = 0xFFFB
+name = "DOS_SET_DIR"
+kind = "private"
+op = "os2proc.set_current_dir"
+on_bad_pointer = "error"
+source = "Spec H10, H10b, step 6 (private protocol; not a compatibility datum)"
+params = [
+  { name = "psz", type = "ptr", dir = "in", size = "cb", to = "name" },
+  { name = "cb",  type = "u32" },
+]
+
+[[export]]
+ordinal = 0xFFFC
+name = "DOS_QUERY_DIR"
+kind = "private"
+op = "os2proc.query_current_dir"
+on_bad_pointer = "error"
+source = "Spec H10, H10b, step 6 (private protocol; not a compatibility datum)"
+params = [
+  { name = "disk", type = "u32", to = "disk" },
+  { name = "pbuf", type = "ptr", dir = "out", size = 257, from = "dir" },
+]
+
+[[export]]
+ordinal = 0xFFFD
+name = "DOS_FIND_FIRST"
+kind = "private"
+op = "os2proc.find_first"
+on_bad_pointer = "error"
+source = "Spec H10, H10b, step 6 (private protocol; not a compatibility datum)"
+params = [
+  { name = "pspec",   type = "ptr", dir = "in", size = "cb", to = "pattern" },
+  { name = "cb",      type = "u32" },
+  { name = "hdir",    type = "u32", to = "hdir" },
+  { name = "attr",    type = "u32", to = "attr" },
+  { name = "room",    type = "u32", to = "room" },
+  { name = "max",     type = "u32", to = "max" },
+  { name = "prec",    type = "ptr", dir = "out", size = "room", from = "records" },
+  { name = "phandle", type = "ptr", dir = "out", size = 4, from = "handle" },
+  { name = "pcount",  type = "ptr", dir = "out", size = 4, from = "count" },
+]
+
+[[export]]
+ordinal = 0xFFFE
+name = "DOS_FIND_NEXT"
+kind = "private"
+op = "os2proc.find_next"
+on_bad_pointer = "error"
+source = "Spec H10, H10b, step 6 (private protocol; not a compatibility datum)"
+params = [
+  { name = "hdir",   type = "u32", to = "hdir" },
+  { name = "room",   type = "u32", to = "room" },
+  { name = "max",    type = "u32", to = "max" },
+  { name = "prec",   type = "ptr", dir = "out", size = "room", from = "records" },
+  { name = "pcount", type = "ptr", dir = "out", size = 4, from = "count" },
 ]

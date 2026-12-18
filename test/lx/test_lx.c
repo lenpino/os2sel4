@@ -797,10 +797,13 @@ static void entradas_doscalls(void)
          * DosExit (0xEA) is not here: 234 exports its wrapper (checked below). That 0xEB stays at
          * 0x68 only checks that the layout of the stubs is stable; it does not show that the
          * remote stub of 234 exists or works (test_h7b.py of stubgen and the tests of DosExit
-         * and S13 in A and B cover that). */
-        { 0xDA, 0x00 }, { 0xDD, 0x1A }, { 0xE0, 0x34 }, { 0xE5, 0x41 }, { 0xEB, 0x68 },
-        { 0xED, 0x75 }, { 0xEF, 0x82 }, { 0xFE, 0x8F }, { 0x100, 0x9C }, { 0x101, 0xA9 }, { 0x104, 0xC3 },
-        { 0x111, 0xF7 }, { 0x114, 0x11E }, { 0x118, 0x138 }, { 0x119, 0x145 }, { 0x11A, 0x152 }, { 0x11B, 0x15F },
+         * and S13 in A and B cover that). Since Spec H10 (H10b), DosSetDefaultDisk (0xDC) comes in, so
+         * the stubs after it move 13 bytes; 264, 265 and 274 are local (no stub) and 270 and 278 are
+         * provisional (a stub each), so from 0x111 on the layout is the same as before, except 0x114,
+         * which has 274 less before it. */
+        { 0xDA, 0x00 }, { 0xDC, 0x1A }, { 0xDD, 0x27 }, { 0xE0, 0x41 }, { 0xE5, 0x4E }, { 0xEB, 0x75 },
+        { 0xED, 0x82 }, { 0xEF, 0x8F }, { 0xFE, 0x9C }, { 0x100, 0xA9 }, { 0x101, 0xB6 }, { 0x104, 0xD0 },
+        { 0x111, 0xF7 }, { 0x114, 0x111 }, { 0x118, 0x138 }, { 0x119, 0x145 }, { 0x11A, 0x152 }, { 0x11B, 0x15F },
         { 0x123, 0x16C }, { 0x12B, 0x179 }, { 0x130, 0x186 }, { 0x137, 0x1A0 },
     };
     struct lx_module m;
@@ -855,7 +858,7 @@ static void entradas_doscalls(void)
     CHECK_EQ(salta_a(&m, DOSCALLS_OFF_ENVOLTORIO, DOSCALLS_OFF_DOSEXIT), 1);
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 54);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries; since Spec H6b (R4), 425 and 426; since Spec H7 (R1), 320; since R2, 235, 280 and 283; since R3, 221, 260 and 276; since R4, 239; since Spec H7b (R1), 354, 355 and 356 (357, no longer provisional); since R4, 378 and 418 */
+    CHECK_EQ(total, 58);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries; since Spec H6b (R4), 425 and 426; since Spec H7 (R1), 320; since R2, 235, 280 and 283; since R3, 221, 260 and 276; since R4, 239; since Spec H7b (R1), 354, 355 and 356 (357, no longer provisional); since R4, 378 and 418; since Spec H10 (H10b), 220, 255, 270 and 278 */
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);

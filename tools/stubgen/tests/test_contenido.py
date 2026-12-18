@@ -57,7 +57,10 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.239",   # Spec H7, R4
                                            "DOSCALLS.354", "DOSCALLS.355", "DOSCALLS.356",
                                            "DOSCALLS.357",   # Spec H7b, R1
-                                           "DOSCALLS.378", "DOSCALLS.418"})   # Spec H7b, R4 (D-304)
+                                           "DOSCALLS.378", "DOSCALLS.418",   # Spec H7b, R4 (D-304)
+                                           # Spec H10, H10b: directories, drives and searches.
+                                           "DOSCALLS.220", "DOSCALLS.255", "DOSCALLS.263", "DOSCALLS.264",
+                                           "DOSCALLS.265", "DOSCALLS.274", "DOSCALLS.275"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -82,10 +85,16 @@ class Contenido(unittest.TestCase):
         # Spec S13, R1: the private termination protocol.
         self.assertEqual(clases.pop("DOSCALLS.65524"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65525"), "private")
-        # Spec H6, R2 (decision 5 of H6): the 16 provisional entries of N4.
+        # Spec H10, H10b: 255, 264, 265 and 274 are local, over four private ordinals.
+        for o in (255, 264, 265, 274):
+            self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "local")
+        for o in (0xFFFB, 0xFFFC, 0xFFFD, 0xFFFE):
+            self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "private")
+        # Spec H6, R2 (decision 5 of H6): the provisional entries of N4; since H10b
+        # without 263, 264, 265, 274 and 275, and with 270 and 278 (precision 7 of D-344).
         provisionales = sorted(k for k, v in clases.items() if v == "provisional")
         self.assertEqual(provisionales, sorted(
-            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 263, 264, 265, 274, 275, 279, 319, 321)]
+            [f"DOSCALLS.{o}" for o in (218, 219, 223, 230, 259, 270, 278, 279, 319, 321)]
             + ["NLS.5"]))
         for k in provisionales:
             clases.pop(k)
@@ -385,12 +394,18 @@ class Contenido(unittest.TestCase):
             0xFFF4: "os2proc.term_next", 0xFFF5: "os2proc.term_done",   # Spec S13, R1
             0xFFF7: "os2proc.xcpt_end", 0xFFF8: "monitor.context",   # Spec H7b, R1
             418: "os2proc.ack_signal", 0xFFFA: "os2proc.signal_focus",   # Spec H7b, R4
+            # Spec H10, H10b
+            220: "os2proc.set_default_disk", 263: "os2proc.find_close", 275: "os2proc.query_current_disk",
+            0xFFFB: "os2proc.set_current_dir", 0xFFFC: "os2proc.query_current_dir",
+            0xFFFD: "os2proc.find_first", 0xFFFE: "os2proc.find_next",
         })
         self.assertEqual({o: (e.nombre, e.clase) for o, e in self.dos.items() if o >= 0xFF00},
                          {0xFFF0: ("DOS_START_FAIL", "private"), 0xFFF1: ("DOS_START_DONE", "private"),
                           0xFFF4: ("DOS_TERM_NEXT", "private"), 0xFFF5: ("DOS_TERM_DONE", "private"),
                           0xFFF7: ("DOS_XCPT_END", "private"), 0xFFF8: ("DOS_XCPT_CONTEXT", "private"),
-                          0xFFFA: ("DOS_SIGNAL_FOCUS", "private")})
+                          0xFFFA: ("DOS_SIGNAL_FOCUS", "private"),
+                          0xFFFB: ("DOS_SET_DIR", "private"), 0xFFFC: ("DOS_QUERY_DIR", "private"),
+                          0xFFFD: ("DOS_FIND_FIRST", "private"), 0xFFFE: ("DOS_FIND_NEXT", "private")})
         self.assertEqual((self.dos[378].clase, self.dos[378].impl), ("local", "dos_set_signal_exception_focus"))
         self.assertEqual([p.to for p in self.dos[0xFFF4].params], ["hecha", None, None, None])
         self.assertEqual([p.to for p in self.dos[0xFFF0].params], ["hmod", "eax"])

@@ -29,6 +29,7 @@ wasm -q -fo="$DLL_DIR/flatsel.o" "$ROOT/guest/doscalls/flatsel.asm"
 wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/xcpt.o" "$ROOT/guest/doscalls/xcpt.c"
 wasm -q -fo="$DLL_DIR/xcptasm.o" "$ROOT/guest/doscalls/xcptasm.asm"
 wcc386 -q -bt=os2 -zl -s -ox -fo="$DLL_DIR/senales.o" "$ROOT/guest/doscalls/senales.c"   # Spec H7b, R4: 378
+wcc386 -q -bt=os2 -zl -s -ox -wx -we -fo="$DLL_DIR/dirs.o" "$ROOT/guest/doscalls/dirs.c"   # Spec H10, H10b: 255, 264, 265, 274
 # Own base and internal fixups kept, without flag 10h (Spec S6a, R5; D-70):
 # the base is documented in guest/doscalls/README.md.
 DOSCALLS_BASE=${DOSCALLS_BASE:-0x1C000000}
@@ -46,6 +47,7 @@ file $DLL_DIR/flatsel.o
 file $DLL_DIR/xcpt.o
 file $DLL_DIR/xcptasm.o
 file $DLL_DIR/senales.o
+file $DLL_DIR/dirs.o
 @$GEN/guest/doscalls_exports.lnk
 LNK
 wlink @"$DLL_DIR/doscalls.lnk"
