@@ -436,6 +436,14 @@ exe_c ESPERAS.EXE esperas.o
 # child in the loop of os2, in the image h7m.
 cc "$ROOT/test/h7m/cargalat.c"
 exe_c CARGALAT.EXE cargalat.o
+# CARGAH10 (Spec H10, H10a; test/h10am/README.md): CARGALAT with H10AX.EXE as
+# the child of every load, into out/s0/h10a/ with H10AX.EXE, for the image
+# h10am; CARGALAT.EXE does not change.
+mkdir -p "$OUT/h10a" "$OBJ/h10a"
+$WCC -dCARGALAT_H10A -fo="$OBJ/cargah10.o" "$ROOT/test/h7m/cargalat.c"
+exe_c h10a/CARGAH10.EXE cargah10.o
+$WCC -fo="$OBJ/h10ax.o" "$ROOT/test/h10am/h10ax.c"
+exe_c h10a/H10AX.EXE h10ax.o
 
 # The S13 image (Spec S13, R3; test/s13/README.md): S13A imports S13C, S13F
 # imports S13A and fails its initialization; the entry routine is the one of

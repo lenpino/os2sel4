@@ -454,6 +454,10 @@ struct medida_carga {
     uint64_t inicio, fin, tras_log, arranque;
     uint64_t ns[PARTES];
     uint32_t n[PARTES];
+    /* Spec H10, H10a (D-343, precision of 17 December 2026): the reserve of
+     * modules and the counters of files.read after the load. */
+    uint32_t reserva_uso, reserva_pico, nmod;
+    uint64_t lecturas, bytes_leidos;
 };
 
 struct medida_consulta {
@@ -1448,6 +1452,11 @@ static void medida_execpgm(const char *nombre, uint32_t n, uint64_t desde, uint6
         c->ns[i] = parte_ns[i];
         c->n[i] = parte_n[i];
     }
+    c->reserva_uso = x.reserva_uso;
+    c->reserva_pico = x.reserva_pico;
+    c->nmod = x.nmod;
+    c->lecturas = x.lecturas;
+    c->bytes_leidos = x.bytes_leidos;
 }
 
 /* The instant after the line «os2: execpgm» of the last load (production, D-201). */
@@ -1462,8 +1471,13 @@ static void medida_tras_log(void)
  *   os2: medida execpgm <NAME> pid=<n> padre=<n> seq=<n> inicio_ns=<t> fin_ns=<t>
  *        tras_log_ns=<t> arranque_ns=<t> retenciones=<n> <part>=<n>/<ns> ...
  *   os2: medida query_sysinfo pid=<n> seq=<n> recepcion_ns=<t> atencion_ns=<n>
+ *   os2: medida reserva pid=<n> seq=<n> uso=<bytes> pico=<bytes> tam=<bytes>
+ *        modulos=<n> lecturas=<n> bytes=<n>
  *   os2: medida perdidas=<n> impresion_ns=<n>
- * impresion_ns is the time of writing the first execpgm line.
+ * impresion_ns is the time of writing the first execpgm line. The reserve
+ * line (Spec H10, H10a) gives, after every load, the use and peak of the
+ * reserve of modules, the entries of the registry, and the files.read calls
+ * and bytes since boot.
  */
 static void medidas_escribir(void)
 {
@@ -1508,6 +1522,28 @@ static void medidas_escribir(void)
         kal42_puts("\n");
         if (i == 0)
             impresion = ahora() - t0;
+    }
+    /* Spec H10, H10a: the reserve and files.read after every load, in the order of the loads. */
+    for (i = 0; i < m_ncargas; i++) {
+        const struct medida_carga *c = &m_cargas[i];
+
+        kal42_puts("os2: medida reserva pid=");
+        kal42_put_dec(c->pid);
+        kal42_puts(" seq=");
+        kal42_put_dec(c->seq);
+        kal42_puts(" uso=");
+        kal42_put_dec(c->reserva_uso);
+        kal42_puts(" pico=");
+        kal42_put_dec(c->reserva_pico);
+        kal42_puts(" tam=");
+        kal42_put_dec(x.ops->reserva_tam);
+        kal42_puts(" modulos=");
+        kal42_put_dec(c->nmod);
+        kal42_puts(" lecturas=");
+        kal42_put_dec(c->lecturas);
+        kal42_puts(" bytes=");
+        kal42_put_dec(c->bytes_leidos);
+        kal42_puts("\n");
     }
     for (i = 0; i < m_nconsultas; i++) {
         kal42_puts("os2: medida query_sysinfo pid=");

@@ -47,6 +47,21 @@ static APIRET exec(ULONG flag, const char *a, RESULTCODES *r)
     return DosExecPgm(objeto, sizeof objeto, flag, armar(a), 0, r, "CARGALAT.EXE");
 }
 
+#ifdef CARGALAT_H10A
+/*
+ * CARGAH10.EXE (Spec H10, H10a; image h10am): the same program, but the child
+ * of every load is H10AX.EXE, another EXE, so that no instance keeps its bytes
+ * and every load reads it again through files (D-343, precision of 17
+ * December 2026). Without the macro, CARGALAT.EXE does not change.
+ */
+static APIRET exec_x(RESULTCODES *r)
+{
+    static const char a[] = "H10AX.EXE\0";
+
+    return DosExecPgm(objeto, sizeof objeto, EXEC_SYNC, a, 0, r, "H10AX.EXE");
+}
+#endif
+
 static APIRET marca(ULONG accion_abrir, ULONG acceso)
 {
     ULONG h, accion;
@@ -90,7 +105,11 @@ ULONG __syscall sonda(const S0_ENTRADA *e)
     DosSleep(200);
     /* DosSleep(1) between loads: Q runs between them, and each load meets it apart. */
     for (i = 0; i < CARGAS; i++) {
+#ifdef CARGALAT_H10A
+        if (exec_x(&r) != 0)
+#else
         if (exec(EXEC_SYNC, "X", &r) != 0)
+#endif
             return 3;
         DosSleep(1);
     }

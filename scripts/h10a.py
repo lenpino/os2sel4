@@ -9,8 +9,9 @@ disco builds, from the H9 template (test/fixtures/h9/plantilla, checked
 against its SHA-256), the FAT16 disk of h10a: the template plus, in its root
 and in this order, the programs of E: of out/s0/h10a/ (H10AUNO.EXE,
 H10ADLL.DLL, H10ADOS.EXE and H10ANOD.EXE), WTOUCH.EXE of N4
-(out/s0/sub/WTOUCH.EXE, unchanged), CARGALAT.EXE (out/s0/, the child of the
-measurements of h10am), MALO.EXE (a text, not an LX module) and FALLA.EXE: a
+(out/s0/sub/WTOUCH.EXE, unchanged), CARGALAT.EXE (out/s0/, the other process
+«Q» of the measurements of h10am) and H10AX.EXE (out/s0/h10a/, the child of
+their loads), MALO.EXE (a text, not an LX module) and FALLA.EXE: a
 copy of H10ADOS.EXE whose second sector starts with the 16 bytes of the read
 mark of servers/files/disco.c (OS2_FILES_FALLA_LECTURA), so that the device
 refuses its read in the middle of the load. Every file takes consecutive
@@ -51,6 +52,7 @@ def archivos():
         ("H10ANOD.EXE", (S0 / "h10a/H10ANOD.EXE").read_bytes()),
         ("WTOUCH.EXE", (S0 / "sub/WTOUCH.EXE").read_bytes()),
         ("CARGALAT.EXE", (S0 / "CARGALAT.EXE").read_bytes()),
+        ("H10AX.EXE", (S0 / "h10a/H10AX.EXE").read_bytes()),
         ("MALO.EXE", MALO),
         ("FALLA.EXE", bytes(falla)),
     ]
