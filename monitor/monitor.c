@@ -782,23 +782,28 @@ _Static_assert(OS2NAME_LARGO == GEN_MONITOR_FILE_NAME_LARGO, "os2name");
 _Static_assert(OS2NAME_DIRECTORIO == GEN_MONITOR_FILE_NAME_DIRECTORIO, "os2name");
 _Static_assert(OS2NAME_FALLA == GEN_MONITOR_FILE_NAME_FALLA, "os2name");
 
+/* A value outside the reasons: the dispatch reports it as an internal error. */
+#define FILE_NAME_INTERNAL 0xFFFFu
+
 /*
- * Conversion monitor.file_name (Spec S12, R4; D-116, D-254, 4): pszFileName of
- * DosOpen to the canonical name of files, read from the guest with lib/os2name.
- * A name longer than cap is not copied: the dispatch reports it as internal.
+ * Conversion monitor.file_name (Spec S12, R4; D-116; since Spec H10, H10b,
+ * D-344, 1): pszFileName of DosOpen read from the guest with lib/os2name,
+ * then resolved by os2 against the drives of the process (os2proc.resolve)
+ * to the neutral path of files, at most cap bytes. A failure of the call is
+ * an internal error.
  */
 uint32_t gen_monitor_file_name(uint32_t addr, uint8_t *buf, uint32_t cap, uint32_t *len)
 {
-    char canon[OS2NAME_CANON_MAX];
-    uint32_t largo = 0, i;
-    enum os2name_motivo m = os2name_leer(gen_guest_read, addr, canon, &largo);
+    char nombre[OS2NAME_CCHMAXPATH];
+    uint32_t largo = 0, motivo = FILE_NAME_INTERNAL;
+    enum os2name_motivo m = os2name_read_raw(gen_guest_read, addr, nombre, &largo);
 
     if (m != OS2NAME_OK)
         return (uint32_t)m;
-    *len = largo;
-    for (i = 0; i < largo && largo <= cap; i++)
-        buf[i] = (uint8_t)canon[i];
-    return GEN_MONITOR_FILE_NAME_OK;
+    *len = 0;
+    if (gen_os2proc_resolve(0u, nombre, largo, &motivo, buf, cap, len) != 0)
+        return FILE_NAME_INTERNAL;
+    return motivo;
 }
 
 _Static_assert(OS2BLOQUE_OK == GEN_MONITOR_EXEC_BLOCK_OK, "os2bloque");

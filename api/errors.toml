@@ -214,6 +214,16 @@ name = "ERROR_BROKEN_PIPE"
 value = 109
 source = "fuentes.md, «Procesos, handles, pipes y excepciones (Spec H7, R0)»: bseerr.h; observado en ArcaOS, sonda PIPES, caso sin_lector (docs/investigacion/s0/2026-11-29d/)"
 
+[[error]]
+name = "ERROR_NO_MORE_FILES"
+value = 18
+source = "fuentes.md, «H10b: search handles of os2»: bseerr.h, lines 59-104; cp1.inf toc:507 to toc:529; observed in ArcaOS (H10 R1, FIND.TXT)"
+
+[[error]]
+name = "ERROR_NO_MORE_SEARCH_HANDLES"
+value = 113
+source = "fuentes.md, «H10b: search handles of os2»: bseerr.h, lines 150-193; cp1.inf toc:507 to toc:517 (return list of DosFindFirst)"
+
 [[status_map]]
 status = "NO_MEMORY"
 apiret = "ERROR_NOT_ENOUGH_MEMORY"

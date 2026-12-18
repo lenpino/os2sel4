@@ -15,7 +15,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(GEN)/include
 
 .PHONY: all run autonomia
-all: $(OUT)/test_os2name $(OUT)/test_os2path
+all: $(OUT)/test_os2name $(OUT)/test_os2path $(OUT)/test_os2find
 
 $(OUT)/test_os2name: test_os2name.c $(LIB)/os2name.c $(LIB)/os2name.h
 	@mkdir -p $(OUT)
@@ -26,15 +26,21 @@ $(OUT)/test_os2path: test_os2path.c $(LIB)/os2path.c $(LIB)/os2path.h $(LIB)/os2
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_os2path.c $(LIB)/os2path.c
 
+# Spec H10, H10b: the search handles (lib/os2name/os2find.c).
+$(OUT)/test_os2find: test_os2find.c $(LIB)/os2find.c $(LIB)/os2find.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ test_os2find.c $(LIB)/os2find.c
+
 autonomia:
 	@mkdir -p $(OUT)
-	@for m in os2name os2path; do \
+	@for m in os2name os2path os2find; do \
 	  $(CC) $(AUTONOMO) -O2 -c $(LIB)/$$m.c -o $(OUT)/$$m-autonomo.o || exit 1; \
 	  u=$$(nm -u $(OUT)/$$m-autonomo.o | awk '{print $$2}'); \
 	  if [ -n "$$u" ]; then echo "autonomía ($$m.c): símbolos externos: $$u"; exit 1; fi; \
 	done; \
-	echo "autonomía (os2name.c, os2path.c): nm -u vacío"
+	echo "autonomía (os2name.c, os2path.c, os2find.c): nm -u vacío"
 
 run: all autonomia
 	$(OUT)/test_os2name
 	$(OUT)/test_os2path
+	$(OUT)/test_os2find

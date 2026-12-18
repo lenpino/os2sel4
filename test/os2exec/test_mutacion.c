@@ -30,7 +30,7 @@ static struct {
 } orig[NARCH];
 
 static struct os2exec x;
-static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0, { 0 } };
+static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0, { 0 }, 0, 0, 0 };
 static uint32_t semilla = 0x5EED6B;
 static unsigned variantes, cargas_ok;
 

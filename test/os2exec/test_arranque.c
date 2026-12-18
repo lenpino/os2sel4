@@ -30,7 +30,7 @@ static const char *const bootfs[][2] = {
     { "DOSCALLS.DLL", "DOSCALLS.DLL" }, { "NLS.DLL", "NLS.DLL" },
 };
 
-static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0, { 0 } };
+static const struct os2exec_config config = { "monitor", 7, 100, 0, 0, 0, 0, 0, { 0 }, 0, 0, 0 };
 
 static void preparar(void)
 {
@@ -725,38 +725,52 @@ static void entorno_del_hijo(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
-static uint32_t buscar(const char *nombre, const char *path, char *boot)
+static uint32_t buscar_en(const struct os2path_cwd *cwd, const char *nombre, const char *path, char *boot)
 {
     uint32_t n = 0, r;
 
     falso_consultas[0] = 0;
-    r = os2exec_buscar_exe(&x, nombre, (uint32_t)strlen(nombre), path, (uint32_t)strlen(path), boot, &n);
+    r = os2exec_buscar_exe(&x, cwd, nombre, (uint32_t)strlen(nombre), path, (uint32_t)strlen(path), boot, &n);
     boot[n] = 0;
     return r;
 }
 
-/* The search of the EXE (cp1.inf, toc:453; D-291, 3): current directory, then the PATH of the parent. */
+static uint32_t buscar(const char *nombre, const char *path, char *boot)
+{
+    return buscar_en(0, nombre, path, boot);
+}
+
+/*
+ * The search of the EXE (cp1.inf, toc:453; D-291, 3): current directory, then
+ * the PATH of the parent. Since Spec H10, H10b (D-344, 1) the result is the
+ * full OS/2 path, and every candidate is resolved against the drives of the
+ * caller (0: a process without a change, in C:\).
+ */
 static void busqueda_del_exe(void)
 {
     char b[OS2EXEC_MAX_RUTA];
+    struct os2path_map mapa = os2exec_mapa(&x);
+    struct os2path_cwd cwd;
+    char full[OS2PATH_FULL_MAX];
+    uint32_t flen = 0;
 
     preparar();
-    falso_existentes = ";/bootfs/HIJOS.EXE;/bootfs/OTRO.EXE;/ram/RAM.EXE;";
+    falso_existentes = ";/bootfs/HIJOS.EXE;/bootfs/OTRO.EXE;/ram/RAM.EXE;/ram/SUB/KID.EXE;/disk/H10/F/SUB/KID.EXE;";
     /* Without a path: C:\ (ram) first, then each entry of PATH, in order. */
     CHECK_EQ(buscar("hijos.exe", "D:\\", b), 0);
-    CHECK(strcmp(b, "hijos.exe") == 0);
+    CHECK(strcmp(b, "D:\\hijos.exe") == 0);
     CHECK(strcmp(falso_consultas, "/ram/hijos.exe;/bootfs/hijos.exe;") == 0);
-    /* Entries without the final backslash, empty ones and a subdirectory (no volume has it). */
+    /* Entries without the final backslash, empty ones and a subdirectory (since H10b, a candidate too). */
     CHECK_EQ(buscar("OTRO.EXE", ";C:\\SUB;;D:", b), 0);
-    CHECK(strcmp(falso_consultas, "/ram/OTRO.EXE;/bootfs/OTRO.EXE;") == 0);
+    CHECK(strcmp(falso_consultas, "/ram/OTRO.EXE;/ram/SUB/OTRO.EXE;/bootfs/OTRO.EXE;") == 0);
+    CHECK(strcmp(b, "D:\\OTRO.EXE") == 0);
     /* Not in the current directory nor in PATH: 2, after every candidate. */
     CHECK_EQ(buscar("NADA.EXE", "D:\\", b), 2);
     CHECK(strcmp(falso_consultas, "/ram/NADA.EXE;/bootfs/NADA.EXE;") == 0);
     CHECK_EQ(buscar("HIJOS.EXE", "", b), 2);   /* without PATH, only C:\ */
-    /* The first hit in ram, before PATH: since Spec H10 (H10a; D-343, 4) the
-     * loader reads every volume, so the canonical path goes to the load. */
+    /* The first hit in ram, before PATH (Spec H10, H10a; D-343, 4). */
     CHECK_EQ(buscar("RAM.EXE", "D:\\", b), 0);
-    CHECK(strcmp(b, "/ram/RAM.EXE") == 0);
+    CHECK(strcmp(b, "C:\\RAM.EXE") == 0);
     CHECK(strcmp(falso_consultas, "/ram/RAM.EXE;") == 0);
     /* Fully qualified (second position «:» or «\\»): only that path, never PATH. */
     CHECK_EQ(buscar("D:\\HIJOS.EXE", "C:\\", b), 0);
@@ -764,11 +778,31 @@ static void busqueda_del_exe(void)
     CHECK_EQ(buscar("C:\\HIJOS.EXE", "D:\\", b), 2);
     CHECK(strcmp(falso_consultas, "/ram/HIJOS.EXE;") == 0);
     CHECK_EQ(buscar("D:HIJOS.EXE", "C:\\", b), 0);
+    CHECK(strcmp(b, "D:\\HIJOS.EXE") == 0);
     /* Any extension is acceptable, and none is added. */
     CHECK_EQ(buscar("HIJOS", "D:\\", b), 2);
     /* A name that no volume can have, and an empty one. */
     CHECK_EQ(buscar("Q:\\HIJOS.EXE", "D:\\", b), 2);
     CHECK_EQ(buscar("", "D:\\", b), 2);
+    /* Spec H10, H10b: relative names and subdirectories, from C:\ and from another current directory. */
+    CHECK_EQ(buscar("SUB\\KID.EXE", "", b), 0);
+    CHECK(strcmp(b, "C:\\SUB\\KID.EXE") == 0);
+    CHECK_EQ(buscar(".\\SUB\\..\\SUB\\KID.EXE", "", b), 0);
+    CHECK(strcmp(b, "C:\\SUB\\KID.EXE") == 0);
+    CHECK_EQ(os2path_cwd_init(&cwd, &mapa), 0);
+    CHECK_EQ(os2path_resolve(&mapa, &cwd, "E:\\H10\\F", 8, OS2PATH_DIRECTORY, full, &flen), OS2NAME_OK);
+    os2path_set_dir(&cwd, full, flen);
+    CHECK_EQ(os2path_set_disk(&cwd, &mapa, 5), 0);
+    CHECK_EQ(buscar_en(&cwd, "SUB\\KID.EXE", "", b), 0);
+    CHECK(strcmp(b, "E:\\H10\\F\\SUB\\KID.EXE") == 0);
+    CHECK(strcmp(falso_consultas, "/disk/H10/F/SUB/KID.EXE;") == 0);
+    CHECK_EQ(buscar_en(&cwd, "..\\F\\SUB\\KID.EXE", "", b), 0);
+    CHECK_EQ(buscar_en(&cwd, "C:SUB\\KID.EXE", "", b), 0);
+    CHECK(strcmp(b, "C:\\SUB\\KID.EXE") == 0);
+    CHECK_EQ(buscar_en(&cwd, "KID.EXE", "C:\\SUB;", b), 0);          /* through PATH */
+    CHECK(strcmp(b, "C:\\SUB\\KID.EXE") == 0);
+    CHECK_EQ(buscar_en(&cwd, "SUB\\KID", "", b), 2);                 /* no extension is added (H10 R1) */
+    CHECK_EQ(buscar_en(&cwd, "..\\..\\..\\KID.EXE", "", b), 2);  /* above the root */
     falso_existentes = "";
 }
 

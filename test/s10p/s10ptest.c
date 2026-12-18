@@ -163,7 +163,7 @@ static struct os2exec x;
 static struct os2exec_proc *actual;
 static os_procid_t proc_actual;
 static unsigned caso_actual;
-static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0, { 0 } };
+static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0, { 0 }, 0, 0, 0 };
 static uint64_t t_inicio, t_fin;   /* case 7: thread_start and exception of thread 1 */
 static uint64_t fallo_ip, fallo_dir;   /* cases 8 and 9: the VM fault of the monitor */
 
@@ -406,6 +406,95 @@ uint32_t os2proc_ack_signal(const struct gen_caller *caller, uint32_t signal)
     (void)caller;
     (void)signal;
     return ERROR_INVALID_SIGNAL_NUMBER;
+}
+
+/* Spec H10, H10b: the directories, drives and searches are not used by this image. */
+uint32_t os2proc_resolve(const struct gen_caller *caller, uint32_t use, const uint8_t *name, uint32_t name_len,
+                         uint32_t *reason, uint8_t *path, uint32_t path_cap, uint32_t *path_len)
+{
+    (void)caller;
+    (void)use;
+    (void)name;
+    (void)name_len;
+    (void)path;
+    (void)path_cap;
+    *reason = 0;
+    *path_len = 0;
+    return ERROR_INVALID_FUNCTION;
+}
+
+uint32_t os2proc_set_current_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    (void)caller;
+    (void)name;
+    (void)name_len;
+    return ERROR_PATH_NOT_FOUND;
+}
+
+uint32_t os2proc_query_current_dir(const struct gen_caller *caller, uint32_t disk, uint8_t *dir, uint32_t dir_cap,
+                                   uint32_t *dir_len)
+{
+    (void)caller;
+    (void)disk;
+    (void)dir;
+    (void)dir_cap;
+    *dir_len = 0;
+    return ERROR_INVALID_DRIVE;
+}
+
+uint32_t os2proc_query_current_disk(const struct gen_caller *caller, uint32_t *disk, uint32_t *logical)
+{
+    (void)caller;
+    *disk = 0;
+    *logical = 0;
+    return 0;
+}
+
+uint32_t os2proc_set_default_disk(const struct gen_caller *caller, uint32_t disk)
+{
+    (void)caller;
+    (void)disk;
+    return ERROR_INVALID_DRIVE;
+}
+
+uint32_t os2proc_find_first(const struct gen_caller *caller, uint32_t hdir, uint32_t attr, uint32_t room, uint32_t max,
+                            const uint8_t *pattern, uint32_t pattern_len, uint32_t *handle, uint32_t *count,
+                            uint8_t *records, uint32_t records_cap, uint32_t *records_len)
+{
+    (void)caller;
+    (void)hdir;
+    (void)attr;
+    (void)room;
+    (void)max;
+    (void)pattern;
+    (void)pattern_len;
+    (void)records;
+    (void)records_cap;
+    *handle = 0;
+    *count = 0;
+    *records_len = 0;
+    return ERROR_PATH_NOT_FOUND;
+}
+
+uint32_t os2proc_find_next(const struct gen_caller *caller, uint32_t hdir, uint32_t room, uint32_t max,
+                           uint32_t *count, uint8_t *records, uint32_t records_cap, uint32_t *records_len)
+{
+    (void)caller;
+    (void)hdir;
+    (void)room;
+    (void)max;
+    (void)records;
+    (void)records_cap;
+    *count = 0;
+    *records_len = 0;
+    return ERROR_INVALID_HANDLE;
+}
+
+uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
+{
+    (void)caller;
+    (void)hdir;
+    return ERROR_INVALID_HANDLE;
 }
 
 void os2proc_term_done(const struct gen_caller *caller)

@@ -10,6 +10,7 @@ pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
 | --- | --- |
 | `os2name.h` | `OS2NAME_CCHMAXPATH`, `OS2NAME_CCHMAXPATHCOMP`, `enum os2name_motivo`, `os2name_canonico()`, `os2name_leer()` y `os2name_modo()`. |
 | `os2name.c` | Código neutro. |
+| `os2find.h`, `os2find.c` | Since Spec H10, H10b (D-344, 4): the search handles of a process (`struct os2find_table`), wildcards, attributes and `FILEFINDBUF3` records over `files.list`, for `DosFindFirst`, `DosFindNext` and `DosFindClose`. Rules in the row «H10b: search handles of os2» of `docs/fuentes.md`; host tests in `test/os2name/test_os2find.c`. |
 | `os2path.h`, `os2path.c` | Since Spec H10, H10b (D-344, 1 and 2): the drives of a process (`struct os2path_cwd`), the map of letters to volumes (`struct os2path_map`), the resolver `os2path_resolve()`, the neutral path `os2path_to_neutral()`, and the state of `DosSetCurrentDir`, `DosQueryCurrentDir`, `DosQueryCurrentDisk` and `DosSetDefaultDisk`. Neutral code with no state of its own: `os2` keeps one `os2path_cwd` per process. |
 
 - **Ruta (Spec H7, R1; D-282, D-288):** `files` recibe `/<volumen>/<nombre>`.

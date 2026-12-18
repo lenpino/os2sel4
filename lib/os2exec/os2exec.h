@@ -42,16 +42,22 @@
 #include "os2mem.h"
 #include "gen_cspace.h"
 #include "os_tipos.h"
+#include "os2path.h"
 
 /* Fixed limits of the implementation (not compatibility data). */
 #define OS2EXEC_MAX_MODULOS 32      /* registry entries per boot session */
 #define OS2EXEC_MAX_INSTANCIAS 16   /* modules per process */
 #define OS2EXEC_MAX_DEPS 16         /* imported modules per module */
 #define OS2EXEC_MAX_OBJETOS 16      /* objects per module */
-#define OS2EXEC_MAX_NOMBRE 32       /* canonical name within the volume, terminator included */
-/* A module path for files: the longest volume prefix and a name (Spec H10, H10a). */
-#define OS2EXEC_MAX_RUTA (sizeof OS2EXEC_PREFIJO_MAX - 1u + OS2EXEC_MAX_NOMBRE)
-#define OS2EXEC_PREFIJO_MAX "/bootfs/"   /* the longest of lib/os2name (OS2NAME_VOLUMEN_*) */
+#define OS2EXEC_MAX_NOMBRE 32       /* canonical file name of a module, terminator included */
+/* The directory of a module within its volume, «A\B», without the NUL (Spec H10, H10b; OS2PATH_DIR_MAX). */
+#define OS2EXEC_MAX_DIR OS2PATH_DIR_MAX
+/*
+ * A path of a module: the neutral path for files, «/<volume>/<dir>/<name>»,
+ * or the full OS/2 path «X:\<dir>\<name>» of the search of the EXE, with
+ * room for the NUL (Spec H10, H10a and H10b).
+ */
+#define OS2EXEC_MAX_RUTA (3u + OS2PATH_VOLUME_MAX + OS2EXEC_MAX_DIR + OS2EXEC_MAX_NOMBRE)
 #define OS2EXEC_MAX_LIBPATH 8u      /* entries of LIBPATH (Spec H10, H10a) */
 #define OS2EXEC_MAX_PROCS GEN_OS2_MAX_PROCS   /* live processes: os2_max_procs of servers.toml (D-199) */
 #define OS2EXEC_MAX_HILOS (GEN_MAX_THREADS - 1u)   /* threads per process: max_threads - 1 (D-208) */
@@ -177,11 +183,16 @@ struct os2exec_ops {
      * module bytes (os2_module_space of servers.toml; 0 bytes: no module
      * loads, NO_MEMORY), and LIBPATH, the entries of the form «X:\» ending
      * in 0 (libpath of servers.toml); 0 or an empty list is the root of the
-     * bootfs alone (D-149).
+     * bootfs alone (D-149). Since Spec H10, H10b (D-344, 6), the entry «.»
+     * is the current directory of the process being created
+     * (os2exec_config, unidad_actual and dir_actual); and drive_volume is
+     * the map of letters of the image (gen_drive_volume, 26 entries, A:
+     * first, 0 without a volume), or 0 for D-288.
      */
     uint8_t *reserva;
     uint32_t reserva_tam;
     const char *const *libpath;
+    const char *const *drive_volume;
 };
 
 /* Parameters of os2exec_crear. */
@@ -206,6 +217,15 @@ struct os2exec_config {
      * a parent, which gets 0 to 2 towards the console (D-126).
      */
     os_procid_t padre;
+    /*
+     * Spec H10, H10b (D-344, 2 and 6): the current drive of the new process
+     * («C» if 0) and the current directory of that drive, dir_actual_len
+     * bytes without the leading «\»: the entry «.» of LIBPATH during the
+     * creation. For a child, the ones of its parent at the call.
+     */
+    char unidad_actual;
+    const char *dir_actual;
+    uint32_t dir_actual_len;
 };
 
 /* Startup state of a process (Spec S6b, «Bloque de arranque y trampolín»). */
@@ -220,6 +240,8 @@ struct os2exec_error {
     enum os_status estado;
     const char *detalle;                /* static text; 0 if there was no failure */
     char modulo[OS2EXEC_MAX_NOMBRE];    /* module concerned, or empty */
+    char dir[OS2EXEC_MAX_DIR];          /* its directory within the volume (Spec H10, H10b), dir_len bytes */
+    uint32_t dir_len;
     uint32_t valor;                     /* ordinal, object or LX error, per detalle */
     uint32_t direccion;                 /* base found of a misaligned 16:16 object (D-277, 4), or 0 */
     char unidad;                        /* drive of modulo (Spec H10, H10a): «D» unless known */
@@ -245,9 +267,16 @@ struct os2exec_objeto {
 };
 
 struct os2exec_modulo {
-    char ruta[OS2EXEC_MAX_NOMBRE];      /* canonical name within its volume, upper case */
+    char ruta[OS2EXEC_MAX_NOMBRE];      /* canonical file name, upper case */
     uint32_t ruta_len;
     char unidad;                        /* drive of its volume (Spec H10, H10a) */
+    /*
+     * Spec H10, H10b: its directory within the volume, «A\B» in upper case,
+     * dir_len bytes; 0 bytes for the root. Its OS/2 path is
+     * «<unidad>:\<dir>\<ruta>» (os2exec_ruta_completa).
+     */
+    char dir[OS2EXEC_MAX_DIR];
+    uint32_t dir_len;
     uint64_t archivo;                   /* identity of its file (files.hold; D-343, 7) */
     /*
      * Its bytes in the reserve (Spec H10, H10a), or 0: an EXE without
@@ -360,6 +389,10 @@ struct os2exec_proc {
      */
     uint32_t n_retenidos;
     uint8_t retenidos[2u * OS2EXEC_MAX_INSTANCIAS];
+    /* Spec H10, H10b: «.» of LIBPATH, valid only during os2exec_crear (os2exec_config). */
+    char carga_unidad;
+    const char *carga_dir;
+    uint32_t carga_dir_len;
     uint32_t en_term;                   /* 1 once thread 1 restarts for the exit routines */
     uint32_t foco_senales;              /* count of DosSetSignalExceptionFocus (Spec H7b, R4; D-304) */
     /*
@@ -400,8 +433,10 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc);
 
 /*
  * Loads the EXE ruta (len bytes, without terminator: a name of the bootfs
- * root, or since Spec H10 (H10a) a canonical path «/<volume>/<name>») and its
- * DLLs, searched in LIBPATH, into the space of p: holds on behalf of p, each
+ * root; since Spec H10 (H10a) a neutral path «/<volume>/<name>», on the first
+ * letter of that volume; since H10b a full OS/2 path «X:\<dir>\<name>», on
+ * its letter, the form of os2exec_buscar_exe; the last two with
+ * subdirectories) and its DLLs, searched in LIBPATH, into the space of p: holds on behalf of p, each
  * before its file is read, reads, registry, instances, reservations, pages
  * and fixups (Spec S6b, «Carga de una instancia»). Returns OK or the
  * internal status of the failure, with its detail in *e: NOT_FOUND (module,
@@ -781,18 +816,28 @@ enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e);
 /*
  * Search of the EXE of DosExecPgm (Spec H7, R2; cp1.inf, toc:453; D-291, 3).
  * If nombre (len bytes, without its NUL) is fully qualified («:» or «\» in
- * the second position) it is the only candidate; otherwise the current
- * directory (C:\, D-254, 4) and then every entry of path (the value of PATH
- * of the parent, path_len bytes, entries separated by «;»), in that order.
- * Each candidate goes through os2name_canonico and files.exists. Returns 0
- * with the path for os2exec_crear in boot (*boot_len bytes, at most
- * OS2EXEC_MAX_RUTA - 1): the name alone in the bootfs, as before, and the
- * canonical path «/<volume>/<name>» in any other volume (Spec H10, H10a;
- * D-343, 4); or 2 (ERROR_FILE_NOT_FOUND). A name longer than
- * OS2EXEC_MAX_NOMBRE - 1 is not a candidate.
+ * the second position) it is the only candidate; otherwise the name in the
+ * drives cwd of the caller (Spec H10, H10b; D-344, 1: relative to its
+ * current directory, C:\ for a process without a change) and then every
+ * entry of path (the value of PATH of the parent, path_len bytes, entries
+ * separated by «;»), in that order. Each candidate is resolved with
+ * os2path_resolve (the map of x->ops->drive_volume) and goes to
+ * files.exists. Returns 0 with the full OS/2 path for os2exec_crear in boot
+ * (*boot_len bytes, at most OS2EXEC_MAX_RUTA - 1), or 2
+ * (ERROR_FILE_NOT_FOUND). A file name longer than OS2EXEC_MAX_NOMBRE - 1 is
+ * not a candidate.
  */
-uint32_t os2exec_buscar_exe(struct os2exec *x, const char *nombre, uint32_t len, const char *path, uint32_t path_len,
-                            char *boot, uint32_t *boot_len);
+uint32_t os2exec_buscar_exe(struct os2exec *x, const struct os2path_cwd *cwd, const char *nombre, uint32_t len,
+                            const char *path, uint32_t path_len, char *boot, uint32_t *boot_len);
+
+/* The map of letters of x (x->ops->drive_volume, or D-288 without one). */
+struct os2path_map os2exec_mapa(const struct os2exec *x);
+
+/*
+ * The OS/2 path of the module m, «<unidad>:\<dir>\<ruta>», in buf (cap
+ * bytes, without a NUL): its length, or 0 if it does not fit.
+ */
+uint32_t os2exec_ruta_completa(const struct os2exec_modulo *m, char *buf, uint32_t cap);
 
 /* Name of the module for the logs: canonical path without extension. */
 void os2exec_nombre_corto(const struct os2exec_modulo *m, const char **nombre, size_t *len);

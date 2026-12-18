@@ -67,3 +67,18 @@ Objeto `0020h` (compartido); DLL con `EIP OBJECT #` ≠ 0 sin `00000004h` o sin 
 ## Terminación de DLL (Spec S13, R1)
 
 `os2exec_detener` es la detención de la fase 1 (D-251, 4 y 5): `task.stop_thread` de cada hilo que no esté libre ni detenido, con el hilo 1 al final, y `time.drop` de su índice de TCB (D-252: sin responder; `NOT_FOUND` es un resultado esperado). Devuelve las fichas de `DosWaitThread` pendientes para descartarlas sin responder y deja los hilos en `OS2EXEC_HILO_DETENIDO`. No incrementa la generación ni libera pila, bloque TIB ni regiones: no es el fin de un hilo (`os2exec_hilo_salir`). `os2exec_reiniciar_uno` reinicia el hilo 1 detenido con `vmctl.epoch_clear` de su ranura, `task.create_thread` sobre la ranura detenida y `task.start_thread`; su `thread_start` siguiente da EIP = `DOS_TERM_ENTRY` (ordinal privado `0xFFF6` de DOSCALLS, en `p->eip_term`, 0 si falta) y ESP = tope de la pila del EXE. `p->llamadas` cuenta las rutinas de inicialización llamadas, incluida la que falló (D-250, 7): `n_init` tras `start_done`, la posición de `hmod` más 1 tras `start_fail` y 0 antes. `os2exec_entrada_de_hmod` da la rutina de entrada de una DLL del registro. La lista y sus fases están en `lib/os2term`, que `lib/os2exec` no enlaza.
+
+## Spec H10, H10b: directories (D-344, 1, 2 and 6)
+
+- A module keeps its drive, its directory within the volume (`dir`, upper
+  case, `\` between components) and its file name; its OS/2 path is
+  `os2exec_ruta_completa()` (`DosQueryModuleName`, the path after the
+  environment). The identity of a module stays its file (D-343, 7).
+- `os2exec_buscar_exe()` resolves every candidate with `lib/os2name/os2path`
+  against the drives of the caller, and gives the full OS/2 path; the load
+  takes that path, a bootfs name of the startup list, or a neutral path.
+- The volumes of the letters come from `ops->drive_volume` (the map of the
+  image, `gen_drive_volume`), D-288 without one. The entry `.` of LIBPATH is
+  the current directory of the process being created
+  (`os2exec_config.unidad_actual` and `dir_actual`, the ones of the parent
+  at the call).

@@ -96,7 +96,7 @@
 #define CAUSA_CRITICA 4u
 
 static struct os2exec x;
-static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0, { 0 } };
+static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_MONITOR, 0, 0, 0, 0, 0, { 0 }, 0, 0, 0 };
 static unsigned caso_actual;
 
 static void falla(const char *motivo, uint64_t valor) __attribute__((noreturn));

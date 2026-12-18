@@ -71,6 +71,15 @@ enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t 
                                  uint32_t *largo);
 
 /*
+ * Spec H10, H10b (D-344, 1): reads the string at addr as os2name_leer, and
+ * gives its bytes as they are, without the NUL, in out (OS2NAME_CCHMAXPATH
+ * bytes) and *largo: the name that os2 resolves. OS2NAME_OK, OS2NAME_LARGO
+ * without a NUL within CCHMAXPATH bytes, or OS2NAME_FALLA.
+ */
+enum os2name_motivo os2name_read_raw(int (*leer)(uint32_t addr, void *buf, uint32_t n), uint32_t addr, char *out,
+                                     uint32_t *largo);
+
+/*
  * fsOpenMode, already checked by the bits table of the map, to the neutral
  * mode of objref.open (idl/core/objref.toml, D-281): access 0, 1 and 2 ->
  * read, write, both; sharing 1 to 4 -> deny both, deny write, deny read,

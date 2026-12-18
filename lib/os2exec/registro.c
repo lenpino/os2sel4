@@ -123,46 +123,79 @@ int os2exec_mod_de_hmod(const struct os2exec *x, uint32_t hmod)
 #define RESERVA_GRANO 8u
 #define MODO_RETENCION (GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_DENY_WRITE)
 
-_Static_assert(sizeof OS2NAME_VOLUMEN_C <= sizeof OS2EXEC_PREFIJO_MAX &&
-                   sizeof OS2NAME_VOLUMEN_D <= sizeof OS2EXEC_PREFIJO_MAX &&
-                   sizeof OS2NAME_VOLUMEN_E <= sizeof OS2EXEC_PREFIJO_MAX,
-               "OS2EXEC_PREFIJO_MAX is the longest volume prefix");
+/* D-288: the map of an image without drives in servers.toml. */
+static const char *const volumenes_d288[OS2PATH_DRIVES] = { 0, 0, "ram", "bootfs", "disk" };
 
-/* Volume prefix of a drive (lib/os2name: D-288 and D-332, 7), or 0. */
-static const char *prefijo_de(char unidad)
+struct os2path_map os2exec_mapa(const struct os2exec *x)
 {
-    switch (mayuscula(unidad)) {
-    case 'C':
-        return OS2NAME_VOLUMEN_C;
-    case 'D':
-        return OS2NAME_VOLUMEN_D;
-    case 'E':
-        return OS2NAME_VOLUMEN_E;
-    default:
-        return 0;
-    }
+    struct os2path_map m = { x->ops->drive_volume != 0 ? x->ops->drive_volume : volumenes_d288 };
+
+    return m;
 }
 
-/* Drive of the canonical path ruta and the length of its volume prefix, or 0. */
-static char unidad_de(const char *ruta, size_t len, uint32_t *plen)
+/* Volume of a drive in the map of x (Spec H10, H10b), or 0. */
+static const char *volumen_de(const struct os2exec *x, char unidad)
 {
-    static const struct {
-        char unidad;
-        const char *prefijo;
-    } volumenes[] = { { 'C', OS2NAME_VOLUMEN_C }, { 'D', OS2NAME_VOLUMEN_D }, { 'E', OS2NAME_VOLUMEN_E } };
-    uint32_t i, k;
+    struct os2path_map m = os2exec_mapa(x);
+    char u = mayuscula(unidad);
 
-    for (i = 0; i < sizeof volumenes / sizeof volumenes[0]; i++) {
-        const char *pre = volumenes[i].prefijo;
+    return u >= 'A' && u <= 'Z' ? m.volume[u - 'A'] : 0;
+}
 
-        for (k = 0; pre[k] != 0 && k < len && ruta[k] == pre[k]; k++)
-            ;
-        if (pre[k] == 0) {
-            *plen = k;
-            return volumenes[i].unidad;
-        }
-    }
-    return 0;
+/*
+ * The neutral path of a module for files, «/<volume>[/<dir>]/<name>», in
+ * camino (OS2EXEC_MAX_RUTA bytes): its length, or 0 for a drive without a
+ * volume. dir uses «\» between its components.
+ */
+static uint32_t camino_de(const struct os2exec *x, char unidad, const char *dir, uint32_t dlen, const char *nombre,
+                          uint32_t nlen, char camino[OS2EXEC_MAX_RUTA])
+{
+    const char *v = volumen_de(x, unidad);
+    uint32_t n = 0, k;
+
+    if (v == 0)
+        return 0;
+    camino[n++] = '/';
+    for (k = 0; v[k] != 0 && k < OS2PATH_VOLUME_MAX; k++)
+        camino[n++] = v[k];
+    if (dlen > 0)
+        camino[n++] = '/';
+    for (k = 0; k < dlen && k < OS2EXEC_MAX_DIR; k++)
+        camino[n++] = dir[k] == '\\' ? '/' : dir[k];
+    camino[n++] = '/';
+    for (k = 0; k < nlen && k < OS2EXEC_MAX_NOMBRE - 1u; k++)
+        camino[n++] = nombre[k];
+    return n;
+}
+
+/* The directory of a module in upper case (dst, OS2EXEC_MAX_DIR bytes) with «\»: its length, or -1. */
+static int32_t copiar_dir(char dst[OS2EXEC_MAX_DIR], const char *dir, uint32_t len)
+{
+    uint32_t i;
+
+    if (len > OS2EXEC_MAX_DIR)
+        return -1;
+    for (i = 0; i < len; i++)
+        dst[i] = dir[i] == '/' ? '\\' : mayuscula(dir[i]);
+    return (int32_t)len;
+}
+
+uint32_t os2exec_ruta_completa(const struct os2exec_modulo *m, char *buf, uint32_t cap)
+{
+    uint32_t n = 3u + m->dir_len + (m->dir_len > 0) + m->ruta_len, k = 0, i;
+
+    if (n > cap)
+        return 0;
+    buf[k++] = m->unidad;
+    buf[k++] = ':';
+    buf[k++] = '\\';
+    for (i = 0; i < m->dir_len; i++)
+        buf[k++] = m->dir[i];
+    if (m->dir_len > 0)
+        buf[k++] = '\\';
+    for (i = 0; i < m->ruta_len; i++)
+        buf[k++] = m->ruta[i];
+    return n;
 }
 
 /*
@@ -247,42 +280,54 @@ static enum os_status leer_modulo(struct os2exec *x, struct os2exec_proc *p, str
 }
 
 /*
- * Holds the module ruta (canonical name, rlen bytes) on behalf of p: the
- * volume of unidad for an EXE, each entry of LIBPATH in order for a DLL
- * (D-343, 7; without LIBPATH, the root of the bootfs, D-149). A candidate
- * that its volume does not have (NOT_FOUND, NO_VOLUME, NAME_RANGE or
- * INVALID_NAME) gives the next one; any other failure ends the search. On
- * OK, *unidad is the drive of the file held.
+ * Holds the module ruta (canonical name, rlen bytes) on behalf of p: in
+ * the directory *dir (*dlen bytes) of the volume of *unidad for an EXE, each
+ * entry of LIBPATH in order for a DLL (D-343, 7; without LIBPATH, the root
+ * of the bootfs, D-149; since Spec H10, H10b, «.» is the current directory
+ * of p during its creation, D-344, 6). A candidate that its volume does not
+ * have (NOT_FOUND, PATH_NOT_FOUND, NO_VOLUME, NAME_RANGE or INVALID_NAME)
+ * gives the next one; any other failure ends the search. On OK, *unidad,
+ * *dir and *dlen are the drive and the directory of the file held.
  */
 static enum os_status retener(struct os2exec *x, struct os2exec_proc *p, uint32_t tipo, const char *ruta,
-                              uint32_t rlen, char *unidad, uint32_t *hold, uint64_t *archivo, uint64_t *tam,
-                              struct os2exec_error *e)
+                              uint32_t rlen, char *unidad, const char **dir, uint32_t *dlen, uint32_t *hold,
+                              uint64_t *archivo, uint64_t *tam, struct os2exec_error *e)
 {
     static const char *const raiz[] = { "D:\\", 0 };
     const struct os2exec_ops *o = x->ops;
     const char *const *lp = tipo == LX_DLL && o->libpath != 0 && o->libpath[0] != 0 ? o->libpath : raiz;
     char camino[OS2EXEC_MAX_RUTA];
-    uint32_t i, k, n;
+    uint32_t i, n;
     enum os_status st;
 
     for (i = 0; i < OS2EXEC_MAX_LIBPATH && lp[i] != 0; i++) {
-        char u = tipo == LX_EXE ? *unidad : lp[i][0];
-        const char *pre = prefijo_de(u);
+        char u = lp[i][0];
+        const char *d = "";
+        uint32_t dl = 0;
 
-        if (pre == 0)
+        if (tipo == LX_EXE) {
+            u = *unidad;
+            d = *dir;
+            dl = *dlen;
+        } else if (lp[i][0] == '.' && lp[i][1] == 0) {
+            u = p->carga_unidad;
+            d = p->carga_dir;
+            dl = p->carga_dir_len;
+        }
+        if ((n = camino_de(x, u, d, dl, ruta, rlen, camino)) == 0)
             continue;   /* not a drive of a volume: no file there */
-        for (n = 0; pre[n] != 0; n++)
-            camino[n] = pre[n];
-        for (k = 0; k < rlen; k++)
-            camino[n + k] = ruta[k];
         p->retenciones++;
-        st = o->files_hold(o->ctx, p->proc, MODO_RETENCION, camino, n + k, hold, archivo, tam);
+        st = o->files_hold(o->ctx, p->proc, MODO_RETENCION, camino, n, hold, archivo, tam);
+        e->unidad = mayuscula(u);
+        e->dir_len = (uint32_t)copiar_dir(e->dir, d, dl);
         if (st == OS_OK) {
             *unidad = mayuscula(u);
+            *dir = d;
+            *dlen = dl;
             return OS_OK;
         }
-        e->unidad = mayuscula(u);
-        if (st != OS_NOT_FOUND && st != OS_NO_VOLUME && st != OS_NAME_RANGE && st != OS_INVALID_NAME)
+        if (st != OS_NOT_FOUND && st != OS_PATH_NOT_FOUND && st != OS_NO_VOLUME && st != OS_NAME_RANGE &&
+            st != OS_INVALID_NAME)
             return fallar(e, st, det_retencion, ruta, rlen, 0);
         if (tipo == LX_EXE)
             break;
@@ -460,23 +505,55 @@ static enum os_status poblar(struct os2exec *x, struct os2exec_proc *p, struct o
  * otherwise the file is held on behalf of p before any byte is read, and
  * the registry entry of that file is reused, or read again for an EXE
  * without bytes, or registered if the file is new. nombre is a module name
- * (an import, or an EXE of the bootfs root) or, for an EXE, a canonical path
- * «/<volume>/<name>».
+ * (an import, or an EXE of the bootfs root) or, for an EXE, a path of the
+ * forms of os2exec_cargar.
  */
 static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const char *nombre, size_t len,
                                 uint32_t tipo, uint32_t *idx, struct os2exec_error *e)
 {
-    char ruta[OS2EXEC_MAX_NOMBRE], unidad = 'D';
-    uint32_t rlen, i, plen = 0, hold = 0;
+    char ruta[OS2EXEC_MAX_NOMBRE], unidad = 'D', dir[OS2EXEC_MAX_DIR];
+    const char *pdir = dir;
+    uint32_t rlen, i, hold = 0, dlen = 0;
     uint64_t archivo = 0, tam = 0;
     struct os2exec_modulo *m;
     enum os_status st;
+    int32_t dl;
 
+    e->dir_len = 0;
     if (tipo == LX_EXE && len > 0 && nombre[0] == '/') {
-        if ((unidad = unidad_de(nombre, len, &plen)) == 0)
+        /* A neutral path: the first letter of its volume (Spec H10, H10a). */
+        struct os2path_map mapa = os2exec_mapa(x);
+        size_t v;
+
+        for (v = 1; v < len && nombre[v] != '/'; v++)
+            ;
+        for (unidad = 0, i = 0; i < OS2PATH_DRIVES && unidad == 0 && v < len; i++) {
+            const char *vol = mapa.volume[i];
+            size_t k;
+
+            for (k = 0; vol != 0 && vol[k] != 0 && k + 1 < v && nombre[k + 1] == vol[k]; k++)
+                ;
+            if (vol != 0 && vol[k] == 0 && k + 1 == v)
+                unidad = (char)('A' + i);
+        }
+        if (unidad == 0)
             return fallar(e, OS_INVALID_ARGUMENT, "nombre de módulo", nombre, len, 0);
-        nombre += plen;
-        len -= plen;
+        nombre += v + 1;
+        len -= v + 1;
+    } else if (tipo == LX_EXE && len >= 3 && nombre[1] == ':' && nombre[2] == '\\') {
+        /* A full OS/2 path (Spec H10, H10b): the form of os2exec_buscar_exe. */
+        unidad = mayuscula(nombre[0]);
+        nombre += 3;
+        len -= 3;
+    }
+    for (i = (uint32_t)len; i > 0 && nombre[i - 1] != '/' && nombre[i - 1] != '\\'; i--)
+        ;
+    if (tipo == LX_EXE && i > 0) {
+        if ((dl = copiar_dir(dir, nombre, i - 1)) < 0)
+            return fallar(e, OS_INVALID_ARGUMENT, "nombre de módulo", nombre, len, 0);
+        dlen = (uint32_t)dl;
+        nombre += i;
+        len -= i;
     }
     e->unidad = unidad;
     if ((rlen = canonica(ruta, nombre, len, tipo == LX_DLL)) == 0)
@@ -492,9 +569,8 @@ static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const
         return fallar(e, OS_NO_MEMORY, "registro lleno", ruta, rlen, OS2EXEC_MAX_MODULOS);
     if (p->n_retenidos == sizeof p->retenidos)
         return fallar(e, OS_QUOTA_EXCEEDED, "retenciones", ruta, rlen, (uint32_t)sizeof p->retenidos);
-    if ((st = retener(x, p, tipo, ruta, rlen, &unidad, &hold, &archivo, &tam, e)) != OS_OK)
+    if ((st = retener(x, p, tipo, ruta, rlen, &unidad, &pdir, &dlen, &hold, &archivo, &tam, e)) != OS_OK)
         return st;
-    e->unidad = unidad;
     for (i = 0; i < x->nmod && x->mod[i].archivo != archivo; i++)
         ;
     if (i < x->nmod) {
@@ -510,6 +586,7 @@ static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const
         if ((st = poblar(x, p, m, tipo, 1, hold, tam, ruta, rlen, e)) != OS_OK)
             return st;
         m->unidad = unidad;
+        m->dir_len = (uint32_t)copiar_dir(m->dir, pdir, dlen);
         m->archivo = archivo;
         i = x->nmod++;
     }
@@ -615,6 +692,9 @@ struct os2exec_proc *os2exec_proc_nuevo(struct os2exec *x, os_procid_t proc)
         p->foco_senales = 0;
         p->retenciones = 0;
         p->n_retenidos = 0;
+        p->carga_unidad = 'C';   /* Spec H10, H10b: «.» of LIBPATH, C:\ unless os2exec_crear says otherwise */
+        p->carga_dir = "";
+        p->carga_dir_len = 0;
         arena_init_global(&p->arena, &x->global);
         p->vm.ctx = p;
         p->vm.reserve = vm_reserve;

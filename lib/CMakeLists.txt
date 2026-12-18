@@ -77,7 +77,7 @@ target_include_directories(os2sel4_os2tick PUBLIC os2tick ${OS2SEL4_GEN}/include
 
 # File names and open modes of DosOpen in the OS/2 facade (Spec S12, R4; Spec
 # H7, R1): the monitor. Neutral code.
-add_library(os2name STATIC os2name/os2name.c)
+add_library(os2name STATIC os2name/os2name.c os2name/os2path.c os2name/os2find.c)   # os2path, os2find: Spec H10, H10b
 target_include_directories(os2name PUBLIC os2name ${OS2SEL4_GEN}/include)
 add_library(os2bloque STATIC os2bloque/os2bloque.c)
 target_include_directories(os2bloque PUBLIC os2bloque)

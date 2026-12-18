@@ -420,3 +420,135 @@ errors = ["ERROR_INVALID_SIGNAL_NUMBER"]
 in = [
   { name = "signal", type = "u32" },
 ]
+
+# --- Directories and paths (Spec H10, H10b; D-344) ---------------------------
+# The current drive and the current directory of each drive are state of the
+# process, kept by the personality (D-344, 1); the process is the one of the
+# caller, never a value of the guest. Names are the bytes the program wrote,
+# without the NUL; the resolution has no I/O (lib/os2name/os2path).
+
+# The name of DosOpen (D-344, 1): the monitor reads it from the guest and asks
+# here, then calls objects. reason is the enum os2name_motivo of the
+# resolution (the conversion monitor.file_name gives it to the map, which
+# declares its APIRET); with reason 0, path is the neutral path for files.
+# use: 0 a file, 1 a directory, 2 a pattern (enum os2path_use).
+[[op]]
+name = "resolve"
+id = 21
+reply = true
+errors = []
+in = [
+  { name = "use",  type = "u32" },
+  { name = "name", type = "bytes", max = 260 },
+]
+out = [
+  { name = "reason", type = "u32" },
+  { name = "path",   type = "bytes", max = 264 },
+]
+
+# DosSetCurrentDir (D-344, 1): files.exists says whether the target exists and
+# is a directory before anything changes. A path that does not exist or is
+# not a directory gives 3 and the state stays (observed, H10 R1); any other
+# failure of files keeps its own status (fuentes.md, «H10b: the resolver of
+# os2»).
+[[op]]
+name = "set_current_dir"
+id = 22
+reply = true
+errors = ["ERROR_PATH_NOT_FOUND", "ERROR_INVALID_DRIVE", "ERROR_INVALID_NAME", "ERROR_FILENAME_EXCED_RANGE",
+          "ERROR_NOT_DOS_DISK", "ERROR_ACCESS_DENIED", "ERROR_SHARING_VIOLATION"]
+in = [
+  { name = "name", type = "bytes", max = 260 },
+]
+
+# DosQueryCurrentDir: the directory of disk (0 the current drive, 1 = A: to
+# 26 = Z:) without the letter and without the leading «\», with its NUL,
+# because the map gives no length to the guest. DOSCALLS applies the rules
+# of the buffer of the program (guest/doscalls/dirs.c).
+[[op]]
+name = "query_current_dir"
+id = 23
+reply = true
+errors = ["ERROR_INVALID_DRIVE"]
+in = [
+  { name = "disk", type = "u32" },
+]
+out = [
+  { name = "dir", type = "bytes", max = 257 },
+]
+
+# DosQueryCurrentDisk: disk is the current drive (1 = A:); logical has bit
+# n - 1 set for every drive n with a volume in the map of the image.
+[[op]]
+name = "query_current_disk"
+id = 24
+reply = true
+errors = []
+out = [
+  { name = "disk",    type = "u32" },
+  { name = "logical", type = "u32" },
+]
+
+# DosSetDefaultDisk: 0, or 15 for 0, a number over 26 or a drive without a
+# volume.
+[[op]]
+name = "set_default_disk"
+id = 25
+reply = true
+errors = ["ERROR_INVALID_DRIVE"]
+in = [
+  { name = "disk", type = "u32" },
+]
+
+# DosFindFirst and DosFindNext (D-344, 4): the personality keeps the search
+# handles of each process (lib/os2name/os2find), applies wildcards and
+# attributes over files.list, and builds the FILEFINDBUF3 records. Each call
+# gives at most max records in at most room bytes and in one message;
+# DOSCALLS concatenates the calls for the buffer of the program. hdir is
+# HDIR_SYSTEM (1) or HDIR_CREATE (0xFFFFFFFF). The handles of a process go
+# with it.
+[[op]]
+name = "find_first"
+id = 26
+reply = true
+errors = ["ERROR_FILE_NOT_FOUND", "ERROR_PATH_NOT_FOUND", "ERROR_INVALID_DRIVE", "ERROR_INVALID_HANDLE",
+          "ERROR_NO_MORE_FILES", "ERROR_NOT_DOS_DISK", "ERROR_BUFFER_OVERFLOW", "ERROR_NO_MORE_SEARCH_HANDLES",
+          "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_NAME", "ERROR_ACCESS_DENIED", "ERROR_SHARING_VIOLATION"]
+in = [
+  { name = "hdir",    type = "u32" },
+  { name = "attr",    type = "u32" },
+  { name = "room",    type = "u32" },
+  { name = "max",     type = "u32" },
+  { name = "pattern", type = "bytes", max = 260 },
+]
+out = [
+  { name = "handle",  type = "u32" },
+  { name = "count",   type = "u32" },
+  { name = "records", type = "bytes", max = 440 },
+]
+
+[[op]]
+name = "find_next"
+id = 27
+reply = true
+errors = ["ERROR_PATH_NOT_FOUND", "ERROR_INVALID_DRIVE", "ERROR_INVALID_HANDLE", "ERROR_NO_MORE_FILES",
+          "ERROR_NOT_DOS_DISK", "ERROR_BUFFER_OVERFLOW", "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_NAME",
+          "ERROR_ACCESS_DENIED", "ERROR_SHARING_VIOLATION"]
+in = [
+  { name = "hdir", type = "u32" },
+  { name = "room", type = "u32" },
+  { name = "max",  type = "u32" },
+]
+out = [
+  { name = "count",   type = "u32" },
+  { name = "records", type = "bytes", max = 440 },
+]
+
+[[op]]
+name = "find_close"
+id = 28
+reply = true
+errors = ["ERROR_INVALID_HANDLE"]
+in = [
+  { name = "hdir", type = "u32" },
+]

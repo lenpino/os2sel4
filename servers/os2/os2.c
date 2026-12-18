@@ -98,6 +98,7 @@
 #include "gen_console_client.h"
 #include "gen_cspace.h"
 #include "gen_errors.h"
+#include "gen_files_client.h"
 #include "gen_objects_client.h"
 #include "gen_os2mem_demux.h"
 #include "gen_os2proc_demux.h"
@@ -109,8 +110,10 @@
 #include "gen_vmctl_client.h"
 #include "os2bloque.h"
 #include "os2exec.h"
+#include "os2find.h"
 #include "os2hijos.h"
 #include "os2mem.h"
+#include "os2path.h"
 #include "os2sem.h"
 #include "os2term.h"
 #include "kal42_boot.h"
@@ -235,6 +238,14 @@ static uint32_t soltar_esperas_de_hijos(uint64_t procid)
  * the end of the reply that brought it.
  */
 static struct os2term terms[OS2EXEC_MAX_PROCS];
+/*
+ * Spec H10, H10b (D-344, 1, 2 and 4): the drives and the search handles of
+ * each process slot. The single loop serializes every change and every
+ * resolution, so the threads of a process see a whole state.
+ */
+static struct os2path_cwd cwds[OS2EXEC_MAX_PROCS];
+static struct os2find_table finds[OS2EXEC_MAX_PROCS];
+static const struct os2path_map mapa = { gen_drive_volume };
 static struct fin causas[OS2EXEC_MAX_PROCS];
 static enum { EV_NINGUNO, EV_INTERRUMPIDA, EV_LIBERAR, EV_FALLO } eventos[OS2EXEC_MAX_PROCS];
 static uint32_t ejecutadas[OS2EXEC_MAX_PROCS];   /* routines logged (D-228) */
@@ -580,6 +591,7 @@ static void terminar(struct os2exec_proc *p, const struct fin *f)
         kal42_puts("\n");
     }
     os2term_init(&terms[slot]);
+    os2find_init(&finds[slot]);   /* Spec H10, H10b (D-344, 4): its search handles go with it */
     eventos[slot] = EV_NINGUNO;
     ejecutadas[slot] = 0;
     for (i = 0; i < nfichas; i++)
@@ -1347,6 +1359,278 @@ uint32_t os2proc_ack_signal(const struct gen_caller *caller, uint32_t signal)
     return os2exec_confirmar_senal(signal);
 }
 
+/* --- Directories and paths (Spec H10, H10b; D-344) ------------------------------------- */
+
+/*
+ * The drives and the searches of a new process q (D-344, 2): a copy of the
+ * drives of its parent p at the call of DosExecPgm, or C:\ without one; no
+ * search open.
+ */
+static void estado_inicial(const struct os2exec_proc *q, const struct os2exec_proc *p)
+{
+    uint32_t k = (uint32_t)(q - x.procs);
+
+    if (p != 0)
+        cwds[k] = cwds[p - x.procs];
+    else if (os2path_cwd_init(&cwds[k], &mapa) != 0)
+        kal42_puts("os2: mapa de unidades sin C:\n");   /* not reached: stubgen refuses it */
+    os2find_init(&finds[k]);
+}
+
+/*
+ * The form of the path of an EXE for the log lines «os2: execpgm» and
+ * «os2: medida execpgm», as before H10b: the name alone at the root of the
+ * bootfs (D-149), the neutral path elsewhere (H10a). Its length in v.
+ */
+static uint32_t vista_de(const char *full, uint32_t len, char *v)
+{
+    uint32_t i, n;
+    const char *vol = len >= 3 && full[0] >= 'A' && full[0] <= 'Z' ? mapa.volume[full[0] - 'A'] : 0;
+    static const char bootfs[] = "bootfs";
+
+    for (i = 3; i < len && full[i] != '\\'; i++)
+        ;
+    for (n = 0; vol != 0 && n < sizeof bootfs && vol[n] == bootfs[n]; n++)
+        ;
+    if (n == sizeof bootfs && i == len) {
+        for (n = 0; n + 3 < len; n++)
+            v[n] = full[n + 3];
+        return n;
+    }
+    n = os2path_to_neutral(&mapa, full, len, v);
+    if (n == 0) {
+        for (n = 0; n < len; n++)
+            v[n] = full[n];
+    }
+    return n;
+}
+
+/* A reason of the resolver as the APIRET of a directory or a pattern (fuentes.md, «H10b: the resolver of os2»). */
+static uint32_t apiret_de_motivo(enum os2name_motivo m)
+{
+    switch (m) {
+    case OS2NAME_UNIDAD:
+        return ERROR_INVALID_DRIVE;
+    case OS2NAME_CARACTER:
+        return ERROR_INVALID_NAME;
+    case OS2NAME_LARGO:
+        return ERROR_FILENAME_EXCED_RANGE;
+    case OS2NAME_VACIO:
+    case OS2NAME_COMODIN:
+        return ERROR_FILE_NOT_FOUND;
+    case OS2NAME_DIRECTORIO:
+        return ERROR_ACCESS_DENIED;
+    default:
+        return ERROR_PATH_NOT_FOUND;
+    }
+}
+
+/*
+ * A status of files as an APIRET of a directory: 3 for a path that does not
+ * exist (D-344, 1); the others keep their own status, with the APIRET of the
+ * status_map of DosOpen (api/doscalls.toml); 26 for any other, provisional.
+ */
+static uint32_t apiret_de_files(enum os_status st)
+{
+    switch (st) {
+    case OS_OK:
+        return 0;
+    case OS_NOT_FOUND:
+    case OS_PATH_NOT_FOUND:
+    case OS_INVALID_ARGUMENT:
+        return ERROR_PATH_NOT_FOUND;
+    case OS_NO_VOLUME:
+        return ERROR_INVALID_DRIVE;
+    case OS_NAME_RANGE:
+        return ERROR_FILENAME_EXCED_RANGE;
+    case OS_INVALID_NAME:
+        return ERROR_INVALID_NAME;
+    case OS_ACCESS_DENIED:
+        return ERROR_ACCESS_DENIED;
+    case OS_BUSY:
+        return ERROR_SHARING_VIOLATION;
+    default:
+        return ERROR_NOT_DOS_DISK;
+    }
+}
+
+/* The first implementer of files (an image has at most one), or 32. */
+static uint32_t servidor_files(void)
+{
+    static const uint32_t implementan = GEN_IMPLEMENTS_FILES;   /* a variable: -Wtype-limits with 0 */
+    uint32_t s;
+
+    for (s = 0; s < 32 && !(implementan & (1u << s)); s++)
+        ;
+    return s;
+}
+
+/* files.list for lib/os2name/os2find. */
+static uint32_t listar(void *ctx, const char *dir, uint32_t dlen, uint32_t *cursor, struct os2find_entry *e,
+                       uint32_t *end)
+{
+    uint32_t s = servidor_files(), next = *cursor;
+    uint8_t nombre[OS2FIND_NAME_MAX];
+    enum os_status st;
+
+    (void)ctx;
+    *end = 1;
+    if (s == 32)
+        return ERROR_PATH_NOT_FOUND;   /* an image without files has no volumes */
+    st = gen_files_list(s, *cursor, dir, dlen, &next, end, &e->attr, &e->size, &e->allocated, &e->date, &e->time,
+                        nombre, sizeof nombre, &e->name_len);
+    if (st != OS_OK)
+        return apiret_de_files(st);
+    for (uint32_t i = 0; i < e->name_len && i < OS2FIND_NAME_MAX; i++)
+        e->name[i] = (char)nombre[i];
+    *cursor = next;
+    return 0;
+}
+
+static const struct os2find_ops ops_find = { 0, listar };
+
+/* os2proc.resolve (D-344, 1): the name of DosOpen, from the monitor. */
+uint32_t os2proc_resolve(const struct gen_caller *caller, uint32_t use, const uint8_t *name, uint32_t name_len,
+                         uint32_t *reason, uint8_t *path, uint32_t path_cap, uint32_t *path_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char full[OS2PATH_FULL_MAX], neutra[OS2PATH_NEUTRAL_MAX];
+    uint32_t flen = 0, n, i;
+    enum os2name_motivo m;
+
+    *reason = OS2NAME_FALLA;
+    *path_len = 0;
+    if (p == 0 || use > OS2PATH_PATTERN)
+        return ERROR_INVALID_FUNCTION;   /* not an OS/2 thread: the monitor reports an internal error */
+    m = os2path_resolve(&mapa, &cwds[p - x.procs], (const char *)name, name_len, (enum os2path_use)use, full, &flen);
+    if (m != OS2NAME_OK) {
+        *reason = (uint32_t)m;
+        return 0;
+    }
+    n = os2path_to_neutral(&mapa, full, flen, neutra);
+    if (n == 0 || n > path_cap) {
+        *reason = OS2NAME_LARGO;   /* not reached: OS2PATH_NEUTRAL_MAX is 264 */
+        return 0;
+    }
+    for (i = 0; i < n; i++)
+        path[i] = (uint8_t)neutra[i];
+    *path_len = n;
+    *reason = OS2NAME_OK;
+    return 0;
+}
+
+/* DosSetCurrentDir (D-344, 1): resolve, check with files, then change. */
+uint32_t os2proc_set_current_dir(const struct gen_caller *caller, const uint8_t *name, uint32_t name_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char full[OS2PATH_FULL_MAX], neutra[OS2PATH_NEUTRAL_MAX];
+    uint32_t flen = 0, n, dir = 0;
+    enum os2name_motivo m;
+    enum os_status st;
+
+    if (p == 0)
+        return ERROR_PATH_NOT_FOUND;
+    m = os2path_resolve(&mapa, &cwds[p - x.procs], (const char *)name, name_len, OS2PATH_DIRECTORY, full, &flen);
+    if (m != OS2NAME_OK)
+        return apiret_de_motivo(m);
+    if ((n = os2path_to_neutral(&mapa, full, flen, neutra)) == 0)
+        return ERROR_PATH_NOT_FOUND;
+    st = x.ops->files_existe(x.ops->ctx, neutra, n, &dir);
+    if (st == OS_OK && dir == 0)
+        return ERROR_PATH_NOT_FOUND;   /* a file (observed: 3) */
+    if (st != OS_OK)
+        return apiret_de_files(st);
+    os2path_set_dir(&cwds[p - x.procs], full, flen);
+    return 0;
+}
+
+/* DosQueryCurrentDir: DOSCALLS applies the rules of the buffer (guest/doscalls/dirs.c). */
+uint32_t os2proc_query_current_dir(const struct gen_caller *caller, uint32_t disk, uint8_t *dir, uint32_t dir_cap,
+                                   uint32_t *dir_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    const char *d = 0;
+    uint32_t n = 0, r, i;
+
+    *dir_len = 0;
+    if (p == 0)
+        return ERROR_INVALID_DRIVE;
+    if ((r = os2path_query_dir(&cwds[p - x.procs], disk, &d, &n)) != 0)
+        return r;
+    if (n + 1u > dir_cap)
+        return ERROR_INVALID_DRIVE;   /* not reached: the IDL gives 257 bytes */
+    for (i = 0; i < n; i++)
+        dir[i] = (uint8_t)d[i];
+    dir[n] = 0;   /* the NUL: DOSCALLS takes its length from it */
+    *dir_len = n + 1u;
+    return 0;
+}
+
+uint32_t os2proc_query_current_disk(const struct gen_caller *caller, uint32_t *disk, uint32_t *logical)
+{
+    struct os2exec_proc *p = proceso(caller);
+    uint32_t i;
+
+    *logical = 0;
+    for (i = 0; i < OS2PATH_DRIVES; i++)
+        *logical |= mapa.volume[i] != 0 ? 1u << i : 0;
+    *disk = p != 0 ? os2path_query_disk(&cwds[p - x.procs]) : 3u;
+    return 0;
+}
+
+uint32_t os2proc_set_default_disk(const struct gen_caller *caller, uint32_t disk)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    return p == 0 ? ERROR_INVALID_DRIVE : os2path_set_disk(&cwds[p - x.procs], &mapa, disk);
+}
+
+/* DosFindFirst (D-344, 4): the pattern resolved; its directory goes to files, its last component is the pattern. */
+uint32_t os2proc_find_first(const struct gen_caller *caller, uint32_t hdir, uint32_t attr, uint32_t room, uint32_t max,
+                            const uint8_t *pattern, uint32_t pattern_len, uint32_t *handle, uint32_t *count,
+                            uint8_t *records, uint32_t records_cap, uint32_t *records_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+    char full[OS2PATH_FULL_MAX], neutra[OS2PATH_NEUTRAL_MAX];
+    uint32_t flen = 0, base, n;
+    enum os2name_motivo m;
+
+    *handle = 0;
+    *count = 0;
+    *records_len = 0;
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    m = os2path_resolve(&mapa, &cwds[p - x.procs], (const char *)pattern, pattern_len, OS2PATH_PATTERN, full, &flen);
+    if (m != OS2NAME_OK)
+        return apiret_de_motivo(m);
+    for (base = flen; base > 3 && full[base - 1] != '\\'; base--)
+        ;
+    /* The directory: «X:\» for the root, else without the last separator. */
+    if ((n = os2path_to_neutral(&mapa, full, base > 3 ? base - 1 : 3, neutra)) == 0)
+        return ERROR_PATH_NOT_FOUND;
+    return os2find_first(&finds[p - x.procs], &ops_find, neutra, n, full + base, flen - base, attr, hdir, room, max,
+                         records, records_cap, records_len, count, handle);
+}
+
+uint32_t os2proc_find_next(const struct gen_caller *caller, uint32_t hdir, uint32_t room, uint32_t max,
+                           uint32_t *count, uint8_t *records, uint32_t records_cap, uint32_t *records_len)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    *count = 0;
+    *records_len = 0;
+    if (p == 0)
+        return ERROR_INVALID_HANDLE;
+    return os2find_next(&finds[p - x.procs], &ops_find, hdir, room, max, records, records_cap, records_len, count);
+}
+
+uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
+{
+    struct os2exec_proc *p = proceso(caller);
+
+    return p == 0 ? ERROR_INVALID_HANDLE : os2find_close(&finds[p - x.procs], hdir);
+}
+
 /* --- Child processes (Spec H7, R2; D-26, D-203, D-286, D-290 to D-292) ------------------ */
 
 #define EXEC_MODO_MAX 6u          /* EXEC_ASYNCRESULTDB, the last mode of bsedos.h */
@@ -1612,12 +1896,13 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
                           uint32_t objname_cap, uint32_t *objname_len)
 {
     struct os2exec_proc *p = proceso(caller), *q = 0;
-    struct os2exec_config cfg = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, 0, 0, 0, 0, 0, { 0 } };
+    struct os2exec_config cfg = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, 0, 0, 0, 0, 0, { 0 }, 0, 0, 0 };
     struct os2exec_error e;
     struct os2bloque b;
     const uint8_t *path = 0;
-    char boot[OS2EXEC_MAX_RUTA];
-    uint32_t path_len = 0, boot_len = 0, i, r, pid;
+    char boot[OS2EXEC_MAX_RUTA], vista[OS2EXEC_MAX_RUTA];
+    const char *dir_padre = 0;
+    uint32_t path_len = 0, boot_len = 0, vista_len = 0, i, r, pid;
     uint64_t ficha;
     enum os_status st;
 #ifdef OS2_MEDIDAS
@@ -1665,7 +1950,8 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     }
     /* The search of the EXE with the PATH of the parent (decision 1 of R2), also when pEnv was given. */
     os2bloque_variable(b.env_padre, b.env_padre_len, "PATH", &path, &path_len);
-    r = os2exec_buscar_exe(&x, (const char *)b.nombre, b.nombre_len, (const char *)path, path_len, boot, &boot_len);
+    r = os2exec_buscar_exe(&x, &cwds[p - x.procs], (const char *)b.nombre, b.nombre_len, (const char *)path, path_len,
+                           boot, &boot_len);
     if (r != 0) {
         /* D-203: 2 with the name as invoked. */
         *apiret = ERROR_FILE_NOT_FOUND;
@@ -1678,17 +1964,24 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     cfg.lista_args = b.arg;
     cfg.lista_args_len = b.arg_len;
     cfg.padre = p->proc;   /* Spec H7, R3 (D-287, 3): the child inherits the handles of p */
+    /* Spec H10, H10b (D-344, 6): «.» of LIBPATH is the current directory of the child, the one of p now. */
+    cfg.unidad_actual = (char)('A' + os2path_query_disk(&cwds[p - x.procs]) - 1u);
+    (void)os2path_query_dir(&cwds[p - x.procs], 0, &dir_padre, &cfg.dir_actual_len);
+    cfg.dir_actual = dir_padre;
+    vista_len = vista_de(boot, boot_len, vista);
     os2exec_liberar_pendientes(&x);   /* one pass over the pending releases (BUG-001) */
     st = os2exec_crear(&x, &cfg, boot, boot_len, &q, &e);
+    if (st == OS_OK)
+        estado_inicial(q, p);   /* Spec H10, H10b (D-344, 2): a copy of the drives of p */
 #ifdef OS2_MEDIDAS
     fin = ahora();
     if (st == OS_OK && pid_de(q) < GEN_MAX_TASKS)
         inicio_hijo[pid_de(q)] = desde;
 #ifdef OS2_MEDIDAS_DIFERIDAS
-    medida_execpgm(boot, boot_len, desde, fin, st == OS_OK ? pid_de(q) : 0, st == OS_OK ? q->retenciones : 0,
+    medida_execpgm(vista, vista_len, desde, fin, st == OS_OK ? pid_de(q) : 0, st == OS_OK ? q->retenciones : 0,
                    caller->pid, caller->pid < GEN_MAX_TASKS ? seq_exec[caller->pid] : 0);
 #else
-    medida_execpgm(boot, boot_len, desde, fin, st == OS_OK ? pid_de(q) : 0, st == OS_OK ? q->retenciones : 0);
+    medida_execpgm(vista, vista_len, desde, fin, st == OS_OK ? pid_de(q) : 0, st == OS_OK ? q->retenciones : 0);
 #endif
 #endif
     if (st != OS_OK) {
@@ -1706,9 +1999,14 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
         case OS2EXEC_FALLO_RECHAZO:
             /* 193 with the full path (D-203; a rejection of the loader, provisional), on its drive (H10a). */
             {
-                char ruta[OS2EXEC_MAX_NOMBRE + 4] = { e.unidad, ':', '\\' };
+                char ruta[OS2EXEC_MAX_RUTA] = { e.unidad, ':', '\\' };
                 uint32_t n = 3, k;
 
+                /* Spec H10, H10b: and its directory. */
+                for (k = 0; k < e.dir_len && k < OS2EXEC_MAX_DIR && n + 1 < sizeof ruta; k++)
+                    ruta[n++] = e.dir[k];
+                if (e.dir_len > 0 && n + 1 < sizeof ruta)
+                    ruta[n++] = '\\';
                 for (k = 0; e.modulo[k] != 0 && n + 1 < sizeof ruta; k++)
                     ruta[n++] = e.modulo[k];
                 *apiret = ERROR_BAD_EXE_FORMAT;
@@ -1743,8 +2041,8 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
         return 0;
     }
     kal42_puts("os2: execpgm ");
-    for (i = 0; i < boot_len; i++) {
-        char c[2] = { boot[i], 0 };
+    for (i = 0; i < vista_len; i++) {
+        char c[2] = { vista[i], 0 };
 
         kal42_puts(c);
     }
@@ -2268,7 +2566,7 @@ static void medida_exec(const char *ruta, uint64_t desde)
 static int os2_exec(const char *ruta)
 {
     static const struct os2exec_config config = { IMAGEN, sizeof IMAGEN - 1, PRIO_HILOS, gen_startup_env, 0, 0, 0,
-                                                  0, { 0 } };
+                                                  0, { 0 }, 0, 0, 0 };
     struct os2exec_error e;
     struct os2exec_proc *p = 0;
     size_t len = 0;
@@ -2283,6 +2581,8 @@ static int os2_exec(const char *ruta)
     /* A later load: one pass over the processes in pending release (BUG-001). */
     os2exec_liberar_pendientes(&x);
     st = os2exec_crear(&x, &config, ruta, len, &p, &e);
+    if (st == OS_OK)
+        estado_inicial(p, 0);   /* Spec H10, H10b (D-344, 2): without a parent, C:\ */
 #ifdef OS2_MEDIDAS
     if (st == OS_OK && pid_de(p) < GEN_MAX_TASKS)
         fin_exec[pid_de(p)] = ahora();
@@ -2383,6 +2683,7 @@ int main(void)
     ops_os2.reserva = reserva_modulos;
     ops_os2.reserva_tam = GEN_OS2_MODULE_SPACE;
     ops_os2.libpath = gen_libpath;
+    ops_os2.drive_volume = gen_drive_volume;   /* Spec H10, H10b: the map of letters of the image */
     os2exec_init(&x, &ops_os2);
     os2sem_init(&sems);
     os2hijos_init(&hijos);

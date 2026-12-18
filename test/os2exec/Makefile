@@ -16,7 +16,7 @@ MEM := $(RAIZ)/lib/os2mem
 LX := $(RAIZ)/lib/lx
 HOST := $(RAIZ)/test/host
 FUENTES := $(LIB)/registro.c $(LIB)/proceso.c $(LIB)/ldt.c $(LIB)/busqueda.c $(MEM)/arena.c $(MEM)/flags.c \
-	$(MEM)/os2mem.c $(LX)/lx.c $(RAIZ)/lib/os2name/os2name.c
+	$(MEM)/os2mem.c $(LX)/lx.c $(RAIZ)/lib/os2name/os2name.c $(RAIZ)/lib/os2name/os2path.c
 CABECERAS := $(LIB)/os2exec.h $(LIB)/arranque.h $(MEM)/arena.h $(MEM)/os2mem.h $(LX)/lx.h
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all

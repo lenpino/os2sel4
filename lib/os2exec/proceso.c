@@ -165,10 +165,10 @@ static int armar_entorno(uint8_t *b, uint32_t cap, const struct os2exec_config *
                          const struct os2exec_modulo *exe, const char *argv0, size_t argv0_len, uint32_t *len,
                          uint32_t *linea)
 {
-    const char unidad[3] = { exe->unidad, ':', '\\' };
     static const char ceros[3] = { 0, 0, 0 };
     const char *const *entorno = cfg->entorno;
-    uint32_t i;
+    char ruta[OS2EXEC_MAX_RUTA];
+    uint32_t i, rlen = os2exec_ruta_completa(exe, ruta, sizeof ruta);
 
     *len = 0;
     if (cfg->lista_entorno != 0) {
@@ -182,8 +182,7 @@ static int armar_entorno(uint8_t *b, uint32_t cap, const struct os2exec_config *
         if (!poner(b, cap, len, ceros, i == 0 ? 2 : 1))
             return 0;
     }
-    if (!poner(b, cap, len, unidad, sizeof unidad) || !poner(b, cap, len, exe->ruta, exe->ruta_len) ||
-        !poner(b, cap, len, ceros, 1))
+    if (rlen == 0 || !poner(b, cap, len, ruta, rlen) || !poner(b, cap, len, ceros, 1))
         return 0;
     *linea = *len;
     if (cfg->lista_args != 0)
@@ -198,7 +197,7 @@ static int armar_entorno(uint8_t *b, uint32_t cap, const struct os2exec_config *
  * 16 KB, D-290, 5) and the path. Static: the personality is a single loop
  * (D-201) and the block is written before the next request.
  */
-static uint8_t bloque_entorno[16384u + OS2EXEC_MAX_NOMBRE + 8u];
+static uint8_t bloque_entorno[16384u + OS2EXEC_MAX_RUTA + 8u];
 
 static enum os_status crear_entorno(struct os2exec *x, struct os2exec_proc *p, const struct os2exec_config *cfg,
                                     const char *argv0, size_t argv0_len, uint32_t *linea, struct os2exec_error *e)
@@ -543,22 +542,15 @@ uint32_t os2exec_nombre_modulo(const struct os2exec *x, const struct os2exec_pro
                                uint32_t cap, uint32_t *len)
 {
     int mod = os2exec_mod_de_hmod(x, hmod);
-    const struct os2exec_modulo *m;
-    uint32_t i, n;
-    char unidad[3] = { 0, ':', '\\' };
+    uint32_t n;
 
     *len = 0;
     if (mod < 0 || !tiene_instancia(p, mod))
         return ERROR_INVALID_HANDLE;
-    m = &x->mod[mod];
-    unidad[0] = m->unidad;   /* the drive of its volume (Spec H10, H10a) */
-    n = (uint32_t)sizeof unidad + m->ruta_len;
-    if (n + 1 > cap)
+    /* The drive of its volume (Spec H10, H10a), its directory (H10b), canonical: upper case (D-288). */
+    n = cap > 0 ? os2exec_ruta_completa(&x->mod[mod], buf, cap - 1u) : 0;
+    if (n == 0)
         return ERROR_BAD_LENGTH;   /* the zero too (ABREEXE, H7 R0) */
-    for (i = 0; i < sizeof unidad; i++)
-        buf[i] = unidad[i];
-    for (i = 0; i < m->ruta_len; i++)
-        buf[sizeof unidad + i] = m->ruta[i];   /* canonical: upper case (D-288) */
     buf[n] = 0;
     *len = n;
     return 0;
@@ -572,6 +564,10 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
 
     if ((st = os2exec_proc_crear(x, cfg, &p, e)) != OS_OK)
         return st;
+    /* Spec H10, H10b (D-344, 6): «.» of LIBPATH is the current directory of p during the load. */
+    p->carga_unidad = cfg->unidad_actual != 0 ? cfg->unidad_actual : 'C';
+    p->carga_dir = cfg->dir_actual != 0 ? cfg->dir_actual : "";
+    p->carga_dir_len = cfg->dir_actual != 0 && cfg->dir_actual_len <= OS2EXEC_MAX_DIR ? cfg->dir_actual_len : 0;
     /*
      * Spec H10, H10a (D-343, 5, and its precision): the load holds every
      * module on behalf of p before reading it, after proc.create and before
@@ -583,6 +579,8 @@ enum os_status os2exec_crear(struct os2exec *x, const struct os2exec_config *cfg
         st = preparar_arranque(x, p, cfg, ruta, len, e);
     if (st == OS_OK)
         st = os2exec_iniciar_hilo(x, p, cfg, e);
+    p->carga_dir = "";
+    p->carga_dir_len = 0;
     if (st != OS_OK) {
         e->proc = p->proc;   /* Spec H7, R2: the PID of a child that ends with TC_HARDERROR (D-203) */
         os2exec_terminar(x, p, OS2EXEC_START_FAILED, 0);

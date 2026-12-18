@@ -66,10 +66,9 @@ enum os2name_motivo os2name_canonico(const char *in, uint32_t n, char *out, uint
     return OS2NAME_OK;
 }
 
-enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t n), uint32_t addr, char *out,
-                                 uint32_t *largo)
+enum os2name_motivo os2name_read_raw(int (*leer)(uint32_t addr, void *buf, uint32_t n), uint32_t addr, char *out,
+                                     uint32_t *largo)
 {
-    char cad[OS2NAME_CCHMAXPATH];
     uint32_t n = 0, trozo, k;
 
     while (n < OS2NAME_CCHMAXPATH) {
@@ -78,15 +77,27 @@ enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t 
         trozo = OS2NAME_PAGINA - ((addr + n) & (OS2NAME_PAGINA - 1u));
         if (trozo > OS2NAME_CCHMAXPATH - n)
             trozo = OS2NAME_CCHMAXPATH - n;
-        if (leer(addr + n, cad + n, trozo) != 0)
+        if (leer(addr + n, out + n, trozo) != 0)
             return OS2NAME_FALLA;
         for (k = 0; k < trozo; k++) {
-            if (cad[n + k] == 0)
-                return os2name_canonico(cad, n + k, out, largo);
+            if (out[n + k] == 0) {
+                *largo = n + k;
+                return OS2NAME_OK;
+            }
         }
         n += trozo;
     }
     return OS2NAME_LARGO;
+}
+
+enum os2name_motivo os2name_leer(int (*leer)(uint32_t addr, void *buf, uint32_t n), uint32_t addr, char *out,
+                                 uint32_t *largo)
+{
+    char cad[OS2NAME_CCHMAXPATH];
+    uint32_t n = 0;
+    enum os2name_motivo m = os2name_read_raw(leer, addr, cad, &n);
+
+    return m != OS2NAME_OK ? m : os2name_canonico(cad, n, out, largo);
 }
 
 /* fsOpenMode (docs/fuentes.md, «DosOpen, fsOpenMode»: access in bits 2-0, sharing in bits 6-4, DASD bit 15). */
