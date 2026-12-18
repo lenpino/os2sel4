@@ -313,7 +313,8 @@ class Contenido(unittest.TestCase):
             "os2proc.query_module_name": (13, True, ["ERROR_INVALID_HANDLE", "ERROR_BAD_LENGTH"]),   # Spec H7, R1
             "os2proc.exec_pgm": (14, True, ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND",   # Spec H7, R2
                                             "ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA", "ERROR_NO_PROC_SLOTS",
-                                            "ERROR_BAD_EXE_FORMAT"]),
+                                            "ERROR_BAD_EXE_FORMAT",
+                                            "ERROR_SHARING_VIOLATION"]),   # Spec H10, H10a (D-343, 5)
             "os2proc.wait_child": (15, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
                                               "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]),
             "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),

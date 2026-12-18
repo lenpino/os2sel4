@@ -189,6 +189,72 @@ static void falla_envolver(const struct blq_dispositivo *debajo)
 }
 #endif
 
+#ifdef OS2_FILES_FALLA_LECTURA
+/*
+ * Injected failure of a read (Spec H10, H10a; D-343, 8; image h10a only): a
+ * view over the partition that refuses, as the device would, the read of any
+ * sector that starts with the 16 bytes of LECTURA_MARCA, and passes every
+ * other request unchanged. Only E:\FALLA.EXE of the disk of h10a carries the
+ * mark, at the start of its second sector (scripts/h10a.py), so its load
+ * meets the failure in the middle of the read, after the hold.
+ */
+static const uint8_t lectura_marca[16] = { 'H', '1', '0', 'A', '-', 'F', 'A', 'L', 'L', 'A', '-', 'L', 'E', 'E', 'R', '!' };
+static struct blq_dispositivo lectura_vista;
+static const struct blq_dispositivo *lectura_debajo;
+
+static void lectura_info(void *ctx, struct blq_info *info)
+{
+    (void)ctx;
+    lectura_debajo->info(lectura_debajo->ctx, info);
+}
+
+static enum blq_resultado lectura_leer(void *ctx, uint64_t lba, uint32_t n, uint8_t *buf,
+                                       struct blq_diagnostico *diag)
+{
+    enum blq_resultado r;
+    uint32_t s, i;
+
+    (void)ctx;
+    if ((r = lectura_debajo->leer(lectura_debajo->ctx, lba, n, buf, diag)) != BLQ_OK)
+        return r;
+    for (s = 0; s < n; s++) {
+        for (i = 0; i < sizeof lectura_marca && buf[s * BLQ_SECTOR + i] == lectura_marca[i]; i++)
+            ;
+        if (i == sizeof lectura_marca) {
+            blq_diagnosticar(diag, BLQ_ERROR_DISPOSITIVO, BLQ_OP_LEER, lba + s, 1, BLQ_FASE_DISPOSITIVO, 0, 0, 0);
+            kal42_puts("files: disco falla de lectura inyectada");
+            dec("lba", lba + s);
+            kal42_puts("\n");
+            return BLQ_ERROR_DISPOSITIVO;
+        }
+    }
+    return BLQ_OK;
+}
+
+static enum blq_resultado lectura_escribir(void *ctx, uint64_t lba, uint32_t n, const uint8_t *buf,
+                                           struct blq_diagnostico *diag)
+{
+    (void)ctx;
+    return lectura_debajo->escribir(lectura_debajo->ctx, lba, n, buf, diag);
+}
+
+static enum blq_resultado lectura_vaciar(void *ctx, struct blq_diagnostico *diag)
+{
+    (void)ctx;
+    return lectura_debajo->vaciar(lectura_debajo->ctx, diag);
+}
+
+static void lectura_envolver(const struct blq_dispositivo *debajo)
+{
+    lectura_debajo = debajo;
+    lectura_vista.ctx = 0;
+    lectura_vista.info = lectura_info;
+    lectura_vista.leer = lectura_leer;
+    lectura_vista.escribir = lectura_escribir;
+    lectura_vista.vaciar = lectura_vaciar;
+}
+#endif
+
 int files_disco_montar(struct files_fs *fs)
 {
     struct ata_puertos io;
@@ -214,6 +280,9 @@ int files_disco_montar(struct files_fs *fs)
 #ifdef OS2_FILES_FALLA_MARCA
     falla_envolver(&part.vista);
     f = files_fat16_montar(&fat, &falla_vista, &d);
+#elif defined(OS2_FILES_FALLA_LECTURA)
+    lectura_envolver(&part.vista);
+    f = files_fat16_montar(&fat, &lectura_vista, &d);
 #else
     f = files_fat16_montar(&fat, &part.vista, &d);
 #endif

@@ -555,6 +555,24 @@ for i in 1 2; do
     dll "h10/g$i/H10DA.DLL" - "file $OBJ/h10/g$i/h10da.o" "export H10DaId.1"
 done
 
+# The guests of the h10a image (Spec H10, H10a; test/h10a/README.md), for
+# os2sel4 only, into out/s0/h10a/: H10A.EXE (bootfs, the cases), and the
+# programs of the FAT16 volume E: that scripts/h10a.py writes on the disk:
+# H10AUNO.EXE with its DLL H10ADLL.DLL (found through LIBPATH), H10ADOS.EXE
+# and H10ANOD.EXE, which imports a DLL that no volume has. New binaries only:
+# no probe of S0 changes (D-293).
+H10A="$ROOT/test/h10a"
+mkdir -p "$OUT/h10a" "$OBJ/h10a"
+for p in h10a h10auno h10ados h10anod; do
+    $WCC -fo="$OBJ/h10a/$p.o" "$H10A/$p.c"
+done
+$WCC -fo="$OBJ/h10a/h10adll.o" "$H10A/h10adll.c"
+dll h10a/H10ADLL.DLL - "file $OBJ/h10a/h10adll.o" "export H10ADllId.1"
+link h10a/H10A.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10a.o" "$LIB"
+link h10a/H10AUNO.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10auno.o" "$LIB" "import H10ADllId H10ADLL.1"
+link h10a/H10ADOS.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10ados.o" "$LIB"
+link h10a/H10ANOD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10anod.o" "$LIB" "import H10AAusente H10AAUS.1"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
