@@ -176,7 +176,7 @@ static void tabla_de_arranque(void)
     CHECK_EQ(s[7].boot_order, 8);
     CHECK_EQ(s[7].priority, 190);
     CHECK_EQ(s[7].personality, 1);
-    CHECK_EQ(s[7].bootfs, 1);
+    CHECK_EQ(s[7].bootfs, 0);   /* Spec H10, H10b: os2 no longer receives the CPIO (closing of H10a) */
     /* Spec S9 (D-199, D-200). */
     CHECK_EQ(GEN_MAX_PROCS, 63);
     CHECK_EQ(GEN_OS2_MAX_PROCS, 16);

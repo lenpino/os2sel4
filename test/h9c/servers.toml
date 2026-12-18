@@ -135,7 +135,6 @@ clients = ["os2", "native", "server"]
 calls = ["root", "proc", "objects", "memory", "console", "files", "time", "pipes"]  # files: xfer.drain (Spec S12)
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
-bootfs = true                # receives the CPIO read-only (D-53)
 # H9CR3.EXE once; it chooses its cases by the content of E: (Spec H9, «H9c», R3).
 startup = ["H9CR3.EXE"]
 startup_env = ["PATH=D:\\"]

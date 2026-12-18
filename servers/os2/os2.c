@@ -1,8 +1,9 @@
 /*
  * OS/2 server of production (Spec S6b, R6; D-147 to D-157). Personality of
  * the OS/2 processes as a facade over the core services of S8: it loads the
- * programs of the startup list of servers.toml and their DLLs from the bootfs
- * with lib/os2exec, serves os2proc, os2mem and os2sys, and creates and ends
+ * programs of the startup list of servers.toml and their DLLs through files
+ * (Spec H10, H10a; since H10b os2 has no bootfs) with lib/os2exec, serves
+ * os2proc, os2mem and os2sys, and creates and ends
  * its processes through proc (Spec S9; D-197, D-201).
  *
  * A single loop (srv_loop) serves every process (D-201). The startup list

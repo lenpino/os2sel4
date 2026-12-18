@@ -99,7 +99,6 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
-bootfs = true                # receives the CPIO read-only (D-53)
 # The programs of R5, in this order (test/s12/README.md).
 startup = ["S12ARCH.EXE", "S12FIN.EXE", "S12VER.EXE"]
 calls = ["root", "proc", "objects", "memory", "console", "files", "time"]

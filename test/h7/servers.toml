@@ -117,7 +117,6 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
-bootfs = true                # receives the CPIO read-only (D-53)
 # The dual probes ABREEXE (Spec H7, R0 and R1: it opens its own executable,
 # D:\ABREEXE.EXE, D-288, while it runs) and, since R2, HIJOS (DosExecPgm,
 # DosWaitChild and DosKillProcess). The environment: PATH=D:\ for the search

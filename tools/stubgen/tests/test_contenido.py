@@ -481,8 +481,9 @@ class Contenido(unittest.TestCase):
         # Spec ST (D-189): IRQ 0 of the PIT through pin 2 of the IOAPIC.
         self.assertEqual({s.nombre: s.irq for s in srv.servidores if s.irq}, {"time": (0, 2), "console": (0, 4)})   # IRQ 4 of COM1 (Spec H6, R6)
         self.assertEqual([s.nombre for s in srv.servidores if s.personality], ["os2"])
-        # Spec H7, R1 (D-280, 1): files mounts the bootfs as a volume.
-        self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["files", "os2"])
+        # Spec H7, R1 (D-280, 1): files mounts the bootfs as a volume. Since Spec
+        # H10, H10b (closing of H10a), os2 no longer receives the CPIO.
+        self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["files"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
                          {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
                           "console": ["io", "objref", "xfer", "proclife"],

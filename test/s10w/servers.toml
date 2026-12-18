@@ -101,7 +101,6 @@ priority = 190
 clients = ["os2", "native", "server"]
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
-bootfs = true                # receives the CPIO read-only (D-53)
 # Programs launched in series after task.ready (D-147): one per case of
 # test/s10/README.md.
 startup = ["ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE", "ESPERAS.EXE"]
