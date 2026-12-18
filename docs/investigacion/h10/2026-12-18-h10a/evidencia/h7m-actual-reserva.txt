@@ -1,0 +1,10 @@
+out/corridas/h7m/2026-12-18T083841/run1.log: cargas=31 tam=1048576 uso_primera=10400 uso_ultima=10400 uso_min=10400 uso_max=10400 pico=10400 modulos_primera=2 modulos_ultima=2
+out/corridas/h7m/2026-12-18T083841/run1.log: files.read por carga=0×30,25×1 bytes por carga=0×30,10392×1
+out/corridas/h7m/2026-12-18T083841/run2.log: cargas=31 tam=1048576 uso_primera=10400 uso_ultima=10400 uso_min=10400 uso_max=10400 pico=10400 modulos_primera=2 modulos_ultima=2
+out/corridas/h7m/2026-12-18T083841/run2.log: files.read por carga=0×30,25×1 bytes por carga=0×30,10392×1
+out/corridas/h7m/2026-12-18T083841/run3.log: cargas=31 tam=1048576 uso_primera=10400 uso_ultima=10400 uso_min=10400 uso_max=10400 pico=10400 modulos_primera=2 modulos_ultima=2
+out/corridas/h7m/2026-12-18T083841/run3.log: files.read por carga=0×30,25×1 bytes por carga=0×30,10392×1
+out/corridas/h7m/2026-12-18T083841/run4.log: cargas=31 tam=1048576 uso_primera=10400 uso_ultima=10400 uso_min=10400 uso_max=10400 pico=10400 modulos_primera=2 modulos_ultima=2
+out/corridas/h7m/2026-12-18T083841/run4.log: files.read por carga=0×30,25×1 bytes por carga=0×30,10392×1
+out/corridas/h7m/2026-12-18T083841/run5.log: cargas=31 tam=1048576 uso_primera=10400 uso_ultima=10400 uso_min=10400 uso_max=10400 pico=10400 modulos_primera=2 modulos_ultima=2
+out/corridas/h7m/2026-12-18T083841/run5.log: files.read por carga=0×30,25×1 bytes por carga=0×30,10392×1

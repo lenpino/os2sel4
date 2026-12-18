@@ -1,0 +1,26 @@
+  21 files: disco falla de lectura inyectada lba=728
+   1 files: disco falla fallas=1 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=10 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=11 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=12 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=13 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=14 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=15 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=16 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=17 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=18 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=19 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=2 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=20 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=21 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=3 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=4 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=5 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=6 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=7 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=8 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+   1 files: disco falla fallas=9 resultado=1 op=1 lba=728 n=1 fase=0x100 estado=0x0 error=0x0 hay_error=0
+  21 os2: execpgm falla apiret=193 LX
+  21 os2: execpgm falla apiret=2 módulo
+   1 os2: execpgm falla apiret=32 files.hold
+  21 os2: execpgm falla apiret=8 files.read

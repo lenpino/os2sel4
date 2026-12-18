@@ -1,0 +1,12 @@
+commit 2d6f53dd8684d3709c519e1283981a8aef708457
+cambios sin commit:
+ M CMakeLists.txt
+ M roottask/CMakeLists.txt
+ M scripts/build.sh
+ M scripts/h10a.py
+ M scripts/s0-build.sh
+ M servers/os2/os2.c
+ M test/h7m/cargalat.c
+?? scripts/reserva_h10a.py
+?? scripts/test-h10am.sh
+?? test/h10am/

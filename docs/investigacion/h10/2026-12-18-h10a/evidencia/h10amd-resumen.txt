@@ -1,0 +1,33 @@
+latencia_h7: arranques=5 cargas=155 files.hold por carga=3 muestras perdidas=0
+latencia_h7: carga_os2 n=155 min=1510 q1=1608 mediana=1921 q3=2127 max=3850 us
+latencia_h7: log_execpgm n=155 min=31 q1=31 mediana=319 q3=653 max=831 us
+latencia_h7: cola_exec n=155 min=31 q1=31 mediana=31 q3=31 max=31 us
+latencia_h7: carga_completa n=155 min=1648 q1=1922.5 mediana=2413 q3=2744 max=4467 us
+latencia_h7: retraso_carga n=0
+latencia_h7: retraso_log n=0
+latencia_h7: retraso_fuera n=2248 min=6 q1=11 mediana=12 q3=14 max=31 us
+latencia_h7: atencion n=2248 min=11 q1=12 mediana=13 q3=15 max=62 us
+latencia_h7: hueco_carga n=150 min=7997 q1=8069.5 mediana=10060 q3=10063 max=13992 us
+latencia_h7: hueco_sin n=2093 min=1627 q1=1998 mediana=1998 q3=1999 max=4000 us
+latencia_h7: retraso_hueco n=150 min=5998 q1=6070.5 mediana=8062 q3=8064 max=11993 us
+latencia_h7: impresion n=5 min=1998 q1=3997 mediana=3998 q3=4000 max=7994 us
+latencia_h7: parte_proc n=155 min=31 q1=31 mediana=31 q3=31 max=592 us
+latencia_h7: parte_vmctl n=155 min=455 q1=469 mediana=472 q3=478 max=535 us
+latencia_h7: parte_ventana n=155 min=364 q1=367 mediana=368 q3=370 max=425 us
+latencia_h7: parte_task n=155 min=23 q1=39 mediana=39 q3=39 max=242 us
+latencia_h7: parte_hold n=155 min=50 q1=52 mediana=304 q3=596 max=1701 us
+latencia_h7: parte_existe n=155 min=16 q1=20 mediana=21 q3=21 max=46 us
+latencia_h7: parte_objetos n=155 min=17 q1=22 mediana=23 q3=23 max=31 us
+latencia_h7: parte_lectura n=155 min=78 q1=80 mediana=81 q3=83 max=132 us
+latencia_h7: parte_resto n=155 min=421 q1=439 mediana=444 q3=468 max=723 us
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run1.log: cargas=31 tam=1048576 uso_primera=14056 uso_ultima=17096 uso_min=14056 uso_max=17096 pico=17096 modulos_primera=3 modulos_ultima=4
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run1.log: files.read por carga=7×30,34×1 bytes por carga=3037×30,14041×1
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run2.log: cargas=31 tam=1048576 uso_primera=14056 uso_ultima=17096 uso_min=14056 uso_max=17096 pico=17096 modulos_primera=3 modulos_ultima=4
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run2.log: files.read por carga=7×30,34×1 bytes por carga=3037×30,14041×1
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run3.log: cargas=31 tam=1048576 uso_primera=14056 uso_ultima=17096 uso_min=14056 uso_max=17096 pico=17096 modulos_primera=3 modulos_ultima=4
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run3.log: files.read por carga=7×30,34×1 bytes por carga=3037×30,14041×1
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run4.log: cargas=31 tam=1048576 uso_primera=14056 uso_ultima=17096 uso_min=14056 uso_max=17096 pico=17096 modulos_primera=3 modulos_ultima=4
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run4.log: files.read por carga=7×30,34×1 bytes por carga=3037×30,14041×1
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run5.log: cargas=31 tam=1048576 uso_primera=14056 uso_ultima=17096 uso_min=14056 uso_max=17096 pico=17096 modulos_primera=3 modulos_ultima=4
+/Users/lenpino/os2sel4/out/corridas/h10amd/2026-12-18T084336/run5.log: files.read por carga=7×30,34×1 bytes por carga=3037×30,14041×1
+rc=0

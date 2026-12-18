@@ -1,0 +1,22 @@
+latencia_h7: arranques=5 cargas=155 files.hold por carga=2 muestras perdidas=0
+latencia_h7: carga_os2 n=155 min=1328 q1=1397 mediana=1464 q3=1551 max=2099 us
+latencia_h7: log_execpgm n=155 min=31 q1=31 mediana=221 q3=636.5 max=729 us
+latencia_h7: cola_exec n=155 min=30 q1=31 mediana=31 q3=31 max=102 us
+latencia_h7: carga_completa n=155 min=1430 q1=1533 mediana=1673 q3=2234.5 max=2623 us
+latencia_h7: retraso_carga n=0
+latencia_h7: retraso_log n=0
+latencia_h7: retraso_fuera n=2296 min=6 q1=10 mediana=11 q3=13 max=31 us
+latencia_h7: atencion n=2296 min=11 q1=12 mediana=13 q3=14 max=59 us
+latencia_h7: hueco_carga n=150 min=7997 q1=8063 mediana=8088 q3=10062 max=11995 us
+latencia_h7: hueco_sin n=2141 min=1617 q1=1998 mediana=1998 q3=1999 max=4001 us
+latencia_h7: retraso_hueco n=150 min=5998 q1=6064 mediana=6089 q3=8063 max=9996 us
+latencia_h7: impresion n=5 min=1998 q1=1998 mediana=1998 q3=1999 max=3998 us
+latencia_h7: parte_proc n=155 min=31 q1=31 mediana=31 q3=143 max=533 us
+latencia_h7: parte_vmctl n=155 min=443 q1=466 mediana=470 q3=483 max=649 us
+latencia_h7: parte_ventana n=155 min=346 q1=367 mediana=368 q3=384.5 max=479 us
+latencia_h7: parte_task n=155 min=20 q1=39 mediana=39 q3=39 max=87 us
+latencia_h7: parte_hold n=155 min=17 q1=18 mediana=19 q3=20 max=58 us
+latencia_h7: parte_existe n=155 min=16 q1=19 mediana=19 q3=20 max=47 us
+latencia_h7: parte_objetos n=155 min=4 q1=22 mediana=23 q3=23 max=36 us
+latencia_h7: parte_resto n=155 min=383 q1=397 mediana=403 q3=434 max=644 us
+rc=0
