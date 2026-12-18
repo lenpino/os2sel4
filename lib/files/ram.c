@@ -96,28 +96,33 @@ static uint32_t ubicar(const struct files_ram *r, const struct files_archivo *a,
 
 /* --- Interface ------------------------------------------------------------------ */
 
-static enum os_status buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+/* Spec H10, H10b: the volume has only its root, so dir is always FILES_ROOT. */
+static enum os_status buscar(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id, uint32_t *attr)
 {
     struct files_ram *r = ctx;
     uint32_t i;
 
+    if (dir != FILES_ROOT)
+        return OS_NOT_FOUND;   /* not reached: buscar never gives a directory */
     for (i = 0; i < FILES_MAX_ARCHIVOS; i++) {
         const struct files_archivo *a = &r->arch[i];
 
         if (a->usado && files_nombres_iguales(capacidades_ram.comparacion, a->nombre, a->largo, n, largo)) {
             *id = i;
+            *attr = FILES_ATTR_ARCHIVE;
             return OS_OK;
         }
     }
     return OS_NOT_FOUND;
 }
 
-static enum os_status crear(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
 {
     struct files_ram *r = ctx;
     struct files_archivo *a;
     uint32_t i;
 
+    (void)dir;   /* FILES_ROOT: the only directory */
     for (i = 0; i < FILES_MAX_ARCHIVOS && r->arch[i].usado; i++)
         ;
     if (i == FILES_MAX_ARCHIVOS)
@@ -216,6 +221,37 @@ static enum os_status libre(void *ctx, uint64_t *bytes)
     return OS_OK;
 }
 
+/*
+ * Enumeration (Spec H10, H10b; D-344, 4): the files of the root in the order
+ * of their entries; the cursor is the index of the entry. Every file has the
+ * attribute FILES_ATTR_ARCHIVE and no date (inferred: the volume is of
+ * os2sel4 only, nothing was observed); its space is its blocks.
+ */
+static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct files_entry *e, uint32_t *end)
+{
+    const struct files_ram *r = ctx;
+    uint32_t i;
+
+    *end = 1;
+    for (i = *cursor; dir == FILES_ROOT && i < FILES_MAX_ARCHIVOS; i++) {
+        const struct files_archivo *a = &r->arch[i];
+
+        if (!a->usado)
+            continue;
+        e->attr = FILES_ATTR_ARCHIVE;
+        e->size = a->tam;
+        e->allocated = (uint64_t)a->bloques * FILES_BLOQUE;
+        e->date = 0;
+        e->time = 0;
+        e->name_len = a->largo;
+        copiar((uint8_t *)e->name, (const uint8_t *)a->nombre, a->largo);
+        *cursor = i + 1;
+        *end = 0;
+        break;
+    }
+    return OS_OK;
+}
+
 /* --- Init ------------------------------------------------------------------------ */
 
 void files_ram_init(struct files_ram *r, uint64_t limite, uint8_t *datos, uint32_t *sig)
@@ -251,6 +287,8 @@ void files_ram_pfs(struct files_ram *r, struct files_pfs *pfs)
     pfs->truncar = truncar;
     pfs->escribir = escribir;
     pfs->libre = libre;
+    pfs->list = list;
+    pfs->release = 0;   /* an index stays valid while the file exists */
 }
 
 const struct files_archivo *files_ram_archivo(const struct files_ram *r, uint32_t id)

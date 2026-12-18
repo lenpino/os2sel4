@@ -34,7 +34,7 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 
 .PHONY: all run autonomia
 all: $(OUT)/test_files $(OUT)/test_compartir $(OUT)/test_volumenes $(OUT)/test_fat16 $(OUT)/test_fat16_escritura \
-	$(OUT)/test_doswrite_fat
+	$(OUT)/test_doswrite_fat $(OUT)/test_directories
 
 $(OUT)/test_files: test_files.c os2abrir.h $(FUENTES) $(CABECERAS) $(OS2NAME)/os2name.c
 	@mkdir -p $(OUT)
@@ -60,6 +60,15 @@ $(OUT)/test_fat16_escritura: test_fat16_escritura.c $(FUENTES) $(CABECERAS) $(LI
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -I$(SHA) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_fat16_escritura.c \
 		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c $(SHA)/h9bsha.c
+
+# Spec H10, H10b: directories, enumeration and the release of identities,
+# over the FAT16 template with a tree added by the test, and over ram.
+$(OUT)/test_directories: test_directories.c $(FUENTES) $(CABECERAS) $(LIB)/fat16.c $(LIB)/fat16.h \
+		$(BLQ)/bloques.c $(BLQ)/particion.c $(BLQ)/bloques.h $(BLQ)/particion.h $(COMP)/comprobador.c \
+		$(COMP)/comprobador.h $(H9)/plantilla/indice.txt $(H9)/plantilla/sectores.bin
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -I$(BLQ) -I$(COMP) -DPLANTILLA='"$(H9)/plantilla"' -o $@ test_directories.c \
+		$(FUENTES) $(LIB)/fat16.c $(BLQ)/bloques.c $(BLQ)/particion.c $(COMP)/comprobador.c
 
 # H9c R2, review of 14 December 2026 (item 4): DosWrite of the real DOSCALLS
 # map, generated in out/gen/monitor/, with the fakes of test/host/ and the LFS
@@ -97,3 +106,4 @@ run: all autonomia
 	$(OUT)/test_fat16
 	$(OUT)/test_fat16_escritura
 	$(OUT)/test_doswrite_fat
+	$(OUT)/test_directories

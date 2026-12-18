@@ -472,7 +472,8 @@ static void entradas(void)
     CHECK_EQ(existe("/disk/NOMBRE-L.TXT"), OS_NOT_FOUND);
     /* Volume label, long-name and invalid entries with the name of
      * H9A.TXT: none is a file, and they are skipped. A directory with the
-     * name gives ACCESS_DENIED (D-334, 5). A label with the name of
+     * name gives ACCESS_DENIED (D-334, 5) on an open; since Spec H10, H10b it
+     * exists, as a directory. A label with the name of
      * VARIOS.TXT before it does not hide the file. */
     {
         static const uint8_t attrs[] = {0x08, 0x28, 0x0F, 0x3F, 0x18};
@@ -488,7 +489,8 @@ static void entradas(void)
         for (i = 0; i < sizeof dirs; i++) {
             preparar();
             *dir(0, 11) = dirs[i];
-            CHECK_EQ(existe("/disk/H9A.TXT"), OS_ACCESS_DENIED);
+            CHECK_EQ(existe("/disk/H9A.TXT"), OS_OK);
+            CHECK_EQ(abrir(1, "/disk/H9A.TXT", ABRE, R), OS_ACCESS_DENIED);
             CHECK_EQ(existe("/disk/VARIOS.TXT"), OS_OK);
         }
         /* Attributes that leave a file: read only, hidden, system, archive. */
@@ -928,7 +930,8 @@ static void fallas_dispositivo(void)
  * (cluster 0, the parent being the root). Since H9c R2 (D-334, 5; observed:
  * H9c R1, case f, 5 on lookup and creation), the name of a directory is
  * ACCESS_DENIED; the other files are still found and read, and nothing is
- * written. */
+ * written. Since Spec H10, H10b (D-344, 3), the directory exists, as a
+ * directory, and a path goes through it; it is still never opened. */
 
 static void subdirectorio(void)
 {
@@ -949,16 +952,23 @@ static void subdirectorio(void)
     ram.d[c17 * BLQ_SECTOR + 32 + 11] = 0x10;
     poner16(c17, 32 + 26, 0);
 
-    CHECK_EQ(existe("/disk/H9CDIR"), OS_ACCESS_DENIED);
-    CHECK_EQ(existe("/disk/h9cdir"), OS_ACCESS_DENIED);
-    CHECK_EQ(existe("/disk/H9CDIR."), OS_ACCESS_DENIED);
+    {
+        uint32_t d = 0;
+
+        CHECK_EQ(files_existe(&fs, "/disk/H9CDIR", 12, &d), OS_OK);
+        CHECK_EQ(d, 1);
+    }
+    CHECK_EQ(existe("/disk/h9cdir"), OS_OK);
+    CHECK_EQ(existe("/disk/H9CDIR."), OS_OK);
     CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, R), OS_ACCESS_DENIED);
     CHECK_EQ(abrir(1, "/disk/H9CDIR", ABRE, W), OS_ACCESS_DENIED);
     CHECK_EQ(abrir(1, "/disk/H9CDIR", CREA, W), OS_ACCESS_DENIED);
-    /* A path through the directory: the LFS refuses a name with «/» before
-     * the PFS sees it (files.c, nombre_bien_formado; D-318, one directory). */
-    CHECK_EQ(existe("/disk/H9CDIR/X"), OS_INVALID_ARGUMENT);
-    CHECK_EQ(abrir(1, "/disk/H9CDIR/X", CREA, W), OS_INVALID_ARGUMENT);
+    /* A path through the directory (Spec H10, H10b): X is not there, and the
+     * volume is read-only. «.» and «..» are entries of the directory. */
+    CHECK_EQ(existe("/disk/H9CDIR/X"), OS_NOT_FOUND);
+    CHECK_EQ(abrir(1, "/disk/H9CDIR/X", CREA, W), OS_ACCESS_DENIED);
+    CHECK_EQ(existe("/disk/H9A.TXT/X"), OS_PATH_NOT_FOUND);   /* a file is no directory */
+    CHECK_EQ(existe("/disk/FALTA/X"), OS_PATH_NOT_FOUND);
     /* The entries before and after it are untouched. */
     CHECK_EQ(existe("/disk/H9A.TXT"), OS_OK);
     CHECK_EQ(abrir(2, "/disk/VARIOS.TXT", ABRE, R), OS_OK);

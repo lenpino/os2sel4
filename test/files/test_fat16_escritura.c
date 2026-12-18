@@ -62,6 +62,23 @@ int prueba_checks;
 #define NUEVO GEN_OBJREF_OPEN_CREATE
 #define REEMPLAZA GEN_OBJREF_OPEN_REPLACE
 
+/* The attributes that buscar gives; the tests of the root do not look at them. */
+static uint32_t found_attr;
+
+static struct files_fat16 fat;
+
+/* The first cluster that the PFS keeps for the identity id in use (Spec H10, H10b). */
+static uint32_t first_cluster_of(uint32_t id)
+{
+    uint32_t k;
+
+    for (k = 0; k < FAT16_IDS_MAX; k++) {
+        if (fat.ent[k].uses != 0 && fat.ent[k].id == id)
+            return fat.ent[k].primero;
+    }
+    return 0;
+}
+
 static const os_procid_t P1 = { 0x100000001ull };
 static const os_procid_t P2 = { 0x100000002ull };
 
@@ -194,7 +211,6 @@ static void leer_plantilla(void)
 static struct blq_particion part;
 static struct blq_mbr_entrada mbr;
 static struct blq_diagnostico diag;
-static struct files_fat16 fat;
 static uint32_t vigente[PIDS];
 static struct files_reserva reserva[PIDS * RANURAS];
 static struct files_fs fs;
@@ -488,7 +504,7 @@ static void modo_lectura(void)
     CHECK_EQ(abrir_p(P1, 1, "/disk/H9A.TXT", REEMPLAZA, W, 100, NULL), OS_ACCESS_DENIED);
     /* The operations of the PFS refuse by themselves, below the LFS. */
     CHECK_EQ(files_existe(&fs, "/disk/H9A.TXT", 13, &id), OS_OK);
-    CHECK_EQ(pfs.crear(pfs.ctx, "X.TXT", 5, &id), OS_ACCESS_DENIED);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "X.TXT", 5, &id), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.quitar(pfs.ctx, 0), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.crecer(pfs.ctx, 0, 5000), OS_ACCESS_DENIED);
     CHECK_EQ(pfs.truncar(pfs.ctx, 0), OS_ACCESS_DENIED);
@@ -817,7 +833,7 @@ static void orden(void)
 
     preparar();
     CHECK_EQ(files_existe(&fs, "/disk/VARIOS.TXT", 16, &id), OS_OK);
-    CHECK_EQ(pfs.buscar(pfs.ctx, "VARIOS.TXT", 10, &id), OS_OK);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "VARIOS.TXT", 10, &id, &found_attr), OS_OK);
     m = ram.nzonas;
     CHECK_EQ(pfs.truncar(pfs.ctx, id), OS_OK);
     CHECK(en_orden_liberacion(m));
@@ -836,7 +852,7 @@ static void orden(void)
     CHECK_EQ(ram.nzonas - m, 1);
     CHECK_EQ(ram.zonas[m], Z_DATOS);
     m = ram.nzonas;
-    CHECK_EQ(pfs.crear(pfs.ctx, "NUEVO.TXT", 9, &id), OS_OK);
+    CHECK_EQ(pfs.crear(pfs.ctx, FILES_ROOT, "NUEVO.TXT", 9, &id), OS_OK);
     CHECK_EQ(ram.nzonas - m, 2);   /* the end mark in the next entry, then the entry (BUG-021) */
     CHECK_EQ(ram.zonas[m], Z_RAIZ);
     CHECK_EQ(ram.zonas[m + 1], Z_RAIZ);
@@ -855,7 +871,7 @@ static void orden(void)
     preparar();
     for (id = 17; id < 250; id++)
         fat_ambas(id, 0xFFF7);   /* bad: not free, not lost */
-    CHECK_EQ(pfs.buscar(pfs.ctx, "H9A.TXT", 7, &id), OS_OK);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "H9A.TXT", 7, &id, &found_attr), OS_OK);
     m = ram.nzonas;
     CHECK_EQ(pfs.crecer(pfs.ctx, id, 12u * BC), OS_OK);
     CHECK(en_orden(m));
@@ -900,7 +916,7 @@ static void coherente(void)
     struct blq_particion p2;
     struct blq_mbr_entrada m2;
     struct blq_diagnostico d2;
-    uint32_t e, id2, largo, t;
+    uint32_t e, id2, largo, t, k;
     char n[13];
 
     if (blq_particion_abrir(&p2, &disco, &m2, &d2) != BLQ_MBR_OK) {
@@ -909,13 +925,16 @@ static void coherente(void)
     }
     CHECK_EQ(files_fat16_montar(&fresco, &p2.vista, &d2), FAT16_OK);
     files_fat16_pfs(&fresco, FAT16_MODO_LECTURA, &pf);
-    for (e = 0; e < 512; e++) {
-        if (!fat.ent[e].visto)
+    /* Every identity in use of the root (Spec H10, H10b: the identity is the
+     * first cluster of the directory, 0 for the root, and the index). */
+    for (k = 0; k < FAT16_IDS_MAX; k++) {
+        if (fat.ent[k].uses == 0 || fat.ent[k].removed || fat.ent[k].id >> 16 != 0)
             continue;
+        e = fat.ent[k].id;
         CHECK(*dir(e, 0) != 0 && *dir(e, 0) != 0xE5);   /* an id of fat16.c is a live entry */
         largo = nombre_de(e, n);
         id2 = 999;
-        CHECK_EQ(pf.buscar(pf.ctx, n, largo, &id2), OS_OK);
+        CHECK_EQ(pf.buscar(pf.ctx, FILES_ROOT, n, largo, &id2, &found_attr), OS_OK);
         CHECK_EQ(id2, e);
         t = (uint32_t)pfs.tam(pfs.ctx, e);
         CHECK_EQ(t, pf.tam(pf.ctx, e));
@@ -923,6 +942,7 @@ static void coherente(void)
             CHECK_EQ(pfs.leer(pfs.ctx, e, 0, lect_a, t), pf.leer(pf.ctx, e, 0, lect_b, t));
             CHECK(memcmp(lect_a, lect_b, t) == 0);
         }
+        pf.release(pf.ctx, id2);
     }
 }
 
@@ -1016,7 +1036,7 @@ static enum os_status reemplazar_h9a_0(void) { return reemplazar("/disk/H9A.TXT"
 static enum os_status quitar_nombre(const char *n)
 {
     uint32_t id = 0;
-    enum os_status st = pfs.buscar(pfs.ctx, n, (uint32_t)strlen(n), &id);
+    enum os_status st = pfs.buscar(pfs.ctx, FILES_ROOT, n, (uint32_t)strlen(n), &id, &found_attr);
 
     return st != OS_OK ? st : pfs.quitar(pfs.ctx, id);
 }
@@ -1049,7 +1069,7 @@ static void h9a_en_dos_sectores(void)
 
     for (c = 17; c < 250; c++)
         fat_ambas(c, 0xFFF7);
-    CHECK_EQ(pfs.buscar(pfs.ctx, "H9A.TXT", 7, &id), OS_OK);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "H9A.TXT", 7, &id, &found_attr), OS_OK);
     CHECK_EQ(pfs.crecer(pfs.ctx, id, 12u * BC), OS_OK);
     CHECK_EQ(fat_de(FAT1, 255), 256);
 }
@@ -1098,7 +1118,7 @@ static void fallas(void)
                 esc[i].antes();
             base = ram.escrituras;
             /* The file of the scenario before the request, read by the PFS. */
-            if (pfs.buscar(pfs.ctx, esc[i].archivo, (uint32_t)strlen(esc[i].archivo), &id) == OS_OK) {
+            if (pfs.buscar(pfs.ctx, FILES_ROOT, esc[i].archivo, (uint32_t)strlen(esc[i].archivo), &id, &found_attr) == OS_OK) {
                 tam_original = pfs.tam(pfs.ctx, id);
                 CHECK_EQ(pfs.leer(pfs.ctx, id, 0, original, (uint32_t)tam_original), OS_OK);
             }
@@ -1269,9 +1289,9 @@ static void copias_distintas(void)
      * size; writing, replacing and removing it are CORRUPT, with nothing
      * written. */
     preparar();
-    CHECK_EQ(pfs.buscar(pfs.ctx, "VARIOS.TXT", 10, &id), OS_OK);
+    CHECK_EQ(pfs.buscar(pfs.ctx, FILES_ROOT, "VARIOS.TXT", 10, &id, &found_attr), OS_OK);
     {
-        uint32_t c = fat.ent[id].primero, v;
+        uint32_t c = first_cluster_of(id), v;
 
         while ((v = fat_de(FAT1, c)) < 0xFFF8u)
             c = v;

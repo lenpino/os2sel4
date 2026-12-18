@@ -85,7 +85,7 @@ id = 6
 reply = true
 errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "BUSY", "NO_MEMORY",
           "QUOTA_EXCEEDED", "NOT_SUPPORTED", "INTERNAL", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
-          "INVALID_NAME", "DIRECTORY_FULL"]
+          "INVALID_NAME", "DIRECTORY_FULL", "PATH_NOT_FOUND"]
 in = [
   { name = "owner",  type = "u32" },
   { name = "disposition", type = "u32" },

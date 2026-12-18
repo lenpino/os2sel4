@@ -12,12 +12,28 @@ símbolos externos que `lib/objref`, el lector CPIO `roottask/cpio.c` y
 | `pfs.h` | La interfaz LFS ↔ PFS (Spec SF, interfaz 2): capacidades del volumen y operaciones que copian a búferes del llamador. |
 | `ram.h`, `ram.c` | El PFS del volumen `ram`: archivos en cadenas de bloques de 4 KB, de lectura y escritura. |
 | `bootfs.h`, `bootfs.c` | El PFS del volumen `bootfs`: el CPIO de D-53, de solo lectura, con el mismo lector que el cargador (D-280, 2). |
-| `fat16.h`, `fat16.c` | (H9b R2, in English) The PFS of a FAT16 volume, without a cache, over the block contract of `lib/bloques` (the view of the partition), read-only or read/write (H9c R2). Mounted by `files` since H9b R3, read/write since H9c R3. |
+| `fat16.h`, `fat16.c` | (H9b R2, in English) The PFS of a FAT16 volume, without a cache, over the block contract of `lib/bloques` (the view of the partition), read-only or read/write (H9c R2). Mounted by `files` since H9b R3, read/write since H9c R3. Since H10b, existing subdirectories along their chain, never extended (D-339, 5), with the end mark of BUG-021 across their clusters (D-339, 7). |
 
 - **Volúmenes y rutas (D-283, D-288):** `files_montar` agrega un volumen con
   su PFS. Una ruta es `/<volumen>/<nombre>`, sin subdirectorios. El LFS no
   conoce letras de unidad: la fachada OS/2 traduce `C:` a `/ram/` y `D:` a
   `/bootfs/` (`lib/os2name`).
+- **Directories (Spec H10, H10b; D-344, 3, 4 and 8; in English):** a path is
+  `/<volume>/<c1>/.../<cn>`. The LFS walks the components; the PFS looks up
+  one name in one directory (`buscar(dir, name)`), with `FILES_ROOT` for the
+  root. A component before the last that is missing or a file gives
+  `PATH_NOT_FOUND`; a directory is never opened nor held (`ACCESS_DENIED`);
+  `files_existe` answers `dir = 1` for a directory, the root included. «.»
+  and «..» are resolved by the OS/2 facade before the path reaches `files`.
+  `files_list` enumerates one entry per call from a cursor that the caller
+  keeps: `files` keeps no state of a search.
+- **Identities (D-344, 8):** the identity a PFS gives is opaque to the LFS.
+  Every `OS_OK` of `buscar` or `crear` gives one use, and the LFS returns it
+  with `release` when its user ends: an open object at its last reference, a
+  hold at the end of its process, a walk or a call of `files_list` when the
+  call ends, failures included. `ram` and `bootfs` need no release; the FAT
+  PFS counts the uses in a table of `FAT16_IDS_MAX` elements, which
+  `servers/files` checks against its open objects and holds.
 - **Interfaz LFS ↔ PFS (D-283):** los datos cruzan solo como copias a
   búferes del llamador, nunca como punteros a datos que el PFS guarda, para
   que pueda agregarse un pager (D-19). Cada volumen declara sus capacidades:

@@ -7,8 +7,18 @@
  * (pfs.h); the LFS does not know how it stores its data.
  *
  * A path is «/<volume>/<name>»: the name of a mounted volume and one name in
- * its root, under the name rules of the volume (D-282). The OS/2 facade
- * gives drive letters to volumes (D-288); this module has none.
+ * its root, under the name rules of the volume (D-282). Since Spec H10, H10b
+ * (D-344, 3), a path is «/<volume>/<c1>/.../<cn>»: the LFS walks the
+ * components, each a directory but the last, and the PFS looks up one name in
+ * one directory. «.» and «..» are the facade's, which resolves them before
+ * (D-344, 2). The OS/2 facade gives drive letters to volumes (D-288); this
+ * module has none.
+ *
+ * Identities (D-344, 8): the identity that a PFS gives for a file or a
+ * directory is opaque here. The LFS returns each use of it to the PFS when
+ * its user ends: an open object with its last reference, a hold with the end
+ * of its process, and a walk, a lookup or one call of an enumeration when the
+ * call ends, on every path of failure too.
  *
  * Every open object starts with the reference (PID index, handle index) that
  * objref.open registers (D-256). Since Spec H7, R3 (D-287), objref.add gives
@@ -46,7 +56,7 @@
 #endif
 #define FILES_MAX_VOLUMENES 4u
 #define FILES_VOLUMEN_MAX 15u    /* bytes of the name of a volume */
-/* Longest path: «/», a volume name, «/» and a name of 255 bytes (idl/core/objref.toml). */
+/* Longest path: «/», a volume name, «/» and 255 bytes of components (idl/core/objref.toml). */
 #define FILES_RUTA_MAX 264u
 
 #define FILES_ACCESO_MASCARA (GEN_OBJREF_MODE_READ | GEN_OBJREF_MODE_WRITE)
@@ -122,8 +132,10 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
  * or: OS_INVALID_ARGUMENT (invalid disposition, mode or path), OS_NOT_SUPPORTED
  * (GEN_OBJREF_MODE_DEVICE), OS_ACCESS_DENIED (create or replace with cbfile != 0
  * and read-only access; or a create, a replace or a write access on a
- * read-only volume, D-289, 4), OS_NOT_FOUND (missing file without create),
- * OS_NO_VOLUME (a volume that is not mounted), OS_NAME_RANGE (a name longer
+ * read-only volume, D-289, 4; or a directory, Spec H10, H10b), OS_NOT_FOUND
+ * (missing file without create), OS_PATH_NOT_FOUND (a component before the
+ * last that does not exist or is not a directory), OS_NO_VOLUME (a volume
+ * that is not mounted), OS_NAME_RANGE (a name longer
  * than the volume admits), the failure status of the PFS unchanged (D-332, 3;
  * for example OS_BUSY, OS_CORRUPT or OS_IO_ERROR), OS_ALREADY_EXISTS (existing file without
  * open or replace), OS_BUSY (sharing with an open object or a hold, D-254, 2),
@@ -140,8 +152,9 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  * files.hold (D-289): proc holds the file of ruta with the access and the
  * sharing of modo (GEN_OBJREF_MODE_*). OS_OK, or: OS_INVALID_ARGUMENT
  * (invalid mode or path, or GEN_OBJREF_MODE_DEVICE), OS_NOT_FOUND (no such
- * file), OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in
- * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume), OS_BUSY
+ * file), OS_PATH_NOT_FOUND (as in files_abrir), OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in
+ * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume, or a
+ * directory), OS_BUSY
  * (sharing) or OS_QUOTA_EXCEEDED (no free hold). Only files_fin_proceso frees it.
  * With OS_OK, *ret is the identifier of the hold and *archivo the identity of
  * the file within its volume (volume index in the high 32 bits, id of the PFS
@@ -165,14 +178,29 @@ enum os_status files_leer_retenido(const struct files_fs *fs, os_procid_t proc, 
                                    uint8_t *buf, uint32_t cap, uint64_t *n);
 
 /*
- * files.exists (Spec H7, R2; D-291, 3): OS_OK if the path «/<volume>/<name>»
- * names a file of its volume, with the rules of names of the volume (D-282);
- * *dir is 0, because the volumes have no directories. OS_INVALID_ARGUMENT for
- * an invalid path; OS_NOT_FOUND without the file; OS_NO_VOLUME without the
- * volume; OS_NAME_RANGE or the failure of the PFS as in files_abrir. No OS/2
- * semantics and no effect on the volume, the opens or the holds.
+ * files.exists (Spec H7, R2; D-291, 3; Spec H10, H10b): OS_OK if the path
+ * «/<volume>» or «/<volume>/<c1>/.../<cn>» names a file or a directory of
+ * its volume, with the rules of names of the volume (D-282); *dir is 1 for a
+ * directory, the root included. OS_INVALID_ARGUMENT for an invalid path;
+ * OS_NOT_FOUND without the last component; OS_PATH_NOT_FOUND without a
+ * directory before it; OS_NO_VOLUME without the volume; OS_NAME_RANGE or the
+ * failure of the PFS as in files_abrir. No OS/2 semantics and no effect on
+ * the volume, the opens or the holds.
  */
 enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *dir);
+
+/*
+ * files.list (Spec H10, H10b; D-344, 4): the first entry of the directory of
+ * ruta at or after the position *cursor (0 is the first), in *e, and in
+ * *cursor the position after it; *end = 1 when none is left. files keeps no
+ * state between calls (D-344, 4): the cursor is the whole search, and an
+ * entry created or removed between two calls is seen or not as its position
+ * falls. OS_OK, or: OS_INVALID_ARGUMENT (invalid path), OS_PATH_NOT_FOUND (the
+ * directory does not exist or is a file), OS_NO_VOLUME, OS_NAME_RANGE or the
+ * failure of the PFS unchanged.
+ */
+enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *cursor,
+                          struct files_entry *e, uint32_t *end);
 
 /*
  * objref.add (Spec H7, R3; D-287): one more reference (proc, h) to the open

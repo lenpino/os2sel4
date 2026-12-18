@@ -16,12 +16,25 @@
  * reason per rule, unless it is FAT16 with 512-byte sectors (D-321). After
  * that, files_fat16_pfs gives the PFS of pfs.h in one of two mutually
  * exclusive modes (D-334, 12): read-only, which refuses every operation that
- * could modify the volume, or read/write. Only the root directory is read
- * and written (D-318). The PFS keeps no data of the volume between requests:
- * each buscar reads the root directory again and each leer reads its sectors
- * of the FAT and of the data again (D-332, 6). It keeps only what buscar or
- * crear found for each entry (first cluster and size), so that tam needs no
+ * could modify the volume, or read/write. The PFS keeps no data of the volume
+ * between requests: each buscar reads its directory again and each leer
+ * reads its sectors of the FAT and of the data again (D-332, 6). It keeps
+ * only what buscar or crear found for each identity that the LFS uses (first
+ * cluster, size, attributes and the place of the entry), so that tam needs no
  * read.
+ *
+ * Subdirectories (Spec H10, H10b; D-339, 1, 5 and 7; D-344, 3 and 8): an
+ * existing subdirectory is read and written along its cluster chain in FAT1,
+ * like the data of a file. The identity of an entry is the first cluster of
+ * its directory (0 for the root, which no subdirectory has) in the high 16
+ * bits and the index of the entry in the low 16 (a directory has at most
+ * 65 536 entries, p. 25); the LFS never interprets it. It is valid while the
+ * LFS has a use of it (pfs.h): the PFS counts the uses of each identity in a
+ * table of FAT16_IDS_MAX entries and forgets the identity with the last one;
+ * a lookup with the table full answers QUOTA_EXCEEDED. A full subdirectory
+ * is never extended: a new file there is DIRECTORY_FULL (D-339, 5,
+ * provisional). The end mark of BUG-021 applies to every directory, across
+ * the clusters of a subdirectory (D-339, 7).
  *
  * Writing (D-333, 1 to 3; D-334): a request that allocates clusters writes
  * in the order data -> FAT1 -> the other FATs -> directory entry; a release
@@ -91,11 +104,23 @@ struct fat16_sector_fat {
     uint8_t d[BLQ_SECTOR];
 };
 
-/* What buscar found in a root entry. */
+/*
+ * Identities in use at the same time (Spec H10, H10b): at least the open
+ * objects and the holds of the LFS (files.h) plus the two directories of a
+ * walk; servers/files checks it.
+ */
+#define FAT16_IDS_MAX 512u
+
+/* What buscar or crear found for an identity that the LFS uses (D-344, 8). */
 struct fat16_entrada {
-    uint32_t tam;       /* DIR_FileSize */
+    uint32_t uses;      /* uses of the LFS; 0 is a free element */
+    uint32_t id;        /* the identity: first cluster of its directory << 16 | index */
+    uint32_t lba;       /* the sector of its directory entry */
+    uint32_t offset;      /* the offset of the entry in that sector */
+    uint32_t tam;       /* DIR_FileSize; 0 for a directory */
     uint16_t primero;   /* DIR_FstClusLO; DIR_FstClusHI is never read (D-330) */
-    uint16_t visto;     /* 1 once buscar gave this entry as an id */
+    uint8_t attr;      /* DIR_Attr */
+    uint8_t removed;    /* 1 once quitar removed it */
 };
 
 struct files_fat16 {
@@ -112,7 +137,7 @@ struct files_fat16 {
     uint32_t fat_sectores;     /* BPB_FATSz16 */
     uint32_t num_fats;         /* BPB_NumFATs */
     uint32_t modo;             /* enum fat16_modo, set by files_fat16_pfs */
-    struct fat16_entrada ent[FAT16_RAIZ_MAX];
+    struct fat16_entrada ent[FAT16_IDS_MAX];
     /* Buffers of the request in progress; nothing in them is used by a later request. */
     uint8_t sector[BLQ_SECTOR];
     uint8_t sector_fat[BLQ_SECTOR];

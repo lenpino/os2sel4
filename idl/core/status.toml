@@ -148,3 +148,12 @@ description = "name the volume does not accept"
 name = "DIRECTORY_FULL"
 value = 23
 description = "no free directory entry"
+
+# Spec H10, H10b (D-344, 3): a component before the last of a path that does
+# not exist or is not a directory, kept apart from NOT_FOUND (the last
+# component missing) because OS/2 answers each with its own APIRET (observed
+# in H10 R1: 3 and 2 or 110). Its APIRETs are entries of the maps.
+[[status]]
+name = "PATH_NOT_FOUND"
+value = 24
+description = "a directory of the path does not exist"

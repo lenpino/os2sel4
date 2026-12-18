@@ -8,8 +8,7 @@
  * the reservations, and never sees how a PFS stores its data. Data cross this
  * interface only as copies into or from buffers of the caller, never as
  * pointers to data that the PFS keeps (D-283), so that a pager (D-19) can be
- * added behind a PFS later. A file is named by the PFS with an id that stays
- * valid while the file exists.
+ * added behind a PFS later.
  *
  * Since Spec H9, H9b R2 (D-332, 3), buscar and leer return an os_status, so
  * that a PFS over a disk can report a name the volume cannot hold, metadata
@@ -18,6 +17,19 @@
  * escribir: a failure of the device or of the metadata while writing reaches
  * the LFS, which returns it unchanged. ram and bootfs keep their behaviour:
  * ram answers OS_OK, or OS_NO_MEMORY where it answered «no space» before.
+ *
+ * Directories (Spec H10, H10b; D-344, 3 and 8). The LFS walks the components
+ * of a path and the PFS looks one name up inside one directory, as the
+ * vnodes of OS/2 PPC. A directory is named by an identity, like a file;
+ * FILES_ROOT names the root directory of every volume. An identity is opaque
+ * to the LFS, which only passes it back and compares it. It is valid while
+ * the LFS uses it: every OS_OK of buscar and crear gives the LFS one use of
+ * the identity it returns, and the LFS returns each use with soltar once the
+ * user that took it is gone (an open object with all its references, a hold,
+ * or the request in progress, which includes one call of an enumeration).
+ * Simultaneous uses keep the identity valid until the last one is returned.
+ * FILES_ROOT is never taken nor returned. A PFS whose identities stay valid
+ * without uses (ram, bootfs) may leave soltar null.
  */
 
 #pragma once
@@ -32,6 +44,38 @@
 #define FILES_COMPARA_EXACTA 1u        /* two names are equal byte by byte */
 #define FILES_COMPARA_ASCII 2u         /* equal ignoring ASCII case; other bytes byte by byte */
 
+/* The identity of the root directory of a volume (Spec H10, H10b). */
+#define FILES_ROOT 0xFFFFFFFFu
+
+/*
+ * Attributes of an entry (Spec H10, H10b; D-344, 4): the bits of the
+ * attribute byte of a FAT directory entry (misc/fatspec.pdf, p. 23), which
+ * are also those of OS/2 (FILE_READONLY to FILE_ARCHIVED of bsedos.h). A PFS
+ * without attributes gives FILES_ATTR_ARCHIVE, or FILES_ATTR_DIRECTORY.
+ */
+#define FILES_ATTR_READONLY 0x01u
+#define FILES_ATTR_HIDDEN 0x02u
+#define FILES_ATTR_SYSTEM 0x04u
+#define FILES_ATTR_DIRECTORY 0x10u
+#define FILES_ATTR_ARCHIVE 0x20u
+
+/* Bytes of the name of an entry of an enumeration. */
+#define FILES_ENTRY_NAME_MAX 255u
+
+/*
+ * One entry of a directory (Spec H10, H10b; D-344, 4). date and time are
+ * those of the last write in the 16-bit encoding that FAT (p. 25) and the
+ * FDATE and FTIME of OS/2 share, or 0 if the volume keeps none.
+ */
+struct files_entry {
+    uint32_t attr;                /* FILES_ATTR_* */
+    uint64_t size;                /* bytes of data; 0 for a directory */
+    uint64_t allocated;           /* bytes of the space the volume gave it */
+    uint32_t date, time;
+    uint32_t name_len;            /* bytes of name */
+    char name[FILES_ENTRY_NAME_MAX];
+};
+
 struct files_capacidades {
     uint32_t solo_lectura;     /* 1: no file is created, written or truncated */
     uint32_t conservacion;     /* FILES_CONSERVA_* */
@@ -44,19 +88,24 @@ struct files_pfs {
     const struct files_capacidades *cap;
     void *ctx;
     /*
-     * Error path (Spec H9, «H9b», «Model», 1; D-332, 3): OS_OK and *id if a
-     * file has a name equal to n under cap->comparacion; OS_NOT_FOUND if none
-     * has; otherwise the status of the failure, which the LFS returns
-     * unchanged (for example OS_NAME_RANGE, OS_BUSY, OS_CORRUPT or
-     * OS_IO_ERROR). ram and bootfs answer only OS_OK and OS_NOT_FOUND.
+     * Error path (Spec H9, «H9b», «Model», 1; D-332, 3): OS_OK, *id and *attr
+     * (FILES_ATTR_*) if an entry of the directory dir has a name equal to n
+     * under cap->comparacion; OS_NOT_FOUND if none has; otherwise the status
+     * of the failure, which the LFS returns unchanged (for example
+     * OS_NAME_RANGE, OS_BUSY, OS_CORRUPT or OS_IO_ERROR). dir is FILES_ROOT or
+     * a directory that buscar gave and the LFS still uses. OS_OK gives one use
+     * of *id. ram and bootfs have only the root and answer only OS_OK and
+     * OS_NOT_FOUND.
      */
-    enum os_status (*buscar)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
-    /* An empty file named n (the caller checked that none exists): OS_OK and *id,
-     * or the status of the failure (OS_NO_MEMORY without a free entry in ram).
-     * Not called on a read-only volume. */
-    enum os_status (*crear)(void *ctx, const char *n, uint32_t largo, uint32_t *id);
-    /* Removes the file id and its data (the undo of crear). OS_OK, or the
-     * status of the failure; ram always answers OS_OK. */
+    enum os_status (*buscar)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id, uint32_t *attr);
+    /* An empty file named n in the directory dir (the caller checked that none
+     * exists): OS_OK and *id, with one use, or the status of the failure
+     * (OS_NO_MEMORY without a free entry in ram). Not called on a read-only
+     * volume. */
+    enum os_status (*crear)(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id);
+    /* Removes the file id and its data (the undo of crear); the use of id
+     * stays, and the LFS returns it with soltar. OS_OK, or the status of the
+     * failure; ram always answers OS_OK. */
     enum os_status (*quitar)(void *ctx, uint32_t id);
     uint64_t (*tam)(void *ctx, uint32_t id);
     /* Copies n bytes of the file id from pos into buf; pos + n <= tam. OS_OK,
@@ -77,6 +126,17 @@ struct files_pfs {
      * OS_OK, or the status of the failure that kept them from being counted
      * (BUG-022); ram and bootfs always answer OS_OK. */
     enum os_status (*libre)(void *ctx, uint64_t *bytes);
+    /*
+     * Enumeration (Spec H10, H10b; D-344, 4): the first entry of the
+     * directory dir at or after the position *cursor (0 is the first), in *e,
+     * and in *cursor the position after it; *end = 1 and nothing else when
+     * none is left. The PFS keeps nothing between calls: the cursor is all
+     * the state, and an entry changed between two calls is seen or not as
+     * its position falls. OS_OK, or the status of the failure.
+     */
+    enum os_status (*list)(void *ctx, uint32_t dir, uint32_t *cursor, struct files_entry *e, uint32_t *end);
+    /* Returns one use of id (D-344, 8); null if the identities need none. */
+    void (*release)(void *ctx, uint32_t id);
 };
 
 /* 1 if a and b are the same name under the rule comparacion (FILES_COMPARA_*). */

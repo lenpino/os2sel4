@@ -168,7 +168,10 @@ static void rutas(void)
     CHECK_EQ(abrir(P1, 2, "ram/X", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 2, "//X", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);
     CHECK_EQ(abrir(P1, 2, "/ram/", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);
-    CHECK_EQ(abrir(P1, 2, "/ram/A/B", CREA, RW, 0, 0), OS_INVALID_ARGUMENT);
+    /* Spec H10, H10b: a path has components; ram has no directory A. */
+    CHECK_EQ(abrir(P1, 2, "/ram/A/B", CREA, RW, 0, 0), OS_PATH_NOT_FOUND);
+    CHECK_EQ(abrir(P1, 2, "/ram/X/B", CREA, RW, 0, 0), OS_PATH_NOT_FOUND);   /* X is a file */
+    CHECK_EQ(abrir(P1, 2, "/ram//X", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);   /* an empty component */
     CHECK_EQ(abrir(P1, 2, "/nada/X", ABRE, R, 0, 0), OS_NO_VOLUME);   /* H9b R2: was NOT_FOUND */
     CHECK_EQ(abrir(P1, 2, "/RAM/X", ABRE, R, 0, 0), OS_NO_VOLUME);   /* volume names are exact; H9b R2: was NOT_FOUND */
     CHECK_EQ(files_abrir(&fs, P1, hd(2), "/ram/X\0Y", 8, ABRE, R, 0, &(os_objid_t){ 0 }, &(uint32_t){ 0 },
@@ -307,7 +310,8 @@ static void bootfs_solo_lectura(void)
     CHECK_EQ(abrir(P1, 3, "/bootfs/NUEVO", CREA, RW, 0, 0), OS_ACCESS_DENIED);
     CHECK_EQ(abrir(P1, 3, "/bootfs/NUEVO", ABRE, R, 0, 0), OS_NOT_FOUND);
     CHECK_EQ(abrir(P1, 3, "/bootfs/OCULTO.DLL", ABRE, R, 0, 0), OS_NOT_FOUND);
-    CHECK_EQ(abrir(P1, 3, "/bootfs/lib/OCULTO.DLL", ABRE, R, 0, 0), OS_INVALID_ARGUMENT);
+    /* Spec H10, H10b: the archive directory lib is no directory of the volume. */
+    CHECK_EQ(abrir(P1, 3, "/bootfs/lib/OCULTO.DLL", ABRE, R, 0, 0), OS_PATH_NOT_FOUND);
     CHECK_EQ(abrir(P1, 3, "/bootfs/VACIO.DAT", ABRE, R, 0, 0), OS_OK);
     CHECK_EQ(files_leer(&fs, os_procid_index(P1), hd(3), b, sizeof b, &n), OS_OK);
     CHECK_EQ(n, 0);
@@ -446,7 +450,10 @@ static void existencia(void)
     CHECK_EQ(existe("/bootfs/WTOUCH.EXE", &d), OS_OK);
     CHECK_EQ(existe("/bootfs/NADA.EXE", &d), OS_NOT_FOUND);
     CHECK_EQ(existe("/bootfs/OCULTO.DLL", &d), OS_NOT_FOUND);   /* not in the root */
-    CHECK_EQ(existe("/bootfs/lib/OCULTO.DLL", &d), OS_INVALID_ARGUMENT);
+    CHECK_EQ(existe("/bootfs/lib/OCULTO.DLL", &d), OS_PATH_NOT_FOUND);   /* Spec H10, H10b */
+    /* Spec H10, H10b: the root of a volume exists, and is a directory. */
+    CHECK_EQ(existe("/bootfs", &d), OS_OK);
+    CHECK_EQ(d, 1);
     /* ram: empty, then a file created by an open; a close does not remove it. */
     CHECK_EQ(existe("/ram/HIJOS.EXE", &d), OS_NOT_FOUND);
     CHECK_EQ(abrir(P1, 1, "/ram/Hijos.Exe", CREA, R | W | DW, 0, &acc), OS_OK);
@@ -595,6 +602,32 @@ static void lecturas_retenidas(void)
     CHECK_EQ(n, 0u);
 }
 
+/*
+ * Enumeration of bootfs (Spec H10, H10b; D-344, 4): the files of the root of
+ * the archive in its order, read-only and archive (0x21), with their size;
+ * lib/OCULTO.DLL and the trailer are not files of the volume.
+ */
+static void bootfs_enumeration(void)
+{
+    struct files_entry e;
+    uint32_t cursor = 0, end = 0, n = 0;
+    char names[128];
+    size_t len = 0;
+
+    preparar();
+    names[0] = 0;
+    while (files_list(&fs, "/bootfs", 7, &cursor, &e, &end) == OS_OK && !end && n < 10) {
+        CHECK_EQ(e.attr, 0x21);
+        CHECK_EQ(e.allocated, e.size);
+        len += (size_t)snprintf(names + len, sizeof names - len, "%s%.*s", n ? " " : "", (int)e.name_len, e.name);
+        n++;
+    }
+    CHECK_EQ(end, 1);
+    CHECK(strcmp(names, "hello.exe WTOUCH.EXE VACIO.DAT z") == 0);
+    CHECK_EQ(files_list(&fs, "/bootfs/lib", 11, &cursor, &e, &end), OS_PATH_NOT_FOUND);
+    CHECK_EQ(files_list(&fs, "/bootfs/z", 9, &cursor, &e, &end), OS_PATH_NOT_FOUND);
+}
+
 int main(int argc, char **argv)
 {
     montajes();
@@ -605,6 +638,7 @@ int main(int argc, char **argv)
     retenciones();
     existencia();
     lecturas_retenidas();
+    bootfs_enumeration();
     invariante(argc > 1 ? argv[1] : 0);
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;

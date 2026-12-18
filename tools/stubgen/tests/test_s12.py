@@ -301,7 +301,7 @@ if __name__ == "__main__":
 # on objects.open. The APIRETs are test values, not those of DosOpen. Since
 # Spec H9, H9b R3, objects.open also answers NAME_RANGE, NO_VOLUME and
 # CORRUPT, which have no default translation, so the export maps them too;
-# since H9c R2, INVALID_NAME and DIRECTORY_FULL as well.
+# since H9c R2, INVALID_NAME and DIRECTORY_FULL as well; since H10b, PATH_NOT_FOUND.
 MOTIVOS = ('{ VACIO = "ERROR_FILE_NOT_FOUND", UNIDAD = "ERROR_FILE_NOT_FOUND", RUTA = "ERROR_FILE_NOT_FOUND", '
            'COMODIN = "ERROR_FILE_NOT_FOUND", CARACTER = "ERROR_FILE_NOT_FOUND", LARGO = "ERROR_FILE_NOT_FOUND", DIRECTORIO = "ERROR_FILE_NOT_FOUND" }')
 APERTURA = f'''[[export]]
@@ -312,7 +312,7 @@ op = "objects.open"
 on_bad_pointer = "error"
 source = "prueba"
 fixed_server = {{ owner = "files" }}
-status_map = {{ ALREADY_EXISTS = "ERROR_ACCESS_DENIED", BUSY = "ERROR_ACCESS_DENIED", QUOTA_EXCEEDED = "ERROR_ACCESS_DENIED", NAME_RANGE = "ERROR_ACCESS_DENIED", NO_VOLUME = "ERROR_ACCESS_DENIED", CORRUPT = "ERROR_ACCESS_DENIED", INVALID_NAME = "ERROR_ACCESS_DENIED", DIRECTORY_FULL = "ERROR_ACCESS_DENIED" }}
+status_map = {{ ALREADY_EXISTS = "ERROR_ACCESS_DENIED", BUSY = "ERROR_ACCESS_DENIED", QUOTA_EXCEEDED = "ERROR_ACCESS_DENIED", NAME_RANGE = "ERROR_ACCESS_DENIED", NO_VOLUME = "ERROR_ACCESS_DENIED", CORRUPT = "ERROR_ACCESS_DENIED", INVALID_NAME = "ERROR_ACCESS_DENIED", DIRECTORY_FULL = "ERROR_ACCESS_DENIED", PATH_NOT_FOUND = "ERROR_ACCESS_DENIED" }}
 params = [
   {{ name = "psz", type = "addr", to = "name", convert = "monitor.file_name", convert_errors = {MOTIVOS} }},
   {{ name = "pac", type = "ptr", dir = "out", size = 4, from = "action" }},

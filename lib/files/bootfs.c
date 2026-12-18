@@ -6,6 +6,9 @@
 
 #include "cpio.h"
 
+/* The attributes of a file of the bootfs (Spec H10, H10b). */
+#define BOOTFS_ATTR (FILES_ATTR_READONLY | FILES_ATTR_ARCHIVE)
+
 static const struct files_capacidades capacidades_bootfs = {
     .solo_lectura = 1,
     .conservacion = FILES_CONSERVA_ESCRITO,
@@ -34,21 +37,57 @@ static int entrada(const struct files_bootfs *b, uint32_t id, struct cpio_entry 
     return cpio_next(b->cpio, b->len, &pos, e) == 1;
 }
 
-static enum os_status buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+/* Spec H10, H10b: the volume has only its root, so dir is always FILES_ROOT. */
+static enum os_status buscar(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id, uint32_t *attr)
 {
     const struct files_bootfs *b = ctx;
     struct cpio_entry e;
     size_t pos = 0, antes = 0;
 
+    if (dir != FILES_ROOT)
+        return OS_NOT_FOUND;   /* not reached: buscar never gives a directory */
     while (cpio_next(b->cpio, b->len, &pos, &e) == 1) {
         if (en_raiz(&e) && antes <= UINT32_MAX &&
             files_nombres_iguales(capacidades_bootfs.comparacion, e.name, (uint32_t)e.name_len, n, largo)) {
             *id = (uint32_t)antes;
+            *attr = BOOTFS_ATTR;
             return OS_OK;
         }
         antes = pos;
     }
     return OS_NOT_FOUND;
+}
+
+/*
+ * Enumeration (Spec H10, H10b; D-344, 4): the entries of the root of the
+ * archive in its order; the cursor is the offset of the next header. Every
+ * file is read-only, as the volume (inferred, not observed: the bootfs is of
+ * os2sel4 only), without a date; its space is its size.
+ */
+static enum os_status list(void *ctx, uint32_t dir, uint32_t *cursor, struct files_entry *e, uint32_t *end)
+{
+    const struct files_bootfs *b = ctx;
+    struct cpio_entry c;
+    size_t pos = *cursor;
+    uint32_t i;
+
+    *end = 1;
+    while (dir == FILES_ROOT && cpio_next(b->cpio, b->len, &pos, &c) == 1) {
+        if (!en_raiz(&c) || c.name_len > FILES_ENTRY_NAME_MAX || pos > UINT32_MAX)
+            continue;
+        e->attr = BOOTFS_ATTR;
+        e->size = c.size;
+        e->allocated = c.size;
+        e->date = 0;
+        e->time = 0;
+        e->name_len = (uint32_t)c.name_len;
+        for (i = 0; i < e->name_len; i++)
+            e->name[i] = c.name[i];
+        *cursor = (uint32_t)pos;
+        *end = 0;
+        break;
+    }
+    return OS_OK;
 }
 
 static uint64_t tam(void *ctx, uint32_t id)
@@ -96,4 +135,6 @@ void files_bootfs_pfs(struct files_bootfs *b, struct files_pfs *pfs)
     pfs->truncar = 0;
     pfs->escribir = 0;
     pfs->libre = libre;
+    pfs->list = list;
+    pfs->release = 0;   /* an offset in the archive stays valid */
 }

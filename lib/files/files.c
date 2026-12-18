@@ -94,37 +94,127 @@ enum os_status files_montar(struct files_fs *fs, const char *nombre, uint32_t la
 }
 
 /*
- * «/<volume>/<name>»: the volume in *vol and the name in *n (*nlargo bytes).
- * OS_INVALID_ARGUMENT if it is not that form or the name is empty or has a
- * «/» or a zero byte; OS_NO_VOLUME if the volume is not mounted; OS_NAME_RANGE
- * if the name is longer than the volume admits (D-332, precision of 12
- * December 2026). The other limits of a name (8.3 on FAT) are the PFS's.
+ * «/<volume>» or «/<volume>/<c1>/.../<cn>» (Spec H10, H10b; D-344, 3): the
+ * volume in *vol and the components after it in *resto (*rlargo bytes, 0 for
+ * the root). OS_INVALID_ARGUMENT if it is not that form, or a component is
+ * empty or has a zero byte; OS_NO_VOLUME if the volume is not mounted;
+ * OS_NAME_RANGE if a component is longer than the volume admits (D-332,
+ * precision of 12 December 2026). Every component is checked before any is
+ * looked up. The other limits of a name (8.3 on FAT) are the PFS's.
  */
-static enum os_status resolver(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol,
-                               const char **n, uint32_t *nlargo)
+static enum os_status split_path(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol,
+                              const char **rest, uint32_t *rest_len)
 {
-    uint32_t i, fin;
+    uint32_t i, end, start;
 
-    if (largo < 2 || ruta[0] != '/')
+    if (largo < 2 || largo > FILES_RUTA_MAX || ruta[0] != '/')
         return OS_INVALID_ARGUMENT;
-    for (fin = 1; fin < largo && ruta[fin] != '/'; fin++)
+    for (end = 1; end < largo && ruta[end] != '/'; end++)
         ;
-    if (fin == largo || !nombre_valido(ruta + 1, fin - 1, FILES_VOLUMEN_MAX))
+    if (!nombre_valido(ruta + 1, end - 1, FILES_VOLUMEN_MAX))
         return OS_INVALID_ARGUMENT;
+    /* Each component: 1 or more bytes, no zero byte (the «/» separates them). */
+    for (start = end + 1, i = end + 1; end < largo && i <= largo; i++) {
+        if (i < largo && ruta[i] != '/')
+            continue;
+        if (!nombre_bien_formado(ruta + start, i - start))
+            return OS_INVALID_ARGUMENT;
+        start = i + 1;
+    }
     for (i = 0; i < fs->nvol; i++) {
-        if (files_nombres_iguales(FILES_COMPARA_EXACTA, fs->vol[i].nombre, fs->vol[i].largo, ruta + 1, fin - 1))
+        if (files_nombres_iguales(FILES_COMPARA_EXACTA, fs->vol[i].nombre, fs->vol[i].largo, ruta + 1, end - 1))
             break;
     }
     if (i == fs->nvol)
         return OS_NO_VOLUME;
-    *n = ruta + fin + 1;
-    *nlargo = largo - fin - 1;
-    if (!nombre_bien_formado(*n, *nlargo))
-        return OS_INVALID_ARGUMENT;
-    if (*nlargo > fs->vol[i].pfs.cap->nombre_max)
-        return OS_NAME_RANGE;
     *vol = i;
+    *rest = end < largo ? ruta + end + 1 : ruta + largo;
+    *rest_len = end < largo ? largo - end - 1 : 0;
+    /* The limit of the volume, for each component (D-332). */
+    for (start = 0, end = 0; end <= *rest_len && *rest_len != 0; end++) {
+        if (end < *rest_len && (*rest)[end] != '/')
+            continue;
+        if (end - start > fs->vol[i].pfs.cap->nombre_max)
+            return OS_NAME_RANGE;
+        start = end + 1;
+    }
     return OS_OK;
+}
+
+/* Returns one use of the identity id of volume vol (D-344, 8). */
+static void release_id(const struct files_fs *fs, uint32_t vol, uint32_t id)
+{
+    const struct files_pfs *pfs = &fs->vol[vol].pfs;
+
+    if (id != FILES_ROOT && pfs->release != 0)
+        pfs->release(pfs->ctx, id);
+}
+
+/*
+ * The walk of a path (Spec H10, H10b; D-344, 3): every component but the last
+ * is looked up in the directory before it, from the root, and must be a
+ * directory. *dir is the directory of the last component (FILES_ROOT, or an
+ * identity with one use that the caller returns with release_id), and *n the
+ * last component (*nlargo 0 if the path names the root). OS_PATH_NOT_FOUND if
+ * a component before the last does not exist or is not a directory; the
+ * statuses of split_path; any other failure of the PFS unchanged. On a failure
+ * no use is left.
+ */
+static enum os_status walk(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol,
+                               uint32_t *dir, const char **n, uint32_t *name_len)
+{
+    const struct files_pfs *pfs;
+    const char *rest = 0;
+    uint32_t rest_len = 0, start = 0, i, d = FILES_ROOT, id = 0, attr = 0;
+    enum os_status st = split_path(fs, ruta, largo, vol, &rest, &rest_len);
+
+    if (st != OS_OK)
+        return st;
+    pfs = &fs->vol[*vol].pfs;
+    for (i = 0; i < rest_len; i++) {
+        if (rest[i] != '/')
+            continue;
+        st = pfs->buscar(pfs->ctx, d, rest + start, i - start, &id, &attr);
+        if (st == OS_OK && !(attr & FILES_ATTR_DIRECTORY)) {
+            release_id(fs, *vol, id);
+            st = OS_PATH_NOT_FOUND;
+        }
+        release_id(fs, *vol, d);
+        if (st != OS_OK)
+            return st == OS_NOT_FOUND ? OS_PATH_NOT_FOUND : st;
+        d = id;
+        start = i + 1;
+    }
+    *dir = d;
+    *n = rest + start;
+    *name_len = rest_len - start;
+    return OS_OK;
+}
+
+/*
+ * The object that ruta names: its volume, its identity (FILES_ROOT for the
+ * root) with one use, and its attributes. OS_NOT_FOUND if the last component
+ * does not exist; the statuses of walk.
+ */
+static enum os_status lookup_object(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *vol,
+                             uint32_t *id, uint32_t *attr)
+{
+    const struct files_pfs *pfs;
+    const char *n = 0;
+    uint32_t dir = FILES_ROOT, name_len = 0;
+    enum os_status st = walk(fs, ruta, largo, vol, &dir, &n, &name_len);
+
+    if (st != OS_OK)
+        return st;
+    if (name_len == 0) {
+        *id = FILES_ROOT;
+        *attr = FILES_ATTR_DIRECTORY;
+        return OS_OK;
+    }
+    pfs = &fs->vol[*vol].pfs;
+    st = pfs->buscar(pfs->ctx, dir, n, name_len, id, attr);
+    release_id(fs, *vol, dir);
+    return st;
 }
 
 /* --- Reservations (D-255, 3) ------------------------------------------------------- */
@@ -217,34 +307,32 @@ static int modo_valido(uint32_t m)
            (m & FILES_ACCESO_MASCARA) != 0;
 }
 
-enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *ruta, uint32_t largo,
-                           uint32_t d, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
-                           uint32_t *accion)
+/*
+ * The open of the name n of the directory dir of volume vol: files_abrir after
+ * the walk. Every failure returns the use of the identity it took (D-344, 8);
+ * on success the open object keeps it until its last reference.
+ */
+static enum os_status open_in(struct files_fs *fs, os_procid_t proc, os_handle_t h, uint32_t vol, uint32_t dir,
+                               const char *nombre, uint32_t nlargo, uint32_t d, uint32_t modo, uint64_t cbfile,
+                               os_objid_t *obj, uint32_t *derechos, uint32_t *accion)
 {
-    uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, i, vol = 0, id = 0, nlargo = 0;
+    uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, i, id = 0, attr = 0;
     uint32_t o = FILES_MAX_ABIERTOS, act;
-    const char *nombre = 0;
-    const struct files_pfs *pfs;
-    int existe;
+    const struct files_pfs *pfs = &fs->vol[vol].pfs;
+    int existe, held;
     enum os_status st;
 
-    if (!disposicion_valida(d) || !modo_valido(modo) || largo == 0 || largo > FILES_RUTA_MAX)
-        return OS_INVALID_ARGUMENT;
-    /* Observed in ArcaOS: DASD with a file name gives 3, after the modes. */
-    if (modo & GEN_OBJREF_MODE_DEVICE)
-        return OS_NOT_SUPPORTED;
-    /* Observed in ArcaOS (first run of ARCHIVOS, the path missing): a replace
-     * with cbFile and read-only access gives 5 before the name is looked up. */
-    if ((d & GEN_OBJREF_OPEN_REPLACE) && acc == GEN_OBJREF_MODE_READ && cbfile != 0)
-        return OS_ACCESS_DENIED;
-    if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
-        return st;
-    pfs = &fs->vol[vol].pfs;
     /* The status of the PFS, unchanged (D-332, 3). */
-    st = pfs->buscar(pfs->ctx, nombre, nlargo, &id);
+    st = pfs->buscar(pfs->ctx, dir, nombre, nlargo, &id, &attr);
     if (st != OS_OK && st != OS_NOT_FOUND)
         return st;
     existe = st == OS_OK;
+    held = existe;   /* the use that buscar gave; crear gives one below */
+    /* A directory is never opened as a file (D-334, 5; observed: H9c R1 and H10 R1). */
+    if (existe && (attr & FILES_ATTR_DIRECTORY)) {
+        st = OS_ACCESS_DENIED;
+        goto release;
+    }
     if (!existe) {
         if (!(d & GEN_OBJREF_OPEN_CREATE))
             return OS_NOT_FOUND;
@@ -254,43 +342,53 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
             return OS_ACCESS_DENIED;   /* cp1.inf, toc:759 */
         act = GEN_OBJREF_ACTION_CREATED;
     } else {
+        st = OS_OK;
         if (!(d & (GEN_OBJREF_OPEN_EXISTING | GEN_OBJREF_OPEN_REPLACE)))
-            return OS_ALREADY_EXISTS;
-        if (!compatible(fs, vol, id, acc, n))
-            return OS_BUSY;
-        if (pfs->cap->solo_lectura && ((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)))
-            return OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+            st = OS_ALREADY_EXISTS;
+        else if (!compatible(fs, vol, id, acc, n))
+            st = OS_BUSY;
+        else if (pfs->cap->solo_lectura && ((acc & GEN_OBJREF_MODE_WRITE) || (d & GEN_OBJREF_OPEN_REPLACE)))
+            st = OS_ACCESS_DENIED;   /* D-289 (4), provisional */
+        if (st != OS_OK)
+            goto release;
         act = (d & GEN_OBJREF_OPEN_REPLACE) ? GEN_OBJREF_ACTION_REPLACED : GEN_OBJREF_ACTION_EXISTED;
     }
     for (i = 0; i < FILES_MAX_ABIERTOS && o == FILES_MAX_ABIERTOS; i++) {
         if (!fs->ab[i].usado)
             o = i;
     }
-    if (o == FILES_MAX_ABIERTOS)
-        return OS_QUOTA_EXCEEDED;
+    if (o == FILES_MAX_ABIERTOS) {
+        st = OS_QUOTA_EXCEEDED;
+        goto release;
+    }
     /* Size of a new or replaced file: cbFile, against the space of the volume. */
     if (act != GEN_OBJREF_ACTION_EXISTED) {
         uint64_t antes = existe ? pfs->tam(pfs->ctx, id) : 0, libre = 0;
 
-        if (cbfile > pfs->cap->tam_max)
-            return OS_NO_MEMORY;
-        if (cbfile > antes) {
+        st = OS_OK;
+        if (cbfile > pfs->cap->tam_max) {
+            st = OS_NO_MEMORY;
+        } else if (cbfile > antes) {
             /* A failure to count the space is its status, not «no space» (BUG-022). */
-            if ((st = files_libre(fs, vol, &libre)) != OS_OK)
-                return st;
-            if (cbfile - antes > libre)
-                return OS_NO_MEMORY;
+            if ((st = files_libre(fs, vol, &libre)) == OS_OK && cbfile - antes > libre)
+                st = OS_NO_MEMORY;
         }
+        if (st != OS_OK)
+            goto release;
     }
     /* The status of the PFS, unchanged (D-333, 5): ram answers NO_MEMORY
      * without a free entry, a FAT volume also a full directory or a failure. */
-    if (!existe && (st = pfs->crear(pfs->ctx, nombre, nlargo, &id)) != OS_OK)
-        return st;
+    if (!existe) {
+        if ((st = pfs->crear(pfs->ctx, dir, nombre, nlargo, &id)) != OS_OK)
+            return st;
+        held = 1;
+    }
     st = objref_alta(&fs->refs, proc, h, os_objid(o), derechos_de(acc));
     if (st != OS_OK) {
         if (!existe)
             (void)pfs->quitar(pfs->ctx, id);   /* the undo; its failure leaves the empty entry */
-        return st == OS_INVALID_ARGUMENT ? OS_INVALID_ARGUMENT : OS_QUOTA_EXCEEDED;
+        st = st == OS_INVALID_ARGUMENT ? OS_INVALID_ARGUMENT : OS_QUOTA_EXCEEDED;
+        goto release;
     }
     /* A failed truncation or growth leaves no object and no reference; what
      * the volume holds then is the state of the failed step (D-333, 1). */
@@ -301,7 +399,7 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
         objref_baja(&fs->refs, proc, h);
         if (!existe)
             (void)pfs->quitar(pfs->ctx, id);
-        return st;
+        goto release;
     }
     fs->ab[o].usado = 1;
     fs->ab[o].vol = vol;
@@ -314,6 +412,35 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
     *derechos = derechos_de(acc);
     *accion = act;
     return OS_OK;
+release:
+    if (held)
+        release_id(fs, vol, id);
+    return st;
+}
+
+enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h, const char *ruta, uint32_t largo,
+                           uint32_t d, uint32_t modo, uint64_t cbfile, os_objid_t *obj, uint32_t *derechos,
+                           uint32_t *accion)
+{
+    uint32_t acc = modo & FILES_ACCESO_MASCARA, vol = 0, dir = FILES_ROOT, nlargo = 0;
+    const char *nombre = 0;
+    enum os_status st;
+
+    if (!disposicion_valida(d) || !modo_valido(modo) || largo == 0 || largo > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    /* Observed in ArcaOS: DASD with a file name gives 3, after the modes. */
+    if (modo & GEN_OBJREF_MODE_DEVICE)
+        return OS_NOT_SUPPORTED;
+    /* Observed in ArcaOS (first run of ARCHIVOS, the path missing): a replace
+     * with cbFile and read-only access gives 5 before the name is looked up. */
+    if ((d & GEN_OBJREF_OPEN_REPLACE) && acc == GEN_OBJREF_MODE_READ && cbfile != 0)
+        return OS_ACCESS_DENIED;
+    if ((st = walk(fs, ruta, largo, &vol, &dir, &nombre, &nlargo)) != OS_OK)
+        return st;
+    st = nlargo == 0 ? OS_INVALID_ARGUMENT   /* the root is no file */
+                     : open_in(fs, proc, h, vol, dir, nombre, nlargo, d, modo, cbfile, obj, derechos, accion);
+    release_id(fs, vol, dir);
+    return st;
 }
 
 /* --- Holds (D-289) ------------------------------------------------------------------- */
@@ -321,26 +448,34 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
 enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo,
                              uint32_t *ret, uint64_t *archivo, uint64_t *tam)
 {
-    uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, vol = 0, id = 0, nlargo = 0, i;
-    const char *nombre = 0;
+    uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, vol = 0, id = 0, attr = 0, i;
     const struct files_pfs *pfs;
     enum os_status st;
 
     if (!modo_valido(modo) || (modo & GEN_OBJREF_MODE_DEVICE) || largo == 0 || largo > FILES_RUTA_MAX)
         return OS_INVALID_ARGUMENT;
-    if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
-        return st;
+    if ((st = lookup_object(fs, ruta, largo, &vol, &id, &attr)) != OS_OK)
+        return st;   /* OS_NOT_FOUND, OS_PATH_NOT_FOUND or the failure of the PFS (D-332, 3) */
     pfs = &fs->vol[vol].pfs;
-    if ((st = pfs->buscar(pfs->ctx, nombre, nlargo, &id)) != OS_OK)
-        return st;   /* OS_NOT_FOUND or the failure of the PFS (D-332, 3) */
-    if (pfs->cap->solo_lectura && (acc & GEN_OBJREF_MODE_WRITE))
-        return OS_ACCESS_DENIED;
-    if (!compatible(fs, vol, id, acc, n))
-        return OS_BUSY;
-    for (i = 0; i < FILES_MAX_RETENCIONES && fs->ret[i].usado; i++)
-        ;
-    if (i == FILES_MAX_RETENCIONES)
-        return OS_QUOTA_EXCEEDED;
+    st = OS_OK;
+    if (attr & FILES_ATTR_DIRECTORY)
+        st = OS_ACCESS_DENIED;   /* a directory is not held (D-334, 5) */
+    else if (pfs->cap->solo_lectura && (acc & GEN_OBJREF_MODE_WRITE))
+        st = OS_ACCESS_DENIED;
+    else if (!compatible(fs, vol, id, acc, n))
+        st = OS_BUSY;
+    i = FILES_MAX_RETENCIONES;
+    if (st == OS_OK) {
+        for (i = 0; i < FILES_MAX_RETENCIONES && fs->ret[i].usado; i++)
+            ;
+        if (i == FILES_MAX_RETENCIONES)
+            st = OS_QUOTA_EXCEEDED;
+    }
+    if (st != OS_OK || i >= FILES_MAX_RETENCIONES) {
+        release_id(fs, vol, id);
+        return st;
+    }
+    /* The hold keeps the use of id until the end of proc (D-344, 8). */
     fs->ret[i].usado = 1;
     fs->ret[i].proc = proc;
     fs->ret[i].vol = vol;
@@ -387,18 +522,44 @@ enum os_status files_leer_retenido(const struct files_fs *fs, os_procid_t proc, 
 
 enum os_status files_existe(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *dir)
 {
-    uint32_t vol = 0, id = 0, nlargo = 0;
-    const char *nombre = 0;
-    const struct files_pfs *pfs;
+    uint32_t vol = 0, id = 0, attr = 0;
     enum os_status st;
 
-    *dir = 0;   /* the volumes have no directories (Spec SF, D-283) */
+    *dir = 0;
     if (largo == 0 || largo > FILES_RUTA_MAX)
         return OS_INVALID_ARGUMENT;
-    if ((st = resolver(fs, ruta, largo, &vol, &nombre, &nlargo)) != OS_OK)
+    if ((st = lookup_object(fs, ruta, largo, &vol, &id, &attr)) != OS_OK)
+        return st;   /* unchanged (D-332, 3) */
+    *dir = (attr & FILES_ATTR_DIRECTORY) != 0;   /* Spec H10, H10b: directories exist */
+    release_id(fs, vol, id);
+    return OS_OK;
+}
+
+/* --- Enumeration (Spec H10, H10b; D-344, 4) ----------------------------------------- */
+
+enum os_status files_list(const struct files_fs *fs, const char *ruta, uint32_t largo, uint32_t *cursor,
+                            struct files_entry *e, uint32_t *end)
+{
+    const struct files_pfs *pfs;
+    uint32_t vol = 0, id = 0, attr = 0;
+    enum os_status st;
+
+    *end = 0;
+    if (largo == 0 || largo > FILES_RUTA_MAX)
+        return OS_INVALID_ARGUMENT;
+    st = lookup_object(fs, ruta, largo, &vol, &id, &attr);
+    if (st == OS_NOT_FOUND)
+        return OS_PATH_NOT_FOUND;
+    if (st != OS_OK)
         return st;
     pfs = &fs->vol[vol].pfs;
-    return pfs->buscar(pfs->ctx, nombre, nlargo, &id);   /* unchanged (D-332, 3) */
+    if (!(attr & FILES_ATTR_DIRECTORY))
+        st = OS_PATH_NOT_FOUND;   /* a file is not a directory */
+    else
+        st = pfs->list(pfs->ctx, id, cursor, e, end);
+    /* The call is the only user of the identities of the search (D-344, 8). */
+    release_id(fs, vol, id);
+    return st;
 }
 
 /* --- Close ------------------------------------------------------------------------ */
@@ -414,6 +575,7 @@ static void soltar(struct files_fs *fs, uint64_t k)
     }
     fs->ab[k].refs = 0;
     fs->ab[k].usado = 0;
+    release_id(fs, fs->ab[k].vol, fs->ab[k].id);   /* the last reference: the use of the object (D-344, 8) */
 }
 
 enum os_status files_agregar(struct files_fs *fs, os_procid_t proc, os_handle_t h, os_objid_t obj, uint32_t derechos)
@@ -471,8 +633,10 @@ void files_fin_proceso(struct files_fs *fs, os_procid_t proc)
 
     files_cerrar_proceso(fs, proc);
     for (i = 0; i < FILES_MAX_RETENCIONES; i++) {
-        if (fs->ret[i].usado && os_procid_v(fs->ret[i].proc) == os_procid_v(proc))
+        if (fs->ret[i].usado && os_procid_v(fs->ret[i].proc) == os_procid_v(proc)) {
             fs->ret[i].usado = 0;
+            release_id(fs, fs->ret[i].vol, fs->ret[i].id);   /* the use of the hold (D-344, 8) */
+        }
     }
 }
 

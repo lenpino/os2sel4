@@ -102,7 +102,7 @@ id = 4
 reply = true
 errors = ["INVALID_ARGUMENT", "ACCESS_DENIED", "NOT_FOUND", "ALREADY_EXISTS", "BUSY", "NO_MEMORY",
           "QUOTA_EXCEEDED", "NOT_SUPPORTED", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
-          "INVALID_NAME", "DIRECTORY_FULL"]
+          "INVALID_NAME", "DIRECTORY_FULL", "PATH_NOT_FOUND"]
 in = [
   { name = "proc",   type = "procid" },
   { name = "h",      type = "handle" },

@@ -17,6 +17,14 @@
 #include "clock.h"
 #endif
 
+/*
+ * Spec H10, H10b (D-344, 8): the FAT PFS keeps one element per identity in
+ * use. At most every open object and every hold use one at the same time,
+ * plus the two directories of a walk.
+ */
+_Static_assert(FILES_MAX_ABIERTOS + FILES_MAX_RETENCIONES + 2u <= FAT16_IDS_MAX,
+               "the identity table of the FAT PFS is smaller than its users");
+
 static struct ata_disco ata;
 static struct blq_particion part;
 static struct files_fat16 fat;
@@ -143,17 +151,18 @@ static void tarde_recordar(enum os_status st, const char *n, uint32_t largo, con
         tarde_id = *id;
 }
 
-static enum os_status tarde_buscar(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status tarde_buscar(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id,
+                                   uint32_t *attr)
 {
-    enum os_status st = tarde_real.buscar(ctx, n, largo, id);
+    enum os_status st = tarde_real.buscar(ctx, dir, n, largo, id, attr);
 
     tarde_recordar(st, n, largo, id);
     return st;
 }
 
-static enum os_status tarde_crear(void *ctx, const char *n, uint32_t largo, uint32_t *id)
+static enum os_status tarde_crear(void *ctx, uint32_t dir, const char *n, uint32_t largo, uint32_t *id)
 {
-    enum os_status st = tarde_real.crear(ctx, n, largo, id);
+    enum os_status st = tarde_real.crear(ctx, dir, n, largo, id);
 
     tarde_recordar(st, n, largo, id);
     return st;

@@ -31,6 +31,11 @@
 # Spec H9, H9c R2 (D-334, 2 and 5): both also answer INVALID_NAME, a name
 # the FAT volume does not accept, and ACCESS_DENIED for a name that is a
 # directory of a FAT volume (exists then answers that, not dir = 1).
+#
+# Spec H10, H10b (D-344, 3): a path has components, «/<volume>/<c1>/.../<cn>».
+# exists answers OK with dir = 1 for a directory, the root of a volume
+# included; hold answers ACCESS_DENIED for one. PATH_NOT_FOUND: a component
+# before the last that does not exist or is not a directory.
 
 # Spec H10, H10a (D-343, 1, 2 and 7, and its precision of 17 December 2026):
 # hold also answers the identifier of the hold (hold, never 0), the identity
@@ -59,7 +64,7 @@ name = "hold"
 id = 1
 reply = true
 errors = ["INVALID_ARGUMENT", "NOT_FOUND", "ACCESS_DENIED", "BUSY", "QUOTA_EXCEEDED", "NAME_RANGE", "NO_VOLUME",
-          "CORRUPT", "IO_ERROR", "INVALID_NAME"]
+          "CORRUPT", "IO_ERROR", "INVALID_NAME", "PATH_NOT_FOUND"]
 in = [
   { name = "proc", type = "procid" },
   { name = "mode", type = "u32" },
@@ -76,7 +81,7 @@ name = "exists"
 id = 2
 reply = true
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
-          "BUSY", "INVALID_NAME"]
+          "BUSY", "INVALID_NAME", "PATH_NOT_FOUND"]
 in = [
   { name = "name", type = "bytes", max = 264 },
 ]

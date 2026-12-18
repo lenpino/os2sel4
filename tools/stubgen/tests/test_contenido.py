@@ -131,6 +131,7 @@ class Contenido(unittest.TestCase):
             ("CORRUPT", 19), ("NAME_RANGE", 20), ("NO_VOLUME", 21),
             # Spec H9, H9c R2 (D-334, 1, 2 and 9): mapped by DosOpen only.
             ("INVALID_NAME", 22), ("DIRECTORY_FULL", 23),
+            ("PATH_NOT_FOUND", 24),   # Spec H10, H10b
         ])
         self.assertEqual(self.ops["io"]["seek"].errores[-1], "INVALID_REQUEST")
         # IO_ERROR (decision 22): device failure while writing or flushing.
