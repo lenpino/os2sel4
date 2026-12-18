@@ -212,7 +212,7 @@ enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_
     return OS_NOT_SUPPORTED;
 }
 
-/* --- files (the protocol of idl/core/files.toml; the personality only, by its callers) --------- */
+/* --- files (the protocol of idl/core/files.toml; hold, exists and read for the personality only) - */
 
 /* files.hold (D-289): the EXE and the DLLs of a process; only proclife.exit frees them. */
 enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode,
@@ -255,6 +255,47 @@ enum os_status kal42_ipc_files_exists(const struct gen_caller *caller, const uin
     st = files_existe(&fs, (const char *)name, name_len, dir);
     DISCO_FALLAS();
     return st;
+}
+
+/*
+ * files.list (Spec H10, H10b; D-344, 4): one entry of a directory from the
+ * cursor of the caller. files keeps nothing of the search; the identities the
+ * call took are released before the reply (D-344, 8). Callers: the
+ * personality and native clients (idl/core/files.toml).
+ */
+enum os_status kal42_ipc_files_list(const struct gen_caller *caller, uint32_t cursor, const uint8_t *name,
+                                    uint32_t name_len, uint32_t *next, uint32_t *end, uint32_t *attr, uint64_t *size,
+                                    uint64_t *allocated, uint32_t *date, uint32_t *time, uint8_t *entry,
+                                    uint32_t entry_cap, uint32_t *entry_len)
+{
+    struct files_entry e;
+    enum os_status st;
+    uint32_t i;
+
+    (void)caller;
+    *next = cursor;
+    *end = 1;
+    *attr = 0;
+    *size = 0;
+    *allocated = 0;
+    *date = 0;
+    *time = 0;
+    *entry_len = 0;
+    st = files_list(&fs, (const char *)name, name_len, next, &e, end);
+    DISCO_FALLAS();
+    if (st != OS_OK || *end)
+        return st;
+    if (e.name_len > entry_cap)
+        return OS_INTERNAL;   /* not reached: the IDL gives FILES_ENTRY_NAME_MAX bytes */
+    *attr = e.attr;
+    *size = e.size;
+    *allocated = e.allocated;
+    *date = e.date;
+    *time = e.time;
+    for (i = 0; i < e.name_len; i++)
+        entry[i] = (uint8_t)e.name[i];
+    *entry_len = e.name_len;
+    return OS_OK;
 }
 
 /* Spec H7, R3 (D-287): one more reference to an open object, for dup and inherit. */

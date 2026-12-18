@@ -53,16 +53,19 @@
 # is not a live hold of proc; ACCESS_DENIED: a hold without read access, or a
 # caller that may not read it; the failures of the PFS unchanged (D-332, 3).
 
+# Spec H10, H10b (D-344, 4): the callers are declared per operation, so that
+# list, which native clients also use (D-101), has none (by clients); hold,
+# exists and read stay with the personality.
 [service]
 name = "files"
 id = 19
 protocol = true
-callers = ["personality"]
 
 [[op]]
 name = "hold"
 id = 1
 reply = true
+callers = ["personality"]
 errors = ["INVALID_ARGUMENT", "NOT_FOUND", "ACCESS_DENIED", "BUSY", "QUOTA_EXCEEDED", "NAME_RANGE", "NO_VOLUME",
           "CORRUPT", "IO_ERROR", "INVALID_NAME", "PATH_NOT_FOUND"]
 in = [
@@ -80,6 +83,7 @@ out = [
 name = "exists"
 id = 2
 reply = true
+callers = ["personality"]
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR",
           "BUSY", "INVALID_NAME", "PATH_NOT_FOUND"]
 in = [
@@ -93,6 +97,7 @@ out = [
 name = "read"
 id = 3
 reply = true
+callers = ["personality"]
 errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "IO_ERROR", "CORRUPT"]
 in = [
   { name = "proc",   type = "procid" },
@@ -102,4 +107,37 @@ in = [
 out = [
   { name = "buf", type = "bytes", max = 65536, window = true, count = "n" },
   { name = "n",   type = "size" },
+]
+
+# Spec H10, H10b (D-344, 4): one entry of the directory «name», the first at
+# or after the position cursor (0 is the first), and in next the position
+# after it; end = 1, and nothing else, when none is left. files keeps no state
+# between calls: the cursor is the whole search, and an entry created or
+# removed between two calls is seen or not as its position falls. attr: the
+# bits of the attribute byte of a FAT entry, which are those of OS/2 (0x01
+# read only, 0x02 hidden, 0x04 system, 0x10 directory, 0x20 archive); size
+# and allocated in bytes; date and time of the last write in the encoding of
+# FAT and of FDATE and FTIME, 0 if the volume keeps none; entry, the name as
+# the volume keeps it. No OS/2 semantics: wildcards, attributes asked for and
+# FILEFINDBUF3 are the personality's. PATH_NOT_FOUND: the directory does not
+# exist or is a file. Callers: the personality and native clients.
+[[op]]
+name = "list"
+id = 4
+reply = true
+errors = ["INVALID_ARGUMENT", "PATH_NOT_FOUND", "NAME_RANGE", "NO_VOLUME", "CORRUPT", "IO_ERROR", "INVALID_NAME",
+          "BUSY", "QUOTA_EXCEEDED", "INTERNAL"]
+in = [
+  { name = "cursor", type = "u32" },
+  { name = "name", type = "bytes", max = 264 },
+]
+out = [
+  { name = "next", type = "u32" },
+  { name = "end", type = "u32" },
+  { name = "attr", type = "u32" },
+  { name = "size", type = "u64" },
+  { name = "allocated", type = "u64" },
+  { name = "date", type = "u32" },
+  { name = "time", type = "u32" },
+  { name = "entry", type = "bytes", max = 255 },
 ]

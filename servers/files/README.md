@@ -16,6 +16,11 @@ y la traducción a APIRET está en `api/errors.toml` y en el mapa (D-128).
   D-287; todo objeto sigue naciendo de una apertura), `xfer`, `proclife` y `files` (`hold`,
   las retenciones de D-289, solo para la personalidad). No llama a ningún
   servidor (D-256, 3).
+- **Directories and enumeration (Spec H10, H10b; D-344, 3 and 4; in
+  English):** paths have components (`lib/files/README.md`). `files.list`
+  answers one entry of a directory from a cursor that the caller keeps;
+  `files` keeps no state of a search. Its callers are the personality and
+  native clients; `hold`, `exists` and `read` stay with the personality.
 - **Apertura (D-256, D-281):** `objects` llama a `objref.open` con un handle
   ya reservado. `files` interpreta la ruta `/<volumen>/<nombre>`, la
   disposición y el modo neutros de `idl/core/objref.toml` y `cbFile`, y
