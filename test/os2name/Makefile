@@ -15,18 +15,26 @@ AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin
 	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(GEN)/include
 
 .PHONY: all run autonomia
-all: $(OUT)/test_os2name
+all: $(OUT)/test_os2name $(OUT)/test_os2path
 
 $(OUT)/test_os2name: test_os2name.c $(LIB)/os2name.c $(LIB)/os2name.h
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -o $@ test_os2name.c $(LIB)/os2name.c
 
+# Spec H10, H10b: the resolver and the drives of a process (lib/os2name/os2path.c).
+$(OUT)/test_os2path: test_os2path.c $(LIB)/os2path.c $(LIB)/os2path.h $(LIB)/os2name.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS) -o $@ test_os2path.c $(LIB)/os2path.c
+
 autonomia:
 	@mkdir -p $(OUT)
-	@$(CC) $(AUTONOMO) -O2 -c $(LIB)/os2name.c -o $(OUT)/os2name-autonomo.o
-	@u=$$(nm -u $(OUT)/os2name-autonomo.o | awk '{print $$2}'); \
-	if [ -n "$$u" ]; then echo "autonomía (os2name.c): símbolos externos: $$u"; exit 1; fi; \
-	echo "autonomía (os2name.c): nm -u vacío"
+	@for m in os2name os2path; do \
+	  $(CC) $(AUTONOMO) -O2 -c $(LIB)/$$m.c -o $(OUT)/$$m-autonomo.o || exit 1; \
+	  u=$$(nm -u $(OUT)/$$m-autonomo.o | awk '{print $$2}'); \
+	  if [ -n "$$u" ]; then echo "autonomía ($$m.c): símbolos externos: $$u"; exit 1; fi; \
+	done; \
+	echo "autonomía (os2name.c, os2path.c): nm -u vacío"
 
 run: all autonomia
 	$(OUT)/test_os2name
+	$(OUT)/test_os2path

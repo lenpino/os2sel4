@@ -10,6 +10,7 @@ pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
 | --- | --- |
 | `os2name.h` | `OS2NAME_CCHMAXPATH`, `OS2NAME_CCHMAXPATHCOMP`, `enum os2name_motivo`, `os2name_canonico()`, `os2name_leer()` y `os2name_modo()`. |
 | `os2name.c` | Código neutro. |
+| `os2path.h`, `os2path.c` | Since Spec H10, H10b (D-344, 1 and 2): the drives of a process (`struct os2path_cwd`), the map of letters to volumes (`struct os2path_map`), the resolver `os2path_resolve()`, the neutral path `os2path_to_neutral()`, and the state of `DosSetCurrentDir`, `DosQueryCurrentDir`, `DosQueryCurrentDisk` and `DosSetDefaultDisk`. Neutral code with no state of its own: `os2` keeps one `os2path_cwd` per process. |
 
 - **Ruta (Spec H7, R1; D-282, D-288):** `files` recibe `/<volumen>/<nombre>`.
   `C:` y un nombre sin unidad (el directorio actual es `C:\`, D-254, 4) van a
@@ -37,3 +38,22 @@ pasa al modo neutral de `objref.open` con `os2name_modo` (conversión
   el NUL o hasta `CCHMAXPATH` bytes. Una cadena corta al final de la última
   página legible no falla.
 - Pruebas del host en `test/os2name/`.
+
+## The resolver (Spec H10, H10b)
+
+- **Map of letters:** each image declares `drives` on the personality server
+  of `servers.toml`; without it, D-288 (`C:` `ram`, `D:` `bootfs`, `E:`
+  `disk`). `stubgen` generates `gen_drive_volume[26]`. Two letters may name
+  the same volume (precision 7 of D-344): they reach the same files, with
+  the same identities.
+- **Rules:** the row «H10b: the resolver of os2» of `docs/fuentes.md`. A
+  name is resolved without I/O to `X:\c1\...\cn`, each component as written,
+  then converted to `/<volume>/c1/.../cn`. `..` above the root and a
+  separator at the end give `RUTA`; a full path over `CCHMAXPATH` − 1
+  characters gives `LARGO`.
+- **Uses:** `OS2PATH_FILE` keeps the reasons of `os2name_canonico()` for
+  `DosOpen`; `OS2PATH_DIRECTORY` names a directory (`X:` alone is its current
+  directory, the empty name is `RUTA`); `OS2PATH_PATTERN` allows wildcards
+  in the last component.
+- Host tests in `test/os2name/test_os2path.c`, with the cases of H10 R1
+  (`DIR.TXT`) as the oracle.

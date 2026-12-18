@@ -7,7 +7,7 @@ Produces the types and statuses (`include/os_tipos.h`), the interfaces
 returns a dict {relative path: text}.
 """
 
-from modelo import (CLIENTES, CNODE_BITS, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, AccionMonitor, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
+from modelo import (CLIENTES, CNODE_BITS, DRIVES_D288, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, AccionMonitor, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
                     VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, difiere,
                     regiones_cspace)
@@ -2386,6 +2386,10 @@ extern const char *const gen_startup_env[GEN_STARTUP_ENV_N + 1];
 /* Spec H10, H10a (D-343, 7): LIBPATH de la personalidad, raíces «X:\\», terminada en 0. */
 #define GEN_LIBPATH_N @NLIBPATH@u
 extern const char *const gen_libpath[GEN_LIBPATH_N + 1];
+
+/* Spec H10, H10b (D-288, precision of D-344): the volume of files of each letter, A: first; 0 without one. */
+#define GEN_DRIVES 26u
+extern const char *const gen_drive_volume[GEN_DRIVES];
 """
     pers = srv.personalidad()
     startup = pers.startup if pers else []
@@ -2435,6 +2439,11 @@ extern const char *const gen_libpath[GEN_LIBPATH_N + 1];
     c += ["    0,", "};", "", "const char *const gen_libpath[GEN_LIBPATH_N + 1] = {"]
     c += [f"    {_literal(n)}," for n in libpath]
     c += ["    0,", "};"]
+    unidades = (pers.drives if pers and pers.drives else DRIVES_D288) if pers else {}
+    c += ["", "const char *const gen_drive_volume[GEN_DRIVES] = {"]
+    c += [f"    {_literal(unidades[chr(65 + i)]) if chr(65 + i) in unidades else '0'},   /* {chr(65 + i)}: */"
+          for i in range(26)]
+    c += ["};"]
     return {
         "roottask/gen_boot_table.h": _h("gen_boot_table.h", h, ("<stdint.h>", '"gen_cspace.h"', '"gen_transport.h"')),
         "roottask/gen_boot_table.c": "\n".join(c) + "\n",

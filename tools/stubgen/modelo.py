@@ -61,6 +61,15 @@ MAX_STARTUP = 32
 # while there are no directories (H10b); OS2EXEC_MAX_LIBPATH of lib/os2exec.
 MAX_LIBPATH = 8
 RE_LIBPATH = re.compile(r"^[A-Za-z]:\\$")
+# Spec H10, H10b (D-288 and its precision of 18 December 2026; D-344, 7): the
+# letters of an image and the volume of files that each one names. Without
+# drives, the mapping of D-288; C: is always mapped, because a process without
+# a parent starts in C:\ (D-339, 4). OS2PATH_MAPPED_MAX and OS2PATH_VOLUME_MAX
+# of lib/os2name/os2path.h.
+DRIVES_D288 = {"C": "ram", "D": "bootfs", "E": "disk"}
+MAX_DRIVES = 8
+RE_DRIVE = re.compile(r"[A-Z]\Z")
+RE_VOLUME = re.compile(r"[a-z][a-z0-9]{0,5}\Z")
 ACCIONES = ("error", "exception")
 
 # Errors emitted by the generated code (section "Validación generada").
@@ -586,6 +595,7 @@ class Servidor:
     startup: list[str] = field(default_factory=list)  # amendment S6b: programs launched (D-147)
     startup_env: list[str] = field(default_factory=list)  # amendment S6b: environment strings (D-152)
     libpath: list[str] = field(default_factory=list)  # Spec H10, H10a: LIBPATH of the personality (D-343, 7)
+    drives: dict[str, str] | None = None  # Spec H10, H10b: letter -> volume of files; None is D-288
     calls: list[str] = field(default_factory=list)  # Spec S9: servers it may call (D-201)
     exit_order: int | None = None  # Spec S9: order in the proclife sequence (D-198)
     deferred_slots: int = 0  # Spec S9: bank of deferred replies (D-200)
@@ -2266,6 +2276,21 @@ def _irq(valor, archivo, clave):
             _entero(valor["pin"], archivo, f"{clave}.pin", 0, 0xFF))
 
 
+def _drives(valor, archivo, clave):
+    """Spec H10, H10b: the map of letters, {"C" = "ram", ...}; C: mapped, at most MAX_DRIVES."""
+    if not isinstance(valor, dict) or not valor:
+        raise ErrorEsquema(archivo, clave, "se espera una tabla no vacía de letra = volumen")
+    if len(valor) > MAX_DRIVES:
+        raise ErrorEsquema(archivo, clave, f"a lo más {MAX_DRIVES} letras (OS2PATH_MAPPED_MAX)")
+    for letra, vol in valor.items():
+        if not RE_DRIVE.match(letra):
+            raise ErrorEsquema(archivo, f"{clave}.{letra}", "se espera una letra mayúscula, de A a Z")
+        _texto(vol, archivo, f"{clave}.{letra}", RE_VOLUME)
+    if "C" not in valor:
+        raise ErrorEsquema(archivo, clave, "falta C: (un proceso sin padre empieza en C:\\, D-339, 4)")
+    return dict(sorted(valor.items()))
+
+
 def _cadenas(valor, archivo, clave, maximo):
     """Non-empty printable ASCII strings (startup and startup_env, Spec S6b)."""
     lista = _lista(valor, archivo, clave)
@@ -2386,7 +2411,7 @@ def _cargar_servidores(ruta, ruta_limites=None):
         _claves(t, archivo, f"server[{i}]", ("name", "id", "elf", "boot_order", "priority", "clients"),
                 ("untyped_pool_percent", "ioports", "irq", "device_memory", "personality", "bootfs", "cnode_bits", "untyped_bits",
                  "implements", "startup", "startup_env", "calls", "exit_order", "deferred_slots", "startup_mode", "window", "defers",
-                 "libpath"))
+                 "libpath", "drives"))
         nombre = _texto(t["name"], archivo, f"server[{i}].name", RE_NOMBRE_IDL)
         clave = f"server[{nombre}]"
         if nombre in por_nombre or nombre in (SERVIDOR_ROOT, SERVIDOR_PERSONALIDAD):
@@ -2445,6 +2470,10 @@ def _cargar_servidores(ruta, ruta_limites=None):
         for i, c in enumerate(s.libpath):
             if not RE_LIBPATH.match(c):
                 raise ErrorEsquema(archivo, f"{clave}.libpath[{i}]", "se espera la raíz de una unidad, «X:\\»")
+        if "drives" in t:
+            if not s.personality:
+                raise ErrorEsquema(archivo, f"{clave}.drives", "drives solo se admite en el servidor con personality")
+            s.drives = _drives(t["drives"], archivo, f"{clave}.drives")
         # Spec S9 (D-198, D-200, D-201); calls is checked once every server is known.
         if "calls" in t:
             s.calls = _nombres(t["calls"], archivo, f"{clave}.calls")
