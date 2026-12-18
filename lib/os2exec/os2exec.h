@@ -759,7 +759,9 @@ int os2exec_buscar_dir(const struct os2exec *x, const struct os2exec_proc *p, ui
  * D-203 reports after the creation of the child as TC_HARDERROR; a file
  * that is not LX; another rejection of the loader; memory; another limit of
  * os2exec.h (the processes included); a module that a writer has open, whose
- * hold files refuses (Spec H10, H10a; D-343, 5: DosExecPgm returns 32); or
+ * hold files refuses (Spec H10, H10a; D-343, 5: DosExecPgm returns 32); a
+ * failure of files.read during the load (a device failure or a corrupt
+ * volume), kept apart from memory (D-343, precision of 18 December 2026); or
  * anything else.
  */
 enum os2exec_clase_fallo {
@@ -770,6 +772,7 @@ enum os2exec_clase_fallo {
     OS2EXEC_FALLO_MEMORIA,
     OS2EXEC_FALLO_LIMITE,
     OS2EXEC_FALLO_COMPARTIDO,
+    OS2EXEC_FALLO_LECTURA,
     OS2EXEC_FALLO_OTRO,
 };
 

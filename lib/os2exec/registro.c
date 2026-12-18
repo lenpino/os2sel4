@@ -21,6 +21,7 @@ static const char det_nombre[] = "nombre";
 static const char det_ordinal[] = "ordinal";
 static const char det_lx[] = "LX";
 static const char det_retencion[] = "files.hold";   /* Spec H10, H10a */
+static const char det_lectura[] = "files.read";     /* Spec H10, H10a */
 
 /* --- Small helpers (standalone C: no libc) ---------------------------------------- */
 
@@ -237,7 +238,7 @@ static enum os_status leer_modulo(struct os2exec *x, struct os2exec_proc *p, str
             st = OS_IO_ERROR;
         if (st != OS_OK) {
             reserva_dejar(x, m);
-            return fallar(e, st, "files.read", ruta, rlen, hecho);
+            return fallar(e, st, det_lectura, ruta, rlen, hecho);
         }
         hecho += n;
         x->bytes_leidos += n;
@@ -1014,6 +1015,10 @@ uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_pro
 
 enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e)
 {
+    /* Spec H10, H10a: a failure of files.read (device, volume) is never memory
+     * (D-343, precision of 18 December 2026); a reply longer than asked is internal. */
+    if (e->detalle == det_lectura && e->estado != OS_INTERNAL)
+        return OS2EXEC_FALLO_LECTURA;
     switch (e->estado) {
     case OS_NOT_FOUND:
         if (e->detalle == det_modulo)

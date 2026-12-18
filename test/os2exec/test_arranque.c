@@ -1689,14 +1689,14 @@ static void carga_por_files(void)
     uso = x.reserva_uso;
     falso_lecturas = 0;
     falso_lectura_falla = 2;
-    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_OTRO, uso);
+    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_LECTURA, uso);
     falso_lectura_st = OS_CORRUPT;
     falso_lecturas = 0;
     falso_lectura_falla = 1;
-    falla_sin_rastro("HELLO.EXE", OS_CORRUPT, "files.read", OS2EXEC_FALLO_OTRO, uso);
+    falla_sin_rastro("HELLO.EXE", OS_CORRUPT, "files.read", OS2EXEC_FALLO_LECTURA, uso);
     falso_lectura_falla = 0;
     falso_lectura_corta = 1;
-    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_OTRO, uso);
+    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_LECTURA, uso);
     falso_lectura_corta = 0;
     /* The creation of the process fails: no hold is taken (they come after proc.create). */
     falso_holds = 0;

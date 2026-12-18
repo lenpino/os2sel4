@@ -1685,6 +1685,12 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
             /* Spec H10, H10a (D-343, 5): a writer has the EXE or a DLL open, as observed in ArcaOS (R1). */
             *apiret = ERROR_SHARING_VIOLATION;
             break;
+        case OS2EXEC_FALLO_LECTURA:
+            /* Spec H10, H10a: a failure of the device or the volume during the read.
+             * A status of its own, distinct from memory; its APIRET 8 is provisional
+             * until there is evidence (D-343, precision of 18 December 2026). */
+            *apiret = ERROR_NOT_ENOUGH_MEMORY;
+            break;
         default:
             *apiret = ERROR_NOT_ENOUGH_MEMORY;
             break;
