@@ -38,6 +38,10 @@ int prueba_checks;
 #define SOLO_CREA GEN_OBJREF_OPEN_CREATE
 #define REEMPLAZA (GEN_OBJREF_OPEN_REPLACE | GEN_OBJREF_OPEN_CREATE)
 
+/* Spec H10, H10a: the identifier and the file of the last hold. */
+static uint32_t ret_id;
+static uint64_t ret_archivo;
+
 static uint8_t datos[FILES_BLOQUES(LIMITE) * FILES_BLOQUE];
 static uint32_t sig[FILES_BLOQUES(LIMITE)];
 static uint32_t vigente[PIDS];
@@ -132,7 +136,7 @@ static enum os_status abrir(os_procid_t p, uint32_t h, const char *ruta, uint32_
 
 static enum os_status retener(os_procid_t p, const char *ruta, uint32_t modo)
 {
-    return files_retener(&fs, p, ruta, (uint32_t)strlen(ruta), modo);
+    return files_retener(&fs, p, ruta, (uint32_t)strlen(ruta), modo, &ret_id, &ret_archivo);
 }
 
 /* --- Mounts and paths ----------------------------------------------------------------- */
@@ -204,8 +208,8 @@ static void bordes(void)
     CHECK_EQ(abrir(P1, 4, "/abcdefghijklmno/T", REEMPLAZA, RW, 101, 0), OS_NO_MEMORY);
     /* A hold with the path of 264 bytes (the file of handle 1); 265, INVALID_ARGUMENT. */
     files_cerrar(&fs, P1, hd(1));
-    CHECK_EQ(files_retener(&fs, P2, ruta, 264, R | DW), OS_OK);
-    CHECK_EQ(files_retener(&fs, P2, ruta, 265, R | DW), OS_INVALID_ARGUMENT);
+    CHECK_EQ(files_retener(&fs, P2, ruta, 264, R | DW, &ret_id, &ret_archivo), OS_OK);
+    CHECK_EQ(files_retener(&fs, P2, ruta, 265, R | DW, &ret_id, &ret_archivo), OS_INVALID_ARGUMENT);
     /* files.exists (Spec H7, R2) with the same edges. */
     CHECK_EQ(files_existe(&fs, ruta, 264, &v), OS_OK);
     CHECK_EQ(files_existe(&fs, ruta, 265, &v), OS_INVALID_ARGUMENT);
@@ -218,7 +222,7 @@ static void bordes(void)
         memcpy(larga, "/ram/", 5);
         memset(larga + 5, 'L', 256);
         CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 256, CREA, RW, 0, &obj, &der, &acc), OS_NAME_RANGE);
-        CHECK_EQ(files_retener(&fs, P2, larga, 5 + 256, R), OS_NAME_RANGE);
+        CHECK_EQ(files_retener(&fs, P2, larga, 5 + 256, R, &ret_id, &ret_archivo), OS_NAME_RANGE);
         CHECK_EQ(files_existe(&fs, larga, 5 + 256, &v), OS_NAME_RANGE);
         CHECK_EQ(files_abrir(&fs, P1, hd(7), larga, 5 + 255, CREA, RW, 0, &obj, &der, &acc), OS_OK);
         files_cerrar(&fs, P1, hd(7));
@@ -485,6 +489,110 @@ static void invariante(const char *archivo)
     free(a);
 }
 
+/* --- Reads by hold (Spec H10, H10a; D-343, 1 and 2) --------------------------------- */
+
+/* A PFS whose reads fail: the bootfs of the tests with leer replaced. */
+static struct files_pfs pfs_falla_base;
+static enum os_status estado_falla = OS_IO_ERROR;
+
+static enum os_status leer_falla(void *ctx, uint32_t id, uint64_t pos, uint8_t *buf, uint32_t n)
+{
+    (void)ctx;
+    (void)id;
+    (void)pos;
+    (void)buf;
+    (void)n;
+    return estado_falla;
+}
+
+static enum os_status leer_r(os_procid_t p, uint32_t r, uint64_t desde, uint8_t *buf, uint32_t cap, uint64_t *n)
+{
+    *n = 0xEEEEu;
+    return files_leer_retenido(&fs, p, r, desde, buf, cap, n);
+}
+
+static void lecturas_retenidas(void)
+{
+    uint8_t buf[64];
+    uint64_t n = 0, archivo;
+    uint32_t r, r2, vol_falla, i;
+    struct files_pfs pfs;
+
+    preparar();
+    /* The whole file, a short buffer, an offset, the end and past it. */
+    CHECK_EQ(retener(P1, "/bootfs/hello.exe", R | DW), OS_OK);
+    r = ret_id;
+    archivo = ret_archivo;
+    CHECK(r != 0);
+    CHECK_EQ(archivo >> 32, vol_boot);
+    memset(buf, 0, sizeof buf);
+    CHECK_EQ(leer_r(P1, r, 0, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 23u);
+    CHECK(memcmp(buf, "MZ hola desde el bootfs", 23) == 0);
+    CHECK_EQ(leer_r(P1, r, 0, buf, 5, &n), OS_OK);
+    CHECK_EQ(n, 5u);
+    CHECK(memcmp(buf, "MZ ho", 5) == 0);
+    CHECK_EQ(leer_r(P1, r, 20, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 3u);
+    CHECK(memcmp(buf, "tfs", 3) == 0);
+    CHECK_EQ(leer_r(P1, r, 23, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 0u);
+    CHECK_EQ(leer_r(P1, r, 0xFFFFFFFFFFFFull, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 0u);
+    CHECK_EQ(leer_r(P1, r, 0, buf, 0, &n), OS_OK);   /* cap 0: nothing */
+    CHECK_EQ(n, 0u);
+    /* An empty file. */
+    CHECK_EQ(retener(P1, "/bootfs/VACIO.DAT", R | DW), OS_OK);
+    CHECK_EQ(leer_r(P1, ret_id, 0, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 0u);
+    /* The identity is the file, not the path (D-343, 7). */
+    CHECK_EQ(retener(P2, "/bootfs/HELLO.EXE", R | DW), OS_OK);
+    CHECK_EQ(ret_archivo, archivo);
+    r2 = ret_id;
+    CHECK(r2 != r);
+    CHECK_EQ(retener(P2, "/bootfs/WTOUCH.EXE", R | DW), OS_OK);
+    CHECK(ret_archivo != archivo);
+    /* Only the process of the hold reads with it; 0 and out of range are not holds. */
+    CHECK_EQ(leer_r(P2, r, 0, buf, sizeof buf, &n), OS_NOT_FOUND);
+    CHECK_EQ(n, 0u);
+    CHECK_EQ(leer_r(P1, 0, 0, buf, sizeof buf, &n), OS_NOT_FOUND);
+    CHECK_EQ(leer_r(P1, FILES_RETENCION_ID(FILES_MAX_RETENCIONES, 1u), 0, buf, sizeof buf, &n), OS_NOT_FOUND);
+    CHECK_EQ(leer_r(P1, 0xFFFFu, 0, buf, sizeof buf, &n), OS_NOT_FOUND);
+    /* The end of the process frees it; the identifier of a reused entry does not name the new hold. */
+    files_fin_proceso(&fs, P1);
+    CHECK_EQ(leer_r(P1, r, 0, buf, sizeof buf, &n), OS_NOT_FOUND);
+    for (i = 0; i < 4; i++)
+        CHECK_EQ(retener(P1, "/bootfs/z", R), OS_OK);
+    CHECK_EQ(leer_r(P1, r, 0, buf, sizeof buf, &n), OS_NOT_FOUND);
+    CHECK_EQ(leer_r(P2, r2, 0, buf, sizeof buf, &n), OS_OK);   /* the hold of P2 lives on */
+    CHECK_EQ(n, 23u);
+    /* A hold without read access does not read. */
+    CHECK_EQ(abrir(P3, 1, "/ram/solo", CREA, RW, 0, 0), OS_OK);
+    files_cerrar(&fs, P3, hd(1));
+    CHECK_EQ(retener(P3, "/ram/solo", W), OS_OK);
+    CHECK_EQ(leer_r(P3, ret_id, 0, buf, sizeof buf, &n), OS_ACCESS_DENIED);
+    CHECK_EQ(n, 0u);
+    /* An empty file of ram, held for reading too. */
+    CHECK_EQ(retener(P3, "/ram/solo", R), OS_OK);
+    CHECK_EQ(leer_r(P3, ret_id, 0, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 0u);
+    /* A failure of the PFS reaches the caller unchanged, with 0 bytes (D-332, 3). */
+    files_bootfs_pfs(&bootfs, &pfs_falla_base);
+    pfs = pfs_falla_base;
+    pfs.leer = leer_falla;
+    CHECK_EQ(files_montar(&fs, "falla", 5, &pfs, &vol_falla), OS_OK);
+    CHECK_EQ(retener(P3, "/falla/hello.exe", R | DW), OS_OK);
+    CHECK_EQ(ret_archivo >> 32, vol_falla);
+    CHECK_EQ(leer_r(P3, ret_id, 0, buf, sizeof buf, &n), OS_IO_ERROR);
+    CHECK_EQ(n, 0u);
+    estado_falla = OS_CORRUPT;
+    CHECK_EQ(leer_r(P3, ret_id, 0, buf, sizeof buf, &n), OS_CORRUPT);
+    CHECK_EQ(n, 0u);
+    /* The end of the file is checked before the PFS: no read, no failure. */
+    CHECK_EQ(leer_r(P3, ret_id, 23, buf, sizeof buf, &n), OS_OK);
+    CHECK_EQ(n, 0u);
+}
+
 int main(int argc, char **argv)
 {
     montajes();
@@ -494,6 +602,7 @@ int main(int argc, char **argv)
     bootfs_solo_lectura();
     retenciones();
     existencia();
+    lecturas_retenidas();
     invariante(argc > 1 ? argv[1] : 0);
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;

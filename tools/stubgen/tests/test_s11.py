@@ -71,7 +71,8 @@ class VentanaLimites(unittest.TestCase):
         # io.read (Spec S12, R1) goes back to a single message of at most 440 bytes.
         # The console and files (Spec S12, R2) lose the window, and the console
         # the text service, whose cells go by the window (Spec H6, R5), with its
-        # map TEXT32 (R7) and, since Spec H6b (R6), the 16-bit maps. Only os2
+        # map TEXT32 (R7) and, since Spec H6b (R6), the 16-bit maps; files.read
+        # (Spec H10, H10a) goes back to the message as io.read. Only os2
         # keeps it, for os2proc.exec_pgm (Spec H7, R2; D-290).
         codigo, err, h, _ = generar(("idl/core/text.toml", None, None), ("api/text32.toml", None, None),
                                     ("api/viocalls.toml", None, None), ("api/kbdcalls.toml", None, None),
@@ -80,7 +81,9 @@ class VentanaLimites(unittest.TestCase):
                                     ("idl/servers.toml", "window = true ", "window = false "),   # pipes (Spec H7, R4)
                                     ("idl/core/io.toml", ", window = true", ""),
                                     ("idl/core/io.toml", 'fragment = { sum = "n", total = "total", offset = "chunk_off" }\n', ""),
-                                    ("idl/core/io.toml", 'max = 65536, window = true, count = "n"', "max = 440"))
+                                    ("idl/core/io.toml", 'max = 65536, window = true, count = "n"', "max = 440"),
+                                    # files.read (Spec H10, H10a): the same as io.read.
+                                    ("idl/core/files.toml", 'max = 65536, window = true, count = "n"', "max = 440"))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_WINDOW_N 1", h)
         self.assertIn("#define GEN_WINDOW_SERVERS { 1 }", h)

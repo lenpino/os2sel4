@@ -207,13 +207,31 @@ enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_
 
 /* files.hold (D-289): the EXE and the DLLs of a process; only proclife.exit frees them. */
 enum os_status kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode,
-                                    const uint8_t *name, uint32_t name_len)
+                                    const uint8_t *name, uint32_t name_len, uint32_t *hold, uint64_t *file)
 {
     enum os_status st;
 
     (void)caller;
-    st = files_retener(&fs, proc, (const char *)name, name_len, mode);
+    st = files_retener(&fs, proc, (const char *)name, name_len, mode, hold, file);
     DISCO_FALLAS();
+    return st;
+}
+
+/*
+ * files.read (Spec H10, H10a; D-343, 1 and 2): one chunk of the file of a
+ * hold of proc, from offset. The caller is the personality (callers in the
+ * IDL), which reads in the message.
+ */
+enum os_status kal42_ipc_files_read(const struct gen_caller *caller, os_procid_t proc, uint32_t hold,
+                                    uint64_t offset, uint8_t *buf, uint32_t buf_cap, os_size_t *n)
+{
+    uint64_t m = 0;
+    enum os_status st;
+
+    (void)caller;
+    st = files_leer_retenido(&fs, proc, hold, offset, buf, buf_cap, &m);
+    DISCO_FALLAS();
+    *n = os_size(m);
     return st;
 }
 

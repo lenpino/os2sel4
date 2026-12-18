@@ -75,7 +75,17 @@ struct files_retencion {
     int usado;
     os_procid_t proc;
     uint32_t vol, id, acceso, niega;
+    uint32_t gen;                 /* generation of the entry, part of the hold identifier (Spec H10, H10a) */
 };
+
+/*
+ * Identifier of a hold (Spec H10, H10a; D-343, 1): the index of the entry
+ * plus 1 in the low 16 bits and its generation in the high 16 bits, so that
+ * an identifier of a freed hold does not name the next one. 0 is never valid.
+ */
+#define FILES_RETENCION_INDICE(r) (((r) & 0xFFFFu) - 1u)
+#define FILES_RETENCION_ID(i, g) ((((g) & 0xFFFFu) << 16) | (((i) + 1u) & 0xFFFFu))
+_Static_assert(FILES_MAX_RETENCIONES < 0xFFFFu, "hold index in 16 bits");
 
 /* Bytes reserved by the write in progress of (PID index, slot), and its volume. */
 struct files_reserva {
@@ -133,8 +143,25 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
  * file), OS_NO_VOLUME, OS_NAME_RANGE or the failure of the PFS (as in
  * files_abrir), OS_ACCESS_DENIED (write access on a read-only volume), OS_BUSY
  * (sharing) or OS_QUOTA_EXCEEDED (no free hold). Only files_fin_proceso frees it.
+ * With OS_OK, *ret is the identifier of the hold and *archivo the identity of
+ * the file within its volume (volume index in the high 32 bits, id of the PFS
+ * in the low ones), the same for every path that reaches the file (D-343, 7).
+ * Both are written only with OS_OK.
  */
-enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo);
+enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo,
+                             uint32_t *ret, uint64_t *archivo);
+
+/*
+ * files.read (Spec H10, H10a; D-343, 1 and 2, and its precision of 17
+ * December 2026): at most cap bytes of the file of the hold ret of proc,
+ * from the offset desde, into buf; *n is 0 at or after the end of the file.
+ * The hold authorizes the read: the path is never resolved again, and the
+ * read moves no position. OS_OK, or: OS_NOT_FOUND (ret is not a live hold of
+ * proc), OS_ACCESS_DENIED (a hold without read access) or the failure of the
+ * PFS unchanged (D-332, 3), with *n = 0.
+ */
+enum os_status files_leer_retenido(const struct files_fs *fs, os_procid_t proc, uint32_t ret, uint64_t desde,
+                                   uint8_t *buf, uint32_t cap, uint64_t *n);
 
 /*
  * files.exists (Spec H7, R2; D-291, 3): OS_OK if the path «/<volume>/<name>»

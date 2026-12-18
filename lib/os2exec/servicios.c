@@ -176,12 +176,13 @@ static int bootfs_next(void *ctx, size_t *pos, struct os2exec_archivo *f)
 static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, const char *ruta, uint32_t len)
 {
     static const uint32_t implementan = GEN_IMPLEMENTS_FILES;   /* a variable: -Wtype-limits with 0 */
-    uint32_t s;
+    uint32_t s, hold;
+    uint64_t file;
     enum os_status st;
 
     (void)ctx;
     for (s = 0; s < 32; s++) {
-        if ((implementan & (1u << s)) && (st = gen_files_hold(s, proc, mode, ruta, len)) != OS_OK)
+        if ((implementan & (1u << s)) && (st = gen_files_hold(s, proc, mode, ruta, len, &hold, &file)) != OS_OK)
             return st;
     }
     return OS_OK;

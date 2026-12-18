@@ -32,6 +32,21 @@
 # the FAT volume does not accept, and ACCESS_DENIED for a name that is a
 # directory of a FAT volume (exists then answers that, not dir = 1).
 
+# Spec H10, H10a (D-343, 1, 2 and 7, and its precision of 17 December 2026):
+# hold also answers the identifier of the hold (hold, never 0) and the
+# identity of the file within its volume (file: the same for every path that
+# reaches the file; opaque for the caller, which only compares it).
+#
+# read: at most the length asked for of the file of the hold «hold» of proc,
+# from offset; n is 0 at or after the end of the file. The hold authorizes
+# the read: the path is never resolved again, and no position moves. buf goes
+# out by the transfer window above the threshold, one chunk per call, at most
+# 2^window_bits; the caller asks for each chunk with its own offset. The
+# personality reads in the message (at most the threshold), because a server
+# has no window (D-222). files knows nothing of LX or modules. NOT_FOUND: hold
+# is not a live hold of proc; ACCESS_DENIED: a hold without read access, or a
+# caller that may not read it; the failures of the PFS unchanged (D-332, 3).
+
 [service]
 name = "files"
 id = 19
@@ -49,6 +64,10 @@ in = [
   { name = "mode", type = "u32" },
   { name = "name", type = "bytes", max = 264 },
 ]
+out = [
+  { name = "hold", type = "u32" },
+  { name = "file", type = "u64" },
+]
 
 [[op]]
 name = "exists"
@@ -61,4 +80,19 @@ in = [
 ]
 out = [
   { name = "dir", type = "u32" },
+]
+
+[[op]]
+name = "read"
+id = 3
+reply = true
+errors = ["ACCESS_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "IO_ERROR", "CORRUPT"]
+in = [
+  { name = "proc",   type = "procid" },
+  { name = "hold",   type = "u32" },
+  { name = "offset", type = "u64" },
+]
+out = [
+  { name = "buf", type = "bytes", max = 65536, window = true, count = "n" },
+  { name = "n",   type = "size" },
 ]

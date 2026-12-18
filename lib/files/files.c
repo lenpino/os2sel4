@@ -35,8 +35,10 @@ void files_init(struct files_fs *fs, uint32_t *vigente, struct files_reserva *re
     fs->nvol = 0;
     for (i = 0; i < FILES_MAX_ABIERTOS; i++)
         fs->ab[i].usado = 0;
-    for (i = 0; i < FILES_MAX_RETENCIONES; i++)
+    for (i = 0; i < FILES_MAX_RETENCIONES; i++) {
         fs->ret[i].usado = 0;
+        fs->ret[i].gen = 0;
+    }
     objref_init(&fs->refs, fs->ent, FILES_MAX_ABIERTOS, vigente, max_pids);
     fs->reserva = reserva;
     fs->max_pids = max_pids;
@@ -316,7 +318,8 @@ enum os_status files_abrir(struct files_fs *fs, os_procid_t proc, os_handle_t h,
 
 /* --- Holds (D-289) ------------------------------------------------------------------- */
 
-enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo)
+enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *ruta, uint32_t largo, uint32_t modo,
+                             uint32_t *ret, uint64_t *archivo)
 {
     uint32_t acc = modo & FILES_ACCESO_MASCARA, n = modo & FILES_NIEGA_MASCARA, vol = 0, id = 0, nlargo = 0, i;
     const char *nombre = 0;
@@ -344,6 +347,38 @@ enum os_status files_retener(struct files_fs *fs, os_procid_t proc, const char *
     fs->ret[i].id = id;
     fs->ret[i].acceso = acc;
     fs->ret[i].niega = n;
+    fs->ret[i].gen = (fs->ret[i].gen + 1u) & 0xFFFFu;
+    *ret = FILES_RETENCION_ID(i, fs->ret[i].gen);
+    *archivo = (uint64_t)vol << 32 | id;
+    return OS_OK;
+}
+
+enum os_status files_leer_retenido(const struct files_fs *fs, os_procid_t proc, uint32_t ret, uint64_t desde,
+                                   uint8_t *buf, uint32_t cap, uint64_t *n)
+{
+    uint32_t i = FILES_RETENCION_INDICE(ret);
+    const struct files_retencion *r;
+    const struct files_pfs *pfs;
+    uint64_t tam, m;
+    enum os_status st;
+
+    *n = 0;
+    if ((ret & 0xFFFFu) == 0 || i >= FILES_MAX_RETENCIONES)
+        return OS_NOT_FOUND;
+    r = &fs->ret[i];
+    if (!r->usado || r->gen != ret >> 16 || os_procid_v(r->proc) != os_procid_v(proc))
+        return OS_NOT_FOUND;
+    if (!(r->acceso & GEN_OBJREF_MODE_READ))
+        return OS_ACCESS_DENIED;
+    pfs = &fs->vol[r->vol].pfs;
+    tam = pfs->tam(pfs->ctx, r->id);
+    if (desde >= tam)
+        return OS_OK;
+    m = tam - desde < cap ? tam - desde : cap;
+    /* A failure of the PFS reaches the caller unchanged, with 0 bytes (D-332, 3). */
+    if ((st = pfs->leer(pfs->ctx, r->id, desde, buf, (uint32_t)m)) != OS_OK)
+        return st;
+    *n = m;
     return OS_OK;
 }
 

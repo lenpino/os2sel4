@@ -127,9 +127,11 @@ class ProtocoloFiles(unittest.TestCase):
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_IMPLEMENTS_FILES ((1u << GEN_SERVER_FILES))", t["include/gen_transport.h"])
         self.assertIn("enum os_status gen_files_hold(uint32_t server, os_procid_t proc, uint32_t mode, "
-                      "const void *name, uint32_t name_len);", t["client/gen_files_client.h"])
+                      "const void *name, uint32_t name_len, uint32_t *hold, uint64_t *file);",   # Spec H10, H10a
+                      t["client/gen_files_client.h"])
         self.assertIn("kal42_ipc_files_hold(const struct gen_caller *caller, os_procid_t proc, uint32_t mode, "
-                      "const uint8_t *name, uint32_t name_len);", t["servers/files/gen_files_demux.h"])
+                      "const uint8_t *name, uint32_t name_len, uint32_t *hold, uint64_t *file);",
+                      t["servers/files/gen_files_demux.h"])
 
     def test_otro_protocolo_sin_implementadores_sigue_rechazado(self):
         codigo, err, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife", "files"]',
