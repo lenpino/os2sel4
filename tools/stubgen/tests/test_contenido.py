@@ -60,7 +60,7 @@ class Contenido(unittest.TestCase):
                                            "DOSCALLS.378", "DOSCALLS.418",   # Spec H7b, R4 (D-304)
                                            # Spec H10, H10b: directories, drives and searches.
                                            "DOSCALLS.220", "DOSCALLS.255", "DOSCALLS.263", "DOSCALLS.264",
-                                           "DOSCALLS.265", "DOSCALLS.274", "DOSCALLS.275"})
+                                           "DOSCALLS.265", "DOSCALLS.274", "DOSCALLS.275", "DOSCALLS.228"})
 
     def test_clases_segun_d47(self):
         # All remote except DosQueryDBCSEnv, which is local (D-46, D-47), and the
@@ -86,7 +86,7 @@ class Contenido(unittest.TestCase):
         self.assertEqual(clases.pop("DOSCALLS.65524"), "private")
         self.assertEqual(clases.pop("DOSCALLS.65525"), "private")
         # Spec H10, H10b: 255, 264, 265 and 274 are local, over four private ordinals.
-        for o in (255, 264, 265, 274):
+        for o in (228, 255, 264, 265, 274):   # 228: DosSearchPath (searchp.c)
             self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "local")
         for o in (0xFFFB, 0xFFFC, 0xFFFD, 0xFFFE):
             self.assertEqual(clases.pop(f"DOSCALLS.{o}"), "private")

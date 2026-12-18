@@ -75,8 +75,8 @@ $(OUT)/reloc_b%.dll: $(OUT)/reloc.o $(OUT)/otra.o
 # (R1) those of guest/doscalls/xcpt.c and xcptasm.asm.
 $(OUT)/doscalls_b2.dll: $(RAIZ)/out/test-dll/doscalls_stubs.o $(RAIZ)/out/test-dll/tlm.o $(RAIZ)/out/test-dll/flatsel.o \
 		$(RAIZ)/out/test-dll/xcpt.o $(RAIZ)/out/test-dll/xcptasm.o $(RAIZ)/out/test-dll/senales.o \
-		$(RAIZ)/out/test-dll/dirs.o
-	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\nfile $(RAIZ)/out/test-dll/flatsel.o\nfile $(RAIZ)/out/test-dll/xcpt.o\nfile $(RAIZ)/out/test-dll/xcptasm.o\nfile $(RAIZ)/out/test-dll/senales.o\nfile $(RAIZ)/out/test-dll/dirs.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
+		$(RAIZ)/out/test-dll/dirs.o $(RAIZ)/out/test-dll/searchp.o
+	printf '$(DLL_OPTS)\noption offset=$(B2)\nname $@\nfile $<\nfile $(RAIZ)/out/test-dll/tlm.o\nfile $(RAIZ)/out/test-dll/flatsel.o\nfile $(RAIZ)/out/test-dll/xcpt.o\nfile $(RAIZ)/out/test-dll/xcptasm.o\nfile $(RAIZ)/out/test-dll/senales.o\nfile $(RAIZ)/out/test-dll/dirs.o\nfile $(RAIZ)/out/test-dll/searchp.o\n@$(RAIZ)/out/gen/guest/doscalls_exports.lnk\n' > $@.lnk
 	wlink @$@.lnk
 
 DLLS := $(OUT)/reloc_b1.dll $(OUT)/reloc_b2.dll $(OUT)/doscalls_b2.dll $(OUT)/sintetico.dll $(OUT)/sintetico16.dll

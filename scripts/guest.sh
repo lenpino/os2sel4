@@ -66,6 +66,7 @@ $WCC -fo="$OUT/xcpt.o" "$ROOT/guest/doscalls/xcpt.c"
 wasm -q -fo="$OUT/xcptasm.o" "$ROOT/guest/doscalls/xcptasm.asm"
 $WCC -fo="$OUT/senales.o" "$ROOT/guest/doscalls/senales.c"   # Spec H7b, R4: 378
 $WCC -wx -we -fo="$OUT/dirs.o" "$ROOT/guest/doscalls/dirs.c"   # Spec H10, H10b: 255, 264, 265, 274
+$WCC -wx -we -fo="$OUT/searchp.o" "$ROOT/guest/doscalls/searchp.c"   # Spec H10, H10b: 228
 cat > "$OUT/doscalls.lnk" <<LNK
 system os2v2_dll
 $DLL_OPTS
@@ -79,6 +80,7 @@ file $OUT/xcpt.o
 file $OUT/xcptasm.o
 file $OUT/senales.o
 file $OUT/dirs.o
+file $OUT/searchp.o
 @$GEN/guest/doscalls_exports.lnk
 @$ROOT/guest/doscalls/privadas.lnk
 LNK

@@ -643,6 +643,15 @@ kind = "local"
 impl = "dos_set_current_dir"
 source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: the resolver of os2»; observed in ArcaOS (H10 R1, DIR.TXT)"
 
+# Spec H10, H10b (D-344, 5): DosSearchPath builds the candidates and calls
+# DosFindFirst on each (guest/doscalls/searchp.c); no new operation.
+[[export]]
+ordinal = 228
+name = "DosSearchPath"
+kind = "local"
+impl = "dos_search_path"
+source = "fuentes.md, «H10 R1: directories, enumeration and program search» (ordinal, signature, cp1.inf); «H10b: `DosSearchPath` in DOSCALLS»; observed in ArcaOS (H10 R1, EXEC.TXT)"
+
 # Spec H10, H10b (precision 7 of D-344): provisional, as the entries of N4.
 # The probes of R1 call DosCreateDir in their preparation and go on when it
 # fails; H9CHOL.EXE calls DosQueryFSInfo.

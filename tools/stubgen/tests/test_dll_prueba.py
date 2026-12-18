@@ -39,8 +39,8 @@ class DllDePrueba(unittest.TestCase):
         # and since R4 DosSetSignalExceptionFocus (378, guest/doscalls/senales.c).
         # DosExit (234) is exported through its wrapper (decision 1 of R1): still one entry.
         locales = sorted(e.ordinal for e in doscalls.exports if e.clase == "local")
-        # Since Spec H10 (H10b), 255, 264, 265 and 274 (guest/doscalls/dirs.c).
-        self.assertEqual(locales, [255, 264, 265, 274, 354, 355, 356, 357, 378, 425, 426, 454, 455])
+        # Since Spec H10 (H10b), 255, 264, 265 and 274 (guest/doscalls/dirs.c) and 228 (searchp.c).
+        self.assertEqual(locales, [228, 255, 264, 265, 274, 354, 355, 356, 357, 378, 425, 426, 454, 455])
         # Since Spec H6 (R2), the provisional entries of N4 (decision 5 of H6); 357 is local since H7b (R1).
         # Since H10b, 263, 264, 265, 274 and 275 are no longer provisional, and 270 and 278 are.
         provisionales = sorted(e.ordinal for e in doscalls.exports if e.clase == "provisional")

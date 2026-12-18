@@ -42,6 +42,7 @@ extrn DOS_START_FAIL:near
 extrn DOS_START_DONE:near
 extrn DOS_TERM_NEXT:near
 extrn DOS_TERM_DONE:near
+extrn dos_environment:dword      ; the environment for DosSearchPath (searchp.c; Spec H10, H10b)
 
 _DATA segment dword public use32 'DATA'
 tr_bloque       dd 0        ; address of the startup block
@@ -110,6 +111,8 @@ fin_init:
     mov esp, [esi + ARR_EXE_ESP]
     push dword ptr [esi + ARR_LINEA]
     push dword ptr [esi + ARR_ENTORNO]
+    mov eax, [esi + ARR_ENTORNO]    ; kept for DosSearchPath (Spec H10, H10b)
+    mov dos_environment, eax
     push 0
     push dword ptr [esi + ARR_EXE_HMOD]
     push offset DOS_EXIT_STUB

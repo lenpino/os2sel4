@@ -858,7 +858,7 @@ static void entradas_doscalls(void)
     CHECK_EQ(salta_a(&m, DOSCALLS_OFF_ENVOLTORIO, DOSCALLS_OFF_DOSEXIT), 1);
     for (ord = 1; ord < 0x400; ord++)
         total += lx_entry(&m, ord, &e) == LX_OK;
-    CHECK_EQ(total, 58);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries; since Spec H6b (R4), 425 and 426; since Spec H7 (R1), 320; since R2, 235, 280 and 283; since R3, 221, 260 and 276; since R4, 239; since Spec H7b (R1), 354, 355 and 356 (357, no longer provisional); since R4, 378 and 418; since Spec H10 (H10b), 220, 255, 270 and 278 */
+    CHECK_EQ(total, 59);   /* since Spec S10 (R6b) also DosQueryMem (306); since R7, 237 and 311; since R8, 349; since Spec SM, 331, 333, 334, 335 and 336; since Spec S12 (R4), 273 and 281; since Spec H6 (R2), the 15 provisional entries; since Spec H6b (R4), 425 and 426; since Spec H7 (R1), 320; since R2, 235, 280 and 283; since R3, 221, 260 and 276; since R4, 239; since Spec H7b (R1), 354, 355 and 356 (357, no longer provisional); since R4, 378 and 418; since Spec H10 (H10b), 220, 228, 255, 270 and 278 */
     CHECK_EQ(lx_entry(&m, 0, &e), LX_E_RANGE);
     CHECK_EQ(lx_entry(&m, 0xE1, &e), LX_E_RANGE);
     CHECK_EQ(lx_export_by_name(&m, "DOSCALLS.DLL", 12, &ord), LX_E_RANGE);
