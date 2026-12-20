@@ -62,6 +62,7 @@ static enum os_status fallar(struct os2exec_error *e, enum os_status st, const c
     copiar_nombre(e->modulo, modulo ? modulo : "", modulo ? len : 0);
     e->valor = valor;
     e->direccion = 0;
+    e->is_exe = 0;
     return st;
 }
 
@@ -327,8 +328,11 @@ static enum os_status retener(struct os2exec *x, struct os2exec_proc *p, uint32_
             return OS_OK;
         }
         if (st != OS_NOT_FOUND && st != OS_PATH_NOT_FOUND && st != OS_NO_VOLUME && st != OS_NAME_RANGE &&
-            st != OS_INVALID_NAME)
-            return fallar(e, st, det_retencion, ruta, rlen, 0);
+            st != OS_INVALID_NAME) {
+            fallar(e, st, det_retencion, ruta, rlen, 0);
+            e->is_exe = tipo == LX_EXE;   /* I-10: pObjname of DosExecPgm on 32 */
+            return st;
+        }
         if (tipo == LX_EXE)
             break;
     }
@@ -1003,6 +1007,7 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     e->valor = 0;
     e->direccion = 0;
     e->unidad = 'D';
+    e->is_exe = 0;
     if ((st = registrar(x, p, ruta, len, LX_EXE, &exe, e)) != OS_OK)
         return st;
     if ((st = instanciar(x, p, exe, e)) != OS_OK)

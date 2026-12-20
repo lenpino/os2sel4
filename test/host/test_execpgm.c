@@ -236,6 +236,16 @@ static void apiret_y_objname(void)
     resp_obj_len = 9;
     CHECK_EQ(exec(SALIDA, 64, 0, 0, 0, SALIDA + 0x100, nombre), ERROR_BAD_EXE_FORMAT);
     CHECK(memcmp(fg_ptr(SALIDA), "D:\\X.EXE", 9) == 0);
+    /* 32 with the full path of the EXE (I-10, as ArcaOS in R1). */
+    preparar();
+    nombre = poner(DATOS, "E:\\H10\\Y.EXE", 13);
+    resp_apiret = ERROR_SHARING_VIOLATION;
+    resp_obj = "E:\\H10\\Y.EXE";
+    resp_obj_len = 13;
+    CHECK_EQ(exec(SALIDA, 64, 0, 0, 0, SALIDA + 0x100, nombre), ERROR_SHARING_VIOLATION);
+    CHECK(memcmp(fg_ptr(SALIDA), "E:\\H10\\Y.EXE", 13) == 0);
+    CHECK_EQ(fg_ptr(SALIDA)[13], LLENO);
+    CHECK_EQ(fg_ptr(SALIDA + 0x100)[0], LLENO);
     /* An APIRET the operation does not declare, or a transport status other than OK: internal (D-92). */
     preparar();
     nombre = poner(DATOS, "P.EXE", 6);

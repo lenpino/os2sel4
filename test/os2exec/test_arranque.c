@@ -1706,15 +1706,20 @@ static void carga_por_files(void)
     falso_escritores = ";/bootfs/HELLO.EXE;";
     falla_sin_rastro("HELLO.EXE", OS_BUSY, "files.hold", OS2EXEC_FALLO_COMPARTIDO, 0);
     CHECK_EQ(falso_lecturas, 0);
+    /* I-10: the module is the EXE, with its drive, so pObjname gets its full path. */
+    CHECK_EQ(err.is_exe, 1);
+    CHECK(strcmp(err.modulo, "HELLO.EXE") == 0 && err.unidad == 'D' && err.dir_len == 0);
     /* A writer on a DLL: the same class; DOSCALLS.DLL, read before, stays registered (D-157). */
     falso_escritores = ";/bootfs/NLS.DLL;";
     falla_sin_rastro("HELLO.EXE", OS_BUSY, "files.hold", OS2EXEC_FALLO_COMPARTIDO, SIN_USO);
+    CHECK_EQ(err.is_exe, 0);   /* I-10: a DLL, whose pObjname is not observed */
     CHECK(indice("DOSCALLS.DLL") >= 0 && indice("NLS.DLL") < 0);
     CHECK_EQ(x.reserva_uso, (x.mod[indice("DOSCALLS.DLL")].datos_tam + 7u) & ~7u);
     falso_escritores = "";
     uso = x.reserva_uso;
     /* An invalid LX, a missing DLL and a missing import. */
     falla_sin_rastro("MALO.EXE", OS_INVALID_ARGUMENT, "LX", OS2EXEC_FALLO_FORMATO, uso);
+    CHECK_EQ(err.is_exe, 0);   /* I-10: only the hold of the EXE sets it */
     falla_sin_rastro("PNOMOD.EXE", OS_NOT_FOUND, "módulo", OS2EXEC_FALLO_MODULO, uso);
     CHECK(strcmp(err.modulo, "AUSENTE.DLL") == 0);
     uso = x.reserva_uso;

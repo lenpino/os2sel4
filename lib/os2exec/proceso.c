@@ -475,6 +475,7 @@ static void limpiar_error(struct os2exec_error *e)
     e->modulo[0] = 0;
     e->valor = 0;
     e->direccion = 0;
+    e->is_exe = 0;
     e->proc = os_procid(0);
 }
 

@@ -245,6 +245,7 @@ struct os2exec_error {
     uint32_t valor;                     /* ordinal, object or LX error, per detalle */
     uint32_t direccion;                 /* base found of a misaligned 16:16 object (D-277, 4), or 0 */
     char unidad;                        /* drive of modulo (Spec H10, H10a): «D» unless known */
+    uint32_t is_exe;                    /* 1 if modulo is the EXE of the load, not a DLL (I-10) */
     /*
      * Spec H7, R2 (D-203): the process that os2exec_crear created and ended
      * again after a failure of the load, or 0 if it failed before

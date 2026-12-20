@@ -1689,6 +1689,26 @@ static void log_execpgm_falla(uint32_t apiret, const char *detalle)
     kal42_puts("\n");
 }
 
+/*
+ * objname for the guest: the full OS/2 path of the module of a failed load,
+ * «X:\\<dir>\\<name>» (D-203 for 193; Spec H10, H10a: its drive; H10b: its
+ * directory; I-10: also for 32 on the EXE).
+ */
+static void objeto_ruta_completa(const struct os2exec_error *e, uint8_t *objname, uint32_t objname_cap,
+                                 uint32_t *objname_len)
+{
+    char ruta[OS2EXEC_MAX_RUTA] = { e->unidad, ':', '\\' };
+    uint32_t n = 3, k;
+
+    for (k = 0; k < e->dir_len && k < OS2EXEC_MAX_DIR && n + 1 < sizeof ruta; k++)
+        ruta[n++] = e->dir[k];
+    if (e->dir_len > 0 && n + 1 < sizeof ruta)
+        ruta[n++] = '\\';
+    for (k = 0; e->modulo[k] != 0 && n + 1 < sizeof ruta; k++)
+        ruta[n++] = e->modulo[k];
+    poner_objeto(objname, objname_cap, objname_len, ruta, n);
+}
+
 /* Length of a canonical module path without its extension (D-203: «the name of the module»). */
 static uint32_t sin_extension(const char *m)
 {
@@ -2024,27 +2044,19 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
         case OS2EXEC_FALLO_FORMATO:
         case OS2EXEC_FALLO_RECHAZO:
             /* 193 with the full path (D-203; a rejection of the loader, provisional), on its drive (H10a). */
-            {
-                char ruta[OS2EXEC_MAX_RUTA] = { e.unidad, ':', '\\' };
-                uint32_t n = 3, k;
-
-                /* Spec H10, H10b: and its directory. */
-                for (k = 0; k < e.dir_len && k < OS2EXEC_MAX_DIR && n + 1 < sizeof ruta; k++)
-                    ruta[n++] = e.dir[k];
-                if (e.dir_len > 0 && n + 1 < sizeof ruta)
-                    ruta[n++] = '\\';
-                for (k = 0; e.modulo[k] != 0 && n + 1 < sizeof ruta; k++)
-                    ruta[n++] = e.modulo[k];
-                *apiret = ERROR_BAD_EXE_FORMAT;
-                poner_objeto(objname, objname_cap, objname_len, ruta, n);
-            }
+            *apiret = ERROR_BAD_EXE_FORMAT;
+            objeto_ruta_completa(&e, objname, objname_cap, objname_len);
             break;
         case OS2EXEC_FALLO_LIMITE:
             *apiret = ERROR_NO_PROC_SLOTS;
             break;
         case OS2EXEC_FALLO_COMPARTIDO:
-            /* Spec H10, H10a (D-343, 5): a writer has the EXE or a DLL open, as observed in ArcaOS (R1). */
+            /* Spec H10, H10a (D-343, 5): a writer has the EXE or a DLL open, as observed in ArcaOS (R1).
+             * I-10: for the EXE, the full path in objname, as ArcaOS (R1, f.ex_abierto_*); for a
+             * DLL nothing is observed, so objname stays empty. */
             *apiret = ERROR_SHARING_VIOLATION;
+            if (e.is_exe)
+                objeto_ruta_completa(&e, objname, objname_cap, objname_len);
             break;
         case OS2EXEC_FALLO_LECTURA:
             /* Spec H10, H10a: a failure of the device or the volume during the read.

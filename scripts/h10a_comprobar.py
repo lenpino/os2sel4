@@ -14,7 +14,8 @@ not from a run:
   WTOUCH without arguments, as in H7 R5); module names carry the drive of
   their volume (D-343, 7), and H10ADLL.DLL, which only E: has, answers
   its value through LIBPATH; s0_texto writes «\\» as «\\x5C»;
-  escritor: 32 while H10A has the EXE open for writing (D-343, 5);
+  escritor: 32 while H10A has the EXE open for writing (D-343, 5), with
+  the full path of the EXE in pObjname, as ArcaOS (I-10);
   malo: 193 with the full path (D-203); sin_dll: 2 with the module name
   (D-203); falla: a nonzero APIRET (the value of a device failure is not
   documented: the report records it);
@@ -36,7 +37,8 @@ ESPERADOS = [
     ("dos", "exec_rc", "0"), ("dos", "code_terminate", "0x00000000"), ("dos", "code_result", "0x00000000"),
     ("dos", "modulo", '"E:\\x5CH10ADOS.EXE"'), ("dos", "args", ('"segundo programa"', '"tras cerrar"')),
     ("wtouch", "exec_rc", "0"), ("wtouch", "code_terminate", "0x00000000"), ("wtouch", "code_result", "0x00000001"),
-    ("escritor", "open_rc", "0"), ("escritor", "exec_rc", "32"), ("escritor", "close_rc", "0"),
+    ("escritor", "open_rc", "0"), ("escritor", "exec_rc", "32"), ("escritor", "objeto", '"E:\\x5CH10ADOS.EXE"'),
+    ("escritor", "close_rc", "0"),
     ("escritor_despues", "exec_rc", "0"), ("escritor_despues", "code_result", "0x00000000"),
     ("malo", "exec_rc", "193"), ("malo", "objeto", '"E:\\x5CMALO.EXE"'),
     ("sin_dll", "exec_rc", "2"), ("sin_dll", "objeto", '"H10AAUS"'),

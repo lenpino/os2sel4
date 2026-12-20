@@ -31,7 +31,8 @@ and `FALLA.EXE` into a copy of the H9 template (`test/fixtures/h9/plantilla`).
 3. `wtouch`: `E:\WTOUCH.EXE`, without arguments as in H7 R5, ends with 1.
    Its `VIOCALLS.DLL` and `KBDCALLS.DLL` come from D: through LIBPATH.
 4. `escritor`: with `E:\H10ADOS.EXE` open for writing by `H10A.EXE`,
-   `DosExecPgm` gives 32; after the close it runs (`escritor_despues`).
+   `DosExecPgm` gives 32 with the full path of the EXE in `pObjname`, as
+   ArcaOS (I-10); after the close it runs (`escritor_despues`).
 5. `malo`: `E:\MALO.EXE` is not LX: 193 with the full path.
 6. `sin_dll`: `E:\H10ANOD.EXE`: 2 with the module `H10AAUS`.
 7. `falla`: `E:\FALLA.EXE`: the device fails in the middle of the read.
