@@ -54,7 +54,7 @@ class Lectura(unittest.TestCase):
         self.assertIn("uint64_t *file, uint64_t *size", h)
 
 
-LIBPATH = 'libpath = ["D:\\\\"]'
+LIBPATH = 'libpath = [".", "D:\\\\"]'   # since H10b, «.» first (D-344, 6)
 
 
 class Configuracion(unittest.TestCase):
@@ -65,8 +65,9 @@ class Configuracion(unittest.TestCase):
                                        "roottask/gen_boot_table.c"))
         self.assertEqual((codigo, err), (0, ""))
         self.assertIn("#define GEN_OS2_MODULE_SPACE 1048576u", t["include/gen_cspace.h"])
-        self.assertIn("#define GEN_LIBPATH_N 1u", t["roottask/gen_boot_table.h"])
-        self.assertIn('gen_libpath[GEN_LIBPATH_N + 1] = {\n    "D:\\\\",\n    0,\n};', t["roottask/gen_boot_table.c"])
+        self.assertIn("#define GEN_LIBPATH_N 2u", t["roottask/gen_boot_table.h"])
+        self.assertIn('gen_libpath[GEN_LIBPATH_N + 1] = {\n    ".",\n    "D:\\\\",\n    0,\n};',
+                      t["roottask/gen_boot_table.c"])
 
     def test_reserva_obligatoria_y_rango(self):
         codigo, err, _ = generar(("idl/servers.toml", "os2_module_space = 1048576", "#"))
@@ -77,7 +78,9 @@ class Configuracion(unittest.TestCase):
         self.assertIn("limits.os2_module_space", err)
 
     def test_libpath_solo_raices(self):
-        for malo in ('libpath = ["E:\\\\LIB"]', 'libpath = ["/disk/"]', 'libpath = ["EE:\\\\"]'):
+        # Since H10b, «.» is the only relative entry (D-344, 6).
+        for malo in ('libpath = ["E:\\\\LIB"]', 'libpath = ["/disk/"]', 'libpath = ["EE:\\\\"]',
+                     'libpath = [".."]', 'libpath = [".\\\\"]', 'libpath = ["LIB"]'):
             codigo, err, _ = generar(("idl/servers.toml", LIBPATH, malo))
             self.assertNotEqual(codigo, 0, malo)
             self.assertIn("libpath[0]", err)

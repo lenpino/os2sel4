@@ -57,10 +57,11 @@ ORDINAL_PRIVADO_MIN = 0xFF00
 ORDINAL_PRIVADO_MAX = 0xFFFF
 # Startup list of the personality (Spec S6b, R1; D-147).
 MAX_STARTUP = 32
-# Spec H10, H10a (D-343, 7): entries of libpath, the root of a drive («X:\\»)
-# while there are no directories (H10b); OS2EXEC_MAX_LIBPATH of lib/os2exec.
+# Spec H10, H10a (D-343, 7): entries of libpath, the root of a drive («X:\\»);
+# since H10b (D-344, 6) also «.», the current directory of the process at its
+# creation. OS2EXEC_MAX_LIBPATH of lib/os2exec.
 MAX_LIBPATH = 8
-RE_LIBPATH = re.compile(r"^[A-Za-z]:\\$")
+RE_LIBPATH = re.compile(r"^([A-Za-z]:\\|\.)$")
 # Spec H10, H10b (D-288 and its precision of 18 December 2026; D-344, 7): the
 # letters of an image and the volume of files that each one names. Without
 # drives, the mapping of D-288; C: is always mapped, because a process without
@@ -2466,10 +2467,10 @@ def _cargar_servidores(ruta, ruta_limites=None):
                 raise ErrorEsquema(archivo, f"{clave}.{k}", f"{k} solo se admite en el servidor con personality")
             maximo = {"startup": MAX_STARTUP, "libpath": MAX_LIBPATH}.get(k)
             setattr(s, k, _cadenas(t[k], archivo, f"{clave}.{k}", maximo))
-        # Spec H10, H10a (D-343, 7): absolute entries, the root of a drive.
+        # Spec H10, H10a (D-343, 7): the root of a drive; since H10b, also «.» (D-344, 6).
         for i, c in enumerate(s.libpath):
             if not RE_LIBPATH.match(c):
-                raise ErrorEsquema(archivo, f"{clave}.libpath[{i}]", "se espera la raíz de una unidad, «X:\\»")
+                raise ErrorEsquema(archivo, f"{clave}.libpath[{i}]", "se espera la raíz de una unidad, «X:\\», o «.»")
         if "drives" in t:
             if not s.personality:
                 raise ErrorEsquema(archivo, f"{clave}.drives", "drives solo se admite en el servidor con personality")

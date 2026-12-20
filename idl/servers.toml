@@ -157,4 +157,4 @@ clients = ["os2", "native", "server"]
 calls = ["root", "proc", "objects", "memory", "console", "files", "time", "pipes"]  # files: xfer.drain (Spec S12)
 personality = true           # may use task.create and the following operations
 window = true                # only os2proc.exec_pgm, exempt from D-223 (2) to (4) (D-290, 3; D-292)
-libpath = ["D:\\"]           # LIBPATH of the DLLs (Spec H10, H10a; D-343, 7); without it, the root of the bootfs (D-149)
+libpath = [".", "D:\\"]      # LIBPATH of the DLLs (Spec H10, H10a; D-343, 7); «.» since H10b (D-344, 6); without it, the root of the bootfs (D-149)
