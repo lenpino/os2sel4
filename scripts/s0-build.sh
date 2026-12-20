@@ -581,6 +581,14 @@ link h10a/H10AUNO.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10auno.o" "$LI
 link h10a/H10ADOS.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10ados.o" "$LIB"
 link h10a/H10ANOD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10anod.o" "$LIB" "import H10AAusente H10AAUS.1"
 
+# The guest of the contrast image h10b (Spec H10, H10b; test/h10b/README.md),
+# for os2sel4 only, into out/s0/h10b/: H10B.EXE (bootfs), with the
+# declarations and imports of the H10 R1 probes. The probes themselves are
+# the binaries of out/s0/h10/, unchanged. A new binary only (D-293).
+mkdir -p "$OUT/h10b" "$OBJ/h10b"
+$WCC -i="$ROOT/test/h10" -fo="$OBJ/h10b/h10b.o" "$ROOT/test/h10b/h10b.c"
+link h10b/H10B.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10b/h10b.o" "$LIB" "@$ROOT/test/h10/h10.lnk"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

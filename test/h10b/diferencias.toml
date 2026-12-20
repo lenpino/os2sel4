@@ -1,0 +1,86 @@
+# Classified differences between the H10 R1 probes in ArcaOS and in the
+# contrast image h10b (Spec H10, H10b; D-344, 7, and its precisions of 18
+# December 2026). Read by scripts/h10b_contrastar.py: every difference must
+# match one rule, and every rule must match at least one difference.
+#
+# Keys: sonda, caso and campo are fnmatch patterns (caso may be a list); arcaos and os2sel4, when
+# present, are the exact values. Classes:
+#   entorno       the machine or the environment of the run, not the system
+#   provisional   a provisional entry of the map (precision 2): the case is
+#                 not contrasted
+#   precondicion  the state before the case is not the one of ArcaOS, for a
+#                 reason outside H10b: the case is not contrasted
+#   volumen       the contrast volume holds C: and E: (precision 1), so its
+#                 root is not the E: of R1
+#   basura        on a failure ArcaOS writes an unrelated value into an
+#                 output; os2sel4 leaves the output as it was
+#   pendiente     an observed behaviour that H10b does not implement; for the
+#                 report, not decided here
+
+[[diferencia]]
+caso = "cabecera"
+campo = "cpu1_*"
+clase = "entorno"
+motivo = "CPUID of the VirtualBox VM of ArcaOS and of the VMware Fusion VM of B."
+
+[[diferencia]]
+sonda = "H10EXEC"
+caso = "prep"
+campo = "path_env"
+clase = "entorno"
+motivo = "H10B.EXE passes PATH=C:\\H10R1\\F\\SUB;D:\\; in R1 the PATH of ArcaOS followed that entry. Only the first entry matters to the cases."
+
+[[diferencia]]
+caso = "prep"
+campo = "mkdir_rc"
+arcaos = "0"
+os2sel4 = "1"
+clase = "provisional"
+motivo = "DosCreateDir (270) is a provisional entry (precision 2): 1, ERROR_INVALID_FUNCTION. scripts/h10b.py creates the same directories on the disk before the run, so the cases after prep start from the state of R1."
+
+[[diferencia]]
+sonda = "H10DIR"
+caso = "b.*"
+campo = "action"
+os2sel4 = "0xEEEEEEEE"
+clase = "basura"
+motivo = "A failed DosOpen: ArcaOS writes an unrelated ulAction (0x5224 or 0xFFFF); os2sel4 does not write it, as in H9b (scripts/h9b_contrastar.py). The APIRET is the same."
+
+[[diferencia]]
+sonda = "H10FIND"
+caso = "c.*"
+campo = "hdir"
+os2sel4 = "0xFFFFFFFF"
+clase = "basura"
+motivo = "A failed DosFindFirst: ArcaOS writes 0x4FA1 (0xFFFF with 87) into *phdir; os2sel4 leaves HDIR_CREATE. cp1.inf: a failure allocates no handle. The APIRET is the same."
+
+[[diferencia]]
+sonda = "H10EXEC"
+caso = "f.ex_*"
+campo = "code_*"
+os2sel4 = "0xEEEEEEEE"
+clase = "basura"
+motivo = "A failed DosExecPgm: ArcaOS writes values into RESULTCODES (0x9A68, or 0xFFE0 and 0xFFFF); os2sel4 leaves them, as in H10a (scripts/h10a_comprobar.py). The APIRET is the same."
+
+[[diferencia]]
+sonda = "H10EXEC"
+caso = "f.ex_abierto_*"
+campo = "fail"
+os2sel4 = '""'
+clase = "pendiente"
+motivo = "DosExecPgm of an EXE open by the caller gives 32 on both sides; ArcaOS puts the full path in pObjname, os2sel4 leaves it empty, as in H10a (case escritor). H10b does not change the objname of DosExecPgm (D-203, D-343, 5)."
+
+[[diferencia]]
+sonda = "H10FIND"
+caso = ["c.todo_1", "c.normal_100", "c.dirs", "c.ocultos", "c.txt", "c.interroga", "c.estrella_punto",
+        "c.corto36", "c.corto80"]
+campo = "*"
+clase = "precondicion"
+motivo = "H10FIND creates A2.TXT read-only, B1.DAT hidden and S1.SYS system with the ulAttribute of DosOpen, which os2sel4 ignores (provisional since S12 R4, api/doscalls.toml): every file has 0x20. The searches that show or filter attributes differ for that reason only; the order of the entries and the names are those of ArcaOS. Covered by test/os2name/test_os2find.c (attributes)."
+
+[[diferencia]]
+sonda = "H10FIND"
+caso = "c.raiz"
+campo = "*"
+clase = "volumen"
+motivo = "E:\\* on the contrast volume also lists \\H10R1 (C: and E: are one volume) and \\H10F, which scripts/h10b.py creates before the run, where in R1 H10EXEC created it later; E0.TXT comes after them. Every entry that R1 lists is there, with the same attribute and size."
