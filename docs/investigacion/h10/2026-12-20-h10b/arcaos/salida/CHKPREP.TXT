@@ -1,0 +1,13 @@
+The current hard disk drive is: E:
+The type of file system for the disk is FAT.
+The Volume Serial Number is D185-DC03.
+
+131297280 bytes total disk space.
+     6144 bytes in 3 directories.
+    36864 bytes in 5 user files.
+     4096 bytes in extended attributes.
+131250176 bytes available on disk.
+
+     2048 bytes in each allocation unit.
+    64110 total allocation units.
+    64087 available allocation units on disk.

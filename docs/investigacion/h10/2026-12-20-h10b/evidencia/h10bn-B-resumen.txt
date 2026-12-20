@@ -1,0 +1,40 @@
+== h10bn en B
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     ninguna respuesta inválida de un dueño en COM2
+ok     H10BN OK B
+ok     fin lineas = 59
+ok     directorios listados = ['/disk', '/disk/H10R1', '/disk/H10R1/A', '/disk/H10R1/A/SUB', '/disk/H10C', '/disk/H10C/SUB', '/disk/H10R1/H10KID.EXE', '/disk/NOHAY', '/disk/H10R1/NOHAY/SUB', '/disk/H10C/SUB', '/disk/H10R1']
+ok     lista /disk st = OK
+ok     lista /disk: las entradas de la imagen antes del arranque = [('H9A.TXT', 32, 40), ('VARIOS.TXT', 32, 22400), ('NOMBRE-L.TXT', 32, 42), ('EA DATA. SF', 39, 4096), ('H10R1', 16, 0), ('H10A', 16, 0), ('H10C', 16, 0), ('H10F', 16, 0)]
+ok     lista /disk/H10R1 st = OK
+ok     lista /disk/H10R1: las entradas de la imagen antes del arranque = [('.', 16, 0), ('..', 16, 0), ('H10DIR.EXE', 32, 7617), ('H10FIND.EXE', 32, 6629), ('H10EXEC.EXE', 32, 6877), ('H10KID.EXE', 32, 6333), ('A', 16, 0), ('F', 16, 0)]
+ok     lista /disk/H10R1/A st = OK
+ok     lista /disk/H10R1/A: las entradas de la imagen antes del arranque = [('.', 16, 0), ('..', 16, 0), ('SUB', 16, 0)]
+ok     lista /disk/H10R1/A/SUB st = OK
+ok     lista /disk/H10R1/A/SUB: las entradas de la imagen antes del arranque = [('.', 16, 0), ('..', 16, 0)]
+ok     lista /disk/H10C st = OK
+ok     lista /disk/H10C: las entradas de la imagen antes del arranque = [('.', 16, 0), ('..', 16, 0), ('SUB', 16, 0)]
+ok     lista /disk/H10C/SUB st = OK
+ok     lista /disk/H10C/SUB: las entradas de la imagen antes del arranque = [('.', 16, 0), ('..', 16, 0)]
+ok     lista /disk/H10R1/H10KID.EXE = ('PATH_NOT_FOUND', '0')
+ok     lista /disk/NOHAY = ('PATH_NOT_FOUND', '0')
+ok     lista /disk/H10R1/NOHAY/SUB = ('PATH_NOT_FOUND', '0')
+ok     lista /disk/H10C/SUB st (después de escribir) = OK
+ok     lista /disk/H10C/SUB: las entradas de la imagen después del arranque = [('.', 16, 0), ('..', 16, 0), ('NATIVO.TXT', 32, 3000)]
+ok     lista /disk/H10R1 st (después de escribir) = OK
+ok     lista /disk/H10R1: las entradas de la imagen después del arranque = [('.', 16, 0), ('..', 16, 0), ('H10DIR.EXE', 32, 7617), ('H10FIND.EXE', 32, 6629), ('H10EXEC.EXE', 32, 6877), ('H10KID.EXE', 32, 6333), ('A', 16, 0), ('F', 16, 0), ('DURANTE.TXT', 32, 10)]
+ok     simultaneas en /disk/H10R1 = ('8', '8', '1')
+ok     escribe /disk/H10C/SUB/NATIVO.TXT = ('OK', 'OK', '3000', 'OK')
+ok     escribe /disk/H10C/NOHAY/X.TXT (directorio que no existe) = ('PATH_NOT_FOUND', '0')
+ok     escribe /disk/H10R1/DURANTE.TXT = ('OK', '10', 'OK')
+ok     lee /disk/H10C/SUB/NATIVO.TXT = ('OK', '3000', '0')
+ok     abre /disk/H10C/SUB (un directorio, D-334, 5) = ACCESS_DENIED
+ok     abre /disk/H10R1/H10KID.EXE/X (un archivo como directorio) = PATH_NOT_FOUND
+ok     durante: create y antes = ('OK', '2')
+ok     durante: despues=7 visto=1 (documentado)
+ok     comprobador del anfitrión: 0 hallazgos
+ok     imagen: \H10C\SUB\NATIVO.TXT (bytes y SHA-256) = (3000, '81b5478b79e780c4')
+ok     imagen: \H10R1\DURANTE.TXT (bytes y SHA-256) = (10, 'c56a58c8164e94f9')
+== manifiestos de A (out/corridas/h10bn/2026-12-20T095253-A) y B
+ok     A = B: 59 líneas iguales

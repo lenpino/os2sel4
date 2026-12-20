@@ -1,0 +1,19 @@
+== h10b en B
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     H10B.prep disk_rc=0
+ok     H10B.prep dir_rc=0
+ok     H10B.h10dir exec_rc=0
+ok     H10B.h10find exec_rc=0
+ok     H10B.h10exec exec_rc=0
+ok     H10B.letras open_c_rc=0
+ok     H10B.letras open_e_write_rc=32
+ok     H10B.letras open_e_read_rc=0
+ok     H10B.letras close_c_rc=0
+ok     H10B.letras open_exe_rc=0
+ok     H10B.letras_exe exec_rc=32
+ok     H10B.letras close_exe_rc=0
+ok     H10B.letras_exe_despues exec_rc=0
+ok     H10B.fin ok=1
+total  casos: contrastado 101, contrastado con diferencias 15, no contrastado 13; diferencias sin clasificar o reglas sin uso: 0
+ok     todas las diferencias están clasificadas

@@ -14,8 +14,8 @@
 #                 root is not the E: of R1
 #   basura        on a failure ArcaOS writes an unrelated value into an
 #                 output; os2sel4 leaves the output as it was
-#   pendiente     an observed behaviour that H10b does not implement; for the
-#                 report, not decided here
+#   defecto       a defect of fidelity: os2sel4 differs from ArcaOS where it
+#                 should not; out of H10b, with its destination in the report
 
 [[diferencia]]
 caso = "cabecera"
@@ -67,8 +67,8 @@ sonda = "H10EXEC"
 caso = "f.ex_abierto_*"
 campo = "fail"
 os2sel4 = '""'
-clase = "pendiente"
-motivo = "DosExecPgm of an EXE open by the caller gives 32 on both sides; ArcaOS puts the full path in pObjname, os2sel4 leaves it empty, as in H10a (case escritor). H10b does not change the objname of DosExecPgm (D-203, D-343, 5)."
+clase = "defecto"
+motivo = "DosExecPgm of an EXE open by the caller gives 32 on both sides; ArcaOS puts the full path in pObjname, os2sel4 leaves it empty. A defect of fidelity: os2sel4 already fills pObjname for 2 and 193 (D-203), and the empty expectation of the test of H10a was never contrasted with ArcaOS. Out of H10b (promoter, 20 December 2026); destination: maintenance after H10b, at the latest before H10e (report of H10b)."
 
 [[diferencia]]
 sonda = "H10FIND"

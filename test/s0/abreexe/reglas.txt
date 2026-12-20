@@ -9,10 +9,8 @@
 # volume bootfs; ArcaOS ran the probe from Y:\S0.
 desvio nombres.modulo "D:\x5CABREEXE.EXE"         # D-288: diferencia intencional, ruta del módulo
 desvio nombres.tras_entorno "D:\x5CABREEXE.EXE"   # D-288: diferencia intencional, ruta del módulo
-# DOSCALLS 275 and 274 are provisional entries: API pending implementation,
-# not a definitive behavior (decision 5 of H6; the call follows D-23, 1).
-desvio actual.disco_apiret 1                      # D-23: DosQueryCurrentDisk pendiente de implementación
-desvio actual.dir_apiret 1                        # D-23: DosQueryCurrentDir pendiente de implementación
+# DOSCALLS 275 and 274 are implemented since Spec H10, H10b (D-344, 1):
+# their APIRET is 0, as in ArcaOS, and is compared exactly.
 # The current drive and directory: a configuration difference. os2sel4 has
 # C:\ (D-254, 4); ArcaOS ran in Y:\S0. Without the API, the probe writes its
 # initial marker 0xEEEEEEEE (4008636142) and an empty directory; once

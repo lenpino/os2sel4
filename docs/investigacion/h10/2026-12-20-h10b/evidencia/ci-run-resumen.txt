@@ -1,0 +1,13 @@
+ci: test-host ok 146
+sanitizadores: ok, 31 de 31 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 116
+ci: build-B ok 324
+ci: analisis ok 704
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 21 excepciones
+ci: run-A ok 148
+ci: run-B ok 986
+aviso: B-h7.com2.log: time: medida tarde clase=irq_tardia retraso_us=356885 armado=irq cuenta=64431 cuenta_us=53999 desde_carga_us=504530 vencida_sin_irq_us=0
+ci: OK

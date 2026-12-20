@@ -1,0 +1,306 @@
+dif    H10DIR.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
+dif    H10DIR.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
+dif    H10DIR.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10DIR.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10DIR.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10DIR.b.arriba_raiz action: ArcaOS 0x00005224, os2sel4 0xEEEEEEEE: basura
+dif    H10DIR.b.barra_final action: ArcaOS 0x00005224, os2sel4 0xEEEEEEEE: basura
+dif    H10DIR.b.directorio action: ArcaOS 0x0000FFFF, os2sel4 0xEEEEEEEE: basura
+caso   H10DIR.cabecera: contrastado con diferencias
+caso   H10DIR.prep: no contrastado
+caso   H10DIR.a.inicio: contrastado
+caso   H10DIR.a.base: contrastado
+caso   H10DIR.a.corto0: contrastado
+caso   H10DIR.a.corto1: contrastado
+caso   H10DIR.a.corto5: contrastado
+caso   H10DIR.a.corto6: contrastado
+caso   H10DIR.a.mayus: contrastado
+caso   H10DIR.a.mayus2: contrastado
+caso   H10DIR.a.punto: contrastado
+caso   H10DIR.a.puntopunto: contrastado
+caso   H10DIR.a.rel: contrastado
+caso   H10DIR.a.rel_arriba: contrastado
+caso   H10DIR.a.raiz: contrastado
+caso   H10DIR.a.raiz_arriba: contrastado
+caso   H10DIR.a.noexiste: contrastado
+caso   H10DIR.a.noexiste2: contrastado
+caso   H10DIR.a.archivo: contrastado
+caso   H10DIR.a.barra: contrastado
+caso   H10DIR.a.barra_final: contrastado
+caso   H10DIR.a.vacio: contrastado
+caso   H10DIR.a.otra: contrastado
+caso   H10DIR.a.otra_rel: contrastado
+caso   H10DIR.a.otra_rel2: contrastado
+caso   H10DIR.a.disco_e: contrastado
+caso   H10DIR.a.disco_0: contrastado
+caso   H10DIR.a.disco_27: contrastado
+caso   H10DIR.a.disco_c: contrastado
+caso   H10DIR.a.her_prep: contrastado
+caso   H10DIR.H10KID.a.hijo_sync_k: contrastado
+caso   H10DIR.a.hijo_sync: contrastado
+caso   H10DIR.a.hijo_async: contrastado
+caso   H10DIR.H10KID.a.hijo_async_k: contrastado
+caso   H10DIR.a.her_e: contrastado
+caso   H10DIR.H10KID.a.hijo_e_k: contrastado
+caso   H10DIR.a.hijo_e: contrastado
+caso   H10DIR.a.her_c: contrastado
+caso   H10DIR.H10KID.a.hijo_cambia_k: contrastado
+caso   H10DIR.a.hijo_cambia: contrastado
+caso   H10DIR.H10KID.a.hijo_cambia_e_k: contrastado
+caso   H10DIR.a.hijo_cambia_e: contrastado
+caso   H10DIR.b.prep: contrastado
+caso   H10DIR.b.rel: contrastado
+caso   H10DIR.b.punto: contrastado
+caso   H10DIR.b.arriba: contrastado
+caso   H10DIR.b.unidad: contrastado
+caso   H10DIR.b.unidad_arriba: contrastado
+caso   H10DIR.b.unidad_raiz: contrastado
+caso   H10DIR.b.barra: contrastado
+caso   H10DIR.b.barra_rel: contrastado
+caso   H10DIR.b.raiz: contrastado
+caso   H10DIR.b.mixto: contrastado
+caso   H10DIR.b.arriba_raiz: contrastado con diferencias
+caso   H10DIR.b.barra_final: contrastado con diferencias
+caso   H10DIR.b.directorio: contrastado con diferencias
+caso   H10DIR.b.minusculas: contrastado
+caso   H10DIR.b.crear: contrastado
+caso   H10DIR.b.crear_e: contrastado
+caso   H10DIR.b.fin: contrastado
+caso   H10DIR.fin: contrastado
+dif    H10FIND.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
+dif    H10FIND.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
+dif    H10FIND.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10FIND.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10FIND.c.todo_1 attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.todo_1 attr: ArcaOS 0x0022, os2sel4 0x0020: precondicion
+dif    H10FIND.c.todo_1 attr: ArcaOS 0x0024, os2sel4 0x0020: precondicion
+dif    H10FIND.c.normal_100 count: ArcaOS 0x00000002, os2sel4 0x00000004: precondicion
+dif    H10FIND.c.normal_100 attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.normal_100 next: ArcaOS 0, os2sel4 36: precondicion
+dif    H10FIND.c.normal_100 name: ArcaOS (falta), os2sel4 "B1.DAT": precondicion
+dif    H10FIND.c.normal_100 attr: ArcaOS (falta), os2sel4 0x0020: precondicion
+dif    H10FIND.c.normal_100 size: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.normal_100 alloc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.normal_100 next: ArcaOS (falta), os2sel4 36: precondicion
+dif    H10FIND.c.normal_100 name: ArcaOS (falta), os2sel4 "S1.SYS": precondicion
+dif    H10FIND.c.normal_100 attr: ArcaOS (falta), os2sel4 0x0020: precondicion
+dif    H10FIND.c.normal_100 size: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.normal_100 alloc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.normal_100 next: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.dirs count: ArcaOS 0x00000005, os2sel4 0x00000007: precondicion
+dif    H10FIND.c.dirs name: ArcaOS (falta), os2sel4 ".": precondicion
+dif    H10FIND.c.dirs attr: ArcaOS (falta), os2sel4 0x0010: precondicion
+dif    H10FIND.c.dirs size: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.dirs alloc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.dirs next: ArcaOS (falta), os2sel4 32: precondicion
+dif    H10FIND.c.dirs name: ArcaOS (falta), os2sel4 "..": precondicion
+dif    H10FIND.c.dirs attr: ArcaOS (falta), os2sel4 0x0010: precondicion
+dif    H10FIND.c.dirs size: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.dirs alloc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.dirs next: ArcaOS (falta), os2sel4 32: precondicion
+dif    H10FIND.c.dirs name: ArcaOS ".", os2sel4 "SUB": precondicion
+dif    H10FIND.c.dirs next: ArcaOS 32, os2sel4 36: precondicion
+dif    H10FIND.c.dirs name: ArcaOS "..", os2sel4 "A1.TXT": precondicion
+dif    H10FIND.c.dirs attr: ArcaOS 0x0010, os2sel4 0x0020: precondicion
+dif    H10FIND.c.dirs size: ArcaOS 0, os2sel4 10: precondicion
+dif    H10FIND.c.dirs alloc: ArcaOS 0, os2sel4 2048: precondicion
+dif    H10FIND.c.dirs next: ArcaOS 32, os2sel4 36: precondicion
+dif    H10FIND.c.dirs name: ArcaOS "SUB", os2sel4 "A2.TXT": precondicion
+dif    H10FIND.c.dirs attr: ArcaOS 0x0010, os2sel4 0x0020: precondicion
+dif    H10FIND.c.dirs size: ArcaOS 0, os2sel4 3: precondicion
+dif    H10FIND.c.dirs alloc: ArcaOS 0, os2sel4 2048: precondicion
+dif    H10FIND.c.dirs name: ArcaOS "A1.TXT", os2sel4 "B1.DAT": precondicion
+dif    H10FIND.c.dirs size: ArcaOS 10, os2sel4 0: precondicion
+dif    H10FIND.c.dirs alloc: ArcaOS 2048, os2sel4 0: precondicion
+dif    H10FIND.c.dirs name: ArcaOS "A2.TXT", os2sel4 "S1.SYS": precondicion
+dif    H10FIND.c.dirs attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.dirs size: ArcaOS 3, os2sel4 0: precondicion
+dif    H10FIND.c.dirs alloc: ArcaOS 2048, os2sel4 0: precondicion
+dif    H10FIND.c.ocultos attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.ocultos attr: ArcaOS 0x0022, os2sel4 0x0020: precondicion
+dif    H10FIND.c.ocultos attr: ArcaOS 0x0024, os2sel4 0x0020: precondicion
+dif    H10FIND.c.raiz count: ArcaOS 0x00000007, os2sel4 0x00000009: volumen
+dif    H10FIND.c.raiz name: ArcaOS (falta), os2sel4 "H9A.TXT": volumen
+dif    H10FIND.c.raiz attr: ArcaOS (falta), os2sel4 0x0020: volumen
+dif    H10FIND.c.raiz size: ArcaOS (falta), os2sel4 40: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS (falta), os2sel4 2048: volumen
+dif    H10FIND.c.raiz next: ArcaOS (falta), os2sel4 40: volumen
+dif    H10FIND.c.raiz name: ArcaOS (falta), os2sel4 "VARIOS.TXT": volumen
+dif    H10FIND.c.raiz attr: ArcaOS (falta), os2sel4 0x0020: volumen
+dif    H10FIND.c.raiz size: ArcaOS (falta), os2sel4 22400: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS (falta), os2sel4 22528: volumen
+dif    H10FIND.c.raiz next: ArcaOS (falta), os2sel4 40: volumen
+dif    H10FIND.c.raiz name: ArcaOS "H9A.TXT", os2sel4 "NOMBRE-L.TXT": volumen
+dif    H10FIND.c.raiz size: ArcaOS 40, os2sel4 42: volumen
+dif    H10FIND.c.raiz next: ArcaOS 40, os2sel4 44: volumen
+dif    H10FIND.c.raiz name: ArcaOS "VARIOS.TXT", os2sel4 "EA DATA. SF": volumen
+dif    H10FIND.c.raiz attr: ArcaOS 0x0020, os2sel4 0x0027: volumen
+dif    H10FIND.c.raiz size: ArcaOS 22400, os2sel4 4096: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS 22528, os2sel4 4096: volumen
+dif    H10FIND.c.raiz next: ArcaOS 40, os2sel4 44: volumen
+dif    H10FIND.c.raiz name: ArcaOS "NOMBRE-L.TXT", os2sel4 "H10R1": volumen
+dif    H10FIND.c.raiz attr: ArcaOS 0x0020, os2sel4 0x0010: volumen
+dif    H10FIND.c.raiz size: ArcaOS 42, os2sel4 0: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS 2048, os2sel4 0: volumen
+dif    H10FIND.c.raiz next: ArcaOS 44, os2sel4 36: volumen
+dif    H10FIND.c.raiz name: ArcaOS "EA DATA. SF", os2sel4 "H10A": volumen
+dif    H10FIND.c.raiz attr: ArcaOS 0x0027, os2sel4 0x0010: volumen
+dif    H10FIND.c.raiz size: ArcaOS 4096, os2sel4 0: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS 4096, os2sel4 0: volumen
+dif    H10FIND.c.raiz next: ArcaOS 44, os2sel4 36: volumen
+dif    H10FIND.c.raiz name: ArcaOS "H10A", os2sel4 "H10C": volumen
+dif    H10FIND.c.raiz name: ArcaOS "E0.TXT", os2sel4 "H10F": volumen
+dif    H10FIND.c.raiz attr: ArcaOS 0x0020, os2sel4 0x0010: volumen
+dif    H10FIND.c.raiz size: ArcaOS 9, os2sel4 0: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS 2048, os2sel4 0: volumen
+dif    H10FIND.c.raiz name: ArcaOS "H10C", os2sel4 "E0.TXT": volumen
+dif    H10FIND.c.raiz attr: ArcaOS 0x0010, os2sel4 0x0020: volumen
+dif    H10FIND.c.raiz size: ArcaOS 0, os2sel4 9: volumen
+dif    H10FIND.c.raiz alloc: ArcaOS 0, os2sel4 2048: volumen
+dif    H10FIND.c.txt attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.interroga attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.estrella_punto attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.estrella_punto attr: ArcaOS 0x0022, os2sel4 0x0020: precondicion
+dif    H10FIND.c.estrella_punto attr: ArcaOS 0x0024, os2sel4 0x0020: precondicion
+dif    H10FIND.c.nada hdir: ArcaOS 0x00004FA1, os2sel4 0xFFFFFFFF: basura
+dif    H10FIND.c.nodir hdir: ArcaOS 0x00004FA1, os2sel4 0xFFFFFFFF: basura
+dif    H10FIND.c.corto20 hdir: ArcaOS 0x00004FA1, os2sel4 0xFFFFFFFF: basura
+dif    H10FIND.c.corto36 attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.corto36 next_rc: ArcaOS 18, os2sel4 0: precondicion
+dif    H10FIND.c.corto36 count: ArcaOS 0x00000000, os2sel4 0x00000001: precondicion
+dif    H10FIND.c.corto36 name: ArcaOS (falta), os2sel4 "B1.DAT": precondicion
+dif    H10FIND.c.corto36 attr: ArcaOS (falta), os2sel4 0x0020: precondicion
+dif    H10FIND.c.corto36 size: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 alloc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 next: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 next_rc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 count: ArcaOS (falta), os2sel4 0x00000001: precondicion
+dif    H10FIND.c.corto36 name: ArcaOS (falta), os2sel4 "S1.SYS": precondicion
+dif    H10FIND.c.corto36 attr: ArcaOS (falta), os2sel4 0x0020: precondicion
+dif    H10FIND.c.corto36 size: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 alloc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 next: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto36 next_rc: ArcaOS (falta), os2sel4 18: precondicion
+dif    H10FIND.c.corto36 count: ArcaOS (falta), os2sel4 0x00000000: precondicion
+dif    H10FIND.c.corto80 count: ArcaOS (falta), os2sel4 0x00000002: precondicion
+dif    H10FIND.c.corto80 name: ArcaOS (falta), os2sel4 "A1.TXT": precondicion
+dif    H10FIND.c.corto80 attr: ArcaOS (falta), os2sel4 0x0020: precondicion
+dif    H10FIND.c.corto80 size: ArcaOS (falta), os2sel4 10: precondicion
+dif    H10FIND.c.corto80 alloc: ArcaOS (falta), os2sel4 2048: precondicion
+dif    H10FIND.c.corto80 next: ArcaOS (falta), os2sel4 36: precondicion
+dif    H10FIND.c.corto80 name: ArcaOS (falta), os2sel4 "A2.TXT": precondicion
+dif    H10FIND.c.corto80 attr: ArcaOS (falta), os2sel4 0x0020: precondicion
+dif    H10FIND.c.corto80 size: ArcaOS (falta), os2sel4 3: precondicion
+dif    H10FIND.c.corto80 alloc: ArcaOS (falta), os2sel4 2048: precondicion
+dif    H10FIND.c.corto80 next: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto80 next_rc: ArcaOS (falta), os2sel4 0: precondicion
+dif    H10FIND.c.corto80 name: ArcaOS "A1.TXT", os2sel4 "B1.DAT": precondicion
+dif    H10FIND.c.corto80 size: ArcaOS 10, os2sel4 0: precondicion
+dif    H10FIND.c.corto80 alloc: ArcaOS 2048, os2sel4 0: precondicion
+dif    H10FIND.c.corto80 name: ArcaOS "A2.TXT", os2sel4 "S1.SYS": precondicion
+dif    H10FIND.c.corto80 attr: ArcaOS 0x0021, os2sel4 0x0020: precondicion
+dif    H10FIND.c.corto80 size: ArcaOS 3, os2sel4 0: precondicion
+dif    H10FIND.c.corto80 alloc: ArcaOS 2048, os2sel4 0: precondicion
+dif    H10FIND.c.cero hdir: ArcaOS 0x0000FFFF, os2sel4 0xFFFFFFFF: basura
+caso   H10FIND.cabecera: contrastado con diferencias
+caso   H10FIND.prep: no contrastado
+caso   H10FIND.c.todo_1: no contrastado
+caso   H10FIND.c.normal_100: no contrastado
+caso   H10FIND.c.dirs: no contrastado
+caso   H10FIND.c.solo_dirs: contrastado
+caso   H10FIND.c.ocultos: no contrastado
+caso   H10FIND.c.raiz: no contrastado
+caso   H10FIND.c.sub: contrastado
+caso   H10FIND.c.sub_dir: contrastado
+caso   H10FIND.c.punto: contrastado
+caso   H10FIND.c.txt: no contrastado
+caso   H10FIND.c.interroga: no contrastado
+caso   H10FIND.c.estrella_punto: no contrastado
+caso   H10FIND.c.exacto: contrastado
+caso   H10FIND.c.minusculas: contrastado
+caso   H10FIND.c.nada: contrastado con diferencias
+caso   H10FIND.c.nodir: contrastado con diferencias
+caso   H10FIND.c.corto20: contrastado con diferencias
+caso   H10FIND.c.corto36: no contrastado
+caso   H10FIND.c.corto80: no contrastado
+caso   H10FIND.c.cero: contrastado con diferencias
+caso   H10FIND.c.sistema: contrastado
+caso   H10FIND.c.cierre_invalido: contrastado
+caso   H10FIND.fin: contrastado
+dif    H10EXEC.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
+dif    H10EXEC.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
+dif    H10EXEC.prep path_env: ArcaOS "C:\x5CH10R1\x5CF\x5CSUB;C:\x5Csys\x5Cbin;C:\x5COS2;C:\x5CUSR\x5CLOCAL\x5CBIN;C:\x5CUSR\x5CSBIN;C:\x5CUSR\x5CBIN;C:\x5CIBMGSK50\x5CBIN;C:\x5CIBMGSK40\x5CBIN;C:\x5CIBMGSK\x5CBIN;C:\x5CMPTN\x5CBIN;C:\x5CTCPIP\x5CBIN;C:\x5CIBMCOM;C:\x5COS2\x5CSYSTEM;C:\x5COS2\x5CMDOS\x5CWINOS2;C:\x5COS2\x5CINSTALL;C:\x5C;C:\x5COS2\x5CMDOS;C:\x5COS2\x5CAPPS;C:\x5COS2ADDITIONS;C:\x5CMMOS2\x5CFREEDB;C:\x5CMMOS2;C:\x5CMMOS2\x5CMMPLAYER;C:\x5CPROGRAMS\x5CNDFS;C:\x5CSYS\x5CAPPS\x5C4OS2;C:\x5CPROGRAMS\x5CARCTOOL;C:\x5CPROGRAMS\x5COPENJDK\x5CBIN;C:\x5CVBoxAdd;", os2sel4 "C:\x5CH10R1\x5CF\x5CSUB;D:\x5C": entorno
+dif    H10EXEC.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXEC.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXEC.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXEC.f.ex_sin_ext code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_sin_ext code_result: ArcaOS 0x00009A68, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_solo_sin_ext code_terminate: ArcaOS 0x0000FFE0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_solo_sin_ext code_result: ArcaOS 0x0000FFFF, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_noexiste code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_noexiste code_result: ArcaOS 0x00009A68, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_abierto_rw fail: ArcaOS "C:\x5CH10R1\x5CF\x5CABIERTO.EXE", os2sel4 "": defecto
+dif    H10EXEC.f.ex_abierto_rw code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_abierto_rw code_result: ArcaOS 0x00009A68, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_abierto_dw fail: ArcaOS "C:\x5CH10R1\x5CF\x5CABIERTO.EXE", os2sel4 "": defecto
+dif    H10EXEC.f.ex_abierto_dw code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXEC.f.ex_abierto_dw code_result: ArcaOS 0x00009A68, os2sel4 0xEEEEEEEE: basura
+caso   H10EXEC.cabecera: contrastado con diferencias
+caso   H10EXEC.prep: no contrastado
+caso   H10EXEC.f.sp_literal: contrastado
+caso   H10EXEC.f.sp_orden: contrastado
+caso   H10EXEC.f.sp_entorno: contrastado
+caso   H10EXEC.f.sp_entorno_no: contrastado
+caso   H10EXEC.f.sp_minusculas: contrastado
+caso   H10EXEC.f.sp_barra_final: contrastado
+caso   H10EXEC.f.sp_vacios: contrastado
+caso   H10EXEC.f.sp_noexiste: contrastado
+caso   H10EXEC.f.sp_corto: contrastado
+caso   H10EXEC.f.sp_comodin: contrastado
+caso   H10EXEC.f.sp_nombre_ruta: contrastado
+caso   H10EXEC.f.sp_nombre_abs: contrastado
+caso   H10EXEC.f.sp_unidad_e: contrastado
+caso   H10EXEC.f.cd_sub: contrastado
+caso   H10EXEC.f.sp_actual: contrastado
+caso   H10EXEC.f.sp_actual_no: contrastado
+caso   H10EXEC.f.sp_punto: contrastado
+caso   H10EXEC.f.sp_relativo: contrastado
+caso   H10EXEC.f.cd_f: contrastado
+caso   H10EXEC.f.cd_e: contrastado
+caso   H10EXEC.f.ex_relativo: contrastado
+caso   H10EXEC.H10KID.f.ex_relativo: contrastado
+caso   H10EXEC.f.ex_punto: contrastado
+caso   H10EXEC.H10KID.f.ex_punto: contrastado
+caso   H10EXEC.f.ex_arriba: contrastado
+caso   H10EXEC.H10KID.f.ex_arriba: contrastado
+caso   H10EXEC.f.ex_sin_ext: contrastado con diferencias
+caso   H10EXEC.f.ex_solo_nombre: contrastado
+caso   H10EXEC.H10KID.f.ex_solo_nombre: contrastado
+caso   H10EXEC.f.ex_solo_sin_ext: contrastado con diferencias
+caso   H10EXEC.f.ex_unidad_rel: contrastado
+caso   H10EXEC.H10KID.f.ex_unidad_rel: contrastado
+caso   H10EXEC.f.ex_barra: contrastado
+caso   H10EXEC.H10KID.f.ex_barra: contrastado
+caso   H10EXEC.f.ex_noexiste: contrastado con diferencias
+caso   H10EXEC.f.ex_abierto_rw: contrastado con diferencias
+caso   H10EXEC.f.ex_abierto_dw: contrastado con diferencias
+caso   H10EXEC.f.ex_abierto_r: contrastado
+caso   H10EXEC.H10KID.f.ex_abierto_r: contrastado
+caso   H10EXEC.f.cd_fin: contrastado
+caso   H10EXEC.fin: contrastado
+ok     H10B.prep disk_rc=0
+ok     H10B.prep dir_rc=0
+ok     H10B.h10dir exec_rc=0
+ok     H10B.h10find exec_rc=0
+ok     H10B.h10exec exec_rc=0
+ok     H10B.letras open_c_rc=0
+ok     H10B.letras open_e_write_rc=32
+ok     H10B.letras open_e_read_rc=0
+ok     H10B.letras close_c_rc=0
+ok     H10B.letras open_exe_rc=0
+ok     H10B.letras_exe exec_rc=32
+ok     H10B.letras close_exe_rc=0
+ok     H10B.letras_exe_despues exec_rc=0
+ok     H10B.fin ok=1
+total  casos: contrastado 101, contrastado con diferencias 15, no contrastado 13; diferencias sin clasificar o reglas sin uso: 0
+ok     todas las diferencias están clasificadas

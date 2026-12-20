@@ -1,0 +1,30 @@
+
+Volume in drive E has no label.
+The Volume Serial Number is D185:DC03.
+
+Directory of E:\H10I
+
+.            <DIR>         12-20-26 12:08p
+..           <DIR>         12-20-26 12:08p
+DATOS        <DIR>         12-20-26 12:08p
+PROG         <DIR>         12-20-26 12:08p
+        4 file(s)           0 bytes used
+
+Directory of E:\H10I\DATOS
+
+.            <DIR>         12-20-26 12:08p
+..           <DIR>         12-20-26 12:08p
+VIEJO    TXT            34  1-01-80 12:00a
+NUEVO    TXT         3,000  1-01-80 12:00a
+        4 file(s)       3,034 bytes used
+
+Directory of E:\H10I\PROG
+
+.            <DIR>         12-20-26 12:08p
+..           <DIR>         12-20-26 12:08p
+H10KID   EXE         6,333 12-20-26 12:02p
+LOG      TXT            26  1-01-80 12:00a
+        4 file(s)       6,359 bytes used
+Total files listed:
+       12 file(s)         9,393 bytes used
+                    131,244,032 bytes free

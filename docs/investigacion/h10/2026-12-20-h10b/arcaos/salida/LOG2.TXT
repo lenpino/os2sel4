@@ -1,0 +1,1 @@
+os2sel4 H10BI arranque 1

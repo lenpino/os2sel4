@@ -1,0 +1,40 @@
+== h10bi en B
+ok     arranque 1: files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     arranque 1: ningún estado no declarado en COM2
+ok     arranque 2: files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     arranque 2: ningún estado no declarado en COM2
+ok     arranque 1: prep disk_rc = 0
+ok     arranque 1: prep dir_rc = 0
+ok     arranque 1: dir_e = "H10I\x5CDATOS"
+ok     arranque 1: lista first_rc = 0
+ok     arranque 1: entradas de \H10I\DATOS = [b'.', b'..', b'VIEJO.TXT']
+ok     arranque 1: fin = 1
+ok     arranque 1: prep nuevo_rc (NUEVO.TXT no existe) = 110
+ok     arranque 1: nuevo create_rc = 0
+ok     arranque 1: nuevo written = 3000
+ok     arranque 1: nuevo close_rc = 0
+ok     arranque 1: log create_rc = 0
+ok     arranque 1: log written = 26
+ok     arranque 1: log close_rc = 0
+ok     arranque 1: viejo open_rc = 0
+ok     arranque 1: viejo written = 24
+ok     arranque 1: exe exec_rc (..\PROG\H10KID.EXE) = 0
+ok     arranque 1: exe code_result = 0x00000007
+ok     arranque 1: módulo del hijo = "E:\x5CH10I\x5CPROG\x5CH10KID.EXE"
+ok     arranque 1: unidad del hijo = 5
+ok     arranque 1: directorio de E: del hijo = "H10I\x5CDATOS"
+ok     arranque 2: prep disk_rc = 0
+ok     arranque 2: prep dir_rc = 0
+ok     arranque 2: dir_e = "H10I\x5CDATOS"
+ok     arranque 2: lista first_rc = 0
+ok     arranque 2: entradas de \H10I\DATOS = [b'.', b'..', b'VIEJO.TXT', b'NUEVO.TXT']
+ok     arranque 2: fin = 2
+ok     arranque 2: prep nuevo_rc = 0
+ok     arranque 2: nuevo len = 3000
+ok     arranque 2: nuevo patron_distintos = 0
+ok     arranque 2: VIEJO.TXT = el texto del arranque 1 y la línea añadida = b'original\r\nmodificado por os2sel4\r\n'
+ok     arranque 2: ..\PROG\LOG.TXT = b'os2sel4 H10BI arranque 1\r\n'
+ok     comprobador del anfitrión: 0 hallazgos
+ok     imagen: \H10I\DATOS\NUEVO.TXT (bytes) = (3000, '81b5478b79e780c4f6ef2a3a7aa2b9bff6fd5005e81a753846fa66b00f818c54')
+ok     imagen: \H10I\DATOS\VIEJO.TXT (bytes) = (34, '03846f80d584953706aa2ce1a613b29c44cce1c3b6fee7dfc7fe512f38fb9bc5')
+ok     imagen: \H10I\PROG\LOG.TXT (bytes) = (26, 'a1393c70e32af6ea9ebdebb3e8e0b32cbe187c7cf4f67b4e71f4ec39d757aada')
