@@ -1,0 +1,5 @@
+# Imports of the probes of the pre-H10c session that test/s0/lib/doscalls.lnk
+# and test/h10/h10.lnk do not have (Spec H10, ArcaOS session before H10c).
+# Row «Pre-H10c session: DosMove» of docs/fuentes.md (IMPDEF records of
+# os2386.lib).
+import DosMove DOSCALLS.271

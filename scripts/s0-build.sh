@@ -594,6 +594,36 @@ $WCC -i="$ROOT/test/h10" -fo="$OBJ/h10b/h10bi.o" "$ROOT/test/h10bi/h10bi.c"
 link h10b/H10BI.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10b/h10bi.o" "file $OBJ/h10/h10.o" "$LIB" \
     "@$ROOT/test/h10/h10.lnk"
 
+# The probes of the ArcaOS session before H10c (Spec H10, consolidated list;
+# test/h10pc/README.md), for ArcaOS only, into out/s0/h10pc/: new binaries
+# only. They link test/h10/h10.o, built above from the unchanged
+# test/h10/h10.c, so no binary of out/s0/h10/ changes (D-293). The modules
+# of h10m.c are built once per name and id, each in its own directory.
+PC="$ROOT/test/h10pc"
+PCO="$OBJ/h10pc"
+mkdir -p "$OUT/h10pc" "$PCO"
+PCWCC="$WCC -i=$ROOT/test/h10 -i=$PC"
+$PCWCC -fo="$PCO/h10pc.o" "$PC/h10pc.c"
+for p in lee2 pipe2 sig2 mod exe2 bus lib; do
+    $PCWCC -fo="$PCO/h10$p.o" "$PC/h10$p.c"
+    link "h10pc/H10$(echo "$p" | tr a-z A-Z).EXE" os2v2 "file $OBJ/inicio.o" "file $PCO/h10$p.o" \
+        "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk"
+done
+for m in MA:1 MB:1:MB1 MB:2:MB2 MC:1:MC1 MC:2:MC2 MD:1 ME:1 ME:2:ME2 MS:1; do
+    IFS=: read -r mod id dir <<< "$m"
+    dir=${dir:-$mod}
+    mkdir -p "$OUT/h10pc/$dir" "$PCO/$dir"
+    $WCC -dH10M_ID="$id" -fo="$PCO/$dir/h10m.o" "$PC/h10m.c"
+    dll "h10pc/$dir/H10$mod.DLL" - "file $PCO/$dir/h10m.o" "export H10MId.1" "export H10MCount.2"
+done
+mkdir -p "$OUT/h10pc/MF" "$PCO/MF"
+$WCC -fo="$PCO/h10mf.o" "$PC/h10mf.c"
+dll h10pc/MF/H10MF.DLL - "file $PCO/h10mf.o" "export H10MFId.1" "import H10MZId H10MZ.1"
+$WCC -fo="$PCO/h10x.o" "$PC/h10x.c"
+for x in MI:H10MA.1 XD:H10MZ.1 XI:H10MA.99 XC:H10MF.1 XS:H10MS.1 XJ:H10MJ.1; do
+    link "h10pc/H10${x%%:*}.EXE" os2v2 "file $OBJ/inicio.o" "file $PCO/h10x.o" "$LIB" "import H10Imp ${x#*:}"
+done
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
