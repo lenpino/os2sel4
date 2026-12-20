@@ -1,0 +1,8 @@
+ci: test-host ok 133
+ci: build-A ok 108
+ci: build-B ok 295
+ci: analisis ok 676
+ci: arquitectura ok 3
+ci: run-A ok 161
+ci: run-B falla 525
+ci: FALLA

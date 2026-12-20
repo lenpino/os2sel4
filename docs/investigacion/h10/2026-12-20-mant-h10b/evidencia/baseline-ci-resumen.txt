@@ -1,0 +1,8 @@
+ci: test-host ok 143
+ci: build-A ok 141
+ci: build-B ok 289
+ci: analisis ok 649
+ci: arquitectura ok 3
+ci: run-A ok 145
+ci: run-B ok 980
+ci: OK
