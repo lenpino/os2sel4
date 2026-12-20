@@ -220,7 +220,9 @@ static void rechazo_no_publica(void)
                                                /* Spec H9, H9b R3: the error path of the PFS (D-332, 3) */
                                                OS_NAME_RANGE, OS_NO_VOLUME, OS_CORRUPT, OS_IO_ERROR,
                                                /* Spec H9, H9c R3: D-334 (1, 2 and 9) */
-                                               OS_INVALID_NAME, OS_DIRECTORY_FULL };
+                                               OS_INVALID_NAME, OS_DIRECTORY_FULL,
+                                               /* Spec H10, H10b: a missing directory of the path (D-344, 3) */
+                                               OS_PATH_NOT_FOUND };
     os_handle_t h, hq;
     uint32_t accion, owner, rights, attrs, i;
 
