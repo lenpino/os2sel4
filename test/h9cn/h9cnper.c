@@ -5,7 +5,8 @@
  * vmctl.space_create, before its thread exists; Spec S11, R4), installs the console as H9CN_HANDLE_CONSOLA, which
  * creates its table in objects, starts it and waits for the fault at
  * H9CN_DIR_FALLO that ends it. «H9CN OK <config>» or «H9CN FALLA <step>» on
- * COM2, after the lines of the client.
+ * COM2, after the lines of the client. The image h10bn builds the same file
+ * with NATIVE_CLIENT "h10bnc" and NATIVE_PREFIX "H10BN" (test/h10bn/).
  */
 
 #include <sel4/sel4.h>
@@ -19,6 +20,11 @@
 #include "h9cn.h"
 #include "kal42_boot.h"
 
+#ifndef NATIVE_CLIENT
+#define NATIVE_CLIENT "h9cnc"
+#define NATIVE_PREFIX "H9CN"
+#endif
+
 #define PRIO_NATIVO 100
 #define UN_MS 1000000u
 #define MOTIVO_FAULT 1u   /* reason of proc.terminate (Spec S9, D-197) */
@@ -30,7 +36,7 @@
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *paso, uint64_t valor)
 {
-    kal42_puts("H9CN FALLA ");
+    kal42_puts(NATIVE_PREFIX " FALLA ");
     kal42_puts(paso);
     kal42_puts(" ");
     kal42_put_hex(valor);
@@ -46,7 +52,7 @@ static void exigir(const char *paso, uint32_t st, uint32_t esperado)
 
 int main(void)
 {
-    static const char imagen[] = "h9cnc";
+    static const char imagen[] = NATIVE_CLIENT;
     os_procid_t proc = os_procid(0), fproc = os_procid(0);
     os_handle_t h = os_handle(0);
     os_vaddr_t dir = os_vaddr(0);
@@ -76,6 +82,6 @@ int main(void)
         falla("fault", (uint64_t)ftipo << 32 | ftid);
     exigir("proc.terminate", gen_proc_terminate(proc, MOTIVO_FAULT, ftipo), OS_OK);
     gen_time_wait_for(os_duration(100u * UN_MS));
-    kal42_puts("H9CN OK " OS2SEL4_CONFIG "\n");
+    kal42_puts(NATIVE_PREFIX " OK " OS2SEL4_CONFIG "\n");
     kal42_halt();
 }

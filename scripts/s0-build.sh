@@ -588,6 +588,11 @@ link h10a/H10ANOD.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10a/h10anod.o" "$LI
 mkdir -p "$OUT/h10b" "$OBJ/h10b"
 $WCC -i="$ROOT/test/h10" -fo="$OBJ/h10b/h10b.o" "$ROOT/test/h10b/h10b.c"
 link h10b/H10B.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10b/h10b.o" "$LIB" "@$ROOT/test/h10/h10.lnk"
+# H10BI.EXE, the guest of the integrated test (test/h10bi/README.md), with the
+# helpers of test/h10/h10.c.
+$WCC -i="$ROOT/test/h10" -fo="$OBJ/h10b/h10bi.o" "$ROOT/test/h10bi/h10bi.c"
+link h10b/H10BI.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10b/h10bi.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk"
 
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
