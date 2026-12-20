@@ -4,8 +4,8 @@ Summary: every OS/2 API with a path now goes through one resolver of `os2`,
 over subdirectories that `files` walks component by component. The probes
 of R1 run in B with their R1 binaries, and every difference from ArcaOS is
 classified. The integrated test and the native client pass, and
-`scripts/ci.sh --run` is green. One COM1 change of the image `h7` needs
-approval (section 4.2).
+`scripts/ci.sh --run` is green. One COM1 change of the image `h7` was
+approved by the promoter (sections 4.2 and 6).
 
 - Spec H10, section H10b; D-344 with its precisions of 18 December 2026
   (`17af599`).
@@ -16,7 +16,8 @@ approval (section 4.2).
   `80d2802` (the native client and the integrated test), and the commit of
   this report.
 - Baseline: `out/baseline-H10-H10b/`, taken at `a4a42d8` before any code.
-- Status: **to review**.
+- Status: **closed** (`e80c033`); the COM1 change of `h7` approved on 20
+  December 2026 (section 6).
 - Labels: **[OBS]** is observed, with the path of the evidence; **[DOC]** is
   documentation or a decision; **[INF]** is what I infer; **[UNK]** is what
   I do not know.
@@ -45,7 +46,7 @@ is not versioned.
 | 3 | Enumeration: simultaneous searches, short buffers, release of handles, a directory changed during a search | Met (section 3.4) |
 | 4 | The integrated test on subdirectories prepared in ArcaOS | Met (section 3.2) |
 | 5 | The native client in A and B | Met (section 3.3) |
-| 6 | Existing tests keep their expectations; COM1 changes only where approved | One change to approve (section 4.2) |
+| 6 | Existing tests keep their expectations; COM1 changes only where approved | Met; the change of `h7` approved (section 6) |
 | 7 | `ci.sh --run` green, evidence versioned, baseline compared | Met (section 4) |
 
 ## 3. Results
@@ -199,7 +200,7 @@ apart, and their results are those of section 3.
 `out/baseline-H10-H10b/serial/` (`evidencia/baseline-resumen.txt`):
 
 - Identical: every image of A and B except the seven below.
-- **h7 (to approve).** `ABREEXE` now gets 0 from `DosQueryCurrentDisk`
+- **h7 (approved, section 6).** `ABREEXE` now gets 0 from `DosQueryCurrentDisk`
   and `DosQueryCurrentDir`, the APIRET of ArcaOS
   (`test/fixtures/s0/ABREEXE.txt`), and the drive 3 instead of the marker
   0xEEEEEEEE. Before H10b, both were provisional and returned 1, and
@@ -289,8 +290,9 @@ promoter added this item on 20 December 2026:
 - [UNK] The behaviour of a directory changed during a search in ArcaOS was
   not observed; os2sel4 documents its own (section 3.3).
 
-## 6. Decision needed
+## 6. Decision of the review
 
-Approve the COM1 change of `h7` (section 4.2): the two rules of D-23 in
-`test/s0/abreexe/reglas.txt` are removed, because the API is now
-implemented and its APIRET equals the one of ArcaOS.
+[DOC] The promoter approved the COM1 change of `h7` on 20 December 2026
+(section 4.2). The two rules of D-23 in `test/s0/abreexe/reglas.txt` stay
+removed, as in `4b23a4b`, and both APIRETs are compared exactly with
+ArcaOS.
