@@ -51,5 +51,6 @@ disk, boots once, and checks the lines with `scripts/h10bn.py comprobar`:
 - the host checker of `test/comprobador/`.
 
 In B the runner compares the manifest with that of the last run of A of
-the same commit. The runs are kept in `out/corridas/h10bn/`. The test is
-not part of `scripts/ci.sh`.
+the same commit. The runs are kept in `out/corridas/h10bn/`.
+`scripts/ci.sh --run` runs the test in A and then in B, since the
+maintenance after H10b.

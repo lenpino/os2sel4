@@ -57,5 +57,6 @@ of a program run through a relative path. Every difference must
 match a rule of `diferencias.toml`. A case with a missing line, or with a
 difference of class `provisional` or `precondicion`, counts as not
 contrasted. The lines of `H10B.EXE` are checked against fixed values. The
-image is not part of `scripts/ci.sh`. `test/host/test_h10b_contraste.py`
+image runs in `scripts/ci.sh --run`, in B, since the maintenance after
+H10b. `test/host/test_h10b_contraste.py`
 tests the contrast on the outputs of R1.

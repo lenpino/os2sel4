@@ -10,7 +10,8 @@
 # Usage: scripts/test-h10b.sh B
 # Requires the image of scripts/build.sh B h10b and the probes of
 # scripts/s0-build.sh. Exits with 0 if the run ended and every difference is
-# classified. Not part of scripts/ci.sh (H10b leaves ci.sh unchanged).
+# classified. Run by scripts/ci.sh --run in B since the maintenance after
+# H10b (an explicit exception, Spec H10, closing of H10b).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"
