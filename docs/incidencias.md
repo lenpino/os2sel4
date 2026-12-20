@@ -89,6 +89,13 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   - transmission driven by the interrupt, with a queue (D-271, 7): pending
     design; it needs a spec.
 
+- **Appearances of 20 December 2026 (maintenance after H10b):** two of the
+  seven runs of `scripts/ci.sh --run` of that day failed in `test-h6s` with
+  the same message, once in A (first attempt of the baseline) and once in B
+  (second attempt of the closing), with a load average of about 6 and a
+  process outside the project at 98 % of a CPU. No cause attributed; the
+  next attempts passed (`docs/investigacion/h10/2026-12-20-mant-h10b/`).
+
 ## I-3. `knowledge/query/context.py` con Python y git antiguos
 
 - **Síntoma:** en la VM de Cowork (Python 3.10.12, git 2.34.1),
@@ -362,6 +369,21 @@ A defect of fidelity, outside the scope of H10b.
   (`docs/investigacion/h10/2026-12-20-h10b/README.md`, section 5.1;
   `test/h10b/diferencias.toml`). The expectation of the test of H10a was
   never contrasted with ArcaOS.
-- **Status:** open. Destination: the maintenance after H10b, at the latest
-  before H10e. Before the fix, the ArcaOS session before H10c observes
-  `pObjname` on the other errors of a load (Spec H10).
+- **Status:** fixed for error 32 on an EXE in the maintenance after H10b
+  (`71be75e`; report `docs/investigacion/h10/2026-12-20-mant-h10b/README.md`):
+  `pObjname` holds the full path of the EXE, as in ArcaOS. Still open for
+  error 32 on a DLL and for the other errors of a load, which the ArcaOS
+  session before H10c observes (Spec H10).
+
+## I-11. The detector of `scripts/test-s10p.sh` reads a line before it ends
+
+A defect of the test script, not of os2sel4.
+
+- **Symptom:** the first attempt of the closing run of the maintenance
+  after H10b failed in `test-s10p`: the detector read the line
+  `monitor: p` before the console had written the whole line.
+- **Appearance:** 20 December 2026
+  (`docs/investigacion/h10/2026-12-20-mant-h10b/README.md`). The next
+  attempts passed with no change.
+- **Status:** open. Destination: a later maintenance. It does not block
+  H10c.
