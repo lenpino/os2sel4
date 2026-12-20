@@ -1,8 +1,44 @@
+<p align="center">
+  <img src="docs/assets/tusk4-logo.jpeg" alt="Tusk/4 logo" width="480">
+</p>
+
+# Tusk/4
+
+**Tusk/4** (pronounced *"Tusk Four"*) is a modern 64-bit operating system
+that runs OS/2 applications, built on the seL4® microkernel. Its goal is to
+keep OS/2 software alive on a secure, formally verified foundation, while
+opening a path to new native applications.
+
+**About the name.** OS/2 has long been associated with an elephant, from its
+early promotional material to the small "dancing elephant" programs written
+by its community. A *tusk* is the elephant's most distinctive feature. The
+slash comes straight from "OS/2", and the 4 is a nod to the L4 family of
+microkernels, to which seL4 belongs. The blue of the logo recalls the IBM
+origins of OS/2.
+
+**Status.** Tusk/4 is under active development. The first Developer Preview
+is on its way.
+
+**Names.** Tusk/4 is the public name of the project. `os2sel4` remains its
+technical name, used in the repository, the build and the code, and in the
+rest of this document. Where a slash is not allowed, the name is written
+`tusk4`.
+
+**Disclaimer.** Tusk/4 is an independent project. It is not affiliated with
+or endorsed by IBM, Arca Noae or the seL4 Foundation, and it is unrelated to
+Phoenix OS/4. OS/2 is a trademark of IBM. seL4 is a registered trademark of
+LF Projects, LLC.
+
+**Licence.** GNU General Public License, version 2 (`LICENSE`).
+
+---
+
 # os2sel4
 
-A 32-bit OS/2 personality on the seL4 microkernel (x86_64 with VT-x). Each
-OS/2 program runs unchanged as a guest inside a process container, and a
-monitor per thread turns its API calls into seL4 IPC to native servers.
+Today it provides a 32-bit OS/2 personality on the seL4 microkernel (x86_64
+with VT-x), looking ahead to 64-bit compatibility. Each OS/2 program runs
+unchanged as a guest inside a process container, and a monitor per thread
+turns its API calls into seL4 IPC to native servers.
 
 - Specifications: `docs/specs/`
 - Decision record: `docs/decisiones.md`
@@ -12,15 +48,18 @@ monitor per thread turns its API calls into seL4 IPC to native servers.
 
 Licence: GNU General Public License, version 2 (`LICENSE`; D-33).
 
-## Status (14 December 2026)
+## Status (20 December 2026)
 
-Spec H9 (persistent storage) is in its last round. H9a (ATA PIO block
-backend) and H9b (read-only FAT16) are closed. In H9c (writing on FAT16),
-R3 was presented for review on 14 December 2026: an OS/2 program and a
-native client write files on `E:`, read them back after a reboot, and match
-the ArcaOS oracle. `scripts/ci.sh --run` is green on `e227df4`. Still
-pending: `CHKDSK` in ArcaOS on the images that os2sel4 wrote, and the slack
-probe (`docs/investigacion/h9/2026-12-14-h9c-r3/`). R3 closes H9c and H9.
+Spec H9 (persistent storage) is closed: a FAT16 volume on an ATA disk,
+mounted as `E:`, that ArcaOS validates with `CHKDSK`. Spec H10 (the command
+interpreter) is in progress: its research round and stages H10a and H10b
+are closed. Programs and DLLs now load through the file services from any
+volume, `E:` included, and each process has its own current drive and
+directories, inherited by its children, with paths relative to them,
+subdirectories and the enumeration of directories. Next: reading the
+console with `DosRead` (H10c), Ctrl+C as an OS/2 signal (H10d) and the
+interpreter itself (H10e). seL4 is at 17.0.0 (D-342), and VMware Fusion
+stays the reference platform (D-336).
 
 What runs today:
 
@@ -33,6 +72,7 @@ What runs today:
 | Console | H6, H6b, H8 | The text session, the 16-bit shims and the interactive console (VGA text and PS/2 keyboard). |
 | Processes and exceptions | H7, H7b | Processes, handles, pipes, volumes and the delivery of exceptions. |
 | Storage | H9 | The ATA PIO backend (`lib/bloques`, `servers/files`) and the FAT16 PFS (`lib/files/fat16.c`). The volume is mounted as `E:`, read/write in the test images. |
+| Programs and directories | H10a, H10b | The loader reads every module through `files`; current drive and directories per process, relative paths, subdirectories and `DosFindFirst`/`DosFindNext`. |
 
 ArcaOS 5.0.8, in a VirtualBox VM, is the reference for the behaviour of
 OS/2. Every comparison with it is recorded in `docs/investigacion/`.

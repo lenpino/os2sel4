@@ -348,3 +348,20 @@ Pending maintenance, outside D-342; nothing is changed.
 - **Pending:** review the other 13 scripts that call it; rename the files or
   the message so they say «re-read»; and look for earlier reports that may
   have counted re-reads as attempts.
+
+## I-10. `pObjname` stays empty when `DosExecPgm` fails with 32
+
+A defect of fidelity, outside the scope of H10b.
+
+- **Symptom:** when the EXE is open for writing by another process,
+  `DosExecPgm` returns 32 (`ERROR_SHARING_VIOLATION`) in ArcaOS and in
+  os2sel4, but os2sel4 leaves `pObjname` empty; ArcaOS writes the full path
+  of the EXE (R1, cases `f.ex_abierto_*` of `H10EXEC`). os2sel4 already
+  fills `pObjname` on errors 2 and 193 (D-203).
+- **Appearance:** the contrast of H10b, 20 December 2026
+  (`docs/investigacion/h10/2026-12-20-h10b/README.md`, section 5.1;
+  `test/h10b/diferencias.toml`). The expectation of the test of H10a was
+  never contrasted with ArcaOS.
+- **Status:** open. Destination: the maintenance after H10b, at the latest
+  before H10e. Before the fix, the ArcaOS session before H10c observes
+  `pObjname` on the other errors of a load (Spec H10).
