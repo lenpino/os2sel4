@@ -8,8 +8,9 @@
  *     current directory is not searched [OBS sp_actual, sp_actual_no].
  *   - SEARCH_ENVIRONMENT (2): pszPathOrName names a variable of the
  *     environment of the process; 203 if it is not there [OBS sp_entorno_no].
- *   - Entries separated by «;», empty ones skipped [OBS sp_vacios]; «.» is
- *     the current directory and a relative entry is relative to it [OBS
+ *   - Entries separated by «;»; an empty entry is the current directory, as
+ *     «.» [OBS sp_vacios: «;;C:\H10R1\F\SUB;» finds the file of the current
+ *     directory C:\H10R1], and a relative entry is relative to it [OBS
  *     sp_punto, sp_relativo]; a «\» at the end of an entry is not doubled
  *     [OBS sp_barra_final]; pszFilename may hold a subdirectory [OBS
  *     sp_nombre_ruta] or a wildcard, and the result is then the pattern [OBS
@@ -120,7 +121,12 @@ static int full_path(const char *e, ULONG n, const char *name, char *out)
     out[1] = ':';
     out[2] = '\\';
     if (n == 0 || !separator(e[0])) {
-        if (dos_query_current_dir(disk, (UCHAR *)d, &cb) != 0 || !add(out, &k, d, cb - 1))
+        /* With room, DosQueryCurrentDir leaves cb as it was: the length is that of the string. */
+        if (dos_query_current_dir(disk, (UCHAR *)d, &cb) != 0)
+            return 0;
+        for (cb = 0; cb < CCHMAXPATH && d[cb] != 0; cb++)
+            ;
+        if (!add(out, &k, d, cb))
             return 0;
     }
     while (name[nlen] != 0 && nlen < CCHMAXPATH)
@@ -194,7 +200,7 @@ ULONG __syscall dos_search_path(ULONG flag, const char *pszPathOrName, const cha
     for (i = 0, start = 0;; i++) {
         if (path[i] != 0 && path[i] != ';')
             continue;
-        if (i > start && full_path(path + start, i - start, pszFilename, c) && exists(c))
+        if (full_path(path + start, i - start, pszFilename, c) && exists(c))   /* empty: the current directory */
             return result(c, pBuf, cbBuf);
         if (path[i] == 0)
             break;

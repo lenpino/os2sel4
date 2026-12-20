@@ -1586,13 +1586,30 @@ uint32_t os2proc_set_default_disk(const struct gen_caller *caller, uint32_t disk
 }
 
 /* DosFindFirst (D-344, 4): the pattern resolved; its directory goes to files, its last component is the pattern. */
+/*
+ * The records of a search are built here, not in the reply segment: every
+ * files.list of os2find is a nested IPC whose reply reuses the segment
+ * buffers of this server, so records written there would be overwritten by
+ * the next entry listed (the same reason as the copy of D-292, 3). Static: a
+ * single loop (D-201). They are copied to the reply after the last call.
+ */
+static uint8_t registros[GEN_MAX_BYTES];
+
+static void copiar_registros(uint8_t *records, uint32_t cap, uint32_t len)
+{
+    uint32_t i;
+
+    for (i = 0; i < len && i < cap; i++)
+        records[i] = registros[i];
+}
+
 uint32_t os2proc_find_first(const struct gen_caller *caller, uint32_t hdir, uint32_t attr, uint32_t room, uint32_t max,
                             const uint8_t *pattern, uint32_t pattern_len, uint32_t *handle, uint32_t *count,
                             uint8_t *records, uint32_t records_cap, uint32_t *records_len)
 {
     struct os2exec_proc *p = proceso(caller);
     char full[OS2PATH_FULL_MAX], neutra[OS2PATH_NEUTRAL_MAX];
-    uint32_t flen = 0, base, n;
+    uint32_t flen = 0, base, n, r;
     enum os2name_motivo m;
 
     *handle = 0;
@@ -1608,20 +1625,29 @@ uint32_t os2proc_find_first(const struct gen_caller *caller, uint32_t hdir, uint
     /* The directory: «X:\» for the root, else without the last separator. */
     if ((n = os2path_to_neutral(&mapa, full, base > 3 ? base - 1 : 3, neutra)) == 0)
         return ERROR_PATH_NOT_FOUND;
-    return os2find_first(&finds[p - x.procs], &ops_find, neutra, n, full + base, flen - base, attr, hdir, room, max,
-                         records, records_cap, records_len, count, handle);
+    if (records_cap > sizeof registros)
+        records_cap = sizeof registros;
+    r = os2find_first(&finds[p - x.procs], &ops_find, neutra, n, full + base, flen - base, attr, hdir, room, max,
+                      registros, records_cap, records_len, count, handle);
+    copiar_registros(records, records_cap, *records_len);
+    return r;
 }
 
 uint32_t os2proc_find_next(const struct gen_caller *caller, uint32_t hdir, uint32_t room, uint32_t max,
                            uint32_t *count, uint8_t *records, uint32_t records_cap, uint32_t *records_len)
 {
     struct os2exec_proc *p = proceso(caller);
+    uint32_t r;
 
     *count = 0;
     *records_len = 0;
     if (p == 0)
         return ERROR_INVALID_HANDLE;
-    return os2find_next(&finds[p - x.procs], &ops_find, hdir, room, max, records, records_cap, records_len, count);
+    if (records_cap > sizeof registros)
+        records_cap = sizeof registros;
+    r = os2find_next(&finds[p - x.procs], &ops_find, hdir, room, max, registros, records_cap, records_len, count);
+    copiar_registros(records, records_cap, *records_len);
+    return r;
 }
 
 uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
