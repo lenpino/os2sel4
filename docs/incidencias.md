@@ -374,6 +374,11 @@ A defect of fidelity, outside the scope of H10b.
   `pObjname` holds the full path of the EXE, as in ArcaOS. Still open for
   error 32 on a DLL and for the other errors of a load, which the ArcaOS
   session before H10c observes (Spec H10).
+- **Closed on 21 December 2026.** The ArcaOS sessions before H10c observed
+  the other errors (`docs/investigacion/h10/2026-12-21-pre-h10c-2/README.md`); the rules are recorded in D-203
+  (precision of 21 December 2026), with 21 provisional for a device
+  failure. Their implementation goes with the maintenance that implements
+  D-334 (16) or before H10e at the latest.
 
 ## I-11. The detector of `scripts/test-s10p.sh` reads a line before it ends
 
