@@ -1,0 +1,1 @@
+comprobador: out/discos-h10/prec2/e.img inicio=63 hallazgos=0 archivos=8 directorios=1 usados=19 libres=64091

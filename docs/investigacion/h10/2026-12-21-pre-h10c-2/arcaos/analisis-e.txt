@@ -1,0 +1,50 @@
+# h9c_r1 analizar out/discos-h10/prec2/e.img
+sha256=6ddcb80edec669fd6a93883dc8ce9047d97d95d674150e5b04434a9c84d3e445
+sectores distintos de la plantilla: 256346
+  FAT1: 1 (64)
+  FAT2: 1 (315)
+  raíz: 1 (566)
+  datos: 256343 (658, 662-666, 670, 674-257009)
+FAT1 = FAT2: sí
+FAT[0]=0xFFF8 FAT[1]=0xFFFF (plantilla 0xFFF8 0xFFFF)
+directorio raíz:
+  [0] igual: name=b'H9A     TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=2 size=40
+       cadena [[2, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=3642b2a9905cc9b5959f35d73f774b0f4d8fa0cc98e3feeebb9bfec990e52c95 ceros=0 cola_del_ultimo_cluster: 2008 bytes, 2008 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo conocido corto\r\n'
+  [1] igual: name=b'VARIOS  TXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0000 primero=3 size=22400
+       cadena [[3, 11]] clusteres=11 coincide; fin 0xFFFF
+       sha256=71f275d611ecbfedeccb54e35bde42a132237852a5d40931535bbe9e2e57f521 ceros=0 cola_del_ultimo_cluster: 128 bytes, 128 ceros
+       primeros bytes: b'os2sel4 H9a VARIOS linea 00001\r\nos2sel4 H9a VARI'
+  [2] igual: name=b'NOMBRE-LTXT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-09 23:21:22 palabra14=0x0001 primero=14 size=42
+       cadena [[14, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=d3745c2916f5dd83f28fbd037f858d69a7186484443e0ed22d782d5396d6a9af ceros=0 cola_del_ultimo_cluster: 2006 bytes, 2006 ceros
+       primeros bytes: b'os2sel4 H9a R1: archivo con nombre largo\r\n'
+  [3] igual: name=b'EA DATA  SF' (mayúsculas) attr=0x27 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-10 18:50:34 palabra14=0x0000 primero=15 size=4096
+       cadena [[15, 2]] clusteres=2 coincide; fin 0xFFF8
+       sha256=375a4f2e1c83fa9e15779b5e2e3456a7a0807c6b2e5f08292a1efeedd231fe37 ceros=2270 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'ED\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00\x02\x00'
+  [4] nueva: name=b'H10L2      ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:28 palabra14=0x0000 primero=17 size=0
+       cadena [17] (directorio; fin 0xFFFF)
+directorio raíz/H10L2:
+  [0] subdirectorio: name=b'.          ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:28 palabra14=0x0000 primero=17 size=0
+  [1] subdirectorio: name=b'..         ' (mayúsculas) attr=0x10 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:28 palabra14=0x0000 primero=0 size=0
+  [2] subdirectorio: name=b'SL1     DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:32 palabra14=0x0000 primero=18 size=2048
+       cadena [[18, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=70cde98ca69071b6b06f65a6c99efa647191f7f07d8ba4ace74b382ad1d39ff1 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'gggggggggggggggggggggggggggggggggggggggggggggggg'
+  [3] subdirectorio: name=b'SL2     DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:32 palabra14=0x0000 primero=19 size=2048
+       cadena [[19, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=3f24c19659dea3dd58adc4ae13b1e57ff3cad4f53a47720183a52fb432a2241a ceros=1948 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+       primeros bytes: b'gggggggggggggggggggggggggggggggggggggggggggggggg'
+  [4] subdirectorio: name=b'SL3     DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:32 palabra14=0x0000 primero=20 size=100
+       cadena [[20, 1]] clusteres=1 coincide; fin 0xFFFF
+       sha256=6802f092c0102fc93adae6efd0e6def32f1538bcdc997e805584cfbd5599068b ceros=0 cola_del_ultimo_cluster: 1948 bytes, 1948 ceros
+       primeros bytes: b'gggggggggggggggggggggggggggggggggggggggggggggggg'
+  [5] libre (0xE5)
+  [6] subdirectorio: name=b'NEW     DAT' (mayúsculas) attr=0x20 byte0C=0x00 creacion=1980-00-00 00:00:00+0/100s acceso=1980-00-00 escritura=2026-12-21 18:32:32 palabra14=0x0000 primero=0 size=0
+       cadena [] clusteres=0 coincide; fin -
+       sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 ceros=0 cola_del_ultimo_cluster: 0 bytes, 0 ceros
+  [7] libre (0xE5)
+entradas usadas en la raíz: 5 de 512
+clústeres en uso: 19; sin entrada que los alcance: []; alcanzados dos veces: ninguno
