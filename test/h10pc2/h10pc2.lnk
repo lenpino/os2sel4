@@ -1,0 +1,6 @@
+# Imports of the second round of probes before H10c that the .lnk files of
+# test/s0/lib, test/h10 and test/h10pc do not have. Row «Pre-H10c session,
+# second round: DosError and DosSetFileSize» of docs/fuentes.md (IMPDEF
+# records of os2386.lib).
+import DosError DOSCALLS.212
+import DosSetFileSize DOSCALLS.272

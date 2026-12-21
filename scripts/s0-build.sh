@@ -624,6 +624,23 @@ for x in MI:H10MA.1 XD:H10MZ.1 XI:H10MA.99 XC:H10MF.1 XS:H10MS.1 XJ:H10MJ.1; do
     link "h10pc/H10${x%%:*}.EXE" os2v2 "file $OBJ/inicio.o" "file $PCO/h10x.o" "$LIB" "import H10Imp ${x#*:}"
 done
 
+# Second round of probes before H10c (test/h10pc2/README.md), for ArcaOS only,
+# into out/s0/h10pc2/: new binaries only. They link the unchanged objects
+# h10pc.o, h10x.o and h10.o built above, so no binary of out/s0/h10/ or
+# out/s0/h10pc/ changes.
+P2="$ROOT/test/h10pc2"
+P2O="$OBJ/h10pc2"
+mkdir -p "$OUT/h10pc2" "$P2O"
+for p in sig3 exe3 lib2; do
+    $PCWCC -i=$P2 -fo="$P2O/h10$p.o" "$P2/h10$p.c"
+    link "h10pc2/H10$(echo "$p" | tr a-z A-Z).EXE" os2v2 "file $OBJ/inicio.o" "file $P2O/h10$p.o" \
+        "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk" \
+        "@$P2/h10pc2.lnk"
+done
+for x in XK:H10MK.1 XT:H10MT.1 XV:H10MV.1 XW:H10MW.1; do
+    link "h10pc2/H10${x%%:*}.EXE" os2v2 "file $OBJ/inicio.o" "file $PCO/h10x.o" "$LIB" "import H10Imp ${x#*:}"
+done
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o
