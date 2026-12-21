@@ -69,9 +69,11 @@ MODULES = [
     # Spec H7, R4 (SQ): the core of the pipes server (D-295).
     {"nombre": "lib/pipes", "archivos": ["lib/pipes/pipes.c"], "pruebas": "test/pipes"},
     # Spec H8, R2 (SQ): the contracts and the minimal router of the console (D-306, D-307);
-    # R3: the output to a device of cells (D-308); R4: the set 1 translator (D-309).
+    # R3: the output to a device of cells (D-308); R4: the set 1 translator (D-309);
+    # Spec H10, H10c: the line engine and the reads of the input (D-347).
     {"nombre": "lib/consola", "archivos": ["lib/consola/consola.c", "lib/consola/celdas.c",
-                                          "lib/consola/arch/x86_64/set1.c"], "pruebas": "test/consola"},
+                                          "lib/consola/arch/x86_64/set1.c", "lib/consola/line.c",
+                                          "lib/consola/reads.c"], "pruebas": "test/consola"},
     # Spec H9, H9a R2 (SQ): the block contract and the MBR rules with the view of the partition.
     {"nombre": "lib/bloques", "archivos": ["lib/bloques/bloques.c", "lib/bloques/particion.c"],
      "pruebas": "test/bloques"},

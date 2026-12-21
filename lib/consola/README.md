@@ -11,6 +11,8 @@ enlaza el servidor `console` (`kal42_consola`), sobre las sesiones de
 | `consola.c` | Enrutador: reparto de la salida entre los backends y entrada hacia la sesión activa. |
 | `celdas.h`, `celdas.c` | Salida a un dispositivo de celdas (Spec H8, R3; D-308): la parte pura del backend de texto VGA, con su propia sombra. |
 | `arch/x86_64/set1.h`, `set1.c` | Traductor de los scancodes del teclado PS/2, set 1, distribución US (Spec H8, R4; D-309, D-316): eventos neutros de la lista cerrada, con `fsState` calculado. |
+| `line.h`, `line.c` | Neutral line-editing engine (Spec H10, H10c; D-347, 1 and 2): the rules of the line, the echo and the length limit of each read. |
+| `reads.h`, `reads.c` | Reads of the input (Spec H10, H10c; D-347, 4, 6 and 7): the queue of line reads and key reads, the ownership of the line, the rest of the session and the delivery rules of `io.read`. |
 
 Pruebas del host: `test/consola/` (ASan, UBSan y autonomía junto con
 `textses.c`), en `scripts/test-host.sh` y en `scripts/mutar.sh` (N2).
@@ -96,3 +98,25 @@ que va en `arch/` (D-143).
   descarta y cuenta (`aux`) los bytes con el bit 5 del estado.
 
 Pruebas: `test/consola/test_set1.c`.
+
+## Line engine and reads (Spec H10, H10c; D-347)
+
+Three parts, kept apart as D-347 (1) asks:
+
+- **Engine** (`line.c`): edits one line from key events and echoes every
+  change through a function of the caller. The rules observed in ArcaOS
+  (D-347, 1) and the provisional rules of H10c (Spec H10, «Provisional
+  rules of H10c», [PROV]) are listed in `line.h`.
+- **Limit of each API**: a parameter of each read. The engine stores at most
+  `LINE_CAP` (512) bytes. The limit of `io.read` on the console is a constant
+  of `servers/console/console.c` (437 bytes, provisional, D-347, 2).
+- **Delivery and arbitration** (`reads.c`): the reads wait in one queue, in
+  order of arrival, and the first owns the input. A finished line becomes
+  the rest of the session after the delivery rule of `io.read`
+  (`reads_deliver_io_read`: CR LF, or the bytes before Ctrl+Z). A partly
+  consumed rest stays in the session; a line being edited is dropped when
+  its read is cancelled. The deferral, the replies and the windows are
+  functions of the caller, as in `lib/pipes`.
+
+Host tests: `test/consola/test_line.c`, with ASan, UBSan and the autonomy
+test.
