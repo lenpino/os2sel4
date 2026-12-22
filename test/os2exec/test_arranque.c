@@ -1928,7 +1928,8 @@ static void fallas_d203(void)
         uint32_t apiret;
     } firmas[] = {
         { "FLX.EXE", "LX\0\0\0\0\0\0", 8, 193 }, { "FNE.EXE", "NE\0\0\0\0\0\0", 8, 193 },
-        { "FMZ.EXE", "MZ", 2, 193 }, { "FUNO.EXE", "M", 1, 193 }, { "FCERO.EXE", "", 0, 193 },
+        { "FMZ.EXE", "MZ", 2, 193 }, { "FUNO.EXE", "M", 1, 193 }, { "FA.EXE", "a", 1, 193 },
+        { "FCERO.EXE", "", 0, 193 },
         { "FABC.EXE", "abcdefghijklmnop", 16, 191 }, { "FZM.EXE", "ZM\0\0", 4, 191 },
         { "FMX.EXE", "Mx\0\0", 4, 191 },
     };
@@ -1937,8 +1938,8 @@ static void fallas_d203(void)
     uint32_t uso, i, lecturas_exe;
     char linea[8];
 
-    /* 193 for a file that starts with MZ, LX or NE, or of 0 or 1 byte; 191 for another of 2 bytes or more:
-     * the full path of the EXE in pObjname. */
+    /* 193 for a file that starts with MZ, LX or NE, or of 0 or 1 byte (M or another, as «a»); 191 for another
+     * of 2 bytes or more: the full path of the EXE in pObjname. */
     preparar_h10a(lp_ed, FALSO_RESERVA);
     for (i = 0; i < sizeof firmas / sizeof firmas[0]; i++)
         falso_agregar(firmas[i].nombre, (const uint8_t *)firmas[i].datos, firmas[i].tam);
