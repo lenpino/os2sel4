@@ -30,25 +30,31 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
   sin intercalarse con otro, pero una escritura de varios trozos sí puede
   intercalarse con la de otro hilo (D-224, 4). `console.write` no usa la
   ventana.
-- **`xfer.drain` y `proclife.exit` (D-223):** responden `OK` sin hacer nada.
-  La consola tiene un solo bucle y solo operaciones síncronas: cuando recibe
-  `drain`, ninguna operación del llamador puede estar usando su ventana. Va
-  en `exit_order` 2, antes de memoria (3), que quita las ventanas.
+- **`xfer.drain` and `proclife.exit` (D-223; Spec H10, H10c):** since
+  H10c, `io.read` and `text.key_read` can wait with a deferred reply.
+  `xfer.drain` cancels, without a reply, the waiting reads of the thread
+  that ends, and `proclife.exit` those of every thread of the process; both
+  answer `OK` after that, so no operation of the caller uses its window
+  any more. A line being edited for a cancelled read is dropped (D-347, 7).
+  The console is in `exit_order` 3, before memory, which removes the
+  windows.
 - **`console` (servidores y procesos nativos):** `write(buf) → written`,
   `query() → flags` (bit 0 caracteres, bit 1 salida, bit 2 entrada; `0x3`,
   D-60) y `stats() → refs`. Un hilo OS/2 tiene endpoint a la consola para
   `io`, pero `console` le responde `ACCESS_DENIED` (decisión 42 de S8).
 - **`objref` (solo `objects`, D-122):** `add` registra la referencia con
   `lib/objref/` (256 como máximo; al agotarse, `QUOTA_EXCEEDED`); `obj`
-  distinto de 1 da `NOT_FOUND` y derechos distintos de `WRITE` y `QUERY`,
-  `ACCESS_DENIED`. `drop` y `drop_all` la retiran.
+  distinto de 1 da `NOT_FOUND`. Rights other than `READ`, `WRITE` and
+  `QUERY` give `ACCESS_DENIED` (`READ` since H10c). `drop` y `drop_all` la
+  retiran.
 - **`io` (D-122, D-125):** valida la referencia por (índice del PID del badge,
   índice del handle) y generación, después la operación y después el derecho
   (orden de `idl/core/io.toml`). `write` (`WRITE`) escribe como `console.write`;
   `flush` (`WRITE`) responde `OK`; `seek` responde `NOT_SUPPORTED`; `query`
   (`QUERY`) da `class` = 2 y los `flags` de D-60.
-- **Sin entrada (D-64):** la operación 3 de `console` queda reservada para la
-  lectura.
+- **Input:** `io.read` reads lines of the console since H10c (see «Line
+  input» below). Operation 3 of `console` stays reserved (D-64): servers
+  and native processes read with `io.read` too.
 - **Sesión de texto (Spec H6, R5; D-263, D-271):** atiende el servicio
   `text` (`idl/core/text.toml`, id 18) sobre una sesión de `lib/textses`, con
   `deferred_slots` = `max_tasks` × `max_threads` para `key_read`.
@@ -227,3 +233,36 @@ Los mensajes mal formados los rechaza el demultiplexor generado con
 `INVALID_ARGUMENT`. Se compila con `GEN_CHECK_STATUS`. Se prueba con las
 imágenes S7 (`console` desde procesos nativos) y S8 (`io` y `objref`), y con
 los casos 10 a 15 de S4 en B.
+
+**Line input (Spec H10, H10c; D-347):** `io.read` (`READ`) on the console
+object reads one line, with the neutral engine and the delivery rules of
+`lib/consola` (`line.c` and `reads.c`; `lib/consola/README.md`).
+
+- **Limit:** `LIMITE_IO_READ` is 437 data bytes, so that the line and its
+  CR LF fit in one message (`_Static_assert` against `GEN_MAX_BYTES`). It is
+  a provisional value of os2sel4 (D-347, 2; Spec H10, «Provisional rules of
+  H10c»), not a documented limit of OS/2. At the limit, other characters
+  are ignored; Backspace, Esc and Enter still work.
+- **Wait (D-347, 4; D-223):** `io.read` is in `defers` of `servers.toml`. A
+  read without a finished line waits with a deferred reply; the keys go to
+  the line of the first waiting read and are echoed as the engine says. The
+  echo uses the output of the image: in stream mode on COM1 (counted as
+  `io.write`), otherwise into the session and drawn.
+- **Delivery (D-347, 5):** each read gets at most its buffer; the rest of a
+  finished line stays for the next read of any thread. A read of 0 bytes
+  waits for a line and leaves it whole. A continuation chunk of a long read
+  (`chunk_off` other than 0) never waits: it gets what is left, possibly 0
+  bytes.
+- **Arbitration (D-347, 6; provisional):** `io.read` and `text.key_read`
+  with wait share one queue in arrival order. A key read waits behind a line
+  read and gets the next key after that line; a read without wait gets
+  nothing while a read waits.
+- **Ownership (D-347, 7; provisional):** the line belongs to the console
+  session, not to a process. The end of a thread or of a process cancels
+  only its own reads (see `xfer.drain` above); a finished line partly read
+  stays for the next reader.
+- **Ctrl+C:** it is the key 0x03 (D-310) and enters the line as `^C`
+  (D-347, 8); its interruption is of H10d.
+- **Bank:** `GEN_DEFERRED_SLOTS_CONSOLE` operations wait at most. When the
+  bank is full, `io.read` answers `IO_ERROR` and writes «consola: aviso: banco
+  de lecturas lleno» on COM2; `text.key_read` keeps `QUOTA_EXCEEDED`.

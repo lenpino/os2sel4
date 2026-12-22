@@ -86,6 +86,7 @@ implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 3               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
 deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
+defers = ["io.read"]         # io.read waits for a line of the console (Spec H10, H10c; D-347, 4)
 
 # Files (Spec S12, R2; Spec H7, R1; D-140, D-255, D-256, D-280 to D-283,
 # D-289): owner of the open files, which objects opens with objref.open, with

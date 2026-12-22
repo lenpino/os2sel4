@@ -15,6 +15,7 @@
 #include "servicios.h"
 
 #define OBJ_CONSOLA 1u      /* console object (Spec S8, «Consola») */
+#define DER_READ 0x1u
 #define DER_WRITE 0x2u
 #define DER_QUERY 0x8u
 
@@ -231,9 +232,12 @@ static enum os_status objects_install(void *ctx, os_procid_t proc, uint32_t inde
             return st;
     }
 #endif
-    /* The word of the console handles: GEN_DOSCALLS_CONSOLE_ATTRS, observed in ArcaOS (D-294). */
-    return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY,
-                               GEN_DOSCALLS_CONSOLE_ATTRS, &h);
+    /* The word of the console handles: GEN_DOSCALLS_CONSOLE_ATTRS, observed in ArcaOS (D-294).
+     * Rights: READ, WRITE and QUERY on handles 0, 1 and 2 alike, because they
+     * come from the console object and its access mode, read and write, never
+     * from the number of the handle (Spec H10, H10c). */
+    return gen_objects_install(proc, index, GEN_SERVER_CONSOLE, os_objid(OBJ_CONSOLA),
+                               DER_READ | DER_WRITE | DER_QUERY, GEN_DOSCALLS_CONSOLE_ATTRS, &h);
 }
 
 /* Spec H7, R3 (D-287; D-294, 3): the masks of the facade, generated from the map. */

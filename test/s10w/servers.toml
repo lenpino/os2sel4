@@ -75,6 +75,7 @@ implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 2               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
 deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
+defers = ["io.read"]         # io.read waits for a line of the console (Spec H10, H10c; D-347, 4)
 
 # files (Spec H10, H10a; D-343, 4): the loader of os2 reads every module
 # through files, the bootfs included. Only the volume bootfs is mounted here

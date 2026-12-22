@@ -501,8 +501,10 @@ class Contenido(unittest.TestCase):
         # Spec S10, R8 (D-209): the bank of the personality is os2_max_procs × (max_threads − 1).
         self.assertEqual({s.nombre: s.deferred_slots for s in srv.servidores if s.deferred_slots},
                          {"proc": 63, "time": 1024, "os2": 240, "console": 1024, "pipes": 1024})
-        # Spec H7, R4 (D-296, 2): only pipes defers protocol operations, and only those of io.
-        self.assertEqual({s.nombre: s.defers for s in srv.servidores if s.defers}, {"pipes": ["io.read", "io.write"]})
+        # Spec H7, R4 (D-296, 2): only operations of io are deferred; pipes defers
+        # both, and console io.read since H10c (D-347, 4).
+        self.assertEqual({s.nombre: s.defers for s in srv.servidores if s.defers},
+                         {"pipes": ["io.read", "io.write"], "console": ["io.read"]})
         # Spec H6, R5: the banks of time and console are max_tasks × max_threads, so a
         # wait of every thread fits and text.key_read never answers QUOTA_EXCEEDED.
         for nombre in ("time", "console", "pipes"):

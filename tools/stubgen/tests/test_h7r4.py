@@ -14,6 +14,7 @@ PIPES_IO = "servers/pipes/gen_io_demux.c"
 PIPES_IO_H = "servers/pipes/gen_io_demux.h"
 FILES_IO = "servers/files/gen_io_demux.c"
 CONSOLE_IO = "servers/console/gen_io_demux.c"
+CONSOLE_IO_H = "servers/console/gen_io_demux.h"
 
 
 def funcion(c, inicio):
@@ -43,12 +44,23 @@ class Defers(unittest.TestCase):
         self.assertIn("void gen_io_read_reply(gen_token_t token, enum os_status st, const uint8_t *buf, "
                       "uint32_t buf_len, os_size_t n);", h)
 
-    def test_files_y_consola_no_difieren(self):
-        # D-296 (3): the same protocol, no deferral in the other implementers.
-        codigo, err, t = generar(leer=(FILES_IO, CONSOLE_IO))
+    def test_files_no_difiere(self):
+        # D-296 (3): the same protocol, no deferral in files.
+        codigo, err, t = generar(leer=(FILES_IO,))
         self.assertEqual((codigo, err), (0, ""))
-        for c in (t[FILES_IO], t[CONSOLE_IO]):
-            self.assertNotIn("gen_defer", c)
+        self.assertNotIn("gen_defer", t[FILES_IO])
+
+    def test_consola_difiere_solo_io_read(self):
+        # Spec H10, H10c (D-347, 4): console waits for a line with a deferred
+        # reply of io.read; its other operations stay synchronous.
+        codigo, err, t = generar(leer=(CONSOLE_IO, CONSOLE_IO_H))
+        self.assertEqual((codigo, err), (0, ""))
+        self.assertIn("if (gen_defer_taken())", caso(t[CONSOLE_IO], 0x0905))
+        for etiqueta in (0x0901, 0x0902, 0x0903, 0x0904):   # write, flush, seek and query
+            self.assertNotIn("gen_defer_taken", caso(t[CONSOLE_IO], etiqueta))
+        h = t[CONSOLE_IO_H]
+        self.assertIn("gen_token_t gen_io_read_defer(const struct gen_caller *caller);", h)
+        self.assertNotIn("gen_io_write_defer", h)
 
     def test_respuesta_con_bytes(self):
         codigo, err, t = generar(leer=(PIPES_IO,))
@@ -94,10 +106,8 @@ class Defers(unittest.TestCase):
         self.assertIn("el servidor «pipes» no tiene deferred_slots (D-200)", err)
 
     def test_sin_implementar_io(self):
-        # The console with defers but without io among its protocols.
-        codigo, err, _ = generar((SERVERS, 'deferred_slots = 1024        # text.key_read',
-                                  'defers = ["io.read"]\ndeferred_slots = 1024        # text.key_read'),
-                                 (SERVERS, 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 3',
+        # The console, which defers io.read since H10c, without io among its protocols.
+        codigo, err, _ = generar((SERVERS, 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 3',
                                   'implements = ["objref", "xfer", "proclife"]\nexit_order = 3'))
         self.assertEqual(codigo, 1)
         self.assertIn("«io.read»: el servidor no implementa io", err)

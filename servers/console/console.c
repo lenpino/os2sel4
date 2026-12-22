@@ -52,6 +52,15 @@
  * With OS2_TEXT_REGISTRO (test image h6ba only; Spec H6b, R6), every text
  * request is logged on COM2 as it arrives, before any check: «consola: text
  * <op> pid=<p> tid=<t>» and its inputs (the bytes as n=, suma= and texto=).
+ *
+ * Line input (Spec H10, H10c; D-347): io.read on the console object reads
+ * one line with the engine and the delivery rules of lib/consola (line.c,
+ * reads.c), up to LIMITE_IO_READ data bytes (a provisional value, D-347, 2).
+ * A read without a finished line waits with a deferred reply (defers of
+ * servers.toml); io.read and text.key_read with wait share one queue in
+ * arrival order (D-347, 6). xfer.drain and proclife.exit cancel, without a
+ * reply, the reads of the thread or of the process that ends (D-223; D-347,
+ * 7). Ctrl+C is the key 0x03 (D-310). The README gives the details.
  */
 
 #include <sel4/sel4.h>
@@ -68,6 +77,7 @@
 #include "consola.h"
 #include "objref.h"
 #include "kal42_boot.h"
+#include "reads.h"
 #include "serie.h"
 #include "srvloop.h"
 #include "textses.h"
@@ -82,13 +92,23 @@
 /* Neutral properties of console.query (D-60). */
 #define FLAG_CARACTERES 0x1u
 #define FLAG_SALIDA 0x2u
-#define FLAG_ENTRADA 0x4u  /* no input in the MVP (D-64) */
+#define FLAG_ENTRADA 0x4u  /* not given: io.query keeps 0x3, the value the map of DosQueryHType expects (H10c) */
 
-/* Single object: the console (objid 1), with WRITE and QUERY rights. */
+/* Single object: the console (objid 1), with READ (Spec H10, H10c), WRITE and
+ * QUERY rights. */
 #define OBJ_CONSOLA 1u
-#define DERECHOS_ADMITIDOS (OBJREF_WRITE | OBJREF_QUERY)
+#define DERECHOS_ADMITIDOS (OBJREF_READ | OBJREF_WRITE | OBJREF_QUERY)
 #define CLASE_DISPOSITIVO 2u   /* io.query: character device */
 #define MAX_REFS 256u
+
+/* Length limit of a line read by io.read (Spec H10, H10c; D-347, 2;
+ * «Provisional rules of H10c»): a provisional value of os2sel4, not a limit
+ * documented by OS/2. The line with its CR LF stays below GEN_MAX_BYTES, so a
+ * line never fills a transfer chunk; if the transfer changes, the limit is
+ * reviewed explicitly. */
+#define LIMITE_IO_READ 437u
+_Static_assert(LIMITE_IO_READ + 2u < GEN_MAX_BYTES, "a line of io.read and its CR LF must stay below GEN_MAX_BYTES");
+_Static_assert(LIMITE_IO_READ <= LINE_CAP, "the line engine cannot hold the limit of io.read");
 
 static struct objref_ent refs[MAX_REFS];
 static uint32_t vigente[GEN_MAX_TASKS];
@@ -125,17 +145,21 @@ static uint32_t irq_vacias;   /* IRQ 4 with the FIFO empty */
 #endif
 
 static void despertar(void);
+static void tras_peticion(void);
 #ifdef CONSOLA_REGISTRO_TECLAS
 static void contadores_publicar(void);
 #endif
 
-/* Threads waiting in text.key_read (Spec H6, R6): one slot per thread of every
- * task, as the bank of deferred replies; answered in the order they came. */
-static struct espera {
-    gen_token_t ficha;
-    uint32_t kind, pid;
-} esperas[GEN_DEFERRED_SLOTS_CONSOLE];
-static uint32_t esperas_ini, esperas_n;
+/* Reads of the input (Spec H10, H10c; D-347, 6): the line reads of io.read
+ * and the key reads of text.key_read wait in one queue, in the order they
+ * came (lib/consola/reads.h); one record per thread of every task, as the
+ * bank of deferred replies (Spec H6, R6). */
+static struct reads_op ops_lectura[GEN_DEFERRED_SLOTS_CONSOLE];
+static struct reads lecturas;
+
+/* The request in progress, for diferir: its caller and whether it is io.read. */
+static const struct gen_caller *actual;
+static int actual_io_read;
 
 /* --- Bursts of the text session ------------------------------------------------------- */
 
@@ -259,6 +283,70 @@ static enum os_status escribir_todo(const uint8_t *buf, uint32_t n, uint32_t *es
     return r.falla ? OS_IO_ERROR : OS_OK;
 }
 
+/* --- Functions of the reads (Spec H10, H10c; D-347) ------------------------------------- */
+
+/*
+ * The echo of the line engine goes to the active output (D-311) as io.write:
+ * in stream mode to COM1 unchanged and to the buffer, otherwise to the buffer
+ * and drawn. A failure of the output is logged by the backend; the line goes
+ * on. despertar, called inside, does not reenter the reads (reads_advance).
+ */
+static void eco(void *ctx, const uint8_t *b, uint32_t n)
+{
+    (void)ctx;
+#ifndef CONSOLA_VGA
+    if (sesion.modo == TEXTSES_FLUJO) {
+        uint32_t m = 0;
+
+        (void)escribir_todo(b, n, &m, "eco");
+        contar_bytes(m);
+        textses_escribir(&sesion, b, m);
+        (void)consola_dibujar(&cons, "eco");   /* stream: forgets the changes, emits nothing */
+        return;
+    }
+#endif
+    textses_escribir(&sesion, b, n);
+    (void)dibujar("eco");
+}
+
+/* The cursor column of the session, for the width of a Tab. */
+static uint32_t columna(void *ctx)
+{
+    (void)ctx;
+    return sesion.col;
+}
+
+static int sacar_tecla(void *ctx, struct textses_tecla *t)
+{
+    (void)ctx;
+    return textses_tecla_sacar(&sesion, t);
+}
+
+static uint64_t diferir(void *ctx)
+{
+    (void)ctx;
+    return actual_io_read ? gen_io_read_defer(actual) : gen_text_key_read_defer(actual);
+}
+
+/* data = 0: the bytes are already in the window of the caller. */
+static void responder_linea(void *ctx, uint64_t ficha, const uint8_t *data, uint32_t n)
+{
+    (void)ctx;
+    gen_io_read_reply(ficha, OS_OK, data, data != 0 ? n : 0, os_size(n));
+}
+
+static void responder_tecla(void *ctx, uint64_t ficha, const struct textses_tecla *t);
+
+static void descartar(void *ctx, uint64_t ficha)
+{
+    (void)ctx;
+    gen_defer_drop(ficha);
+}
+
+static const struct reads_fn fn_lecturas = {
+    0, sacar_tecla, diferir, responder_linea, responder_tecla, descartar, { 0, eco, columna },
+};
+
 /* --- console: servers and native processes (D-125; S8 decision 42) ------------------- */
 
 static int puede_console(const struct gen_caller *c)
@@ -374,35 +462,27 @@ enum os_status kal42_ipc_objref_create_pair(const struct gen_caller *caller, os_
 }
 
 /*
- * --- xfer and proclife (Spec S11, R2; D-223): a single-loop server whose
- * operations with a window are all synchronous (text.key_read, the only
- * deferred one, has no window): receiving the message is the drain (no
- * operation of the caller can still access its window).
+ * --- xfer and proclife (Spec S11, R2; D-223). Since H10c a line read of
+ * io.read may wait with the window of its caller (D-347, 4): xfer.drain drops
+ * without answering every read of the slot before it answers, so after it no
+ * operation of (proc, slot) can reach its window. A line being edited by a
+ * dropped read is dropped too (D-347, 7). Key reads of the slot (they have no
+ * window) are dropped as well: their thread will never take the key.
  */
 enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t proc, uint32_t slot)
 {
     (void)caller;
-    (void)proc;
-    (void)slot;
+    reads_drain(&lecturas, os_procid_index(proc), slot);
     return OS_OK;
 }
 
-/* proclife.exit (D-198): drops the keyboard waits of the process without
- * answering (D-200, gen_defer_drop), keeping the order of the others. */
+/* proclife.exit (D-198): drops the reads of the process without answering
+ * (D-200, gen_defer_drop), keeping the order of the others; the rest of a
+ * finished line stays in the session (D-347, 7). */
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
-    uint32_t i, n = esperas_n, quedan = 0;
-
     (void)caller;
-    for (i = 0; i < n; i++) {
-        struct espera e = esperas[(esperas_ini + i) % GEN_DEFERRED_SLOTS_CONSOLE];
-
-        if (e.kind != GEN_KIND_SERVER && e.pid == os_procid_index(proc))
-            gen_defer_drop(e.ficha);
-        else
-            esperas[(esperas_ini + quedan++) % GEN_DEFERRED_SLOTS_CONSOLE] = e;
-    }
-    esperas_n = quedan;
+    reads_exit(&lecturas, os_procid_index(proc));
 #ifdef CONSOLA_REGISTRO_TECLAS
     contadores_publicar();   /* the counters when a process ends (Spec H8, R5) */
 #endif
@@ -455,19 +535,38 @@ enum os_status kal42_ipc_io_write(const struct gen_caller *caller, os_handle_t h
     return st;
 }
 
+/*
+ * io.read (Spec H10, H10c; D-347): a line read of the console. Order of
+ * idl/core/io.toml: the reference, then the right READ (the operation is
+ * supported). The keys that came during the request are drained first. A
+ * read that cannot be served at once waits with a deferred reply (D-347, 4);
+ * a chunk that is not the first of the call never waits (D-296, 2). buf is
+ * the window of the caller above the threshold (D-222).
+ */
 enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h, os_size_t total, os_size_t chunk_off,
                                  uint8_t *buf, uint32_t buf_cap, os_size_t *n)
 {
-    enum os_status st = validar(caller, h, 0);
+    enum os_status st = validar(caller, h, OBJREF_READ);
+    uint32_t m = 0;
+    int diferida = 0;
 
-    (void)total;       /* Spec H7, R4 (D-296, 2): every chunk is answered on its own */
-    (void)chunk_off;
-    (void)buf;
-    (void)buf_cap;
-    (void)n;
-    /* Keyboard input is milestone 6 (D-141): NOT_SUPPORTED with any right
-     * (Spec S12, R1). */
-    return st != OS_OK ? st : OS_NOT_SUPPORTED;
+    (void)total;   /* every chunk is answered on its own (Spec H7, R4; D-296, 2) */
+    *n = os_size(0);
+    if (st != OS_OK)
+        return st;
+    tras_peticion();
+    actual = caller;
+    actual_io_read = 1;
+    st = reads_line(&lecturas, caller->pid, caller->tid, buf, buf_cap,
+                    buf == (uint8_t *)GEN_WINDOW_SERVER(caller->pid, caller->tid), os_size_v(chunk_off) != 0,
+                    LIMITE_IO_READ, &m, &diferida);
+    if (st != OS_OK) {
+        /* stubgen sizes the bank for every possible thread: this should never happen. */
+        kal42_puts("consola: aviso: banco de lecturas lleno\n");
+        return OS_IO_ERROR;
+    }
+    *n = os_size(m);
+    return OS_OK;   /* ignored if it was deferred: the demultiplexer sees the deferral */
 }
 
 enum os_status kal42_ipc_io_flush(const struct gen_caller *caller, os_handle_t h)
@@ -791,21 +890,22 @@ static void tecla_a_salidas(const struct textses_tecla *t, uint32_t *character, 
     *ms = (uint32_t)t->tiempo;
 }
 
-/* Answers the waiting threads while there are keys. */
+/* Serves the reads that wait with the keys of the session (Spec H10, H10c):
+ * the line being edited takes them, or the key reads in their order. */
 static void despertar(void)
 {
-    struct textses_tecla t;
+    reads_advance(&lecturas);
+}
+
+/* Answers a deferred key read with its key. */
+static void responder_tecla(void *ctx, uint64_t ficha, const struct textses_tecla *t)
+{
     uint32_t c, u, sc, st, ext, ms;
 
-    while (esperas_n > 0 && textses_tecla_sacar(&sesion, &t)) {
-        struct espera *e = &esperas[esperas_ini];
-
-        esperas_ini = (esperas_ini + 1) % GEN_DEFERRED_SLOTS_CONSOLE;
-        esperas_n--;
-        tecla_a_salidas(&t, &c, &u, &sc, &st, &ext, &ms);
-        REGISTRAR_TECLA(&t);
-        gen_text_key_read_reply(e->ficha, OS_OK, 1, c, u, sc, st, ext, ms);
-    }
+    (void)ctx;
+    tecla_a_salidas(t, &c, &u, &sc, &st, &ext, &ms);
+    REGISTRAR_TECLA(t);
+    gen_text_key_read_reply(ficha, OS_OK, 1, c, u, sc, st, ext, ms);
 }
 
 /* Drains what came during the request and answers the waiting threads. */
@@ -829,7 +929,7 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
                                        uint32_t *ext, uint32_t *ms)
 {
     struct textses_tecla t;
-    gen_token_t ficha;
+    int hay = 0, diferida = 0;
 
     REG((reg_op(caller, "key_read"), reg_num("how", how), reg_fin()));
     if (how == KEY_VER)
@@ -839,25 +939,25 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
     if (how != KEY_SIN_ESPERA && how != KEY_CON_ESPERA)
         return OS_INVALID_ARGUMENT;
     tras_peticion();
-    if (esperas_n == 0 && textses_tecla_sacar(&sesion, &t)) {
+    /* Spec H10, H10c (D-347, 6): the key reads wait in the queue of the line
+     * reads, in the order they came; without a wait, a key only when no read
+     * waits. */
+    actual = caller;
+    actual_io_read = 0;
+    if (reads_key(&lecturas, caller->pid, caller->tid, how == KEY_CON_ESPERA, &t, &hay, &diferida) != OS_OK) {
+        /* stubgen sizes the bank for every possible thread: this should never happen. */
+        kal42_puts("consola: aviso: banco de esperas de teclado lleno\n");
+        *present = *character = *unicode = *scan = *state = *ext = *ms = 0;
+        return OS_QUOTA_EXCEEDED;
+    }
+    if (hay) {
         *present = 1;
         tecla_a_salidas(&t, character, unicode, scan, state, ext, ms);
         REGISTRAR_TECLA(&t);
         return OS_OK;
     }
     *present = *character = *unicode = *scan = *state = *ext = *ms = 0;
-    if (how == KEY_SIN_ESPERA)
-        return OS_OK;
-    ficha = esperas_n < GEN_DEFERRED_SLOTS_CONSOLE ? gen_text_key_read_defer(caller) : 0;
-    if (ficha == 0) {
-        /* stubgen sizes the bank for every possible thread: this should never happen. */
-        kal42_puts("consola: aviso: banco de esperas de teclado lleno\n");
-        return OS_QUOTA_EXCEEDED;
-    }
-    esperas[(esperas_ini + esperas_n) % GEN_DEFERRED_SLOTS_CONSOLE] =
-        (struct espera){ ficha, caller->kind, caller->pid };
-    esperas_n++;
-    return OS_OK;   /* ignored: the demultiplexer sees the deferral */
+    return OS_OK;   /* ignored if it was deferred: the demultiplexer sees the deferral */
 }
 
 enum os_status kal42_ipc_text_key_peek(const struct gen_caller *caller, uint32_t *present, uint32_t *character,
@@ -1028,6 +1128,7 @@ int main(void)
     serie_rx_activar();
 #endif
     objref_init(&tabla, refs, MAX_REFS, vigente, GEN_MAX_TASKS);
+    reads_init(&lecturas, ops_lectura, GEN_DEFERRED_SLOTS_CONSOLE, &fn_lecturas);
     srv_defer_init(GEN_DEFERRED_SLOTS_CONSOLE);
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);

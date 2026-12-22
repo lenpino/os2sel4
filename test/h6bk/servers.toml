@@ -76,6 +76,7 @@ implements = ["io", "objref", "xfer", "proclife"]
 exit_order = 2               # before memory (Spec S11, D-223)
 window = true                # transfer windows of its callers (Spec S11, D-222)
 deferred_slots = 1024        # text.key_read: every thread may wait, max_tasks × max_threads (Spec H6, R5)
+defers = ["io.read"]         # io.read waits for a line of the console (Spec H10, H10c; D-347, 4)
 irq = { ioapic = 0, pin = 4 } # COM1 receive interrupt: the keys of the probe (Spec H6, R6)
 
 # Files in RAM (Spec S12, R2; D-140, D-255, D-256), as in idl/servers.toml.
