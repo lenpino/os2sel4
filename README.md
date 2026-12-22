@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/tusk4-logo.jpeg" alt="Tusk/4 logo" width="480">
+  <img src="docs/assets/tusk4-logo.png" alt="Tusk/4 logo" width="280">
 </p>
 
 # Tusk/4
