@@ -95,6 +95,11 @@ corrección es una tarea aparte. Ninguna tiene una causa demostrada.
   (second attempt of the closing), with a load average of about 6 and a
   process outside the project at 98 % of a CPU. No cause attributed; the
   next attempts passed (`docs/investigacion/h10/2026-12-20-mant-h10b/`).
+- **Appearance of 22 December 2026** (maintenance after H10c, first attempt of
+  the baseline, `ci.sh --run --limpio` on `c4e4792`): `test-h6s` in A, the
+  same message with `us=10000`, with a load average of about 12 to 13. The
+  second attempt passed on the same builds. No cause attributed
+  (`docs/investigacion/h10/2026-12-22-mant-h10c/evidencia/baseline-intento1-ci-resumen.txt`).
 
 ## I-3. `knowledge/query/context.py` con Python y git antiguos
 
@@ -379,6 +384,13 @@ A defect of fidelity, outside the scope of H10b.
   (precision of 21 December 2026), with 21 provisional for a device
   failure. Their implementation goes with the maintenance that implements
   D-334 (16) or before H10e at the latest.
+- **Implemented on 22 December 2026** in the maintenance after H10c
+  (`49a13ed`), and contrasted in B with the two sessions. **The uncertainty of
+  21 stays:** ArcaOS was observed only on a drive without a diskette. [UNK]
+  what it gives for a device failure in the middle of a load, for one in an
+  entry of `PATH`, and for a corrupt volume. In os2sel4 the 21 of those
+  cases is provisional (D-203, precision of 22 December 2026), and the
+  implementation does not make it observed.
 
 ## I-11. The detector of `scripts/test-s10p.sh` reads a line before it ends
 
@@ -390,8 +402,10 @@ A defect of the test script, not of os2sel4.
 - **Appearance:** 20 December 2026
   (`docs/investigacion/h10/2026-12-20-mant-h10b/README.md`). The next
   attempts passed with no change.
-- **Status:** open. Destination: a later maintenance. It does not block
-  H10c.
+- **Closed on 22 December 2026** (`81ecaaa`): the detector judges only the
+  lines that end in LF. A line cut on purpose is reported before the change
+  and not after it, and a complete failure line is still reported
+  (`docs/investigacion/h10/2026-12-22-mant-h10c/evidencia/p4-*`).
 
 ## I-12. The console does not declare that it accepts input
 
@@ -417,4 +431,23 @@ A defect of the neutral contract, not visible to OS/2 programs.
   `test/s8/s8native.c`, `test/host/test_doscalls.c`, which today expects 7 to
   be invalid, and `tools/stubgen/tests/test_contenido.py`, which copies the
   table of the map.
-- **Status:** open. Destination: the maintenance after H10c.
+- **Closed on 22 December 2026** (`6d61df7`): the four expectations above
+  changed and no other. In B, `DosQueryHType` gives the values of the
+  baseline on the console, a file and the two ends of a pipe.
+
+## I-13. The analysis of `ci.sh` reads old builds of images that it does not build
+
+A defect of the tools: a false failure, not a defect of os2sel4.
+
+- **Finding:** `scripts/check_analisis.py` analyses every `out/build-*`, but
+  `scripts/ci.sh` rebuilds only the images of its lists. After a change of
+  `api/` or `idl/`, the generated headers of the others are old and the
+  sources do not compile against them.
+- **Appearance:** 22 December 2026, first `ci.sh` before the commit of D-203
+  (`docs/investigacion/h10/2026-12-22-mant-h10c/evidencia/p3-ci-intento1.txt`):
+  `ERROR_NOT_READY` undeclared, from the builds of `h10am`, `h10amd` and
+  `h10bi`. Once rebuilt, it passed.
+- **Temporary mitigation:** after a change of `api/` or `idl/`, and before
+  `ci.sh`, rebuild every image that has an `out/build-*` and is not in the
+  lists of `ci.sh` (today `h10am`, `h10amd`, `h10bi` and `h10mx`, all in B).
+- **Status:** open. `scripts/ci.sh` does not change.
