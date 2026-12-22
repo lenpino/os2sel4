@@ -414,6 +414,7 @@ A defect of the neutral contract, not visible to OS/2 programs.
   each row through the generated map, 3 as an invalid value, and
   `DosQueryHType` in B on the console, a file and the two ends of a pipe.
 - **Expectations that change, approved:** `test/s7/s7test.c`,
-  `test/s8/s8native.c` and `test/host/test_doscalls.c`, which today expects 7
-  to be invalid.
+  `test/s8/s8native.c`, `test/host/test_doscalls.c`, which today expects 7 to
+  be invalid, and `tools/stubgen/tests/test_contenido.py`, which copies the
+  table of the map.
 - **Status:** open. Destination: the maintenance after H10c.
