@@ -140,11 +140,19 @@ completo() {
     [ "$(marcadores "$1")" = "$ESPERADO" ]
 }
 
+# I-11 (maintenance after H10c): only complete lines, those that end in LF.
+# The console and the monitor write COM2 while the test reads it, so the
+# last line may still be cut: «monitor: p» of a «monitor: paginación ...»
+# line is not excluded by its pattern. As in scripts/test-s10a.sh.
+completas() {
+    tr -d '\r' < "$1" | perl -ne 'print if /\n\z/'
+}
+
 fallo() {
-    tr -d '\r' < "$1" | sin_presupuestos | grep -av '^S10P fallo del monitor ' |
+    completas "$1" | sin_presupuestos | grep -av '^S10P fallo del monitor ' |
         grep -av '^memoria: prueba de épocas pid=[0-9]* recuperados=[0-9]* entregados=[0-9]* retenciones=[0-9]*$' |
         grep -aE -m1 '^(S10P FALLA|S10P fallo|memoria: |objetos: |consola: |srvloop: |S3 FALLO SERVIDOR|S3 arranque detenido|S3 FALLA)' ||
-        tr -d '\r' < "$1" | grep -a '^monitor: ' | grep -av '^monitor: paginación ' |
+        completas "$1" | grep -a '^monitor: ' | grep -av '^monitor: paginación ' |
         grep -av '^monitor: prueba de épocas tid=1 g=' |
         grep -avx 'monitor: falla tardía dll=0x1 ordinal=0xe0' |
         grep -avx 'monitor: VMCALL desconocido eax=0xffff0001 eip=0x10005' |
