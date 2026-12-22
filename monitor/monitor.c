@@ -62,6 +62,9 @@
 #include "os2tick.h"
 #include "salidas.h"
 #include "vmcs.h"
+#ifdef OS2_PRUEBA_COMPUERTA
+#include "compuerta.h"   /* Spec H10, H10d, section 4: the gate, only in the image h10dc */
+#endif
 
 /* State of the thread in the monitor. */
 struct hilo {
@@ -570,13 +573,34 @@ static void cpuid(struct hilo *h, uint32_t largo)
     h->eip += largo;
 }
 
+#ifdef OS2_PRUEBA_COMPUERTA
+/* The two ways of the gate to the vCPU (test/h10dc/arch/x86_64/compuerta.h). */
+static uint32_t compuerta_leer(void *ctx, uint32_t campo)
+{
+    return leer_vmcs(ctx, campo);
+}
+
+static void compuerta_escribir(void *ctx)
+{
+    escribir_registros(ctx);
+}
+#endif
+
 static void bucle(struct hilo *h) __attribute__((noreturn));
 static void bucle(struct hilo *h)
 {
+#ifdef OS2_PRUEBA_COMPUERTA
+    const struct compuerta_hilo g = { h->tid, &h->eip, &h->ppc, &h->regs, h, compuerta_leer, compuerta_escribir };
+#endif
     for (;;) {
         struct salida s = { 0 };
         struct salida_res r;
         seL4_Word res, badge;
+#ifdef OS2_PRUEBA_COMPUERTA
+        uint32_t rflags, interrumpibilidad;
+
+        compuerta_entrar(&g);   /* before the message registers of the entry: it may read the VMCS */
+#endif
 
         seL4_SetMR(SEL4_VMENTER_CALL_EIP_MR, h->eip);
         seL4_SetMR(SEL4_VMENTER_CALL_CONTROL_PPC_MR, h->ppc);
@@ -584,8 +608,12 @@ static void bucle(struct hilo *h)
         res = seL4_VMEnter(&badge);
         h->eip = (uint32_t)seL4_GetMR(SEL4_VMENTER_CALL_EIP_MR);
         h->ppc = seL4_GetMR(SEL4_VMENTER_CALL_CONTROL_PPC_MR);
-        if (res != SEL4_VMENTER_RESULT_FAULT)
+        if (res != SEL4_VMENTER_RESULT_FAULT) {
+#ifdef OS2_PRUEBA_COMPUERTA
+            compuerta_notificacion(&g);
+#endif
             continue;   /* notification: re-entered unchanged */
+        }
         s.razon = (uint32_t)seL4_GetMR(SEL4_VMENTER_FAULT_REASON_MR);
         s.calificacion = seL4_GetMR(SEL4_VMENTER_FAULT_QUALIFICATION_MR);
         s.largo = (uint32_t)seL4_GetMR(SEL4_VMENTER_FAULT_INSTRUCTION_LEN_MR);
@@ -597,12 +625,20 @@ static void bucle(struct hilo *h)
         h->regs.esi = seL4_GetMR(SEL4_VMENTER_FAULT_ESI);
         h->regs.edi = seL4_GetMR(SEL4_VMENTER_FAULT_EDI);
         h->regs.ebp = seL4_GetMR(SEL4_VMENTER_FAULT_EBP);
+#ifdef OS2_PRUEBA_COMPUERTA
+        rflags = (uint32_t)seL4_GetMR(SEL4_VMENTER_FAULT_RFLAGS_MR);
+        interrumpibilidad = (uint32_t)seL4_GetMR(SEL4_VMENTER_FAULT_GUEST_INT_MR);
+#endif
         if (s.razon == RAZON_VMFAIL || s.razon == RAZON_ENTRADA_INVALIDA)
             entrada_fallida(h, s.razon, s.calificacion);
         if (salida_es_excepcion(s.razon)) {
             s.info_int = leer_vmcs(h, VMCS_EXIT_INTERRUPT_INFO);
             s.error_int = leer_vmcs(h, VMCS_EXIT_INTERRUPT_ERROR);
         }
+#ifdef OS2_PRUEBA_COMPUERTA
+        if (compuerta_salida(&g, s.razon, s.largo, rflags, interrumpibilidad, s.info_int))
+            continue;
+#endif
         salida_clasificar(&s, &r);
         switch (r.accion) {
         case ACCION_REENTRAR:
@@ -699,6 +735,9 @@ static void hilo(uint32_t tid)
     h->tid = tid;
     h->vcpu = GEN_SLOT_VCPU(tid);
     h->yo = (struct gen_caller){ GEN_KIND_OS2, kal42_boot()->pid, tid };
+#ifdef OS2_PRUEBA_COMPUERTA
+    compuerta_inicio_hilo(tid);   /* thread 2 of the gate never returns */
+#endif
     st = gen_os2proc_thread_start(&h->eip, &esp, &tib, &pgdir, &tlm, &env);
     if (st != 0) {
         kal42_puts("monitor: os2proc.thread_start devolvió ");

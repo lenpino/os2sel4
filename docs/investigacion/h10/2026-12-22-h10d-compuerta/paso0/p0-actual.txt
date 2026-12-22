@@ -1,0 +1,35 @@
+autonomía (lib/os2exec con lib/os2mem y lib/lx): solo gen_constant_lookup y gen_dll_id
+registro                                         ok
+invariancia                                      ok
+importaciones                                    ok
+rechazos                                         ok
+fixups16                                         ok
+senales                                          ok
+desplazamientos                                  ok
+bloque_de_arranque                               ok
+tib_y_entorno                                    ok
+limite_global                                    ok
+protocolo                                        ok
+terminacion_fase1                                ok
+secuencias                                       ok
+limite_de_procesos                               ok
+liberacion_pendiente                             ok
+arranque_fallido_sin_entrada                     ok
+doscalls_implicita                               ok
+consulta_mem                                     ok
+hilos                                            ok
+esperas                                          ok
+banco_de_esperas                                 ok
+salida_y_reutilizacion                           ok
+ventana_hilos                                    ok
+ldt_lista                                        ok
+modulos_para_files                               ok
+entorno_del_hijo                                 ok
+busqueda_del_exe                                 ok
+busqueda_razones                                 ok
+carga_por_files                                  ok
+fallas_d203                                      ok
+70205 comprobaciones, 0 fallas
+  9381 variantes, 5028 cargas completas
+mutaciones                                       ok
+183944 comprobaciones, 0 fallas

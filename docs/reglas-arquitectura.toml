@@ -57,7 +57,7 @@ text = "lib/os2mem, lib/os2exec and lib/lx are linked only by servers/os2 and by
 
   [[rule.restrict]]
   targets = ["os2sel4_os2mem", "os2sel4_os2exec", "os2sel4_os2exec_sel4", "os2sel4_lx"]
-  allowed = ["os2", "s4test", "s5test", "s10ptest", "s10atest", "os2sel4_os2exec", "os2sel4_os2exec_sel4"]
+  allowed = ["os2", "s4test", "s5test", "s10ptest", "s10atest", "h10dctest", "os2sel4_os2exec", "os2sel4_os2exec_sel4"]
 
   [[rule.restrict]]
   targets = ["os2sel4_guestmem"]
@@ -96,6 +96,11 @@ allowed = ["lib/transport-sel4", "lib/srvloop", "roottask"]
   file = "test/s10p/s10ptest.c"
   symbols = ["seL4_Recv", "seL4_Reply"]
   reason = "Test personality: serves os2proc and os2mem with its own loop (Spec S10)."
+
+  [[rule.exception]]
+  file = "test/h10dc/h10dctest.c"
+  symbols = ["seL4_Recv", "seL4_Reply"]
+  reason = "Test personality of the gate of H10d, image h10dc, only in B: serves os2proc and os2mem with its own loop, with the same criterion as s10ptest (Spec H10, H10d section 4; approved by the user on 2026-12-22)."
 
   [[rule.exception]]
   file = "test/s3/s3echo_os2.c"

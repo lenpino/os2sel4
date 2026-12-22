@@ -128,6 +128,9 @@ make -s -C "$ROOT/test/guestmem" run
 echo "== monitor (test/monitor, Spec S4): GDT, VMCS y salidas con ASan, UBSan y autonomía"
 make -s -C "$ROOT/test/monitor" run
 
+echo "== contexto esperado de la compuerta de H10d (test/h10dc, Spec H10, H10d sección 4): ASan y UBSan"
+make -s -C "$ROOT/test/h10dc" run
+
 echo "== sanitizadores (Spec SQ, R3; D-231): todo conjunto de pruebas del host con ASan y UBSan"
 total=$(ls "$ROOT"/test/*/Makefile | wc -l)
 con=$(grep -l 'fsanitize=address,undefined' "$ROOT"/test/*/Makefile | wc -l)

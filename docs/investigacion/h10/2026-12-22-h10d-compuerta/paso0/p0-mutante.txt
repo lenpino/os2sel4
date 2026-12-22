@@ -1,0 +1,35 @@
+autonomía (lib/os2exec con lib/os2mem y lib/lx): solo gen_constant_lookup y gen_dll_id
+registro                                         ok
+invariancia                                      ok
+importaciones                                    ok
+rechazos                                         ok
+fixups16                                         ok
+senales                                          ok
+desplazamientos                                  ok
+bloque_de_arranque                               ok
+tib_y_entorno                                    ok
+limite_global                                    ok
+protocolo                                        ok
+terminacion_fase1                                ok
+secuencias                                       ok
+limite_de_procesos                               ok
+liberacion_pendiente                             ok
+arranque_fallido_sin_entrada                     ok
+doscalls_implicita                               ok
+consulta_mem                                     ok
+hilos                                            ok
+esperas                                          ok
+banco_de_esperas                                 ok
+salida_y_reutilizacion                           ok
+ventana_hilos                                    ok
+ldt_lista                                        ok
+modulos_para_files                               ok
+entorno_del_hijo                                 ok
+busqueda_del_exe                                 ok
+busqueda_razones                                 ok
+carga_por_files                                  ok
+test_arranque.c:1706: os2exec_clase_fallo(&err) = 8 (0x8), se esperaba 2 (0x2)
+test_arranque.c:1900: os2exec_apiret_fallo(&err, o, &n) = 191 (0xbf), se esperaba 193 (0xc1)
+fallas_d203                                      FALLA
+70205 comprobaciones, 2 fallas
+make: *** [Makefile:109: run] Error 1

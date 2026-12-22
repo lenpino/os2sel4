@@ -1,0 +1,3 @@
+Fusion: vmrun version 1.17.0.25689522
+2026-12-22T17:16:59.747| ServiceImpl_Opener: PID 68839
+scripts/test-h10dc.sh: line 84: 70563 Terminated: 15          sleep 2

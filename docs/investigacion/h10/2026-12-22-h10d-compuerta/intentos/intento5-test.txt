@@ -1,0 +1,7 @@
+Fusion: vmrun version 1.17.0.25689522
+2026-12-22T17:33:00.942| ServiceImpl_Opener: PID 76054
+test-h10dc: H10DC FALLA 1 contexto exacto 0x186cd0000176a
+test-h10dc: registro guardado en out/B-h10dc/serial-1.log
+monitor: compuerta fin modo=1 notif=127756 salidas7=127756 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=944 otra_con_ventana=0 comprobadas_a=100045 comprobadas_b=3000 comprobadas_c=3000 comprobadas_d=2000 diferencias=5994 campos=256 fuera=19570 medio_b=2998 medio_c=2993 inst=141 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=3 movss_int=2 popss_delta=3 popss_int=2 pulsos=136793 rondas_a=1991 rondas_b=64950 rondas_c=25593 rondas_d=11852 tras_eax=87 ppc7=127756 normal_delta=0 tf_ventanas=134 d16=2004 alteradas=0 dif_a=0 dif_b=2998 dif_c=2996 dif_d=0 campos_or=256 rf_a=0 rf_b=2998 rf_c=2996 rf_d=0 rf_inst=0
+H10DC caso 1 notif=127756 salidas7=127756 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=944 otra_con_ventana=0 comprobadas_a=100045 comprobadas_b=3000 comprobadas_c=3000 comprobadas_d=2000 diferencias=5994 campos=256 fuera=19570 medio_b=2998 medio_c=2993 inst=141 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=3 movss_int=2 popss_delta=3 popss_int=2 pulsos=136793 rondas_a=1991 rondas_b=64950 rondas_c=25593 rondas_d=11852 tras_eax=87 ppc7=127756 normal_delta=0 tf_ventanas=134 d16=2004 alteradas=0 dif_a=0 dif_b=2998 dif_c=2996 dif_d=0 campos_or=256 rf_a=0 rf_b=2998 rf_c=2996 rf_d=0 rf_inst=0 allocs=2 n_a=2087714816 tras=87 en_vmcall=87
+H10DC FALLA 1 contexto exacto 0x186cd0000176a

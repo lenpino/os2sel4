@@ -1,0 +1,905 @@
+== regla de portabilidad (Spec S6b, R0; D-145)
+portabilidad: sin apariciones fuera de las zonas de D-143 (0 excepciones)
+== regla de nombres kal42 (Spec SK, R4; D-214)
+kal42: sin el prefijo del proyecto fuera de las excepciones (35 excepciones, 1313 archivos)
+== kal42: idl
+kal42: implementaciones con kal42_ipc_ en core/ (48 archivos) y sin él en os2/ (8 archivos)
+== kal42: s3
+kal42: implementaciones con kal42_ipc_ en core/ (34 archivos) y sin él en os2/ (10 archivos)
+== kal42: s9
+kal42: implementaciones con kal42_ipc_ en core/ (30 archivos) y sin él en os2/ (10 archivos)
+== kal42: st
+kal42: implementaciones con kal42_ipc_ en core/ (30 archivos) y sin él en os2/ (10 archivos)
+== kal42: ejemplo
+kal42: implementaciones con kal42_ipc_ en core/ (20 archivos) y sin él en os2/ (6 archivos)
+== stubgen y DOSCALLS.DLL de prueba
+stubgen: código en out/gen/, DLL de prueba en out/test-dll/DOSCALLS.DLL
+d148: 7 DLL sin objetos compartidos ni inicialización o terminación globales
+guest: DOSCALLS.DLL, NLS.DLL, VIOCALLS.DLL, KBDCALLS.DLL, TEXT32.DLL, sus bibliotecas e invitados de prueba en out/guest/
+s0: LX en out/s0/
+== pruebas de Python (tools/stubgen/tests)
+......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 502 tests in 40.074s
+
+OK
+== pruebas de Python (test/host): recorte de COM1 de S7, comparación de S0, regla de portabilidad y modelo de D-213
+.........................................................................................................................................................................................................................................................................................h9a_plantilla: SHA-256 003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b distinto del registrado 0000000000000000000000000000000000000000000000000000000000000000
+.........................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 466 tests in 46.978s
+
+OK
+
+mutante «retiro: fetch_add antes de invalidar el mapa»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (388 estados)
+
+mutante «lector: reutiliza la traducción del tramo anterior (C)»: lector del slot 1 accede a un frame FREE (gen 1 -> 2) (1467 estados)
+
+mutante «dueño: S[0] = 0 antes de detener el lector (B2)»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (393187 estados)
+
+mutante «G empieza en 0»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (3416 estados)
+
+mutante «recuperación: acepta S[k] = t - 1»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (1279 estados)
+
+mutante «lector: publica S[k] después de validar»: lector del slot 0 accede a un frame FREE (gen 1 -> 2) (1282 estados)
+
+mutante «recuperación: revisa solo las ranuras de los lectores vivos»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (42158 estados)
+
+mutante «lector: S[k] = 0 antes de acceder»: lector del slot 0 accede a un frame RECLAIMED (gen 1 -> 2) (1281 estados)
+
+modelo D-213: 529999 estados, sin violaciones
+h9a_plantilla: /tmp/tmp00mwh4w2/a.img sha256=003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b
+h9a_plantilla: /tmp/tmp00mwh4w2/b.img sha256=003e0f259f7521f0c09cc18fd06f1227aaa0a8065dbd09c745c9a24987e4b91b
+== pruebas en C (test/host): IDL de ejemplo y código generado de idl/ y api/
+write_enrutado                                   ok
+write_reintenta_una_vez                          ok
+write_reintento_unico                            ok
+write_indice_sin_entrada                         ok
+write_suma_fuera_de_rango                        ok
+close_completa_e_invalida                        ok
+seek_traducciones                                ok
+seek_tabla_de_valores                            ok
+seek_rango                                       ok
+interno                                          ok
+implicitos_no_declarados                         ok
+flush_especial                                   ok
+query_type_tablas                                ok
+reserve_conversiones                             ok
+release_addr                                     ok
+alloc_os2                                        ok
+exit_send                                        ok
+query_cp_bytes                                   ok
+punteros_invalidos                               ok
+falla_tardia                                     ok
+ordinal_desconocido                              ok
+dispatch_known                                   ok
+write_200k                                       ok
+write_trozos_de_440                              ok
+write_200k_parcial                               ok
+write_200k_error_tardio                          ok
+write_200k_error                                 ok
+259 comprobaciones, 0 fallas
+echo_todos_los_tipos                             ok
+reserve_vaddr                                    ok
+touch_sin_respuesta                              ok
+estado_no_declarado                              ok
+mensaje_mal_formado_core                         ok
+mensaje_mal_formado_os2                          ok
+respuesta_mal_formada                            ok
+io_enrutado                                      ok
+io_reintento                                     ok
+objref_con_servidor                              ok
+objects_close_invalida                           ok
+implementadores                                  ok
+console_440                                      ok
+os2_servicios                                    ok
+callers                                          ok
+respuesta_diferida                               ok
+tabla_proc                                       ok
+269 comprobaciones, 0 fallas
+constante                                        ok
+excepcion                                        ok
+9 comprobaciones, 0 fallas
+umbral_entrada                                   ok
+trozos_entrada                                   ok
+falla_posterior                                  ok
+partes_varias_ventanas                           ok
+partes_corto                                     ok
+lectura                                          ok
+lectura_corta                                    ok
+lectura_de_mas                                   ok
+lectura_falla_posterior                          ok
+falla_tardia                                     ok
+una_sola                                         ok
+carrera                                          ok
+sin_salidas                                      ok
+truncada                                         ok
+demultiplexor                                    ok
+demux_partes                                     ok
+cliente                                          ok
+abrir_nombre                                     ok
+209 comprobaciones, 0 fallas
+filas_observadas                                 ok
+punteros_de_api                                  ok
+filas_documentadas                               ok
+sin_numero                                       ok
+privilegiadas                                    ok
+183 comprobaciones, 0 fallas
+9 comprobaciones, 0 fallas
+dos_write                                        ok
+punteros_excepcion                               ok
+dos_set_file_ptr                                 ok
+dos_query_htype                                  ok
+dos_close                                        ok
+dos_reset_buffer                                 ok
+dos_alloc_free                                   ok
+dos_exit                                         ok
+dos_sleep                                        ok
+dos_mutex                                        ok
+privadas                                         ok
+dos_open                                         ok
+dos_read                                         ok
+410 comprobaciones, 0 fallas
+en_el_mensaje                                    ok
+por_la_ventana                                   ok
+limites                                          ok
+apiret_y_objname                                 ok
+entorno_vigente                                  ok
+43 comprobaciones, 0 fallas
+zero_bytes_reach_console                         ok
+short_chunk_in_message                           ok
+short_chunk_by_window                            ok
+exact_fill                                       ok
+native_client                                    ok
+deferred                                         ok
+117 comprobaciones, 0 fallas
+vio_get_mode                                     ok
+kbd_get_status                                   ok
+kbd_char_in                                      ok
+kbd_peek                                         ok
+vio_read_cell_str                                ok
+vio_wrt                                          ok
+escalares                                        ok
+269 comprobaciones, 0 fallas
+identificadores                                  ok
+orden_pascal                                     ok
+punteros                                         ok
+salidas_ushort                                   ok
+vio_read_cell_str                                ok
+vio_get_mode                                     ok
+kbd                                              ok
+262 comprobaciones, 0 fallas
+tabla_real                                       ok
+5 comprobaciones, 0 fallas
+limites                                          ok
+pagina_de_arranque                               ok
+ranuras_fijas                                    ok
+ranuras_por_hilo                                 ok
+ranuras_de_memoria                               ok
+enmienda_s5                                      ok
+servidores_y_tipos                               ok
+tabla_de_arranque                                ok
+145 comprobaciones, 0 fallas
+cpio_recorre                                     ok
+cpio_busca                                       ok
+cpio_mal_formado                                 ok
+elf_valido                                       ok
+elf_page_fill_cruza_paginas                      ok
+elf_invalidos                                    ok
+elf_enlazado                                     ok
+65 comprobaciones, 0 fallas
+solo_proc                                        ok
+personalidad_y_proc                              ok
+37 comprobaciones, 0 fallas
+== parser LX (test/lx, Spec S6a): ASan, UBSan y autonomía
+autonomía (-O0): nm -u vacío
+autonomía (-O2): nm -u vacío
+autonomía (-Os): nm -u vacío
+comparar: hello.exe coincide con test/fixtures/hello.lxdump.txt
+comparar: importaciones de hello.exe iguales a hello.imports.txt (11)
+comparar: hello.exe: tipo, EIP, ESP, objetos, páginas e importaciones iguales a wdump
+comparar: DOSCALLS.DLL: tipo, EIP, ESP, objetos, páginas e importaciones iguales a wdump
+comparar: reloc_b1.dll: tipo, EIP, ESP, objetos, páginas e importaciones iguales a wdump
+comparar: reloc_b2.dll: tipo, EIP, ESP, objetos, páginas e importaciones iguales a wdump
+/os2sel4/test/fixtures/hello.exe: 10186 variantes, 6506 abiertas con LX_OK
+/os2sel4/out/test-lx/reloc_b1.dll: 10076 variantes, 6833 abiertas con LX_OK
+/os2sel4/out/test-lx/sintetico.dll: 10201 variantes, 6326 abiertas con LX_OK
+/os2sel4/test/fixtures/s0/exepack/EXEPK1.EXE: 10150 variantes, 6369 abiertas con LX_OK
+/os2sel4/test/fixtures/s0/exepack/EXEPK2.EXE: 10140 variantes, 6258 abiertas con LX_OK
+mutación: 50753 variantes, 0 códigos fuera de rango
+exepack: lxdump da las mismas páginas en EXEPK1 y EXEPK2 (14) y en EXEPKG1 y EXEPKG2 (26)
+n4: exe2bin y wtouch pasan la validación del formato, con KBDCALLS.4, VIOCALLS.19 y DOSCALLS 425 y 426
+abre_hello                                       ok
+abre_doscalls                                    ok
+rechazos_encabezado                              ok
+paginas_hello                                    ok
+paginas_iteradas                                 ok
+rechazos_pagina                                  ok
+exepack1_real                                    ok
+exepack1_limites                                 ok
+exepack2_real                                    ok
+exepack2_limites                                 ok
+enlace_dll                                       ok
+fixups_hello                                     ok
+reubicacion                                      ok
+fixups_sintetico                                 ok
+rechazos_fixup                                   ok
+fixups16                                         ok
+rechazos16                                       ok
+verificar16                                      ok
+nombres_hello                                    ok
+entradas_doscalls                                ok
+entradas_sintetico                               ok
+756 comprobaciones, 0 fallas
+== reservas del servidor de memoria (test/memory, Spec S8): ASan, UBSan y autonomía
+autonomía (reservas.c): nm -u vacío
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=72088 resto=79298,158596
+test_ventana: ventanas por ranura con 4 servidores, reversión y fin, OK
+memoria: presupuestos pool=130540 objetos=93183 capacidad=93183 minimo=109 critica=11181,22363 cuota=74546 resto=82002,164003
+test_ventana: ventanas por ranura con 4 servidores, reversión y fin, OK
+exacta                                           ok
+rangos                                           ok
+argumentos                                       ok
+primer_hueco                                     ok
+tabla_llena                                      ok
+buscar_contener_quitar                           ok
+176 comprobaciones, 0 fallas
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+test_centinela: 7 lotes de un espacio invitado, destrucción y espacio nativo, OK
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=8 resto=79298,158596
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,180212 cuota=22527 resto=79298,10
+memoria: presupuestos pool=129 objetos=90111 capacidad=129 minimo=109 critica=109,21626 cuota=129 resto=20,158596
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=109,21626 cuota=22527 resto=90002,158596
+memoria: reserva crítica agotada pid=1 para=región interna objetos=109/109
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=189,21626 cuota=2 resto=89922,158596
+memoria: reserva crítica agotada pid=1 para=región interna objetos=189/189
+memoria: reserva crítica agotada pid=3 para=tabla objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=mapa de páginas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=épocas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=épocas objetos=189/189
+memoria: reserva crítica agotada pid=3 para=tabla objetos=189/189
+memoria: reserva crítica agotada pid=3 para=centinela objetos=189/189
+memoria: reserva crítica agotada pid=3 para=centinela objetos=189/189
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=22527 resto=79298,158596
+test_presupuesto: 11 escenarios OK (mínimo 109 objetos)
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=72088 resto=79298,158596
+test_liberacion: liberación, errores inyectados y límites de regiones y de la ventana, OK
+memoria: presupuestos pool=130540 objetos=90111 capacidad=90111 minimo=109 critica=10813,21626 cuota=72088 resto=79298,158596
+test_ventana: ventanas por ranura con 4 servidores, reversión y fin, OK
+== política de memoria OS/2 (test/os2mem, Specs S5 y S8): arenas, flags y DosAllocMem con ASan, UBSan y autonomía
+autonomía (arena.c): nm -u vacío
+autonomía (flags.c): nm -u vacío
+autonomía (lib/os2mem: arena, flags y os2mem): nm -u vacío
+redondeos                                        ok
+primer_hueco_privado                             ok
+primer_hueco_compartido                          ok
+liberacion_y_reutilizacion                       ok
+encuentro_de_las_arenas                          ok
+tabla_llena                                      ok
+reserva_en_direccion                             ok
+rango_comprometido                               ok
+global_asignacion                                ok
+global_limite_privado                            ok
+global_tlm                                       ok
+flags_de_alloc                                   ok
+flags_de_map                                     ok
+331 comprobaciones, 0 fallas
+interno_no_es_un_apiret                          ok
+alloc_comprometido                               ok
+comprometido                                     ok
+alloc_flags_invalidas                            ok
+alloc_sin_memoria                                ok
+free_solo_bases_de_alloc                         ok
+free_memoria_local                               ok
+objeto_hueco                                     ok
+75 comprobaciones, 0 fallas
+== carga de procesos OS/2 (test/os2exec, Spec S6b): registro, invariancia, importaciones, rechazos y mutaciones con ASan, UBSan y autonomía
+autonomía (lib/os2exec con lib/os2mem y lib/lx): solo gen_constant_lookup y gen_dll_id
+registro                                         ok
+invariancia                                      ok
+importaciones                                    ok
+rechazos                                         ok
+fixups16                                         ok
+senales                                          ok
+desplazamientos                                  ok
+bloque_de_arranque                               ok
+tib_y_entorno                                    ok
+limite_global                                    ok
+protocolo                                        ok
+terminacion_fase1                                ok
+secuencias                                       ok
+limite_de_procesos                               ok
+liberacion_pendiente                             ok
+arranque_fallido_sin_entrada                     ok
+doscalls_implicita                               ok
+consulta_mem                                     ok
+hilos                                            ok
+esperas                                          ok
+banco_de_esperas                                 ok
+salida_y_reutilizacion                           ok
+ventana_hilos                                    ok
+ldt_lista                                        ok
+modulos_para_files                               ok
+entorno_del_hijo                                 ok
+busqueda_del_exe                                 ok
+busqueda_razones                                 ok
+carga_por_files                                  ok
+fallas_d203                                      ok
+70205 comprobaciones, 0 fallas
+  9381 variantes, 5028 cargas completas
+mutaciones                                       ok
+183944 comprobaciones, 0 fallas
+== máquina de estados de proc (test/proc, Spec S9): ASan, UBSan y autonomía
+autonomía (procesos.c): nm -u vacío
+secuencia_de_terminacion                         ok
+not_found_cuenta_como_hecho                      ok
+cleanup_pending_y_reintento                      ok
+wait_antes_de_terminar                           ok
+wait_despues_de_terminar                         ok
+padre_que_termina                                ok
+banco_lleno                                      ok
+permisos                                         ok
+padre_segun_el_llamador                          ok
+limite_y_errores_de_create                       ok
+avisos_y_arranque                                ok
+cancelar                                         ok
+198 comprobaciones, 0 fallas
+== banco de respuestas diferidas (test/srvloop, Specs S9 y ST): defer.c con ASan y UBSan
+guardar_y_responder                              ok
+soltar_sin_responder                             ok
+banco_lleno                                      ok
+fichas_invalidas                                 ok
+26 comprobaciones, 0 fallas
+== cola de plazos de time (test/time, Spec ST): ASan, UBSan y autonomía
+autonomía (plazos.c): nm -u vacío
+autonomía (alarmas.c): nm -u vacío
+autonomía (late.c): nm -u vacío
+orden                                            ok
+cancelacion                                      ok
+proclife                                         ok
+cola_llena                                       ok
+descarte_durmiendo                               ok
+vencido_antes                                    ok
+sin_espera                                       ok
+varias_del_proceso                               ok
+irq_a_tiempo                                     ok
+sonda_orden_t0                                   ok
+sonda_rearme                                     ok
+sonda_tope                                       ok
+sonda_limite                                     ok
+165 comprobaciones, 0 fallas
+reemplazo                                        ok
+cancelacion                                      ok
+instante_pasado                                  ok
+una_ranura_por_servidor                          ok
+propiedad                                        ok
+5051513 comprobaciones, 0 fallas
+threshold                                        ok
+lost                                             ok
+lost_carried                                     ok
+pending_race                                     ok
+reset_after_irq                                  ok
+disarmed                                         ok
+delayed_irq                                      ok
+on_time                                          ok
+line_limit                                       ok
+names                                            ok
+1149 comprobaciones, 0 fallas
+== épocas (test/epoch, Spec S10, R5a): lib/epoch con ASan y UBSan, estrés con ThreadSanitizer, control negativo y autonomía
+autonomía (epoch.c): nm -u vacío
+control: la recuperación sin (E) falla con TSan y con ASan
+inicial                                          ok
+lector                                           ok
+limites                                          ok
+retiro                                           ok
+condicion                                        ok
+dueno                                            ok
+valor_de_ranura                                  ok
+41 comprobaciones, 0 fallas
+estrés de épocas: 20000 ciclos, 588744 accesos, 19998 frames recuperados, 0 violaciones
+estrés de épocas: 20000 ciclos, 8179109 accesos, 19999 frames recuperados, 0 violaciones
+== reloj mapeado (test/clock, Spec ST): lib/clock con ASan, UBSan y autonomía
+autonomía (clock.c): nm -u solo clock_arch_counter
+mult_shift                                       ok
+conversion                                       ok
+desborde                                         ok
+sin_publicar                                     ok
+publicar_y_leer                                  ok
+secuencia                                        ok
+conversiones                                     ok
+53 comprobaciones, 0 fallas
+== semáforos mutex de la personalidad (test/os2sem, Spec SM): lib/os2sem con ASan, UBSan y autonomía
+autonomía (os2sem.c): nm -u vacío
+formato_del_handle                               ok
+validacion_de_create                             ok
+tabla_llena                                      ok
+handles_invalidos                                ok
+consulta_con_centinelas                          ok
+cierre                                           ok
+dueno_muerto                                     ok
+por_proceso                                      ok
+propiedad                                        ok
+pedir_libre_y_anidar                             ok
+limite_de_anidamiento                            ok
+ocupado_inmediato                                ok
+espera_y_liberacion                              ok
+liberacion_ajena                                 ok
+dueno_muerto_pedir_y_liberar                     ok
+invalidos_y_banco_lleno                          ok
+propiedad_de_espera                              ok
+plazo_arma_la_alarma                             ok
+indefinido_no_arma                               ok
+vencimiento_en_orden                             ok
+liberar_con_vencidas                             ok
+reloj_y_alarma_que_fallan                        ok
+propiedad_de_plazos                              ok
+fin_del_dueno                                    ok
+fin_de_hilo_con_cuenta                           ok
+fin_de_hilo_ajeno                                ok
+fin_del_proceso                                  ok
+terminacion_transfiere                           ok
+fin_con_fallo_de_alarma                          ok
+ultimo_handle                                    ok
+vuelta_de_generacion                             ok
+procid_uno                                       ok
+liberar_sin_plazos_no_lee_el_reloj               ok
+cola_llena_liberar_y_terminar                    ok
+fin_de_lo_que_no_existe                          ok
+terminando_indice_fuera_de_rango                 ok
+terminando_procid_uno                            ok
+terminando_cola_llena                            ok
+36143344 comprobaciones, 0 fallas
+== fases y orden de la terminación (test/os2term, Spec S13): lib/os2term con ASan, UBSan, autonomía y la propiedad contra el modelo
+autonomía (os2term.c): nm -u vacío
+orden_inverso                                    ok
+fallo_en_cadena                                  ok
+lista_vacia                                      ok
+inicios_concurrentes                             ok
+protocolo                                        ok
+rutina_interrumpida                              ok
+ruta_de_fallo                                    ok
+propiedad                                        ok
+5950249 comprobaciones, 0 fallas
+== cuadrícula de tics OS/2 (test/os2tick, enmienda E1 de ST): lib/os2tick con ASan, UBSan y autonomía
+autonomía (os2tick.c): nm -u vacío
+periodo                                          ok
+piso_de_la_cuadricula                            ok
+plazo_estrictamente_posterior                    ok
+plazo_sin_desborde_de_32_bits                    ok
+plazo_desbordado                                 ok
+plazo_con_reloj_simulado                         ok
+cuenta_de_milisegundos                           ok
+sem_plazo_exacto                                 ok
+sem_plazo_desbordado                             ok
+sem_plazo_con_reloj_simulado                     ok
+9074 comprobaciones, 0 fallas
+== nombres de archivo de la fachada (test/os2name, Spec S12): lib/os2name con ASan, UBSan y autonomía
+autonomía (os2name.c, os2path.c, os2find.c): nm -u vacío
+101 comprobaciones, 0 fallas
+initial                                          ok
+observed_sequence                                ok
+observed_files                                   ok
+reasons                                          ok
+neutral                                          ok
+inheritance                                      ok
+120 comprobaciones, 0 fallas
+attributes                                       ok
+patterns                                         ok
+short_buffers                                    ok
+handles                                          ok
+failures                                         ok
+modified_during_search                           ok
+127 comprobaciones, 0 fallas
+== bloque de DosExecPgm (test/os2bloque, Spec H7, R2): lib/os2bloque con ASan, UBSan y autonomía
+autonomía (os2bloque.c): nm -u vacío
+formato                                          ok
+listas                                           ok
+falla                                            ok
+maximo                                           ok
+lectura                                          ok
+bordes                                           ok
+variable                                         ok
+84 comprobaciones, 0 fallas
+== procesos hijos (test/os2hijos, Spec H7, R2): lib/os2hijos con ASan, UBSan y autonomía
+autonomía (os2hijos.c): nm -u vacío
+sincrono                                         ok
+asincrono                                        ok
+con_resultado                                    ok
+cualquiera                                       ok
+errores                                          ok
+matar                                            ok
+nieto                                            ok
+padre_termina                                    ok
+cancelar                                         ok
+limites                                          ok
+180 comprobaciones, 0 fallas
+== sesión de texto (test/textses, Spec H6, R4): lib/textses con ASan, UBSan y autonomía
+autonomía (textses.c): nm -u vacío
+controles                                        ok
+desplazamiento                                   ok
+secuencias                                       ok
+vio                                              ok
+modos                                            ok
+dibujo                                           ok
+teclado                                          ok
+tecla_poner                                      ok
+chscan_serie                                     ok
+sgr_barrido                                      ok
+csi_desconocida                                  ok
+parametros_largos                                ok
+ocupado                                          ok
+imprimibles                                      ok
+sin_cambio                                       ok
+desalineado                                      ok
+tty_trozos                                       ok
+1872 comprobaciones, 0 fallas
+== contratos, enrutador, salida de celdas y traductor de set 1 de la consola (test/consola, Spec H8, R2 a R4): lib/consola con ASan, UBSan y autonomía
+autonomía (consola.c): nm -u vacío
+una_salida                                       ok
+varias_salidas                                   ok
+dibujo_de_la_sesion                              ok
+entradas                                         ok
+sesion_activa                                    ok
+celdas_diferencias                               ok
+celdas_cursor                                    ok
+86 comprobaciones, 0 fallas
+arcaos                                           ok
+imprimibles                                      ok
+decision7                                        ok
+estados                                          ok
+fuera_de_lista                                   ok
+auxiliar                                         ok
+470 comprobaciones, 0 fallas
+10 comprobaciones, 0 fallas
+engine_rules_of_arcaos                           ok
+engine_tab_width                                 ok
+engine_control_bytes                             ok
+engine_limit                                     ok
+delivery_io_read                                 ok
+reads_wait_for_a_line                            ok
+reads_type_ahead                                 ok
+reads_by_window                                  ok
+reads_short_buffer                               ok
+reads_zero_bytes                                 ok
+reads_ctrl_z                                     ok
+reads_limit                                      ok
+reads_continuation                               ok
+reads_bank_full                                  ok
+reads_reentrant_echo                             ok
+reads_two_threads                                ok
+reads_line_and_key                               ok
+reads_end_of_thread_while_editing                ok
+reads_end_of_process                             ok
+2194 comprobaciones, 0 fallas
+== recepción del UART (test/uart, Spec H6, R6): lib/uart/uart_rx con ASan, UBSan y autonomía
+autonomía (uart_rx.c): nm -u vacío
+varios                                           ok
+desborde                                         ok
+cola_llena                                       ok
+irq_vacia                                        ok
+limite                                           ok
+falla                                            ok
+espera_transmisor                                ok
+45 comprobaciones, 0 fallas
+== referencias de un dueño (test/objref, Spec S8): ASan, UBSan y autonomía
+autonomía (objref.c): nm -u vacío
+alta_y_validar                                   ok
+derechos_reservados                              ok
+baja                                             ok
+baja_total                                       ok
+generacion_del_proceso                           ok
+tabla_llena                                      ok
+41 comprobaciones, 0 fallas
+== núcleo del servidor files (test/files, Spec S12): ASan, UBSan y autonomía
+autonomía (files.c, ram.c, bootfs.c, fat16.c): nm -u vacío salvo lib/objref, cpio_* y files_nombres_iguales
+713 comprobaciones, 0 fallas
+871 comprobaciones, 0 fallas
+503 comprobaciones, 0 fallas
+caso1_conocidos                                  ok
+casos_2_a_6                                      ok
+nombres                                          ok
+entradas                                         ok
+montaje                                          ok
+entradas_corruptas                               ok
+cadenas                                          ok
+fallas_dispositivo                               ok
+subdirectorio                                    ok
+538 comprobaciones, 0 fallas
+  fallas: crear y escribir 10 bytes: 10 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 2 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 3 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 4 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 5 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 6 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 7 (FAT1): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 8 (FAT2): hallazgos=2 copias=1 perdido=1; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 9 (raiz): hallazgos=1 perdido=1; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 10 (datos): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 10 bytes
+  fallas: crear con cbFile 5000: 17 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 2 (raiz): hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 3 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 4 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 5 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 6 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 7 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 8 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 9 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 10 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 11 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 12 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 13 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 14 (datos), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 15 (FAT1), luego quitar: hallazgos=0; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 16 (FAT2), luego quitar: hallazgos=4 copias=1 perdido=3; otro archivo: OK, NUEVO.TXT releido 0 bytes
+    falla en la escritura 17 (raiz), luego quitar: hallazgos=3 perdido=3; otro archivo: OK, NUEVO.TXT releido 0 bytes
+  fallas: reemplazar VARIOS.TXT con cbFile 3000: 14 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 22400 bytes
+    falla en la escritura 2 (FAT1): hallazgos=11 perdido=11; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 3 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, VARIOS.TXT releido 0 bytes
+    falla en la escritura 4 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 5 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 6 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 7 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 8 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 9 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 10 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 11 (datos): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 12 (FAT1): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 13 (FAT2): hallazgos=3 copias=1 perdido=2; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 14 (raiz): hallazgos=2 perdido=2; otro archivo: OK, VARIOS.TXT releido 0 bytes
+  fallas: reemplazar VARIOS.TXT con cbFile 0: 3 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 22400 bytes
+    falla en la escritura 2 (FAT1): hallazgos=11 perdido=11; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 3 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, VARIOS.TXT releido 0 bytes
+  fallas: reemplazar H9A.TXT de 12 clusteres en dos sectores de FAT con cbFile 0: 5 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, H9A.TXT releido 24576 bytes
+    falla en la escritura 2 (FAT1): hallazgos=12 perdido=12; otro archivo: OK, H9A.TXT releido 0 bytes
+    falla en la escritura 3 (FAT1): hallazgos=6 copias=1 perdido=5; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 4 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 5 (FAT2): hallazgos=1 copias=1; otro archivo: OK, H9A.TXT releido 0 bytes
+  fallas: quitar VARIOS.TXT: 3 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, VARIOS.TXT releido 22400 bytes
+    falla en la escritura 2 (FAT1): hallazgos=11 perdido=11; otro archivo: OK, VARIOS.TXT releido 0 bytes
+    falla en la escritura 3 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, VARIOS.TXT releido 0 bytes
+  fallas: quitar H9A.TXT de 12 clusteres en dos sectores de FAT: 5 escrituras
+    falla en la escritura 1 (raiz): hallazgos=0; otro archivo: OK, H9A.TXT releido 24576 bytes
+    falla en la escritura 2 (FAT1): hallazgos=12 perdido=12; otro archivo: OK, H9A.TXT releido 0 bytes
+    falla en la escritura 3 (FAT1): hallazgos=6 copias=1 perdido=5; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 4 (FAT2): hallazgos=1 copias=1; otro archivo: CORRUPT, H9A.TXT releido 0 bytes
+    falla en la escritura 5 (FAT2): hallazgos=1 copias=1; otro archivo: OK, H9A.TXT releido 0 bytes
+  fallas: crecer H9A.TXT de 40 a 4040 bytes: 19 escrituras
+    falla en la escritura 1 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 2 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 3 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 4 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 5 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 6 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 7 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 8 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 9 (FAT1): hallazgos=0; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 10 (FAT2): hallazgos=2 copias=1 tamano=1; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 11 (raiz): hallazgos=1 tamano=1; otro archivo: OK, H9A.TXT releido 40 bytes
+    falla en la escritura 12 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 13 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 14 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 15 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 16 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 17 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 18 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+    falla en la escritura 19 (datos): hallazgos=0; otro archivo: OK, H9A.TXT releido 4040 bytes
+  fallas: el otro archivo crecio en 69 casos y dio CORRUPT en 7
+  corrupto (cadena corta): hallazgos del comprobador=2
+  corrupto (cadena larga, como la copia X): hallazgos del comprobador=1
+  corrupto (bucle): hallazgos del comprobador=1
+  corrupto (cluster libre dentro): hallazgos del comprobador=6
+  corrupto (cluster fuera del volumen): hallazgos del comprobador=7
+  corrupto (FAT2 distinta en la cadena): hallazgos del comprobador=1
+  espacio b: el segundo trozo de A termina en NO_MEMORY con 1 byte escrito de 3; reservado del volumen=0
+  espacio c: sin clusteres libres, 1 byte que cabe en el ultimo cluster de H9A.TXT da 0 bytes (D-255, 1)
+fat16 escritura: 157130 comprobaciones, 0 fallas
+completa                                         ok
+no_cabe                                          ok
+sin_espacio_crecer                               ok
+sin_espacio_d255_5                               ok
+falla_dispositivo                                ok
+corrupta                                         ok
+100 comprobaciones, 0 fallas
+walk                                             ok
+create_in_subdirectory                           ok
+end_mark_across_clusters                         ok
+full_subdirectory                                ok
+identities_shared                                ok
+failure_paths_release                            ok
+identity_table_full                              ok
+enumeration                                      ok
+modified_during_search                           ok
+enumeration_ram                                  ok
+1104 comprobaciones, 0 fallas
+== núcleo del servidor pipes (test/pipes, Spec H7 R4): ASan, UBSan y autonomía
+autonomía (pipes.c): nm -u vacío
+341 comprobaciones, 0 fallas
+== contrato de bloques y partición del disco (test/bloques, Spec H9, H9a R2): disco en RAM con la plantilla, ASan, UBSan y autonomía
+autonomía (bloques.c y particion.c): nm -u vacío, salvo blq_rango en particion.c
+rango_del_contrato                               ok
+registro_de_diagnostico                          ok
+mbr_de_la_plantilla                              ok
+regla1_firma                                     ok
+regla2_entrada0_vacia                            ok
+regla2_tipo                                      ok
+regla2_entradas_extra                            ok
+regla3_pista0                                    ok
+regla4_sin_sectores                              ok
+regla4_fin                                       ok
+regla5_chs_y_marca_ignorados                     ok
+error_al_leer_el_mbr                             ok
+limites_de_la_vista                              ok
+datos_a_traves_de_la_vista                       ok
+sin_escrituras_en_la_pista0                      ok
+propagacion_de_resultados                        ok
+escribir_durable                                 ok
+831 comprobaciones, 0 fallas
+== backend ATA PIO (test/ata, Spec H9, H9a R3): dispositivo simulado, ASan, UBSan y autonomía
+autonomía (ata_pio.c): nm -u vacío, salvo blq_rango y blq_diagnosticar
+identify                                         ok
+lectura_y_escritura_1_255_256                    ok
+rango                                            ok
+err_y_df_en_cada_etapa                           ok
+err_y_df_ignorados_en_listo                      ok
+limite_en_cada_etapa                             ok
+vaciado_con_cache                                ok
+vaciado_sin_cache                                ok
+escribir_nunca_ok_sin_vaciado                    ok
+comando_no_admitido                              ok
+drq_antes_de_device                              ok
+drq_o_sin_drdy_antes_de_command                  ok
+lectura_descartada_tras_bloque                   ok
+lba28                                            ok
+769 comprobaciones, 0 fallas
+== SHA-256 del manifiesto de H9b (test/h9b, Spec H9, H9b R1): vectores de FIPS 180-4, archivos conocidos, ASan, UBSan y autonomía
+autonomía (h9bsha.c): nm -u vacío
+h9bsha: ok, vectores de FIPS 180-4 y los 3 archivos conocidos en 10 tamaños de trozo
+== comprobador de consistencia FAT16 (test/comprobador, Spec H9, H9c R2): plantilla y mutaciones, ASan, UBSan e independencia de lib/
+independencia: el comprobador no incluye ni enlaza nada de lib/
+comprobador: 98 comprobaciones, 0 fallas
+== tablas de handles de objects (test/objects, Spec S8): ASan, UBSan y autonomía
+autonomía (tabla.c): nm -u vacío
+menor_libre_y_exacto                             ok
+ocupado_y_rango                                  ok
+tabla_llena                                      ok
+generacion_al_reutilizar                         ok
+reserva_cancelada                                ok
+consultar                                        ok
+proc_exit                                        ok
+pendiente_y_salida_por_dueno                     ok
+cancelar_en_tabla_vacia                          ok
+atributos                                        ok
+crear_vacia                                      ok
+131 comprobaciones, 0 fallas
+1403 comprobaciones, 0 fallas
+== caché de rutas (test/objclient, Spec S8): ASan, UBSan, estrés con ThreadSanitizer (BUG-003) y autonomía
+autonomía (objclient.c): nm -u vacío
+fallo_y_acierto                                  ok
+estados_de_query                                 ok
+borrado_tras_close                               ok
+reintento_unico                                  ok
+reintento_con_otro_dueno                         ok
+27 comprobaciones, 0 fallas
+estres objclient: 40000 consultas, 40000 esperadas, 0 fallas
+estres objclient: 40000 consultas, 40000 esperadas, 0 fallas
+== acceso validado a la memoria del invitado (test/guestmem, Spec S4): ASan, UBSan y autonomía
+autonomía (guestmem.c): nm -u solo epoch_enter, epoch_exit y, desde S10 (R9), kal42_epoch_slot (lib/epoch)
+formato_del_mapa                                 ok
+tamano_cero                                      ok
+borde_de_pagina                                  ok
+desborde_de_32_bits                              ok
+lectura_y_escritura                              ok
+sin_tocar_fuera_de_rango                         ok
+memoria_local                                    ok
+tramos                                           ok
+106 comprobaciones, 0 fallas
+== monitor (test/monitor, Spec S4): GDT, VMCS y salidas con ASan, UBSan y autonomía
+autonomía (gdt.c): nm -u vacío
+autonomía (vmcs.c): nm -u vacío
+autonomía (salidas.c): nm -u vacío
+autonomía (paginacion.c): nm -u vacío
+autonomía (ldt.c): nm -u vacío
+autonomía (cs16.c): nm -u vacío
+autonomía (contexto.c): nm -u vacío
+autonomía (marco.c): nm -u vacío
+descriptores                                     ok
+gdt_del_hilo                                     ok
+ldt_descriptores                                 ok
+ldt_franjas                                      ok
+ldt_cursor                                       ok
+ldt_hilos                                        ok
+ldt_cerrojo                                      ok
+ldt_lector                                       ok
+vmcs_de_d87                                      ok
+vmcs_con_paginacion                              ok
+paginacion                                       ok
+salidas                                          ok
+cpuid_filtrado                                   ok
+cs16_deteccion                                   ok
+cs16_marcos                                      ok
+cs16_lineas                                      ok
+contexto_completo                                ok
+contexto_rechazos                                ok
+contexto_eflags                                  ok
+contexto_partes                                  ok
+contexto_gdt_entrada                             ok
+marco_ubicacion                                  ok
+marco_contenido                                  ok
+marco_respuestas                                 ok
+2485 comprobaciones, 0 fallas
+== sanitizadores (Spec SQ, R3; D-231): todo conjunto de pruebas del host con ASan y UBSan
+sanitizadores: ok, 31 de 31 conjuntos de pruebas del host con ASan y UBSan
+test-host: todas las pruebas pasaron
