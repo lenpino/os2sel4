@@ -1,0 +1,4 @@
+S8 nativo OK
+S3 fallo pid=10 tid=1 tipo=5 ip=0x401b99 dir=0x0
+proc: fin pid=10 motivo=1 codigo=5
+S8 OK B

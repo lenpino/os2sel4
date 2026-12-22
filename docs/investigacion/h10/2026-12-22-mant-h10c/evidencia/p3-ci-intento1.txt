@@ -1,0 +1,27 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+--- últimas líneas de out/ci/analisis.log
+fanalyzer: lib/os2exec/busqueda.c: gcc terminó con código 1: /os2sel4/lib/os2exec/busqueda.c:59:16: error: ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’? | /os2sel4/lib/os2exec/busqueda.c:114:25: error: ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’? | /os2sel4/lib/os2exe
+fanalyzer: lib/os2exec/registro.c: gcc terminó con código 1: /os2sel4/lib/os2exec/registro.c:1175:18: error: ‘ERROR_INVALID_EXE_SIGNATURE’ undeclared (first use in this function) | /os2sel4/lib/os2exec/registro.c:1181:18: error: ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: servers/os2/os2.c: gcc terminó con código 1: /os2sel4/servers/os2/os2.c:1708:23: error: ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’? | /os2sel4/servers/os2/os2.c:1989:14: error: ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: nuevo lib/os2exec/busqueda.c:160: [-Wreturn-type] control reaches end of non-void function
+fanalyzer: nuevo lib/os2exec/busqueda.c:59: [gcc] ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: nuevo lib/os2exec/busqueda.c:114: [gcc] ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: nuevo lib/os2exec/busqueda.c:159: [gcc] ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: nuevo lib/os2exec/registro.c:1175: [gcc] ‘ERROR_INVALID_EXE_SIGNATURE’ undeclared (first use in this function)
+fanalyzer: nuevo lib/os2exec/registro.c:1181: [gcc] ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: nuevo servers/os2/os2.c:1708: [gcc] ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: nuevo servers/os2/os2.c:1989: [gcc] ‘ERROR_NOT_READY’ undeclared (first use in this function); did you mean ‘ERROR_NOT_FROZEN’?
+fanalyzer: FALLA, 8 nuevos, 0 excepciones obsoletas, 3 sin compilar, 6 excepciones (detalle en /os2sel4/out/calidad/fanalyzer.txt)
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: test-host ok 148
+sanitizadores: ok, 31 de 31 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 137
+ci: build-B ok 373
+ci: analisis falla 675
+fanalyzer: FALLA, 8 nuevos, 0 excepciones obsoletas, 3 sin compilar, 6 excepciones (detalle en /os2sel4/out/calidad/fanalyzer.txt)
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura omitido 0
+ci: FALLA

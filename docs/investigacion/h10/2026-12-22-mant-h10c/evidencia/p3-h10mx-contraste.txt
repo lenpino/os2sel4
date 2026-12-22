@@ -1,0 +1,244 @@
+dif    H10EXE2.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
+dif    H10EXE2.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
+dif    H10EXE2.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE2.prep mkdir_rc: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE2.x1.noexiste code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x1.noexiste code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x1b.noexiste_rel code_terminate: ArcaOS 0x0000FFE0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x1b.noexiste_rel code_result: ArcaOS 0x0000FFFF, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x2.sin_dir code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x2.sin_dir code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x3.basura code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x3.basura code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x4.corto code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x4.corto code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x4b.solo_mz code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x4b.solo_mz code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x5.vacio code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x5.vacio code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x6.sin_dll code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x6.sin_dll code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x8.cadena code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x8.cadena code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x9.dll_rw code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x9.dll_rw code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x9b.dll_rw_dw code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x9b.dll_rw_dw code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x10.dll_basura code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x10.dll_basura code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x11.cb4_dll code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x11.cb4_dll code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x11b.cb0_dll code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x11b.cb0_dll code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x11c.cb4_exe code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x11c.cb4_exe code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x12.directorio code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.x12.directorio code_result: ArcaOS 0x0000A1D0, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE2.cabecera ver_major: ArcaOS 20, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera ver_minor: ArcaOS 45, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera ver_rev: ArcaOS 0, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera apiret: ArcaOS 0, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera cpu: ArcaOS "GenuineIntel", os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera cpu1_eax: ArcaOS 0x000A0653, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera cpu_ext: ArcaOS 0x80000008, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.cabecera nx: ArcaOS 1, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a exe: ArcaOS "A:\x5CH10X.EXE", os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a cb: ArcaOS 127, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a exec_rc: ArcaOS 2, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a fail: ArcaOS "A:\x5CH10X.EXE", os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a fail_len: ArcaOS 11, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a code_terminate: ArcaOS 0x00000000, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.x13.unidad_a code_result: ArcaOS 0x0000A1D0, os2sel4 (falta): no_ejecutado
+dif    H10EXE2.fin_a ok: ArcaOS 1, os2sel4 (falta): no_ejecutado
+caso   H10EXE2.cabecera: no contrastado
+caso   H10EXE2.prep: no contrastado
+caso   H10EXE2.x1.noexiste: contrastado con diferencias
+caso   H10EXE2.x1b.noexiste_rel: contrastado con diferencias
+caso   H10EXE2.x2.sin_dir: contrastado con diferencias
+caso   H10EXE2.x3.basura: contrastado con diferencias
+caso   H10EXE2.x4.corto: contrastado con diferencias
+caso   H10EXE2.x4b.solo_mz: contrastado con diferencias
+caso   H10EXE2.x5.vacio: contrastado con diferencias
+caso   H10EXE2.x6.sin_dll: contrastado con diferencias
+caso   H10EXE2.x7.sin_import: contrastado
+caso   H10EXE2.x8.cadena: contrastado con diferencias
+caso   H10EXE2.x9.dll_abierta: contrastado
+caso   H10EXE2.x9.dll_rw: contrastado con diferencias
+caso   H10EXE2.x9b.dll_rw_dw: contrastado con diferencias
+caso   H10EXE2.x9c.dll_r: contrastado
+caso   H10EXE2.H10X.x9c.dll_r: contrastado
+caso   H10EXE2.x10.dll_basura: contrastado con diferencias
+caso   H10EXE2.x11.corto: contrastado
+caso   H10EXE2.x11.cb4_dll: contrastado con diferencias
+caso   H10EXE2.x11b.cb0_dll: contrastado con diferencias
+caso   H10EXE2.x11c.cb4_exe: contrastado con diferencias
+caso   H10EXE2.x11d.cb4_import: contrastado
+caso   H10EXE2.x12.directorio: contrastado con diferencias
+caso   H10EXE2.fin: contrastado
+caso   H10EXE2.x13.unidad_a: no contrastado
+caso   H10EXE2.fin_a: no contrastado
+dif    H10EXE3.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 0x7FFA3203: entorno
+dif    H10EXE3.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 0x0F8BFBFF: entorno
+dif    H10EXE3.prep mkdir_y: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE3.prep mkdir_mk: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE3.prep mkdir_mk_dll: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE3.prep mkdir_mt: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE3.prep mkdir_mv: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE3.prep mkdir_mw: ArcaOS 0, os2sel4 1: provisional
+dif    H10EXE3.y1.lx code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y1.lx code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y2.ne code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y2.ne code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y3.mz_ne code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y3.mz_ne code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y4.mz_pe code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y4.mz_pe code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y5.mz_lejos code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y5.mz_lejos code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y6.mz_lx code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y6.mz_lx code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y7.mz_dos code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y7.mz_dos code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y8.un_byte code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y8.un_byte code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y9.solo_mz2 code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.y9.solo_mz2 code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z1.dll_dir code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z1.dll_dir code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z2.dll_corta code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z2.dll_corta code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z3.dll_vacia code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z3.dll_vacia code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z4.dll_lx code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z4.dll_lx code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z5.dll_mz_ne code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.z5.dll_mz_ne code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k1.cb1 code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k1.cb1 code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k2.cb2 code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k2.cb2 code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k3.cb5 code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k3.cb5 code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k4.cb6 code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k4.cb6 code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k5.cb7 code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k5.cb7 code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k6.cb1_exe code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.k6.cb1_exe code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w1.sin_dir_rel code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w1.sin_dir_rel code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w2.sin_unidad code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w2.sin_unidad code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w3.comodin code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w3.comodin code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w4.sin_ext code_terminate: ArcaOS 0x00000000, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.w4.sin_ext code_result: ArcaOS 0x00001518, os2sel4 0xEEEEEEEE: basura
+dif    H10EXE3.cabecera ver_major: ArcaOS 20, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera ver_minor: ArcaOS 45, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera ver_rev: ArcaOS 0, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera apiret: ArcaOS 0, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera cpu: ArcaOS "GenuineIntel", os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera cpu1_eax: ArcaOS 0x000A0653, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera cpu1_ecx: ArcaOS 0x76DA3203, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera cpu1_edx: ArcaOS 0x178BFBFF, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera cpu_ext: ArcaOS 0x80000008, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.cabecera nx: ArcaOS 1, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana doserror_rc: ArcaOS 0, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana exe: ArcaOS "A:\x5CH10X.EXE", os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana cb: ArcaOS 127, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana exec_rc: ArcaOS 21, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana fail: ArcaOS "A:\x5CH10X.EXE", os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana fail_len: ArcaOS 11, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana code_terminate: ArcaOS 0x00000000, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1.sin_ventana code_result: ArcaOS 0x00001518, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1b.open a_rc: ArcaOS 21, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1c.dll load_rc: ArcaOS 21, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1c.dll fail: ArcaOS "###############################################################################################################################", os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d1c.dll fail_len: ArcaOS 127, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana doserror_rc: ArcaOS 0, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana exe: ArcaOS "A:\x5CH10X.EXE", os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana cb: ArcaOS 127, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana exec_rc: ArcaOS 21, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana fail: ArcaOS "A:\x5CH10X.EXE", os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana fail_len: ArcaOS 11, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana code_terminate: ArcaOS 0x00000000, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.d2.con_ventana code_result: ArcaOS 0x00001518, os2sel4 (falta): no_ejecutado
+dif    H10EXE3.fin_a ok: ArcaOS 1, os2sel4 (falta): no_ejecutado
+caso   H10EXE3.cabecera: no contrastado
+caso   H10EXE3.prep: no contrastado
+caso   H10EXE3.y1.lx: contrastado con diferencias
+caso   H10EXE3.y2.ne: contrastado con diferencias
+caso   H10EXE3.y3.mz_ne: contrastado con diferencias
+caso   H10EXE3.y4.mz_pe: contrastado con diferencias
+caso   H10EXE3.y5.mz_lejos: contrastado con diferencias
+caso   H10EXE3.y6.mz_lx: contrastado con diferencias
+caso   H10EXE3.y7.mz_dos: contrastado con diferencias
+caso   H10EXE3.y8.un_byte: contrastado con diferencias
+caso   H10EXE3.y9.solo_mz2: contrastado con diferencias
+caso   H10EXE3.z1.dll_dir: contrastado con diferencias
+caso   H10EXE3.z2.dll_corta: contrastado con diferencias
+caso   H10EXE3.z3.dll_vacia: contrastado con diferencias
+caso   H10EXE3.z4.dll_lx: contrastado con diferencias
+caso   H10EXE3.z5.dll_mz_ne: contrastado con diferencias
+caso   H10EXE3.k.corto: contrastado
+caso   H10EXE3.k1.cb1: contrastado con diferencias
+caso   H10EXE3.k2.cb2: contrastado con diferencias
+caso   H10EXE3.k3.cb5: contrastado con diferencias
+caso   H10EXE3.k4.cb6: contrastado con diferencias
+caso   H10EXE3.k5.cb7: contrastado con diferencias
+caso   H10EXE3.k6.cb1_exe: contrastado con diferencias
+caso   H10EXE3.w1.sin_dir_rel: contrastado con diferencias
+caso   H10EXE3.w2.sin_unidad: contrastado con diferencias
+caso   H10EXE3.w3.comodin: contrastado con diferencias
+caso   H10EXE3.w4.sin_ext: contrastado con diferencias
+caso   H10EXE3.fin: contrastado
+caso   H10EXE3.d1.sin_ventana: no contrastado
+caso   H10EXE3.d1b.open: no contrastado
+caso   H10EXE3.d1c.dll: no contrastado
+caso   H10EXE3.d2.con_ventana: no contrastado
+caso   H10EXE3.fin_a: no contrastado
+ok     H10MX.prep disk_rc=0
+ok     H10MX.prep dir_rc=0
+ok     H10MX.h10exe2 exec_rc=0
+ok     H10MX.h10exe3 exec_rc=0
+ok     H10MX.d dir_rc=0
+ok     H10MX.d.path exec_rc=0
+ok     H10MX.d.sinpath exec_rc=0
+ok     H10MX.d.sinpath.hijo exec_rc=5
+ok     H10MX.d.sinpath.hijo objeto="PROG.EXE"
+ok     H10MX.d.comodin exec_rc=206
+ok     H10MX.d.comodin objeto="PRO?.EXE"
+ok     H10MX.m dir_rc=0
+ok     H10MX.m exec_rc=193
+ok     H10MX.m objeto="C:\x5CH10MX\x5CM\x5CPROG.EXE"
+ok     H10MX.m retenido_rc=0
+ok     H10MX.l dir_rc=0
+ok     H10MX.l exec_rc=21
+ok     H10MX.l objeto="C:\x5CH10MX\x5CL\x5CPROG.EXE"
+ok     H10MX.l retenido_rc=0
+ok     H10MX.w dir_rc=0
+ok     H10MX.w open_rc=0
+ok     H10MX.w exec_rc=32
+ok     H10MX.w objeto="C:\x5CH10MX\x5CW\x5CPROG.EXE"
+ok     H10MX.w close_rc=0
+ok     H10MX.w retenido_rc=0
+ok     H10MX.htype.consola rc=0
+ok     H10MX.htype.consola tipo=0x00000001
+ok     H10MX.htype.consola attr=0x00008083
+ok     H10MX.htype.archivo open_rc=0
+ok     H10MX.htype.archivo rc=0
+ok     H10MX.htype.archivo tipo=0x00000000
+ok     H10MX.htype.archivo attr=0x00000000
+ok     H10MX.htype.pipe create_rc=0
+ok     H10MX.htype.lectura rc=0
+ok     H10MX.htype.lectura tipo=0x00000002
+ok     H10MX.htype.lectura attr=0x00000003
+ok     H10MX.htype.escritura rc=0
+ok     H10MX.htype.escritura tipo=0x00000002
+ok     H10MX.htype.escritura attr=0x00000005
+ok     H10MX.fin ok=1
+ok     H10KID solo en d.path, kid_module="C:\x5CH10MX\x5CBIN\x5CPROG.EXE"
+total  casos: contrastado 9, contrastado con diferencias 40, no contrastado 11; diferencias sin clasificar, valores fijos distintos o reglas sin uso: 0
+ok     todas las diferencias están clasificadas

@@ -1,0 +1,4 @@
+memoria: prueba de épocas pid=16 recuperados=1 entregados=0 retenciones=2
+proc: fin pid=16 motivo=1 codigo=1
+S10P caso 11 OK
+S10P OK B

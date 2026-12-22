@@ -1,0 +1,49 @@
+== h10mx en B
+FALLA  files no montó disk: sin línea
+ok     ningún estado no declarado en COM2
+rc=1
+FALLA  H10EXE2: no hay «S0 H10EXE2.fin ok=1» en el manifiesto
+FALLA  H10EXE3: no hay «S0 H10EXE3.fin ok=1» en el manifiesto
+FALLA  H10MX.prep disk_rc: sin línea, se espera 0
+FALLA  H10MX.prep dir_rc: sin línea, se espera 0
+FALLA  H10MX.h10exe2 exec_rc: sin línea, se espera 0
+FALLA  H10MX.h10exe3 exec_rc: sin línea, se espera 0
+FALLA  H10MX.d dir_rc: sin línea, se espera 0
+FALLA  H10MX.d.path exec_rc: sin línea, se espera 0
+FALLA  H10MX.d.sinpath exec_rc: sin línea, se espera 0
+FALLA  H10MX.d.sinpath.hijo exec_rc: sin línea, se espera 5
+FALLA  H10MX.d.sinpath.hijo objeto: sin línea, se espera "PROG.EXE"
+FALLA  H10MX.d.comodin exec_rc: sin línea, se espera 206
+FALLA  H10MX.d.comodin objeto: sin línea, se espera "PRO?.EXE"
+FALLA  H10MX.m dir_rc: sin línea, se espera 0
+FALLA  H10MX.m exec_rc: sin línea, se espera 193
+FALLA  H10MX.m objeto: sin línea, se espera "C:\x5CH10MX\x5CM\x5CPROG.EXE"
+FALLA  H10MX.m retenido_rc: sin línea, se espera 0
+FALLA  H10MX.l dir_rc: sin línea, se espera 0
+FALLA  H10MX.l exec_rc: sin línea, se espera 21
+FALLA  H10MX.l objeto: sin línea, se espera "C:\x5CH10MX\x5CL\x5CPROG.EXE"
+FALLA  H10MX.l retenido_rc: sin línea, se espera 0
+FALLA  H10MX.w dir_rc: sin línea, se espera 0
+FALLA  H10MX.w open_rc: sin línea, se espera 0
+FALLA  H10MX.w exec_rc: sin línea, se espera 32
+FALLA  H10MX.w objeto: sin línea, se espera "C:\x5CH10MX\x5CW\x5CPROG.EXE"
+FALLA  H10MX.w close_rc: sin línea, se espera 0
+FALLA  H10MX.w retenido_rc: sin línea, se espera 0
+FALLA  H10MX.htype.consola rc: sin línea, se espera 0
+FALLA  H10MX.htype.consola tipo: sin línea, se espera 0x00000001
+FALLA  H10MX.htype.consola attr: sin línea, se espera 0x00008083
+FALLA  H10MX.htype.archivo open_rc: sin línea, se espera 0
+FALLA  H10MX.htype.archivo rc: sin línea, se espera 0
+FALLA  H10MX.htype.archivo tipo: sin línea, se espera 0x00000000
+FALLA  H10MX.htype.archivo attr: sin línea, se espera 0x00000000
+FALLA  H10MX.htype.pipe create_rc: sin línea, se espera 0
+FALLA  H10MX.htype.lectura rc: sin línea, se espera 0
+FALLA  H10MX.htype.lectura tipo: sin línea, se espera 0x00000002
+FALLA  H10MX.htype.lectura attr: sin línea, se espera 0x00000003
+FALLA  H10MX.htype.escritura rc: sin línea, se espera 0
+FALLA  H10MX.htype.escritura tipo: sin línea, se espera 0x00000002
+FALLA  H10MX.htype.escritura attr: sin línea, se espera 0x00000005
+FALLA  H10MX.fin ok: sin línea, se espera 1
+FALLA  H10KID: casos [], kid_module []; se espera solo d.path con "C:\x5CH10MX\x5CBIN\x5CPROG.EXE"
+total  casos: contrastado 0, contrastado con diferencias 0, no contrastado 0; diferencias sin clasificar, valores fijos distintos o reglas sin uso: 43
+FALLA  hay diferencias sin clasificar

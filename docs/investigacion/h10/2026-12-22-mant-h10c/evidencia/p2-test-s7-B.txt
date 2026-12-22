@@ -1,0 +1,4 @@
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor os2 listo
+S7 OK B

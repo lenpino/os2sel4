@@ -1,0 +1,4 @@
+proc: fin pid=10 motivo=1 codigo=5
+S8 OK A
+time: calibración hz=3312149471 invariante=0, irq por el pin 2
+test-s8: «S8 OK A» y las líneas previas en orden, en 4 s

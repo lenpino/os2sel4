@@ -1,0 +1,46 @@
+== h10mx en B
+ok     files: disco montado volumen=disk inicio=63 sectores=256977 clusters=64110 raiz=503 datos=535
+ok     ningún estado no declarado en COM2
+ok     H10MX.prep disk_rc=0
+ok     H10MX.prep dir_rc=0
+ok     H10MX.h10exe2 exec_rc=0
+ok     H10MX.h10exe3 exec_rc=0
+ok     H10MX.d dir_rc=0
+ok     H10MX.d.path exec_rc=0
+ok     H10MX.d.sinpath exec_rc=0
+ok     H10MX.d.sinpath.hijo exec_rc=5
+ok     H10MX.d.sinpath.hijo objeto="PROG.EXE"
+ok     H10MX.d.comodin exec_rc=206
+ok     H10MX.d.comodin objeto="PRO?.EXE"
+ok     H10MX.m dir_rc=0
+ok     H10MX.m exec_rc=193
+ok     H10MX.m objeto="C:\x5CH10MX\x5CM\x5CPROG.EXE"
+ok     H10MX.m retenido_rc=0
+ok     H10MX.l dir_rc=0
+ok     H10MX.l exec_rc=21
+ok     H10MX.l objeto="C:\x5CH10MX\x5CL\x5CPROG.EXE"
+ok     H10MX.l retenido_rc=0
+ok     H10MX.w dir_rc=0
+ok     H10MX.w open_rc=0
+ok     H10MX.w exec_rc=32
+ok     H10MX.w objeto="C:\x5CH10MX\x5CW\x5CPROG.EXE"
+ok     H10MX.w close_rc=0
+ok     H10MX.w retenido_rc=0
+ok     H10MX.htype.consola rc=0
+ok     H10MX.htype.consola tipo=0x00000001
+ok     H10MX.htype.consola attr=0x00008083
+ok     H10MX.htype.archivo open_rc=0
+ok     H10MX.htype.archivo rc=0
+ok     H10MX.htype.archivo tipo=0x00000000
+ok     H10MX.htype.archivo attr=0x00000000
+ok     H10MX.htype.pipe create_rc=0
+ok     H10MX.htype.lectura rc=0
+ok     H10MX.htype.lectura tipo=0x00000002
+ok     H10MX.htype.lectura attr=0x00000003
+ok     H10MX.htype.escritura rc=0
+ok     H10MX.htype.escritura tipo=0x00000002
+ok     H10MX.htype.escritura attr=0x00000005
+ok     H10MX.fin ok=1
+ok     H10KID solo en d.path, kid_module="C:\x5CH10MX\x5CBIN\x5CPROG.EXE"
+total  casos: contrastado 9, contrastado con diferencias 40, no contrastado 11; diferencias sin clasificar, valores fijos distintos o reglas sin uso: 0
+ok     todas las diferencias están clasificadas

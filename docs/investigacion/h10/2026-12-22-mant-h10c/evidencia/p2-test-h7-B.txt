@@ -1,0 +1,4 @@
+modified_during_search                           ok
+enumeration_ram                                  ok
+1104 comprobaciones, 0 fallas
+test-h7: corrida guardada en out/corridas/h7/2026-12-22T100138

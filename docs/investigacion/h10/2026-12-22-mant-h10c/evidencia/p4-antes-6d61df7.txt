@@ -1,0 +1,2 @@
+detector: falla: monitor: p
+rc=1

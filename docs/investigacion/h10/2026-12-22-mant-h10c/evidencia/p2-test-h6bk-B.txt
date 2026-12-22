@@ -1,0 +1,4 @@
+puente: espera 101: b';'
+puente: espera 102: b'='
+puente: espera 103: b'`'
+puente: espera 104: b'|'

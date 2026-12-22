@@ -1,0 +1,4 @@
+S7 OK A
+time: calibración hz=3312177151 invariante=0, irq por el pin 2
+test-s7: «S7 OK A» y las líneas previas en orden, en 3 s
+com1.log: líneas completas y en orden
