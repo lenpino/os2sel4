@@ -345,6 +345,17 @@ name = "ERROR_CHILD_NOT_COMPLETE"
 value = 129
 source = "fuentes.md, «Procesos, handles, pipes y excepciones»: bseerr.h; cp1.inf, toc:1947; observado (HIJOS)"
 
+# D-203, precisions of 21 and 22 December 2026 (maintenance after H10c).
+[[error]]
+name = "ERROR_NOT_READY"
+value = 21
+source = "fuentes.md, «D-203 (maintenance after H10c): ERROR_NOT_READY and ERROR_INVALID_EXE_SIGNATURE»: cp1.inf, toc:1469; observed in ArcaOS (EXE3.TXT, d1 and d2)"
+
+[[error]]
+name = "ERROR_INVALID_EXE_SIGNATURE"
+value = 191
+source = "fuentes.md, «D-203 (maintenance after H10c): ERROR_NOT_READY and ERROR_INVALID_EXE_SIGNATURE»: cp1.inf, toc:454 and toc:1065; observed in ArcaOS (EXE2.TXT, x3 and x10)"
+
 [[error]]
 name = "ERROR_BAD_EXE_FORMAT"
 value = 193

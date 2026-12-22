@@ -245,7 +245,10 @@ struct os2exec_error {
     uint32_t valor;                     /* ordinal, object or LX error, per detalle */
     uint32_t direccion;                 /* base found of a misaligned 16:16 object (D-277, 4), or 0 */
     char unidad;                        /* drive of modulo (Spec H10, H10a): «D» unless known */
-    uint32_t is_exe;                    /* 1 if modulo is the EXE of the load, not a DLL (I-10) */
+    uint32_t is_exe;                    /* 1 if modulo is the EXE of the load, not a DLL (I-10; since the
+                                         * maintenance after H10c, for every failure of a module) */
+    uint32_t firma_ajena;               /* 1 if the file of modulo has 2 bytes or more and starts with
+                                         * neither MZ, LX nor NE (D-203, precision of 21 December 2026) */
     /*
      * Spec H7, R2 (D-203): the process that os2exec_crear created and ended
      * again after a failure of the load, or 0 if it failed before
@@ -796,9 +799,12 @@ int os2exec_buscar_dir(const struct os2exec *x, const struct os2exec_proc *p, ui
  * that is not LX; another rejection of the loader; memory; another limit of
  * os2exec.h (the processes included); a module that a writer has open, whose
  * hold files refuses (Spec H10, H10a; D-343, 5: DosExecPgm returns 32); a
- * failure of files.read during the load (a device failure or a corrupt
- * volume), kept apart from memory (D-343, precision of 18 December 2026); or
- * anything else.
+ * failure of the device or a corrupt volume during the load, IO_ERROR or
+ * CORRUPT from files.hold or files.read, kept apart from memory (D-343,
+ * precision of 18 December 2026; D-203, precision of 22 December 2026:
+ * DosExecPgm returns 21); a file that is not LX and does not start with MZ,
+ * LX or NE (D-203, precision of 21 December 2026: 191, where a file that is
+ * not LX gives 193); or anything else.
  */
 enum os2exec_clase_fallo {
     OS2EXEC_FALLO_MODULO,
@@ -809,10 +815,39 @@ enum os2exec_clase_fallo {
     OS2EXEC_FALLO_LIMITE,
     OS2EXEC_FALLO_COMPARTIDO,
     OS2EXEC_FALLO_LECTURA,
+    OS2EXEC_FALLO_FIRMA,
     OS2EXEC_FALLO_OTRO,
 };
 
 enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e);
+
+/* os2exec_apiret_fallo: the APIRET has no pObjname. */
+#define OS2EXEC_SIN_OBJETO 0xFFFFFFFFu
+
+/*
+ * The APIRET of DosExecPgm for a load failure before the child exists, any
+ * class but OS2EXEC_FALLO_IMPORTACION (D-203 and its precisions of 21 and 22
+ * December 2026), and its pObjname in obj, *obj_len bytes without a zero, or
+ * OS2EXEC_SIN_OBJETO if the APIRET has none: a missing DLL gives 2 with its
+ * name; a file that is not LX or a rejection 193, a file that does not start
+ * with MZ, LX or NE 191, a module open by a writer 32 and a failure of the
+ * device or a corrupt volume 21, each with the full path of the EXE or the
+ * name of the DLL, without extension; a limit 89; anything else 8.
+ */
+uint32_t os2exec_apiret_fallo(const struct os2exec_error *e, char obj[OS2EXEC_MAX_RUTA], uint32_t *obj_len);
+
+/* The full OS/2 path of the module of e, «X:\<dir>\<name>», in ruta; returns its length. */
+uint32_t os2exec_ruta_fallo(const struct os2exec_error *e, char ruta[OS2EXEC_MAX_RUTA]);
+
+/*
+ * The text of the line of COM2 of a 21 (D-203, precision of 22 December
+ * 2026): «<op> <status> <path>», op the operation of files (files.exists,
+ * files.hold or files.read), status its name (IO_ERROR or CORRUPT, which
+ * stay distinct) and the full path that failed (rlen bytes). Writes at most
+ * cap - 1 bytes and a zero into linea; returns the length without the zero.
+ */
+uint32_t os2exec_linea_dispositivo(const char *op, enum os_status st, const char *ruta, uint32_t rlen, char *linea,
+                                   uint32_t cap);
 
 /*
  * Search of the EXE of DosExecPgm (Spec H7, R2; cp1.inf, toc:453; D-291, 3).
@@ -824,12 +859,18 @@ enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e);
  * separated by «;»), in that order. Each candidate is resolved with
  * os2path_resolve (the map of x->ops->drive_volume) and goes to
  * files.exists. Returns 0 with the full OS/2 path for os2exec_crear in boot
- * (*boot_len bytes, at most OS2EXEC_MAX_RUTA - 1), or 2
- * (ERROR_FILE_NOT_FOUND). A file name longer than OS2EXEC_MAX_NOMBRE - 1 is
- * not a candidate.
+ * (*boot_len bytes, at most OS2EXEC_MAX_RUTA - 1). A candidate that is not a
+ * file does not end the search (D-203, precision of 22 December 2026). If no
+ * candidate is a file: 21 (ERROR_NOT_READY) if one failed by the device
+ * (IO_ERROR or CORRUPT from files.exists), with the full path of the first
+ * one that failed so in boot and its status in *falla; otherwise the reason
+ * of the first candidate: 3 for a missing directory, 5 for a directory, 15
+ * for a drive without a volume, 206 for a wildcard, or 2 (also for a file
+ * name longer than OS2EXEC_MAX_NOMBRE - 1, which is not a candidate).
  */
 uint32_t os2exec_buscar_exe(struct os2exec *x, const struct os2path_cwd *cwd, const char *nombre, uint32_t len,
-                            const char *path, uint32_t path_len, char *boot, uint32_t *boot_len);
+                            const char *path, uint32_t path_len, char *boot, uint32_t *boot_len,
+                            enum os_status *falla);
 
 /* The map of letters of x (x->ops->drive_volume, or D-288 without one). */
 struct os2path_map os2exec_mapa(const struct os2exec *x);

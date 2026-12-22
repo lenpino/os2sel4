@@ -63,6 +63,7 @@ static enum os_status fallar(struct os2exec_error *e, enum os_status st, const c
     e->valor = valor;
     e->direccion = 0;
     e->is_exe = 0;
+    e->firma_ajena = 0;
     return st;
 }
 
@@ -287,7 +288,8 @@ static enum os_status leer_modulo(struct os2exec *x, struct os2exec_proc *p, str
  * of the bootfs, D-149; since Spec H10, H10b, «.» is the current directory
  * of p during its creation, D-344, 6). A candidate that its volume does not
  * have (NOT_FOUND, PATH_NOT_FOUND, NO_VOLUME, NAME_RANGE or INVALID_NAME)
- * gives the next one; any other failure ends the search. On OK, *unidad,
+ * gives the next one, and so does a directory in place of a DLL (D-203,
+ * precision of 22 December 2026); any other failure ends the search. On OK, *unidad,
  * *dir and *dlen are the drive and the directory of the file held.
  */
 static enum os_status retener(struct os2exec *x, struct os2exec_proc *p, uint32_t tipo, const char *ruta,
@@ -327,12 +329,11 @@ static enum os_status retener(struct os2exec *x, struct os2exec_proc *p, uint32_
             *dlen = dl;
             return OS_OK;
         }
+        /* files refuses to hold a directory with ACCESS_DENIED (D-334, 5), and MODO_RETENCION
+         * never asks to write: for a DLL it is a directory, which counts as not found. */
         if (st != OS_NOT_FOUND && st != OS_PATH_NOT_FOUND && st != OS_NO_VOLUME && st != OS_NAME_RANGE &&
-            st != OS_INVALID_NAME) {
-            fallar(e, st, det_retencion, ruta, rlen, 0);
-            e->is_exe = tipo == LX_EXE;   /* I-10: pObjname of DosExecPgm on 32 */
-            return st;
-        }
+            st != OS_INVALID_NAME && !(tipo == LX_DLL && st == OS_ACCESS_DENIED))
+            return fallar(e, st, det_retencion, ruta, rlen, 0);
         if (tipo == LX_EXE)
             break;
     }
@@ -447,6 +448,16 @@ static enum os_status objetos_del_modulo(struct os2exec_modulo *m, struct os2exe
 }
 
 /*
+ * D-203, precision of 21 December 2026: 1 if a file of n bytes, n >= 2,
+ * starts with neither «MZ», «LX» nor «NE» (191); a shorter file, or one with
+ * those bytes whatever fails after them, gives 193.
+ */
+static uint32_t firma_ajena(const uint8_t *d, uint32_t n)
+{
+    return n >= 2 && !((d[0] == 'M' && d[1] == 'Z') || (d[0] == 'L' && d[1] == 'X') || (d[0] == 'N' && d[1] == 'E'));
+}
+
+/*
  * Reads the module of the hold into m and checks it: LX, the rejections of
  * D-148 and D-150, its extent and, for a new DLL (nueva), its address in the
  * shared arena; then its objects (D-237). On a failure m keeps no bytes.
@@ -469,6 +480,7 @@ static enum os_status poblar(struct os2exec *x, struct os2exec_proc *p, struct o
     else if (!extension(&m->lx, &menor, &fin))
         st = fallar(e, OS_INVALID_ARGUMENT, "objetos", ruta, rlen, 0);
     if (st != OS_OK) {
+        e->firma_ajena = firma_ajena(m->datos, m->datos_tam);
         reserva_dejar(x, m);
         return st;
     }
@@ -512,8 +524,8 @@ static enum os_status poblar(struct os2exec *x, struct os2exec_proc *p, struct o
  * (an import, or an EXE of the bootfs root) or, for an EXE, a path of the
  * forms of os2exec_cargar.
  */
-static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const char *nombre, size_t len,
-                                uint32_t tipo, uint32_t *idx, struct os2exec_error *e)
+static enum os_status registrar_modulo(struct os2exec *x, struct os2exec_proc *p, const char *nombre, size_t len,
+                                       uint32_t tipo, uint32_t *idx, struct os2exec_error *e)
 {
     char ruta[OS2EXEC_MAX_NOMBRE], unidad = 'D', dir[OS2EXEC_MAX_DIR];
     const char *pdir = dir;
@@ -597,6 +609,21 @@ static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const
     p->retenidos[p->n_retenidos++] = (uint8_t)i;
     *idx = i;
     return OS_OK;
+}
+
+/*
+ * registrar_modulo, and on a failure whether its module is the EXE: the
+ * pObjname of DosExecPgm is the full path of an EXE and the name of a DLL
+ * (I-10; D-203, precisions of 21 and 22 December 2026).
+ */
+static enum os_status registrar(struct os2exec *x, struct os2exec_proc *p, const char *nombre, size_t len,
+                                uint32_t tipo, uint32_t *idx, struct os2exec_error *e)
+{
+    enum os_status st = registrar_modulo(x, p, nombre, len, tipo, idx, e);
+
+    if (st != OS_OK)
+        e->is_exe = tipo == LX_EXE;
+    return st;
 }
 
 /* Registry index of every imported module of mod (registering the new ones). */
@@ -1008,6 +1035,7 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     e->direccion = 0;
     e->unidad = 'D';
     e->is_exe = 0;
+    e->firma_ajena = 0;
     if ((st = registrar(x, p, ruta, len, LX_EXE, &exe, e)) != OS_OK)
         return st;
     if ((st = instanciar(x, p, exe, e)) != OS_OK)
@@ -1027,6 +1055,7 @@ enum os_status os2exec_cargar(struct os2exec *x, struct os2exec_proc *p, const c
     for (i = 0; i < p->n; i++) {
         if ((st = cargar_modulo(x, p, p->inst[i].mod, e)) != OS_OK) {
             e->unidad = x->mod[p->inst[i].mod].unidad;
+            e->is_exe = x->mod[p->inst[i].mod].tipo == LX_EXE;
             return st;
         }
     }
@@ -1098,11 +1127,114 @@ uint32_t os2exec_consultar_mem(const struct os2exec *x, const struct os2exec_pro
     return ERROR_INVALID_ADDRESS;
 }
 
+/* Length of a canonical module name without its extension (D-203: «the name of the module»). */
+static uint32_t sin_extension(const char *m)
+{
+    uint32_t n = 0, punto = 0;
+
+    for (; m[n] != 0; n++) {
+        if (m[n] == '.')
+            punto = n;
+    }
+    return punto != 0 ? punto : n;
+}
+
+uint32_t os2exec_ruta_fallo(const struct os2exec_error *e, char ruta[OS2EXEC_MAX_RUTA])
+{
+    uint32_t n = 3, k;
+
+    ruta[0] = e->unidad;
+    ruta[1] = ':';
+    ruta[2] = '\\';
+    for (k = 0; k < e->dir_len && k < OS2EXEC_MAX_DIR && n + 1 < OS2EXEC_MAX_RUTA; k++)
+        ruta[n++] = e->dir[k];
+    if (e->dir_len > 0 && n + 1 < OS2EXEC_MAX_RUTA)
+        ruta[n++] = '\\';
+    for (k = 0; e->modulo[k] != 0 && n + 1 < OS2EXEC_MAX_RUTA; k++)
+        ruta[n++] = e->modulo[k];
+    return n;
+}
+
+uint32_t os2exec_apiret_fallo(const struct os2exec_error *e, char obj[OS2EXEC_MAX_RUTA], uint32_t *obj_len)
+{
+    uint32_t apiret, k;
+
+    *obj_len = OS2EXEC_SIN_OBJETO;
+    switch (os2exec_clase_fallo(e)) {
+    case OS2EXEC_FALLO_MODULO:
+        /* A DLL that does not exist: 2 with the name of the module without extension (D-203). */
+        for (k = 0; k < sin_extension(e->modulo); k++)
+            obj[k] = e->modulo[k];
+        *obj_len = k;
+        return ERROR_FILE_NOT_FOUND;
+    case OS2EXEC_FALLO_FORMATO:
+    case OS2EXEC_FALLO_RECHAZO:
+        apiret = ERROR_BAD_EXE_FORMAT;   /* D-203; a rejection of the loader, provisional */
+        break;
+    case OS2EXEC_FALLO_FIRMA:
+        apiret = ERROR_INVALID_EXE_SIGNATURE;   /* precision of 21 December 2026 */
+        break;
+    case OS2EXEC_FALLO_COMPARTIDO:
+        apiret = ERROR_SHARING_VIOLATION;   /* Spec H10, H10a (D-343, 5); I-10 */
+        break;
+    case OS2EXEC_FALLO_LECTURA:
+        apiret = ERROR_NOT_READY;   /* provisional (precisions of 21 and 22 December 2026) */
+        break;
+    case OS2EXEC_FALLO_LIMITE:
+        return ERROR_NO_PROC_SLOTS;
+    default:
+        return ERROR_NOT_ENOUGH_MEMORY;
+    }
+    /* The full path of the EXE, on its drive (H10a) and in its directory (H10b); the name of a DLL
+     * without its extension (precisions of 21 and 22 December 2026; x9 of the first session). */
+    if (e->is_exe) {
+        *obj_len = os2exec_ruta_fallo(e, obj);
+    } else {
+        for (k = 0; k < sin_extension(e->modulo); k++)
+            obj[k] = e->modulo[k];
+        *obj_len = k;
+    }
+    return apiret;
+}
+
+/* Appends the text s to linea (cap bytes), from *n; returns the new length. */
+static uint32_t anadir(char *linea, uint32_t cap, uint32_t n, const char *s, uint32_t len)
+{
+    uint32_t k;
+
+    for (k = 0; k < len && n + 1 < cap; k++)
+        linea[n++] = s[k];
+    return n;
+}
+
+uint32_t os2exec_linea_dispositivo(const char *op, enum os_status st, const char *ruta, uint32_t rlen, char *linea,
+                                   uint32_t cap)
+{
+    const char *nombre = os_status_name(st);
+    uint32_t n = 0, k;
+
+    if (cap == 0)
+        return 0;
+    for (k = 0; op[k] != 0; k++)
+        ;
+    n = anadir(linea, cap, n, op, k);
+    n = anadir(linea, cap, n, " ", 1);
+    for (k = 0; nombre[k] != 0; k++)
+        ;
+    n = anadir(linea, cap, n, nombre, k);
+    n = anadir(linea, cap, n, " ", 1);
+    n = anadir(linea, cap, n, ruta, rlen);
+    linea[n] = 0;
+    return n;
+}
+
 enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e)
 {
-    /* Spec H10, H10a: a failure of files.read (device, volume) is never memory
-     * (D-343, precision of 18 December 2026); a reply longer than asked is internal. */
-    if (e->detalle == det_lectura && e->estado != OS_INTERNAL)
+    /* Spec H10, H10a: a failure of the device or a corrupt volume is never memory
+     * (D-343, precision of 18 December 2026), in files.read and, since the maintenance
+     * after H10c, in files.hold (D-203, precision of 22 December 2026). */
+    if ((e->detalle == det_lectura || e->detalle == det_retencion) &&
+        (e->estado == OS_IO_ERROR || e->estado == OS_CORRUPT))
         return OS2EXEC_FALLO_LECTURA;
     switch (e->estado) {
     case OS_NOT_FOUND:
@@ -1112,6 +1244,8 @@ enum os2exec_clase_fallo os2exec_clase_fallo(const struct os2exec_error *e)
             return OS2EXEC_FALLO_IMPORTACION;
         return OS2EXEC_FALLO_OTRO;
     case OS_INVALID_ARGUMENT:
+        if (e->firma_ajena)
+            return OS2EXEC_FALLO_FIRMA;   /* D-203, precision of 21 December 2026: 191 */
         return e->detalle == det_lx ? OS2EXEC_FALLO_FORMATO : OS2EXEC_FALLO_RECHAZO;
     case OS_NO_MEMORY:
         return OS2EXEC_FALLO_MEMORIA;

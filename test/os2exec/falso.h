@@ -41,9 +41,10 @@ extern int falso_task_falla;
 extern int falso_install_falla;   /* objects.install fails at this index (+1), 0 never */
 extern int falso_inherit_falla;   /* Spec H7, R3: objects.inherit fails (QUOTA_EXCEEDED) */
 /* Spec H7, R1 (D-289): files.hold, apart from falso_log («<proc> <mode> <path>;»), its
- * calls, and the call (from 1) that fails with BUSY (0 never). */
+ * calls, and the call (from 1) that fails with falso_hold_st (BUSY by default; 0 never). */
 extern char falso_retenciones[1024];
 extern int falso_holds, falso_hold_falla;
+extern enum os_status falso_hold_st;
 /* Spec S10, R7: vmctl.reserve at this address gives NO_MEMORY (0 never). */
 extern uint32_t falso_reserva_falla;
 /* task.create_thread gives NO_MEMORY if set. */
@@ -122,5 +123,14 @@ uint8_t *falso_mem(uint64_t proc, uint32_t addr, uint32_t size);
 /* files.exists (Spec H7, R2): «;<path>;» per existing path, and the queries made. */
 extern const char *falso_existentes;
 extern char falso_consultas[1024];
+/*
+ * D-203, precision of 22 December 2026 (maintenance after H10c), «;<path>;»
+ * each: falso_directorios are directories (files.exists gives dir = 1 and
+ * files.hold ACCESS_DENIED, D-334, 5); falso_sin_directorio have no parent
+ * directory (files.exists gives PATH_NOT_FOUND); falso_existe_falla fail in
+ * files.exists with falso_existe_falla_st (IO_ERROR by default), a device.
+ */
+extern const char *falso_directorios, *falso_sin_directorio, *falso_existe_falla;
+extern enum os_status falso_existe_falla_st;
 
 #endif /* FALSO_H */

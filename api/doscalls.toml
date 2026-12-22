@@ -699,7 +699,9 @@ params = [
 # DosExecPgm (Spec H7, R2; D-26, D-203, D-290, D-291): the block of pName,
 # pArg and pEnv goes in the window (monitor.exec_block); the APIRET is the
 # output apiret (D-291, 4). pObjname is written with any APIRET, up to
-# cbObjname; pRes only with 0. on_bad_pointer = "error" (487), provisional:
+# cbObjname, which os2 receives as the capacity of the segment and so keeps
+# cbObjname - 1 bytes and a zero (D-203, precision of 21 December 2026); pRes
+# only with 0. on_bad_pointer = "error" (487), provisional:
 # ArcaOS was not observed with an invalid pointer. LARGO (block over 16 KB,
 # a technical limit of os2sel4) gives 8, a provisional APIRET (D-290, 5).
 [[export]]

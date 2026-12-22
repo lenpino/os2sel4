@@ -1,0 +1,56 @@
+# Classified differences between the probes of the ArcaOS sessions before
+# H10c and the contrast image h10mx (Spec H10, «Maintenance after H10c», item
+# 3; D-203, precisions of 21 and 22 December 2026). Read by
+# scripts/h10mx_contrastar.py: every difference must match one rule, and
+# every rule must match at least one difference.
+#
+# Keys: sonda, caso and campo are fnmatch patterns (caso may be a list);
+# arcaos and os2sel4, when present, are the exact values. Classes:
+#   entorno       the machine or the environment of the run, not the system
+#   provisional   a provisional entry of the map (precision 7 of D-344): the
+#                 case is not contrasted
+#   precondicion  the state before the case is not the one of ArcaOS: the
+#                 case is not contrasted
+#   no_ejecutado  the image does not run the case: the case is not
+#                 contrasted
+#   basura        on a failure ArcaOS writes an unrelated value into an
+#                 output; os2sel4 leaves the output as it was
+#   defecto       a defect of fidelity: os2sel4 differs from ArcaOS where it
+#                 should not, with its destination in the report
+
+# Rules are tried in order; the first that matches classifies.
+
+[[diferencia]]
+caso = ["cabecera", "fin_a", "x13.*", "d1*", "d2*"]
+campo = "*"
+os2sel4 = "(falta)"
+clase = "no_ejecutado"
+motivo = "The mode «a» of H10EXE2 and H10EXE3 (drive A: without a diskette, a second «cabecera», the cases x13, d1, d1b, d1c and d2, and «fin_a»): the image has no drive A: and does not run it. The device failure is covered by the cases «l» of H10MX.EXE and by the host tests (test/os2exec/test_arranque.c, fallas_d203)."
+
+[[diferencia]]
+caso = "cabecera"
+campo = "cpu1_*"
+clase = "entorno"
+motivo = "CPUID of the VirtualBox VM of ArcaOS and of the VMware Fusion VM of B."
+
+[[diferencia]]
+caso = "prep"
+campo = "mkdir*"
+arcaos = "0"
+os2sel4 = "1"
+clase = "provisional"
+motivo = "DosCreateDir is a provisional entry (precision 7 of D-344) and gives 1; scripts/h10mx.py creates those directories on the disk beforehand."
+
+[[diferencia]]
+caso = "*"
+campo = "code_terminate"
+os2sel4 = "0xEEEEEEEE"
+clase = "basura"
+motivo = "On a failure ArcaOS writes into codeTerminate, 0 in most cases and 0xFFE0 in x1b; os2sel4 does not write RESULTCODES unless the call returns 0 (D-203), so the fill of pc_exec stays."
+
+[[diferencia]]
+caso = "*"
+campo = "code_result"
+os2sel4 = "0xEEEEEEEE"
+clase = "basura"
+motivo = "On a failure ArcaOS writes an unrelated value into codeResult (0xA1D0 and 0xFFFF in the first session, 0x1518 in the second); os2sel4 does not write RESULTCODES unless the call returns 0 (D-203)."

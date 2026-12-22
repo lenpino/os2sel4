@@ -725,12 +725,15 @@ static void entorno_del_hijo(void)
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
+static enum os_status falla_busqueda;   /* the status of files of a 21 of the last search */
+
 static uint32_t buscar_en(const struct os2path_cwd *cwd, const char *nombre, const char *path, char *boot)
 {
     uint32_t n = 0, r;
 
     falso_consultas[0] = 0;
-    r = os2exec_buscar_exe(&x, cwd, nombre, (uint32_t)strlen(nombre), path, (uint32_t)strlen(path), boot, &n);
+    r = os2exec_buscar_exe(&x, cwd, nombre, (uint32_t)strlen(nombre), path, (uint32_t)strlen(path), boot, &n,
+                           &falla_busqueda);
     boot[n] = 0;
     return r;
 }
@@ -781,8 +784,9 @@ static void busqueda_del_exe(void)
     CHECK(strcmp(b, "D:\\HIJOS.EXE") == 0);
     /* Any extension is acceptable, and none is added. */
     CHECK_EQ(buscar("HIJOS", "D:\\", b), 2);
-    /* A name that no volume can have, and an empty one. */
-    CHECK_EQ(buscar("Q:\\HIJOS.EXE", "D:\\", b), 2);
+    /* A name that no volume can have (a drive without a volume: 15 since the maintenance after H10c,
+     * D-203, precision of 21 December 2026), and an empty one. */
+    CHECK_EQ(buscar("Q:\\HIJOS.EXE", "D:\\", b), 15);
     CHECK_EQ(buscar("", "D:\\", b), 2);
     /* Spec H10, H10b: relative names and subdirectories, from C:\ and from another current directory. */
     CHECK_EQ(buscar("SUB\\KID.EXE", "", b), 0);
@@ -804,6 +808,67 @@ static void busqueda_del_exe(void)
     CHECK_EQ(buscar_en(&cwd, "SUB\\KID", "", b), 2);                 /* no extension is added (H10 R1) */
     CHECK_EQ(buscar_en(&cwd, "..\\..\\..\\KID.EXE", "", b), 2);  /* above the root */
     falso_existentes = "";
+}
+
+/*
+ * The reason of a search that finds no file (D-203, precisions of 21 and 22
+ * December 2026): the search goes on after a candidate that is not a file;
+ * then 21 with the full path of the first candidate that failed by the
+ * device, or the reason of the first candidate.
+ */
+static void busqueda_razones(void)
+{
+    char b[OS2EXEC_MAX_RUTA];
+
+    preparar();
+    falso_existentes = ";/bootfs/PROG.EXE;";
+    falso_directorios = ";/ram/PROG.EXE;";
+    /* A directory with the name of the program in the current directory, the file in PATH: the one of PATH. */
+    CHECK_EQ(buscar("PROG.EXE", "D:\\", b), 0);
+    CHECK(strcmp(b, "D:\\PROG.EXE") == 0);
+    CHECK(strcmp(falso_consultas, "/ram/PROG.EXE;/bootfs/PROG.EXE;") == 0);
+    /* Without the file in PATH: 5, the reason of the first candidate; qualified, the only candidate. */
+    CHECK_EQ(buscar("PROG.EXE", "", b), 5);
+    CHECK_EQ(buscar("PROG.EXE", "E:\\", b), 5);
+    CHECK_EQ(buscar("C:\\PROG.EXE", "D:\\", b), 5);
+    CHECK(strcmp(falso_consultas, "/ram/PROG.EXE;") == 0);
+    /* A wildcard: 206, without a query. */
+    CHECK_EQ(buscar("PRO?.EXE", "D:\\", b), 206);
+    CHECK_EQ(buscar("D:\\*.EXE", "", b), 206);
+    CHECK(strcmp(falso_consultas, "") == 0);
+    /* A drive without a volume: 15; a missing directory: 3, relative or qualified. */
+    CHECK_EQ(buscar("Q:\\PROG.EXE", "D:\\", b), 15);
+    falso_sin_directorio = ";/ram/NODIR/X.EXE;/bootfs/NODIR/X.EXE;";
+    CHECK_EQ(buscar("NODIR\\X.EXE", "D:\\", b), 3);
+    CHECK(strcmp(falso_consultas, "/ram/NODIR/X.EXE;/bootfs/NODIR/X.EXE;") == 0);
+    CHECK_EQ(buscar("C:\\NODIR\\X.EXE", "", b), 3);
+    /* The reason is the one of the first candidate: a PATH entry without the directory leaves a 2. */
+    falso_sin_directorio = ";/bootfs/NADA.EXE;";
+    CHECK_EQ(buscar("NADA.EXE", "D:\\", b), 2);
+    /* No .EXE is added (H10 R1). */
+    CHECK_EQ(buscar("PROG", "D:\\", b), 2);
+    falso_sin_directorio = "";
+    falso_directorios = "";
+
+    /* A device failure in a PATH entry: with the file in a later entry, it runs. */
+    falso_existe_falla = ";/disk/PROG.EXE;/disk/SUB/PROG.EXE;";
+    CHECK_EQ(buscar("PROG.EXE", "E:\\;D:\\", b), 0);
+    CHECK(strcmp(b, "D:\\PROG.EXE") == 0);
+    CHECK_EQ(falla_busqueda, OS_OK);
+    /* Without it: 21 with the full path of the first candidate that failed so, and its status. */
+    CHECK_EQ(buscar("PROG.EXE", "E:\\SUB;E:\\", b), 21);
+    CHECK(strcmp(b, "E:\\SUB\\PROG.EXE") == 0);
+    CHECK_EQ(falla_busqueda, OS_IO_ERROR);
+    CHECK(strcmp(falso_consultas, "/ram/PROG.EXE;/disk/SUB/PROG.EXE;/disk/PROG.EXE;") == 0);
+    falso_existe_falla_st = OS_CORRUPT;
+    CHECK_EQ(buscar("E:\\PROG.EXE", "D:\\", b), 21);
+    CHECK(strcmp(b, "E:\\PROG.EXE") == 0);
+    CHECK_EQ(falla_busqueda, OS_CORRUPT);
+    /* A device failure in the current directory wins over the 2 of the other candidates. */
+    falso_existe_falla = ";/ram/NADA.EXE;";
+    CHECK_EQ(buscar("NADA.EXE", "D:\\", b), 21);
+    CHECK(strcmp(b, "C:\\NADA.EXE") == 0);
+    falso_existe_falla = "";
 }
 
 /* --- Spec H7, R1: the modules of a process for files (D-288, D-289) ----------------------------- */
@@ -1719,7 +1784,7 @@ static void carga_por_files(void)
     uso = x.reserva_uso;
     /* An invalid LX, a missing DLL and a missing import. */
     falla_sin_rastro("MALO.EXE", OS_INVALID_ARGUMENT, "LX", OS2EXEC_FALLO_FORMATO, uso);
-    CHECK_EQ(err.is_exe, 0);   /* I-10: only the hold of the EXE sets it */
+    CHECK_EQ(err.is_exe, 1);   /* since the maintenance after H10c, every failure of the EXE sets it */
     falla_sin_rastro("PNOMOD.EXE", OS_NOT_FOUND, "módulo", OS2EXEC_FALLO_MODULO, uso);
     CHECK(strcmp(err.modulo, "AUSENTE.DLL") == 0);
     uso = x.reserva_uso;
@@ -1820,6 +1885,156 @@ static void carga_por_files(void)
     CHECK_EQ(falso_retenidas(0), 0);
 }
 
+/*
+ * D-203, precisions of 21 and 22 December 2026 (maintenance after H10c): 191
+ * or 193 by the first bytes, 21 for IO_ERROR or CORRUPT in files.hold and
+ * files.read, a directory in place of a DLL, the APIRET and pObjname of
+ * DosExecPgm (os2exec_apiret_fallo) and the line of COM2 of a 21; no hold is
+ * left after a failure (falla_sin_rastro).
+ */
+static void apiret_y_objeto(uint32_t apiret, const char *obj)
+{
+    char o[OS2EXEC_MAX_RUTA];
+    uint32_t n = 0;
+
+    CHECK_EQ(os2exec_apiret_fallo(&err, o, &n), apiret);
+    if (obj == NULL) {
+        CHECK_EQ(n, OS2EXEC_SIN_OBJETO);
+        return;
+    }
+    CHECK(n != OS2EXEC_SIN_OBJETO && n == strlen(obj) && memcmp(o, obj, n) == 0);
+    if (n == OS2EXEC_SIN_OBJETO || n != strlen(obj) || memcmp(o, obj, n) != 0)
+        printf("  objeto: %.*s, se espera %s\n", n == OS2EXEC_SIN_OBJETO ? 0 : (int)n, o, obj);
+}
+
+static void linea_dispositivo(const char *esperada)
+{
+    char ruta[OS2EXEC_MAX_RUTA], linea[160];
+    uint32_t n = os2exec_ruta_fallo(&err, ruta);
+
+    CHECK_EQ(os2exec_linea_dispositivo(err.detalle, err.estado, ruta, n, linea, sizeof linea), strlen(esperada));
+    CHECK(strcmp(linea, esperada) == 0);
+    if (strcmp(linea, esperada) != 0)
+        printf("  línea: %s, se espera %s\n", linea, esperada);
+}
+
+static void fallas_d203(void)
+{
+    static const char *const lp_ed[] = { "E:\\", "D:\\", 0 };
+    static const struct {
+        const char *nombre;
+        const char *datos;
+        size_t tam;
+        uint32_t apiret;
+    } firmas[] = {
+        { "FLX.EXE", "LX\0\0\0\0\0\0", 8, 193 }, { "FNE.EXE", "NE\0\0\0\0\0\0", 8, 193 },
+        { "FMZ.EXE", "MZ", 2, 193 }, { "FUNO.EXE", "M", 1, 193 }, { "FCERO.EXE", "", 0, 193 },
+        { "FABC.EXE", "abcdefghijklmnop", 16, 191 }, { "FZM.EXE", "ZM\0\0", 4, 191 },
+        { "FMX.EXE", "Mx\0\0", 4, 191 },
+    };
+    struct os2exec_proc *p = 0;
+    char ruta[16];
+    uint32_t uso, i, lecturas_exe;
+    char linea[8];
+
+    /* 193 for a file that starts with MZ, LX or NE, or of 0 or 1 byte; 191 for another of 2 bytes or more:
+     * the full path of the EXE in pObjname. */
+    preparar_h10a(lp_ed, FALSO_RESERVA);
+    for (i = 0; i < sizeof firmas / sizeof firmas[0]; i++)
+        falso_agregar(firmas[i].nombre, (const uint8_t *)firmas[i].datos, firmas[i].tam);
+    uso = x.reserva_uso;
+    for (i = 0; i < sizeof firmas / sizeof firmas[0]; i++) {
+        falla_sin_rastro(firmas[i].nombre, OS_INVALID_ARGUMENT, "LX",
+                         firmas[i].apiret == 191 ? OS2EXEC_FALLO_FIRMA : OS2EXEC_FALLO_FORMATO, uso);
+        CHECK_EQ(err.is_exe, 1);
+        snprintf(ruta, sizeof ruta, "D:\\%s", firmas[i].nombre);
+        apiret_y_objeto(firmas[i].apiret, ruta);
+    }
+    /* The same rule for a DLL, whose pObjname is its name without extension. */
+    falso_agregar("AUSENTE.DLL", (const uint8_t *)"abcdefgh", 8);
+    falla_sin_rastro("PNOMOD.EXE", OS_INVALID_ARGUMENT, "LX", OS2EXEC_FALLO_FIRMA, SIN_USO);
+    CHECK_EQ(err.is_exe, 0);
+    CHECK(strcmp(err.modulo, "AUSENTE.DLL") == 0);
+    apiret_y_objeto(191, "AUSENTE");
+
+    /* A directory in place of a DLL: the search goes on to the next entry of LIBPATH. */
+    preparar_h10a(lp_ed, FALSO_RESERVA);
+    falso_directorios = ";/disk/NLS.DLL;";
+    CHECK_EQ(crear("HELLO.EXE", &config, &p), OS_OK);
+    CHECK(strstr(falso_retenciones, "/disk/NLS.DLL;") != NULL && strstr(falso_retenciones, "/bootfs/NLS.DLL;") != NULL);
+    if (p != 0)
+        CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+    /* Without another entry that has it: not found, 2 with the name of the module. */
+    falso_directorios = ";/disk/AUSENTE.DLL;";
+    falla_sin_rastro("PNOMOD.EXE", OS_NOT_FOUND, "módulo", OS2EXEC_FALLO_MODULO, SIN_USO);
+    apiret_y_objeto(2, "AUSENTE");
+    falso_directorios = "";
+
+    /* IO_ERROR and CORRUPT in files.hold: 21, for the EXE (its full path) and for a DLL (its name). */
+    preparar_h10a(lp_ed, FALSO_RESERVA);
+    falso_hold_st = OS_IO_ERROR;
+    falso_hold_falla = 1;
+    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.hold", OS2EXEC_FALLO_LECTURA, 0);
+    CHECK_EQ(err.is_exe, 1);
+    apiret_y_objeto(21, "D:\\HELLO.EXE");
+    linea_dispositivo("files.hold IO_ERROR D:\\HELLO.EXE");
+    falso_hold_st = OS_CORRUPT;
+    falso_holds = 0;
+    falso_hold_falla = 2;
+    falla_sin_rastro("HELLO.EXE", OS_CORRUPT, "files.hold", OS2EXEC_FALLO_LECTURA, SIN_USO);
+    CHECK_EQ(err.is_exe, 0);
+    apiret_y_objeto(21, err.modulo[0] == 'N' ? "NLS" : "DOSCALLS");
+    CHECK(strstr(err.modulo, ".DLL") != NULL);
+    falso_hold_falla = 0;
+    falso_hold_st = OS_BUSY;
+    /* A hold refused by a writer stays 32: the full path of the EXE, the name of a DLL (x9). */
+    falso_escritores = ";/bootfs/NLS.DLL;";
+    falla_sin_rastro("HELLO.EXE", OS_BUSY, "files.hold", OS2EXEC_FALLO_COMPARTIDO, SIN_USO);
+    apiret_y_objeto(32, "NLS");
+    falso_escritores = ";/bootfs/HELLO.EXE;";
+    falla_sin_rastro("HELLO.EXE", OS_BUSY, "files.hold", OS2EXEC_FALLO_COMPARTIDO, SIN_USO);
+    apiret_y_objeto(32, "D:\\HELLO.EXE");
+    falso_escritores = "";
+
+    /* IO_ERROR and CORRUPT in files.read: 21, distinct from memory, for the EXE and for a DLL. */
+    preparar_h10a(lp_ed, FALSO_RESERVA);
+    uso = x.reserva_uso;
+    falso_lecturas = 0;
+    falso_lectura_falla = 1;
+    falla_sin_rastro("HELLO.EXE", OS_IO_ERROR, "files.read", OS2EXEC_FALLO_LECTURA, uso);
+    apiret_y_objeto(21, "D:\\HELLO.EXE");
+    linea_dispositivo("files.read IO_ERROR D:\\HELLO.EXE");
+    lecturas_exe = trozos("HELLO.EXE", 440);
+    falso_lectura_st = OS_CORRUPT;
+    falso_lecturas = 0;
+    falso_lectura_falla = (int)lecturas_exe + 1;   /* the first read after the EXE: a DLL */
+    falla_sin_rastro("HELLO.EXE", OS_CORRUPT, "files.read", OS2EXEC_FALLO_LECTURA, SIN_USO);
+    CHECK_EQ(err.is_exe, 0);
+    CHECK(strstr(err.modulo, ".DLL") != NULL);
+    falso_lectura_falla = 0;
+    falso_lectura_st = OS_IO_ERROR;
+    /* Another status of files.read (a broken protocol) is not a device: 8, as before. */
+    falso_lectura_st = OS_NOT_FOUND;
+    falso_lecturas = 0;
+    falso_lectura_falla = 1;
+    falla_sin_rastro("HELLO.EXE", OS_NOT_FOUND, "files.read", OS2EXEC_FALLO_OTRO, SIN_USO);
+    apiret_y_objeto(8, NULL);
+    falso_lectura_falla = 0;
+    falso_lectura_st = OS_IO_ERROR;
+
+    /* The line of COM2: cut at its capacity, always with a zero. */
+    CHECK_EQ(os2exec_linea_dispositivo("files.read", OS_IO_ERROR, "E:\\X.EXE", 8, linea, sizeof linea), 7);
+    CHECK(strcmp(linea, "files.r") == 0);
+    CHECK_EQ(os2exec_linea_dispositivo("files.exists", OS_CORRUPT, "C:\\A", 4, linea, 0), 0);
+    /* A limit and memory have no pObjname. */
+    err.estado = OS_QUOTA_EXCEEDED;
+    err.detalle = "procesos";
+    apiret_y_objeto(89, NULL);
+    err.estado = OS_NO_MEMORY;
+    apiret_y_objeto(8, NULL);
+    CHECK_EQ(falso_retenidas(0), 0);
+}
+
 void pruebas_arranque(void)
 {
     PRUEBA(desplazamientos);
@@ -1843,5 +2058,7 @@ void pruebas_arranque(void)
     PRUEBA(modulos_para_files);
     PRUEBA(entorno_del_hijo);
     PRUEBA(busqueda_del_exe);
+    PRUEBA(busqueda_razones);
     PRUEBA(carga_por_files);
+    PRUEBA(fallas_d203);
 }

@@ -11,7 +11,8 @@
  *             the handle 1 it inherits and ends with 1; its VIOCALLS.DLL and
  *             KBDCALLS.DLL come from D: through LIBPATH
  *   escritor  E:\H10ADOS.EXE open for writing by H10A: 32 (D-343, 5)
- *   malo      E:\MALO.EXE, a file that is not LX: 193
+ *   malo      E:\MALO.EXE, a text that is not LX: 191 since the maintenance
+ *             after H10c (D-203, precision of 21 December 2026; 193 before)
  *   sin_dll   E:\H10ANOD.EXE, which imports a DLL that no volume has: 2
  *   falla     E:\FALLA.EXE, whose second sector the device refuses to read
  *             (OS2_FILES_FALLA_LECTURA): the documented failure of a read

@@ -293,19 +293,27 @@ out = [
 # (D-292, 3). The transport answers OK; the APIRET of the API is apiret
 # (D-291, 4), and errors lists the values it may carry. With apiret != 0,
 # objname holds the object of D-203 (the name as invoked, the full path or the
-# module); the map copies it up to cbObjname and does not write RESULTCODES.
+# module); objname_cap is cbObjname, so os2 keeps cbObjname - 1 bytes and
+# a zero (D-203, precision of 21 December 2026); the map copies objname and
+# does not write RESULTCODES.
 # flag: EXEC_SYNC (0) defers the reply until the child ends (codes of its
 # end); EXEC_ASYNC (1) and EXEC_ASYNCRESULT (2) answer at once with the PID in
 # code_terminate and 0 in code_result. The deferred reply carries no objname.
 # ERROR_SHARING_VIOLATION (Spec H10, H10a; D-343, 5): a writer has the EXE or
-# one of its DLLs open when the loader holds it.
+# one of its DLLs open when the loader holds it. Since the maintenance after
+# H10c (D-203, precisions of 21 and 22 December 2026): ERROR_PATH_NOT_FOUND,
+# ERROR_ACCESS_DENIED, ERROR_INVALID_DRIVE and ERROR_FILENAME_EXCED_RANGE
+# from the search, ERROR_INVALID_EXE_SIGNATURE for a file that does not
+# start with MZ, LX or NE, and ERROR_NOT_READY for a device failure.
 [[op]]
 name = "exec_pgm"
 id = 14
 reply = true
 deferred = true
 errors = ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND", "ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
-          "ERROR_NO_PROC_SLOTS", "ERROR_BAD_EXE_FORMAT", "ERROR_SHARING_VIOLATION"]
+          "ERROR_NO_PROC_SLOTS", "ERROR_BAD_EXE_FORMAT", "ERROR_SHARING_VIOLATION", "ERROR_PATH_NOT_FOUND",
+          "ERROR_ACCESS_DENIED", "ERROR_INVALID_DRIVE", "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_EXE_SIGNATURE",
+          "ERROR_NOT_READY"]
 in = [
   { name = "flag",  type = "u32" },
   { name = "block", type = "bytes", max = 16384, window = true },

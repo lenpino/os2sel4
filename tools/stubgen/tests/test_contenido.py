@@ -324,7 +324,11 @@ class Contenido(unittest.TestCase):
             "os2proc.exec_pgm": (14, True, ["ERROR_INVALID_FUNCTION", "ERROR_FILE_NOT_FOUND",   # Spec H7, R2
                                             "ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA", "ERROR_NO_PROC_SLOTS",
                                             "ERROR_BAD_EXE_FORMAT",
-                                            "ERROR_SHARING_VIOLATION"]),   # Spec H10, H10a (D-343, 5)
+                                            "ERROR_SHARING_VIOLATION",   # Spec H10, H10a (D-343, 5)
+                                            # D-203, precisions of 21 and 22 December 2026 (maintenance after H10c)
+                                            "ERROR_PATH_NOT_FOUND", "ERROR_ACCESS_DENIED", "ERROR_INVALID_DRIVE",
+                                            "ERROR_FILENAME_EXCED_RANGE", "ERROR_INVALID_EXE_SIGNATURE",
+                                            "ERROR_NOT_READY"]),
             "os2proc.wait_child": (15, True, ["ERROR_NOT_ENOUGH_MEMORY", "ERROR_INVALID_DATA",
                                               "ERROR_WAIT_NO_CHILDREN", "ERROR_CHILD_NOT_COMPLETE"]),
             "os2proc.kill_process": (16, True, ["ERROR_INVALID_DATA", "ERROR_INVALID_PROCID"]),

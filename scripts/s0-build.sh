@@ -649,6 +649,22 @@ $WCC -i="$ROOT/test/h10" -i="$ROOT/guest/h6" -fo="$OBJ/h10c/h10c.o" "$ROOT/test/
 link h10c/H10C.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10c/h10c.o" "file $OBJ/h10/h10.o" "$LIB" \
     "@$ROOT/test/h10/h10.lnk" "library $ROOT/out/guest/TEXT32.LIB"
 
+# The contrast image h10mx (maintenance after H10c, item 3; test/h10mx/README.md),
+# for os2sel4 only, into out/s0/h10mx/: H10MX.EXE (bootfs), and H10EXE3M.EXE,
+# the unchanged source test/h10pc2/h10exe3.c built for os2sel4. os2sel4 has
+# no DosError and no DosLoadModule, which only its mode «a» calls: the macros
+# give them the names of the substitutes of test/h10mx/sustituto.c, so the
+# binary has no import of them. New binaries only (D-293).
+MX="$ROOT/test/h10mx"
+mkdir -p "$OUT/h10mx" "$OBJ/h10mx"
+$WCC -i="$ROOT/test/h10" -fo="$OBJ/h10mx/h10mx.o" "$MX/h10mx.c"
+link h10mx/H10MX.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10mx/h10mx.o" "$LIB" "@$ROOT/test/h10/h10.lnk"
+MXWCC="$PCWCC -i=$P2 -dDosError=MxDosError -dDosLoadModule=MxDosLoadModule"
+$MXWCC -fo="$OBJ/h10mx/h10exe3.o" "$P2/h10exe3.c"
+$MXWCC -fo="$OBJ/h10mx/sustituto.o" "$MX/sustituto.c"
+link h10mx/H10EXE3M.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10mx/h10exe3.o" "file $OBJ/h10mx/sustituto.o" \
+    "file $PCO/h10pc.o" "file $OBJ/h10/h10.o" "$LIB" "@$ROOT/test/h10/h10.lnk" "@$PC/h10pc.lnk"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

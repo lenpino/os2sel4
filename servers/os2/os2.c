@@ -1668,15 +1668,21 @@ uint32_t os2proc_find_close(const struct gen_caller *caller, uint32_t hdir)
  */
 static uint8_t copia_bloque[16384];
 
-/* objname for the guest (D-203): s, n bytes, and its zero, cut at cap. */
+/*
+ * objname for the guest (D-203, precision of 21 December 2026): s, n bytes,
+ * and its zero, cut at cap (cbObjname): at most cap - 1 bytes and the zero;
+ * nothing with cap 0.
+ */
 static void poner_objeto(uint8_t *obj, uint32_t cap, uint32_t *len, const char *s, uint32_t n)
 {
     uint32_t i;
 
-    for (i = 0; i < n && i < cap; i++)
+    *len = 0;
+    if (cap == 0)
+        return;
+    for (i = 0; i < n && i + 1 < cap; i++)
         obj[i] = (uint8_t)s[i];
-    if (i < cap)
-        obj[i++] = 0;
+    obj[i++] = 0;
     *len = i;
 }
 
@@ -1690,35 +1696,16 @@ static void log_execpgm_falla(uint32_t apiret, const char *detalle)
 }
 
 /*
- * objname for the guest: the full OS/2 path of the module of a failed load,
- * «X:\\<dir>\\<name>» (D-203 for 193; Spec H10, H10a: its drive; H10b: its
- * directory; I-10: also for 32 on the EXE).
+ * The line of a 21 (D-203, precision of 22 December 2026): the operation of
+ * files, its status, IO_ERROR or CORRUPT, which stay distinct in COM2, and
+ * the full path that failed (n bytes; lib/os2exec composes the text).
  */
-static void objeto_ruta_completa(const struct os2exec_error *e, uint8_t *objname, uint32_t objname_cap,
-                                 uint32_t *objname_len)
+static void log_execpgm_dispositivo(const char *op, enum os_status st, const char *ruta, uint32_t n)
 {
-    char ruta[OS2EXEC_MAX_RUTA] = { e->unidad, ':', '\\' };
-    uint32_t n = 3, k;
+    char linea[16 + OS2EXEC_MAX_RUTA + 32];
 
-    for (k = 0; k < e->dir_len && k < OS2EXEC_MAX_DIR && n + 1 < sizeof ruta; k++)
-        ruta[n++] = e->dir[k];
-    if (e->dir_len > 0 && n + 1 < sizeof ruta)
-        ruta[n++] = '\\';
-    for (k = 0; e->modulo[k] != 0 && n + 1 < sizeof ruta; k++)
-        ruta[n++] = e->modulo[k];
-    poner_objeto(objname, objname_cap, objname_len, ruta, n);
-}
-
-/* Length of a canonical module path without its extension (D-203: «the name of the module»). */
-static uint32_t sin_extension(const char *m)
-{
-    uint32_t n = 0, punto = 0;
-
-    for (; m[n] != 0; n++) {
-        if (m[n] == '.')
-            punto = n;
-    }
-    return punto != 0 ? punto : n;
+    (void)os2exec_linea_dispositivo(op, st, ruta, n, linea, sizeof linea);
+    log_execpgm_falla(ERROR_NOT_READY, linea);
 }
 
 /*
@@ -1948,9 +1935,10 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     const uint8_t *path = 0;
     char boot[OS2EXEC_MAX_RUTA], vista[OS2EXEC_MAX_RUTA];
     const char *dir_padre = 0;
-    uint32_t path_len = 0, boot_len = 0, vista_len = 0, i, r, pid;
+    uint32_t path_len = 0, boot_len = 0, vista_len = 0, i, r, pid, n;
     uint64_t ficha;
-    enum os_status st;
+    enum os_status st, falla = OS_OK;
+    char obj[OS2EXEC_MAX_RUTA];
 #ifdef OS2_MEDIDAS
     uint64_t desde = ahora(), fin;
 
@@ -1997,10 +1985,17 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
     /* The search of the EXE with the PATH of the parent (decision 1 of R2), also when pEnv was given. */
     os2bloque_variable(b.env_padre, b.env_padre_len, "PATH", &path, &path_len);
     r = os2exec_buscar_exe(&x, &cwds[p - x.procs], (const char *)b.nombre, b.nombre_len, (const char *)path, path_len,
-                           boot, &boot_len);
+                           boot, &boot_len, &falla);
+    if (r == ERROR_NOT_READY) {
+        /* D-203, precision of 22 December 2026: the full path of the first candidate that failed by the device. */
+        *apiret = r;
+        poner_objeto(objname, objname_cap, objname_len, boot, boot_len);
+        log_execpgm_dispositivo("files.exists", falla, boot, boot_len);
+        return 0;
+    }
     if (r != 0) {
-        /* D-203: 2 with the name as invoked. */
-        *apiret = ERROR_FILE_NOT_FOUND;
+        /* D-203: the reason of the first candidate (2, 3, 5, 15 or 206) with the name as invoked. */
+        *apiret = r;
         poner_objeto(objname, objname_cap, objname_len, (const char *)b.nombre, b.nombre_len);
         log_execpgm_falla(*apiret, "no encontrado");
         return 0;
@@ -2031,44 +2026,20 @@ uint32_t os2proc_exec_pgm(const struct gen_caller *caller, uint32_t flag, const 
 #endif
 #endif
     if (st != OS_OK) {
-        switch (os2exec_clase_fallo(&e)) {
-        case OS2EXEC_FALLO_MODULO:
-            /* A DLL that does not exist: 2 with the name of the module without extension (D-203). */
-            *apiret = ERROR_FILE_NOT_FOUND;
-            poner_objeto(objname, objname_cap, objname_len, e.modulo, sin_extension(e.modulo));
-            break;
-        case OS2EXEC_FALLO_IMPORTACION:
+        if (os2exec_clase_fallo(&e) == OS2EXEC_FALLO_IMPORTACION) {
             /* After the creation of the child: APIRET 0 and TC_HARDERROR (D-203). */
             *apiret = hijo_harderror(p, flag, e.proc, code_terminate, code_result);
             return 0;
-        case OS2EXEC_FALLO_FORMATO:
-        case OS2EXEC_FALLO_RECHAZO:
-            /* 193 with the full path (D-203; a rejection of the loader, provisional), on its drive (H10a). */
-            *apiret = ERROR_BAD_EXE_FORMAT;
-            objeto_ruta_completa(&e, objname, objname_cap, objname_len);
-            break;
-        case OS2EXEC_FALLO_LIMITE:
-            *apiret = ERROR_NO_PROC_SLOTS;
-            break;
-        case OS2EXEC_FALLO_COMPARTIDO:
-            /* Spec H10, H10a (D-343, 5): a writer has the EXE or a DLL open, as observed in ArcaOS (R1).
-             * I-10: for the EXE, the full path in objname, as ArcaOS (R1, f.ex_abierto_*); for a
-             * DLL nothing is observed, so objname stays empty. */
-            *apiret = ERROR_SHARING_VIOLATION;
-            if (e.is_exe)
-                objeto_ruta_completa(&e, objname, objname_cap, objname_len);
-            break;
-        case OS2EXEC_FALLO_LECTURA:
-            /* Spec H10, H10a: a failure of the device or the volume during the read.
-             * A status of its own, distinct from memory; its APIRET 8 is provisional
-             * until there is evidence (D-343, precision of 18 December 2026). */
-            *apiret = ERROR_NOT_ENOUGH_MEMORY;
-            break;
-        default:
-            *apiret = ERROR_NOT_ENOUGH_MEMORY;
-            break;
         }
-        log_execpgm_falla(*apiret, e.detalle != 0 ? e.detalle : os_status_name(st));
+        /* Before it (D-203 and its precisions of 21 and 22 December 2026): lib/os2exec gives the APIRET and
+         * pObjname. A once chosen EXE whose load fails ends the call: no other candidate runs. */
+        *apiret = os2exec_apiret_fallo(&e, obj, &n);
+        if (n != OS2EXEC_SIN_OBJETO)
+            poner_objeto(objname, objname_cap, objname_len, obj, n);
+        if (*apiret == ERROR_NOT_READY)
+            log_execpgm_dispositivo(e.detalle, e.estado, obj, os2exec_ruta_fallo(&e, obj));
+        else
+            log_execpgm_falla(*apiret, e.detalle != 0 ? e.detalle : os_status_name(st));
         return 0;
     }
     pid = pid_de(q);

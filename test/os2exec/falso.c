@@ -22,6 +22,7 @@ int falso_install_falla;
 int falso_inherit_falla;
 char falso_retenciones[1024];
 int falso_holds, falso_hold_falla;
+enum os_status falso_hold_st = OS_BUSY;
 uint32_t falso_reserva_falla;
 int falso_hilo_falla;
 uint32_t falso_prio[16];
@@ -71,6 +72,12 @@ void falso_init(void)
     falso_retenciones[0] = 0;
     falso_holds = 0;
     falso_hold_falla = 0;
+    falso_hold_st = OS_BUSY;
+    falso_existentes = "";
+    falso_directorios = "";
+    falso_sin_directorio = "";
+    falso_existe_falla = "";
+    falso_existe_falla_st = OS_IO_ERROR;
     memset(holds, 0, sizeof holds);
     falso_trozo = 440;
     falso_lecturas = 0;
@@ -487,11 +494,13 @@ static enum os_status files_hold(void *ctx, os_procid_t proc, uint32_t mode, con
     snprintf(falso_retenciones + n, sizeof falso_retenciones - n, "%llu %u %.*s;", (unsigned long long)os_procid_v(proc),
              mode, (int)len, ruta);
     if (falso_hold_falla == falso_holds)
-        return OS_BUSY;
+        return falso_hold_st;
+    snprintf(clave, sizeof clave, ";%.*s;", (int)len, ruta);
+    if (strstr(falso_directorios, clave) != NULL)
+        return OS_ACCESS_DENIED;   /* a directory is not held (D-334, 5) */
     if ((a = archivo_de(ruta, len)) < 0)
         return OS_NOT_FOUND;
     /* A writer on the file (falso_escritores, «;<path>;» each): sharing (D-343, 5). */
-    snprintf(clave, sizeof clave, ";%.*s;", (int)len, ruta);
     if (strstr(falso_escritores, clave) != NULL)
         return OS_BUSY;
     for (i = 0; i < FALSO_MAX_HOLDS && holds[i].usado; i++)
@@ -545,6 +554,11 @@ static enum os_status files_read(void *ctx, os_procid_t proc, uint32_t hold, uin
  */
 const char *falso_existentes = "";
 char falso_consultas[1024];
+const char *falso_directorios = "", *falso_sin_directorio = "", *falso_existe_falla = "";
+enum os_status falso_existe_falla_st = OS_IO_ERROR;
+
+/* 1 if lista («;<path>;» each) names ruta, ignoring ASCII case. */
+static int en_lista(const char *lista, const char *ruta, uint32_t len);
 
 static int igual_sin_mayusculas(const char *a, const char *b, uint32_t n)
 {
@@ -560,24 +574,38 @@ static int igual_sin_mayusculas(const char *a, const char *b, uint32_t n)
     return 1;
 }
 
-static enum os_status files_existe(void *ctx, const char *ruta, uint32_t len, uint32_t *dir)
+static int en_lista(const char *lista, const char *ruta, uint32_t len)
 {
-    const char *e = falso_existentes;
-    size_t n = strlen(falso_consultas);
+    const char *e = lista;
 
-    (void)ctx;
-    *dir = 0;
-    snprintf(falso_consultas + n, sizeof falso_consultas - n, "%.*s;", (int)len, ruta);
     while ((e = strchr(e, ';')) != 0 && e[1] != 0) {
         const char *fin = strchr(e + 1, ';');
 
         if (fin == 0)
             break;
         if ((uint32_t)(fin - e - 1) == len && igual_sin_mayusculas(e + 1, ruta, len))
-            return OS_OK;
+            return 1;
         e = fin;
     }
-    return OS_NOT_FOUND;
+    return 0;
+}
+
+static enum os_status files_existe(void *ctx, const char *ruta, uint32_t len, uint32_t *dir)
+{
+    size_t n = strlen(falso_consultas);
+
+    (void)ctx;
+    *dir = 0;
+    snprintf(falso_consultas + n, sizeof falso_consultas - n, "%.*s;", (int)len, ruta);
+    if (en_lista(falso_existe_falla, ruta, len))
+        return falso_existe_falla_st;
+    if (en_lista(falso_sin_directorio, ruta, len))
+        return OS_PATH_NOT_FOUND;
+    if (en_lista(falso_directorios, ruta, len)) {
+        *dir = 1;
+        return OS_OK;
+    }
+    return en_lista(falso_existentes, ruta, len) ? OS_OK : OS_NOT_FOUND;
 }
 
 /* Spec S10, R8: the warnings, as text («<texto><valor>\n»). */

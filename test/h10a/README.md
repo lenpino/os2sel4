@@ -33,7 +33,9 @@ and `FALLA.EXE` into a copy of the H9 template (`test/fixtures/h9/plantilla`).
 4. `escritor`: with `E:\H10ADOS.EXE` open for writing by `H10A.EXE`,
    `DosExecPgm` gives 32 with the full path of the EXE in `pObjname`, as
    ArcaOS (I-10); after the close it runs (`escritor_despues`).
-5. `malo`: `E:\MALO.EXE` is not LX: 193 with the full path.
+5. `malo`: `E:\MALO.EXE` is a text, not LX: 191 with the full path since
+   the maintenance after H10c (D-203, precision of 21 December 2026; 193
+   before).
 6. `sin_dll`: `E:\H10ANOD.EXE`: 2 with the module `H10AAUS`.
 7. `falla`: `E:\FALLA.EXE`: the device fails in the middle of the read.
    DosExecPgm gives 8 today; the value of this failure is not documented.

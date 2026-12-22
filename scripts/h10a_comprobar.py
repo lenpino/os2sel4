@@ -16,7 +16,8 @@ not from a run:
   its value through LIBPATH; s0_texto writes «\\» as «\\x5C»;
   escritor: 32 while H10A has the EXE open for writing (D-343, 5), with
   the full path of the EXE in pObjname, as ArcaOS (I-10);
-  malo: 193 with the full path (D-203); sin_dll: 2 with the module name
+  malo: 191 with the full path (a text of 2 bytes or more that starts with
+  neither MZ, LX nor NE: D-203, precision of 21 December 2026); sin_dll: 2 with the module name
   (D-203); falla: a nonzero APIRET (the value of a device failure is not
   documented: the report records it);
   retenido_rc=0 after every case: no hold of a child remains (D-343, 5);
@@ -40,7 +41,7 @@ ESPERADOS = [
     ("escritor", "open_rc", "0"), ("escritor", "exec_rc", "32"), ("escritor", "objeto", '"E:\\x5CH10ADOS.EXE"'),
     ("escritor", "close_rc", "0"),
     ("escritor_despues", "exec_rc", "0"), ("escritor_despues", "code_result", "0x00000000"),
-    ("malo", "exec_rc", "193"), ("malo", "objeto", '"E:\\x5CMALO.EXE"'),
+    ("malo", "exec_rc", "191"), ("malo", "objeto", '"E:\\x5CMALO.EXE"'),
     ("sin_dll", "exec_rc", "2"), ("sin_dll", "objeto", '"H10AAUS"'),
     ("repetido", "fallos", str(3 * REPETICIONES)), ("repetido", "exec_rc", "0"),
     ("repetido", "code_result", "0x00000000"), ("fin", "ok", "1"),
