@@ -1,0 +1,21 @@
+protocol: 756 scripts, 3433870 states, 7148 final states, 0 violations
+      292510  key held during a handler
+      400440  key merged with one not delivered yet
+       10795  pending request interrupted
+       12751  request that arrived after the raise
+      248873  states with a nested handler
+      380240  states with data and a mark at once
+mutant no_mark           detected, ('S', '', 'S', 1, 0, 0, 0)
+    a signal is pending, deliverable, and the thread is blocked: key > T S > O key > O notify > O call raise > S raise > S read > ?
+mutant raise_first       detected, ('S', '', 'S', 1, 0, 0, 0)
+    a call was interrupted and the program goes on without its signal: key > T S > S read > O key > O call raise > S raise > ?
+mutant no_clear          detected, ('S', '', 'S', 1, 0, 0, 0)
+    a call was interrupted and the program goes on without its signal: key > O key > O notify > T notif > O call raise > S raise > O take > O reply > T return > O done > O reply > T S > S read > ?
+mutant drain_keeps_mark  detected, ('S', '', 'S', 1, 0, 0, 1)
+    a call was interrupted and the program goes on without its signal: key > kill > O key > O notify > O call raise > S raise > O kill > O call drain > S drain > O restart > T S > S read > ?
+mutant no_dequeue        detected, ('S', '', 'S', 1, 1, 0, 0)
+    reply with no call waiting (double reply): key > T S > S read > O key > O notify > O call raise > S raise > ?
+mutant held_raises       detected, ('S', 'S', 'S', 2, 0, 0, 0)
+    a call was interrupted and the program goes on without its signal: key > key > O key > O notify > T notif > O call raise > S raise > O take > O call clear > S clear > O reply > T S > S read > O key > O notify > O call raise > S raise > T notif > O take > O call clear > S clear > O reply > ?
+mutant exec_interrupted  detected, ('X', '', 'S', 1, 0, 1, 0)
+    a synchronous DosExecPgm was interrupted: key > T X > O X > O key > O notify > O call raise > S raise > ?
