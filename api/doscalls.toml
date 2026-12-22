@@ -62,13 +62,14 @@ on_bad_pointer = "error"
 source = "fuentes.md, «Firmas de las 11 APIs»: Control Program API, pp. 95–96; «Nombres de las 11 importaciones»"
 # Neutral class (1 file, 2 device, 3 pipe) to the OS/2 low byte; any other
 # value breaks the io.query contract (decision 18). pAttr: the properties of
-# the console (characters and output, D-60) give the whole attribute word
-# observed in ArcaOS, 0x8083 (D-168); no properties give 0. The meaning of
+# the console (characters, output and input, 0x7, D-60; input since the
+# maintenance after H10c, I-12) give the whole attribute word observed in
+# ArcaOS, 0x8083 (D-168); no properties give 0. The meaning of
 # each bit has no source, so the table maps whole values, not bits.
 params = [
   { name = "hFile", type = "u32", to = "h" },
   { name = "pType", type = "ptr", dir = "out", size = 4, from = "class", values = { tabla = [[0, 1], [1, 2], [2, 3]], else = "INTERNAL", source = "fuentes.md, «DosQueryHType»: Control Program API, p. 96" } },
-  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 3], [3, 4], [5, 2]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168); extremos de un pipe, 3 el de lectura (entrada, 4) y 5 el de escritura (salida, 2), observado en H7 R0 (test/fixtures/s0/PIPES.txt, crear r_attr y w_attr)" } },
+  { name = "pAttr", type = "ptr", dir = "out", size = 4, from = "flags", values = { tabla = [[0, 0], [0x8083, 7], [3, 4], [5, 2]], else = "INTERNAL", source = "fuentes.md, «Observado en ArcaOS 5.0.8, sondas CODEPAGE y HTYPE»: consola 0x8083 (D-168); extremos de un pipe, 3 el de lectura (entrada, 4) y 5 el de escritura (salida, 2), observado en H7 R0 (test/fixtures/s0/PIPES.txt, crear r_attr y w_attr)" } },
 ]
 
 # Spec ST (D-191) and its amendment E1 (D-215): DosSleep goes from the map to

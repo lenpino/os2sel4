@@ -92,7 +92,7 @@
 /* Neutral properties of console.query (D-60). */
 #define FLAG_CARACTERES 0x1u
 #define FLAG_SALIDA 0x2u
-#define FLAG_ENTRADA 0x4u  /* not given: io.query keeps 0x3, the value the map of DosQueryHType expects (H10c) */
+#define FLAG_ENTRADA 0x4u  /* given since the maintenance after H10c (I-12): the console reads with io.read */
 
 /* Single object: the console (objid 1), with READ (Spec H10, H10c), WRITE and
  * QUERY rights. */
@@ -378,7 +378,7 @@ enum os_status kal42_ipc_console_query(const struct gen_caller *caller, uint32_t
 {
     if (!puede_console(caller))
         return OS_ACCESS_DENIED;
-    *flags = FLAG_CARACTERES | FLAG_SALIDA;
+    *flags = FLAG_CARACTERES | FLAG_SALIDA | FLAG_ENTRADA;
     return OS_OK;
 }
 
@@ -594,7 +594,7 @@ enum os_status kal42_ipc_io_query(const struct gen_caller *caller, os_handle_t h
     if (st != OS_OK)
         return st;
     *class = CLASE_DISPOSITIVO;
-    *flags = FLAG_CARACTERES | FLAG_SALIDA;
+    *flags = FLAG_CARACTERES | FLAG_SALIDA | FLAG_ENTRADA;
     return OS_OK;
 }
 

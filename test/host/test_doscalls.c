@@ -392,29 +392,46 @@ static void dos_set_file_ptr(void)
     CHECK_EQ(fg_leer32(SALIDA), 77);
 }
 
-/* Case 13: DosQueryHType: class 2 -> 1; the console properties (characters and
- * output) give pulFlagWord = 0x8083 (D-168), none give 0, and any other value
- * breaks the io.query contract. */
-static void dos_query_htype(void)
+/* Case 13: DosQueryHType: class 2 -> 1; pulFlagWord through the generated map,
+ * one case per row (I-12, maintenance after H10c): a file (0) gives 0, the
+ * console (characters, output and input, 0x7) gives 0x8083 (D-168), the read
+ * end of a pipe (input, 4) gives 3 and its write end (output, 2) gives 5; any
+ * other value breaks the io.query contract, 3 (the console before I-12), 1, 5
+ * and 6 included, and so does an unknown class. */
+static void htype_atributo(uint32_t clase, uint32_t flags, uint32_t esperado)
 {
     preparar();
     fg_escribir32(SALIDA + 4, 0xEEEEEEEEu);
-    RESPUESTA(OS_OK, 2, 0x3);
+    RESPUESTA(OS_OK, clase, flags);
     CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0);
     CHECK_EQ(ft_registros[0].msg.label, 0x0904);
+    CHECK_EQ(fg_leer32(SALIDA + 4), esperado);
+}
+
+static void htype_invalido(uint32_t clase, uint32_t flags)
+{
+    preparar();
+    fg_escribir32(SALIDA + 4, 0xEEEEEEEEu);
+    RESPUESTA(OS_OK, clase, flags);
+    CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0xBEEFu);
+}
+
+static void dos_query_htype(void)
+{
+    static const uint32_t invalidos[] = { 3, 1, 5, 6 };
+    uint32_t i;
+
+    htype_atributo(2, 0x7, 0x8083);
     CHECK_EQ(fg_leer32(SALIDA) & 0xFF, 1);
-    CHECK_EQ(fg_leer32(SALIDA + 4), 0x8083);
-    preparar();
-    RESPUESTA(OS_OK, 1, 0);
-    CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0);
+    htype_atributo(1, 0, 0);
     CHECK_EQ(fg_leer32(SALIDA), 0);
-    CHECK_EQ(fg_leer32(SALIDA + 4), 0);
-    preparar();
-    RESPUESTA(OS_OK, 2, 0x7);
-    CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0xBEEFu);
-    preparar();
-    RESPUESTA(OS_OK, 4, 0);
-    CHECK_EQ(LLAMAR(224, 1, SALIDA, SALIDA + 4), 0xBEEFu);
+    htype_atributo(3, 4, 3);
+    CHECK_EQ(fg_leer32(SALIDA) & 0xFF, 2);
+    htype_atributo(3, 2, 5);
+    CHECK_EQ(fg_leer32(SALIDA) & 0xFF, 2);
+    for (i = 0; i < sizeof invalidos / sizeof invalidos[0]; i++)
+        htype_invalido(2, invalidos[i]);
+    htype_invalido(4, 0);
 }
 
 /* Case 14: DosClose(2) and then DosWrite(2). */

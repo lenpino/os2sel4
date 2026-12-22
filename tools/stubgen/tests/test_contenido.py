@@ -419,13 +419,14 @@ class Contenido(unittest.TestCase):
         self.assertEqual(sleep.status_map, {"QUOTA_EXCEEDED": "ERROR_NOT_ENOUGH_MEMORY"})
 
     def test_traducciones_declarativas(self):
-        # DosQueryHType: class -> low byte; pAttr: console properties -> 0x8083 (D-168).
+        # DosQueryHType: class -> low byte; pAttr: console properties (characters, output
+        # and input, 0x7, since the maintenance after H10c, I-12) -> 0x8083 (D-168).
         p = {x.nombre: x for x in self.dos[224].params}
         self.assertEqual(p["pType"].values.pares, [(0, 1), (1, 2), (2, 3)])
         self.assertEqual(p["pType"].values.otro, "INTERNAL")
         self.assertIsNone(p["pAttr"].bits)
         # Spec H7, R4: the two ends of a pipe (input 4 -> 3, output 2 -> 5; PIPES, crear).
-        self.assertEqual(p["pAttr"].values.pares, [(0, 0), (0x8083, 3), (3, 4), (5, 2)])
+        self.assertEqual(p["pAttr"].values.pares, [(0, 0), (0x8083, 7), (3, 4), (5, 2)])
         self.assertEqual(p["pAttr"].values.otro, "INTERNAL")
         # DosResetBuffer(0xFFFF) -> os2proc.flush_all.
         (esp,) = self.dos[254].especiales

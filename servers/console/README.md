@@ -39,8 +39,8 @@ también `xfer` (id 16) y `proclife`, porque tiene ventana de transferencia
   The console is in `exit_order` 3, before memory, which removes the
   windows.
 - **`console` (servidores y procesos nativos):** `write(buf) → written`,
-  `query() → flags` (bit 0 caracteres, bit 1 salida, bit 2 entrada; `0x3`,
-  D-60) y `stats() → refs`. Un hilo OS/2 tiene endpoint a la consola para
+  `query() → flags` (bit 0 caracteres, bit 1 salida, bit 2 entrada; `0x7`,
+  D-60, with the input bit since the maintenance after H10c, I-12) y `stats() → refs`. Un hilo OS/2 tiene endpoint a la consola para
   `io`, pero `console` le responde `ACCESS_DENIED` (decisión 42 de S8).
 - **`objref` (solo `objects`, D-122):** `add` registra la referencia con
   `lib/objref/` (256 como máximo; al agotarse, `QUOTA_EXCEEDED`); `obj`

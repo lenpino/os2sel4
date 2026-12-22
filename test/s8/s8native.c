@@ -44,7 +44,7 @@ static int probar(void)
     if ((st = gen_io_write(1, linea, sizeof linea - 1, &n)) != OS_OK || os_size_v(n) != sizeof linea - 1)
         return falla(1, st);
     /* 2. query, seek and flush. */
-    if ((st = gen_io_query(1, &clase, &flags)) != OS_OK || clase != 2 || flags != 0x3)
+    if ((st = gen_io_query(1, &clase, &flags)) != OS_OK || clase != 2 || flags != 0x7)
         return falla(2, (uint64_t)st << 32 | clase);
     if ((st = gen_io_seek(1, os_offset(0), 0, &pos)) != OS_NOT_SUPPORTED)
         return falla(2, st);

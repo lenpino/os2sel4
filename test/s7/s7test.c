@@ -57,7 +57,7 @@ int main(void)
 
     /* 1. Device properties. */
     st = gen_console_query(&flags);
-    if (st != 0 || flags != 0x3)
+    if (st != 0 || flags != 0x7)
         falla("query", (uint64_t)st << 32 | flags);
 
     /* 2 and 3. A short line and an empty write. */
