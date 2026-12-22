@@ -451,3 +451,19 @@ A defect of the tools: a false failure, not a defect of os2sel4.
   `ci.sh`, rebuild every image that has an `out/build-*` and is not in the
   lists of `ci.sh` (today `h10am`, `h10amd`, `h10bi` and `h10mx`, all in B).
 - **Status:** open. `scripts/ci.sh` does not change.
+
+## I-14. RF = 1 outside a REP at the gate of H10d, attributed to nested VT-x
+
+- **Finding:** at the gate of H10d, in B (VMware Fusion), some interruptions
+  outside a `REP` string instruction show RF = 1 in the RFLAGS of the VMCS
+  from the NOTIF on: at `STOS` 0x100E2 in every run, at the far jump
+  0x000F:0x01F1 and at `PUSH EBP` 0x10066 in some runs. The entry before had
+  RF = 0 and no VM exit reached seL4 in between; the monitor and the window
+  do not change RF (`docs/investigacion/h10/2026-12-22-h10d-compuerta/`,
+  section «Diagnosis of RF», `5921ba0`).
+- **Attribution, by inference:** an exit of the nested VT-x below seL4 (for
+  example an EPT violation of Fusion, which saves RF = 1 by Intel SDM vol.
+  3C §28.3.3), invisible to seL4, before the instruction starts again.
+- **Verification:** in configuration C (D-135), without nesting. It is not a
+  criterion for closing H10d (D-349).
+- **Status:** open.
