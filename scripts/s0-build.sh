@@ -641,6 +641,14 @@ for x in XK:H10MK.1 XT:H10MT.1 XV:H10MV.1 XW:H10MW.1; do
     link "h10pc2/H10${x%%:*}.EXE" os2v2 "file $OBJ/inicio.o" "file $PCO/h10x.o" "$LIB" "import H10Imp ${x#*:}"
 done
 
+# The guest of the line input image h10c (Spec H10, H10c; test/h10c/README.md),
+# for os2sel4 only, into out/s0/h10c/: H10C.EXE, with the helpers of
+# test/h10/h10.o and KbdCharIn of TEXT32.LIB. A new binary only (D-293).
+mkdir -p "$OUT/h10c" "$OBJ/h10c"
+$WCC -i="$ROOT/test/h10" -i="$ROOT/guest/h6" -fo="$OBJ/h10c/h10c.o" "$ROOT/test/h10c/h10c.c"
+link h10c/H10C.EXE os2v2 "file $OBJ/inicio.o" "file $OBJ/h10c/h10c.o" "file $OBJ/h10/h10.o" "$LIB" \
+    "@$ROOT/test/h10/h10.lnk" "library $ROOT/out/guest/TEXT32.LIB"
+
 # Template: built as a check of the library, not run by S0.CMD.
 cc "$S0/plantilla/plantilla.c"
 exe_c PLANTILL.EXE plantilla.o

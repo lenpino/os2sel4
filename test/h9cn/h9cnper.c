@@ -6,7 +6,10 @@
  * creates its table in objects, starts it and waits for the fault at
  * H9CN_DIR_FALLO that ends it. «H9CN OK <config>» or «H9CN FALLA <step>» on
  * COM2, after the lines of the client. The image h10bn builds the same file
- * with NATIVE_CLIENT "h10bnc" and NATIVE_PREFIX "H10BN" (test/h10bn/).
+ * with NATIVE_CLIENT "h10bnc" and NATIVE_PREFIX "H10BN" (test/h10bn/), and
+ * the image h10cn with NATIVE_CLIENT "h10cnc", NATIVE_PREFIX "H10CN" and
+ * NATIVE_RIGHTS with the READ right, for its reader (Spec H10, H10c;
+ * test/h10cn/).
  */
 
 #include <sel4/sel4.h>
@@ -32,6 +35,9 @@
 #define OBJ_CONSOLA 1u    /* console object (Spec S8, «Consola») */
 #define DER_WRITE 0x2u
 #define DER_QUERY 0x8u
+#ifndef NATIVE_RIGHTS
+#define NATIVE_RIGHTS (DER_WRITE | DER_QUERY)
+#endif
 
 static void falla(const char *paso, uint64_t valor) __attribute__((noreturn));
 static void falla(const char *paso, uint64_t valor)
@@ -66,7 +72,7 @@ int main(void)
     if (creada != 1)
         falla("created", creada);
     exigir("objects.install", gen_objects_install(proc, H9CN_HANDLE_CONSOLA, GEN_SERVER_CONSOLE,
-                                                  os_objid(OBJ_CONSOLA), DER_WRITE | DER_QUERY, 0, &h),
+                                                  os_objid(OBJ_CONSOLA), NATIVE_RIGHTS, 0, &h),
            OS_OK);
     exigir("task.create_thread", gen_task_create_thread(proc, 1, PRIO_NATIVO), OS_OK);
     exigir("task.start_thread", gen_task_start_thread(proc, 1), OS_OK);
