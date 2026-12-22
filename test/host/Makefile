@@ -113,6 +113,16 @@ $(OUT)/test_execpgm: test_execpgm.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(RA
 		$(FALSOS) $(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c $(RAIZ)/lib/os2name/os2name.c \
 		$(RAIZ)/lib/os2bloque/os2bloque.c
 
+# Spec H10, H10c (5; D-347, 5; D-224, 2): DosRead of the real DOSCALLS map and
+# io.read of the real native client, chained to the real io demultiplexer of
+# console, with the reply immediate and deferred; UBSan only, like test_text32.
+$(OUT)/test_console_read: test_console_read.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c \
+		$(GEN)/client/gen_io_client.c $(GEN)/servers/console/gen_io_demux.c $(RAIZ)/lib/os2name/os2name.c *.h
+	@mkdir -p $(OUT)
+	$(CC) $(CFLAGS_TEXT32) -I$(GEN)/monitor -I$(GEN)/client -I$(GEN)/servers/console -I$(RAIZ)/lib/os2name \
+		-o $@ test_console_read.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(GEN)/client/gen_route.c \
+		$(GEN)/client/gen_io_client.c $(GEN)/servers/console/gen_io_demux.c $(RAIZ)/lib/os2name/os2name.c
+
 # Spec H6b, R6: dispatch of the real 16-bit maps VIOCALLS and KBDCALLS
 # (D-274, D-279), with a fake LDT; UBSan only, like test_text32.
 $(OUT)/test_viokbd16: test_viokbd16.c $(FALSOS) $(GEN)/monitor/gen_dispatch.c $(RAIZ)/lib/os2name/os2name.c *.h
@@ -156,13 +166,14 @@ $(OUT)/test_xcpt_first_cause: test_xcpt_first_cause.c $(RAIZ)/guest/doscalls/xcp
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -Wno-unknown-pragmas -o $@ test_xcpt_first_cause.c
 
-real-bin: $(OUT)/test_arch_xcpt $(OUT)/test_xcpt_first_cause $(OUT)/test_doscalls $(OUT)/test_execpgm $(OUT)/test_text32 $(OUT)/test_viokbd16 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
+real-bin: $(OUT)/test_arch_xcpt $(OUT)/test_xcpt_first_cause $(OUT)/test_doscalls $(OUT)/test_execpgm $(OUT)/test_console_read $(OUT)/test_text32 $(OUT)/test_viokbd16 $(OUT)/test_constantes $(OUT)/test_cspace $(OUT)/test_cpio_elf $(OUT)/elf_minimo $(OUT)/test_task_callers
 
 real: real-bin
 	$(OUT)/test_arch_xcpt
 	$(OUT)/test_xcpt_first_cause
 	$(OUT)/test_doscalls
 	$(OUT)/test_execpgm
+	$(OUT)/test_console_read
 	$(OUT)/test_text32
 	$(OUT)/test_viokbd16
 	$(OUT)/test_constantes
