@@ -22,7 +22,7 @@
 #include "h10dc.h"
 
     .section .rodata
-    .globl invitado_inicio, invitado_fin, invitado_pos
+    .globl invitado_inicio, invitado_fin, invitado_pos, invitado_rep
     .intel_syntax noprefix
     .code32
 
@@ -120,6 +120,7 @@ b_rep:
     mov edi, H10DC_DESTINO
     mov ecx, H10DC_N_B
     cld
+b_cmp:
     repe cmpsd
     mov dword ptr [H10DC_RESULTADO+R_CMP_B], ecx
 
@@ -150,6 +151,7 @@ c_rep:
     mov edi, H10DC_DESTINO2
     mov ecx, H10DC_N_B
     cld
+c_cmp:
     repe cmpsd
     mov dword ptr [H10DC_RESULTADO+R_CMP_C], ecx
 
@@ -293,6 +295,10 @@ invitado_pos:
     .long c_rep - invitado_inicio
     .long d0 - invitado_inicio, d1 - invitado_inicio, d2 - invitado_inicio, d3 - invitado_inicio
     .long d4 - invitado_inicio, d_salida - invitado_inicio
+
+/* The REP string instructions, for the counts of RF of D-349 (2). */
+invitado_rep:
+    .long b_rep - invitado_inicio, b_cmp - invitado_inicio, c_rep - invitado_inicio, c_cmp - invitado_inicio
 
     .code64
     .att_syntax

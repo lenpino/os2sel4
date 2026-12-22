@@ -7,7 +7,9 @@ bit of EFLAGS equal the expected value, but the bit RF of EFLAGS is not a
 function of the position. The agent stopped there, as section 4 says. On
 review (22 December 2026) the user chose to treat the gate as failed until
 the RF outside a `REP` is explained, and approved the exceptions of
-`h10dctest` to the rules A2 and A3.
+`h10dctest` to the rules A2 and A3. After the diagnosis of RF, D-349 restated point
+1 (RF checked apart, by rules from the Intel SDM); under it the gate passed
+five runs in a row (section «The gate under D-349»).
 
 Labels: [OBS] observed in the logs of this directory; [INF] inferred;
 [UNK] not known.
@@ -314,3 +316,53 @@ eight runs that reached case 1 (attempts 4 to 8 and diag1 to diag3).
 The instrumentation of the diagnosis (`compuerta.c`, `h10dc.h`,
 `h10dctest.c`), the row of `docs/fuentes.md`, `diagnostico-rf/` and this
 section are not committed: the user asked for the report before going on.
+
+## The gate under D-349
+
+On 22 December 2026 the user approved option (A), recorded as D-349, and
+recorded the RF outside a `REP` as I-14 (to be verified in configuration C;
+not a criterion for closing H10d). The diagnosis is committed in `5921ba0`.
+
+### What changed in the test
+
+- The comparison with `esperado.c` covers every register, ESP, EIP, CS and
+  EFLAGS except RF, in the loop captures and at the hard positions
+  (D-349 (1)). The rule `rf_valido` of attempt 5 is gone.
+- RF is checked apart in every capture (D-349 (2)): `rf_ventana` counts
+  window exits whose RF differs from the RF of the VMCS at the last NOTIF
+  (2a); `rf_escrito` counts entries whose RF differs from that of the exit
+  before (2b); `rf_vmcall` counts exits for `VMCALL` or `CPUID` with RF = 1
+  (2c). Any of them above 0 fails cases 1 and 2.
+- `rf_dentro` and `rf_fuera` count the captures with RF = 1 at one of the
+  four `REP` string instructions of the program (`invitado_rep`: the two
+  `REP MOVSD` and the two `REPE CMPSD`) and elsewhere. `rf_notif` counts the
+  NOTIFs of I-14.
+- The negative control (case 3) makes four alterations: one bit of ESI and
+  RF in the 2 500th checked capture of phase A, RF as read at the next entry,
+  and RF as seen at the next `VMCALL` exit. It passes only with exactly one
+  difference (ESI) and exactly one count in each rule of RF.
+- The trace of the diagnosis stays, printed only when a rule of RF breaks.
+
+### Five runs in a row (`d349/`)
+
+Every run ended `H10DC OK B`. Case 1:
+
+| Run | Interruptions | Checked A / B / C / D | Differences | `rf_ventana` / `rf_escrito` / `rf_vmcall` | `rf_dentro` | `rf_fuera` |
+| --- | ---: | --- | ---: | --- | ---: | ---: |
+| ref1 | 127 491 | 100 023 / 3 000 / 3 000 / 2 000 | 0 | 0 / 0 / 0 | 5 995 | 3 |
+| ref2 | 127 950 | 100 021 / 3 000 / 3 000 / 2 000 | 0 | 0 / 0 / 0 | 5 995 | 6 |
+| ref3 | 127 395 | 100 026 / 3 000 / 3 000 / 2 000 | 0 | 0 / 0 / 0 | 5 997 | 5 |
+| ref4 | 128 504 | 100 013 / 3 000 / 3 000 / 2 000 | 0 | 0 / 0 / 0 | 5 995 | 7 |
+| ref5 | 128 105 | 100 026 / 3 000 / 3 000 / 2 000 | 0 | 0 / 0 / 0 | 5 998 | 5 |
+
+- [OBS] In every run of case 1: 0 exits with reason 7 without a request, 0
+  with the window still on, 0 EIP different from the NOTIF, and 141 captures
+  at the hard positions with no difference.
+- [OBS] Case 2 (no interruptions) gave the same result block as case 1 in
+  every run, with the three rules of RF at 0.
+- [OBS] Case 3 found, in every run, exactly the alteration of ESI and one
+  count in each rule of RF (`alteradas=4`, `diferencias=1`, `campos=16`,
+  `rf_ventana=1`, `rf_escrito=1`, `rf_vmcall=1`).
+- [OBS] In ref4 one capture at a checked position of phase D had RF = 1
+  (`rf_d=1`), the case that failed attempts 7 and 8; it passes now, so the
+  result no longer depends on where the interruptions fall.

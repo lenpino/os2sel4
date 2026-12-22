@@ -592,8 +592,8 @@ static void informar(const char *nombre, const uint8_t *datos)
         "campos", "fuera", "medio_b", "medio_c", "inst", "inst_dif", "db", "cpuid", "falla", "movss_delta",
         "movss_int", "popss_delta", "popss_int", "pulsos", "rondas_a", "rondas_b", "rondas_c", "rondas_d",
         "tras_eax", "ppc7", "normal_delta", "tf_ventanas", "d16", "alteradas", "dif_a", "dif_b", "dif_c", "dif_d",
-        "campos_or", "rf_a", "rf_b", "rf_c", "rf_d", "rf_inst", "estrictas", "campos_estrictos", "rf_regla",
-        "rf_escrito", "rf_notif", "rf_salida",
+        "campos_or", "rf_a", "rf_b", "rf_c", "rf_d", "rf_inst", "estrictas", "campos_estrictos",
+        "rf_ventana", "rf_escrito", "rf_vmcall", "rf_dentro", "rf_fuera", "rf_notif",
     };
     unsigned i;
 
@@ -633,8 +633,6 @@ static void comprobar_pulsos(const uint8_t *d)
         falla("EIP distintos", contador(d, C_EIP_DISTINTOS));
     if (contador(d, C_INST_DIF) != 0)
         falla("diferencias en las posiciones difíciles", contador(d, C_INST_DIF));
-    if (contador(d, C_RF_REGLA) != 0 && caso_actual != 1)
-        falla("RF fuera de su regla", contador(d, C_RF_REGLA));
     if (contador(d, C_CPUID) != 1 || contador(d, C_FALLA) != 1 || allocs != 2)
         falla("CPUID, #PF o DosAllocMem no corrió una vez",
               (uint64_t)contador(d, C_CPUID) << 32 | contador(d, C_FALLA) << 16 | allocs);
@@ -645,6 +643,17 @@ static void comprobar_pulsos(const uint8_t *d)
               (uint64_t)contador(d, C_MEDIO_B) << 32 | contador(d, C_MEDIO_C));
     if (contador(d, C_TRAS_EAX) != resultado(d, R_TRAS) || resultado(d, R_TRAS) == 0)
         falla("EAX tras la llamada", contador(d, C_TRAS_EAX));
+}
+
+/* D-349 (2): the three rules of RF, with no alteration (cases 1 and 2). */
+static void comprobar_rf(const uint8_t *d)
+{
+    if (contador(d, C_RF_VENTANA) != 0)
+        falla("RF de la ventana distinto del de la notificación", contador(d, C_RF_VENTANA));
+    if (contador(d, C_RF_ESCRITO) != 0)
+        falla("RF cambiado entre una salida y la entrada", contador(d, C_RF_ESCRITO));
+    if (contador(d, C_RF_VMCALL) != 0)
+        falla("RF = 1 en una salida por VMCALL o CPUID", contador(d, C_RF_VMCALL));
 }
 
 /* What the program computed, the same in every run. */
@@ -663,9 +672,6 @@ static void comprobar_resultado(const uint8_t *d)
         falla("SI del bucle de 16 bits", resultado(d, R_D_ESI));
 }
 
-/* RF out of the rule of compuerta.c in case 1: recorded, the cases 2 and 3 still run, and the run fails at the end. */
-static uint32_t rf_caso1;
-
 static uint8_t datos1[H10DC_TAM_DATOS], datos2[H10DC_TAM_DATOS], datos3[H10DC_TAM_DATOS];
 
 static void caso_1(void)
@@ -676,15 +682,9 @@ static void caso_1(void)
     informar("caso 1", datos1);
     comprobar_resultado(datos1);
     comprobar_pulsos(datos1);
-    rf_caso1 = contador(datos1, C_RF_REGLA);
-    if (contador(datos1, C_COMPROBADAS + FASE_A) < OBJETIVO_A || contador(datos1, C_DIFERENCIAS) != rf_caso1)
+    comprobar_rf(datos1);
+    if (contador(datos1, C_COMPROBADAS + FASE_A) < OBJETIVO_A || contador(datos1, C_DIFERENCIAS) != 0)
         falla("contexto exacto", (uint64_t)contador(datos1, C_COMPROBADAS) << 32 | contador(datos1, C_DIFERENCIAS));
-    if (rf_caso1 != 0) {
-        kal42_puts("H10DC caso 1 RF fuera de su regla ");
-        kal42_put_dec(rf_caso1);
-        kal42_puts("; sigue con los casos 2 y 3\n");
-        return;
-    }
     kal42_puts("H10DC caso 1 OK\n");
 }
 
@@ -697,6 +697,7 @@ static void caso_2(void)
     correr(2, MODO_CONTROL, objetivo, 0, datos2);
     informar("caso 2", datos2);
     comprobar_resultado(datos2);
+    comprobar_rf(datos2);
     if (contador(datos2, C_NOTIF) != 0 || contador(datos2, C_SALIDAS7) != 0 || allocs != 2)
         falla("notificaciones en el control", contador(datos2, C_NOTIF));
     if (contador(datos2, C_CPUID) != 1 || contador(datos2, C_FALLA) != 1 || contador(datos2, C_DB) != db1)
@@ -729,10 +730,16 @@ static void caso_3(void)
     informar("caso 3", datos3);
     comprobar_resultado(datos3);
     comprobar_pulsos(datos3);
-    if (contador(datos3, C_ALTERADAS) != 1 || contador(datos3, C_DIFERENCIAS) != 1 ||
+    /* Four alterations: ESI and RF of one capture, RF read at the next entry, RF of the next VMCALL. */
+    if (contador(datos3, C_ALTERADAS) != 4 || contador(datos3, C_DIFERENCIAS) != 1 ||
         contador(datos3, C_CAMPOS) != CG_ESI)
         falla("el control negativo no encontró la alteración",
               (uint64_t)contador(datos3, C_DIFERENCIAS) << 32 | contador(datos3, C_CAMPOS));
+    if (contador(datos3, C_RF_VENTANA) != 1 || contador(datos3, C_RF_ESCRITO) != 1 ||
+        contador(datos3, C_RF_VMCALL) != 1)
+        falla("el control negativo de RF no encontró las tres alteraciones",
+              (uint64_t)contador(datos3, C_RF_VENTANA) << 32 | contador(datos3, C_RF_ESCRITO) << 16 |
+                  contador(datos3, C_RF_VMCALL));
     kal42_puts("H10DC caso 3 OK\n");
 }
 
@@ -743,10 +750,6 @@ int main(void)
     caso_1();
     caso_2();
     caso_3();
-    if (rf_caso1 != 0) {
-        caso_actual = 1;
-        falla("RF fuera de su regla", rf_caso1);
-    }
     kal42_puts("H10DC OK " OS2SEL4_CONFIG "\n");
     kal42_halt();
 }

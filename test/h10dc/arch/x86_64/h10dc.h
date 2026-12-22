@@ -133,11 +133,13 @@
 #define C_RF 41            /* five: captures with RF set in A, B, C, D and in the hard positions */
 #define C_ESTRICTAS 46     /* captures of the loops that differ in any bit, RF included */
 #define C_CAMPOS_ESTRICTOS 47
-#define C_RF_REGLA 48      /* captures of the loops whose RF breaks the rule of compuerta.c */
-#define C_RF_ESCRITO 49    /* diagnosis: entries whose VMCS RFLAGS differs from that of the exit before */
-#define C_RF_NOTIF 50      /* diagnosis: NOTIF with RF = 1 outside a REP after an entry with RF = 0 */
-#define C_RF_SALIDA 51     /* diagnosis: window exit with RF = 1 outside a REP after an entry with RF = 0 */
-#define C_N 52
+#define C_RF_VENTANA 48    /* D-349 (2a): window exits whose RF differs from that of the VMCS at the NOTIF */
+#define C_RF_ESCRITO 49    /* D-349 (2b): entries whose RF differs from that of the exit before */
+#define C_RF_VMCALL 50     /* D-349 (2c): VMCALL or CPUID exits with RF = 1 */
+#define C_RF_DENTRO 51     /* D-349 (2): captures with RF = 1 at a REP string instruction */
+#define C_RF_FUERA 52      /* D-349 (2): captures with RF = 1 elsewhere */
+#define C_RF_NOTIF 53      /* NOTIF with RF = 1 outside a REP after an entry with RF = 0 (I-14) */
+#define C_N 54
 
 /* Positions of the table of invitado.S (invitado_pos[]), in this order. */
 #define POS_A0 0          /* A0 to A19, then the exit of loop A */
@@ -147,6 +149,7 @@
 #define POS_D0 23         /* D0 to D4, then the exit of loop D */
 #define POS_D_SALIDA 28
 #define POS_N 29
+#define H10DC_N_REP 4    /* the REP string instructions of the program: invitado_rep */
 
 #define FASE_A 0
 #define FASE_B 1
@@ -158,6 +161,7 @@
 
 extern const uint8_t invitado_inicio[], invitado_fin[];
 extern const uint32_t invitado_pos[POS_N];
+extern const uint32_t invitado_rep[H10DC_N_REP];
 
 /* EFLAGS of loop A for the low byte k of the counter: CF, PF, AF, ZF, SF and OF from bits 0 to 5. */
 static inline uint32_t h10dc_tabla(uint32_t k)

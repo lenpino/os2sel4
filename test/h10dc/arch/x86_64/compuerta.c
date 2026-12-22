@@ -29,7 +29,6 @@
 #define VENTANA 0x4u               /* interrupt-window exiting, bit 2 of the primary controls */
 #define VECTOR_DB 1u
 #define VECTOR_PF 14u
-#define RAZON_EPT 48u
 #define RF 0x10000u                /* EFLAGS.RF */
 #define DIFERENCIAS_IMPRESAS 4u         /* per kind of comparison and phase */
 #define PROGRESO 10000u            /* a progress line every so many notifications */
@@ -53,7 +52,9 @@ static uint32_t impresas[3][5];
 static uint32_t previa_razon, previa_eip;   /* the last exit that was not a window */
 static uint32_t ventana_eip, ventana_eflags, ventanas_seguidas;   /* the window before this one */
 static uint32_t esta_eip, esta_eflags;
-static uint32_t rf_libre_eip;               /* EIP of the last fault exit while the guest stays there */
+static uint32_t rf_notif;                   /* RFLAGS of the VMCS at the last NOTIF: D-349 (2a) */
+/* The negative control of D-349 (2b) and (2c): armed once the altered capture is past, used once each. */
+static int neg_escrito, neg_vmcall;
 
 /*
  * Diagnosis of RF (report of the gate, after attempt 8): a ring of the last
@@ -61,8 +62,8 @@ static uint32_t rf_libre_eip;               /* EIP of the last fault exit while 
  * each fault exit (from the fault message) and of each NOTIF (read from the
  * VMCS). Monitor: EIP and RFLAGS of the VMCS at each entry, so that a write
  * by the monitor or the gate shows as a change from the event before.
- * Capture: the window exits that compuerta.c compares. It changes no value
- * and no check; it only prints.
+ * Capture: the window exits that compuerta.c compares. Printed when one of
+ * the rules of RF of D-349 (2) breaks; it changes no value.
  */
 #define TRAZA_N 48u
 #define TRAZA_VOLCADOS 6u
@@ -127,10 +128,15 @@ static void traza_volcar(const char *motivo, uint32_t eip)
     kal42_puts("monitor: compuerta traza fin\n");
 }
 
-/* The instructions where RF = 1 is expected at an interruption: the two REP MOVSD (Intel SDM vol. 3B, 19-9). */
-static int traza_es_rep(uint32_t eip)
+/* The REP string instructions of the program (invitado_rep), where RF = 1 is expected (Intel SDM vol. 3B, 19-9). */
+static int es_rep(uint32_t eip)
 {
-    return eip == H10DC_CODIGO + invitado_pos[POS_B_REP] || eip == H10DC_CODIGO + invitado_pos[POS_C_REP];
+    unsigned i;
+
+    for (i = 0; i < H10DC_N_REP; i++)
+        if (eip == H10DC_CODIGO + invitado_rep[i])
+            return 1;
+    return 0;
 }
 
 static void campo(const char *nombre, uint32_t v)
@@ -228,12 +234,21 @@ void compuerta_inicio_hilo(uint32_t tid)
 
 void compuerta_entrar(const struct compuerta_hilo *g)
 {
+    /* D-349 (2b): the RF of the entry equals that of the exit before; nothing in h10dc may write it. */
     if (traza_x != 0 && traza_x->tipo == 'X') {
+        uint32_t visto;
+
         rf_entrada = g->leer_vmcs(g->ctx, VMCS_RFLAGS);
         traza_poner('E', 0, *g->eip, rf_entrada, 0);
-        if ((rf_entrada ^ traza_x->rflags) != 0) {
+        visto = rf_entrada;
+        if (neg_escrito == 1) {   /* negative control: the value read is altered on purpose */
+            neg_escrito = 2;
+            visto ^= RF;
+            cont[C_ALTERADAS]++;
+        }
+        if ((visto ^ traza_x->rflags) & RF) {
             cont[C_RF_ESCRITO]++;
-            traza_volcar("rflags_escrito", *g->eip);
+            traza_volcar("rf_escrito", *g->eip);
         }
     }
     traza_x = 0;
@@ -252,12 +267,11 @@ void compuerta_notificacion(const struct compuerta_hilo *g)
     uint32_t rf = g->leer_vmcs(g->ctx, VMCS_RFLAGS);
 
     traza_poner('N', 0, *g->eip, rf, g->leer_vmcs(g->ctx, VMCS_INTERRUPTIBILITY));
-    /* The first anomalous transition: RF = 1 at a NOTIF outside a REP, with RF = 0 at the last entry seen. */
-    if ((rf & RF) && !(rf_entrada & RF) && !traza_es_rep(*g->eip)) {
+    /* Counted for I-14: RF = 1 at a NOTIF outside a REP, with RF = 0 at the last entry seen. */
+    if ((rf & RF) && !(rf_entrada & RF) && !es_rep(*g->eip))
         cont[C_RF_NOTIF]++;
-        traza_volcar("rf_en_notif", *g->eip);
-    }
     rf_entrada = rf;   /* the guest re-enters with this RFLAGS */
+    rf_notif = rf;
     *g->ppc |= VENTANA;
     if (ventana) {
         cont[C_NOTIF_EN_VENTANA]++;
@@ -310,30 +324,20 @@ static void con_instantanea(const struct cg_ctx *c, uint32_t delta)
     }
     if (c->eflags & 0x100u)
         cont[C_TF_VENTANAS]++;
-    if (c->eflags & 0x10000u)
+    if (c->eflags & RF)
         cont[C_RF + 4]++;
-    d = cg_diferencias(c, &e);
+    {
+        struct cg_ctx sin_rf = *c;   /* D-349 (1): RF apart; (2a) checked by the caller */
+
+        sin_rf.eflags &= ~RF;
+        e.eflags &= ~RF;
+        d = cg_diferencias(&sin_rf, &e);
+    }
     if (d != 0) {
         cont[C_INST_DIF]++;
         cont[C_CAMPOS_OR] |= d;
         diferencia("instantanea", (int)inst_modo, d, c, &e);
     }
-}
-
-/*
- * RF of EFLAGS (Intel SDM, vol. 3: RF is set while an instruction that was
- * interrupted is resumed). esperado.c does not model it; this rule does:
- * RF = 1 in the middle of a REP MOVSD; either value in a REP MOVSD that has
- * not moved a dword yet and at the instruction where the last fault exit
- * came; RF = 0 everywhere else.
- */
-static int rf_valido(uint32_t eflags, int fase, uint32_t medio, uint32_t eip)
-{
-    if (medio)
-        return (eflags & RF) != 0;
-    if (fase == FASE_B || fase == FASE_C || (rf_libre_eip != 0 && eip == rf_libre_eip))
-        return 1;
-    return (eflags & RF) == 0;
 }
 
 static int ventana_salida(const struct compuerta_hilo *g, uint32_t rflags)
@@ -352,13 +356,30 @@ static int ventana_salida(const struct compuerta_hilo *g, uint32_t rflags)
     }
     ventana = 0;
     capturar(g, rflags, &c);
+    fase = cg_esperado(&c, &estado, &e, &medio);
+    /*
+     * The negative control: the k-th checked capture of phase A gets one bit
+     * of ESI and RF altered on purpose; D-349 (2b) and (2c) are armed for
+     * the next entry and the next VMCALL.
+     */
+    if (modo == MODO_NEGATIVO && !inst_usar && fase == FASE_A && cont[C_COMPROBADAS + FASE_A] + 1u == alterar_k) {
+        c.esi ^= 1u;
+        c.eflags ^= RF;
+        cont[C_ALTERADAS] += 2u;
+        neg_escrito = neg_vmcall = 1;
+    }
     ventanas_seguidas++;
     ventana_eip = esta_eip;
     ventana_eflags = esta_eflags;
     esta_eip = c.eip;
     esta_eflags = c.eflags;
-    if (c.eip != rf_libre_eip)
-        rf_libre_eip = 0;
+    /* D-349 (2a): the window does not change RF, in every capture. */
+    if ((c.eflags ^ rf_notif) & RF) {
+        cont[C_RF_VENTANA]++;
+        traza_volcar("rf_ventana", c.eip);
+    }
+    if (c.eflags & RF)
+        cont[es_rep(c.eip) ? C_RF_DENTRO : C_RF_FUERA]++;
     delta = c.eip - eip_notif;
     if (inst_usar) {
         inst_usar = 0;
@@ -374,36 +395,23 @@ static int ventana_salida(const struct compuerta_hilo *g, uint32_t rflags)
     }
     if (c.cs != H10DC_CS_PLANO)
         cont[C_D16]++;
-    fase = cg_esperado(&c, &estado, &e, &medio);
     if (fase == CG_FUERA) {
         cont[C_FUERA]++;
         return 1;
     }
-    /* The negative control: the k-th checked capture of phase A is altered on purpose (one bit of ESI). */
-    if (modo == MODO_NEGATIVO && fase == FASE_A && cont[C_COMPROBADAS + FASE_A] + 1u == alterar_k) {
-        c.esi ^= 1u;
-        cont[C_ALTERADAS]++;
-    }
     cont[C_COMPROBADAS + fase]++;
-    if (c.eflags & 0x10000u)
+    if (c.eflags & RF)
         cont[C_RF + fase]++;
     if (medio)
         cont[fase == FASE_B ? C_MEDIO_B : C_MEDIO_C]++;
-    /* Two comparisons: every bit (estricta), and every bit but RF with the rule of rf_valido (d). */
+    /* D-349 (1): exact in every field and in EFLAGS but RF (d); every bit, RF included, only counted (estricta). */
     estricta = cg_diferencias(&c, &e);
     sin_rf = c;
     sin_rf.eflags &= ~RF;
     d = cg_diferencias(&sin_rf, &e);
-    if (!rf_valido(c.eflags, fase, medio, c.eip)) {
-        d |= CG_RF_REGLA;
-        cont[C_RF_REGLA]++;
-        traza_volcar("rf_regla", c.eip);
-    }
     if (estricta != 0) {
         cont[C_ESTRICTAS]++;
         cont[C_CAMPOS_ESTRICTOS] |= estricta;
-        if (d == 0)
-            diferencia("rf", fase, estricta, &c, &e);
     }
     if (d != 0) {
         cont[C_DIFERENCIAS]++;
@@ -424,8 +432,8 @@ static void fin(void)
         "campos", "fuera", "medio_b", "medio_c", "inst", "inst_dif", "db", "cpuid", "falla", "movss_delta",
         "movss_int", "popss_delta", "popss_int", "pulsos", "rondas_a", "rondas_b", "rondas_c", "rondas_d",
         "tras_eax", "ppc7", "normal_delta", "tf_ventanas", "d16", "alteradas", "dif_a", "dif_b", "dif_c", "dif_d",
-        "campos_or", "rf_a", "rf_b", "rf_c", "rf_d", "rf_inst", "estrictas", "campos_estrictos", "rf_regla",
-        "rf_escrito", "rf_notif", "rf_salida",
+        "campos_or", "rf_a", "rf_b", "rf_c", "rf_d", "rf_inst", "estrictas", "campos_estrictos",
+        "rf_ventana", "rf_escrito", "rf_vmcall", "rf_dentro", "rf_fuera", "rf_notif",
     };
     unsigned i;
 
@@ -506,9 +514,19 @@ int compuerta_salida(const struct compuerta_hilo *g, uint32_t razon, uint32_t la
     int r;
 
     traza_x = traza_poner('X', razon, *g->eip, rflags, interrumpibilidad);
-    if ((rflags & RF) && !(rf_entrada & RF) && !traza_es_rep(*g->eip) && razon == RAZON_VENTANA) {
-        cont[C_RF_SALIDA]++;
-        traza_volcar("rf_en_ventana", *g->eip);
+    /* D-349 (2c): an exit for VMCALL or CPUID saves RF = 0 (Intel SDM vol. 3C, 28.3.3, pp. 28-24 and 28-25). */
+    if (razon == RAZON_VMCALL || razon == RAZON_CPUID) {
+        uint32_t visto = rflags;
+
+        if (neg_vmcall == 1) {   /* negative control: the value seen is altered on purpose */
+            neg_vmcall = 2;
+            visto ^= RF;
+            cont[C_ALTERADAS]++;
+        }
+        if (visto & RF) {
+            cont[C_RF_VMCALL]++;
+            traza_volcar("rf_vmcall", *g->eip);
+        }
     }
     rf_entrada = rflags;
     r = compuerta_salida_2(g, razon, largo, rflags, interrumpibilidad, info_int, eax);
@@ -528,7 +546,6 @@ static int compuerta_salida_2(const struct compuerta_hilo *g, uint32_t razon, ui
     previa_razon = razon;
     previa_eip = *g->eip;
     ventanas_seguidas = 0;
-    rf_libre_eip = razon == RAZON_EXCEPCION || razon == RAZON_EPT ? *g->eip : 0;
     switch (razon) {
     case RAZON_VMCALL:
         if (largo == 3 && eax >> 16 == G_ALTO) {

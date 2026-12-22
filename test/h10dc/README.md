@@ -5,7 +5,7 @@ section 4): the monitor learns the registers of an interrupted guest by
 entering again with interrupt-window exiting, so that the VM leaves before
 the next instruction with reason 7 and every register. Only in B
 (`scripts/build.sh B h10dc`, `scripts/test-h10dc.sh B`). Decisions: D-348,
-D-106, D-223, D-310.
+D-349, D-106, D-223, D-310.
 
 - `arch/x86_64/invitado.S`: the guest program. Phase A is a loop where every
   general register, ESP and EFLAGS are a function of EBP; B and C are
@@ -20,10 +20,15 @@ D-106, D-223, D-310.
 - `h10dctest.c`: the personality. Case 1 with interruptions, case 2 without
   (the result must be byte for byte the same), case 3 the negative control
   (one register of one captured context is altered on purpose and the
-  check must find exactly that field).
+  check must find exactly that field; RF is altered for each rule of
+  D-349).
 - `test_esperado.c`: host test of `esperado.c` (`make -C test/h10dc run`).
 
-The bit RF of EFLAGS is not modelled by `esperado.c`; `compuerta.c` counts
-the captures that differ in any bit (`estrictas`) apart from those that
-differ outside its rule for RF (`rf_regla`). See
-`docs/investigacion/h10/2026-12-22-h10d-compuerta/`.
+RF of EFLAGS follows D-349: the comparison with `esperado.c` covers every
+field and EFLAGS except RF, and RF is checked apart in every capture: the
+window does not change it (`rf_ventana`), nothing changes it between an
+exit and the next entry (`rf_escrito`), and every exit for `VMCALL` or
+`CPUID` saves 0 (`rf_vmcall`). The counts of captures with RF = 1 at a
+`REP` string instruction and elsewhere are `rf_dentro` and `rf_fuera`; I-14
+records the RF outside a `REP`. Case 3 also alters RF on purpose, once for
+each of the three rules. See `docs/investigacion/h10/2026-12-22-h10d-compuerta/`.

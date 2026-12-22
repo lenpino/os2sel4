@@ -27,7 +27,6 @@ struct cg_ctx {
 #define CG_EFLAGS 0x100u
 #define CG_EIP 0x200u
 #define CG_CS 0x400u
-#define CG_RF_REGLA 0x800u  /* not a field: RF of EFLAGS breaks the rule of compuerta.c */
 
 /* The rounds of the phases A to D that the monitor counted (G_ROUND) when the capture came. */
 struct cg_estado {

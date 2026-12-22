@@ -1,0 +1,247 @@
+Boot config: debug_port = 0x2f8
+Boot config: disable_iommu = false
+Detected 1 boot module(s):
+  module #0: start=0xb1c000 end=0xbeea88 size=0xd2a88 name=''
+Parsing GRUB physical memory map
+	Physical Memory Region from 0 size 9f800 type 1
+	Physical Memory Region from 9f800 size 800 type 2
+	Physical Memory Region from dc000 size 24000 type 2
+	Physical Memory Region from 100000 size 3fde0000 type 1
+Adding physical memory region 0x100000-0x3fee0000
+	Physical Memory Region from 3fee0000 size 1f000 type 3
+	Physical Memory Region from 3feff000 size 1000 type 4
+	Physical Memory Region from 3ff00000 size 100000 type 1
+Adding physical memory region 0x3ff00000-0x40000000
+	Physical Memory Region from f0000000 size 8000000 type 2
+	Physical Memory Region from fec00000 size 10000 type 2
+	Physical Memory Region from fee00000 size 1000 type 2
+	Physical Memory Region from fffe0000 size 20000 type 2
+Got VBE info in multiboot. Current video mode is 3
+ACPI: RSDP paddr=0xf6a00
+ACPI: RSDP vaddr=0xf6a00
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+Warning: Your kernel was not compiled for the current microarchitecture.
+CPU reports not vulnerable to Rogue Data Cache Load (aka Meltdown https://meltdownattack.com) yet SKIM window is enabled. Performance is needlessly being impacted, consider disabling.
+Kernel loaded to: start=0x100000 end=0xa1c000 size=0x91c000 entry=0x10041e
+ACPI: RSDT paddr=0x3feeeb58
+ACPI: RSDT vaddr=0x3feeeb58
+ACPI: FADT paddr=0x3fefef67
+ACPI: FADT vaddr=0x3fefef67
+ACPI: FADT flags=0x21
+ACPI: MADT paddr=0x3feeec88
+ACPI: MADT vaddr=0x3feeec88
+ACPI: MADT apic_addr=0xfee00000
+ACPI: MADT flags=0x1
+ACPI: MADT_APIC apic_id=0x0
+ACPI: MADT_IOAPIC ioapic_id=1 ioapic_addr=0xfec00000 gsib=0
+ACPI: MADT_ISO bus=0 source=0 gsi=0x002 flags=0x5
+ACPI: 1 CPU(s) detected
+ELF-loading userland images from boot modules:
+size=0xc5000 v_entry=0x40e84a v_start=0x400000 v_end=0x4c5000 p_start=0xbef000 p_end=0xcb4000
+Moving loaded userland images to final location: from=0xbef000 to=0xa1c000 size=0xc5000
+Starting node #0 with APIC ID 0
+Mapping kernel window is done
+vt-x: Load IA32_PERF_GLOBAL_CONTROL not supported. Hardware debugging may not work
+Available phys memory regions: 2
+  [100000..3fee0000)
+  [3ff00000..40000000)
+Reserved virt address space regions: 1
+  [ffffff8000100000..ffffff8000ae1000)
+Booting all finished, dropped to user space
+S1 OK B seL4=17.0.0 untypeds=97
+VTX unrestricted=1
+S3 pool 14 caps 534687744 bytes (objetivo 534688750)
+time: tsc hz=3312975833 bootinfo_mhz=3311 invariante=1
+time: irq pin=2 observada
+S3 servidor time listo
+memoria: presupuestos pool=130539 objetos=94207 capacidad=94207 minimo=105 critica=11304,22609 cuota=23551 resto=82903,165805
+S3 servidor memory listo
+S3 servidor objects listo
+S3 servidor proc listo
+S3 servidor console listo
+S3 servidor os2 listo
+monitor: compuerta inicio modo=1
+monitor: compuerta progreso notif=10000 a=9967 b=0 c=0 d=0 fuera=32 diferencias=0 rondas_a=177 en_ventana=0 eip=0x10068
+monitor: compuerta progreso notif=20000 a=19924 b=0 c=0 d=0 fuera=75 diferencias=0 rondas_a=357 en_ventana=2 eip=0x10073
+monitor: compuerta progreso notif=30000 a=29883 b=0 c=0 d=0 fuera=116 diferencias=0 rondas_a=538 en_ventana=4 eip=0x10066
+monitor: compuerta progreso notif=40000 a=39851 b=0 c=0 d=0 fuera=148 diferencias=0 rondas_a=719 en_ventana=5 eip=0x10074
+monitor: compuerta progreso notif=50000 a=49817 b=0 c=0 d=0 fuera=182 diferencias=0 rondas_a=902 en_ventana=6 eip=0x10064
+time: medida tarde clase=irq_tardia retraso_us=500030 armado=wait cuenta=140 cuenta_us=117 desde_carga_us=500147 vencida_sin_irq_us=0
+monitor: compuerta progreso notif=60000 a=59788 b=0 c=0 d=0 fuera=211 diferencias=0 rondas_a=1042 en_ventana=550 eip=0x10074
+monitor: compuerta progreso notif=70000 a=69742 b=0 c=0 d=0 fuera=257 diferencias=0 rondas_a=1231 en_ventana=551 eip=0x1004f
+monitor: compuerta progreso notif=80000 a=79696 b=0 c=0 d=0 fuera=303 diferencias=0 rondas_a=1422 en_ventana=552 eip=0x10073
+monitor: compuerta progreso notif=90000 a=89663 b=0 c=0 d=0 fuera=336 diferencias=0 rondas_a=1611 en_ventana=554 eip=0x10073
+monitor: compuerta progreso notif=100000 a=99635 b=0 c=0 d=0 fuera=364 diferencias=0 rondas_a=1799 en_ventana=555 eip=0x10073
+monitor: compuerta progreso notif=110000 a=100021 b=1847 c=0 d=0 fuera=8131 diferencias=0 rondas_a=1807 en_ventana=556 eip=0x10114
+monitor: compuerta progreso notif=120000 a=100021 b=3000 c=1558 d=0 fuera=15420 diferencias=0 rondas_a=1807 en_ventana=557 eip=0x1017c
+monitor: compuerta fin modo=1 notif=127950 salidas7=127950 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=558 otra_con_ventana=0 comprobadas_a=100021 comprobadas_b=3000 comprobadas_c=3000 comprobadas_d=2000 diferencias=0 campos=0 fuera=19788 medio_b=2998 medio_c=2997 inst=141 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=3 movss_int=2 popss_delta=3 popss_int=2 pulsos=133514 rondas_a=1807 rondas_b=61809 rondas_c=22059 rondas_d=10467 tras_eax=87 ppc7=127950 normal_delta=0 tf_ventanas=134 d16=2003 alteradas=0 dif_a=0 dif_b=0 dif_c=0 dif_d=0 campos_or=0 rf_a=0 rf_b=2998 rf_c=2997 rf_d=0 rf_inst=0 estrictas=5995 campos_estrictos=256 rf_ventana=0 rf_escrito=0 rf_vmcall=0 rf_dentro=5995 rf_fuera=6 rf_notif=2
+proc: fin pid=1 motivo=1 codigo=1
+H10DC caso 1 notif=127950 salidas7=127950 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=558 otra_con_ventana=0 comprobadas_a=100021 comprobadas_b=3000 comprobadas_c=3000 comprobadas_d=2000 diferencias=0 campos=0 fuera=19788 medio_b=2998 medio_c=2997 inst=141 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=3 movss_int=2 popss_delta=3 popss_int=2 pulsos=133514 rondas_a=1807 rondas_b=61809 rondas_c=22059 rondas_d=10467 tras_eax=87 ppc7=127950 normal_delta=0 tf_ventanas=134 d16=2003 alteradas=0 dif_a=0 dif_b=0 dif_c=0 dif_d=0 campos_or=0 rf_a=0 rf_b=2998 rf_c=2997 rf_d=0 rf_inst=0 estrictas=5995 campos_estrictos=256 rf_ventana=0 rf_escrito=0 rf_vmcall=0 rf_dentro=5995 rf_fuera=6 rf_notif=2 allocs=2 n_a=1894776832 tras=87 en_vmcall=87
+H10DC caso 1 OK
+monitor: compuerta inicio modo=0
+monitor: compuerta fin modo=0 notif=0 salidas7=0 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=0 otra_con_ventana=0 comprobadas_a=0 comprobadas_b=0 comprobadas_c=0 comprobadas_d=0 diferencias=0 campos=0 fuera=0 medio_b=0 medio_c=0 inst=0 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=0 movss_int=0 popss_delta=0 popss_int=0 pulsos=0 rondas_a=1807 rondas_b=61809 rondas_c=22059 rondas_d=10467 tras_eax=0 ppc7=0 normal_delta=0 tf_ventanas=0 d16=0 alteradas=0 dif_a=0 dif_b=0 dif_c=0 dif_d=0 campos_or=0 rf_a=0 rf_b=0 rf_c=0 rf_d=0 rf_inst=0 estrictas=0 campos_estrictos=0 rf_ventana=0 rf_escrito=0 rf_vmcall=0 rf_dentro=0 rf_fuera=0 rf_notif=0
+proc: fin pid=2 motivo=1 codigo=1
+H10DC caso 2 notif=0 salidas7=0 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=0 otra_con_ventana=0 comprobadas_a=0 comprobadas_b=0 comprobadas_c=0 comprobadas_d=0 diferencias=0 campos=0 fuera=0 medio_b=0 medio_c=0 inst=0 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=0 movss_int=0 popss_delta=0 popss_int=0 pulsos=0 rondas_a=1807 rondas_b=61809 rondas_c=22059 rondas_d=10467 tras_eax=0 ppc7=0 normal_delta=0 tf_ventanas=0 d16=0 alteradas=0 dif_a=0 dif_b=0 dif_c=0 dif_d=0 campos_or=0 rf_a=0 rf_b=0 rf_c=0 rf_d=0 rf_inst=0 estrictas=0 campos_estrictos=0 rf_ventana=0 rf_escrito=0 rf_vmcall=0 rf_dentro=0 rf_fuera=0 rf_notif=0 allocs=2 n_a=1894776832 tras=87 en_vmcall=87
+H10DC resultado igual
+H10DC caso 2 OK
+monitor: compuerta inicio modo=2
+monitor: compuerta traza inicio motivo=rf_ventana eip=0x10073 eventos=7626
+monitor: compuerta traza n=7578 tipo=E eip=0x10074 rflags=0x296
+monitor: compuerta traza n=7579 tipo=N eip=0x1005c rflags=0x283 inter=0x0
+monitor: compuerta traza n=7580 tipo=X razon=7 por=compuerta eip=0x1005c rflags=0x283 inter=0x0
+monitor: compuerta traza n=7581 tipo=E eip=0x1005c rflags=0x283
+monitor: compuerta traza n=7582 tipo=N eip=0x10073 rflags=0x2c3 inter=0x0
+monitor: compuerta traza n=7583 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x2c3 inter=0x0
+monitor: compuerta traza n=7584 tipo=E eip=0x10073 rflags=0x2c3
+monitor: compuerta traza n=7585 tipo=N eip=0x10073 rflags=0xa47 inter=0x0
+monitor: compuerta traza n=7586 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa47 inter=0x0
+monitor: compuerta traza n=7587 tipo=E eip=0x10073 rflags=0xa47
+monitor: compuerta traza n=7588 tipo=N eip=0x10073 rflags=0x202 inter=0x0
+monitor: compuerta traza n=7589 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x202 inter=0x0
+monitor: compuerta traza n=7590 tipo=E eip=0x10073 rflags=0x202
+monitor: compuerta traza n=7591 tipo=N eip=0x10073 rflags=0xa42 inter=0x0
+monitor: compuerta traza n=7592 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa42 inter=0x0
+monitor: compuerta traza n=7593 tipo=E eip=0x10073 rflags=0xa42
+monitor: compuerta traza n=7594 tipo=N eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7595 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7596 tipo=E eip=0x10073 rflags=0xac3
+monitor: compuerta traza n=7597 tipo=N eip=0x10073 rflags=0xa97 inter=0x0
+monitor: compuerta traza n=7598 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa97 inter=0x0
+monitor: compuerta traza n=7599 tipo=E eip=0x10073 rflags=0xa97
+monitor: compuerta traza n=7600 tipo=N eip=0x10074 rflags=0xac6 inter=0x0
+monitor: compuerta traza n=7601 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0xac6 inter=0x0
+monitor: compuerta traza n=7602 tipo=E eip=0x10074 rflags=0xac6
+monitor: compuerta traza n=7603 tipo=N eip=0x10073 rflags=0xa92 inter=0x0
+monitor: compuerta traza n=7604 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa92 inter=0x0
+monitor: compuerta traza n=7605 tipo=E eip=0x10073 rflags=0xa92
+monitor: compuerta traza n=7606 tipo=N eip=0x10073 rflags=0x283 inter=0x0
+monitor: compuerta traza n=7607 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x283 inter=0x0
+monitor: compuerta traza n=7608 tipo=E eip=0x10073 rflags=0x283
+monitor: compuerta traza n=7609 tipo=N eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7610 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7611 tipo=E eip=0x10073 rflags=0xac3
+monitor: compuerta traza n=7612 tipo=N eip=0x10074 rflags=0x256 inter=0x0
+monitor: compuerta traza n=7613 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0x256 inter=0x0
+monitor: compuerta traza n=7614 tipo=E eip=0x10074 rflags=0x256
+monitor: compuerta traza n=7615 tipo=N eip=0x10073 rflags=0x293 inter=0x0
+monitor: compuerta traza n=7616 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x293 inter=0x0
+monitor: compuerta traza n=7617 tipo=E eip=0x10073 rflags=0x293
+monitor: compuerta traza n=7618 tipo=N eip=0x10074 rflags=0xac2 inter=0x0
+monitor: compuerta traza n=7619 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0xac2 inter=0x0
+monitor: compuerta traza n=7620 tipo=E eip=0x10074 rflags=0xac2
+monitor: compuerta traza n=7621 tipo=N eip=0x10073 rflags=0xad2 inter=0x0
+monitor: compuerta traza n=7622 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xad2 inter=0x0
+monitor: compuerta traza n=7623 tipo=E eip=0x10073 rflags=0xad2
+monitor: compuerta traza n=7624 tipo=N eip=0x10073 rflags=0x243 inter=0x0
+monitor: compuerta traza n=7625 tipo=X razon=7 por=monitor eip=0x10073 rflags=0x243 inter=0x0
+monitor: compuerta traza fin
+monitor: compuerta diferencia esperado fase=0 campos=0x10 previa_razon=18 previa_eip=0x10087 ventana_eip=0x10073 ventana_eflags=0xad2 seguidas=23
+monitor: compuerta capturado eax=0x2e69709 ebx=0x8b3c52c ecx=0xfd1968f6 edx=0xb9a6e58 esi=0x997e603 edi=0x9 ebp=0x2e69709 esp=0x3fff8 eflags=0x10243 eip=0x10073 cs=0x5b
+monitor: compuerta esperado eax=0x2e69709 ebx=0x8b3c52c ecx=0xfd1968f6 edx=0xb9a6e58 esi=0x997e602 edi=0x9 ebp=0x2e69709 esp=0x3fff8 eflags=0x243 eip=0x10073 cs=0x5b
+monitor: compuerta traza inicio motivo=rf_escrito eip=0x10073 eventos=7627
+monitor: compuerta traza n=7579 tipo=N eip=0x1005c rflags=0x283 inter=0x0
+monitor: compuerta traza n=7580 tipo=X razon=7 por=compuerta eip=0x1005c rflags=0x283 inter=0x0
+monitor: compuerta traza n=7581 tipo=E eip=0x1005c rflags=0x283
+monitor: compuerta traza n=7582 tipo=N eip=0x10073 rflags=0x2c3 inter=0x0
+monitor: compuerta traza n=7583 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x2c3 inter=0x0
+monitor: compuerta traza n=7584 tipo=E eip=0x10073 rflags=0x2c3
+monitor: compuerta traza n=7585 tipo=N eip=0x10073 rflags=0xa47 inter=0x0
+monitor: compuerta traza n=7586 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa47 inter=0x0
+monitor: compuerta traza n=7587 tipo=E eip=0x10073 rflags=0xa47
+monitor: compuerta traza n=7588 tipo=N eip=0x10073 rflags=0x202 inter=0x0
+monitor: compuerta traza n=7589 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x202 inter=0x0
+monitor: compuerta traza n=7590 tipo=E eip=0x10073 rflags=0x202
+monitor: compuerta traza n=7591 tipo=N eip=0x10073 rflags=0xa42 inter=0x0
+monitor: compuerta traza n=7592 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa42 inter=0x0
+monitor: compuerta traza n=7593 tipo=E eip=0x10073 rflags=0xa42
+monitor: compuerta traza n=7594 tipo=N eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7595 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7596 tipo=E eip=0x10073 rflags=0xac3
+monitor: compuerta traza n=7597 tipo=N eip=0x10073 rflags=0xa97 inter=0x0
+monitor: compuerta traza n=7598 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa97 inter=0x0
+monitor: compuerta traza n=7599 tipo=E eip=0x10073 rflags=0xa97
+monitor: compuerta traza n=7600 tipo=N eip=0x10074 rflags=0xac6 inter=0x0
+monitor: compuerta traza n=7601 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0xac6 inter=0x0
+monitor: compuerta traza n=7602 tipo=E eip=0x10074 rflags=0xac6
+monitor: compuerta traza n=7603 tipo=N eip=0x10073 rflags=0xa92 inter=0x0
+monitor: compuerta traza n=7604 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa92 inter=0x0
+monitor: compuerta traza n=7605 tipo=E eip=0x10073 rflags=0xa92
+monitor: compuerta traza n=7606 tipo=N eip=0x10073 rflags=0x283 inter=0x0
+monitor: compuerta traza n=7607 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x283 inter=0x0
+monitor: compuerta traza n=7608 tipo=E eip=0x10073 rflags=0x283
+monitor: compuerta traza n=7609 tipo=N eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7610 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xac3 inter=0x0
+monitor: compuerta traza n=7611 tipo=E eip=0x10073 rflags=0xac3
+monitor: compuerta traza n=7612 tipo=N eip=0x10074 rflags=0x256 inter=0x0
+monitor: compuerta traza n=7613 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0x256 inter=0x0
+monitor: compuerta traza n=7614 tipo=E eip=0x10074 rflags=0x256
+monitor: compuerta traza n=7615 tipo=N eip=0x10073 rflags=0x293 inter=0x0
+monitor: compuerta traza n=7616 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x293 inter=0x0
+monitor: compuerta traza n=7617 tipo=E eip=0x10073 rflags=0x293
+monitor: compuerta traza n=7618 tipo=N eip=0x10074 rflags=0xac2 inter=0x0
+monitor: compuerta traza n=7619 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0xac2 inter=0x0
+monitor: compuerta traza n=7620 tipo=E eip=0x10074 rflags=0xac2
+monitor: compuerta traza n=7621 tipo=N eip=0x10073 rflags=0xad2 inter=0x0
+monitor: compuerta traza n=7622 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xad2 inter=0x0
+monitor: compuerta traza n=7623 tipo=E eip=0x10073 rflags=0xad2
+monitor: compuerta traza n=7624 tipo=N eip=0x10073 rflags=0x243 inter=0x0
+monitor: compuerta traza n=7625 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x243 inter=0x0
+monitor: compuerta traza n=7626 tipo=E eip=0x10073 rflags=0x243
+monitor: compuerta traza fin
+monitor: compuerta traza inicio motivo=rf_vmcall eip=0x10087 eventos=7730
+monitor: compuerta traza n=7682 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa03 inter=0x0
+monitor: compuerta traza n=7683 tipo=E eip=0x10073 rflags=0xa03
+monitor: compuerta traza n=7684 tipo=N eip=0x10073 rflags=0x297 inter=0x0
+monitor: compuerta traza n=7685 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x297 inter=0x0
+monitor: compuerta traza n=7686 tipo=E eip=0x10073 rflags=0x297
+monitor: compuerta traza n=7687 tipo=N eip=0x10073 rflags=0xa83 inter=0x0
+monitor: compuerta traza n=7688 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa83 inter=0x0
+monitor: compuerta traza n=7689 tipo=E eip=0x10073 rflags=0xa83
+monitor: compuerta traza n=7690 tipo=N eip=0x10073 rflags=0x2d2 inter=0x0
+monitor: compuerta traza n=7691 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x2d2 inter=0x0
+monitor: compuerta traza n=7692 tipo=E eip=0x10073 rflags=0x2d2
+monitor: compuerta traza n=7693 tipo=N eip=0x10067 rflags=0x283 inter=0x0
+monitor: compuerta traza n=7694 tipo=X razon=7 por=compuerta eip=0x10067 rflags=0x283 inter=0x0
+monitor: compuerta traza n=7695 tipo=E eip=0x10067 rflags=0x283
+monitor: compuerta traza n=7696 tipo=N eip=0x10073 rflags=0xa47 inter=0x0
+monitor: compuerta traza n=7697 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa47 inter=0x0
+monitor: compuerta traza n=7698 tipo=E eip=0x10073 rflags=0xa47
+monitor: compuerta traza n=7699 tipo=N eip=0x10074 rflags=0xa17 inter=0x0
+monitor: compuerta traza n=7700 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0xa17 inter=0x0
+monitor: compuerta traza n=7701 tipo=E eip=0x10074 rflags=0xa17
+monitor: compuerta traza n=7702 tipo=N eip=0x10073 rflags=0xa02 inter=0x0
+monitor: compuerta traza n=7703 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa02 inter=0x0
+monitor: compuerta traza n=7704 tipo=E eip=0x10073 rflags=0xa02
+monitor: compuerta traza n=7705 tipo=N eip=0x10074 rflags=0x257 inter=0x0
+monitor: compuerta traza n=7706 tipo=X razon=7 por=compuerta eip=0x10074 rflags=0x257 inter=0x0
+monitor: compuerta traza n=7707 tipo=E eip=0x10074 rflags=0x257
+monitor: compuerta traza n=7708 tipo=N eip=0x10073 rflags=0xa16 inter=0x0
+monitor: compuerta traza n=7709 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa16 inter=0x0
+monitor: compuerta traza n=7710 tipo=E eip=0x10073 rflags=0xa16
+monitor: compuerta traza n=7711 tipo=N eip=0x1006b rflags=0x283 inter=0x0
+monitor: compuerta traza n=7712 tipo=X razon=7 por=compuerta eip=0x1006b rflags=0x283 inter=0x0
+monitor: compuerta traza n=7713 tipo=E eip=0x1006b rflags=0x283
+monitor: compuerta traza n=7714 tipo=N eip=0x10073 rflags=0xad6 inter=0x0
+monitor: compuerta traza n=7715 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xad6 inter=0x0
+monitor: compuerta traza n=7716 tipo=E eip=0x10073 rflags=0xad6
+monitor: compuerta traza n=7717 tipo=N eip=0x10073 rflags=0x256 inter=0x0
+monitor: compuerta traza n=7718 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x256 inter=0x0
+monitor: compuerta traza n=7719 tipo=E eip=0x10073 rflags=0x256
+monitor: compuerta traza n=7720 tipo=N eip=0x10073 rflags=0x286 inter=0x0
+monitor: compuerta traza n=7721 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0x286 inter=0x0
+monitor: compuerta traza n=7722 tipo=E eip=0x10073 rflags=0x286
+monitor: compuerta traza n=7723 tipo=N eip=0x10073 rflags=0xa46 inter=0x0
+monitor: compuerta traza n=7724 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xa46 inter=0x0
+monitor: compuerta traza n=7725 tipo=E eip=0x10073 rflags=0xa46
+monitor: compuerta traza n=7726 tipo=N eip=0x10073 rflags=0xac6 inter=0x0
+monitor: compuerta traza n=7727 tipo=X razon=7 por=compuerta eip=0x10073 rflags=0xac6 inter=0x0
+monitor: compuerta traza n=7728 tipo=E eip=0x10073 rflags=0xac6
+monitor: compuerta traza n=7729 tipo=X razon=18 por=monitor eip=0x10087 rflags=0x246 inter=0x0
+monitor: compuerta traza fin
+monitor: compuerta fin modo=2 notif=7247 salidas7=7247 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=1 otra_con_ventana=0 comprobadas_a=5024 comprobadas_b=200 comprobadas_c=200 comprobadas_d=200 diferencias=1 campos=16 fuera=1482 medio_b=199 medio_c=200 inst=141 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=3 movss_int=2 popss_delta=3 popss_int=2 pulsos=8323 rondas_a=94 rondas_b=4439 rondas_c=1307 rondas_d=963 tras_eax=87 ppc7=7247 normal_delta=0 tf_ventanas=134 d16=200 alteradas=4 dif_a=1 dif_b=0 dif_c=0 dif_d=0 campos_or=16 rf_a=1 rf_b=199 rf_c=200 rf_d=1 rf_inst=0 estrictas=401 campos_estrictos=272 rf_ventana=1 rf_escrito=1 rf_vmcall=1 rf_dentro=399 rf_fuera=7 rf_notif=2
+[0m[1m<<[0m[32mseL4(CPU 0)[0m[1m [decodeInvocation/643 T0xffffff8000c5f400 "child of: 'rootserver'" @407fd6]: Attempted to invoke a null cap #3072.>>[0m
+proc: fin pid=3 motivo=1 codigo=1
+H10DC caso 3 notif=7247 salidas7=7247 sin_pedir=0 ventana_activa=0 eip_distintos=0 notif_en_ventana=1 otra_con_ventana=0 comprobadas_a=5024 comprobadas_b=200 comprobadas_c=200 comprobadas_d=200 diferencias=1 campos=16 fuera=1482 medio_b=199 medio_c=200 inst=141 inst_dif=0 db=403 cpuid=1 falla=1 movss_delta=3 movss_int=2 popss_delta=3 popss_int=2 pulsos=8323 rondas_a=94 rondas_b=4439 rondas_c=1307 rondas_d=963 tras_eax=87 ppc7=7247 normal_delta=0 tf_ventanas=134 d16=200 alteradas=4 dif_a=1 dif_b=0 dif_c=0 dif_d=0 campos_or=16 rf_a=1 rf_b=199 rf_c=200 rf_d=1 rf_inst=0 estrictas=401 campos_estrictos=272 rf_ventana=1 rf_escrito=1 rf_vmcall=1 rf_dentro=399 rf_fuera=7 rf_notif=2 allocs=2 n_a=98566144 tras=87 en_vmcall=87
+H10DC caso 3 OK
+H10DC OK B
