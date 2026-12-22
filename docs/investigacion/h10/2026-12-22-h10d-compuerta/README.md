@@ -179,3 +179,138 @@ In case 3 the one difference outside RF is the capture altered on purpose.
   next instruction; os2sel4 sets no debug registers. This is not checked.
 - [UNK] Whether the RF outside `REP` comes from VMware Fusion (nested VT-x) or
   from the processor; it was not run on another host.
+
+## Diagnosis of RF (after the review of 22 December 2026)
+
+Asked by the user: find the first anomalous transition, separating three
+layers, before any change of the monitor. The sources are in
+`docs/fuentes.md` (row «RF of RFLAGS at the VM exits and interruptions of
+the gate of H10d»): Intel SDM vol. 3B §19.3.1.1 and vol. 3C §26.1.2 and
+§28.3.3. Nothing of the gate or of the monitor was changed; the
+instrumentation only prints. It is not committed (see the end).
+
+### Instrumentation
+
+`compuerta.c` keeps a ring of the last 48 events of thread 1 and prints it
+the first 6 times that one of these happens: a NOTIF with RF = 1 outside a
+`REP MOVSD` after an entry with RF = 0 (`rf_notif`); a window exit with
+RF = 1 outside a `REP MOVSD` after an entry or NOTIF with RF = 0
+(`rf_salida`); an entry whose RFLAGS in the VMCS differs from that of the
+exit before (`rf_escrito`); a break of the RF rule (`rf_regla`).
+
+- VMCS layer: each fault exit with its reason, EIP, RFLAGS and
+  interruptibility from the fault message (the kernel fills
+  `SEL4_VMENTER_FAULT_RFLAGS_MR` with `vmread(VMX_GUEST_RFLAGS)`,
+  `kernel/seL4/src/arch/x86/object/vcpu.c:1282`); each NOTIF with EIP and
+  with RFLAGS and interruptibility read from the VMCS.
+- Monitor layer: each entry after a fault exit, with EIP and RFLAGS read
+  from the VMCS just before `seL4_VMEnter`. A write of EIP or RFLAGS by the
+  monitor or by `compuerta.c` shows as a change from the exit before. The
+  only write of RFLAGS in `monitor/` outside the first VMCS values is
+  `aplicar_estado` (`monitor/monitor.c:1025`), the context path; the kernel
+  writes RFLAGS only by `seL4_X86_VCPU_WriteVMCS` (`vcpu.c`, grep of
+  `VMX_GUEST_RFLAGS`).
+- Capture layer: `compuerta.c` takes RF from the same fault message as the
+  rest of EFLAGS and compares it with the rule `rf_valido`, written after
+  attempt 5 (RF = 1 in the middle of a `REP MOVSD`; either value at the EIP
+  of the last exception or EPT exit seen by the monitor; 0 elsewhere).
+- In the dumps the last event of a dump made from inside an exit shows
+  `por=monitor` because who handled it is filled in after the dump.
+
+### Runs
+
+Three runs in Fusion with the instrumentation (`diagnostico-rf/`):
+
+| Run | Result | `rf_notif` (cases 1 / 2 / 3) | `rf_salida` | `rf_escrito` | `rf_regla` |
+| --- | --- | ---: | ---: | ---: | ---: |
+| diag1 | `H10DC OK B` | 3 / 0 / 1 | 0 | 0 | 0 |
+| diag2 | `H10DC FALLA 3 RF fuera de su regla 0x6` | 1 / 0 / 3 | 0 | 0 | 6 |
+| diag3 | `H10DC OK B` | 1 / 0 / 1 | 0 | 0 | 0 |
+
+- [OBS] Two of the three runs pass the gate as written: the RF outside a
+  `REP MOVSD` fell at positions outside the table of `esperado.c`. Whether a
+  run passes depends on where the interruptions fall.
+- [OBS] `rf_escrito` = 0 in every case: at every entry after a fault exit,
+  RFLAGS in the VMCS equals the RFLAGS of that exit. Neither the monitor nor
+  `compuerta.c` changes RF.
+- [OBS] `rf_salida` = 0 in every case: no window exit brought RF = 1 that the
+  NOTIF before it, or the entry before it, did not already show. The window
+  does not set RF.
+- [OBS] In the 417 distinct lines of the dumps, the 37 exits with reason 18
+  (VMCALL) all have RF = 0, as §28.3.3 says for an instruction that causes
+  VM exits unconditionally (§26.1.2).
+- [OBS] In every `rf_notif` the first layer that shows RF = 1 is the VMCS at
+  the NOTIF, and the event before it is an entry with RF = 0 and no fault
+  exit between them.
+
+### Each case outside a REP
+
+- **0x000F:0x01F1** (`JMP 0x5B:0x101F9`, the far jump from the 16-bit loop
+  back to the flat code). [OBS] diag2, case 3, events 32102 to 32112:
+  `VMCALL` G_ROUND at 0x1018C saves RFLAGS 0xA13 (RF = 0); the entry at
+  0x1018F has 0xA13; the guest ends phase C and runs the whole 16-bit loop
+  with no exit; the NOTIF at 0x000F:0x01F1 has RFLAGS 0x10246 (RF = 1); then
+  three times in a row the window exit at 0x01F1 has 0x10246, the entry
+  keeps 0x10246 and the next NOTIF is again at 0x01F1 with RF = 1. The far
+  jump does not complete between three interruptions; RF stays 1 because no
+  instruction starts (§19.3.1.1: RF is cleared at the start of the next
+  instruction). This is the same pattern as attempts 7 and 8 (`seguidas` 1
+  to 5 at 0x01F1).
+- **0x100E2** (`STOS DWORD PTR ES:[EDI]`, the fill of the source block of
+  phase B, one write per dword over 256 KB). [OBS] diag1, events 305366 to
+  305375: `VMCALL` G_ROUND at 0x10087 with RF = 0; entry at 0x1008A with
+  0x246; NOTIF at 0x100E2 with 0x10207 (RF = 1), a second NOTIF at the same
+  EIP, the window exit at 0x100E2 with 0x10207; after re-entry the next
+  NOTIF is at 0x100E3 with RF = 0, and the one after that again at 0x100E2
+  with RF = 1. It happens in every run. It was not seen before because
+  0x100E2 is not a checked position.
+- **0x10066** (`PUSH EBP`, attempt 6). Not caught in the diagnosis runs.
+  [INF] The same kind: the first iteration after `VMCALL` G_BEGIN, the first
+  write to the stack page in that process.
+- **0x101B4** (`REPE CMPSD`, the check of phase C). [OBS] One NOTIF with
+  RF = 1. This is a `REP` string instruction; the instrumentation counted it
+  because it knows only the two `REP MOVSD`. §19.3.1.1 gives RF = 1 for an
+  interrupt after an iteration that is not the last.
+
+### What explains RF = 1, and what does not
+
+- [OBS] The layers of os2sel4 do not set it: the monitor writes no RFLAGS
+  (`rf_escrito` = 0), the window does not (`rf_salida` = 0), and the VMCALL
+  exits save 0 as the SDM says.
+- [INF from the code of the kernel] seL4 handles only the exits for external
+  interrupts itself (`handleVmexit`, `vcpu.c:1330`) and does not write
+  RFLAGS there; §28.3.3 makes such an exit save the RF the guest had.
+- [INF] By §28.3.3 the value 1 is saved, outside the IDT cases, only by an
+  EPT violation, an EPT misconfiguration, an APIC access, a page-modification
+  log-full or an SPP event, and for a fault-class exception delivered
+  through the IDT (§19.3.1.1). In every case outside a `REP`, the instruction
+  at EIP accesses memory (a far jump that reads a GDT descriptor, a store, a
+  push) and is interrupted before it completes, sometimes several times. The
+  explanation consistent with the SDM is an exit of that kind below seL4:
+  VMware Fusion runs seL4 with nested VT-x, so an EPT violation of its own
+  page tables for the guest of seL4 is invisible to seL4; the hardware
+  saves RF = 1 (§28.3.3); Fusion resumes the instruction with RF = 1, and the
+  external interrupt of seL4 arrives before the instruction starts, so the
+  exit that seL4 sees keeps RF = 1 («the value RFLAGS.RF had before the VM
+  exit»).
+- [UNK] This cannot be observed from seL4: the exit below it leaves no trace
+  in the VMCS of seL4. It is not verified on a host without nesting.
+- [INF] Without nesting the same RF = 1 appears whenever the monitor itself
+  re-enters after an EPT or a fault exit and an interruption arrives before
+  the instruction starts; then the monitor sees the exit (the clause
+  `rf_libre_eip` of `rf_valido`).
+
+### Is the gate compatible with RF?
+
+[INF] No. Point 1 asks that EFLAGS be a function of the position. RF is not:
+by §19.3.1.1 and §28.3.3 it depends on the events since the last
+instruction started (an iteration of a `REP`, a fault-like exit), and some
+of those events are invisible to seL4 under nesting. The other bits of
+EFLAGS, every register, ESP, EIP and CS were exact in every capture of the
+eight runs that reached case 1 (attempts 4 to 8 and diag1 to diag3).
+
+## State of the working tree
+
+The instrumentation of the diagnosis (`compuerta.c`, `h10dc.h`,
+`h10dctest.c`), the row of `docs/fuentes.md`, `diagnostico-rf/` and this
+section are not committed: the user asked for the report before going on.

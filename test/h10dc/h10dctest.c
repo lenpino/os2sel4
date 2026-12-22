@@ -593,6 +593,7 @@ static void informar(const char *nombre, const uint8_t *datos)
         "movss_int", "popss_delta", "popss_int", "pulsos", "rondas_a", "rondas_b", "rondas_c", "rondas_d",
         "tras_eax", "ppc7", "normal_delta", "tf_ventanas", "d16", "alteradas", "dif_a", "dif_b", "dif_c", "dif_d",
         "campos_or", "rf_a", "rf_b", "rf_c", "rf_d", "rf_inst", "estrictas", "campos_estrictos", "rf_regla",
+        "rf_escrito", "rf_notif", "rf_salida",
     };
     unsigned i;
 

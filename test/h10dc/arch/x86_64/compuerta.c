@@ -55,6 +55,84 @@ static uint32_t ventana_eip, ventana_eflags, ventanas_seguidas;   /* the window 
 static uint32_t esta_eip, esta_eflags;
 static uint32_t rf_libre_eip;               /* EIP of the last fault exit while the guest stays there */
 
+/*
+ * Diagnosis of RF (report of the gate, after attempt 8): a ring of the last
+ * events of thread 1, in three layers. VMCS: RFLAGS and interruptibility of
+ * each fault exit (from the fault message) and of each NOTIF (read from the
+ * VMCS). Monitor: EIP and RFLAGS of the VMCS at each entry, so that a write
+ * by the monitor or the gate shows as a change from the event before.
+ * Capture: the window exits that compuerta.c compares. It changes no value
+ * and no check; it only prints.
+ */
+#define TRAZA_N 48u
+#define TRAZA_VOLCADOS 6u
+struct traza_ev {
+    char tipo;             /* 'X' fault exit, 'N' NOTIF, 'E' entry */
+    uint8_t quien;         /* X: 1 if compuerta.c handled it, 0 if the monitor did */
+    uint16_t razon;
+    uint32_t eip, rflags, inter;
+};
+static struct traza_ev traza[TRAZA_N];
+static uint32_t traza_i, traza_volcados, rf_entrada;
+static struct traza_ev *traza_x;   /* the last fault exit, to fill in who handled it */
+
+static struct traza_ev *traza_poner(char tipo, uint32_t razon, uint32_t eip, uint32_t rflags, uint32_t inter)
+{
+    struct traza_ev *t = &traza[traza_i++ % TRAZA_N];
+
+    t->tipo = tipo;
+    t->quien = 0;
+    t->razon = (uint16_t)razon;
+    t->eip = eip;
+    t->rflags = rflags;
+    t->inter = inter;
+    return t;
+}
+
+static int compuerta_salida_2(const struct compuerta_hilo *g, uint32_t razon, uint32_t largo, uint32_t rflags,
+                              uint32_t interrumpibilidad, uint32_t info_int, uint32_t eax);
+static void campo(const char *nombre, uint32_t v);
+static void campo_hex(const char *nombre, uint32_t v);
+
+static void traza_volcar(const char *motivo, uint32_t eip)
+{
+    uint32_t k;
+
+    if (traza_volcados >= TRAZA_VOLCADOS)
+        return;
+    traza_volcados++;
+    kal42_puts("monitor: compuerta traza inicio motivo=");
+    kal42_puts(motivo);
+    campo_hex("eip", eip);
+    campo("eventos", traza_i);
+    kal42_puts("\n");
+    for (k = traza_i > TRAZA_N ? traza_i - TRAZA_N : 0; k < traza_i; k++) {
+        const struct traza_ev *t = &traza[k % TRAZA_N];
+        char tipo[2] = { t->tipo, 0 };
+
+        kal42_puts("monitor: compuerta traza");
+        campo("n", k);
+        kal42_puts(" tipo=");
+        kal42_puts(tipo);
+        if (t->tipo == 'X') {
+            campo("razon", t->razon);
+            kal42_puts(t->quien ? " por=compuerta" : " por=monitor");
+        }
+        campo_hex("eip", t->eip);
+        campo_hex("rflags", t->rflags);
+        if (t->tipo != 'E')
+            campo_hex("inter", t->inter);
+        kal42_puts("\n");
+    }
+    kal42_puts("monitor: compuerta traza fin\n");
+}
+
+/* The instructions where RF = 1 is expected at an interruption: the two REP MOVSD (Intel SDM vol. 3B, 19-9). */
+static int traza_es_rep(uint32_t eip)
+{
+    return eip == H10DC_CODIGO + invitado_pos[POS_B_REP] || eip == H10DC_CODIGO + invitado_pos[POS_C_REP];
+}
+
 static void campo(const char *nombre, uint32_t v)
 {
     kal42_puts(" ");
@@ -150,6 +228,15 @@ void compuerta_inicio_hilo(uint32_t tid)
 
 void compuerta_entrar(const struct compuerta_hilo *g)
 {
+    if (traza_x != 0 && traza_x->tipo == 'X') {
+        rf_entrada = g->leer_vmcs(g->ctx, VMCS_RFLAGS);
+        traza_poner('E', 0, *g->eip, rf_entrada, 0);
+        if ((rf_entrada ^ traza_x->rflags) != 0) {
+            cont[C_RF_ESCRITO]++;
+            traza_volcar("rflags_escrito", *g->eip);
+        }
+    }
+    traza_x = 0;
     if (!pendiente)
         return;
     pendiente = 0;
@@ -162,6 +249,15 @@ void compuerta_entrar(const struct compuerta_hilo *g)
 
 void compuerta_notificacion(const struct compuerta_hilo *g)
 {
+    uint32_t rf = g->leer_vmcs(g->ctx, VMCS_RFLAGS);
+
+    traza_poner('N', 0, *g->eip, rf, g->leer_vmcs(g->ctx, VMCS_INTERRUPTIBILITY));
+    /* The first anomalous transition: RF = 1 at a NOTIF outside a REP, with RF = 0 at the last entry seen. */
+    if ((rf & RF) && !(rf_entrada & RF) && !traza_es_rep(*g->eip)) {
+        cont[C_RF_NOTIF]++;
+        traza_volcar("rf_en_notif", *g->eip);
+    }
+    rf_entrada = rf;   /* the guest re-enters with this RFLAGS */
     *g->ppc |= VENTANA;
     if (ventana) {
         cont[C_NOTIF_EN_VENTANA]++;
@@ -301,6 +397,7 @@ static int ventana_salida(const struct compuerta_hilo *g, uint32_t rflags)
     if (!rf_valido(c.eflags, fase, medio, c.eip)) {
         d |= CG_RF_REGLA;
         cont[C_RF_REGLA]++;
+        traza_volcar("rf_regla", c.eip);
     }
     if (estricta != 0) {
         cont[C_ESTRICTAS]++;
@@ -328,6 +425,7 @@ static void fin(void)
         "movss_int", "popss_delta", "popss_int", "pulsos", "rondas_a", "rondas_b", "rondas_c", "rondas_d",
         "tras_eax", "ppc7", "normal_delta", "tf_ventanas", "d16", "alteradas", "dif_a", "dif_b", "dif_c", "dif_d",
         "campos_or", "rf_a", "rf_b", "rf_c", "rf_d", "rf_inst", "estrictas", "campos_estrictos", "rf_regla",
+        "rf_escrito", "rf_notif", "rf_salida",
     };
     unsigned i;
 
@@ -405,7 +503,22 @@ int compuerta_salida(const struct compuerta_hilo *g, uint32_t razon, uint32_t la
                      uint32_t interrumpibilidad, uint32_t info_int)
 {
     uint32_t eax = (uint32_t)g->regs->eax;
+    int r;
 
+    traza_x = traza_poner('X', razon, *g->eip, rflags, interrumpibilidad);
+    if ((rflags & RF) && !(rf_entrada & RF) && !traza_es_rep(*g->eip) && razon == RAZON_VENTANA) {
+        cont[C_RF_SALIDA]++;
+        traza_volcar("rf_en_ventana", *g->eip);
+    }
+    rf_entrada = rflags;
+    r = compuerta_salida_2(g, razon, largo, rflags, interrumpibilidad, info_int, eax);
+    traza_x->quien = (uint8_t)r;
+    return r;
+}
+
+static int compuerta_salida_2(const struct compuerta_hilo *g, uint32_t razon, uint32_t largo, uint32_t rflags,
+                              uint32_t interrumpibilidad, uint32_t info_int, uint32_t eax)
+{
     if (razon == RAZON_VENTANA)
         return ventana_salida(g, rflags);
     /* Point 3: the window control is off at every other exit, unless a window is still requested. */

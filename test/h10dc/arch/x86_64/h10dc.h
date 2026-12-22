@@ -134,7 +134,10 @@
 #define C_ESTRICTAS 46     /* captures of the loops that differ in any bit, RF included */
 #define C_CAMPOS_ESTRICTOS 47
 #define C_RF_REGLA 48      /* captures of the loops whose RF breaks the rule of compuerta.c */
-#define C_N 49
+#define C_RF_ESCRITO 49    /* diagnosis: entries whose VMCS RFLAGS differs from that of the exit before */
+#define C_RF_NOTIF 50      /* diagnosis: NOTIF with RF = 1 outside a REP after an entry with RF = 0 */
+#define C_RF_SALIDA 51     /* diagnosis: window exit with RF = 1 outside a REP after an entry with RF = 0 */
+#define C_N 52
 
 /* Positions of the table of invitado.S (invitado_pos[]), in this order. */
 #define POS_A0 0          /* A0 to A19, then the exit of loop A */
