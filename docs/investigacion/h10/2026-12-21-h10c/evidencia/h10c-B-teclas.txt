@@ -1,0 +1,50 @@
+ok marca 'S0 H10C\\.r1\\.abc cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10C\\.r2\\.backspace cb=\\d+\\r?\\n' teclas=7
+ok marca 'S0 H10C\\.r3\\.esc cb=\\d+\\r?\\n' teclas=7
+ok marca 'S0 H10C\\.r4\\.ctrlz cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10C\\.r4\\.after cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10C\\.r5\\.empty cb=\\d+\\r?\\n' teclas=1
+ok marca 'S0 H10C\\.r6\\.tab cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10C\\.r7\\.short cb=\\d+\\r?\\n' teclas=9
+ok marca 'S0 H10C\\.r8\\.zero cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10C\\.r9\\.exact cb=\\d+\\r?\\n' teclas=5
+ok marca 'S0 H10C\\.r9\\.next cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10C\\.r10\\.split_cr cb=\\d+\\r?\\n' teclas=3
+ok marca 'S0 H10C\\.z1\\.abc_ctrlz cb=\\d+\\r?\\n' teclas=5
+ok marca 'S0 H10C\\.z2\\.abc_ctrlz_def cb=\\d+\\r?\\n' teclas=8
+ok marca 'S0 H10C\\.z3\\.two_bytes cb=\\d+\\r?\\n' teclas=5
+ok marca 'S0 H10C\\.z3\\.after cb=\\d+\\r?\\n' teclas=1
+ok marca 'S0 H10C\\.c1\\.controls cb=\\d+\\r?\\n' teclas=8
+ok marca 'S0 H10C\\.c2\\.backspace_ctrl cb=\\d+\\r?\\n' teclas=5
+ok marca 'S0 H10C\\.c3\\.tab_row_edge cb=\\d+\\r?\\n' teclas=83
+ok marca 'S0 H10C\\.l1\\.436 cb=\\d+\\r?\\n' teclas=437
+ok marca 'S0 H10C\\.l2\\.437 cb=\\d+\\r?\\n' teclas=438
+ok marca 'S0 H10C\\.l3\\.438 cb=\\d+\\r?\\n' teclas=439
+ok marca 'S0 H10C\\.l4\\.limit_backspace cb=\\d+\\r?\\n' teclas=441
+ok marca 'S0 H10C\\.l5\\.limit_controls cb=\\d+\\r?\\n' teclas=501
+ok marca 'S0 H10C\\.a1\\.two_threads wait=\\d+\\r?\\n' teclas=8
+ok marca 'S0 H10C\\.a2\\.read_then_key wait=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10C\\.a3\\.key_then_read wait=\\d+\\r?\\n' teclas=4
+ok marca 'H10C OUTPUT DURING THE READ\\r?\\n' teclas=4
+ok marca 'S0 H10CK\\.child_edit cb=\\d+\\r?\\n' teclas=3
+ok marca 'S0 H10C\\.o1\\.after cb=\\d+\\r?\\n' teclas=3
+ok marca 'S0 H10CK\\.child_read cb=\\d+\\r?\\n' teclas=3
+ok marca 'S0 H10C\\.o2\\.after cb=\\d+\\r?\\n' teclas=3
+ok marca 'S0 H10CK\\.child_partial cb=\\d+\\r?\\n' teclas=7
+ok marca 'S0 H10C\\.h1\\.read_handle1 cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10C\\.h2\\.read_handle2 cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10C\\.h3\\.read_dup cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10C\\.i3\\.console_again cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10LEE\\.d1\\.abc cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10LEE\\.d2\\.retroceso cb=\\d+\\r?\\n' teclas=7
+ok marca 'S0 H10LEE\\.d3\\.esc cb=\\d+\\r?\\n' teclas=7
+ok marca 'S0 H10LEE\\.d4\\.ctrlz cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10LEE\\.d5\\.vacia cb=\\d+\\r?\\n' teclas=1
+ok marca 'S0 H10LEE\\.d6\\.tab cb=\\d+\\r?\\n' teclas=4
+ok marca 'S0 H10LEE\\.d7\\.corto cb=\\d+\\r?\\n' teclas=9
+ok marca 'S0 H10LEE\\.d8\\.cero cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10LEE\\.d9\\.siguiente cb=\\d+\\r?\\n' teclas=2
+ok marca 'S0 H10LEE\\.d10\\.ctrlc cb=\\d+\\r?\\n' teclas=2
+ok marca '\\[C:\\\\\\]' teclas=10
+ok marca 'hola\\r?\\n(?:.*\\n)*?\\[C:\\\\\\]' teclas=4
+ok marca 'ver\\r?\\n(?:.*\\n)*?\\[C:\\\\\\]' teclas=5

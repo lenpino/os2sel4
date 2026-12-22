@@ -1,0 +1,244 @@
+ok    H10C.r1.abc rc=0 esperado=0
+ok    H10C.r1.abc pcb=5 esperado=5
+ok    H10C.r1.abc bytes="61 62 63 0D 0A" esperado="61 62 63 0D 0A"
+ok    H10C.r2.backspace rc=0 esperado=0
+ok    H10C.r2.backspace pcb=6 esperado=6
+ok    H10C.r2.backspace bytes="61 62 63 64 0D 0A" esperado="61 62 63 64 0D 0A"
+ok    H10C.r3.esc rc=0 esperado=0
+ok    H10C.r3.esc pcb=4 esperado=4
+ok    H10C.r3.esc bytes="78 79 0D 0A" esperado="78 79 0D 0A"
+ok    H10C.r4.ctrlz rc=0 esperado=0
+ok    H10C.r4.ctrlz pcb=0 esperado=0
+ok    H10C.r4.ctrlz bytes="" esperado=""
+ok    H10C.r4.after rc=0 esperado=0
+ok    H10C.r4.after pcb=3 esperado=3
+ok    H10C.r4.after bytes="71 0D 0A" esperado="71 0D 0A"
+ok    H10C.r5.empty rc=0 esperado=0
+ok    H10C.r5.empty pcb=2 esperado=2
+ok    H10C.r5.empty bytes="0D 0A" esperado="0D 0A"
+ok    H10C.r6.tab rc=0 esperado=0
+ok    H10C.r6.tab pcb=5 esperado=5
+ok    H10C.r6.tab bytes="61 09 62 0D 0A" esperado="61 09 62 0D 0A"
+ok    H10C.r7.short rc=0 esperado=0
+ok    H10C.r7.short pcb=4 esperado=4
+ok    H10C.r7.short bytes="61 62 63 64" esperado="61 62 63 64"
+ok    H10C.r7.next rc=0 esperado=0
+ok    H10C.r7.next pcb=6 esperado=6
+ok    H10C.r7.next bytes="65 66 67 68 0D 0A" esperado="65 66 67 68 0D 0A"
+ok    H10C.r8.zero rc=0 esperado=0
+ok    H10C.r8.zero pcb=0 esperado=0
+ok    H10C.r8.zero bytes="" esperado=""
+ok    H10C.r8.next rc=0 esperado=0
+ok    H10C.r8.next pcb=3 esperado=3
+ok    H10C.r8.next bytes="7A 0D 0A" esperado="7A 0D 0A"
+ok    H10C.r9.exact rc=0 esperado=0
+ok    H10C.r9.exact pcb=6 esperado=6
+ok    H10C.r9.exact bytes="61 62 63 64 0D 0A" esperado="61 62 63 64 0D 0A"
+ok    H10C.r9.next rc=0 esperado=0
+ok    H10C.r9.next pcb=3 esperado=3
+ok    H10C.r9.next bytes="79 0D 0A" esperado="79 0D 0A"
+ok    H10C.r10.split_cr rc=0 esperado=0
+ok    H10C.r10.split_cr pcb=3 esperado=3
+ok    H10C.r10.split_cr bytes="61 62 0D" esperado="61 62 0D"
+ok    H10C.r10.lf rc=0 esperado=0
+ok    H10C.r10.lf pcb=1 esperado=1
+ok    H10C.r10.lf bytes="0A" esperado="0A"
+ok    H10C.z1.abc_ctrlz rc=0 esperado=0
+ok    H10C.z1.abc_ctrlz pcb=3 esperado=3
+ok    H10C.z1.abc_ctrlz bytes="61 62 63" esperado="61 62 63"
+ok    H10C.z2.abc_ctrlz_def rc=0 esperado=0
+ok    H10C.z2.abc_ctrlz_def pcb=3 esperado=3
+ok    H10C.z2.abc_ctrlz_def bytes="61 62 63" esperado="61 62 63"
+ok    H10C.z3.two_bytes rc=0 esperado=0
+ok    H10C.z3.two_bytes pcb=2 esperado=2
+ok    H10C.z3.two_bytes bytes="61 62" esperado="61 62"
+ok    H10C.z3.rest rc=0 esperado=0
+ok    H10C.z3.rest pcb=1 esperado=1
+ok    H10C.z3.rest bytes="63" esperado="63"
+ok    H10C.z3.after rc=0 esperado=0
+ok    H10C.z3.after pcb=2 esperado=2
+ok    H10C.z3.after bytes="0D 0A" esperado="0D 0A"
+ok    H10C.c1.controls rc=0 esperado=0
+ok    H10C.c1.controls pcb=5 esperado=5
+ok    H10C.c1.controls bytes="41 01 03 0D 0A" esperado="41 01 03 0D 0A"
+ok    H10C.c2.backspace_ctrl rc=0 esperado=0
+ok    H10C.c2.backspace_ctrl pcb=4 esperado=4
+ok    H10C.c2.backspace_ctrl bytes="78 79 0D 0A" esperado="78 79 0D 0A"
+ok    H10C.c3.tab_row_edge rc=0 esperado=0
+ok    H10C.c3.tab_row_edge pcb=82 esperado=82
+ok    H10C.c3.tab_row_edge bytes="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 62 0D 0A" esperado="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 62 0D 0A"
+ok    H10C.l1.436 rc=0 esperado=0
+ok    H10C.l1.436 pcb=438 esperado=438
+ok    H10C.l1.436 bytes="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A" esperado="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A"
+ok    H10C.l2.437 rc=0 esperado=0
+ok    H10C.l2.437 pcb=439 esperado=439
+ok    H10C.l2.437 bytes="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A" esperado="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A"
+ok    H10C.l3.438 rc=0 esperado=0
+ok    H10C.l3.438 pcb=439 esperado=439
+ok    H10C.l3.438 bytes="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A" esperado="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A"
+ok    H10C.l4.limit_backspace rc=0 esperado=0
+ok    H10C.l4.limit_backspace pcb=439 esperado=439
+ok    H10C.l4.limit_backspace bytes="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 63 0D 0A" esperado="61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 63 0D 0A"
+ok    H10C.l5.limit_controls rc=0 esperado=0
+ok    H10C.l5.limit_controls pcb=439 esperado=439
+ok    H10C.l5.limit_controls bytes="01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A" esperado="01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 01 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 61 0D 0A"
+ok    H10C.a1.thread2 rc=0 esperado=0
+ok    H10C.a1.thread2 pcb=5 esperado=5
+ok    H10C.a1.thread2 bytes="75 6E 6F 0D 0A" esperado="75 6E 6F 0D 0A"
+ok    H10C.a1.thread1 rc=0 esperado=0
+ok    H10C.a1.thread1 pcb=5 esperado=5
+ok    H10C.a1.thread1 bytes="64 6F 73 0D 0A" esperado="64 6F 73 0D 0A"
+ok    H10C.a2.read rc=0 esperado=0
+ok    H10C.a2.read pcb=4 esperado=4
+ok    H10C.a2.read bytes="61 62 0D 0A" esperado="61 62 0D 0A"
+ok    H10C.a2.key rc=0 esperado=0
+ok    H10C.a3.key rc=0 esperado=0
+ok    H10C.a3.read rc=0 esperado=0
+ok    H10C.a3.read pcb=4 esperado=4
+ok    H10C.a3.read bytes="78 79 0D 0A" esperado="78 79 0D 0A"
+ok    H10C.a4.write rc=0 esperado=0
+ok    H10C.a4.read rc=0 esperado=0
+ok    H10C.a4.read pcb=5 esperado=5
+ok    H10C.a4.read bytes="66 69 6E 0D 0A" esperado="66 69 6E 0D 0A"
+ok    H10C.o1.child_edit exec_rc=0 esperado=0
+ok    H10C.o1.after rc=0 esperado=0
+ok    H10C.o1.after pcb=4 esperado=4
+ok    H10C.o1.after bytes="6F 6B 0D 0A" esperado="6F 6B 0D 0A"
+ok    H10C.o2.child_read exec_rc=0 esperado=0
+ok    H10C.o2.child_read kill_rc=0 esperado=0
+ok    H10C.o2.child_read wait_rc=0 esperado=0
+ok    H10C.o2.after rc=0 esperado=0
+ok    H10C.o2.after pcb=4 esperado=4
+ok    H10C.o2.after bytes="6F 6B 0D 0A" esperado="6F 6B 0D 0A"
+ok    H10C.o3.child_partial exec_rc=0 esperado=0
+ok    H10C.o3.rest rc=0 esperado=0
+ok    H10C.o3.rest pcb=6 esperado=6
+ok    H10C.o3.rest bytes="63 64 65 66 0D 0A" esperado="63 64 65 66 0D 0A"
+ok    H10C.h1.read_handle1 rc=0 esperado=0
+ok    H10C.h1.read_handle1 pcb=5 esperado=5
+ok    H10C.h1.read_handle1 bytes="75 6E 6F 0D 0A" esperado="75 6E 6F 0D 0A"
+ok    H10C.h2.read_handle2 rc=0 esperado=0
+ok    H10C.h2.read_handle2 pcb=5 esperado=5
+ok    H10C.h2.read_handle2 bytes="64 6F 73 0D 0A" esperado="64 6F 73 0D 0A"
+ok    H10C.h3.dup rc=0 esperado=0
+ok    H10C.h3.dup fhstate_rc=0 esperado=0
+ok    H10C.h3.dup fhstate=0x00080042 esperado=0x00080042
+ok    H10C.h3.dup write_rc=0 esperado=0
+ok    H10C.h3.read_dup rc=0 esperado=0
+ok    H10C.h3.read_dup pcb=5 esperado=5
+ok    H10C.h3.read_dup bytes="64 75 70 0D 0A" esperado="64 75 70 0D 0A"
+ok    H10C.h4.file create_rc=0 esperado=0
+ok    H10C.h4.file_read open_rc=0 esperado=0
+ok    H10C.h4.file_read write_rc=5 esperado=5
+ok    H10C.h4.file_read rc=0 esperado=0
+ok    H10C.h4.file_read pcb=18 esperado=18
+ok    H10C.h4.file_read bytes="6C 69 6E 65 20 6F 66 20 74 68 65 20 66 69 6C 65 0D 0A" esperado="6C 69 6E 65 20 6F 66 20 74 68 65 20 66 69 6C 65 0D 0A"
+ok    H10C.h5.file_write open_rc=0 esperado=0
+ok    H10C.h5.file_write write_rc=0 esperado=0
+ok    H10C.h5.file_write rc=5 esperado=5
+ok    H10C.h6.pipe create_rc=0 esperado=0
+ok    H10C.h6.pipe write_on_read_end_rc=5 esperado=5
+ok    H10C.h6.pipe write_rc=0 esperado=0
+ok    H10C.h6.read_on_write_end rc=5 esperado=5
+ok    H10C.h6.read rc=0 esperado=0
+ok    H10C.h6.read pcb=18 esperado=18
+ok    H10C.h6.read bytes="6C 69 6E 65 20 6F 66 20 74 68 65 20 66 69 6C 65 0D 0A" esperado="6C 69 6E 65 20 6F 66 20 74 68 65 20 66 69 6C 65 0D 0A"
+ok    H10C.i.save rc=0 esperado=0
+ok    H10C.i1.file create_rc=0 esperado=0
+ok    H10C.i1.file open_rc=0 esperado=0
+ok    H10C.i1.file dup_rc=0 esperado=0
+ok    H10C.i1.read rc=0 esperado=0
+ok    H10C.i1.read pcb=12 esperado=12
+ok    H10C.i1.read bytes="61 62 08 63 1B 1A 01 0D 0A 78 79 7A" esperado="61 62 08 63 1B 1A 01 0D 0A 78 79 7A"
+ok    H10C.i1.end rc=0 esperado=0
+ok    H10C.i1.end pcb=0 esperado=0
+ok    H10C.i1.end bytes="" esperado=""
+ok    H10C.i2.pipe create_rc=0 esperado=0
+ok    H10C.i2.pipe write_rc=0 esperado=0
+ok    H10C.i2.pipe dup_rc=0 esperado=0
+ok    H10C.i2.read rc=0 esperado=0
+ok    H10C.i2.read pcb=12 esperado=12
+ok    H10C.i2.read bytes="61 62 08 63 1B 1A 01 0D 0A 78 79 7A" esperado="61 62 08 63 1B 1A 01 0D 0A 78 79 7A"
+ok    H10C.i2.end rc=0 esperado=0
+ok    H10C.i2.end pcb=0 esperado=0
+ok    H10C.i2.end bytes="" esperado=""
+ok    H10C.i.restore rc=0 esperado=0
+ok    H10C.i3.console_again rc=0 esperado=0
+ok    H10C.i3.console_again pcb=5 esperado=5
+ok    H10C.i3.console_again bytes="66 69 6E 0D 0A" esperado="66 69 6E 0D 0A"
+ok    H10C.lee exec_rc=0 esperado=0
+ok    H10C.lee code_terminate=0x00000000 esperado=0x00000000
+ok    H10C.lee code_result=0x00000000 esperado=0x00000000
+ok    H10C.sh exec_rc=0 esperado=0
+ok    H10C.sh code_terminate=0x00000000 esperado=0x00000000
+ok    H10C.fin ok=1 esperado=1
+ok    H10C.a2.key info=6B 00 6B 00 25 40 chChar=0x6B chScan=0x25
+ok    H10C.a3.key info=71 00 71 00 10 40 chChar=0x71 chScan=0x10
+ok    H10C.h.fhstate mode=['0x00080042', '0x00080042', '0x00080042'] esperado=0x00080042 x3
+ok    H10CK.child_edit sin returned
+ok    H10CK.child_read sin rc
+ok    eco de Retroceso: 'abcX\x08 \x08d\r\n'
+ok    eco de Esc: 'abc\\\r\nxy\r\n'
+ok    eco de Ctrl+Z: '^Z\r\n'
+ok    eco de Tab: 'a       b\r\n'
+ok    eco de ^X sin flechas ni F1/F3: 'A^A^C\r\n'
+ok    eco de Retroceso sobre ^A: 'x^A\x08 \x08\x08 \x08y\r\n'
+ok    eco de salida durante la lectura: 'H10C OUTPUT DURING THE READ\r\n'
+ok    H10LEE.d.htype rc=0 ArcaOS=0
+ok    H10LEE.d.htype type=0x00000001 ArcaOS=0x00000001
+ok    H10LEE.d.htype attr=0x00008083 ArcaOS=0x00008083
+ok    H10LEE.d.fhstate rc=0 ArcaOS=0
+ok    H10LEE.d.fhstate mode=0x00080042 ArcaOS=0x00080042
+ok    H10LEE.d1.abc cb=128 ArcaOS=128
+ok    H10LEE.d1.abc rc=0 ArcaOS=0
+ok    H10LEE.d1.abc pcb=0x00000005 ArcaOS=0x00000005
+ok    H10LEE.d1.abc bytes="61 62 63 0D 0A" ArcaOS="61 62 63 0D 0A"
+ok    H10LEE.d2.retroceso cb=128 ArcaOS=128
+ok    H10LEE.d2.retroceso rc=0 ArcaOS=0
+ok    H10LEE.d2.retroceso pcb=0x00000006 ArcaOS=0x00000006
+ok    H10LEE.d2.retroceso bytes="61 62 63 64 0D 0A" ArcaOS="61 62 63 64 0D 0A"
+ok    H10LEE.d3.esc cb=128 ArcaOS=128
+ok    H10LEE.d3.esc rc=0 ArcaOS=0
+ok    H10LEE.d3.esc pcb=0x00000004 ArcaOS=0x00000004
+ok    H10LEE.d3.esc bytes="78 79 0D 0A" ArcaOS="78 79 0D 0A"
+ok    H10LEE.d4.ctrlz cb=128 ArcaOS=128
+ok    H10LEE.d4.ctrlz rc=0 ArcaOS=0
+ok    H10LEE.d4.ctrlz pcb=0x00000000 ArcaOS=0x00000000
+ok    H10LEE.d4.ctrlz bytes="" ArcaOS=""
+ok    H10LEE.d5.vacia cb=128 ArcaOS=128
+ok    H10LEE.d5.vacia rc=0 ArcaOS=0
+ok    H10LEE.d5.vacia pcb=0x00000002 ArcaOS=0x00000002
+ok    H10LEE.d5.vacia bytes="0D 0A" ArcaOS="0D 0A"
+ok    H10LEE.d6.tab cb=128 ArcaOS=128
+ok    H10LEE.d6.tab rc=0 ArcaOS=0
+ok    H10LEE.d6.tab pcb=0x00000005 ArcaOS=0x00000005
+ok    H10LEE.d6.tab bytes="61 09 62 0D 0A" ArcaOS="61 09 62 0D 0A"
+ok    H10LEE.d7.corto cb=4 ArcaOS=4
+ok    H10LEE.d7.corto rc=0 ArcaOS=0
+ok    H10LEE.d7.corto pcb=0x00000004 ArcaOS=0x00000004
+ok    H10LEE.d7.corto bytes="61 62 63 64" ArcaOS="61 62 63 64"
+ok    H10LEE.d7.siguiente cb=128 ArcaOS=128
+ok    H10LEE.d7.siguiente rc=0 ArcaOS=0
+ok    H10LEE.d7.siguiente pcb=0x00000006 ArcaOS=0x00000006
+ok    H10LEE.d7.siguiente bytes="65 66 67 68 0D 0A" ArcaOS="65 66 67 68 0D 0A"
+ok    H10LEE.d8.cero cb=0 ArcaOS=0
+ok    H10LEE.d8.cero rc=0 ArcaOS=0
+ok    H10LEE.d8.cero pcb=0x00000000 ArcaOS=0x00000000
+ok    H10LEE.d8.cero bytes="" ArcaOS=""
+ok    H10LEE.d9.exacto cb=6 ArcaOS=6
+ok    H10LEE.d9.exacto rc=0 ArcaOS=0
+ok    H10LEE.d9.exacto pcb=0x00000003 ArcaOS=0x00000003
+ok    H10LEE.d9.exacto bytes="7A 0D 0A" ArcaOS="7A 0D 0A"
+ok    H10LEE.d9.siguiente cb=128 ArcaOS=128
+ok    H10LEE.d9.siguiente rc=0 ArcaOS=0
+ok    H10LEE.d9.siguiente pcb=0x00000003 ArcaOS=0x00000003
+ok    H10LEE.d9.siguiente bytes="7A 0D 0A" ArcaOS="7A 0D 0A"
+ok    H10LEE.d10.ctrlc cb=128 diferencia esperada (D-310) ArcaOS=128
+ok    H10LEE.d10.ctrlc rc=0 diferencia esperada (D-310), sin valor en ArcaOS
+ok    H10LEE.d10.ctrlc pcb=0x00000003 diferencia esperada (D-310), sin valor en ArcaOS
+ok    H10LEE.d10.ctrlc bytes="03 0D 0A" diferencia esperada (D-310), sin valor en ArcaOS
+ok    H10LEE.fin ok=1
+ok    H10SH: echo hola
+ok    H10SH: ver
+ok    H10SH: exit
+h10c: 243 de 243 ok, 0 fallas

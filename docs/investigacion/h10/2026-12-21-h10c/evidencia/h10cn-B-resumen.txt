@@ -1,0 +1,6 @@
+== h10cn en B
+ok     ninguna línea «estado no declarado» en COM2
+ok     ninguna línea «sin respuesta válida» en COM2
+ok     ninguna línea «banco de lecturas lleno» en COM2
+ok     ninguna línea «banco de esperas de teclado lleno» en COM2
+h10cn comprobar: 12 de 12 ok, 0 fallas (out/corridas/h10cn/2026-12-21T232652-B/comprobacion.txt)
