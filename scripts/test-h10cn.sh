@@ -5,7 +5,9 @@
 # on 127.0.0.1 in B.
 #
 # Usage: scripts/test-h10cn.sh A|B
-# Requires scripts/build.sh A|B h10cn. Not run by scripts/ci.sh.
+# Requires scripts/build.sh A|B h10cn. Run by scripts/ci.sh --run in A and B
+# since the maintenance after H10c (an explicit exception, Spec H10,
+# «Maintenance after H10c», item 1).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"

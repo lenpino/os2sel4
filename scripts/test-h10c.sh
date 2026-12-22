@@ -7,7 +7,9 @@
 # on 127.0.0.1.
 #
 # Usage: scripts/test-h10c.sh B
-# Requires scripts/build.sh B h10c. Not run by scripts/ci.sh.
+# Requires scripts/build.sh B h10c. Run by scripts/ci.sh --run in B since the
+# maintenance after H10c (an explicit exception, Spec H10, «Maintenance after
+# H10c», item 1).
 
 set -euo pipefail
 source "$(dirname "$0")/common.sh"

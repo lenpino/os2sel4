@@ -21,7 +21,8 @@ scripts/build.sh A h10cn && scripts/test-h10cn.sh A
 scripts/build.sh B h10cn && scripts/test-h10cn.sh B
 ```
 
-`scripts/test-h10cn.sh` is not part of `scripts/ci.sh`. The keys go by QMP
+`scripts/ci.sh --run` runs `scripts/test-h10cn.sh` in A and B since the
+maintenance after H10c. The keys go by QMP
 in A and by the VNC of the VM on 127.0.0.1 in B, after the marker of each
 case on COM2 («H10CN <case> cb=<n>»). `scripts/h10c.py comprobar h10cn`
 checks the lines «H10CN <case> st=… n=… bytes="…" after=…» on COM2 and the

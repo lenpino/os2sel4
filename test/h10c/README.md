@@ -31,7 +31,8 @@ scripts/build.sh B h10c
 scripts/test-h10c.sh B
 ```
 
-`scripts/test-h10c.sh` is not part of `scripts/ci.sh`. It starts the VM
+`scripts/ci.sh --run` runs `scripts/test-h10c.sh` in B since the
+maintenance after H10c. It starts the VM
 with its VNC on 127.0.0.1 only, checks that with `netstat` before any key,
 and runs `scripts/h10c.py teclas`, which waits for the marker of each case
 on COM1 and then sends its keys. At the end, `scripts/h10c.py comprobar`
