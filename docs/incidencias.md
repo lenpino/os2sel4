@@ -392,3 +392,28 @@ A defect of the test script, not of os2sel4.
   attempts passed with no change.
 - **Status:** open. Destination: a later maintenance. It does not block
   H10c.
+
+## I-12. The console does not declare that it accepts input
+
+A defect of the neutral contract, not visible to OS/2 programs.
+
+- **Finding:** `io.query` and `console.query` give the flags 0x3 (characters
+  and output). Bit 2 means input (D-60, `idl/core/console.toml`), and since
+  H10c the console reads with `io.read`. The flag was left out because the
+  map of `DosQueryHType` turns only 0x3 into 0x8083
+  (`servers/console/console.c`, `FLAG_ENTRADA`), so a table of the OS/2
+  facade decides what a neutral server declares.
+- **Appearance:** the review of H10c, 22 December 2026 (choice 3 of section 6
+  of `docs/investigacion/h10/2026-12-21-h10c/README.md`).
+- **Correction approved on 22 December 2026:** the console gives 0x7, and the
+  map turns 7 into 0x8083 in place of 3. `DosQueryHType` gives the same
+  values as before.
+- **Other devices must not change.** The table keeps files (0 gives 0), the
+  read end of a pipe (4 gives 3) and its write end (2 gives 5), and any value
+  outside the table stays an internal error, 3 included. Tests: one case for
+  each row through the generated map, 3 as an invalid value, and
+  `DosQueryHType` in B on the console, a file and the two ends of a pipe.
+- **Expectations that change, approved:** `test/s7/s7test.c`,
+  `test/s8/s8native.c` and `test/host/test_doscalls.c`, which today expects 7
+  to be invalid.
+- **Status:** open. Destination: the maintenance after H10c.
