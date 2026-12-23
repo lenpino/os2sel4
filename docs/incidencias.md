@@ -450,6 +450,9 @@ A defect of the tools: a false failure, not a defect of os2sel4.
 - **Temporary mitigation:** after a change of `api/` or `idl/`, and before
   `ci.sh`, rebuild every image that has an `out/build-*` and is not in the
   lists of `ci.sh` (today `h10am`, `h10amd`, `h10bi` and `h10mx`, all in B).
+- **Second appearance:** 23 December 2026, stage d1 of H10d: also `h8` and
+  `h9`, in A and in B. The list of the mitigation is not fixed: compare
+  `out/build-*` with the lists of `ci.sh` each time.
 - **Status:** open. `scripts/ci.sh` does not change.
 
 ## I-14. RF = 1 outside a REP at the gate of H10d, attributed to nested VT-x
