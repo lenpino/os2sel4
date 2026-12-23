@@ -20,7 +20,9 @@
 # the FAT16 consistency checker (test/comprobador/) and the writing of the
 # FAT16 PFS (test/files/test_fat16_escritura.c). Since H10d (approved by the
 # user on 23 December 2026), the normalization of the gate of H10d in
-# compare-baseline.py over the logs of D-349 (test/host/test_compare_baseline.py).
+# compare-baseline.py over the logs of D-349 (test/host/test_compare_baseline.py),
+# and (step 2c of d1, D-348) the interruption protocol over the real cores of
+# console, pipes and time with every order of the messages (test/h10d/).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -132,6 +134,9 @@ make -s -C "$ROOT/test/monitor" run
 
 echo "== contexto esperado de la compuerta de H10d (test/h10dc, Spec H10, H10d sección 4): ASan y UBSan"
 make -s -C "$ROOT/test/h10dc" run
+
+echo "== protocolo interrupt de H10d sobre los núcleos reales (test/h10d, Spec H10, H10d sección 5): todos los órdenes, UBSan; casos nombrados con ASan y UBSan; mutantes"
+make -s -C "$ROOT/test/h10d" run
 
 echo "== sanitizadores (Spec SQ, R3; D-231): todo conjunto de pruebas del host con ASan y UBSan"
 total=$(ls "$ROOT"/test/*/Makefile | wc -l)
