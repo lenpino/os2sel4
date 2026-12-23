@@ -192,3 +192,86 @@ also under ASan and UBSan, the builds of A and B, the analysis with no new
 finding, and the architecture rules with no new finding. No `api/` or
 `idl/` file changed, so the mitigation of I-13 needed no rebuild; the new
 build trees of `h10dn` were fresh.
+
+## 6. Corrections of the review of part 1
+
+### 6.1. Counts that differ from d1
+
+The named cases of d1 run again on the core
+(`../2026-12-23-h10d-d1/evidencia/h10d.txt` against the run of d2):
+
+| Case of d1 | States d1 | States d2 | Orders d1 | Orders d2 |
+| --- | --- | --- | --- | --- |
+| G3a | 31 843 | 35 425 | 1.443e+08 | 1.443e+08 |
+| G3b | 35 913 | 36 894 | 3.016e+08 | 3.016e+08 |
+| G5a | 38 205 | 35 073 | 6.406e+08 | 6.241e+08 |
+| sessions, without focus | 81 273 | 72 988 | 4.262e+09 | 3.959e+09 |
+| sessions, with focus on process 1 | 81 273 | 72 988 | 4.262e+09 | 3.959e+09 |
+| raise against `xfer.drain` | 1 070 885 | 1 083 683 | 3.867e+12 | 3.867e+12 |
+
+In the other 8 named cases of d1, the states and the orders are the same.
+
+- [OBS] The orders differ in G5a and in the two cases of sessions. The
+  driver of d1 repeated the notification and `raise` at the return of a
+  handler when the signal was already eligible. The core only does it when
+  the process goes from no eligible signal to one (section 3). The review
+  put that repetition back on the core and got the orders of d1 in the 14
+  named cases (Spec H10, «Closing of part 1 of stage d2»).
+- [INF] In G3a, G3b and raise against `xfer.drain` only the states differ,
+  with the same orders. The state of d2 carries more than that of d1: the
+  modules of the waits of `os2`, the start of the termination, the order of
+  the focus and the order of arrival. The same histories therefore pass
+  through other states. This was not measured one by one.
+
+### 6.2. The two runs of `h10dn` with 1 of 13
+
+- `out/corridas/h10dn/2026-12-23T190419-B` and
+  `out/corridas/h10dn/2026-12-23T190844-A` each gave 1 of 13: only «ninguna
+  línea H10DN FALLA» passed, because nothing of the image ran.
+- [OBS] COM2 ends at `S1 OK` and, in B, `VTX unrestricted=1`. That is the
+  image S1: the root task prints its line and suspends itself.
+- [OBS] Cause: `h10dn` was not in the list of `roottask/CMakeLists.txt` of
+  the images that boot like S3. Without `OS2SEL4_IMAGE_S3`, the root task
+  starts no server. Once added (in `317f763`), A and B gave 13 of 13
+  (`2026-12-23T191528-A` and `2026-12-23T191549-B`).
+
+## 7. Before part 2 (closing of part 1, items 1 to 3)
+
+### 7.1. Waits of `os2` whose event never comes
+
+- [OBS] The sweep «esperas de os2» repeats its scripts with the event absent:
+  the child does not end (W), the mutex is not released (M), thread 2 does
+  not end (J). X and XC keep their child: those 64 scripts would be the same
+  and are not repeated. There are 288 new scripts, 640 in the sweep, and no
+  violation (`7844255`).
+- [OBS] The 288 new scripts add up to 660 971 states, and the whole sweep to
+  8 384 240 states in about 25 s (the sum of the states of each script).
+- [UNK] The review gives 899 777 states and about 3 s for the 352 scripts
+  before this change. This run gives 7 723 269 states for those 352 scripts
+  in the same container. I do not know what the review counted; I did not
+  find the cause.
+
+### 7.2. Two mutants of `CANCEL_WAIT`
+
+[OBS] `core-birth_no_cancel` (the birth of the mark does not cancel the wait)
+and `core-wait_no_cancel` (a wait that starts with an eligible signal is not
+cancelled at once) are detected by I3 in the scripts without event
+(`cc70a0c`).
+
+### 7.3. Directed tests
+
+[OBS] Eleven tests, one fixed sequence each, outside the walk (`h10d.c`,
+`run_directed`; in `--named` and in the full run). They are a, b with
+console, pipes and time, and c to g. All pass on the real core.
+
+- The first run failed in b (three servers), d and f, because of the
+  expectations of the tests, not of the core. The walk represents the end
+  of a process by the reuse of its slot by a new process, so «P1 is not
+  live» was wrong. The tests now check that the slot holds a new process.
+  Test f needs the slots of P0 and P1 really empty: otherwise the new
+  processes would be live processes of the session and would receive
+  KILLPROC too. A directed test can now ask for that (`config.gone`), and the
+  walk does not use it.
+- [OBS] As a check that the tests can fail, the mutants
+  `core-ending_candidate` and `core-raise_first`, run with the directed
+  tests, make them fail (not recorded as evidence; run by hand).
