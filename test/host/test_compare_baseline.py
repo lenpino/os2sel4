@@ -667,3 +667,51 @@ class ReglasExactas(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+D349 = RAIZ / "docs" / "investigacion" / "h10" / "2026-12-22-h10d-compuerta" / "d349"
+
+
+class CompuertaH10d(unittest.TestCase):
+    """The gate of H10d (D-349): real runs that differ only in the fields that depend on where the
+    interrupts fall compare equal, and a change of a fixed field still differs. ref2 is left out of
+    the equal case: it has a kernel warning that the other runs do not have, which must differ."""
+
+    def comparar(self, base, nueva, nombre="B-h10dc.com2.log"):
+        with tempfile.TemporaryDirectory() as tmp:
+            for d, texto in (("base", base), ("nueva", nueva)):
+                Path(tmp, d).mkdir()
+                Path(tmp, d, nombre).write_bytes(texto)
+            r = subprocess.run([sys.executable, str(COMPARE), str(Path(tmp, "base")), str(Path(tmp, "nueva"))],
+                               capture_output=True, text=True)
+        return r.returncode, r.stdout
+
+    def test_diferencias_legitimas(self):
+        base = (D349 / "ref1-serial.log").read_bytes()
+        for ref in ("ref3", "ref4", "ref5"):
+            nueva = (D349 / f"{ref}-serial.log").read_bytes()
+            self.assertNotEqual(base, nueva)
+            with self.subTest(ref=ref):
+                rc, out = self.comparar(base, nueva)
+                self.assertEqual(rc, 0, out)
+                self.assertIn("quitadas «monitor: compuerta progreso»", out)
+
+    def test_regresiones(self):
+        base = (D349 / "ref1-serial.log").read_bytes()
+        nueva = (D349 / "ref3-serial.log").read_bytes()
+        cambios = {
+            "violación de RF en el caso 1": (b"rf_ventana=0 rf_escrito=0 rf_vmcall=0 rf_dentro",
+                                             b"rf_ventana=0 rf_escrito=0 rf_vmcall=1 rf_dentro"),
+            "diferencias en el caso 1": (b"comprobadas_d=2000 diferencias=0", b"comprobadas_d=2000 diferencias=1"),
+            "control negativo sin detectar": (b"alteradas=4 dif_a=1", b"alteradas=4 dif_a=0"),
+            "motivo de una traza": (b"traza inicio motivo=rf_escrito", b"traza inicio motivo=rf_ventana"),
+            "resultado de un caso": (b"H10DC caso 2 OK\n", b"H10DC caso 2 FALLA\n"),
+            "valor variable mal formado": (b"H10DC caso 1 notif=", b"H10DC caso 1 notif=x"),
+            "confirmación final": (b"H10DC OK B\n", b""),
+        }
+        for nombre, (viejo, nuevo) in cambios.items():
+            with self.subTest(cambio=nombre):
+                self.assertGreaterEqual(nueva.count(viejo), 1, nombre)
+                rc, out = self.comparar(base, nueva.replace(viejo, nuevo, 1))
+                self.assertEqual(rc, 1, out)
+                self.assertIn("DIFIEREN", out)

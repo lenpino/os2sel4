@@ -18,7 +18,9 @@
 # H9b (R1), the SHA-256 of the H9b manifest (test/h9b/), and (R2) the FAT16
 # PFS and the error path of pfs.h (test/files/test_fat16.c). Since H9c (R2),
 # the FAT16 consistency checker (test/comprobador/) and the writing of the
-# FAT16 PFS (test/files/test_fat16_escritura.c).
+# FAT16 PFS (test/files/test_fat16_escritura.c). Since H10d (approved by the
+# user on 23 December 2026), the normalization of the gate of H10d in
+# compare-baseline.py over the logs of D-349 (test/host/test_compare_baseline.py).
 # Exits with code 0 if every test passes.
 # Usage: scripts/test-host.sh
 # Runs in the container; from macOS it re-runs itself there automatically.
@@ -39,7 +41,7 @@ echo "== stubgen y DOSCALLS.DLL de prueba"
 echo "== pruebas de Python (tools/stubgen/tests)"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tools/stubgen/tests"
 
-echo "== pruebas de Python (test/host): recorte de COM1 de S7, comparación de S0, regla de portabilidad y modelo de D-213"
+echo "== pruebas de Python (test/host): recorte de COM1 de S7, comparación de S0 y de la compuerta de H10d, regla de portabilidad y modelo de D-213"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/test/host" -p 'test_*.py'
 
 echo "== pruebas en C (test/host): IDL de ejemplo y código generado de idl/ y api/"

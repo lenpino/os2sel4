@@ -245,6 +245,25 @@ Rules:
     against the baseline (Spec S10, R0: equal in three runs); in H6 and H6b
     they gave 9920, 10354 and 10416 with the same code («Temporizador en B»,
     a pending item outside H6).
+  - Gate of H10d (Spec H10, H10d, section 4; D-349; approved by the user
+    on 23 December 2026): only in the files B-h10dc*.com2.log, the gate
+    counts what the interrupts of the host hit, so some fields change from
+    run to run. The lines «monitor: compuerta progreso …» and «monitor:
+    compuerta traza n=…» are removed, because their number changes too, and
+    the comparator prints how many it removed from each run. In the lines
+    «monitor: compuerta fin …», «H10DC caso <n> …», «monitor: compuerta
+    traza inicio …», «monitor: compuerta diferencia …», «monitor: compuerta
+    capturado …» and «monitor: compuerta esperado …», only the fields listed
+    in COMPUERTA_VARIABLES for that kind of line become «<variable>», and
+    only if their value is a decimal or a 0x hexadecimal number. A
+    malformed value keeps its raw value and differs. Every other field is
+    compared exactly: the error and violation counters (diferencias,
+    campos, sin_pedir, ventana_activa, eip_distintos, otra_con_ventana,
+    inst_dif, dif_*, campos_or, rf_ventana, rf_escrito, rf_vmcall), the
+    alterations of the negative control (alteradas, rf_a), the reason of
+    every trace, and the lines «H10DC caso <n> OK», «H10DC resultado igual»
+    and «H10DC OK B». scripts/test-h10dc.sh and h10dctest still judge the
+    counters of each run.
 Any other difference, including the order of the lines, counts.
 """
 
@@ -397,6 +416,49 @@ def relativas(out):
             if base is None:
                 base = v
             line = f"{m.group(1)}Δ{v - base}{m.group(3)}"
+        res.append(line)
+    return res
+
+
+# Gate of H10d: the fields that depend on where the interrupts of the host
+# fall, by kind of line (the six runs of D-349 and the run of 22 December
+# 2026). Case 2 (mode 0) runs without interrupts: only the leftover rounds of
+# case 1 and n_a change. In case 3 (mode 2), d16 does not change.
+_RECORRIDO = ("notif", "salidas7", "notif_en_ventana", "comprobadas_a", "fuera", "medio_b", "medio_c",
+              "pulsos", "rondas_a", "rondas_b", "rondas_c", "rondas_d", "ppc7", "rf_b", "rf_c", "rf_d",
+              "estrictas", "rf_dentro", "rf_fuera", "rf_notif")
+_RONDAS = ("rondas_a", "rondas_b", "rondas_c", "rondas_d")
+_REGISTROS = ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp", "eflags", "eip")
+COMPUERTA_VARIABLES = (
+    (re.compile(r"^monitor: compuerta fin modo=0 "), _RONDAS),
+    (re.compile(r"^monitor: compuerta fin modo=1 "), _RECORRIDO + ("d16",)),
+    (re.compile(r"^monitor: compuerta fin modo=2 "), _RECORRIDO),
+    (re.compile(r"^H10DC caso 1 notif="), _RECORRIDO + ("d16", "n_a")),
+    (re.compile(r"^H10DC caso 2 notif="), _RONDAS + ("n_a",)),
+    (re.compile(r"^H10DC caso 3 notif="), _RECORRIDO + ("n_a",)),
+    (re.compile(r"^monitor: compuerta traza inicio "), ("eip", "eventos")),
+    (re.compile(r"^monitor: compuerta diferencia "), ("ventana_eip", "ventana_eflags", "seguidas")),
+    (re.compile(r"^monitor: compuerta (capturado|esperado) "), _REGISTROS),
+)
+COMPUERTA_QUITADAS = (
+    (re.compile(r"^monitor: compuerta progreso "), "monitor: compuerta progreso"),
+    (re.compile(r"^monitor: compuerta traza n="), "monitor: compuerta traza n="),
+)
+
+
+def compuerta_h10dc(out, cuenta):
+    """Gate of H10d: removes the progress and trace event lines (counted in cuenta) and masks the
+    fields of COMPUERTA_VARIABLES of every kind of line."""
+    res = []
+    for line in out:
+        quitada = next((clave for patron, clave in COMPUERTA_QUITADAS if patron.match(line)), None)
+        if quitada:
+            cuenta[quitada] = cuenta.get(quitada, 0) + 1
+            continue
+        campos = next((c for patron, c in COMPUERTA_VARIABLES if patron.match(line)), ())
+        if campos:
+            line = re.sub(r"(?<=\s)(" + "|".join(campos) + r")=(?:0x[0-9a-f]+|\d+)(?=\s|$)",
+                          r"\1=<variable>", line)
         res.append(line)
     return res
 
@@ -745,6 +807,12 @@ def main():
                 regla = "líneas de D-228, S13" if clave.startswith("os2: terminacion") else "máscara de S9"
                 print(f"{f.name}: quitadas «{clave}»: base {cuenta_a.get(clave, 0)}, nueva {cuenta_b.get(clave, 0)}"
                       f" ({regla})")
+        if f.name.startswith("B-h10dc"):
+            cuenta_a, cuenta_b = {}, {}
+            a, b = compuerta_h10dc(a, cuenta_a), compuerta_h10dc(b, cuenta_b)
+            for clave in sorted(set(cuenta_a) | set(cuenta_b)):
+                print(f"{f.name}: quitadas «{clave}»: base {cuenta_a.get(clave, 0)}, nueva {cuenta_b.get(clave, 0)}"
+                      f" (compuerta de H10d)")
         reemplazos = declaradas.get(f.name, {})
         a2 = [reemplazos.get(x, x) for x in a]
         if a2 != a:
@@ -753,7 +821,8 @@ def main():
         # «excluir variable» (Spec ST; S12, R1): how many lines each side had replaced.
         va, vb = sum("=<variable>" in x for x in a), sum("=<variable>" in x for x in b)
         if va or vb:
-            print(f"{f.name}: excluidas como variables: base {va}, nueva {vb} (reglas de las sondas)")
+            origen = "compuerta de H10d" if f.name.startswith("B-h10dc") else "reglas de las sondas"
+            print(f"{f.name}: excluidas como variables: base {va}, nueva {vb} ({origen})")
         diff = list(difflib.unified_diff(a, b, f"base/{f.name}", f"nueva/{f.name}", lineterm="", n=0))
         print(f"{f.name}: {len(a)} líneas, {'iguales' if not diff else 'DIFIEREN'}")
         if diff:
