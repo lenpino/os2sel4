@@ -1,0 +1,129 @@
+== H10d, d1: protocolo interrupt sobre los núcleos reales (driver de d1)
+  tamaño del estado: 6000 bytes
+  un servidor (C, K, P, Q, S)                       750 guiones,  14203750 estados,   22576962 transiciones,   259067 finales, 1.014e+13 órdenes
+  esperas de os2 (W, X) con el driver               160 guiones,   2975014 estados,    4567556 transiciones,    79879 finales, 7.45e+09 órdenes
+  tres servidores (C, P y S en un hilo)              18 guiones,   7377679 estados,   14423561 transiciones,   189654 finales, 1.225e+14 órdenes
+  dos procesos (sesiones, foco, PID reutilizado)      9 guiones,  31522313 estados,   57421302 transiciones,   317462 finales, 1.101e+18 órdenes
+  total: 937 guiones, 56078756 estados, 98989381 transiciones, 846062 finales, 1.101e+18 órdenes
+  lo que vio el recorrido:
+        129361  llamada pendiente respondida INTERRUPTED por raise
+        226540  petición llegada después de raise: INTERRUPTED al llegar
+        291397  dato y señal a la vez: la llamada devolvió el dato primero
+        305732  estado final con una lectura interrumpida y el dato guardado (I7)
+        282568  tecla fusionada con una señal aún no entregada
+        573331  tecla retenida durante el manejador
+         27838  tercera tecla fusionada con la retenida
+        525383  entrega anidada (en el reconocimiento)
+        792167  señal nueva después del retorno del manejador
+         85428  lectura del manejador diferida y respondida con datos
+         37979  lectura del manejador interrumpida
+         43487  respuesta sin datos a un hilo detenido, antes del drenaje (D-252, 4)
+         20499  línea, tecla o byte entregado a un hilo detenido, antes del drenaje: se pierde
+       1637186  reinicio del hilo 1 sin marcas
+        666427  PID reutilizado sin marcas
+        691325  drenaje con una marca puesta
+        311891  tecla con el proceso terminando: ignorada
+         16860  proceso de otra sesión sin señal
+             0  lectura de las rutinas de salida interrumpida
+        441739  petición del proceso que reutiliza el PID
+== casos nombrados
+  ok   G1 ninguna petición en camino queda bloqueada tras clear (C, manejador C, 1 tecla, 1 línea)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: console (C, manejador C, 1 tecla)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: pipes (P, manejador P, 1 tecla)
+        541 estados, 1539 órdenes
+  ok   G2 una marca vieja no interrumpe la espera del manejador: time (S, manejador S, 1 tecla)
+        475 estados, 1386 órdenes
+  ok   G3a el hilo 1 reiniciado no hereda la marca (C; fin del proceso con 2 teclas; salida C)
+        31843 estados, 1.443e+08 órdenes
+  ok   G3b el PID reutilizado no hereda la marca (C; fin del proceso; el índice se reutiliza con C)
+        35913 estados, 3.016e+08 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: console (CC, 1 tecla, 1 línea)
+        747 estados, 4274 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: pipes (PP, 1 tecla, 1 byte)
+        745 estados, 2451 órdenes
+  ok   G4 vencimiento y señal a la vez dan una sola respuesta: time (SS, 1 tecla, 1 vencimiento)
+        631 estados, 2151 órdenes
+  ok   G5a tres teclas: fusión, retención, anidamiento y tercera fusionada (C, manejador AC)
+        38205 estados, 6.406e+08 órdenes
+  ok   G5b dos teclas: señal nueva tras el retorno (CC, manejador C)
+        27135 estados, 3.845e+08 órdenes
+  ok   sesiones: sin foco, solo la sesión de la tecla (proceso 1 en la sesión 1)
+        81273 estados, 4.262e+09 órdenes
+  ok   sesiones: con foco en el proceso 1, el proceso 0 de la misma sesión sin señal
+        81273 estados, 4.262e+09 órdenes
+  ok   raise contra xfer.drain en el protocolo: tecla y fin del proceso con C, P y S
+        1070885 estados, 3.867e+12 órdenes
+== raise contra xfer.drain sobre los núcleos, en los dos órdenes
+    console raise, drain   ok
+    console drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    pipes   raise, drain   ok
+    pipes   drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    time    raise, drain   ok
+    time    drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+== mutantes del lado de os2 (driver)
+  mutante raise_first       detectado: I6: tras INTERRUPTED, el programa ejecuta una instrucción sin recibir su señal
+      en «un servidor»
+  mutante no_clear          detectado: I4: una marca sobrevive a la entrega (signal_take) (servidor console)
+      en «un servidor»
+  mutante held_raises       detectado: I6: tras INTERRUPTED, el programa ejecuta una instrucción sin recibir su señal
+      en «un servidor»
+  mutante exec_interrupted  detectado: I6: un DosExecPgm síncrono fue interrumpido (D-346, 3)
+      en «esperas de os2»
+H10d d1: ok
+== casos nombrados con ASan y UBSan
+  ok   G1 ninguna petición en camino queda bloqueada tras clear (C, manejador C, 1 tecla, 1 línea)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: console (C, manejador C, 1 tecla)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: pipes (P, manejador P, 1 tecla)
+        541 estados, 1539 órdenes
+  ok   G2 una marca vieja no interrumpe la espera del manejador: time (S, manejador S, 1 tecla)
+        475 estados, 1386 órdenes
+  ok   G3a el hilo 1 reiniciado no hereda la marca (C; fin del proceso con 2 teclas; salida C)
+        31843 estados, 1.443e+08 órdenes
+  ok   G3b el PID reutilizado no hereda la marca (C; fin del proceso; el índice se reutiliza con C)
+        35913 estados, 3.016e+08 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: console (CC, 1 tecla, 1 línea)
+        747 estados, 4274 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: pipes (PP, 1 tecla, 1 byte)
+        745 estados, 2451 órdenes
+  ok   G4 vencimiento y señal a la vez dan una sola respuesta: time (SS, 1 tecla, 1 vencimiento)
+        631 estados, 2151 órdenes
+  ok   G5a tres teclas: fusión, retención, anidamiento y tercera fusionada (C, manejador AC)
+        38205 estados, 6.406e+08 órdenes
+  ok   G5b dos teclas: señal nueva tras el retorno (CC, manejador C)
+        27135 estados, 3.845e+08 órdenes
+  ok   sesiones: sin foco, solo la sesión de la tecla (proceso 1 en la sesión 1)
+        81273 estados, 4.262e+09 órdenes
+  ok   sesiones: con foco en el proceso 1, el proceso 0 de la misma sesión sin señal
+        81273 estados, 4.262e+09 órdenes
+  ok   raise contra xfer.drain en el protocolo: tecla y fin del proceso con C, P y S
+        1070885 estados, 3.867e+12 órdenes
+    console raise, drain   ok
+    console drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    pipes   raise, drain   ok
+    pipes   drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    time    raise, drain   ok
+    time    drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+H10d d1, casos nombrados: ok
+== mutantes del lado de los servidores (núcleos reales copiados y sustituidos)
+  mutante no_mark-console              detectado: I3: el hilo 1 del proceso 0 queda bloqueado con una señal entregable
+      en «un servidor»
+  mutante no_mark-pipes                detectado: I3: el hilo 1 del proceso 0 queda bloqueado con una señal entregable
+      en «un servidor»
+  mutante no_mark-time                 detectado: I3: el hilo 1 del proceso 0 queda bloqueado con una señal entregable
+      en «un servidor»
+  mutante no_dequeue-console           detectado: I1: console responde dos veces la misma llamada
+      en «un servidor»
+  mutante no_dequeue-pipes             detectado: I1: pipes responde dos veces la misma llamada
+      en «un servidor»
+  mutante no_dequeue-time              detectado: I1: time responde dos veces la misma llamada
+      en «un servidor»
+  mutante drain_keeps_mark-console     detectado: I4: una marca sobrevive al hilo 1 (reinicio) (servidor console)
+      en «un servidor»
+  mutante drain_keeps_mark-pipes       detectado: I4: una marca sobrevive al hilo 1 (reinicio) (servidor pipes)
+      en «un servidor»
+  mutante drain_keeps_mark-time        detectado: I4: una marca sobrevive al hilo 1 (reinicio) (servidor time)
+      en «un servidor»

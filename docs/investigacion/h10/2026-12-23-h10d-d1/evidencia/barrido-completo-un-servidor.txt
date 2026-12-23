@@ -1,0 +1,900 @@
+    0 C             k=1 kill=0 d=0/0/0/0/0: 56 estados
+    1 C             k=1 kill=0 d=1/0/0/0/0: 545 estados
+    2 C             k=1 kill=0 d=2/0/0/0/0: 2140 estados
+    3 C             k=1 kill=1 d=0/0/0/0/0: 614 estados
+    4 C             k=1 kill=1 d=1/0/0/0/0: 7599 estados
+    5 C             k=1 kill=1 d=2/0/0/0/0: 33640 estados
+    6 C             k=2 kill=0 d=0/0/0/0/0: 300 estados
+    7 C             k=2 kill=0 d=1/0/0/0/0: 2911 estados
+    8 C             k=2 kill=0 d=2/0/0/0/0: 11296 estados
+    9 C             k=2 kill=1 d=0/0/0/0/0: 2755 estados
+   10 C             k=2 kill=1 d=1/0/0/0/0: 31843 estados
+   11 C             k=2 kill=1 d=2/0/0/0/0: 135949 estados
+   12 C             k=3 kill=0 d=0/0/0/0/0: 940 estados
+   13 C             k=3 kill=0 d=1/0/0/0/0: 9072 estados
+   14 C             k=3 kill=0 d=2/0/0/0/0: 34987 estados
+   15 C             k=3 kill=1 d=0/0/0/0/0: 7687 estados
+   16 C             k=3 kill=1 d=1/0/0/0/0: 85164 estados
+   17 C             k=3 kill=1 d=2/0/0/0/0: 355527 estados
+   18 C      C      k=1 kill=0 d=0/0/0/0/0: 49 estados
+   19 C      C      k=1 kill=0 d=1/0/0/0/0: 571 estados
+   20 C      C      k=1 kill=0 d=2/0/0/0/0: 2551 estados
+   21 C      C      k=1 kill=1 d=0/0/0/0/0: 511 estados
+   22 C      C      k=1 kill=1 d=1/0/0/0/0: 9711 estados
+   23 C      C      k=1 kill=1 d=2/0/0/0/0: 54382 estados
+   24 C      C      k=2 kill=0 d=0/0/0/0/0: 147 estados
+   25 C      C      k=2 kill=0 d=1/0/0/0/0: 2752 estados
+   26 C      C      k=2 kill=0 d=2/0/0/0/0: 15566 estados
+   27 C      C      k=2 kill=1 d=0/0/0/0/0: 1485 estados
+   28 C      C      k=2 kill=1 d=1/0/0/0/0: 36595 estados
+   29 C      C      k=2 kill=1 d=2/0/0/0/0: 233293 estados
+   30 C      C      k=3 kill=0 d=0/0/0/0/0: 297 estados
+   31 C      C      k=3 kill=0 d=1/0/0/0/0: 6724 estados
+   32 C      C      k=3 kill=0 d=2/0/0/0/0: 46426 estados
+   33 C      C      k=3 kill=1 d=0/0/0/0/0: 2950 estados
+   34 C      C      k=3 kill=1 d=1/0/0/0/0: 81668 estados
+   35 C      C      k=3 kill=1 d=2/0/0/0/0: 583215 estados
+   36 C      A      k=1 kill=0 d=0/0/0/0/0: 65 estados
+   37 C      A      k=1 kill=0 d=1/0/0/0/0: 642 estados
+   38 C      A      k=1 kill=0 d=2/0/0/0/0: 2542 estados
+   39 C      A      k=1 kill=1 d=0/0/0/0/0: 815 estados
+   40 C      A      k=1 kill=1 d=1/0/0/0/0: 10365 estados
+   41 C      A      k=1 kill=1 d=2/0/0/0/0: 46145 estados
+   42 C      A      k=2 kill=0 d=0/0/0/0/0: 502 estados
+   43 C      A      k=2 kill=0 d=1/0/0/0/0: 5086 estados
+   44 C      A      k=2 kill=0 d=2/0/0/0/0: 20048 estados
+   45 C      A      k=2 kill=1 d=0/0/0/0/0: 4880 estados
+   46 C      A      k=2 kill=1 d=1/0/0/0/0: 57887 estados
+   47 C      A      k=2 kill=1 d=2/0/0/0/0: 247598 estados
+   48 C      A      k=3 kill=0 d=0/0/0/0/0: 2285 estados
+   49 C      A      k=3 kill=0 d=1/0/0/0/0: 23237 estados
+   50 C      A      k=3 kill=0 d=2/0/0/0/0: 91258 estados
+   51 C      A      k=3 kill=1 d=0/0/0/0/0: 18079 estados
+   52 C      A      k=3 kill=1 d=1/0/0/0/0: 205296 estados
+   53 C      A      k=3 kill=1 d=2/0/0/0/0: 856430 estados
+   54 C      CA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+   55 C      CA     k=1 kill=0 d=1/0/0/0/0: 643 estados
+   56 C      CA     k=1 kill=0 d=2/0/0/0/0: 2998 estados
+   57 C      CA     k=1 kill=1 d=0/0/0/0/0: 511 estados
+   58 C      CA     k=1 kill=1 d=1/0/0/0/0: 11340 estados
+   59 C      CA     k=1 kill=1 d=2/0/0/0/0: 67205 estados
+   60 C      CA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+   61 C      CA     k=2 kill=0 d=1/0/0/0/0: 3874 estados
+   62 C      CA     k=2 kill=0 d=2/0/0/0/0: 25222 estados
+   63 C      CA     k=2 kill=1 d=0/0/0/0/0: 1485 estados
+   64 C      CA     k=2 kill=1 d=1/0/0/0/0: 47557 estados
+   65 C      CA     k=2 kill=1 d=2/0/0/0/0: 346252 estados
+   66 C      CA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+   67 C      CA     k=3 kill=0 d=1/0/0/0/0: 10012 estados
+   68 C      CA     k=3 kill=0 d=2/0/0/0/0: 95399 estados
+   69 C      CA     k=3 kill=1 d=0/0/0/0/0: 2950 estados
+   70 C      CA     k=3 kill=1 d=1/0/0/0/0: 110219 estados
+   71 C      CA     k=3 kill=1 d=2/0/0/0/0: 997857 estados
+   72 C      AC     k=1 kill=0 d=0/0/0/0/0: 58 estados
+   73 C      AC     k=1 kill=0 d=1/0/0/0/0: 664 estados
+   74 C      AC     k=1 kill=0 d=2/0/0/0/0: 2923 estados
+   75 C      AC     k=1 kill=1 d=0/0/0/0/0: 712 estados
+   76 C      AC     k=1 kill=1 d=1/0/0/0/0: 12242 estados
+   77 C      AC     k=1 kill=1 d=2/0/0/0/0: 65681 estados
+   78 C      AC     k=2 kill=0 d=0/0/0/0/0: 378 estados
+   79 C      AC     k=2 kill=0 d=1/0/0/0/0: 6278 estados
+   80 C      AC     k=2 kill=0 d=2/0/0/0/0: 33534 estados
+   81 C      AC     k=2 kill=1 d=0/0/0/0/0: 4350 estados
+   82 C      AC     k=2 kill=1 d=1/0/0/0/0: 87113 estados
+   83 C      AC     k=2 kill=1 d=2/0/0/0/0: 517147 estados
+   84 C      AC     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+   85 C      AC     k=3 kill=0 d=1/0/0/0/0: 38205 estados
+   86 C      AC     k=3 kill=0 d=2/0/0/0/0: 241172 estados
+   87 C      AC     k=3 kill=1 d=0/0/0/0/0: 17644 estados
+   88 C      AC     k=3 kill=1 d=1/0/0/0/0: 409416 estados
+   89 C      AC     k=3 kill=1 d=2/0/0/0/0: 2673373 estados
+   90 CC            k=1 kill=0 d=0/0/0/0/0: 58 estados
+   91 CC            k=1 kill=0 d=1/0/0/0/0: 747 estados
+   92 CC            k=1 kill=0 d=2/0/0/0/0: 3998 estados
+   93 CC            k=1 kill=1 d=0/0/0/0/0: 670 estados
+   94 CC            k=1 kill=1 d=1/0/0/0/0: 11031 estados
+   95 CC            k=1 kill=1 d=2/0/0/0/0: 63209 estados
+   96 CC            k=2 kill=0 d=0/0/0/0/0: 354 estados
+   97 CC            k=2 kill=0 d=1/0/0/0/0: 4707 estados
+   98 CC            k=2 kill=0 d=2/0/0/0/0: 23719 estados
+   99 CC            k=2 kill=1 d=0/0/0/0/0: 3446 estados
+  100 CC            k=2 kill=1 d=1/0/0/0/0: 52790 estados
+  101 CC            k=2 kill=1 d=2/0/0/0/0: 282755 estados
+  102 CC            k=3 kill=0 d=0/0/0/0/0: 1281 estados
+  103 CC            k=3 kill=0 d=1/0/0/0/0: 16809 estados
+  104 CC            k=3 kill=0 d=2/0/0/0/0: 81294 estados
+  105 CC            k=3 kill=1 d=0/0/0/0/0: 10687 estados
+  106 CC            k=3 kill=1 d=1/0/0/0/0: 155576 estados
+  107 CC            k=3 kill=1 d=2/0/0/0/0: 797425 estados
+  108 CC     C      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  109 CC     C      k=1 kill=0 d=1/0/0/0/0: 718 estados
+  110 CC     C      k=1 kill=0 d=2/0/0/0/0: 4414 estados
+  111 CC     C      k=1 kill=1 d=0/0/0/0/0: 511 estados
+  112 CC     C      k=1 kill=1 d=1/0/0/0/0: 11832 estados
+  113 CC     C      k=1 kill=1 d=2/0/0/0/0: 87400 estados
+  114 CC     C      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  115 CC     C      k=2 kill=0 d=1/0/0/0/0: 3435 estados
+  116 CC     C      k=2 kill=0 d=2/0/0/0/0: 27135 estados
+  117 CC     C      k=2 kill=1 d=0/0/0/0/0: 1485 estados
+  118 CC     C      k=2 kill=1 d=1/0/0/0/0: 45555 estados
+  119 CC     C      k=2 kill=1 d=2/0/0/0/0: 387809 estados
+  120 CC     C      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  121 CC     C      k=3 kill=0 d=1/0/0/0/0: 8397 estados
+  122 CC     C      k=3 kill=0 d=2/0/0/0/0: 81982 estados
+  123 CC     C      k=3 kill=1 d=0/0/0/0/0: 2950 estados
+  124 CC     C      k=3 kill=1 d=1/0/0/0/0: 102478 estados
+  125 CC     C      k=3 kill=1 d=2/0/0/0/0: 989552 estados
+  126 CC     A      k=1 kill=0 d=0/0/0/0/0: 67 estados
+  127 CC     A      k=1 kill=0 d=1/0/0/0/0: 888 estados
+  128 CC     A      k=1 kill=0 d=2/0/0/0/0: 4793 estados
+  129 CC     A      k=1 kill=1 d=0/0/0/0/0: 877 estados
+  130 CC     A      k=1 kill=1 d=1/0/0/0/0: 14900 estados
+  131 CC     A      k=1 kill=1 d=2/0/0/0/0: 86435 estados
+  132 CC     A      k=2 kill=0 d=0/0/0/0/0: 569 estados
+  133 CC     A      k=2 kill=0 d=1/0/0/0/0: 8114 estados
+  134 CC     A      k=2 kill=0 d=2/0/0/0/0: 42077 estados
+  135 CC     A      k=2 kill=1 d=0/0/0/0/0: 5842 estados
+  136 CC     A      k=2 kill=1 d=1/0/0/0/0: 93763 estados
+  137 CC     A      k=2 kill=1 d=2/0/0/0/0: 511416 estados
+  138 CC     A      k=3 kill=0 d=0/0/0/0/0: 2932 estados
+  139 CC     A      k=3 kill=0 d=1/0/0/0/0: 41826 estados
+  140 CC     A      k=3 kill=0 d=2/0/0/0/0: 209912 estados
+  141 CC     A      k=3 kill=1 d=0/0/0/0/0: 23842 estados
+  142 CC     A      k=3 kill=1 d=1/0/0/0/0: 365782 estados
+  143 CC     A      k=3 kill=1 d=2/0/0/0/0: 1911833 estados
+  144 CC     CA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  145 CC     CA     k=1 kill=0 d=1/0/0/0/0: 790 estados
+  146 CC     CA     k=1 kill=0 d=2/0/0/0/0: 5062 estados
+  147 CC     CA     k=1 kill=1 d=0/0/0/0/0: 511 estados
+  148 CC     CA     k=1 kill=1 d=1/0/0/0/0: 13461 estados
+  149 CC     CA     k=1 kill=1 d=2/0/0/0/0: 104852 estados
+  150 CC     CA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  151 CC     CA     k=2 kill=0 d=1/0/0/0/0: 4557 estados
+  152 CC     CA     k=2 kill=0 d=2/0/0/0/0: 40350 estados
+  153 CC     CA     k=2 kill=1 d=0/0/0/0/0: 1485 estados
+  154 CC     CA     k=2 kill=1 d=1/0/0/0/0: 56517 estados
+  155 CC     CA     k=2 kill=1 d=2/0/0/0/0: 539228 estados
+  156 CC     CA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  157 CC     CA     k=3 kill=0 d=1/0/0/0/0: 11685 estados
+  158 CC     CA     k=3 kill=0 d=2/0/0/0/0: 147004 estados
+  159 CC     CA     k=3 kill=1 d=0/0/0/0/0: 2950 estados
+  160 CC     CA     k=3 kill=1 d=1/0/0/0/0: 131029 estados
+  161 CC     CA     k=3 kill=1 d=2/0/0/0/0: 1543074 estados
+  162 CC     AC     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  163 CC     AC     k=1 kill=0 d=1/0/0/0/0: 853 estados
+  164 CC     AC     k=1 kill=0 d=2/0/0/0/0: 5134 estados
+  165 CC     AC     k=1 kill=1 d=0/0/0/0/0: 712 estados
+  166 CC     AC     k=1 kill=1 d=1/0/0/0/0: 15245 estados
+  167 CC     AC     k=1 kill=1 d=2/0/0/0/0: 107302 estados
+  168 CC     AC     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  169 CC     AC     k=2 kill=0 d=1/0/0/0/0: 8057 estados
+  170 CC     AC     k=2 kill=0 d=2/0/0/0/0: 57223 estados
+  171 CC     AC     k=2 kill=1 d=0/0/0/0/0: 4350 estados
+  172 CC     AC     k=2 kill=1 d=1/0/0/0/0: 109279 estados
+  173 CC     AC     k=2 kill=1 d=2/0/0/0/0: 832124 estados
+  174 CC     AC     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  175 CC     AC     k=3 kill=0 d=1/0/0/0/0: 48293 estados
+  176 CC     AC     k=3 kill=0 d=2/0/0/0/0: 397731 estados
+  177 CC     AC     k=3 kill=1 d=0/0/0/0/0: 17644 estados
+  178 CC     AC     k=3 kill=1 d=1/0/0/0/0: 514950 estados
+  179 CC     AC     k=3 kill=1 d=2/0/0/0/0: 4268070 estados
+  180 K             k=1 kill=0 d=0/0/0/0/0: 56 estados
+  181 K             k=1 kill=0 d=0/1/0/0/0: 471 estados
+  182 K             k=1 kill=0 d=0/2/0/0/0: 1853 estados
+  183 K             k=1 kill=1 d=0/0/0/0/0: 614 estados
+  184 K             k=1 kill=1 d=0/1/0/0/0: 6545 estados
+  185 K             k=1 kill=1 d=0/2/0/0/0: 29539 estados
+  186 K             k=2 kill=0 d=0/0/0/0/0: 300 estados
+  187 K             k=2 kill=0 d=0/1/0/0/0: 2315 estados
+  188 K             k=2 kill=0 d=0/2/0/0/0: 9008 estados
+  189 K             k=2 kill=1 d=0/0/0/0/0: 2755 estados
+  190 K             k=2 kill=1 d=0/1/0/0/0: 26284 estados
+  191 K             k=2 kill=1 d=0/2/0/0/0: 114475 estados
+  192 K             k=3 kill=0 d=0/0/0/0/0: 940 estados
+  193 K             k=3 kill=0 d=0/1/0/0/0: 6971 estados
+  194 K             k=3 kill=0 d=0/2/0/0/0: 26945 estados
+  195 K             k=3 kill=1 d=0/0/0/0/0: 7687 estados
+  196 K             k=3 kill=1 d=0/1/0/0/0: 68651 estados
+  197 K             k=3 kill=1 d=0/2/0/0/0: 291958 estados
+  198 K      K      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  199 K      K      k=1 kill=0 d=0/1/0/0/0: 531 estados
+  200 K      K      k=1 kill=0 d=0/2/0/0/0: 2389 estados
+  201 K      K      k=1 kill=1 d=0/0/0/0/0: 511 estados
+  202 K      K      k=1 kill=1 d=0/1/0/0/0: 9237 estados
+  203 K      K      k=1 kill=1 d=0/2/0/0/0: 52388 estados
+  204 K      K      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  205 K      K      k=2 kill=0 d=0/1/0/0/0: 2621 estados
+  206 K      K      k=2 kill=0 d=0/2/0/0/0: 14871 estados
+  207 K      K      k=2 kill=1 d=0/0/0/0/0: 1485 estados
+  208 K      K      k=2 kill=1 d=0/1/0/0/0: 35129 estados
+  209 K      K      k=2 kill=1 d=0/2/0/0/0: 225009 estados
+  210 K      K      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  211 K      K      k=3 kill=0 d=0/1/0/0/0: 6451 estados
+  212 K      K      k=3 kill=0 d=0/2/0/0/0: 44792 estados
+  213 K      K      k=3 kill=1 d=0/0/0/0/0: 2950 estados
+  214 K      K      k=3 kill=1 d=0/1/0/0/0: 78692 estados
+  215 K      K      k=3 kill=1 d=0/2/0/0/0: 564205 estados
+  216 K      A      k=1 kill=0 d=0/0/0/0/0: 65 estados
+  217 K      A      k=1 kill=0 d=0/1/0/0/0: 541 estados
+  218 K      A      k=1 kill=0 d=0/2/0/0/0: 2150 estados
+  219 K      A      k=1 kill=1 d=0/0/0/0/0: 815 estados
+  220 K      A      k=1 kill=1 d=0/1/0/0/0: 8848 estados
+  221 K      A      k=1 kill=1 d=0/2/0/0/0: 40231 estados
+  222 K      A      k=2 kill=0 d=0/0/0/0/0: 502 estados
+  223 K      A      k=2 kill=0 d=0/1/0/0/0: 3911 estados
+  224 K      A      k=2 kill=0 d=0/2/0/0/0: 15535 estados
+  225 K      A      k=2 kill=1 d=0/0/0/0/0: 4880 estados
+  226 K      A      k=2 kill=1 d=0/1/0/0/0: 46975 estados
+  227 K      A      k=2 kill=1 d=0/2/0/0/0: 205433 estados
+  228 K      A      k=3 kill=0 d=0/0/0/0/0: 2285 estados
+  229 K      A      k=3 kill=0 d=0/1/0/0/0: 17361 estados
+  230 K      A      k=3 kill=0 d=0/2/0/0/0: 68777 estados
+  231 K      A      k=3 kill=1 d=0/0/0/0/0: 18079 estados
+  232 K      A      k=3 kill=1 d=0/1/0/0/0: 161954 estados
+  233 K      A      k=3 kill=1 d=0/2/0/0/0: 689685 estados
+  234 K      KA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  235 K      KA     k=1 kill=0 d=0/1/0/0/0: 603 estados
+  236 K      KA     k=1 kill=0 d=0/2/0/0/0: 2833 estados
+  237 K      KA     k=1 kill=1 d=0/0/0/0/0: 511 estados
+  238 K      KA     k=1 kill=1 d=0/1/0/0/0: 10866 estados
+  239 K      KA     k=1 kill=1 d=0/2/0/0/0: 65158 estados
+  240 K      KA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  241 K      KA     k=2 kill=0 d=0/1/0/0/0: 3743 estados
+  242 K      KA     k=2 kill=0 d=0/2/0/0/0: 24487 estados
+  243 K      KA     k=2 kill=1 d=0/0/0/0/0: 1485 estados
+  244 K      KA     k=2 kill=1 d=0/1/0/0/0: 46091 estados
+  245 K      KA     k=2 kill=1 d=0/2/0/0/0: 337636 estados
+  246 K      KA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  247 K      KA     k=3 kill=0 d=0/1/0/0/0: 9739 estados
+  248 K      KA     k=3 kill=0 d=0/2/0/0/0: 93652 estados
+  249 K      KA     k=3 kill=1 d=0/0/0/0/0: 2950 estados
+  250 K      KA     k=3 kill=1 d=0/1/0/0/0: 107243 estados
+  251 K      KA     k=3 kill=1 d=0/2/0/0/0: 978002 estados
+  252 K      AK     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  253 K      AK     k=1 kill=0 d=0/1/0/0/0: 597 estados
+  254 K      AK     k=1 kill=0 d=0/2/0/0/0: 2656 estados
+  255 K      AK     k=1 kill=1 d=0/0/0/0/0: 712 estados
+  256 K      AK     k=1 kill=1 d=0/1/0/0/0: 11305 estados
+  257 K      AK     k=1 kill=1 d=0/2/0/0/0: 61874 estados
+  258 K      AK     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  259 K      AK     k=2 kill=0 d=0/1/0/0/0: 5582 estados
+  260 K      AK     k=2 kill=0 d=0/2/0/0/0: 30426 estados
+  261 K      AK     k=2 kill=1 d=0/0/0/0/0: 4350 estados
+  262 K      AK     k=2 kill=1 d=0/1/0/0/0: 79568 estados
+  263 K      AK     k=2 kill=1 d=0/2/0/0/0: 482760 estados
+  264 K      AK     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  265 K      AK     k=3 kill=0 d=0/1/0/0/0: 34243 estados
+  266 K      AK     k=3 kill=0 d=0/2/0/0/0: 220869 estados
+  267 K      AK     k=3 kill=1 d=0/0/0/0/0: 17644 estados
+  268 K      AK     k=3 kill=1 d=0/1/0/0/0: 372584 estados
+  269 K      AK     k=3 kill=1 d=0/2/0/0/0: 2487128 estados
+  270 KK            k=1 kill=0 d=0/0/0/0/0: 58 estados
+  271 KK            k=1 kill=0 d=0/1/0/0/0: 680 estados
+  272 KK            k=1 kill=0 d=0/2/0/0/0: 3490 estados
+  273 KK            k=1 kill=1 d=0/0/0/0/0: 670 estados
+  274 KK            k=1 kill=1 d=0/1/0/0/0: 10149 estados
+  275 KK            k=1 kill=1 d=0/2/0/0/0: 56596 estados
+  276 KK            k=2 kill=0 d=0/0/0/0/0: 354 estados
+  277 KK            k=2 kill=0 d=0/1/0/0/0: 4035 estados
+  278 KK            k=2 kill=0 d=0/2/0/0/0: 19485 estados
+  279 KK            k=2 kill=1 d=0/0/0/0/0: 3446 estados
+  280 KK            k=2 kill=1 d=0/1/0/0/0: 46502 estados
+  281 KK            k=2 kill=1 d=0/2/0/0/0: 244606 estados
+  282 KK            k=3 kill=0 d=0/0/0/0/0: 1281 estados
+  283 KK            k=3 kill=0 d=0/1/0/0/0: 13741 estados
+  284 KK            k=3 kill=0 d=0/2/0/0/0: 64529 estados
+  285 KK            k=3 kill=1 d=0/0/0/0/0: 10687 estados
+  286 KK            k=3 kill=1 d=0/1/0/0/0: 132367 estados
+  287 KK            k=3 kill=1 d=0/2/0/0/0: 672149 estados
+  288 KK     K      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  289 KK     K      k=1 kill=0 d=0/1/0/0/0: 678 estados
+  290 KK     K      k=1 kill=0 d=0/2/0/0/0: 4108 estados
+  291 KK     K      k=1 kill=1 d=0/0/0/0/0: 511 estados
+  292 KK     K      k=1 kill=1 d=0/1/0/0/0: 11358 estados
+  293 KK     K      k=1 kill=1 d=0/2/0/0/0: 83598 estados
+  294 KK     K      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  295 KK     K      k=2 kill=0 d=0/1/0/0/0: 3304 estados
+  296 KK     K      k=2 kill=0 d=0/2/0/0/0: 25649 estados
+  297 KK     K      k=2 kill=1 d=0/0/0/0/0: 1485 estados
+  298 KK     K      k=2 kill=1 d=0/1/0/0/0: 44089 estados
+  299 KK     K      k=2 kill=1 d=0/2/0/0/0: 370560 estados
+  300 KK     K      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  301 KK     K      k=3 kill=0 d=0/1/0/0/0: 8124 estados
+  302 KK     K      k=3 kill=0 d=0/2/0/0/0: 78257 estados
+  303 KK     K      k=3 kill=1 d=0/0/0/0/0: 2950 estados
+  304 KK     K      k=3 kill=1 d=0/1/0/0/0: 99502 estados
+  305 KK     K      k=3 kill=1 d=0/2/0/0/0: 948365 estados
+  306 KK     A      k=1 kill=0 d=0/0/0/0/0: 67 estados
+  307 KK     A      k=1 kill=0 d=0/1/0/0/0: 794 estados
+  308 KK     A      k=1 kill=0 d=0/2/0/0/0: 4070 estados
+  309 KK     A      k=1 kill=1 d=0/0/0/0/0: 877 estados
+  310 KK     A      k=1 kill=1 d=0/1/0/0/0: 13528 estados
+  311 KK     A      k=1 kill=1 d=0/2/0/0/0: 75628 estados
+  312 KK     A      k=2 kill=0 d=0/0/0/0/0: 569 estados
+  313 KK     A      k=2 kill=0 d=0/1/0/0/0: 6823 estados
+  314 KK     A      k=2 kill=0 d=0/2/0/0/0: 33105 estados
+  315 KK     A      k=2 kill=1 d=0/0/0/0/0: 5842 estados
+  316 KK     A      k=2 kill=1 d=0/1/0/0/0: 81164 estados
+  317 KK     A      k=2 kill=1 d=0/2/0/0/0: 427486 estados
+  318 KK     A      k=3 kill=0 d=0/0/0/0/0: 2932 estados
+  319 KK     A      k=3 kill=0 d=0/1/0/0/0: 33691 estados
+  320 KK     A      k=3 kill=0 d=0/2/0/0/0: 160729 estados
+  321 KK     A      k=3 kill=1 d=0/0/0/0/0: 23842 estados
+  322 KK     A      k=3 kill=1 d=0/1/0/0/0: 304716 estados
+  323 KK     A      k=3 kill=1 d=0/2/0/0/0: 1551264 estados
+  324 KK     KA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  325 KK     KA     k=1 kill=0 d=0/1/0/0/0: 750 estados
+  326 KK     KA     k=1 kill=0 d=0/2/0/0/0: 4750 estados
+  327 KK     KA     k=1 kill=1 d=0/0/0/0/0: 511 estados
+  328 KK     KA     k=1 kill=1 d=0/1/0/0/0: 12987 estados
+  329 KK     KA     k=1 kill=1 d=0/2/0/0/0: 100944 estados
+  330 KK     KA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  331 KK     KA     k=2 kill=0 d=0/1/0/0/0: 4426 estados
+  332 KK     KA     k=2 kill=0 d=0/2/0/0/0: 38778 estados
+  333 KK     KA     k=2 kill=1 d=0/0/0/0/0: 1485 estados
+  334 KK     KA     k=2 kill=1 d=0/1/0/0/0: 55051 estados
+  335 KK     KA     k=2 kill=1 d=0/2/0/0/0: 521223 estados
+  336 KK     KA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  337 KK     KA     k=3 kill=0 d=0/1/0/0/0: 11412 estados
+  338 KK     KA     k=3 kill=0 d=0/2/0/0/0: 142973 estados
+  339 KK     KA     k=3 kill=1 d=0/0/0/0/0: 2950 estados
+  340 KK     KA     k=3 kill=1 d=0/1/0/0/0: 128053 estados
+  341 KK     KA     k=3 kill=1 d=0/2/0/0/0: 1499619 estados
+  342 KK     AK     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  343 KK     AK     k=1 kill=0 d=0/1/0/0/0: 786 estados
+  344 KK     AK     k=1 kill=0 d=0/2/0/0/0: 4627 estados
+  345 KK     AK     k=1 kill=1 d=0/0/0/0/0: 712 estados
+  346 KK     AK     k=1 kill=1 d=0/1/0/0/0: 14308 estados
+  347 KK     AK     k=1 kill=1 d=0/2/0/0/0: 100013 estados
+  348 KK     AK     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  349 KK     AK     k=2 kill=0 d=0/1/0/0/0: 7361 estados
+  350 KK     AK     k=2 kill=0 d=0/2/0/0/0: 51327 estados
+  351 KK     AK     k=2 kill=1 d=0/0/0/0/0: 4350 estados
+  352 KK     AK     k=2 kill=1 d=0/1/0/0/0: 101734 estados
+  353 KK     AK     k=2 kill=1 d=0/2/0/0/0: 768104 estados
+  354 KK     AK     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  355 KK     AK     k=3 kill=0 d=0/1/0/0/0: 44331 estados
+  356 KK     AK     k=3 kill=0 d=0/2/0/0/0: 360172 estados
+  357 KK     AK     k=3 kill=1 d=0/0/0/0/0: 17644 estados
+  358 KK     AK     k=3 kill=1 d=0/1/0/0/0: 478118 estados
+  359 KK     AK     k=3 kill=1 d=0/2/0/0/0: 3926380 estados
+  360 P             k=1 kill=0 d=0/0/0/0/0: 56 estados
+  361 P             k=1 kill=0 d=0/0/1/0/0: 535 estados
+  362 P             k=1 kill=0 d=0/0/2/0/0: 1386 estados
+  363 P             k=1 kill=1 d=0/0/0/0/0: 610 estados
+  364 P             k=1 kill=1 d=0/0/1/0/0: 7195 estados
+  365 P             k=1 kill=1 d=0/0/2/0/0: 21080 estados
+  366 P             k=2 kill=0 d=0/0/0/0/0: 298 estados
+  367 P             k=2 kill=0 d=0/0/1/0/0: 2904 estados
+  368 P             k=2 kill=0 d=0/0/2/0/0: 7417 estados
+  369 P             k=2 kill=1 d=0/0/0/0/0: 2730 estados
+  370 P             k=2 kill=1 d=0/0/1/0/0: 30723 estados
+  371 P             k=2 kill=1 d=0/0/2/0/0: 86339 estados
+  372 P             k=3 kill=0 d=0/0/0/0/0: 930 estados
+  373 P             k=3 kill=0 d=0/0/1/0/0: 9113 estados
+  374 P             k=3 kill=0 d=0/0/2/0/0: 23069 estados
+  375 P             k=3 kill=1 d=0/0/0/0/0: 7604 estados
+  376 P             k=3 kill=1 d=0/0/1/0/0: 83163 estados
+  377 P             k=3 kill=1 d=0/0/2/0/0: 227724 estados
+  378 P      P      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  379 P      P      k=1 kill=0 d=0/0/1/0/0: 541 estados
+  380 P      P      k=1 kill=0 d=0/0/2/0/0: 1561 estados
+  381 P      P      k=1 kill=1 d=0/0/0/0/0: 507 estados
+  382 P      P      k=1 kill=1 d=0/0/1/0/0: 8640 estados
+  383 P      P      k=1 kill=1 d=0/0/2/0/0: 31788 estados
+  384 P      P      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  385 P      P      k=2 kill=0 d=0/0/1/0/0: 2395 estados
+  386 P      P      k=2 kill=0 d=0/0/2/0/0: 8968 estados
+  387 P      P      k=2 kill=1 d=0/0/0/0/0: 1473 estados
+  388 P      P      k=2 kill=1 d=0/0/1/0/0: 31639 estados
+  389 P      P      k=2 kill=1 d=0/0/2/0/0: 133146 estados
+  390 P      P      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  391 P      P      k=3 kill=0 d=0/0/1/0/0: 5713 estados
+  392 P      P      k=3 kill=0 d=0/0/2/0/0: 25768 estados
+  393 P      P      k=3 kill=1 d=0/0/0/0/0: 2926 estados
+  394 P      P      k=3 kill=1 d=0/0/1/0/0: 69860 estados
+  395 P      P      k=3 kill=1 d=0/0/2/0/0: 326577 estados
+  396 P      A      k=1 kill=0 d=0/0/0/0/0: 65 estados
+  397 P      A      k=1 kill=0 d=0/0/1/0/0: 625 estados
+  398 P      A      k=1 kill=0 d=0/0/2/0/0: 1635 estados
+  399 P      A      k=1 kill=1 d=0/0/0/0/0: 811 estados
+  400 P      A      k=1 kill=1 d=0/0/1/0/0: 9712 estados
+  401 P      A      k=1 kill=1 d=0/0/2/0/0: 28783 estados
+  402 P      A      k=2 kill=0 d=0/0/0/0/0: 497 estados
+  403 P      A      k=2 kill=0 d=0/0/1/0/0: 4954 estados
+  404 P      A      k=2 kill=0 d=0/0/2/0/0: 12978 estados
+  405 P      A      k=2 kill=1 d=0/0/0/0/0: 4840 estados
+  406 P      A      k=2 kill=1 d=0/0/1/0/0: 55145 estados
+  407 P      A      k=2 kill=1 d=0/0/2/0/0: 156753 estados
+  408 P      A      k=3 kill=0 d=0/0/0/0/0: 2244 estados
+  409 P      A      k=3 kill=0 d=0/0/1/0/0: 22575 estados
+  410 P      A      k=3 kill=0 d=0/0/2/0/0: 59086 estados
+  411 P      A      k=3 kill=1 d=0/0/0/0/0: 17859 estados
+  412 P      A      k=3 kill=1 d=0/0/1/0/0: 197193 estados
+  413 P      A      k=3 kill=1 d=0/0/2/0/0: 546595 estados
+  414 P      PA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  415 P      PA     k=1 kill=0 d=0/0/1/0/0: 595 estados
+  416 P      PA     k=1 kill=0 d=0/0/2/0/0: 1795 estados
+  417 P      PA     k=1 kill=1 d=0/0/0/0/0: 507 estados
+  418 P      PA     k=1 kill=1 d=0/0/1/0/0: 9846 estados
+  419 P      PA     k=1 kill=1 d=0/0/2/0/0: 38532 estados
+  420 P      PA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  421 P      PA     k=2 kill=0 d=0/0/1/0/0: 3169 estados
+  422 P      PA     k=2 kill=0 d=0/0/2/0/0: 13954 estados
+  423 P      PA     k=2 kill=1 d=0/0/0/0/0: 1473 estados
+  424 P      PA     k=2 kill=1 d=0/0/1/0/0: 39577 estados
+  425 P      PA     k=2 kill=1 d=0/0/2/0/0: 191097 estados
+  426 P      PA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  427 P      PA     k=3 kill=0 d=0/0/1/0/0: 7981 estados
+  428 P      PA     k=3 kill=0 d=0/0/2/0/0: 49426 estados
+  429 P      PA     k=3 kill=1 d=0/0/0/0/0: 2926 estados
+  430 P      PA     k=3 kill=1 d=0/0/1/0/0: 90488 estados
+  431 P      PA     k=3 kill=1 d=0/0/2/0/0: 531117 estados
+  432 P      AP     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  433 P      AP     k=1 kill=0 d=0/0/1/0/0: 631 estados
+  434 P      AP     k=1 kill=0 d=0/0/2/0/0: 1798 estados
+  435 P      AP     k=1 kill=1 d=0/0/0/0/0: 708 estados
+  436 P      AP     k=1 kill=1 d=0/0/1/0/0: 11022 estados
+  437 P      AP     k=1 kill=1 d=0/0/2/0/0: 38819 estados
+  438 P      AP     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  439 P      AP     k=2 kill=0 d=0/0/1/0/0: 5684 estados
+  440 P      AP     k=2 kill=0 d=0/0/2/0/0: 19646 estados
+  441 P      AP     k=2 kill=1 d=0/0/0/0/0: 4329 estados
+  442 P      AP     k=2 kill=1 d=0/0/1/0/0: 78445 estados
+  443 P      AP     k=2 kill=1 d=0/0/2/0/0: 298544 estados
+  444 P      AP     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  445 P      AP     k=3 kill=0 d=0/0/1/0/0: 33840 estados
+  446 P      AP     k=3 kill=0 d=0/0/2/0/0: 135154 estados
+  447 P      AP     k=3 kill=1 d=0/0/0/0/0: 17563 estados
+  448 P      AP     k=3 kill=1 d=0/0/1/0/0: 367511 estados
+  449 P      AP     k=3 kill=1 d=0/0/2/0/0: 1492613 estados
+  450 PP            k=1 kill=0 d=0/0/0/0/0: 58 estados
+  451 PP            k=1 kill=0 d=0/0/1/0/0: 745 estados
+  452 PP            k=1 kill=0 d=0/0/2/0/0: 2479 estados
+  453 PP            k=1 kill=1 d=0/0/0/0/0: 666 estados
+  454 PP            k=1 kill=1 d=0/0/1/0/0: 10513 estados
+  455 PP            k=1 kill=1 d=0/0/2/0/0: 37277 estados
+  456 PP            k=2 kill=0 d=0/0/0/0/0: 354 estados
+  457 PP            k=2 kill=0 d=0/0/1/0/0: 4700 estados
+  458 PP            k=2 kill=0 d=0/0/2/0/0: 14703 estados
+  459 PP            k=2 kill=1 d=0/0/0/0/0: 3425 estados
+  460 PP            k=2 kill=1 d=0/0/1/0/0: 51128 estados
+  461 PP            k=2 kill=1 d=0/0/2/0/0: 168604 estados
+  462 PP            k=3 kill=0 d=0/0/0/0/0: 1278 estados
+  463 PP            k=3 kill=0 d=0/0/1/0/0: 16797 estados
+  464 PP            k=3 kill=0 d=0/0/2/0/0: 50177 estados
+  465 PP            k=3 kill=1 d=0/0/0/0/0: 10609 estados
+  466 PP            k=3 kill=1 d=0/0/1/0/0: 152046 estados
+  467 PP            k=3 kill=1 d=0/0/2/0/0: 478335 estados
+  468 PP     P      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  469 PP     P      k=1 kill=0 d=0/0/1/0/0: 703 estados
+  470 PP     P      k=1 kill=0 d=0/0/2/0/0: 2591 estados
+  471 PP     P      k=1 kill=1 d=0/0/0/0/0: 507 estados
+  472 PP     P      k=1 kill=1 d=0/0/1/0/0: 10797 estados
+  473 PP     P      k=1 kill=1 d=0/0/2/0/0: 47876 estados
+  474 PP     P      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  475 PP     P      k=2 kill=0 d=0/0/1/0/0: 3157 estados
+  476 PP     P      k=2 kill=0 d=0/0/2/0/0: 14794 estados
+  477 PP     P      k=2 kill=1 d=0/0/0/0/0: 1473 estados
+  478 PP     P      k=2 kill=1 d=0/0/1/0/0: 40936 estados
+  479 PP     P      k=2 kill=1 d=0/0/2/0/0: 207859 estados
+  480 PP     P      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  481 PP     P      k=3 kill=0 d=0/0/1/0/0: 7582 estados
+  482 PP     P      k=3 kill=0 d=0/0/2/0/0: 43090 estados
+  483 PP     P      k=3 kill=1 d=0/0/0/0/0: 2926 estados
+  484 PP     P      k=3 kill=1 d=0/0/1/0/0: 91595 estados
+  485 PP     P      k=3 kill=1 d=0/0/2/0/0: 521908 estados
+  486 PP     A      k=1 kill=0 d=0/0/0/0/0: 67 estados
+  487 PP     A      k=1 kill=0 d=0/0/1/0/0: 871 estados
+  488 PP     A      k=1 kill=0 d=0/0/2/0/0: 2935 estados
+  489 PP     A      k=1 kill=1 d=0/0/0/0/0: 873 estados
+  490 PP     A      k=1 kill=1 d=0/0/1/0/0: 13966 estados
+  491 PP     A      k=1 kill=1 d=0/0/2/0/0: 50667 estados
+  492 PP     A      k=2 kill=0 d=0/0/0/0/0: 566 estados
+  493 PP     A      k=2 kill=0 d=0/0/1/0/0: 7782 estados
+  494 PP     A      k=2 kill=0 d=0/0/2/0/0: 25564 estados
+  495 PP     A      k=2 kill=1 d=0/0/0/0/0: 5806 estados
+  496 PP     A      k=2 kill=1 d=0/0/1/0/0: 88476 estados
+  497 PP     A      k=2 kill=1 d=0/0/2/0/0: 302879 estados
+  498 PP     A      k=3 kill=0 d=0/0/0/0/0: 2899 estados
+  499 PP     A      k=3 kill=0 d=0/0/1/0/0: 39803 estados
+  500 PP     A      k=3 kill=0 d=0/0/2/0/0: 126464 estados
+  501 PP     A      k=3 kill=1 d=0/0/0/0/0: 23620 estados
+  502 PP     A      k=3 kill=1 d=0/0/1/0/0: 346244 estados
+  503 PP     A      k=3 kill=1 d=0/0/2/0/0: 1135769 estados
+  504 PP     PA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  505 PP     PA     k=1 kill=0 d=0/0/1/0/0: 757 estados
+  506 PP     PA     k=1 kill=0 d=0/0/2/0/0: 2888 estados
+  507 PP     PA     k=1 kill=1 d=0/0/0/0/0: 507 estados
+  508 PP     PA     k=1 kill=1 d=0/0/1/0/0: 12003 estados
+  509 PP     PA     k=1 kill=1 d=0/0/2/0/0: 56027 estados
+  510 PP     PA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  511 PP     PA     k=2 kill=0 d=0/0/1/0/0: 3931 estados
+  512 PP     PA     k=2 kill=0 d=0/0/2/0/0: 20857 estados
+  513 PP     PA     k=2 kill=1 d=0/0/0/0/0: 1473 estados
+  514 PP     PA     k=2 kill=1 d=0/0/1/0/0: 48874 estados
+  515 PP     PA     k=2 kill=1 d=0/0/2/0/0: 278092 estados
+  516 PP     PA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  517 PP     PA     k=3 kill=0 d=0/0/1/0/0: 9850 estados
+  518 PP     PA     k=3 kill=0 d=0/0/2/0/0: 72316 estados
+  519 PP     PA     k=3 kill=1 d=0/0/0/0/0: 2926 estados
+  520 PP     PA     k=3 kill=1 d=0/0/1/0/0: 112223 estados
+  521 PP     PA     k=3 kill=1 d=0/0/2/0/0: 775231 estados
+  522 PP     AP     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  523 PP     AP     k=1 kill=0 d=0/0/1/0/0: 829 estados
+  524 PP     AP     k=1 kill=0 d=0/0/2/0/0: 3017 estados
+  525 PP     AP     k=1 kill=1 d=0/0/0/0/0: 708 estados
+  526 PP     AP     k=1 kill=1 d=0/0/1/0/0: 13983 estados
+  527 PP     AP     k=1 kill=1 d=0/0/2/0/0: 59382 estados
+  528 PP     AP     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  529 PP     AP     k=2 kill=0 d=0/0/1/0/0: 7457 estados
+  530 PP     AP     k=2 kill=0 d=0/0/2/0/0: 31532 estados
+  531 PP     AP     k=2 kill=1 d=0/0/0/0/0: 4329 estados
+  532 PP     AP     k=2 kill=1 d=0/0/1/0/0: 100297 estados
+  533 PP     AP     k=2 kill=1 d=0/0/2/0/0: 452822 estados
+  534 PP     AP     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  535 PP     AP     k=3 kill=0 d=0/0/1/0/0: 43743 estados
+  536 PP     AP     k=3 kill=0 d=0/0/2/0/0: 209096 estados
+  537 PP     AP     k=3 kill=1 d=0/0/0/0/0: 17563 estados
+  538 PP     AP     k=3 kill=1 d=0/0/1/0/0: 471347 estados
+  539 PP     AP     k=3 kill=1 d=0/0/2/0/0: 2253958 estados
+  540 Q             k=1 kill=0 d=0/0/0/0/0: 56 estados
+  541 Q             k=1 kill=0 d=0/0/0/1/0: 535 estados
+  542 Q             k=1 kill=0 d=0/0/0/2/0: 1386 estados
+  543 Q             k=1 kill=1 d=0/0/0/0/0: 567 estados
+  544 Q             k=1 kill=1 d=0/0/0/1/0: 6604 estados
+  545 Q             k=1 kill=1 d=0/0/0/2/0: 19143 estados
+  546 Q             k=2 kill=0 d=0/0/0/0/0: 298 estados
+  547 Q             k=2 kill=0 d=0/0/0/1/0: 2904 estados
+  548 Q             k=2 kill=0 d=0/0/0/2/0: 7417 estados
+  549 Q             k=2 kill=1 d=0/0/0/0/0: 2553 estados
+  550 Q             k=2 kill=1 d=0/0/0/1/0: 28527 estados
+  551 Q             k=2 kill=1 d=0/0/0/2/0: 79487 estados
+  552 Q             k=3 kill=0 d=0/0/0/0/0: 930 estados
+  553 Q             k=3 kill=0 d=0/0/0/1/0: 9113 estados
+  554 Q             k=3 kill=0 d=0/0/0/2/0: 23069 estados
+  555 Q             k=3 kill=1 d=0/0/0/0/0: 7154 estados
+  556 Q             k=3 kill=1 d=0/0/0/1/0: 77925 estados
+  557 Q             k=3 kill=1 d=0/0/0/2/0: 211887 estados
+  558 Q      Q      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  559 Q      Q      k=1 kill=0 d=0/0/0/1/0: 541 estados
+  560 Q      Q      k=1 kill=0 d=0/0/0/2/0: 1537 estados
+  561 Q      Q      k=1 kill=1 d=0/0/0/0/0: 471 estados
+  562 Q      Q      k=1 kill=1 d=0/0/0/1/0: 7735 estados
+  563 Q      Q      k=1 kill=1 d=0/0/0/2/0: 27321 estados
+  564 Q      Q      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  565 Q      Q      k=2 kill=0 d=0/0/0/1/0: 2395 estados
+  566 Q      Q      k=2 kill=0 d=0/0/0/2/0: 8593 estados
+  567 Q      Q      k=2 kill=1 d=0/0/0/0/0: 1365 estados
+  568 Q      Q      k=2 kill=1 d=0/0/0/1/0: 28618 estados
+  569 Q      Q      k=2 kill=1 d=0/0/0/2/0: 114551 estados
+  570 Q      Q      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  571 Q      Q      k=3 kill=0 d=0/0/0/1/0: 5713 estados
+  572 Q      Q      k=3 kill=0 d=0/0/0/2/0: 24103 estados
+  573 Q      Q      k=3 kill=1 d=0/0/0/0/0: 2710 estados
+  574 Q      Q      k=3 kill=1 d=0/0/0/1/0: 63512 estados
+  575 Q      Q      k=3 kill=1 d=0/0/0/2/0: 279807 estados
+  576 Q      A      k=1 kill=0 d=0/0/0/0/0: 65 estados
+  577 Q      A      k=1 kill=0 d=0/0/0/1/0: 625 estados
+  578 Q      A      k=1 kill=0 d=0/0/0/2/0: 1635 estados
+  579 Q      A      k=1 kill=1 d=0/0/0/0/0: 769 estados
+  580 Q      A      k=1 kill=1 d=0/0/0/1/0: 8963 estados
+  581 Q      A      k=1 kill=1 d=0/0/0/2/0: 26163 estados
+  582 Q      A      k=2 kill=0 d=0/0/0/0/0: 497 estados
+  583 Q      A      k=2 kill=0 d=0/0/0/1/0: 4954 estados
+  584 Q      A      k=2 kill=0 d=0/0/0/2/0: 12978 estados
+  585 Q      A      k=2 kill=1 d=0/0/0/0/0: 4632 estados
+  586 Q      A      k=2 kill=1 d=0/0/0/1/0: 51796 estados
+  587 Q      A      k=2 kill=1 d=0/0/0/2/0: 145556 estados
+  588 Q      A      k=3 kill=0 d=0/0/0/0/0: 2244 estados
+  589 Q      A      k=3 kill=0 d=0/0/0/1/0: 22575 estados
+  590 Q      A      k=3 kill=0 d=0/0/0/2/0: 59086 estados
+  591 Q      A      k=3 kill=1 d=0/0/0/0/0: 17221 estados
+  592 Q      A      k=3 kill=1 d=0/0/0/1/0: 187585 estados
+  593 Q      A      k=3 kill=1 d=0/0/0/2/0: 515450 estados
+  594 Q      QA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  595 Q      QA     k=1 kill=0 d=0/0/0/1/0: 595 estados
+  596 Q      QA     k=1 kill=0 d=0/0/0/2/0: 1762 estados
+  597 Q      QA     k=1 kill=1 d=0/0/0/0/0: 471 estados
+  598 Q      QA     k=1 kill=1 d=0/0/0/1/0: 8815 estados
+  599 Q      QA     k=1 kill=1 d=0/0/0/2/0: 32801 estados
+  600 Q      QA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  601 Q      QA     k=2 kill=0 d=0/0/0/1/0: 3169 estados
+  602 Q      QA     k=2 kill=0 d=0/0/0/2/0: 13174 estados
+  603 Q      QA     k=2 kill=1 d=0/0/0/0/0: 1365 estados
+  604 Q      QA     k=2 kill=1 d=0/0/0/1/0: 35998 estados
+  605 Q      QA     k=2 kill=1 d=0/0/0/2/0: 162388 estados
+  606 Q      QA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  607 Q      QA     k=3 kill=0 d=0/0/0/1/0: 7981 estados
+  608 Q      QA     k=3 kill=0 d=0/0/0/2/0: 44749 estados
+  609 Q      QA     k=3 kill=1 d=0/0/0/0/0: 2710 estados
+  610 Q      QA     k=3 kill=1 d=0/0/0/1/0: 82844 estados
+  611 Q      QA     k=3 kill=1 d=0/0/0/2/0: 446592 estados
+  612 Q      AQ     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  613 Q      AQ     k=1 kill=0 d=0/0/0/1/0: 631 estados
+  614 Q      AQ     k=1 kill=0 d=0/0/0/2/0: 1774 estados
+  615 Q      AQ     k=1 kill=1 d=0/0/0/0/0: 658 estados
+  616 Q      AQ     k=1 kill=1 d=0/0/0/1/0: 9857 estados
+  617 Q      AQ     k=1 kill=1 d=0/0/0/2/0: 33450 estados
+  618 Q      AQ     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  619 Q      AQ     k=2 kill=0 d=0/0/0/1/0: 5678 estados
+  620 Q      AQ     k=2 kill=0 d=0/0/0/2/0: 19030 estados
+  621 Q      AQ     k=2 kill=1 d=0/0/0/0/0: 4124 estados
+  622 Q      AQ     k=2 kill=1 d=0/0/0/1/0: 72597 estados
+  623 Q      AQ     k=2 kill=1 d=0/0/0/2/0: 263852 estados
+  624 Q      AQ     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  625 Q      AQ     k=3 kill=0 d=0/0/0/1/0: 33645 estados
+  626 Q      AQ     k=3 kill=0 d=0/0/0/2/0: 129328 estados
+  627 Q      AQ     k=3 kill=1 d=0/0/0/0/0: 17043 estados
+  628 Q      AQ     k=3 kill=1 d=0/0/0/1/0: 347833 estados
+  629 Q      AQ     k=3 kill=1 d=0/0/0/2/0: 1350441 estados
+  630 QQ            k=1 kill=0 d=0/0/0/0/0: 58 estados
+  631 QQ            k=1 kill=0 d=0/0/0/1/0: 745 estados
+  632 QQ            k=1 kill=0 d=0/0/0/2/0: 2374 estados
+  633 QQ            k=1 kill=1 d=0/0/0/0/0: 614 estados
+  634 QQ            k=1 kill=1 d=0/0/0/1/0: 9400 estados
+  635 QQ            k=1 kill=1 d=0/0/0/2/0: 32250 estados
+  636 QQ            k=2 kill=0 d=0/0/0/0/0: 354 estados
+  637 QQ            k=2 kill=0 d=0/0/0/1/0: 4700 estados
+  638 QQ            k=2 kill=0 d=0/0/0/2/0: 14394 estados
+  639 QQ            k=2 kill=1 d=0/0/0/0/0: 3212 estados
+  640 QQ            k=2 kill=1 d=0/0/0/1/0: 46883 estados
+  641 QQ            k=2 kill=1 d=0/0/0/2/0: 151192 estados
+  642 QQ            k=3 kill=0 d=0/0/0/0/0: 1278 estados
+  643 QQ            k=3 kill=0 d=0/0/0/1/0: 16797 estados
+  644 QQ            k=3 kill=0 d=0/0/0/2/0: 49718 estados
+  645 QQ            k=3 kill=1 d=0/0/0/0/0: 10069 estados
+  646 QQ            k=3 kill=1 d=0/0/0/1/0: 141744 estados
+  647 QQ            k=3 kill=1 d=0/0/0/2/0: 439206 estados
+  648 QQ     Q      k=1 kill=0 d=0/0/0/0/0: 49 estados
+  649 QQ     Q      k=1 kill=0 d=0/0/0/1/0: 700 estados
+  650 QQ     Q      k=1 kill=0 d=0/0/0/2/0: 2453 estados
+  651 QQ     Q      k=1 kill=1 d=0/0/0/0/0: 471 estados
+  652 QQ     Q      k=1 kill=1 d=0/0/0/1/0: 9508 estados
+  653 QQ     Q      k=1 kill=1 d=0/0/0/2/0: 39535 estados
+  654 QQ     Q      k=2 kill=0 d=0/0/0/0/0: 147 estados
+  655 QQ     Q      k=2 kill=0 d=0/0/0/1/0: 3145 estados
+  656 QQ     Q      k=2 kill=0 d=0/0/0/2/0: 13879 estados
+  657 QQ     Q      k=2 kill=1 d=0/0/0/0/0: 1365 estados
+  658 QQ     Q      k=2 kill=1 d=0/0/0/1/0: 36757 estados
+  659 QQ     Q      k=2 kill=1 d=0/0/0/2/0: 175523 estados
+  660 QQ     Q      k=3 kill=0 d=0/0/0/0/0: 297 estados
+  661 QQ     Q      k=3 kill=0 d=0/0/0/1/0: 7555 estados
+  662 QQ     Q      k=3 kill=0 d=0/0/0/2/0: 39889 estados
+  663 QQ     Q      k=3 kill=1 d=0/0/0/0/0: 2710 estados
+  664 QQ     Q      k=3 kill=1 d=0/0/0/1/0: 82925 estados
+  665 QQ     Q      k=3 kill=1 d=0/0/0/2/0: 443671 estados
+  666 QQ     A      k=1 kill=0 d=0/0/0/0/0: 67 estados
+  667 QQ     A      k=1 kill=0 d=0/0/0/1/0: 871 estados
+  668 QQ     A      k=1 kill=0 d=0/0/0/2/0: 2815 estados
+  669 QQ     A      k=1 kill=1 d=0/0/0/0/0: 819 estados
+  670 QQ     A      k=1 kill=1 d=0/0/0/1/0: 12584 estados
+  671 QQ     A      k=1 kill=1 d=0/0/0/2/0: 43648 estados
+  672 QQ     A      k=2 kill=0 d=0/0/0/0/0: 566 estados
+  673 QQ     A      k=2 kill=0 d=0/0/0/1/0: 7782 estados
+  674 QQ     A      k=2 kill=0 d=0/0/0/2/0: 24886 estados
+  675 QQ     A      k=2 kill=1 d=0/0/0/0/0: 5541 estados
+  676 QQ     A      k=2 kill=1 d=0/0/0/1/0: 82067 estados
+  677 QQ     A      k=2 kill=1 d=0/0/0/2/0: 271492 estados
+  678 QQ     A      k=3 kill=0 d=0/0/0/0/0: 2899 estados
+  679 QQ     A      k=3 kill=0 d=0/0/0/1/0: 39803 estados
+  680 QQ     A      k=3 kill=0 d=0/0/0/2/0: 124448 estados
+  681 QQ     A      k=3 kill=1 d=0/0/0/0/0: 22817 estados
+  682 QQ     A      k=3 kill=1 d=0/0/0/1/0: 327498 estados
+  683 QQ     A      k=3 kill=1 d=0/0/0/2/0: 1047851 estados
+  684 QQ     QA     k=1 kill=0 d=0/0/0/0/0: 49 estados
+  685 QQ     QA     k=1 kill=0 d=0/0/0/1/0: 754 estados
+  686 QQ     QA     k=1 kill=0 d=0/0/0/2/0: 2741 estados
+  687 QQ     QA     k=1 kill=1 d=0/0/0/0/0: 471 estados
+  688 QQ     QA     k=1 kill=1 d=0/0/0/1/0: 10588 estados
+  689 QQ     QA     k=1 kill=1 d=0/0/0/2/0: 46155 estados
+  690 QQ     QA     k=2 kill=0 d=0/0/0/0/0: 147 estados
+  691 QQ     QA     k=2 kill=0 d=0/0/0/1/0: 3919 estados
+  692 QQ     QA     k=2 kill=0 d=0/0/0/2/0: 19519 estados
+  693 QQ     QA     k=2 kill=1 d=0/0/0/0/0: 1365 estados
+  694 QQ     QA     k=2 kill=1 d=0/0/0/1/0: 44149 estados
+  695 QQ     QA     k=2 kill=1 d=0/0/0/2/0: 234185 estados
+  696 QQ     QA     k=3 kill=0 d=0/0/0/0/0: 297 estados
+  697 QQ     QA     k=3 kill=0 d=0/0/0/1/0: 9823 estados
+  698 QQ     QA     k=3 kill=0 d=0/0/0/2/0: 65803 estados
+  699 QQ     QA     k=3 kill=1 d=0/0/0/0/0: 2710 estados
+  700 QQ     QA     k=3 kill=1 d=0/0/0/1/0: 102293 estados
+  701 QQ     QA     k=3 kill=1 d=0/0/0/2/0: 653935 estados
+  702 QQ     AQ     k=1 kill=0 d=0/0/0/0/0: 58 estados
+  703 QQ     AQ     k=1 kill=0 d=0/0/0/1/0: 826 estados
+  704 QQ     AQ     k=1 kill=0 d=0/0/0/2/0: 2870 estados
+  705 QQ     AQ     k=1 kill=1 d=0/0/0/0/0: 658 estados
+  706 QQ     AQ     k=1 kill=1 d=0/0/0/1/0: 12308 estados
+  707 QQ     AQ     k=1 kill=1 d=0/0/0/2/0: 49187 estados
+  708 QQ     AQ     k=2 kill=0 d=0/0/0/0/0: 378 estados
+  709 QQ     AQ     k=2 kill=0 d=0/0/0/1/0: 7376 estados
+  710 QQ     AQ     k=2 kill=0 d=0/0/0/2/0: 29900 estados
+  711 QQ     AQ     k=2 kill=1 d=0/0/0/0/0: 4124 estados
+  712 QQ     AQ     k=2 kill=1 d=0/0/0/1/0: 91587 estados
+  713 QQ     AQ     k=2 kill=1 d=0/0/0/2/0: 391412 estados
+  714 QQ     AQ     k=3 kill=0 d=0/0/0/0/0: 1707 estados
+  715 QQ     AQ     k=3 kill=0 d=0/0/0/1/0: 42846 estados
+  716 QQ     AQ     k=3 kill=0 d=0/0/0/2/0: 196727 estados
+  717 QQ     AQ     k=3 kill=1 d=0/0/0/0/0: 17043 estados
+  718 QQ     AQ     k=3 kill=1 d=0/0/0/1/0: 439120 estados
+  719 QQ     AQ     k=3 kill=1 d=0/0/0/2/0: 2004115 estados
+  720 S             k=1 kill=0 d=0/0/0/0/0: 55 estados
+  721 S             k=1 kill=0 d=0/0/0/0/1: 520 estados
+  722 S             k=1 kill=0 d=0/0/0/0/2: 2219 estados
+  723 S             k=1 kill=1 d=0/0/0/0/0: 604 estados
+  724 S             k=1 kill=1 d=0/0/0/0/1: 6758 estados
+  725 S             k=1 kill=1 d=0/0/0/0/2: 30821 estados
+  726 S             k=2 kill=0 d=0/0/0/0/0: 292 estados
+  727 S             k=2 kill=0 d=0/0/0/0/1: 2980 estados
+  728 S             k=2 kill=0 d=0/0/0/0/2: 12742 estados
+  729 S             k=2 kill=1 d=0/0/0/0/0: 2695 estados
+  730 S             k=2 kill=1 d=0/0/0/0/1: 30123 estados
+  731 S             k=2 kill=1 d=0/0/0/0/2: 134797 estados
+  732 S             k=3 kill=0 d=0/0/0/0/0: 909 estados
+  733 S             k=3 kill=0 d=0/0/0/0/1: 9538 estados
+  734 S             k=3 kill=0 d=0/0/0/0/2: 40738 estados
+  735 S             k=3 kill=1 d=0/0/0/0/0: 7489 estados
+  736 S             k=3 kill=1 d=0/0/0/0/1: 83367 estados
+  737 S             k=3 kill=1 d=0/0/0/0/2: 368813 estados
+  738 S      S      k=1 kill=0 d=0/0/0/0/0: 48 estados
+  739 S      S      k=1 kill=0 d=0/0/0/0/1: 475 estados
+  740 S      S      k=1 kill=0 d=0/0/0/0/2: 2139 estados
+  741 S      S      k=1 kill=1 d=0/0/0/0/0: 501 estados
+  742 S      S      k=1 kill=1 d=0/0/0/0/1: 6787 estados
+  743 S      S      k=1 kill=1 d=0/0/0/0/2: 35689 estados
+  744 S      S      k=2 kill=0 d=0/0/0/0/0: 144 estados
+  745 S      S      k=2 kill=0 d=0/0/0/0/1: 1825 estados
+  746 S      S      k=2 kill=0 d=0/0/0/0/2: 9737 estados
+  747 S      S      k=2 kill=1 d=0/0/0/0/0: 1455 estados
+  748 S      S      k=2 kill=1 d=0/0/0/0/1: 23176 estados
+  749 S      S      k=2 kill=1 d=0/0/0/0/2: 135271 estados
+  750 S      S      k=3 kill=0 d=0/0/0/0/0: 291 estados
+  751 S      S      k=3 kill=0 d=0/0/0/0/1: 4138 estados
+  752 S      S      k=3 kill=0 d=0/0/0/0/2: 24528 estados
+  753 S      S      k=3 kill=1 d=0/0/0/0/0: 2890 estados
+  754 S      S      k=3 kill=1 d=0/0/0/0/1: 49711 estados
+  755 S      S      k=3 kill=1 d=0/0/0/0/2: 310218 estados
+  756 S      A      k=1 kill=0 d=0/0/0/0/0: 64 estados
+  757 S      A      k=1 kill=0 d=0/0/0/0/1: 619 estados
+  758 S      A      k=1 kill=0 d=0/0/0/0/2: 2664 estados
+  759 S      A      k=1 kill=1 d=0/0/0/0/0: 805 estados
+  760 S      A      k=1 kill=1 d=0/0/0/0/1: 9164 estados
+  761 S      A      k=1 kill=1 d=0/0/0/0/2: 42232 estados
+  762 S      A      k=2 kill=0 d=0/0/0/0/0: 488 estados
+  763 S      A      k=2 kill=0 d=0/0/0/0/1: 5154 estados
+  764 S      A      k=2 kill=0 d=0/0/0/0/2: 22421 estados
+  765 S      A      k=2 kill=1 d=0/0/0/0/0: 4790 estados
+  766 S      A      k=2 kill=1 d=0/0/0/0/1: 54544 estados
+  767 S      A      k=2 kill=1 d=0/0/0/0/2: 246745 estados
+  768 S      A      k=3 kill=0 d=0/0/0/0/0: 2190 estados
+  769 S      A      k=3 kill=0 d=0/0/0/0/1: 23716 estados
+  770 S      A      k=3 kill=0 d=0/0/0/0/2: 103408 estados
+  771 S      A      k=3 kill=1 d=0/0/0/0/0: 17599 estados
+  772 S      A      k=3 kill=1 d=0/0/0/0/1: 199387 estados
+  773 S      A      k=3 kill=1 d=0/0/0/0/2: 892375 estados
+  774 S      SA     k=1 kill=0 d=0/0/0/0/0: 48 estados
+  775 S      SA     k=1 kill=0 d=0/0/0/0/1: 502 estados
+  776 S      SA     k=1 kill=0 d=0/0/0/0/2: 2325 estados
+  777 S      SA     k=1 kill=1 d=0/0/0/0/0: 501 estados
+  778 S      SA     k=1 kill=1 d=0/0/0/0/1: 7390 estados
+  779 S      SA     k=1 kill=1 d=0/0/0/0/2: 40615 estados
+  780 S      SA     k=2 kill=0 d=0/0/0/0/0: 144 estados
+  781 S      SA     k=2 kill=0 d=0/0/0/0/1: 2203 estados
+  782 S      SA     k=2 kill=0 d=0/0/0/0/2: 13098 estados
+  783 S      SA     k=2 kill=1 d=0/0/0/0/0: 1455 estados
+  784 S      SA     k=2 kill=1 d=0/0/0/0/1: 27100 estados
+  785 S      SA     k=2 kill=1 d=0/0/0/0/2: 172898 estados
+  786 S      SA     k=3 kill=0 d=0/0/0/0/0: 291 estados
+  787 S      SA     k=3 kill=0 d=0/0/0/0/1: 5245 estados
+  788 S      SA     k=3 kill=0 d=0/0/0/0/2: 37512 estados
+  789 S      SA     k=3 kill=1 d=0/0/0/0/0: 2890 estados
+  790 S      SA     k=3 kill=1 d=0/0/0/0/1: 59890 estados
+  791 S      SA     k=3 kill=1 d=0/0/0/0/2: 427677 estados
+  792 S      AS     k=1 kill=0 d=0/0/0/0/0: 57 estados
+  793 S      AS     k=1 kill=0 d=0/0/0/0/1: 574 estados
+  794 S      AS     k=1 kill=0 d=0/0/0/0/2: 2574 estados
+  795 S      AS     k=1 kill=1 d=0/0/0/0/0: 702 estados
+  796 S      AS     k=1 kill=1 d=0/0/0/0/1: 9121 estados
+  797 S      AS     k=1 kill=1 d=0/0/0/0/2: 46490 estados
+  798 S      AS     k=2 kill=0 d=0/0/0/0/0: 372 estados
+  799 S      AS     k=2 kill=0 d=0/0/0/0/1: 4776 estados
+  800 S      AS     k=2 kill=0 d=0/0/0/0/2: 24030 estados
+  801 S      AS     k=2 kill=1 d=0/0/0/0/0: 4290 estados
+  802 S      AS     k=2 kill=1 d=0/0/0/0/1: 62235 estados
+  803 S      AS     k=2 kill=1 d=0/0/0/0/2: 332407 estados
+  804 S      AS     k=3 kill=0 d=0/0/0/0/0: 1680 estados
+  805 S      AS     k=3 kill=0 d=0/0/0/0/1: 26204 estados
+  806 S      AS     k=3 kill=0 d=0/0/0/0/2: 144073 estados
+  807 S      AS     k=3 kill=1 d=0/0/0/0/0: 17389 estados
+  808 S      AS     k=3 kill=1 d=0/0/0/0/1: 279417 estados
+  809 S      AS     k=3 kill=1 d=0/0/0/0/2: 1555539 estados
+  810 SS            k=1 kill=0 d=0/0/0/0/0: 57 estados
+  811 SS            k=1 kill=0 d=0/0/0/0/1: 631 estados
+  812 SS            k=1 kill=0 d=0/0/0/0/2: 3156 estados
+  813 SS            k=1 kill=1 d=0/0/0/0/0: 660 estados
+  814 SS            k=1 kill=1 d=0/0/0/0/1: 8543 estados
+  815 SS            k=1 kill=1 d=0/0/0/0/2: 44582 estados
+  816 SS            k=2 kill=0 d=0/0/0/0/0: 348 estados
+  817 SS            k=2 kill=0 d=0/0/0/0/1: 4155 estados
+  818 SS            k=2 kill=0 d=0/0/0/0/2: 20490 estados
+  819 SS            k=2 kill=1 d=0/0/0/0/0: 3387 estados
+  820 SS            k=2 kill=1 d=0/0/0/0/1: 43052 estados
+  821 SS            k=2 kill=1 d=0/0/0/0/2: 216094 estados
+  822 SS            k=3 kill=0 d=0/0/0/0/0: 1254 estados
+  823 SS            k=3 kill=0 d=0/0/0/0/1: 15104 estados
+  824 SS            k=3 kill=0 d=0/0/0/0/2: 72566 estados
+  825 SS            k=3 kill=1 d=0/0/0/0/0: 10464 estados
+  826 SS            k=3 kill=1 d=0/0/0/0/1: 130617 estados
+  827 SS            k=3 kill=1 d=0/0/0/0/2: 637754 estados
+  828 SS     S      k=1 kill=0 d=0/0/0/0/0: 48 estados
+  829 SS     S      k=1 kill=0 d=0/0/0/0/1: 556 estados
+  830 SS     S      k=1 kill=0 d=0/0/0/0/2: 2917 estados
+  831 SS     S      k=1 kill=1 d=0/0/0/0/0: 501 estados
+  832 SS     S      k=1 kill=1 d=0/0/0/0/1: 7795 estados
+  833 SS     S      k=1 kill=1 d=0/0/0/0/2: 46585 estados
+  834 SS     S      k=2 kill=0 d=0/0/0/0/0: 144 estados
+  835 SS     S      k=2 kill=0 d=0/0/0/0/1: 2215 estados
+  836 SS     S      k=2 kill=0 d=0/0/0/0/2: 13936 estados
+  837 SS     S      k=2 kill=1 d=0/0/0/0/0: 1455 estados
+  838 SS     S      k=2 kill=1 d=0/0/0/0/1: 27751 estados
+  839 SS     S      k=2 kill=1 d=0/0/0/0/2: 186910 estados
+  840 SS     S      k=3 kill=0 d=0/0/0/0/0: 291 estados
+  841 SS     S      k=3 kill=0 d=0/0/0/0/1: 5104 estados
+  842 SS     S      k=3 kill=0 d=0/0/0/0/2: 36382 estados
+  843 SS     S      k=3 kill=1 d=0/0/0/0/0: 2890 estados
+  844 SS     S      k=3 kill=1 d=0/0/0/0/1: 60589 estados
+  845 SS     S      k=3 kill=1 d=0/0/0/0/2: 443224 estados
+  846 SS     A      k=1 kill=0 d=0/0/0/0/0: 66 estados
+  847 SS     A      k=1 kill=0 d=0/0/0/0/1: 748 estados
+  848 SS     A      k=1 kill=0 d=0/0/0/0/2: 3795 estados
+  849 SS     A      k=1 kill=1 d=0/0/0/0/0: 867 estados
+  850 SS     A      k=1 kill=1 d=0/0/0/0/1: 11405 estados
+  851 SS     A      k=1 kill=1 d=0/0/0/0/2: 60486 estados
+  852 SS     A      k=2 kill=0 d=0/0/0/0/0: 557 estados
+  853 SS     A      k=2 kill=0 d=0/0/0/0/1: 6878 estados
+  854 SS     A      k=2 kill=0 d=0/0/0/0/2: 35048 estados
+  855 SS     A      k=2 kill=1 d=0/0/0/0/0: 5753 estados
+  856 SS     A      k=2 kill=1 d=0/0/0/0/1: 74924 estados
+  857 SS     A      k=2 kill=1 d=0/0/0/0/2: 385610 estados
+  858 SS     A      k=3 kill=0 d=0/0/0/0/0: 2839 estados
+  859 SS     A      k=3 kill=0 d=0/0/0/0/1: 35562 estados
+  860 SS     A      k=3 kill=0 d=0/0/0/0/2: 177386 estados
+  861 SS     A      k=3 kill=1 d=0/0/0/0/0: 23309 estados
+  862 SS     A      k=3 kill=1 d=0/0/0/0/1: 299475 estados
+  863 SS     A      k=3 kill=1 d=0/0/0/0/2: 1502847 estados
+  864 SS     SA     k=1 kill=0 d=0/0/0/0/0: 48 estados
+  865 SS     SA     k=1 kill=0 d=0/0/0/0/1: 583 estados
+  866 SS     SA     k=1 kill=0 d=0/0/0/0/2: 3133 estados
+  867 SS     SA     k=1 kill=1 d=0/0/0/0/0: 501 estados
+  868 SS     SA     k=1 kill=1 d=0/0/0/0/1: 8398 estados
+  869 SS     SA     k=1 kill=1 d=0/0/0/0/2: 52076 estados
+  870 SS     SA     k=2 kill=0 d=0/0/0/0/0: 144 estados
+  871 SS     SA     k=2 kill=0 d=0/0/0/0/1: 2593 estados
+  872 SS     SA     k=2 kill=0 d=0/0/0/0/2: 17797 estados
+  873 SS     SA     k=2 kill=1 d=0/0/0/0/0: 1455 estados
+  874 SS     SA     k=2 kill=1 d=0/0/0/0/1: 31675 estados
+  875 SS     SA     k=2 kill=1 d=0/0/0/0/2: 229867 estados
+  876 SS     SA     k=3 kill=0 d=0/0/0/0/0: 291 estados
+  877 SS     SA     k=3 kill=0 d=0/0/0/0/1: 6211 estados
+  878 SS     SA     k=3 kill=0 d=0/0/0/0/2: 51956 estados
+  879 SS     SA     k=3 kill=1 d=0/0/0/0/0: 2890 estados
+  880 SS     SA     k=3 kill=1 d=0/0/0/0/1: 70768 estados
+  881 SS     SA     k=3 kill=1 d=0/0/0/0/2: 582598 estados
+  882 SS     AS     k=1 kill=0 d=0/0/0/0/0: 57 estados
+  883 SS     AS     k=1 kill=0 d=0/0/0/0/1: 673 estados
+  884 SS     AS     k=1 kill=0 d=0/0/0/0/2: 3535 estados
+  885 SS     AS     k=1 kill=1 d=0/0/0/0/0: 702 estados
+  886 SS     AS     k=1 kill=1 d=0/0/0/0/1: 10489 estados
+  887 SS     AS     k=1 kill=1 d=0/0/0/0/2: 60983 estados
+  888 SS     AS     k=2 kill=0 d=0/0/0/0/0: 372 estados
+  889 SS     AS     k=2 kill=0 d=0/0/0/0/1: 5670 estados
+  890 SS     AS     k=2 kill=0 d=0/0/0/0/2: 33326 estados
+  891 SS     AS     k=2 kill=1 d=0/0/0/0/0: 4290 estados
+  892 SS     AS     k=2 kill=1 d=0/0/0/0/1: 73005 estados
+  893 SS     AS     k=2 kill=1 d=0/0/0/0/2: 446574 estados
+  894 SS     AS     k=3 kill=0 d=0/0/0/0/0: 1680 estados
+  895 SS     AS     k=3 kill=0 d=0/0/0/0/1: 31262 estados
+  896 SS     AS     k=3 kill=0 d=0/0/0/0/2: 200107 estados
+  897 SS     AS     k=3 kill=1 d=0/0/0/0/0: 17389 estados
+  898 SS     AS     k=3 kill=1 d=0/0/0/0/1: 332451 estados
+  899 SS     AS     k=3 kill=1 d=0/0/0/0/2: 2131426 estados

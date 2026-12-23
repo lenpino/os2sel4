@@ -1,0 +1,54 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+== ci: run-B (salida en out/ci/run-B.log)
+--- últimas líneas de out/ci/run-B.log
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/lenpino/os2sel4/out/corridas/h9cn/2026-12-23T134724-B-plantilla/serial-2.log'
+Traceback (most recent call last):
+  File "/Users/lenpino/os2sel4/scripts/h9c.py", line 563, in <module>
+    sys.exit(main(sys.argv[1:]))
+             ~~~~^^^^^^^^^^^^^^
+  File "/Users/lenpino/os2sel4/scripts/h9c.py", line 558, in main
+    return {"os2": cmd_os2, "nativo": cmd_nativo, "iguales": cmd_iguales, "w": cmd_w, "x": cmd_x,
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+            "imagen": cmd_imagen}[a.orden](a)
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/Users/lenpino/os2sel4/scripts/h9c.py", line 295, in cmd_nativo
+    uno = completo(res, "nativo, arranque 1", args.arranque1, "H9CN")
+  File "/Users/lenpino/os2sel4/scripts/h9c.py", line 170, in completo
+    casos, orden, lineas, fin = leer(ruta, prefijo)
+                                ~~~~^^^^^^^^^^^^^^^
+  File "/Users/lenpino/os2sel4/scripts/h9c.py", line 150, in leer
+    for linea, partes in manifest_lines(ruta, prefijo):
+                         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/Users/lenpino/os2sel4/scripts/h9c.py", line 137, in manifest_lines
+    for bruta in Path(ruta).read_bytes().decode("latin-1").splitlines():
+                 ~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 976, in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/Cellar/python@3.15/3.15.0/Frameworks/Python.framework/Versions/3.15/lib/python3.15/pathlib/__init__.py", line 970, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/lenpino/os2sel4/out/corridas/h9cn/2026-12-23T134724-B-plantilla/serial-1.log'
+grep: /Users/lenpino/os2sel4/out/corridas/h9cn/2026-12-23T134724-B-plantilla/sha256-imagenes.txt: No such file or directory
+aviso: falta out/B-h9cn/vm/vmware.log (I-8)
+ci: test-host ok 332
+sanitizadores: ok, 33 de 33 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 128
+ci: build-B ok 341
+ci: analisis ok 668
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 3
+arquitectura: ok, 0 nuevos, 23 excepciones
+ci: run-A ok 211
+ci: run-B falla 926
+aviso: B-h7.com2.log: time: medida tarde clase=irq_tardia retraso_us=249085 armado=irq cuenta=64431 cuenta_us=53999 desde_carga_us=504777 vencida_sin_irq_us=0
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=500156 armado=wait cuenta=620 cuenta_us=519 desde_carga_us=500675 vencida_sin_irq_us=0
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=499688 armado=wait cuenta=620 cuenta_us=519 desde_carga_us=500675 vencida_sin_irq_us=0
+aviso: falta out/B-h9cn/vm/vmware.log (I-8)
+ci: FALLA

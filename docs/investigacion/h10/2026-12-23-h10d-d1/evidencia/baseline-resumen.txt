@@ -1,0 +1,20 @@
+A-h6s.com1.log: 8 líneas, DIFIEREN
+A-h9a.com2.log: 19 líneas, DIFIEREN
+compare-baseline: 34 archivos, 2 con diferencias
+B-h10a.com1.log: falta en out/ci/serial
+B-h10a.com2.log: falta en out/ci/serial
+B-h10b.com1.log: falta en out/ci/serial
+B-h10b.com2.log: falta en out/ci/serial
+B-h10bn.com1.log: falta en out/ci/serial
+B-h10bn.com2.log: falta en out/ci/serial
+B-h10c.com1.log: falta en out/ci/serial
+B-h10c.com2.log: falta en out/ci/serial
+B-h10cn.com1.log: falta en out/ci/serial
+B-h10cn.com2.log: falta en out/ci/serial
+B-h6b.com2.log: 14 líneas, DIFIEREN
+B-h6bk.com2.log: 12319 líneas, DIFIEREN
+B-h6s.com1.log: 5 líneas, DIFIEREN
+B-h9a.com2.log: 20 líneas, DIFIEREN
+B-h9cn.com1.log: falta en out/ci/serial
+B-h9cn.com2.log: falta en out/ci/serial
+compare-baseline: 78 archivos, 16 con diferencias
