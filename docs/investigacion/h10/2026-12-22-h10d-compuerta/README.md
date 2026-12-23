@@ -366,3 +366,25 @@ Every run ended `H10DC OK B`. Case 1:
 - [OBS] In ref4 one capture at a checked position of phase D had RF = 1
   (`rf_d=1`), the case that failed attempts 7 and 8; it passes now, so the
   result no longer depends on where the interruptions fall.
+
+### The kernel warning of ref2 (added on 23 December 2026)
+
+- [OBS] `d349/ref2-serial.log`, line 243, after `monitor: compuerta fin
+  modo=2` and before `proc: fin pid=3`: `[decodeInvocation/643 … "child of:
+  'rootserver'" @407fd6]: Attempted to invoke a null cap #3072.` The other
+  five runs (ref1, ref3 to ref5 and the run of `ci.sh` integration on 22
+  December 2026) do not have it. The gate passed in ref2.
+- [OBS] Slot 3072 is `GEN_SLOT_DEFERRED(0)`
+  (`out/gen-h10dc/include/gen_cspace.h`), the first slot of the deferred
+  replies of a server. In the ELF of `time` of the current build of h10dc
+  (`out/build-B-h10dc/servers/time/time`, the same source as ref2; the ELF
+  of the run of ref2 itself was not kept), 0x407fd6 is in `x64_sys_send`.
+- [INF] It is the known limit of D-252 (4): a deadline of `time` expires
+  between `stop_thread` and `drop` at the end of the process of case 3, and
+  `time` answers a thread already suspended. It has no other effect.
+- Correction: the message of commit 7655dfc attributes the address to
+  `seL4_CNode_CancelBadgedSends` of the root task. That was resolved in
+  `roottask.elf`, but «child of: 'rootserver'» names a child thread, here
+  the time server; the attribution of the commit message is wrong.
+- `scripts/compare-baseline.py` has no mask for it: a run that has the
+  warning differs from one that does not.
