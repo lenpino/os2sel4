@@ -148,6 +148,15 @@ uint32_t os2hijos_esperar(struct os2hijos *h, uint64_t procid, uint32_t accion, 
                           const struct os2hijos_diferir *d, struct os2hijos_respuesta *out);
 
 /*
+ * A signal interrupts the pending DosWaitChild whose deferred reply is
+ * ficha (Spec H10, H10d, rule 6): the wait leaves the table, unanswered; the
+ * server answers it 95. Returns 1, or 0 if no pending wait has that token
+ * (it was answered or dropped before). The EXEC_SYNC of a DosExecPgm is
+ * never interrupted (D-346, 3) and is not looked at.
+ */
+int os2hijos_interrupt(struct os2hijos *h, uint64_t ficha);
+
+/*
  * DosKillProcess of procid: leaves in m (room for OS2HIJOS_NODOS) the procids
  * of the live processes to end with TC_KILLPROCESS, and their count in *n.
  * Returns 0, ERROR_INVALID_DATA (action) or ERROR_INVALID_PROCID.

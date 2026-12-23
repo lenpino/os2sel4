@@ -624,6 +624,14 @@ struct os2exec_respuesta {
 uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2exec_respuesta *r);
 
 /*
+ * A signal interrupts the pending DosWaitThread of the thread whose TCB
+ * index is tcb (Spec H10, H10d, rule 6): the wait is no longer pending, its
+ * token goes to *ficha, unanswered, and the server answers it 95. Returns 1,
+ * or 0 if that thread has no pending wait.
+ */
+int os2exec_interrupt_wait_thread(struct os2exec_proc *p, uint32_t tcb, uint64_t *ficha);
+
+/*
  * DosExit(EXIT_THREAD) of the thread whose TCB index is tcb, not thread 1
  * (Spec S10, R9; D-210 and the steps of D-208): (2) task.stop_thread; (3)
  * every wait for its TID or for any thread gets a reply in r (room for

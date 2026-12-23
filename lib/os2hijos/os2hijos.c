@@ -271,6 +271,19 @@ uint32_t os2hijos_fichas_de(struct os2hijos *h, uint64_t procid, uint64_t *f)
     return k;
 }
 
+int os2hijos_interrupt(struct os2hijos *h, uint64_t ficha)
+{
+    uint32_t i;
+
+    for (i = 0; i < OS2HIJOS_ESPERAS; i++) {
+        if (h->espera[i].usado && h->espera[i].ficha == ficha) {
+            h->espera[i].usado = 0;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 uint32_t os2hijos_esperar(struct os2hijos *h, uint64_t procid, uint32_t accion, uint32_t opcion, uint32_t pid,
                           const struct os2hijos_diferir *d, struct os2hijos_respuesta *out)
 {

@@ -477,6 +477,31 @@ static void esperas(void)
     CHECK(f[0] == 3 && f[1] == 4);
     CHECK_EQ(os2exec_fichas_proceso(p, f), 0);
     CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
+
+    /*
+     * A signal interrupts the wait of thread 1 (Spec H10, H10d, rule 6): its
+     * token comes out unanswered, the end of its target answers nobody, and
+     * the wait of another thread stays.
+     */
+    banco_ocupadas = 0;
+    p = proceso_con_hilos(2, 0);
+    CHECK_EQ(esperar(p, 1, 2, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 1 */
+    CHECK_EQ(esperar(p, 3, 2, 0), OS2EXEC_ESPERA_DIFERIDA);   /* token 2 */
+    {
+        uint64_t ficha = 0;
+
+        CHECK_EQ(os2exec_interrupt_wait_thread(p, 1, &ficha), 1);
+        CHECK_EQ(ficha, 1);
+        CHECK_EQ(os2exec_hilo_de_tcb(p, 1)->esperando, 0);
+        CHECK_EQ(os2exec_interrupt_wait_thread(p, 1, &ficha), 0);   /* no longer pending */
+        CHECK_EQ(os2exec_interrupt_wait_thread(p, 9, &ficha), 0);   /* no such thread */
+    }
+    CHECK_EQ(os2exec_hilo_termino(p, 2, r), 1);
+    CHECK_EQ(r[0].ficha, 2);
+    /* Thread 1 can wait again after the interruption. */
+    CHECK_EQ(esperar(p, 1, 0, 0), OS2EXEC_ESPERA_DIFERIDA);
+    CHECK_EQ(os2exec_fichas_proceso(p, f), 1);
+    CHECK_EQ(os2exec_terminar(&x, p, OS2EXEC_EXIT, 0), OS_OK);
 }
 
 /*

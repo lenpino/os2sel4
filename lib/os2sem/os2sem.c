@@ -369,6 +369,34 @@ void os2sem_hilo_fin(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2s
     rearmar(s, o);
 }
 
+int os2sem_interrupt(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q,
+                     const struct os2sem_ops *o, uint64_t *ficha)
+{
+    struct os2sem_proceso *t;
+    uint32_t k, j;
+
+    if (slot >= OS2SEM_MAX_PROCS || proc == 0 || s->p[slot].proc != proc)
+        return 0;
+    t = &s->p[slot];
+    for (k = 0; k < OS2SEM_MAX_SEMS; k++) {
+        struct os2sem_entrada *e = &t->e[k];
+
+        if (!e->usada)
+            continue;
+        for (j = 0; j < e->nesperas; j++) {
+            if (!mismo(e->espera[j].quien, q))
+                continue;
+            *ficha = e->espera[j].ficha;
+            for (; j + 1 < e->nesperas; j++)
+                e->espera[j] = e->espera[j + 1];
+            e->nesperas--;
+            rearmar(s, o);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void os2sem_terminando(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien uno,
                        const struct os2sem_ops *o)
 {

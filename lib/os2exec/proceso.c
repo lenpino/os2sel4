@@ -824,6 +824,17 @@ uint32_t os2exec_hilo_termino(struct os2exec_proc *p, uint32_t tid, struct os2ex
     return n;
 }
 
+int os2exec_interrupt_wait_thread(struct os2exec_proc *p, uint32_t tcb, uint64_t *ficha)
+{
+    struct os2exec_hilo *h = os2exec_hilo_de_tcb(p, tcb);
+
+    if (h == 0 || !h->esperando)
+        return 0;
+    h->esperando = 0;
+    *ficha = h->ficha;
+    return 1;
+}
+
 uint32_t os2exec_hilo_salir(struct os2exec *x, struct os2exec_proc *p, uint32_t tcb, struct os2exec_respuesta *r,
                             uint64_t *drop, struct os2exec_error *e)
 {

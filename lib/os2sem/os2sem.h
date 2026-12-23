@@ -30,8 +30,13 @@
 
 #include "gen_cspace.h"
 
+/* The sizes can be made smaller for a host test that hashes the whole state (test/h10d/). */
+#ifndef OS2SEM_MAX_PROCS
 #define OS2SEM_MAX_PROCS GEN_OS2_MAX_PROCS   /* processes of the personality (D-199) */
+#endif
+#ifndef OS2SEM_MAX_SEMS
 #define OS2SEM_MAX_SEMS GEN_OS2_MAX_SEMS     /* os2_max_sems of servers.toml (D-217) */
+#endif
 
 /* DosCreateMutexSem: flAttr bit (docs/fuentes.md, row «Semáforo mutex»). */
 #define OS2SEM_DC_SEM_SHARED 0x01u
@@ -49,7 +54,9 @@ struct os2sem_quien {
 /* Recursion limit of the owner: one more gives 103 (SEMMTX, ArcaOS 20.45, 4 November 2026). */
 #define OS2SEM_CUENTA_MAX 65535u
 /* Waits of one mutex: a thread waits for at most one, so the other threads of the process bound it. */
+#ifndef OS2SEM_MAX_ESPERAS
 #define OS2SEM_MAX_ESPERAS (GEN_MAX_THREADS - 1u)
+#endif
 /* Result of os2sem_pedir when the reply was deferred: the server does not answer (as OS2EXEC_ESPERA_DIFERIDA). */
 #define OS2SEM_DIFERIDA 0xFFFFFFFEu
 
@@ -212,6 +219,16 @@ uint32_t os2sem_esperas(const struct os2sem *s);
  */
 void os2sem_hilo_fin(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q,
                      const struct os2sem_ops *o);
+
+/*
+ * A signal interrupts the wait of the thread q of the process in slot (Spec
+ * H10, H10d, rule 6): the wait leaves its queue and the deadlines, the alarm
+ * is recalculated, and its token goes to *ficha, unanswered; the server
+ * answers it 95. Nothing else changes: q owns nothing new and no other wait
+ * is answered. Returns 1, or 0 if q has no wait.
+ */
+int os2sem_interrupt(struct os2sem *s, uint32_t slot, uint64_t proc, struct os2sem_quien q,
+                     const struct os2sem_ops *o, uint64_t *ficha);
 
 /*
  * Phase 1 of the termination of the process proc of slot (Spec S13, R1;

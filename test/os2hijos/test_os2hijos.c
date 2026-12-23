@@ -230,6 +230,41 @@ static void cancelar(void)
     CHECK_EQ(os2hijos_fin(&h, P(2), 0, 1, r), 0);   /* no reply to the dropped token */
 }
 
+/*
+ * A signal interrupts a DosWaitChild (Spec H10, H10d, rule 6): the wait goes
+ * without a reply, the child's end answers no one and leaves its result for
+ * the next wait; the EXEC_SYNC is never interrupted; a token that is not
+ * pending gives 0.
+ */
+static void interrumpir(void)
+{
+    uint64_t ficha;
+
+    preparar();
+    CHECK_EQ(os2hijos_alta(&h, P(1), P(2), 2, OS2HIJOS_EXEC_ASYNCRESULT), 0);
+    CHECK_EQ(esperar(P(1), 0, OS2HIJOS_DCWW_WAIT, 2), OS2HIJOS_DIFERIDA);
+    ficha = sig_ficha - 1;
+    CHECK_EQ(os2hijos_interrupt(&h, ficha), 1);
+    CHECK_EQ(os2hijos_interrupt(&h, ficha), 0);     /* no longer pending */
+    CHECK_EQ(os2hijos_fin(&h, P(2), 0, 7, r), 0);   /* no reply to the interrupted wait */
+    CHECK_EQ(esperar(P(1), 0, OS2HIJOS_DCWW_WAIT, 2), 0);   /* the result stays for the next wait */
+    CHECK(out.result == 7 && out.pid == 2);
+    /* The EXEC_SYNC of a DosExecPgm: its token is not a wait of the table. */
+    CHECK_EQ(os2hijos_alta(&h, P(1), P(3), 3, OS2HIJOS_EXEC_SYNC), 0);
+    os2hijos_ficha_sync(&h, P(3), 0x99);
+    CHECK_EQ(os2hijos_interrupt(&h, 0x99), 0);
+    CHECK_EQ(os2hijos_fin(&h, P(3), 0, 5, r), 1);
+    CHECK(r[0].ficha == 0x99 && r[0].sync == 1);
+    /* Two waits of two threads: only the one interrupted goes. */
+    CHECK_EQ(os2hijos_alta(&h, P(1), P(4), 4, OS2HIJOS_EXEC_ASYNC), 0);
+    CHECK_EQ(esperar(P(1), 0, OS2HIJOS_DCWW_WAIT, 4), OS2HIJOS_DIFERIDA);
+    CHECK_EQ(esperar(P(1), 0, OS2HIJOS_DCWW_WAIT, 4), OS2HIJOS_DIFERIDA);
+    ficha = sig_ficha - 2;
+    CHECK_EQ(os2hijos_interrupt(&h, ficha), 1);
+    CHECK_EQ(os2hijos_fin(&h, P(4), 0, 1, r), 1);
+    CHECK(r[0].ficha == sig_ficha - 1);
+}
+
 static void limites(void)
 {
     uint32_t i;
@@ -254,6 +289,7 @@ int main(void)
     PRUEBA(nieto);
     PRUEBA(padre_termina);
     PRUEBA(cancelar);
+    PRUEBA(interrumpir);
     PRUEBA(limites);
     return PRUEBA_FIN();
 }

@@ -1575,6 +1575,47 @@ static void terminando_cola_llena(void)
     CHECK_EQ(cnt, 1);
 }
 
+/*
+ * A signal interrupts a wait (Spec H10, H10d, rule 6): os2sem_interrupt takes
+ * the wait of one thread out of its queue and the deadlines, recalculates the
+ * alarm and gives its token, unanswered; the owner and the other waits stay.
+ */
+static void interrumpir_espera(void)
+{
+    uint32_t h = 0, tid, cnt;
+    uint64_t ficha = 0;
+
+    reiniciar();
+    CHECK_EQ(crear(SLOT_A, PROC_A, YO, 1, &h), 0);
+    CHECK_EQ(pedir(OTRO, h, 5000), OS2SEM_DIFERIDA);                    /* token 1, finite */
+    CHECK_EQ(pedir(TRES, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA); /* token 2 */
+    CHECK_EQ(alarma_sim, 5000);
+    CHECK_EQ(os2sem_interrupt(&s, SLOT_A, PROC_A, OTRO, &OPS, &ficha), 1);
+    CHECK_EQ(ficha, 1);
+    CHECK_EQ(nresp, 0);                               /* no reply: the server answers 95 */
+    CHECK_EQ(nsoltadas, 0);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+    CHECK_EQ(os2sem_proximo_plazo(&s), 0);
+    CHECK_EQ(alarma_sim, 0);                          /* its deadline went with it */
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, YO.tid);                            /* the owner stays */
+    CHECK_EQ(cnt, 1);
+    /* A second interrupt, or one of a thread with no wait, gives 0. */
+    CHECK_EQ(os2sem_interrupt(&s, SLOT_A, PROC_A, OTRO, &OPS, &ficha), 0);
+    CHECK_EQ(os2sem_interrupt(&s, SLOT_A, PROC_A, YO, &OPS, &ficha), 0);
+    CHECK_EQ(os2sem_interrupt(&s, SLOT_B, PROC_B, TRES, &OPS, &ficha), 0);
+    CHECK_EQ(os2sem_interrupt(&s, OS2SEM_MAX_PROCS, PROC_A, TRES, &OPS, &ficha), 0);
+    /* The release goes to the remaining wait, once. */
+    CHECK_EQ(liberar(YO, h), 0);
+    CHECK_EQ(nresp, 1);
+    CHECK(resp[0].ficha == 2 && resp[0].rc == 0);
+    consulta(h, &tid, &cnt);
+    CHECK_EQ(tid, TRES.tid);
+    /* The interrupted thread can ask again, and waits as a new wait. */
+    CHECK_EQ(pedir(OTRO, h, OS2SEM_PLAZO_INDEFINIDO), OS2SEM_DIFERIDA);
+    CHECK_EQ(os2sem_esperas(&s), 1);
+}
+
 int main(void)
 {
     PRUEBA(formato_del_handle);
@@ -1615,5 +1656,6 @@ int main(void)
     PRUEBA(terminando_indice_fuera_de_rango);
     PRUEBA(terminando_procid_uno);
     PRUEBA(terminando_cola_llena);
+    PRUEBA(interrumpir_espera);
     return PRUEBA_FIN();
 }
