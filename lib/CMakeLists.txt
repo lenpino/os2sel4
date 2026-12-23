@@ -87,6 +87,11 @@ target_include_directories(os2hijos PUBLIC os2hijos)
 # D-348, 4): shared by the cores of console, pipes and time. Neutral.
 add_library(kal42_marks STATIC marks/marks.c)
 target_include_directories(kal42_marks PUBLIC marks)
+# Signal core of the OS/2 personality (Spec H10, H10d; D-348): who receives
+# Ctrl+C, when, and the life of the mark. Neutral, no symbols; the OS/2 server
+# links it in stage d2, part 2.
+add_library(os2signal STATIC os2signal/os2signal.c)
+target_include_directories(os2signal PUBLIC os2signal)
 # Pure core of the text session (Spec H6, R4; D-263): neutral, no symbols.
 add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
@@ -236,7 +241,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos kal42_marks textses os2sem os2term
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos kal42_marks os2signal textses os2sem os2term
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_pipes kal42_consola kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)
