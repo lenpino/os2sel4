@@ -6,8 +6,8 @@ key in console, and the host test of level 1 over the real cores with the
 driver of d1 in the place of `os2`. The walk finds no violation in 937
 scripts; the 13 mutants (9 on the real code of the servers, 4 of the `os2`
 side) are detected. One finding needs a decision: see «F1». The closing is
-incomplete: `run-B` stopped at `test-h9cn` because the disk was full
-(section 7).
+complete: a first `scripts/ci.sh --run` stopped at `test-h9cn` because the
+disk was full, and a second one passed every step (section 7).
 
 Labels: [OBS] observed in a run (with its log), [INF] inferred, [UNK] not
 known. Requested in `out/borrador-h10-2026-12-15/H10d-d1-paso2-claude-code.txt`
@@ -219,8 +219,11 @@ an incident; corrected in the report of the gate (`73fed38`), with no mask in
 
 ## 7. Closing checks
 
-The closing is **not complete**: `run-B` stopped because the disk of the Mac
-was full.
+The closing is complete. The first run of `scripts/ci.sh --run` (section
+7.1) stopped in `run-B` because the disk of the Mac was full. The second run
+(section 7.2), on the same commit of the code, passed every step.
+
+### 7.1 First run (incomplete)
 
 [OBS] `scripts/ci.sh --run` (output in `out/ci-d1-paso2-run.log`, copied to
 `evidencia/ci-salida.txt`):
@@ -273,6 +276,61 @@ summary in `evidencia/baseline-resumen.txt`):
   of the size of the boot module.
 - Config B, missing: the 12 files of `h9cn`, `h10a`, `h10b`, `h10bn`, `h10c`
   and `h10cn`, which did not run.
+
+### 7.2 Second run (complete)
+
+[OBS] The Mac was restarted, which left 45 GB free. The ArcaOS virtual
+machine in VirtualBox was powered off during the run. `scripts/ci.sh --run`
+ran again on `dd824b3`, whose code is the same as that of the first run
+(the commit only adds this report). Output in `out/ci-d1-paso2-run2.log`,
+copied to `evidencia/ci-salida-2.txt`.
+
+| Step | Result | Seconds |
+| --- | --- | ---: |
+| test-host (with the walk of `test/h10d`) | ok | 373 |
+| sanitizers | ok, 33 of 33 host test sets with ASan and UBSan | |
+| build-A | ok | 137 |
+| build-B | ok | 351 |
+| analisis | ok: fanalyzer 0 new, 6 exceptions; cppcheck 0 new, 3 exceptions | 774 |
+| arquitectura | ok, 0 new, 23 exceptions | 5 |
+| run-A | ok | 213 |
+| run-B | ok | 1416 |
+
+[OBS] `run-B` ran the suites that the first run missed: `test-h9cn`,
+`test-h10a`, `test-h10b`, `test-h10bn`, `test-h10c`, `test-h10cn` and
+`test-h10dc`. Their serial files are in `out/ci/serial/`. The free space
+went from 44.4 GB to 43.2 GB during the run, measured every 60 s.
+
+[OBS] `ci.sh` printed six warnings of late timer interrupts
+(`clase=irq_tardia`), in `B-h7`, `B-s12n` (two), `B-h10cn` and `B-h10dc`
+(one printed twice). They are measures of `time`, not failures, as in the
+report of H10c (`docs/investigacion/h10/2026-12-21-h10c/README.md`).
+
+[OBS] Comparison with `out/baseline-H10-d1/serial` (summary in
+`evidencia/baseline-resumen-2.txt`, long lines cut at 300 characters):
+112 files compared, 7 with differences.
+
+- The six files that differed in section 7.1 differ again, with the same
+  number of differing lines as there: `A-h6s.com1.log` (8),
+  `A-h9a.com2.log` (19), `B-h6s.com1.log` (5), `B-h9a.com2.log` (20),
+  `B-h6b.com2.log` (14) and `B-h6bk.com2.log` (12 319). [INF] They are the
+  same categories as in section 7.1; their lines were not compared one by
+  one.
+- `B-h10c.com1.log` is new in the list, because the first run did not
+  reach it. It differs in eight lines, and only in values of time:
+  - In `H10C.a2.key` and `H10C.a3.key`, the last four bytes of `info`
+    differ (for example `2A 97 03 00` in the baseline and `B0 72 03 00`
+    now). The first twelve bytes are equal. The run of the report of H10c
+    gave a third value for the same bytes (`63 C8 03 00`, in
+    `docs/investigacion/h10/2026-12-21-h10c/evidencia/h10c-B-com1.txt`).
+    [INF] These four bytes are the time stamp of the key, the same
+    category as in `B-h6bk.com2.log`. The check of H10c compares only the
+    first six bytes.
+  - Six `H10LEE.d*` lines differ in the `ms=` value, by 31 ms to 62 ms
+    (for example `d2.retroceso ms=806` in the baseline and `ms=744` now).
+    These are durations of the keys typed by the test.
+- `B-h10dc` has no file in the baseline, so it was not compared. Its run
+  passed in `run-B`.
 
 ## 8. Unknowns
 

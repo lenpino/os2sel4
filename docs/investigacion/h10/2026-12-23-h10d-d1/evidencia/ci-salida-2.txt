@@ -1,0 +1,25 @@
+== ci: test-host (salida en out/ci/test-host.log)
+== ci: build-A (salida en out/ci/build-A.log)
+== ci: build-B (salida en out/ci/build-B.log)
+== ci: analisis (salida en out/ci/analisis.log)
+== ci: arquitectura (salida en out/ci/arquitectura.log)
+== ci: run-A (salida en out/ci/run-A.log)
+== ci: run-B (salida en out/ci/run-B.log)
+ci: test-host ok 373
+sanitizadores: ok, 33 de 33 conjuntos de pruebas del host con ASan y UBSan
+ci: build-A ok 137
+ci: build-B ok 351
+ci: analisis ok 774
+fanalyzer: ok, 0 nuevos, 6 excepciones
+cppcheck: ok, 0 nuevos, 3 excepciones
+ci: arquitectura ok 5
+arquitectura: ok, 0 nuevos, 23 excepciones
+ci: run-A ok 213
+ci: run-B ok 1416
+aviso: B-h10cn.com2.log: time: medida tarde clase=irq_tardia retraso_us=501004 armado=wait cuenta=1184 cuenta_us=992 desde_carga_us=501995 vencida_sin_irq_us=0
+aviso: B-h10dc.com2.log: time: medida tarde clase=irq_tardia retraso_us=500130 armado=wait cuenta=103 cuenta_us=86 desde_carga_us=500216 vencida_sin_irq_us=0
+aviso: B-h7.com2.log: time: medida tarde clase=irq_tardia retraso_us=303968 armado=irq cuenta=64431 cuenta_us=53999 desde_carga_us=505341 vencida_sin_irq_us=0
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=500066 armado=wait cuenta=879 cuenta_us=736 desde_carga_us=500802 vencida_sin_irq_us=0
+aviso: B-s12n.com2.log: time: medida tarde clase=irq_tardia retraso_us=499810 armado=wait cuenta=879 cuenta_us=736 desde_carga_us=500802 vencida_sin_irq_us=0
+ci: OK
+exit=0
