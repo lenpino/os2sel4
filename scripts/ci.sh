@@ -51,7 +51,8 @@
 #               test-s12, test-s12n, test-h5, test-h6s, test-h6, test-h6b,
 #               test-h6ba, test-h6bk, test-h7, test-h7b, test-h8i, test-h9a,
 #               test-h9b, test-h9bn, test-h9c, test-h9cn, test-h10a,
-#               test-h10b, test-h10bn, test-h10c and test-h10cn in B
+#               test-h10b, test-h10bn, test-h10c, test-h10cn and test-h10dc
+#               in B
 #               (--run only; test-h10a and the build of h10a: an explicit
 #               exception of D-343, precision of 18 December 2026; test-h10b,
 #               test-h10bn and the builds of h10b and h10bn: an explicit
@@ -60,7 +61,12 @@
 #               manifests of both; test-h10c, test-h10cn and the builds of
 #               h10c and h10cn: an explicit exception of the maintenance after
 #               H10c, Spec H10, «Maintenance after H10c», item 1; their keys
-#               go by QMP in A and by the VNC of the VM on 127.0.0.1 in B)
+#               go by QMP in A and by the VNC of the VM on 127.0.0.1 in B;
+#               test-h10dc and the build of h10dc: the gate of H10d, Spec H10,
+#               H10d, section 4, with its three cases, so that the three
+#               rules of RF of D-349 and their negative controls run at every
+#               closing of a spec, as approved by the user on 22 December
+#               2026)
 # Spec S9 added the native image s9 (R5) and the parallel OS/2 image s9p (R7);
 # Spec ST, the native image st (R4); Spec S10, the OS/2 image s10 and the
 # native image s10n (R1), the paging image s10p (R2) and the exhaustion
@@ -148,9 +154,9 @@ done
 [ "$RUN" = 1 ] || container_exec "$0" "$@"
 
 VARIANTS_A=(s1 s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn)
-VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 n4 h6s h6 h6b h6ba h6bm h6bk h7 h7m h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn)
+VARIANTS_B=(s1 s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 n4 h6s h6 h6b h6ba h6bm h6bk h7 h7m h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc)
 TESTS_A=(s3 s5 s7 s8 s9 st s10n s11n s12n h6s h8v h8t h9a h9bn h9cn h10bn h10cn)
-TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 h6s h6 h6b h6ba h6bk h7 h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn)
+TESTS_B=(s3 s4 s5 s6b s7 s8 s9 s9p st s10 s10n s10p s10a s10w sm s13 s11 s11n s12 s12n h5 h6s h6 h6b h6ba h6bk h7 h7b h8i h9a h9b h9bn h9c h9cn h10a h10b h10bn h10c h10cn h10dc)
 
 STEPS=(test-host build-A build-B analisis arquitectura)
 [ "$RUN" = 1 ] && STEPS+=(run-A run-B)
