@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Runner of the line input images of H10c (Spec H10, H10c; D-347, 9): h10c
 # (H10C.EXE, H10LEE.EXE and H10SH.EXE; B only) and h10cn (the native reader
-# h10cnc; A and B). The keys come from scripts/h10c.py: by QMP send-key in A
+# h10cnc; A and B), and h10dn (Spec H10, H10d, d2, part 1c: the break key
+# and interrupt on the native client h10dnc; A and B). The keys come from scripts/h10c.py: by QMP send-key in A
 # and by the VNC of the VM in B, which listens on 127.0.0.1 only (checked
 # before any key is sent). Leaves the run in out/corridas/<image>/.
 #
-# Usage: scripts/h10c_correr.sh h10c|h10cn A|B
+# Usage: scripts/h10c_correr.sh h10c B | h10cn|h10dn A|B
 # Requires the image of scripts/build.sh <config> <image>.
 
 set -euo pipefail
@@ -13,7 +14,7 @@ source "$(dirname "$0")/common.sh"
 
 IMAGEN=${1:-}
 CONFIG=${2:-}
-case "$IMAGEN:$CONFIG" in h10c:B|h10cn:A|h10cn:B) ;; *) die "uso: scripts/h10c_correr.sh h10c B | h10cn A|B" ;; esac
+case "$IMAGEN:$CONFIG" in h10c:B|h10cn:A|h10cn:B|h10dn:A|h10dn:B) ;; *) die "uso: scripts/h10c_correr.sh h10c B | h10cn|h10dn A|B" ;; esac
 in_container && die "h10c_correr.sh corre en macOS"
 IMG="$ROOT/out/$CONFIG-$IMAGEN"
 [ -f "$IMG/kernel.elf32" ] || die "falta out/$CONFIG-$IMAGEN; ejecute scripts/build.sh $CONFIG $IMAGEN"
@@ -28,10 +29,14 @@ if [ "$IMAGEN" = h10c ]; then
     MARCAS=$COM1_LOG              # H10C.EXE writes on handle 1, the console on COM1
     FIN='^S0 H10C\.fin ok=1'      # on COM1
     INICIO='^os2: exec H10C\.EXE '  # on COM2
-else
+elif [ "$IMAGEN" = h10cn ]; then
     MARCAS=$LOG                   # h10cnc writes on COM2
     FIN='^H10CN (OK|FALLA)'       # on COM2
     INICIO='^H10CN inicio'
+else
+    MARCAS=$LOG                   # h10dnc and h10dnper write on COM2
+    FIN='^H10DN (OK|FALLA)'
+    INICIO='^H10DN inicio'
 fi
 
 # esperar REGEX SECONDS [FILE]: FILE is COM2 by default.
@@ -120,7 +125,7 @@ RESUMEN="$CORRIDA/resumen.txt"
     if [ "$IMAGEN" = h10c ]; then
         python3 -I "$ROOT/scripts/h10c.py" comprobar h10c "$CORRIDA/com1.log" "$CORRIDA" || echo "rc=1"
     else
-        python3 -I "$ROOT/scripts/h10c.py" comprobar h10cn "$CORRIDA/com1.log" "$CORRIDA/serial.log" "$CORRIDA" \
+        python3 -I "$ROOT/scripts/h10c.py" comprobar "$IMAGEN" "$CORRIDA/com1.log" "$CORRIDA/serial.log" "$CORRIDA" \
             || echo "rc=1"
     fi
 } > "$RESUMEN"

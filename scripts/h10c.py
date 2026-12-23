@@ -7,6 +7,13 @@ Usage:
   h10c.py teclas h10c|h10cn vnc PORT LOG OUT_DIR
   h10c.py comprobar h10c COM1_LOG OUT_DIR
   h10c.py comprobar h10cn COM1_LOG COM2_LOG OUT_DIR
+  h10c.py teclas h10dn qmp|vnc SOCKET|PORT COM2_LOG OUT_DIR
+  h10c.py comprobar h10dn COM1_LOG COM2_LOG OUT_DIR
+
+The image h10dn (Spec H10, H10d, d2, part 1c; test/h10dn/README.md) uses
+the same keys: its markers «H10DN <case> wait=1» are on COM2, and
+comprobar h10dn checks the lines «H10DN ...» of the client and of the
+personality on COM2 against ESPERADO_D and the echo on COM1.
 
 teclas follows LOG, where the image writes its markers (COM1 for h10c,
 COM2 for h10cn): for each step it waits for the marker of the case after
@@ -209,7 +216,23 @@ PASOS_N = [
     (mark_n("n5.ctrlz"), "abc<ctrl-z>def<ret>", 0),
     (mark_n("n6.limit"), "a" * 438 + "<ret>", 0),
 ]
-FIN = {"h10c": r"S0 H10C\.fin ok=1", "h10cn": r"H10CN fin"}
+
+# The native image h10dn (Spec H10, H10d, d2, part 1c): markers
+# «H10DN <case> wait=1» on COM2. Each Ctrl+C is one step of the personality.
+def mark_d(case):
+    return rf"H10DN {re.escape(case)} wait=1\r?\n"
+
+
+PASOS_D = [
+    (mark_d("p1.console"), "<ctrl-c>", 0),
+    (mark_d("p2.pipes"), "<ctrl-c>", 0),
+    (mark_d("p3.time"), "<ctrl-c>", 0),
+    (mark_d("p4.console"), "<ctrl-c>ok<ret>", 0),
+    (mark_d("p5.pipes"), "<ctrl-c>", 0),
+    (mark_d("p6.console"), "<ctrl-c><ret>", 0),
+]
+PASOS_POR_IMAGEN = {"h10c": PASOS, "h10cn": PASOS_N, "h10dn": PASOS_D}
+FIN = {"h10c": r"S0 H10C\.fin ok=1", "h10cn": r"H10CN fin", "h10dn": r"H10DN (OK|FALLA)"}
 
 
 def com1(log):
@@ -232,7 +255,7 @@ def esperar(log, patron, desde, timeout):
 
 def teclas(args):
     imagen, modo, destino, log, out = args
-    pasos = PASOS if imagen == "h10c" else PASOS_N
+    pasos = PASOS_POR_IMAGEN[imagen]
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     k = Qmp(destino) if modo == "qmp" else Vnc(int(destino))
@@ -410,6 +433,73 @@ def comprobar_n(args):
     return 0 if fallas == 0 else 1
 
 
+def leido_d(st, b=b""):
+    return f'st={st} n={len(b)} bytes="{hx(b)}"'
+
+
+# The client h10dnc: INTERRUPTED in each server after its raise; after the
+# clears, a read and a wait that finish normally; without subscriber, Ctrl+C
+# is the key 0x03 again (D-310).
+ESPERADO_D = {
+    "p1.console": leido_d("INTERRUPTED"),
+    "p2.pipes": leido_d("INTERRUPTED"),
+    "p3.time": leido_d("INTERRUPTED"),
+    "p4.console": leido_d("OK", b"ok" + CRLF),
+    "p4.time": leido_d("OK"),
+    "p5.pipes": leido_d("OK", b"x"),
+    "p6.console": leido_d("OK", b"\x03" + CRLF),
+}
+# The personality h10dnper, in this order: «H10DN per.<step> <call> st=<status>».
+PERSONALIDAD_D = [
+    "per.0 break_subscribe.1 st=OK",
+    "per.take st=OK count=1 session=0",
+    "per.1 raise.console st=OK",
+    "per.take st=OK count=1 session=0",
+    "per.2 raise.pipes st=OK",
+    "per.2 clear.console st=OK",
+    "per.take st=OK count=1 session=0",
+    "per.3 raise.time st=OK",
+    "per.3 clear.pipes st=OK",
+    "per.take st=OK count=1 session=0",
+    "per.4 clear.time st=OK",
+    "per.take st=OK count=1 session=0",
+    "per.5 break_subscribe.0 st=OK",
+    "per.5 writer st=OK",
+]
+
+
+def comprobar_d(args):
+    log1, log2, out = args
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    texto, eco = com1(log2), com1(log1)
+    lineas, fallas = [], 0
+
+    def anotar(ok, msg):
+        nonlocal fallas
+        lineas.append(("ok    " if ok else "FALLA ") + msg)
+        fallas += 0 if ok else 1
+
+    for caso, esperado in ESPERADO_D.items():
+        m = re.search(rf"^H10DN {re.escape(caso)} (st=\S+ n=\d+ bytes=\"[^\"]*\")\r?$", texto, re.M)
+        visto = m.group(1) if m else None
+        anotar(visto == esperado, f"H10DN {caso} {visto}" + ("" if visto == esperado else f" esperado {esperado}"))
+    per = [m.group(1) for m in re.finditer(r"^H10DN (per\.\S+ .*?)\r?$", texto, re.M)]
+    anotar(per == PERSONALIDAD_D, f"personalidad: {len(per)} líneas, en el orden esperado"
+           if per == PERSONALIDAD_D else f"personalidad: {per} esperado {PERSONALIDAD_D}")
+    for que, patron in (("fin", r"^H10DN fin\r?$"), ("OK de la personalidad", r"^H10DN OK [AB]\r?$")):
+        anotar(re.search(patron, texto, re.M) is not None, que)
+    anotar(re.search(r"^H10DN FALLA", texto, re.M) is None, "ninguna línea «H10DN FALLA»")
+    # Only the Ctrl+C of p6 enters the keyboard queue and is echoed.
+    anotar("ok\r\n" in eco, "COM1: eco de p4 'ok\\r\\n'")
+    anotar(eco.count("^C") == 1 and "^C\r\n" in eco, f"COM1: un solo eco de Ctrl+C, el de p6 (vistos {eco.count('^C')})")
+    with open(out / "comprobacion.txt", "w") as f:
+        f.write("\n".join(lineas) + "\n")
+        f.write(f"h10dn: {len(lineas) - fallas} de {len(lineas)} ok, {fallas} fallas\n")
+    print(f"h10dn comprobar: {len(lineas) - fallas} de {len(lineas)} ok, {fallas} fallas ({out / 'comprobacion.txt'})")
+    return 0 if fallas == 0 else 1
+
+
 def comprobar(args):
     log, out = args
     out = Path(out)
@@ -476,12 +566,14 @@ def comprobar(args):
 
 def main():
     a = sys.argv[1:]
-    if len(a) == 6 and a[0] == "teclas" and a[1] in ("h10c", "h10cn") and a[2] in ("qmp", "vnc"):
+    if len(a) == 6 and a[0] == "teclas" and a[1] in ("h10c", "h10cn", "h10dn") and a[2] in ("qmp", "vnc"):
         return teclas(a[1:])
     if len(a) == 4 and a[0] == "comprobar" and a[1] == "h10c":
         return comprobar(a[2:])
     if len(a) == 5 and a[0] == "comprobar" and a[1] == "h10cn":
         return comprobar_n(a[2:])
+    if len(a) == 5 and a[0] == "comprobar" and a[1] == "h10dn":
+        return comprobar_d(a[2:])
     print(__doc__, file=sys.stderr)
     return 2
 
