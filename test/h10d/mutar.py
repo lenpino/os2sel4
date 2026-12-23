@@ -25,6 +25,10 @@ December 2026 (two types; a process that is ending):
   core-ending_candidate     a process that is ending is still a candidate
   core-regain_is_new_set    a holder that gets its place back counts as a new
                             SIG_SETFOCUS
+  core-birth_no_cancel      the birth of the mark does not cancel the wait of
+                            thread 1 inside os2 (no CANCEL_WAIT)
+  core-wait_no_cancel       a wait inside os2 that starts with an eligible
+                            signal is not cancelled at once
 
 core-regain_is_new_set is equivalent by construction, and the walk runs it
 expecting no violation: the order of the focus only compares candidates, a
@@ -93,6 +97,10 @@ MUTANTS = {
                                "        if (s->p[i].live && s->p[i].focus_count > 0 && s->p[i].focus_order > best->focus_order)\n"
                                "            best->focus_order = ++s->order;   /* it got its place back */\n"
                                "    if (best != 0) {\n        signal_one(", 1),
+    "core-birth_no_cancel": ("os2signal.c", "        put(o, OS2SIGNAL_CANCEL_WAIT, slot, 0, 0);\n",
+                             "        (void)0;   /* no CANCEL_WAIT */\n", 1),
+    "core-wait_no_cancel": ("os2signal.c", "    if (interruptible(kind) && eligible_any(p))\n",
+                            "    if (0 && interruptible(kind) && eligible_any(p))\n", 1),
 }
 
 # Mutants that no observation can detect (see above).
