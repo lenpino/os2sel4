@@ -496,9 +496,6 @@ enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t
     return OS_OK;
 }
 
-/* proclife.exit (D-198): drops the reads of the process without answering
- * (D-200, gen_defer_drop), keeping the order of the others; the rest of a
- * finished line stays in the session (D-347, 7). */
 /* --- interrupt (Spec H10, H10d, section 3; D-348, 4): only the personality
  * (callers, checked by the demultiplexer). raise answers the waiting read of
  * the thread INTERRUPTED and marks it; clear ends the mark. The rules are in
@@ -517,6 +514,9 @@ enum os_status kal42_ipc_interrupt_clear(const struct gen_caller *caller, os_pro
     return OS_OK;
 }
 
+/* proclife.exit (D-198): drops the reads of the process without answering
+ * (D-200, gen_defer_drop), keeping the order of the others; the rest of a
+ * finished line stays in the session (D-347, 7). */
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     (void)caller;
