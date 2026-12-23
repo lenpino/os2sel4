@@ -2319,7 +2319,7 @@ static void build_sweeps(void)
     static const char *const WHAND[] = { "", "C", "A", "CA" };
     static const char *const TMAIN[] = { "CPS", "SPC" };
     static const char *const THAND[] = { "", "A", "S" };
-    unsigned o, m, h, k, kill, d, i;
+    unsigned o, m, h, k, kill, d, i, absent;
     char buf[8];
 
     /* 1. One server at a time, as the model (section 3, «Evidence»). */
@@ -2360,9 +2360,14 @@ static void build_sweeps(void)
     sweeps[nsweeps].n = nconfs - sweeps[nsweeps].first;
     nsweeps++;
 
-    /* 2. Waits inside os2, with their real modules. */
+    /* 2. Waits inside os2, with their real modules. With absent = 1 the
+     * event of the wait never comes (the child does not end, the mutex is
+     * not released, thread 2 does not end): only a signal can end the wait
+     * (closing of part 1 of d2, item 1). X keeps its child: those scripts
+     * would be the same ones, so they are not repeated. */
     sweeps[nsweeps].name = "esperas de os2 (W, X, M, J), módulos reales";
     sweeps[nsweeps].first = nconfs;
+    for (absent = 0; absent <= 1; absent++)
     for (m = 0; m < sizeof WMAIN / sizeof WMAIN[0]; m++)
         for (h = 0; h < 4; h++)
             for (k = 1; k <= 3; k++)
@@ -2372,7 +2377,9 @@ static void build_sweeps(void)
 
                         if (k + d + kill > 3)
                             continue;   /* limit of the walk */
-                        c = new_conf("esperas de os2");
+                        if (absent && !strpbrk(WMAIN[m], "WMJ"))
+                            continue;   /* X and XC: the same scripts */
+                        c = new_conf(absent ? "esperas de os2 sin evento" : "esperas de os2");
 
                         c->main[0] = WMAIN[m];
                         c->handler = WHAND[h];
@@ -2380,9 +2387,9 @@ static void build_sweeps(void)
                         c->nkeys = (uint8_t)k;
                         c->kill[0] = (uint8_t)kill;
                         c->lines = (uint8_t)d;
-                        c->childs[0] = strpbrk(WMAIN[m], "WX") != 0;
-                        c->mrel[0] = strchr(WMAIN[m], 'M') != 0;
-                        c->t2end[0] = strchr(WMAIN[m], 'J') != 0;
+                        c->childs[0] = strchr(WMAIN[m], 'X') != 0 || (!absent && strchr(WMAIN[m], 'W'));
+                        c->mrel[0] = !absent && strchr(WMAIN[m], 'M') != 0;
+                        c->t2end[0] = !absent && strchr(WMAIN[m], 'J') != 0;
                     }
     sweeps[nsweeps].n = nconfs - sweeps[nsweeps].first;
     nsweeps++;
