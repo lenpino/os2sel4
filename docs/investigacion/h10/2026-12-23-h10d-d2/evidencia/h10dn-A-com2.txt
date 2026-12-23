@@ -1,0 +1,30 @@
+H10DN per.0 break_subscribe.1 st=OK
+H10DN inicio
+H10DN p1.console wait=1
+H10DN per.take st=OK count=1 session=0
+H10DN per.1 raise.console st=OK
+H10DN p1.console st=INTERRUPTED n=0 bytes=""
+H10DN p2.pipes wait=1
+H10DN per.take st=OK count=1 session=0
+H10DN per.2 raise.pipes st=OK
+H10DN per.2 clear.console st=OK
+H10DN p2.pipes st=INTERRUPTED n=0 bytes=""
+H10DN p3.time wait=1
+H10DN per.take st=OK count=1 session=0
+H10DN per.3 raise.time st=OK
+H10DN per.3 clear.pipes st=OK
+H10DN p3.time st=INTERRUPTED n=0 bytes=""
+H10DN p4.console wait=1
+H10DN per.take st=OK count=1 session=0
+H10DN per.4 clear.time st=OK
+H10DN p4.console st=OK n=4 bytes="6F 6B 0D 0A"
+H10DN p4.time st=OK n=0 bytes=""
+H10DN p5.pipes wait=1
+H10DN per.take st=OK count=1 session=0
+H10DN per.5 break_subscribe.0 st=OK
+H10DN per.5 writer st=OK
+H10DN p5.pipes st=OK n=1 bytes="78"
+H10DN p6.console wait=1
+H10DN p6.console st=OK n=3 bytes="03 0D 0A"
+H10DN fin
+H10DN OK A

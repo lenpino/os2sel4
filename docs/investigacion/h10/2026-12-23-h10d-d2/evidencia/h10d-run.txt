@@ -1,0 +1,224 @@
+== H10d, d2: protocolo interrupt sobre los núcleos reales (núcleo de señales de os2 (lib/os2signal))
+  tamaño del estado: 8056 bytes
+  un servidor (C, K, P, Q, S)                       750 guiones,  13863098 estados,   21979322 transiciones,   271408 finales, 9.575e+12 órdenes
+  esperas de os2 (W, X, M, J), módulos reales      352 guiones,   7723211 estados,   11385391 transiciones,   254253 finales, 1.727e+10 órdenes
+  tres servidores (C, P y S en un hilo)              18 guiones,   7335704 estados,   14340620 transiciones,   190644 finales, 1.207e+14 órdenes
+  dos procesos (sesiones, foco, PID reutilizado)      9 guiones,  26674462 estados,   48894548 transiciones,   256591 finales, 9.226e+17 órdenes
+  dos tipos (foco desde el hilo 2)                   84 guiones,   6813374 estados,   10272554 transiciones,   191240 finales, 9.976e+11 órdenes
+  foco y terminación (dos procesos)                 10 guiones,   9835209 estados,   15622394 transiciones,   139105 finales, 6.6e+12 órdenes
+  total: 1223 guiones, 72245058 estados, 122494829 transiciones, 1303241 finales, 9.227e+17 órdenes
+  lo que vio el recorrido:
+        168798  llamada pendiente respondida INTERRUPTED por raise
+        314211  petición llegada después de raise: INTERRUPTED al llegar
+        349361  dato y señal a la vez: la llamada devolvió el dato primero
+        347551  estado final con una lectura interrumpida y el dato guardado (I7)
+        371886  tecla fusionada con una señal aún no entregada
+        783963  tecla retenida durante el manejador
+         33226  tercera tecla fusionada con la retenida
+        647985  entrega anidada (en el reconocimiento)
+        736970  señal nueva después del retorno del manejador
+         98236  lectura del manejador diferida y respondida con datos
+         73348  lectura del manejador interrumpida
+         43703  respuesta sin datos a un hilo detenido, antes del drenaje (D-252, 4)
+         25224  línea, tecla o byte entregado a un hilo detenido, antes del drenaje: se pierde
+       2496539  reinicio del hilo 1 sin marcas
+       1747199  PID reutilizado sin marcas
+       1003172  drenaje con una marca puesta
+        532907  tecla con el proceso terminando: ignorada
+        100222  proceso de otra sesión sin señal
+             0  lectura de las rutinas de salida interrumpida
+        442241  petición del proceso que reutiliza el PID
+         22320  espera de os2 interrumpida (DosWaitChild, mutex o DosWaitThread): 95
+         30139  espera de os2 respondida por su módulo
+          4354  señal elegible durante un DosExecPgm síncrono: llega al volver
+        338820  entrega de INTR
+       1919585  entrega de KILLPROC
+         21488  dos tipos pendientes a la vez
+          8410  con los dos tipos elegibles se entregó INTR, que llegó antes
+          4348  con los dos tipos elegibles se entregó KILLPROC, que llegó antes
+         28340  KILLPROC entregada con INTR retenida
+         44432  reconocer o retornar un tipo deja retenido el otro
+         17574  foco: recibe el último que lo tomó, con otro poseedor vivo
+         36644  foco: el último poseedor termina y recibe el anterior
+         31745  sin poseedor que no termine: la sesión, sin los que terminan
+        359649  señal pendiente eliminada al empezar la terminación
+        702650  PID reutilizado sin lugar en el orden del foco
+== casos nombrados
+  ok   G1 ninguna petición en camino queda bloqueada tras clear (C, manejador C, 1 tecla, 1 línea)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: console (C, manejador C, 1 tecla)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: pipes (P, manejador P, 1 tecla)
+        541 estados, 1539 órdenes
+  ok   G2 una marca vieja no interrumpe la espera del manejador: time (S, manejador S, 1 tecla)
+        475 estados, 1386 órdenes
+  ok   G3a el hilo 1 reiniciado no hereda la marca (C; fin del proceso con 2 teclas; salida C)
+        35425 estados, 1.443e+08 órdenes
+  ok   G3b el PID reutilizado no hereda la marca (C; fin del proceso; el índice se reutiliza con C)
+        36894 estados, 3.016e+08 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: console (CC, 1 tecla, 1 línea)
+        747 estados, 4274 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: pipes (PP, 1 tecla, 1 byte)
+        745 estados, 2451 órdenes
+  ok   G4 vencimiento y señal a la vez dan una sola respuesta: time (SS, 1 tecla, 1 vencimiento)
+        631 estados, 2151 órdenes
+  ok   G5a tres teclas: fusión, retención, anidamiento y tercera fusionada (C, manejador AC)
+        35073 estados, 6.241e+08 órdenes
+  ok   G5b dos teclas: señal nueva tras el retorno (CC, manejador C)
+        27135 estados, 3.845e+08 órdenes
+  ok   sesiones: sin foco, solo la sesión de la tecla (proceso 1 en la sesión 1)
+        72988 estados, 3.959e+09 órdenes
+  ok   sesiones: con foco en el proceso 1, el proceso 0 de la misma sesión sin señal
+        72988 estados, 3.959e+09 órdenes
+  ok   raise contra xfer.drain en el protocolo: tecla y fin del proceso con C, P y S
+        1083683 estados, 3.867e+12 órdenes
+  ok   espera de os2: DosWaitChild interrumpida o respondida (W, 1 tecla, el hijo termina)
+        556 estados, 582 órdenes
+  ok   espera de os2: DosRequestMutexSem interrumpida o respondida (M, 1 tecla, el hilo 2 libera)
+        556 estados, 582 órdenes
+  ok   espera de os2: DosWaitThread interrumpida o respondida (J, 1 tecla, el hilo 2 termina)
+        541 estados, 582 órdenes
+  ok   espera de os2: el manejador espera un mutex y otra señal la interrumpe (C, manejador M, 2 teclas)
+        383026 estados, 2.689e+10 órdenes
+  ok   tipos: INTR, INTR da una entrega (C, foco, 2 teclas)
+        2911 estados, 4.207e+05 órdenes
+  ok   tipos: INTR y luego KILLPROC, las dos en ese orden (el hilo 2 suelta el foco entre las teclas)
+        31508 estados, 8.573e+07 órdenes
+  ok   tipos: KILLPROC y luego INTR, las dos en ese orden (el hilo 2 toma el foco entre las teclas)
+        31508 estados, 8.573e+07 órdenes
+  ok   tipos: con INTR retenida, otra INTR espera y KILLPROC se entrega (C, manejador C, 3 teclas)
+        1005791 estados, 1.792e+13 órdenes
+  ok   tipos: INTR reconocida con su manejador activo, otra INTR se entrega (manejador AC, 2 teclas)
+        30708 estados, 9.305e+08 órdenes
+  ok   tipos: reconocer o retornar un tipo no libera el otro (manejador C, foco suelto entre teclas)
+        202707 estados, 5.033e+10 órdenes
+  ok   tipos: las dos pendientes durante un DosExecPgm síncrono llegan al volver (X)
+        4159 estados, 2.194e+05 órdenes
+  ok   tipos: fin del proceso con las dos pendientes, sin señales ni marcas (C, 2 teclas, fin)
+        341074 estados, 2.348e+10 órdenes
+  ok   foco: padre e hijo con foco, ambos activos, recibe el último que lo tomó
+        173 estados, 136 órdenes
+  ok   foco: el hijo en sus rutinas de salida, y luego terminado, y recibe el padre
+        1154 estados, 3880 órdenes
+  ok   foco: los dos poseedores terminan, sin otro poseedor: la sesión, sin los que terminan
+        20630 estados, 3.687e+05 órdenes
+  ok   foco: la señal dada al hijo antes de que termine no se reasigna
+        427 estados, 242 órdenes
+  ok   foco: tres poseedores, terminan los dos últimos y recibe el primero
+        166123 estados, 6.788e+06 órdenes
+  ok   foco: el PID reutilizado no hereda el lugar en el orden del foco
+        74 estados, 28 órdenes
+== raise contra xfer.drain sobre los núcleos, en los dos órdenes
+    console raise, drain   ok
+    console drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    pipes   raise, drain   ok
+    pipes   drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    time    raise, drain   ok
+    time    drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+H10d d2: ok
+== casos nombrados con ASan y UBSan
+  ok   G1 ninguna petición en camino queda bloqueada tras clear (C, manejador C, 1 tecla, 1 línea)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: console (C, manejador C, 1 tecla)
+        571 estados, 2422 órdenes
+  ok   G2 una marca vieja no interrumpe la lectura del manejador: pipes (P, manejador P, 1 tecla)
+        541 estados, 1539 órdenes
+  ok   G2 una marca vieja no interrumpe la espera del manejador: time (S, manejador S, 1 tecla)
+        475 estados, 1386 órdenes
+  ok   G3a el hilo 1 reiniciado no hereda la marca (C; fin del proceso con 2 teclas; salida C)
+        35425 estados, 1.443e+08 órdenes
+  ok   G3b el PID reutilizado no hereda la marca (C; fin del proceso; el índice se reutiliza con C)
+        36894 estados, 3.016e+08 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: console (CC, 1 tecla, 1 línea)
+        747 estados, 4274 órdenes
+  ok   G4 dato y señal a la vez dan una sola respuesta: pipes (PP, 1 tecla, 1 byte)
+        745 estados, 2451 órdenes
+  ok   G4 vencimiento y señal a la vez dan una sola respuesta: time (SS, 1 tecla, 1 vencimiento)
+        631 estados, 2151 órdenes
+  ok   G5a tres teclas: fusión, retención, anidamiento y tercera fusionada (C, manejador AC)
+        35073 estados, 6.241e+08 órdenes
+  ok   G5b dos teclas: señal nueva tras el retorno (CC, manejador C)
+        27135 estados, 3.845e+08 órdenes
+  ok   sesiones: sin foco, solo la sesión de la tecla (proceso 1 en la sesión 1)
+        72988 estados, 3.959e+09 órdenes
+  ok   sesiones: con foco en el proceso 1, el proceso 0 de la misma sesión sin señal
+        72988 estados, 3.959e+09 órdenes
+  ok   raise contra xfer.drain en el protocolo: tecla y fin del proceso con C, P y S
+        1083683 estados, 3.867e+12 órdenes
+  ok   espera de os2: DosWaitChild interrumpida o respondida (W, 1 tecla, el hijo termina)
+        556 estados, 582 órdenes
+  ok   espera de os2: DosRequestMutexSem interrumpida o respondida (M, 1 tecla, el hilo 2 libera)
+        556 estados, 582 órdenes
+  ok   espera de os2: DosWaitThread interrumpida o respondida (J, 1 tecla, el hilo 2 termina)
+        541 estados, 582 órdenes
+  ok   espera de os2: el manejador espera un mutex y otra señal la interrumpe (C, manejador M, 2 teclas)
+        383026 estados, 2.689e+10 órdenes
+  ok   tipos: INTR, INTR da una entrega (C, foco, 2 teclas)
+        2911 estados, 4.207e+05 órdenes
+  ok   tipos: INTR y luego KILLPROC, las dos en ese orden (el hilo 2 suelta el foco entre las teclas)
+        31508 estados, 8.573e+07 órdenes
+  ok   tipos: KILLPROC y luego INTR, las dos en ese orden (el hilo 2 toma el foco entre las teclas)
+        31508 estados, 8.573e+07 órdenes
+  ok   tipos: con INTR retenida, otra INTR espera y KILLPROC se entrega (C, manejador C, 3 teclas)
+        1005791 estados, 1.792e+13 órdenes
+  ok   tipos: INTR reconocida con su manejador activo, otra INTR se entrega (manejador AC, 2 teclas)
+        30708 estados, 9.305e+08 órdenes
+  ok   tipos: reconocer o retornar un tipo no libera el otro (manejador C, foco suelto entre teclas)
+        202707 estados, 5.033e+10 órdenes
+  ok   tipos: las dos pendientes durante un DosExecPgm síncrono llegan al volver (X)
+        4159 estados, 2.194e+05 órdenes
+  ok   tipos: fin del proceso con las dos pendientes, sin señales ni marcas (C, 2 teclas, fin)
+        341074 estados, 2.348e+10 órdenes
+  ok   foco: padre e hijo con foco, ambos activos, recibe el último que lo tomó
+        173 estados, 136 órdenes
+  ok   foco: el hijo en sus rutinas de salida, y luego terminado, y recibe el padre
+        1154 estados, 3880 órdenes
+  ok   foco: los dos poseedores terminan, sin otro poseedor: la sesión, sin los que terminan
+        20630 estados, 3.687e+05 órdenes
+  ok   foco: la señal dada al hijo antes de que termine no se reasigna
+        427 estados, 242 órdenes
+  ok   foco: tres poseedores, terminan los dos últimos y recibe el primero
+        166123 estados, 6.788e+06 órdenes
+  ok   foco: el PID reutilizado no hereda el lugar en el orden del foco
+        74 estados, 28 órdenes
+    console raise, drain   ok
+    console drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    pipes   raise, drain   ok
+    pipes   drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+    time    raise, drain   ok
+    time    drain, raise   ok (la marca queda: el protocolo nunca envía raise tras detener el hilo)
+H10d d2, casos nombrados: ok
+== mutantes de los servidores y del núcleo de señales (núcleos reales copiados y sustituidos)
+  mutante no_mark-console              detectado: I3: el hilo 1 del proceso 0 queda bloqueado con una señal elegible
+      en «un servidor»
+  mutante no_mark-pipes                detectado: I3: el hilo 1 del proceso 0 queda bloqueado con una señal elegible
+      en «un servidor»
+  mutante no_mark-time                 detectado: I3: el hilo 1 del proceso 0 queda bloqueado con una señal elegible
+      en «un servidor»
+  mutante no_dequeue-console           detectado: I1: console responde dos veces la misma llamada
+      en «un servidor»
+  mutante no_dequeue-pipes             detectado: I1: pipes responde dos veces la misma llamada
+      en «un servidor»
+  mutante no_dequeue-time              detectado: I1: time responde dos veces la misma llamada
+      en «un servidor»
+  mutante drain_keeps_mark-console     detectado: I4: una marca sobrevive al hilo 1 (reinicio) (servidor console)
+      en «un servidor»
+  mutante drain_keeps_mark-pipes       detectado: I4: una marca sobrevive al hilo 1 (reinicio) (servidor pipes)
+      en «un servidor»
+  mutante drain_keeps_mark-time        detectado: I4: una marca sobrevive al hilo 1 (reinicio) (servidor time)
+      en «un servidor»
+  mutante core-raise_first             detectado: I6: tras INTERRUPTED, el programa ejecuta una instrucción sin recibir su señal
+      en «un servidor»
+  mutante core-no_clear                detectado: I4: una marca sobrevive a la entrega (signal_take) (servidor console)
+      en «espera de os2: DosRequestMutexSem interrumpida o respondida (M, 1 tecla, el hilo 2 libera)»
+  mutante core-held_raises             detectado: I6: tras INTERRUPTED, el programa ejecuta una instrucción sin recibir su señal
+      en «un servidor»
+  mutante core-exec_interrupted        detectado: I6: un DosExecPgm síncrono fue interrumpido (D-346, 3)
+      en «esperas de os2»
+  mutante core-take_no_rearm           detectado: I3: el proceso 0 tiene una señal elegible sin aviso ni signal_take en curso
+      en «dos tipos»
+  mutante core-return_releases_both    detectado: reconocer o retornar un tipo cambia la retención del otro
+      en «dos tipos»
+  mutante core-ending_candidate        detectado: reglas 2 y 3: os2 actúa sobre el proceso 0, que no es el destino de la tecla
+      en «un servidor»
+  mutante core-regain_is_new_set equivalente (mutar.py): no detectado, como se espera
