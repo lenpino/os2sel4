@@ -7,8 +7,8 @@
 os2sel4_task(console SERVER console console.c serie.c ${OS2SEL4_GEN}/servers/console/gen_console_demux.c
     ${OS2SEL4_GEN}/servers/console/gen_io_demux.c ${OS2SEL4_GEN}/servers/console/gen_objref_demux.c
     ${OS2SEL4_GEN}/servers/console/gen_xfer_demux.c ${OS2SEL4_GEN}/servers/console/gen_proclife_demux.c
-    ${OS2SEL4_GEN}/servers/console/gen_text_demux.c)
-target_link_libraries(console kal42_uart kal42_objref kal42_clock kal42_consola textses)
+    ${OS2SEL4_GEN}/servers/console/gen_text_demux.c ${OS2SEL4_GEN}/servers/console/gen_interrupt_demux.c)
+target_link_libraries(console kal42_uart kal42_objref kal42_clock kal42_consola textses kal42_marks)
 # Spec H8, R3: the VGA text backend (arch/<arch>/vga.c) is added by the
 # CMakeLists of the image whose servers.toml gives console device_memory
 # (GEN_DEVMEM_PADDR_CONSOLE, which selects it in console.c), with

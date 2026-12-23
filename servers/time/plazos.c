@@ -68,12 +68,13 @@ int plazos_quitar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, u
     return 0;
 }
 
-uint32_t plazos_descartar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
+uint32_t plazos_descartar_hilo(struct plazos *q, struct marks *k, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
                                void (*soltar)(void *ctx, uint64_t ficha), void *ctx)
 {
     struct plazo p;
     uint32_t n = 0;
 
+    marks_clear(k, pid, tid);
     /* Out of the queue first, so no later expiry answers it; then the token, once. */
     while (plazos_quitar_hilo(q, kind_servidor, pid, tid, &p)) {
         soltar(ctx, p.ficha);
@@ -93,6 +94,42 @@ int plazos_quitar_proceso(struct plazos *q, uint32_t kind_servidor, uint32_t pid
         }
     }
     return 0;
+}
+
+enum marks_decision plazos_decidir(const struct marks *k, uint32_t kind_servidor, uint32_t kind, uint32_t pid,
+                                   uint32_t tid, uint64_t vence, uint64_t ahora)
+{
+    if (vence <= ahora)
+        return MARKS_ANSWER;
+    if (kind == kind_servidor)
+        return MARKS_WAIT;
+    return marks_decide(k, pid, tid, 0);
+}
+
+int plazos_raise(struct plazos *q, struct marks *k, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
+                 struct plazo *p)
+{
+    marks_set(k, pid, tid);
+    return plazos_quitar_hilo(q, kind_servidor, pid, tid, p);
+}
+
+void plazos_clear(struct marks *k, uint32_t pid, uint32_t tid)
+{
+    marks_clear(k, pid, tid);
+}
+
+uint32_t plazos_salir(struct plazos *q, struct marks *k, uint32_t kind_servidor, uint32_t pid,
+                      void (*soltar)(void *ctx, uint64_t ficha), void *ctx)
+{
+    struct plazo p;
+    uint32_t n = 0;
+
+    marks_clear_process(k, pid);
+    while (plazos_quitar_proceso(q, kind_servidor, pid, &p)) {
+        soltar(ctx, p.ficha);
+        n++;
+    }
+    return n;
 }
 
 int plazos_irq_a_tiempo(uint64_t armado, uint64_t ahora, uint64_t intervalo)

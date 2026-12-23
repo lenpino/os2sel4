@@ -6,6 +6,6 @@
 
 os2sel4_task(pipes SERVER pipes pipes.c ${OS2SEL4_GEN}/servers/pipes/gen_io_demux.c
     ${OS2SEL4_GEN}/servers/pipes/gen_objref_demux.c ${OS2SEL4_GEN}/servers/pipes/gen_xfer_demux.c
-    ${OS2SEL4_GEN}/servers/pipes/gen_proclife_demux.c)
-target_link_libraries(pipes kal42_pipes)
+    ${OS2SEL4_GEN}/servers/pipes/gen_proclife_demux.c ${OS2SEL4_GEN}/servers/pipes/gen_interrupt_demux.c)
+target_link_libraries(pipes kal42_pipes kal42_marks)
 target_compile_definitions(pipes PRIVATE GEN_CHECK_STATUS)

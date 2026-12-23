@@ -67,6 +67,7 @@
 
 #include "gen_console_demux.h"
 #include "gen_cspace.h"
+#include "gen_interrupt_demux.h"
 #include "gen_io_demux.h"
 #include "gen_objref_demux.h"
 #include "gen_proclife_demux.h"
@@ -77,10 +78,12 @@
 #include "consola.h"
 #include "objref.h"
 #include "kal42_boot.h"
+#include "marks.h"
 #include "reads.h"
 #include "serie.h"
 #include "srvloop.h"
 #include "textses.h"
+#include "transport_sel4.h"
 #ifdef GEN_DEVMEM_PADDR_CONSOLE
 #include "vga.h"
 #define CONSOLA_VGA 1
@@ -126,6 +129,12 @@ static const struct consola_salida *const salidas[] = { &vga_salida };
 static const struct consola_salida *const salidas[] = { &serie_salida };
 #endif
 static struct consola cons;
+
+/* Spec H10, H10d (D-348): the interruption marks of the reads (lib/marks/)
+ * and the break key of the router (text.break_subscribe). */
+static uint8_t marcas_mem[GEN_MAX_TASKS * GEN_MAX_THREADS];
+static struct marks marcas;
+static struct consola_break ruptura;
 
 /* Counters of text.stats (D-271, 7). */
 static struct {
@@ -343,8 +352,19 @@ static void descartar(void *ctx, uint64_t ficha)
     gen_defer_drop(ficha);
 }
 
+/* Spec H10, H10d: a waiting read interrupted by interrupt.raise. */
+static void responder_interrumpida(void *ctx, uint64_t ficha, uint32_t kind)
+{
+    (void)ctx;
+    if (kind == READS_LINE)
+        gen_io_read_reply(ficha, OS_INTERRUPTED, 0, 0, os_size(0));
+    else
+        gen_text_key_read_reply(ficha, OS_INTERRUPTED, 0, 0, 0, 0, 0, 0, 0);
+}
+
 static const struct reads_fn fn_lecturas = {
-    0, sacar_tecla, diferir, responder_linea, responder_tecla, descartar, { 0, eco, columna },
+    0, sacar_tecla, diferir, responder_linea, responder_tecla, descartar, responder_interrumpida,
+    { 0, eco, columna },
 };
 
 /* --- console: servers and native processes (D-125; S8 decision 42) ------------------- */
@@ -479,6 +499,24 @@ enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t
 /* proclife.exit (D-198): drops the reads of the process without answering
  * (D-200, gen_defer_drop), keeping the order of the others; the rest of a
  * finished line stays in the session (D-347, 7). */
+/* --- interrupt (Spec H10, H10d, section 3; D-348, 4): only the personality
+ * (callers, checked by the demultiplexer). raise answers the waiting read of
+ * the thread INTERRUPTED and marks it; clear ends the mark. The rules are in
+ * lib/consola/reads.h. */
+enum os_status kal42_ipc_interrupt_raise(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    (void)caller;
+    reads_raise(&lecturas, os_procid_index(proc), tid);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_interrupt_clear(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    (void)caller;
+    reads_clear(&lecturas, os_procid_index(proc), tid);
+    return OS_OK;
+}
+
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
     (void)caller;
@@ -560,6 +598,8 @@ enum os_status kal42_ipc_io_read(const struct gen_caller *caller, os_handle_t h,
     st = reads_line(&lecturas, caller->pid, caller->tid, buf, buf_cap,
                     buf == (uint8_t *)GEN_WINDOW_SERVER(caller->pid, caller->tid), os_size_v(chunk_off) != 0,
                     LIMITE_IO_READ, &m, &diferida);
+    if (st == OS_INTERRUPTED)
+        return st;   /* Spec H10, H10d: the thread is marked; nothing was read */
     if (st != OS_OK) {
         /* stubgen sizes the bank for every possible thread: this should never happen. */
         kal42_puts("consola: aviso: banco de lecturas lleno\n");
@@ -930,6 +970,7 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
 {
     struct textses_tecla t;
     int hay = 0, diferida = 0;
+    enum os_status st;
 
     REG((reg_op(caller, "key_read"), reg_num("how", how), reg_fin()));
     if (how == KEY_VER)
@@ -944,7 +985,12 @@ enum os_status kal42_ipc_text_key_read(const struct gen_caller *caller, uint32_t
      * waits. */
     actual = caller;
     actual_io_read = 0;
-    if (reads_key(&lecturas, caller->pid, caller->tid, how == KEY_CON_ESPERA, &t, &hay, &diferida) != OS_OK) {
+    st = reads_key(&lecturas, caller->pid, caller->tid, how == KEY_CON_ESPERA, &t, &hay, &diferida);
+    if (st == OS_INTERRUPTED) {   /* Spec H10, H10d: the thread is marked */
+        *present = *character = *unicode = *scan = *state = *ext = *ms = 0;
+        return st;
+    }
+    if (st != OS_OK) {
         /* stubgen sizes the bank for every possible thread: this should never happen. */
         kal42_puts("consola: aviso: banco de esperas de teclado lleno\n");
         *present = *character = *unicode = *scan = *state = *ext = *ms = 0;
@@ -1088,6 +1134,31 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 }
 #endif
 
+/* --- Break key (Spec H10, H10d, section 2, rule 1; D-348). Only the
+ * personality (callers, checked by the demultiplexer); the rules are in
+ * lib/consola/consola.h. */
+static void avisar_ruptura(void *ctx, uint32_t servidor)
+{
+    (void)ctx;
+    transport_signal(GEN_SLOT_NOTIFY_BREAK(servidor));
+}
+
+enum os_status kal42_ipc_text_break_subscribe(const struct gen_caller *caller, uint32_t on)
+{
+    if (caller->kind != GEN_KIND_SERVER)
+        return OS_ACCESS_DENIED;
+    consola_break_subscribe(&cons, caller->pid, on != 0);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_text_break_take(const struct gen_caller *caller, uint32_t *count, uint32_t *session)
+{
+    *count = *session = 0;
+    if (caller->kind != GEN_KIND_SERVER || consola_break_take(&cons, caller->pid, count, session) != 0)
+        return OS_ACCESS_DENIED;
+    return OS_OK;
+}
+
 static const struct srv_service servicios[] = {
     { 6, gen_console_demux },
     { 9, gen_io_demux },
@@ -1095,6 +1166,7 @@ static const struct srv_service servicios[] = {
     { 16, gen_xfer_demux },
     { 13, gen_proclife_demux },
     { 18, gen_text_demux },
+    { 20, gen_interrupt_demux },
 };
 
 int main(void)
@@ -1104,6 +1176,8 @@ int main(void)
 
     textses_init(&sesion);   /* before the first drain */
     consola_init(&cons, &sesion, 1, salidas, sizeof salidas / sizeof salidas[0]);
+    consola_break_init(&cons, &ruptura, avisar_ruptura, 0);   /* before the first key */
+    marks_init(&marcas, marcas_mem, GEN_MAX_TASKS, GEN_MAX_THREADS);
 #ifndef CONSOLA_SIN_COM1
     serie_init(&cons);
 #endif
@@ -1128,7 +1202,7 @@ int main(void)
     serie_rx_activar();
 #endif
     objref_init(&tabla, refs, MAX_REFS, vigente, GEN_MAX_TASKS);
-    reads_init(&lecturas, ops_lectura, GEN_DEFERRED_SLOTS_CONSOLE, &fn_lecturas);
+    reads_init(&lecturas, ops_lectura, GEN_DEFERRED_SLOTS_CONSOLE, &fn_lecturas, &marcas);
     srv_defer_init(GEN_DEFERRED_SLOTS_CONSOLE);
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);

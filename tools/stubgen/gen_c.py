@@ -9,7 +9,7 @@ returns a dict {relative path: text}.
 
 from modelo import (CLIENTES, CNODE_BITS, DRIVES_D288, INTERNO, OP_VENTANA_OS2, IOPORT_MAX, AccionLocal, AccionMonitor, MAX_BYTES, MAX_STARTUP, MSG_MAX_MRS, CABECERA_MRS,
                     ORDINAL_PRIVADO_MAX, ORDINAL_PRIVADO_MIN, POOL_MAX, SERVIDOR_TIME, VENTANA_PASO, VENTANA_SERVIDOR,
-                    VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, difiere,
+                    VENTANA_TAREA, TIPOS_SEMANTICOS, ancho_escalar, callers_servidores, claves_tipo, clientes_alarma, clientes_ruptura, difiere,
                     regiones_cspace)
 
 CABECERA = "/* Generado por stubgen a partir de idl/, api/ y servers.toml. No editar. */\n"
@@ -2250,6 +2250,8 @@ def cspace(m):
 #define GEN_SLOT_NOTIFY_OWNER(id) ({reg["NOTIFY_OWNER"][0]} + (id))
 /* En time: notificación de cada servidor cliente de time.alarm, por id, con KAL42_NOTIFY_ALARM (SM, R1). */
 #define GEN_SLOT_NOTIFY_ALARM(id) ({reg["NOTIFY_ALARM"][0]} + (id))
+/* In console: notification of every break client server, by id, with KAL42_NOTIFY_BREAK (Spec H10, H10d). */
+#define GEN_SLOT_NOTIFY_BREAK(id) ({reg["NOTIFY_BREAK"][0]} + (id))
 #define GEN_DEFERRED_MAX {reg["DEFERRED"][1] - reg["DEFERRED"][0] + 1}
 {bancos}
 
@@ -2325,6 +2327,7 @@ def _mascara(clientes):
 def tabla_arranque(m):
     srv = m.servidores
     alarma = clientes_alarma(srv, m.servicios)
+    ruptura = clientes_ruptura(srv, m.servicios)
     h = """\
 /*
  * Tabla de arranque de la root task (Spec S2, enmienda S3, E5; D-53, D-57).
@@ -2355,6 +2358,7 @@ struct gen_boot_server {
     uint32_t clock_writer;     /* Spec ST: escribe la página de hora (servidor time, D-190) */
     uint32_t personality;
     uint32_t alarm_client;     /* SM, R1: puede llamar a time.alarm (D-218); time recibe su aviso */
+    uint32_t break_client;     /* Spec H10, H10d: may call text.break_subscribe; console gets its notification */
     uint32_t window;           /* Spec S11: memoria mapea en él las ventanas de sus llamadores (D-222) */
     uint32_t bootfs;
     uint32_t cnode_bits;       /* radix de su CNode (enmienda S5) */
@@ -2425,6 +2429,7 @@ extern const char *const gen_drive_volume[GEN_DRIVES];
             f"        .clock_writer = {int(s.nombre == SERVIDOR_TIME)},",
             f"        .personality = {int(s.personality)},",
             f"        .alarm_client = {int(s.nombre in alarma)},",
+            f"        .break_client = {int(s.nombre in ruptura)},",
             f"        .window = {int(s.window)},",
             f"        .bootfs = {int(s.bootfs)},",
             f"        .cnode_bits = {s.cnode_bits},",

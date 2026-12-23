@@ -27,12 +27,21 @@
  * stay in the pipe if it is dropped. pipes_drenar and pipes_salir drop the
  * operations of a thread or of a process without answering (D-200, D-223):
  * after them the core never writes into their window again.
+ *
+ * Interruption (Spec H10, H10d, section 3; D-348, 4), with the marks of
+ * lib/marks/. pipes_raise marks the thread and answers its waiting operation,
+ * if any, with INTERRUPTED (fn.interrumpida): a read with 0 bytes, a write
+ * with the bytes it already copied, which stay in the pipe. A request that
+ * can finish at once gives its result; one that would wait and finds the
+ * mark answers OS_INTERRUPTED at once, with nothing read and nothing
+ * written. The mark dies with pipes_clear, pipes_drenar and pipes_salir.
  */
 
 #pragma once
 
 #include <stdint.h>
 
+#include "marks.h"
 #include "os_tipos.h"
 
 /* Neutral rights of objects (idl/core/objects.toml): READ, WRITE and QUERY. */
@@ -100,6 +109,9 @@ struct pipes_fn {
     void (*responder_lectura)(void *ctx, uint64_t ficha, const uint8_t *datos, uint32_t n);
     /* Frees the token without answering (gen_defer_drop, D-200). */
     void (*descartar)(void *ctx, uint64_t ficha);
+    /* Answers a waiting operation of end lado with INTERRUPTED (Spec H10,
+     * H10d): escritos are the bytes a write already copied (0 for a read). */
+    void (*interrumpida)(void *ctx, uint64_t ficha, uint32_t lado, uint32_t escritos);
 };
 
 struct pipes {
@@ -113,11 +125,12 @@ struct pipes {
     uint8_t *bloque_usado;   /* n_bloques flags */
     uint32_t n_bloques;
     struct pipes_fn fn;
+    struct marks *marks;     /* interruption marks of the server (Spec H10, H10d) */
 };
 
 void pipes_init(struct pipes *p, struct pipes_pipe *pipes, uint32_t max_pipes, struct pipes_ref *refs,
                 uint32_t max_refs, struct pipes_op *ops, uint32_t max_ops, uint8_t *espacio, uint8_t *bloque_usado,
-                uint32_t n_bloques, const struct pipes_fn *fn);
+                uint32_t n_bloques, const struct pipes_fn *fn, struct marks *marks);
 
 /*
  * objref.create_pair (D-295, 1): a pipe of size bytes with the references
@@ -146,7 +159,8 @@ void pipes_soltar_todo(struct pipes *p, os_procid_t proc);
  * message) on the reference (pid, h) of the calling thread tid. OS_OK with
  * *escritos if it completed; *diferida = 1 if it waits (the reply comes from
  * fn.responder_escritura). OS_INVALID_HANDLE, OS_ACCESS_DENIED (no WRITE),
- * OS_PEER_CLOSED (no reader; *escritos = 0) or OS_IO_ERROR (no free record
+ * OS_PEER_CLOSED (no reader; *escritos = 0), OS_INTERRUPTED (it would wait
+ * and the thread is marked; nothing written) or OS_IO_ERROR (no free record
  * or token: cannot happen with the bank sized for every thread).
  */
 enum os_status pipes_escribir(struct pipes *p, uint32_t pid, uint32_t tid, os_handle_t h, const uint8_t *buf,
@@ -157,7 +171,8 @@ enum os_status pipes_escribir(struct pipes *p, uint32_t pid, uint32_t tid, os_ha
  * else the message). continuacion: the chunk is not the first of the call
  * (D-296, 2): it never waits. OS_OK with *n (0: end of data, or nothing
  * more for a continuation); *diferida = 1 if it waits. OS_INVALID_HANDLE,
- * OS_ACCESS_DENIED (no READ) or OS_IO_ERROR as pipes_escribir.
+ * OS_ACCESS_DENIED (no READ), OS_INTERRUPTED or OS_IO_ERROR as
+ * pipes_escribir.
  */
 enum os_status pipes_leer(struct pipes *p, uint32_t pid, uint32_t tid, os_handle_t h, uint8_t *buf, uint32_t len,
                           int ventana, int continuacion, uint32_t *n, int *diferida);
@@ -166,11 +181,20 @@ enum os_status pipes_leer(struct pipes *p, uint32_t pid, uint32_t tid, os_handle
  * rights and the end of (pid, h). */
 enum os_status pipes_ref_de(const struct pipes *p, uint32_t pid, os_handle_t h, uint32_t *rights, uint32_t *lado);
 
-/* xfer.drain (D-223, 2): drops without answering the operations of (pid, tid). */
+/* xfer.drain (D-223, 2): drops without answering the operations of (pid, tid)
+ * and clears its mark. */
 void pipes_drenar(struct pipes *p, uint32_t pid, uint32_t tid);
 
-/* proclife.exit (D-295, 3): drops the operations of proc, then its references. */
+/* proclife.exit (D-295, 3): drops the operations of proc, then its
+ * references, and clears its marks. */
 void pipes_salir(struct pipes *p, os_procid_t proc);
+
+/* interrupt.raise: marks (pid, tid) and answers its waiting operation, if
+ * any, with INTERRUPTED. */
+void pipes_raise(struct pipes *p, uint32_t pid, uint32_t tid);
+
+/* interrupt.clear: clears the mark of (pid, tid). */
+void pipes_clear(struct pipes *p, uint32_t pid, uint32_t tid);
 
 /* Counters for the tests: live pipes, references, operations and used blocks. */
 void pipes_cuentas(const struct pipes *p, uint32_t *pipes, uint32_t *refs, uint32_t *ops, uint32_t *bloques);

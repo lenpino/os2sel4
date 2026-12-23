@@ -6,6 +6,7 @@
  * the active one and leaves the others untouched. The output to a device of
  * cells (Spec H8, R3; D-308): only the cells that differ from the shadow are
  * written, with the attribute as it is, and the cursor only when it moves.
+ * Spec H10, H10d (D-348, rule 1 of section 2): the break key.
  */
 
 #include <stdint.h>
@@ -370,6 +371,78 @@ static void celdas_cursor(void)
     CHECK_EQ(pos, TEXTSES_COLUMNAS);
 }
 
+/* --- Break key (Spec H10, H10d) ---------------------------------------------------- */
+
+static uint32_t notified, notified_server;
+
+static void notify(void *ctx, uint32_t server)
+{
+    CHECK(ctx == &notified);
+    notified++;
+    notified_server = server;
+}
+
+static void break_key(void)
+{
+    static const struct consola_salida *const una[] = { &sa };
+    static struct consola_break b;
+    struct textses_tecla ctrl_c = { 0x03, 0x2E, 0, 0x0004, 20 };
+    struct textses_tecla t;
+    uint32_t count, session;
+
+    /* Without a subscriber: the key event 0x03 enters the queue, the byte
+     * 0x03 of the terminal is dropped by the translator, as before (D-310). */
+    preparar();
+    consola_init(&c, ses, 1, una, 1);
+    consola_break_init(&c, &b, notify, &notified);
+    notified = 0;
+    consola_entrada_tecla(&c, &ctrl_c);
+    consola_entrada_terminal(&c, (const uint8_t *)"\x03", 1, 21);
+    CHECK(sacar(&ses[0], 0x03, 0x2E, 0x0004, 0, 20));
+    CHECK(!textses_tecla_ver(&ses[0], &t));
+    CHECK_EQ(ses[0].secuencias_descartadas, 1);
+    CHECK_EQ(notified, 0);
+    CHECK_EQ(consola_break_take(&c, 7, &count, &session), -1);
+    /* Subscribed: neither enters the queue; each one is counted and
+     * notified at once; the bytes around it go on in order. */
+    consola_break_subscribe(&c, 7, 1);
+    consola_entrada_terminal(&c, (const uint8_t *)"a\x03" "b", 3, 22);
+    consola_entrada_tecla(&c, &ctrl_c);
+    CHECK_EQ(notified, 2);
+    CHECK_EQ(notified_server, 7);
+    CHECK(sacar(&ses[0], 'a', 0x1E, 0, 0, 22));
+    CHECK(sacar(&ses[0], 'b', 0x30, 0, 0, 22));
+    CHECK(!textses_tecla_ver(&ses[0], &t));
+    /* Only the subscriber takes; the count starts again from 0. */
+    CHECK_EQ(consola_break_take(&c, 8, &count, &session), -1);
+    CHECK_EQ(consola_break_take(&c, 7, &count, &session), 0);
+    CHECK_EQ(count, 2);
+    CHECK_EQ(session, 0);
+    CHECK_EQ(consola_break_take(&c, 7, &count, &session), 0);
+    CHECK_EQ(count, 0);
+    /* Another server cannot end the subscription; the subscriber can. */
+    consola_break_subscribe(&c, 8, 0);
+    consola_entrada_tecla(&c, &ctrl_c);
+    CHECK_EQ(notified, 3);
+    consola_break_subscribe(&c, 7, 0);
+    consola_entrada_tecla(&c, &ctrl_c);
+    CHECK_EQ(notified, 3);
+    CHECK(sacar(&ses[0], 0x03, 0x2E, 0x0004, 0, 20));
+    /* A new subscriber replaces the old one, and the old count is dropped. */
+    consola_break_subscribe(&c, 7, 1);
+    consola_entrada_tecla(&c, &ctrl_c);
+    consola_break_subscribe(&c, 9, 1);
+    CHECK_EQ(consola_break_take(&c, 9, &count, &session), 0);
+    CHECK_EQ(count, 0);
+    CHECK_EQ(consola_break_take(&c, 7, &count, &session), -1);
+    /* A router without break state: the key always enters the queue. */
+    preparar();
+    consola_init(&c, ses, 1, una, 1);
+    consola_break_subscribe(&c, 7, 1);
+    consola_entrada_tecla(&c, &ctrl_c);
+    CHECK(sacar(&ses[0], 0x03, 0x2E, 0x0004, 0, 20));
+}
+
 int main(void)
 {
     PRUEBA(una_salida);
@@ -379,5 +452,6 @@ int main(void)
     PRUEBA(sesion_activa);
     PRUEBA(celdas_diferencias);
     PRUEBA(celdas_cursor);
+    PRUEBA(break_key);
     return PRUEBA_FIN();
 }

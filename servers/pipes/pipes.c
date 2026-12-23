@@ -13,17 +13,23 @@
  * before objects and memory) drops those of the process and its references.
  * The window of a caller is GEN_WINDOW_SERVER(pid, tid) (D-222); while an
  * operation waits, the core keeps that address, valid until the drain.
+ *
+ * Interruption (Spec H10, H10d, section 3; D-348, 4): interrupt.raise and
+ * interrupt.clear, only from the personality; the marks and the decisions
+ * are in lib/pipes/ with lib/marks/.
  */
 
 #include <sel4/sel4.h>
 
 #include "gen_cspace.h"
+#include "gen_interrupt_demux.h"
 #include "gen_io_demux.h"
 #include "gen_objref_demux.h"
 #include "gen_proclife_demux.h"
 #include "gen_task_client.h"
 #include "gen_xfer_demux.h"
 #include "kal42_boot.h"
+#include "marks.h"
 #include "pipes.h"
 #include "srvloop.h"
 
@@ -38,6 +44,8 @@ static struct pipes_op ops[GEN_DEFERRED_SLOTS_PIPES];
 static uint8_t espacio[PIPES_BLOQUES * PIPES_BLOQUE];
 static uint8_t bloque_usado[PIPES_BLOQUES];
 static struct pipes pipes;
+static uint8_t marcas_mem[GEN_MAX_TASKS * GEN_MAX_THREADS];
+static struct marks marcas;   /* Spec H10, H10d */
 
 /* The request in progress, for diferir. */
 static const struct gen_caller *actual;
@@ -68,7 +76,17 @@ static void descartar(void *ctx, uint64_t ficha)
     gen_defer_drop(ficha);
 }
 
-static const struct pipes_fn fn = { 0, diferir, responder_escritura, responder_lectura, descartar };
+/* Spec H10, H10d: a waiting operation interrupted by interrupt.raise. */
+static void interrumpida(void *ctx, uint64_t ficha, uint32_t lado, uint32_t escritos)
+{
+    (void)ctx;
+    if (lado == PIPES_ESCRITURA)
+        gen_io_write_reply(ficha, OS_INTERRUPTED, os_size(escritos));
+    else
+        gen_io_read_reply(ficha, OS_INTERRUPTED, 0, 0, os_size(0));
+}
+
+static const struct pipes_fn fn = { 0, diferir, responder_escritura, responder_lectura, descartar, interrumpida };
 
 static int es_objects(const struct gen_caller *c)
 {
@@ -245,6 +263,22 @@ enum os_status kal42_ipc_xfer_drain(const struct gen_caller *caller, os_procid_t
     return OS_OK;
 }
 
+/* interrupt (Spec H10, H10d): only the personality (callers, checked by the
+ * demultiplexer). */
+enum os_status kal42_ipc_interrupt_raise(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    (void)caller;
+    pipes_raise(&pipes, os_procid_index(proc), tid);
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_interrupt_clear(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    (void)caller;
+    pipes_clear(&pipes, os_procid_index(proc), tid);
+    return OS_OK;
+}
+
 /* The operations of the process, then its references; idempotent. */
 enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
 {
@@ -270,12 +304,14 @@ static const struct srv_service servicios[] = {
     { 10, gen_objref_demux },
     { 16, gen_xfer_demux },
     { 13, gen_proclife_demux },
+    { 20, gen_interrupt_demux },
 };
 
 int main(void)
 {
+    marks_init(&marcas, marcas_mem, GEN_MAX_TASKS, GEN_MAX_THREADS);
     pipes_init(&pipes, tabla_pipes, GEN_PIPES_MAX, refs, PIPES_REFS, ops, GEN_DEFERRED_SLOTS_PIPES, espacio,
-               bloque_usado, PIPES_BLOQUES, &fn);
+               bloque_usado, PIPES_BLOQUES, &fn, &marcas);
     srv_defer_init(GEN_DEFERRED_SLOTS_PIPES);
     gen_task_ready();
     srv_loop(servicios, sizeof servicios / sizeof servicios[0]);

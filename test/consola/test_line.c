@@ -2,7 +2,8 @@
  * Host tests of the line engine and of the reads of the console (Spec H10,
  * H10c; D-347, 1, 2, 6 and 7; provisional rules of H10c): lib/consola/line.c
  * and lib/consola/reads.c with a fake key queue, a fake bank of deferred
- * replies and a fake output that records the echo.
+ * replies and a fake output that records the echo. Spec H10, H10d (D-348, 4
+ * and 6): the interruption of the reads with the marks of lib/marks/.
  */
 
 #include <string.h>
@@ -84,7 +85,7 @@ static uint64_t fake_defer(void *ctx)
 #define MAX_ANSWERS 64
 static struct answer {
     uint64_t token;
-    int kind;              /* 1 line, 2 key, 3 dropped */
+    int kind;              /* 1 line, 2 key, 3 dropped, 4 interrupted (Spec H10, H10d) */
     int by_window;
     uint8_t data[READS_REST_CAP];
     uint32_t n;
@@ -127,13 +128,21 @@ static void fake_drop(void *ctx, uint64_t token)
     new_answer(token, 3);
 }
 
+static void fake_answer_interrupted(void *ctx, uint64_t token, uint32_t kind)
+{
+    (void)ctx;
+    new_answer(token, 4)->ch = (uint8_t)kind;
+}
+
 static struct reads_op ops[16];
 static struct reads rd;
+static uint8_t marks_mem[8 * 16];
+static struct marks marks;
 
 static void reset(void)
 {
     static const struct reads_fn fn = { NULL, fake_key, fake_defer, fake_answer_line, fake_answer_key, fake_drop,
-                                        { NULL, fake_echo, fake_column } };
+                                        fake_answer_interrupted, { NULL, fake_echo, fake_column } };
 
     echoed_n = 0;
     column = 0;
@@ -142,7 +151,8 @@ static void reset(void)
     next_token = 0;
     bank_full = 0;
     n_answers = 0;
-    reads_init(&rd, ops, 16, &fn);
+    marks_init(&marks, marks_mem, 8, 16);
+    reads_init(&rd, ops, 16, &fn, &marks);
 }
 
 static int echo_is(const char *s)
@@ -750,6 +760,140 @@ static void reads_end_of_process(void)
     CHECK(memcmp(buf, "cdef\r\n", 6) == 0);
 }
 
+/* --- Interruption (Spec H10, H10d, section 3; D-348, 4 and 6) ---------------------------- */
+
+static void reads_raise_pending(void)
+{
+    struct textses_tecla t;
+    uint32_t waiting, n;
+    int editing, deferred, got;
+    int32_t rest;
+
+    /* A pending line read that is editing: INTERRUPTED once, its line is
+     * dropped, the keys still in the queue stay, in order. */
+    reset();
+    read_line(P1, 1, 128, &n, &deferred);
+    type("ab");
+    reads_advance(&rd);
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(n_answers, 1);
+    CHECK_EQ(answers[0].kind, 4);
+    CHECK_EQ(answers[0].token, 1);
+    CHECK_EQ(answers[0].ch, READS_LINE);
+    reads_counts(&rd, &waiting, &editing, &rest);
+    CHECK_EQ(waiting, 0);
+    CHECK_EQ(editing, 0);
+    CHECK_EQ(rest, -1);
+    reads_raise(&rd, P1, 1);   /* a second raise answers nothing */
+    CHECK_EQ(n_answers, 1);
+    /* A pending key read: INTERRUPTED with its kind. */
+    reset();
+    reads_key(&rd, P1, 1, 1, &t, &got, &deferred);
+    CHECK_EQ(deferred, 1);
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(n_answers, 1);
+    CHECK_EQ(answers[0].kind, 4);
+    CHECK_EQ(answers[0].ch, READS_KEY);
+    /* The read of another thread, first in the queue and editing, goes on
+     * with its line; only the read of the marked thread leaves. */
+    reset();
+    read_line(P2, 1, 128, &n, &deferred);
+    read_line(P1, 1, 128, &n, &deferred);
+    type("xy");
+    reads_advance(&rd);
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(n_answers, 1);
+    CHECK_EQ(answers[0].token, 2);
+    CHECK_EQ(answers[0].kind, 4);
+    type("z\r");
+    reads_advance(&rd);
+    CHECK(answer_is(1, 1, "xyz\r\n"));
+}
+
+static void reads_mark_on_arrival(void)
+{
+    struct textses_tecla t;
+    uint32_t waiting, n;
+    int editing, deferred, got;
+    int32_t rest;
+
+    /* With the mark, a read that would wait answers INTERRUPTED at once and
+     * takes no key from the queue of the session. */
+    reset();
+    reads_raise(&rd, P1, 1);
+    type("ab");
+    CHECK_EQ(read_line(P1, 1, 128, &n, &deferred), OS_INTERRUPTED);
+    CHECK_EQ(deferred, 0);
+    CHECK_EQ(reads_key(&rd, P1, 1, 1, &t, &got, &deferred), OS_OK);   /* a key there: it finishes */
+    CHECK_EQ(got, 1);
+    CHECK_EQ(t.caracter, 'a');
+    reads_counts(&rd, &waiting, &editing, &rest);
+    CHECK_EQ(editing, 0);
+    /* A key read that would wait answers INTERRUPTED; one without a wait
+     * answers OK with nothing. */
+    reset();
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(reads_key(&rd, P1, 1, 1, &t, &got, &deferred), OS_INTERRUPTED);
+    CHECK_EQ(reads_key(&rd, P1, 1, 0, &t, &got, &deferred), OS_OK);
+    CHECK_EQ(got, 0);
+    /* A line read with a rest finishes, mark or not (guarantee 4). */
+    reset();
+    read_line(P2, 1, 2, &n, &deferred);
+    type("abcd\r");
+    reads_advance(&rd);
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(read_line(P1, 1, 128, &n, &deferred), OS_OK);
+    CHECK_EQ(n, 4);
+    CHECK(memcmp(buf, "cd\r\n", 4) == 0);
+    /* Another thread of the same process is not marked. */
+    reset();
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(read_line(P1, 2, 128, &n, &deferred), OS_OK);
+    CHECK_EQ(deferred, 1);
+    /* A continuation never waits, so the mark does not change it. */
+    reset();
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(reads_line(&rd, P1, 1, buf, 8, 0, 1, LIMIT, &n, &deferred), OS_OK);
+    CHECK_EQ(n, 0);
+}
+
+static void reads_life_of_the_mark(void)
+{
+    uint32_t n;
+    int deferred;
+
+    /* clear, xfer.drain and proclife.exit end the mark. */
+    reset();
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(marks_count(&marks), 1);
+    reads_clear(&rd, P1, 1);
+    CHECK_EQ(marks_count(&marks), 0);
+    CHECK_EQ(read_line(P1, 1, 128, &n, &deferred), OS_OK);
+    CHECK_EQ(deferred, 1);
+    reset();
+    reads_raise(&rd, P1, 1);
+    reads_raise(&rd, P1, 2);
+    reads_drain(&rd, P1, 1);
+    CHECK_EQ(marks_count(&marks), 1);
+    reads_exit(&rd, P1);
+    CHECK_EQ(marks_count(&marks), 0);
+    /* raise against xfer.drain, in both orders: the read ends exactly once. */
+    reset();
+    read_line(P1, 1, 128, &n, &deferred);
+    reads_raise(&rd, P1, 1);
+    reads_drain(&rd, P1, 1);
+    CHECK_EQ(n_answers, 1);
+    CHECK_EQ(answers[0].kind, 4);
+    CHECK_EQ(marks_count(&marks), 0);
+    reset();
+    read_line(P1, 1, 128, &n, &deferred);
+    reads_drain(&rd, P1, 1);
+    reads_raise(&rd, P1, 1);
+    CHECK_EQ(n_answers, 1);
+    CHECK_EQ(answers[0].kind, 3);
+    CHECK_EQ(marks_count(&marks), 1);   /* the personality clears it before the reuse */
+}
+
 int main(void)
 {
     PRUEBA(engine_rules_of_arcaos);
@@ -771,5 +915,8 @@ int main(void)
     PRUEBA(reads_line_and_key);
     PRUEBA(reads_end_of_thread_while_editing);
     PRUEBA(reads_end_of_process);
+    PRUEBA(reads_raise_pending);
+    PRUEBA(reads_mark_on_arrival);
+    PRUEBA(reads_life_of_the_mark);
     return PRUEBA_FIN();
 }

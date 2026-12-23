@@ -121,6 +121,7 @@ class Contenido(unittest.TestCase):
             "xfer": (16, "core", None, True),          # Spec S11 (D-223)
             "text": (18, "core", "console", False),    # Spec H6, R5 (D-263); 17 is sinkctl of the S11 tests
             "files": (19, "core", None, True),         # Spec H7, R1 (D-289)
+            "interrupt": (20, "core", None, True),     # Spec H10, H10d (D-348)
         })
         self.assertTrue((RAIZ / "idl" / "servers.toml").is_file())
         for viejo in ("handle", "mem", "memctl", "process", "sysinfo", "task", "console"):
@@ -526,10 +527,10 @@ class Contenido(unittest.TestCase):
         # H10, H10b (closing of H10a), os2 no longer receives the CPIO.
         self.assertEqual([s.nombre for s in srv.servidores if s.bootfs], ["files"])
         self.assertEqual({s.nombre: s.implements for s in srv.servidores if s.implements},
-                         {"time": ["proclife"], "memory": ["proclife"], "objects": ["proclife"],
-                          "console": ["io", "objref", "xfer", "proclife"],
+                         {"time": ["proclife", "interrupt"], "memory": ["proclife"], "objects": ["proclife"],
+                          "console": ["io", "objref", "xfer", "proclife", "interrupt"],   # interrupt: Spec H10, H10d
                           "files": ["io", "objref", "xfer", "proclife", "files"],   # Spec S12, R2; H7, R1
-                          "pipes": ["io", "objref", "xfer", "proclife"]})   # Spec H7, R4
+                          "pipes": ["io", "objref", "xfer", "proclife", "interrupt"]})   # Spec H7, R4
         # The console endpoint reaches os2 for io; console filters per service (decision 42).
         self.assertEqual(srv.por_nombre("console").clientes, ["os2", "native", "server"])
         self.assertTrue(all("ACCESS_DENIED" in op.errores for op in self.ops["console"].values()))

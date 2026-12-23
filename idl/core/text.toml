@@ -150,13 +150,14 @@ out = [
 # the code point of the key, 0 for an arrow or a function key; state: shift
 # state (decision 3 of R4); ms: arrival time in ms. The bank of deferred
 # replies has one slot per thread, so it is never full (QUOTA_EXCEEDED would
-# mean a broken invariant).
+# mean a broken invariant). INTERRUPTED (Spec H10, H10d; D-348, 4): a read
+# with how = 1 that waits or would wait was interrupted (interrupt.raise).
 [[op]]
 name = "key_read"
 id = 11
 reply = true
 deferred = true
-errors = ["ACCESS_DENIED", "QUOTA_EXCEEDED", "INVALID_ARGUMENT"]
+errors = ["ACCESS_DENIED", "QUOTA_EXCEEDED", "INVALID_ARGUMENT", "INTERRUPTED"]
 in = [
   { name = "how", type = "u32" },
 ]
@@ -241,4 +242,37 @@ out = [
   { name = "seq_dropped",  type = "u32" },
   { name = "irq_empty",    type = "u32" },
   { name = "tx_timeouts",  type = "u32" },
+]
+
+# Break key (Spec H10, H10d, section 2, rule 1; D-348). on = 1 subscribes the
+# calling server, on = 0 ends its subscription; only one server at a time is
+# subscribed, and another server that subscribes replaces it. While a server
+# is subscribed, Ctrl+C (the byte 0x03 of the terminal of COM1, or Ctrl and C
+# of PS/2) does not enter the keyboard queue: console counts it and signals
+# that server (KAL42_NOTIFY_BREAK). Without a subscriber, Ctrl+C stays the
+# key 0x03, as today (D-310). console knows no signal: the event is neutral.
+# Only the personality (callers).
+[[op]]
+name = "break_subscribe"
+id = 17
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "on", type = "u32" },
+]
+
+# Takes the break events of the subscriber: count = Ctrl+C seen since the
+# last take (0: none), session = the session whose keyboard produced them
+# (D-301, 3: one session today, 0). Only the subscribed server; another one
+# gets ACCESS_DENIED.
+[[op]]
+name = "break_take"
+id = 18
+reply = true
+callers = ["personality"]
+errors = ["ACCESS_DENIED"]
+out = [
+  { name = "count",   type = "u32" },
+  { name = "session", type = "u32" },
 ]

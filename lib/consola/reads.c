@@ -7,7 +7,8 @@
 
 #define CTRL_Z 0x1Au
 
-void reads_init(struct reads *r, struct reads_op *ops, uint32_t max_ops, const struct reads_fn *fn)
+void reads_init(struct reads *r, struct reads_op *ops, uint32_t max_ops, const struct reads_fn *fn,
+                struct marks *marks)
 {
     r->ops = ops;
     r->max_ops = max_ops;
@@ -17,6 +18,7 @@ void reads_init(struct reads *r, struct reads_op *ops, uint32_t max_ops, const s
     r->has_rest = 0;
     r->busy = 0;
     r->fn = *fn;
+    r->marks = marks;
     line_start(&r->line, 0);
 }
 
@@ -167,6 +169,8 @@ enum os_status reads_line(struct reads *r, uint32_t pid, uint32_t tid, uint8_t *
             *n = take(r, buf, len);
         return OS_OK;
     }
+    if (marks_decide(r->marks, pid, tid, r->n == 0 && r->has_rest) == MARKS_INTERRUPTED)
+        return OS_INTERRUPTED;
     if (r->n == 0) {
         if (!r->has_rest) {
             /* It owns the input now: the type-ahead may finish its line. */
@@ -213,6 +217,8 @@ enum os_status reads_key(struct reads *r, uint32_t pid, uint32_t tid, int wait, 
     }
     if (!wait)
         return OS_OK;
+    if (marks_decide(r->marks, pid, tid, 0) == MARKS_INTERRUPTED)
+        return OS_INTERRUPTED;
     op.kind = READS_KEY;
     op.pid = pid;
     op.tid = tid;
@@ -227,25 +233,28 @@ enum os_status reads_key(struct reads *r, uint32_t pid, uint32_t tid, int wait, 
 
 /* --- Cancellation ------------------------------------------------------------------------ */
 
-/* Drops (no reply) the reads of pid, of thread tid or of any thread with all,
- * keeping the order of the others. The line of a dropped first read is
- * dropped too; the rest stays. */
-static void cancel(struct reads *r, uint32_t pid, uint32_t tid, int all)
+/* Takes the reads of pid, of thread tid or of any thread with all, out of
+ * the queue, keeping the order of the others: dropped without a reply, or
+ * answered INTERRUPTED with interrupted. The line of a first read taken out
+ * is dropped too; the rest stays. */
+static void cancel(struct reads *r, uint32_t pid, uint32_t tid, int all, int interrupted)
 {
     uint32_t i, n = r->n, kept = 0;
 
     for (i = 0; i < n; i++) {
         struct reads_op op = *op_at(r, i);
+        int out = op.pid == pid && (all || op.tid == tid);
 
-        if (op.pid == pid && (all || op.tid == tid)) {
-            if (i == 0 && r->editing) {
-                r->editing = 0;
-                line_start(&r->line, 0);
-            }
-            r->fn.drop(r->fn.ctx, op.token);
-        } else {
-            *op_at(r, kept++) = op;
+        if (out && i == 0 && r->editing) {
+            r->editing = 0;
+            line_start(&r->line, 0);
         }
+        if (out && interrupted)
+            r->fn.answer_interrupted(r->fn.ctx, op.token, op.kind);
+        else if (out)
+            r->fn.drop(r->fn.ctx, op.token);
+        if (!out)
+            *op_at(r, kept++) = op;
     }
     r->n = kept;
     reads_advance(r);
@@ -253,12 +262,25 @@ static void cancel(struct reads *r, uint32_t pid, uint32_t tid, int all)
 
 void reads_drain(struct reads *r, uint32_t pid, uint32_t tid)
 {
-    cancel(r, pid, tid, 0);
+    marks_clear(r->marks, pid, tid);
+    cancel(r, pid, tid, 0, 0);
 }
 
 void reads_exit(struct reads *r, uint32_t pid)
 {
-    cancel(r, pid, 0, 1);
+    marks_clear_process(r->marks, pid);
+    cancel(r, pid, 0, 1, 0);
+}
+
+void reads_raise(struct reads *r, uint32_t pid, uint32_t tid)
+{
+    marks_set(r->marks, pid, tid);
+    cancel(r, pid, tid, 0, 1);
+}
+
+void reads_clear(struct reads *r, uint32_t pid, uint32_t tid)
+{
+    marks_clear(r->marks, pid, tid);
 }
 
 void reads_counts(const struct reads *r, uint32_t *waiting, int *editing, int32_t *rest)

@@ -36,10 +36,23 @@
  *    a length above 0, which returns 0 bytes; the next read waits for a new
  *    line (the console does not stay at end of file).
  *
- * Every deferred read is answered (fn.answer_line, fn.answer_key) or dropped
- * (fn.drop) exactly once, and leaves the queue at that moment. After
- * reads_drain or reads_exit the core never writes into the window of a
- * dropped read again (D-223).
+ * Every deferred read is answered (fn.answer_line, fn.answer_key,
+ * fn.answer_interrupted) or dropped (fn.drop) exactly once, and leaves the
+ * queue at that moment. After reads_drain or reads_exit the core never
+ * writes into the window of a dropped read again (D-223).
+ *
+ * Interruption (Spec H10, H10d, section 3; D-348, 4 and 6), with the marks
+ * of lib/marks/:
+ *  - reads_raise sets the mark of the thread and answers its read in the
+ *    queue, if any, with INTERRUPTED. The line that read was editing is
+ *    dropped (D-347, 7); the keys still in the queue of the session are
+ *    kept, in order [PROV]; the line of a read of another thread goes on.
+ *  - A request that can finish at once gives its result: a line read with a
+ *    rest, a key read with a key and an empty queue of reads. One that would
+ *    wait and finds the mark answers INTERRUPTED at once. [PROV] A marked
+ *    line read with no rest does not start editing: it takes no key from the
+ *    queue of the session, even if those keys hold a whole line.
+ *  - The mark dies with reads_clear, reads_drain and reads_exit.
  */
 
 #pragma once
@@ -47,6 +60,7 @@
 #include <stdint.h>
 
 #include "line.h"
+#include "marks.h"
 #include "os_tipos.h"
 #include "textses.h"
 
@@ -80,6 +94,9 @@ struct reads_fn {
     void (*answer_key)(void *ctx, uint64_t token, const struct textses_tecla *t);
     /* Frees the token without answering (D-200). */
     void (*drop)(void *ctx, uint64_t token);
+    /* Answers a deferred read of kind READS_LINE or READS_KEY with
+     * INTERRUPTED (Spec H10, H10d). */
+    void (*answer_interrupted)(void *ctx, uint64_t token, uint32_t kind);
     /* Echo and column of the engine. */
     struct line_fn line;
 };
@@ -95,9 +112,11 @@ struct reads {
     int has_rest;           /* a finished line is in the rest, maybe of 0 bytes */
     int busy;               /* reads_advance is running (echo may call it again) */
     struct reads_fn fn;
+    struct marks *marks;    /* interruption marks of the server (Spec H10, H10d) */
 };
 
-void reads_init(struct reads *r, struct reads_op *ops, uint32_t max_ops, const struct reads_fn *fn);
+void reads_init(struct reads *r, struct reads_op *ops, uint32_t max_ops, const struct reads_fn *fn,
+                struct marks *marks);
 
 /*
  * Delivery rule of io.read for a finished line of n bytes (without CR): the
@@ -113,8 +132,9 @@ uint32_t reads_deliver_io_read(const uint8_t *b, uint32_t n, uint8_t *rest);
  * of the API (at most LINE_CAP). continuation: the chunk is not the first of
  * the call, so it never waits (D-296, 2): it takes what the rest has, or 0.
  * OS_OK with *n bytes in buf, or *deferred = 1 (the reply comes from
- * fn.answer_line). OS_IO_ERROR: no free record or token (cannot happen with
- * the bank sized for every thread).
+ * fn.answer_line). OS_INTERRUPTED: it would wait and the thread is marked.
+ * OS_IO_ERROR: no free record or token (cannot happen with the bank sized
+ * for every thread).
  */
 enum os_status reads_line(struct reads *r, uint32_t pid, uint32_t tid, uint8_t *buf, uint32_t len, int window,
                           int continuation, uint32_t limit, uint32_t *n, int *deferred);
@@ -123,7 +143,7 @@ enum os_status reads_line(struct reads *r, uint32_t pid, uint32_t tid, uint8_t *
  * A key read: with wait = 0, *got = 1 and the key in *t if the queue of
  * reads is empty and the session has a key, else *got = 0. With wait = 1,
  * the same when it can be served at once; otherwise *deferred = 1 (the reply
- * comes from fn.answer_key). OS_IO_ERROR as reads_line.
+ * comes from fn.answer_key). OS_INTERRUPTED and OS_IO_ERROR as reads_line.
  */
 enum os_status reads_key(struct reads *r, uint32_t pid, uint32_t tid, int wait, struct textses_tecla *t, int *got,
                          int *deferred);
@@ -133,11 +153,20 @@ enum os_status reads_key(struct reads *r, uint32_t pid, uint32_t tid, int wait, 
  * echo) return at once; the running call goes on. */
 void reads_advance(struct reads *r);
 
-/* xfer.drain (D-223, 2): drops without answering the reads of (pid, tid). */
+/* xfer.drain (D-223, 2): drops without answering the reads of (pid, tid)
+ * and clears its mark. */
 void reads_drain(struct reads *r, uint32_t pid, uint32_t tid);
 
-/* proclife.exit: drops without answering the reads of the process pid. */
+/* proclife.exit: drops without answering the reads of the process pid and
+ * clears its marks. */
 void reads_exit(struct reads *r, uint32_t pid);
+
+/* interrupt.raise: marks (pid, tid) and answers its read in the queue, if
+ * any, with INTERRUPTED. */
+void reads_raise(struct reads *r, uint32_t pid, uint32_t tid);
+
+/* interrupt.clear: clears the mark of (pid, tid). */
+void reads_clear(struct reads *r, uint32_t pid, uint32_t tid);
 
 /* For the tests: reads waiting, whether a line is being edited, and the
  * bytes of the rest (-1 without a rest). */

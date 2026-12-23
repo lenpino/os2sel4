@@ -23,6 +23,10 @@ PROTOCOLO_CICLO = "proclife"
 # Spec ST: the time server is the only writer of the clock page (D-190).
 SERVIDOR_TIME = "time"
 OP_ALARMA = "alarm"  # time.alarm (SM, R1; D-218)
+# Spec H10, H10d (D-348, rule 1 of section 2): text.break_subscribe; console
+# signals each subscriber server with KAL42_NOTIFY_BREAK.
+SERVICIO_TEXT = "text"
+OP_RUPTURA = "break_subscribe"
 PROTOCOLO_XFER = "xfer"  # Spec S11: drain of the transfer windows (D-223)
 PROTOCOLO_FILES = "files"   # Spec H7, R1 (D-289): the holds of the files server
 # Spec H7, R4 (D-296, 2): the only protocol whose operations an implementer may
@@ -2769,6 +2773,16 @@ def clientes_alarma(srv, servicios):
     return []
 
 
+def clientes_ruptura(srv, servicios):
+    """Names of the servers that may call text.break_subscribe (Spec H10, H10d; D-348), sorted by id."""
+    for svc in servicios:
+        if svc.nombre == SERVICIO_TEXT:
+            for op in svc.operaciones:
+                if op.nombre == OP_RUPTURA and op.callers is not None:
+                    return callers_servidores(op, srv)
+    return []
+
+
 # CSpace layout (E4): CNode of 2^CNODE_BITS slots (at least; amendment S5).
 POOL_MAX = 1024
 
@@ -2795,6 +2809,8 @@ def regiones_cspace(srv):
         ("NOTIFY_ALARM", 560, 560 + 15),
         # memory only: VSpace of every server with window = true, by id (Spec S11, D-222)
         ("WINDOW_VSPACE", 576, 576 + 15),
+        # console only: notification of every break client server, by id (Spec H10, H10d; D-348)
+        ("NOTIFY_BREAK", 592, 592 + 15),
         ("PROC", 1024, 1024 + p * 2 - 1),
         ("POOL", 2048, 2048 + POOL_MAX - 1),  # memory only
         ("DEFERRED", 3072, 3072 + DEFERRED_MAX - 1),  # bank of deferred replies (Spec S9, D-200)

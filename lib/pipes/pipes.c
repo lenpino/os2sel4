@@ -4,7 +4,7 @@
 
 void pipes_init(struct pipes *p, struct pipes_pipe *pipes, uint32_t max_pipes, struct pipes_ref *refs,
                 uint32_t max_refs, struct pipes_op *ops, uint32_t max_ops, uint8_t *espacio, uint8_t *bloque_usado,
-                uint32_t n_bloques, const struct pipes_fn *fn)
+                uint32_t n_bloques, const struct pipes_fn *fn, struct marks *marks)
 {
     uint32_t i;
 
@@ -18,6 +18,7 @@ void pipes_init(struct pipes *p, struct pipes_pipe *pipes, uint32_t max_pipes, s
     p->bloque_usado = bloque_usado;
     p->n_bloques = n_bloques;
     p->fn = *fn;
+    p->marks = marks;
     for (i = 0; i < max_pipes; i++) {
         pipes[i].gen = 0;
         pipes[i].usado = 0;
@@ -396,6 +397,9 @@ enum os_status pipes_escribir(struct pipes *p, uint32_t pid, uint32_t tid, os_ha
         *escritos = len;
         return OS_OK;
     }
+    /* It would wait: with the mark, INTERRUPTED and nothing written (Spec H10, H10d). */
+    if (marks_decide(p->marks, pid, tid, 0) == MARKS_INTERRUPTED)
+        return OS_INTERRUPTED;
     /* It waits (D-295, 5: what fits now, the rest later, behind the earlier writes). */
     if ((!ventana && len > PIPES_EN_LINEA) || (k = nueva_op(p, &ficha)) == p->max_ops)
         return OS_IO_ERROR;
@@ -447,6 +451,8 @@ enum os_status pipes_leer(struct pipes *p, uint32_t pid, uint32_t tid, os_handle
     /* Empty: end of data without writers; a continuation chunk never waits (D-296, 2). */
     if (pp->cuenta[PIPES_ESCRITURA] == 0 || continuacion)
         return OS_OK;
+    if (marks_decide(p->marks, pid, tid, 0) == MARKS_INTERRUPTED)
+        return OS_INTERRUPTED;
     if ((!ventana && len > PIPES_EN_LINEA) || (k = nueva_op(p, &ficha)) == p->max_ops)
         return OS_IO_ERROR;
     op = &p->ops[k];
@@ -467,8 +473,10 @@ enum os_status pipes_leer(struct pipes *p, uint32_t pid, uint32_t tid, os_handle
 
 /* --- Drain and exit --------------------------------------------------------------------- */
 
-/* Drops (no reply) the operations of pid, of thread tid or of any thread with todos. */
-static void descartar_ops(struct pipes *p, uint32_t pid, uint32_t tid, int todos)
+/* Takes the operations of pid, of thread tid or of any thread with todos out
+ * of their queues: dropped without a reply, or answered INTERRUPTED with
+ * interrumpir. */
+static void descartar_ops(struct pipes *p, uint32_t pid, uint32_t tid, int todos, int interrumpir)
 {
     uint32_t k;
 
@@ -479,7 +487,10 @@ static void descartar_ops(struct pipes *p, uint32_t pid, uint32_t tid, int todos
         if (!op->usada || op->pid != pid || (!todos && op->tid != tid))
             continue;
         i = op->pipe;
-        p->fn.descartar(p->fn.ctx, op->ficha);
+        if (interrumpir)
+            p->fn.interrumpida(p->fn.ctx, op->ficha, op->lado, op->hecho);
+        else
+            p->fn.descartar(p->fn.ctx, op->ficha);
         cerrar_op(p, k);
         /* The written bytes stay; the next write may go on, or the end may have closed. */
         avanzar(p, i);
@@ -489,13 +500,26 @@ static void descartar_ops(struct pipes *p, uint32_t pid, uint32_t tid, int todos
 
 void pipes_drenar(struct pipes *p, uint32_t pid, uint32_t tid)
 {
-    descartar_ops(p, pid, tid, 0);
+    marks_clear(p->marks, pid, tid);
+    descartar_ops(p, pid, tid, 0, 0);
 }
 
 void pipes_salir(struct pipes *p, os_procid_t proc)
 {
-    descartar_ops(p, os_procid_index(proc), 0, 1);
+    marks_clear_process(p->marks, os_procid_index(proc));
+    descartar_ops(p, os_procid_index(proc), 0, 1, 0);
     pipes_soltar_todo(p, proc);
+}
+
+void pipes_raise(struct pipes *p, uint32_t pid, uint32_t tid)
+{
+    marks_set(p->marks, pid, tid);
+    descartar_ops(p, pid, tid, 0, 1);
+}
+
+void pipes_clear(struct pipes *p, uint32_t pid, uint32_t tid)
+{
+    marks_clear(p->marks, pid, tid);
 }
 
 void pipes_cuentas(const struct pipes *p, uint32_t *pipes, uint32_t *refs, uint32_t *ops, uint32_t *bloques)

@@ -83,6 +83,10 @@ add_library(os2bloque STATIC os2bloque/os2bloque.c)
 target_include_directories(os2bloque PUBLIC os2bloque)
 add_library(os2hijos STATIC os2hijos/os2hijos.c)
 target_include_directories(os2hijos PUBLIC os2hijos)
+# Interruption marks of the neutral servers (Spec H10, H10d, section 3;
+# D-348, 4): shared by the cores of console, pipes and time. Neutral.
+add_library(kal42_marks STATIC marks/marks.c)
+target_include_directories(kal42_marks PUBLIC marks)
 # Pure core of the text session (Spec H6, R4; D-263): neutral, no symbols.
 add_library(textses STATIC textses/textses.c)
 target_include_directories(textses PUBLIC textses)
@@ -94,7 +98,7 @@ os2sel4_arch_dir(${CMAKE_CURRENT_SOURCE_DIR}/consola CONSOLA_LIB_ARCH)
 add_library(kal42_consola STATIC consola/consola.c consola/celdas.c consola/line.c consola/reads.c
     ${CONSOLA_LIB_ARCH}/set1.c)
 target_include_directories(kal42_consola PUBLIC consola ${CONSOLA_LIB_ARCH} ${OS2SEL4_GEN}/include)
-target_link_libraries(kal42_consola PUBLIC textses)
+target_link_libraries(kal42_consola PUBLIC textses kal42_marks)
 
 # Private mutex semaphores of the OS/2 personality (Spec SM, R2; D-216 to
 # D-219, D-246): the OS/2 server. Neutral code.
@@ -156,6 +160,7 @@ target_link_libraries(kal42_files PUBLIC kal42_objref)
 # deferred operations, standalone C, tested in the host (test/pipes/).
 add_library(kal42_pipes STATIC pipes/pipes.c)
 target_include_directories(kal42_pipes PUBLIC pipes ${OS2SEL4_GEN}/include)
+target_link_libraries(kal42_pipes PUBLIC kal42_marks)
 
 # Client route cache (Spec S8, R7; D-123): monitor and native processes.
 add_library(kal42_objclient STATIC objclient/objclient.c)
@@ -231,7 +236,7 @@ function(os2sel4_cpio)
     set(OS2SEL4_CPIO_OBJECT ${CMAKE_CURRENT_BINARY_DIR}/archive_4k.o PARENT_SCOPE)
 endfunction()
 
-foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos textses os2sem os2term
+foreach(lib kal42_rt kal42_boot kal42_sel4arch kal42_transport kal42_call kal42_srvloop kal42_uart kal42_clock kal42_epoch os2sel4_os2tick os2name os2bloque os2hijos kal42_marks textses os2sem os2term
         os2sel4_clients
         os2sel4_guestmem os2sel4_os2mem kal42_objref kal42_files kal42_pipes kal42_consola kal42_objclient os2sel4_lx os2sel4_os2exec
         os2sel4_os2exec_sel4)

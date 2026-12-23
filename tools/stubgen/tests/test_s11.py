@@ -98,14 +98,14 @@ class Xfer(unittest.TestCase):
     """Spec S11, R2 (D-223): xfer, proclife and the place of memory in proclife."""
 
     def test_window_sin_xfer(self):
-        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]',
-                                     'implements = ["io", "objref", "proclife"]'))
+        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife", "interrupt"]',
+                                     'implements = ["io", "objref", "proclife", "interrupt"]'))
         self.assertEqual(codigo, 1)
         self.assertIn("implementa xfer", err)
 
     def test_window_sin_proclife(self):
-        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 3               # before memory (Spec S11, D-223)\n',
-                                     'implements = ["io", "objref", "xfer"]\n'))
+        codigo, err, _, _ = generar(("idl/servers.toml", 'implements = ["io", "objref", "xfer", "proclife", "interrupt"]\nexit_order = 3               # before memory (Spec S11, D-223)\n',
+                                     'implements = ["io", "objref", "xfer", "interrupt"]\n'))
         self.assertEqual(codigo, 1)
         self.assertIn("implementa proclife", err)
 

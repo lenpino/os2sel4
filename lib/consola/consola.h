@@ -18,6 +18,15 @@
  *
  * Neutral C: no seL4, no OS/2 header, no device. The backends and their
  * registers live in the server and in arch/ (D-181).
+ *
+ * Break key (Spec H10, H10d, section 2, rule 1; D-348). With a subscribed
+ * server (text.break_subscribe), Ctrl+C does not enter the queue: the byte
+ * 0x03 of a terminal and the key event with character 0x03 (Ctrl and C of
+ * PS/2) are counted for the subscriber, which the router notifies through
+ * the function of struct consola_break, at once, before the keys still in
+ * the queue are read. Without a subscriber, nothing changes: the key event
+ * 0x03 enters the queue and the terminal translator drops the byte 0x03, as
+ * before (D-310). The event is neutral: it knows no signal.
  */
 
 #pragma once
@@ -56,6 +65,17 @@ struct consola {
     uint32_t activa;
     const struct consola_salida *const *salidas;
     uint32_t n_salidas;
+    struct consola_break *brk;   /* 0: the image has no break key (Spec H10, H10d) */
+};
+
+/* Break key: the subscribed server (id + 1; 0 = none) and the keys counted
+ * for it since its last take. notify is called with the server id for every
+ * break key counted. */
+struct consola_break {
+    uint32_t subscriber;
+    uint32_t count;
+    void (*notify)(void *ctx, uint32_t server);
+    void *ctx;
 };
 
 /* n_sesiones and n_salidas must be at least 1; the active session is the
@@ -79,3 +99,20 @@ struct consola_res consola_dibujar(const struct consola *c, const char *donde);
 void consola_entrada_terminal(const struct consola *c, const uint8_t *p, uint32_t n, uint64_t ms);
 /* A neutral key event (D-309, 4). */
 void consola_entrada_tecla(const struct consola *c, const struct textses_tecla *t);
+
+/* --- Break key (Spec H10, H10d) ------------------------------------------------------ */
+
+/* Gives the router its break state, empty, with the function that notifies
+ * the subscriber. */
+void consola_break_init(struct consola *c, struct consola_break *b, void (*notify)(void *ctx, uint32_t server),
+                        void *ctx);
+
+/* text.break_subscribe: on = 1 subscribes server (replacing another one,
+ * whose count is dropped); on = 0 ends the subscription of server, if it is
+ * the subscriber. */
+void consola_break_subscribe(struct consola *c, uint32_t server, int on);
+
+/* text.break_take: 0 and the keys counted since the last take in *count,
+ * which starts again from 0, and the active session in *session; -1 if
+ * server is not the subscriber. */
+int consola_break_take(struct consola *c, uint32_t server, uint32_t *count, uint32_t *session);

@@ -3,7 +3,8 @@
  * order, cancellation, proclife and full queue. Since Spec S13 (R3; D-252),
  * the drop of the wait of a thread stopped for good, against a model of the
  * bank of deferred replies: every token leaves the bank exactly once, by a
- * reply or by a drop, and drop never answers.
+ * reply or by a drop, and drop never answers. Since Spec H10, H10d (D-348,
+ * 4): the decision of a wait and the life of the mark (lib/marks/).
  */
 
 #include "plazos.h"
@@ -18,6 +19,8 @@ int prueba_checks;
 
 static struct plazo mem[8];
 static struct plazos q;
+static uint8_t marks_mem[16 * 16];
+static struct marks marks;
 
 static struct plazo plazo(uint64_t vence, uint32_t kind, uint32_t pid, uint32_t tid, uint64_t ficha)
 {
@@ -190,11 +193,12 @@ static void reiniciar_banco(void)
         banco[i] = 0;
     respondidas = soltadas = dobles = 0;
     plazos_init(&q, mem, 8);
+    marks_init(&marks, marks_mem, 16, 16);
 }
 
 static uint32_t descartar(uint32_t pid, uint32_t tid)
 {
-    return plazos_descartar_hilo(&q, SERVIDOR, pid, tid, soltar, &banco);
+    return plazos_descartar_hilo(&q, &marks, SERVIDOR, pid, tid, soltar, &banco);
 }
 
 /* A thread stopped while it sleeps: its wait leaves without an answer; the others stay. */
@@ -427,6 +431,67 @@ static void sonda_limite(void)
     CHECK_EQ(err, 7);
 }
 
+/* --- Interruption (Spec H10, H10d, section 3) -------------------------------------------- */
+
+static void interrupt_decision(void)
+{
+    reiniciar_banco();
+    /* No mark: a reached deadline answers at once, a later one waits. */
+    CHECK_EQ(plazos_decidir(&marks, SERVIDOR, OS2, 7, 1, 100, 100), MARKS_ANSWER);
+    CHECK_EQ(plazos_decidir(&marks, SERVIDOR, OS2, 7, 1, 101, 100), MARKS_WAIT);
+    /* With the mark: a reached deadline still answers OK; a later one is interrupted. */
+    marks_set(&marks, 7, 1);
+    CHECK_EQ(plazos_decidir(&marks, SERVIDOR, OS2, 7, 1, 100, 100), MARKS_ANSWER);
+    CHECK_EQ(plazos_decidir(&marks, SERVIDOR, OS2, 7, 1, 101, 100), MARKS_INTERRUPTED);
+    CHECK_EQ(plazos_decidir(&marks, SERVIDOR, OS2, 7, 2, 101, 100), MARKS_WAIT);
+    /* A server with the same pid and tid is never marked. */
+    CHECK_EQ(plazos_decidir(&marks, SERVIDOR, SERVIDOR, 7, 1, 101, 100), MARKS_WAIT);
+}
+
+static void interrupt_raise(void)
+{
+    struct plazo p;
+
+    /* A waiting thread leaves the queue for its INTERRUPTED; the other waits stay. */
+    reiniciar_banco();
+    esperar(5000, 7, 1, 1);
+    esperar(6000, 7, 2, 2);
+    CHECK_EQ(plazos_raise(&q, &marks, SERVIDOR, 7, 1, &p), 1);
+    CHECK_EQ(p.ficha, 1);
+    responder(p.ficha);
+    CHECK_EQ(plazos_raise(&q, &marks, SERVIDOR, 7, 1, &p), 0);   /* nothing left: only the mark */
+    CHECK_EQ(marks_test(&marks, 7, 1), 1);
+    while (plazos_sacar_vencido(&q, 9000, &p))
+        responder(p.ficha);
+    CHECK_EQ(respondidas, 2);
+    CHECK_EQ(dobles, 0);
+    /* The life of the mark: clear, drop (end of the thread) and exit. */
+    plazos_clear(&marks, 7, 1);
+    CHECK_EQ(marks_count(&marks), 0);
+    plazos_raise(&q, &marks, SERVIDOR, 7, 1, &p);
+    descartar(7, 1);
+    CHECK_EQ(marks_count(&marks), 0);
+    plazos_raise(&q, &marks, SERVIDOR, 7, 1, &p);
+    plazos_raise(&q, &marks, SERVIDOR, 7, 3, &p);
+    esperar(100, 7, 2, 3);
+    CHECK_EQ(plazos_salir(&q, &marks, SERVIDOR, 7, soltar, &banco), 1);
+    CHECK_EQ(marks_count(&marks), 0);
+    CHECK_EQ(retenidas(), 0);
+    /* raise against drop, in both orders: one end for the wait. */
+    reiniciar_banco();
+    esperar(5000, 7, 1, 1);
+    CHECK_EQ(plazos_raise(&q, &marks, SERVIDOR, 7, 1, &p), 1);
+    responder(p.ficha);
+    CHECK_EQ(descartar(7, 1), 0);
+    CHECK_EQ(marks_count(&marks), 0);
+    reiniciar_banco();
+    esperar(5000, 7, 1, 1);
+    CHECK_EQ(descartar(7, 1), 1);
+    CHECK_EQ(plazos_raise(&q, &marks, SERVIDOR, 7, 1, &p), 0);
+    CHECK_EQ(marks_count(&marks), 1);
+    CHECK_EQ(dobles, 0);
+}
+
 int main(void)
 {
     PRUEBA(orden);
@@ -442,5 +507,7 @@ int main(void)
     PRUEBA(sonda_rearme);
     PRUEBA(sonda_tope);
     PRUEBA(sonda_limite);
+    PRUEBA(interrupt_decision);
+    PRUEBA(interrupt_raise);
     return PRUEBA_FIN();
 }

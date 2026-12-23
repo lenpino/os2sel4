@@ -29,7 +29,7 @@ static uint8_t espacio[BLOQUES * PIPES_BLOQUE];
 static uint8_t usado[BLOQUES];
 static struct pipes P;
 
-enum { EMITIDA = 1, RESPONDIDA, DESCARTADA };
+enum { EMITIDA = 1, RESPONDIDA, DESCARTADA, INTERRUMPIDA };
 
 static struct {
     uint32_t estado;      /* EMITIDA, RESPONDIDA or DESCARTADA */
@@ -83,13 +83,28 @@ static void f_descartar(void *ctx, uint64_t ficha)
     fichas[ficha].estado = DESCARTADA;
 }
 
-static const struct pipes_fn FN = { 0, f_diferir, f_escritura, f_lectura, f_descartar };
+/* Spec H10, H10d: INTERRUPTED, with the bytes a write already copied. */
+static void f_interrumpida(void *ctx, uint64_t ficha, uint32_t lado, uint32_t escritos)
+{
+    (void)ctx;
+    (void)lado;
+    CHECK(ficha >= 1 && ficha <= n_fichas);
+    fichas[ficha].veces++;
+    fichas[ficha].estado = INTERRUMPIDA;
+    fichas[ficha].st = OS_INTERRUPTED;
+    fichas[ficha].n = escritos;
+}
+
+static const struct pipes_fn FN = { 0, f_diferir, f_escritura, f_lectura, f_descartar, f_interrumpida };
+static uint8_t marks_mem[8 * 16];
+static struct marks marks;
 
 static os_procid_t pa, pb;   /* PID index 3 and 4 */
 
 static void preparar(void)
 {
-    pipes_init(&P, pipes_v, MAX_PIPES, refs_v, MAX_REFS, ops_v, MAX_OPS, espacio, usado, BLOQUES, &FN);
+    marks_init(&marks, marks_mem, 8, 16);
+    pipes_init(&P, pipes_v, MAX_PIPES, refs_v, MAX_REFS, ops_v, MAX_OPS, espacio, usado, BLOQUES, &FN, &marks);
     memset(fichas, 0, sizeof fichas);
     n_fichas = 0;
     sin_fichas = 0;
@@ -643,6 +658,111 @@ static void bloques_y_justos(void)
     todo_cerrado();
 }
 
+/* --- Interruption (Spec H10, H10d, section 3; D-348, 4) ------------------------------ */
+
+static void interrupt_waiting(void)
+{
+    uint8_t dst[8];
+    uint32_t n;
+    int dif;
+
+    /* A waiting read: INTERRUPTED with 0 bytes, once; it leaves the queue. */
+    preparar();
+    crear(4);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(dif, 1);
+    pipes_raise(&P, 3, 1);
+    CHECK_EQ(fichas[1].estado, INTERRUMPIDA);
+    CHECK_EQ(fichas[1].n, 0);
+    pipes_raise(&P, 3, 1);
+    todo_cerrado();
+    /* Data written after it stays for the next read (guarantee 4). */
+    CHECK_EQ(escribir(3, 2, 11, "ab", 2, 0, &n, &dif), OS_OK);
+    pipes_clear(&P, 3, 1);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(n, 2);
+    /* A write that waits: INTERRUPTED with the bytes it copied, which stay. */
+    preparar();
+    crear(4);
+    CHECK_EQ(escribir(3, 1, 11, "abcdef", 6, 0, &n, &dif), OS_OK);
+    CHECK_EQ(dif, 1);
+    pipes_raise(&P, 3, 1);
+    CHECK_EQ(fichas[1].estado, INTERRUMPIDA);
+    CHECK_EQ(fichas[1].n, 4);
+    todo_cerrado();
+    CHECK_EQ(pipes_leer(&P, 3, 2, H(10), dst, 8, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(n, 4);
+    CHECK(memcmp(dst, "abcd", 4) == 0);
+    /* The operation of another thread stays. */
+    preparar();
+    crear(4);
+    CHECK_EQ(pipes_leer(&P, 3, 2, H(10), dst, 4, 0, 0, &n, &dif), OS_OK);
+    pipes_raise(&P, 3, 1);
+    CHECK_EQ(fichas[1].estado, EMITIDA);
+}
+
+static void interrupt_on_arrival(void)
+{
+    uint8_t dst[8];
+    uint32_t n;
+    int dif;
+
+    /* With the mark: a read or a write that would wait answers INTERRUPTED
+     * at once with nothing done; one that can finish gives its result. */
+    preparar();
+    crear(4);
+    pipes_raise(&P, 3, 1);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 0, &n, &dif), OS_INTERRUPTED);
+    CHECK_EQ(dif, 0);
+    CHECK_EQ(n_fichas, 0);
+    CHECK_EQ(escribir(3, 1, 11, "ab", 2, 0, &n, &dif), OS_OK);
+    CHECK_EQ(n, 2);
+    CHECK_EQ(escribir(3, 1, 11, "cdef", 4, 0, &n, &dif), OS_INTERRUPTED);
+    CHECK_EQ(n, 0);
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 8, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(n, 2);   /* the interrupted write copied nothing */
+    /* A continuation never waits; another thread is not marked. */
+    CHECK_EQ(pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 1, &n, &dif), OS_OK);
+    CHECK_EQ(pipes_leer(&P, 3, 2, H(10), dst, 4, 0, 0, &n, &dif), OS_OK);
+    CHECK_EQ(dif, 1);
+}
+
+static void interrupt_life_of_the_mark(void)
+{
+    uint8_t dst[8];
+    uint32_t n;
+    int dif;
+
+    preparar();
+    crear(4);
+    pipes_raise(&P, 3, 1);
+    pipes_raise(&P, 3, 2);
+    pipes_clear(&P, 3, 1);
+    CHECK_EQ(marks_count(&marks), 1);
+    pipes_drenar(&P, 3, 2);
+    CHECK_EQ(marks_count(&marks), 0);
+    pipes_raise(&P, 3, 1);
+    pipes_salir(&P, pa);
+    CHECK_EQ(marks_count(&marks), 0);
+    /* raise against xfer.drain, in both orders. */
+    preparar();
+    crear(4);
+    pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 0, &n, &dif);
+    pipes_raise(&P, 3, 1);
+    pipes_drenar(&P, 3, 1);
+    CHECK_EQ(fichas[1].estado, INTERRUMPIDA);
+    CHECK_EQ(marks_count(&marks), 0);
+    todo_cerrado();
+    preparar();
+    crear(4);
+    pipes_leer(&P, 3, 1, H(10), dst, 4, 0, 0, &n, &dif);
+    pipes_drenar(&P, 3, 1);
+    pipes_raise(&P, 3, 1);
+    CHECK_EQ(fichas[1].estado, DESCARTADA);
+    CHECK_EQ(marks_count(&marks), 1);
+    todo_cerrado();
+}
+
 int main(void)
 {
     creacion();
@@ -659,6 +779,9 @@ int main(void)
     banco_lleno();
     bordes();
     bloques_y_justos();
+    interrupt_waiting();
+    interrupt_on_arrival();
+    interrupt_life_of_the_mark();
     printf("%d comprobaciones, %d fallas\n", prueba_checks, prueba_fallas);
     return prueba_fallas != 0;
 }

@@ -108,6 +108,27 @@ static void avisos_de_alarma(struct tarea *t)
 }
 
 /*
+ * Notification of every server that may call text.break_subscribe in the
+ * CNode of console, with bit KAL42_NOTIFY_BREAK (Spec H10, H10d; D-348, rule
+ * 1 of section 2): console signals the subscribed one when it sees the break
+ * key. The servers come from the callers of the operation (break_client of
+ * the boot table).
+ */
+static void avisos_de_ruptura(struct tarea *t)
+{
+    unsigned k;
+
+    for (k = 0; k < GEN_BOOT_NSERVERS; k++) {
+        if (!gen_boot_servers[k].break_client)
+            continue;
+        if (seL4_CNode_Mint(t->cnode, GEN_SLOT_NOTIFY_BREAK(gen_boot_servers[k].id), t->cnode_bits,
+                            seL4_CapInitThreadCNode, servidores[k].ntfn, ROOT_DEPTH,
+                            seL4_CapRights_new(0, 0, 0, 1), KAL42_NOTIFY_BREAK) != seL4_NoError)
+            detener("avisos de ruptura de console");
+    }
+}
+
+/*
  * Handler of the interrupt of servers.toml in GEN_SLOT_IRQ of server i (Spec
  * ST): it signals the notification of the server with KAL42_NOTIFY_IRQ.
  */
@@ -233,6 +254,8 @@ static void arrancar_servidor(seL4_BootInfo *bi, unsigned i)
         avisos_de_proc(t);
     if (srv->id == GEN_SERVER_TIME)
         avisos_de_alarma(t);
+    if (srv->id == GEN_SERVER_CONSOLE)
+        avisos_de_ruptura(t);
     /* Memory slot 6: VSpace of the personality (amendment S5, D-82). */
     if ((srv->pool_percent != 0 || srv->personality) && copiar_vspace_personalidad() != seL4_NoError)
         detener("VSpace de la personalidad en memoria");

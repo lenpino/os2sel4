@@ -107,8 +107,8 @@ class Defers(unittest.TestCase):
 
     def test_sin_implementar_io(self):
         # The console, which defers io.read since H10c, without io among its protocols.
-        codigo, err, _ = generar((SERVERS, 'implements = ["io", "objref", "xfer", "proclife"]\nexit_order = 3',
-                                  'implements = ["objref", "xfer", "proclife"]\nexit_order = 3'))
+        codigo, err, _ = generar((SERVERS, 'implements = ["io", "objref", "xfer", "proclife", "interrupt"]\nexit_order = 3',
+                                  'implements = ["objref", "xfer", "proclife", "interrupt"]\nexit_order = 3'))
         self.assertEqual(codigo, 1)
         self.assertIn("«io.read»: el servidor no implementa io", err)
 

@@ -32,11 +32,13 @@
 #include "arch.h"
 #include "clock.h"
 #include "gen_cspace.h"
+#include "gen_interrupt_demux.h"
 #include "gen_proclife_demux.h"
 #include "gen_task_client.h"
 #include "gen_time_demux.h"
 #include "kal42_boot.h"
 #include "late.h"
+#include "marks.h"
 #include "plazos.h"
 #include "srvloop.h"
 #include "transport_sel4.h"
@@ -61,6 +63,9 @@ static struct plazo memoria_plazos[GEN_DEFERRED_SLOTS_TIME];
 static struct plazos plazos;
 static struct alarmas alarmas;   /* SM, R1: one slot per client server (D-218) */
 static struct late late;         /* I-8: diagnosis only */
+/* Spec H10, H10d (D-348, 4): the interruption marks of the waits. */
+static uint8_t marcas_mem[GEN_MAX_TASKS * GEN_MAX_THREADS];
+static struct marks marcas;
 
 static void error_seL4(const char *donde, seL4_Error err)
 {
@@ -279,16 +284,23 @@ static void despertar(void)
 
 /*
  * Defers the request in progress until vence. A deadline already reached
- * answers at once (OK, without deferring); a full queue or bank answers
- * QUOTA_EXCEEDED.
+ * answers at once (OK, without deferring); a marked thread answers
+ * INTERRUPTED at once (Spec H10, H10d; plazos_decidir); a full queue or bank
+ * answers QUOTA_EXCEEDED.
  */
 static enum os_status esperar(const struct gen_caller *caller, uint32_t op, uint64_t vence)
 {
     struct plazo p;
     gen_token_t ficha;
 
-    if (vence <= ahora_ns())
+    switch (plazos_decidir(&marcas, GEN_KIND_SERVER, caller->kind, caller->pid, caller->tid, vence, ahora_ns())) {
+    case MARKS_ANSWER:
         return OS_OK;
+    case MARKS_INTERRUPTED:
+        return OS_INTERRUPTED;
+    case MARKS_WAIT:
+        break;
+    }
     ficha = plazos_hay_lugar(&plazos) ? (op == OP_WAIT_UNTIL ? gen_time_wait_until_defer(caller)
                                                              : gen_time_wait_for_defer(caller))
                                       : 0;
@@ -355,7 +367,7 @@ static void soltar(void *ctx, uint64_t ficha)
 enum os_status kal42_ipc_time_drop(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     (void)caller;
-    if (plazos_descartar_hilo(&plazos, GEN_KIND_SERVER, os_procid_index(proc), tid, soltar, 0) == 0)
+    if (plazos_descartar_hilo(&plazos, &marcas, GEN_KIND_SERVER, os_procid_index(proc), tid, soltar, 0) == 0)
         return OS_NOT_FOUND;
     programar(LATE_ORIGIN_DROP);
     return OS_OK;
@@ -401,19 +413,37 @@ void gen_status_undeclared(uint32_t label, uint32_t status)
 }
 #endif
 
-/* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer);
- * drops every wait of the process without answering. Idempotent. */
-enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+/*
+ * interrupt (Spec H10, H10d, section 3; D-348, 4): only the personality
+ * (callers, checked by the demultiplexer). raise marks the thread and answers
+ * its wait INTERRUPTED; clear ends the mark. The rules are in plazos.h.
+ */
+enum os_status kal42_ipc_interrupt_raise(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
 {
     struct plazo p;
-    int alguno = 0;
 
     (void)caller;
-    while (plazos_quitar_proceso(&plazos, GEN_KIND_SERVER, os_procid_index(proc), &p)) {
-        gen_defer_drop(p.ficha);
-        alguno = 1;
+    if (plazos_raise(&plazos, &marcas, GEN_KIND_SERVER, os_procid_index(proc), tid, &p)) {
+        responder(&p, OS_INTERRUPTED);
+        programar(LATE_ORIGIN_CANCEL);
     }
-    if (alguno)
+    return OS_OK;
+}
+
+enum os_status kal42_ipc_interrupt_clear(const struct gen_caller *caller, os_procid_t proc, uint32_t tid)
+{
+    (void)caller;
+    plazos_clear(&marcas, os_procid_index(proc), tid);
+    return OS_OK;
+}
+
+/* proclife.exit (Spec S9; D-198): only proc (checked by the demultiplexer);
+ * drops every wait of the process without answering and, since H10d, its
+ * marks. Idempotent. */
+enum os_status kal42_ipc_proclife_exit(const struct gen_caller *caller, os_procid_t proc)
+{
+    (void)caller;
+    if (plazos_salir(&plazos, &marcas, GEN_KIND_SERVER, os_procid_index(proc), soltar, 0) != 0)
         programar(LATE_ORIGIN_EXIT);
     return OS_OK;
 }
@@ -430,11 +460,13 @@ void srv_notify(uint64_t bits)
 static const struct srv_service servicios[] = {
     { 14, gen_time_demux },
     { 13, gen_proclife_demux },
+    { 20, gen_interrupt_demux },
 };
 
 int main(void)
 {
     plazos_init(&plazos, memoria_plazos, GEN_DEFERRED_SLOTS_TIME);
+    marks_init(&marcas, marcas_mem, GEN_MAX_TASKS, GEN_MAX_THREADS);
     alarmas_init(&alarmas);
     late_init(&late, LATE_THRESHOLD_NS);
     srv_defer_init(GEN_DEFERRED_SLOTS_TIME);

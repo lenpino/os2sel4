@@ -5,12 +5,18 @@
  * badge), the operation that deferred it and its token (D-200). The entries
  * stay sorted by deadline; equal deadlines keep their arrival order.
  * Capacity: max_tasks × max_threads of servers.toml.
+ *
+ * Interruption (Spec H10, H10d, section 3; D-348, 4 and its precision of 23
+ * December 2026): the decision of a wait and the life of the mark live here,
+ * with the marks of lib/marks/, not in time.c. Waits of servers are never
+ * marked (their pid is a server id).
  */
 
 #pragma once
 
 #include <stdint.h>
 
+#include "marks.h"
 #include "os_tipos.h"
 
 struct plazo {
@@ -51,10 +57,32 @@ int plazos_quitar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, u
 /*
  * time.drop (Spec S13, R3; D-252): every wait of thread tid of process pid (a
  * caller that is not a server) leaves the queue and then its token goes to
- * soltar, unanswered. Returns how many (0: none, NOT_FOUND).
+ * soltar, unanswered. Since H10d it also clears the mark of the thread (the
+ * end of the thread). Returns how many (0: none, NOT_FOUND).
  */
-uint32_t plazos_descartar_hilo(struct plazos *q, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
+uint32_t plazos_descartar_hilo(struct plazos *q, struct marks *k, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
                                void (*soltar)(void *ctx, uint64_t ficha), void *ctx);
+
+/*
+ * The decision of a wait of the caller (kind, pid, tid) with deadline vence
+ * at ahora (Spec H10, H10d): MARKS_ANSWER if the deadline is reached (OK at
+ * once), MARKS_INTERRUPTED if the caller is marked, else MARKS_WAIT.
+ */
+enum marks_decision plazos_decidir(const struct marks *k, uint32_t kind_servidor, uint32_t kind, uint32_t pid,
+                                   uint32_t tid, uint64_t vence, uint64_t ahora);
+
+/* interrupt.raise: marks (pid, tid); 1 and its wait in *p, which the caller
+ * answers INTERRUPTED, or 0. */
+int plazos_raise(struct plazos *q, struct marks *k, uint32_t kind_servidor, uint32_t pid, uint32_t tid,
+                 struct plazo *p);
+
+/* interrupt.clear: clears the mark of (pid, tid). */
+void plazos_clear(struct marks *k, uint32_t pid, uint32_t tid);
+
+/* proclife.exit: clears the marks of pid and drops every wait of the process
+ * (not a server) without an answer, through soltar. Returns how many. */
+uint32_t plazos_salir(struct plazos *q, struct marks *k, uint32_t kind_servidor, uint32_t pid,
+                      void (*soltar)(void *ctx, uint64_t ficha), void *ctx);
 
 /* Takes out one wait of process pid (not a server): 1 and the entry in *p,
  * or 0 when none is left (proclife.exit). */

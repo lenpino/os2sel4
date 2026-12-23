@@ -25,13 +25,15 @@ protocol = true
 # Spec H9, H9c R2: CORRUPT, the chain of a FAT file is inconsistent and
 # nothing was written (D-334, 13); NO_MEMORY, a later chunk found no space
 # in the volume and the call ends partial (D-334, 14).
+# Spec H10, H10d (D-348, 4): INTERRUPTED, a write that waits or would wait
+# was interrupted (interrupt.raise); written counts what it already copied.
 [[op]]
 name = "write"
 id = 1
 reply = true
 route = "h"
 fragment = { sum = "written", total = "total", offset = "chunk_off" }
-errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR", "PEER_CLOSED", "CORRUPT", "NO_MEMORY"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "IO_ERROR", "PEER_CLOSED", "CORRUPT", "NO_MEMORY", "INTERRUPTED"]
 in = [
   { name = "h",   type = "handle" },
   { name = "buf", type = "bytes", max = 65536, window = true },
@@ -80,13 +82,15 @@ out = [
 # data (a pipe) waits only on the chunk of offset 0. An owner may defer it
 # (servers.toml, defers). CORRUPT (Spec H9, H9b R3; D-332, 3): a file whose
 # volume metadata are inconsistent (a broken chain of clusters).
+# INTERRUPTED (Spec H10, H10d; D-348, 4): a read that waits or would wait was
+# interrupted (interrupt.raise), with 0 bytes.
 [[op]]
 name = "read"
 id = 5
 reply = true
 route = "h"
 fragment = { sum = "n", total = "total", offset = "chunk_off" }
-errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR", "CORRUPT"]
+errors = ["INVALID_HANDLE", "ACCESS_DENIED", "NOT_SUPPORTED", "IO_ERROR", "CORRUPT", "INTERRUPTED"]
 in = [
   { name = "h", type = "handle" },
 ]

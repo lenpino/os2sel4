@@ -12,11 +12,12 @@ CC ?= gcc
 LIB := $(RAIZ)/lib/consola
 ARCH := $(LIB)/arch/x86_64
 TEXTSES := $(RAIZ)/lib/textses
+MARKS := $(RAIZ)/lib/marks
 
 SAN := -fsanitize=address,undefined -fno-sanitize-recover=all
-CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LIB) -I$(ARCH) -I$(TEXTSES) -I$(RAIZ)/test/host
+CFLAGS := -std=c11 -Wall -Wextra -Werror -O1 -g $(SAN) -I$(LIB) -I$(ARCH) -I$(TEXTSES) -I$(MARKS) -I$(RAIZ)/test/host
 AUTONOMO := -std=c11 -Wall -Wextra -Werror -ffreestanding -nostdlib -fno-builtin -fno-pic \
-	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(ARCH) -I$(TEXTSES)
+	-fno-tree-loop-distribute-patterns -I$(LIB) -I$(ARCH) -I$(TEXTSES) -I$(MARKS)
 
 CONSOLE := $(RAIZ)/servers/console
 FAKE := $(CURDIR)/arch/x86_64/fake
@@ -29,9 +30,10 @@ all: $(OUT)/test_consola $(OUT)/test_set1 $(OUT)/test_i8042 $(OUT)/test_line
 # these rules take the generated headers (os_tipos.h of reads.h): before the
 # fakes of test_i8042 they would hide its fake gen_cspace.h.
 $(OUT)/test_line: test_line.c $(LIB)/line.c $(LIB)/line.h $(LIB)/reads.c $(LIB)/reads.h $(TEXTSES)/textses.c \
-		$(TEXTSES)/textses.h
+		$(TEXTSES)/textses.h $(MARKS)/marks.c $(MARKS)/marks.h
 	@mkdir -p $(OUT)
-	$(CC) $(CFLAGS) -I$(GEN)/include -o $@ test_line.c $(LIB)/line.c $(LIB)/reads.c $(TEXTSES)/textses.c
+	$(CC) $(CFLAGS) -I$(GEN)/include -o $@ test_line.c $(LIB)/line.c $(LIB)/reads.c $(TEXTSES)/textses.c \
+		$(MARKS)/marks.c
 
 # Maintenance after H9, BUG-016: the PS/2 backend of console
 # (servers/console/arch/x86_64/i8042.c) with a fake port read, and the state
@@ -63,8 +65,9 @@ autonomia:
 	@$(CC) $(AUTONOMO) -I$(GEN)/include -O2 -c $(LIB)/line.c -o $(OUT)/line-autonomo.o
 	@$(CC) $(AUTONOMO) -I$(GEN)/include -O2 -c $(LIB)/reads.c -o $(OUT)/reads-autonomo.o
 	@$(CC) $(AUTONOMO) -O2 -c $(TEXTSES)/textses.c -o $(OUT)/textses-autonomo.o
+	@$(CC) $(AUTONOMO) -O2 -c $(MARKS)/marks.c -o $(OUT)/marks-autonomo.o
 	@ld -r -o $(OUT)/consola-textses.o $(OUT)/consola-autonomo.o $(OUT)/celdas-autonomo.o $(OUT)/set1-autonomo.o \
-		$(OUT)/line-autonomo.o $(OUT)/reads-autonomo.o $(OUT)/textses-autonomo.o
+		$(OUT)/line-autonomo.o $(OUT)/reads-autonomo.o $(OUT)/textses-autonomo.o $(OUT)/marks-autonomo.o
 	@u=$$(nm -u $(OUT)/consola-textses.o | awk '{print $$2}'); \
 	if [ -n "$$u" ]; then echo "autonomía (consola.c): símbolos externos: $$u"; exit 1; fi; \
 	echo "autonomía (consola.c): nm -u vacío"

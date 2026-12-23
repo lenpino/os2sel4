@@ -1,0 +1,45 @@
+# Interruption protocol (Spec H10, H10d, section 3; D-348, 4 and its
+# precision of 23 December 2026). Implemented by console, pipes and time
+# (servers.toml, implements); only the personality calls it (callers). A
+# neutral protocol: it knows no signal, focus or APIRET, and it can serve
+# native programs later; H10d gives it no native caller.
+#
+# Each server keeps one mark per thread slot of a process (lib/marks/). The
+# badge gives the server only the PID index, without its generation, so a
+# reused PID or slot inherits no mark because the personality clears it
+# before the reuse. The mark dies with clear, with the end of the thread
+# (xfer.drain; time.drop in time) and with proclife.exit.
+
+[service]
+name = "interrupt"
+id = 20
+protocol = true
+callers = ["personality"]
+
+# Sets the mark of thread tid of process proc. If that thread has a pending
+# call, the server takes it out of its queue and answers it INTERRUPTED,
+# exactly once. While the mark lives, a request of the thread that would wait
+# is answered INTERRUPTED at once; one that can finish gives its result.
+# Idempotent: a second raise answers nothing more.
+[[op]]
+name = "raise"
+id = 1
+reply = true
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
+
+# Clears the mark of thread tid of process proc. The personality calls it
+# inside signal_take, before its reply, while the thread waits in that call,
+# so no request of the thread can be on its way.
+[[op]]
+name = "clear"
+id = 2
+reply = true
+errors = ["ACCESS_DENIED"]
+in = [
+  { name = "proc", type = "procid" },
+  { name = "tid",  type = "u32" },
+]
