@@ -172,6 +172,7 @@ struct config {
     const char *focus_ops[H10D_MAX_PROCS];
     uint8_t prefill;         /* the pipe starts full (for the writes of Q) */
     uint8_t forbidden;       /* slot + 1 of a process that must never get a signal (filter); 0 = none */
+    uint8_t gone;            /* directed tests: an ended process leaves its slot empty (no reuse) */
 };
 
 /* --- The state ------------------------------------------------------------------------ */
@@ -253,6 +254,13 @@ struct world {
 
 static struct world W;
 static const struct config *C;
+
+/* What thread 1 of each process got, for the directed tests only. It lives
+ * outside W, so the walk neither hashes nor compares it. */
+static struct {
+    uint16_t intr, ok, drop;        /* replies INTERRUPTED, other replies, calls dropped */
+    uint16_t dl[H10D_SIGS];         /* deliveries of each type */
+} DR[H10D_MAX_PROCS];
 static const struct h10d_os2_ops *OS2 = &h10d_core;
 
 /* The sessions and the output of the router: never touched by the break key
@@ -518,6 +526,10 @@ static void to_thread(unsigned who, unsigned inc, uint64_t f, uint8_t op, int in
         bad("I1: %s responde al hilo 1, que no espera esa respuesta (respuesta doble)", SERVER_NAME[server_of(op)]);
     th->tw = 0;
     th->tok = 0;
+    if (intr)
+        DR[who].intr++;
+    else
+        DR[who].ok++;
     if (intr) {
         th->early = 1;
         if (th->req_h)
@@ -602,6 +614,8 @@ static void cb_drop(void *ctx, uint64_t f)
             bad("I1: %s descarta la llamada de un hilo que sigue vivo", SERVER_NAME[t->server]);
     }
     t->state = TOK_DROPPED;
+    if (t->who < H10D_MAX_PROCS)
+        DR[t->who].drop++;
 }
 
 /* --- console: the reads ----------------------------------------------------------------- */
@@ -1326,6 +1340,7 @@ static void os2_reply(unsigned p, uint8_t r, uint8_t sig)
             th->fr[th->nfr].acked = 0;
             th->nfr++;
             th->ndl++;
+            DR[p].dl[sig]++;
             th->early = 0;
         } else if (r != H10D_NOTHING) {
             bad("interno: respuesta %d a signal_take", r);
@@ -1676,6 +1691,12 @@ static void os2_work(void)
             for (t = 0; t < MAXT; t++)
                 if (marks_test(&W.mk[s], pidx(p), t))
                     bad("I4: una marca sobrevive al proceso (servidor %s)", SERVER_NAME[s]);
+        if (C->gone) {
+            /* The slot stays empty: no new process, so no START. */
+            memset(th, 0, sizeof *th);
+            W.term[p] = 0;
+            break;
+        }
         note(N_REUSE);
         if (W.forder[p] != 0)
             note(N_REUSE_NO_PLACE);
@@ -2981,6 +3002,325 @@ static int find_violation(const char **where)
     return 0;
 }
 
+/* --- Directed tests (closing of part 1 of d2, item 2) ---------------------------------------
+ *
+ * One fixed sequence each, outside the walk: the external events come at
+ * chosen points, and between them the internal steps run in the order of
+ * enabled() (threads, servers, then os2) until none is left. Unless a test
+ * says otherwise, P0 and P1 hold the focus and P1 set it last. Each test
+ * checks the target, the replies (one per call: I1 holds throughout), the
+ * marks and the waits that remain, and ends with the final checks of the
+ * walk.
+ */
+
+static int internal_act(uint8_t k)
+{
+    return k == A_THREAD || k == A_SERVER || k == A_OS2_WORK || k == A_OS2_MSG || k == A_OS2_BREAK;
+}
+
+/* Runs internal steps until none is left; threads = 0 leaves thread 1 of
+ * every process where it is (os2 and the servers only). */
+static void d_settle(int threads)
+{
+    struct act a[MAXACT];
+    unsigned n, i, guard = 0;
+
+    for (;;) {
+        n = enabled(a);
+        for (i = 0; i < n; i++)
+            if (internal_act(a[i].kind) && (threads || a[i].kind != A_THREAD))
+                break;
+        if (i == n)
+            return;
+        apply(&a[i]);
+        if (++guard > 100000u)
+            bad("dirigida: la secuencia no se detiene");
+    }
+}
+
+/* An external event now (KEY, LINE, PDATA, TICK, KILL, FOCUS). */
+static void d_ext(uint8_t kind, unsigned p)
+{
+    struct act a;
+
+    if ((kind == A_KEY && !W.keys_left) || (kind == A_LINE && !W.lines_left) ||
+        (kind == A_PDATA && (!W.pdata_left || W.writer_busy)) || (kind == A_TICK && !W.ticks_left) ||
+        (kind == A_KILL && (!W.kill_left[p] || !W.t[p].live || W.term[p])) ||
+        (kind == A_FOCUS && (!C->focus_ops[p] || W.focus_pc[p] >= strlen(C->focus_ops[p]) || !thread2(p))))
+        bad("dirigida: el evento %u del proceso %u no está disponible", kind, p);
+    a.kind = kind;
+    a.a = (uint8_t)p;
+    a.b = 0;
+    apply(&a);
+}
+
+/* os2 takes the message kind of process p from its queue now. */
+static void d_os2_msg(uint8_t kind, unsigned p)
+{
+    struct act a;
+    unsigned i;
+
+    for (i = 0; i < W.oin_n; i++)
+        if (W.oin[i].kind == kind && W.oin[i].proc == p)
+            break;
+    if (i == W.oin_n)
+        bad("dirigida: no hay mensaje %u del proceso %u para os2", kind, p);
+    a.kind = A_OS2_MSG;
+    a.a = (uint8_t)i;
+    a.b = 0;
+    apply(&a);
+}
+
+static void d_expect(int ok, const char *what)
+{
+    if (!ok)
+        bad("dirigida: %s", what);
+}
+
+/* What process p got: INTERRUPTED, other replies, drops, INTR and KILLPROC. */
+static void d_got(unsigned p, unsigned intr, unsigned ok, unsigned drop, unsigned dintr, unsigned dkill)
+{
+    if (DR[p].intr != intr || DR[p].ok != ok || DR[p].drop != drop || DR[p].dl[H10D_INTR] != dintr ||
+        DR[p].dl[H10D_KILLPROC] != dkill)
+        bad("dirigida: P%u recibió interrumpidas=%u respuestas=%u descartadas=%u INTR=%u KILLPROC=%u; se "
+            "esperaban %u %u %u %u %u",
+            p, DR[p].intr, DR[p].ok, DR[p].drop, DR[p].dl[H10D_INTR], DR[p].dl[H10D_KILLPROC], intr, ok, drop,
+            dintr, dkill);
+}
+
+static void d_no_marks(unsigned p)
+{
+    unsigned s;
+
+    for (s = 0; s < H10D_SERVERS; s++)
+        if (marked(s, p))
+            bad("dirigida: P%u conserva una marca en %s", p, SERVER_NAME[s]);
+}
+
+/* Thread 1 of p waits in a call of op (0: waits for nothing). */
+static void d_waits(unsigned p, uint8_t op)
+{
+    if (W.t[p].tw != op)
+        bad("dirigida: el hilo 1 de P%u espera «%c» y se esperaba «%c»", p, W.t[p].tw ? W.t[p].tw : '-',
+            op ? op : '-');
+}
+
+enum { DT_A, DT_B, DT_C, DT_D, DT_E, DT_F, DT_G };
+
+/* The data event that completes a wait of op, and the counter it fills. */
+static uint8_t data_event(char op)
+{
+    return op == 'C' ? A_LINE : op == 'P' ? A_PDATA : A_TICK;
+}
+
+/* Runs directed test t on server op ('C', 'P' or 'S'); 0 if it passes. */
+static int directed(unsigned t, char op, const char *name)
+{
+    static struct config c;
+    static char m0[2], m1[2];
+    int fail = 0;
+
+    memset(&c, 0, sizeof c);
+    m0[0] = m1[0] = op;
+    m0[1] = m1[1] = 0;
+    c.name = name;
+    c.nprocs = 2;
+    c.main[0] = m0;
+    c.main[1] = m1;
+    c.handler = "";
+    c.focus = 0;
+    c.focus_ops[1] = "S";
+    c.nkeys = 1;
+    set_data(&c, op, 1);
+    switch (t) {
+    case DT_B:
+        c.kill[1] = 1;
+        c.exitp = "";
+        break;
+    case DT_C:
+        c.kill[1] = 1;
+        c.exitp = "";
+        c.nkeys = 2;
+        break;
+    case DT_D:
+        c.kill[1] = 1;
+        c.exitp = "C";
+        break;
+    case DT_E:
+        c.focus_ops[1] = "SU";
+        c.nkeys = 2;
+        break;
+    case DT_F:
+        c.nprocs = 3;
+        c.main[0] = "";
+        c.main[1] = "";
+        c.main[2] = "P";
+        c.kill[0] = c.kill[1] = 1;
+        c.exitp = "";
+        c.gone = 1;
+        break;
+    case DT_G:
+        c.main[0] = "";
+        c.kill[1] = 1;
+        c.exitp = "";
+        c.reuse = "C";
+        break;
+    }
+    C = &c;
+    memset(DR, 0, sizeof DR);
+    if (setjmp(bad_jmp)) {
+        printf("  FALLA %s\n        %s\n", name, bad_msg);
+        return 1;
+    }
+    reset_world();
+    d_ext(A_FOCUS, 1);   /* P1 sets the focus after P0 */
+    d_settle(1);
+    switch (t) {
+    case DT_A:
+        /* Both wait; the key goes to P1 only, and P0 gets the data. */
+        d_waits(0, (uint8_t)op);
+        d_waits(1, (uint8_t)op);
+        d_ext(A_KEY, 0);
+        d_settle(1);
+        d_got(1, 1, 0, 0, 1, 0);
+        d_got(0, 0, 0, 0, 0, 0);
+        d_waits(0, (uint8_t)op);
+        d_ext(data_event(op), 0);
+        d_settle(1);
+        d_got(0, 0, 1, 0, 0, 0);
+        d_waits(0, 0);
+        d_waits(1, 0);
+        break;
+    case DT_B:
+        /* P1 starts to end with its call pending; then the key: P0. */
+        d_ext(A_KILL, 1);
+        d_os2_msg(G_KILL, 1);
+        d_ext(A_KEY, 0);
+        d_settle(1);
+        d_got(1, 0, 0, 1, 0, 0);
+        d_got(0, 1, 0, 0, 1, 0);
+        d_expect(W.t[1].gen > 1, "P1 no terminó");
+        d_waits(0, 0);
+        break;
+    case DT_C:
+        /* The key reaches P1, which starts to end before signal_take: the
+         * signal is not given again; the next key is P0's. */
+        d_ext(A_KEY, 0);
+        d_settle(0);
+        d_expect(W.t[1].notif && c_eligible(1), "P1 no tiene la señal con su aviso");
+        d_got(1, 1, 0, 0, 0, 0);
+        d_ext(A_KILL, 1);
+        d_settle(1);
+        d_got(1, 1, 0, 0, 0, 0);
+        d_got(0, 0, 0, 0, 0, 0);
+        d_waits(0, (uint8_t)op);
+        d_expect(!c_any_pending(0), "la señal de P1 pasó a P0");
+        d_ext(A_KEY, 0);
+        d_settle(1);
+        d_got(0, 1, 0, 0, 1, 0);
+        d_waits(0, 0);
+        break;
+    case DT_D:
+        /* P1 waits for a line in its exit routines; the key goes to P0,
+         * and the line to the read of P1. */
+        d_ext(A_KILL, 1);
+        d_settle(1);
+        d_expect(W.t[1].live && W.term[1], "P1 no está en sus rutinas de salida");
+        d_waits(1, 'C');
+        d_ext(A_KEY, 0);
+        d_settle(1);
+        d_got(0, 1, 0, 0, 1, 0);
+        d_got(1, 0, 0, 1, 0, 0);   /* its main call, dropped by the stop */
+        d_waits(1, 'C');
+        d_ext(A_LINE, 0);
+        d_settle(1);
+        d_got(1, 0, 1, 1, 0, 0);
+        d_expect(W.t[1].gen > 1, "P1 no terminó tras sus rutinas de salida");
+        break;
+    case DT_E:
+        /* P1 releases the focus between raise and signal_take: it still
+         * gets that INTR; the next key is P0's. */
+        d_ext(A_KEY, 0);
+        d_settle(0);
+        d_expect(W.t[1].notif, "P1 no recibió el aviso");
+        d_ext(A_FOCUS, 1);
+        d_settle(0);
+        d_expect(W.foco[1] == 0, "P1 no soltó el foco");
+        d_settle(1);
+        d_got(1, 1, 0, 0, 1, 0);
+        d_got(0, 0, 0, 0, 0, 0);
+        d_ext(A_KEY, 0);
+        d_settle(1);
+        d_got(0, 1, 0, 0, 1, 0);
+        d_got(1, 1, 0, 0, 1, 0);
+        break;
+    case DT_F:
+        /* P0 and P1 end; P2, without the focus, in the session of the
+         * key, waits in a pipe: KILLPROC, and its read is interrupted. */
+        d_ext(A_KILL, 0);
+        d_ext(A_KILL, 1);
+        d_settle(1);
+        d_expect(!W.t[0].live && !W.t[1].live, "P0 y P1 no terminaron");
+        d_waits(2, 'P');
+        d_ext(A_KEY, 0);
+        d_settle(1);
+        d_got(2, 1, 0, 0, 0, 1);
+        d_waits(2, 0);
+        break;
+    case DT_G:
+        /* P1 ends with its mark set; its PID is reused: the new process
+         * inherits no mark and no focus, and its read ends with data. */
+        d_ext(A_KEY, 0);
+        d_settle(0);
+        d_expect(marked(H10D_CONSOLE, 1) || marked(H10D_PIPES, 1) || marked(H10D_TIME, 1),
+                 "P1 no tiene la marca puesta");
+        d_ext(A_KILL, 1);
+        d_settle(1);
+        d_expect(W.t[1].live && W.t[1].nfr == 0 ? 0 : 1, "interno");
+        d_no_marks(1);
+        d_expect(W.foco[1] == 0 && W.forder[1] == 0, "el proceso nuevo hereda el foco");
+        d_waits(1, (uint8_t)op);
+        d_ext(data_event(op), 0);
+        d_settle(1);
+        d_got(1, 1, 1, 0, 0, 0);   /* the interrupted read of the old P1, then the data of the new one */
+        d_waits(1, 0);
+        break;
+    }
+    for (unsigned p = 0; p < c.nprocs; p++)
+        d_no_marks(p);
+    final_checks();
+    printf("  %-4s %s\n", fail ? "FALLA" : "ok", name);
+    return fail;
+}
+
+static int run_directed(void)
+{
+    static const struct {
+        unsigned t;
+        char op;
+        const char *name;
+    } T[] = {
+        { DT_A, 'C', "a. dos lecturas de consola: solo la de P1 se interrumpe; P0 recibe la línea" },
+        { DT_A, 'P', "a. dos lecturas de tubo: solo la de P1 se interrumpe; P0 recibe el byte" },
+        { DT_A, 'S', "a. dos esperas de time: solo la de P1 se interrumpe; la de P0 vence" },
+        { DT_B, 'C', "b. P1 termina con su lectura de consola pendiente: se descarta; P0 recibe INTR" },
+        { DT_B, 'P', "b. P1 termina con su lectura de tubo pendiente: se descarta; P0 recibe INTR" },
+        { DT_B, 'S', "b. P1 termina con su espera de time pendiente: se descarta; P0 recibe INTR" },
+        { DT_C, 'C', "c. la tecla llega a P1, que termina antes de signal_take: no se reasigna" },
+        { DT_D, 'C', "d. P1 en sus rutinas de salida espera una línea: la señal es de P0, la línea de P1" },
+        { DT_E, 'C', "e. P1 suelta el foco entre raise y signal_take: recibe esa INTR; la siguiente es de P0" },
+        { DT_F, 'P', "f. P0 y P1 terminan; P2 sin foco espera en un tubo: KILLPROC e INTERRUPTED" },
+        { DT_G, 'C', "g. P1 termina con la marca puesta y su PID se reutiliza: sin marca ni foco, con datos" },
+    };
+    unsigned i;
+    int fails = 0;
+
+    printf("== pruebas dirigidas (una secuencia fija cada una)\n");
+    for (i = 0; i < sizeof T / sizeof T[0]; i++)
+        fails += directed(T[i].t, T[i].op, T[i].name);
+    return fails;
+}
+
 int main(int argc, char **argv)
 {
     struct result total;
@@ -2999,6 +3339,7 @@ int main(int argc, char **argv)
         for (i = 0; i < nnamed; i++)
             fails += (unsigned)run_named(&named[i], 0);
         fails += (unsigned)raise_vs_drain();
+        fails += (unsigned)run_directed();
         printf("%s\n", fails ? "H10d d2, casos nombrados: FALLA" : "H10d d2, casos nombrados: ok");
         return fails != 0;
     }
@@ -3057,6 +3398,7 @@ int main(int argc, char **argv)
         fails += (unsigned)run_named(&named[i], 0);
     printf("== raise contra xfer.drain sobre los núcleos, en los dos órdenes\n");
     fails += (unsigned)raise_vs_drain();
+    fails += (unsigned)run_directed();
     printf("%s\n", fails ? "H10d d2: FALLA" : "H10d d2: ok");
     return fails != 0;
 }
